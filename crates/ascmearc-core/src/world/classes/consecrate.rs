@@ -11,7 +11,8 @@
 //! the player (the one they stand on, else the first around them in [`Dir::ALL`] order, as Pray
 //! finds an altar). Done, the altar is the player's faith's, of its side, its terrain the living
 //! altar and its glow the faith's (else its new kind's): the gamble is gone there for good, and
-//! it is the same deed. A hallowed or an unhallowed altar is never taken, nor is anything without
+//! it is a deed by the side it was given to ([`Deed::dedicated`]: `dedicated_holy` or
+//! `dedicated_dark`, not the room's [`Deed::Consecrated`], which the wicked frown on). A hallowed or an unhallowed altar is never taken, nor is anything without
 //! a faith of a side to give it to. Where both an unholy place and such an altar are, the place
 //! is lifted first, the altar on the next use.
 //!
@@ -190,6 +191,8 @@ impl World {
                 .role("faith", content.faith_phrase(faith));
             self.say(text);
         }
-        self.player_did(Deed::Consecrated);
+        if let Some(deed) = Deed::dedicated(altar.side) {
+            self.player_did(deed);
+        }
     }
 }

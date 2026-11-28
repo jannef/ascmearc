@@ -90,6 +90,12 @@ pub struct Shifts {
     /// Consecrating an unholy place (Consecrate).
     #[serde(default)]
     pub consecrate: i32,
+    /// An old or a spent altar given to a goodly faith (Consecrate).
+    #[serde(default)]
+    pub dedicated_good: i32,
+    /// An old or a spent altar given to a wicked faith.
+    #[serde(default)]
+    pub dedicated_evil: i32,
     /// Consuming a magic crystal (docs/design/enchanting.md §5), a crystal.
     #[serde(default)]
     pub consume_crystal: i32,

@@ -605,7 +605,9 @@ record of side neutral on the `altar` terrain) or any `spent_altar` on or beside
 never one, nor anything for a player without a faith of a side. Done, `rededicate` writes the
 record `Altar { side: the faith's, faith: Some(theirs), home: false }`, the light
 `Content::altar_glow` of it, the terrain `altar` (`set_terrain`), says "The altar is the
-Mynster's now." (`classes.altar_consecrated`, role `faith`), and is the same deed. An unholy
+Mynster's now." (`classes.altar_consecrated`, role `faith`), and is `Deed::dedicated(side)`
+(`dedicated_holy` / `dedicated_dark` by the faith's side; `[shift] dedicated_good` 20 /
+`dedicated_evil` −20), not `consecrate`. An unholy
 room or level is lifted first; the altar on the next use. Interrupted: "You stop your
 prayer." (or who came into view), nothing lifted. The abilities menu greys it out without its
 mana (`Ability::unavailable`'s class branch: Consecrate's mana with a song's).

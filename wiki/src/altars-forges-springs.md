@@ -151,8 +151,12 @@ prayer for 15 [mana](mana.md#spending-it), broken by anything that would break a
 When it is done, the altar is your church's ("The altar is the Mynster's now."). It glows in your
 church's colour and is of your faith's kind: hallowed for a goodly faith, unhallowed for a wicked
 one. From then on it is [your own altar](#an-altar-of-your-own-kind), and every faith of its kind
-treats it as theirs. It is never a gamble again. It is a good deed, as consecrating a cursed room
-is (see [Alignment](alignment.md#what-moves-you)).
+treats it as theirs. It is never a gamble again.
+
+Giving an altar to a goodly faith is a good deed, and giving it to a wicked faith an evil one (see
+[Alignment](alignment.md#what-moves-you)). Every god of the side it was given to is pleased, and
+every god of the other side is not, the wicked gods included: a dark priestess who gives an altar
+to her own god pleases it (see [What pleases your god](piety.md#what-pleases-your-god)).
 
 A hallowed or an unhallowed altar cannot be taken. If you stand in a
 [cursed, draining, or haunted](cursed-and-hallowed.md#cursed-rooms) room with an old altar in it,

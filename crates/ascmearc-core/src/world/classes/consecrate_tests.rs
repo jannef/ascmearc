@@ -62,6 +62,12 @@ fn faith(w: &World, id: &str) -> crate::content::FaithId {
     w.content.faiths().id(id).expect("a faith")
 }
 
+/// The player's score with faith `id`: its entry, else where it rests.
+fn piety(w: &World, id: &str) -> i32 {
+    let f = faith(w, id);
+    (w.state.progress.piety.get(&f)).map_or_else(|| w.piety_rest(f), |p| p.value())
+}
+
 #[test]
 fn an_old_altar_is_given_to_the_priests_faith() {
     let mut w = priest(
@@ -70,6 +76,7 @@ fn an_old_altar_is_given_to_the_priests_faith() {
         false,
     );
     let (start, alignment) = (w.state.time, w.state.player().alignment);
+    let before = piety(&w, "mynster");
     run(&mut w, "use:consecrate");
     assert!(said(&w, "You kneel and pray to consecrate this place."));
     assert!(
@@ -94,6 +101,8 @@ fn an_old_altar_is_given_to_the_priests_faith() {
     assert!(glow.is_some());
     assert_eq!(level.lights.get(&ALTAR).copied(), glow, "the church's glow");
     assert!(w.state.player().alignment > alignment, "a good deed");
+    // `dedicated_holy`: the Mynster's own 10, not the room's `consecrate`.
+    assert_eq!(piety(&w, "mynster") - before, 10);
     // The gamble is gone: the priest's own altar now, and nothing left to consecrate.
     assert_eq!(
         w.content.altar_relation(Some(mynster), &altar),
@@ -114,6 +123,7 @@ fn a_spent_altar_is_woken_for_a_wicked_faith_too() {
         false,
     );
     assert!(!w.state.current().lights.contains_key(&ALTAR), "cold");
+    let (alignment, before) = (w.state.player().alignment, piety(&w, "dark"));
     run(&mut w, "use:consecrate");
     assert!(said(&w, "The altar is the Dark's now."));
     let dark = faith(&w, "dark");
@@ -129,6 +139,10 @@ fn a_spent_altar_is_woken_for_a_wicked_faith_too() {
         level.lights.get(&ALTAR).copied(),
         w.content.altar_glow(&altar)
     );
+    // `dedicated_dark`: the Dark is pleased (the wicked base's 8, not `consecrate`'s -15), and
+    // the priestess strays toward evil.
+    assert_eq!(piety(&w, "dark") - before, 8);
+    assert!(w.state.player().alignment < alignment, "an evil deed");
 }
 
 #[test]

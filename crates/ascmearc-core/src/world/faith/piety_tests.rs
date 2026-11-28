@@ -104,6 +104,29 @@ fn a_deed_counts_its_sides_base_or_the_faiths_own_over_it() {
 }
 
 #[test]
+fn an_altar_given_to_a_side_pleases_that_side() {
+    // Consecrate re-dedicating an old altar: worth by the side it was given to, the faiths that
+    // prize or hate holy work saying their own.
+    let cases = [
+        (Deed::DedicatedHoly, "spark", 8),
+        (Deed::DedicatedHoly, "mynster", 10),
+        (Deed::DedicatedHoly, "howl", -5),
+        (Deed::DedicatedHoly, "dark", -5),
+        (Deed::DedicatedHoly, "weaver", -10),
+        (Deed::DedicatedHoly, "never_full", -10),
+        (Deed::DedicatedDark, "spark", -5),
+        (Deed::DedicatedDark, "mynster", -5),
+        (Deed::DedicatedDark, "howl", 8),
+        (Deed::DedicatedDark, "dark", 8),
+    ];
+    for (deed, id, worth) in cases {
+        let mut w = warrior_of(id);
+        w.player_did(deed);
+        assert_eq!(score(&w, id), Some(worth), "{deed:?} {id}");
+    }
+}
+
+#[test]
 fn deeds_are_linear_and_the_score_stays_on_its_scale() {
     let mut w = warrior_of("mynster");
     w.player_did(Deed::Consecrated);

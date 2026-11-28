@@ -440,7 +440,7 @@ mod tests {
 
     #[test]
     fn a_faith_files_bad_table_is_refused() {
-        let own = "deeds = { consecrate = 10 }";
+        let own = "deeds = { consecrate = 10, dedicated_holy = 10 }";
         for bad in [
             "deeds = { blessed = 10 }",
             "deeds = { consecrate = 10 }\nwane = { favour = 0, anger = 1 }",
