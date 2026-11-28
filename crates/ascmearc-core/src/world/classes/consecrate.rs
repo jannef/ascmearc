@@ -6,11 +6,22 @@
 //! interrupted prayer lifts nothing, its mana and time spent). Done, the room becomes a plain
 //! room for good (it leaves the level's special rooms), or the whole level's effect is gone; the
 //! risings that no longer lie under a curse are dropped, and it is a [`Deed::Consecrated`].
+//!
+//! Its second target (`docs/design/prayer.md` §8.1): an **old or a spent altar** on or beside
+//! the player (the one they stand on, else the first around them in [`Dir::ALL`] order, as Pray
+//! finds an altar). Done, the altar is the player's faith's, of its side, its terrain the living
+//! altar and its glow the faith's (else its new kind's): the gamble is gone there for good, and
+//! it is the same deed. A hallowed or an unhallowed altar is never taken, nor is anything without
+//! a faith of a side to give it to. Where both an unholy place and such an altar are, the place
+//! is lifted first, the altar on the next use.
+//!
 //! Anywhere else it is refused with no time spent; a player outside the bands its `alignment`
 //! names prays unanswered (`World::unanswered`). Nothing here draws at random.
 
 use crate::action::Event;
-use crate::content::{ActionKind, ClassActive};
+use crate::alignment::Alignment;
+use crate::content::{ActionKind, Altar, ClassActive};
+use crate::geom::{Dir, Pos};
 use crate::lang::Msg;
 use crate::msg;
 use crate::time::GameTime;
@@ -23,12 +34,20 @@ enum Hallow {
     Room(usize),
     /// The effect that covers the whole level.
     Level,
+    /// The old or spent altar at this cell, and the record it takes: the player's faith's.
+    Altar(Pos, Altar),
 }
 
 impl World {
     /// What Consecrate would lift where the player stands: the unholy room they stand in, else
-    /// the level's unholy effect.
+    /// the level's unholy effect, else an old or spent altar to re-dedicate.
     fn hallowable(&self) -> Option<Hallow> {
+        self.unholy_here()
+            .or_else(|| self.rededicable().map(|(p, altar)| Hallow::Altar(p, altar)))
+    }
+
+    /// The unholy room the player stands in, else the level's unholy effect.
+    fn unholy_here(&self) -> Option<Hallow> {
         let (level, here) = (self.state.current(), self.player_pos());
         let unholy = |id| self.content.room_effect(id).unholy;
         if let Some(i) = (level.rooms.iter()).position(|r| r.contains(here) && unholy(r.effect)) {
@@ -38,6 +57,39 @@ impl World {
             .pervading
             .filter(|&id| unholy(id))
             .map(|_| Hallow::Level)
+    }
+
+    /// The old or spent altar Consecrate would give the player's faith, on or beside them, with
+    /// the record it would take; `None` without a faith of a side, or with no such altar (a
+    /// living hallowed or unhallowed altar is never one, nor an altar without a record but a
+    /// spent one).
+    fn rededicable(&self) -> Option<(Pos, Altar)> {
+        let faith = self.state.player().faith?;
+        let side = self.content.faith(faith).side?;
+        let mine = Altar {
+            side,
+            faith: Some(faith),
+            home: false,
+        };
+        let (level, here, altars) = (
+            self.state.current(),
+            self.player_pos(),
+            self.content.altars(),
+        );
+        let takes = |p: Pos| {
+            let terrain = level.terrain_at(p);
+            let record = level.altar_at(p);
+            match terrain {
+                t if t.is_some() && t == altars.spent => true,
+                t if t.is_some() && t == altars.terrain => {
+                    record.is_some_and(|a| a.side == Alignment::Neutral && *a != mine)
+                }
+                _ => false,
+            }
+        };
+        (std::iter::once(here).chain(Dir::ALL.iter().map(|&d| here.step(d))))
+            .find(|&p| takes(p))
+            .map(|p| (p, mine))
     }
 
     /// `use:consecrate`: the player begins to pray, its mana spent, or is refused with no time
@@ -94,6 +146,10 @@ impl World {
             self.say(msg::classes::NOTHING_TO_CONSECRATE);
             return;
         };
+        if let Hallow::Altar(p, altar) = hallow {
+            self.rededicate(p, altar);
+            return;
+        }
         let content = self.content.clone();
         let level = self.state.current_mut();
         let text = match hallow {
@@ -101,7 +157,7 @@ impl World {
                 level.rooms.remove(i);
                 msg::classes::ROOM_CONSECRATED
             }
-            Hallow::Level => {
+            _ => {
                 level.pervading = None;
                 msg::classes::LEVEL_CONSECRATED
             }
@@ -113,6 +169,27 @@ impl World {
             .collect();
         level.risings = kept;
         self.say(text);
+        self.player_did(Deed::Consecrated);
+    }
+
+    /// The altar at `p` becomes `altar`, the player's faith's: the living altar, glowing as its
+    /// church (else as its kind), the gamble gone there for good.
+    fn rededicate(&mut self, p: Pos, altar: Altar) {
+        let content = self.content.clone();
+        let level = self.state.current_mut();
+        level.altars.insert(p, altar);
+        match content.altar_glow(&altar) {
+            Some(glow) => level.lights.insert(p, glow),
+            None => level.lights.remove(&p),
+        };
+        if let Some(terrain) = content.altars().terrain {
+            self.set_terrain(p, terrain);
+        }
+        if let Some(faith) = altar.faith {
+            let text = Msg::new(msg::classes::ALTAR_CONSECRATED)
+                .role("faith", content.faith_phrase(faith));
+            self.say(text);
+        }
         self.player_did(Deed::Consecrated);
     }
 }

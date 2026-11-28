@@ -40,7 +40,9 @@ the Light fallen to Evil prays in silence (see [Who answers](prayer.md#who-answe
 **[Consecrate](abilities.md#ability-consecrate)** is the priest's at level 9
 and the [paladin](class-paladin.md)'s at 12. It works only while you are Neutral or better. A
 minute's prayer, for 15 [mana](mana.md#spending-it), lifts a cursed, draining, or haunted room's
-curse for good (see [Special rooms](cursed-and-hallowed.md#cursed-rooms)).
+curse for good (see [Special rooms](cursed-and-hallowed.md#cursed-rooms)). Beside an old or a
+spent altar it gives the altar to your faith (see
+[Giving an altar to your faith](altars-forges-springs.md#giving-an-altar-to-your-faith)).
 
 Its dark twin is **[Communion with the dark](#talent-communion)** (the priest's at level
 9). It works only for a priest of a dark faith. While you stand in a

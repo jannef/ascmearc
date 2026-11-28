@@ -2,12 +2,13 @@
 # the business partner's stake, the prayer, Sanctuary, smites, songs, the stipend, Rage, Lurk,
 # Volley, War cry, Cackle. Roles as in the English file: `who` a creature, `keeper` a shopkeeper,
 # `missile` what flew, `what` a stack or a list or an object type; `status`, `name`, `talent`,
-# `song` phrases; `reason`, `came` nested messages;
+# `song`, `faith` phrases; `reason`, `came` nested messages;
 # `id` typed text; `gold` digits.
 
 aims_at_no_place = { text = "`{id:bare}` ei tähtää mihinkään paikkaan.", of = "4b0c30" }
 already_know_what = { text = "Tiedät jo, mikä {what:counted_nom} on.", of = "78d703" }
 already_light_on_feet = { text = "Askeleesi ovat jo kevyet.", of = "fb068b" }
+altar_consecrated = { text = "Alttari on nyt {faith:gen}.", of = "a158c4" }
 ask_where = { text = "Mihin?", of = "76a927" }
 beside_it_already = { text = "Olet jo sen vieressä.", of = "396427" }
 cackle = { text = "Räkätät.", of = "bfce68" }

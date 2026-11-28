@@ -3,7 +3,7 @@ id = "consecrate"
 name = "Consecrate"
 tree = "class"
 granted = true
-description = "Kneel and pray for a minute in a cursed, draining, or haunted place (an ability, paid in mana): its curse is lifted for good, the whole level's if it lies over the whole level."
+description = "Kneel and pray for a minute in a cursed, draining, or haunted place (an ability, paid in mana): its curse is lifted for good, the whole level's if it lies over the whole level. Beside an old or a spent altar, the prayer gives the altar to your faith."
 effects = [{ kind = "consecrate", mana = 15, time = "1m" }]
 systems = ["special_rooms", "mana"]
 alignment = { min = "neutral" }

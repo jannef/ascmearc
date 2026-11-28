@@ -6,8 +6,9 @@ reads it (S2, `docs/dev/prayer.md`): who answers is the faith's face, whether th
 anywhere is its `answers` and `listens`, and it may say the prayer's lines its own way. Its
 **side** says which altars are its faithful's own ("Altars" below, S3), and praying at an altar
 reads the side, the altar's name, and its `stranger` custom ("Praying at an altar", S4).
-Consecrate and the shrines (S5) and the temples (S6) are the design's later slices, and each
-adds its reads here.
+Consecrate gives an old or a spent altar to the player's faith, and a shrine regards the player
+by their faith's side ("Consecrate and shrines", S5). The temples (S6) are the design's last
+slice, and add their reads here.
 
 ## Modules
 
@@ -137,6 +138,19 @@ at an old altar Pray is named "Pray" with its own description and greyed only by
 blocks praying; at a living one it keeps the prayer's title, greyed by `living_refusal`; at a
 spent one it is listed and refused when used. The standing's clause (`pray_clause`) is shown
 away from altars and at one's own.
+
+### Consecrate and shrines
+
+S5, the design's §8.1 and §8.2. **Consecrate** (`world/classes/consecrate.rs`,
+`docs/dev/special-rooms.md` "Cursed rooms") re-dedicates an old altar or a spent one on or beside
+the player to their faith: the record becomes `Altar { side: FaithDef::side, faith: Some(the
+player's), home: false }`, the cell the `altar` terrain, its light `altar_glow` (the church's);
+the gamble is gone there for good, and every later prayer there is by the relation as any named
+altar's. A hallowed or unhallowed altar is never taken (D7), and a faith with no side takes none.
+**A shrine stone** regards the player by their faith's side (`world/fixtures/shrine.rs::shrine_side`):
+welcome on its side, Unwelcome on the other of good and evil, ignored without a faith of a side;
+creatures by their nature. Tests: `world/classes/consecrate_tests.rs`,
+`world/fixtures/shrine_tests.rs`.
 
 ### For developers only: the two powers
 

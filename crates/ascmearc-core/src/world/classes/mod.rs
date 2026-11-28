@@ -29,6 +29,7 @@ cfg_if! {
         pub(in crate::world) mod class_active_tests;
         mod class_rogue_tests;
         mod class_tests;
+        mod consecrate_tests;
         mod focus_tests;
         mod invest_tests;
         mod ki_tests;

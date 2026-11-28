@@ -694,7 +694,9 @@
 #   consecrate { mana, time }     the active Consecrate: standing in an unholy special room (or
 #                                 on a level an unholy effect covers), it prays for `time` (1s
 #                                 to 1h) for that mana (0 to 100), and the room's effect (the
-#                                 level's) is lifted for good; refused, no time, elsewhere
+#                                 level's) is lifted for good; else, on or beside an old or a
+#                                 spent altar, the altar becomes the player's faith's;
+#                                 refused, no time, elsewhere
 #   communion                     Communion with the dark (a band-gated passive: give it an
 #                                 `alignment`): standing in an unholy special room (or on a
 #                                 level an unholy effect covers), its prayers add no strain and
