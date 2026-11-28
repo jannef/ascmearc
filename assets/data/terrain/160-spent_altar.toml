@@ -8,4 +8,4 @@ description = "An altar of worn stone, cold and dark. Whatever listened here has
 stone = true
 glyph = "_"
 fg = "#5a5a5e"
-bg = "#0d0d10"
+ground = "floor"

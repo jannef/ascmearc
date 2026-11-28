@@ -39,6 +39,8 @@ name = "Cēaptūn"
 kind = "outdoor"
 arrival = "Market day in Cēaptūn: the square is loud."
 item_level = 1
+# The houses' doors, sconces, hearths, and furniture, and the Mynster's altar, stand on planks.
+ground = "plank_floor"
 map = '''
 TTTTTT#TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT↓↓TT
 ......#.............e.................................................................↓↓..
@@ -58,7 +60,7 @@ TTTTTT#TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
 ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::↓↓..
 :::::::::4::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::↓↓..
 ......#..........:................::::::::::::@::::::::::................Y,,,,,,,,,,,,↓↓..
-.bbb..#..........:...............T:::::B:::::::::::B:::::...T............,,,,,,,,,,,,,↓↓..
+.bbb..#..........:...............T:::::R:::::::::::R:::::...T............,,,,,,,,,,,,,↓↓..
 .bbb..#."""""""".:................:2:::::::::::::::::::::**..............,,,,Y,,Y,,Y,,↓↓..
 ......#."""""""".:................:::::::::::::::::::::::................,,,,,,,,,,,,,↓↓..
 ..T...#."""""""".:::5:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::....↓↓..
@@ -91,6 +93,8 @@ TTTTTT#TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
 "l" = { terrain = "plank_floor", light = "lamp" }
 "t" = "sconce"
 "B" = "brazier"
+# The square's two braziers, on its flagstones.
+"R" = { terrain = "brazier", ground = "flagstones" }
 # The smith's anvil, beside the Forge's fire: Temper is offered here (data/room_effects/, the forge's feature).
 "A" = "anvil"
 "↓" = { terrain = "running_water", flow = "S" }

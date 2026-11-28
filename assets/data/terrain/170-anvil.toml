@@ -8,4 +8,4 @@ stone = true
 walkable = false
 glyph = "π"
 fg = "#8c8f96"
-bg = "#0d0d10"
+ground = "floor"

@@ -776,7 +776,9 @@ impl World {
             world.player_mut().mana = world.state.player().max_mana(&world.content);
             *world.perception =
                 Perception::compute(&world.state, &world.content, &mut world.lights);
-            world.perception.remember_in(&mut world.state);
+            world
+                .perception
+                .remember_in(&mut world.state, &world.content);
         }
         Ok(world)
     }
@@ -1165,7 +1167,7 @@ impl World {
         character::stat_training::schedule(&mut state, &content);
         let mut lights = LightCache::default();
         let perception = Box::new(Perception::compute(&state, &content, &mut lights));
-        perception.remember_in(&mut state);
+        perception.remember_in(&mut state, &content);
         let time = state.time;
         let player = state.player;
         let stood_on = fixtures::feature::standing(&state);

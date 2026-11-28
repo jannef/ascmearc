@@ -427,7 +427,8 @@ fn camera_origin(view: i32, level: i32, viewer: i32) -> i32 {
 
 /// Draws terrain into the map grid, with each known trap, else the top object of each known
 /// pile, in place of the terrain's glyph (over its background, lit like terrain): a known trap
-/// is a danger, so it shows over what lies on it. An air cell of a floor above the ground draws
+/// is a danger, so it shows over what lies on it. A feature (an altar, a sconce, an open door)
+/// draws over the background of the ground it stands on (`PerceptionView::bg`). An air cell of a floor above the ground draws
 /// the ground below it instead ([`below_cell`], docs/dev/towers.md). Creatures are on the free-glyph
 /// layer: the grid keeps the terrain under them but not its glyph (`covered`); so do cells the
 /// line of fire is drawn over while aiming (`path`, its dots are free glyphs too), unless an
@@ -482,9 +483,11 @@ fn draw_map(
                 let over = top.is_some() || trap.is_some();
                 // Char first, the blood over it (`scorch.rs`).
                 let wall = !def.transparent;
+                // A feature draws over the ground it stands on.
+                let bg = view.bg(p, t);
                 let (fg, bg) = match char {
-                    Some(char) => scorch::charred((fg, def.bg), char, wall, over),
-                    None => (fg, def.bg),
+                    Some(char) => scorch::charred((fg, bg), char, wall, over),
+                    None => (fg, bg),
                 };
                 let (fg, bg) = match stain {
                     Some(stain) => blood::stained((fg, bg), stain, view.time(), wall, over),
@@ -548,7 +551,8 @@ fn draw_map(
 
 /// The ground below an air cell as the map draws it (docs/dev/towers.md): seen now, the creature
 /// standing there as it stood, else the top of the pile there (known stairs keep their glyph
-/// over a pile, as on the ground), else its terrain, over that terrain's background, in base
+/// over a pile, as on the ground), else its terrain, over that terrain's background (a feature's
+/// ground's, `PerceptionView::below_bg`), in base
 /// colours (the shader lights it as the air cell is lit); remembered, its terrain dimmed like any
 /// remembered cell. Never animated; `draw_map` blurs it by the storey (`Console::set_blur`).
 fn below_cell(view: &PerceptionView<'_>, p: Pos, below: BelowView<'_>) -> Cell {
@@ -563,14 +567,15 @@ fn below_cell(view: &PerceptionView<'_>, p: Pos, below: BelowView<'_>) -> Cell {
                 }
                 _ => (def.glyph_at(p), def.fg),
             };
-            Cell { ch, fg, bg: def.bg }
+            let bg = view.below_bg(p, below);
+            Cell { ch, fg, bg }
         }
         BelowView::Remembered(t) => {
             let def = content.terrain(t);
             Cell {
                 ch: def.glyph_at(p),
                 fg: remembered(def.fg),
-                bg: remembered(def.bg),
+                bg: remembered(view.below_bg(p, below)),
             }
         }
     }

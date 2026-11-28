@@ -8,6 +8,41 @@ terrain's glyph in the top object's colour (remembered cells dimmed as any), and
 `view`/`memory` layers (`dump/map.rs::perceived_glyph`) show the stairs' glyph; a known trap still wins
 over both (#983).
 
+**Features and their ground** (#2191). A terrain with `ground` in `data/terrain/` is a
+*feature* (an altar, a sconce, an open door, stairs, a chest, furniture): it has no `bg` of its
+own and is drawn, glyph and `fg`, over the background of the plain ground its cell stands on.
+A cell knows that ground (`crate::ground`, `ascmearc-core/src/ground.rs`):
+
+- **Where it is kept.** `LevelState::ground` (and `LevelTemplate::ground`) holds a ground
+  terrain by position, sparsely; `LevelState::floor` is the level's floor, the ground of every
+  feature and door with no entry (a level file's `ground`, a generated dungeon level's palette
+  floor, a local area's own ground); with neither, a feature stands on its terrain's own
+  default (`TerrainDef::ground`, what the data names: `floor` for the dungeon's fittings).
+  `LevelState::ground_at` reads them in that order (`ground::under`); on plain ground
+  (`TerrainDef::is_ground`: walkable, transparent, no feature, door, stairs, or light) it is
+  the terrain itself, which is what a disguised mimic's chest shows.
+- **Who writes it.** A level file or a vault names it (`docs/dev/content.md`); every terrain
+  change goes through `ground::keep`: in play `World::set_terrain`, in the generators
+  `Canvas::set` and the local `Land::set`. Its one rule: a feature or a door laid on plain
+  ground stands on that ground (no entry when it is the level's floor); every other change
+  leaves the entry alone, so a door opened, shut, kicked in, or burnt, an altar spent or
+  consecrated, a web spun and a creature stoned on planks all keep the planks. A closed door
+  has a `bg` of its own and still keeps the ground for the open door it becomes. A stamped
+  vault's features stand on what the vault names, else on their own default as in a hand-made
+  level (`ground::stamp`).
+- **What the player knows.** The view never reads it from the level for a cell out of sight:
+  `Perception::remember` writes the ground of each feature seen into
+  `LevelState::ground_memory` (as terrain goes into `memory`), and `PerceptionView::ground`
+  gives the ground now for a cell in sight, the remembered one otherwise.
+  `PerceptionView::bg(p, terrain)` is the cell's background, the one thing `draw_map` asks:
+  the terrain's `bg`, or under a feature its ground's; remembered cells dim it as any. From a
+  tower, `BelowCell::ground` and the level below's `ground_memory` do the same for the cell
+  far below (`PerceptionView::below_bg`, `docs/dev/towers.md`). The dev reveal overlay reads
+  ground truth (`LevelState::bg_at`).
+- **Checks.** `world/levels/ground_tests.rs` (the rule across terrain changes, memory, the loader's
+  refusals), the `ground` dump layer (`docs/dev/cli.md`), and a capture of a plank-floored
+  room (Cēaptūn's Mynster).
+
 Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
 1. **Map grid** (`render/grid.rs`): a `Console` (`render/console.rs`) drawn by one quad with the
    console `Material2d` (`render/console.wesl`). Each fragment finds its cell from its framebuffer

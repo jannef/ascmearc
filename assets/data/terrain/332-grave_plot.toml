@@ -9,5 +9,5 @@ stone = true
 walkable = false
 glyph = "▭"
 fg = "#8c7656"
-bg = "#22401a"
+ground = "grass"
 burial = "gravestone"

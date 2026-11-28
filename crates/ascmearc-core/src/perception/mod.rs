@@ -410,10 +410,10 @@ impl Perception {
 
     /// Writes what the player sees into memory: the current level's ([`Perception::remember`])
     /// and, from a floor above the ground, the level below's ([`below::Below::remember`]).
-    pub(crate) fn remember_in(&self, state: &mut WorldState) {
+    pub(crate) fn remember_in(&self, state: &mut WorldState, content: &Content) {
         let current = state.current_level.clone();
         if let Some(level) = state.levels.get_mut(&current) {
-            self.remember(level);
+            self.remember(level, content);
         }
         if let Some(below) = &self.below
             && let Some(under) = state.levels.get_mut(&below.level)
@@ -514,7 +514,7 @@ impl Perception {
     /// Writes currently visible terrain, the piles and known traps on cells in sight, and the
     /// blood seen into the level's memory. Blood on a wall seen only from its clean side is
     /// remembered as it was.
-    pub(crate) fn remember(&self, level: &mut LevelState) {
+    pub(crate) fn remember(&self, level: &mut LevelState, content: &Content) {
         for &p in &self.blood {
             if let Some(stain) = level.blood.get(&p)
                 && level.blood_memory.get(&p) != Some(stain)
@@ -549,6 +549,17 @@ impl Perception {
         for &p in &self.visible_cells {
             let terrain = self.disguise_at(p).map_or(level.terrain[p], |d| d.terrain);
             level.memory.set(p, Some(terrain));
+            // The ground a feature is seen standing on.
+            let feature = content.terrain(terrain).ground.is_some();
+            match level.ground_at(content, p).filter(|_| feature) {
+                Some(ground) if level.ground_memory.get(&p) != Some(&ground) => {
+                    level.ground_memory.insert(p, ground);
+                }
+                Some(_) => {}
+                None => {
+                    level.ground_memory.remove(&p);
+                }
+            }
             if !level.blood.contains_key(&p) {
                 level.blood_memory.remove(&p);
             }

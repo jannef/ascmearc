@@ -203,6 +203,9 @@ pub(crate) struct Canvas<'a> {
     /// The vaults that may be stamped here ([`Vault::stamps_on`]), in the content's order.
     pub vaults: Vec<&'a Vault>,
     pub terrain: Grid<TerrainId>,
+    /// The ground under features and doors laid on other ground than the palette's floor
+    /// (`crate::ground`; [`Canvas::set`] keeps it).
+    pub ground: BTreeMap<Pos, TerrainId>,
     pub lights: BTreeMap<Pos, LightId>,
     /// Altars: stamped from vaults, an altar room's (`special.rs`), and a minster's.
     pub altars: BTreeMap<Pos, Altar>,
@@ -271,6 +274,7 @@ impl<'a> Canvas<'a> {
             shop_odds,
             vaults,
             terrain: Grid::new(width, height, pal.void),
+            ground: BTreeMap::new(),
             lights: BTreeMap::new(),
             altars: BTreeMap::new(),
             altar_odds: (AltarWeights::default(), None),
@@ -354,7 +358,13 @@ impl<'a> Canvas<'a> {
         (-1..=1).all(|dy| (-1..=1).all(|dx| self.is_free_floor(Pos::new(p.x + dx, p.y + dy))))
     }
 
+    /// Sets the terrain of `p`; a feature or a door laid on plain ground keeps it under it
+    /// (`crate::ground::keep`).
     pub fn set(&mut self, p: Pos, t: TerrainId) {
+        if let Some(&old) = self.terrain.get(p) {
+            let ground = (&mut self.ground, Some(self.pal.floor));
+            crate::ground::keep(self.content, ground, p, (old, t));
+        }
         self.terrain.set(p, t);
     }
 
@@ -656,6 +666,8 @@ pub fn generate_for(
                 None => LevelKind::Dungeon,
             },
             terrain: canvas.terrain,
+            ground: canvas.ground,
+            floor: Some(canvas.pal.floor),
             player_start: Some(up),
             creatures: canvas.creatures,
             stairs,

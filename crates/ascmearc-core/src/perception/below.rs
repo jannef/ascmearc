@@ -34,6 +34,8 @@ pub(crate) struct Below {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BelowCell {
     pub terrain: TerrainId,
+    /// The ground under it, if it is a feature whose ground is known (`crate::ground`).
+    pub ground: Option<TerrainId>,
     /// The top of the pile lying there, if any.
     pub pile: Option<Stack>,
     /// The creature standing there, as it stood.
@@ -111,8 +113,10 @@ fn cell(
         creature: a.creature,
         shape: super::actors::shape(a, content),
     });
+    let feature = content.terrain(terrain).ground.is_some();
     Some(BelowCell {
         terrain,
+        ground: under.ground_at(content, p).filter(|_| feature),
         pile,
         actor,
     })
@@ -130,6 +134,10 @@ impl Below {
     pub(super) fn remember(&self, under: &mut LevelState) {
         for (&p, cell) in &self.cells {
             under.memory.set(p, Some(cell.terrain));
+            match cell.ground {
+                Some(ground) => under.ground_memory.insert(p, ground),
+                None => under.ground_memory.remove(&p),
+            };
         }
     }
 }

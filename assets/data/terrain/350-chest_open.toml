@@ -5,4 +5,4 @@ announce = true
 chest = "open"
 glyph = "⊔"
 fg = "#9a7a48"
-bg = "#0d0d10"
+ground = "floor"

@@ -7,7 +7,7 @@ description = "A straw mattress on a wooden frame, a blanket folded at its foot.
 walkable = false
 glyph = "="
 fg = "#9a6a58"
-bg = "#2c1e10"
+ground = "plank_floor"
 
 [terrain.burn]
 burns = 48

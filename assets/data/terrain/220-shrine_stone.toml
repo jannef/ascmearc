@@ -8,5 +8,5 @@ stone = true
 walkable = false
 glyph = "∩"
 fg = "#c8c0b0"
-bg = "#0d0d10"
+ground = "floor"
 glow = 0.2

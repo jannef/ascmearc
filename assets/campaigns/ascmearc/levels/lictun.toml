@@ -61,16 +61,17 @@ epitaph = "Here lies {name}, {death}."
 ":" = "flagstones"
 "*" = "flowers"
 "#" = "drystone_wall"
-"'" = "gate_open"
+"'" = { terrain = "gate_open", ground = "flagstones" }
 "P" = "grave_plot"
 "Y" = "tree"
 "W" = "wall"
 "p" = "plank_floor"
 "l" = { terrain = "plank_floor", light = "lamp" }
 "s" = "stool"
-"t" = "sconce"
-"_" = { terrain = "altar", faith = "mynster" }
-"+" = "door_closed"
+# The chapel's sconces, altar, and doors stand on its planks.
+"t" = { terrain = "sconce", ground = "plank_floor" }
+"_" = { terrain = "altar", faith = "mynster", ground = "plank_floor" }
+"+" = { terrain = "door_closed", ground = "plank_floor" }
 "@" = { terrain = "dirt_road", spawn = "player" }
 # The way down to the first crypt: a flagstone until every plot is filled.
 "v" = { terrain = "flagstones", burial_stairs = "stairs_down" }

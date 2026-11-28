@@ -5,6 +5,6 @@ announce = true
 stone = true
 glyph = "ᛟ"
 fg = "#c890ff"
-bg = "#0d0d10"
+ground = "floor"
 light = "uv_rune"
 glow = 0.3

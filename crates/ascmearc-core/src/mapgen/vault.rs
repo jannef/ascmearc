@@ -72,6 +72,10 @@ pub(super) fn stamp(canvas: &mut Canvas, vault: &Vault, at: Pos) -> Vec<(Pos, Di
     for (p, t) in template.terrain.iter() {
         canvas.set(offset(p), *t);
         canvas.stamped.set(offset(p), true);
+        // Its features and doors stand on the ground it names, else on its own floor.
+        let named = (template.ground.get(&p).copied()).or(template.floor);
+        let ground = (&mut canvas.ground, Some(canvas.pal.floor));
+        crate::ground::stamp(canvas.content, ground, offset(p), *t, named);
     }
     for (p, light) in &template.lights {
         canvas.lights.insert(offset(*p), *light);
