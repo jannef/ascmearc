@@ -17,9 +17,6 @@ pub enum FaithEffect {
     /// Temple services cost it half, and a cure also mends a point of each damaged stat
     /// (Pious; `world/people/service.rs`).
     Pilgrim,
-    /// At a forgotten altar of the actor's own side the side's lean counts double, and an
-    /// opposed one leans as a neutral one (Pious; the prayer draw, `World::lean`).
-    Devout,
     /// The class active Lay on hands: `per_level` hit points per character level back at once
     /// (what it costs is the talent's `resource`: Zeal).
     LayOnHands { per_level: u8 },
@@ -111,11 +108,10 @@ pub enum FaithEffect {
 impl FaithEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`FaithEffect`]).
-    pub const KINDS: [&'static str; 13] = [
+    pub const KINDS: [&'static str; 12] = [
         "avatar",
         "communion",
         "consecrate",
-        "devout",
         "holy_wrath",
         "lay_on_hands",
         "pilgrim",
@@ -135,9 +131,6 @@ pub struct FaithMods {
     /// Temple services cost it half, and a cure also mends a point of each damaged stat
     /// (Pious).
     pub services: bool,
-    /// A forgotten altar's lean counts double when it agrees, and not at all when it opposes
-    /// (Pious).
-    pub devout: bool,
     /// The active Lay on hands, if it has it.
     pub lay_on_hands: Option<LayOnHands>,
     /// Lay on hands heals fully and cures, for this percent of its cost (Avatar); `None`
@@ -171,7 +164,6 @@ impl FaithMods {
     pub(crate) fn add(&mut self, content: &Content, effect: FaithEffect) {
         match effect {
             FaithEffect::Pilgrim => self.services = true,
-            FaithEffect::Devout => self.devout = true,
             FaithEffect::LayOnHands { per_level } => {
                 self.lay_on_hands = Some(LayOnHands { per_level });
             }

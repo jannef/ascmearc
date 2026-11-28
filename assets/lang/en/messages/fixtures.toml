@@ -1,5 +1,5 @@
 # The fixtures of a level (`world/fixtures/`, but for its doors, `doors.toml`): the features of
-# the ground the player arrives at (`feature.rs`), chests, altars and springs, the forgotten
+# the ground the player arrives at (`feature.rs`), chests, altars and springs, the old
 # altar's boons, special rooms (a hoard, a hall of mirrors, collapsed and unstable floors),
 # traps, risen corpses, and Knock. Ids alphabetical (`docs/dev/localization.md` "Literal lines").
 # The lines the data writes (an outcome's `message`, `messages`, and `otherwise`; a room
@@ -20,6 +20,8 @@ altar_fire_hits = "The altar's fire {verb:bare} {who:a}."
 # `verb`: the fire's damage type's verb ("burns").
 altar_fire_hits_you = "The altar's fire {verb:bare} you."
 altar_gutters = "The altar's glow gutters and dies."
+# Pray at a spent altar: refused, no time.
+altar_spent = "Whatever listened here has stopped."
 # `talent`: the flaw the altar gave.
 bear_the_mark = "You bear the mark: {talent:bare}."
 blow_meets_glass = "Your blow meets only glass."
@@ -65,7 +67,6 @@ grave_name_race = "{name:bare} the {race:bare}"
 # `level`: the level the player is at once more.
 level_again = "You are level {level:bare} again."
 lock_springs = "The lock springs open with a click."
-no_altar = "There is no altar here to pray at."
 no_lock_to_spring = "There is no lock there to spring."
 no_spring = "There is no spring here to drink from."
 pray = "You kneel before the altar and pray."

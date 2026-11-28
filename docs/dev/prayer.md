@@ -6,8 +6,9 @@ strain. The laity hold healing; the priest's prayer talents (#883, the priest de
 `docs/design/priest.md` §5, §6.1) deepen it. Who answers is the player's faith's face
 (`docs/dev/faith.md`); the dark face's twists (§6.2) and Communion with the dark (§6.3) came with
 #884; Sanctuary (§6.4, #885), the priest's 50, is hallowed ground: `docs/dev/special-rooms.md`
-"Hallowed ground". Beside an altar of the gamble the same ability prays at the altar instead
-(`world/fixtures/pray.rs`, `docs/dev/special-rooms.md`).
+"Hallowed ground". On or beside an altar the same ability prays at the altar instead: the
+prayer below at an altar of the player's side, a stranger's custom at another, the gamble at an
+old one (`world/faith/altar.rs`, `docs/dev/faith.md` "Praying at an altar").
 
 ## Modules
 
@@ -17,11 +18,11 @@ strain. The laity hold healing; the priest's prayer talents (#883, the priest de
 | `content/faith.rs` | A faith's `face`, `answers`, `listens` (`FaithDef::hears_anywhere`), and its own words: `FaithWords` (`[faith.words]`: `pray`, `fizzle`, `nothing`, `unheard`, `silent`) and `uses` (`[faith.use]`) |
 | `content/talent.rs`, `talent.rs` | `FaithEffect::Prayer { tier, title, uses, answers, all, strain }` → `FaithMods::prayer: Option<Prayer>`: `uses` (the union), `answers` (the largest, at least 1), `all` (any), `tier` and `title` (the highest tier's), `strain` (the lowest). |
 | `ability.rs` | `Ability::Pray`, `Source::Faith` (the Faith group, between Class and Spells): had while the game has faiths; `unavailable` greys it without a faith (`Unavailable::Faithless`) or with one that does not hear anywhere (`Unanswered`, said in the faith's `silent` words), besides what blocks a cast. |
-| `world/faith/pray.rs` | `Strain` (saved in `Progress::prayer`), `Actor::prayer_face`, `Actor::prayer` (the laity's and the talents' summed), `Actor::prayer_title`, `World::pray_action` (`Action::Pray`: the altar beside, else the prayer), `World::prayer_line`/`prayer_use_line` (the faith's words, else the face's), the problems (`ails`), the fixes (`answer_prayer`, which calls the dark face's twists), `World::prayer_state` (dev). |
+| `world/faith/pray.rs` | `Strain` (saved in `Progress::prayer`), `Actor::prayer_face`, `Actor::prayer` (the laity's and the talents' summed; `held_prayer` the same for a faith heard only at altars), `Actor::prayer_title`, `World::pray_action` (`Action::Pray`: the altar on or beside, else the prayer), `Hearer` (whose words, which face, whose standing is asked, the place's percent) and `World::pray_to` (one attempt, `Prayed`), `World::prayer_line`/`prayer_use_line` (the faith's words, else the face's), the problems (`ails`), the fixes (`answer_prayer`, which calls the dark face's twists), `World::prayer_state` (dev). |
 | `world/faith/standing.rs` | The seam: `World::standing(faith) -> Standing` and `World::hearing(faith) -> HearingRow` (below). |
 | `world/faith/dark_face.rs` | The dark face's twists: `nearest_seen`, `pass_on_diseases`, `pass_on_poison`, `turn_hexes_back`; Communion: `World::communes` (the talent and the Dark face) and `communing_here` (and an unholy effect where the player stands). |
 | `world/fixtures/rooms.rs` | `World::dwell`, the room status's one place: an unholy effect's status skips an actor that `communes`. |
-| `perception/truth.rs` | `PerceptionView::ability_name` / `ability_description`: away from an altar, Pray by its highest tier's title as the face gives it (the laity's `Bede`/`Mutter` below every tier) and that tier's description (the abilities menu, the `abilities` dump); beside one, plain Pray, greyed only by what blocks the altar's prayer. A place's offer of Pray is listed once, in the Faith group. |
+| `perception/truth.rs` | `PerceptionView::ability_name` / `ability_description`: away from an altar, Pray by its highest tier's title as the face gives it (the laity's `Bede`/`Mutter` below every tier) and that tier's description (the abilities menu, the `abilities` dump); beside an old altar, plain Pray, greyed only by what blocks the gamble; beside a living one, the title, greyed by `living_refusal`. Pray is never in the Here group. |
 
 ## Data
 
@@ -51,13 +52,14 @@ read). A use left out of the list is never answered. A prayer effect:
   for a faith that notices nothing. The alignment band reaches it only through piety's dawn
   scorn.
 - **The hearing** (`World::hearing`) is the standing's row of `[hearing]`: `strain: Some(percent)`
-  heard at that percent of the strain, `None` not heard. The altars (S3, S4) will multiply their
-  relation's percent in here.
+  heard at that percent of the strain, `None` not heard. At an altar of the player's side the
+  relation's percent (`prayer.toml` `[altar]`, home 0 and own 50) multiplies it
+  (`Hearer::percent`); a stranger's prayer at an altar that hears anyone asks no standing.
 
 ## The rule (`World::pray_action`)
 
-On or beside an altar of the gamble (`World::altar_beside`) it is the altar's prayer, for anyone, faith or
-none (`docs/dev/special-rooms.md`). Anywhere else:
+On or beside an altar with a record (`World::prayer_altar`) it is the altar's prayer
+(`docs/dev/faith.md` "Praying at an altar"). Anywhere else:
 
 1. Refused, no time and no strain: what `Ability::Pray.unavailable` says (no faith, "you profess
    nothing"; a faith that does not hear anywhere, its `silent` words; Raging, Silenced); no

@@ -187,9 +187,9 @@ fn no_general_store_or_provisioner_stocks_an_elixir_and_an_alchemist_may() {
 }
 
 #[test]
-fn the_forgotten_altar_may_leave_an_elixir() {
+fn an_old_altar_may_leave_an_elixir() {
     let w = world("[]");
-    let table = w.content.outcomes().get("forgotten_altar").expect("table");
+    let table = w.content.outcomes().get("dead_altar").expect("table");
     let elixir = (table.outcomes.iter())
         .find(|o| o.id == "elixir")
         .expect("the elixir outcome");

@@ -39,6 +39,17 @@ use crate::world::{
     self, ActorKind, RollCount, SkillRoll, count_of, favour, part_of, unpaid_parts,
 };
 
+/// What Pray is at the altar the player is on or beside, as they see it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum AltarPrayer {
+    /// A spent altar: refused when used.
+    Spent,
+    /// An old altar: the gamble, open to anyone.
+    Gamble,
+    /// A living altar: theirs, or a stranger's.
+    Living(crate::content::Relation),
+}
+
 impl<'a> PerceptionView<'a> {
     pub fn level_id(&self) -> &'a str {
         &self.level.id
@@ -292,7 +303,7 @@ impl<'a> PerceptionView<'a> {
         };
         // As the cell looks to them: a remembered altar offers as one with its record.
         if Some(terrain) == self.content.altars().terrain {
-            return (self.altar_at(p)?.faith.is_none()).then(|| self.content.offer(terrain))?;
+            self.altar_at(p)?;
         }
         self.content.offer(terrain)
     }
@@ -782,13 +793,18 @@ impl<'a> PerceptionView<'a> {
             {
                 Some(crate::ability::Unavailable::NotHere)
             }
-            // Beside an altar of the gamble Pray prays at it, open to anyone (`world/fixtures/pray.rs`):
-            // only what blocks that prayer greys it.
-            Ability::Pray if self.at_altar() => (self
-                .player
-                .effects
-                .blocking(self.content, crate::content::ActionKind::Pray))
-            .map(crate::ability::Unavailable::While),
+            // On or beside an altar Pray prays at it (`world/faith/altar.rs`): an old one's gamble
+            // is open to anyone, so only what blocks that prayer greys it; a living one asks a
+            // faith that answers. A spent one refuses when used.
+            Ability::Pray if self.prayer_altar().is_some() => match self.prayer_altar() {
+                Some(AltarPrayer::Gamble) => (self.player.effects)
+                    .blocking(self.content, crate::content::ActionKind::Pray)
+                    .map(crate::ability::Unavailable::While),
+                Some(AltarPrayer::Living(_)) => {
+                    crate::world::living_refusal(self.player, self.content)
+                }
+                _ => None,
+            },
             // Foraging asks for the wild underfoot.
             Ability::Forage
                 if crate::world::forage_ground(self.content, self.level, self.player.pos)
@@ -807,31 +823,53 @@ impl<'a> PerceptionView<'a> {
         crate::world::fungus_ways(self.content, self.level, self.player.pos)
     }
 
-    /// Whether an altar of the gamble stands beside the player, or under them: Pray prays at it (the place offers
-    /// it, [`Ability::here`]).
-    fn at_altar(&self) -> bool {
-        Ability::here(self.level, self.content, self.player.pos).contains(&Ability::Pray)
+    /// The altar Pray prays at, as the player sees or remembers it: the one they stand on, else
+    /// the first beside them in compass order (`world/faith/altar.rs`), and what a prayer there
+    /// is. They see its kind and know their faith.
+    fn prayer_altar(&self) -> Option<AltarPrayer> {
+        let here = self.player.pos;
+        let spent = self.content.altars().spent;
+        (std::iter::once(here).chain(crate::geom::Dir::ALL.iter().map(|&d| here.step(d)))).find_map(
+            |p| {
+                let altar = self.altar_at(p)?;
+                let terrain = match self.cell(p) {
+                    CellView::Visible(t) | CellView::Remembered(t) => t,
+                    CellView::Unknown => return None,
+                };
+                Some(
+                    match self.content.altar_relation(self.player.faith, &altar) {
+                        _ if Some(terrain) == spent => AltarPrayer::Spent,
+                        crate::content::Relation::Gamble => AltarPrayer::Gamble,
+                        relation => AltarPrayer::Living(relation),
+                    },
+                )
+            },
+        )
     }
 
-    /// The name the abilities menu gives `ability`: its own, but Pray away from an altar by the
-    /// prayer's highest tier as the player's faith's face gives it ("Bede", "Orison", "Whisper";
-    /// they know their faith and their own talents).
+    /// The name the abilities menu gives `ability`: its own, but Pray away from an old altar by
+    /// the prayer's highest tier as the player's faith's face gives it ("Bede", "Orison",
+    /// "Whisper"; they know their faith and their own talents).
     pub fn ability_name(&self, ability: Ability) -> std::borrow::Cow<'a, str> {
         match ability {
-            Ability::Pray if !self.at_altar() => match self.player.prayer_title(self.content) {
-                Some((name, _)) => name.into(),
-                None => ability.name(self.content),
-            },
+            Ability::Pray if self.prayer_altar() != Some(AltarPrayer::Gamble) => {
+                match self.player.prayer_title(self.content) {
+                    Some((name, _)) => name.into(),
+                    None => ability.name(self.content),
+                }
+            }
             _ => ability.name(self.content),
         }
     }
 
-    /// What the abilities menu says `ability` does: its own line, but Pray's away from an altar
-    /// that of the prayer's highest tier.
+    /// What the abilities menu says `ability` does: its own line, but Pray's away from an old
+    /// altar that of the prayer's highest tier.
     pub fn ability_description(&self, ability: Ability) -> &'a str {
         match ability {
-            Ability::Pray if !self.at_altar() => (self.player.prayer_title(self.content))
-                .map_or_else(|| ability.description(self.content), |(_, d)| d),
+            Ability::Pray if self.prayer_altar() != Some(AltarPrayer::Gamble) => {
+                (self.player.prayer_title(self.content))
+                    .map_or_else(|| ability.description(self.content), |(_, d)| d)
+            }
             _ => ability.description(self.content),
         }
     }
@@ -1273,9 +1311,18 @@ impl<'a> PerceptionView<'a> {
     }
 
     /// The line Pray's description ends with while the player's standing is not `heard` ("The
-    /// Light is far from you."), away from an altar; `None` otherwise.
+    /// Light is far from you."), where a prayer asks it: away from an altar, or at one of their
+    /// side; `None` otherwise.
     pub fn pray_clause(&self) -> Option<crate::lang::Msg> {
-        let faith = self.player.faith.filter(|_| !self.at_altar())?;
+        use crate::content::Relation;
+        let asks = match self.prayer_altar() {
+            None => true,
+            Some(AltarPrayer::Living(relation)) => {
+                matches!(relation, Relation::Home | Relation::Own)
+            }
+            Some(_) => false,
+        };
+        let faith = self.player.faith.filter(|_| asks)?;
         let key = crate::world::pray_clause(self.content, &self.progress.piety, faith)?;
         Some(crate::content::data_line::said(key))
     }

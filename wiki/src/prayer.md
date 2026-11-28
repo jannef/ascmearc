@@ -18,8 +18,9 @@ brewing in you does not count yet, so a prayer tells you nothing of one.
 
 The menu names the prayer by its highest tier: Bede, then the priest's Orison, Prayer, Litany,
 Benediction, and Miracle, as the [table below](#how-it-grows) gives them, with that tier's
-description. On or beside an [altar](altars-forges-springs.md#praying-at-an-altar) that is no
-church's it is just Pray, for there it prays at the altar instead.
+description. On or beside an [altar](altars-forges-springs.md#praying-at-an-altar) you pray
+there instead: at an altar of your own faith's kind, it is the same prayer with less
+[strain](#strain); at an old altar it is just Pray, the old altar's gamble.
 
 ## What it answers
 
@@ -82,8 +83,9 @@ anvil, a Howl goblin howls. The prayer's name in the menu tells you which powers
 an Orison for the holy, a Mutter or a Whisper, an Invocation, a Rite, a Pact for the dark.
 
 Two faiths answer no prayer away from an altar. The Frogs Beyond never answer at all, so for a
-lizardfolk of that faith Pray stays greyed out ("the Frogs do not answer"). The goblins' Big Ones
-listen only at an altar ("nothing big is listening").
+lizardfolk of that faith Pray stays greyed out ("the Frogs do not answer"), even at an altar. The
+goblins' Big Ones listen only at an altar ("nothing big is listening"): there a goblin prays to
+whatever god the altar belongs to (see [Praying at an altar](altars-forges-springs.md#an-altar-of-another-kind)).
 
 Your god hears you by your [standing](piety.md#your-standing) with it. A god you have
 displeased enough stops hearing you, and your prayers go unheard ("You pray, but the Light does

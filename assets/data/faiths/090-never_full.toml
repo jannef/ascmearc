@@ -11,6 +11,7 @@ stranger = "bane"
 [faith.words]
 pray = "You gnaw at nothing, and pray to the Ould Mother."
 unheard = "You gnaw, and the Ould Mother is not hungry for you."
+stranger = "Something here sniffs at you, and wants you gone."
 
 # Hunger's sacrament: the thinking eaten, the craving's rows crossed, the profane meal. She is
 # never full, so her favour goes fast; she is slow to forget.

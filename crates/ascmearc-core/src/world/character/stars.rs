@@ -19,7 +19,7 @@ use crate::world::{ActorId, World};
 use std::collections::BTreeSet;
 
 /// Puts the talents `character`'s race grants (Versatile, `racial.rs`), the gifts of their
-/// sign, and the flaws a forgotten altar marked them with (`boons`:
+/// sign, and the flaws an old altar marked them with (`boons`:
 /// Forsaken) into `talents` in grant order, in place of whatever granted talents it held (none
 /// for a run without a character); an altar's other boons (Chosen) are held too. None of
 /// `stripped` (taken for good by the ratfolk craving, `craving.rs`) is granted.

@@ -1,4 +1,4 @@
-# A spent altar: an altar gone cold (data/outcomes/forgotten_altar.toml's `spent`), or one a
+# A spent altar: an altar gone cold (data/outcomes/dead_altar.toml's `spent`), or one a
 # level places so. Its record stays (data/altars.toml): what it was. Like every altar, it may be
 # stood on.
 [[terrain]]

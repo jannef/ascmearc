@@ -11,6 +11,7 @@ stranger = "bane"
 [faith.words]
 pray = "You speketh to the Webbestre, and she herkneth."
 unheard = "You speketh to the Webbestre, and she herkneth nat."
+stranger = "The webbes here stiren, and wolde thee gone."
 
 # Envy: taking what another had, and the fiends; peace, holy work, and her spiders' deaths offend
 # her. Her favour is climbed by others; she is slow to forget.

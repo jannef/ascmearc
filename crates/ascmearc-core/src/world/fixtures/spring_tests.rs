@@ -155,7 +155,6 @@ fn the_shares_follow_the_table() {
     let mut w = world(false);
     let table = table(&w);
     assert_eq!(table.exhaust, 0, "a spring never runs dry");
-    assert_eq!(table.lean, 0, "a spring has no side");
     let mut counts = [0u32; 3];
     let n = 4000;
     for _ in 0..n {
@@ -232,7 +231,7 @@ fn a_bad_spring_is_refused() {
         .to_string();
     let both = effects.replace(
         "offers = { drink = \"spring\" }",
-        "offers = { drink = \"spring\", pray = \"forgotten_altar\" }",
+        "offers = { drink = \"spring\", pray = \"dead_altar\" }",
     );
     assert_ne!(both, effects);
     files.replace_table("room_effects", &both);

@@ -1,9 +1,9 @@
-# Devout and Pilgrim in one (#788). Needs nothing: the Wayfarer tree's free talent
+# Pilgrim (#788): the temple's services. Needs nothing: the Wayfarer tree's free talent
 # (`free_per_tree`).
 [[talent]]
 id = "pious"
 name = "Pious"
 tree = "wayfarer"
-description = "You keep the old observances: an altar of your own side hears your prayers all the more kindly and one of the other side no more harshly than any, and a temple's cures and mendings cost you half and leave you stronger."
-effects = [{ kind = "devout" }, { kind = "pilgrim" }]
-systems = ["special_rooms", "talk"]
+description = "You keep the old observances: a temple's cures and mendings cost you half and leave you stronger."
+effects = [{ kind = "pilgrim" }]
+systems = ["talk"]

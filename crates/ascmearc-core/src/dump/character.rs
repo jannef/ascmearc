@@ -114,7 +114,7 @@ pub(super) fn skill_rows(view: &PerceptionView<'_>) -> Vec<String> {
 }
 
 /// The player's talents in the order taken, one a line: its name for its choice; a race's and a
-/// birth sign's gifts first, marked `(race)` and `(sign)`, the sign's flaw `(sign, flaw)`; a forgotten altar's
+/// birth sign's gifts first, marked `(race)` and `(sign)`, the sign's flaw `(sign, flaw)`; an old altar's
 /// `(altar)` and `(altar, flaw)`; the background story's `(story)` and `(story, flaw)`; a profane
 /// gift's `(profane)`, a profane bane's `(profane, bane)`, and a rising used up `(sign, spent)`
 /// or `(profane, spent)` (Twice-born); a row of the ratfolk craving's `(craving)`; a band of the dwarves' oath table's `(oath)`.

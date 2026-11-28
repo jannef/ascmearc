@@ -1,4 +1,5 @@
-//! Outcome tables as data (`data/outcomes/`): what parses, what is refused, the leaned kinds.
+//! Outcome tables as data (`data/outcomes/`): what parses, and what is refused (a `lean`, which
+//! went with the old altar's lean, among it).
 
 use super::*;
 use crate::content::{Content, Offer};
@@ -12,7 +13,7 @@ fn parse(text: &str) -> Result<OutcomeTables, ContentError> {
     OutcomeTables::parse(std::iter::once(("data/outcomes/test.toml", text)), &content)
 }
 
-const HEAD: &str = "seconds = 60\nkinds = { boon = 35, nothing = 30, bane = 35 }\nlean = 15\n\
+const HEAD: &str = "seconds = 60\nkinds = { boon = 35, nothing = 30, bane = 35 }\n\
                     spent = \"spent_altar\"\n";
 
 const ONE_EACH: &str = "[[outcome]]\nkind = \"boon\"\ntier = \"minor\"\nid = \"a\"\nweight = 1\n\
@@ -23,15 +24,15 @@ const ONE_EACH: &str = "[[outcome]]\nkind = \"boon\"\ntier = \"minor\"\nid = \"a
                         message = \"C.\"\n";
 
 #[test]
-fn the_forgotten_altars_table_loads_with_its_minor_and_moderate_outcomes() {
+fn the_old_altars_table_loads_with_its_minor_and_moderate_outcomes() {
     let content = content();
     let table = content
         .outcomes()
-        .get("forgotten_altar")
+        .get("dead_altar")
         .expect("the altar's table");
     assert_eq!((table.seconds, table.turns()), (60, 6));
     assert_eq!(table.kinds, [35, 30, 35]);
-    assert_eq!((table.lean, table.exhaust), (15, 50));
+    assert_eq!(table.exhaust, 50);
     assert_eq!(table.spent, content.terrain_id("spent_altar"));
     // Six "nothing happens" lines, the omen of four.
     assert_eq!(table.of(OutcomeKind::Nothing).count(), 6);
@@ -72,7 +73,7 @@ fn a_room_offers_pray_beside_its_feature_and_nothing_once_spent() {
     let altar = content.terrain_id("altar").expect("altar");
     let spent = content.terrain_id("spent_altar").expect("spent");
     let (offer, table) = content.offer_at(altar).expect("the altar offers");
-    assert_eq!((offer, table.id.as_str()), (Offer::Pray, "forgotten_altar"));
+    assert_eq!((offer, table.id.as_str()), (Offer::Pray, "dead_altar"));
     assert!(content.offer_at(spent).is_none());
     let room = content.room_effects().id("altar").expect("the altar room");
     let def = content.room_effect(room);
@@ -93,20 +94,6 @@ fn a_small_table_parses_and_its_fields_default() {
     assert_eq!(table.exhaust, 50, "the owner's default");
     assert_eq!(table.outcomes.len(), 3);
     assert_eq!(table.outcomes[0].effect, OutcomeEffect::default());
-}
-
-#[test]
-fn the_lean_moves_weight_between_boon_and_bane() {
-    let tables = parse(&format!("{HEAD}{ONE_EACH}")).expect("valid");
-    let table = tables.get("test").expect("table");
-    assert_eq!(table.leaned(0), [35, 30, 35]);
-    assert_eq!(table.leaned(15), [50, 30, 20]);
-    assert_eq!(table.leaned(-15), [20, 30, 50]);
-    assert_eq!(
-        table.leaned(100),
-        [70, 30, 0],
-        "never more than the bane has"
-    );
 }
 
 #[test]

@@ -1,6 +1,7 @@
 //! The one Pray (`docs/dev/prayer.md`; the design `docs/design/prayer.md` §4, §5): the Faith
-//! group's ability, `pray`, had by everyone with a faith. Beside a forgotten altar it prays at the
-//! altar (`world/fixtures/pray.rs`, the gamble); anywhere else it is the prayer below. A prayer
+//! group's ability, `pray`, had by everyone with a faith. On or beside an altar it prays at the
+//! altar (`altar.rs`: the prayer below at an altar of the player's side, a stranger's custom at
+//! another, the gamble at an old one); anywhere else it is the prayer below. A prayer
 //! answers what ails the player most among the uses they hold ([`Actor::prayer`]: the laity's,
 //! `prayer.toml`'s `[laity]`, and the prayer talents', [`crate::talent::Prayer`]), in the
 //! priority order of `data/prayer.toml`, under a hidden **strain** ([`Strain`]) that every
@@ -91,6 +92,14 @@ impl Actor {
         if !faith.hears_anywhere() {
             return None;
         }
+        self.held_prayer(content)
+    }
+
+    /// The prayer it holds wherever it is heard ([`Actor::prayer`]'s, also for a faith heard
+    /// only at an altar: the Big Ones' goblin at an altar that hears strangers). `None` without
+    /// a faith, or with nothing held.
+    pub(crate) fn held_prayer(&self, content: &Content) -> Option<Prayer> {
+        self.faith?;
         let talents = self.talent_mods(content).faith.prayer.clone();
         let laity = content.prayer().and_then(|r| r.laity.as_ref());
         let Some(laity) = laity else {
@@ -131,6 +140,35 @@ impl Actor {
     }
 }
 
+/// Who hears a prayer, and what it adds of the strain: the player's own god anywhere, or an
+/// altar (`altar.rs`).
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Hearer {
+    /// The faith whose words are said (its own where it has them, else the face's); `None`: an
+    /// unnamed altar's, the face's alone.
+    pub(super) words: Option<FaithId>,
+    /// Who answers: the twists are the dark face's.
+    pub(super) face: Face,
+    /// The faith whose standing toward the player is asked (their own); `None`: none is (a
+    /// stranger at an altar that hears anyone).
+    pub(super) asks: Option<FaithId>,
+    /// The percent of the strain the place adds (100 away from an altar).
+    pub(super) percent: u16,
+}
+
+/// How a prayer went.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Prayed {
+    /// Nothing to answer: no time, no strain.
+    Refused,
+    /// Not heard by the standing asked: a cast's time, no strain.
+    Unheard,
+    /// Fizzled: the strain added, nothing answered.
+    Fizzled,
+    /// Answered.
+    Answered,
+}
+
 /// The prayer as the dev dumps show it (ground truth): the strain now and whether it is locked,
 /// the face that answers, the god's standing, the uses held in priority order, and the answers a
 /// prayer gives (`None`: every one).
@@ -165,38 +203,38 @@ impl World {
         })
     }
 
-    /// `pray` ([`crate::action::Action::Pray`]): at the forgotten altar beside the player, the
-    /// altar's prayer (`world/fixtures/pray.rs`); anywhere else, the prayer (module docs).
+    /// `pray` ([`crate::action::Action::Pray`]): at the altar the player is on or beside, the
+    /// altar's prayer (`altar.rs`); anywhere else, the prayer (module docs).
     pub(in crate::world) fn pray_action(&mut self, events: &mut Vec<Event>) -> Spent {
-        if self.altar_beside().is_some() {
-            return self.start_prayer();
+        if let Some((at, altar)) = self.prayer_altar() {
+            return self.pray_at_altar(at, altar, events);
         }
         self.prayer(events)
     }
 
-    /// The line `field` of the player's prayers (`pray`, `fizzle`, `nothing`, `unheard`): their
-    /// faith's own if it says one, else their face's.
-    fn prayer_line(&self, faith: FaithId, face: Face, field: &str) -> Msg {
-        let def = self.content.faith(faith);
-        data_line::said(match def.words.get(field) {
-            Some(_) => data_line::faith_words(&def.id, field),
+    /// The line `field` (`pray`, `fizzle`, `nothing`, `unheard`, `stranger`) said for a prayer
+    /// to `faith` (`None`: an unnamed altar's) in `face`: the faith's own if it says one, else the
+    /// face's.
+    pub(super) fn prayer_line(&self, faith: Option<FaithId>, face: Face, field: &str) -> Msg {
+        let def = faith.map(|f| self.content.faith(f));
+        data_line::said(match def.filter(|d| d.words.get(field).is_some()) {
+            Some(def) => data_line::faith_words(&def.id, field),
             None => data_line::prayer_words(face, field),
         })
     }
 
     /// The line of use `id` answered: the faith's own if it says one, else the face's.
-    fn prayer_use_line(&self, faith: FaithId, face: Face, id: PrayerUse) -> Msg {
-        let def = self.content.faith(faith);
-        data_line::said(match def.uses.contains_key(&id) {
-            true => data_line::faith_use(&def.id, id),
-            false => data_line::prayer_use(id, face),
+    fn prayer_use_line(&self, faith: Option<FaithId>, face: Face, id: PrayerUse) -> Msg {
+        let def = faith.map(|f| self.content.faith(f));
+        data_line::said(match def.filter(|d| d.uses.contains_key(&id)) {
+            Some(def) => data_line::faith_use(&def.id, id),
+            None => data_line::prayer_use(id, face),
         })
     }
 
     /// The player prays away from an altar (module docs).
     fn prayer(&mut self, events: &mut Vec<Event>) -> Spent {
         let content = self.content.clone();
-        let player = self.state.player;
         let me = self.state.player();
         if let Some(why) = Ability::Pray.unavailable(me, &content) {
             let refusal = self.unavailable_msg(why);
@@ -206,24 +244,57 @@ impl World {
         let (Some(faith), Some(face)) = (me.faith, me.prayer_face(&content)) else {
             return Spent::Nothing;
         };
-        let (Some(rules), Some(prayer)) = (content.prayer(), me.prayer(&content)) else {
-            self.say(msg::classes::NOTHING_TO_PRAY_FOR);
-            return Spent::Nothing;
+        let hearer = Hearer {
+            words: Some(faith),
+            face,
+            asks: Some(faith),
+            percent: 100,
         };
-        let problems: Vec<PrayerUse> = (rules.uses.iter())
-            .map(|u| u.id)
-            .filter(|&u| prayer.answers_to(u) && self.ails(rules, u))
-            .collect();
+        self.pray_to(hearer, events).0
+    }
+
+    /// What ails the player among the uses of the prayer they hold, in priority order; `None`
+    /// without the rules or a prayer held (`prayer.toml`, [`Actor::held_prayer`]).
+    pub(super) fn prayer_problems(&self) -> Option<Vec<PrayerUse>> {
+        let rules = self.content.prayer()?;
+        let prayer = self.state.player().held_prayer(&self.content)?;
+        Some(
+            (rules.uses.iter())
+                .map(|u| u.id)
+                .filter(|&u| prayer.answers_to(u) && self.ails(rules, u))
+                .collect(),
+        )
+    }
+
+    /// The player prays to `hearer`, an attempt of the prayer they hold (module docs): refused
+    /// with nothing to answer, unheard by the standing it asks, else the strain (times the
+    /// hearer's percent and the hearing's), the fizzle, and the answers in its words and face.
+    pub(super) fn pray_to(&mut self, hearer: Hearer, events: &mut Vec<Event>) -> (Spent, Prayed) {
+        let content = self.content.clone();
+        let player = self.state.player;
+        let Hearer { words, face, .. } = hearer;
+        let (Some(rules), Some(prayer)) =
+            (content.prayer(), self.state.player().held_prayer(&content))
+        else {
+            self.say(msg::classes::NOTHING_TO_PRAY_FOR);
+            return (Spent::Nothing, Prayed::Refused);
+        };
+        let problems = self.prayer_problems().unwrap_or_default();
         if problems.is_empty() {
-            self.say(self.prayer_line(faith, face, "nothing"));
-            return Spent::Nothing;
+            self.say(self.prayer_line(words, face, "nothing"));
+            return (Spent::Nothing, Prayed::Refused);
         }
         let spent = Spent::Turn(self.price_of(player, ActionKind::Cast));
         // Not heard: silence, and the god was not asked, so no strain.
-        let Some(percent) = self.hearing(faith).strain else {
-            self.say(self.prayer_line(faith, face, "unheard"));
-            return spent;
+        let heard = match hearer.asks {
+            Some(faith) => self.hearing(faith).strain,
+            None => Some(100),
         };
+        let Some(heard) = heard else {
+            self.say(self.prayer_line(words, face, "unheard"));
+            return (spent, Prayed::Unheard);
+        };
+        let percent = u32::from(heard) * u32::from(hearer.percent) / 100;
         let time = self.state.time;
         let strain = self.state.progress.prayer;
         let now = strain.map_or(0, |s| s.now(rules, time));
@@ -234,7 +305,7 @@ impl World {
             0
         } else {
             let base = u32::from(prayer.strain.unwrap_or(rules.strain));
-            u16::try_from(base * u32::from(percent) / 100).unwrap_or(u16::MAX)
+            u16::try_from(base * percent / 100).unwrap_or(u16::MAX)
         };
         self.state.progress.prayer = Some(Strain {
             value: now.saturating_add(added),
@@ -243,10 +314,10 @@ impl World {
             pace: self.strain_pace(),
         });
         if fizzled {
-            self.say(self.prayer_line(faith, face, "fizzle"));
-            return spent;
+            self.say(self.prayer_line(words, face, "fizzle"));
+            return (spent, Prayed::Fizzled);
         }
-        self.say(self.prayer_line(faith, face, "pray"));
+        self.say(self.prayer_line(words, face, "pray"));
         let answers = if prayer.all {
             problems.len()
         } else {
@@ -255,9 +326,9 @@ impl World {
         let mut quiet = Vec::new();
         for answer in problems.into_iter().take(answers) {
             self.answer_prayer(rules, answer, face, &mut quiet);
-            if rules.use_words(answer).is_some() || content.faith(faith).uses.contains_key(&answer)
-            {
-                self.say(self.prayer_use_line(faith, face, answer));
+            let own = words.is_some_and(|f| content.faith(f).uses.contains_key(&answer));
+            if rules.use_words(answer).is_some() || own {
+                self.say(self.prayer_use_line(words, face, answer));
             }
         }
         if prayer.all {
@@ -274,7 +345,7 @@ impl World {
                     }
             )
         }));
-        spent
+        (spent, Prayed::Answered)
     }
 
     /// Whether `id` ails the player now: the problem its use answers.

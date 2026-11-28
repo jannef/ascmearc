@@ -216,7 +216,7 @@ pub enum Action {
         what: Option<String>,
         ally: Option<Dir>,
     },
-    /// Pray at the forgotten altar next to the player (the Pray
+    /// Pray at the old altar next to the player (the Pray
     /// ability, the abilities menu's Here group): a minute of turns of the `pray` action, then one
     /// outcome drawn from the altar's table, and perhaps the altar spent. Interrupted, it gives
     /// nothing. Refused (no time) with no altar next to the player.

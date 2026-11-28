@@ -101,7 +101,7 @@ pub enum ActionKind {
     /// A turn of making out a labelled scroll (the Decipher ability): a
     /// try takes many.
     Decipher,
-    /// A turn of praying at a forgotten altar: a prayer takes several.
+    /// A turn of praying at an old altar: a prayer takes several.
     Pray,
     /// A turn of drinking at a healing spring: a drink takes one or
     /// two. Drinking a potion takes one.

@@ -10,6 +10,7 @@ stranger = "cold"
 
 [faith.words]
 unheard = "You pray, but the Light does not know you."
+stranger = "The Light here does not know you."
 
 # Its own deeds over the goodly base (../piety.toml): it prizes the rite of consecration most.
 [faith.piety]

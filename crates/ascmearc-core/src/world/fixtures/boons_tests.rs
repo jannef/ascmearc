@@ -1,4 +1,4 @@
-//! A forgotten altar's great boons and banes (`world/fixtures/boons.rs`): Gift
+//! An old altar's great boons and banes (`world/fixtures/boons.rs`): Gift
 //! and Wrath of the forgotten, Exalted and Unmade (a level gained again gives no choices),
 //! Chosen and Forsaken (kept for life through a save), the relic, the horde, and the great tier's share of the draw.
 
@@ -49,7 +49,7 @@ fn world() -> World {
 fn outcome(w: &World, id: &str) -> OutcomeDef {
     (w.content
         .outcomes()
-        .get("forgotten_altar")
+        .get("dead_altar")
         .expect("table")
         .outcomes)
         .iter()
@@ -81,7 +81,7 @@ fn talent_rows(w: &World) -> String {
 #[test]
 fn the_great_outcomes_are_in_the_table_six_in_each_kind() {
     let w = world();
-    let table = w.content.outcomes().get("forgotten_altar").expect("table");
+    let table = w.content.outcomes().get("dead_altar").expect("table");
     let great = |kind| {
         (table.of(kind))
             .filter(|o| o.tier == OutcomeTier::Great)
@@ -113,7 +113,7 @@ fn the_great_tier_is_about_four_prayers_in_a_hundred() {
     let table = w
         .content
         .outcomes()
-        .get("forgotten_altar")
+        .get("dead_altar")
         .expect("table")
         .clone();
     let n = 40_000;

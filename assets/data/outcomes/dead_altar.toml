@@ -1,13 +1,13 @@
-# The prayer at an altar that names no church (content/outcome.rs has the fields; the altar
-# room's `offers`): ADOM's pool with another flavour. A prayer takes a minute; at its end one
-# draw of the kinds (leaned by the altar's side, data/altars.toml, against the player's band: agreement moves `lean` points from bane to
-# boon, opposition from boon to bane), then one by weight among that kind's outcomes. After a
-# completed prayer the altar is spent with `exhaust` percent, unless it blew apart. Weights are
-# within each kind (each kind's sum to 100). The great tier (#407) is rare: 6 in each of the
-# boon and the bane. Messages stay vague: never a number, never the side.
+# The prayer at an old altar, the dead gods' gamble (content/outcome.rs has the fields; the altar
+# room's `offers`; docs/design/prayer.md §7.3): ADOM's pool with another flavour, open to anyone,
+# with a faith or without. A prayer takes a minute; at its end one draw of the kinds, then one by
+# weight among that kind's outcomes. After a completed prayer the altar is spent with `exhaust`
+# percent, unless it blew apart. Weights are within each kind (each kind's sum to 100). The great
+# tier (#407) is rare: 6 in each of the boon and the bane. An altar named for one of the deep
+# powers draws its stranger's bane here too: one of the minor and moderate banes, never `burst`
+# (world/faith/altar.rs). Messages stay vague: never a number, never the side.
 seconds = 60
 kinds = { boon = 35, nothing = 30, bane = 35 }
-lean = 15
 exhaust = 50
 spent = "spent_altar"
 

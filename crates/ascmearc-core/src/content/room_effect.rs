@@ -189,7 +189,7 @@ struct OffersSpec {
 /// *Here* group, [`crate::ability::Ability::Pray`], [`crate::ability::Ability::Drink`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Offer {
-    /// Pray at a forgotten altar.
+    /// Pray at an old altar.
     Pray,
     /// Work a carried metal weapon or armour at a forge's anvil.
     Temper,
@@ -463,7 +463,7 @@ pub struct RoomEffectDef {
     pub warp: u8,
     /// A tempting hoard's numbers: generators lay its items, and lifting them seals the room.
     pub hoard: Option<Treasure>,
-    /// The one cell of terrain generators place in such a room (a forgotten altar), at the free
+    /// The one cell of terrain generators place in such a room (an old altar), at the free
     /// floor cell nearest its middle; not walkable.
     pub feature: Option<TerrainId>,
     /// Whether such a room has a hidden side (good, neutral, or evil; drawn at generation), and
@@ -1071,7 +1071,7 @@ pub struct SpecialRoom {
     /// Whether a tempting hoard has sealed it: its doors locked, its guardians come.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub sealed: bool,
-    /// Its hidden side, for a room whose effect has `sides` (a forgotten altar's): good,
+    /// Its hidden side, for a room whose effect has `sides` (an old altar's): good,
     /// neutral, or evil. Never told in words.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub side: Option<Alignment>,

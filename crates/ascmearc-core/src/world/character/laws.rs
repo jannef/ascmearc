@@ -11,7 +11,7 @@
 //!   spell (`magic/summon_spell.rs`, a scroll's or an item's cast too), its backfire
 //!   (`magic/backfire.rs`), the player's miscast that calls a creature or tears a gate
 //!   (`magic/miscast.rs`, `levels/pit.rs`), a scroll's study mishap (`magic/learn.rs`), and an
-//!   outcome the player triggers at a feature, the forgotten altar's
+//!   outcome the player triggers at a feature, the old altar's
 //!   (`fixtures/outcome.rs`). A creature's own summoning, and what a gate calls up afterwards,
 //!   are not the player's act.
 //!

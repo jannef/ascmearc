@@ -292,7 +292,7 @@ pub struct Actor {
     /// [`Actor::talent_mods`].
     #[serde(default, skip_serializing_if = "Talents::is_empty")]
     pub talents: Talents,
-    /// The talents a forgotten altar gave it for life (Chosen, a
+    /// The talents an old altar gave it for life (Chosen, a
     /// talent; Forsaken, a flaw), each also held in [`Actor::talents`]: never a
     /// level's pick, put back with a race's and a birth sign's gifts whenever those are
     /// (`world/character/stars.rs`), and marked as the altar's where talents are shown.

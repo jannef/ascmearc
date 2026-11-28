@@ -1,11 +1,10 @@
-//! Outcome tables: what an altar's prayer may bring, exactly,
-//! and how often, per prayer and per altar, computed from `data/outcomes/forgotten_altar.toml`;
+//! Outcome tables: what an old altar's prayer may bring, exactly,
+//! and how often, per prayer and per altar, computed from `data/outcomes/dead_altar.toml`;
 //! what a healing spring's drink may bring, per drink (`data/outcomes/spring.toml`); and what
 //! each gamble potion may bring, per draught.
 
 use super::util::stat_name;
 use super::util::{capital, percent};
-use ascmearc_core::alignment::Alignment;
 use ascmearc_core::content::{
     Amount, Content, Draught, Near, OutcomeDef, OutcomeEffect, OutcomeKind, OutcomeTable,
     OutcomeTier,
@@ -13,9 +12,9 @@ use ascmearc_core::content::{
 use ascmearc_core::magic::loot::LootGrade;
 use std::fmt::Write as _;
 
-/// The altars' table, if the content has it.
+/// The old altars' table, if the content has it.
 fn altar(content: &Content) -> Option<&OutcomeTable> {
-    content.outcomes().get("forgotten_altar")
+    content.outcomes().get("dead_altar")
 }
 
 /// A share in percent, to two decimals.
@@ -271,29 +270,18 @@ pub(super) fn altar_outcomes(content: &Content) -> String {
     out
 }
 
-/// How often a prayer brings each tier, by the side's lean, and what an altar gives over its
-/// prayers: a row per lean (none, agreement, opposition, and Pious's agreement), each with the
-/// kinds' weights, the shares per prayer of nothing, minor, moderate, and great outcomes and of
-/// the altar exploding, and per altar the prayers it takes on average and the chance it
-/// explodes. Then the facts the table and the room's sides give.
+/// How often a prayer at an old altar brings each tier, and what an altar gives over its
+/// prayers: the kinds' weights, the shares per prayer of nothing, minor, moderate, and great
+/// outcomes and of the altar exploding, and per altar the prayers it takes on average and the
+/// chance it explodes, a row each. Then the facts the table gives.
 pub(super) fn altar_shares(content: &Content) -> String {
     let Some(table) = altar(content) else {
         return String::new();
     };
     let e = f64::from(table.exhaust) / 100.0;
-    let lean = i32::try_from(table.lean).unwrap_or(0);
-    let mut out = String::from(
-        "| Lean | Boon / nothing / bane | Nothing | Minor | Moderate | Great | The altar \
-         explodes | Prayers an altar takes | An altar explodes |\n\
-         |---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|\n",
-    );
-    for (name, by) in [
-        ("None (a neutral altar, or a neutral you)", 0),
-        ("Agreement (good at good, evil at evil)", lean),
-        ("Opposition (good at evil, evil at good)", -lean),
-        ("Agreement, Pious", 2 * lean),
-    ] {
-        let kinds = table.leaned(by);
+    let mut out = String::from("| What | How often |\n|---|:---:|\n");
+    {
+        let kinds = table.kinds;
         let sum = f64::from(kinds.iter().sum::<u32>().max(1));
         let mut tiers = [0.0f64; 3];
         let mut nothing = 0.0;
@@ -316,42 +304,40 @@ pub(super) fn altar_shares(content: &Content) -> String {
         let go_on = (1.0 - burst) * (1.0 - e);
         let prayers = 1.0 / (1.0 - go_on);
         let explodes = burst / (1.0 - go_on);
-        let _ = writeln!(
-            out,
-            "| {name} | {} / {} / {} | {} | {} | {} | {} | {} | {prayers:.2} | {} |",
-            kinds[0],
-            kinds[1],
-            kinds[2],
-            share(nothing),
-            share(tiers[OutcomeTier::Minor as usize]),
-            share(tiers[OutcomeTier::Moderate as usize]),
-            share(tiers[OutcomeTier::Great as usize]),
-            share(burst),
-            share(explodes),
-        );
+        let rows = [
+            (
+                "Boon, nothing, or bane (weights)",
+                format!("{} / {} / {}", kinds[0], kinds[1], kinds[2]),
+            ),
+            ("Nothing happens, per prayer", share(nothing)),
+            (
+                "A minor outcome, per prayer",
+                share(tiers[OutcomeTier::Minor as usize]),
+            ),
+            (
+                "A moderate outcome, per prayer",
+                share(tiers[OutcomeTier::Moderate as usize]),
+            ),
+            (
+                "A great outcome, per prayer",
+                share(tiers[OutcomeTier::Great as usize]),
+            ),
+            ("The altar explodes, per prayer", share(burst)),
+            (
+                "Prayers an altar takes, on average",
+                format!("{prayers:.2}"),
+            ),
+            ("An altar explodes before it is spent", share(explodes)),
+        ];
+        for (what, how) in rows {
+            let _ = writeln!(out, "| {what} | {how} |");
+        }
     }
-    let colour = |side: Alignment| match side {
-        Alignment::Good => "gold",
-        Alignment::Neutral => "grey",
-        Alignment::Evil => "red",
-    };
-    let sides: Vec<String> = (Alignment::ALL.iter())
-        .map(|&s| format!("{} {}", s.id(), colour(s)))
-        .collect();
-    let shift = content.alignment().map(|r| r.shift);
     let _ = write!(
         out,
         "\nA prayer takes {} seconds. After a completed prayer the altar is spent with {}% \
-         chance, whatever the prayer gave, unless it exploded. The lean moves {} points between \
-         boon and bane. An altar's side is drawn one good to two neutral to one evil, and its \
-         glow shows it: {}. Praying moves your alignment by {} at a good altar and {} at an evil \
-         one.\n",
-        table.seconds,
-        table.exhaust,
-        table.lean,
-        sides.join(", "),
-        shift.map_or(0, |s| s.prayed_good),
-        shift.map_or(0, |s| s.prayed_evil),
+         chance, whatever the prayer gave, unless it exploded.\n",
+        table.seconds, table.exhaust,
     );
     out
 }

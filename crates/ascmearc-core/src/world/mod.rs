@@ -193,6 +193,7 @@ pub use crafting::temper::{temperable, whittleable, workable, workable_wood};
 pub use creatures::parley::Truce;
 pub use creatures::statue::Statue;
 pub(crate) use creatures::unseen::{Concealed, fade_refused, unseen_by_player};
+pub(crate) use faith::altar::living_refusal;
 pub use faith::piety::PietyRow;
 pub(crate) use faith::piety::{pray_clause, standing_of};
 pub use faith::pray::PrayerState;
@@ -685,7 +686,7 @@ enum Spent {
     Consecrate(GameTime),
     /// Kneeling to hallow the ground until this moment (see [`World::sanctuary`]).
     Sanctuary(GameTime),
-    /// Praying at a forgotten altar (see [`World::pray`]).
+    /// Praying at an old altar (see [`World::pray`]).
     Pray(fixtures::pray::Prayer),
     /// Drinking at a healing spring (see [`World::drink`]).
     Drink(fixtures::drink::Draught),

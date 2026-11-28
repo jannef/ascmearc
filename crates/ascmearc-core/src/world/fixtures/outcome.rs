@@ -1,5 +1,5 @@
 //! Outcomes in play (the tables are `content/outcome.rs`): drawing one
-//! from a table, leaned by a place's side, and applying it to the player. Each field of an
+//! from a table, and applying it to the player. Each field of an
 //! [`OutcomeEffect`] is one hook into a system that already exists (healing, statuses, hunger,
 //! loot, traps, identification, harm, the player's light, spawning, diseases, stat damage, experience,
 //! the teleport trap's move, the burst spell code, terrain), applied in the order the struct
@@ -13,7 +13,6 @@
 //! kills are no one's and earn nothing ([`Harm::Place`]), as a trap's.
 
 use crate::action::{Event, Positions};
-use crate::alignment::Alignment;
 use crate::combat::Blow;
 use crate::content::data_line;
 use crate::content::{
@@ -34,29 +33,8 @@ use crate::world::levels::travel::make_creature;
 use crate::world::magic::spell::Caster;
 use crate::world::{ActorId, World};
 
-/// The kinds' weights of `table` for a player of side `player` at a place of side `place`:
-/// agreement (both good, or both evil) moves its `lean` from the bane to the boon, opposition (good
-/// against evil) from the boon to the bane; a neutral place or player leans nothing. Pious
-/// (`devout`) doubles an agreeing lean and takes an opposed one away.
-pub fn leaned_kinds(
-    table: &OutcomeTable,
-    place: Alignment,
-    player: Alignment,
-    devout: bool,
-) -> [u32; 3] {
-    let lean = i32::try_from(table.lean).unwrap_or(0);
-    let lean = match (place, player) {
-        (Alignment::Neutral, _) | (_, Alignment::Neutral) => 0,
-        (a, b) if a == b && devout => 2 * lean,
-        (a, b) if a == b => lean,
-        _ if devout => 0,
-        _ => -lean,
-    };
-    table.leaned(lean)
-}
-
 impl World {
-    /// Draws an outcome of `table` with the kinds' weights `kinds` ([`leaned_kinds`]): the kind
+    /// Draws an outcome of `table` with the kinds' weights `kinds` (its own, `table.kinds`): the kind
     /// first, then one of its outcomes by weight. `None` only for a table with nothing to draw.
     pub(in crate::world) fn draw_outcome<'t>(
         &mut self,

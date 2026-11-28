@@ -44,7 +44,7 @@ pub enum Noun {
 pub(super) struct TerrainSpec {
     pub id: String,
     pub name: String,
-    /// What look mode adds after its name (a forgotten altar's), if anything.
+    /// What look mode adds after its name (an old altar's), if anything.
     #[serde(default)]
     pub description: Option<String>,
     /// A special feature of the ground (an altar, a statue): arriving on it, or beside it if it
@@ -254,7 +254,7 @@ fn neutral() -> Rgb {
 pub struct TerrainDef {
     pub id: String,
     pub name: String,
-    /// What look mode says of it after its name, if anything (a forgotten altar's).
+    /// What look mode says of it after its name, if anything (an old altar's).
     pub description: Option<String>,
     /// A special feature of the ground (an altar, a faint rune, a statue): arriving
     /// on it, or beside it if it is not walkable, says so (`world/fixtures/feature.rs`).

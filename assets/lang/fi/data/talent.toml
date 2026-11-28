@@ -909,7 +909,7 @@ description = { text = "Ruumis ja mieli täydellisiksi tehtyinä: paljaat kätes
 description = { text = "Katseesi pitää vihollista kaksi kertaa niin kauan, ja silmäsi lepäävät sen jälkeen vain tunnin.", of = "933573" }
 
 [pious]
-description = { text = "Noudatat vanhoja menoja: oman puolesi alttari kuulee rukouksesi sitäkin suopeammin, eikä toisen puolen alttari yhtään ankarammin kuin kenenkään muun, ja temppelin parannukset ja korjaukset maksavat sinulle puolet ja jättävät sinut vahvemmaksi.", of = "df2873" }
+description = { text = "Noudatat vanhoja menoja: temppelin parannukset ja korjaukset maksavat sinulle puolet ja jättävät sinut vahvemmaksi.", of = "3851d8" }
 
 [pitman]
 description = { text = "Teit työtä kaivoksissa: aloitat louhintaan koulutettuna, mukanasi hakku, ja louhintataitosi kasvaa niin kuin kaivosmiehen.", of = "111322" }

@@ -11,6 +11,7 @@ stranger = "bane"
 [faith.words]
 pray = "You hiss to the Old Scales."
 unheard = "You hiss, and nothing scaled stirs."
+stranger = "Something scaled stirs here, and hisses you away."
 
 # Cunning and traps; a dragon's death is apostasy in one blow.
 [faith.piety]

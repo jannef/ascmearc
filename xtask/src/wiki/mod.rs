@@ -498,6 +498,7 @@ fn generate(content: &Content) -> Vec<(String, String)> {
         ("teeming-dens.md", rooms::teeming_dens),
         ("altar-outcomes.md", outcomes::altar_outcomes),
         ("altar-places.md", altars::altar_places),
+        ("altar-customs.md", altars::altar_customs),
         ("altar-shares.md", outcomes::altar_shares),
         ("temper-odds.md", temper::temper_odds),
         ("temper-grades.md", temper::temper_grades),

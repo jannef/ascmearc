@@ -618,7 +618,7 @@ params! {
         loop_chance: u32,
         /// Chance (percent) that a south nave chapel is of its northern mirror's kind.
         mirror_chance: u32,
-        /// Chance (percent) that a floor has a forgotten altar (in a chapel or the apse).
+        /// Chance (percent) that a floor has an old altar (in a chapel or the apse).
         altar_chance: u32,
         /// Chance (percent) that a side room is lit, less a third of the flood.
         lit_chance: i32,

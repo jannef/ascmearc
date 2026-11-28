@@ -11,6 +11,7 @@ stranger = "cold"
 [faith.words]
 pray = "You strike the stone once, as on the anvil, and wait."
 unheard = "You strike the stone, and no spark answers."
+stranger = "You strike the stone, and it does not know your hand."
 
 # Work, memory, and debts paid: a debt unpaid is a wrong remembered.
 [faith.piety]

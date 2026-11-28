@@ -154,10 +154,10 @@ pub enum Ability {
     /// or its stamina is short ([`Unavailable::Short`]).
     Weapon(WeaponSkillId, WeaponAbilityId),
     /// Pray: [`Action::Pray`], the Faith group's one prayer (`world/faith/pray.rs`). Had by
-    /// everyone while the game has faiths (unavailable without a faith,
+    /// everyone while the game has faiths or an altar (unavailable without a faith,
     /// [`Unavailable::Faithless`], or with one whose god answers nothing here,
-    /// [`Unavailable::Unanswered`]); beside an altar of the gamble a place offers it to anyone
-    /// ([`Ability::here`]), and it prays at the altar.
+    /// [`Unavailable::Unanswered`]); on or beside an altar it prays at the altar
+    /// (`world/faith/altar.rs`: an old one's gamble is open to anyone).
     Pray,
     /// Drink at a healing spring: [`Action::Drink`]. A place offers
     /// it, as Pray: listed only while the player stands next to a spring.
@@ -525,17 +525,14 @@ impl Ability {
         taught.sort();
         let weapon_skills = std::iter::once(Ability::ShieldBash)
             .chain(taught.into_iter().map(|(s, _, id)| Ability::Weapon(s, id)));
-        // Here: what some special room's feature offers.
-        let offers = |offer| {
-            (content.room_effects().defs().iter())
-                .any(|e| e.offers.as_ref().is_some_and(|(o, _)| *o == offer))
-        };
-        let here = [Offer::Pray, Offer::Drink]
-            .into_iter()
-            .filter(|&offer| offers(offer))
-            .filter_map(Ability::offered);
-        // Faith: Pray, while the game has faiths (a place may offer it too: listed once).
-        let faith = (!content.faiths().is_empty()).then_some(Ability::Pray);
+        // Here: what some special room's feature offers (Pray at an altar is the Faith group's).
+        let here = (offered(content, Offer::Drink)
+            .then_some(Offer::Drink)
+            .into_iter())
+        .filter_map(Ability::offered);
+        // Faith: Pray, while the game has faiths or an altar to pray at.
+        let faith = (!content.faiths().is_empty() || offered(content, Offer::Pray))
+            .then_some(Ability::Pray);
         // The glowing fungus offers Gather, while herbs.toml exists.
         let gather = content.herbs().map(|_| Ability::Gather);
         let mut all: Vec<Ability> = (signs.chain(class))
@@ -602,15 +599,13 @@ impl Ability {
     }
 
     /// The abilities the place offers to whoever stands at `at` on `level`: what the feature on a
-    /// cell next to it offers ([`LevelState::offer_at`]: Pray beside an altar of the gamble,
-    /// Drink beside a spring), and Pray on such an altar (one walks onto an altar), in menu
-    /// order. A spent altar is another terrain, which offers nothing.
+    /// cell next to it offers ([`LevelState::offer_at`]: Drink beside a spring), in menu order.
+    /// An altar's Pray is not among them: it is the Faith group's, had by everyone.
     pub(crate) fn here(level: &LevelState, content: &Content, at: Pos) -> Vec<Ability> {
-        let on = Some(at).filter(|&p| level.offer_at(content, p) == Some(Offer::Pray));
         let mut found: Vec<Ability> = (Dir::ALL.iter().map(|&d| at.step(d)))
-            .chain(on)
             .filter_map(|p| level.offer_at(content, p))
             .filter_map(Ability::offered)
+            .filter(|&a| a != Ability::Pray)
             .collect();
         if !crate::world::fungus_ways(content, level, at).is_empty() {
             found.push(Ability::Gather);
@@ -693,8 +688,12 @@ impl Ability {
             Ability::Profession(skill) => actor.skills.get(skill).is_some(),
             Ability::ShieldBash | Ability::Salvage => true,
             Ability::Weapon(skill, id) => actor.weapon_abilities(content).contains(&(skill, id)),
-            // Everyone, while the game has faiths: the faithless see it greyed.
-            Ability::Pray => actor.faith.is_some() || !content.faiths().is_empty(),
+            // Everyone, while the game has faiths or an altar: the faithless see it greyed.
+            Ability::Pray => {
+                actor.faith.is_some()
+                    || !content.faiths().is_empty()
+                    || offered(content, Offer::Pray)
+            }
             // A place offers it, not who one is ([`Ability::here`]); an order needs allies
             // ([`Ability::orders`]).
             Ability::Drink | Ability::Gather => false,
@@ -860,7 +859,7 @@ impl Ability {
             Ability::ShieldBash => "Strike someone next to you with the shield you hold.",
             Ability::Weapon(_, id) => &content.weapon_ability(id).description,
             Ability::Pray => {
-                "Pray to your god. Beside an altar, kneel at it for a minute instead: \
+                "Pray to your god. Beside an old altar, kneel at it for a minute instead: \
                  something may answer, for good or ill."
             }
             Ability::Drink => {
@@ -1331,6 +1330,12 @@ impl Ability {
             blocked.map(Unavailable::While)
         })
     }
+}
+
+/// Whether some special room's feature offers `offer` (a spring's Drink, an altar's Pray).
+fn offered(content: &Content, offer: Offer) -> bool {
+    (content.room_effects().defs().iter())
+        .any(|e| e.offers.as_ref().is_some_and(|(o, _)| *o == offer))
 }
 
 /// The status of `actor`'s that keeps it from using class active `active` now: its cooldown,
