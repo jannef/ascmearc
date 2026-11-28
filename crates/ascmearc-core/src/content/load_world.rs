@@ -655,7 +655,7 @@ fn ground_features(
         let Some(ground) = defs[i].ground else {
             continue;
         };
-        let err = |m: &str| ContentError::new(*file, format!("terrain `{}`: {m}", spec.id));
+        let err = |m: &str| ContentError::new(file, format!("terrain `{}`: {m}", spec.id));
         if spec.bg.is_some() {
             return Err(err(
                 "a feature (`ground`) is drawn over its ground: it has no `bg`",
