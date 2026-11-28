@@ -1,13 +1,12 @@
-//! Forgotten altars and prayer (`world/fixtures/pray.rs`, `world/fixtures/outcome.rs`):
-//! the Here group lists Pray only beside an altar, a broken prayer gives nothing, the lean by
-//! side and band (Pious), the hooks, the shares of the draw, exhaustion, the explosion, the
-//! deed, and a spent altar kept as terrain alone.
+//! Old altars and their gamble (`world/fixtures/pray.rs`, `world/fixtures/outcome.rs`): Pray
+//! prays at an old altar beside the player, the Here group never lists it, a broken prayer gives
+//! nothing, no lean and no deed, the hooks, the shares of the draw, exhaustion, the explosion,
+//! and a spent altar kept as terrain alone.
 
 use crate::ability::Ability;
-use crate::alignment::{Alignment, Score};
-use crate::content::{ContentFiles, OutcomeDef, OutcomeKind, OutcomeTable};
+use crate::alignment::Score;
+use crate::content::{ContentFiles, Offer, OutcomeDef, OutcomeTable};
 use crate::test_support::{builtin, said_text as said};
-use crate::world::fixtures::outcome::leaned_kinds;
 use crate::world::*;
 
 /// A room with an altar at (5, 2), the player beside it at (4, 3), and at `k` a kobold
@@ -26,8 +25,14 @@ const ROOM: &str = "\
 const ALTAR: Pos = Pos::new(5, 2);
 
 /// The built-in content with [`ROOM`], an altar room of side `side`; the kobold only with
-/// `kobold`.
+/// `kobold`. The player is a human warrior of the Mynster: an old (`neutral`) altar is the
+/// gamble for them.
 fn world(side: &str, kobold: bool) -> World {
+    world_with(side, kobold, None)
+}
+
+/// [`world`], with the outcome table `table` in place of the built-in one when given.
+fn world_with(side: &str, kobold: bool, table: Option<&str>) -> World {
     let mut files = ContentFiles::builtin();
     let k = if kobold {
         "{ terrain = \"floor\", creature = \"kobold\" }"
@@ -48,6 +53,9 @@ fn world(side: &str, kobold: bool) -> World {
         "name = \"T\"\nstart_level = \"test_altar\"\n\
          character = { race = \"human\", gender = \"female\", class = \"warrior\" }\n",
     );
+    if let Some(table) = table {
+        files.insert("data/outcomes/dead_altar.toml", table);
+    }
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
     let mut w = World::new(content, "test_altar", None).expect("world");
     // Sturdy enough for any outcome but the explosion's tests.
@@ -60,7 +68,7 @@ fn world(side: &str, kobold: bool) -> World {
 fn table(w: &World) -> OutcomeTable {
     w.content
         .outcomes()
-        .get("forgotten_altar")
+        .get("dead_altar")
         .expect("table")
         .clone()
 }
@@ -85,19 +93,19 @@ fn terrain(w: &World, p: Pos) -> String {
     w.content.terrain(t).id.clone()
 }
 
-/// What the place offers beside the player (Pray beside a forgotten altar is listed in the
-/// Faith group, once, and prays at the altar).
+/// What the place offers beside the player: never Pray, which is the Faith group's.
 fn here(w: &World) -> Vec<Ability> {
     Ability::here(w.state.current(), &w.content, w.player_pos())
 }
 
 #[test]
-fn pray_is_listed_only_beside_an_altar_that_is_not_spent() {
+fn pray_prays_at_an_old_altar_beside_and_the_here_group_never_lists_it() {
     let mut w = world("neutral", false);
-    assert_eq!(here(&w), vec![Ability::Pray]);
+    assert!(here(&w).is_empty(), "Pray is the Faith group's");
     assert!(Ability::every(&w.content).contains(&Ability::Pray));
+    assert_eq!(w.prayer_altar().map(|(p, _)| p), Some(ALTAR));
     w.apply(&Action::Move(Dir::S));
-    assert!(here(&w).is_empty(), "two cells away");
+    assert_eq!(w.prayer_altar(), None, "two cells away");
     // Away from the altar Pray is the prayer: unhurt, nothing to pray for.
     let max = w.state.player().max_hp(&w.content);
     w.player_mut().hp = max;
@@ -109,72 +117,45 @@ fn pray_is_listed_only_beside_an_altar_that_is_not_spent() {
     let spent = w.content.terrain_id("spent_altar").expect("spent");
     w.set_terrain(ALTAR, spent);
     w.apply(&Action::Wait);
-    assert!(here(&w).is_empty(), "a spent altar offers nothing");
+    let level = w.state.current();
+    assert_eq!(
+        level.offer_at(&w.content, ALTAR),
+        None,
+        "a spent altar offers nothing"
+    );
+    let before = w.state.time;
+    w.apply(&Action::Pray);
+    assert!(said(&w, "Whatever listened here has stopped."));
+    assert_eq!(w.state.time, before, "refused, no time");
 }
 
 #[test]
 fn a_prayer_takes_a_minute_and_a_broken_one_gives_nothing() {
-    let mut w = world("good", false);
+    let mut w = world("neutral", false);
     let start = w.state.time;
     w.apply(&Action::Pray);
     assert_eq!(w.state.time.since(start).as_seconds(), 60);
     assert!(said(&w, "You kneel before the altar and pray."));
     // Broken by the kobold beside the player, who attacks (a line said stops it, as a rest).
-    let mut w = world("good", true);
-    let score = w.state.player().alignment;
+    let mut w = world("neutral", true);
     let start = w.state.time;
     w.apply(&Action::Pray);
     assert!(said(&w, "Your prayer is broken."));
     assert!(w.state.time.since(start).as_seconds() < 60);
     assert_eq!(terrain(&w, ALTAR), "altar", "never spent");
-    assert_eq!(w.state.player().alignment, score, "no deed");
 }
 
 #[test]
-fn the_lean_follows_the_altars_side_and_the_players_band() {
-    let w = world("neutral", false);
-    let table = table(&w);
-    use Alignment::{Evil, Good, Neutral};
-    assert_eq!(leaned_kinds(&table, Good, Good, false), [50, 30, 20]);
-    assert_eq!(leaned_kinds(&table, Evil, Evil, false), [50, 30, 20]);
-    assert_eq!(leaned_kinds(&table, Good, Evil, false), [20, 30, 50]);
-    assert_eq!(leaned_kinds(&table, Evil, Good, false), [20, 30, 50]);
-    assert_eq!(leaned_kinds(&table, Good, Neutral, false), [35, 30, 35]);
-    assert_eq!(leaned_kinds(&table, Neutral, Good, false), [35, 30, 35]);
-    // Pious (`devout`): an agreeing lean counts double, an opposed one not at all.
-    assert_eq!(leaned_kinds(&table, Good, Good, true), [65, 30, 5]);
-    assert_eq!(leaned_kinds(&table, Evil, Good, true), [35, 30, 35]);
-    assert_eq!(leaned_kinds(&table, Neutral, Evil, true), [35, 30, 35]);
-}
-
-#[test]
-fn pious_doubles_the_lean_of_an_altar_of_its_side() {
-    // A good altar whose lean takes half the bane away from one of the good, and all of it with
-    // the talent's doubled lean: every prayer of the pious is a boon.
-    let table = "seconds = 60\nkinds = { boon = 10, bane = 20 }\nlean = 10\nexhaust = 0\n\
+fn the_gamble_has_no_lean_and_pious_changes_nothing() {
+    // Half boons and half banes: a good player, pious or not, draws both alike (the lean that
+    // once tilted it toward a matching side is gone, and with it Pious's doubling).
+    let table = "seconds = 60\nkinds = { boon = 10, bane = 10 }\nexhaust = 0\n\
                  [[outcome]]\nkind = \"boon\"\ntier = \"minor\"\nid = \"warmth\"\nweight = 1\n\
                  message = \"Warmth fills you.\"\n\
                  [[outcome]]\nkind = \"bane\"\ntier = \"minor\"\nid = \"chill\"\nweight = 1\n\
                  message = \"A chill runs through you.\"\n";
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/test_altar.toml",
-        &format!(
-            "name = \"Test\"\nambient = [120, 120, 120, 0]\nmap = '''\n{ROOM}'''\n\
-             [[room]]\neffect = \"altar\"\narea = [0, 0, 10, 6]\nside = \"good\"\n\
-             [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"A\" = \"altar\"\n\"k\" = \"floor\"\n"
-        ),
-    );
-    files.insert(
-        "scenarios/test_altar.toml",
-        "name = \"T\"\nstart_level = \"test_altar\"\n\
-         character = { race = \"human\", gender = \"female\", class = \"warrior\" }\n",
-    );
-    files.insert("data/outcomes/forgotten_altar.toml", table);
-    let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
     let prayers = |pious: bool| {
-        let mut w = World::new(content.clone(), "test_altar", None).expect("world");
+        let mut w = world_with("neutral", false, Some(table));
         w.player_mut().alignment = Some(Score::new(500));
         if pious {
             w.player_mut().talents.take("pious", None);
@@ -188,10 +169,14 @@ fn pious_doubles_the_lean_of_an_altar_of_its_side() {
             count("A chill runs through you."),
         )
     };
-    assert_eq!(prayers(true), (40, 0));
+    assert_eq!(
+        prayers(true),
+        prayers(false),
+        "the same draws, pious or not"
+    );
     let (boons, banes) = prayers(false);
     assert_eq!(boons + banes, 40);
-    assert!(banes > 0, "a third of plain prayers are banes: {banes}");
+    assert!(boons > 5 && banes > 5, "{boons} boons, {banes} banes");
 }
 
 #[test]
@@ -217,12 +202,6 @@ fn the_draw_gives_the_kinds_and_tiers_their_shares() {
     assert!(percent(burst).abs_diff(17) <= 5, "{burst}");
     // Moderate: boon 29 and bane 34 of their kinds' 100, about 22 %.
     assert!(percent(moderate).abs_diff(220) <= 20, "{moderate}");
-    // Leaned: agreement draws boons half the time.
-    let leaned = leaned_kinds(&table, Alignment::Good, Alignment::Good, false);
-    let boons = (0..n)
-        .filter(|_| w.draw_outcome(&table, leaned).expect("drawn").kind == OutcomeKind::Boon)
-        .count() as u32;
-    assert!(percent(boons).abs_diff(500) <= 20, "{boons}");
 }
 
 #[test]
@@ -470,21 +449,15 @@ fn the_altar_bursts_hurting_everyone_near_and_leaves_rubble() {
 }
 
 #[test]
-fn a_burst_altar_is_never_spent_and_a_prayer_shifts_alignment_by_side() {
-    // Praying at the good altar: the deed is good; at the evil one, evil.
-    let mut good = world("good", false);
-    good.player_mut().alignment = Some(Score::ZERO);
-    good.apply(&Action::Pray);
-    let mut evil = world("evil", false);
-    evil.player_mut().alignment = Some(Score::ZERO);
-    evil.apply(&Action::Pray);
+fn the_gamble_moves_no_alignment() {
+    // A dead god asks nothing: no deed at an old altar, whatever it gave.
     let score = |w: &World| w.state.player().alignment.map(Score::value);
-    assert_eq!(score(&good), Some(5));
-    assert_eq!(score(&evil), Some(-10));
-    let mut neutral = world("neutral", false);
-    neutral.player_mut().alignment = Some(Score::ZERO);
-    neutral.apply(&Action::Pray);
-    assert_eq!(score(&neutral), Some(0));
+    for _ in 0..3 {
+        let mut w = world("neutral", false);
+        w.player_mut().alignment = Some(Score::ZERO);
+        w.apply(&Action::Pray);
+        assert_eq!(score(&w), Some(0));
+    }
 }
 
 #[test]
@@ -518,6 +491,12 @@ fn about_half_of_completed_prayers_spend_the_altar_and_a_spent_one_is_kept_as_te
     let w = kept.expect("one was spent");
     let loaded = World::from_state(w.content.clone(), w.state().clone()).expect("loaded");
     assert_eq!(terrain(&loaded, Pos::new(13, 3)), "spent_altar");
-    assert!(here(&loaded).is_empty());
+    let level = loaded.state.current();
+    assert_eq!(level.offer_at(&loaded.content, Pos::new(13, 3)), None);
+    assert_eq!(
+        level.offer_at(&loaded.content, Pos::new(4, 3)),
+        Some(Offer::Pray),
+        "a living altar still offers Pray"
+    );
     assert_eq!(loaded.state_hash(), w.state_hash());
 }

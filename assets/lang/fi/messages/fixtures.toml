@@ -5,6 +5,7 @@ altar_fire_harmless = { text = "Alttarin tuli huuhtoo ylitsesi vahingoittamatta.
 altar_fire_hits = { text = "Alttarin tuli {verb:bare} {who:counted_par}.", of = "37789a" }
 altar_fire_hits_you = { text = "Alttarin tuli {verb:bare} sinua.", of = "58e8ae" }
 altar_gutters = { text = "Alttarin hehku lepattaa ja sammuu.", of = "3ec4df" }
+altar_spent = { text = "Mikä täällä kuunteli, on lakannut kuuntelemasta.", of = "3570a9" }
 bear_the_mark = { text = "Kannat merkkiä {talent:bare}.", of = "f0e96a" }
 blow_meets_glass = { text = "Iskusi osuu vain lasiin.", of = "98fec5" }
 chest_blown_apart = { text = "{chest:Nom} räjähtää kappaleiksi!", of = "167ce3" }
@@ -35,7 +36,6 @@ grave_name_class = { text = "{name:bare}, {class:bare}", of = "c13908" }
 grave_name_race = { text = "{name:bare}, {race:bare}", of = "b67d58" }
 level_again = { text = "Olet taas tasolla {level:bare}.", of = "7dd10c" }
 lock_springs = { text = "Lukko napsahtaa auki.", of = "37f711" }
-no_altar = { text = "Täällä ei ole alttaria, jolla rukoilla.", of = "b736bc" }
 no_lock_to_spring = { text = "Siellä ei ole avattavaa lukkoa.", of = "aa5d60" }
 no_spring = { text = "Täällä ei ole lähdettä, josta juoda.", of = "01576c" }
 pray = { text = "Polvistut alttarin eteen ja rukoilet.", of = "4fd715" }

@@ -273,7 +273,7 @@ impl Content {
     }
 
     /// What a place offers beside a cell of terrain `terrain` (Pray at
-    /// a forgotten altar), and the outcome table it draws on: the first effect whose `feature`
+    /// an old altar), and the outcome table it draws on: the first effect whose `feature`
     /// it is and that `offers` something. `None` for any other terrain (a spent altar).
     pub fn offer_at(&self, terrain: TerrainId) -> Option<(Offer, &OutcomeTable)> {
         (self.room_effects.defs().iter())

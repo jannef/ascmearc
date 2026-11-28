@@ -273,7 +273,7 @@ pub use affix::{
 };
 pub use alignment::{AlignmentRules, BandDef, ByAlignment, Shifts};
 pub use ally::AllyRules;
-pub use altar::{Altar, AltarKind, AltarWeights, Altars, side_id as altar_side_id};
+pub use altar::{Altar, AltarKind, AltarWeights, Altars, Relation, side_id as altar_side_id};
 pub use anim::GlyphAnim;
 pub use animated::{Animated, AnimatedDef, Body, ID_PREFIX, Line, Numbers, Ramp, SlotLine};
 pub use aura::{Aura, CRY_TURN, Cry, TOUCH_SOURCE, touch_key};
@@ -402,8 +402,8 @@ pub use pipe::PipeRules;
 pub use plural::Plurals;
 pub use potion::{Draught, Drink, Flask, Splash};
 pub use prayer::{
-    Face, FaceWords, Faced, HearingRow, HearingRules, Laity, PrayerRules, PrayerUse, Standing,
-    UseDef,
+    AltarStrain, Face, FaceWords, Faced, HearingRow, HearingRules, Laity, PrayerRules, PrayerUse,
+    Standing, UseDef,
 };
 pub use profane::{GiftDef, GiftKind, GiftTier, ProfaneRolls, ProfaneTable};
 pub use purse::{PurseRow, Purses, RowCoins, RowPurse};

@@ -358,13 +358,11 @@ impl LevelState {
     }
 
     /// What the feature at `p` offers beside it ([`Content::offer`]): an altar only while it
-    /// has an unnamed record, whose prayer is the gamble (`world/fixtures/pray.rs`; an altar
-    /// named for a church, or one without a record, offers nothing yet).
+    /// has a record (Pray, `world/faith/altar.rs`; one without a record is a prop, and a spent
+    /// one another terrain, which offers nothing).
     pub fn offer_at(&self, content: &Content, p: Pos) -> Option<crate::content::Offer> {
         let terrain = self.terrain_at(p)?;
-        if Some(terrain) == content.altars().terrain
-            && self.altar_at(p).is_none_or(|a| a.faith.is_some())
-        {
+        if Some(terrain) == content.altars().terrain && self.altar_at(p).is_none() {
             return None;
         }
         content.offer(terrain)

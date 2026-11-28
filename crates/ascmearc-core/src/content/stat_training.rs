@@ -142,7 +142,7 @@ pub enum StatUse {
     HungryFight,
     /// Mana spent on an ability (`World::spend_mana`).
     Cast,
-    /// A prayer done at a forgotten altar.
+    /// A prayer done at an old altar.
     Prayed,
     /// A magic crystal consumed (from the Consume list, `e`; `world/crafting/crystal.rs`).
     Consumed,
@@ -268,7 +268,7 @@ impl StatUse {
             StatUse::ResistedWill => "fighting off a disease with Willpower (brain fever)",
             StatUse::HungryFight => "a blow of yours that lands while you are Hungry or worse",
             StatUse::Cast => "spending mana on an ability",
-            StatUse::Prayed => "praying at a forgotten altar",
+            StatUse::Prayed => "praying at an old altar",
             StatUse::Consumed => "consuming a magic crystal",
             StatUse::HeldOut => "holding out against something that drains your stats",
             StatUse::Steadied => "recovering your wits after a surprise",

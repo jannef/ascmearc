@@ -11,6 +11,7 @@ stranger = "cold"
 [faith.words]
 pray = "You look up, past the stone, to the stars, and pray."
 unheard = "You look up, and the stars do not look back."
+stranger = "The stars over this stone do not know you."
 
 # Patience: the sky watched, peace kept, and no death without need.
 [faith.piety]

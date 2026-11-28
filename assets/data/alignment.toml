@@ -43,8 +43,9 @@
 #                      crystal; default 0
 #   make_peace         a thinking creature holding its hand under your Parley (the Friþwebbe,
 #                      a unique amulet); default 0
-#   prayed_good        praying at a good (hallowed) altar (a neutral
-#   prayed_evil        altar's prayer moves nothing), and at an evil one
+#   prayed_good        a stranger's prayer heard at a hallowed altar (one of another side's
+#   prayed_evil        faith, docs/design/prayer.md §7.2), and at an unhallowed one; an old
+#                      altar's gamble and a prayer at an altar of your own side move nothing
 #
 # [shops]  favour: how much better a good shopkeeper's prices are for a customer of each band,
 #          in percent (negative: worse), added to what Presence and Negotiation give (shops.toml);

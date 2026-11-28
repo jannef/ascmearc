@@ -118,7 +118,7 @@ pub enum Cause {
     Spell(crate::content::SpellId),
     /// A spell of their own they miscast tore through them.
     Miscast(crate::content::SpellId),
-    /// A forgotten altar they prayed at struck them down.
+    /// An old altar they prayed at struck them down.
     Altar,
     /// The thirteenth profane gift they received took them (`world/character/profane_taken.rs`).
     Profane,
@@ -209,7 +209,7 @@ pub(in crate::world) enum Harm {
     },
     /// Starving at the moment `when`.
     Starving(GameTime),
-    /// A place (a forgotten altar's fire, its bolt from above): no one
+    /// A place (an old altar's fire, its bolt from above): no one
     /// killed, and no one earns anything.
     Place,
     /// A fall through a collapsed floor: no one killed, and no one

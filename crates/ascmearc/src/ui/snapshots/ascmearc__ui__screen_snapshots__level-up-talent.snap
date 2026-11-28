@@ -22,7 +22,7 @@ expression: "render(case, content.clone())"
             │ Shadow                                                                   │
             │   k  Lamplighter                 You tend your lantern well: it burns b… │
             │ Wayfarer                                                                 │
-            │   l  Pious                       You keep the old observances: an altar… │
+            │   l  Pious                       You keep the old observances: a temple… │
             │   m  Swimmer                     Water does not slow you: you wade as q… │
             │ Scholar                                                                  │
             │   n  Clear mind                  A mind at peace gathers its strength q… │

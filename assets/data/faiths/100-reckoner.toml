@@ -11,6 +11,7 @@ stranger = "bane"
 [faith.words]
 pray = "You count your debts aloud, and pray."
 unheard = "You count, and the Reckoner does not mark you."
+stranger = "Something here counts you, and finds you wanting."
 
 # Greed's ledger: debts paid, the delf worked; an attack on a counting-house is his gravest sin.
 # The slowest book in the march: what you have paid stands a long time, and so does what you owe.

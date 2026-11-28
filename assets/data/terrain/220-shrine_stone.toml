@@ -1,5 +1,5 @@
 # A shrine of a side's stone (room_effects/ `shrine`): its light shows the shrine's hidden
-# side (gold good, red evil), placed on its cell as a forgotten altar's is.
+# side (gold good, red evil), placed on its cell as an altar's is.
 [[terrain]]
 id = "shrine_stone"
 name = "shrine stone"

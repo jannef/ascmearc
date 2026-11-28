@@ -1,15 +1,14 @@
 //! Outcome tables (`data/outcomes/<id>.toml`, one table a file): what
-//! using a place's ability draws: a forgotten altar's prayer, a healing spring's drink. The rules
+//! using a place's ability draws: an old altar's prayer, a healing spring's drink. The rules
 //! are `world/fixtures/outcome.rs` (applying an outcome), `world/fixtures/pray.rs` (the prayer),
 //! `world/fixtures/drink.rs` (the drink), and `world/health/potion.rs` (a gamble's draught, `kind = "gamble"`:
 //! the potions wave 2 design §4.3).
 //!
 //! ```toml
-//! # data/outcomes/forgotten_altar.toml
+//! # data/outcomes/dead_altar.toml
 //! seconds = 60                                  # how long the use takes (turns of `pray`;
 //!                                               # none for a potion's gamble)
-//! kinds = { boon = 35, nothing = 30, bane = 35 } # the kinds' weights, before the lean
-//! lean = 15                                     # moved between boon and bane by the side
+//! kinds = { boon = 35, nothing = 30, bane = 35 } # the kinds' weights
 //! exhaust = 50                                  # percent: spent after a completed use
 //! spent = "spent_altar"                         # what the feature becomes, spent
 //!
@@ -42,7 +41,7 @@ use std::collections::BTreeMap;
 /// The seconds of one turn of a use (the `pray` action's time at normal speed).
 pub const TURN_SECONDS: u32 = 10;
 
-/// What kind of outcome it is: the kinds' weights are drawn first, leaned by the side.
+/// What kind of outcome it is: the kinds' weights are drawn first.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum OutcomeKind {
@@ -237,10 +236,8 @@ pub struct OutcomeTable {
     pub id: String,
     /// How long a use takes, in seconds.
     pub seconds: u32,
-    /// The kinds' weights before the lean, by [`OutcomeKind::ALL`].
+    /// The kinds' weights, by [`OutcomeKind::ALL`].
     pub kinds: [u32; 3],
-    /// Points moved between the best kind and the worst by the side's agreement.
-    pub lean: u32,
     /// Percent: the place is spent after a completed use.
     pub exhaust: u8,
     /// What the feature becomes, spent.
@@ -254,25 +251,9 @@ impl OutcomeTable {
         self.seconds.div_ceil(TURN_SECONDS).max(1)
     }
 
-    /// The weight of `kind` before the lean.
+    /// The weight of `kind`.
     pub fn weight(&self, kind: OutcomeKind) -> u32 {
         self.kinds[kind as usize]
-    }
-
-    /// The kinds' weights with the best `lean` points moved toward the boon (negative: toward
-    /// the bane), each held to what it has.
-    pub fn leaned(&self, lean: i32) -> [u32; 3] {
-        let [boon, nothing, bane] = self.kinds;
-        let shift = if lean >= 0 {
-            lean.unsigned_abs().min(bane)
-        } else {
-            lean.unsigned_abs().min(boon)
-        };
-        if lean >= 0 {
-            [boon + shift, nothing, bane - shift]
-        } else {
-            [boon - shift, nothing, bane + shift]
-        }
     }
 
     /// The outcomes of `kind`, in file order.
@@ -296,8 +277,6 @@ struct TableSpec {
     #[serde(default)]
     seconds: u32,
     kinds: KindsSpec,
-    #[serde(default)]
-    lean: u32,
     #[serde(default = "fifty")]
     exhaust: u8,
     spent: Option<String>,
@@ -498,17 +477,13 @@ impl OutcomeTables {
 }
 
 fn resolve(id: &str, spec: TableSpec, content: &Content) -> Result<OutcomeTable, String> {
-    // A kind is drawn among the weights: some weight to draw. The lean is taken off the boon's or
-    // the bane's weight.
+    // A kind is drawn among the weights: some weight to draw.
     let kinds = [spec.kinds.boon, spec.kinds.nothing, spec.kinds.bane];
     if kinds.iter().all(|&w| w == 0) {
         return Err("`kinds` weights are not all 0".into());
     }
     if weight_sum(kinds).is_none() {
         return Err(WEIGHTS_OVERFLOW.into());
-    }
-    if spec.lean > spec.kinds.boon.min(spec.kinds.bane) {
-        return Err("`lean` moves at most what the boon and the bane each have".into());
     }
     let terrain = |name: &str| {
         content
@@ -550,7 +525,6 @@ fn resolve(id: &str, spec: TableSpec, content: &Content) -> Result<OutcomeTable,
         id: id.to_string(),
         seconds: spec.seconds,
         kinds,
-        lean: spec.lean,
         exhaust: spec.exhaust,
         spent,
         outcomes,

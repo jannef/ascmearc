@@ -510,6 +510,7 @@ fn class_lines(content: &Content, add: &mut impl FnMut(String, &str)) {
             add(prayer_words(face, "fizzle"), &words.fizzle);
             add(prayer_words(face, "nothing"), &words.nothing);
             add(prayer_words(face, "unheard"), &words.unheard);
+            add(prayer_words(face, "stranger"), &words.stranger);
         }
         for def in &rules.uses {
             for face in [super::Face::Holy, super::Face::Dark] {

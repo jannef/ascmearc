@@ -74,7 +74,7 @@ floor", mark `k` (`c` is the cold room's), `needs_below`, `floor = "cracked_floo
 guardians = [2, 4], danger = 1 }`, #415), cursed (6, mark
 `g`, `level_chance` 5, `rise = { faction = "undead", after = "2m" }`, `unholy`,
 #408), altar (8, "altar room",
-`min_cells = 9`, `feature = "altar"`, `sides`, `offers = { pray = "forgotten_altar" }`,
+`min_cells = 9`, `feature = "altar"`, `sides`, `offers = { pray = "dead_altar" }`,
 #406), forge (3, mark `F`, `min_cells = 9`, `feature = "anvil"`, `offers = { temper = true }`,
 #418), shrine (4, mark `i`, `min_cells = 9`, `feature = "shrine_stone"`, `sides` with the
 altar's lights, `shrine = { regen = 200, status = "unwelcome", ... }`, #413), haunted (5, mark
@@ -350,18 +350,20 @@ its own light `altar_glow` for an altar with no record) and `spent_altar` (dark,
 walkable), the altars' kinds and their lights `altar_good`, `altar_neutral`, `altar_evil`
 (`data/altars.toml`, `data/lights.toml`; the record, its side and church, is
 `docs/dev/faith.md` "Altars"), the
-`pray` action cost (1000 a turn), `[shift] prayed_good`/`prayed_evil` (`data/alignment.toml`),
-and the outcome table `data/outcomes/forgotten_altar.toml`.
+`pray` action cost (1000 a turn), and the outcome table `data/outcomes/dead_altar.toml` (the old
+altar's gamble; what every other altar does with a prayer is `docs/dev/faith.md` "Praying at an
+altar").
 
 Outcome tables (`content/outcome.rs`, `Content::outcomes`, one file each, the id its name):
-`seconds`, `kinds` (boon, nothing, bane weights), `lean`, `exhaust` (default 50), `spent`
+`seconds`, `kinds` (boon, nothing, bane weights), `exhaust` (default 50), `spent`
 (needed while `exhaust` is above 0), and `[[outcome]]` (`kind`, `tier` minor/moderate/great,
 `id`, `weight` within its kind, `message` or `messages`, `otherwise`, and `effect`, an
-`OutcomeEffect`: each field one hook, applied in the struct's order). `OutcomeTable::leaned`
-moves the lean; `Content::offer_at(terrain)` is what a feature cell offers (the first effect
-whose `feature` it is), so a spent altar, another terrain, offers nothing; on a level,
-`LevelState::offer_at(content, p)` asks it, and an altar offers only while its record names
-no church (an altar named for one, or with no record, offers nothing yet).
+`OutcomeEffect`: each field one hook, applied in the struct's order). There is no lean: the
+gamble draws by its kinds' weights alone (the lean, and Pious's `devout`, went with the hidden
+side in #2179's S4). `Content::offer_at(terrain)` is what a feature cell offers (the first
+effect whose `feature` it is), so a spent altar, another terrain, offers nothing; on a level,
+`LevelState::offer_at(content, p)` asks it, and an altar offers Pray while it has a record (one
+with none, a test level's prop, offers nothing).
 
 Walking into a feature (#975): `ui::step_dialogs::offer_dialog`, beside the trap's question, asks for a step
 into a cell the perception shows (visible or remembered) that blocks the way and offers something
@@ -387,16 +389,16 @@ Level files: `[[room]] side = "..."` (only for an effect with `sides`; default n
 an altar room, `faith`; a shrine's side's light on each feature cell the level draws in the
 room, an altar room's record on each of its altars (`content/level.rs`).
 
-Prayer (`world/fixtures/pray.rs`): `Ability::Pray` (`Source::Faith`, the Faith group's one
-prayer, `docs/dev/prayer.md`; `Ability::here(level, content, pos)` also offers it beside, or
-on, an altar that offers it, so `PerceptionView::abilities` lists it for anyone there, faith or none,
-once, plain "Pray"). `Action::Pray` (`World::pray_action`: beside such an altar
-`start_prayer`, anywhere else the faith's prayer; `Spent::Pray`), `World::pray`: `keep_at` until the table's `seconds` have
+The gamble (`world/fixtures/pray.rs`): `Ability::Pray` (`Source::Faith`, the Faith group's one
+prayer, had by everyone while the game has faiths or an altar; never in the Here group,
+`Ability::here`). `Action::Pray` (`World::pray_action`: at an old altar on or beside the player
+`pray_at_altar` sends it to `start_prayer(at)` for anyone, faith or none, `docs/dev/faith.md`
+"Praying at an altar"; `Spent::Pray`), `World::pray`: `keep_at` until the table's `seconds` have
 passed (each turn the `pray` price, the last cut to `price_until`), a broken prayer says so and
-nothing else; done, `prayer_answered`: `Deed::PrayedHoly` or `Deed::PrayedDark` by the record's side (`altar_side`), `leaned_kinds(table, side, band,
-devout)` (`world/fixtures/outcome.rs`), `draw_outcome` (kind, then outcome, keyed stream),
-`befall`, then, while the altar's cell is still the feature and the player lives, the exhaustion
-draw (`exhaust` above 0 only): `set_terrain(spent)` with the placed light removed.
+nothing else; done, `prayer_answered`: no deed, `draw_outcome(table, table.kinds)`
+(`world/fixtures/outcome.rs`; kind, then outcome, keyed stream), `befall`, then, while the
+altar's cell is still the feature and the player lives, the exhaustion draw (`exhaust` above 0
+only): `set_terrain(spent)` with the placed light removed.
 
 Outcomes (`world/fixtures/outcome.rs`, `World::befall`): the line first (drawn among `messages`; for an
 outcome with `otherwise`, only once a hook found something to do, else `otherwise`), then the
@@ -424,8 +426,8 @@ What is saved: the altar's record (`LevelState::altars`), and the terrain says a
 blown altar. The `rooms` dev layer adds a shrine's `, side good`, `, spent`/`, destroyed`
 (`dump/truth.rs::feature_state`), and a line per altar. The showcase's `shrine` scenario has a
 hallowed, an old, and an unhallowed altar side by side, and south of them altars named for the
-Mynster, the Hearth, and the Howl. Talent: Pious (system `special_rooms`, which holds prayer,
-#773; `devout`, `FaithMods::devout`; hook `leaned_kinds`).
+Mynster, the Hearth, and the Howl: a Mynster priestess's own, home-less hallowed altar, the
+Hearth's that hears strangers, and the Howl's bane.
 
 The great outcomes (#407, `world/fixtures/boons.rs`; tests `world/fixtures/boons_tests.rs`) are five more hooks,
 applied after `becomes`: `gift` (`Stats::gift` on a random stat), `wrath` (`Stats::lessen`,
@@ -843,10 +845,9 @@ hooks. Old delver (Willpower 11 or Dexterity 12): `collapse_proof` (hook
 warden, Hallowed rest, and Hoard-wise; Mirror-wise (`sees_reflections`) and Treasure sense
 (`treasure_bearing`, the hint's bearing), information only, were dropped with their hooks.
 The class ability Consecrate (above) carries the
-system too. Prayer is part of the system (the `prayer` tag folded into it, #773): **Pious**
-(wayfarer, free, #788, which merged Devout and Pilgrim; also `talk`, for the temple's services,
-`docs/dev/npcs.md`): `devout` (hook `world/fixtures/outcome.rs::leaned_kinds`) and `pilgrim` (hook
-`world/people/service.rs`). The forge
+system too. **Pious** (wayfarer, free, #788) was the system's until its `devout` went with the gamble's
+lean (#2179 S4); it is `talk`'s now, `pilgrim` alone (hook `world/people/service.rs`,
+`docs/dev/npcs.md`). The forge
 adds no talent (the issue's "None new"): Metalcraft is its lean.
 
 ## Tests

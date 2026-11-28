@@ -113,6 +113,28 @@ pub struct FaceWords {
     pub fizzle: String,
     pub nothing: String,
     pub unheard: String,
+    /// What an altar of this face says to a stranger it does not hear, or before its bane
+    /// (`world/faith/altar.rs`).
+    pub stranger: String,
+}
+
+/// The percent of the strain a prayer adds at an altar of the player's faith's side (`[altar]`;
+/// a faith's own `altar`): at their church's home altar, and at any other.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AltarStrain {
+    pub home: u16,
+    pub own: u16,
+}
+
+impl Default for AltarStrain {
+    /// Without the table: an altar changes nothing.
+    fn default() -> Self {
+        Self {
+            home: 100,
+            own: 100,
+        }
+    }
 }
 
 /// The laity's prayer (`[laity]`): what everyone whose faith answers holds, a priest's talents
@@ -231,6 +253,8 @@ pub struct PrayerRules {
     pub laity: Option<Laity>,
     /// How each standing is heard.
     pub hearing: HearingRules,
+    /// The strain at an altar of the player's side.
+    pub altar: AltarStrain,
     /// The uses, the first the most pressing.
     pub uses: Vec<UseDef>,
 }
@@ -246,6 +270,8 @@ struct PrayerFile {
     laity: Option<Laity>,
     #[serde(default)]
     hearing: HearingRules,
+    #[serde(default)]
+    altar: AltarStrain,
     words: WordsFile,
     #[serde(rename = "use")]
     uses: Vec<UseFile>,
@@ -311,6 +337,7 @@ impl PrayerRules {
             dark_words: parsed.words.dark,
             laity: parsed.laity,
             hearing: parsed.hearing,
+            altar: parsed.altar,
             uses,
         })
     }

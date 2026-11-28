@@ -107,10 +107,7 @@ fn a_professions_lines_read_as_the_data_writes_them() {
 fn the_fixtures_and_items_lines_read_as_the_data_writes_them() {
     let content = builtin();
     let said = |key: String| said_text(&content, key);
-    let altar = content
-        .outcomes()
-        .get("forgotten_altar")
-        .expect("the altar");
+    let altar = content.outcomes().get("dead_altar").expect("the altar");
     for outcome in &altar.outcomes {
         for (n, line) in outcome.messages.iter().enumerate() {
             assert_eq!(&said(outcome_message(outcome, n)), line, "{}", outcome.id);

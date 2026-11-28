@@ -50,7 +50,7 @@ pub(in crate::world) enum Caster {
     /// An actor (the player reading a scroll): its blows are theirs ([`Event::Attacked`], a
     /// spell, with no roll to hit), and so are its kills.
     Actor(ActorId),
-    /// A place (a forgotten altar blowing apart): its kills earn no one
+    /// A place (an old altar blowing apart): its kills earn no one
     /// anything, as a trap's.
     Place,
 }

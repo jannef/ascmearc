@@ -63,6 +63,7 @@ impl Deed {
             | Deed::Rigged
             | Deed::OathKill
             | Deed::TwistPassed
+            | Deed::StrangerPrayed
             | Deed::DawnSky => None,
         }
     }

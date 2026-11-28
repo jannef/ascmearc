@@ -49,6 +49,19 @@ impl Altar {
     }
 }
 
+/// What a prayer at an altar is, by the praying faith's side and the altar's (the design's §7).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Relation {
+    /// Their own church's home altar: the prayer at the `home` strain.
+    Home,
+    /// An altar of their faith's side: the prayer at the `own` strain.
+    Own,
+    /// An altar of another side, by its custom toward strangers.
+    Stranger(Stranger),
+    /// An old altar: the dead gods' gamble, open to everyone.
+    Gamble,
+}
+
 /// An altar's side as data writes it: `good`, `unaligned`, or `evil`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -268,6 +281,51 @@ impl Content {
     /// The altars' kinds and weights.
     pub fn altars(&self) -> &Altars {
         &self.altars
+    }
+
+    /// What a prayer of a faithful of `faith` (`None`: the faithless) is at `altar` (the
+    /// design's §7, `world/faith/altar.rs`): an altar of their faith's side is their own (their
+    /// church's home altar the more so); an old one is the gamble; any other is a stranger's, by
+    /// the custom of the church it is named for, else of its kind, and an unnamed one always
+    /// hears a faith that listens only at altars (the Big Ones: nobody else is nearer).
+    pub fn altar_relation(&self, faith: Option<FaithId>, altar: &Altar) -> Relation {
+        let def = faith.map(|f| self.faith(f));
+        if def.is_some_and(|d| d.side == Some(altar.side)) {
+            return match altar.home && altar.faith == faith {
+                true => Relation::Home,
+                false => Relation::Own,
+            };
+        }
+        if altar.side == Alignment::Neutral {
+            return Relation::Gamble;
+        }
+        Relation::Stranger(match altar.faith {
+            Some(named) => self.faith(named).stranger,
+            None if def.is_some_and(|d| d.listens == super::Listens::Altar) => Stranger::Hears,
+            None => self.altars.kind(altar.side).stranger,
+        })
+    }
+
+    /// The percent of the strain a prayer of `faith`'s adds at an altar it is `relation` to: its
+    /// own `altar` strain, else `prayer.toml`'s `[altar]`; 100 at any other altar.
+    pub fn altar_strain(&self, faith: FaithId, relation: Relation) -> u16 {
+        let rules = self.prayer().map(|r| r.altar).unwrap_or_default();
+        let strain = self.faith(faith).altar.unwrap_or(rules);
+        match relation {
+            Relation::Home => strain.home,
+            Relation::Own => strain.own,
+            Relation::Stranger(_) | Relation::Gamble => 100,
+        }
+    }
+
+    /// The face `altar` answers a stranger in: a hallowed altar the holy, an unhallowed one the
+    /// dark; `None` for an old altar.
+    pub fn altar_face(&self, altar: &Altar) -> Option<super::Face> {
+        match altar.side {
+            Alignment::Good => Some(super::Face::Holy),
+            Alignment::Evil => Some(super::Face::Dark),
+            Alignment::Neutral => None,
+        }
     }
 
     /// The light `altar` gives: its church's glow if it is named for one that has its own,

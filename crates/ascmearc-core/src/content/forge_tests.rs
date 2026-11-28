@@ -38,7 +38,7 @@ fn an_effect_offers_exactly_one_ability() {
     let parse = |text: &str| RoomEffects::parse("e.toml", text, |_| Some((anvil, &def)));
     let ok = parse(&room("{ temper = true }")).expect("one offer");
     assert_eq!(ok.defs()[0].offers, Some((Offer::Temper, None)));
-    let both = parse(&room("{ pray = \"forgotten_altar\", temper = true }"));
+    let both = parse(&room("{ pray = \"dead_altar\", temper = true }"));
     assert!(both.expect_err("two").to_string().contains("one thing"));
     let none = parse(&room("{ }"));
     assert!(

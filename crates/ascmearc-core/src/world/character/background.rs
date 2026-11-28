@@ -15,7 +15,7 @@
 //!   highest);
 //! - **alignment**: the starting score moved, the start's fourth term (never `shift_alignment`:
 //!   nothing has happened yet);
-//! - **talent** and **flaw**: `World::bestow` (`world/fixtures/boons.rs`, the forgotten altar's Chosen
+//! - **talent** and **flaw**: `World::bestow` (`world/fixtures/boons.rs`, the old altar's Chosen
 //!   and Forsaken with the id fixed): with what it hands out, kept in `Actor::boons` so
 //!   a restored run puts it back (the roll never draws a line giving what is held).
 //!

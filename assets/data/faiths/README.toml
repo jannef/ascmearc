@@ -29,10 +29,14 @@
 #   answers       false: it never answers a prayer (the Frogs Beyond; default true)
 #   listens       "anywhere" (the default) or "altar": heard only beside an altar, as that
 #                 altar's stranger (the Big Ones)
+#   altar         `{ home, own }`: the percent of the strain a prayer adds at its home altar and
+#                 at any altar of its side, in place of prayer.toml's `[altar]` (optional)
 #
 # [faith.words]   its own words for its prayers, each optional (the face's in prayer.toml's
 #                 `[words]` otherwise): `pray` (a prayer begun and answered), `fizzle`, `nothing`
-#                 (nothing to pray for), `unheard` (its god does not hear the player), and
+#                 (nothing to pray for), `unheard` (its god does not hear the player),
+#                 `stranger` (what an altar named for it says to a stranger it does not hear, or
+#                 before its bane), and
 #                 `silent`, a lower-case clause the abilities menu greys Pray with, for a faith
 #                 that answers nothing or listens only at an altar ("the Frogs do not answer")
 # [faith.use]     its own line for a use answered, by use id (`wounds = "..."`), each optional
@@ -48,4 +52,4 @@
 #                 the abilities menu while it is not `heard`; piety.toml's band lines otherwise
 #
 # Creation reads the face; prayer reads `answers`, `listens`, and the words; the altars and piety read
-# the side; the altars the glow, and the description; the prayer at altars will read `stranger`.
+# the side; the altars the glow, and the description; the prayer at altars reads `stranger` and `altar`.

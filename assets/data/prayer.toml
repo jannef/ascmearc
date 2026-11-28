@@ -10,7 +10,8 @@
 # a fizzle locks the prayer, and every prayer fizzles until the strain has passed to 0. A prayer
 # with nothing to answer is refused and costs nothing.
 #
-# The words (`[words]` and each use's `holy` and `dark`) are lines of data, said by their keys
+# `[words]`: `pray`, `fizzle`, `nothing`, `unheard`, and `stranger`, what an altar of another side
+# says to a prayer it does not hear (or before its bane), in the altar's face. The words (`[words]` and each use's `holy` and `dark`) are lines of data, said by their keys
 # (`prayer:words.<face>.<field>`, `prayer:use.<id>.<face>`; docs/dev/localization.md "Lines of
 # data"): plain text, naming no role.
 strain = 100           # added by an attempt when neither the laity's nor a talent's strain says
@@ -52,9 +53,16 @@ favoured = { strain = 50 }
 unheard = {}
 shunned = {}
 
+# Praying at an altar of the player's faith's side (world/faith/altar.rs, the design §7.1): the
+# percent of the strain, times the hearing's, at their own church's home altar and at any other
+# altar of their side. A faith may set its own (`altar` in data/faiths/).
+[altar]
+home = 0
+own = 50
+
 [words]
-holy = { pray = "You kneel and pray.", fizzle = "You pray, but nothing answers.", nothing = "You have nothing to pray for.", unheard = "You pray, but nothing knows you." }
-dark = { pray = "You whisper to the dark.", fizzle = "The dark is silent.", nothing = "You have nothing to ask of the dark.", unheard = "The dark does not know you." }
+holy = { pray = "You kneel and pray.", fizzle = "You pray, but nothing answers.", nothing = "You have nothing to pray for.", unheard = "You pray, but nothing knows you.", stranger = "Nothing here knows you." }
+dark = { pray = "You whisper to the dark.", fizzle = "The dark is silent.", nothing = "You have nothing to ask of the dark.", unheard = "The dark does not know you.", stranger = "Something here notices you." }
 
 # The order is the priority: the first that ails the priest is answered first. Each use at most once (one left out is never answered).
 # The dark powers answer with a twist (docs/dev/prayer.md "The dark face"): the diseases and the

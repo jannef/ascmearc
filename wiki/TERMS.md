@@ -142,7 +142,10 @@ above.
 | A Pit's warden, a sealed Pit | `pits.md#the-warden` |
 | Special room | `special-rooms.md` (a room: its row) |
 | Altars: hallowed, old, unhallowed; a church's altar | `altars-forges-springs.md#altars` |
-| Praying at an altar, the gamble | `altars-forges-springs.md#praying-at-an-altar` |
+| Praying at an altar, a spent altar | `altars-forges-springs.md#praying-at-an-altar` |
+| Your own altar, a home altar | `altars-forges-springs.md#an-altar-of-your-own-kind` |
+| A stranger at an altar; cold, hears, bane | `altars-forges-springs.md#an-altar-of-another-kind` |
+| An old altar, the gamble | `altars-forges-springs.md#old-altars` |
 | Forge, tempering, Fine, Marvellous, Masterwork, damaged items | `altars-forges-springs.md#forges` |
 | Makeshift anvil, Field forge | `altars-forges-springs.md#the-makeshift-anvil`, `class-craftsperson.md#field-forge` |
 | Item damage, corroded, rusted, scorched, withstanding | `materials.md#item-damage` |

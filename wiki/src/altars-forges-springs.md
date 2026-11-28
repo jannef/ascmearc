@@ -5,7 +5,7 @@ prayers, for good or ill. A forge's anvil lets you temper metal arms and armour.
 spring can be drunk from as often as you like. The forge and the spring are used by walking
 into them, or from the [abilities menu](abilities.md#the-abilities-menu) under *Here* while you
 stand beside them. An altar you can stand on: pray there with
-[Pray](abilities.md#ability-pray), under *Faith*.
+[Pray](abilities.md#ability-pray), under *Faith* (never under *Here*).
 
 ## Altars
 
@@ -32,13 +32,72 @@ altars of their own:
 
 ## Praying at an altar
 
-Stand on an altar of an altar room, or beside it, and choose [Pray](abilities.md#ability-pray)
-from the [abilities menu](abilities.md#the-abilities-menu). There Pray prays at the altar, not
-to your own god, and anyone may pray, with a faith or without. Something there still listens,
-but it is not a temple, and not a god you serve. There is nothing to sacrifice and no one to
-convert to. It is a gamble. (At a church's altar, Pray is your own prayer, as anywhere else.)
+Stand on an altar, or beside it, and choose [Pray](abilities.md#ability-pray) from the
+[abilities menu](abilities.md#the-abilities-menu). What happens depends on the altar's kind and
+your [faith](character.md#choosing-a-faith):
 
-A prayer at an altar takes a minute. Anything that
+- a hallowed altar is the altar of every goodly faith, and an unhallowed altar the altar of every
+  wicked faith. There it is [your own altar](#an-altar-of-your-own-kind);
+- at an altar of the other kind you are [a stranger](#an-altar-of-another-kind);
+- an [old altar](#old-altars) is no living faith's: it is a gamble, for anyone.
+
+A **spent** altar has gone cold. Pray there and nothing happens ("Whatever listened here has
+stopped."). It costs nothing.
+
+{{#include generated/altar-customs.md}}
+
+### An altar of your own kind
+
+At an altar of your own kind you pray to your own god, in your faith's own words, as anywhere
+else (see [Prayer](prayer.md)). It takes the time of a spell, and the god answers what ails you
+as it always does. But the altar brings you nearer: the prayer adds only half its
+[strain](prayer.md#strain). A dwarf of the Spark and a sister of the Mynster kneel at the same
+hallowed altar, and each is heard by their own god.
+
+Two churches keep their own house: the Mynster in Cēaptūn and the Glimmering in Gimmwīc. At
+your own church's altar there, a prayer adds no strain at all. To the rest of its kind it is
+an altar like any other.
+
+Your [standing](piety.md#your-standing) still counts. A god that has gone silent is silent at
+its altars too. A god that has turned from you treats you as a stranger at all of them: its
+altars do not know you.
+
+Praying at your own altar never spends it, and moves neither your
+[alignment](alignment.md#what-moves-you) nor your god.
+
+### An altar of another kind
+
+A god does not answer you at another god's altar, but that god may. Each altar has its custom
+toward strangers. An altar a level names for one church keeps that church's; any other keeps
+its kind's.
+
+- **Cold**: nothing answers ("Nothing here knows you."). It takes the time of a spell, and adds
+  no strain, since your own god was not asked. Every hallowed altar is cold to strangers, and so
+  are the altars of the Mynster, the Spark, and the Elder Light.
+- **Hears**: the altar's own god answers, in its own words and its own way, at your full
+  strain. An unhallowed altar hears anyone, and so does the dark there: your wounds close, cold
+  to the touch. The altars of the Hearth and the Glimmering hear anyone too, and so do the
+  Dark's. A prayer heard at an unhallowed altar moves your
+  [alignment](alignment.md#what-moves-you) toward evil, and one heard at a hallowed altar a
+  little toward good. Your own god may mind, and an altar of the Dark remembers who came to it
+  (see [Piety](piety.md#what-pleases-your-god)).
+- **Bane**: the god wants you gone. Nothing answers your prayer, and something worse happens:
+  one of the old altars' minor or moderate [banes](#old-altars), never the worst, and never the
+  altar bursting. The altars of the Howl, the Weaver, the Never-Full, the Reckoner, and the Old
+  Scales are like that.
+
+Whatever the custom, a prayer with nothing to pray for is refused at no cost. If your faith has
+no god that answers at all (the Frogs Beyond), or you have no faith, no living altar will take
+your prayer. A goblin of the Big Ones is a stranger at every altar, but an altar no church has
+named always hears them: nobody else is nearer.
+
+### Old altars
+
+At an old altar Pray prays at the altar, not to your own god, and anyone may pray, with a faith
+or without. Something there still listens, but it is not a temple, and not a god you serve.
+There is nothing to sacrifice and no one to convert to. It is a gamble.
+
+A prayer at an old altar takes a minute. Anything that
 would stop a [rest](resting.md#how-resting-works), such as a creature coming into view, a blow, or a
 noise, breaks it. A broken prayer gives nothing, and the minute is still gone.
 
@@ -49,12 +108,8 @@ line of flavour. A few do more, for good or ill. Now and then the altar bursts a
 [fire](damage-types.md#damage-fire) and leaves rubble. The blast hurts everyone near it, you
 included, and it can kill.
 
-An altar's kind tilts the odds against your own [alignment](alignment.md): a hallowed altar
-is good, an unhallowed one evil, an old one neutral. At an altar of your own side the boons come
-more often; at one of the other side, the banes. An old altar, or a neutral you, leans neither
-way. Praying also moves your [alignment](alignment.md#what-moves-you) a little: toward good at a
-hallowed altar, and further toward evil at an unhallowed one. The [Pious](talents-exploring.md#talent-pious) talent (Wayfarer) doubles the lean
-of an altar of your side and takes away an opposed one's.
+The odds are the same for everyone: your alignment, your faith, and your talents change
+nothing. Praying at an old altar moves neither your alignment nor any god.
 
 After each completed prayer there is an even chance the altar is
 **[spent](terrain.md#terrain-spent-altar)**. Its glow gutters and dies, it stands cold and dark,
