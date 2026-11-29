@@ -261,7 +261,7 @@ description = { text = "Epäpyhät paikat ovat sinun: kirotussa, imevässä tai 
 description = { text = "Salama tuntee kätesi: sähköloitsusi kaareutuvat joka kerta, ja se, mikä palaa takaisin sinuun, puree vähemmän.", of = "d8baeb" }
 
 [consecrate]
-description = { text = "Polvistu ja rukoile minuutti kirotussa, imevässä tai kummittelevassa paikassa (kyky, maksaa manaa): sen kirous poistuu lopullisesti, koko tason kirous, jos se lepää koko tason yllä. Alttarin vierellä alttari siirtyy jumalallesi, vanha tai epäpyhä vaaran uhalla. Jumalasi täytyy kuulla sinua.", of = "bb8cdf" }
+description = { text = "Polvistu ja rukoile minuutti kirotussa, imevässä tai kummittelevassa paikassa (kyky, maksaa manaa): sen kirous poistuu lopullisesti, koko tason kirous, jos se lepää koko tason yllä. Alttarin vierellä alttari siirtyy jumalallesi, vanha tai epäpyhä vaaran uhalla. Jumalasi täytyy kuulla sinua.", of = "2fa7dd" }
 
 [cool_head]
 description = { text = "Yllätetyksi tultuasi et menetä siihen aikaa: yllättyneenä mikään tekemisesi ei hidastu.", of = "36f08a" }
@@ -327,7 +327,7 @@ description = { text = "Juurtunut kuin vanha puu: väistö +1, eikä pilaantunut
 description = { text = "Voimasi ulottuu syvälle: enemmän manaa, ja yhä enemmän tasojen myötä.", of = "7d4ad7" }
 
 [defile]
-description = { text = "Toimita pimeä rituaali minuutin ajan (kyky, maksaa manaa). Alttarin vierellä alttari siirtyy jumalallesi, vanha tai pyhä vaaran uhalla. Jumalasi täytyy kuulla sinua.", of = "3a9ac1" }
+description = { text = "Toimita pimeä rituaali minuutin ajan (kyky, maksaa manaa). Alttarin vierellä alttari siirtyy jumalallesi, vanha tai pyhä vaaran uhalla. Jumalasi täytyy kuulla sinua.", of = "f5ae20" }
 
 [deflect_missiles]
 description = { text = "Livahdat sivuun nuolien ja kivien tieltä: väistö +2 torjuntaasi laukauksia, heittoja ja ansojen ammuksia vastaan.", of = "9a6d51" }

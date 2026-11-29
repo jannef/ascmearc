@@ -200,20 +200,12 @@ fn a_flip_within_the_side_is_free_of_deeds_and_keeps_a_home_altar_home() {
 #[test]
 fn bare_ground_is_refused_free() {
     // Cursing the ground is R3's.
-    for (record, faith, rite, line) in [(
-        "{ terrain = \"floor\" }",
-        "dark",
-        "defile",
-        "There is nothing here to defile.",
-    )] {
-        let mut w = priest(record, faith);
-        let before = altar(&w);
-        let (turn, mana) = (w.state.turn, w.state.player().mana);
-        run(&mut w, &format!("use:{rite}"));
-        assert!(said(&w, line), "{record}");
-        assert_eq!((w.state.turn, w.state.player().mana), (turn, mana), "free");
-        assert_eq!(altar(&w), before);
-    }
+    let mut w = priest("{ terrain = \"floor\" }", "dark");
+    let (turn, mana) = (w.state.turn, w.state.player().mana);
+    run(&mut w, "use:defile");
+    assert!(said(&w, "There is nothing here to defile."));
+    assert_eq!((w.state.turn, w.state.player().mana), (turn, mana), "free");
+    assert_eq!(altar(&w), None);
 }
 
 #[test]

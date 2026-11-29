@@ -494,7 +494,7 @@ fn an_outrage_with_a_length_ends_and_gives_back_what_it_took() {
     // Not yet; an hour later, the town forgives.
     run(&mut w, "wait");
     assert!(!w.state.progress.outraged_towns.is_empty());
-    w.state.time = w.state.time + crate::time::Duration::hours(1);
+    w.state.time += crate::time::Duration::hours(1);
     run(&mut w, "wait");
     assert!(w.state.progress.outraged_towns.is_empty(), "forgiven");
     for (id, was) in before {
