@@ -400,8 +400,8 @@ pub use pipe::PipeRules;
 pub use plural::Plurals;
 pub use potion::{Draught, Drink, Flask, Splash};
 pub use prayer::{
-    DIVINE_WRATH, Face, FaceWords, Faced, Laity, PrayerPlace, PrayerRules, PrayerUse, Price,
-    Standing, UseDef, WrathTiers,
+    DIVINE_WRATH, Face, FaceWords, Faced, Favour, Prayer, PrayerPlace, PrayerRules, PrayerUse,
+    Price, Standing, UseDef, WrathTiers,
 };
 pub use profane::{GiftDef, GiftKind, GiftTier, ProfaneRolls, ProfaneTable};
 pub use purse::{PurseRow, Purses, RowCoins, RowPurse};

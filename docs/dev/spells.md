@@ -516,7 +516,7 @@ cast path shares.
     their Decipher script: its level is the author's call (`docs/design/no-caster-level.md` §4). The
     content test (`every_class_has_mana_and_its_guaranteed_spells`) holds a full caster (its
     `FULL` list: druid, priest, witch, wizard) to a cantrip (level 0 or 1) at 1 and three to twelve spells (the priest's three:
-    their rite is the Orison, `docs/dev/prayer.md`), and the others to at
+    their rite is the prayer, `docs/dev/prayer.md`), and the others to at
     most two boons of level 5 or less. Every class has `mana`
     at least 1 (the berserker and the warrior too); races keep their own.
   - **Choices** (design §14, the defaults): q1, q2, q3, q5, q7 as above (interrupted study

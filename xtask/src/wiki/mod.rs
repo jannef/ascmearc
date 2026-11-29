@@ -347,7 +347,7 @@ fn generate(content: &Content) -> Vec<(String, String)> {
         ("prayer-wrath.md", prayer::prayer_wrath),
         ("divine-wrath.md", outcomes::divine_wrath),
         ("prayer-uses.md", prayer::prayer_uses),
-        ("prayer-levels.md", prayer::prayer_levels),
+        ("prayer-favour.md", prayer::prayer_favour),
         ("prayer-rites.md", prayer::prayer_rites),
         ("piety-bands.md", piety::piety_bands),
         ("piety-deeds-goodly.md", piety::piety_deeds_goodly),
@@ -1819,7 +1819,7 @@ mod tests {
                 "| Costs a hit point every 40 seconds, faster the worse it is; hit points do not \
                  come back; shows on others as \"bleeding\" | ",
                 "| Big hits and confirmed criticals; the attacks of 11 creatures; ",
-                "| A degree a minute; ended at once by any magical healing, a priest's prayer, the \
+                "| A degree a minute; ended at once by any magical healing, a prayer, the \
                  Heal skill (binds it), ",
             ],
         );

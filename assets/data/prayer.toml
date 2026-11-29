@@ -1,6 +1,6 @@
-# The prayer (docs/dev/prayer.md, the design docs/design/prayer-streamlined.md §2.2, §2.5): the
-# price, the strain, the god's patience and its wrath, the laity's prayer, the faces' words, the
-# uses in their priority order. Every number is hidden in the game and stated in the wiki. Who
+# The prayer (docs/dev/prayer.md, the design docs/design/prayer-streamlined.md §2.2, §2.3, §2.5):
+# the price, the strain, the god's patience and its wrath, the bands of favour, the faces' words,
+# the uses in their priority order. Every number is hidden in the game and stated in the wiki. Who
 # answers is the player's faith's face (data/faiths/), and a faith may say any of the words below
 # its own way.
 #
@@ -44,12 +44,44 @@ release = [
     "ashen",
 ]
 
-# What everyone whose faith answers holds, a priest's talents or not: the uses (the union with the
-# talents'), and the title for each face (a talent's tier is above it).
-[laity]
+# The bands of favour (the design §2.3): what a prayer can mend by the standing it finds the
+# player at (piety.toml), the same for everyone, whatever their class. One band per answered
+# standing, `heard` first and rising. A band's `uses` are added to those of every band below it;
+# `answers` (default 1) is how many of the problems that ail the player one prayer answers, in the
+# uses' order; `all` answers every one at once and fills every resource pool; `title` is the
+# prayer's name for each face and `description` what the abilities menu says it does. Below
+# `heard` the god is silent: Pray is named and described as at `heard`, and what ails the player
+# is judged by `heard`'s uses (nothing among them: refused free; else the `unheard` line).
+[[favour]]
+standing = "heard"
 uses = ["wounds"]
 title = { holy = "Bede", dark = "Mutter" }
 description = "Pray to your god (a cast's time, no mana): your wounds close. Each answer costs some of your god's regard, and a god asked too often answers with its wrath as well."
+
+[[favour]]
+standing = "favoured"
+uses = ["hunger", "disease", "poison"]
+title = { holy = "Orison", dark = "Whisper" }
+description = "Pray to your god (a cast's time, no mana): it answers the first thing that ails you of sickness, poison, your wounds, and hunger. Each answer costs some of your god's regard, and a god asked too often answers with its wrath as well."
+
+[[favour]]
+standing = "blessed"
+uses = ["release", "curse"]
+title = { holy = "Prayer", dark = "Invocation" }
+description = "Pray to your god (a cast's time, no mana): it answers the first thing that ails you of sickness, poison, your wounds, hexes and holds, hunger, and the cursed things that bind you. Each answer costs some of your god's regard, and a god asked too often answers with its wrath as well."
+
+[[favour]]
+standing = "exalted"
+uses = ["mana", "restoration", "identify"]
+answers = 2
+title = { holy = "Litany", dark = "Rite" }
+description = "Pray to your god (a cast's time, no mana): it answers the first two things that ail you of sickness, poison, your wounds, hexes and holds, your mana, hunger, what was taken from you, the cursed things that bind you, and what you carry but do not know. Each answer costs some of your god's regard, and a god asked too often answers with its wrath as well."
+
+[[favour]]
+standing = "chosen"
+all = true
+title = { holy = "Miracle", dark = "Miracle" }
+description = "Pray to your god (a cast's time, no mana): everything that ails you is answered at once, and your mana and every pool you hold are filled. Each answer costs some of your god's regard, and a god asked too often answers with its wrath as well."
 
 # The percent of the price paid where the place is the player's god's: a living altar of their
 # side (their church's home altar or any other, world/faith/altar.rs).
@@ -65,7 +97,11 @@ great = 601
 holy = { pray = "You kneel and pray.", nothing = "You have nothing to pray for.", unheard = "You pray, but nothing knows you.", stranger = "Nothing here knows you.", weary = "You have asked too much.", tired = "Your god has heard much from you of late." }
 dark = { pray = "You whisper to the dark.", nothing = "You have nothing to ask of the dark.", unheard = "The dark does not know you.", stranger = "Something here notices you.", weary = "The dark tires of your asking.", tired = "The dark has heard much from you of late." }
 
-# The order is the priority: the first that ails the priest is answered first. Each use at most once (one left out is never answered).
+# The order is the priority: the first that ails the player is answered first. Each use at most
+# once (one left out is never answered). The curse and identify uses come last, so that a prayer
+# mends the body before it drops a cursed blade or names what is carried; they answer as the
+# temple's services do (curse: every bound thing worn or wielded falls at the player's feet, still
+# cursed, the pack untouched; identify: everything carried is named), with no twist.
 # The dark powers answer with a twist (docs/dev/prayer.md "The dark face"): the diseases and the
 # poison cured pass to the nearest creature the priest sees, a hex released is laid on its caster
 # if seen (a hold's holder is webbed), and the hunger use feeds to the brim, one short of Bloated.
@@ -103,3 +139,13 @@ dark = "You feel glutted."
 id = "restoration"
 holy = "You feel whole again."
 dark = "What was taken is taken back."
+
+[[use]]
+id = "curse"
+holy = "What bound you lets go."
+dark = "What bound you lets go, unwilling."
+
+[[use]]
+id = "identify"
+holy = "You see what you carry for what it is."
+dark = "The dark tells you what you carry."

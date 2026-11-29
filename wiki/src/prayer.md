@@ -8,45 +8,51 @@ always answered: there is no luck in it. But every answer costs some of your god
 [The price](#the-price)), and a god asked too often answers with its wrath as well (see
 [Strain](#strain)).
 
-Most people's prayer is a **Bede**: it closes their wounds, and nothing more. A
-[priest](class-priest.md)'s prayer is the **Orison** from level 1, and it deepens with the
-priest's [levels](experience.md#levels) until it answers everything. A priest pays the same
-price as anyone.
+What a prayer can mend depends on one thing: your [standing](piety.md#your-standing) with your
+god. The better your god thinks of you, the more it mends (see [What it mends](#what-it-mends)).
+Your class and level do not matter. A [priest](class-priest.md) prays as everyone does, and pays
+the same price.
 
 You cannot pray while [raging](status-list.md#status-raging) or
 [silenced](status-list.md#status-silenced). A prayer with nothing to answer is refused ("You
 have nothing to pray for.") and costs nothing: no time and no regard. A [disease](diseases.md)
 still brewing in you does not count yet, so a prayer tells you nothing of one.
 
-The menu names the prayer by its highest tier: Bede, then the priest's Orison, Prayer, Litany,
-Benediction, and Miracle, as the [table below](#how-it-grows) gives them, with that tier's
-description. On or beside an [altar](altars-forges-springs.md#praying-at-an-altar) you pray
+The menu names the prayer by your standing: Bede, Orison, Prayer, Litany, and Miracle, as the
+[table below](#what-it-mends) gives them, and says what it can mend now. On or beside an
+[altar](altars-forges-springs.md#praying-at-an-altar) you pray
 there instead: at an altar of your own faith's kind, it is the same prayer at half the
 [price](#the-price); at an old altar it is just Pray, the old altar's gamble.
 
 ## What it answers
 
-Each prayer answers the first thing that ails you, in this order, among the uses your prayers have
-reached. From level 40 it answers the first two, and from 60 all of them at once. A use not yet
-reached is skipped, even if it ails you.
+Each prayer answers the first thing that ails you, in this order, among the uses your standing
+reaches. At Exalted it answers the first two, and at Chosen all of them at once. A use your
+standing does not reach is skipped, even if it ails you. Curses and the names of things come
+last, so a prayer closes your wounds before it drops a cursed blade from your hand.
 
 {{#include generated/prayer-uses.md}}
 
 A prayer trains nothing: no [stat](stats.md#raising-your-stats) and no [caster style](schools.md#caster-styles). It does
 not move your [alignment](alignment.md#what-moves-you).
 
-## How it grows
+## What it mends
 
-A Bede answers only [wounds](#prayer-wounds), at any level. The priest's prayer talents come with
-their levels (see [Classes](classes.md#levels)). Each adds uses or answers. The prayer's name
-changes with each new tier, to the dark name when the dark powers answer you.
+Your standing when you pray decides what the prayer can mend. Each standing mends what the one
+below it does, and more. The prayer's name changes with it, to the dark name when the dark
+powers answer you. Below Heard your god is silent (see [The price](#the-price)), and the menu
+names the prayer as at Heard.
 
-{{#include generated/prayer-levels.md}}
+{{#include generated/prayer-favour.md}}
 
-At level 60, the [Miracle](class-priest.md#talent-miracle) answers everything that ails you in one
-prayer. It also fills every [resource](resources.md) pool you hold
-([rage](rage.md), [ki](resources.md#resource-ki), [focus](resources.md#resource-focus),
-and the rest) to its most.
+At Chosen, a Miracle answers everything that ails you in one prayer. It also fills every
+[resource](resources.md) pool you hold ([rage](rage.md), [ki](resources.md#resource-ki),
+[focus](resources.md#resource-focus), and the rest) to its most.
+
+A [curse](#prayer-curse) is lifted as a temple lifts it: every cursed thing you wear or wield
+comes off and falls at your feet, still cursed. What is in your pack is not touched.
+[Naming](#prayer-identify) works as a temple's too: everything you carry is identified at once.
+Temples still sell both for gold, for those their god thinks little of.
 
 ## The price
 
@@ -109,8 +115,9 @@ Your faith decides who answers your prayers (see [the faiths](character.md#choos
 The five churches of the Light are answered by the holy powers. The Dark and the dark faiths (the
 Howl, the Weaver, the Never-Full, the Reckoner, the Old Scales) are answered by the dark powers.
 Each faith prays in its own words: a Mynster kneels, a Spark dwarf strikes the stone as on the
-anvil, a Howl goblin howls. The prayer's name in the menu tells you which powers answer: a Bede or
-an Orison for the holy, a Mutter or a Whisper, an Invocation, a Rite, a Pact for the dark.
+anvil, a Howl goblin howls. The prayer's name in the menu tells you which powers answer: a Bede, an
+Orison, a Prayer, or a Litany for the holy; a Mutter, a Whisper, an Invocation, or a Rite for the
+dark. A Miracle is a Miracle for both.
 
 Two faiths answer no prayer away from an altar. The Frogs Beyond never answer at all, so for a
 lizardfolk of that faith Pray stays greyed out ("the Frogs do not answer"), even at an altar. The

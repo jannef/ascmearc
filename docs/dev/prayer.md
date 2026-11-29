@@ -2,9 +2,10 @@
 
 One Pray for everyone with a faith (#2179, slice S2 of `docs/design/prayer.md` §11.1; paid in
 piety and tired by the strain since slice T2 of `docs/design/prayer-streamlined.md`, #2204):
-the Faith group's ability answers what ails the player most among the uses they hold. The laity
-hold healing; the priest's prayer talents (#883, the priest design `docs/design/priest.md` §5,
-§6.1) deepen it. Who answers is the player's faith's face (`docs/dev/faith.md`); the dark face's
+the Faith group's ability answers what ails the player most among the uses they hold. What they
+hold is the **band of favour** of their standing with their god (slice T3, the design §2.3),
+the same for everyone: the priest's eight prayer talents of #883 are gone, and the priest gets
+nothing in their place. Who answers is the player's faith's face (`docs/dev/faith.md`); the dark face's
 twists (§6.2) and Communion with the dark (§6.3) came with #884; Sanctuary (§6.4, #885), the
 priest's 50, is hallowed ground: `docs/dev/special-rooms.md` "Hallowed ground". On or beside an
 altar the same ability prays at the altar instead: the prayer below at an altar of the
@@ -15,42 +16,41 @@ player's side, a stranger's custom at another, the gamble at an old one
 
 | Module | What it holds |
 |---|---|
-| `content/prayer.rs` | `PrayerRules` (`Content::prayer()`), parsed from `data/prayer.toml`: `strain`, `decay`, `patience` (`asks_too_much`), `price` (`Price { least, percent }`, `Price::at(piety)`), `place` (`PrayerPlace { own }`), `wrath` (`WrathTiers { moderate, great }`, `tier(strain)`), the `release` statuses, `laity` (`Laity`: `uses`, `title`, `description`), each face's `pray`/`nothing`/`unheard`/`stranger`/`weary`/`tired` lines, and the uses in priority order with their words; `PrayerUse` (the closed list: disease, poison, wounds, release, mana, hunger, restoration), `Face`, `Faced`, `Standing` (`answers`: heard or better); `check_wrath`, after the outcome tables (`DIVINE_WRATH`, `Content::divine_wrath()`). Optional: without the file every prayer is refused. |
+| `content/prayer.rs` | `PrayerRules` (`Content::prayer()`), parsed from `data/prayer.toml`: `strain`, `decay`, `patience` (`asks_too_much`), `price` (`Price { least, percent }`, `Price::at(piety)`), `place` (`PrayerPlace { own }`), `wrath` (`WrathTiers { moderate, great }`, `tier(strain)`), the `release` statuses, `favour` (`Favour`: `standing`, `uses`, `answers`, `all`, `title`, `description`; `band(standing)`, the lowest for a standing not answered; `held(standing) -> Prayer`: the uses of the band and every band below, its `answers` and `all`, `answers_to`), each face's `pray`/`nothing`/`unheard`/`stranger`/`weary`/`tired` lines, and the uses in priority order with their words; `PrayerUse` (the closed list: disease, poison, wounds, release, mana, hunger, restoration, curse, identify), `Face`, `Faced`, `Standing` (`answers`: heard or better); `check_wrath`, after the outcome tables (`DIVINE_WRATH`, `Content::divine_wrath()`). Optional: without the file every prayer is refused. |
 | `content/faith.rs` | A faith's `face`, `answers`, `listens` (`FaithDef::hears_anywhere`), and its own words: `FaithWords` (`[faith.words]`: `pray`, `nothing`, `unheard`, `stranger`, `weary`, `tired`, `silent`) and `uses` (`[faith.use]`) |
-| `content/talent.rs`, `talent.rs` | `FaithEffect::Prayer { tier, title, uses, answers, all }` → `FaithMods::prayer: Option<Prayer>`: `uses` (the union), `answers` (the largest, at least 1), `all` (any), `tier` and `title` (the highest tier's). |
 | `ability.rs` | `Ability::Pray`, `Source::Faith` (the Faith group, between Class and Spells): had while the game has faiths; `unavailable` greys it without a faith (`Unavailable::Faithless`) or with one that does not hear anywhere (`Unanswered`, said in the faith's `silent` words), besides what blocks a cast. |
-| `world/faith/pray.rs` | `Strain` (saved in `Progress::prayer`), `Actor::prayer_face`, `Actor::prayer` (the laity's and the talents' summed; `held_prayer` the same for a faith heard only at altars), `Actor::prayer_title`, `World::pray_action` (`Action::Pray`: the altar on or beside, else the prayer), `Hearer` (whose words, which face, whose standing is asked and whose regard pays, the place's percent of the price) and `World::pray_to` (one prayer, `Prayed`), `prayer_price`, `World::strain_now`, `World::prayer_line`/`prayer_use_line` (the faith's words, else the face's), the problems (`ails`), the fixes (`answer_prayer`, which calls the dark face's twists), `World::prayer_state` (dev). |
+| `world/faith/pray.rs` | `Strain` (saved in `Progress::prayer`), `Actor::prayer_face`, `held_prayer(content, actor, piety)` (the band of favour of the standing with the actor's faith, wherever it is heard), `prayer_title` (the band's title by the face, and the band; `None` for a faith that does not hear anywhere), `World::pray_action` (`Action::Pray`: the altar on or beside, else the prayer), `Hearer` (whose words, which face, whose standing is asked and whose regard pays, the place's percent of the price) and `World::pray_to` (one prayer, `Prayed`), `prayer_price`, `World::strain_now`, `World::prayer_line`/`prayer_use_line` (the faith's words, else the face's), the problems (`ails`), the fixes (`answer_prayer`, which calls the dark face's twists), `World::prayer_state` (dev). |
 | `world/faith/wrath.rs` | Divine wrath, the one source of divine punishment: `Trigger` (today `Weary`, keyed `weary`) and `World::divine_wrath(trigger, line, events)` (below). |
 | `world/faith/standing.rs` | The seam: `World::standing(faith) -> Standing` (below). |
 | `world/faith/piety.rs` | `World::piety_score(faith)` and `World::pay_piety(faith, price)`: the price taken as a deed's worth is (`docs/dev/piety.md`). |
 | `world/faith/dark_face.rs` | The dark face's twists: `nearest_seen`, `pass_on_diseases`, `pass_on_poison`, `turn_hexes_back`; Communion: `World::communes` (the talent and the Dark face) and `communing_here` (and an unholy effect where the player stands). |
 | `world/fixtures/rooms.rs` | `World::dwell`, the room status's one place: an unholy effect's status skips an actor that `communes`. |
-| `perception/truth.rs` | `PerceptionView::ability_name` / `ability_description`: away from an altar, Pray by its highest tier's title as the face gives it (the laity's `Bede`/`Mutter` below every tier) and that tier's description (the abilities menu, the `abilities` dump); beside an old altar, plain Pray, greyed only by what blocks the gamble; beside a living one, the title, greyed by `living_refusal`. Pray is never in the Here group. `pray_tired`: the faith's (else the face's) `tired` clause while the strain is above the patience; the abilities menu adds it after `pray_clause` (`ui/abilities_screen.rs::describe`). |
+| `perception/truth.rs` | `PerceptionView::ability_name` / `ability_description`: away from an altar, Pray by its band of favour's title as the face gives it (`Bede`/`Mutter` at Heard and below) and that band's description (the abilities menu, the `abilities` dump); `pray_description`, the same description as a line of data (`prayer:favour.<standing>.description`), which the abilities menu shows in the player's language; beside an old altar, plain Pray, greyed only by what blocks the gamble; beside a living one, the title, greyed by `living_refusal`. Pray is never in the Here group. `pray_tired`: the faith's (else the face's) `tired` clause while the strain is above the patience; the abilities menu adds it after `pray_clause` (`ui/abilities_screen.rs::describe`). |
 
 ## Data
 
 `assets/data/prayer.toml` (the numbers the wiki states; hidden in the game): `strain = 100`,
 `decay = "5m"`, `patience = 200`, `price = { least = 50, percent = 5 }`, the `release` list,
-`[laity]` (`uses = ["wounds"]`, `title = { holy = "Bede", dark = "Mutter" }`, `description`),
-`[place] own = 50`, `[wrath] moderate = 401, great = 601`, `[words]` (the faces' fallbacks), and
+`[[favour]]` (one band per answered standing, `heard` first: `standing`, `uses` added to the
+bands below, `answers` (default 1), `all`, `title = { holy, dark }`, `description`; heard wounds,
+Bede/Mutter; favoured hunger, disease, poison, Orison/Whisper; blessed release, curse,
+Prayer/Invocation; exalted mana, restoration, identify, 2 answers, Litany/Rite; chosen `all`,
+Miracle), `[place] own = 50`, `[wrath] moderate = 401, great = 601`, `[words]` (the faces' fallbacks), and
 the uses. `assets/data/outcomes/divine_wrath.toml`: an outcome table (`content/outcome.rs`) of
 banes alone, `kinds = { bane = 100 }`, `exhaust = 0`, seventeen rows over the three tiers (each
-tier's weights summing to 100). The talents of the priest's table (`classes/03-priest.toml`):
-`orison` (1, tier 1 Orison/Whisper, wounds), `daily_bread` (6, hunger, and `purify`),
-`prayer_of_cleansing` (12, tier 2 Prayer/Invocation, disease and poison), `prayer_of_release`
-(18, release), `litany_of_restoring` (25, tier 3 Litany/Rite, restoration), `litany_of_the_mind`
-(32, mana), `benediction` (40, tier 4 Benediction/Pact, two answers), `miracle` (60, tier 5
-Miracle, `all`), and `communion` (9, Communion with the dark: `{ kind = "communion" }`, beside
-Consecrate). Each faith file may say any line its own way (`[faith.words]`, `[faith.use]`;
+tier's weights summing to 100). The priest's table (`classes/03-priest.toml`) holds no prayer:
+only `communion` (9, Communion with the dark: `{ kind = "communion" }`, beside Consecrate)
+touches it. Each faith file may say any line its own way (`[faith.words]`, `[faith.use]`;
 `faiths/README.toml`); the Frogs Beyond and the Big Ones say `silent`. Load checks
 (well-formedness only, #1205): `decay` a duration, `price.percent` 0 to 100, `place.own` 1 to
 100, `wrath.moderate` below `wrath.great`, the release statuses known and none the diseases'
 status or a status a resource brings (each lasts exactly while its disease or pool does), each
-use at most once (a second's words would never be read); the wrath table there whenever the
+use at most once (a second's words would never be read), the bands of favour exactly the
+answered standings in order (`heard` to `chosen`), each answering at least one problem (`answers`
+1 or more, or `all`); the wrath table there whenever the
 prayer is, banes alone, never spent, none with `explode` or `becomes` (it lands where the player
 stands, altar or not), and every tier with a row. A use left out of the list is never answered.
-A prayer effect: `tier` 1–5 with a `title` (and only a tier), `answers` 1–7, no use twice, and
-something given.
+There is no `prayer` talent effect: a talent file that names one is refused as an unknown kind.
 
 ## Who answers (`world/faith/standing.rs`)
 
@@ -72,13 +72,15 @@ On or beside an altar with a record (`World::prayer_altar`) it is the altar's pr
    profess nothing"; a faith that does not hear anywhere, its `silent` words; Raging, Silenced);
    no `prayer.toml` or nothing held ("You have nothing to pray for."); no problem among the uses
    held (the `nothing` line).
-2. **Held** (`Actor::prayer`): the laity's and the prayer talents' summed: the uses' union, the
-   largest `answers`, `all` if any, and the highest tier's title (the laity's below every tier).
+2. **Held** (`held_prayer`): the band of favour of the player's standing with their faith
+   (`PrayerRules::held`): its uses and those of every band below, its `answers`, its `all`; for a
+   standing not answered (Unheard, Shunned), `heard`'s, so a silent god's prayer is refused free
+   or unheard by what Heard would mend. The same for every class.
 3. The problems, in the file's order, each only if its use is held (or `all`): disease, a disease
    **showing** (`Infection::shown`; a brewing one alone is no problem, so praying tells nothing
    of one); poison, Poisoned; wounds, Bleeding or `hp < max_hp`; release, any status of the list;
    mana, `mana < max_mana`; hunger, `Hunger::Hungry` or worse; restoration, stat damage or a
-   drained point.
+   drained point; curse, `World::cursed_worn() > 0`; identify, `World::unidentified()` not empty.
 4. Not heard (the standing asked below `Heard`): the `unheard` line, a cast's time
    (`price_of(Cast)`), no price, no strain, no draw.
 5. **Answered, always**, a cast's time: the `pray` line, then the first `answers` problems (all of
@@ -86,7 +88,11 @@ On or beside an altar with a record (`World::prayer_altar`) it is the altar's pr
    infection, brewing ones too; poison and bleeding, the statuses removed and `ended`; wounds,
    `hp = max_hp`; release, every listed status ended (as Stillness ends its); mana, `mana =
    max_mana`; hunger, nutrition up to `states.satiated` (never down); restoration, `World::mend`
-   (the temple's: `StatDamage::mend_all`, `restore_drained`). With `all`, every resource pool
+   (the temple's: `StatDamage::mend_all`, `restore_drained`); curse, `World::decurse` (the
+   temple's: every bound thing worn or wielded off and at the player's feet, still cursed, each
+   said; the pack untouched); identify, `World::identify` on every stack of
+   `World::unidentified` (the temple's, each named). The curse and identify lines are said before
+   their fixes (which name each thing), the others after. With `all`, every resource pool
    held fills to `World::resource_max`. The `Status`-ended and `Disease`-recovered events the
    fixes raise are dropped: the prayer's line covers them (a status that `follows` still begins).
 6. **The price** (`prayer_price`), of the piety the prayer found: `Price::at(piety)` (`least`, or
@@ -177,8 +183,8 @@ whatever its hooks roll). Replays: `pray`.
 
 ## Dumps
 
-`abilities`: `Bede (faith): nothing` (the face's title of the highest tier; a priest's
-`Orison (faith)`). `progress` (dev): `prayer strain 180 (tired), face holy, faith mynster,
+`abilities`: `Bede (faith): nothing` (the face's title of the band of favour: `Orison (faith)`
+for anyone Favoured). `progress` (dev): `prayer strain 180 (tired), face holy, faith mynster,
 heard, answers 1, uses wounds, hunger` (`(tired)` while above the patience); the piety row
 shows the price paid. JSON with `--state`: `prayer: { strain, tired, face, standing, uses,
 answers }` (`answers` null with `all`), and `state.progress.wrath`.
@@ -191,15 +197,14 @@ answers }` (`answers` null with `all`), and `state.progress.wrath`.
 patience), `prayer-wrath` (the first to seventh prayer in a row: the strain each finds and
 leaves, and the wrath's tier; the tiers' edges), `prayer-uses` (the file's order, each use's
 problem and both faces' fixes in the rules' words, `use_text` the one `match` on `PrayerUse`,
-the lines, and who holds it: the laity or the level and talent of each class table that gives
-it), `prayer-levels` (every class table's prayer talents: the uses, the answers, the titles),
-and `prayer-rites` (the praying class's Consecrate, Communion, and Sanctuary with their bands
+the lines, and the lowest standing that holds it), `prayer-favour` (the bands of favour: each
+standing's piety, what it adds, its answers, its names), and `prayer-rites` (the class that
+communes with the dark: its Consecrate, Communion, and Sanctuary with their bands
 and numbers); and from `xtask/src/wiki/outcomes.rs::divine_wrath`, `divine-wrath` (every row
 by tier: its chance in its tier, what it does, its lines; each row anchored `wrath-ID`). A use's
 row anchors as `prayer-ID` (`text::Term::PrayerUse`). The worked example "a priest's first
-prayers" is `xtask/src/wiki/examples.rs::prayer_a_priests_first_prayers`. The balance probe's
-spell table gives every class a line a level for the prayer
-(`balance_probe/tables.rs::prayer_rows`): no roll, its title and what it answers.
+prayers" is `xtask/src/wiki/examples.rs::prayer_a_priests_first_prayers`. The balance probe
+leaves the prayer out: it has no roll, and it follows the standing, not the level.
 
 ## Tests
 
@@ -209,10 +214,14 @@ the price at 0 and 1000 (50 both); the purse emptied by the answered prayer and 
 unheard; three quick prayers with no draw, then the god tired (the `tired` clause, the dump's
 `(tired)`), and rested not; the strain's pace (5 minutes a point, Swīge's twice as fast) however
 time is cut; the free refusal; the faithless and the Frogs refused free, the Big Ones away from
-an altar; each use at its level; the priority order; a brewing disease alone; two answers at 40,
-all and every pool at 60; the face from the faith (a Callous Mynster priest heard by the holy
+an altar; each use at its standing; the priority order; a brewing disease alone; two answers at
+Exalted, all and every pool at Chosen; a warrior holding what a priest holds; the face from the faith (a Callous Mynster priest heard by the holy
 face); a god that does not hear the player; the faiths' own words; a silenced priest; save and
-replay. `world/faith/wrath_tests.rs`: the fourth quick prayer answered at its usual price, then
+replay. `world/faith/favour_tests.rs`: each standing's name for both faces and every class; a
+use above the standing refused free; the curse use dropping exactly what `World::decurse` drops,
+the pack's cursed ring kept, its lines in order; the identify use naming what the temple's
+service names; both last in the order; a talent file with a `prayer` effect refused.
+`world/faith/wrath_tests.rs`: the fourth quick prayer answered at its usual price, then
 one roll (the `weary` line, the mirrored row); the tier at 400, 401, 600, and 601; a prayer at
 the patience and an unheard one roll nothing; the count saved, and a second run the same.
 `world/faith/dark_face_tests.rs`: the plague passed to the nearest seen creature (brewing ones
@@ -222,5 +231,6 @@ Communion by face: half the price in a cursed room (and the whole price for the 
 Ebbing in a draining one. `world/faith/altar_tests.rs`: the half price at an altar of one's
 side, a home altar too. `content/prayer.rs`: every number of the file, the price's least or
 percent, the tiers by strain, every wrath row loaded and none touching an altar, a bad file and
-a bad wrath table refused, none optional. `world/magic/caster_tests.rs`: the priest's table.
+a bad wrath table refused, none optional, each standing's uses, answers, and names.
+`world/magic/caster_tests.rs`: the priest's table, without the eight.
 `world/fixtures/curse_tests.rs`: Consecrate answers Neutral (`min = "neutral"`, the design's Q3).

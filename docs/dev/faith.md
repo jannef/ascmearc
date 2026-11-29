@@ -117,9 +117,9 @@ a record, living or spent (`World::prayer_altar`); anywhere else it is the praye
 
 Before any living altar's prayer: `living_refusal` (no faith, `Unavailable::Faithless`; a faith
 that `answers = false`, `Unanswered`; a status that blocks casting), then the free refusal with
-nothing among the uses held to answer (`World::prayer_problems` over `Actor::held_prayer`,
-which is `Actor::prayer` without its "heard anywhere" test, so the Big Ones hold the laity's
-Bede at an altar). A standing below `heard` is silence at `Own` as anywhere (`pray_to`'s
+nothing among the uses held to answer (`World::prayer_problems` over `held_prayer`, the band
+of favour of the player's standing, held wherever the player is heard, so the Big Ones hold
+their Bede at an altar). A standing below `heard` is silence at `Own` as anywhere (`pray_to`'s
 gate). The customs: **cold**, the altar's `stranger` line (the named church's
 `[faith.words] stranger`, else the face's in `prayer.toml`), a cast's time, no strain;
 **hears**, `pray_to` with a `Hearer` of the altar's words and face (`altar_face`: hallowed holy,

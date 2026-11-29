@@ -576,7 +576,6 @@
 #                                 check, rounded down (negative: less; Overreach); each default
 #                                 0, not all 0
 #   deflection_unarmoured { value }   Deflection, only while nothing is worn in a body armour slot
-#   purify                        rotten food neither sickens it nor exposes it to a disease
 #   corpse_harmless               a fresh corpse's own harm (on_eat sickness, vomiting) never
 #   meal_heals { object, dice }   eating that object (no object: a fresh corpse) heals dice too
 #   craves                        from the pick on it craves as the ratfolk do, counted from
@@ -711,13 +710,6 @@
 #                                 percent (100 to 1000); the player striking from it breaks it;
 #                                 refused, no time, on the overworld, in water, in a shop, or
 #                                 on hallowed ground
-#   prayer { tier, title, uses, answers, all }   the priest's prayer, deepening
-#                                 everyone's Pray (`pray`; data/prayer.toml, docs/dev/prayer.md):
-#                                 `tier` (1 to 5) with its `title = { holy, dark }` (above the
-#                                 laity's), `uses` it may answer (disease, poison, wounds,
-#                                 release, mana, hunger, restoration), `answers` problems a
-#                                 prayer (1 to 7, the largest held), `all` every problem and
-#                                 every resource pool at once; at least one of them
 #   war_cry { status, severity, difficulty }   the active War cry (`use:war_cry`): a roar as loud as
 #                                 a howl; every hostile that hears it, sees the player, and has
 #                                 vitals rolls Willpower against `difficulty` plus the player's

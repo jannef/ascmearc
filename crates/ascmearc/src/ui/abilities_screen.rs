@@ -355,7 +355,11 @@ impl AbilitiesScreen {
 /// rolled again.").
 fn describe(view: &PerceptionView<'_>, ability: Ability) -> String {
     let content = view.content();
-    let mut text = view.ability_description(ability).to_string();
+    // Pray's is its band of favour's, a line of data in the player's language.
+    let mut text = match (ability, view.pray_description()) {
+        (Ability::Pray, Some(line)) => ui_msg(line),
+        _ => view.ability_description(ability).to_string(),
+    };
     // Pray ends with where the player stands with their god, when not heard.
     if let (Ability::Pray, Some(clause)) = (ability, view.pray_clause()) {
         text += &format!(" {}", ui_msg(clause));

@@ -463,6 +463,12 @@ pub fn prayer_use(id: super::PrayerUse, face: super::Face) -> String {
     format!("prayer:use.{}.{}", id.id(), face.id())
 }
 
+/// The description of the band of favour of `standing` (`prayer.toml`'s `[[favour]]`): what the
+/// abilities menu says Pray does there, `prayer:favour.<standing>.description`.
+pub fn prayer_favour(standing: super::Standing) -> String {
+    format!("prayer:favour.{}.description", standing.id())
+}
+
 /// Faith `id`'s own word `field` for its prayers (`[faith.words]`): `faith:<id>.words.<field>`.
 pub fn faith_words(id: &str, field: &str) -> String {
     format!("faith:{id}.words.{field}")
@@ -517,6 +523,9 @@ fn class_lines(content: &Content, add: &mut impl FnMut(String, &str)) {
             for face in [super::Face::Holy, super::Face::Dark] {
                 add(prayer_use(def.id, face), def.words.of(face));
             }
+        }
+        for band in &rules.favour {
+            add(prayer_favour(band.standing), &band.description);
         }
     }
     for (_, def) in content.faiths().list() {

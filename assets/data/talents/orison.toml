@@ -1,8 +1,0 @@
-[[talent]]
-id = "orison"
-name = "Orison"
-tree = "class"
-granted = true
-description = "Pray (a cast's time, no mana): your wounds close."
-effects = [{ kind = "prayer", tier = 1, title = { holy = "Orison", dark = "Whisper" }, uses = ["wounds"] }]
-systems = ["hit_points", "status"]

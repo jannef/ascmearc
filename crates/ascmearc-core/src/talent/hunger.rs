@@ -50,8 +50,6 @@ pub enum HungerEffect {
     /// Rotten food never harms it: no vomiting, no sickness, no disease, as a race that eats
     /// rotten food (Deep roots).
     EatsRotten,
-    /// Rotten food neither sickens it nor exposes it to a disease (Purify).
-    Purify,
     /// A corpse's own harm (`on_eat`: sickness, vomiting) never touches it (Herb lore,
     /// Cauldron).
     CorpseHarmless,
@@ -67,7 +65,7 @@ pub enum HungerEffect {
 impl HungerEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`HungerEffect`]).
-    pub const KINDS: [&'static str; 17] = [
+    pub const KINDS: [&'static str; 16] = [
         "bloated_training",
         "bloated_unslowed",
         "capacity_percent",
@@ -82,7 +80,6 @@ impl HungerEffect {
         "no_bloating",
         "no_exertion",
         "no_hunger_weakness",
-        "purify",
         "rot_harm_percent",
         "smell_rot",
     ];
@@ -122,8 +119,6 @@ pub struct HungerMods {
     pub craves: bool,
     /// Rotten food and overeating never make it vomit, and rotten food sickens it half as much.
     pub iron_stomach: bool,
-    /// Rotten food neither sickens it nor exposes it to a disease.
-    pub purify: bool,
     /// A corpse's own harm never touches it.
     pub corpse_harmless: bool,
     /// Hit points a meal heals besides: `(object, dice)`, `None` for a fresh corpse.
@@ -151,7 +146,6 @@ impl HungerMods {
             HungerEffect::NoHungerWeakness => self.no_hunger_weakness = true,
             HungerEffect::CorpseStatsPercent { value } => self.corpse_stats_percent += value,
             HungerEffect::IronStomach => self.iron_stomach = true,
-            HungerEffect::Purify => self.purify = true,
             HungerEffect::CorpseHarmless => self.corpse_harmless = true,
             HungerEffect::Craves => self.craves = true,
             HungerEffect::MealHeals { object, dice } => match object {

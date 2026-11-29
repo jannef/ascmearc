@@ -158,26 +158,18 @@ fn every_caster_has_its_table_by_level_sixty() {
     let tables = [
         (
             "priest",
-            2,
+            1,
             vec![
                 "Mend",
-                "Orison",
                 "Blessing",
                 "Cure wounds",
-                "Daily bread",
                 "Consecrate",
                 "Communion with the dark",
                 "Renewal",
                 "Silence",
-                "Prayer",
                 "Rebuke",
-                "Prayer of release",
                 "Benison",
-                "Litany",
-                "Litany of the mind",
-                "Benediction",
                 "Sanctuary",
-                "Miracle",
             ],
         ),
         (

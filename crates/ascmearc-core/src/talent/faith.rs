@@ -1,5 +1,6 @@
 //! The faith talents (#1495): what a talent does for the holy and the unholy: altars, temples, the
-//! paladin's healing and smites, holy radiance, the priest's rites and prayer, and retribution.
+//! paladin's healing and smites, holy radiance, the priest's rites, and retribution. The prayer
+//! itself is no talent's: everyone's, by the standing (`world/faith/pray.rs`, `data/prayer.toml`).
 //! [`FaithEffect`] is the data (a talent's `[[effect]]` of one of [`FaithEffect::KINDS`]),
 //! [`FaithMods`] the sum every rule reads (`TalentMods::faith`). A new effect of the area is a
 //! variant here, its field and its arm in [`FaithMods::add`] here, its wiki text in
@@ -85,35 +86,18 @@ pub enum FaithEffect {
         lasts: String,
         regen: u16,
     },
-    /// The priest's prayer, deepening everyone's Pray (`world/faith/pray.rs`; `data/prayer.toml`):
-    /// a prayer talent of `tier` (1 to 5, its `title` for each face) or a use added between
-    /// them; `uses` it may answer, `answers` problems a prayer (the largest held), `all` every
-    /// problem and every pool at once.
-    Prayer {
-        #[serde(default)]
-        tier: Option<u8>,
-        #[serde(default)]
-        title: Option<crate::content::Faced>,
-        #[serde(default)]
-        uses: Vec<crate::content::PrayerUse>,
-        #[serde(default)]
-        answers: Option<u8>,
-        #[serde(default)]
-        all: bool,
-    },
 }
 
 impl FaithEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`FaithEffect`]).
-    pub const KINDS: [&'static str; 12] = [
+    pub const KINDS: [&'static str; 11] = [
         "avatar",
         "communion",
         "consecrate",
         "holy_wrath",
         "lay_on_hands",
         "pilgrim",
-        "prayer",
         "radiance",
         "retribution",
         "sanctuary",
@@ -153,8 +137,6 @@ pub struct FaithMods {
     pub communion: bool,
     /// The active Sanctuary, if it has it.
     pub sanctuary: Option<Sanctuary>,
-    /// The prayer talents summed (`world/faith/pray.rs`), if it has any.
-    pub prayer: Option<Prayer>,
 }
 
 impl FaithMods {
@@ -247,25 +229,6 @@ impl FaithMods {
                 }
             }
             FaithEffect::Communion => self.communion = true,
-            FaithEffect::Prayer {
-                tier,
-                title,
-                uses,
-                answers,
-                all,
-            } => {
-                let prayer = self.prayer.get_or_insert_with(|| Prayer {
-                    answers: 1,
-                    ..Prayer::default()
-                });
-                prayer.uses.extend(uses);
-                prayer.answers = prayer.answers.max(answers.unwrap_or(1));
-                prayer.all |= all;
-                if let Some(tier) = tier.filter(|&t| t > prayer.tier) {
-                    prayer.tier = tier;
-                    prayer.title = title;
-                }
-            }
         }
     }
 
@@ -275,30 +238,6 @@ impl FaithMods {
             .iter()
             .copied()
             .find(|r| r.active() == active)
-    }
-}
-
-/// A prayer held (`world/faith/pray.rs`): what the prayer talents sum to, and with the laity's
-/// what the player holds (`Actor::prayer`): the uses (their union), the answers a prayer gives
-/// (the largest; at least 1), every problem at once (any), and the highest tier with its titles.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct Prayer {
-    pub uses: std::collections::BTreeSet<crate::content::PrayerUse>,
-    pub answers: u8,
-    pub all: bool,
-    pub tier: u8,
-    pub title: Option<crate::content::Faced>,
-}
-
-impl Prayer {
-    /// Whether it may answer `id`: a use held, or every use with `all`.
-    pub fn answers_to(&self, id: crate::content::PrayerUse) -> bool {
-        self.all || self.uses.contains(&id)
-    }
-
-    /// Its title as `face` gives it (`Orison`, `Whisper`), if a tier is held.
-    pub fn title(&self, face: crate::content::Face) -> Option<&str> {
-        self.title.as_ref().map(|t| t.of(face))
     }
 }
 

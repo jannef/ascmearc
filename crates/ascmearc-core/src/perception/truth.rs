@@ -901,12 +901,12 @@ impl<'a> PerceptionView<'a> {
     }
 
     /// The name the abilities menu gives `ability`: its own, but Pray away from an old altar by
-    /// the prayer's highest tier as the player's faith's face gives it ("Bede", "Orison",
-    /// "Whisper"; they know their faith and their own talents).
+    /// the band of favour of the player's standing with their god, as their faith's face gives
+    /// it ("Bede", "Orison", "Whisper"; they know their faith and feel their standing).
     pub fn ability_name(&self, ability: Ability) -> std::borrow::Cow<'a, str> {
         match ability {
             Ability::Pray if self.prayer_altar() != Some(AltarPrayer::Gamble) => {
-                match self.player.prayer_title(self.content) {
+                match crate::world::prayer_title(self.content, self.player, &self.progress.piety) {
                     Some((name, _)) => name.into(),
                     None => ability.name(self.content),
                 }
@@ -916,15 +916,31 @@ impl<'a> PerceptionView<'a> {
     }
 
     /// What the abilities menu says `ability` does: its own line, but Pray's away from an old
-    /// altar that of the prayer's highest tier.
+    /// altar that of the band of favour of the player's standing.
     pub fn ability_description(&self, ability: Ability) -> &'a str {
         match ability {
             Ability::Pray if self.prayer_altar() != Some(AltarPrayer::Gamble) => {
-                (self.player.prayer_title(self.content))
-                    .map_or_else(|| ability.description(self.content), |(_, d)| d)
+                crate::world::prayer_title(self.content, self.player, &self.progress.piety)
+                    .map_or_else(
+                        || ability.description(self.content),
+                        |(_, b)| &b.description,
+                    )
             }
             _ => ability.description(self.content),
         }
+    }
+
+    /// Pray's description as the menu says it away from an old altar, a line of data in the
+    /// player's language (its band of favour's, `prayer:favour.<standing>.description`); `None`
+    /// where [`PerceptionView::ability_description`] gives Pray its own line.
+    pub fn pray_description(&self) -> Option<crate::lang::Msg> {
+        if self.prayer_altar() == Some(AltarPrayer::Gamble) {
+            return None;
+        }
+        let (_, band) =
+            crate::world::prayer_title(self.content, self.player, &self.progress.piety)?;
+        let key = crate::content::data_line::prayer_favour(band.standing);
+        Some(crate::content::data_line::said(key))
     }
 
     /// The spells the player knows (learned, or their class gives them), in

@@ -98,9 +98,6 @@ description = { text = "Maa kannattelee sinua: suojaus +1, eikä kuoppa koskaan 
 [beguile]
 description = { text = "Lähellä näkemäsi olento pitää sinua hetken ystävänään ja taistelee rinnallasi, kunnes lumous raukeaa tai jätät sen jälkeesi (loitsu, maksaa manaa).", of = "981b9d" }
 
-[benediction]
-description = { text = "Yksi rukous vastaa kahteen vaivaasi.", of = "f92bc5" }
-
 [benison]
 description = { text = "Siunaus kaikille vierelläsi (maksaa manaa): osumapisteitä takaisin sinulle ja liittolaisillesi.", of = "babbb2" }
 
@@ -301,9 +298,6 @@ description = { text = "Rukous, joka sulkee haavat (loitsu, maksaa manaa): osuma
 
 [curse_of_sloth]
 description = { text = "Kiroa lähellä näkemäsi vihollinen (loitsu, maksaa manaa): minuutin hidastuneena kaikki, mitä se tekee, vie puolitoista kertaa niin kauan.", of = "ac9d81" }
-
-[daily_bread]
-description = { text = "Rukouksesi ruokkivat sinua: nälkäisenä saat ravintoa. Eikä pilaantunut ruoka sairastuta sinua eikä kanna sinuun tautia.", of = "3921c8" }
 
 [dark_adaptation]
 description = { text = "Silmäsi oppivat pimeän: näet kaksi ruutua kauemmas, oli kuinka pimeää tahansa.", of = "fe5522" }
@@ -695,12 +689,6 @@ description = { text = "Nälän säde (maksaa manaa): puolet siitä, mitä se vi
 [light_step]
 description = { text = "Astut kevyesti: ansa, jolle astut, ei ehkä laukea allasi, ja löydät sen, eikä kuoppa koskaan nappaa sinua. Askeleesi ovat kaksi viidesosaa hiljaisempia, eivätkä avaamasi ja sulkemasi ovet päästä ääntä.", of = "6181ab" }
 
-[litany_of_restoring]
-description = { text = "Rukouksesi ulottuvat vielä pidemmälle: mitä sairaus vei ruumiistasi, se korjataan, ja mitä kuolleet joivat sinusta, se annetaan takaisin.", of = "0b0f6c" }
-
-[litany_of_the_mind]
-description = { text = "Rukouksesi täyttävät mielesi: manasi, täyteen.", of = "8cdb26" }
-
 [little_loved]
 description = { text = "Kauppiaat ajattelevat sinusta huonommin: hinnat liikkuvat 10 % sinua vastaan.", of = "7480d5" }
 
@@ -800,9 +788,6 @@ description = { text = "Raivosi tekee sinusta yhä mahtavamman ja voi kasvaa suu
 [mighty_thews]
 description = { text = "Ruumiisi voimistuu: sinusta tulee pysyvästi vahvempi ja sitkeämpi.", of = "4b22cf" }
 
-[miracle]
-description = { text = "Kaikkeen, mikä sinua vaivaa, vastataan kerralla: haavat, nälkä, sairaus ja myrkky, noituudet ja otteet, se mikä vietiin, ja manasi ja jokainen voimavarasi täytetään.", of = "e5b147" }
-
 [natures_ward]
 description = { text = "Luonto varjelee sinua: kahlaaminen ei koskaan tuo sinulle tautia, ja myrkky jättää sinut kaksi kertaa nopeammin.", of = "aff349" }
 
@@ -869,9 +854,6 @@ description = { text = "Vihollinen, joka kääntyy sinusta, maksaa siitä: se, j
 [orcish_hide]
 description = { text = "Paksu örkin nahka: suojaus +1.", of = "32e13c" }
 
-[orison]
-description = { text = "Rukoile (loitsun aika, ei manaa): haavasi sulkeutuvat.", of = "2348de" }
-
 [overreach]
 description = { text = "Olet kotonasi syvillä vesillä: oppisi ylittävä loitsu on kolmanneksen vähemmän ulottumattomissasi.", of = "5ba9c1" }
 
@@ -928,12 +910,6 @@ description = { text = "Vielä kymmenesosa lisää, väistelysi haittaantuu viel
 
 [practised_technique]
 description = { text = "Asetemppusi ovat käyneet sinulle toiseksi luonnoksi: ne vievät sinulta vähemmän aikaa.", of = "df3010" }
-
-[prayer_of_cleansing]
-description = { text = "Rukouksesi ulottuvat pidemmälle: jokainen tauti sinussa, puhjennut tai itävä, on poissa, ja kaikki myrkky sen mukana.", of = "adef12" }
-
-[prayer_of_release]
-description = { text = "Rukouksesi vapauttavat sinut: mikä tahansa noituus, ote tai seitti päästää irti.", of = "0411ed" }
 
 [prehensile_tail]
 description = { text = "Pitkä, tarttuva häntä: se pitää kevyttä asetta, tikaria tai veistä, ja lyö sillä käsiesi rinnalla. Mielesi harhailee sen perässä.", of = "47badc" }

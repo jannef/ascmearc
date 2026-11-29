@@ -149,8 +149,8 @@ cases! {
         keys: Some("Down"),
         ..BASE
     },
-    // A priest at level 1 (#886): the prayer by its first tier's title, Orison, in the Faith
-    // group (#2179), chosen, its description below.
+    // A priest at level 1 (#886): the prayer by the band of favour of the start's standing,
+    // Heard (Bede), in the Faith group (#2179), chosen, its description below (#2204).
     abilities_priest_1: Case {
         name: "abilities-priest-1",
         character: Some("human,male,priest"),
@@ -160,8 +160,9 @@ cases! {
         keys: Some("Down"),
         ..BASE
     },
-    // A priest at level 60 (#886): the prayer by its last tier's title, Miracle, chosen, in
-    // the Faith group after the class's Consecrate and Sanctuary (#2179).
+    // A priest at level 60 (#886): the prayer still the Bede, for the level gives it nothing
+    // (#2204: the standing does), chosen, in the Faith group after the class's Consecrate and
+    // Sanctuary (#2179).
     abilities_priest_60: Case {
         name: "abilities-priest-60",
         character: Some("human,male,priest"),

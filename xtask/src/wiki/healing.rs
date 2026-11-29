@@ -703,7 +703,7 @@ fn status_ends(content: &Content, status: usize, def: &StatusDef) -> String {
 
 /// Every way to end status `status` sooner than it wears off (#1563), from the data: what you
 /// drink or eat that names one of its `cured_by` means, any magical healing, the scroll of restoration and a
-/// temple's cure by theirs, the spells that cleanse it, a priest's prayer, the Heal skill's
+/// temple's cure by theirs, the spells that cleanse it, a prayer, the Heal skill's
 /// treatment, the talents' actives that end it, and an altar's answers.
 fn status_cures(content: &Content, status: usize, def: &StatusDef) -> Vec<String> {
     let id = StatusId(status as u16);
@@ -742,7 +742,7 @@ fn status_cures(content: &Content, status: usize, def: &StatusDef) -> Vec<String
                 PrayerUse::Release if rules.release.contains(&id) => "release",
                 _ => continue,
             };
-            out.push(format!("a priest's [prayer](prayer.md#prayer-{anchor})"));
+            out.push(format!("a [prayer](prayer.md#prayer-{anchor})"));
         }
     }
     if let Some(treat) = &def.treat {
