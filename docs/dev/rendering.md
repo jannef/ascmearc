@@ -117,9 +117,12 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
    sight with a record, each with `Content::altar_glow`: its church's light, else its kind's),
    and each frame pushes a `CircleInstance` per altar with `tint` set: the light's hue at full
    brightness (`tint`, linear) and the strength `ALTAR_HALO` (0.7 of a spell glow's). A tinted
-   instance has no kinds, no lines, and no glints; its halo is drawn only outside the glyph's ink
-   (× 1 − the atlas's coverage), since the layer lies over the map grid's glyph rather than under
-   a free one, and only over what the player sees (`show_at`). A **spent** altar, an altar
+   instance has no kinds, no lines, and no glints. Its halo reaches farther than a spell glow's
+   (`circles.wesl::OWN_HALO_REACH`: the atlas's blur to the power 0.6, since `_` is a thin glyph
+   and its plain halo hardly shows) and lies at half strength over the glyph's own ink
+   (`OWN_HALO_CORE` 0.5: the layer lies over the map grid's glyph rather than under a free one;
+   cut out whole, the 2× atlas outline and the 1× map glyph part by a pixel and leave a dark
+   seam), and only over what the player sees (`show_at`). A **spent** altar, an altar
    **without a record** (a prop: the water garden's, so the `water-garden` golden keeps its
    look), and a **remembered** one have no halo (out of sight the glow is not seen; nothing fades
    in or out). It does not pulse: the terrain's `pulse` stays the glyph's own. Not behind a

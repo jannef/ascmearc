@@ -68,6 +68,10 @@ const LINE_HALO_ALPHA: f32 = 0.1;
 const LINE_HALO_SIGMA: f32 = 0.045;
 // The actor's glyph's halo.
 const GLYPH_HALO_ALPHA: f32 = 0.6;
+// An own halo's (an altar's) reach: its blur raised to this power, so it spreads farther.
+const OWN_HALO_REACH: f32 = 0.6;
+// How much less of it lies over the glyph's own ink (1 none, 0 as much as about it).
+const OWN_HALO_CORE: f32 = 0.5;
 // The shimmer running round the rings: how much brighter at its middle, and its period.
 const SHIMMER: f32 = 1.5;
 const SHIMMER_PERIOD: f32 = 7.0;
@@ -455,9 +459,14 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         let g = glyph_rgb(in);
         let shown = show_at(frag, own);
         // An own halo lies over a map glyph (an altar's), not under a free one: about its ink
-        // only, the glyph itself left as it is drawn.
-        let outer = select(1.0, 1.0 - glyph_tex.r, in.tint.w > 0.0);
-        ink = over(ink, g.rgb, GLYPH_HALO_ALPHA * glyph_tex.g * g.a * shown * outer);
+        // only, its solid core left as it is drawn (the atlas's outline and the map's may part
+        // by a pixel, so the edge is not cut), and reaching a little farther
+        // (`OWN_HALO_REACH`: a thin glyph's halo is thin).
+        var halo = glyph_tex.g;
+        if in.tint.w > 0.0 {
+            halo = pow(halo, OWN_HALO_REACH) * (1.0 - OWN_HALO_CORE * glyph_tex.r);
+        }
+        ink = over(ink, g.rgb, GLYPH_HALO_ALPHA * halo * g.a * shown);
     }
     ink = over(ink, rgb, LINE_HALO_ALPHA * glow * params.halo);
     ink = over(ink, rgb, LINE_ALPHA * line);
