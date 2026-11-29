@@ -34,6 +34,7 @@ pub mod gem;
 pub mod geom;
 pub mod grade;
 pub mod grid;
+mod ground;
 pub mod heal;
 pub mod hunger;
 pub mod ice;

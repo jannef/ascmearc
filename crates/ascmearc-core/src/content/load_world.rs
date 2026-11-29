@@ -78,7 +78,8 @@ impl Content {
                 glyph: spec.glyph,
                 variants: spec.variants.chars().collect(),
                 fg: spec.fg,
-                bg: spec.bg,
+                bg: spec.bg.unwrap_or_default(),
+                ground: resolve(file, &spec.ground)?,
                 walkable: spec.walkable,
                 transparent: spec.transparent,
                 move_cost: spec.move_cost,
@@ -148,6 +149,7 @@ impl Content {
                 flames: spec.flames.clone(),
             });
         }
+        ground_features(&specs, &mut defs)?;
         check_chests(&defs).map_err(err)?;
         check_burning(&defs).map_err(err)?;
         super::burial::check_terrain(&defs).map_err(err)?;
@@ -639,6 +641,34 @@ fn check_chests(defs: &[TerrainDef]) -> Result<(), String> {
                 def.id
             ));
         }
+    }
+    Ok(())
+}
+
+/// Features (`ground`): each names plain ground, has no `bg` of its own, and takes its default
+/// ground's as the colour it has where nothing draws it over its cell's ground.
+fn ground_features(
+    specs: &[(&str, terrain::TerrainSpec)],
+    defs: &mut [TerrainDef],
+) -> Result<(), ContentError> {
+    for (i, (file, spec)) in specs.iter().enumerate() {
+        let Some(ground) = defs[i].ground else {
+            continue;
+        };
+        let err = |m: &str| ContentError::new(file, format!("terrain `{}`: {m}", spec.id));
+        if spec.bg.is_some() {
+            return Err(err(
+                "a feature (`ground`) is drawn over its ground: it has no `bg`",
+            ));
+        }
+        let under = &defs[usize::from(ground.0)];
+        if !under.is_ground() {
+            return Err(err(
+                "`ground` names plain ground: walkable, transparent, and no feature, door, \
+                 stairs, or light",
+            ));
+        }
+        defs[i].bg = under.bg;
     }
     Ok(())
 }

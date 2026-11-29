@@ -22,9 +22,10 @@ use crate::action::Positions;
 use crate::blood::Stain;
 use crate::burden::{self, Load};
 use crate::chest::{ChestLook, ChestState};
+use crate::color::Rgb;
 use crate::content::{
     CombatStance, DamageTypeId, DiseaseId, Flow, LevelKind, ObjectId, Place, RoomEffectDef, Stance,
-    StatusId, TrapId, WeaponSkillId, ZoneKind,
+    StatusId, TerrainId, TrapId, WeaponSkillId, ZoneKind,
 };
 use crate::equipment::Equipment;
 use crate::geom::Pos;
@@ -195,6 +196,45 @@ impl<'a> PerceptionView<'a> {
                 Some(Some(t)) => CellView::Remembered(*t),
                 _ => CellView::Unknown,
             }
+        }
+    }
+
+    /// The ground under the feature at `p` as the player knows it (`crate::ground`): what it
+    /// stands on now on a cell in sight, as last seen on a remembered one; `None` where they
+    /// know none (a feature then stands on its own default, `TerrainDef::ground`).
+    pub fn ground(&self, p: Pos) -> Option<TerrainId> {
+        if self.snapshot.is_visible(p) {
+            self.level.ground_at(self.content, p)
+        } else {
+            self.level.ground_memory.get(&p).copied()
+        }
+    }
+
+    /// The background of the cell at `p`, which shows `terrain` ([`Self::cell`]), fully lit:
+    /// the terrain's own, or under a feature that of the ground it stands on
+    /// ([`Self::ground`]).
+    pub fn bg(&self, p: Pos, terrain: TerrainId) -> Rgb {
+        let def = self.content.terrain(terrain);
+        match def.ground.and(self.ground(p)) {
+            Some(ground) => self.content.terrain(ground).bg,
+            None => def.bg,
+        }
+    }
+
+    /// The background of the ground below the air cell at `p` ([`Self::below`]), fully lit: as
+    /// [`Self::bg`], by the level below's ground, seen now or remembered.
+    pub fn below_bg(&self, p: Pos, below: BelowView<'_>) -> Rgb {
+        let (terrain, ground) = match below {
+            BelowView::Visible(cell) => (cell.terrain, cell.ground),
+            BelowView::Remembered(t) => {
+                let under = self.below.and_then(|b| b.ground_memory.get(&p).copied());
+                (t, under)
+            }
+        };
+        let def = self.content.terrain(terrain);
+        match def.ground.and(ground) {
+            Some(ground) => self.content.terrain(ground).bg,
+            None => def.bg,
         }
     }
 

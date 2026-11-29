@@ -8,7 +8,7 @@ name = "chest"
 chest = "shut"
 glyph = "⊟"
 fg = "#9a7a48"
-bg = "#0d0d10"
+ground = "floor"
 walkable = false
 # The lid creaks up.
 toggle_noise = 20

@@ -6,7 +6,7 @@ announce = true
 chest = "smashed"
 glyph = "⊠"
 fg = "#9a7a48"
-bg = "#0d0d10"
+ground = "floor"
 
 # Splinters fly when it breaks.
 [[terrain.particles]]

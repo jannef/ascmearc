@@ -89,6 +89,7 @@ pub(super) fn perceived_glyph(view: &PerceptionView<'_>, layer: Layer, p: Pos) -
         | Layer::Recipes
         | Layer::Spells
         | Layer::Traps
+        | Layer::Ground
         | Layer::Locations
         | Layer::Quests
         | Layer::Messages

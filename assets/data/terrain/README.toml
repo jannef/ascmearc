@@ -5,7 +5,11 @@
 # told on arriving beside it; default false; set on features worth naming, never on plain ground),
 # noun (how an announced name is said: "one", the default, "There is an altar here."; "plural",
 # "There are buttercups here."; "mass", "There is glowing fungus here."), glyph, fg, bg (default
-# black), walkable (default true), transparent (default true), move_cost (what a step onto it costs, in percent of a normal step,
+# black), ground (a feature, drawn over the ground it stands on: an altar, a sconce, an open door,
+# stairs, furniture. It has no `bg`; `ground` names the plain ground terrain it stands on where
+# neither its cell nor its level says otherwise, a level file's `ground`; plain ground is
+# walkable and transparent, and no feature, door, stairs, or light itself; docs/dev/rendering.md
+# "Features and their ground"), walkable (default true), transparent (default true), move_cost (what a step onto it costs, in percent of a normal step,
 # the `step` cost in actions.toml; default 100; local levels only), opens_to / closes_to (doors),
 # breaks_to and sturdiness (closed doors: a kick breaks the door into this
 # terrain with a chance of the kicker's Strength score in its sturdiness; both or

@@ -4,5 +4,5 @@ name = "staircase up"
 stone = true
 glyph = "<"
 fg = "#f0e6c8"
-bg = "#0d0d10"
+ground = "floor"
 stairs = "up"

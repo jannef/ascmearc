@@ -198,6 +198,8 @@ pub(super) fn generate(
             kind: LevelKind::Outdoor,
             player_start: Some(start),
             terrain: land.terrain,
+            ground: land.under,
+            floor: Some(land.ground),
             creatures: land.creatures,
             stairs: Vec::new(),
             lights: land.lights,
@@ -331,6 +333,10 @@ fn ruins(land: &mut Land, rng: &mut Rng) {
                 if *t != land.kit.void {
                     land.set(shift(p), *t);
                     land.set_claim(shift(p), Claim::Fixed);
+                    // Its features and doors stand on the ground it names, else on its floor.
+                    let named = (template.ground.get(&p).copied()).or(template.floor);
+                    let ground = (&mut land.under, Some(land.ground));
+                    crate::ground::stamp(content, ground, shift(p), *t, named);
                 }
             }
             for (p, light) in &template.lights {

@@ -122,6 +122,9 @@ struct LevelFile {
     /// Under the open sky it follows the weather, so outdoor levels have none.
     temperature: Option<i8>,
     map: String,
+    /// Its floor: the plain ground every feature and door on it stands on unless its legend
+    /// entry names another (`ground`); default each feature's own (`data/terrain/`).
+    ground: Option<String>,
     #[serde(default)]
     legend: BTreeMap<String, LegendEntry>,
     #[serde(default)]
@@ -311,6 +314,9 @@ pub(super) enum LegendEntry {
 #[serde(deny_unknown_fields)]
 pub(super) struct LegendDetail {
     terrain: String,
+    /// The plain ground the feature or door on this cell stands on (`ground = "plank_floor"`);
+    /// default the level's `ground`.
+    ground: Option<String>,
     spawn: Option<Spawn>,
     creature: Option<String>,
     /// Faction the creature on this cell belongs to instead of its type's (`faction =
@@ -623,6 +629,12 @@ pub struct LevelTemplate {
     pub ambient: Light,
     pub kind: LevelKind,
     pub terrain: Grid<TerrainId>,
+    /// The ground under features and doors, by position, where a legend names it or a
+    /// generator laid one on other ground than `floor` (`crate::ground`).
+    pub ground: BTreeMap<Pos, TerrainId>,
+    /// Its floor, the ground of every other feature and door on it: a level file's `ground`,
+    /// a generated level's palette floor; `None`: each feature's own default.
+    pub floor: Option<TerrainId>,
     pub player_start: Option<Pos>,
     pub creatures: Vec<CreatureSpawn>,
     pub stairs: Vec<StairsLink>,
@@ -770,7 +782,16 @@ pub(super) fn parse_level(
         return Err(err("map is empty".into()));
     }
 
+    let plain_ground = |what: &str, name: &str| -> Result<TerrainId, ContentError> {
+        (content.terrain_id(name))
+            .filter(|&t| content.terrain(t).is_ground())
+            .ok_or_else(|| err(format!("{what}: `ground` names no plain ground: `{name}`")))
+    };
+    let floor = (parsed.ground.as_deref())
+        .map(|name| plain_ground("the level", name))
+        .transpose()?;
     let mut cells = Vec::with_capacity((width * height) as usize);
+    let mut ground = BTreeMap::new();
     let mut player_start = None;
     let mut creatures = Vec::new();
     let mut stairs = Vec::new();
@@ -807,6 +828,15 @@ pub(super) fn parse_level(
             cells.push(terrain);
 
             let detail = entry.detail();
+            if let Some(name) = detail.and_then(|d| d.ground.as_deref()) {
+                if !content.terrain(terrain).stands_on_ground() {
+                    return Err(err(format!(
+                        "legend `{ch}` has `ground` but terrain `{}` is no feature or door",
+                        entry.terrain()
+                    )));
+                }
+                ground.insert(pos, plain_ground(&format!("legend `{ch}`"), name)?);
+            }
             let running = content.terrain(terrain).flows();
             if let Some(f) = parse_flow(ch, entry, running, pos).map_err(err)? {
                 flow.insert(pos, f);
@@ -1281,6 +1311,8 @@ pub(super) fn parse_level(
         ambient: parsed.ambient,
         kind: parsed.kind,
         terrain,
+        ground,
+        floor,
         player_start,
         creatures,
         stairs,

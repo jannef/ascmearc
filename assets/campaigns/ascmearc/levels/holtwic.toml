@@ -61,9 +61,10 @@ map = '''
 "~" = "water"
 "W" = "timber_wall"
 "p" = "plank_floor"
-"'" = "door_open"
+# The houses' doors and the hearth stand on their planks, the pen's gate on its beaten earth.
+"'" = { terrain = "door_open", ground = "plank_floor" }
 "l" = { terrain = "plank_floor", light = "lamp" }
-"B" = "brazier"
+"B" = { terrain = "brazier", ground = "plank_floor" }
 "@" = { terrain = "dirt_road", spawn = "player" }
 # The hoar-stone at the wood's edge (a named place: look mode reads it).
 "O" = { terrain = "standing_stone", name = "the hoar-stone", note = "An old grey stone where the fields end and the wood begins. A sprig of rowan is tied to it with red thread, and the rowan is fresh." }
@@ -76,7 +77,7 @@ map = '''
 # The chicken pen (#1248): a fence round a patch of scratched earth, its gate shut, and three
 # hens, two pecking up and down and one sitting.
 "f" = "fence"
-"g" = "gate_closed"
+"g" = { terrain = "gate_closed", ground = "dirt_road" }
 "c" = { terrain = "dirt_road", creature = "chicken", route = "E3 W3" }
 "k" = { terrain = "dirt_road", creature = "chicken", route = "W4 E4" }
 "h" = { terrain = "dirt_road", creature = "chicken" }

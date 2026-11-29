@@ -98,7 +98,7 @@ so nobody lands on the air.
 - **The map** (`ui/mod.rs::draw_map`, `below_cell`): an air cell with a below view draws the
   below cell in the grid: the creature's glyph and colour (`BelowActor::glyph`/`fg`, its shape's
   if it has one), else the top object's (known stairs keep their glyph over a pile, as on the
-  ground), else the terrain's `glyph_at(p)` and `fg`, over the below terrain's `bg`; remembered,
+  ground), else the terrain's `glyph_at(p)` and `fg`, over the below terrain's `bg` (a feature's ground's, `PerceptionView::below_bg`); remembered,
   the terrain dimmed through `remembered()`. Base colours: the shader lights the cell as the air
   cell is lit, so the ground reads sunlit by day. Never animated; blurred by the floor's
   storey (`Console::set_blur`, `docs/dev/rendering.md` "Depth blur"). Below creatures are grid cells, not free glyphs: `covered` comes from `actors()`.

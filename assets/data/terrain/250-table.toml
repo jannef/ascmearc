@@ -5,7 +5,7 @@ description = "A plain table of scrubbed boards, marked with knife cuts and cup 
 walkable = false
 glyph = "Π"
 fg = "#c09a68"
-bg = "#2c1e10"
+ground = "plank_floor"
 
 [terrain.burn]
 burns = 72
