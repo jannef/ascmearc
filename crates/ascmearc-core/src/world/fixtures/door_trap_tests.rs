@@ -34,7 +34,6 @@ walkable = false
 transparent = false
 opens_to = "door_open"
 toggle_noise = 60
-breaks_to = "door_broken"
 sturdiness = 30
 
 [[terrain]]
@@ -42,14 +41,9 @@ id = "door_open"
 name = "open door"
 glyph = "'"
 fg = "#a06030"
+ground = "floor"
 closes_to = "door_closed"
 toggle_noise = 70
-
-[[terrain]]
-id = "door_broken"
-name = "broken door"
-glyph = ","
-fg = "#a06030"
 
 # A door any kick breaks.
 [[terrain]]
@@ -60,7 +54,6 @@ fg = "#a06030"
 walkable = false
 transparent = false
 opens_to = "door_open"
-breaks_to = "door_broken"
 sturdiness = 1
 
 # A door no kick breaks.
@@ -391,7 +384,7 @@ fn kicking_a_trapped_door_sets_it_off_and_a_door_kicked_in_takes_its_trap_along(
     // A door any kick breaks: the trap goes off, then is gone with the door.
     let mut w = world("#####\n#@f.#\n#####\n");
     let out = run(&mut w, "kick:E");
-    assert_eq!(terrain(&w, DOOR), "door_broken");
+    assert_eq!(terrain(&w, DOOR), "floor");
     assert_eq!(sprung_at(&out, DOOR), vec![player]);
     assert!(w.ground_truth().0.trap_at(DOOR).is_none());
     assert!(

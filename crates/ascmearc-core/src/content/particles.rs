@@ -20,6 +20,9 @@ pub enum ParticleTrigger {
     /// A burst of `count` particles when a cell is seen turning into this terrain (dust when a
     /// door opens or closes).
     Toggle,
+    /// A burst of `count` particles when a closed door of this terrain is seen breaking (its
+    /// splinters), over the ground it leaves.
+    Break,
     /// Continuously, `rate` particles per second, from running water whose flow runs into
     /// anything but running water: foam at a bank, ripples where a stream enters a pool. The
     /// emitter is turned with the flow: its `y` points downstream.
@@ -46,6 +49,7 @@ impl ParticleTrigger {
             ParticleTrigger::Ambient => "ambient",
             ParticleTrigger::Step => "step",
             ParticleTrigger::Toggle => "toggle",
+            ParticleTrigger::Break => "break",
             ParticleTrigger::Obstacle => "obstacle",
             ParticleTrigger::Attack => "attack",
             ParticleTrigger::Flight => "flight",

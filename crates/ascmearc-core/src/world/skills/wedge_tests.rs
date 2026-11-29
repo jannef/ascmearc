@@ -131,7 +131,7 @@ fn a_door_opening_creature_opens_a_plain_door_but_must_kick_a_wedged_one() {
     }
     assert!(kicks > 0 || broke, "the hobgoblin kicks at the wedge");
     assert!(broke, "and breaks it in the end");
-    assert_eq!(terrain(&w), "door_broken");
+    assert_eq!(terrain(&w), "floor");
     assert_eq!(wedged(&w), None);
 }
 
@@ -159,11 +159,11 @@ fn a_wedge_makes_the_door_sturdier_against_the_players_kick() {
     assert_eq!(wedged(&w), Some(12));
     for _ in 0..400 {
         w.apply(&Action::Kick(Dir::SW));
-        if terrain(&w) == "door_broken" {
+        if terrain(&w) == "floor" {
             break;
         }
     }
-    assert_eq!(terrain(&w), "door_broken");
+    assert_eq!(terrain(&w), "floor");
     assert_eq!(wedged(&w), None);
 }
 

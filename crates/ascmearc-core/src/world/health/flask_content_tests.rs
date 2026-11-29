@@ -184,7 +184,7 @@ fn the_blasting_flask_batters_and_breaks_shut_doors() {
     run(&mut w, "throw:j:7,1");
     assert!((4..=24).contains(&lost(&w, dummy)), "4d6 force at rung 0");
     let door = w.state.current().terrain[Pos::new(7, 2)];
-    assert_eq!(w.content().terrain(door).id, "door_broken");
+    assert_eq!(w.content().terrain(door).id, "floor", "gone to the floor");
 }
 
 #[test]

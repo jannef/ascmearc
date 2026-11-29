@@ -90,9 +90,8 @@ Press `k` and a direction to kick. A kick takes a normal action (6 seconds).
   [chests](chests.md) alike. Kicking a door takes its 6 seconds whatever your
   [stance](stances.md#stances).
 
-  A door that holds says `WHAMM!`. One that breaks says `The door crashes open!` and stays a
-  **broken door** (`,`, splinters in the doorway) for good. You can walk and see through it, and
-  it can never be closed or locked again.
+  A door that holds says `WHAMM!`. One that breaks says `The door crashes open!` and is
+  [gone](#a-broken-door).
 - **Every kick at a door is [loud](hearing.md#how-loud).** It bangs on the door itself, so it is
   heard on both sides, and creatures that hear it come to look (see [Hearing](hearing.md)).
 - **A creature** you kick takes an unarmed blow, whatever you wield ("You kick the giant rat.").
@@ -106,7 +105,7 @@ Press `k` and a direction to kick. A kick takes a normal action (6 seconds).
   (the table's last row). Most kicks only thud against the stone, though each trains you as a
   door's does, [Strength](stats.md#stat-strength) with it. Broken, it falls to rubble and leaves
   what it held.
-- **Anything else** takes no time. Where you could walk, an open or broken door included, it says
+- **Anything else** takes no time. Where you could walk, an open door or a doorway included, it says
   `You kick at empty space.` Kicking a wall would only hurt your foot.
 
 {{#include generated/doors.md}}
@@ -116,6 +115,17 @@ bonus anywhere in the game (see [Stats](stats.md)).
 
 Chests are kicked open the same way, and their locks are picked and opened as a door's (see
 [Chests](chests.md)).
+
+### A broken door
+
+A door that breaks, kicked in or blown open by a spell, is gone for good. Its doorway is the floor
+it stood on, which you can walk and see through, and no one can close or lock it again. Its wood
+lies there in the doorway as [pieces](materials.md#pieces), stock ready for
+[crafting](crafting.md) with no [salvage](salvage.md) needed:
+
+{{#include generated/door-pieces.md}}
+
+A door that [burns](fire.md) leaves only its doorway: the fire takes all the wood.
 
 ## Wedging a door
 

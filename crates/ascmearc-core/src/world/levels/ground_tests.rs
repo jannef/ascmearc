@@ -51,8 +51,8 @@ fn a_level_names_the_ground_its_features_stand_on() {
 #[test]
 fn a_terrain_change_keeps_the_ground() {
     let mut w = world("ceaptun");
-    // A door opened, shut, burning, and broken; an altar spent and consecrated again.
-    for terrain in ["door_open", "door_closed", "burning_doorway", "door_broken"] {
+    // A door opened, shut, and burning; an altar spent and consecrated again.
+    for terrain in ["door_open", "door_closed", "burning_doorway"] {
         becomes(&mut w, DOOR, terrain);
         let level = w.state.current();
         let named = (level.ground.get(&DOOR)).or(level.floor.as_ref());
@@ -66,6 +66,33 @@ fn a_terrain_change_keeps_the_ground() {
             "{terrain}"
         );
     }
+}
+
+#[test]
+fn a_broken_door_is_gone_to_its_ground_and_leaves_its_wood() {
+    // The Mynster's door, on planks though the town's floor is not, broken: the doorway is the
+    // planks, and its wood lies there, 1d3 billets (`door_closed.toml`'s `pieces`).
+    let mut counts = std::collections::BTreeSet::new();
+    for seed in 0..40 {
+        let mut w = World::new(builtin(), "ceaptun", Some(seed)).expect("world");
+        let mut events = Vec::new();
+        w.break_door(DOOR, &mut events);
+        let door = id(&w, "door_closed");
+        assert_eq!(events, vec![Event::DoorBroken { pos: DOOR, door }]);
+        assert_eq!(
+            w.state.current().terrain_at(DOOR),
+            Some(id(&w, "plank_floor"))
+        );
+        let pile = &w.state.current().objects[&DOOR];
+        let [stack] = &pile[..] else {
+            panic!("one stack of pieces: {pile:?}");
+        };
+        let wood = w.content().material_id("wood").expect("wood");
+        let billets = crate::piece::make(w.content(), wood, stack.count).expect("pieces");
+        assert_eq!(*stack, billets);
+        counts.insert(stack.count);
+    }
+    assert_eq!(counts, (1..=3).collect(), "1d3, each count by chance");
 }
 
 #[test]

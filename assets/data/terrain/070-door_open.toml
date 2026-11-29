@@ -24,5 +24,4 @@ fade = 0.6
 [terrain.burn]
 burns = 60
 spreads = 24
-leaves = "door_broken"
 burning = "burning_doorway"

@@ -47,7 +47,6 @@ transparent = false
 opens_to = "door_open"
 toggle_noise = 60
 muffle = 30
-breaks_to = "door_broken"
 sturdiness = 30
 
 [[terrain]]
@@ -55,14 +54,9 @@ id = "door_open"
 name = "open door"
 glyph = "'"
 fg = "#a06030"
+ground = "floor"
 closes_to = "door_closed"
 toggle_noise = 70
-
-[[terrain]]
-id = "door_broken"
-name = "broken door"
-glyph = ","
-fg = "#a06030"
 
 [[terrain]]
 id = "iron_door"
@@ -382,8 +376,11 @@ fn a_strong_kick_breaks_a_door_for_good() {
     let out = w.apply(&Action::Kick(Dir::E));
     assert_eq!(out.elapsed, Duration::seconds(6), "a kick takes `kick`");
     assert_eq!(last_message(&w), "The door crashes open!");
-    assert!(out.events.contains(&Event::DoorBroken { pos: EAST }));
-    assert_eq!(terrain(&w, EAST), "door_broken");
+    let door = w.content().terrain_id("door_closed").expect("door");
+    assert!(out.events.contains(&Event::DoorBroken { pos: EAST, door }));
+    // Gone: the doorway is the floor it stood on (this door leaves no pieces).
+    assert_eq!(terrain(&w, EAST), "floor");
+    assert!(!w.ground_truth().0.objects.contains_key(&EAST));
     // Open for good: it cannot be closed, kicking it kicks the air, and one walks through.
     w.apply(&Action::Close(Dir::E));
     assert_eq!(last_message(&w), "There is nothing to close there.");
@@ -400,10 +397,7 @@ fn a_strong_kick_breaks_a_door_for_good() {
 fn a_kicked_in_locked_door_loses_its_lock() {
     let mut w = world("locked_strong");
     w.apply(&Action::Kick(Dir::E));
-    assert_eq!(
-        (terrain(&w, EAST), lock(&w, EAST)),
-        ("door_broken".into(), None)
-    );
+    assert_eq!((terrain(&w, EAST), lock(&w, EAST)), ("floor".into(), None));
 }
 
 #[test]
@@ -441,7 +435,7 @@ fn the_chance_to_break_a_door_is_strength_in_sturdiness() {
         .filter(|&seed| {
             let mut w = World::new(content.clone(), "average", Some(seed)).expect("world");
             w.apply(&Action::Kick(Dir::E));
-            terrain(&w, EAST) == "door_broken"
+            terrain(&w, EAST) == "floor"
         })
         .count();
     assert!((160..=240).contains(&broke), "{broke} of {seeds}");
@@ -468,7 +462,7 @@ fn athletics_helps_kick_a_door_in_and_kicking_doors_trains_it() {
             let mut w = World::new(content.clone(), "average", Some(seed)).expect("world");
             w.player_mut().skills.add(athletics, 100);
             w.apply(&Action::Kick(Dir::E));
-            terrain(&w, EAST) == "door_broken"
+            terrain(&w, EAST) == "floor"
         })
         .count();
     assert!((310..=410).contains(&broke), "{broke} of {seeds}");
@@ -678,16 +672,20 @@ fn bad_locks_and_keys_are_reported() {
     let key = OBJECTS.replace("key = \"cellar\"", "key = \" \"");
     let err = load_with("data/objects.toml", &key).unwrap_err();
     assert!(err.contains("`key`"), "{err}");
+    let pieces = "sturdiness = 30\n";
     let err = load_with(
         "data/terrain.toml",
-        &TERRAIN.replacen("sturdiness = 30\n", "", 1),
+        &TERRAIN.replacen(pieces, "pieces = { material = \"steel\", count = 2 }\n", 1),
     )
     .unwrap_err();
-    assert!(err.contains("go together"), "{err}");
-    let floor_breaks = TERRAIN.replace(
-        "fg = \"#808080\"\n",
-        "fg = \"#808080\"\nbreaks_to = \"door_broken\"\nsturdiness = 5\n",
-    );
+    assert!(err.contains("only a door that breaks"), "{err}");
+    let err = load_with(
+        "data/terrain.toml",
+        &TERRAIN.replacen("ground = \"floor\"\n", "", 1),
+    )
+    .unwrap_err();
+    assert!(err.contains("needs a `ground`"), "{err}");
+    let floor_breaks = TERRAIN.replace("fg = \"#808080\"\n", "fg = \"#808080\"\nsturdiness = 5\n");
     let err = load_with("data/terrain.toml", &floor_breaks).unwrap_err();
     assert!(err.contains("only closed doors"), "{err}");
 }

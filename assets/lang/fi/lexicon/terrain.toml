@@ -17,7 +17,6 @@ chest_smashed = { word = "rikottu/1*C arkku/1*A", forms = { loc = "ine" } }
 cracked_floor = "halkeillut/47 lattia/12"
 dead_tree = { word = "kuollut/47 puu/18", forms = { loc = "ine" } }
 dirt_road = "hiekka|tie/19"
-door_broken = "särkynyt/47 ovi/7"
 door_closed = "suljettu/1*C ovi/7"
 door_open = "avoin/33 ovi/7"
 dusty_floor = "pölyinen/38 lattia/12"

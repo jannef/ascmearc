@@ -22,7 +22,7 @@ pub(super) fn doors(content: &Content) -> String {
     let _ = writeln!(out, "\n{rule}");
     for t in content.terrain_defs() {
         // A door kicked in, or a statue kicked apart.
-        let Some(sturdiness) = t.kicked_in.map(|(_, s)| s).or(t.statue) else {
+        let Some(sturdiness) = t.kicked_in.or(t.statue) else {
             continue;
         };
         let _ = write!(out, "| {} | {sturdiness} |", capital(&t.name));
@@ -30,6 +30,35 @@ pub(super) fn doors(content: &Content) -> String {
             let _ = write!(out, " {}% |", door::break_chance(st, sturdiness));
         }
         out.push('\n');
+    }
+    out
+}
+
+/// What each door that breaks leaves on its cell: pieces of its material's stock, a count by
+/// chance between the dice's least and most.
+pub(super) fn door_pieces(content: &Content) -> String {
+    let mut out = String::from("| Door | Broken, it leaves |\n|---|---|\n");
+    let piece = content.object_id("piece").map(|id| content.object(id));
+    for t in content
+        .terrain_defs()
+        .iter()
+        .filter(|t| t.kicked_in.is_some())
+    {
+        let left = match (t.pieces, piece) {
+            (Some(p), Some(piece)) => {
+                let (_, many) = ascmearc_core::piece::names(content, piece, p.material);
+                let (least, most) = (p.count.min().max(0), p.count.max());
+                if least == most {
+                    format!("{most} {many}")
+                } else if least + 1 == most {
+                    format!("{least} or {most} {many}, each as likely")
+                } else {
+                    format!("{least} to {most} {many}, each count as likely")
+                }
+            }
+            _ => "nothing".into(),
+        };
+        let _ = writeln!(out, "| {} | {left} |", capital(&t.name));
     }
     out
 }

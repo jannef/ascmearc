@@ -19,8 +19,8 @@
 //!
 //! **Kicking** a closed door (locked or not) breaks it with a chance of the kicker's Strength
 //! **score** in the door's `sturdiness` ([`kick_breaks`]): one draw of the gameplay stream,
-//! `1d(sturdiness) ≤ Strength`. A broken door is the terrain's `breaks_to` (a broken door,
-//! open for good).
+//! `1d(sturdiness) ≤ Strength`. A broken door is gone: its cell is the ground it stood on, and
+//! its `pieces` lie there (`World::break_door`).
 
 use crate::rng::Rng;
 use serde::{Deserialize, Serialize};

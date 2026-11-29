@@ -10,5 +10,4 @@ toggle_noise = 30
 [terrain.burn]
 burns = 48
 spreads = 18
-leaves = "door_broken"
 burning = "burning_doorway"

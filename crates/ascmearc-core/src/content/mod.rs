@@ -1093,7 +1093,7 @@ impl Content {
         }
         // The signs' gifts are talents, and talents may ask for a sign: checked both ways.
         horoscope::check_talents(content.horoscope.as_ref(), &content.talents)?;
-        content.load_terrain(files)?;
+        let pieces = content.load_terrain(files)?;
         content.talents.check_terrain(&content)?;
         // Altars after the terrain, the lights, and the faiths, which they name.
         content.load_altars(files)?;
@@ -1116,6 +1116,8 @@ impl Content {
         content.load_objects(files)?;
         // Stock after objects and skills: its rows name material groups and skills.
         content.stock = content.load_or_default(files)?;
+        // The doors' pieces after the materials and the piece object.
+        content.resolve_pieces(pieces)?;
         let ids = &content.material_ids;
         (content.factions)
             .resolve_gear(|name| ids.get(name).copied())

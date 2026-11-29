@@ -14,6 +14,14 @@ impl Content {
         &self.terrain[usize::from(id.0)]
     }
 
+    /// The ground terrain `id` stands on where its cell and level say nothing: a feature's own
+    /// default (`TerrainDef::ground`), a closed door's the open door's it opens to.
+    pub fn default_ground(&self, id: TerrainId) -> Option<TerrainId> {
+        let def = self.terrain(id);
+        def.ground
+            .or_else(|| def.opens_to.and_then(|open| self.terrain(open).ground))
+    }
+
     /// The height of the tallest terrain (sun shadows reach no farther than its shadow).
     pub fn tallest_terrain(&self) -> u8 {
         self.terrain.iter().map(|t| t.height).max().unwrap_or(0)

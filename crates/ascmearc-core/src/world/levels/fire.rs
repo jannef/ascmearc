@@ -168,7 +168,7 @@ impl World {
         let Some(burn) = from.burn else {
             return;
         };
-        let ground = from.ground;
+        let ground = self.content.default_ground(blaze.from);
         let under = self.web_burnt(p, blaze.from, events);
         let left = under.or(burn.leaves).or_else(|| {
             let kept = self.state.current().ground_at(&self.content, p);
