@@ -146,7 +146,7 @@ above.
 | Your own altar, a home altar | `altars-forges-springs.md#an-altar-of-your-own-kind` |
 | A stranger at an altar; cold, hears, bane | `altars-forges-springs.md#an-altar-of-another-kind` |
 | An old altar, the gamble | `altars-forges-springs.md#old-altars` |
-| Re-dedicating an altar (Consecrate at an old or spent altar) | `altars-forges-springs.md#giving-an-altar-to-your-faith` |
+| Re-dedicating an altar, the rite (Consecrate, Defile at an altar) | `altars-forges-springs.md#giving-an-altar-to-your-faith` |
 | Forge, tempering, Fine, Marvellous, Masterwork, damaged items | `altars-forges-springs.md#forges` |
 | Makeshift anvil, Field forge | `altars-forges-springs.md#the-makeshift-anvil`, `class-craftsperson.md#field-forge` |
 | Item damage, corroded, rusted, scorched, withstanding | `materials.md#item-damage` |

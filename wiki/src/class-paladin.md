@@ -74,9 +74,11 @@ kind. It is [resisted](damage-types.md#armour-and-resistance) but never soaked b
 that hits you builds 2 zeal instead of 1, for a paladin who stands in the doorway and takes them.
 
 **Which side you are on.** [Lay on hands](abilities.md#ability-lay-on-hands), the smites, and
-[Holy radiance](abilities.md#ability-holy-radiance) work only while you are Kind or better;
-[Consecrate](abilities.md#ability-consecrate) while you are Neutral or better (see
-[Alignment](alignment.md)). Otherwise you can still use them, but nothing happens and no zeal is
+[Holy radiance](abilities.md#ability-holy-radiance) work only while you are Kind or better (see
+[Alignment](alignment.md)). [Consecrate](abilities.md#ability-consecrate) does not care about
+your alignment; it works while your god hears you (see
+[Giving an altar to your faith](altars-forges-springs.md#giving-an-altar-to-your-faith)).
+Otherwise you can still use them, but nothing happens and no zeal is
 spent. A smite says "You call for holy wrath, but none answers." The abilities that work by
 themselves do not care, except Retribution, which answers no blow while you are outside them. Your
 zeal builds whichever side you are on.

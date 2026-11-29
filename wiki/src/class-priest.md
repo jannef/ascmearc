@@ -36,11 +36,13 @@ who sins against their faith prays in silence (see [Who answers](prayer.md#who-a
 [Prayer](prayer.md) for every use, the names, the price, the strain, and
 [the dark powers' answers](prayer.md#the-dark-powers-answers).
 
-**[Consecrate](abilities.md#ability-consecrate)** is the priest's at level 9
-and the [paladin](class-paladin.md)'s at 12. It works only while you are Neutral or better. A
-minute's prayer, for 15 [mana](mana.md#spending-it), lifts a cursed, draining, or haunted room's
-curse for good (see [Special rooms](cursed-and-hallowed.md#cursed-rooms)). Beside an old or a
-spent altar it gives the altar to your faith, if it is a goodly one (see
+**[Consecrate](abilities.md#ability-consecrate)** or **[Defile](abilities.md#ability-defile)**
+comes at level 9, by your god's side: a priest of a good god gets Consecrate, a priest of a dark
+god Defile. The [paladin](class-paladin.md) gets Consecrate at 12. Either rite works only while
+your god hears you: your [standing](piety.md#your-standing) must be Heard or better. Consecrate
+is a minute's prayer, for 15 [mana](mana.md#spending-it), that lifts a cursed, draining, or
+haunted room's curse for good (see [Special rooms](cursed-and-hallowed.md#cursed-rooms)). Beside
+an altar, either rite gives the altar to your god (see
 [Giving an altar to your faith](altars-forges-springs.md#giving-an-altar-to-your-faith)).
 
 Its dark twin is **[Communion with the dark](#talent-communion)** (the priest's at level
