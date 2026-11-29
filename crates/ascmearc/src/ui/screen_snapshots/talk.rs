@@ -45,6 +45,25 @@ cases! {
         screen: Some("dialogue"),
         ..BASE
     },
+    // The same temple to a human of the Dark (prayer S6, #2179): at a Neutral band Sister Hild
+    // greets a faith the dark powers answer coldly, and serves them all the same.
+    dialogue_temple_dark: Case {
+        name: "dialogue-temple-dark",
+        scenario: "ceaptun",
+        character: Some("human,male,warrior,dark"),
+        actions: "move:SW*4 move:W*15 open:SW move:SW move:S*2 chat:SE",
+        screen: Some("dialogue"),
+        ..BASE
+    },
+    // And to a dwarf of the Spark: another church of the Light, greeted as her own.
+    dialogue_temple_spark: Case {
+        name: "dialogue-temple-spark",
+        scenario: "ceaptun",
+        character: Some("dwarf,male,warrior,spark"),
+        actions: "move:SW*4 move:W*15 open:SW move:SW move:S*2 chat:SE",
+        screen: Some("dialogue"),
+        ..BASE
+    },
     // Cēaptūn's Factor Wulfrun: an appraisal, priced per thing (#432).
     dialogue_appraisal: Case {
         name: "dialogue-appraisal",

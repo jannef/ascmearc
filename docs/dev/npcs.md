@@ -11,7 +11,8 @@ has only rotating lines and mutters) (per creature type, or per unique `npc` id 
 legend entry gives a creature, `Actor::npc`; `Content::dialogue_of` prefers the npc's): rotating
 `lines`, `greet`, `greet_evil`/`greet_good` (cold lines for a character the speaker scorns for
 their alignment, said in turn instead of the greeting and lines: `World::cold_greeting`,
-`docs/dev/alignment.md`), `[[dialogue.topic]]`s (`id`, `name`, `reply`), `[[dialogue.service]]`s
+`docs/dev/alignment.md`; a temple's speaker names its church, `faith`, and scorns the other
+face's faithful too, `docs/dev/faith.md` "Temples"), `[[dialogue.topic]]`s (`id`, `name`, `reply`), `[[dialogue.service]]`s
 (`id`, `name`, `price`, `does`, `reply`, `nothing`, a training's `train`; topic and service ids share one namespace,
 and a service needs `data/shops.toml` for its currency), and `mutter` (chance per action, verb,
 lines), and `[[dialogue.after]]` (`quest`, `lines`: one-liners that join the rotation once the

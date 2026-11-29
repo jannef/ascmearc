@@ -6,6 +6,7 @@ pub(in crate::world) mod dark_face;
 pub(in crate::world) mod piety;
 pub(in crate::world) mod pray;
 mod standing;
+mod temple;
 cfg_if! {
     if #[cfg(test)] {
         mod altar_tests;

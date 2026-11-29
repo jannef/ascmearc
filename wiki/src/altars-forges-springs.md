@@ -95,7 +95,7 @@ named always hears them: nobody else is nearer.
 ### Old altars
 
 At an old altar Pray prays at the altar, not to your own god, and anyone may pray, with a faith
-or without. Something there still listens, but it is not a temple, and not a god you serve.
+or without. Something there still listens, but no church keeps it, and it is not your god.
 There is nothing to sacrifice and no one to convert to. It is a gamble.
 
 A prayer at an old altar takes a minute. Anything that
