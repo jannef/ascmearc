@@ -109,7 +109,7 @@ impl World {
         );
         match ended {
             Ended::Died => {}
-            _ if self.state.time >= until => self.gathered(fungus),
+            _ if self.state.time >= until => self.end_seen(events, |w, _| w.gathered(fungus)),
             Ended::Came(came) => {
                 let came = self.came_msg(came);
                 self.say(Msg::new(msg::skills::GATHER_BROKEN_BY).role("came", came));

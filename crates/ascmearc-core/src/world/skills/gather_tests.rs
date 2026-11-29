@@ -249,6 +249,20 @@ fn a_gather_picks_the_fungus_over_and_herbalism_is_marked() {
 }
 
 #[test]
+fn a_picked_fungus_loses_its_glow_when_the_gather_ends() {
+    let mut w = world(1, false, false);
+    train(&mut w, Some(10));
+    let before = w.perception().light(FUNGUS).expect("seen").rgb;
+    w.apply(&Action::Gather(Dir::NE));
+    assert!(said(&w, "The fungus is picked bare."));
+    let seen = w.perception().light(FUNGUS).expect("seen").rgb;
+    assert_ne!(seen, before, "the glow is gone");
+    w.apply(&Action::Wait);
+    let settled = w.perception().light(FUNGUS).expect("seen").rgb;
+    assert_eq!(seen, settled, "seen at once, not a turn later (#2213)");
+}
+
+#[test]
 fn a_level_gives_at_most_a_find_a_cell_of_fungus() {
     // Two cells of fungus beside the player: two gathers, then nothing, however often asked.
     let mut w = world(1, false, true);

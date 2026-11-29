@@ -860,6 +860,8 @@ mod tests {
         for _ in 0..8 {
             w.apply(&Action::Pray);
         }
+        // Spent, it sheds no light: the lantern shows it (#2213).
+        w.apply(&Action::UseTool);
         assert_eq!(
             describe(&w.perception(), altar, true),
             "A spent altar in an altar room. An altar of worn stone, cold and dark. Whatever listened here has \
