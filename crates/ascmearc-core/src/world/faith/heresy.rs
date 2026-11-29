@@ -21,7 +21,7 @@
 
 use super::wrath::Trigger;
 use crate::action::Event;
-use crate::content::{ActionKind, Altar, Content, FaithId};
+use crate::content::{ActionKind, Altar, Content, FaithId, OutcomeTier};
 use crate::piety::Piety;
 use crate::world::character::alignment::Deed;
 use crate::world::{Spent, World};
@@ -50,7 +50,7 @@ impl World {
         }
         if let Some(face) = own_face(&content, faith) {
             let line = self.prayer_line(Some(faith), face, "heresy");
-            self.divine_wrath(Trigger::Heresy, line, events);
+            self.divine_wrath(Trigger::Heresy, line, OutcomeTier::Minor, events);
         }
         if self.state.death.is_some() || self.state.player().hp <= 0 {
             return spent;

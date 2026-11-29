@@ -20,6 +20,8 @@ altar_fire_hits = "The altar's fire {verb:bare} {who:a}."
 # `verb`: the fire's damage type's verb ("burns").
 altar_fire_hits_you = "The altar's fire {verb:bare} you."
 altar_gutters = "The altar's glow gutters and dies."
+# A living creature taken on an altar (`world/faith/sacrifice.rs`): `who`, it, by its type.
+altar_slay = "You slay {who:the} on the altar."
 # Pray at a spent altar: refused, no time.
 altar_spent = "Whatever listened here has stopped."
 # `talent`: the flaw the altar gave.

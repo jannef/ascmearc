@@ -102,7 +102,7 @@ impl World {
             }
             Relation::Gamble => return Spent::Nothing,
         };
-        if let Some(spent) = self.sacrifice(at, &hearer) {
+        if let Some(spent) = self.sacrifice(at, &hearer, events) {
             return spent;
         }
         self.pray_to(hearer, events).0

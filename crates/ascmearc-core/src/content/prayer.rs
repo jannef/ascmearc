@@ -159,6 +159,8 @@ pub struct FaceWords {
     pub sacrifice_great: String,
     /// Said after it while things the god does not want are left lying.
     pub spurned: String,
+    /// Said for an offering that offends the god, before its wrath's own line.
+    pub offended: String,
     /// Pray's clause beside a living altar of the player's side, in place of `near` and
     /// `worship_here`, while something their god takes lies on it: a prayer there is a sacrifice.
     pub offerings_here: String,

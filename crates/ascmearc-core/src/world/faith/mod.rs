@@ -19,6 +19,7 @@ cfg_if! {
         mod heresy_tests;
         mod piety_tests;
         mod pray_tests;
+        mod sacrifice_living_tests;
         mod sacrifice_tests;
         mod worship_tests;
         mod wrath_tests;

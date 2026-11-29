@@ -277,7 +277,7 @@ impl World {
                 }
             }
         };
-        self.divine_wrath(Trigger::Rite, line.into(), events);
+        self.divine_wrath(Trigger::Rite, line.into(), OutcomeTier::Minor, events);
         if taking.row == Row::Other {
             self.outrage_town_here();
         }

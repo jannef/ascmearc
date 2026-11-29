@@ -21,7 +21,7 @@ const ROOM: &str = "\
 ###########
 ";
 
-const ALTAR: Pos = Pos::new(5, 2);
+pub(super) const ALTAR: Pos = Pos::new(5, 2);
 
 /// The content `files` with [`ROOM`], its altar written `altar`.
 fn chapel(files: &mut ContentFiles, altar: &str) {
@@ -41,7 +41,7 @@ fn chapel(files: &mut ContentFiles, altar: &str) {
 
 /// A world of `files` in [`ROOM`], a human female warrior of faith `faith` at Neutral with
 /// `piety` with it, unhurt (nothing to pray for), no strain.
-fn world_of(mut files: ContentFiles, altar: &str, faith: &str, piety: i32) -> World {
+pub(super) fn world_of(mut files: ContentFiles, altar: &str, faith: &str, piety: i32) -> World {
     chapel(&mut files, altar);
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
     let mut w = World::new(content, "test_chapel", None).expect("world");
@@ -57,65 +57,65 @@ fn world_of(mut files: ContentFiles, altar: &str, faith: &str, piety: i32) -> Wo
     w
 }
 
-fn at(altar: &str, faith: &str, piety: i32) -> World {
+pub(super) fn at(altar: &str, faith: &str, piety: i32) -> World {
     world_of(ContentFiles::builtin(), altar, faith, piety)
 }
 
 /// An altar of `side`, unnamed.
-fn side(side: &str) -> String {
+pub(super) fn side(side: &str) -> String {
     format!("{{ terrain = \"altar\", side = \"{side}\" }}")
 }
 
-fn piety(w: &World) -> i32 {
+pub(super) fn piety(w: &World) -> i32 {
     w.piety_score(w.state.player().faith.expect("a faith"))
 }
 
-fn stack(w: &World, id: &str, count: u32) -> Stack {
+pub(super) fn stack(w: &World, id: &str, count: u32) -> Stack {
     Stack::new(w.content.object_id(id).expect(id), count)
 }
 
 /// Lays `stacks` on the altar, in place of what lay there.
-fn lay_stacks(w: &mut World, stacks: Vec<Stack>) {
+pub(super) fn lay_stacks(w: &mut World, stacks: Vec<Stack>) {
     w.state.current_mut().set_pile(ALTAR, stacks);
 }
 
 /// Lays stacks of the objects `what` (id, count) on the altar.
-fn lay(w: &mut World, what: &[(&str, u32)]) {
+pub(super) fn lay(w: &mut World, what: &[(&str, u32)]) {
     let stacks = (what.iter()).map(|&(id, n)| stack(w, id, n)).collect();
     lay_stacks(w, stacks);
 }
 
 /// The objects lying on the altar, by id.
-fn on_altar(w: &World) -> Vec<String> {
+pub(super) fn on_altar(w: &World) -> Vec<String> {
     (w.state.current().objects_at(ALTAR).iter())
         .map(|s| w.content.object(s.object).id.clone())
         .collect()
 }
 
 /// Prays once; returns the seconds it took.
-fn pray(w: &mut World) -> u64 {
+pub(super) fn pray(w: &mut World) -> u64 {
     let before = w.state.time;
     w.apply(&Action::Pray);
     w.state.time.since(before).as_seconds()
 }
 
-fn hurt(w: &mut World) {
+pub(super) fn hurt(w: &mut World) {
     let max = w.state.player().max_hp(&w.content);
     w.player_mut().hp = max / 2;
 }
 
-fn healed(w: &World) -> bool {
+pub(super) fn healed(w: &World) -> bool {
     let me = w.state.player();
     me.hp == me.max_hp(&w.content)
 }
 
-fn rules(w: &World) -> crate::content::SacrificeRules {
+pub(super) fn rules(w: &World) -> crate::content::SacrificeRules {
     (w.content.piety())
         .and_then(|p| p.sacrifice.clone())
         .expect("[sacrifice]")
 }
 
-fn strain(w: &mut World, value: u16) {
+pub(super) fn strain(w: &mut World, value: u16) {
     w.state.progress.prayer = Some(super::pray::Strain {
         value,
         at: w.state.time,

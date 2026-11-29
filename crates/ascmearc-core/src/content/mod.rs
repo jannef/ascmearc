@@ -139,6 +139,7 @@ mod names;
 mod oath;
 mod object;
 mod offer;
+pub mod offering;
 #[cfg(test)]
 mod orc_roster_tests;
 mod outcome;
@@ -387,6 +388,7 @@ pub use names::{NameLists, Names};
 pub use oath::{OathBand, OathRules, TREE as OATH_TREE};
 pub use object::{MAX_VALUE, ObjectDef, ObjectId, counted, weapon_noun, weapon_noun_phrase};
 pub use offer::TradeOffer;
+pub use offering::{Offence, OffenceRow, Offences, OfferingRow, Offerings};
 pub use outcome::{
     Amount, Explosion, Harmful, Near, OutcomeDef, OutcomeEffect, OutcomeKind, OutcomeSummon,
     OutcomeTable, OutcomeTables, OutcomeTier,
@@ -396,8 +398,8 @@ pub use part::{MAX_OBJECT_PARTS, MAX_PARTS, Part, PartDef, PartId, PartRole};
 pub use particles::{ParticleEmitter, ParticleTrigger};
 pub use patron::PatronRules;
 pub use piety::{
-    DeedTable, FaithPiety, FaithTable, KillTable, OfferingRow, Offerings, PietyBand, PietyRules,
-    PietyWords, SacrificeRules, WorshipRules,
+    DeedTable, FaithPiety, FaithTable, KillTable, PietyBand, PietyRules, PietyWords,
+    SacrificeRules, WorshipRules,
 };
 pub use pipe::PipeRules;
 pub use plural::Plurals;

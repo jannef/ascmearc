@@ -1,5 +1,7 @@
 # Ascmearc — Sacrifice and worship
 
+**Built; this file is history.** Current behaviour is in spec §12 "Piety", `docs/dev/prayer.md` "Worship" and "Sacrifice", and `docs/dev/piety.md`.
+
 A short draft, written against `origin/main` at 60960781b, on top of the approved
 `docs/design/prayer-streamlined.md` (#2202: piety within ±1000, the standings, the price of 50
 or 5 %, the strain as "asking too much", the one divine wrath table) and with the draft

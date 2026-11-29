@@ -15,6 +15,7 @@ stranger = "The stars over this stone do not know you."
 # Patience: the sky watched, peace kept, and no death without need.
 [faith.piety]
 deeds = { dawn_sky = 1, kill_beast = -1, make_peace = 5, kill_peaceful = -15 }
+offences = [{ corpse = "beast", strain = 100 }]
 
 [faith.piety.words]
 favoured = "The stars shine for you."

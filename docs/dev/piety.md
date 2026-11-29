@@ -11,7 +11,8 @@ explanation is `wiki/src/piety.md`. Heresy is T4.
 | Module | What it holds |
 |---|---|
 | `piety.rs` | `Piety` (−`LIMIT` to `LIMIT`, `LIMIT = 100_000`; `new` clamps, `moved` adds whole and clamps to the type: linear, no diminishing; serde through `i32` with `try_from`, so a save with a score off the scale does not load) and `Deed`, the one closed vocabulary of deeds (alignment's `[shift]` and piety's tables both read it; `world/character/alignment.rs` re-exports it). A deed's `id` is its key in the tables (`kill_peaceful`, `consecrate`, ...); `Deed::quest(amount)`, `Deed::prayed(side)` and `Deed::dedicated(side)` pick the quest's by sign, a heretic prayer's by the altar's side (alignment's alone: no piety table names `prayed_holy` or `prayed_dark`), and a re-dedication's by the side the altar was given to |
-| `content/piety.rs` | `PietyRules` (`Content::piety()`, optional) from `data/piety.toml`: `normal` (the normal range, ±1000, and `moved(from, amount)`, every move stopped at its ends though the type holds more), `heresy` (300: what a heretic prayer tears from the player's god, `docs/dev/faith.md` "Heresy"), the seven `PietyBand`s (one per `Standing`, best first: `standing(value)`, `band(standing)`), the base tables `good` and `evil` (`DeedTable { deeds, kills: KillTable { tags, while_status }, offerings: Vec<OfferingRow> }`), and each faith's merged `FaithTable` (`table(faith)`: the side's base, the faith's own keys over it, its `offerings: Offerings { classes, objects }` the same, `Offerings::worth(content, stack)`; `None` for a faith with no side and no table); `sacrifice` (`SacrificeRules { gold, ease, great, coins }`, `worth(content, stack)`, `piety(worth, normal)`, `eased(piety)`; optional) |
+| `content/piety.rs` | `PietyRules` (`Content::piety()`, optional) from `data/piety.toml`: `normal` (the normal range, ±1000, and `moved(from, amount)`, every move stopped at its ends though the type holds more), `heresy` (300: what a heretic prayer tears from the player's god, `docs/dev/faith.md` "Heresy"), the seven `PietyBand`s (one per `Standing`, best first: `standing(value)`, `band(standing)`), the base tables `good` and `evil` (`DeedTable { deeds, kills: KillTable { tags, while_status }, offerings: Vec<OfferingRow>, offences: Vec<OffenceRow> }`), and each faith's merged `FaithTable` (`table(faith)`: the side's base, the faith's own keys over it, its `offerings: Offerings` and `offences: Offences` the same, `content/offering.rs`; `None` for a faith with no side and no table); `sacrifice` (`SacrificeRules { gold, ease, great, corpse, living, coins }`, `worth(content, stack)`, `living_worth(content, creature)`, `piety(worth, normal)`, `eased(piety)`; optional) |
+| `content/offering.rs` | The offering and offence rows (`OfferingRow`, `OffenceRow`: one of `class`, `object`, `corpse`, `living`, a tag or `ANY`), merged by key into `Rows<V> { classes, objects, corpses, living }` (`Offerings` of percents, `Offences` of `Offence { strain, least }`), `for_stack(content, stack)` and `for_living(content, creature)` (a tag-keyed row: the greatest of the creature's tags and `"any"`), the loader's `check` (the living only on the wicked side) |
 | `content/faith.rs` | `FaithDef::piety` (`FaithPiety`: a faith file's `[faith.piety]`, its `deeds`, `kills`, and `words`, `PietyWords`) and `FaithDef::side` (the faith file's `side`, `docs/dev/faith.md`): whose base table it reads |
 | `content/class.rs` | `ClassDef::piety`: where the class's character's score with their own faith starts (plain data, not a drift target) |
 | `world/faith/piety.rs` | The rules: `World::please(deed)`, `please_kill(creature, deed)`, `piety_start(faith)`, `vow()`, `greet_dawn()` (the `dawn_sky` deed only), `piety_rows()` (dev); the free `standing_of` (the band of a score, what `World::standing` and `PerceptionView::own_standing` both read) and `pray_clause` |
@@ -52,10 +53,14 @@ explanation is `wiki/src/piety.md`. Heresy is T4.
 - **Offerings** (`world/faith/sacrifice.rs`): a prayer at a living altar of the player's side
   (any living altar for a faith of no side) while something their god takes lies on it, before
   the prayer and the worship and at any standing: the things wanted (the faith's merged
-  `offerings`; never a unique or a quest's object) are consumed and buy a point per `[sacrifice]
-  gold` (10) gold of worth (each thing's `Stack::value`, a copper coin at 10 to a gold, times its
-  row's percent), rounded down, never past `normal`; the strain eases by `ease` (100) percent of
-  it. The rest stays on the altar (`docs/dev/prayer.md` "Sacrifice").
+  `offerings`; never a unique or a quest's object), and for a dark god the ally or helpless
+  creature standing there, are consumed and buy a point per `[sacrifice] gold` (10) gold of
+  worth (each thing's `Stack::value`, a copper coin at 10 to a gold, a corpse `corpse` (10) gold
+  a level of its creature, a living one `living` (30), times its row's percent), rounded down,
+  never past `normal`; the strain eases by `ease` (100) percent of it. The rest stays on the
+  altar. A creature taken is the player's kill, its deeds counted as any. Anything offensive
+  (`offences`) spoils it: nothing bought, the gravest offence's `strain` added, and divine
+  wrath once (`docs/dev/prayer.md` "Sacrifice").
 - **Heresy** (`world/faith/heresy.rs`): a prayer at a living altar of the other side takes
   `heresy` off the score with the player's god through `pay_piety`, never below 0 (a score at 0
   or below is untouched). At 0 or below, a named altar's church that may have them becomes
@@ -95,12 +100,14 @@ alignment's hooks (`docs/dev/alignment.md` "Hooks", which now also reach piety t
 `assets/data/piety.toml` (the numbers the wiki states; hidden in the game): `normal`, the seven
 `[[band]]`s (`id`, `from`, `description` for the wiki, `words` for Pray's clause, `rise`,
 `fall`), `[side.good]` and `[side.evil]` (`deeds`, `kills = { tags, while }`, `offerings = [{
-class | object, worth }]`), `[worship]`
+class | object | corpse | living, worth }]`, `offences = [{ class | object | corpse | living,
+strain, least_wrath }]`), `[worship]`
 (`piety`, `cap`, `daily`; `WorshipRules`, `PietyRules::worship`, optional: without it no
-worship), `[sacrifice]` (`gold`, `ease`, `great`, `coins = { copper_coin = 10 }`; optional:
+worship), `[sacrifice]` (`gold`, `ease`, `great`, `corpse`, `living`, `coins = { copper_coin =
+10 }`; optional:
 without it nothing on an altar is taken). Each faith file's
-`[faith.piety]` (`faiths/README.toml`) adds and replaces keys (its `offerings` rows by their
-`class` or `object`, 0 cancelling);
+`[faith.piety]` (`faiths/README.toml`) adds and replaces keys (its `offerings` and `offences`
+rows by their key, 0 cancelling);
 `[faith.piety.words]` says each standing its own way. A class file's `piety`
 (`classes/README.toml`).
 
@@ -110,7 +117,9 @@ or below it, every band but the last within ±`normal`, the last at −`LIMIT`; 
 worst band nor `fall` on the best; no `wane` or `scorn` (serde: unknown fields, here and in a
 faith's `[faith.piety]`); only `[side.good]` and `[side.evil]`; every deed key a `Deed` id
 (serde), every worth on the scale, every tag one some creature carries, every `while` a known
-status, every offering row exactly one known `class` or `object` at a `worth` of 0 to 1000; the
+status, every offering and offence row exactly one known `class`, `object`, `corpse`, or
+`living` (a tag some creature carries, or `"any"`) at a `worth` or `strain` of 0 to 1000, a
+`living` offering only on the wicked side (its base or a faith of the side); the
 same for each faith's own table; `[worship]` `piety` 1 to `normal`, `cap` 0 to
 `normal`, `daily` at least 1; `[sacrifice]` `gold` at least 1, `ease` 0 to 1000, `great` 1 to
 `normal`, each `coins` key an object of the `coins` class at least 1 to a gold coin.
@@ -142,7 +151,9 @@ missing or oversized `normal`, a band beyond it, `heard` off 0, a `wane` or `sco
 unaligned base, an unknown deed, tag, or status refused, in `piety.toml` and in a faith file
 (its `wane` too); a faith's merged table; `[sacrifice]` and the offering rows, bad ones
 refused, a faith's offerings over its side's, 0 cancelling, an object's row over its class's, a
-corpse never food), `world/faith/sacrifice_tests.rs` (offerings), `world/faith/piety_tests.rs` (the start by class, the base and a faith's own over it, a
+corpse never food; the living off the wicked side refused), `content/offering.rs` (rows merged,
+corpses and the living by their tags), `world/faith/sacrifice_tests.rs` (offerings),
+`world/faith/sacrifice_living_tests.rs` (corpses, the living, offences), `world/faith/piety_tests.rs` (the start by class, the base and a faith's own over it, a
 `0` cancelling, a faith with no side, linearity stopped at the normal range, kills by tag and under Raging, the hooks, the
 dawn moving no score, the band notes once (the new bands' too), prayer heard by
 the standing, the craving untouched through dawns, falls, and climbs, saves, the word and Pray's

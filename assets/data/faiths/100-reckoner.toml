@@ -15,7 +15,7 @@ stranger = "Something here counts you, and finds you wanting."
 # Greed's ledger: debts paid, the delf worked; an attack on a counting-house is his gravest sin.
 [faith.piety]
 deeds = { pay_debt = 10, mined = 1, attack_shopkeeper = -15, theft = -5 }
-offerings = [{ class = "coins", worth = 200 }, { class = "gems" }, { class = "materials" }]
+offerings = [{ class = "coins", worth = 200 }, { class = "gems" }, { class = "materials" }, { corpse = "sapient", worth = 0 }]
 
 [faith.piety.words]
 favoured = "The Reckoner counts you in credit."

@@ -142,6 +142,9 @@ pub struct FaithWords {
     /// Said after it while things it does not want are left lying.
     #[serde(default)]
     pub spurned: Option<String>,
+    /// Said for an offering that offends it, before its wrath.
+    #[serde(default)]
+    pub offended: Option<String>,
     /// Pray's clause at its side's altar while something it takes lies there.
     #[serde(default)]
     pub offerings_here: Option<String>,
@@ -154,7 +157,8 @@ pub struct FaithWords {
 impl FaithWords {
     /// The line `field` (`pray`, `nothing`, `unheard`, `stranger`, `weary`, `heresy`, `taken`,
     /// `near`, `forsake`, `tired`, `worship`, `worship_full`, `worship_today`, `worship_here`,
-    /// `sacrifice`, `sacrifice_great`, `spurned`, `offerings_here`, `silent`), if it says one.
+    /// `sacrifice`, `sacrifice_great`, `spurned`, `offended`, `offerings_here`, `silent`), if it
+    /// says one.
     pub fn get(&self, field: &str) -> Option<&str> {
         match field {
             "pray" => self.pray.as_deref(),
@@ -174,6 +178,7 @@ impl FaithWords {
             "sacrifice" => self.sacrifice.as_deref(),
             "sacrifice_great" => self.sacrifice_great.as_deref(),
             "spurned" => self.spurned.as_deref(),
+            "offended" => self.offended.as_deref(),
             "offerings_here" => self.offerings_here.as_deref(),
             "silent" => self.silent.as_deref(),
             _ => None,
@@ -200,6 +205,7 @@ impl FaithWords {
             "sacrifice",
             "sacrifice_great",
             "spurned",
+            "offended",
             "offerings_here",
             "silent",
         ]

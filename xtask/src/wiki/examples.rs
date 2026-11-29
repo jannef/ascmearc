@@ -727,12 +727,17 @@ fn altars_a_dwarfs_offering() {
     let ring = (content.object_defs().iter().position(|o| o.class == rings))
         .map(|i| Stack::new(ascmearc_core::content::ObjectId(i as u16), 1))
         .expect("a ring");
-    assert_eq!(offerings.worth(&content, &ring), None, "the ring is left");
+    assert_eq!(
+        offerings.for_stack(&content, &ring),
+        None,
+        "the ring is left"
+    );
     let gold = |s: &Stack| sacrifice.worth(&content, s) / 100;
     let worth: u64 = [&sword, &copper]
         .iter()
         .map(|s| {
-            sacrifice.worth(&content, s) * u64::from(offerings.worth(&content, s).expect("taken"))
+            sacrifice.worth(&content, s)
+                * u64::from(offerings.for_stack(&content, s).expect("taken"))
         })
         .sum();
     let piety = sacrifice.piety(worth, rules.normal);
@@ -743,6 +748,32 @@ fn altars_a_dwarfs_offering() {
         &format!("The {} gold buys {piety} piety", worth / 10_000),
     );
     says(&block, &format!("eases {} strain", sacrifice.eased(piety)));
+}
+
+#[test]
+fn altars_the_howls_due() {
+    let content = content();
+    let block = example("altars-forges-springs.md", "the Howl's due");
+    let rules = content.piety().expect("piety.toml");
+    let sacrifice = rules.sacrifice.as_ref().expect("[sacrifice]");
+    let howl = rules.table(content.faiths().id("howl").expect("the Howl"));
+    let kobold = content.creature_id("kobold").expect("a kobold");
+    let share = (howl.expect("a table").offerings)
+        .for_living(&content, kobold)
+        .expect("the Howl takes it");
+    let alive = sacrifice.living_worth(&content, kobold);
+    let worth = alive * u64::from(share);
+    let piety = sacrifice.piety(worth, rules.normal);
+    says(
+        &block,
+        &format!("A kobold is level {}", content.creature(kobold).level),
+    );
+    says(&block, &format!("worth {} gold alive", alive / 100));
+    says(&block, &format!("living at {share} %"));
+    says(
+        &block,
+        &format!("{} gold, which buys {piety} piety", worth / 10_000),
+    );
 }
 
 #[test]

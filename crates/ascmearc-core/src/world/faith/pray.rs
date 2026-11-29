@@ -48,7 +48,7 @@ use crate::ability::Ability;
 use crate::action::{DiseaseNews, Event};
 use crate::content::data_line;
 use crate::content::{ActionKind, Content, Face, FaithId, Favour, Prayer, PrayerRules};
-use crate::content::{PrayerUse, Standing};
+use crate::content::{OutcomeTier, PrayerUse, Standing};
 use crate::hunger::Hunger;
 use crate::lang::Msg;
 use crate::msg;
@@ -339,7 +339,7 @@ impl World {
         });
         if rules.asks_too_much(found) {
             let line = self.prayer_line(words, face, "weary");
-            self.divine_wrath(Trigger::Weary, line, events);
+            self.divine_wrath(Trigger::Weary, line, OutcomeTier::Minor, events);
         }
         (spent, Prayed::Answered)
     }

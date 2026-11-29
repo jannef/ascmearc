@@ -533,6 +533,7 @@ fn class_lines(content: &Content, add: &mut impl FnMut(String, &str)) {
                 &words.sacrifice_great,
             );
             add(prayer_words(face, "spurned"), &words.spurned);
+            add(prayer_words(face, "offended"), &words.offended);
             add(prayer_words(face, "offerings_here"), &words.offerings_here);
         }
         for def in &rules.uses {

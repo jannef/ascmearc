@@ -17,7 +17,7 @@ taken = "Something howls inside you. You are the Howl's now."
 [faith.piety]
 deeds = { make_peace = -10 }
 kills = { while = { raging = 1 } }
-offerings = [{ class = "melee_weapons" }]
+offerings = [{ class = "melee_weapons" }, { corpse = "any" }, { living = "any", worth = 150 }]
 
 [faith.piety.words]
 favoured = "The Howl roars in your blood."
