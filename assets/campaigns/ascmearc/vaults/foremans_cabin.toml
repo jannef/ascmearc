@@ -4,6 +4,8 @@
 # Fyrdelf names it for its floors 1 to 4 (`vaults` in its `[[dungeon.levels]]`), so it is stamped
 # on each of them and nowhere else.
 name = "Foreman's cabin"
+# Its doors stand on its planks.
+ground = "plank_floor"
 map = '''
 ###########
 #ppp|ppppp#

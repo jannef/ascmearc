@@ -77,7 +77,11 @@ a branch level names, a level's own rule (`danger = 3`) on a vault (the ends are
 author's, #1205), and a table that is no range (`{ form = 8 }`, `{ from = 300 }`: a vault's range is read
 before the level parser, so the error names the field, #1588) (`mapgen/vault_danger_tests.rs`). `secret =
 true` (or a difficulty) on a closed door makes it a secret door: the cell shows the wall around
-it until found (`docs/dev/searching.md`). Water: `~` is still water; running water (terrain with a
+it until found (`docs/dev/searching.md`). Ground under features (`docs/dev/rendering.md` "Features and
+their ground"): a feature or a door stands on the plain ground its legend entry names (`ground =
+"plank_floor"`), else on the file's (`ground = "plank_floor"` in the header: the level's or the
+vault's floor), else on its terrain's own default; the loader refuses a `ground` that is no
+plain ground, and one on a cell that is neither a feature nor a door. Water: `~` is still water; running water (terrain with a
 `flow` anim) needs a flow on every cell from its legend entry (`flow = "S"`, optional
 `flow_speed` percent), and the shared legend draws it as arrows (`→` normal, `⇒` double speed).
 Flow is presentation data carried by `LevelTemplate::flow` / `LevelState::flow` and read by the

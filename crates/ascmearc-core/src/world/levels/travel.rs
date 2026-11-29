@@ -65,6 +65,11 @@ impl World {
         let was_chest = self.state.current().is_shut_chest(&self.content, p);
         self.reshaped += 1;
         let level = self.state.current_mut();
+        // The ground under a feature or a door stays through every change (`crate::ground`).
+        if let Some(&old) = level.terrain.get(p) {
+            let ground = (&mut level.ground, level.floor);
+            crate::ground::keep(&self.content, ground, p, (old, terrain));
+        }
         level.terrain.set(p, terrain);
         if !closed_door {
             level.locks.remove(&p);

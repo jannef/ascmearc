@@ -75,7 +75,7 @@ pub(super) fn draw_map_overlays(grid: &mut MapGrid, world: &World, overlays: Dev
                     Cell {
                         ch,
                         fg: revealed(fg),
-                        bg: revealed(def.bg),
+                        bg: revealed(level.bg_at(content, p).unwrap_or(def.bg)),
                     },
                 );
             }
@@ -88,8 +88,7 @@ pub(super) fn draw_map_overlays(grid: &mut MapGrid, world: &World, overlays: Dev
             if view.trap(p).is_some() || view.actor_at(p).is_some() {
                 continue;
             }
-            let bg = level.terrain_at(p).map_or(Rgb::BLACK, |t| {
-                let bg = content.terrain(t).bg;
+            let bg = level.bg_at(content, p).map_or(Rgb::BLACK, |bg| {
                 if view.is_visible(p) { bg } else { revealed(bg) }
             });
             grid.free_terrain.retain(|(q, _)| *q != p);
@@ -113,8 +112,7 @@ pub(super) fn draw_map_overlays(grid: &mut MapGrid, world: &World, overlays: Dev
             if view.actor_at(p).is_some() {
                 continue;
             }
-            let bg = level.terrain_at(p).map_or(Rgb::BLACK, |t| {
-                let bg = content.terrain(t).bg;
+            let bg = level.bg_at(content, p).map_or(Rgb::BLACK, |bg| {
                 if view.is_visible(p) { bg } else { revealed(bg) }
             });
             grid.free_terrain.retain(|(q, _)| *q != p);
@@ -131,9 +129,7 @@ pub(super) fn draw_map_overlays(grid: &mut MapGrid, world: &World, overlays: Dev
         }
         for actor in actors.filter(|a| view.actor_at(a.pos).is_none()) {
             let at = grid.to_console(actor.pos);
-            let bg = level
-                .terrain_at(actor.pos)
-                .map_or(Rgb::BLACK, |t| revealed(content.terrain(t).bg));
+            let bg = level.bg_at(content, actor.pos).map_or(Rgb::BLACK, revealed);
             let ch = content.creature(actor.creature).glyph;
             grid.console.put(
                 at.x,
@@ -159,7 +155,7 @@ pub(super) fn draw_map_overlays(grid: &mut MapGrid, world: &World, overlays: Dev
                     Cell {
                         ch: light_digit(light),
                         fg: DIGIT,
-                        bg: content.terrain(t).bg,
+                        bg: view.bg(p, t),
                     },
                 );
             }

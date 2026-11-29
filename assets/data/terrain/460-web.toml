@@ -11,7 +11,7 @@ description = "Grey strands, thick as rope in places, hang from wall to floor. T
 stone = true
 glyph = "\""
 fg = "#a8a8a0"
-bg = "#0d0d10"
+ground = "floor"
 step_noise = 80
 
 [terrain.burn]

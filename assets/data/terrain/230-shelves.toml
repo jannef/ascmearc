@@ -8,7 +8,7 @@ stone = true
 walkable = false
 glyph = "≡"
 fg = "#a08458"
-bg = "#0d0d10"
+ground = "floor"
 
 [terrain.burn]
 burns = 72

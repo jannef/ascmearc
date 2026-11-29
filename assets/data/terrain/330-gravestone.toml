@@ -10,4 +10,4 @@ walkable = false
 glyph = "∩"
 variants = "∩∩∩∩∩†∩∩∩∩∩∩†∩"
 fg = "#aaa69c"
-bg = "#22401a"
+ground = "grass"

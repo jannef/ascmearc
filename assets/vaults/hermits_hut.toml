@@ -13,6 +13,6 @@ map = '''
 [legend]
 "W" = "timber_wall"
 "=" = "plank_floor"
-"+" = "door_open"
+"+" = { terrain = "door_open", ground = "plank_floor" }
 "b" = { terrain = "plank_floor", objects = ["bones", "book"] }
 "s" = { terrain = "plank_floor", loot = { pool = "scrolls" } }

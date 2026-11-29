@@ -97,6 +97,7 @@ pub fn layer_rows_in(world: &World, layer: Layer, code: &str) -> Vec<String> {
         Layer::Recipes => recipe_rows(&world.perception()),
         Layer::Spells => spell_rows(&world.perception()),
         Layer::Traps => trap_rows(&world.perception()),
+        Layer::Ground => ground_rows(&world.perception()),
         Layer::Locations => location_rows(&world.perception()),
         Layer::Quests => quest_rows(&world.perception(), code),
         Layer::Messages => (recent_messages(world, code).iter())

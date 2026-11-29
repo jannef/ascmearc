@@ -30,6 +30,9 @@ pub(super) struct Land<'a> {
     /// The area's own ground.
     pub ground: TerrainId,
     pub terrain: Grid<TerrainId>,
+    /// The ground under features and doors laid on other ground than the area's own
+    /// (`crate::ground`; [`Land::set`] keeps it).
+    pub under: BTreeMap<Pos, TerrainId>,
     pub claim: Grid<Claim>,
     /// Flow of every running water cell.
     pub flow: BTreeMap<Pos, Flow>,
@@ -50,6 +53,7 @@ impl<'a> Land<'a> {
             kit,
             ground,
             terrain: Grid::new(width, height, ground),
+            under: BTreeMap::new(),
             claim: Grid::new(width, height, Claim::Free),
             flow: BTreeMap::new(),
             lights: BTreeMap::new(),
@@ -89,8 +93,13 @@ impl<'a> Land<'a> {
         self.claim.get(p).copied().unwrap_or(Claim::Fixed)
     }
 
-    /// Sets the terrain of `p` (dropping a flow it no longer has).
+    /// Sets the terrain of `p` (dropping a flow it no longer has); a feature or a door laid on
+    /// plain ground keeps it under it (`crate::ground::keep`).
     pub fn set(&mut self, p: Pos, t: TerrainId) {
+        if let Some(&old) = self.terrain.get(p) {
+            let ground = (&mut self.under, Some(self.ground));
+            crate::ground::keep(self.content, ground, p, (old, t));
+        }
         if self.terrain.set(p, t) && t != self.kit.running_water {
             self.flow.remove(&p);
         }

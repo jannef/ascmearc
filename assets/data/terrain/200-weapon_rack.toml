@@ -6,7 +6,7 @@ name = "weapon rack"
 description = "A wooden rack for spears and blades. Most of its pegs are empty."
 glyph = "‡"
 fg = "#a07850"
-bg = "#0d0d10"
+ground = "floor"
 walkable = false
 
 [terrain.burn]

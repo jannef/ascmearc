@@ -51,8 +51,19 @@ pub struct LevelState {
     pub(crate) ambient: Light,
     pub(crate) kind: LevelKind,
     pub(crate) terrain: Grid<TerrainId>,
+    /// The ground under features and doors, by position, where it is not the level's `floor`
+    /// (`crate::ground`): what the map draws a feature over. Kept through every terrain change.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    pub(crate) ground: BTreeMap<Pos, TerrainId>,
+    /// The level's floor, the ground of every other feature and door on it; `None`: each
+    /// feature's own default (`TerrainDef::ground`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) floor: Option<TerrainId>,
     /// Terrain as last seen by the player; `None` where never seen.
     pub(crate) memory: Grid<Option<TerrainId>>,
+    /// The ground under each feature as last seen by the player, by position.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    pub(crate) ground_memory: BTreeMap<Pos, TerrainId>,
     pub(crate) stairs: Vec<StairsLink>,
     /// Where the player arrives when no staircase leads back to where they came from.
     pub(crate) start: Option<Pos>,
@@ -246,7 +257,10 @@ impl LevelState {
             ambient: template.ambient,
             kind: template.kind,
             terrain,
+            ground: template.ground.clone(),
+            floor: template.floor,
             memory,
+            ground_memory: BTreeMap::new(),
             stairs: template.stairs.clone(),
             start: template.player_start,
             exit: template.exit.clone(),
@@ -344,6 +358,23 @@ impl LevelState {
     /// through [`crate::World::ground_truth`], **for developer tools only**.
     pub fn terrain_at(&self, p: Pos) -> Option<TerrainId> {
         self.terrain.get(p).copied()
+    }
+
+    /// The ground under the terrain at `p` as it is now (`crate::ground::under`; ground truth):
+    /// plain ground is its own, a feature stands on what its cell knows, else the level's
+    /// floor; `None` where nothing says, and out of bounds.
+    pub(crate) fn ground_at(&self, content: &Content, p: Pos) -> Option<TerrainId> {
+        let terrain = *self.terrain.get(p)?;
+        crate::ground::under(content, terrain, self.ground.get(&p).copied(), self.floor)
+    }
+
+    /// The background of the cell at `p` as it is now, fully lit: its terrain's, or under a
+    /// feature its ground's (ground truth, `None` out of bounds). Only reachable through
+    /// [`crate::World::ground_truth`], **for developer tools only**.
+    pub fn bg_at(&self, content: &Content, p: Pos) -> Option<crate::color::Rgb> {
+        let def = content.terrain(*self.terrain.get(p)?);
+        let ground = def.ground.and(self.ground_at(content, p));
+        Some(ground.map_or(def.bg, |g| content.terrain(g).bg))
     }
 
     /// The altars on the level, by position (`content/altar.rs`).

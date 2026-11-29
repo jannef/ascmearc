@@ -51,6 +51,7 @@ map = '''
 "L" = { terrain = "gazebo_floor", light = "lamp" }
 "W" = "timber_wall"
 "p" = "plank_floor"
+"+" = { terrain = "door_closed", ground = "plank_floor" }
 "l" = { terrain = "plank_floor", light = "lamp" }
 ">" = { terrain = "stairs_down", to = "hub" }
 "@" = { terrain = "flagstones", spawn = "player" }

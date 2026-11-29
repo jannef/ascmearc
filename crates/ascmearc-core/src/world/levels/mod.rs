@@ -34,6 +34,7 @@ cfg_if! {
         mod firewalk_tests;
         mod footing_tests;
         mod gate_tests;
+        mod ground_tests;
         mod ice_tests;
         mod layer_boss_tests;
         mod overworld_tests;

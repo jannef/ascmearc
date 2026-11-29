@@ -444,6 +444,10 @@ and are **dev-only**.
   `Open lock (skill): not usable yet`.
 - `traps`: the traps the player knows, one a line, `(12, 5) fireball trap`, `(remembered)` when
   out of sight; `no known traps`.
+- `ground`: the features the player sees or remembers (terrain drawn over its ground,
+  `docs/dev/rendering.md` "Features and their ground"), one a line with the ground each stands
+  on as they know it, by terrain id: `(26, 28) altar on plank_floor`, `(remembered)` when out
+  of sight; `no known features`.
 - `locations`: the overworld locations the player knows, one a line, `(45, 23) The Hall`, a
   hidden one only once revealed; `no known locations`, also on any other level.
 - `quests`: the quest log, active first: name, stage, giver, objective, and status, `Rats in the

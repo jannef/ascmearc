@@ -3,7 +3,7 @@ id = "door_open"
 name = "open door"
 glyph = "'"
 fg = "#c08040"
-bg = "#0d0d10"
+ground = "floor"
 closes_to = "door_closed"
 # Shutting it is louder still.
 toggle_noise = 70

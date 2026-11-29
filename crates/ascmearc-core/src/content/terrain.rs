@@ -61,8 +61,13 @@ pub(super) struct TerrainSpec {
     #[serde(default)]
     pub variants: String,
     pub fg: Rgb,
+    /// Its background; default black. A feature (`ground`) has none of its own.
     #[serde(default)]
-    pub bg: Rgb,
+    pub bg: Option<Rgb>,
+    /// A feature, drawn over the ground it stands on: the ground terrain it stands on where
+    /// neither its cell nor its level says (docs/dev/rendering.md "Features and their ground").
+    #[serde(default)]
+    pub ground: Option<String>,
     #[serde(default = "yes")]
     pub walkable: bool,
     #[serde(default = "yes")]
@@ -266,7 +271,13 @@ pub struct TerrainDef {
     /// ([`TerrainDef::glyph_at`]); empty: always `glyph`.
     pub variants: Vec<char>,
     pub fg: Rgb,
+    /// Its background. A feature's (`ground`) is its default ground's: the map draws a feature
+    /// over the ground its cell knows ([`crate::perception::PerceptionView::bg`]).
     pub bg: Rgb,
+    /// A feature (an altar, a sconce, an open door, stairs): drawn over the ground it stands
+    /// on, with no background of its own. The ground it stands on where neither its cell
+    /// (`LevelState::ground`) nor its level (`LevelState::floor`) says: plain ground itself.
+    pub ground: Option<TerrainId>,
     pub walkable: bool,
     pub transparent: bool,
     /// What a step onto this terrain costs, in percent of a normal step (the `step` action's
@@ -404,6 +415,23 @@ impl TerrainDef {
         let h = (p.x as u32).wrapping_mul(0x9e37_79b1) ^ (p.y as u32).wrapping_mul(0x85eb_ca77);
         let h = (h ^ (h >> 15)).wrapping_mul(0x2c1b_3c6d);
         self.variants[(h ^ (h >> 13)) as usize % self.variants.len()]
+    }
+
+    /// Plain ground, what a feature or a door stands on: walkable and open, and itself no
+    /// feature, door, stairs, or source of light (so nothing burning).
+    pub fn is_ground(&self) -> bool {
+        self.walkable
+            && self.transparent
+            && self.ground.is_none()
+            && !self.is_door()
+            && self.stairs.is_none()
+            && self.light.is_none()
+    }
+
+    /// Stands on ground its cell keeps under it: a feature, or a door (a closed one has a
+    /// background of its own, an open one is a feature).
+    pub fn stands_on_ground(&self) -> bool {
+        self.ground.is_some() || self.is_door()
     }
 
     pub fn is_closed_door(&self) -> bool {

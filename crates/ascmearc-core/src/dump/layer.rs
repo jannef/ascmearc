@@ -84,6 +84,11 @@ pub enum Layer {
     /// Not a map: the traps the player knows on the level, one a line by position (`(12, 5)
     /// fireball trap`, `(remembered)` when out of sight); never hidden ones.
     Traps,
+    /// Not a map: the features the player sees or remembers on the level (terrain drawn over
+    /// its ground: an altar, a sconce, an open door, stairs), one a line by position with the
+    /// ground each stands on as they know it, by terrain id (`(26, 28) altar on plank_floor`,
+    /// `(remembered)` when out of sight); `no known features` without one.
+    Ground,
     /// Not a map: the overworld locations the player knows, one a line by position (`(45, 23)
     /// The Hall`), from what they see and remember (a hidden location only once revealed);
     /// `no known locations` elsewhere or when there are none.
@@ -161,6 +166,7 @@ impl Layer {
         Layer::Recipes,
         Layer::Spells,
         Layer::Traps,
+        Layer::Ground,
         Layer::Locations,
         Layer::Quests,
         Layer::Messages,
@@ -196,6 +202,7 @@ impl Layer {
             Layer::Recipes => "recipes",
             Layer::Spells => "spells",
             Layer::Traps => "traps",
+            Layer::Ground => "ground",
             Layer::Locations => "locations",
             Layer::Quests => "quests",
             Layer::Messages => "messages",
@@ -231,7 +238,7 @@ impl FromStr for Layer {
                 format!(
                     "unknown layer `{s}` (expected view, fov, memory, light, sound, blood, \
                      scorch, below, inventory, equipment, stats, skills, weapon_skills, attacks, talents, \
-                     abilities, recipes, traps, locations, quests, messages, story, companion, familiar, \
+                     abilities, recipes, traps, ground, locations, quests, messages, story, companion, familiar, \
                      truth, actors, progress, rooms, ice)"
                 )
             })

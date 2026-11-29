@@ -8,4 +8,4 @@ description = "Bare fungus stalks, picked clean of their glowing caps. Nothing h
 noun = "mass"
 glyph = '"'
 fg = "#3a5444"
-bg = "#0d0d10"
+ground = "floor"

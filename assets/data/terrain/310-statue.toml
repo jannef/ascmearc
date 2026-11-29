@@ -9,4 +9,4 @@ stone = true
 walkable = false
 glyph = "Ω"
 fg = "#b8b0a0"
-bg = "#0d0d10"
+ground = "floor"
