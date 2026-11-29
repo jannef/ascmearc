@@ -166,13 +166,13 @@ fn wanted_stamps(
     Ok(wanted)
 }
 
-/// Writes the `of`s of [`stamp_data`] by editing `text`'s lines.
+/// Writes the `of`s of [`stamp_data`] by editing `text`'s lines; every other line is written
+/// back byte for byte (#2221).
 fn stamp_data_text(
     kind: &str,
     text: &str,
     wanted: &BTreeMap<String, String>,
 ) -> Result<String, String> {
-    let mut out: Vec<String> = Vec::new();
     let mut table = String::new(); // the path of the table the lines are in ("" at the top)
     let mut replacing: Option<String> = None; // a one-line table whose own `of` is replaced
     let mut array: Option<(String, usize)> = None; // an array written an item a line, its next
@@ -180,8 +180,14 @@ fn stamp_data_text(
         "" => format!("{kind}:{name}"),
         t => format!("{kind}:{t}.{name}"),
     };
-    for line in text.lines() {
-        let trimmed = line.trim();
+    let lines = super::lines::split(text);
+    let mut out = String::with_capacity(text.len() + 32 * wanted.len());
+    for (at, line) in lines.iter().enumerate() {
+        let trimmed = line.body.trim();
+        if line.quoted {
+            line.push_as(&mut out, line.body);
+            continue;
+        }
         if let Some((base, next)) = &mut array {
             if trimmed.starts_with(']') {
                 array = None;
@@ -189,42 +195,36 @@ fn stamp_data_text(
                 let key = format!("{base}.{next}");
                 *next += 1;
                 if let Some(hash) = wanted.get(&key) {
-                    let indent = &line[..line.len() - line.trim_start().len()];
                     let item = trimmed.strip_suffix(',').unwrap_or(trimmed).trim_end();
                     let stamped = super::stamp_value("x", item, hash)?;
                     let stamped = stamped.strip_prefix("x = ").unwrap_or(&stamped);
-                    out.push(format!("{indent}{stamped},"));
+                    line.push_as(&mut out, &format!("{}{stamped},", line.indent()));
                     continue;
                 }
             }
-            out.push(line.to_string());
+            line.push_as(&mut out, line.body);
             continue;
         }
-        if trimmed.starts_with('[')
-            && !trimmed.starts_with("[[")
-            && let Some(name) = trimmed[1..].split(']').next()
-        {
+        if let Some(name) = super::header(trimmed) {
             // A quoted part (`[vault.legend."$"]`) is its text, as the key names it.
             table = (name.split('.').map(|part| part.trim().trim_matches('"')))
                 .collect::<Vec<_>>()
                 .join(".");
             replacing = None;
-            out.push(line.to_string());
+            line.push_as(&mut out, line.body);
             if let Some(hash) = wanted.get(&key_of("", &table)) {
-                if super::body_has_of(text, line) {
+                if super::body_has_of(&lines[at + 1..]) {
                     replacing = Some(hash.clone());
                 } else {
-                    out.push(format!("of = \"{hash}\""));
+                    line.push_after(&mut out, &format!("{}of = \"{hash}\"", line.indent()));
                 }
             }
             continue;
         }
         if let Some(hash) = &replacing
-            && trimmed
-                .strip_prefix("of")
-                .is_some_and(|r| r.trim_start().starts_with('='))
+            && super::is_of(trimmed)
         {
-            out.push(format!("of = \"{hash}\""));
+            line.push_as(&mut out, &format!("{}of = \"{hash}\"", line.indent()));
             replacing = None;
             continue;
         }
@@ -245,17 +245,14 @@ fn stamp_data_text(
                     ));
                 }
             } else if let Some(hash) = wanted.get(&key) {
-                out.push(super::stamp_value(name, value, hash)?);
+                let stamped = super::stamp_value(name, value, hash)?;
+                line.push_as(&mut out, &format!("{}{stamped}", line.indent()));
                 continue;
             }
         }
-        out.push(line.to_string());
+        line.push_as(&mut out, line.body);
     }
-    let mut joined = out.join("\n");
-    if text.ends_with('\n') {
-        joined.push('\n');
-    }
-    Ok(joined)
+    Ok(out)
 }
 
 /// Every file of lines of data as `(kind, path, text)`: `data/<kind>.toml`, `dialogue/*.toml`.
