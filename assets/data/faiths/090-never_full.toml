@@ -15,6 +15,7 @@ stranger = "Something here sniffs at you, and wants you gone."
 # Hunger's sacrament: the thinking eaten, the craving's rows crossed, the profane meal.
 [faith.piety]
 deeds = { eat_sapient = 3, eat_kin = 5, eat_profane = 25, craving_threshold = 12, craving_gift = 12, consecrate = -10, dedicated_holy = -10 }
+offerings = [{ class = "food" }]
 
 [faith.piety.words]
 favoured = "The Ould Mother is fond of you."

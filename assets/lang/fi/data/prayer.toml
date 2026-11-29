@@ -2,7 +2,8 @@
 # `prayer:favour.<standing>.description`): the prayer begun and refused, the god silent, weary of
 # being asked (its wrath), and tired (Pray's clause), heresy's wrath and its taking in, Pray's
 # clause beside an altar of each side, worship (said, given nothing more, done for the day, and
-# Pray's clause where a prayer is worship), each use answered, in the holy or the dark face's words,
+# Pray's clause where a prayer is worship), an offering taken (gladly, some of it left, and Pray's
+# clause where offerings lie), each use answered, in the holy or the dark face's words,
 # and what Pray does at each band of favour. The dark face's twist (a cure passed on, a hex sent
 # back) is said as vaguely as English.
 
@@ -21,6 +22,10 @@ worship = { text = "Kumarrat pimeyttä.", of = "4562bb" }
 worship_full = { text = "Pimeys on saanut palvonnastasi kaiken, mitä se haluaa.", of = "3c5da7" }
 worship_today = { text = "Pimeys on jo saanut palvontasi tänään.", of = "594da4" }
 worship_here = { text = "Täällä voit kumartaa pimeyttä.", of = "79f1cb" }
+sacrifice = { text = "Pimeys ottaa sen, minkä toit.", of = "604359" }
+sacrifice_great = { text = "Pimeys ottaa sen ja haluaa lisää.", of = "173338" }
+spurned = { text = "Osa siitä jää koskematta.", of = "6757ff" }
+offerings_here = { text = "Alttarilla on uhrilahjoja.", of = "23a604" }
 
 [words.holy]
 nothing = { text = "Sinulla ei ole mitään, mitä rukoilla.", of = "bad2c6" }
@@ -37,6 +42,10 @@ worship = { text = "Palvot jumalaasi.", of = "f53a4d" }
 worship_full = { text = "Jumalasi on saanut palvonnastasi kaiken, mitä se haluaa.", of = "b70de0" }
 worship_today = { text = "Jumalasi on jo saanut palvontasi tänään.", of = "a38f39" }
 worship_here = { text = "Täällä voit palvoa jumalaasi.", of = "bfecdf" }
+sacrifice = { text = "Uhrilahjasi otetaan vastaan.", of = "3f30a8" }
+sacrifice_great = { text = "Uhrilahjasi otetaan vastaan mielellään.", of = "a46d77" }
+spurned = { text = "Osa siitä jää koskematta.", of = "6757ff" }
+offerings_here = { text = "Alttarilla on uhrilahjoja.", of = "23a604" }
 
 [use.disease]
 dark = { text = "Tauti jättää sinut ja löytää toisen.", of = "4b88cc" }

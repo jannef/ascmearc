@@ -190,6 +190,7 @@ pub(super) fn piety_kills(content: &Content) -> String {
             let table = DeedTable {
                 deeds: Default::default(),
                 kills: own.kills.clone(),
+                offerings: Vec::new(),
             };
             rows(&faith_name(content, id), &table);
         }

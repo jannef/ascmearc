@@ -8,7 +8,8 @@
 # side's base table below, with a faith's own `[faith.piety]` (faiths/) over it. Nothing else
 # moves it but prayer's price (prayer.toml) and heresy: a prayer at a living altar of the other
 # side tears `heresy` from the score with the player's god, never below 0 (a score at 0 or below
-# is left where it is), and worship (`[worship]` below) adds a little. No time passing moves it,
+# is left where it is); worship (`[worship]` below) adds a little, and offerings on an altar
+# (`[sacrifice]` below) buy some. No time passing moves it,
 # and nothing drifts back (the owner, 2026-11-29).
 #
 # The lines (`words`, `rise`, `fall`) are lines of data (`piety:band.<id>.<field>`;
@@ -29,6 +30,22 @@ heresy = 300
 piety = 10
 cap = 100
 daily = 1
+
+# Sacrifice (world/faith/sacrifice.rs, the design docs/design/sacrifice.md §2.2): a prayer at a
+# living altar of the player's side (any living altar for a faith of no side) while anything on
+# the altar's cell is wanted by their god comes before the prayer and the worship. Each thing
+# their god takes (its `offerings` rows: its side's base below with its own over it, faiths/) is
+# consumed; everything else, and always a unique or a thing a quest asks for, is left lying. The
+# offering is worth what its things are worth in gold (`Stack::value`: magic not counted; a coin
+# of `coins` at that many to a gold coin), each times its row's `worth` percent; it buys a point
+# of piety per `gold` (rounded down, never past `normal`) and eases the prayer strain by `ease`
+# percent of that (never below 0). From `great` piety up it is taken gladly (prayer.toml's
+# `sacrifice_great`). It takes a prayer's time; no price, no strain added, no wrath.
+[sacrifice]
+gold = 10
+ease = 100
+great = 50
+coins = { copper_coin = 10 }
 
 # The bands, best first: exactly the seven standings. A score of 0 or more is answered (`heard`
 # starts at 0; prayer.toml).
@@ -90,9 +107,15 @@ fall = "You feel your god turn from you."
 # the goodly side, a dark face's the wicked); a faith's own `[faith.piety]` adds deeds and
 # replaces a base worth by naming the same key (0 cancels it). `kills.tags`: each tag the victim
 # carries adds its worth; `kills.while`: a hostile kill made under the status adds its worth.
+# `offerings`: what every god of the side takes on its altar (`[sacrifice]` above), each row by
+# `class` (an item class, item_classes.toml; never a corpse) or `object`, at `worth` percent (100
+# if not said); a faith's row of the same key replaces it (0 cancels it), and an object's row is
+# over its class's.
 [side.good]
 deeds = { consecrate = 8, dedicated_holy = 8, quest_good = 6, make_peace = 3, pay_debt = 1, kill_peaceful = -10, theft = -5, attack_shopkeeper = -8, eat_kin = -25, eat_sapient = -12, eat_profane = -40, summon_fiend = -25, craving_threshold = -12, craving_gift = -25, consume_crystal = -3, quest_evil = -8, dedicated_dark = -5, desecrate = -5 }
 kills = { tags = { undead = 1, fiend = 2 } }
+offerings = [{ class = "coins" }]
 
 [side.evil]
 deeds = { quest_evil = 5, twist_passed = 3, dedicated_dark = 8, desecrate = 8, consecrate = -5, dedicated_holy = -5, quest_good = -3, make_peace = -3 }
+offerings = [{ class = "coins" }]

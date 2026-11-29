@@ -120,12 +120,15 @@ a record, living or spent (`World::prayer_altar`); anywhere else it is the praye
 
 Before any living altar's prayer: `living_refusal` (no faith, `Unavailable::Faithless`; a faith
 that `answers = false`, `Unanswered`; a status that blocks casting). At `Own` and `Plain`,
-with nothing among the uses held to answer (`World::prayer_problems` over `held_prayer`, the
+first, while something the god takes lies on the altar's cell, the prayer is a **sacrifice**
+(`world/faith/sacrifice.rs`, `docs/dev/prayer.md` "Sacrifice"; K2 of
+`docs/design/sacrifice.md`): at any standing, whatever ails the player. Heresy and the gamble
+touch nothing on the altar. Then, with nothing among the uses held to answer (`World::prayer_problems` over `held_prayer`, the
 band of favour of the player's standing, held wherever the player is heard, so the Big Ones
 hold their Bede at an altar), or at a standing below `heard`, the prayer is **worship**
 (`world/faith/worship.rs`, `docs/dev/prayer.md` "Worship"; K1 of `docs/design/sacrifice.md`):
 never the free refusal or the silence there. The Big Ones have an empty `[faith.piety]`, so a
-score that only prayer and worship move: their one prayer at the start of 0, then worship
+score that only prayer, worship, and offerings move: their one prayer at the start of 0, then worship
 back. No living altar is ever spent by a
 prayer.
 

@@ -95,7 +95,10 @@ impl World {
 }
 
 /// [`World::quest_objects`] of `quests` (the item description reads it too: Eye for the make).
-fn quest_objects(content: &Content, quests: &crate::world::Quests) -> BTreeSet<ObjectId> {
+pub(crate) fn quest_objects(
+    content: &Content,
+    quests: &crate::world::Quests,
+) -> BTreeSet<ObjectId> {
     let done = |id: &str| quests.record(id).is_some_and(|r| r.completed > 0);
     (content.quests().iter())
         .filter_map(|def| match def.is_rolled() {

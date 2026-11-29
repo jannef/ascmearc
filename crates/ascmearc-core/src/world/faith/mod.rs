@@ -6,6 +6,7 @@ pub(in crate::world) mod dark_face;
 mod heresy;
 pub(in crate::world) mod piety;
 pub(in crate::world) mod pray;
+pub(in crate::world) mod sacrifice;
 mod standing;
 mod temple;
 pub(in crate::world) mod worship;
@@ -18,6 +19,7 @@ cfg_if! {
         mod heresy_tests;
         mod piety_tests;
         mod pray_tests;
+        mod sacrifice_tests;
         mod worship_tests;
         mod wrath_tests;
     }

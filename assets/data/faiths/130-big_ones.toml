@@ -9,5 +9,7 @@ listens = "altar"
 [faith.words]
 silent = "nothing big is listening"
 
-# No deeds: a score that only prayer moves, so a goblin has its one prayer at the start.
+# No deeds: a score that only prayer, worship, and offerings move, so a goblin has its one prayer
+# at the start. No side, so no base: its own coin and food are all it takes.
 [faith.piety]
+offerings = [{ class = "coins" }, { class = "food" }]
