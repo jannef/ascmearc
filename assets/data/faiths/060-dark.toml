@@ -11,6 +11,7 @@ altar_description = "It is the Dark's: a sun half under water is carved on it."
 [faith.piety]
 deeds = { summon_fiend = 10, consecrate = -15, make_peace = 0 }
 kills = { tags = { fiend = -1 } }
+offerings = [{ class = "scrolls" }]
 
 [faith.piety.words]
 favoured = "The dark holds you close."

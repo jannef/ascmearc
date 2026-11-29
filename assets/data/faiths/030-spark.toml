@@ -15,6 +15,7 @@ stranger = "You strike the stone, and it does not know your hand."
 # Work, memory, and debts paid: a debt unpaid is a wrong remembered.
 [faith.piety]
 deeds = { crafted = 2, mined = 1, oath_kill = 1, pay_debt = 5, theft = -10, attack_shopkeeper = -10 }
+offerings = [{ class = "melee_weapons" }, { class = "body_armour" }, { class = "shields" }, { class = "helmets" }, { class = "tools" }, { class = "materials" }]
 
 [faith.piety.words]
 favoured = "The Spark burns bright in you."

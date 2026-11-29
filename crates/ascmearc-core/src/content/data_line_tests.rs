@@ -185,6 +185,16 @@ fn the_prayers_words_read_as_the_data_writes_them() {
             words.worship_today
         );
         assert_eq!(said(prayer_words(face, "worship_here")), words.worship_here);
+        assert_eq!(said(prayer_words(face, "sacrifice")), words.sacrifice);
+        assert_eq!(
+            said(prayer_words(face, "sacrifice_great")),
+            words.sacrifice_great
+        );
+        assert_eq!(said(prayer_words(face, "spurned")), words.spurned);
+        assert_eq!(
+            said(prayer_words(face, "offerings_here")),
+            words.offerings_here
+        );
         assert_eq!(said(prayer_words(face, "nothing")), words.nothing);
         for def in &rules.uses {
             assert_eq!(said(prayer_use(def.id, face)), def.words.of(face));

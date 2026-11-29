@@ -37,7 +37,10 @@
 #                 (Pray's clause beside a living altar of its side, and of the other side),
 #                 `tired` (Pray's clause while its god is tired of being asked), `worship`,
 #                 `worship_full`, `worship_today` (worship said, and why it gave nothing),
-#                 `worship_here` (Pray's clause at its side's altar while it does not hear), and
+#                 `worship_here` (Pray's clause at its side's altar while it does not hear),
+#                 `sacrifice`, `sacrifice_great`, `spurned` (an offering taken, taken gladly,
+#                 and things left lying), `offerings_here` (Pray's clause at its side's altar
+#                 while something it takes lies there), and
 #                 `silent`, a lower-case clause the abilities menu greys Pray with, for a faith
 #                 that answers nothing or listens only at an altar ("the Frogs do not answer")
 # [faith.use]     its own line for a use answered, by use id (`wounds = "..."`), each optional
@@ -45,9 +48,13 @@
 #                 optional: `deeds` (deed id = worth) added to its side's base table (good the
 #                 goodly side's, evil the wicked's; unaligned or no side, no base), the same key
 #                 replacing the base's worth and 0 cancelling it; `kills` (`tags`: tag = worth,
-#                 `while`: status id = worth for a hostile kill under it), merged the same way.
-#                 A faith with no side and no table notices nothing (the Frogs Beyond); an empty
-#                 one gives it a score that only prayer moves (the Big Ones)
+#                 `while`: status id = worth for a hostile kill under it), merged the same way;
+#                 `offerings` (rows `{ class = "...", worth = 100 }` or `{ object = "..." }`:
+#                 what its god takes on its altar, ../piety.toml `[sacrifice]`), merged over its
+#                 side's rows by `class` or `object`, 0 cancelling.
+#                 A faith with no side and no table notices nothing (the Frogs Beyond); one with
+#                 no deeds gives it a score that only prayer, worship, and offerings move (the
+#                 Big Ones)
 # [faith.piety.words]  its own line for each standing (`chosen`, `exalted`, `blessed`,
 #                 `favoured`, `heard`, `unheard`, `shunned`), each optional: said when the
 #                 standing is reached, and on Pray in the abilities menu while it is not

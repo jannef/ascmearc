@@ -16,11 +16,12 @@ one (`world/faith/altar.rs`, `docs/dev/faith.md` "Praying at an altar" and "Here
 
 | Module | What it holds |
 |---|---|
-| `content/prayer.rs` | `PrayerRules` (`Content::prayer()`), parsed from `data/prayer.toml`: `strain`, `decay`, `patience` (`asks_too_much`), `price` (`Price { least, percent }`, `Price::at(piety)`), `place` (`PrayerPlace { own }`), `wrath` (`WrathTiers { moderate, great }`, `tier(strain)`), the `release` statuses, `heresy_strain`, `favour` (`Favour`: `standing`, `uses`, `answers`, `all`, `title`, `description`; `band(standing)`, the lowest for a standing not answered; `held(standing) -> Prayer`: the uses of the band and every band below, its `answers` and `all`, `answers_to`), each face's `pray`/`nothing`/`unheard`/`stranger`/`weary`/`heresy`/`taken`/`near`/`forsake`/`tired`/`worship`/`worship_full`/`worship_today`/`worship_here` lines, and the uses in priority order with their words; `PrayerUse` (the closed list: disease, poison, wounds, release, mana, hunger, restoration, curse, identify), `Face`, `Faced`, `Standing` (`answers`: heard or better); `check_wrath`, after the outcome tables (`DIVINE_WRATH`, `Content::divine_wrath()`). Optional: without the file every prayer is refused. |
-| `content/faith.rs` | A faith's `face`, `answers`, `listens` (`FaithDef::hears_anywhere`), and its own words: `FaithWords` (`[faith.words]`: `pray`, `nothing`, `unheard`, `stranger`, `weary`, `heresy`, `taken`, `near`, `forsake`, `tired`, `worship`, `worship_full`, `worship_today`, `worship_here`, `silent`) and `uses` (`[faith.use]`) |
+| `content/prayer.rs` | `PrayerRules` (`Content::prayer()`), parsed from `data/prayer.toml`: `strain`, `decay`, `patience` (`asks_too_much`), `price` (`Price { least, percent }`, `Price::at(piety)`), `place` (`PrayerPlace { own }`), `wrath` (`WrathTiers { moderate, great }`, `tier(strain)`), the `release` statuses, `heresy_strain`, `favour` (`Favour`: `standing`, `uses`, `answers`, `all`, `title`, `description`; `band(standing)`, the lowest for a standing not answered; `held(standing) -> Prayer`: the uses of the band and every band below, its `answers` and `all`, `answers_to`), each face's `pray`/`nothing`/`unheard`/`stranger`/`weary`/`heresy`/`taken`/`near`/`forsake`/`tired`/`worship`/`worship_full`/`worship_today`/`worship_here`/`sacrifice`/`sacrifice_great`/`spurned`/`offerings_here` lines, and the uses in priority order with their words; `PrayerUse` (the closed list: disease, poison, wounds, release, mana, hunger, restoration, curse, identify), `Face`, `Faced`, `Standing` (`answers`: heard or better); `check_wrath`, after the outcome tables (`DIVINE_WRATH`, `Content::divine_wrath()`). Optional: without the file every prayer is refused. |
+| `content/faith.rs` | A faith's `face`, `answers`, `listens` (`FaithDef::hears_anywhere`), and its own words: `FaithWords` (`[faith.words]`: `pray`, `nothing`, `unheard`, `stranger`, `weary`, `heresy`, `taken`, `near`, `forsake`, `tired`, `worship`, `worship_full`, `worship_today`, `worship_here`, `sacrifice`, `sacrifice_great`, `spurned`, `offerings_here`, `silent`) and `uses` (`[faith.use]`) |
 | `ability.rs` | `Ability::Pray`, `Source::Faith` (the Faith group, between Class and Spells): had while the game has faiths; `unavailable` greys it without a faith (`Unavailable::Faithless`) or with one that does not hear anywhere (`Unanswered`, said in the faith's `silent` words), besides what blocks a cast. |
 | `world/faith/pray.rs` | `Strain` (saved in `Progress::prayer`), `Actor::prayer_face`, `held_prayer(content, actor, piety)` (the band of favour of the standing with the actor's faith, wherever it is heard), `prayer_title` (the band's title by the face, and the band; `None` for a faith that does not hear anywhere), `World::pray_action` (`Action::Pray`: the altar on or beside, else the prayer), `Hearer` (whose words, which face, whose standing is asked and whose regard pays, the place's percent of the price, whether the place takes worship) and `World::pray_to` (one prayer, `Prayed`), `prayer_price`, `World::strain_now`, `World::prayer_line`/`prayer_use_line` (the faith's words, else the face's), the problems (`ails`), the fixes (`answer_prayer`, which calls the dark face's twists), `World::prayer_state` (dev). |
 | `world/faith/worship.rs` | Worship (below): `Worshipped { at, count }` (saved in `Progress::worship`; `today(now)`, the count since the last dawn), `World::takes_worship(hearer)`, `World::worship(hearer)`. |
+| `world/faith/sacrifice.rs` | Sacrifice (below): `World::sacrifice(at, hearer)` (step 1 at an altar, before `pray_to`), `wanted` (a row matches; no unique, no quest object), `offerings_lie` (Pray's `offerings_here` clause, for the perception). |
 | `world/faith/wrath.rs` | Divine wrath, the one source of divine punishment: `Trigger` (`Weary`, keyed `weary`; `Rite`, keyed `rite`, the rite's priced rows, `docs/dev/faith.md` "The rite") and `World::divine_wrath(trigger, line, events)` (below). |
 | `world/faith/standing.rs` | The seam: `World::standing(faith) -> Standing` (below). |
 | `world/faith/piety.rs` | `World::piety_score(faith)` and `World::pay_piety(faith, price)`: the price taken as a deed's worth is (`docs/dev/piety.md`). |
@@ -166,6 +167,33 @@ Pray's description beside an altar of the player's side ends with `worship_here`
 (`PerceptionView::pray_place`): the standing is felt. Whether something ails them is not asked
 there, since the curse use reads what the player may not know.
 
+## Sacrifice (`world/faith/sacrifice.rs`)
+
+K2 of `docs/design/sacrifice.md` (§2.1 step 1, §2.2; #2207). `pray_at_altar` builds the
+`Hearer` of an `Own` or `Plain` living altar (after `living_refusal`), then asks
+`World::sacrifice(at, hearer)` before `pray_to`: so the design's step 1 comes before the prayer
+and the worship as built, at any standing and whatever ails the player. Communion's prayer
+(`World::prayer`, away from an altar), heresy, and the gamble never reach it, and touch nothing
+on the altar. Each stack on the altar's cell (`LevelState::objects_at`) is **wanted** when the faith
+asked has a table (`PietyRules::table`) whose `Offerings::worth` matches it (its object's row,
+else its class's, never a corpse by its class) with a worth above 0, and it is neither
+`Stack::is_unique` nor among `World::quest_objects` (the item-damage guard's set: no softlocking
+the win). Nothing wanted: `None`, and the prayer or worship goes ahead with the pile untouched.
+Else, a cast's time: the wanted stacks leave the pile (`LevelState::set_pile`, the rest in order), the
+worth summed as `SacrificeRules::worth` (hundredths of a gold coin: a `coins` coin at its rate,
+rounded down per stack, anything else `Stack::value` × 100) times the row's percent, and
+`SacrificeRules::piety` (a point per `gold`, rounded down, at most `normal`) added through
+`please_god` (so stopped at the range and a band crossed says its note); the strain eased by
+`eased` (`ease` percent of the nominal gain, even where the range stopped it) through
+`ease_strain`. The lines: `sacrifice`, or `sacrifice_great` from `great` piety; then `spurned` if
+anything was left. No price, no strain added, no wrath, no draw, no alignment, nothing
+identified. `Stack::value` prices a copper coin at 0 (its object's `value`: junk to shops), so
+`[sacrifice] coins` gives the face value of coins other than the gold coin (10 copper to a gold).
+
+Pray's description beside an altar of the player's side ends with `offerings_here` in place of
+`near` and `worship_here` while the pile as the player knows it (`PerceptionView::objects`)
+holds something wanted (`offerings_lie`, the quests read from the perception's `quests`).
+
 ## Communion with the dark
 
 `FaithEffect::Communion` → `FaithMods::communion`. `World::communes(id)`: the actor holds it and
@@ -234,7 +262,10 @@ by tier: its chance in its tier, what it does, its lines; each row anchored `wra
 row anchors as `prayer-ID` (`text::Term::PrayerUse`). The worked example "a priest's first
 prayers" is `xtask/src/wiki/examples.rs::prayer_a_priests_first_prayers`. Worship's numbers
 are `wiki/src/piety.md`'s `piety-worship` (`xtask/src/wiki/piety.rs::piety_worship`), its
-example "a warrior who worships" `examples.rs::piety_a_warrior_who_worships`. The balance probe
+example "a warrior who worships" `examples.rs::piety_a_warrior_who_worships`. The offerings are
+`wiki/src/altars-forges-springs.md`'s `offerings` (every god's merged rows by share) and
+`offerings-rates` (`[sacrifice]`), from `xtask/src/wiki/offerings.rs`, its example "a dwarf's
+offering" `examples.rs::altars_a_dwarfs_offering`. The balance probe
 leaves the prayer out: it has no roll, and it follows the standing, not the level.
 
 ## Tests
@@ -264,7 +295,13 @@ Ebbing in a draining one; worship in communion and not outside it.
 strain, in each face's words; an ailment the standing mends is the prayer; the cap (at 99, at
 100 and above, the hint); once a day and again after the dawn; worship for an Unheard god with an
 ailment and from −1000; nothing changed away from an altar, at the other side's or an old one;
-the Big Ones at both sides' altars; Pray's `worship_here`; the day saved. `world/faith/altar_tests.rs`: the half price at an altar of one's
+the Big Ones at both sides' altars; Pray's `worship_here`; the day saved.
+`world/faith/sacrifice_tests.rs`: gold at face value and the glad line, copper at its rate (a
+shop's 0), the offering before an ailment and the worship, a class row at a stack's value and a
+faith's row over its side's, unwanted things left (only them: the worship), a unique and a
+quest's object never taken, the strain eased and stopped at 0, piety at 1000, an Unheard god
+taking it, nothing at the other side's or an old altar, the Big Ones at both, Pray's
+`offerings_here`, save. `world/faith/altar_tests.rs`: the half price at an altar of one's
 side, a home altar too. `content/prayer.rs`: every number of the file, the price's least or
 percent, the tiers by strain, every wrath row loaded and none touching an altar, a bad file and
 a bad wrath table refused, the rite's standing (`[rite]`, answered where a prayer is),

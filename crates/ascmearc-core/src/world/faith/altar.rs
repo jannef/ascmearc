@@ -15,6 +15,8 @@
 //!   at the place's share of the price (`prayer.toml`'s `[place] own`, [`Content::altar_price`]).
 //! - **Plain** (a faith of no side, the Big Ones, at any living altar): the prayer to their own
 //!   god in the altar's face, its standing asked, at the whole price.
+//! - **Sacrifice** (`sacrifice.rs`): at an own or a plain altar, first of all, while something
+//!   the god takes lies on the altar: the offering, not the prayer.
 //! - **Worship** (`worship.rs`): at an own or a plain altar, a prayer with nothing to answer, or
 //!   one the god does not hear, is worship.
 //! - **Heresy** (an altar of the other side): `heresy.rs`, whatever the standing and whatever
@@ -100,6 +102,9 @@ impl World {
             }
             Relation::Gamble => return Spent::Nothing,
         };
+        if let Some(spent) = self.sacrifice(at, &hearer) {
+            return spent;
+        }
         self.pray_to(hearer, events).0
     }
 }

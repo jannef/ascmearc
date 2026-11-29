@@ -153,6 +153,15 @@ pub struct FaceWords {
     /// Pray's clause beside a living altar of the player's side, in place of `near`, while their
     /// god does not hear them: a prayer there is worship.
     pub worship_here: String,
+    /// Said for an offering taken (`world/faith/sacrifice.rs`).
+    pub sacrifice: String,
+    /// Said in place of `sacrifice` for one that buys `[sacrifice] great` piety or more.
+    pub sacrifice_great: String,
+    /// Said after it while things the god does not want are left lying.
+    pub spurned: String,
+    /// Pray's clause beside a living altar of the player's side, in place of `near` and
+    /// `worship_here`, while something their god takes lies on it: a prayer there is a sacrifice.
+    pub offerings_here: String,
 }
 
 /// What an answered prayer costs (`price`): `least`, or `percent` of the piety the prayer finds,

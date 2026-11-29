@@ -527,6 +527,13 @@ fn class_lines(content: &Content, add: &mut impl FnMut(String, &str)) {
             add(prayer_words(face, "worship_full"), &words.worship_full);
             add(prayer_words(face, "worship_today"), &words.worship_today);
             add(prayer_words(face, "worship_here"), &words.worship_here);
+            add(prayer_words(face, "sacrifice"), &words.sacrifice);
+            add(
+                prayer_words(face, "sacrifice_great"),
+                &words.sacrifice_great,
+            );
+            add(prayer_words(face, "spurned"), &words.spurned);
+            add(prayer_words(face, "offerings_here"), &words.offerings_here);
         }
         for def in &rules.uses {
             for face in [super::Face::Holy, super::Face::Dark] {

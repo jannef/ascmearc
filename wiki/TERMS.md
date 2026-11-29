@@ -246,6 +246,7 @@ above.
 | What pleases a god, the deeds of each faith | `piety.md#what-pleases-your-god` |
 | Where a god's opinion starts; nothing fades with time | `piety.md#where-you-start` |
 | Worship: praying at your own altar with nothing to ask | `piety.md#worship` |
+| Offerings, sacrifice: things laid on your own altar | `altars-forges-springs.md#offerings` |
 | The dark powers' twists (Mutter, Whisper, Invocation, Rite, Pact) | `prayer.md#the-dark-powers-answers` |
 | Communion with the dark | `class-priest.md#talent-communion`, `prayer.md#communion-and-sanctuary` |
 | Defiled ground (Defile cursing the ground) | `cursed-and-hallowed.md#defiled-ground` |

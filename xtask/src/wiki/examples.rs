@@ -712,6 +712,40 @@ fn piety_a_warrior_who_worships() {
 }
 
 #[test]
+fn altars_a_dwarfs_offering() {
+    use ascmearc_core::object::Stack;
+    let content = content();
+    let block = example("altars-forges-springs.md", "a dwarf's offering");
+    let rules = content.piety().expect("piety.toml");
+    let sacrifice = rules.sacrifice.as_ref().expect("[sacrifice]");
+    let spark = rules.table(content.faiths().id("spark").expect("the Spark"));
+    let offerings = &spark.expect("a table").offerings;
+    let object = |id: &str| content.object_id(id).expect(id);
+    let sword = Stack::new(object("long_sword"), 1);
+    let copper = Stack::new(object("copper_coin"), 300);
+    let rings = content.item_class_id("rings").expect("rings");
+    let ring = (content.object_defs().iter().position(|o| o.class == rings))
+        .map(|i| Stack::new(ascmearc_core::content::ObjectId(i as u16), 1))
+        .expect("a ring");
+    assert_eq!(offerings.worth(&content, &ring), None, "the ring is left");
+    let gold = |s: &Stack| sacrifice.worth(&content, s) / 100;
+    let worth: u64 = [&sword, &copper]
+        .iter()
+        .map(|s| {
+            sacrifice.worth(&content, s) * u64::from(offerings.worth(&content, s).expect("taken"))
+        })
+        .sum();
+    let piety = sacrifice.piety(worth, rules.normal);
+    says(&block, &format!("the sword, worth {} gold", gold(&sword)));
+    says(&block, &format!("the coins, worth {}", gold(&copper)));
+    says(
+        &block,
+        &format!("The {} gold buys {piety} piety", worth / 10_000),
+    );
+    says(&block, &format!("eases {} strain", sacrifice.eased(piety)));
+}
+
+#[test]
 fn prayer_a_priests_first_prayers() {
     use ascmearc_core::content::Standing;
     let content = content();

@@ -64,6 +64,44 @@ wins back a little of your god's regard, once a day.
 Praying at your own altar never spends it, and never moves your
 [alignment](alignment.md#what-moves-you).
 
+### Offerings
+
+Drop things on an altar of your own kind and pray there: your god takes what it wants, and its
+opinion of you rises. Every god takes coin. Each takes other things too, its own.
+
+While something your god takes lies on the altar, Pray there is the offering, not a prayer and
+not [worship](piety.md#worship). It comes first even when something ails you: pray again to ask.
+Pray in the menu says "Offerings lie on the altar." It works at any
+[standing](piety.md#your-standing), even when your god has gone silent.
+
+What your god does not want stays where it lies ("Some of it lies untouched."). So does a
+unique, and anything a quest asks for: no god takes those. If nothing on the altar is wanted,
+the prayer or the worship goes ahead and nothing is touched.
+
+The offering counts for what its things are worth in gold, as a shop values them before its
+markup. Magic adds nothing, and nothing is identified by the taking. Each thing counts for a share
+of its worth, by what your god thinks of it:
+
+{{#include generated/offerings.md}}
+
+What the offering buys:
+
+{{#include generated/offerings-rates.md}}
+
+The piety is rounded down, and never goes past 1000. The strain eased never goes below 0. A big
+enough offering is taken gladly ("Your offering is taken, gladly."). An offering takes the time
+of a prayer. It costs nothing, adds no [strain](prayer.md#strain), and never brings
+[divine wrath](prayer.md#divine-wrath).
+
+> **Example: a dwarf's offering.** A dwarf of the Spark lays a long sword, 300 copper coins, and
+> a ring on a hallowed altar. The Spark takes the sword, worth 80 gold, and the coins, worth 30.
+> The 110 gold buys 11 piety and eases 11 strain. The ring lies untouched.
+
+The Big Ones take their offerings at any living altar, hallowed or unhallowed. They have no side,
+so they take only their own: coins and food. Nothing is taken at the other kind's altar or an
+old one, and a dark priest's [communion](class-priest.md#talent-communion) has no stone to lay
+things on.
+
 ### Heresy: the other side's altar
 
 To pray at an altar of the other kind is to betray your god: a goodly faith's follower at an

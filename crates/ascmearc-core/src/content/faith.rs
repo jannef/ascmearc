@@ -133,6 +133,18 @@ pub struct FaithWords {
     /// Pray's clause beside its side's altar while it does not hear the player.
     #[serde(default)]
     pub worship_here: Option<String>,
+    /// Said for an offering taken at its altar.
+    #[serde(default)]
+    pub sacrifice: Option<String>,
+    /// Said in place of `sacrifice` for an offering taken gladly.
+    #[serde(default)]
+    pub sacrifice_great: Option<String>,
+    /// Said after it while things it does not want are left lying.
+    #[serde(default)]
+    pub spurned: Option<String>,
+    /// Pray's clause at its side's altar while something it takes lies there.
+    #[serde(default)]
+    pub offerings_here: Option<String>,
     /// Why the abilities menu greys Pray where its god answers nothing (a clause, "the Frogs do
     /// not answer"): only a faith that answers nothing or listens only at an altar says it.
     #[serde(default)]
@@ -142,7 +154,7 @@ pub struct FaithWords {
 impl FaithWords {
     /// The line `field` (`pray`, `nothing`, `unheard`, `stranger`, `weary`, `heresy`, `taken`,
     /// `near`, `forsake`, `tired`, `worship`, `worship_full`, `worship_today`, `worship_here`,
-    /// `silent`), if it says one.
+    /// `sacrifice`, `sacrifice_great`, `spurned`, `offerings_here`, `silent`), if it says one.
     pub fn get(&self, field: &str) -> Option<&str> {
         match field {
             "pray" => self.pray.as_deref(),
@@ -159,6 +171,10 @@ impl FaithWords {
             "worship_full" => self.worship_full.as_deref(),
             "worship_today" => self.worship_today.as_deref(),
             "worship_here" => self.worship_here.as_deref(),
+            "sacrifice" => self.sacrifice.as_deref(),
+            "sacrifice_great" => self.sacrifice_great.as_deref(),
+            "spurned" => self.spurned.as_deref(),
+            "offerings_here" => self.offerings_here.as_deref(),
             "silent" => self.silent.as_deref(),
             _ => None,
         }
@@ -181,6 +197,10 @@ impl FaithWords {
             "worship_full",
             "worship_today",
             "worship_here",
+            "sacrifice",
+            "sacrifice_great",
+            "spurned",
+            "offerings_here",
             "silent",
         ]
         .into_iter()

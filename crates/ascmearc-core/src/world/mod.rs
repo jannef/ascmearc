@@ -199,6 +199,7 @@ pub use faith::piety::PietyRow;
 pub(crate) use faith::piety::{pray_clause, standing_of};
 pub use faith::pray::PrayerState;
 pub(crate) use faith::pray::prayer_title;
+pub(crate) use faith::sacrifice::offerings_lie;
 pub use fixtures::curse::{Rising, rise_candidates, rises_as};
 pub use fixtures::graveyard::Fallen;
 pub use fixtures::mirrors::Image;

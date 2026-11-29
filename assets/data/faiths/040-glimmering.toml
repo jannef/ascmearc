@@ -14,6 +14,7 @@ unheard = "You turn a stone to the light, but it stays dull."
 # Making, and the stone made to shine.
 [faith.piety]
 deeds = { gem_cut = 3, gem_set = 3, crafted = 2 }
+offerings = [{ class = "gems", worth = 150 }, { class = "rings" }, { class = "amulets" }]
 
 [faith.piety.words]
 favoured = "The stone glimmers for you."

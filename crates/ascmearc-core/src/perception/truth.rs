@@ -880,6 +880,11 @@ impl<'a> PerceptionView<'a> {
     /// the first beside them in compass order (`world/faith/altar.rs`), and what a prayer there
     /// is. They see its kind and know their faith.
     fn prayer_altar(&self) -> Option<AltarPrayer> {
+        self.prayer_altar_at().map(|(_, a)| a)
+    }
+
+    /// [`PerceptionView::prayer_altar`] with where the altar is.
+    fn prayer_altar_at(&self) -> Option<(Pos, AltarPrayer)> {
         let here = self.player.pos;
         let spent = self.content.altars().spent;
         (std::iter::once(here).chain(crate::geom::Dir::ALL.iter().map(|&d| here.step(d)))).find_map(
@@ -889,13 +894,12 @@ impl<'a> PerceptionView<'a> {
                     CellView::Visible(t) | CellView::Remembered(t) => t,
                     CellView::Unknown => return None,
                 };
-                Some(
-                    match self.content.altar_relation(self.player.faith, &altar) {
-                        _ if Some(terrain) == spent => AltarPrayer::Spent,
-                        crate::content::Relation::Gamble => AltarPrayer::Gamble,
-                        relation => AltarPrayer::Living(relation),
-                    },
-                )
+                let prayer = match self.content.altar_relation(self.player.faith, &altar) {
+                    _ if Some(terrain) == spent => AltarPrayer::Spent,
+                    crate::content::Relation::Gamble => AltarPrayer::Gamble,
+                    relation => AltarPrayer::Living(relation),
+                };
+                Some((p, prayer))
             },
         )
     }
@@ -1409,13 +1413,19 @@ impl<'a> PerceptionView<'a> {
     /// "Your god is near here.", at one of the other side the warning ("This is not your god's
     /// altar. To pray here is to forsake your god.", `world/faith/heresy.rs`); their faith's own
     /// words, else its face's; at one of their side, while their god does not hear them, what a
-    /// prayer there is ("You may worship here.", `worship_here`). `None` elsewhere. A
-    /// description, never a prompt; the menu
+    /// prayer there is ("You may worship here.", `worship_here`), and before that, while they
+    /// know something their god takes to lie on it, that a prayer there is a sacrifice
+    /// ("Offerings lie on the altar.", `offerings_here`, `world/faith/sacrifice.rs`). `None`
+    /// elsewhere. A description, never a prompt; the menu
     /// shows the warning in place of the band's description ([`PerceptionView::pray_description`]).
     pub fn pray_place(&self) -> Option<crate::lang::Msg> {
         use crate::content::{Relation, data_line};
         let faith = self.player.faith?;
-        let field = match self.prayer_altar()? {
+        let (at, prayer) = self.prayer_altar_at()?;
+        let offered =
+            || crate::world::offerings_lie(self.content, self.quests, faith, self.objects(at));
+        let field = match prayer {
+            AltarPrayer::Living(Relation::Own) if offered() => "offerings_here",
             AltarPrayer::Living(Relation::Own) if self.worships_here(faith) => "worship_here",
             AltarPrayer::Living(Relation::Own) => "near",
             AltarPrayer::Living(Relation::Heresy) => "forsake",
