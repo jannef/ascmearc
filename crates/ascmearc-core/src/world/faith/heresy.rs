@@ -24,7 +24,6 @@ use crate::action::Event;
 use crate::content::{ActionKind, Altar, Content, FaithId};
 use crate::piety::Piety;
 use crate::world::character::alignment::Deed;
-use crate::world::faith::pray::Strain;
 use crate::world::{Spent, World};
 
 impl World {
@@ -44,12 +43,7 @@ impl World {
             }
         }
         if let Some(rules) = content.prayer() {
-            let found = self.strain_now();
-            self.state.progress.prayer = Some(Strain {
-                value: found.saturating_add(rules.heresy_strain),
-                at: self.state.time,
-                pace: self.strain_pace(),
-            });
+            self.raise_strain(rules.heresy_strain);
         }
         if let Some(deed) = Deed::prayed(altar.side) {
             self.player_did(deed);

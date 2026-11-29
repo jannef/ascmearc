@@ -95,14 +95,16 @@ wear it. Neither ever takes the strain below nothing.
 
 ## Divine wrath
 
-When a god is angered, it rolls one table, and nothing else punishes in a god's name. Today
-two things anger a god: a prayer that asked too much (see [Strain](#strain)), and every prayer
+When a god is angered, it rolls one table, and nothing else punishes in a god's name. Three
+things anger a god today: a prayer that asked too much (see [Strain](#strain)), every prayer
 at the other side's altar (see
-[Heresy](altars-forges-springs.md#heresy-the-other-sides-altar)). Your god's words come first
-("You have asked too much.", "Your god sees where you kneel."), then one outcome falls on you
-where you stand.
+[Heresy](altars-forges-springs.md#heresy-the-other-sides-altar)), and a priest's rite on an
+old altar or an altar of the other side (see
+[the rite](altars-forges-springs.md#giving-an-altar-to-your-faith)). The god's words come
+first ("You have asked too much.", "Your god sees where you kneel."), then one outcome falls on
+you where you stand.
 
-The strain after the prayer picks how angry your god is: minor, moderate, or great (the table
+The strain after the prayer or the rite picks how angry your god is: minor, moderate, or great (the table
 above gives the strain for each). Then one outcome of that tier is drawn, by the
 chances below. Wrath always lands: there is no "nothing" outcome.
 

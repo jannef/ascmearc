@@ -170,19 +170,40 @@ moment, costs no mana, and nothing happens. Your alignment does not matter.
 Which altars a rite takes:
 
 - **A spent altar**, whatever it was. It wakes as your god's.
-- **An old altar.** It becomes your god's.
 - **An altar of your own side**, of another church or of none. All good gods are one, and all
   dark gods are one, so this costs nothing more and moves nothing: no deed, no anger. A church's
   home altar stays a home altar.
+- **An old altar that still answers.** It always becomes your god's, but what lived in it
+  answers once: one roll of [divine wrath](prayer.md#divine-wrath).
+- **An altar of the other side**, a church's home altar too. This is an attempt, and it may
+  fail. Won, the altar is your god's and is no one's home any more; lost, it stands as it was,
+  and the mana and the minute are gone. Either way its god strikes back with one roll of divine
+  wrath.
 
-Your own church's altar has nothing to take, and an altar of the other side cannot be taken.
-The rite is refused there, and costs nothing.
+Your own church's altar has nothing to take: the rite is refused there, and costs nothing.
+
+The last two ask first ("This altar has a god, and it is not yours."), and say so when the
+heavens are already stirred against you or when a town will hold it against you. Each adds to
+your [strain](prayer.md#strain) before the wrath is rolled, so the wrath is the worse the more
+you have prayed or worked such rites of late, and your next prayers find the strain it left:
+
+{{#include generated/rite-price.md}}
+
+### The town turns on you
+
+No altar is safe because it stands in a town: what protects it is the town. Try the rite on an
+altar of the other side in Cēaptūn or Gimmwīc, won or lost, and the town turns on you ("Cēaptūn
+will not forgive this."). Everyone there who is not your own (your allies, what you summoned, a
+servant of yours) becomes hostile, every shop there stops trading, and anyone who comes there
+later is hostile too. Taking a spent altar, an old altar, or an altar of your own side turns no
+one.
 
 When it is done, the altar is your church's ("The altar is the Mynster's now."). It glows in your
 church's colour. From then on it is [your own altar](#an-altar-of-your-own-kind), and every faith
 of its side treats it as theirs. It is never a gamble again.
 
-Waking a spent altar or taking an old one is a deed: good by Consecrate, evil by Defile (see
+Waking a spent altar, taking an old one, or winning one from the other side is a deed: good by
+Consecrate, evil by Defile (see
 [Alignment](alignment.md#what-moves-you)). The gods of its side are pleased, and the gods of the
 other side are not (see [What pleases your god](piety.md#what-pleases-your-god)).
 

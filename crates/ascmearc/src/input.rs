@@ -34,7 +34,9 @@ use crate::settings::Settings;
 pub use crate::settings::bindings::{Bindings, Context, KeyBinding, KeyCommand};
 use crate::settings::fixed::{self, AimKey};
 use crate::settings::mods::{self, Mods};
-use crate::ui::step_dialogs::{burst_dialog, sale_dialog, step_dialog, step_screen, treat_dialog};
+use crate::ui::step_dialogs::{
+    burst_dialog, rite_dialog, sale_dialog, step_dialog, step_screen, treat_dialog,
+};
 use crate::ui::{
     Aim, AimKind, DevOverlays, Dialog, IdentifyBy, LastTarget, MenuChoice, ObjectList, Press,
     ScreenAction, ScreenName, Screens,
@@ -354,6 +356,10 @@ impl Gameplay<'_> {
                 return ObjectList::screen_of(list).map(ScreenAction::Open);
             }
             (true, ability::Aim::Nothing) => {
+                // The rite on a priced altar asks first (`rite_dialog`).
+                if let Some(dialog) = rite_dialog(&game.world.perception(), ability) {
+                    return Some(dialog.into());
+                }
                 if let Some(action) = ability.action(&content, None) {
                     self.actions.write(PlayerAction(action));
                 }

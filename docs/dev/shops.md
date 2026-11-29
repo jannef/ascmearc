@@ -62,7 +62,8 @@ from `world/skills/steal.rs` (a keeper that catches the player stealing, `docs/d
 it does not notice takes its purse and leaves the shop open), `keeper_died` from
 `creature_dies`, `may_loose` in `shoot.rs` (unpaid goods are not shot or thrown). An outraged
 keeper gets the `outraged` faction as its `faction_override`, so the AI and stance need nothing
-new. Keepers are NPCs: `budge = "off_post"` (no swapping at the post), one-liners in
+new. A whole town's shops and folk are outraged the same way by the rite
+(`world/people/town_outrage.rs`, `docs/dev/faith.md` "The rite"). Keepers are NPCs: `budge = "off_post"` (no swapping at the post), one-liners in
 `data/dialogue.toml`, and `World::called` names them by their shop ("Grimbold says: ...").
 **Magic's worth** (#1709): `Stack::worth` is each one's value as made (parts, then
 `Worked::made`, an anvil's grade), then `MagicWorth::add` (`content/magic_worth.rs`,

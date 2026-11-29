@@ -799,6 +799,8 @@ pub(in crate::world) fn make_creature(
         stack.draw_wand_rung(content, &mut rng);
     }
     state.actors.insert(actor_id, actor);
+    // On a town's level that the player turned, it is against them too (`town_outrage.rs`).
+    crate::world::people::town_outrage::join_if_outraged(state, content, actor_id, spawn.faction);
     actor_id
 }
 
