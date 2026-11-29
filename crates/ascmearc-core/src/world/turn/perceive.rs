@@ -113,6 +113,21 @@ impl World {
         self.first_sight();
     }
 
+    /// A long action's `end`, done after its last turn was perceived (a prayer answered and its
+    /// altar spent, a fungus picked bare, an outcome's blast): then perceived, so the snapshot
+    /// shows what it changed at once, not a turn later (#2213). Only the end's own events are
+    /// perceived and added to `events`: the last turn's were perceived and said with it.
+    pub(in crate::world) fn end_seen(
+        &mut self,
+        events: &mut Vec<Event>,
+        end: impl FnOnce(&mut Self, &mut Vec<Event>),
+    ) {
+        let mut ended = Vec::new();
+        end(self, &mut ended);
+        self.perceive(&mut ended);
+        events.append(&mut ended);
+    }
+
     /// Keeps the events the player perceived (dropping the rest) and returns the messages for
     /// the attacks, traps, deaths, status effects, diseases, and walls giving way among them,
     /// each with whether it stops a rest. A creature's attack is said if the player saw the

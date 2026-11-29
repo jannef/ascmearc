@@ -71,7 +71,9 @@ impl World {
         );
         match ended {
             Ended::Died => {}
-            _ if self.state.time >= until => self.drunk(draught.spring, events),
+            _ if self.state.time >= until => {
+                self.end_seen(events, |w, e| w.drunk(draught.spring, e));
+            }
             Ended::Came(came) => {
                 let came = self.came_msg(came);
                 self.say(Msg::new(msg::fixtures::DRINK_BROKEN_BY).role("came", came));
