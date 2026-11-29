@@ -1,8 +1,8 @@
-//! The one Pray (`world/faith/pray.rs`; the prayer design §4, §5, the priest design §6.1, §7):
-//! the laity's Bede, each of the priest's uses at its level, the priority order, the answers a
-//! tier gives, the refusals, the price in piety and the standing that gates it, the strain and
-//! its pace, the face by faith, the faiths that answer nothing, and saves and replays. The wrath
-//! a prayer that asks too much brings: `wrath_tests.rs`.
+//! The one Pray (`world/faith/pray.rs`; the design `docs/design/prayer-streamlined.md`): each
+//! use at its standing, the priority order, the answers a band gives, the refusals, the price in
+//! piety and the standing that gates it, the strain and its pace, the face by faith, the faiths
+//! that answer nothing, and saves and replays. The bands' names, the curse and identify uses:
+//! `favour_tests.rs`. The wrath a prayer that asks too much brings: `wrath_tests.rs`.
 
 use super::pray::Strain;
 use crate::ability::Ability;
@@ -17,8 +17,9 @@ use crate::world::magic::caster_tests::{reach, world_with};
 use crate::world::*;
 
 /// A human priest of `level` (every score 14), Neutral, at full hit points and mana, Not
-/// hungry, with no strain, and devout (a piety of 1000: every prayer of a test is answered).
-fn priest(level: u8) -> World {
+/// hungry, with no strain, and devout (a piety of 1000, Chosen: every prayer of a test is
+/// answered, and answers everything; a test that wants less sets the piety).
+pub(super) fn priest(level: u8) -> World {
     let mut w = world_with(BUILTIN.clone(), "priest");
     if level > 1 {
         reach(&mut w, level);
@@ -42,12 +43,12 @@ fn strain(w: &World) -> Option<Strain> {
 }
 
 /// The player hurt to half their hit points.
-fn hurt(w: &mut World) {
+pub(super) fn hurt(w: &mut World) {
     let max = w.state.player().max_hp(w.content());
     w.player_mut().hp = max / 2;
 }
 
-fn full_hp(w: &World) -> bool {
+pub(super) fn full_hp(w: &World) -> bool {
     let me = w.state.player();
     me.hp == me.max_hp(w.content())
 }
@@ -158,7 +159,8 @@ fn nothing_to_pray_for_is_refused_free() {
     assert_eq!(last(&w), "You have nothing to pray for.");
     assert_eq!((w.state.turn, w.state.time), (turn, time));
     assert_eq!(strain(&w), None);
-    // Hungry at level 1: the hunger use is not theirs yet.
+    // Hungry and only Heard: the hunger use is Favoured's.
+    devout(&mut w, 49);
     hungry(&mut w);
     run(&mut w, "pray");
     assert!(last(&w).starts_with("You have nothing to pray for."));
@@ -166,24 +168,27 @@ fn nothing_to_pray_for_is_refused_free() {
 }
 
 #[test]
-fn each_use_comes_at_its_level() {
-    // Daily bread at 6: hungry, fed to Satiated; rotten food harmless (Purify's rule).
-    let mut w = priest(6);
+fn each_use_comes_at_its_standing() {
+    // Favoured: hungry, fed to Satiated.
+    let mut w = priest(1);
+    devout(&mut w, 100);
     hungry(&mut w);
     run(&mut w, "pray");
     assert_eq!(hunger(&w), crate::hunger::Hunger::Satiated);
     assert_eq!(last(&w), "You feel fed.");
-    assert!(w.state.player().talent_mods(w.content()).hunger.purify);
-    // Release at 18, not at 12.
-    let mut w = priest(12);
+    // Release at Blessed, not at Favoured.
+    let mut w = priest(1);
+    devout(&mut w, 149);
     run(&mut w, "afflict:webbed pray");
     assert_eq!(last(&w), "You have nothing to pray for.");
-    let mut w = priest(18);
+    let mut w = priest(1);
+    devout(&mut w, 200);
     run(&mut w, "afflict:webbed afflict:ill_wished pray");
     assert!(!has(&w, "webbed") && !has(&w, "ill_wished"));
     assert_eq!(last(&w), "You are released.");
-    // Restoration at 25: stat damage and drained points.
-    let mut w = priest(25);
+    // Restoration at Exalted: stat damage and drained points.
+    let mut w = priest(1);
+    devout(&mut w, 400);
     let content = w.content().clone();
     let me = w.player_mut();
     me.damage.take(crate::stats::Stat::Strength, 2, 14);
@@ -193,9 +198,13 @@ fn each_use_comes_at_its_level() {
     assert!(!me.damage.is_damaged());
     assert!(crate::world::turn::actor::undrained(&me.drained));
     assert_eq!(last(&w), "You feel whole again.");
-    // Mana at 32.
-    let mut w = priest(32);
+    // Mana at Exalted, not at Blessed.
+    let mut w = priest(1);
+    devout(&mut w, 349);
     w.player_mut().mana = 3;
+    run(&mut w, "pray");
+    assert_eq!(last(&w), "You have nothing to pray for.");
+    devout(&mut w, 400);
     run(&mut w, "pray");
     let me = w.state.player();
     assert_eq!(me.mana, me.max_mana(&content));
@@ -204,7 +213,9 @@ fn each_use_comes_at_its_level() {
 
 #[test]
 fn the_most_pressing_comes_first_one_answer_a_prayer() {
-    let mut w = priest(12);
+    // Blessed: one answer a prayer (the three prayers keep the priest Blessed).
+    let mut w = priest(1);
+    devout(&mut w, 300);
     hurt(&mut w);
     run(&mut w, "infect:the_shakes afflict:poisoned*3");
     // Brought to show at once.
@@ -229,7 +240,8 @@ fn the_most_pressing_comes_first_one_answer_a_prayer() {
 
 #[test]
 fn a_brewing_disease_alone_is_nothing_and_goes_with_a_shown_one() {
-    let mut w = priest(12);
+    let mut w = priest(1);
+    devout(&mut w, 300);
     run(&mut w, "infect:the_shakes");
     run(&mut w, "pray");
     assert_eq!(last(&w), "You have nothing to pray for.");
@@ -248,8 +260,9 @@ fn a_brewing_disease_alone_is_nothing_and_goes_with_a_shown_one() {
 }
 
 #[test]
-fn benediction_answers_two_and_miracle_all_and_every_pool() {
-    let mut w = priest(40);
+fn exalted_answers_two_and_chosen_all_and_every_pool() {
+    let mut w = priest(1);
+    devout(&mut w, 400);
     hurt(&mut w);
     run(&mut w, "afflict:poisoned afflict:ill_wished");
     w.player_mut().mana = 1;
@@ -257,7 +270,8 @@ fn benediction_answers_two_and_miracle_all_and_every_pool() {
     assert!(!has(&w, "poisoned") && full_hp(&w), "poison, then wounds");
     assert!(has(&w, "ill_wished"), "not a third");
     assert!(w.state.player().mana < 5, "nor a fourth");
-    let mut w = priest(60);
+    let mut w = priest(1);
+    devout(&mut w, 700);
     hurt(&mut w);
     hungry(&mut w);
     run(&mut w, "afflict:poisoned afflict:webbed");
@@ -355,7 +369,7 @@ fn three_quick_prayers_are_answered_without_a_draw_and_then_the_god_is_tired() {
 }
 
 /// The player's Pray row in the `abilities` dump.
-fn pray_row(w: &World) -> String {
+pub(super) fn pray_row(w: &World) -> String {
     (dump::layer_rows(w, Layer::Abilities).into_iter())
         .find(|r| r.contains(" (faith): "))
         .unwrap_or_default()
@@ -376,8 +390,9 @@ fn profess(w: &mut World, id: &str) {
 
 #[test]
 fn the_faith_picks_the_face_and_its_titles() {
-    // A Callous sister of the Mynster is still the Light's, and heard.
+    // A Callous sister of the Mynster is still the Light's, and heard (Favoured: the Orison).
     let mut w = priest(1);
+    devout(&mut w, 100);
     assert!(
         pray_row(&w).starts_with("Orison (faith)"),
         "{}",
@@ -396,7 +411,7 @@ fn the_faith_picks_the_face_and_its_titles() {
     // own).
     let mut w = priest(1);
     profess(&mut w, "dark");
-    devout(&mut w, 1000);
+    devout(&mut w, 100);
     w.player_mut().alignment = Some(Score::new(300));
     assert!(
         pray_row(&w).starts_with("Whisper (faith)"),
@@ -411,8 +426,9 @@ fn the_faith_picks_the_face_and_its_titles() {
         "{lines:?}"
     );
     assert_eq!(last(&w), "Your wounds close, cold to the touch.");
-    let mut w = priest(12);
+    let mut w = priest(1);
     profess(&mut w, "dark");
+    devout(&mut w, 150);
     assert!(
         pray_row(&w).starts_with("Invocation (faith)"),
         "{}",
@@ -466,28 +482,40 @@ fn a_god_that_does_not_hear_the_player_is_silent() {
 }
 
 #[test]
-fn everyone_with_a_faith_prays_the_laitys_bede() {
+fn everyone_prays_alike_by_their_standing() {
     let mut w = world_with(BUILTIN.clone(), "warrior");
-    devout(&mut w, 1000);
+    devout(&mut w, 0);
     let content = w.content().clone();
     w.player_mut().alignment = Some(Score::new(0));
     w.player_mut().hp = w.state.player().max_hp(&content);
     assert!(Ability::Pray.had_by(w.state.player(), &content));
     assert!(pray_row(&w).starts_with("Bede (faith)"), "{}", pray_row(&w));
-    // Poisoned and unhurt: poison is not the laity's to ask, so nothing is spent.
+    // Poisoned and unhurt: poison is Favoured's, so nothing is spent.
     run(&mut w, "afflict:poisoned");
     let turn = w.state.turn;
     run(&mut w, "pray");
     assert_eq!(last(&w), "You have nothing to pray for.");
     assert_eq!(w.state.turn, turn);
-    // Hurt: the wounds close, at the same strain and price as a priest's.
+    // Hurt: the wounds close, at the same strain and price as a priest's (and the price takes
+    // the warrior below 0: Unheard, said as a note).
     hurt(&mut w);
     run(&mut w, "pray");
     assert!(full_hp(&w));
-    assert_eq!(last(&w), "Your wounds close.");
+    assert!(said(&w).contains(&"Your wounds close.".to_string()));
     assert_eq!(strain(&w).map(|s| s.value), Some(100));
-    assert_eq!(piety(&w), 950);
+    assert_eq!(piety(&w), -50);
     assert!(has(&w, "poisoned"));
+    // Exalted, the warrior holds what a priest holds there.
+    devout(&mut w, 400);
+    let mut priest = priest(1);
+    devout(&mut priest, 400);
+    assert!(
+        pray_row(&w).starts_with("Litany (faith)"),
+        "{}",
+        pray_row(&w)
+    );
+    let uses = |w: &World| w.prayer_state().map(|s| (s.uses, s.answers));
+    assert_eq!(uses(&w), uses(&priest));
 }
 
 #[test]

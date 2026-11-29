@@ -1,7 +1,9 @@
-# Lines of data: the prayer (`prayer:words.<face>.<field>`, `prayer:use.<id>.<face>`):
-# the prayer begun and refused, the god silent, weary of being asked (its wrath), and tired (Pray's
-# clause), heresy's wrath and its taking in, Pray's clause beside an altar of each side, and each use answered, in the holy or the dark face's
-# words. The dark face's twist (a cure passed on, a hex sent back) is said as vaguely as English.
+# Lines of data: the prayer (`prayer:words.<face>.<field>`, `prayer:use.<id>.<face>`,
+# `prayer:favour.<standing>.description`): the prayer begun and refused, the god silent, weary of
+# being asked (its wrath), and tired (Pray's clause), heresy's wrath and its taking in, Pray's
+# clause beside an altar of each side, each use answered, in the holy or the dark face's words,
+# and what Pray does at each band of favour. The dark face's twist (a cure passed on, a hex sent
+# back) is said as vaguely as English.
 
 [words.dark]
 nothing = { text = "Sinulla ei ole mitään pyydettävää pimeydeltä.", of = "e1a37c" }
@@ -54,3 +56,27 @@ holy = { text = "Tunnet olevasi taas ehjä.", of = "8e9bce" }
 [use.wounds]
 dark = { text = "Haavasi sulkeutuvat, ja ne tuntuvat kylmiltä.", of = "211ca4" }
 holy = { text = "Haavasi sulkeutuvat.", of = "c2be56" }
+
+[use.curse]
+dark = { text = "Se, mikä sinua sitoi, päästää irti vastahakoisesti.", of = "c0a10f" }
+holy = { text = "Se, mikä sinua sitoi, päästää irti.", of = "65bacd" }
+
+[use.identify]
+dark = { text = "Pimeys kertoo sinulle, mitä kannat.", of = "bc4050" }
+holy = { text = "Näet kantamasi sellaisina kuin ne ovat.", of = "6e9540" }
+
+# What the abilities menu says Pray does, by the band of favour of the player's standing.
+[favour.heard]
+description = { text = "Rukoile jumalaasi (loitsun aika, ei manaa): haavasi sulkeutuvat. Jokainen vastaus maksaa osan jumalasi suosiosta, ja liian usein pyydetty jumala vastaa myös vihallaan.", of = "10aada" }
+
+[favour.favoured]
+description = { text = "Rukoile jumalaasi (loitsun aika, ei manaa): se vastaa ensimmäiseen sinua vaivaavaan näistä: sairaus, myrkky, haavasi ja nälkä. Jokainen vastaus maksaa osan jumalasi suosiosta, ja liian usein pyydetty jumala vastaa myös vihallaan.", of = "37ba97" }
+
+[favour.blessed]
+description = { text = "Rukoile jumalaasi (loitsun aika, ei manaa): se vastaa ensimmäiseen sinua vaivaavaan näistä: sairaus, myrkky, haavasi, noituudet ja otteet, nälkä ja kirotut esineet, jotka sitovat sinua. Jokainen vastaus maksaa osan jumalasi suosiosta, ja liian usein pyydetty jumala vastaa myös vihallaan.", of = "f80565" }
+
+[favour.exalted]
+description = { text = "Rukoile jumalaasi (loitsun aika, ei manaa): se vastaa kahteen ensimmäiseen sinua vaivaavaan näistä: sairaus, myrkky, haavasi, noituudet ja otteet, manasi, nälkä, se mikä sinulta vietiin, kirotut esineet, jotka sitovat sinua, ja se, mitä kannat tuntematta sitä. Jokainen vastaus maksaa osan jumalasi suosiosta, ja liian usein pyydetty jumala vastaa myös vihallaan.", of = "158c2f" }
+
+[favour.chosen]
+description = { text = "Rukoile jumalaasi (loitsun aika, ei manaa): kaikkeen, mikä sinua vaivaa, vastataan kerralla, ja manasi ja jokainen voimavarasi täytetään. Jokainen vastaus maksaa osan jumalasi suosiosta, ja liian usein pyydetty jumala vastaa myös vihallaan.", of = "29d7ef" }

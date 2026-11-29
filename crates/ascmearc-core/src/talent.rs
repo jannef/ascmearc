@@ -54,7 +54,7 @@ pub use beast::{BeastEffect, BeastMods};
 pub use craft::{CraftEffect, CraftMods, Fletcher, MakeDo};
 pub use defence::{DefenceEffect, DefenceMods, Guard};
 pub use delving::{DelvingEffect, DelvingMods};
-pub use faith::{FaithEffect, FaithMods, LayOnHands, Prayer, Rite, Sanctuary, Smite, SmiteRider};
+pub use faith::{FaithEffect, FaithMods, LayOnHands, Rite, Sanctuary, Smite, SmiteRider};
 pub use fortune::{FortuneEffect, FortuneMods};
 pub use growth::{GrowthEffect, GrowthMods};
 pub use hunger::{HungerEffect, HungerMods};

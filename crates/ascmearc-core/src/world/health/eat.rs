@@ -404,12 +404,6 @@ impl World {
             self.vomit();
             return;
         }
-        // Purify: rotten food neither sickens them nor exposes them
-        // to a disease, and draws nothing for it.
-        if self.state.player().talent_mods(&content).hunger.purify {
-            self.feed(nutrition, what, keep_down);
-            return;
-        }
         let degrees = rotten.harm.roll(&mut rng);
         // Iron stomach halves it, and a talent that eats rot better (a birth sign's Evergreen)
         // lessens it, rounded down.

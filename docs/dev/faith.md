@@ -121,8 +121,8 @@ a record, living or spent (`World::prayer_altar`); anywhere else it is the praye
 Before any living altar's prayer: `living_refusal` (no faith, `Unavailable::Faithless`; a faith
 that `answers = false`, `Unanswered`; a status that blocks casting). At `Own` and `Plain`, then
 the free refusal with nothing among the uses held to answer (`World::prayer_problems` over
-`Actor::held_prayer`, which is `Actor::prayer` without its "heard anywhere" test, so the Big
-Ones hold the laity's Bede at an altar). A standing below `heard` is silence there as anywhere
+`held_prayer`, the band of favour of the player's standing, held wherever the player is
+heard, so the Big Ones hold their Bede at an altar). A standing below `heard` is silence there as anywhere
 (`pray_to`'s gate). The Big Ones have an empty `[faith.piety]`, so a score that only prayer
 moves: their one prayer at the start of 0, then silence. No living altar is ever spent by a
 prayer.
@@ -155,9 +155,11 @@ The abilities menu (`PerceptionView::prayer_altar`, by what the player sees and 
 at an old altar Pray is named "Pray" with its own description and greyed only by a status that
 blocks praying; at a living one it keeps the prayer's title, greyed by `living_refusal`; at a
 spent one it is listed and refused when used. The standing's clause (`pray_clause`) is shown
-away from altars and at one's own. Beside a living altar Pray's description ends with what a
-prayer there is (`pray_place`): the face's or the faith's `near` at one's own side's ("Your god
-is near here."), `forsake` at the other side's (the warning); a description, never a prompt.
+away from altars and at one's own. Beside a living altar the menu says what a prayer there is
+(`pray_place`): Pray's band description ends with the face's or the faith's `near` at one's own
+side's ("Your god is near here."); at the other side's the `forsake` warning is the whole
+description (`pray_description`; heresy mends nothing, so the band's uses would mislead); a
+description, never a prompt.
 
 ### The rite
 

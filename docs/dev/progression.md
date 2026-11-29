@@ -206,7 +206,7 @@ wiki's effect text appends "while raging".
 | `spell_mana_percent` | `Actor::spell_cost` (the cast and `Unavailable::NoMana`) |
 | `study` | `World::start_study` (time: reading a grimoire), `study_odds` (bonus; `overreach_percent`: Overreach's third off the overreach the check counts) |
 | `deflection_unarmoured` | `Actor::defence` (Deflection, no body armour: Mage armour) |
-| `purify`, `corpse_harmless`, `meal_heals` | `eat.rs`: `eat_rotten` (no sickness, no exposure, no draw), `eat_fresh` (no `on_eat` harm or vomiting, no draw), `meal_heals` from `finish` (an object, or a fresh corpse) |
+| `corpse_harmless`, `meal_heals` | `eat.rs`: `eat_fresh` (no `on_eat` harm or vomiting, no draw), `meal_heals` from `finish` (an object, or a fresh corpse) |
 | `status_damage` | `World::resolve` and `World::spell_strikes` (before resistance) → `World::lore_blow` (a hit at a creature suffering the status: Poison lore, Malison) |
 | `hex_tithe` | `world/magic/malison.rs` (`World::hex_tithe`, from `World::dies` before the creature leaves: a dying creature under a hex of the player's, `Content::hex_statuses()` with `Effect::by` the player, pays its level / `per_levels` in mana, at least 1, to `max_mana`; "The hex comes home." in `news`) |
 | `reprieve` | `World::hurt` → `World::reprieve` (after Rise from the ashes; `Progress::once`) |
@@ -324,11 +324,8 @@ actives (`rage`, `veterans_wind`, `lay_on_hands`, `smite`, `radiance`,
 talent's `resource`) are effects that `TalentEffect::active` maps to a `ClassActive`;
 `Content::class_active` finds the talent that has one, whose name and description the abilities
 menu shows; a holy gift's talent may name the bands it works for (`alignment`; outside them it
-is used and does nothing, `docs/dev/alignment.md`). The priest's prayer talents (`prayer`, #883,
-`docs/dev/prayer.md`) are no class active: they deepen the Faith group's Pray that everyone with
-a faith holds (#2179), adding uses, answers, and titles to
-`FaithMods::prayer`, and the menu names Pray by its highest tier and the face that answers
-(`PerceptionView::ability_name`). Communion with the dark (`communion`, #884) is a band-gated passive beside Consecrate: its
+is used and does nothing, `docs/dev/alignment.md`). No talent deepens the Faith group's Pray:
+what it mends is the standing's (`docs/dev/prayer.md`, #2204), the same for every class. Communion with the dark (`communion`, #884) is a band-gated passive beside Consecrate: its
 `alignment` (`max = "callous"`) is read where it acts (`World::communes`), as a holy gift's is.
 A shared entry is one talent the tables
 name alike (`purity_of_body`, the paladin's and the ascetic's, #790); Deflect missiles is the

@@ -2,7 +2,7 @@
 //! arm a variant, beside the area's enum and sum in `ascmearc-core/src/talent/faith.rs`.
 
 use super::super::util::stat_name;
-use super::{prayer_text, resource_name};
+use super::resource_name;
 use ascmearc_core::content::{Content, SmiteRiderKind};
 use ascmearc_core::talent::FaithEffect;
 
@@ -134,12 +134,5 @@ pub(super) fn text(content: &Content, effect: &FaithEffect) -> String {
              the prayer (dreaded ground for the dark: the words alone). Refused, with no time \
              spent, on the overworld, in water, in a shop, or on hallowed ground"
         ),
-        FaithEffect::Prayer {
-            tier,
-            title,
-            uses,
-            answers,
-            all,
-        } => prayer_text(content, tier, title.as_ref(), &uses, answers, all),
     }
 }

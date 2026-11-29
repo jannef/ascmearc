@@ -2,15 +2,14 @@
 //! `docs/design/prayer-streamlined.md` §2.2, §2.5): the price an answered prayer takes of the
 //! player's piety and the place's share of it, the strain a prayer adds, how fast it passes, and
 //! the patience a god has before its wrath falls, the wrath's tiers by the strain, the statuses
-//! the release use ends, the laity's prayer, each face's words, and the uses in their priority
-//! order with their words.
+//! the release use ends, the bands of favour (what a prayer can mend at each standing, its
+//! answers, its name, and its description: [`Favour`], the design §2.3), each face's words, and
+//! the uses in their priority order with their words.
 //!
 //! The rule itself lives in `world/faith/pray.rs`, the wrath in `world/faith/wrath.rs` (its
-//! table, `data/outcomes/divine_wrath.toml`, is checked here: [`check_wrath`]); which uses a
-//! player holds beyond the laity's, how many answers a prayer gives, and the titles are the
-//! prayer talents' (`FaithEffect::Prayer`). Who answers is the player's faith's face
-//! (`content/faith.rs`). The uses are a closed list in code ([`PrayerUse`]): the file gives each
-//! one's place in the order and its words, once each.
+//! table, `data/outcomes/divine_wrath.toml`, is checked here: [`check_wrath`]). Who answers is
+//! the player's faith's face (`content/faith.rs`). The uses are a closed list in code
+//! ([`PrayerUse`]): the file gives each one's place in the order and its words, once each.
 //!
 //! The file is optional: without it every prayer is refused, so fixtures load.
 
@@ -43,11 +42,16 @@ pub enum PrayerUse {
     Hunger,
     /// Stat damage or drained points: all mended and given back.
     Restoration,
+    /// A cursed thing worn or wielded: the temple's decursing (`World::decurse`), every bound
+    /// thing off and at the player's feet, still cursed; the pack untouched.
+    Curse,
+    /// Anything carried not fully known: the temple's identify, every such stack named.
+    Identify,
 }
 
 impl PrayerUse {
     /// Every use, in the code's order.
-    pub const ALL: [PrayerUse; 7] = [
+    pub const ALL: [PrayerUse; 9] = [
         PrayerUse::Disease,
         PrayerUse::Poison,
         PrayerUse::Wounds,
@@ -55,6 +59,8 @@ impl PrayerUse {
         PrayerUse::Mana,
         PrayerUse::Hunger,
         PrayerUse::Restoration,
+        PrayerUse::Curse,
+        PrayerUse::Identify,
     ];
 
     /// Its id in data and dumps.
@@ -67,6 +73,8 @@ impl PrayerUse {
             PrayerUse::Mana => "mana",
             PrayerUse::Hunger => "hunger",
             PrayerUse::Restoration => "restoration",
+            PrayerUse::Curse => "curse",
+            PrayerUse::Identify => "identify",
         }
     }
 
@@ -192,15 +200,37 @@ impl WrathTiers {
     }
 }
 
-/// The laity's prayer (`[laity]`): what everyone whose faith answers holds, a priest's talents
-/// or not: its uses, its tier (0, below every talent's), its title for each face, and what the
-/// abilities menu says it does.
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Laity {
+/// A band of favour (`[[favour]]`, one per answered standing, the design §2.3): what a prayer
+/// that finds the player at `standing` can mend, the same for everyone. `uses` are added to
+/// those of every band below it; `answers` is how many problems one prayer answers, `all` every
+/// problem and every resource pool at once; `title` the prayer's name for each face, and
+/// `description` what the abilities menu says it does.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Favour {
+    pub standing: Standing,
     pub uses: Vec<PrayerUse>,
+    pub answers: u8,
+    pub all: bool,
     pub title: Faced,
     pub description: String,
+}
+
+/// The prayer held at a standing ([`PrayerRules::held`]): the uses of its band and every band
+/// below (a set), the answers a prayer gives, every problem at once, and the band it is.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Prayer {
+    pub uses: std::collections::BTreeSet<PrayerUse>,
+    pub answers: u8,
+    pub all: bool,
+    /// The standing of its band (`heard`'s for a standing that is not answered).
+    pub band: Standing,
+}
+
+impl Prayer {
+    /// Whether it may answer `id`: a use held, or every use with `all`.
+    pub fn answers_to(&self, id: PrayerUse) -> bool {
+        self.all || self.uses.contains(&id)
+    }
 }
 
 /// How a god stands toward the player now (`World::standing`): a closed set, each a band of
@@ -374,8 +404,8 @@ pub struct PrayerRules {
     /// Each face's own lines.
     pub holy_words: FaceWords,
     pub dark_words: FaceWords,
-    /// The laity's prayer; `None`: only a prayer talent prays.
-    pub laity: Option<Laity>,
+    /// The bands of favour, from `heard` up: one per answered standing.
+    pub favour: Vec<Favour>,
     /// The rite's numbers.
     pub rite: RiteRules,
     /// The uses, the first the most pressing.
@@ -391,8 +421,7 @@ struct PrayerFile {
     heresy_strain: u16,
     price: Price,
     release: Vec<String>,
-    #[serde(default)]
-    laity: Option<Laity>,
+    favour: Vec<FavourFile>,
     #[serde(default)]
     place: PrayerPlace,
     wrath: WrathTiers,
@@ -411,6 +440,24 @@ struct WordsFile {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
+struct FavourFile {
+    standing: String,
+    #[serde(default)]
+    uses: Vec<PrayerUse>,
+    #[serde(default = "one")]
+    answers: u8,
+    #[serde(default)]
+    all: bool,
+    title: Faced,
+    description: String,
+}
+
+const fn one() -> u8 {
+    1
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct UseFile {
     id: String,
     holy: String,
@@ -421,8 +468,9 @@ impl PrayerRules {
     /// Parses `data/prayer.toml`: the shares in percent (the price's 0 to 100, the place's 1 to
     /// 100), the wrath's tiers rising (`moderate` below `great`), the release list of known
     /// statuses, none the diseases' status or a status a resource brings (each lasts exactly
-    /// while its disease or pool does), and each use named at most once (a second's words would
-    /// never be read).
+    /// while its disease or pool does), each use named at most once (a second's words would
+    /// never be read), and the bands of favour exactly the answered standings, `heard` first and
+    /// rising, each answering at least one problem.
     pub(super) fn parse(file: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
         let err = |m: String| ContentError::new(file, m);
         let parsed: PrayerFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
@@ -465,6 +513,7 @@ impl PrayerRules {
                 },
             });
         }
+        let favour = parse_favour(parsed.favour).map_err(err)?;
         Ok(Self {
             strain: parsed.strain,
             decay,
@@ -476,7 +525,7 @@ impl PrayerRules {
             release,
             holy_words: parsed.words.holy,
             dark_words: parsed.words.dark,
-            laity: parsed.laity,
+            favour,
             rite,
             uses,
         })
@@ -495,10 +544,64 @@ impl PrayerRules {
         self.uses.iter().find(|d| d.id == id).map(|d| &d.words)
     }
 
+    /// The band of favour of a prayer that finds the player at `standing`: its own, and for a
+    /// standing that is not answered the lowest (`heard`'s), which names Pray and judges what
+    /// ails the player while their god is silent.
+    pub fn band(&self, standing: Standing) -> Option<&Favour> {
+        (self.favour.iter())
+            .find(|f| f.standing == standing)
+            .or_else(|| self.favour.first())
+    }
+
+    /// The prayer held at `standing` (the design §2.3): the uses of its band and of every band
+    /// below it, and its band's answers.
+    pub fn held(&self, standing: Standing) -> Option<Prayer> {
+        let band = self.band(standing)?;
+        let upto = (self.favour.iter()).position(|f| f.standing == band.standing)?;
+        Some(Prayer {
+            uses: (self.favour[..=upto].iter())
+                .flat_map(|f| f.uses.iter().copied())
+                .collect(),
+            answers: band.answers,
+            all: band.all,
+            band: band.standing,
+        })
+    }
+
     /// Whether a prayer that finds `strain` asks too much: more than the patience.
     pub fn asks_too_much(&self, strain: u16) -> bool {
         strain > self.patience
     }
+}
+
+/// The bands of favour as the file gives them: exactly the answered standings, worst first.
+fn parse_favour(rows: Vec<FavourFile>) -> Result<Vec<Favour>, String> {
+    let answered: Vec<Standing> = (Standing::ALL.into_iter().rev())
+        .filter(|s| s.answers())
+        .collect();
+    let given: Vec<&str> = rows.iter().map(|r| r.standing.as_str()).collect();
+    let wanted: Vec<&str> = answered.iter().map(|s| s.id()).collect();
+    if given != wanted {
+        return Err(format!(
+            "favour: one band per answered standing, in the order {}",
+            wanted.join(", ")
+        ));
+    }
+    (answered.into_iter().zip(rows))
+        .map(|(standing, r)| {
+            if r.answers == 0 && !r.all {
+                return Err(format!("favour `{}`: `answers` is 1 or more", r.standing));
+            }
+            Ok(Favour {
+                standing,
+                uses: r.uses,
+                answers: r.answers,
+                all: r.all,
+                title: r.title,
+                description: r.description,
+            })
+        })
+        .collect()
 }
 
 impl super::RulesFile for PrayerRules {
@@ -571,7 +674,9 @@ mod tests {
                 "release",
                 "mana",
                 "hunger",
-                "restoration"
+                "restoration",
+                "curse",
+                "identify"
             ]
         );
         assert_eq!(
@@ -582,13 +687,61 @@ mod tests {
         assert_eq!(rules.place.own, 50);
         assert_eq!((rules.wrath.moderate, rules.wrath.great), (401, 601));
         assert_eq!(rules.release.len(), 12);
-        let laity = rules.laity.as_ref().expect("the laity pray");
-        assert_eq!(laity.uses, [PrayerUse::Wounds]);
-        assert_eq!(laity.title.of(Face::Holy), "Bede");
+        let bands: Vec<_> = rules.favour.iter().map(|f| f.standing).collect();
+        assert_eq!(
+            bands,
+            [
+                Standing::Heard,
+                Standing::Favoured,
+                Standing::Blessed,
+                Standing::Exalted,
+                Standing::Chosen
+            ]
+        );
         assert_eq!(
             Standing::ALL.map(Standing::answers),
             [true, true, true, true, true, false, false]
         );
+    }
+
+    #[test]
+    fn each_standing_holds_its_bands_uses_answers_and_name() {
+        use PrayerUse::*;
+        let content = crate::test_support::builtin();
+        let rules = content.prayer().expect("rules");
+        let held = |s| rules.held(s).expect("held");
+        let uses = |s| held(s).uses.into_iter().collect::<Vec<_>>();
+        assert_eq!(uses(Standing::Heard), [Wounds]);
+        assert_eq!(uses(Standing::Favoured), [Disease, Poison, Wounds, Hunger]);
+        assert_eq!(
+            uses(Standing::Blessed),
+            [Disease, Poison, Wounds, Release, Hunger, Curse]
+        );
+        assert_eq!(uses(Standing::Exalted), PrayerUse::ALL);
+        assert!(held(Standing::Chosen).all);
+        let answers = Standing::ALL.map(|s| (held(s).answers, held(s).all));
+        assert_eq!(
+            answers.map(|(n, all)| if all { 0 } else { n }),
+            [0, 2, 1, 1, 1, 1, 1]
+        );
+        let names = Standing::ALL.map(|s| {
+            let title = &rules.band(s).expect("a band").title;
+            (title.of(Face::Holy), title.of(Face::Dark))
+        });
+        assert_eq!(
+            names,
+            [
+                ("Miracle", "Miracle"),
+                ("Litany", "Rite"),
+                ("Prayer", "Invocation"),
+                ("Orison", "Whisper"),
+                ("Bede", "Mutter"),
+                ("Bede", "Mutter"),
+                ("Bede", "Mutter"),
+            ]
+        );
+        // The silent standings are judged and named as the lowest band.
+        assert_eq!(held(Standing::Shunned).band, Standing::Heard);
     }
 
     #[test]
@@ -632,8 +785,14 @@ mod tests {
         // As written, the rite is answered where a prayer is.
         let prayed: Vec<bool> = Standing::ALL.iter().map(|s| s.answers()).collect();
         assert_eq!(answered, prayed);
-        let edited = load(|t| t.replacen("standing = \"heard\"", "standing = \"blessed\"", 1))
-            .expect("loads");
+        let edited = load(|t| {
+            t.replacen(
+                "[rite]\nstanding = \"heard\"",
+                "[rite]\nstanding = \"blessed\"",
+                1,
+            )
+        })
+        .expect("loads");
         let rite = edited.prayer().expect("the prayer").rite;
         assert_eq!(rite.standing, Standing::Blessed);
         assert!(!Standing::Favoured.at_least(rite.standing));
@@ -684,7 +843,13 @@ mod tests {
         bad("id = \"mana\"", "id = \"wounds\"");
         bad("id = \"mana\"", "id = \"glory\"");
         bad("uses = [\"wounds\"]", "uses = [\"glory\"]");
-        bad("standing = \"heard\"", "standing = \"loved\"");
+        bad("standing = \"favoured\"", "standing = \"heard\"");
+        bad("standing = \"chosen\"", "standing = \"unheard\"");
+        bad("answers = 2", "answers = 0");
+        bad(
+            "[rite]\nstanding = \"heard\"",
+            "[rite]\nstanding = \"loved\"",
+        );
         bad("percent = 5", "percent = 101");
         bad("own = 50", "own = 0");
         bad("moderate = 401", "moderate = 601");

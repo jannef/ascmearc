@@ -3,8 +3,8 @@
 
 use super::util::{Term, anchored, link, signed};
 use ascmearc_core::content::{
-    ClassDef, Content, Faced, Keep, KitLineSpec, Need, PrayerUse, SignActive, SpellData,
-    SpellModSpec, StatusId, TalentDef, TalentEffect, TreeId,
+    ClassDef, Content, Keep, KitLineSpec, Need, SignActive, SpellData, SpellModSpec, StatusId,
+    TalentDef, TalentEffect, TreeId,
 };
 use ascmearc_core::talent::{CraftEffect, FortuneEffect, MagicEffect, SignEffect, StealthEffect};
 use std::fmt::Write as _;
@@ -658,81 +658,6 @@ fn buff(content: &Content, id: &str) -> String {
         e => format!("{e} s{each}"),
     }));
     format!("{} ({})", s.name, said.join(", "))
-}
-
-/// What a prayer use answers, in words (`data/prayer.toml`'s release list named).
-fn prayer_use_text(content: &Content, id: PrayerUse) -> String {
-    match id {
-        PrayerUse::Disease => "every disease, showing or still brewing (a brewing one alone is \
-                               nothing to pray for)"
-            .into(),
-        PrayerUse::Poison => "poison".into(),
-        PrayerUse::Wounds => "bleeding, and hit points to full".into(),
-        PrayerUse::Release => {
-            let names: Vec<String> = (content.prayer().into_iter())
-                .flat_map(|r| r.release.iter())
-                .map(|&s| content.status(s).name.clone())
-                .collect();
-            format!("hexes and holds ({})", names.join(", "))
-        }
-        PrayerUse::Mana => "mana to full".into(),
-        PrayerUse::Hunger => "hunger (Hungry or worse), fed to Satiated".into(),
-        PrayerUse::Restoration => "all stat damage, and every point drained".into(),
-    }
-}
-
-/// The priest's prayer effect in full: the tier's title, what it adds, and, for the first tier,
-/// the price, the strain's numbers, and the priority order.
-fn prayer_text(
-    content: &Content,
-    tier: Option<u8>,
-    title: Option<&Faced>,
-    uses: &[PrayerUse],
-    answers: Option<u8>,
-    all: bool,
-) -> String {
-    let mut parts = Vec::new();
-    if let (Some(tier), Some(title)) = (tier, title) {
-        parts.push(format!(
-            "the prayer's tier {tier}: it is called {} (answered by the holy powers) or {} (by \
-             the dark)",
-            title.holy, title.dark
-        ));
-    }
-    if !uses.is_empty() {
-        let said: Vec<String> = uses.iter().map(|&u| prayer_use_text(content, u)).collect();
-        parts.push(format!("a prayer may answer {}", said.join("; ")));
-    }
-    if let Some(n) = answers {
-        parts.push(format!("a prayer answers {n} problems at once"));
-    }
-    if all {
-        parts.push(
-            "a prayer answers every problem at once, every use included, and fills every \
-             resource pool held (stamina too)"
-                .into(),
-        );
-    }
-    if tier == Some(1)
-        && let Some(rules) = content.prayer()
-    {
-        let order: Vec<&str> = rules.uses.iter().map(|u| u.id.id()).collect();
-        parts.push(format!(
-            "it deepens everyone's prayer (the time of a spell, no mana), which answers the \
-             first problem the player has, in the order {}. The holy powers or the dark answer, \
-             by the face of the player's faith. It is answered at a piety of 0 or more, and costs \
-             {} piety or {} % of it, whichever is more. Each adds {} strain, a point of which \
-             passes every {}; a prayer that finds more than {} brings divine wrath after its \
-             answer. With nothing to answer it is refused, with no time or price",
-            order.join(", "),
-            rules.price.least,
-            rules.price.percent,
-            rules.strain,
-            rules.decay,
-            rules.patience,
-        ));
-    }
-    parts.join("; ")
 }
 
 pub(super) fn effect_text(content: &Content, effect: &TalentEffect) -> String {

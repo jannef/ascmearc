@@ -227,7 +227,7 @@ pub enum TalentEffect {
     Craft(CraftEffect),
     /// A birth sign's actives and what makes them stronger ([`SignEffect`], `talent/sign.rs`).
     Sign(SignEffect),
-    /// What the holy and the unholy get: smites, rites, prayer ([`FaithEffect`],
+    /// What the holy and the unholy get: smites, rites ([`FaithEffect`],
     /// `talent/faith.rs`).
     Faith(FaithEffect),
     /// The warrior's, berserker's, ascetic's, and hunter's class actives ([`MartialEffect`],
@@ -525,7 +525,6 @@ impl TalentEffect {
                     | TalentEffect::Magic(MagicEffect::BloodMagic { .. })
                     | TalentEffect::Stealth(StealthEffect::Fade { .. })
                     | TalentEffect::Magic(MagicEffect::Spell { .. })
-                    | TalentEffect::Faith(FaithEffect::Prayer { .. })
                     | TalentEffect::Faith(FaithEffect::Communion)
                     | TalentEffect::Magic(MagicEffect::SpellMod(_))
                     | TalentEffect::Magic(MagicEffect::SpellType { .. })

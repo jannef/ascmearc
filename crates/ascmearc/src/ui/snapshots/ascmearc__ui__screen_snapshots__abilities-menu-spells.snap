@@ -1,6 +1,7 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+assertion_line: 184
+expression: shown
 ---
  You feel blessed.
  You spend 101 mana ┌─ Abilities ──────────────────────────────────────────────┐
@@ -10,7 +11,7 @@ expression: "render(case, content.clone())"
                     │ Class                                                    │
                     │   b  Consecrate         you have too little mana         │
                     │ Faith                                                    │
-                    │   c  Prayer                                              │
+                    │   c  Bede                                                │
                     │ Spells                                                   │
                     │   d  Mend               1d4 healed, 3 mana, aimed        │
                     │   e  Blessing           4 mana                           │

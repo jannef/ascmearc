@@ -56,11 +56,6 @@ pub(super) fn text(content: &Content, effect: &HungerEffect) -> String {
         HungerEffect::IronStomach => "rotten food never makes you vomit and sickens you half \
              as much (degrees halved, rounded down); overeating never makes you vomit"
             .to_string(),
-        HungerEffect::Purify => {
-            "rotten food never sickens you and never exposes you to a disease (it may still make \
-             you vomit)"
-                .to_string()
-        }
         HungerEffect::CorpseHarmless => {
             "a fresh corpse's own harm (its sickness and its vomiting) never touches you"
                 .to_string()

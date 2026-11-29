@@ -11,7 +11,7 @@ expression: shown
                     │ Birth sign                                               │
                     │   a  Transfixing stare  at a place you see               │
                     │ Faith                                                    │
-                    │ > b  Orison                                              │
+                    │ > b  Bede                                                │
                     │ Spells                                                   │
                     │   c  Mend               1d4 healed, 3 mana, aimed        │
                     │ Skills                                                   │
@@ -21,9 +21,9 @@ expression: shown
                     │ Weapon skills                                            │
                     │   g  Shield bash        you hold no shield               │
                     │                                                          │
-                    │ Pray (a cast's time, no mana): your wounds close. This   │
-                    │ is not your god's altar. To pray here is to forsake your │
-                    │ god.                                                     │
+                    │ This is not your god's altar. To pray here is to forsake │
+                    │ your god.                                                │
+                    │                                                          │
                     │                                                          │
                     │ a-g or Enter use   Esc close                             │
                     └──────────────────────────────────────────────────────────┘

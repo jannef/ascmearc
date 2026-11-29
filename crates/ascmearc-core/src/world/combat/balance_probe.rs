@@ -43,9 +43,9 @@
 //!   their caster style's rank, the talents' and items' hooks, nothing holding the roll; beside
 //!   it the same roll at style rank 0. The ranks are not set by level: each level's days are
 //!   cast through `World::practise`, a pool a day (`caster_pace`), so the pace
-//!   is the real curve's. No casts to kill: the probe prints the roll and the pool. The
-//!   priest's prayer (#886, `world/faith/pray.rs`) has no roll: a line a level says its name and
-//!   what one prayer answers (`World::prayer_state`).
+//!   is the real curve's. No casts to kill: the probe prints the roll and the pool. The prayer
+//!   is not in it: it has no roll, and what it mends follows the standing, not the level
+//!   (`world/faith/pray.rs`).
 //!
 //! - **Sneak attacks** (#688): the thief's first blow on a foe unaware of them against its
 //!   plain blow. Its Sneak attack skill is set by level (`sneak_value`), as it rises by use and
@@ -794,9 +794,6 @@ struct Snap {
     ki: Option<Ki>,
     /// Its zeal and smites, in plain gear (a class with Smite).
     zeal: Option<Zeal>,
-    /// Its prayer's name in the menu and its state, in plain gear (a class that prays): no roll,
-    /// so the spell table prints what it answers.
-    prayer: Option<(String, crate::world::faith::pray::PrayerState)>,
 }
 
 /// A bare-handed player's ki (#846): their side with one blow an attack and with the flurry's
@@ -1166,13 +1163,6 @@ fn career(
                 ki: (gear == Gear::Plain).then(|| ki_of(&w2, player)).flatten(),
                 zeal: (gear == Gear::Plain)
                     .then(|| zeal_of(&w2, player))
-                    .flatten(),
-                // The priest's prayer talents' (the laity's Bede is everyone's and the same).
-                prayer: (gear == Gear::Plain && me.talent_mods(content).faith.prayer.is_some())
-                    .then(|| {
-                        let title = me.prayer_title(content)?.0.to_string();
-                        Some((title, w2.prayer_state()?))
-                    })
                     .flatten(),
             });
         }

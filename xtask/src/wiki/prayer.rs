@@ -1,9 +1,10 @@
 //! The prayer (`docs/dev/prayer.md`): the price in piety and the place's share, the strain and
 //! the god's patience, the wrath quick prayers bring, the uses in their priority order with both
-//! faces' answers, the prayer's growth by the priest's levels with its titles, and the priest's
-//! rites beside it (Consecrate, Communion with the dark, Sanctuary). Every number here is hidden
-//! in the game. The wrath's own table is `outcomes.rs::divine_wrath`.
+//! faces' answers, the bands of favour (what a prayer mends by the standing, with its names), and
+//! the priest's rites beside it (Consecrate, Communion with the dark, Sanctuary). Every number
+//! here is hidden in the game. The wrath's own table is `outcomes.rs::divine_wrath`.
 
+use super::piety::standing_name;
 use super::util::time_words;
 use super::util::{Term, anchored, capital, link, ordinal};
 use ascmearc_core::content::{
@@ -104,8 +105,8 @@ pub(super) fn prayer_wrath(content: &Content) -> String {
     out
 }
 
-/// The uses in the priority order: what ails the priest, how each face answers, in its words,
-/// and the level that gives it.
+/// The uses in the priority order: what ails you, how each face answers, in its words, and the
+/// standing from which a prayer can mend it.
 pub(super) fn prayer_uses(content: &Content) -> String {
     let Some(rules) = content.prayer() else {
         return "There is no prayer.\n".into();
@@ -122,7 +123,7 @@ pub(super) fn prayer_uses(content: &Content) -> String {
             anchored(Term::PrayerUse, u.id.id(), &capital(u.id.id())),
             u.words.holy,
             u.words.dark,
-            gained_at(content, u.id),
+            held_from(rules, u.id),
         );
     }
     out
@@ -191,42 +192,24 @@ fn use_text(content: &Content, rules: &PrayerRules, id: PrayerUse) -> (String, S
             "all mended, the drained points given back".into(),
             "the same".into(),
         ),
+        PrayerUse::Curse => (
+            "a [cursed](magic-items.md#cursed-items) thing you wear or wield".into(),
+            "every cursed thing you wear or wield comes off and falls at your feet, still cursed, as at a temple; your pack is not touched".into(),
+            "the same".into(),
+        ),
+        PrayerUse::Identify => (
+            "anything you carry that you do not fully know".into(),
+            "everything you carry is [identified](magic-items.md#unidentified-items), as at a temple".into(),
+            "the same".into(),
+        ),
     }
 }
 
-/// Where a use is first given: `level 12 ([Prayer](...))` per class whose table gives it.
-fn gained_at(content: &Content, id: PrayerUse) -> String {
-    let mut at: Vec<String> = Vec::new();
-    let laity = content.prayer().and_then(|r| r.laity.as_ref());
-    if let Some(laity) = laity.filter(|l| l.uses.contains(&id)) {
-        at.push(format!(
-            "everyone with a faith (the laity's {})",
-            laity.title.holy
-        ));
-    }
-    for class in content.classes() {
-        for (level, def) in class_talents(content, &class.abilities) {
-            let gives = def.effects.iter().any(|e| match e {
-                TalentEffect::Faith(FaithEffect::Prayer { uses, all, .. }) => {
-                    *all || uses.contains(&id)
-                }
-                _ => false,
-            });
-            if gives {
-                at.push(format!(
-                    "level {level} ({}, {})",
-                    super::talents::talent_link(content, &def.id, &def.name),
-                    class.name.to_lowercase()
-                ));
-                break;
-            }
-        }
-    }
-    if at.is_empty() {
-        "-".into()
-    } else {
-        at.join("; ")
-    }
+/// The lowest standing whose prayer can mend `id` (`-` for none).
+fn held_from(rules: &PrayerRules, id: PrayerUse) -> String {
+    (rules.favour.iter())
+        .find(|f| rules.held(f.standing).is_some_and(|p| p.answers_to(id)))
+        .map_or_else(|| "-".into(), |f| standing_name(f.standing).to_string())
 }
 
 /// A class table's talents, with their levels.
@@ -238,78 +221,46 @@ fn class_talents<'c>(
     (abilities.iter()).filter_map(move |(level, id)| Some((*level, book.get(book.id(id)?))))
 }
 
-/// The prayer by the levels of each class that has one: what each talent adds, the prayer's name
-/// for each face from there on, and how many things one prayer answers.
-pub(super) fn prayer_levels(content: &Content) -> String {
-    let mut out = String::new();
-    for class in content.classes() {
-        let rows: Vec<(u8, &TalentDef)> = class_talents(content, &class.abilities)
-            .filter(|(_, d)| {
-                (d.effects.iter())
-                    .any(|e| matches!(e, TalentEffect::Faith(FaithEffect::Prayer { .. })))
-            })
+/// The bands of favour: what a prayer can mend at each standing it finds you at, the piety of
+/// the standing, how many things one prayer answers, and its name for each face.
+pub(super) fn prayer_favour(content: &Content) -> String {
+    let Some(rules) = content.prayer() else {
+        return "There is no prayer.\n".into();
+    };
+    let mut out = String::from(
+        "| Standing | Piety | A prayer can mend | Answers a prayer | Its name (holy / dark) |\n\
+         |---|:---:|---|:---:|---|\n",
+    );
+    let piety = content.piety();
+    let mut top = piety.map_or(0, |p| p.normal);
+    let mut rows = Vec::new();
+    for band in rules.favour.iter().rev() {
+        let from = piety.map_or(0, |p| p.band(band.standing).from);
+        rows.push((band, format!("{from} to {top}")));
+        top = from - 1;
+    }
+    for (i, (band, range)) in rows.into_iter().rev().enumerate() {
+        let uses: Vec<String> = (band.uses.iter())
+            .map(|u| link(Term::PrayerUse, u.id(), u.id()))
             .collect();
-        if rows.is_empty() {
-            continue;
-        }
-        if !out.is_empty() {
-            out.push('\n');
-        }
+        let mends = match (band.all, i) {
+            (true, _) => {
+                "everything at once, and every [resource](resources.md) pool filled".into()
+            }
+            (false, 0) => uses.join(", "),
+            (false, _) => format!("and {}", uses.join(", ")),
+        };
+        let answers = match band.all {
+            true => "all".to_string(),
+            false => band.answers.to_string(),
+        };
         let _ = writeln!(
             out,
-            "**The {}**\n\n| Level | Talent | Adds | Name (holy) | Name (dark) | Answers a prayer |\n|---:|---|---|---|---|---|",
-            class.name.to_lowercase()
+            "| {} | {range} | {mends} | {answers} | {} / {} |",
+            standing_name(band.standing),
+            band.title.holy,
+            band.title.dark
         );
-        // Below every tier, the laity's names.
-        let laity = content.prayer().and_then(|r| r.laity.as_ref());
-        let (mut holy, mut dark) = laity.map_or(("-".into(), "-".into()), |l| {
-            (l.title.holy.clone(), l.title.dark.clone())
-        });
-        let (mut answers, mut all) = (1, false);
-        for (level, def) in rows {
-            let mut adds: Vec<String> = Vec::new();
-            for e in &def.effects {
-                let TalentEffect::Faith(FaithEffect::Prayer {
-                    title,
-                    uses,
-                    answers: more,
-                    all: every,
-                    ..
-                }) = e
-                else {
-                    continue;
-                };
-                if let Some(t) = title {
-                    holy.clone_from(&t.holy);
-                    dark.clone_from(&t.dark);
-                }
-                adds.extend(uses.iter().map(|u| link(Term::PrayerUse, u.id(), u.id())));
-                if let Some(n) = more {
-                    answers = answers.max(*n);
-                    adds.push(format!("{n} answers a prayer"));
-                }
-                if *every {
-                    all = true;
-                    adds.push(
-                        "everything at once, and every [resource](resources.md) pool filled".into(),
-                    );
-                }
-            }
-            let answers = if all {
-                "all".to_string()
-            } else {
-                answers.to_string()
-            };
-            let _ = writeln!(
-                out,
-                "| {level} | {} | {} | {holy} | {dark} | {answers} |",
-                super::talents::talent_link(content, &def.id, &def.name),
-                adds.join(", ")
-            );
-        }
-    }
-    if out.is_empty() {
-        out.push_str("No class prays.\n");
     }
     out
 }
@@ -319,10 +270,12 @@ pub(super) fn prayer_levels(content: &Content) -> String {
 pub(super) fn prayer_rites(content: &Content) -> String {
     let mut out = String::new();
     for class in content.classes() {
-        let prays = class_talents(content, &class.abilities).any(|(_, d)| {
-            (d.effects.iter()).any(|e| matches!(e, TalentEffect::Faith(FaithEffect::Prayer { .. })))
+        // The class that communes with the dark: the priest (the paladin's Consecrate is its own
+        // page's).
+        let communes = class_talents(content, &class.abilities).any(|(_, d)| {
+            (d.effects.iter()).any(|e| matches!(e, TalentEffect::Faith(FaithEffect::Communion)))
         });
-        if !prays {
+        if !communes {
             continue;
         }
         for (level, def) in class_talents(content, &class.abilities) {

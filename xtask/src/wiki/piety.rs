@@ -49,7 +49,7 @@ fn rules(content: &Content) -> Option<&PietyRules> {
 }
 
 /// A standing's name at the start of a cell.
-fn standing_name(standing: Standing) -> &'static str {
+pub(super) fn standing_name(standing: Standing) -> &'static str {
     match standing {
         Standing::Chosen => "Chosen",
         Standing::Exalted => "Exalted",

@@ -1,6 +1,7 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+assertion_line: 184
+expression: shown
 ---
  Your athletics improves. (×177) You learn Deep lungs. You learn Healthy. You learn Cool head. You
  learn Iron wi┌─ Abilities ────────────────────────────────────────────── Page 1/2 ─┐ --more--
@@ -11,7 +12,7 @@ expression: "render(case, content.clone())"
               │   b  Consecrate                                                     │
               │   c  Sanctuary                                                      │
               │ Faith                                                               │
-              │ > d  Miracle                                                        │
+              │ > d  Bede                                                           │
               │ Spells                                                              │
               │   e  Mend               1d4 healed, 3 mana, aimed                   │
               │   f  Blessing           4 mana                                      │
@@ -25,9 +26,9 @@ expression: "render(case, content.clone())"
               │   m  Heal               nothing to treat                            │
               │   n  Salvage            on something you carry                      │
               │                                                                     │
-              │ Everything that ails you is answered at once: wounds, hunger,       │
-              │ sickness and poison, hexes and holds, what was taken, and your mana │
-              │ and every pool you hold, filled.                                    │
+              │ Pray to your god (a cast's time, no mana): your wounds close. Each  │
+              │ answer costs some of your god's regard, and a god asked too often   │
+              │ answers with its wrath as well.                                     │
               │                                                                     │
               │ a-n or Enter use   > < page   Esc close                             │
               └─────────────────────────────────────────────────────────────────────┘

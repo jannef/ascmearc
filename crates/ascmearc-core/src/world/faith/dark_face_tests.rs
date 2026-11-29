@@ -27,8 +27,8 @@ const H: Pos = Pos::new(20, 2);
 const EAST: Pos = Pos::new(18, 1);
 
 /// The fixture: [`HALL`], its east part a special room of effect `room` (if any), the player a
-/// priest with every prayer talent up to release, the hunger use, and Communion, Callous (the
-/// dark answers), with full hit points and some mana, and devout (a piety of 1000).
+/// priest with Communion, Callous (the dark answers), with full hit points and some mana, and
+/// Blessed (a piety of 300: release, the hunger use, one answer a prayer).
 fn world(room: Option<&str>) -> World {
     let mut files = ContentFiles::builtin();
     let room = room.map_or_else(String::new, |effect| {
@@ -53,30 +53,23 @@ fn world(room: Option<&str>) -> World {
     let mut w = World::new(content, "test_dark", None).expect("world");
     let content = w.content.clone();
     let me = w.player_mut();
-    for talent in [
-        "orison",
-        "daily_bread",
-        "prayer_of_cleansing",
-        "prayer_of_release",
-        "communion",
-    ] {
-        me.talents.take(talent, None);
-    }
+    me.talents.take("communion", None);
     me.alignment = Some(Score::new(-150));
     me.faith = content.faiths().id("dark");
     me.hp = me.max_hp(&content);
     me.mana_base = 20;
     me.mana = 20;
     let dark = content.faiths().id("dark").expect("the Dark");
-    // Devout: every prayer of a test is answered.
-    (w.state.progress.piety).insert(dark, crate::piety::Piety::new(1000));
+    // Blessed: every prayer of a test is answered, one thing at a time, and may release.
+    (w.state.progress.piety).insert(dark, crate::piety::Piety::new(300));
     w
 }
 
 /// The player turned to the Mynster: the holy face answers them.
 fn holy(w: &mut World) {
-    let mynster = w.content().faiths().id("mynster");
-    w.player_mut().faith = mynster;
+    let mynster = w.content().faiths().id("mynster").expect("the Mynster");
+    w.player_mut().faith = Some(mynster);
+    (w.state.progress.piety).insert(mynster, crate::piety::Piety::new(300));
 }
 
 fn at(w: &World, p: Pos) -> ActorId {
@@ -276,5 +269,5 @@ fn communion_asks_the_face_not_the_band() {
     w.state.actors.get_mut(&player).expect("player").pos = EAST;
     assert!(w.communes(player));
     run(&mut w, "pray");
-    assert_eq!(w.piety_score(w.state.player().faith.expect("a faith")), 975);
+    assert_eq!(w.piety_score(w.state.player().faith.expect("a faith")), 275);
 }

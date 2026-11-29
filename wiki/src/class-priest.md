@@ -6,12 +6,13 @@ See also: [Prayer](prayer.md), the priest's prayer in full.
 
 ## How to play
 
-You fight with mace and buckler and heal yourself. Your prayer,
-[the Orison](abilities.md#ability-pray) in the [abilities menu](abilities.md#the-abilities-menu)
-(`a`), costs no [mana](mana.md) and answers the worst thing that ails you: at first only your
-wounds, later [hunger, disease, poison, and more](prayer.md#what-it-answers). Every answer
-costs some of your god's regard (the [price](prayer.md#the-price)), and a god asked too often
-grows wrathful. Save your mana for [Mend](magic.md#spell-mend) and, from level 3, [Cure wounds](#talent-cure-wounds) and [Blessing](#talent-blessing).
+You fight with mace and buckler and heal yourself. Your
+[prayer](abilities.md#ability-pray) in the [abilities menu](abilities.md#the-abilities-menu)
+(`a`) is everyone's: it costs no [mana](mana.md) and answers the worst thing that ails you, and
+what it can mend follows your [standing](piety.md#your-standing) with your god, not your level
+(see [What it mends](prayer.md#what-it-mends)). You start a little in your god's favour, enough
+for one prayer. Every answer costs some of your god's regard (the
+[price](prayer.md#the-price)), and a god asked too often grows wrathful. Save your mana for [Mend](magic.md#spell-mend) and, from level 3, [Cure wounds](#talent-cure-wounds) and [Blessing](#talent-blessing).
 
 ## Levels
 
@@ -19,14 +20,13 @@ grows wrathful. Save your mana for [Mend](magic.md#spell-mend) and, from level 3
 
 ## Abilities
 
-**The priest's prayer** (the [Orison](abilities.md#ability-pray), from level 1) is the prayer
-everyone with a faith has, made deeper. It costs no [mana](mana.md#spending-it) and takes the
-time of a spell, and it costs the same [price](prayer.md#the-price) as anyone's. It answers
-the worst thing that ails you, as far as your prayers reach. At first that is only [wounds](prayer.md#prayer-wounds). As the
-levels come, it reaches [hunger](prayer.md#prayer-hunger), [disease](prayer.md#prayer-disease) and
-[poison](prayer.md#prayer-poison), [hexes and holds](prayer.md#prayer-release),
-[stat damage](prayer.md#prayer-restoration), and [mana](prayer.md#prayer-mana). At 40 a prayer
-brings two answers, and at 60 everything. All of it is on [Prayer](prayer.md).
+**The priest's prayer** is the [prayer](abilities.md#ability-pray) everyone with a faith has,
+no deeper. It costs no [mana](mana.md#spending-it), takes the time of a spell, and costs the
+same [price](prayer.md#the-price) as anyone's. Your levels do not change it: your
+[standing](piety.md#your-standing) does. Heard, it closes your [wounds](prayer.md#prayer-wounds);
+the better your god thinks of you, the more it reaches, up to everything at once (see
+[What it mends](prayer.md#what-it-mends)). The priest starts at 20 piety, one prayer's head
+start.
 
 Prayers too close together bring your god's wrath (the [strain](prayer.md#strain)). A priest
 of a dark faith (the Dark, the Howl, the Weaver, and the rest; see [Choosing a faith](character.md#choosing-a-faith)) is

@@ -37,30 +37,22 @@ random_scrolls = { count = "1d2", below_level = 10 }
 # Bonus talents from Vigour and Grit.
 bonus_talents = { levels = [10, 20, 30, 45, 55], trees = ["vigour", "grit"] }
 # The level table (docs/design/priest.md). Mend, Blessing, and Cure
-# wounds are spells, paid in mana; the rest is the one prayer (everyone's Pray, `pray`, docs/dev/prayer.md)
-# deepening: its tiers (Orison, Prayer, Litany, Benediction, Miracle) and the uses between them.
+# wounds are spells, paid in mana. The prayer is everyone's (Pray, `pray`, docs/dev/prayer.md):
+# what it mends follows the standing with the god, not the level (data/prayer.toml).
 # Consecrate is shared with the paladin; Defile is its wicked mirror: each is held only while the
 # priest's faith is of its side (`side` in its talent file; docs/design/defile.md), so a priest
 # sees one. Communion with the dark is a passive that works only for a priest of a dark faith
 # (docs/dev/prayer.md).
 abilities = [
     { level = 1, talent = "mend" },
-    { level = 1, talent = "orison" },
     { level = 3, talent = "blessing" },
     { level = 3, talent = "cure_wounds" },
-    { level = 6, talent = "daily_bread" },
     { level = 9, talent = "consecrate" },
     { level = 9, talent = "communion" },
     { level = 9, talent = "defile" },
     { level = 9, talent = "renewal" },
     { level = 12, talent = "silence" },
-    { level = 12, talent = "prayer_of_cleansing" },
     { level = 18, talent = "rebuke" },
-    { level = 18, talent = "prayer_of_release" },
     { level = 24, talent = "benison" },
-    { level = 25, talent = "litany_of_restoring" },
-    { level = 32, talent = "litany_of_the_mind" },
-    { level = 40, talent = "benediction" },
     { level = 50, talent = "sanctuary" },
-    { level = 60, talent = "miracle" },
 ]

@@ -73,9 +73,11 @@ you never choose them, they work by themselves as you fight. They have their own
   Exploit's reasons, a target out of reach, or a wall or creature you see in the way (see
   [Thrown exploit](openings.md#thrown-exploit)).
 - **[Pray](abilities.md#ability-pray)**, under Faith: everyone with a [faith](character.md#choosing-a-faith)
-  has it. You pray to your god in the time of a spell, and your wounds may close. The menu names
-  it by how far your prayers reach: Bede for most people, Orison and the names after it for a
-  [priest](class-priest.md). Pray too often and nothing answers for a while. On or next to an [altar](altars-forges-springs.md#praying-at-an-altar)
+  has it. You pray to your god in the time of a spell, and what ails you is mended. The menu
+  names it by your [standing](piety.md#your-standing) with your god, which decides how much a
+  prayer mends: a Bede at first, an Orison and the names after it as your god thinks better of
+  you (see [What it mends](prayer.md#what-it-mends)). Pray too often and your god's wrath comes
+  with the answer. On or next to an [altar](altars-forges-springs.md#praying-at-an-altar)
   it prays at the altar instead; at an old altar anyone may use it, with a faith or without.
 - **Shield bash**: anyone can bash with a shield (see [Weapon skills](weapon-skills.md)), so it is always in the menu,
   and you can use it while you hold a shield. It strikes whoever stands in the direction you

@@ -2,11 +2,12 @@
 //! the Faith group's ability, `pray`, had by everyone with a faith. On or beside an altar it
 //! prays at the altar (`altar.rs`: the prayer below at an altar of the player's side, heresy at
 //! the other side's, `heresy.rs`, the gamble at an old one); anywhere else it is the prayer
-//! below. A prayer answers what ails the player most among the uses they hold
-//! ([`Actor::prayer`]: the laity's, `prayer.toml`'s `[laity]`, and the prayer talents',
-//! [`crate::talent::Prayer`]), in the priority order of `data/prayer.toml`. It is paid for in
-//! the god's regard (piety), and a hidden **strain** ([`Strain`]) that every answered prayer
-//! raises and time lowers tells whether the god is tired of being asked.
+//! below. A prayer answers what ails the player most among the uses they hold, in the priority
+//! order of `data/prayer.toml`: the **band of favour** of their standing with their god
+//! ([`held_prayer`]; `prayer.toml`'s `[[favour]]`, the design §2.3, the same for everyone,
+//! whatever their class), which also names Pray and says what it does ([`prayer_title`]). It is
+//! paid for in the god's regard (piety), and a hidden **strain** ([`Strain`]) that every answered
+//! prayer raises and time lowers tells whether the god is tired of being asked.
 //!
 //! - **The face**: the player's faith's ([`Actor::prayer_face`]): the holy powers or the dark
 //!   ones, each with its own words and titles; the faith may say any line its own way
@@ -15,13 +16,15 @@
 //! - **Refused** (no time, nothing taken): without a faith, with a faith whose god answers
 //!   nothing here (the Frogs Beyond; the Big Ones away from an altar), while a status blocks
 //!   casting, without the file, or with nothing among the uses held to answer (the `nothing`
-//!   line). A disease still brewing is no problem of its own, so a prayer tells the player
-//!   nothing of one.
+//!   line; below `heard` the uses judged are the lowest band's). A disease still brewing is no
+//!   problem of its own, so a prayer tells the player nothing of one.
 //! - **Unheard**: below the standing `heard` (a piety under 0, `standing.rs`): the `unheard`
 //!   line, a cast's time, no price, no strain, no draw.
 //! - **Answered, always**: a cast's time; the first `answers` problems (every one with `all`,
 //!   and every resource pool filled) are fixed, each through its one place, each said in the
 //!   face's or the faith's words; the statuses and diseases it ends say nothing of their own.
+//!   The curse and identify uses are the temple's services (`World::decurse`, `World::identify`
+//!   on every stack not known), which name each thing: their line comes first.
 //!   Then the **price** is taken off the player's piety with their god
 //!   (`Price::at` of the piety the prayer found, times the place's percent, rounded up:
 //!   `[place] own` at an altar of their side), whole even below 0; and the strain rises by
@@ -38,17 +41,18 @@
 use super::wrath::Trigger;
 use crate::ability::Ability;
 use crate::action::{DiseaseNews, Event};
-use crate::content::TalentEffect;
 use crate::content::data_line;
-use crate::content::{ActionKind, Content, Face, FaithId, PrayerRules, PrayerUse, Standing};
+use crate::content::{ActionKind, Content, Face, FaithId, Favour, Prayer, PrayerRules};
+use crate::content::{PrayerUse, Standing};
 use crate::hunger::Hunger;
 use crate::lang::Msg;
 use crate::msg;
-use crate::talent::{FaithEffect, Prayer};
+use crate::piety::Piety;
 use crate::time::GameTime;
 use crate::world::Actor;
 use crate::world::{Spent, World};
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 
 /// The strain of the player's prayers (saved in `Progress::prayer`): its value at `at`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -79,60 +83,38 @@ impl Actor {
     pub fn prayer_face(&self, content: &Content) -> Option<Face> {
         self.faith.and_then(|f| content.faith(f).face)
     }
+}
 
-    /// The prayer it holds away from an altar: the laity's (`[laity]`) and its prayer talents',
-    /// summed ([`Prayer`]: the uses' union, the largest answers, the highest tier's title).
-    /// `None` without a faith whose god hears it anywhere, or with nothing held.
-    pub fn prayer(&self, content: &Content) -> Option<Prayer> {
-        let faith = content.faith(self.faith?);
-        if !faith.hears_anywhere() {
-            return None;
-        }
-        self.held_prayer(content)
-    }
+/// The prayer `actor` holds wherever it is heard (also for a faith heard only at an altar: the
+/// Big Ones' goblin at an altar that hears strangers): the band of favour of its standing with
+/// its faith by the scores `piety` (`prayer.toml`'s `[[favour]]`; [`PrayerRules::held`]).
+/// `None` without a faith or the rules.
+pub(crate) fn held_prayer(
+    content: &Content,
+    actor: &Actor,
+    piety: &BTreeMap<FaithId, Piety>,
+) -> Option<Prayer> {
+    let standing = super::piety::standing_of(content, piety, actor.faith?);
+    content.prayer()?.held(standing)
+}
 
-    /// The prayer it holds wherever it is heard ([`Actor::prayer`]'s, also for a faith heard
-    /// only at an altar: the Big Ones' goblin at an altar that hears strangers). `None` without
-    /// a faith, or with nothing held.
-    pub(crate) fn held_prayer(&self, content: &Content) -> Option<Prayer> {
-        self.faith?;
-        let talents = self.talent_mods(content).faith.prayer.clone();
-        let laity = content.prayer().and_then(|r| r.laity.as_ref());
-        let Some(laity) = laity else {
-            return talents;
-        };
-        let mut held = talents.unwrap_or_else(|| Prayer {
-            answers: 1,
-            ..Prayer::default()
-        });
-        held.uses.extend(laity.uses.iter().copied());
-        if held.tier == 0 {
-            held.title = Some(laity.title.clone());
-        }
-        Some(held)
+/// `actor`'s prayer's name in the abilities menu and the band of favour of its standing (the
+/// scores `piety`), whose description the menu shows: the band's title as its face gives it
+/// ("Bede", "Orison", "Whisper"). `None` without a faith whose god hears it anywhere, or without
+/// the rules.
+pub(crate) fn prayer_title<'c>(
+    content: &'c Content,
+    actor: &Actor,
+    piety: &BTreeMap<FaithId, Piety>,
+) -> Option<(&'c str, &'c Favour)> {
+    let faith = actor.faith?;
+    if !content.faith(faith).hears_anywhere() {
+        return None;
     }
-
-    /// Its prayer's name and description in the abilities menu: the highest tier's title as its
-    /// face gives it, and that tier's talent's description (the laity's, below every tier);
-    /// `None` without a prayer.
-    pub fn prayer_title<'c>(&self, content: &'c Content) -> Option<(&'c str, &'c str)> {
-        let tier = self.prayer(content)?.tier;
-        let face = self.prayer_face(content)?;
-        if tier == 0 {
-            let laity = content.prayer()?.laity.as_ref()?;
-            return Some((laity.title.of(face), laity.description.as_str()));
-        }
-        (content.talents().iter()).find_map(|(_, def)| {
-            def.effects.iter().find_map(|e| match e {
-                TalentEffect::Faith(FaithEffect::Prayer {
-                    tier: Some(t),
-                    title: Some(title),
-                    ..
-                }) if *t == tier => Some((title.of(face), def.description.as_str())),
-                _ => None,
-            })
-        })
-    }
+    let face = actor.prayer_face(content)?;
+    let standing = super::piety::standing_of(content, piety, faith);
+    let band = content.prayer()?.band(standing)?;
+    Some((band.title.of(face), band))
 }
 
 /// Who hears a prayer, and what the place takes of its price: the player's own god anywhere, or
@@ -176,11 +158,24 @@ pub struct PrayerState {
 }
 
 impl World {
-    /// The player's prayer (dev; `None` without a prayer held or the rules).
+    /// The prayer the player holds now, wherever it is heard ([`held_prayer`]).
+    fn held_prayer(&self) -> Option<Prayer> {
+        held_prayer(
+            &self.content,
+            self.state.player(),
+            &self.state.progress.piety,
+        )
+    }
+
+    /// The player's prayer (dev; `None` without a faith whose god hears them anywhere, or the
+    /// rules).
     pub fn prayer_state(&self) -> Option<PrayerState> {
         let rules = self.content.prayer()?;
         let me = self.state.player();
-        let prayer = me.prayer(&self.content)?;
+        if !self.content.faith(me.faith?).hears_anywhere() {
+            return None;
+        }
+        let prayer = self.held_prayer()?;
         let strain = self.strain_now();
         Some(PrayerState {
             strain,
@@ -246,10 +241,10 @@ impl World {
     }
 
     /// What ails the player among the uses of the prayer they hold, in priority order; `None`
-    /// without the rules or a prayer held (`prayer.toml`, [`Actor::held_prayer`]).
+    /// without the rules or a faith (`prayer.toml`, [`held_prayer`]).
     pub(super) fn prayer_problems(&self) -> Option<Vec<PrayerUse>> {
         let rules = self.content.prayer()?;
-        let prayer = self.state.player().held_prayer(&self.content)?;
+        let prayer = self.held_prayer()?;
         Some(
             (rules.uses.iter())
                 .map(|u| u.id)
@@ -265,9 +260,7 @@ impl World {
         let content = self.content.clone();
         let player = self.state.player;
         let Hearer { words, face, .. } = hearer;
-        let (Some(rules), Some(prayer)) =
-            (content.prayer(), self.state.player().held_prayer(&content))
-        else {
+        let (Some(rules), Some(prayer)) = (content.prayer(), self.held_prayer()) else {
             self.say(msg::classes::NOTHING_TO_PRAY_FOR);
             return (Spent::Nothing, Prayed::Refused);
         };
@@ -293,10 +286,17 @@ impl World {
         };
         let mut quiet = Vec::new();
         for answer in problems.into_iter().take(answers) {
-            self.answer_prayer(rules, answer, face, &mut quiet);
             let own = words.is_some_and(|f| content.faith(f).uses.contains_key(&answer));
-            if rules.use_words(answer).is_some() || own {
-                self.say(self.prayer_use_line(words, face, answer));
+            let line = (rules.use_words(answer).is_some() || own)
+                .then(|| self.prayer_use_line(words, face, answer));
+            // The temple's services name each thing they touch: the prayer's line comes first.
+            let first = matches!(answer, PrayerUse::Curse | PrayerUse::Identify);
+            if let Some(line) = line.clone().filter(|_| first) {
+                self.say(line);
+            }
+            self.answer_prayer(rules, answer, face, &mut quiet);
+            if let Some(line) = line.filter(|_| !first) {
+                self.say(line);
             }
         }
         if prayer.all {
@@ -364,6 +364,8 @@ impl World {
             PrayerUse::Restoration => {
                 me.damage.is_damaged() || !crate::world::turn::actor::undrained(&me.drained)
             }
+            PrayerUse::Curse => self.cursed_worn() > 0,
+            PrayerUse::Identify => !self.unidentified().is_empty(),
         }
     }
 
@@ -430,6 +432,14 @@ impl World {
                 }
             }
             PrayerUse::Restoration => self.mend(player),
+            // The temple's decursing and identifying, exactly (`world/items/curse.rs`,
+            // `world/people/service.rs`).
+            PrayerUse::Curse => self.decurse(),
+            PrayerUse::Identify => {
+                for item in self.unidentified() {
+                    self.identify(item);
+                }
+            }
         }
     }
 

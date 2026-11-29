@@ -1,5 +1,6 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
+assertion_line: 184
 expression: shown
 ---
  Welcome to Showcase. Press ? for controls.
@@ -11,7 +12,7 @@ expression: shown
                     │ Birth sign                                               │
                     │   a  Transfixing stare  at a place you see               │
                     │ Faith                                                    │
-                    │ > b  Orison                                              │
+                    │ > b  Bede                                                │
                     │ Spells                                                   │
                     │   c  Mend               1d4 healed, 3 mana, aimed        │
                     │ Skills                                                   │
@@ -21,9 +22,9 @@ expression: shown
                     │ Weapon skills                                            │
                     │   g  Shield bash        no foe within reach              │
                     │                                                          │
-                    │ Pray (a cast's time, no mana): your wounds close.        │
-                    │                                                          │
-                    │                                                          │
+                    │ Pray to your god (a cast's time, no mana): your wounds   │
+                    │ close. Each answer costs some of your god's regard, and  │
+                    │ a god asked too often answers with its wrath as well.    │
                     │                                                          │
                     │ a-g or Enter use   Esc close                             │
                     └──────────────────────────────────────────────────────────┘
