@@ -8,15 +8,15 @@ hold healing; the priest's prayer talents (#883, the priest design `docs/design/
 twists (§6.2) and Communion with the dark (§6.3) came with #884; Sanctuary (§6.4, #885), the
 priest's 50, is hallowed ground: `docs/dev/special-rooms.md` "Hallowed ground". On or beside an
 altar the same ability prays at the altar instead: the prayer below at an altar of the
-player's side, a stranger's custom at another, the gamble at an old one
-(`world/faith/altar.rs`, `docs/dev/faith.md` "Praying at an altar").
+player's side, heresy at the other side's (`world/faith/heresy.rs`, T4), the gamble at an old
+one (`world/faith/altar.rs`, `docs/dev/faith.md` "Praying at an altar" and "Heresy").
 
 ## Modules
 
 | Module | What it holds |
 |---|---|
-| `content/prayer.rs` | `PrayerRules` (`Content::prayer()`), parsed from `data/prayer.toml`: `strain`, `decay`, `patience` (`asks_too_much`), `price` (`Price { least, percent }`, `Price::at(piety)`), `place` (`PrayerPlace { own }`), `wrath` (`WrathTiers { moderate, great }`, `tier(strain)`), the `release` statuses, `laity` (`Laity`: `uses`, `title`, `description`), each face's `pray`/`nothing`/`unheard`/`stranger`/`weary`/`tired` lines, and the uses in priority order with their words; `PrayerUse` (the closed list: disease, poison, wounds, release, mana, hunger, restoration), `Face`, `Faced`, `Standing` (`answers`: heard or better); `check_wrath`, after the outcome tables (`DIVINE_WRATH`, `Content::divine_wrath()`). Optional: without the file every prayer is refused. |
-| `content/faith.rs` | A faith's `face`, `answers`, `listens` (`FaithDef::hears_anywhere`), and its own words: `FaithWords` (`[faith.words]`: `pray`, `nothing`, `unheard`, `stranger`, `weary`, `tired`, `silent`) and `uses` (`[faith.use]`) |
+| `content/prayer.rs` | `PrayerRules` (`Content::prayer()`), parsed from `data/prayer.toml`: `strain`, `decay`, `patience` (`asks_too_much`), `price` (`Price { least, percent }`, `Price::at(piety)`), `place` (`PrayerPlace { own }`), `wrath` (`WrathTiers { moderate, great }`, `tier(strain)`), the `release` statuses, `laity` (`Laity`: `uses`, `title`, `description`), `heresy_strain`, each face's `pray`/`nothing`/`unheard`/`stranger`/`weary`/`heresy`/`taken`/`near`/`forsake`/`tired` lines, and the uses in priority order with their words; `PrayerUse` (the closed list: disease, poison, wounds, release, mana, hunger, restoration), `Face`, `Faced`, `Standing` (`answers`: heard or better); `check_wrath`, after the outcome tables (`DIVINE_WRATH`, `Content::divine_wrath()`). Optional: without the file every prayer is refused. |
+| `content/faith.rs` | A faith's `face`, `answers`, `listens` (`FaithDef::hears_anywhere`), and its own words: `FaithWords` (`[faith.words]`: `pray`, `nothing`, `unheard`, `stranger`, `weary`, `heresy`, `taken`, `near`, `forsake`, `tired`, `silent`) and `uses` (`[faith.use]`) |
 | `content/talent.rs`, `talent.rs` | `FaithEffect::Prayer { tier, title, uses, answers, all }` → `FaithMods::prayer: Option<Prayer>`: `uses` (the union), `answers` (the largest, at least 1), `all` (any), `tier` and `title` (the highest tier's). |
 | `ability.rs` | `Ability::Pray`, `Source::Faith` (the Faith group, between Class and Spells): had while the game has faiths; `unavailable` greys it without a faith (`Unavailable::Faithless`) or with one that does not hear anywhere (`Unanswered`, said in the faith's `silent` words), besides what blocks a cast. |
 | `world/faith/pray.rs` | `Strain` (saved in `Progress::prayer`), `Actor::prayer_face`, `Actor::prayer` (the laity's and the talents' summed; `held_prayer` the same for a faith heard only at altars), `Actor::prayer_title`, `World::pray_action` (`Action::Pray`: the altar on or beside, else the prayer), `Hearer` (whose words, which face, whose standing is asked and whose regard pays, the place's percent of the price) and `World::pray_to` (one prayer, `Prayed`), `prayer_price`, `World::strain_now`, `World::prayer_line`/`prayer_use_line` (the faith's words, else the face's), the problems (`ails`), the fixes (`answer_prayer`, which calls the dark face's twists), `World::prayer_state` (dev). |
@@ -60,8 +60,8 @@ something given.
   the player's piety with the faith (`docs/dev/piety.md`), `Heard` without `data/piety.toml` or
   for a faith that notices nothing. A prayer is answered at `Heard` or better
   (`Standing::answers`, a piety of 0 or more); below it the god is silent. The alignment band
-  does not reach it (only deeds and prayer's price move piety). A stranger's prayer at an altar
-  that hears anyone asks no standing (`Hearer::asks` `None`) and pays nothing.
+  does not reach it (only deeds, prayer's price, and heresy move piety). A heretic prayer asks
+  no standing: it is never refused for one (`docs/dev/faith.md` "Heresy").
 
 ## The rule (`World::pray_action`)
 
@@ -107,9 +107,10 @@ Every line is the faith's own if its file says one (`faith:<id>.words.<field>`,
 ## Divine wrath (`world/faith/wrath.rs`)
 
 The one source of divine punishment: whatever angers a god calls `World::divine_wrath(trigger,
-line, events)`, and nothing punishes in a god's name any other way. Its trigger today is
-`Trigger::Weary` (step 7 above); a later one adds a `Trigger` variant with its key and calls the
-same function with its own line. The function: nothing without the prayer's rules or the table;
+line, events)`, and nothing punishes in a god's name any other way. Its triggers today are
+`Trigger::Weary` (step 7 above, key `weary`) and `Trigger::Heresy` (every prayer at the other
+side's altar, key `heresy`, the forsaken faith's `heresy` line: `docs/dev/faith.md` "Heresy"); a
+later one adds a `Trigger` variant with its key and calls the same function with its own line. The function: nothing without the prayer's rules or the table;
 the tier is `WrathTiers::tier(strain_now())`, the strain after the act has added its own; the
 row is one draw by weight among the tier's rows of the table, from the keyed stream
 `wrath/<key>/<n>` (`<n>` = `Progress::wrath`, the run's count of wrath rolls, which the roll
@@ -171,8 +172,9 @@ Tests: `world/combat/shrive_tests.rs`, `world/magic/hush_tests.rs` (the pace).
 `Progress::prayer: Option<Strain { value, at, pace }>`, left out until the first answered
 prayer; `Progress::wrath: u32`, the count of wrath rolls, left out while 0 (a run that never
 prays saves and hashes as before). The strain is a function of `GameTime`, so however time is
-cut it passes the same. Draws: none for a prayer unless it brings wrath, then one keyed
-`wrath/weary/<n>` plus the outcome's own (`outcome/line/player` for a row of several lines, and
+cut it passes the same. A heretic prayer adds `heresy_strain` to it. Draws: none for a prayer
+unless it brings wrath, then one keyed `wrath/weary/<n>` (a heretic prayer's always,
+`wrath/heresy/<n>`) plus the outcome's own (`outcome/line/player` for a row of several lines, and
 whatever its hooks roll). Replays: `pray`.
 
 ## Dumps

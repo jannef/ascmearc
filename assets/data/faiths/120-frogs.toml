@@ -4,7 +4,6 @@ id = "frogs"
 name = "the Frogs Beyond"
 description = "The lizardfolk's: the stars are the eyes of great frogs beyond the sky. The Frogs do not notice anyone."
 face = "none"
-stranger = "cold"
 answers = false
 
 [faith.words]

@@ -19,23 +19,23 @@
 #                 `listens`
 #   side          its side where it is not its face's: "good", "evil", or "unaligned" (default:
 #                 a holy face good, a dark one evil, none none). Every altar of its side is its
-#                 faithful's own (data/altars.toml); the game calls good faiths goodly, evil
-#                 ones wicked
+#                 faithful's own (data/altars.toml), and one of the other side is heresy
+#                 (prayer.toml); the game calls good faiths goodly, evil ones wicked
 #   glow          the light of an altar a level names for it (lights.toml; default its side's)
 #   altar_description   what look mode says of such an altar, after its kind's name
-#   stranger      what an altar named for it does with the prayer of a faith of another side:
-#                 "cold" (unheard, the default), "hears" (heard, in its own face), or "bane" (the
-#                 god wants you gone)
 #   answers       false: it never answers a prayer (the Frogs Beyond; default true)
-#   listens       "anywhere" (the default) or "altar": heard only beside an altar, as that
-#                 altar's stranger (the Big Ones)
+#   listens       "anywhere" (the default) or "altar": heard only beside a living altar, at
+#                 the plain price (the Big Ones)
 #
 # [faith.words]   its own words for its prayers, each optional (the face's in prayer.toml's
 #                 `[words]` otherwise): `pray` (a prayer begun and answered), `nothing`
 #                 (nothing to pray for), `unheard` (its god does not hear the player),
-#                 `stranger` (what an altar named for it says to a stranger it does not hear, or
-#                 before its bane), `weary` (said before the wrath of a prayer that asked too
-#                 much), `tired` (Pray's clause while its god is tired of being asked), and
+#                 `stranger` (what an altar named for it says to a heretic it does not take in),
+#                 `weary` (said before the wrath of a prayer that asked too much), `heresy`
+#                 (said before the wrath of a heretic prayer, by the god forsaken), `taken`
+#                 (said when a heretic is taken in, by the new god), `near` and `forsake`
+#                 (Pray's clause beside a living altar of its side, and of the other side),
+#                 `tired` (Pray's clause while its god is tired of being asked), and
 #                 `silent`, a lower-case clause the abilities menu greys Pray with, for a faith
 #                 that answers nothing or listens only at an altar ("the Frogs do not answer")
 # [faith.use]     its own line for a use answered, by use id (`wounds = "..."`), each optional
@@ -44,12 +44,12 @@
 #                 goodly side's, evil the wicked's; unaligned or no side, no base), the same key
 #                 replacing the base's worth and 0 cancelling it; `kills` (`tags`: tag = worth,
 #                 `while`: status id = worth for a hostile kill under it), merged the same way.
-#                 A faith with no side and no table notices nothing (the Frogs Beyond, the Big
-#                 Ones)
+#                 A faith with no side and no table notices nothing (the Frogs Beyond); an empty
+#                 one gives it a score that only prayer moves (the Big Ones)
 # [faith.piety.words]  its own line for each standing (`chosen`, `exalted`, `blessed`,
 #                 `favoured`, `heard`, `unheard`, `shunned`), each optional: said when the
 #                 standing is reached, and on Pray in the abilities menu while it is not
 #                 `heard`; piety.toml's band lines otherwise
 #
 # Creation reads the face; prayer reads `answers`, `listens`, and the words; the altars and piety read
-# the side; the altars the glow, and the description; the prayer at altars reads `stranger`.
+# the side; the altars the glow, and the description.

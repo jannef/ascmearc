@@ -1,7 +1,7 @@
 //! The one Pray (`docs/dev/prayer.md`; the design `docs/design/prayer-streamlined.md` §2.2):
 //! the Faith group's ability, `pray`, had by everyone with a faith. On or beside an altar it
-//! prays at the altar (`altar.rs`: the prayer below at an altar of the player's side, a
-//! stranger's custom at another, the gamble at an old one); anywhere else it is the prayer
+//! prays at the altar (`altar.rs`: the prayer below at an altar of the player's side, heresy at
+//! the other side's, `heresy.rs`, the gamble at an old one); anywhere else it is the prayer
 //! below. A prayer answers what ails the player most among the uses they hold
 //! ([`Actor::prayer`]: the laity's, `prayer.toml`'s `[laity]`, and the prayer talents',
 //! [`crate::talent::Prayer`]), in the priority order of `data/prayer.toml`. It is paid for in
@@ -467,7 +467,7 @@ impl World {
 impl World {
     /// The pace the player's prayer strain passes at now, in percent, if not the usual 100: the
     /// fastest a unique they wear sets (`strain_decay`, Swīge's 200, #2112).
-    fn strain_pace(&self) -> Option<u16> {
+    pub(super) fn strain_pace(&self) -> Option<u16> {
         let content = &self.content;
         let fastest = (self.state.player().worn_uniques(content))
             .map(|u| u.strain_decay)

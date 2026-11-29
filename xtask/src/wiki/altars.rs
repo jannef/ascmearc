@@ -1,10 +1,10 @@
 //! Altars (`data/altars.toml`, the dungeons' `altars` and `altar_faith`): how often a generated
-//! altar is of each kind, by place; and what each altar does with a prayer, by the praying
-//! faith's side (`prayer.toml`'s `[place]`, the faiths' `stranger`).
+//! altar is of each kind, by place; and the road of heresy at the other side's altar (`piety.toml`'s
+//! `heresy`, `prayer.toml`'s `heresy_strain` and `[wrath]`).
 
 use super::util::percent;
 use ascmearc_core::alignment::Alignment;
-use ascmearc_core::content::{Altar, AltarWeights, Content, FaithId, Relation, Stranger};
+use ascmearc_core::content::{AltarWeights, Content, FaithId, OutcomeTier};
 use std::fmt::Write as _;
 
 /// A row's shares of the three kinds, hallowed, old, unhallowed.
@@ -52,58 +52,43 @@ pub(super) fn altar_places(content: &Content) -> String {
     out
 }
 
-/// What an altar does with a stranger's prayer, in words.
-fn custom(stranger: Stranger) -> &'static str {
-    match stranger {
-        Stranger::Cold => "Not heard: nothing is taken, and nothing happens",
-        Stranger::Hears => {
-            "Heard by the altar's own god, at no price, with its strain; your alignment moves"
-        }
-        Stranger::Bane => "Not heard, and the god strikes: one minor or moderate bane",
+/// A wrath tier in words.
+fn tier(tier: OutcomeTier) -> &'static str {
+    match tier {
+        OutcomeTier::Minor => "minor",
+        OutcomeTier::Moderate => "moderate",
+        OutcomeTier::Great => "great",
     }
 }
 
-/// The share of the price a prayer of the altar's own side pays there, in percent (every altar
-/// of one's side alike, a church's home altar too).
-fn own_price(content: &Content) -> String {
-    format!("{}%", content.altar_price(Relation::Own))
-}
-
-/// What each kind of living altar, and each church's named altar, does with a prayer: of its
-/// own side (the share of the price), and of a stranger (the custom).
-pub(super) fn altar_customs(content: &Content) -> String {
-    let mut out =
-        String::from("| Altar | A prayer of its side | A stranger's prayer |\n|---|:---:|---|\n");
-    for side in [Alignment::Good, Alignment::Evil] {
-        let kind = content.altars().kind(side);
-        let _ = writeln!(
-            out,
-            "| {} {} | {} of the price | {} |",
-            super::util::capital(super::util::article(&kind.name)),
-            kind.name,
-            own_price(content),
-            custom(kind.stranger),
-        );
-    }
-    for (id, def) in content.faiths().list() {
-        let Some(side) = def.side.filter(|&s| s != Alignment::Neutral) else {
-            continue;
-        };
-        let altar = Altar {
-            side,
-            faith: Some(id),
-            home: false,
-        };
-        let Relation::Stranger(stranger) = content.altar_relation(None, &altar) else {
-            continue;
-        };
-        let _ = writeln!(
-            out,
-            "| One named for {} | {} of the price, at its home altar too | {} |",
-            def.name,
-            own_price(content),
-            custom(stranger),
-        );
+/// How many heretic prayers it takes to leave a god, by the score with it, and the wrath of
+/// each when they are prayed one after another (the strain rising by `heresy_strain` each time,
+/// from none).
+pub(super) fn heresy_road(content: &Content) -> String {
+    let (Some(piety), Some(prayer)) = (content.piety(), content.prayer()) else {
+        return String::new();
+    };
+    let (hit, normal) = (piety.heresy.max(1), piety.normal);
+    let mut out = String::from(
+        "| Your score with your god | Heretic prayers to be taken in | The wrath of each, prayed in a row |\n|---|:---:|---|\n",
+    );
+    let wrath = |n: i32| {
+        (1..=n)
+            .map(|k| {
+                let strain = u16::try_from(k)
+                    .unwrap_or(u16::MAX)
+                    .saturating_mul(prayer.heresy_strain);
+                tier(prayer.wrath.tier(strain))
+            })
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    let _ = writeln!(out, "| 0 or below | 1 | {} |", wrath(1));
+    let mut n = 1;
+    while (n - 1) * hit < normal {
+        let (from, to) = ((n - 1) * hit + 1, (n * hit).min(normal));
+        let _ = writeln!(out, "| {from} to {to} | {n} | {} |", wrath(n));
+        n += 1;
     }
     out
 }
@@ -113,12 +98,18 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_customs_name_every_church_of_a_side() {
+    fn the_road_of_heresy_follows_the_data() {
         let content = ascmearc_assets::content().expect("content loads");
-        let table = altar_customs(&content);
-        assert!(table.contains("| A hallowed altar | 50% of the price | Not heard"));
-        assert!(table.contains("One named for the Hearth"));
-        assert!(table.contains("One named for the Howl"));
-        assert!(!table.contains("the Frogs Beyond"));
+        let table = heresy_road(&content);
+        assert!(table.contains("| 0 or below | 1 | minor |"), "{table}");
+        assert!(table.contains("| 1 to 300 | 1 | minor |"), "{table}");
+        assert!(
+            table.contains("| 601 to 900 | 3 | minor, minor, moderate |"),
+            "{table}"
+        );
+        assert!(
+            table.contains("| 901 to 1000 | 4 | minor, minor, moderate, great |"),
+            "{table}"
+        );
     }
 }

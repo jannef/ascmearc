@@ -144,7 +144,7 @@ above.
 | Altars: hallowed, old, unhallowed; a church's altar | `altars-forges-springs.md#altars` |
 | Praying at an altar, a spent altar | `altars-forges-springs.md#praying-at-an-altar` |
 | Your own altar, a home altar | `altars-forges-springs.md#an-altar-of-your-own-kind` |
-| A stranger at an altar; cold, hears, bane | `altars-forges-springs.md#an-altar-of-another-kind` |
+| Heresy, apostasy, conversion: praying at the other side's altar | `altars-forges-springs.md#heresy-the-other-sides-altar` |
 | An old altar, the gamble | `altars-forges-springs.md#old-altars` |
 | Re-dedicating an altar (Consecrate at an old or spent altar) | `altars-forges-springs.md#giving-an-altar-to-your-faith` |
 | Forge, tempering, Fine, Marvellous, Masterwork, damaged items | `altars-forges-springs.md#forges` |

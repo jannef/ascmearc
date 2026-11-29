@@ -6,7 +6,6 @@ description = "The dwarves' Light, struck from stone in the dark: work, oath, an
 face = "holy"
 glow = "altar_spark"
 altar_description = "It is the Spark's: an anvil is carved into its face."
-stranger = "cold"
 
 [faith.words]
 pray = "You strike the stone once, as on the anvil, and wait."

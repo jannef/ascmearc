@@ -6,7 +6,6 @@ description = "The elves' Light, the first light, the stars: patience and watchi
 face = "holy"
 glow = "altar_elder_light"
 altar_description = "It is the Elder Light's: a single star is cut into its stone."
-stranger = "cold"
 
 [faith.words]
 pray = "You look up, past the stone, to the stars, and pray."

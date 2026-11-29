@@ -106,13 +106,10 @@ pub enum Deed {
     /// A thinking creature held its hand under their Parley: peace made.
     #[serde(rename = "make_peace")]
     MadePeace,
-    /// A stranger's prayer heard at a hallowed altar (`world/faith/altar.rs`): a little good.
+    /// A heretic prayer at a hallowed altar (`world/faith/heresy.rs`): a little good.
     PrayedHoly,
-    /// A stranger's prayer heard at an unhallowed altar: a little evil.
+    /// A heretic prayer at an unhallowed altar: a little evil.
     PrayedDark,
-    /// The same at an altar named for a church: credited to that church's god, not the
-    /// player's own (the Dark remembers who came).
-    StrangerPrayed,
     /// Called up a fiend by their own act (the First Law's tag).
     #[serde(rename = "summon_fiend")]
     SummonedFiend,
@@ -158,7 +155,6 @@ impl Deed {
         Deed::MadePeace,
         Deed::PrayedHoly,
         Deed::PrayedDark,
-        Deed::StrangerPrayed,
         Deed::SummonedFiend,
         Deed::Crafted,
         Deed::GemCut,
@@ -194,7 +190,6 @@ impl Deed {
             Deed::MadePeace => "make_peace",
             Deed::PrayedHoly => "prayed_holy",
             Deed::PrayedDark => "prayed_dark",
-            Deed::StrangerPrayed => "stranger_prayed",
             Deed::SummonedFiend => "summon_fiend",
             Deed::Crafted => "crafted",
             Deed::GemCut => "gem_cut",
@@ -217,7 +212,7 @@ impl Deed {
         }
     }
 
-    /// A stranger's heard prayer at an altar of `side`: none at an old one.
+    /// A heretic prayer at an altar of `side`: none at an old one.
     pub fn prayed(side: crate::alignment::Alignment) -> Option<Deed> {
         match side {
             crate::alignment::Alignment::Good => Some(Deed::PrayedHoly),

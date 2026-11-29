@@ -360,6 +360,10 @@ fn describe(view: &PerceptionView<'_>, ability: Ability) -> String {
     if let (Ability::Pray, Some(clause)) = (ability, view.pray_clause()) {
         text += &format!(" {}", ui_msg(clause));
     }
+    // Beside a living altar, with what a prayer there is (heresy's warning at the other side's).
+    if let (Ability::Pray, Some(place)) = (ability, view.pray_place()) {
+        text += &format!(" {}", ui_msg(place));
+    }
     // And with its tiring of being asked, while it is.
     if let (Ability::Pray, Some(tired)) = (ability, view.pray_tired()) {
         text += &format!(" {}", ui_msg(tired));

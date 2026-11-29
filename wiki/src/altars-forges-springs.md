@@ -38,14 +38,15 @@ your [faith](character.md#choosing-a-faith):
 
 - a hallowed altar is the altar of every goodly faith, and an unhallowed altar the altar of every
   wicked faith. There it is [your own altar](#an-altar-of-your-own-kind);
-- at an altar of the other kind you are [a stranger](#an-altar-of-another-kind);
+- to pray at an altar of the other kind is [heresy](#heresy-the-other-sides-altar);
 - an [old altar](#old-altars) is no living faith's: it is a gamble, for anyone.
+
+Beside a living altar, Pray in the menu tells you which it is: "Your god is near here." at your
+own kind, and a warning at the other kind.
 
 A **spent** altar has gone cold. Pray there and nothing happens ("Whatever listened here has
 stopped."). It costs nothing. A priest or a paladin can wake it for their own faith (see
 [Giving an altar to your faith](#giving-an-altar-to-your-faith)).
-
-{{#include generated/altar-customs.md}}
 
 ### An altar of your own kind
 
@@ -61,31 +62,48 @@ its altars too, Shunned or Unheard alike.
 Praying at your own altar never spends it, and never moves your
 [alignment](alignment.md#what-moves-you).
 
-### An altar of another kind
+### Heresy: the other side's altar
 
-A god does not answer you at another god's altar, but that god may. Each altar has its custom
-toward strangers. An altar a level names for one church keeps that church's; any other keeps
-its kind's.
+To pray at an altar of the other kind is to betray your god: a goodly faith's follower at an
+unhallowed altar, or a wicked faith's at a hallowed one. Nobody asks whether you are sure. Pray
+there and it is done, whatever your [standing](piety.md#your-standing) and whether or not
+anything ails you. It takes the time of a spell, and nothing is mended. Then, every time:
 
-- **Cold**: nothing answers ("Nothing here knows you."). It takes the time of a spell, and adds
-  no strain, since your own god was not asked. Every hallowed altar is cold to strangers, and so
-  are the altars of the Mynster, the Spark, and the Elder Light.
-- **Hears**: the altar's own god answers, in its own words and its own way, at your full
-  strain. An unhallowed altar hears anyone, and so does the dark there: your wounds close, cold
-  to the touch. The altars of the Hearth and the Glimmering hear anyone too, and so do the
-  Dark's. A prayer heard at an unhallowed altar moves your
-  [alignment](alignment.md#what-moves-you) toward evil, and one heard at a hallowed altar a
-  little toward good. Your own god may mind, and an altar of the Dark remembers who came to it
-  (see [Piety](piety.md#what-pleases-your-god)).
-- **Bane**: the god wants you gone. Nothing answers your prayer, and something worse happens:
-  one of the old altars' minor or moderate [banes](#old-altars), never the worst, and never the
-  altar bursting. The altars of the Howl, the Weaver, the Never-Full, the Reckoner, and the Old
-  Scales are like that.
+1. Your god's opinion of you falls by **300**, but not below 0. If it is 0 or less already, it
+   stays where it is.
+2. Your [strain](prayer.md#strain) rises by **200**.
+3. Your [alignment](alignment.md#what-moves-you) moves: 10 toward evil at an unhallowed altar,
+   5 toward good at a hallowed one.
+4. Your god's [wrath](prayer.md#divine-wrath) falls on you ("Your god sees where you kneel."). It
+   can kill you.
+5. If you live, and your god's opinion of you is now 0 or less, the altar's church takes you in.
+   Your faith is that church's from then on ("You belong to the dark now.").
 
-Whatever the custom, a prayer with nothing to pray for is refused at no cost. If your faith has
-no god that answers at all (the Frogs Beyond), or you have no faith, no living altar will take
-your prayer. A goblin of the Big Ones is a stranger at every altar, but an altar no church has
-named always hears them: nobody else is nearer.
+Only an altar named for a church can take you in, and only if you could have chosen that faith
+when you made your character: your race must have it, and your class must allow it. A
+[paladin](class-paladin.md) serves only the Light, so no unhallowed altar ever takes one. Pray at
+any other altar of the other kind and you suffer all the rest, but you keep your god ("Something
+here notices you.").
+
+Your new god thinks of you whatever it thought before: nothing, if you never served it. Your old
+god's opinion stays where it ended, and nothing mends it. From then on the new god judges your
+deeds, and its altars are your own. Going back is the same road the other way.
+
+The higher your god held you, the longer the road. Each heretic prayer adds 200 strain, so
+prayers close together meet a fiercer wrath; strain passes at a point every 5 minutes, so 200 of
+it is gone in 16 hours 40 minutes:
+
+{{#include generated/heresy-road.md}}
+
+An altar of your own kind never takes you in, even one named for another church of your side.
+There is no moving between the churches of one side.
+
+The [Big Ones](character.md#faith-big-ones) have no side. At any living altar, hallowed or
+unhallowed, a goblin of the Big Ones prays to them at the full [price](prayer.md#the-price), and
+never commits heresy.
+
+If your faith has no god that answers at all (the [Frogs Beyond](character.md#faith-frogs)), or
+you have no faith, no living altar will take your prayer.
 
 ### Old altars
 

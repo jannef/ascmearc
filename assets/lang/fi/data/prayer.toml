@@ -1,6 +1,6 @@
 # Lines of data: the prayer (`prayer:words.<face>.<field>`, `prayer:use.<id>.<face>`):
 # the prayer begun and refused, the god silent, weary of being asked (its wrath), and tired (Pray's
-# clause), and each use answered, in the holy or the dark face's
+# clause), heresy's wrath and its taking in, Pray's clause beside an altar of each side, and each use answered, in the holy or the dark face's
 # words. The dark face's twist (a cure passed on, a hex sent back) is said as vaguely as English.
 
 [words.dark]
@@ -10,6 +10,10 @@ stranger = { text = "Jokin täällä huomaa sinut.", of = "2c11eb" }
 unheard = { text = "Pimeys ei tunne sinua.", of = "3bd2eb" }
 tired = { text = "Pimeys on kuullut sinulta paljon viime aikoina.", of = "7c9dab" }
 weary = { text = "Pimeys väsyy pyyntöihisi.", of = "cbb06f" }
+heresy = { text = "Pimeys näkee, minkä alttarin ääreen polvistut.", of = "69ddb3" }
+taken = { text = "Kuulut nyt pimeydelle.", of = "1b1643" }
+near = { text = "Pimeys on täällä lähellä.", of = "2861c4" }
+forsake = { text = "Tämä ei ole pimeyden alttari. Täällä rukoileminen on pimeyden hylkäämistä.", of = "945602" }
 
 [words.holy]
 nothing = { text = "Sinulla ei ole mitään, mitä rukoilla.", of = "bad2c6" }
@@ -18,6 +22,10 @@ stranger = { text = "Mikään täällä ei tunne sinua.", of = "61fd1b" }
 unheard = { text = "Rukoilet, mutta mikään ei tunne sinua.", of = "d2d12c" }
 tired = { text = "Jumalasi on kuullut sinulta paljon viime aikoina.", of = "483fcf" }
 weary = { text = "Olet pyytänyt liikaa.", of = "bbdacc" }
+heresy = { text = "Jumalasi näkee, minkä alttarin ääreen polvistut.", of = "173d7b" }
+taken = { text = "Kuulut nyt Valolle.", of = "4bfa4d" }
+near = { text = "Jumalasi on täällä lähellä.", of = "6a7c53" }
+forsake = { text = "Tämä ei ole jumalasi alttari. Täällä rukoileminen on jumalasi hylkäämistä.", of = "40dc60" }
 
 [use.disease]
 dark = { text = "Tauti jättää sinut ja löytää toisen.", of = "4b88cc" }

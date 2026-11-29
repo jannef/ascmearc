@@ -13,15 +13,16 @@
 #     name          how the game names it ("hallowed altar")
 #     description   what look mode says after its name (optional)
 #     glow          the light it gives (lights.toml; default the altar terrain's own)
-#     stranger      what it does with the prayer of a faith of another side: "cold" (unheard,
-#                   the default) or "hears" (heard, in its own face)
+#
+# A prayer at a living altar of the player's faith's side is their own god's, at half price; at
+# one of the other side it is heresy (prayer.toml); at an old one, the gamble
+# (outcomes/dead_altar.toml).
 weights = { good = 1, unaligned = 2, evil = 1 }
 
 [good]
 name = "hallowed altar"
 description = "Its light is warm."
 glow = "altar_good"
-stranger = "cold"
 
 [unaligned]
 name = "old altar"
@@ -32,4 +33,3 @@ glow = "altar_neutral"
 name = "unhallowed altar"
 description = "Its light is the red of old coals."
 glow = "altar_evil"
-stranger = "hears"
