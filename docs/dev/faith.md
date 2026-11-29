@@ -7,8 +7,8 @@ anywhere is its `answers` and `listens`, and it may say the prayer's lines its o
 **side** says which altars are its faithful's own ("Altars" below, S3), and praying at an altar
 reads the side, the altar's name, and its `stranger` custom ("Praying at an altar", S4).
 Consecrate gives an old or a spent altar to the player's faith, and a shrine regards the player
-by their faith's side ("Consecrate and shrines", S5). The temples (S6) are the design's last
-slice, and add their reads here.
+by their faith's side ("Consecrate and shrines", S5). A temple's speaker greets a faith of the
+other face coldly ("Temples", S6).
 
 ## Modules
 
@@ -27,7 +27,7 @@ slice, and add their reads here.
 | `content/validate.rs` | `check_altars`: every altar a non-test campaign's level or a vault places has a record |
 | `mapgen/special.rs`, `mapgen/minster.rs` | a generated altar's record (`generated_altar`, `lay_altar`), `Canvas::altars`, `altar_odds` |
 | `world/turn/level.rs` | `LevelState::altars` (saved and hashed, left out while empty), `altar_at`, `offer_at` (an altar with a record offers Pray) |
-| `world/faith/` | What play reads of it: `pray.rs` (`Actor::prayer_face`, `held_prayer`, the prayer, `Hearer`, `pray_to`), `altar.rs` (praying at an altar: `World::prayer_altar`, `pray_at_altar`, `living_refusal`), `standing.rs` (`World::standing`, `hearing`), `dark_face.rs` (`docs/dev/prayer.md`), `piety.rs` (what its god thinks of the player, `please_faith`, `docs/dev/piety.md`) |
+| `world/faith/` | What play reads of it: `pray.rs` (`Actor::prayer_face`, `held_prayer`, the prayer, `Hearer`, `pray_to`), `altar.rs` (praying at an altar: `World::prayer_altar`, `pray_at_altar`, `living_refusal`), `standing.rs` (`World::standing`, `hearing`), `temple.rs` (`World::faith_scorns`), `dark_face.rs` (`docs/dev/prayer.md`), `piety.rs` (what its god thinks of the player, `please_faith`, `docs/dev/piety.md`) |
 | `perception/truth.rs` (Pray) | `PerceptionView::prayer_altar` (the altar Pray prays at as the player sees it, and what a prayer there is), the menu's name, description, and greying of Pray by it |
 
 ## Data
@@ -156,6 +156,18 @@ until then). A hallowed or unhallowed altar is never taken (D7).
 welcome on its side, Unwelcome on the other of good and evil, ignored without a faith of a side;
 creatures by their nature. Tests: `world/classes/consecrate_tests.rs`,
 `world/fixtures/shrine_tests.rs`.
+
+### Temples
+
+S6, the design's §8.3. A dialogue may name the church its speaker serves (`faith =
+"mynster"`: Sister Hild; `"glimmering"`: Mother Senara; `Dialogue::faith`, an unknown faith
+refused). Such a speaker scorns the player by the band rule as anyone does, **or** when the
+player's faith is answered by the other face (`world/faith/temple.rs::faith_scorns`, read by
+`World::cold_greeting`): a cultist of the Dark gets Hild's `greet_evil` at any band, a dwarf of
+the Spark her greeting. A faith with no face, and no faith, are greeted. Only the words change:
+quests, services, and prices are everyone's (Pious's half price unchanged). Tests:
+`world/campaigns/temple_faith_tests.rs`; text snapshots `dialogue-temple-dark`,
+`dialogue-temple-spark`.
 
 ### For developers only: the two powers
 

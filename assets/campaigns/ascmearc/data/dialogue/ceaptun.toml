@@ -69,6 +69,7 @@ lines = [
 [[dialogue]]
 npc = "hild"
 name = "Sister Hild"
+faith = "mynster"
 greet = "Peace on you. The Mynster's door is open to all who come in peace."
 greet_evil = [
     "There is blood on you. Pray first, then come back to me.",

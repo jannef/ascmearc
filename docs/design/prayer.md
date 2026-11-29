@@ -1,5 +1,10 @@
 # Ascmearc — Prayer: one Pray for everyone, the priest's Orison as its base, and every altar a faith's
 
+**Built; this file is history.** Current behaviour is in spec §12 "The character" (the faith, prayer,
+piety) and §7 "Generation" (altars), and `docs/dev/faith.md`, `docs/dev/prayer.md`, and
+`docs/dev/special-rooms.md`. Partly superseded by `docs/design/prayer-streamlined.md` (#2202):
+its strain, talents, and stranger customs replace this file's where they differ.
+
 Design for #2179, written against `origin/main` at 96add6855 (version 0.23.1). **Step 2 of
 three** the owner laid out for religion: (1) the lore, approved in `docs/design/religions.md`
 (#2176; "the lore" below, cited by its sections), (2) one prayer system, this document, (3) a

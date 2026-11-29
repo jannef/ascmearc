@@ -172,6 +172,7 @@ lines = [
 npc = "senara"
 register = "cornish"
 name = "Mother Senara"
+faith = "glimmering"
 greet = "Peace on 'ee, child of the deep or up top. The Glimmerin' turns no one away."
 greet_evil = [
     "There's blood on 'ee. Pray first, then come back.",

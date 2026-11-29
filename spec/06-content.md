@@ -63,7 +63,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 ## Dialogue and quests
 
-- One dialogue per creature type or unique character: one-liners, an optional greeting, and topics. A speaker may have cold lines for a character of the opposite alignment, and may stay silent outside an alignment range.
+- One dialogue per creature type or unique character: one-liners, an optional greeting, and topics. A speaker may have cold lines for a character of the opposite alignment, and may stay silent outside an alignment range. A temple's speaker names the church it serves, and says its cold lines also to a faith of the other face.
 - Quests are kill, bring, reach, deliver, escort, or lure. A quest's target may be fixed or drawn when it is given.
 - A quest may require earlier quests, an alignment band, or a character level. Completing it may move alignment and reveal a hidden location.
 

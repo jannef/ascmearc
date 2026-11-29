@@ -18,7 +18,6 @@ How far a design's slices have come is tracked in its issues, not here.
 
 - `piety.md` (#2181): a score per god, deeds by side, favour that waxes and wanes, anger,
   offerings; altars by side (amending `prayer.md`).
-- `prayer.md` (#2179): one Pray for everyone, the faith on the character, every altar a faith's.
 - `profane-gifts.md` (#1471): the layer bosses' corpses and the gift table.
 
 ## Built
@@ -28,8 +27,8 @@ How far a design's slices have come is tracked in its issues, not here.
 `chests-and-treasure.md`, `combat-progression.md`, `craftsperson.md`, `druid-and-summons.md`,
 `enchanting.md`, `generic-vaults.md`, `horoscope.md`, `ki-tricks.md`, `localization.md`,
 `loot-pipeline.md`, `magic.md`, `miscasts-review.md`, `monster-dread.md`, `no-caster-level.md`,
-`overworld-encounters.md`, `paladin-smites.md`, `potions-wave-2.md`, `priest.md`, `professions.md`,
-`progression.md`, `ranger-companion.md`, `recipes.md`, `skill-uses.md`, `special-rooms.md`,
+`overworld-encounters.md`, `paladin-smites.md`, `potions-wave-2.md`, `prayer.md` (partly
+superseded by `prayer-streamlined.md`), `priest.md`, `professions.md`, `progression.md`, `ranger-companion.md`, `recipes.md`, `skill-uses.md`, `special-rooms.md`,
 `spell-scaling.md`, `spell-types-and-new-spells.md`, `stat-training.md`,
 `surprise-and-sneak-attacks.md`, `talent-ranks.md`, `thief-openings.md`, `wealth.md`,
 `witch-and-wizard.md`, `witch-familiar.md`.

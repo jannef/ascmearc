@@ -368,7 +368,7 @@ above.
 | Familiar, a familiar's touch, what it goes for, calling one | `familiars.md#familiars`, `familiars.md#the-touch`, `familiars.md#what-it-goes-for`, `familiars.md#call-familiar` |
 | Familiar's sight | `familiars.md#familiars-sight` |
 | Hunter's bond, shared sight, shared buffs | `companions.md#hunters-bond` |
-| People, townsfolk, chatting, topics | `npcs.md#chatting` |
+| People, townsfolk, chatting, topics, cold greetings (by alignment; a temple by faith) | `npcs.md#chatting` |
 | Services (cure, mending, identification, freedom from a curse, training) | `npcs.md#services` |
 | Alberich (teaches Mining) | `npcs.md#alberich` |
 | Eadric the smith (teaches Metalcraft) | `npcs.md#eadric-the-smith` |

@@ -81,8 +81,9 @@ feel your righteousness waver."). Smaller moves you do not notice.
 
 **[People](npcs.md#chatting).** Good folk turn cold to an Evil or Wicked character. They answer with
 a cold word instead of their greeting and their talk, though they still offer you their
-[quests](quests.md). Evil folk would do the same to a Good or Saintly one. Some quests are offered
-only to those of the right alignment.
+[quests](quests.md). Evil folk would do the same to a Good or Saintly one. A temple also turns
+cold to a faith of the dark powers, whatever your alignment. Some quests are offered only to
+those of the right alignment.
 
 **[Shops](shops.md#prices).** Every shopkeeper is good, and their prices follow your band. The
 prices you see already include it:

@@ -24,7 +24,9 @@
 //! the `hard` ones while nothing does (#1735). An optional `address` (`{ male, female, other }`) is
 //! how it addresses the player, which any of its lines may say as `{player:address}`, and an
 //! optional `register` names the register it speaks in where its race's is not it (`posh` for
-//! the better-off, `cornish` for the deep gnomes; design §9.3). Every line it says is a
+//! the better-off, `cornish` for the deep gnomes; design §9.3). An optional `faith` names the
+//! church a temple's speaker serves (`faith = "mynster"`): it greets a player whose faith is
+//! answered by the other face coldly as well (`world/faith/temple.rs`). Every line it says is a
 //! [`DialogueLine`] (`dialogue_line.rs`: variants, slots, and the key it is said by).
 
 use super::creature::CreatureId;
@@ -52,6 +54,7 @@ struct DialogueSpec {
     npc: Option<String>,
     name: Option<String>,
     register: Option<String>,
+    faith: Option<String>,
     address: Option<GenderWords>,
     greet: Option<DialogueLine>,
     #[serde(default)]
@@ -307,6 +310,9 @@ pub struct Dialogue {
     pub name: Option<String>,
     /// The register it speaks in, where its race's is not it: `posh`, `cornish` (design §9.3).
     pub register: Option<String>,
+    /// The church it serves (a temple's speaker, `faith = "mynster"`): it also scorns a player
+    /// whose faith's face is the other one (`world/faith/temple.rs`).
+    pub faith: Option<super::FaithId>,
     /// How it addresses the player, by gender: `{player:address}` in its lines.
     pub address: Option<GenderWords>,
     /// Said the first time the player chats with it, instead of a line.
@@ -537,6 +543,12 @@ fn parse_file<'a>(
         if let Some(r) = spec.register.as_deref().filter(|r| !is_id(r)) {
             return Err(bad(format!("register `{r}`: {ID_SHAPE}")));
         }
+        let faith = match spec.faith.as_deref() {
+            Some(f) => {
+                Some((content.faiths().id(f)).ok_or_else(|| bad(format!("unknown faith `{f}`")))?)
+            }
+            None => None,
+        };
         if let Some(a) = spec.after.iter().find(|a| a.lines.is_empty()) {
             return Err(bad(format!(
                 "after `{}`: `lines` needs at least one line",
@@ -561,6 +573,7 @@ fn parse_file<'a>(
             speaker,
             name: spec.name,
             register: spec.register,
+            faith,
             address: spec.address,
             greet: spec.greet,
             greet_evil: spec.greet_evil,

@@ -13,14 +13,15 @@
 //!
 //! **Readers**: good folk turn cold toward an Evil or Wicked character, evil folk toward a Good
 //! or Saintly one ([`World::scorns`]): a cold greeting in place of their words
-//! ([`World::cold_greeting`]); their quests are offered all the same (#692: [`World::offers`]
+//! ([`World::cold_greeting`]; a temple's speaker also by the player's faith,
+//! `world/faith/temple.rs`); their quests are offered all the same (#692: [`World::offers`]
 //! checks only a quest's `requires_alignment`). A good shopkeeper's
 //! prices follow the band ([`keeper_favour`]); a holy gift works only for the bands it names
 //! ([`World::answered`]), and is never barred.
 
 use crate::alignment::Alignment;
 use crate::content::{
-    Content, CreatureId, Dialogue, DialogueLine, QuestDef, Shifts, Shops, Stance, data_line,
+    Content, CreatureId, Dialogue, DialogueLine, Face, QuestDef, Shifts, Shops, Stance, data_line,
 };
 use crate::lang::Msg;
 use crate::msg;
@@ -198,7 +199,7 @@ impl World {
     /// Whether `actor` turns cold toward the player for their alignment: a good creature
     /// toward an Evil or Wicked character, an evil one toward a Good or Saintly character
     /// ([`crate::alignment::Band::scorned_by`]).
-    pub(super) fn scorns(&self, actor: &Actor) -> bool {
+    pub(in crate::world) fn scorns(&self, actor: &Actor) -> bool {
         let band = self.state.player().band(&self.content);
         actor.kind != crate::world::ActorKind::Player
             && band.scorned_by(actor.nature(&self.content))
@@ -207,15 +208,25 @@ impl World {
     /// What creature `id`, speaking `d`, says in place of its greeting and its lines while it
     /// scorns the player: one of its `greet_evil` lines (a good speaker) or `greet_good` lines
     /// (an evil one), in turn like the one-liners (`said` of them so far); `None` while it does
-    /// not scorn them, or has no such lines.
+    /// not scorn them, or has no such lines. A temple's speaker also scorns a player whose faith
+    /// the other face answers ([`World::faith_scorns`]): `greet_evil` for a church of the Light,
+    /// `greet_good` for a dark one.
     pub(in crate::world) fn cold_greeting<'d>(
         &self,
         id: ActorId,
         d: &'d Dialogue,
         said: u32,
     ) -> Option<&'d DialogueLine> {
-        let actor = self.state.actors.get(&id).filter(|a| self.scorns(a))?;
-        let lines = match actor.nature(&self.content) {
+        let actor = self.state.actors.get(&id)?;
+        let nature = if self.scorns(actor) {
+            actor.nature(&self.content)
+        } else {
+            match self.faith_scorns(d)? {
+                Face::Holy => Alignment::Good,
+                Face::Dark => Alignment::Evil,
+            }
+        };
+        let lines = match nature {
             Alignment::Good => &d.greet_evil,
             Alignment::Evil => &d.greet_good,
             Alignment::Neutral => return None,
