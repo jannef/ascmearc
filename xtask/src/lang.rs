@@ -22,6 +22,7 @@
 
 mod data;
 mod fi_tools;
+mod lines;
 mod mods;
 mod neutral;
 mod registers;
@@ -837,40 +838,40 @@ pub fn stamp(
     Ok(changed)
 }
 
-/// Writes `of = "<hash>"` for each named entry by editing lines, so comments and layout stay.
-/// A `[name]` table gets (or has replaced) an `of` line after its header; a plain
-/// `name = "text"` line becomes `name = { text = "text", of = "<hash>" }`.
+/// Writes `of = "<hash>"` for each named entry by editing lines, so comments and layout stay:
+/// every other line is written back byte for byte (#2221). A `[name]` table gets (or has
+/// replaced) an `of` line after its header; a plain `name = "text"` line becomes
+/// `name = { text = "text", of = "<hash>" }`.
 fn stamp_text(text: &str, wanted: &BTreeMap<String, String>) -> Result<String, String> {
-    let mut out: Vec<String> = Vec::new();
+    let lines = lines::split(text);
+    let mut out = String::with_capacity(text.len() + 32 * wanted.len());
     let mut in_table = false; // after any header
     let mut replacing: Option<String> = None; // an entry table whose own `of` line is replaced
-    for line in text.lines() {
-        let trimmed = line.trim();
-        if trimmed.starts_with('[')
-            && !trimmed.starts_with("[[")
-            && let Some(name) = trimmed[1..].split(']').next()
-        {
+    for (at, line) in lines.iter().enumerate() {
+        let trimmed = line.body.trim();
+        if line.quoted {
+            line.push_as(&mut out, line.body);
+            continue;
+        }
+        if let Some(name) = header(trimmed) {
             in_table = true;
             replacing = None;
-            out.push(line.to_string());
-            let name = name.trim();
+            line.push_as(&mut out, line.body);
             if !name.contains('.')
                 && let Some(hash) = wanted.get(name)
             {
-                if body_has_of(text, line) {
+                if body_has_of(&lines[at + 1..]) {
                     replacing = Some(hash.clone());
                 } else {
-                    out.push(format!("of = \"{hash}\""));
+                    line.push_after(&mut out, &format!("{}of = \"{hash}\"", line.indent()));
                 }
             }
             continue;
         }
         if let Some(hash) = &replacing
-            && trimmed
-                .strip_prefix("of")
-                .is_some_and(|r| r.trim_start().starts_with('='))
+            && is_of(trimmed)
         {
-            out.push(format!("of = \"{hash}\""));
+            line.push_as(&mut out, &format!("{}of = \"{hash}\"", line.indent()));
             replacing = None;
             continue;
         }
@@ -878,34 +879,37 @@ fn stamp_text(text: &str, wanted: &BTreeMap<String, String>) -> Result<String, S
             && let Some((key, value)) = trimmed.split_once('=')
             && let Some(hash) = wanted.get(key.trim())
         {
-            out.push(stamp_value(key.trim(), value.trim(), hash)?);
+            let stamped = stamp_value(key.trim(), value.trim(), hash)?;
+            line.push_as(&mut out, &format!("{}{stamped}", line.indent()));
             continue;
         }
-        out.push(line.to_string());
+        line.push_as(&mut out, line.body);
     }
-    let mut joined = out.join("\n");
-    if text.ends_with('\n') {
-        joined.push('\n');
-    }
-    Ok(joined)
+    Ok(out)
 }
 
-/// Whether the table opened by `header` (a line of `text`) has its own `of` line.
-fn body_has_of(text: &str, header: &str) -> bool {
-    let mut seen = false;
-    for line in text.lines() {
-        let t = line.trim();
-        if seen {
-            if t.starts_with('[') {
-                return false;
-            }
-            if t.strip_prefix("of")
-                .is_some_and(|r| r.trim_start().starts_with('='))
-            {
-                return true;
-            }
-        } else if line == header {
-            seen = true;
+/// The name in a `[table]` header line (trimmed), or `None` for any other line.
+fn header(trimmed: &str) -> Option<&str> {
+    if !trimmed.starts_with('[') || trimmed.starts_with("[[") {
+        return None;
+    }
+    trimmed[1..].split(']').next().map(str::trim)
+}
+
+/// Whether a trimmed line is an `of = …` line.
+fn is_of(trimmed: &str) -> bool {
+    (trimmed.strip_prefix("of")).is_some_and(|r| r.trim_start().starts_with('='))
+}
+
+/// Whether a table whose body is `body` (the lines after its header) has its own `of`.
+fn body_has_of(body: &[lines::Line]) -> bool {
+    for line in body.iter().filter(|l| !l.quoted) {
+        let t = line.body.trim();
+        if t.starts_with('[') {
+            return false;
+        }
+        if is_of(t) {
+            return true;
         }
     }
     false
@@ -1281,6 +1285,92 @@ mod tests {
                 .expect("again")
                 .is_empty()
         );
+    }
+
+    #[test]
+    fn stamping_one_line_leaves_every_other_byte_alone() {
+        // `\r\n` endings, odd spacing, a last line without an ending, and a multi-line string
+        // whose text looks like an entry and a header (#2221).
+        let hit = hit_hash();
+        let xx = format!(
+            "# kept\r\nhit = {{ text =\"Osuu.\", of = \"{hit}\" }}  \r\nnote = \"\"\"\r\n\
+             locked = \"not this\"\r\n[hit]\r\n\"\"\"\r\n  locked = \"Lukossa.\"\r\n   # kept too"
+        );
+        let langs = world(&[("messages/combat.toml", &xx)]);
+        let changed = stamp(&langs["en"], &langs["xx"], false).expect("stamps");
+        let locked = fnv6("The door is locked.");
+        let want = xx.replace(
+            "  locked = \"Lukossa.\"",
+            &format!("  locked = {{ text = \"Lukossa.\", of = \"{locked}\" }}"),
+        );
+        assert_eq!(
+            changed,
+            [("messages/combat.toml".to_string(), want.clone())]
+        );
+        // Stamping the result again, restamping too, changes nothing.
+        let langs = world(&[("messages/combat.toml", &want)]);
+        assert!(stamp(&langs["en"], &langs["xx"], true).unwrap().is_empty());
+    }
+
+    /// `text` with the `of` of each entry stamped as `--stamp` writes it taken out again: an
+    /// `of` line right after a header, and an inline `{ text = …, of = "…" }`.
+    fn unstamped(text: &str) -> String {
+        let mut out = String::new();
+        let mut after_header = false;
+        for line in lines::split(text) {
+            let t = line.body.trim();
+            if after_header && t.starts_with("of = \"") {
+                after_header = false;
+                continue;
+            }
+            after_header = header(t).is_some() && !t.contains('=');
+            if let Some((key, rest)) = line.body.split_once(" = { text = ")
+                && let Some(value) = rest.strip_suffix(" }")
+                && let Some(at) = value.rfind(", of = \"")
+                && value[at..].len() == ", of = \"000000\"".len()
+            {
+                line.push_as(&mut out, &format!("{key} = {}", &value[..at]));
+                continue;
+            }
+            line.push_as(&mut out, line.body);
+        }
+        out
+    }
+
+    /// `text` with every `of` hash written `000000`.
+    fn zeroed(text: &str) -> String {
+        let mut out = String::new();
+        let mut rest = text;
+        while let Some(at) = rest.find("of = \"") {
+            out.push_str(&rest[..at + 6]);
+            out.push_str("000000");
+            rest = &rest[at + 12..];
+        }
+        out + rest
+    }
+
+    #[test]
+    fn stamping_the_shipped_finnish_again_writes_it_byte_for_byte() {
+        // Every shape the shipped files have: each `of` taken out and stamped, or made stale
+        // and restamped, gives the file back exactly (#2221). This needs the shipped Finnish
+        // up to date, which `cargo xtask lang --check --strict fi` checks.
+        let mut langs = load(&workspace_root().join("assets/lang")).expect("loads");
+        let english = langs.remove(ENGLISH).expect("English");
+        let fi = langs.remove("fi").expect("Finnish");
+        let content = ascmearc_assets::content().expect("content");
+        for (restamp, edit) in [(false, unstamped as fn(&str) -> String), (true, zeroed)] {
+            let mut edited = fi.clone();
+            for text in edited.files.values_mut() {
+                *text = edit(text);
+            }
+            let mut changed = stamp(&english, &edited, restamp).expect("stamps");
+            let data = content.english().data_lines();
+            changed.extend(data::stamp_data(data, &edited, restamp).expect("stamps data"));
+            assert!(changed.len() > 100, "{} file(s) stamped", changed.len());
+            for (path, new) in changed {
+                assert!(new == fi.files[&path], "fi/{path} came back changed");
+            }
+        }
     }
 
     #[test]

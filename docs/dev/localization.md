@@ -1599,7 +1599,9 @@ newline, a table's keys in order as `key=value` lines, never `of`. An entry with
 folders outside `mods/`). `--stamp <code>` writes `of` into entries (and lines of data, "Lines of data")
 that lack one (`--restamp` also
 refreshes stale ones, after the translator has read the English change); it edits lines, so
-comments and layout stay: a `[table]` gets an `of` line after its header, a plain `id = "text"`
+comments and layout stay and every line it does not stamp is written back byte for byte (its
+line ending too; a line inside a multi-line string is never read as an entry,
+`lang/lines.rs`): a `[table]` gets an `of` line after its header, a plain `id = "text"`
 becomes `id = { text = "text", of = "…" }`, and a plain entry whose value spans lines is refused
 (put it in a table). A lexicon id the content has no word for is an error; not checked: lexicon
 staleness (a word has no `of`).
