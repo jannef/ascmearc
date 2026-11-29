@@ -207,10 +207,15 @@ impl World {
         };
         match ended {
             Ended::Died => {}
-            _ if self.state.time >= until => match rite {
-                Rite::Consecrate => self.consecrated(),
-                Rite::Defile => self.defiled(),
-            },
+            _ if self.state.time >= until => {
+                match rite {
+                    Rite::Consecrate => self.consecrated(),
+                    Rite::Defile => self.defiled(),
+                }
+                // The rite's last turn was perceived before the altar changed: seen again, its
+                // new light shows now, not a turn later.
+                self.perceive(events);
+            }
             Ended::Came(who) => {
                 let who = self.came_msg(who);
                 self.say(Msg::new(came).role("came", who));

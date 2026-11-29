@@ -309,3 +309,36 @@ fn a_defiled_altar_is_saved() {
         w.state.current().lights.get(&ALTAR)
     );
 }
+
+#[test]
+fn a_flipped_altar_casts_its_new_light_when_the_rite_ends() {
+    for (record, faith, rite) in [
+        (
+            "{ terrain = \"altar\", faith = \"spark\" }",
+            "mynster",
+            "consecrate",
+        ),
+        (
+            "{ terrain = \"altar\", faith = \"howl\" }",
+            "dark",
+            "defile",
+        ),
+    ] {
+        let mut w = priest(record, faith);
+        let beside = Pos::new(5, 3);
+        let before = w.perception().light(beside).expect("seen").rgb;
+        run(&mut w, &format!("use:{rite}"));
+        let taken = altar(&w).expect("a record");
+        let glow = w.content.altar_glow(&taken);
+        assert_eq!(
+            w.state.current().lights.get(&ALTAR).copied(),
+            glow,
+            "{rite}"
+        );
+        let seen = w.perception().light(beside).expect("seen").rgb;
+        assert_ne!(seen, before, "{rite}: the old glow is gone");
+        run(&mut w, "wait");
+        let settled = w.perception().light(beside).expect("seen").rgb;
+        assert_eq!(seen, settled, "{rite}: seen at once, not a turn later");
+    }
+}
