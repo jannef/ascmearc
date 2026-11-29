@@ -14,6 +14,8 @@ arrival = "Līctūn crypt 15, the earth-house: a long low passage dug in the cla
 temperature = 3
 ambient = [6, 6, 8, 0]
 item_level = 1
+# Its sconces and stairs stand on the dust.
+ground = "dusty_floor"
 map = '''
 ############################################################
 ############################################################

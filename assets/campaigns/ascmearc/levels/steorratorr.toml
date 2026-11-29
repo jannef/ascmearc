@@ -32,6 +32,8 @@ population = ["drowned", "lesser_water_elemental"]
 population_count = 2
 stray = 0
 spawn = { every = "30m", chance = 30, cap = 2 }
+# The tower's doors, sconces, stairs, and furniture stand on its stone floor.
+ground = "tower_floor"
 map = '''
 ....";%.;"*.%"";;;".."".%.";..b;"."b"*...."""..*""."".%.b%%r%~~~ww~wDDDD
 ...".;.."obo;b%."b.;*""."..%".""..;b*b.*%;"%...*."."";"""";..rr~~wwwwwDD

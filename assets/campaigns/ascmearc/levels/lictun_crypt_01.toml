@@ -15,6 +15,8 @@ arrival = "The undercroft under Līctūn's chapel: a dusty nave, and family vaul
 temperature = 9
 ambient = [6, 6, 8, 0]
 item_level = 1
+# Its sconces and stairs stand on the dust.
+ground = "dusty_floor"
 map = '''
 #########################################################
 #########################################################

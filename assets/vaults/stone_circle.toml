@@ -17,5 +17,5 @@ O    *_*    O
 [legend]
 "O" = "standing_stone"
 "*" = "flowers"
-# The altar is named, so that look mode says what it is.
-"_" = { terrain = "altar", side = "unaligned", name = "the Stone Circle" }
+# The altar is named, so that look mode says what it is; it stands among the flowers.
+"_" = { terrain = "altar", side = "unaligned", name = "the Stone Circle", ground = "flowers" }

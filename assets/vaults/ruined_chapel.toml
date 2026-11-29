@@ -15,7 +15,7 @@ map = '''
 
 [legend]
 # The chapel's altar, the Mynster's, long gone cold.
-"_" = { terrain = "spent_altar", faith = "mynster" }
+"_" = { terrain = "spent_altar", faith = "mynster", ground = "flagstones" }
 "." = "flagstones"
 "," = "rubble"
 '"' = "tall_grass"

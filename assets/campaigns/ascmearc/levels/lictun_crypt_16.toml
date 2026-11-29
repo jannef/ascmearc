@@ -14,6 +14,8 @@ arrival = "Līctūn crypt 16, the barrow: the inside of a great mound, stone cof
 temperature = 3
 ambient = [6, 6, 8, 0]
 item_level = 1
+# Its sconces and stairs stand on the dust.
+ground = "dusty_floor"
 map = '''
 ################################################################
 ################################################################

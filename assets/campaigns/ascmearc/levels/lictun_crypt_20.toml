@@ -61,4 +61,4 @@ epitaph = "Here lies {name}, {death}. Laid with the first of the dead."
 "<" = { terrain = "stairs_up", to = "lictun_crypt_19" }
 "S" = { terrain = "floor", statue_place = true }
 "v" = { terrain = "floor", burial_stairs = "stairs_down" }
-"F" = { terrain = "gravestone", epitaph = "No letters: a hand pressed in red on the stone, and beside it a smaller one." }
+"F" = { terrain = "gravestone", ground = "floor", epitaph = "No letters: a hand pressed in red on the stone, and beside it a smaller one." }

@@ -15,6 +15,8 @@ arrival = "Līctūn crypt 10, the monks' cells: a cloister walk cut in the rock,
 temperature = 5
 ambient = [6, 6, 8, 0]
 item_level = 1
+# Its sconces and stairs stand on the dust.
+ground = "dusty_floor"
 map = '''
 ####################################################
 ####################################################
@@ -51,8 +53,8 @@ depth = 10
 epitaph = "Here lies {name}, {death}. Laid among the brothers, who ask no questions."
 
 [legend]
-# The saint's altar, the Mynster's.
-"_" = { terrain = "altar", faith = "mynster" }
+# The saint's altar, the Mynster's, on the shrine's stone floor.
+"_" = { terrain = "altar", faith = "mynster", ground = "floor" }
 "#" = "granite"
 "," = "dusty_floor"
 "N" = "empty_niche"

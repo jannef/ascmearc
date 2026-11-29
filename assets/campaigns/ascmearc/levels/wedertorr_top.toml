@@ -16,6 +16,8 @@ name = "The Top of Wedertorr"
 kind = "outdoor"
 below = "wedertorr"
 storey = 4
+# The tower's doors, sconces, stairs, and furniture stand on its stone floor.
+ground = "tower_floor"
 map = '''
 ________________________________________________________________________
 ________________________________________________________________________
