@@ -69,6 +69,13 @@ own = 50
 moderate = 401
 great = 601
 
+# The rite, Consecrate and Defile (world/classes/rite.rs, the design docs/design/defile.md §9):
+# `standing` the least standing with the player's god (a band of piety.toml) the rite is
+# answered at; below it, the faith's `unheard` words, a cast's time, no mana. "heard" is where a
+# prayer is answered too (piety 0 or more).
+[rite]
+standing = "heard"
+
 [words]
 holy = { pray = "You kneel and pray.", nothing = "You have nothing to pray for.", unheard = "You pray, but nothing knows you.", stranger = "Nothing here knows you.", weary = "You have asked too much.", heresy = "Your god sees where you kneel.", taken = "You are the Light's now.", near = "Your god is near here.", forsake = "This is not your god's altar. To pray here is to forsake your god.", tired = "Your god has heard much from you of late." }
 dark = { pray = "You whisper to the dark.", nothing = "You have nothing to ask of the dark.", unheard = "The dark does not know you.", stranger = "Something here notices you.", weary = "The dark tires of your asking.", heresy = "The dark sees where you kneel.", taken = "You belong to the dark now.", near = "The dark is near here.", forsake = "This is not the dark's altar. To pray here is to forsake the dark.", tired = "The dark has heard much from you of late." }

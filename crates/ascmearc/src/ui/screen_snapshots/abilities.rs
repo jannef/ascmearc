@@ -171,6 +171,17 @@ cases! {
         keys: Some("Down Down Down"),
         ..BASE
     },
+    // A priest of the Dark at level 60 (#2197): Defile in Consecrate's place, chosen, its
+    // description below; a priest holds the rite of their faith's side only.
+    abilities_priest_dark_60: Case {
+        name: "abilities-priest-dark-60",
+        character: Some("human,female,priest,dark"),
+        kit: true,
+        actions: "xp:20000000 levelup:auto",
+        screen: Some("abilities"),
+        keys: Some("Down"),
+        ..BASE
+    },
     // Beside an altar: the Faith group's prayer named Pray, for it prays at the altar (#2179).
     abilities_menu_here: Case {
         name: "abilities-menu-here",

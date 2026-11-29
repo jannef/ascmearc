@@ -49,7 +49,10 @@ creatures away from them take coarse turns (`world/turn/stride.rs`, `docs/dev/cr
 `out_of_view_for` counts a stride's head start. On the overworld each turn of a rest or a forage rolls for an
 encounter (`World::watch_roll`, `docs/dev/encounters.md` "Camping and foraging"); the line it says
 stops the long action. A turn in which the player moved is
-always perceived (a run's step, below; a push).
+always perceived (a run's step, below; a push). An end that changes the world after the last
+turn's perception (a prayer answered and its altar spent, a spring's outcome, a fungus picked
+bare) runs through `World::end_seen` (`world/turn/perceive.rs`), which perceives it and its own
+events once more, so the snapshot shows the change at once, not a turn later (#2213).
 
 **Running** (`world/turn/run.rs`, #1325; `Action::Run(dir)`, `run:DIR`, `KeyCommand::Run`, Alt with a
 movement key by default, or the run prefix `.` then a direction, `KeyCommand::RunPrefix`) is one more long action through `keep_at`: `act` is a plain step

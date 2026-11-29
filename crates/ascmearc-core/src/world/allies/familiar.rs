@@ -261,9 +261,7 @@ impl World {
 
     /// The last turn's perception did not know the familiar just come: it perceives once more.
     fn perceive_familiar(&mut self, events: &mut Vec<Event>) {
-        let mut seen = Vec::new();
-        self.perceive(&mut seen);
-        events.append(&mut seen);
+        self.end_seen(events, |_, _| {});
     }
 
     /// The touch (the module docs): `attacker`'s melee hit landed on `target`, who lives. When

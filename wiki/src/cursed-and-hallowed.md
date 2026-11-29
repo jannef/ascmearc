@@ -22,8 +22,9 @@ minutes and nothing rises. A [corpse](food.md#corpses) carried out of the room a
 elsewhere is not cursed again. A level you leave stays as it was until you come back, and whatever
 was due to rise meanwhile rises as you return.
 
-**Consecrate.** A [priest](class-priest.md) (from level 9) or [paladin](class-paladin.md) (from
-level 12) of [Neutral or better](alignment.md) can lift the curse. Standing inside a
+**Consecrate.** A [priest](class-priest.md) of a good god (from level 9) or a
+[paladin](class-paladin.md) (from level 12) can lift the curse, while their god hears them (a
+[standing](piety.md#your-standing) of Heard or better). Standing inside a
 [cursed](special-rooms.md#room-cursed), a [draining](special-rooms.md#room-draining), or a
 [haunted](special-rooms.md#room-haunted) room, they spend 15 [mana](mana.md#how-much-mana-you-have) and pray for a
 minute (from the [abilities menu](abilities.md#the-abilities-menu)). Anything that would stop a
@@ -32,8 +33,8 @@ minute (from the [abilities menu](abilities.md#the-abilities-menu)). Anything th
 If nothing disturbs the prayer, the room becomes a plain room for good. The dead no longer rise
 there, mana no longer drains, and nothing comes while you [rest](resting.md#how-resting-works). On
 a level that a curse or a drain covers whole, it lifts the whole level's instead. It is a good deed
-(see [Alignment](alignment.md)). Beside an old or a spent altar, Consecrate gives the altar to your goodly
-faith instead (see [Giving an altar to your faith](altars-forges-springs.md#giving-an-altar-to-your-faith));
+(see [Alignment](alignment.md)). Beside an altar it can take, Consecrate gives the altar to your
+god instead (see [Giving an altar to your faith](altars-forges-springs.md#giving-an-altar-to-your-faith));
 in a room that is both, the room comes first. Anywhere else it is refused ("There is nothing here
 to consecrate."), costing nothing.
 

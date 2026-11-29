@@ -682,8 +682,8 @@ enum Spent {
     Scribe(magic::scribe::Writing),
     /// Calling a familiar for this many turns (see [`World::calling`]).
     Calling(u32),
-    /// Praying to consecrate a place until this moment (see [`World::consecrate`]).
-    Consecrate(GameTime),
+    /// Working a rite, Consecrate or Defile, until this moment (see [`World::work_rite`]).
+    Rite(classes::rite::Rite, GameTime),
     /// Kneeling to hallow the ground until this moment (see [`World::sanctuary`]).
     Sanctuary(GameTime),
     /// Praying at an old altar (see [`World::pray`]).
@@ -1435,7 +1435,7 @@ impl World {
             Spent::Study(lesson) => self.study(lesson, &mut events),
             Spent::Scribe(writing) => self.scribe(writing, &mut events),
             Spent::Calling(turns) => self.calling(turns, &mut events),
-            Spent::Consecrate(until) => self.consecrate(until, &mut events),
+            Spent::Rite(rite, until) => self.work_rite(rite, until, &mut events),
             Spent::Sanctuary(until) => self.sanctuary(until, &mut events),
             Spent::Pray(prayer) => self.pray(prayer, &mut events),
             Spent::Drink(draught) => self.drink(draught, &mut events),

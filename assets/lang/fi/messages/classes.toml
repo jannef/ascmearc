@@ -9,7 +9,9 @@ aims_at_no_place = { text = "`{id:bare}` ei tähtää mihinkään paikkaan.", of
 already_know_what = { text = "Tiedät jo, mikä {what:counted_nom} on.", of = "78d703" }
 already_light_on_feet = { text = "Askeleesi ovat jo kevyet.", of = "fb068b" }
 altar_consecrated = { text = "Alttari on nyt {faith:gen}.", of = "a158c4" }
+altar_defiled = { text = "Alttari on nyt {faith:gen}.", of = "a158c4" }
 ask_where = { text = "Mihin?", of = "76a927" }
+begin_to_defile = { text = "Aloitat pimeän rituaalin.", of = "f635ff" }
 beside_it_already = { text = "Olet jo sen vieressä.", of = "396427" }
 cackle = { text = "Räkätät.", of = "bfce68" }
 cannot_charge_on_overworld = { text = "Et voi rynnäköidä maailmankartalla.", of = "ff3e23" }
@@ -54,6 +56,7 @@ nobody_there_to_strike = { text = "Siellä ei ole ketään lyötävää.", of = 
 not_carrying_that_much_gold = { text = "Sinulla ei ole niin paljon kultaa.", of = "19cc38" }
 nothing_ready_to_shoot = { text = "Sinulla ei ole mitään valmiina ammuttavaksi.", of = "822aa1" }
 nothing_to_consecrate = { text = "Täällä ei ole mitään pyhitettävää.", of = "fff232" }
+nothing_to_defile = { text = "Täällä ei ole mitään häpäistävää.", of = "2f8913" }
 nothing_to_pray_for = { text = "Sinulla ei ole mitään, minkä puolesta rukoilla.", of = "bad2c6" }
 openings_in_guard = { text = "Olet löytänyt aukkoja {who:gen} puolustuksesta.", of = "5b0afd" }
 openings_in_guard_unseen = { text = "Olet löytänyt aukkoja näkymättömän vihollisen puolustuksesta.", of = "ddaec2" }
@@ -87,6 +90,8 @@ still_status = { text = "Olet yhä {status:nom}.", of = "931dc4" }
 still_your_mind = { text = "Tyynnytät mielesi.", of = "562d99" }
 stipend_grown = { text = "Kotoa tulee sana: elatusrahasi on kasvanut.", of = "00ce3b" }
 stop_prayer_came = { text = "{came:bare}; keskeytät rukouksesi.", of = "6555d8" }
+stop_rite_came = { text = "{came:bare}; keskeytät rituaalin.", of = "fc4bd3" }
+stop_the_rite = { text = "Keskeytät rituaalin.", of = "4b4e6c" }
 stop_your_prayer = { text = "Keskeytät rukouksesi.", of = "b20d16" }
 strike_at_opening = { text = "Isket aukkoon.", of = "f6c4de" }
 stun = { text = "Tainnutat {who:acc}.", of = "8022ac" }

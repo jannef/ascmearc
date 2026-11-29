@@ -67,8 +67,10 @@ the other way, or from 0, moves it by its whole worth. The score never passes âˆ
   meant you no harm, is very evil, fresh or rotten.
 - **[Quests](quests.md)** that help someone are a little good; a dark errand would be evil.
 - **Consecrating** a cursed, draining, or haunted place is good. Giving an old or a spent altar
-  to your goodly faith is good too. That is the [priest](class-priest.md)'s and the
-  [paladin](class-paladin.md)'s [Consecrate](abilities.md#ability-consecrate); see
+  to a good god is good too, and giving one to a dark god is evil. Taking an altar from another
+  church of the same side is neither. That is the [priest](class-priest.md)'s and the
+  [paladin](class-paladin.md)'s [Consecrate](abilities.md#ability-consecrate) and the dark
+  priest's [Defile](abilities.md#ability-defile); see
   [Special rooms](special-rooms.md) and
   [Giving an altar to your faith](altars-forges-springs.md#giving-an-altar-to-your-faith).
 
@@ -92,9 +94,10 @@ prices you see already include it:
 
 **Holy gifts.** No class, talent, or ability is barred by your alignment, and nothing you have is
 taken away when it sinks. But the holy gifts work only for the good side. Used by anyone else, they
-are still used and take the time of a cast, but do nothing: no healing, no blow, no light, no
-consecration, and no cooldown, [zeal](resources.md#resource-zeal), or [mana](mana.md#spending-it)
-spent. Putting your holy light out always works.
+are still used and take the time of a cast, but do nothing: no healing, no blow, no light,
+and no cooldown, [zeal](resources.md#resource-zeal), or [mana](mana.md#spending-it) spent.
+Putting your holy light out always works. Consecrate is not one of them: it answers to your god,
+not your alignment (see [Giving an altar to your faith](altars-forges-springs.md#giving-an-altar-to-your-faith)).
 
 **Your god.** Alignment is not [piety](piety.md), what your god thinks of you. Your band never
 moves your god's opinion by itself: only your deeds do (see

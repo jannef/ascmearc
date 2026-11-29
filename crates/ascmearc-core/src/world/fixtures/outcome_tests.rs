@@ -500,3 +500,22 @@ fn about_half_of_completed_prayers_spend_the_altar_and_a_spent_one_is_kept_as_te
     );
     assert_eq!(loaded.state_hash(), w.state_hash());
 }
+
+#[test]
+fn a_spent_altar_loses_its_glow_when_the_prayer_ends() {
+    // Always spent, and nothing else happens (#2213).
+    let table = "seconds = 60\nkinds = { nothing = 10 }\nexhaust = 100\nspent = \"spent_altar\"\n\
+                 [[outcome]]\nkind = \"nothing\"\ntier = \"minor\"\nid = \"silence\"\nweight = 1\n\
+                 message = \"Silence answers you.\"\n";
+    let mut w = world_with("neutral", false, Some(table));
+    assert!(w.state.current().lights.contains_key(&ALTAR), "it glows");
+    let before = w.perception().light(ALTAR).expect("seen").rgb;
+    w.apply(&Action::Pray);
+    assert!(said(&w, "The altar's glow gutters and dies."));
+    assert_eq!(terrain(&w, ALTAR), "spent_altar");
+    let seen = w.perception().light(ALTAR).expect("seen").rgb;
+    assert_ne!(seen, before, "the old glow is gone");
+    w.apply(&Action::Wait);
+    let settled = w.perception().light(ALTAR).expect("seen").rgb;
+    assert_eq!(seen, settled, "seen at once, not a turn later");
+}

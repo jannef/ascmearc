@@ -2,7 +2,7 @@
 
 Design for #2197, written against `origin/main` at 55c67f138 with prayer's S5 (PR #2194, not yet
 merged) and the streamlined prayer design (`docs/design/prayer-streamlined.md`, PR #2202,
-approved 2026-11-29; "prayer" below) read. Nothing here is implemented.
+approved 2026-11-29; "prayer" below) read. Slice R1 is built (`docs/dev/faith.md` "The rite"); R2 and R3 are not.
 
 **This document is the one home of the rite.** Prayer's own text on it is a pointer here. It
 does not design prayer: piety, the standings, the price, the strain, heresy, conversion, and the

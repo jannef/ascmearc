@@ -2,11 +2,13 @@
 //! tests): the regard torn down to 0 and never below, the strain and one wrath roll on every
 //! heretic prayer in the tier the strain gives, the alignment deed once a prayer, no conversion
 //! while regard is left, conversion at 0 and from below on the first prayer, none for the dead,
-//! none at an unnamed altar or for a paladin, no refusal free of time on the way, and no roll on
-//! a fall into Shunned by sin.
+//! none at an unnamed altar or for a paladin, no refusal free of time on the way, no roll on a
+//! fall into Shunned by sin, and a converted priest's rite swapped by side (`docs/design/defile.md`
+//! §3).
 
+use crate::ability::Ability;
 use crate::alignment::Score;
-use crate::content::{ContentFiles, FaithId, OutcomeDef, OutcomeTier};
+use crate::content::{ClassActive, ContentFiles, FaithId, OutcomeDef, OutcomeTier};
 use crate::piety::{Deed, Piety};
 use crate::test_support::{draws, peek, said, said_text};
 use crate::world::*;
@@ -228,6 +230,32 @@ fn at_0_the_altars_church_takes_you_in_and_judges_your_deeds_from_then() {
     rested_strain(&mut w);
     pray(&mut w);
     assert_eq!(piety(&w, "dark"), 10 - 25);
+}
+
+#[test]
+fn a_converted_priest_holds_the_other_sides_rite_from_then() {
+    let mut w = at(&darks(), "priest", "mynster", 0);
+    let me = w.player_mut();
+    me.talents.take("consecrate", None);
+    me.talents.take("defile", None);
+    let had = |w: &World, active| Ability::Class(active).had_by(w.state.player(), &w.content);
+    let listed = |w: &World| -> Vec<String> {
+        (w.perception().own_talents().iter())
+            .map(|t| t.name.clone())
+            .collect()
+    };
+    assert!(had(&w, ClassActive::Consecrate));
+    assert!(!had(&w, ClassActive::Defile));
+    pray(&mut w);
+    assert_eq!(faith_of(&w), Some("dark"));
+    // Nothing is written: both stay taken, and the side hands over the other rite.
+    let talents = &w.state.player().talents;
+    assert!(talents.has("consecrate") && talents.has("defile"));
+    assert!(had(&w, ClassActive::Defile));
+    assert!(!had(&w, ClassActive::Consecrate));
+    let names = listed(&w);
+    assert!(names.contains(&"Defile".to_string()), "{names:?}");
+    assert!(!names.contains(&"Consecrate".to_string()), "{names:?}");
 }
 
 fn rested_strain(w: &mut World) {

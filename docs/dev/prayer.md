@@ -224,5 +224,7 @@ Communion by face: half the price in a cursed room (and the whole price for the 
 Ebbing in a draining one. `world/faith/altar_tests.rs`: the half price at an altar of one's
 side, a home altar too. `content/prayer.rs`: every number of the file, the price's least or
 percent, the tiers by strain, every wrath row loaded and none touching an altar, a bad file and
-a bad wrath table refused, none optional. `world/magic/caster_tests.rs`: the priest's table.
-`world/fixtures/curse_tests.rs`: Consecrate answers Neutral (`min = "neutral"`, the design's Q3).
+a bad wrath table refused, the rite's standing (`[rite]`, answered where a prayer is),
+none optional. `world/magic/caster_tests.rs`: the priest's table.
+`world/fixtures/curse_tests.rs`: Consecrate answers a god who hears the player, whatever the
+band (`docs/dev/faith.md` "The rite").
