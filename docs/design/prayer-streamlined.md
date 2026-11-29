@@ -344,10 +344,16 @@ What follows without further rules:
 
 One table, `assets/data/outcomes/divine_wrath.toml`, an outcome table like the old altar's
 (`content/outcome.rs`: the same fields, the same effects, befalling through `World::befall`).
-It is rolled on **exactly two triggers**, and nothing else in the game angers a god this way:
+It is **the one source of divine punishment**: whatever angers a god in the game rolls this
+table, and nothing punishes in a god's name any other way. Its triggers today:
 
 1. **Asking too much**: an answered prayer that found the strain above 200 (§2.2).
 2. **Heresy**: every prayer at a living altar of the other side (§2.4).
+3. **The rite** (`docs/design/defile.md`, #2198): an unspent old altar taken, and an attempt
+   on a living altar of the other side, win or lose.
+
+The list is open: any later design that punishes in a god's name rolls this table, and adds
+its trigger here.
 
 The god whose wrath it is, is the god you held when you prayed. Its face's `wrath` line is
 said ("You have asked too much." / "Your god sees where you kneel."), then one outcome befalls
@@ -485,7 +491,7 @@ strain, the places, heresy, and the wrath table (generated from its data).
 | What a prayer costs | strain 200 / 100 | piety: 50 or 5 %, whichever is more; the same for all | `data/prayer.toml` (`price = { least = 50, percent = 5 }`), `world/faith/pray.rs::pray_to` |
 | What gates a prayer | a fizzle chance by strain, and the standing's row | the standing: piety 0 or more | `world/faith/pray.rs::pray_to`, `standing.rs` |
 | What the strain does | fizzles and locks | above 200 the answered prayer rolls the god's wrath; it picks the wrath's tier | `data/prayer.toml` (`patience = 200`, `[wrath] moderate = 401, great = 601`), `world/faith/pray.rs` |
-| A god's anger | a stranger's bane at some altars | one wrath table, two triggers (§2.5) | `data/outcomes/divine_wrath.toml` (new), `world/faith/wrath.rs` (new), `Progress` (the roll count), `xtask/src/wiki/` (its table) |
+| A god's anger | a stranger's bane at some altars | one wrath table, the one source of divine punishment; its triggers asking too much, heresy, and the rite (`docs/design/defile.md`), open to later ones (§2.5) | `data/outcomes/divine_wrath.toml` (new), `world/faith/wrath.rs` (new), `Progress` (the roll count), `xtask/src/wiki/` (its table) |
 | The strain's numbers | 200 the laity, 100 a priest; a point a minute | 100 for all; a point every 5 minutes | `data/prayer.toml` (`strain = 100`, `decay = "5m"`) |
 | Who holds which use | the laity wounds; the priest's talents by level | everyone, by standing (§2.3) | `data/prayer.toml` (`[laity]` → one `[[favour]]` row per answered standing: `uses`, `answers`, `all`, `title`), `content/prayer.rs`, `world/faith/pray.rs` |
 | The uses | seven | nine: `curse` and `identify` added, last | `data/prayer.toml` `[[use]]`, `world/faith/pray.rs`, `assets/lang/` |
@@ -545,7 +551,7 @@ document's proposals within those answers. The rest are defaults to confirm.
 | # | Question | Default | Whose |
 |---|---|---|---|
 | D1 | **The strain stays**, hidden, as the tracker of asking too much; it no longer fizzles or locks | as §2.2 | **Owner** |
-| D2 | **One divine wrath table, rolled on exactly two triggers**: the strain making the god upset, and each prayer at the other side's altar. It replaces the strike on falling to Shunned and any dearer price | as §2.5 | **Owner** |
+| D2 | **One divine wrath table, the one source of divine punishment**: rolled when the strain makes the god upset, on each prayer at the other side's altar, and by the rite (`docs/design/defile.md`: an unspent old altar taken, the other side's altar attempted); any later design that punishes in a god's name rolls it too. It replaces the strike on falling to Shunned and any dearer price | as §2.5 | **Owner** |
 | D2a | **The strain's numbers**: 100 a prayer, a point every 5 minutes, upset above 200: three in a row are fine, then about three a day. The upset prayer is still answered, at its usual price | as written | proposal |
 | D2b | **The strain picks the wrath's tier** (to 400 minor, to 600 moderate, above great), and heresy adds 200 of it | as written: one tracker says how angry the god is, for both triggers, so pestering and hurried heresy both escalate, and waiting cools both. Alternative: the tier by standing, which makes a second rule | proposal |
 | D2c | **The table's rows** (§2.5): seventeen outcomes, every effect one the gamble already has, great ones that can kill or cost a level or a flaw | as written, tuned in data | proposal |
@@ -571,7 +577,7 @@ document's proposals within those answers. The rest are defaults to confirm.
 | D21 | **Altars of your own side never convert**; there is no moving between churches of one side | as written. Alternative: a second act at another church's altar, which is a new command and a question, both unwanted | proposal |
 | D22 | **The faithless and the Frogs' followers** are not converted by praying at an altar: refused free, as built | as built. It would be one more row (nothing to renounce) if wanted | proposal |
 | D23 | **An altar of your side: half price; a home altar is one of them** | as the first draft | |
-| D24 | **Shunned** has no rule of its own: the same silence as Unheard, deeper | follows from D2 (no strike outside the two triggers). Alternative: fold it into Unheard and show six words | proposal |
+| D24 | **Shunned** has no rule of its own: the same silence as Unheard, deeper | follows from D2 (no strike outside the wrath table's triggers). Alternative: fold it into Unheard and show six words | proposal |
 | D25 | **The old altar's gamble**: untouched, apart from religion | as built | **Owner** |
 | D26 | **The rite** (Consecrate, Defile) | `docs/design/defile.md` (#2198) is its one home | **Owner** |
 | D27 | **Scrift and Swīge** | as built, since the strain stays | |

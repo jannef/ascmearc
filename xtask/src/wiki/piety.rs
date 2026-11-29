@@ -203,10 +203,10 @@ pub(super) fn piety_start(content: &Content) -> String {
         return "No god keeps an opinion.\n".into();
     };
     let mut out = String::from("| Who | Your own god's opinion starts at |\n|---|:---:|\n");
-    let _ = writeln!(out, "| Every other class | 0 |");
     for class in content.classes().iter().filter(|c| c.piety != 0) {
         let _ = writeln!(out, "| A {} | {} |", class.name.to_lowercase(), class.piety);
     }
+    let _ = writeln!(out, "| Every other class | 0 |");
     let n = rules.normal;
     let _ = writeln!(
         out,

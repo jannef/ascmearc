@@ -863,7 +863,9 @@ mod tests {
         let words = Standing::ALL.map(standing_word);
         assert_eq!(
             words,
-            ["Chosen", "Exalted", "Blessed", "Favoured", "Heard", "Unheard", "Shunned"]
+            [
+                "Chosen", "Exalted", "Blessed", "Favoured", "Heard", "Unheard", "Shunned"
+            ]
         );
     }
 

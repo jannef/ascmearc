@@ -674,7 +674,13 @@ fn piety_a_warrior_who_sins() {
     }
     says(&block, &format!("starts at {start}"));
     says(&block, &format!("the Mynster counts {sin}"));
-    says(&block, &format!("{} consecrations", ascmearc_core::text::capitalized(word(times))));
+    says(
+        &block,
+        &format!(
+            "{} consecrations",
+            ascmearc_core::text::capitalized(word(times))
+        ),
+    );
     says(&block, &format!("worth {good} each"));
     says(&block, &format!("bring her to {}", score.value()));
 }

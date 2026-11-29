@@ -291,7 +291,10 @@ impl super::RulesFile for PietyRules {
             }
             above = spec.from;
         }
-        let heard = ORDER.iter().position(|&s| s == Standing::Heard).unwrap_or(0);
+        let heard = ORDER
+            .iter()
+            .position(|&s| s == Standing::Heard)
+            .unwrap_or(0);
         if p.band[heard - 1].from <= 0 || p.band[heard].from > 0 {
             return Err(err(
                 "`favoured` starts above 0 and `heard` at or below it (a score of 0 is heard)"
@@ -444,7 +447,13 @@ mod tests {
         // Heard not at 0.
         assert!(parse(&edited("from = 0\n", "from = 10\n")).is_err());
         // The dawn's waning and the scorn are gone.
-        assert!(parse(&edited("normal = 1000", "normal = 1000\nwane = { favour = 2, anger = 10 }")).is_err());
+        assert!(
+            parse(&edited(
+                "normal = 1000",
+                "normal = 1000\nwane = { favour = 2, anger = 10 }"
+            ))
+            .is_err()
+        );
         assert!(parse(&edited("normal = 1000", "normal = 1000\nscorn = 4")).is_err());
         // An unaligned base.
         assert!(
