@@ -1,10 +1,9 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+expression: shown
 ---
  Your athletics improves. (×60) You learn Deep lungs. You learn Dodge. You learn Inner calm. You
  learn Light step. You learn Opportunist. You learn Petrifying gaze. You learn Undertow. --more--
-
 
                     ┌─ Abilities ──────────────────────────────────────────────┐
                     │                                                          │
@@ -23,6 +22,8 @@ expression: "render(case, content.clone())"
                     │                                                          │
                     │ A spinning kick (an ability) for two ki and the time of  │
                     │ one kick: every foe beside you takes a kick.             │
+                    │                                                          │
+                    │                                                          │
                     │                                                          │
                     │                                                          │
                     │ a-g or Enter use   Esc close                             │

@@ -1,10 +1,9 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+expression: shown
 ---
  Your athletics improves. (×36) You learn Deep lungs. You learn Dodge. You learn Light step. You
  learn Opportunist. You learn Petrifying gaze.
-
 
 
                     ┌─ Abilities ──────────────────────────────────────────────┐
@@ -23,6 +22,8 @@ expression: "render(case, content.clone())"
                     │                                                          │
                     │ The basilisk's stare: a foe nearby that sees you slows   │
                     │ to a crawl a moment; your eyes then rest two hours.      │
+                    │                                                          │
+                    │                                                          │
                     │                                                          │
                     │                                                          │
                     │ a-f or Enter use   Esc close                             │

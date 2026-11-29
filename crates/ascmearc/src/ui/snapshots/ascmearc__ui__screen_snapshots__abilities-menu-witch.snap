@@ -1,6 +1,6 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+expression: shown
 ---
  Dandy grows stronger.
  Your alchemy┌─ Abilities ───────────────────────────────────────────────── Page 1/2 ─┐
@@ -23,11 +23,11 @@ expression: "render(case, content.clone())"
              │   k  Heal               nothing to treat                               │
              │   l  Intimidate         at a place you see                             │
              │   m  Forage             not usable here                                │
-             │   n  Salvage            on something you carry                         │
              │                                                                        │
              │ The basilisk's stare: a foe nearby that sees you slows to a crawl a    │
              │ moment; your eyes then rest two hours.                                 │
              │                                                                        │
              │                                                                        │
-             │ a-n or Enter use   > < page   Esc close                                │
+             │                                                                        │
+             │ a-m or Enter use   > < page   Esc close                                │
              └────────────────────────────────────────────────────────────────────────┘

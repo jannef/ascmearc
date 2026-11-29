@@ -448,8 +448,12 @@ asking in the one dialog before its `Action::Read`; there is no Study command of
   `abilities-menu-weapon-actives`, `-short`; a spell's detail column is its roll now with its
   type, its mana, and "aimed", `4d6 fire, 26 mana, aimed`, short of mana `: you have 14`,
   `PerceptionView::own_spell_roll`, snapshots `abilities-menu-spells`, `-grown`), the selected
-  ability's description below (three lines; a spell's adds its reach and a reroll, "Range 11,
-  radius 2. Your 1s are rolled again."); the stack calls its `fit` before a press like the item lists. A
+  ability's description below (a spell's adds its reach and a reroll, "Range 11, radius 2.
+  Your 1s are rolled again."; Pray's its band's with the clauses). The box is as tall as the
+  longest description on the list wraps to, at least three lines, so none is cut and the panel
+  keeps its height as the cursor moves (#2219; snapshot `abilities-menu-pray-exalted-tired`);
+  only a console too short for the panel cuts it, the list keeping at least a header and a row
+  (`AbilitiesScreen::description_lines`). The stack calls its `fit` before a press like the item lists. A
   letter or Enter on an available row answers `ScreenAction::UseAbility(ability)`; on an
   unavailable one it shows why and stays. Its own key closes it only when it names no row.
 - **Dispatch**: `ScreenAction::UseAbility` is the one way an ability is used, from the menu, its

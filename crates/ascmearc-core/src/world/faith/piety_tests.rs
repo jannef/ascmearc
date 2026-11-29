@@ -256,6 +256,29 @@ fn the_dawn_moves_no_score() {
 }
 
 #[test]
+fn the_dev_action_sets_the_own_faiths_score() {
+    let mut w = world_of("human,female,priest");
+    run(&mut w, "piety:400");
+    assert_eq!(score(&w, "mynster"), Some(400));
+    assert_eq!(standing(&w, "mynster"), Standing::Exalted);
+    assert!(
+        said(&w).iter().any(|s| s.contains("is 400 (dev)")),
+        "{:?}",
+        said(&w)
+    );
+    run(&mut w, "piety:-60");
+    assert_eq!(score(&w, "mynster"), Some(-60));
+    // Without a faith, refused.
+    let mut w = world_of("human,male,warrior");
+    w.player_mut().faith = None;
+    let before = w.state.progress.piety.clone();
+    run(&mut w, "piety:400");
+    assert_eq!(w.state.progress.piety, before);
+    let refused = said(&w).iter().any(|s| s == "You follow no god (dev).");
+    assert!(refused, "{:?}", said(&w));
+}
+
+#[test]
 fn a_band_crossed_says_its_line_once() {
     let mut w = warrior_of("mynster");
     set(&mut w, "mynster", 45);

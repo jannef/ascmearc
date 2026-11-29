@@ -1,6 +1,6 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+expression: shown
 ---
  You learn Dragon's hoard.
  Your thou┌─ Abilities ────────────────────────────────────────────────────── Page 1/2 ─┐
@@ -23,11 +23,11 @@ expression: "render(case, content.clone())"
           │   l  Decipher         no unknown scroll                                     │
           │   m  Heal             nothing to treat                                      │
           │   n  Jewelcraft…                                                            │
-          │   o  Salvage          on something you carry                                │
           │                                                                             │
           │ A dart of force that weaves past everyone in its way to strike the creature │
           │ you aim at, and never misses. Range 8.                                      │
           │                                                                             │
           │                                                                             │
-          │ a-o or Enter use   > < page   Esc close                                     │
+          │                                                                             │
+          │ a-n or Enter use   > < page   Esc close                                     │
           └─────────────────────────────────────────────────────────────────────────────┘

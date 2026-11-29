@@ -1,10 +1,9 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+expression: shown
 ---
  Lēof, your hound, pads at your heel.
- A dire warg comes to your side.
-                    ┌─ Abilities ──────────────────────────────────────────────┐
+ A dire warg comes t┌─ Abilities ──────────────────────────────────────────────┐
                     │                                                          │
                     │ Birth sign                                               │
                     │ > a  Transfixing stare  at a place you see               │
@@ -26,6 +25,8 @@ expression: "render(case, content.clone())"
                     │                                                          │
                     │ The basilisk's stare: a foe nearby that sees you slows   │
                     │ to a crawl a moment; your eyes then rest two hours.      │
+                    │                                                          │
+                    │                                                          │
                     │                                                          │
                     │                                                          │
                     │ a-l or Enter use   Esc close                             │

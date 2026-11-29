@@ -1,10 +1,9 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+expression: shown
 ---
  Welcome to Showcase. Press ? for controls.
  Flames burst from you! The fire in you burns low.
-
 
                ┌─ Abilities ───────────────────────────────────────────────────────┐
                │                                                                   │
@@ -25,6 +24,7 @@ expression: "render(case, content.clone())"
                │ Rush a foe you see along the straight way and strike it as you    │
                │ come (an ability): a point of stamina, and 1, 2, 3… for the paces │
                │ in turn. Nobody you pass gets a blow in.                          │
+               │                                                                   │
                │                                                                   │
                │ a-h or Enter use   Esc close                                      │
                └───────────────────────────────────────────────────────────────────┘

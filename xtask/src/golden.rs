@@ -210,6 +210,7 @@ fn make_replay(
                 | Action::Web { .. }
                 | Action::Zone { .. }
                 | Action::GrantXp(_)
+                | Action::SetPiety(_)
                 | Action::SetRank { .. }
                 | Action::LevelUpAuto
                 | Action::Talent { .. }

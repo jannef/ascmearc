@@ -8,7 +8,7 @@
 //! screen says a weapon's ("4d6 fire, 26 mana, aimed"; the spell scaling design decision 11),
 //! an active weapon ability its stamina ("3 stamina, in a direction"; never its time). One that
 //! cannot be used now is greyed out with why ("you hold no shield"), and choosing it says so
-//! instead. The selected ability's one-line description shows below the list; a spell's adds its
+//! instead. The selected ability's description shows whole below the list; a spell's adds its
 //! reach now ("Range 11, radius 2.") and a reroll ("Your 1s are rolled again.").
 //!
 //! A letter, or Enter on the `>` row, uses an ability: the menu closes and the ability asks for
@@ -41,12 +41,13 @@ const WIDTH: i32 = 60;
 /// Columns of a row besides its name and its state: the frame, the margins, the cursor, the
 /// letter, and the gaps.
 const ROW_EXTRA: i32 = 11;
-/// Lines of the selected ability's description: three, for a spell's reach and reroll after
-/// its words.
+/// Lines of the selected ability's description, at least: three, for a spell's reach and
+/// reroll after its words; more while any description (or the notice) needs them, so none is
+/// cut (#2219: Pray's band with its clauses).
 const DESCRIPTION: i32 = 3;
-/// Rows besides the list: the frame, a margin, a gap, the description, a gap, the footer, the
-/// frame.
-const EXTRA: i32 = 6 + DESCRIPTION;
+/// Rows besides the list and the description: the frame, a margin, a gap, a gap, the footer,
+/// the frame.
+const FRAME: i32 = 6;
 /// Console rows the panel leaves free: the message line above it and the status bar below it
 /// (#1369), so a tall list pages instead of drawing over them.
 const OUTSIDE: i32 = 2;
@@ -238,14 +239,15 @@ impl AbilitiesScreen {
     /// panel keeps off the message line and the status bar).
     /// Drawing calls it, and so does the screen stack before a press, so a letter names what is
     /// drawn.
-    pub fn fit(&self, _cols: u32, rows: u32) {
+    pub fn fit(&self, cols: u32, rows: u32) {
+        // At least a header and a row, the description then cut on a console too short.
+        let extra = FRAME + self.description_lines(cols);
         self.entries
-            .set_room((rows as i32 - OUTSIDE - EXTRA).max(1) as usize);
+            .set_room((rows as i32 - OUTSIDE - extra).max(2) as usize);
     }
 
-    pub fn draw(&self, console: &mut Console, bindings: &Bindings) {
-        self.fit(console.cols(), console.rows());
-        let count = self.entries.tallest().max(1) as i32;
+    /// The panel's width on a console of `cols` columns: wider while a row needs it.
+    fn width(&self, cols: u32) -> i32 {
         let longest = |f: fn(&Entry) -> &str| {
             (self.entries.iter())
                 .map(|e| f(e).chars().count())
@@ -253,10 +255,31 @@ impl AbilitiesScreen {
                 .unwrap_or(0) as i32
         };
         let wide = longest(|e| &e.name) + longest(|e| &e.state) + ROW_EXTRA;
-        let width = wide.clamp(WIDTH, (console.cols() as i32).max(WIDTH));
-        let height = (count + EXTRA).min(console.rows() as i32 - OUTSIDE);
+        wide.clamp(WIDTH, (cols as i32).max(WIDTH))
+    }
+
+    /// Lines the description takes on a console of `cols` columns: the most any ability's
+    /// description (or the notice) wraps to, at least [`DESCRIPTION`]. The same on every row,
+    /// so the panel keeps its height as the cursor moves, and no description is cut (#2219).
+    fn description_lines(&self, cols: u32) -> i32 {
+        // The panel's inner width (`Panel::new` keeps the panel on the console, `inner_w`).
+        let inner = (self.width(cols).min(cols as i32) - 4).max(1);
+        let texts =
+            (self.entries.iter().map(|e| e.description.as_str())).chain(self.notice.as_deref());
+        (texts.map(|text| wrap(text, inner).len() as i32)).fold(DESCRIPTION, i32::max)
+    }
+
+    pub fn draw(&self, console: &mut Console, bindings: &Bindings) {
+        self.fit(console.cols(), console.rows());
+        let count = self.entries.tallest().max(1) as i32;
+        let width = self.width(console.cols());
+        let description = self.description_lines(console.cols());
+        let height = (count + FRAME + description).min(console.rows() as i32 - OUTSIDE);
         let title = format!(" {} ", ui(T::TITLE));
         let panel = Panel::new(console, &title, width, height);
+        // On a console too short for the whole panel the list comes first: the description
+        // has the lines left.
+        let description = description.min(panel.h - FRAME - count).max(0);
         self.entries.draw_label(console, &panel);
         let (x, top) = (panel.inner_x(), panel.y + 2);
         let fits = |y: i32| y < panel.y + panel.h - 2;
@@ -269,7 +292,7 @@ impl AbilitiesScreen {
             .max()
             .unwrap_or(0) as i32;
         let cursor = self.entries.cursor();
-        let visible = (panel.h - EXTRA).max(1) as usize;
+        let visible = (panel.h - FRAME).max(1) as usize;
         for (row, y) in self.entries.rows().into_iter().take(visible).zip(top..) {
             if !fits(y) {
                 break;
@@ -307,12 +330,11 @@ impl AbilitiesScreen {
             (None, Some(entry)) => (entry.description.as_str(), TEXT_DIM),
             (None, None) => ("", TEXT_DIM),
         };
-        let words: Vec<String> = text.split(' ').map(String::from).collect();
-        let lines = fit_joined(&words, " ", panel.inner_w());
-        // In a panel cut short, never over the list. Words past its lines go on the last one,
-        // which the panel then cuts.
-        let first = panel.y + panel.h - 3 - DESCRIPTION;
-        let shown = lines.len().min(DESCRIPTION as usize);
+        let lines = wrap(text, panel.inner_w());
+        // In a panel cut short, never over the list. Words past its lines (only on a console
+        // too short for the whole panel) go on the last one, which the panel then cuts.
+        let first = panel.y + panel.h - 3 - description;
+        let shown = lines.len().min(description as usize);
         for (i, y) in (0..shown).zip(first..) {
             let line = if i + 1 == shown {
                 lines[i..].join(" ")
@@ -348,6 +370,12 @@ impl AbilitiesScreen {
         };
         format!("{used}   {page}{close}")
     }
+}
+
+/// `text` in lines of at most `width` characters, broken between words.
+fn wrap(text: &str, width: i32) -> Vec<String> {
+    let words: Vec<String> = text.split(' ').map(String::from).collect();
+    fit_joined(&words, " ", width)
 }
 
 /// The one-line description of `ability`; a spell's says how far it reaches now, in cells
@@ -565,11 +593,40 @@ mod tests {
     fn a_tall_list_pages_and_never_covers_the_first_or_last_console_row() {
         let world = thief(false);
         let screen = AbilitiesScreen::new(Some(&world.perception()), None);
-        // Room for seven rows of list only: the thief's nine rows make two pages.
+        // Room for five rows of list only, beside Salvage's description of five lines: the
+        // thief's rows make three pages.
         let lines = drawn(&screen, 80, 18);
         assert!(lines[0].trim().is_empty(), "{lines:?}");
         assert!(lines[17].trim().is_empty(), "{lines:?}");
-        assert!(lines.join("\n").contains("Page 1/2"), "{lines:?}");
+        assert!(lines.join("\n").contains("Page 1/3"), "{lines:?}");
+    }
+
+    #[test]
+    fn every_description_shows_whole() {
+        // Exalted and the god tired: the prayer's description is the longest there is (#2219).
+        let world = thief_after(
+            "piety:1000 afflict:poisoned pray afflict:poisoned pray afflict:poisoned pray \
+             piety:400",
+        );
+        let mut screen = AbilitiesScreen::new(Some(&world.perception()), None);
+        let flat = |text: &str| text.split_whitespace().collect::<Vec<_>>().join(" ");
+        let count = screen.entries.iter().count();
+        for (cols, rows) in [(80, 30), (100, 30), (80, 24)] {
+            screen.entries.select(0);
+            for _ in 0..count {
+                let entry = screen.entries.selected().expect("an entry").clone();
+                let drawn = drawn(&screen, cols, rows).join(" ").replace('│', " ");
+                let shown = flat(&entry.description);
+                assert!(flat(&drawn).contains(&shown), "{shown:?} in\n{drawn}");
+                screen.handle(&Press::nav(Nav::Down), &Bindings::default());
+            }
+        }
+        let pray = (screen.entries.iter()).find(|e| e.ability == Ability::Pray);
+        let pray = pray.expect("Pray").description.clone();
+        assert!(
+            pray.ends_with("Your god has heard much from you of late."),
+            "{pray}"
+        );
     }
 
     #[test]

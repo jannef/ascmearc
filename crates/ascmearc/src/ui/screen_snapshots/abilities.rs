@@ -226,6 +226,20 @@ cases! {
         keys: Some("Down"),
         ..BASE
     },
+    // An Exalted priest of the Mynster, the god tired by three quick prayers, beside the
+    // shrine's hallowed altar: the Litany chosen, its band's description with the tired and
+    // the near clauses, the box grown to hold them all (#2219: nothing is cut).
+    abilities_menu_pray_exalted_tired: Case {
+        name: "abilities-menu-pray-exalted-tired",
+        scenario: "shrine",
+        character: Some("human,male,priest"),
+        kit: true,
+        actions: "piety:1000 afflict:poisoned pray afflict:poisoned pray afflict:poisoned pray \
+                  piety:400 move:W*9 move:N open:N move:N*3",
+        screen: Some("abilities"),
+        keys: Some("Down"),
+        ..BASE
+    },
     // Beside a healing spring: Drink in the Here group, last.
     abilities_menu_spring: Case {
         name: "abilities-menu-spring",

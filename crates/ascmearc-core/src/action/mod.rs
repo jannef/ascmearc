@@ -470,6 +470,11 @@ pub enum Action {
     /// Dev command: the player gains this much experience, and any levels it brings, for tests and
     /// captures. Takes no game time; recorded in replays.
     GrantXp(u32),
+    /// Dev command: the player's piety with their own faith becomes this score (clamped to the
+    /// type's limit), with no band note, for tests and captures (#2219: a prayer's band of
+    /// favour in the abilities menu). Refused without a faith. Takes no game time; recorded in
+    /// replays.
+    SetPiety(i32),
     /// Dev command: the player's rank in weapon skill or fighting style `skill` (an id in
     /// `data/weapon_skills.toml`) becomes `rank` (0 to 10), its marks starting from 0, as a
     /// rank risen would (the skills it raises by default rise too, and what the ranks teach is

@@ -20,8 +20,10 @@
 //! its events as deeds and writes nothing of it.
 
 use crate::content::{Content, CreatureId, FaithId, PietyRules, Standing, data_line};
+use crate::lang::Msg;
+use crate::msg;
 use crate::piety::{Deed, Piety};
-use crate::world::World;
+use crate::world::{Spent, World};
 use std::collections::BTreeMap;
 
 /// Where the player stands with `faith` by the scores `piety`: its band; `heard` without the
@@ -208,5 +210,20 @@ impl World {
                 standing: standing_of(&self.content, &self.state.progress.piety, faith),
             })
             .collect()
+    }
+
+    /// The dev action `piety:N` ([`crate::action::Action::SetPiety`]): the player's piety with
+    /// their own faith becomes `score` (clamped to the type), with no band note. Refused
+    /// without a faith. Takes no time.
+    pub(in crate::world) fn set_piety_dev(&mut self, score: i32) -> Spent {
+        let Some(faith) = self.state.player().faith else {
+            self.say(msg::character::NO_FAITH_DEV);
+            return Spent::Nothing;
+        };
+        let piety = Piety::new(score);
+        self.state.progress.piety.insert(faith, piety);
+        let said = Msg::new(msg::character::PIETY_DEV).role("score", i64::from(piety.value()));
+        self.say(said);
+        Spent::NoTime
     }
 }

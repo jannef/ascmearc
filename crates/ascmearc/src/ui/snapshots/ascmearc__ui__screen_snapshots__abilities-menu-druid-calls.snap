@@ -1,6 +1,6 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+expression: shown
 ---
  You learn Sworn foe (construct).
  You call,┌─ Abilities ────────────────────────────────────────────────────── Page 1/2 ─┐
@@ -23,11 +23,11 @@ expression: "render(case, content.clone())"
           │ Skills                                                                      │
           │   m  Alchemy…                                                               │
           │   n  Decipher            no unknown scroll                                  │
-          │   o  Tame                no beast beside you to tame                        │
           │                                                                             │
           │ The basilisk's stare: a foe nearby that sees you slows to a crawl a moment; │
           │ your eyes then rest two hours.                                              │
           │                                                                             │
           │                                                                             │
-          │ a-o or Enter use   > < page   Esc close                                     │
+          │                                                                             │
+          │ a-n or Enter use   > < page   Esc close                                     │
           └─────────────────────────────────────────────────────────────────────────────┘

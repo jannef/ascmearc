@@ -23,11 +23,11 @@ expression: shown
               │ Skills                                                              │
               │   l  Decipher           no unknown scroll                           │
               │   m  Heal               nothing to treat                            │
-              │   n  Forage             not usable here                             │
               │                                                                     │
               │ Work a dark rite for a minute (an ability, paid in mana). Beside an │
               │ altar, it becomes your god's; an old or a hallowed one at a risk.   │
               │ Elsewhere, it curses the ground. Your god must hear you.            │
               │                                                                     │
-              │ a-n or Enter use   > < page   Esc close                             │
+              │                                                                     │
+              │ a-m or Enter use   > < page   Esc close                             │
               └─────────────────────────────────────────────────────────────────────┘

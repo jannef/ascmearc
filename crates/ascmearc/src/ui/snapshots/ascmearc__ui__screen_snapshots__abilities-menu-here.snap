@@ -1,11 +1,9 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-assertion_line: 184
 expression: shown
 ---
  A faint glow rises from an altar ahead.
  An altar stands here.
-
 
                     ┌─ Abilities ──────────────────────────────────────────────┐
                     │                                                          │
@@ -24,6 +22,8 @@ expression: shown
                     │                                                          │
                     │ The basilisk's stare: a foe nearby that sees you slows   │
                     │ to a crawl a moment; your eyes then rest two hours.      │
+                    │                                                          │
+                    │                                                          │
                     │                                                          │
                     │                                                          │
                     │ a-g or Enter use   Esc close                             │

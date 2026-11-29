@@ -1,6 +1,5 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-assertion_line: 184
 expression: shown
 ---
  Your athletics improves. (×177) You learn Deep lungs. You learn Healthy. You learn Cool head. You
@@ -23,12 +22,12 @@ expression: shown
               │   k  Rebuke             8d6 fire, burns one in four, 34 mana, aimed │
               │ Skills                                                              │
               │   l  Decipher           no unknown scroll                           │
-              │   m  Heal               nothing to treat                            │
-              │   n  Salvage            on something you carry                      │
               │                                                                     │
               │ Pray to your god (a cast's time, no mana): your wounds close. Each  │
               │ answer costs some of your god's regard, and a god asked too often   │
               │ answers with its wrath as well.                                     │
               │                                                                     │
-              │ a-n or Enter use   > < page   Esc close                             │
+              │                                                                     │
+              │                                                                     │
+              │ a-l or Enter use   > < page   Esc close                             │
               └─────────────────────────────────────────────────────────────────────┘

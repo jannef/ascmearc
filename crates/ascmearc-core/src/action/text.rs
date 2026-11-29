@@ -154,6 +154,7 @@ impl fmt::Display for Action {
             Action::Advance(skill) => write!(f, "advance:{skill}"),
             Action::LevelUpAuto => f.write_str("levelup:auto"),
             Action::GrantXp(xp) => write!(f, "xp:{xp}"),
+            Action::SetPiety(score) => write!(f, "piety:{score}"),
             Action::SetRank { skill, rank } => write!(f, "rank:{skill}:{rank}"),
             Action::SetVision(id) => write!(f, "vision:{id}"),
             Action::SkipTime(d) => write!(f, "skip:{d}"),
@@ -325,6 +326,7 @@ static VERBS: &[(&str, Shape)] = &[
     ("quest_roll", Shape::Own(quest_roll)),
     ("levelup", Shape::Own(level_up)),
     ("xp", Shape::Own(xp)),
+    ("piety", Shape::Own(piety)),
     ("rank", Shape::Own(rank)),
     ("freeze", Shape::Own(freeze)),
     ("thaw", Shape::Own(thaw)),
@@ -921,6 +923,14 @@ fn xp(words: &Words) -> Result<Action, String> {
     }
 }
 
+/// `piety:N`, a whole number, negative too.
+fn piety(words: &Words) -> Result<Action, String> {
+    match words.arg.and_then(|a| a.parse::<i32>().ok()) {
+        Some(score) => Ok(Action::SetPiety(score)),
+        _ => Err("`piety` needs a score, e.g. `piety:400` or `piety:-60`".into()),
+    }
+}
+
 /// `rank:SKILL:N`: the skill id keeps its case.
 fn rank(words: &Words) -> Result<Action, String> {
     match words.raw.unwrap_or_default().split_once(':') {
@@ -1288,6 +1298,8 @@ mod tests {
             Action::CastOn("identify".into(), 30),
             Action::LevelUpAuto,
             Action::GrantXp(2500),
+            Action::SetPiety(400),
+            Action::SetPiety(-60),
             Action::SetRank {
                 skill: "twin_blades".into(),
                 rank: 4,
@@ -1680,6 +1692,10 @@ mod tests {
             "drain:-1",
             "drain:x",
             "drain:65536",
+            "piety",
+            "piety:",
+            "piety:x",
+            "piety:2147483648",
             "resource",
             "resource:",
             "resource:a:b",
@@ -1989,6 +2005,7 @@ mod tests {
                     })
                     .boxed(),
                 (1..=u32::MAX).prop_map(Action::GrantXp).boxed(),
+                any::<i32>().prop_map(Action::SetPiety).boxed(),
                 (cased(), 0..=crate::content::MAX_RANK)
                     .prop_map(|(skill, rank)| Action::SetRank { skill, rank })
                     .boxed(),
