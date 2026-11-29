@@ -44,6 +44,7 @@ impl Deed {
             Deed::CravingThreshold => Some(shift.craving_threshold),
             Deed::CravingGift => Some(shift.craving_gift),
             Deed::Consecrated => Some(shift.consecrate),
+            Deed::Desecrated => Some(shift.desecrate),
             Deed::DedicatedHoly => Some(shift.dedicated_good),
             Deed::DedicatedDark => Some(shift.dedicated_evil),
             Deed::ConsumedCrystal => Some(shift.consume_crystal),

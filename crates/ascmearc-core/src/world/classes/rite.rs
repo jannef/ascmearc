@@ -24,7 +24,7 @@
 
 use crate::action::Event;
 use crate::alignment::Alignment;
-use crate::content::{ActionKind, Altar, Content, data_line};
+use crate::content::{ActionKind, Altar, Content, Standing, data_line};
 use crate::geom::{Dir, Pos};
 use crate::lang::{MessageId, Msg};
 use crate::msg;
@@ -89,8 +89,8 @@ impl World {
         let Some(faith) = self.state.player().faith else {
             return false;
         };
-        let least = (self.content.prayer()).map_or_else(Default::default, |r| r.rite);
-        self.standing(faith).at_least(least.standing)
+        let least = (self.content.prayer()).map_or(Standing::Heard, |r| r.rite.standing);
+        self.standing(faith).at_least(least)
     }
 
     /// The rite used unheard: the faith's `unheard` words (its own, else its face's), a cast's

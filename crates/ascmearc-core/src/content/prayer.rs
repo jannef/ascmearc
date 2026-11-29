@@ -14,7 +14,9 @@
 //!
 //! The file is optional: without it every prayer is refused, so fixtures load.
 
-use super::{Content, ContentError, OutcomeKind, OutcomeTable, OutcomeTier, StatusId};
+use super::{
+    Content, ContentError, OutcomeKind, OutcomeTable, OutcomeTier, RoomEffectId, StatusId,
+};
 use crate::time::Duration;
 use serde::{Deserialize, Serialize};
 
@@ -251,19 +253,46 @@ impl Standing {
 }
 
 /// The rite's own numbers (`[rite]`; Consecrate and Defile, `world/classes/rite.rs`, the design
-/// `docs/design/defile.md` §9): the least standing with the player's god the rite is answered at.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
+/// `docs/design/defile.md` §9): the least standing with the player's god the rite is answered at,
+/// and the ground Defile curses (`world/classes/defile_ground.rs`): the room effect it lays
+/// (`ground`, an unholy one that can cover a level) over the cells within `reach` steps.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RiteRules {
     pub standing: Standing,
+    pub ground: RoomEffectId,
+    pub reach: u8,
 }
 
-impl Default for RiteRules {
-    /// Without the table: answered from Heard up, as a prayer is ([`Standing::answers`]).
-    fn default() -> Self {
-        Self {
-            standing: Standing::Heard,
+/// `[rite]` as the file gives it: the ground by its id.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RiteFile {
+    standing: Standing,
+    ground: String,
+    reach: u8,
+}
+
+impl RiteFile {
+    /// Resolves the ground: a known room effect, unholy (Consecrate lifts it) and one that can
+    /// cover a whole level; the reach at least 1.
+    fn resolve(self, content: &Content) -> Result<RiteRules, String> {
+        let ground = (content.room_effects().id(&self.ground))
+            .ok_or_else(|| format!("rite: unknown room effect `{}`", self.ground))?;
+        let def = content.room_effect(ground);
+        if !def.unholy || !def.can_pervade() {
+            return Err(format!(
+                "rite: `{}` is not unholy or cannot cover a level",
+                self.ground
+            ));
         }
+        if self.reach == 0 {
+            return Err("`rite.reach` is at least 1".into());
+        }
+        Ok(RiteRules {
+            standing: self.standing,
+            ground,
+            reach: self.reach,
+        })
     }
 }
 
@@ -315,8 +344,7 @@ struct PrayerFile {
     #[serde(default)]
     place: PrayerPlace,
     wrath: WrathTiers,
-    #[serde(default)]
-    rite: RiteRules,
+    rite: RiteFile,
     words: WordsFile,
     #[serde(rename = "use")]
     uses: Vec<UseFile>,
@@ -356,6 +384,7 @@ impl PrayerRules {
         if parsed.wrath.moderate >= parsed.wrath.great {
             return Err(err("`wrath.moderate` is below `wrath.great`".into()));
         }
+        let rite = parsed.rite.resolve(content).map_err(err)?;
         let mut release = Vec::new();
         for id in &parsed.release {
             let status = (content.status_id(id))
@@ -395,7 +424,7 @@ impl PrayerRules {
             holy_words: parsed.words.holy,
             dark_words: parsed.words.dark,
             laity: parsed.laity,
-            rite: parsed.rite,
+            rite,
             uses,
         })
     }

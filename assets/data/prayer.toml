@@ -65,8 +65,15 @@ great = 601
 # `standing` the least standing with the player's god (a band of piety.toml) the rite is
 # answered at; below it, the faith's `unheard` words, a cast's time, no mana. "heard" is where a
 # prayer is answered too (piety 0 or more).
+#
+# The ground Defile curses where it finds no altar to take (world/classes/defile_ground.rs):
+# `ground` the room effect it lays (an unholy one that can cover a level), over the walkable
+# cells within `reach` steps of the priest that no door or wall cuts off; worked again inside
+# unholy ground, it covers the whole level.
 [rite]
 standing = "heard"
+ground = "cursed"
+reach = 4
 
 [words]
 holy = { pray = "You kneel and pray.", nothing = "You have nothing to pray for.", unheard = "You pray, but nothing knows you.", stranger = "Nothing here knows you.", weary = "You have asked too much.", tired = "Your god has heard much from you of late." }
