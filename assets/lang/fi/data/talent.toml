@@ -327,7 +327,7 @@ description = { text = "Juurtunut kuin vanha puu: väistö +1, eikä pilaantunut
 description = { text = "Voimasi ulottuu syvälle: enemmän manaa, ja yhä enemmän tasojen myötä.", of = "7d4ad7" }
 
 [defile]
-description = { text = "Toimita pimeä rituaali minuutin ajan (kyky, maksaa manaa). Alttarin vierellä alttari siirtyy jumalallesi, vanha tai pyhä vaaran uhalla. Jumalasi täytyy kuulla sinua.", of = "f5ae20" }
+description = { text = "Toimita pimeä rituaali minuutin ajan (kyky, maksaa manaa). Alttarin vierellä alttari siirtyy jumalallesi, vanha tai pyhä vaaran uhalla. Muualla se kiroaa maan. Jumalasi täytyy kuulla sinua.", of = "0dd839" }
 
 [deflect_missiles]
 description = { text = "Livahdat sivuun nuolien ja kivien tieltä: väistö +2 torjuntaasi laukauksia, heittoja ja ansojen ammuksia vastaan.", of = "9a6d51" }

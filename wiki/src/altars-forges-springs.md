@@ -195,8 +195,9 @@ No altar is safe because it stands in a town: what protects it is the town. Try 
 altar of the other side in Cēaptūn or Gimmwīc, won or lost, and the town turns on you ("Cēaptūn
 will not forgive this."). Everyone there who is not your own (your allies, what you summoned, a
 servant of yours) becomes hostile, every shop there stops trading, and anyone who comes there
-later is hostile too. Taking a spent altar, an old altar, or an altar of your own side turns no
-one.
+later is hostile too. [Defile](abilities.md#ability-defile) cursing the town's ground turns it
+the same way (see [Defiled ground](cursed-and-hallowed.md#defiled-ground)). Taking a spent altar,
+an old altar, or an altar of your own side turns no one.
 
 When it is done, the altar is your church's ("The altar is the Mynster's now."). It glows in your
 church's colour. From then on it is [your own altar](#an-altar-of-your-own-kind), and every faith
@@ -208,7 +209,9 @@ Consecrate, evil by Defile (see
 other side are not (see [What pleases your god](piety.md#what-pleases-your-god)).
 
 If you stand in a [cursed, draining, or haunted](cursed-and-hallowed.md#cursed-rooms) room with
-an altar in it, Consecrate lifts the room first; use it again for the altar.
+an altar in it, Consecrate lifts the room first; use it again for the altar. Defile works the
+other way round: it takes an altar it can take first, and curses the ground only where there is
+none (see [Defiled ground](cursed-and-hallowed.md#defiled-ground)).
 
 ## Forges
 

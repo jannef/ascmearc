@@ -235,15 +235,13 @@ impl World {
         };
         match ended {
             Ended::Died => {}
-            _ if self.state.time >= until => {
-                match rite {
-                    Rite::Consecrate => self.consecrated(events),
-                    Rite::Defile => self.defiled(events),
-                }
-                // The rite's last turn was perceived before the altar changed: seen again, its
-                // new light shows now, not a turn later.
-                self.perceive(events);
-            }
+            // The rite's last turn was perceived before the altar changed: its end is perceived
+            // on its own, so the new light shows now, not a turn later, and the last turn's
+            // messages are not said again.
+            _ if self.state.time >= until => self.end_seen(events, |w, e| match rite {
+                Rite::Consecrate => w.consecrated(e),
+                Rite::Defile => w.defiled(e),
+            }),
             Ended::Came(who) => {
                 let who = self.came_msg(who);
                 self.say(Msg::new(came).role("came", who));
@@ -316,15 +314,17 @@ impl World {
     }
 }
 
-/// What the rite asks before it begins on a priced row (the design §5.6), as the player knows
-/// it: words only, never the strain.
+/// What the rite asks before it begins on a priced row (the design §5.6), or before Defile
+/// curses a town's ground, as the player knows it: words only, never the strain.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RiteQuestion {
+    /// Defile cursing a town's ground (no altar): only the town's line is asked.
+    pub ground: bool,
     /// The other side's altar (an attempt); else an old altar that still answers.
     pub other: bool,
     /// The heavens are already stirred: the wrath it brings would be more than the least.
     pub stirred: bool,
-    /// An attempt on a town's level, which turns the town.
+    /// An attempt, or cursing the ground, on a town's level, which turns the town.
     pub town: bool,
 }
 
@@ -347,7 +347,18 @@ impl PerceptionView<'_> {
         if rite == Rite::Consecrate && super::consecrate::lifts_ground(level, content, here) {
             return None;
         }
-        let taking = altar_for(level, content, faith, rite.side(), here)?;
+        let in_town = content.town_at(&level.id).is_some();
+        let Some(taking) = altar_for(level, content, faith, rite.side(), here) else {
+            let ground = rite == Rite::Defile
+                && in_town
+                && super::defile_ground::curse_at(level, content, here).is_some();
+            return ground.then_some(RiteQuestion {
+                ground: true,
+                other: false,
+                stirred: false,
+                town: true,
+            });
+        };
         let added = match taking.row {
             Row::Old => rules.rite.old,
             Row::Other => rules.rite.other,
@@ -356,9 +367,10 @@ impl PerceptionView<'_> {
         let strain = (self.progress.prayer).map_or(0, |s| s.now(rules, self.time));
         let other = taking.row == Row::Other;
         Some(RiteQuestion {
+            ground: false,
             other,
             stirred: rules.wrath.tier(strain.saturating_add(added)) != OutcomeTier::Minor,
-            town: other && content.town_at(&level.id).is_some(),
+            town: other && in_town,
         })
     }
 }

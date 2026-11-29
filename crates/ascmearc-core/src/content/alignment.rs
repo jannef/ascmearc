@@ -90,6 +90,9 @@ pub struct Shifts {
     /// Consecrating an unholy place (Consecrate).
     #[serde(default)]
     pub consecrate: i32,
+    /// Cursing ground (Defile), the first time on a level.
+    #[serde(default)]
+    pub desecrate: i32,
     /// An old or a spent altar given to a goodly faith (Consecrate).
     #[serde(default)]
     pub dedicated_good: i32,
@@ -181,6 +184,9 @@ impl AlignmentRules {
             s.craving_threshold,
             s.craving_gift,
             s.consecrate,
+            s.desecrate,
+            s.dedicated_good,
+            s.dedicated_evil,
             s.consume_crystal,
             s.make_peace,
         ];

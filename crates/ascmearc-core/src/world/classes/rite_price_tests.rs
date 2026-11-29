@@ -286,6 +286,7 @@ fn the_priced_rows_ask_first_and_the_free_ones_do_not() {
     let other = "{ terrain = \"altar\", faith = \"mynster\" }";
     let q = |other, stirred| {
         Some(RiteQuestion {
+            ground: false,
             other,
             stirred,
             town: false,

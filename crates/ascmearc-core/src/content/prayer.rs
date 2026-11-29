@@ -14,7 +14,9 @@
 //!
 //! The file is optional: without it every prayer is refused, so fixtures load.
 
-use super::{Content, ContentError, OutcomeKind, OutcomeTable, OutcomeTier, StatusId};
+use super::{
+    Content, ContentError, OutcomeKind, OutcomeTable, OutcomeTier, RoomEffectId, StatusId,
+};
 use crate::time::Duration;
 use serde::{Deserialize, Serialize};
 
@@ -261,16 +263,19 @@ impl Standing {
 /// The rite's own numbers (`[rite]`; Consecrate and Defile, `world/classes/rite.rs`, the design
 /// `docs/design/defile.md` §9): the least standing with the player's god the rite is answered at,
 /// the strain an old altar that still answers adds (`old`) and an attempt on the other side's
-/// altar adds (`other`) before the wrath they roll, the attempt's odds in percent (`turn`), and
-/// how long a town the rite turned stays hostile (`town`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
+/// altar adds (`other`) before the wrath they roll, the attempt's odds in percent (`turn`), how
+/// long a town the rite turned stays hostile (`town`), and the ground Defile curses
+/// (`world/classes/defile_ground.rs`): the room effect it lays (`ground`, an unholy one that can
+/// cover a level) over the cells within `reach` steps.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RiteRules {
     pub standing: Standing,
     pub old: u16,
     pub other: u16,
     pub turn: u16,
     pub town: OutrageLength,
+    pub ground: RoomEffectId,
+    pub reach: u8,
 }
 
 /// How long a town stays hostile (`[rite] town`): `"forever"`, or a duration ("720h") after which
@@ -293,6 +298,50 @@ impl TryFrom<String> for OutrageLength {
                 .map(Self::For)
                 .map_err(|e| format!("`town`: \"forever\" or a duration: {e}")),
         }
+    }
+}
+
+/// `[rite]` as the file gives it: the ground by its id.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RiteFile {
+    standing: Standing,
+    old: u16,
+    other: u16,
+    turn: u16,
+    town: OutrageLength,
+    ground: String,
+    reach: u8,
+}
+
+impl RiteFile {
+    /// Resolves the ground: a known room effect, unholy (Consecrate lifts it) and one that can
+    /// cover a whole level; the odds a percent, the reach at least 1.
+    fn resolve(self, content: &Content) -> Result<RiteRules, String> {
+        if self.turn > 100 {
+            return Err("`rite.turn` is a percent, 0 to 100".into());
+        }
+        let ground = (content.room_effects().id(&self.ground))
+            .ok_or_else(|| format!("rite: unknown room effect `{}`", self.ground))?;
+        let def = content.room_effect(ground);
+        if !def.unholy || !def.can_pervade() {
+            return Err(format!(
+                "rite: `{}` is not unholy or cannot cover a level",
+                self.ground
+            ));
+        }
+        if self.reach == 0 {
+            return Err("`rite.reach` is at least 1".into());
+        }
+        Ok(RiteRules {
+            standing: self.standing,
+            old: self.old,
+            other: self.other,
+            turn: self.turn,
+            town: self.town,
+            ground,
+            reach: self.reach,
+        })
     }
 }
 
@@ -347,7 +396,7 @@ struct PrayerFile {
     #[serde(default)]
     place: PrayerPlace,
     wrath: WrathTiers,
-    rite: RiteRules,
+    rite: RiteFile,
     words: WordsFile,
     #[serde(rename = "use")]
     uses: Vec<UseFile>,
@@ -387,9 +436,7 @@ impl PrayerRules {
         if parsed.wrath.moderate >= parsed.wrath.great {
             return Err(err("`wrath.moderate` is below `wrath.great`".into()));
         }
-        if parsed.rite.turn > 100 {
-            return Err(err("`rite.turn` is a percent, 0 to 100".into()));
-        }
+        let rite = parsed.rite.resolve(content).map_err(err)?;
         let mut release = Vec::new();
         for id in &parsed.release {
             let status = (content.status_id(id))
@@ -430,7 +477,7 @@ impl PrayerRules {
             holy_words: parsed.words.holy,
             dark_words: parsed.words.dark,
             laity: parsed.laity,
-            rite: parsed.rite,
+            rite,
             uses,
         })
     }
@@ -642,6 +689,10 @@ mod tests {
         bad("own = 50", "own = 0");
         bad("moderate = 401", "moderate = 601");
         bad("turn = 50", "turn = 101");
+        bad("ground = \"cursed\"", "ground = \"nowhere\"");
+        bad("ground = \"cursed\"", "ground = \"shadowed\"");
+        bad("ground = \"cursed\"", "ground = \"haunted\"");
+        bad("reach = 4", "reach = 0");
         bad("town = \"forever\"", "town = \"a while\"");
         bad("patience = 200", "fizzle_per_100 = 10");
         let mut files = ContentFiles::builtin();
