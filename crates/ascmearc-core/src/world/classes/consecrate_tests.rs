@@ -142,8 +142,8 @@ fn a_spent_altar_is_woken_for_the_priests_faith() {
 #[test]
 fn a_wicked_or_unaligned_faith_takes_no_altar() {
     // Consecrate is the hallowed side's rite: a priestess of the Dark (wicked) or of the Frogs
-    // (no side) wakes no spent altar and takes no old one; the Dark is never credited
-    // `dedicated_dark` by it.
+    // (no side) does not hold it (`rite.rs`: a talent's `side`), so she wakes no spent altar and
+    // takes no old one by it; the Dark is never credited `dedicated_dark` by it.
     for (altar, faith) in [
         ("{ terrain = \"spent_altar\", faith = \"mynster\" }", "dark"),
         ("{ terrain = \"altar\", side = \"unaligned\" }", "dark"),
@@ -153,7 +153,7 @@ fn a_wicked_or_unaligned_faith_takes_no_altar() {
         let before = w.state.current().altar_at(ALTAR).copied();
         let (turn, piety_before) = (w.state.turn, piety(&w, faith));
         run(&mut w, "use:consecrate");
-        assert!(said(&w, "There is nothing here to consecrate."), "{faith}");
+        assert!(!said(&w, "You kneel and pray to consecrate this place."));
         assert_eq!(w.state.turn, turn, "refused free");
         assert_eq!(w.state.current().altar_at(ALTAR).copied(), before);
         assert_eq!(piety(&w, faith), piety_before);
@@ -161,12 +161,12 @@ fn a_wicked_or_unaligned_faith_takes_no_altar() {
 }
 
 #[test]
-fn a_hallowed_or_unhallowed_altar_is_never_taken() {
+fn an_unhallowed_altar_is_never_taken() {
+    // A hallowed one is a flip within the side (`rite_tests.rs`); the attempt across the sides
+    // is a later slice (R2).
     for (altar, faith) in [
-        ("{ terrain = \"altar\", side = \"good\" }", "mynster"),
         ("{ terrain = \"altar\", side = \"evil\" }", "mynster"),
         ("{ terrain = \"altar\", faith = \"dark\" }", "mynster"),
-        ("{ terrain = \"altar\", side = \"good\" }", "dark"),
     ] {
         let mut w = priest(altar, faith, false);
         let before = w.state.current().altar_at(ALTAR).copied();

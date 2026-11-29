@@ -63,6 +63,12 @@ shunned = {}
 home = 0
 own = 50
 
+# The rite, Consecrate and Defile (world/classes/rite.rs, the design docs/design/defile.md §9):
+# `standing` the least standing with the player's god (a row of `[hearing]`) the rite is
+# answered at; below it, the faith's `unheard` words, a cast's time, no mana.
+[rite]
+standing = "heard"
+
 [words]
 holy = { pray = "You kneel and pray.", fizzle = "You pray, but nothing answers.", nothing = "You have nothing to pray for.", unheard = "You pray, but nothing knows you.", stranger = "Nothing here knows you." }
 dark = { pray = "You whisper to the dark.", fizzle = "The dark is silent.", nothing = "You have nothing to ask of the dark.", unheard = "The dark does not know you.", stranger = "Something here notices you." }

@@ -142,25 +142,39 @@ The outcomes, by kind and tier ("Of its kind" is its share of its kind's draws):
 
 ### Giving an altar to your faith
 
-A [priest](class-priest.md) or a [paladin](class-paladin.md) with
-[Consecrate](abilities.md#ability-consecrate) can give an old altar, or a spent one, to their own
-[faith](character.md#choosing-a-faith), if it is a goodly faith. Consecrate is a rite of the
-Light: a priest of a wicked faith, or of a faith of neither side, cannot give an altar by it.
-Stand on it or beside it and use Consecrate: a minute's
-prayer for 15 [mana](mana.md#spending-it), broken by anything that would break a
-[rest](resting.md#how-resting-works).
+A [priest](class-priest.md) can give an altar to their own god by a rite. A priest of a good god
+uses [Consecrate](abilities.md#ability-consecrate); a priest of a dark god uses
+[Defile](abilities.md#ability-defile) instead. Each priest holds only the rite of their god's
+side. A [paladin](class-paladin.md) has Consecrate too. A priest of the Frogs Beyond or the Big
+Ones has neither.
+
+Stand on the altar or beside it and use the rite: a minute's work for 15
+[mana](mana.md#spending-it), broken by anything that would break a
+[rest](resting.md#how-resting-works). Your god must hear you: your
+[standing](piety.md#your-standing) must be Heard or better. If it is not, the rite takes a
+moment, costs no mana, and nothing happens. Your alignment does not matter.
+
+Which altars a rite takes:
+
+- **A spent altar**, whatever it was. It wakes as your god's.
+- **An old altar.** It becomes your god's.
+- **An altar of your own side**, of another church or of none. All good gods are one, and all
+  dark gods are one, so this costs nothing more and moves nothing: no deed, no anger. A church's
+  home altar stays a home altar.
+
+Your own church's altar has nothing to take, and an altar of the other side cannot be taken.
+The rite is refused there, and costs nothing.
 
 When it is done, the altar is your church's ("The altar is the Mynster's now."). It glows in your
-church's colour and is hallowed. From then on it is [your own altar](#an-altar-of-your-own-kind), and every faith of its kind
-treats it as theirs. It is never a gamble again.
+church's colour. From then on it is [your own altar](#an-altar-of-your-own-kind), and every faith
+of its side treats it as theirs. It is never a gamble again.
 
-Giving an altar to your faith is a good deed (see [Alignment](alignment.md#what-moves-you)).
-The goodly gods are pleased, and the wicked gods are not (see
-[What pleases your god](piety.md#what-pleases-your-god)).
+Waking a spent altar or taking an old one is a deed: good by Consecrate, evil by Defile (see
+[Alignment](alignment.md#what-moves-you)). The gods of its side are pleased, and the gods of the
+other side are not (see [What pleases your god](piety.md#what-pleases-your-god)).
 
-A hallowed or an unhallowed altar cannot be taken. If you stand in a
-[cursed, draining, or haunted](cursed-and-hallowed.md#cursed-rooms) room with an old altar in it,
-Consecrate lifts the room first; use it again for the altar.
+If you stand in a [cursed, draining, or haunted](cursed-and-hallowed.md#cursed-rooms) room with
+an altar in it, Consecrate lifts the room first; use it again for the altar.
 
 ## Forges
 

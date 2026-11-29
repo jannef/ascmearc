@@ -657,7 +657,12 @@ impl Ability {
     pub(crate) fn had_by(self, actor: &Actor, content: &Content) -> bool {
         match self {
             Ability::Sign(active) => actor.talent_mods(content).sign.has_sign_active(active),
-            Ability::Class(active) => actor.talent_mods(content).has_active(active),
+            // A rite held for a side is had only while the faith is of it (Defile, Consecrate).
+            Ability::Class(active) => {
+                actor.talent_mods(content).has_active(active)
+                    && (content.class_active(active))
+                        .is_none_or(|def| def.held_for(actor.faith_side(content)))
+            }
             Ability::Spell(spell) => actor.knows_spell(content, spell),
             Ability::Skill(id) => actor.skills.get(id).is_some(),
             Ability::Disarm => {
@@ -1236,11 +1241,14 @@ impl Ability {
                         if let Some(short) = pool.and_then(|cost| short_of(actor, cost)) {
                             return Some(short);
                         }
-                        // Consecrate costs its mana.
-                        let consecrate = (active == ClassActive::Consecrate)
-                            .then(|| actor.talent_mods(content).faith.consecrate)
-                            .flatten();
-                        let mana = mana + consecrate.map_or(0, |c| c.mana);
+                        // Consecrate and Defile cost their mana.
+                        let mods = actor.talent_mods(content);
+                        let rite = match active {
+                            ClassActive::Consecrate => mods.faith.consecrate,
+                            ClassActive::Defile => mods.faith.defile,
+                            _ => None,
+                        };
+                        let mana = mana + rite.map_or(0, |c| c.mana);
                         // Sanctuary costs its mana.
                         let sanctuary = (active == ClassActive::Sanctuary)
                             .then(|| actor.talent_mods(content).faith.sanctuary)
@@ -1374,6 +1382,7 @@ fn class_cooldown(actor: &Actor, content: &Content, active: ClassActive) -> Opti
         | ClassActive::Inspire
         | ClassActive::Lullaby
         | ClassActive::Consecrate
+        | ClassActive::Defile
         | ClassActive::Sanctuary
         | ClassActive::Cackle
         | ClassActive::CallFamiliar

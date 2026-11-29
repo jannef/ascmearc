@@ -401,7 +401,7 @@ pub use plural::Plurals;
 pub use potion::{Draught, Drink, Flask, Splash};
 pub use prayer::{
     AltarStrain, Face, FaceWords, Faced, HearingRow, HearingRules, Laity, PrayerRules, PrayerUse,
-    Standing, UseDef,
+    RiteRules, Standing, UseDef,
 };
 pub use profane::{GiftDef, GiftKind, GiftTier, ProfaneRolls, ProfaneTable};
 pub use purse::{PurseRow, Purses, RowCoins, RowPurse};

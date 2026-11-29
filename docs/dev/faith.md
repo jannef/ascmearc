@@ -6,8 +6,9 @@ reads it (S2, `docs/dev/prayer.md`): who answers is the faith's face, whether th
 anywhere is its `answers` and `listens`, and it may say the prayer's lines its own way. Its
 **side** says which altars are its faithful's own ("Altars" below, S3), and praying at an altar
 reads the side, the altar's name, and its `stranger` custom ("Praying at an altar", S4).
-Consecrate gives an old or a spent altar to the player's faith, and a shrine regards the player
-by their faith's side ("Consecrate and shrines", S5). A temple's speaker greets a faith of the
+The rite, Consecrate for a goodly faith and Defile for a wicked one, gives an altar to the
+player's faith ("The rite", #2197), and a shrine regards the player by their faith's side
+("Shrines", S5). A temple's speaker greets a faith of the
 other face coldly ("Temples", S6).
 
 ## Modules
@@ -139,23 +140,51 @@ blocks praying; at a living one it keeps the prayer's title, greyed by `living_r
 spent one it is listed and refused when used. The standing's clause (`pray_clause`) is shown
 away from altars and at one's own.
 
-### Consecrate and shrines
+### The rite
 
-S5, the design's §8.1 and §8.2. **Consecrate** (`world/classes/consecrate.rs`,
-`docs/dev/special-rooms.md` "Cursed rooms") re-dedicates an old altar or a spent one on or beside
-the player to their faith: the record becomes `Altar { side: good, faith: Some(the player's),
-home: false }`, the cell the `altar` terrain, its light `altar_glow` (the church's);
-the gamble is gone there for good, and every later prayer there is by the relation as any named
-altar's. It is `Deed::dedicated(Good)` (`dedicated_holy`, `docs/dev/piety.md`; alignment's
-`[shift] dedicated_good` 20), not the room's `consecrate`. **It is the hallowed side's rite
-only** (the owner, 2026-11-29): a priest of a wicked faith, an unaligned one, or none takes no
-altar by it; the wicked's own rite (Defile, a later issue) will give one to theirs and be
-`dedicated_dark` (its piety and `[shift] dedicated_evil` −20 are in the data already, unused
-until then). A hallowed or unhallowed altar is never taken (D7).
+The design is `docs/design/defile.md` (#2197; slice R1 built: the talents, the gate, the free
+rows). One rite with two names, each the other's mirror: **Consecrate** (`consecrate.rs`, a
+goodly faith's: the priest at 9, the paladin at 12) and **Defile** (`defile.rs`, a wicked
+faith's: the priest at 9; Finnish Häpäise), both in `world/classes/`, their shared part in
+`world/classes/rite.rs`.
+
+- **Who holds which**: the priest's table gives both talents at 9; each carries a `side`
+  (`TalentDef::side`, `side = "good"` on `consecrate`, `"evil"` on `defile`), held only while
+  the holder's faith is of that side (`TalentDef::held_for`, `Actor::faith_side`). The side is
+  read where the talent shows: `Ability::had_by` (the abilities menu and `use:`),
+  `PerceptionView::own_talents` (the talent list), and the level's news
+  (`World::grant_class`). Taken, both stay taken, so a conversion to the other side hands the
+  other rite over with nothing written. The paladin's table names only Consecrate.
+- **The gate** (`World::rite_heard`): answered only while the player's god holds them at
+  `[rite] standing` (`data/prayer.toml`, `RiteRules`; `heard`, piety 0 or more) or better
+  (`Standing::at_least`). Below it, or without a faith, it is used and does nothing
+  (`rite_unheard`): the faith's `unheard` words (its own, else its face's), a cast's time, no
+  mana. No alignment bars it: Consecrate's `alignment` band is gone, and it is no longer a
+  `ClassActive::holy` gift.
+- **The altars** (`World::rite_altar`, on the player's cell, else the first beside them in
+  `Dir::ALL` order): a **spent** one (woken), an **old** one (taken as S5 took it, free until
+  R2 prices it), and a living one **of the player's side** that is not their church's (a flip:
+  free, no deed, a home altar keeps `home`). Never the player's own church's altar, nor one of
+  the other side (R2's attempt). `take_altar` writes `Altar { side, faith: Some(the player's),
+  home }`, the `altar` terrain, the faith's glow, the line (`classes.altar_consecrated`,
+  `classes.altar_defiled`), and, but for a flip, `Deed::dedicated(side)` (`dedicated_holy` or
+  `dedicated_dark`, `docs/dev/piety.md`; alignment's `[shift] dedicated_good` 100 and
+  `dedicated_evil` −100).
+- **Order**: Consecrate lifts unholy ground first, the altar on the next use; Defile takes an
+  altar or is refused (cursing the ground is R3).
+- **The work** (`World::begin_rite`, `work_rite`, `Spent::Rite`): refused free with nothing to
+  do, then the gate, then the mana; a minute under `keep_at` (the rest's loop); interrupted, the
+  mana and time are spent and nothing is done (Defile's lines `classes.stop_rite_came`,
+  `stop_the_rite`).
+
+Tests: `world/classes/rite_tests.rs`, `world/classes/consecrate_tests.rs`,
+`world/fixtures/curse_tests.rs`.
+
+### Shrines
+
 **A shrine stone** regards the player by their faith's side (`world/fixtures/shrine.rs::shrine_side`):
 welcome on its side, Unwelcome on the other of good and evil, ignored without a faith of a side;
-creatures by their nature. Tests: `world/classes/consecrate_tests.rs`,
-`world/fixtures/shrine_tests.rs`.
+creatures by their nature. Tests: `world/fixtures/shrine_tests.rs`.
 
 ### Temples
 

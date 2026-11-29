@@ -98,7 +98,7 @@ pub enum Deed {
     Consecrated,
     /// Gave an old or a spent altar to a goodly faith (Consecrate re-dedicating it).
     DedicatedHoly,
-    /// Gave an old or a spent altar to a wicked faith.
+    /// Gave an old or a spent altar to a wicked faith (Defile).
     DedicatedDark,
     /// Consumed a magic crystal: a soul's husk drunk.
     #[serde(rename = "consume_crystal")]

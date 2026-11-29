@@ -151,7 +151,8 @@ pub struct Laity {
 
 /// How a god hears the player now (`World::standing`): a closed set, each a row of
 /// `[hearing]`, and each a band of piety (`data/piety.toml`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum Standing {
     /// Piety's best standing.
     Chosen,
@@ -189,6 +190,29 @@ impl Standing {
             Standing::Heard => "heard",
             Standing::Unheard => "unheard",
             Standing::Shunned => "shunned",
+        }
+    }
+
+    /// Whether it is `least` or better.
+    pub fn at_least(self, least: Standing) -> bool {
+        let at = |s| Self::ALL.iter().position(|&a| a == s);
+        at(self) <= at(least)
+    }
+}
+
+/// The rite's own numbers (`[rite]`; Consecrate and Defile, `world/classes/rite.rs`, the design
+/// `docs/design/defile.md` §9): the least standing with the player's god the rite is answered at.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RiteRules {
+    pub standing: Standing,
+}
+
+impl Default for RiteRules {
+    /// Without the table: answered from Heard up.
+    fn default() -> Self {
+        Self {
+            standing: Standing::Heard,
         }
     }
 }
@@ -274,6 +298,8 @@ pub struct PrayerRules {
     pub hearing: HearingRules,
     /// The strain at an altar of the player's side.
     pub altar: AltarStrain,
+    /// The rite's numbers.
+    pub rite: RiteRules,
     /// The uses, the first the most pressing.
     pub uses: Vec<UseDef>,
 }
@@ -291,6 +317,8 @@ struct PrayerFile {
     hearing: HearingRules,
     #[serde(default)]
     altar: AltarStrain,
+    #[serde(default)]
+    rite: RiteRules,
     words: WordsFile,
     #[serde(rename = "use")]
     uses: Vec<UseFile>,
@@ -357,6 +385,7 @@ impl PrayerRules {
             laity: parsed.laity,
             hearing: parsed.hearing,
             altar: parsed.altar,
+            rite: parsed.rite,
             uses,
         })
     }
@@ -436,6 +465,22 @@ mod tests {
         );
     }
 
+    #[test]
+    fn the_rite_is_answered_from_the_standing_its_table_names() {
+        let content = crate::test_support::builtin();
+        let rules = content.prayer().expect("the prayer is in the game");
+        assert_eq!(rules.rite.standing, Standing::Heard);
+        let answered: Vec<bool> = (Standing::ALL.iter())
+            .map(|s| s.at_least(rules.rite.standing))
+            .collect();
+        assert_eq!(answered, [true, true, true, true, true, false, false]);
+        let edited = load(|t| t.replacen("standing = \"heard\"", "standing = \"blessed\"", 1))
+            .expect("loads");
+        let rite = edited.prayer().expect("the prayer").rite;
+        assert_eq!(rite.standing, Standing::Blessed);
+        assert!(!Standing::Favoured.at_least(rite.standing));
+    }
+
     fn load(edit: impl Fn(&str) -> String) -> Result<Content, ContentError> {
         let mut files = ContentFiles::builtin();
         let text = files
@@ -461,6 +506,7 @@ mod tests {
         bad("id = \"mana\"", "id = \"wounds\"");
         bad("id = \"mana\"", "id = \"glory\"");
         bad("uses = [\"wounds\"]", "uses = [\"glory\"]");
+        bad("standing = \"heard\"", "standing = \"loved\"");
         let mut files = ContentFiles::builtin();
         files.remove(PATH);
         let content = Content::load(&files).expect("content without the file");

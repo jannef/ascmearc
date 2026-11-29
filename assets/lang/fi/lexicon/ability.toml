@@ -50,6 +50,7 @@ curse_of_sloth = "Laiskuuden kirous/39"
 "daggers.knife_in_the_dark" = "Tikarit ja veitset: Veitsi/30 pimeässä"
 "daggers.vital_strike" = "Tikarit ja veitset: Kohtalokas/41*A isku/1"
 decipher = "Tulkinta/9*J"
+defile = { word = "Häpäisy/2", forms = { bare = "Häpäise" } }
 disarm = "Pura ansa/9"
 drink = { word = "Juoma/10", forms = { bare = "Juo" } }
 "duelist.false_lead" = "Kaksintaistelija: Vale|hyökkäys/39"

@@ -39,8 +39,10 @@ bonus_talents = { levels = [10, 20, 30, 45, 55], trees = ["vigour", "grit"] }
 # The level table (docs/design/priest.md). Mend, Blessing, and Cure
 # wounds are spells, paid in mana; the rest is the one prayer (everyone's Pray, `pray`, docs/dev/prayer.md)
 # deepening: its tiers (Orison, Prayer, Litany, Benediction, Miracle) and the uses between them.
-# Consecrate is shared with the paladin; Communion with the dark is its dark twin, a passive
-# that works only for a priest of a dark faith (docs/dev/prayer.md).
+# Consecrate is shared with the paladin; Defile is its wicked mirror: each is held only while the
+# priest's faith is of its side (`side` in its talent file; docs/design/defile.md), so a priest
+# sees one. Communion with the dark is a passive that works only for a priest of a dark faith
+# (docs/dev/prayer.md).
 abilities = [
     { level = 1, talent = "mend" },
     { level = 1, talent = "orison" },
@@ -49,6 +51,7 @@ abilities = [
     { level = 6, talent = "daily_bread" },
     { level = 9, talent = "consecrate" },
     { level = 9, talent = "communion" },
+    { level = 9, talent = "defile" },
     { level = 9, talent = "renewal" },
     { level = 12, talent = "silence" },
     { level = 12, talent = "prayer_of_cleansing" },

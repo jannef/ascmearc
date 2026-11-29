@@ -12,10 +12,11 @@
 //! the blows themselves.
 //!
 //! Alignment bars none of them. A holy gift (Lay on hands, Smite, Holy
-//! radiance, Consecrate: [`ClassActive::holy`]) whose talent names the bands it works for
+//! radiance: [`ClassActive::holy`]) whose talent names the bands it works for
 //! (`alignment = { min = "kind" }` in data) asks [`World::answered`] after its free refusals:
 //! outside those bands it is used and does nothing ([`World::unanswered`]: its line, the time of
 //! a cast, no cooldown, mana, or resource spent: `use_class` asks before it spends a cost). Nothing remembers it; the next use asks again.
+//! The rite (Consecrate and Defile) asks the player's god instead (`rite.rs`: the standing).
 //!
 //! [`Action::Use`]: crate::action::Action::Use
 
@@ -112,6 +113,7 @@ impl World {
             (ClassActive::StepOfTheWind, _) => self.wind_step(events),
             (ClassActive::Stillness, _) => self.stillness(events),
             (ClassActive::Consecrate, _) => self.begin_consecrate(),
+            (ClassActive::Defile, _) => self.begin_defile(),
             (ClassActive::Sanctuary, _) => self.begin_sanctuary(),
             (ClassActive::Cackle, _) => self.cackle(events),
             (ClassActive::CallFamiliar, _) => self.start_calling(),

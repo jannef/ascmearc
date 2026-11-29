@@ -591,26 +591,19 @@ are never ticked, so their due risings rise on the first turn back. `World::risi
 level's) feeds the `actors` dev layer's `rising <from> at (x, y) as <into> at hh:mm:ss` rows.
 
 Consecrate (`world/classes/consecrate.rs`): `ClassActive::Consecrate` (`FaithEffect::Consecrate { mana,
-time }`, `FaithMods::consecrate`; the `consecrate` talent, priest 9 and paladin 12, `alignment =
-{ min = "neutral" }`). `use_class` → `begin_consecrate`: `hallowable` (the unholy room the player
-stands in, else an unholy `pervading`), refused with no time when none; then, outside the bands
-its `alignment` names, `World::unanswered` (a cast's time, no mana, nothing lifted;
-`docs/dev/alignment.md`); then `spend_mana` and `Spent::Consecrate(until)`; `World::consecrate` keeps at it through
-`keep_at` with wait prices cut to end at `until` (as a rest); done, `consecrated` removes the room
-from `LevelState::rooms` or clears `pervading`, keeps only the risings still under a `rise`, says
-so, and `player_did(Deed::Consecrated)` (`[shift] consecrate`, 20). Its second target
-(`docs/design/prayer.md` §8.1, #2179 S5): with neither, `rededicable` finds an old altar (a
-record of side neutral on the `altar` terrain) or any `spent_altar` on or beside the player
-(here, then `Dir::ALL`, as Pray's `prayer_altar`); a hallowed or unhallowed living altar is
-never one, nor anything for a player without a hallowed faith (Consecrate is the hallowed
-side's rite only; the wicked's, Defile, is a later one). Done, `rededicate` writes the
-record `Altar { side: good, faith: Some(theirs), home: false }`, the light
-`Content::altar_glow` of it, the terrain `altar` (`set_terrain`), says "The altar is the
-Mynster's now." (`classes.altar_consecrated`, role `faith`), and is `Deed::dedicated(Good)`
-(`dedicated_holy`; `[shift] dedicated_good` 20), not `consecrate`. An unholy
-room or level is lifted first; the altar on the next use. Interrupted: "You stop your
-prayer." (or who came into view), nothing lifted. The abilities menu greys it out without its
-mana (`Ability::unavailable`'s class branch: Consecrate's mana with a song's).
+time }`, `FaithMods::consecrate`; the `consecrate` talent, priest 9 and paladin 12, `side =
+"good"`). `use_class` → `begin_consecrate`: `hallowable` (the unholy room the player stands in,
+else an unholy `pervading`, else an altar to take), refused with no time when none; then the
+rite's gate and mana (`World::begin_rite`, `docs/dev/faith.md` "The rite": answered from Heard
+up, else the faith's `unheard` words, a cast's time, no mana); `Spent::Rite(Consecrate, until)`;
+`World::work_rite` keeps at it through `keep_at` with wait prices cut to end at `until` (as a
+rest); done, `consecrated` removes the room from `LevelState::rooms` or clears `pervading`, keeps
+only the risings still under a `rise`, says so, and `player_did(Deed::Consecrated)` (`[shift]
+consecrate`, 50). Its second target, an altar (`rite.rs::rite_altar`, shared with Defile), is
+`docs/dev/faith.md` "The rite". An unholy room or level is lifted first; the altar on the next
+use. Interrupted: "You stop your prayer." (or who came into view), nothing lifted. The
+abilities menu greys it out without its mana (`Ability::unavailable`'s class branch: the rite's
+mana with a song's).
 
 ## Haunted rooms
 

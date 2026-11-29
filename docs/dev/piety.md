@@ -57,7 +57,7 @@ alignment's hooks (`docs/dev/alignment.md` "Hooks", which now also reach piety t
 |---|---|
 | `quest_good`, `quest_evil` | `quest.rs::complete` → `World::quest_done(alignment)` (by sign; 0 is neither) |
 | `prayed_holy`, `prayed_dark` | `world/faith/altar.rs::pray_at_altar`: a stranger's prayer that fizzled or was answered at an altar that hears anyone (`Deed::prayed(side)`, by the altar's side) |
-| `dedicated_holy`, `dedicated_dark` | `world/classes/consecrate.rs::rededicate`: an old or spent altar given to the player's faith (`Deed::dedicated(side)`, by the faith's side; none for an unaligned one). Not `consecrate`, which the wicked base counts −5: a wicked faith is pleased by an altar given to its side (the base's 8 each way, −5 for the other side; the Mynster's `dedicated_holy = 10`, the Weaver's and the Never-Full's −10, as their `consecrate`) |
+| `dedicated_holy`, `dedicated_dark` | `world/classes/rite.rs::take_altar`: a spent or an old altar given to the player's faith by Consecrate or Defile (not a flip within the side, which is no deed; `docs/dev/faith.md` "The rite") (`Deed::dedicated(side)`, by the faith's side; none for an unaligned one). Not `consecrate`, which the wicked base counts −5: a wicked faith is pleased by an altar given to its side (the base's 8 each way, −5 for the other side; the Mynster's `dedicated_holy = 10`, the Weaver's and the Never-Full's −10, as their `consecrate`) |
 | `stranger_prayed` | the same, at an altar named for a church: `World::please_faith(that church, deed)`, credited to its god, not the player's own (the Dark's `stranger_prayed = 3`) |
 | `eat_sapient` | `laws.rs::ate_flesh`, a corpse the Second Law counts |
 | `summon_fiend` | `laws.rs::player_summoned`, a creature the First Law counts |

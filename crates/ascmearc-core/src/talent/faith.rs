@@ -70,6 +70,10 @@ pub enum FaithEffect {
     /// The class active Consecrate: `time` (a duration) of prayer, for `mana` mana, lifts an
     /// unholy special room (or a whole level's unholy effect) for good (`world/classes/consecrate.rs`).
     Consecrate { mana: i32, time: String },
+    /// The class active Defile, Consecrate's wicked mirror (`world/classes/defile.rs`, the
+    /// design `docs/design/defile.md`): `time` of a dark rite, for `mana` mana, gives an altar
+    /// to the player's wicked faith.
+    Defile { mana: i32, time: String },
     /// Communion with the dark (the priest design §6.3, `world/faith/dark_face.rs`): standing in an
     /// unholy place, its prayers add no strain and the place's status never touches it. A
     /// band-gated passive: outside its talent's `alignment` it does nothing.
@@ -108,10 +112,11 @@ pub enum FaithEffect {
 impl FaithEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`FaithEffect`]).
-    pub const KINDS: [&'static str; 12] = [
+    pub const KINDS: [&'static str; 13] = [
         "avatar",
         "communion",
         "consecrate",
+        "defile",
         "holy_wrath",
         "lay_on_hands",
         "pilgrim",
@@ -149,7 +154,9 @@ pub struct FaithMods {
     /// without it.
     pub retribution: Option<ResourceCost>,
     /// The active Consecrate, if it has it.
-    pub consecrate: Option<Consecrate>,
+    pub consecrate: Option<Rite>,
+    /// The active Defile, if it has it.
+    pub defile: Option<Rite>,
     /// Communion with the dark: in an unholy place its prayers add no strain and the place's
     /// status never touches it, within its talent's bands (`World::communes`).
     pub communion: bool,
@@ -228,7 +235,12 @@ impl FaithMods {
             }
             FaithEffect::Consecrate { mana, time } => {
                 if let Ok(time) = time.parse() {
-                    self.consecrate = Some(Consecrate { mana, time });
+                    self.consecrate = Some(Rite { mana, time });
+                }
+            }
+            FaithEffect::Defile { mana, time } => {
+                if let Ok(time) = time.parse() {
+                    self.defile = Some(Rite { mana, time });
                 }
             }
             FaithEffect::Sanctuary {
@@ -311,9 +323,10 @@ impl Prayer {
     }
 }
 
-/// The active Consecrate: its mana and how long the prayer takes.
+/// A rite's cost (the actives Consecrate and Defile, `world/classes/rite.rs`): its mana and how
+/// long the rite takes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Consecrate {
+pub struct Rite {
     pub mana: i32,
     pub time: crate::time::Duration,
 }

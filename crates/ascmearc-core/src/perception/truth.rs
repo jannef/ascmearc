@@ -1256,10 +1256,15 @@ impl<'a> PerceptionView<'a> {
             }
             _ => false,
         };
+        // A talent held for the other side (Defile, Consecrate) is not the player's.
+        let side = self.player.faith_side(self.content);
         (self.player.talents.iter())
             .filter_map(|taken| {
                 let id = book.id(&taken.id)?;
                 let def = book.get(id);
+                if !def.held_for(side) {
+                    return None;
+                }
                 let boon = (self.player.boons.iter())
                     .any(|b| b.id == taken.id && b.choice == taken.choice);
                 let story = boon

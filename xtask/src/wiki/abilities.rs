@@ -126,6 +126,18 @@ pub(super) fn abilities(content: &Content) -> String {
                     .unwrap_or_default();
                 (aim(a.aim(content)), format!("{time} (a prayer)"))
             }
+            // Its wicked mirror: the dark rite's time.
+            Some(_) if a == Ability::Class(ClassActive::Defile) => {
+                let book = content.talents();
+                let time = (book.id("defile").into_iter())
+                    .flat_map(|t| book.get(t).effects.iter())
+                    .find_map(|e| match e {
+                        TalentEffect::Faith(FaithEffect::Defile { time, .. }) => Some(time.clone()),
+                        _ => None,
+                    })
+                    .unwrap_or_default();
+                (aim(a.aim(content)), format!("{time} (a rite)"))
+            }
             // A long action too: the rite's kneeling.
             Some(_) if a == Ability::Class(ClassActive::Sanctuary) => {
                 let book = content.talents();

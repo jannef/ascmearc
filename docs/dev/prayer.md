@@ -191,5 +191,5 @@ degrees and an immune skeleton taking none, a hex turned on its seen caster and 
 one, a holder webbed, the brim; Communion by face: no strain in a cursed room (and the strain for
 the holy face), no Ebbing in a draining one. `content/prayer.rs`: the file's order and numbers,
 the laity and the hearing, a bad file refused, none optional. `world/magic/caster_tests.rs`: the
-priest's table. `world/fixtures/curse_tests.rs`: Consecrate answers Neutral (`min = "neutral"`,
-the design's Q3).
+priest's table. `world/fixtures/curse_tests.rs`: Consecrate answers a god who hears the player, whatever the
+band (`docs/dev/faith.md` "The rite").

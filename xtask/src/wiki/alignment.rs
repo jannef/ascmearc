@@ -108,11 +108,11 @@ pub(super) fn alignment_deeds(content: &Content) -> String {
         ),
         ("Consecrating a cursed or draining place", s.consecrate),
         (
-            "Giving an old altar to a goodly faith by Consecrate",
+            "Giving a spent or an old altar to a good god (Consecrate)",
             s.dedicated_good,
         ),
         (
-            "Giving an old altar to a wicked faith by Consecrate",
+            "Giving a spent or an old altar to a dark god (Defile)",
             s.dedicated_evil,
         ),
         (

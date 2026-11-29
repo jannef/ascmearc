@@ -66,10 +66,14 @@
 #                 it is held): unavailable while short, spent when used
 #   alignment     `{ min = "kind" }`: the alignment bands (alignment.toml; `min` the worst, `max`
 #                 the best, either or both) a holy class active works for (lay_on_hands, smite,
-#                 holy_radiance, consecrate) or a band-gated passive (communion): it bars nothing
+#                 holy_radiance) or a band-gated passive (communion): it bars nothing
 #                 (the ability is had, listed, and used whatever the band), but outside them it
 #                 does nothing: a line, the time of a cast, no cooldown or mana spent (a passive:
 #                 nothing at all)
+#   side          `"good"` or `"evil"`: held only while the holder's faith is of that side (the
+#                 rite: consecrate good, defile evil; docs/design/defile.md §3); taken, it stays
+#                 taken, off the talent list, the abilities menu, and `use:` while the faith is
+#                 of another side or none
 #
 # Effects (each read by one rule; a new kind is a variant in content/talent.rs, a field in
 # talent.rs's TalentMods, and one read):
@@ -694,10 +698,16 @@
 #   consecrate { mana, time }     the active Consecrate: standing in an unholy special room (or
 #                                 on a level an unholy effect covers), it prays for `time` (1s
 #                                 to 1h) for that mana (0 to 100), and the room's effect (the
-#                                 level's) is lifted for good; else, on or beside an old or a
-#                                 spent altar, the altar becomes the player's faith's (a
-#                                 hallowed faith's only: the wicked's rite is a later one);
-#                                 refused, no time, elsewhere
+#                                 level's) is lifted for good; else, on or beside a spent or
+#                                 an old altar, or another church's of the good side, the altar
+#                                 becomes the player's faith's (world/classes/rite.rs); refused,
+#                                 no time, elsewhere; answered only from `[rite] standing`
+#                                 (prayer.toml) up
+#   defile { mana, time }         the active Defile, Consecrate's wicked mirror: on or beside a
+#                                 spent or an old altar, or another church's of the evil side,
+#                                 a dark rite of `time` (1s to 1h) for that mana (0 to 100)
+#                                 makes the altar the player's faith's; refused, no time,
+#                                 elsewhere; answered as consecrate is
 #   communion                     Communion with the dark (a band-gated passive: give it an
 #                                 `alignment`): standing in an unholy special room (or on a
 #                                 level an unholy effect covers), its prayers add no strain and

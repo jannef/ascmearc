@@ -206,7 +206,9 @@ fn each_hour_of_a_long_rest_brings_another() {
 #[test]
 fn consecrate_lifts_the_haunting() {
     let mut w = world();
+    let mynster = w.content.faiths().id("mynster").expect("a faith");
     let me = w.player_mut();
+    me.faith = Some(mynster);
     me.talents.take("consecrate", None);
     me.alignment = Some(crate::alignment::Score::new(500));
     me.mana_base = 40;
