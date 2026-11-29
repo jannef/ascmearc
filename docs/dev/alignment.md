@@ -63,12 +63,11 @@ play.
 **Alignment bars nothing (#642).** No class, talent, or ability asks for a band: nothing is
 greyed out, refused, or taken away by alignment, and no state remembers a drop in band (the
 paladin's class `alignment` of 550 is only where they start).
-A holy gift (`ClassActive::holy`: Lay on hands, Smite and its modes, Holy radiance, Consecrate) may name the
-bands it works for, `alignment = { min = "kind" }` on its talent (Consecrate's `neutral`, the
-priest design's Q3; `TalentDef::alignment`, checked
+A holy gift (`ClassActive::holy`: Lay on hands, Smite and its modes, Holy radiance) may name the
+bands it works for, `alignment = { min = "kind" }` on its talent (`TalentDef::alignment`, checked
 on load: only a holy active's talent or a band-gated passive's may have one). Its function in `world/classes/class_ability.rs`
-(`consecrate.rs` for Consecrate, `smite.rs` for Smite) asks `World::answered(active)` after its free refusals (nobody
-there, nothing to consecrate); one paid in a resource (Smite and Lay on hands, zeal) is asked by
+(`smite.rs` for Smite) asks `World::answered(active)` after its free refusals (nobody
+there); one paid in a resource (Smite and Lay on hands, zeal) is asked by
 `use_class` before the cost is spent; outside the bands `World::unanswered(active)` says the gift's line
 ("You call for holy wrath, but none answers.") and takes the time of a cast, spending no cooldown,
 mana, or resource. Putting Holy radiance out always works. Without alignment rules every gift

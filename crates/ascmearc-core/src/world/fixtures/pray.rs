@@ -59,7 +59,9 @@ impl World {
         );
         match ended {
             Ended::Died => {}
-            _ if self.state.time >= until => self.prayer_answered(prayer.altar, events),
+            _ if self.state.time >= until => {
+                self.end_seen(events, |w, e| w.prayer_answered(prayer.altar, e));
+            }
             Ended::Came(came) => {
                 let came = self.came_msg(came);
                 self.say(Msg::new(msg::fixtures::PRAYER_BROKEN_BY).role("came", came));

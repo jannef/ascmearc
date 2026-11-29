@@ -282,7 +282,14 @@ pub(super) fn prayer_rites(content: &Content) -> String {
                     TalentEffect::Faith(FaithEffect::Consecrate { mana, time }) => (
                         link(Term::Ability, &def.id, &def.name),
                         format!(
-                            "{mana} [mana](mana.md#spending-it) and {} of prayer in an unholy place: its curse lifted for good (see [Special rooms](cursed-and-hallowed.md#cursed-rooms))",
+                            "{mana} [mana](mana.md#spending-it) and {} of prayer in an unholy place: its curse lifted for good (see [Special rooms](cursed-and-hallowed.md#cursed-rooms)); else at an altar, which becomes your god's (see [the rite](altars-forges-springs.md#giving-an-altar-to-your-faith))",
+                            spoken(time)
+                        ),
+                    ),
+                    TalentEffect::Faith(FaithEffect::Defile { mana, time }) => (
+                        link(Term::Ability, &def.id, &def.name),
+                        format!(
+                            "{mana} [mana](mana.md#spending-it) and {} of a dark rite at an altar, which becomes your god's (see [the rite](altars-forges-springs.md#giving-an-altar-to-your-faith))",
                             spoken(time)
                         ),
                     ),
@@ -314,9 +321,23 @@ pub(super) fn prayer_rites(content: &Content) -> String {
                     }
                     _ => continue,
                 };
-                let works = def
-                    .alignment
-                    .map_or_else(|| "any".to_string(), |a| a.words(content));
+                // A rite is held by its side's priests and answered while their god hears them.
+                let works = match (def.side, def.alignment) {
+                    (Some(side), _) => {
+                        let least = content.prayer().map(|r| r.rite.standing);
+                        let least = least.map_or("heard", |s| s.id());
+                        let god = match side {
+                            ascmearc_core::alignment::Alignment::Evil => "dark",
+                            _ => "good",
+                        };
+                        format!(
+                            "a priest of a {god} god, [{}](piety.md#your-standing) or better",
+                            capital(least)
+                        )
+                    }
+                    (None, Some(a)) => a.words(content),
+                    (None, None) => "any".to_string(),
+                };
                 if out.is_empty() {
                     out.push_str(
                         "| Level | Ability | Works for | What it does |\n|---:|---|---|---|\n",

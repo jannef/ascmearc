@@ -346,10 +346,17 @@ fn risings_are_saved_and_dumped() {
     assert!(!json.contains("risings"));
 }
 
-/// A world of the fixture whose player has Consecrate, is Good, and has mana to spare.
+/// A world of the fixture whose player has Consecrate, is Good, a priest of the Mynster in good
+/// standing (piety 0), and has mana to spare.
 fn priest(pervaded: bool) -> World {
     let mut w = world(pervaded);
+    let mynster = w.content.faiths().id("mynster").expect("a faith");
+    w.state
+        .progress
+        .piety
+        .insert(mynster, crate::piety::Piety::new(0));
     let me = w.player_mut();
+    me.faith = Some(mynster);
     me.talents.take("consecrate", None);
     me.alignment = Some(Score::new(500));
     me.mana_base = 40;
@@ -419,25 +426,29 @@ fn consecrate_is_refused_elsewhere_with_no_time_and_no_mana() {
 }
 
 #[test]
-fn consecrate_asks_for_mana_and_answers_neutral_and_better() {
+fn consecrate_asks_for_mana_and_answers_a_god_who_hears() {
     let mut w = priest(false);
     let ability = Ability::Class(ClassActive::Consecrate);
     assert_eq!(ability.unavailable(w.state.player(), w.content()), None);
-    // Callous: usable, and unanswered: a cast's time, no mana, nothing lifted.
-    w.player_mut().alignment = Some(Score::new(-150));
+    // Unheard by the Mynster (piety -1): usable, and unanswered: a cast's time, no mana,
+    // nothing lifted (`rite.rs`, the standing gate).
+    let mynster = w.content.faiths().id("mynster").expect("a faith");
+    (w.state.progress.piety).insert(mynster, crate::piety::Piety::new(-1));
     assert_eq!(ability.unavailable(w.state.player(), w.content()), None);
     run(&mut w, "move:E*10");
     let (turn, mana) = (w.state.turn, w.state.player().mana);
     run(&mut w, "use:consecrate");
-    assert!(said(
-        &w,
-        "You kneel and pray, but no holy power answers you."
-    ));
+    assert!(
+        said(&w, "You pray, but the Light does not know you."),
+        "{:?}",
+        w.messages()
+    );
     assert_eq!((w.state.turn, w.state.player().mana), (turn + 1, mana));
     assert_eq!(w.state.current().rooms.len(), 1, "unanswered");
     run(&mut w, "move:W*10");
-    // Neutral is answered (the priest design's Q3), short of mana refused.
-    w.player_mut().alignment = Some(Score::new(0));
+    // Heard and Callous is answered (no alignment bars the rite), short of mana refused.
+    (w.state.progress.piety).insert(mynster, crate::piety::Piety::new(0));
+    w.player_mut().alignment = Some(Score::new(-150));
     w.player_mut().mana = 10;
     assert_eq!(
         ability.unavailable(w.state.player(), w.content()),

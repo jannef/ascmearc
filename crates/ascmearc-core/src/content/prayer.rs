@@ -226,7 +226,8 @@ impl Prayer {
 /// How a god stands toward the player now (`World::standing`): a closed set, each a band of
 /// piety (`data/piety.toml`). A prayer is answered at `Heard` or better
 /// ([`Standing::answers`]).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum Standing {
     /// Piety's best standing.
     Chosen,
@@ -267,9 +268,32 @@ impl Standing {
         }
     }
 
+    /// Whether it is `least` or better.
+    pub fn at_least(self, least: Standing) -> bool {
+        let at = |s| Self::ALL.iter().position(|&a| a == s);
+        at(self) <= at(least)
+    }
+
     /// Whether its god answers a prayer: `Heard` or better (a piety of 0 or more).
     pub const fn answers(self) -> bool {
         !matches!(self, Standing::Unheard | Standing::Shunned)
+    }
+}
+
+/// The rite's own numbers (`[rite]`; Consecrate and Defile, `world/classes/rite.rs`, the design
+/// `docs/design/defile.md` §9): the least standing with the player's god the rite is answered at.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RiteRules {
+    pub standing: Standing,
+}
+
+impl Default for RiteRules {
+    /// Without the table: answered from Heard up, as a prayer is ([`Standing::answers`]).
+    fn default() -> Self {
+        Self {
+            standing: Standing::Heard,
+        }
     }
 }
 
@@ -302,6 +326,8 @@ pub struct PrayerRules {
     pub dark_words: FaceWords,
     /// The bands of favour, from `heard` up: one per answered standing.
     pub favour: Vec<Favour>,
+    /// The rite's numbers.
+    pub rite: RiteRules,
     /// The uses, the first the most pressing.
     pub uses: Vec<UseDef>,
 }
@@ -318,6 +344,8 @@ struct PrayerFile {
     #[serde(default)]
     place: PrayerPlace,
     wrath: WrathTiers,
+    #[serde(default)]
+    rite: RiteRules,
     words: WordsFile,
     #[serde(rename = "use")]
     uses: Vec<UseFile>,
@@ -416,6 +444,7 @@ impl PrayerRules {
             holy_words: parsed.words.holy,
             dark_words: parsed.words.dark,
             favour,
+            rite: parsed.rite,
             uses,
         })
     }
@@ -663,6 +692,25 @@ mod tests {
     }
 
     #[test]
+    fn the_rite_is_answered_from_the_standing_its_table_names() {
+        let content = crate::test_support::builtin();
+        let rules = content.prayer().expect("the prayer is in the game");
+        assert_eq!(rules.rite.standing, Standing::Heard);
+        let answered: Vec<bool> = (Standing::ALL.iter())
+            .map(|s| s.at_least(rules.rite.standing))
+            .collect();
+        assert_eq!(answered, [true, true, true, true, true, false, false]);
+        // As written, the rite is answered where a prayer is.
+        let prayed: Vec<bool> = Standing::ALL.iter().map(|s| s.answers()).collect();
+        assert_eq!(answered, prayed);
+        let edited = load(|t| t.replacen("[rite]\nstanding = \"heard\"", "[rite]\nstanding = \"blessed\"", 1))
+            .expect("loads");
+        let rite = edited.prayer().expect("the prayer").rite;
+        assert_eq!(rite.standing, Standing::Blessed);
+        assert!(!Standing::Favoured.at_least(rite.standing));
+    }
+
+    #[test]
     fn every_wrath_row_loads_and_none_touches_an_altar() {
         let content = crate::test_support::builtin();
         let table = content.divine_wrath().expect("the wrath table");
@@ -710,6 +758,7 @@ mod tests {
         bad("standing = \"favoured\"", "standing = \"heard\"");
         bad("standing = \"chosen\"", "standing = \"unheard\"");
         bad("answers = 2", "answers = 0");
+        bad("[rite]\nstanding = \"heard\"", "[rite]\nstanding = \"loved\"");
         bad("percent = 5", "percent = 101");
         bad("own = 50", "own = 0");
         bad("moderate = 401", "moderate = 601");

@@ -21,7 +21,10 @@ already_know_what = "You already know what {what:a} is."
 already_light_on_feet = "You are already light on your feet."
 # `faith`: the player's faith, by its name ("the Mynster"); Consecrate gave it the altar.
 altar_consecrated = "The altar is {faith:poss} now."
+# `faith`: the player's faith, by its name ("the Dark"); Defile gave it the altar.
+altar_defiled = "The altar is {faith:poss} now."
 ask_where = "Where?"
+begin_to_defile = "You begin the dark rite."
 beside_it_already = "You are beside it already."
 cackle = "You cackle."
 cannot_charge_on_overworld = "You cannot charge on the overworld."
@@ -76,6 +79,7 @@ nobody_there_to_strike = "There is nobody there to strike."
 not_carrying_that_much_gold = "You do not carry that much gold."
 nothing_ready_to_shoot = "You have nothing ready to shoot."
 nothing_to_consecrate = "There is nothing here to consecrate."
+nothing_to_defile = "There is nothing here to defile."
 nothing_to_pray_for = "You have nothing to pray for."
 # `who`: the mark, the creature whose guard the openings are in.
 openings_in_guard = "Your openings are in {who:poss} guard."
@@ -122,6 +126,9 @@ still_your_mind = "You still your mind."
 stipend_grown = "Word comes from home: your stipend has grown."
 # `came`: who came, and how.
 stop_prayer_came = "{came:bare}; you stop your prayer."
+# `came`: who came, and how.
+stop_rite_came = "{came:bare}; you break off the rite."
+stop_the_rite = "You break off the rite."
 stop_your_prayer = "You stop your prayer."
 strike_at_opening = "You strike at the opening."
 # `who`: the creature the player's palm stunned.

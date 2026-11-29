@@ -91,6 +91,7 @@ deep_lungs = { word = "Syvä/10 keuhko/1", plural_only = true }
 deep_pockets = { word = "Syvä/10 tasku/1", plural_only = true }
 deep_roots = { word = "Syvä/10 juuri/26", plural_only = true }
 deep_well = "Syvä/10 lähde/48*F"
+defile = { word = "Häpäisy/2", forms = { bare = "Häpäise" } }
 deflect_missiles = "Ammusten väistö/1"
 deflection = "Torjunta/9*J"
 diamond_soul = "Timantti|sielu/1"

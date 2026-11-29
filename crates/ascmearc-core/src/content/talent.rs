@@ -466,6 +466,7 @@ impl TalentEffect {
                 return A::from_id(id).filter(|a| a.sings());
             }
             TalentEffect::Faith(FaithEffect::Consecrate { .. }) => A::Consecrate,
+            TalentEffect::Faith(FaithEffect::Defile { .. }) => A::Defile,
             TalentEffect::Faith(FaithEffect::Sanctuary { .. }) => A::Sanctuary,
             TalentEffect::Magic(MagicEffect::Knock { .. }) => A::Knock,
             TalentEffect::Magic(MagicEffect::Scribe { .. }) => A::Scribe,
@@ -649,7 +650,9 @@ impl TalentEffect {
                     _ => Ok(()),
                 }
             }
-            TalentEffect::Faith(FaithEffect::Consecrate { time, .. }) => duration(time),
+            TalentEffect::Faith(
+                FaithEffect::Consecrate { time, .. } | FaithEffect::Defile { time, .. },
+            ) => duration(time),
             TalentEffect::Craft(CraftEffect::FieldForge { seconds: 0 }) => {
                 Err("`field_forge`: `seconds` is 0".into())
             }
@@ -1171,6 +1174,10 @@ pub struct TalentDef {
     /// any. It bars nothing: the ability is had, listed, and used whatever the band, and outside
     /// these bands it does nothing (`World::answered`, `World::communes`).
     pub alignment: Option<Requirement>,
+    /// The side it is held for (`side = "evil"`: Defile; `docs/design/defile.md` §3): held
+    /// only while its holder's faith is of this side ([`TalentDef::held_for`]); taken, it stays
+    /// taken, so a faith of the side turned to hands it back. `None`: held whatever the faith.
+    pub side: Option<crate::alignment::Alignment>,
 }
 
 /// An ability's cost in an alternative resource: unavailable while the
@@ -1183,6 +1190,12 @@ pub struct ResourceCost {
 }
 
 impl TalentDef {
+    /// Whether it is held by a holder whose faith is of side `faith` (`None`: no faith, or one
+    /// of no side): always without a `side` of its own.
+    pub fn held_for(&self, faith: Option<crate::alignment::Alignment>) -> bool {
+        self.side.is_none_or(|side| faith == Some(side))
+    }
+
     /// Whether anyone may take it: no prerequisites at all.
     pub fn is_free(&self) -> bool {
         !self.granted && self.needs.is_empty()
@@ -1388,6 +1401,7 @@ struct TalentSpec {
     flaw: bool,
     resource: Option<CostSpec>,
     alignment: Option<Requirement>,
+    side: Option<crate::alignment::Alignment>,
 }
 
 #[derive(Deserialize)]
@@ -1826,6 +1840,7 @@ pub(super) fn parse<'a>(
             flaw: spec.flaw,
             resource,
             alignment: spec.alignment,
+            side: spec.side,
         });
     }
     book.mark_percent = (book.list.iter())

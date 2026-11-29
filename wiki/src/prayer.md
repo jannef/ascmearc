@@ -154,7 +154,10 @@ struck from it would.
 
 Besides the prayer, the priest's table has three rites of holy and unholy ground.
 
-- [Consecrate](abilities.md#ability-consecrate) answers only a priest of Neutral or better.
+- [Consecrate](abilities.md#ability-consecrate), for a priest of a good god, and
+  [Defile](abilities.md#ability-defile), for a priest of a dark god, answer while the god hears
+  them (Heard or better; see
+  [Giving an altar to your faith](altars-forges-springs.md#giving-an-altar-to-your-faith)).
 - Its dark twin, [Communion with the dark](class-priest.md#talent-communion), works only for a
   priest of a dark faith. In an unholy place their prayers cost half the price, as at an altar of their side, and
   the place's drain never touches them.
