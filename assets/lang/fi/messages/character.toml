@@ -81,6 +81,8 @@ learn_something_of = { text = "Opit jotakin {what:pl_ela}.", of = "7354ff" }
 # `talent`: the talent taken (its name with its choice).
 learn_talent = { text = "Opit {talent:acc}.", of = "94151b" }
 means_no_harm = { text = "{who:Nom} ei tarkoita sinulle pahaa.", of = "718797" }
+# A dev action's.
+no_faith_dev = { text = "Et seuraa yhtään jumalaa (dev).", of = "6c4cca" }
 no_one_to_stare_at = { text = "Et näe siellä ketään, jota tuijottaa.", of = "3f9b91" }
 # A dev action's.
 no_profane_gift = { text = "Epäpyhää lahjaa `{id:bare}` ei ole.", of = "68f33a" }
@@ -102,6 +104,8 @@ nothing_shields_you = { text = "Mikään ei enää suojaa sinua nälältä.", of
 nothing_to_mend = { text = "Sarvesi armolla ei ole mitään korjattavaa.", of = "eff86b" }
 one_way_now = { text = "Kätesi tuntevat nyt vain yhden tavan.", of = "ce6085" }
 one_way_to_fight = { text = "Osaat nyt taistella vain yhdellä tavalla.", of = "ea0877" }
+# A dev action's.
+piety_dev = { text = "Jumalasi mielipide sinusta on {score:bare} (dev).", of = "b7cc62" }
 # Rises in a stat.
 rise_dexterity = { text = "Tunnet itsesi nopeammaksi.", of = "274254" }
 rise_from_ashes = { text = "Leimahdat liekkeihin ja nouset tuhkastasi!", of = "d356c7" }

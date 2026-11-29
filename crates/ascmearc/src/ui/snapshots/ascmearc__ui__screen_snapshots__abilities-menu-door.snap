@@ -1,9 +1,9 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+expression: shown
 ---
  Welcome to Showcase. Press ? for controls.
- Brūn, your boar, pa┌─ Abilities ──────────────────────────────────────────────┐
+ Brūn, your boar, pa┌─ Abilities ─────────────────────────────────── Page 1/2 ─┐
                     │                                                          │
                     │ Birth sign                                               │
                     │ > a  Transfixing stare  at a place you see               │
@@ -22,12 +22,12 @@ expression: "render(case, content.clone())"
                     │ Allies                                                   │
                     │   k  Come to heel                                        │
                     │   l  Hold here                                           │
-                    │   m  Set on             at a place you see               │
-                    │   n  Give               not beside you                   │
                     │                                                          │
                     │ The basilisk's stare: a foe nearby that sees you slows   │
                     │ to a crawl a moment; your eyes then rest two hours.      │
                     │                                                          │
                     │                                                          │
-                    │ a-n or Enter use   Esc close                             │
+                    │                                                          │
+                    │                                                          │
+                    │ a-l or Enter use   > < page   Esc close                  │
                     └──────────────────────────────────────────────────────────┘

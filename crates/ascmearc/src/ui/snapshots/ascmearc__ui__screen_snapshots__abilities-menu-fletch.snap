@@ -1,10 +1,9 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+expression: shown
 ---
  Beald, your hound, pads at your heel.
- You set to work on the brittle arrows. You make 8 brittle arrows.
-                    ┌─ Abilities ──────────────────────────────────────────────┐
+ You set to work on ┌─ Abilities ──────────────────────────────────────────────┐
                     │                                                          │
                     │ Birth sign                                               │
                     │ > a  Transfixing stare  at a place you see               │
@@ -26,6 +25,8 @@ expression: "render(case, content.clone())"
                     │                                                          │
                     │ The basilisk's stare: a foe nearby that sees you slows   │
                     │ to a crawl a moment; your eyes then rest two hours.      │
+                    │                                                          │
+                    │                                                          │
                     │                                                          │
                     │                                                          │
                     │ a-l or Enter use   Esc close                             │

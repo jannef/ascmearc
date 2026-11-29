@@ -1,6 +1,6 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+expression: shown
 ---
  You gain Knock.
  Your alchemy improves. (×12) You learn Clotting.
@@ -25,6 +25,7 @@ expression: "render(case, content.clone())"
                │                                                                    │
                │ The basilisk's stare: a foe nearby that sees you slows to a crawl  │
                │ a moment; your eyes then rest two hours.                           │
+               │                                                                    │
                │                                                                    │
                │                                                                    │
                │ a-j or Enter use   Esc close                                       │

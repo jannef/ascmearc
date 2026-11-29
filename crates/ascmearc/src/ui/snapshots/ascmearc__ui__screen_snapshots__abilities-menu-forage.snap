@@ -1,10 +1,9 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+expression: shown
 ---
  Beald, your boar, pads at your heel.
- You search the land about you for something to eat. You gather 3 angelica roots.
-                    ┌─ Abilities ──────────────────────────────────────────────┐
+ You search the land┌─ Abilities ──────────────────────────────────────────────┐.
                     │                                                          │
                     │ Birth sign                                               │
                     │ > a  Transfixing stare  at a place you see               │
@@ -26,6 +25,8 @@ expression: "render(case, content.clone())"
                     │                                                          │
                     │ The basilisk's stare: a foe nearby that sees you slows   │
                     │ to a crawl a moment; your eyes then rest two hours.      │
+                    │                                                          │
+                    │                                                          │
                     │                                                          │
                     │                                                          │
                     │ a-l or Enter use   Esc close                             │

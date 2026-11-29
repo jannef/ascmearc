@@ -1,6 +1,6 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+expression: shown
 ---
  You learn Sworn foe (orc).
  You spend┌─ Abilities ────────────────────────────────────────────────────── Page 1/2 ─┐
@@ -23,11 +23,11 @@ expression: "render(case, content.clone())"
           │   k  Alchemy…                                                               │
           │   l  Feint              no foe beside you to fool                           │
           │   m  Decipher           no unknown scroll                                   │
-          │   n  Disarm a trap      no known trap beside you                            │
           │                                                                             │
           │ The basilisk's stare: a foe nearby that sees you slows to a crawl a moment; │
           │ your eyes then rest two hours.                                              │
           │                                                                             │
           │                                                                             │
-          │ a-n or Enter use   > < page   Esc close                                     │
+          │                                                                             │
+          │ a-m or Enter use   > < page   Esc close                                     │
           └─────────────────────────────────────────────────────────────────────────────┘

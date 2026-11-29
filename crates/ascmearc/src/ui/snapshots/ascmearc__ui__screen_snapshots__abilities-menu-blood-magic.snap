@@ -1,6 +1,6 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+expression: shown
 ---
  You spend 16 mana (dev).
  You give you┌─ Abilities ───────────────────────────────────────────────── Page 1/2 ─┐
@@ -23,11 +23,11 @@ expression: "render(case, content.clone())"
              │ Skills                                                                 │
              │   k  Alchemy…                                                          │
              │   l  Decipher           no unknown scroll                              │
-             │   m  Salvage            on something you carry                         │
              │                                                                        │
              │ The basilisk's stare: a foe nearby that sees you slows to a crawl a    │
              │ moment; your eyes then rest two hours.                                 │
              │                                                                        │
              │                                                                        │
-             │ a-m or Enter use   > < page   Esc close                                │
+             │                                                                        │
+             │ a-l or Enter use   > < page   Esc close                                │
              └────────────────────────────────────────────────────────────────────────┘

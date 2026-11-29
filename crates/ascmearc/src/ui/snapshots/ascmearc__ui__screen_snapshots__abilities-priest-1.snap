@@ -1,10 +1,8 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-assertion_line: 184
 expression: shown
 ---
  Welcome to Showcase. Press ? for controls.
-
 
 
                     ┌─ Abilities ──────────────────────────────────────────────┐
@@ -25,6 +23,8 @@ expression: shown
                     │ Pray to your god (a cast's time, no mana): your wounds   │
                     │ close. Each answer costs some of your god's regard, and  │
                     │ a god asked too often answers with its wrath as well.    │
+                    │                                                          │
+                    │                                                          │
                     │                                                          │
                     │ a-g or Enter use   Esc close                             │
                     └──────────────────────────────────────────────────────────┘

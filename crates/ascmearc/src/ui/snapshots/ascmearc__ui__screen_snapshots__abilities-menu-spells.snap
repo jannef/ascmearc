@@ -1,10 +1,9 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-assertion_line: 184
 expression: shown
 ---
  You feel blessed.
- You spend 101 mana ┌─ Abilities ──────────────────────────────────────────────┐
+ You spend 101 mana ┌─ Abilities ─────────────────────────────────── Page 1/2 ─┐
                     │                                                          │
                     │ Birth sign                                               │
                     │ > a  Transfixing stare  at a place you see               │
@@ -22,13 +21,13 @@ expression: shown
                     │   i  Decipher           no unknown scroll                │
                     │   j  Heal               nothing to treat                 │
                     │   k  Forage             not usable here                  │
-                    │   l  Salvage            on something you carry           │
-                    │ Weapon skills                                            │
-                    │   m  Shield bash        no foe within reach              │
                     │                                                          │
                     │ The basilisk's stare: a foe nearby that sees you slows   │
                     │ to a crawl a moment; your eyes then rest two hours.      │
                     │                                                          │
                     │                                                          │
-                    │ a-m or Enter use   Esc close                             │
+                    │                                                          │
+                    │                                                          │
+                    │                                                          │
+                    │ a-k or Enter use   > < page   Esc close                  │
                     └──────────────────────────────────────────────────────────┘

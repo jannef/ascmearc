@@ -895,6 +895,7 @@ impl World {
                 | A::Rescind(_)
                 | A::QuestRoll { .. }
                 | A::GrantXp(_)
+                | A::SetPiety(_)
                 | A::SetRank { .. }
                 | A::Effect { .. }
         );

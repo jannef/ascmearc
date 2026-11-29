@@ -610,8 +610,8 @@ read:LETTER[:X,Y|:LETTER] scribe:SPELL dig:DIR search search:N disarm:DIR listen
 wedge:DIR heal[:ID[:DIR]] feint:DIR intimidate:X,Y pray forage temper:LETTER whittle:LETTER
 salvage:LETTER rig:ID:DIR decipher:LETTER drink use:ID[:DIR|:X,Y] chat:DIR ask:DIR:TOPIC
 steal:DIR tame:DIR throw_voice:X,Y order:follow|stay|hunt:X,Y rest:GOAL encounter:CHOICE
-parting:CHOICE stance:NAME vision:PROFILE talent:ID[:CHOICE] advance:SKILL levelup:auto xp:N call:ID
-rank:SKILL:N skip:DURATION weather:KIND spawn ally:CREATURE[:N[:DURATION]] meet:ENTRY[:OUTCOME]
+parting:CHOICE stance:NAME vision:PROFILE talent:ID[:CHOICE] advance:SKILL levelup:auto xp:N piety:N
+call:ID rank:SKILL:N skip:DURATION weather:KIND spawn ally:CREATURE[:N[:DURATION]] meet:ENTRY[:OUTCOME]
 effect:ID@X,Y[>X,Y] zone:KIND@X,Y,R identify[:LETTERS] afflict:STATUS drain:N resource:ID
 infect:DISEASE reveal:ID lure:ID quest_done:ID quest_given:ID travel:LEVEL gift:ID rescind:ID quest_roll:ID:TARGET freeze:X,Y,R
 thaw:X,Y,R web:X,Y,R`
@@ -913,6 +913,9 @@ None takes game time unless said.
 - `levelup:auto` spends every choice due with the first the player may take.
 - `xp:2500` grants experience with the levels it brings (`xp:461` brings a 100 % character to
   level 3).
+- `piety:400` sets the player's piety with their own faith to that score, negative too (a band
+  of favour without the deeds: 400 is Exalted, `docs/dev/piety.md`), with no band note;
+  refused without a faith.
 - `rank:long_blades:5`: a weapon skill or style at that rank, 0 to 10, and saying what it
   teaches, as a rank risen would (docs/dev/weapon-abilities.md).
 - `skip:DURATION` skips hours of game time (the dev hour skip; F6 records `skip:1h`).

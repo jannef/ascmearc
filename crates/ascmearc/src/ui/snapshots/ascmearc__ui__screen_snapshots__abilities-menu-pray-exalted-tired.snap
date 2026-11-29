@@ -1,0 +1,32 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+ You open the door.
+ An altar stands her┌─ Abilities ──────────────────────────────────────────────┐
+                    │                                                          │
+                    │ Birth sign                                               │
+                    │   a  Transfixing stare  at a place you see               │
+                    │ Faith                                                    │
+                    │ > b  Litany                                              │
+                    │ Spells                                                   │
+                    │   c  Mend               1d4 healed, 3 mana, aimed        │
+                    │ Skills                                                   │
+                    │   d  Decipher           no unknown scroll                │
+                    │   e  Heal               nothing to treat                 │
+                    │   f  Salvage            on something you carry           │
+                    │ Weapon skills                                            │
+                    │   g  Shield bash        no foe within reach              │
+                    │                                                          │
+                    │ Pray to your god (a cast's time, no mana): it answers    │
+                    │ the first two things that ail you of sickness, poison,   │
+                    │ your wounds, hexes and holds, your mana, hunger, what    │
+                    │ was taken from you, the cursed things that bind you, and │
+                    │ what you carry but do not know. Each answer costs some   │
+                    │ of your god's regard, and a god asked too often answers  │
+                    │ with its wrath as well. Your god holds you high. Your    │
+                    │ god is near here. Your god has heard much from you of    │
+                    │ late.                                                    │
+                    │                                                          │
+                    │ a-g or Enter use   Esc close                             │
+                    └──────────────────────────────────────────────────────────┘
