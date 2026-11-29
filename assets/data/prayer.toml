@@ -111,12 +111,19 @@ great = 601
 # `turn` percent of the time, adding `other` strain and rolling the wrath won or lost. Its tier
 # is the strain after the rite's own (`[wrath]`). An attempt in a town turns the town on the
 # player for `town`: "forever", or a duration ("720h") after which its folk and shops forgive.
+#
+# The ground Defile curses where it finds no altar to take (world/classes/defile_ground.rs):
+# `ground` the room effect it lays (an unholy one that can cover a level), over the walkable
+# cells within `reach` steps of the priest that no door or wall cuts off; worked again inside
+# unholy ground, it covers the whole level. Cursing a town's ground turns the town too.
 [rite]
 standing = "heard"
 old = 100
 other = 200
 turn = 50
 town = "forever"
+ground = "cursed"
+reach = 4
 
 [words]
 holy = { pray = "You kneel and pray.", nothing = "You have nothing to pray for.", unheard = "You pray, but nothing knows you.", stranger = "Nothing here knows you.", weary = "You have asked too much.", heresy = "Your god sees where you kneel.", taken = "You are the Light's now.", near = "Your god is near here.", forsake = "This is not your god's altar. To pray here is to forsake your god.", tired = "Your god has heard much from you of late." }

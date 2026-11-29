@@ -64,6 +64,7 @@ alignment's hooks (`docs/dev/alignment.md` "Hooks", which now also reach piety t
 |---|---|
 | `quest_good`, `quest_evil` | `quest.rs::complete` → `World::quest_done(alignment)` (by sign; 0 is neither) |
 | `prayed_holy`, `prayed_dark` | `world/faith/heresy.rs::heresy`: every heretic prayer (`Deed::prayed(side)`, by the altar's side); alignment's `prayed_good`/`prayed_evil` alone, no piety table names them |
+| `desecrate` | `world/classes/defile_ground.rs::defile_ground`: Defile cursing ground, the first time on a level (`LevelState::desecrated`; `docs/dev/faith.md` "The rite"). The wicked base 8, the goodly base −5, as `consecrate` mirrored; alignment's `[shift] desecrate` −50 |
 | `dedicated_holy`, `dedicated_dark` | `world/classes/rite.rs::take_altar`: a spent or an old altar given to the player's faith by Consecrate or Defile (not a flip within the side, which is no deed; `docs/dev/faith.md` "The rite") (`Deed::dedicated(side)`, by the faith's side; none for an unaligned one). Not `consecrate`, which the wicked base counts −5: a wicked faith is pleased by an altar given to its side (the base's 8 each way, −5 for the other side; the Mynster's `dedicated_holy = 10`, the Weaver's and the Never-Full's −10, as their `consecrate`) |
 | `eat_sapient` | `laws.rs::ate_flesh`, a corpse the Second Law counts |
 | `summon_fiend` | `laws.rs::player_summoned`, a creature the First Law counts |

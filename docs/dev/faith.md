@@ -163,8 +163,8 @@ description, never a prompt.
 
 ### The rite
 
-The design is `docs/design/defile.md` (#2197; slices R1 and R2 built: the talents, the gate,
-every altar row, the town; R3, cursing the ground, is not). One rite with two names, each the other's mirror: **Consecrate** (`consecrate.rs`, a
+The design is `docs/design/defile.md` (#2197; built: the talents, the gate, every altar row,
+the town, and cursing the ground). One rite with two names, each the other's mirror: **Consecrate** (`consecrate.rs`, a
 goodly faith's: the priest at 9, the paladin at 12) and **Defile** (`defile.rs`, a wicked
 faith's: the priest at 9; Finnish Häpäise), both in `world/classes/`, their shared part in
 `world/classes/rite.rs`.
@@ -216,17 +216,30 @@ faith's: the priest at 9; Finnish Häpäise), both in `world/classes/`, their sh
   still outraged get their old faction back, the shops still outraged open. A town already
   outraged is not turned again (its `until` moves). The towns' existing levels only: a town level
   made after the outrage gets its creatures turned as they are made, its shops open.
+- **The ground** (`world/classes/defile_ground.rs`): with no altar to take, Defile curses
+  (`curse_at`, shared with the question): on ground no special room covers, a new
+  `SpecialRoom::blob` of `[rite] ground` (`cursed`) over the walkable cells within `[rite] reach`
+  (4) `Dir::ALL` steps that no door, wall, or other special room cuts off, marked entered (the
+  player stands in it); inside an unholy room, `pervading = ground` over the whole level.
+  Refused free in a special room of another kind, on a level a whole effect covers, and on the
+  overworld. Said `classes.ground_defiled` or `level_defiled`. The first curse on a level is
+  `Deed::Desecrated` (`desecrate`: alignment −50, the wicked base +8, the goodly −5), counted
+  once a level by `LevelState::desecrated`. On a town's level it then calls
+  `outrage_town_here`, and the question asks first (`RiteQuestion::ground`: the town's line
+  only). Consecrate lifts what it laid as any unholy room or level.
 - **Order**: Consecrate lifts unholy ground first, the altar on the next use; Defile takes an
-  altar or is refused (cursing the ground is R3).
+  altar first, the ground only where there is none.
 - **No softlock** (§6 of the design): the win condition needs no townsfolk (the owner, 2026-11-29);
   the player could already kill or outrage every one of them.
 - **The work** (`World::begin_rite`, `work_rite`, `Spent::Rite`): refused free with nothing to
-  do, then the gate, then the mana; a minute under `keep_at` (the rest's loop); interrupted, the
-  mana and time are spent and nothing is done (Defile's lines `classes.stop_rite_came`,
+  do, then the gate, then the mana; a minute under `keep_at` (the rest's loop); done, the end
+  runs under `World::end_seen` (its own events perceived, the last turn's not said again);
+  interrupted, the mana and time are spent and nothing is done (Defile's lines `classes.stop_rite_came`,
   `stop_the_rite`).
 
 Tests: `world/classes/rite_tests.rs`, `world/classes/rite_price_tests.rs` (the priced rows,
-the question, the town), `world/classes/consecrate_tests.rs`,
+the question, the town), `world/classes/defile_ground_tests.rs` (the ground),
+`world/classes/consecrate_tests.rs`,
 `world/fixtures/curse_tests.rs`.
 
 ### Shrines

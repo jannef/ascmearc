@@ -3,7 +3,7 @@ id = "defile"
 name = "Defile"
 tree = "class"
 granted = true
-description = "Work a dark rite for a minute (an ability, paid in mana). Beside an altar, it becomes your god's; an old or a hallowed one at a risk. Your god must hear you."
+description = "Work a dark rite for a minute (an ability, paid in mana). Beside an altar, it becomes your god's; an old or a hallowed one at a risk. Elsewhere, it curses the ground. Your god must hear you."
 effects = [{ kind = "defile", mana = 15, time = "1m" }]
 systems = ["mana"]
 side = "evil"

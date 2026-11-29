@@ -68,7 +68,7 @@ the other way, or from 0, moves it by its whole worth. The score never passes âˆ
 - **[Quests](quests.md)** that help someone are a little good; a dark errand would be evil.
 - **Consecrating** a cursed, draining, or haunted place is good. Giving an old or a spent altar
   to a good god is good too, and giving one to a dark god is evil. Taking an altar from another
-  church of the same side is neither. That is the [priest](class-priest.md)'s and the
+  church of the same side is neither. Cursing ground with Defile is evil, once on each level. That is the [priest](class-priest.md)'s and the
   [paladin](class-paladin.md)'s [Consecrate](abilities.md#ability-consecrate) and the dark
   priest's [Defile](abilities.md#ability-defile); see
   [Special rooms](special-rooms.md) and

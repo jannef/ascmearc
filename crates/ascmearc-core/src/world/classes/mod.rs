@@ -6,6 +6,7 @@ pub(in crate::world) mod class;
 mod class_ability;
 mod consecrate;
 mod defile;
+mod defile_ground;
 pub(in crate::world) mod focus;
 pub(in crate::world) mod invest;
 mod jack;
@@ -32,6 +33,7 @@ cfg_if! {
         mod class_rogue_tests;
         mod class_tests;
         mod consecrate_tests;
+        mod defile_ground_tests;
         mod focus_tests;
         mod invest_tests;
         mod ki_tests;

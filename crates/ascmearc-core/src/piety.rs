@@ -96,6 +96,9 @@ pub enum Deed {
     /// Consecrated an unholy place (Consecrate).
     #[serde(rename = "consecrate")]
     Consecrated,
+    /// Cursed ground (Defile), the first time on a level.
+    #[serde(rename = "desecrate")]
+    Desecrated,
     /// Gave an old or a spent altar to a goodly faith (Consecrate re-dedicating it).
     DedicatedHoly,
     /// Gave an old or a spent altar to a wicked faith (Defile).
@@ -149,6 +152,7 @@ impl Deed {
         Deed::QuestGood,
         Deed::QuestEvil,
         Deed::Consecrated,
+        Deed::Desecrated,
         Deed::DedicatedHoly,
         Deed::DedicatedDark,
         Deed::ConsumedCrystal,
@@ -184,6 +188,7 @@ impl Deed {
             Deed::QuestGood => "quest_good",
             Deed::QuestEvil => "quest_evil",
             Deed::Consecrated => "consecrate",
+            Deed::Desecrated => "desecrate",
             Deed::DedicatedHoly => "dedicated_holy",
             Deed::DedicatedDark => "dedicated_dark",
             Deed::ConsumedCrystal => "consume_crystal",

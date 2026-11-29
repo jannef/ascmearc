@@ -120,10 +120,13 @@ pub(crate) fn rite_dialog(view: &PerceptionView<'_>, ability: Ability) -> Option
 
 /// The rite's question `question`, titled `title`, going on with `action`.
 fn asked(question: RiteQuestion, title: String, action: Action) -> Dialog {
-    let mut text = vec![ui(match question.other {
-        true => T::RITE_OTHER,
-        false => T::RITE_OLD,
-    })];
+    let mut text = Vec::new();
+    if !question.ground {
+        text.push(ui(match question.other {
+            true => T::RITE_OTHER,
+            false => T::RITE_OLD,
+        }));
+    }
     if question.stirred {
         text.push(ui(T::RITE_STIRRED));
     }
@@ -468,13 +471,18 @@ mod tests {
         let other = "This altar has a god, and it is not yours.";
         let stirred = "The heavens are already stirred against you.";
         let town = "The town will not forgive it.";
-        for ((is_other, is_stirred, in_town), text) in [
-            ((false, false, false), old.to_string()),
-            ((false, true, false), format!("{old} {stirred}")),
-            ((true, false, false), other.to_string()),
-            ((true, true, true), format!("{other} {stirred} {town}")),
+        for ((ground, is_other, is_stirred, in_town), text) in [
+            ((false, false, false, false), old.to_string()),
+            ((false, false, true, false), format!("{old} {stirred}")),
+            ((false, true, false, false), other.to_string()),
+            (
+                (false, true, true, true),
+                format!("{other} {stirred} {town}"),
+            ),
+            ((true, false, false, true), town.to_string()),
         ] {
             let question = RiteQuestion {
+                ground,
                 other: is_other,
                 stirred: is_stirred,
                 town: in_town,

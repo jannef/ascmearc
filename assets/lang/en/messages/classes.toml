@@ -50,6 +50,7 @@ eyes_grow_heavy = "{who:Poss} eyes grow heavy."
 # `talent`: the talent the player's class gave them.
 gain_talent = "You gain {talent:bare}."
 ground_already_hallowed = "This ground is already hallowed."
+ground_defiled = "The ground sours under your hands."
 ground_hallowed = "The ground about you is hallowed."
 hallowing_fades = "The hallowing fades."
 hand_over_gold = "You hand over {gold:bare} gold."
@@ -65,6 +66,7 @@ kneel_to_consecrate = "You kneel and pray to consecrate this place."
 # `words`: the resource's `lacking`, a line of data ("you have not the rage for it").
 lacking = "{words:Bare}."
 level_consecrated = "A stillness settles over the whole level: it is consecrated."
+level_defiled = "The curse runs out through the whole place."
 # `what`: the stack, as the player knows it.
 look_over_merchants_eye = "You look over {what:a} with a merchant's eye."
 loose_a_volley = "You loose a volley!"

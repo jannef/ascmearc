@@ -39,6 +39,8 @@
 #   craving_gift       a profane gift the ratfolk craving gives (from 500 corpses), as
 #                      eat_profane; default 0
 #   consecrate         consecrating an unholy place (the class ability Consecrate); default 0
+#   desecrate          cursing ground with Defile, the first time on a level
+#                      (docs/design/defile.md §7.1); default 0
 #   dedicated_good     a spent or an old altar given to a goodly faith by Consecrate, and to a
 #   dedicated_evil     wicked one by Defile (not a flip within the side; docs/design/defile.md
 #                      §7.1); default 0
@@ -113,6 +115,7 @@ eat_profane = -300
 craving_threshold = -100
 craving_gift = -300
 consecrate = 50
+desecrate = -50
 dedicated_good = 100
 dedicated_evil = -100
 consume_crystal = -20
