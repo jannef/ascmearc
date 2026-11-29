@@ -159,17 +159,6 @@ fn a_spent_altar_is_woken_for_either_side() {
 }
 
 #[test]
-fn an_old_altar_is_taken_by_either_rite_as_before() {
-    // Until the priced rows (R2), an unspent old altar is taken as a spent one is.
-    let mut w = priest("{ terrain = \"altar\", side = \"unaligned\" }", "dark");
-    run(&mut w, "use:defile");
-    assert!(said(&w, "You begin the dark rite."));
-    assert!(said(&w, "The altar is the Dark's now."));
-    assert_eq!(altar(&w).map(|a| a.side), Some(Alignment::Evil));
-    assert!(score(&w) < 0, "a wicked deed");
-}
-
-#[test]
 fn a_flip_within_the_side_is_free_of_deeds_and_keeps_a_home_altar_home() {
     for (record, faith, rite) in [
         (
@@ -209,28 +198,14 @@ fn a_flip_within_the_side_is_free_of_deeds_and_keeps_a_home_altar_home() {
 }
 
 #[test]
-fn the_other_sides_altar_and_bare_ground_are_refused_free() {
-    // The attempt across the sides is R2's, cursing the ground R3's.
-    for (record, faith, rite, line) in [
-        (
-            "{ terrain = \"altar\", side = \"good\" }",
-            "dark",
-            "defile",
-            "There is nothing here to defile.",
-        ),
-        (
-            "{ terrain = \"altar\", faith = \"dark\" }",
-            "mynster",
-            "consecrate",
-            "There is nothing here to consecrate.",
-        ),
-        (
-            "{ terrain = \"floor\" }",
-            "dark",
-            "defile",
-            "There is nothing here to defile.",
-        ),
-    ] {
+fn bare_ground_is_refused_free() {
+    // Cursing the ground is R3's.
+    for (record, faith, rite, line) in [(
+        "{ terrain = \"floor\" }",
+        "dark",
+        "defile",
+        "There is nothing here to defile.",
+    )] {
         let mut w = priest(record, faith);
         let before = altar(&w);
         let (turn, mana) = (w.state.turn, w.state.player().mana);

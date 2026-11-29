@@ -141,8 +141,8 @@ away from altars and at one's own.
 
 ### The rite
 
-The design is `docs/design/defile.md` (#2197; slice R1 built: the talents, the gate, the free
-rows). One rite with two names, each the other's mirror: **Consecrate** (`consecrate.rs`, a
+The design is `docs/design/defile.md` (#2197; slices R1 and R2 built: the talents, the gate,
+every altar row, the town; R3, cursing the ground, is not). One rite with two names, each the other's mirror: **Consecrate** (`consecrate.rs`, a
 goodly faith's: the priest at 9, the paladin at 12) and **Defile** (`defile.rs`, a wicked
 faith's: the priest at 9; Finnish Häpäise), both in `world/classes/`, their shared part in
 `world/classes/rite.rs`.
@@ -160,23 +160,51 @@ faith's: the priest at 9; Finnish Häpäise), both in `world/classes/`, their sh
   (`rite_unheard`): the faith's `unheard` words (its own, else its face's), a cast's time, no
   mana. No alignment bars it: Consecrate's `alignment` band is gone, and it is no longer a
   `ClassActive::holy` gift.
-- **The altars** (`World::rite_altar`, on the player's cell, else the first beside them in
-  `Dir::ALL` order): a **spent** one (woken), an **old** one (taken as S5 took it, free until
-  R2 prices it), and a living one **of the player's side** that is not their church's (a flip:
-  free, no deed, a home altar keeps `home`). Never the player's own church's altar, nor one of
-  the other side (R2's attempt). `take_altar` writes `Altar { side, faith: Some(the player's),
-  home }`, the `altar` terrain, the faith's glow, the line (`classes.altar_consecrated`,
-  `classes.altar_defiled`), and, but for a flip, `Deed::dedicated(side)` (`dedicated_holy` or
-  `dedicated_dark`, `docs/dev/piety.md`; alignment's `[shift] dedicated_good` 100 and
-  `dedicated_evil` −100).
+- **The altars** (`rite::altar_for`, shared by `World::rite_altar` and the question: on the
+  player's cell, else the first beside them in `Dir::ALL` order), each a `Row`: **spent**
+  (woken), **own** (a living one of the player's side that is not their church's: a flip, free,
+  no deed, a home altar keeps `home`), **old** (an unaligned one), and **other** (a living one of
+  the other side, a home altar too). Never the player's own church's altar; without the
+  prayer's rules the two priced rows are not offered. `take_altar` writes `Altar { side, faith:
+  Some(the player's), home }`, the `altar` terrain, the faith's glow, the line
+  (`classes.altar_consecrated`, `classes.altar_defiled`), and, but for a flip,
+  `Deed::dedicated(side)` (`dedicated_holy` or `dedicated_dark`, `docs/dev/piety.md`;
+  alignment's `[shift] dedicated_good` 100 and `dedicated_evil` −100).
+- **The priced rows** (`World::rite_at_altar`; numbers in `[rite]` of `data/prayer.toml`,
+  `RiteRules`): an **old** altar is taken, then `raise_strain(old)` and
+  `divine_wrath(Trigger::Rite, classes.old_altar_answers)`; on the **other** side's altar one
+  draw `rite/turn/<x>,<y>` wins `turn` percent of the time (won: taken, `home` cleared, the
+  deed; lost: nothing), then `raise_strain(other)` and the wrath with `classes.altar_turns` or
+  `classes.altar_holds`, then `World::outrage_town_here` (the town, below). The wrath's tier is
+  the strain after the rite's own (`docs/dev/prayer.md` "Divine wrath").
+- **The question** (`PerceptionView::rite_question` in `rite.rs`, a `RiteQuestion`: `other`,
+  `stirred` (the tier after the rite's strain is above minor), `town`): `None` on a free row,
+  below the gate, or where Consecrate lifts ground. The app's `ui/step_dialogs.rs::rite_dialog`
+  asks with it before the ability's action (`input.rs::use_ability`; `ui.step_dialogs.rite_old`,
+  `rite_other`, `rite_stirred`, `rite_town`; Go on / Leave it); `use:` in action text never asks.
+- **The town** (`world/people/town_outrage.rs`): `outrage_town_here` on a level of
+  `Content::town_at` writes `Progress::outraged_towns[town] = Outrage { until, turned, shops }`
+  (`until` from `[rite] town`: `OutrageLength::Forever` or a duration), turns every creature on
+  the town's levels that is not the player's own (an ally, one the player or an ally summoned, a
+  town's class helper) nor hostile already into the shops' `outraged` faction
+  (`faction_override`, the old one kept in `turned`), outrages every open shop there, and says
+  `people.town_outraged`. `join_if_outraged`, from `travel::make_creature`, turns a creature
+  made there while it holds (not one placed on the player's faction: an ally). `towns_forgive`,
+  once a turn from the schedule, ends an outrage whose `until` has passed: the turned creatures
+  still outraged get their old faction back, the shops still outraged open. A town already
+  outraged is not turned again (its `until` moves). The towns' existing levels only: a town level
+  made after the outrage gets its creatures turned as they are made, its shops open.
 - **Order**: Consecrate lifts unholy ground first, the altar on the next use; Defile takes an
   altar or is refused (cursing the ground is R3).
+- **No softlock** (§6 of the design): the win condition needs no townsfolk (the owner, 2026-11-29);
+  the player could already kill or outrage every one of them.
 - **The work** (`World::begin_rite`, `work_rite`, `Spent::Rite`): refused free with nothing to
   do, then the gate, then the mana; a minute under `keep_at` (the rest's loop); interrupted, the
   mana and time are spent and nothing is done (Defile's lines `classes.stop_rite_came`,
   `stop_the_rite`).
 
-Tests: `world/classes/rite_tests.rs`, `world/classes/consecrate_tests.rs`,
+Tests: `world/classes/rite_tests.rs`, `world/classes/rite_price_tests.rs` (the priced rows,
+the question, the town), `world/classes/consecrate_tests.rs`,
 `world/fixtures/curse_tests.rs`.
 
 ### Shrines

@@ -40,6 +40,7 @@ cfg_if! {
         mod merchants_eye_tests;
         mod oath_paid_tests;
         mod openings_tests;
+        mod rite_price_tests;
         mod rite_tests;
         mod sanctuary_tests;
         mod smite_mode_tests;

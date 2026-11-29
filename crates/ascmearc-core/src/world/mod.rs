@@ -164,6 +164,7 @@ pub use character::gifts::Streak;
 pub use character::skill_roll::{RollBonus, RollCount, SkillRoll, roll_count, skill_roll};
 pub(crate) use character::stars::{PROFANE_RISEN, RISEN, RISEN_TWICE};
 pub use character::talent::Due;
+pub use classes::rite::RiteQuestion;
 pub use classes::sanctuary::Hallow;
 pub use combat::attacks::{AttackSource, OwnAttack};
 pub use combat::fight::{Cause, Death};

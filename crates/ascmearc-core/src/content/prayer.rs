@@ -251,18 +251,39 @@ impl Standing {
 }
 
 /// The rite's own numbers (`[rite]`; Consecrate and Defile, `world/classes/rite.rs`, the design
-/// `docs/design/defile.md` §9): the least standing with the player's god the rite is answered at.
+/// `docs/design/defile.md` §9): the least standing with the player's god the rite is answered at,
+/// the strain an old altar that still answers adds (`old`) and an attempt on the other side's
+/// altar adds (`other`) before the wrath they roll, the attempt's odds in percent (`turn`), and
+/// how long a town the rite turned stays hostile (`town`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RiteRules {
     pub standing: Standing,
+    pub old: u16,
+    pub other: u16,
+    pub turn: u16,
+    pub town: OutrageLength,
 }
 
-impl Default for RiteRules {
-    /// Without the table: answered from Heard up, as a prayer is ([`Standing::answers`]).
-    fn default() -> Self {
-        Self {
-            standing: Standing::Heard,
+/// How long a town stays hostile (`[rite] town`): `"forever"`, or a duration ("720h") after which
+/// its folk and shops forgive (`world/people/town_outrage.rs`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(try_from = "String")]
+pub enum OutrageLength {
+    Forever,
+    For(Duration),
+}
+
+impl TryFrom<String> for OutrageLength {
+    type Error = String;
+
+    fn try_from(text: String) -> Result<Self, String> {
+        match text.as_str() {
+            "forever" => Ok(Self::Forever),
+            _ => text
+                .parse()
+                .map(Self::For)
+                .map_err(|e| format!("`town`: \"forever\" or a duration: {e}")),
         }
     }
 }
@@ -315,7 +336,6 @@ struct PrayerFile {
     #[serde(default)]
     place: PrayerPlace,
     wrath: WrathTiers,
-    #[serde(default)]
     rite: RiteRules,
     words: WordsFile,
     #[serde(rename = "use")]
@@ -355,6 +375,9 @@ impl PrayerRules {
         }
         if parsed.wrath.moderate >= parsed.wrath.great {
             return Err(err("`wrath.moderate` is below `wrath.great`".into()));
+        }
+        if parsed.rite.turn > 100 {
+            return Err(err("`rite.turn` is a percent, 0 to 100".into()));
         }
         let mut release = Vec::new();
         for id in &parsed.release {
@@ -606,6 +629,8 @@ mod tests {
         bad("percent = 5", "percent = 101");
         bad("own = 50", "own = 0");
         bad("moderate = 401", "moderate = 601");
+        bad("turn = 50", "turn = 101");
+        bad("town = \"forever\"", "town = \"a while\"");
         bad("patience = 200", "fizzle_per_100 = 10");
         let mut files = ContentFiles::builtin();
         files.remove(PATH);

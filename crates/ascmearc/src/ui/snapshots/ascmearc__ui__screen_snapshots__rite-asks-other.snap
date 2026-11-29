@@ -1,0 +1,24 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+ You open the door.
+ A faint glow rises from an altar ahead.
+
+
+
+
+
+
+
+
+                              ┌─ Defile ────────────────────────────┐
+                              │                                     │
+                              │ This altar has a god, and it is not │
+                              │               yours.                │
+                              │                                     │
+                              │          Go on  (y)                 │
+                              │        > Leave it  (n, Esc)         │
+                              │                                     │
+                              │ ↑/↓ choose  Enter select            │
+                              └─────────────────────────────────────┘

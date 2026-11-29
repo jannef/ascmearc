@@ -3,7 +3,8 @@
 //! angers a god calls [`World::divine_wrath`] with its [`Trigger`], and nothing punishes in a
 //! god's name any other way.
 //!
-//! - **The line**: the caller's (a prayer's is its face's or faith's `weary`), said first.
+//! - **The line**: the caller's (a prayer's is its face's or faith's `weary`; a rite's its own,
+//!   `world/classes/rite.rs`), said first.
 //! - **The tier**: the strain now, after the act has added its own, read against `prayer.toml`'s
 //!   `[wrath]` (`WrathTiers::tier`): the strain is how angry the god is.
 //! - **The outcome**: one draw by weight among the tier's rows of
@@ -22,6 +23,9 @@ use crate::world::World;
 /// What angered the god: each trigger keys its own draws.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::world) enum Trigger {
+    /// A rite worked on an old altar that still answers, or on the other side's altar
+    /// (`world/classes/rite.rs`).
+    Rite,
     /// A prayer that asked too much: it found the strain above the patience (`pray.rs`).
     Weary,
 }
@@ -30,6 +34,7 @@ impl Trigger {
     /// Its key in the draw's label: `wrath/<key>/<n>`.
     const fn key(self) -> &'static str {
         match self {
+            Trigger::Rite => "rite",
             Trigger::Weary => "weary",
         }
     }
