@@ -6,7 +6,6 @@ description = "The duergar's god of Greed, who keeps the ledger of all that is o
 face = "dark"
 glow = "altar_reckoner"
 altar_description = "It is the Reckoner's: notched iron tallies are nailed to it."
-stranger = "bane"
 
 [faith.words]
 pray = "You count your debts aloud, and pray."

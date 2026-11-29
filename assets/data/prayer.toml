@@ -17,15 +17,23 @@
 # then the god's wrath falls (data/outcomes/divine_wrath.toml), its tier by the strain after the
 # prayer (`[wrath]`: from `moderate` moderate, from `great` great, minor below).
 #
-# `[words]`: `pray`, `nothing`, `unheard`, `stranger` (what an altar of another side says to a
-# prayer it does not hear, or before its bane, in the altar's face), `weary` (said before the
-# wrath of a prayer that asked too much), and `tired` (Pray's clause while the strain is above the
-# patience). The words (`[words]` and each use's `holy` and `dark`) are lines of data, said by
+# A prayer at a living altar of the other side is heresy (world/faith/heresy.rs): whatever the
+# standing and whatever ails the player, it takes a cast's time, tears `heresy` piety from their
+# god (piety.toml), adds `heresy_strain`, and brings the god's wrath, every time; at a piety of 0
+# or less the altar's church takes them in, if their race and class may hold it.
+#
+# `[words]`: `pray`, `nothing`, `unheard`, `stranger` (what an altar of the other side says to a
+# heretic it does not take in, in the altar's face), `weary` (said before the wrath of a prayer
+# that asked too much), `heresy` (said before the wrath of a heretic prayer, by the god
+# forsaken), `taken` (said when a heretic is taken in, by the new god), `near` and `forsake`
+# (Pray's clause beside a living altar of the player's side, and of the other side), and `tired`
+# (Pray's clause while the strain is above the patience). The words (`[words]` and each use's `holy` and `dark`) are lines of data, said by
 # their keys (`prayer:words.<face>.<field>`, `prayer:use.<id>.<face>`; docs/dev/localization.md
 # "Lines of data"): plain text, naming no role.
 strain = 100                         # added by every answered prayer
 decay = "5m"                         # a point of strain gone every this long
 patience = 200                       # a prayer finding more strain than this brings wrath
+heresy_strain = 200                  # added by every prayer at the other side's altar
 price = { least = 50, percent = 5 }  # piety an answered prayer takes, whichever is more
 # What the release use ends: hexes, holds, and webs (status ids; never the diseases' status or a
 # status a resource brings, which last exactly while their disease or pool does).
@@ -79,8 +87,8 @@ turn = 50
 town = "forever"
 
 [words]
-holy = { pray = "You kneel and pray.", nothing = "You have nothing to pray for.", unheard = "You pray, but nothing knows you.", stranger = "Nothing here knows you.", weary = "You have asked too much.", tired = "Your god has heard much from you of late." }
-dark = { pray = "You whisper to the dark.", nothing = "You have nothing to ask of the dark.", unheard = "The dark does not know you.", stranger = "Something here notices you.", weary = "The dark tires of your asking.", tired = "The dark has heard much from you of late." }
+holy = { pray = "You kneel and pray.", nothing = "You have nothing to pray for.", unheard = "You pray, but nothing knows you.", stranger = "Nothing here knows you.", weary = "You have asked too much.", heresy = "Your god sees where you kneel.", taken = "You are the Light's now.", near = "Your god is near here.", forsake = "This is not your god's altar. To pray here is to forsake your god.", tired = "Your god has heard much from you of late." }
+dark = { pray = "You whisper to the dark.", nothing = "You have nothing to ask of the dark.", unheard = "The dark does not know you.", stranger = "Something here notices you.", weary = "The dark tires of your asking.", heresy = "The dark sees where you kneel.", taken = "You belong to the dark now.", near = "The dark is near here.", forsake = "This is not the dark's altar. To pray here is to forsake the dark.", tired = "The dark has heard much from you of late." }
 
 # The order is the priority: the first that ails the priest is answered first. Each use at most once (one left out is never answered).
 # The dark powers answer with a twist (docs/dev/prayer.md "The dark face"): the diseases and the

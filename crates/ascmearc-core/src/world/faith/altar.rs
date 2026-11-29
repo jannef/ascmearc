@@ -1,7 +1,7 @@
 //! Praying at an altar (`docs/dev/faith.md` "Praying at an altar"; the design
-//! `docs/design/prayer.md` §7): the Faith group's Pray on or beside an altar prays at it. What
-//! happens is the **relation** between the player's faith's side and the altar's
-//! ([`Content::altar_relation`]):
+//! `docs/design/prayer-streamlined.md` §2.2, §2.4): the Faith group's Pray on or beside an altar
+//! prays at it. What happens is the **relation** between the player's faith's side and the
+//! altar's ([`Content::altar_relation`]):
 //!
 //! - **Where**: the altar with a record the player stands on, else the first around them in
 //!   [`Dir::ALL`] order, living or spent ([`World::prayer_altar`]). An altar with no record (a
@@ -9,33 +9,23 @@
 //! - **Spent**: refused, taking no time ("Whatever listened here has stopped.").
 //! - **Old** (the gamble, `world/fixtures/pray.rs`): open to everyone, faith or none.
 //! - **Every living altar** asks a faith whose god answers: refused without one, or with one
-//!   that answers nothing (the Frogs Beyond), and while a status blocks casting; and a prayer
-//!   with nothing among the uses held to answer is refused free, as anywhere.
+//!   that answers nothing (the Frogs Beyond), and while a status blocks casting.
 //! - **Own** (an altar of the player's side, their church's home altar no different): the plain
 //!   prayer (`pray.rs`) to their own god, in their faith's words and face, its standing asked,
 //!   at the place's share of the price (`prayer.toml`'s `[place] own`, [`Content::altar_price`]).
-//! - **A stranger** (an altar of another side; every one for a faith with no side), by the
-//!   custom of the church the altar is named for, else of its kind (`data/altars.toml`):
-//!   **cold**, the altar's `stranger` line and a cast's time, no strain; **hears**, the plain
-//!   prayer in the altar's face and words (the church's, else its face's), no standing asked and
-//!   no price, its strain and any wrath as anywhere, and the deed of a stranger's prayer by the altar's side
-//!   ([`Deed::prayed`]; at a named altar also [`Deed::StrangerPrayed`] to its church's god),
-//!   if it was answered; **bane**, the `stranger` line, a cast's time, no
-//!   strain, then one of the gamble's minor and moderate banes that neither blows the altar
-//!   apart nor changes it, drawn from the keyed stream (`pray/bane/<x>,<y>`).
+//! - **Plain** (a faith of no side, the Big Ones, at any living altar): the prayer to their own
+//!   god in the altar's face, its standing asked, at the whole price.
+//! - **Heresy** (an altar of the other side): `heresy.rs`, whatever the standing and whatever
+//!   ails the player.
 //!
 //! The altar is never spent by such a prayer: only the gamble spends one.
 
-use super::pray::{Hearer, Prayed};
+use super::pray::Hearer;
 use crate::ability::Unavailable;
 use crate::action::Event;
-use crate::content::{
-    ActionKind, Altar, Content, OutcomeDef, OutcomeKind, OutcomeTier, Relation, Stranger,
-};
+use crate::content::{ActionKind, Altar, Content, Relation};
 use crate::geom::{Dir, Pos};
 use crate::msg;
-use crate::rng::draw;
-use crate::world::character::alignment::Deed;
 use crate::world::{Spent, World};
 
 impl World {
@@ -80,9 +70,9 @@ impl World {
         let Some(faith) = faith else {
             return Spent::Nothing;
         };
-        let altar_face = content.altar_face(&altar);
-        let hearer = match (relation, altar_face) {
-            (Relation::Own, _) => {
+        let hearer = match relation {
+            Relation::Heresy => return self.heresy(faith, altar, events),
+            Relation::Own => {
                 let Some(face) = self.state.player().prayer_face(&content) else {
                     return Spent::Nothing;
                 };
@@ -93,63 +83,20 @@ impl World {
                     percent: content.altar_price(relation),
                 }
             }
-            (Relation::Stranger(_), Some(face)) => Hearer {
-                words: altar.faith,
-                face,
-                asks: None,
-                percent: 100,
-            },
-            _ => return Spent::Nothing,
-        };
-        match relation {
-            Relation::Stranger(custom @ (Stranger::Cold | Stranger::Bane)) => {
-                if self.prayer_problems().is_none_or(|p| p.is_empty()) {
-                    self.say(self.prayer_line(hearer.words, hearer.face, "nothing"));
+            Relation::Plain => {
+                let Some(face) = content.altar_face(&altar) else {
                     return Spent::Nothing;
+                };
+                Hearer {
+                    words: Some(faith),
+                    face,
+                    asks: Some(faith),
+                    percent: content.altar_price(relation),
                 }
-                self.say(self.prayer_line(hearer.words, hearer.face, "stranger"));
-                if custom == Stranger::Bane {
-                    self.altar_bane(at, events);
-                }
-                Spent::Turn(self.price_of(self.state.player, ActionKind::Cast))
             }
-            Relation::Stranger(Stranger::Hears) => {
-                let (spent, prayed) = self.pray_to(hearer, events);
-                if prayed == Prayed::Answered {
-                    if let Some(deed) = Deed::prayed(altar.side) {
-                        self.player_did(deed);
-                    }
-                    if let Some(named) = altar.faith {
-                        self.please_faith(named, Deed::StrangerPrayed);
-                    }
-                }
-                spent
-            }
-            _ => self.pray_to(hearer, events).0,
-        }
-    }
-
-    /// A god that wants the player gone strikes: one of the gamble's minor and moderate banes
-    /// that leaves the altar as it is (none that bursts or changes it), drawn from the keyed
-    /// stream.
-    fn altar_bane(&mut self, at: Pos, events: &mut Vec<Event>) {
-        let content = self.content.clone();
-        let Some(terrain) = content.altars().terrain else {
-            return;
+            Relation::Gamble => return Spent::Nothing,
         };
-        let Some((_, table)) = content.offer_at(terrain) else {
-            return;
-        };
-        let banes: Vec<&OutcomeDef> = (table.of(OutcomeKind::Bane))
-            .filter(|o| o.tier != OutcomeTier::Great)
-            .filter(|o| o.effect.explode.is_none() && o.effect.becomes.is_none())
-            .collect();
-        let drawn = draw!(self, "pray/bane/{},{}", at.x, at.y)
-            .weighted(&banes, |o| o.weight)
-            .copied();
-        if let Some(outcome) = drawn {
-            self.befall(outcome, at, events);
-        }
+        self.pray_to(hearer, events).0
     }
 }
 

@@ -6,7 +6,6 @@ description = "The kobolds' dragon-kin and gods, whose nearest face is the fire 
 face = "dark"
 glow = "altar_old_scales"
 altar_description = "It is the Old Scales': shed scales lie heaped on it."
-stranger = "bane"
 
 [faith.words]
 pray = "You hiss to the Old Scales."

@@ -66,6 +66,7 @@ unheard = { text = "Liesi on käynyt sinulle kylmäksi.", of = "b82eca" }
 [hearth.words]
 pray = { text = "Luet sanat pöydän yllä.", of = "78f831" }
 unheard = { text = "Luet sanat, mutta liesi on sinulle kylmä.", of = "e5abed" }
+taken = { text = "Sinulle katetaan paikka pöytään. Kuulut nyt Liedelle.", of = "b95545" }
 
 [howl]
 description = { text = "Örkkien Viha, raivo, joka täyttää ruumiin ja kuluttaa sen: voimaa, pelottomuutta ja nopea kuolema katumatta.", of = "570a22" }
@@ -81,6 +82,7 @@ unheard = { text = "Ulvonta on hiljaa sisälläsi.", of = "f514f3" }
 pray = { text = "Ulvot, ja jokin ulvoo takaisin.", of = "01b05d" }
 stranger = { text = "Jokin täällä murisee ja tahtoo sinut pois.", of = "98124d" }
 unheard = { text = "Ulvot, eikä mikään ulvo takaisin.", of = "e0f6ee" }
+taken = { text = "Jokin ulvoo sisälläsi. Kuulut nyt Ulvonnalle.", of = "1bb088" }
 
 [mynster]
 description = { text = "Ihmisten Valon kirkko: armo, hautaaminen ja sairaat, ja katumus ennen parannusta.", of = "8dee72" }
@@ -95,6 +97,7 @@ unheard = { text = "Valo on kaukana sinusta.", of = "151044" }
 [mynster.words]
 stranger = { text = "Valo ei täällä tunne sinua.", of = "43fb51" }
 unheard = { text = "Rukoilet, mutta Valo ei tunne sinua.", of = "794646" }
+taken = { text = "Valo ottaa sinut vastaan. Kuulut nyt Mynsterille.", of = "819deb" }
 
 [never_full]
 description = { text = "Nälkä, rottaihmisten Vanha Äiti: vanha nälkäinen olento kaiken alla, jota Mynsteri kutsuu Epäpyhäksi.", of = "1e11b8" }

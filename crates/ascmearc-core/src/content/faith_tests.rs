@@ -1,7 +1,7 @@
 //! The faiths (`content/faith.rs`): the built-in ones load in order with their faces and sides,
 //! and the loader refuses what does not hold together.
 
-use super::{Content, ContentFiles, Face, Listens, Stranger};
+use super::{Content, ContentFiles, Face, Listens};
 use crate::alignment::Alignment;
 use crate::test_support::builtin;
 
@@ -54,9 +54,6 @@ fn the_faiths_load_in_order_with_their_faces() {
     assert_eq!(def("frogs").side, None);
     assert!(!def("frogs").answers);
     assert_eq!(def("big_ones").listens, Listens::Altar);
-    assert_eq!(def("mynster").stranger, Stranger::Cold);
-    assert_eq!(def("dark").stranger, Stranger::Hears);
-    assert_eq!(def("howl").stranger, Stranger::Bane);
     assert_eq!(def("mynster").name, "the Mynster");
     // Every race professes one.
     for race in &content.races().list {
