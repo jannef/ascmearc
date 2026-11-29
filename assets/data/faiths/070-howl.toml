@@ -13,12 +13,10 @@ pray = "You howl, and something howls back."
 unheard = "You howl, and nothing howls back."
 stranger = "Something here growls, and wants you gone."
 
-# The fury that fills a body and spends it: kills while Raging, and no patience. What it thinks
-# of you this week is gone by the next.
+# The fury that fills a body and spends it: kills while Raging, and no patience.
 [faith.piety]
 deeds = { make_peace = -10 }
 kills = { while = { raging = 1 } }
-wane = { favour = 20, anger = 20 }
 
 [faith.piety.words]
 favoured = "The Howl roars in your blood."

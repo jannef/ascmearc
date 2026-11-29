@@ -90,10 +90,9 @@ whatever god the altar belongs to (see [Praying at an altar](altars-forges-sprin
 Your god hears you by your [standing](piety.md#your-standing) with it. A god you have
 displeased enough stops hearing you, and your prayers go unheard ("You pray, but the Light does
 not know you."). An unheard prayer takes its time and answers nothing, but adds no strain either.
-A god that is glad of you, Favoured, strains less at each prayer. Your
-[alignment](alignment.md) reaches your god only slowly: the Light cools toward the Evil and the
-Wicked day by day, and the dark powers toward the Good and the Saintly
-(see [Favour fades](piety.md#favour-fades)).
+A god that is glad of you, Favoured or better, strains less at each prayer. Your
+[alignment](alignment.md) does not reach your god: only your deeds do, and time mends nothing
+(see [What pleases your god](piety.md#what-pleases-your-god)).
 
 ## The dark powers' answers
 

@@ -1,7 +1,7 @@
 //! Piety (`world/faith/piety.rs`, `data/piety.toml`; the piety design §3, §4.1–§4.4): the start
 //! by class, the base tables by side and each faith's own over them, the kills by tag and
-//! status, linearity, the dawn's waning and the scorn, the band notes, the standing prayer reads,
-//! the craving left alone, and saves.
+//! status, linearity within the normal range, the dawn that moves nothing, the band notes, the
+//! standing prayer reads, the craving left alone, and saves.
 
 use crate::action::{Action, Meal};
 use crate::alignment::Score;
@@ -127,21 +127,26 @@ fn an_altar_given_to_a_side_pleases_that_side() {
 }
 
 #[test]
-fn deeds_are_linear_and_the_score_stays_on_its_scale() {
+fn deeds_are_linear_and_stop_at_the_normal_range() {
+    let normal = BUILTIN.piety().expect("piety.toml").normal;
     let mut w = warrior_of("mynster");
     w.player_did(Deed::Consecrated);
     assert_eq!(score(&w, "mynster"), Some(10));
-    set(&mut w, "mynster", 5000);
+    set(&mut w, "mynster", 500);
     w.player_did(Deed::Consecrated);
-    assert_eq!(score(&w, "mynster"), Some(5010), "no diminishing");
-    set(&mut w, "mynster", crate::piety::LIMIT - 1);
+    assert_eq!(score(&w, "mynster"), Some(510), "no diminishing");
+    set(&mut w, "mynster", normal - 1);
     w.player_did(Deed::Consecrated);
+    assert_eq!(score(&w, "mynster"), Some(normal), "stopped at the end");
+    assert_eq!(standing(&w, "mynster"), Standing::Chosen);
+    set(&mut w, "mynster", -normal + 5);
+    w.player_did(Deed::EatProfane);
+    assert_eq!(score(&w, "mynster"), Some(-normal), "and at the bottom");
+    assert_eq!(standing(&w, "mynster"), Standing::Shunned);
+    // The type still holds more: a score out there is kept, and is the far band.
+    set(&mut w, "mynster", crate::piety::LIMIT);
     assert_eq!(score(&w, "mynster"), Some(crate::piety::LIMIT));
-    assert_eq!(
-        standing(&w, "mynster"),
-        Standing::Favoured,
-        "the far range is favoured"
-    );
+    assert_eq!(standing(&w, "mynster"), Standing::Chosen);
 }
 
 #[test]
@@ -183,7 +188,7 @@ fn a_kill_sums_its_kind_its_tags_and_the_status_it_was_made_under() {
     let mut w = warrior_of("old_scales");
     let dragon = creature(&w, &dragon);
     w.please_kill(dragon, Deed::KilledHostile);
-    assert_eq!(score(&w, "old_scales"), Some(-250));
+    assert_eq!(score(&w, "old_scales"), Some(-300));
     assert_eq!(standing(&w, "old_scales"), Standing::Shunned);
 }
 
@@ -223,75 +228,37 @@ fn the_hooks_count_their_deeds() {
 }
 
 #[test]
-fn favour_and_anger_wane_at_dawn_toward_where_the_score_rests() {
-    // A priest's 20 rests: above it falls by 2, below rises by 2, never past it.
+fn the_dawn_moves_no_score() {
+    // The owner, 2026-11-29: no drift back toward the start, either way, for any god, whatever
+    // the alignment.
     let mut w = world_of("human,female,priest");
-    set(&mut w, "mynster", 25);
-    w.piety_dawn();
-    assert_eq!(score(&w, "mynster"), Some(23));
-    w.piety_dawn();
-    w.piety_dawn();
-    assert_eq!(score(&w, "mynster"), Some(20), "never past the rest");
-    set(&mut w, "mynster", 17);
-    w.piety_dawn();
-    assert_eq!(score(&w, "mynster"), Some(19));
-    w.piety_dawn();
-    assert_eq!(score(&w, "mynster"), Some(20));
-    // Another god's opinion rests at 0.
+    set(&mut w, "mynster", 300);
     set(&mut w, "dark", -5);
-    w.piety_dawn();
-    assert_eq!(score(&w, "dark"), Some(-3));
-    // Each faith its own: the Reckoner's 1, the Howl's 20.
-    let mut w = warrior_of("reckoner");
-    set(&mut w, "reckoner", 50);
-    w.piety_dawn();
-    assert_eq!(score(&w, "reckoner"), Some(49));
+    w.player_mut().alignment = Some(Score::new(-800));
+    for _ in 0..30 {
+        w.greet_dawn();
+    }
+    assert_eq!(score(&w, "mynster"), Some(300));
+    assert_eq!(score(&w, "dark"), Some(-5));
     let mut w = warrior_of("howl");
     set(&mut w, "howl", -150);
-    w.piety_dawn();
-    assert_eq!(score(&w, "howl"), Some(-130));
-}
-
-#[test]
-fn the_scorn_replaces_the_waning_and_stops_at_the_edge_of_shunned() {
-    // An Evil sister of the Mynster: four a day from 0, unheard on the thirteenth dawn.
-    let mut w = warrior_of("mynster");
-    w.player_mut().alignment = Some(Score::new(-500));
-    let mut dawns = 0;
-    while standing(&w, "mynster") == Standing::Heard {
-        w.piety_dawn();
-        dawns += 1;
+    w.greet_dawn();
+    assert_eq!(score(&w, "howl"), Some(-150));
+    // The daily check itself, at its dawns: the same.
+    let mut w = world_of("human,female,priest");
+    set(&mut w, "mynster", -40);
+    let id = w.player_id();
+    for _ in 0..3 {
+        let when = w.state.next_stat_check.expect("a check due");
+        w.daily_stat_check(id, when);
     }
-    assert_eq!(dawns, 13);
-    assert_eq!(standing(&w, "mynster"), Standing::Unheard);
-    for _ in 0..100 {
-        w.piety_dawn();
-    }
-    assert_eq!(score(&w, "mynster"), Some(-200), "the scorn stops there");
-    set(&mut w, "mynster", -300);
-    w.piety_dawn();
-    assert_eq!(
-        score(&w, "mynster"),
-        Some(-300),
-        "below it the waning does not run either"
-    );
-    // A Callous one is not scorned: the waning.
-    let mut w = warrior_of("mynster");
-    w.player_mut().alignment = Some(Score::new(-150));
-    set(&mut w, "mynster", -10);
-    w.piety_dawn();
-    assert_eq!(score(&w, "mynster"), Some(-8));
-    // A Good cultist of the Dark is scorned by it.
-    let mut w = warrior_of("dark");
-    w.player_mut().alignment = Some(Score::new(500));
-    w.piety_dawn();
-    assert_eq!(score(&w, "dark"), Some(-4));
+    assert_eq!(score(&w, "mynster"), Some(-40));
 }
 
 #[test]
 fn a_band_crossed_says_its_line_once() {
     let mut w = warrior_of("mynster");
-    set(&mut w, "mynster", 95);
+    set(&mut w, "mynster", 45);
     w.notes.clear();
     w.player_did(Deed::Consecrated);
     let english = |w: &World| -> Vec<String> {
@@ -308,21 +275,31 @@ fn a_band_crossed_says_its_line_once() {
     set(&mut w, "spark", 0);
     w.notes.clear();
     w.player_did(Deed::KilledPeaceful);
-    w.player_did(Deed::KilledPeaceful);
-    w.player_did(Deed::KilledPeaceful);
-    w.player_did(Deed::KilledPeaceful);
-    w.player_did(Deed::KilledPeaceful);
-    assert_eq!(score(&w, "spark"), Some(-50));
+    assert_eq!(score(&w, "spark"), Some(-10));
     assert_eq!(english(&w), ["The Spark in you is dim."]);
+    // The new bands say the band's lines, rising and falling.
+    let mut w = warrior_of("spark");
+    set(&mut w, "spark", 145);
+    w.notes.clear();
+    w.player_did(Deed::Consecrated);
+    assert_eq!(english(&w), ["You feel your god's blessing upon you."]);
+    // Falling into Favoured, the Spark says its own word.
+    w.notes.clear();
+    w.player_did(Deed::KilledPeaceful);
+    assert_eq!(english(&w), ["The Spark burns bright in you."]);
+    set(&mut w, "spark", 355);
+    w.notes.clear();
+    w.player_did(Deed::KilledPeaceful);
+    assert_eq!(english(&w), ["You feel your god's regard dim."]);
 }
 
 #[test]
 fn prayer_hears_by_the_standing() {
     let mut w = warrior_of("mynster");
     w.player_mut().alignment = Some(Score::new(-800));
-    // Wicked, but the Light has not cooled toward her yet: heard.
+    // Wicked, but only deeds move the Light: heard.
     assert_eq!(standing(&w, "mynster"), Standing::Heard);
-    set(&mut w, "mynster", -50);
+    set(&mut w, "mynster", -1);
     assert_eq!(standing(&w, "mynster"), Standing::Unheard);
     let max = w.state.player().max_hp(w.content());
     w.player_mut().hp = max / 2;
@@ -332,9 +309,11 @@ fn prayer_hears_by_the_standing() {
         "You pray, but the Light does not know you."
     );
     assert_eq!(w.state.progress.prayer, None, "no strain");
+    set(&mut w, "mynster", 0);
+    assert_eq!(standing(&w, "mynster"), Standing::Heard, "0 is heard");
     set(&mut w, "mynster", 100);
     assert_eq!(standing(&w, "mynster"), Standing::Favoured);
-    set(&mut w, "mynster", -200);
+    set(&mut w, "mynster", -251);
     assert_eq!(standing(&w, "mynster"), Standing::Shunned);
 }
 
@@ -346,9 +325,9 @@ fn piety_writes_nothing_of_the_craving() {
     let talents = w.state.player().talents.clone();
     let stripped = w.state.progress.stripped.clone();
     for _ in 0..50 {
-        w.piety_dawn();
+        w.greet_dawn();
     }
-    set(&mut w, "never_full", -150);
+    set(&mut w, "never_full", -220);
     w.player_did(Deed::Consecrated);
     w.player_did(Deed::Consecrated);
     w.player_did(Deed::Consecrated);
@@ -361,7 +340,7 @@ fn piety_writes_nothing_of_the_craving() {
     }
     assert_eq!(standing(&w, "never_full"), Standing::Favoured);
     for _ in 0..50 {
-        w.piety_dawn();
+        w.greet_dawn();
     }
     assert_eq!(serde_json::to_string(&w.state.progress.laws).unwrap(), laws);
     assert_eq!(w.state.player().talents, talents);
@@ -407,6 +386,15 @@ fn the_player_sees_a_word_and_pray_says_why_it_will_fail() {
         crate::test_support::english_of(w.content(), &clause),
         "The Spark burns bright in you."
     );
+    // A standing the faith says nothing of: the band's words, and the word on the screen.
+    set(&mut w, "spark", 700);
+    let view = w.perception();
+    assert_eq!(view.own_standing(), Some(Standing::Chosen));
+    let clause = view.pray_clause().expect("a clause");
+    assert_eq!(
+        crate::test_support::english_of(w.content(), &clause),
+        "Your god holds you above all others."
+    );
     // A faith that notices nothing shows no standing.
     let w = warrior_of("frogs");
     assert_eq!(w.perception().own_standing(), None);
@@ -419,7 +407,7 @@ fn the_player_sees_a_word_and_pray_says_why_it_will_fail() {
     assert!(
         progress
             .iter()
-            .any(|r| r == "piety mynster 20 (heard), dark -6 (heard)"),
+            .any(|r| r == "piety mynster 20 (heard), dark -6 (unheard)"),
         "{progress:?}"
     );
 }

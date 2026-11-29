@@ -49,9 +49,10 @@ read). A use left out of the list is never answered. A prayer effect:
   with no face). The band no longer picks it: a Callous Mynster priest is the holy face's.
 - **The standing** (`World::standing`) is the one place prayer asks a god's opinion: the band of
   the player's piety with the faith (`docs/dev/piety.md`), `Heard` without `data/piety.toml` or
-  for a faith that notices nothing. The alignment band reaches it only through piety's dawn
-  scorn.
-- **The hearing** (`World::hearing`) is the standing's row of `[hearing]`: `strain: Some(percent)`
+  for a faith that notices nothing. The alignment band does not reach it (only deeds move
+  piety).
+- **The hearing** (`World::hearing`) is the standing's row of `[hearing]` (one per standing,
+  seven; Favoured and the three above it 50, Heard 100): `strain: Some(percent)`
   heard at that percent of the strain, `None` not heard. At an altar of the player's side the
   relation's percent (`prayer.toml` `[altar]`, home 0 and own 50) multiplies it
   (`Hearer::percent`); a stranger's prayer at an altar that hears anyone asks no standing.

@@ -1,7 +1,22 @@
 # Lines of data: the player's hidden piety crossing into a standing (`piety:band.<id>.rise`,
 # `.fall`), and Pray's clause while it is not heard (`.words`). Felt, never counted.
 
+[band.blessed]
+fall = { text = "Tunnet jumalasi suosion himmenevän.", of = "aa9e76" }
+rise = { text = "Tunnet jumalasi siunauksen laskeutuvan yllesi.", of = "52634d" }
+words = { text = "Jumalasi on sinuun tyytyväinen.", of = "636209" }
+
+[band.chosen]
+rise = { text = "Tunnet jumalasi katseen viipyvän sinussa.", of = "56b0bb" }
+words = { text = "Jumalasi pitää sinua kaikkia muita korkeampana.", of = "e80ae1" }
+
+[band.exalted]
+fall = { text = "Tunnet jumalasi katseen siirtyvän pois sinusta.", of = "bf36c2" }
+rise = { text = "Tunnet jumalasi kohottavan sinut.", of = "3c0338" }
+words = { text = "Jumalasi pitää sinua korkealla.", of = "d520d9" }
+
 [band.favoured]
+fall = { text = "Tunnet jumalasi siunauksen hiipuvan.", of = "4314f8" }
 rise = { text = "Tunnet jumalasi suosion lämpenevän.", of = "a109dd" }
 words = { text = "Jumalasi kuulee sinua mielellään.", of = "12809c" }
 

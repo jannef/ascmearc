@@ -240,9 +240,9 @@ above.
 | Strain, a fizzled prayer | `prayer.md#strain` |
 | Who answers a prayer: the holy and the dark powers by faith, a god that scorns you, unheard | `prayer.md#who-answers` |
 | Piety, what your god thinks of you | `piety.md` |
-| Standing (favoured, heard, unheard, shunned) | `piety.md#your-standing` |
+| Standing (chosen, exalted, blessed, favoured, heard, unheard, shunned) | `piety.md#your-standing` |
 | What pleases a god, the deeds of each faith | `piety.md#what-pleases-your-god` |
-| Favour fading, a god's anger fading, the scorn | `piety.md#favour-fades` |
+| Where a god's opinion starts; nothing fades with time | `piety.md#where-you-start` |
 | The dark powers' twists (Mutter, Whisper, Invocation, Rite, Pact) | `prayer.md#the-dark-powers-answers` |
 | Communion with the dark | `class-priest.md#talent-communion`, `prayer.md#communion-and-sanctuary` |
 | Hallowed ground, dreaded ground (Sanctuary) | `cursed-and-hallowed.md#hallowed-ground` |

@@ -353,7 +353,7 @@ fn generate(content: &Content) -> Vec<(String, String)> {
         ("piety-deeds-wicked.md", piety::piety_deeds_wicked),
         ("piety-deeds-faiths.md", piety::piety_deeds_faiths),
         ("piety-kills.md", piety::piety_kills),
-        ("piety-time.md", piety::piety_time),
+        ("piety-start.md", piety::piety_start),
         ("fletching.md", skills::fletching),
         ("crafting-groups.md", crafting::crafting_groups),
         ("crafting-work.md", crafting::crafting_work),

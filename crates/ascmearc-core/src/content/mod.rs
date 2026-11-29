@@ -396,7 +396,7 @@ pub use part::{MAX_OBJECT_PARTS, MAX_PARTS, Part, PartDef, PartId, PartRole};
 pub use particles::{ParticleEmitter, ParticleTrigger};
 pub use patron::PatronRules;
 pub use piety::{
-    DeedTable, FaithPiety, FaithTable, KillTable, PietyBand, PietyRules, PietyWords, Wane,
+    DeedTable, FaithPiety, FaithTable, KillTable, PietyBand, PietyRules, PietyWords,
 };
 pub use pipe::PipeRules;
 pub use plural::Plurals;
