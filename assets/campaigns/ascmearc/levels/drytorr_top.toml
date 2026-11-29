@@ -16,6 +16,8 @@ name = "The Top of Drȳtorr"
 kind = "outdoor"
 below = "drytorr"
 storey = 3
+# The tower's doors, sconces, stairs, and furniture stand on its stone floor.
+ground = "tower_floor"
 map = '''
 ________________________________________________________________________________
 ________________________________________________________________________________

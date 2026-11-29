@@ -29,6 +29,8 @@ population = ["will_o_wisp", "barrow_spider"]
 population_count = 2
 stray = 0
 spawn = { every = "30m", chance = 30, cap = 2 }
+# The tower's doors, sconces, stairs, and furniture stand on its stone floor.
+ground = "tower_floor"
 map = '''
 ."%;.."".";%....%..%.%...."b"..."."".;".";."".".""b.......%";""%""""%"..
 .ob.;."....;.;.";o.."..;"...."......"."......o".;ob%;.""."*.%.o.;;.""o..

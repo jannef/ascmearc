@@ -11,6 +11,8 @@ name = "The Tower Top"
 kind = "outdoor"
 below = "clearing"
 storey = 1
+# The tower's doors, sconces, stairs, and furniture stand on its stone floor.
+ground = "tower_floor"
 map = '''
 ____________________________________________________________
 ____________________________________________________________

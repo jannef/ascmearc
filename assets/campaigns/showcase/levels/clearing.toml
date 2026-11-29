@@ -13,6 +13,8 @@
 # memory`).
 name = "The Clearing"
 kind = "outdoor"
+# The tower's doors, sconces, stairs, and furniture stand on its stone floor.
+ground = "tower_floor"
 map = '''
 PPTPTTTTTTTTTTTTTTTTTTPTPPTTTTTPTPTPTTPPTTPPPTPTPPPTTTTTTTTT
 PTTTTTTTTTFTTPTFFTFTTTPTTTTPPPTPPTTFTTTTTTTPTTFTTPFTTTTTTPTT

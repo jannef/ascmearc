@@ -8,6 +8,8 @@
 # both roofed, and unglazed windows sight passes through.
 name = "The Tower Meadow"
 kind = "outdoor"
+# The tower's doors, sconces, stairs, and furniture stand on its stone floor.
+ground = "tower_floor"
 map = '''
 ................................................
 ................................................

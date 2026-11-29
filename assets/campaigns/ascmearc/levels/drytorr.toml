@@ -29,6 +29,8 @@ population = ["sprite", "pixie"]
 population_count = 3
 stray = 0
 spawn = { every = "30m", chance = 40, cap = 3 }
+# The tower's doors, sconces, stairs, and furniture stand on its stone floor.
+ground = "tower_floor"
 map = '''
 TTbTTFFbTPTPFFbTFTFFTTTbTTTbTbP*T.*FFTTF.TbFPT.FFTFTTTTFbTFTTPTbPPFTFFbFPPPTFbPT
 TFTbTFPPTPFTFPPFPTPPTFTTFTTTFTTTTFF............TTF*TTTbPbFTbTPTTFTFTTPTTbFPbFbPF

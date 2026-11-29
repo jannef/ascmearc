@@ -7,6 +7,8 @@ name = "The Test Tower's Top"
 kind = "outdoor"
 below = "tower_climb"
 storey = 3
+# The tower's doors, sconces, stairs, and furniture stand on its stone floor.
+ground = "tower_floor"
 map = '''
 ------------------------------------------------
 ------------------------------------------------

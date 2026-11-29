@@ -17,6 +17,8 @@ name = "The Top of Steorratorr"
 kind = "outdoor"
 below = "steorratorr"
 storey = 6
+# The tower's doors, sconces, stairs, and furniture stand on its stone floor.
+ground = "tower_floor"
 map = '''
 ________________________________________________________________________
 ________________________________________________________________________
@@ -70,8 +72,8 @@ ________________________________________________________________________
 "c" = { terrain = "tower_floor", creature = "cat" }
 # The orrery, on its own table in the workshop (a named place: look mode reads it).
 "O" = { terrain = "table", name = "an orrery", note = "Brass rings within rings, a gilt sun at the heart, the moon and the wandering stars on their arms. It turns by itself, very slowly. One star, larger than the rest, is engraved SIGERIC." }
-# The telescope on the balcony, looking out over the sea (a named place: look mode reads it).
-"G" = { terrain = "table", name = "a brass telescope", note = "A long brass tube on a stand, pointed at the sky over the sea. The eyepiece is worn bright." }
+# The telescope on the balcony's flagstones, looking out over the sea (a named place: look mode reads it).
+"G" = { terrain = "table", ground = "flagstones", name = "a brass telescope", note = "A long brass tube on a stand, pointed at the sky over the sea. The eyepiece is worn bright." }
 # The stair down, to the highest trap floor.
 ">" = { terrain = "stairs_down", to = "steorratorr_tower:5" }
 # The wizard in his workshop.
