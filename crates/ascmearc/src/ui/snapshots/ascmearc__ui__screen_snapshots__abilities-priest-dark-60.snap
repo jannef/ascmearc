@@ -11,7 +11,7 @@ expression: shown
               │ > b  Defile                                                         │
               │   c  Sanctuary                                                      │
               │ Faith                                                               │
-              │   d  Miracle                                                        │
+              │   d  Mutter                                                         │
               │ Spells                                                              │
               │   e  Mend               1d4 healed, 3 mana, aimed                   │
               │   f  Blessing           4 mana                                      │
@@ -26,8 +26,8 @@ expression: shown
               │   n  Forage             not usable here                             │
               │                                                                     │
               │ Work a dark rite for a minute (an ability, paid in mana). Beside an │
-              │ altar, it becomes your god's: a cold one, an old one, or another    │
-              │ dark god's. Your god must hear you.                                 │
+              │ altar, it becomes your god's; an old or a hallowed one at a risk.   │
+              │ Your god must hear you.                                             │
               │                                                                     │
               │ a-n or Enter use   > < page   Esc close                             │
               └─────────────────────────────────────────────────────────────────────┘

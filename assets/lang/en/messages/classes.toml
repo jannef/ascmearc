@@ -23,6 +23,10 @@ already_light_on_feet = "You are already light on your feet."
 altar_consecrated = "The altar is {faith:poss} now."
 # `faith`: the player's faith, by its name ("the Dark"); Defile gave it the altar.
 altar_defiled = "The altar is {faith:poss} now."
+# The rite's attempt on the other side's altar was lost: said before the wrath it brings.
+altar_holds = "The altar's light flares, and holds. Its god has seen you."
+# The rite's attempt on the other side's altar was won: said before the wrath it brings.
+altar_turns = "The altar's light gutters, and its god turns on you as it goes."
 ask_where = "Where?"
 begin_to_defile = "You begin the dark rite."
 beside_it_already = "You are beside it already."
@@ -82,6 +86,8 @@ nothing_to_consecrate = "There is nothing here to consecrate."
 nothing_to_defile = "There is nothing here to defile."
 nothing_to_pray_for = "You have nothing to pray for."
 # `who`: the mark, the creature whose guard the openings are in.
+# The rite took an old altar that still answered: said before the wrath it brings.
+old_altar_answers = "Something old in the stone answers you."
 openings_in_guard = "Your openings are in {who:poss} guard."
 openings_in_guard_unseen = "Your openings are in an unseen foe's guard."
 # `who`: the mark the openings were on.

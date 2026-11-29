@@ -97,8 +97,18 @@ great = 601
 # `standing` the least standing with the player's god (a band of piety.toml) the rite is
 # answered at; below it, the faith's `unheard` words, a cast's time, no mana. "heard" is where a
 # prayer is answered too (piety 0 or more).
+#
+# The priced rows: an old altar that still answers is taken for certain, adding `old` strain,
+# then one roll of divine wrath; on the other side's altar the rite is an attempt that wins
+# `turn` percent of the time, adding `other` strain and rolling the wrath won or lost. Its tier
+# is the strain after the rite's own (`[wrath]`). An attempt in a town turns the town on the
+# player for `town`: "forever", or a duration ("720h") after which its folk and shops forgive.
 [rite]
 standing = "heard"
+old = 100
+other = 200
+turn = 50
+town = "forever"
 
 [words]
 holy = { pray = "You kneel and pray.", nothing = "You have nothing to pray for.", unheard = "You pray, but nothing knows you.", stranger = "Nothing here knows you.", weary = "You have asked too much.", tired = "Your god has heard much from you of late." }

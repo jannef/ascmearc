@@ -109,6 +109,22 @@ text = "Pay {owed:bare} gold and leave"
 [read_it]
 text = "Read it"
 
+# The rite on a priced row (`rite_dialog`): an old altar that still answers.
+[rite_old]
+text = "Something old still listens here. It will not go quietly."
+
+# The rite on a priced row: the other side's altar.
+[rite_other]
+text = "This altar has a god, and it is not yours."
+
+# Added to the rite's question when the wrath it brings would be more than the least.
+[rite_stirred]
+text = "The heavens are already stirred against you."
+
+# Added to the rite's question on the other side's altar in a town.
+[rite_town]
+text = "The town will not forgive it."
+
 # Selling: `keeper`, the shopkeeper's name; `offer`, in gold; `what`, the things.
 [sale]
 text = "{keeper:bare} offers {offer:bare} gold for {what:bare}."

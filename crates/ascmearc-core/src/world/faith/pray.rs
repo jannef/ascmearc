@@ -526,4 +526,17 @@ impl World {
             pace: strain.pace,
         });
     }
+
+    /// Adds `amount` to the player's prayer strain (a rite's, `world/classes/rite.rs`), passing
+    /// from now at the pace of what they wear. Nothing without the prayer's rules.
+    pub(in crate::world) fn raise_strain(&mut self, amount: u16) {
+        if self.content.prayer().is_none() {
+            return;
+        }
+        self.state.progress.prayer = Some(Strain {
+            value: self.strain_now().saturating_add(amount),
+            at: self.state.time,
+            pace: self.strain_pace(),
+        });
+    }
 }

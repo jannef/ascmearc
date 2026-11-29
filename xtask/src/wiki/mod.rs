@@ -349,6 +349,7 @@ fn generate(content: &Content) -> Vec<(String, String)> {
         ("prayer-uses.md", prayer::prayer_uses),
         ("prayer-favour.md", prayer::prayer_favour),
         ("prayer-rites.md", prayer::prayer_rites),
+        ("rite-price.md", prayer::rite_price),
         ("piety-bands.md", piety::piety_bands),
         ("piety-deeds-goodly.md", piety::piety_deeds_goodly),
         ("piety-deeds-wicked.md", piety::piety_deeds_wicked),
