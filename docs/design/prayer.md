@@ -335,7 +335,11 @@ light per faith in `lights.toml`, named by the faith file's `glow` (the Mynster'
 `altar_good`; blue-black the Dark; the others as their PR proposes), and is described as its
 church's. A spent altar has none. The `altar` terrain's own `altar_glow` stays its default for an
 altar without a record (the showcase's water garden), so no shipped look moves without a record.
-One visual review of the glows on the PR (`visual-review-on-pr`); no golden.
+(Amended in S5, #2194, the owner: the glow is also **a halo about the altar's glyph** in that
+light's colour, the halo a buffed or hexed creature's glyph has, so the side and the church read
+up close even under the player's lantern; the terrain's gold `glow` bloom stays under it. A
+spent altar, a record-less one, and one only remembered have none: `docs/dev/rendering.md`
+"Altar halo".) One visual review of the glows on the PR (`visual-review-on-pr`); no golden.
 
 Nothing the player reads says why one altar hears several faiths (`piety.md` §6.4): the rule is
 stated as a rule.
