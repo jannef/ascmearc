@@ -475,7 +475,10 @@ mod tests {
             ((false, false, false, false), old.to_string()),
             ((false, false, true, false), format!("{old} {stirred}")),
             ((false, true, false, false), other.to_string()),
-            ((false, true, true, true), format!("{other} {stirred} {town}")),
+            (
+                (false, true, true, true),
+                format!("{other} {stirred} {town}"),
+            ),
             ((true, false, false, true), town.to_string()),
         ] {
             let question = RiteQuestion {

@@ -6,11 +6,11 @@ description = "The humans' church of the Light: mercy, burial, and the sick, and
 face = "holy"
 glow = "altar_good"
 altar_description = "It is the Mynster's: a lamp burns before it."
-stranger = "cold"
 
 [faith.words]
 unheard = "You pray, but the Light does not know you."
 stranger = "The Light here does not know you."
+taken = "The Light takes you in. You are the Mynster's now."
 
 # Its own deeds over the goodly base (../piety.toml): it prizes the rite of consecration most.
 [faith.piety]

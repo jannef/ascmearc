@@ -105,7 +105,11 @@ fn refused(w: &mut World) {
     let before = (level.rooms.len(), level.pervading);
     let (turn, mana) = (w.state.turn, w.state.player().mana);
     run(w, "use:defile");
-    assert!(said(w, "There is nothing here to defile."), "{:?}", w.messages());
+    assert!(
+        said(w, "There is nothing here to defile."),
+        "{:?}",
+        w.messages()
+    );
     assert_eq!((w.state.turn, w.state.player().mana), (turn, mana), "free");
     let level = w.state.current();
     assert_eq!((level.rooms.len(), level.pervading), before);
@@ -117,7 +121,11 @@ fn defile_curses_the_ground_up_to_a_wall_and_a_door() {
     let (start, mana) = (w.state.time, w.state.player().mana);
     run(&mut w, "use:defile");
     assert!(said(&w, "You begin the dark rite."));
-    assert!(said(&w, "The ground sours under your hands."), "{:?}", w.messages());
+    assert!(
+        said(&w, "The ground sours under your hands."),
+        "{:?}",
+        w.messages()
+    );
     assert!(w.state.time.since(start) >= crate::time::Duration::minutes(1));
     assert_eq!(w.state.player().mana, mana - 15);
     let level = w.state.current();
@@ -144,7 +152,11 @@ fn cursed_again_inside_it_the_whole_level_is_cursed_and_the_deed_counts_once() {
     assert_eq!(dark_piety(&w), 8);
     assert!(w.state.current().desecrated);
     run(&mut w, "use:defile");
-    assert!(said(&w, "The curse runs out through the whole place."), "{:?}", w.messages());
+    assert!(
+        said(&w, "The curse runs out through the whole place."),
+        "{:?}",
+        w.messages()
+    );
     assert_eq!(w.state.current().pervading, Some(cursed(&w)));
     assert_eq!(w.state.current().rooms.len(), 1, "the room stays");
     assert_eq!((score(&w), dark_piety(&w)), (-50, 8), "once a level");
@@ -181,11 +193,22 @@ fn cursing_a_towns_ground_turns_the_town() {
     // It asks first (the town's line only); bare ground elsewhere asks nothing.
     let defile = crate::ability::Ability::Class(crate::content::ClassActive::Defile);
     let asked = w.perception().rite_question(defile);
-    assert_eq!(asked.map(|q| (q.ground, q.other, q.town)), Some((true, false, true)));
+    assert_eq!(
+        asked.map(|q| (q.ground, q.other, q.town)),
+        Some((true, false, true))
+    );
     assert_eq!(priest("").perception().rite_question(defile), None);
     run(&mut w, "use:defile");
-    assert!(said(&w, "The ground sours under your hands."), "{:?}", w.messages());
-    assert!(said(&w, "Test will not forgive this."), "{:?}", w.messages());
+    assert!(
+        said(&w, "The ground sours under your hands."),
+        "{:?}",
+        w.messages()
+    );
+    assert!(
+        said(&w, "Test will not forgive this."),
+        "{:?}",
+        w.messages()
+    );
     assert!(w.state.progress.outraged_towns.contains_key("test_town"));
 }
 
@@ -217,7 +240,10 @@ fn the_dead_rise_on_defiled_ground_and_consecrate_lifts_it() {
     w.state.progress.piety.insert(mynster, Piety::new(0));
     w.player_mut().faith = Some(mynster);
     run(&mut w, "use:consecrate");
-    assert!(said(&w, "A stillness settles over the room: it is consecrated."));
+    assert!(said(
+        &w,
+        "A stillness settles over the room: it is consecrated."
+    ));
     assert!(w.state.current().rooms.is_empty());
     assert!(w.risings().is_empty());
 }
@@ -226,7 +252,11 @@ fn the_dead_rise_on_defiled_ground_and_consecrate_lifts_it() {
 fn an_altar_is_taken_before_the_ground() {
     let mut w = priest_with("", "{ terrain = \"spent_altar\" }", "dark", |_| {});
     run(&mut w, "use:defile");
-    assert!(said(&w, "The altar is the Dark's now."), "{:?}", w.messages());
+    assert!(
+        said(&w, "The altar is the Dark's now."),
+        "{:?}",
+        w.messages()
+    );
     assert!(w.state.current().rooms.is_empty(), "no curse yet");
     // With the altar the Dark's, the next rite curses the ground.
     run(&mut w, "use:defile");

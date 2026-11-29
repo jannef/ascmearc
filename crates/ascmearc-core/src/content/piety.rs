@@ -118,6 +118,7 @@ pub struct PietyBand {
 #[serde(deny_unknown_fields)]
 struct PietyFile {
     normal: i32,
+    heresy: i32,
     band: Vec<BandSpec>,
     #[serde(default)]
     side: Sides,
@@ -153,6 +154,9 @@ pub struct PietyRules {
     /// The normal range, −`normal` to `normal`: every move stops at its ends, though the type
     /// holds more (`piety::LIMIT`, kept for something rare later).
     pub normal: i32,
+    /// What a heretic prayer tears from the score with the player's god, never below 0
+    /// (`world/faith/heresy.rs`).
+    pub heresy: i32,
     bands: Vec<PietyBand>,
     /// The goodly side's base table.
     pub good: DeedTable,
@@ -281,6 +285,9 @@ impl super::RulesFile for PietyRules {
         if !(1..=LIMIT).contains(&p.normal) {
             return Err(err(format!("`normal` is 1 to {LIMIT}")));
         }
+        if !(0..=p.normal).contains(&p.heresy) {
+            return Err(err("`heresy` is 0 to `normal`".into()));
+        }
         let mut above = i32::MAX;
         for spec in &p.band {
             if spec.from >= above {
@@ -330,6 +337,7 @@ impl super::RulesFile for PietyRules {
             .collect();
         let mut rules = PietyRules {
             normal: p.normal,
+            heresy: p.heresy,
             bands,
             good: p.side.good,
             evil: p.side.evil,
@@ -506,6 +514,8 @@ mod tests {
         let howl = rules.table(id("howl")).expect("a table");
         assert_eq!(howl.statuses.len(), 1);
         assert!(rules.table(id("frogs")).is_none());
-        assert!(rules.table(id("big_ones")).is_none());
+        // The Big Ones' empty table: a score with no deeds, that only prayer moves.
+        let big = rules.table(id("big_ones")).expect("an empty table");
+        assert!(big.deeds.is_empty() && big.tags.is_empty());
     }
 }

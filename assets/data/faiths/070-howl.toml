@@ -6,12 +6,12 @@ description = "The orcs' Wrath, the fury that fills a body and spends it: streng
 face = "dark"
 glow = "altar_evil"
 altar_description = "It is the Howl's: an open jaw is carved on it, the stone scored by claws."
-stranger = "bane"
 
 [faith.words]
 pray = "You howl, and something howls back."
 unheard = "You howl, and nothing howls back."
 stranger = "Something here growls, and wants you gone."
+taken = "Something howls inside you. You are the Howl's now."
 
 # The fury that fills a body and spends it: kills while Raging, and no patience.
 [faith.piety]

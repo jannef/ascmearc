@@ -30,7 +30,7 @@ dread_settles = { text = "Kammo laskeutuu maahan ympärilläsi.", of = "cc0d6d" 
 eyes_grow_heavy = { text = "{who:Gen} silmäluomet alkavat painaa.", of = "552fb3" }
 gain_talent = { text = "Saat {talent:acc}.", of = "a9e72d" }
 ground_already_hallowed = { text = "Tämä maa on jo pyhitetty.", of = "25b48d" }
-ground_defiled = { text = "Maa hapantuu käsiesi alla." }
+ground_defiled = { text = "Maa hapantuu käsiesi alla.", of = "f19039" }
 ground_hallowed = { text = "Maa ympärilläsi on pyhitetty.", of = "ffb783" }
 hallowing_fades = { text = "Pyhitys haihtuu.", of = "bf4e88" }
 hand_over_gold = { text = "Annat {gold:bare} kultaa.", of = "383a02" }
@@ -43,7 +43,7 @@ kneel_and_pray = { text = "Polvistut rukoilemaan.", of = "2934e5" }
 kneel_to_consecrate = { text = "Polvistut ja rukoilet pyhittääksesi tämän paikan.", of = "0bbe1d" }
 lacking = { text = "{words:Bare}.", of = "65c517" }
 level_consecrated = { text = "Hiljaisuus laskeutuu koko kerroksen ylle: se on pyhitetty.", of = "620227" }
-level_defiled = { text = "Kirous leviää koko paikan läpi." }
+level_defiled = { text = "Kirous leviää koko paikan läpi.", of = "0c4e51" }
 look_over_merchants_eye = { text = "Tarkastelet {what:counted_par} kauppiaan silmin.", of = "b396cd" }
 loose_a_volley = { text = "Ammut laukaussarjan!", of = "5487a9" }
 mind_already_still = { text = "Mielesi on jo tyyni.", of = "d9b486" }

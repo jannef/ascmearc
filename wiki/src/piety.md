@@ -1,8 +1,10 @@
 # Piety
 
 Your god keeps an opinion of you. Deeds your [faith](character.md#choosing-a-faith) prizes raise
-it, and deeds it hates lower it. Nothing else moves it: time passing does not, and it never
-drifts back on its own. The game never shows the number: the
+it, and deeds it hates lower it. Your [prayers](prayer.md#the-price) spend it, and
+[heresy](altars-forges-springs.md#heresy-the-other-sides-altar) at the other side's altar tears
+300 of it away at a time. Nothing else moves it: time passing does not, and it never drifts back
+on its own. The game never shows the number: the
 [character screen](character.md#seeing-who-you-are) shows a word instead, your **standing**.
 
 The opinion is a score from −1000 to 1000. No deed takes it further. (The score could hold up to
@@ -24,7 +26,13 @@ When your standing changes, you feel it, in your faith's own words ("The Light i
 you."). While it is not Heard, Pray in the [abilities menu](abilities.md#the-abilities-menu) ends
 with the same words, so you know before you spend the turn.
 
-The Frogs Beyond and the Big Ones keep no opinion. Their faithful are always Heard.
+The Frogs Beyond keep no opinion. The Big Ones keep one, but count no deeds: a goblin of theirs
+starts Heard, and once their prayer is spent it stays Unheard.
+
+If your god's opinion of you is gone, 0 or less, and you pray at an altar of the other kind
+named for a church that would have you, you leave your god for that church (see
+[Heresy](altars-forges-springs.md#heresy-the-other-sides-altar)). Its opinion of you is then
+the one that counts.
 
 ## What pleases your god
 

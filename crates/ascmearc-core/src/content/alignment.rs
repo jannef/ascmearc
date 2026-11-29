@@ -105,10 +105,10 @@ pub struct Shifts {
     /// A thinking creature holding its hand under the player's Parley (the Friþwebbe, #2129).
     #[serde(default)]
     pub make_peace: i32,
-    /// A stranger's prayer heard at a hallowed altar.
+    /// A heretic prayer at a hallowed altar (`world/faith/heresy.rs`).
     #[serde(default)]
     pub prayed_good: i32,
-    /// A stranger's prayer heard at an unhallowed altar.
+    /// A heretic prayer at an unhallowed altar.
     #[serde(default)]
     pub prayed_evil: i32,
 }

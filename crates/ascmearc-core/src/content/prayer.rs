@@ -121,11 +121,19 @@ pub struct FaceWords {
     pub pray: String,
     pub nothing: String,
     pub unheard: String,
-    /// What an altar of this face says to a stranger it does not hear, or before its bane
-    /// (`world/faith/altar.rs`).
+    /// What an altar of this face says to a heretic it does not take in
+    /// (`world/faith/heresy.rs`).
     pub stranger: String,
     /// Said before the wrath a prayer that asked too much brings (`world/faith/wrath.rs`).
     pub weary: String,
+    /// Said before the wrath a heretic prayer brings, by the god forsaken.
+    pub heresy: String,
+    /// Said when a heretic is taken in, by the new god.
+    pub taken: String,
+    /// Pray's clause beside a living altar of the player's side.
+    pub near: String,
+    /// Pray's clause beside a living altar of the other side: the warning.
+    pub forsake: String,
     /// Pray's description ends with it while the strain is above the patience.
     pub tired: String,
 }
@@ -353,6 +361,8 @@ pub struct PrayerRules {
     pub decay: Duration,
     /// A prayer that finds more strain than this asks too much: answered, then the god's wrath.
     pub patience: u16,
+    /// The strain a heretic prayer adds (`world/faith/heresy.rs`).
+    pub heresy_strain: u16,
     /// What an answered prayer takes of the player's piety with their god.
     pub price: Price,
     /// The place's share of the price.
@@ -378,6 +388,7 @@ struct PrayerFile {
     strain: u16,
     decay: String,
     patience: u16,
+    heresy_strain: u16,
     price: Price,
     release: Vec<String>,
     #[serde(default)]
@@ -458,6 +469,7 @@ impl PrayerRules {
             strain: parsed.strain,
             decay,
             patience: parsed.patience,
+            heresy_strain: parsed.heresy_strain,
             price: parsed.price,
             place: parsed.place,
             wrath: parsed.wrath,

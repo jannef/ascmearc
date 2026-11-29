@@ -6,13 +6,13 @@
 //!
 //! The record lives on the level (`LevelState::altars`, `LevelTemplate::altars`), one per altar
 //! cell, on the altar terrain or a spent one; the file holds the three kinds (a name, a
-//! description, a glow, the custom toward strangers) and the default weights a generated altar
+//! description, a glow) and the default weights a generated altar
 //! room draws its side by (a dungeon level's `altars` sets its own, `content/dungeon.rs`).
 //!
 //! The file is optional: without it the weights are one good to two unaligned to one evil, and
 //! every kind is a plain "altar" with no glow of its own.
 
-use super::{Content, ContentError, FaithId, LightId, Stranger, TerrainId};
+use super::{Content, ContentError, FaithId, LightId, TerrainId};
 use crate::alignment::Alignment;
 use crate::lang::Phrase;
 use serde::{Deserialize, Serialize};
@@ -49,14 +49,18 @@ impl Altar {
     }
 }
 
-/// What a prayer at an altar is, by the praying faith's side and the altar's (the design's §7).
+/// What a prayer at an altar is, by the praying faith's side and the altar's (the design
+/// `docs/design/prayer-streamlined.md` §2.2, §2.4).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Relation {
     /// An altar of their faith's side (their church's home altar too): the prayer at the
     /// place's share of the price (`prayer.toml`'s `[place] own`).
     Own,
-    /// An altar of another side, by its custom toward strangers.
-    Stranger(Stranger),
+    /// A living altar to a faith of no side (the Big Ones), or to no faith: their own god at
+    /// the plain price (the faithless and a god that answers nothing are refused).
+    Plain,
+    /// A living altar of the other side: heresy (`world/faith/heresy.rs`).
+    Heresy,
     /// An old altar: the dead gods' gamble, open to everyone.
     Gamble,
 }
@@ -168,9 +172,6 @@ pub struct AltarKind {
     pub description: Option<String>,
     /// The light it gives (`lights.toml`); `None`: the altar terrain's own.
     pub glow: Option<LightId>,
-    /// What it does with a prayer of another side (the design's §7.2; read by the prayer at
-    /// altars).
-    pub stranger: Stranger,
 }
 
 impl AltarKind {
@@ -179,7 +180,6 @@ impl AltarKind {
             name: TERRAIN.into(),
             description: None,
             glow: None,
-            stranger: Stranger::Cold,
         }
     }
 }
@@ -225,8 +225,6 @@ struct KindSpec {
     name: String,
     description: Option<String>,
     glow: Option<String>,
-    #[serde(default)]
-    stranger: Stranger,
 }
 
 #[derive(Deserialize)]
@@ -269,7 +267,6 @@ impl Content {
                     name: spec.name,
                     description: spec.description,
                     glow,
-                    stranger: spec.stranger,
                 };
             }
         }
@@ -283,23 +280,18 @@ impl Content {
     }
 
     /// What a prayer of a faithful of `faith` (`None`: the faithless) is at `altar` (the
-    /// design's §7, `world/faith/altar.rs`): an altar of their faith's side is their own (their
-    /// church's home altar no more than any other); an old one is the gamble; any other is a stranger's, by
-    /// the custom of the church it is named for, else of its kind, and an unnamed one always
-    /// hears a faith that listens only at altars (the Big Ones: nobody else is nearer).
+    /// design `docs/design/prayer-streamlined.md` §2.4, `world/faith/altar.rs`): an altar of
+    /// their faith's side is their own (their church's home altar no more than any other); an old
+    /// one is the gamble; a living one of the other side is heresy; any other living one (to a
+    /// faith of no side, the Big Ones, or none) is the plain prayer.
     pub fn altar_relation(&self, faith: Option<FaithId>, altar: &Altar) -> Relation {
-        let def = faith.map(|f| self.faith(f));
-        if def.is_some_and(|d| d.side == Some(altar.side)) {
-            return Relation::Own;
+        let side = faith.and_then(|f| self.faith(f).side);
+        match side {
+            Some(side) if side == altar.side => Relation::Own,
+            _ if altar.side == Alignment::Neutral => Relation::Gamble,
+            Some(Alignment::Good | Alignment::Evil) => Relation::Heresy,
+            _ => Relation::Plain,
         }
-        if altar.side == Alignment::Neutral {
-            return Relation::Gamble;
-        }
-        Relation::Stranger(match altar.faith {
-            Some(named) => self.faith(named).stranger,
-            None if def.is_some_and(|d| d.listens == super::Listens::Altar) => Stranger::Hears,
-            None => self.altars.kind(altar.side).stranger,
-        })
     }
 
     /// The percent of the price a prayer pays at an altar it is `relation` to: `prayer.toml`'s
@@ -307,12 +299,12 @@ impl Content {
     pub fn altar_price(&self, relation: Relation) -> u16 {
         match relation {
             Relation::Own => self.prayer().map(|r| r.place).unwrap_or_default().own,
-            Relation::Stranger(_) | Relation::Gamble => 100,
+            Relation::Plain | Relation::Heresy | Relation::Gamble => 100,
         }
     }
 
-    /// The face `altar` answers a stranger in: a hallowed altar the holy, an unhallowed one the
-    /// dark; `None` for an old altar.
+    /// The face `altar` speaks in: a hallowed altar the holy, an unhallowed one the dark; `None`
+    /// for an old altar.
     pub fn altar_face(&self, altar: &Altar) -> Option<super::Face> {
         match altar.side {
             Alignment::Good => Some(super::Face::Holy),

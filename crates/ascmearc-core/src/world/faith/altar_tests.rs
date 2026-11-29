@@ -1,14 +1,14 @@
-//! Praying at an altar (`world/faith/altar.rs`; the design `docs/design/prayer.md` §7): home and
-//! own by side, each faithful in their own words; the price at an altar of one's side; the stranger's customs by name and by side
-//! (cold, hears and its deeds, bane and its draw); the faiths that answer nothing and the
-//! faithless; the Big Ones at any altar; the standing at one's own altar; a spent altar; and
-//! what the abilities menu says there.
+//! Praying at an altar (`world/faith/altar.rs`; the design `docs/design/prayer-streamlined.md`
+//! §2.2, §2.4): home and own by side, each faithful in their own words; the price at an altar of
+//! one's side; the faiths that answer nothing and the faithless; the Big Ones at any living altar,
+//! at the plain price; the standing at one's own altar; a spent altar; and what the abilities menu
+//! says there. Heresy at the other side's altar: `heresy_tests.rs`.
 
 use crate::ability::{Ability, Unavailable};
 use crate::alignment::Score;
-use crate::content::{ContentFiles, OutcomeKind, OutcomeTier};
+use crate::content::ContentFiles;
 use crate::piety::Piety;
-use crate::test_support::said_text as said;
+use crate::test_support::{english_of, said_text as said};
 use crate::world::*;
 
 /// A chapel with one altar at (5, 2), the player beside it at (4, 3).
@@ -162,90 +162,6 @@ fn a_home_altar_is_its_sides_own_at_half_price_for_its_church_and_the_rest() {
 }
 
 #[test]
-fn a_cold_altar_does_not_hear_a_stranger_and_asks_nothing() {
-    // A cultist of the Dark at an unnamed hallowed altar, and at the Mynster's.
-    let mut w = at(&side("good"), "warrior", Some("dark"));
-    assert!(pray(&mut w) > 0, "a cast's time");
-    assert!(said(&w, "Nothing here knows you."));
-    assert!(!healed(&w));
-    assert_eq!(strain(&w), 0, "your own god was not asked");
-    let mut w = at(&named("mynster", false), "warrior", Some("dark"));
-    pray(&mut w);
-    assert!(said(&w, "The Light here does not know you."));
-    assert!(!healed(&w));
-    // Unhurt: nothing to pray for, refused free, as anywhere.
-    let mut w = at(&side("good"), "warrior", Some("dark"));
-    let max = w.state.player().max_hp(&w.content);
-    w.player_mut().hp = max;
-    assert_eq!(pray(&mut w), 0);
-}
-
-#[test]
-fn an_altar_that_hears_strangers_answers_in_its_own_face_and_the_deed_follows_its_side() {
-    // A Mynster sister at an unnamed unhallowed altar: the dark answers, coldly, her own god
-    // is not asked and takes no price, and she bends toward evil.
-    let mut w = at(&side("evil"), "warrior", Some("mynster"));
-    pray(&mut w);
-    assert!(healed(&w));
-    assert!(said(&w, "You whisper to the dark."));
-    assert!(said(&w, "Your wounds close, cold to the touch."));
-    assert_eq!(strain(&w), 100);
-    // Her own god takes no price: only the deed of praying there (−5).
-    assert_eq!(piety(&w, "mynster"), -5);
-    assert_eq!(score(&w), -10);
-    // A cultist at the Hearth's: the Hearth hears anyone, in its words, and the deed is good.
-    let mut w = at(&named("hearth", false), "warrior", Some("dark"));
-    pray(&mut w);
-    assert!(healed(&w));
-    assert!(said(&w, "You say the words over the table."));
-    assert_eq!(score(&w), 5);
-    // At an altar named for the Dark, the Dark remembers who came.
-    let mut w = at(&named("dark", false), "warrior", Some("mynster"));
-    pray(&mut w);
-    let dark = faith(&w, "dark");
-    assert_eq!(
-        w.state.progress.piety.get(&dark).map(|p| p.value()),
-        Some(3)
-    );
-    // At an unnamed one it has no name to remember by.
-    let mut w = at(&side("evil"), "warrior", Some("mynster"));
-    pray(&mut w);
-    assert_eq!(w.state.progress.piety.get(&dark), None);
-}
-
-#[test]
-fn a_bane_altar_strikes_a_stranger_with_a_minor_or_moderate_bane_and_never_bursts() {
-    let w = at(&named("howl", false), "warrior", Some("mynster"));
-    let table = (w.content.outcomes().get("dead_altar"))
-        .expect("the gamble")
-        .clone();
-    let banned: Vec<&str> = (table.of(OutcomeKind::Bane))
-        .filter(|o| o.tier == OutcomeTier::Great || o.effect.explode.is_some())
-        .flat_map(|o| o.messages.iter().map(String::as_str))
-        .collect();
-    assert!(!banned.is_empty());
-    let mut lines = std::collections::BTreeSet::new();
-    for seed in 0..60 {
-        let mut w = at_seeded(
-            &named("howl", false),
-            "warrior",
-            Some("mynster"),
-            Some(seed),
-        );
-        assert!(pray(&mut w) > 0, "a cast's time");
-        assert!(said(&w, "Something here growls, and wants you gone."));
-        assert_eq!(strain(&w), 0, "no strain");
-        for line in &banned {
-            assert!(!said(&w, line), "never {line}");
-        }
-        let altar = w.state.current().terrain_at(ALTAR).expect("cell");
-        assert_eq!(w.content.terrain(altar).id, "altar", "never burst or spent");
-        lines.insert(w.messages().last().map(|m| m.text.clone()));
-    }
-    assert!(lines.len() > 5, "the banes vary: {lines:?}");
-}
-
-#[test]
 fn the_frogs_and_the_faithless_are_refused_at_a_living_altar_and_gamble_at_an_old_one() {
     for faith in [Some("frogs"), None] {
         let mut w = at(&side("good"), "warrior", faith);
@@ -271,24 +187,33 @@ fn the_frogs_and_the_faithless_are_refused_at_a_living_altar_and_gamble_at_an_ol
 }
 
 #[test]
-fn the_big_ones_are_heard_at_any_unnamed_altar_and_by_a_named_ones_custom() {
-    let mut w = at(&side("good"), "warrior", Some("big_ones"));
-    pray(&mut w);
-    assert!(healed(&w));
-    assert!(said(&w, "You kneel and pray."));
-    assert_eq!(score(&w), 5);
+fn the_big_ones_pray_at_any_living_altar_at_the_plain_price_and_never_commit_heresy() {
+    // A goblin of the Big Ones at a hallowed altar, unnamed or a church's: the altar's face
+    // answers, their own god is asked, the whole price of 50 is paid, and no alignment moves.
+    for altar in [side("good"), named("mynster", false)] {
+        let mut w = at(&altar, "warrior", Some("big_ones"));
+        pray(&mut w);
+        assert!(healed(&w), "{altar}");
+        assert!(said(&w, "You kneel and pray."));
+        assert_eq!(piety(&w, "big_ones"), -50, "{altar}: the plain price");
+        assert_eq!(strain(&w), 100);
+        assert_eq!(score(&w), 0, "no heresy, no deed");
+        assert_eq!(
+            w.state.player().faith,
+            Some(faith(&w, "big_ones")),
+            "never converted"
+        );
+    }
     let mut w = at(&side("evil"), "warrior", Some("big_ones"));
     pray(&mut w);
     assert!(healed(&w));
     assert!(said(&w, "You whisper to the dark."));
-    // The Mynster's altar is cold even to them; the Hearth's hears them.
-    let mut w = at(&named("mynster", false), "warrior", Some("big_ones"));
+    // Their one prayer spent, the Big Ones are silent at the next altar.
+    hurt(&mut w);
+    rested(&mut w);
     pray(&mut w);
     assert!(!healed(&w));
-    assert!(said(&w, "The Light here does not know you."));
-    let mut w = at(&named("hearth", false), "warrior", Some("big_ones"));
-    pray(&mut w);
-    assert!(healed(&w));
+    assert!(said(&w, "The dark does not know you."));
 }
 
 #[test]
@@ -308,11 +233,6 @@ fn your_standing_is_asked_at_your_own_altar() {
     assert!(said(&w, "You pray, but the Light does not know you."));
     assert_eq!(piety(&w, "mynster"), -500, "nothing taken");
     assert!(!healed(&w));
-    // A stranger is not asked: a shunned sister is still heard at an unhallowed altar.
-    let mut w = at(&side("evil"), "warrior", Some("mynster"));
-    w.state.progress.piety.insert(mynster, Piety::new(-500));
-    pray(&mut w);
-    assert!(healed(&w));
 }
 
 #[test]
@@ -328,4 +248,31 @@ fn a_spent_altar_refuses_free_and_the_menu_names_the_prayer_by_the_altar() {
     let w = at(&side("unaligned"), "warrior", Some("mynster"));
     assert_eq!(w.perception().ability_name(Ability::Pray), "Pray");
     assert!(w.perception().pray_clause().is_none());
+    assert!(
+        w.perception().pray_place().is_none(),
+        "the gamble is not your god's"
+    );
+}
+
+#[test]
+fn pray_says_beside_a_living_altar_what_a_prayer_there_is() {
+    let text = |w: &World| (w.perception().pray_place()).map(|m| english_of(w.content(), &m));
+    let w = at(&side("good"), "warrior", Some("mynster"));
+    assert_eq!(text(&w).as_deref(), Some("Your god is near here."));
+    let w = at(&side("evil"), "warrior", Some("mynster"));
+    assert_eq!(
+        text(&w).as_deref(),
+        Some("This is not your god's altar. To pray here is to forsake your god.")
+    );
+    let w = at(&side("good"), "warrior", Some("dark"));
+    assert_eq!(
+        text(&w).as_deref(),
+        Some("This is not the dark's altar. To pray here is to forsake the dark.")
+    );
+    // Nothing for a faith of no side, away from an altar, or at a spent one.
+    let w = at(&side("good"), "warrior", Some("big_ones"));
+    assert_eq!(text(&w), None);
+    let spent = "{ terrain = \"spent_altar\", side = \"evil\" }";
+    let w = at(spent, "warrior", Some("mynster"));
+    assert_eq!(text(&w), None);
 }

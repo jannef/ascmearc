@@ -124,11 +124,11 @@ pub(super) fn alignment_deeds(content: &Content) -> String {
             s.make_peace,
         ),
         (
-            "A stranger's prayer heard at a hallowed altar (gold glow)",
+            "A prayer at a hallowed altar by a follower of a wicked faith (gold glow)",
             s.prayed_good,
         ),
         (
-            "A stranger's prayer heard at an unhallowed altar (red glow)",
+            "A prayer at an unhallowed altar by a follower of a goodly faith (red glow)",
             s.prayed_evil,
         ),
     ];

@@ -6,7 +6,6 @@ description = "Hunger, the ratfolk's Ould Mother: the old hungry thing under eve
 face = "dark"
 glow = "altar_never_full"
 altar_description = "It is the Never-Full's: a ring bitten through is carved on it."
-stranger = "bane"
 
 [faith.words]
 pray = "You gnaw at nothing, and pray to the Ould Mother."
