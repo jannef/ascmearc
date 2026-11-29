@@ -1,8 +1,9 @@
-//! Offerings (`data/piety.toml` `[sacrifice]` and `offerings`, each faith's own rows): what an
-//! offering on an altar buys, and what each god takes and at what share of its worth. The game
-//! says none of it; the wiki states every number.
+//! Offerings (`data/piety.toml` `[sacrifice]`, `offerings`, and `offences`, each faith's own
+//! rows): what an offering on an altar buys, what each god takes and at what share of its worth,
+//! and what offends each. The game says none of it; the wiki states every number.
 
-use ascmearc_core::content::{Content, Offerings};
+use ascmearc_core::content::offering::{ANY, Rows};
+use ascmearc_core::content::{Content, Offerings, OutcomeTier};
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
@@ -26,16 +27,64 @@ pub(super) fn offerings(content: &Content) -> String {
 }
 
 /// The things `offerings` takes, grouped by the percent of their worth they count for, each
-/// group in the classes' order, then the objects'.
+/// group in the order of [`things`].
 fn by_worth(content: &Content, offerings: &Offerings) -> BTreeMap<u16, Vec<String>> {
     let mut out: BTreeMap<u16, Vec<String>> = BTreeMap::new();
-    for (&class, &worth) in &offerings.classes {
-        let name = content.item_class(class).name.to_lowercase();
+    for (name, worth) in things(content, offerings) {
         out.entry(worth).or_default().push(name);
     }
-    for (&object, &worth) in &offerings.objects {
-        let name = content.object(object).name.clone();
-        out.entry(worth).or_default().push(name);
+    out
+}
+
+/// Each row of `rows` with the thing it names, lower-case: the classes' first, then the
+/// objects', the corpses', and the living's.
+fn things<V: Copy>(content: &Content, rows: &Rows<V>) -> Vec<(String, V)> {
+    let classes =
+        (rows.classes.iter()).map(|(&c, &v)| (content.item_class(c).name.to_lowercase(), v));
+    let objects = (rows.objects.iter()).map(|(&o, &v)| (content.object(o).name.clone(), v));
+    let corpses = (rows.corpses.iter()).map(|(t, &v)| (corpse(t), v));
+    let alive = (rows.living.iter()).map(|(t, &v)| (living(t), v));
+    classes.chain(objects).chain(corpses).chain(alive).collect()
+}
+
+/// A corpse row's thing: "any corpse", "a spider's corpse".
+fn corpse(tag: &str) -> String {
+    match tag {
+        ANY => "any corpse".into(),
+        tag => format!("a {}'s corpse", tag.replace('-', " ")),
+    }
+}
+
+/// A living row's thing: "any living creature", "a living spider".
+fn living(tag: &str) -> String {
+    match tag {
+        ANY => "any living creature".into(),
+        tag => format!("a living {}", tag.replace('-', " ")),
+    }
+}
+
+/// What offends each god, its side's rows and its own merged: a row per offence, with the strain
+/// it adds and the least wrath it brings.
+pub(super) fn offences(content: &Content) -> String {
+    let Some(rules) = content.piety().filter(|p| p.sacrifice.is_some()) else {
+        return "No god takes an offering.\n".into();
+    };
+    let mut out =
+        String::from("| God | Offended by | Strain | Wrath at least |\n|---|---|:---:|:---:|\n");
+    for (id, def) in content.faiths().list() {
+        let Some(table) = rules.table(id) else {
+            continue;
+        };
+        let god = ascmearc_core::text::capitalized(&def.name);
+        for (thing, offence) in things(content, &table.offences) {
+            let least = match offence.least {
+                OutcomeTier::Minor => "minor",
+                OutcomeTier::Moderate => "moderate",
+                OutcomeTier::Great => "great",
+            };
+            let strain = offence.strain;
+            let _ = writeln!(out, "| {god} | {thing} | {strain} | {least} |");
+        }
     }
     out
 }
@@ -51,6 +100,16 @@ pub(super) fn offerings_rates(content: &Content) -> String {
         out,
         "| Worth in gold for each point of piety | {} |",
         rules.gold
+    );
+    let _ = writeln!(
+        out,
+        "| A corpse's worth in gold, for each level of its creature | {} |",
+        rules.corpse
+    );
+    let _ = writeln!(
+        out,
+        "| A living creature's worth in gold, for each level | {} |",
+        rules.living
     );
     for (&coin, &per) in &rules.coins {
         let name = &content.object(coin).plural;
@@ -106,5 +165,36 @@ mod tests {
             "{rates}"
         );
         assert!(rates.contains("taken gladly | 50 |"), "{rates}");
+        assert!(
+            rates.contains("each level of its creature | 10 |"),
+            "{rates}"
+        );
+        assert!(rates.contains("for each level | 30 |"), "{rates}");
+        // Corpses and the living; a faith's row of 0 over its side's.
+        assert!(
+            gods.contains("| The Never-Full | any corpse | 200 % |"),
+            "{gods}"
+        );
+        assert!(
+            gods.contains("| The Howl | any living creature | 150 % |"),
+            "{gods}"
+        );
+        assert!(
+            !gods.contains("| The Reckoner | a sapient's corpse"),
+            "{gods}"
+        );
+        let bad = offences(&content);
+        assert!(
+            bad.contains("| The Weaver | a spider's corpse | 200 | minor |"),
+            "{bad}"
+        );
+        assert!(
+            bad.contains("| The Old Scales | a dragon's corpse | 500 | moderate |"),
+            "{bad}"
+        );
+        assert!(
+            bad.contains("| The Howl | flask of holy water | 100 | minor |"),
+            "{bad}"
+        );
     }
 }

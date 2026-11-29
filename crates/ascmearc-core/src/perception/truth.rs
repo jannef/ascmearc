@@ -1408,13 +1408,23 @@ impl<'a> PerceptionView<'a> {
         Some(crate::content::data_line::said(key))
     }
 
+    /// The type of the ally of the player's they see standing on `at`, if one, not a summoned
+    /// one, stands there: what a god that takes the living would take (`world/faith/sacrifice.rs`).
+    fn altar_ally(&self, at: Pos) -> Option<crate::content::CreatureId> {
+        let seen = self.actor_at(at).filter(|a| a.ally)?;
+        let ally = self.allies().iter().find(|a| a.id == seen.id)?;
+        let summoned = matches!(ally.source, crate::world::AllySource::Summoned { .. });
+        (!summoned).then_some(seen.creature)
+    }
+
     /// The line Pray's description ends with beside a living altar, saying what a prayer there
     /// is, which the player sees by its glow and knows by their faith: at one of their side
     /// "Your god is near here.", at one of the other side the warning ("This is not your god's
     /// altar. To pray here is to forsake your god.", `world/faith/heresy.rs`); their faith's own
     /// words, else its face's; at one of their side, while their god does not hear them, what a
     /// prayer there is ("You may worship here.", `worship_here`), and before that, while they
-    /// know something their god takes to lie on it, that a prayer there is a sacrifice
+    /// know something their god takes or is offended by to lie on it, or see an ally of theirs
+    /// (not a summoned one) such a god takes stand on it, that a prayer there is a sacrifice
     /// ("Offerings lie on the altar.", `offerings_here`, `world/faith/sacrifice.rs`). `None`
     /// elsewhere. A description, never a prompt; the menu
     /// shows the warning in place of the band's description ([`PerceptionView::pray_description`]).
@@ -1422,8 +1432,10 @@ impl<'a> PerceptionView<'a> {
         use crate::content::{Relation, data_line};
         let faith = self.player.faith?;
         let (at, prayer) = self.prayer_altar_at()?;
-        let offered =
-            || crate::world::offerings_lie(self.content, self.quests, faith, self.objects(at));
+        let offered = || {
+            let living = self.altar_ally(at);
+            crate::world::offerings_lie(self.content, self.quests, faith, self.objects(at), living)
+        };
         let field = match prayer {
             AltarPrayer::Living(Relation::Own) if offered() => "offerings_here",
             AltarPrayer::Living(Relation::Own) if self.worships_here(faith) => "worship_here",

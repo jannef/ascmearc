@@ -21,8 +21,8 @@ one (`world/faith/altar.rs`, `docs/dev/faith.md` "Praying at an altar" and "Here
 | `ability.rs` | `Ability::Pray`, `Source::Faith` (the Faith group, between Class and Spells): had while the game has faiths; `unavailable` greys it without a faith (`Unavailable::Faithless`) or with one that does not hear anywhere (`Unanswered`, said in the faith's `silent` words), besides what blocks a cast. |
 | `world/faith/pray.rs` | `Strain` (saved in `Progress::prayer`), `Actor::prayer_face`, `held_prayer(content, actor, piety)` (the band of favour of the standing with the actor's faith, wherever it is heard), `prayer_title` (the band's title by the face, and the band; `None` for a faith that does not hear anywhere), `World::pray_action` (`Action::Pray`: the altar on or beside, else the prayer), `Hearer` (whose words, which face, whose standing is asked and whose regard pays, the place's percent of the price, whether the place takes worship) and `World::pray_to` (one prayer, `Prayed`), `prayer_price`, `World::strain_now`, `World::prayer_line`/`prayer_use_line` (the faith's words, else the face's), the problems (`ails`), the fixes (`answer_prayer`, which calls the dark face's twists), `World::prayer_state` (dev). |
 | `world/faith/worship.rs` | Worship (below): `Worshipped { at, count }` (saved in `Progress::worship`; `today(now)`, the count since the last dawn), `World::takes_worship(hearer)`, `World::worship(hearer)`. |
-| `world/faith/sacrifice.rs` | Sacrifice (below): `World::sacrifice(at, hearer)` (step 1 at an altar, before `pray_to`), `wanted` (a row matches; no unique, no quest object), `offerings_lie` (Pray's `offerings_here` clause, for the perception). |
-| `world/faith/wrath.rs` | Divine wrath, the one source of divine punishment: `Trigger` (`Weary`, keyed `weary`; `Rite`, keyed `rite`, the rite's priced rows, `docs/dev/faith.md` "The rite") and `World::divine_wrath(trigger, line, events)` (below). |
+| `world/faith/sacrifice.rs` | Sacrifice (below): `World::sacrifice(at, hearer, events)` (step 1 at an altar, before `pray_to`), `judge` and `judge_living` (an offence row, else an offering row; no unique, no quest object), `World::altar_victim` (the living creature a god may take) and `World::helpless`, `slay_on_altar`, `offerings_lie` (Pray's `offerings_here` clause, for the perception). |
+| `world/faith/wrath.rs` | Divine wrath, the one source of divine punishment: `Trigger` (`Weary`, keyed `weary`; `Heresy`, keyed `heresy`; `Rite`, keyed `rite`, the rite's priced rows, `docs/dev/faith.md` "The rite"; `Offence`, keyed `offence`, an offering that offends, "Sacrifice") and `World::divine_wrath(trigger, line, least, events)` (below). |
 | `world/faith/standing.rs` | The seam: `World::standing(faith) -> Standing` (below). |
 | `world/faith/piety.rs` | `World::piety_score(faith)` and `World::pay_piety(faith, price)`: the price taken as a deed's worth is (`docs/dev/piety.md`). |
 | `world/faith/dark_face.rs` | The dark face's twists: `nearest_seen`, `pass_on_diseases`, `pass_on_poison`, `turn_hexes_back`; Communion: `World::communes` (the talent and the Dark face) and `communing_here` (and an unholy effect where the player stands). |
@@ -117,13 +117,15 @@ Every line is the faith's own if its file says one (`faith:<id>.words.<field>`,
 ## Divine wrath (`world/faith/wrath.rs`)
 
 The one source of divine punishment: whatever angers a god calls `World::divine_wrath(trigger,
-line, events)`, and nothing punishes in a god's name any other way. Its triggers are
+line, least, events)`, and nothing punishes in a god's name any other way. Its triggers are
 `Trigger::Weary` (step 7 above, key `weary`), `Trigger::Heresy` (every prayer at the other
 side's altar, key `heresy`, the forsaken faith's `heresy` line: `docs/dev/faith.md` "Heresy"), and
 `Trigger::Rite` (the rite's priced rows, which first add their own strain through
-`World::raise_strain`, `docs/dev/faith.md` "The rite"); a later one adds a `Trigger` variant
+`World::raise_strain`, `docs/dev/faith.md` "The rite"), and `Trigger::Offence` (an offering that
+offends, key `offence`, "Sacrifice" below); a later one adds a `Trigger` variant
 with its key and calls the same function with its own line. The function: nothing without the prayer's rules or the table;
-the tier is `WrathTiers::tier(strain_now())`, the strain after the act has added its own; the
+the tier is `WrathTiers::tier(strain_now())`, the strain after the act has added its own, never
+below `least` (an offence's `least_wrath`; `OutcomeTier::Minor` from every other caller); the
 row is one draw by weight among the tier's rows of the table, from the keyed stream
 `wrath/<key>/<n>` (`<n>` = `Progress::wrath`, the run's count of wrath rolls, which the roll
 raises before drawing); `line` is said, then the outcome befalls the player where they stand
@@ -169,19 +171,35 @@ there, since the curse use reads what the player may not know.
 
 ## Sacrifice (`world/faith/sacrifice.rs`)
 
-K2 of `docs/design/sacrifice.md` (§2.1 step 1, §2.2; #2207). `pray_at_altar` builds the
-`Hearer` of an `Own` or `Plain` living altar (after `living_refusal`), then asks
-`World::sacrifice(at, hearer)` before `pray_to`: so the design's step 1 comes before the prayer
+K2 and K3 of `docs/design/sacrifice.md` (§2.1 step 1, §2.2 to §2.4; #2207). `pray_at_altar`
+builds the `Hearer` of an `Own` or `Plain` living altar (after `living_refusal`), then asks
+`World::sacrifice(at, hearer, events)` before `pray_to`: so the design's step 1 comes before the prayer
 and the worship as built, at any standing and whatever ails the player. Communion's prayer
 (`World::prayer`, away from an altar), heresy, and the gamble never reach it, and touch nothing
-on the altar. Each stack on the altar's cell (`LevelState::objects_at`) is **wanted** when the faith
-asked has a table (`PietyRules::table`) whose `Offerings::worth` matches it (its object's row,
-else its class's, never a corpse by its class) with a worth above 0, and it is neither
+on the altar. Each stack on the altar's cell (`LevelState::objects_at`) that is neither
 `Stack::is_unique` nor among `World::quest_objects` (the item-damage guard's set: no softlocking
-the win). Nothing wanted: `None`, and the prayer or worship goes ahead with the pile untouched.
-Else, a cast's time: the wanted stacks leave the pile (`LevelState::set_pile`, the rest in order), the
-worth summed as `SacrificeRules::worth` (hundredths of a gold coin: a `coins` coin at its rate,
-rounded down per stack, anything else `Stack::value` × 100) times the row's percent, and
+the win) is judged by the faith's table (`PietyRules::table`, `content/offering.rs`): it
+**offends** when `Offences::for_stack` matches it, else it is **wanted** when
+`Offerings::for_stack` does with a worth above 0 (its object's row, else a corpse's by its
+creature's tags, the greatest of them and `"any"`, else its class's, never a corpse by its class).
+The **living**: `World::altar_victim` is the creature on the altar's cell, not the player, not in
+the retinue, the player's ally (`Ally::master`) or `World::helpless` (asleep, `off_guard`, or a
+status blocking `Step`: held, webbed, pinned), and never summoned (`AllySource::Summoned`, a
+`summoner`, `risen`), a unique, a named one (`Actor::npc`), an escort, or a target dummy; it is
+judged by `for_living` the same way (a god with no `living` row ignores it; the loader allows
+`living` offerings only on the wicked side). Nothing wanted and nothing offensive: `None`, and
+the prayer or worship goes ahead with the pile untouched. Else, a cast's time: the wanted and
+offensive stacks leave the pile (`LevelState::set_pile`, the rest in order); a creature taken is
+slain (`slay_on_altar`: the `fixtures.altar_slay` line, then `World::dies` with the player as
+killer, so the kill's experience, deeds, alignment, and quest tally are as any kill's; the
+corpse it left, the one of its corpse object died this moment, is taken off the pile, and what
+it carried stays on the altar). **An offence**: the strain raised by the gravest offence's
+`strain` (`Offence`'s order: strain, then least) through `raise_strain`, then
+`divine_wrath(Trigger::Offence, the "offended" line, its least)`; nothing bought, nothing eased,
+no other line. **Else** the worth summed as `SacrificeRules::worth` (hundredths of a gold coin: a
+`coins` coin at its rate, rounded down per stack, a corpse `corpse` gold × its creature's
+`level`, anything else `Stack::value` × 100; a creature `living_worth`, `living` gold × its
+type's `level`) times the row's percent, and
 `SacrificeRules::piety` (a point per `gold`, rounded down, at most `normal`) added through
 `please_god` (so stopped at the range and a band crossed says its note); the strain eased by
 `eased` (`ease` percent of the nominal gain, even where the range stopped it) through
@@ -192,7 +210,10 @@ identified. `Stack::value` prices a copper coin at 0 (its object's `value`: junk
 
 Pray's description beside an altar of the player's side ends with `offerings_here` in place of
 `near` and `worship_here` while the pile as the player knows it (`PerceptionView::objects`)
-holds something wanted (`offerings_lie`, the quests read from the perception's `quests`).
+holds something wanted or offensive, or an ally of theirs they see on the altar (not a summoned
+one, `PerceptionView::altar_ally`) is wanted or offensive (`offerings_lie`, the quests read from
+the perception's `quests`). A helpless foe there is not told: whether it sleeps is not always
+known. An offence reads as an offering: the creed and the wiki say what offends.
 
 ## Communion with the dark
 
@@ -263,7 +284,8 @@ row anchors as `prayer-ID` (`text::Term::PrayerUse`). The worked example "a prie
 prayers" is `xtask/src/wiki/examples.rs::prayer_a_priests_first_prayers`. Worship's numbers
 are `wiki/src/piety.md`'s `piety-worship` (`xtask/src/wiki/piety.rs::piety_worship`), its
 example "a warrior who worships" `examples.rs::piety_a_warrior_who_worships`. The offerings are
-`wiki/src/altars-forges-springs.md`'s `offerings` (every god's merged rows by share) and
+`wiki/src/altars-forges-springs.md`'s `offerings` (every god's merged rows by share), `offences`
+(every god's merged offences, strain and least wrath), and
 `offerings-rates` (`[sacrifice]`), from `xtask/src/wiki/offerings.rs`, its example "a dwarf's
 offering" `examples.rs::altars_a_dwarfs_offering`. The balance probe
 leaves the prayer out: it has no roll, and it follows the standing, not the level.
@@ -301,7 +323,14 @@ shop's 0), the offering before an ailment and the worship, a class row at a stac
 faith's row over its side's, unwanted things left (only them: the worship), a unique and a
 quest's object never taken, the strain eased and stopped at 0, piety at 1000, an Unheard god
 taking it, nothing at the other side's or an old altar, the Big Ones at both, Pray's
-`offerings_here`, save. `world/faith/altar_tests.rs`: the half price at an altar of one's
+`offerings_here`, save. `world/faith/sacrifice_living_tests.rs`: a corpse by its creature's
+level and a faith's 0 over its side's; an ally slain with no corpse, the kill the player's, what
+it carried left; a sleeping foe taken, an awake one not; the summoned, the unique, and the
+Light's god leaving a creature be; an offence spoiling the offering, its strain once (the
+gravest), one wrath roll; the tier by the strain and never below `least_wrath`; a living spider
+at the Weaver's; Pray's clause for an offence and an ally. `content/offering.rs`: rows merged,
+corpses and the living by their tags, bad rows refused (the living off the wicked side too).
+`world/faith/altar_tests.rs`: the half price at an altar of one's
 side, a home altar too. `content/prayer.rs`: every number of the file, the price's least or
 percent, the tiers by strain, every wrath row loaded and none touching an altar, a bad file and
 a bad wrath table refused, the rite's standing (`[rite]`, answered where a prayer is),

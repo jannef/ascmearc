@@ -2,12 +2,14 @@
 //! every move stops at, the seven bands that are the seven standings, and the base deed tables
 //! of each side; a faith's own deeds live in its file (`[faith.piety]`, `content/faith.rs`) and
 //! are merged over its side's base here, once, per faith ([`PietyRules::table`]); so are the
-//! offerings each god takes (`offerings`, [`Offerings`]; the sacrifice, `[sacrifice]`,
-//! [`SacrificeRules`], `world/faith/sacrifice.rs`).
+//! offerings each god takes and the offences it will not bear (`offerings`, `offences`,
+//! `content/offering.rs`; the sacrifice, `[sacrifice]`, [`SacrificeRules`],
+//! `world/faith/sacrifice.rs`).
 //!
 //! Optional: without the file no god has an opinion and every standing is heard.
 
-use super::{Content, ContentError, FaithDef, FaithId, ItemClassId, ObjectId, StatusId};
+use super::offering::{self, OffenceRow, Offences, OfferingRow, Offerings};
+use super::{Content, ContentError, CreatureId, FaithDef, FaithId, ObjectId, StatusId};
 use crate::alignment::Alignment;
 use crate::content::Standing;
 use crate::piety::{Deed, LIMIT, Piety};
@@ -27,7 +29,7 @@ pub struct KillTable {
 
 /// A table of deeds: a side's base (`[side.good]`, `[side.evil]`) or a faith's own
 /// (`[faith.piety]`), whose same key replaces the base's worth (`0` cancels it); and the
-/// offerings it takes, merged the same way.
+/// offerings it takes and the offences it will not bear, merged the same way.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DeedTable {
@@ -37,49 +39,8 @@ pub struct DeedTable {
     pub kills: KillTable,
     #[serde(default)]
     pub offerings: Vec<OfferingRow>,
-}
-
-/// One row of what a god takes as an offering (`offerings = [{ class = "coins" }, ...]`), by one
-/// key: an item class (`class`, never a corpse) or one object (`object`, over its class's row).
-/// `worth` is the percent of a thing's worth in gold it counts for (100 if not said); a faith's
-/// row replaces its side's of the same key, and 0 cancels it.
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct OfferingRow {
     #[serde(default)]
-    pub class: Option<String>,
-    #[serde(default)]
-    pub object: Option<String>,
-    #[serde(default = "whole")]
-    pub worth: u16,
-}
-
-fn whole() -> u16 {
-    100
-}
-
-/// What one god takes, its side's rows and its own merged: the percent of its worth each item
-/// class and each object counts for.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct Offerings {
-    pub classes: BTreeMap<ItemClassId, u16>,
-    pub objects: BTreeMap<ObjectId, u16>,
-}
-
-impl Offerings {
-    /// The percent of its worth `stack` counts for, if the god takes it: its object's row, else
-    /// its class's (a corpse never by its class). Uniques and quest things are the sacrifice's to
-    /// leave (`world/faith/sacrifice.rs`).
-    pub fn worth(&self, content: &Content, stack: &crate::object::Stack) -> Option<u16> {
-        if let Some(&w) = self.objects.get(&stack.object) {
-            return Some(w);
-        }
-        let def = content.object(stack.object);
-        if def.corpse.is_some() {
-            return None;
-        }
-        self.classes.get(&def.class).copied()
-    }
+    pub offences: Vec<OffenceRow>,
 }
 
 /// A faith's own words for its standings (`[faith.piety.words]`), each optional: said when its
@@ -130,6 +91,8 @@ pub struct FaithPiety {
     #[serde(default)]
     pub offerings: Vec<OfferingRow>,
     #[serde(default)]
+    pub offences: Vec<OffenceRow>,
+    #[serde(default)]
     pub words: PietyWords,
 }
 
@@ -142,6 +105,8 @@ pub struct FaithTable {
     pub statuses: BTreeMap<StatusId, i32>,
     /// What it takes as an offering.
     pub offerings: Offerings,
+    /// What offends it on its altar.
+    pub offences: Offences,
 }
 
 impl FaithTable {
@@ -186,6 +151,8 @@ struct SacrificeSpec {
     gold: u32,
     ease: u16,
     great: i32,
+    corpse: u32,
+    living: u32,
     #[serde(default)]
     coins: BTreeMap<String, u32>,
 }
@@ -200,6 +167,10 @@ pub struct SacrificeRules {
     pub ease: u16,
     /// The piety from which an offering is taken gladly (the `sacrifice_great` line).
     pub great: i32,
+    /// A corpse's worth, in gold for each level of its creature.
+    pub corpse: u32,
+    /// A living creature's worth, in gold for each level of its type.
+    pub living: u32,
     /// Coins that are not gold, by object: how many of them are worth one gold coin. Any other
     /// thing counts its [`crate::object::Stack::value`].
     pub coins: BTreeMap<ObjectId, u32>,
@@ -207,12 +178,23 @@ pub struct SacrificeRules {
 
 impl SacrificeRules {
     /// What `stack` is worth, in hundredths of a gold coin: a coin of [`SacrificeRules::coins`]
-    /// at its rate (rounded down), anything else at its value (magic not counted).
+    /// at its rate (rounded down), a corpse at [`SacrificeRules::corpse`] gold a level of its
+    /// creature, anything else at its value (magic not counted).
     pub fn worth(&self, content: &Content, stack: &crate::object::Stack) -> u64 {
+        if let Some(creature) = content.object(stack.object).corpse {
+            let level = u64::from(content.creature(creature).level);
+            return u64::from(stack.count) * u64::from(self.corpse) * level * 100;
+        }
         match self.coins.get(&stack.object) {
             Some(&per) => u64::from(stack.count) * 100 / u64::from(per.max(1)),
             None => stack.value(content) * 100,
         }
+    }
+
+    /// What a living creature of type `creature` is worth, in hundredths of a gold coin:
+    /// [`SacrificeRules::living`] gold a level of its type.
+    pub fn living_worth(&self, content: &Content, creature: CreatureId) -> u64 {
+        u64::from(self.living) * u64::from(content.creature(creature).level) * 100
     }
 
     /// The piety an offering buys whose things' worths ([`SacrificeRules::worth`]), each times
@@ -341,10 +323,12 @@ impl PietyRules {
 }
 
 /// Checks a table's numbers and names: every worth on the scale, every tag one some creature
-/// carries, every status known.
+/// carries, every status known; its offerings and offences (`content/offering.rs`), the living
+/// taken only on `side` evil.
 fn check_table(
     content: &Content,
     table: &DeedTable,
+    side: Option<Alignment>,
     err: &dyn Fn(String) -> ContentError,
 ) -> Result<(), ContentError> {
     let worths = (table.deeds.values())
@@ -363,48 +347,9 @@ fn check_table(
             return Err(err(format!("kills: unknown status `{status}`")));
         }
     }
-    for row in &table.offerings {
-        offering_key(content, row).map_err(|m| err(format!("offerings: {m}")))?;
-        if row.worth > 1000 {
-            return Err(err("offerings: every `worth` is 0 to 1000".into()));
-        }
-    }
+    let living = side == Some(Alignment::Evil);
+    offering::check(content, &table.offerings, &table.offences, living).map_err(err)?;
     Ok(())
-}
-
-/// What an offering row names: its class or its object.
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum OfferingKey {
-    Class(ItemClassId),
-    Object(ObjectId),
-}
-
-/// The key of `row`: exactly one of `class` and `object`, known.
-fn offering_key(content: &Content, row: &OfferingRow) -> Result<OfferingKey, String> {
-    match (&row.class, &row.object) {
-        (Some(class), None) => (content.item_class_id(class))
-            .map(OfferingKey::Class)
-            .ok_or_else(|| format!("unknown item class `{class}`")),
-        (None, Some(object)) => (content.object_id(object))
-            .map(OfferingKey::Object)
-            .ok_or_else(|| format!("unknown object `{object}`")),
-        _ => Err("a row names one `class` or one `object`".into()),
-    }
-}
-
-/// The offerings of `rows`, a later row over an earlier one of the same key, 0 cancelling it.
-fn offerings(content: &Content, rows: &[OfferingRow]) -> Offerings {
-    let mut out = Offerings::default();
-    for row in rows {
-        match (offering_key(content, row), row.worth) {
-            (Ok(OfferingKey::Class(c)), 0) => _ = out.classes.remove(&c),
-            (Ok(OfferingKey::Class(c)), w) => _ = out.classes.insert(c, w),
-            (Ok(OfferingKey::Object(o)), 0) => _ = out.objects.remove(&o),
-            (Ok(OfferingKey::Object(o)), w) => _ = out.objects.insert(o, w),
-            (Err(_), _) => {}
-        }
-    }
-    out
 }
 
 /// `[sacrifice]` checked: a gold to a point at least, `great` within the range, each coin
@@ -436,6 +381,8 @@ fn sacrifice_rules(
         gold: spec.gold,
         ease: spec.ease,
         great: spec.great,
+        corpse: spec.corpse,
+        living: spec.living,
         coins,
     })
 }
@@ -460,11 +407,14 @@ fn merge(content: &Content, rules: &PietyRules, def: &FaithDef) -> Option<FaithT
         .collect();
     let mut rows = base.map(|b| b.offerings.clone()).unwrap_or_default();
     rows.extend(own.offerings);
+    let mut offences = base.map(|b| b.offences.clone()).unwrap_or_default();
+    offences.extend(own.offences);
     Some(FaithTable {
         deeds,
         tags,
         statuses,
-        offerings: offerings(content, &rows),
+        offerings: offering::offerings(content, &rows),
+        offences: offering::offences(content, &offences),
     })
 }
 
@@ -536,8 +486,12 @@ impl super::RulesFile for PietyRules {
             .map(|s| sacrifice_rules(content, s, p.normal))
             .transpose()
             .map_err(err)?;
-        check_table(content, &p.side.good, &|m| err(format!("[side.good]: {m}")))?;
-        check_table(content, &p.side.evil, &|m| err(format!("[side.evil]: {m}")))?;
+        check_table(content, &p.side.good, Some(Alignment::Good), &|m| {
+            err(format!("[side.good]: {m}"))
+        })?;
+        check_table(content, &p.side.evil, Some(Alignment::Evil), &|m| {
+            err(format!("[side.evil]: {m}"))
+        })?;
         let bands = (p.band.into_iter().zip(ORDER))
             .map(|(b, standing)| PietyBand {
                 standing,
@@ -566,8 +520,9 @@ impl super::RulesFile for PietyRules {
                     deeds: own.deeds.clone(),
                     kills: own.kills.clone(),
                     offerings: own.offerings.clone(),
+                    offences: own.offences.clone(),
                 };
-                check_table(content, &table, &err)?;
+                check_table(content, &table, def.side, &err)?;
             }
         }
         rules.tables = (content.faiths().list())
@@ -699,17 +654,29 @@ mod tests {
         assert!(parse(&edited("great = 50\n", "great = 1001\n")).is_err());
         assert!(parse(&edited("copper_coin = 10", "long_sword = 10")).is_err());
         assert!(parse(&edited("copper_coin = 10", "copper_coin = 0")).is_err());
-        let row = "offerings = [{ class = \"coins\" }]\n\n[side.evil]";
+        // ... and the living taken on the goodly side, an offence of no strain scale.
+        let row = "offerings = [{ class = \"coins\" }]\noffences";
         for bad in [
             "{ worth = 100 }",
             "{ class = \"coins\", object = \"gold_coin\" }",
             "{ class = \"unicorns\" }",
             "{ object = \"unicorn\" }",
             "{ class = \"coins\", worth = 1001 }",
+            "{ corpse = \"unicorn\" }",
+            "{ living = \"any\" }",
         ] {
-            let text = edited(row, &format!("offerings = [{bad}]\n\n[side.evil]"));
+            let text = edited(row, &format!("offerings = [{bad}]\noffences"));
             assert!(parse(&text).is_err(), "{bad}");
         }
+        let good = "offences = [{ corpse = \"sapient\", strain = 200 }]";
+        assert!(
+            parse(&edited(
+                good,
+                "offences = [{ corpse = \"sapient\", strain = 1001 }]"
+            ))
+            .is_err()
+        );
+        assert!(parse(&edited(good, "offences = [{ corpse = \"sapient\" }]")).is_err());
         // An unaligned base.
         assert!(
             parse(&edited(
@@ -794,44 +761,5 @@ mod tests {
         assert_eq!(takes("big_ones", "coins"), Some(100));
         assert_eq!(takes("big_ones", "food"), Some(100));
         assert_eq!(takes("big_ones", "gems"), None);
-        // A row of 0 cancels; an object's row is over its class's; a corpse is never food.
-        let rows = [
-            OfferingRow {
-                class: Some("coins".into()),
-                object: None,
-                worth: 100,
-            },
-            OfferingRow {
-                class: Some("food".into()),
-                object: None,
-                worth: 100,
-            },
-            OfferingRow {
-                class: Some("coins".into()),
-                object: None,
-                worth: 0,
-            },
-            OfferingRow {
-                class: None,
-                object: Some("gold_coin".into()),
-                worth: 300,
-            },
-        ];
-        let merged = offerings(&content, &rows);
-        assert!(!merged.classes.contains_key(&class("coins")));
-        let stack = |o: &str, n| crate::object::Stack::new(content.object_id(o).expect(o), n);
-        assert_eq!(merged.worth(&content, &stack("gold_coin", 1)), Some(300));
-        assert_eq!(merged.worth(&content, &stack("copper_coin", 1)), None);
-        assert_eq!(merged.worth(&content, &stack("apple", 1)), Some(100));
-        let corpse = content.object_id("kobold_corpse").expect("a corpse");
-        assert_eq!(
-            content.object(corpse).class,
-            class("food"),
-            "a corpse is food"
-        );
-        assert_eq!(
-            merged.worth(&content, &crate::object::Stack::new(corpse, 1)),
-            None
-        );
     }
 }

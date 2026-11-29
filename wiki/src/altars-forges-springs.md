@@ -79,8 +79,8 @@ unique, and anything a quest asks for: no god takes those. If nothing on the alt
 the prayer or the worship goes ahead and nothing is touched.
 
 The offering counts for what its things are worth in gold, as a shop values them before its
-markup. Magic adds nothing, and nothing is identified by the taking. Each thing counts for a share
-of its worth, by what your god thinks of it:
+markup. Magic adds nothing, and nothing is identified by the taking. A corpse counts by its
+creature's level. Each thing counts for a share of its worth, by what your god thinks of it:
 
 {{#include generated/offerings.md}}
 
@@ -96,6 +96,34 @@ of a prayer. It costs nothing, adds no [strain](prayer.md#strain), and never bri
 > **Example: a dwarf's offering.** A dwarf of the Spark lays a long sword, 300 copper coins, and
 > a ring on a hallowed altar. The Spark takes the sword, worth 80 gold, and the coins, worth 30.
 > The 110 gold buys 11 piety and eases 11 strain. The ring lies untouched.
+
+#### The living
+
+Some dark gods take the living too (the table above names them). The creature must stand on
+the altar while you pray beside it, and it must be your ally, or helpless: asleep, stunned, or
+held where it stands. You slay it there by your own hand. It counts as any kill you make: you
+get its experience, and your god and your [alignment](alignment.md#what-moves-you) judge it as
+any kill. It leaves no corpse, and what it carried falls on the altar, outside this offering.
+
+A summoned creature is worth nothing, and no god takes it. No god takes a unique creature, a
+named one, or one you escort for a quest. A god that takes no living thing leaves a creature on
+its altar alone.
+
+> **Example: the Howl's due.** A warrior of the Howl finds a kobold asleep on an unholy altar
+> and prays beside it. A kobold is level 2, so it is worth 60 gold alive. The Howl counts the
+> living at 150 %: 90 gold, which buys 9 piety.
+
+#### Offences
+
+Some things insult a god. If anything on the altar does, the whole offering is spoiled: the god
+takes everything it wanted and everything that offends it, gives no piety for any of it, and
+eases no strain. Its [strain](prayer.md#strain) rises by the gravest offence, once, and its
+[divine wrath](prayer.md#divine-wrath) falls on you once, by the strain it now finds. Pray in the
+menu still says "Offerings lie on the altar.": it does not warn you. What offends each god:
+
+{{#include generated/offences.md}}
+
+A slain spider still counts as a kill against the Weaver, as anywhere.
 
 The Big Ones take their offerings at any living altar, hallowed or unhallowed. They have no side,
 so they take only their own: coins and food. Nothing is taken at the other kind's altar or an

@@ -120,8 +120,9 @@ a record, living or spent (`World::prayer_altar`); anywhere else it is the praye
 
 Before any living altar's prayer: `living_refusal` (no faith, `Unavailable::Faithless`; a faith
 that `answers = false`, `Unanswered`; a status that blocks casting). At `Own` and `Plain`,
-first, while something the god takes lies on the altar's cell, the prayer is a **sacrifice**
-(`world/faith/sacrifice.rs`, `docs/dev/prayer.md` "Sacrifice"; K2 of
+first, while something the god takes or is offended by lies on the altar's cell (or, for a dark
+god that takes the living, stands on it: an ally or a helpless creature), the prayer is a
+**sacrifice** (`world/faith/sacrifice.rs`, `docs/dev/prayer.md` "Sacrifice"; K2 and K3 of
 `docs/design/sacrifice.md`): at any standing, whatever ails the player. Heresy and the gamble
 touch nothing on the altar. Then, with nothing among the uses held to answer (`World::prayer_problems` over `held_prayer`, the
 band of favour of the player's standing, held wherever the player is heard, so the Big Ones

@@ -191,6 +191,7 @@ fn the_prayers_words_read_as_the_data_writes_them() {
             words.sacrifice_great
         );
         assert_eq!(said(prayer_words(face, "spurned")), words.spurned);
+        assert_eq!(said(prayer_words(face, "offended")), words.offended);
         assert_eq!(
             said(prayer_words(face, "offerings_here")),
             words.offerings_here

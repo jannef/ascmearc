@@ -5,6 +5,7 @@ altar_fire_harmless = { text = "Alttarin tuli huuhtoo ylitsesi vahingoittamatta.
 altar_fire_hits = { text = "Alttarin tuli {verb:bare} {who:counted_par}.", of = "37789a" }
 altar_fire_hits_you = { text = "Alttarin tuli {verb:bare} sinua.", of = "58e8ae" }
 altar_gutters = { text = "Alttarin hehku lepattaa ja sammuu.", of = "3ec4df" }
+altar_slay = { text = "Surmaat {who:acc} alttarilla.", of = "e18325" }
 altar_spent = { text = "Mikä täällä kuunteli, on lakannut kuuntelemasta.", of = "3570a9" }
 bear_the_mark = { text = "Kannat merkkiä {talent:bare}.", of = "f0e96a" }
 blow_meets_glass = { text = "Iskusi osuu vain lasiin.", of = "98fec5" }

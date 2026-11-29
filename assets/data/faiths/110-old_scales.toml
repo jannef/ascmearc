@@ -16,7 +16,8 @@ stranger = "Something scaled stirs here, and hisses you away."
 [faith.piety]
 deeds = { rigged = 3 }
 kills = { tags = { dragon = -300 } }
-offerings = [{ class = "gems", worth = 150 }]
+offerings = [{ class = "gems", worth = 150 }, { living = "any" }]
+offences = [{ corpse = "dragon", strain = 500, least_wrath = "moderate" }]
 
 [faith.piety.words]
 favoured = "The Old Scales are pleased with you."

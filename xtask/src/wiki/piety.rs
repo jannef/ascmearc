@@ -191,6 +191,7 @@ pub(super) fn piety_kills(content: &Content) -> String {
                 deeds: Default::default(),
                 kills: own.kills.clone(),
                 offerings: Vec::new(),
+                offences: Vec::new(),
             };
             rows(&faith_name(content, id), &table);
         }

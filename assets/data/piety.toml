@@ -33,18 +33,30 @@ daily = 1
 
 # Sacrifice (world/faith/sacrifice.rs, the design docs/design/sacrifice.md §2.2): a prayer at a
 # living altar of the player's side (any living altar for a faith of no side) while anything on
-# the altar's cell is wanted by their god comes before the prayer and the worship. Each thing
-# their god takes (its `offerings` rows: its side's base below with its own over it, faiths/) is
-# consumed; everything else, and always a unique or a thing a quest asks for, is left lying. The
-# offering is worth what its things are worth in gold (`Stack::value`: magic not counted; a coin
-# of `coins` at that many to a gold coin), each times its row's `worth` percent; it buys a point
-# of piety per `gold` (rounded down, never past `normal`) and eases the prayer strain by `ease`
-# percent of that (never below 0). From `great` piety up it is taken gladly (prayer.toml's
-# `sacrifice_great`). It takes a prayer's time; no price, no strain added, no wrath.
+# the altar's cell is wanted by their god, or offends it, comes before the prayer and the worship.
+# Each thing their god takes (its `offerings` rows: its side's base below with its own over it,
+# faiths/) is consumed; everything else, and always a unique or a thing a quest asks for, is left
+# lying. For a god that takes the living (a `living` row: the wicked side's gods only), so is the
+# creature standing on the altar, if it is the player's ally or helpless (asleep, held, stunned):
+# it dies by the player's hand, a kill like any other, and leaves no corpse; a summoned one, a
+# unique, a named one, and one a quest escorts are never taken. The offering is worth what its
+# things are worth in gold (`Stack::value`: magic not counted; a coin of `coins` at that many to a
+# gold coin; a corpse `corpse` gold a level of its creature, a living one `living`), each times
+# its row's `worth` percent; it buys a point of piety per `gold` (rounded down, never past
+# `normal`) and eases the prayer strain by `ease` percent of that (never below 0). From `great`
+# piety up it is taken gladly (prayer.toml's `sacrifice_great`). It takes a prayer's time; no
+# price, no strain added, no wrath.
+#
+# An offence (an `offences` row) spoils it all: whatever is wanted or offends is consumed (the
+# living killed) and buys nothing; the strain rises by the gravest offence's `strain`, and divine
+# wrath falls once, its tier by the strain (prayer.toml's `[wrath]`), never below the offence's
+# `least_wrath`.
 [sacrifice]
 gold = 10
 ease = 100
 great = 50
+corpse = 10
+living = 30
 coins = { copper_coin = 10 }
 
 # The bands, best first: exactly the seven standings. A score of 0 or more is answered (`heard`
@@ -108,14 +120,19 @@ fall = "You feel your god turn from you."
 # replaces a base worth by naming the same key (0 cancels it). `kills.tags`: each tag the victim
 # carries adds its worth; `kills.while`: a hostile kill made under the status adds its worth.
 # `offerings`: what every god of the side takes on its altar (`[sacrifice]` above), each row by
-# `class` (an item class, item_classes.toml; never a corpse) or `object`, at `worth` percent (100
-# if not said); a faith's row of the same key replaces it (0 cancels it), and an object's row is
-# over its class's.
+# `class` (an item class, item_classes.toml; never a corpse), `object`, `corpse` (a creature tag,
+# or "any"), or `living` (the same), at `worth` percent (100 if not said); a faith's row of the
+# same key replaces it (0 cancels it), an object's row is over its class's, and a creature
+# matched by several of its tags counts the greatest. `offences`: what offends every god of the
+# side, by the same keys, with the `strain` it adds (0 cancels) and `least_wrath` ("minor",
+# "moderate", "great"; "minor" if not said).
 [side.good]
 deeds = { consecrate = 8, dedicated_holy = 8, quest_good = 6, make_peace = 3, pay_debt = 1, kill_peaceful = -10, theft = -5, attack_shopkeeper = -8, eat_kin = -25, eat_sapient = -12, eat_profane = -40, summon_fiend = -25, craving_threshold = -12, craving_gift = -25, consume_crystal = -3, quest_evil = -8, dedicated_dark = -5, desecrate = -5 }
 kills = { tags = { undead = 1, fiend = 2 } }
 offerings = [{ class = "coins" }]
+offences = [{ corpse = "sapient", strain = 200 }]
 
 [side.evil]
 deeds = { quest_evil = 5, twist_passed = 3, dedicated_dark = 8, desecrate = 8, consecrate = -5, dedicated_holy = -5, quest_good = -3, make_peace = -3 }
-offerings = [{ class = "coins" }]
+offerings = [{ class = "coins" }, { corpse = "sapient" }]
+offences = [{ object = "holy_water", strain = 100 }]
