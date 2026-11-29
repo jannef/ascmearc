@@ -82,7 +82,6 @@ fn world(stack: Option<Stack>, strain: Option<u16>) -> World {
     w.state.progress.prayer = strain.map(|value| Strain {
         value,
         at,
-        locked: false,
         pace: None,
     });
     w

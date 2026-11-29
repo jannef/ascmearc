@@ -452,8 +452,8 @@ pub fn lacking(id: &str) -> String {
     format!("resources:resource.{id}.lacking")
 }
 
-/// The prayer's words for `face` (`prayer.toml`'s `[words]`), `field` one of `pray`, `fizzle`,
-/// and `nothing`: `prayer:words.<face>.<field>` (L4d, #1915).
+/// The prayer's words for `face` (`prayer.toml`'s `[words]`), `field` one of `pray`, `nothing`,
+/// `unheard`, `stranger`, `weary`, and `tired`: `prayer:words.<face>.<field>` (L4d, #1915).
 pub fn prayer_words(face: super::Face, field: &str) -> String {
     format!("prayer:words.{}.{field}", face.id())
 }
@@ -507,10 +507,11 @@ fn class_lines(content: &Content, add: &mut impl FnMut(String, &str)) {
         for face in [super::Face::Holy, super::Face::Dark] {
             let words = rules.words(face);
             add(prayer_words(face, "pray"), &words.pray);
-            add(prayer_words(face, "fizzle"), &words.fizzle);
             add(prayer_words(face, "nothing"), &words.nothing);
             add(prayer_words(face, "unheard"), &words.unheard);
             add(prayer_words(face, "stranger"), &words.stranger);
+            add(prayer_words(face, "weary"), &words.weary);
+            add(prayer_words(face, "tired"), &words.tired);
         }
         for def in &rules.uses {
             for face in [super::Face::Holy, super::Face::Dark] {

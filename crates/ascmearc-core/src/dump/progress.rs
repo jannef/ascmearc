@@ -144,17 +144,17 @@ pub(super) fn progress_rows(world: &World) -> Vec<String> {
             laws.summoned()
         ));
     }
-    // The prayer's strain (hidden in the game), its face, the faith professed, how its god
-    // hears the player, and what it answers.
+    // The prayer's strain (hidden in the game) and whether the god is tired of it, its face, the
+    // faith professed, where its god stands toward the player, and what it answers.
     if let Some(prayer) = world.prayer_state() {
-        let locked = if prayer.locked { " (locked)" } else { "" };
+        let tired = if prayer.tired { " (tired)" } else { "" };
         let uses: Vec<&str> = prayer.uses.iter().map(|u| u.id()).collect();
         let answers = prayer.answers.map_or("all".to_string(), |n| n.to_string());
         let faith = (world.state().player().faith).map_or(String::new(), |f| {
             format!(", faith {}", world.content().faith(f).id)
         });
         rows.push(format!(
-            "prayer strain {}{locked}, face {}{faith}, {}, answers {answers}, uses {}",
+            "prayer strain {}{tired}, face {}{faith}, {}, answers {answers}, uses {}",
             prayer.strain,
             prayer.face.id(),
             prayer.standing.id(),

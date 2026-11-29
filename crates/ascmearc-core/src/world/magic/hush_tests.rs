@@ -118,7 +118,6 @@ fn worn_the_strain_passes_twice_as_fast() {
         w.state.progress.prayer = Some(Strain {
             value: 100,
             at,
-            locked: false,
             pace: None,
         });
         run(&mut w, "wait");
@@ -147,7 +146,6 @@ fn worn_the_strain_passes_twice_as_fast() {
     w.state.progress.prayer = Some(Strain {
         value: 100,
         at,
-        locked: false,
         pace: None,
     });
     run(&mut w, "wait");

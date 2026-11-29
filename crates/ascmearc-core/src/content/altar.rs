@@ -52,9 +52,8 @@ impl Altar {
 /// What a prayer at an altar is, by the praying faith's side and the altar's (the design's §7).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Relation {
-    /// Their own church's home altar: the prayer at the `home` strain.
-    Home,
-    /// An altar of their faith's side: the prayer at the `own` strain.
+    /// An altar of their faith's side (their church's home altar too): the prayer at the
+    /// place's share of the price (`prayer.toml`'s `[place] own`).
     Own,
     /// An altar of another side, by its custom toward strangers.
     Stranger(Stranger),
@@ -285,16 +284,13 @@ impl Content {
 
     /// What a prayer of a faithful of `faith` (`None`: the faithless) is at `altar` (the
     /// design's §7, `world/faith/altar.rs`): an altar of their faith's side is their own (their
-    /// church's home altar the more so); an old one is the gamble; any other is a stranger's, by
+    /// church's home altar no more than any other); an old one is the gamble; any other is a stranger's, by
     /// the custom of the church it is named for, else of its kind, and an unnamed one always
     /// hears a faith that listens only at altars (the Big Ones: nobody else is nearer).
     pub fn altar_relation(&self, faith: Option<FaithId>, altar: &Altar) -> Relation {
         let def = faith.map(|f| self.faith(f));
         if def.is_some_and(|d| d.side == Some(altar.side)) {
-            return match altar.home && altar.faith == faith {
-                true => Relation::Home,
-                false => Relation::Own,
-            };
+            return Relation::Own;
         }
         if altar.side == Alignment::Neutral {
             return Relation::Gamble;
@@ -306,14 +302,11 @@ impl Content {
         })
     }
 
-    /// The percent of the strain a prayer of `faith`'s adds at an altar it is `relation` to: its
-    /// own `altar` strain, else `prayer.toml`'s `[altar]`; 100 at any other altar.
-    pub fn altar_strain(&self, faith: FaithId, relation: Relation) -> u16 {
-        let rules = self.prayer().map(|r| r.altar).unwrap_or_default();
-        let strain = self.faith(faith).altar.unwrap_or(rules);
+    /// The percent of the price a prayer pays at an altar it is `relation` to: `prayer.toml`'s
+    /// `[place] own` at its own side's, 100 at any other.
+    pub fn altar_price(&self, relation: Relation) -> u16 {
         match relation {
-            Relation::Home => strain.home,
-            Relation::Own => strain.own,
+            Relation::Own => self.prayer().map(|r| r.place).unwrap_or_default().own,
             Relation::Stranger(_) | Relation::Gamble => 100,
         }
     }

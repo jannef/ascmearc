@@ -1,22 +1,32 @@
-# The prayer (docs/dev/prayer.md, the design docs/design/prayer.md §4, §5): the strain, the
-# laity's prayer, the hearing, the faces' words, the uses in their priority order. Every number is
-# hidden in the game and stated in the wiki. Who answers is the player's faith's face
-# (data/faiths/), and a faith may say any of the words below its own way.
+# The prayer (docs/dev/prayer.md, the design docs/design/prayer-streamlined.md §2.2, §2.5): the
+# price, the strain, the god's patience and its wrath, the laity's prayer, the faces' words, the
+# uses in their priority order. Every number is hidden in the game and stated in the wiki. Who
+# answers is the player's faith's face (data/faiths/), and a faith may say any of the words below
+# its own way.
 #
-# Every attempt, answered or not, adds its strain: the lowest of the laity's and the prayer
-# talents' held (`strain` here when none says), times the hearing's percent; a point passes every
-# `decay`. A prayer fizzles
-# by chance, `fizzle_per_100` percent for every 100 points of strain it finds (100 % at most);
-# a fizzle locks the prayer, and every prayer fizzles until the strain has passed to 0. A prayer
-# with nothing to answer is refused and costs nothing.
+# A prayer is answered while the player's piety with their god is 0 or more (the standing `heard`
+# or better, piety.toml); below it the god is silent (the `unheard` line, a cast's time, nothing
+# taken). An answered prayer costs piety: `price.least`, or `price.percent` of the piety it finds,
+# whichever is more (rounded down), taken whole even when it takes the score below 0; at a living
+# altar of the player's side (or in an unholy place, for one who communes with the dark) only the
+# `[place] own` percent of it (rounded up). A prayer with nothing to answer is refused and costs
+# nothing.
 #
-# `[words]`: `pray`, `fizzle`, `nothing`, `unheard`, and `stranger`, what an altar of another side
-# says to a prayer it does not hear (or before its bane), in the altar's face. The words (`[words]` and each use's `holy` and `dark`) are lines of data, said by their keys
-# (`prayer:words.<face>.<field>`, `prayer:use.<id>.<face>`; docs/dev/localization.md "Lines of
-# data"): plain text, naming no role.
-strain = 100           # added by an attempt when neither the laity's nor a talent's strain says
-decay = "1m"           # a point of strain gone every this long
-fizzle_per_100 = 10    # percent chance a prayer fizzles per 100 points of strain
+# Every answered prayer adds `strain`, and a point passes every `decay`. A prayer that finds the
+# strain above `patience` asks too much: it is answered at its usual price, adds its strain, and
+# then the god's wrath falls (data/outcomes/divine_wrath.toml), its tier by the strain after the
+# prayer (`[wrath]`: from `moderate` moderate, from `great` great, minor below).
+#
+# `[words]`: `pray`, `nothing`, `unheard`, `stranger` (what an altar of another side says to a
+# prayer it does not hear, or before its bane, in the altar's face), `weary` (said before the
+# wrath of a prayer that asked too much), and `tired` (Pray's clause while the strain is above the
+# patience). The words (`[words]` and each use's `holy` and `dark`) are lines of data, said by
+# their keys (`prayer:words.<face>.<field>`, `prayer:use.<id>.<face>`; docs/dev/localization.md
+# "Lines of data"): plain text, naming no role.
+strain = 100                         # added by every answered prayer
+decay = "5m"                         # a point of strain gone every this long
+patience = 200                       # a prayer finding more strain than this brings wrath
+price = { least = 50, percent = 5 }  # piety an answered prayer takes, whichever is more
 # What the release use ends: hexes, holds, and webs (status ids; never the diseases' status or a
 # status a resource brings, which last exactly while their disease or pool does).
 release = [
@@ -35,43 +45,32 @@ release = [
 ]
 
 # What everyone whose faith answers holds, a priest's talents or not: the uses (the union with the
-# talents'), the title for each face (a talent's tier is above it), and the strain an attempt
-# adds (the lowest held wins: the priest's Orison holds 100).
+# talents'), and the title for each face (a talent's tier is above it).
 [laity]
 uses = ["wounds"]
 title = { holy = "Bede", dark = "Mutter" }
-strain = 200
-description = "Pray to your god (a cast's time, no mana): your wounds may close. Pray too often and nothing answers a while."
+description = "Pray to your god (a cast's time, no mana): your wounds close. Each answer costs some of your god's regard, and a god asked too often answers with its wrath as well."
 
-# How a god hears the player, by its standing toward them (one place asks it, World::standing):
-# `strain` the percent of the strain a heard prayer adds; a row without it is not heard (the
-# faith's `unheard` words, a cast's time, no strain). The player's standing is the band of their
-# piety with their faith (piety.toml).
-[hearing]
-chosen = { strain = 50 }
-exalted = { strain = 50 }
-blessed = { strain = 50 }
-favoured = { strain = 50 }
-heard = { strain = 100 }
-unheard = {}
-shunned = {}
-
-# Praying at an altar of the player's faith's side (world/faith/altar.rs, the design §7.1): the
-# percent of the strain, times the hearing's, at their own church's home altar and at any other
-# altar of their side. A faith may set its own (`altar` in data/faiths/).
-[altar]
-home = 0
+# The percent of the price paid where the place is the player's god's: a living altar of their
+# side (their church's home altar or any other, world/faith/altar.rs).
+[place]
 own = 50
 
+# The wrath's tier by the strain after the prayer that brought it.
+[wrath]
+moderate = 401
+great = 601
+
 # The rite, Consecrate and Defile (world/classes/rite.rs, the design docs/design/defile.md §9):
-# `standing` the least standing with the player's god (a row of `[hearing]`) the rite is
-# answered at; below it, the faith's `unheard` words, a cast's time, no mana.
+# `standing` the least standing with the player's god (a band of piety.toml) the rite is
+# answered at; below it, the faith's `unheard` words, a cast's time, no mana. "heard" is where a
+# prayer is answered too (piety 0 or more).
 [rite]
 standing = "heard"
 
 [words]
-holy = { pray = "You kneel and pray.", fizzle = "You pray, but nothing answers.", nothing = "You have nothing to pray for.", unheard = "You pray, but nothing knows you.", stranger = "Nothing here knows you." }
-dark = { pray = "You whisper to the dark.", fizzle = "The dark is silent.", nothing = "You have nothing to ask of the dark.", unheard = "The dark does not know you.", stranger = "Something here notices you." }
+holy = { pray = "You kneel and pray.", nothing = "You have nothing to pray for.", unheard = "You pray, but nothing knows you.", stranger = "Nothing here knows you.", weary = "You have asked too much.", tired = "Your god has heard much from you of late." }
+dark = { pray = "You whisper to the dark.", nothing = "You have nothing to ask of the dark.", unheard = "The dark does not know you.", stranger = "Something here notices you.", weary = "The dark tires of your asking.", tired = "The dark has heard much from you of late." }
 
 # The order is the priority: the first that ails the priest is answered first. Each use at most once (one left out is never answered).
 # The dark powers answer with a twist (docs/dev/prayer.md "The dark face"): the diseases and the

@@ -239,6 +239,61 @@ message = { text = "Sinulta viedään jotakin.", of = "77c68b" }
 message = { text = "Tunnet itsesi vähäisemmäksi, iäksi.", of = "ec9cea" }
 otherwise = { text = "Jokin kurottaa sinua kohti eikä löydä tarpeeksi otettavaa.", of = "14c81f" }
 
+[divine_wrath.outcome.damned]
+message = { text = "Ilma täyttyy vastaavista äänistä.", of = "5533dd" }
+
+[divine_wrath.outcome.forsaken]
+message = { text = "Jumalasi viha on merkinnyt sinut.", of = "67fd28" }
+otherwise = { text = "Jokin merkitsee sinut ja huomaa merkin jo tehdyksi.", of = "6a7604" }
+
+[divine_wrath.outcome.hexed]
+message = { text = "Kirous laskeutuu raskaana päällesi.", of = "059261" }
+
+[divine_wrath.outcome.hungry]
+message = { text = "Vatsaasi aukeaa ammottava tyhjyys.", of = "ad60d7" }
+
+[divine_wrath.outcome.hunted]
+message = { text = "Jotakin lähetetään perääsi.", of = "7991d7" }
+
+[divine_wrath.outcome.ill_wished]
+message = { text = "Tunnet pahan tahdon laskeutuvan päällesi.", of = "2a1056" }
+
+[divine_wrath.outcome.muddled]
+message = { text = "Jokin kantamasi käy sinulle vieraaksi.", of = "cc6bbc" }
+otherwise = { text = "Ajatuksesi sekoavat hetkeksi.", of = "692081" }
+
+[divine_wrath.outcome.sapped]
+message = { text = "Mielesi himmenee kuin lamppu.", of = "2d38c8" }
+
+[divine_wrath.outcome.scorched]
+message = { text = "Tyhjästä noussut kuumuus kärventää sinua.", of = "3c2c8d" }
+
+[divine_wrath.outcome.sickened]
+message = { text = "Sinut lyödään taudilla.", of = "6720f2" }
+
+[divine_wrath.outcome.sluggish]
+message = { text = "Raajasi raskaantuvat epäsuosion alla.", of = "cc494a" }
+
+[divine_wrath.outcome.smitten]
+message = { text = "Tulta sataa päällesi ylhäältä!", of = "0fce87" }
+
+[divine_wrath.outcome.snuffed]
+message = { text = "Henkäys ylhäältä sammuttaa valosi.", of = "3dd282" }
+
+[divine_wrath.outcome.struck_down]
+message = { text = "Taivaat lyövät sinut maahan!", of = "427565" }
+
+[divine_wrath.outcome.tithe]
+message = { text = "Sinulta viedään jotakin kallisarvoista.", of = "276594" }
+otherwise = { text = "Tuntuu kuin käsi kulkisi reppusi yli löytämättä mitään ottamisen arvoista.", of = "3b9fe4" }
+
+[divine_wrath.outcome.unmade]
+message = { text = "Menneisyytesi revitään sinulta.", of = "ff9242" }
+otherwise = { text = "Jokin hapuilee menneisyyttäsi eikä löydä sitä.", of = "0480c2" }
+
+[divine_wrath.outcome.withered]
+message = { text = "Sinulta otetaan jotakin vihassa.", of = "e459a5" }
+
 [spring.outcome.clear_headed]
 message = { text = "Pääsi selkenee.", of = "4426be" }
 

@@ -176,7 +176,8 @@ fn the_prayers_words_read_as_the_data_writes_them() {
     for face in [Face::Holy, Face::Dark] {
         let words = rules.words(face);
         assert_eq!(said(prayer_words(face, "pray")), words.pray);
-        assert_eq!(said(prayer_words(face, "fizzle")), words.fizzle);
+        assert_eq!(said(prayer_words(face, "weary")), words.weary);
+        assert_eq!(said(prayer_words(face, "tired")), words.tired);
         assert_eq!(said(prayer_words(face, "nothing")), words.nothing);
         for def in &rules.uses {
             assert_eq!(said(prayer_use(def.id, face)), def.words.of(face));

@@ -1,20 +1,26 @@
 //! The prayer (`assets/data/prayer.toml`; `docs/dev/prayer.md`, the design
-//! `docs/design/prayer.md` §4, §5): the strain a prayer adds and how fast it passes, the chance a
-//! strained prayer fizzles, the statuses the release use ends, the laity's prayer, how a god's
-//! standing toward the player hears them (`[hearing]`), each face's words, and the uses in their
-//! priority order with their words.
+//! `docs/design/prayer-streamlined.md` §2.2, §2.5): the price an answered prayer takes of the
+//! player's piety and the place's share of it, the strain a prayer adds, how fast it passes, and
+//! the patience a god has before its wrath falls, the wrath's tiers by the strain, the statuses
+//! the release use ends, the laity's prayer, each face's words, and the uses in their priority
+//! order with their words.
 //!
-//! The rule itself lives in `world/faith/pray.rs`; which uses a player holds beyond the laity's,
-//! how many answers a prayer gives, and the titles are the prayer talents' (`FaithEffect::Prayer`).
-//! Who answers is the player's faith's face (`content/faith.rs`). The uses are a
-//! closed list in code ([`PrayerUse`]): the file gives each one's place in the order and its
-//! words, once each.
+//! The rule itself lives in `world/faith/pray.rs`, the wrath in `world/faith/wrath.rs` (its
+//! table, `data/outcomes/divine_wrath.toml`, is checked here: [`check_wrath`]); which uses a
+//! player holds beyond the laity's, how many answers a prayer gives, and the titles are the
+//! prayer talents' (`FaithEffect::Prayer`). Who answers is the player's faith's face
+//! (`content/faith.rs`). The uses are a closed list in code ([`PrayerUse`]): the file gives each
+//! one's place in the order and its words, once each.
 //!
 //! The file is optional: without it every prayer is refused, so fixtures load.
 
-use super::{Content, ContentError, StatusId};
+use super::{Content, ContentError, OutcomeKind, OutcomeTable, OutcomeTier, StatusId};
 use crate::time::Duration;
 use serde::{Deserialize, Serialize};
+
+/// The outcome table of divine wrath (`data/outcomes/divine_wrath.toml`): the one source of
+/// divine punishment.
+pub const DIVINE_WRATH: &str = "divine_wrath";
 
 /// What a prayer can answer: each a problem the priest may have and its one fix
 /// (`world/faith/pray.rs`). The order here is the code's; the priority is the file's.
@@ -102,55 +108,94 @@ impl Faced {
     }
 }
 
-/// A face's own lines: a prayer begun and answered, one that fizzles (locked or unlucky, the
-/// same words), one refused with nothing to answer, and one a god that does not hear the player
-/// meets with silence: lines of data (`content/data_line.rs::prayer_words`). A faith's file may
-/// say any of them its own way (`content/faith.rs`).
+/// A face's own lines: a prayer begun and answered, one refused with nothing to answer, one a
+/// god that does not hear the player meets with silence, the god's wrath at a prayer that asked
+/// too much, and the clause on Pray while the god is tired of being asked: lines of data
+/// (`content/data_line.rs::prayer_words`). A faith's file may say any of them its own way
+/// (`content/faith.rs`).
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FaceWords {
     pub pray: String,
-    pub fizzle: String,
     pub nothing: String,
     pub unheard: String,
     /// What an altar of this face says to a stranger it does not hear, or before its bane
     /// (`world/faith/altar.rs`).
     pub stranger: String,
+    /// Said before the wrath a prayer that asked too much brings (`world/faith/wrath.rs`).
+    pub weary: String,
+    /// Pray's description ends with it while the strain is above the patience.
+    pub tired: String,
 }
 
-/// The percent of the strain a prayer adds at an altar of the player's faith's side (`[altar]`;
-/// a faith's own `altar`): at their church's home altar, and at any other.
+/// What an answered prayer costs (`price`): `least`, or `percent` of the piety the prayer finds,
+/// whichever is more (rounded down).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct AltarStrain {
-    pub home: u16,
+pub struct Price {
+    pub least: u16,
+    pub percent: u16,
+}
+
+impl Price {
+    /// The price of a prayer that finds `piety` (a prayer is answered only at 0 or more).
+    pub fn at(&self, piety: i32) -> i32 {
+        let share = i64::from(piety.max(0)) * i64::from(self.percent) / 100;
+        i32::try_from(share)
+            .unwrap_or(i32::MAX)
+            .max(i32::from(self.least))
+    }
+}
+
+/// The place's share of the price (`[place]`), in percent: `own` at a living altar of the
+/// player's side (and, for one who communes with the dark, in an unholy place).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PrayerPlace {
     pub own: u16,
 }
 
-impl Default for AltarStrain {
-    /// Without the table: an altar changes nothing.
+impl Default for PrayerPlace {
+    /// Without the table: a place changes nothing.
     fn default() -> Self {
-        Self {
-            home: 100,
-            own: 100,
+        Self { own: 100 }
+    }
+}
+
+/// How angry a god is by the strain after the prayer (`[wrath]`): from `moderate` the wrath is
+/// moderate, from `great` great, below both minor (`world/faith/wrath.rs`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WrathTiers {
+    pub moderate: u16,
+    pub great: u16,
+}
+
+impl WrathTiers {
+    /// The tier of the wrath at `strain`.
+    pub fn tier(&self, strain: u16) -> OutcomeTier {
+        match strain {
+            s if s >= self.great => OutcomeTier::Great,
+            s if s >= self.moderate => OutcomeTier::Moderate,
+            _ => OutcomeTier::Minor,
         }
     }
 }
 
 /// The laity's prayer (`[laity]`): what everyone whose faith answers holds, a priest's talents
-/// or not: its uses, its tier (0, below every talent's), its title for each face, the strain an
-/// attempt adds, and what the abilities menu says it does.
+/// or not: its uses, its tier (0, below every talent's), its title for each face, and what the
+/// abilities menu says it does.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Laity {
     pub uses: Vec<PrayerUse>,
     pub title: Faced,
-    pub strain: u16,
     pub description: String,
 }
 
-/// How a god hears the player now (`World::standing`): a closed set, each a row of
-/// `[hearing]`, and each a band of piety (`data/piety.toml`).
+/// How a god stands toward the player now (`World::standing`): a closed set, each a band of
+/// piety (`data/piety.toml`). A prayer is answered at `Heard` or better
+/// ([`Standing::answers`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Standing {
@@ -162,9 +207,9 @@ pub enum Standing {
     Favoured,
     /// The plain case.
     Heard,
-    /// The god scorns the player.
+    /// The god is silent toward the player.
     Unheard,
-    /// Piety's anger.
+    /// The same silence, a long way down.
     Shunned,
 }
 
@@ -198,6 +243,11 @@ impl Standing {
         let at = |s| Self::ALL.iter().position(|&a| a == s);
         at(self) <= at(least)
     }
+
+    /// Whether its god answers a prayer: `Heard` or better (a piety of 0 or more).
+    pub const fn answers(self) -> bool {
+        !matches!(self, Standing::Unheard | Standing::Shunned)
+    }
 }
 
 /// The rite's own numbers (`[rite]`; Consecrate and Defile, `world/classes/rite.rs`, the design
@@ -209,63 +259,10 @@ pub struct RiteRules {
 }
 
 impl Default for RiteRules {
-    /// Without the table: answered from Heard up.
+    /// Without the table: answered from Heard up, as a prayer is ([`Standing::answers`]).
     fn default() -> Self {
         Self {
             standing: Standing::Heard,
-        }
-    }
-}
-
-/// A row of `[hearing]`: the percent of the strain a heard prayer adds, `None` for a prayer not
-/// heard (it adds none).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct HearingRow {
-    #[serde(default)]
-    pub strain: Option<u16>,
-}
-
-/// `[hearing]`, a row by standing.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct HearingRules {
-    pub chosen: HearingRow,
-    pub exalted: HearingRow,
-    pub blessed: HearingRow,
-    pub favoured: HearingRow,
-    pub heard: HearingRow,
-    pub unheard: HearingRow,
-    pub shunned: HearingRow,
-}
-
-impl Default for HearingRules {
-    /// Without the table: heard as written, the rest not heard.
-    fn default() -> Self {
-        let heard = HearingRow { strain: Some(100) };
-        Self {
-            chosen: heard,
-            exalted: heard,
-            blessed: heard,
-            favoured: heard,
-            heard,
-            unheard: HearingRow::default(),
-            shunned: HearingRow::default(),
-        }
-    }
-}
-
-impl HearingRules {
-    /// The row of `standing`.
-    pub fn row(&self, standing: Standing) -> HearingRow {
-        match standing {
-            Standing::Chosen => self.chosen,
-            Standing::Exalted => self.exalted,
-            Standing::Blessed => self.blessed,
-            Standing::Favoured => self.favoured,
-            Standing::Heard => self.heard,
-            Standing::Unheard => self.unheard,
-            Standing::Shunned => self.shunned,
         }
     }
 }
@@ -280,13 +277,18 @@ pub struct UseDef {
 /// The rules of the prayer that live in data.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PrayerRules {
-    /// The strain an attempt adds, answered or not, when neither the laity's prayer nor a
-    /// prayer talent says otherwise.
+    /// The strain an answered prayer adds.
     pub strain: u16,
     /// A point of strain passes every this long.
     pub decay: Duration,
-    /// The chance in percent a prayer fizzles for every 100 points of strain.
-    pub fizzle_per_100: u16,
+    /// A prayer that finds more strain than this asks too much: answered, then the god's wrath.
+    pub patience: u16,
+    /// What an answered prayer takes of the player's piety with their god.
+    pub price: Price,
+    /// The place's share of the price.
+    pub place: PrayerPlace,
+    /// The wrath's tiers by the strain.
+    pub wrath: WrathTiers,
     /// What the release use ends.
     pub release: Vec<StatusId>,
     /// Each face's own lines.
@@ -294,10 +296,6 @@ pub struct PrayerRules {
     pub dark_words: FaceWords,
     /// The laity's prayer; `None`: only a prayer talent prays.
     pub laity: Option<Laity>,
-    /// How each standing is heard.
-    pub hearing: HearingRules,
-    /// The strain at an altar of the player's side.
-    pub altar: AltarStrain,
     /// The rite's numbers.
     pub rite: RiteRules,
     /// The uses, the first the most pressing.
@@ -309,14 +307,14 @@ pub struct PrayerRules {
 struct PrayerFile {
     strain: u16,
     decay: String,
-    fizzle_per_100: u16,
+    patience: u16,
+    price: Price,
     release: Vec<String>,
     #[serde(default)]
     laity: Option<Laity>,
     #[serde(default)]
-    hearing: HearingRules,
-    #[serde(default)]
-    altar: AltarStrain,
+    place: PrayerPlace,
+    wrath: WrathTiers,
     #[serde(default)]
     rite: RiteRules,
     words: WordsFile,
@@ -340,13 +338,24 @@ struct UseFile {
 }
 
 impl PrayerRules {
-    /// Parses `data/prayer.toml`: the release list of known statuses, none the diseases' status
-    /// or a status a resource brings (each lasts exactly while its disease or pool does), and
-    /// each use named at most once (a second's words would never be read).
+    /// Parses `data/prayer.toml`: the shares in percent (the price's 0 to 100, the place's 1 to
+    /// 100), the wrath's tiers rising (`moderate` below `great`), the release list of known
+    /// statuses, none the diseases' status or a status a resource brings (each lasts exactly
+    /// while its disease or pool does), and each use named at most once (a second's words would
+    /// never be read).
     pub(super) fn parse(file: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
         let err = |m: String| ContentError::new(file, m);
         let parsed: PrayerFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
         let decay: Duration = parsed.decay.parse().map_err(err)?;
+        if parsed.price.percent > 100 {
+            return Err(err("`price.percent` is 0 to 100".into()));
+        }
+        if !(1..=100).contains(&parsed.place.own) {
+            return Err(err("`place.own` is a percent of the price, 1 to 100".into()));
+        }
+        if parsed.wrath.moderate >= parsed.wrath.great {
+            return Err(err("`wrath.moderate` is below `wrath.great`".into()));
+        }
         let mut release = Vec::new();
         for id in &parsed.release {
             let status = (content.status_id(id))
@@ -378,13 +387,14 @@ impl PrayerRules {
         Ok(Self {
             strain: parsed.strain,
             decay,
-            fizzle_per_100: parsed.fizzle_per_100,
+            patience: parsed.patience,
+            price: parsed.price,
+            place: parsed.place,
+            wrath: parsed.wrath,
             release,
             holy_words: parsed.words.holy,
             dark_words: parsed.words.dark,
             laity: parsed.laity,
-            hearing: parsed.hearing,
-            altar: parsed.altar,
             rite: parsed.rite,
             uses,
         })
@@ -403,9 +413,9 @@ impl PrayerRules {
         self.uses.iter().find(|d| d.id == id).map(|d| &d.words)
     }
 
-    /// The chance in percent a prayer fizzles at `strain`, at most 100.
-    pub fn fizzle_chance(&self, strain: u16) -> u32 {
-        (u32::from(strain) * u32::from(self.fizzle_per_100) / 100).min(100)
+    /// Whether a prayer that finds `strain` asks too much: more than the patience.
+    pub fn asks_too_much(&self, strain: u16) -> bool {
+        strain > self.patience
     }
 }
 
@@ -417,6 +427,47 @@ impl super::RulesFile for PrayerRules {
     }
 }
 
+/// Checks the divine wrath table (after the outcome tables): with the prayer it is there, and it
+/// is banes alone, every tier with one, none that touches a place (no `explode`, no `becomes`:
+/// it lands where the player stands, altar or not) and never spent (`exhaust = 0`).
+pub(super) fn check_wrath(content: &Content) -> Result<(), ContentError> {
+    let path = format!("data/outcomes/{DIVINE_WRATH}.toml");
+    let err = |m: &str| ContentError::new(&path, m.to_string());
+    let Some(table) = content.divine_wrath() else {
+        return match content.prayer() {
+            Some(_) => Err(err("the prayer's wrath needs this table")),
+            None => Ok(()),
+        };
+    };
+    check_wrath_table(table).map_err(|m| err(&m))
+}
+
+fn check_wrath_table(table: &OutcomeTable) -> Result<(), String> {
+    if table.exhaust != 0 {
+        return Err("`exhaust` is 0: wrath spends nothing".into());
+    }
+    if let Some(o) = table.outcomes.iter().find(|o| o.kind != OutcomeKind::Bane) {
+        return Err(format!("outcome `{}`: wrath is banes alone", o.id));
+    }
+    let touches = |o: &&super::OutcomeDef| o.effect.explode.is_some() || o.effect.becomes.is_some();
+    if let Some(o) = table.outcomes.iter().find(touches) {
+        return Err(format!(
+            "outcome `{}`: wrath touches no place (no `explode`, no `becomes`)",
+            o.id
+        ));
+    }
+    for tier in OutcomeTier::ALL {
+        if !table
+            .outcomes
+            .iter()
+            .any(|o| o.tier == tier && o.weight > 0)
+        {
+            return Err(format!("tier `{}` has no outcome", tier.id()));
+        }
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -425,7 +476,7 @@ mod tests {
     const PATH: &str = "data/prayer.toml";
 
     #[test]
-    fn the_builtin_file_orders_the_uses_as_the_owner_listed() {
+    fn the_builtin_file_holds_every_number_of_the_prayer() {
         let content = crate::test_support::builtin();
         let rules = content.prayer().expect("the prayer is in the game");
         let order: Vec<&str> = rules.uses.iter().map(|u| u.id.id()).collect();
@@ -441,26 +492,48 @@ mod tests {
                 "restoration"
             ]
         );
-        assert_eq!((rules.strain, rules.decay.as_seconds()), (100, 60));
         assert_eq!(
-            [100, 270, 500, 1000, 2000].map(|s| rules.fizzle_chance(s)),
-            [10, 27, 50, 100, 100]
+            (rules.strain, rules.decay.as_seconds(), rules.patience),
+            (100, 300, 200)
         );
+        assert_eq!((rules.price.least, rules.price.percent), (50, 5));
+        assert_eq!(rules.place.own, 50);
+        assert_eq!((rules.wrath.moderate, rules.wrath.great), (401, 601));
         assert_eq!(rules.release.len(), 12);
         let laity = rules.laity.as_ref().expect("the laity pray");
         assert_eq!(laity.uses, [PrayerUse::Wounds]);
-        assert_eq!((laity.title.of(Face::Holy), laity.strain), ("Bede", 200));
-        let heard = |s| rules.hearing.row(s).strain;
+        assert_eq!(laity.title.of(Face::Holy), "Bede");
         assert_eq!(
-            Standing::ALL.map(heard),
+            Standing::ALL.map(Standing::answers),
+            [true, true, true, true, true, false, false]
+        );
+    }
+
+    #[test]
+    fn the_price_is_the_least_or_the_percent_whichever_is_more() {
+        let price = Price {
+            least: 50,
+            percent: 5,
+        };
+        assert_eq!(
+            [0, 999, 1000, 1019, 1020, 5000].map(|p| price.at(p)),
+            [50, 50, 50, 50, 51, 250]
+        );
+    }
+
+    #[test]
+    fn the_strain_after_the_prayer_picks_the_tier() {
+        let rules = crate::test_support::builtin();
+        let tiers = rules.prayer().expect("rules").wrath;
+        assert_eq!(
+            [0, 400, 401, 600, 601, 2000].map(|s| tiers.tier(s)),
             [
-                Some(50),
-                Some(50),
-                Some(50),
-                Some(50),
-                Some(100),
-                None,
-                None
+                OutcomeTier::Minor,
+                OutcomeTier::Minor,
+                OutcomeTier::Moderate,
+                OutcomeTier::Moderate,
+                OutcomeTier::Great,
+                OutcomeTier::Great,
             ]
         );
     }
@@ -474,6 +547,9 @@ mod tests {
             .map(|s| s.at_least(rules.rite.standing))
             .collect();
         assert_eq!(answered, [true, true, true, true, true, false, false]);
+        // As written, the rite is answered where a prayer is.
+        let prayed: Vec<bool> = Standing::ALL.iter().map(|s| s.answers()).collect();
+        assert_eq!(answered, prayed);
         let edited = load(|t| t.replacen("standing = \"heard\"", "standing = \"blessed\"", 1))
             .expect("loads");
         let rite = edited.prayer().expect("the prayer").rite;
@@ -481,13 +557,33 @@ mod tests {
         assert!(!Standing::Favoured.at_least(rite.standing));
     }
 
+    #[test]
+    fn every_wrath_row_loads_and_none_touches_an_altar() {
+        let content = crate::test_support::builtin();
+        let table = content.divine_wrath().expect("the wrath table");
+        assert_eq!(table.outcomes.len(), 17);
+        assert!(table.outcomes.iter().all(|o| o.kind == OutcomeKind::Bane));
+        assert!(
+            (table.outcomes.iter())
+                .all(|o| o.effect.explode.is_none() && o.effect.becomes.is_none())
+        );
+        let weight = |tier| -> u32 {
+            (table.outcomes.iter())
+                .filter(|o| o.tier == tier)
+                .map(|o| o.weight)
+                .sum()
+        };
+        assert_eq!(OutcomeTier::ALL.map(weight), [100, 100, 100]);
+    }
+
     fn load(edit: impl Fn(&str) -> String) -> Result<Content, ContentError> {
+        load_at(PATH, edit)
+    }
+
+    fn load_at(path: &str, edit: impl Fn(&str) -> String) -> Result<Content, ContentError> {
         let mut files = ContentFiles::builtin();
-        let text = files
-            .get_optional(PATH)
-            .expect("the prayer file")
-            .to_string();
-        files.insert(PATH, &edit(&text));
+        let text = files.get_optional(path).expect("the file").to_string();
+        files.insert(path, &edit(&text));
         Content::load(&files)
     }
 
@@ -500,16 +596,42 @@ mod tests {
             })
             .expect_err(to)
         };
-        bad("decay = \"1m\"", "decay = \"soon\"");
+        bad("decay = \"5m\"", "decay = \"soon\"");
         bad("\"ill_wished\",", "\"raging\",");
         bad("\"ill_wished\",", "\"no_such_status\",");
         bad("id = \"mana\"", "id = \"wounds\"");
         bad("id = \"mana\"", "id = \"glory\"");
         bad("uses = [\"wounds\"]", "uses = [\"glory\"]");
         bad("standing = \"heard\"", "standing = \"loved\"");
+        bad("percent = 5", "percent = 101");
+        bad("own = 50", "own = 0");
+        bad("moderate = 401", "moderate = 601");
+        bad("patience = 200", "fizzle_per_100 = 10");
         let mut files = ContentFiles::builtin();
         files.remove(PATH);
+        files.remove(&format!("data/outcomes/{DIVINE_WRATH}.toml"));
         let content = Content::load(&files).expect("content without the file");
         assert!(content.prayer().is_none());
+    }
+
+    #[test]
+    fn a_wrath_table_that_spends_or_touches_a_place_is_refused() {
+        let path = format!("data/outcomes/{DIVINE_WRATH}.toml");
+        let bad = |from: &str, to: &str| {
+            load_at(&path, |t| {
+                assert!(t.contains(from), "{from}");
+                t.replacen(from, to, 1)
+            })
+            .expect_err(to)
+        };
+        bad("exhaust = 0", "exhaust = 50\nspent = \"spent_altar\"");
+        bad("kind = \"bane\"", "kind = \"boon\"");
+        bad(
+            "effect = { snuff = true }",
+            "effect = { becomes = \"rubble\" }",
+        );
+        let mut files = ContentFiles::builtin();
+        files.remove(&path);
+        assert!(Content::load(&files).is_err(), "the prayer needs it");
     }
 }

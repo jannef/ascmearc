@@ -1,6 +1,6 @@
 //! Altars (`data/altars.toml`, the dungeons' `altars` and `altar_faith`): how often a generated
 //! altar is of each kind, by place; and what each altar does with a prayer, by the praying
-//! faith's side (`prayer.toml`'s `[altar]`, the faiths' `stranger`).
+//! faith's side (`prayer.toml`'s `[place]`, the faiths' `stranger`).
 
 use super::util::percent;
 use ascmearc_core::alignment::Alignment;
@@ -55,23 +55,22 @@ pub(super) fn altar_places(content: &Content) -> String {
 /// What an altar does with a stranger's prayer, in words.
 fn custom(stranger: Stranger) -> &'static str {
     match stranger {
-        Stranger::Cold => "Not heard: no strain, and nothing happens",
-        Stranger::Hears => "Heard by the altar's own god, at the full strain; your alignment moves",
+        Stranger::Cold => "Not heard: nothing is taken, and nothing happens",
+        Stranger::Hears => {
+            "Heard by the altar's own god, at no price, with its strain; your alignment moves"
+        }
         Stranger::Bane => "Not heard, and the god strikes: one minor or moderate bane",
     }
 }
 
-/// The strain a prayer of the altar's own side adds there, in percent, as a faith of the side
-/// would have it (the first faith of `side`, every shipped faith's being the same).
-fn own_strain(content: &Content, side: Alignment, relation: Relation) -> String {
-    let faith = (content.faiths().list()).find(|(_, d)| d.side == Some(side));
-    faith.map_or("—".into(), |(id, _)| {
-        format!("{}%", content.altar_strain(id, relation))
-    })
+/// The share of the price a prayer of the altar's own side pays there, in percent (every altar
+/// of one's side alike, a church's home altar too).
+fn own_price(content: &Content) -> String {
+    format!("{}%", content.altar_price(Relation::Own))
 }
 
 /// What each kind of living altar, and each church's named altar, does with a prayer: of its
-/// own side (the share of the strain), and of a stranger (the custom).
+/// own side (the share of the price), and of a stranger (the custom).
 pub(super) fn altar_customs(content: &Content) -> String {
     let mut out =
         String::from("| Altar | A prayer of its side | A stranger's prayer |\n|---|:---:|---|\n");
@@ -79,10 +78,10 @@ pub(super) fn altar_customs(content: &Content) -> String {
         let kind = content.altars().kind(side);
         let _ = writeln!(
             out,
-            "| {} {} | {} of the strain | {} |",
+            "| {} {} | {} of the price | {} |",
             super::util::capital(super::util::article(&kind.name)),
             kind.name,
-            own_strain(content, side, Relation::Own),
+            own_price(content),
             custom(kind.stranger),
         );
     }
@@ -98,12 +97,11 @@ pub(super) fn altar_customs(content: &Content) -> String {
         let Relation::Stranger(stranger) = content.altar_relation(None, &altar) else {
             continue;
         };
-        let home = content.altar_strain(id, Relation::Home);
         let _ = writeln!(
             out,
-            "| One named for {} | {} of the strain ({home}% for its own faithful at its home altar) | {} |",
+            "| One named for {} | {} of the price, at its home altar too | {} |",
             def.name,
-            own_strain(content, side, Relation::Own),
+            own_price(content),
             custom(stranger),
         );
     }
@@ -118,7 +116,7 @@ mod tests {
     fn the_customs_name_every_church_of_a_side() {
         let content = ascmearc_assets::content().expect("content loads");
         let table = altar_customs(&content);
-        assert!(table.contains("| A hallowed altar | 50% of the strain | Not heard"));
+        assert!(table.contains("| A hallowed altar | 50% of the price | Not heard"));
         assert!(table.contains("One named for the Hearth"));
         assert!(table.contains("One named for the Howl"));
         assert!(!table.contains("the Frogs Beyond"));

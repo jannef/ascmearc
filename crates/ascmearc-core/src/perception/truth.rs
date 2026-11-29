@@ -1375,14 +1375,31 @@ impl<'a> PerceptionView<'a> {
         use crate::content::Relation;
         let asks = match self.prayer_altar() {
             None => true,
-            Some(AltarPrayer::Living(relation)) => {
-                matches!(relation, Relation::Home | Relation::Own)
-            }
+            Some(AltarPrayer::Living(relation)) => relation == Relation::Own,
             Some(_) => false,
         };
         let faith = self.player.faith.filter(|_| asks)?;
         let key = crate::world::pray_clause(self.content, &self.progress.piety, faith)?;
         Some(crate::content::data_line::said(key))
+    }
+
+    /// The line Pray's description ends with while the player's god is tired of being asked
+    /// (the strain above the patience: "Your god has heard much from you of late."), which the
+    /// player feels: their faith's own words, else its face's; `None` otherwise. Never the
+    /// strain.
+    pub fn pray_tired(&self) -> Option<crate::lang::Msg> {
+        use crate::content::data_line;
+        let rules = self.content.prayer()?;
+        let strain = self.progress.prayer?.now(rules, self.time);
+        if !rules.asks_too_much(strain) {
+            return None;
+        }
+        let def = self.content.faith(self.player.faith?);
+        let face = def.face?;
+        Some(data_line::said(match def.words.get("tired") {
+            Some(_) => data_line::faith_words(&def.id, "tired"),
+            None => data_line::prayer_words(face, "tired"),
+        }))
     }
 
     /// What the player carries against what they can: their burden, and the

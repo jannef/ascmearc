@@ -1,6 +1,6 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+expression: shown
 ---
  Welcome to Showcase. Press ? for controls.
 
@@ -21,9 +21,9 @@ expression: "render(case, content.clone())"
                     │ Weapon skills                                            │
                     │   g  Shield bash        no foe within reach              │
                     │                                                          │
-                    │ Pray (a cast's time, no mana): your wounds may close.    │
-                    │ Your god hears you more readily than the laity: your     │
-                    │ prayers try its patience half as much.                   │
+                    │ Pray (a cast's time, no mana): your wounds close.        │
+                    │                                                          │
+                    │                                                          │
                     │                                                          │
                     │ a-g or Enter use   Esc close                             │
                     └──────────────────────────────────────────────────────────┘

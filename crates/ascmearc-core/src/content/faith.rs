@@ -107,9 +107,6 @@ pub struct FaithWords {
     /// A prayer begun and answered.
     #[serde(default)]
     pub pray: Option<String>,
-    /// A prayer that fizzles.
-    #[serde(default)]
-    pub fizzle: Option<String>,
     /// A prayer refused with nothing to answer.
     #[serde(default)]
     pub nothing: Option<String>,
@@ -119,6 +116,12 @@ pub struct FaithWords {
     /// What an altar named for it says to a stranger it does not hear, or before its bane.
     #[serde(default)]
     pub stranger: Option<String>,
+    /// Said before the wrath a prayer that asked too much brings.
+    #[serde(default)]
+    pub weary: Option<String>,
+    /// Pray's clause while the god is tired of being asked.
+    #[serde(default)]
+    pub tired: Option<String>,
     /// Why the abilities menu greys Pray where its god answers nothing (a clause, "the Frogs do
     /// not answer"): only a faith that answers nothing or listens only at an altar says it.
     #[serde(default)]
@@ -126,15 +129,16 @@ pub struct FaithWords {
 }
 
 impl FaithWords {
-    /// The line `field` (`pray`, `fizzle`, `nothing`, `unheard`, `stranger`, `silent`), if it
+    /// The line `field` (`pray`, `nothing`, `unheard`, `stranger`, `weary`, `tired`, `silent`), if it
     /// says one.
     pub fn get(&self, field: &str) -> Option<&str> {
         match field {
             "pray" => self.pray.as_deref(),
-            "fizzle" => self.fizzle.as_deref(),
             "nothing" => self.nothing.as_deref(),
             "unheard" => self.unheard.as_deref(),
             "stranger" => self.stranger.as_deref(),
+            "weary" => self.weary.as_deref(),
+            "tired" => self.tired.as_deref(),
             "silent" => self.silent.as_deref(),
             _ => None,
         }
@@ -142,9 +146,11 @@ impl FaithWords {
 
     /// Every line it says, with its field, in a fixed order.
     pub fn each(&self) -> impl Iterator<Item = (&'static str, &str)> {
-        ["pray", "fizzle", "nothing", "unheard", "stranger", "silent"]
-            .into_iter()
-            .filter_map(|f| Some((f, self.get(f)?)))
+        [
+            "pray", "nothing", "unheard", "stranger", "weary", "tired", "silent",
+        ]
+        .into_iter()
+        .filter_map(|f| Some((f, self.get(f)?)))
     }
 }
 
@@ -168,8 +174,6 @@ pub(super) struct FaithSpec {
     answers: bool,
     #[serde(default)]
     listens: Listens,
-    /// The strain at an altar of its side, in place of `prayer.toml`'s `[altar]`.
-    altar: Option<super::AltarStrain>,
     #[serde(default)]
     words: FaithWords,
     #[serde(default, rename = "use")]
@@ -208,8 +212,6 @@ pub struct FaithDef {
     /// Whether it answers prayer at all (the Frogs Beyond do not).
     pub answers: bool,
     pub listens: Listens,
-    /// The strain a prayer adds at an altar of its side, if not `prayer.toml`'s `[altar]`.
-    pub altar: Option<super::AltarStrain>,
     /// Its own words for its prayers.
     pub words: FaithWords,
     /// Its own line for a use answered (`[faith.use]`), by use: a line of data,
@@ -313,7 +315,6 @@ impl Faiths {
                 stranger: spec.stranger,
                 answers: spec.answers,
                 listens: spec.listens,
-                altar: spec.altar,
                 words: spec.words,
                 uses: spec.uses,
                 piety: spec.piety,
