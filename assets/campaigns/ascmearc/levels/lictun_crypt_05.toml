@@ -15,6 +15,8 @@ arrival = "Līctūn crypt 5, the sexton's store: shelves, a workbench, and coffi
 temperature = 7
 ambient = [6, 6, 8, 0]
 item_level = 1
+# The workroom's tables stand on the crypt's stone floor, not on planks.
+ground = "floor"
 map = '''
 ################################################
 ################################################
