@@ -1,7 +1,8 @@
 # Lines of data: the prayer (`prayer:words.<face>.<field>`, `prayer:use.<id>.<face>`,
 # `prayer:favour.<standing>.description`): the prayer begun and refused, the god silent, weary of
 # being asked (its wrath), and tired (Pray's clause), heresy's wrath and its taking in, Pray's
-# clause beside an altar of each side, each use answered, in the holy or the dark face's words,
+# clause beside an altar of each side, worship (said, given nothing more, done for the day, and
+# Pray's clause where a prayer is worship), each use answered, in the holy or the dark face's words,
 # and what Pray does at each band of favour. The dark face's twist (a cure passed on, a hex sent
 # back) is said as vaguely as English.
 
@@ -16,6 +17,10 @@ heresy = { text = "Pimeys näkee, minkä alttarin ääreen polvistut.", of = "69
 taken = { text = "Kuulut nyt pimeydelle.", of = "1b1643" }
 near = { text = "Pimeys on täällä lähellä.", of = "2861c4" }
 forsake = { text = "Tämä ei ole pimeyden alttari. Täällä rukoileminen on pimeyden hylkäämistä.", of = "945602" }
+worship = { text = "Kumarrat pimeyttä.", of = "4562bb" }
+worship_full = { text = "Pimeys on saanut palvonnastasi kaiken, mitä se haluaa.", of = "3c5da7" }
+worship_today = { text = "Pimeys on jo saanut palvontasi tänään.", of = "594da4" }
+worship_here = { text = "Täällä voit kumartaa pimeyttä.", of = "79f1cb" }
 
 [words.holy]
 nothing = { text = "Sinulla ei ole mitään, mitä rukoilla.", of = "bad2c6" }
@@ -28,6 +33,10 @@ heresy = { text = "Jumalasi näkee, minkä alttarin ääreen polvistut.", of = "
 taken = { text = "Kuulut nyt Valolle.", of = "4bfa4d" }
 near = { text = "Jumalasi on täällä lähellä.", of = "6a7c53" }
 forsake = { text = "Tämä ei ole jumalasi alttari. Täällä rukoileminen on jumalasi hylkäämistä.", of = "40dc60" }
+worship = { text = "Palvot jumalaasi.", of = "f53a4d" }
+worship_full = { text = "Jumalasi on saanut palvonnastasi kaiken, mitä se haluaa.", of = "b70de0" }
+worship_today = { text = "Jumalasi on jo saanut palvontasi tänään.", of = "a38f39" }
+worship_here = { text = "Täällä voit palvoa jumalaasi.", of = "bfecdf" }
 
 [use.disease]
 dark = { text = "Tauti jättää sinut ja löytää toisen.", of = "4b88cc" }

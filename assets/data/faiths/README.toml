@@ -35,7 +35,9 @@
 #                 (said before the wrath of a heretic prayer, by the god forsaken), `taken`
 #                 (said when a heretic is taken in, by the new god), `near` and `forsake`
 #                 (Pray's clause beside a living altar of its side, and of the other side),
-#                 `tired` (Pray's clause while its god is tired of being asked), and
+#                 `tired` (Pray's clause while its god is tired of being asked), `worship`,
+#                 `worship_full`, `worship_today` (worship said, and why it gave nothing),
+#                 `worship_here` (Pray's clause at its side's altar while it does not hear), and
 #                 `silent`, a lower-case clause the abilities menu greys Pray with, for a faith
 #                 that answers nothing or listens only at an altar ("the Frogs do not answer")
 # [faith.use]     its own line for a use answered, by use id (`wounds = "..."`), each optional

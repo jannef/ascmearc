@@ -271,3 +271,25 @@ fn communion_asks_the_face_not_the_band() {
     run(&mut w, "pray");
     assert_eq!(w.piety_score(w.state.player().faith.expect("a faith")), 275);
 }
+
+#[test]
+fn communion_worships_in_an_unholy_place_and_nowhere_else() {
+    // Heard, unhurt: nothing among the uses held ails the priest.
+    let mut w = world(Some("cursed"));
+    let player = w.state.player;
+    let dark = w.state.player().faith.expect("a faith");
+    (w.state.progress.piety).insert(dark, crate::piety::Piety::new(0));
+    let worship = (w.content.piety())
+        .and_then(|p| p.worship)
+        .expect("[worship]");
+    // Outside the room: refused free, as ever.
+    run(&mut w, "pray");
+    assert!(said(&w, "You have nothing to ask of the dark."));
+    assert_eq!(w.piety_score(dark), 0);
+    // Inside it, in communion: worship (an offering needs a stone, worship none).
+    w.state.actors.get_mut(&player).expect("player").pos = EAST;
+    run(&mut w, "pray");
+    assert!(said(&w, "You bow to the dark."));
+    assert_eq!(w.piety_score(dark), worship.piety);
+    assert_eq!(w.state.progress.prayer, None, "no strain");
+}

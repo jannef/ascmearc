@@ -208,31 +208,30 @@ fn the_big_ones_pray_at_any_living_altar_at_the_plain_price_and_never_commit_her
     pray(&mut w);
     assert!(healed(&w));
     assert!(said(&w, "You whisper to the dark."));
-    // Their one prayer spent, the Big Ones are silent at the next altar.
+    // Their one prayer spent, the Big Ones are not heard at the next altar: they worship
+    // (`worship_tests.rs`), and nothing is mended.
     hurt(&mut w);
     rested(&mut w);
     pray(&mut w);
     assert!(!healed(&w));
-    assert!(said(&w, "The dark does not know you."));
+    assert!(said(&w, "You bow to the dark."));
 }
 
 #[test]
 fn your_standing_is_asked_at_your_own_altar() {
-    // Unheard: the god is far, at its altar too: no strain, nothing answered.
-    let mut w = at(&side("good"), "warrior", Some("mynster"));
-    let mynster = faith(&w, "mynster");
-    w.state.progress.piety.insert(mynster, Piety::new(-100));
-    assert!(pray(&mut w) > 0);
-    assert!(said(&w, "You pray, but the Light does not know you."));
-    assert!(!healed(&w));
-    assert_eq!(strain(&w), 0);
-    // Shunned: the same silence, deeper.
-    let mut w = at(&side("good"), "warrior", Some("mynster"));
-    w.state.progress.piety.insert(mynster, Piety::new(-500));
-    pray(&mut w);
-    assert!(said(&w, "You pray, but the Light does not know you."));
-    assert_eq!(piety(&w, "mynster"), -500, "nothing taken");
-    assert!(!healed(&w));
+    // Unheard: the god is far, at its altar too: nothing answered, no strain, nothing taken; a
+    // prayer there is worship (`worship_tests.rs`), never the silence.
+    for start in [-100, -500] {
+        let mut w = at(&side("good"), "warrior", Some("mynster"));
+        let mynster = faith(&w, "mynster");
+        w.state.progress.piety.insert(mynster, Piety::new(start));
+        assert!(pray(&mut w) > 0);
+        assert!(!said(&w, "You pray, but the Light does not know you."));
+        assert!(said(&w, "You worship."));
+        assert!(!healed(&w));
+        assert_eq!(strain(&w), 0);
+        assert!(piety(&w, "mynster") > start, "nothing taken");
+    }
 }
 
 #[test]

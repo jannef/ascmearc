@@ -686,6 +686,32 @@ fn piety_a_warrior_who_sins() {
 }
 
 #[test]
+fn piety_a_warrior_who_worships() {
+    use ascmearc_core::content::Standing;
+    use ascmearc_core::piety::{Deed, Piety};
+    let content = content();
+    let block = example("piety.md", "a warrior who worships");
+    let rules = content.piety().expect("piety.toml");
+    let worship = rules.worship.expect("[worship]");
+    let start = content.class("warrior").expect("the warrior").piety;
+    let mynster = rules.table(content.faiths().id("mynster").expect("the Mynster"));
+    let sin = mynster.expect("a table").worth(Deed::AteSapient);
+    let mut score = rules.moved(Piety::new(start), sin);
+    assert_eq!(rules.standing(score.value()), Standing::Unheard);
+    let mut days = 0;
+    while rules.standing(score.value()) == Standing::Unheard {
+        let gain = worship.piety.min(worship.cap - score.value());
+        score = rules.moved(score, gain);
+        days += 1;
+    }
+    says(&block, &format!("starts at {start}"));
+    says(&block, &format!("the Mynster counts {sin}"));
+    says(&block, &format!("for {} each time", worship.piety));
+    says(&block, &format!("After {} days", word(days)));
+    says(&block, &format!("stands at {}", score.value()));
+}
+
+#[test]
 fn prayer_a_priests_first_prayers() {
     use ascmearc_core::content::Standing;
     let content = content();

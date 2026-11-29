@@ -56,8 +56,10 @@ as it always does. But the altar brings you nearer: the prayer costs only half i
 [price](prayer.md#the-price). A dwarf of the Spark and a sister of the Mynster kneel at the same
 hallowed altar, and each is heard by their own god.
 
-Your [standing](piety.md#your-standing) still counts. A god that has gone silent is silent at
-its altars too, Shunned or Unheard alike.
+Your [standing](piety.md#your-standing) still counts. A god that has gone silent mends nothing
+at its altars either, Shunned or Unheard alike. But there it takes your
+[worship](piety.md#worship), and so does a god you have nothing to ask of: it costs nothing and
+wins back a little of your god's regard, once a day.
 
 Praying at your own altar never spends it, and never moves your
 [alignment](alignment.md#what-moves-you).

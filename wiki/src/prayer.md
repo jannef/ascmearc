@@ -15,7 +15,8 @@ the same price.
 
 You cannot pray while [raging](status-list.md#status-raging) or
 [silenced](status-list.md#status-silenced). A prayer with nothing to answer is refused ("You
-have nothing to pray for.") and costs nothing: no time and no regard. A [disease](diseases.md)
+have nothing to pray for.") and costs nothing: no time and no regard. At an altar of your own
+kind you [worship](piety.md#worship) instead. A [disease](diseases.md)
 still brewing in you does not count yet, so a prayer tells you nothing of one.
 
 The menu names the prayer by your standing: Bede, Orison, Prayer, Litany, and Miracle, as the
@@ -131,11 +132,14 @@ lizardfolk of that faith Pray stays greyed out ("the Frogs do not answer"), even
 goblins' Big Ones listen only at an altar ("nothing big is listening"): there a goblin prays to
 them at any living altar, hallowed or unhallowed, at the full [price](#the-price), in the altar's
 own way (see [Heresy](altars-forges-springs.md#heresy-the-other-sides-altar)). The Big Ones count
-no deeds, so a goblin has the one prayer they start with.
+no deeds, so a goblin has the one prayer they start with, and then only
+[worship](piety.md#worship) at an altar wins them back.
 
 Your god hears you by your [standing](piety.md#your-standing) with it: at Heard or better it
 answers, below it is silent ("You pray, but the Light does not know you."). An unheard prayer
-takes its time and answers nothing, but costs nothing and adds no strain either. Your
+takes its time and answers nothing, but costs nothing and adds no strain either. At an altar
+of your own kind such a prayer is [worship](piety.md#worship), which slowly wins your god back.
+Your
 [alignment](alignment.md) does not reach your god: only your deeds do, and time mends nothing
 (see [What pleases your god](piety.md#what-pleases-your-god)).
 

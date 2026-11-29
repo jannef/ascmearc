@@ -122,6 +122,20 @@ struct PietyFile {
     band: Vec<BandSpec>,
     #[serde(default)]
     side: Sides,
+    #[serde(default)]
+    worship: Option<WorshipRules>,
+}
+
+/// Worship (`[worship]`, `world/faith/worship.rs`; the design `docs/design/sacrifice.md` §2.5):
+/// a prayer at a living altar of the player's side with nothing to mend, or to a god that does
+/// not hear them, adds `piety` to their score with their god, never past `cap`, for the first
+/// `daily` worships since the last dawn; it costs nothing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorshipRules {
+    pub piety: i32,
+    pub cap: i32,
+    pub daily: u8,
 }
 
 #[derive(Deserialize)]
@@ -165,6 +179,9 @@ pub struct PietyRules {
     /// Each faith's merged table, by its index: `None` for a faith with no side and no
     /// `[faith.piety]` (nothing it notices).
     tables: Vec<Option<FaithTable>>,
+    /// Worship's numbers; `None` without the table: no worship, a prayer with nothing to mend is
+    /// refused and a god that does not hear is silent, at an altar as anywhere.
+    pub worship: Option<WorshipRules>,
 }
 
 impl PietyRules {
@@ -323,6 +340,16 @@ impl super::RulesFile for PietyRules {
                 "nothing rises into the worst band (`rise`) or falls into the best (`fall`)".into(),
             ));
         }
+        if let Some(w) = p.worship
+            && (!(1..=p.normal).contains(&w.piety)
+                || !(0..=p.normal).contains(&w.cap)
+                || w.daily == 0)
+        {
+            return Err(err(
+                "[worship]: `piety` is 1 to `normal`, `cap` 0 to `normal`, `daily` at least 1"
+                    .into(),
+            ));
+        }
         check_table(content, &p.side.good, &|m| err(format!("[side.good]: {m}")))?;
         check_table(content, &p.side.evil, &|m| err(format!("[side.evil]: {m}")))?;
         let bands = (p.band.into_iter().zip(ORDER))
@@ -342,6 +369,7 @@ impl super::RulesFile for PietyRules {
             good: p.side.good,
             evil: p.side.evil,
             tables: Vec::new(),
+            worship: p.worship,
         };
         for (_, def) in content.faiths().list() {
             if let Some(own) = &def.piety {
@@ -395,6 +423,8 @@ mod tests {
         let standings: Vec<_> = rules.bands().iter().map(|b| b.standing).collect();
         assert_eq!(standings, ORDER);
         assert_eq!(rules.normal, 1000, "the normal range, from the file");
+        let worship = rules.worship.expect("[worship]");
+        assert_eq!((worship.piety, worship.cap, worship.daily), (10, 100, 1));
         // Each band's edges, from the file.
         let edges = [
             (LIMIT, Standing::Chosen),
@@ -463,6 +493,11 @@ mod tests {
             .is_err()
         );
         assert!(parse(&edited("normal = 1000", "normal = 1000\nscorn = 4")).is_err());
+        // Worship that gives nothing, past the range, or never a day.
+        assert!(parse(&edited("piety = 10\n", "piety = 0\n")).is_err());
+        assert!(parse(&edited("cap = 100\n", "cap = 1001\n")).is_err());
+        assert!(parse(&edited("daily = 1\n", "daily = 0\n")).is_err());
+        assert!(parse(&edited("daily = 1\n", "daily = 1\nweekly = 2\n")).is_err());
         // An unaligned base.
         assert!(
             parse(&edited(

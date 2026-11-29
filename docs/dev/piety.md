@@ -2,8 +2,8 @@
 
 What the player's god thinks of them (#2181, slice P1 of `docs/design/piety.md` §11.1, re-banded
 by slice T1 of `docs/design/prayer-streamlined.md`, #2204): a hidden score per faith, moved by
-deeds and by the price of an answered prayer (no time passing, no drift back: the owner,
-2026-11-29), read by prayer as a standing. The rules it implements are in spec/12-character.md ("Piety"); the player's
+deeds, by the price of an answered prayer, and by worship (no time passing, no drift back: the
+owner, 2026-11-29), read by prayer as a standing. The rules it implements are in spec/12-character.md ("Piety"); the player's
 explanation is `wiki/src/piety.md`. Heresy is T4.
 
 ## Modules
@@ -16,7 +16,8 @@ explanation is `wiki/src/piety.md`. Heresy is T4.
 | `content/class.rs` | `ClassDef::piety`: where the class's character's score with their own faith starts (plain data, not a drift target) |
 | `world/faith/piety.rs` | The rules: `World::please(deed)`, `please_kill(creature, deed)`, `piety_start(faith)`, `vow()`, `greet_dawn()` (the `dawn_sky` deed only), `piety_rows()` (dev); the free `standing_of` (the band of a score, what `World::standing` and `PerceptionView::own_standing` both read) and `pray_clause` |
 | `world/faith/standing.rs` | `World::standing(faith)`: `standing_of` over `Progress::piety`. Prayer answers at `heard` or better (`Standing::answers`, `docs/dev/prayer.md` "Who answers") and pays its price through `World::pay_piety` |
-| `world/character/experience.rs` | `Progress::piety: BTreeMap<FaithId, Piety>`, saved and hashed, left out while empty |
+| `world/faith/worship.rs` | Worship (`docs/dev/prayer.md` "Worship"): `[worship]`'s `piety` added through `please_god`, never past `cap`, `daily` times between dawns |
+| `world/character/experience.rs` | `Progress::piety: BTreeMap<FaithId, Piety>`, saved and hashed, left out while empty; `Progress::worship`, the day's worship |
 
 ## The rules
 
@@ -41,6 +42,12 @@ explanation is `wiki/src/piety.md`. Heresy is T4.
   owner, 2026-11-29). `greet_dawn`, the last thing `daily_stat_check` does (06:00), is only the
   `dawn_sky` deed on a level under the open sky (`LevelKind::is_sky_exposed`). Alignment never
   reaches piety except through the deeds both read. No draw, no wall clock.
+- **Worship** (`world/faith/worship.rs`): a prayer at a living altar of the player's side (any
+  living altar for a faith of no side; an unholy place in communion) with nothing to mend, or to
+  a god that does not hear them, adds `[worship] piety` (10) to the score with their god, never
+  past `cap` (100), the first `daily` (1) time between dawns (06:00); from any depth below, so it
+  is the road back from silence. Free of price, strain, and wrath; at the cap or done for the
+  day, a line says so (`docs/dev/prayer.md` "Worship").
 - **Heresy** (`world/faith/heresy.rs`): a prayer at a living altar of the other side takes
   `heresy` off the score with the player's god through `pay_piety`, never below 0 (a score at 0
   or below is untouched). At 0 or below, a named altar's church that may have them becomes
@@ -79,7 +86,9 @@ alignment's hooks (`docs/dev/alignment.md` "Hooks", which now also reach piety t
 
 `assets/data/piety.toml` (the numbers the wiki states; hidden in the game): `normal`, the seven
 `[[band]]`s (`id`, `from`, `description` for the wiki, `words` for Pray's clause, `rise`,
-`fall`), `[side.good]` and `[side.evil]` (`deeds`, `kills = { tags, while }`). Each faith file's
+`fall`), `[side.good]` and `[side.evil]` (`deeds`, `kills = { tags, while }`), `[worship]`
+(`piety`, `cap`, `daily`; `WorshipRules`, `PietyRules::worship`, optional: without it no
+worship). Each faith file's
 `[faith.piety]` (`faiths/README.toml`) adds and replaces keys;
 `[faith.piety.words]` says each standing its own way. A class file's `piety`
 (`classes/README.toml`).
@@ -90,7 +99,8 @@ or below it, every band but the last within ±`normal`, the last at −`LIMIT`; 
 worst band nor `fall` on the best; no `wane` or `scorn` (serde: unknown fields, here and in a
 faith's `[faith.piety]`); only `[side.good]` and `[side.evil]`; every deed key a `Deed` id
 (serde), every worth on the scale, every tag one some creature carries, every `while` a known
-status; the same for each faith's own table.
+status; the same for each faith's own table; `[worship]` `piety` 1 to `normal`, `cap` 0 to
+`normal`, `daily` at least 1.
 
 ## Shown
 
@@ -107,7 +117,7 @@ Dumps: the `stats` layer's `Standing heard`; the `progress` dev layer's `piety m
 
 ## Saves, determinism
 
-`Progress::piety` is `#[serde(default)]`, left out while empty: a run whose class has no starting
+`Progress::piety` and `Progress::worship` are `#[serde(default)]`, left out while empty: a run whose class has no starting
 value and whose god noticed nothing saves and hashes as before. Nothing in piety draws. A
 conversion changes the saved `Actor::faith` in play (saves are pinned to the version: no shim).
 
@@ -122,5 +132,6 @@ unaligned base, an unknown deed, tag, or status refused, in `piety.toml` and in 
 dawn moving no score, the band notes once (the new bands' too), prayer heard by
 the standing, the craving untouched through dawns, falls, and climbs, saves, the word and Pray's
 clause the player sees and the dumps),
-`world/faith/pray_tests.rs` (`a_god_that_does_not_hear_the_player_is_silent`), `world/faith/heresy_tests.rs` (the hit down to 0, conversion and the new god's table). The wiki's tables
+`world/faith/pray_tests.rs` (`a_god_that_does_not_hear_the_player_is_silent`),
+`world/faith/worship_tests.rs` (worship), `world/faith/heresy_tests.rs` (the hit down to 0, conversion and the new god's table). The wiki's tables
 are `xtask/src/wiki/piety.rs`.

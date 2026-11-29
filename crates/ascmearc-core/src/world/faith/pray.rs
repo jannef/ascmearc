@@ -31,8 +31,13 @@
 //!   `strain`. A prayer that found the strain above `patience` asked too much: after all that,
 //!   the god's wrath falls (`wrath.rs`, [`Trigger::Weary`], the face's `weary` line).
 //!
+//! - **Worship** (`worship.rs`): where the god is near (a living altar of the player's side, any
+//!   living altar for a faith of no side, communion with the dark), a prayer with nothing to
+//!   answer, or one its god does not hear, is worship instead of the refusal or the silence.
+//!
 //! Communion with the dark (`dark_face.rs`): standing in an unholy place, a priest of a dark
-//! faith prays at the place's share of the price, as at an altar of their side.
+//! faith prays at the place's share of the price, as at an altar of their side, and may worship
+//! there.
 //!
 //! The strain is lazy: its value at a moment, less a point for every `decay` since; reading it
 //! writes nothing, so however time is cut it passes the same. Nothing trains. A prayer draws
@@ -131,6 +136,9 @@ pub(super) struct Hearer {
     pub(super) asks: Option<FaithId>,
     /// The percent of the price the place takes (100 away from an altar).
     pub(super) percent: u16,
+    /// Whether the place takes worship (`worship.rs`): a living altar of the player's side, any
+    /// living altar for a faith of no side, an unholy place in communion with the dark.
+    pub(super) worships: bool,
 }
 
 /// How a prayer went.
@@ -142,6 +150,8 @@ pub(super) enum Prayed {
     Unheard,
     /// Answered.
     Answered,
+    /// Worship (`worship.rs`): a cast's time, no price.
+    Worshipped,
 }
 
 /// The prayer as the dev dumps show it (ground truth): the strain now and whether it is above
@@ -236,6 +246,7 @@ impl World {
             face,
             asks: Some(faith),
             percent: 100,
+            worships: self.communing_here(),
         };
         self.pray_to(hearer, events).0
     }
@@ -265,13 +276,18 @@ impl World {
             return (Spent::Nothing, Prayed::Refused);
         };
         let problems = self.prayer_problems().unwrap_or_default();
+        let unheard = hearer.asks.is_some_and(|f| !self.standing(f).answers());
+        // Where the god is near, nothing to ask or no ear to ask it of is worship.
+        if (problems.is_empty() || unheard) && self.takes_worship(&hearer) {
+            return self.worship(hearer);
+        }
         if problems.is_empty() {
             self.say(self.prayer_line(words, face, "nothing"));
             return (Spent::Nothing, Prayed::Refused);
         }
         let spent = Spent::Turn(self.price_of(player, ActionKind::Cast));
         // Not heard: silence, and nothing is taken.
-        if hearer.asks.is_some_and(|f| !self.standing(f).answers()) {
+        if unheard {
             self.say(self.prayer_line(words, face, "unheard"));
             return (spent, Prayed::Unheard);
         }
