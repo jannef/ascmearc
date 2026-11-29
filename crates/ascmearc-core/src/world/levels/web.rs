@@ -38,8 +38,8 @@ use serde::{Deserialize, Serialize};
 /// or not.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Web {
-    /// The ground a laid web covers, which it leaves when it burns; none: what its `burn` leaves
-    /// (a generator's web).
+    /// The ground a laid web covers, which it leaves when it burns; none: what its `burn` leaves,
+    /// else the ground its cell keeps (a generator's web, `crate::ground`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) under: Option<TerrainId>,
 }
@@ -103,9 +103,13 @@ impl World {
             return false;
         };
         let under = self.state.current().terrain_at(p);
-        let burnt = content.terrain(rules.web).burn.map(|b| b.leaves);
         self.set_terrain(p, rules.web);
-        if let Some(under) = under.filter(|&u| Some(u) != burnt) {
+        // Kept unless burning leaves it anyway (the ground the cell keeps) and it burns no more.
+        let web = content.terrain(rules.web);
+        let burnt = (web.burn.and_then(|b| b.leaves))
+            .or_else(|| self.state.current().ground_at(&content, p).or(web.ground));
+        let kept = |u: TerrainId| Some(u) != burnt || content.terrain(u).burn.is_some();
+        if let Some(under) = under.filter(|&u| kept(u)) {
             let web = Web { under: Some(under) };
             self.state.current_mut().webs.insert(p, web);
         }

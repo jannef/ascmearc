@@ -61,7 +61,7 @@ fn the_shipped_rules_load() {
     assert_eq!((burn.burns, burn.spreads), (12, 6));
     assert_eq!(content.terrain(rules.web).id, "web");
     assert_eq!(content.terrain(burn.burning).id, "burning_web");
-    assert_eq!(content.terrain(burn.leaves).id, "floor");
+    assert_eq!(burn.leaves, None, "it burns away to its ground");
     assert!(
         content.terrain(burn.burning).light.is_some(),
         "it sheds light"

@@ -12,5 +12,4 @@ ground = "plank_floor"
 [terrain.burn]
 burns = 48
 spreads = 12
-leaves = "floor"
 burning = "burning_wood"

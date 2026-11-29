@@ -178,13 +178,14 @@ fn yes() -> bool {
 pub struct BurnSpec {
     pub burns: u32,
     pub spreads: u32,
-    pub leaves: String,
+    #[serde(default)]
+    pub leaves: Option<String>,
     pub burning: String,
 }
 
 /// How a terrain burns (`world/levels/fire.rs`; docs/dev/fire.md): set alight, it turns
-/// `burning` for `burns` seconds of game time, then `leaves`; `spreads` seconds after it caught,
-/// it sets its burnable neighbours alight.
+/// `burning` for `burns` seconds of game time, then `leaves` (none: the ground it stood on);
+/// `spreads` seconds after it caught, it sets its burnable neighbours alight.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Burn {
     /// How long it burns, in seconds of game time.
@@ -192,8 +193,9 @@ pub struct Burn {
     /// How long after it caught it sets the burnable terrain on its eight neighbours alight, in
     /// seconds; below `burns`.
     pub spreads: u32,
-    /// What it leaves once burnt out (scorched earth, a charred tree, a broken door).
-    pub leaves: TerrainId,
+    /// What it leaves once burnt out (scorched earth, a charred tree, a broken door); none: a
+    /// feature that burns away to the ground its cell keeps (`crate::ground`; a web, furniture).
+    pub leaves: Option<TerrainId>,
     /// What it is while it burns: a terrain that sheds light, walkable as it is.
     pub burning: TerrainId,
 }

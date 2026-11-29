@@ -26,7 +26,9 @@ A cell knows that ground (`crate::ground`, `ascmearc-core/src/ground.rs`):
   `Canvas::set` and the local `Land::set`. Its one rule: a feature or a door laid on plain
   ground stands on that ground (no entry when it is the level's floor); every other change
   leaves the entry alone, so a door opened, shut, kicked in, or burnt, an altar spent or
-  consecrated, a web spun and a creature stoned on planks all keep the planks. A closed door
+  consecrated, a web spun and a creature stoned on planks all keep the planks. A feature that
+  burns away with no `leaves` of its own (a web, furniture; docs/dev/fire.md) becomes that
+  ground (#2196). A closed door
   has a `bg` of its own and still keeps the ground for the open door it becomes. A stamped
   vault's features stand on what the vault names, else on their own default as in a hand-made
   level (`ground::stamp`).

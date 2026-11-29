@@ -42,8 +42,11 @@ fn alike(a: &Burn, b: &Burn) -> bool {
     (a.burns, a.spreads, a.leaves) == (b.burns, b.spreads, b.leaves)
 }
 
-/// What a fire leaves, linked to its terrain row.
-fn leaves(content: &Content, t: TerrainId) -> String {
+/// What a fire leaves, linked to its terrain row; none: the ground the feature stood on.
+fn leaves(content: &Content, t: Option<TerrainId>) -> String {
+    let Some(t) = t else {
+        return "The ground it stood on".into();
+    };
     let def = content.terrain(t);
     link(Term::Terrain, &def.id, &capital(&def.name))
 }

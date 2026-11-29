@@ -13,5 +13,4 @@ ground = "floor"
 [terrain.burn]
 burns = 72
 spreads = 24
-leaves = "floor"
 burning = "burning_wood"

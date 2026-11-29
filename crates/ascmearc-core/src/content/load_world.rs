@@ -110,7 +110,7 @@ impl Content {
                     Some(b) => Some(Burn {
                         burns: b.burns,
                         spreads: b.spreads,
-                        leaves: resolve(file, &Some(b.leaves.clone()))?.expect("given"),
+                        leaves: resolve(file, &b.leaves)?,
                         burning: resolve(file, &Some(b.burning.clone()))?.expect("given"),
                     }),
                 },
@@ -522,16 +522,15 @@ fn check_terrain_noise(spec: &terrain::TerrainSpec) -> Result<(), String> {
 
 /// Checks the terrain that burns (`burn`): it spreads after more than 0 seconds and before it
 /// burns out; what it burns as sheds a light, burns no further, and is walkable just when it is
-/// (no one is stranded or let through as it catches); what it leaves is walkable if it was.
+/// (no one is stranded or let through as it catches); what it leaves is walkable if it was, and
+/// one that leaves nothing named burns away to its ground, so it is a feature (`ground`).
 fn check_burning(defs: &[TerrainDef]) -> Result<(), String> {
     for def in defs {
         let Some(burn) = def.burn else {
             continue;
         };
-        let (burning, leaves) = (
-            &defs[usize::from(burn.burning.0)],
-            &defs[usize::from(burn.leaves.0)],
-        );
+        let burning = &defs[usize::from(burn.burning.0)];
+        let leaves = burn.leaves.map(|l| &defs[usize::from(l.0)]);
         let wrong = if burn.spreads == 0 || burn.spreads >= burn.burns {
             Some("`spreads` is above 0 and below `burns`".to_string())
         } else if burning.light.is_none() {
@@ -543,8 +542,10 @@ fn check_burning(defs: &[TerrainDef]) -> Result<(), String> {
             ))
         } else if burning.walkable != def.walkable {
             Some(format!("`{}` must be walkable just when it is", burning.id))
-        } else if def.walkable && !leaves.walkable {
+        } else if let Some(leaves) = leaves.filter(|l| def.walkable && !l.walkable) {
             Some(format!("`{}` must be walkable, as it is", leaves.id))
+        } else if leaves.is_none() && def.ground.is_none() {
+            Some("without `leaves` it burns away to its ground: it needs a `ground`".into())
         } else {
             None
         };

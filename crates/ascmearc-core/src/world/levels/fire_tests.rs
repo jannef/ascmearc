@@ -54,7 +54,9 @@ fn what_burns_and_what_never_does() {
     let burn = |id: &str| {
         let t = content.terrain_id(id).expect(id);
         content.terrain(t).burn.map(|b| {
-            let leaves = content.terrain(b.leaves).id.clone();
+            let leaves = b
+                .leaves
+                .map_or("its ground".into(), |l| content.terrain(l).id.clone());
             (b.burns, b.spreads, leaves)
         })
     };
@@ -64,8 +66,8 @@ fn what_burns_and_what_never_does() {
     assert_eq!(burn("bush"), Some((36, 12, "scorched_earth".into())));
     assert_eq!(burn("tree"), Some((120, 24, "burnt_tree".into())));
     assert_eq!(burn("door_closed"), Some((90, 30, "door_broken".into())));
-    assert_eq!(burn("table"), Some((72, 24, "floor".into())));
-    assert_eq!(burn("web"), Some((12, 6, "floor".into())));
+    assert_eq!(burn("table"), Some((72, 24, "its ground".into())));
+    assert_eq!(burn("web"), Some((12, 6, "its ground".into())));
     for never in [
         "floor",
         "wall",
@@ -133,6 +135,48 @@ fn burnt_out_each_leaves_its_remains() {
         assert_eq!(terrain(&w, p), leaves, "{id}");
         assert!(w.burning().next().is_none(), "{id}: no fire left");
         assert!(w.state.current().burn_due.is_empty());
+    }
+}
+
+/// A feature with no `leaves` of its own burns away to the ground its cell keeps
+/// (`crate::ground`, #2196): planks under a web, a table, or a bed stay planks, the level's floor
+/// where nothing is kept, the feature's own default where the level says nothing either; what
+/// leaves remains of its own (a door's broken door) is unchanged.
+#[test]
+fn a_feature_burns_away_to_the_ground_it_stood_on() {
+    let burn_out = |w: &mut World, p: Pos, id: &str| {
+        lay(w, p, id);
+        let start = w.time();
+        w.ignite(fire(w), &[p]);
+        assert!(w.state.current().is_burning(p), "{id} burns");
+        at(w, start, 200);
+        assert!(!w.state.current().is_burning(p), "{id} burnt out");
+        terrain(w, p)
+    };
+    // Laid on planks: the cell keeps them.
+    for (id, left) in [
+        ("web", "plank_floor"),
+        ("table", "plank_floor"),
+        ("bed", "plank_floor"),
+        ("door_closed", "door_broken"),
+    ] {
+        let mut w = hall();
+        let p = cell(15, 1);
+        lay(&mut w, p, "plank_floor");
+        assert_eq!(burn_out(&mut w, p, id), left, "{id} on planks");
+    }
+    // Nothing kept: the level's floor; no floor either: the feature's own default.
+    let mut w = hall();
+    let p = cell(15, 1);
+    let flagstones = w.content().terrain_id("flagstones");
+    w.state.current_mut().floor = flagstones;
+    lay(&mut w, p, "flagstones");
+    assert_eq!(burn_out(&mut w, p, "web"), "flagstones");
+    for (id, left) in [("bed", "plank_floor"), ("web", "floor")] {
+        let mut w = hall();
+        w.state.current_mut().floor = None;
+        lay(&mut w, p, "wall");
+        assert_eq!(burn_out(&mut w, p, id), left, "{id}'s own default");
     }
 }
 

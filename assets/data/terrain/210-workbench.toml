@@ -10,5 +10,4 @@ walkable = false
 [terrain.burn]
 burns = 90
 spreads = 30
-leaves = "floor"
 burning = "burning_wood"

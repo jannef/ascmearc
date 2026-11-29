@@ -13,16 +13,19 @@ others (docs/dev/webs.md). The spec's bullet: `spec/11-magic.md` "Spells". Wiki:
 
 A terrain that burns has `burn = { burns, spreads, leaves, burning }`: it burns `burns` seconds
 of game time, `spreads` seconds after it caught it sets the burnable terrain on its eight
-neighbours alight, and burnt out it is `leaves`. While it burns it is `burning`, a terrain of its
-own that sheds a light (the light cache re-derives it as `set_terrain` changes the cell) and
+neighbours alight, and burnt out it is `leaves`; a feature without `leaves` (webs and
+furniture, #2196) burns away to the ground its cell keeps (`LevelState::ground_at`,
+docs/dev/rendering.md "Features and their ground"), else to its own default `ground`, so a bed
+on planks leaves planks. While it burns it is `burning`, a terrain of its own that sheds a light (the light cache re-derives it as `set_terrain` changes the cell) and
 shows Blaze's flames (`flames = "blaze"`, `crates/ascmearc/src/ui/flames.rs`). The shared
 burning terrains are `burning_grass`, `burning_bush`, `burning_tree`, `burning_wood` (closed doors
 and gates, fences, furniture), `burning_doorway` (open doors and gates), and `burning_web`; the
-remains are `scorched_earth`, `burnt_tree`, `door_broken`, and `floor`.
+remains are `scorched_earth`, `burnt_tree`, `door_broken`, and the ground.
 `content/load_world.rs::check_burning` holds the data to: `spreads` above 0 and below `burns`; the
 burning terrain sheds a light, has no `burn` of its own, and is walkable just when the terrain is
 (no one is stranded or let through as a cell catches); what it leaves is walkable if the terrain
-was. Overworld terrain has no `burn`, and `set_alight` refuses the overworld besides.
+was, and one without `leaves` has a `ground`. Overworld terrain has no `burn`, and `set_alight`
+refuses the overworld besides.
 
 ## Lighting, spreading, burning out
 
@@ -37,7 +40,7 @@ was. Overworld terrain has no `burn`, and `set_alight` refuses the overworld bes
   (`schedule.rs`, after `zones_fade`), on the current level, pops the events due by now earliest
   first: a spread marks the cell spread, schedules its burn-out, and sets its neighbours alight at
   the spread's own moment (`Dir::ALL` order); a burn-out (`fire_out`) removes the cell, turns it
-  `leaves` (or, for a laid web, the ground it covered, `World::web_burnt`, which may then catch in
+  `leaves` or its ground (or, for a laid web, the ground it covered, `World::web_burnt`, which may then catch in
   turn) and frees whoever a web held. A chain keeps its own game time however long a turn or a
   rest was; a level the player left catches up on return. A turn costs the events due in it and
   nothing more: no scan of the level, no scan of the burning cells.
