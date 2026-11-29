@@ -1,0 +1,29 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+ You open the door.
+ An altar stands here.
+
+
+                    ┌─ Abilities ──────────────────────────────────────────────┐
+                    │                                                          │
+                    │ Birth sign                                               │
+                    │   a  Transfixing stare  at a place you see               │
+                    │ Faith                                                    │
+                    │ > b  Bede                                                │
+                    │ Spells                                                   │
+                    │   c  Mend               1d4 healed, 3 mana, aimed        │
+                    │ Skills                                                   │
+                    │   d  Decipher           no unknown scroll                │
+                    │   e  Heal               nothing to treat                 │
+                    │   f  Salvage            on something you carry           │
+                    │ Weapon skills                                            │
+                    │   g  Shield bash        you hold no shield               │
+                    │                                                          │
+                    │ This is not your god's altar. To pray here is to forsake │
+                    │ your god.                                                │
+                    │                                                          │
+                    │                                                          │
+                    │ a-g or Enter use   Esc close                             │
+                    └──────────────────────────────────────────────────────────┘

@@ -215,6 +215,17 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
+    // Beside the shrine's unhallowed altar, Aldgyth of the Mynster: Pray chosen, its
+    // description heresy's warning alone (a prayer there mends nothing), a description and
+    // never a prompt (#2204).
+    abilities_menu_heresy: Case {
+        name: "abilities-menu-heresy",
+        scenario: "shrine",
+        actions: "move:E*9 move:N open:N move:N*3",
+        screen: Some("abilities"),
+        keys: Some("Down"),
+        ..BASE
+    },
     // Beside a healing spring: Drink in the Here group, last.
     abilities_menu_spring: Case {
         name: "abilities-menu-spring",

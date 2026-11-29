@@ -364,6 +364,14 @@ fn describe(view: &PerceptionView<'_>, ability: Ability) -> String {
     if let (Ability::Pray, Some(clause)) = (ability, view.pray_clause()) {
         text += &format!(" {}", ui_msg(clause));
     }
+    // Beside an altar of the player's side, with their god's nearness (at the other side's,
+    // heresy's warning is the description itself, `pray_description`).
+    let place = view
+        .pray_place()
+        .filter(|p| view.pray_description().as_ref() != Some(p));
+    if let (Ability::Pray, Some(place)) = (ability, place) {
+        text += &format!(" {}", ui_msg(place));
+    }
     // And with its tiring of being asked, while it is.
     if let (Ability::Pray, Some(tired)) = (ability, view.pray_tired()) {
         text += &format!(" {}", ui_msg(tired));

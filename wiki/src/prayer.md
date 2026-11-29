@@ -22,7 +22,9 @@ The menu names the prayer by your standing: Bede, Orison, Prayer, Litany, and Mi
 [table below](#what-it-mends) gives them, and says what it can mend now. On or beside an
 [altar](altars-forges-springs.md#praying-at-an-altar) you pray
 there instead: at an altar of your own faith's kind, it is the same prayer at half the
-[price](#the-price); at an old altar it is just Pray, the old altar's gamble.
+[price](#the-price); at one of the other kind it is
+[heresy](altars-forges-springs.md#heresy-the-other-sides-altar); at an old altar it is just
+Pray, the old altar's gamble.
 
 ## What it answers
 
@@ -99,11 +101,14 @@ wear it. Neither ever takes the strain below nothing.
 
 ## Divine wrath
 
-When a god is angered, it rolls one table, and nothing else punishes in a god's name. Two
-things anger a god today: a prayer that asked too much (see [Strain](#strain)), and a priest's
-rite on an old altar or an altar of the other side (see
+When a god is angered, it rolls one table, and nothing else punishes in a god's name. Three
+things anger a god today: a prayer that asked too much (see [Strain](#strain)), every prayer
+at the other side's altar (see
+[Heresy](altars-forges-springs.md#heresy-the-other-sides-altar)), and a priest's rite on an
+old altar or an altar of the other side (see
 [the rite](altars-forges-springs.md#giving-an-altar-to-your-faith)). The god's words come
-first ("You have asked too much."), then one outcome falls on you where you stand.
+first ("You have asked too much.", "Your god sees where you kneel."), then one outcome falls on
+you where you stand.
 
 The strain after the prayer or the rite picks how angry your god is: minor, moderate, or great (the table
 above gives the strain for each). Then one outcome of that tier is drawn, by the
@@ -124,7 +129,9 @@ dark. A Miracle is a Miracle for both.
 Two faiths answer no prayer away from an altar. The Frogs Beyond never answer at all, so for a
 lizardfolk of that faith Pray stays greyed out ("the Frogs do not answer"), even at an altar. The
 goblins' Big Ones listen only at an altar ("nothing big is listening"): there a goblin prays to
-whatever god the altar belongs to (see [Praying at an altar](altars-forges-springs.md#an-altar-of-another-kind)).
+them at any living altar, hallowed or unhallowed, at the full [price](#the-price), in the altar's
+own way (see [Heresy](altars-forges-springs.md#heresy-the-other-sides-altar)). The Big Ones count
+no deeds, so a goblin has the one prayer they start with.
 
 Your god hears you by your [standing](piety.md#your-standing) with it: at Heard or better it
 answers, below it is silent ("You pray, but the Light does not know you."). An unheard prayer

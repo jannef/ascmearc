@@ -6,7 +6,6 @@ description = "The drow's goddess of Envy, who gave them the wanting: every drow
 face = "dark"
 glow = "altar_weaver"
 altar_description = "It is the Weaver's: webs hang from it, and a spider is cut into the stone."
-stranger = "bane"
 
 [faith.words]
 pray = "You speketh to the Webbestre, and she herkneth."

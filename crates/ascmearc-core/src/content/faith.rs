@@ -11,9 +11,9 @@
 //!
 //! A faith's **side** is good (a goodly faith), evil (a wicked one), or none: by its face (holy
 //! good, dark evil, none none) unless its file sets `side` (`good`, `evil`, or `unaligned`). An
-//! altar of its side is its faithful's own (`content/altar.rs`). An altar a level names for it
-//! glows with its `glow` and is described by its `altar_description`, and its `stranger` is what
-//! that altar does with another side's prayer.
+//! altar of its side is its faithful's own (`content/altar.rs`), and one of the other side is
+//! heresy (`world/faith/heresy.rs`). An altar a level names for it glows with its `glow` and is
+//! described by its `altar_description`.
 //!
 //! The table is optional: without it nobody has a faith, and a race may not name one.
 
@@ -51,19 +51,6 @@ impl FaceSpec {
     }
 }
 
-/// What a faith's altar does with another faith's prayer (the design's §7.2).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Stranger {
-    /// It does not hear them.
-    #[default]
-    Cold,
-    /// It hears them, in its own face.
-    Hears,
-    /// It wants them gone.
-    Bane,
-}
-
 /// Where a faith's god hears its faithful.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -71,7 +58,7 @@ pub enum Listens {
     /// Anywhere.
     #[default]
     Anywhere,
-    /// Only beside an altar, as that altar's stranger (the Big Ones).
+    /// Only beside a living altar, at the plain price (the Big Ones).
     Altar,
 }
 
@@ -113,12 +100,24 @@ pub struct FaithWords {
     /// A prayer its god does not hear (the standing `unheard`).
     #[serde(default)]
     pub unheard: Option<String>,
-    /// What an altar named for it says to a stranger it does not hear, or before its bane.
+    /// What an altar named for it says to a heretic it does not take in.
     #[serde(default)]
     pub stranger: Option<String>,
     /// Said before the wrath a prayer that asked too much brings.
     #[serde(default)]
     pub weary: Option<String>,
+    /// Said before the wrath a heretic prayer brings (its god's own, the one forsaken).
+    #[serde(default)]
+    pub heresy: Option<String>,
+    /// Said when a heretic is taken in: the new god's.
+    #[serde(default)]
+    pub taken: Option<String>,
+    /// Pray's clause beside a living altar of its side.
+    #[serde(default)]
+    pub near: Option<String>,
+    /// Pray's clause beside a living altar of the other side: the warning.
+    #[serde(default)]
+    pub forsake: Option<String>,
     /// Pray's clause while the god is tired of being asked.
     #[serde(default)]
     pub tired: Option<String>,
@@ -129,8 +128,8 @@ pub struct FaithWords {
 }
 
 impl FaithWords {
-    /// The line `field` (`pray`, `nothing`, `unheard`, `stranger`, `weary`, `tired`, `silent`), if it
-    /// says one.
+    /// The line `field` (`pray`, `nothing`, `unheard`, `stranger`, `weary`, `heresy`, `taken`,
+    /// `near`, `forsake`, `tired`, `silent`), if it says one.
     pub fn get(&self, field: &str) -> Option<&str> {
         match field {
             "pray" => self.pray.as_deref(),
@@ -138,6 +137,10 @@ impl FaithWords {
             "unheard" => self.unheard.as_deref(),
             "stranger" => self.stranger.as_deref(),
             "weary" => self.weary.as_deref(),
+            "heresy" => self.heresy.as_deref(),
+            "taken" => self.taken.as_deref(),
+            "near" => self.near.as_deref(),
+            "forsake" => self.forsake.as_deref(),
             "tired" => self.tired.as_deref(),
             "silent" => self.silent.as_deref(),
             _ => None,
@@ -147,7 +150,8 @@ impl FaithWords {
     /// Every line it says, with its field, in a fixed order.
     pub fn each(&self) -> impl Iterator<Item = (&'static str, &str)> {
         [
-            "pray", "nothing", "unheard", "stranger", "weary", "tired", "silent",
+            "pray", "nothing", "unheard", "stranger", "weary", "heresy", "taken", "near",
+            "forsake", "tired", "silent",
         ]
         .into_iter()
         .filter_map(|f| Some((f, self.get(f)?)))
@@ -168,8 +172,6 @@ pub(super) struct FaithSpec {
     glow: Option<String>,
     /// What look mode says of an altar named for it.
     altar_description: Option<String>,
-    #[serde(default)]
-    stranger: Stranger,
     #[serde(default = "yes")]
     answers: bool,
     #[serde(default)]
@@ -207,8 +209,6 @@ pub struct FaithDef {
     /// What look mode says of an altar named for it: the line of data
     /// `faith:<id>.altar_description`.
     pub altar_description: Option<String>,
-    /// What an altar named for it does with a prayer of another side.
-    pub stranger: Stranger,
     /// Whether it answers prayer at all (the Frogs Beyond do not).
     pub answers: bool,
     pub listens: Listens,
@@ -312,7 +312,6 @@ impl Faiths {
                 side,
                 glow,
                 altar_description: spec.altar_description,
-                stranger: spec.stranger,
                 answers: spec.answers,
                 listens: spec.listens,
                 words: spec.words,

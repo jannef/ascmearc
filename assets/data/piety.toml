@@ -6,13 +6,16 @@
 # A score starts at 0, or for the player's own faith at their class's `piety` (classes/: the
 # priest's 20, the paladin's 40). Deeds move it by their worth, whole (no diminishing): each
 # side's base table below, with a faith's own `[faith.piety]` (faiths/) over it. Nothing else
-# moves it: no time passing, no drift back (the owner, 2026-11-29).
+# moves it but prayer's price (prayer.toml) and heresy: a prayer at a living altar of the other
+# side tears `heresy` from the score with the player's god, never below 0 (a score at 0 or below
+# is left where it is). No time passing moves it, and nothing drifts back (the owner, 2026-11-29).
 #
 # The lines (`words`, `rise`, `fall`) are lines of data (`piety:band.<id>.<field>`;
 # docs/dev/localization.md "Lines of data"); a faith may say each standing its own way
 # (`[faith.piety.words]`). `rise` is said when the score rises into the band, `fall` when it falls
 # into it; `words` is the abilities menu's clause on Pray while the band is not `heard`.
 normal = 1000
+heresy = 300
 
 # The bands, best first: exactly the seven standings. A score of 0 or more is answered (`heard`
 # starts at 0; prayer.toml).
@@ -75,8 +78,8 @@ fall = "You feel your god turn from you."
 # replaces a base worth by naming the same key (0 cancels it). `kills.tags`: each tag the victim
 # carries adds its worth; `kills.while`: a hostile kill made under the status adds its worth.
 [side.good]
-deeds = { consecrate = 8, dedicated_holy = 8, quest_good = 6, make_peace = 3, pay_debt = 1, kill_peaceful = -10, theft = -5, attack_shopkeeper = -8, eat_kin = -25, eat_sapient = -12, eat_profane = -40, summon_fiend = -25, craving_threshold = -12, craving_gift = -25, consume_crystal = -3, quest_evil = -8, prayed_dark = -5, dedicated_dark = -5 }
+deeds = { consecrate = 8, dedicated_holy = 8, quest_good = 6, make_peace = 3, pay_debt = 1, kill_peaceful = -10, theft = -5, attack_shopkeeper = -8, eat_kin = -25, eat_sapient = -12, eat_profane = -40, summon_fiend = -25, craving_threshold = -12, craving_gift = -25, consume_crystal = -3, quest_evil = -8, dedicated_dark = -5 }
 kills = { tags = { undead = 1, fiend = 2 } }
 
 [side.evil]
-deeds = { quest_evil = 5, twist_passed = 3, dedicated_dark = 8, consecrate = -5, dedicated_holy = -5, prayed_holy = -5, quest_good = -3, make_peace = -3 }
+deeds = { quest_evil = 5, twist_passed = 3, dedicated_dark = 8, consecrate = -5, dedicated_holy = -5, quest_good = -3, make_peace = -3 }

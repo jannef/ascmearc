@@ -453,7 +453,8 @@ pub fn lacking(id: &str) -> String {
 }
 
 /// The prayer's words for `face` (`prayer.toml`'s `[words]`), `field` one of `pray`, `nothing`,
-/// `unheard`, `stranger`, `weary`, and `tired`: `prayer:words.<face>.<field>` (L4d, #1915).
+/// `unheard`, `stranger`, `weary`, `heresy`, `taken`, `near`, `forsake`, and `tired`:
+/// `prayer:words.<face>.<field>` (L4d, #1915).
 pub fn prayer_words(face: super::Face, field: &str) -> String {
     format!("prayer:words.{}.{field}", face.id())
 }
@@ -517,6 +518,10 @@ fn class_lines(content: &Content, add: &mut impl FnMut(String, &str)) {
             add(prayer_words(face, "unheard"), &words.unheard);
             add(prayer_words(face, "stranger"), &words.stranger);
             add(prayer_words(face, "weary"), &words.weary);
+            add(prayer_words(face, "heresy"), &words.heresy);
+            add(prayer_words(face, "taken"), &words.taken);
+            add(prayer_words(face, "near"), &words.near);
+            add(prayer_words(face, "forsake"), &words.forsake);
             add(prayer_words(face, "tired"), &words.tired);
         }
         for def in &rules.uses {

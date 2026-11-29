@@ -47,7 +47,7 @@ enum AltarPrayer {
     Spent,
     /// An old altar: the gamble, open to anyone.
     Gamble,
-    /// A living altar: theirs, or a stranger's.
+    /// A living altar: theirs, the other side's (heresy), or one a faith of no side prays at.
     Living(crate::content::Relation),
 }
 
@@ -931,11 +931,16 @@ impl<'a> PerceptionView<'a> {
     }
 
     /// Pray's description as the menu says it away from an old altar, a line of data in the
-    /// player's language (its band of favour's, `prayer:favour.<standing>.description`); `None`
-    /// where [`PerceptionView::ability_description`] gives Pray its own line.
+    /// player's language (its band of favour's, `prayer:favour.<standing>.description`); beside
+    /// an altar of the other side heresy's warning alone, for a prayer there mends nothing
+    /// ([`PerceptionView::pray_place`]); `None` where [`PerceptionView::ability_description`]
+    /// gives Pray its own line.
     pub fn pray_description(&self) -> Option<crate::lang::Msg> {
-        if self.prayer_altar() == Some(AltarPrayer::Gamble) {
-            return None;
+        use crate::content::Relation;
+        match self.prayer_altar() {
+            Some(AltarPrayer::Gamble) => return None,
+            Some(AltarPrayer::Living(Relation::Heresy)) => return self.pray_place(),
+            _ => {}
         }
         let (_, band) =
             crate::world::prayer_title(self.content, self.player, &self.progress.piety)?;
@@ -1397,6 +1402,27 @@ impl<'a> PerceptionView<'a> {
         let faith = self.player.faith.filter(|_| asks)?;
         let key = crate::world::pray_clause(self.content, &self.progress.piety, faith)?;
         Some(crate::content::data_line::said(key))
+    }
+
+    /// The line Pray's description ends with beside a living altar, saying what a prayer there
+    /// is, which the player sees by its glow and knows by their faith: at one of their side
+    /// "Your god is near here.", at one of the other side the warning ("This is not your god's
+    /// altar. To pray here is to forsake your god.", `world/faith/heresy.rs`); their faith's own
+    /// words, else its face's. `None` elsewhere. A description, never a prompt; the menu
+    /// shows the warning in place of the band's description ([`PerceptionView::pray_description`]).
+    pub fn pray_place(&self) -> Option<crate::lang::Msg> {
+        use crate::content::{Relation, data_line};
+        let field = match self.prayer_altar()? {
+            AltarPrayer::Living(Relation::Own) => "near",
+            AltarPrayer::Living(Relation::Heresy) => "forsake",
+            _ => return None,
+        };
+        let def = self.content.faith(self.player.faith?);
+        let face = def.face?;
+        Some(data_line::said(match def.words.get(field) {
+            Some(_) => data_line::faith_words(&def.id, field),
+            None => data_line::prayer_words(face, field),
+        }))
     }
 
     /// The line Pray's description ends with while the player's god is tired of being asked

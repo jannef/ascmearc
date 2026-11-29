@@ -329,7 +329,7 @@ pub use experience::{
     Discovery, Experience, FACTORS, Factor, Guideline, Kills, Levels, MAX_LEVEL, MAX_XP, Pace, pace,
 };
 pub use faction::{FactionDef, FactionId, Factions, PLAYER_FACTION, Stance};
-pub use faith::{FaithDef, FaithId, FaithWords, Faiths, Listens, NeedsFace, Stranger};
+pub use faith::{FaithDef, FaithId, FaithWords, Faiths, Listens, NeedsFace};
 pub use familiar::FamiliarRules;
 pub use feint::FeintRules;
 pub use files::ContentFiles;

@@ -6,11 +6,10 @@ description = "The Light's fallen servant under the black water, says the Mynste
 face = "dark"
 glow = "altar_dark"
 altar_description = "It is the Dark's: a sun half under water is carved on it."
-stranger = "hears"
 
 # The fiends its priests bargain with, and its rooms lifted, which it hates above all.
 [faith.piety]
-deeds = { summon_fiend = 10, stranger_prayed = 3, consecrate = -15, make_peace = 0 }
+deeds = { summon_fiend = 10, consecrate = -15, make_peace = 0 }
 kills = { tags = { fiend = -1 } }
 
 [faith.piety.words]
