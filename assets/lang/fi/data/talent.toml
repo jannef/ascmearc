@@ -255,7 +255,7 @@ slower = { text = "Kova kuumuus laantuu, mutta veresi kulkee yhä vilkkaasti.", 
 faster = { text = "Kova kuumuus panee veresi kiitämään.", of = "ce89cd" }
 
 [communion]
-description = { text = "Epäpyhät paikat ovat sinun: kirotussa, imevässä tai kummittelevassa huoneessa, tai tasolla, jonka yllä sellainen kirous lepää, rukouksesi eivät maksa sinulle mitään, eikä paikan imu kosketa sinua.", of = "910ffb" }
+description = { text = "Epäpyhät paikat ovat sinun: kirotussa, imevässä tai kummittelevassa huoneessa, tai tasolla, jonka yllä sellainen kirous lepää, rukouksesi maksavat vain puolet niin paljon jumalasi suosiota, eikä paikan imu kosketa sinua.", of = "2eb36d" }
 
 [conductor]
 description = { text = "Salama tuntee kätesi: sähköloitsusi kaareutuvat joka kerta, ja se, mikä palaa takaisin sinuun, puree vähemmän.", of = "d8baeb" }
@@ -870,7 +870,7 @@ description = { text = "Vihollinen, joka kääntyy sinusta, maksaa siitä: se, j
 description = { text = "Paksu örkin nahka: suojaus +1.", of = "32e13c" }
 
 [orison]
-description = { text = "Rukoile (loitsun aika, ei manaa): haavasi voivat sulkeutua. Jumalasi kuulee sinua maallikoita auliimmin: rukouksesi koettelevat sen kärsivällisyyttä puolet vähemmän.", of = "cc2211" }
+description = { text = "Rukoile (loitsun aika, ei manaa): haavasi sulkeutuvat.", of = "2348de" }
 
 [overreach]
 description = { text = "Olet kotonasi syvillä vesillä: oppisi ylittävä loitsu on kolmanneksen vähemmän ulottumattomissasi.", of = "5ba9c1" }

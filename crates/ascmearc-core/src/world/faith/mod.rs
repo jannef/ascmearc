@@ -7,11 +7,13 @@ pub(in crate::world) mod piety;
 pub(in crate::world) mod pray;
 mod standing;
 mod temple;
+pub(in crate::world) mod wrath;
 cfg_if! {
     if #[cfg(test)] {
         mod altar_tests;
         mod dark_face_tests;
         mod piety_tests;
         mod pray_tests;
+        mod wrath_tests;
     }
 }

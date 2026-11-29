@@ -1,5 +1,5 @@
 //! Praying at an altar (`world/faith/altar.rs`; the design `docs/design/prayer.md` §7): home and
-//! own by side, each faithful in their own words; the stranger's customs by name and by side
+//! own by side, each faithful in their own words; the price at an altar of one's side; the stranger's customs by name and by side
 //! (cold, hears and its deeds, bane and its draw); the faiths that answer nothing and the
 //! faithless; the Big Ones at any altar; the standing at one's own altar; a spent altar; and
 //! what the abilities menu says there.
@@ -93,6 +93,11 @@ fn faith(w: &World, id: &str) -> crate::content::FaithId {
     w.content.faiths().id(id).expect("a faith")
 }
 
+/// The player's piety with faith `id` now.
+fn piety(w: &World, id: &str) -> i32 {
+    w.piety_score(faith(w, id))
+}
+
 /// Prays once; returns the seconds it took.
 fn pray(w: &mut World) -> u64 {
     let before = w.state.time;
@@ -101,18 +106,20 @@ fn pray(w: &mut World) -> u64 {
 }
 
 #[test]
-fn an_altar_of_your_side_is_your_own_at_half_strain_in_your_own_words() {
-    // A Mynster sister and a Spark dwarf at one unnamed hallowed altar: each heard by their own
-    // god, at half the laity's 200.
+fn an_altar_of_your_side_is_your_own_at_half_price_in_your_own_words() {
+    // A Mynster sister and a Spark dwarf at one unnamed hallowed altar: each answered by their
+    // own god, at half the price (25 of 50), the strain whole.
     let mut sister = at(&side("good"), "warrior", Some("mynster"));
     assert!(pray(&mut sister) > 0);
     assert!(healed(&sister));
     assert_eq!(strain(&sister), 100);
+    assert_eq!(piety(&sister, "mynster"), -25);
     assert!(said(&sister, "You kneel and pray."));
     let mut dwarf = at(&side("good"), "warrior", Some("spark"));
     pray(&mut dwarf);
     assert!(healed(&dwarf));
     assert_eq!(strain(&dwarf), 100);
+    assert_eq!(piety(&dwarf, "spark"), -25);
     assert!(said(
         &dwarf,
         "You strike the stone once, as on the anvil, and wait."
@@ -139,23 +146,19 @@ fn rested(w: &mut World) {
 }
 
 #[test]
-fn the_home_altar_strains_nothing_for_its_own_church_and_half_for_the_rest_of_its_side() {
+fn a_home_altar_is_its_sides_own_at_half_price_for_its_church_and_the_rest() {
     let mut sister = at(&named("mynster", true), "warrior", Some("mynster"));
     pray(&mut sister);
     assert!(healed(&sister));
-    assert_eq!(strain(&sister), 0);
+    assert_eq!((strain(&sister), piety(&sister, "mynster")), (100, -25));
     let mut dwarf = at(&named("mynster", true), "warrior", Some("spark"));
     pray(&mut dwarf);
     assert!(healed(&dwarf));
-    assert_eq!(
-        strain(&dwarf),
-        100,
-        "another church's home altar is only own"
-    );
-    // A priest's Orison holds 100: half of it at an altar named for the Mynster.
+    assert_eq!((strain(&dwarf), piety(&dwarf, "spark")), (100, -25));
+    // A priest pays as anyone: from the start of 20, half of 50.
     let mut priest = at(&named("mynster", false), "priest", Some("mynster"));
     pray(&mut priest);
-    assert_eq!(strain(&priest), 50);
+    assert_eq!((strain(&priest), piety(&priest, "mynster")), (100, -5));
 }
 
 #[test]
@@ -179,14 +182,16 @@ fn a_cold_altar_does_not_hear_a_stranger_and_asks_nothing() {
 
 #[test]
 fn an_altar_that_hears_strangers_answers_in_its_own_face_and_the_deed_follows_its_side() {
-    // A Mynster sister at an unnamed unhallowed altar: the dark answers, coldly, at her full
-    // strain, and she bends toward evil.
+    // A Mynster sister at an unnamed unhallowed altar: the dark answers, coldly, her own god
+    // is not asked and takes no price, and she bends toward evil.
     let mut w = at(&side("evil"), "warrior", Some("mynster"));
     pray(&mut w);
     assert!(healed(&w));
     assert!(said(&w, "You whisper to the dark."));
     assert!(said(&w, "Your wounds close, cold to the touch."));
-    assert_eq!(strain(&w), 200);
+    assert_eq!(strain(&w), 100);
+    // Her own god takes no price: only the deed of praying there (−5).
+    assert_eq!(piety(&w, "mynster"), -5);
     assert_eq!(score(&w), -10);
     // A cultist at the Hearth's: the Hearth hears anyone, in its words, and the deed is good.
     let mut w = at(&named("hearth", false), "warrior", Some("dark"));
@@ -296,11 +301,12 @@ fn your_standing_is_asked_at_your_own_altar() {
     assert!(said(&w, "You pray, but the Light does not know you."));
     assert!(!healed(&w));
     assert_eq!(strain(&w), 0);
-    // Shunned: your own altars treat you as a stranger, coldly.
+    // Shunned: the same silence, deeper.
     let mut w = at(&side("good"), "warrior", Some("mynster"));
     w.state.progress.piety.insert(mynster, Piety::new(-500));
     pray(&mut w);
-    assert!(said(&w, "Nothing here knows you."));
+    assert!(said(&w, "You pray, but the Light does not know you."));
+    assert_eq!(piety(&w, "mynster"), -500, "nothing taken");
     assert!(!healed(&w));
     // A stranger is not asked: a shunned sister is still heard at an unhallowed altar.
     let mut w = at(&side("evil"), "warrior", Some("mynster"));

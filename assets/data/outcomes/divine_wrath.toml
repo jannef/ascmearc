@@ -1,0 +1,153 @@
+# Divine wrath (content/outcome.rs has the fields; docs/dev/prayer.md "Divine wrath"; the design
+# docs/design/prayer-streamlined.md §2.5): the one source of divine punishment. Whatever angers a
+# god rolls this table, and nothing punishes in a god's name any other way. Its triggers: a
+# prayer that asked too much (the strain above prayer.toml's `patience`). The god's line is said
+# first (prayer.toml's `[words]`), then one outcome befalls the player where they stand.
+#
+# The strain after the prayer picks the tier (prayer.toml's `[wrath]`), and one draw by weight
+# within the tier picks the outcome (weights are within each tier, each tier's sum to 100). Banes
+# alone, every one an effect the old altar's banes have (dead_altar.toml); nothing touches an
+# altar (no `explode`, no `becomes`), nothing is spent, and wrath always lands. Messages stay
+# vague: never a number.
+kinds = { bane = 100 }
+exhaust = 0
+
+[[outcome]]
+kind = "bane"
+tier = "minor"
+id = "scorched"
+weight = 20
+effect = { burn = { damage = "2d6", damage_type = "fire" } }
+message = "A heat from nowhere sears you."
+
+[[outcome]]
+kind = "bane"
+tier = "minor"
+id = "sapped"
+weight = 15
+effect = { drain = "2d4" }
+message = "Your mind is dimmed as a lamp is."
+
+[[outcome]]
+kind = "bane"
+tier = "minor"
+id = "hungry"
+weight = 15
+effect = { hunger = -1 }
+message = "A hollow opens in your belly."
+
+[[outcome]]
+kind = "bane"
+tier = "minor"
+id = "sluggish"
+weight = 15
+effect = { status = { id = "sluggish" } }
+message = "Your limbs grow heavy with disfavour."
+
+[[outcome]]
+kind = "bane"
+tier = "minor"
+id = "ill_wished"
+weight = 15
+effect = { status = { id = "ill_wished" } }
+message = "You feel ill will settle on you."
+
+[[outcome]]
+kind = "bane"
+tier = "minor"
+id = "snuffed"
+weight = 10
+effect = { snuff = true }
+message = "A breath from above puts out your light."
+
+[[outcome]]
+kind = "bane"
+tier = "minor"
+id = "muddled"
+weight = 10
+effect = { forget = true }
+message = "Something you carry is hidden from your knowing."
+otherwise = "Your thoughts are muddled a moment."
+
+[[outcome]]
+kind = "bane"
+tier = "moderate"
+id = "smitten"
+weight = 20
+effect = { smite = { damage = "4d10", damage_type = "electricity" } }
+message = "Fire falls on you from above!"
+
+[[outcome]]
+kind = "bane"
+tier = "moderate"
+id = "sickened"
+weight = 20
+effect = { disease = true }
+message = "A sickness is laid on you."
+
+[[outcome]]
+kind = "bane"
+tier = "moderate"
+id = "withered"
+weight = 20
+effect = { wither = "1d3" }
+message = "Something is taken from you in anger."
+
+[[outcome]]
+kind = "bane"
+tier = "moderate"
+id = "hexed"
+weight = 15
+effect = { status = { id = "ill_wished", degrees = 3 } }
+message = "A curse settles heavily on you."
+
+[[outcome]]
+kind = "bane"
+tier = "moderate"
+id = "tithe"
+weight = 10
+effect = { tithe = true }
+message = "Something precious is taken from you."
+otherwise = "A hand seems to pass over your pack, and find nothing worth the taking."
+
+[[outcome]]
+kind = "bane"
+tier = "moderate"
+id = "hunted"
+weight = 15
+effect = { summon = { near = "edge", danger = 4 } }
+message = "Something is sent after you."
+
+[[outcome]]
+kind = "bane"
+tier = "great"
+id = "struck_down"
+weight = 30
+effect = { smite = { damage = "8d10", damage_type = "electricity" } }
+message = "The heavens strike you down!"
+
+[[outcome]]
+kind = "bane"
+tier = "great"
+id = "forsaken"
+weight = 25
+effect = { flaw = true }
+message = "You have been marked by your god's anger."
+otherwise = "Something marks you, and finds the mark already made."
+
+[[outcome]]
+kind = "bane"
+tier = "great"
+id = "unmade"
+weight = 15
+effect = { levels = -1 }
+message = "Your past is torn from you."
+otherwise = "Something gropes at your past, and finds none."
+
+[[outcome]]
+kind = "bane"
+tier = "great"
+id = "damned"
+weight = 30
+effect = { summon = { near = "feature", danger = 3, count = "2d4" } }
+message = "The air fills with answering voices."

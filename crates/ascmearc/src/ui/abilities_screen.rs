@@ -360,6 +360,10 @@ fn describe(view: &PerceptionView<'_>, ability: Ability) -> String {
     if let (Ability::Pray, Some(clause)) = (ability, view.pray_clause()) {
         text += &format!(" {}", ui_msg(clause));
     }
+    // And with its tiring of being asked, while it is.
+    if let (Ability::Pray, Some(tired)) = (ability, view.pray_tired()) {
+        text += &format!(" {}", ui_msg(tired));
+    }
     let Ability::Spell(spell) = ability else {
         return text;
     };

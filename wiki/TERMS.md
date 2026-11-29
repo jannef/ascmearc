@@ -237,7 +237,9 @@ above.
 | The bard, a bard's cap at 30, Travelled hands, Jack of all trades | `class-bard.md` |
 | Songs (Inspire, the Lullaby), singing, a song's degrees, shaking a song off, Virtuoso | `abilities.md#songs` |
 | Pray, the prayer (Bede, the priest's Orison, Prayer, Litany, Benediction, Miracle), what it answers | `prayer.md`, `prayer.md#what-it-answers` (a use: its row) |
-| Strain, a fizzled prayer | `prayer.md#strain` |
+| The price of a prayer (piety it costs), half at an altar of your side | `prayer.md#the-price` |
+| Strain, a god tired of being asked | `prayer.md#strain` |
+| Divine wrath, the one table of a god's punishment | `prayer.md#divine-wrath`, a row: `prayer.md#wrath-ID` |
 | Who answers a prayer: the holy and the dark powers by faith, a god that scorns you, unheard | `prayer.md#who-answers` |
 | Piety, what your god thinks of you | `piety.md` |
 | Standing (chosen, exalted, blessed, favoured, heard, unheard, shunned) | `piety.md#your-standing` |

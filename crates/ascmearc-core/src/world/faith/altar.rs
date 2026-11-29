@@ -11,17 +11,16 @@
 //! - **Every living altar** asks a faith whose god answers: refused without one, or with one
 //!   that answers nothing (the Frogs Beyond), and while a status blocks casting; and a prayer
 //!   with nothing among the uses held to answer is refused free, as anywhere.
-//! - **Home** and **own** (an altar of the player's side; their church's home altar): the plain
+//! - **Own** (an altar of the player's side, their church's home altar no different): the plain
 //!   prayer (`pray.rs`) to their own god, in their faith's words and face, its standing asked,
-//!   at the faith's `altar` strain (`prayer.toml`'s `[altar]`: 0 and 50 percent). A standing of
-//!   `shunned` makes it a stranger's at a cold altar.
+//!   at the place's share of the price (`prayer.toml`'s `[place] own`, [`Content::altar_price`]).
 //! - **A stranger** (an altar of another side; every one for a faith with no side), by the
 //!   custom of the church the altar is named for, else of its kind (`data/altars.toml`):
 //!   **cold**, the altar's `stranger` line and a cast's time, no strain; **hears**, the plain
-//!   prayer in the altar's face and words (the church's, else its face's), no standing asked, at
-//!   the full strain, and the deed of a stranger's prayer by the altar's side
+//!   prayer in the altar's face and words (the church's, else its face's), no standing asked and
+//!   no price, its strain and any wrath as anywhere, and the deed of a stranger's prayer by the altar's side
 //!   ([`Deed::prayed`]; at a named altar also [`Deed::StrangerPrayed`] to its church's god),
-//!   unless the prayer was refused or unheard; **bane**, the `stranger` line, a cast's time, no
+//!   if it was answered; **bane**, the `stranger` line, a cast's time, no
 //!   strain, then one of the gamble's minor and moderate banes that neither blows the altar
 //!   apart nor changes it, drawn from the keyed stream (`pray/bane/<x>,<y>`).
 //!
@@ -31,7 +30,7 @@ use super::pray::{Hearer, Prayed};
 use crate::ability::Unavailable;
 use crate::action::Event;
 use crate::content::{
-    ActionKind, Altar, Content, OutcomeDef, OutcomeKind, OutcomeTier, Relation, Standing, Stranger,
+    ActionKind, Altar, Content, OutcomeDef, OutcomeKind, OutcomeTier, Relation, Stranger,
 };
 use crate::geom::{Dir, Pos};
 use crate::msg;
@@ -69,7 +68,7 @@ impl World {
         }
         let me = self.state.player();
         let faith = me.faith;
-        let mut relation = content.altar_relation(faith, &altar);
+        let relation = content.altar_relation(faith, &altar);
         if relation == Relation::Gamble {
             return self.start_prayer(at);
         }
@@ -81,14 +80,9 @@ impl World {
         let Some(faith) = faith else {
             return Spent::Nothing;
         };
-        // The player's own god turned from them: their own altars treat them as a stranger.
-        let own = matches!(relation, Relation::Home | Relation::Own);
-        if own && self.standing(faith) == Standing::Shunned {
-            relation = Relation::Stranger(Stranger::Cold);
-        }
         let altar_face = content.altar_face(&altar);
         let hearer = match (relation, altar_face) {
-            (Relation::Home | Relation::Own, _) => {
+            (Relation::Own, _) => {
                 let Some(face) = self.state.player().prayer_face(&content) else {
                     return Spent::Nothing;
                 };
@@ -96,7 +90,7 @@ impl World {
                     words: Some(faith),
                     face,
                     asks: Some(faith),
-                    percent: content.altar_strain(faith, relation),
+                    percent: content.altar_price(relation),
                 }
             }
             (Relation::Stranger(_), Some(face)) => Hearer {
@@ -121,7 +115,7 @@ impl World {
             }
             Relation::Stranger(Stranger::Hears) => {
                 let (spent, prayed) = self.pray_to(hearer, events);
-                if matches!(prayed, Prayed::Fizzled | Prayed::Answered) {
+                if prayed == Prayed::Answered {
                     if let Some(deed) = Deed::prayed(altar.side) {
                         self.player_did(deed);
                     }

@@ -3,10 +3,10 @@
 use super::{
     AllyRules, CompanionRules, Content, CravingRules, EncounterRules, FamiliarRules, FeintRules,
     FireRules, FletchRules, ForageRules, GearConditions, HerbRules, HungerDef, IntimidateRules,
-    InvestRules, LawRules, MagicWorth, MiningRules, OathRules, PatronRules, PrayerRules,
-    RangedRules, RequiredIds, RestockRules, RigRules, RuinRules, SalvageRules, SearchRules,
-    SmiteRules, StatTraining, StealRules, StipendRules, SurpriseRules, SwimRules, TagDrops,
-    TemperRules, Tuning, WebRules,
+    InvestRules, LawRules, MagicWorth, MiningRules, OathRules, OutcomeTable, PatronRules,
+    PrayerRules, RangedRules, RequiredIds, RestockRules, RigRules, RuinRules, SalvageRules,
+    SearchRules, SmiteRules, StatTraining, StealRules, StipendRules, SurpriseRules, SwimRules,
+    TagDrops, TemperRules, Tuning, WebRules,
 };
 
 impl Content {
@@ -184,6 +184,12 @@ impl Content {
     /// file, when every prayer is refused.
     pub fn prayer(&self) -> Option<&PrayerRules> {
         self.prayer.as_ref()
+    }
+
+    /// The divine wrath table (`data/outcomes/divine_wrath.toml`): the one source of divine
+    /// punishment (`world/faith/wrath.rs`); `None` without it.
+    pub fn divine_wrath(&self) -> Option<&OutcomeTable> {
+        self.outcomes.get(super::DIVINE_WRATH)
     }
 
     /// The constants of the ally core (`data/allies.toml`); `None` without the
