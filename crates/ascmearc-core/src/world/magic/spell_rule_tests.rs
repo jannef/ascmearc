@@ -530,7 +530,8 @@ fn a_shatter_breaks_a_wall_and_a_door_where_it_lands() {
     see(&mut w);
     let out = w.apply(&Action::Cast("shatter".into(), Some(cell(22, 3))));
     assert!(
-        (out.events.iter()).any(|e| matches!(e, Event::DoorBroken { pos } if *pos == cell(23, 3))),
+        (out.events.iter())
+            .any(|e| matches!(e, Event::DoorBroken { pos, .. } if *pos == cell(23, 3))),
         "force's rule breaks the shut door in it"
     );
 }

@@ -469,6 +469,7 @@ fn generate(content: &Content) -> Vec<(String, String)> {
         ("burden-races.md", burden::burden_races),
         ("burden-examples.md", burden::burden_examples),
         ("doors.md", doors::doors),
+        ("door-pieces.md", doors::door_pieces),
         ("keys.md", doors::keys),
         ("lock-picking.md", doors::lock_picking),
         ("chest-bands.md", chests::chest_bands),
@@ -1052,7 +1053,10 @@ mod tests {
         assert!(text("terrain-local.md").contains("| Still water | `~` | yes | no | 12 seconds |"));
         assert!(text("terrain-local.md").contains("| 12 seconds | very loud, 200% |"));
         assert!(text("terrain-local.md").contains("muffles sound by 30"));
-        assert!(text("terrain-local.md").contains("breaks into a broken door (sturdiness 30)"));
+        assert!(
+            text("terrain-local.md")
+                .contains("kicked in, it breaks and is gone to the ground it stood on")
+        );
         assert!(
             text("doors.md").contains("| Closed door | 30 | 10% | 20% | 30% | 33% |"),
             "{}",

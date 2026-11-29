@@ -10,11 +10,25 @@ fg = "#a07a4a"
 bg = "#22401a"
 opens_to = "gate_open"
 toggle_noise = 30
-breaks_to = "door_broken"
+# Broken, the gate is gone, its gap the grass it stood on, and a rail or two lie there.
 sturdiness = 20
+pieces = { material = "wood", count = "1d2" }
+
+# Splinters fly when it breaks.
+[[terrain.particles]]
+on = "break"
+glyphs = "'`,."
+colors = ["#a87a48", "#4a3018"]
+count = 5
+life = 0.5
+velocity = [0.0, -0.3]
+spread = [1.4, 0.6]
+gravity = 1.2
+area = [0.3, 0.35]
+scale = 0.7
+fade = 0.5
 
 [terrain.burn]
 burns = 72
 spreads = 24
-leaves = "door_broken"
 burning = "burning_wood"

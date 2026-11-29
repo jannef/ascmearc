@@ -47,10 +47,10 @@ pub(super) fn local_terrain(content: &Content) -> String {
             notes
                 .push("you swim it, after being asked; only creatures that swim go in".to_string());
         }
-        if let Some((to, sturdiness)) = t.kicked_in {
-            let broken = content.terrain(to).name.to_lowercase();
+        if let Some(sturdiness) = t.kicked_in {
             notes.push(format!(
-                "kicked in, it breaks into a {broken} (sturdiness {sturdiness})"
+                "kicked in, it breaks and is gone to the ground it stood on, leaving its \
+                 [pieces](doors.md#a-broken-door) (sturdiness {sturdiness})"
             ));
         }
         if t.is_open_door() {

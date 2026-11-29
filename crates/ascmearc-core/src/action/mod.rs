@@ -680,9 +680,11 @@ pub enum Event {
     DoorKicked {
         pos: Pos,
     },
-    /// A door kicked in: it broke, and is open for good.
+    /// A door kicked in or blown open: it broke and is gone (`door`, the closed door it was,
+    /// throws its splinters).
     DoorBroken {
         pos: Pos,
+        door: crate::content::TerrainId,
     },
     /// A chest kicked open or blown apart.
     ChestBroken {

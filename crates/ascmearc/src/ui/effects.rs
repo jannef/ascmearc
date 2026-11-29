@@ -190,16 +190,19 @@ pub(super) fn track(
                 bursts.trigger(&view, *to, ParticleTrigger::Step, seed, start);
             }
             // A door's dust as it swings, a wall's as it gives way: the toggle burst of the
-            // terrain the cell turned into. A kick that breaks a door throws the broken door's
-            // splinters; one that holds shakes dust off the closed door. A chest kicked open or
-            // blown apart throws the smashed chest's.
+            // terrain the cell turned into. A kick that holds shakes dust off the closed door. A
+            // chest kicked open or blown apart throws the smashed chest's.
             Event::DoorOpened { pos }
             | Event::DoorClosed { pos }
             | Event::DoorKicked { pos }
-            | Event::DoorBroken { pos }
             | Event::ChestBroken { pos }
             | Event::WallBroken { pos, .. } => {
                 bursts.trigger(&view, *pos, ParticleTrigger::Toggle, seed, start);
+            }
+            // A door that breaks is gone: it throws its own splinters over the ground it leaves.
+            &Event::DoorBroken { pos, door } => {
+                let door = Emitters::Terrain(door);
+                bursts.start(&view, door, pos, ParticleTrigger::Break, seed, start);
             }
             &Event::Attacked { attacker, to, .. } => {
                 let creature = view.actors().iter().find(|a| a.id == attacker);

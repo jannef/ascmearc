@@ -87,13 +87,12 @@ pub(super) struct TerrainSpec {
     pub opens_to: Option<String>,
     /// For an open door: the terrain it becomes when closed.
     pub closes_to: Option<String>,
-    /// For a closed door that can be kicked in: the terrain it becomes when broken (a broken
-    /// door, open for good); with `sturdiness`.
-    pub breaks_to: Option<String>,
     /// For a closed door that can be kicked in: a kick breaks it with a chance of the kicker's
-    /// Strength in this; with `breaks_to`. For a statue (`statue`): a kick
-    /// breaks it as digging would, with the same chance.
+    /// Strength in this, and the broken door is gone, its cell the ground it stood on. For a
+    /// statue (`statue`): a kick breaks it as digging would, with the same chance.
     pub sturdiness: Option<u8>,
+    /// For a closed door that breaks: the pieces of stock it leaves on its cell, broken.
+    pub pieces: Option<PiecesSpec>,
     /// A chest: `"shut"`, `"open"`, or `"smashed"`; at most one terrain each.
     pub chest: Option<crate::chest::ChestState>,
     /// The statue a stoned creature leaves (`world/creatures/statue.rs`): at most one
@@ -184,6 +183,22 @@ pub struct BurnSpec {
 }
 
 /// How a terrain burns (`world/levels/fire.rs`; docs/dev/fire.md): set alight, it turns
+/// The `pieces` table of a breakable door as data writes it: its material by name.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct PiecesSpec {
+    pub material: String,
+    pub count: Dice,
+}
+
+/// What a closed door leaves of itself on its cell when it breaks: `count` pieces of stock of
+/// `material` (`crate::piece`; none when it rolls 0 or less).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Pieces {
+    pub material: super::MaterialId,
+    pub count: Dice,
+}
+
 /// `burning` for `burns` seconds of game time, then `leaves` (none: the ground it stood on);
 /// `spreads` seconds after it caught, it sets its burnable neighbours alight.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -193,8 +208,8 @@ pub struct Burn {
     /// How long after it caught it sets the burnable terrain on its eight neighbours alight, in
     /// seconds; below `burns`.
     pub spreads: u32,
-    /// What it leaves once burnt out (scorched earth, a charred tree, a broken door); none: a
-    /// feature that burns away to the ground its cell keeps (`crate::ground`; a web, furniture).
+    /// What it leaves once burnt out (scorched earth, a charred tree); none: a feature or a door
+    /// that burns away to the ground its cell keeps (`crate::ground`; a web, furniture, a door).
     pub leaves: Option<TerrainId>,
     /// What it is while it burns: a terrain that sheds light, walkable as it is.
     pub burning: TerrainId,
@@ -297,11 +312,14 @@ pub struct TerrainDef {
     pub landscape: Option<Landscape>,
     pub opens_to: Option<TerrainId>,
     pub closes_to: Option<TerrainId>,
-    /// Gameplay: a closed door a kick can break, the terrain it becomes then (a broken door) and
-    /// its sturdiness: a kick breaks it with a chance of the kicker's Strength score in this
-    /// ([`crate::door::kick_breaks`]). `None`: kicks never break it. (Digging and blasts break
-    /// walls, `breaks`, never doors.)
-    pub kicked_in: Option<(TerrainId, u8)>,
+    /// Gameplay: a closed door a kick can break, its sturdiness: a kick breaks it with a chance
+    /// of the kicker's Strength score in this ([`crate::door::kick_breaks`]), and the broken door
+    /// is gone, its cell the ground it stood on (`World::break_door`). `None`: kicks never break
+    /// it. (Digging and blasts break walls, `breaks`, never doors.)
+    pub kicked_in: Option<u8>,
+    /// Gameplay: what a door that breaks leaves on its cell (`kicked_in`): pieces of its
+    /// material's stock. `None`: nothing.
+    pub pieces: Option<Pieces>,
     /// Gameplay: a chest's terrain, and in which state; its band, lock, and
     /// contents are per-cell state (`LevelState::chests`, `locks`).
     pub chest: Option<crate::chest::ChestState>,

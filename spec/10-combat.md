@@ -86,6 +86,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 - Pick lock is a check that may be retried without limit. Lock difficulty is never shown.
 - Wedging shuts a door against creatures, which must kick it in.
 - Kicking breaks a door by chance against the kicker's Strength score. Kicking is loud. Kicking a creature is an unarmed attack.
+- A broken door (kicked in, blown open) is gone: its cell is the ground it stood on, and the door leaves pieces of its material there, stock for crafting (its count by chance, in data). A burnt door leaves only the ground.
 - Creatures open locked doors only with a key.
 
 ## Chests

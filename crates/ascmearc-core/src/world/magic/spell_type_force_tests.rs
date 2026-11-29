@@ -217,7 +217,16 @@ fn a_force_blast_breaks_shut_doors_locks_and_traps_and_all_and_a_chest_below_its
     cast(&mut w, "frost", cell(13, 4), None);
     let hp = w.state.player().max_hp(w.content());
     for (x, y) in DOORS {
-        assert_eq!(terrain(&w, cell(x, y)), "door_broken", "({x}, {y})");
+        assert_eq!(
+            terrain(&w, cell(x, y)),
+            "floor",
+            "({x}, {y}): gone to the floor"
+        );
+        let pile = w.state.current().objects.get(&cell(x, y));
+        assert!(
+            pile.is_some_and(|p| !p.is_empty()),
+            "({x}, {y}): its wood lies there"
+        );
     }
     let level = w.state.current();
     assert!(!level.locks.contains_key(&lock), "the lock went with it");

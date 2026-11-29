@@ -219,7 +219,7 @@ impl World {
                     events.push(event);
                 }
                 // A force blast's (`spell_type.rs`).
-                Event::DoorBroken { pos } => {
+                Event::DoorBroken { pos, .. } => {
                     if self.perception.is_visible(pos) {
                         said.push(msg::doors::CRASHES_OPEN.into());
                     }

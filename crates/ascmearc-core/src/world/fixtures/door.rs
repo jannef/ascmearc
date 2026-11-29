@@ -8,8 +8,8 @@
 //!   it as a wall.
 //! - **Kicking** (`kick`): at a closed door (locked or not), a banging noise on the door and one
 //!   draw of the gameplay stream: with a chance of the kicker's Strength score in the door's
-//!   sturdiness it breaks ("The door crashes open!", the terrain's `breaks_to`, its lock gone),
-//!   else "WHAMM!". At a creature, an unarmed blow ([`World::player_kicks`]; it draws on unarmed
+//!   sturdiness it breaks ("The door crashes open!", [`World::break_door`]: the door is gone,
+//!   its cell the ground it stood on, its `pieces` lying there, its lock gone), else "WHAMM!". At a creature, an unarmed blow ([`World::player_kicks`]; it draws on unarmed
 //!   fighting). At anything else it is refused and takes no time:
 //!   "You kick at empty space." where one could walk, else "Kicking the stone wall would only
 //!   hurt your foot."
@@ -27,12 +27,46 @@ use crate::geom::{Dir, Pos};
 use crate::lang::{Msg, Phrase};
 use crate::msg;
 use crate::noise::Act;
+use crate::object::add_to_pile;
 use crate::rng::draw;
 use crate::skills::{Effect, Use};
 use crate::stats::Stat;
 use crate::world::{ActorId, AttackSkills, Spent, World};
 
 impl World {
+    /// The closed door at `p` breaks, whatever broke it (a kick, a creature's at a wedge, a
+    /// force blast): it is gone, its cell the ground it stood on (`LevelState::ground_at`, else
+    /// the open door's own default), and its `pieces` of stock lie there, a count drawn by the
+    /// cell (`door/pieces/x,y`). Its lock, trap, and wedge go with it (`set_terrain`). Pushes
+    /// `Event::DoorBroken`.
+    pub(in crate::world) fn break_door(&mut self, p: Pos, events: &mut Vec<Event>) {
+        let content = self.content.clone();
+        let level = self.state.current();
+        let Some(&door) = level.terrain.get(p) else {
+            return;
+        };
+        let ground = level.ground_at(&content, p);
+        let Some(ground) = ground.or_else(|| content.default_ground(door)) else {
+            return;
+        };
+        self.set_terrain(p, ground);
+        events.push(Event::DoorBroken { pos: p, door });
+        let Some(pieces) = content.terrain(door).pieces else {
+            return;
+        };
+        let count = pieces
+            .count
+            .roll(&mut draw!(self, "door/pieces/{},{}", p.x, p.y));
+        let stack = u32::try_from(count)
+            .ok()
+            .filter(|n| *n > 0)
+            .and_then(|n| crate::piece::make(&content, pieces.material, n));
+        if let Some(stack) = stack {
+            let level = self.state.current_mut();
+            add_to_pile(level.objects.entry(p).or_default(), &[stack], &content);
+        }
+    }
+
     /// The player opens the door at `p`; a locked one only with a key that fits, which unlocks
     /// it first. Returns what it cost.
     pub(in crate::world) fn open_door(&mut self, p: Pos, events: &mut Vec<Event>) -> Spent {
@@ -182,9 +216,9 @@ impl World {
         let def = self.content.terrain(self.state.current().terrain[p]);
         let force = self.kick_force();
         let wedge = self.wedge_at(p);
-        let broken = def.kicked_in.and_then(|(to, sturdiness)| {
+        let broken = def.kicked_in.is_some_and(|sturdiness| {
             let mut rng = draw!(self, "door/kick/{},{}", p.x, p.y);
-            kick_breaks(force, sturdiness.saturating_add(wedge), &mut rng).then_some(to)
+            kick_breaks(force, sturdiness.saturating_add(wedge), &mut rng)
         });
         if self.trains(Use::Kick) {
             self.train(Use::Kick);
@@ -193,17 +227,12 @@ impl World {
         self.spring_trap(p, player, events);
         // Sindertread's kick sets it alight: it burns rather than breaks
         // (`world/levels/firewalk.rs`).
-        let broken = broken.filter(|_| !self.kick_alight(p));
-        match broken {
-            Some(to) => {
-                self.set_terrain(p, to);
-                events.push(Event::DoorBroken { pos: p });
-                self.say(msg::doors::CRASHES_OPEN);
-            }
-            None => {
-                events.push(Event::DoorKicked { pos: p });
-                self.say(msg::doors::WHAMM);
-            }
+        if broken && !self.kick_alight(p) {
+            self.break_door(p, events);
+            self.say(msg::doors::CRASHES_OPEN);
+        } else {
+            events.push(Event::DoorKicked { pos: p });
+            self.say(msg::doors::WHAMM);
         }
         Spent::Turn(price)
     }

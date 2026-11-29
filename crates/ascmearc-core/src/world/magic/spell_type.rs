@@ -175,12 +175,12 @@ impl World {
         for &p in doors {
             let level = self.state.current_mut();
             level.trap_memory.remove(&p);
-            let broken = (level.terrain.get(p))
-                .and_then(|t| self.content.terrain(*t).kicked_in)
-                .map(|(to, _)| to);
-            if let Some(to) = broken {
-                self.set_terrain(p, to);
-                events.push(Event::DoorBroken { pos: p });
+            let breaks = (level.terrain.get(p)).is_some_and(|t| {
+                let def = self.content.terrain(*t);
+                def.is_closed_door() && def.kicked_in.is_some()
+            });
+            if breaks {
+                self.break_door(p, events);
             }
         }
     }
