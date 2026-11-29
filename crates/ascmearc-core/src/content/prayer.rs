@@ -144,6 +144,15 @@ pub struct FaceWords {
     pub forsake: String,
     /// Pray's description ends with it while the strain is above the patience.
     pub tired: String,
+    /// Said for every worship (`world/faith/worship.rs`).
+    pub worship: String,
+    /// Said after `worship` when it gives nothing more: the score is at the cap.
+    pub worship_full: String,
+    /// Said after `worship` when the day's worships are done.
+    pub worship_today: String,
+    /// Pray's clause beside a living altar of the player's side, in place of `near`, while their
+    /// god does not hear them: a prayer there is worship.
+    pub worship_here: String,
 }
 
 /// What an answered prayer costs (`price`): `least`, or `percent` of the piety the prayer finds,

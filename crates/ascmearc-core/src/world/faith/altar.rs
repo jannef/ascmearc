@@ -15,6 +15,8 @@
 //!   at the place's share of the price (`prayer.toml`'s `[place] own`, [`Content::altar_price`]).
 //! - **Plain** (a faith of no side, the Big Ones, at any living altar): the prayer to their own
 //!   god in the altar's face, its standing asked, at the whole price.
+//! - **Worship** (`worship.rs`): at an own or a plain altar, a prayer with nothing to answer, or
+//!   one the god does not hear, is worship.
 //! - **Heresy** (an altar of the other side): `heresy.rs`, whatever the standing and whatever
 //!   ails the player.
 //!
@@ -81,6 +83,7 @@ impl World {
                     face,
                     asks: Some(faith),
                     percent: content.altar_price(relation),
+                    worships: true,
                 }
             }
             Relation::Plain => {
@@ -92,6 +95,7 @@ impl World {
                     face,
                     asks: Some(faith),
                     percent: content.altar_price(relation),
+                    worships: true,
                 }
             }
             Relation::Gamble => return Spent::Nothing,

@@ -3,8 +3,8 @@
 Your god keeps an opinion of you. Deeds your [faith](character.md#choosing-a-faith) prizes raise
 it, and deeds it hates lower it. Your [prayers](prayer.md#the-price) spend it, and
 [heresy](altars-forges-springs.md#heresy-the-other-sides-altar) at the other side's altar tears
-300 of it away at a time. Nothing else moves it: time passing does not, and it never drifts back
-on its own. The game never shows the number: the
+300 of it away at a time. [Worship](#worship) at your god's altar adds a little. Nothing else
+moves it: time passing does not, and it never drifts back on its own. The game never shows the number: the
 [character screen](character.md#seeing-who-you-are) shows a word instead, your **standing**.
 
 The opinion is a score from −1000 to 1000. No deed takes it further. (The score could hold up to
@@ -27,7 +27,7 @@ you."). While it is not Heard, Pray in the [abilities menu](abilities.md#the-abi
 with the same words, so you know before you spend the turn.
 
 The Frogs Beyond keep no opinion. The Big Ones keep one, but count no deeds: a goblin of theirs
-starts Heard, and once their prayer is spent it stays Unheard.
+starts Heard, and once their prayer is spent only [worship](#worship) brings them back.
 
 If your god's opinion of you is gone, 0 or less, and you pray at an altar of the other kind
 named for a church that would have you, you leave your god for that church (see
@@ -79,6 +79,35 @@ god you have pleased stays pleased until you do what it hates.
 > **Example: a warrior who sins.** A warrior of the Mynster starts at 0. She eats the flesh of
 > a thinking creature, which the Mynster counts -12, and she is Unheard. Waiting does not help.
 > Two consecrations, worth 10 each, bring her to 8, and she is Heard again.
+
+## Worship
+
+Pray at an [altar of your own kind](altars-forges-springs.md#an-altar-of-your-own-kind) when
+nothing ails you that your god would mend, and you worship instead ("You worship."). You also
+worship there when your god has gone silent, [Unheard or Shunned](#your-standing): it mends
+nothing, but it takes your worship.
+
+Worship takes the time of a prayer and costs nothing. It adds no
+[strain](prayer.md#strain) and never brings [divine wrath](prayer.md#divine-wrath).
+
+{{#include generated/piety-worship.md}}
+
+Only the first worship of a day counts, from one dawn (6 in the morning) to the next. Worship
+again the same day and you hear "Your god has had your worship today." Once your piety reaches
+the cap, worship gives nothing more, and you hear "Your god has all it wants of your worship."
+Above the cap only deeds raise it.
+
+Worship works however far your god has turned from you. It is the way back from silence, a day
+at a time.
+
+A goblin of the Big Ones worships at any living altar, hallowed or unhallowed. A dark priest in
+[communion](class-priest.md#talent-communion) worships in an unholy place too. Anywhere else, a
+prayer with nothing to answer is still refused, and a silent god still says nothing.
+
+> **Example: a warrior who worships.** A warrior of the Mynster starts at 0. She eats the flesh
+> of a thinking creature, which the Mynster counts -12, and she is Unheard. Each morning she
+> worships at a hallowed altar, for 10 each time. After two days she stands at 8, and she is
+> Heard again.
 
 ## What piety does not touch
 

@@ -8,7 +8,8 @@
 # side's base table below, with a faith's own `[faith.piety]` (faiths/) over it. Nothing else
 # moves it but prayer's price (prayer.toml) and heresy: a prayer at a living altar of the other
 # side tears `heresy` from the score with the player's god, never below 0 (a score at 0 or below
-# is left where it is). No time passing moves it, and nothing drifts back (the owner, 2026-11-29).
+# is left where it is), and worship (`[worship]` below) adds a little. No time passing moves it,
+# and nothing drifts back (the owner, 2026-11-29).
 #
 # The lines (`words`, `rise`, `fall`) are lines of data (`piety:band.<id>.<field>`;
 # docs/dev/localization.md "Lines of data"); a faith may say each standing its own way
@@ -16,6 +17,18 @@
 # into it; `words` is the abilities menu's clause on Pray while the band is not `heard`.
 normal = 1000
 heresy = 300
+
+# Worship (world/faith/worship.rs, the design docs/design/sacrifice.md §2.5): a prayer at a living
+# altar of the player's side (or in communion with the dark) when nothing ails them that their
+# standing can mend, or when their god does not hear them. It takes a prayer's time and costs
+# nothing: no piety, no strain, never wrath. It adds `piety` to the score with their god, never
+# past `cap`, for the first `daily` worships since the last dawn (06:00); from any depth below, so
+# it is the road back from a god's silence. At `cap` or above, or once the day's worships are
+# done, it gives nothing and a line says why (prayer.toml's `worship_full`, `worship_today`).
+[worship]
+piety = 10
+cap = 100
+daily = 1
 
 # The bands, best first: exactly the seven standings. A score of 0 or more is answered (`heard`
 # starts at 0; prayer.toml).

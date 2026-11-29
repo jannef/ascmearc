@@ -78,6 +78,10 @@ pub struct Progress {
     /// god has an opinion.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub(crate) piety: BTreeMap<crate::content::FaithId, crate::piety::Piety>,
+    /// The player's last worship that counted, and how many counted that day
+    /// (`world/faith/worship.rs`); `None` before the first.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) worship: Option<crate::world::faith::worship::Worshipped>,
     /// The towns the player has turned against them, by town id, with when each forgives
     /// (`world/people/town_outrage.rs`).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -98,6 +102,7 @@ impl Progress {
             && self.stripped.is_empty()
             && self.oath_kills == 0
             && self.piety.is_empty()
+            && self.worship.is_none()
             && self.outraged_towns.is_empty()
     }
 

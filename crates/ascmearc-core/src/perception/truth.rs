@@ -1408,21 +1408,38 @@ impl<'a> PerceptionView<'a> {
     /// is, which the player sees by its glow and knows by their faith: at one of their side
     /// "Your god is near here.", at one of the other side the warning ("This is not your god's
     /// altar. To pray here is to forsake your god.", `world/faith/heresy.rs`); their faith's own
-    /// words, else its face's. `None` elsewhere. A description, never a prompt; the menu
+    /// words, else its face's; at one of their side, while their god does not hear them, what a
+    /// prayer there is ("You may worship here.", `worship_here`). `None` elsewhere. A
+    /// description, never a prompt; the menu
     /// shows the warning in place of the band's description ([`PerceptionView::pray_description`]).
     pub fn pray_place(&self) -> Option<crate::lang::Msg> {
         use crate::content::{Relation, data_line};
+        let faith = self.player.faith?;
         let field = match self.prayer_altar()? {
+            AltarPrayer::Living(Relation::Own) if self.worships_here(faith) => "worship_here",
             AltarPrayer::Living(Relation::Own) => "near",
             AltarPrayer::Living(Relation::Heresy) => "forsake",
             _ => return None,
         };
-        let def = self.content.faith(self.player.faith?);
+        let def = self.content.faith(faith);
         let face = def.face?;
         Some(data_line::said(match def.words.get(field) {
             Some(_) => data_line::faith_words(&def.id, field),
             None => data_line::prayer_words(face, field),
         }))
+    }
+
+    /// Whether a prayer at an altar of the player's side is worship whatever ails them
+    /// (`world/faith/worship.rs`): their god, which keeps an opinion, does not hear them, which
+    /// they feel. Whether something ails them that a prayer could mend is not asked: a curse
+    /// they have not found is not theirs to know.
+    fn worships_here(&self, faith: crate::content::FaithId) -> bool {
+        let Some(rules) = self.content.piety() else {
+            return false;
+        };
+        rules.worship.is_some()
+            && rules.table(faith).is_some()
+            && !crate::world::standing_of(self.content, &self.progress.piety, faith).answers()
     }
 
     /// The line Pray's description ends with while the player's god is tired of being asked

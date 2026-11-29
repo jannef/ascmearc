@@ -114,17 +114,19 @@ a record, living or spent (`World::prayer_altar`); anywhere else it is the praye
 |---|---|---|
 | spent | the cell is `spent_altar` | refused, no time: "Whatever listened here has stopped." (`fixtures.altar_spent`) |
 | `Gamble` | the altar is old (`side` neutral) and the faith's side is not unaligned (no shipped faith's is) | the dead gods' gamble, open to anyone, faith or none: `world/fixtures/pray.rs` (`docs/dev/special-rooms.md` "Altars and prayer"); no lean, no deed |
-| `Own` | the faith's side is the altar's (named for any church of the side, a church's `home` altar too: `Altar::home` reads only for the rite and temples) | the prayer (`World::pray_to`) to their own god in their faith's words and face, the standing asked, at `altar_price(Own)` percent of the price (`prayer.toml` `[place] own = 50`, rounded up) |
-| `Plain` | a living altar to a faith of no side (the Big Ones), or to no faith | the prayer to their own god in the altar's face (`altar_face`: hallowed holy, unhallowed dark), the standing asked, at the whole price; the faithless and the Frogs are refused first |
+| `Own` | the faith's side is the altar's (named for any church of the side, a church's `home` altar too: `Altar::home` reads only for the rite and temples) | the prayer (`World::pray_to`) to their own god in their faith's words and face, the standing asked, at `altar_price(Own)` percent of the price (`prayer.toml` `[place] own = 50`, rounded up); worship with nothing to mend or to a god that does not hear (`docs/dev/prayer.md` "Worship") |
+| `Plain` | a living altar to a faith of no side (the Big Ones), or to no faith | the prayer to their own god in the altar's face (`altar_face`: hallowed holy, unhallowed dark), the standing asked, at the whole price, or worship as at `Own`; the faithless and the Frogs are refused first |
 | `Heresy` | a living altar of the other side (a faith of side good at an evil altar, or evil at a good one) | heresy (below): never refused for the standing or for nothing to answer |
 
 Before any living altar's prayer: `living_refusal` (no faith, `Unavailable::Faithless`; a faith
-that `answers = false`, `Unanswered`; a status that blocks casting). At `Own` and `Plain`, then
-the free refusal with nothing among the uses held to answer (`World::prayer_problems` over
-`held_prayer`, the band of favour of the player's standing, held wherever the player is
-heard, so the Big Ones hold their Bede at an altar). A standing below `heard` is silence there as anywhere
-(`pray_to`'s gate). The Big Ones have an empty `[faith.piety]`, so a score that only prayer
-moves: their one prayer at the start of 0, then silence. No living altar is ever spent by a
+that `answers = false`, `Unanswered`; a status that blocks casting). At `Own` and `Plain`,
+with nothing among the uses held to answer (`World::prayer_problems` over `held_prayer`, the
+band of favour of the player's standing, held wherever the player is heard, so the Big Ones
+hold their Bede at an altar), or at a standing below `heard`, the prayer is **worship**
+(`world/faith/worship.rs`, `docs/dev/prayer.md` "Worship"; K1 of `docs/design/sacrifice.md`):
+never the free refusal or the silence there. The Big Ones have an empty `[faith.piety]`, so a
+score that only prayer and worship move: their one prayer at the start of 0, then worship
+back. No living altar is ever spent by a
 prayer.
 
 ### Heresy
@@ -157,7 +159,8 @@ blocks praying; at a living one it keeps the prayer's title, greyed by `living_r
 spent one it is listed and refused when used. The standing's clause (`pray_clause`) is shown
 away from altars and at one's own. Beside a living altar the menu says what a prayer there is
 (`pray_place`): Pray's band description ends with the face's or the faith's `near` at one's own
-side's ("Your god is near here."); at the other side's the `forsake` warning is the whole
+side's ("Your god is near here."), or its `worship_here` while the god does not hear them
+("You may worship here."); at the other side's the `forsake` warning is the whole
 description (`pray_description`; heresy mends nothing, so the band's uses would mislead); a
 description, never a prompt.
 
@@ -294,7 +297,8 @@ altar refused in a campaign), `mapgen/altar_tests.rs` (generated records by the 
 dungeon's own weights and `altar_faith`), `world/faith/altar_tests.rs` (own and home by side in
 each faith's words, the half price, the Frogs and the faithless refused at a living altar and
 gambling at an old one, the Big Ones at the plain price and never heretics, the standing at
-one's own altar, a spent altar, the menu's name and `pray_place`), `world/faith/heresy_tests.rs`
+one's own altar (worship, not silence), a spent altar, the menu's name and `pray_place`),
+`world/faith/worship_tests.rs` (worship: `docs/dev/prayer.md` "Tests"), `world/faith/heresy_tests.rs`
 (the 300 down to 0 and never below, 200 strain and one roll in the strain's tier, the alignment
 deed once a prayer, no conversion while regard is left, conversion at 0 and from below with the
 new table judging the next deed, none for the dead, none at an unnamed altar or for a paladin,

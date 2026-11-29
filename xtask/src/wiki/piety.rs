@@ -216,6 +216,26 @@ pub(super) fn piety_start(content: &Content) -> String {
     out
 }
 
+/// Worship's numbers: what one adds, the score it stops at, how many count a day.
+pub(super) fn piety_worship(content: &Content) -> String {
+    let Some(worship) = rules(content).and_then(|r| r.worship) else {
+        return "Worship gives nothing.\n".into();
+    };
+    let mut out = String::from("| Worship | Amount |\n|---|:---:|\n");
+    let _ = writeln!(out, "| Piety one worship adds | {} |", worship.piety);
+    let _ = writeln!(
+        out,
+        "| Worship adds nothing once your piety is | {} or more |",
+        worship.cap
+    );
+    let _ = writeln!(
+        out,
+        "| Worships that count, from one dawn to the next | {} |",
+        worship.daily
+    );
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -223,6 +243,12 @@ mod tests {
     #[test]
     fn every_table_is_made_from_the_data() {
         let content = ascmearc_assets::content().expect("content");
+        let worship = piety_worship(&content);
+        assert!(
+            worship.contains("| Piety one worship adds | 10 |"),
+            "{worship}"
+        );
+        assert!(worship.contains("| 100 or more |"), "{worship}");
         let bands = piety_bands(&content);
         assert!(bands.contains("| Chosen | 650 to 1000 |"), "{bands}");
         assert!(bands.contains("| Favoured | 50 to 149 |"), "{bands}");

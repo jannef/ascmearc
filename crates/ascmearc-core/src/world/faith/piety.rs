@@ -9,7 +9,7 @@
 //!   (`content/piety.rs`: the side's base and the faith's own), linearly, stopped at the ends of
 //!   the normal range ([`PietyRules::moved`]). A band crossed says its line as a note.
 //! - **Prayer**: an answered prayer pays its price ([`World::pay_piety`], `pray.rs`), the same
-//!   way.
+//!   way; worship (`worship.rs`) adds a little, up to its cap.
 //! - **Nothing else moves it**: no time passing, no drift back toward the start (the owner,
 //!   2026-11-29). The dawn only counts as a deed: under the open sky, `dawn_sky`
 //!   ([`World::greet_dawn`], from `daily_stat_check`). No draw.
@@ -146,7 +146,7 @@ impl World {
     }
 
     /// Adds what `worth` says `faith`'s table makes of a deed to the player's score with it.
-    fn please_god(
+    pub(super) fn please_god(
         &mut self,
         faith: FaithId,
         worth: impl FnOnce(&crate::content::FaithTable) -> i32,

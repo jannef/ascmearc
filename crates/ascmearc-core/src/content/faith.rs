@@ -121,6 +121,18 @@ pub struct FaithWords {
     /// Pray's clause while the god is tired of being asked.
     #[serde(default)]
     pub tired: Option<String>,
+    /// Said for every worship at its altar.
+    #[serde(default)]
+    pub worship: Option<String>,
+    /// Said after `worship` when worship gives nothing more.
+    #[serde(default)]
+    pub worship_full: Option<String>,
+    /// Said after `worship` when the day's worships are done.
+    #[serde(default)]
+    pub worship_today: Option<String>,
+    /// Pray's clause beside its side's altar while it does not hear the player.
+    #[serde(default)]
+    pub worship_here: Option<String>,
     /// Why the abilities menu greys Pray where its god answers nothing (a clause, "the Frogs do
     /// not answer"): only a faith that answers nothing or listens only at an altar says it.
     #[serde(default)]
@@ -129,7 +141,8 @@ pub struct FaithWords {
 
 impl FaithWords {
     /// The line `field` (`pray`, `nothing`, `unheard`, `stranger`, `weary`, `heresy`, `taken`,
-    /// `near`, `forsake`, `tired`, `silent`), if it says one.
+    /// `near`, `forsake`, `tired`, `worship`, `worship_full`, `worship_today`, `worship_here`,
+    /// `silent`), if it says one.
     pub fn get(&self, field: &str) -> Option<&str> {
         match field {
             "pray" => self.pray.as_deref(),
@@ -142,6 +155,10 @@ impl FaithWords {
             "near" => self.near.as_deref(),
             "forsake" => self.forsake.as_deref(),
             "tired" => self.tired.as_deref(),
+            "worship" => self.worship.as_deref(),
+            "worship_full" => self.worship_full.as_deref(),
+            "worship_today" => self.worship_today.as_deref(),
+            "worship_here" => self.worship_here.as_deref(),
             "silent" => self.silent.as_deref(),
             _ => None,
         }
@@ -150,8 +167,21 @@ impl FaithWords {
     /// Every line it says, with its field, in a fixed order.
     pub fn each(&self) -> impl Iterator<Item = (&'static str, &str)> {
         [
-            "pray", "nothing", "unheard", "stranger", "weary", "heresy", "taken", "near",
-            "forsake", "tired", "silent",
+            "pray",
+            "nothing",
+            "unheard",
+            "stranger",
+            "weary",
+            "heresy",
+            "taken",
+            "near",
+            "forsake",
+            "tired",
+            "worship",
+            "worship_full",
+            "worship_today",
+            "worship_here",
+            "silent",
         ]
         .into_iter()
         .filter_map(|f| Some((f, self.get(f)?)))
