@@ -254,13 +254,43 @@ impl Standing {
 
 /// The rite's own numbers (`[rite]`; Consecrate and Defile, `world/classes/rite.rs`, the design
 /// `docs/design/defile.md` §9): the least standing with the player's god the rite is answered at,
-/// and the ground Defile curses (`world/classes/defile_ground.rs`): the room effect it lays
-/// (`ground`, an unholy one that can cover a level) over the cells within `reach` steps.
+/// the strain an old altar that still answers adds (`old`) and an attempt on the other side's
+/// altar adds (`other`) before the wrath they roll, the attempt's odds in percent (`turn`), how
+/// long a town the rite turned stays hostile (`town`), and the ground Defile curses
+/// (`world/classes/defile_ground.rs`): the room effect it lays (`ground`, an unholy one that can
+/// cover a level) over the cells within `reach` steps.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RiteRules {
     pub standing: Standing,
+    pub old: u16,
+    pub other: u16,
+    pub turn: u16,
+    pub town: OutrageLength,
     pub ground: RoomEffectId,
     pub reach: u8,
+}
+
+/// How long a town stays hostile (`[rite] town`): `"forever"`, or a duration ("720h") after which
+/// its folk and shops forgive (`world/people/town_outrage.rs`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(try_from = "String")]
+pub enum OutrageLength {
+    Forever,
+    For(Duration),
+}
+
+impl TryFrom<String> for OutrageLength {
+    type Error = String;
+
+    fn try_from(text: String) -> Result<Self, String> {
+        match text.as_str() {
+            "forever" => Ok(Self::Forever),
+            _ => text
+                .parse()
+                .map(Self::For)
+                .map_err(|e| format!("`town`: \"forever\" or a duration: {e}")),
+        }
+    }
 }
 
 /// `[rite]` as the file gives it: the ground by its id.
@@ -268,14 +298,21 @@ pub struct RiteRules {
 #[serde(deny_unknown_fields)]
 struct RiteFile {
     standing: Standing,
+    old: u16,
+    other: u16,
+    turn: u16,
+    town: OutrageLength,
     ground: String,
     reach: u8,
 }
 
 impl RiteFile {
     /// Resolves the ground: a known room effect, unholy (Consecrate lifts it) and one that can
-    /// cover a whole level; the reach at least 1.
+    /// cover a whole level; the odds a percent, the reach at least 1.
     fn resolve(self, content: &Content) -> Result<RiteRules, String> {
+        if self.turn > 100 {
+            return Err("`rite.turn` is a percent, 0 to 100".into());
+        }
         let ground = (content.room_effects().id(&self.ground))
             .ok_or_else(|| format!("rite: unknown room effect `{}`", self.ground))?;
         let def = content.room_effect(ground);
@@ -290,6 +327,10 @@ impl RiteFile {
         }
         Ok(RiteRules {
             standing: self.standing,
+            old: self.old,
+            other: self.other,
+            turn: self.turn,
+            town: self.town,
             ground,
             reach: self.reach,
         })
@@ -635,6 +676,12 @@ mod tests {
         bad("percent = 5", "percent = 101");
         bad("own = 50", "own = 0");
         bad("moderate = 401", "moderate = 601");
+        bad("turn = 50", "turn = 101");
+        bad("ground = \"cursed\"", "ground = \"nowhere\"");
+        bad("ground = \"cursed\"", "ground = \"shadowed\"");
+        bad("ground = \"cursed\"", "ground = \"haunted\"");
+        bad("reach = 4", "reach = 0");
+        bad("town = \"forever\"", "town = \"a while\"");
         bad("patience = 200", "fizzle_per_100 = 10");
         let mut files = ContentFiles::builtin();
         files.remove(PATH);

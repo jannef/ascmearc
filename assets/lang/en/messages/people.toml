@@ -129,6 +129,8 @@ task_kill_members = "kill {target:bare}: {members:bare}"
 # `who`, the creature to lure; `from`, where it waits; `place`, where it is bound.
 task_lure = "lure {who:the} from {from:bare} to {place:bare}"
 task_reach = "reach {place:bare}"
+# A town the rite turned on the player: `town`, its name ("Cēaptūn").
+town_outraged = "{town:Bare} will not forgive this."
 # A teacher trains the player in a skill.
 trains_you = "{who:The} train{who:s} you in {skill:bare}."
 updated = "Quest updated:"

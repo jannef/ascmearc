@@ -706,8 +706,11 @@
 #   defile { mana, time }         the active Defile, Consecrate's wicked mirror: on or beside a
 #                                 spent or an old altar, or another church's of the evil side,
 #                                 a dark rite of `time` (1s to 1h) for that mana (0 to 100)
-#                                 makes the altar the player's faith's; refused, no time,
-#                                 elsewhere; answered as consecrate is
+#                                 makes the altar the player's faith's; with no altar, it
+#                                 curses the ground ([rite] ground, reach of prayer.toml):
+#                                 a room about the player, inside unholy ground the whole
+#                                 level; refused, no time, where it can do neither; answered
+#                                 as consecrate is
 #   communion                     Communion with the dark (a band-gated passive: give it an
 #                                 `alignment`): standing in an unholy special room (or on a
 #                                 level an unholy effect covers), its prayers cost half (as at an

@@ -9,39 +9,50 @@
 //! faith, it is used and does nothing: the faith's `unheard` words, a cast's time, no mana. No
 //! alignment bars it.
 //!
-//! **The altars** (§5, the free rows): the altar on the player's cell, else the first beside them
-//! in [`Dir::ALL`] order, that the rite can take:
+//! **The altars** (§5): the altar on the player's cell, else the first beside them in
+//! [`Dir::ALL`] order, that the rite can take ([`altar_for`]), by its [`Row`]:
 //! - a **spent** one, whatever it was: woken, the player's church's, a deed for the side;
-//! - an **old** one (unaligned) that still answers: taken the same way (the wrath roll it will
-//!   cost is a later slice, R2);
 //! - a living one **of the player's side** that is not their church's (another church's, an
 //!   unnamed one, a home altar): it becomes theirs, free, with no deed; a home altar keeps its
-//!   mark.
+//!   mark;
+//! - an **old** one (unaligned) that still answers: taken for certain, a deed, then `[rite] old`
+//!   strain and one roll of divine wrath (`world/faith/wrath.rs`, [`Trigger::Rite`]);
+//! - a living one **of the other side**, a home altar too: an attempt, won `[rite] turn` percent
+//!   of the time (one draw, `rite/turn/<x>,<y>`); won, it is the player's church's, a deed, its
+//!   home mark gone; lost, it stands as it was. Won or lost, `[rite] other` strain and one roll of
+//!   divine wrath, and on a town's level the town turns on the player
+//!   (`world/people/town_outrage.rs`).
 //!
-//! Never the player's own church's altar, nor one of the other side (R2's attempt). Taken, the
-//! record is the player's church's, on their side, the cell the living altar, its light the
-//! faith's glow. Nothing here draws at random.
+//! Never the player's own church's altar. Without the prayer's rules (fixtures) the priced rows
+//! are not offered. Taken, the record is the player's church's, on their side, the cell the
+//! living altar, its light the faith's glow.
 
+use crate::ability::Ability;
 use crate::action::Event;
 use crate::alignment::Alignment;
-use crate::content::{ActionKind, Altar, Content, Standing, data_line};
+use crate::content::{
+    ActionKind, Altar, ClassActive, Content, FaithId, OutcomeTier, Standing, data_line,
+};
 use crate::geom::{Dir, Pos};
 use crate::lang::{MessageId, Msg};
 use crate::msg;
+use crate::perception::PerceptionView;
+use crate::rng::draw;
 use crate::talent::Rite as Cost;
 use crate::time::GameTime;
-use crate::world::{Actor, Deed, Spent, World, turn::rest::Ended};
+use crate::world::faith::wrath::Trigger;
+use crate::world::{Actor, Deed, LevelState, Spent, World, standing_of, turn::rest::Ended};
 
 /// Which rite: Consecrate or Defile.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(in crate::world) enum Rite {
+pub(crate) enum Rite {
     Consecrate,
     Defile,
 }
 
 impl Rite {
     /// The side whose faiths work it.
-    fn side(self) -> Alignment {
+    pub(crate) fn side(self) -> Alignment {
         match self {
             Rite::Consecrate => Alignment::Good,
             Rite::Defile => Alignment::Evil,
@@ -57,13 +68,71 @@ impl Rite {
     }
 }
 
-/// An altar a rite takes: where, the record it becomes, and whether it is a deed (not for a
-/// flip within the side: the god already had it).
+/// What the rite is at an altar (the design §5's rows).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) struct Taking {
-    pub(super) at: Pos,
-    pub(super) altar: Altar,
-    pub(super) deed: bool,
+pub(crate) enum Row {
+    /// A spent altar: woken, free.
+    Spent,
+    /// A living altar of the player's side that is not their church's: a flip, free, no deed.
+    Own,
+    /// An old altar that still answers: taken, then a wrath roll.
+    Old,
+    /// A living altar of the other side: an attempt, then a wrath roll, won or lost.
+    Other,
+}
+
+/// An altar a rite takes: where, the record it becomes, and its row.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Taking {
+    pub(crate) at: Pos,
+    pub(crate) altar: Altar,
+    pub(crate) row: Row,
+}
+
+/// The altar a rite of `side` would take for a player of `faith` at `here` on `level`, on their
+/// cell or beside them (module docs); `None` for a faith of another side, or with no such altar.
+pub(crate) fn altar_for(
+    level: &LevelState,
+    content: &Content,
+    faith: FaithId,
+    side: Alignment,
+    here: Pos,
+) -> Option<Taking> {
+    if content.faith(faith).side != Some(side) {
+        return None;
+    }
+    let mine = Altar {
+        side,
+        faith: Some(faith),
+        home: false,
+    };
+    // The priced rows roll the wrath, which needs the prayer's rules.
+    let priced = content.prayer().is_some();
+    let altars = content.altars();
+    let take = |at: Pos| -> Option<Taking> {
+        let terrain = level.terrain_at(at);
+        let taking = |altar, row| Taking { at, altar, row };
+        if terrain.is_some() && terrain == altars.spent {
+            return Some(taking(mine, Row::Spent));
+        }
+        if terrain.is_none() || terrain != altars.terrain {
+            return None;
+        }
+        let record = *level.altar_at(at)?;
+        match record.side {
+            Alignment::Neutral => priced.then(|| taking(mine, Row::Old)),
+            s if s == side && record.faith == Some(faith) => None,
+            s if s == side => Some(taking(
+                Altar {
+                    home: record.home,
+                    ..mine
+                },
+                Row::Own,
+            )),
+            _ => priced.then(|| taking(mine, Row::Other)),
+        }
+    };
+    (std::iter::once(here).chain(Dir::ALL.iter().map(|&d| here.step(d)))).find_map(take)
 }
 
 impl Actor {
@@ -111,52 +180,11 @@ impl World {
         Spent::Turn(self.price_of(self.state.player, ActionKind::Cast))
     }
 
-    /// The altar `rite` would take for the player, on or beside them (module docs); `None`
-    /// without a faith of the rite's side, or with no such altar.
+    /// The altar `rite` would take for the player, on or beside them ([`altar_for`]).
     pub(super) fn rite_altar(&self, rite: Rite) -> Option<Taking> {
         let faith = self.state.player().faith?;
-        let side = rite.side();
-        if self.content.faith(faith).side != Some(side) {
-            return None;
-        }
-        let mine = Altar {
-            side,
-            faith: Some(faith),
-            home: false,
-        };
-        let (level, here, altars) = (
-            self.state.current(),
-            self.player_pos(),
-            self.content.altars(),
-        );
-        let take = |at: Pos| -> Option<Taking> {
-            let terrain = level.terrain_at(at);
-            let deed = |altar| Taking {
-                at,
-                altar,
-                deed: true,
-            };
-            if terrain.is_some() && terrain == altars.spent {
-                return Some(deed(mine));
-            }
-            if terrain.is_none() || terrain != altars.terrain {
-                return None;
-            }
-            let record = *level.altar_at(at)?;
-            match record.side {
-                Alignment::Neutral => Some(deed(mine)),
-                s if s == side && record.faith != Some(faith) => Some(Taking {
-                    at,
-                    altar: Altar {
-                        home: record.home,
-                        ..mine
-                    },
-                    deed: false,
-                }),
-                _ => None,
-            }
-        };
-        (std::iter::once(here).chain(Dir::ALL.iter().map(|&d| here.step(d)))).find_map(take)
+        let (level, here) = (self.state.current(), self.player_pos());
+        altar_for(level, &self.content, faith, rite.side(), here)
     }
 
     /// `use:consecrate`, `use:defile`: the player begins the rite, its mana spent; refused with
@@ -207,15 +235,13 @@ impl World {
         };
         match ended {
             Ended::Died => {}
-            _ if self.state.time >= until => {
-                match rite {
-                    Rite::Consecrate => self.consecrated(),
-                    Rite::Defile => self.defiled(),
-                }
-                // The rite's last turn was perceived before the altar changed: seen again, its
-                // new light shows now, not a turn later.
-                self.perceive(events);
-            }
+            // The rite's last turn was perceived before the altar changed: its end is perceived
+            // on its own, so the new light shows now, not a turn later, and the last turn's
+            // messages are not said again.
+            _ if self.state.time >= until => self.end_seen(events, |w, e| match rite {
+                Rite::Consecrate => w.consecrated(e),
+                Rite::Defile => w.defiled(e),
+            }),
             Ended::Came(who) => {
                 let who = self.came_msg(who);
                 self.say(Msg::new(came).role("came", who));
@@ -224,11 +250,44 @@ impl World {
         }
     }
 
+    /// The rite is done at the altar `taking` names (module docs): taken, or on the other side's
+    /// an attempt; on the priced rows the strain rises and the wrath falls, and an attempt in a
+    /// town turns the town.
+    pub(super) fn rite_at_altar(&mut self, rite: Rite, taking: Taking, events: &mut Vec<Event>) {
+        let Some(rules) = self.content.prayer().map(|r| r.rite) else {
+            return self.take_altar(rite, taking);
+        };
+        let line = match taking.row {
+            Row::Spent | Row::Own => return self.take_altar(rite, taking),
+            Row::Old => {
+                self.take_altar(rite, taking);
+                self.raise_strain(rules.old);
+                msg::classes::OLD_ALTAR_ANSWERS
+            }
+            Row::Other => {
+                let at = taking.at;
+                let won = draw!(self, "rite/turn/{},{}", at.x, at.y).chance(rules.turn.into());
+                if won {
+                    self.take_altar(rite, taking);
+                }
+                self.raise_strain(rules.other);
+                match won {
+                    true => msg::classes::ALTAR_TURNS,
+                    false => msg::classes::ALTAR_HOLDS,
+                }
+            }
+        };
+        self.divine_wrath(Trigger::Rite, line.into(), events);
+        if taking.row == Row::Other {
+            self.outrage_town_here();
+        }
+    }
+
     /// The altar `taking` names becomes the player's church's: the living altar, glowing as its
     /// church (else as its kind), the gamble gone there for good; a deed for its side unless it
     /// was a flip within the side.
-    pub(super) fn take_altar(&mut self, rite: Rite, taking: Taking) {
-        let Taking { at, altar, deed } = taking;
+    fn take_altar(&mut self, rite: Rite, taking: Taking) {
+        let Taking { at, altar, row } = taking;
         let content = self.content.clone();
         let level = self.state.current_mut();
         level.altars.insert(at, altar);
@@ -246,8 +305,72 @@ impl World {
             };
             self.say(Msg::new(line).role("faith", content.faith_phrase(faith)));
         }
-        if let Some(deed) = deed.then(|| Deed::dedicated(altar.side)).flatten() {
+        if let Some(deed) = (row != Row::Own)
+            .then(|| Deed::dedicated(altar.side))
+            .flatten()
+        {
             self.player_did(deed);
         }
+    }
+}
+
+/// What the rite asks before it begins on a priced row (the design §5.6), or before Defile
+/// curses a town's ground, as the player knows it: words only, never the strain.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RiteQuestion {
+    /// Defile cursing a town's ground (no altar): only the town's line is asked.
+    pub ground: bool,
+    /// The other side's altar (an attempt); else an old altar that still answers.
+    pub other: bool,
+    /// The heavens are already stirred: the wrath it brings would be more than the least.
+    pub stirred: bool,
+    /// An attempt, or cursing the ground, on a town's level, which turns the town.
+    pub town: bool,
+}
+
+impl PerceptionView<'_> {
+    /// What using `ability` asks first, if it is a rite the player's god answers that would
+    /// work a priced row here (an old altar that still answers, the other side's altar); `None`
+    /// for a free row, or anything else. Read where the rite will work: Consecrate on unholy
+    /// ground lifts it, not the altar.
+    pub fn rite_question(&self, ability: Ability) -> Option<RiteQuestion> {
+        let rite = match ability {
+            Ability::Class(ClassActive::Consecrate) => Rite::Consecrate,
+            Ability::Class(ClassActive::Defile) => Rite::Defile,
+            _ => return None,
+        };
+        let (content, level, here) = (self.content, self.level, self.player.pos);
+        let (faith, rules) = (self.player.faith?, content.prayer()?);
+        if !standing_of(content, &self.progress.piety, faith).at_least(rules.rite.standing) {
+            return None;
+        }
+        if rite == Rite::Consecrate && super::consecrate::lifts_ground(level, content, here) {
+            return None;
+        }
+        let in_town = content.town_at(&level.id).is_some();
+        let Some(taking) = altar_for(level, content, faith, rite.side(), here) else {
+            let ground = rite == Rite::Defile
+                && in_town
+                && super::defile_ground::curse_at(level, content, here).is_some();
+            return ground.then_some(RiteQuestion {
+                ground: true,
+                other: false,
+                stirred: false,
+                town: true,
+            });
+        };
+        let added = match taking.row {
+            Row::Old => rules.rite.old,
+            Row::Other => rules.rite.other,
+            Row::Spent | Row::Own => return None,
+        };
+        let strain = (self.progress.prayer).map_or(0, |s| s.now(rules, self.time));
+        let other = taking.row == Row::Other;
+        Some(RiteQuestion {
+            ground: false,
+            other,
+            stirred: rules.wrath.tier(strain.saturating_add(added)) != OutcomeTier::Minor,
+            town: other && in_town,
+        })
     }
 }

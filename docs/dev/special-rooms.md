@@ -600,7 +600,9 @@ up, else the faith's `unheard` words, a cast's time, no mana); `Spent::Rite(Cons
 rest); done, `consecrated` removes the room from `LevelState::rooms` or clears `pervading`, keeps
 only the risings still under a `rise`, says so, and `player_did(Deed::Consecrated)` (`[shift]
 consecrate`, 50). Its second target, an altar (`rite.rs::rite_altar`, shared with Defile), is
-`docs/dev/faith.md` "The rite". An unholy room or level is lifted first; the altar on the next
+`docs/dev/faith.md` "The rite". Defile, its wicked mirror, makes rooms in play: a cursed room
+about the player (`world/classes/defile_ground.rs`, `SpecialRoom::blob`, entered at once), or
+a cursed level (`pervading`); `docs/dev/faith.md` "The rite". An unholy room or level is lifted first; the altar on the next
 use. Interrupted: "You stop your prayer." (or who came into view), nothing lifted. The
 abilities menu greys it out without its mana (`Ability::unavailable`'s class branch: the rite's
 mana with a song's).

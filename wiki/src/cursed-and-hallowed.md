@@ -1,6 +1,6 @@
 # Cursed, haunted, and hallowed rooms
 
-Three kinds of ground deal with the dead. In a cursed room the dead rise again as undead. In a haunted room the undead come for you while you rest. Hallowed ground, which a priest makes, keeps hostile creatures off it. How rooms are found and drawn is on [Special rooms](special-rooms.md).
+Three kinds of ground deal with the dead. In a cursed room the dead rise again as undead; a dark priest can curse ground too. In a haunted room the undead come for you while you rest. Hallowed ground, which a priest makes, keeps hostile creatures off it. How rooms are found and drawn is on [Special rooms](special-rooms.md).
 
 ## Cursed rooms
 
@@ -37,6 +37,36 @@ a level that a curse or a drain covers whole, it lifts the whole level's instead
 god instead (see [Giving an altar to your faith](altars-forges-springs.md#giving-an-altar-to-your-faith));
 in a room that is both, the room comes first. Anywhere else it is refused ("There is nothing here
 to consecrate."), costing nothing.
+
+## Defiled ground
+
+A [priest](class-priest.md) of a dark god (from level 9) curses ground with
+[Defile](abilities.md#ability-defile), Consecrate's dark twin. It costs the same: 15
+[mana](mana.md#spending-it) and a minute's rite, broken by anything that would break a
+[rest](resting.md#how-resting-works), and your god must hear you (a
+[standing](piety.md#your-standing) of Heard or better).
+
+- **On plain ground**, the ground around you becomes a cursed room ("The ground sours under your
+  hands."). It covers every cell you could walk to in 4 steps or fewer, but stops at walls and
+  doors, and at any other special room.
+- **Inside cursed, draining, or haunted ground**, a room you cursed or one you found, the curse
+  covers the whole level instead ("The curse runs out through the whole place.").
+- **Anywhere else** it is refused and costs nothing: in another kind of
+  [special room](special-rooms.md), on a level a curse or a drain already covers whole,
+  and on the overland map.
+
+Defiled ground is a [cursed room](#cursed-rooms) like any other: the dead rise there, and
+Consecrate lifts it. If an altar Defile can take stands on or beside you, it takes the altar
+instead (see [Giving an altar to your faith](altars-forges-springs.md#giving-an-altar-to-your-faith));
+use it again for the ground.
+
+The first ground you curse on a level is an evil deed (see
+[Alignment](alignment.md#what-moves-you)); cursing more on the same level counts no more. It
+pleases the dark gods and displeases the good ones (see
+[What pleases your god](piety.md#what-pleases-your-god)). In Cēaptūn or Gimmwīc, cursing the
+ground turns the town on you, as an attempt on an altar does (see
+[The town turns on you](altars-forges-springs.md#the-town-turns-on-you)); the rite asks first
+("The town will not forgive it.").
 
 ## Haunted rooms
 

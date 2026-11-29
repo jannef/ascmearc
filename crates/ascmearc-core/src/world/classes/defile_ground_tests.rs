@@ -1,7 +1,7 @@
 //! Defiled ground (`world/classes/defile_ground.rs`; the design `docs/design/defile.md` §4, §7.1,
 //! R3): the cursed room's cells stop at a door and a wall, the whole level on the second use,
-//! each refusal free, the dead rising there, Consecrate lifting it, `desecrate` once a level, an
-//! altar taken before the ground, and a save.
+//! each refusal free, a town turned by it, the dead rising there, Consecrate lifting it,
+//! `desecrate` once a level, an altar taken before the ground, and a save.
 
 use crate::alignment::Score;
 use crate::content::{ContentFiles, CreatureSpawn, LevelKind};
@@ -49,12 +49,17 @@ fn priest_with(
     } else {
         format!("\"A\" = {altar}\n")
     };
+    // A `[[room]]` goes after the legend, a top-level key before the map.
+    let (header, rooms) = match header.starts_with("[[") {
+        true => ("", header),
+        false => (header, ""),
+    };
     files.insert(
         "levels/test_defile.toml",
         &format!(
             "name = \"Test\"\nambient = [120, 120, 120, 0]\n{header}map = '''\n{map}'''\n\
              [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"+\" = \"door_closed\"\n{altar}"
+             \"+\" = \"door_closed\"\n{altar}{rooms}"
         ),
     );
     files.insert(
@@ -153,25 +158,35 @@ fn defile_is_refused_where_it_cannot_curse() {
     refused(&mut priest(
         "[[room]]\neffect = \"shadowed\"\narea = [1, 1, 7, 4]\n",
     ));
-    // On a level a whole effect covers, unholy or not.
-    refused(&mut priest("effect = \"shadowed\"\n"));
+    // On a level a whole effect covers (cursed ground is the second test's).
     refused(&mut priest("effect = \"draining\"\n"));
     // On the overworld.
     let mut w = priest("");
     w.state.current_mut().kind = LevelKind::Overworld;
     refused(&mut w);
-    // On a town's level, until a town can be turned (slice R2).
+    // Inside an unholy room made by the level, it curses the level.
+    let mut w = priest("[[room]]\neffect = \"haunted\"\narea = [1, 1, 7, 4]\n");
+    run(&mut w, "use:defile");
+    assert!(said(&w, "The curse runs out through the whole place."));
+}
+
+#[test]
+fn cursing_a_towns_ground_turns_the_town() {
     let mut w = priest_with("", "", "dark", |files| {
         files.insert(
             "data/towns/test_town.toml",
             "[[town]]\nid = \"test_town\"\nname = \"Testwīc\"\nlevels = [\"test_defile\"]\n",
         );
     });
-    refused(&mut w);
-    // Inside an unholy room made by the level, it curses the level.
-    let mut w = priest("[[room]]\neffect = \"haunted\"\narea = [1, 1, 7, 4]\n");
+    // It asks first (the town's line only); bare ground elsewhere asks nothing.
+    let defile = crate::ability::Ability::Class(crate::content::ClassActive::Defile);
+    let asked = w.perception().rite_question(defile);
+    assert_eq!(asked.map(|q| (q.ground, q.other, q.town)), Some((true, false, true)));
+    assert_eq!(priest("").perception().rite_question(defile), None);
     run(&mut w, "use:defile");
-    assert!(said(&w, "The curse runs out through the whole place."));
+    assert!(said(&w, "The ground sours under your hands."), "{:?}", w.messages());
+    assert!(said(&w, "Test will not forgive this."), "{:?}", w.messages());
+    assert!(w.state.progress.outraged_towns.contains_key("test_town"));
 }
 
 #[test]
@@ -222,11 +237,8 @@ fn an_altar_is_taken_before_the_ground() {
 #[test]
 fn the_ground_and_its_reach_are_data() {
     let mut w = priest_with("", "", "dark", |files| {
-        let text = files.get("data/prayer.toml").expect("the prayer").to_string();
-        let text = text
-            .replacen("ground = \"cursed\"", "ground = \"draining\"", 1)
-            .replacen("reach = 4", "reach = 2", 1);
-        files.insert("data/prayer.toml", &text);
+        files.replace_in_table("prayer", "ground = \"cursed\"", "ground = \"draining\"");
+        files.replace_in_table("prayer", "reach = 4", "reach = 2");
     });
     run(&mut w, "use:defile");
     let [room] = w.state.current().rooms.as_slice() else {

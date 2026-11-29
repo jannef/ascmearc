@@ -10,6 +10,8 @@ already_know_what = { text = "Tiedät jo, mikä {what:counted_nom} on.", of = "7
 already_light_on_feet = { text = "Askeleesi ovat jo kevyet.", of = "fb068b" }
 altar_consecrated = { text = "Alttari on nyt {faith:gen}.", of = "a158c4" }
 altar_defiled = { text = "Alttari on nyt {faith:gen}.", of = "a158c4" }
+altar_holds = { text = "Alttarin valo leimahtaa ja kestää. Sen jumala on nähnyt sinut.", of = "c69f53" }
+altar_turns = { text = "Alttarin valo lepattaa, ja sen jumala kääntyy sinua vastaan sammuessaan.", of = "246fe4" }
 ask_where = { text = "Mihin?", of = "76a927" }
 begin_to_defile = { text = "Aloitat pimeän rituaalin.", of = "f635ff" }
 beside_it_already = { text = "Olet jo sen vieressä.", of = "396427" }
@@ -28,7 +30,7 @@ dread_settles = { text = "Kammo laskeutuu maahan ympärilläsi.", of = "cc0d6d" 
 eyes_grow_heavy = { text = "{who:Gen} silmäluomet alkavat painaa.", of = "552fb3" }
 gain_talent = { text = "Saat {talent:acc}.", of = "a9e72d" }
 ground_already_hallowed = { text = "Tämä maa on jo pyhitetty.", of = "25b48d" }
-ground_defiled = { text = "Maa hapantuu käsiesi alla.", of = "000000" }
+ground_defiled = { text = "Maa hapantuu käsiesi alla." }
 ground_hallowed = { text = "Maa ympärilläsi on pyhitetty.", of = "ffb783" }
 hallowing_fades = { text = "Pyhitys haihtuu.", of = "bf4e88" }
 hand_over_gold = { text = "Annat {gold:bare} kultaa.", of = "383a02" }
@@ -41,7 +43,7 @@ kneel_and_pray = { text = "Polvistut rukoilemaan.", of = "2934e5" }
 kneel_to_consecrate = { text = "Polvistut ja rukoilet pyhittääksesi tämän paikan.", of = "0bbe1d" }
 lacking = { text = "{words:Bare}.", of = "65c517" }
 level_consecrated = { text = "Hiljaisuus laskeutuu koko kerroksen ylle: se on pyhitetty.", of = "620227" }
-level_defiled = { text = "Kirous leviää koko paikan läpi.", of = "000000" }
+level_defiled = { text = "Kirous leviää koko paikan läpi." }
 look_over_merchants_eye = { text = "Tarkastelet {what:counted_par} kauppiaan silmin.", of = "b396cd" }
 loose_a_volley = { text = "Ammut laukaussarjan!", of = "5487a9" }
 mind_already_still = { text = "Mielesi on jo tyyni.", of = "d9b486" }
@@ -60,6 +62,7 @@ nothing_ready_to_shoot = { text = "Sinulla ei ole mitään valmiina ammuttavaksi
 nothing_to_consecrate = { text = "Täällä ei ole mitään pyhitettävää.", of = "fff232" }
 nothing_to_defile = { text = "Täällä ei ole mitään häpäistävää.", of = "2f8913" }
 nothing_to_pray_for = { text = "Sinulla ei ole mitään, minkä puolesta rukoilla.", of = "bad2c6" }
+old_altar_answers = { text = "Jokin vanha kivessä vastaa sinulle.", of = "c40a97" }
 openings_in_guard = { text = "Olet löytänyt aukkoja {who:gen} puolustuksesta.", of = "5b0afd" }
 openings_in_guard_unseen = { text = "Olet löytänyt aukkoja näkymättömän vihollisen puolustuksesta.", of = "ddaec2" }
 openings_lost = { text = "Menetät löytämäsi aukot {who:gen} puolustuksessa.", of = "0d6c88" }

@@ -1,7 +1,7 @@
 //! The dialogs and screens input opens before an action: what a step asks first
 //! (deep water, leaving a shop owing, a known trap, a hungry journey, an offer, an anvil's
-//! screen), selling what is dropped in a shop, the Heal ability's choice, and a burst that may
-//! catch the reader. `input` decides when to ask; these say what, in the words of
+//! screen), selling what is dropped in a shop, the Heal ability's choice, a burst that may
+//! catch the reader, and the rite on a priced altar. `input` decides when to ask; these say what, in the words of
 //! `assets/lang/en/ui/step_dialogs.toml`.
 
 use super::text::{step_dialogs as T, ui, ui_msg, ui_with, word};
@@ -11,6 +11,7 @@ use ascmearc_core::content::{LevelKind, Offer, RecipeUse, TerrainId};
 use ascmearc_core::hunger::Hunger;
 use ascmearc_core::lang::{Arg, Phrase};
 use ascmearc_core::perception::{CellView, PerceptionView, ShopView};
+use ascmearc_core::world::RiteQuestion;
 use ascmearc_core::{Action, Dir, Positions};
 
 /// The dialog a step in `dir` asks first, if any: diving into deep water, leaving a shop owing,
@@ -102,6 +103,39 @@ pub(crate) fn treat_dialog(ailments: &[ascmearc_core::heal::OwnAilment]) -> Dial
             d.plain(ui_msg(a.name.clone()), a.action.clone())
         })
         .cancel(ui(T::NEVER_MIND), ScreenAction::Close)
+}
+
+/// The question before the rite (Consecrate, Defile) works a priced row: an old altar that
+/// still answers, or the other side's altar ([`PerceptionView::rite_question`]; the design
+/// `docs/design/defile.md` §5.6): its words, and the heavens stirred, and the town, when they
+/// are; go on, or leave it (nothing spent). Its title is the rite's name.
+pub(crate) fn rite_dialog(view: &PerceptionView<'_>, ability: Ability) -> Option<Dialog> {
+    let question = view.rite_question(ability)?;
+    let action = ability.action(view.content(), None)?;
+    let code = super::text::language_code();
+    let name = view.content().ability_phrase(ability).into();
+    let title = ascmearc_core::messages::arg_in(view.content(), &code, &name, "Bare");
+    Some(asked(question, title, action))
+}
+
+/// The rite's question `question`, titled `title`, going on with `action`.
+fn asked(question: RiteQuestion, title: String, action: Action) -> Dialog {
+    let mut text = Vec::new();
+    if !question.ground {
+        text.push(ui(match question.other {
+            true => T::RITE_OTHER,
+            false => T::RITE_OLD,
+        }));
+    }
+    if question.stirred {
+        text.push(ui(T::RITE_STIRRED));
+    }
+    if question.town {
+        text.push(ui(T::RITE_TOWN));
+    }
+    Dialog::new(title, text.join(" "))
+        .accept(ui(T::GO_ON), action)
+        .cancel(ui(T::LEAVE_IT), ScreenAction::Close)
 }
 
 /// The question before reading a scroll (or casting a spell) whose
@@ -429,6 +463,34 @@ mod tests {
             world.apply(&action);
         }
         world
+    }
+
+    #[test]
+    fn the_rite_asks_in_its_words_by_what_it_risks() {
+        let old = "Something old still listens here. It will not go quietly.";
+        let other = "This altar has a god, and it is not yours.";
+        let stirred = "The heavens are already stirred against you.";
+        let town = "The town will not forgive it.";
+        for ((ground, is_other, is_stirred, in_town), text) in [
+            ((false, false, false, false), old.to_string()),
+            ((false, false, true, false), format!("{old} {stirred}")),
+            ((false, true, false, false), other.to_string()),
+            ((false, true, true, true), format!("{other} {stirred} {town}")),
+            ((true, false, false, true), town.to_string()),
+        ] {
+            let question = RiteQuestion {
+                ground,
+                other: is_other,
+                stirred: is_stirred,
+                town: in_town,
+            };
+            assert_eq!(
+                asked(question, "Defile".into(), Action::Wait),
+                Dialog::new("Defile", text)
+                    .accept("Go on", Action::Wait)
+                    .cancel("Leave it", ScreenAction::Close)
+            );
+        }
     }
 
     #[test]

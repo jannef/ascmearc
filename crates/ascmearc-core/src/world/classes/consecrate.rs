@@ -13,8 +13,11 @@
 //! use. Anywhere else it is refused with no time spent. Nothing here draws at random.
 
 use super::rite::{Rite, Taking};
+use crate::action::Event;
+use crate::content::Content;
+use crate::geom::Pos;
 use crate::msg;
-use crate::world::{Deed, Spent, World};
+use crate::world::{Deed, LevelState, Spent, World};
 
 /// What a consecration lifts.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -37,15 +40,7 @@ impl World {
 
     /// The unholy room the player stands in, else the level's unholy effect.
     fn unholy_here(&self) -> Option<Hallow> {
-        let (level, here) = (self.state.current(), self.player_pos());
-        let unholy = |id| self.content.room_effect(id).unholy;
-        if let Some(i) = (level.rooms.iter()).position(|r| r.contains(here) && unholy(r.effect)) {
-            return Some(Hallow::Room(i));
-        }
-        level
-            .pervading
-            .filter(|&id| unholy(id))
-            .map(|_| Hallow::Level)
+        unholy_at(self.state.current(), &self.content, self.player_pos())
     }
 
     /// `use:consecrate`: the player begins to pray, its mana spent, or is refused with no time
@@ -56,13 +51,13 @@ impl World {
     }
 
     /// The prayer is done: what is unholy here is lifted for good, else the altar is taken.
-    pub(super) fn consecrated(&mut self) {
+    pub(super) fn consecrated(&mut self, events: &mut Vec<Event>) {
         let Some(hallow) = self.hallowable() else {
             self.say(Rite::Consecrate.nothing());
             return;
         };
         if let Hallow::Altar(taking) = hallow {
-            self.take_altar(Rite::Consecrate, taking);
+            self.rite_at_altar(Rite::Consecrate, taking, events);
             return;
         }
         let content = self.content.clone();
@@ -86,4 +81,22 @@ impl World {
         self.say(text);
         self.player_did(Deed::Consecrated);
     }
+}
+
+/// The unholy room `here` lies in on `level`, else the level's unholy effect.
+fn unholy_at(level: &LevelState, content: &Content, here: Pos) -> Option<Hallow> {
+    let unholy = |id| content.room_effect(id).unholy;
+    if let Some(i) = (level.rooms.iter()).position(|r| r.contains(here) && unholy(r.effect)) {
+        return Some(Hallow::Room(i));
+    }
+    level
+        .pervading
+        .filter(|&id| unholy(id))
+        .map(|_| Hallow::Level)
+}
+
+/// Whether Consecrate at `here` on `level` lifts unholy ground rather than take an altar (what
+/// the rite's question reads, `perception/truth.rs`).
+pub(crate) fn lifts_ground(level: &LevelState, content: &Content, here: Pos) -> bool {
+    unholy_at(level, content, here).is_some()
 }

@@ -41,7 +41,8 @@ comes at level 9, by your god's side: a priest of a good god gets Consecrate, a 
 god Defile. The [paladin](class-paladin.md) gets Consecrate at 12. Either rite works only while
 your god hears you: your [standing](piety.md#your-standing) must be Heard or better. Consecrate
 is a minute's prayer, for 15 [mana](mana.md#spending-it), that lifts a cursed, draining, or
-haunted room's curse for good (see [Special rooms](cursed-and-hallowed.md#cursed-rooms)). Beside
+haunted room's curse for good (see [Special rooms](cursed-and-hallowed.md#cursed-rooms)); Defile
+lays a curse on the ground instead (see [Defiled ground](cursed-and-hallowed.md#defiled-ground)). Beside
 an altar, either rite gives the altar to your god (see
 [Giving an altar to your faith](altars-forges-springs.md#giving-an-altar-to-your-faith)).
 

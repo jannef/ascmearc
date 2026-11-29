@@ -66,12 +66,22 @@ great = 601
 # answered at; below it, the faith's `unheard` words, a cast's time, no mana. "heard" is where a
 # prayer is answered too (piety 0 or more).
 #
+# The priced rows: an old altar that still answers is taken for certain, adding `old` strain,
+# then one roll of divine wrath; on the other side's altar the rite is an attempt that wins
+# `turn` percent of the time, adding `other` strain and rolling the wrath won or lost. Its tier
+# is the strain after the rite's own (`[wrath]`). An attempt in a town turns the town on the
+# player for `town`: "forever", or a duration ("720h") after which its folk and shops forgive.
+#
 # The ground Defile curses where it finds no altar to take (world/classes/defile_ground.rs):
 # `ground` the room effect it lays (an unholy one that can cover a level), over the walkable
 # cells within `reach` steps of the priest that no door or wall cuts off; worked again inside
-# unholy ground, it covers the whole level.
+# unholy ground, it covers the whole level. Cursing a town's ground turns the town too.
 [rite]
 standing = "heard"
+old = 100
+other = 200
+turn = 50
+town = "forever"
 ground = "cursed"
 reach = 4
 

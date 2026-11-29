@@ -151,22 +151,16 @@ fn a_spent_altar_is_woken_for_either_side() {
         // The deed: piety by the side's table, alignment by `dedicated_good` / `dedicated_evil`.
         assert_eq!(piety(&w, faith), piety_worth, "{faith}");
         assert_eq!(score(&w), shift, "{faith}");
-        // Their own church's now: refused free.
+        // Their own church's now: Consecrate is refused free; Defile curses the ground instead
+        // (`defile_ground_tests.rs`), the altar left as it is.
         let (turn, mana) = (w.state.turn, w.state.player().mana);
         run(&mut w, &format!("use:{rite}"));
-        assert_eq!((w.state.turn, w.state.player().mana), (turn, mana));
+        match rite {
+            "consecrate" => assert_eq!((w.state.turn, w.state.player().mana), (turn, mana)),
+            _ => assert_eq!(w.state.current().rooms.len(), 1),
+        }
+        assert_eq!(altar(&w), Some(taken));
     }
-}
-
-#[test]
-fn an_old_altar_is_taken_by_either_rite_as_before() {
-    // Until the priced rows (R2), an unspent old altar is taken as a spent one is.
-    let mut w = priest("{ terrain = \"altar\", side = \"unaligned\" }", "dark");
-    run(&mut w, "use:defile");
-    assert!(said(&w, "You begin the dark rite."));
-    assert!(said(&w, "The altar is the Dark's now."));
-    assert_eq!(altar(&w).map(|a| a.side), Some(Alignment::Evil));
-    assert!(score(&w) < 0, "a wicked deed");
 }
 
 #[test]
@@ -209,36 +203,14 @@ fn a_flip_within_the_side_is_free_of_deeds_and_keeps_a_home_altar_home() {
 }
 
 #[test]
-fn the_other_sides_altar_and_bare_ground_are_refused_free() {
-    // The attempt across the sides is R2's, cursing the ground R3's.
-    for (record, faith, rite, line) in [
-        (
-            "{ terrain = \"altar\", side = \"good\" }",
-            "dark",
-            "defile",
-            "There is nothing here to defile.",
-        ),
-        (
-            "{ terrain = \"altar\", faith = \"dark\" }",
-            "mynster",
-            "consecrate",
-            "There is nothing here to consecrate.",
-        ),
-        (
-            "{ terrain = \"floor\" }",
-            "dark",
-            "defile",
-            "There is nothing here to defile.",
-        ),
-    ] {
-        let mut w = priest(record, faith);
-        let before = altar(&w);
-        let (turn, mana) = (w.state.turn, w.state.player().mana);
-        run(&mut w, &format!("use:{rite}"));
-        assert!(said(&w, line), "{record}");
-        assert_eq!((w.state.turn, w.state.player().mana), (turn, mana), "free");
-        assert_eq!(altar(&w), before);
-    }
+fn bare_ground_is_refused_free_to_consecrate() {
+    // Defile curses it (`defile_ground_tests.rs`).
+    let mut w = priest("{ terrain = \"floor\" }", "mynster");
+    let (turn, mana) = (w.state.turn, w.state.player().mana);
+    run(&mut w, "use:consecrate");
+    assert!(said(&w, "There is nothing here to consecrate."));
+    assert_eq!((w.state.turn, w.state.player().mana), (turn, mana), "free");
+    assert_eq!(altar(&w), None);
 }
 
 #[test]

@@ -1,13 +1,15 @@
 //! Defile (#2197; the design `docs/design/defile.md`): the wicked priest's class active,
 //! `use:defile`, Consecrate's mirror. On or beside an altar it can take (`rite.rs`: a spent one,
-//! an old one, or another church's of the wicked side), the player spends the ability's mana and
-//! works a dark rite for its time; done, the altar is their faith's, and taking a spent or an old
-//! one is a deed by the wicked side (`dedicated_dark`). With no such altar, it curses the ground
-//! (`defile_ground.rs`: a cursed room about the player, or inside unholy ground the whole level).
-//! An altar is taken before the ground: laying a curse beside an altar is never what was meant.
-//! Anywhere else it is refused with no time spent. Nothing here draws at random.
+//! another church's of the wicked side, an old one that still answers, or a hallowed one), the
+//! player spends the ability's mana and works a dark rite for its time; done, the altar is their
+//! faith's (a hallowed one only if the attempt is won), and the priced rows roll divine wrath
+//! (`rite.rs`). With no such altar, it curses the ground (`defile_ground.rs`: a cursed room about
+//! the player, or inside unholy ground the whole level; in a town, the town turns). An altar is
+//! taken before the ground: laying a curse beside an altar is never what was meant. Anywhere
+//! else it is refused with no time spent.
 
 use super::rite::Rite;
+use crate::action::Event;
 use crate::world::{Spent, World};
 
 impl World {
@@ -20,9 +22,9 @@ impl World {
 
     /// The rite is done: the altar is taken if it is still there to take, else the ground is
     /// cursed.
-    pub(super) fn defiled(&mut self) {
+    pub(super) fn defiled(&mut self, events: &mut Vec<Event>) {
         if let Some(taking) = self.rite_altar(Rite::Defile) {
-            self.take_altar(Rite::Defile, taking);
+            self.rite_at_altar(Rite::Defile, taking, events);
         } else if let Some(curse) = self.cursable() {
             self.defile_ground(curse);
         } else {

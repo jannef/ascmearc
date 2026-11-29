@@ -9,18 +9,18 @@
 //! - **Inside an unholy room** (one it made, or any cursed, draining, or haunted room), it lays
 //!   the effect over the whole level (`LevelState::pervading`).
 //! - **Refused** free otherwise: in a special room of another kind, on a level a whole effect
-//!   already covers, on the overworld, and on a town's levels (`Content::town_at`) until the
-//!   town's outrage exists (slice R2).
+//!   already covers, and on the overworld.
+//! - **In a town** (`Content::town_at`) it curses as anywhere, and the town turns on the player
+//!   (`world/people/town_outrage.rs`, the design §6).
 //!
 //! Defiled ground is that effect like any other: the dead rise there (`world/fixtures/curse.rs`)
 //! and Consecrate lifts it. The first curse on a level is the deed `desecrate`
 //! (`LevelState::desecrated`, once a level). Nothing here draws at random.
 
-use crate::content::LevelKind;
-use crate::content::SpecialRoom;
+use crate::content::{Content, LevelKind, SpecialRoom};
 use crate::geom::{Dir, Pos};
 use crate::msg;
-use crate::world::{Deed, World};
+use crate::world::{Deed, LevelState, World};
 use std::collections::BTreeSet;
 
 /// What Defile curses where the player stands.
@@ -32,50 +32,45 @@ pub(super) enum Curse {
     Level,
 }
 
+/// What Defile would curse on `level` for a player at `here` (module docs); `None` where it is
+/// refused. Shared by the rite and its question (`rite.rs`).
+pub(super) fn curse_at(level: &LevelState, content: &Content, here: Pos) -> Option<Curse> {
+    let rules = content.prayer()?.rite;
+    if level.kind == LevelKind::Overworld || level.pervading.is_some() {
+        return None;
+    }
+    if let Some(room) = level.room_at(here) {
+        return (content.room_effect(room.effect).unholy).then_some(Curse::Level);
+    }
+    Some(Curse::Room(cursed_reach(level, content, here, rules.reach)))
+}
+
+/// The walkable cells within `reach` steps of `from`, reached by steps through walkable cells
+/// that are no door and in no special room; `from` among them.
+fn cursed_reach(level: &LevelState, content: &Content, from: Pos, reach: u8) -> Vec<Pos> {
+    let open = |p: Pos| {
+        level.is_walkable(content, p) && !level.is_door(content, p) && level.room_at(p).is_none()
+    };
+    let mut seen = BTreeSet::from([from]);
+    let mut edge = vec![from];
+    for _ in 0..reach {
+        let next: Vec<Pos> = (edge.iter())
+            .flat_map(|&p| Dir::ALL.iter().map(move |&d| p.step(d)))
+            .filter(|&p| open(p) && seen.insert(p))
+            .collect();
+        edge = next;
+    }
+    seen.into_iter().collect()
+}
+
 impl World {
-    /// What Defile would curse where the player stands (module docs); `None` where it is refused.
+    /// What Defile would curse where the player stands ([`curse_at`]).
     pub(super) fn cursable(&self) -> Option<Curse> {
-        let rules = self.content.prayer()?.rite;
-        let level = self.state.current();
-        let refused = level.kind == LevelKind::Overworld
-            || level.pervading.is_some()
-            || self.content.town_at(&level.id).is_some();
-        if refused {
-            return None;
-        }
-        let here = self.player_pos();
-        if let Some(room) = level.room_at(here) {
-            return self
-                .content
-                .room_effect(room.effect)
-                .unholy
-                .then_some(Curse::Level);
-        }
-        Some(Curse::Room(self.cursed_reach(here, rules.reach)))
+        curse_at(self.state.current(), &self.content, self.player_pos())
     }
 
-    /// The walkable cells within `reach` steps of `from`, reached by steps through walkable
-    /// cells that are no door and in no special room; `from` among them.
-    fn cursed_reach(&self, from: Pos, reach: u8) -> Vec<Pos> {
-        let level = self.state.current();
-        let open = |p: Pos| {
-            level.is_walkable(&self.content, p)
-                && !level.is_door(&self.content, p)
-                && level.room_at(p).is_none()
-        };
-        let mut seen = BTreeSet::from([from]);
-        let mut edge = vec![from];
-        for _ in 0..reach {
-            let next: Vec<Pos> = (edge.iter())
-                .flat_map(|&p| Dir::ALL.iter().map(move |&d| p.step(d)))
-                .filter(|&p| open(p) && seen.insert(p))
-                .collect();
-            edge = next;
-        }
-        seen.into_iter().collect()
-    }
-
-    /// The rite is done on ground: `curse` is laid, and the first curse on the level is a deed.
+    /// The rite is done on ground: `curse` is laid, the first curse on the level is a deed, and a
+    /// town's ground turns the town.
     pub(super) fn defile_ground(&mut self, curse: Curse) {
         let Some(ground) = self.content.prayer().map(|r| r.rite.ground) else {
             return;
@@ -99,5 +94,6 @@ impl World {
         if first {
             self.player_did(Deed::Desecrated);
         }
+        self.outrage_town_here();
     }
 }
