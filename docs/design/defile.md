@@ -40,8 +40,11 @@ autoflips a hallowed altar. doing it evil->good and good->evil should be risky."
 **Out of scope**, unchanged: prayer and everything in it, shrine stones, the Sanctuary ability,
 Communion with the dark, what creatures do (no creature works a rite), the old altar's gamble.
 
-Every number is data and hidden in the game; the wiki states it exactly. Saves are pinned to the
-version, so nothing needs a shim.
+**Every number is data** (the owner, 2026-11-29: "I want all religion related numbers in toml
+files, so they are easy to tweak and they are moddable"). No number of the rite is a constant in
+code: each lives under the file and key §9 names, the code reads it, and a slice that needs a
+new number adds its key there. The numbers are hidden in the game; the wiki's tables are
+generated from the same files. Saves are pinned to the version, so nothing needs a shim.
 
 ## Contents
 
@@ -53,7 +56,7 @@ version, so nothing needs a shim.
 6. The town
 7. Deeds, text, wiki
 8. Owner decisions
-9. Numbers: taken and proposed
+9. Numbers: where each lives, taken and proposed
 10. Slices and tests
 
 ## 1. What exists today
@@ -143,7 +146,7 @@ lies over rooms and over whole levels:
 
 1. Standing on ground no special room covers, Defile lays a **cursed room** there: a new
    `SpecialRoom` of the `cursed` effect over the walkable cells within **4** steps of the
-   priest that no door or wall separates from them (`defile_reach = 4`). A plain room keeps no
+   priest that no door or wall separates from them (`[rite] reach = 4`). A plain room keeps no
    record to curse, so the rite makes its own.
 2. Standing in an unholy room (one it made, or any cursed, draining, or haunted room), on a
    level with no level-wide effect, Defile lays the curse **over the whole level**
@@ -196,20 +199,20 @@ succeeds, and what lived there answers once: **one roll on the divine wrath tabl
 what makes taking it different from spending it first: the gamble may give a boon, nothing, or
 a bane and may break the altar; the rite gives the altar for certain and a bane for certain.
 
-How the roll is made is §5.5. The rite adds **100** strain first (`rite.old = 100`).
+How the roll is made is §5.5. The rite adds **100** strain first (`[rite] old = 100`).
 
 ### 5.4 The other side's altar: an attempt (D6, D10, D11)
 
 Defile on a hallowed altar, Consecrate on an unhallowed one. At the end of the minute, in this
 order:
 
-1. **The roll: 50 %** (`rite.turn = 50`), one draw keyed `rite/turn/<x>,<y>`. Nothing weights
+1. **The roll: 50 %** (`[rite] turn = 50`), one draw keyed `rite/turn/<x>,<y>`. Nothing weights
    it: the standing is the gate (§3), not the odds.
 2. **Won**: the altar is the priest's church's, on the priest's side; the deed is done (§7); a
    home altar loses its `home` mark. **Lost**: the altar stands as it was, no deed; the mana
    and the minute are gone, and it may be tried again at the whole price.
 3. **The altar's god answers, win or lose: one roll on the divine wrath table** (§5.5). The
-   rite adds **200** strain first (`rite.other = 200`).
+   rite adds **200** strain first (`[rite] other = 200`).
 4. **In a town, the town turns on the priest**, win or lose (§6).
 
 Nothing else happens across the sides: no piety with any god moves, no church keeps a book.
@@ -286,8 +289,8 @@ An interrupted rite turns nobody.
 Hostile folk do not talk, so the town's services, quests, and temple are closed by rules that
 exist. No alignment or piety is added for it: the rite's own deed is the sin.
 
-**How long: for the rest of the run**, as a wronged shopkeeper's outrage is. The game has no
-forgiveness to reuse, and one would be its own design.
+**How long: for the rest of the run** by default, as a wronged shopkeeper's outrage is; the
+length is data (`prayer.toml` `[rite] town = "forever"`, or a duration: §9).
 
 **No softlock.** The player can already kill or outrage every one of a town's people; this adds
 no new way to lose them. The slice that builds it checks the victory's steps against the two
@@ -377,37 +380,55 @@ Open, not blocking: whether a town's outrage should ever end (default: no, as a 
 whether a settlement without a town file (Holtwīc) should have one so the rule covers it
 (default: when wanted, one file).
 
-## 9. Numbers: taken and proposed
+## 9. Numbers: where each lives, taken and proposed
 
-**Taken from prayer** (its data, read not copied):
+Every number of the rite, its file and key. None is a code constant (the rule in this
+document's head); the rite's own keys are one table, `[rite]` in `assets/data/prayer.toml`.
 
-| What | Value |
-|---|---|
-| Good standing: Heard or better | piety 0 or more, on the ±1000 scale |
-| Not heard | a cast's time, the `unheard` line, nothing spent |
-| The wrath table and its tiers | `divine_wrath.toml`; strain to 400 minor, to 600 moderate, above great |
-| The strain's pace | a point every 5 minutes |
-| The strain an attempt adds | 200, heresy's |
-| The strain an old altar adds | 100, a prayer's |
-| The attempt | 50 % |
-| A prayer's price, for scale | 50, or 5 % of piety if more |
-| An altar's piety | +8 (S5's `dedicated_*`), unchanged |
+| What | Value | File and key | From |
+|---|---|---|---|
+| Mana, time | 15, one minute | `talents/consecrate.toml`, `talents/defile.toml`: `effects = [{ kind, mana = 15, time = "1m" }]` | as built |
+| The level it comes at | priest 9, paladin 12 | `classes/03-priest.toml`, `06-paladin.toml`: `abilities` | as built |
+| Which side holds which rite | good, evil | the two talent files: `side` | proposed (the field) |
+| The gate | Heard | `prayer.toml` `[rite] standing = "heard"` (a band id) | owner; Heard proposed |
+| Where Heard begins | piety 0, on the ±1000 scale | `piety.toml` `[[band]]`, `normal` | prayer |
+| Not heard | a cast's time | the rule prayer's unheard prayer uses, no number of its own | prayer |
+| The attempt's odds | 50 % | `prayer.toml` `[rite] turn = 50` | prayer's first draft |
+| Strain an old altar adds | 100 | `prayer.toml` `[rite] old = 100` | proposed (a prayer's `strain`) |
+| Strain an attempt adds | 200 | `prayer.toml` `[rite] other = 200` | proposed (prayer's `heresy_strain`) |
+| The wrath tiers | to 400 minor, to 600 moderate, above great | `prayer.toml` `[wrath] moderate = 401, great = 601` | prayer |
+| The wrath outcomes, weights, dice | seventeen rows | `outcomes/divine_wrath.toml` | prayer |
+| The strain's pace | a point every 5 minutes | `prayer.toml` `decay = "5m"` | prayer |
+| The effect Defile lays | cursed | `prayer.toml` `[rite] ground = "cursed"` (a room effect id) | proposed |
+| Its reach | 4 steps | `prayer.toml` `[rite] reach = 4` | proposed |
+| What the cursed ground does | the dead rise after 2 minutes | `room_effects.toml`: `cursed` | as built |
+| How long a town stays hostile | for the run | `prayer.toml` `[rite] town = "forever"` (a duration, or `"forever"`; a duration ends the outrage of the town's folk and shops when it has passed) | proposed |
+| The faction a town joins | outraged | `shops.toml` `outraged` | as built |
+| Which levels are a town | Cēaptūn, Gimmwīc | a campaign's `data/towns/*.toml`: `levels` | as built |
+| Alignment for an altar | +100, −100 | `alignment.toml` `[shift] dedicated_good`, `dedicated_evil` | proposed (S5 has ±20) |
+| Alignment for the ground | +50, −50 | `alignment.toml` `[shift] consecrate`, `desecrate` | proposed (built: +20) |
+| Piety for an altar | +8 own side, −5 the other; the Mynster +10 | `piety.toml` `[side.*] deeds`: `dedicated_holy`, `dedicated_dark`; a faith file's `[faith.piety]` | S5, kept by prayer |
+| Piety for the ground | +8 | `piety.toml` `[side.good] consecrate`, `[side.evil] desecrate` | built; `desecrate` proposed |
+| A prayer's price, for scale only | 50, or 5 % of piety if more | `prayer.toml` `price` | prayer |
 
 **Proposed here**, each flagged in §8: the rite adding strain at all (prayer says how a prayer
-moves the strain, not how a rite does; the alternative is a fixed tier per row: old minor, the
-other side's moderate); alignment ±100 and ±50; `desecrate` and its once a level; the reach of
-4; the town's outrage and its length.
+moves the strain, not how a rite does; the alternative is a fixed tier per row, `old =
+"minor"`, `other = "moderate"`, in the same table); the alignment numbers; `desecrate` and its
+once a level; the ground's effect and reach; the town's outrage and its length.
 
 ## 10. Slices and tests
 
 One PR each, green and playable alone, each from `main` after what it needs has merged. They
-take the place of prayer's slice T5.
+take the place of prayer's slice T5. **Each slice adds the keys of §9 it uses to their toml
+files, reads every number from there, and generates its wiki table from the same data; a
+reviewer refuses a number written in code.** A loader test per slice changes each key and sees
+the rite follow it.
 
 | # | PR | Needs | Touches |
 |---|---|---|---|
-| **R1** | **Defile, the gate, the free rows**: the talent and its `side` field, the priest's table, `ClassActive::Defile`, the standing gate on both rites and Consecrate's band out, spent altars and flips within the side for both rites, home altars open, the alignment numbers. An unspent old altar stays as S5 takes it until R2 | #2194; prayer T1 (the standings) | `talents/defile.toml` (new), `consecrate.toml`, `classes/03-priest.toml`, `content/talent.rs`, `world/classes/rite.rs` (new: the altar search and rows, shared), `defile.rs` (new), `consecrate.rs`, one line each in `class_ability.rs` and `ability.rs`, `alignment.toml`, `messages/classes.toml` |
-| **R2** | **The priced rows and the town**: the old altar's roll, the attempt, the rite's strain and the third trigger, the dialog, `outrage_town` | R1; prayer T2 (the strain's numbers, the wrath table, `wrath.rs`) | `rite.rs`, `world/faith/wrath.rs`, `data/prayer.toml` (`[rite] old = 100, other = 200, turn = 50`), `world/people/shop.rs` and a small `world/people/town_outrage.rs`, `Progress`, `travel::make_creature` (one read), `ui/step_dialogs.rs` |
-| **R3** | **Defiled ground**: the cursed room, the level, `desecrate`, the town turning for it | R1; R2 for the town (landing first, it is refused in a town) | `defile.rs`, `content/room_effect.rs` (a room made in play), `piety.rs` and `piety.toml`, `alignment.toml`, the level's mark |
+| **R1** | **Defile, the gate, the free rows**: the talent and its `side` field, the priest's table, `ClassActive::Defile`, the standing gate on both rites and Consecrate's band out, spent altars and flips within the side for both rites, home altars open, the alignment numbers. An unspent old altar stays as S5 takes it until R2 | #2194; prayer T1 (the standings) | `talents/defile.toml` (new), `consecrate.toml`, `classes/03-priest.toml`, `content/talent.rs`, `world/classes/rite.rs` (new: the altar search and rows, shared), `defile.rs` (new), `consecrate.rs`, one line each in `class_ability.rs` and `ability.rs`, `data/prayer.toml` (`[rite] standing`), `content/prayer.rs`, `alignment.toml`, `messages/classes.toml` |
+| **R2** | **The priced rows and the town**: the old altar's roll, the attempt, the rite's strain and the third trigger, the dialog, `outrage_town` | R1; prayer T2 (the strain's numbers, the wrath table, `wrath.rs`) | `rite.rs`, `world/faith/wrath.rs`, `data/prayer.toml` (`[rite] old`, `other`, `turn`, `town`), `world/people/shop.rs` and a small `world/people/town_outrage.rs`, `Progress`, `travel::make_creature` (one read), `ui/step_dialogs.rs` |
+| **R3** | **Defiled ground**: the cursed room, the level, `desecrate`, the town turning for it | R1; R2 for the town (landing first, it is refused in a town) | `defile.rs`, `data/prayer.toml` (`[rite] ground`, `reach`), `content/room_effect.rs` (a room made in play), `piety.rs` and `piety.toml`, `alignment.toml`, the level's mark |
 
 **The swap on conversion** needs prayer T4 (the faith writable in play) and R1; whichever lands
 second adds its test.
