@@ -32,8 +32,8 @@ brings two answers, and at 60 everything. All of it is on [Prayer](prayer.md).
 A hidden strain makes prayers too close together fizzle. A priest of a dark faith (the Dark, the
 Howl, the Weaver, and the rest; see [Choosing a faith](character.md#choosing-a-faith)) is
 answered by the dark powers, with a twist: the sicknesses and poisons they cure pass to the
-nearest [creature](creatures.md) you see. A god that scorns you does not hear you: a priest of
-the Light fallen to Evil prays in silence (see [Who answers](prayer.md#who-answers)). See
+nearest [creature](creatures.md) you see. A god you have displeased does not hear you: a priest
+who sins against their faith prays in silence (see [Who answers](prayer.md#who-answers)). See
 [Prayer](prayer.md) for every use, the names, the strain, and
 [the dark powers' answers](prayer.md#the-dark-powers-answers).
 

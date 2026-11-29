@@ -2,30 +2,29 @@
 //!
 //! - **The score**: `Progress::piety`, a [`Piety`] per faith, saved and left out while empty; an
 //!   entry appears the first time a god has an opinion (the player's own at the start when their
-//!   class gives it a resting value: [`World::vow`]). A score with no entry is where it rests.
+//!   class gives it a starting value: [`World::vow`]). A score with no entry is where it
+//!   starts.
 //! - **Deeds**: [`World::please`] (from `player_did`, `quest_done`) and [`World::please_kill`]
 //!   (from `judge_kill`) add the deed's worth to the player's faith's score: its merged table
-//!   (`content/piety.rs`: the side's base and the faith's own), linearly. A band crossed says
-//!   its line as a note.
-//! - **The dawn** ([`World::piety_dawn`], from `daily_stat_check`): every score moves back toward
-//!   where it rests by its faith's waning; while the player's band is one their faith's face
-//!   scorns, their own faith's score falls by `scorn` instead, never below the top of the worst
-//!   band. Then a dawn under the open sky is the `dawn_sky` deed. No draw.
+//!   (`content/piety.rs`: the side's base and the faith's own), linearly, stopped at the ends of
+//!   the normal range ([`PietyRules::moved`]). A band crossed says its line as a note.
+//! - **Nothing else moves it**: no time passing, no drift back toward the start (the owner,
+//!   2026-11-29). The dawn only counts as a deed: under the open sky, `dawn_sky`
+//!   ([`World::greet_dawn`], from `daily_stat_check`). No draw.
 //! - **The standing** ([`standing_of`]): the band of the score; `heard` without the rules, or
 //!   for a faith that notices nothing. Prayer reads it through `World::standing`.
 //!
 //! Nothing here touches the craving (`Progress::laws`, its rows and gifts): piety reads two of
 //! its events as deeds and writes nothing of it.
 
-use crate::alignment::Alignment;
 use crate::content::{Content, CreatureId, FaithId, PietyRules, Standing, data_line};
 use crate::piety::{Deed, Piety};
 use crate::world::World;
 use std::collections::BTreeMap;
 
 /// Where the player stands with `faith` by the scores `piety`: its band; `heard` without the
-/// rules or for a faith that notices nothing (a missing score is 0, or where it rests: a vow's
-/// rest is written at the start).
+/// rules or for a faith that notices nothing (a missing score is 0, or where it starts: a vow's
+/// start is written when the run begins).
 pub(crate) fn standing_of(
     content: &Content,
     piety: &BTreeMap<FaithId, Piety>,
@@ -68,9 +67,9 @@ pub struct PietyRow {
 }
 
 impl World {
-    /// Where the player's score with `faith` rests: their class's `piety` for their own faith,
+    /// Where the player's score with `faith` starts: their class's `piety` for their own faith,
     /// 0 for any other god.
-    pub(in crate::world) fn piety_rest(&self, faith: FaithId) -> i32 {
+    pub(in crate::world) fn piety_start(&self, faith: FaithId) -> i32 {
         if self.state.player().faith != Some(faith) {
             return 0;
         }
@@ -79,22 +78,22 @@ impl World {
             .map_or(0, |c| c.piety)
     }
 
-    /// The player's score with `faith`: its entry, else where it rests.
+    /// The player's score with `faith`: its entry, else where it starts.
     fn piety_of(&self, faith: FaithId) -> Piety {
         let saved = self.state.progress.piety.get(&faith).copied();
-        saved.unwrap_or_else(|| Piety::new(self.piety_rest(faith)))
+        saved.unwrap_or_else(|| Piety::new(self.piety_start(faith)))
     }
 
-    /// A run begins: the player's own faith's score is written where it rests, if their class
-    /// gives it a resting value (a vow) and the faith notices anything.
+    /// A run begins: the player's own faith's score is written where it starts, if their class
+    /// gives it a starting value (a vow) and the faith notices anything.
     pub(in crate::world) fn vow(&mut self) {
         let Some(faith) = self.state.player().faith else {
             return;
         };
         let noticed = (self.content.piety()).is_some_and(|r| r.table(faith).is_some());
-        let rest = self.piety_rest(faith);
-        if noticed && rest != 0 {
-            self.state.progress.piety.insert(faith, Piety::new(rest));
+        let start = self.piety_start(faith);
+        if noticed && start != 0 {
+            self.state.progress.piety.insert(faith, Piety::new(start));
         }
     }
 
@@ -151,7 +150,7 @@ impl World {
         };
         let amount = worth(table);
         if amount != 0 {
-            let to = self.piety_of(faith).moved(amount);
+            let to = rules.moved(self.piety_of(faith), amount);
             self.set_piety(rules, faith, to);
         }
     }
@@ -185,58 +184,11 @@ impl World {
         }
     }
 
-    /// The dawn's tick (module docs): every score toward where it rests, the scorn in place of
-    /// the waning for the player's own faith while their band offends its face, then the
-    /// `dawn_sky` deed under the open sky.
-    pub(in crate::world) fn piety_dawn(&mut self) {
-        let content = self.content.clone();
-        let Some(rules) = content.piety() else {
-            return;
-        };
-        let own = self.state.player().faith;
-        // Every god with an opinion, and the player's own, which the scorn reaches though it
-        // has none yet.
-        let mut faiths: Vec<FaithId> = self.state.progress.piety.keys().copied().collect();
-        if let Some(own) = own.filter(|f| !faiths.contains(f)) {
-            faiths.push(own);
-        }
-        for faith in faiths {
-            let Some(table) = rules.table(faith) else {
-                continue;
-            };
-            let (score, rest) = (self.piety_of(faith).value(), self.piety_rest(faith));
-            let to = if Some(faith) == own && self.scorned_by_faith(faith) {
-                match score > rules.scorn_floor() {
-                    true => (score - rules.scorn).max(rules.scorn_floor()),
-                    false => score,
-                }
-            } else if score > rest {
-                (score - table.wane.favour).max(rest)
-            } else {
-                (score + table.wane.anger).min(rest)
-            };
-            if to != score {
-                self.set_piety(rules, faith, Piety::new(to));
-            }
-        }
+    /// The dawn (module docs): under the open sky it is the `dawn_sky` deed; nothing else.
+    pub(in crate::world) fn greet_dawn(&mut self) {
         if self.state.current().kind.is_sky_exposed() {
             self.please(Deed::DawnSky);
         }
-    }
-
-    /// Whether the player's alignment band is one `faith`'s side scorns (a goodly faith Evil or
-    /// worse, a wicked one Good or better); never without alignment rules or for an unaligned or
-    /// sideless faith.
-    fn scorned_by_faith(&self, faith: FaithId) -> bool {
-        let content = &self.content;
-        if content.alignment().is_none() {
-            return false;
-        }
-        let side = match content.faith(faith).side {
-            Some(side @ (Alignment::Good | Alignment::Evil)) => side,
-            _ => return false,
-        };
-        self.state.player().band(content).scorned_by(side)
     }
 
     /// Every god's opinion of the player, in faith order (the dev dumps; hidden in the game).

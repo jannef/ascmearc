@@ -1,33 +1,55 @@
-# Piety (docs/dev/piety.md): what each god thinks of the player, a hidden score per faith from
-# -100000 to 100000. Every number is hidden in the game and stated in the wiki. Play happens near
-# 0; the far ends of the scale are empty, room for something rare later.
+# Piety (docs/dev/piety.md): what each god thinks of the player, a hidden score per faith. The
+# type holds -100000 to 100000, but play happens within -`normal` to `normal`: every move (a deed)
+# stops at those ends; what lies beyond is kept for something rare later. Every number
+# is hidden in the game and stated in the wiki.
 #
-# A score rests at 0, or for the player's own faith at their class's `piety` (classes/: the
-# priest's 20, the paladin's 40), and starts there. Deeds move it by their worth, whole (no
-# diminishing): each side's base table below, with a faith's own `[faith.piety]` (faiths/) over
-# it. Each dawn (06:00) every score moves back toward where it rests by `wane`, unless the faith
-# says its own; while the player's alignment band is one their own faith's face scorns (holy:
-# Evil or worse; dark: Good or better), that dawn takes `scorn` off their own faith's score
-# instead, never below the top of the worst band.
+# A score starts at 0, or for the player's own faith at their class's `piety` (classes/: the
+# priest's 20, the paladin's 40). Deeds move it by their worth, whole (no diminishing): each
+# side's base table below, with a faith's own `[faith.piety]` (faiths/) over it. Nothing else
+# moves it: no time passing, no drift back (the owner, 2026-11-29).
 #
 # The lines (`words`, `rise`, `fall`) are lines of data (`piety:band.<id>.<field>`;
 # docs/dev/localization.md "Lines of data"); a faith may say each standing its own way
 # (`[faith.piety.words]`). `rise` is said when the score rises into the band, `fall` when it falls
 # into it; `words` is the abilities menu's clause on Pray while the band is not `heard`.
-wane = { favour = 2, anger = 2 }
-scorn = 4
+normal = 1000
 
-# The bands, best first: exactly the four standings prayer reads (prayer.toml's `[hearing]`).
+# The bands, best first: exactly the seven standings. A score of 0 or more is answered (`heard`
+# starts at 0); prayer.toml's `[hearing]` has a row for each.
+[[band]]
+id = "chosen"
+from = 650
+description = "Your god holds you above all others: a prayer strains its patience less."
+words = "Your god holds you above all others."
+rise = "You feel your god's gaze rest upon you."
+
+[[band]]
+id = "exalted"
+from = 350
+description = "Your god holds you high: a prayer strains its patience less."
+words = "Your god holds you high."
+rise = "You feel your god lift you up."
+fall = "You feel your god's gaze move from you."
+
+[[band]]
+id = "blessed"
+from = 150
+description = "Your god is pleased with you: a prayer strains its patience less."
+words = "Your god is pleased with you."
+rise = "You feel your god's blessing upon you."
+fall = "You feel your god's regard dim."
+
 [[band]]
 id = "favoured"
-from = 100
+from = 50
 description = "Your god hears you gladly: a prayer strains its patience less."
 words = "Your god hears you gladly."
 rise = "You feel your god's regard warm."
+fall = "You feel your god's blessing thin."
 
 [[band]]
 id = "heard"
-from = -49
+from = 0
 description = "Your god hears you: the plain case."
 words = "Your god hears you."
 rise = "You feel your god turn back toward you."
@@ -35,7 +57,7 @@ fall = "You feel your god's regard cool."
 
 [[band]]
 id = "unheard"
-from = -199
+from = -250
 description = "Your god says nothing: a prayer takes its time and nothing answers."
 words = "Your god is far from you."
 rise = "You feel your god's anger ease."
@@ -44,7 +66,7 @@ fall = "You feel your god turn its face from you."
 [[band]]
 id = "shunned"
 from = -100000
-description = "Your god has turned from you: nothing answers a prayer."
+description = "Your god has turned from you, a long way down: nothing answers a prayer."
 words = "Your god has turned from you."
 fall = "You feel your god turn from you."
 

@@ -1,12 +1,12 @@
 # Piety
 
 Your god keeps an opinion of you. Deeds your [faith](character.md#choosing-a-faith) prizes raise
-it, and deeds it hates lower it. Each dawn it moves a little back toward where it started. The
-game never shows the number: the [character screen](character.md#seeing-who-you-are) shows a
-word instead, your **standing**.
+it, and deeds it hates lower it. Nothing else moves it: time passing does not, and it never
+drifts back on its own. The game never shows the number: the
+[character screen](character.md#seeing-who-you-are) shows a word instead, your **standing**.
 
-The opinion is a score from −100 000 to 100 000. Everything in the game today happens within a
-few hundred points of 0. The rest of the scale is left empty on purpose.
+The opinion is a score from −1000 to 1000. No deed takes it further. (The score could hold up to
+100 000 either way; that room is left empty on purpose.)
 
 Piety is not [alignment](alignment.md). Alignment is what you are, and the world reacts to it.
 Piety is what your god thinks of you, and your god reacts to it. A Saintly ratfolk can still
@@ -14,9 +14,9 @@ displease the Never-Full.
 
 ## Your standing
 
-Your standing is one of four words. Your [prayers](prayer.md) read it: a god that is glad of you
-strains less at each prayer (see [Strain](prayer.md#strain)), and one that has gone silent does
-not hear you at all.
+Your standing is one of seven words. Your [prayers](prayer.md) read it: a god that is glad of
+you, Favoured or better, strains less at each prayer (see [Strain](prayer.md#strain)), and one
+that has gone silent, Unheard or Shunned, does not hear you at all. Any score below 0 is silence.
 
 {{#include generated/piety-bands.md}}
 
@@ -55,28 +55,22 @@ together, once. A plain kill of a hostile creature counts for nothing with most 
 
 The Howl counts only kills made while [Raging](status-list.md#status-raging).
 
-## Favour fades
+## Where you start
 
-Every god's opinion moves back toward where it rests, a little each dawn (at 06:00). Favour fades
-if you do nothing to keep it, and anger fades too, in time. No god's favour and no god's anger
-lasts for ever. Some gods are quicker or slower than others:
+Your god's opinion of you starts at 0, unless your class has taken vows:
 
-{{#include generated/piety-time.md}}
+{{#include generated/piety-start.md}}
 
-A priest's and a paladin's vows are a standing regard: their god starts a little ahead, and the
-dawn brings them back there rather than to 0.
-
-The scorn is where your alignment meets your god. The Light scorns the Evil and the Wicked, and
-the dark powers scorn the Good and the Saintly. While your god scorns you, it cools toward you
-each dawn instead of drifting back, until you mend your ways or it stops hearing you.
+Waiting changes nothing. A god you have angered stays angry until you do what it likes, and a
+god you have pleased stays pleased until you do what it hates.
 
 > **Example: a priest of the Mynster.** A human priest starts at 20, and the Light is glad of
-> them from 100: 80 points away. Each consecration of an unholy place is worth 10 to the
-> Mynster, so eight consecrations bring them there, before the dawns between take their share.
+> them from 50: 30 points away. Each consecration of an unholy place is worth 10 to the
+> Mynster, so three consecrations bring them there.
 
-> **Example: a sister who turns Evil.** A warrior of the Mynster starts at 0. Once her alignment
-> is Evil, each dawn takes 4. On the 13th dawn she is Unheard, and on the 50th she is at -200,
-> the edge of Shunned, where the cooling stops.
+> **Example: a warrior who sins.** A warrior of the Mynster starts at 0. She eats the flesh of
+> a thinking creature, which the Mynster counts -12, and she is Unheard. Waiting does not help.
+> Two consecrations, worth 10 each, bring her to 8, and she is Heard again.
 
 ## What piety does not touch
 

@@ -13,11 +13,9 @@ pray = "You gnaw at nothing, and pray to the Ould Mother."
 unheard = "You gnaw, and the Ould Mother is not hungry for you."
 stranger = "Something here sniffs at you, and wants you gone."
 
-# Hunger's sacrament: the thinking eaten, the craving's rows crossed, the profane meal. She is
-# never full, so her favour goes fast; she is slow to forget.
+# Hunger's sacrament: the thinking eaten, the craving's rows crossed, the profane meal.
 [faith.piety]
 deeds = { eat_sapient = 3, eat_kin = 5, eat_profane = 25, craving_threshold = 12, craving_gift = 12, consecrate = -10, dedicated_holy = -10 }
-wane = { favour = 4, anger = 1 }
 
 [faith.piety.words]
 favoured = "The Ould Mother is fond of you."

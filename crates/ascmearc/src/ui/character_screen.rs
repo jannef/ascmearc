@@ -725,6 +725,9 @@ pub fn thresholds(load: &Load, width: i32) -> Vec<String> {
 fn standing_word(standing: ascmearc_core::content::Standing) -> String {
     use ascmearc_core::content::Standing;
     ui(match standing {
+        Standing::Chosen => T::STANDING_CHOSEN,
+        Standing::Exalted => T::STANDING_EXALTED,
+        Standing::Blessed => T::STANDING_BLESSED,
         Standing::Favoured => T::STANDING_FAVOURED,
         Standing::Heard => T::STANDING_HEARD,
         Standing::Unheard => T::STANDING_UNHEARD,
@@ -852,6 +855,18 @@ mod tests {
         let tin = content.material(content.material_id("tin").expect("tin"));
         assert_eq!(console.get(x, y as i32).map(|c| c.fg), tin.color);
         assert_eq!(console.get(x + 4, y as i32).map(|c| c.fg), Some(TEXT));
+    }
+
+    #[test]
+    fn every_standing_has_its_own_word() {
+        use ascmearc_core::content::Standing;
+        let words = Standing::ALL.map(standing_word);
+        assert_eq!(
+            words,
+            [
+                "Chosen", "Exalted", "Blessed", "Favoured", "Heard", "Unheard", "Shunned"
+            ]
+        );
     }
 
     #[test]

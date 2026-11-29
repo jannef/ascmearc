@@ -1,25 +1,16 @@
-//! Piety's numbers (`assets/data/piety.toml`, #2181; `docs/dev/piety.md`): the four bands that
-//! are the four standings, the waning at dawn and the scorn, and the base deed tables of each
-//! side; a faith's own deeds and rates live in its file (`[faith.piety]`, `content/faith.rs`)
-//! and are merged over its side's base here, once, per faith ([`PietyRules::table`]).
+//! Piety's numbers (`assets/data/piety.toml`, #2181; `docs/dev/piety.md`): the normal range
+//! every move stops at, the seven bands that are the seven standings, and the base deed tables
+//! of each side; a faith's own deeds live in its file (`[faith.piety]`, `content/faith.rs`) and
+//! are merged over its side's base here, once, per faith ([`PietyRules::table`]).
 //!
 //! Optional: without the file no god has an opinion and every standing is heard.
 
 use super::{Content, ContentError, FaithDef, FaithId, StatusId};
 use crate::alignment::Alignment;
 use crate::content::Standing;
-use crate::piety::{Deed, LIMIT};
+use crate::piety::{Deed, LIMIT, Piety};
 use serde::Deserialize;
 use std::collections::BTreeMap;
-
-/// How far a god's opinion moves back toward where it rests each dawn: `favour` off a score
-/// above it, `anger` off one below it. Both at least 1.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Wane {
-    pub favour: i32,
-    pub anger: i32,
-}
 
 /// What a kill is worth beyond its kind: each tag the victim carries, and each status the
 /// player is under while the victim was hostile (`while`, by status id: the Howl's `raging`).
@@ -50,6 +41,12 @@ pub struct DeedTable {
 #[serde(deny_unknown_fields)]
 pub struct PietyWords {
     #[serde(default)]
+    pub chosen: Option<String>,
+    #[serde(default)]
+    pub exalted: Option<String>,
+    #[serde(default)]
+    pub blessed: Option<String>,
+    #[serde(default)]
     pub favoured: Option<String>,
     #[serde(default)]
     pub heard: Option<String>,
@@ -63,6 +60,9 @@ impl PietyWords {
     /// Its line for `standing`, if it says one.
     pub fn get(&self, standing: Standing) -> Option<&str> {
         match standing {
+            Standing::Chosen => self.chosen.as_deref(),
+            Standing::Exalted => self.exalted.as_deref(),
+            Standing::Blessed => self.blessed.as_deref(),
             Standing::Favoured => self.favoured.as_deref(),
             Standing::Heard => self.heard.as_deref(),
             Standing::Unheard => self.unheard.as_deref(),
@@ -71,8 +71,7 @@ impl PietyWords {
     }
 }
 
-/// A faith's `[faith.piety]` as written: its own deeds and kills over its side's base, its own
-/// waning, its words.
+/// A faith's `[faith.piety]` as written: its own deeds and kills over its side's base, its words.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FaithPiety {
@@ -81,19 +80,16 @@ pub struct FaithPiety {
     #[serde(default)]
     pub kills: KillTable,
     #[serde(default)]
-    pub wane: Option<Wane>,
-    #[serde(default)]
     pub words: PietyWords,
 }
 
 /// One faith's table, its side's base and its own merged: what each deed, tag, and status is
-/// worth to it, and how fast its opinion wanes.
+/// worth to it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FaithTable {
     pub deeds: BTreeMap<Deed, i32>,
     pub tags: BTreeMap<String, i32>,
     pub statuses: BTreeMap<StatusId, i32>,
-    pub wane: Wane,
 }
 
 impl FaithTable {
@@ -121,8 +117,7 @@ pub struct PietyBand {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct PietyFile {
-    wane: Wane,
-    scorn: i32,
+    normal: i32,
     band: Vec<BandSpec>,
     #[serde(default)]
     side: Sides,
@@ -149,17 +144,15 @@ struct Sides {
     evil: DeedTable,
 }
 
-/// The bands best first: exactly the four standings.
-const ORDER: [Standing; 4] = Standing::ALL;
+/// The bands best first: exactly the seven standings.
+const ORDER: [Standing; 7] = Standing::ALL;
 
 /// The piety rules.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PietyRules {
-    /// The waning a day, unless a faith says its own.
-    pub wane: Wane,
-    /// What a day takes off the player's own faith's score instead of the waning while their
-    /// alignment band is one its face scorns; never below the top of the worst band.
-    pub scorn: i32,
+    /// The normal range, −`normal` to `normal`: every move stops at its ends, though the type
+    /// holds more (`piety::LIMIT`, kept for something rare later).
+    pub normal: i32,
     bands: Vec<PietyBand>,
     /// The goodly side's base table.
     pub good: DeedTable,
@@ -195,12 +188,15 @@ impl PietyRules {
         at(to) < at(from)
     }
 
-    /// The least score the scorn leaves: the top of the worst band (−200).
-    pub fn scorn_floor(&self) -> i32 {
-        let n = self.bands.len();
-        self.bands
-            .get(n.wrapping_sub(2))
-            .map_or(-LIMIT, |b| b.from - 1)
+    /// `from` moved by `amount`, whole, but never carried past an end of the normal range; a
+    /// score already beyond it (nothing puts one there yet) moves only back toward it.
+    pub fn moved(&self, from: Piety, amount: i32) -> Piety {
+        let (score, to) = (from.value(), from.moved(amount).value());
+        Piety::new(if amount > 0 {
+            to.min(score.max(self.normal))
+        } else {
+            to.max(score.min(-self.normal))
+        })
     }
 
     /// Faith `faith`'s table; `None` for one that notices nothing.
@@ -244,16 +240,6 @@ fn check_table(
     Ok(())
 }
 
-fn check_wane(wane: Wane, err: &dyn Fn(String) -> ContentError) -> Result<(), ContentError> {
-    if wane.favour < 1 || wane.anger < 1 {
-        return Err(err(
-            "`wane`: favour and anger each wane at least 1 a day (no god's opinion is for ever)"
-                .into(),
-        ));
-    }
-    Ok(())
-}
-
 /// Faith `def`'s table: its side's base with its own keys over it; `None` with neither.
 fn merge(content: &Content, rules: &PietyRules, def: &FaithDef) -> Option<FaithTable> {
     let base = rules.base(def.side);
@@ -276,7 +262,6 @@ fn merge(content: &Content, rules: &PietyRules, def: &FaithDef) -> Option<FaithT
         deeds,
         tags,
         statuses,
-        wane: own.wane.unwrap_or(rules.wane),
     })
 }
 
@@ -288,9 +273,13 @@ impl super::RulesFile for PietyRules {
         let p: PietyFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
         let ids: Vec<&str> = p.band.iter().map(|b| b.id.as_str()).collect();
         if ids != ORDER.map(Standing::id) {
-            return Err(err(
-                "the bands are favoured, heard, unheard, shunned, in that order".into(),
-            ));
+            return Err(err(format!(
+                "the bands are {}, in that order",
+                ORDER.map(Standing::id).join(", ")
+            )));
+        }
+        if !(1..=LIMIT).contains(&p.normal) {
+            return Err(err(format!("`normal` is 1 to {LIMIT}")));
         }
         let mut above = i32::MAX;
         for spec in &p.band {
@@ -302,12 +291,22 @@ impl super::RulesFile for PietyRules {
             }
             above = spec.from;
         }
-        let (first, second, last) = (&p.band[0], &p.band[1], &p.band[3]);
-        if first.from <= 0 || second.from > 0 {
+        let heard = ORDER
+            .iter()
+            .position(|&s| s == Standing::Heard)
+            .unwrap_or(0);
+        if p.band[heard - 1].from <= 0 || p.band[heard].from > 0 {
             return Err(err(
                 "`favoured` starts above 0 and `heard` at or below it (a score of 0 is heard)"
                     .into(),
             ));
+        }
+        let (first, last) = (&p.band[0], &p.band[ORDER.len() - 1]);
+        if (p.band[..ORDER.len() - 1].iter()).any(|b| b.from.abs() > p.normal) {
+            return Err(err(format!(
+                "every band but the last starts within the normal range, -{0} to {0}",
+                p.normal
+            )));
         }
         if last.from != -LIMIT {
             return Err(err(format!("the last band is `from = -{LIMIT}`")));
@@ -316,10 +315,6 @@ impl super::RulesFile for PietyRules {
             return Err(err(
                 "nothing rises into the worst band (`rise`) or falls into the best (`fall`)".into(),
             ));
-        }
-        check_wane(p.wane, &err)?;
-        if p.scorn < 0 {
-            return Err(err("`scorn` is 0 or more".into()));
         }
         check_table(content, &p.side.good, &|m| err(format!("[side.good]: {m}")))?;
         check_table(content, &p.side.evil, &|m| err(format!("[side.evil]: {m}")))?;
@@ -334,8 +329,7 @@ impl super::RulesFile for PietyRules {
             })
             .collect();
         let mut rules = PietyRules {
-            wane: p.wane,
-            scorn: p.scorn,
+            normal: p.normal,
             bands,
             good: p.side.good,
             evil: p.side.evil,
@@ -350,9 +344,6 @@ impl super::RulesFile for PietyRules {
                     kills: own.kills.clone(),
                 };
                 check_table(content, &table, &err)?;
-                if let Some(wane) = own.wane {
-                    check_wane(wane, &err)?;
-                }
             }
         }
         rules.tables = (content.faiths().list())
@@ -391,19 +382,54 @@ mod tests {
     }
 
     #[test]
-    fn the_file_loads_with_the_four_bands_in_order() {
+    fn the_file_loads_with_the_seven_bands_in_order() {
         let rules = rules();
         let standings: Vec<_> = rules.bands().iter().map(|b| b.standing).collect();
         assert_eq!(standings, ORDER);
-        assert_eq!(rules.standing(0), Standing::Heard);
-        assert_eq!(rules.standing(100), Standing::Favoured);
-        assert_eq!(rules.standing(LIMIT), Standing::Favoured);
-        assert_eq!(rules.standing(-50), Standing::Unheard);
-        assert_eq!(rules.standing(-200), Standing::Shunned);
-        assert_eq!(rules.standing(-LIMIT), Standing::Shunned);
-        assert_eq!(rules.scorn_floor(), -200);
+        assert_eq!(rules.normal, 1000, "the normal range, from the file");
+        // Each band's edges, from the file.
+        let edges = [
+            (LIMIT, Standing::Chosen),
+            (650, Standing::Chosen),
+            (649, Standing::Exalted),
+            (350, Standing::Exalted),
+            (349, Standing::Blessed),
+            (150, Standing::Blessed),
+            (149, Standing::Favoured),
+            (50, Standing::Favoured),
+            (49, Standing::Heard),
+            (0, Standing::Heard),
+            (-1, Standing::Unheard),
+            (-250, Standing::Unheard),
+            (-251, Standing::Shunned),
+            (-1000, Standing::Shunned),
+            (-LIMIT, Standing::Shunned),
+        ];
+        for (score, standing) in edges {
+            assert_eq!(rules.standing(score), standing, "{score}");
+        }
         assert!(PietyRules::rises(Standing::Heard, Standing::Favoured));
+        assert!(PietyRules::rises(Standing::Exalted, Standing::Chosen));
         assert!(!PietyRules::rises(Standing::Heard, Standing::Shunned));
+    }
+
+    #[test]
+    fn a_move_stops_at_the_normal_range_while_the_type_holds_more() {
+        let rules = rules();
+        let n = rules.normal;
+        let at = |v: i32, by: i32| rules.moved(Piety::new(v), by).value();
+        assert_eq!(at(0, 8), 8, "whole");
+        assert_eq!(at(n - 3, 10), n);
+        assert_eq!(at(n, 10), n);
+        assert_eq!(at(-n + 3, -40), -n);
+        assert_eq!(at(-n, -40), -n);
+        assert_eq!(at(n, -10), n - 10, "back down from the end");
+        assert!(LIMIT > n, "the type holds more");
+        // A score beyond it (nothing puts one there yet) only moves back toward it.
+        assert_eq!(at(5000, 10), 5000);
+        assert_eq!(at(5000, -10), 4990);
+        assert_eq!(at(-5000, -10), -5000);
+        assert_eq!(at(-5000, 10), -4990);
     }
 
     #[test]
@@ -414,8 +440,21 @@ mod tests {
             "[[band]]\nid = \"lost\"\nfrom = -150\ndescription = \"x\"\nwords = \"x\"\n\n[[band]]\nid = \"shunned\"",
         );
         assert!(parse(&fifth).is_err());
-        // A waning of 0.
-        assert!(parse(&edited("favour = 2", "favour = 0")).is_err());
+        // No normal range, one off the type, a band beyond it.
+        assert!(parse(&edited("normal = 1000\n", "")).is_err());
+        assert!(parse(&edited("normal = 1000", "normal = 100001")).is_err());
+        assert!(parse(&edited("from = 650", "from = 1650")).is_err());
+        // Heard not at 0.
+        assert!(parse(&edited("from = 0\n", "from = 10\n")).is_err());
+        // The dawn's waning and the scorn are gone.
+        assert!(
+            parse(&edited(
+                "normal = 1000",
+                "normal = 1000\nwane = { favour = 2, anger = 10 }"
+            ))
+            .is_err()
+        );
+        assert!(parse(&edited("normal = 1000", "normal = 1000\nscorn = 4")).is_err());
         // An unaligned base.
         assert!(
             parse(&edited(
@@ -443,7 +482,7 @@ mod tests {
         let own = "deeds = { consecrate = 10, dedicated_holy = 10 }";
         for bad in [
             "deeds = { blessed = 10 }",
-            "deeds = { consecrate = 10 }\nwane = { favour = 0, anger = 1 }",
+            "deeds = { consecrate = 10 }\nwane = { favour = 2, anger = 10 }",
             "deeds = { consecrate = 10 }\nkills = { tags = { unicorn-ghost = 1 } }",
             "deeds = { consecrate = 10 }\nkills = { while = { not_a_status = 1 } }",
         ] {
@@ -461,18 +500,10 @@ mod tests {
         let mynster = rules.table(id("mynster")).expect("a table");
         assert_eq!(mynster.worth(Deed::Consecrated), 10);
         assert_eq!(mynster.worth(Deed::Theft), -5, "the base's");
-        assert_eq!(mynster.wane, rules.wane);
         let dark = rules.table(id("dark")).expect("a table");
         assert_eq!(dark.worth(Deed::MadePeace), 0, "cancelled");
         assert_eq!(dark.tags.get("fiend"), Some(&-1));
         let howl = rules.table(id("howl")).expect("a table");
-        assert_eq!(
-            howl.wane,
-            Wane {
-                favour: 20,
-                anger: 20
-            }
-        );
         assert_eq!(howl.statuses.len(), 1);
         assert!(rules.table(id("frogs")).is_none());
         assert!(rules.table(id("big_ones")).is_none());

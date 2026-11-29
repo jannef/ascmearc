@@ -653,26 +653,34 @@ fn piety_a_priest_of_the_mynster() {
 }
 
 #[test]
-fn piety_a_sister_who_turns_evil() {
-    use super::util::ordinal;
+fn piety_a_warrior_who_sins() {
     use ascmearc_core::content::Standing;
+    use ascmearc_core::piety::{Deed, Piety};
     let content = content();
-    let block = example("piety.md", "a sister who turns Evil");
+    let block = example("piety.md", "a warrior who sins");
     let rules = content.piety().expect("piety.toml");
-    let heard = rules.band(Standing::Heard).from;
-    let floor = rules.scorn_floor();
-    let unheard_on = (1..).find(|d| -rules.scorn * d < heard).expect("a day");
-    let floor_on = (1..).find(|d| -rules.scorn * d <= floor).expect("a day");
-    says(&block, &format!("each dawn takes {}", rules.scorn));
+    let start = content.class("warrior").expect("the warrior").piety;
+    let mynster = rules.table(content.faiths().id("mynster").expect("the Mynster"));
+    let table = mynster.expect("a table");
+    let sin = table.worth(Deed::AteSapient);
+    let good = table.worth(Deed::Consecrated);
+    let fallen = rules.moved(Piety::new(start), sin);
+    assert_eq!(rules.standing(fallen.value()), Standing::Unheard);
+    let mut score = fallen;
+    let mut times = 0;
+    while rules.standing(score.value()) == Standing::Unheard {
+        score = rules.moved(score, good);
+        times += 1;
+    }
+    says(&block, &format!("starts at {start}"));
+    says(&block, &format!("the Mynster counts {sin}"));
     says(
         &block,
         &format!(
-            "On the {} dawn she is Unheard",
-            ordinal(unheard_on as usize)
+            "{} consecrations",
+            ascmearc_core::text::capitalized(word(times))
         ),
     );
-    says(
-        &block,
-        &format!("on the {} she is at {floor}", ordinal(floor_on as usize)),
-    );
+    says(&block, &format!("worth {good} each"));
+    says(&block, &format!("bring her to {}", score.value()));
 }

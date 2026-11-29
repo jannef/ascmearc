@@ -150,6 +150,18 @@ text = "Neutraali"
 of = "74d71c"
 text = "Suosio"
 
+[standing_blessed]
+of = "4386c0"
+text = "Siunattu"
+
+[standing_chosen]
+of = "33acdd"
+text = "Valittu"
+
+[standing_exalted]
+of = "6fcf7c"
+text = "Korotettu"
+
 [standing_favoured]
 of = "2d7678"
 text = "Suosittu"

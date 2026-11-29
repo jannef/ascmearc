@@ -136,6 +136,15 @@ text = "Neutral"
 [standing]
 text = "Standing"
 
+[standing_blessed]
+text = "Blessed"
+
+[standing_chosen]
+text = "Chosen"
+
+[standing_exalted]
+text = "Exalted"
+
 [standing_favoured]
 text = "Favoured"
 

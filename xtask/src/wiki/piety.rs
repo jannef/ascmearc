@@ -1,6 +1,6 @@
 //! Piety (`data/piety.toml`, each faith's `[faith.piety]`): the standings and their scores, what
-//! every faith of each side counts, what each faith counts of its own, the kills, and how fast
-//! each god's opinion wanes. The game shows only the standing; the wiki states every number.
+//! every faith of each side counts, what each faith counts of its own, the kills, and where a
+//! score starts. The game shows only the standing; the wiki states every number.
 
 use super::util::{Term, link, signed};
 use ascmearc_core::content::{Content, DeedTable, FaithId, PietyRules, Standing};
@@ -51,6 +51,9 @@ fn rules(content: &Content) -> Option<&PietyRules> {
 /// A standing's name at the start of a cell.
 fn standing_name(standing: Standing) -> &'static str {
     match standing {
+        Standing::Chosen => "Chosen",
+        Standing::Exalted => "Exalted",
+        Standing::Blessed => "Blessed",
         Standing::Favoured => "Favoured",
         Standing::Heard => "Heard",
         Standing::Unheard => "Unheard",
@@ -68,19 +71,19 @@ fn tag_words(content: &Content, tag: &str) -> String {
     content.plural(&tag.replace('-', " "))
 }
 
-/// The four standings with their scores and what each means.
+/// The seven standings with their scores within the normal range and what each means.
 pub(super) fn piety_bands(content: &Content) -> String {
     let Some(rules) = rules(content) else {
         return "No god keeps an opinion.\n".into();
     };
     let mut out = String::from("| Standing | Scores | What your god does |\n|---|:---:|---|\n");
-    let mut top = ascmearc_core::piety::LIMIT;
+    let mut top = rules.normal;
     for band in rules.bands() {
         let _ = writeln!(
             out,
             "| {} | {} to {} | {} |",
             standing_name(band.standing),
-            signed(band.from).replace('+', ""),
+            signed(band.from.max(-rules.normal)).replace('+', ""),
             signed(top).replace('+', ""),
             band.description
         );
@@ -194,42 +197,21 @@ pub(super) fn piety_kills(content: &Content) -> String {
     out
 }
 
-/// How fast each god's opinion moves back each dawn: the default first, then each faith with
-/// its own; then where a score rests and the scorn.
-pub(super) fn piety_time(content: &Content) -> String {
+/// Where a score starts, by class, and the normal range every deed stops at.
+pub(super) fn piety_start(content: &Content) -> String {
     let Some(rules) = rules(content) else {
         return "No god keeps an opinion.\n".into();
     };
-    let mut out =
-        String::from("| Faith | Favour fades a day | Anger fades a day |\n|---|:---:|:---:|\n");
-    let _ = writeln!(
-        out,
-        "| Every other faith | {} | {} |",
-        rules.wane.favour, rules.wane.anger
-    );
-    for (id, def) in content.faiths().list() {
-        if let Some(wane) = def.piety.as_ref().and_then(|p| p.wane) {
-            let _ = writeln!(
-                out,
-                "| {} | {} | {} |",
-                faith_name(content, id),
-                wane.favour,
-                wane.anger
-            );
-        }
+    let mut out = String::from("| Who | Your own god's opinion starts at |\n|---|:---:|\n");
+    for class in content.classes().iter().filter(|c| c.piety != 0) {
+        let _ = writeln!(out, "| A {} | {} |", class.name.to_lowercase(), class.piety);
     }
-    let vows: Vec<String> = (content.classes().iter())
-        .filter(|c| c.piety != 0)
-        .map(|c| format!("{} for a {}", c.piety, c.name.to_lowercase()))
-        .collect();
+    let _ = writeln!(out, "| Every other class | 0 |");
+    let n = rules.normal;
     let _ = writeln!(
         out,
-        "\nA score rests at 0, but your own god's rests at {}. While your \
-         [alignment](alignment.md) is one your god's face scorns, each dawn takes {} off your \
-         own god's opinion instead, but never below {}.",
-        vows.join(" and "),
-        rules.scorn,
-        super::util::signed(rules.scorn_floor())
+        "\nEvery other god's opinion starts at 0. No deed takes a score above {n} or below \
+         \u{2212}{n}."
     );
     out
 }
@@ -242,9 +224,11 @@ mod tests {
     fn every_table_is_made_from_the_data() {
         let content = ascmearc_assets::content().expect("content");
         let bands = piety_bands(&content);
-        assert!(bands.contains("| Favoured | 100 to 100000 |"), "{bands}");
+        assert!(bands.contains("| Chosen | 650 to 1000 |"), "{bands}");
+        assert!(bands.contains("| Favoured | 50 to 149 |"), "{bands}");
+        assert!(bands.contains("| Heard | 0 to 49 |"), "{bands}");
         assert!(
-            bands.contains("| Shunned | \u{2212}100000 to \u{2212}200 |"),
+            bands.contains("| Shunned | \u{2212}1000 to \u{2212}251 |"),
             "{bands}"
         );
         let good = piety_deeds_goodly(&content);
@@ -263,8 +247,9 @@ mod tests {
             kills.contains("| Every faith of the Light | One of the undead | +1 |"),
             "{kills}"
         );
-        let time = piety_time(&content);
-        assert!(time.contains("| The Howl | 20 | 20 |"), "{time}");
-        assert!(time.contains("20 for a priest"), "{time}");
+        let start = piety_start(&content);
+        assert!(start.contains("| A priest | 20 |"), "{start}");
+        assert!(start.contains("| A paladin | 40 |"), "{start}");
+        assert!(start.contains("above 1000"), "{start}");
     }
 }

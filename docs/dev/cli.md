@@ -507,7 +507,7 @@ On a level with a danger, `truth` and `actors` start with `danger 3 population 2
   dead, `slain fire_drake`; a dwarf's oath kills and the bands crossed, once there are any
   (`docs/dev/oaths.md`), `oath kills 75, 3 bands`; the two laws broken (`docs/dev/alignment.md`), once either is,
   `laws broken: ate 1 sapient, summoned 0 fiend`, each god's opinion of the player with its standing
-  (`docs/dev/piety.md`), `piety mynster 20 (heard), dark -6 (heard)`, and for a ratfolk the craving's rows crossed
+  (`docs/dev/piety.md`), `piety mynster 20 (heard), dark -6 (unheard)`, and for a ratfolk the craving's rows crossed
   (`docs/dev/craving.md`), `...; craving 1 threshold` (a surrendered character's with its base,
 `...; craving 0 thresholds from 120`); what an aristocrat's stipend holds, `stipend 412 gold: a fizzy pink
   potion`; a merchant's stake with their partner in hundredths, its last week, and the weekly

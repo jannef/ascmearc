@@ -2,7 +2,7 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- You miss the shopkeeper. "You will pay for that!" shouts Grimbold. You feel your heart harden. You
+ You miss the shopkeeper. "You will pay for that!" shouts Grimbold. You feel your heart harden. The
 ┌─ Character ──────────────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                  │
 │ Aldric                                                                                           │
@@ -29,7 +29,7 @@ expression: shown
 │     Stamina       12/12                                                                          │
 │     Alignment     Callous                                                                        │
 │     Faith         the Mynster                                                                    │
-│     Standing      Heard                                                                          │
+│     Standing      Unheard                                                                        │
 │     Resistant to  acid                                                                           │
 │                                                                                                  │
 │ Weight 86.2 kg (you 70 kg, carrying 16.2 kg)                                                     │

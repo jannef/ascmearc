@@ -153,10 +153,14 @@ pub struct Laity {
 /// `[hearing]`, and each a band of piety (`data/piety.toml`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Standing {
-    /// The plain case.
-    Heard,
+    /// Piety's best standing.
+    Chosen,
+    Exalted,
+    Blessed,
     /// Piety's good standing.
     Favoured,
+    /// The plain case.
+    Heard,
     /// The god scorns the player.
     Unheard,
     /// Piety's anger.
@@ -165,7 +169,10 @@ pub enum Standing {
 
 impl Standing {
     /// Every standing, best first.
-    pub const ALL: [Standing; 4] = [
+    pub const ALL: [Standing; 7] = [
+        Standing::Chosen,
+        Standing::Exalted,
+        Standing::Blessed,
         Standing::Favoured,
         Standing::Heard,
         Standing::Unheard,
@@ -175,8 +182,11 @@ impl Standing {
     /// Its id in data and dumps.
     pub const fn id(self) -> &'static str {
         match self {
-            Standing::Heard => "heard",
+            Standing::Chosen => "chosen",
+            Standing::Exalted => "exalted",
+            Standing::Blessed => "blessed",
             Standing::Favoured => "favoured",
+            Standing::Heard => "heard",
             Standing::Unheard => "unheard",
             Standing::Shunned => "shunned",
         }
@@ -196,8 +206,11 @@ pub struct HearingRow {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct HearingRules {
-    pub heard: HearingRow,
+    pub chosen: HearingRow,
+    pub exalted: HearingRow,
+    pub blessed: HearingRow,
     pub favoured: HearingRow,
+    pub heard: HearingRow,
     pub unheard: HearingRow,
     pub shunned: HearingRow,
 }
@@ -207,8 +220,11 @@ impl Default for HearingRules {
     fn default() -> Self {
         let heard = HearingRow { strain: Some(100) };
         Self {
-            heard,
+            chosen: heard,
+            exalted: heard,
+            blessed: heard,
             favoured: heard,
+            heard,
             unheard: HearingRow::default(),
             shunned: HearingRow::default(),
         }
@@ -219,8 +235,11 @@ impl HearingRules {
     /// The row of `standing`.
     pub fn row(&self, standing: Standing) -> HearingRow {
         match standing {
-            Standing::Heard => self.heard,
+            Standing::Chosen => self.chosen,
+            Standing::Exalted => self.exalted,
+            Standing::Blessed => self.blessed,
             Standing::Favoured => self.favoured,
+            Standing::Heard => self.heard,
             Standing::Unheard => self.unheard,
             Standing::Shunned => self.shunned,
         }
@@ -404,14 +423,16 @@ mod tests {
         assert_eq!((laity.title.of(Face::Holy), laity.strain), ("Bede", 200));
         let heard = |s| rules.hearing.row(s).strain;
         assert_eq!(
+            Standing::ALL.map(heard),
             [
-                Standing::Heard,
-                Standing::Favoured,
-                Standing::Unheard,
-                Standing::Shunned
+                Some(50),
+                Some(50),
+                Some(50),
+                Some(50),
+                Some(100),
+                None,
+                None
             ]
-            .map(heard),
-            [Some(100), Some(50), None, None]
         );
     }
 

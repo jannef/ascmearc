@@ -139,7 +139,9 @@ fn an_unnoticed_theft_takes_one_loose_stack_never_what_is_wielded() {
     } else {
         "2 apples"
     };
-    assert_eq!(last(&w), format!("You steal {got} from the kobold."));
+    // (Then the Light's silence: a theft takes a Mynster warrior below 0.)
+    let stole = format!("You steal {got} from the kobold.");
+    assert!(said(&w, &stole), "{}", last(&w));
     let mine: Vec<String> = (w.state.player().inventory.iter())
         .map(|s| w.content().object(s.object).id.clone())
         .collect();
@@ -316,10 +318,8 @@ fn a_shopkeepers_purse_can_be_lifted_and_the_shop_stays_open() {
     assert!(purse > 0);
     let worn = w.state.actors[&keeper].equipment.items().len();
     w.apply(&Action::Steal(Dir::N));
-    assert_eq!(
-        last(&w),
-        format!("You steal {purse} gold coins from Grimbold.")
-    );
+    let stole = format!("You steal {purse} gold coins from Grimbold.");
+    assert!(said(&w, &stole), "{}", last(&w));
     assert_eq!(gold(&w, w.player_id()), 60 + purse);
     assert_eq!(gold(&w, keeper), 0);
     let shop = &w.state.current().shops[0];

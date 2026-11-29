@@ -48,8 +48,11 @@ description = "Pray to your god (a cast's time, no mana): your wounds may close.
 # faith's `unheard` words, a cast's time, no strain). The player's standing is the band of their
 # piety with their faith (piety.toml).
 [hearing]
-heard = { strain = 100 }
+chosen = { strain = 50 }
+exalted = { strain = 50 }
+blessed = { strain = 50 }
 favoured = { strain = 50 }
+heard = { strain = 100 }
 unheard = {}
 shunned = {}
 
