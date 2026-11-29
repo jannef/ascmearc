@@ -28,6 +28,8 @@ arrival = "Lamplight, and the ring of hammers on small anvils: Gimmwīc, the dee
 # The deep's stable cold, a little warmed by the forges.
 temperature = 14
 item_level = 14
+# Cut out of the rock: its furniture stands on the stone floor, not on planks.
+ground = "floor"
 map = '''
 ########################################################################
 ####......########################::####################################

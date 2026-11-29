@@ -12,6 +12,8 @@
 # Borrows: the waystations of the old Cornish mines' adits.
 name = "Powesva an Skeul"
 dungeons = ["skeul_hir"]
+# Cut out of the rock: its beds and tables stand on the stone floor, not on planks.
+ground = "floor"
 map = '''
 ###################
 #b..#.........#1*2#
