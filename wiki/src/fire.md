@@ -2,7 +2,8 @@
 
 Grass, bushes, trees, wooden doors, furniture, and [webs](terrain.md#webs) can catch fire. A fire
 burns for a while, spreads to whatever burns around it, and then dies out, leaving scorched earth,
-a charred tree, a broken door, or bare floor.
+a charred tree, or a broken door. Webs and furniture burn away to the floor they stood on: a
+burnt table leaves the planks under it, not a patch of stone.
 
 ## What sets it alight
 

@@ -10,7 +10,8 @@
 //!   level): every burning cell has one event due at a time in [`LevelState::burn_due`], ordered
 //!   by (game time, cell): `spreads` seconds after it caught it sets the burnable terrain on its
 //!   eight neighbours alight at that very moment, and `burns` seconds after it caught it becomes
-//!   its `leaves` (a laid web its ground, which may then catch in turn). Events are taken
+//!   its `leaves` (a laid web the ground it covered, which may then catch in turn; a feature
+//!   with none, a web or furniture, the ground its cell keeps, `crate::ground`). Events are taken
 //!   earliest first, so a chain keeps its own game time however long a turn or a rest was, and
 //!   a turn costs only the events due in it: nothing scans the level.
 //! - **Harm** ([`World::fire_turn_start`], [`World::fire_tread`]): whoever starts a turn in a
@@ -159,14 +160,24 @@ impl World {
     }
 
     /// The fire on `p` has burned out at `when`: the cell is what its terrain leaves, or the
-    /// ground a laid web covered, which may catch in turn.
+    /// ground a laid web covered, which may catch in turn; a feature that leaves nothing named
+    /// burns away to the ground its cell keeps (`crate::ground`), else to its own default.
     fn fire_out(&mut self, p: Pos, blaze: Blaze, when: GameTime, events: &mut Vec<Event>) {
         self.state.current_mut().burning.remove(&p);
-        let Some(burn) = self.content.terrain(blaze.from).burn else {
+        let from = self.content.terrain(blaze.from);
+        let Some(burn) = from.burn else {
             return;
         };
+        let ground = from.ground;
         let under = self.web_burnt(p, blaze.from, events);
-        self.set_terrain(p, under.unwrap_or(burn.leaves));
+        let left = under.or(burn.leaves).or_else(|| {
+            let kept = self.state.current().ground_at(&self.content, p);
+            kept.or(ground)
+        });
+        let Some(left) = left else {
+            return;
+        };
+        self.set_terrain(p, left);
         if under.is_some() {
             self.set_alight(p, when);
         }
