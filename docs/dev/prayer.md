@@ -20,7 +20,7 @@ player's side, a stranger's custom at another, the gamble at an old one
 | `content/talent.rs`, `talent.rs` | `FaithEffect::Prayer { tier, title, uses, answers, all }` → `FaithMods::prayer: Option<Prayer>`: `uses` (the union), `answers` (the largest, at least 1), `all` (any), `tier` and `title` (the highest tier's). |
 | `ability.rs` | `Ability::Pray`, `Source::Faith` (the Faith group, between Class and Spells): had while the game has faiths; `unavailable` greys it without a faith (`Unavailable::Faithless`) or with one that does not hear anywhere (`Unanswered`, said in the faith's `silent` words), besides what blocks a cast. |
 | `world/faith/pray.rs` | `Strain` (saved in `Progress::prayer`), `Actor::prayer_face`, `Actor::prayer` (the laity's and the talents' summed; `held_prayer` the same for a faith heard only at altars), `Actor::prayer_title`, `World::pray_action` (`Action::Pray`: the altar on or beside, else the prayer), `Hearer` (whose words, which face, whose standing is asked and whose regard pays, the place's percent of the price) and `World::pray_to` (one prayer, `Prayed`), `prayer_price`, `World::strain_now`, `World::prayer_line`/`prayer_use_line` (the faith's words, else the face's), the problems (`ails`), the fixes (`answer_prayer`, which calls the dark face's twists), `World::prayer_state` (dev). |
-| `world/faith/wrath.rs` | Divine wrath, the one source of divine punishment: `Trigger` (today `Weary`, keyed `weary`) and `World::divine_wrath(trigger, line, events)` (below). |
+| `world/faith/wrath.rs` | Divine wrath, the one source of divine punishment: `Trigger` (`Weary`, keyed `weary`; `Rite`, keyed `rite`, the rite's priced rows, `docs/dev/faith.md` "The rite") and `World::divine_wrath(trigger, line, events)` (below). |
 | `world/faith/standing.rs` | The seam: `World::standing(faith) -> Standing` (below). |
 | `world/faith/piety.rs` | `World::piety_score(faith)` and `World::pay_piety(faith, price)`: the price taken as a deed's worth is (`docs/dev/piety.md`). |
 | `world/faith/dark_face.rs` | The dark face's twists: `nearest_seen`, `pass_on_diseases`, `pass_on_poison`, `turn_hexes_back`; Communion: `World::communes` (the talent and the Dark face) and `communing_here` (and an unholy effect where the player stands). |
@@ -107,9 +107,10 @@ Every line is the faith's own if its file says one (`faith:<id>.words.<field>`,
 ## Divine wrath (`world/faith/wrath.rs`)
 
 The one source of divine punishment: whatever angers a god calls `World::divine_wrath(trigger,
-line, events)`, and nothing punishes in a god's name any other way. Its trigger today is
-`Trigger::Weary` (step 7 above); a later one adds a `Trigger` variant with its key and calls the
-same function with its own line. The function: nothing without the prayer's rules or the table;
+line, events)`, and nothing punishes in a god's name any other way. Its triggers are
+`Trigger::Weary` (step 7 above) and `Trigger::Rite` (the rite's priced rows, which first add their
+own strain through `World::raise_strain`, `docs/dev/faith.md` "The rite"); a later one adds a
+`Trigger` variant with its key and calls the same function with its own line. The function: nothing without the prayer's rules or the table;
 the tier is `WrathTiers::tier(strain_now())`, the strain after the act has added its own; the
 row is one draw by weight among the tier's rows of the table, from the keyed stream
 `wrath/<key>/<n>` (`<n>` = `Progress::wrath`, the run's count of wrath rolls, which the roll

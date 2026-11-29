@@ -113,6 +113,22 @@ text = "Maksa {owed:bare} kultaa ja lähde"
 of = "fafd6d"
 text = "Lue"
 
+[rite_old]
+of = "46e5c3"
+text = "Jokin vanha kuuntelee täällä yhä. Se ei lähde hiljaa."
+
+[rite_other]
+of = "4070fd"
+text = "Tällä alttarilla on jumala, eikä se ole sinun."
+
+[rite_stirred]
+of = "580919"
+text = "Taivaat ovat jo kuohuksissa sinua vastaan."
+
+[rite_town]
+of = "5b2c42"
+text = "Kaupunki ei anna sitä anteeksi."
+
 [sale]
 of = "022e4a"
 text = "{keeper:bare} tarjoaa {offer:bare} kultaa: {what:bare}."

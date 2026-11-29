@@ -14,6 +14,7 @@ pub(in crate::world) mod rumour;
 mod service;
 pub(in crate::world) mod shop;
 pub(in crate::world) mod talk;
+pub(in crate::world) mod town_outrage;
 pub(in crate::world) mod wares;
 cfg_if! {
     if #[cfg(test)] {

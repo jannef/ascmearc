@@ -1,0 +1,24 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+ That door is already open.
+ An altar stands here.
+
+
+
+
+
+
+
+                              ┌─ Defile ─────────────────────────────┐
+                              │                                      │
+                              │ Something old still listens here. It │
+                              │ will not go quietly. The heavens are │
+                              │     already stirred against you.     │
+                              │                                      │
+                              │           Go on  (y)                 │
+                              │         > Leave it  (n, Esc)         │
+                              │                                      │
+                              │ ↑/↓ choose  Enter select             │
+                              └──────────────────────────────────────┘

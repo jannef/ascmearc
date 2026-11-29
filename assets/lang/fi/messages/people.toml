@@ -130,6 +130,7 @@ task_kill_members = { text = "tapa {target:bare}: {members:bare}", of = "bd76e2"
 task_lure = { text = "houkuttele {who:nom} {from:ela} {place:ill}", of = "dd5519" }
 task_reach = { text = "saavu {place:ill}", of = "e15791" }
 # A teacher trains the player in a skill.
+town_outraged = { text = "{town:Nom} ei anna tätä anteeksi.", of = "0ca9cc" }
 trains_you = { text = "{who:Nom} opettaa sinulle {skill:par}.", of = "b6fc72" }
 updated = { text = "Tehtävä päivittyi:", of = "114158" }
 # A quest's progress: `what`, what it counts, as many as it needs.

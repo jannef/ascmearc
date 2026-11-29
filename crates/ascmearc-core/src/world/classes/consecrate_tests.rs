@@ -161,20 +161,29 @@ fn a_wicked_or_unaligned_faith_takes_no_altar() {
 }
 
 #[test]
-fn an_unhallowed_altar_is_never_taken() {
-    // A hallowed one is a flip within the side (`rite_tests.rs`); the attempt across the sides
-    // is a later slice (R2).
-    for (altar, faith) in [
-        ("{ terrain = \"altar\", side = \"evil\" }", "mynster"),
-        ("{ terrain = \"altar\", faith = \"dark\" }", "mynster"),
+fn an_unhallowed_altar_is_an_attempt() {
+    // A hallowed one is a flip within the side (`rite_tests.rs`); across the sides the rite is
+    // an attempt, won or lost, with a roll of divine wrath (`rite_price_tests.rs`).
+    for altar in [
+        "{ terrain = \"altar\", side = \"evil\" }",
+        "{ terrain = \"altar\", faith = \"dark\" }",
     ] {
-        let mut w = priest(altar, faith, false);
-        let before = w.state.current().altar_at(ALTAR).copied();
-        let (turn, mana) = (w.state.turn, w.state.player().mana);
+        let mut w = priest(altar, "mynster", false);
+        let mana = w.state.player().mana;
         run(&mut w, "use:consecrate");
-        assert!(said(&w, "There is nothing here to consecrate."), "{altar}");
-        assert_eq!((w.state.turn, w.state.player().mana), (turn, mana), "free");
-        assert_eq!(w.state.current().altar_at(ALTAR).copied(), before);
+        assert!(w.state.player().mana < mana, "{altar}: begun");
+        assert!(
+            said(
+                &w,
+                "The altar's light flares, and holds. Its god has seen you."
+            ) || said(
+                &w,
+                "The altar's light gutters, and its god turns on you as it goes."
+            ),
+            "{altar}: {:?}",
+            w.messages()
+        );
+        assert_eq!(w.state.progress.wrath, 1, "{altar}");
     }
 }
 
