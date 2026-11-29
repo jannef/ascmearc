@@ -7,23 +7,46 @@ the draft `docs/design/defile.md` (PR #2198) read. Nothing here is implemented.
 to be streamlined. also you said praying will cost a point of piety... perhaps it should be much
 more? who gives a fuck if you lose 1 out of 10k?"
 
+**The owner's answers to the first draft** (2026-11-29, binding; this revision is written to
+them, and §4 marks each decision they settle):
+
+> Strain stays as internal tracker, it should be repurposed to track if the god gets upset about
+> the character "asking too much".
+> For piety costs, we can assume normal piety pool is +-1000. The extremes are for "crowning"
+> type of mechanisms. We can have costs like "10 or 5%, whichever is more" perhaps?
+> Standing decides if answered.
+> Praying at the other side's altar should be special. it's heresy and apostasy - big hit on
+> piety with current god. this probably needs a special mechanic - perhaps it's a conversion
+> mechanic?
+> old altar gamble stays, it's not really connected to religion that much.
+> The priest prayer talent table should be repurposed to general praying mechanic instead of
+> levels, we should have bands of favour that determine what can be fixed. Also, add item
+> identification and curse lifting (items - all cursed items drop to ground just like temple
+> decursing).
+> Remove those talents from [the priest], they get nothing in return for now.
+
+On the conversion: "It happens only when player actively prayed on wrong altar. there is no
+confirmation dialog."
+
+On wrath: "we probably need some sort of divine wrath table, that gets rolled when: strain
+causes god to be upset or praying on other gods altar. Like bad things can happen when you piss
+of god. To convert, player needs to pray on the 'wrong altar' until their piety with old god
+hits 0, and survive all the rolls from the table."
+
 **What this document supersedes.** Where it and an older design disagree, this one stands:
 
-- `docs/design/prayer.md`: §4.3 (the strain, the fizzle, the lock), §5.2's `[hearing]` table,
-  §7.1–§7.2 (home and own percents, the stranger customs), §8.1 (the rite's targets), and the
-  matching rows of §10.3 and §13. The faith on the character, the one Pray, the uses and tiers,
-  the faces and their words, the three kinds of altar, the gamble, shrines, and temples stand.
-- `docs/design/piety.md`: §3.1–§3.2 (the scale and the bands' numbers), §4.4 (waning and
-  scorn), §4.5–§4.8 (the 1-point cost, pilgrimage, offerings, the modifiers), §5.1 (favour's
-  worth, the floor), §5.3–§5.4 (anger, the standing at shrines and temples), §7 (each god's own
-  rates, costs, hearing), and slices **P2, P3, P4**. The deeds, the base tables by side, each
-  faith's own deeds, the kills by tag, and the words stand.
-- `docs/design/defile.md` (draft, PR #2198): all of it. §8 here is the rite's whole design.
-
-Two things the owner said on 2026-11-27 are **reversed** here, on the brief above, and D1 and D2
-ask for that plainly: "We want the strain to be a lid on spamming prayer even with max piety"
-(the strain is gone; the price and a ceiling are the lid), and "piety should have way bigger
-range, like -100k to 100k" (the scale is −200 to 200).
+- `docs/design/prayer.md`: §4.3 (the fizzle and the lock; the strain stays, with a new job),
+  the uses by the priest's level, §5.2's `[hearing]` table, §7.1–§7.2 (home and own percents,
+  the stranger customs), §8.1 (the rite's targets), and the matching rows of §10.3 and §13. The
+  faith on the character, the one Pray, the uses and their answers, the faces and their words,
+  the three kinds of altar, the gamble, shrines, and temples stand.
+- `docs/design/priest.md`: the prayer rows of the level table (§2.9 here).
+- `docs/design/piety.md`: §3.2 (the bands' numbers), §4.4 (waning and scorn), §4.5–§4.8 (the
+  1-point cost, pilgrimage, offerings, the modifiers), §5.1 (favour's worth, the floor),
+  §5.3–§5.4 (anger, the standing at shrines and temples), §7 (each god's own rates, costs,
+  hearing), and slices **P2, P3, P4**. The scale's type, the deeds, the base tables by side,
+  each faith's own deeds, the kills by tag, and the words stand.
+- `docs/design/defile.md` (draft, PR #2198): all of it. §2.6 here is the rite's whole design.
 
 ## Contents
 
@@ -38,38 +61,52 @@ range, like -100k to 100k" (the scale is −200 to 200).
 This section is the whole game as a player needs it.
 
 **Your god keeps an opinion of you.** You never see a number. Your character screen shows one
-word: Favoured, Heard, Unheard, or Shunned. You feel it when the word changes.
+word. From worst to best: Shunned, Unheard, Heard, Favoured, Blessed, Exalted, Chosen. You feel
+it when the word changes.
 
 **Praying spends that opinion.** Pray when something ails you. If your god hears you, the
 prayer is answered, always: there is no luck in it. Every answered prayer costs you some of your
-god's regard, and it is a real bite. A priest can lean on their god about twice before it stops
-answering; anyone else, once. Then you wait, a day or two, or you earn it back.
+god's regard. The more regard you have, the more a prayer takes.
 
-**Deeds earn it.** Each god likes some things and hates others. Do what yours likes and you can
-bank regard for the bad days. Do what it hates and it goes quiet sooner.
+**The word decides what a prayer can mend.** Anyone their god hears can pray their wounds
+closed. The better your god thinks of you, the more it mends: hunger, sickness, and poison;
+then hexes and holds, and cursed things you wear fall off you; then what was drained from you,
+your mana, and the names of the things you carry; and for the Chosen, everything at once. Your
+class does not matter. A priest prays as everyone does.
+
+**Deeds earn it.** Each god likes some things and hates others. Do what yours likes and you
+rise. Do what it hates and it goes quiet.
 
 **Unheard means silence.** Your god does not answer until its regard has mended. Every dawn
 mends a little.
 
-**Altars change the price.**
+**Do not ask too much.** A god tires of being asked again and again. Pray many times in a few
+hours and the next prayer is still answered, but your god's wrath comes with it: something bad
+happens to you, and the more you have pestered, the worse it is. Leave your god in peace a
+while and it forgets.
+
+**Altars.**
 
 - An altar of **your side** (hallowed for the goodly faiths, unhallowed for the wicked ones):
   your prayer costs half.
-- An altar of **the other side** still answers you, even when your own god is silent. Your own
-  god minds a great deal: it costs double. This is the quick way to be Shunned.
+- An altar of **the other side**: to pray there is to betray your god. Nobody asks whether you
+  are sure. Every such prayer tears away a great piece of your god's regard, and its wrath
+  falls on you each time. Keep praying there until nothing of its regard is left, live through
+  it, and you belong to the altar's god, starting from nothing. The better your god thought of
+  you, the longer and harder the road.
 - An **old altar** belongs to no living god. Praying there is a gamble, as it always was: a
-  boon, nothing, or a bane, and the altar may go dead. It asks nothing of your god.
+  boon, nothing, or a bane, and the altar may go dead. It has nothing to do with your god.
 
-**Shunned means your god has turned away.** It strikes you once as it turns. No altar of either
-side answers you until the dawns have brought you back. The old altars still take your bet.
+**Shunned is the deepest silence.** It mends like any other, only for longer.
 
 **A priest can give an altar to their god** (Consecrate for the goodly, Defile for the wicked).
 A dead altar wakes for free. An altar of your own side becomes your church's for free. An old
 altar that still answers can be taken, and what lived there hurts you once for it. An altar of
 the other side can be attempted: it may fail, and that god hurts you either way.
 
-What the player decides: pray now or save it; walk back to my altar or pay full price here; take
-the wrong god's help and anger my own; gamble at the old stone, or take it for my god.
+What the player decides: pray now or save it; pray again so soon and risk wrath; walk back to
+my altar or pay full price here; leave my god for this one, quickly and dangerously or slowly;
+gamble at the old stone, or take it for my god.
 
 ## 2. The rules, with every number
 
@@ -78,109 +115,264 @@ and stated exactly in the wiki.
 
 ### 2.1 Piety
 
-One score with your own god, **−200 to 200**. Four words, each a hundred points wide:
+One score with each god; the one with your own god is the one prayer reads.
 
-| Standing | Piety | What it means |
-|---|---:|---|
-| Favoured | 100 to 200 | answered; a deep purse |
-| Heard | 0 to 99 | answered |
-| Unheard | −100 to −1 | your god is silent |
-| Shunned | −200 to −101 | nothing answers at any living altar either |
+**The scale.** The type keeps its range, −100 000 to 100 000 (`piety.rs::LIMIT`, as built).
+**Play happens within −1000 to 1000**, the normal range (`normal = 1000`, new): everything in
+this document (deeds, the dawn, prayer, heresy) stops at its ends. What lies beyond is kept for
+a later, rarer kind of thing (the owner: "crowning"), which is not designed here.
 
-Favoured has no rule of its own. It tells the player they have plenty banked. Only two lines
-carry rules: **0** (answered or not) and **−100** (shunned).
+**The standings**, seven bands across the normal range:
+
+| Standing | Piety | Answered | What it means |
+|---|---:|---|---|
+| Chosen | 650 to 1000 | yes | §2.3 |
+| Exalted | 350 to 649 | yes | §2.3 |
+| Blessed | 150 to 349 | yes | §2.3 |
+| Favoured | 50 to 149 | yes | §2.3 |
+| Heard | 0 to 49 | yes | §2.3 |
+| Unheard | −250 to −1 | no | your god is silent |
+| Shunned | −1000 to −251 | no | the same silence, a long way down |
+
+The standing decides whether a prayer is answered (0 or more) and what it can mend (§2.3).
+Nothing else reads it: not shrines, not temples, not the rites, not quests or shops. Shunned
+has no rule of its own; it tells the player how deep the hole is. The dawn mends 10 a day, so
+from the very bottom the silence lasts 100 days, and nothing the victory needs is behind a
+prayer.
 
 **Where it rests and starts**, by class, as built: 0, a priest 20, a paladin 40.
 
-**It moves three ways, and no other:**
+**It moves four ways, and no other:**
 
-1. **Deeds**: the tables as built (each side's base, each faith's own, kills by tag). Worths
-   are unchanged: 1 to 10 for most, up to 40 for the gravest sins.
-2. **The dawn** (06:00): a score below its rest **mends 20**; a score above it **fades 2**;
+1. **Deeds**: the tables as built (each side's base, each faith's own, kills by tag), with
+   their worths unchanged: 1 to 10 for most, up to 40 for the gravest sins. They fit the new
+   price as they are: a prayer is worth one good deed, or ten of the smallest.
+2. **The dawn** (06:00): a score below its rest **mends 10**; a score above it **fades 2**;
    never past the rest. The same for every god.
 3. **Prayer** (§2.2).
-
-The score is clamped at both ends. The ceiling is the lid on hoarding: at most ten of a priest's
-prayers, or five of anyone else's, can ever be banked above nothing.
+4. **Heresy** (§2.4).
 
 ### 2.2 The prayer
 
-Pray is the same ability, with the same uses, tiers, titles, answers, faces, twists, and words
-as built. What changes is the gate and the price.
+Pray is the same ability, with the same uses, answers, faces, twists, and words as built. What
+changes is the gate, the price, and who holds which use.
 
-1. Refused free, as built: no faith, a god that answers no one, nothing ails you that you can
-   pray for, a status that blocks praying.
-2. **Not heard**: piety below 0 (or, at an altar, the place's rule below). A cast's time, the
-   `unheard` line, nothing else.
-3. **Heard: answered, always.** No draw. Then piety falls by the price.
+1. Refused free, as built: no faith, a god that answers no one, a status that blocks praying,
+   or nothing ails you that your standing can mend (§2.3).
+2. **Not heard**: piety below 0. A cast's time, the `unheard` line, nothing else: no price, no
+   strain.
+3. **Heard: answered, always.** No draw. Then piety falls by the price, and the strain rises.
 
-**The price** is the prayer's cost times the place:
+**The price: 10, or 5 % of your piety as the prayer finds it, whichever is more** (rounded
+down). It is the same for everyone: a priest pays what a warrior pays.
 
-| What you hold | Cost |
-|---|---:|
-| the laity's prayer (Bede, Mutter) | 40 |
-| the priest's Orison and everything above it | 20 |
+| Piety | Price |
+|---:|---:|
+| 0 to 219 | 10 |
+| 400 | 20 |
+| 650 | 32 |
+| 1000 | 50 |
 
-| Where you pray | Price | Who answers | Answered when |
-|---|---:|---|---|
-| anywhere | cost × 1 | your god | piety 0 or more |
-| an altar of your side | cost × ½ | your god | piety 0 or more |
-| an altar of the other side | cost × 2 | that altar's power, in its face, with its twists | not Shunned (−100 or more) |
-| an old altar | nothing | the gamble (§2.4) | always |
+A prayer is answered only at 0 or more, so the 5 % is never of a negative number. The price is
+taken whole even when it takes the score below 0: the prayer that empties the purse is still
+answered, and the next is not. One prayer is one price, whatever it mends.
 
-The lowest cost held wins, as the lowest strain does today. One prayer is one price, whatever it
-answers: Miracle costs what Orison costs. The price is taken whole even if it takes the score
-below 0: the prayer that empties the purse is still answered, and the next is not.
+**The place** changes the price:
+
+| Where you pray | Price | Who answers |
+|---|---:|---|
+| anywhere | the price | your god |
+| a living altar of your side (your church's, another church's of your side, or unnamed) | half (rounded up) | your god |
+| a living altar of the other side | heresy (§2.4) | |
+| an old altar | nothing | the gamble (§2.7) |
+
+**The strain: asking too much.** The strain stays as built in shape: one hidden number on the
+character, raised by prayer, passing with time (`world/faith/pray.rs::Strain`). Its job
+changes. It no longer makes a prayer fizzle and never locks prayer; it tells whether the god is
+tired of being asked.
+
+- Every answered prayer adds **100** strain, for everyone, anywhere.
+- A point passes every **5 minutes** (100 in 8 hours 20 minutes). It was every minute.
+- A prayer that finds the strain **above 200** asks too much: it is answered at its usual
+  price, it adds its 100 like any other, and then **the god's wrath is rolled** (§2.5).
+
+So three prayers in a row are fine, and the fourth brings wrath; after that the god bears
+about one prayer every eight hours, three a day. While the strain is above 200, Pray's
+description says so in words ("Your god has heard much from you of late."), so the player is
+warned and never shown a number. An unheard prayer adds no strain and rolls nothing.
 
 **What that plays like**, with no deeds at all:
 
-| Character | Rests at | Prayers before silence | Then |
+| Character | Rests at | Prayers in hand at rest | Then |
 |---|---:|---:|---|
-| a warrior (cost 40) | 0 | 1 | one every two days |
-| a paladin (cost 40) | 40 | 2 | one every two days |
-| a priest (cost 20) | 20 | 2 | one a day |
-| a priest at an altar of their side (10) | 20 | 3 | two a day |
-| a priest just Favoured (100) | | 6 | |
-
-At an altar of the other side a priest pays 40 and a warrior 80: from rest, a priest is Shunned
-on the fourth such prayer, a warrior on the second.
+| a warrior | 0 | 1 | one a day |
+| a priest | 20 | 3 | one a day, or three again after three quiet days |
+| a paladin | 40 | 5 | one a day |
+| anyone newly Favoured (50) | | 6 | |
+| anyone at 1000 | | three for 50, 47, and 45; a fourth at once takes 42 and brings wrath | |
 
 **Communion with the dark** (the dark priest's talent, built): standing in a cursed, draining,
 or haunted place counts as standing at an altar of your side. Half price. It was "no strain".
 
 **A faith with no side** (the Big Ones, heard only at altars): every hallowed and unhallowed
-altar is plain price for them, never half, never double. They rest at 0 and have no deeds; the
+altar is plain price for them, never half, never heresy. They rest at 0 and have no deeds; the
 dawn is their only income. The Frogs Beyond are never answered, as built.
 
-### 2.3 Shunned
+### 2.3 What a prayer mends: the bands of favour
 
-Crossing from −100 to −101 or below:
+One table for everyone with a faith. It replaces the laity's prayer and the priest's eight
+prayer talents (§2.9). The standing the prayer **finds** decides:
 
-- **Your god strikes once**: its `fall` line, then one bane, drawn as the stranger's bane is
-  drawn today (`world/faith/altar.rs::altar_bane`: the gamble table's bane outcomes, minor or
-  moderate, never one that bursts or changes the altar), befalling you where you stand. One
-  draw, keyed `piety/strike/<n>`. Climbing back and falling again strikes again.
-- **While Shunned no hallowed or unhallowed altar answers you**, your side's or the other's.
-  Old altars still gamble.
+| Standing | A prayer can mend | Answers in one prayer | The prayer's name (holy / dark) |
+|---|---|---:|---|
+| Heard | wounds | 1 | Bede / Mutter |
+| Favoured | and hunger, disease, poison | 1 | Orison / Whisper |
+| Blessed | and release (hexes, holds, webs), **curses** | 1 | Prayer / Invocation |
+| Exalted | and restoration (what sickness and the dead took), mana, **identification** | 2 | Litany / Rite |
+| Chosen | everything | all that ails you, at once | Miracle / Miracle |
 
-Nothing else reads the standing: not shrines, not temples, not the rites, not quests or shops.
-The dawn mends 20 a day from the very bottom, so the longest silence in the game is ten days and
-nothing is for ever. Nothing the victory needs is behind a prayer.
+Each use does what it does today (`data/prayer.toml` `[[use]]`, `world/faith/pray.rs`), with
+the dark face's twists as built. As today, a prayer answers the first things that ail you in
+the uses' order, as many as the band's answers. The order, with the two new uses last:
+disease, poison, wounds, release, mana, hunger, restoration, curses, identification. Last, so
+that a prayer in a fight never drops your sword in place of closing your wounds.
 
-### 2.4 The old altar
+**Two new uses:**
 
-Unchanged from what is built (`data/outcomes/dead_altar.toml`): a minute, one draw of boon 35,
-nothing 30, bane 35, the altar spent half the time, open to anyone of any faith or none, at any
-standing. It costs no piety and moves none. It is the one gamble in prayer.
+- **Curses** (`curse`). Ails you while a cursed thing you wear or wield holds you
+  (`World::cursed_worn` above 0). The answer is the temple's decursing, the same code
+  (`World::decurse`, `world/items/curse.rs`, what `ServiceKind::Decurse` does): every bound
+  thing you wear or wield comes off and falls at your feet, each said, still cursed. The pack
+  is never touched, as at the temple. Holy "What bound you lets go."; dark "What bound you lets
+  go, unwilling."
+- **Identification** (`identify`). Ails you while you carry anything you do not fully know
+  (`World::unidentified` not empty). The answer is the temple's identify, the same code
+  (`ServiceKind::Identify`: every such stack through `World::identify`): **everything you
+  carry**, each saying what it turned out to be. Holy "You see what you carry for what it is.";
+  dark "The dark tells you what you carry."
 
-### 2.5 Alignment
+Neither has a twist. The temples keep selling both for gold: the temple is the road for those
+their god thinks little of.
 
-A prayer answered at the other side's altar is still the alignment deed it is today
-(`alignment.toml`: `prayed_good` +5 at a hallowed altar, `prayed_evil` −10 at an unhallowed
-one). Alignment enters piety through the deed tables only (a goodly god already counts murder,
-theft, and profane meals). The dawn's scorn is gone: a god judges what you do.
+### 2.4 Heresy: the other side's altar
+
+Praying at a living altar of the other side (a goodly faith's follower at an unhallowed altar,
+a wicked one's at a hallowed altar) is heresy. **There is no question and no dialog**: the
+prayer is the act. Whatever your standing, and whether or not anything ails you, it takes a
+minute and then, in this order:
+
+1. **Your god's regard is torn**: your score with it falls by **100**, but not below 0 (a
+   score already at 0 or below stays where it is).
+2. **The strain rises by 200**: nothing pesters a god like this.
+3. **The alignment deed** it is today (`alignment.toml`: `prayed_good` +5 at a hallowed altar,
+   `prayed_evil` −10 at an unhallowed one).
+4. **Your god's wrath is rolled** (§2.5), every time. It may kill you; a heretic who dies of
+   it is not converted.
+5. **Apostasy: if your score with your god is now 0 or below, and you live, you are
+   converted**, provided the altar's god can have you: the altar is named for a church, and
+   your race and class may hold that faith, by the rules creation uses (a paladin's class
+   holds only goodly faiths, so a paladin is never converted). Your faith **is** that
+   church's from this moment: its `taken` line is said ("You are the Weaver's now."), and your
+   score with it is whatever it was, 0 for a god you never served: Heard, and from the next
+   dawn it mends toward your class's rest as your own god's did.
+6. Otherwise (regard still left; or an unnamed altar or a faith you cannot hold): the altar's
+   `stranger` line, and you are still your own god's.
+
+Nothing is mended by a heretic's prayer and no price is taken beyond the 100.
+
+**Conversion is by attrition.** Nothing converts before the old god's regard is gone, and
+every step is a roll of its wrath:
+
+| Your score with your god | Heretic prayers to convert | Wrath rolls to survive |
+|---:|---:|---:|
+| 0 or below (Unheard, Shunned) | 1 | 1 |
+| 1 to 100 (a priest at rest, 20) | 1 | 1 |
+| 101 to 200 | 2 | 2 |
+| 650 (newly Chosen) | 7 | 7 |
+| 1000 | 10 | 10 |
+
+The wrath's tier follows the strain (§2.5), and each heretic prayer adds 200 of it: two in a
+row are minor, the third is moderate, the fourth and after are great. A heretic in a hurry
+meets the worst of the table; one who waits most of a day between prayers (200 strain passes
+in 16 hours 40 minutes) meets only the least. The Unheard and the Shunned have nothing left to
+lose and cross with one prayer and one roll: heresy is always a way out of silence.
+
+What follows without further rules:
+
+- **Your old god's score stays** on the character where it ended (0, or the negative number
+  you left it at), and mends toward 0. Going back is the same road in the other direction:
+  heretic prayers at the other side's altar until the new god's regard is gone, a roll each.
+- **Deeds follow the faith**: the new god's table judges you from now on (only your own
+  faith notices deeds, as built). The standing shown is the new god's.
+- **Alignment** moves only by the deed in step 3, once per heretic prayer; conversion itself
+  adds nothing to it.
+- **A priest stays a priest.** Their spells are their own. Consecrate and Defile are listed by
+  the faith's side, and Communion works only under a dark faith, as built: a priest who crosses
+  loses one rite and gains the other.
+- **Altars of your own side never convert**: another church's altar of your side is your
+  god's ground too (half price), and there is no way to move between churches of one side.
+- **The warning is in words, before the act**: beside such an altar, Pray's description says
+  "This is not your god's altar. To pray here is to forsake your god." That is a description,
+  not a prompt.
+
+### 2.5 Divine wrath
+
+One table, `assets/data/outcomes/divine_wrath.toml`, an outcome table like the old altar's
+(`content/outcome.rs`: the same fields, the same effects, befalling through `World::befall`).
+It is rolled on **exactly two triggers**, and nothing else in the game angers a god this way:
+
+1. **Asking too much**: an answered prayer that found the strain above 200 (§2.2).
+2. **Heresy**: every prayer at a living altar of the other side (§2.4).
+
+The god whose wrath it is, is the god you held when you prayed. Its face's `wrath` line is
+said ("You have asked too much." / "Your god sees where you kneel."), then one outcome befalls
+you where you stand.
+
+**The strain picks the tier**: it is how angry the god is. Read after the prayer has added its
+own (100, or heresy's 200):
+
+| Strain after the prayer | Tier | Reached by |
+|---:|---|---|
+| up to 400 | minor | the fourth prayer in a row; the first and second heretic prayers |
+| 401 to 600 | moderate | the fifth and sixth prayers in a row; the third heretic prayer |
+| above 600 | great | the seventh prayer in a row; the fourth heretic prayer |
+
+Within the tier, one draw by weight. Every row reuses an effect the gamble's banes already
+have (`data/outcomes/dead_altar.toml`); the words are the wrath's own. Nothing in it touches an
+altar (no `explode`, no `becomes`), and there is no "nothing" row: wrath always lands.
+
+| Tier | Outcome | Weight | Effect |
+|---|---|---:|---|
+| minor | scorched | 20 | `burn` 2d6 fire |
+| minor | sapped | 15 | `drain` 2d4 |
+| minor | hungry | 15 | `hunger` −1 |
+| minor | sluggish | 15 | status `sluggish` |
+| minor | ill-wished | 15 | status `ill_wished` |
+| minor | snuffed | 10 | `snuff` |
+| minor | muddled | 10 | `forget` |
+| moderate | smitten | 20 | `smite` 4d10 electricity |
+| moderate | sickened | 20 | `disease` |
+| moderate | withered | 20 | `wither` 1d3 |
+| moderate | hexed | 15 | status `ill_wished`, 3 degrees |
+| moderate | tithe | 10 | `tithe` |
+| moderate | hunted | 15 | `summon`, danger 4 |
+| great | struck down | 30 | `smite` 8d10 electricity |
+| great | forsaken | 25 | `flaw` |
+| great | unmade | 15 | `levels` −1 |
+| great | damned | 30 | `summon`, danger 3, 2d4 of them |
+
+The draws are keyed and deterministic: `wrath/weary/<n>` for the first trigger and
+`wrath/heresy/<n>` for the second, `<n>` the count of wrath rolls so far in the run (saved on
+`Progress`). The weights and dice are a first proposal, tuned in the table's file.
+
+This is the whole of a god's anger. There is no strike on falling to Shunned, no dearer price
+for the tired god, and no anger table by standing.
 
 ### 2.6 The rite: Consecrate and Defile
+
+Unchanged by the owner's answers, and separate from heresy: the rite is a priest's work on an
+altar for their own god, never a prayer to the altar's god, so it is no heresy and converts
+nobody.
 
 One rite with two names. **Consecrate** (built; the priest at 9, the paladin at 12; a goodly
 faith) and **Defile** (new; the priest at 9, listed only for a priest of a wicked faith; Finnish
@@ -193,7 +385,7 @@ The altar on or beside the priest decides what the rite is:
 |---|---|---|
 | spent | wakes it for your church | nothing |
 | living, of your side (another church's, or unnamed) | becomes your church's | nothing; no deed either |
-| old, still answering | taken for your church | **one bane**, drawn as in §2.3: what lived there answers once |
+| old, still answering | taken for your church | **one bane**, drawn as the stranger's bane is drawn today (`world/faith/altar.rs::altar_bane`: the gamble's minor and moderate banes, never one that bursts or changes the altar): what lived there answers once |
 | living, of the other side | **an attempt: 50 %** | **one bane, win or lose**; lost, the altar stands and may be tried again |
 | a church's home altar | refused free | |
 | already your church's | refused free | |
@@ -202,30 +394,63 @@ An altar taken is a living altar of your side, named for your church, with its g
 spent altar, an old one, or the other side's is the deed #2194 adds (`dedicated_holy` /
 `dedicated_dark`: the side's base +8, alignment ±20); a lost attempt is no deed. The two priced
 rows ask first, in words, through the one confirmation dialog ("Something old still listens
-here. It will not go quietly." / "This altar has a god, and it is not yours."). The attempt is
-one draw keyed `rite/turn/<x>,<y>`; the standing weights nothing.
+here. It will not go quietly." / "This altar has a god, and it is not yours."): the rite keeps
+its question, the prayer of §2.4 has none. The attempt is one draw keyed `rite/turn/<x>,<y>`;
+the standing weights nothing. The rite's banes are the altar's own answer, not a god's wrath:
+they do not roll §2.5's table. A priest who has crossed sides works the rite for their new god.
 
 There is no grudge, no new status, no second kind of taken altar, and no odds table.
 
-### 2.7 Two items
+### 2.7 The old altar
 
-The two uniques that touch the strain are re-pointed at piety, by hand, as uniques are:
+Unchanged from what is built (`data/outcomes/dead_altar.toml`): a minute, one draw of boon 35,
+nothing 30, bane 35, the altar spent half the time, open to anyone of any faith or none, at any
+standing. It costs no piety, moves none, adds no strain, and is never heresy. It is the one
+gamble, and it is not religion.
 
-- **Scrift** (Shrive): a blow that hits earns **1** piety, a critical **3**, a blow that kills
-  one of the undead or a fiend **10**. (It took 40, 120, and all of the strain.)
-- **Swīge**: its wearer's dawn mends twice as much (`piety_mend = 200`: 40 a day). (Its strain
-  passed twice as fast.)
+### 2.8 Two items
 
-### 2.8 What the game shows
+Both uniques touch the strain, the strain stays, and so **both stay exactly as built**:
+**Scrift** (Shrive: a blow that hits takes 40 off the strain, a critical 120, a kill of one of
+the undead or a fiend all of it) and **Swīge** (its wearer's strain passes twice as fast). Under
+the new rule they let their bearer ask more often before the god tires, and soften its wrath.
 
-Never a number. As built: the `Standing` row, a note when the word changes ("You feel your god's
-regard cool."), and the clause on Pray's description while not heard. One addition: beside an
-altar, Pray's description says in words what a prayer there is ("Your god is near here." /
-"This is not your god's altar. It would answer you, and yours would know."). The laity's line
-"Pray too often and nothing answers a while" and Orison's "half as much" stay true as written.
+### 2.9 The priest
 
-The wiki states everything in §2 exactly, in three small tables: the standings, the costs, the
-places.
+The priest's eight prayer talents go, and **the priest gets nothing in return for now** (the
+owner). Their uses are everyone's by standing (§2.3).
+
+| Level | Talent that goes | File | What it held |
+|---:|---|---|---|
+| 1 | Orison | `talents/orison.toml` | wounds, at half the laity's strain |
+| 6 | Daily bread | `talents/daily_bread.toml` | hunger; and `purify` (rotten food is safe), which goes with it |
+| 12 | Prayer | `talents/prayer_of_cleansing.toml` | disease, poison |
+| 18 | Prayer of release | `talents/prayer_of_release.toml` | release |
+| 25 | Litany | `talents/litany_of_restoring.toml` | restoration |
+| 32 | Litany of the mind | `talents/litany_of_the_mind.toml` | mana |
+| 40 | Benediction | `talents/benediction.toml` | two answers |
+| 60 | Miracle | `talents/miracle.toml` | all |
+
+The same eight rows leave `abilities` in `classes/03-priest.toml`. With them go the `prayer`
+talent effect (`content/talent.rs`, `talent/faith.rs`), which nothing else uses, and
+`prayer.toml`'s `[laity]`, which is no longer a special case: the Heard row is everyone's.
+
+**What is left of the priest's faith**: the rest of 20 (three prayers in hand from the first
+day, and the dawn mends back to it); Consecrate or Defile at 9 (§2.6); Communion with the dark
+at 9 (§2.2); and the spells, untouched: Mend, Blessing, Cure wounds, Renewal, Silence, Rebuke,
+Benison, Sanctuary. The paladin held none of the eight and changes only as everyone does.
+
+### 2.10 What the game shows
+
+Never a number. As built: the `Standing` row (now one of seven words), a note when the word
+changes ("You feel your god's regard cool."), and the clause on Pray's description while not
+heard. New, all in words: Pray's name and description follow the standing (§2.3: what it can
+mend now); the clause while the god is tired (§2.2); beside an altar, what a prayer there is
+("Your god is near here." / §2.4's warning). A faith may say the three new standings its own
+way (`[faith.piety.words]`), as it may the four built.
+
+The wiki states everything in §2 exactly: the standings and what each mends, the price, the
+strain, the places, heresy, and the wrath table (generated from its data).
 
 ## 3. Kept, changed, cut
 
@@ -234,13 +459,18 @@ places.
 | What | Where |
 |---|---|
 | The faith on the character, the faces, each faith's words | `content/faith.rs`, `data/faiths/` |
-| One Pray, the uses in priority order, tiers and titles, answers, Miracle's `all`, the dark face's twists | `world/faith/pray.rs`, `dark_face.rs`, `data/prayer.toml` `[[use]]`, the priest's talents |
+| One Pray, the uses in priority order and what each does, the dark face's twists | `world/faith/pray.rs`, `dark_face.rs`, `data/prayer.toml` `[[use]]` |
 | The free refusal; an unheard prayer takes a cast's time | `world/faith/pray.rs` |
-| The four standings, their words per faith, the band notes, the `Standing` row | `content/piety.rs`, `world/faith/piety.rs`, `ui/character_screen.rs` |
-| Deeds: one vocabulary, a base table per side, a faith's own keys over it, kills by tag and under a status | `piety.rs`, `data/piety.toml` `[side.*]`, `[faith.piety]` |
+| The strain as a hidden number on the character, raised by prayer and passing with time, its pace | `world/faith/pray.rs` (`Strain`, `Progress::prayer`, `keep_strain_pace`, `strain_pace`, `ease_strain`), `data/prayer.toml` `strain`, `decay` |
+| Scrift and Swīge | `data/uniques/scrift.toml`, `swige.toml`, `world/combat/shrive.rs`, `content/unique.rs` (`strain_decay`) |
+| The scale's type and its far ends | `piety.rs` (`LIMIT = 100_000`) |
+| A score per faith, the band notes, the `Standing` row, each faith's words for a standing | `Progress::piety`, `world/faith/piety.rs`, `ui/character_screen.rs` |
+| Deeds: one vocabulary, a base table per side, a faith's own keys over it, kills by tag and under a status, every worth | `piety.rs`, `data/piety.toml` `[side.*]`, `[faith.piety]` |
 | Rests by class (0, 20, 40) | `classes/03-priest.toml`, `06-paladin.toml` |
 | Three kinds of altar, the record, the glows, where altars come from | `content/altar.rs`, `data/altars.toml`, mapgen |
 | The old altar's gamble and spent altars | `world/fixtures/pray.rs`, `data/outcomes/dead_altar.toml` |
+| The temple's decursing and identifying, now also prayer's answers | `World::decurse`, `World::cursed_worn` (`world/items/curse.rs`), `World::unidentified`, `World::identify` (`world/people/service.rs`, `world/items/loot.rs`) |
+| The priest's spells, Consecrate, Communion | `classes/03-priest.toml` |
 | Shrines by side (#2194), temples by faith (prayer S6, not started, goes ahead unchanged) | `world/fixtures/shrine.rs`, `world/people/talk.rs` |
 | The Frogs Beyond never answered; the Big Ones only at altars | `data/faiths/120`, `130` |
 | The god's gift: still a placeholder, nothing built | |
@@ -249,19 +479,25 @@ places.
 
 | What | From | To | Files |
 |---|---|---|---|
-| The scale | −100 000 to 100 000 | −200 to 200 | `piety.rs` (`LIMIT`), `content/piety.rs` (load checks) |
-| The bands | 100, −49, −199 | 100, 0, −100 | `data/piety.toml` `[[band]]` |
-| The dawn | wane 2 both ways | mend 20 from below, fade 2 from above | `data/piety.toml`, `world/faith/piety.rs::piety_dawn` |
-| What a prayer costs | strain 200 / 100 | piety 40 / 20 | `data/prayer.toml` `[laity]`, `talents/orison.toml`; the talent effect's `strain` field becomes `cost` (`content/talent.rs`, `talent/faith.rs`) |
-| What gates a prayer | a fizzle chance by strain, and the standing's row | piety 0 or more | `world/faith/pray.rs::pray_to`, `standing.rs` |
-| An altar of your side | home 0 %, own 50 % of strain | half price, one relation | `data/prayer.toml` `[altar]` → `[place] own = 50, other = 200`; `content/altar.rs::Relation` (`Home` folds into `Own`; `Altar::home` stays for §2.6 and temples) |
-| An altar of the other side | cold, hears, or bane, by church and by kind | answers at double, while not Shunned | `world/faith/altar.rs::pray_at_altar` |
-| Shunned at your own altars | treated as a stranger with `cold` | nothing answers at any living altar | `world/faith/altar.rs` |
-| Communion with the dark | no strain in an unholy place | half price there | `world/faith/dark_face.rs::communing_here`'s reader |
+| Where play happens on the scale | everywhere, near 0 | within −1000 to 1000 (`normal`); beyond is reserved | `data/piety.toml`, `content/piety.rs`, `world/faith/piety.rs` (every move in this design clamps to it) |
+| The standings | four: 100, −49, −199 | seven: 650, 350, 150, 50, 0, −250 | `data/piety.toml` `[[band]]`, the `Standing` enum and its readers, `assets/lang/` |
+| The dawn | wane 2 both ways | mend 10 from below, fade 2 from above | `data/piety.toml` (`wane = { favour = 2, anger = 10 }`) |
+| What a prayer costs | strain 200 / 100 | piety: 10 or 5 %, whichever is more; the same for all | `data/prayer.toml` (`price = { least = 10, percent = 5 }`), `world/faith/pray.rs::pray_to` |
+| What gates a prayer | a fizzle chance by strain, and the standing's row | the standing: piety 0 or more | `world/faith/pray.rs::pray_to`, `standing.rs` |
+| What the strain does | fizzles and locks | above 200 the answered prayer rolls the god's wrath; it picks the wrath's tier | `data/prayer.toml` (`patience = 200`, `[wrath] moderate = 401, great = 601`), `world/faith/pray.rs` |
+| A god's anger | a stranger's bane at some altars | one wrath table, two triggers (§2.5) | `data/outcomes/divine_wrath.toml` (new), `world/faith/wrath.rs` (new), `Progress` (the roll count), `xtask/src/wiki/` (its table) |
+| The strain's numbers | 200 the laity, 100 a priest; a point a minute | 100 for all; a point every 5 minutes | `data/prayer.toml` (`strain = 100`, `decay = "5m"`) |
+| Who holds which use | the laity wounds; the priest's talents by level | everyone, by standing (§2.3) | `data/prayer.toml` (`[laity]` → one `[[favour]]` row per answered standing: `uses`, `answers`, `all`, `title`), `content/prayer.rs`, `world/faith/pray.rs` |
+| The uses | seven | nine: `curse` and `identify` added, last | `data/prayer.toml` `[[use]]`, `world/faith/pray.rs`, `assets/lang/` |
+| An altar of your side | home 0 %, own 50 % of strain | half price, one relation | `data/prayer.toml` `[altar]` → `[place] own = 50`; `content/altar.rs::Relation` (`Home` folds into `Own`; `Altar::home` stays for §2.6 and temples) |
+| An altar of the other side | cold, hears, or bane, by church and by kind | heresy: −100 down to 0, 200 strain, wrath, and conversion at 0 | `world/faith/altar.rs::pray_at_altar`, `data/piety.toml` (`heresy = 100`), `data/prayer.toml` (`heresy_strain = 200`), the character's faith becomes writable in play |
+| Shunned | treated as a stranger with `cold` at your own altars | silence as Unheard, no rule of its own | `world/faith/altar.rs` |
+| Communion with the dark | no strain in an unholy place | half price there | `world/faith/dark_face.rs::communing_here`'s reader, `talents/communion.toml` (its words) |
 | The rite's altar target (#2194) | old or spent | §2.6's table, for both rites | `world/classes/consecrate.rs` |
-| Scrift, Swīge | strain off, strain pace | piety earned, dawn mend | `data/uniques/scrift.toml`, `swige.toml`, `world/combat/shrive.rs`, `content/unique.rs` (`strain_decay` → `piety_mend`) |
-| The `stranger` line of each face | said when unheard or before a bane | said as the other side's altar answers | `data/prayer.toml` `[words]`, `assets/lang/` |
-| Wiki | Strain, fizzle tables; piety's time and band tables | the three tables of §2.8; the two tested examples in `wiki/src/piety.md` rewritten | `wiki/src/prayer.md`, `piety.md`, `altars-forges-springs.md`, `xtask/src/wiki/prayer.rs`, `piety.rs`, `altars.rs` |
+| The `stranger` line of each face | said when unheard or before a bane | said when heresy converts nobody | `data/prayer.toml` `[words]`, `assets/lang/` |
+| New lines | | each face's `wrath`, the wrath outcomes' messages; each faith's `taken`; Pray's words by standing, when the god is tired, and beside an altar | `data/prayer.toml` `[words]`, `data/faiths/`, `assets/lang/` |
+| The priest | eight prayer talents | none of them (§2.9) | `classes/03-priest.toml`, `wiki/src/class-priest.md`, `docs/design/priest.md`'s table is history |
+| Wiki | Strain, fizzle tables; piety's time and band tables; the priest's prayers | the tables of §2; the two tested examples in `wiki/src/piety.md` rewritten | `wiki/src/prayer.md`, `piety.md`, `altars-forges-springs.md`, `class-priest.md`, `xtask/src/wiki/prayer.rs`, `piety.rs`, `altars.rs` |
 | Docs | | each slice edits its facts' homes | `docs/dev/prayer.md`, `faith.md`, `piety.md`, `special-rooms.md`, `spec/12-character.md` |
 
 ### 3.3 Cut
@@ -270,15 +506,18 @@ Built, and removed:
 
 | What goes | Files and modules |
 |---|---|
-| The strain, its decay, the fizzle chance and its draw, the fizzle lock | `world/faith/pray.rs` (`Strain`, `Progress::prayer`, the stream `orison/fizzle/player`), `data/prayer.toml` (`strain`, `decay`, `fizzle_per_100`), each face's and faith's `fizzle` line |
-| The strain's item hooks | `World::ease_strain`, `keep_strain_pace`, `strain_pace`, `Strain::pace` (`world/faith/pray.rs`; the call in `run_turn`) |
+| The fizzle chance and its draw, the fizzle lock | `world/faith/pray.rs` (`Strain::locked`, `locked_at`, the stream `orison/fizzle/player`), `data/prayer.toml` (`fizzle_per_100`), each face's and faith's `fizzle` line |
 | The hearing table (favoured 50, heard 100) | `content/prayer.rs` (`HearingRules`, `HearingRow`), `World::hearing`, `data/prayer.toml` `[hearing]` |
+| The priest's eight prayer talents and the `prayer` talent effect | the eight files of §2.9, their rows in `classes/03-priest.toml`, `content/talent.rs`, `talent/faith.rs`, their lines in `assets/lang/` |
+| `purify` (Daily bread's other half) | the effect, if nothing else holds it when the slice lands |
+| The laity as a special case | `data/prayer.toml` `[laity]` |
+| The titles Benediction and Pact | five answered standings, five names |
 | Home versus own percents, and a faith's own altar percents | `content/prayer.rs::AltarStrain`, `FaithDef::altar`, `Content::altar_strain` |
 | Stranger customs, per church and per kind | `content/faith.rs::Stranger`, `FaithDef::stranger`, `AltarKind::stranger`, the `stranger` field of the faith files and of `data/altars.toml`, each faith's own `stranger` line |
 | The dawn's scorn | `data/piety.toml` `scorn`, `PietyRules::scorn_floor`, its branch in `piety_dawn` |
 | Each god's own waning | `[faith.piety] wane` in the faith files, `FaithPiety::wane` |
-| Piety for praying at another side's altar, and the Dark's memory of strangers | the keys `prayed_holy`, `prayed_dark`, `stranger_prayed` in `piety.toml` and `060-dark.toml`, their hook in `world/faith/altar.rs` (the alignment deed stays) |
-| Wiki tables | `prayer-strain`, `prayer-fizzle` (`xtask/src/wiki/prayer.rs`) |
+| Piety for praying at another side's altar, and the Dark's memory of strangers | the keys `prayed_holy`, `prayed_dark`, `stranger_prayed` in `piety.toml` and `060-dark.toml`, their hook in `world/faith/altar.rs` (heresy replaces them; the alignment deed stays) |
+| Wiki tables | `prayer-fizzle` (`xtask/src/wiki/prayer.rs`); `prayer-strain` is rewritten |
 
 Designed, never built, and dropped:
 
@@ -289,52 +528,71 @@ Designed, never built, and dropped:
 | Pilgrimage altars | piety §4.6 |
 | Offerings and the Offer ability | piety §4.7 |
 | `piety_percent` on Pious and on items, `Need::Standing` | piety §4.8 |
-| Anger: four tables, three strike lines, a faith's own draws | piety §5.3 (one strike, from the table that exists, replaces it) |
+| Anger: four tables by standing, three strike lines, a faith's own draws | piety §5.3 (§2.5's one table replaces it) |
 | The shunned at shrines and at their own temple | piety §5.4 |
 | Begrudged, the grudge on the gamble, the burst, the wrested altar at quarter strain | defile §6.3 |
 | Odds by standing (85, 65, 35, 15) and 15 less at a named altar; the church's book on every attempt | defile §6.4 |
 | The pilgrimage exception | defile §4.3 |
+| The first draft's own: the −200 to 200 scale, the costs 40 and 20, the other side's altar answering at double, the strike on falling to Shunned, no living altar answering the Shunned, Scrift and Swīge re-pointed at piety | this document's first draft |
 
-What a player no longer has to reason about: strain, decay, fizzle, lock, the laity's double
-strain as a separate idea, standing percents, altar percents, three customs, scorn, each god's
-own rates, price floors, anger tables, offerings, pilgrimages, grudges, wrested altars, odds
-tables. What is left: one hidden number shown as a word, a price by place, and one gamble.
+What a player no longer has to reason about: fizzle, lock, the laity's double strain, class
+levels for prayer, standing percents, altar percents, three customs, scorn, each god's own
+rates, price floors, anger by standing, offerings, pilgrimages, grudges, wrested altars, odds
+tables. What is left: one hidden number shown as a word that says what prayer mends, a price, a
+god whose wrath falls on those who pester or betray it, and one gamble.
 
 ## 4. Owner decisions with defaults
 
-| # | Question | Default |
-|---|---|---|
-| D1 | **Piety is the prayer currency**: the strain, its decay, the fizzle, and the lock go. This reverses "the strain stays the lid" (2026-11-27) | yes. The price is the lid, and the ceiling of 200 is the lid at full favour: a priest can never bank more than ten prayers. Alternative: keep a strain beside the price, which is today's complexity |
-| D2 | **The scale: −200 to 200.** This reverses "−100k to 100k" (2026-11-27) | yes. A long empty scale and a currency do not go together: either the far range is spendable (unlimited prayer) or it needs a second ceiling, a rule only for it. Alternative: keep the type's range and add `ceiling = 200` that only a later, rarer kind of deed may pass; add it with the goal that needs it, not now |
-| D3 | **The costs**: the laity 40, the priest's Orison 20 | as written. A priest at rest has two prayers and earns one a day; anyone else has one and earns one every two days. Today both are a matter of hours, so this is a large cut in how often prayer answers; these two numbers and D6's mend are the levers, and the slice that lands them runs the balance probe |
-| D4 | **Answered at 0 or more, and the price may take you under** | as written: the last prayer is answered, and the player learns it by the note. Alternative: you must be able to afford it (a warrior at rest could then never pray) |
-| D5 | **The bands** at 100, 0, −100; **Favoured is a gauge with no rule** | as written. Alternative: Favoured answers one more problem per prayer (one more part, and the dropped P2 had it) |
-| D6 | **The dawn**: mend 20 from below, fade 2 from above, the same for every god; scorn gone | as written. Faiths differ in what pleases them and in their words, and in nothing else. Alternative: keep each god's own rates (the Howl's fast, the Reckoner's slow): flavour, at the price of a table the player must look up |
-| D7 | **Rests**: 0, the priest 20, the paladin 40 | as built |
-| D8 | **An altar of your side: half price; a home altar is one of them** | as written. Alternative: the home altar free, as it is free of strain today (it stands in a town, beside a temple that sells the same) |
-| D9 | **An altar of the other side answers at double, until you are Shunned**; the customs by church go | as written: it is the temptation, and the fast road to Shunned. Alternative: it never answers (simplest, and nobody would pray there twice) |
-| D10 | **Shunned**: one strike on the fall, and no living altar answers | as written. Alternative: no strike; the silence is the whole punishment |
-| D11 | **The old altar's gamble**: untouched, free of piety, the one gamble | as built |
-| D12 | **The rite's table** (§2.6) for both rites: spent free, your side free and no deed, old for one bane, the other side an attempt | as written. It keeps the owner's four directions of 2026-11-29 (unspent old altars with a hook; attempts on dedicated altars; own-side flips free; across sides risky) |
-| D13 | **The attempt**: a flat 50 %, one bane win or lose | as written. Alternative: it always succeeds and the bane is the whole risk, which makes the old altar's row and this one the same row |
-| D14 | **The old altar's hook**: one bane, and nothing that lasts | as written. A spent altar wakes free, so gambling an old altar dead and then waking it is the patient road, and it has its own price: the gamble's banes |
-| D15 | **Never taken**: a church's home altar | as written; the pilgrimage exception goes with pilgrimages |
-| D16 | **Defile**: the name, the priest at 9, a wicked faith only, listed only for one, Consecrate's cost, altars only | as the draft's D1–D4, D8, D9 |
-| D17 | **Scrift and Swīge** re-pointed at piety (1 / 3 / 10 a blow; the mend doubled) | as written; the owner tunes uniques by hand |
-| D18 | **Communion**: an unholy place is an altar of your side | as written |
-| D19 | **Offerings, pilgrimages, `piety_percent`, the anger tables**: dropped, not deferred | dropped. If the owner wants one kept for later it is a line on #196 |
-| D20 | **PR #2198** (the Defile draft) | closed unmerged; §2.6 and slice T4 replace it, and #2197 stays the rite's issue |
+"Owner" marks what the owner's answers of 2026-11-29 settled; the numbers beside them are this
+document's proposals within those answers. The rest are defaults to confirm.
 
-Open, not blocking: whether deeds should be worth more now that a prayer is worth twenty of the
-smallest (default: leave the tables, tune after play); whether the Hearth's meal (+1, three a
-day) outruns the fade of 2 as intended (default: yes, eating well is its creed); whether a
-dark-face prayer's `twist_passed` (+3) should stay now that it refunds part of the prayer that
-earned it (default: stay, it is 3 of 20).
+| # | Question | Default | Whose |
+|---|---|---|---|
+| D1 | **The strain stays**, hidden, as the tracker of asking too much; it no longer fizzles or locks | as §2.2 | **Owner** |
+| D2 | **One divine wrath table, rolled on exactly two triggers**: the strain making the god upset, and each prayer at the other side's altar. It replaces the strike on falling to Shunned and any dearer price | as §2.5 | **Owner** |
+| D2a | **The strain's numbers**: 100 a prayer, a point every 5 minutes, upset above 200: three in a row are fine, then about three a day. The upset prayer is still answered, at its usual price | as written | proposal |
+| D2b | **The strain picks the wrath's tier** (to 400 minor, to 600 moderate, above great), and heresy adds 200 of it | as written: one tracker says how angry the god is, for both triggers, so pestering and hurried heresy both escalate, and waiting cools both. Alternative: the tier by standing, which makes a second rule | proposal |
+| D2c | **The table's rows** (§2.5): seventeen outcomes, every effect one the gamble already has, great ones that can kill or cost a level or a flaw | as written, tuned in data | proposal |
+| D3 | **The normal range is ±1000**; the type's ±100 000 stays, its far ends reserved for "crowning" and not designed | as §2.1 | **Owner** |
+| D4 | **The price: 10 or 5 % of current piety, whichever is more**, the same for laity and priest | as §2.2. No class difference: the priest's rest of 20 is their edge | **Owner** (the shape); proposal (no class difference) |
+| D5 | **The standing decides if answered**: at 0 or more, and the price may take you under | as written: the last prayer is answered, and the player learns it by the note | **Owner**; proposal (the price may take you under) |
+| D6 | **Seven standings** at 650, 350, 150, 50, 0, −250, with the new names Blessed, Exalted, Chosen | as §2.1. The thresholds are a first guess at what a run earns; the slice that lands them runs the balance probe | proposal |
+| D7 | **Deeds keep their worths** (1 to 10, sins to 40) | as built: at a price of 10 they are already the right size (a prayer is one good deed), and five times as much would make a crypt of undead worth fifteen prayers | proposal |
+| D8 | **The dawn**: mend 10 from below, fade 2 from above, the same for every god; scorn gone | as written: without deeds, everyone prays once a day. Faiths differ in what pleases them and in their words | proposal |
+| D9 | **Rests**: 0, the priest 20, the paladin 40 | as built | |
+| D10 | **Favour bands decide what prayer mends**, one table for everyone | as §2.3 | **Owner** |
+| D11 | **Which band mends what** (§2.3's rows), and two answers from Exalted, all at Chosen | as written | proposal |
+| D12 | **Curse lifting** is the temple's `World::decurse` exactly: worn and wielded bound things fall at your feet, still cursed; the pack is not touched. At Blessed | as written. Note the temple leaves the things cursed; so does the prayer | **Owner** (the use); proposal (the band) |
+| D13 | **Identification** names everything carried, as the temple's service does. At Exalted | as written. Alternative: one item, which needs a prompt inside a prayer | **Owner** (the use); proposal (all, the band) |
+| D14 | **The two new uses come last in the order**, so a prayer mends the body first | as written. A hurt character with a cursed blade below Exalted prays twice | proposal |
+| D15 | **The priest loses the eight prayer talents and gets nothing in return for now** | as §2.9 | **Owner** |
+| D16 | **Daily bread's `purify`** (rotten food is safe) goes with its talent | goes: the owner said the talents go. Alternative: keep it as a plain priest talent at 6 | proposal |
+| D17 | **The other side's altar is heresy, by the prayer itself: no question, no dialog. Conversion is by attrition**: pray there until your piety with the old god is 0, surviving a wrath roll each time | as §2.4 | **Owner** |
+| D18 | **Heresy's hit: 100 a prayer, never below 0** | as written: ten prayers' worth; one prayer for most characters, ten for the most devout. Alternative: a share of the score, which makes the count the same for everyone | proposal |
+| D18a | **At or below 0 already**: the first heretic prayer converts, with its one roll | as written: the Unheard and Shunned have nothing left to tear | proposal |
+| D19 | **The convert starts at the new god's score as it stands** (0 for a stranger: Heard), mending to the class's rest; the old god's score stays where it ended; deeds are judged by the new god; alignment moves only by the built deed per prayer | as written. Going back is the same road, so the wrath is the only brake on hopping; a lasting grudge of the god left behind would be one more rule, left out | proposal |
+| D20 | **Heresy without conversion** (an unnamed altar, a faith your race or class cannot hold, a paladin): the hit, the strain, and the wrath, and no new god | as written: the act is the sin whether or not anyone takes you in | proposal |
+| D21 | **Altars of your own side never convert**; there is no moving between churches of one side | as written. Alternative: a second act at another church's altar, which is a new command and a question, both unwanted | proposal |
+| D22 | **The faithless and the Frogs' followers** are not converted by praying at an altar: refused free, as built | as built. It would be one more row (nothing to renounce) if wanted | proposal |
+| D23 | **An altar of your side: half price; a home altar is one of them** | as the first draft | |
+| D24 | **Shunned** has no rule of its own: the same silence as Unheard, deeper | follows from D2 (no strike outside the two triggers). Alternative: fold it into Unheard and show six words | proposal |
+| D25 | **The old altar's gamble**: untouched, apart from religion | as built | **Owner** |
+| D26 | **The rite** (§2.6): its table, the 50 % attempt, the banes, the home altar, Defile; it keeps its confirmation dialog on the two priced rows, and its banes stay the altar's (the gamble's table), not the wrath table | as the first draft's D12–D16; it is not a prayer, so neither heresy nor a wrath trigger | |
+| D27 | **Scrift and Swīge** | as built, since the strain stays | |
+| D28 | **Communion**: an unholy place is an altar of your side | as written | |
+| D29 | **Offerings, pilgrimages, `piety_percent`, the anger tables**: dropped, not deferred | dropped. If the owner wants one kept for later it is a line on #196 | |
+| D30 | **PR #2198** (the Defile draft) | closed unmerged; §2.6 and slice T5 replace it, and #2197 stays the rite's issue | |
+
+Open, not blocking: whether Chosen at 650 is reachable in a run for the faiths with thin deed
+tables (default: tune the thresholds after the probe, not the deeds); whether the Hearth's meal
+(+1, three a day) outruns the fade of 2 as intended (default: yes, eating well is its creed);
+whether a dark-face prayer's `twist_passed` (+3) should stay now that it refunds part of the
+prayer that earned it (default: stay, it is 3 of 10).
 
 ## 5. Migration
 
 **From today's `main`**: prayer S1–S4 and piety P1 are merged. **PR #2194 (S5) merges as it
-is**; T4 widens its rite. Prayer **S6** (temples by faith) is untouched by this document and
+is**; T5 widens its rite. Prayer **S6** (temples by faith) is untouched by this document and
 goes ahead. Piety **P2, P3, P4** and Defile **F1–F4** are replaced by the slices below and are
 not built.
 
@@ -344,24 +602,38 @@ its facts' homes.
 
 | # | PR | Behaviour change | Touches |
 |---|---|---|---|
-| **T1** | **Piety re-scaled**: `LIMIT` 200, the bands at 100 / 0 / −100, the dawn's mend 20 and fade 2, scorn out, each god's own waning out | the words move sooner; a sin silences a god for a dawn or two, not for weeks; prayer is still strained | `piety.rs`, `content/piety.rs`, `world/faith/piety.rs`, `data/piety.toml`, the faith files' `wane`, `wiki/src/piety.md` and its two examples, `xtask/src/wiki/piety.rs`, `docs/dev/piety.md`, `spec/12-character.md` |
-| **T2** | **Piety pays**: the strain, decay, fizzle, lock, and `[hearing]` out; `cost` on the laity and the talent; answered at 0 or more; the price taken; home folded into own at half; Communion at half; Scrift and Swīge | prayer is certain and dear | `world/faith/pray.rs`, `standing.rs`, `altar.rs`, `dark_face.rs`, `content/prayer.rs`, `content/talent.rs`, `talent/faith.rs`, `content/unique.rs`, `world/combat/shrive.rs`, `data/prayer.toml`, `talents/orison.toml`, the two uniques, the dumps (`progress`, JSON `prayer`), `wiki/src/prayer.md`, `xtask/src/wiki/prayer.rs`, `world/combat/balance_probe/tables.rs`, `docs/dev/prayer.md`, `faith.md`, `magic-items.md` |
-| **T3** | **Altars by side, one rule**: the customs out; the other side's altar answers at double while not Shunned; Shunned's strike and silence; the piety keys for strangers' prayers out; Pray's words beside an altar | the wrong altar is a temptation with a price | `world/faith/altar.rs`, `world/faith/piety.rs` (the strike), `content/faith.rs`, `content/altar.rs`, `data/altars.toml`, the faith files' `stranger`, `data/piety.toml`, `perception/truth.rs`, `wiki/src/altars-forges-springs.md`, `xtask/src/wiki/altars.rs`, `docs/dev/faith.md` |
-| **T4** | **The rite**: Defile (the talent, the priest's table, listed by faith), §2.6's table for both rites, the dialog, the attempt, the banes, the home altar refused | a wicked priest takes altars; an old or foreign altar has a price | `world/classes/consecrate.rs`, `talents/defile.toml` (new), `classes/03-priest.toml`, `ui/` (the dialog; a text snapshot), `wiki/src/altars-forges-springs.md`, `class-priest.md`, `docs/dev/faith.md`, `special-rooms.md`, `docs/design/README.md` |
+| **T1** | **Piety re-banded**: `normal = 1000`, the seven standings, the dawn's mend 10 and fade 2, scorn out, each god's own waning out | more words on the character screen; prayer still reads only answered or not, and is still strained as built | `content/piety.rs`, `world/faith/piety.rs`, `standing.rs`, `data/piety.toml`, the faith files' `wane`, `ui/character_screen.rs` (a text snapshot), `wiki/src/piety.md` and its two examples, `xtask/src/wiki/piety.rs`, `docs/dev/piety.md`, `spec/12-character.md` |
+| **T2** | **Piety pays, the god tires**: the fizzle, the lock, and `[hearing]` out; the price; answered at 0 or more; the strain's new numbers; the wrath table and its first trigger; home folded into own at half; Communion at half | prayer is certain, costs regard, and asking too much brings wrath | `data/outcomes/divine_wrath.toml` and `world/faith/wrath.rs` (new), `xtask/src/wiki/` (the wrath table), `world/faith/pray.rs`, `standing.rs`, `altar.rs`, `dark_face.rs`, `content/prayer.rs`, `data/prayer.toml`, `talents/orison.toml` and `content/talent.rs` (the `strain` field out), the dumps (`progress`, JSON `prayer`), `wiki/src/prayer.md`, `xtask/src/wiki/prayer.rs`, `world/combat/balance_probe/tables.rs`, `docs/dev/prayer.md`, `faith.md`, `magic-items.md` |
+| **T3** | **Favour mends**: §2.3's table; the uses `curse` and `identify`; Pray's name and words by standing; the eight talents, the `prayer` effect, and `[laity]` out | everyone prays alike; the priest's table is eight rows shorter | `world/faith/pray.rs`, `content/prayer.rs`, `content/talent.rs`, `talent/faith.rs`, `data/prayer.toml`, the eight talent files, `classes/03-priest.toml`, `wiki/src/prayer.md`, `class-priest.md`, `xtask/src/wiki/prayer.rs`, `docs/dev/prayer.md`, `spec/12-character.md` |
+| **T4** | **Heresy**: the customs out; the other side's altar tears your god's regard, raises the strain, rolls wrath (its second trigger), and converts at 0; the piety keys for strangers' prayers out; Pray's words beside an altar | the wrong altar is a road out of your faith, paid in wrath | `world/faith/altar.rs`, `world/faith/wrath.rs`, `content/faith.rs`, `content/altar.rs`, `data/altars.toml`, the faith files (`stranger` out, `taken` in), `data/piety.toml`, `perception/truth.rs`, `wiki/src/altars-forges-springs.md`, `piety.md`, `xtask/src/wiki/altars.rs`, `docs/dev/faith.md` |
+| **T5** | **The rite**: Defile (the talent, the priest's table, listed by faith), §2.6's table for both rites, the dialog, the attempt, the banes, the home altar refused | a wicked priest takes altars; an old or foreign altar has a price | `world/classes/consecrate.rs`, `talents/defile.toml` (new), `classes/03-priest.toml`, `ui/` (the dialog; a text snapshot), `wiki/src/altars-forges-springs.md`, `class-priest.md`, `docs/dev/faith.md`, `special-rooms.md`, `docs/design/README.md` |
 
-T3 and T4 each need only T2 and may land in either order.
+T3, T4, and T5 each need only T2 and may land in any order.
 
-**Saves and determinism.** T2 removes `Progress::prayer` and the fizzle stream; T1 narrows what
-`Piety` accepts (a saved score off the new scale does not load). Saves are pinned to the
-version, so no shim: the version bump is the integrator's. Prayer away from the old altars draws
-nothing after T2; T3 adds one keyed draw per fall into Shunned, T4 one per attempt and one per
-bane. Replays that pray are re-created in the slice that moves them, and said so in its PR.
+**Saves and determinism.** T1 adds standings; T2 removes `Strain::locked` and the fizzle
+stream and adds the wrath roll count to `Progress`; T4 makes the character's faith change in
+play. Saves are pinned to the version, so no shim: the version bump is the integrator's. A
+prayer draws nothing unless it rolls wrath: one keyed draw per roll (`wrath/weary/<n>` from
+T2, `wrath/heresy/<n>` from T4), plus whatever the outcome itself draws; T5 adds one per
+attempt and one per bane. Replays that pray are re-created in the slice that moves them, and
+said so in its PR.
 
-**Tests.** T1: the scale's clamp and `try_from`, the bands' edges, mend and fade never past the
-rest, a faith file with `wane` refused. T2: answered at 0 and not at −1; the price by cost and
-by place; the purse emptied by the answered prayer; no draw; the ceiling; Communion's half;
-Scrift's and Swīge's numbers; save and replay. T3: double at the other side's altar in its face
-with the alignment deed; answered while Unheard and refused while Shunned; one strike per fall,
-never a bursting bane; the Big Ones at plain price. T4: each row of §2.6 for each rite, the
-attempt's mirrored draws, the bane on both branches, no deed for an own-side flip or a lost
-attempt, the home altar refused, the dialog's text snapshot. No golden: nothing new is drawn.
+**Tests.** T1: the seven bands' edges, every move stopped at ±1000 while the type still holds
+more, mend and fade never past the rest, a faith file with `wane` refused. T2: answered at 0
+and not at −1; the price at 0, 219, 220, and 1000; the purse emptied by the answered prayer; no
+draw before the fourth quick prayer, which is answered at its usual price and rolls wrath once;
+the tier at 400, 401, 600, and 601; every wrath row loads and none touches an altar; the
+strain passing at its new pace and at Swīge's; Scrift's blows; an unheard prayer adding none
+and rolling nothing; the altar's and Communion's half; save and replay. T3: each standing's uses, answers, and name for both faces; a use above
+the standing refused free; `curse` dropping exactly what `World::decurse` drops and leaving the
+pack; `identify` naming what the temple's service names; both last in the order; a priest's
+level table without the eight; a talent file with a `prayer` effect refused. T4: the 100
+stopping at 0 and a score below 0 left alone; 200 strain and one wrath roll on every heretic
+prayer, in the tier the strain gives; no conversion while regard is left; conversion at 0 and
+from below 0 on the first prayer (the faith, the new score, the rest, the deed table that
+judges the next deed, the old score kept); none for the dead; none at an unnamed altar or for
+a paladin, each with the hit and the roll; no dialog and no time-free refusal anywhere on that
+path; the alignment deed once per prayer; the Big Ones at plain price; no roll on a fall into
+Shunned by sin. T5: each row of §2.6 for each rite, the attempt's mirrored draws, the bane on both
+branches, no deed for an own-side flip or a lost attempt, the home altar refused, the dialog's
+text snapshot. No golden: nothing new is drawn.
