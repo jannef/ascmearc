@@ -42,7 +42,8 @@ your [faith](character.md#choosing-a-faith):
 - an [old altar](#old-altars) is no living faith's: it is a gamble, for anyone.
 
 A **spent** altar has gone cold. Pray there and nothing happens ("Whatever listened here has
-stopped."). It costs nothing.
+stopped."). It costs nothing. A priest or a paladin can wake it for their own faith (see
+[Giving an altar to your faith](#giving-an-altar-to-your-faith)).
 
 {{#include generated/altar-customs.md}}
 
@@ -138,6 +139,28 @@ Talents an altar gave you are marked "altar" on the Talents page. No prayer gran
 The outcomes, by kind and tier ("Of its kind" is its share of its kind's draws):
 
 {{#include generated/altar-outcomes.md}}
+
+### Giving an altar to your faith
+
+A [priest](class-priest.md) or a [paladin](class-paladin.md) with
+[Consecrate](abilities.md#ability-consecrate) can give an old altar, or a spent one, to their own
+[faith](character.md#choosing-a-faith), if it is a goodly faith. Consecrate is a rite of the
+Light: a priest of a wicked faith, or of a faith of neither side, cannot give an altar by it.
+Stand on it or beside it and use Consecrate: a minute's
+prayer for 15 [mana](mana.md#spending-it), broken by anything that would break a
+[rest](resting.md#how-resting-works).
+
+When it is done, the altar is your church's ("The altar is the Mynster's now."). It glows in your
+church's colour and is hallowed. From then on it is [your own altar](#an-altar-of-your-own-kind), and every faith of its kind
+treats it as theirs. It is never a gamble again.
+
+Giving an altar to your faith is a good deed (see [Alignment](alignment.md#what-moves-you)).
+The goodly gods are pleased, and the wicked gods are not (see
+[What pleases your god](piety.md#what-pleases-your-god)).
+
+A hallowed or an unhallowed altar cannot be taken. If you stand in a
+[cursed, draining, or haunted](cursed-and-hallowed.md#cursed-rooms) room with an old altar in it,
+Consecrate lifts the room first; use it again for the altar.
 
 ## Forges
 

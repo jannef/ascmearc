@@ -10,7 +10,7 @@ design's later slices.
 
 | Module | What it holds |
 |---|---|
-| `piety.rs` | `Piety` (−`LIMIT` to `LIMIT`, `LIMIT = 100_000`; `new` clamps, `moved` adds whole and clamps: linear, no diminishing; serde through `i32` with `try_from`, so a save with a score off the scale does not load) and `Deed`, the one closed vocabulary of deeds (alignment's `[shift]` and piety's tables both read it; `world/character/alignment.rs` re-exports it). A deed's `id` is its key in the tables (`kill_peaceful`, `consecrate`, ...); `Deed::quest(amount)` and `Deed::prayed(side)` pick the quest's by sign and a stranger's prayer's by the altar's side |
+| `piety.rs` | `Piety` (−`LIMIT` to `LIMIT`, `LIMIT = 100_000`; `new` clamps, `moved` adds whole and clamps: linear, no diminishing; serde through `i32` with `try_from`, so a save with a score off the scale does not load) and `Deed`, the one closed vocabulary of deeds (alignment's `[shift]` and piety's tables both read it; `world/character/alignment.rs` re-exports it). A deed's `id` is its key in the tables (`kill_peaceful`, `consecrate`, ...); `Deed::quest(amount)`, `Deed::prayed(side)` and `Deed::dedicated(side)` pick the quest's by sign, a stranger's prayer's by the altar's side, and a re-dedication's by the side the altar was given to |
 | `content/piety.rs` | `PietyRules` (`Content::piety()`, optional) from `data/piety.toml`: the four `PietyBand`s (one per `Standing`, best first: `standing(value)`, `band(standing)`, `scorn_floor()`), `wane` (`Wane { favour, anger }`), `scorn`, the base tables `good` and `evil` (`DeedTable { deeds, kills: KillTable { tags, while_status } }`), and each faith's merged `FaithTable` (`table(faith)`: the side's base, the faith's own keys over it, its `wane`; `None` for a faith with no side and no table) |
 | `content/faith.rs` | `FaithDef::piety` (`FaithPiety`: a faith file's `[faith.piety]`, its `deeds`, `kills`, `wane`, and `words`, `PietyWords`) and `FaithDef::side` (the faith file's `side`, `docs/dev/faith.md`): whose base table it reads |
 | `content/class.rs` | `ClassDef::piety`: where the class's character's score with their own faith rests and starts |
@@ -59,6 +59,7 @@ alignment's hooks (`docs/dev/alignment.md` "Hooks", which now also reach piety t
 |---|---|
 | `quest_good`, `quest_evil` | `quest.rs::complete` → `World::quest_done(alignment)` (by sign; 0 is neither) |
 | `prayed_holy`, `prayed_dark` | `world/faith/altar.rs::pray_at_altar`: a stranger's prayer that fizzled or was answered at an altar that hears anyone (`Deed::prayed(side)`, by the altar's side) |
+| `dedicated_holy`, `dedicated_dark` | `world/classes/consecrate.rs::rededicate`: an old or spent altar given to the player's faith (`Deed::dedicated(side)`, by the faith's side; none for an unaligned one). Not `consecrate`, which the wicked base counts −5: a wicked faith is pleased by an altar given to its side (the base's 8 each way, −5 for the other side; the Mynster's `dedicated_holy = 10`, the Weaver's and the Never-Full's −10, as their `consecrate`) |
 | `stranger_prayed` | the same, at an altar named for a church: `World::please_faith(that church, deed)`, credited to its god, not the player's own (the Dark's `stranger_prayed = 3`) |
 | `eat_sapient` | `laws.rs::ate_flesh`, a corpse the Second Law counts |
 | `summon_fiend` | `laws.rs::player_summoned`, a creature the First Law counts |

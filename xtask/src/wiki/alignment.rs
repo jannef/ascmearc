@@ -108,6 +108,14 @@ pub(super) fn alignment_deeds(content: &Content) -> String {
         ),
         ("Consecrating a cursed or draining place", s.consecrate),
         (
+            "Giving an old altar to a goodly faith by Consecrate",
+            s.dedicated_good,
+        ),
+        (
+            "Giving an old altar to a wicked faith by Consecrate",
+            s.dedicated_evil,
+        ),
+        (
             "A thinking creature holding back from you, by the [Friþwebbe](magic-items.md#unique-items)",
             s.make_peace,
         ),

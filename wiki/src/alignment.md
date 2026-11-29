@@ -66,9 +66,11 @@ the other way, or from 0, moves it by its whole worth. The score never passes âˆ
 - **Corpses.** Eating a [corpse](food.md#corpses) of your own race, or of someone who talks and
   meant you no harm, is very evil, fresh or rotten.
 - **[Quests](quests.md)** that help someone are a little good; a dark errand would be evil.
-- **Consecrating** a cursed, draining, or haunted place is good. That is the
-  [priest](class-priest.md)'s and the [paladin](class-paladin.md)'s
-  [Consecrate](abilities.md#ability-consecrate); see [Special rooms](special-rooms.md).
+- **Consecrating** a cursed, draining, or haunted place is good. Giving an old or a spent altar
+  to your goodly faith is good too. That is the [priest](class-priest.md)'s and the
+  [paladin](class-paladin.md)'s [Consecrate](abilities.md#ability-consecrate); see
+  [Special rooms](special-rooms.md) and
+  [Giving an altar to your faith](altars-forges-springs.md#giving-an-altar-to-your-faith).
 
 {{#include generated/alignment-quests.md}}
 

@@ -1,6 +1,8 @@
 //! Shrines of a side in play (design §9.3; `docs/dev/special-rooms.md`):
 //! a shrine treats everyone inside by their own side against its hidden one
-//! ([`crate::content::Shrine::regard`]): one who agrees heals faster ([`World::shrine_pace`], read
+//! ([`crate::content::Shrine::regard`]), the player by their faith's side (`docs/design/prayer.md`
+//! §8.2: the band no longer matters, and with no faith of a side they are ignored), a creature by
+//! its nature ([`shrine_side`]): one who agrees heals faster ([`World::shrine_pace`], read
 //! by `World::healing_rate_at`), one opposed holds its status, Unwelcome ([`World::dwell_shrine`],
 //! from `World::dwell`), a neutral one is ignored. The first entry says which
 //! ([`enter_line`], from `travel.rs::enter_room`).
@@ -10,7 +12,18 @@ use crate::alignment::Alignment;
 use crate::content::{Content, Regard, Shrine, SpecialRoom, data_line};
 use crate::geom::Pos;
 use crate::lang::Msg;
-use crate::world::{Actor, ActorId, LevelState, World};
+use crate::world::{Actor, ActorId, ActorKind, LevelState, World};
+
+/// The side a shrine regards `actor` by: the player's faith's (neutral without a faith of a
+/// side), a creature's nature (creatures have no faith).
+pub(in crate::world) fn shrine_side(actor: &Actor, content: &Content) -> Alignment {
+    match actor.kind {
+        ActorKind::Player => (actor.faith)
+            .and_then(|f| content.faith(f).side)
+            .unwrap_or(Alignment::Neutral),
+        _ => actor.nature(content),
+    }
+}
 
 impl LevelState {
     /// The shrine at `p`, if a shrine of a side is there, with its side.
@@ -35,7 +48,10 @@ impl World {
     fn shrine_regard(&self, actor: &Actor) -> Option<(&Shrine, Regard)> {
         let level = self.state.levels.get(&actor.level)?;
         let (shrine, side) = level.shrine_at(&self.content, actor.pos)?;
-        Some((shrine, Shrine::regard(side, actor.nature(&self.content))))
+        Some((
+            shrine,
+            Shrine::regard(side, shrine_side(actor, &self.content)),
+        ))
     }
 
     /// Percent of the usual pace at which `actor` gets hit points back for the shrine it stands
@@ -65,7 +81,9 @@ impl World {
 pub(in crate::world) fn enter_line(room: &SpecialRoom, player: &Actor, content: &Content) -> Msg {
     let effect = content.room_effect(room.effect);
     let field = match (&effect.shrine, room.side) {
-        (Some(_), Some(side)) => Shrine::enter_field(Shrine::regard(side, player.nature(content))),
+        (Some(_), Some(side)) => {
+            Shrine::enter_field(Shrine::regard(side, shrine_side(player, content)))
+        }
         _ => "enter",
     };
     data_line::said(data_line::room_effect(effect, field))

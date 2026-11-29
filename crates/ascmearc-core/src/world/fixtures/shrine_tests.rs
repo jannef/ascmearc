@@ -1,7 +1,9 @@
 //! Shrines of a side (design §9.3): a hidden side, good or evil; one of
 //! its side heals twice as fast inside, one of the other side is Unwelcome (half the healing, a
-//! point off to-hit) until half a minute after leaving, a neutral one is ignored; creatures too,
-//! by their own side; the first entry's line says which.
+//! point off to-hit) until half a minute after leaving, a neutral one is ignored; the player by
+//! their faith's side whatever their band, and ignored with no faith of a side
+//! (`docs/design/prayer.md` §8.2); creatures by their own nature; the first entry's line says
+//! which.
 
 use crate::alignment::{Alignment, Score};
 use crate::content::{ContentFiles, Regard, Shrine, StatusId};
@@ -49,10 +51,14 @@ fn world(side: &str, creature: &str, nature: &str) -> World {
     World::new(content, "test_room", None).expect("world")
 }
 
-/// [`world`] with no creature, the player of alignment score `score`.
-fn with_player(side: &str, score: i32) -> World {
+/// [`world`] with no creature, the player of faith `faith` (`None`: faithless) and alignment
+/// score `score`.
+fn with_player(side: &str, faith: Option<&str>, score: i32) -> World {
     let mut w = world(side, "", "neutral");
-    w.player_mut().alignment = Some(Score::new(score));
+    let faith = faith.map(|f| w.content.faiths().id(f).expect("a faith"));
+    let me = w.player_mut();
+    me.faith = faith;
+    me.alignment = Some(Score::new(score));
     w
 }
 
@@ -74,7 +80,7 @@ fn walk_in(w: &mut World) {
 
 #[test]
 fn the_shrine_is_data_a_side_and_a_status() {
-    let w = with_player("good", 0);
+    let w = with_player("good", None, 0);
     let id = w.content.room_effects().id("shrine").expect("shrine");
     let def = w.content.room_effect(id);
     let shrine = def.shrine.as_ref().expect("a shrine");
@@ -103,8 +109,9 @@ fn the_shrine_is_data_a_side_and_a_status() {
 
 #[test]
 fn one_of_the_other_side_is_unwelcome_until_half_a_minute_after_leaving() {
-    // An evil player in a good shrine.
-    let mut w = with_player("good", -500);
+    // A priestess of the Dark in a good shrine, though her deeds have made her Good: the
+    // shrine reads her faith, not her band.
+    let mut w = with_player("good", Some("dark"), 500);
     walk_in(&mut w);
     assert!(said(&w, "Something here wants you gone."));
     assert!(!said(&w, "An old shrine. It ignores you."));
@@ -123,16 +130,23 @@ fn one_of_the_other_side_is_unwelcome_until_half_a_minute_after_leaving() {
         w.healing_rate(player),
         "half the healing inside"
     );
-    // And the same in an evil shrine for a good player.
-    let mut w = with_player("evil", 500);
+    // And the same in an evil shrine for a sister of the Mynster, however Evil.
+    let mut w = with_player("evil", Some("mynster"), -500);
     walk_in(&mut w);
     assert!(w.state.player().effects.has(unwelcome(&w)));
 }
 
 #[test]
-fn one_of_its_side_heals_twice_as_fast_and_a_neutral_one_is_ignored() {
-    for (side, score) in [("good", 500), ("evil", -500)] {
-        let mut w = with_player(side, score);
+fn one_of_its_side_heals_twice_as_fast_and_one_of_no_side_is_ignored() {
+    // Each faith's side, against its band: a goodly faith Evil, a wicked one Good; a dwarf of the
+    // Spark is welcome where a sister of the Mynster is.
+    for (side, faith, score) in [
+        ("good", "mynster", -500),
+        ("good", "spark", 0),
+        ("evil", "dark", 500),
+        ("evil", "howl", 0),
+    ] {
+        let mut w = with_player(side, Some(faith), score);
         let player = w.state.player;
         let outside = w.healing_rate(player);
         walk_in(&mut w);
@@ -140,13 +154,16 @@ fn one_of_its_side_heals_twice_as_fast_and_a_neutral_one_is_ignored() {
         assert!(!w.state.player().effects.has(unwelcome(&w)));
         assert_eq!(w.healing_rate(player), outside * 2, "{side}");
     }
-    let mut w = with_player("good", 0);
-    let player = w.state.player;
-    let outside = w.healing_rate(player);
-    walk_in(&mut w);
-    assert!(said(&w, "An old shrine. It ignores you."));
-    assert!(!w.state.player().effects.has(unwelcome(&w)));
-    assert_eq!(w.healing_rate(player), outside, "neutral: nothing");
+    // The faithless and a faith with no side are ignored, Good or Evil.
+    for (faith, score) in [(None, 500), (None, -500), (Some("frogs"), 500)] {
+        let mut w = with_player("good", faith, score);
+        let player = w.state.player;
+        let outside = w.healing_rate(player);
+        walk_in(&mut w);
+        assert!(said(&w, "An old shrine. It ignores you."), "{faith:?}");
+        assert!(!w.state.player().effects.has(unwelcome(&w)));
+        assert_eq!(w.healing_rate(player), outside, "{faith:?}: nothing");
+    }
 }
 
 #[test]
@@ -198,7 +215,7 @@ fn a_level_files_shrine_may_be_neutral() {
 
 #[test]
 fn unwelcome_saves_and_replays() {
-    let mut w = with_player("good", -500);
+    let mut w = with_player("good", Some("dark"), 0);
     walk_in(&mut w);
     let restored = World::from_state(w.content().clone(), w.state().clone()).expect("restores");
     assert!(restored.state.player().effects.has(unwelcome(&w)));

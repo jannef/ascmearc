@@ -461,7 +461,10 @@ the altar's code. A level file's shrine room takes its `side` as written (a neut
 everyone, `Regard::Ignored`).
 
 Rules (`world/fixtures/shrine.rs`): `LevelState::shrine_at(content, pos)` (the room's `Shrine` and its
-side) and `Shrine::regard(side, Actor::nature)` (`Welcome`, `Unwelcome`, `Ignored`). Three
+side) and `Shrine::regard(side, shrine_side(actor))` (`Welcome`, `Unwelcome`, `Ignored`):
+`shrine_side` is the player's faith's side (`FaithDef::side`; neutral, so ignored, with no
+faith or one of no side; the band no longer matters, `docs/design/prayer.md` §8.2, #2179 S5)
+and a creature's `Actor::nature`. Three
 hooks, one line each: `World::dwell` ends with `dwell_shrine` (the status through `afflict`, as
 a room's `status`; `World::dwelling_here` counts a level with a shrine, so `pass_time` and
 `settle_in` call it); `World::healing_rate_at` multiplies the room's pace by `shrine_pace`
@@ -595,7 +598,17 @@ its `alignment` names, `World::unanswered` (a cast's time, no mana, nothing lift
 `docs/dev/alignment.md`); then `spend_mana` and `Spent::Consecrate(until)`; `World::consecrate` keeps at it through
 `keep_at` with wait prices cut to end at `until` (as a rest); done, `consecrated` removes the room
 from `LevelState::rooms` or clears `pervading`, keeps only the risings still under a `rise`, says
-so, and `player_did(Deed::Consecrated)` (`[shift] consecrate`, 20). Interrupted: "You stop your
+so, and `player_did(Deed::Consecrated)` (`[shift] consecrate`, 20). Its second target
+(`docs/design/prayer.md` §8.1, #2179 S5): with neither, `rededicable` finds an old altar (a
+record of side neutral on the `altar` terrain) or any `spent_altar` on or beside the player
+(here, then `Dir::ALL`, as Pray's `prayer_altar`); a hallowed or unhallowed living altar is
+never one, nor anything for a player without a hallowed faith (Consecrate is the hallowed
+side's rite only; the wicked's, Defile, is a later one). Done, `rededicate` writes the
+record `Altar { side: good, faith: Some(theirs), home: false }`, the light
+`Content::altar_glow` of it, the terrain `altar` (`set_terrain`), says "The altar is the
+Mynster's now." (`classes.altar_consecrated`, role `faith`), and is `Deed::dedicated(Good)`
+(`dedicated_holy`; `[shift] dedicated_good` 20), not `consecrate`. An unholy
+room or level is lifted first; the altar on the next use. Interrupted: "You stop your
 prayer." (or who came into view), nothing lifted. The abilities menu greys it out without its
 mana (`Ability::unavailable`'s class branch: Consecrate's mana with a song's).
 

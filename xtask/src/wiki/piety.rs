@@ -25,6 +25,8 @@ pub(super) fn deed_words(deed: Deed) -> &'static str {
         Deed::QuestGood => "Finishing a quest that does good",
         Deed::QuestEvil => "Finishing a quest that does harm",
         Deed::Consecrated => "Consecrating an unholy place",
+        Deed::DedicatedHoly => "Giving an old altar to a goodly faith (Consecrate)",
+        Deed::DedicatedDark => "Giving an old altar to a wicked faith (Consecrate)",
         Deed::ConsumedCrystal => "Consuming a magic crystal",
         Deed::MadePeace => "Making peace (Parley)",
         Deed::PrayedHoly => "A stranger's prayer heard at a hallowed altar",

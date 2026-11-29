@@ -330,6 +330,11 @@ pub struct CircleInstance {
     pub glyph: Option<char>,
     /// A number of the actor's own (its id), for its glints' beats: two actors' never in step.
     pub seed: u32,
+    /// A halo of its own instead of a school's (`[r, g, b, strength]`, linear; strength 0:
+    /// none): about the glyph's ink only, never over it, with no glints and no lines. An
+    /// altar's, in its glow's colour (`ui/altar_halo.rs`), drawn about a map glyph the layer
+    /// lies over.
+    pub tint: Vec4,
 }
 
 impl CircleInstance {
@@ -367,7 +372,7 @@ pub struct Circles {
 
 impl Circles {
     pub fn push(&mut self, instance: CircleInstance) {
-        if instance.kinds.iter().any(Option::is_some) {
+        if instance.kinds.iter().any(Option::is_some) || instance.tint.w > 0.0 {
             self.instances.push(instance);
         }
     }
@@ -442,6 +447,9 @@ const ATTRIBUTE_INK: MeshVertexAttribute =
 /// ([`pack_glyph`]).
 const ATTRIBUTE_UNDER: MeshVertexAttribute =
     MeshVertexAttribute::new("CircleUnder", 0x5741_524c_0109, VertexFormat::Float32x4);
+/// The instance's own halo ([`CircleInstance::tint`]: `[r, g, b, strength]`).
+const ATTRIBUTE_TINT: MeshVertexAttribute =
+    MeshVertexAttribute::new("CircleTint", 0x5741_524c_010a, VertexFormat::Float32x4);
 /// The buffs' and the hexes' circle: each `[head, the old figure's head]` ([`pack`]).
 const ATTRIBUTE_RINGS: [MeshVertexAttribute; 2] = [
     MeshVertexAttribute::new("CircleInner", 0x5741_524c_0102, VertexFormat::Uint32x2),
@@ -490,6 +498,7 @@ impl Material2d for CircleMaterial {
             ATTRIBUTE_MOTION[1].at_shader_location(6),
             ATTRIBUTE_INK.at_shader_location(7),
             ATTRIBUTE_UNDER.at_shader_location(8),
+            ATTRIBUTE_TINT.at_shader_location(9),
         ])?;
         descriptor.vertex.buffers = vec![vertex_layout];
         Ok(())
@@ -700,6 +709,7 @@ fn circle_mesh(
         ink: Vec2::ZERO,
         glyph: None,
         seed: 0,
+        tint: Vec4::ZERO,
     };
     let instances = if instances.is_empty() {
         &[NONE][..]
@@ -714,6 +724,7 @@ fn circle_mesh(
     let mut inks: Vec<[f32; 4]> = Vec::with_capacity(v);
     let under = under(instances, h);
     let mut unders: Vec<[f32; 4]> = Vec::with_capacity(v);
+    let mut tints: Vec<[f32; 4]> = Vec::with_capacity(v);
     let mut rings: [Vec<[u32; 2]>; 2] = [Vec::with_capacity(v), Vec::with_capacity(v)];
     let mut motions: [Vec<[f32; 4]>; 2] = [Vec::with_capacity(v), Vec::with_capacity(v)];
     let mut indices = Vec::with_capacity(n * 6);
@@ -739,6 +750,7 @@ fn circle_mesh(
             shapes.push([h, c.keep, c.cell.x as f32, c.cell.y as f32]);
             inks.push([c.ink.x, c.ink.y, frame.time, motion]);
             unders.push(under);
+            tints.push(c.tint.to_array());
             for (k, kind) in kinds.iter().enumerate() {
                 rings[k].push(kind.0);
                 motions[k].push(kind.1);
@@ -757,6 +769,7 @@ fn circle_mesh(
     .with_inserted_attribute(ATTRIBUTE_SHAPE, shapes)
     .with_inserted_attribute(ATTRIBUTE_INK, inks)
     .with_inserted_attribute(ATTRIBUTE_UNDER, unders)
+    .with_inserted_attribute(ATTRIBUTE_TINT, tints)
     .with_inserted_attribute(ATTRIBUTE_RINGS[0], buff_rings)
     .with_inserted_attribute(ATTRIBUTE_RINGS[1], hex_rings)
     .with_inserted_attribute(ATTRIBUTE_MOTION[0], buff_motion)
@@ -883,6 +896,7 @@ mod tests {
             ink: Vec2::ZERO,
             glyph: None,
             seed: 0,
+            tint: Vec4::ZERO,
         };
         let one = settled(layout([(r(0, 0), false)]));
         let both = settled(layout([(r(0, 0), false), (r(1, 1), true)]));
@@ -955,6 +969,7 @@ mod tests {
             ink: Vec2::new(4.0, 7.0),
             glyph: Some('k'),
             seed: 0x1_beef,
+            tint: Vec4::ZERO,
         };
         let both = CircleInstance {
             kinds: settled(layout([(r(0, 0), false), (r(1, 1), true)])),
@@ -1030,6 +1045,7 @@ mod tests {
             ink: Vec2::ZERO,
             glyph: None,
             seed: 0,
+            tint: Vec4::ZERO,
         }
     }
 

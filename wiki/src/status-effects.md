@@ -186,7 +186,8 @@ that cannot cast closes in to fight hand to hand.
 
 ## Unwelcome
 
-A [shrine](special-rooms.md#room-shrine) of the other side from yours does not want you. While you
+A [shrine](special-rooms.md#room-shrine) of the other side from your
+[faith](character.md#choosing-a-faith)'s does not want you. While you
 stand in one, and for half a minute after you leave, you are **Unwelcome** ("You feel
 unwelcome."). Your [wounds heal](healing.md#how-fast-you-heal) at half the pace, and you are a little less
 likely to hit (−1 [to hit](combat.md#hitting)). Once it passes: "You no longer feel unwelcome."

@@ -111,6 +111,27 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
    it sheds no light (core has no rule about it; the status's own `light`, Lit's or a fire
    cloak's, is separate), and it is not in the content fingerprint.
 
+   **Altar halo** (#2194; `docs/design/prayer.md` §6.1): a living altar's glyph has the same
+   halo, in its glow light's colour, so its side (hallowed gold, old grey, unhallowed red) or its
+   church reads at a glance up close, where the cast light is drowned by the player's lantern and
+   the terrain's own `glow` blooms every altar gold alike. `ui/altar_halo.rs::emit` (after
+   `spell_glow::emit`) takes, when `Game` changes, `PerceptionView::altar_glows` (the altars in
+   sight with a record, each with `Content::altar_glow`: its church's light, else its kind's),
+   and each frame pushes a `CircleInstance` per altar with `tint` set: the light's hue at full
+   brightness (`tint`, linear) and the strength `ALTAR_HALO` (0.7 of a spell glow's). A tinted
+   instance has no kinds, no lines, and no glints. Its halo reaches farther than a spell glow's
+   (`circles.wesl::OWN_HALO_REACH`: the atlas's blur to the power 0.6, since `_` is a thin glyph
+   and its plain halo hardly shows) and lies at half strength over the glyph's own ink
+   (`OWN_HALO_CORE` 0.5: the layer lies over the map grid's glyph rather than under a free one;
+   cut out whole, the 2× atlas outline and the 1× map glyph part by a pixel and leave a dark
+   seam), and only over what the player sees (`show_at`). A **spent** altar, an altar
+   **without a record** (a prop: the water garden's, so the `water-garden` golden keeps its
+   look), and a **remembered** one have no halo (out of sight the glow is not seen; nothing fades
+   in or out). It does not pulse: the terrain's `pulse` stays the glyph's own. Not behind a
+   switch: it is information, like the spell glow's halo. Tests: `altar_halo.rs` (the hue),
+   `world/classes/consecrate_tests.rs` (`altar_glows` before and after Consecrate, none for a
+   spent or record-less altar).
+
    **The circle renderer** (`render/circles.rs`, `circles.wesl`), kept for a later use (a
    summoning circle): it draws, about an actor, the glyph's glow and glints and, with
    `Circles::lines` on (`CircleParams::lines` 1), a slowly turning circle of thin rings and a

@@ -195,17 +195,18 @@ where a dungeon favours or bans nothing. "Only" says where it can come at all.
   metal arms or armour you carry (see [Forges](altars-forges-springs.md#forges)). Only rooms of 9
   floor cells or more can be one.
 - **Shrine.** A squat stone shrine stands in the middle of the room. Like an altar it has
-  a side, but only **[good or evil](alignment.md)**, either as likely, and its stone's light
-  tells which: gold for good, red for evil. It cares only whether you are on its side (see
-  [Alignment](alignment.md)).
+  a side, but only good or evil, either as likely, and its stone's light
+  tells which: gold for good, red for evil. It cares only whether your
+  [faith](character.md#choosing-a-faith) is of its side: a goodly faith is of the good side, a
+  wicked one of the evil side. Your [alignment](alignment.md) does not matter.
   - Of its side, you [heal](healing.md#how-fast-you-heal) twice as fast inside ("You feel welcome here.").
   - Of the other side, you are [Unwelcome](status-list.md#status-unwelcome) (see
     [Status effects](status-effects.md)) for as long as you stay and half a minute after you
     leave. Wounds [heal](healing.md#how-fast-you-heal) at half the pace and your blows go a little astray
     ("Something here wants you gone.").
-  - A neutral character is ignored ("An old shrine. It ignores you.").
+  - With no faith, or a faith of neither side, you are ignored ("An old shrine. It ignores you.").
 
-  Creatures are treated the same way by their own side, so a good shrine is a poor place for an
+  Creatures are treated by their own nature, good, neutral, or evil, so a good shrine is a poor place for an
   orc to fight you. There is nothing to pray to. Only rooms of 9 floor cells or more can be one.
 - **Scriptorium.** Shelves of rotting scrolls stand in the middle of the room (shown as `≡`), and
   you may smell the dust and old vellum before you see it. Two to four [scrolls](scrolls.md) lie on

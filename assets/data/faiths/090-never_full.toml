@@ -16,7 +16,7 @@ stranger = "Something here sniffs at you, and wants you gone."
 # Hunger's sacrament: the thinking eaten, the craving's rows crossed, the profane meal. She is
 # never full, so her favour goes fast; she is slow to forget.
 [faith.piety]
-deeds = { eat_sapient = 3, eat_kin = 5, eat_profane = 25, craving_threshold = 12, craving_gift = 12, consecrate = -10 }
+deeds = { eat_sapient = 3, eat_kin = 5, eat_profane = 25, craving_threshold = 12, craving_gift = 12, consecrate = -10, dedicated_holy = -10 }
 wane = { favour = 4, anger = 1 }
 
 [faith.piety.words]
