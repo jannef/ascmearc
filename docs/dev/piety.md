@@ -2,9 +2,9 @@
 
 What the player's god thinks of them (#2181, slice P1 of `docs/design/piety.md` §11.1, re-banded
 by slice T1 of `docs/design/prayer-streamlined.md`, #2204): a hidden score per faith, moved by
-deeds only (no time passing, no drift back: the owner, 2026-11-29), read by prayer as a
-standing. The rules it implements are in spec/12-character.md ("Piety"); the player's
-explanation is `wiki/src/piety.md`. Prayer paying in piety and heresy are T2 and T4.
+deeds and by the price of an answered prayer (no time passing, no drift back: the owner,
+2026-11-29), read by prayer as a standing. The rules it implements are in spec/12-character.md ("Piety"); the player's
+explanation is `wiki/src/piety.md`. Heresy is T4.
 
 ## Modules
 
@@ -15,7 +15,7 @@ explanation is `wiki/src/piety.md`. Prayer paying in piety and heresy are T2 and
 | `content/faith.rs` | `FaithDef::piety` (`FaithPiety`: a faith file's `[faith.piety]`, its `deeds`, `kills`, and `words`, `PietyWords`) and `FaithDef::side` (the faith file's `side`, `docs/dev/faith.md`): whose base table it reads |
 | `content/class.rs` | `ClassDef::piety`: where the class's character's score with their own faith starts (plain data, not a drift target) |
 | `world/faith/piety.rs` | The rules: `World::please(deed)`, `please_kill(creature, deed)`, `piety_start(faith)`, `vow()`, `greet_dawn()` (the `dawn_sky` deed only), `piety_rows()` (dev); the free `standing_of` (the band of a score, what `World::standing` and `PerceptionView::own_standing` both read) and `pray_clause` |
-| `world/faith/standing.rs` | `World::standing(faith)`: `standing_of` over `Progress::piety`. Prayer reads it through `World::hearing` (`docs/dev/prayer.md` "Who answers") |
+| `world/faith/standing.rs` | `World::standing(faith)`: `standing_of` over `Progress::piety`. Prayer answers at `heard` or better (`Standing::answers`, `docs/dev/prayer.md` "Who answers") and pays its price through `World::pay_piety` |
 | `world/character/experience.rs` | `Progress::piety: BTreeMap<FaithId, Piety>`, saved and hashed, left out while empty |
 
 ## The rules
@@ -56,7 +56,7 @@ alignment's hooks (`docs/dev/alignment.md` "Hooks", which now also reach piety t
 | Deed | Hook |
 |---|---|
 | `quest_good`, `quest_evil` | `quest.rs::complete` → `World::quest_done(alignment)` (by sign; 0 is neither) |
-| `prayed_holy`, `prayed_dark` | `world/faith/altar.rs::pray_at_altar`: a stranger's prayer that fizzled or was answered at an altar that hears anyone (`Deed::prayed(side)`, by the altar's side) |
+| `prayed_holy`, `prayed_dark` | `world/faith/altar.rs::pray_at_altar`: a stranger's prayer that was answered at an altar that hears anyone (`Deed::prayed(side)`, by the altar's side) |
 | `dedicated_holy`, `dedicated_dark` | `world/classes/consecrate.rs::rededicate`: an old or spent altar given to the player's faith (`Deed::dedicated(side)`, by the faith's side; none for an unaligned one). Not `consecrate`, which the wicked base counts −5: a wicked faith is pleased by an altar given to its side (the base's 8 each way, −5 for the other side; the Mynster's `dedicated_holy = 10`, the Weaver's and the Never-Full's −10, as their `consecrate`) |
 | `stranger_prayed` | the same, at an altar named for a church: `World::please_faith(that church, deed)`, credited to its god, not the player's own (the Dark's `stranger_prayed = 3`) |
 | `eat_sapient` | `laws.rs::ate_flesh`, a corpse the Second Law counts |

@@ -684,3 +684,30 @@ fn piety_a_warrior_who_sins() {
     says(&block, &format!("worth {good} each"));
     says(&block, &format!("bring her to {}", score.value()));
 }
+
+#[test]
+fn prayer_a_priests_first_prayers() {
+    use ascmearc_core::content::Standing;
+    let content = content();
+    let block = example("prayer.md", "a priest's first prayers");
+    let rules = content.prayer().expect("prayer.toml");
+    let piety = content.piety().expect("piety.toml");
+    let start = content.class("priest").expect("the priest").piety;
+    let price = rules.price.at(start);
+    let after = start - price;
+    assert_eq!(piety.standing(after), Standing::Unheard);
+    let half = (price * i32::from(rules.place.own) + 99) / 100;
+    says(&block, &format!("starts at {start} piety"));
+    says(
+        &block,
+        &format!("costs {price}, so she stands at {}", signed(after)),
+    );
+    says(&block, "Unheard");
+    says(
+        &block,
+        &format!(
+            "would have cost {half}, leaving her at {}",
+            signed(start - half)
+        ),
+    );
+}

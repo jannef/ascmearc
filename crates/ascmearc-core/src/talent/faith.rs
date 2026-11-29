@@ -71,7 +71,8 @@ pub enum FaithEffect {
     /// unholy special room (or a whole level's unholy effect) for good (`world/classes/consecrate.rs`).
     Consecrate { mana: i32, time: String },
     /// Communion with the dark (the priest design §6.3, `world/faith/dark_face.rs`): standing in an
-    /// unholy place, its prayers add no strain and the place's status never touches it. A
+    /// unholy place, its prayers cost half (an altar of its side's share) and the place's status
+    /// never touches it. A
     /// band-gated passive: outside its talent's `alignment` it does nothing.
     Communion,
     /// The class active Sanctuary: `time` (a duration) of a kneeling rite, for `mana` mana,
@@ -87,13 +88,10 @@ pub enum FaithEffect {
     /// The priest's prayer, deepening everyone's Pray (`world/faith/pray.rs`; `data/prayer.toml`):
     /// a prayer talent of `tier` (1 to 5, its `title` for each face) or a use added between
     /// them; `uses` it may answer, `answers` problems a prayer (the largest held), `all` every
-    /// problem and every pool at once, `strain` what an attempt adds (the lowest held, the
-    /// laity's included, wins: the priest's Orison's 100 against the laity's 200).
+    /// problem and every pool at once.
     Prayer {
         #[serde(default)]
         tier: Option<u8>,
-        #[serde(default)]
-        strain: Option<u16>,
         #[serde(default)]
         title: Option<crate::content::Faced>,
         #[serde(default)]
@@ -150,7 +148,7 @@ pub struct FaithMods {
     pub retribution: Option<ResourceCost>,
     /// The active Consecrate, if it has it.
     pub consecrate: Option<Consecrate>,
-    /// Communion with the dark: in an unholy place its prayers add no strain and the place's
+    /// Communion with the dark: in an unholy place its prayers cost half and the place's
     /// status never touches it, within its talent's bands (`World::communes`).
     pub communion: bool,
     /// The active Sanctuary, if it has it.
@@ -251,7 +249,6 @@ impl FaithMods {
             FaithEffect::Communion => self.communion = true,
             FaithEffect::Prayer {
                 tier,
-                strain,
                 title,
                 uses,
                 answers,
@@ -264,10 +261,6 @@ impl FaithMods {
                 prayer.uses.extend(uses);
                 prayer.answers = prayer.answers.max(answers.unwrap_or(1));
                 prayer.all |= all;
-                prayer.strain = match (prayer.strain, strain) {
-                    (Some(a), Some(b)) => Some(a.min(b)),
-                    (a, b) => a.or(b),
-                };
                 if let Some(tier) = tier.filter(|&t| t > prayer.tier) {
                     prayer.tier = tier;
                     prayer.title = title;
@@ -287,8 +280,7 @@ impl FaithMods {
 
 /// A prayer held (`world/faith/pray.rs`): what the prayer talents sum to, and with the laity's
 /// what the player holds (`Actor::prayer`): the uses (their union), the answers a prayer gives
-/// (the largest; at least 1), every problem at once (any), the highest tier with its titles, and
-/// the strain an attempt adds (the lowest; `None`: the rules' own).
+/// (the largest; at least 1), every problem at once (any), and the highest tier with its titles.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Prayer {
     pub uses: std::collections::BTreeSet<crate::content::PrayerUse>,
@@ -296,7 +288,6 @@ pub struct Prayer {
     pub all: bool,
     pub tier: u8,
     pub title: Option<crate::content::Faced>,
-    pub strain: Option<u16>,
 }
 
 impl Prayer {

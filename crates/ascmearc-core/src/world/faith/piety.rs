@@ -8,6 +8,8 @@
 //!   (from `judge_kill`) add the deed's worth to the player's faith's score: its merged table
 //!   (`content/piety.rs`: the side's base and the faith's own), linearly, stopped at the ends of
 //!   the normal range ([`PietyRules::moved`]). A band crossed says its line as a note.
+//! - **Prayer**: an answered prayer pays its price ([`World::pay_piety`], `pray.rs`), the same
+//!   way.
 //! - **Nothing else moves it**: no time passing, no drift back toward the start (the owner,
 //!   2026-11-29). The dawn only counts as a deed: under the open sky, `dawn_sky`
 //!   ([`World::greet_dawn`], from `daily_stat_check`). No draw.
@@ -120,6 +122,18 @@ impl World {
             };
             table.worth(deed) + tagged + under
         });
+    }
+
+    /// The player's score with `faith` now (where it starts without an entry).
+    pub(super) fn piety_score(&self, faith: FaithId) -> i32 {
+        self.piety_of(faith).value()
+    }
+
+    /// An answered prayer's price (`world/faith/pray.rs`): `price` taken off the player's score
+    /// with `faith`, whole, below 0 too, stopped only at the end of the normal range. Nothing for
+    /// a faith that notices nothing.
+    pub(super) fn pay_piety(&mut self, faith: FaithId, price: i32) {
+        self.please_god(faith, |_| -price);
     }
 
     /// The player did `deed` to the god of `faith`, not their own (a stranger's prayer at its

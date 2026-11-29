@@ -1,7 +1,8 @@
 //! The one Pray (`world/faith/pray.rs`; the prayer design §4, §5, the priest design §6.1, §7):
 //! the laity's Bede, each of the priest's uses at its level, the priority order, the answers a
-//! tier gives, the refusals, the strain and its lock, the face by faith, the standing, the faiths
-//! that answer nothing, and saves and replays.
+//! tier gives, the refusals, the price in piety and the standing that gates it, the strain and
+//! its pace, the face by faith, the faiths that answer nothing, and saves and replays. The wrath
+//! a prayer that asks too much brings: `wrath_tests.rs`.
 
 use super::pray::Strain;
 use crate::ability::Ability;
@@ -10,13 +11,13 @@ use crate::alignment::Score;
 use crate::dump::{self, Layer};
 use crate::replay::Replay;
 use crate::test_support::draws;
-use crate::test_support::{CONTENT as BUILTIN, last, run, said};
+use crate::test_support::{CONTENT as BUILTIN, english_of, last, run, said};
 use crate::time::Duration;
 use crate::world::magic::caster_tests::{reach, world_with};
 use crate::world::*;
 
 /// A human priest of `level` (every score 14), Neutral, at full hit points and mana, Not
-/// hungry, and with no strain.
+/// hungry, with no strain, and devout (a piety of 1000: every prayer of a test is answered).
 fn priest(level: u8) -> World {
     let mut w = world_with(BUILTIN.clone(), "priest");
     if level > 1 {
@@ -27,6 +28,7 @@ fn priest(level: u8) -> World {
     me.alignment = Some(Score::new(0));
     me.hp = me.max_hp(&content);
     me.mana = me.max_mana(&content);
+    devout(&mut w, 1000);
     w
 }
 
@@ -61,9 +63,20 @@ fn hunger(w: &World) -> crate::hunger::Hunger {
     w.state.player().hunger(w.content()).expect("hungers")
 }
 
-/// The strain cleared, as if a long while had passed: the next prayer draws nothing.
+/// The strain cleared, as if a long while had passed: the next prayer asks nothing too much.
 fn rested(w: &mut World) {
     w.state.progress.prayer = None;
+}
+
+/// The player's piety with their own faith set to `value`.
+pub(super) fn devout(w: &mut World, value: i32) {
+    let faith = w.state.player().faith.expect("a faith");
+    (w.state.progress.piety).insert(faith, crate::piety::Piety::new(value));
+}
+
+/// The player's piety with their own faith now.
+pub(super) fn piety(w: &World) -> i32 {
+    w.piety_score(w.state.player().faith.expect("a faith"))
 }
 
 #[test]
@@ -89,9 +102,52 @@ fn the_priests_prayer_closes_wounds_for_a_casts_time() {
     );
     assert_eq!(w.state.turn, turn + 1, "one action");
     assert!(w.state.time > time, "it takes time");
-    assert_eq!(draws(&w), rng, "no strain yet: no draw");
-    let s = strain(&w).expect("strained");
-    assert_eq!((s.value, s.locked), (100, false));
+    assert_eq!(draws(&w), rng, "a prayer draws nothing");
+    assert_eq!(strain(&w).map(|s| s.value), Some(100));
+    // Paid for: the price is 50.
+    assert_eq!(piety(&w), 950);
+}
+
+#[test]
+fn a_prayer_is_answered_at_0_and_not_at_minus_1() {
+    for (from, answered) in [(0, true), (-1, false)] {
+        let mut w = priest(1);
+        devout(&mut w, from);
+        hurt(&mut w);
+        let rng = draws(&w);
+        run(&mut w, "pray");
+        assert_eq!(full_hp(&w), answered, "{from}");
+        assert_eq!(draws(&w), rng, "{from}: no draw either way");
+        match answered {
+            true => assert_eq!((piety(&w), strain(&w).map(|s| s.value)), (-50, Some(100))),
+            // Unheard: a cast's time, nothing taken, no strain.
+            false => assert_eq!((piety(&w), strain(&w)), (-1, None)),
+        }
+    }
+}
+
+#[test]
+fn the_price_is_50_at_0_and_at_1000_and_the_last_prayer_empties_the_purse() {
+    for from in [0, 1000] {
+        let mut w = priest(1);
+        devout(&mut w, from);
+        hurt(&mut w);
+        run(&mut w, "pray");
+        assert_eq!(piety(&w), from - 50, "{from}");
+    }
+    // A priest at the start of 20: one prayer answered, below 0, and the next unheard.
+    let mut w = priest(1);
+    devout(&mut w, 20);
+    hurt(&mut w);
+    run(&mut w, "pray");
+    assert!(full_hp(&w));
+    assert_eq!(piety(&w), -30);
+    hurt(&mut w);
+    rested(&mut w);
+    run(&mut w, "pray");
+    assert!(!full_hp(&w));
+    assert_eq!(last(&w), "You pray, but the Light does not know you.");
+    assert_eq!(piety(&w), -30, "an unheard prayer takes nothing");
 }
 
 #[test]
@@ -233,12 +289,18 @@ fn the_strain_passes_by_the_clock_however_it_is_cut() {
     let s = Strain {
         value: 180,
         at,
-        locked: false,
         pace: None,
     };
-    assert_eq!(s.now(rules, at + Duration::seconds(30 * 60 + 59)), 150);
-    assert_eq!(s.now(rules, at + Duration::seconds(180 * 60)), 0);
-    // A prayer half an hour after another finds 70, in one wait or in many.
+    // A point every 5 minutes.
+    assert_eq!(s.now(rules, at + Duration::seconds(30 * 60 + 299)), 174);
+    assert_eq!(s.now(rules, at + Duration::seconds(180 * 5 * 60)), 0);
+    // Swīge's pace, twice as fast.
+    let swift = Strain {
+        pace: Some(200),
+        ..s
+    };
+    assert_eq!(swift.now(rules, at + Duration::seconds(30 * 60)), 168);
+    // A prayer half an hour after another finds 94, in one wait or in many.
     let pray_after = |cuts: &str| {
         let mut w = priest(1);
         hurt(&mut w);
@@ -251,64 +313,47 @@ fn the_strain_passes_by_the_clock_however_it_is_cut() {
         pray_after("rest:30m"),
         pray_after("rest:10m rest:10m rest:10m")
     );
-    assert_eq!(pray_after("rest:30m"), 70);
+    assert_eq!(pray_after("rest:30m"), 94);
 }
 
 #[test]
-fn a_strained_prayer_fizzles_by_its_chance_and_locks() {
-    for strain_found in [100u16, 500] {
-        for seed in 0..12u64 {
-            let mut w = priest(1);
-            w.state.seed = seed;
-            hurt(&mut w);
-            let at = w.state.time;
-            w.state.progress.prayer = Some(Strain {
-                value: strain_found,
-                at,
-                locked: false,
-                pace: None,
-            });
-            let mut mirror = crate::test_support::peek(&w, "orison/fizzle/player");
-            let fizzles = mirror.below(100) < u32::from(strain_found) / 10;
-            let before = draws(&w);
-            run(&mut w, "pray");
-            assert_eq!(draws(&w), before + 1, "one draw");
-            let s = strain(&w).expect("strained");
-            assert_eq!(s.value, strain_found + 100);
-            assert_eq!((s.locked, !full_hp(&w)), (fizzles, fizzles));
-            if fizzles {
-                assert_eq!(last(&w), "You pray, but nothing answers.");
-            }
-        }
-    }
-}
-
-#[test]
-fn a_locked_prayer_fizzles_without_a_draw_until_the_strain_is_gone() {
+fn three_quick_prayers_are_answered_without_a_draw_and_then_the_god_is_tired() {
     let mut w = priest(1);
-    hurt(&mut w);
-    let at = w.state.time;
-    w.state.progress.prayer = Some(Strain {
-        value: 20,
-        at,
-        locked: true,
-        pace: None,
-    });
+    devout(&mut w, 1000);
     let rng = draws(&w);
-    run(&mut w, "pray");
-    assert_eq!(last(&w), "You pray, but nothing answers.");
-    assert_eq!(draws(&w), rng, "locked: no draw");
-    assert!(!full_hp(&w));
-    let s = strain(&w).expect("strained");
-    assert_eq!((s.value, s.locked), (120, true));
-    // Two hours later the strain has passed and the lock with it.
-    w.state.time += Duration::seconds(120 * 60);
-    let rng = draws(&w);
-    run(&mut w, "pray");
-    assert!(full_hp(&w), "answered");
-    assert_eq!(draws(&w), rng, "no strain: no draw");
-    assert_eq!(strain(&w).map(|s| s.locked), Some(false));
+    for n in 1..=3 {
+        hurt(&mut w);
+        run(&mut w, "pray");
+        assert!(full_hp(&w), "prayer {n} answered");
+        assert_eq!(piety(&w), 1000 - 50 * n);
+    }
+    assert_eq!(
+        draws(&w),
+        rng,
+        "asking no more than the god bears draws nothing"
+    );
+    assert_eq!(w.state.progress.wrath, 0);
+    // The god is tired now: the strain above 200, said in words on Pray.
+    let state = w.prayer_state().expect("held");
+    assert!(state.strain > 200 && state.tired, "{}", state.strain);
+    let tired = w
+        .perception()
+        .pray_tired()
+        .map(|m| english_of(w.content(), &m));
+    assert_eq!(
+        tired.as_deref(),
+        Some("Your god has heard much from you of late.")
+    );
+    let progress = dump::layer_rows(&w, Layer::Progress);
+    assert!(
+        (progress.iter()).any(|r| r.starts_with("prayer strain ") && r.contains("(tired)")),
+        "{progress:?}"
+    );
+    // Rested, it is not.
+    rested(&mut w);
+    assert!(w.perception().pray_tired().is_none());
 }
+
 /// The player's Pray row in the `abilities` dump.
 fn pray_row(w: &World) -> String {
     (dump::layer_rows(w, Layer::Abilities).into_iter())
@@ -351,6 +396,7 @@ fn the_faith_picks_the_face_and_its_titles() {
     // own).
     let mut w = priest(1);
     profess(&mut w, "dark");
+    devout(&mut w, 1000);
     w.player_mut().alignment = Some(Score::new(300));
     assert!(
         pray_row(&w).starts_with("Whisper (faith)"),
@@ -377,6 +423,7 @@ fn the_faith_picks_the_face_and_its_titles() {
     // A faith's own words: the Howl's.
     let mut w = priest(1);
     profess(&mut w, "howl");
+    devout(&mut w, 1000);
     hurt(&mut w);
     run(&mut w, "pray");
     let lines = said(&w);
@@ -421,6 +468,7 @@ fn a_god_that_does_not_hear_the_player_is_silent() {
 #[test]
 fn everyone_with_a_faith_prays_the_laitys_bede() {
     let mut w = world_with(BUILTIN.clone(), "warrior");
+    devout(&mut w, 1000);
     let content = w.content().clone();
     w.player_mut().alignment = Some(Score::new(0));
     w.player_mut().hp = w.state.player().max_hp(&content);
@@ -432,12 +480,13 @@ fn everyone_with_a_faith_prays_the_laitys_bede() {
     run(&mut w, "pray");
     assert_eq!(last(&w), "You have nothing to pray for.");
     assert_eq!(w.state.turn, turn);
-    // Hurt: the wounds close, at the laity's 200 strain.
+    // Hurt: the wounds close, at the same strain and price as a priest's.
     hurt(&mut w);
     run(&mut w, "pray");
     assert!(full_hp(&w));
     assert_eq!(last(&w), "Your wounds close.");
-    assert_eq!(strain(&w).map(|s| s.value), Some(200));
+    assert_eq!(strain(&w).map(|s| s.value), Some(100));
+    assert_eq!(piety(&w), 950);
     assert!(has(&w, "poisoned"));
 }
 
@@ -506,6 +555,8 @@ fn prayers_save_and_replay_the_same() {
         replay.push(&action, &w);
     }
     assert!(strain(&w).is_some());
+    // The first answered from the start of 20, the rest unheard.
+    assert_eq!(piety(&w), -30);
     let verified = Replay::from_json(&replay.to_json())
         .expect("json")
         .run(BUILTIN.clone())

@@ -1,6 +1,6 @@
 //! The dark face of the priest's prayer and Communion with the dark (`world/faith/dark_face.rs`; the
 //! priest design §6.2, §6.3): the plague and the poison passed to the nearest creature seen, a
-//! hex turned on its caster (not on one unseen), a hold's holder webbed, the brim; no strain in
+//! hex turned on its caster (not on one unseen), a hold's holder webbed, the brim; half the price in
 //! an unholy place and no Ebbing in a draining one, and nothing for the holy face.
 
 use crate::alignment::Score;
@@ -28,7 +28,7 @@ const EAST: Pos = Pos::new(18, 1);
 
 /// The fixture: [`HALL`], its east part a special room of effect `room` (if any), the player a
 /// priest with every prayer talent up to release, the hunger use, and Communion, Callous (the
-/// dark answers), with full hit points and some mana.
+/// dark answers), with full hit points and some mana, and devout (a piety of 1000).
 fn world(room: Option<&str>) -> World {
     let mut files = ContentFiles::builtin();
     let room = room.map_or_else(String::new, |effect| {
@@ -67,6 +67,9 @@ fn world(room: Option<&str>) -> World {
     me.hp = me.max_hp(&content);
     me.mana_base = 20;
     me.mana = 20;
+    let dark = content.faiths().id("dark").expect("the Dark");
+    // Devout: every prayer of a test is answered.
+    (w.state.progress.piety).insert(dark, crate::piety::Piety::new(1000));
     w
 }
 
@@ -212,26 +215,30 @@ fn the_dark_feeds_to_the_brim() {
 }
 
 #[test]
-fn communion_prays_free_in_an_unholy_place() {
+fn communion_prays_at_half_price_in_an_unholy_place() {
     let mut w = world(Some("cursed"));
     let player = w.state.player;
-    w.player_mut().hp = 1;
-    // Outside the room the strain is added.
-    run(&mut w, "pray");
+    // A prayer at a piety of 100, hurt, and what it took of the god's regard.
+    let paid = |w: &mut World| {
+        let faith = w.state.player().faith.expect("a faith");
+        (w.state.progress.piety).insert(faith, crate::piety::Piety::new(100));
+        w.player_mut().hp = 1;
+        run(w, "pray");
+        100 - w.piety_score(faith)
+    };
+    // Outside the room the whole price, and the strain.
+    assert_eq!(paid(&mut w), 50);
     assert_eq!(w.state.progress.prayer.map(|s| s.value), Some(100));
-    // Inside, none is.
+    // Inside, half the price, as at an altar of its side; the strain all the same.
     w.state.progress.prayer = None;
-    w.player_mut().hp = 1;
     w.state.actors.get_mut(&player).expect("player").pos = EAST;
-    run(&mut w, "pray");
+    assert_eq!(paid(&mut w), 25);
     assert!(said(&w, "Your wounds close, cold to the touch."));
-    assert_eq!(w.state.progress.prayer.map(|s| s.value), Some(0));
+    assert_eq!(w.state.progress.prayer.map(|s| s.value), Some(100));
     // A priest the holy powers answer has the talent, and it does nothing.
     w.state.progress.prayer = None;
     holy(&mut w);
-    w.player_mut().hp = 1;
-    run(&mut w, "pray");
-    assert_eq!(w.state.progress.prayer.map(|s| s.value), Some(100));
+    assert_eq!(paid(&mut w), 50);
 }
 
 #[test]
@@ -261,7 +268,7 @@ fn communion_asks_the_face_not_the_band() {
     let book = content.talents();
     let def = book.get(book.id("communion").expect("communion"));
     assert!(def.alignment.is_none(), "no band of its own");
-    // A Kind priest of the Dark communes, and prays free in the cursed room.
+    // A Kind priest of the Dark communes, and prays at half price in the cursed room.
     let mut w = world(Some("cursed"));
     let player = w.state.player;
     w.player_mut().alignment = Some(Score::new(300));
@@ -269,5 +276,5 @@ fn communion_asks_the_face_not_the_band() {
     w.state.actors.get_mut(&player).expect("player").pos = EAST;
     assert!(w.communes(player));
     run(&mut w, "pray");
-    assert_eq!(w.state.progress.prayer.map(|s| s.value), Some(0));
+    assert_eq!(w.piety_score(w.state.player().faith.expect("a faith")), 975);
 }

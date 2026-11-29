@@ -9,9 +9,9 @@ See also: [Prayer](prayer.md), the priest's prayer in full.
 You fight with mace and buckler and heal yourself. Your prayer,
 [the Orison](abilities.md#ability-pray) in the [abilities menu](abilities.md#the-abilities-menu)
 (`a`), costs no [mana](mana.md) and answers the worst thing that ails you: at first only your
-wounds, later [hunger, disease, poison, and more](prayer.md#what-it-answers). Pray too often and
-it fizzles (the [strain](prayer.md#strain)). Save your mana for [Mend](magic.md#spell-mend) and, from
-level 3, [Cure wounds](#talent-cure-wounds) and [Blessing](#talent-blessing).
+wounds, later [hunger, disease, poison, and more](prayer.md#what-it-answers). Every answer
+costs some of your god's regard (the [price](prayer.md#the-price)), and a god asked too often
+grows wrathful. Save your mana for [Mend](magic.md#spell-mend) and, from level 3, [Cure wounds](#talent-cure-wounds) and [Blessing](#talent-blessing).
 
 ## Levels
 
@@ -21,20 +21,19 @@ level 3, [Cure wounds](#talent-cure-wounds) and [Blessing](#talent-blessing).
 
 **The priest's prayer** (the [Orison](abilities.md#ability-pray), from level 1) is the prayer
 everyone with a faith has, made deeper. It costs no [mana](mana.md#spending-it) and takes the
-time of a spell, and your god hears you more readily than anyone else: each prayer adds half
-the [strain](prayer.md#strain) another's would. It answers the worst thing that ails you,
-as far as your prayers reach. At first that is only [wounds](prayer.md#prayer-wounds). As the
+time of a spell, and it costs the same [price](prayer.md#the-price) as anyone's. It answers
+the worst thing that ails you, as far as your prayers reach. At first that is only [wounds](prayer.md#prayer-wounds). As the
 levels come, it reaches [hunger](prayer.md#prayer-hunger), [disease](prayer.md#prayer-disease) and
 [poison](prayer.md#prayer-poison), [hexes and holds](prayer.md#prayer-release),
 [stat damage](prayer.md#prayer-restoration), and [mana](prayer.md#prayer-mana). At 40 a prayer
 brings two answers, and at 60 everything. All of it is on [Prayer](prayer.md).
 
-A hidden strain makes prayers too close together fizzle. A priest of a dark faith (the Dark, the
-Howl, the Weaver, and the rest; see [Choosing a faith](character.md#choosing-a-faith)) is
+Prayers too close together bring your god's wrath (the [strain](prayer.md#strain)). A priest
+of a dark faith (the Dark, the Howl, the Weaver, and the rest; see [Choosing a faith](character.md#choosing-a-faith)) is
 answered by the dark powers, with a twist: the sicknesses and poisons they cure pass to the
 nearest [creature](creatures.md) you see. A god you have displeased does not hear you: a priest
 who sins against their faith prays in silence (see [Who answers](prayer.md#who-answers)). See
-[Prayer](prayer.md) for every use, the names, the strain, and
+[Prayer](prayer.md) for every use, the names, the price, the strain, and
 [the dark powers' answers](prayer.md#the-dark-powers-answers).
 
 **[Consecrate](abilities.md#ability-consecrate)** is the priest's at level 9
@@ -48,7 +47,7 @@ Its dark twin is **[Communion with the dark](#talent-communion)** (the priest's 
 9). It works only for a priest of a dark faith. While you stand in a
 [cursed](special-rooms.md#room-cursed), [draining](special-rooms.md#room-draining), or
 [haunted](special-rooms.md#room-haunted) room, or on a level such a curse lies over, your prayers
-add no [strain](prayer.md#strain), and the place's drain
+cost half the price, as at an altar of your side, and the place's drain
 ([Ebbing](status-list.md#status-ebbing)) never touches you.
 
 The priest's **[Sanctuary](abilities.md#ability-sanctuary)** (level 50) costs 30

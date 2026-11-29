@@ -77,7 +77,7 @@ here, in its group.
 - [spells.md](spells.md): spell data, levels, costs, learning
 - [caster-styles.md](caster-styles.md): Sniper, Toucher, Battle caster, the Magic page
 - [resources.md](resources.md): alternative resources and ability costs
-- [prayer.md](prayer.md): the priest's prayer, its strain and fixes
+- [prayer.md](prayer.md): the prayer, its price, strain, divine wrath, and fixes
 - [stealing.md](stealing.md): the Steal ability and a caught thief
 
 ## Creatures and people

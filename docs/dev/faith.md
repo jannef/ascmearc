@@ -14,20 +14,20 @@ other face coldly ("Temples", S6).
 
 | Module | What it holds |
 |---|---|
-| `content/faith.rs` | `FaithId` (an index in path order, saved), `FaithDef` (`id`, `name`, `description`, `face: Option<Face>`, `side: Option<Alignment>`, `glow`, `altar_description`, `stranger`, `answers`, `listens`, `altar: Option<AltarStrain>`, `words`, `uses`, `piety`; `hears_anywhere`), `Faiths` (`list`, `get`, `id`, `is_empty`), `Stranger` (cold, hears, bane), `Listens` (anywhere, altar), `NeedsFace` (holy, any; `allows`); the loader (`Content::load_faiths`, then `resolve_faiths` once races and classes are in) and the reads `Content::faiths`, `faith`, `faiths_offered(race, class)`, `default_faith(race, class)`. A faith's face is the prayer's `Face` (`content/prayer.rs`), `None` for a faith with no face |
+| `content/faith.rs` | `FaithId` (an index in path order, saved), `FaithDef` (`id`, `name`, `description`, `face: Option<Face>`, `side: Option<Alignment>`, `glow`, `altar_description`, `stranger`, `answers`, `listens`, `words`, `uses`, `piety`; `hears_anywhere`), `Faiths` (`list`, `get`, `id`, `is_empty`), `Stranger` (cold, hears, bane), `Listens` (anywhere, altar), `NeedsFace` (holy, any; `allows`); the loader (`Content::load_faiths`, then `resolve_faiths` once races and classes are in) and the reads `Content::faiths`, `faith`, `faiths_offered(race, class)`, `default_faith(race, class)`. A faith's face is the prayer's `Face` (`content/prayer.rs`), `None` for a faith with no face |
 | `content/race.rs` | `RaceDef::faith` (the default) and `faiths` (the others open, in the race's order), resolved from `faith_spec`/`faiths_spec` |
 | `content/class.rs` | `ClassDef::needs_face`: a class file's `faith` (`"holy"` the paladin, `"any"` the priest) |
 | `character.rs` | `CharacterSpec::faith` (an id, `None`: the default), `with_faith`, `faith(content)` (the chosen one, else `default_faith`), `check` and `check_open` (an unknown faith; one not offered), `Start::faith` |
 | `world/turn/actor.rs` | `Actor::faith: Option<FaithId>`: set in `World::begin` from `Start::faith`; `None` for every creature; saved and hashed, left out while `None` |
 | `perception/truth.rs` | `PerceptionView::own_faith` (the player knows their faith) |
 | `content/lexicon.rs`, `content/data_line.rs` | `faith:<id>`, the name (a proper name with its own article, its label as written: "the Mynster"), and the lines of data `faith:<id>.description`, `faith:<id>.words.<field>`, and `faith:<id>.use.<use>` |
-| `content/altar.rs` | `Altar` (`side`, `faith`, `home`), `Altars` (`data/altars.toml`: `terrain`, `spent`, `weights`, `kind(side)`, `holds`), `AltarKind` (`name`, `description`, `glow`, `stranger`), `AltarWeights` (`pick`, `only`, `of`), `Relation` (home, own, stranger by custom, gamble), `side_id`; `Content::load_altars`, `altars`, `altar_glow`, `altar_phrase`, `altar_description`, `altar_relation(faith, altar)`, `altar_strain(faith, relation)`, `altar_face` |
+| `content/altar.rs` | `Altar` (`side`, `faith`, `home`), `Altars` (`data/altars.toml`: `terrain`, `spent`, `weights`, `kind(side)`, `holds`), `AltarKind` (`name`, `description`, `glow`, `stranger`), `AltarWeights` (`pick`, `only`, `of`), `Relation` (own, stranger by custom, gamble), `side_id`; `Content::load_altars`, `altars`, `altar_glow`, `altar_phrase`, `altar_description`, `altar_relation(faith, altar)`, `altar_price(relation)`, `altar_face` |
 | `content/level.rs` | a legend's `side`, `faith`, `home` (`parse_altar`) and a `[[room]]`'s `faith` on an altar room (`room_altar`): `LevelTemplate::altars`; the record's glow as a placed light |
 | `content/dungeon.rs` | a level's `altars` (weights) and `altar_faith`: `LevelPlan::altars`, `altar_faith` |
 | `content/validate.rs` | `check_altars`: every altar a non-test campaign's level or a vault places has a record |
 | `mapgen/special.rs`, `mapgen/minster.rs` | a generated altar's record (`generated_altar`, `lay_altar`), `Canvas::altars`, `altar_odds` |
 | `world/turn/level.rs` | `LevelState::altars` (saved and hashed, left out while empty), `altar_at`, `offer_at` (an altar with a record offers Pray) |
-| `world/faith/` | What play reads of it: `pray.rs` (`Actor::prayer_face`, `held_prayer`, the prayer, `Hearer`, `pray_to`), `altar.rs` (praying at an altar: `World::prayer_altar`, `pray_at_altar`, `living_refusal`), `standing.rs` (`World::standing`, `hearing`), `temple.rs` (`World::faith_scorns`), `dark_face.rs` (`docs/dev/prayer.md`), `piety.rs` (what its god thinks of the player, `please_faith`, `docs/dev/piety.md`) |
+| `world/faith/` | What play reads of it: `pray.rs` (`Actor::prayer_face`, `held_prayer`, the prayer, `Hearer`, `pray_to`), `altar.rs` (praying at an altar: `World::prayer_altar`, `pray_at_altar`, `living_refusal`), `standing.rs` (`World::standing`), `wrath.rs` (divine wrath, `docs/dev/prayer.md`), `temple.rs` (`World::faith_scorns`), `dark_face.rs` (`docs/dev/prayer.md`), `piety.rs` (what its god thinks of the player, `please_faith`, `docs/dev/piety.md`) |
 | `perception/truth.rs` (Pray) | `PerceptionView::prayer_altar` (the altar Pray prays at as the player sees it, and what a prayer there is), the menu's name, description, and greying of Pray by it |
 
 ## Data
@@ -112,20 +112,19 @@ a record, living or spent (`World::prayer_altar`); anywhere else it is the praye
 |---|---|---|
 | spent | the cell is `spent_altar` | refused, no time: "Whatever listened here has stopped." (`fixtures.altar_spent`) |
 | `Gamble` | the altar is old (`side` neutral) and the faith's side is not unaligned (no shipped faith's is) | the dead gods' gamble, open to anyone, faith or none: `world/fixtures/pray.rs` (`docs/dev/special-rooms.md` "Altars and prayer"); no lean, no deed |
-| `Home` | the faith's side is the altar's, the altar `home`, and named for the player's faith | the prayer (`World::pray_to`) to their own god in their faith's words and face, the standing asked, at `altar_strain(faith, Home)` percent of the strain (`prayer.toml` `[altar] home = 0`, a faith's own `altar` over it) |
-| `Own` | the faith's side is the altar's (named for another church of the side, or that church's home: still own) | the same at `own` (50) |
+| `Own` | the faith's side is the altar's (named for any church of the side, a church's `home` altar too: `Altar::home` reads only for the rite and temples) | the prayer (`World::pray_to`) to their own god in their faith's words and face, the standing asked, at `altar_price(Own)` percent of the price (`prayer.toml` `[place] own = 50`, rounded up) |
 | `Stranger(custom)` | any other altar (every one for a faith with no side) | by the named church's `stranger`, else the kind's (`data/altars.toml`: hallowed `cold`, unhallowed `hears`); an unnamed altar always `hears` a faith that `listens = "altar"` (the Big Ones) |
 
 Before any living altar's prayer: `living_refusal` (no faith, `Unavailable::Faithless`; a faith
 that `answers = false`, `Unanswered`; a status that blocks casting), then the free refusal with
 nothing among the uses held to answer (`World::prayer_problems` over `Actor::held_prayer`,
 which is `Actor::prayer` without its "heard anywhere" test, so the Big Ones hold the laity's
-Bede at an altar). A shunned standing (`Standing::Shunned`) turns `Home`/`Own` into
-`Stranger(Cold)`. The customs: **cold**, the altar's `stranger` line (the named church's
+Bede at an altar). A standing below `heard` is silence at `Own` as anywhere (`pray_to`'s
+gate). The customs: **cold**, the altar's `stranger` line (the named church's
 `[faith.words] stranger`, else the face's in `prayer.toml`), a cast's time, no strain;
 **hears**, `pray_to` with a `Hearer` of the altar's words and face (`altar_face`: hallowed holy,
-unhallowed dark, so the dark face's twists answer a Mynster sister there), no standing asked, at
-100 percent; once it fizzled or was answered, `Deed::prayed(side)` (`prayed_holy` /
+unhallowed dark, so the dark face's twists answer a Mynster sister there), no standing asked and no price (its strain and any wrath as anywhere); once it was
+answered, `Deed::prayed(side)` (`prayed_holy` /
 `prayed_dark`: alignment's `prayed_good` +5 / `prayed_evil` −10 and the player's own god's
 table) and, at a named altar, `World::please_faith(altar's faith, Deed::StrangerPrayed)` (the
 Dark's `stranger_prayed = 3`); **bane**, the `stranger` line, a cast's time, no strain, then
@@ -201,7 +200,7 @@ test `stats_show_the_players_scores_and_actors_show_everyones`. Altars: `content
 (the kinds and weights load, the legend's and the rooms' records and their refusals, a bare
 altar refused in a campaign), `mapgen/altar_tests.rs` (generated records by the weights, a
 dungeon's own weights and `altar_faith`), `world/faith/altar_tests.rs` (own and home by side in
-each faith's words, the strain percents, cold, hears and its deeds, `stranger_prayed`, bane's
+each faith's words, the half price, cold, hears and its deeds, `stranger_prayed`, bane's
 draw never great or bursting, the Frogs and the faithless refused at a living altar and
 gambling at an old one, the Big Ones, the standing at one's own altar, a spent altar, the
 menu's name), `world/fixtures/outcome_tests.rs` (the gamble: no lean, no deed, Pious changes

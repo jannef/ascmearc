@@ -270,6 +270,36 @@ pub(super) fn altar_outcomes(content: &Content) -> String {
     out
 }
 
+/// Every outcome of divine wrath (`data/outcomes/divine_wrath.toml`), by tier: its chance within
+/// its tier (the strain picks the tier, `prayer.toml`'s `[wrath]`), what it does exactly, and
+/// what it says.
+pub(super) fn divine_wrath(content: &Content) -> String {
+    let Some(table) = content.divine_wrath() else {
+        return "There is no divine wrath.\n".into();
+    };
+    let mut out = String::from(
+        "| Tier | Outcome | Chance in its tier | What it does | Message |\n\
+         |---|---|:---:|---|---|\n",
+    );
+    for tier in OutcomeTier::ALL {
+        let rows: Vec<&OutcomeDef> = (table.outcomes.iter()).filter(|o| o.tier == tier).collect();
+        let total: u32 = rows.iter().map(|o| o.weight).sum();
+        for o in rows {
+            let _ = writeln!(
+                out,
+                "| {} | <a id=\"wrath-{}\"></a>{} | {} | {} | {} |",
+                capital(tier.id()),
+                o.id.replace('_', "-"),
+                capital(&o.id.replace('_', " ")),
+                share(f64::from(o.weight) / f64::from(total.max(1))),
+                does(content, &o.effect),
+                lines(o),
+            );
+        }
+    }
+    out
+}
+
 /// How often a prayer at an old altar brings each tier, and what an altar gives over its
 /// prayers: the kinds' weights, the shares per prayer of nothing, minor, moderate, and great
 /// outcomes and of the altar exploding, and per altar the prayers it takes on average and the

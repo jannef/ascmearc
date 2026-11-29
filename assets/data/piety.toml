@@ -15,18 +15,18 @@
 normal = 1000
 
 # The bands, best first: exactly the seven standings. A score of 0 or more is answered (`heard`
-# starts at 0); prayer.toml's `[hearing]` has a row for each.
+# starts at 0; prayer.toml).
 [[band]]
 id = "chosen"
 from = 650
-description = "Your god holds you above all others: a prayer strains its patience less."
+description = "Your god holds you above all others: it answers your prayers."
 words = "Your god holds you above all others."
 rise = "You feel your god's gaze rest upon you."
 
 [[band]]
 id = "exalted"
 from = 350
-description = "Your god holds you high: a prayer strains its patience less."
+description = "Your god holds you high: it answers your prayers."
 words = "Your god holds you high."
 rise = "You feel your god lift you up."
 fall = "You feel your god's gaze move from you."
@@ -34,7 +34,7 @@ fall = "You feel your god's gaze move from you."
 [[band]]
 id = "blessed"
 from = 150
-description = "Your god is pleased with you: a prayer strains its patience less."
+description = "Your god is pleased with you: it answers your prayers."
 words = "Your god is pleased with you."
 rise = "You feel your god's blessing upon you."
 fall = "You feel your god's regard dim."
@@ -42,7 +42,7 @@ fall = "You feel your god's regard dim."
 [[band]]
 id = "favoured"
 from = 50
-description = "Your god hears you gladly: a prayer strains its patience less."
+description = "Your god hears you gladly: it answers your prayers."
 words = "Your god hears you gladly."
 rise = "You feel your god's regard warm."
 fall = "You feel your god's blessing thin."
@@ -50,7 +50,7 @@ fall = "You feel your god's blessing thin."
 [[band]]
 id = "heard"
 from = 0
-description = "Your god hears you: the plain case."
+description = "Your god hears you: it answers your prayers."
 words = "Your god hears you."
 rise = "You feel your god turn back toward you."
 fall = "You feel your god's regard cool."
@@ -58,7 +58,7 @@ fall = "You feel your god's regard cool."
 [[band]]
 id = "unheard"
 from = -250
-description = "Your god says nothing: a prayer takes its time and nothing answers."
+description = "Your god is silent: a prayer takes its time and nothing answers, and nothing is taken."
 words = "Your god is far from you."
 rise = "You feel your god's anger ease."
 fall = "You feel your god turn its face from you."
@@ -66,7 +66,7 @@ fall = "You feel your god turn its face from you."
 [[band]]
 id = "shunned"
 from = -100000
-description = "Your god has turned from you, a long way down: nothing answers a prayer."
+description = "Your god is silent, a long way down: nothing answers a prayer."
 words = "Your god has turned from you."
 fall = "You feel your god turn from you."
 

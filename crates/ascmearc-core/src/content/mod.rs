@@ -400,8 +400,8 @@ pub use pipe::PipeRules;
 pub use plural::Plurals;
 pub use potion::{Draught, Drink, Flask, Splash};
 pub use prayer::{
-    AltarStrain, Face, FaceWords, Faced, HearingRow, HearingRules, Laity, PrayerRules, PrayerUse,
-    Standing, UseDef,
+    DIVINE_WRATH, Face, FaceWords, Faced, Laity, PrayerPlace, PrayerRules, PrayerUse, Price,
+    Standing, UseDef, WrathTiers,
 };
 pub use profane::{GiftDef, GiftKind, GiftTier, ProfaneRolls, ProfaneTable};
 pub use purse::{PurseRow, Purses, RowCoins, RowPurse};
@@ -1243,6 +1243,7 @@ impl Content {
         // statuses, objects, damage types, and spell effects; then the rooms that offer them.
         content.outcomes = OutcomeTables::parse(files.table("outcomes"), &content)?;
         potion::check_gambles(&content)?;
+        prayer::check_wrath(&content)?;
         let lights = content.light_ids.clone();
         let outcomes = content.outcomes.clone();
         (content.room_effects).resolve_places(&outcomes, |name| lights.get(name).copied())?;

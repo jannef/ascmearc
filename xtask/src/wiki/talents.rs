@@ -681,12 +681,11 @@ fn prayer_use_text(content: &Content, id: PrayerUse) -> String {
     }
 }
 
-/// The priest's prayer effect in full: the tier's title, what it adds, its strain, and, for the
-/// first tier, the strain's numbers and the priority order.
+/// The priest's prayer effect in full: the tier's title, what it adds, and, for the first tier,
+/// the price, the strain's numbers, and the priority order.
 fn prayer_text(
     content: &Content,
     tier: Option<u8>,
-    strain: Option<u16>,
     title: Option<&Faced>,
     uses: &[PrayerUse],
     answers: Option<u8>,
@@ -714,16 +713,6 @@ fn prayer_text(
                 .into(),
         );
     }
-    if let Some(strain) = strain {
-        parts.push(format!(
-            "every attempt adds {strain} strain instead of the laity's {} (the lowest held \
-             counts)",
-            content
-                .prayer()
-                .and_then(|r| r.laity.as_ref())
-                .map_or(0, |l| l.strain)
-        ));
-    }
     if tier == Some(1)
         && let Some(rules) = content.prayer()
     {
@@ -731,13 +720,16 @@ fn prayer_text(
         parts.push(format!(
             "it deepens everyone's prayer (the time of a spell, no mana), which answers the \
              first problem the player has, in the order {}. The holy powers or the dark answer, \
-             by the face of the player's faith. A point of strain passes every {}; a prayer \
-             fizzles with a chance of {} % per 100 strain (at most 100 %), and a fizzle locks \
-             the prayer: every prayer fizzles until the strain has passed to 0. With nothing to \
-             answer it is refused, with no time or strain",
+             by the face of the player's faith. It is answered at a piety of 0 or more, and costs \
+             {} piety or {} % of it, whichever is more. Each adds {} strain, a point of which \
+             passes every {}; a prayer that finds more than {} brings divine wrath after its \
+             answer. With nothing to answer it is refused, with no time or price",
             order.join(", "),
+            rules.price.least,
+            rules.price.percent,
+            rules.strain,
             rules.decay,
-            rules.fizzle_per_100,
+            rules.patience,
         ));
     }
     parts.join("; ")

@@ -1,20 +1,23 @@
 # Lines of data: the prayer (`prayer:words.<face>.<field>`, `prayer:use.<id>.<face>`):
-# the prayer begun, fizzled, and refused, and each use answered, in the holy or the dark face's
+# the prayer begun and refused, the god silent, weary of being asked (its wrath), and tired (Pray's
+# clause), and each use answered, in the holy or the dark face's
 # words. The dark face's twist (a cure passed on, a hex sent back) is said as vaguely as English.
 
 [words.dark]
-fizzle = { text = "Pimeys on vaiti.", of = "cc8746" }
 nothing = { text = "Sinulla ei ole mitään pyydettävää pimeydeltä.", of = "e1a37c" }
 pray = { text = "Kuiskaat pimeydelle.", of = "56ddf8" }
 stranger = { text = "Jokin täällä huomaa sinut.", of = "2c11eb" }
 unheard = { text = "Pimeys ei tunne sinua.", of = "3bd2eb" }
+tired = { text = "Pimeys on kuullut sinulta paljon viime aikoina.", of = "7c9dab" }
+weary = { text = "Pimeys väsyy pyyntöihisi.", of = "cbb06f" }
 
 [words.holy]
-fizzle = { text = "Rukoilet, mutta mikään ei vastaa.", of = "b0352a" }
 nothing = { text = "Sinulla ei ole mitään, mitä rukoilla.", of = "bad2c6" }
 pray = { text = "Polvistut rukoilemaan.", of = "2934e5" }
 stranger = { text = "Mikään täällä ei tunne sinua.", of = "61fd1b" }
 unheard = { text = "Rukoilet, mutta mikään ei tunne sinua.", of = "d2d12c" }
+tired = { text = "Jumalasi on kuullut sinulta paljon viime aikoina.", of = "483fcf" }
+weary = { text = "Olet pyytänyt liikaa.", of = "bbdacc" }
 
 [use.disease]
 dark = { text = "Tauti jättää sinut ja löytää toisen.", of = "4b88cc" }

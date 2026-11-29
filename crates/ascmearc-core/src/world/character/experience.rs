@@ -60,6 +60,10 @@ pub struct Progress {
     /// The strain of the priest's prayers (`world/faith/pray.rs`), once they have prayed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) prayer: Option<crate::world::faith::pray::Strain>,
+    /// How many times divine wrath has been rolled in the run (`world/faith/wrath.rs`): the
+    /// count its draws are keyed by.
+    #[serde(default, skip_serializing_if = "is_zero_u32")]
+    pub(crate) wrath: u32,
     /// How often the player has broken each of the two laws (`world/character/laws.rs`).
     #[serde(default, skip_serializing_if = "super::laws::Broken::is_empty")]
     pub(crate) laws: super::laws::Broken,

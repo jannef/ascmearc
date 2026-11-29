@@ -51,20 +51,15 @@ stopped."). It costs nothing. A priest or a paladin can wake it for their own fa
 
 At an altar of your own kind you pray to your own god, in your faith's own words, as anywhere
 else (see [Prayer](prayer.md)). It takes the time of a spell, and the god answers what ails you
-as it always does. But the altar brings you nearer: the prayer adds only half its
-[strain](prayer.md#strain). A dwarf of the Spark and a sister of the Mynster kneel at the same
+as it always does. But the altar brings you nearer: the prayer costs only half its
+[price](prayer.md#the-price). A dwarf of the Spark and a sister of the Mynster kneel at the same
 hallowed altar, and each is heard by their own god.
 
-Two churches keep their own house: the Mynster in Cēaptūn and the Glimmering in Gimmwīc. At
-your own church's altar there, a prayer adds no strain at all. To the rest of its kind it is
-an altar like any other.
-
 Your [standing](piety.md#your-standing) still counts. A god that has gone silent is silent at
-its altars too. A god that has turned from you treats you as a stranger at all of them: its
-altars do not know you.
+its altars too, Shunned or Unheard alike.
 
-Praying at your own altar never spends it, and moves neither your
-[alignment](alignment.md#what-moves-you) nor your god.
+Praying at your own altar never spends it, and never moves your
+[alignment](alignment.md#what-moves-you).
 
 ### An altar of another kind
 

@@ -14,8 +14,8 @@ displease the Never-Full.
 
 ## Your standing
 
-Your standing is one of seven words. Your [prayers](prayer.md) read it: a god that is glad of
-you, Favoured or better, strains less at each prayer (see [Strain](prayer.md#strain)), and one
+Your standing is one of seven words. Your [prayers](prayer.md) read it: at Heard or better your
+god answers, and each answer costs some of your piety (see [The price](prayer.md#the-price)). One
 that has gone silent, Unheard or Shunned, does not hear you at all. Any score below 0 is silence.
 
 {{#include generated/piety-bands.md}}

@@ -1,7 +1,8 @@
-//! The prayer (`docs/dev/prayer.md`): the strain and the
-//! fizzle (the laity's and a priest's), the uses in their priority order with both faces' answers, the prayer's growth by the
-//! priest's levels with its titles, and the priest's rites beside it (Consecrate, Communion with
-//! the dark, Sanctuary). Every number here is hidden in the game.
+//! The prayer (`docs/dev/prayer.md`): the price in piety and the place's share, the strain and
+//! the god's patience, the wrath quick prayers bring, the uses in their priority order with both
+//! faces' answers, the prayer's growth by the priest's levels with its titles, and the priest's
+//! rites beside it (Consecrate, Communion with the dark, Sanctuary). Every number here is hidden
+//! in the game. The wrath's own table is `outcomes.rs::divine_wrath`.
 
 use super::util::time_words;
 use super::util::{Term, anchored, capital, link, ordinal};
@@ -10,122 +11,95 @@ use ascmearc_core::talent::FaithEffect;
 use ascmearc_core::time::Duration;
 use std::fmt::Write as _;
 
-/// The gaps between prayers the fizzle table measures, in seconds (with the gap that lets one
-/// prayer's strain pass whole, added from the data).
-const GAPS: [u64; 4] = [60, 10 * 60, 30 * 60, 60 * 60];
-/// The prayers of a run the fizzle table measures (the first never fizzles: no strain yet).
-const NTH: [usize; 4] = [2, 3, 5, 10];
+/// The quick prayers the wrath table follows: one after another, no time between.
+const IN_A_ROW: usize = 7;
 
-/// The strain an attempt adds for the laity (`[laity]`, the file's own strain without it) and for
-/// a priest (the lowest a prayer talent says; `None` if none says one).
-fn strains(content: &Content, rules: &PrayerRules) -> (u16, Option<u16>) {
-    let laity = rules.laity.as_ref().map_or(rules.strain, |l| l.strain);
-    let talents = (content.talents().iter())
-        .flat_map(|(_, def)| &def.effects)
-        .filter_map(|e| match e {
-            TalentEffect::Faith(FaithEffect::Prayer { strain, .. }) => *strain,
-            _ => None,
-        })
-        .min();
-    (laity, talents.map(|t| t.min(laity)))
+/// The price of a prayer: what it takes of your god's regard, where, and when it is answered.
+pub(super) fn prayer_price(content: &Content) -> String {
+    let Some(rules) = content.prayer() else {
+        return "There is no prayer.\n".into();
+    };
+    let price = rules.price;
+    let own = rules.place.own;
+    let mut out = String::from("| | |\n|---|---|\n");
+    let _ = writeln!(
+        out,
+        "| The price of an answered prayer | {} [piety](piety.md#your-standing), or {} % of your piety as the prayer finds it, whichever is more (rounded down) |",
+        price.least, price.percent
+    );
+    if let Some(normal) = content.piety().map(|p| p.normal) {
+        let _ = writeln!(
+            out,
+            "| Within the usual range (−{normal} to {normal}) | {} at any piety from 0 to {normal} |",
+            price.at(normal).max(price.at(0))
+        );
+    }
+    let _ = writeln!(
+        out,
+        "| At a living [altar](altars-forges-springs.md#praying-at-an-altar) of your side | {own} % of the price, rounded up: {} |",
+        (i64::from(price.at(0)) * i64::from(own) + 99) / 100
+    );
+    out.push_str(
+        "| In an unholy place, for a priest who [communes with the dark](class-priest.md#talent-communion) | the same as at an altar of your side |\n\
+         | When a prayer is answered | at a piety of 0 or more (Heard or better); the price is taken whole, even below 0 |\n\
+         | Below 0 (Unheard, Shunned) | not heard: the prayer takes its time, answers nothing, and takes nothing |\n\
+         | Nothing to answer | refused: no time, nothing taken |\n",
+    );
+    out
 }
 
-/// The strain's numbers: what a prayer adds, for the laity and a priest, how fast it passes, and
-/// the fizzle.
+/// The strain's numbers: what a prayer adds, how fast it passes, and the god's patience.
 pub(super) fn prayer_strain(content: &Content) -> String {
     let Some(rules) = content.prayer() else {
         return "There is no prayer.\n".into();
     };
-    let (laity, priest) = strains(content, rules);
     let mut out = String::from("| | |\n|---|---|\n");
     let _ = writeln!(
         out,
-        "| Strain a prayer adds | {laity}, answered or fizzled alike |"
+        "| Strain a prayer adds | {}, every answered prayer, for everyone, anywhere |",
+        rules.strain
     );
-    if let Some(priest) = priest {
-        let _ = writeln!(
-            out,
-            "| Strain a priest's prayer adds | {priest}, from the [Orison](class-priest.md#talent-orison) at level 1 (none in an unholy place for a priest who [communes with the dark](class-priest.md#talent-communion)) |"
-        );
-    }
-    let gone = |strain: u16| time_words(rules.decay * u64::from(strain));
-    let _ = write!(
+    let _ = writeln!(
         out,
-        "| Strain that passes | 1 point every {}: one prayer's is gone after {}",
+        "| Strain that passes | 1 point every {}: one prayer's is gone after {} |",
         every(rules.decay),
-        gone(laity)
+        time_words(rules.decay * u64::from(rules.strain))
     );
-    match priest {
-        Some(priest) => {
-            let _ = writeln!(out, ", a priest's after {} |", gone(priest));
-        }
-        None => out.push_str(" |\n"),
+    let _ = writeln!(
+        out,
+        "| The god's patience | {}: a prayer that finds more strain than this asks too much. It is answered at its usual price, adds its strain, and then [divine wrath](#divine-wrath) falls on you |",
+        rules.patience
+    );
+    out.push_str("| An unheard prayer | adds no strain, and brings no wrath |\n");
+    out
+}
+
+/// What praying again and again with no time between brings: the strain each prayer finds, and
+/// the wrath (its tier by the strain after the prayer) once it is above the patience.
+pub(super) fn prayer_wrath(content: &Content) -> String {
+    let Some(rules) = content.prayer() else {
+        return "There is no prayer.\n".into();
+    };
+    let mut out = String::from(
+        "| Prayer | Strain it finds | Strain after | Wrath |\n|---|:---:|:---:|---|\n",
+    );
+    for n in 1..=IN_A_ROW {
+        let found = u16::try_from(n - 1).unwrap_or(u16::MAX) * rules.strain;
+        let after = found + rules.strain;
+        let wrath = match rules.asks_too_much(found) {
+            true => capital(rules.wrath.tier(after).id()),
+            false => "none".into(),
+        };
+        let _ = writeln!(out, "| {} | {found} | {after} | {wrath} |", ordinal(n));
     }
     let _ = writeln!(
         out,
-        "| Chance a prayer fizzles | {} % for every 100 strain it finds (at most 100 %) |",
-        rules.fizzle_per_100
-    );
-    out.push_str(
-        "| After a fizzle | every prayer fizzles, with no chance drawn, until the strain has passed to 0 |\n\
-         | A god that scorns you | does not hear: the prayer takes its time, answers nothing, and adds no strain |\n\
-         | Nothing to answer | refused: no time, no strain |\n",
+        "\nThe tier: minor up to {} strain after the prayer, moderate from {}, great from {}.",
+        rules.wrath.moderate - 1,
+        rules.wrath.moderate,
+        rules.wrath.great
     );
     out
-}
-
-/// The chance a priest's prayer fizzles when they pray again and again with the same gap
-/// between, none of the earlier ones having fizzled (a fizzle locks the prayer).
-pub(super) fn prayer_fizzle(content: &Content) -> String {
-    let Some(rules) = content.prayer() else {
-        return "There is no prayer.\n".into();
-    };
-    match strains(content, rules) {
-        (_, Some(priest)) => fizzle_table(rules, priest),
-        (laity, None) => fizzle_table(rules, laity),
-    }
-}
-
-/// The same for the laity's prayer.
-pub(super) fn prayer_fizzle_laity(content: &Content) -> String {
-    let Some(rules) = content.prayer() else {
-        return "There is no prayer.\n".into();
-    };
-    fizzle_table(rules, strains(content, rules).0)
-}
-
-/// The fizzle table for prayers that each add `strain`.
-fn fizzle_table(rules: &PrayerRules, strain: u16) -> String {
-    let whole = (rules.decay * u64::from(strain)).as_seconds();
-    let mut gaps: Vec<u64> = GAPS.iter().copied().filter(|&g| g < whole).collect();
-    gaps.push(whole);
-    let mut out = String::from("| Praying every |");
-    for n in NTH {
-        let _ = write!(out, " {} prayer |", ordinal(n));
-    }
-    out.push_str("\n|---|");
-    out.push_str(&":---:|".repeat(NTH.len()));
-    out.push('\n');
-    for gap in gaps {
-        let _ = write!(out, "| {} |", time_words(Duration::seconds(gap)));
-        for n in NTH {
-            let found = found(rules, strain, gap, n);
-            let _ = write!(out, " {} % |", rules.fizzle_chance(found));
-        }
-        out.push('\n');
-    }
-    out
-}
-
-/// The strain the `n`th prayer finds, each adding `strain`, each `gap` seconds after the one
-/// before.
-fn found(rules: &PrayerRules, strain: u16, gap: u64, n: usize) -> u16 {
-    let passed = gap / rules.decay.as_seconds().max(1);
-    let mut found: u64 = 0;
-    for _ in 1..n {
-        found = (found + u64::from(strain)).saturating_sub(passed);
-    }
-    u16::try_from(found).unwrap_or(u16::MAX)
 }
 
 /// The uses in the priority order: what ails the priest, how each face answers, in its words,
@@ -361,7 +335,7 @@ pub(super) fn prayer_rites(content: &Content) -> String {
                     ),
                     TalentEffect::Faith(FaithEffect::Communion) => (
                         super::talents::talent_link(content, &def.id, &def.name),
-                        "a passive: standing in a [cursed](special-rooms.md#room-cursed), [draining](special-rooms.md#room-draining), or [haunted](special-rooms.md#room-haunted) room, or on a level such a curse lies over, your prayers add no strain and the place's [Ebbing](status-list.md#status-ebbing) never touches you; only while the dark powers answer you".into(),
+                        "a passive: standing in a [cursed](special-rooms.md#room-cursed), [draining](special-rooms.md#room-draining), or [haunted](special-rooms.md#room-haunted) room, or on a level such a curse lies over, your prayers cost half the price, as at an altar of your side, and the place's [Ebbing](status-list.md#status-ebbing) never touches you; only while the dark powers answer you".into(),
                     ),
                     TalentEffect::Faith(FaithEffect::Sanctuary {
                         mana,
