@@ -1,11 +1,15 @@
 //! Loading terrain, lights, sight, and dungeon branches.
 
+use super::terrain::{Pieces, PiecesSpec};
 use super::{
     Breakable, Burn, Content, ContentError, ContentFiles, CreatureId, DungeonDef, Landscape,
     LightId, LightPreset, TerrainDef, TerrainId, VisionProfile, campaign, danger, dungeon,
     duplicate_id, level, load_table, terrain, validate::check_effects,
 };
 use crate::noise::MAX_LOUDNESS;
+
+/// A door's `pieces` as its file wrote them: its terrain, the file, and the table.
+pub(super) type PendingPieces = (TerrainId, String, PiecesSpec);
 use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::collections::BTreeSet;
@@ -13,8 +17,12 @@ use std::collections::BTreeSet;
 impl Content {
     /// Terrain (required): a file per terrain type in `data/terrain/`, in path order
     /// (`NNN-<id>.toml`: the number keeps their order, and their ids are indices in it). An error
-    /// about one type names its file, one about the whole set the directory.
-    pub(super) fn load_terrain(&mut self, files: &ContentFiles) -> Result<(), ContentError> {
+    /// about one type names its file, one about the whole set the directory. Returns the doors'
+    /// `pieces`, which name materials: [`Content::resolve_pieces`] reads them once those load.
+    pub(super) fn load_terrain(
+        &mut self,
+        files: &ContentFiles,
+    ) -> Result<Vec<PendingPieces>, ContentError> {
         let path = "data/terrain/";
         let err = |m: String| ContentError::new(path, m);
         let specs = load_table(files, "terrain", |f: TerrainFile| f.terrain)?;
@@ -88,10 +96,9 @@ impl Content {
                 landscape: spec.landscape,
                 opens_to: resolve(file, &spec.opens_to)?,
                 closes_to: resolve(file, &spec.closes_to)?,
-                kicked_in: match (resolve(file, &spec.breaks_to)?, spec.sturdiness) {
-                    (Some(to), Some(sturdiness)) => Some((to, sturdiness)),
-                    _ => None,
-                },
+                kicked_in: spec.sturdiness.filter(|_| spec.opens_to.is_some()),
+                // Filled in after the materials load (`resolve_pieces`).
+                pieces: None,
                 chest: spec.chest,
                 statue: spec.sturdiness.filter(|_| spec.statue),
                 grave: spec.grave,
@@ -152,6 +159,7 @@ impl Content {
         ground_features(&specs, &mut defs)?;
         check_chests(&defs).map_err(err)?;
         check_burning(&defs).map_err(err)?;
+        check_door_ground(&defs).map_err(err)?;
         super::burial::check_terrain(&defs).map_err(err)?;
         if let Some(def) = (defs.iter()).find(|d| {
             d.works_as
@@ -212,6 +220,45 @@ impl Content {
         }
         self.terrain = defs;
         self.ice = ice;
+        Ok(specs
+            .iter()
+            .enumerate()
+            .filter_map(|(i, (file, spec))| {
+                let pieces = spec.pieces.clone()?;
+                Some((TerrainId(i as u16), file.to_string(), pieces))
+            })
+            .collect())
+    }
+
+    /// The doors' `pieces` (from [`Content::load_terrain`]), after the materials and the stock:
+    /// each names a material a piece can be made of (one with a group), and a count that can
+    /// come to more than none.
+    pub(super) fn resolve_pieces(
+        &mut self,
+        pending: Vec<PendingPieces>,
+    ) -> Result<(), ContentError> {
+        for (id, file, spec) in pending {
+            let err = |m: &str| {
+                let terrain = &self.terrain(id).id;
+                ContentError::new(&file, format!("terrain `{terrain}`: `pieces`: {m}"))
+            };
+            let material = self
+                .material_id(&spec.material)
+                .ok_or_else(|| err(&format!("unknown material `{}`", spec.material)))?;
+            if crate::piece::make(self, material, 1).is_none() {
+                return Err(err(&format!(
+                    "no piece is made of `{}` (a material with a group)",
+                    spec.material
+                )));
+            }
+            if spec.count.max() < 1 {
+                return Err(err("its `count` never comes to a piece"));
+            }
+            self.terrain[usize::from(id.0)].pieces = Some(Pieces {
+                material,
+                count: spec.count,
+            });
+        }
         Ok(())
     }
 
@@ -544,13 +591,30 @@ fn check_burning(defs: &[TerrainDef]) -> Result<(), String> {
             Some(format!("`{}` must be walkable just when it is", burning.id))
         } else if let Some(leaves) = leaves.filter(|l| def.walkable && !l.walkable) {
             Some(format!("`{}` must be walkable, as it is", leaves.id))
-        } else if leaves.is_none() && def.ground.is_none() {
+        } else if leaves.is_none() && def.ground.is_none() && !def.is_door() {
             Some("without `leaves` it burns away to its ground: it needs a `ground`".into())
         } else {
             None
         };
         if let Some(wrong) = wrong {
             return Err(format!("terrain `{}`: `burn`: {wrong}", def.id));
+        }
+    }
+    Ok(())
+}
+
+/// A closed door that breaks or burns away leaves the ground it stood on, so it has one to
+/// leave where its cell and level name none: the `ground` of the open door it opens to.
+fn check_door_ground(defs: &[TerrainDef]) -> Result<(), String> {
+    for def in defs.iter().filter(|d| d.is_closed_door()) {
+        let open = (def.opens_to).and_then(|t| defs[usize::from(t.0)].ground);
+        let leaves = def.burn.is_some_and(|b| b.leaves.is_some());
+        if open.is_none() && (def.kicked_in.is_some() || (def.burn.is_some() && !leaves)) {
+            return Err(format!(
+                "terrain `{}`: it breaks or burns away to the ground it stood on, so the door it \
+                 opens to needs a `ground`",
+                def.id
+            ));
         }
     }
     Ok(())
@@ -584,25 +648,28 @@ fn check_terrain_ice(spec: &terrain::TerrainSpec) -> Result<(), String> {
     Ok(())
 }
 
-/// Checks a terrain type's kicking fields: only a closed door breaks, and
-/// `breaks_to` and `sturdiness` go together; a statue has a `sturdiness`
-/// of its own, and no `breaks_to` or `chest` the kick or the chest code would read instead.
+/// Checks a terrain type's kicking fields: only a closed door breaks (its `sturdiness`), and
+/// only a door that breaks leaves `pieces`; a statue has a `sturdiness` of its own, and no
+/// `pieces`, `opens_to`, or `chest` the kick or the chest code would read instead.
 fn check_kicking(spec: &terrain::TerrainSpec) -> Result<(), String> {
     if spec.statue {
-        return if spec.sturdiness.is_some() && spec.breaks_to.is_none() && spec.chest.is_none() {
+        return if spec.sturdiness.is_some()
+            && spec.pieces.is_none()
+            && spec.opens_to.is_none()
+            && spec.chest.is_none()
+        {
             Ok(())
         } else {
-            Err("a `statue` has a `sturdiness`, and no `breaks_to` or `chest`".into())
+            Err("a `statue` has a `sturdiness`, and no `pieces`, `opens_to`, or `chest`".into())
         };
     }
-    match (&spec.breaks_to, spec.sturdiness) {
-        (None, None) => Ok(()),
-        (Some(_), Some(_)) if spec.opens_to.is_none() => {
-            Err("only closed doors (`opens_to`) break when kicked".into())
-        }
-        (Some(_), Some(_)) => Ok(()),
-        _ => Err("`breaks_to` and `sturdiness` go together".into()),
+    if spec.sturdiness.is_some() && spec.opens_to.is_none() {
+        return Err("only closed doors (`opens_to`) break when kicked".into());
     }
+    if spec.pieces.is_some() && spec.sturdiness.is_none() {
+        return Err("only a door that breaks (`sturdiness`) leaves `pieces`".into());
+    }
+    Ok(())
 }
 
 /// The chest terrains: at most one each of shut, open, and smashed (the code

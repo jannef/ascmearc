@@ -11,7 +11,7 @@
 //! - **The kick burns**: every kick adds the power's `kick` rider (2d6 fire; `Actor::kick`),
 //!   and a closed door the player kicks catches fire ([`World::kick_alight`]) as burnable
 //!   terrain catches (`fire.rs`): alight, it burns rather than breaks (its break is still
-//!   rolled, so the kick draws as ever), and burnt out it is the broken door fire leaves.
+//!   rolled, so the kick draws as ever), and burnt out it is the ground the door stood on.
 //! - **The trail**: every cell its wearer steps off (`after_tread`, the player and a creature
 //!   alike) is left a weak fire, a fire zone of the power's `trail` harm for its `turns`, laid by
 //!   the wearer ([`World::lay_cells`]: so it sears, chars, and lights what burns there, and

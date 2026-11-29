@@ -1087,7 +1087,7 @@ What every spell of a damage type does beyond its damage (the design:
 - **Determinism**: one `below(100)` per living creature harmed, only for a `chance` below 100,
   in `spell_lands`' order; before those, one per creature harmed with someone to arc to, past the
   certain jumps and below a chance of 100, in the order struck; the rest draw nothing. **Saves**: nothing new: a status is data, a fire
-  is `LevelState::fires`, a broken door terrain.
+  is `LevelState::fires`, a broken door its ground and its pieces.
 - **Tests**: `world/magic/spell_type_tests.rs` (the draw by seed, the fire-immune, the light, water, the
   numbing on hit and miss, cold ending Burning, a ray's one cell, a burst by its type, a spell's
   own field, the fire left and doused, a place's burst reading nothing, the rider hook, the words,

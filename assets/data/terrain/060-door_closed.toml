@@ -10,9 +10,10 @@ opens_to = "door_open"
 # It creaks open, and muffles what goes on behind it.
 toggle_noise = 60
 muffle = 30
-# Kicked in (`K`), it breaks with a chance of the kicker's Strength in 30.
-breaks_to = "door_broken"
+# Kicked in (`k`), it breaks with a chance of the kicker's Strength in 30: the door is gone, its
+# doorway the floor it stood on, and 1 to 3 of its planks lie there, wood billets to work.
 sturdiness = 30
+pieces = { material = "wood", count = "1d3" }
 
 # Dust shaken loose when the door swings.
 [[terrain.particles]]
@@ -28,8 +29,22 @@ area = [0.35, 0.4]
 scale = 0.7
 fade = 0.6
 
+# Splinters fly when it breaks.
+[[terrain.particles]]
+on = "break"
+glyphs = "'`,."
+colors = ["#a87a48", "#4a3018"]
+count = 5
+life = 0.5
+velocity = [0.0, -0.3]
+spread = [1.4, 0.6]
+gravity = 1.2
+area = [0.3, 0.35]
+scale = 0.7
+fade = 0.5
+
+# Burnt out, it is gone to the floor it stood on: fire leaves no wood to work.
 [terrain.burn]
 burns = 90
 spreads = 30
-leaves = "door_broken"
 burning = "burning_wood"

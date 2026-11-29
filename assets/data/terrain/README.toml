@@ -11,13 +11,16 @@
 # walkable and transparent, and no feature, door, stairs, or light itself; docs/dev/rendering.md
 # "Features and their ground"), walkable (default true), transparent (default true), move_cost (what a step onto it costs, in percent of a normal step,
 # the `step` cost in actions.toml; default 100; local levels only), opens_to / closes_to (doors),
-# breaks_to and sturdiness (closed doors: a kick breaks the door into this
-# terrain with a chance of the kicker's Strength score in its sturdiness; both or
-# neither), chest ("shut", "open", or "smashed": a chest's terrain, one terrain
+# sturdiness (closed doors: a kick breaks the door with a chance of the kicker's Strength
+# score in it, and the broken door is gone: its cell is the ground it stood on, docs/dev/doors.md),
+# pieces (a closed door with a sturdiness: what it leaves on its cell when it breaks,
+# `{ material, count }`, `count` dice of pieces of the material's stock, objects/piece.toml: a
+# material with a group; none when it rolls 0), chest ("shut", "open", or "smashed": a chest's terrain, one terrain
 # each; a shut one is not walkable, open and smashed ones are; its band, chests.toml, names and
 # colours it), statue (true: the statue a stoned creature leaves, at
 # most one terrain, with a `sturdiness` a kick breaks it against, as a door's, and no
-# `breaks_to` or `chest`; the data's is not walkable but transparent, and breaks with `hardness`),
+# `pieces`, `opens_to`, or `chest`; the data's is not walkable but transparent, and breaks with
+# `hardness`),
 # grave (true: a grave whose inscription look mode reads), burial (a place for
 # one of the run's dead: the grave terrain it becomes when one is laid there, the same in every
 # rule, checked at load; docs/dev/graves.md), stairs ("up"/"down"),
@@ -76,7 +79,8 @@
 # above the cell), and [[terrain.particles]] emitters:
 #   on        "ambient" (default; `rate` per second while in view), "step" (a burst of `count` when
 #             a creature is seen stepping in), "toggle" (a burst when a cell is seen turning into
-#             this terrain: a door opening or closing, a wall giving way), or "obstacle" (running
+#             this terrain: a door opening or closing, a wall giving way), "break" (a burst when
+#             a closed door of this terrain is seen breaking: its splinters), or "obstacle" (running
 #             water only: `rate` per second
 #             where the flow runs into anything but running water; turned with the flow, so `y`
 #             points downstream)

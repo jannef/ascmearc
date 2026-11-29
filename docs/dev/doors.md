@@ -17,7 +17,7 @@ attack speed change its time), said with `Words::kick`). A kick at a door is no 
 (`price_of`: the plain `kick`); the player's athletics (`skills::Effect::Kick`) adds to the
 Strength it is rolled against, and the kick earns athletics marks (`Use::Kick`). A door is any terrain with `opens_to` (closed) or `closes_to` (open),
 `TerrainDef::is_closed_door`/`is_open_door`: besides `door_closed`/`door_open`, Holtwīc's pen gate
-(`gate_closed`/`gate_open`, #1248), transparent, kicked in to `door_broken`; the open and close
+(`gate_closed`/`gate_open`, #1248), transparent, breaking as a door does; the open and close
 messages say "door" for it too. Locks are per-cell state, never terrain: `locks` on
 `LevelTemplate` and `LevelState` (by position, saved, hashed; ground truth only, so perception,
 memory, look mode, and dumps show a locked door as any closed door); `World::set_terrain` drops a
@@ -46,10 +46,23 @@ before. Level legends lock with `lock = "id"` or
 lock id or `*`, a `lock` with `locked = false`, and a `lock_difficulty` without a lock, each a
 content error. A lock lies only on a closed door: picking it or breaking the door takes it away,
 and nothing locks a door again (no action, spell, or creature does). Closed doors break with
-`breaks_to` + `sturdiness` (`TerrainDef::kicked_in`; digging and blasts break only terrain with a
+`sturdiness` (`TerrainDef::kicked_in`; digging and blasts break only terrain with a
 `hardness`, `TerrainDef::breaks`, never a door, with one exception: a spell type with `doors`, force,
 breaks the closed doors its `blast` reaches, `World::blast_doors`, no sturdiness check, lock and trap
-gone with `set_terrain`, sprung at no one; `docs/dev/spells.md` "Spell types"). The AI (`world/creatures/ai.rs`) paths through a locked door, and opens it, only
+gone with `set_terrain`, sprung at no one; `docs/dev/spells.md` "Spell types").
+**A broken door is gone** (#2205): every break (the player's kick, a creature's at a wedge, a
+force blast) is `World::break_door` (`world/fixtures/door.rs`): the cell becomes the ground the
+door stood on (`LevelState::ground_at`, else `Content::default_ground`, the open door's
+`ground`; `load_world.rs::check_door_ground` holds every breakable or burnable closed door to
+one), and the door's `pieces = { material, count }` (`TerrainDef::pieces`, `content/terrain.rs::
+Pieces`, resolved after the materials by `Content::resolve_pieces`: a material a piece is made of,
+a count that can come to one) lie there as one stack of stock (`piece::make`; the wooden door
+`1d3` wood billets, the gate `1d2`), the count one keyed draw `door/pieces/x,y` (the stream is
+untouched). It pushes `Event::DoorBroken { pos, door }`, the closed door it was, whose `break`
+particles (`ParticleTrigger::Break`, the splinters) the app throws over the ground left. There is
+no broken-door terrain. A door that burns (docs/dev/fire.md) burns away to the same ground and
+leaves nothing. Tests: `door_tests.rs`, `world/levels/ground_tests.rs`
+(`a_broken_door_is_gone_to_its_ground_and_leaves_its_wood`), `spell_type_force_tests.rs`. The AI (`world/creatures/ai.rs`) paths through a locked door, and opens it, only
 with a key (`Stepped::Unlocked`); `go_look` stops next to a spot no one can stand on (a door kicked
 at). Generated levels: `Needs::key` (the level plan's `key` in `dungeons.toml`) makes `rooms.rs`'s
 `lock_rooms` lock up to two single-door rooms and drop the key in an unlocked room;
@@ -57,7 +70,7 @@ at). Generated levels: `Needs::key` (the level plan's `key` in `dungeons.toml`) 
 (`LevelTemplate::has_key_for`, lying or carried) are reachable without unlocking anything; vaults
 must hold their own keys (`content/vault.rs`, `check_keys`). The app binds `k` (`KeyCommand::Kick`,
 a direction prompt like open/close, bash, and dig) and bursts the door terrain's `toggle` particles on
-`Event::DoorKicked`/`DoorBroken`.
+`Event::DoorKicked`, its `break` particles on `DoorBroken`.
 **Wedging** (#1027, design `docs/design/skill-uses.md` §6.5 W2) is `world/skills/wedge.rs`: `Action::Wedge(dir)`
 (replay text `wedge:DIR`, priced as a wait, `ActionKind::Wait` as Listen is), `Ability::Wedge` (had by
 whoever is trained in a skill with `Effect::Wedge`: Woodcraft's second benefit in `skills/`, curve

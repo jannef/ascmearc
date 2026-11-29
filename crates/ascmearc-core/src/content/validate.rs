@@ -344,9 +344,10 @@ pub(super) fn check_effects(
             ParticleTrigger::Ambient => true,
             ParticleTrigger::Attack => kind == "creature",
             ParticleTrigger::Flight => kind == "object",
-            ParticleTrigger::Step | ParticleTrigger::Toggle | ParticleTrigger::Obstacle => {
-                kind == "terrain"
-            }
+            ParticleTrigger::Step
+            | ParticleTrigger::Toggle
+            | ParticleTrigger::Break
+            | ParticleTrigger::Obstacle => kind == "terrain",
             ParticleTrigger::Impact | ParticleTrigger::Linger => false,
         };
         if !fits {

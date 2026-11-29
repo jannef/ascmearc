@@ -78,22 +78,19 @@ impl World {
             .content
             .terrain(self.state.current().terrain[to])
             .kicked_in;
-        let broken = kicked_in.and_then(|(into, sturdiness)| {
+        let broken = kicked_in.is_some_and(|sturdiness| {
             kick_breaks(
                 strength,
                 sturdiness.saturating_add(wedge),
                 &mut draw!(self, "wedge/kick/{},{}", to.x, to.y),
             )
-            .then_some(into)
         });
         self.make_noise(id, Act::Kick(to));
         self.spring_trap(to, id, events);
-        match broken {
-            Some(into) => {
-                self.set_terrain(to, into);
-                events.push(Event::DoorBroken { pos: to });
-            }
-            None => events.push(Event::DoorKicked { pos: to }),
+        if broken {
+            self.break_door(to, events);
+        } else {
+            events.push(Event::DoorKicked { pos: to });
         }
         price
     }
