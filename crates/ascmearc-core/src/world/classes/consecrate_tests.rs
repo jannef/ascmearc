@@ -115,21 +115,19 @@ fn an_old_altar_is_given_to_the_priests_faith() {
 }
 
 #[test]
-fn a_spent_altar_is_woken_for_a_wicked_faith_too() {
-    // The ruined chapel's spent altar, the Mynster's, taken by a priestess of the Dark.
+fn a_spent_altar_is_woken_for_the_priests_faith() {
+    // A spent altar of the Dark's, woken by a sister of the Spark.
     let mut w = priest(
-        "{ terrain = \"spent_altar\", faith = \"mynster\" }",
-        "dark",
+        "{ terrain = \"spent_altar\", faith = \"dark\" }",
+        "spark",
         false,
     );
     assert!(!w.state.current().lights.contains_key(&ALTAR), "cold");
-    let (alignment, before) = (w.state.player().alignment, piety(&w, "dark"));
     run(&mut w, "use:consecrate");
-    assert!(said(&w, "The altar is the Dark's now."));
-    let dark = faith(&w, "dark");
+    let spark = faith(&w, "spark");
     let level = w.state.current();
     let altar = level.altar_at(ALTAR).copied().expect("a record");
-    assert_eq!((altar.side, altar.faith), (Alignment::Evil, Some(dark)));
+    assert_eq!((altar.side, altar.faith), (Alignment::Good, Some(spark)));
     assert_eq!(
         level.terrain_at(ALTAR),
         terrain(&w, "altar"),
@@ -139,10 +137,27 @@ fn a_spent_altar_is_woken_for_a_wicked_faith_too() {
         level.lights.get(&ALTAR).copied(),
         w.content.altar_glow(&altar)
     );
-    // `dedicated_dark`: the Dark is pleased (the wicked base's 8, not `consecrate`'s -15), and
-    // the priestess strays toward evil.
-    assert_eq!(piety(&w, "dark") - before, 8);
-    assert!(w.state.player().alignment < alignment, "an evil deed");
+}
+
+#[test]
+fn a_wicked_or_unaligned_faith_takes_no_altar() {
+    // Consecrate is the hallowed side's rite: a priestess of the Dark (wicked) or of the Frogs
+    // (no side) wakes no spent altar and takes no old one; the Dark is never credited
+    // `dedicated_dark` by it.
+    for (altar, faith) in [
+        ("{ terrain = \"spent_altar\", faith = \"mynster\" }", "dark"),
+        ("{ terrain = \"altar\", side = \"unaligned\" }", "dark"),
+        ("{ terrain = \"altar\", side = \"unaligned\" }", "frogs"),
+    ] {
+        let mut w = priest(altar, faith, false);
+        let before = w.state.current().altar_at(ALTAR).copied();
+        let (turn, piety_before) = (w.state.turn, piety(&w, faith));
+        run(&mut w, "use:consecrate");
+        assert!(said(&w, "There is nothing here to consecrate."), "{faith}");
+        assert_eq!(w.state.turn, turn, "refused free");
+        assert_eq!(w.state.current().altar_at(ALTAR).copied(), before);
+        assert_eq!(piety(&w, faith), piety_before);
+    }
 }
 
 #[test]
@@ -205,4 +220,33 @@ fn a_rededicated_altar_is_saved() {
         level.lights.get(&ALTAR),
         w.state.current().lights.get(&ALTAR)
     );
+}
+
+#[test]
+fn the_altar_in_sight_glows_as_its_kind_then_as_its_church() {
+    // What the map draws as the altar's halo (`PerceptionView::altar_glows`): an old altar's
+    // grey, then the Mynster's once given; a spent altar and a record-less one none.
+    let mut w = priest(
+        "{ terrain = \"altar\", side = \"unaligned\" }",
+        "mynster",
+        false,
+    );
+    let neutral = w.content.light_id("altar_neutral").expect("a light");
+    assert_eq!(w.perception().altar_glows(), vec![(ALTAR, neutral)]);
+    run(&mut w, "use:consecrate");
+    let altar = w
+        .state
+        .current()
+        .altar_at(ALTAR)
+        .copied()
+        .expect("a record");
+    let church = w.content.altar_glow(&altar).expect("the Mynster's glow");
+    assert_eq!(w.perception().altar_glows(), vec![(ALTAR, church)]);
+    for altar in [
+        "{ terrain = \"spent_altar\", faith = \"mynster\" }",
+        "{ terrain = \"altar\" }",
+    ] {
+        let w = priest(altar, "mynster", false);
+        assert!(w.perception().altar_glows().is_empty(), "{altar}");
+    }
 }

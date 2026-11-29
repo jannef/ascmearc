@@ -32,7 +32,7 @@ minute (from the [abilities menu](abilities.md#the-abilities-menu)). Anything th
 If nothing disturbs the prayer, the room becomes a plain room for good. The dead no longer rise
 there, mana no longer drains, and nothing comes while you [rest](resting.md#how-resting-works). On
 a level that a curse or a drain covers whole, it lifts the whole level's instead. It is a good deed
-(see [Alignment](alignment.md)). Beside an old or a spent altar, Consecrate gives the altar to your
+(see [Alignment](alignment.md)). Beside an old or a spent altar, Consecrate gives the altar to your goodly
 faith instead (see [Giving an altar to your faith](altars-forges-springs.md#giving-an-altar-to-your-faith));
 in a room that is both, the room comes first. Anywhere else it is refused ("There is nothing here
 to consecrate."), costing nothing.

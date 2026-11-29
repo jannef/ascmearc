@@ -602,12 +602,12 @@ so, and `player_did(Deed::Consecrated)` (`[shift] consecrate`, 20). Its second t
 (`docs/design/prayer.md` §8.1, #2179 S5): with neither, `rededicable` finds an old altar (a
 record of side neutral on the `altar` terrain) or any `spent_altar` on or beside the player
 (here, then `Dir::ALL`, as Pray's `prayer_altar`); a hallowed or unhallowed living altar is
-never one, nor anything for a player without a faith of a side. Done, `rededicate` writes the
-record `Altar { side: the faith's, faith: Some(theirs), home: false }`, the light
+never one, nor anything for a player without a hallowed faith (Consecrate is the hallowed
+side's rite only; the wicked's, Defile, is a later one). Done, `rededicate` writes the
+record `Altar { side: good, faith: Some(theirs), home: false }`, the light
 `Content::altar_glow` of it, the terrain `altar` (`set_terrain`), says "The altar is the
-Mynster's now." (`classes.altar_consecrated`, role `faith`), and is `Deed::dedicated(side)`
-(`dedicated_holy` / `dedicated_dark` by the faith's side; `[shift] dedicated_good` 20 /
-`dedicated_evil` −20), not `consecrate`. An unholy
+Mynster's now." (`classes.altar_consecrated`, role `faith`), and is `Deed::dedicated(Good)`
+(`dedicated_holy`; `[shift] dedicated_good` 20), not `consecrate`. An unholy
 room or level is lifted first; the altar on the next use. Interrupted: "You stop your
 prayer." (or who came into view), nothing lifted. The abilities menu greys it out without its
 mana (`Ability::unavailable`'s class branch: Consecrate's mana with a song's).

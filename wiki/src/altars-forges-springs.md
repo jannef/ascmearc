@@ -144,19 +144,19 @@ The outcomes, by kind and tier ("Of its kind" is its share of its kind's draws):
 
 A [priest](class-priest.md) or a [paladin](class-paladin.md) with
 [Consecrate](abilities.md#ability-consecrate) can give an old altar, or a spent one, to their own
-[faith](character.md#choosing-a-faith). Stand on it or beside it and use Consecrate: a minute's
+[faith](character.md#choosing-a-faith), if it is a goodly faith. Consecrate is a rite of the
+Light: a priest of a wicked faith, or of a faith of neither side, cannot give an altar by it.
+Stand on it or beside it and use Consecrate: a minute's
 prayer for 15 [mana](mana.md#spending-it), broken by anything that would break a
 [rest](resting.md#how-resting-works).
 
 When it is done, the altar is your church's ("The altar is the Mynster's now."). It glows in your
-church's colour and is of your faith's kind: hallowed for a goodly faith, unhallowed for a wicked
-one. From then on it is [your own altar](#an-altar-of-your-own-kind), and every faith of its kind
+church's colour and is hallowed. From then on it is [your own altar](#an-altar-of-your-own-kind), and every faith of its kind
 treats it as theirs. It is never a gamble again.
 
-Giving an altar to a goodly faith is a good deed, and giving it to a wicked faith an evil one (see
-[Alignment](alignment.md#what-moves-you)). Every god of the side it was given to is pleased, and
-every god of the other side is not, the wicked gods included: a dark priestess who gives an altar
-to her own god pleases it (see [What pleases your god](piety.md#what-pleases-your-god)).
+Giving an altar to your faith is a good deed (see [Alignment](alignment.md#what-moves-you)).
+The goodly gods are pleased, and the wicked gods are not (see
+[What pleases your god](piety.md#what-pleases-your-god)).
 
 A hallowed or an unhallowed altar cannot be taken. If you stand in a
 [cursed, draining, or haunted](cursed-and-hallowed.md#cursed-rooms) room with an old altar in it,

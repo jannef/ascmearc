@@ -24,6 +24,7 @@
 
 mod abilities_screen;
 mod almanac;
+mod altar_halo;
 mod blood;
 mod character_screen;
 mod characters_screen;
@@ -187,7 +188,7 @@ impl Plugin for UiPlugin {
                         (missiles::lights, spells::lights),
                         shadows::update,
                         lighting::update,
-                        spell_glow::emit,
+                        (spell_glow::emit, altar_halo::emit).chain(),
                         effects::emit,
                         rain::emit,
                         sounds::emit,

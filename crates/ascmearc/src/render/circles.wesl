@@ -113,6 +113,8 @@ struct Vertex {
     // one's and its outermost ring's radius, in pixels (radius 0: none); then the actor's glyph's
     // slot and seed (`circles.rs::pack_glyph`).
     @location(8) under: vec4<f32>,
+    // A halo of its own (`circles.rs::CircleInstance::tint`): rgb and strength (0: none).
+    @location(9) tint: vec4<f32>,
 };
 
 struct VertexOutput {
@@ -125,6 +127,7 @@ struct VertexOutput {
     @location(5) @interpolate(flat) outer_motion: vec4<f32>,
     @location(6) @interpolate(flat) ink: vec4<f32>,
     @location(7) @interpolate(flat) under: vec4<f32>,
+    @location(8) @interpolate(flat) tint: vec4<f32>,
 };
 
 @vertex
@@ -146,6 +149,7 @@ fn vertex(vertex: Vertex) -> VertexOutput {
     out.outer_motion = vertex.outer_motion;
     out.ink = vertex.ink;
     out.under = vertex.under;
+    out.tint = vertex.tint;
     return out;
 }
 
@@ -357,6 +361,10 @@ fn over(dst: vec4<f32>, rgb: vec3<f32>, a: f32) -> vec4<f32> {
 // The actor's glyph's colour of glow: its buffs' circle's lines', else its hexes'; and how far
 // either has faded in.
 fn glyph_rgb(in: VertexOutput) -> vec4<f32> {
+    // An own halo (an altar's): its colour, at its strength.
+    if in.tint.w > 0.0 {
+        return in.tint;
+    }
     let buffs = (in.inner.x & 15u) != 0u && in.inner_motion.y > 0.0;
     let hexes = (in.outer.x & 15u) != 0u && in.outer_motion.y > 0.0;
     let head = select(in.outer.x, in.inner.x, buffs);
@@ -391,7 +399,10 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         glyph_tex = glyph_texel(glyph, in.local / params.glyph_square + vec2(0.5));
     }
 
-    // Over the free-glyph layer: the glyph's glints, nothing else.
+    // Over the free-glyph layer: the glyph's glints, nothing else (an own halo has none).
+    if params.top == 1u && in.tint.w > 0.0 {
+        return vec4(0.0);
+    }
     if params.top == 1u {
         let g = glyph_rgb(in);
         let a_glint = glyph_tex.b * glint(glint_phase(seed, 0u), GLINT_PERIOD_A, clock);
@@ -443,7 +454,10 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     if glyph_tex.g > 0.0 && params.halo > 0.0 {
         let g = glyph_rgb(in);
         let shown = show_at(frag, own);
-        ink = over(ink, g.rgb, GLYPH_HALO_ALPHA * glyph_tex.g * g.a * shown);
+        // An own halo lies over a map glyph (an altar's), not under a free one: about its ink
+        // only, the glyph itself left as it is drawn.
+        let outer = select(1.0, 1.0 - glyph_tex.r, in.tint.w > 0.0);
+        ink = over(ink, g.rgb, GLYPH_HALO_ALPHA * glyph_tex.g * g.a * shown * outer);
     }
     ink = over(ink, rgb, LINE_HALO_ALPHA * glow * params.halo);
     ink = over(ink, rgb, LINE_ALPHA * line);

@@ -695,7 +695,8 @@
 #                                 on a level an unholy effect covers), it prays for `time` (1s
 #                                 to 1h) for that mana (0 to 100), and the room's effect (the
 #                                 level's) is lifted for good; else, on or beside an old or a
-#                                 spent altar, the altar becomes the player's faith's;
+#                                 spent altar, the altar becomes the player's faith's (a
+#                                 hallowed faith's only: the wicked's rite is a later one);
 #                                 refused, no time, elsewhere
 #   communion                     Communion with the dark (a band-gated passive: give it an
 #                                 `alignment`): standing in an unholy special room (or on a

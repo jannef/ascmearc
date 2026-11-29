@@ -11,10 +11,12 @@
 //! the player (the one they stand on, else the first around them in [`Dir::ALL`] order, as Pray
 //! finds an altar). Done, the altar is the player's faith's, of its side, its terrain the living
 //! altar and its glow the faith's (else its new kind's): the gamble is gone there for good, and
-//! it is a deed by the side it was given to ([`Deed::dedicated`]: `dedicated_holy` or
-//! `dedicated_dark`, not the room's [`Deed::Consecrated`], which the wicked frown on). A hallowed or an unhallowed altar is never taken, nor is anything without
-//! a faith of a side to give it to. Where both an unholy place and such an altar are, the place
-//! is lifted first, the altar on the next use.
+//! it is a deed by the hallowed side ([`Deed::dedicated`]: `dedicated_holy`, not the room's
+//! [`Deed::Consecrated`]). It is the hallowed side's rite only (the owner): a priest of a
+//! wicked or an unaligned faith, or of none, takes no altar by it (the wicked's own rite,
+//! Defile, is a later one, and will be `dedicated_dark`). A hallowed or an unhallowed altar is
+//! never taken. Where both an unholy place and such an altar are, the place is lifted first,
+//! the altar on the next use.
 //!
 //! Anywhere else it is refused with no time spent; a player outside the bands its `alignment`
 //! names prays unanswered (`World::unanswered`). Nothing here draws at random.
@@ -61,14 +63,19 @@ impl World {
     }
 
     /// The old or spent altar Consecrate would give the player's faith, on or beside them, with
-    /// the record it would take; `None` without a faith of a side, or with no such altar (a
+    /// the record it would take; `None` without a hallowed faith, or with no such altar (a
     /// living hallowed or unhallowed altar is never one, nor an altar without a record but a
     /// spent one).
     fn rededicable(&self) -> Option<(Pos, Altar)> {
         let faith = self.state.player().faith?;
-        let side = self.content.faith(faith).side?;
+        // The hallowed side's rite only: a wicked or an unaligned faith takes no altar by it
+        // (the wicked's own rite, Defile, is a later one).
+        self.content
+            .faith(faith)
+            .side
+            .filter(|&s| s == Alignment::Good)?;
         let mine = Altar {
-            side,
+            side: Alignment::Good,
             faith: Some(faith),
             home: false,
         };

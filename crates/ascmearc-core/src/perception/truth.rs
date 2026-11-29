@@ -334,6 +334,19 @@ impl<'a> PerceptionView<'a> {
             .flatten()
     }
 
+    /// The living altars in sight and the light each glows with (`Content::altar_glow`: its
+    /// church's, else its kind's), in cell order: what the map draws as the halo about their
+    /// glyphs (docs/dev/rendering.md "Altar halo"). The glow is what the player sees of an altar
+    /// (its side, or its church); a spent altar has none, nor an altar without a record (a prop:
+    /// the water garden's keeps its plain look), nor one only remembered.
+    pub fn altar_glows(&self) -> Vec<(Pos, crate::content::LightId)> {
+        let living = self.content.altars().terrain;
+        (self.level.altars.iter())
+            .filter(|(p, _)| matches!(self.cell(**p), CellView::Visible(t) if Some(t) == living))
+            .filter_map(|(&p, altar)| Some((p, self.content.altar_glow(altar)?)))
+            .collect()
+    }
+
     /// What the feature at `p` offers beside it, as the player sees or remembers the cell
     /// ([`crate::world::LevelState::offer_at`]: an altar's kind is its glow); `None` where they know nothing.
     pub fn offer_at(&self, p: Pos) -> Option<crate::content::Offer> {

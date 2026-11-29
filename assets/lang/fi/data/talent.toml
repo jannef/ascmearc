@@ -261,7 +261,7 @@ description = { text = "Epäpyhät paikat ovat sinun: kirotussa, imevässä tai 
 description = { text = "Salama tuntee kätesi: sähköloitsusi kaareutuvat joka kerta, ja se, mikä palaa takaisin sinuun, puree vähemmän.", of = "d8baeb" }
 
 [consecrate]
-description = { text = "Polvistu ja rukoile minuutti kirotussa, imevässä tai kummittelevassa paikassa (kyky, maksaa manaa): sen kirous poistuu lopullisesti, koko tason kirous, jos se lepää koko tason yllä. Vanhan tai ehtyneen alttarin vierellä rukous antaa alttarin uskollesi.", of = "dbd2d9" }
+description = { text = "Polvistu ja rukoile minuutti kirotussa, imevässä tai kummittelevassa paikassa (kyky, maksaa manaa): sen kirous poistuu lopullisesti, koko tason kirous, jos se lepää koko tason yllä. Vanhan tai ehtyneen alttarin vierellä rukous antaa alttarin uskollesi, jos jumalasi on hyvä.", of = "dbd2d9" }
 
 [cool_head]
 description = { text = "Yllätetyksi tultuasi et menetä siihen aikaa: yllättyneenä mikään tekemisesi ei hidastu.", of = "36f08a" }

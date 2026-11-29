@@ -475,7 +475,10 @@ and whole-level curses (`hallowable`), and gains a second target (amended 2026-1
 **an old or a spent altar beside the player** (the same `Dir::ALL` search as Pray). Done, the
 altar is named the player's faith's and takes its side (`Altar { side: mine, faith: Some(mine),
 home: false }`), its terrain `altar`, its glow the faith's, the gamble gone there for good: "The
-altar is the Mynster's now." It is a `Deed::Consecrated` (+20) as the room's is. Precedence where
+altar is the Mynster's now." It is a `Deed::Consecrated` (+20) as the room's is. (Amended in S5,
+#2194: the deed is `dedicated_holy`; and Consecrate is **the hallowed side's rite only**, the
+owner 2026-11-29: a priest of a wicked or an unaligned faith takes no altar by it, so `mine` is
+always good. The wicked's own rite, Defile, is a later issue, `dedicated_dark`.) Precedence where
 both apply (an unholy room with an old altar in it): the room first; the altar on the next use.
 Refused free with neither.
 
@@ -487,7 +490,7 @@ that is conversion's and holy war's ground). **The band rule stays**: Consecrate
 cursed room whatever her band). Step 3 decides whether piety replaces the holy gifts' bands.
 
 A re-dedicated old altar means a run can turn Līctūn's hidden temple into the Mynster's, and a
-cultist can give Cēaptūn's dark chapel back to the Evening Light. Sanctuary is unchanged.
+priest of the Light can give Cēaptūn's dark chapel back to the Evening Light. Sanctuary is unchanged.
 
 ### 8.2 Shrines by side
 

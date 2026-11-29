@@ -143,13 +143,15 @@ away from altars and at one's own.
 
 S5, the design's §8.1 and §8.2. **Consecrate** (`world/classes/consecrate.rs`,
 `docs/dev/special-rooms.md` "Cursed rooms") re-dedicates an old altar or a spent one on or beside
-the player to their faith: the record becomes `Altar { side: FaithDef::side, faith: Some(the
-player's), home: false }`, the cell the `altar` terrain, its light `altar_glow` (the church's);
+the player to their faith: the record becomes `Altar { side: good, faith: Some(the player's),
+home: false }`, the cell the `altar` terrain, its light `altar_glow` (the church's);
 the gamble is gone there for good, and every later prayer there is by the relation as any named
-altar's. It is `Deed::dedicated(side)` (`dedicated_holy` / `dedicated_dark` by the faith's side,
-`docs/dev/piety.md`; alignment's `[shift] dedicated_good` 20 / `dedicated_evil` −20), not the
-room's `consecrate`, which the wicked frown on. A hallowed or unhallowed altar is never taken
-(D7), and a faith with no side takes none.
+altar's. It is `Deed::dedicated(Good)` (`dedicated_holy`, `docs/dev/piety.md`; alignment's
+`[shift] dedicated_good` 20), not the room's `consecrate`. **It is the hallowed side's rite
+only** (the owner, 2026-11-29): a priest of a wicked faith, an unaligned one, or none takes no
+altar by it; the wicked's own rite (Defile, a later issue) will give one to theirs and be
+`dedicated_dark` (its piety and `[shift] dedicated_evil` −20 are in the data already, unused
+until then). A hallowed or unhallowed altar is never taken (D7).
 **A shrine stone** regards the player by their faith's side (`world/fixtures/shrine.rs::shrine_side`):
 welcome on its side, Unwelcome on the other of good and evil, ignored without a faith of a side;
 creatures by their nature. Tests: `world/classes/consecrate_tests.rs`,

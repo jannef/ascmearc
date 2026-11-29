@@ -128,6 +128,7 @@ pub(super) fn emit(
             ink: ink.half_size(),
             glyph: drawn,
             seed: id.0,
+            tint: Vec4::ZERO,
         });
     }
 }
@@ -135,6 +136,6 @@ pub(super) fn emit(
 /// Where the ink of `glyph` is in its cell, in pixels from the cell's top-left: its outline's
 /// box as the atlas rasterises it at `px` (`atlas::ink_box`), the whole cell for a glyph with
 /// no ink.
-fn ink(font: &fontdue::Font, px: f32, glyph: char, cell: Vec2) -> Rect {
+pub(super) fn ink(font: &fontdue::Font, px: f32, glyph: char, cell: Vec2) -> Rect {
     atlas::ink_box(font, px, glyph).unwrap_or(Rect::from_corners(Vec2::ZERO, cell))
 }
