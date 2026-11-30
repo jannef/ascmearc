@@ -1,12 +1,13 @@
 // Bloom (`bloom.rs`): what the scene has brighter than 1 (a glowing glyph, a glint, a spell's
-// light) spreads a faint halo of about a cell about itself, added on top, so every colour within
-// display range stays exactly as it was drawn. `frame.wgsl` and `fullscreen.wgsl` are joined
-// before it.
+// light) spreads a faint halo about itself, added on top, so every colour within display range
+// stays exactly as it was drawn. The halo is two: a tight one close about the glow, and a wide,
+// fainter one that a thin line barely lights but a broad glow (a fireball) does. `frame.wgsl`
+// and `fullscreen.wgsl` are joined before it.
 //
-// Three passes, each one triangle over its target:
+// Three kinds of pass, each one triangle over its target:
 //   `bright`     the scene's overbright part, into a target of half the size;
-//   `blur`       a Gaussian along one axis, run twice (across, then down);
-//   `composite`  the scene plus the blurred halo, into the output. No tonemapping: the output
+//   `blur`       a Gaussian along one axis, run four times (across, then down, for each halo);
+//   `composite`  the scene plus the two halos, into the output. No tonemapping: the output
 //                clamps what is still over 1.
 
 struct BloomParams {
@@ -17,16 +18,19 @@ struct BloomParams {
     // `blur`: the Gaussian's sigma in texels, and how many texels it reaches either side.
     sigma: f32,
     reach: u32,
-    // `composite`: how much of the halo is added.
+    // `composite`: how much of the tight halo and of the wide one is added.
     gain: f32,
+    wide_gain: f32,
 }
 
 @group(1) @binding(0) var<uniform> params: BloomParams;
 // The scene as it was drawn, in linear colour past 1 (`Rgba16Float`).
 @group(1) @binding(1) var scene: texture_2d<f32>;
-// `blur` and `composite`: the half-size target the pass reads.
+// `blur`: the half-size target the pass reads; `composite`: the tight halo.
 @group(1) @binding(2) var halo: texture_2d<f32>;
 @group(1) @binding(3) var halo_sampler: sampler;
+// `composite`: the wide halo (the other passes have `halo` here again and read nothing of it).
+@group(1) @binding(4) var wide: texture_2d<f32>;
 
 // Colours up to this bloom nothing (`BLOOM_THRESHOLD` in bloom.rs).
 const THRESHOLD: f32 = 1.0;
@@ -69,10 +73,12 @@ fn blur(in: VertexOutput) -> @location(0) vec4<f32> {
     return vec4(sum / total, 1.0);
 }
 
-// The scene, and the halo added to it.
+// The scene, and the two halos added to it.
 @fragment
 fn composite(in: VertexOutput) -> @location(0) vec4<f32> {
     let base = textureLoad(scene, vec2<i32>(in.position.xy), 0);
-    let glow = textureSampleLevel(halo, halo_sampler, in.position.xy * params.texel, 0.0).rgb;
-    return vec4(base.rgb + params.gain * glow, base.a);
+    let uv = in.position.xy * params.texel;
+    let tight = textureSampleLevel(halo, halo_sampler, uv, 0.0).rgb;
+    let broad = textureSampleLevel(wide, halo_sampler, uv, 0.0).rgb;
+    return vec4(base.rgb + params.gain * tight + params.wide_gain * broad, base.a);
 }
