@@ -1,6 +1,6 @@
 # Rules every Ascmearc agent follows
 
-The shared part of the agent briefs: the local ones (`local/feature.md`, `local/finisher.md`) and
+The shared part of the agent briefs: the local ones (`local/feature.md`, `local/finisher.md`, `local/reviewer.md`) and
 the cloud ones (`engineer/agent.md`, `finisher/agent.md`). Each brief keeps only its role, its
 spawn fields, and its environment (paths, credentials, what the sandbox has), and sends the agent
 here for the rest. Change a rule here, once; a brief restates none of it. CLAUDE.md stays the
@@ -100,6 +100,34 @@ CI compares every entry in `tests/golden/manifest/*.toml` with `tests/golden/<na
    main), and stop once CI is green or the checks are done. Never merge the PR.
 5. Report briefly: what failed and how you fixed it, which golden references you kept and why,
    unexplained differences, anything unverified, the merge's conflicts.
+
+## Reviewing a PR (the reviewers)
+
+A code PR is reviewed before it is merged (the owner, 2026-11-30): a fresh reviewer, never the
+agent that wrote it, reads the diff. **Required** for PRs that change code: anything under
+`crates/` or `xtask/src/`, the engine work (#2227), and refactors. **Skipped** for PRs that change
+only docs, the wiki, design documents, data and language files, golden references, or the version.
+The integrator decides a mixed PR by whether its code part can be wrong.
+
+1. Read the PR's diff (`gh pr diff PR`) and only the code around it that you need; do **not** read
+   the author's reasoning first (the PR body after the diff is fine, to check its claims). The
+   issue (`gh issue view N --comments`) says what was asked.
+2. Look for, in this order: correctness bugs (a concrete input or state and the wrong result);
+   breaks of CLAUDE.md's hard rules (core determinism and no Bevy, the perception rule, no
+   English in code, fixed menu keys, abilities in the one registry); breaks of the house rules
+   above and the owner's standing directions (numbers in data, group hostility through factions,
+   no save shims); needless complexity, bespoke code where an existing system (factions, data,
+   the ability registry, one parameterized dialog) already does the job; missing tests for new
+   rules. Style nits are out of scope.
+3. Verify each finding before reporting it (read the code, run a test or a `dev-cli dump` if
+   that settles it). Report only what survives, ranked most severe first; an empty review is a
+   valid result.
+4. Post it on the PR as one comment headed `Review` (`gh pr comment PR --body-file ...`): each
+   finding with its file and line, the failure, and a suggested fix; or "No findings." Change no
+   code, push nothing, merge nothing.
+5. The integrator sends real findings to a finisher (or the author's follow-up) to fix, or
+   dismisses one with a reason in a reply on the PR. A PR that needs review merges only after its
+   `Review` comment and the fixes.
 
 ## Always
 

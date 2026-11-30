@@ -298,7 +298,8 @@ issue body, or one with many choices to review) is a **draft PR that adds
 
 ## Agents and context
 
-The local subagents' briefs live in `ops/agents/local/` (`feature.md`, `finisher.md`), so they
+The local subagents' briefs live in `ops/agents/local/` (`feature.md`, `finisher.md`, `reviewer.md`), so they
 survive a wiped `/tmp`; what they share with the cloud briefs is in `ops/agents/rules.md`, the one
 copy (`ops/agents/README.md`). A feature agent stops when its PR is open: it never waits for CI and is
-never resumed. Agents keep contexts small: read files in parts, grep, filter test output.
+never resumed. A code PR is reviewed by a fresh reviewer before it merges (`ops/agents/rules.md`
+"Reviewing a PR"). Agents keep contexts small: read files in parts, grep, filter test output.
