@@ -38,8 +38,10 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   character's save `ascmearc/saves/<id>.sav` appears in localStorage (written as the run starts),
   so a new creation step does not break it. Then the story is up (opened once as the run
   begins): `s` (Wait/search) until a turn passes, Enter while none does; the script sees a turn
-  pass by dispatching `pagehide` (the page's own save-on-hide listener, `storage.rs`, writes the
-  run's latest turn) before and after the key and comparing the save. Each walk fails with a
+  pass by faking the page hidden (`document.hidden` true for one `visibilitychange` event: the
+  page's own save-on-hide listener, `storage.rs`, writes the run's latest turn) before and after
+  the key and comparing the save (a synthetic `pagehide` would not do: winit takes it as the page
+  unloading and stops the game). Each walk fails with a
   message after a bounded number of tries. Then four more turns (turn 5), a reload, Continue,
   and a check that the run resumed at turn 5 (the game's log line `resumed <id> at turn 5`);
   then Quit from the pause menu, which reloads the page, and Continue again. Writes
