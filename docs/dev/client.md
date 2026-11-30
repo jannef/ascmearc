@@ -1048,7 +1048,9 @@ What the later steps must deal with, found while doing the first:
   nothing; bloom changes nothing unless something is overbright, and then lights its
   neighbours; a bright flash dims the rest at once with no time between frames, and dark
   frames a sixtieth of a second apart bring it back, slowly and steadily, to exactly the
-  picture without it; bloom turned off in a dip and on again starts with no dip; the UI is
+  picture without it; bloom turned off in a dip and on again starts with no dip; the exposure's
+  measure, averaged down by `reduce` (at 260x140 and at an odd 65x37), dims a white screen by
+  the target of the true overbright mean, within the 8-bit readback; the UI is
   drawn over bloom untouched (neither dimmed nor lit, and the
   picture without bloom when nothing glows); a new renderer draws a whole frame as the old one did; a resize reallocates (one
   renderer drawn at two sizes, with bloom and without, and given cells and light of a new size

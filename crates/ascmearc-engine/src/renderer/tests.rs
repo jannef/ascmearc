@@ -380,3 +380,60 @@ fn a_resize_reallocates() {
         assert!(third[0] > 0 && third[0] < 255, "{third:?}");
     }
 }
+
+/// The exposure's measure averaged down by `reduce` (#2257): a screen of white whose left part
+/// is a little overbright, at sizes whose quarter is past `bloom::REDUCED` a side (260x140: two
+/// reduce passes; 65x37, odd: one), dims the white by the target of the true overbright mean,
+/// within the 8-bit readback and the faint halos.
+#[test]
+fn the_exposure_measures_the_mean_of_the_whole_screen() {
+    let Some(gpu) = gpu() else { return };
+    const OVER: f32 = 0.005;
+    for (size, glow) in [([260, 140], 130), ([65, 37], 32)] {
+        let quarter = size.map(|side: u32| side.div_ceil(4));
+        assert!(!bloom::reduced_sizes(quarter).is_empty(), "{size:?}");
+        let [width, height] = size;
+        // White cells of two pixels over the whole screen, and the left `glow` columns covered
+        // by glyphs of solid ink a little over white.
+        let cells = size.map(|side| side.div_ceil(2));
+        let count = (cells[0] * cells[1]) as usize;
+        let clip = size.map(|side| side as f32);
+        let mut white = frame();
+        white.map = Console {
+            params: ConsoleParams {
+                clip_max: clip,
+                grid_size: cells,
+                ..console().params
+            },
+            cells: Some(Cells {
+                size: cells,
+                glyphs: vec![0; count * 4],
+                fg: BLACK.repeat(count),
+                bg: WHITE.repeat(count),
+                anims: vec![0; count * 4],
+            }),
+        };
+        white.glyphs.params.clip_max = clip;
+        let ink = [1.0 + OVER, 1.0 + OVER, 1.0 + OVER, 1.0];
+        white.glyphs.vertices = Some(
+            (0..cells[1])
+                .flat_map(|y| (0..glow / 2).map(move |x| [x * 2, y * 2]))
+                .flat_map(|[x, y]| glyph([x as f32, y as f32], ink))
+                .collect(),
+        );
+        white.post.bloom = true;
+        let shown = fresh(&gpu, &white, size);
+
+        let mean = OVER * glow as f32 / width as f32;
+        let expected = exposure::target(mean);
+        assert!(expected > exposure::EXPOSURE_MIN + 0.05 && expected < 0.95);
+        // The white at the right edge, far from the glow, back in linear colour.
+        let pixel = shown[(height / 2 * width + width - 1) as usize];
+        let srgb = f32::from(pixel[0]) / 255.0;
+        let dim = ((srgb + 0.055) / 1.055).powf(2.4);
+        assert!(
+            (dim - expected).abs() < 0.006,
+            "{size:?}: {dim} for {expected}"
+        );
+    }
+}
