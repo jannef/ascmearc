@@ -123,7 +123,7 @@ impl Game {
     pub fn resumed(store: &SaveStore, id: &str, content: &Arc<Content>) -> Resume {
         match store.resume(id, content) {
             Resume::Loaded(mut world) => {
-                info!("resumed {id} at turn {}", world.turn());
+                tracing::info!("resumed {id} at turn {}", world.turn());
                 world.notice(crate::ui::text::save::WELCOME_BACK);
                 Resume::Loaded(world)
             }

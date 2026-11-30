@@ -4,19 +4,16 @@
 //! most recent few. A panic hook writes `crash-<UTC timestamp>.txt` next to them (version, OS,
 //! panic message, backtrace, last log lines) and tells the player where it is. The web build has
 //! no filesystem, so none of this exists there: logs go to the browser console.
+//!
+//! The client logs with `tracing`'s macros and knows no more of it. Where the lines go is the
+//! host's business (`host/log.rs`, Bevy's `LogPlugin`): the terminal, and the file this module
+//! names ([`create_log_file`]).
 
-use bevy::log::LogPlugin;
-
-/// The log plugin to put in `DefaultPlugins`: file logging on desktop, defaults on the web.
-pub fn log_plugin() -> LogPlugin {
-    #[cfg(not(target_arch = "wasm32"))]
-    {
-        desktop::log_plugin()
-    }
-    #[cfg(target_arch = "wasm32")]
-    {
-        LogPlugin::default()
-    }
+/// Creates this run's log file for the host to write the log lines into; `None` where there
+/// is no logs folder (and on the web).
+#[cfg(not(target_arch = "wasm32"))]
+pub fn create_log_file() -> Option<std::fs::File> {
+    desktop::create_log_file()
 }
 
 /// Creates the log file and installs the panic hook. Call once, first thing in `main`.
@@ -28,8 +25,8 @@ pub fn init() {
 /// Warnings found before the log exists (paths, settings; #1591), held until it does.
 static EARLY: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
 
-/// A warning found before `LogPlugin` is built: [`log_early_warnings`] logs it (to the log file
-/// too) once it is, or [`print_early_warnings`] prints it where the game never starts.
+/// A warning found before the host's log exists: [`log_early_warnings`] logs it (to the log
+/// file too) once it does, or [`print_early_warnings`] prints it where the game never starts.
 pub fn warn_early(text: String) {
     if let Ok(mut early) = EARLY.lock() {
         early.push(text);
@@ -40,7 +37,7 @@ pub fn warn_early(text: String) {
 /// like the warnings and logged as information.
 static NOTES: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
 
-/// A note found before `LogPlugin` is built, held like [`warn_early`]'s warnings.
+/// A note found before the host's log exists, held like [`warn_early`]'s warnings.
 pub fn note_early(text: String) {
     if let Ok(mut notes) = NOTES.lock() {
         notes.push(text);
@@ -61,13 +58,14 @@ fn take_early() -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// Startup system: logs the notes [`note_early`] and the warnings [`warn_early`] held.
+/// Logs the notes [`note_early`] and the warnings [`warn_early`] held: the last thing the
+/// client's start does (`Client::new`), when its host has a log to take them.
 pub fn log_early_warnings() {
     for text in take_notes() {
-        bevy::log::info!("{text}");
+        tracing::info!("{text}");
     }
     for text in take_early() {
-        bevy::log::warn!("{text}");
+        tracing::warn!("{text}");
     }
 }
 
@@ -98,12 +96,9 @@ pub fn maybe_crash_test() {
 
 #[cfg(not(target_arch = "wasm32"))]
 mod desktop {
-    use super::LogPlugin;
-    use bevy::log::BoxedLayer;
-    use bevy::log::tracing_subscriber::{self, Layer};
     use std::fs;
     use std::path::{Path, PathBuf};
-    use std::sync::{Mutex, OnceLock};
+    use std::sync::OnceLock;
 
     /// How many `ascmearc-*.log` files to keep (including the current run's).
     const KEEP_LOGS: usize = 5;
@@ -132,22 +127,9 @@ mod desktop {
         install_panic_hook();
     }
 
-    pub fn log_plugin() -> LogPlugin {
-        LogPlugin {
-            custom_layer: file_layer,
-            ..Default::default()
-        }
-    }
-
-    fn file_layer(_app: &mut bevy::app::App) -> Option<BoxedLayer> {
-        let file = fs::File::create(&PATHS.get()?.log).ok()?;
-        // The file is unbuffered, so the tail is complete when a panic reads it back.
-        Some(
-            tracing_subscriber::fmt::layer()
-                .with_ansi(false)
-                .with_writer(Mutex::new(file))
-                .boxed(),
-        )
+    /// The file is unbuffered, so the tail is complete when a panic reads it back.
+    pub fn create_log_file() -> Option<fs::File> {
+        fs::File::create(&PATHS.get()?.log).ok()
     }
 
     fn install_panic_hook() {

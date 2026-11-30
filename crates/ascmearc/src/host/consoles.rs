@@ -4,7 +4,7 @@
 //! Nothing here reads the client: only the [`Frame`](crate::frontend::Frame).
 
 use super::Presented;
-use crate::capture::CaptureTarget;
+use super::capture::CaptureTarget;
 use crate::frontend;
 use bevy::asset::{AssetPath, RenderAssetUsages, embedded_asset, embedded_path};
 use bevy::camera::RenderTarget;

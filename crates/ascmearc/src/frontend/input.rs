@@ -32,6 +32,10 @@ pub enum InputEvent {
     /// The window lost the keyboard: every key held counts as let go (the system may never
     /// send their releases).
     FocusLost,
+    /// The host was asked to close (the window's close button, the system's quit). It closes
+    /// nothing by itself: the client saves what it has to and answers in this frame with
+    /// [`Frame::quit`](super::Frame::quit), and the host ends on that.
+    CloseRequested,
 }
 
 /// A key going down or up.

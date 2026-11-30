@@ -233,7 +233,7 @@ impl GraveyardStore {
             Ok(bytes) => parse(&String::from_utf8_lossy(&bytes)),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Vec::new(),
             Err(e) => {
-                warn!("cannot read {}: {e}", backend.describe(FILE_NAME));
+                tracing::warn!("cannot read {}: {e}", backend.describe(FILE_NAME));
                 Vec::new()
             }
         }

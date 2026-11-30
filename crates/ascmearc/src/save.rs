@@ -26,7 +26,6 @@ use ascmearc_core::content::Content;
 use ascmearc_core::lang::{Arg, Msg};
 use ascmearc_core::save;
 use bevy::prelude::*;
-use bevy::window::ExitSystems;
 use std::sync::Arc;
 
 /// Autosave interval, in turns.
@@ -122,7 +121,7 @@ impl SaveStore {
             return Vec::new();
         };
         let names = backend.list(SAVES_DIR).unwrap_or_else(|e| {
-            warn!("cannot list the saves: {e}");
+            tracing::warn!("cannot list the saves: {e}");
             Vec::new()
         });
         let mut characters: Vec<SavedCharacter> = (names.iter())
@@ -272,7 +271,7 @@ pub enum SaveCommand {
 
 /// Set once the quit path has saved, so the exit hook does not save again.
 #[derive(Resource, Debug, Default)]
-struct QuitSaved(bool);
+pub(crate) struct QuitSaved(bool);
 
 pub struct SavePlugin;
 
@@ -289,14 +288,9 @@ impl Plugin for SavePlugin {
                     .chain()
                     .after(SimSet)
                     .run_if(resource_exists::<Game>),
-            )
-            .add_systems(Last, save_on_exit.after(ExitSystems));
+            );
         #[cfg(target_arch = "wasm32")]
-        {
-            web_hooks::build(app);
-            // Safety net: an exit would freeze the page, so reload it instead.
-            app.add_systems(Last, reload_on_exit.after(save_on_exit));
-        }
+        web_hooks::build(app);
     }
 }
 
@@ -415,30 +409,20 @@ fn autosave(
     }
 }
 
-/// Window close and any other exit that skipped the quit command still saves.
-fn save_on_exit(
-    mut exits: MessageReader<AppExit>,
-    store: Res<SaveStore>,
-    game: Option<Res<Game>>,
-    quit_saved: Res<QuitSaved>,
-) {
+/// The frame that ends the client (`Client::frame`, when it answers `Frame::quit`): a window
+/// closed, or any other exit that skipped the quit command, still saves the run. On the web
+/// the page is then reloaded (to the main menu): a host that ended would leave it frozen.
+pub(crate) fn on_quit(store: Res<SaveStore>, game: Option<Res<Game>>, quit_saved: Res<QuitSaved>) {
     // No game: the player quit from the main menu.
     if let Some(game) = game
-        && exits.read().count() > 0
         && !quit_saved.0
         && let Err(e) = store.save_run(&game.save_id, &game.world)
     {
         // To the log file too (#1591): a game started from a desktop shortcut has no terminal.
-        error!("{e}");
+        tracing::error!("{e}");
     }
-}
-
-/// Web: any [`AppExit`] reloads the page (to the main menu) rather than freezing it.
-#[cfg(target_arch = "wasm32")]
-fn reload_on_exit(mut exits: MessageReader<AppExit>) {
-    if exits.read().count() > 0 {
-        crate::storage::web::reload();
-    }
+    #[cfg(target_arch = "wasm32")]
+    crate::storage::web::reload();
 }
 
 /// The saved characters' fixture (`tests/golden/saved-characters`) as the tests read it: copied

@@ -644,7 +644,7 @@ pub(super) fn receive_keymap(
     let lines = match picked.and_then(|text| keymap::import(&mut changed, &text)) {
         Ok(report) => {
             for warning in &report.warnings {
-                warn!("keymap: {warning}");
+                tracing::warn!("keymap: {warning}");
             }
             report.summary(&ui(T::IMPORT_PICKED))
         }

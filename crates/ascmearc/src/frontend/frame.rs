@@ -33,8 +33,9 @@ pub struct Frame {
     pub ui: Console,
     /// The post-processing over the layers.
     pub post: Post,
-    /// The client is done: the host closes the window and ends the process. The client has
-    /// saved what it had to.
+    /// The client is done (the player quit, or the host asked with
+    /// [`InputEvent::CloseRequested`](super::InputEvent::CloseRequested)): the host closes the
+    /// window and ends the process. The client has saved what it had to.
     pub quit: bool,
     /// Asked once, in the frame to be saved: the host writes that frame's picture to the path
     /// and ends the process (`--capture`).

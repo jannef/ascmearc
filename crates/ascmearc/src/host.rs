@@ -1,24 +1,36 @@
 //! The Bevy host of the client (`docs/dev/client.md`, #2227): Bevy is the window, the keyboard,
 //! and the GPU, and this is all it does each frame:
 //!
-//! 1. [`collect`] translates Bevy's keyboard messages and the surface's size into
-//!    [`InputEvent`]s;
+//! 1. [`collect`] translates Bevy's keyboard messages, the surface's size, and a request to
+//!    close (the window's, or Ctrl+C in a terminal: [`interrupt`]) into [`InputEvent`]s;
 //! 2. [`drive`] calls [`Client::frame`] with them and the frame's time;
 //! 3. the present systems put the [`Frame`] it gave ([`Presented`]) on the screen: the atlas,
 //!    the two consoles, and the light ([`consoles`]), the circles ([`circles`]), the free
 //!    glyphs ([`free_glyphs`]), the camera's bloom and the tint overlay ([`post`]), the capture
-//!    (`capture.rs`), the exit here.
+//!    ([`capture`]), the exit here.
 //!
 //! The materials, the meshes, the camera, and the shaders (the `.wesl` files beside them) are
 //! all under `host/`, and none of it reads the client: the [`Frame`] is all it is given.
+//!
+//! The client's whole life is two calls: [`Client::new`], when the plugin is built, and
+//! [`Client::frame`]. Nothing of the client runs in a Bevy schedule of its own: Bevy's
+//! `Startup`, `PreUpdate`, `PostUpdate`, and `Last` hold the host's systems only. The process
+//! ends when a frame says so ([`Frame::quit`]), and otherwise only when there is no frame to
+//! answer (`docs/dev/client.md` "How the process ends": the capture's own exit, a second Ctrl+C,
+//! a renderer that failed): a window asked to close, or Ctrl+C, is an event for the client
+//! ([`InputEvent::CloseRequested`]), which saves first. Where the log lines go is the host's too
+//! ([`log`]).
 //!
 //! **Nothing is drawn before the client knows the surface** (the seam's contract,
 //! `frontend/layers.rs`): the camera sleeps until [`collect`] has sent the first
 //! [`InputEvent::Resized`], so the first picture is of a frame laid out for it.
 
+pub mod capture;
 pub mod circles;
 pub mod consoles;
 pub mod free_glyphs;
+pub mod interrupt;
+pub mod log;
 pub mod post;
 
 use crate::cli::Args;
@@ -30,7 +42,8 @@ use bevy::prelude::{
     App, AppExit, Camera, IntoScheduleConfigs, Local, MessageReader, Mut, Plugin, Query, Res,
     ResMut, Resource, Single, Time, Update, With, World,
 };
-use bevy::window::{PrimaryWindow, Window};
+use bevy::window::{PrimaryWindow, Window, WindowCloseRequested};
+use interrupt::Interrupt;
 
 /// The client, held by its host.
 #[derive(Resource)]
@@ -47,12 +60,20 @@ pub struct Presented(pub Frame);
 pub struct HostPlugin;
 
 impl Plugin for HostPlugin {
+    /// Added after the client's own plugins (`main.rs`): the client starts here, on the state
+    /// they set up.
     fn build(&self, app: &mut App) {
-        let client = Client::new(app.world().resource::<Args>());
+        let args = app.world().resource::<Args>().clone();
+        let client = Client::new(&args, app.world_mut());
+        let interrupt = Interrupt::default();
+        #[cfg(not(target_arch = "wasm32"))]
+        interrupt.install();
         app.insert_resource(Hosted(client))
+            .insert_resource(interrupt)
             .init_resource::<Pending>()
             .init_resource::<Presented>()
             .add_plugins((
+                capture::CapturePlugin,
                 consoles::ConsolesPlugin,
                 circles::CirclesPlugin,
                 free_glyphs::FreeGlyphsPlugin,
@@ -64,14 +85,18 @@ impl Plugin for HostPlugin {
 
 /// What happened at the window as the client's events: the surface's size if it is new (the
 /// first frame's always is), the frame's key events in order, then the loss of the keyboard if
-/// there was one (as Bevy's own key state reads them). With the first size the camera wakes:
-/// from that frame on there is something laid out to draw.
+/// there was one (as Bevy's own key state reads them), then a request to close: the window's
+/// (`close_when_requested` is off, `main.rs`: the client answers it) or Ctrl+C's
+/// ([`interrupt`]), sent once. With the first size the
+/// camera wakes: from that frame on there is something laid out to draw.
 ///
 /// This host never sends [`InputEvent::SurfaceLost`]: Bevy does not tell an app that its device
 /// or its surface was lost. The engine's host will.
 fn collect(
     mut keys: MessageReader<bevy_keys::KeyboardInput>,
     mut lost: MessageReader<bevy_keys::KeyboardFocusLost>,
+    mut closes: MessageReader<WindowCloseRequested>,
+    mut interrupt: ResMut<Interrupt>,
     window: Option<Single<&Window, With<PrimaryWindow>>>,
     args: Res<Args>,
     mut told: Local<Option<InputEvent>>,
@@ -86,7 +111,8 @@ fn collect(
         pending.0.extend(surface.clone());
         *told = surface;
     }
-    if keys.is_empty() && lost.is_empty() {
+    let interrupted = interrupt.take();
+    if keys.is_empty() && lost.is_empty() && closes.is_empty() && !interrupted {
         return;
     }
     pending
@@ -95,12 +121,15 @@ fn collect(
     if lost.read().count() > 0 {
         pending.0.push(InputEvent::FocusLost);
     }
+    if closes.read().count() > 0 || interrupted {
+        pending.0.push(InputEvent::CloseRequested);
+    }
 }
 
 /// The surface the frames are drawn on: the offscreen image of `--capture`, which has the
 /// size and scale the flags give, or else the window (`None` once it has closed).
 fn surface(args: &Args, window: Option<&Window>) -> Option<InputEvent> {
-    if crate::capture::is_headless(args) {
+    if capture::is_headless(args) {
         return Some(InputEvent::Resized {
             size: args.window.to_array(),
             scale: args.scale.unwrap_or(1.0),
@@ -112,7 +141,8 @@ fn surface(args: &Args, window: Option<&Window>) -> Option<InputEvent> {
     })
 }
 
-/// One frame of the client, and what it asks of the process.
+/// One frame of the client, and what it asks of the process. A process ended by Ctrl+C keeps
+/// the conventional exit code ([`interrupt::EXIT_CODE`]).
 fn drive(world: &mut World, mut input: Local<Vec<InputEvent>>) {
     input.clear();
     input.append(&mut world.resource_mut::<Pending>().0);
@@ -120,7 +150,11 @@ fn drive(world: &mut World, mut input: Local<Vec<InputEvent>>) {
     let frame =
         world.resource_scope(|world, mut client: Mut<Hosted>| client.0.frame(world, &input, dt));
     if frame.quit {
-        world.write_message(AppExit::Success);
+        world.write_message(if world.resource::<Interrupt>().told() {
+            AppExit::from_code(interrupt::EXIT_CODE)
+        } else {
+            AppExit::Success
+        });
     }
     world.resource_mut::<Presented>().0 = frame;
 }
@@ -234,7 +268,9 @@ mod tests {
         let mut world = World::new();
         world.init_resource::<Messages<bevy_keys::KeyboardInput>>();
         world.init_resource::<Messages<bevy_keys::KeyboardFocusLost>>();
+        world.init_resource::<Messages<WindowCloseRequested>>();
         world.init_resource::<Pending>();
+        world.init_resource::<Interrupt>();
         // No window yet (and no capture): there is no size to tell.
         world.insert_resource(Args::parse_from(["ascmearc"]));
         let asleep = Camera {
@@ -253,6 +289,37 @@ mod tests {
         let sent = &world.resource::<Pending>().0;
         assert!(matches!(sent[..], [InputEvent::Resized { .. }]), "{sent:?}");
         assert!(world.get::<Camera>(camera).unwrap().is_active);
+
+        // The window's close button closes nothing: it is the client's to answer.
+        let window = bevy::prelude::Entity::PLACEHOLDER;
+        world.write_message(WindowCloseRequested { window });
+        world.resource_mut::<Pending>().0.clear();
+        world.run_system_cached(collect).unwrap();
+        assert_eq!(world.resource::<Pending>().0, [InputEvent::CloseRequested]);
+    }
+
+    // Ctrl+C in a terminal closes nothing either: the flag its handler raised is a request to
+    // close, sent once, and the client saves and quits on it as for the window's button.
+    #[test]
+    fn ctrl_c_is_a_request_to_close() {
+        use bevy::ecs::message::Messages;
+        use clap::Parser;
+        let mut world = World::new();
+        world.init_resource::<Messages<bevy_keys::KeyboardInput>>();
+        world.init_resource::<Messages<bevy_keys::KeyboardFocusLost>>();
+        world.init_resource::<Messages<WindowCloseRequested>>();
+        world.init_resource::<Pending>();
+        world.init_resource::<Interrupt>();
+        world.insert_resource(Args::parse_from(["ascmearc"]));
+        world.run_system_cached(collect).unwrap();
+        assert!(world.resource::<Pending>().0.is_empty());
+
+        world.resource::<Interrupt>().raise();
+        world.run_system_cached(collect).unwrap();
+        assert_eq!(world.resource::<Pending>().0, [InputEvent::CloseRequested]);
+        world.resource_mut::<Pending>().0.clear();
+        world.run_system_cached(collect).unwrap();
+        assert!(world.resource::<Pending>().0.is_empty(), "sent once");
     }
 
     #[test]

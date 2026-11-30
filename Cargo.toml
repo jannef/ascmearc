@@ -82,6 +82,9 @@ serde_json = "1"
 skera = { version = "0.10", default-features = false }
 thiserror = "2"
 toml = "1.1"
+# The client's log lines (#2227): the crate Bevy's log already builds on, so nothing is added to
+# the tree; the host decides where the lines go.
+tracing = "0.1"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

@@ -3,8 +3,8 @@
 //! Capture mode has no window: the camera renders into an image, so the result does not depend on
 //! the display, the window manager, or whether the screen is locked — locally or in CI.
 
+use super::Presented;
 use crate::cli::Args;
-use crate::host::Presented;
 use bevy::prelude::*;
 use bevy::render::render_resource::{TextureFormat, TextureUsages};
 use bevy::render::view::screenshot::{Screenshot, ScreenshotCaptured};
@@ -53,7 +53,9 @@ fn request_capture(
     if let Some(frames) = waited.as_mut() {
         *frames += 1;
         if *frames == CAPTURE_TIMEOUT_FRAMES {
-            error!("screenshot did not complete within {CAPTURE_TIMEOUT_FRAMES} frames; giving up");
+            tracing::error!(
+                "screenshot did not complete within {CAPTURE_TIMEOUT_FRAMES} frames; giving up"
+            );
             exit.write(AppExit::error());
         }
         return;
@@ -63,18 +65,18 @@ fn request_capture(
     };
     *waited = Some(0);
     let path = request.path;
-    info!("capturing screenshot to {}", path.display());
+    tracing::info!("capturing screenshot to {}", path.display());
     commands.spawn(Screenshot::image(target.0.clone())).observe(
         move |captured: On<ScreenshotCaptured>, mut exit: MessageWriter<AppExit>| match save_png(
             &captured.image,
             &path,
         ) {
             Ok(()) => {
-                info!("saved {}", path.display());
+                tracing::info!("saved {}", path.display());
                 exit.write(AppExit::Success);
             }
             Err(err) => {
-                error!("failed to save screenshot: {err}");
+                tracing::error!("failed to save screenshot: {err}");
                 exit.write(AppExit::error());
             }
         },
