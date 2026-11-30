@@ -49,7 +49,7 @@ A cell knows that ground (`crate::ground`, `ascmearc-core/src/ground.rs`):
 `Frame` the client hands its host each frame (`frontend::Frame`). The glyph atlas, the two
 consoles, the visual light, and the post settings come from it: the client packs them
 (`render::compose`, the last step of `Client::frame`) and the Bevy host puts them into its
-textures and materials (`host/consoles.rs::present`). The free glyphs and the circles still
+textures and materials (`host/consoles.rs::present`). The free glyphs and the glow still
 read the client's resources. The seam, what has crossed, and the plan are in
 `docs/dev/client.md`.
 
@@ -105,19 +105,22 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
    kind's colour in `draw_map`, after blood, for what `PerceptionView::zone_at` shows, on seen and
    remembered cells alike. Still: no particles, no animation, so reduced effects show the same. A
    fire zone's light is an ordinary point source and flickers by its preset (`arrow_fire`).
-   **Spell glow** (#2173; between the map grid and the free glyphs, `host/circles.rs::LAYER_Z`
+   **Spell glow** (#2173; between the map grid and the free glyphs, `host/glow.rs::LAYER_Z`
    0.5): the one sign on the map that an actor is buffed or hexed is its glyph glowing and
    glinting in the colour of its first effect's school. Spell circles, the turning rings and
    polygon once drawn about every buffed or hexed actor, are gone (the owner, 2026-11-26: "remove
    the spell circles effects ... cut it out from being an integral part of spells"; the glow is
-   what remains). `ui/spell_glow.rs::emit` (in the map chain after `lighting::update`) builds,
+   what remains), and so is their renderer (#2240, the owner: "cut the rings, keep the glow"). `ui/spell_glow.rs::emit` (in the map chain after `lighting::update`) builds,
    when `Game` changes, the list of glowing actors from the snapshot (the player's
    `own_effects`, a seen creature's `effects_of`, through `Content::spell_glow()`,
    `data/spell_glow.toml`: each buff and hex spell's status, its school, the schools' colours),
-   feeds it to `ui/circle_tracks.rs::Tracks` (the fades, below), and each frame pushes a
-   `CircleInstance` per actor (its `Motion` position, a `Shown` per kind, buffs and hexes,
-   `VisualLight::keep`, its glyph and its id as a seed) into `render::circles::Circles` (emptied
-   as each frame begins, like `FreeGlyphs`: `render::begin_frame`) with `Circles::lines` off. The glow is presentation only:
+   feeds it to `ui/glow_fades.rs::Tracks` (the fades, below; per kind, buffs and hexes, the school
+   of the first such effect), and each frame pushes a `GlowInstance` per actor (its `Motion`
+   position; its colour: the buffs' school's while they show, else the hexes', at the strength of
+   the more faded in; `VisualLight::keep`, its glyph and its id as a seed) into
+   `render::glow::Glows` (emptied as each frame begins, like `FreeGlyphs`: `render::begin_frame`).
+   The school colours are palette-mapped in `ui/spell_glow.rs` when the settings or the effects
+   change. The glow is presentation only:
    it sheds no light (core has no rule about it; the status's own `light`, Lit's or a fire
    cloak's, is separate), and it is not in the content fingerprint.
 
@@ -127,10 +130,10 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
    the terrain's own `glow` blooms every altar gold alike. `ui/altar_halo.rs::emit` (after
    `spell_glow::emit`) takes, when `Game` changes, `PerceptionView::altar_glows` (the altars in
    sight with a record, each with `Content::altar_glow`: its church's light, else its kind's),
-   and each frame pushes a `CircleInstance` per altar with `tint` set: the light's hue at full
-   brightness (`tint`, linear) and the strength `ALTAR_HALO` (0.7 of a spell glow's). A tinted
-   instance has no kinds, no lines, and no glints. Its halo reaches farther than a spell glow's
-   (`circles.wesl::OWN_HALO_REACH`: the atlas's blur to the power 0.6, since `_` is a thin glyph
+   and each frame pushes a `GlowInstance` per altar with `own` set, in the light's hue at full
+   brightness (`tint`, linear) at the strength `ALTAR_HALO` (0.7 of a spell glow's). An own halo
+   has no glints. Its halo reaches farther than a spell glow's
+   (`glow.wesl::OWN_HALO_REACH`: the atlas's blur to the power 0.6, since `_` is a thin glyph
    and its plain halo hardly shows) and lies at half strength over the glyph's own ink
    (`OWN_HALO_CORE` 0.5: the layer lies over the map grid's glyph rather than under a free one;
    cut out whole, the 2× atlas outline and the 1× map glyph part by a pixel and leave a dark
@@ -142,61 +145,48 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
    `world/classes/consecrate_tests.rs` (`altar_glows` before and after Consecrate, none for a
    spent or record-less altar).
 
-   **The circle renderer** (`render/circles.rs`; drawn by `host/circles.rs` + `circles.wesl`),
-   kept for a later use (a summoning circle): it draws, about an actor, the glyph's glow and glints and, with
-   `Circles::lines` on (`CircleParams::lines` 1), a slowly turning circle of thin rings and a
-   regular polygon. The pure rule is `layout(effects) -> Circle`: a polygon of `n × ⌈3 / n⌉`
-   corners, `min(n, 3)` rings, six effects at most, the buffs' kind inner and whole, the hexes'
-   outer and dashed, a `Mark` per effect to tell figures apart and colour the lines; `angle`: 60 s
-   clockwise, 45 s counter-clockwise, still at 0 and π without `motion`. `circles::compose` packs
-   the frame's quads (`Frame::circles`), which the host draws as one dynamic mesh
-   of one quad per instance (`2 × (extent + quad_margin)` square with lines, the glyph's square,
-   `⌈h⌉ + 1` either way, without), the circle packed into flat vertex values (`frontend::CircleVertex`; `pack`: a head
-   of effects, hex, outer, line school, slots, and rings; per kind the old figure's head and
-   `[angle, fade, blend, place]`), with the host's `CircleMaterial` (`circles.wesl`: rings and the polygon
-   as signed distances one pixel wide at 18 px, dashes along arc and side for a hex; rings at
-   `RING` 0.48 and `RING_GAP` 0.1 apart, the outer circle from `OUTER_RING` 0.84; `LINE_ALPHA`
-   0.2, their glow `LINE_HALO_ALPHA` 0.1; a soft arc, the shimmer, running round each ring in 7 s;
-   the sizes are mirrored constants, change both together; the school colours a uniform,
-   palette-mapped in `ui/spell_glow.rs`). Lines show only over clear seen floor (the map's
-   `light_flags`, `show_at`, #786), part about the actor's glyph, and pass under an earlier
-   circle's rings (`under`). Turning it on for something new is pushing instances with `lines`
-   set; the layout, packing, and shader are tested in `circles.rs` as they are.
+   **The glow layer** (`render/glow.rs`; drawn by `host/glow.rs` + `glow.wesl`):
+   `glow::compose` packs the frame's quads (`Frame::glow`), which the host draws as one dynamic
+   mesh of one quad per instance, the glyph's square (`⌈h⌉ + 1` either way of its centre), the
+   instance packed into flat vertex values (`frontend::GlowVertex`: the map cell, the darkening,
+   whether the halo is an own one; the colour and strength; the glyph's slot and seed, the
+   time, motion), with the host's `GlowMaterial` (`glow.wesl`). One draw under the free glyphs
+   for the halos, one over them for the glints (below): the glints lie on the glyph the free
+   glyphs draw, the halo under it.
 
-   **Fades** (`ui/circle_tracks.rs`): one `Track` per actor and kind, fed each turn's figures
+   **Fades** (`ui/glow_fades.rs`): one `Track` per actor and kind, fed each turn's schools
    (`update`) and read each frame (`settle`, then `shown`). A glow that begins fades in over
-   `render/circles.rs::FADE` (0.5 s), one that ends fades out as long (its actor stays in the
-   list), and a fade that turns goes on from where it stood; the figure's glides (`GLIDE`) only
-   move lines, which the glow does not draw. An actor no longer seen, a level change, or the
-   `spell_glow` switch going off drops the tracks at once. Without animation (`motion` off,
-   reduced effects, or frozen visual time: `animate = motion && !frozen`) every kind is
-   `Shown::settled` and a going one is dropped.
+   `FADE` (0.5 s), one that ends fades out as long (its actor stays in the list, in its last
+   school's colour), and a fade that turns goes on from where it stood. An actor no longer seen,
+   a level change, or the `spell_glow` switch going off drops the tracks at once. Without
+   animation (`motion` off, reduced effects, or frozen visual time: `animate = motion &&
+   !frozen`) every kind is whole and a going one is dropped.
 
    **Centring**: `emit` centres an instance on its actor's glyph's ink (`atlas::ink_box`: the
    glyph's outline box placed as `rasterize` places it, on the baseline at `ascent.round()`), not
    on the cell's middle.
 
-   **The glow and the glints** (#786): the actor's glyph's halo (`GLYPH_HALO_ALPHA` 0.6 × its
-   green, in its buffs' line colour, else its hexes'; under the glyph, which the free-glyph layer
+   **The halo and the glints** (#786): the actor's glyph's halo (`GLYPH_HALO_ALPHA` 0.6 × its
+   green, in its glow's colour; under the glyph, which the free-glyph layer
    draws over it, and only over what the player sees, `show_at`). The halo and glints come from
    `render/glyph_glow.rs::GlyphGlow`: each glyph a glowing actor shows, rasterised from the map
-   font at `Circles::glyph_px` into 2× square slots a cell height wide (ink centred), padded for
+   font at `Glows::glyph_px` into 2× square slots a cell height wide (ink centred), padded for
    the halo and the rays with an empty one-texel border, one `Rgba8Unorm` texture sampled
    linearly: red the coverage, green the halo (blurred by `GLOW_SIGMA` 0.053 cell heights, ×
    1.5), blue and alpha two glints (`glint_points`; each a point of `GLINT_SIGMA` 0.03 cell
    heights with four rays `GLINT_RAY` 0.2 long, `sparkle`); built with `@`, grown when a glowing
    actor shows a glyph it lacks (at most `MAX_GLYPHS`), and rebuilt when the font size or the
-   cell height changes; its texels cross in the frame when it is made (`Circles::glow`). A **glint** is the atlas's blue or alpha × `glint(phase, period)`, the top
+   cell height changes; its texels cross in the frame when it is made (`Glow::atlas`). A **glint** is the atlas's blue or alpha × `glint(phase, period)`, the top
    of a sine sharpened (`GLINT_SHARP` 24), periods `GLINT_PERIODS` 5.3 and 7.1 s, on
    `glint_phase(seed, g)` (the actor's id, so two actors are never in step), in the glow's colour
    most of the way to white (`GLINT_WHITE` 0.75) and, with `glow` on, overbright × 2.5 so it
-   blooms (`Circles::bloom`); only with `motion` on. The glints are drawn by a **second pass**
-   over the free-glyph layer: the same mesh with a second `CircleMaterial` (`params.top` 1,
-   `host/circles.rs::TOP_Z` 1.2). The glyph's slot and the seed ride in the fourth of
-   `CircleVertex::under` (`pack_glyph`); the time and the motion switch in `CircleVertex::ink`,
-   not the uniform, so the material is never re-prepared a frame. `Circles::halo` is on for the spell
-   glow, reduced effects too (information: reduced effects stills it, the glints gone, as
-   `motion` off does); the `spell_glow` switch turns it off. With `glow` on the school colours are
+   blooms (`Glows::bloom`); only with `motion` on. The glints are drawn by a **second pass**
+   over the free-glyph layer: the same mesh with a second `GlowMaterial` (`params.top` 1,
+   `host/glow.rs::TOP_Z` 1.2). The glyph's slot and the seed ride in the first of
+   `GlowVertex::glyph` (`pack_glyph`), with the time and the motion switch, not in the uniform,
+   so the material is never re-prepared a frame. The halo shows with reduced effects too
+   (information: reduced effects stills it, the glints gone, as `motion` off does); the
+   `spell_glow` switch turns it off. With `glow` on the school colours are
    `post::emissive` by `ui/spell_glow.rs::GLOW_EMISSIVE` (0.1). Check with `--scenario glow`
    captures; there is no golden of it (the owner: "do not create golden screen shot out of this
    particle effect. it's not worth"). Frame cost: `cargo xtask bench-frames`' `glow` row
@@ -268,7 +258,7 @@ the shipped presets keep `amount` and `depth` at most 0.25 each and `degrees` at
 loader asks only finite numbers and a dip no longer than its slot). Tune with captures at several
 `--freeze-time` values; the crystals, fungus, runes, and altar must stay constant. Two textures on the map material:
 `light` (`Rgba32Float`: rgb light, 1.0 = fully lit, and saturation) and `light_flags`
-(`Rgba8Uint`: lit/opaque/occupied flags, intensity gain byte; the circle renderer reads the flags
+(`Rgba8Uint`: lit/opaque/occupied flags, intensity gain byte; the glow layer reads the flags
 too). The shader
 interpolates light per pixel between cell centers, never across opaque, unseen, or remembered
 cells (walls are lit flat by their wall-face light); then exposure (readability floor, soft
@@ -276,7 +266,7 @@ overbright knee plus a faint glow in the light's hue), desaturation, gain. Unlit
 terrain, the UI console's 1×1 textures) are drawn as they are. Free glyphs are lit on the CPU by
 `VisualLight::sample` + `lighting::shade`, which mirror the shader — change both together.
 Constants copied between Rust and a `.wesl` file (the grid animation kinds and table size, the
-water's glint and flow, the light flags and floors, the circles' sizes and glints, `CRISP`, the
+water's glint and flow, the light flags and floors, the glow's glints, `CRISP`, the
 depth blur's `BLUR_MAX`) are
 checked by a `shader_constants_match` test in each Rust module, which reads the shader with
 `include_str!` and `render::wesl_const` (#1561): a one-sided edit fails `cargo test`.

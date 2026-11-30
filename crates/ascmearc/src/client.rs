@@ -10,7 +10,7 @@
 //! [`Client::frame`] takes as `legacy`: the parameter goes when the last of them has become a
 //! field and a method here. What has moved is a field of [`Client`]. The frame's first step,
 //! [`render::layout`], and its last ones, which pack the layers ([`render::compose`],
-//! [`render::circles::compose`], [`render::free_glyph::compose`]), are systems too, which
+//! [`render::glow::compose`], [`render::free_glyph::compose`]), are systems too, which
 //! [`Client::frame`] calls itself, around the schedule.
 //!
 //! **The client's whole life is [`Client::new`] and [`Client::frame`]**: what starts it, what
@@ -127,9 +127,9 @@ impl Client {
         let layers = legacy
             .run_system_cached_with(render::compose, resend)
             .expect("the layers' resources exist");
-        let circles = legacy
-            .run_system_cached_with(render::circles::compose, resend)
-            .expect("the circles' resources exist");
+        let glow = legacy
+            .run_system_cached_with(render::glow::compose, resend)
+            .expect("the glow's resources exist");
         let glyphs = legacy
             .run_system_cached_with(render::free_glyph::compose, resend)
             .expect("the free glyphs' resources exist");
@@ -144,7 +144,7 @@ impl Client {
             anims: layers.anims,
             map: layers.map,
             light: layers.light,
-            circles,
+            glow,
             glyphs,
             ui: layers.ui,
             post: crate::frontend::Post {
@@ -201,8 +201,7 @@ mod tests {
         world.init_resource::<render::lighting::SpellLights>();
         world.init_resource::<render::lighting::VisualLight>();
         world.init_resource::<render::free_glyph::FreeGlyphs>();
-        world.init_resource::<render::circles::Circles>();
-        world.init_resource::<render::circles::SchoolColors>();
+        world.init_resource::<render::glow::Glows>();
         world.init_resource::<render::glyph_glow::GlyphGlow>();
         world.insert_resource(render::atlas::Font::load().unwrap());
         world.init_resource::<crate::settings::Settings>();
@@ -377,7 +376,7 @@ mod tests {
         assert!(frame.atlas.is_none() && frame.anims.is_none());
         assert!(frame.ui.cells.is_none() && frame.map.cells.is_none() && frame.light.is_none());
         assert!(frame.glyphs.vertices.is_none() && frame.glyphs.sky.is_none());
-        assert!(frame.circles.vertices.is_none() && frame.circles.glow.is_none());
+        assert!(frame.glow.vertices.is_none() && frame.glow.atlas.is_none());
         assert_eq!(frame.glyphs.params.cell_size, frame.ui.params.cell_size);
         assert_eq!(frame.ui.params.grid_size, [800 / w, 600 / h]);
 
@@ -395,8 +394,8 @@ mod tests {
         let content = ascmearc_assets::content().expect("built-in content loads");
         world.insert_resource(crate::game::GameContent(content.into()));
         // A map laid out, as a run has: the glowing glyphs' atlas is made for its cell.
-        let mut circles = world.resource_mut::<render::circles::Circles>();
-        (circles.cell_height, circles.glyph_px) = (22.0, 18.0);
+        let mut glows = world.resource_mut::<render::glow::Glows>();
+        (glows.cell_height, glows.glyph_px) = (22.0, 18.0);
         let mut client = Client::default();
         let resized = InputEvent::Resized {
             size: [800, 600],
@@ -404,7 +403,7 @@ mod tests {
         };
         let first = client.frame(&mut world, &[resized], 0.0);
         let idle = client.frame(&mut world, &[], 0.0);
-        assert!(idle.atlas.is_none() && idle.circles.glow.is_none());
+        assert!(idle.atlas.is_none() && idle.glow.atlas.is_none());
 
         let again = client.frame(&mut world, &[InputEvent::SurfaceLost], 0.0);
         assert!(again.atlas.is_some() && again.atlas == first.atlas);
@@ -414,8 +413,8 @@ mod tests {
         assert!(again.light.is_some());
         assert_eq!(again.glyphs.vertices, Some(Vec::new()));
         assert!(again.glyphs.sky.is_some());
-        assert_eq!(again.circles.vertices, Some(Vec::new()));
-        assert!(again.circles.glow.is_some() && again.circles.glow == first.circles.glow);
+        assert_eq!(again.glow.vertices, Some(Vec::new()));
+        assert!(again.glow.atlas.is_some() && again.glow.atlas == first.glow.atlas);
         assert_eq!(again.ui.params, first.ui.params, "laid out as it was");
 
         // Asked once: the next frame is an idle one again.
@@ -423,7 +422,7 @@ mod tests {
         assert!(after.atlas.is_none() && after.anims.is_none() && after.light.is_none());
         assert!(after.ui.cells.is_none() && after.map.cells.is_none());
         assert!(after.glyphs.vertices.is_none() && after.glyphs.sky.is_none());
-        assert!(after.circles.vertices.is_none() && after.circles.glow.is_none());
+        assert!(after.glow.vertices.is_none() && after.glow.atlas.is_none());
     }
 
     #[test]

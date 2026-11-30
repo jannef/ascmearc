@@ -2,15 +2,15 @@
 //! altar in sight that has a record glows about its glyph in its glow light's colour
 //! (`PerceptionView::altar_glows`: its church's, else its kind's: hallowed gold, old grey,
 //! unhallowed red), so its side or its church reads at a glance up close, whatever lights it.
-//! Drawn by the circle renderer (`render/circles.rs`) as the spell glow's halo, with a colour of
-//! its own ([`CircleInstance::tint`]): about the glyph's ink only, no glints. A spent altar, a
+//! Drawn by the glow layer (`render/glow.rs`) as the spell glow's halo, an own one
+//! ([`GlowInstance::own`]): about the glyph's ink only, no glints. A spent altar, a
 //! record-less one (a prop, the water garden's), and a remembered one have none. The list is
 //! rebuilt when the game changes; it does not fade in or out.
 
 use super::spell_glow::ink;
 use crate::game::Game;
 use crate::render::atlas::{Font, GlyphAtlas};
-use crate::render::circles::{CircleInstance, Circles};
+use crate::render::glow::{GlowInstance, Glows};
 use crate::render::grid::MapGrid;
 use crate::render::lighting::VisualLight;
 use ascmearc_core::Pos;
@@ -28,7 +28,7 @@ pub(super) fn emit(
     grid: Res<MapGrid>,
     light: Res<VisualLight>,
     (font, atlas): (Res<Font>, Res<GlyphAtlas>),
-    mut out: ResMut<Circles>,
+    mut out: ResMut<Glows>,
     mut halos: Local<Halos>,
 ) {
     if game.is_changed() {
@@ -44,15 +44,14 @@ pub(super) fn emit(
     }
     for &(pos, glyph, tint) in &halos.0 {
         let ink = ink(&font.0, atlas.px, glyph, grid.cell);
-        out.push(CircleInstance {
+        out.push(GlowInstance {
             center: grid.to_screen(Vec2::new(pos.x as f32, pos.y as f32)) + ink.center(),
-            kinds: [None; 2],
+            color: tint,
+            own: true,
             keep: light.keep(),
             cell: grid.to_console(pos),
-            ink: ink.half_size(),
             glyph: Some(glyph),
             seed: 0,
-            tint,
         });
     }
 }

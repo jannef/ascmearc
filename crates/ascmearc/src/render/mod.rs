@@ -3,7 +3,7 @@
 //! materials, the meshes, the shaders, the camera) is `crate::host`.
 //!
 //! Layers, bottom to top: the map grid (terrain, in-cell animation; [`grid`]), the spell
-//! glow of buffed and hexed actors' glyphs (drawn by the circle renderer, [`circles`], from [`glyph_glow`]), the free-glyph
+//! glow of buffed and hexed actors' glyphs and the altars' halos (the glow layer, [`glow`], from [`glyph_glow`]), the free-glyph
 //! layer (creatures, particles, and glyphs that move or grow; [`free_glyph`], [`particles`]), and
 //! the UI console (text, panels, overlays). Both consoles are drawn by the same console material;
 //! the map grid's is lit by the visual light ([`lighting`], with creature [`shadows`] and each
@@ -12,9 +12,9 @@
 
 pub mod anim;
 pub mod atlas;
-pub mod circles;
 pub mod console;
 pub mod free_glyph;
+pub mod glow;
 pub mod glyph_glow;
 pub mod grid;
 pub mod lighting;
@@ -59,7 +59,7 @@ impl Plugin for RenderPlugin {
     fn build(&self, app: &mut App) {
         app.add_plugins((
             free_glyph::FreeGlyphPlugin,
-            circles::CirclesPlugin,
+            glow::GlowPlugin,
             lighting::LightingPlugin,
             post::PostPlugin,
         ))
@@ -127,7 +127,7 @@ pub(crate) fn start(legacy: &mut World, args: &Args) {
 /// now (`reduced`, `--reduced-effects`, always forces them all off).
 pub(crate) fn begin_frame(legacy: &mut World, reduced: bool) {
     legacy.resource_mut::<free_glyph::FreeGlyphs>().clear();
-    legacy.resource_mut::<circles::Circles>().clear();
+    legacy.resource_mut::<glow::Glows>().clear();
     let wanted = legacy.resource::<Settings>().effective_effects(reduced);
     if *legacy.resource::<Effects>() != wanted {
         *legacy.resource_mut::<Effects>() = wanted;

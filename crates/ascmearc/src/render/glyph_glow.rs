@@ -1,6 +1,6 @@
 //! The glowing actors' glyphs (the spell glow: a buffed or hexed actor's glyph glows and
 //! glints): each glyph a glowing actor shows, rasterised once from the map font into a square
-//! slot a cell height wide, ink centred, so the circle shader can draw its halo and its glints
+//! slot a cell height wide, ink centred, so the glow shader can draw its halo and its glints
 //! about the glyph the free-glyph layer draws.
 //!
 //! A glyph slides between pixels, so there is only a supersampled copy ([`SUPERSAMPLE`]×,
@@ -12,7 +12,7 @@
 //! each on its own beat. Slot `i` is [`GlyphGlow::chars`]'s `i`: the atlas starts with `@` and
 //! grows when a glowing actor shows a glyph it lacks (at most [`MAX_GLYPHS`]), and is rebuilt
 //! when the font size or the cell height changes, never per frame. This is the client's half
-//! ([`GlyphGlow`]: which glyph is in which slot); the texture is the host's (`host/circles.rs`).
+//! ([`GlyphGlow`]: which glyph is in which slot); the texture is the host's (`host/glow.rs`).
 
 use crate::frontend;
 use bevy::prelude::*;
@@ -168,7 +168,7 @@ fn blur(src: &[f32], side: u32, sigma: f32) -> Vec<f32> {
 }
 
 /// The glowing actors' glyphs as the client keeps them: which glyph is in which slot, and what
-/// the slots were made for. The texels are the host's (`Frame::circles`'s `glow`): those of a
+/// the slots were made for. The texels are the host's (`Frame::glow`'s `atlas`): those of a
 /// newly made atlas wait here until the frame takes them, and no copy is kept.
 #[derive(Resource, Debug)]
 pub struct GlyphGlow {
