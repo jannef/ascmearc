@@ -724,8 +724,9 @@ no error in the console. CI's `web-smoke` job runs it on pushes to `main`, non-b
   The site is `target/canary-web/`. **`cargo xtask web-smoke --canary <chrome>`** plays it
   with the game's own script, unchanged (`xtask/web-smoke.mjs`: creation, five turns, the
   save in localStorage, a reload and Quit both resumed; `--lang fi` too), in headless
-  Chromium, and writes `target/xtask/canary-web-smoke.png`. CI's `web-smoke` job builds and
-  plays it on pushes to `main`, last and non-blocking as the rest of that job. Nothing
+  Chromium, and writes `target/xtask/canary-web-smoke.png`. CI's `wasm32 check` job checks
+  the page's start (`page.rs`) on every PR; its `web-smoke` job builds and plays it on pushes
+  to `main`, last and non-blocking as the rest of that job. Nothing
   publishes it: Pages and the releases carry the Bevy build until the switch.
 
 **What the page weighs** (`ascmearc_bg.wasm`, 2026-11-30, the same commit, both with the font

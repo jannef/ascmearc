@@ -167,7 +167,7 @@ jobs:
       - name: Install pinned toolchain
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
-      - run: cargo check --package ascmearc --package ascmearc-core --target wasm32-unknown-unknown --locked
+      - run: cargo check --package ascmearc --package ascmearc-core --package ascmearc-canary --target wasm32-unknown-unknown --locked
 
   # The release configuration (the plain build: the `showcase` feature is off by default, so no
   # test world; docs/dev/campaign.md): it builds (the `wasm32 check` job checks it for the web),

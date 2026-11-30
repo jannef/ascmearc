@@ -21,7 +21,7 @@ Rust is pinned in `rust-toolchain.toml`; cargo is in `~/.cargo/bin` (in a fresh 
 | Run the headless CLI | `cargo dev-cli --help` (with the test world) |
 | Tests | `cargo test --workspace` |
 | Lint | `cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings` |
-| WASM check | `cargo check -p ascmearc -p ascmearc-core --target wasm32-unknown-unknown` |
+| WASM check | `cargo check -p ascmearc -p ascmearc-core -p ascmearc-canary --target wasm32-unknown-unknown` |
 | Dependency audit | `cargo deny --all-features check` |
 | Screenshot smoke test | `cargo xtask smoke` |
 | Web build | `cargo xtask web` (without the test world; "Releases, web build, logs"); `--canary` builds the canary's into `target/canary-web/` |
