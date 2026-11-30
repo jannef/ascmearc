@@ -1,8 +1,8 @@
 //! The client: the game as its host sees it, one [`Client::frame`] call a frame
 //! (`docs/dev/client.md`, #2227).
 //!
-//! A host (`crate::host`, Bevy's; later the engine's) translates what happened at its window
-//! into [`InputEvent`]s, calls [`Client::frame`], and shows the [`Frame`] it gets back. It
+//! A host (Bevy's, `host.rs` of the package's binary; the engine's, under `ascmearc-canary`)
+//! translates what happened at its window into [`InputEvent`]s, calls [`Client::frame`], and shows the [`Frame`] it gets back. It
 //! knows nothing else of the client.
 //!
 //! **The client is plain Rust state**, and names nothing of Bevy (a test below holds every
@@ -42,8 +42,8 @@ use std::sync::Arc;
 use watch::{Seen, Tracked};
 
 /// What a client starts with: what was loaded before there was one, since a failure there
-/// ends the process with a message and no window (`main.rs`).
-pub struct Start {
+/// ends the process with a message and no window (`startup.rs`).
+pub(crate) struct Start {
     pub content: Arc<Content>,
     pub settings_store: SettingsStore,
     pub settings: Settings,
@@ -126,11 +126,17 @@ pub struct Client {
     choices: Queue<MenuChoice>,
 }
 
+impl std::fmt::Debug for Client {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Client").finish_non_exhaustive()
+    }
+}
+
 impl Client {
     /// Starts the client with what `start` loaded: the font, the effects, and the visual clock
     /// ([`Rendering::new`]); the screens the command line asks for; `--fire`, `--look`, and
     /// `--keys`. Then the warnings found before there was a log are logged.
-    pub fn new(args: &Args, start: Start) -> Self {
+    pub(crate) fn new(args: &Args, start: Start) -> Self {
         let saves = SaveStore::from_args(args);
         let font = Font::load().expect("the bundled font is valid");
         let mut client = Self {

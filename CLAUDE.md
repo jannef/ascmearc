@@ -17,6 +17,7 @@ Rust is pinned in `rust-toolchain.toml`; cargo is in `~/.cargo/bin` (in a fresh 
 |---|---|
 | Build everything | `cargo build --workspace` |
 | Run the game | `cargo dev` (with the test world; plain `cargo run -p ascmearc` is the release build) |
+| Run the canary (the game with no Bevy, #2227) | `cargo dev-canary` (with the test world; **it opens a window unless `--capture` is given**; `docs/dev/client.md` "The crates and the canary") |
 | Run the headless CLI | `cargo dev-cli --help` (with the test world) |
 | Tests | `cargo test --workspace` |
 | Lint | `cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings` |
@@ -53,8 +54,9 @@ crates/ascmearc-lang   plain Rust below core: the message model, templates, rend
 crates/ascmearc-core   plain Rust, no Bevy, deterministic simulation; takes its content as input
 crates/ascmearc-assets the content under assets/ embedded for the binaries (#1587)
 crates/ascmearc-cli    headless dev tool on top of core (no Bevy)
-crates/ascmearc-engine the engine replacing Bevy (#2227); now only the client's seam, std-only (docs/dev/client.md)
-crates/ascmearc        Bevy app: rendering, input, UI, effects, platform
+crates/ascmearc-engine the engine replacing Bevy (#2227): the client's seam (std-only), and behind features its wgpu renderer and winit host (docs/dev/client.md)
+crates/ascmearc        the client as a library (input, UI, effects, saves, what to draw; no Bevy) and the Bevy app as its binary
+crates/ascmearc-canary the client on ascmearc-engine's host, no Bevy: binary `ascmearc-canary` (experimental, #2227)
 crates/workspace-hack no code: pins features so every member shares one ascmearc-core build (docs/dev/merging.md)
 xtask                 dev tasks: captures, goldens, web build, wiki, docs-check, generators, benchmarks
 assets                fonts, data definitions, vaults, campaigns (each a world: levels, scenarios, ...)

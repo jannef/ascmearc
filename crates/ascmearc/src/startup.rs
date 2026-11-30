@@ -1,0 +1,138 @@
+//! What a binary does before its host runs the client, the same for every host (`main.rs`,
+//! the Bevy one; `ascmearc-canary`, the engine's): the commands that print and exit
+//! ([`file_command`]), then the folders, the log file's name and the crash reports, the
+//! settings, the content, and the run the command line asks for ([`prepare`]), then the client
+//! ([`Prepared::start`]), once the host's log is there to take its lines.
+//!
+//! A failure here is told on stderr, with the warnings found so far, and is [`Failed`]: the
+//! binary exits with an error and opens no window.
+
+use crate::cli::Args;
+use crate::client::{Client, Start};
+use crate::game::Game;
+use crate::input::Bindings;
+use crate::settings::{Settings, SettingsStore};
+use crate::{game, graveyard, logging, paths, settings, ui};
+use ascmearc_core::content::Content;
+use std::sync::Arc;
+
+/// The start failed, and the player was told why on stderr: the binary exits with an error.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Failed;
+
+/// Tells why on stderr, after the warnings held.
+fn failed(err: impl std::fmt::Display) -> Failed {
+    logging::print_early_warnings();
+    eprintln!("ascmearc: {err}");
+    Failed
+}
+
+/// `--paths`, `--move-data`, `--export-keys`, and `--import-keys`: print and exit, with no
+/// window and no log file. `None` if the command line asks for none of them.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn file_command(args: &Args) -> Option<Result<(), Failed>> {
+    use crate::move_data;
+    if args.paths {
+        print!("{}", paths::init(args, true).report());
+        logging::print_early_warnings();
+        return Some(Ok(()));
+    }
+    let result = if args.export_keys.is_some() || args.import_keys.is_some() {
+        paths::init(args, false);
+        let result = settings::keymap::command(args);
+        logging::print_early_warnings();
+        result
+    } else {
+        let words = args.move_data.as_ref()?;
+        move_data::Target::parse(words).and_then(|target| {
+            let platform = paths::Inputs::standard()
+                .platform
+                .ok_or("No home directory was found.")?;
+            move_data::run(
+                &target,
+                args.dry_run,
+                paths::init(args, true),
+                &platform,
+                paths::exe_game_folder().as_deref(),
+                &logging::timestamp(),
+            )
+        })
+    };
+    Some(match result {
+        Ok(text) => {
+            print!("{text}");
+            Ok(())
+        }
+        Err(text) => {
+            eprintln!("ascmearc: {text}");
+            Err(Failed)
+        }
+    })
+}
+
+/// What was loaded before there is a client or a log: the content, the settings, the keys,
+/// and the run the command line asks for.
+pub struct Prepared {
+    content: Arc<Content>,
+    settings_store: SettingsStore,
+    settings: Settings,
+    bindings: Bindings,
+    notice: Option<String>,
+    run: Option<Game>,
+}
+
+impl std::fmt::Debug for Prepared {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Prepared").finish_non_exhaustive()
+    }
+}
+
+/// Finds the folders, names the run's log file and installs the crash reports' hook, and
+/// loads the settings, the content, and the run the command line asks for. Call it after
+/// [`file_command`], before the host installs its log.
+pub fn prepare(args: &Args) -> Result<Prepared, Failed> {
+    for warning in &paths::init(args, false).warnings {
+        logging::warn_early(warning.clone());
+    }
+    logging::init();
+    logging::maybe_crash_test();
+    let (settings_store, settings, bindings) = settings::load_for(args);
+    let (content, notice) = game::load_content(args, &settings).map_err(failed)?;
+    settings::check_language(args, &settings, &content).map_err(failed)?;
+    // Flags that name what to run skip the menu; otherwise the game starts when the player picks.
+    // The main menu and `--screen` are opened at startup (`ui::screens`).
+    let run = if args.starts_in_menu() {
+        None
+    } else {
+        Some(Game::start(args, content.clone()).map_err(failed)?)
+    };
+    Ok(Prepared {
+        content,
+        settings_store,
+        settings,
+        bindings,
+        notice,
+        run,
+    })
+}
+
+impl Prepared {
+    /// Starts the client. The host's log must be installed by now: the client's start logs,
+    /// and the warnings held since [`prepare`] are logged at its end.
+    pub fn start(self, args: &Args) -> Client {
+        let graveyard = graveyard::GraveyardStore::from_args(args);
+        // The UI's words come from the content too (`ui/text.rs`), in the language chosen.
+        ui::text::use_content(self.content.clone());
+        ui::text::use_language(&self.settings.language);
+        let start = Start {
+            content: self.content,
+            settings_store: self.settings_store,
+            settings: self.settings,
+            bindings: self.bindings,
+            graveyard,
+            notice: self.notice,
+            run: self.run,
+        };
+        Client::new(args, start)
+    }
+}

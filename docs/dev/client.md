@@ -2,14 +2,15 @@
 
 Developer notes for the app crate's architecture while Bevy is being replaced by a hand-rolled
 winit + wgpu engine (#2227). The engine is built beside Bevy; a second package,
-`ascmearc-canary`, will host the same client on it; the Bevy version is deleted when the owner
-is happy with the other. **Step 1, which this file tracks, makes the client frontend-agnostic
-while it still runs on Bevy, with no change in behaviour or look.**
+`ascmearc-canary`, hosts the same client on it ("The crates and the canary"); the Bevy version
+is deleted when the owner is happy with the other. The client is frontend-agnostic and a
+library of its own, and runs on both hosts with the same behaviour and, but for bloom, the
+same look.
 
 ## The shape
 
 ```
-host (Bevy today, the engine later)          client (the game: screens, input, saves, ...)
+host (Bevy's, or the engine's)               client (the game: screens, input, saves, ...)
   window, keyboard, GPU, shaders
   ── InputEvent[] , dt ─────────────────────▶ Client::frame
   ◀───────────────────────────── Frame ──────
@@ -47,7 +48,7 @@ host (Bevy today, the engine later)          client (the game: screens, input, s
 belong to the engine: `frontend/` moved, as it was, into `ascmearc-engine`, and the client
 depends on the engine for them. It stays a module of the engine (not the crate's root) so that
 the std-only rule, and its test, cover the seam and nothing else of the engine; and the client
-names it `crate::frontend` (`main.rs`: `use ascmearc_engine::frontend;`), so no path in the
+names it `crate::frontend` (`lib.rs`: `pub use ascmearc_engine::frontend;`), so no path in the
 client changed with the move. The key list's macro (`key_codes!`) is `#[macro_export]`ed for the
 Bevy host's table, so it is also `ascmearc_engine::key_codes!`.
 
@@ -169,8 +170,8 @@ Two calls, and nothing of the client runs anywhere else: Bevy's `Startup`, `PreU
 `PostUpdate`, and `Last` hold host systems only (the camera and the meshes, the present systems,
 the capture).
 
-**`Client::new(args, start)`** starts it with what `main.rs` loaded before there was a client
-(`client::Start`: the content, the settings and the keys with their store, and the run of a
+**`Client::new(args, start)`** starts it with what the binary loaded before there was a client
+(`startup.rs::prepare`, the same for both hosts: "The crates and the canary"; `client::Start`: the content, the settings and the keys with their store, and the run of a
 command line that skips the menu; a failure there ends the process with a message and no
 window), in this order: the font, the effect switches, and the visual clock (`Rendering::new`); the screens the command line asks for (`Client::start`: the main menu,
 `--screen`), then `--fire`, `--look`, and `--keys` (the keys wait as the first
@@ -253,8 +254,9 @@ host has the same for its binary to call, with the file the client made
 Bevy resource, no client step a Bevy system, and none of its modules imports Bevy. A test
 (`client.rs`: `the_client_names_nothing_of_bevy`) reads every source file of the crate and
 fails on a `bevy::` or `bevy_` path in code outside the host's modules, which it lists
-(`main.rs`, `host.rs`, `host/`): a new module is the client's unless it is added there. The
-client is still a module of the Bevy binary's crate; step 6 of the plan makes it a crate.
+(`main.rs`, `host.rs`, `host/`): a new module is the client's unless it is added there. Since
+step 6 the compiler holds it too: the client is the package's library, which `ascmearc-canary`
+builds with no Bevy to name ("The crates and the canary").
 
 **The fields of `Client`**: the command line (`Args`), the capture's frame count, the surface,
 and `--reduced-effects`; the content (`GameContent`), the run (`Game`, there only while a run
@@ -479,16 +481,17 @@ host").
 
 `crates/ascmearc-engine/src/host/` is the window, the keyboard, the loop, and the way out:
 what Bevy is to the client today. It is behind the crate's `host` feature (which turns on
-`renderer`), off by default, so the Bevy build compiles none of it. Nothing runs on it yet but
-the crate's tests and two examples; `ascmearc-canary` will be the client on it ("The plan",
-step 6). This section is the desktop's host; the same feature built for wasm32 is the page's
+`renderer`), off by default, so the Bevy build compiles none of it. `ascmearc-canary` is the
+client on it ("The crates and the canary"). This section is the desktop's host; the same feature built for wasm32 is the page's
 ("The engine's web host").
 
 - **The client is an `App`** to it (`host::App`, the engine's own trait, so the engine names
   nothing of the client): one method, `frame(&mut self, input: &[InputEvent], dt: f32) ->
-  Frame`. The binary wraps its `Client` in one.
-- **Two loops.** `host::run_window(app, window)` opens a winit window (its title and inner
-  size, in points or in framebuffer pixels) with a wgpu surface on it and runs until a frame
+  Frame`. The binary wraps its `Client` in one (`ascmearc-canary`'s `Hosted`).
+- **Two loops.** `host::run_window(app, window)` opens a winit window (its title, its inner
+  size in points or in framebuffer pixels, and, if the binary has one to give, the scale
+  factor the client is told in place of the display's: the game's `--scale`) with a wgpu
+  surface on it and runs until a frame
   says `quit` (`crates/ascmearc-engine/src/host/window.rs`). `host::run_headless(app, size,
   scale)` has no window, no winit, and no surface: it tells the client the size and scale
   once, and the frame that asks for a capture is drawn into an `Offscreen` and saved as a PNG
@@ -643,6 +646,71 @@ and the cells drawn; a key pressed and released, and the cells turned; a new vie
 back-forward cache as nothing, and the frames going on; `pagehide` as a `CloseRequested`; and
 no error in the console. CI's `web-smoke` job runs it on pushes to `main`, non-blocking.
 
+## The crates and the canary
+
+**The client is a library; each host is a binary on it** (step 6 of the plan).
+
+- **`crates/ascmearc` is two targets.** Its library (`crates/ascmearc/src/lib.rs`) is the
+  client: every module but the Bevy host's, private, with a public face of what a binary
+  needs and no more: `Args`, `file_command`, `prepare`, `Prepared::start`, `Client` (its
+  `frame`), `create_log_file`, and the seam (`frontend`). Its binary
+  (`crates/ascmearc/src/main.rs`, with `host.rs` and `host/`) is the Bevy host, behind the
+  package's `bevy` feature, which is the optional Bevy dependency and is on by default: `cargo
+  run -p ascmearc`, `cargo dev`, the release build, and the web build are what they were. No
+  file moved, so no path in the docs, the snapshots, or the tools changed.
+- **The start is shared** (`crates/ascmearc/src/startup.rs`), so the two binaries cannot
+  drift: `file_command` (the flags that print and exit: `--paths`, `--move-data`, the keymap's
+  two), `prepare` (the folders, the log file's name and the crash reports' hook, the settings,
+  the content, the language check, the run of a command line that skips the menu; a failure
+  is told on stderr and is `Failed`), and `Prepared::start` (the graveyard, the UI's words,
+  `Client::new`). The binary installs its host's log between the last two, since the client's
+  start logs.
+- **`crates/ascmearc-canary`** (package and binary `ascmearc-canary`,
+  `crates/ascmearc-canary/src/main.rs`) is the client on the engine's host: it depends on
+  the library with `default-features = false` and on `ascmearc-engine` with `host`, and so
+  builds no Bevy: `cargo tree -p ascmearc-canary` names no `bevy` crate. It is a package, not
+  a feature of the game's, so that `cargo install --git https://github.com/jannef/ascmearc
+  --locked ascmearc-canary` builds it alone, beside an installed `ascmearc` (the owner,
+  #2227). Its `main` is the start above, `host::log::install(create_log_file())`, and then
+  `host::run_headless` if the command line has `--capture`, else `host::run_window`; the
+  host's `Exit` is its exit code. Same command line, same folders: the saves, the settings,
+  the logs, and the crash reports are the Bevy build's (`--portable DIR` keeps them apart).
+  Its features are the game's: the test world is opt-in (`showcase`; `cargo dev-canary ARGS`
+  is `cargo run -p ascmearc-canary --features showcase -- ARGS`).
+- **A capture never opens a window**: `run_headless` has no winit in it ("The engine's
+  host"), and the binary chooses it whenever `--capture` is given. Everything else opens a
+  window, so no test, script, or agent runs the canary without `--capture`; xtask refuses to
+  (`xtask/src/main.rs::run_build`).
+- **`--window` and `--scale`** in a window are as on the Bevy host: `--window` alone is in
+  points of the display's scale; with `--scale S` the window is that many points of scale
+  `S` (so `--scale 1` is exact pixels), and the client is told `S` whatever the display
+  (`Window::scale`).
+- **What differs from the Bevy binary**: `--capture` runs unpaced (the engine's headless loop
+  waits for no display, so `ASCMEARC_UNPACED` means nothing to it); the frames are not
+  recorded (`record-frames` is the Bevy host's); bloom is the engine's own ("The engine's
+  renderer"); and it has no web build yet.
+- **The web is not built yet.** It needs: a `cdylib`/page start for wasm32 (`host::log::install()`,
+  `prepare`, `host::run_web` with the client boxed and the canvas's id; `file_command`,
+  `create_log_file`, and `run_headless` are the desktop's and must be gated in the canary's
+  `main.rs`); a page and an `xtask` build like `cargo xtask engine-web`'s with the game's
+  `font-subset` feature passed through; and the web smoke test run against it. The client's
+  own web code (browser storage, the page-hide save, the keymap's file picker) is in the
+  library already and builds for wasm32 without Bevy.
+
+**What it costs to build** (2026-11-30, macOS, an M5 Pro under other builds' load; fresh
+target directories; the method of #2227's step 0):
+
+| | `ascmearc-canary` | `ascmearc` (Bevy) |
+|---|---|---|
+| Clean dev build | 79 s, 663 s of CPU | 124 s, 1630 s of CPU |
+| Clean release build | 94 s, 370 s of CPU (as `cargo install --path`) | 110 s, 896 s of CPU |
+| Release binary | 43.5 MB | 103.1 MB |
+| ...after `strip` | 35.7 MB | 71.8 MB |
+| Packages (`cargo tree -e normal`, this host) | 190 | 399 |
+
+Most of what is left of the canary's build is `ascmearc-core` and the content (the CLI
+alone, with no window at all, was 71 s at step 0).
+
 ## The parity tool
 
 `cargo xtask parity [NAME...]` (`xtask/src/parity.rs`) draws the same frames with both
@@ -663,6 +731,18 @@ renderers and says how the pictures differ, for every golden entry or the ones n
 It is a report, not a check (it fails only when a picture could not be made), and both
 pictures come from the same machine's GPU, so it means the same on macOS as on Linux. The
 pictures and a diff are left in `target/xtask/parity/`; look at them. It opens no window.
+
+**`cargo xtask parity --canary [NAME...]`** compares the two binaries instead: the game
+captures the entry (no recording), then `ascmearc-canary` captures it with the very same
+flags (`NAME.canary.png`), and the pictures are compared as above. Where the plain tool holds
+the renderer to the same frames, this one holds the whole canary (its start, its host with no
+window, the frames its own client made) to the whole game. It
+gives the plain tool's table to the digit (2026-11-30, macOS, Metal): the same seven entries
+byte for byte, and the other nine apart only in bloom's halos (0.14 to 0.95 % of the pixels
+over a tolerance of 2, 2.6 % in `spell-lightning`). CI's `screens` job runs it for two
+entries on lavapipe as a report that cannot fail the job. A capture without `--freeze-time`
+is not comparable: the canary's headless loop is unpaced, so its visual clock has barely moved
+by the captured frame, where the Bevy host's has run a sixtieth of a second a frame.
 
 **Where it stands** (2026-11-30, macOS, Metal, the 16 golden entries at 960x540): the seven
 entries with nothing overbright (`overworld-noon`, `main-menu`, `darkness-chamber`,
@@ -802,10 +882,17 @@ and CI green.
    steps borrow it from the field, `presentation::Shared`); the draw reads the map's level
    origin from `Client::map` and is told the layout's number as a value, since the layout is
    not the client's yet; and the bridge is crossed twice a frame, as before.
-6. **The crates.** The client becomes a library crate with no Bevy; `crates/ascmearc` keeps
-   `main.rs`, the host, and the shaders. `frontend/` has already moved into `ascmearc-engine`
-   (pulled forward, so the engine can be written beside the client), and `ascmearc-canary` is
-   the client on the engine.
+6. **The crates** (done for the desktop; "The crates and the canary"). The client is a
+   library with no Bevy; `crates/ascmearc` keeps `main.rs`, the host, and the shaders as its
+   binary. `frontend/` had already moved into `ascmearc-engine` (pulled forward, so the
+   engine could be written beside the client), and `ascmearc-canary` is the client on the
+   engine. Where it left the plan as first written: the library is a target of the same
+   package and not a crate of its own, with Bevy an optional dependency that the package's
+   default feature turns on, since that moves no file (the docs' paths, the snapshots, and
+   `xtask`'s source walks stay as they are) and Cargo builds the library without Bevy for the
+   canary all the same; the start moved out of `main.rs` into the library (`startup.rs`),
+   so both binaries share it; the engine's window took a scale to tell the client (`--scale`
+   in a window); and the canary's web build is still to do.
 
 What the later steps must deal with, found while doing the first:
 
@@ -899,6 +986,9 @@ What the later steps must deal with, found while doing the first:
 - `render/free_glyph.rs`, `render/glow.rs`: the quads' vertices; each layer's payloads cross
   when they changed, again when asked, and again when the atlas was rebuilt, though its cells
   are as large as before (#2237); the glow atlas is made only once there is a cell height.
+- `ascmearc-canary`'s `main.rs`: the window is `--window` in points, or with `--scale` in
+  pixels of that scale, which the client is then told. Nothing in `cargo test` runs the
+  binary; `cargo xtask parity --canary` is its check, with no window.
 - `host.rs`: keys keep their names across the seam, and the engine's host's table gives the
   same key for every name; a press crosses with its text; the surface
   is the capture's or the window's; the camera sleeps until the first `Resized` is sent; a

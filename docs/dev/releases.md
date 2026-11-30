@@ -58,6 +58,8 @@ plugin selects it).
 `~/.local/share/ascmearc/logs`, Windows `%LOCALAPPDATA%\ascmearc\data\logs`). A panic writes
 `crash-<UTC>.txt` (version, OS, backtrace, last log lines; last 10 kept) next to them and prints
 its path. `ASCMEARC_CRASH_TEST=1 cargo run -p ascmearc` triggers a deliberate panic to test this.
+`ascmearc-canary` writes the same files in the same folders (`docs/dev/client.md` "The crates
+and the canary").
 Code: `crates/ascmearc/src/logging.rs` (the files, the crash report); the lines are written with
 `tracing` and put into the file by the host (`crates/ascmearc/src/host/log.rs`, Bevy's
 `LogPlugin` with a file layer; `docs/dev/client.md` "The client's life").

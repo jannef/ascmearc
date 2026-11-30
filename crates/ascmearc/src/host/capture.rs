@@ -4,7 +4,7 @@
 //! the display, the window manager, or whether the screen is locked — locally or in CI.
 
 use super::{CommandLine, Presented};
-use crate::cli::Args;
+use crate::Args;
 use bevy::prelude::*;
 use bevy::render::render_resource::{TextureFormat, TextureUsages};
 use bevy::render::view::screenshot::{Screenshot, ScreenshotCaptured};

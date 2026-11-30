@@ -43,6 +43,9 @@ pub const IDLE: Duration = Duration::from_millis(33);
 pub struct Window {
     pub title: String,
     pub size: WindowSize,
+    /// The scale factor the client is told in place of the display's (a game's `--scale`), if
+    /// any: the client lays out for it whatever the display.
+    pub scale: Option<f32>,
 }
 
 /// A window's inner size as it opens. The client is told the size it got, always in
@@ -115,8 +118,8 @@ impl Host<'_> {
         }
         let size = self.window.as_ref().map(|window| {
             let size = window.inner_size();
-            self.pump
-                .resized([size.width, size.height], window.scale_factor() as f32);
+            let scale = (self.opening.scale).unwrap_or(window.scale_factor() as f32);
+            self.pump.resized([size.width, size.height], scale);
             [size.width, size.height]
         });
         let Some(mut frame) = self.pump.frame(self.app, elapsed) else {

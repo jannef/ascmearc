@@ -11,8 +11,9 @@
 //! - `gen-vast [--check]`: regenerate `assets/campaigns/showcase/levels/vast.toml` (`--check` fails if it is stale).
 //! - `licenses [--check]`: regenerate `THIRD_PARTY_LICENSES.html` (needs `cargo-about`).
 //! - `golden [--update | --local]`: compare headless captures with `tests/golden/*.png`.
-//! - `parity [NAME...]`: draw the golden entries' frames with the engine's renderer too and report
-//!   how its pictures differ from the Bevy host's (`parity.rs`; #2227).
+//! - `parity [--canary] [NAME...]`: draw the golden entries' frames with the engine's renderer
+//!   too (with `--canary`, capture them with `ascmearc-canary`) and report how its pictures
+//!   differ from the Bevy host's (`parity.rs`; #2227).
 //! - `lang [--check | --stamp CODE | --forms fi [WORD...] | --suggest fi <KOTUS_XML> [WORD...]]`:
 //!   check the language files against English, write their `of` hashes, or the Finnish
 //!   translator's tools: every form of every lexicon word, Kotus classes for unclassed words
@@ -66,7 +67,7 @@ fn main() -> ExitCode {
         Some("bench-frames") => bench::frames(args.get(1).map_or("2560x1440", String::as_str)),
         _ => {
             eprintln!(
-                "usage: cargo xtask <docs-check | smoke | web | web-smoke [--lang CODE] [CHROME] | engine-web | engine-web-smoke [CHROME] | gen-vast [--check] | licenses [--check] | golden [--update | --local] | parity [NAME...] | lang [--check] [--strict CODE] [--stamp CODE [--restamp]] [--forms fi [WORD...]] [--suggest fi <KOTUS_XML> [WORD...]] | wiki [--build | --check-links] | bench-turns [ROW...] | bench-frames [WxH]>"
+                "usage: cargo xtask <docs-check | smoke | web | web-smoke [--lang CODE] [CHROME] | engine-web | engine-web-smoke [CHROME] | gen-vast [--check] | licenses [--check] | golden [--update | --local] | parity [--canary] [NAME...] | lang [--check] [--strict CODE] [--stamp CODE [--restamp]] [--forms fi [WORD...]] [--suggest fi <KOTUS_XML> [WORD...]] | wiki [--build | --check-links] | bench-turns [ROW...] | bench-frames [WxH]>"
             );
             return ExitCode::from(2);
         }
@@ -117,25 +118,42 @@ fn metadata_target_dir() -> Result<PathBuf, String> {
         .ok_or_else(|| "cargo metadata has no target_directory".into())
 }
 
-/// Runs the game binary with the given arguments (debug profile).
-pub(crate) fn run_game(extra: &[&str]) -> Result<(), String> {
-    run_game_recording(extra, None)
+/// Which build of the game a capture is made with.
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum Build<'a> {
+    /// The game (`ascmearc`, the Bevy host).
+    Game,
+    /// The game in the build that records the frames its host is given, into this file (its
+    /// `record-frames` feature and `ASCMEARC_RECORD_FRAMES`: `parity.rs`).
+    Recording(&'a Path),
+    /// The canary (`ascmearc-canary`, the engine's host). It opens a window unless the
+    /// arguments ask for a capture, so it is only ever run here with `--capture`.
+    Canary,
 }
 
-/// [`run_game`], and with `record` the build that records the frames its host is given, into
-/// that file (the game's `record-frames` feature and `ASCMEARC_RECORD_FRAMES`: `parity.rs`).
-pub(crate) fn run_game_recording(extra: &[&str], record: Option<&Path>) -> Result<(), String> {
+/// Runs the game binary with the given arguments (debug profile).
+pub(crate) fn run_game(extra: &[&str]) -> Result<(), String> {
+    run_build(extra, Build::Game)
+}
+
+/// [`run_game`], in the build asked for.
+pub(crate) fn run_build(extra: &[&str], build: Build) -> Result<(), String> {
+    if matches!(build, Build::Canary) && !extra.contains(&"--capture") {
+        return Err("the canary is run only with --capture: it would open a window".into());
+    }
+    let (package, features) = match build {
+        Build::Game => ("ascmearc", "showcase"),
+        Build::Recording(_) => ("ascmearc", "showcase,record-frames"),
+        Build::Canary => ("ascmearc-canary", "showcase"),
+    };
     let mut command = Command::new(env!("CARGO"));
     command
         .current_dir(workspace_root())
-        .args(["run", "--quiet", "--package", "ascmearc", "--features"])
-        .arg(match record {
-            Some(_) => "showcase,record-frames",
-            None => "showcase",
-        })
+        .args(["run", "--quiet", "--package", package, "--features"])
+        .arg(features)
         .arg("--")
         .args(extra);
-    if let Some(file) = record {
+    if let Build::Recording(file) = build {
         command.env("ASCMEARC_RECORD_FRAMES", file);
     }
     let status = command

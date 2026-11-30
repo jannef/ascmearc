@@ -120,6 +120,7 @@ fn run(args: &[String]) -> Result<host::Exit, String> {
     let window = Window {
         title: "Ascmearc engine host".into(),
         size: WindowSize::Physical(size),
+        scale: None,
     };
     host::run_window(&mut app, window)
 }

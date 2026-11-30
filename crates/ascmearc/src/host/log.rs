@@ -23,7 +23,7 @@ pub fn plugin() -> LogPlugin {
 #[cfg(not(target_arch = "wasm32"))]
 fn file_layer(_app: &mut bevy::app::App) -> Option<bevy::log::BoxedLayer> {
     use bevy::log::tracing_subscriber::{self, Layer};
-    let file = crate::logging::create_log_file()?;
+    let file = crate::create_log_file()?;
     Some(
         tracing_subscriber::fmt::layer()
             .with_ansi(false)

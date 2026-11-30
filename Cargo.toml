@@ -7,6 +7,7 @@ members = [
   "crates/ascmearc-engine",
   "crates/ascmearc-lang",
   "crates/ascmearc",
+  "crates/ascmearc-canary",
   "crates/workspace-hack",
   "xtask",
 ]
@@ -17,6 +18,7 @@ default-members = [
   "crates/ascmearc-engine",
   "crates/ascmearc-lang",
   "crates/ascmearc",
+  "crates/ascmearc-canary",
 ]
 
 [workspace.package]

@@ -35,10 +35,9 @@ pub mod post;
 #[cfg(feature = "record-frames")]
 mod record;
 
-use crate::cli::Args;
-use crate::client::Client;
 use crate::frontend::input::key_codes;
 use crate::frontend::{ButtonState, Frame, InputEvent, Key, KeyCode, KeyInput};
+use crate::{Args, Client};
 use bevy::input::keyboard as bevy_keys;
 use bevy::prelude::{
     App, AppExit, Camera, IntoScheduleConfigs, Local, MessageReader, Plugin, Query, Res, ResMut,

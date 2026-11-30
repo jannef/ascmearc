@@ -161,7 +161,7 @@ hold) and returns a `Report`; version 0 is a flat table of ids or a settings fil
 `ascmearc-keys.toml` beside `settings.toml` (desktop), the browser (a blob download; a file input
 whose file arrives through `keymap::take_picked`, applied by `controls_screen::receive_keymap`),
 or nowhere (captures). `--export-keys FILE` / `--import-keys FILE` are file commands
-(`keymap::command`, from `main.rs::file_command`). The web build's `web-sys` features for them:
+(`keymap::command`, from `startup.rs::file_command`). The web build's `web-sys` features for them:
 `Blob`, `BlobPropertyBag`, `Element`, `File`, `FileList`, `HtmlAnchorElement`, `HtmlElement`,
 `HtmlInputElement`, `Url`. The defaults are compiled in; no file of them
 ships (a player gets a starting file from Export keys or `--export-keys`).
