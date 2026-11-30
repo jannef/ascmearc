@@ -11,12 +11,11 @@
 //! rays, each at a place deep in a stroke, [`glint_points`]), which the shader brings in and out,
 //! each on its own beat. Slot `i` is [`GlyphGlow::chars`]'s `i`: the atlas starts with `@` and
 //! grows when a glowing actor shows a glyph it lacks (at most [`MAX_GLYPHS`]), and is rebuilt
-//! when the font size or the cell height changes, never per frame.
+//! when the font size or the cell height changes, never per frame. This is the client's half
+//! ([`GlyphGlow`]: which glyph is in which slot); the texture is the host's (`host/circles.rs`).
 
-use bevy::asset::RenderAssetUsages;
-use bevy::image::ImageSampler;
+use crate::frontend;
 use bevy::prelude::*;
-use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 
 /// Texels per screen pixel of a slot.
 pub const SUPERSAMPLE: u32 = 2;
@@ -168,51 +167,58 @@ fn blur(src: &[f32], side: u32, sigma: f32) -> Vec<f32> {
     pass(&pass(src, (1, 0)), (0, 1))
 }
 
-/// The glowing actors' glyphs as rendering uses them.
+/// The glowing actors' glyphs as the client keeps them: which glyph is in which slot, and what
+/// the slots were made for. The texels are the host's (`Frame::circles`'s `glow`): those of a
+/// newly made atlas wait here until the frame takes them, and no copy is kept.
 #[derive(Resource, Debug)]
 pub struct GlyphGlow {
-    pub image: Handle<Image>,
+    /// The texels of a newly made atlas, until the frame takes them.
+    fresh: Option<frontend::GlowAtlas>,
     /// A slot's side in texels, its border included, and its padding ([`GlowBitmap`]).
     pub slot: u32,
     pub pad: u32,
     /// The glyphs held, by slot.
     pub chars: Vec<char>,
-    /// The font size and cell height it was built for.
+    /// The font size and cell height it was built for; 0 before the first, when nothing is
+    /// rasterized yet (there is no map to draw a glow on).
     pub px: f32,
     pub cell_height: f32,
 }
 
+impl Default for GlyphGlow {
+    /// `@` alone, not rasterized yet.
+    fn default() -> Self {
+        Self {
+            fresh: None,
+            slot: 0,
+            pad: 0,
+            chars: vec!['@'],
+            px: 0.0,
+            cell_height: 0.0,
+        }
+    }
+}
+
 impl GlyphGlow {
-    pub fn new(
-        font: &fontdue::Font,
-        mut chars: Vec<char>,
-        px: f32,
-        cell_height: f32,
-        images: &mut Assets<Image>,
-    ) -> Self {
+    pub fn new(font: &fontdue::Font, mut chars: Vec<char>, px: f32, cell_height: f32) -> Self {
         chars.truncate(MAX_GLYPHS);
         let bitmap = rasterize(font, &chars, px.max(1.0), cell_height.max(1.0));
-        let (slot, pad) = (bitmap.slot, bitmap.pad);
-        let mut image = Image::new(
-            Extent3d {
-                width: bitmap.size.x,
-                height: bitmap.size.y,
-                depth_or_array_layers: 1,
-            },
-            TextureDimension::D2,
-            bitmap.pixels,
-            TextureFormat::Rgba8Unorm,
-            RenderAssetUsages::RENDER_WORLD,
-        );
-        image.sampler = ImageSampler::linear();
         Self {
-            image: images.add(image),
-            slot,
-            pad,
+            fresh: Some(frontend::GlowAtlas {
+                size: bitmap.size.to_array(),
+                pixels: bitmap.pixels,
+            }),
+            slot: bitmap.slot,
+            pad: bitmap.pad,
             chars,
             px,
             cell_height,
         }
+    }
+
+    /// The texels of a newly made atlas, once.
+    pub fn take_bitmap(&mut self) -> Option<frontend::GlowAtlas> {
+        self.fresh.take()
     }
 
     /// The slot of glyph `c`, if it is held.

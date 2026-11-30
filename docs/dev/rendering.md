@@ -55,7 +55,7 @@ read the client's resources. The seam, what has crossed, and the plan are in
 
 Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
 1. **Map grid** (`render/grid.rs`): a `Console` (`render/console.rs`) drawn by one quad with the
-   console `Material2d` (`render/console.wesl`). Each fragment finds its cell from its framebuffer
+   console `Material2d` (`host/console.wesl`). Each fragment finds its cell from its framebuffer
    position and reads glyph coverage from the 1:1 font atlas (`render/atlas.rs`) with integer
    texel addressing, so still glyphs are pixel-exact. The grid is one cell larger than the map
    viewport and drawn behind a clip rect with a whole-pixel sub-cell offset (smooth camera). A
@@ -66,8 +66,10 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
    downstream (cells with the same flow line up; a direction or speed change along a stream shows
    a seam). Glints are hashed from the level position (`ConsoleParams::level_origin`), so they
    stay put while the camera scrolls.
-2. **Free-glyph layer** (`render/free_glyph.rs` + `.wesl`): producers push `FreeGlyph`s
-   (pixel position, color/alpha, scale) each frame; they become one dynamic mesh, one draw call.
+2. **Free-glyph layer** (`render/free_glyph.rs`; drawn by `host/free_glyphs.rs` +
+   `free_glyph.wesl`): producers push `FreeGlyph`s (pixel position, color/alpha, scale) each
+   frame; `free_glyph::compose` packs them as the frame's quads (`Frame::glyphs`,
+   `docs/dev/client.md`), which the host makes one dynamic mesh of, one draw call.
    Glyphs at rest read the 1:1 atlas; moving, scaled, slanted, or turned ones sample a
    supersampled (2×, linear) atlas whose slots are exactly 2× the 1:1 slots. Creatures,
    particles, missiles, the aiming line's dots, and `pulse` terrain live here.
@@ -103,7 +105,7 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
    kind's colour in `draw_map`, after blood, for what `PerceptionView::zone_at` shows, on seen and
    remembered cells alike. Still: no particles, no animation, so reduced effects show the same. A
    fire zone's light is an ordinary point source and flickers by its preset (`arrow_fire`).
-   **Spell glow** (#2173; between the map grid and the free glyphs, `render/circles.rs::LAYER_Z`
+   **Spell glow** (#2173; between the map grid and the free glyphs, `host/circles.rs::LAYER_Z`
    0.5): the one sign on the map that an actor is buffed or hexed is its glyph glowing and
    glinting in the colour of its first effect's school. Spell circles, the turning rings and
    polygon once drawn about every buffed or hexed actor, are gone (the owner, 2026-11-26: "remove
@@ -140,17 +142,18 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
    `world/classes/consecrate_tests.rs` (`altar_glows` before and after Consecrate, none for a
    spent or record-less altar).
 
-   **The circle renderer** (`render/circles.rs`, `circles.wesl`), kept for a later use (a
-   summoning circle): it draws, about an actor, the glyph's glow and glints and, with
+   **The circle renderer** (`render/circles.rs`; drawn by `host/circles.rs` + `circles.wesl`),
+   kept for a later use (a summoning circle): it draws, about an actor, the glyph's glow and glints and, with
    `Circles::lines` on (`CircleParams::lines` 1), a slowly turning circle of thin rings and a
    regular polygon. The pure rule is `layout(effects) -> Circle`: a polygon of `n × ⌈3 / n⌉`
    corners, `min(n, 3)` rings, six effects at most, the buffs' kind inner and whole, the hexes'
    outer and dashed, a `Mark` per effect to tell figures apart and colour the lines; `angle`: 60 s
-   clockwise, 45 s counter-clockwise, still at 0 and π without `motion`. It draws one dynamic mesh
+   clockwise, 45 s counter-clockwise, still at 0 and π without `motion`. `circles::compose` packs
+   the frame's quads (`Frame::circles`), which the host draws as one dynamic mesh
    of one quad per instance (`2 × (extent + quad_margin)` square with lines, the glyph's square,
-   `⌈h⌉ + 1` either way, without), the circle packed into flat vertex attributes (`pack`: a head
+   `⌈h⌉ + 1` either way, without), the circle packed into flat vertex values (`frontend::CircleVertex`; `pack`: a head
    of effects, hex, outer, line school, slots, and rings; per kind the old figure's head and
-   `[angle, fade, blend, place]`), with `CircleMaterial` (`circles.wesl`: rings and the polygon
+   `[angle, fade, blend, place]`), with the host's `CircleMaterial` (`circles.wesl`: rings and the polygon
    as signed distances one pixel wide at 18 px, dashes along arc and side for a hex; rings at
    `RING` 0.48 and `RING_GAP` 0.1 apart, the outer circle from `OUTER_RING` 0.84; `LINE_ALPHA`
    0.2, their glow `LINE_HALO_ALPHA` 0.1; a soft arc, the shimmer, running round each ring in 7 s;
@@ -183,15 +186,15 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
    1.5), blue and alpha two glints (`glint_points`; each a point of `GLINT_SIGMA` 0.03 cell
    heights with four rays `GLINT_RAY` 0.2 long, `sparkle`); built with `@`, grown when a glowing
    actor shows a glyph it lacks (at most `MAX_GLYPHS`), and rebuilt when the font size or the
-   cell height changes. A **glint** is the atlas's blue or alpha × `glint(phase, period)`, the top
+   cell height changes; its texels cross in the frame when it is made (`Circles::glow`). A **glint** is the atlas's blue or alpha × `glint(phase, period)`, the top
    of a sine sharpened (`GLINT_SHARP` 24), periods `GLINT_PERIODS` 5.3 and 7.1 s, on
    `glint_phase(seed, g)` (the actor's id, so two actors are never in step), in the glow's colour
    most of the way to white (`GLINT_WHITE` 0.75) and, with `glow` on, overbright × 2.5 so it
    blooms (`Circles::bloom`); only with `motion` on. The glints are drawn by a **second pass**
    over the free-glyph layer: the same mesh with a second `CircleMaterial` (`params.top` 1,
-   `circles.rs::TOP_Z` 1.2). The glyph's slot and the seed ride in the fourth of
-   `ATTRIBUTE_UNDER` (`pack_glyph`); the time and the motion switch in `ATTRIBUTE_INK`, not the
-   uniform, so the material is never re-prepared a frame. `Circles::halo` is on for the spell
+   `host/circles.rs::TOP_Z` 1.2). The glyph's slot and the seed ride in the fourth of
+   `CircleVertex::under` (`pack_glyph`); the time and the motion switch in `CircleVertex::ink`,
+   not the uniform, so the material is never re-prepared a frame. `Circles::halo` is on for the spell
    glow, reduced effects too (information: reduced effects stills it, the glints gone, as
    `motion` off does); the `spell_glow` switch turns it off. With `glow` on the school colours are
    `post::emissive` by `ui/spell_glow.rs::GLOW_EMISSIVE` (0.1). Check with `--scenario glow`
@@ -229,7 +232,7 @@ modified copy keeps only the copyright and licence records. The test
 every atlas character exactly as the whole font does; it checks something only with the feature
 on: `cargo test -p ascmearc --features font-subset the_subset`.
 
-**Visual lighting** (`render/lighting.rs` + `lighting.wesl`, imported by
+**Visual lighting** (`render/lighting.rs` + `host/lighting.wesl`, imported by
 `console.wesl`): every frame `lighting::update` composites the perceived light for the map grid's
 cells plus a one-cell margin, from `PerceptionView::base_light` (ambient plus gameplay bounce light,
 steady, never shadowed by creatures) and `light_sources()` contributions, less creature shadows,
@@ -305,7 +308,8 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
   on the UI console): storey 1 is barely there, storey 6 a third of a cell, washed about halfway.
   Animated `flow` water keeps its own coverage (unblurred, still pulled); free glyphs are never
   blurred.
-- **Post** (`render/post.rs` + `tint.wesl`): the camera gets `Hdr` + `Bloom` (threshold 1,
+- **Post** (`render/post.rs`; the host's half `host/post.rs` + `tint.wesl`): the camera gets
+  `Hdr` + `Bloom` (threshold 1,
   additive, `Tonemapping::None`), so only glowing glyphs bloom (with `glow` off the camera stays plain LDR,
   pixel-identical to no effects). `ScreenTints` draws a fading color over the map viewport:
   the level-change fade, and `flash()` for hit-style events.
@@ -318,7 +322,7 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
   free-glyph shader clips them pixel by pixel against `FreeGlyphs::sky` (`SkyMask`, an `R8Unorm`
   texel a cell, the same cells, its origin following the camera's slide each frame), so a streak
   falling across a cell boundary never shows over a roof or a wall (#1691). Drops are `│` sheared along their velocity (`FreeGlyph::slant`, pixels
-  across per pixel down, applied in `free_glyph::glyph_mesh`) and faint (`ParticleEmitter::opacity`).
+  across per pixel down, applied in `free_glyph::glyph_vertices`) and faint (`ParticleEmitter::opacity`).
 - **Spell effects**: `Event::Spell { effect, origin, shape:
   SpellShape::{Burst { center, radius }, Bolt { path }}, cells }` in `ascmearc-core/src/action.rs`
   (traps emit it; `perceive_events` cuts it with `world/magic/spell.rs::perceive_spell` to the cells the

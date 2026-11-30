@@ -12,14 +12,15 @@
 //! an actor with both the buffs' circle is the inner one and the hexes' the outer, a lone hex as
 //! compact as a lone buff. The rings and sides are drawn in the first effect's school's colour.
 //!
-//! **The draw**: `ui/spell_glow.rs` pushes a [`CircleInstance`] per glowing actor each frame; here
-//! they become one dynamic mesh of one quad each, every vertex carrying the instance as flat
-//! attributes, drawn with [`CircleMaterial`] (`circles.wesl`: signed distances for the rings and
-//! the polygon, with a faint glow; the actor's glyph's halo from [`GlyphGlow`]) in one draw call,
-//! over the map grid and under the free-glyph layer; and again with a second material over the
-//! free-glyph layer ([`TOP_Z`]) for the glints on the actor's glyph. The school colours are a
-//! uniform, palette-mapped. The map's `light_flags` keep the lines to seen floor with no other
-//! glyph on it, and [`under`] keeps crowded circles from tangling (#786).
+//! **The draw**: `ui/spell_glow.rs` pushes a [`CircleInstance`] per glowing actor each frame;
+//! [`compose`] turns them into the frame's quads (`Frame::circles`: one quad each, every vertex
+//! carrying the instance as flat values), which the host draws with `circles.wesl` (signed
+//! distances for the rings and the polygon, with a faint glow; the actor's glyph's halo from
+//! [`GlyphGlow`]) in one draw call, over the map grid and under the free-glyph layer; and again
+//! over the free-glyph layer for the glints on the actor's glyph (`host/circles.rs`). The school
+//! colours are in the shader's parameters, palette-mapped. The map's light flags keep the lines
+//! to seen floor with no other glyph on it, and [`under`] keeps crowded circles from tangling
+//! (#786).
 //!
 //! **Motion**: each kind's circle comes as a [`Shown`]: its figure, the figure it changes from
 //! while an effect begins or ends and how far (the polygons' and rings' cross-fade), its fade in
@@ -27,27 +28,8 @@
 //! them; [`FADE`], [`GLIDE`]).
 
 use super::glyph_glow::{self, GlyphGlow};
-use crate::host::consoles;
-use bevy::asset::{AssetPath, RenderAssetUsages, embedded_asset, embedded_path};
-use bevy::camera::visibility::NoFrustumCulling;
-use bevy::mesh::{Indices, MeshVertexAttribute, MeshVertexBufferLayoutRef, VertexFormat};
+use crate::frontend::{self, CircleVertex, NO_GLYPH};
 use bevy::prelude::*;
-use bevy::reflect::TypePath;
-use bevy::render::render_resource::{
-    AsBindGroup, PrimitiveTopology, RenderPipelineDescriptor, ShaderType,
-    SpecializedMeshPipelineError,
-};
-use bevy::shader::ShaderRef;
-use bevy::sprite_render::{
-    AlphaMode2d, Material2d, Material2dKey, Material2dPipeline, Material2dPlugin,
-};
-
-/// Draw order: over the map grid (0), under the free-glyph layer (1).
-pub const LAYER_Z: f32 = 0.5;
-
-/// Draw order of the glints on circled actors' glyphs: over the free-glyph layer (1), under the
-/// post tint (1.5) and the UI console.
-pub const TOP_Z: f32 = 1.2;
 
 /// The most effects of one kind a circle counts (a seventh changes nothing).
 pub const MAX_EFFECTS: usize = 6;
@@ -387,132 +369,11 @@ pub struct CirclesPlugin;
 
 impl Plugin for CirclesPlugin {
     fn build(&self, app: &mut App) {
-        embedded_asset!(app, "circles.wesl");
-        app.add_plugins(Material2dPlugin::<CircleMaterial>::default())
-            .init_resource::<Circles>()
+        app.init_resource::<Circles>()
             .init_resource::<SchoolColors>()
-            .add_systems(
-                Startup,
-                spawn_layer.after(super::setup).after(consoles::setup),
-            )
-            .add_systems(PreUpdate, clear)
-            .add_systems(PostUpdate, build_mesh);
+            .init_resource::<GlyphGlow>()
+            .add_systems(PreUpdate, clear);
     }
-}
-
-#[derive(ShaderType, Clone, Copy, Debug, Default, PartialEq)]
-pub struct CircleParams {
-    pub clip_min: Vec2,
-    pub clip_max: Vec2,
-    /// The map grid's cell (0, 0) in framebuffer pixels, and the cell size.
-    pub grid_origin: Vec2,
-    pub cell_size: Vec2,
-    /// The glyph atlas's ([`GlyphGlow`]) slot side and padding in texels, slots per row, and its
-    /// square (a cell height, rounded up) in pixels.
-    pub glyph_slot: u32,
-    pub glyph_pad: u32,
-    pub columns: u32,
-    pub glyph_square: f32,
-    /// The glows' strength (0 off, 1 on): the lines', and the actor's glyph's; and the glints'.
-    pub halo: f32,
-    /// 1 with the `glow` switch on: the glints are overbright, so they bloom.
-    pub bloom: f32,
-    /// 1 for the pass over the free-glyph layer, which draws the actors' glyphs' glints alone;
-    /// 0 for the circles under it.
-    pub top: u32,
-    /// 1: the rings and the polygon are drawn ([`Circles::lines`]); 0: the glyph's glow alone.
-    pub lines: u32,
-    pub schools: [Vec4; 8],
-}
-
-#[derive(Asset, TypePath, AsBindGroup, Debug, Clone)]
-pub struct CircleMaterial {
-    #[uniform(0)]
-    pub params: CircleParams,
-    /// The map's per-cell flags (`lighting.rs`: visible, opaque, occupied), shared with the
-    /// map's material.
-    #[texture(1, sample_type = "u_int")]
-    pub light_flags: Handle<Image>,
-    /// The circled actors' glyphs ([`GlyphGlow`]).
-    #[texture(2, sample_type = "float", filterable = true)]
-    #[sampler(3)]
-    pub glyphs: Handle<Image>,
-}
-
-/// The instance's cell height and darkening, and its actor's cell (`[h, keep, x, y]`).
-const ATTRIBUTE_SHAPE: MeshVertexAttribute =
-    MeshVertexAttribute::new("CircleShape", 0x5741_524c_0101, VertexFormat::Float32x4);
-/// Half the size of the actor's glyph's ink, in pixels ([`CircleInstance::ink`]), the visual
-/// time, and whether things move (`[w, h, time, 0 or 1]`): per vertex, not a uniform, so the
-/// material never changes from frame to frame.
-const ATTRIBUTE_INK: MeshVertexAttribute =
-    MeshVertexAttribute::new("CircleInk", 0x5741_524c_0107, VertexFormat::Float32x4);
-/// The earlier circle this one passes under ([`under`]), and the actor's glyph's slot and seed
-/// ([`pack_glyph`]).
-const ATTRIBUTE_UNDER: MeshVertexAttribute =
-    MeshVertexAttribute::new("CircleUnder", 0x5741_524c_0109, VertexFormat::Float32x4);
-/// The instance's own halo ([`CircleInstance::tint`]: `[r, g, b, strength]`).
-const ATTRIBUTE_TINT: MeshVertexAttribute =
-    MeshVertexAttribute::new("CircleTint", 0x5741_524c_010a, VertexFormat::Float32x4);
-/// The buffs' and the hexes' circle: each `[head, the old figure's head]` ([`pack`]).
-const ATTRIBUTE_RINGS: [MeshVertexAttribute; 2] = [
-    MeshVertexAttribute::new("CircleInner", 0x5741_524c_0102, VertexFormat::Uint32x2),
-    MeshVertexAttribute::new("CircleOuter", 0x5741_524c_0103, VertexFormat::Uint32x2),
-];
-/// Each circle's `[angle, fade, blend, place]` ([`Shown`]).
-const ATTRIBUTE_MOTION: [MeshVertexAttribute; 2] = [
-    MeshVertexAttribute::new(
-        "CircleInnerMotion",
-        0x5741_524c_0105,
-        VertexFormat::Float32x4,
-    ),
-    MeshVertexAttribute::new(
-        "CircleOuterMotion",
-        0x5741_524c_0106,
-        VertexFormat::Float32x4,
-    ),
-];
-
-impl Material2d for CircleMaterial {
-    fn vertex_shader() -> ShaderRef {
-        shader()
-    }
-
-    fn fragment_shader() -> ShaderRef {
-        shader()
-    }
-
-    fn alpha_mode(&self) -> AlphaMode2d {
-        AlphaMode2d::Blend
-    }
-
-    fn specialize(
-        _pipeline: &Material2dPipeline,
-        descriptor: &mut RenderPipelineDescriptor,
-        layout: &MeshVertexBufferLayoutRef,
-        _key: Material2dKey<Self>,
-    ) -> Result<(), SpecializedMeshPipelineError> {
-        let vertex_layout = layout.0.get_layout(&[
-            Mesh::ATTRIBUTE_POSITION.at_shader_location(0),
-            Mesh::ATTRIBUTE_UV_0.at_shader_location(1),
-            ATTRIBUTE_SHAPE.at_shader_location(2),
-            ATTRIBUTE_RINGS[0].at_shader_location(3),
-            ATTRIBUTE_RINGS[1].at_shader_location(4),
-            ATTRIBUTE_MOTION[0].at_shader_location(5),
-            ATTRIBUTE_MOTION[1].at_shader_location(6),
-            ATTRIBUTE_INK.at_shader_location(7),
-            ATTRIBUTE_UNDER.at_shader_location(8),
-            ATTRIBUTE_TINT.at_shader_location(9),
-        ])?;
-        descriptor.vertex.buffers = vec![vertex_layout];
-        Ok(())
-    }
-}
-
-fn shader() -> ShaderRef {
-    ShaderRef::Path(
-        AssetPath::from_path_buf(embedded_path!("circles.wesl")).with_source("embedded"),
-    )
 }
 
 /// A circle's head for the shader: `effects | hex << 4 | outer << 5 | line school << 8 | slots
@@ -543,67 +404,10 @@ fn pack_shown(shown: Option<&Shown>) -> ([u32; 2], [f32; 4]) {
 
 /// An actor's glyph's slot in the [`GlyphGlow`] atlas (`None`: no glow, [`NO_GLYPH`]) and its
 /// seed's low sixteen bits as one `f32` (exact: under 2²⁴), `slot << 16 | seed`: the fourth of
-/// [`ATTRIBUTE_UNDER`].
+/// [`CircleVertex::under`].
 fn pack_glyph(slot: Option<u32>, seed: u32) -> f32 {
     let slot = slot.filter(|&s| s < NO_GLYPH).unwrap_or(NO_GLYPH);
     (slot << 16 | (seed & 0xffff)) as f32
-}
-
-/// The glyph slot that means none (the shader's).
-const NO_GLYPH: u32 = 255;
-
-/// The layer's one mesh and its two materials: the circles under the free-glyph layer, and the
-/// actors' glyphs' glints over it ([`TOP_Z`]).
-#[derive(Resource, Debug)]
-struct LayerHandles {
-    mesh: Handle<Mesh>,
-    material: Handle<CircleMaterial>,
-    top: Handle<CircleMaterial>,
-}
-
-fn spawn_layer(
-    mut commands: Commands,
-    mut meshes: ResMut<Assets<Mesh>>,
-    mut materials: ResMut<Assets<CircleMaterial>>,
-    mut images: ResMut<Assets<Image>>,
-    (atlas, font): (Res<super::atlas::GlyphAtlas>, Res<super::atlas::Font>),
-    consoles: Res<Assets<consoles::ConsoleMaterial>>,
-    console_handles: Res<consoles::ConsoleHandles>,
-) {
-    let h = atlas.cell.y as f32;
-    let glyphs = GlyphGlow::new(&font.0, vec!['@'], atlas.px, h, &mut images);
-    let light_flags = consoles
-        .get(&console_handles.map)
-        .map(|m| m.light_flags.clone())
-        .expect("the map's material exists once the console is set up");
-    let frame = Frame {
-        h: 1.0,
-        time: 0.0,
-        motion: false,
-        lines: false,
-    };
-    let mesh = meshes.add(circle_mesh(&[], &frame, &|_| None));
-    let new = |top: u32| CircleMaterial {
-        params: CircleParams { top, ..default() },
-        light_flags: light_flags.clone(),
-        glyphs: glyphs.image.clone(),
-    };
-    let (material, top) = (materials.add(new(0)), materials.add(new(1)));
-    for (material, z) in [(&material, LAYER_Z), (&top, TOP_Z)] {
-        commands.spawn((
-            Mesh2d(mesh.clone()),
-            MeshMaterial2d(material.clone()),
-            Transform::from_xyz(0.0, 0.0, z),
-            // Vertices are in framebuffer pixels, not world space, so culling would be wrong.
-            NoFrustumCulling,
-        ));
-    }
-    commands.insert_resource(glyphs);
-    commands.insert_resource(LayerHandles {
-        mesh,
-        material,
-        top,
-    });
 }
 
 /// The glyphs `circles` needs glowing that `glow` lacks, with the ones it has (a new atlas is
@@ -623,66 +427,61 @@ fn clear(mut circles: ResMut<Circles>) {
     circles.instances.clear();
 }
 
-/// Builds the layer's mesh from this frame's circles (only when they changed), and the glyph
-/// atlas again when a new glyph is circled or the cell height changed.
-fn build_mesh(
+/// Packs the layer for the frame (`Frame::circles`): the shader parameters, the quads when the
+/// circles changed, and the glyph atlas when it was made again (a new glyph is circled, or the
+/// cell height changed), or all of it when the host asked again (`resend`). A step of
+/// `Client::frame`, after the frame's systems have pushed their circles.
+pub(crate) fn compose(
+    In(resend): In<bool>,
     circles: Res<Circles>,
     colors: Res<SchoolColors>,
-    handles: Res<LayerHandles>,
     (mut glow, font): (ResMut<GlyphGlow>, Res<super::atlas::Font>),
-    mut images: ResMut<Assets<Image>>,
-    mut meshes: ResMut<Assets<Mesh>>,
-    mut materials: ResMut<Assets<CircleMaterial>>,
-    mut built: Local<Option<(Vec<CircleInstance>, [u32; 2])>>,
-) {
+    mut sent: Local<Option<(Vec<CircleInstance>, [u32; 2])>>,
+) -> frontend::Circles {
     let (h, px) = (circles.cell_height, circles.glyph_px);
     if h > 0.0 && px > 0.0 {
-        let resized = (h, px) != (glow.cell_height, glow.px);
+        let remake = resend || (h, px) != (glow.cell_height, glow.px);
         let wanted = glyphs_wanted(&circles.instances, &glow);
-        if let Some(chars) = wanted.or_else(|| resized.then(|| glow.chars.clone())) {
-            *glow = GlyphGlow::new(&font.0, chars, px, h, &mut images);
+        if let Some(chars) = wanted.or_else(|| remake.then(|| glow.chars.clone())) {
+            *glow = GlyphGlow::new(&font.0, chars, px, h);
         }
     }
     let on = |b: bool| if b { 1.0 } else { 0.0 };
-    let params = CircleParams {
-        clip_min: circles.clip.min,
-        clip_max: circles.clip.max,
-        grid_origin: circles.grid_origin,
-        cell_size: circles.cell,
+    let params = frontend::CircleParams {
+        clip_min: circles.clip.min.to_array(),
+        clip_max: circles.clip.max.to_array(),
+        grid_origin: circles.grid_origin.to_array(),
+        cell_size: circles.cell.to_array(),
         glyph_slot: glow.slot,
         glyph_pad: glow.pad,
         columns: glyph_glow::COLUMNS,
         glyph_square: glow.cell_height.ceil(),
         halo: on(circles.halo),
         bloom: on(circles.bloom),
-        top: 0,
         lines: u32::from(circles.lines),
-        schools: colors.0,
+        schools: colors.0.map(|c| c.to_array()),
     };
-    for (handle, top) in [(&handles.material, 0), (&handles.top, 1)] {
-        let params = CircleParams { top, ..params };
-        if let Some(material) = materials.get(handle)
-            && (material.params != params || material.glyphs != glow.image)
-            && let Some(mut material) = materials.get_mut(handle)
-        {
-            material.params = params;
-            material.glyphs = glow.image.clone();
-        }
-    }
     let frame = Frame {
         h,
         time: if circles.motion { circles.time } else { 0.0 },
         motion: circles.motion,
         lines: circles.lines,
     };
-    let key = (circles.instances.clone(), [h, frame.time].map(f32::to_bits));
-    if built.as_ref() == Some(&key) {
-        return;
+    // No circle, nothing to move: an empty layer is the same at any time.
+    let moving = !circles.instances.is_empty();
+    let key = [h, if moving { frame.time } else { 0.0 }].map(f32::to_bits);
+    let same = (sent.as_ref()).is_some_and(|(c, k)| *c == circles.instances && *k == key);
+    let vertices = (resend || !same).then(|| {
+        let (instances, k) = sent.get_or_insert_default();
+        instances.clone_from(&circles.instances);
+        *k = key;
+        circle_vertices(&circles.instances, &frame, &|c| glow.slot_of(c))
+    });
+    frontend::Circles {
+        params,
+        vertices,
+        glow: glow.take_bitmap(),
     }
-    if let Some(mut mesh) = meshes.get_mut(&handles.mesh) {
-        *mesh = circle_mesh(&circles.instances, &frame, &|c| glow.slot_of(c));
-    }
-    *built = Some(key);
 }
 
 /// What every circle of a frame shares: the cell height, the visual time, whether things move,
@@ -695,52 +494,26 @@ pub struct Frame {
     pub lines: bool,
 }
 
-/// One quad per circle, `2 × extent` square about its centre (and a pixel more); without lines
-/// only the glyph's square (a cell height, rounded up, its glow and glints inside). An empty
-/// layer gets a single quad with no circle, so the mesh is never empty. `glyphs` gives an
-/// actor's glyph's slot in the [`GlyphGlow`] atlas.
-fn circle_mesh(
+/// One quad per circle (four vertices, clockwise from the top left), `2 × extent` square about
+/// its centre (and a pixel more); without lines only the glyph's square (a cell height, rounded
+/// up, its glow and glints inside). `glyphs` gives an actor's glyph's slot in the [`GlyphGlow`]
+/// atlas.
+fn circle_vertices(
     instances: &[CircleInstance],
     frame: &Frame,
     glyphs: &dyn Fn(char) -> Option<u32>,
-) -> Mesh {
+) -> Vec<CircleVertex> {
     let h = frame.h;
-    const NONE: CircleInstance = CircleInstance {
-        center: Vec2::ZERO,
-        kinds: [None; 2],
-        keep: 1.0,
-        cell: IVec2::ZERO,
-        ink: Vec2::ZERO,
-        glyph: None,
-        seed: 0,
-        tint: Vec4::ZERO,
-    };
-    let instances = if instances.is_empty() {
-        &[NONE][..]
-    } else {
-        instances
-    };
-    let n = instances.len();
-    let v = n * 4;
-    let mut positions: Vec<[f32; 3]> = Vec::with_capacity(v);
-    let mut locals: Vec<[f32; 2]> = Vec::with_capacity(v);
-    let mut shapes: Vec<[f32; 4]> = Vec::with_capacity(v);
-    let mut inks: Vec<[f32; 4]> = Vec::with_capacity(v);
+    let mut vertices = Vec::with_capacity(instances.len() * 4);
     let under = under(instances, h);
-    let mut unders: Vec<[f32; 4]> = Vec::with_capacity(v);
-    let mut tints: Vec<[f32; 4]> = Vec::with_capacity(v);
-    let mut rings: [Vec<[u32; 2]>; 2] = [Vec::with_capacity(v), Vec::with_capacity(v)];
-    let mut motions: [Vec<[f32; 4]>; 2] = [Vec::with_capacity(v), Vec::with_capacity(v)];
-    let mut indices = Vec::with_capacity(n * 6);
     let motion = if frame.motion { 1.0 } else { 0.0 };
-    for (i, c) in instances.iter().enumerate() {
+    for (c, mut under) in instances.iter().zip(under) {
         let half = if frame.lines {
             (c.extent() + quad_margin()) * h + 1.0
         } else {
             h.ceil() + 1.0
         };
         let kinds = c.kinds.map(|k| pack_shown(k.as_ref()));
-        let mut under = under[i];
         under[3] = pack_glyph(c.glyph.and_then(glyphs), c.seed);
         for corner in [
             Vec2::new(-half, -half),
@@ -748,37 +521,19 @@ fn circle_mesh(
             Vec2::new(half, half),
             Vec2::new(-half, half),
         ] {
-            let at = c.center + corner;
-            positions.push([at.x, at.y, 0.0]);
-            locals.push(corner.to_array());
-            shapes.push([h, c.keep, c.cell.x as f32, c.cell.y as f32]);
-            inks.push([c.ink.x, c.ink.y, frame.time, motion]);
-            unders.push(under);
-            tints.push(c.tint.to_array());
-            for (k, kind) in kinds.iter().enumerate() {
-                rings[k].push(kind.0);
-                motions[k].push(kind.1);
-            }
+            vertices.push(CircleVertex {
+                position: (c.center + corner).to_array(),
+                local: corner.to_array(),
+                shape: [h, c.keep, c.cell.x as f32, c.cell.y as f32],
+                rings: kinds.map(|kind| kind.0),
+                motion: kinds.map(|kind| kind.1),
+                ink: [c.ink.x, c.ink.y, frame.time, motion],
+                under,
+                tint: c.tint.to_array(),
+            });
         }
-        let base = (i * 4) as u32;
-        indices.extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
     }
-    let ([buff_rings, hex_rings], [buff_motion, hex_motion]) = (rings, motions);
-    Mesh::new(
-        PrimitiveTopology::TriangleList,
-        RenderAssetUsages::MAIN_WORLD | RenderAssetUsages::RENDER_WORLD,
-    )
-    .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, positions)
-    .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, locals)
-    .with_inserted_attribute(ATTRIBUTE_SHAPE, shapes)
-    .with_inserted_attribute(ATTRIBUTE_INK, inks)
-    .with_inserted_attribute(ATTRIBUTE_UNDER, unders)
-    .with_inserted_attribute(ATTRIBUTE_TINT, tints)
-    .with_inserted_attribute(ATTRIBUTE_RINGS[0], buff_rings)
-    .with_inserted_attribute(ATTRIBUTE_RINGS[1], hex_rings)
-    .with_inserted_attribute(ATTRIBUTE_MOTION[0], buff_motion)
-    .with_inserted_attribute(ATTRIBUTE_MOTION[1], hex_motion)
-    .with_inserted_indices(Indices::U32(indices))
+    vertices
 }
 
 #[cfg(test)]
@@ -788,7 +543,7 @@ mod tests {
     #[test]
     fn shader_constants_match() {
         use crate::render::lighting::{LIT, MARGIN, OCCUPIED, OPAQUE};
-        let src = include_str!("circles.wesl");
+        let src = include_str!("../host/circles.wesl");
         for (name, value) in [
             ("RING", RING),
             ("RING_GAP", RING_GAP),
@@ -985,59 +740,41 @@ mod tests {
             motion: true,
             lines: true,
         };
-        let mesh = circle_mesh(&[one, both], &frame, &|_| Some(3));
-        assert_eq!(mesh.count_vertices(), 8);
-        assert_eq!(mesh.indices().map(Indices::len), Some(12));
-        let Some(bevy::mesh::VertexAttributeValues::Float32x2(local)) =
-            mesh.attribute(Mesh::ATTRIBUTE_UV_0)
-        else {
-            panic!("locals are Float32x2");
-        };
-        let half = |i: usize| local[i][0].abs();
+        let v = circle_vertices(&[one, both], &frame, &|_| Some(3));
+        assert_eq!(v.len(), 8);
+        let half = |i: usize| v[i].local[0].abs();
         let quad = |c: &CircleInstance| (c.extent() + quad_margin()) * 18.0 + 1.0;
         assert!((half(0) - quad(&one)).abs() < 1e-4);
         assert!((half(4) - quad(&both)).abs() < 1e-4);
+        assert_eq!(v[2].position, [100.0 + half(2), 50.0 + half(2)]);
         // The lines' glow fits, and so does the glyph's square with its halo and glints.
         assert!(quad_margin() > 3.0 * LINE_GLOW_SIGMA);
         let glyph_reach = 0.5 + (3.0 * glyph_glow::GLOW_SIGMA).max(glyph_glow::GLINT_RAY);
         assert!(extent(0.0) + quad_margin() > glyph_reach);
-        let Some(bevy::mesh::VertexAttributeValues::Float32x4(shape)) =
-            mesh.attribute(ATTRIBUTE_SHAPE)
-        else {
-            panic!("shapes are Float32x4");
-        };
-        assert_eq!(shape[0], [18.0, 1.0, 3.0, 4.0], "the actor's own cell");
-        let Some(bevy::mesh::VertexAttributeValues::Float32x4(ink)) = mesh.attribute(ATTRIBUTE_INK)
-        else {
-            panic!("inks are Float32x4");
-        };
+        assert_eq!(v[0].shape, [18.0, 1.0, 3.0, 4.0], "the actor's own cell");
         assert_eq!(
-            ink[3],
+            v[3].ink,
             [4.0, 7.0, 2.5, 1.0],
             "the glyph's ink, the time, motion"
         );
+        // Both kinds' heads: the lone buffs' circle has no hexes' one.
+        assert_eq!(
+            v[0].rings[BUFFS][0],
+            pack(one.kinds[BUFFS].map(|s| s.ring).as_ref())
+        );
+        assert_eq!(v[0].rings[HEXES], [0, 0]);
+        assert_ne!(v[4].rings[HEXES], [0, 0]);
         // The glyph's slot and the actor's seed ride in the fourth of `under`, exactly.
-        let Some(bevy::mesh::VertexAttributeValues::Float32x4(under)) =
-            mesh.attribute(ATTRIBUTE_UNDER)
-        else {
-            panic!("unders are Float32x4");
-        };
-        assert_eq!(under[0][3] as u32, 3 << 16 | 0xbeef);
+        assert_eq!(v[0].under[3] as u32, 3 << 16 | 0xbeef);
         assert_eq!(pack_glyph(None, 7) as u32, NO_GLYPH << 16 | 7);
-        let none = circle_mesh(&[], &frame, &|_| None);
-        assert_eq!(none.count_vertices(), 4, "never empty");
+        assert!(circle_vertices(&[], &frame, &|_| None).is_empty());
         // Without lines (the spell glow) a quad is the glyph's square, all the shader reads.
         let glow = Frame {
             lines: false,
             ..frame
         };
-        let mesh = circle_mesh(&[one], &glow, &|_| Some(3));
-        let Some(bevy::mesh::VertexAttributeValues::Float32x2(local)) =
-            mesh.attribute(Mesh::ATTRIBUTE_UV_0)
-        else {
-            panic!("locals are Float32x2");
-        };
-        assert_eq!(local[0][0].abs(), 19.0);
+        let v = circle_vertices(&[one], &glow, &|_| Some(3));
+        assert_eq!(v[0].local[0].abs(), 19.0);
     }
 
     fn at(center: Vec2, c: Circle) -> CircleInstance {
@@ -1091,5 +828,74 @@ mod tests {
         assert!(d.min(1.0 - d) > 0.1, "two actors out of step");
         let d = (glint_phase(1, 0) - glint_phase(1, 1)).abs();
         assert!(d.min(1.0 - d) > 0.1, "an actor's two glints out of step");
+    }
+
+    /// A world with the layer's resources: a 22 px cell, an 18 px font, one glowing `k`.
+    fn world() -> World {
+        let mut world = World::new();
+        world.insert_resource(crate::render::atlas::Font::load().unwrap());
+        world.init_resource::<SchoolColors>();
+        world.init_resource::<GlyphGlow>();
+        let mut circles = Circles {
+            cell_height: 22.0,
+            glyph_px: 18.0,
+            ..Circles::default()
+        };
+        circles.push(CircleInstance {
+            glyph: Some('k'),
+            ..at(Vec2::new(50.0, 50.0), buffs(&[0]))
+        });
+        world.insert_resource(circles);
+        world
+    }
+
+    fn packed(world: &mut World, resend: bool) -> frontend::Circles {
+        world.run_system_cached_with(compose, resend).unwrap()
+    }
+
+    // The glyph atlas is made when there is a cell height to make it for, never before, and
+    // again only for a new glyph or a new size.
+    #[test]
+    fn the_glow_atlas_crosses_when_it_was_made() {
+        let mut world = World::new();
+        world.insert_resource(crate::render::atlas::Font::load().unwrap());
+        world.init_resource::<SchoolColors>();
+        world.init_resource::<GlyphGlow>();
+        world.init_resource::<Circles>();
+        let before = packed(&mut world, false);
+        assert_eq!(before.glow, None, "no map yet: nothing rasterized");
+        assert_eq!(before.vertices, Some(Vec::new()));
+
+        let mut world = self::world();
+        let first = packed(&mut world, false);
+        let glow = first.glow.expect("the atlas, with the new glyph");
+        let slot = first.params.glyph_slot;
+        assert!(slot > 22 * glyph_glow::SUPERSAMPLE);
+        assert_eq!(glow.size, [glyph_glow::COLUMNS * slot, slot]);
+        assert_eq!(glow.pixels.len() as u32, glow.size[0] * glow.size[1] * 4);
+        assert_eq!(world.resource::<GlyphGlow>().chars, ['@', 'k']);
+        let v = first.vertices.expect("the circle's quad");
+        assert_eq!(v[0].under[3] as u32, 1 << 16, "`k` is in the second slot");
+
+        let idle = packed(&mut world, false);
+        assert_eq!((idle.glow, idle.vertices), (None, None));
+        assert_eq!(idle.params, first.params);
+
+        world.resource_mut::<Circles>().cell_height = 44.0;
+        let resized = packed(&mut world, false);
+        assert!(resized.glow.is_some() && resized.vertices.is_some());
+        assert!(resized.params.glyph_slot > slot);
+    }
+
+    #[test]
+    fn everything_crosses_again_when_asked() {
+        let mut world = world();
+        let first = packed(&mut world, false);
+        let again = packed(&mut world, true);
+        assert_eq!(again.glow, first.glow, "rasterized anew, the same");
+        assert!(again.glow.is_some());
+        assert_eq!(again.vertices, first.vertices);
+        let idle = packed(&mut world, false);
+        assert_eq!((idle.glow, idle.vertices), (None, None));
     }
 }

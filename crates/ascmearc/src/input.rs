@@ -110,7 +110,7 @@ impl Held {
                 }
                 InputEvent::Key(key) => self.0.retain(|held| *held != key.key_code),
                 InputEvent::FocusLost => lost = true,
-                InputEvent::Resized { .. } => {}
+                InputEvent::Resized { .. } | InputEvent::SurfaceLost => {}
             }
         }
         if lost {

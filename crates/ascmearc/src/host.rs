@@ -5,13 +5,21 @@
 //!    [`InputEvent`]s;
 //! 2. [`drive`] calls [`Client::frame`] with them and the frame's time;
 //! 3. the present systems put the [`Frame`] it gave ([`Presented`]) on the screen: the atlas,
-//!    the two consoles, and the light ([`consoles`]), the camera's bloom and the tint overlay
-//!    (`render/post.rs`), the capture (`capture.rs`), the exit here.
+//!    the two consoles, and the light ([`consoles`]), the circles ([`circles`]), the free
+//!    glyphs ([`free_glyphs`]), the camera's bloom and the tint overlay ([`post`]), the capture
+//!    (`capture.rs`), the exit here.
 //!
-//! The layers the frame does not carry yet (the free glyphs, the circles) are still read by
-//! the render systems from the client's resources (`docs/dev/client.md`, "The plan").
+//! The materials, the meshes, the camera, and the shaders (the `.wesl` files beside them) are
+//! all under `host/`, and none of it reads the client: the [`Frame`] is all it is given.
+//!
+//! **Nothing is drawn before the client knows the surface** (the seam's contract,
+//! `frontend/layers.rs`): the camera sleeps until [`collect`] has sent the first
+//! [`InputEvent::Resized`], so the first picture is of a frame laid out for it.
 
+pub mod circles;
 pub mod consoles;
+pub mod free_glyphs;
+pub mod post;
 
 use crate::cli::Args;
 use crate::client::Client;
@@ -19,8 +27,8 @@ use crate::frontend::input::key_codes;
 use crate::frontend::{ButtonState, Frame, InputEvent, Key, KeyCode, KeyInput};
 use bevy::input::keyboard as bevy_keys;
 use bevy::prelude::{
-    App, AppExit, IntoScheduleConfigs, Local, MessageReader, Mut, Plugin, Res, ResMut, Resource,
-    Single, Time, Update, With, World,
+    App, AppExit, Camera, IntoScheduleConfigs, Local, MessageReader, Mut, Plugin, Query, Res,
+    ResMut, Resource, Single, Time, Update, With, World,
 };
 use bevy::window::{PrimaryWindow, Window};
 
@@ -44,14 +52,23 @@ impl Plugin for HostPlugin {
         app.insert_resource(Hosted(client))
             .init_resource::<Pending>()
             .init_resource::<Presented>()
-            .add_plugins(consoles::ConsolesPlugin)
+            .add_plugins((
+                consoles::ConsolesPlugin,
+                circles::CirclesPlugin,
+                free_glyphs::FreeGlyphsPlugin,
+                post::PostPlugin,
+            ))
             .add_systems(Update, (collect, drive).chain());
     }
 }
 
 /// What happened at the window as the client's events: the surface's size if it is new (the
 /// first frame's always is), the frame's key events in order, then the loss of the keyboard if
-/// there was one (as Bevy's own key state reads them).
+/// there was one (as Bevy's own key state reads them). With the first size the camera wakes:
+/// from that frame on there is something laid out to draw.
+///
+/// This host never sends [`InputEvent::SurfaceLost`]: Bevy does not tell an app that its device
+/// or its surface was lost. The engine's host will.
 fn collect(
     mut keys: MessageReader<bevy_keys::KeyboardInput>,
     mut lost: MessageReader<bevy_keys::KeyboardFocusLost>,
@@ -59,9 +76,13 @@ fn collect(
     args: Res<Args>,
     mut told: Local<Option<InputEvent>>,
     mut pending: ResMut<Pending>,
+    mut cameras: Query<&mut Camera>,
 ) {
     let surface = surface(&args, window.as_deref().copied());
     if surface.is_some() && *told != surface {
+        if told.is_none() {
+            cameras.iter_mut().for_each(|mut c| c.is_active = true);
+        }
         pending.0.extend(surface.clone());
         *told = surface;
     }
@@ -203,6 +224,35 @@ mod tests {
             surface(&windowed, Some(&window)),
             Some(InputEvent::Resized { size, scale })
         );
+    }
+
+    // The seam's contract: nothing is drawn before the first `Resized` has been sent.
+    #[test]
+    fn the_camera_sleeps_until_the_surface_is_told() {
+        use bevy::ecs::message::Messages;
+        use clap::Parser;
+        let mut world = World::new();
+        world.init_resource::<Messages<bevy_keys::KeyboardInput>>();
+        world.init_resource::<Messages<bevy_keys::KeyboardFocusLost>>();
+        world.init_resource::<Pending>();
+        // No window yet (and no capture): there is no size to tell.
+        world.insert_resource(Args::parse_from(["ascmearc"]));
+        let asleep = Camera {
+            is_active: false,
+            ..Camera::default()
+        };
+        let camera = world.spawn(asleep).id();
+        world.run_system_cached(collect).unwrap();
+        assert!(world.resource::<Pending>().0.is_empty());
+        assert!(!world.get::<Camera>(camera).unwrap().is_active);
+
+        let mut window = Window::default();
+        window.resolution.set_physical_resolution(1280, 720);
+        world.spawn((window, PrimaryWindow));
+        world.run_system_cached(collect).unwrap();
+        let sent = &world.resource::<Pending>().0;
+        assert!(matches!(sent[..], [InputEvent::Resized { .. }]), "{sent:?}");
+        assert!(world.get::<Camera>(camera).unwrap().is_active);
     }
 
     #[test]
