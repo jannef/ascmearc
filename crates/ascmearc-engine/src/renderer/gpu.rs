@@ -1,0 +1,166 @@
+//! The graphics device, with no window: [`Gpu::headless`] asks wgpu for an adapter and a device
+//! that draw into textures, and [`Offscreen`] is such a texture, read back as RGBA bytes. No
+//! surface, no winit: the windowed host comes later (#2227) and will share the [`Gpu`].
+
+use std::future::Future;
+use std::pin::pin;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::task::{Context, Poll, Waker};
+
+/// A wgpu device and its queue.
+#[derive(Clone, Debug)]
+pub struct Gpu {
+    pub device: wgpu::Device,
+    pub queue: wgpu::Queue,
+    lost: Arc<AtomicBool>,
+}
+
+impl Gpu {
+    /// A device that needs no window, on whatever adapter the system has (`WGPU_BACKEND` and
+    /// wgpu's other environment variables choose, as they do for Bevy). An error when there is
+    /// none: a machine with no GPU and no software one.
+    pub fn headless() -> Result<Self, String> {
+        let instance =
+            wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle_from_env());
+        let adapter = block_on(instance.request_adapter(&wgpu::RequestAdapterOptions::default()))
+            .map_err(|e| format!("no graphics adapter: {e}"))?;
+        let (device, queue) = block_on(adapter.request_device(&wgpu::DeviceDescriptor {
+            label: Some("ascmearc"),
+            ..Default::default()
+        }))
+        .map_err(|e| format!("no graphics device: {e}"))?;
+        Ok(Self::new(device, queue))
+    }
+
+    /// A device a host made itself.
+    pub fn new(device: wgpu::Device, queue: wgpu::Queue) -> Self {
+        let lost = Arc::new(AtomicBool::new(false));
+        let flag = lost.clone();
+        device.set_device_lost_callback(move |_, _| flag.store(true, Ordering::Relaxed));
+        Self {
+            device,
+            queue,
+            lost,
+        }
+    }
+
+    /// The device was lost, and everything made with it: the host makes a new [`Gpu`] and a new
+    /// [`Renderer`](super::Renderer), and sends the client
+    /// [`InputEvent::SurfaceLost`](crate::frontend::InputEvent::SurfaceLost), so the next frame
+    /// carries everything again.
+    pub fn lost(&self) -> bool {
+        self.lost.load(Ordering::Relaxed)
+    }
+}
+
+/// Waits for a future of wgpu's. On the native backends they are ready at once or after a
+/// little work on another thread, so this only yields in between.
+fn block_on<F: Future>(future: F) -> F::Output {
+    let mut future = pin!(future);
+    let mut context = Context::from_waker(Waker::noop());
+    loop {
+        if let Poll::Ready(output) = future.as_mut().poll(&mut context) {
+            return output;
+        }
+        std::thread::yield_now();
+    }
+}
+
+/// The format of an [`Offscreen`]: sRGB bytes, as a screenshot is saved.
+pub const OFFSCREEN_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8UnormSrgb;
+
+/// A texture to draw a frame into and read back: the renderer's target when there is no window.
+#[derive(Debug)]
+pub struct Offscreen {
+    texture: wgpu::Texture,
+    view: wgpu::TextureView,
+    size: [u32; 2],
+}
+
+impl Offscreen {
+    /// A target of `size` framebuffer pixels (each side at least 1), in [`OFFSCREEN_FORMAT`].
+    pub fn new(gpu: &Gpu, size: [u32; 2]) -> Self {
+        let size = size.map(|side| side.max(1));
+        let texture = gpu.device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("offscreen"),
+            size: wgpu::Extent3d {
+                width: size[0],
+                height: size[1],
+                depth_or_array_layers: 1,
+            },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: OFFSCREEN_FORMAT,
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
+            view_formats: &[],
+        });
+        let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
+        Self {
+            texture,
+            view,
+            size,
+        }
+    }
+
+    pub fn view(&self) -> &wgpu::TextureView {
+        &self.view
+    }
+
+    pub fn size(&self) -> [u32; 2] {
+        self.size
+    }
+
+    /// What was drawn, as `width × height × 4` bytes of sRGB RGBA, rows top to bottom. Waits for
+    /// the GPU.
+    pub fn read(&self, gpu: &Gpu) -> Result<Vec<u8>, String> {
+        let [width, height] = self.size;
+        // A row in the buffer is padded to wgpu's row alignment.
+        let row = width as usize * 4;
+        let align = wgpu::COPY_BYTES_PER_ROW_ALIGNMENT as usize;
+        let padded = row.next_multiple_of(align);
+        let buffer = gpu.device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("offscreen readback"),
+            size: (padded * height as usize) as u64,
+            usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+            mapped_at_creation: false,
+        });
+        let mut encoder = gpu
+            .device
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
+        encoder.copy_texture_to_buffer(
+            self.texture.as_image_copy(),
+            wgpu::TexelCopyBufferInfo {
+                buffer: &buffer,
+                layout: wgpu::TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(padded as u32),
+                    rows_per_image: Some(height),
+                },
+            },
+            self.texture.size(),
+        );
+        gpu.queue.submit([encoder.finish()]);
+
+        let mapped = Arc::new(AtomicBool::new(false));
+        let flag = mapped.clone();
+        buffer.map_async(wgpu::MapMode::Read, .., move |result| {
+            flag.store(result.is_ok(), Ordering::Relaxed);
+        });
+        gpu.device
+            .poll(wgpu::PollType::wait_indefinitely())
+            .map_err(|e| format!("the GPU did not finish: {e}"))?;
+        if !mapped.load(Ordering::Relaxed) {
+            return Err("the picture could not be read back".into());
+        }
+        let data = buffer
+            .get_mapped_range(..)
+            .map_err(|e| format!("the picture could not be read back: {e}"))?;
+        let mut pixels = Vec::with_capacity(row * height as usize);
+        for line in data.chunks_exact(padded) {
+            pixels.extend_from_slice(&line[..row]);
+        }
+        Ok(pixels)
+    }
+}

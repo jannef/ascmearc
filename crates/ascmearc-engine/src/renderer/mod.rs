@@ -1,0 +1,487 @@
+//! The engine's renderer: it takes [`Frame`]s and draws them with wgpu (#2227;
+//! `docs/dev/client.md`, "The engine's renderer"). Behind the crate's `renderer` feature, so
+//! the Bevy client, which depends on this crate for the seam alone, does not compile it.
+//!
+//! A host makes a [`Gpu`] and a [`Renderer`], then for every frame of the client calls
+//! [`Renderer::take`], and [`Renderer::draw`] for each frame it shows. For now the only target
+//! is a texture ([`Offscreen`], read back as RGBA bytes): there is no window and no winit here
+//! yet.
+//!
+//! **What a frame carries only when it changed stays here** (`store.rs`): the atlases, the
+//! consoles' cells, the light, the quads. So every frame is taken, in order, drawn or not.
+//!
+//! **The layers, bottom to top**, as the Bevy host draws them: the map console, the glow's
+//! halos, the free glyphs, the glow's glints (the same quads again, `top` set), the tint when
+//! there is one, the UI console. All in one pass, each over the last with straight alpha, into
+//! the output, or with bloom into an HDR texture that [`bloom`] then brings to the output. No
+//! tonemapping and no depth. The pass has four samples a pixel, as the Bevy host's has.
+//!
+//! **A lost device** loses everything here: the host makes both anew and asks the client for a
+//! whole frame ([`Gpu::lost`]).
+
+pub mod bloom;
+mod bytes;
+mod gpu;
+mod pipelines;
+mod shaders;
+mod store;
+#[cfg(test)]
+mod tests;
+
+pub use gpu::{Gpu, OFFSCREEN_FORMAT, Offscreen};
+
+use crate::frontend::{Frame, GRID_ANIMS, GridAnim, Post, Tint};
+use bloom::Bloom;
+use pipelines::Pipelines;
+use store::{Growing, Texels, Uniform};
+use wgpu::{BindGroup, TextureFormat};
+
+/// A console: its parameters, its four per-cell textures, and its light (one unlit texel each
+/// on the UI, which has none).
+#[derive(Debug)]
+struct ConsoleLayer {
+    params: Uniform,
+    glyphs: Texels,
+    fg: Texels,
+    bg: Texels,
+    anims: Texels,
+    light: Texels,
+    light_flags: Texels,
+    /// `None` when a texture it names was made anew.
+    group: Option<BindGroup>,
+}
+
+impl ConsoleLayer {
+    fn new(device: &wgpu::Device) -> Self {
+        let params = bytes::console(&Default::default());
+        Self {
+            params: Uniform::new(device, "console params", &params),
+            glyphs: Texels::new(device, "console glyphs", TextureFormat::Rgba8Uint),
+            fg: Texels::new(device, "console fg", TextureFormat::Rgba8UnormSrgb),
+            bg: Texels::new(device, "console bg", TextureFormat::Rgba8UnormSrgb),
+            anims: Texels::new(device, "console anims", TextureFormat::Rgba8Uint),
+            light: Texels::new(device, "light", TextureFormat::Rgba32Float),
+            light_flags: Texels::new(device, "light flags", TextureFormat::Rgba8Uint),
+            group: None,
+        }
+    }
+}
+
+/// Draws the client's frames. Everything a frame gave it is kept until a later frame replaces
+/// it; the pipelines are built once, in [`Renderer::new`].
+#[derive(Debug)]
+pub struct Renderer {
+    gpu: Gpu,
+    pipelines: Pipelines,
+    /// Linear filtering, clamped: the smooth atlas, the glowing glyphs' atlas, bloom's targets.
+    sampler: wgpu::Sampler,
+    frame_params: Uniform,
+    frame_group: BindGroup,
+    /// The glyph atlas: the 1:1 bitmap and the supersampled one.
+    crisp: Texels,
+    smooth: Texels,
+    anim_table: Uniform,
+    map: ConsoleLayer,
+    ui: ConsoleLayer,
+    glyph_params: Uniform,
+    glyph_quads: Quads,
+    sky: Texels,
+    glyph_group: Option<BindGroup>,
+    /// The glow's two draws: the halos under the free glyphs, the glints over them.
+    glow_params: [Uniform; 2],
+    glow_quads: Quads,
+    glow_atlas: Texels,
+    glow_groups: Option<[BindGroup; 2]>,
+    tint_params: Uniform,
+    tint_group: BindGroup,
+    /// The indices of the larger quad layer's quads; the smaller draws the first of them.
+    indices: Growing,
+    /// The last frame's post-processing, its visual time, and the map's cell height.
+    post: Post,
+    time: f32,
+    cell_height: f32,
+    /// Bloom's targets, made when a frame first wants them and again when the size changes.
+    bloom: Option<Bloom>,
+    /// The output's format, and what the scene's pass draws into.
+    output: TextureFormat,
+    samples: Option<Multisampled>,
+}
+
+/// A colour attachment that starts from black.
+fn attachment(view: &wgpu::TextureView) -> wgpu::RenderPassColorAttachment<'_> {
+    wgpu::RenderPassColorAttachment {
+        view,
+        depth_slice: None,
+        resolve_target: None,
+        ops: wgpu::Operations {
+            load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),
+            store: wgpu::StoreOp::Store,
+        },
+    }
+}
+
+/// The texture the scene's pass draws into, of several samples a pixel
+/// ([`pipelines::SAMPLES`]); the pass resolves it into its target. One for a size and a format,
+/// made again when either changes.
+#[derive(Debug)]
+struct Multisampled {
+    size: [u32; 2],
+    format: TextureFormat,
+    view: wgpu::TextureView,
+}
+
+impl Multisampled {
+    fn new(device: &wgpu::Device, [width, height]: [u32; 2], format: TextureFormat) -> Self {
+        let texture = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("scene samples"),
+            size: wgpu::Extent3d {
+                width,
+                height,
+                depth_or_array_layers: 1,
+            },
+            mip_level_count: 1,
+            sample_count: pipelines::SAMPLES,
+            dimension: wgpu::TextureDimension::D2,
+            format,
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+            view_formats: &[],
+        });
+        Self {
+            size: [width, height],
+            format,
+            view: texture.create_view(&wgpu::TextureViewDescriptor::default()),
+        }
+    }
+}
+
+fn view(texels: &Texels) -> wgpu::BindingResource<'_> {
+    wgpu::BindingResource::TextureView(&texels.view)
+}
+
+/// A bind group of `resources` at bindings 0, 1, 2, and so on.
+fn group(
+    device: &wgpu::Device,
+    layout: &wgpu::BindGroupLayout,
+    resources: &[wgpu::BindingResource<'_>],
+) -> BindGroup {
+    let entries: Vec<_> = (0..)
+        .zip(resources)
+        .map(|(binding, resource)| wgpu::BindGroupEntry {
+            binding,
+            resource: resource.clone(),
+        })
+        .collect();
+    device.create_bind_group(&wgpu::BindGroupDescriptor {
+        label: None,
+        layout,
+        entries: &entries,
+    })
+}
+
+/// Draws a layer that covers the screen: one triangle, its shader deciding every pixel.
+fn cover(pass: &mut wgpu::RenderPass<'_>, pipeline: &wgpu::RenderPipeline, layer: &BindGroup) {
+    pass.set_pipeline(pipeline);
+    pass.set_bind_group(1, layer, &[]);
+    pass.draw(0..3, 0..1);
+}
+
+/// Draws a layer of quads, four vertices each; an empty layer draws nothing.
+fn quads(
+    pass: &mut wgpu::RenderPass<'_>,
+    pipeline: &wgpu::RenderPipeline,
+    layer: &BindGroup,
+    vertices: &Quads,
+    indices: &Growing,
+) {
+    let (Some(buffer), Some(indices)) = (vertices.buffer.slice(), indices.slice()) else {
+        return;
+    };
+    pass.set_pipeline(pipeline);
+    pass.set_bind_group(1, layer, &[]);
+    pass.set_vertex_buffer(0, buffer);
+    pass.set_index_buffer(indices, wgpu::IndexFormat::Uint32);
+    pass.draw_indexed(0..vertices.count() * 6, 0, 0..1);
+}
+
+/// A quad layer's vertices, and how many bytes one is.
+#[derive(Debug)]
+struct Quads {
+    buffer: Growing,
+    vertex: usize,
+}
+
+impl Quads {
+    fn new(label: &'static str, vertex: usize) -> Self {
+        Self {
+            buffer: Growing::new(label, wgpu::BufferUsages::VERTEX),
+            vertex,
+        }
+    }
+
+    /// The quads in the buffer.
+    fn count(&self) -> u32 {
+        (self.buffer.len() / (4 * self.vertex as u64)) as u32
+    }
+}
+
+const QUAD_INDICES: u64 = 6 * size_of::<u32>() as u64;
+
+impl Renderer {
+    /// A renderer whose output has the format `output` (an [`Offscreen`]'s is
+    /// [`OFFSCREEN_FORMAT`]). Compiles the shaders and builds every pipeline; nothing is drawn
+    /// until a frame is taken.
+    pub fn new(gpu: &Gpu, output: TextureFormat) -> Self {
+        let device = &gpu.device;
+        let pipelines = Pipelines::new(device, output);
+        let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
+            label: Some("linear"),
+            mag_filter: wgpu::FilterMode::Linear,
+            min_filter: wgpu::FilterMode::Linear,
+            ..Default::default()
+        });
+        let frame_params = Uniform::new(device, "frame", &bytes::frame([1.0; 2], 0.0));
+        let frame_group = group(device, &pipelines.frame_layout, &[frame_params.binding()]);
+        let no_tint = Tint {
+            clip: Default::default(),
+            color: [0.0; 4],
+        };
+        let tint_params = Uniform::new(device, "tint", &bytes::tint(&no_tint));
+        let tint_group = group(device, &pipelines.tint_layout, &[tint_params.binding()]);
+        let glow_params =
+            [0, 1].map(|top| Uniform::new(device, "glow", &bytes::glow(&Default::default(), top)));
+        let anims = bytes::anims(&[GridAnim::default(); GRID_ANIMS]);
+        Self {
+            gpu: gpu.clone(),
+            frame_params,
+            frame_group,
+            crisp: Texels::new(device, "atlas", TextureFormat::R8Unorm),
+            smooth: Texels::new(device, "smooth atlas", TextureFormat::R8Unorm),
+            anim_table: Uniform::new(device, "animations", &anims),
+            map: ConsoleLayer::new(device),
+            ui: ConsoleLayer::new(device),
+            glyph_params: Uniform::new(device, "glyphs", &bytes::glyphs(&Default::default())),
+            glyph_quads: Quads::new("glyph quads", bytes::GLYPH_VERTEX),
+            sky: Texels::new(device, "sky", TextureFormat::R8Unorm),
+            glyph_group: None,
+            glow_params,
+            glow_quads: Quads::new("glow quads", bytes::GLOW_VERTEX),
+            glow_atlas: Texels::new(device, "glow atlas", TextureFormat::Rgba8Unorm),
+            glow_groups: None,
+            tint_params,
+            tint_group,
+            indices: Growing::new("quad indices", wgpu::BufferUsages::INDEX),
+            post: Post::default(),
+            time: 0.0,
+            cell_height: 0.0,
+            bloom: None,
+            output,
+            samples: None,
+            sampler,
+            pipelines,
+        }
+    }
+
+    /// Takes what the frame carries: the parameters, which every frame has, and whatever else
+    /// it has because it changed, out of the frame and into the textures and buffers. Every
+    /// frame of the client is given here, in order, whether or not it is drawn.
+    pub fn take(&mut self, frame: &mut Frame) {
+        let gpu = &self.gpu;
+        if let Some(atlas) = frame.atlas.take() {
+            let crisp = self.crisp.set(gpu, atlas.crisp.size, &atlas.crisp.pixels);
+            let smooth = (self.smooth).set(gpu, atlas.smooth.size, &atlas.smooth.pixels);
+            if crisp || smooth {
+                (self.map.group, self.ui.group, self.glyph_group) = (None, None, None);
+            }
+        }
+        if let Some(anims) = frame.anims.take() {
+            self.anim_table.write(gpu, &bytes::anims(&anims));
+        }
+        for (layer, console) in [
+            (&mut self.map, &mut frame.map),
+            (&mut self.ui, &mut frame.ui),
+        ] {
+            layer.params.write(gpu, &bytes::console(&console.params));
+            if let Some(cells) = console.cells.take() {
+                let made = [
+                    layer.glyphs.set(gpu, cells.size, &cells.glyphs),
+                    layer.fg.set(gpu, cells.size, &cells.fg),
+                    layer.bg.set(gpu, cells.size, &cells.bg),
+                    layer.anims.set(gpu, cells.size, &cells.anims),
+                ];
+                if made.contains(&true) {
+                    layer.group = None;
+                }
+            }
+        }
+        if let Some(light) = frame.light.take() {
+            let values = self.map.light.set(gpu, light.size, &light.light);
+            let flags = (self.map.light_flags).set(gpu, light.size, &light.flags);
+            if values || flags {
+                // The glow reads the map's flags too.
+                (self.map.group, self.glow_groups) = (None, None);
+            }
+        }
+
+        let glow = &mut frame.glow;
+        for (top, params) in (0..).zip(&self.glow_params) {
+            params.write(gpu, &bytes::glow(&glow.params, top));
+        }
+        if let Some(atlas) = glow.atlas.take()
+            && self.glow_atlas.set(gpu, atlas.size, &atlas.pixels)
+        {
+            self.glow_groups = None;
+        }
+        if let Some(vertices) = glow.vertices.take() {
+            (self.glow_quads.buffer).set(gpu, &bytes::glow_vertices(&vertices));
+        }
+
+        let glyphs = &mut frame.glyphs;
+        self.glyph_params.write(gpu, &bytes::glyphs(&glyphs.params));
+        if let Some(sky) = glyphs.sky.take()
+            && self.sky.set(gpu, sky.size, &sky.pixels)
+        {
+            self.glyph_group = None;
+        }
+        if let Some(vertices) = glyphs.vertices.take() {
+            (self.glyph_quads.buffer).set(gpu, &bytes::glyph_vertices(&vertices));
+        }
+
+        // The quad layers share the indices: enough for the one with more quads.
+        let quads = self.glyph_quads.count().max(self.glow_quads.count());
+        if u64::from(quads) * QUAD_INDICES > self.indices.len() {
+            self.indices.set(gpu, &bytes::quad_indices(quads));
+        }
+
+        self.post = frame.post;
+        if let Some(tint) = &frame.post.tint {
+            self.tint_params.write(gpu, &bytes::tint(tint));
+        }
+        self.time = frame.map.params.time;
+        self.cell_height = frame.map.params.cell_size[1];
+    }
+
+    /// The bind groups that were dropped because a texture they named was made anew.
+    fn bind(&mut self) {
+        let device = &self.gpu.device;
+        let (crisp, smooth, sampler) = (&self.crisp, &self.smooth, &self.sampler);
+        let sampler = || wgpu::BindingResource::Sampler(sampler);
+        for layer in [&mut self.map, &mut self.ui] {
+            layer.group.get_or_insert_with(|| {
+                group(
+                    device,
+                    &self.pipelines.console_layout,
+                    &[
+                        layer.params.binding(),
+                        view(crisp),
+                        view(&layer.glyphs),
+                        view(&layer.fg),
+                        view(&layer.bg),
+                        view(&layer.anims),
+                        view(smooth),
+                        sampler(),
+                        self.anim_table.binding(),
+                        view(&layer.light),
+                        view(&layer.light_flags),
+                    ],
+                )
+            });
+        }
+        self.glyph_group.get_or_insert_with(|| {
+            group(
+                device,
+                &self.pipelines.glyphs_layout,
+                &[
+                    self.glyph_params.binding(),
+                    view(crisp),
+                    view(smooth),
+                    sampler(),
+                    view(&self.sky),
+                ],
+            )
+        });
+        self.glow_groups.get_or_insert_with(|| {
+            [0, 1].map(|top: usize| {
+                group(
+                    device,
+                    &self.pipelines.glow_layout,
+                    &[
+                        self.glow_params[top].binding(),
+                        view(&self.map.light_flags),
+                        view(&self.glow_atlas),
+                        sampler(),
+                    ],
+                )
+            })
+        });
+    }
+
+    /// Draws what was last taken into `target`, a view of `size` framebuffer pixels in the
+    /// format the renderer was made for. A host draws nothing before it has told the client
+    /// the surface's size (`frontend/layers.rs`): the frames before that have nothing laid out.
+    pub fn draw(&mut self, target: &wgpu::TextureView, size: [u32; 2]) {
+        let screen = size.map(|side| side as f32);
+        (self.frame_params).write(&self.gpu, &bytes::frame(screen, self.time));
+        self.bind();
+        let bloom = self.post.bloom;
+        if bloom && self.bloom.as_ref().is_none_or(|b| b.size() != size) {
+            self.bloom = Some(Bloom::new(&self.gpu, &self.pipelines, &self.sampler, size));
+        }
+        let bloom = self.bloom.as_ref().filter(|_| bloom);
+        let format = if bloom.is_some() {
+            pipelines::HDR_FORMAT
+        } else {
+            self.output
+        };
+        let samples = match &mut self.samples {
+            Some(samples) if samples.size == size && samples.format == format => samples,
+            samples => samples.insert(Multisampled::new(&self.gpu.device, size, format)),
+        };
+        let (Some(map), Some(ui), Some(glyphs), Some(glows)) = (
+            &self.map.group,
+            &self.ui.group,
+            &self.glyph_group,
+            &self.glow_groups,
+        ) else {
+            return;
+        };
+
+        let mut encoder =
+            (self.gpu.device).create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
+        {
+            let hdr = bloom.is_some();
+            let scene = bloom.map_or(target, |b| &b.scene);
+            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("scene"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    resolve_target: Some(scene),
+                    ..attachment(&samples.view)
+                })],
+                ..Default::default()
+            });
+            pass.set_bind_group(0, &self.frame_group, &[]);
+            let pipelines = &self.pipelines;
+            let glow = pipelines.glow.get(hdr);
+            let (glow_quads, indices) = (&self.glow_quads, &self.indices);
+            cover(&mut pass, pipelines.console.get(hdr), map);
+            quads(&mut pass, glow, &glows[0], glow_quads, indices);
+            let glyph = pipelines.glyphs.get(hdr);
+            quads(&mut pass, glyph, glyphs, &self.glyph_quads, indices);
+            quads(&mut pass, glow, &glows[1], glow_quads, indices);
+            if self.post.tint.is_some() {
+                cover(&mut pass, pipelines.tint.get(hdr), &self.tint_group);
+            }
+            cover(&mut pass, pipelines.console.get(hdr), ui);
+        }
+        if let Some(bloom) = bloom {
+            bloom.run(
+                &self.gpu,
+                &self.pipelines,
+                &mut encoder,
+                &self.frame_group,
+                target,
+                self.cell_height,
+            );
+        }
+        self.gpu.queue.submit([encoder.finish()]);
+    }
+}

@@ -1,0 +1,280 @@
+//! The bind group layouts and the render pipelines, all built once when the renderer is made:
+//! nothing is compiled while frames are drawn, and there is no shader cache of our own.
+//!
+//! **The layouts are fixed.** Group 0 is the frame's (`frame.wgsl`: the screen's size and the
+//! time), the same for every pipeline. Group 1 is the layer's own: its parameters at binding 0
+//! and its textures after them, at the numbers the Bevy host's materials had.
+//!
+//! Every scene pipeline (the console, the glow, the free glyphs, the tint) is built twice: for
+//! the output's format, and for [`HDR_FORMAT`], which the scene is drawn into when bloom is on;
+//! both with [`SAMPLES`] samples a pixel.
+
+use super::bytes::{GLOW_VERTEX, GLYPH_VERTEX};
+use super::shaders;
+use wgpu::{BindGroupLayout, BindGroupLayoutEntry, BindingType, RenderPipeline, TextureFormat};
+
+/// The scene's format when bloom is on: linear colour, with room past 1.
+pub(super) const HDR_FORMAT: TextureFormat = TextureFormat::Rgba16Float;
+
+/// Samples a pixel of the scene's pass: 4, as the Bevy host's camera has by default. The
+/// layers' shaders run once a pixel either way; what it buys is the edge of a quad that lies
+/// off the pixel grid (a lightning bolt's turned segments, slanting rain): a pixel a quad partly
+/// covers gets that part of it, so two segments that meet between pixel centres leave no gap.
+pub(super) const SAMPLES: u32 = 4;
+
+/// A scene pipeline for each of the two targets it may draw into.
+#[derive(Debug)]
+pub(super) struct Scene {
+    plain: RenderPipeline,
+    hdr: RenderPipeline,
+}
+
+impl Scene {
+    pub(super) fn get(&self, hdr: bool) -> &RenderPipeline {
+        if hdr { &self.hdr } else { &self.plain }
+    }
+}
+
+#[derive(Debug)]
+pub(super) struct Pipelines {
+    pub frame_layout: BindGroupLayout,
+    pub console_layout: BindGroupLayout,
+    pub glyphs_layout: BindGroupLayout,
+    pub glow_layout: BindGroupLayout,
+    pub tint_layout: BindGroupLayout,
+    pub bloom_layout: BindGroupLayout,
+    pub console: Scene,
+    pub glyphs: Scene,
+    pub glow: Scene,
+    pub tint: Scene,
+    /// Bloom's three passes: into the half-size targets, and the last into the output.
+    pub bright: RenderPipeline,
+    pub blur: RenderPipeline,
+    pub composite: RenderPipeline,
+}
+
+fn entry(binding: u32, ty: BindingType) -> BindGroupLayoutEntry {
+    BindGroupLayoutEntry {
+        binding,
+        visibility: wgpu::ShaderStages::VERTEX_FRAGMENT,
+        ty,
+        count: None,
+    }
+}
+
+fn uniform(binding: u32) -> BindGroupLayoutEntry {
+    entry(
+        binding,
+        BindingType::Buffer {
+            ty: wgpu::BufferBindingType::Uniform,
+            has_dynamic_offset: false,
+            min_binding_size: None,
+        },
+    )
+}
+
+fn texture(binding: u32, sample_type: wgpu::TextureSampleType) -> BindGroupLayoutEntry {
+    entry(
+        binding,
+        BindingType::Texture {
+            sample_type,
+            view_dimension: wgpu::TextureViewDimension::D2,
+            multisampled: false,
+        },
+    )
+}
+
+/// A texture read by texel (`textureLoad`): coverage, colours, light.
+fn texels(binding: u32) -> BindGroupLayoutEntry {
+    let filterable = false;
+    texture(binding, wgpu::TextureSampleType::Float { filterable })
+}
+
+/// A texture read through a filtering sampler.
+fn filtered(binding: u32) -> BindGroupLayoutEntry {
+    let filterable = true;
+    texture(binding, wgpu::TextureSampleType::Float { filterable })
+}
+
+/// A texture of bytes read as integers.
+fn uints(binding: u32) -> BindGroupLayoutEntry {
+    texture(binding, wgpu::TextureSampleType::Uint)
+}
+
+fn sampler(binding: u32) -> BindGroupLayoutEntry {
+    entry(
+        binding,
+        BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
+    )
+}
+
+impl Pipelines {
+    /// Compiles the shaders and builds every pipeline, for an output of format `output`.
+    pub(super) fn new(device: &wgpu::Device, output: TextureFormat) -> Self {
+        let layout = |label: &str, entries: &[BindGroupLayoutEntry]| {
+            device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+                label: Some(label),
+                entries,
+            })
+        };
+        let frame_layout = layout("frame", &[uniform(0)]);
+        // `console.wgsl` and `lighting.wgsl`: the parameters, the crisp atlas, the four per-cell
+        // textures, the smooth atlas and its sampler, the animation table, the light, its flags.
+        let console_layout = layout(
+            "console",
+            &[
+                uniform(0),
+                texels(1),
+                uints(2),
+                texels(3),
+                texels(4),
+                uints(5),
+                filtered(6),
+                sampler(7),
+                uniform(8),
+                texels(9),
+                uints(10),
+            ],
+        );
+        // `free_glyph.wgsl`: the parameters, the two atlases, the sampler, the sky mask.
+        let glyphs_layout = layout(
+            "free glyphs",
+            &[uniform(0), texels(1), filtered(2), sampler(3), texels(4)],
+        );
+        // `glow.wgsl`: the parameters, the map's light flags, the glowing glyphs' atlas.
+        let glow_layout = layout("glow", &[uniform(0), uints(1), filtered(2), sampler(3)]);
+        let tint_layout = layout("tint", &[uniform(0)]);
+        // `bloom.wgsl`: the parameters, the scene, the half-size target read, its sampler.
+        let bloom_layout = layout("bloom", &[uniform(0), texels(1), filtered(2), sampler(3)]);
+
+        let module = |label: &str, source: String| {
+            device.create_shader_module(wgpu::ShaderModuleDescriptor {
+                label: Some(label),
+                source: wgpu::ShaderSource::Wgsl(source.into()),
+            })
+        };
+        let build = |label: &str,
+                     layer: &BindGroupLayout,
+                     module: &wgpu::ShaderModule,
+                     entries: [&str; 2],
+                     buffers: &[Option<wgpu::VertexBufferLayout<'_>>],
+                     format: TextureFormat,
+                     blend: wgpu::BlendState,
+                     count: u32| {
+            let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+                label: Some(label),
+                bind_group_layouts: &[Some(&frame_layout), Some(layer)],
+                immediate_size: 0,
+            });
+            device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+                label: Some(label),
+                layout: Some(&layout),
+                vertex: wgpu::VertexState {
+                    module,
+                    entry_point: Some(entries[0]),
+                    compilation_options: Default::default(),
+                    buffers,
+                },
+                // The layers are flat and drawn in order: no culling, no depth.
+                primitive: wgpu::PrimitiveState::default(),
+                depth_stencil: None,
+                multisample: wgpu::MultisampleState {
+                    count,
+                    ..Default::default()
+                },
+                fragment: Some(wgpu::FragmentState {
+                    module,
+                    entry_point: Some(entries[1]),
+                    compilation_options: Default::default(),
+                    targets: &[Some(wgpu::ColorTargetState {
+                        format,
+                        blend: Some(blend),
+                        write_mask: wgpu::ColorWrites::ALL,
+                    })],
+                }),
+                multiview_mask: None,
+                cache: None,
+            })
+        };
+        // A layer over what is below it: straight alpha, as the Bevy host's `AlphaMode2d::Blend`.
+        let scene = |label: &str,
+                     layer: &BindGroupLayout,
+                     module: &wgpu::ShaderModule,
+                     entries: [&str; 2],
+                     buffers: &[Option<wgpu::VertexBufferLayout<'_>>]| {
+            let over = wgpu::BlendState::ALPHA_BLENDING;
+            Scene {
+                plain: build(
+                    label, layer, module, entries, buffers, output, over, SAMPLES,
+                ),
+                hdr: build(
+                    label, layer, module, entries, buffers, HDR_FORMAT, over, SAMPLES,
+                ),
+            }
+        };
+
+        let glyph_attributes = wgpu::vertex_attr_array![
+            0 => Float32x2, 1 => Float32x2, 2 => Float32x4, 3 => Uint32x4,
+            4 => Float32x4, 5 => Float32x4, 6 => Float32x4,
+        ];
+        let glow_attributes = wgpu::vertex_attr_array![
+            0 => Float32x2, 1 => Float32x2, 2 => Float32x4, 3 => Float32x4, 4 => Float32x3,
+        ];
+        let vertices = |stride: usize, attributes| {
+            [Some(wgpu::VertexBufferLayout {
+                array_stride: stride as u64,
+                step_mode: wgpu::VertexStepMode::Vertex,
+                attributes,
+            })]
+        };
+
+        let console_module = module("console", shaders::console());
+        let glyphs_module = module("free glyphs", shaders::free_glyph());
+        let glow_module = module("glow", shaders::glow());
+        let tint_module = module("tint", shaders::tint());
+        let bloom_module = module("bloom", shaders::bloom());
+        let screen = ["fullscreen", "fragment"];
+        let quads = ["vertex", "fragment"];
+        let pass = |label: &str, fragment: &str, format: TextureFormat| {
+            let entries = ["fullscreen", fragment];
+            let replace = wgpu::BlendState::REPLACE;
+            build(
+                label,
+                &bloom_layout,
+                &bloom_module,
+                entries,
+                &[],
+                format,
+                replace,
+                1,
+            )
+        };
+        Self {
+            console: scene("console", &console_layout, &console_module, screen, &[]),
+            glyphs: scene(
+                "free glyphs",
+                &glyphs_layout,
+                &glyphs_module,
+                quads,
+                &vertices(GLYPH_VERTEX, &glyph_attributes),
+            ),
+            glow: scene(
+                "glow",
+                &glow_layout,
+                &glow_module,
+                quads,
+                &vertices(GLOW_VERTEX, &glow_attributes),
+            ),
+            tint: scene("tint", &tint_layout, &tint_module, screen, &[]),
+            bright: pass("bloom bright", "bright", HDR_FORMAT),
+            blur: pass("bloom blur", "blur", HDR_FORMAT),
+            composite: pass("bloom composite", "composite", output),
+            frame_layout,
+            console_layout,
+            glyphs_layout,
+            glow_layout,
+            tint_layout,
+            bloom_layout,
+        }
+    }
+}

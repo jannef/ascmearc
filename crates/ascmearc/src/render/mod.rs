@@ -25,7 +25,7 @@ pub mod shadows;
 pub mod spells;
 pub mod water;
 
-/// The value of `const NAME: T = VALUE;` in WESL source `src` (a `u` suffix dropped), for the
+/// The value of `const NAME: T = VALUE;` in the shader source `src` (a `u` suffix dropped), for the
 /// tests that check each constant a shader shares with Rust against the Rust one (#1561): the
 /// two are copied by hand, and a one-sided edit would only show on the GPU.
 #[cfg(test)]
@@ -42,6 +42,25 @@ pub(crate) fn wesl_const(src: &str, name: &str) -> f32 {
         .parse()
         .unwrap_or_else(|_| panic!("`{name}` = `{value}` is not a number"))
 }
+
+/// A shader's two sources while there are two hosts: the Bevy host's WESL and the engine's WGSL
+/// port of it (`ascmearc-engine`'s `renderer/`, where a test keeps their code alike). The tests
+/// that check a constant against the Rust one read both.
+#[cfg(test)]
+macro_rules! shader_sources {
+    ($name:literal) => {
+        [
+            include_str!(concat!("../host/", $name, ".wesl")),
+            include_str!(concat!(
+                "../../../ascmearc-engine/src/renderer/",
+                $name,
+                ".wgsl"
+            )),
+        ]
+    };
+}
+#[cfg(test)]
+pub(crate) use shader_sources;
 
 use crate::cli::Args;
 use crate::client::watch::{Seen, Tracked};

@@ -676,19 +676,20 @@ mod tests {
 
     #[test]
     fn shader_constants_match() {
-        let src = include_str!("../host/lighting.wesl");
-        for (name, value) in [
-            ("MARGIN", MARGIN as f32),
-            ("LIT", f32::from(LIT)),
-            ("OPAQUE", f32::from(OPAQUE)),
-            ("TERRAIN_FLOOR", TERRAIN_FLOOR),
-            ("OVERBRIGHT", OVERBRIGHT),
-            ("GLOW", GLOW),
-        ] {
-            assert_eq!(crate::render::wesl_const(src, name), value, "{name}");
+        for src in crate::render::shader_sources!("lighting") {
+            for (name, value) in [
+                ("MARGIN", MARGIN as f32),
+                ("LIT", f32::from(LIT)),
+                ("OPAQUE", f32::from(OPAQUE)),
+                ("TERRAIN_FLOOR", TERRAIN_FLOOR),
+                ("OVERBRIGHT", OVERBRIGHT),
+                ("GLOW", GLOW),
+            ] {
+                assert_eq!(crate::render::wesl_const(src, name), value, "{name}");
+            }
+            let luma = format!("vec3({}, {}, {})", LUMA.x, LUMA.y, LUMA.z);
+            assert!(src.contains(&luma), "LUMA");
         }
-        let luma = format!("vec3({}, {}, {})", LUMA.x, LUMA.y, LUMA.z);
-        assert!(src.contains(&luma), "LUMA");
     }
 
     #[test]

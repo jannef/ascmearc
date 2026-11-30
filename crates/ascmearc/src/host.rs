@@ -32,6 +32,8 @@ pub mod glow;
 pub mod interrupt;
 pub mod log;
 pub mod post;
+#[cfg(feature = "record-frames")]
+mod record;
 
 use crate::cli::Args;
 use crate::client::Client;
@@ -140,12 +142,18 @@ fn surface(args: &Args, window: Option<&Window>) -> Option<InputEvent> {
 
 /// One frame of the client, and what it asks of the process. A process ended by Ctrl+C keeps
 /// the conventional exit code ([`interrupt::EXIT_CODE`]).
-fn drive(world: &mut World, mut input: Local<Vec<InputEvent>>) {
+fn drive(
+    world: &mut World,
+    mut input: Local<Vec<InputEvent>>,
+    #[cfg(feature = "record-frames")] mut recorder: Local<record::Recorder>,
+) {
     input.clear();
     input.append(&mut world.resource_mut::<Pending>().0);
     let dt = world.resource::<Time>().delta_secs();
     let frame =
         world.resource_scope(|world, mut client: Mut<Hosted>| client.0.frame(world, &input, dt));
+    #[cfg(feature = "record-frames")]
+    recorder.record(&frame);
     if frame.quit {
         world.write_message(if world.resource::<Interrupt>().told() {
             AppExit::from_code(interrupt::EXIT_CODE)
