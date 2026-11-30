@@ -6,29 +6,42 @@
 //!
 //! - [`run_window`]: a winit window and a wgpu surface on it ([`window`]);
 //! - [`run_headless`]: no window at all, for a capture ([`headless`]);
+//! - `run_web` (wasm32 only): a canvas of the page, WebGPU, and the browser's frames (`web`);
 //! - [`log::install`]: where the log lines go, for the binary to call first.
 //!
-//! What the two loops share has no platform in it and is tested with none: [`pump`] (the
-//! input waiting for a frame, the frame's time, when a frame may be drawn, when it is over),
-//! [`keys`] (winit's keys as the seam's), and [`interrupt`] (Ctrl+C and SIGTERM). A web host
-//! will be those three and its own canvas.
+//! What the loops share has no platform in it and is tested with none: [`pump`] (the input
+//! waiting for a frame, the frame's time, when a frame may be drawn, when it is over),
+//! [`keys`] and [`events`] (winit's keys and window events as the seam's), and, off the web,
+//! [`interrupt`] (Ctrl+C and SIGTERM). The window's loop and the page's draw alike
+//! (`surface`).
 //!
 //! **The one way out is the client's.** A window asked to close, the system's quit, Ctrl+C,
-//! and SIGTERM are each an `InputEvent::CloseRequested`; the loop ends when a frame says
-//! [`Frame::quit`], and then everything is dropped in order, on the thread that made it: the
-//! renderer, the surface, the device, the window. The host starts no thread of its own, so
-//! nothing is waited for on the way out.
+//! SIGTERM, and a page being left are each an `InputEvent::CloseRequested`; the loop ends when
+//! a frame says [`Frame::quit`], and then everything is dropped in order, on the thread that
+//! made it: the renderer, the surface, the device, the window. The host starts no thread of
+//! its own, so nothing is waited for on the way out.
 
+pub mod events;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod headless;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod interrupt;
 pub mod keys;
 pub mod log;
 pub mod pump;
+mod surface;
+#[cfg(target_arch = "wasm32")]
+pub mod web;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod window;
 
 use crate::frontend::{Frame, InputEvent};
 
+#[cfg(not(target_arch = "wasm32"))]
 pub use headless::run as run_headless;
+#[cfg(target_arch = "wasm32")]
+pub use web::run as run_web;
+#[cfg(not(target_arch = "wasm32"))]
 pub use window::{Window, WindowSize, run as run_window};
 
 /// A client, as the host sees it: one call a frame.
@@ -53,6 +66,7 @@ pub enum Exit {
 
 impl Exit {
     /// The exit of a run whose client quit.
+    #[cfg(not(target_arch = "wasm32"))]
     fn ended(interrupt: &interrupt::Interrupt) -> Self {
         interrupt.code().map_or(Exit::Quit, Exit::Interrupted)
     }

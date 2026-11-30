@@ -6,7 +6,8 @@
 //! behind a feature that is off by default, so the Bevy client compiles the seam alone:
 //!
 //! - [`renderer`] (the `renderer` feature): draws the seam's frames with wgpu;
-//! - [`host`] (the `host` feature): the window, the loop, and the input that drive a client;
+//! - [`host`] (the `host` feature): the window (for wasm32 a canvas of the page), the loop, and
+//!   the input that drive a client;
 //! - [`record`] (the `record` feature): frames as bytes, for the parity tool.
 
 pub mod frontend;

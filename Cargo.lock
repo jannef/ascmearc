@@ -359,12 +359,18 @@ name = "ascmearc-engine"
 version = "0.25.0"
 dependencies = [
  "ascmearc-engine",
+ "console_error_panic_hook",
  "ctrlc",
  "image",
  "naga",
  "signal-hook",
  "tracing",
  "tracing-subscriber",
+ "tracing-wasm",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "web-time",
  "wgpu",
  "winit",
 ]

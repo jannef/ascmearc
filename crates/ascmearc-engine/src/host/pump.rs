@@ -1,7 +1,6 @@
 //! The host's rules with no window and no GPU in them: what has happened since the last frame,
-//! the frame's time, when the client may be drawn, and when it is over. Both loops
-//! ([`super::window`], [`super::headless`]) are this and their platform, and a web host will be
-//! too.
+//! the frame's time, when the client may be drawn, and when it is over. Every loop (the
+//! window's, the one with no window, and the page's, `super::web`) is this and its platform.
 
 use super::App;
 use crate::frontend::{Frame, InputEvent, KeyInput};

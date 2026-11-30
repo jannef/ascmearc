@@ -1,6 +1,6 @@
 [package]
 name = "ascmearc-engine"
-description = "Ascmearc's engine (winit + wgpu, to replace Bevy: docs/dev/client.md, #2227): the seam the client and a host share (std-only), behind the `renderer` feature the wgpu renderer of its frames, and behind the `host` feature the window and the loop that drive a client. It never depends on ascmearc-core or the client."
+description = "Ascmearc's engine (winit + wgpu, to replace Bevy: docs/dev/client.md, #2227): the seam the client and a host share (std-only), behind the `renderer` feature the wgpu renderer of its frames, and behind the `host` feature the window (on the web, the canvas) and the loop that drive a client. It never depends on ascmearc-core or the client."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -17,8 +17,9 @@ record = []
 # and must not compile the renderer; the tests turn it on (the dev-dependency below).
 renderer = ["dep:wgpu"]
 # The host: a winit window and its loop (or no window, for a capture) that drive an `App` and
-# draw its frames with the renderer. Off by default, as the renderer is: the Bevy client
-# compiles none of it.
+# draw its frames with the renderer; for wasm32 a canvas of the page and the browser's frames
+# (`host::web`). Off by default, as the renderer is: the Bevy client compiles none of it. Each
+# target builds its own of these (the tables below).
 host = [
   "renderer",
   "dep:winit",
@@ -27,6 +28,12 @@ host = [
   "dep:image",
   "dep:tracing",
   "dep:tracing-subscriber",
+  "dep:console_error_panic_hook",
+  "dep:tracing-wasm",
+  "dep:wasm-bindgen",
+  "dep:wasm-bindgen-futures",
+  "dep:web-sys",
+  "dep:web-time",
 ]
 
 [dependencies]
@@ -47,8 +54,6 @@ winit = { version = "=0.30.13", default-features = false, features = [
   "wayland",
   "wayland-csd-adwaita",
 ], optional = true }
-# A capture's PNG.
-image = { workspace = true, optional = true }
 # The host's own log lines, and where every line goes (`host::log`), with `bevy_log`'s features.
 tracing = { workspace = true, optional = true }
 tracing-subscriber = { version = "0.3.20", features = ["registry", "env-filter"], optional = true }
@@ -57,9 +62,33 @@ tracing-subscriber = { version = "0.3.20", features = ["registry", "env-filter"]
 # would build it, and all of Bevy above it, twice), so SIGTERM is signal-hook's, below.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 ctrlc = { version = "3.4.4", optional = true }
+# A capture's PNG (the host with no window, which a page has no use for).
+image = { workspace = true, optional = true }
 
 [target.'cfg(unix)'.dependencies]
 signal-hook = { version = "0.4", default-features = false, optional = true }
+
+# The web host (`host::web`): every crate here is one the Bevy web build already has, at its
+# version, so the engine's page adds none to the lock file. wgpu draws with WebGPU alone, as
+# Bevy's `webgpu` feature has it (no WebGL).
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wgpu = { version = "=30.0.1", default-features = false, features = ["webgpu"], optional = true }
+# A panic's message in the browser's console, and the log lines there (`host::log`): what
+# `bevy_log` uses for the same.
+console_error_panic_hook = { version = "0.1.7", optional = true }
+tracing-wasm = { version = "0.2.1", optional = true }
+# The page's canvas by its id, and the device made in the page's own time (wgpu's futures are
+# the browser's promises).
+wasm-bindgen = { version = "0.2", optional = true }
+wasm-bindgen-futures = { version = "0.4", optional = true }
+web-sys = { version = "0.3", default-features = false, features = [
+  "Document",
+  "Element",
+  "HtmlCanvasElement",
+  "Window",
+], optional = true }
+# The clock: `std::time::Instant` panics in a browser. winit's own.
+web-time = { version = "1", optional = true }
 
 [dev-dependencies]
 # The crate's own features for its tests, examples, and `clippy --all-targets`: Cargo adds a
@@ -77,6 +106,10 @@ required-features = ["record", "renderer"]
 [[example]]
 name = "host-frames"
 required-features = ["host", "record"]
+
+[[example]]
+name = "web-host"
+required-features = ["host"]
 
 [lints]
 workspace = true

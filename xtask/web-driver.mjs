@@ -1,0 +1,106 @@
+// What the scripts that drive a web build in headless Chromium share (`web-smoke.mjs`: the
+// game; `engine-web-smoke.mjs`: the engine's web host): the build directory served as a static
+// site (`node:http`, on a free port), Chromium started headless with WebGPU and driven over
+// CDP, the console's lines kept, and the end (the log written beside the screenshot, errors
+// logged failing the run).
+// Chromium's GPU flags: ANGLE on Metal on macOS; elsewhere (CI's Linux runner, no GPU) WebGPU on
+// SwiftShader, Chromium's own software Vulkan.
+// Chromium runs in its own process group, killed on every exit: the end, a failure, a throw,
+// Ctrl-C or SIGTERM. Nothing starts while something answers on the debugging port (9333): a
+// browser left over would be driven.
+import { spawn } from 'node:child_process';
+import { readFile, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { extname, join, resolve, sep } from 'node:path';
+
+export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const DEBUG = 'http://127.0.0.1:9333';
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript',
+  '.wasm': 'application/wasm', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png',
+  '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.ttf': 'font/ttf', '.otf': 'font/otf',
+  '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8' };
+
+// Serves `dir`, starts `chrome` on the profile directory `profile`, and connects to its page.
+// `out` is the screenshot's path (the log goes beside it), `ok` what a clean run prints, and
+// `expected` the logged lines that would read as errors and are none, `flags` more of Chromium's.
+// Returns the site's `url`, the console's `logs` so far (it grows), `send` (a CDP command),
+// `evaluate` (an expression in the page), `key` (a key pressed and released, then a frame's
+// wait), `screenshot` (the page into `out`), `finish(failures)` and `fail(why)` (both end the
+// process), and the waits: `soft` (software rendering), `LOAD_MS`, `KEY_MS`.
+export async function open({ chrome, dir, out, profile, ok, expected = [], flags = [] }) {
+  try {
+    await fetch(`${DEBUG}/json/version`, { signal: AbortSignal.timeout(1000) });
+    console.error(`something already answers on ${DEBUG} (a Chromium left by an earlier run?); `
+      + 'stop it first (`lsof -i :9333` names it)');
+    process.exit(1);
+  } catch {}
+  // The build, served as a static site.
+  const root = resolve(dir);
+  const server = createServer((req, res) => {
+    const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    const file = join(root, path.endsWith('/') ? path + 'index.html' : path);
+    if (file !== root && !file.startsWith(root + sep)) { res.writeHead(403).end(); return; }
+    readFile(file, (err, data) => {
+      if (err) { res.writeHead(404).end(); return; }
+      res.writeHead(200, { 'Content-Type': MIME[extname(file)] ?? 'application/octet-stream' }).end(data);
+    });
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const url = `http://127.0.0.1:${server.address().port}/`;
+  const gpu = process.platform === 'darwin'
+    ? ['--use-angle=metal']
+    : ['--no-sandbox', '--enable-features=Vulkan', '--use-vulkan=swiftshader',
+      '--use-webgpu-adapter=swiftshader', '--use-angle=swiftshader'];
+  const proc = spawn(chrome, ['--headless=new', `--user-data-dir=${profile}`, '--enable-unsafe-webgpu',
+    ...gpu, ...flags, '--window-size=1280,720', '--remote-debugging-port=9333', 'about:blank'],
+    { stdio: 'ignore', detached: true });
+  // Chromium and every process it started (its group): none outlives the script, however it ends.
+  process.on('exit', () => { try { process.kill(-proc.pid, 'SIGKILL'); } catch {} });
+  process.on('SIGINT', () => process.exit(130));
+  process.on('SIGTERM', () => process.exit(143));
+  const logs = [];
+  const finish = (failures) => {
+    try { writeFileSync(out.replace(/\.png$/, '') + '.log', logs.join('\n') + '\n'); } catch {}
+    // Bevy warns that a software adapter is slow: on CI's runner that is the point.
+    const bad = [...failures, ...logs.filter((l) => /error|panic|EXCEPTION|warn/i.test(l)
+      && !/only supports software rendering/.test(l) && !expected.some((e) => e.test(l)))].slice(0, 15);
+    console.log(bad.join('\n') || ok);
+    process.exit(bad.length ? 1 : 0);
+  };
+  // A step that never gets where it should: stop here, saying which and what was logged.
+  const fail = (why) => finish([why, 'logs: ' + logs.slice(-20).join(' | ')]);
+  let target;
+  for (let i = 0; i < 50 && !target; i++) {
+    await sleep(200);
+    try { target = (await (await fetch(`${DEBUG}/json`)).json()).find((t) => t.type === 'page'); } catch {}
+  }
+  if (!target) fail('Chromium did not open a page to drive (is the binary right?)');
+  const ws = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((r) => ws.addEventListener('open', r));
+  let id = 0; const pending = new Map();
+  ws.addEventListener('message', (e) => {
+    const m = JSON.parse(e.data);
+    if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); }
+    if (m.method === 'Runtime.consoleAPICalled') logs.push(m.params.args.map((a) => a.value ?? a.description).join(' '));
+    if (m.method === 'Runtime.exceptionThrown') logs.push('EXCEPTION ' + JSON.stringify(m.params.exceptionDetails.text));
+  });
+  const send = (method, params = {}) => new Promise((r) => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
+  const evaluate = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true })).result.result?.value;
+  await send('Runtime.enable'); await send('Page.enable');
+  // Software rendering is slow to start: allow it a while, but not forever.
+  const soft = process.platform !== 'darwin';
+  const LOAD_MS = soft ? 20000 : 12000;
+  // A key a frame at least: two in one software-rendered frame could be read as one.
+  const KEY_MS = soft ? 1500 : 600;
+  const key = async (k, code, vk) => {
+    await send('Input.dispatchKeyEvent', { type: 'keyDown', key: k, code, windowsVirtualKeyCode: vk });
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code, windowsVirtualKeyCode: vk });
+    await sleep(KEY_MS);
+  };
+  const screenshot = async () => {
+    const shot = await send('Page.captureScreenshot', { format: 'png' });
+    writeFileSync(out, Buffer.from(shot.result.data, 'base64'));
+  };
+  return { url, logs, send, evaluate, key, screenshot, finish, fail, soft, LOAD_MS, KEY_MS };
+}

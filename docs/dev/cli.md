@@ -51,7 +51,20 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   on its artifact (docs/dev/releases.md). `--lang fi` (before the
   browser) writes `language = "fi"` to the browser's settings first and reloads, so the same run
   is shown in Finnish: read the screenshot for English left over and for letters drawn as `?`
-  (the web build's font is the subset, docs/dev/rendering.md "The font").
+  (the web build's font is the subset, docs/dev/rendering.md "The font"). The server, Chromium's
+  start and end, and the CDP connection are `xtask/web-driver.mjs`, which the engine's check
+  below shares.
+- **The engine's web host**, `cargo xtask engine-web` (#2227; docs/dev/client.md "The engine's
+  web host"): builds the engine's `web-host` example (a stand-in client on the engine's host,
+  no game) for wasm32 as the web build is built (the `web` profile, the `wasm-bindgen` CLI of
+  the lock file's version, `wasm-opt`) into `target/engine-web/`, and prints the module's size
+  (as built, after `wasm-opt`, gzipped). `cargo xtask engine-web-smoke <chrome>` (or `CHROME`)
+  then loads it in headless Chromium at a device pixel ratio of 2
+  (`xtask/engine-web-smoke.mjs`: no window is opened) and checks the first `Resized` and the
+  picture, a key, a resize, the keyboard lost and the page hidden, the device destroyed and
+  made anew, and the page left, by the example's console log and by the colours of single
+  pixels; writes `target/xtask/engine-web-smoke.png` and `target/xtask/engine-web-smoke.log`;
+  fails on logged errors. Not run by CI yet.
 - **Regenerate the vast level**, `cargo xtask gen-vast`: writes
   `assets/campaigns/showcase/levels/vast.toml`; deterministic, never hand-edit. `--check` fails
   if the file differs from the generator output; run it after touching `xtask/src/vast.rs` (CI runs it).
