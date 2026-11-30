@@ -489,9 +489,9 @@ step 6). The web host (a canvas, WebGPU) is not written.
   are `ctrlc` (no feature) and `tracing-subscriber` (`registry`, `env-filter`). ctrlc's
   `termination` feature would build it, and all of Bevy above it, twice: SIGTERM is
   `signal-hook`'s, the one crate the host adds to the tree (with its registry). Its registry
-  asks `errno` for default features that Bevy's tree leaves off, so the engine asks for them
-  in every build, host or not (an unused dependency in its `Cargo.toml`), and errno, with
-  what is built on it, stays one build.
+  turns on errno's default features, which Bevy's tree leaves off: errno alone is built once
+  more for the trees with the host (rustix above it already differs between the plain build
+  and the test tree, which turns on its `default` through insta's tempfile).
 - **A tick is a frame** (`window.rs::Host::tick`, when winit has handed over every event it
   had, and when the system asks for a redraw): the signals are looked at, a lost device is
   made anew, the window's size and scale are read, the client's frame is asked for, the

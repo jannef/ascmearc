@@ -360,7 +360,6 @@ version = "0.25.0"
 dependencies = [
  "ascmearc-engine",
  "ctrlc",
- "errno",
  "image",
  "naga",
  "signal-hook",

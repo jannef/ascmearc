@@ -60,11 +60,6 @@ ctrlc = { version = "3.4.4", optional = true }
 
 [target.'cfg(unix)'.dependencies]
 signal-hook = { version = "0.4", default-features = false, optional = true }
-# Never used in code, and not optional on purpose: signal-hook's registry asks errno for its
-# default features, which Bevy's tree (rustix, under bevy_asset) does not. Asked here in every
-# build, errno is one build with the host and without, and so is all of Bevy above it
-# (docs/dev/client.md, "The engine's host").
-errno = "0.3"
 
 [dev-dependencies]
 # The crate's own features for its tests, examples, and `clippy --all-targets`: Cargo adds a
