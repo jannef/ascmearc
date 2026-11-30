@@ -1,8 +1,9 @@
 //! Bloom, the engine's own (`bloom.wgsl`; #2227): with [`Post::bloom`](crate::frontend::Post)
 //! the scene is drawn into an HDR texture, and what it has brighter than [`BLOOM_THRESHOLD`]
 //! is taken at half the size, blurred twice, and added back on top: a tight halo close about
-//! the glow ([`BLOOM_SIGMA`], [`BLOOM_GAIN`]) and a wide, fainter one ([`BLOOM_WIDE_SIGMA`],
-//! [`BLOOM_WIDE_GAIN`]). Each blur is a Gaussian across and then down. Nothing is tonemapped:
+//! the glow ([`BLOOM_SIGMA`], [`BLOOM_GAIN`]) at half the size, and a wide, fainter one
+//! ([`BLOOM_WIDE_SIGMA`], [`BLOOM_WIDE_GAIN`]) at a quarter. Each blur is a Gaussian across and
+//! then down, its taps taken in linear-filtered pairs. Nothing is tonemapped:
 //! every colour within display range stays exactly as it was drawn, and only what glows gains
 //! a halo.
 //!
@@ -10,6 +11,11 @@
 //! one only a little, its light spread thin over a broad blur, so it keeps a crisp core with a
 //! close, faint glow; a broad glow (a fireball) fills the wide one and gets a soft surround.
 //! One Gaussian wide enough for the fireball washed a band of grey about the bolt.
+//!
+//! Cheap (#2259): the wide halo is smooth, so a quarter of the size loses nothing one could see,
+//! and blurs a quarter of the texels with half the reach; paired taps halve every blur's
+//! samples. A cell of up to [`BLOOM_FULL_REACH_CELL`] pixels keeps both blurs' whole
+//! [`BLOOM_REACH`].
 //!
 //! It is not Bevy's bloom (a chain of ever smaller targets) and does not try to match it pixel
 //! for pixel, though two halos of two sizes are a short sum of the kind that chain makes. Both
@@ -44,34 +50,47 @@ pub const BLOOM_REACH: f32 = 3.0;
 /// cell stays bounded (the blur is then cut short of [`BLOOM_REACH`]).
 pub const BLOOM_MAX_REACH: u32 = 48;
 
-/// A blur's sigma and reach in texels of the half-size targets, for a sigma of `sigma` cell
-/// heights and a cell `cell_height` framebuffer pixels tall.
-pub fn blur_size(sigma: f32, cell_height: f32) -> (f32, u32) {
-    let sigma = (sigma * cell_height * 0.5).max(0.5);
+/// The tallest cell, in framebuffer pixels, whose wide halo still reaches its whole
+/// [`BLOOM_REACH`] within [`BLOOM_MAX_REACH`] (the tight one's reaches far past it).
+pub const BLOOM_FULL_REACH_CELL: f32 = 80.0;
+
+/// The tight halo's targets are half the output's size.
+pub const TIGHT_SCALE: f32 = 0.5;
+
+/// The wide halo's are a quarter.
+pub const WIDE_SCALE: f32 = 0.25;
+
+/// A blur's sigma and reach in texels of targets `scale` of the output's size, for a sigma of
+/// `sigma` cell heights and a cell `cell_height` framebuffer pixels tall.
+pub fn blur_size(sigma: f32, cell_height: f32, scale: f32) -> (f32, u32) {
+    let sigma = (sigma * cell_height * scale).max(0.5);
     let reach = (BLOOM_REACH * sigma).ceil() as u32;
     (sigma, reach.clamp(1, BLOOM_MAX_REACH))
 }
 
-/// One pass: its parameters and its bind group (the scene and the half-size targets it reads).
+/// One pass: its parameters and its bind group (the scene and the smaller targets it reads).
 #[derive(Debug)]
 struct Pass {
     params: Uniform,
     group: wgpu::BindGroup,
 }
 
-/// The textures bloom draws through, for one size of output, and its six passes.
+/// The textures bloom draws through, for one size of output, and its eight passes.
 #[derive(Debug)]
 pub(super) struct Bloom {
     size: [u32; 2],
     half: [u32; 2],
+    quarter: [u32; 2],
     /// The scene, in [`HDR_FORMAT`].
     pub scene: wgpu::TextureView,
-    /// The four half-size targets: the overbright part, a blur across (each halo's in turn),
-    /// the tight halo, and the wide one.
-    halves: [wgpu::TextureView; 4],
+    /// The three half-size targets: the overbright part, the tight blur across, the tight halo.
+    halves: [wgpu::TextureView; 3],
+    /// The three quarter-size ones: the overbright part, the wide blur across, the wide halo.
+    quarters: [wgpu::TextureView; 3],
     bright: Pass,
-    /// The tight halo's blur across and down, then the wide one's.
-    blurs: [Pass; 4],
+    /// The tight halo's blur across and down; the overbright part brought to a quarter (a blur
+    /// of no reach); the wide halo's blur across and down.
+    blurs: [Pass; 5],
     composite: Pass,
 }
 
@@ -102,14 +121,19 @@ impl Bloom {
             texture.create_view(&wgpu::TextureViewDescriptor::default())
         };
         let half = size.map(|side| side.div_ceil(2).max(1));
+        let quarter = half.map(|side| side.div_ceil(2).max(1));
         let scene = target("bloom scene", size);
         let halves = [
             target("bloom bright", half),
-            target("bloom across", half),
+            target("bloom tight across", half),
             target("bloom tight", half),
-            target("bloom wide", half),
         ];
-        // Each pass reads a half-size target it does not draw into (`read`), and the composite
+        let quarters = [
+            target("bloom bright quarter", quarter),
+            target("bloom wide across", quarter),
+            target("bloom wide", quarter),
+        ];
+        // Each pass reads a smaller target it does not draw into (`read`), and the composite
         // the wide halo besides (`wide`; the other passes have `read` there again).
         let pass = |label: &str, read: &wgpu::TextureView, wide: &wgpu::TextureView| {
             let params = Uniform::new(
@@ -145,21 +169,25 @@ impl Bloom {
             });
             Pass { params, group }
         };
-        let [bright, across, tight, wide] = &halves;
+        let [bright, across, tight] = &halves;
+        let [small, wide_across, wide] = &quarters;
         Self {
             size,
             half,
+            quarter,
             // The bright pass reads only the scene.
             bright: pass("bloom bright", across, across),
             blurs: [
                 pass("bloom tight across", bright, bright),
                 pass("bloom tight down", across, across),
-                pass("bloom wide across", bright, bright),
-                pass("bloom wide down", across, across),
+                pass("bloom quarter", bright, bright),
+                pass("bloom wide across", small, small),
+                pass("bloom wide down", wide_across, wide_across),
             ],
             composite: pass("bloom composite", tight, wide),
             scene,
             halves,
+            quarters,
         }
     }
 
@@ -179,27 +207,31 @@ impl Bloom {
     ) {
         let texel = |size: [u32; 2]| size.map(|side| 1.0 / side as f32);
         let [u, v] = texel(self.half);
+        let [s, t] = texel(self.quarter);
         let write = |pass: &Pass, texel, step, (sigma, reach), gain| {
             let params = bytes::bloom(texel, step, sigma, reach, gain);
             pass.params.write(gpu, &params);
         };
-        let tight = blur_size(BLOOM_SIGMA, cell_height);
-        let wide = blur_size(BLOOM_WIDE_SIGMA, cell_height);
+        let tight = blur_size(BLOOM_SIGMA, cell_height, TIGHT_SCALE);
+        let wide = blur_size(BLOOM_WIDE_SIGMA, cell_height, WIDE_SCALE);
         let none = [0.0; 2];
         write(&self.bright, [u, v], none, tight, none);
         write(&self.blurs[0], [u, v], [u, 0.0], tight, none);
         write(&self.blurs[1], [u, v], [0.0, v], tight, none);
-        write(&self.blurs[2], [u, v], [u, 0.0], wide, none);
-        write(&self.blurs[3], [u, v], [0.0, v], wide, none);
+        write(&self.blurs[2], [s, t], none, (1.0, 0), none);
+        write(&self.blurs[3], [s, t], [s, 0.0], wide, none);
+        write(&self.blurs[4], [s, t], [0.0, t], wide, none);
         let gain = [BLOOM_GAIN, BLOOM_WIDE_GAIN];
         write(&self.composite, texel(self.size), none, tight, gain);
-        let [bright, across, tight, wide] = &self.halves;
+        let [bright, across, tight] = &self.halves;
+        let [small, wide_across, wide] = &self.quarters;
         for (pass, pipeline, target) in [
             (&self.bright, &pipelines.bright, bright),
             (&self.blurs[0], &pipelines.blur, across),
             (&self.blurs[1], &pipelines.blur, tight),
-            (&self.blurs[2], &pipelines.blur, across),
-            (&self.blurs[3], &pipelines.blur, wide),
+            (&self.blurs[2], &pipelines.blur, small),
+            (&self.blurs[3], &pipelines.blur, wide_across),
+            (&self.blurs[4], &pipelines.blur, wide),
             (&self.composite, &pipelines.composite, output),
         ] {
             let mut draw = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
@@ -221,16 +253,30 @@ mod tests {
 
     #[test]
     fn the_blurs_are_tied_to_the_cell_and_bounded() {
-        // A cell 20 pixels tall: 10 half-size texels.
-        let (sigma, reach) = blur_size(BLOOM_SIGMA, 20.0);
+        // A cell 20 pixels tall: 10 half-size texels, 5 quarter-size ones.
+        let (sigma, reach) = blur_size(BLOOM_SIGMA, 20.0, TIGHT_SCALE);
         assert!((sigma - 1.4).abs() < 1e-5);
         assert_eq!(reach, 5);
-        let (sigma, reach) = blur_size(BLOOM_WIDE_SIGMA, 20.0);
-        assert!((sigma - 8.0).abs() < 1e-5);
-        assert_eq!(reach, 24);
+        let (sigma, reach) = blur_size(BLOOM_WIDE_SIGMA, 20.0, WIDE_SCALE);
+        assert!((sigma - 4.0).abs() < 1e-5);
+        assert_eq!(reach, 12);
         // Before anything is laid out the cell has no size: still a blur that can be drawn.
-        assert_eq!(blur_size(BLOOM_SIGMA, 0.0), (0.5, 2));
-        assert_eq!(blur_size(BLOOM_WIDE_SIGMA, 4000.0).1, BLOOM_MAX_REACH);
+        assert_eq!(blur_size(BLOOM_SIGMA, 0.0, TIGHT_SCALE), (0.5, 2));
+        let wide = blur_size(BLOOM_WIDE_SIGMA, 4000.0, WIDE_SCALE);
+        assert_eq!(wide.1, BLOOM_MAX_REACH);
+    }
+
+    /// Up to a cell of [`BLOOM_FULL_REACH_CELL`] pixels both blurs reach their whole
+    /// [`BLOOM_REACH`]: the halo is not cut short into a faint edge (#2259).
+    #[test]
+    fn the_blurs_reach_their_whole_gaussian_at_tall_cells() {
+        for (sigma, scale) in [(BLOOM_SIGMA, TIGHT_SCALE), (BLOOM_WIDE_SIGMA, WIDE_SCALE)] {
+            let (texels, reach) = blur_size(sigma, BLOOM_FULL_REACH_CELL, scale);
+            assert!(
+                reach as f32 >= BLOOM_REACH * texels - 1e-3,
+                "{sigma}: {reach}"
+            );
+        }
     }
 
     /// The tight halo is the tighter, and the two together stay faint (#2255: the owner found

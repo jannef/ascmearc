@@ -454,7 +454,8 @@ host").
   struct in the shader.
 - **The pipelines are built once**, eleven of them: the four layers' (console, glow, free
   glyphs, tint), each for the output's format and for the HDR one, and bloom's three (its blur
-  run four times, across and down for each halo). No shader cache of our own.
+  run five times: across and down for each halo, and once of no reach to take the overbright
+  part to a quarter of the size). No shader cache of our own.
 - **The draw order is the Bevy host's**: the map console, the glow's halos, the free glyphs, the
   glow's glints (the same quads, `top` set), the tint when the frame has one, the UI console;
   one pass, each layer over the last with straight alpha. With `Post::bloom` the pass goes into
@@ -468,8 +469,16 @@ host").
   hue, is taken at half the size (each texel the mean of its four pixels, each thresholded
   first: a glyph's stroke is a pixel wide and would average away), and blurred twice, each a
   Gaussian across and then down reaching `BLOOM_REACH` sigmas (at most `BLOOM_MAX_REACH`
-  texels): a **tight halo** of sigma `BLOOM_SIGMA` (0.14 of a cell's height) added back times
-  `BLOOM_GAIN`, and a **wide halo** of sigma `BLOOM_WIDE_SIGMA` (0.8) times `BLOOM_WIDE_GAIN`.
+  texels): a **tight halo** of sigma `BLOOM_SIGMA` (0.14 of a cell's height) at half the size,
+  added back times `BLOOM_GAIN`, and a **wide halo** of sigma `BLOOM_WIDE_SIGMA` (0.8) times
+  `BLOOM_WIDE_GAIN`, blurred at a quarter of the size (the half-size part taken down by one
+  linear-filtered sample a texel) and filtered up in the composite. Each blur takes its taps in
+  pairs, one linear-filtered sample between two texels weighted as the Gaussian weighs them.
+  Both cut the cost (#2259; 2560x1440, Apple M5 Pro, a renderer's `draw` with bloom on: 1.11
+  to 0.40 ms at a 24 px cell, 1.35 to 0.42 ms at 32, 1.71 to 0.51 ms at 64; bloom off is 0.16)
+  and change no pixel of the parity tool's pictures by more than 1 in 255. At a quarter of the
+  size the wide blur keeps its whole reach up to a cell of `BLOOM_FULL_REACH_CELL` (80 px):
+  at half the size it was cut short from 40 px, an edge to its halo at taller cells.
   Two and not one (#2255): one Gaussian of a third of a cell at 0.25 washed a wide grey band
   about the lightning bolt (the owner: "the blur is really strong"); a thin line lights the
   wide halo only faintly, its light spread thin, so the bolt keeps a crisp core with a close
@@ -947,8 +956,8 @@ What the later steps must deal with, found while doing the first:
   validates with naga and has its entry points; each uniform packed by hand has the shader
   struct's members field by field, by name and offset, and its size; the ports have every constant, function, and struct of the Bevy host's
   WESL; the bloom threshold is the shader's. `renderer/bytes.rs`: the vertices' lengths, the
-  quads' indices, the console parameters' padding. `renderer/bloom.rs`: the blurs' sizes, the
-  tight halo tighter than the wide one and the two faint.
+  quads' indices, the console parameters' padding. `renderer/bloom.rs`: the blurs' sizes, their
+  whole reach up to a tall cell, the tight halo tighter than the wide one and the two faint.
 - `ascmearc-engine`'s `renderer/tests.rs`, on a real device with no window: in CI on Mesa's
   software Vulkan (lavapipe), where `ASCMEARC_GPU_TESTS=required` makes a missing adapter fail
   them; elsewhere, with no adapter at all, they pass and say so on stderr. Every engine test
