@@ -780,7 +780,10 @@ What the later steps must deal with, found while doing the first:
   quads' indices, the console parameters' padding. `renderer/bloom.rs`: the blur's size.
 - `ascmearc-engine`'s `renderer/tests.rs`, on a real device with no window: in CI on Mesa's
   software Vulkan (lavapipe), where `ASCMEARC_GPU_TESTS=required` makes a missing adapter fail
-  them; elsewhere, with no adapter at all, they pass and say so on stderr. A console is drawn cell by cell from the top
+  them; elsewhere, with no adapter at all, they pass and say so on stderr. Every engine test
+  that draws (these and `host/headless.rs`'s) takes the one device in `renderer/test_gpu.rs`,
+  made once and taken in turn: lavapipe crashed the test binary with devices made and dropped
+  on several threads at once. A console is drawn cell by cell from the top
   left; the layers lie in order (free glyphs over the map, the tint over both and clipped, the
   UI over the tint); what a frame does not carry stays as it was, and an empty quad list draws
   nothing; bloom changes nothing unless something is overbright, and then lights its
