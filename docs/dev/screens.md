@@ -75,7 +75,8 @@ to open, read keys for, or draw one:
   equipment screen beneath (`ScreenStack::selected_slot`), and `Describe` the stack looked at
   on the inventory or equipment screen beneath (`ScreenStack::looked_item`; the first stack
   without one, as `--screen describe` opens it over the inventory).
-- **Input**: `input::route_keys` is the one reader of `KeyboardInput`. Stack not empty: the press
+- **Input**: `input::route_keys` is the one reader of the frame's key events
+  (`input::FrameInput`, the host's `InputEvent`s: `docs/dev/client.md`). Stack not empty: the press
   goes to the top screen as a `Press` whose `nav` comes from the fixed menu keys
   (`settings::fixed::menu`, #1533) and `Back`'s bindings (Esc is always `Nav::Back`; see
   `docs/dev/settings.md`: a screen never matches a key code or a character, except list letters

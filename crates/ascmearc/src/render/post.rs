@@ -6,8 +6,8 @@
 //! palette color. Heat-haze distortion is not here: it runs in the console shader, per cell, so
 //! text elsewhere stays crisp. With the `glow` effect off there is no bloom; with `screen_fades` off, no tint.
 
-use super::Effects;
-use super::grid::MapGrid;
+use crate::frontend;
+use crate::host::Presented;
 use bevy::asset::{AssetPath, embedded_asset, embedded_path};
 use bevy::camera::Hdr;
 use bevy::post_process::bloom::{Bloom, BloomCompositeMode, BloomPrefilter};
@@ -73,19 +73,17 @@ pub fn bloom() -> Bloom {
     }
 }
 
-/// Turns bloom (and the HDR target it needs) on or off with the effects setting.
+/// Turns bloom (and the HDR target it needs) on or off as the frame says (`Post::bloom`).
 fn sync_camera(
     mut commands: Commands,
-    effects: Res<Effects>,
+    frame: Res<Presented>,
     cameras: Query<(Entity, Has<Bloom>), With<Camera2d>>,
 ) {
-    if !effects.is_changed() {
-        return;
-    }
+    let wanted = frame.0.post.bloom;
     for (camera, has_bloom) in &cameras {
-        if !effects.glow && has_bloom {
+        if !wanted && has_bloom {
             commands.entity(camera).remove::<(Bloom, Hdr)>();
-        } else if effects.glow && !has_bloom {
+        } else if wanted && !has_bloom {
             commands.entity(camera).insert(bloom());
         }
     }
@@ -156,6 +154,28 @@ impl ScreenTints {
     }
 }
 
+/// The frame's tint over `clip` (the map viewport) at `time`, the client's half of the overlay:
+/// ended tints are dropped, and with the `screen_fades` switch off all of them.
+pub fn compose(
+    tints: &mut ScreenTints,
+    screen_fades: bool,
+    clip: Rect,
+    time: f32,
+) -> Option<frontend::Tint> {
+    if !screen_fades {
+        tints.clear();
+    }
+    tints.prune(time);
+    let color = tints.overlay(time);
+    (color.alpha > 0.0).then(|| frontend::Tint {
+        clip: frontend::Rect {
+            min: clip.min.to_array(),
+            max: clip.max.to_array(),
+        },
+        color: [color.red, color.green, color.blue, color.alpha],
+    })
+}
+
 #[derive(ShaderType, Clone, Copy, Debug, Default, PartialEq)]
 pub struct TintParams {
     pub clip_min: Vec2,
@@ -208,35 +228,28 @@ fn spawn_overlay(
 
 /// Shows the composited tints over the map viewport; the overlay is hidden when idle, so it
 /// costs nothing and changes no pixel.
+/// Shows the frame's tint (`Post::tint`), the host's half of the overlay.
 fn update_overlay(
-    time: Res<super::VisualTime>,
-    grid: Res<MapGrid>,
+    frame: Res<Presented>,
     overlay: Res<Overlay>,
-    effects: Res<Effects>,
-    mut tints: ResMut<ScreenTints>,
     mut materials: ResMut<Assets<TintMaterial>>,
     mut visibility: Query<&mut Visibility>,
 ) {
-    if !effects.screen_fades {
-        tints.clear();
-    }
-    tints.prune(time.seconds);
-    let color = tints.overlay(time.seconds);
-    let shown = color.alpha > 0.0;
+    let tint = frame.0.post.tint;
     if let Ok(mut v) = visibility.get_mut(overlay.entity) {
-        v.set_if_neq(if shown {
+        v.set_if_neq(if tint.is_some() {
             Visibility::Inherited
         } else {
             Visibility::Hidden
         });
     }
-    if !shown {
+    let Some(tint) = tint else {
         return;
-    }
+    };
     let params = TintParams {
-        clip_min: grid.clip.min,
-        clip_max: grid.clip.max,
-        color: Vec4::new(color.red, color.green, color.blue, color.alpha),
+        clip_min: tint.clip.min.into(),
+        clip_max: tint.clip.max.into(),
+        color: tint.color.into(),
     };
     if materials
         .get(&overlay.material)

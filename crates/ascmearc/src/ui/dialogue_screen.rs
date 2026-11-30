@@ -610,13 +610,12 @@ mod tests {
         // The numpad moves the selection, whatever digit it types with Num Lock on: 2 wraps
         // down to the first topic rather than asking the second (#1197).
         let pad = Press::from_input(
-            &bevy::input::keyboard::KeyboardInput {
-                key_code: bevy::input::keyboard::KeyCode::Numpad2,
-                logical_key: bevy::input::keyboard::Key::Character("2".into()),
-                state: bevy::input::ButtonState::Pressed,
+            &crate::frontend::KeyInput {
+                key_code: crate::frontend::KeyCode::Numpad2,
+                logical_key: crate::frontend::Key::Character("2".into()),
+                state: crate::frontend::ButtonState::Pressed,
                 text: Some("2".into()),
                 repeat: false,
-                window: bevy::prelude::Entity::PLACEHOLDER,
             },
             crate::settings::mods::Mods::NONE,
             &bindings,

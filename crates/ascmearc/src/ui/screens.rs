@@ -1191,7 +1191,7 @@ pub(super) fn apply_choice(
     mut grid: ResMut<MapGrid>,
     mut mode: ResMut<InputMode>,
     mut saves: MessageWriter<SaveCommand>,
-    mut exit: MessageWriter<AppExit>,
+    mut host: ResMut<crate::client::HostRequests>,
 ) {
     for choice in choices.read() {
         match choice {
@@ -1200,7 +1200,7 @@ pub(super) fn apply_choice(
                 saves.write(SaveCommand::SaveAndQuit);
             }
             MenuChoice::Quit => {
-                exit.write(AppExit::Success);
+                host.quit = true;
             }
             MenuChoice::SaveToMenu => {
                 let Some(game) = &game else { continue };
@@ -1267,13 +1267,13 @@ fn resume(commands: &mut Commands, screens: &mut Screens, id: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::frontend::ButtonState;
+    use crate::frontend::{Key, KeyCode, KeyInput};
     use crate::game::PlayerAction;
     use crate::input::route_keys;
     use crate::ui::DevOverlays;
     use crate::ui::menu::Nav;
     use ascmearc_core::{Action, Dir, Pos};
-    use bevy::input::ButtonState;
-    use bevy::input::keyboard::{Key, KeyboardInput, NativeKey};
     use clap::Parser;
     use std::sync::Arc;
 
@@ -1508,18 +1508,17 @@ mod tests {
 
     // The input router in an app: the one reader of key presses, for the top screen or gameplay.
 
-    fn key(code: KeyCode, text: &str) -> KeyboardInput {
-        KeyboardInput {
+    fn key(code: KeyCode, text: &str) -> KeyInput {
+        KeyInput {
             key_code: code,
             logical_key: if text.is_empty() {
-                Key::Unidentified(NativeKey::Unidentified)
+                Key::Unidentified
             } else {
                 Key::Character(text.into())
             },
             state: ButtonState::Pressed,
             text: None,
             repeat: false,
-            window: Entity::PLACEHOLDER,
         }
     }
 
@@ -1548,7 +1547,8 @@ mod tests {
     fn app_with(content: Arc<Content>, game: Option<Game>) -> App {
         let args = Args::parse_from(["ascmearc", "--capture", "unused.png"]);
         let mut app = App::new();
-        app.add_message::<KeyboardInput>()
+        app.init_resource::<crate::input::FrameInput>()
+            .init_resource::<crate::client::HostRequests>()
             .add_message::<PlayerAction>()
             .add_message::<SaveCommand>()
             .add_message::<MenuChoice>()
@@ -1562,7 +1562,7 @@ mod tests {
             .init_resource::<Bindings>()
             .init_resource::<InputMode>()
             .init_resource::<crate::ui::LastTarget>()
-            .init_resource::<ButtonInput<KeyCode>>()
+            .init_resource::<crate::input::Held>()
             .init_resource::<DevOverlays>()
             .init_resource::<MapGrid>()
             .init_resource::<Actions>()
@@ -1589,7 +1589,10 @@ mod tests {
     /// Sends `keys` within one frame and runs it.
     fn frame(app: &mut App, keys: &[(KeyCode, &str)]) {
         for (code, text) in keys {
-            app.world_mut().write_message(key(*code, text));
+            app.world_mut()
+                .resource_mut::<crate::input::FrameInput>()
+                .0
+                .push(key(*code, text));
         }
         app.update();
     }
@@ -1663,12 +1666,18 @@ mod tests {
         // A held key's repeat on a slow frame: both steps are read before either is applied, so
         // the second was asked about from the cell before (#1538). Applied, it asks again from
         // where the first left the player, and stops short of the trap; the next press asks.
-        let repeat = KeyboardInput {
+        let repeat = KeyInput {
             repeat: true,
             ..key(NORTH.0, NORTH.1)
         };
-        app.world_mut().write_message(key(NORTH.0, NORTH.1));
-        app.world_mut().write_message(repeat);
+        app.world_mut()
+            .resource_mut::<crate::input::FrameInput>()
+            .0
+            .push(key(NORTH.0, NORTH.1));
+        app.world_mut()
+            .resource_mut::<crate::input::FrameInput>()
+            .0
+            .push(repeat);
         app.update();
         assert_eq!(at(&app), Pos::new(16, 3), "one step, not onto the trap");
         assert!(names(&app).is_empty());
@@ -2063,7 +2072,10 @@ mod tests {
         // A held key stops at the shop's edge: repeats never open the dialog.
         let mut held = key(west.0, west.1);
         held.repeat = true;
-        app.world_mut().write_message(held);
+        app.world_mut()
+            .resource_mut::<crate::input::FrameInput>()
+            .0
+            .push(held);
         app.update();
         assert!(names(&app).is_empty());
         assert_eq!(actions(&app).len(), paid + 1);
@@ -2077,7 +2089,10 @@ mod tests {
         let held = |app: &mut App, (code, text): (KeyCode, &str)| {
             let mut press = key(code, text);
             press.repeat = true;
-            app.world_mut().write_message(press);
+            app.world_mut()
+                .resource_mut::<crate::input::FrameInput>()
+                .0
+                .push(press);
             app.update();
         };
         for (scenario, walk, used) in [("spring", "move:N*5", Action::Drink)] {
@@ -2139,7 +2154,10 @@ mod tests {
         let mut app = walked(None);
         let mut held = key(NORTH.0, NORTH.1);
         held.repeat = true;
-        app.world_mut().write_message(held);
+        app.world_mut()
+            .resource_mut::<crate::input::FrameInput>()
+            .0
+            .push(held);
         app.update();
         assert!(names(&app).is_empty());
         frame(&mut app, &[NORTH]);
@@ -2377,8 +2395,8 @@ mod tests {
 
     /// A numpad press with Num Lock off: the physical key, the arrow (or Home, ...) it stands
     /// for, and no text (winit 0.30 on Windows and X11/Wayland).
-    fn num_lock_off(code: KeyCode, logical: Key) -> KeyboardInput {
-        KeyboardInput {
+    fn num_lock_off(code: KeyCode, logical: Key) -> KeyInput {
+        KeyInput {
             logical_key: logical,
             ..key(code, "")
         }
@@ -2402,7 +2420,9 @@ mod tests {
         frame(&mut pages, &[SOUTH, (KeyCode::Numpad3, "3"), NORTH]);
         pages
             .world_mut()
-            .write_message(num_lock_off(KeyCode::Numpad3, Key::PageDown));
+            .resource_mut::<crate::input::FrameInput>()
+            .0
+            .push(num_lock_off(KeyCode::Numpad3, Key::PageDown));
         pages.update();
         assert_eq!(names(&pages), [ScreenName::Inventory]);
         assert!(actions(&pages).is_empty());
@@ -2414,7 +2434,9 @@ mod tests {
         };
         frame(&mut look, &[(KeyCode::Numpad3, "3")]);
         look.world_mut()
-            .write_message(num_lock_off(KeyCode::Numpad3, Key::PageDown));
+            .resource_mut::<crate::input::FrameInput>()
+            .0
+            .push(num_lock_off(KeyCode::Numpad3, Key::PageDown));
         look.update();
         assert_eq!(mode(&look), InputMode::Look(at.step(Dir::SE).step(Dir::SE)));
         // A paged list: 2 moves down to the pile's second stack, NumEnter picks it up.
@@ -2423,7 +2445,9 @@ mod tests {
         let mut list = app_with(shared, Some(game));
         frame(&mut list, &[(KeyCode::Comma, ",")]);
         list.world_mut()
-            .write_message(num_lock_off(KeyCode::Numpad2, Key::ArrowDown));
+            .resource_mut::<crate::input::FrameInput>()
+            .0
+            .push(num_lock_off(KeyCode::Numpad2, Key::ArrowDown));
         list.update();
         frame(&mut list, &[NUM_ENTER]);
         assert_eq!(
@@ -2814,7 +2838,8 @@ mod tests {
             world.apply(&Action::Wait);
         }
         let mut app = App::new();
-        app.add_message::<KeyboardInput>()
+        app.init_resource::<crate::input::FrameInput>()
+            .init_resource::<crate::client::HostRequests>()
             .add_message::<PlayerAction>()
             .add_message::<SaveCommand>()
             .add_message::<MenuChoice>()
@@ -2829,7 +2854,7 @@ mod tests {
             .init_resource::<Bindings>()
             .init_resource::<InputMode>()
             .init_resource::<crate::ui::LastTarget>()
-            .init_resource::<ButtonInput<KeyCode>>()
+            .init_resource::<crate::input::Held>()
             .init_resource::<DevOverlays>()
             .init_resource::<MapGrid>()
             .init_resource::<Actions>()
@@ -3146,7 +3171,10 @@ mod tests {
         assert_eq!(names(&app), [ScreenName::Pause, ScreenName::Dialog]);
         let mut held = key(YES.0, YES.1);
         held.repeat = true;
-        app.world_mut().write_message(held);
+        app.world_mut()
+            .resource_mut::<crate::input::FrameInput>()
+            .0
+            .push(held);
         app.update();
         assert_eq!(names(&app), [ScreenName::Pause, ScreenName::Dialog]);
         assert!(saves_sent(&app).is_empty());
@@ -3185,8 +3213,7 @@ mod tests {
         assert_eq!(names(&app), [ScreenName::Main]);
         frame(&mut app, &[ENTER]);
         frame(&mut app, &[YES]);
-        let exits = app.world().resource::<Messages<AppExit>>();
-        assert_eq!(exits.iter_current_update_messages().count(), 1);
+        assert!(app.world().resource::<crate::client::HostRequests>().quit);
     }
 
     /// An app in a run of `game` with the system that tells the story as a run begins.
@@ -3302,10 +3329,13 @@ mod tests {
         assert!(names(&app).is_empty());
         assert_eq!(mode(&app), InputMode::More(0));
         // A held key's repeats never turn a page.
-        app.world_mut().write_message(KeyboardInput {
-            repeat: true,
-            ..key(SPACE.0, SPACE.1)
-        });
+        app.world_mut()
+            .resource_mut::<crate::input::FrameInput>()
+            .0
+            .push(KeyInput {
+                repeat: true,
+                ..key(SPACE.0, SPACE.1)
+            });
         app.update();
         assert_eq!(mode(&app), InputMode::More(0));
         // Space shows the next page, up to the last, which waits for nothing.

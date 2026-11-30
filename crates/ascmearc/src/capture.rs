@@ -4,6 +4,7 @@
 //! the display, the window manager, or whether the screen is locked — locally or in CI.
 
 use crate::cli::Args;
+use crate::host::Presented;
 use crate::viewport::Viewport;
 use bevy::prelude::*;
 use bevy::render::render_resource::{TextureFormat, TextureUsages};
@@ -45,29 +46,28 @@ fn create_target(mut commands: Commands, args: Res<Args>, mut images: ResMut<Ass
 /// instead of hanging (e.g. in CI).
 const CAPTURE_TIMEOUT_FRAMES: u32 = 600;
 
+/// Takes the screenshot the frame asks for (`Frame::capture`: the client counts the frames to
+/// it), then waits for it.
 fn request_capture(
     mut commands: Commands,
-    args: Res<Args>,
+    frame: Res<Presented>,
     target: Option<Res<CaptureTarget>>,
-    mut frames: Local<u32>,
-    mut requested: Local<bool>,
+    mut waited: Local<Option<u32>>,
     mut exit: MessageWriter<AppExit>,
 ) {
-    let (Some(path), Some(target)) = (args.capture.clone(), target) else {
-        return;
-    };
-    *frames += 1;
-    if *requested {
-        if *frames == args.capture_after_frames + CAPTURE_TIMEOUT_FRAMES {
+    if let Some(frames) = waited.as_mut() {
+        *frames += 1;
+        if *frames == CAPTURE_TIMEOUT_FRAMES {
             error!("screenshot did not complete within {CAPTURE_TIMEOUT_FRAMES} frames; giving up");
             exit.write(AppExit::error());
         }
         return;
     }
-    if *frames < args.capture_after_frames {
+    let (Some(request), Some(target)) = (frame.0.capture.clone(), target) else {
         return;
-    }
-    *requested = true;
+    };
+    *waited = Some(0);
+    let path = request.path;
     info!("capturing screenshot to {}", path.display());
     commands.spawn(Screenshot::image(target.0.clone())).observe(
         move |captured: On<ScreenshotCaptured>, mut exit: MessageWriter<AppExit>| match save_png(

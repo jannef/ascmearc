@@ -167,12 +167,13 @@ impl Plugin for UiPlugin {
             .init_resource::<Spells>()
             .init_resource::<DevOverlays>()
             .init_resource::<ScreenStack>()
+            .init_resource::<crate::client::HostRequests>()
             .add_message::<MenuChoice>()
             .init_resource::<effects::Bursts>()
             .init_resource::<sounds::SoundMarkers>()
             .add_systems(Startup, screens::open_startup_screens)
             .add_systems(
-                Update,
+                crate::client::ClientFrame,
                 (
                     screens::apply_choice.after(route_keys).before(SimSet),
                     controls_screen::receive_keymap.before(draw),
@@ -228,7 +229,10 @@ impl Plugin for UiPlugin {
                 ),
             );
         #[cfg(not(target_arch = "wasm32"))]
-        app.add_systems(Update, crate::mods::apply.after(route_keys).before(draw));
+        app.add_systems(
+            crate::client::ClientFrame,
+            crate::mods::apply.after(route_keys).before(draw),
+        );
     }
 }
 

@@ -45,6 +45,11 @@ A cell knows that ground (`crate::ground`, `ascmearc-core/src/ground.rs`):
   refusals), the `ground` dump layer (`docs/dev/cli.md`), and a capture of a plank-floored
   room (Cēaptūn's Mynster).
 
+**The client and its host** (#2227): the renderer is on its way to drawing nothing but the
+`Frame` the client hands its host each frame (`frontend::Frame`); the post settings already
+come from it, the layers below still read the client's resources. The seam, what has crossed,
+and the plan are in `docs/dev/client.md`.
+
 Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
 1. **Map grid** (`render/grid.rs`): a `Console` (`render/console.rs`) drawn by one quad with the
    console `Material2d` (`render/console.wesl`). Each fragment finds its cell from its framebuffer

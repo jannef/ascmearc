@@ -85,15 +85,13 @@ impl Plugin for RenderPlugin {
         .init_resource::<MapGrid>()
         .init_resource::<ConsoleLayout>()
         .add_systems(Startup, setup)
-        .add_systems(
-            PreUpdate,
-            (advance_visual_time, sync_effects, layout).chain(),
-        )
+        .add_systems(PreUpdate, (sync_effects, layout).chain())
         .add_systems(PostUpdate, upload);
     }
 }
 
-/// Visual time drives animation only; gameplay never reads it. `--freeze-time` pins it.
+/// Visual time drives animation only; gameplay never reads it. `--freeze-time` pins it, and
+/// `Client::frame` advances it by the frame's time.
 #[derive(Resource, Debug, Default)]
 pub struct VisualTime {
     pub seconds: f32,
@@ -277,12 +275,6 @@ pub(crate) fn setup(
         seconds: args.freeze_time.unwrap_or(0.0),
         frozen: args.freeze_time.is_some(),
     });
-}
-
-fn advance_visual_time(mut visual: ResMut<VisualTime>, time: Res<Time>) {
-    if !visual.frozen {
-        visual.seconds += time.delta_secs();
-    }
 }
 
 /// Effects come from the settings; `--reduced-effects` always forces them all off.

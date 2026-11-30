@@ -9,6 +9,7 @@
 //! ([`mods::press_candidates`], as bindings are matched), most specific first, each tried
 //! against the place's rebindable commands (`own`) and then its fixed keys.
 
+use crate::frontend::{KeyCode, KeyInput};
 use crate::input::{Context, KeyBinding};
 use crate::settings::mods::{self, Mods};
 use crate::ui::text::{UiText, settings as T, ui_with};
@@ -16,7 +17,6 @@ use crate::ui::{Edit, Nav};
 use ascmearc_core::Rest;
 use ascmearc_core::lang::Arg;
 use ascmearc_core::time::Duration;
-use bevy::input::keyboard::{KeyCode, KeyboardInput};
 
 /// A fixed key of the dialog.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -227,7 +227,7 @@ pub fn refusal(key: &KeyBinding, context: Context) -> Option<String> {
 /// What a press means in one place: for each key the press may stand for, most specific first,
 /// the place's rebindable command (`own`), else its fixed key (`fixed`).
 pub fn read<T>(
-    input: &KeyboardInput,
+    input: &KeyInput,
     mods: Mods,
     own: impl Fn(&KeyBinding) -> Option<T>,
     fixed: impl Fn(&KeyBinding) -> Option<T>,

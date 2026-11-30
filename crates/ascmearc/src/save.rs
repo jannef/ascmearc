@@ -281,9 +281,10 @@ impl Plugin for SavePlugin {
         let store = SaveStore::from_args(app.world().resource::<Args>());
         app.insert_resource(store)
             .init_resource::<QuitSaved>()
+            .init_resource::<crate::client::HostRequests>()
             .add_message::<SaveCommand>()
             .add_systems(
-                Update,
+                crate::client::ClientFrame,
                 (handle_commands, autosave)
                     .chain()
                     .after(SimSet)
@@ -312,7 +313,7 @@ mod web_hooks {
     pub fn build(app: &mut App) {
         if app.world().resource::<SaveStore>().writable().is_some() {
             web::hook_page_hide();
-            app.add_systems(Update, park_run.after(SimSet));
+            app.add_systems(crate::client::ClientFrame, park_run.after(SimSet));
         }
     }
 
@@ -342,14 +343,14 @@ mod web_hooks {
     }
 }
 
-// On the web, quitting reloads the page, so `exit` goes unused.
+// On the web, quitting reloads the page, so `host` goes unused.
 #[cfg_attr(target_arch = "wasm32", allow(unused_variables, unused_mut))]
 fn handle_commands(
     mut commands: MessageReader<SaveCommand>,
     store: Res<SaveStore>,
     mut game: ResMut<Game>,
     mut quit_saved: ResMut<QuitSaved>,
-    mut exit: MessageWriter<AppExit>,
+    mut host: ResMut<crate::client::HostRequests>,
 ) {
     for command in commands.read() {
         let id = game.save_id.clone();
@@ -362,7 +363,9 @@ fn handle_commands(
                     #[cfg(target_arch = "wasm32")]
                     crate::storage::web::reload();
                     #[cfg(not(target_arch = "wasm32"))]
-                    exit.write(AppExit::Success);
+                    {
+                        host.quit = true;
+                    }
                 }
                 Err(e) => {
                     // lang: error the store's own words

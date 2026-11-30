@@ -166,8 +166,8 @@ fn visible(lines: usize, rows: i32) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::frontend::KeyCode;
     use crate::input::KeyBinding;
-    use bevy::input::keyboard::KeyCode;
 
     use ascmearc_core::{Action, World};
 

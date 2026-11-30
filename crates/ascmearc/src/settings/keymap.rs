@@ -442,8 +442,8 @@ mod web {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::frontend::KeyCode;
     use ascmearc_core::Dir;
-    use bevy::prelude::KeyCode;
 
     fn ch(s: &str) -> KeyBinding {
         KeyBinding::Char(s.into())

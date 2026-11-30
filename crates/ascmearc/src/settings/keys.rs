@@ -9,12 +9,12 @@
 //! menu), and the keys that reach the controls screen and its Reset all keys (the menu keys,
 //! Enter among them) are fixed (`settings::fixed`, #1533).
 
+use crate::frontend::{KeyCode, KeyInput};
 use crate::input::{Bindings, Context, KeyBinding, KeyCommand};
 use crate::settings::fixed;
 use crate::settings::mods::{self, Mods, Platform};
 use crate::ui::text::ui;
 use ascmearc_core::Dir;
-use bevy::input::keyboard::KeyboardInput;
 use bevy::prelude::*;
 use std::collections::BTreeMap;
 
@@ -376,7 +376,7 @@ impl KeyBinding {
     /// chord (`settings::mods::press_binding`). Shift is left out: see [`Press::shift`].
     ///
     /// [`Press::shift`]: crate::ui::Press
-    pub fn from_input(input: &KeyboardInput, mods: Mods) -> Option<Self> {
+    pub fn from_input(input: &KeyInput, mods: Mods) -> Option<Self> {
         mods::press_binding(input, mods, CODES)
     }
 

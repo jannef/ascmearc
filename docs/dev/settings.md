@@ -78,7 +78,8 @@ character carries Shift itself, `K` against `k`). The text form puts the modifie
 reading also takes `Control`, `Option`, `Cmd`, `Command`, `Win`, `Meta` (`Mods::split`), and
 `settings.toml` and the keymap file use it alike. `KeyBinding::display` names the modifiers as
 the platform does (`Ctrl+Option+Cmd+s` on macOS, `Ctrl+Alt+Super+s` elsewhere and on the web).
-The router reads the held modifiers from `ButtonInput<KeyCode>` (`Mods::held`; a modifier pressed
+The router reads the held modifiers from `input::Held` (`Mods::held`; `docs/dev/client.md`
+"Input"; a modifier pressed
 alone is dropped before anything reads it) and every lookup takes them
 (`Bindings::lookup_in(context, input, mods)`, `Press::from_input(input, mods, bindings)`).
 Matching is exact, through `mods::press_candidates`, tried in order: the physical key (held

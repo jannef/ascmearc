@@ -243,11 +243,14 @@ fn walked(app: &App) -> (Pos, u64) {
 
 /// A held key's repeat of `key`.
 fn repeat(app: &mut App, key: &str) {
-    let press = KeyboardInput {
+    let press = KeyInput {
         repeat: true,
         ..press(key)
     };
-    app.world_mut().write_message(press);
+    app.world_mut()
+        .resource_mut::<crate::input::FrameInput>()
+        .0
+        .push(press);
     app.update();
     app.update();
 }

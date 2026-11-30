@@ -573,7 +573,10 @@ impl Plugin for SettingsPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<Settings>()
             .init_resource::<SettingsStore>()
-            .add_systems(Update, apply_language.after(crate::input::route_keys))
+            .add_systems(
+                crate::client::ClientFrame,
+                apply_language.after(crate::input::route_keys),
+            )
             .add_systems(Last, persist);
     }
 }

@@ -27,6 +27,8 @@ mod play;
 mod prompts;
 
 use crate::cli::Args;
+use crate::client::ClientFrame;
+use crate::frontend::{ButtonState, InputEvent, Key, KeyCode, KeyInput};
 use crate::game::{Game, PlayerAction, SimSet};
 use crate::render::console::Console;
 use crate::save::SaveCommand;
@@ -48,8 +50,6 @@ use ascmearc_core::item_list::ItemList;
 use ascmearc_core::perception::PerceptionView;
 use ascmearc_core::{Action, Dir, Pos};
 use bevy::ecs::system::SystemParam;
-use bevy::input::ButtonState;
-use bevy::input::keyboard::{Key, KeyboardInput};
 use bevy::prelude::*;
 
 /// Whether the developer keys work in this launch: always in debug builds, with `--dev` in
@@ -87,6 +87,51 @@ pub enum InputMode {
     More(usize),
 }
 
+/// The key events of the frame that no one has read yet, in order: [`Client::frame`] puts
+/// them here and [`route_keys`], their one reader, takes them.
+///
+/// [`Client::frame`]: crate::client::Client::frame
+#[derive(Resource, Debug, Default)]
+pub struct FrameInput(pub Vec<KeyInput>);
+
+/// The physical keys held down, as of the end of the frame's input: what [`Mods::held`] reads.
+#[derive(Resource, Debug, Default)]
+pub struct Held(Vec<KeyCode>);
+
+impl Held {
+    /// Takes a frame's events: each key down or up, then, if the keyboard was lost at any
+    /// point of the frame, every key let go.
+    pub fn read(&mut self, input: &[InputEvent]) {
+        let mut lost = false;
+        for event in input {
+            match event {
+                InputEvent::Key(key) if key.state == ButtonState::Pressed => {
+                    self.press(key.key_code);
+                }
+                InputEvent::Key(key) => self.0.retain(|held| *held != key.key_code),
+                InputEvent::FocusLost => lost = true,
+            }
+        }
+        if lost {
+            self.release_all();
+        }
+    }
+
+    pub fn press(&mut self, code: KeyCode) {
+        if !self.pressed(code) {
+            self.0.push(code);
+        }
+    }
+
+    pub fn release_all(&mut self) {
+        self.0.clear();
+    }
+
+    pub fn pressed(&self, code: KeyCode) -> bool {
+        self.0.contains(&code)
+    }
+}
+
 /// What a press did in its input mode: the mode next, and what it asks of the screens.
 type Pressed = (InputMode, Option<ScreenAction>);
 
@@ -115,8 +160,10 @@ impl Plugin for InputPlugin {
         app.insert_resource(bindings)
             .init_resource::<InputMode>()
             .init_resource::<LastTarget>()
+            .init_resource::<FrameInput>()
+            .init_resource::<Held>()
             .add_systems(Startup, (aim_at_startup, press_keys_at_startup))
-            .add_systems(Update, route_keys.before(SimSet));
+            .add_systems(ClientFrame, route_keys.before(SimSet));
     }
 }
 
@@ -128,7 +175,7 @@ impl Plugin for InputPlugin {
 /// gameplay action while an object list stays open (#591). A step asked behind another in the
 /// same frame is asked about again when it is applied (`game::apply_queued`, #1538).
 pub fn route_keys(
-    mut keys: MessageReader<KeyboardInput>,
+    mut keys: ResMut<FrameInput>,
     mut screens: Screens,
     mut settings: ResMut<Settings>,
     mut bindings: ResMut<Bindings>,
@@ -139,13 +186,13 @@ pub fn route_keys(
     // Item lists page by the console's size: the screens learn it before any press.
     let size = console.map(|c| (c.cols(), c.rows()));
     if let Some(size) = size
-        && !keys.is_empty()
+        && !keys.0.is_empty()
         && screens.stack.console() != Some(size)
     {
         screens.stack.set_console(size);
     }
     let mut chosen = false;
-    for key in keys.read() {
+    for key in &std::mem::take(&mut keys.0) {
         // A modifier alone means nothing anywhere (and never binds: Controls waits on for the
         // key it is held with).
         if chosen || key.state != ButtonState::Pressed || mods::is_modifier(key.key_code) {
@@ -227,7 +274,7 @@ pub struct Gameplay<'w> {
     game: Option<Res<'w, Game>>,
     mode: ResMut<'w, InputMode>,
     last: ResMut<'w, LastTarget>,
-    held: Res<'w, ButtonInput<KeyCode>>,
+    held: Res<'w, Held>,
     overlays: ResMut<'w, DevOverlays>,
     actions: MessageWriter<'w, PlayerAction>,
     saves: MessageWriter<'w, SaveCommand>,
@@ -251,7 +298,7 @@ impl Gameplay<'_> {
     /// prompt is open), a dialog, or an ability to use.
     fn press(
         &mut self,
-        key: &KeyboardInput,
+        key: &KeyInput,
         bindings: &Bindings,
         last: Option<Ability>,
     ) -> Option<ScreenAction> {
@@ -478,11 +525,7 @@ impl Gameplay<'_> {
     /// The fixed keys of the rest prompt and of aiming (`settings::fixed`), read before the
     /// bindings: what the press did, if it was one of them (a key aiming's own rebindable
     /// command has goes on to the bindings).
-    fn fixed_key(
-        &mut self,
-        key: &KeyboardInput,
-        bindings: &Bindings,
-    ) -> Option<Option<ScreenAction>> {
+    fn fixed_key(&mut self, key: &KeyInput, bindings: &Bindings) -> Option<Option<ScreenAction>> {
         let mods = self.mods();
         match *self.mode {
             InputMode::Rest => {
@@ -532,7 +575,7 @@ fn aim_at_startup(args: Res<Args>, game: Option<Res<Game>>, mut mode: ResMut<Inp
 
 /// Dev (`--keys`): presses the keys as if typed, once the run (and the screens) have started, so
 /// captures show what they open.
-fn press_keys_at_startup(args: Res<Args>, mut presses: MessageWriter<KeyboardInput>) {
+fn press_keys_at_startup(args: Res<Args>, mut presses: ResMut<FrameInput>) {
     let Some(keys) = &args.keys else {
         return;
     };
@@ -545,23 +588,19 @@ fn press_keys_at_startup(args: Res<Args>, mut presses: MessageWriter<KeyboardInp
             "Down" => (KeyCode::ArrowDown, Key::ArrowDown),
             "Left" => (KeyCode::ArrowLeft, Key::ArrowLeft),
             "Right" => (KeyCode::ArrowRight, Key::ArrowRight),
-            ch => (
-                KeyCode::Unidentified(bevy::input::keyboard::NativeKeyCode::Unidentified),
-                Key::Character(ch.into()),
-            ),
+            ch => (KeyCode::Unidentified, Key::Character(ch.into())),
         };
         // A character key types itself, as a keyboard's would (text fields read the text).
         let text = match &logical_key {
             Key::Character(ch) => Some(ch.clone()),
             _ => None,
         };
-        presses.write(KeyboardInput {
+        presses.0.push(KeyInput {
             key_code,
             logical_key,
             state: ButtonState::Pressed,
             text,
             repeat: false,
-            window: Entity::PLACEHOLDER,
         });
     }
 }
@@ -571,7 +610,7 @@ fn press_keys_at_startup(args: Res<Args>, mut presses: MessageWriter<KeyboardInp
 /// aiming are read before this, the developer keys after it ([`Gameplay::press`]).
 fn command_in(
     mode: InputMode,
-    key: &KeyboardInput,
+    key: &KeyInput,
     mods: Mods,
     bindings: &Bindings,
 ) -> Option<KeyCommand> {
@@ -626,18 +665,17 @@ mod tests {
         assert!(!tend_way(&[], &[]));
     }
 
-    fn press(code: KeyCode, text: &str) -> KeyboardInput {
-        KeyboardInput {
+    fn press(code: KeyCode, text: &str) -> KeyInput {
+        KeyInput {
             key_code: code,
             logical_key: if text.is_empty() {
-                Key::Unidentified(bevy::input::keyboard::NativeKey::Unidentified)
+                Key::Unidentified
             } else {
                 Key::Character(text.into())
             },
             state: ButtonState::Pressed,
             text: None,
             repeat: false,
-            window: Entity::PLACEHOLDER,
         }
     }
 
@@ -649,7 +687,7 @@ mod tests {
             press(KeyCode::Tab, ""),
             press(KeyCode::Numpad4, "4"),
         );
-        let enter = KeyboardInput {
+        let enter = KeyInput {
             logical_key: Key::Enter,
             ..press(KeyCode::Enter, "")
         };
@@ -664,7 +702,7 @@ mod tests {
             .perception(),
             &LastTarget::default(),
         ));
-        let read = |mode, key: &KeyboardInput| command_in(mode, key, Mods::NONE, &b);
+        let read = |mode, key: &KeyInput| command_in(mode, key, Mods::NONE, &b);
         assert_eq!(read(InputMode::Normal, &d), Some(KeyCommand::Drop));
         // The rest prompt's and aiming's fixed keys are read before this (`fixed_key`).
         let rest = fixed::read(&d, Mods::NONE, |_| None, fixed::rest);
