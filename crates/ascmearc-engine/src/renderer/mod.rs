@@ -26,6 +26,8 @@ mod pipelines;
 mod shaders;
 mod store;
 #[cfg(test)]
+pub(crate) mod test_gpu;
+#[cfg(test)]
 mod tests;
 
 pub use gpu::{Gpu, OFFSCREEN_FORMAT, Offscreen};
