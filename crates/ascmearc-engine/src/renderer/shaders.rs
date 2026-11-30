@@ -144,7 +144,7 @@ mod tests {
             (
                 &bloom,
                 "BloomParams",
-                bytes::bloom([0.0; 2], [0.0; 2], 0.0, 0, 0.0),
+                bytes::bloom([0.0; 2], [0.0; 2], 0.0, 0, [0.0; 2]),
             ),
         ];
         for (module, name, packed) in packed {

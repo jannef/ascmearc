@@ -144,8 +144,12 @@ impl Pipelines {
         // `glow.wgsl`: the parameters, the map's light flags, the glowing glyphs' atlas.
         let glow_layout = layout("glow", &[uniform(0), uints(1), filtered(2), sampler(3)]);
         let tint_layout = layout("tint", &[uniform(0)]);
-        // `bloom.wgsl`: the parameters, the scene, the half-size target read, its sampler.
-        let bloom_layout = layout("bloom", &[uniform(0), texels(1), filtered(2), sampler(3)]);
+        // `bloom.wgsl`: the parameters, the scene, the half-size target read, its sampler, and
+        // the wide halo (`composite`).
+        let bloom_layout = layout(
+            "bloom",
+            &[uniform(0), texels(1), filtered(2), sampler(3), filtered(4)],
+        );
 
         let module = |label: &str, source: String| {
             device.create_shader_module(wgpu::ShaderModuleDescriptor {
