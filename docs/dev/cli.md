@@ -28,11 +28,15 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   after 60 frames, retried once after 600 if the capture is a single flat color, which still
   fails: #669.
 - **Web build**, `cargo xtask web`: writes `target/web/`, without the test world (CLAUDE.md
-  "Releases, web build, logs").
+  "Releases, web build, logs"), and prints the module's size (as built, after `wasm-opt`,
+  gzipped). `cargo xtask web --canary` builds the canary's the same way (package
+  `ascmearc-canary`: the client on the engine's web host, no Bevy; #2227) into
+  `target/canary-web/`: the same page, profile, font subset, `wasm-opt`, and checks
+  (docs/dev/client.md "The crates and the canary").
 - **Release configuration**, `cargo build -p ascmearc -p ascmearc-cli`: the plain build, no
   `showcase` feature, the test world left out, as in a release; `cargo test -p ascmearc-assets
   --test release_content` checks it; CI's `release-config` job; docs/dev/campaign.md.
-- **Web smoke test**, `cargo xtask web-smoke [--lang CODE] <chrome>`: serves `target/web` (the script itself, `node:http`), drives headless
+- **Web smoke test**, `cargo xtask web-smoke [--canary] [--lang CODE] <chrome>`: serves `target/web` (the script itself, `node:http`), drives headless
   Chromium through character creation by its signals, not a count of keys (#2234): Enter (every
   step's choice is preselected; the talents Random, the name empty: a random one) until the new
   character's save `ascmearc/saves/<id>.sav` appears in localStorage (written as the run starts),
@@ -53,7 +57,9 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   is shown in Finnish: read the screenshot for English left over and for letters drawn as `?`
   (the web build's font is the subset, docs/dev/rendering.md "The font"). The server, Chromium's
   start and end, and the CDP connection are `xtask/web-driver.mjs`, which the engine's check
-  below shares.
+  below shares. With `--canary` (first) the same script plays `target/canary-web` and writes
+  `target/xtask/canary-web-smoke.png` and `.log`; CI's `web-smoke` job builds and plays that
+  too, last.
 - **The engine's web host**, `cargo xtask engine-web` (#2227; docs/dev/client.md "The engine's
   web host"): builds the engine's `web-host` example (a stand-in client on the engine's host,
   no game) for wasm32 as the web build is built (the `web` profile, the `wasm-bindgen` CLI of
@@ -157,8 +163,8 @@ engine in place of Bevy: the same flags, saves, settings, and logs, so everythin
 section holds for it (`cargo dev-canary ARGS` is `cargo run -p ascmearc-canary --features
 showcase -- ARGS`). `--capture` runs it with no window; anything else opens one, so scripts
 and agents give it `--capture` always. Not for it: `ASCMEARC_UNPACED` (its captures are never
-paced) and `ASCMEARC_RECORD_FRAMES`; it has no web build. `docs/dev/client.md` "The crates
-and the canary".
+paced) and `ASCMEARC_RECORD_FRAMES`. Its web build is `cargo xtask web --canary` (above).
+`docs/dev/client.md` "The crates and the canary".
 
 ### Scenarios: `--scenario NAME`
 

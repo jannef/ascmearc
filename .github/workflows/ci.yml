@@ -167,7 +167,7 @@ jobs:
       - name: Install pinned toolchain
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
-      - run: cargo check --package ascmearc --package ascmearc-core --target wasm32-unknown-unknown --locked
+      - run: cargo check --package ascmearc --package ascmearc-core --package ascmearc-canary --target wasm32-unknown-unknown --locked
 
   # The release configuration (the plain build: the `showcase` feature is off by default, so no
   # test world; docs/dev/campaign.md): it builds (the `wasm32 check` job checks it for the web),
@@ -242,7 +242,9 @@ jobs:
   # one command `cargo xtask web-smoke` runs (the script serves the build), without building xtask.
   # Then the engine's web host (#2227; docs/dev/cli.md "The engine's web host"), whatever the
   # game's run did: `cargo xtask engine-web` builds its example, and `xtask/engine-web-smoke.mjs`
-  # drives it as `cargo xtask engine-web-smoke` does.
+  # drives it as `cargo xtask engine-web-smoke` does. Then the canary's web build (the game on
+  # that host, no Bevy; docs/dev/client.md "The crates and the canary"): `cargo xtask web
+  # --canary` builds it, and the game's own script plays it as it played the Bevy build.
   web-smoke:
     name: Web smoke test (headless Chromium)
     needs: web
@@ -296,6 +298,16 @@ jobs:
           mkdir -p target/xtask
           node xtask/engine-web-smoke.mjs "$(command -v google-chrome)" target/engine-web \
             target/xtask/engine-web-smoke.png "$RUNNER_TEMP/engine-web-smoke-profile" 2>&1 | tee target/xtask/engine-web-smoke-output.txt
+          exit "${PIPESTATUS[0]}"
+      - name: Build the canary's web build
+        if: ${{ !cancelled() }}
+        run: cargo xtask web --canary
+      - name: Play the canary's web build
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p target/xtask
+          node xtask/web-smoke.mjs "$(command -v google-chrome)" target/canary-web \
+            target/xtask/canary-web-smoke.png "$RUNNER_TEMP/canary-web-smoke-profile" 2>&1 | tee target/xtask/canary-web-smoke-output.txt
           exit "${PIPESTATUS[0]}"
       - uses: actions/upload-artifact@v4
         if: always()
