@@ -35,13 +35,13 @@ pub(super) struct Burning {
 
 /// Draws the flames of the burning cells in sight.
 pub(super) fn emit(
-    game: Res<Tracked<Game>>,
-    grid: Res<MapGrid>,
-    visual: Res<VisualTime>,
-    effects: Res<Effects>,
-    settings: Res<Tracked<Settings>>,
-    mut free: ResMut<FreeGlyphs>,
-    mut burning: Local<Burning>,
+    game: &Tracked<Game>,
+    grid: &MapGrid,
+    visual: &VisualTime,
+    effects: &Effects,
+    settings: &Tracked<Settings>,
+    free: &mut FreeGlyphs,
+    burning: &mut Burning,
 ) {
     let view = game.world.perception();
     let content = view.content();

@@ -30,14 +30,14 @@ use ascmearc_core::world::ActorId;
 use bevy::prelude::*;
 
 pub(super) fn emit(
-    game: Res<Tracked<Game>>,
-    grid: Res<MapGrid>,
-    motion: Res<Motion>,
-    visual: Res<VisualTime>,
-    effects: Res<Effects>,
-    settings: Res<Tracked<Settings>>,
-    light: Res<VisualLight>,
-    mut free: ResMut<FreeGlyphs>,
+    game: &Tracked<Game>,
+    grid: &MapGrid,
+    motion: &Motion,
+    visual: &VisualTime,
+    effects: &Effects,
+    settings: &Tracked<Settings>,
+    light: &VisualLight,
+    free: &mut FreeGlyphs,
 ) {
     let view = game.world.perception();
     let content = view.content();
@@ -48,18 +48,18 @@ pub(super) fn emit(
     for &(p, terrain) in &grid.free_terrain {
         let def = content.terrain(terrain);
         let frame = def.anim.as_ref().map_or(AnimFrame::STILL, |a| {
-            through_palette(anim::evaluate(a, time, anim::cell_phase(p)), &settings)
+            through_palette(anim::evaluate(a, time, anim::cell_phase(p)), settings)
         });
         let at = Vec2::new(p.x as f32, p.y as f32);
-        let mut g = glyph(&grid, at, def.glyph, palette(def.fg), frame);
-        g.color = lit(g.color, &light, at, at, TERRAIN_FLOOR);
-        free.push(glow(g, def.glow, &effects));
+        let mut g = glyph(grid, at, def.glyph, palette(def.fg), frame);
+        g.color = lit(g.color, light, at, at, TERRAIN_FLOOR);
+        free.push(glow(g, def.glow, effects));
     }
     for actor in view.actors() {
         let def = content.creature(actor.creature);
         let frame = match &def.anim {
             Some(a) if effects.glyph_animation => {
-                through_palette(anim::evaluate(a, time, creature_phase(actor.id)), &settings)
+                through_palette(anim::evaluate(a, time, creature_phase(actor.id)), settings)
             }
             _ => AnimFrame::STILL,
         };
@@ -78,15 +78,15 @@ pub(super) fn emit(
         };
         // The ally mark, under the glyph and sliding with it, lit as it is.
         if actor.ally {
-            let mut mark = ally_mark(&grid, at, palette(ALLY_MARK));
-            mark.color = lit(mark.color, &light, at, home, ACTOR_FLOOR);
+            let mut mark = ally_mark(grid, at, palette(ALLY_MARK));
+            mark.color = lit(mark.color, light, at, home, ACTOR_FLOOR);
             free.push(mark);
         }
-        let mut g = glyph(&grid, at, actor.glyph(content), colour(fg), frame);
+        let mut g = glyph(grid, at, actor.glyph(content), colour(fg), frame);
         // Each band is lit and glows as the glyph does: they share its light.
         let finish = |color| {
-            let color = lit(color, &light, at, home, ACTOR_FLOOR);
-            glow(FreeGlyph { color, ..g }, def.glow, &effects).color
+            let color = lit(color, light, at, home, ACTOR_FLOOR);
+            glow(FreeGlyph { color, ..g }, def.glow, effects).color
         };
         if colours.len() < 2 {
             g.color = finish(g.color);
@@ -99,7 +99,7 @@ pub(super) fn emit(
             ..Bands::NONE
         };
         for (band, &c) in bands.more.iter_mut().zip(&colours[1..]) {
-            *band = finish(glyph(&grid, at, ' ', colour(c), frame).color);
+            *band = finish(glyph(grid, at, ' ', colour(c), frame).color);
         }
         g.color = finish(g.color);
         free.push_banded(g, bands);

@@ -62,7 +62,7 @@ pub struct GlowInstance {
 }
 
 /// The glows to draw this frame, and where they may appear.
-#[derive(Resource, Debug, Default)]
+#[derive(Debug, Default)]
 pub struct Glows {
     instances: Vec<GlowInstance>,
     /// Framebuffer rectangle outside of which nothing is drawn (the map viewport).
@@ -93,12 +93,12 @@ impl Glows {
     }
 }
 
-pub struct GlowPlugin;
-
-impl Plugin for GlowPlugin {
-    fn build(&self, app: &mut App) {
-        app.init_resource::<Glows>().init_resource::<GlyphGlow>();
-    }
+/// What [`compose`] remembers of what it sent: the glows and their key (the cell height and
+/// the time), and the revision of the consoles' atlas it was sent at.
+#[derive(Debug, Default)]
+pub struct Sent {
+    quads: Option<(Vec<GlowInstance>, [u32; 2])>,
+    built: u32,
 }
 
 /// A glyph's slot in the [`GlyphGlow`] atlas (`None`: no glow, [`NO_GLYPH`]) and its seed's low
@@ -126,22 +126,23 @@ fn glyphs_wanted(glows: &[GlowInstance], glow: &GlyphGlow) -> Option<Vec<char>> 
 /// glows changed, and the glyph atlas when it was made again (a new glyph glows, or the cell
 /// height changed), or all of it when the host asked again (`resend`) or the consoles' atlas was
 /// rebuilt (#2237: the glowing glyphs are of the same font and content, so nothing made of them
-/// is older than it). A step of `Client::frame`, after the frame's systems have pushed their
+/// is older than it). A step of `Client::frame`, after the map's presentation has pushed its
 /// glows.
 pub(crate) fn compose(
-    In(resend): In<bool>,
-    glows: Res<Glows>,
-    (mut glow, font): (ResMut<GlyphGlow>, Res<super::atlas::Font>),
-    atlas: Res<super::atlas::GlyphAtlas>,
-    mut sent: Local<Option<(Vec<GlowInstance>, [u32; 2])>>,
-    mut built: Local<u32>,
+    resend: bool,
+    glows: &Glows,
+    glow: &mut GlyphGlow,
+    font: &super::atlas::Font,
+    atlas: &super::atlas::GlyphAtlas,
+    sent: &mut Sent,
 ) -> frontend::Glow {
-    let rebuilt = std::mem::replace(&mut *built, atlas.revision()) != atlas.revision();
+    let Sent { quads: sent, built } = sent;
+    let rebuilt = std::mem::replace(built, atlas.revision()) != atlas.revision();
     let resend = resend || rebuilt;
     let (h, px) = (glows.cell_height, glows.glyph_px);
     if h > 0.0 && px > 0.0 {
         let remake = resend || (h, px) != (glow.cell_height, glow.px);
-        let wanted = glyphs_wanted(&glows.instances, &glow);
+        let wanted = glyphs_wanted(&glows.instances, glow);
         if let Some(chars) = wanted.or_else(|| remake.then(|| glow.chars.clone())) {
             *glow = GlyphGlow::new(&font.0, chars, px, h);
         }
@@ -224,6 +225,7 @@ fn glow_vertices(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::render::atlas::{Font, GlyphAtlas};
 
     #[test]
     fn shader_constants_match() {
@@ -314,12 +316,29 @@ mod tests {
         assert!(d.min(1.0 - d) > 0.1, "an actor's two glints out of step");
     }
 
-    /// A world with the layer's resources: a 22 px cell, an 18 px font, one glowing `k`.
-    fn world() -> World {
-        let mut world = World::new();
-        world.insert_resource(crate::render::atlas::Font::load().unwrap());
-        world.init_resource::<crate::render::atlas::GlyphAtlas>();
-        world.init_resource::<GlyphGlow>();
+    /// The layer's state, as the client holds it.
+    struct Layer {
+        glows: Glows,
+        glow: GlyphGlow,
+        font: Font,
+        atlas: GlyphAtlas,
+        sent: Sent,
+    }
+
+    impl Layer {
+        fn new(glows: Glows) -> Self {
+            Self {
+                glows,
+                glow: GlyphGlow::default(),
+                font: Font::load().unwrap(),
+                atlas: GlyphAtlas::default(),
+                sent: Sent::default(),
+            }
+        }
+    }
+
+    /// A 22 px cell, an 18 px font, one glowing `k`.
+    fn world() -> Layer {
         let mut glows = Glows {
             cell_height: 22.0,
             glyph_px: 18.0,
@@ -329,23 +348,25 @@ mod tests {
             glyph: Some('k'),
             ..at(Vec2::new(50.0, 50.0))
         });
-        world.insert_resource(glows);
-        world
+        Layer::new(glows)
     }
 
-    fn packed(world: &mut World, resend: bool) -> frontend::Glow {
-        world.run_system_cached_with(compose, resend).unwrap()
+    fn packed(l: &mut Layer, resend: bool) -> frontend::Glow {
+        compose(
+            resend,
+            &l.glows,
+            &mut l.glow,
+            &l.font,
+            &l.atlas,
+            &mut l.sent,
+        )
     }
 
     // The glyph atlas is made when there is a cell height to make it for, never before, and
     // again only for a new glyph or a new size.
     #[test]
     fn the_glow_atlas_crosses_when_it_was_made() {
-        let mut world = World::new();
-        world.insert_resource(crate::render::atlas::Font::load().unwrap());
-        world.init_resource::<crate::render::atlas::GlyphAtlas>();
-        world.init_resource::<GlyphGlow>();
-        world.init_resource::<Glows>();
+        let mut world = Layer::new(Glows::default());
         let before = packed(&mut world, false);
         assert_eq!(before.atlas, None, "no map yet: nothing rasterized");
         assert_eq!(before.vertices, Some(Vec::new()));
@@ -357,7 +378,7 @@ mod tests {
         assert!(slot > 22 * glyph_glow::SUPERSAMPLE);
         assert_eq!(glow.size, [glyph_glow::COLUMNS * slot, slot]);
         assert_eq!(glow.pixels.len() as u32, glow.size[0] * glow.size[1] * 4);
-        assert_eq!(world.resource::<GlyphGlow>().chars, ['@', 'k']);
+        assert_eq!(world.glow.chars, ['@', 'k']);
         let v = first.vertices.expect("the glow's quad");
         assert_eq!(v[0].glyph[0] as u32, 1 << 16, "`k` is in the second slot");
 
@@ -365,7 +386,7 @@ mod tests {
         assert_eq!((idle.atlas, idle.vertices), (None, None));
         assert_eq!(idle.params, first.params);
 
-        world.resource_mut::<Glows>().cell_height = 44.0;
+        world.glows.cell_height = 44.0;
         let resized = packed(&mut world, false);
         assert!(resized.atlas.is_some() && resized.vertices.is_some());
         assert!(resized.params.glyph_slot > slot);
@@ -378,9 +399,7 @@ mod tests {
         let first = packed(&mut world, false);
         assert_eq!(packed(&mut world, false).atlas, None);
 
-        let font = crate::render::atlas::Font::load().unwrap();
-        let mut atlas = world.resource_mut::<crate::render::atlas::GlyphAtlas>();
-        atlas.rebuild(&font.0, 18.0, &[' ', '@']);
+        (world.atlas).rebuild(&world.font.0, 18.0, &[' ', '@']);
         let again = packed(&mut world, false);
         assert!(again.atlas.is_some() && again.atlas == first.atlas);
         assert!(again.vertices.is_some() && again.vertices == first.vertices);

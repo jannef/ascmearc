@@ -64,6 +64,7 @@ mod new_run_screen;
 mod object_screen;
 mod paged_list;
 pub(crate) mod parting;
+pub(crate) mod presentation;
 mod profession_screen;
 mod quest_screen;
 mod rain;
@@ -105,7 +106,7 @@ use crate::input::{Bindings, InputMode, KeyCommand};
 use crate::render::anim::{AnimTable, TerrainAnim};
 use crate::render::console::{Cell, Console};
 use crate::render::grid::MapGrid;
-use crate::render::{ConsoleLayout, Effects, VisualTime, lighting, shadows};
+use crate::render::{ConsoleLayout, Effects, VisualTime};
 use crate::settings::{Clock, Settings};
 use ascmearc_core::Pos;
 use ascmearc_core::ability::Ability;
@@ -163,45 +164,9 @@ pub struct UiPlugin;
 
 impl Plugin for UiPlugin {
     fn build(&self, app: &mut App) {
-        app.init_resource::<Motion>()
-            .init_resource::<Missiles>()
-            .init_resource::<Spells>()
-            .init_resource::<effects::Bursts>()
-            .init_resource::<sounds::SoundMarkers>()
-            // The presentation, after the client has applied the frame's actions and the
-            // screens have followed the run (`Client::follow`).
-            .add_systems(
-                crate::client::ClientFrame,
-                (
-                    (
-                        (
-                            motion::track,
-                            effects::track,
-                            missiles::track,
-                            spells::track,
-                            sounds::track,
-                        ),
-                        draw_map_layer,
-                        (missiles::lights, spells::lights),
-                        shadows::update,
-                        lighting::update,
-                        (spell_glow::emit, altar_halo::emit).chain(),
-                        effects::emit,
-                        rain::emit,
-                        sounds::emit,
-                        sensed::emit,
-                        glyphs::emit,
-                        (missiles::emit, target::emit_path),
-                        // Burning terrain's standing flames (`flames.rs`), under the spells.
-                        flames::emit,
-                        // Spell effects are light themselves: on top of everything on the map.
-                        spells::emit,
-                    )
-                        .chain()
-                        .run_if(resource_exists::<Tracked<Game>>),
-                    draw.after(draw_map_layer),
-                ),
-            );
+        // The UI's draw, after the client has shown the run on the map
+        // (`presentation::MapPresentation::present`).
+        app.add_systems(crate::client::ClientFrame, draw);
     }
 }
 
@@ -332,22 +297,24 @@ struct MapKey {
     path: Vec<Pos>,
 }
 
-/// Places the map grid under the camera and redraws it when the view changed.
+/// Places the map grid under the camera and redraws it when the view changed, or the layout,
+/// the animation table, or the effect switches did (`others_changed`, in that order).
 fn draw_map_layer(
-    game: Res<Tracked<Game>>,
-    console: Res<Console>,
-    layout: Res<ConsoleLayout>,
-    motion: Res<Motion>,
-    missiles: Res<Missiles>,
-    spells: Res<Spells>,
-    mode: Res<Tracked<InputMode>>,
-    visual: Res<VisualTime>,
-    anims: Res<AnimTable>,
-    overlays: Res<Tracked<DevOverlays>>,
-    effects: Res<Effects>,
-    mut grid: ResMut<MapGrid>,
-    mut drawn: Local<Option<MapKey>>,
-    mut watch: Local<[Seen; 2]>,
+    game: &Tracked<Game>,
+    console: &Console,
+    layout: &ConsoleLayout,
+    motion: &Motion,
+    missiles: &Missiles,
+    spells: &Spells,
+    mode: &Tracked<InputMode>,
+    visual: &VisualTime,
+    anims: &AnimTable,
+    overlays: &Tracked<DevOverlays>,
+    effects: &Effects,
+    grid: &mut MapGrid,
+    drawn: &mut Option<MapKey>,
+    others_changed: (bool, bool, bool),
+    watch: &mut [Seen; 2],
 ) {
     let run_changed = watch[0].changed(game.revision());
     let overlays_changed = watch[1].changed(overlays.revision());
@@ -381,22 +348,20 @@ fn draw_map_layer(
         arriving: missiles.arriving(visual.seconds),
         path: target::path_cells(&view, **mode),
     };
-    let changed = run_changed
-        || anims.is_changed()
-        || layout.is_changed()
-        || overlays_changed
-        || effects.is_changed();
+    let (layout_changed, anims_changed, effects_changed) = others_changed;
+    let changed =
+        run_changed || anims_changed || layout_changed || overlays_changed || effects_changed;
     if !changed && drawn.as_ref() == Some(&key) {
         return;
     }
     // One margin cell right and below, so a sub-cell offset never shows a gap.
     grid.console.resize(area.w as u32 + 1, area.h as u32 + 1);
     grid.console.clear();
-    draw_map(&mut grid, &view, &anims, &key, effects.blood);
+    draw_map(grid, &view, anims, &key, effects.blood);
     if effects.glow || effects.distortion {
-        effects::draw_cell_fx(&mut grid, &view, &key.arriving);
+        effects::draw_cell_fx(grid, &view, &key.arriving);
     }
-    dev::draw_map_overlays(&mut grid, &game.world, **overlays);
+    dev::draw_map_overlays(grid, &game.world, **overlays);
     *drawn = Some(key);
 }
 

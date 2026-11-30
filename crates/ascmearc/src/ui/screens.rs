@@ -49,7 +49,6 @@ use super::menu::{MainMenu, Press, quit_dialog};
 use super::messages_screen::MessagesScreen;
 use super::modal::{Keys, ModalScreen, Show};
 use super::mods_screen::ModsScreen;
-use super::motion::Motion;
 use super::name_screen::NameScreen;
 use super::new_run_screen::{self, NewRunScreen};
 use super::object_screen::{IdentifyBy, ObjectList, ObjectScreen};
@@ -72,7 +71,6 @@ use crate::game::{Game, GameContent, PlayerAction};
 use crate::graveyard::{self, GraveyardStore};
 use crate::input::{Bindings, InputMode, dev_keys};
 use crate::render::console::Console;
-use crate::render::grid::MapGrid;
 use crate::save::{Resume, SaveCommand, SaveStore, SavedCharacter};
 use crate::settings::keymap::KeymapFile;
 use crate::settings::{Settings, SettingsStore};
@@ -83,7 +81,6 @@ use ascmearc_core::content::{Content, RecipeId, SlotId};
 use ascmearc_core::perception::PerceptionView;
 use ascmearc_core::skills::SkillId;
 use ascmearc_core::world::Conversation;
-use bevy::prelude::{Rect, World};
 use clap::ValueEnum;
 use std::sync::Arc;
 
@@ -1157,20 +1154,11 @@ pub(crate) fn on_run_start(screens: &mut Screens, watch: &mut Seen) {
 pub struct Chosen {
     /// Quit from the main menu: the process ends (`Frame::quit`).
     pub quit: bool,
-    /// The run was left: nothing of it stays, on screen ([`leave_run`]) or in the client.
+    /// The run was left: nothing of it stays, on screen (`MapPresentation::leave_run`) or in
+    /// the client.
     pub left: bool,
     /// The run to play from here on: one started or resumed.
     pub run: Option<Game>,
-}
-
-/// Ends the run on screen, in the presentation that is still the legacy world's: nothing of it
-/// stays (the map, motion). The prompt went with the choice, and the run goes with the client.
-pub(crate) fn leave_run(legacy: &mut World) {
-    let mut grid = legacy.resource_mut::<MapGrid>();
-    grid.console.clear();
-    grid.free_terrain.clear();
-    grid.clip = Rect::default();
-    legacy.insert_resource(Motion::default());
 }
 
 /// When the run has ended in death: that character's save is deleted (permadeath), and no other

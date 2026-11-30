@@ -11,7 +11,7 @@ use super::{camera_origin, map_area};
 use crate::client::watch::{Seen, Tracked};
 use crate::game::Game;
 use crate::render::console::Console;
-use crate::render::{ConsoleLayout, Effects, VisualTime};
+use crate::render::{Effects, VisualTime};
 use ascmearc_core::world::ActorId;
 use ascmearc_core::{AttackKind, Event, Pos};
 use bevy::prelude::*;
@@ -193,7 +193,7 @@ fn slides(events: &[Event], now: f32, standing: impl Fn(ActorId) -> Option<Pos>)
 }
 
 /// Running motion: creature slides and lunges, and the camera.
-#[derive(Resource, Debug, Default)]
+#[derive(Debug, Default)]
 pub struct Motion {
     slides: Vec<Slide>,
     lunges: Vec<Lunge>,
@@ -274,21 +274,22 @@ pub fn camera_split(camera: Vec2, cell: Vec2) -> (IVec2, Vec2) {
     (base, offset)
 }
 
-/// Starts motion for a new turn, completes it on new input, and keeps the camera on target.
+/// Starts motion for a new turn, completes it on new input, and keeps the camera on target
+/// (at once when the console was laid out anew, `layout_changed`).
 pub(super) fn track(
-    game: Res<Tracked<Game>>,
-    console: Res<Console>,
-    layout: Res<ConsoleLayout>,
-    visual: Res<VisualTime>,
-    effects: Res<Effects>,
-    mut motion: ResMut<Motion>,
-    mut watch: Local<Seen>,
+    game: &Tracked<Game>,
+    console: &Console,
+    visual: &VisualTime,
+    effects: &Effects,
+    motion: &mut Motion,
+    layout_changed: bool,
+    watch: &mut Seen,
 ) {
     let run_changed = watch.changed(game.revision());
     let now = visual.seconds;
     let animate = effects.motion && !visual.frozen;
     let view = game.world.perception();
-    let mut snap = !animate || layout.is_changed();
+    let mut snap = !animate || layout_changed;
     if run_changed {
         // New input (or anything else that changed the game) completes running motion.
         motion.complete();

@@ -35,7 +35,7 @@ const RIPPLE_GROWTH: f32 = 0.9;
 const FROZEN_RIPPLE_AGE: f32 = 0.3;
 
 /// When the current turn's sounds arrived.
-#[derive(Resource, Debug, Default)]
+#[derive(Debug, Default)]
 pub struct SoundMarkers {
     turn: Option<u64>,
     start: f32,
@@ -61,10 +61,10 @@ fn ripple(age: f32) -> Option<(f32, f32)> {
 
 /// Notes when a new turn's sounds arrive.
 pub(super) fn track(
-    game: Res<Tracked<Game>>,
-    visual: Res<VisualTime>,
-    mut markers: ResMut<SoundMarkers>,
-    mut watch: Local<Seen>,
+    game: &Tracked<Game>,
+    visual: &VisualTime,
+    markers: &mut SoundMarkers,
+    watch: &mut Seen,
 ) {
     let run_changed = watch.changed(game.revision());
     if !run_changed {
@@ -78,13 +78,13 @@ pub(super) fn track(
 
 /// Puts this frame's sound markers on the free-glyph layer (above particles, below creatures).
 pub(super) fn emit(
-    game: Res<Tracked<Game>>,
-    grid: Res<MapGrid>,
-    visual: Res<VisualTime>,
-    effects: Res<Effects>,
-    settings: Res<Tracked<Settings>>,
-    markers: Res<SoundMarkers>,
-    mut free: ResMut<FreeGlyphs>,
+    game: &Tracked<Game>,
+    grid: &MapGrid,
+    visual: &VisualTime,
+    effects: &Effects,
+    settings: &Tracked<Settings>,
+    markers: &SoundMarkers,
+    free: &mut FreeGlyphs,
 ) {
     let view = game.world.perception();
     let age = if visual.frozen {
@@ -95,7 +95,7 @@ pub(super) fn emit(
     let color = settings.palette.apply(COLOR, Role::Fg);
     let thrown = thrown_voices(&game.last_outcome.events);
     for sound in view.sounds().iter().chain(&thrown) {
-        let (still, ring) = marker(&grid, sound, color, effects.glyph_animation.then_some(age));
+        let (still, ring) = marker(grid, sound, color, effects.glyph_animation.then_some(age));
         free.push(still);
         if let Some(ring) = ring {
             free.push(ring);

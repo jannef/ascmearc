@@ -138,7 +138,7 @@ fn particle_life(def: &EffectDef, on: ParticleTrigger) -> f32 {
 }
 
 /// The effects of the last perceived spell events, playing or just over.
-#[derive(Resource, Debug, Default)]
+#[derive(Debug, Default)]
 pub struct Spells {
     casts: Vec<Cast>,
     /// The game's applied-action count whose outcome was read last.
@@ -309,11 +309,11 @@ impl Spells {
 /// Reads the spell events of each new outcome (once, even one that took no turn: the dev
 /// action), and drops effects that are over; a level change ends them all.
 pub(super) fn track(
-    game: Res<Tracked<Game>>,
-    visual: Res<VisualTime>,
-    effects: Res<Effects>,
-    mut spells: ResMut<Spells>,
-    mut watch: Local<[Seen; 2]>,
+    game: &Tracked<Game>,
+    visual: &VisualTime,
+    effects: &Effects,
+    spells: &mut Spells,
+    watch: &mut [Seen; 2],
 ) {
     let new_run = watch[0].changed(game.made());
     let run_changed = watch[1].changed(game.revision());
@@ -344,11 +344,11 @@ pub(super) fn track(
 
 /// This frame's light of the playing effects and their darkening, for the visual lighting.
 pub(super) fn lights(
-    game: Res<Tracked<Game>>,
-    visual: Res<VisualTime>,
-    effects: Res<Effects>,
-    spells: Res<Spells>,
-    mut out: ResMut<SpellLights>,
+    game: &Tracked<Game>,
+    visual: &VisualTime,
+    effects: &Effects,
+    spells: &Spells,
+    out: &mut SpellLights,
 ) {
     let now = spells.lights(game.world.content(), visual.seconds, effects.screen_fades);
     if *out != now {
@@ -359,15 +359,15 @@ pub(super) fn lights(
 /// Draws the playing effects on top of everything else on the map: their glyphs, light
 /// themselves, and their particles.
 pub(super) fn emit(
-    game: Res<Tracked<Game>>,
-    grid: Res<MapGrid>,
-    visual: Res<VisualTime>,
-    effects: Res<Effects>,
-    settings: Res<Tracked<Settings>>,
-    light: Res<VisualLight>,
-    spells: Res<Spells>,
-    mut free: ResMut<FreeGlyphs>,
-    mut scratch: Local<Vec<Particle>>,
+    game: &Tracked<Game>,
+    grid: &MapGrid,
+    visual: &VisualTime,
+    effects: &Effects,
+    settings: &Tracked<Settings>,
+    light: &VisualLight,
+    spells: &Spells,
+    free: &mut FreeGlyphs,
+    scratch: &mut Vec<Particle>,
 ) {
     if spells.casts.is_empty() {
         return;
@@ -415,7 +415,7 @@ pub(super) fn emit(
                     let color = if p.emissive {
                         p.color
                     } else {
-                        glyphs::lit(p.color, &light, p.pos, cell(home), TERRAIN_FLOOR)
+                        glyphs::lit(p.color, light, p.pos, cell(home), TERRAIN_FLOOR)
                     };
                     put(p.pos, p.ch, color, p.scale, 0.0);
                 }

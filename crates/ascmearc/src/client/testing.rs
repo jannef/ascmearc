@@ -13,6 +13,7 @@ use crate::graveyard::GraveyardStore;
 use crate::input::{Bindings, FrameInput, Held, InputMode};
 use crate::save::{SaveCommand, SaveStore, Saving};
 use crate::settings::{Persisted, Settings, SettingsStore};
+use crate::ui::presentation::MapPresentation;
 use crate::ui::{LastTarget, ScreenStack};
 use ascmearc_core::content::Content;
 use bevy::prelude::World;
@@ -47,6 +48,7 @@ impl Client {
             overlays: Lent::default(),
             screens: Lent::default(),
             follow: steps::Follow::default(),
+            map: MapPresentation::default(),
             actions: Queue::default(),
             save_commands: Queue::default(),
             choices: Queue::default(),

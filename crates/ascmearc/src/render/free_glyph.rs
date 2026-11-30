@@ -11,14 +11,6 @@ use super::atlas::{self, GlyphAtlas};
 use crate::frontend::{self, GLYPH_CRISP, GLYPH_SKY, GlyphVertex};
 use bevy::prelude::*;
 
-pub struct FreeGlyphPlugin;
-
-impl Plugin for FreeGlyphPlugin {
-    fn build(&self, app: &mut App) {
-        app.init_resource::<FreeGlyphs>();
-    }
-}
-
 /// One glyph on the free-glyph layer.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct FreeGlyph {
@@ -82,7 +74,7 @@ pub struct SkyMask {
 }
 
 /// The glyphs to draw this frame, in order, and where they may appear.
-#[derive(Resource, Debug, Default)]
+#[derive(Debug, Default)]
 pub struct FreeGlyphs {
     /// Each glyph with its bands and whether it is drawn only under the sky.
     glyphs: Vec<(FreeGlyph, Bands, bool)>,
@@ -114,7 +106,7 @@ impl FreeGlyphs {
 }
 
 /// What [`compose`] last put in a frame, so the next carries only what differs.
-#[derive(Default)]
+#[derive(Debug, Default)]
 pub(crate) struct Sent {
     /// The glyphs of the last quads, and the atlas they were made for (its revision: the
     /// quads name its slots and are as large as its cell).
@@ -126,12 +118,12 @@ pub(crate) struct Sent {
 /// Packs the layer for the frame (`Frame::glyphs`): the shader parameters, and the quads and
 /// the sky mask when they changed, or all of it when the host asked again (`resend`). The
 /// quads cross again when the atlas was rebuilt too, whatever its cell size: they name its
-/// slots (#2237). A step of `Client::frame`, after the frame's systems have pushed their glyphs.
+/// slots (#2237). A step of `Client::frame`, after the map's presentation has pushed its glyphs.
 pub(crate) fn compose(
-    In(resend): In<bool>,
-    free: Res<FreeGlyphs>,
-    atlas: Res<GlyphAtlas>,
-    mut sent: Local<Sent>,
+    resend: bool,
+    free: &FreeGlyphs,
+    atlas: &GlyphAtlas,
+    sent: &mut Sent,
 ) -> frontend::FreeGlyphs {
     let params = frontend::FreeGlyphParams {
         clip_min: free.clip.min.to_array(),
@@ -309,18 +301,23 @@ mod tests {
         assert_eq!(v[4].bands[1], LinearRgba::BLUE.to_f32_array());
     }
 
-    /// A world with the layer's resources, and one glyph pushed.
-    fn world() -> World {
-        let mut world = World::new();
-        world.init_resource::<GlyphAtlas>();
-        let mut free = FreeGlyphs::default();
-        free.push(glyph(Vec2::ZERO, 1.0));
-        world.insert_resource(free);
-        world
+    /// The layer's state, as the client holds it.
+    #[derive(Default)]
+    struct Layer {
+        free: FreeGlyphs,
+        atlas: GlyphAtlas,
+        sent: Sent,
     }
 
-    fn packed(world: &mut World, resend: bool) -> frontend::FreeGlyphs {
-        world.run_system_cached_with(compose, resend).unwrap()
+    /// The layer with one glyph pushed.
+    fn world() -> Layer {
+        let mut layer = Layer::default();
+        layer.free.push(glyph(Vec2::ZERO, 1.0));
+        layer
+    }
+
+    fn packed(layer: &mut Layer, resend: bool) -> frontend::FreeGlyphs {
+        compose(resend, &layer.free, &layer.atlas, &mut layer.sent)
     }
 
     #[test]
@@ -333,7 +330,7 @@ mod tests {
         let idle = packed(&mut world, false);
         assert_eq!((idle.vertices, idle.sky), (None, None));
 
-        let mut free = world.resource_mut::<FreeGlyphs>();
+        let free = &mut world.free;
         free.sky.size = UVec2::new(2, 1);
         free.sky.open = vec![true, false];
         free.glyphs.clear();
@@ -349,12 +346,9 @@ mod tests {
     fn the_quads_cross_again_when_the_atlas_was_rebuilt() {
         let font = atlas::Font::load().unwrap();
         let mut world = world();
-        let build = |world: &mut World, chars: &[char]| {
-            world
-                .resource_mut::<GlyphAtlas>()
-                .rebuild(&font.0, 18.0, chars);
-            let atlas = world.resource::<GlyphAtlas>();
-            (atlas.cell, atlas.glyph('@'))
+        let build = |world: &mut Layer, chars: &[char]| {
+            world.atlas.rebuild(&font.0, 18.0, chars);
+            (world.atlas.cell, world.atlas.glyph('@'))
         };
         let (cell, slot) = build(&mut world, &[' ', '@']);
         let first = packed(&mut world, false).vertices.expect("the first quads");
