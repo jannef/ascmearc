@@ -98,6 +98,11 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
 - **Golden screenshots**, `cargo xtask golden`: compare, authoritative on Linux only; `--local`
   captures to `target/xtask/golden/*.local.png`, no compare; `--update` rewrites references
   (CLAUDE.md "Golden screenshots").
+- **Engine parity**, `cargo xtask parity [NAME...]` (`xtask/src/parity.rs`, #2227): captures
+  every golden entry (or the ones named) with the Bevy host while recording the frames it was
+  given, draws the recording with the engine's renderer, and prints how the two pictures
+  differ; the pictures go to `target/xtask/parity/` (`NAME.bevy.png`, `NAME.engine.png`,
+  `NAME.diff.png`). A report, not a check; no window; `docs/dev/client.md` "The parity tool".
 - **Frame-time benchmark**, `cargo xtask bench-frames [WxH]`: release, offscreen; the hub, again
   with the Flicker switch off (`steady`), the vast level, and fifty glowing actors with the spell glow
   on and off (`glow`, `g-off`), `xtask/src/bench_glow.rs`; method and results in `docs/perf.md`.

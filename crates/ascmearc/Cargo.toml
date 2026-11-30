@@ -53,5 +53,9 @@ showcase = ["ascmearc-assets/showcase"]
 # font: about 3.1 MB less. `cargo xtask web` turns it on (docs/dev/rendering.md, "The font").
 font-subset = ["ascmearc-assets/font-subset"]
 
+# Dev only: the Bevy host records the frames it is given when `ASCMEARC_RECORD_FRAMES` names a
+# file, for `cargo xtask parity` (docs/dev/client.md, "The parity tool").
+record-frames = ["ascmearc-engine/record"]
+
 [lints]
 workspace = true

@@ -445,11 +445,12 @@ mod tests {
     /// shows: the pull toward the background stays well short of the background itself.
     #[test]
     fn shader_constants_match() {
-        let src = include_str!("../host/console.wesl");
-        let max = crate::render::wesl_const(src, "BLUR_MAX");
-        assert_eq!(max, f32::from(BLUR_MAX), "BLUR_MAX");
-        let pull = crate::render::wesl_const(src, "BLUR_PULL");
-        assert!(pull * max <= 0.7, "BLUR_PULL × BLUR_MAX = {}", pull * max);
+        for src in crate::render::shader_sources!("console") {
+            let max = crate::render::wesl_const(src, "BLUR_MAX");
+            assert_eq!(max, f32::from(BLUR_MAX), "BLUR_MAX");
+            let pull = crate::render::wesl_const(src, "BLUR_PULL");
+            assert!(pull * max <= 0.7, "BLUR_PULL × BLUR_MAX = {}", pull * max);
+        }
     }
 
     #[test]

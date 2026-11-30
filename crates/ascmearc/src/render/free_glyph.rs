@@ -212,9 +212,10 @@ mod tests {
 
     #[test]
     fn shader_constants_match() {
-        let src = include_str!("../host/free_glyph.wesl");
-        assert_eq!(crate::render::wesl_const(src, "CRISP"), GLYPH_CRISP as f32);
-        assert_eq!(crate::render::wesl_const(src, "SKY"), GLYPH_SKY as f32);
+        for src in crate::render::shader_sources!("free_glyph") {
+            assert_eq!(crate::render::wesl_const(src, "CRISP"), GLYPH_CRISP as f32);
+            assert_eq!(crate::render::wesl_const(src, "SKY"), GLYPH_SKY as f32);
+        }
     }
 
     fn glyph(pos: Vec2, scale: f32) -> FreeGlyph {

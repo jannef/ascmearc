@@ -72,7 +72,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            pkg-config libudev-dev libwayland-dev libxkbcommon-dev
+            pkg-config libudev-dev libwayland-dev libxkbcommon-dev \
+            mesa-vulkan-drivers libvulkan1
       - name: Install pinned toolchain
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
@@ -87,6 +88,10 @@ jobs:
         env:
           # insta lists every snapshot file a test reads here, for the orphan check (#1537).
           INSTA_SNAPSHOT_REFERENCES_FILE: ${{ runner.temp }}/insta-references.txt
+          # The engine's renderer tests draw on Mesa's software Vulkan (lavapipe), and fail
+          # rather than pass unrun when there is no adapter (`renderer/tests.rs`).
+          WGPU_BACKEND: vulkan
+          ASCMEARC_GPU_TESTS: required
       - name: No orphan snapshot files
         run: .github/scripts/orphan-snapshots.sh "$RUNNER_TEMP/insta-references.txt"
 
