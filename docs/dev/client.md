@@ -503,11 +503,12 @@ client on it ("The crates and the old host"). This section is the desktop's host
   factor the client is told in place of the display's: the game's `--scale`) with a wgpu
   surface on it and runs until a frame
   says `quit` (`crates/ascmearc-engine/src/host/window.rs`). `host::run_headless(app, size,
-  scale)` has no window, no winit, and no surface: it tells the client the size and scale
+  scale, draw)` has no window, no winit, and no surface: it tells the client the size and scale
   once, and the frame that asks for a capture is drawn into an `Offscreen` and saved as a PNG
   with no alpha, which ends the run (`crates/ascmearc-engine/src/host/headless.rs`; the Bevy
-  host's capture opens no window either). The binary chooses by its command line, as `main.rs`
-  does today; a capture asked of the windowed loop is an error, and a client that says it will
+  host's capture opens no window either). It draws no other frame (`Draw::Captured`) unless
+  asked to draw them all (`Draw::Every`, for the frame benchmark: tested to give the same run
+  and picture). The binary chooses by its command line (`desktop.rs`); a capture asked of the windowed loop is an error, and a client that says it will
   ask for one (`host::App::captures`) is refused before any window opens. Both return how the run ended
   (`host::Exit`: quit, a signal's exit code, captured), which the binary returns from `main`.
 - **What the two share has no platform in it** and is tested with none:
@@ -694,8 +695,9 @@ no error in the console. CI's `web-smoke` job runs it on pushes to `main`, non-b
   scale; with `--scale S` the window is that many points of scale `S` (so `--scale 1` is exact
   pixels), and the client is told `S` whatever the display (`Window::scale`).
 - **What differs from the Bevy host**: `--capture` runs unpaced (the engine's headless loop
-  waits for no display, so the old `ASCMEARC_UNPACED` is gone: `cargo xtask bench-frames`
-  needs no switch), which also means a capture without `--freeze-time` is taken with the
+  waits for no display, so the old `ASCMEARC_UNPACED` is gone) and draws only the frame it
+  captures (`ASCMEARC_DRAW_EVERY_FRAME=1`, dev only and read by `desktop.rs`, has it draw them
+  all, `host::Draw::Every`: `cargo xtask bench-frames` sets it), which also means a capture without `--freeze-time` is taken with the
   visual clock barely moved, where the Bevy host's had run a sixtieth of a second a frame;
   the frames are not recorded (`record-frames` is the Bevy host's); and bloom is the engine's
   own ("The engine's renderer").
@@ -753,7 +755,23 @@ target directories; the method of #2227's step 0):
 Most of what is left of the build is `ascmearc-core` and the content (the CLI
 alone, with no window at all, was 71 s at step 0).
 
-@FRAMES@
+**What a frame costs** (`cargo xtask bench-frames`, 2560x1440, an M5 Pro on Metal, 2026-12-01;
+the method of `docs/perf.md`, with every frame drawn):
+
+| | on the engine | on Bevy (#2227's step 0) |
+|---|---|---|
+| hub | 1.41 ms | 0.98 ms |
+| steady (Flicker off) | 1.41 ms | 0.95 ms |
+| vast | 1.41 ms | 0.98 ms |
+| glow (fifty glowing actors) | 1.44 ms | 1.04 ms |
+| g-off (the same, spell glow off) | 1.43 ms | 1.02 ms |
+
+The rows are alike because the frame is now bound by the GPU, and by one thing on it: bloom.
+With the Glow setting off the hub's frame is 0.52 ms, and at 1280x720 with it on 0.46 ms, so
+the two halos (#2255) cost about 0.9 ms at 1440p here, more than Bevy's chain of ever smaller
+targets did. What the client and the uploads cost is small beside it: a capture's run that
+draws nothing does the hub's frame in 0.13 ms and the steady one in 0.02 ms. All of it is far
+inside the budget (16.7 ms); a cheaper bloom is the renderer's next saving.
 
 ## The parity tool
 

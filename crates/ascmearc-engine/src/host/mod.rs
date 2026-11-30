@@ -38,7 +38,7 @@ pub mod window;
 use crate::frontend::{Frame, InputEvent};
 
 #[cfg(not(target_arch = "wasm32"))]
-pub use headless::run as run_headless;
+pub use headless::{Draw, run as run_headless};
 #[cfg(target_arch = "wasm32")]
 pub use web::run as run_web;
 #[cfg(not(target_arch = "wasm32"))]

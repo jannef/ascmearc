@@ -30,12 +30,21 @@ fn scaled(side: u32, scale: f32) -> u32 {
     ((side as f32 * scale).round() as u32).max(1)
 }
 
+/// Dev only: set, a capture's run draws every frame, not only the captured one, so that
+/// `cargo xtask bench-frames` measures what a frame costs to draw (`docs/perf.md`).
+const DRAW_EVERY_FRAME: &str = "ASCMEARC_DRAW_EVERY_FRAME";
+
 /// Runs the client on the host the command line asks for. A capture never opens a window
 /// (and `run_window` refuses one before it opens anything).
 fn run(args: &Args, client: Client) -> Result<host::Exit, String> {
     let mut app = Hosted(client);
     if app.0.captures() {
-        host::run_headless(&mut app, args.window.to_array(), args.scale.unwrap_or(1.0))
+        let (size, scale) = (args.window.to_array(), args.scale.unwrap_or(1.0));
+        let draw = match std::env::var_os(DRAW_EVERY_FRAME) {
+            Some(_) => host::Draw::Every,
+            None => host::Draw::Captured,
+        };
+        host::run_headless(&mut app, size, scale, draw)
     } else {
         host::run_window(&mut app, window(args))
     }
