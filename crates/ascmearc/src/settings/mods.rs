@@ -19,10 +19,10 @@
 //! shortcuts the system or the browser keep (Cmd+Q, Alt+F4, Ctrl+W on the web) are refused
 //! ([`refusal`]).
 
+use crate::frontend::{Key, KeyCode, KeyInput};
 use crate::input::{Context, KeyBinding, KeyCommand};
 use crate::ui::text::{UiText, settings as T, ui_with};
 use ascmearc_core::lang::Arg;
-use bevy::input::keyboard::{Key, KeyboardInput};
 use bevy::prelude::*;
 
 /// The modifiers held with a key.
@@ -75,7 +75,7 @@ impl Mods {
     };
 
     /// The modifiers held now.
-    pub fn held(keys: &ButtonInput<KeyCode>) -> Self {
+    pub fn held(keys: &crate::input::Held) -> Self {
         let any = |a, b| keys.pressed(a) || keys.pressed(b);
         Self {
             ctrl: any(KeyCode::ControlLeft, KeyCode::ControlRight),
@@ -236,7 +236,7 @@ fn printable(key: &Key) -> Option<char> {
 /// The key of a press held with Ctrl, Alt, or Super: a physical key the game binds by its code,
 /// else the character it types, read from the physical key when Alt changed it. A letter takes
 /// its case from Shift.
-fn chord_key(input: &KeyboardInput, mods: Mods, codes: &[KeyCode]) -> Option<KeyBinding> {
+fn chord_key(input: &KeyInput, mods: Mods, codes: &[KeyCode]) -> Option<KeyBinding> {
     if codes.contains(&input.key_code) {
         return Some(KeyBinding::Code(input.key_code));
     }
@@ -257,7 +257,7 @@ fn chord_key(input: &KeyboardInput, mods: Mods, codes: &[KeyCode]) -> Option<Key
 /// Ctrl, Alt, or Super the plain key, with them a [`KeyBinding::Chord`]. Shift is never part of
 /// it (screens read it as `Press::shift`; Controls adds it to a physical key bound in play). A
 /// modifier alone is none.
-pub fn press_binding(input: &KeyboardInput, mods: Mods, codes: &[KeyCode]) -> Option<KeyBinding> {
+pub fn press_binding(input: &KeyInput, mods: Mods, codes: &[KeyCode]) -> Option<KeyBinding> {
     if is_modifier(input.key_code) {
         return None;
     }
@@ -295,7 +295,7 @@ pub fn with_shift(key: KeyBinding) -> KeyBinding {
 /// are not held (or Ctrl comes with Alt, AltGr on Windows) and the character is no letter or
 /// digit when Alt is held: so `@` typed with Option or AltGr fires `@`, and a numpad digit a
 /// digit's binding when no numpad binding has it.
-pub fn press_candidates(input: &KeyboardInput, mods: Mods, codes: &[KeyCode]) -> Vec<KeyBinding> {
+pub fn press_candidates(input: &KeyInput, mods: Mods, codes: &[KeyCode]) -> Vec<KeyBinding> {
     let mut found = Vec::new();
     if is_modifier(input.key_code) {
         return found;
@@ -402,18 +402,17 @@ mod tests {
     }
 
     /// A press of `code` that stands for `logical`.
-    fn input(code: KeyCode, logical: Key) -> KeyboardInput {
-        KeyboardInput {
+    fn input(code: KeyCode, logical: Key) -> KeyInput {
+        KeyInput {
             key_code: code,
             logical_key: logical,
-            state: bevy::input::ButtonState::Pressed,
+            state: crate::frontend::ButtonState::Pressed,
             text: None,
             repeat: false,
-            window: Entity::PLACEHOLDER,
         }
     }
 
-    fn typed(code: KeyCode, ch: &str) -> KeyboardInput {
+    fn typed(code: KeyCode, ch: &str) -> KeyInput {
         input(code, Key::Character(ch.into()))
     }
 

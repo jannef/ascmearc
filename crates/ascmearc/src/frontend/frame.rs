@@ -1,0 +1,55 @@
+//! [`Frame`]: what the client asks its host to show and do after one frame.
+//!
+//! It grows field by field as the layers move across the seam (`docs/dev/client.md`, "The
+//! plan"): a field is added in the change that makes the host read it from here, never before.
+//! Positions and sizes are in framebuffer pixels, colours linear RGBA, as the shaders take them.
+
+use std::path::PathBuf;
+
+/// One frame of the client, for the host to present.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Frame {
+    /// Visual time in seconds: what animation runs on. `--freeze-time` pins it; gameplay never
+    /// reads it.
+    pub time: f32,
+    /// The post-processing over the layers.
+    pub post: Post,
+    /// The client is done: the host closes the window and ends the process. The client has
+    /// saved what it had to.
+    pub quit: bool,
+    /// Asked once, in the frame to be saved: the host writes that frame's picture to the path
+    /// and ends the process (`--capture`).
+    pub capture: Option<CaptureRequest>,
+}
+
+/// Post-processing settings for a frame.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Post {
+    /// Bloom (on an HDR target) for colours brighter than 1: the `glow` effect switch.
+    pub bloom: bool,
+    /// The screen tint over the map, under the UI console; `None` when nothing shows.
+    pub tint: Option<Tint>,
+}
+
+/// A colour laid over a rectangle of the screen.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Tint {
+    /// Where it shows: the map viewport.
+    pub clip: Rect,
+    /// Linear RGBA, not premultiplied; alpha above 0.
+    pub color: [f32; 4],
+}
+
+/// A rectangle in framebuffer pixels.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Rect {
+    pub min: [f32; 2],
+    pub max: [f32; 2],
+}
+
+/// A request to save the frame's picture.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CaptureRequest {
+    /// The PNG file to write.
+    pub path: PathBuf,
+}

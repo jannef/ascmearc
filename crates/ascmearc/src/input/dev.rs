@@ -4,6 +4,7 @@
 //! play command keeps its meaning.
 
 use super::{Gameplay, InputMode, dev_keys};
+use crate::frontend::KeyInput;
 use crate::game::PlayerAction;
 use crate::save::SaveCommand;
 use crate::settings::fixed::{self, DevKey};
@@ -12,12 +13,11 @@ use ascmearc_core::content::VisionProfile;
 use ascmearc_core::time::Duration;
 use ascmearc_core::weather::Weather;
 use ascmearc_core::{Action, Positions};
-use bevy::input::keyboard::KeyboardInput;
 
 impl Gameplay<'_> {
     /// Applies a press no command of the input mode took, if it is a developer key where they
     /// are on, in plain play (not held).
-    pub(super) fn dev_key(&mut self, key: &KeyboardInput, mods: Mods) {
+    pub(super) fn dev_key(&mut self, key: &KeyInput, mods: Mods) {
         if key.repeat || *self.mode != InputMode::Normal || !dev_keys(&self.args) {
             return;
         }

@@ -14,12 +14,12 @@ use super::dialog_screen::Dialog;
 use super::screens::{MenuChoice, ScreenAction, ScreenName};
 use super::text::{menu as T, ui, ui_with};
 use super::{ACCENT, PANEL_BG, TEXT, TEXT_DIM};
+use crate::frontend::{Key, KeyCode, KeyInput};
 use crate::input::{Bindings, Context, KeyBinding};
 use crate::render::console::Console;
 use crate::settings::mods::Mods;
 use crate::settings::{TemperatureUnit, fixed};
 use ascmearc_core::lang::Arg;
-use bevy::input::keyboard::{Key, KeyCode, KeyboardInput};
 
 /// A key press reduced to what menus care about: its fixed menu key (`settings::fixed::menu`),
 /// `KeyCommand::Back`'s keys, or Esc, which always backs out.
@@ -112,7 +112,7 @@ impl Press {
     /// whatever is bound (it cannot be bound: no lockout).
     /// `mods` are the modifiers held: Ctrl, Alt, and Super make the press another binding (no
     /// fixed key is one), and Shift is [`Press::shift`].
-    pub fn from_input(input: &KeyboardInput, mods: Mods, bindings: &Bindings) -> Self {
+    pub fn from_input(input: &KeyInput, mods: Mods, bindings: &Bindings) -> Self {
         let nav = if input.key_code == KeyCode::Escape {
             Nav::Back
         } else {
@@ -629,21 +629,20 @@ mod tests {
         menu.handle(&Press::nav(nav))
     }
 
-    fn key(code: KeyCode, logical: Key) -> KeyboardInput {
-        KeyboardInput {
+    fn key(code: KeyCode, logical: Key) -> KeyInput {
+        KeyInput {
             key_code: code,
             logical_key: logical,
-            state: bevy::input::ButtonState::Pressed,
+            state: crate::frontend::ButtonState::Pressed,
             text: None,
             repeat: false,
-            window: bevy::prelude::Entity::PLACEHOLDER,
         }
     }
 
     #[test]
     fn menu_keys_are_fixed_and_esc_always_backs_out() {
         let mut b = Bindings::default();
-        let nav = |b: &Bindings, input: &KeyboardInput| Press::from_input(input, Mods::NONE, b).nav;
+        let nav = |b: &Bindings, input: &KeyInput| Press::from_input(input, Mods::NONE, b).nav;
         let down = key(KeyCode::ArrowDown, Key::ArrowDown);
         let s = key(KeyCode::KeyS, Key::Character("s".into()));
         let esc = key(KeyCode::Escape, Key::Escape);

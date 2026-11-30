@@ -156,8 +156,8 @@ pub fn draw_tabs(console: &mut Console, panel: &Panel, current: ScreenName) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::frontend::KeyCode;
     use crate::input::KeyBinding;
-    use bevy::prelude::KeyCode;
 
     fn press(binding: KeyBinding, shift: bool) -> Press {
         Press {

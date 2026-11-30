@@ -1012,10 +1012,10 @@ impl ObjectScreen {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::frontend::KeyCode;
     use crate::input::KeyBinding;
     use ascmearc_core::content::Content;
     use ascmearc_core::{Dir, World};
-    use bevy::input::keyboard::KeyCode;
     use std::sync::Arc;
 
     /// The showcase, standing on the start room's pile (a jerkin, a dagger, two candles).

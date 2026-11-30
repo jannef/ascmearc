@@ -3,10 +3,10 @@
 //! binding table ([`Bindings`]). `input::route_keys` reads presses through it; the settings file
 //! (`keys`, `keymap`) and Controls write it.
 
+use crate::frontend::{KeyCode, KeyInput};
 use crate::settings::mods::{self, Mods, Platform};
 use crate::ui::text::{UiText, settings as T, ui};
 use ascmearc_core::Dir;
-use bevy::input::keyboard::KeyboardInput;
 use bevy::prelude::*;
 
 /// What a key does.
@@ -442,19 +442,14 @@ impl Default for Bindings {
 
 impl Bindings {
     /// The command a key press stands for in play, `mods` the modifiers held.
-    pub fn lookup(&self, input: &KeyboardInput, mods: Mods) -> Option<KeyCommand> {
+    pub fn lookup(&self, input: &KeyInput, mods: Mods) -> Option<KeyCommand> {
         self.lookup_in(Context::Play, input, mods)
     }
 
     /// The command a key press stands for in `context`, `mods` the modifiers held: the first
     /// of the bindings the press may stand for that a command of `context` has
     /// ([`mods::press_candidates`]; matching is exact, so `Ctrl+r` never fires `r`).
-    pub fn lookup_in(
-        &self,
-        context: Context,
-        input: &KeyboardInput,
-        mods: Mods,
-    ) -> Option<KeyCommand> {
+    pub fn lookup_in(&self, context: Context, input: &KeyInput, mods: Mods) -> Option<KeyCommand> {
         (mods::press_candidates(input, mods, crate::settings::keys::CODES).iter())
             .find_map(|key| self.owner_in(context, key))
     }

@@ -16,6 +16,8 @@
 
 use super::*;
 use crate::cli::Args;
+use crate::frontend::ButtonState;
+use crate::frontend::{Key, KeyCode, KeyInput};
 use crate::game::{GameContent, PlayerAction};
 use crate::save::{SaveCommand, SaveStore};
 use crate::settings::mods::Mods;
@@ -23,8 +25,6 @@ use crate::ui::screens::{MenuChoice, ScreenStack};
 use ascmearc_core::World;
 use ascmearc_core::content::Content;
 use bevy::ecs::schedule::SingleThreadedExecutor;
-use bevy::input::ButtonState;
-use bevy::input::keyboard::{Key, KeyboardInput, NativeKeyCode};
 use clap::Parser;
 use std::sync::{Arc, LazyLock};
 
@@ -325,7 +325,8 @@ pub(super) fn start(case: &Case, content: Arc<Content>) -> App {
     let mut console = Console::default();
     console.resize(case.size.0, case.size.1);
     let mut app = App::new();
-    app.add_message::<KeyboardInput>()
+    app.init_resource::<crate::input::FrameInput>()
+        .init_resource::<crate::client::HostRequests>()
         .add_message::<PlayerAction>()
         .add_message::<SaveCommand>()
         .add_message::<MenuChoice>()
@@ -340,7 +341,7 @@ pub(super) fn start(case: &Case, content: Arc<Content>) -> App {
         .init_resource::<Bindings>()
         .init_resource::<InputMode>()
         .init_resource::<LastTarget>()
-        .init_resource::<ButtonInput<KeyCode>>()
+        .init_resource::<crate::input::Held>()
         .init_resource::<DevOverlays>()
         .init_resource::<MapGrid>()
         .init_resource::<ConsoleLayout>()
@@ -403,7 +404,7 @@ fn graveyard(case: &Case) -> crate::graveyard::GraveyardStore {
 /// Presses `keys` (as `--keys` names them; `Ctrl+k` holds Ctrl for the `k`): each run of keys
 /// with the same modifiers held in one frame, then a frame with none held.
 pub(super) fn press_keys(app: &mut App, keys: &str) {
-    let mut runs: Vec<(Mods, Vec<KeyboardInput>)> = Vec::new();
+    let mut runs: Vec<(Mods, Vec<KeyInput>)> = Vec::new();
     for key in keys.split_whitespace() {
         let (mods, key) = Mods::split(key);
         match runs.last_mut() {
@@ -414,7 +415,10 @@ pub(super) fn press_keys(app: &mut App, keys: &str) {
     for (mods, presses) in runs {
         hold(app, mods);
         for key in presses {
-            app.world_mut().write_message(key);
+            app.world_mut()
+                .resource_mut::<crate::input::FrameInput>()
+                .0
+                .push(key);
         }
         app.update();
     }
@@ -424,7 +428,7 @@ pub(super) fn press_keys(app: &mut App, keys: &str) {
 
 /// Holds exactly the modifiers `mods`, as the keyboard state the router reads.
 fn hold(app: &mut App, mods: Mods) {
-    let mut held = app.world_mut().resource_mut::<ButtonInput<KeyCode>>();
+    let mut held = app.world_mut().resource_mut::<crate::input::Held>();
     held.release_all();
     let keys = [
         (mods.ctrl, KeyCode::ControlLeft),
@@ -445,7 +449,7 @@ fn apply_actions(mut actions: MessageReader<PlayerAction>, mut game: ResMut<Game
 }
 
 /// A key press as `--keys` writes it: a named key, or a character that types itself.
-fn press(key: &str) -> KeyboardInput {
+fn press(key: &str) -> KeyInput {
     let (key_code, logical_key) = match key {
         "Enter" => (KeyCode::Enter, Key::Enter),
         "Esc" => (KeyCode::Escape, Key::Escape),
@@ -456,22 +460,18 @@ fn press(key: &str) -> KeyboardInput {
         "Right" => (KeyCode::ArrowRight, Key::ArrowRight),
         // The numpad's decimal key on a layout where it types a comma (German, #1750).
         "NumDecimal" => (KeyCode::NumpadDecimal, Key::Character(",".into())),
-        ch => (
-            KeyCode::Unidentified(NativeKeyCode::Unidentified),
-            Key::Character(ch.into()),
-        ),
+        ch => (KeyCode::Unidentified, Key::Character(ch.into())),
     };
     let text = match &logical_key {
         Key::Character(ch) => Some(ch.clone()),
         _ => None,
     };
-    KeyboardInput {
+    KeyInput {
         key_code,
         logical_key,
         state: ButtonState::Pressed,
         text,
         repeat: false,
-        window: Entity::PLACEHOLDER,
     }
 }
 

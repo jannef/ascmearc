@@ -323,7 +323,7 @@ pub struct GamePlugin;
 impl Plugin for GamePlugin {
     fn build(&self, app: &mut App) {
         app.add_message::<PlayerAction>().add_systems(
-            Update,
+            crate::client::ClientFrame,
             apply_actions.in_set(SimSet).run_if(resource_exists::<Game>),
         );
     }

@@ -5,8 +5,11 @@
 
 mod capture;
 mod cli;
+mod client;
+mod frontend;
 mod game;
 mod graveyard;
+mod host;
 mod input;
 mod logging;
 #[cfg(not(target_arch = "wasm32"))]
@@ -175,6 +178,7 @@ fn main() -> AppExit {
         app.insert_resource(game);
     }
     app.add_plugins((
+        host::HostPlugin,
         game::GamePlugin,
         input::InputPlugin,
         render::RenderPlugin,

@@ -947,7 +947,7 @@ mod tests {
         let press = Press {
             nav: Nav::Other,
             edit: None,
-            binding: Some(KeyBinding::Code(bevy::prelude::KeyCode::Escape)),
+            binding: Some(KeyBinding::Code(crate::frontend::KeyCode::Escape)),
             repeat: false,
             text: None,
             shift: false,
