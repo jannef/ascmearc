@@ -1,11 +1,8 @@
 //! The renderer on a real device, drawing small frames made by hand into an [`Offscreen`] (no
-//! window). Where the machine has no graphics adapter at all these tests have nothing to run on
-//! and pass, saying so on stderr past the test harness's capture; the shaders are still
-//! compiled there (`shaders.rs`). With `ASCMEARC_GPU_TESTS=required` (CI, which gives them
-//! Mesa's software Vulkan) a missing adapter fails them instead.
+//! window), on the one device the crate's tests share (`test_gpu.rs`, which also says what
+//! happens where there is no adapter; the shaders are still compiled there, `shaders.rs`).
 
-use std::io::Write;
-
+use super::test_gpu::SharedGpu;
 use super::*;
 use crate::frontend::{
     Atlas, Bitmap, Cells, Console, ConsoleParams, FreeGlyphParams, GLYPH_CRISP, GlyphVertex, Light,
@@ -18,21 +15,9 @@ const GREEN: [u8; 4] = [0, 255, 0, 255];
 const BLACK: [u8; 4] = [0, 0, 0, 255];
 const WHITE: [u8; 4] = [255, 255, 255, 255];
 
-fn gpu() -> Option<Gpu> {
-    static SKIPPED: std::sync::Once = std::sync::Once::new();
-    match Gpu::headless() {
-        Ok(gpu) => Some(gpu),
-        Err(e) if std::env::var("ASCMEARC_GPU_TESTS").as_deref() == Ok("required") => {
-            panic!("ASCMEARC_GPU_TESTS=required, and {e}")
-        }
-        Err(e) => {
-            // Not `eprintln!`, which the harness hides from a passing test.
-            SKIPPED.call_once(|| {
-                let _ = writeln!(std::io::stderr(), "renderer tests not run on a GPU: {e}");
-            });
-            None
-        }
-    }
+/// The device the crate's GPU tests share, this test's alone until it is dropped.
+fn gpu() -> Option<SharedGpu> {
+    super::test_gpu::shared()
 }
 
 /// A console of two by two cells of two pixels each, over the whole target, its glyphs from
@@ -216,8 +201,7 @@ fn a_new_renderer_draws_a_whole_frame_as_the_old_one_did() {
     let Some(gpu) = gpu() else { return };
     let whole = frame();
     let before = picture(&gpu, std::slice::from_ref(&whole));
-    drop(gpu);
-    let Some(gpu) = self::gpu() else { return };
+    // The tests share one device (`test_gpu.rs`), so the new renderer is made on the same one.
     assert!(!gpu.lost());
     assert_eq!(picture(&gpu, &[whole]), before);
 }
