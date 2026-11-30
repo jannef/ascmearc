@@ -16,18 +16,18 @@ use std::time::Instant;
 /// says quit. The frames come as fast as the client makes them, and none but the captured one
 /// is drawn.
 pub fn run(app: &mut dyn App, size: [u32; 2], scale: f32) -> Result<Exit, String> {
-    drive(app, size, scale, Interrupt::install())
+    drive(app, Gpu::headless()?, size, scale, Interrupt::install())
 }
 
-/// [`run`], with the signals' flags it reads.
+/// [`run`], on `gpu`, with the signals' flags it reads.
 fn drive(
     app: &mut dyn App,
+    mut gpu: Gpu,
     size: [u32; 2],
     scale: f32,
     mut interrupt: Interrupt,
 ) -> Result<Exit, String> {
     let mut pump = Pump::default();
-    let mut gpu = Gpu::headless()?;
     let mut renderer = Renderer::new(&gpu, OFFSCREEN_FORMAT);
     pump.resized(size, scale);
     let mut last = Instant::now();
@@ -111,21 +111,17 @@ mod tests {
         }
     }
 
-    // On a real device with no window, as the renderer's tests: with no adapter at all it
-    // passes and says so, unless `ASCMEARC_GPU_TESTS=required` (CI).
+    // On the device the crate's GPU tests share (`renderer/test_gpu.rs`), with no window.
     #[test]
     fn the_frame_that_asks_is_captured_and_ends_the_run() {
-        if let Err(err) = Gpu::headless() {
-            let required = std::env::var("ASCMEARC_GPU_TESTS").is_ok_and(|v| v == "required");
-            assert!(!required, "no graphics device: {err}");
-            eprintln!("skipped, no graphics device: {err}");
+        let Some(gpu) = crate::renderer::test_gpu::shared() else {
             return;
-        }
+        };
         let dir = std::env::temp_dir().join(format!("ascmearc-engine-run-{}", std::process::id()));
         let path = dir.join("shot.png");
         let input = Vec::new();
         let mut app = Capturing { path, input };
-        let exit = drive(&mut app, [64, 32], 2.0, Interrupt::default());
+        let exit = drive(&mut app, gpu.clone(), [64, 32], 2.0, Interrupt::default());
         assert_eq!(exit, Ok(Exit::Captured));
         // The surface was told with the first frame, once; the capture's frame was the last.
         let (size, scale) = ([64, 32], 2.0);

@@ -160,49 +160,37 @@ const WEAK: Rgb = Rgb::new(0xf0, 0x98, 0x40);
 const FAINTING: Rgb = Rgb::new(0xf0, 0x60, 0x48);
 const STARVING: Rgb = Rgb::new(0xff, 0x48, 0x38);
 
-pub struct UiPlugin;
-
-impl Plugin for UiPlugin {
-    fn build(&self, app: &mut App) {
-        // The UI's draw, after the client has shown the run on the map
-        // (`presentation::MapPresentation::present`).
-        app.add_systems(crate::client::ClientFrame, draw);
-    }
-}
-
 /// The one draw pass of the UI console: clears it, draws the gameplay UI when a run exists, then
 /// the top screen of the stack over it. It redraws only when something it draws changed, and
-/// nothing else writes the console, so nothing drawn here can be wiped by another system.
-fn draw(
-    game: Option<Res<Tracked<Game>>>,
-    stack: Res<Tracked<ScreenStack>>,
-    mode: Res<Tracked<InputMode>>,
-    layout: Res<ConsoleLayout>,
-    settings: Res<Tracked<Settings>>,
-    bindings: Res<Tracked<Bindings>>,
-    overlays: Res<Tracked<DevOverlays>>,
-    grid: Res<MapGrid>,
-    args: Res<crate::cli::Args>,
-    mut drawn: Local<Option<(bool, Option<IVec2>)>>,
-    mut watch: Local<[Seen; 6]>,
-    mut console: ResMut<Console>,
-) {
-    let run_changed = (game.as_ref()).is_some_and(|game| watch[0].changed(game.revision()));
+/// nothing else writes the console, so nothing drawn here can be wiped by another step. A step
+/// of `Client::frame` (`Client::draw`), after the map's presentation, which places the map.
+pub(crate) fn draw(shown: &Shown, drawn: &mut Drawn, console: &mut Console) {
+    let Shown {
+        game,
+        stack,
+        mode,
+        settings,
+        bindings,
+        overlays,
+        ..
+    } = *shown;
+    let watch = &mut drawn.watch;
+    let run_changed = game.is_some_and(|game| watch[0].changed(game.revision()));
     let settings_changed = watch[1].changed(settings.revision());
     let bindings_changed = watch[2].changed(bindings.revision());
     let stack_changed = watch[3].changed(stack.revision());
     let mode_changed = watch[4].changed(mode.revision());
     let overlays_changed = watch[5].changed(overlays.revision());
-    // Whether a run exists, and in look mode (or aiming) the map origin the cursor is drawn
-    // relative to. The map grid is rewritten every frame, so only that origin is watched (#56).
+    // Whether a run exists; in look mode (or aiming) the map origin the cursor is drawn
+    // relative to (the map grid is rewritten every frame, so only that origin is watched,
+    // #56); and the layout the console was last fitted by.
     let look =
-        matches!(**mode, InputMode::Look(_) | InputMode::Aim(_)).then_some(grid.level_origin);
-    let key = (game.is_some(), look);
-    let changed = drawn.replace(key) != Some(key)
+        matches!(**mode, InputMode::Look(_) | InputMode::Aim(_)).then_some(shown.level_origin);
+    let key = (game.is_some(), look, shown.layout);
+    let changed = drawn.key.replace(key) != Some(key)
         || run_changed
         || stack_changed
         || mode_changed
-        || layout.is_changed()
         || settings_changed
         || bindings_changed
         || overlays_changed;
@@ -210,19 +198,45 @@ fn draw(
         return;
     }
     console.clear();
-    if let Some(game) = &game {
+    if let Some(game) = game {
         draw_game(
-            &mut console,
+            console,
             game,
             **mode,
-            &grid,
+            shown.level_origin,
             **overlays,
-            &bindings,
-            &settings,
-            crate::input::dev_keys(&args),
+            bindings,
+            settings,
+            shown.dev,
         );
     }
-    stack.draw(&mut console, &settings, &bindings);
+    stack.draw(console, settings, bindings);
+}
+
+/// What the UI's draw reads: the client's state, and what it needs of the frame's layout and
+/// of the map's presentation.
+pub(crate) struct Shown<'a> {
+    pub game: Option<&'a Tracked<Game>>,
+    pub stack: &'a Tracked<ScreenStack>,
+    pub mode: &'a Tracked<InputMode>,
+    pub settings: &'a Tracked<Settings>,
+    pub bindings: &'a Tracked<Bindings>,
+    pub overlays: &'a Tracked<DevOverlays>,
+    /// The level position at the map's top-left this frame (`MapGrid::level_origin`).
+    pub level_origin: IVec2,
+    /// The layout the console is fitted by, by its number (`ConsoleLayout::generation`).
+    pub layout: u32,
+    /// Whether the developer keys are on (`input::dev_keys`).
+    pub dev: bool,
+}
+
+/// What the UI's draw remembers between frames: what it last drew for (whether a run exists,
+/// the map origin under a cursor, the layout), and the run, the settings, the keys, the screen
+/// stack, the input mode, and the developer overlays as it last saw them (`client/watch.rs`).
+#[derive(Debug, Default)]
+pub(crate) struct Drawn {
+    key: Option<(bool, Option<IVec2>, u32)>,
+    watch: [Seen; 6],
 }
 
 /// The gameplay UI: message line (or the current prompt), status bar (the time on the
@@ -232,7 +246,7 @@ fn draw_game(
     console: &mut Console,
     game: &Game,
     mode: InputMode,
-    grid: &MapGrid,
+    level_origin: IVec2,
     overlays: DevOverlays,
     bindings: &Bindings,
     settings: &Settings,
@@ -251,7 +265,7 @@ fn draw_game(
     if let Some(p) = cursor
         && let Some(area) = map_area(console.cols() as i32, console.rows() as i32)
     {
-        let (x, y) = (p.x - grid.level_origin.x, p.y - grid.level_origin.y);
+        let (x, y) = (p.x - level_origin.x, p.y - level_origin.y);
         if (0..area.w).contains(&x) && (0..area.h).contains(&y) {
             let view = game.world.perception();
             let at = (area.x + x, area.y + y);
