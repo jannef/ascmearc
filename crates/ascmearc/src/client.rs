@@ -651,6 +651,35 @@ mod tests {
         std::fs::remove_dir_all(&dir).expect("the test's folder");
     }
 
+    // The map's presentation is the client's own (step 5c): a run is drawn, lit, and its
+    // glyphs pushed with nothing of the map in the legacy world, and a frame in which nothing
+    // moved carries none of it again (every skip is where it was).
+    #[test]
+    fn a_run_is_shown_on_the_map_and_a_still_frame_carries_none_of_it_again() {
+        let mut world = world();
+        let mut client = client();
+        client.run = Some(run());
+        let resized = InputEvent::Resized {
+            size: [800, 600],
+            scale: 1.0,
+        };
+        let first = client.frame(&mut world, &[resized], 0.0);
+        let cells = first.map.cells.expect("the map, drawn");
+        assert!(cells.size[0] > 1 && cells.glyphs.iter().any(|&b| b != 0));
+        assert!(first.light.is_some(), "the light, composited");
+        let quads = first.glyphs.vertices.expect("the free glyphs");
+        assert!(!quads.is_empty(), "the player's glyph at least");
+        assert!(
+            !world.contains_resource::<render::grid::MapGrid>(),
+            "taken back"
+        );
+
+        let still = client.frame(&mut world, &[], 0.0);
+        assert!(still.map.cells.is_none() && still.light.is_none());
+        assert_eq!(still.glyphs.vertices, None);
+        assert_eq!(still.map.params, first.map.params);
+    }
+
     #[test]
     fn a_frame_carries_what_changed_and_only_that() {
         let mut world = world();
