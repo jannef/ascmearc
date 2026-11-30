@@ -25,7 +25,8 @@ them). Every object has a `value` (required; test fixtures with their own object
 `ContentFiles::default()` or drop `data/shops.toml`). A shop is a `ShopPlan` in the template
 (level files: `[[shop]] kind keeper area post`, an optional `npc` the keeper is, whose
 dialogue it then speaks, #1394, and an optional `creature`, the keeper's creature type in place of
-the `[keeper]`'s, with its kit, Gimmwīc's deep gnomes, #1434; generated: `mapgen/shop.rs`, last after special
+the `[keeper]`'s, with its kit, Gimmwīc's deep gnomes, #1434, and an optional `faction` in place
+of its type's, a town's folk's, #2197; generated: `mapgen/shop.rs`, last after special
 rooms, rooms levels only, from the map stream, by the branch's `ShopOdds`: its own `shops` table
 or the shared odds, docs/dev/mapgen.md; each stack after `always` drawn from what the kind
 stocks by its loot `frequency`, 100 for what is never loot, `Shops::goods` and
@@ -62,7 +63,8 @@ from `world/skills/steal.rs` (a keeper that catches the player stealing, `docs/d
 it does not notice takes its purse and leaves the shop open), `keeper_died` from
 `creature_dies`, `may_loose` in `shoot.rs` (unpaid goods are not shot or thrown). An outraged
 keeper gets the `outraged` faction as its `faction_override`, so the AI and stance need nothing
-new. A whole town's shops and folk are outraged the same way by the rite
+new. A whole town's shops are outraged by the rite, and its folk, keepers included (a town level's
+`[[shop]]` takes a `faction`, the town's), turn with their faction
 (`world/people/town_outrage.rs`, `docs/dev/faith.md` "The rite"). Keepers are NPCs: `budge = "off_post"` (no swapping at the post), one-liners in
 `data/dialogue.toml`, and `World::called` names them by their shop ("Grimbold says: ...").
 **Magic's worth** (#1709): `Stack::worth` is each one's value as made (parts, then

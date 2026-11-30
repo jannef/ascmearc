@@ -313,8 +313,8 @@ impl Standing {
 /// The rite's own numbers (`[rite]`; Consecrate and Defile, `world/classes/rite.rs`, the design
 /// `docs/design/defile.md` §9): the least standing with the player's god the rite is answered at,
 /// the strain an old altar that still answers adds (`old`) and an attempt on the other side's
-/// altar adds (`other`) before the wrath they roll, the attempt's odds in percent (`turn`), how
-/// long a town the rite turned stays hostile (`town`), and the ground Defile curses
+/// altar adds (`other`) before the wrath they roll, the attempt's odds in percent (`turn`), and
+/// the ground Defile curses
 /// (`world/classes/defile_ground.rs`): the room effect it lays (`ground`, an unholy one that can
 /// cover a level) over the cells within `reach` steps.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -323,32 +323,8 @@ pub struct RiteRules {
     pub old: u16,
     pub other: u16,
     pub turn: u16,
-    pub town: OutrageLength,
     pub ground: RoomEffectId,
     pub reach: u8,
-}
-
-/// How long a town stays hostile (`[rite] town`): `"forever"`, or a duration ("720h") after which
-/// its folk and shops forgive (`world/people/town_outrage.rs`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
-#[serde(try_from = "String")]
-pub enum OutrageLength {
-    Forever,
-    For(Duration),
-}
-
-impl TryFrom<String> for OutrageLength {
-    type Error = String;
-
-    fn try_from(text: String) -> Result<Self, String> {
-        match text.as_str() {
-            "forever" => Ok(Self::Forever),
-            _ => text
-                .parse()
-                .map(Self::For)
-                .map_err(|e| format!("`town`: \"forever\" or a duration: {e}")),
-        }
-    }
 }
 
 /// `[rite]` as the file gives it: the ground by its id.
@@ -359,7 +335,6 @@ struct RiteFile {
     old: u16,
     other: u16,
     turn: u16,
-    town: OutrageLength,
     ground: String,
     reach: u8,
 }
@@ -388,7 +363,6 @@ impl RiteFile {
             old: self.old,
             other: self.other,
             turn: self.turn,
-            town: self.town,
             ground,
             reach: self.reach,
         })
@@ -878,7 +852,6 @@ mod tests {
         bad("ground = \"cursed\"", "ground = \"shadowed\"");
         bad("ground = \"cursed\"", "ground = \"haunted\"");
         bad("reach = 4", "reach = 0");
-        bad("town = \"forever\"", "town = \"a while\"");
         bad("patience = 200", "fizzle_per_100 = 10");
         let mut files = ContentFiles::builtin();
         files.remove(PATH);

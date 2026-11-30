@@ -28,7 +28,7 @@ where = "Meyn Bew opens beside Ysella, in Gimmwīc's garden; the guardian keeps 
 
 [quest.binding]
 status = "bound"
-faction = "peaceful"
+faction = "gimmwic"
 # Kerensa's Stones (the `[[shop]]` of levels/gimmwic.toml): the corner by her counter.
 post = [67, 4]
 words = [

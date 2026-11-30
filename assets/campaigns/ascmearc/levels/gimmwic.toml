@@ -83,25 +83,25 @@ map = '''
 "a" = { terrain = "crystal", light = "crystal_amber" }
 "g" = { terrain = "crystal", light = "crystal_green" }
 # The townsfolk on their rounds.
-"1" = { terrain = "flagstones", creature = "deep_gnome", route = "E50 W50" }
-"2" = { terrain = "flagstones", creature = "deep_gnome", route = "W30 E30" }
-"3" = { terrain = "flagstones", creature = "deep_gnome", route = "S18 N18" }
-"4" = { terrain = "flagstones", creature = "deep_gnome", route = "N12 S12" }
-"5" = { terrain = "floor", creature = "deep_gnome", route = "E8 W8" }
-"6" = { terrain = "floor", creature = "deep_gnome", route = "E6 W6" }
+"1" = { terrain = "flagstones", creature = "deep_gnome", route = "E50 W50", faction = "gimmwic" }
+"2" = { terrain = "flagstones", creature = "deep_gnome", route = "W30 E30", faction = "gimmwic" }
+"3" = { terrain = "flagstones", creature = "deep_gnome", route = "S18 N18", faction = "gimmwic" }
+"4" = { terrain = "flagstones", creature = "deep_gnome", route = "N12 S12", faction = "gimmwic" }
+"5" = { terrain = "floor", creature = "deep_gnome", route = "E8 W8", faction = "gimmwic" }
+"6" = { terrain = "floor", creature = "deep_gnome", route = "E6 W6", faction = "gimmwic" }
 # At home.
-"7" = { terrain = "floor", creature = "deep_gnome" }
-"8" = { terrain = "floor", creature = "deep_gnome" }
+"7" = { terrain = "floor", creature = "deep_gnome", faction = "gimmwic" }
+"8" = { terrain = "floor", creature = "deep_gnome", faction = "gimmwic" }
 # The town's people (campaigns/ascmearc/data/dialogue/gimmwic.toml).
 # A lamp over the headman's seat: the hall's two by its walls leave the head of the long table
 # dark, and a guest without darkvision must see him to talk to him (#1435's letter goes to him).
-"P" = { terrain = "floor", light = "lamp", creature = "deep_gnome_headman", npc = "peran" }
-"M" = { terrain = "floor", creature = "deep_gnome_priest", npc = "senara" }
-"T" = { terrain = "floor", creature = "deep_gnome_jeweller", npc = "tregear" }
-"C" = { terrain = "floor", creature = "deep_gnome", npc = "morwenna" }
+"P" = { terrain = "floor", light = "lamp", creature = "deep_gnome_headman", npc = "peran", faction = "gimmwic" }
+"M" = { terrain = "floor", creature = "deep_gnome_priest", npc = "senara", faction = "gimmwic" }
+"T" = { terrain = "floor", creature = "deep_gnome_jeweller", npc = "tregear", faction = "gimmwic" }
+"C" = { terrain = "floor", creature = "deep_gnome", npc = "morwenna", faction = "gimmwic" }
 # Ysella the Binder in the garden at the town's east edge (#1446), and beside her the crystal
 # portal into Meyn Bew, hidden (plain floor) until she gives her quest (data/quests/ysella.toml).
-"K" = { terrain = "floor", creature = "deep_gnome_binder", npc = "ysella" }
+"K" = { terrain = "floor", creature = "deep_gnome_binder", npc = "ysella", faction = "gimmwic" }
 "O" = { terrain = "floor", hidden = { id = "meyn_bew", terrain = "crystal_portal", to = "meynbew:1", name = "Meyn Bew", opens = "Ysella sings one long note. The rock beside her rings, and opens on a ring of crystal light." } }
 # The Skeul Hir (#1760, #1840), the gnomes' old long stair up to Lytelscræf 2, hidden (plain floor)
 # until Peran gives the moot's answer (data/quests/wulfrun.toml `gnome_reply`). It leads up to the
@@ -120,6 +120,7 @@ area = [37, 1, 54, 7]
 [[shop]]
 kind = "gem_dealer"
 keeper = "Kerensa"
+faction = "gimmwic"
 npc = "kerensa"
 creature = "deep_gnome_trader"
 area = [57, 3, 67, 6]
@@ -198,6 +199,7 @@ parts = [{ part = "setting", of = "amethyst", size = "tiny", cut = "fine" }]
 [[shop]]
 kind = "outfitter"
 keeper = "Jory"
+faction = "gimmwic"
 creature = "deep_gnome_trader"
 area = [3, 11, 12, 15]
 post = [7, 11]

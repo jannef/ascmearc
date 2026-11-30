@@ -82,10 +82,10 @@ pub struct Progress {
     /// (`world/faith/worship.rs`); `None` before the first.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) worship: Option<crate::world::faith::worship::Worshipped>,
-    /// The towns the player has turned against them, by town id, with when each forgives
+    /// The factions turned against the player for the rest of the run: an outraged town's
     /// (`world/people/town_outrage.rs`).
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub(crate) outraged_towns: BTreeMap<String, crate::world::people::town_outrage::Outrage>,
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub(crate) turned_factions: BTreeSet<crate::content::FactionId>,
 }
 
 impl Progress {
@@ -103,7 +103,7 @@ impl Progress {
             && self.oath_kills == 0
             && self.piety.is_empty()
             && self.worship.is_none()
-            && self.outraged_towns.is_empty()
+            && self.turned_factions.is_empty()
     }
 
     /// Whether `what` has happened, of what may happen once in a life.

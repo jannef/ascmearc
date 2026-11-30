@@ -4,7 +4,9 @@
 #
 # Fields: id, name, people (who speaks for the town: npc or creature ids, as a quest's `giver`
 # names them), goodwill (percent off their services per quest of theirs completed), told (said
-# as such a quest is completed).
+# as such a quest is completed), levels (its own levels), faction (its folk's, in
+# data/factions/: the one an outrage turns on the player for the rest of the run,
+# world/people/town_outrage.rs).
 [[town]]
 id = "ceaptun"
 name = "Cēaptūn"
@@ -12,6 +14,7 @@ people = ["eadric", "godgifu", "hild", "leofric", "wat", "wulfrun"]
 goodwill = 5
 told = "Cēaptūn's folk think the better of you."
 levels = ["ceaptun"]
+faction = "ceaptun"
 
 # Its shops' restocking (#1735; data/rules/restock.toml, world/people/restock.rs): hundredths of
 # an item level more for each quest named once it is done (Fire in the deep: the drake dealt with

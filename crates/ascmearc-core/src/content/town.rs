@@ -12,7 +12,9 @@
 //! `world/crafting/patron.rs`; `[dialogue.patron]` words).
 //!
 //! A town's `levels` are its own (Cēaptūn's market, Gimmwīc's streets): their shops are its
-//! shops, and their folk talk of its trade. Its `[town.restock]` (#1735; `world/people/restock.rs`)
+//! shops, and their folk talk of its trade. Its `faction` is its folk's (its levels' legend and
+//! shops place them in it), the one an outrage turns on the player for the rest of the run
+//! (`world/people/town_outrage.rs`). Its `[town.restock]` (#1735; `world/people/restock.rs`)
 //! raises the item level its shops restock at: `quests`, hundredths of an item level for each
 //! quest named once it is done (Fire in the deep, A letter for the deep), and `invest`, the
 //! percent of a merchant's stake's bonus (`data/rules/restock.toml`) it gets, with `after` a
@@ -43,6 +45,9 @@ pub struct TownDef {
     /// Its own levels, by id: their shops are its shops, their folk talk of its trade.
     #[serde(default)]
     pub levels: Vec<String>,
+    /// Its folk's faction (an id in `data/factions/`, its level's legend and shops placing them
+    /// in it): the one the rite turns on the player (`world/people/town_outrage.rs`).
+    pub faction: String,
     /// What raises its shops' restocking (see the module docs).
     #[serde(default)]
     pub restock: Option<TownRestock>,
@@ -137,10 +142,14 @@ pub(super) fn parse<'a>(
     Ok(towns)
 }
 
-/// A town's levels must be known, and every quest its `[town.restock]` names.
+/// A town's levels and faction must be known (not the player's), and every quest its
+/// `[town.restock]` names.
 fn check_restock(town: &TownDef, content: &Content) -> Result<(), String> {
     if let Some(l) = (town.levels.iter()).find(|l| content.level(l).is_none()) {
         return Err(format!("unknown level `{l}` in `levels`"));
+    }
+    if town.faction == super::PLAYER_FACTION || content.factions().id(&town.faction).is_none() {
+        return Err(format!("unknown faction `{}`", town.faction));
     }
     let Some(restock) = &town.restock else {
         return Ok(());

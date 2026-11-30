@@ -214,7 +214,10 @@ impl World {
             .filter(|(_, a)| match a.id == state.player {
                 // The player's stance has more to it (Beast-friend).
                 true => self.stance(id, a.id) == Stance::Hostile,
-                false => content.stance_of(faction, a.faction(content)) == Stance::Hostile,
+                false => {
+                    (state.progress).stance_of(content, faction, a.faction(content))
+                        == Stance::Hostile
+                }
             })
             .map(|(d, a)| (d, a.pos))
             .collect();

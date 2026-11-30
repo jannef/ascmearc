@@ -187,7 +187,7 @@ fn cursing_a_towns_ground_turns_the_town() {
     let mut w = priest_with("", "", "dark", |files| {
         files.insert(
             "data/towns/test_town.toml",
-            "[[town]]\nid = \"test_town\"\nname = \"Testwīc\"\nlevels = [\"test_defile\"]\n",
+            "[[town]]\nid = \"test_town\"\nname = \"Testwīc\"\nlevels = [\"test_defile\"]\nfaction = \"peaceful\"\n",
         );
     });
     // It asks first (the town's line only); bare ground elsewhere asks nothing.
@@ -209,7 +209,8 @@ fn cursing_a_towns_ground_turns_the_town() {
         "{:?}",
         w.messages()
     );
-    assert!(w.state.progress.outraged_towns.contains_key("test_town"));
+    let peaceful = w.content().factions().id("peaceful");
+    assert!((w.state.progress.turned_factions.iter()).any(|&f| Some(f) == peaceful));
 }
 
 #[test]

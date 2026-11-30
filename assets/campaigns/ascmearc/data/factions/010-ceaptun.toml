@@ -1,0 +1,8 @@
+# The folk of Cēaptūn (data/towns/ceaptun.toml `faction`): its townsfolk, its people, and its
+# shopkeepers, placed here by levels/ceaptun.toml (its dogs and cats stay wildlife). Hostile to
+# no one, until the player outrages the town (the rite on the other side's altar there, or Defile
+# cursing its ground; world/people/town_outrage.rs): then hostile to the player for the rest of
+# the run.
+[[faction]]
+id = "ceaptun"
+name = "the folk of Cēaptūn"

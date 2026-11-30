@@ -119,7 +119,7 @@ great = 601
 # then one roll of divine wrath; on the other side's altar the rite is an attempt that wins
 # `turn` percent of the time, adding `other` strain and rolling the wrath won or lost. Its tier
 # is the strain after the rite's own (`[wrath]`). An attempt in a town turns the town on the
-# player for `town`: "forever", or a duration ("720h") after which its folk and shops forgive.
+# player for the rest of the run (world/people/town_outrage.rs).
 #
 # The ground Defile curses where it finds no altar to take (world/classes/defile_ground.rs):
 # `ground` the room effect it lays (an unholy one that can cover a level), over the walkable
@@ -130,7 +130,6 @@ standing = "heard"
 old = 100
 other = 200
 turn = 50
-town = "forever"
 ground = "cursed"
 reach = 4
 

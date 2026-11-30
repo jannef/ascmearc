@@ -100,15 +100,15 @@ TTTTTT#TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
 "↓" = { terrain = "running_water", flow = "S" }
 "@" = { terrain = "flagstones", spawn = "player" }
 # The townsfolk on their rounds.
-"1" = { terrain = "flagstones", creature = "villager", route = "E18 W18" }
-"2" = { terrain = "flagstones", creature = "villager", route = "E20 W20" }
-"3" = { terrain = "flagstones", creature = "villager", route = "E56 W56" }
-"4" = { terrain = "flagstones", creature = "villager", route = "E22 W22" }
-"5" = { terrain = "flagstones", creature = "villager", route = "E58 W58" }
-"6" = { terrain = "grass", creature = "villager" }
+"1" = { terrain = "flagstones", creature = "villager", route = "E18 W18", faction = "ceaptun" }
+"2" = { terrain = "flagstones", creature = "villager", route = "E20 W20", faction = "ceaptun" }
+"3" = { terrain = "flagstones", creature = "villager", route = "E56 W56", faction = "ceaptun" }
+"4" = { terrain = "flagstones", creature = "villager", route = "E22 W22", faction = "ceaptun" }
+"5" = { terrain = "flagstones", creature = "villager", route = "E58 W58", faction = "ceaptun" }
+"6" = { terrain = "grass", creature = "villager", faction = "ceaptun" }
 # At home in the private houses.
-"7" = { terrain = "plank_floor", creature = "villager" }
-"8" = { terrain = "plank_floor", creature = "villager" }
+"7" = { terrain = "plank_floor", creature = "villager", faction = "ceaptun" }
+"8" = { terrain = "plank_floor", creature = "villager", faction = "ceaptun" }
 # The houses' furniture.
 "=" = "bed"
 "Π" = "table"
@@ -119,13 +119,13 @@ TTTTTT#TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
 "c" = { terrain = "grass", creature = "cat", route = "E30 W30" }
 "C" = { terrain = "plank_floor", creature = "cat" }
 # The town's people (campaigns/ascmearc/data/dialogue/ceaptun.toml).
-"H" = { terrain = "plank_floor", creature = "sister", npc = "hild" }
-"G" = { terrain = "plank_floor", creature = "innkeeper", npc = "godgifu" }
-"L" = { terrain = "plank_floor", creature = "reeve", npc = "leofric" }
-"F" = { terrain = "plank_floor", creature = "mine_factor", npc = "wulfrun" }
-"M" = { terrain = "plank_floor", creature = "guildmaster", npc = "wat" }
+"H" = { terrain = "plank_floor", creature = "sister", npc = "hild", faction = "ceaptun" }
+"G" = { terrain = "plank_floor", creature = "innkeeper", npc = "godgifu", faction = "ceaptun" }
+"L" = { terrain = "plank_floor", creature = "reeve", npc = "leofric", faction = "ceaptun" }
+"F" = { terrain = "plank_floor", creature = "mine_factor", npc = "wulfrun", faction = "ceaptun" }
+"M" = { terrain = "plank_floor", creature = "guildmaster", npc = "wat", faction = "ceaptun" }
 # Ceolred, the smith's apprentice, beside the smithy's fire: a villager, not a keeper (#1443).
-"P" = { terrain = "plank_floor", creature = "villager", npc = "ceolred" }
+"P" = { terrain = "plank_floor", creature = "villager", npc = "ceolred", faction = "ceaptun" }
 # The Gildhalle's bounty board, nailed up beside its door (a named place: look mode reads it).
 "N" = { terrain = "timber_wall", name = "the bounty board", note = "Bills nailed up three deep, most of them years old." }
 # The Gilde's yard across the lane: beaten earth, a
@@ -149,6 +149,7 @@ objects = ["bread*2", "apple*3"]
 [[shop]]
 kind = "town_store"
 keeper = "Ælfric"
+faction = "ceaptun"
 area = [20, 4, 30, 8]
 post = [25, 8]
 
@@ -218,6 +219,7 @@ objects = ["fur_cloak"]
 [[shop]]
 kind = "smithy"
 keeper = "Eadric"
+faction = "ceaptun"
 npc = "eadric"
 area = [35, 4, 43, 8]
 post = [39, 8]

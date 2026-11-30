@@ -57,7 +57,7 @@ pub(super) fn seen(
     let averted = (seen.iter()).any(|a| {
         a.id != state.player
             && (content.creature(a.creature).gaze.as_ref()).is_some_and(|g| g.averted)
-            && content.stance_of(a.faction(content), looker) == Stance::Hostile
+            && (state.progress).stance_of(content, a.faction(content), looker) == Stance::Hostile
     });
     let mut actors: Vec<SeenActor> = (seen.iter())
         .map(|a| SeenActor {

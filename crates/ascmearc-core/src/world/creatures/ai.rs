@@ -348,7 +348,8 @@ impl World {
         id: ActorId,
     ) -> Option<(ActorId, Pos)> {
         self.nearest_in_sight(id, &|state, content, me, a| {
-            content.stance_of(me.faction(content), a.faction(content)) == Stance::Hostile
+            (state.progress).stance_of(content, me.faction(content), a.faction(content))
+                == Stance::Hostile
                 && !beast_friend::befriended(state, content, me, a)
                 && !super::parley::holds_hand(state, me, a)
         })

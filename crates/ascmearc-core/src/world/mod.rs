@@ -1722,5 +1722,5 @@ pub(crate) fn stance_between(
     if creatures::parley::holds_hand(state, a, b) {
         return Stance::Neutral;
     }
-    content.stance_of(a.faction(content), b.faction(content))
+    (state.progress).stance_of(content, a.faction(content), b.faction(content))
 }
