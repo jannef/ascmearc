@@ -53,6 +53,7 @@ crates/ascmearc-lang   plain Rust below core: the message model, templates, rend
 crates/ascmearc-core   plain Rust, no Bevy, deterministic simulation; takes its content as input
 crates/ascmearc-assets the content under assets/ embedded for the binaries (#1587)
 crates/ascmearc-cli    headless dev tool on top of core (no Bevy)
+crates/ascmearc-engine the engine replacing Bevy (#2227); now only the client's seam, std-only (docs/dev/client.md)
 crates/ascmearc        Bevy app: rendering, input, UI, effects, platform
 crates/workspace-hack no code: pins features so every member shares one ascmearc-core build (docs/dev/merging.md)
 xtask                 dev tasks: captures, goldens, web build, wiki, docs-check, generators, benchmarks

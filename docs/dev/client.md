@@ -20,12 +20,14 @@ host (Bevy today, the engine later)          client (the game: screens, input, s
   starts it, and then one call a frame, `Client::frame(input, dt) -> Frame`. Those two are its
   whole life ("The client's life", below). It ends as plain Rust state (the run, the screen
   stack, the settings, the input mode, the saves) with no Bevy in it.
-- **The seam** (`crates/ascmearc/src/frontend/`) is the two types that cross:
+- **The seam** (`crates/ascmearc-engine/src/frontend/`, the module `ascmearc_engine::frontend`,
+  which the client crate re-exports as `crate::frontend`) is the two types that cross:
   `frontend::InputEvent` (what happened at the window) and `frontend::Frame` (what to show and
   do). The module names nothing but `std` and itself: no Bevy, no `ascmearc-core`, no other
-  crate, nothing else of this crate. A test in `frontend/mod.rs` reads its sources and lets
+  crate, nothing else of the engine. A test in `frontend/mod.rs` reads its sources and lets
   every path start only at `std`, `core`, `self`, `super` inside the module, its submodules, or
-  its own macros.
+  its own macros. The rule is the module's, not the crate's: the engine's own code, beside it,
+  may use winit and wgpu.
 - **The host** (`crates/ascmearc/src/host.rs`, Bevy's) does three things a frame: `collect`
   translates Bevy's keyboard messages, the surface's size, and a request to close the window
   into `InputEvent`s, `drive` calls `Client::frame`, and the present systems show the `Frame`
@@ -42,11 +44,12 @@ host (Bevy today, the engine later)          client (the game: screens, input, s
 
 **Where the seam types live, and why.** Both the client and the future engine must name
 `Frame` and `InputEvent`, and the engine may depend on neither core nor the client. So the types
-belong to the engine: `frontend/` moves, as it is, into `ascmearc-engine` when that crate is
-made, and the client depends on the engine for them. Until then they are a module of this
-crate that keeps the engine's rule (no dependency but `std`), which is what makes the move a
-file move. They are not a crate of their own yet: a crate for two types that have one user is
-the kind of thing the move would only have to undo.
+belong to the engine: `frontend/` moved, as it was, into `ascmearc-engine`, and the client
+depends on the engine for them. It stays a module of the engine (not the crate's root) so that
+the std-only rule, and its test, cover the seam and nothing else of the engine; and the client
+names it `crate::frontend` (`main.rs`: `use ascmearc_engine::frontend;`), so no path in the
+client changed with the move. The key list's macro (`key_codes!`) is `#[macro_export]`ed for the
+Bevy host's table, so it is also `ascmearc_engine::key_codes!`.
 
 ## Input
 
@@ -66,7 +69,7 @@ when something reads it.
   event when the size it last sent differs (`host.rs::surface`; in `--capture` mode the size
   and scale of the flags, once).
 - **A host draws nothing before the first `Resized` has arrived** (the contract is written in
-  `crates/ascmearc/src/frontend/layers.rs`). The frames before it are of a client that has laid
+  `crates/ascmearc-engine/src/frontend/layers.rs`). The frames before it are of a client that has laid
   nothing out (a cell size of zero, consoles of one transparent cell); a host takes what they
   carry and shows none of them. The Bevy host's camera is spawned asleep (`is_active: false`,
   `host/consoles.rs::setup`) and `host.rs::collect` wakes it in the frame it sends the first
@@ -121,7 +124,7 @@ crosses: **the frame carries data ready for the GPU, as the shaders take it** (p
 grids, vertex lists, uniform values, bitmaps), in framebuffer pixels and linear colour, so an
 engine needs no font rasteriser, no palette, no content, and no rule of the game to draw it.
 
-**The quad layers** (`crates/ascmearc/src/frontend/quads.rs`). The free glyphs and the glow
+**The quad layers** (`crates/ascmearc-engine/src/frontend/quads.rs`). The free glyphs and the glow
 cross as lists of `#[repr(C)]` vertices, four a quad (corners clockwise from the top left; the
 host makes the indices), as one interleaved buffer an engine can upload as it is; the Bevy host
 splits them into its mesh attributes. An empty list draws nothing (Bevy's mesh may not be empty,
@@ -422,8 +425,9 @@ and CI green.
    the layers are packed, not before, which changes nothing they write; and the graveyard's
    store stays a resource until the screens, its only readers, move.
 6. **The crates.** The client becomes a library crate with no Bevy; `crates/ascmearc` keeps
-   `main.rs`, the host, and the shaders. `frontend/` moves into `ascmearc-engine` when it
-   exists, and `ascmearc-canary` is the client on the engine.
+   `main.rs`, the host, and the shaders. `frontend/` has already moved into `ascmearc-engine`
+   (pulled forward, so the engine can be written beside the client), and `ascmearc-canary` is
+   the client on the engine.
 
 What the later steps must deal with, found while doing the first:
 
@@ -457,7 +461,7 @@ What the later steps must deal with, found while doing the first:
 
 ## Tests
 
-- `frontend/mod.rs`: the seam names nothing but `std` and itself (an allow list of path roots).
+- `ascmearc-engine`'s `frontend/mod.rs`: the seam names nothing but `std` and itself (an allow list of path roots).
 - `client/watch.rs`: a mutable borrow is a new revision and a read is not; a new value is
   never taken for the old one; the first look can count as seen.
 - `client.rs`: the client starts from the command line (the clock, the effects, the first
