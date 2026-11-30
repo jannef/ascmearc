@@ -1,32 +1,55 @@
-// Dev tool for `cargo xtask web-smoke`: drive headless Chromium over CDP, load the web build,
-// press Enter ten times (main menu -> New run, which a release build skips: it lists one
-// scenario, the Ascmearc's start, so the race opens at once -> race -> the stars -> gender ->
-// class -> faith -> talents -> name -> summary -> start, the scenario's character preselected, the name
-// left empty: a random one; then the story, which opens once as the run begins),
-// check the new
-// character's save is in localStorage (`ascmearc/saves/<id>.sav`, written as the run starts), wait
-// five turns, reload the page (its pagehide hook must write the run to that save), choose Continue
-// and check the run resumed at turn 5; then pause, Quit and confirm: the page must reload to the
-// main menu (a web page cannot quit), where Continue resumes the run again; screenshot, and fail if
-// errors were logged. With a language code (`--lang fi`) the settings are first written to show
-// the game in it (`ascmearc/settings.toml` in localStorage, `language = "<code>"` base64-encoded), the page
+// Dev tool for `cargo xtask web-smoke` (and CI's `web-smoke` job): drive headless Chromium over
+// CDP, load the web build, and walk character creation by its signals, not by counting keys
+// (#2234): press Enter (every step has its choice preselected: New run, which a release build
+// skips as it lists one scenario; race, the stars, gender, class, faith, talents (Random), name
+// (empty: a random one), summary) until the new character's save appears in localStorage
+// (`ascmearc/saves/<id>.sav`, written as the run starts). Then the story opens once over the
+// run's first turn: press `s` (Wait/search) and check a turn passed, pressing Enter while none
+// does. "A turn passed" is read from the save the page writes when it is hidden: the script
+// dispatches a `pagehide` event (the game's own listener, `storage.rs`, writes the run's latest
+// turn) before and after the key, and the save changes only when the turn did. A creation step
+// or a screen Enter does not pass fails with a message after a bounded number of tries.
+// Then wait four more turns (turn 5), reload the page (its pagehide hook must write the run to
+// that save), choose Continue and check the run resumed at turn 5 (the game logs `resumed <id>
+// at turn N`); then pause, Quit and confirm: the page must reload to the main menu (a web page
+// cannot quit), where Continue resumes the run again; screenshot, write the browser's console
+// log beside it (`<out>.log`), and fail if errors were logged. With a language code
+// (`--lang fi`) the settings are first written to show the game in it
+// (`ascmearc/settings.toml` in localStorage, `language = "<code>"` base64-encoded), the page
 // reloaded, and the same keys pressed: the screenshot shows the run in that language.
+// Chromium's GPU flags: ANGLE on Metal on macOS; elsewhere (CI's Linux runner, no GPU) WebGPU on
+// SwiftShader, Chromium's own software Vulkan.
 // Usage: node xtask/web-smoke.mjs <chrome-binary> <url> <out.png> <profile-dir> [lang]
 import { spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 const [chrome, url, out, profile, lang] = process.argv.slice(2);
+const gpu = process.platform === 'darwin'
+  ? ['--use-angle=metal']
+  : ['--no-sandbox', '--enable-features=Vulkan', '--use-vulkan=swiftshader',
+    '--use-webgpu-adapter=swiftshader', '--use-angle=swiftshader'];
 const proc = spawn(chrome, ['--headless=new', `--user-data-dir=${profile}`, '--enable-unsafe-webgpu',
-  '--use-angle=metal', '--window-size=1280,720', '--remote-debugging-port=9333', 'about:blank'],
+  ...gpu, '--window-size=1280,720', '--remote-debugging-port=9333', 'about:blank'],
   { stdio: ['ignore', 'ignore', 'pipe'] });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const logs = [];
+const finish = (failures) => {
+  try { writeFileSync(out.replace(/\.png$/, '') + '.log', logs.join('\n') + '\n'); } catch {}
+  const bad = [...failures, ...logs.filter((l) => /error|panic|EXCEPTION|warn/i.test(l))].slice(0, 15);
+  console.log(bad.join('\n') || 'no errors logged; reload and Quit both resumed the run');
+  proc.kill();
+  process.exit(bad.length ? 1 : 0);
+};
+// A step that never gets where it should: stop here, saying which and what was logged.
+const fail = (why) => finish([why, 'logs: ' + logs.slice(-20).join(' | ')]);
 let target;
 for (let i = 0; i < 50 && !target; i++) {
   await sleep(200);
   try { target = (await (await fetch('http://127.0.0.1:9333/json')).json()).find((t) => t.type === 'page'); } catch {}
 }
+if (!target) fail('Chromium did not open a page to drive (is the binary right?)');
 const ws = new WebSocket(target.webSocketDebuggerUrl);
 await new Promise((r) => ws.addEventListener('open', r));
-let id = 0; const pending = new Map(); const logs = [];
+let id = 0; const pending = new Map();
 ws.addEventListener('message', (e) => {
   const m = JSON.parse(e.data);
   if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); }
@@ -34,69 +57,80 @@ ws.addEventListener('message', (e) => {
   if (m.method === 'Runtime.exceptionThrown') logs.push('EXCEPTION ' + JSON.stringify(m.params.exceptionDetails.text));
 });
 const send = (method, params = {}) => new Promise((r) => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
+const evaluate = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true })).result.result?.value;
 await send('Runtime.enable'); await send('Page.enable');
+// Software rendering is slow to start: allow it a while, but not forever.
+const LOAD_MS = 12000;
 await send('Page.navigate', { url });
-await sleep(12000);
+await sleep(LOAD_MS);
 if (lang) {
   // Browser storage holds each file base64-encoded (`storage.rs`).
-  await send('Runtime.evaluate', { expression: `localStorage.setItem('ascmearc/settings.toml', btoa('language = "${lang}"\\n'))` });
+  await evaluate(`localStorage.setItem('ascmearc/settings.toml', btoa('language = "${lang}"\\n'))`);
   await send('Page.reload');
-  await sleep(12000);
+  await sleep(LOAD_MS);
 }
+const focus = () => evaluate("document.querySelector('canvas')?.focus()");
 const key = async (k, code, vk) => {
   await send('Input.dispatchKeyEvent', { type: 'keyDown', key: k, code, windowsVirtualKeyCode: vk });
   await send('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code, windowsVirtualKeyCode: vk });
   await sleep(600);
 };
-await send('Runtime.evaluate', { expression: "document.querySelector('canvas')?.focus()" });
-await key('Enter', 'Enter', 13);   // New run: one scenario, the Ascmearc's start, so straight on to the race
-await key('Enter', 'Enter', 13);   // the race (preselected)
-await key('Enter', 'Enter', 13);   // born under the stars: on to the gender
-await key('Enter', 'Enter', 13);   // the gender
-await key('Enter', 'Enter', 13);   // the class
-await key('Enter', 'Enter', 13);   // the faith (#2179)
-await key('Enter', 'Enter', 13);   // the talents (Random, preselected)
-await key('Enter', 'Enter', 13);   // the name (empty: a random one)
-await key('Enter', 'Enter', 13);   // start from the summary
-await sleep(4000);
-await key('Enter', 'Enter', 13);   // the story, read once as the run begins: on into the run
+const enter = () => key('Enter', 'Enter', 13);
+const wait = () => key('s', 'KeyS', 83);   // Wait/search (`s`; `.` is no default key since #1326)
+// The characters' saves: [[key, value] of each `ascmearc/saves/*.sav`, every key].
+const saves = async () => JSON.parse(await evaluate(
+  "JSON.stringify([Object.keys(localStorage).filter((k) => /^ascmearc\\/saves\\/[^/]+\\.sav$/.test(k)).map((k) => [k, localStorage.getItem(k)]), Object.keys(localStorage)])"));
+// The run's latest turn, as the page writes it on hiding: the one save's text.
+const hidden = async () => {
+  await evaluate("window.dispatchEvent(new Event('pagehide'))");
+  const [found] = await saves();
+  return found.length === 1 ? found[0][1] : null;
+};
+await focus();
+// Character creation: Enter until the run has started (its save is written), at most 30 steps
+// (twelve-odd are needed; the rest allow a slow start).
+let steps = 0;
+while ((await saves())[0].length === 0) {
+  if (++steps > 30) fail('character creation did not start a run after 30 Enters (a creation step Enter does not pass, or the page never loaded)');
+  await enter();
+}
+console.log(`the run started after ${steps} Enters`);
+// Into the run: the story is up. `s` until a turn passes, Enter (closing the story) while none does.
+let turned = false;
+for (let tries = 0; tries < 5 && !turned; tries++) {
+  const before = await hidden();
+  await wait();
+  turned = before !== null && (await hidden()) !== before;
+  if (!turned) await enter();
+}
+if (!turned) fail('the run never took a turn: Wait/search (`s`) passed none after five tries (a screen over the run Enter does not close?)');
+for (let i = 1; i < 5; i++) await wait();   // four more: turn 5
 await sleep(500);
-// The characters' saves: [key, length] of each `ascmearc/saves/*.sav`, and every key.
-const stored = async () => (await send('Runtime.evaluate', {
-  expression: "JSON.stringify([Object.keys(localStorage).filter((k) => /^ascmearc\\/saves\\/[^/]+\\.sav$/.test(k)).map((k) => [k, localStorage.getItem(k).length]), Object.keys(localStorage)])",
-  returnByValue: true })).result.result.value;
-const before = JSON.parse(await stored());
 const failures = [];
-if (before[0].length !== 1) failures.push('the new character was not saved as the run started: ' + before[1]);
-for (let i = 0; i < 5; i++) await key('s', 'KeyS', 83);   // Wait/search (`s`; `.` is no default key since #1326): five turns
-await sleep(500);
 await send('Page.reload');
-await sleep(12000);
-const after = JSON.parse(await stored());
+await sleep(LOAD_MS);
+const after = await saves();
 if (after[0].length !== 1) failures.push('expected one character save after reload; keys: ' + after[1]);
-else console.log(`${after[0][0][0]} in localStorage after reload: ${after[0][0][1]} base64 chars`);
-await send('Runtime.evaluate', { expression: "document.querySelector('canvas')?.focus()" });
-await key('Enter', 'Enter', 13);   // Continue
-await sleep(3000);
-// Turn 5: the page-hide hook wrote the run (autosave wrote it at turn 0 and next at turn 50).
-const resumed = (l) => /resumed \S+ at turn 5\b/.test(l);
-if (!logs.some(resumed)) failures.push('Continue did not resume at turn 5; logs: ' + logs.join(' | '));
+else console.log(`${after[0][0][0]} in localStorage after reload: ${after[0][0][1].length} base64 chars`);
+// Continue (preselected), and wait for the game to say it resumed.
+const resumedAt5 = (l) => /resumed \S+ at turn 5\b/.test(l);
+const resumes = async (n) => {
+  await focus();
+  await enter();
+  for (let i = 0; i < 30 && logs.filter((l) => /resumed \S+ at turn/.test(l)).length < n; i++) await sleep(500);
+  return logs.filter(resumedAt5).length >= n;
+};
+if (!(await resumes(1))) failures.push('Continue did not resume at turn 5');
 // Quit from the pause menu (Esc, Up wraps to Quit, Enter asks, y confirms): the page reloads.
-await send('Runtime.evaluate', { expression: 'window.__beforeQuit = 1' });
+await evaluate('window.__beforeQuit = 1');
 await key('Escape', 'Escape', 27);
 await key('ArrowUp', 'ArrowUp', 38);
-await key('Enter', 'Enter', 13);
+await enter();
 await key('y', 'KeyY', 89);
-await sleep(12000);
-const alive = (await send('Runtime.evaluate', { expression: "String(window.__beforeQuit)", returnByValue: true })).result.result.value;
-if (alive !== 'undefined') failures.push('Quit did not reload the page');
-await send('Runtime.evaluate', { expression: "document.querySelector('canvas')?.focus()" });
-await key('Enter', 'Enter', 13);   // Continue
-await sleep(3000);
-if (logs.filter(resumed).length < 2) failures.push('Continue after Quit did not resume at turn 5; logs: ' + logs.join(' | '));
+await sleep(LOAD_MS);
+if (String(await evaluate('window.__beforeQuit')) !== 'undefined') failures.push('Quit did not reload the page');
+if (!(await resumes(2))) failures.push('Continue after Quit did not resume at turn 5');
 const shot = await send('Page.captureScreenshot', { format: 'png' });
 writeFileSync(out, Buffer.from(shot.result.data, 'base64'));
-const bad = [...failures, ...logs.filter((l) => /error|panic|EXCEPTION|warn/i.test(l))].slice(0, 15);
-console.log(bad.join('\n') || 'no errors logged; reload and Quit both resumed the run');
-ws.close(); proc.kill();
-process.exit(bad.length ? 1 : 0);
+ws.close();
+finish(failures.length ? [...failures, 'logs: ' + logs.join(' | ')] : []);

@@ -222,6 +222,41 @@ jobs:
           path: target/web/
           if-no-files-found: error
 
+  # The web build played in headless Chromium (#2234): a run made, five turns, a reload and Quit
+  # both resumed (`xtask/web-smoke.mjs`; docs/dev/cli.md "Web smoke test"). After `web`, from its
+  # artifact, so on pushes to main only. Non-blocking for now: it is not a required check, and a
+  # failure leaves the run green. WebGPU on SwiftShader (no GPU on the runner). It serves and
+  # drives the build as `cargo xtask web-smoke` does, without building xtask.
+  web-smoke:
+    name: Web smoke test (headless Chromium)
+    needs: web
+    if: ${{ !cancelled() && needs.web.result == 'success' }}
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: ascmearc-web
+          path: target/web/
+      # The script needs Node's built-in WebSocket (22 or later).
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Play the web build
+        run: |
+          mkdir -p target/xtask
+          python3 -m http.server --directory target/web 8765 > /dev/null 2>&1 &
+          node xtask/web-smoke.mjs "$(command -v google-chrome)" http://127.0.0.1:8765/ \
+            target/xtask/web-smoke.png "$RUNNER_TEMP/web-smoke-profile" 2>&1 | tee target/xtask/web-smoke-output.txt
+          exit "${PIPESTATUS[0]}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: web-smoke
+          path: target/xtask/
+          if-no-files-found: ignore
+
   deny:
     name: cargo-deny
     needs: changes
