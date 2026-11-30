@@ -37,7 +37,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 - No information depends on an effect. With animation off, heard sounds keep a still marker, and the spell glow stays without its glints rather than vanish.
 - Weather is drawn: rain falls only on visible cells under the open sky and is lit like other particles. The darker look of a rainy day comes from the gameplay light, not from an effect.
 - Blood and char tint cells by amount and dry with time. A little is barely there; only many deaths in one place look gory.
-- Spell glow: an actor with a buff or a hex has its glyph glow and glint in the colour of its first effect's school, only where the player sees. It sheds no light. Spell circles about buffed and hexed actors are gone (the owner, #2173); the circle renderer is kept for a later use, such as a summoning circle.
+- Spell glow: an actor with a buff or a hex has its glyph glow and glint in the colour of its first effect's school, only where the player sees. It sheds no light. Spell circles about buffed and hexed actors are gone (the owner, #2173), and so is their renderer (#2240).
 
 ## Readability
 

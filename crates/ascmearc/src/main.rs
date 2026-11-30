@@ -5,7 +5,6 @@
 
 mod cli;
 mod client;
-mod frontend;
 mod game;
 mod graveyard;
 mod host;
@@ -23,6 +22,10 @@ mod settings;
 mod storage;
 mod ui;
 mod utc;
+
+// The seam's types live in the engine crate (docs/dev/client.md); the client names them as
+// `crate::frontend`, as when they were a module of this crate.
+use ascmearc_engine::frontend;
 
 use bevy::app::ScheduleRunnerPlugin;
 use bevy::prelude::*;

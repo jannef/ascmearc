@@ -5,10 +5,10 @@
 //! **Nothing here may name anything but `std` and the module itself**: no Bevy, no
 //! `ascmearc-core`, no other crate, nothing else of this crate (the test below reads the sources
 //! and lets every path start at `std`, `core`, `self`, `super` inside the module, its
-//! submodules, or its own macros, and nowhere else). The module moves as it is into the engine
-//! crate (`ascmearc-engine`, winit and wgpu, with no dependency on core or on the client), and
-//! until then both hosts, Bevy's (`crate::host`) and the engine's, name these types and nothing
-//! else of the client's.
+//! submodules, or its own macros, and nowhere else). The rule is the module's, not the crate's:
+//! the engine's own code beside it may use winit and wgpu, the seam may not. Both hosts, Bevy's
+//! (the client crate's `host`) and the engine's, name these types and nothing else of the
+//! client's; the client names them as `crate::frontend`, a re-export of this module.
 
 pub mod frame;
 pub mod input;
@@ -21,8 +21,8 @@ pub use layers::{
     Atlas, Bitmap, Cells, Console, ConsoleParams, GRID_ANIMS, GridAnim, GridAnims, Light,
 };
 pub use quads::{
-    CircleParams, CircleVertex, Circles, FreeGlyphParams, FreeGlyphs, GLYPH_CRISP, GLYPH_SKY,
-    GlowAtlas, GlyphVertex, NO_GLYPH,
+    FreeGlyphParams, FreeGlyphs, GLYPH_CRISP, GLYPH_SKY, Glow, GlowAtlas, GlowParams, GlowVertex,
+    GlyphVertex, NO_GLYPH,
 };
 
 #[cfg(test)]
@@ -101,7 +101,7 @@ mod tests {
         for (file, source, allowed) in SOURCES {
             // This test's own words are in a test module, which is not checked.
             let code = source.split("#[cfg(test)]").next().unwrap();
-            // A file's own macros, which it may export (`pub(crate) use key_codes;`).
+            // A file's own macros, which it may export (`pub use key_codes;`).
             let macros: Vec<&str> = code
                 .lines()
                 .filter_map(|line| line.trim().strip_prefix("macro_rules! "))
@@ -121,6 +121,20 @@ mod tests {
                 );
             }
         }
+    }
+
+    /// A new seam file (or folder) fails here until it joins `SOURCES`, so none escapes the check.
+    #[test]
+    fn the_check_reads_every_file_of_the_seam() {
+        let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/src/frontend");
+        let mut on_disk: Vec<String> = std::fs::read_dir(dir)
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
+        on_disk.sort();
+        let mut checked: Vec<&str> = SOURCES.iter().map(|(file, ..)| *file).collect();
+        checked.sort();
+        assert_eq!(on_disk, checked);
     }
 
     #[test]

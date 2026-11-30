@@ -16,7 +16,7 @@
 //! - `wiki [--build | --check-links]`: write the player wiki's generated tables (`--build`: run
 //!   mdBook; `--check-links`: also check every link and anchor in the built book).
 //! - `bench-frames`: release-mode frame-time measurement of offscreen captures (the hub, with
-//!   flicker on and off, the vast level, and fifty spell circles, `bench_circles.rs`).
+//!   flicker on and off, the vast level, and fifty glowing actors, `bench_glow.rs`).
 //! - `bench-turns [ROW...]`: release-mode turn-time table for the hub, the vast level, and the
 //!   rest (`bench.rs`); rows named by label run alone.
 //!

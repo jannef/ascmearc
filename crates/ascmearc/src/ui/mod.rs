@@ -30,7 +30,6 @@ mod character_screen;
 mod characters_screen;
 mod chargen_screen;
 mod chargen_talents_screen;
-mod circle_tracks;
 pub(crate) mod controls_screen;
 mod craft_pick_screen;
 mod cursor;
@@ -44,6 +43,7 @@ pub(crate) mod encounter;
 mod equipment_screen;
 mod files_screen;
 mod flames;
+mod glow_fades;
 mod glyphs;
 pub(crate) mod graveyard_screen;
 #[cfg(test)]

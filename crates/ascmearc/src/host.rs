@@ -5,7 +5,7 @@
 //!    close (the window's, or Ctrl+C in a terminal: [`interrupt`]) into [`InputEvent`]s;
 //! 2. [`drive`] calls [`Client::frame`] with them and the frame's time;
 //! 3. the present systems put the [`Frame`] it gave ([`Presented`]) on the screen: the atlas,
-//!    the two consoles, and the light ([`consoles`]), the circles ([`circles`]), the free
+//!    the two consoles, and the light ([`consoles`]), the glow ([`glow`]), the free
 //!    glyphs ([`free_glyphs`]), the camera's bloom and the tint overlay ([`post`]), the capture
 //!    ([`capture`]), the exit here.
 //!
@@ -26,9 +26,9 @@
 //! [`InputEvent::Resized`], so the first picture is of a frame laid out for it.
 
 pub mod capture;
-pub mod circles;
 pub mod consoles;
 pub mod free_glyphs;
+pub mod glow;
 pub mod interrupt;
 pub mod log;
 pub mod post;
@@ -72,7 +72,7 @@ impl Plugin for HostPlugin {
             .add_plugins((
                 capture::CapturePlugin,
                 consoles::ConsolesPlugin,
-                circles::CirclesPlugin,
+                glow::GlowPlugin,
                 free_glyphs::FreeGlyphsPlugin,
                 post::PostPlugin,
             ))
