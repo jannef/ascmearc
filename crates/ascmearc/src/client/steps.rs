@@ -62,11 +62,11 @@ impl Client {
 
     /// The frame's input: a keymap the browser's file picker delivered is taken, the keys are
     /// routed to the screens or to play, and a menu's choice is applied (a run started,
-    /// resumed, or left; the Mods screen's Apply). What they ask of the run and of the saves
-    /// waits in the client's queues. `console` is the UI console's size (columns, rows).
+    /// resumed, or left, and one that was left is taken off the map; the Mods screen's Apply).
+    /// What they ask of the run and of the saves waits in the client's queues. `console` is
+    /// the UI console's size (columns, rows).
     ///
-    /// Returns what the choice asks beyond the client's own state: to end the process, and to
-    /// take the run that was left off the screen.
+    /// Returns what the choice asks beyond the client's own state: to end the process.
     pub(crate) fn input(&mut self, console: Option<(u32, u32)>) -> Chosen {
         controls_screen::receive_keymap(&mut self.bindings, &mut self.screens);
         self.route_keys(console);
@@ -106,7 +106,7 @@ impl Client {
     }
 
     /// Applies the frame's menu choices (`screens::apply_choice`): the run they started or
-    /// resumed is the client's from here on, and one they left is gone.
+    /// resumed is the client's from here on, and one they left is gone, from the map too.
     pub(crate) fn apply_choice(&mut self) -> Chosen {
         let mut chosen = screens::apply_choice(
             &self.choices,
@@ -116,6 +116,7 @@ impl Client {
         );
         if chosen.left {
             self.run = None;
+            self.map.leave_run();
         }
         if let Some(run) = chosen.run.take() {
             self.run = Some(Tracked::new(run));

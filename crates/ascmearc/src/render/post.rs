@@ -11,14 +11,6 @@
 use crate::frontend;
 use bevy::prelude::*;
 
-pub struct PostPlugin;
-
-impl Plugin for PostPlugin {
-    fn build(&self, app: &mut App) {
-        app.init_resource::<ScreenTints>();
-    }
-}
-
 /// HDR brightness gain of a fully glowing glyph: its color is multiplied by
 /// `1 + glow × GLOW_GAIN`, which pushes it past the bloom threshold.
 pub const GLOW_GAIN: f32 = 1.0;
@@ -62,7 +54,7 @@ impl Tint {
 }
 
 /// Running screen tints over the map viewport.
-#[derive(Resource, Debug, Default)]
+#[derive(Debug, Default)]
 pub struct ScreenTints {
     tints: Vec<Tint>,
 }

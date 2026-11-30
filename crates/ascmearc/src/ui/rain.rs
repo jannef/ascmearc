@@ -166,16 +166,16 @@ fn rain(
 
 /// Puts this frame's rain on the free-glyph layer, below creatures.
 pub(super) fn emit(
-    game: Res<Tracked<Game>>,
-    grid: Res<MapGrid>,
-    visual: Res<VisualTime>,
-    effects: Res<Effects>,
-    settings: Res<Tracked<Settings>>,
-    light: Res<VisualLight>,
-    mut free: ResMut<FreeGlyphs>,
-    mut wet: Local<Wet>,
-    mut scratch: Local<(Vec<Particle>, Vec<f32>)>,
-    mut watch: Local<Seen>,
+    game: &Tracked<Game>,
+    grid: &MapGrid,
+    visual: &VisualTime,
+    effects: &Effects,
+    settings: &Tracked<Settings>,
+    light: &VisualLight,
+    free: &mut FreeGlyphs,
+    wet: &mut Wet,
+    scratch: &mut (Vec<Particle>, Vec<f32>),
+    watch: &mut Seen,
 ) {
     let run_changed = watch.changed(game.revision());
     if !effects.weather {
@@ -204,7 +204,7 @@ pub(super) fn emit(
     out.clear();
     leans.clear();
     let paint = |c: Rgb| settings.palette.apply(c, Role::Fg);
-    rain(def, &wet, visual.seconds, paint, out, leans);
+    rain(def, wet, visual.seconds, paint, out, leans);
     // A lean in cells becomes a slant in pixels.
     let aspect = grid.cell.x / grid.cell.y.max(1.0);
     for (p, lean) in out.iter().zip(leans.iter()) {
@@ -218,7 +218,7 @@ pub(super) fn emit(
         free.push_under_sky(FreeGlyph {
             pos: grid.to_screen(p.pos),
             ch: p.ch,
-            color: particle_color(p, at, &light),
+            color: particle_color(p, at, light),
             scale: p.scale,
             slant: lean * aspect,
             turn: 0.0,

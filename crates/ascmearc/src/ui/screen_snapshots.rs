@@ -40,9 +40,7 @@ impl App {
     pub(super) fn update(&mut self) {
         let size = (self.console().cols(), self.console().rows());
         self.client.begin();
-        if self.client.input(Some(size)).left {
-            screens::leave_run(&mut self.legacy);
-        }
+        self.client.input(Some(size));
         self.client.apply_actions();
         self.client.follow(size.0);
         self.client.present(&mut self.legacy, |legacy| {
@@ -361,7 +359,6 @@ pub(super) fn start(case: &Case, content: Arc<Content>) -> App {
     let mut legacy = bevy::prelude::World::new();
     legacy.insert_resource(args.clone());
     legacy.insert_resource(console);
-    legacy.init_resource::<MapGrid>();
     legacy.init_resource::<ConsoleLayout>();
     let mut client = Client::for_test(&args, content, game).with_graveyard(graveyard(case));
     client.open_startup_screens();

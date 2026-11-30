@@ -42,18 +42,19 @@ pub(super) struct Glowing {
 }
 
 pub(super) fn emit(
-    game: Res<Tracked<Game>>,
-    grid: Res<MapGrid>,
-    motion: Res<Motion>,
-    visual: Res<VisualTime>,
-    effects: Res<Effects>,
-    settings: Res<Tracked<Settings>>,
-    light: Res<VisualLight>,
-    (font, atlas): (Res<Font>, Res<GlyphAtlas>),
-    mut out: ResMut<Glows>,
-    mut colors: Local<SchoolColors>,
-    mut circled: Local<Glowing>,
-    mut watch: Local<[Seen; 2]>,
+    game: &Tracked<Game>,
+    grid: &MapGrid,
+    motion: &Motion,
+    visual: &VisualTime,
+    effects: &Effects,
+    settings: &Tracked<Settings>,
+    light: &VisualLight,
+    (font, atlas): (&Font, &GlyphAtlas),
+    out: &mut Glows,
+    colors: &mut SchoolColors,
+    circled: &mut Glowing,
+    effects_changed: bool,
+    watch: &mut [Seen; 2],
 ) {
     let settings_changed = watch[0].changed(settings.revision());
     let run_changed = watch[1].changed(game.revision());
@@ -69,7 +70,7 @@ pub(super) fn emit(
     out.bloom = effects.glow;
     let view = game.world.perception();
     let content = view.content();
-    if settings_changed || effects.is_changed() || colors.0 == [Vec4::ZERO; 8] {
+    if settings_changed || effects_changed || colors.0 == [Vec4::ZERO; 8] {
         let defs = content.spell_glow();
         let mut table = [Vec4::ONE; 8];
         // With the `glow` switch on the colour is a little emissive.

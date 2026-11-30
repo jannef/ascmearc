@@ -85,7 +85,7 @@ struct Burst {
 }
 
 /// Running particle bursts.
-#[derive(Resource, Debug, Default)]
+#[derive(Debug, Default)]
 pub struct Bursts {
     list: Vec<Burst>,
     /// The turn whose events were read last.
@@ -154,12 +154,12 @@ impl Bursts {
 /// Reads a new turn's perceived events: bursts for steps, doors, and attacks, and a fade on level
 /// change.
 pub(super) fn track(
-    game: Res<Tracked<Game>>,
-    visual: Res<VisualTime>,
-    effects: Res<Effects>,
-    mut bursts: ResMut<Bursts>,
-    mut tints: ResMut<ScreenTints>,
-    mut watch: Local<Seen>,
+    game: &Tracked<Game>,
+    visual: &VisualTime,
+    effects: &Effects,
+    bursts: &mut Bursts,
+    tints: &mut ScreenTints,
+    watch: &mut Seen,
 ) {
     let run_changed = watch.changed(game.revision());
     let now = visual.seconds;
@@ -258,19 +258,19 @@ pub(super) struct Sources {
 
 /// Puts this frame's particles on the free-glyph layer, below creatures.
 pub(super) fn emit(
-    game: Res<Tracked<Game>>,
-    grid: Res<MapGrid>,
-    motion: Res<Motion>,
-    visual: Res<VisualTime>,
-    effects: Res<Effects>,
-    bursts: Res<Bursts>,
-    missiles: Res<Missiles>,
-    settings: Res<Tracked<Settings>>,
-    light: Res<VisualLight>,
-    mut free: ResMut<FreeGlyphs>,
-    mut sources: Local<Sources>,
-    mut scratch: Local<Vec<Particle>>,
-    mut watch: Local<Seen>,
+    game: &Tracked<Game>,
+    grid: &MapGrid,
+    motion: &Motion,
+    visual: &VisualTime,
+    effects: &Effects,
+    bursts: &Bursts,
+    missiles: &Missiles,
+    settings: &Tracked<Settings>,
+    light: &VisualLight,
+    free: &mut FreeGlyphs,
+    sources: &mut Sources,
+    scratch: &mut Vec<Particle>,
+    watch: &mut Seen,
 ) {
     let run_changed = watch.changed(game.revision());
     if !effects.particles {
@@ -352,7 +352,7 @@ pub(super) fn emit(
         free.push(FreeGlyph {
             pos: grid.to_screen(p.pos),
             ch: p.ch,
-            color: particle_color(p, at, &light),
+            color: particle_color(p, at, light),
             scale: p.scale,
             slant: 0.0,
             turn: 0.0,

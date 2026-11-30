@@ -58,17 +58,10 @@ pub struct RenderPlugin;
 
 impl Plugin for RenderPlugin {
     fn build(&self, app: &mut App) {
-        app.add_plugins((
-            free_glyph::FreeGlyphPlugin,
-            glow::GlowPlugin,
-            lighting::LightingPlugin,
-            post::PostPlugin,
-        ))
-        .init_resource::<Console>()
-        .init_resource::<MapGrid>()
-        .init_resource::<ConsoleLayout>()
-        .init_resource::<GlyphAtlas>()
-        .init_resource::<AnimTable>();
+        app.init_resource::<Console>()
+            .init_resource::<ConsoleLayout>()
+            .init_resource::<GlyphAtlas>()
+            .init_resource::<AnimTable>();
     }
 }
 
@@ -122,12 +115,11 @@ pub(crate) fn start(legacy: &mut World, args: &Args, settings: &Settings) {
     });
 }
 
-/// How a frame begins (`Client::frame`, before anything is laid out or drawn): the layers
-/// that are pushed anew every frame are empty, and the effects are what the settings ask for
-/// now (`reduced`, `--reduced-effects`, always forces them all off).
+/// How a frame begins (`Client::frame`, before anything is laid out or drawn): the effects
+/// are what the settings ask for now (`reduced`, `--reduced-effects`, always forces them all
+/// off). The layers that are pushed anew every frame are emptied by their owner
+/// (`MapPresentation::begin`).
 pub(crate) fn begin_frame(legacy: &mut World, reduced: bool, settings: &Settings) {
-    legacy.resource_mut::<free_glyph::FreeGlyphs>().clear();
-    legacy.resource_mut::<glow::Glows>().clear();
     let wanted = settings.effective_effects(reduced);
     if *legacy.resource::<Effects>() != wanted {
         *legacy.resource_mut::<Effects>() = wanted;
@@ -191,16 +183,15 @@ pub(crate) struct Layers {
     pub atlas: Option<frontend::Atlas>,
     pub anims: Option<Box<frontend::GridAnims>>,
     pub map: frontend::Console,
-    pub light: Option<frontend::Light>,
     pub ui: frontend::Console,
 }
 
 /// Packs what the frame's systems drew for the host: both consoles' shader parameters, and
-/// what changed since the last frame of their cells, the visual light, the atlas, and the
-/// animation table, or all of them when the host asked again (`resend`). A step of
-/// `Client::frame`, after the frame's systems.
+/// what changed since the last frame of their cells, the atlas, and the animation table, or
+/// all of them when the host asked again (`resend`). `dim` is how much the spell effects
+/// darken the map (`MapPresentation::dim`). A step of `Client::frame`, after the presentation.
 pub(crate) fn compose(
-    In(resend): In<bool>,
+    In((resend, dim)): In<(bool, f32)>,
     mut console: ResMut<Console>,
     mut grid: ResMut<MapGrid>,
     layout: Res<ConsoleLayout>,
@@ -208,8 +199,6 @@ pub(crate) fn compose(
     anims: Res<AnimTable>,
     visual: Res<VisualTime>,
     effects: Res<Effects>,
-    spells: Res<lighting::SpellLights>,
-    mut light: ResMut<lighting::VisualLight>,
     settings: Res<Tracked<Settings>>,
     mut watch: Local<Seen>,
 ) -> Layers {
@@ -249,7 +238,7 @@ pub(crate) fn compose(
     let ui = params(&console, layout.origin, screen, false, false);
     let map = frontend::ConsoleParams {
         level_origin: grid.level_origin.to_array(),
-        dim: 1.0 - spells.keep(),
+        dim,
         ..params(
             &grid.console,
             grid.origin,
@@ -269,9 +258,6 @@ pub(crate) fn compose(
             params: map,
             cells: map_cells,
         },
-        light: (light.is_dirty() || resend)
-            .then(|| light.take_texels(resend))
-            .flatten(),
         ui: frontend::Console {
             params: ui,
             cells: ui_cells,

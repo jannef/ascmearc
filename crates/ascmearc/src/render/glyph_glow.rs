@@ -170,7 +170,7 @@ fn blur(src: &[f32], side: u32, sigma: f32) -> Vec<f32> {
 /// The glowing actors' glyphs as the client keeps them: which glyph is in which slot, and what
 /// the slots were made for. The texels are the host's (`Frame::glow`'s `atlas`): those of a
 /// newly made atlas wait here until the frame takes them, and no copy is kept.
-#[derive(Resource, Debug)]
+#[derive(Debug)]
 pub struct GlyphGlow {
     /// The texels of a newly made atlas, until the frame takes them.
     fresh: Option<frontend::GlowAtlas>,
