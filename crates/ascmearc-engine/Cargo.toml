@@ -1,6 +1,6 @@
 [package]
 name = "ascmearc-engine"
-description = "Ascmearc's engine (winit + wgpu, to replace Bevy: docs/dev/client.md, #2227). For now only the seam the client and a host share, std-only; it never depends on ascmearc-core or the client."
+description = "Ascmearc's engine (winit + wgpu, to replace Bevy: docs/dev/client.md, #2227): the seam the client and a host share (std-only), and behind the `renderer` feature the wgpu renderer of its frames. It never depends on ascmearc-core or the client."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -8,6 +8,38 @@ publish.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
+
+[features]
+default = []
+# Frames to bytes and back (std only), for the parity tool (`cargo xtask parity`).
+record = []
+# The wgpu renderer. Off by default: the Bevy client depends on this crate for the seam alone
+# and must not compile the renderer; the tests turn it on (the dev-dependency below).
+renderer = ["dep:wgpu"]
+
+[dependencies]
+# Exactly the wgpu that Bevy 0.20.1 builds, with the features bevy_render asks of it, so there
+# is one copy and one build of it in every tree (docs/dev/client.md, "The engine's renderer").
+wgpu = { version = "=30.0.1", default-features = false, features = [
+  "wgsl",
+  "dx12",
+  "metal",
+  "vulkan",
+  "fragile-send-sync-non-atomic-wasm",
+], optional = true }
+
+[dev-dependencies]
+# The crate's own features for its tests, examples, and `clippy --all-targets`: Cargo adds a
+# dev-dependency's features only to the builds that compile them.
+ascmearc-engine = { path = ".", features = ["record", "renderer"] }
+# The example that renders recorded frames writes a PNG.
+image.workspace = true
+# The shaders are parsed and validated in `cargo test`, with no GPU: the naga that wgpu builds.
+naga = { version = "=30.0.1", features = ["wgsl-in"] }
+
+[[example]]
+name = "render-frames"
+required-features = ["record", "renderer"]
 
 [lints]
 workspace = true

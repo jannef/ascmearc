@@ -357,6 +357,12 @@ dependencies = [
 [[package]]
 name = "ascmearc-engine"
 version = "0.25.0"
+dependencies = [
+ "ascmearc-engine",
+ "image",
+ "naga",
+ "wgpu",
+]
 
 [[package]]
 name = "ascmearc-lang"

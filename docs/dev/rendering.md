@@ -301,7 +301,8 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
 - **Post** (`render/post.rs`; the host's half `host/post.rs` + `tint.wesl`): the camera gets
   `Hdr` + `Bloom` (threshold 1,
   additive, `Tonemapping::None`), so only glowing glyphs bloom (with `glow` off the camera stays plain LDR,
-  pixel-identical to no effects). `ScreenTints` draws a fading color over the map viewport:
+  pixel-identical to no effects; the engine's renderer has a bloom of its own, `docs/dev/client.md`
+  "The engine's renderer"). `ScreenTints` draws a fading color over the map viewport:
   the level-change fade, and `flash()` for hit-style events.
 - **Rain** (`ui/rain.rs`, the `weather` switch): the weather's `drops`/`splash`/`ripples` emitters
   (`data/weather.toml`) run as ambient emitters on every visible cell of the grid under the open

@@ -96,14 +96,15 @@ mod tests {
 
     #[test]
     fn shader_constants_match() {
-        let src = include_str!("../host/console.wesl");
-        for (name, value) in [
-            ("FLOW_SPEED_STEPS", FLOW_SPEED_STEPS),
-            ("GLINT_PERIOD", GLINT_PERIOD),
-            ("GLINT_CHANCE", GLINT_CHANCE),
-            ("GLINT_LENGTH", GLINT_LENGTH),
-        ] {
-            assert_eq!(crate::render::wesl_const(src, name), value, "{name}");
+        for src in crate::render::shader_sources!("console") {
+            for (name, value) in [
+                ("FLOW_SPEED_STEPS", FLOW_SPEED_STEPS),
+                ("GLINT_PERIOD", GLINT_PERIOD),
+                ("GLINT_CHANCE", GLINT_CHANCE),
+                ("GLINT_LENGTH", GLINT_LENGTH),
+            ] {
+                assert_eq!(crate::render::wesl_const(src, name), value, "{name}");
+            }
         }
     }
 

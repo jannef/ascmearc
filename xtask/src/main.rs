@@ -9,6 +9,8 @@
 //! - `gen-vast [--check]`: regenerate `assets/campaigns/showcase/levels/vast.toml` (`--check` fails if it is stale).
 //! - `licenses [--check]`: regenerate `THIRD_PARTY_LICENSES.html` (needs `cargo-about`).
 //! - `golden [--update | --local]`: compare headless captures with `tests/golden/*.png`.
+//! - `parity [NAME...]`: draw the golden entries' frames with the engine's renderer too and report
+//!   how its pictures differ from the Bevy host's (`parity.rs`; #2227).
 //! - `lang [--check | --stamp CODE | --forms fi [WORD...] | --suggest fi <KOTUS_XML> [WORD...]]`:
 //!   check the language files against English, write their `of` hashes, or the Finnish
 //!   translator's tools: every form of every lexicon word, Kotus classes for unclassed words
@@ -33,6 +35,7 @@ mod docs_check;
 mod golden;
 mod lang;
 mod licenses;
+mod parity;
 mod vast;
 mod wasm_check;
 mod wiki;
@@ -52,12 +55,13 @@ fn main() -> ExitCode {
         Some("licenses") => licenses::run(args.get(1).is_some_and(|a| a == "--check")),
         Some("golden") => golden::parse_mode(&args[1..]).and_then(golden::run),
         Some("lang") => lang::parse_mode(&args[1..]).and_then(lang::run),
+        Some("parity") => parity::run(&args[1..]),
         Some("wiki") => wiki::parse_mode(&args[1..]).and_then(wiki::run),
         Some("bench-turns") => bench_turns(&args[1..]),
         Some("bench-frames") => bench::frames(args.get(1).map_or("2560x1440", String::as_str)),
         _ => {
             eprintln!(
-                "usage: cargo xtask <docs-check | smoke | web | web-smoke [--lang CODE] [CHROME] | gen-vast [--check] | licenses [--check] | golden [--update | --local] | lang [--check] [--strict CODE] [--stamp CODE [--restamp]] [--forms fi [WORD...]] [--suggest fi <KOTUS_XML> [WORD...]] | wiki [--build | --check-links] | bench-turns [ROW...] | bench-frames [WxH]>"
+                "usage: cargo xtask <docs-check | smoke | web | web-smoke [--lang CODE] [CHROME] | gen-vast [--check] | licenses [--check] | golden [--update | --local] | parity [NAME...] | lang [--check] [--strict CODE] [--stamp CODE [--restamp]] [--forms fi [WORD...]] [--suggest fi <KOTUS_XML> [WORD...]] | wiki [--build | --check-links] | bench-turns [ROW...] | bench-frames [WxH]>"
             );
             return ExitCode::from(2);
         }
@@ -110,18 +114,26 @@ fn metadata_target_dir() -> Result<PathBuf, String> {
 
 /// Runs the game binary with the given arguments (debug profile).
 pub(crate) fn run_game(extra: &[&str]) -> Result<(), String> {
-    let status = Command::new(env!("CARGO"))
+    run_game_recording(extra, None)
+}
+
+/// [`run_game`], and with `record` the build that records the frames its host is given, into
+/// that file (the game's `record-frames` feature and `ASCMEARC_RECORD_FRAMES`: `parity.rs`).
+pub(crate) fn run_game_recording(extra: &[&str], record: Option<&Path>) -> Result<(), String> {
+    let mut command = Command::new(env!("CARGO"));
+    command
         .current_dir(workspace_root())
-        .args([
-            "run",
-            "--quiet",
-            "--package",
-            "ascmearc",
-            "--features",
-            "showcase",
-            "--",
-        ])
-        .args(extra)
+        .args(["run", "--quiet", "--package", "ascmearc", "--features"])
+        .arg(match record {
+            Some(_) => "showcase,record-frames",
+            None => "showcase",
+        })
+        .arg("--")
+        .args(extra);
+    if let Some(file) = record {
+        command.env("ASCMEARC_RECORD_FRAMES", file);
+    }
+    let status = command
         .status()
         .map_err(|e| format!("failed to run cargo: {e}"))?;
     if status.success() {

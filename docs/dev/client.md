@@ -350,11 +350,104 @@ number with what it built, which is the same idea by hand.
 type, or camera is left in `render/`, and the shader files are beside the host's materials
 (Bevy names an embedded file by the source file that embeds it). The tests that check a
 constant copied between Rust and a shader stay with the Rust constant, in `render/`, and read
-the shader's source from `host/`.
+the shader's source from `host/` and the engine's port of it (`render::shader_sources`).
 
 The hard rules are unchanged and the seam leans on them: the presentation reads the perception
 snapshot only; `dt` advances visual time and nothing else, so no outcome depends on the frame
 rate; menus keep their fixed keys (the seam carries keys, not commands).
+
+## The engine's renderer
+
+`crates/ascmearc-engine/src/renderer/` draws `Frame`s with wgpu: the first piece of the engine
+beside the seam. It is behind the crate's `renderer` feature, off by default, so the Bevy client
+(which depends on the crate for the seam alone) does not compile it; the crate's tests,
+examples, and `clippy --all-targets` have it on through a dev-dependency of the crate on itself.
+For now it draws **offscreen only** (`renderer/gpu.rs`: `Gpu::headless`, and `Offscreen`, a
+texture read back as RGBA bytes): no window, no winit, no surface. The windowed host and the
+switch come later.
+
+- **wgpu is exactly Bevy's** (`=30.0.1`, with the features `bevy_render` asks of it: `wgsl`,
+  `dx12`, `metal`, `vulkan`, `fragile-send-sync-non-atomic-wasm`), so every tree has one copy and
+  one build of it. A feature more (wgpu's own `std`, which Bevy leaves off) would build wgpu
+  and all of Bevy above it twice, once for `cargo test --workspace` and once for `cargo dev`.
+  `naga`, a dev-dependency, is the same one, for the shader tests.
+- **A host's three calls**: `Renderer::new(gpu, format)` compiles the shaders and builds every
+  pipeline, once; `Renderer::take(frame)` for every frame of the client, in order, drawn or
+  not, takes what the frame carries into the textures and buffers; `Renderer::draw(target,
+  size)` draws what was last taken. What a frame carries only when it changed is kept
+  (`renderer/store.rs`): a texture is written in place, or made anew when its size changed
+  (and the bind groups that name it with it); a quad layer's vertex buffer grows; the two quad
+  layers share one index buffer.
+- **The shaders are plain WGSL** (`renderer/console.wgsl` and the files beside it), embedded
+  with `include_str!` and joined in Rust (`renderer/shaders.rs`): there is no import, a module
+  is its parts one after another (`frame.wgsl`, `fullscreen.wgsl`, `lighting.wgsl`, then
+  `console.wgsl`). `console`, `lighting`, `free_glyph`, `glow`, and `tint` are ports of the
+  Bevy host's WESL: the same uniforms and the same fragment code word for word, Bevy's imports
+  gone, the material's bind group written `@group(1)`. **Until the Bevy host is deleted a
+  change to one is made to both**: a test holds every constant, function, and struct of the
+  WESL against the WGSL, and the client's constant tests read both
+  (`render::shader_sources`).
+- **Two vertex shaders of our own**: `fullscreen` (one triangle over the screen, from the
+  vertex index: the consoles, the tint, bloom's passes) and each quad layer's `vertex`, which
+  puts framebuffer pixels into clip space with `clip_from_pixels` and the screen's size.
+- **The bind group layouts are fixed** (`renderer/pipelines.rs`): group 0 is the frame's
+  (`FrameParams`: the screen's size and the visual time), group 1 the layer's, its parameters at
+  binding 0 and its textures at the numbers the Bevy materials had. The uniforms are packed by
+  hand as WGSL lays them out (`renderer/bytes.rs`: the seam's types are plain `std`, and
+  `unsafe` is forbidden, so nothing is cast), and a test holds each one's size against its
+  struct in the shader.
+- **The pipelines are built once**, eleven of them: the four layers' (console, glow, free
+  glyphs, tint), each for the output's format and for the HDR one, and bloom's three. No shader
+  cache of our own.
+- **The draw order is the Bevy host's**: the map console, the glow's halos, the free glyphs, the
+  glow's glints (the same quads, `top` set), the tint when the frame has one, the UI console;
+  one pass, each layer over the last with straight alpha. With `Post::bloom` the pass goes into
+  an `Rgba16Float` texture and bloom brings it to the output; without, straight into the
+  output. No tonemapping and no depth buffer. The pass has four samples a pixel
+  (`pipelines::SAMPLES`), as the Bevy host's camera has by default: the shaders still run once a
+  pixel, but a quad off the pixel grid (a lightning bolt's turned segments, slanting rain) gets
+  its edge pixels in part, and without it the bolt's segments showed gaps where they meet.
+- **Bloom is the engine's own** (`renderer/bloom.rs`, `bloom.wgsl`; the owner, #2227: it need
+  not match Bevy's). What the scene has over `BLOOM_THRESHOLD` (1: display white), in its own
+  hue, is taken at half the size (each texel the mean of its four pixels, each thresholded
+  first: a glyph's stroke is a pixel wide and would average away), blurred across and then down
+  by a Gaussian of sigma `BLOOM_SIGMA` (a third of a cell's height) reaching `BLOOM_REACH`
+  sigmas (about one cell; at most `BLOOM_MAX_REACH` texels), and added back times `BLOOM_GAIN`.
+  A colour within display range is not changed at all: a frame with nothing overbright is the
+  same picture with bloom and without (tested). The four numbers are the look, and the owner
+  reviews it; the goldens are remade for it at the switch, not before.
+- **A lost device** loses the renderer and all it was given. `Gpu::lost` says so; the host
+  makes a new `Gpu` and a new `Renderer`, sends the client `InputEvent::SurfaceLost`, and the
+  next frame carries everything again (tested: a new renderer given a whole frame draws the
+  same picture).
+
+## The parity tool
+
+`cargo xtask parity [NAME...]` (`xtask/src/parity.rs`) draws the same frames with both
+renderers and says how the pictures differ, for every golden entry or the ones named:
+
+1. the game captures the entry as `cargo xtask golden --local` does, in a build with the
+   `record-frames` feature and `ASCMEARC_RECORD_FRAMES` naming a file: the Bevy host
+   (`crates/ascmearc/src/host/record.rs`) then appends every frame it is given, before its
+   present systems empty it, as bytes (`crates/ascmearc-engine/src/record.rs`, the crate's
+   `record` feature: a dev format with no version, read by the build that wrote it; a frame
+   field added to the seam fails to compile there until it is recorded). No release build has
+   the feature;
+2. `ascmearc-engine`'s `render-frames` example gives a new `Renderer` every recorded frame in
+   order, draws the one that asked for the capture into an `Offscreen`, and saves it;
+3. the two pictures are compared: per channel the largest and the mean difference, and the
+   share of pixels further apart than the entry's golden tolerance.
+
+It is a report, not a check (it fails only when a picture could not be made), and both
+pictures come from the same machine's GPU, so it means the same on macOS as on Linux. The
+pictures and a diff are left in `target/xtask/parity/`; look at them. It opens no window.
+
+**Where it stands** (2026-11-30, macOS, Metal, the 16 golden entries at 960x540): the seven
+entries with nothing overbright (`overworld-noon`, `main-menu`, `darkness-chamber`,
+`courtyard-noon`, `courtyard-full-moon`, `forest-heavy-rain`, `spell-still`) are the same
+picture byte for byte. The other nine differ only in the halos of bloom, which is the engine's
+own: at most 0.1 to 1 % of the pixels over a tolerance of 2 (2.6 % in `spell-lightning`, whose
+bolt is the brightest thing drawn), a mean difference under 0.07 a channel (0.31 there).
 
 ## The plan
 
@@ -449,11 +542,10 @@ What the later steps must deal with, found while doing the first:
   free-glyph producers packed Bevy mesh attributes. The frame carries plain `#[repr(C)]` values;
   the host keeps the derives.
 - **A lost device.** `InputEvent::SurfaceLost` makes the client send everything again; the
-  engine's host must send it when wgpu reports a lost device or the browser a lost context, and
-  must make its textures anew from that frame.
-- **Bloom is Bevy's.** The engine has to reproduce Bevy's bloom (its downsample and upsample
-  chain on an HDR target, additive, threshold 1, no tonemapping) closely enough for the
-  goldens, or the goldens are remade deliberately at the switch.
+  engine's host must send it when wgpu reports a lost device (`Gpu::lost`) or the browser a
+  lost context, and must make its renderer anew for that frame ("The engine's renderer").
+- **Bloom is Bevy's.** The engine has its own (the owner, #2227: it need not match), and the
+  goldens are remade deliberately at the switch ("The engine's renderer").
 - **Time.** The host passes Bevy's `Time` delta, which is clamped (a long stall is at most
   0.25 s). The engine's host must clamp alike, or a stall skips animations.
 - **The tests' apps.** Four test harnesses (`ui/screens.rs`, `ui/screen_snapshots.rs`) build a
@@ -462,6 +554,19 @@ What the later steps must deal with, found while doing the first:
 ## Tests
 
 - `ascmearc-engine`'s `frontend/mod.rs`: the seam names nothing but `std` and itself (an allow list of path roots).
+- `ascmearc-engine`'s `renderer/shaders.rs`, with no GPU: every shader module parses and
+  validates with naga and has its entry points; each uniform packed by hand is as long as its
+  struct in the shader; the ports have every constant, function, and struct of the Bevy host's
+  WESL; the bloom threshold is the shader's. `renderer/bytes.rs`: the vertices' lengths, the
+  quads' indices, the console parameters' padding. `renderer/bloom.rs`: the blur's size.
+- `ascmearc-engine`'s `renderer/tests.rs`, on a real device with no window (they pass with a
+  note where the machine has no adapter at all): a console is drawn cell by cell from the top
+  left; the layers lie in order (free glyphs over the map, the tint over both and clipped, the
+  UI over the tint); what a frame does not carry stays as it was, and an empty quad list draws
+  nothing; bloom changes nothing unless something is overbright, and then lights its
+  neighbours; a new renderer draws a whole frame as the old one did.
+- `ascmearc-engine`'s `record.rs`: a recording reads back as it was written; a cut one is an
+  error.
 - `client/watch.rs`: a mutable borrow is a new revision and a read is not; a new value is
   never taken for the old one; the first look can count as seen.
 - `client.rs`: the client starts from the command line (the clock, the effects, the first
