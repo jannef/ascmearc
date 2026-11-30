@@ -47,7 +47,7 @@ pub(super) struct Pipelines {
     pub glyphs: Scene,
     pub glow: Scene,
     pub tint: Scene,
-    /// Bloom's three passes: into the half-size targets, and the last into the output.
+    /// Bloom's three passes: into the smaller targets, and the last into the output.
     pub bright: RenderPipeline,
     pub blur: RenderPipeline,
     pub composite: RenderPipeline,
@@ -144,7 +144,7 @@ impl Pipelines {
         // `glow.wgsl`: the parameters, the map's light flags, the glowing glyphs' atlas.
         let glow_layout = layout("glow", &[uniform(0), uints(1), filtered(2), sampler(3)]);
         let tint_layout = layout("tint", &[uniform(0)]);
-        // `bloom.wgsl`: the parameters, the scene, the half-size target read, its sampler, and
+        // `bloom.wgsl`: the parameters, the scene, the smaller target read, its sampler, and
         // the wide halo (`composite`).
         let bloom_layout = layout(
             "bloom",

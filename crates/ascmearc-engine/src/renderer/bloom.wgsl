@@ -6,7 +6,9 @@
 //
 // Three kinds of pass, each one triangle over its target:
 //   `bright`     the scene's overbright part, into a target of half the size;
-//   `blur`       a Gaussian along one axis, run four times (across, then down, for each halo);
+//   `blur`       a Gaussian along one axis: across, then down, for the tight halo at half size;
+//                then the overbright part brought to a quarter of the size, and the wide halo
+//                blurred there across and down;
 //   `composite`  the scene plus the two halos, into the output. No tonemapping: the output
 //                clamps what is still over 1.
 
@@ -26,7 +28,7 @@ struct BloomParams {
 @group(1) @binding(0) var<uniform> params: BloomParams;
 // The scene as it was drawn, in linear colour past 1 (`Rgba16Float`).
 @group(1) @binding(1) var scene: texture_2d<f32>;
-// `blur`: the half-size target the pass reads; `composite`: the tight halo.
+// `blur`: the target the pass reads; `composite`: the tight halo.
 @group(1) @binding(2) var halo: texture_2d<f32>;
 @group(1) @binding(3) var halo_sampler: sampler;
 // `composite`: the wide halo (the other passes have `halo` here again and read nothing of it).
@@ -57,23 +59,35 @@ fn bright(in: VertexOutput) -> @location(0) vec4<f32> {
     return vec4(sum * 0.25, 1.0);
 }
 
-// A Gaussian along `params.step`, its weights summing to 1.
+// A Gaussian along `params.step`, its weights summing to 1. The taps beside the centre are
+// taken in pairs, each pair one linear-filtered sample between its two texels, placed so the
+// filter weighs them as the Gaussian does: half the samples for the same blur. With a reach of
+// 0 it is one sample at the target texel's centre: drawn at half the source's size, the mean of
+// the four texels under it (the wide halo's quarter-size source).
+fn weight(i: i32) -> f32 {
+    let x = f32(i) / params.sigma;
+    return exp(-0.5 * x * x);
+}
+
 @fragment
 fn blur(in: VertexOutput) -> @location(0) vec4<f32> {
     let uv = in.position.xy * params.texel;
     let reach = i32(params.reach);
-    var sum = vec3(0.0);
-    var total = 0.0;
-    for (var i = -reach; i <= reach; i++) {
-        let x = f32(i) / params.sigma;
-        let w = exp(-0.5 * x * x);
-        sum += w * textureSampleLevel(halo, halo_sampler, uv + f32(i) * params.step, 0.0).rgb;
-        total += w;
+    var sum = textureSampleLevel(halo, halo_sampler, uv, 0.0).rgb;
+    var total = 1.0;
+    for (var i = 1; i <= reach; i += 2) {
+        let near = weight(i);
+        let far = select(0.0, weight(i + 1), i + 1 <= reach);
+        let w = near + far;
+        let offset = (f32(i) + far / w) * params.step;
+        sum += w * (textureSampleLevel(halo, halo_sampler, uv + offset, 0.0).rgb
+            + textureSampleLevel(halo, halo_sampler, uv - offset, 0.0).rgb);
+        total += 2.0 * w;
     }
     return vec4(sum / total, 1.0);
 }
 
-// The scene, and the two halos added to it.
+// The scene, and the two halos added to it (the wide one filtered up from its quarter size).
 @fragment
 fn composite(in: VertexOutput) -> @location(0) vec4<f32> {
     let base = textureLoad(scene, vec2<i32>(in.position.xy), 0);
