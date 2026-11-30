@@ -1,7 +1,7 @@
 // Dev tool for `cargo xtask web-smoke`: drive headless Chromium over CDP, load the web build,
-// press Enter nine times (main menu -> New run, which a release build skips: it lists one
+// press Enter ten times (main menu -> New run, which a release build skips: it lists one
 // scenario, the Ascmearc's start, so the race opens at once -> race -> the stars -> gender ->
-// class -> talents -> name -> summary -> start, the scenario's character preselected, the name
+// class -> faith -> talents -> name -> summary -> start, the scenario's character preselected, the name
 // left empty: a random one; then the story, which opens once as the run begins),
 // check the new
 // character's save is in localStorage (`ascmearc/saves/<id>.sav`, written as the run starts), wait
@@ -54,6 +54,7 @@ await key('Enter', 'Enter', 13);   // the race (preselected)
 await key('Enter', 'Enter', 13);   // born under the stars: on to the gender
 await key('Enter', 'Enter', 13);   // the gender
 await key('Enter', 'Enter', 13);   // the class
+await key('Enter', 'Enter', 13);   // the faith (#2179)
 await key('Enter', 'Enter', 13);   // the talents (Random, preselected)
 await key('Enter', 'Enter', 13);   // the name (empty: a random one)
 await key('Enter', 'Enter', 13);   // start from the summary

@@ -34,7 +34,7 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   --test release_content` checks it; CI's `release-config` job; docs/dev/campaign.md.
 - **Web smoke test**, `cargo xtask web-smoke [--lang CODE] <chrome>`: serves `target/web`, drives headless
   Chromium through menu → New run (skipped: the web build lists one scenario, the Ascmearc's
-  start, so it opens on the race) → race, the stars, gender, class (preselected) → talents
+  start, so it opens on the race) → race, the stars, gender, class, faith (preselected) → talents
   (Random) → name (empty: a random one) → summary → the story (opened once as the run begins;
   Enter) → the run on Beorggeat, checks the new character's save `ascmearc/saves/<id>.sav`, waits
   five turns, reloads, Continue, and checks the run resumed at turn 5; writes
