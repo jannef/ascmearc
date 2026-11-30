@@ -40,6 +40,7 @@ pub mod mods;
 pub mod palette;
 
 use crate::cli::Args;
+use crate::client::watch::{Seen, Tracked};
 use crate::input::Bindings;
 use crate::storage::{self, Backend, Folder};
 use crate::ui::text::{UiText, settings as T, ui_with};
@@ -59,8 +60,9 @@ const FILE_NAME: &str = "settings.toml";
 /// (`docs/design/localization.md` §12).
 pub const DEFAULT_LANGUAGE: &str = "en";
 
-/// The display and accessibility settings. Key bindings are the [`Bindings`] resource.
-#[derive(Resource, Debug, Clone, PartialEq)]
+/// The display and accessibility settings (`Client::settings`). Key bindings are the
+/// [`Bindings`] beside them.
+#[derive(Debug, Clone, PartialEq)]
 pub struct Settings {
     /// Font size in logical pixels.
     pub font_px: u32,
@@ -457,7 +459,8 @@ pub fn to_toml(settings: &Settings, bindings: &Bindings) -> String {
 }
 
 /// Where the settings file lives; `None` means settings are not stored.
-#[derive(Resource, Debug, Clone, Default)]
+// A resource while the legacy world borrows it (`client/bridge.rs`): the screens read it.
+#[derive(bevy::prelude::Resource, Debug, Clone, Default)]
 pub struct SettingsStore {
     backend: Option<Backend>,
 }
@@ -567,19 +570,6 @@ pub fn load_for(args: &Args) -> (SettingsStore, Settings, Bindings) {
     (store, loaded.settings, loaded.bindings)
 }
 
-pub struct SettingsPlugin;
-
-impl Plugin for SettingsPlugin {
-    fn build(&self, app: &mut App) {
-        app.init_resource::<Settings>()
-            .init_resource::<SettingsStore>()
-            .add_systems(
-                crate::client::ClientFrame,
-                apply_language.after(crate::input::route_keys),
-            );
-    }
-}
-
 /// Whether the content has the language the settings name: `--lang` with a code it lacks is an
 /// error; a settings file's is a warning, and the game is shown in English.
 pub fn check_language(
@@ -605,32 +595,41 @@ pub fn check_language(
     }
 }
 
-/// Shows the game in the language the settings name, from the frame it changed in: it runs
-/// after the key that changed it and before the UI rebuilds and redraws (`ui::draw` redraws
-/// only on a change, so a later switch would show the old language until the next key).
-pub fn apply_language(settings: Res<Settings>) {
-    if settings.is_changed() {
+/// Shows the game in the language the settings name, from the frame it changed in: a step of
+/// `Client::frame` after the keys are routed (one of which changed it) and before the UI
+/// rebuilds and redraws (`ui::draw` redraws only on a change, so a later switch would show the
+/// old language until the next key). `seen` is the client's memory of the settings it showed.
+pub fn apply_language(seen: &mut Seen, settings: &Tracked<Settings>) {
+    if seen.changed(settings.revision()) {
         crate::ui::text::use_language(&settings.language);
     }
 }
 
-/// Writes the settings file after any change (not for the values loaded at startup). A step
-/// of `Client::frame`, after the frame's systems: a change is on disk in the frame that made
-/// it, the last one before the exit too.
-pub(crate) fn persist(
-    settings: Res<Settings>,
-    bindings: Res<Bindings>,
-    store: Res<SettingsStore>,
-    mut started: Local<bool>,
-) {
-    if !*started {
-        *started = true;
-        return;
-    }
-    if (settings.is_changed() || bindings.is_changed())
-        && let Err(e) = store.save(&settings, &bindings)
-    {
-        tracing::warn!("{e}");
+/// The settings and the keys as the client last looked at them to write them
+/// (`Client::persisted`).
+#[derive(Debug, Default)]
+pub struct Persisted {
+    settings: Seen,
+    bindings: Seen,
+}
+
+impl Persisted {
+    /// Writes the settings file after any change (not for the values loaded at startup, which
+    /// the first look finds). A step of `Client::frame`, after the frame's systems: a change
+    /// is on disk in the frame that made it, the last one before the exit too.
+    pub(crate) fn persist(
+        &mut self,
+        settings: &Tracked<Settings>,
+        bindings: &Tracked<Bindings>,
+        store: &SettingsStore,
+    ) {
+        let settings_changed = self.settings.changed_since_first(settings.revision());
+        let bindings_changed = self.bindings.changed_since_first(bindings.revision());
+        if (settings_changed || bindings_changed)
+            && let Err(e) = store.save(settings, bindings)
+        {
+            tracing::warn!("{e}");
+        }
     }
 }
 

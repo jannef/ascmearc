@@ -10,7 +10,7 @@ Storage backends (`crates/ascmearc/src/storage.rs`): `Backend::Dir` (native file
 browser's from the keys under `ascmearc/<dir>/`, `storage::files_in`, tested natively).
 `SaveStore` and `SettingsStore` hold an `Option<Backend>`; new persistent files go through it, never
 `std::fs` directly. On the web the page-hide save cannot ask the world for a save (a hidden tab runs
-no frames), so `save.rs::web_hooks` keeps a clone of the state and the character's summary after
+no frames), so `save::Saving::park` keeps a clone of the state and the character's summary after
 every turn (`storage::web::Pending`: encoding is milliseconds on the vast level, the clone
 microseconds, #1565) and the `visibilitychange`/`pagehide` listeners encode and write them as
 that character's files; `cargo xtask web-smoke` checks a reload resumes at the turn it left. Every store finds
@@ -119,7 +119,7 @@ Characters screen resumes one by id (`MenuChoice::Resume`) or deletes it after t
 (`MenuChoice::DeleteCharacter` → `SaveStore::delete_character`). An unreadable save is renamed
 `<id>.sav.bad` when resuming it fails (never deleted; its summary goes, so the list no longer
 shows it) and the main menu opens afresh with the reason. A save that fails as the window closes
-(`save::on_quit`, a step of the client's last frame: `docs/dev/client.md` "The client's life")
+(`save::Saving::on_quit`, a step of the client's last frame: `docs/dev/client.md` "The client's life")
 is logged with `tracing`'s `error!` (the log file too: a game started from a shortcut has no terminal, #1591). Captures and replays never write: with
 `--save-dir` their store is read-only (`SaveStore::read_only`), so a capture can show the list of
 the characters in a folder (`tests/golden/saved-characters`, whose saves are placeholders: only the

@@ -5,6 +5,7 @@
 
 use super::grimoire_tests::hall;
 use super::screen_snapshots::{BASE, Case, press_keys, shown, start};
+use crate::client::watch::Tracked;
 use crate::game::Game;
 use bevy::prelude::App;
 
@@ -19,7 +20,7 @@ fn reading(carry: &str) -> App {
 }
 
 fn said(app: &App) -> Vec<String> {
-    let game = app.world().resource::<Game>();
+    let game = app.world().resource::<Tracked<Game>>();
     (game.world.messages().iter())
         .map(|m| m.display())
         .collect()

@@ -17,7 +17,9 @@ mod characters;
 pub use characters::{SavedCharacter, Summary, now, played_text};
 
 use crate::cli::Args;
-use crate::game::{Game, SimSet};
+use crate::client::queue::Queue;
+use crate::client::watch::Tracked;
+use crate::game::Game;
 use crate::paths::{SAVES_DIR, SNAPSHOTS_DIR};
 use crate::storage::{self, Backend, Folder};
 use crate::ui::text;
@@ -25,7 +27,6 @@ use ascmearc_core::World;
 use ascmearc_core::content::Content;
 use ascmearc_core::lang::{Arg, Msg};
 use ascmearc_core::save;
-use bevy::prelude::*;
 use std::sync::Arc;
 
 /// Autosave interval, in turns.
@@ -44,7 +45,8 @@ pub enum Resume {
 }
 
 /// Where saves live, and whether saving is on at all.
-#[derive(Resource, Debug, Clone)]
+// A resource while the legacy world borrows it (`client/bridge.rs`): the screens read it.
+#[derive(bevy::prelude::Resource, Debug, Clone)]
 pub struct SaveStore {
     /// `None` disables saving (capture mode without `--save-dir`, no resolvable data directory,
     /// or no browser storage).
@@ -258,8 +260,9 @@ impl SaveStore {
     }
 }
 
-/// Asks the save systems to act. Written by input.
-#[derive(Message, Debug, Clone, Copy, PartialEq, Eq)]
+/// Asks the client to save or load. Input writes them into the client's queue
+/// (`Client::save_commands`), and [`Saving::commands`] acts on them after the frame's actions.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SaveCommand {
     /// Save the run, then quit.
     SaveAndQuit,
@@ -269,52 +272,128 @@ pub enum SaveCommand {
     LoadSnapshot,
 }
 
-/// Set once the quit path has saved, so the exit hook does not save again.
-#[derive(Resource, Debug, Default)]
-pub(crate) struct QuitSaved(bool);
+/// A character's save, how far its count of turns has come, and its level: an autosave (or the
+/// web's parked copy) is due when one of them is new.
+type SavedAt = (String, u64, String);
 
-pub struct SavePlugin;
-
-impl Plugin for SavePlugin {
-    fn build(&self, app: &mut App) {
-        let store = SaveStore::from_args(app.world().resource::<Args>());
-        app.insert_resource(store)
-            .init_resource::<QuitSaved>()
-            .init_resource::<crate::client::HostRequests>()
-            .add_message::<SaveCommand>()
-            .add_systems(
-                crate::client::ClientFrame,
-                (handle_commands, autosave)
-                    .chain()
-                    .after(SimSet)
-                    .run_if(resource_exists::<Game>),
-            );
-        #[cfg(target_arch = "wasm32")]
-        web_hooks::build(app);
-    }
+/// What the client remembers of its saving from frame to frame (`Client::saving`). Its steps
+/// run in `Client::frame` after the frame's actions are applied: [`Saving::commands`], then
+/// [`Saving::autosave`], then on the web `Saving::park`; [`Saving::on_quit`] in the last frame.
+#[derive(Debug, Default)]
+pub struct Saving {
+    /// Set once the quit command has saved, so the last frame does not save again.
+    quit_saved: bool,
+    /// What the last autosave wrote.
+    autosaved: Option<SavedAt>,
+    /// Web: `Some` once the page's listeners are installed, with what is parked for them.
+    #[cfg(target_arch = "wasm32")]
+    parks: Option<Option<SavedAt>>,
 }
 
-/// The web build also saves when the page is hidden or closed. A hidden tab runs no frames, so a
-/// system cannot do it: after each turn a copy of the state (cheap: 2 to 25 µs natively in
-/// release, the vast level the dearest, #1565; encoding is not, 0.2 to 10 ms) and the
-/// character's summary are parked in `storage::web`, and the `visibilitychange`/`pagehide`
-/// listeners encode and write them as the character's files, so hiding the page loses no turn.
-#[cfg(target_arch = "wasm32")]
-mod web_hooks {
-    use super::*;
-    use crate::storage::web;
+impl Saving {
+    /// The saving of a client whose saves are in `store`. On the web a store that can be
+    /// written also saves when the page is hidden or closed. A hidden tab runs no frames, so no
+    /// step of a frame can do it: after each turn a copy of the state (cheap: 2 to 25 µs
+    /// natively in release, the vast level the dearest, #1565; encoding is not, 0.2 to 10 ms)
+    /// and the character's summary are parked in `storage::web` (`Saving::park`), and the
+    /// `visibilitychange`/`pagehide` listeners installed here encode and write them as the
+    /// character's files, so hiding the page loses no turn.
+    #[cfg_attr(not(target_arch = "wasm32"), allow(unused_variables))]
+    pub fn new(store: &SaveStore) -> Self {
+        #[cfg(target_arch = "wasm32")]
+        if store.writable().is_some() {
+            crate::storage::web::hook_page_hide();
+            return Self {
+                parks: Some(None),
+                ..Self::default()
+            };
+        }
+        Self::default()
+    }
 
-    pub fn build(app: &mut App) {
-        if app.world().resource::<SaveStore>().writable().is_some() {
-            web::hook_page_hide();
-            app.add_systems(crate::client::ClientFrame, park_run.after(SimSet));
+    /// Whether the quit command has saved the run (so the last frame leaves it be).
+    #[cfg(test)]
+    pub(crate) fn saved_to_quit(&self) -> bool {
+        self.quit_saved
+    }
+
+    /// Acts on the frame's save commands. Whether the client should end: the run was saved to
+    /// quit (on the web the page is reloaded instead).
+    pub(crate) fn commands(
+        &mut self,
+        commands: &Queue<SaveCommand>,
+        store: &SaveStore,
+        game: &mut Tracked<Game>,
+    ) -> bool {
+        let mut quit = false;
+        for command in commands.read() {
+            let id = game.save_id.clone();
+            match command {
+                SaveCommand::SaveAndQuit => match store.save_run(&id, &game.world) {
+                    Ok(()) => {
+                        game.world.notice(text::save::GAME_SAVED);
+                        self.quit_saved = true;
+                        // A web page cannot close itself: reload to a fresh main menu instead.
+                        #[cfg(target_arch = "wasm32")]
+                        crate::storage::web::reload();
+                        quit = cfg!(not(target_arch = "wasm32"));
+                    }
+                    Err(e) => {
+                        // lang: error the store's own words
+                        let error = Arg::text(e);
+                        game.world
+                            .notice(Msg::from(text::save::TRY_AGAIN).role("error", error));
+                    }
+                },
+                SaveCommand::Snapshot => match store.save_snapshot(&id, &game.world) {
+                    Ok(true) => game.world.notice(text::save::SNAPSHOT_SAVED),
+                    Ok(false) => {}
+                    // lang: error the store's own words
+                    Err(e) => game.world.notice(Msg::literal(e)),
+                },
+                SaveCommand::LoadSnapshot => match store.load_snapshot(&id, game.world.content()) {
+                    Ok(world) => {
+                        game.world = world;
+                        game.last_outcome = Default::default();
+                        game.mark_read();
+                        game.world.notice(text::save::SNAPSHOT_LOADED);
+                    }
+                    // lang: error the store's own words
+                    Err(e) => game.world.notice(Msg::literal(e)),
+                },
+            }
+        }
+        quit
+    }
+
+    /// Saves the character as soon as a run starts or is resumed (so a new character is on the
+    /// list at once), then every [`AUTOSAVE_TURNS`] turns and whenever the level changes.
+    pub(crate) fn autosave(&mut self, store: &SaveStore, game: &mut Tracked<Game>) {
+        let key = (
+            game.save_id.clone(),
+            game.world.turn() / AUTOSAVE_TURNS,
+            game.world.perception().level_id().to_string(),
+        );
+        if self.autosaved.replace(key.clone()).as_ref() == Some(&key) {
+            return;
+        }
+        if let Err(e) = store.save_run(&key.0, &game.world) {
+            // lang: error the store's own words
+            game.world.notice(Msg::literal(e));
         }
     }
 
-    fn park_run(game: Option<Res<Game>>, mut last: Local<Option<(String, u64, String)>>) {
+    /// Web: parks the run as it is after this frame's turn for the page's listeners
+    /// ([`Saving::new`]), or nothing when there is no run to save.
+    #[cfg(target_arch = "wasm32")]
+    pub(crate) fn park(&mut self, game: Option<&Game>) {
+        use crate::storage::web;
+        let Some(parked) = &mut self.parks else {
+            return;
+        };
         // No run, or one that ended in death (never saved again): nothing to save on hiding.
         let Some(game) = game.filter(|g| g.world.death().is_none()) else {
-            if last.take().is_some() {
+            if parked.take().is_some() {
                 web::set_pending(None);
             }
             return;
@@ -324,7 +403,7 @@ mod web_hooks {
             game.world.turn(),
             game.world.perception().level_id().to_string(),
         );
-        if last.as_ref() != Some(&key) {
+        if parked.as_ref() != Some(&key) {
             let summary = Summary::of(&game.world, characters::now());
             web::set_pending(Some(web::Pending {
                 state: game.world.state().clone(),
@@ -332,97 +411,26 @@ mod web_hooks {
                 file: save_file(&game.save_id),
                 beside: (summary_file(&game.save_id), summary.to_text()),
             }));
-            *last = Some(key);
+            *parked = Some(key);
         }
     }
-}
 
-// On the web, quitting reloads the page, so `host` goes unused.
-#[cfg_attr(target_arch = "wasm32", allow(unused_variables, unused_mut))]
-fn handle_commands(
-    mut commands: MessageReader<SaveCommand>,
-    store: Res<SaveStore>,
-    mut game: ResMut<Game>,
-    mut quit_saved: ResMut<QuitSaved>,
-    mut host: ResMut<crate::client::HostRequests>,
-) {
-    for command in commands.read() {
-        let id = game.save_id.clone();
-        match command {
-            SaveCommand::SaveAndQuit => match store.save_run(&id, &game.world) {
-                Ok(()) => {
-                    game.world.notice(text::save::GAME_SAVED);
-                    quit_saved.0 = true;
-                    // A web page cannot close itself: reload to a fresh main menu instead.
-                    #[cfg(target_arch = "wasm32")]
-                    crate::storage::web::reload();
-                    #[cfg(not(target_arch = "wasm32"))]
-                    {
-                        host.quit = true;
-                    }
-                }
-                Err(e) => {
-                    // lang: error the store's own words
-                    let error = Arg::text(e);
-                    game.world
-                        .notice(Msg::from(text::save::TRY_AGAIN).role("error", error));
-                }
-            },
-            SaveCommand::Snapshot => match store.save_snapshot(&id, &game.world) {
-                Ok(true) => game.world.notice(text::save::SNAPSHOT_SAVED),
-                Ok(false) => {}
-                // lang: error the store's own words
-                Err(e) => game.world.notice(Msg::literal(e)),
-            },
-            SaveCommand::LoadSnapshot => match store.load_snapshot(&id, game.world.content()) {
-                Ok(world) => {
-                    game.world = world;
-                    game.last_outcome = default();
-                    game.mark_read();
-                    game.world.notice(text::save::SNAPSHOT_LOADED);
-                }
-                // lang: error the store's own words
-                Err(e) => game.world.notice(Msg::literal(e)),
-            },
+    /// The frame that ends the client (`Client::frame`, when it answers `Frame::quit`): a
+    /// window closed, or any other exit that skipped the quit command, still saves the run. On
+    /// the web the page is then reloaded (to the main menu): a host that ended would leave it
+    /// frozen.
+    pub(crate) fn on_quit(&self, store: &SaveStore, game: Option<&Game>) {
+        // No game: the player quit from the main menu.
+        if let Some(game) = game
+            && !self.quit_saved
+            && let Err(e) = store.save_run(&game.save_id, &game.world)
+        {
+            // To the log file too (#1591): a game started from a desktop shortcut has no terminal.
+            tracing::error!("{e}");
         }
+        #[cfg(target_arch = "wasm32")]
+        crate::storage::web::reload();
     }
-}
-
-/// Saves the character as soon as a run starts or is resumed (so a new character is on the list
-/// at once), then every [`AUTOSAVE_TURNS`] turns and whenever the level changes.
-fn autosave(
-    store: Res<SaveStore>,
-    mut game: ResMut<Game>,
-    mut last: Local<Option<(String, u64, String)>>,
-) {
-    let key = (
-        game.save_id.clone(),
-        game.world.turn() / AUTOSAVE_TURNS,
-        game.world.perception().level_id().to_string(),
-    );
-    if last.replace(key.clone()).as_ref() == Some(&key) {
-        return;
-    }
-    if let Err(e) = store.save_run(&key.0, &game.world) {
-        // lang: error the store's own words
-        game.world.notice(Msg::literal(e));
-    }
-}
-
-/// The frame that ends the client (`Client::frame`, when it answers `Frame::quit`): a window
-/// closed, or any other exit that skipped the quit command, still saves the run. On the web
-/// the page is then reloaded (to the main menu): a host that ended would leave it frozen.
-pub(crate) fn on_quit(store: Res<SaveStore>, game: Option<Res<Game>>, quit_saved: Res<QuitSaved>) {
-    // No game: the player quit from the main menu.
-    if let Some(game) = game
-        && !quit_saved.0
-        && let Err(e) = store.save_run(&game.save_id, &game.world)
-    {
-        // To the log file too (#1591): a game started from a desktop shortcut has no terminal.
-        tracing::error!("{e}");
-    }
-    #[cfg(target_arch = "wasm32")]
-    crate::storage::web::reload();
 }
 
 /// The saved characters' fixture (`tests/golden/saved-characters`) as the tests read it: copied

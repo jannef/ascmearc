@@ -8,6 +8,7 @@
 //! rebuilt when the game changes; it does not fade in or out.
 
 use super::spell_glow::ink;
+use crate::client::watch::{Seen, Tracked};
 use crate::game::Game;
 use crate::render::atlas::{Font, GlyphAtlas};
 use crate::render::circles::{CircleInstance, Circles};
@@ -24,14 +25,16 @@ pub(super) const ALTAR_HALO: f32 = 0.7;
 pub(super) struct Halos(Vec<(Pos, char, Vec4)>);
 
 pub(super) fn emit(
-    game: Res<Game>,
+    game: Res<Tracked<Game>>,
     grid: Res<MapGrid>,
     light: Res<VisualLight>,
     (font, atlas): (Res<Font>, Res<GlyphAtlas>),
     mut out: ResMut<Circles>,
     mut halos: Local<Halos>,
+    mut watch: Local<Seen>,
 ) {
-    if game.is_changed() {
+    let run_changed = watch.changed(game.revision());
+    if run_changed {
         let view = game.world.perception();
         let content = view.content();
         let glyph = content

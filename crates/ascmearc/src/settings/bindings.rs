@@ -356,7 +356,7 @@ impl KeyBinding {
 
 /// The binding table. The controls screen and `?` help are generated from it, so they are always
 /// accurate.
-#[derive(Resource, Debug, Clone)]
+#[derive(Debug, Clone)]
 pub struct Bindings(pub Vec<(KeyBinding, KeyCommand)>);
 
 impl Default for Bindings {

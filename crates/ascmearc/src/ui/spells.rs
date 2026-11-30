@@ -27,6 +27,7 @@
 //! effect of the last turn shows its moment `T` seconds after it began.
 
 use super::glyphs;
+use crate::client::watch::{Seen, Tracked};
 use crate::game::Game;
 use crate::render::free_glyph::{FreeGlyph, FreeGlyphs};
 use crate::render::grid::MapGrid;
@@ -308,21 +309,24 @@ impl Spells {
 /// Reads the spell events of each new outcome (once, even one that took no turn: the dev
 /// action), and drops effects that are over; a level change ends them all.
 pub(super) fn track(
-    game: Res<Game>,
+    game: Res<Tracked<Game>>,
     visual: Res<VisualTime>,
     effects: Res<Effects>,
     mut spells: ResMut<Spells>,
+    mut watch: Local<[Seen; 2]>,
 ) {
+    let new_run = watch[0].changed(game.made());
+    let run_changed = watch[1].changed(game.revision());
     let now = visual.seconds;
     let over = |c: &Cast| now - c.start >= c.lasts;
     if spells.casts.iter().any(over) {
         spells.casts.retain(|c| !over(c));
     }
-    if game.is_added() {
+    if new_run {
         // A new run counts its actions from the start.
         *spells = Spells::default();
     }
-    if !game.is_changed() || spells.read.replace(game.applied) == Some(game.applied) {
+    if !run_changed || spells.read.replace(game.applied) == Some(game.applied) {
         return;
     }
     let events = &game.last_outcome.events;
@@ -340,7 +344,7 @@ pub(super) fn track(
 
 /// This frame's light of the playing effects and their darkening, for the visual lighting.
 pub(super) fn lights(
-    game: Res<Game>,
+    game: Res<Tracked<Game>>,
     visual: Res<VisualTime>,
     effects: Res<Effects>,
     spells: Res<Spells>,
@@ -355,11 +359,11 @@ pub(super) fn lights(
 /// Draws the playing effects on top of everything else on the map: their glyphs, light
 /// themselves, and their particles.
 pub(super) fn emit(
-    game: Res<Game>,
+    game: Res<Tracked<Game>>,
     grid: Res<MapGrid>,
     visual: Res<VisualTime>,
     effects: Res<Effects>,
-    settings: Res<Settings>,
+    settings: Res<Tracked<Settings>>,
     light: Res<VisualLight>,
     spells: Res<Spells>,
     mut free: ResMut<FreeGlyphs>,

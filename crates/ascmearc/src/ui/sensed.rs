@@ -6,6 +6,7 @@
 //! is, or the cell is seen.
 
 use super::RARE;
+use crate::client::watch::Tracked;
 use crate::game::Game;
 use crate::render::free_glyph::{FreeGlyph, FreeGlyphs};
 use crate::render::grid::MapGrid;
@@ -24,9 +25,9 @@ const ALPHA: f32 = 0.6;
 
 /// Puts this frame's sensed marks on the free-glyph layer (above particles, below creatures).
 pub(super) fn emit(
-    game: Res<Game>,
+    game: Res<Tracked<Game>>,
     grid: Res<MapGrid>,
-    settings: Res<Settings>,
+    settings: Res<Tracked<Settings>>,
     mut free: ResMut<FreeGlyphs>,
 ) {
     let view = game.world.perception();

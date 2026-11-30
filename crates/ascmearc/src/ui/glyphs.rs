@@ -15,6 +15,7 @@
 //! sliding and lit with it; still, so the same with effects on or off.
 
 use super::motion::Motion;
+use crate::client::watch::Tracked;
 use crate::game::Game;
 use crate::render::anim::{self, AnimFrame};
 use crate::render::free_glyph::{Bands, FreeGlyph, FreeGlyphs};
@@ -29,12 +30,12 @@ use ascmearc_core::world::ActorId;
 use bevy::prelude::*;
 
 pub(super) fn emit(
-    game: Res<Game>,
+    game: Res<Tracked<Game>>,
     grid: Res<MapGrid>,
     motion: Res<Motion>,
     visual: Res<VisualTime>,
     effects: Res<Effects>,
-    settings: Res<Settings>,
+    settings: Res<Tracked<Settings>>,
     light: Res<VisualLight>,
     mut free: ResMut<FreeGlyphs>,
 ) {

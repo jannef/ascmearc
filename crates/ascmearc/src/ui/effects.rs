@@ -15,6 +15,7 @@
 use super::glyphs;
 use super::missiles::Missiles;
 use super::motion::Motion;
+use crate::client::watch::{Seen, Tracked};
 use crate::game::Game;
 use crate::render::console::CellFx;
 use crate::render::free_glyph::{FreeGlyph, FreeGlyphs};
@@ -153,12 +154,14 @@ impl Bursts {
 /// Reads a new turn's perceived events: bursts for steps, doors, and attacks, and a fade on level
 /// change.
 pub(super) fn track(
-    game: Res<Game>,
+    game: Res<Tracked<Game>>,
     visual: Res<VisualTime>,
     effects: Res<Effects>,
     mut bursts: ResMut<Bursts>,
     mut tints: ResMut<ScreenTints>,
+    mut watch: Local<Seen>,
 ) {
+    let run_changed = watch.changed(game.revision());
     let now = visual.seconds;
     let content = game.world.content();
     let life = |b: &Burst| {
@@ -170,7 +173,7 @@ pub(super) fn track(
     if bursts.list.iter().any(|b| now - b.start >= life(b)) {
         bursts.list.retain(|b| now - b.start < life(b));
     }
-    if !game.is_changed() {
+    if !run_changed {
         return;
     }
     let turn = game.world.turn();
@@ -255,19 +258,21 @@ pub(super) struct Sources {
 
 /// Puts this frame's particles on the free-glyph layer, below creatures.
 pub(super) fn emit(
-    game: Res<Game>,
+    game: Res<Tracked<Game>>,
     grid: Res<MapGrid>,
     motion: Res<Motion>,
     visual: Res<VisualTime>,
     effects: Res<Effects>,
     bursts: Res<Bursts>,
     missiles: Res<Missiles>,
-    settings: Res<Settings>,
+    settings: Res<Tracked<Settings>>,
     light: Res<VisualLight>,
     mut free: ResMut<FreeGlyphs>,
     mut sources: Local<Sources>,
     mut scratch: Local<Vec<Particle>>,
+    mut watch: Local<Seen>,
 ) {
+    let run_changed = watch.changed(game.revision());
     if !effects.particles {
         return;
     }
@@ -276,7 +281,7 @@ pub(super) fn emit(
     let time = visual.seconds;
     let size = UVec2::new(grid.console.cols(), grid.console.rows());
     let key = (grid.level_origin, size);
-    if game.is_changed() || sources.key != Some(key) {
+    if run_changed || sources.key != Some(key) {
         sources.key = Some(key);
         sources.cells = ambient_sources(&view, grid.level_origin, size);
         sources.objects = ambient_objects(&view, grid.level_origin, size);

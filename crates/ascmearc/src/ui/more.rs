@@ -25,6 +25,7 @@
 
 use super::text::{more as T, ui};
 use super::{ACCENT, MESSAGE_ROWS, TEXT, TEXT_DIM, message_text};
+use crate::client::watch::{Seen, Tracked};
 use crate::game::Game;
 use crate::input::{Bindings, InputMode};
 use crate::render::console::Console;
@@ -149,15 +150,18 @@ pub fn advance(page: usize, stops: usize) -> InputMode {
 /// dev flag started in keeps its mode). When the window changes size, the page follows the new
 /// layout.
 pub(super) fn wait(
-    game: Res<Game>,
+    game: Res<Tracked<Game>>,
     console: Res<Console>,
-    bindings: Res<Bindings>,
+    bindings: Res<Tracked<Bindings>>,
     mut mode: ResMut<InputMode>,
     mut paged: Local<Option<(u64, u32)>>,
+    mut watch: Local<[Seen; 2]>,
 ) {
+    let new_run = watch[0].changed(game.made());
+    let bindings_changed = watch[1].changed(bindings.revision());
     let key = (game.applied, console.cols());
-    let turn = game.is_added() || paged.map(|(applied, _)| applied) != Some(game.applied);
-    if !turn && *paged == Some(key) && !bindings.is_changed() {
+    let turn = new_run || paged.map(|(applied, _)| applied) != Some(game.applied);
+    if !turn && *paged == Some(key) && !bindings_changed {
         return;
     }
     *paged = Some(key);

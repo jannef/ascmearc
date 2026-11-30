@@ -9,6 +9,7 @@
 use super::dialog_screen::Dialog;
 use super::screens::Screens;
 use super::text::{parting as T, ui, ui_with};
+use crate::client::watch::{Seen, Tracked};
 use crate::game::Game;
 use ascmearc_core::action::Action;
 use ascmearc_core::world::{PartingChoice, PartingView};
@@ -31,8 +32,9 @@ pub(super) fn dialog(view: PartingView) -> Dialog {
 
 /// Opens the dialog when a parting is pending and no screen is up (the run or the screens just
 /// changed); the death screen wins.
-pub(super) fn on_parting(game: Res<Game>, mut screens: Screens) {
-    if !(game.is_changed() || screens.stack.is_changed()) {
+pub(super) fn on_parting(game: Res<Tracked<Game>>, mut screens: Screens, mut watch: Local<Seen>) {
+    let run_changed = watch.changed(game.revision());
+    if !(run_changed || screens.stack.is_changed()) {
         return;
     }
     if game.world.death().is_some() || !screens.stack.is_empty() {
