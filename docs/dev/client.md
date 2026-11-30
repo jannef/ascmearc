@@ -194,6 +194,27 @@ system) parks a copy of the state, and a `visibilitychange`/`pagehide` listener 
 (`storage.rs`, `docs/dev/saves.md`). The listener, the reload, and the keymap's file picker are
 `web-sys`, the client's own, and no host's business.
 
+**How the process ends.** On `Frame::quit`, after the frame that saved: the player's quit, the
+window's close button, and Ctrl+C in a terminal (SIGINT; Ctrl+C or Ctrl+Break in a Windows
+console). Ctrl+C reaches the client as `CloseRequested` because Bevy's `TerminalCtrlCHandlerPlugin`
+is off (`crates/ascmearc/src/main.rs`): the host's handler (`crates/ascmearc/src/host/interrupt.rs`)
+raises a flag that `collect` sends, and the exit code stays 130. These end it without a frame
+that answers, and none of them saved on `main` before the client's `quit` either:
+- the capture's own exit, once its PNG is written or its wait timed out (`host/capture.rs`); a
+  capture's store is read-only and never writes;
+- a second Ctrl+C, which ends the process at once (exit code 130, Bevy's `gracefully_exit`) for
+  a client that does not answer the first;
+- a renderer that failed: Bevy writes `AppExit` itself when its render thread panicked or wgpu
+  reported an error (in `bevy_render`: the pipelined renderer, and the default `RenderErrorHandler`). It writes
+  it after the frame's schedule, while the frame is extracted for rendering, and winit ends at
+  the end of that update, so no frame of the client runs after it; the run keeps its last
+  autosave;
+- macOS's Quit menu item, which ends winit's loop with no update ("What the later steps must
+  deal with", Closing).
+
+Bevy's window plugin writes no exit: `close_when_requested` is off, so no window is despawned,
+and its exit condition is `DontExit`.
+
 **Logging.** The client writes its log lines with `tracing`'s macros (`warn!`, `error!`), never
 through Bevy's prelude. Where they go is the host's: the Bevy host's `LogPlugin`
 (`crates/ascmearc/src/host/log.rs`) prints them and, on desktop, also writes them into the
@@ -271,7 +292,9 @@ and CI green.
    hooks (page hide, reload on exit, the keymap file picker) are `web-sys` and stay the
    client's. Where it left the plan as first written: the save on exit and the web's reload
    follow the client's own `quit`, not Bevy's `AppExit`, so an exit the client did not ask
-   for no longer saves (there is one, the capture's, whose store never writes); `capture.rs`
+   for no longer saves; Ctrl+C in a terminal, which Bevy's own handler turned into an
+   `AppExit`, became a `CloseRequested` for that (the exits that remain are listed in "How the
+   process ends"); `capture.rs`
    is wholly Bevy's screenshot and moved under `host/` rather than into the client; `logging.rs`
    lost its Bevy half to `host/log.rs`; and the glyph atlas got a revision number, the first of
    step 5's, for #2237.
@@ -296,8 +319,8 @@ What the later steps must deal with, found while doing the first:
   `GlyphAtlas::revision`: whatever names the atlas's slots (the free glyphs' quads) keeps the
   number it read them at, since a rebuilt atlas may have every glyph elsewhere at the same cell
   size (#2237).
-- **Closing.** The engine's host sends `CloseRequested` for winit's `CloseRequested` and ends
-  on `Frame::quit`. A quit that gives no frame a chance (macOS's Quit menu item ends winit's
+- **Closing.** The engine's host sends `CloseRequested` for winit's `CloseRequested` and for
+  Ctrl+C in a terminal, and ends on `Frame::quit`. A quit that gives no frame a chance (macOS's Quit menu item ends winit's
   loop at once) saves nothing today either; the autosave and its turn count are what cover it.
 - **The atlas is on both sides.** The client lays out by the cell size and names glyphs by
   slot; the host needs the pixels. Hence its split in step 2, and the same for the glyph-glow
