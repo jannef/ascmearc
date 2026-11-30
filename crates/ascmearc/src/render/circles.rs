@@ -467,9 +467,10 @@ pub(crate) fn compose(
         motion: circles.motion,
         lines: circles.lines,
     };
-    // No circle, nothing to move: an empty layer is the same at any time.
-    let moving = !circles.instances.is_empty();
-    let key = [h, if moving { frame.time } else { 0.0 }].map(f32::to_bits);
+    // The time is in every vertex, so with motion on the quads cross every frame, as the mesh
+    // was built every frame before the seam. (Leaving an empty layer alone measured slower in
+    // Bevy, not faster: `cargo xtask bench-frames`.)
+    let key = [h, frame.time].map(f32::to_bits);
     let same = (sent.as_ref()).is_some_and(|(c, k)| *c == circles.instances && *k == key);
     let vertices = (resend || !same).then(|| {
         let (instances, k) = sent.get_or_insert_default();
