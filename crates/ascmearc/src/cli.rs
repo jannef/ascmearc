@@ -224,6 +224,15 @@ impl Args {
         }
     }
 
+    /// [`Args::from_env`] for a binary of another name (`ascmearc-canary`), which `--help` and
+    /// `--version` say.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn from_env_named(name: &'static str) -> Self {
+        use clap::{CommandFactory, FromArgMatches};
+        let matches = Self::command().name(name).bin_name(name).get_matches();
+        Self::from_arg_matches(&matches).unwrap_or_else(|err| err.exit())
+    }
+
     /// Parses the process arguments; uses defaults where there is no command line.
     pub fn from_env() -> Self {
         if cfg!(target_arch = "wasm32") {

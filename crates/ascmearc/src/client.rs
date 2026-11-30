@@ -2,8 +2,8 @@
 //! (`docs/dev/client.md`, #2227).
 //!
 //! A host (Bevy's, `host.rs` of the package's binary; the engine's, under `ascmearc-canary`)
-//! translates what happened at its window into [`InputEvent`]s, calls [`Client::frame`], and shows the [`Frame`] it gets back. It
-//! knows nothing else of the client.
+//! translates what happened at its window into [`InputEvent`]s, calls [`Client::frame`], and
+//! shows the [`Frame`] it gets back. It knows nothing else of the client.
 //!
 //! **The client is plain Rust state**, and names nothing of Bevy (a test below holds every
 //! client module to that): the run, the saves, the settings, the keys, the content, the queues
@@ -269,6 +269,12 @@ impl Client {
             quit,
             capture: self.capture_due(),
         }
+    }
+
+    /// Whether a frame will ask for a capture (`--capture`, not yet asked for): such a client
+    /// is for a host with no window.
+    pub fn captures(&self) -> bool {
+        self.capture.is_some()
     }
 
     /// The capture request, in the frame `--capture-after-frames` names and never again.

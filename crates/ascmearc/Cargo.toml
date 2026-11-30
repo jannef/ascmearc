@@ -21,7 +21,8 @@ bevy = { workspace = true, optional = true }
 clap.workspace = true
 fontdue.workspace = true
 glam.workspace = true
-image.workspace = true
+# The Bevy host's (its capture and glow), with Bevy.
+image = { workspace = true, optional = true }
 serde.workspace = true
 toml.workspace = true
 tracing.workspace = true
@@ -54,14 +55,14 @@ ascmearc-assets = { workspace = true, features = ["showcase"] }
 ascmearc-engine = { workspace = true, features = ["host"] }
 
 [features]
-# The test world (`assets/campaigns/showcase/`), embedded only with this feature: off by default,
-# so a plain build is a release build; `cargo dev`, the tests, and xtask turn it on
-# (docs/dev/campaign.md, "The test world in release builds").
 default = ["bevy"]
 # The package's binary, the Bevy host of the client: on by default, so `cargo run -p ascmearc`
 # is the game. The library alone (`default-features = false`) is the client with no Bevy
 # (docs/dev/client.md, "The crates").
-bevy = ["dep:bevy"]
+bevy = ["dep:bevy", "dep:image"]
+# The test world (`assets/campaigns/showcase/`), embedded only with this feature: off by default,
+# so a plain build is a release build; `cargo dev`, the tests, and xtask turn it on
+# (docs/dev/campaign.md, "The test world in release builds").
 showcase = ["ascmearc-assets/showcase"]
 # Embeds JuliaMono cut down at build time to the characters the game uses in place of the whole
 # font: about 3.1 MB less. `cargo xtask web` turns it on (docs/dev/rendering.md, "The font").

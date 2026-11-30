@@ -18,6 +18,10 @@ impl host::App for Hosted {
     fn frame(&mut self, input: &[InputEvent], dt: f32) -> Frame {
         self.0.frame(input, dt)
     }
+
+    fn captures(&self) -> bool {
+        self.0.captures()
+    }
 }
 
 /// The window `--window` and `--scale` ask for: `--window` in points of the display's own
@@ -41,10 +45,11 @@ fn scaled(side: u32, scale: f32) -> u32 {
     ((side as f32 * scale).round() as u32).max(1)
 }
 
-/// Runs the client on the host the command line asks for. A capture never opens a window.
+/// Runs the client on the host the command line asks for. A capture never opens a window
+/// (and `run_window` refuses one before it opens anything).
 fn run(args: &Args, client: Client) -> Result<host::Exit, String> {
     let mut app = Hosted(client);
-    if args.capture.is_some() {
+    if app.0.captures() {
         host::run_headless(&mut app, args.window.to_array(), args.scale.unwrap_or(1.0))
     } else {
         host::run_window(&mut app, window(args))
@@ -52,7 +57,7 @@ fn run(args: &Args, client: Client) -> Result<host::Exit, String> {
 }
 
 fn main() -> ExitCode {
-    let args = Args::from_env();
+    let args = Args::from_env_named("ascmearc-canary");
     if let Some(result) = ascmearc::file_command(&args) {
         return result.map_or(ExitCode::FAILURE, |()| ExitCode::SUCCESS);
     }

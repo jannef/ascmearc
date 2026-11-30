@@ -497,7 +497,8 @@ client on it ("The crates and the canary"). This section is the desktop's host; 
   once, and the frame that asks for a capture is drawn into an `Offscreen` and saved as a PNG
   with no alpha, which ends the run (`crates/ascmearc-engine/src/host/headless.rs`; the Bevy
   host's capture opens no window either). The binary chooses by its command line, as `main.rs`
-  does today; a capture asked of the windowed loop is an error. Both return how the run ended
+  does today; a capture asked of the windowed loop is an error, and a client that says it will
+  ask for one (`host::App::captures`) is refused before any window opens. Both return how the run ended
   (`host::Exit`: quit, a signal's exit code, captured), which the binary returns from `main`.
 - **What the two share has no platform in it** and is tested with none:
   `crates/ascmearc-engine/src/host/pump.rs` (the input waiting for the next frame, the frame's
@@ -678,9 +679,10 @@ no error in the console. CI's `web-smoke` job runs it on pushes to `main`, non-b
   Its features are the game's: the test world is opt-in (`showcase`; `cargo dev-canary ARGS`
   is `cargo run -p ascmearc-canary --features showcase -- ARGS`).
 - **A capture never opens a window**: `run_headless` has no winit in it ("The engine's
-  host"), and the binary chooses it whenever `--capture` is given. Everything else opens a
-  window, so no test, script, or agent runs the canary without `--capture`; xtask refuses to
-  (`xtask/src/main.rs::run_build`).
+  host"), and the binary chooses it whenever `--capture` is given (`Client::captures`), which
+  `run_window` refuses before it opens anything. Everything else opens a window, so no test,
+  script, or agent runs the canary without `--capture`; xtask refuses to
+  (`xtask/src/main.rs::run_build`). Its `--help` and `--version` name it (`Args::from_env_named`).
 - **`--window` and `--scale`** in a window are as on the Bevy host: `--window` alone is in
   points of the display's scale; with `--scale S` the window is that many points of scale
   `S` (so `--scale 1` is exact pixels), and the client is told `S` whatever the display

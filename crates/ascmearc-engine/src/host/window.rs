@@ -17,8 +17,9 @@
 //! **Ending.** Only a frame that says `quit` ends the loop ([`super`]). macOS's Quit menu item
 //! (Cmd+Q) ends winit's loop without another tick, and the process inside it: winit still calls
 //! [`ApplicationHandler::exiting`], where the client is asked to close and given its last
-//! frame, so it saves there too. A frame that asks for a capture is an error here: captures
-//! are [`run_headless`](super::run_headless)'s.
+//! frame, so it saves there too. A capture is an error here, refused before the window opens
+//! when the client says it will ask for one ([`App::captures`]) and ended when a frame asks:
+//! captures are [`run_headless`](super::run_headless)'s.
 
 use super::events::translate;
 use super::interrupt::Interrupt;
@@ -37,6 +38,9 @@ use winit::window::WindowId;
 /// How long a tick that drew nothing waits for the next: a hidden or minimized window's
 /// client runs at this pace, and a signal is noticed within it.
 pub const IDLE: Duration = Duration::from_millis(33);
+
+/// Why a client that asks for a capture is not run here ([`App::captures`]).
+const CAPTURE_REFUSED: &str = "a capture needs the host with no window";
 
 /// The window to open.
 #[derive(Clone, Debug, PartialEq)]
@@ -63,6 +67,10 @@ pub enum WindowSize {
 /// Quit ended it, it does not return at all (the system ends the process, after the client's
 /// last frame).
 pub fn run(app: &mut dyn App, window: Window) -> Result<Exit, String> {
+    // Refused before there is an event loop, so that no window opens for it.
+    if app.captures() {
+        return Err(CAPTURE_REFUSED.into());
+    }
     let event_loop = EventLoop::new().map_err(|e| format!("no event loop: {e}"))?;
     let mut host = Host {
         app,
@@ -129,7 +137,7 @@ impl Host<'_> {
             graphics.renderer.take(&mut frame);
         }
         if frame.capture.is_some() {
-            return self.fail(event_loop, "a capture needs the host with no window".into());
+            return self.fail(event_loop, CAPTURE_REFUSED.into());
         }
         if frame.quit {
             return event_loop.exit();
