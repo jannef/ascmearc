@@ -1,5 +1,5 @@
-//! `cargo xtask parity [NAME...]`: the engine's renderer against the Bevy host's, on the very
-//! frames the client gave (#2227; `docs/dev/client.md`, "The parity tool").
+//! `cargo xtask parity [--canary] [NAME...]`: the engine's renderer against the Bevy host's, on
+//! the very frames the client gave (#2227; `docs/dev/client.md`, "The parity tool").
 //!
 //! For every golden entry (`tests/golden/manifest/`; or only the ones named), the game captures
 //! it as `cargo xtask golden --local` does, in a build that also records every frame its host
@@ -8,13 +8,18 @@
 //! are compared: the largest and the mean difference per colour channel, and the share of
 //! pixels further apart than the entry's golden tolerance.
 //!
+//! With `--canary` the second picture is not of a recording: `ascmearc-canary` captures the
+//! entry itself, with the same flags (`NAME.canary.png`), so the whole of it is compared with
+//! the whole of the game: its start, its host with no window, and the renderer. The canary is
+//! never run here without `--capture`, which is what keeps it from opening a window.
+//!
 //! It is a report, not a check: it fails only when a picture could not be made. Both pictures
 //! are of the same machine's GPU, so unlike the goldens it means the same on any platform. The
 //! pictures stay in `target/xtask/parity/` (`NAME.bevy.png`, `NAME.engine.png`, and
 //! `NAME.diff.png`: the pixels over the tolerance in red).
 
 use crate::golden::{self, Defaults, Entry};
-use crate::{target_dir, workspace_root};
+use crate::{Build, target_dir, workspace_root};
 use std::path::Path;
 use std::process::Command;
 use std::sync::Arc;
@@ -78,32 +83,47 @@ fn render(size: &str, frames: &Path, out: &Path) -> Result<(), String> {
     }
 }
 
-/// One entry: both pictures, their difference, and the line of the report.
+/// One entry: both pictures, their difference, and the line of the report. The second
+/// picture is the engine's renderer's of the game's recorded frames, or with `canary` the
+/// canary's own capture of the entry.
 fn compare(
     entry: &Entry,
     defaults: &Defaults,
     content: &Arc<ascmearc_core::content::Content>,
     out_dir: &Path,
+    canary: bool,
 ) -> Result<String, String> {
     let name = &entry.name;
     let golden_dir = workspace_root().join("tests/golden");
     let file = |suffix: &str| out_dir.join(format!("{name}.{suffix}"));
-    let (bevy, engine, frames) = (file("bevy.png"), file("engine.png"), file("frames"));
-    let _ = std::fs::remove_file(&engine);
-    let captured = golden::capture(
-        entry,
-        defaults,
-        content,
-        &golden_dir,
-        out_dir,
-        &bevy,
-        Some(&frames),
-    );
-    let size = entry.window.as_deref().unwrap_or(&defaults.window);
-    let rendered = captured.and_then(|()| render(size, &frames, &engine));
-    // A recording is large (the atlases, every frame's parameters): it is not kept.
-    let _ = std::fs::remove_file(&frames);
-    rendered.map_err(|e| format!("{name}: {e}"))?;
+    let capture = |picture: &Path, build: Build| {
+        golden::capture(
+            entry,
+            defaults,
+            content,
+            &golden_dir,
+            out_dir,
+            picture,
+            build,
+        )
+    };
+    let bevy = file("bevy.png");
+    let engine = if canary {
+        let engine = file("canary.png");
+        capture(&bevy, Build::Game)?;
+        capture(&engine, Build::Canary)?;
+        engine
+    } else {
+        let (engine, frames) = (file("engine.png"), file("frames"));
+        let _ = std::fs::remove_file(&engine);
+        let size = entry.window.as_deref().unwrap_or(&defaults.window);
+        let rendered =
+            capture(&bevy, Build::Recording(&frames)).and_then(|()| render(size, &frames, &engine));
+        // A recording is large (the atlases, every frame's parameters): it is not kept.
+        let _ = std::fs::remove_file(&frames);
+        rendered.map_err(|e| format!("{name}: {e}"))?;
+        engine
+    };
 
     let open = |path: &Path| {
         image::open(path)
@@ -113,7 +133,7 @@ fn compare(
     let (a, b) = (open(&bevy)?, open(&engine)?);
     if a.dimensions() != b.dimensions() {
         return Err(format!(
-            "{name}: the engine's picture is {:?}, Bevy's {:?}",
+            "{name}: the second picture is {:?}, Bevy's {:?}",
             b.dimensions(),
             a.dimensions()
         ));
@@ -135,7 +155,9 @@ fn compare(
     ))
 }
 
-pub fn run(names: &[String]) -> Result<(), String> {
+pub fn run(args: &[String]) -> Result<(), String> {
+    let canary = args.iter().any(|arg| arg == "--canary");
+    let names: Vec<String> = (args.iter().filter(|arg| *arg != "--canary").cloned()).collect();
     let manifest = golden::load_manifest(&workspace_root().join("tests/golden/manifest"))?;
     if let Some(unknown) = (names.iter()).find(|n| !manifest.entries.iter().any(|e| &e.name == *n))
     {
@@ -147,13 +169,18 @@ pub fn run(names: &[String]) -> Result<(), String> {
     std::fs::create_dir_all(&out_dir).map_err(|e| format!("cannot create out dir: {e}"))?;
 
     println!(
-        "the engine's picture against the Bevy host's, per channel (red green blue, 0-255), and \
-         the pixels over the entry's tolerance"
+        "{} picture against the Bevy host's, per channel (red green blue, 0-255), and the \
+         pixels over the entry's tolerance",
+        if canary {
+            "the canary's"
+        } else {
+            "the engine's"
+        }
     );
     let mut failures = Vec::new();
     let entries = (manifest.entries.iter()).filter(|e| names.is_empty() || names.contains(&e.name));
     for entry in entries {
-        match compare(entry, &defaults, &content, &out_dir) {
+        match compare(entry, &defaults, &content, &out_dir, canary) {
             Ok(line) => println!("{line}"),
             Err(message) => {
                 println!("FAIL     {message}");

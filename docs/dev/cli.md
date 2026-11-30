@@ -112,11 +112,13 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
 - **Golden screenshots**, `cargo xtask golden`: compare, authoritative on Linux only; `--local`
   captures to `target/xtask/golden/*.local.png`, no compare; `--update` rewrites references
   (CLAUDE.md "Golden screenshots").
-- **Engine parity**, `cargo xtask parity [NAME...]` (`xtask/src/parity.rs`, #2227): captures
-  every golden entry (or the ones named) with the Bevy host while recording the frames it was
-  given, draws the recording with the engine's renderer, and prints how the two pictures
-  differ; the pictures go to `target/xtask/parity/` (`NAME.bevy.png`, `NAME.engine.png`,
-  `NAME.diff.png`). A report, not a check; no window; `docs/dev/client.md` "The parity tool".
+- **Engine parity**, `cargo xtask parity [--canary] [NAME...]` (`xtask/src/parity.rs`, #2227):
+  captures every golden entry (or the ones named) with the Bevy host while recording the
+  frames it was given, draws the recording with the engine's renderer, and prints how the two
+  pictures differ; the pictures go to `target/xtask/parity/` (`NAME.bevy.png`,
+  `NAME.engine.png`, `NAME.diff.png`). With `--canary` the second picture is
+  `ascmearc-canary`'s own capture of the entry (`NAME.canary.png`), with no recording. A
+  report, not a check; no window; `docs/dev/client.md` "The parity tool".
 - **Frame-time benchmark**, `cargo xtask bench-frames [WxH]`: release, offscreen; the hub, again
   with the Flicker switch off (`steady`), the vast level, and fifty glowing actors with the spell glow
   on and off (`glow`, `g-off`), `xtask/src/bench_glow.rs`; method and results in `docs/perf.md`.
@@ -149,6 +151,14 @@ the test world (the `showcase` feature, off by default; docs/dev/campaign.md "Th
 release builds"). The aliases in `.cargo/config.toml` turn it on: `cargo dev ARGS` is `cargo run
 -p ascmearc --features showcase -- ARGS`, and `cargo dev-cli ARGS` the same for `ascmearc-cli`.
 Every example here uses them; the tests and the xtask commands turn the feature on themselves.
+
+**The canary** (`ascmearc-canary`, experimental, #2227) is the same game on the project's own
+engine in place of Bevy: the same flags, saves, settings, and logs, so everything in this
+section holds for it (`cargo dev-canary ARGS` is `cargo run -p ascmearc-canary --features
+showcase -- ARGS`). `--capture` runs it with no window; anything else opens one, so scripts
+and agents give it `--capture` always. Not for it: `ASCMEARC_UNPACED` (its captures are never
+paced) and `ASCMEARC_RECORD_FRAMES`; it has no web build. `docs/dev/client.md` "The crates
+and the canary".
 
 ### Scenarios: `--scenario NAME`
 

@@ -1056,7 +1056,7 @@ every table fails the build. `text.rs`'s test checks the scan against the runtim
 **Rendering.** `ui::text::ui(text::abilities_screen::TITLE)`, or with slots
 `ui_with(text::abilities_screen::MANA, &[("cost", Arg::Number(n))])`: the entry through the
 current language (`text::use_language`, "The language setting") and the content's lexicon, whole. The text
-comes from the content the game loaded (`text::use_content`, `main.rs`), else the built-in
+comes from the content the game loaded (`text::use_content`, `startup.rs`), else the built-in
 content (tests).
 
 **Placing it.** The screen fits the text to the room its layout gives it:
@@ -1222,7 +1222,7 @@ code the content lacks stops the game with `--lang` and is a warning from the fi
 shown in English (`settings::check_language`). Captures are English unless given `--lang`.
 
 **Live switching.** The app keeps the code it shows (`text::use_language`, set at startup in
-`main.rs` and on every change of the settings by `settings::apply_language`, which runs after
+`startup.rs` and on every change of the settings by `settings::apply_language`, which runs after
 `input::route_keys` and before `screens::refresh` and the UI's draw, so the frame of the key
 press already draws in the new language: the draw redraws only on a change). Every screen asks `ui`/`ui_with` as it
 draws, and the message line, the history, and `--more--` render the log's entries each frame

@@ -1,31 +1,15 @@
-//! Ascmearc game binary.
+//! Ascmearc game binary: the Bevy host of the client (`lib.rs`).
 
 // Bevy systems routinely take many parameters and complex query types.
 #![allow(clippy::too_many_arguments, clippy::type_complexity)]
 
-mod cli;
-mod client;
-mod game;
-mod graveyard;
 mod host;
-mod input;
-mod logging;
-#[cfg(not(target_arch = "wasm32"))]
-mod mods;
-#[cfg(not(target_arch = "wasm32"))]
-mod move_data;
-mod old_name;
-mod paths;
-mod render;
-mod save;
-mod settings;
-mod storage;
-mod ui;
-mod utc;
 
-// The seam's types live in the engine crate (docs/dev/client.md); the client names them as
-// `crate::frontend`, as when they were a module of this crate.
-use ascmearc_engine::frontend;
+// The client is the package's library (`lib.rs`), which names nothing of Bevy; the host names
+// the few things it has of it as `crate::...`, as when the two were one crate.
+#[cfg(not(target_arch = "wasm32"))]
+use ascmearc::create_log_file;
+use ascmearc::{Args, Client, frontend};
 
 use bevy::app::ScheduleRunnerPlugin;
 use bevy::prelude::*;
@@ -33,94 +17,14 @@ use bevy::window::{ExitCondition, WindowResolution};
 use bevy::winit::WinitPlugin;
 use std::time::Duration;
 
-/// `--paths`, `--move-data`, `--export-keys`, and `--import-keys`: print and exit, with no
-/// window and no log file.
-#[cfg(not(target_arch = "wasm32"))]
-fn file_command(args: &cli::Args) -> Option<AppExit> {
-    if args.paths {
-        print!("{}", paths::init(args, true).report());
-        logging::print_early_warnings();
-        return Some(AppExit::Success);
-    }
-    if args.export_keys.is_some() || args.import_keys.is_some() {
-        paths::init(args, false);
-        let result = settings::keymap::command(args);
-        logging::print_early_warnings();
-        return Some(match result {
-            Ok(text) => {
-                print!("{text}");
-                AppExit::Success
-            }
-            Err(text) => {
-                eprintln!("ascmearc: {text}");
-                AppExit::error()
-            }
-        });
-    }
-    let words = args.move_data.as_ref()?;
-    let result = move_data::Target::parse(words).and_then(|target| {
-        let platform = paths::Inputs::standard()
-            .platform
-            .ok_or("No home directory was found.")?;
-        move_data::run(
-            &target,
-            args.dry_run,
-            paths::init(args, true),
-            &platform,
-            paths::exe_game_folder().as_deref(),
-            &logging::timestamp(),
-        )
-    });
-    Some(match result {
-        Ok(text) => {
-            print!("{text}");
-            AppExit::Success
-        }
-        Err(text) => {
-            eprintln!("ascmearc: {text}");
-            AppExit::error()
-        }
-    })
-}
-
 fn main() -> AppExit {
-    let args = cli::Args::from_env();
+    let args = Args::from_env();
     #[cfg(not(target_arch = "wasm32"))]
-    if let Some(exit) = file_command(&args) {
-        return exit;
+    if let Some(result) = ascmearc::file_command(&args) {
+        return result.map_or(AppExit::error(), |()| AppExit::Success);
     }
-    for warning in &paths::init(&args, false).warnings {
-        logging::warn_early(warning.clone());
-    }
-    logging::init();
-    logging::maybe_crash_test();
-    let (settings_store, settings, bindings) = settings::load_for(&args);
-    let (content, notice) = match game::load_content(&args, &settings) {
-        Ok(loaded) => loaded,
-        Err(err) => {
-            logging::print_early_warnings();
-            eprintln!("ascmearc: {err}");
-            return AppExit::error();
-        }
-    };
-    if let Err(err) = settings::check_language(&args, &settings, &content) {
-        logging::print_early_warnings();
-        eprintln!("ascmearc: {err}");
+    let Ok(prepared) = ascmearc::prepare(&args) else {
         return AppExit::error();
-    }
-    // Flags that name what to run skip the menu; otherwise the game starts when the player picks.
-    // The main menu and `--screen` are opened at startup (`ui::screens`).
-    let game = if !args.starts_in_menu() {
-        match game::Game::start(&args, content.clone()) {
-            Ok(game) => Some(game),
-            Err(err) => {
-                logging::print_early_warnings();
-                eprintln!("ascmearc: {err}");
-                return AppExit::error();
-            }
-        }
-    } else {
-        None
     };
 
     let mut app = App::new();
@@ -173,21 +77,9 @@ fn main() -> AppExit {
             ..default()
         }));
     }
-    let graveyard = graveyard::GraveyardStore::from_args(&args);
-    // The UI's words come from the content too (`ui/text.rs`), in the language chosen.
-    ui::text::use_content(content.clone());
-    ui::text::use_language(&settings.language);
-    // The client is plain state, started here; the host holds it and runs it.
-    let start = client::Start {
-        content,
-        settings_store,
-        settings,
-        bindings,
-        graveyard,
-        notice,
-        run: game,
-    };
-    let client = client::Client::new(&args, start);
+    // The client is plain state, started here (the log is installed by now); the host holds it
+    // and runs it.
+    let client = prepared.start(&args);
     app.insert_resource(host::Hosted(client))
         .insert_resource(host::CommandLine(args))
         .add_plugins(host::HostPlugin)

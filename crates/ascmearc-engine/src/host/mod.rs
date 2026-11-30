@@ -50,6 +50,12 @@ pub trait App {
     /// `dt` the seconds since it (at most [`pump::MAX_DT`]). The host shows the frame it gets,
     /// and ends when one says [`Frame::quit`], after which this is never called again.
     fn frame(&mut self, input: &[InputEvent], dt: f32) -> Frame;
+
+    /// Whether a frame of this client will ask for a capture ([`Frame::capture`]): such a
+    /// client is [`run_headless`]'s, and [`run_window`] refuses it before it opens anything.
+    fn captures(&self) -> bool {
+        false
+    }
 }
 
 /// How a host's run ended. A binary returns [`Exit::code`] from `main`.

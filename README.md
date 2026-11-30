@@ -115,6 +115,21 @@ cargo install --git https://github.com/jannef/ascmearc --tag v0.25.0 --locked as
   `--portable DIR` keeps an old version's saves and settings apart.
 - `cargo install ascmearc` from crates.io is not offered: the crates are not published.
 
+### The canary: the game without Bevy (experimental)
+
+`ascmearc-canary` is the same game on the project's own small engine (winit + wgpu) in place of
+Bevy, which it is to replace. It is **experimental**: expect rough edges, and say what you find
+in an [issue](https://github.com/jannef/ascmearc/issues). Desktop only so far.
+
+```sh
+cargo install --git https://github.com/jannef/ascmearc --locked ascmearc-canary
+```
+
+- It installs from `main` (add `--tag vX.Y.Z` once a release carries it), beside `ascmearc`, as
+  its own binary; the notes above hold for it too.
+- It is the same game with the same saves and settings as `ascmearc` of the same version:
+  `ascmearc-canary --portable DIR` keeps a trial's files apart.
+
 ## License
 
 Copyright © 2026 Janne Lê Forsell.

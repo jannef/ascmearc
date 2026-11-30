@@ -16,7 +16,7 @@
 //! References are authoritative only when produced on Linux CI (Mesa lavapipe); other GPUs and
 //! drivers rasterize slightly differently. On other platforms use `--local` to just capture.
 
-use crate::{run_game_recording, target_dir, workspace_root};
+use crate::{Build, run_build, target_dir, workspace_root};
 use ascmearc_core::action::parse_actions;
 use ascmearc_core::character::CharacterSpec;
 use ascmearc_core::content::Content;
@@ -300,7 +300,7 @@ pub fn run(mode: Mode) -> Result<(), String> {
             &golden_dir,
             &out_dir,
             &actual_path,
-            None,
+            Build::Game,
         );
         if result.is_ok() && mode == Mode::Compare {
             let tolerance = entry.tolerance.unwrap_or(d.tolerance);
@@ -370,8 +370,8 @@ fn orphans(golden_dir: &Path, entries: &[Entry]) -> Result<Vec<String>, String> 
     Ok(orphans)
 }
 
-/// Builds an entry's replay and renders it to `actual_path`; with `record`, the frames the
-/// game's host was given go into that file (`parity.rs`).
+/// Builds an entry's replay and renders it to `actual_path` with the `build` asked for (the
+/// game's, but for `parity.rs`).
 pub(crate) fn capture(
     entry: &Entry,
     d: &Defaults,
@@ -379,7 +379,7 @@ pub(crate) fn capture(
     golden_dir: &Path,
     out_dir: &Path,
     actual_path: &Path,
-    record: Option<&Path>,
+    build: Build,
 ) -> Result<(), String> {
     let replay = make_replay(entry, content, golden_dir, out_dir)?;
     let window = entry.window.as_deref().unwrap_or(&d.window);
@@ -409,7 +409,7 @@ pub(crate) fn capture(
         "--capture",
         actual_path.to_str().ok_or("non-UTF-8 path")?,
     ]);
-    run_game_recording(&args, record).map_err(|e| format!("{}: {e}", entry.name))?;
+    run_build(&args, build).map_err(|e| format!("{}: {e}", entry.name))?;
     if actual_path.exists() {
         Ok(())
     } else {

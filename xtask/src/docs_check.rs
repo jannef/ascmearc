@@ -70,6 +70,7 @@ const IGNORED: &[&str] = &[
 const CRATES: &[(&str, &str)] = &[
     ("ascmearc", "crates/ascmearc/"),
     ("ascmearc_assets", "crates/ascmearc-assets/"),
+    ("ascmearc_canary", "crates/ascmearc-canary/"),
     ("ascmearc_cli", "crates/ascmearc-cli/"),
     ("ascmearc_core", "crates/ascmearc-core/"),
     ("ascmearc_engine", "crates/ascmearc-engine/"),
