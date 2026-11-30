@@ -765,22 +765,23 @@ Most of what is left of the build is `ascmearc-core` and the content (the CLI
 alone, with no window at all, was 71 s at step 0).
 
 **What a frame costs** (`cargo xtask bench-frames`, 2560x1440, an M5 Pro on Metal, 2026-12-01;
-the method of `docs/perf.md`, with every frame drawn):
+the method of `docs/perf.md`, with every frame drawn; the engine with the bloom of #2259, the
+better of two runs at a load average of 10 to 20):
 
 | | on the engine | on Bevy (#2227's step 0) |
 |---|---|---|
-| hub | 1.41 ms | 0.98 ms |
-| steady (Flicker off) | 1.41 ms | 0.95 ms |
-| vast | 1.41 ms | 0.98 ms |
-| glow (fifty glowing actors) | 1.44 ms | 1.04 ms |
-| g-off (the same, spell glow off) | 1.43 ms | 1.02 ms |
+| hub | 0.76 ms | 0.98 ms |
+| steady (Flicker off) | 0.75 ms | 0.95 ms |
+| vast | 0.75 ms | 0.98 ms |
+| glow (fifty glowing actors) | 0.82 ms | 1.04 ms |
+| g-off (the same, spell glow off) | 0.76 ms | 1.02 ms |
 
-The rows are alike because the frame is now bound by the GPU, and by one thing on it: bloom.
-With the Glow setting off the hub's frame is 0.52 ms, and at 1280x720 with it on 0.46 ms, so
-the two halos (#2255) cost about 0.9 ms at 1440p here, more than Bevy's chain of ever smaller
-targets did. What the client and the uploads cost is small beside it: a capture's run that
+The rows are alike because the frame is bound by the GPU, and most of it is bloom. With the
+two halos of #2255 at half the size the frame was 1.41 ms (0.52 ms with the Glow setting off),
+slower than Bevy's; #2259's wide halo at a quarter of the size, with paired taps, took it to
+the table's. What the client and the uploads cost is small beside it: a capture's run that
 draws nothing does the hub's frame in 0.13 ms and the steady one in 0.02 ms. All of it is far
-inside the budget (16.7 ms); a cheaper bloom is the renderer's next saving.
+inside the budget (16.7 ms).
 
 ## The parity tool
 

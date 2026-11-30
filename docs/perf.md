@@ -169,10 +169,13 @@ The hub's night's rest went from 206 and 212 ms to 22 and 30 ms, `d-pet`'s from 
 
 Lazy line of sight to noises (#1723, 2026-11-15, Apple M5 Pro (Darwin 25.6), release builds of `main` and the branch alternated, load average about 4.5). A creature that hears something now sweeps its line of sight only out to the noise it checks, widening it only for a farther one, and not at all for a noise beyond its sight or from an actor it does not see (`ai.rs::noise_to_look_into`, as `nearest_in_sight` already did). `bench-turns fight delf`, `main` / the branch, two runs each: `delf` 1.652, 1.649 / 1.609, 1.601 ms a turn on average (2.70, 2.73 / 2.63, 2.65 ms at most); the `fight` rest 16.3, 16.5 / 17.1, 17.6 ms, and in three more alternated runs 16.7, 16.5, 16.8 / 16.8, 16.7, 16.7 ms. About 3 % off `delf`'s turns; the rest is unchanged within its noise. The answers are the same.
 
-The switch to the engine (#2227, 2026-12-01, Apple M5 Pro on Metal, release, load average 6 to
-14). `bench-frames` now runs the game on `ascmearc-engine`, with every frame drawn
-(`ASCMEARC_DRAW_EVERY_FRAME=1`): hub 1.411 ms, steady 1.405, vast 1.410, glow 1.437, g-off
-1.427, where the Bevy host had 0.977, 0.950, 0.977, 1.041, and 1.016 (#2227's step 0). The frame
-is bound by the GPU and by bloom: 0.52 ms with the Glow setting off, 0.46 ms at 1280x720, and
-0.131 ms (hub) or 0.018 ms (steady) of client and uploads when nothing is drawn
-(`docs/dev/client.md` "The crates and the old host").
+The switch to the engine (#2227, 2026-12-01, Apple M5 Pro on Metal, release). `bench-frames`
+now runs the game on `ascmearc-engine`, with every frame drawn (`ASCMEARC_DRAW_EVERY_FRAME=1`).
+With the bloom of #2255 (load average 6 to 14): hub 1.411 ms, steady 1.405, vast 1.410, glow
+1.437, g-off 1.427, bound by the GPU and by bloom (0.52 ms with the Glow setting off, 0.46 ms at
+1280x720, and 0.131 ms (hub) or 0.018 ms (steady) of client and uploads when nothing is drawn).
+With the cheaper bloom of #2259 (the wide halo at a quarter of the size, paired taps; load
+average 10 to 20, two runs): hub 0.818, 0.764 ms, steady 0.872, 0.753, vast 0.815, 0.750, glow
+0.849, 0.821, g-off 0.782, 0.763, where the Bevy host had 0.977, 0.950, 0.977, 1.041, and 1.016
+(#2227's step 0): the engine's frame is now the cheaper (`docs/dev/client.md` "The crates and
+the old host").
