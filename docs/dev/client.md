@@ -495,7 +495,7 @@ and CI green.
    `presentation::Memory`, and `glow::compose` and `free_glyph::compose` are plain calls too.
    `ClientFrame` holds the UI's draw alone; `UiPlugin` adds nothing else, and the plugins of
    the free glyphs, the glow, the lighting, and the post-processing are gone with the
-   `Resource` derives of what they held. `screens::leave_run` is `MapPresentation::leave_run`,
+   `Resource` derives of what they held. The screens' `leave_run` is `MapPresentation::leave_run`,
    called by `Client::apply_choice`. Where it left the plan as first written: the layout, the
    atlas, the font, the animation table, the clock, the effect switches, and the UI console
    stay in the legacy world, since the layout and `render::compose` write them and the UI's
