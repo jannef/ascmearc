@@ -98,52 +98,65 @@ mod tests {
         }
     }
 
-    /// The size in bytes of the struct `name` in a module, as the shader lays it out.
-    fn span(module: &naga::Module, name: &str) -> usize {
+    /// The members of the struct `name` in a module, each its name and offset, and the struct's
+    /// size in bytes, as the shader lays it out.
+    fn layout(module: &naga::Module, name: &str) -> (Vec<(String, usize)>, usize) {
         let (_, ty) = (module.types.iter())
             .find(|(_, ty)| ty.name.as_deref() == Some(name))
             .unwrap_or_else(|| panic!("no struct `{name}`"));
-        match ty.inner {
-            naga::TypeInner::Struct { span, .. } => span as usize,
+        match &ty.inner {
+            naga::TypeInner::Struct { members, span } => (
+                (members.iter())
+                    .map(|m| (m.name.clone().unwrap_or_default(), m.offset as usize))
+                    .collect(),
+                *span as usize,
+            ),
             _ => panic!("`{name}` is not a struct"),
         }
     }
 
-    /// The uniforms are packed by hand (`bytes.rs`): each is as long as its struct in the shader
-    /// that reads it, so a field added on one side alone fails here.
+    /// The uniforms are packed by hand (`bytes.rs`): field by field, each has the name and the
+    /// offset of the shader struct's member, and the whole is as long as the struct, so a field
+    /// added, dropped, or moved on one side alone fails here.
     #[test]
-    fn the_uniforms_are_as_long_as_their_structs() {
+    fn the_uniforms_are_laid_out_as_their_structs() {
         let [console, free_glyph, glow, tint, bloom] =
             modules().map(|(name, source)| compile(name, &source));
-        assert_eq!(
-            bytes::frame([0.0; 2], 0.0).len(),
-            span(&console, "FrameParams")
-        );
-        assert_eq!(
-            bytes::console(&ConsoleParams::default()).len(),
-            span(&console, "ConsoleParams")
-        );
-        assert_eq!(
-            bytes::anims(&[GridAnim::default(); GRID_ANIMS]).len(),
-            span(&console, "GridAnimTable")
-        );
-        assert_eq!(
-            bytes::glyphs(&FreeGlyphParams::default()).len(),
-            span(&free_glyph, "FreeGlyphParams")
-        );
-        assert_eq!(
-            bytes::glow(&GlowParams::default(), 0).len(),
-            span(&glow, "GlowParams")
-        );
         let none = Tint {
             clip: Default::default(),
             color: [0.0; 4],
         };
-        assert_eq!(bytes::tint(&none).len(), span(&tint, "TintParams"));
-        assert_eq!(
-            bytes::bloom([0.0; 2], [0.0; 2], 0.0, 0, 0.0).len(),
-            span(&bloom, "BloomParams")
-        );
+        let packed = [
+            (&console, "FrameParams", bytes::frame([0.0; 2], 0.0)),
+            (
+                &console,
+                "ConsoleParams",
+                bytes::console(&ConsoleParams::default()),
+            ),
+            (&console, "GridAnim", bytes::anim(&GridAnim::default())),
+            (
+                &free_glyph,
+                "FreeGlyphParams",
+                bytes::glyphs(&FreeGlyphParams::default()),
+            ),
+            (&glow, "GlowParams", bytes::glow(&GlowParams::default(), 0)),
+            (&tint, "TintParams", bytes::tint(&none)),
+            (
+                &bloom,
+                "BloomParams",
+                bytes::bloom([0.0; 2], [0.0; 2], 0.0, 0, 0.0),
+            ),
+        ];
+        for (module, name, packed) in packed {
+            let (members, span) = layout(module, name);
+            let fields: Vec<(String, usize)> = (packed.fields.iter())
+                .map(|&(field, offset)| (field.to_string(), offset))
+                .collect();
+            assert_eq!(fields, members, "{name}: the fields");
+            assert_eq!(packed.len(), span, "{name}: the size");
+        }
+        let table = bytes::anims(&[GridAnim::default(); GRID_ANIMS]);
+        assert_eq!(table.len(), layout(&console, "GridAnimTable").1);
     }
 
     /// The value of `const NAME: T = VALUE;` in a shader's source.

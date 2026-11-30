@@ -555,16 +555,19 @@ What the later steps must deal with, found while doing the first:
 
 - `ascmearc-engine`'s `frontend/mod.rs`: the seam names nothing but `std` and itself (an allow list of path roots).
 - `ascmearc-engine`'s `renderer/shaders.rs`, with no GPU: every shader module parses and
-  validates with naga and has its entry points; each uniform packed by hand is as long as its
-  struct in the shader; the ports have every constant, function, and struct of the Bevy host's
+  validates with naga and has its entry points; each uniform packed by hand has the shader
+  struct's members field by field, by name and offset, and its size; the ports have every constant, function, and struct of the Bevy host's
   WESL; the bloom threshold is the shader's. `renderer/bytes.rs`: the vertices' lengths, the
   quads' indices, the console parameters' padding. `renderer/bloom.rs`: the blur's size.
-- `ascmearc-engine`'s `renderer/tests.rs`, on a real device with no window (they pass with a
-  note where the machine has no adapter at all): a console is drawn cell by cell from the top
+- `ascmearc-engine`'s `renderer/tests.rs`, on a real device with no window: in CI on Mesa's
+  software Vulkan (lavapipe), where `ASCMEARC_GPU_TESTS=required` makes a missing adapter fail
+  them; elsewhere, with no adapter at all, they pass and say so on stderr. A console is drawn cell by cell from the top
   left; the layers lie in order (free glyphs over the map, the tint over both and clipped, the
   UI over the tint); what a frame does not carry stays as it was, and an empty quad list draws
   nothing; bloom changes nothing unless something is overbright, and then lights its
-  neighbours; a new renderer draws a whole frame as the old one did.
+  neighbours; a new renderer draws a whole frame as the old one did; a resize reallocates (one
+  renderer drawn at two sizes, with bloom and without, and given cells and light of a new size
+  mid-run, draws what a new renderer draws).
 - `ascmearc-engine`'s `record.rs`: a recording reads back as it was written; a cut one is an
   error.
 - `client/watch.rs`: a mutable borrow is a new revision and a read is not; a new value is

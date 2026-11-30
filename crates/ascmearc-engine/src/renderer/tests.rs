@@ -1,11 +1,15 @@
 //! The renderer on a real device, drawing small frames made by hand into an [`Offscreen`] (no
-//! window). Where the machine has no graphics adapter at all (a CI runner without even a
-//! software one) these tests have nothing to run on and pass with a note; the shaders are
-//! still compiled there (`shaders.rs`).
+//! window). Where the machine has no graphics adapter at all these tests have nothing to run on
+//! and pass, saying so on stderr past the test harness's capture; the shaders are still
+//! compiled there (`shaders.rs`). With `ASCMEARC_GPU_TESTS=required` (CI, which gives them
+//! Mesa's software Vulkan) a missing adapter fails them instead.
+
+use std::io::Write;
 
 use super::*;
 use crate::frontend::{
-    Atlas, Bitmap, Cells, Console, ConsoleParams, FreeGlyphParams, GLYPH_CRISP, GlyphVertex, Rect,
+    Atlas, Bitmap, Cells, Console, ConsoleParams, FreeGlyphParams, GLYPH_CRISP, GlyphVertex, Light,
+    Rect,
 };
 
 const SIZE: [u32; 2] = [4, 4];
@@ -15,9 +19,20 @@ const BLACK: [u8; 4] = [0, 0, 0, 255];
 const WHITE: [u8; 4] = [255, 255, 255, 255];
 
 fn gpu() -> Option<Gpu> {
-    Gpu::headless()
-        .inspect_err(|e| eprintln!("not run: {e}"))
-        .ok()
+    static SKIPPED: std::sync::Once = std::sync::Once::new();
+    match Gpu::headless() {
+        Ok(gpu) => Some(gpu),
+        Err(e) if std::env::var("ASCMEARC_GPU_TESTS").as_deref() == Ok("required") => {
+            panic!("ASCMEARC_GPU_TESTS=required, and {e}")
+        }
+        Err(e) => {
+            // Not `eprintln!`, which the harness hides from a passing test.
+            SKIPPED.call_once(|| {
+                let _ = writeln!(std::io::stderr(), "renderer tests not run on a GPU: {e}");
+            });
+            None
+        }
+    }
 }
 
 /// A console of two by two cells of two pixels each, over the whole target, its glyphs from
@@ -92,8 +107,13 @@ fn picture(gpu: &Gpu, frames: &[Frame]) -> Vec<[u8; 4]> {
 }
 
 fn shown(gpu: &Gpu, renderer: &mut Renderer) -> Vec<[u8; 4]> {
-    let target = Offscreen::new(gpu, SIZE);
-    renderer.draw(target.view(), SIZE);
+    drawn(gpu, renderer, SIZE)
+}
+
+/// What `renderer` draws into a target of `size` pixels.
+fn drawn(gpu: &Gpu, renderer: &mut Renderer, size: [u32; 2]) -> Vec<[u8; 4]> {
+    let target = Offscreen::new(gpu, size);
+    renderer.draw(target.view(), size);
     let pixels = target.read(gpu).unwrap();
     pixels.as_chunks::<4>().0.to_vec()
 }
@@ -197,4 +217,86 @@ fn a_new_renderer_draws_a_whole_frame_as_the_old_one_did() {
     let Some(gpu) = self::gpu() else { return };
     assert!(!gpu.lost());
     assert_eq!(picture(&gpu, &[whole]), before);
+}
+
+/// Flat light of `level` on every cell of a map of `cells`, as walls (lit and opaque, so each
+/// cell takes its own light), with the shader's margin of one cell around it.
+fn light(cells: [u32; 2], level: f32) -> Light {
+    let size = cells.map(|side| side + 2);
+    let texels = (size[0] * size[1]) as usize;
+    Light {
+        size,
+        light: [level, level, level, 1.0]
+            .map(f32::to_ne_bytes)
+            .concat()
+            .repeat(texels),
+        flags: [1 | 2, 128, 0, 0].repeat(texels),
+    }
+}
+
+/// A frame of three by two cells (the first's two by two, and a third column of red ink) in
+/// half light.
+fn wider() -> Frame {
+    let mut wider = frame();
+    let map = &mut wider.map;
+    map.params.grid_size = [3, 2];
+    map.params.clip_max = [6.0, 4.0];
+    map.cells = Some(Cells {
+        size: [3, 2],
+        glyphs: [
+            [1, 0, 0, 0],
+            [0; 4],
+            [1, 0, 0, 0],
+            [0; 4],
+            [0; 4],
+            [1, 0, 0, 0],
+        ]
+        .concat(),
+        fg: [RED, BLACK, RED, BLACK, BLACK, RED].concat(),
+        bg: [BLACK, GREEN, BLACK, BLACK, BLACK, BLACK].concat(),
+        anims: vec![0; 24],
+    });
+    wider.light = Some(light([3, 2], 0.5));
+    wider.glyphs.params.clip_max = [6.0, 4.0];
+    wider
+}
+
+/// What a new renderer given `frame` alone draws at `size`.
+fn fresh(gpu: &Gpu, frame: &Frame, size: [u32; 2]) -> Vec<[u8; 4]> {
+    let mut renderer = Renderer::new(gpu, OFFSCREEN_FORMAT);
+    renderer.take(&mut frame.clone());
+    drawn(gpu, &mut renderer, size)
+}
+
+/// A resize reallocates: one renderer drawn at another size (its multisampled target and
+/// bloom's made anew), and given cells and light of another size mid-run (its textures and the
+/// bind groups that name them made anew), draws what a new renderer draws.
+#[test]
+fn a_resize_reallocates() {
+    let Some(gpu) = gpu() else { return };
+    for bloom in [true, false] {
+        let mut first = frame();
+        first.light = Some(light([2, 2], 1.0));
+        first.glyphs.vertices = Some(glyph([0.0, 2.0], [4.0, 4.0, 4.0, 1.0]));
+        first.post.bloom = bloom;
+        let mut next = wider();
+        next.glyphs.vertices = first.glyphs.vertices.clone();
+        next.post.bloom = bloom;
+
+        let mut renderer = Renderer::new(&gpu, OFFSCREEN_FORMAT);
+        renderer.take(&mut first.clone());
+        for size in [[4, 4], [6, 4], [4, 4]] {
+            let shown = drawn(&gpu, &mut renderer, size);
+            assert_eq!(shown, fresh(&gpu, &first, size), "{size:?}, bloom {bloom}");
+        }
+        renderer.take(&mut next.clone());
+        for size in [[4, 4], [6, 4]] {
+            let shown = drawn(&gpu, &mut renderer, size);
+            assert_eq!(shown, fresh(&gpu, &next, size), "{size:?}, bloom {bloom}");
+        }
+        // The new cells and light are drawn: the third column's ink, in half light.
+        let shown = drawn(&gpu, &mut renderer, [6, 4]);
+        let third = shown[4];
+        assert!(third[0] > 0 && third[0] < 255, "{third:?}");
+    }
 }

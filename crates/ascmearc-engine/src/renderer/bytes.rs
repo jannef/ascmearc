@@ -1,153 +1,187 @@
 //! The frame's values as the bytes the GPU takes: the uniforms laid out as WGSL lays out their
-//! structs (each test in `shaders.rs` holds a size against the shader's own), and the quad
+//! structs (a test in `shaders.rs` holds each field's offset and each size against the
+//! shader's own), and the quad
 //! layers' vertices field after field, as their vertex buffer layouts name them
 //! (`pipelines.rs`). Written by hand: the seam's types are plain `std`, and the workspace
 //! forbids `unsafe`, so nothing is cast.
 
 use crate::frontend::{
-    ConsoleParams, FreeGlyphParams, GlowParams, GlowVertex, GlyphVertex, GridAnims, Tint,
+    ConsoleParams, FreeGlyphParams, GlowParams, GlowVertex, GlyphVertex, GridAnim, GridAnims, Tint,
 };
 
 /// Bytes laid out by WGSL's rules: a scalar is aligned to 4 bytes, a vector of two to 8, of
-/// four to 16, and a struct to its widest member.
+/// four to 16, and a struct to its widest member. Each field is named as in the shader and its
+/// offset kept, so a test can hold them against the shader's struct (`shaders.rs`).
 #[derive(Default)]
-struct Block(Vec<u8>);
+struct Block {
+    bytes: Vec<u8>,
+    fields: Vec<(&'static str, usize)>,
+}
 
 impl Block {
     fn pad(&mut self, align: usize) {
-        self.0.resize(self.0.len().next_multiple_of(align), 0);
+        self.bytes
+            .resize(self.bytes.len().next_multiple_of(align), 0);
     }
 
-    fn f32(mut self, v: f32) -> Self {
-        self.0.extend(v.to_ne_bytes());
-        self
-    }
-
-    fn u32(mut self, v: u32) -> Self {
-        self.0.extend(v.to_ne_bytes());
-        self
-    }
-
-    fn vec2(mut self, v: [f32; 2]) -> Self {
-        self.pad(8);
-        self.f32(v[0]).f32(v[1])
-    }
-
-    fn uvec2(mut self, v: [u32; 2]) -> Self {
-        self.pad(8);
-        self.u32(v[0]).u32(v[1])
-    }
-
-    fn ivec2(self, v: [i32; 2]) -> Self {
-        self.uvec2(v.map(i32::cast_unsigned))
-    }
-
-    fn vec4(mut self, v: [f32; 4]) -> Self {
-        self.pad(16);
-        v.into_iter().fold(self, Self::f32)
-    }
-
-    fn uvec4(mut self, v: [u32; 4]) -> Self {
-        self.pad(16);
-        v.into_iter().fold(self, Self::u32)
-    }
-
-    /// The struct's bytes, padded to its alignment.
-    fn end(mut self, align: usize) -> Vec<u8> {
+    /// One field: its words, aligned to `align`.
+    fn field(
+        mut self,
+        name: &'static str,
+        align: usize,
+        words: impl IntoIterator<Item = [u8; 4]>,
+    ) -> Self {
         self.pad(align);
-        self.0
+        self.fields.push((name, self.bytes.len()));
+        self.bytes.extend(words.into_iter().flatten());
+        self
+    }
+
+    fn f32(self, name: &'static str, v: f32) -> Self {
+        self.field(name, 4, [v.to_ne_bytes()])
+    }
+
+    fn u32(self, name: &'static str, v: u32) -> Self {
+        self.field(name, 4, [v.to_ne_bytes()])
+    }
+
+    fn vec2(self, name: &'static str, v: [f32; 2]) -> Self {
+        self.field(name, 8, v.map(f32::to_ne_bytes))
+    }
+
+    fn uvec2(self, name: &'static str, v: [u32; 2]) -> Self {
+        self.field(name, 8, v.map(u32::to_ne_bytes))
+    }
+
+    fn ivec2(self, name: &'static str, v: [i32; 2]) -> Self {
+        self.uvec2(name, v.map(i32::cast_unsigned))
+    }
+
+    fn vec4(self, name: &'static str, v: [f32; 4]) -> Self {
+        self.field(name, 16, v.map(f32::to_ne_bytes))
+    }
+
+    fn uvec4(self, name: &'static str, v: [u32; 4]) -> Self {
+        self.field(name, 16, v.map(u32::to_ne_bytes))
+    }
+
+    /// The struct, padded to its alignment.
+    fn end(mut self, align: usize) -> Packed {
+        self.pad(align);
+        Packed {
+            bytes: self.bytes,
+            fields: self.fields,
+        }
+    }
+}
+
+/// A uniform struct's bytes, and each of its fields: its name and where it starts.
+pub(super) struct Packed {
+    bytes: Vec<u8>,
+    #[cfg_attr(not(test), expect(dead_code, reason = "read by the layout test"))]
+    pub(super) fields: Vec<(&'static str, usize)>,
+}
+
+impl std::ops::Deref for Packed {
+    type Target = [u8];
+
+    fn deref(&self) -> &[u8] {
+        &self.bytes
     }
 }
 
 /// `FrameParams` in `frame.wgsl`.
-pub(super) fn frame(screen: [f32; 2], time: f32) -> Vec<u8> {
-    Block::default().vec2(screen).f32(time).end(8)
-}
-
-/// `ConsoleParams` in `console.wgsl`.
-pub(super) fn console(p: &ConsoleParams) -> Vec<u8> {
+pub(super) fn frame(screen: [f32; 2], time: f32) -> Packed {
     Block::default()
-        .vec2(p.origin)
-        .vec2(p.cell_size)
-        .vec2(p.clip_min)
-        .vec2(p.clip_max)
-        .uvec2(p.grid_size)
-        .u32(p.atlas_columns)
-        .u32(p.supersample)
-        .f32(p.time)
-        .f32(p.glow_gain)
-        .f32(p.haze_px)
-        .ivec2(p.level_origin)
-        .f32(p.dim)
-        .f32(p.blur_px)
+        .vec2("screen", screen)
+        .f32("time", time)
         .end(8)
 }
 
-/// `GridAnimTable` in `console.wgsl`.
+/// `ConsoleParams` in `console.wgsl`.
+pub(super) fn console(p: &ConsoleParams) -> Packed {
+    Block::default()
+        .vec2("origin", p.origin)
+        .vec2("cell_size", p.cell_size)
+        .vec2("clip_min", p.clip_min)
+        .vec2("clip_max", p.clip_max)
+        .uvec2("grid_size", p.grid_size)
+        .u32("atlas_columns", p.atlas_columns)
+        .u32("supersample", p.supersample)
+        .f32("time", p.time)
+        .f32("glow_gain", p.glow_gain)
+        .f32("haze_px", p.haze_px)
+        .ivec2("level_origin", p.level_origin)
+        .f32("dim", p.dim)
+        .f32("blur_px", p.blur_px)
+        .end(8)
+}
+
+/// `GridAnimTable` in `console.wgsl`: its one field, an array of [`anim`]s.
 pub(super) fn anims(table: &GridAnims) -> Vec<u8> {
-    let mut bytes = Vec::new();
-    for a in table {
-        let entry = Block::default()
-            .u32(a.kind)
-            .f32(a.speed)
-            .f32(a.amount)
-            .u32(a.frame_count)
-            .vec4(a.color)
-            .uvec4(a.frames)
-            .f32(a.glint)
-            .end(16);
-        bytes.extend(entry);
-    }
-    bytes
+    table.iter().flat_map(|a| anim(a).bytes).collect()
+}
+
+/// `GridAnim` in `console.wgsl`.
+pub(super) fn anim(a: &GridAnim) -> Packed {
+    Block::default()
+        .u32("kind", a.kind)
+        .f32("speed", a.speed)
+        .f32("amount", a.amount)
+        .u32("frame_count", a.frame_count)
+        .vec4("color", a.color)
+        .uvec4("frames", a.frames)
+        .f32("glint", a.glint)
+        .end(16)
 }
 
 /// `FreeGlyphParams` in `free_glyph.wgsl`.
-pub(super) fn glyphs(p: &FreeGlyphParams) -> Vec<u8> {
+pub(super) fn glyphs(p: &FreeGlyphParams) -> Packed {
     Block::default()
-        .vec2(p.clip_min)
-        .vec2(p.clip_max)
-        .vec2(p.cell_size)
-        .u32(p.atlas_columns)
-        .u32(p.supersample)
-        .vec2(p.ink)
-        .vec2(p.sky_origin)
-        .vec2(p.sky_cell)
+        .vec2("clip_min", p.clip_min)
+        .vec2("clip_max", p.clip_max)
+        .vec2("cell_size", p.cell_size)
+        .u32("atlas_columns", p.atlas_columns)
+        .u32("supersample", p.supersample)
+        .vec2("ink", p.ink)
+        .vec2("sky_origin", p.sky_origin)
+        .vec2("sky_cell", p.sky_cell)
         .end(8)
 }
 
 /// `GlowParams` in `glow.wgsl`; `top` is the renderer's own (1: the pass over the free glyphs).
-pub(super) fn glow(p: &GlowParams, top: u32) -> Vec<u8> {
+pub(super) fn glow(p: &GlowParams, top: u32) -> Packed {
     Block::default()
-        .vec2(p.clip_min)
-        .vec2(p.clip_max)
-        .vec2(p.grid_origin)
-        .vec2(p.cell_size)
-        .u32(p.glyph_slot)
-        .u32(p.glyph_pad)
-        .u32(p.columns)
-        .f32(p.glyph_square)
-        .f32(p.bloom)
-        .u32(top)
+        .vec2("clip_min", p.clip_min)
+        .vec2("clip_max", p.clip_max)
+        .vec2("grid_origin", p.grid_origin)
+        .vec2("cell_size", p.cell_size)
+        .u32("glyph_slot", p.glyph_slot)
+        .u32("glyph_pad", p.glyph_pad)
+        .u32("columns", p.columns)
+        .f32("glyph_square", p.glyph_square)
+        .f32("bloom", p.bloom)
+        .u32("top", top)
         .end(8)
 }
 
 /// `TintParams` in `tint.wgsl`.
-pub(super) fn tint(t: &Tint) -> Vec<u8> {
+pub(super) fn tint(t: &Tint) -> Packed {
     Block::default()
-        .vec2(t.clip.min)
-        .vec2(t.clip.max)
-        .vec4(t.color)
+        .vec2("clip_min", t.clip.min)
+        .vec2("clip_max", t.clip.max)
+        .vec4("color", t.color)
         .end(16)
 }
 
 /// `BloomParams` in `bloom.wgsl`.
-pub(super) fn bloom(texel: [f32; 2], step: [f32; 2], sigma: f32, reach: u32, gain: f32) -> Vec<u8> {
+pub(super) fn bloom(texel: [f32; 2], step: [f32; 2], sigma: f32, reach: u32, gain: f32) -> Packed {
     Block::default()
-        .vec2(texel)
-        .vec2(step)
-        .f32(sigma)
-        .u32(reach)
-        .f32(gain)
+        .vec2("texel", texel)
+        .vec2("step", step)
+        .f32("sigma", sigma)
+        .u32("reach", reach)
+        .f32("gain", gain)
         .end(8)
 }
 
