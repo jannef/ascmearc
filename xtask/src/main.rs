@@ -5,7 +5,7 @@
 //! - `smoke`: run the game with `--capture` and check that something was rendered.
 //! - `web`: build the WebGPU site into `target/web` (needs `wasm-bindgen-cli`, see CLAUDE.md).
 //! - `web-smoke [--lang CODE] [CHROME]`: load `target/web` in headless Chromium, start a run
-//!   (shown in language CODE), screenshot it.
+//!   (shown in language CODE), play, reload and resume it, screenshot it (`xtask/web-smoke.mjs`).
 //! - `gen-vast [--check]`: regenerate `assets/campaigns/showcase/levels/vast.toml` (`--check` fails if it is stale).
 //! - `licenses [--check]`: regenerate `THIRD_PARTY_LICENSES.html` (needs `cargo-about`).
 //! - `golden [--update | --local]`: compare headless captures with `tests/golden/*.png`.

@@ -34,7 +34,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const logs = [];
 const finish = (failures) => {
   try { writeFileSync(out.replace(/\.png$/, '') + '.log', logs.join('\n') + '\n'); } catch {}
-  const bad = [...failures, ...logs.filter((l) => /error|panic|EXCEPTION|warn/i.test(l))].slice(0, 15);
+  // Bevy warns that a software adapter is slow: on CI's runner that is the point.
+  const bad = [...failures, ...logs.filter((l) => /error|panic|EXCEPTION|warn/i.test(l)
+    && !/only supports software rendering/.test(l))].slice(0, 15);
   console.log(bad.join('\n') || 'no errors logged; reload and Quit both resumed the run');
   proc.kill();
   process.exit(bad.length ? 1 : 0);
@@ -60,7 +62,10 @@ const send = (method, params = {}) => new Promise((r) => { const i = ++id; pendi
 const evaluate = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true })).result.result?.value;
 await send('Runtime.enable'); await send('Page.enable');
 // Software rendering is slow to start: allow it a while, but not forever.
-const LOAD_MS = 12000;
+const soft = process.platform !== 'darwin';
+const LOAD_MS = soft ? 20000 : 12000;
+// A key a frame at least: two in one software-rendered frame could be read as one.
+const KEY_MS = soft ? 1500 : 600;
 await send('Page.navigate', { url });
 await sleep(LOAD_MS);
 if (lang) {
@@ -73,7 +78,7 @@ const focus = () => evaluate("document.querySelector('canvas')?.focus()");
 const key = async (k, code, vk) => {
   await send('Input.dispatchKeyEvent', { type: 'keyDown', key: k, code, windowsVirtualKeyCode: vk });
   await send('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code, windowsVirtualKeyCode: vk });
-  await sleep(600);
+  await sleep(KEY_MS);
 };
 const enter = () => key('Enter', 'Enter', 13);
 const wait = () => key('s', 'KeyS', 83);   // Wait/search (`s`; `.` is no default key since #1326)
@@ -96,16 +101,26 @@ while ((await saves())[0].length === 0) {
 }
 console.log(`the run started after ${steps} Enters`);
 // Into the run: the story is up. `s` until a turn passes, Enter (closing the story) while none does.
-let turned = false;
-for (let tries = 0; tries < 5 && !turned; tries++) {
+// Software rendering draws a frame a second or slower, so each key is given a few seconds to
+// pass its turn, and the next is pressed only once it has: one `s`, one turn.
+const turn = async () => {
   const before = await hidden();
   await wait();
-  turned = before !== null && (await hidden()) !== before;
+  for (let i = 0; i < 20; i++) {
+    if (before !== null && (await hidden()) !== before) return true;
+    await sleep(250);
+  }
+  return false;
+};
+let turned = false;
+for (let tries = 0; tries < 5 && !turned; tries++) {
+  turned = await turn();
   if (!turned) await enter();
 }
 if (!turned) fail('the run never took a turn: Wait/search (`s`) passed none after five tries (a screen over the run Enter does not close?)');
-for (let i = 1; i < 5; i++) await wait();   // four more: turn 5
-await sleep(500);
+for (let i = 1; i < 5; i++) {   // four more: turn 5
+  if (!(await turn())) fail(`Wait/search (\`s\`) passed no turn after turn ${i}`);
+}
 const failures = [];
 await send('Page.reload');
 await sleep(LOAD_MS);

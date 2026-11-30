@@ -34,7 +34,11 @@ screenshot (the Playwright Chromium under `~/Library/Caches/ms-playwright` works
 `--use-angle=metal`). The output is `target/web/` (`index.html` from `web/`, `ascmearc.js`,
 `ascmearc_bg.wasm`). Serve it with `python3 -m http.server --directory target/web 8080` and open
 http://localhost:8080 in a WebGPU browser. CI builds it on pushes to `main` (artifact
-`ascmearc-web`). There is no command line on the web, so `cli.rs` uses the defaults.
+`ascmearc-web`), and the `web-smoke` job then plays it (#2234): `xtask/web-smoke.mjs` in the
+runner's Google Chrome, WebGPU on SwiftShader (the runner has no GPU), the build served with
+`python3 -m http.server` as `cargo xtask web-smoke` does, without building xtask. It is
+non-blocking for now (`continue-on-error`, not a required check; never on PRs) and uploads the
+screenshot, the browser's log, and the script's output as the artifact `web-smoke`. There is no command line on the web, so `cli.rs` uses the defaults.
 
 **GitHub Pages** (https://ascmearc.com/): the `web` job of the `Release` workflow also
 uploads `target/web` plus `LICENSE` as the Pages artifact, and the `pages` job (`environment:

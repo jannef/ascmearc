@@ -170,8 +170,8 @@ A successful compile does not verify anything visual. Before opening a PR:
   `Closes #N`. CI must be green before a squash merge into `main`.
 - CI runs on Linux only (`.github/workflows/ci.yml`): Linux (fmt, clippy, test, orphan
   snapshots); Linux (gen-vast `--check`, docs-check, lang, wiki `--check-links`, smoke, golden); wasm32;
-  the release configuration; cargo-deny and the licences; the web build on pushes to `main`.
-  macOS is not run in Actions: development happens on macOS, so run the full local check there
+  the release configuration; cargo-deny and the licences; the web build on pushes to `main`,
+  then the web smoke test on it (non-blocking for now). macOS is not run in Actions: development happens on macOS, so run the full local check there
   before every PR (a PR built by a cloud agent, `ops/agents/`, runs it on Linux instead).
 - `main` is branch-protected: PRs only, linear history, and every CI job but the web build must
   pass (branches need not be up to date).
