@@ -28,9 +28,13 @@ host (Bevy today, the engine later)          client (the game: screens, input, s
 - **The host** (`crates/ascmearc/src/host.rs`, Bevy's) does three things a frame: `collect`
   translates Bevy's keyboard messages and the surface's size into `InputEvent`s, `drive` calls
   `Client::frame`, and the present systems show the `Frame` (the resource `host::Presented`).
-  What the host owns for the layers that have crossed is under `host/`
-  (`crates/ascmearc/src/host/consoles.rs`: the camera, the console quads and material, the
-  atlas textures), and names nothing of the client's but the seam.
+  Everything the host owns is under `host/`: the camera, the console quads, their material, and
+  the atlas textures (`crates/ascmearc/src/host/consoles.rs`), the free-glyph layer
+  (`crates/ascmearc/src/host/free_glyphs.rs`), the circle layer
+  (`crates/ascmearc/src/host/circles.rs`), bloom and the tint overlay
+  (`crates/ascmearc/src/host/post.rs`), and the shaders beside them
+  (`crates/ascmearc/src/host/console.wesl` and the other `.wesl` files). It names nothing of
+  the client's but the seam, and **no host system reads a client resource**.
 
 **Where the seam types live, and why.** Both the client and the future engine must name
 `Frame` and `InputEvent`, and the engine may depend on neither core nor the client. So the types
@@ -42,7 +46,8 @@ the kind of thing the move would only have to undo.
 
 ## Input
 
-`frontend::InputEvent` is `Key(KeyInput)`, `FocusLost`, or `Resized { size, scale }`.
+`frontend::InputEvent` is `Key(KeyInput)`, `FocusLost`, `Resized { size, scale }`, or
+`SurfaceLost`.
 `KeyInput` has the physical key (`KeyCode`), the logical key (`Key`: the character typed, or
 one of the named keys the client tells apart), pressed or released, the text typed, and whether
 it is a repeat. The game reads the keyboard only, so there is no pointer event; one is added
@@ -56,6 +61,19 @@ when something reads it.
   first layout, not at startup. The Bevy host reads its own window each frame and sends the
   event when the size it last sent differs (`host.rs::surface`; in `--capture` mode the size
   and scale of the flags, once).
+- **A host draws nothing before the first `Resized` has arrived** (the contract is written in
+  `crates/ascmearc/src/frontend/layers.rs`). The frames before it are of a client that has laid
+  nothing out (a cell size of zero, consoles of one transparent cell); a host takes what they
+  carry and shows none of them. The Bevy host's camera is spawned asleep (`is_active: false`,
+  `host/consoles.rs::setup`) and `host.rs::collect` wakes it in the frame it sends the first
+  `Resized`, which in the real app is the first frame.
+- **`SurfaceLost` asks for everything again.** A host that lost what the frames gave it (a lost
+  WebGL or WebGPU context, a lost device, a surface made anew with new textures) sends it, and
+  the next frame carries every "only when it changed" payload, changed or not: `Client::frame`
+  hands a `resend` flag to the steps that pack them (`render::layout` rasterizes the atlas
+  again, since the client keeps no copy; `render::compose`, `circles::compose`, and
+  `free_glyph::compose` send what they hold). The Bevy host never sends it (Bevy does not tell
+  an app of a lost device); the engine's host will.
 
 - **`KeyCode`'s names are in the players' settings files** (`KeyBinding::to_text` writes the
   `Debug` name: `"ArrowUp"`, `"Numpad8"`), so a variant is never renamed. The list is the W3C
@@ -80,17 +98,25 @@ before. It has now:
 | `anims` | the console shader's animation table (`GridAnims`), **when it changed**: both console materials' uniform |
 | `map`, `ui` | a `Console` each: the shader parameters (`ConsoleParams`, every frame: they hold the time), and the cells **when they changed** (`Cells`: the four per-cell textures' bytes) |
 | `light` | the map's visual light **when it changed** (`Light`: the light texture's and the flag texture's bytes) |
-| `post.bloom` | bloom and the HDR target on the camera (`render/post.rs::sync_camera`) |
-| `post.tint` | the tint overlay over the map: its clip and colour (`render/post.rs::update_overlay`; the client composes it, `post::compose`) |
+| `circles` | the circle layer (`Circles`): the shader parameters every frame (`CircleParams`, with the school colours), and **when they changed** the quads (`CircleVertex`, four a circle: the instance as packed for the shader) and the glowing glyphs' atlas (`GlowAtlas`: `Rgba8Unorm` texels). Drawn twice from the same quads, under the free glyphs and over them (`host/circles.rs`) |
+| `glyphs` | the free-glyph layer (`FreeGlyphs`): the shader parameters every frame (`FreeGlyphParams`), and **when they changed** the quads (`GlyphVertex`, four a glyph) and the sky mask (a `Bitmap`: the cells rain may fall in) (`host/free_glyphs.rs`) |
+| `post.bloom` | bloom and the HDR target on the camera (`host/post.rs::sync_camera`) |
+| `post.tint` | the tint overlay over the map: its clip and colour (`host/post.rs::update_overlay`; the client composes it, `render/post.rs::compose`) |
 | `quit` | ends the process (`host.rs::drive` writes `AppExit`); the client's systems ask through `client::HostRequests` |
 | `capture` | `--capture`: asked once, in the frame to save; the host takes the screenshot, writes the PNG, and exits (`capture.rs`). The client counts the frames to it |
 
-Everything else the renderer needs (the free glyphs, the circles, the glyph-glow atlas) is
-still read by the render systems from the client's resources; the plan moves each across. The
-rule for what crosses: **the frame carries data ready for the GPU, as the shaders take it**
-(per-cell byte grids, vertex lists, uniform values, bitmaps), in framebuffer pixels and linear
-colour, so an engine needs no font rasteriser, no palette, no content, and no rule of the game
-to draw it.
+That is everything the renderer needs: nothing is read past the frame. The rule for what
+crosses: **the frame carries data ready for the GPU, as the shaders take it** (per-cell byte
+grids, vertex lists, uniform values, bitmaps), in framebuffer pixels and linear colour, so an
+engine needs no font rasteriser, no palette, no content, and no rule of the game to draw it.
+
+**The quad layers** (`crates/ascmearc/src/frontend/quads.rs`). The free glyphs and the circles
+cross as lists of `#[repr(C)]` vertices, four a quad (corners clockwise from the top left; the
+host makes the indices), as one interleaved buffer an engine can upload as it is; the Bevy host
+splits them into its mesh attributes. An empty list draws nothing (Bevy's mesh may not be empty,
+so its host draws one quad of no size: a host's quirk, not the frame's). The client's producers
+keep what they last sent (`free_glyph::Sent`, the circles' instances) and send the quads again
+only when the glyphs or circles differ.
 
 **What changes rarely crosses only when it changed** (`frontend/layers.rs`): those fields are
 `Option`s, and `None` means "as it was". The client knows what changed (a console's `dirty`
@@ -110,9 +136,17 @@ a tileset maybe someday, and nothing is built for one). The client's half is
 bitmaps of a newly built atlas until the frame takes them (`take_bitmaps`); it keeps no copy of
 what the host has.
 
+**The glowing glyphs' atlas is split the same way.** The client's half is
+`render/glyph_glow.rs::GlyphGlow` (which glyph is in which slot, the slot's size, what it was
+rasterized for); the texels cross in `Frame::circles` when the atlas is made. It is made when a
+map has a cell height to make it for, never at startup: before that it has no texels, and the
+host's texture is one empty texel.
+
 **Shader types stay with the host.** `frontend::ConsoleParams` and `GridAnim` are plain
 `#[repr(C)]` structs of numbers and arrays; the Bevy host converts them into its own
-`ShaderType` structs (`host/consoles.rs`), which lay the uniform out for `console.wesl`.
+`ShaderType` structs (`host/consoles.rs`), which lay the uniform out for `console.wesl`; so
+are `FreeGlyphParams` and `CircleParams` (the circle shader's `top`, which tells its two passes
+apart, is the host's own and not in the frame).
 
 ## In transition
 
@@ -123,21 +157,22 @@ simulation applies what it asked (`game::SimSet`), the presentation reads the re
 client system is added to `ClientFrame`, never to Bevy's `Update`. What has moved out of the
 world is a field of `Client` (so far the capture's frame count and the surface).
 
-Two systems are not in the schedule: `Client::frame` calls them itself, as the methods they
+Four systems are not in the schedule: `Client::frame` calls them itself, as the methods they
 will become (Bevy's `run_system_cached`, which keeps their change ticks and `Local`s between
-frames). `render::layout` runs before the schedule, with the surface as its input, and
-`render::compose` after it, returning the frame's layers.
+frames). `render::layout` runs before the schedule, with the surface as its input, and after it
+the three that pack the frame's layers: `render::compose` (the consoles, the atlas, the light),
+`circles::compose`, and `free_glyph::compose`.
 
 Still outside `Client::frame`, in Bevy's own schedules: `Startup` (`render::setup`, the first
 screens, `--fire`, `--keys`), `PreUpdate` (`render::sync_effects`, the free-glyph and circle
-buffers' `clear`), `PostUpdate` (the free-glyph and circle meshes: host work that reads client
-resources), and `Last` (`settings::persist`, `save::save_on_exit`).
+buffers' `clear`), and `Last` (`settings::persist`, `save::save_on_exit`). `PostUpdate` is the
+host's alone now: its present systems.
 
-Host code still in `render/`, until step 3 moves it under `host/`: the shader files (the
-console material is the host's, but `console.wesl` is embedded from `render/mod.rs`, because
-Bevy names an embedded file by the source file that embeds it), `lighting.wesl`'s
-registration, the free-glyph and circle materials and meshes, and the camera's bloom and the
-tint overlay (`render/post.rs`).
+`render/` is the client's half of rendering and `host/` the host's: no material, mesh, shader
+type, or camera is left in `render/`, and the shader files are beside the host's materials
+(Bevy names an embedded file by the source file that embeds it). The tests that check a
+constant copied between Rust and a shader stay with the Rust constant, in `render/`, and read
+the shader's source from `host/`.
 
 The hard rules are unchanged and the seam leans on them: the presentation reads the perception
 snapshot only; `dt` advances visual time and nothing else, so no outcome depends on the frame
@@ -161,11 +196,17 @@ and CI green.
    with a revision but moved once (the client keeps no copy, as the Bevy textures kept none);
    the atlas is first built by the first layout, since the scale arrives with the first
    frame; and the console shader's file stays in `render/` until step 3.
-3. **The free glyphs and the circles through the frame.** The frame carries the free-glyph
-   vertices, the circle instances as packed today, the glyph-glow atlas, and the school colours;
-   the host builds the meshes from them. After this step no host system reads a client
-   resource: `render/` is split into the client's producers and the host's materials, meshes,
-   shaders, and camera (under `host/`).
+3. **The free glyphs and the circles through the frame** (done). The frame carries the
+   free-glyph vertices, the circle instances as packed for the shader, the glyph-glow atlas, and
+   the school colours; the host builds the meshes from them. No host system reads a client
+   resource: `render/` is the client's producers, and the materials, meshes, shaders, and camera
+   are under `host/`. Also here: `InputEvent::SurfaceLost`, and the rule that a host draws
+   nothing before the first `Resized`. Where it left the plan as first written: the vertices
+   cross interleaved, one `#[repr(C)]` struct a vertex, not as the Bevy mesh's separate
+   attribute lists (an engine uploads them as they are); the school colours are part of the
+   circle shader's parameters, not a field of their own; the sky mask of the rain crosses too
+   (the free-glyph shader reads it); and an empty layer is an empty list, the one invisible quad
+   being Bevy's need.
 4. **The frame's edges.** What still runs outside `Client::frame` moves into it or into
    `Client::new`: the startup systems, `sync_effects`, the buffers' clears, `settings::persist`,
    and the save on exit (a new close-requested event, answered by `Frame::quit`). The
@@ -191,17 +232,14 @@ What the later steps must deal with, found while doing the first:
   frame cost moves (`cargo xtask bench-frames` before and after).
 - **The atlas is on both sides.** The client lays out by the cell size and names glyphs by
   slot; the host needs the pixels. Hence its split in step 2, and the same for the glyph-glow
-  atlas in step 3.
-- **The free-glyph and circle layers read both halves.** Their Bevy systems take the client's
-  `GlyphAtlas` (cell size, slots) and the host's `AtlasTextures` and console materials (the
-  map's light flags), and their `Startup` systems run after `host::consoles::setup`. Step 3
-  splits them. The glyph-glow atlas is still built at startup for an atlas that does not exist
-  yet (a font size of 0, clamped to 1); `circles::build_mesh` rebuilds it at the real size in
-  the first frame of a run, as on any change of size.
-- **Shader types in client code.** `ConsoleParams`, the animation table, and the circle and
-  free-glyph parameters derive Bevy's `ShaderType`, and the circle and free-glyph producers
-  pack Bevy mesh attributes. The frame carries plain `#[repr(C)]` values; the host keeps the
-  derives.
+  atlas in step 3 (both done).
+- **Shader types in client code** (done in steps 2 and 3). `ConsoleParams`, the animation
+  table, and the circle and free-glyph parameters derived Bevy's `ShaderType`, and the circle and
+  free-glyph producers packed Bevy mesh attributes. The frame carries plain `#[repr(C)]` values;
+  the host keeps the derives.
+- **A lost device.** `InputEvent::SurfaceLost` makes the client send everything again; the
+  engine's host must send it when wgpu reports a lost device or the browser a lost context, and
+  must make its textures anew from that frame.
 - **Bloom is Bevy's.** The engine has to reproduce Bevy's bloom (its downsample and upsample
   chain on an HDR target, additive, threshold 1, no tonemapping) closely enough for the
   goldens, or the goldens are remade deliberately at the switch.
@@ -216,8 +254,14 @@ What the later steps must deal with, found while doing the first:
 - `client.rs`: a frame takes its input, advances visual time, and gives each request once;
   frozen time stands still; the capture is asked for once, in its frame; a frame carries the
   atlas, the table, and the cells when they changed (the first size, a new scale) and only the
-  parameters when nothing did.
+  parameters when nothing did; after `SurfaceLost` the next frame carries every payload again,
+  the same bytes, and the one after it none.
+- `render/free_glyph.rs`, `render/circles.rs`: the quads' vertices; each layer's payloads cross
+  when they changed and again when asked; the glow atlas is made only once there is a cell
+  height.
 - `host.rs`: keys keep their names across the seam; a press crosses with its text; the surface
-  is the capture's or the window's.
+  is the capture's or the window's; the camera sleeps until the first `Resized` is sent.
+- `host/free_glyphs.rs`, `host/circles.rs`: the frame's vertices as Bevy meshes (four vertices
+  and two triangles a quad; an empty layer is one quad of no size).
 - The screens' text snapshots and tests (`docs/dev/screens.md`) write their presses into
   `input::FrameInput` and hold modifiers in `input::Held`.

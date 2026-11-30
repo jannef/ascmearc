@@ -4,8 +4,19 @@
 //!
 //! **What changes rarely is sent only when it changed** (`Option`: `None` means "as it was").
 //! The client knows what changed; a host keeps what it was last given, and so takes what every
-//! frame carries, in order, whether or not it draws that frame. The first frame after the
-//! first [`InputEvent::Resized`](super::InputEvent::Resized) carries everything.
+//! frame carries, in order, whether or not it draws that frame.
+//!
+//! **The contract's two ends:**
+//!
+//! - **A host draws nothing before the first
+//!   [`InputEvent::Resized`](super::InputEvent::Resized) has arrived.** The frames before it
+//!   are of a client that has laid nothing out: no atlas, consoles of one transparent cell,
+//!   parameters of a cell size of zero. A host still takes what they carry. The first frame
+//!   after the first `Resized` carries everything.
+//! - **A host that lost what it was given asks for it again** with
+//!   [`InputEvent::SurfaceLost`](super::InputEvent::SurfaceLost): the next frame carries every
+//!   one of these fields, changed or not, here and in [`quads`](super::quads). The client keeps
+//!   no copy of what it sent, so it makes them again (the atlases are rasterized anew).
 
 /// A bitmap of one byte a pixel, rows top to bottom.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

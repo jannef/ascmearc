@@ -329,7 +329,7 @@ mod tests {
 
     #[test]
     fn shader_constants_match() {
-        let src = include_str!("console.wesl");
+        let src = include_str!("../host/console.wesl");
         for (name, value) in [
             ("KIND_WAVE", KIND_WAVE as f32),
             ("KIND_SHIMMER", KIND_SHIMMER as f32),

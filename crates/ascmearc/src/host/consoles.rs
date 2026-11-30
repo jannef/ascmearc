@@ -1,12 +1,12 @@
-//! The Bevy host's consoles: the camera, the two console quads and their material, the glyph
-//! atlas's textures, and [`present`], which puts what the frame carries into them
-//! (`Frame::atlas`, `anims`, `map`, `light`, `ui`). Nothing here reads the client: only the
-//! [`Frame`](crate::frontend::Frame).
+//! The Bevy host's consoles: the camera, the two console quads and their material and shader
+//! (`console.wesl`, with `lighting.wesl`), the glyph atlas's textures, and [`present`], which
+//! puts what the frame carries into them (`Frame::atlas`, `anims`, `map`, `light`, `ui`).
+//! Nothing here reads the client: only the [`Frame`](crate::frontend::Frame).
 
 use super::Presented;
 use crate::capture::CaptureTarget;
 use crate::frontend;
-use bevy::asset::RenderAssetUsages;
+use bevy::asset::{AssetPath, RenderAssetUsages, embedded_asset, embedded_path};
 use bevy::camera::RenderTarget;
 use bevy::core_pipeline::tonemapping::Tonemapping;
 use bevy::image::{ImageSampler, TextureFormatPixelInfo};
@@ -15,7 +15,7 @@ use bevy::reflect::TypePath;
 use bevy::render::render_resource::{
     AsBindGroup, Extent3d, ShaderType, TextureDimension, TextureFormat,
 };
-use bevy::shader::ShaderRef;
+use bevy::shader::{ShaderRef, load_shader_library};
 use bevy::sprite_render::{AlphaMode2d, Material2d, Material2dPlugin};
 
 /// Draw order of the map grid (bottom layer).
@@ -28,7 +28,9 @@ pub struct ConsolesPlugin;
 
 impl Plugin for ConsolesPlugin {
     fn build(&self, app: &mut App) {
-        crate::render::embed_console_shader(app);
+        embedded_asset!(app, "console.wesl");
+        // The visual lighting, which the console shader imports.
+        load_shader_library!(app, "lighting.wesl");
         app.add_plugins(Material2dPlugin::<ConsoleMaterial>::default())
             .insert_resource(ClearColor(Color::BLACK))
             .add_systems(Startup, setup)
@@ -137,7 +139,9 @@ pub struct ConsoleMaterial {
 
 impl Material2d for ConsoleMaterial {
     fn fragment_shader() -> ShaderRef {
-        crate::render::console_shader()
+        ShaderRef::Path(
+            AssetPath::from_path_buf(embedded_path!("console.wesl")).with_source("embedded"),
+        )
     }
 
     fn alpha_mode(&self) -> AlphaMode2d {
@@ -183,7 +187,7 @@ impl AtlasTextures {
     }
 }
 
-fn extent([width, height]: [u32; 2]) -> Extent3d {
+pub(super) fn extent([width, height]: [u32; 2]) -> Extent3d {
     Extent3d {
         width,
         height,
@@ -196,7 +200,7 @@ fn extent([width, height]: [u32; 2]) -> Extent3d {
 const QUAD_SIZE: f32 = 1.0e6;
 
 /// A 1×1 texture of zeros, until a frame carries its texels.
-fn cell_texture(images: &mut Assets<Image>, format: TextureFormat) -> Handle<Image> {
+pub(super) fn cell_texture(images: &mut Assets<Image>, format: TextureFormat) -> Handle<Image> {
     images.add(Image::new_fill(
         extent([1, 1]),
         TextureDimension::D2,
@@ -221,7 +225,9 @@ fn console_material(images: &mut Assets<Image>, atlas: &AtlasTextures) -> Consol
     }
 }
 
-/// The camera and the two console quads, with nothing in them until the first frame.
+/// The camera and the two console quads, with nothing in them until the first frame. The camera
+/// draws nothing yet: the host turns it on when it has told the client the surface's size
+/// (`host.rs::collect`), since no frame before that is one to show.
 pub(crate) fn setup(
     mut commands: Commands,
     mut meshes: ResMut<Assets<Mesh>>,
@@ -229,7 +235,11 @@ pub(crate) fn setup(
     mut materials: ResMut<Assets<ConsoleMaterial>>,
     capture: Option<Res<CaptureTarget>>,
 ) {
-    let mut camera = commands.spawn((Camera2d, Tonemapping::None));
+    let asleep = Camera {
+        is_active: false,
+        ..Camera::default()
+    };
+    let mut camera = commands.spawn((Camera2d, asleep, Tonemapping::None));
     if let Some(capture) = capture {
         camera.insert(RenderTarget::Image(capture.0.clone().into()));
     }
@@ -299,7 +309,12 @@ pub(crate) fn present(
 }
 
 /// Replaces a per-cell texture's contents, and its size when that changed.
-fn set_texels(images: &mut Assets<Image>, handle: &Handle<Image>, size: [u32; 2], data: Vec<u8>) {
+pub(super) fn set_texels(
+    images: &mut Assets<Image>,
+    handle: &Handle<Image>,
+    size: [u32; 2],
+    data: Vec<u8>,
+) {
     if let Some(mut image) = images.get_mut(handle) {
         let size = extent(size);
         if image.texture_descriptor.size != size {

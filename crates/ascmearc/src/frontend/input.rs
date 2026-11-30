@@ -11,13 +11,22 @@
 #[derive(Clone, Debug, PartialEq)]
 pub enum InputEvent {
     /// The surface the frames are drawn on has this size from now on: sent with the first
-    /// frame's input, and again whenever the size or the scale changes.
+    /// frame's input, and again whenever the size or the scale changes. **A host draws no frame
+    /// it got before it sent the first one**: until then the client has laid nothing out.
     Resized {
         /// Width and height in framebuffer (physical) pixels.
         size: [u32; 2],
         /// The display's scale factor: physical pixels per logical one.
         scale: f32,
     },
+    /// The host lost what the frames gave it (its textures and buffers: a lost graphics device
+    /// or context, a surface made anew): the next frame carries everything again, as the first
+    /// one did, whether or not it changed.
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "Bevy's host has no such event to pass on")
+    )]
+    SurfaceLost,
     /// A key went down (or repeats, held) or up.
     Key(KeyInput),
     /// The window lost the keyboard: every key held counts as let go (the system may never

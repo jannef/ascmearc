@@ -59,7 +59,6 @@ use ascmearc_core::fov::radius2;
 use ascmearc_core::light::Light;
 use ascmearc_core::perception::{CellView, PerceptionView};
 use bevy::prelude::*;
-use bevy::shader::load_shader_library;
 
 /// Cells of light around the map grid on each side, so interpolation at the edges of the
 /// viewport sees the cells just outside it. Mirrored in `lighting.wesl`.
@@ -121,7 +120,6 @@ pub struct LightingPlugin;
 
 impl Plugin for LightingPlugin {
     fn build(&self, app: &mut App) {
-        load_shader_library!(app, "lighting.wesl");
         app.init_resource::<VisualLight>()
             .init_resource::<Shadows>()
             .init_resource::<Transients>()
@@ -655,9 +653,10 @@ impl VisualLight {
         self.dirty
     }
 
-    /// The light as the map's two light textures, when it changed since the last call.
-    pub fn take_texels(&mut self) -> Option<frontend::Light> {
-        if !std::mem::take(&mut self.dirty) {
+    /// The light as the map's two light textures, when it changed since the last call, or
+    /// whether it did or not when the host asked again (`resend`).
+    pub fn take_texels(&mut self, resend: bool) -> Option<frontend::Light> {
+        if !std::mem::take(&mut self.dirty) && !resend {
             return None;
         }
         let size = [self.size.x.max(1), self.size.y.max(1)];
@@ -685,7 +684,7 @@ mod tests {
 
     #[test]
     fn shader_constants_match() {
-        let src = include_str!("lighting.wesl");
+        let src = include_str!("../host/lighting.wesl");
         for (name, value) in [
             ("MARGIN", MARGIN as f32),
             ("LIT", f32::from(LIT)),

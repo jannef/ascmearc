@@ -96,7 +96,7 @@ mod tests {
 
     #[test]
     fn shader_constants_match() {
-        let src = include_str!("console.wesl");
+        let src = include_str!("../host/console.wesl");
         for (name, value) in [
             ("FLOW_SPEED_STEPS", FLOW_SPEED_STEPS),
             ("GLINT_PERIOD", GLINT_PERIOD),

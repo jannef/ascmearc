@@ -13,11 +13,16 @@
 pub mod frame;
 pub mod input;
 pub mod layers;
+pub mod quads;
 
 pub use frame::{CaptureRequest, Frame, Post, Rect, Tint};
 pub use input::{ButtonState, InputEvent, Key, KeyCode, KeyInput};
 pub use layers::{
     Atlas, Bitmap, Cells, Console, ConsoleParams, GRID_ANIMS, GridAnim, GridAnims, Light,
+};
+pub use quads::{
+    CircleParams, CircleVertex, Circles, FreeGlyphParams, FreeGlyphs, GLYPH_CRISP, GLYPH_SKY,
+    GlowAtlas, GlyphVertex, NO_GLYPH,
 };
 
 #[cfg(test)]
@@ -25,11 +30,13 @@ mod tests {
     /// The seam's sources, each with what its paths may start at: `std` and `core`, the file
     /// itself, and the rest of the module (from `mod.rs` its submodules; from a submodule
     /// `super`, which is `mod.rs`).
-    const SOURCES: [(&str, &str, &[&str]); 4] = [
+    const SOURCES: [(&str, &str, &[&str]); 5] = [
         (
             "mod.rs",
             include_str!("mod.rs"),
-            &["std", "core", "self", "Self", "frame", "input", "layers"],
+            &[
+                "std", "core", "self", "Self", "frame", "input", "layers", "quads",
+            ],
         ),
         (
             "frame.rs",
@@ -44,6 +51,11 @@ mod tests {
         (
             "layers.rs",
             include_str!("layers.rs"),
+            &["std", "core", "self", "Self", "super"],
+        ),
+        (
+            "quads.rs",
+            include_str!("quads.rs"),
             &["std", "core", "self", "Self", "super"],
         ),
     ];

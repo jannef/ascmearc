@@ -1,10 +1,15 @@
 //! [`Frame`]: what the client asks its host to show and do after one frame.
 //!
+//! The layers, bottom to top: [`Frame::map`] (lit by [`Frame::light`]), the circles' halos and
+//! lines ([`Frame::circles`]), the free glyphs ([`Frame::glyphs`]), the circles' glints, the
+//! tint ([`Post::tint`]), and [`Frame::ui`]; bloom over them all ([`Post::bloom`]).
+//!
 //! It grows field by field as the layers move across the seam (`docs/dev/client.md`, "The
 //! plan"): a field is added in the change that makes the host read it from here, never before.
 //! Positions and sizes are in framebuffer pixels, colours linear RGBA, as the shaders take them.
 
 use super::layers::{Atlas, Console, GridAnims, Light};
+use super::quads::{Circles, FreeGlyphs};
 use std::path::PathBuf;
 
 /// One frame of the client, for the host to present.
@@ -19,6 +24,11 @@ pub struct Frame {
     pub map: Console,
     /// The map's visual light, when it changed.
     pub light: Option<Light>,
+    /// The circles: the glowing glyphs' halos over the map, and their glints over
+    /// [`Frame::glyphs`].
+    pub circles: Circles,
+    /// The free glyphs: over the map and the circles' halos, under the tint.
+    pub glyphs: FreeGlyphs,
     /// The UI console: the top layer, over the tint.
     pub ui: Console,
     /// The post-processing over the layers.

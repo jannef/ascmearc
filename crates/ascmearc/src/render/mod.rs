@@ -1,4 +1,6 @@
-//! Rendering: the glyph atlas, console buffers, and the layers they are drawn in.
+//! Rendering, the client's half: the glyph atlas, the console buffers, and the layers, each
+//! packed for the frame as its shader takes it (`docs/dev/client.md`). The host's half (the
+//! materials, the meshes, the shaders, the camera) is `crate::host`.
 //!
 //! Layers, bottom to top: the map grid (terrain, in-cell animation; [`grid`]), the spell
 //! glow of buffed and hexed actors' glyphs (drawn by the circle renderer, [`circles`], from [`glyph_glow`]), the free-glyph
@@ -47,9 +49,7 @@ use crate::game::GameContent;
 use crate::settings::{Palette, Role, Settings};
 use anim::AnimTable;
 use atlas::{Font, GlyphAtlas, glyph_set};
-use bevy::asset::{AssetPath, embedded_asset, embedded_path};
 use bevy::prelude::*;
-use bevy::shader::ShaderRef;
 use console::Console;
 use grid::MapGrid;
 
@@ -71,21 +71,6 @@ impl Plugin for RenderPlugin {
         .add_systems(Startup, setup)
         .add_systems(PreUpdate, sync_effects);
     }
-}
-
-/// Embeds the console shader for the host's console material (`host/consoles.rs`). Here
-/// because the shader file is: Bevy names an embedded file by the source file that embeds it.
-/// The shaders move to the host with the rest of its half of this module
-/// (`docs/dev/client.md`, "The plan", step 3).
-pub(crate) fn embed_console_shader(app: &mut App) {
-    embedded_asset!(app, "console.wesl");
-}
-
-/// The console shader [`embed_console_shader`] embedded.
-pub(crate) fn console_shader() -> ShaderRef {
-    ShaderRef::Path(
-        AssetPath::from_path_buf(embedded_path!("console.wesl")).with_source("embedded"),
-    )
 }
 
 /// Visual time drives animation only; gameplay never reads it. `--freeze-time` pins it, and
@@ -147,10 +132,11 @@ fn sync_effects(settings: Res<Settings>, args: Res<Args>, mut effects: ResMut<Ef
 
 /// Fits the console to the surface; rebuilds the atlas when the font size or display scale
 /// changes or the content does (the Mods screen's Apply, #1731: its glyphs may differ), and the
-/// animation table then and when glyph animation or the palette changes. The first step of
-/// `Client::frame`, once the host has said how large the surface is.
+/// animation table then and when glyph animation or the palette changes; both again when the
+/// host lost what it had (`resend`: the client keeps no copy of the atlas's bitmaps). The first
+/// step of `Client::frame`, once the host has said how large the surface is.
 pub(crate) fn layout(
-    In(surface): In<Surface>,
+    In((surface, resend)): In<(Surface, bool)>,
     mut layout: ResMut<ConsoleLayout>,
     mut console: ResMut<Console>,
     mut atlas: ResMut<GlyphAtlas>,
@@ -168,7 +154,7 @@ pub(crate) fn layout(
     let animation_changed = animated.replace(state).is_some_and(|was| was != state);
     let font_changed = (px - atlas.px).abs() > f32::EPSILON;
     let content_changed = content.is_changed() && !content.is_added();
-    let rebuild = font_changed || content_changed;
+    let rebuild = font_changed || content_changed || resend;
     if size == layout.window && scale == layout.scale && !rebuild && !animation_changed {
         return;
     }
@@ -205,8 +191,10 @@ pub(crate) struct Layers {
 
 /// Packs what the frame's systems drew for the host: both consoles' shader parameters, and
 /// what changed since the last frame of their cells, the visual light, the atlas, and the
-/// animation table. The last step of `Client::frame`.
+/// animation table, or all of them when the host asked again (`resend`). A step of
+/// `Client::frame`, after the frame's systems.
 pub(crate) fn compose(
+    In(resend): In<bool>,
     mut console: ResMut<Console>,
     mut grid: ResMut<MapGrid>,
     layout: Res<ConsoleLayout>,
@@ -218,8 +206,8 @@ pub(crate) fn compose(
     mut light: ResMut<lighting::VisualLight>,
     settings: Res<Settings>,
 ) -> Layers {
-    if settings.is_changed() {
-        // A new palette recolors every cell.
+    // A new palette recolors every cell.
+    if settings.is_changed() || resend {
         console.dirty = true;
         grid.console.dirty = true;
     }
@@ -268,12 +256,14 @@ pub(crate) fn compose(
     let (ui_cells, map_cells) = (cells(&mut console), cells(&mut grid.console));
     Layers {
         atlas: atlas.is_fresh().then(|| atlas.take_bitmaps()).flatten(),
-        anims: anims.is_changed().then(|| Box::new(anims.gpu)),
+        anims: (anims.is_changed() || resend).then(|| Box::new(anims.gpu)),
         map: frontend::Console {
             params: map,
             cells: map_cells,
         },
-        light: light.is_dirty().then(|| light.take_texels()).flatten(),
+        light: (light.is_dirty() || resend)
+            .then(|| light.take_texels(resend))
+            .flatten(),
         ui: frontend::Console {
             params: ui,
             cells: ui_cells,
