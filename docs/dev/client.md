@@ -502,8 +502,9 @@ host").
 `crates/ascmearc-engine/src/host/` is the window, the keyboard, the loop, and the way out:
 what Bevy is to the client today. It is behind the crate's `host` feature (which turns on
 `renderer`), off by default, so the Bevy build compiles none of it. Nothing runs on it yet but
-the crate's tests and an example; `ascmearc-canary` will be the client on it ("The plan",
-step 6). The web host (a canvas, WebGPU) is not written.
+the crate's tests and two examples; `ascmearc-canary` will be the client on it ("The plan",
+step 6). This section is the desktop's host; the same feature built for wasm32 is the page's
+("The engine's web host").
 
 - **The client is an `App`** to it (`host::App`, the engine's own trait, so the engine names
   nothing of the client): one method, `frame(&mut self, input: &[InputEvent], dt: f32) ->
@@ -520,9 +521,11 @@ step 6). The web host (a canvas, WebGPU) is not written.
 - **What the two share has no platform in it** and is tested with none:
   `crates/ascmearc-engine/src/host/pump.rs` (the input waiting for the next frame, the frame's
   time, when a frame may be drawn, when it is over),
-  `crates/ascmearc-engine/src/host/keys.rs` (winit's keys as the seam's), and
-  `crates/ascmearc-engine/src/host/interrupt.rs` (the signals). A web host is those three and
-  its canvas: winit names the browser's keys as it does the desktop's.
+  `crates/ascmearc-engine/src/host/keys.rs` and `crates/ascmearc-engine/src/host/events.rs`
+  (winit's keys and window events as the seam's), and
+  `crates/ascmearc-engine/src/host/interrupt.rs` (the signals). The window's loop and the
+  page's also draw alike (`crates/ascmearc-engine/src/host/surface.rs`: the device, the
+  surface, the renderer, and one frame put on the screen).
 - **winit is exactly Bevy's** (`=0.30.13`, with the features the workspace's Bevy asks of it:
   `rwh_06`, `x11`, `wayland`, `wayland-csd-adwaita`), as wgpu is and for the same reason; so
   are `ctrlc` (no feature) and `tracing-subscriber` (`registry`, `env-filter`). ctrlc's
@@ -586,6 +589,81 @@ step 6). The web host (a canvas, WebGPU) is not written.
 the game's frames ("The parity tool") or an empty frame, prints every `InputEvent` it is
 given, and quits on Escape or when asked to close. It opens a window, so it is for a person at
 the machine: no test, script, or agent runs it.
+
+## The engine's web host
+
+The same `host` feature built for wasm32 is the host of a page
+(`crates/ascmearc-engine/src/host/web.rs`): `host::run_web(app, canvas_id)` runs the same `App`
+on a `<canvas>` of the page with WebGPU. Nothing runs on it yet but an example; the game's web
+build is the Bevy one until the switch (`cargo xtask web`), and compiles none of this.
+
+- **It is winit's web backend**, not event listeners of our own. winit is already in the web
+  build (Bevy's), so nothing is added to the tree, and it names the browser's keys as it names
+  the desktop's: the keys cross through the same `keys.rs` table, under the same test, and the
+  window's events through the same `events.rs`. Its web backend also does what listeners of
+  ours would have to: the canvas's size in device pixels (a `ResizeObserver`), the page's
+  `devicePixelRatio`, text and dead keys, and the page's ways of leaving.
+- **What each target builds.** `window.rs`, `headless.rs`, `interrupt.rs` (ctrlc and
+  signal-hook), the log's file and stderr, and the capture's `image` are the desktop's; `web.rs`
+  is wasm32's; `pump.rs`, `keys.rs`, `events.rs`, and `surface.rs` are both's. The crates are
+  split the same way in the engine's `Cargo.toml` (target tables), so `--features host` is
+  the one switch on every target. For wasm32 it adds `wasm-bindgen`, `wasm-bindgen-futures`,
+  `web-sys` (the canvas by its id), `web-time` (the clock: `std::time::Instant` panics in a
+  browser), `tracing-wasm`, and `console_error_panic_hook`, each a crate the Bevy web build
+  already has at that version, and wgpu's `webgpu` feature, as Bevy's `webgpu` has it: one
+  backend, no WebGL, and no naga in the page (WebGPU takes the WGSL as it is).
+- **The page owns the canvas**: it lays it out (CSS) and gives it the keyboard
+  (`canvas.focus()`), as `web/index.html` does today. The host never sizes or styles it. Each
+  tick reads the canvas's size in device pixels and the scale factor from winit; the client
+  is told when either is new (`Resized`), and the canvas's drawing buffer is made that size
+  when the frame is drawn (the surface's configuration).
+- **A tick is an animation frame.** Each tick asks winit for a redraw, which is the browser's
+  `requestAnimationFrame`: the display's pace, and no frame at all while the page is hidden.
+  A hidden page's client does not run, as on the Bevy host; what it must save, it saves on
+  its own page-hide hook ("The client's life"). Time is `web-time`'s clock between two ticks,
+  clamped as everywhere (`pump.rs::MAX_DT`), so the first frame after a hidden hour is 0.25 s.
+- **Nothing blocks.** `run_web` returns once the loop is set going (winit's `spawn_app`; no
+  exception thrown for control flow, which the Bevy build's page has to catch). The adapter
+  and the device are the browser's promises: a task of the page's awaits them
+  (`Gpu::adapter`, `Gpu::request`; the waiting `Gpu::adapter_for`, `Gpu::on`, and
+  `Gpu::headless` are not built for wasm32) while the loop asks for no frame, and asks for a
+  tick when the graphics are there. So the client's first frame comes when there is a device
+  to take it, and nothing is drawn before the first `Resized` was delivered (`Pump::may_draw`,
+  as with a window).
+- **Events.** `keydown`/`keyup` on the canvas are `Key`s; `blur` is a `FocusLost`, and so is
+  the page being hidden (`visibilitychange`, winit's `Occluded`: no key's release will come);
+  a lost device is a `SurfaceLost`; a page being left is a `CloseRequested`.
+- **Leaving.** A `pagehide` that is not into the back-forward cache ends winit's loop with no
+  tick to come; winit still calls the handler's `exiting`, where the client is given its last
+  frame with a `CloseRequested` (`Pump::last_frame`), as for macOS's Quit. A page put into
+  the back-forward cache may come back as it was, so its client is told nothing, and goes on
+  when it does. Both are beside the client's own page-hide save, which stays (a hidden tab
+  is not left, and gets neither). A client that says `quit` ends the loop; the client reloads
+  the page itself (`save.rs`), since a page cannot close.
+- **Losing the graphics.** The browser's `device.lost` raises `Gpu::lost`, as a lost device
+  does on the desktop: the loop stops asking for frames, a new surface, adapter, device,
+  and renderer are awaited, and the next frame is sent `SurfaceLost`. No
+  adapter or no device (a browser without WebGPU) is logged as an error and ends the loop, the
+  client given its last frame; the page is the one to say so to the player.
+- **The log** on a page is `host::log::install()` (no file): every `tracing` and `log` line to
+  the browser's console, and a panic's message with them, as Bevy's `LogPlugin` did there.
+
+**The first page** is the `web-host` example
+(`crates/ascmearc-engine/examples/web-host.rs`, its page
+`crates/ascmearc-engine/examples/web-host.html`): a stand-in client of four coloured cells
+over the whole canvas that logs every `InputEvent` and turns its colours on a key. `cargo
+xtask engine-web` builds it into `target/engine-web/` as the game's web build is built (the
+`web` profile, wasm-bindgen, wasm-opt) and prints its size: 774 kB as built, 721 kB after
+wasm-opt, 295 kB gzipped (2026-11-30), which is what the host and the renderer cost a page
+before any client. `cargo xtask engine-web-smoke <chrome>` loads it in headless Chromium
+(`xtask/engine-web-smoke.mjs`, on the server and Chromium handling it shares with the game's
+web smoke test, `xtask/web-driver.mjs`) and checks, by the example's log and by the colours of
+single pixels of the page: the first `Resized` in device pixels at a device pixel ratio of 2,
+and the cells drawn; a key pressed and released, and the cells turned; a new viewport as a
+`Resized`; `blur` and a hidden page as a `FocusLost` each; the page's device destroyed as a
+`SurfaceLost` and the same picture from a new device; a `pagehide` and `pageshow` of the
+back-forward cache as nothing, and the frames going on; `pagehide` as a `CloseRequested`; and
+no error in the console. CI's `web-smoke` job runs it on pushes to `main`, non-blocking.
 
 ## The parity tool
 
@@ -759,8 +837,8 @@ What the later steps must deal with, found while doing the first:
   the host keeps the derives.
 - **A lost device.** `InputEvent::SurfaceLost` makes the client send everything again; the
   engine's host sends it when wgpu reports a lost device (`Gpu::lost`) or a lost surface, with
-  its renderer made anew for that frame ("The engine's host"); a web host must for the
-  browser's lost context.
+  its renderer made anew for that frame ("The engine's host"); the web host does for the
+  browser's lost device ("The engine's web host").
 - **Bloom is Bevy's.** The engine has its own (the owner, #2227: it need not match), and the
   goldens are remade deliberately at the switch ("The engine's renderer").
 - **Time.** The host passes Bevy's `Time` delta, which is clamped (a long stall is at most
@@ -799,11 +877,13 @@ What the later steps must deal with, found while doing the first:
   the client is never called again; an exit that waits for no frame still asks the client to
   close. `keys.rs`: every key of `key_codes!` is the winit key of the same name; a key with no
   name is `Unidentified`; the logical keys; a press crosses with its text, state, and repeat.
-  `window.rs`: the close button is a `CloseRequested`, a lost keyboard a `FocusLost`, in
+  `events.rs`: the close button is a `CloseRequested`, a lost keyboard a `FocusLost`, in
   order, and what the client does not read is no event. `interrupt.rs`: a signal is told
   once, with its exit code. `headless.rs`: a capture is saved with no alpha into a directory
   it makes; and, on a real device as the renderer's tests are, the frame that asks for a
   capture ends the run with its PNG, after one `Resized`.
+- The engine's web host has no test in `cargo test` (it is wasm32's, and needs a browser):
+  `cargo xtask engine-web-smoke` is its check ("The engine's web host").
 - `client/watch.rs`: a mutable borrow is a new revision and a read is not; a new value is
   never taken for the old one; the first look can count as seen.
 - `client.rs`: the client starts from the command line (the clock, the effects, the first

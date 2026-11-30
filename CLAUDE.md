@@ -31,7 +31,7 @@ Rust is pinned in `rust-toolchain.toml`; cargo is in `~/.cargo/bin` (in a fresh 
 | Third-party notices | `cargo xtask licenses`. **Run it after changing dependencies** |
 | Player wiki tables | `cargo xtask wiki`, `--build`, `--check-links` (`docs/dev/wiki.md`) |
 | Golden screenshots | `cargo xtask golden` (authoritative on Linux only), `--local`, `--update` |
-| Benchmarks, balance probe, web smoke test, engine parity | `docs/dev/cli.md` |
+| Benchmarks, balance probe, web smoke test, engine parity, the engine's web host | `docs/dev/cli.md` |
 
 Each row in detail: `docs/dev/cli.md` "`cargo xtask` commands in detail".
 
@@ -172,7 +172,7 @@ A successful compile does not verify anything visual. Before opening a PR:
 - CI runs on Linux only (`.github/workflows/ci.yml`): Linux (fmt, clippy, test, orphan
   snapshots); Linux (gen-vast `--check`, docs-check, lang, wiki `--check-links`, smoke, golden); wasm32;
   the release configuration; cargo-deny and the licences; the web build on pushes to `main`,
-  then the web smoke test on it (non-blocking for now). macOS is not run in Actions: development happens on macOS, so run the full local check there
+  then the web smoke test on it and on the engine's web host (non-blocking for now). macOS is not run in Actions: development happens on macOS, so run the full local check there
   before every PR (a PR built by a cloud agent, `ops/agents/`, runs it on Linux instead).
 - `main` is branch-protected: PRs only, linear history, and every CI job but the web build and the web
   smoke test must pass (branches need not be up to date).

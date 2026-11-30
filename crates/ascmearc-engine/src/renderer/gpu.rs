@@ -2,12 +2,14 @@
 //! that draw into textures, and [`Offscreen`] is such a texture, read back as RGBA bytes. No
 //! surface, no winit: the windowed host (`crate::host`) finds the adapter for its surface
 //! itself and makes its device with [`Gpu::on`].
+//!
+//! wgpu hands the adapter and the device over as futures. On the native backends they are
+//! ready at once or nearly, and the functions here wait for them. In a browser they are the
+//! page's promises, which nothing may wait for: the web host awaits [`Gpu::adapter`] and
+//! [`Gpu::request`] itself, and the waiting ones are not built for wasm32.
 
-use std::future::Future;
-use std::pin::pin;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::task::{Context, Poll, Waker};
 
 /// A wgpu device and its queue.
 #[derive(Clone, Debug)]
@@ -21,6 +23,7 @@ impl Gpu {
     /// A device that needs no window, on whatever adapter the system has (`WGPU_BACKEND` and
     /// wgpu's other environment variables choose, as they do for Bevy). An error when there is
     /// none: a machine with no GPU and no software one.
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn headless() -> Result<Self, String> {
         let instance =
             wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle_from_env());
@@ -29,8 +32,8 @@ impl Gpu {
         Self::on(&adapter)
     }
 
-    /// The adapter that can draw on a host's surface (a window's).
-    pub fn adapter_for(
+    /// The adapter that can draw on a host's surface (a window's, a canvas's).
+    pub async fn adapter(
         instance: &wgpu::Instance,
         surface: &wgpu::Surface<'_>,
     ) -> Result<wgpu::Adapter, String> {
@@ -38,18 +41,34 @@ impl Gpu {
             compatible_surface: Some(surface),
             ..Default::default()
         };
-        block_on(instance.request_adapter(&options))
-            .map_err(|e| format!("no graphics adapter: {e}"))
+        let adapter = instance.request_adapter(&options).await;
+        adapter.map_err(|e| format!("no graphics adapter: {e}"))
     }
 
-    /// A device on an adapter a host chose ([`Gpu::adapter_for`]).
-    pub fn on(adapter: &wgpu::Adapter) -> Result<Self, String> {
-        let (device, queue) = block_on(adapter.request_device(&wgpu::DeviceDescriptor {
+    /// A device on an adapter a host chose ([`Gpu::adapter`]).
+    pub async fn request(adapter: &wgpu::Adapter) -> Result<Self, String> {
+        let descriptor = wgpu::DeviceDescriptor {
             label: Some("ascmearc"),
             ..Default::default()
-        }))
-        .map_err(|e| format!("no graphics device: {e}"))?;
+        };
+        let (device, queue) = (adapter.request_device(&descriptor).await)
+            .map_err(|e| format!("no graphics device: {e}"))?;
         Ok(Self::new(device, queue))
+    }
+
+    /// [`Gpu::adapter`], waited for.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn adapter_for(
+        instance: &wgpu::Instance,
+        surface: &wgpu::Surface<'_>,
+    ) -> Result<wgpu::Adapter, String> {
+        block_on(Self::adapter(instance, surface))
+    }
+
+    /// [`Gpu::request`], waited for.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn on(adapter: &wgpu::Adapter) -> Result<Self, String> {
+        block_on(Self::request(adapter))
     }
 
     /// A device a host made itself.
@@ -75,8 +94,10 @@ impl Gpu {
 
 /// Waits for a future of wgpu's. On the native backends they are ready at once or after a
 /// little work on another thread, so this only yields in between.
+#[cfg(not(target_arch = "wasm32"))]
 fn block_on<F: Future>(future: F) -> F::Output {
-    let mut future = pin!(future);
+    use std::task::{Context, Poll, Waker};
+    let mut future = std::pin::pin!(future);
     let mut context = Context::from_waker(Waker::noop());
     loop {
         if let Poll::Ready(output) = future.as_mut().poll(&mut context) {

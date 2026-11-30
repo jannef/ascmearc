@@ -1,0 +1,24 @@
+<!doctype html>
+<!-- The page of the `web-host` example (`cargo xtask engine-web` copies it to
+     target/engine-web/index.html): a canvas over the whole page, which the page sizes and
+     gives the keyboard, as the engine's web host expects of its page. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Ascmearc engine: web host</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+    #engine-canvas { display: block; width: 100%; height: 100%; outline: none; }
+  </style>
+</head>
+<body>
+  <canvas id="engine-canvas" tabindex="0" aria-label="The engine's web host"></canvas>
+  <script type="module">
+    import init from "./web-host.js";
+    await init();
+    document.getElementById("engine-canvas").focus();
+  </script>
+</body>
+</html>

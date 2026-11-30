@@ -20,13 +20,14 @@
 //! frame, so it saves there too. A frame that asks for a capture is an error here: captures
 //! are [`run_headless`](super::run_headless)'s.
 
+use super::events::translate;
 use super::interrupt::Interrupt;
 use super::pump::Pump;
-use super::{App, Exit, keys};
-use crate::renderer::{Gpu, Renderer};
+use super::surface::{Drawn, Graphics};
+use super::{App, Exit};
+use crate::renderer::Gpu;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
-use wgpu::CurrentSurfaceTexture;
 use winit::application::ApplicationHandler;
 use winit::dpi::{LogicalSize, PhysicalSize};
 use winit::event::WindowEvent;
@@ -77,22 +78,6 @@ pub fn run(app: &mut dyn App, window: Window) -> Result<Exit, String> {
     match host.failed {
         Some(failure) => Err(failure),
         None => Ok(Exit::ended(&host.interrupt)),
-    }
-}
-
-/// What a window event is to the client: a key, the loss of the keyboard, a request to close.
-/// The size is not read from events ([`Host::tick`] reads the window), and the presses winit
-/// makes up when a window gains the keyboard are dropped, as the Bevy host dropped them.
-pub fn translate(pump: &mut Pump, event: &WindowEvent) {
-    match event {
-        WindowEvent::CloseRequested => pump.close_requested(),
-        WindowEvent::Focused(false) => pump.focus_lost(),
-        WindowEvent::KeyboardInput {
-            event,
-            is_synthetic: false,
-            ..
-        } => pump.key(keys::key_event(event)),
-        _ => {}
     }
 }
 
@@ -171,7 +156,7 @@ impl Host<'_> {
         let Some(window) = self.window.clone() else {
             return;
         };
-        match Graphics::new(window, event_loop) {
+        match graphics(window, event_loop) {
             Ok(graphics) => {
                 self.graphics = Some(graphics);
                 self.pump.surface_lost();
@@ -213,7 +198,7 @@ impl ApplicationHandler for Host<'_> {
             Err(err) => return self.fail(event_loop, format!("no window: {err}")),
         };
         self.window = Some(window.clone());
-        match Graphics::new(window, event_loop) {
+        match graphics(window, event_loop) {
             Ok(graphics) => self.graphics = Some(graphics),
             Err(err) => self.fail(event_loop, err),
         }
@@ -242,185 +227,20 @@ impl ApplicationHandler for Host<'_> {
     }
 }
 
-/// What a tick put on the screen.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Drawn {
-    /// A frame, after waiting for the display.
-    Frame,
-    /// Nothing, this time.
-    Nothing,
-    /// Nothing, and the surface is gone.
-    Lost,
-}
-
-/// The device, the window's surface, and the renderer that draws on it.
-struct Graphics {
-    // In the order they are dropped: what was made with the device, the surface, the device.
-    renderer: Renderer,
-    surface: wgpu::Surface<'static>,
-    gpu: Gpu,
-    config: wgpu::SurfaceConfiguration,
-    /// The format the renderer draws in: the surface's, as sRGB.
-    format: wgpu::TextureFormat,
-}
-
-impl Graphics {
-    /// The graphics for a window: an adapter that can draw on its surface, a device on it,
-    /// and a renderer for the surface's format. The surface is configured by the first draw.
-    fn new(
-        window: Arc<winit::window::Window>,
-        event_loop: &ActiveEventLoop,
-    ) -> Result<Self, String> {
-        let display = Box::new(event_loop.owned_display_handle());
-        let instance = wgpu::Instance::new(
-            wgpu::InstanceDescriptor::new_with_display_handle_from_env(display),
-        );
-        let surface = instance
-            .create_surface(window)
-            .map_err(|e| format!("no surface on the window: {e}"))?;
-        let adapter = Gpu::adapter_for(&instance, &surface)?;
-        let gpu = Gpu::on(&adapter)?;
-        let capabilities = surface.get_capabilities(&adapter);
-        // The frame's colours are linear, and the shaders write them so: the target is sRGB,
-        // the surface's own format if it is, or else an sRGB view of it.
-        let formats = &capabilities.formats;
-        let surface_format = (formats.iter().find(|format| format.is_srgb()))
-            .or(formats.first())
-            .copied()
-            .ok_or("the surface has no format the adapter can draw")?;
-        let format = surface_format.add_srgb_suffix();
-        let config = wgpu::SurfaceConfiguration {
-            usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
-            format: surface_format,
-            color_space: wgpu::SurfaceColorSpace::Auto,
-            // Unset: `draw` configures the surface for the size it is given.
-            width: 0,
-            height: 0,
-            // Wait for the display: no tearing, and the loop's pace.
-            present_mode: wgpu::PresentMode::Fifo,
-            desired_maximum_frame_latency: 2,
-            alpha_mode: wgpu::CompositeAlphaMode::Auto,
-            view_formats: if format == surface_format {
-                Vec::new()
-            } else {
-                vec![format]
-            },
-        };
-        let renderer = Renderer::new(&gpu, format);
-        Ok(Self {
-            renderer,
-            surface,
-            gpu,
-            config,
-            format,
-        })
-    }
-
-    /// Draws what the renderer last took onto the window, of `size` framebuffer pixels (no
-    /// side zero), and shows it, waiting for the display.
-    fn draw(&mut self, size: [u32; 2]) -> Drawn {
-        if [self.config.width, self.config.height] != size {
-            [self.config.width, self.config.height] = size;
-            self.surface.configure(&self.gpu.device, &self.config);
-        }
-        match self.surface.get_current_texture() {
-            CurrentSurfaceTexture::Success(texture) => {
-                self.present(texture, size);
-                Drawn::Frame
-            }
-            // Shown as it is, and the surface made to fit for the next.
-            CurrentSurfaceTexture::Suboptimal(texture) => {
-                self.present(texture, size);
-                self.surface.configure(&self.gpu.device, &self.config);
-                Drawn::Frame
-            }
-            CurrentSurfaceTexture::Timeout | CurrentSurfaceTexture::Occluded => Drawn::Nothing,
-            CurrentSurfaceTexture::Outdated => {
-                self.surface.configure(&self.gpu.device, &self.config);
-                Drawn::Nothing
-            }
-            CurrentSurfaceTexture::Lost => Drawn::Lost,
-            CurrentSurfaceTexture::Validation => {
-                tracing::error!("the surface gave no texture to draw on");
-                Drawn::Nothing
-            }
-        }
-    }
-
-    fn present(&mut self, texture: wgpu::SurfaceTexture, size: [u32; 2]) {
-        let view = texture.texture.create_view(&wgpu::TextureViewDescriptor {
-            format: Some(self.format),
-            ..Default::default()
-        });
-        self.renderer.draw(&view, size);
-        self.gpu.queue.present(texture);
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::frontend::{Frame, InputEvent};
-
-    /// What the client is given in one frame after `events` at the window.
-    fn translated(events: &[WindowEvent]) -> Vec<InputEvent> {
-        struct Seen(Vec<InputEvent>);
-        impl App for Seen {
-            fn frame(&mut self, input: &[InputEvent], _: f32) -> Frame {
-                self.0 = input.to_vec();
-                Frame::default()
-            }
-        }
-        let (mut pump, mut seen) = (Pump::default(), Seen(Vec::new()));
-        for event in events {
-            translate(&mut pump, event);
-        }
-        pump.frame(&mut seen, Duration::ZERO);
-        seen.0
-    }
-
-    #[test]
-    fn the_close_button_is_a_request_to_close() {
-        let close = WindowEvent::CloseRequested;
-        assert_eq!(
-            translated(std::slice::from_ref(&close)),
-            [InputEvent::CloseRequested]
-        );
-        // Clicked twice before a frame, it is asked once.
-        assert_eq!(
-            translated(&[close.clone(), close]),
-            [InputEvent::CloseRequested]
-        );
-    }
-
-    #[test]
-    fn losing_the_keyboard_is_told_and_gaining_it_is_not() {
-        let lost = translated(&[WindowEvent::Focused(false)]);
-        assert_eq!(lost, [InputEvent::FocusLost]);
-        assert_eq!(translated(&[WindowEvent::Focused(true)]), []);
-    }
-
-    #[test]
-    fn what_the_client_does_not_read_is_no_event() {
-        let size = PhysicalSize::new(800, 600);
-        let events = [
-            // The size is read from the window each tick, not from the event.
-            WindowEvent::Resized(size),
-            WindowEvent::Occluded(true),
-            WindowEvent::RedrawRequested,
-            WindowEvent::Destroyed,
-        ];
-        assert_eq!(translated(&events), []);
-    }
-
-    #[test]
-    fn events_keep_their_order() {
-        let events = [
-            WindowEvent::Focused(false),
-            WindowEvent::Focused(true),
-            WindowEvent::CloseRequested,
-        ];
-        let expected = [InputEvent::FocusLost, InputEvent::CloseRequested];
-        assert_eq!(translated(&events), expected);
-    }
+/// The graphics for a window: a surface on it, an adapter that can draw there, and a device
+/// on that adapter, each waited for.
+fn graphics(
+    window: Arc<winit::window::Window>,
+    event_loop: &ActiveEventLoop,
+) -> Result<Graphics, String> {
+    let display = Box::new(event_loop.owned_display_handle());
+    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_with_display_handle_from_env(
+        display,
+    ));
+    let surface = instance
+        .create_surface(window)
+        .map_err(|e| format!("no surface on the window: {e}"))?;
+    let adapter = Gpu::adapter_for(&instance, &surface)?;
+    let gpu = Gpu::on(&adapter)?;
+    Graphics::new(surface, &adapter, gpu)
 }

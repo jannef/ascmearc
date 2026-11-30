@@ -6,6 +6,8 @@
 //! - `web`: build the WebGPU site into `target/web` (needs `wasm-bindgen-cli`, see CLAUDE.md).
 //! - `web-smoke [--lang CODE] [CHROME]`: load `target/web` in headless Chromium, start a run
 //!   (shown in language CODE), play, reload and resume it, screenshot it (`xtask/web-smoke.mjs`).
+//! - `engine-web`, `engine-web-smoke [CHROME]`: build the engine's web host with a stand-in
+//!   client into `target/engine-web`, and check it in headless Chromium (`engine_web.rs`; #2227).
 //! - `gen-vast [--check]`: regenerate `assets/campaigns/showcase/levels/vast.toml` (`--check` fails if it is stale).
 //! - `licenses [--check]`: regenerate `THIRD_PARTY_LICENSES.html` (needs `cargo-about`).
 //! - `golden [--update | --local]`: compare headless captures with `tests/golden/*.png`.
@@ -23,7 +25,7 @@
 //!   rest (`bench.rs`); rows named by label run alone.
 //!
 //! `target/` above is Cargo's target directory, wherever it is ([`target_dir`]): build output
-//! is looked for there and xtask's own output (`xtask/`, `web/`) goes there too.
+//! is looked for there and xtask's own output (`xtask/`, `web/`, `engine-web/`) goes there too.
 
 // Linked only to pin dependency features (crates/workspace-hack, #1572); named here so the
 // `unused_dependencies` lint knows it is meant.
@@ -32,6 +34,7 @@ use workspace_hack as _;
 mod bench;
 mod bench_glow;
 mod docs_check;
+mod engine_web;
 mod golden;
 mod lang;
 mod licenses;
@@ -51,6 +54,8 @@ fn main() -> ExitCode {
         Some("smoke") => smoke(),
         Some("web") => web(),
         Some("web-smoke") => web_smoke(&args[1..]),
+        Some("engine-web") => engine_web::build(),
+        Some("engine-web-smoke") => engine_web::smoke(args.get(1)),
         Some("gen-vast") => gen_vast(args.get(1).is_some_and(|a| a == "--check")),
         Some("licenses") => licenses::run(args.get(1).is_some_and(|a| a == "--check")),
         Some("golden") => golden::parse_mode(&args[1..]).and_then(golden::run),
@@ -61,7 +66,7 @@ fn main() -> ExitCode {
         Some("bench-frames") => bench::frames(args.get(1).map_or("2560x1440", String::as_str)),
         _ => {
             eprintln!(
-                "usage: cargo xtask <docs-check | smoke | web | web-smoke [--lang CODE] [CHROME] | gen-vast [--check] | licenses [--check] | golden [--update | --local] | parity [NAME...] | lang [--check] [--strict CODE] [--stamp CODE [--restamp]] [--forms fi [WORD...]] [--suggest fi <KOTUS_XML> [WORD...]] | wiki [--build | --check-links] | bench-turns [ROW...] | bench-frames [WxH]>"
+                "usage: cargo xtask <docs-check | smoke | web | web-smoke [--lang CODE] [CHROME] | engine-web | engine-web-smoke [CHROME] | gen-vast [--check] | licenses [--check] | golden [--update | --local] | parity [NAME...] | lang [--check] [--strict CODE] [--stamp CODE [--restamp]] [--forms fi [WORD...]] [--suggest fi <KOTUS_XML> [WORD...]] | wiki [--build | --check-links] | bench-turns [ROW...] | bench-frames [WxH]>"
             );
             return ExitCode::from(2);
         }
@@ -213,9 +218,8 @@ fn locked_wasm_bindgen_version() -> Result<String, String> {
     Err("wasm-bindgen is not in Cargo.lock".into())
 }
 
-/// Builds the browser version into `target/web` (serve that directory over HTTP).
-fn web() -> Result<(), String> {
-    let root = workspace_root();
+/// Fails unless the installed `wasm-bindgen` CLI is the version of the crate in `Cargo.lock`.
+pub(crate) fn require_wasm_bindgen() -> Result<(), String> {
     let version = locked_wasm_bindgen_version()?;
     let installed = Command::new("wasm-bindgen")
         .arg("--version")
@@ -234,6 +238,37 @@ fn web() -> Result<(), String> {
             },
         ));
     }
+    Ok(())
+}
+
+/// Runs `wasm-bindgen` on a built module: the page's `<name>.js` and `<name>_bg.wasm` in `out`.
+pub(crate) fn bindgen(wasm: &Path, out: &Path, name: &str) -> Result<(), String> {
+    let status = Command::new("wasm-bindgen")
+        .current_dir(workspace_root())
+        .args([
+            "--target",
+            "web",
+            "--no-typescript",
+            "--remove-name-section",
+            "--remove-producers-section",
+            "--out-name",
+            name,
+            "--out-dir",
+        ])
+        .arg(out)
+        .arg(wasm)
+        .status()
+        .map_err(|e| format!("failed to run wasm-bindgen: {e}"))?;
+    if !status.success() {
+        return Err(format!("wasm-bindgen failed: {status}"));
+    }
+    Ok(())
+}
+
+/// Builds the browser version into `target/web` (serve that directory over HTTP).
+fn web() -> Result<(), String> {
+    let root = workspace_root();
+    require_wasm_bindgen()?;
 
     let status = Command::new(env!("CARGO"))
         .current_dir(&root)
@@ -262,25 +297,8 @@ fn web() -> Result<(), String> {
     let out = target.join("web");
     let _ = std::fs::remove_dir_all(&out);
     std::fs::create_dir_all(&out).map_err(|e| format!("cannot create {}: {e}", out.display()))?;
-    let status = Command::new("wasm-bindgen")
-        .current_dir(&root)
-        .args([
-            "--target",
-            "web",
-            "--no-typescript",
-            "--remove-name-section",
-            "--remove-producers-section",
-            "--out-name",
-            "ascmearc",
-            "--out-dir",
-        ])
-        .arg(&out)
-        .arg(target.join("wasm32-unknown-unknown/web/ascmearc.wasm"))
-        .status()
-        .map_err(|e| format!("failed to run wasm-bindgen: {e}"))?;
-    if !status.success() {
-        return Err(format!("wasm-bindgen failed: {status}"));
-    }
+    let wasm = target.join("wasm32-unknown-unknown/web/ascmearc.wasm");
+    bindgen(&wasm, &out, "ascmearc")?;
     optimize_wasm(&out.join("ascmearc_bg.wasm"))?;
     wasm_check::check(&out.join("ascmearc_bg.wasm"))?;
     no_test_world(&out.join("ascmearc_bg.wasm"))?;
@@ -319,7 +337,7 @@ fn no_test_world(artifact: &Path) -> Result<(), String> {
 
 /// Shrinks the wasm further with binaryen's `wasm-opt -Oz`. Optional locally (a hint is printed
 /// when it is missing); CI installs it so the published build is always optimized.
-fn optimize_wasm(wasm: &Path) -> Result<(), String> {
+pub(crate) fn optimize_wasm(wasm: &Path) -> Result<(), String> {
     let before = std::fs::metadata(wasm).map_or(0, |m| m.len());
     let tmp = wasm.with_extension("opt.wasm");
     let status = Command::new("wasm-opt")
@@ -369,7 +387,6 @@ fn web_smoke(args: &[String]) -> Result<(), String> {
         [flag] if flag == "--lang" => return Err("--lang needs a language code (`fi`)".into()),
         rest => (None, rest),
     };
-    let root = workspace_root();
     let target = target_dir()?;
     let web = target.join("web");
     if !web.join("ascmearc_bg.wasm").exists() {
@@ -378,33 +395,46 @@ fn web_smoke(args: &[String]) -> Result<(), String> {
             web.display()
         ));
     }
-    let chrome = match args.first() {
+    // The script serves `web` itself, as in CI's `web-smoke` job: the same one command.
+    let out = drive_chromium("web-smoke", args.first(), &web, lang.as_deref())?;
+    println!("web-smoke ok: look at {}", out.display());
+    Ok(())
+}
+
+/// Runs `xtask/<name>.mjs` (a page driven in headless Chromium, `xtask/web-driver.mjs`) on the
+/// site in `site`, with the Chromium binary named by `chrome` or else by `CHROME`. The script
+/// writes the screenshot returned, `target/xtask/<name>.png`, and the console's log beside it.
+pub(crate) fn drive_chromium(
+    name: &str,
+    chrome: Option<&String>,
+    site: &Path,
+    extra: Option<&str>,
+) -> Result<PathBuf, String> {
+    let chrome = match chrome {
         Some(c) => c.clone(),
         None => std::env::var("CHROME").map_err(|_| {
-            "pass a Chromium/Chrome binary: `cargo xtask web-smoke <chrome>` (or set CHROME)"
-                .to_string()
+            format!("pass a Chromium/Chrome binary: `cargo xtask {name} <chrome>` (or set CHROME)")
         })?,
     };
-    let out = target.join("xtask/web-smoke.png");
-    let profile = target.join("xtask/web-smoke-profile");
+    let target = target_dir()?;
+    let out = target.join(format!("xtask/{name}.png"));
+    let profile = target.join(format!("xtask/{name}-profile"));
     let _ = std::fs::create_dir_all(target.join("xtask"));
     let _ = std::fs::remove_dir_all(&profile);
-    // The script serves `web` itself, as in CI's `web-smoke` job: the same one command.
     let result = Command::new("node")
-        .current_dir(&root)
-        .arg("xtask/web-smoke.mjs")
+        .current_dir(workspace_root())
+        .arg(format!("xtask/{name}.mjs"))
         .arg(&chrome)
-        .arg(&web)
+        .arg(site)
         .arg(&out)
         .arg(&profile)
-        .args(lang)
+        .args(extra)
         .status()
         .map_err(|e| format!("cannot run node: {e}"));
     if !result?.success() {
-        return Err("web smoke run failed (see output above)".into());
+        return Err(format!("{name} run failed (see output above)"));
     }
-    println!("web-smoke ok: look at {}", out.display());
-    Ok(())
+    Ok(out)
 }
 
 fn gen_vast(check: bool) -> Result<(), String> {

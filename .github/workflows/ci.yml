@@ -232,6 +232,9 @@ jobs:
   # artifact, so on pushes to main (and manual runs) only, never on PRs. Non-blocking for now: it is not a required check, and a
   # failure leaves the run green. WebGPU on SwiftShader (no GPU on the runner). It runs the
   # one command `cargo xtask web-smoke` runs (the script serves the build), without building xtask.
+  # Then the engine's web host (#2227; docs/dev/cli.md "The engine's web host"), whatever the
+  # game's run did: `cargo xtask engine-web` builds its example, and `xtask/engine-web-smoke.mjs`
+  # drives it as `cargo xtask engine-web-smoke` does.
   web-smoke:
     name: Web smoke test (headless Chromium)
     needs: web
@@ -253,6 +256,38 @@ jobs:
           mkdir -p target/xtask
           node xtask/web-smoke.mjs "$(command -v google-chrome)" target/web \
             target/xtask/web-smoke.png "$RUNNER_TEMP/web-smoke-profile" 2>&1 | tee target/xtask/web-smoke-output.txt
+          exit "${PIPESTATUS[0]}"
+      - name: Install pinned toolchain
+        if: ${{ !cancelled() }}
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        if: ${{ !cancelled() }}
+      # As the `web` job installs them: the engine's page is built as the game's is.
+      - name: Install wasm-bindgen-cli
+        if: ${{ !cancelled() }}
+        run: |
+          version=$(grep -A1 '^name = "wasm-bindgen"$' Cargo.lock | sed -n 's/^version = "\(.*\)"$/\1/p')
+          if ! wasm-bindgen --version 2>/dev/null | grep -q " $version\$"; then
+            cargo install wasm-bindgen-cli --version "$version" --locked
+          fi
+      - name: Install binaryen
+        if: ${{ !cancelled() }}
+        run: |
+          version=133
+          archive="binaryen-version_${version}-x86_64-linux.tar.gz"
+          curl -sSfL --retry 5 --retry-all-errors --retry-delay 10 -o "$archive" "https://github.com/WebAssembly/binaryen/releases/download/version_${version}/${archive}"
+          echo "2dc9c7813f5375db93d96ead4b78222fcc3e2677bbb832297af4797782a37489  ${archive}" | sha256sum -c -
+          tar -xzf "$archive"
+          echo "$PWD/binaryen-version_${version}/bin" >> "$GITHUB_PATH"
+      - name: Build the engine's web host
+        if: ${{ !cancelled() }}
+        run: cargo xtask engine-web
+      - name: Drive the engine's web host
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p target/xtask
+          node xtask/engine-web-smoke.mjs "$(command -v google-chrome)" target/engine-web \
+            target/xtask/engine-web-smoke.png "$RUNNER_TEMP/engine-web-smoke-profile" 2>&1 | tee target/xtask/engine-web-smoke-output.txt
           exit "${PIPESTATUS[0]}"
       - uses: actions/upload-artifact@v4
         if: always()
