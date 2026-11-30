@@ -19,6 +19,7 @@ toml.workspace = true
 tracing.workspace = true
 ascmearc-assets.workspace = true
 ascmearc-core.workspace = true
+ascmearc-engine.workspace = true
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 bevy = { workspace = true, features = ["multi_threaded"] }

@@ -22,10 +22,6 @@ pub enum InputEvent {
     /// The host lost what the frames gave it (its textures and buffers: a lost graphics device
     /// or context, a surface made anew): the next frame carries everything again, as the first
     /// one did, whether or not it changed.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "Bevy's host has no such event to pass on")
-    )]
     SurfaceLost,
     /// A key went down (or repeats, held) or up.
     Key(KeyInput),
@@ -90,7 +86,8 @@ pub enum Key {
 }
 
 /// Calls the macro `$with` with every [`KeyCode`] name but `Unidentified`: the one list, for
-/// the enum here and for a host's table from its own key codes (`host.rs`).
+/// the enum here and for a host's table from its own key codes (the Bevy host's `host.rs`).
+#[macro_export]
 macro_rules! key_codes {
     ($with:ident) => {
         $with! {
@@ -118,7 +115,7 @@ macro_rules! key_codes {
         }
     };
 }
-pub(crate) use key_codes;
+pub use key_codes;
 
 macro_rules! key_code_enum {
     ($($name:ident),* $(,)?) => {

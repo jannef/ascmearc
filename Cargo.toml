@@ -4,6 +4,7 @@ members = [
   "crates/ascmearc-assets",
   "crates/ascmearc-core",
   "crates/ascmearc-cli",
+  "crates/ascmearc-engine",
   "crates/ascmearc-lang",
   "crates/ascmearc",
   "crates/workspace-hack",
@@ -13,6 +14,7 @@ default-members = [
   "crates/ascmearc-assets",
   "crates/ascmearc-core",
   "crates/ascmearc-cli",
+  "crates/ascmearc-engine",
   "crates/ascmearc-lang",
   "crates/ascmearc",
 ]
@@ -30,6 +32,7 @@ repository = "https://github.com/jannef/ascmearc"
 # Each binary turns the test world on through its own `showcase` feature (docs/dev/campaign.md).
 ascmearc-assets = { path = "crates/ascmearc-assets", default-features = false }
 ascmearc-core = { path = "crates/ascmearc-core" }
+ascmearc-engine = { path = "crates/ascmearc-engine" }
 ascmearc-lang = { path = "crates/ascmearc-lang" }
 workspace-hack = { path = "crates/workspace-hack" }
 # The leaf features the game uses (#1590): `default_app` and `2d_bevy_render` would add bevy_state,
