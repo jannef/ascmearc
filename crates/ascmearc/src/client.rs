@@ -5,31 +5,52 @@
 //! into [`InputEvent`]s, calls [`Client::frame`], and shows the [`Frame`] it gets back. It
 //! knows nothing else of the client.
 //!
-//! **In transition.** The client is on its way to being plain Rust state. Until it is, most of
-//! it is still Bevy resources and the systems of the [`ClientFrame`] schedule, in the world
-//! [`Client::frame`] takes as `legacy`: the parameter goes when the last of them has become a
-//! field and a method here. What has moved is a field of [`Client`]. The frame's first step,
-//! [`render::layout`], and its last ones, which pack the layers ([`render::compose`],
-//! [`render::glow::compose`], [`render::free_glyph::compose`]), are systems too, which
-//! [`Client::frame`] calls itself, around the schedule.
+//! **In transition.** The client is on its way to being plain Rust state. What has moved is a
+//! field of [`Client`]: the run, the saves, the settings, the keys, the content, and the
+//! queues between the frame's steps, with their steps as plain calls in [`Client::frame`]. The
+//! rest is still Bevy resources and the systems of two schedules, [`ClientInput`] and
+//! [`ClientFrame`], in the world [`Client::frame`] takes as `legacy`; while they run, they
+//! borrow the client's fields as resources ([`bridge`]). The parameter goes when the last of
+//! them has become a field and a method here. The frame's first step, [`render::layout`], and
+//! its last ones, which pack the layers ([`render::compose`], [`render::glow::compose`],
+//! [`render::free_glyph::compose`]), are systems too, which [`Client::frame`] calls itself.
 //!
 //! **The client's whole life is [`Client::new`] and [`Client::frame`]**: what starts it, what
 //! begins and ends each frame, and what it does before the process ends are steps of those
 //! two, in the order written there, and no schedule of the host's runs any of it.
 
+pub mod bridge;
+pub mod queue;
+pub mod watch;
+
 use crate::cli::Args;
 use crate::frontend::{CaptureRequest, Frame, InputEvent};
-use crate::input::{FrameInput, Held};
+use crate::game::{Game, GameContent, PlayerAction};
+use crate::input::{Bindings, FrameInput, Held};
 use crate::render::grid::MapGrid;
 use crate::render::post::{self, ScreenTints};
 use crate::render::{self, Effects, Surface, VisualTime};
+use crate::save::{SaveCommand, SaveStore, Saving};
+use crate::settings::{Persisted, Settings, SettingsStore};
+use crate::ui::MenuChoice;
+use ascmearc_core::content::Content;
 use bevy::ecs::schedule::ScheduleLabel;
 use bevy::prelude::*;
+use bridge::Lent;
+use queue::Queue;
 use std::path::PathBuf;
+use std::sync::Arc;
+use watch::{Seen, Tracked};
 
-/// The client's frame: every system of the client that has not become a method yet, run by
-/// [`Client::frame`] and by nothing else. Input is routed first, the simulation applies what it
-/// asked (`game::SimSet`), and the presentation reads the result.
+/// The first of the client's two schedules of systems that have not become methods yet: the
+/// frame's input. The keys are routed to the screens or to play, and a menu's choice is
+/// applied (a run started, resumed, or left). What they ask of the run waits in the client's
+/// queues, and [`Client::frame`] applies it after this schedule.
+#[derive(ScheduleLabel, Debug, Clone, PartialEq, Eq, Hash)]
+pub struct ClientInput;
+
+/// The second: the presentation, which reads the run as the frame's actions left it. Run by
+/// [`Client::frame`] and by nothing else, as [`ClientInput`] is.
 #[derive(ScheduleLabel, Debug, Clone, PartialEq, Eq, Hash)]
 pub struct ClientFrame;
 
@@ -40,8 +61,22 @@ pub struct HostRequests {
     pub quit: bool,
 }
 
+/// What a client starts with: what was loaded before there was one, since a failure there
+/// ends the process with a message and no window (`main.rs`).
+pub struct Start {
+    pub content: Arc<Content>,
+    pub settings_store: SettingsStore,
+    pub settings: Settings,
+    pub bindings: Bindings,
+    /// The run the command line asks for, if it skips the main menu.
+    pub run: Option<Game>,
+}
+
 /// The client. See the module's words on what it holds so far.
-#[derive(Debug, Default)]
+///
+/// The fields that are [`Lent`] are borrowed by the legacy world while its systems run
+/// ([`bridge`]), and so is the run. Those that are [`Tracked`] are watched for change
+/// ([`watch`]).
 pub struct Client {
     /// `--capture`: the file, and the frame whose picture goes into it.
     capture: Option<(PathBuf, u32)>,
@@ -54,24 +89,64 @@ pub struct Client {
     resend: bool,
     /// `--reduced-effects`: every effect off, whatever the settings say.
     reduced_effects: bool,
+    /// The content every run is made of; the Mods screen's Apply swaps it.
+    content: Lent<Tracked<GameContent>>,
+    /// The run in progress; `None` on the main menu.
+    run: Option<Tracked<Game>>,
+    /// Where the saves are.
+    saves: Lent<SaveStore>,
+    /// What saving remembers between frames (the autosave's last, the quit that saved).
+    saving: Saving,
+    settings: Lent<Tracked<Settings>>,
+    /// Where the settings file is.
+    settings_store: Lent<SettingsStore>,
+    /// The keys.
+    bindings: Lent<Tracked<Bindings>>,
+    /// The settings and the keys as they were last looked at to be written.
+    persisted: Persisted,
+    /// The settings whose language is shown.
+    language: Seen,
+    /// The gameplay actions this frame's input asked for.
+    actions: Lent<Queue<PlayerAction>>,
+    /// What this frame's input asked of the saves.
+    save_commands: Lent<Queue<SaveCommand>>,
+    /// The menu choices of this frame's input.
+    choices: Lent<Queue<MenuChoice>>,
 }
 
 impl Client {
-    /// Starts the client on the state its plugins set up in `legacy`: the font, the effects,
-    /// and the visual clock; the screens the command line asks for; `--fire`, `--look`, and
-    /// `--keys`. Then the warnings found before there was a log are logged.
-    pub fn new(args: &Args, legacy: &mut World) -> Self {
-        render::start(legacy, args);
-        crate::ui::start(legacy);
-        crate::input::start(legacy);
-        crate::logging::log_early_warnings();
-        Self {
+    /// Starts the client with what `start` loaded, on the state its plugins set up in
+    /// `legacy`: the font, the effects, and the visual clock; the screens the command line asks
+    /// for; `--fire`, `--look`, and `--keys`. Then the warnings found before there was a log
+    /// are logged.
+    pub fn new(args: &Args, start: Start, legacy: &mut World) -> Self {
+        let saves = SaveStore::from_args(args);
+        let mut client = Self {
             capture: (args.capture.clone()).map(|path| (path, args.capture_after_frames)),
             frames: 0,
             surface: None,
             resend: false,
             reduced_effects: args.reduced_effects,
-        }
+            content: Lent::new(GameContent(start.content).into()),
+            run: start.run.map(Tracked::new),
+            saving: Saving::new(&saves),
+            saves: Lent::new(saves),
+            settings: Lent::new(start.settings.into()),
+            settings_store: Lent::new(start.settings_store),
+            bindings: Lent::new(start.bindings.into()),
+            persisted: Persisted::default(),
+            language: Seen::default(),
+            actions: Lent::default(),
+            save_commands: Lent::default(),
+            choices: Lent::default(),
+        };
+        render::start(legacy, args, &client.settings);
+        client.lend(legacy);
+        crate::ui::start(legacy);
+        crate::input::start(legacy);
+        client.take_back(legacy);
+        crate::logging::log_early_warnings();
+        client
     }
 
     /// Runs one frame: takes the `input` since the last one, in order, advances visual time by
@@ -99,31 +174,41 @@ impl Client {
         if !legacy.resource::<VisualTime>().frozen {
             legacy.resource_mut::<VisualTime>().seconds += dt;
         }
-        render::begin_frame(legacy, self.reduced_effects);
+        render::begin_frame(legacy, self.reduced_effects, &self.settings);
+        // Nothing is asked yet of this frame's later steps.
+        self.actions.clear();
+        self.save_commands.clear();
+        self.choices.clear();
 
         // Everything again, if the host lost what it had: each payload sent "only when it
         // changed" is made anew by the step that packs it.
         let resend = std::mem::take(&mut self.resend);
+
+        // The layout and the input, which are still systems.
+        self.lend(legacy);
         // Nothing is laid out until the host has said how large its surface is.
         if let Some(surface) = self.surface {
             legacy
                 .run_system_cached_with(render::layout, (surface, resend))
                 .expect("the layout's resources exist");
         }
-        legacy.run_schedule(ClientFrame);
+        legacy.run_schedule(ClientInput);
+        self.take_back(legacy);
 
-        // The frame's end: what it changed in the settings is written, and if it is the last
-        // one, the run is saved before the host is told to go.
-        let quit = std::mem::take(&mut legacy.resource_mut::<HostRequests>().quit) || closing;
-        if quit {
-            legacy
-                .run_system_cached(crate::save::on_quit)
-                .expect("the save store exists");
+        // What the input asked: the language, the run's actions, then the saves.
+        crate::settings::apply_language(&mut self.language, &self.settings);
+        let mut quit = closing;
+        if let Some(run) = &mut self.run {
+            crate::game::apply_queued(self.actions.read(), run);
+            quit |= (self.saving).commands(&self.save_commands, &self.saves, run);
+            self.saving.autosave(&self.saves, run);
         }
-        legacy
-            .run_system_cached(crate::settings::persist)
-            .expect("the settings exist");
+        #[cfg(target_arch = "wasm32")]
+        self.saving.park(self.run.as_deref());
 
+        // The presentation, which reads the result, and the layers it packs.
+        self.lend(legacy);
+        legacy.run_schedule(ClientFrame);
         let layers = legacy
             .run_system_cached_with(render::compose, resend)
             .expect("the layers' resources exist");
@@ -133,6 +218,15 @@ impl Client {
         let glyphs = legacy
             .run_system_cached_with(render::free_glyph::compose, resend)
             .expect("the free glyphs' resources exist");
+        self.take_back(legacy);
+
+        // The frame's end: if it is the last one, the run is saved before the host is told to
+        // go, and what the frame changed in the settings is written.
+        quit |= std::mem::take(&mut legacy.resource_mut::<HostRequests>().quit);
+        if quit {
+            (self.saving).on_quit(&self.saves, self.run.as_deref());
+        }
+        (self.persisted).persist(&self.settings, &self.bindings, &self.settings_store);
 
         let time = legacy.resource::<VisualTime>().seconds;
         let effects = *legacy.resource::<Effects>();
@@ -171,11 +265,11 @@ impl Client {
 mod tests {
     use super::*;
     use crate::frontend::{ButtonState, Key, KeyCode, KeyInput};
-    use crate::save::SaveStore;
     use crate::settings::mods::Mods;
-    use crate::settings::{Settings, SettingsStore};
+    use ascmearc_core::Action;
     use clap::Parser;
     use std::ffi::OsString;
+    use std::sync::LazyLock;
 
     /// The command line with `flags`, as a capture's: no file of the player's is read or
     /// written.
@@ -183,12 +277,63 @@ mod tests {
         Args::parse_from(["ascmearc", "--capture", "shot.png"].iter().chain(flags))
     }
 
+    fn content() -> Arc<Content> {
+        static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
+            ascmearc_assets::content()
+                .expect("built-in content loads")
+                .into()
+        });
+        CONTENT.clone()
+    }
+
+    /// A client with the settings' defaults, no run, and nowhere to write, as one started
+    /// with nothing asked of it. Its world is [`world`].
+    fn client() -> Client {
+        Client {
+            capture: None,
+            frames: 0,
+            surface: None,
+            resend: false,
+            reduced_effects: false,
+            content: Lent::new(GameContent(content()).into()),
+            run: None,
+            saves: Lent::new(SaveStore::from_args(&args(&[]))),
+            saving: Saving::default(),
+            settings: Lent::default(),
+            settings_store: Lent::default(),
+            bindings: Lent::default(),
+            persisted: Persisted::default(),
+            language: Seen::default(),
+            actions: Lent::default(),
+            save_commands: Lent::default(),
+            choices: Lent::default(),
+        }
+    }
+
+    /// A run of the showcase, saved as `tamsin-1`.
+    fn run() -> Tracked<Game> {
+        let world = ascmearc_core::World::new(content(), "showcase", None).expect("a run");
+        Tracked::new(Game::from_world(world, "tamsin-1".into()))
+    }
+
+    /// A client whose saves and settings are in a folder of the test's own, which is `name`d,
+    /// and that folder.
+    fn client_in(name: &str) -> (Client, PathBuf) {
+        let dir = std::env::temp_dir().join(format!("ascmearc-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let flags: [OsString; 3] = ["ascmearc".into(), "--save-dir".into(), dir.clone().into()];
+        let client = Client {
+            saves: Lent::new(SaveStore::from_args(&Args::parse_from(flags))),
+            settings_store: Lent::new(SettingsStore::at(dir.clone())),
+            ..client()
+        };
+        (client, dir)
+    }
+
+    /// The legacy world of a client with no systems in its schedules: what the frame's own
+    /// steps read.
     fn world() -> World {
         let mut world = World::new();
-        world.init_resource::<SettingsStore>();
-        world.init_resource::<crate::input::Bindings>();
-        world.init_resource::<crate::save::QuitSaved>();
-        world.insert_resource(SaveStore::from_args(&args(&[])));
         world.init_resource::<Held>();
         world.init_resource::<FrameInput>();
         world.init_resource::<HostRequests>();
@@ -204,11 +349,26 @@ mod tests {
         world.init_resource::<render::glow::Glows>();
         world.init_resource::<render::glyph_glow::GlyphGlow>();
         world.insert_resource(render::atlas::Font::load().unwrap());
-        world.init_resource::<crate::settings::Settings>();
         world.insert_resource(VisualTime::default());
         world.insert_resource(crate::settings::Settings::default().effective_effects(false));
+        world.add_schedule(Schedule::new(ClientInput));
         world.add_schedule(Schedule::new(ClientFrame));
         world
+    }
+
+    /// Asks `ask` of the client's queues once, in the next frame's input, as the router would.
+    fn ask_once<M>(world: &mut World, ask: impl FnOnce(&mut World) -> M + Send + Sync + 'static)
+    where
+        M: Send + Sync + 'static,
+    {
+        let mut ask = Some(ask);
+        world.schedule_scope(ClientInput, |_, schedule| {
+            schedule.add_systems(move |world: &mut World| {
+                if let Some(ask) = ask.take() {
+                    ask(world);
+                }
+            });
+        });
     }
 
     fn key(key_code: KeyCode, state: ButtonState) -> InputEvent {
@@ -224,7 +384,7 @@ mod tests {
     #[test]
     fn a_frame_takes_its_input_and_the_time_and_gives_the_requests_once() {
         let mut world = world();
-        let mut client = Client::default();
+        let mut client = client();
         let down = key(KeyCode::ControlLeft, ButtonState::Pressed);
         let frame = client.frame(&mut world, std::slice::from_ref(&down), 0.25);
         assert_eq!(world.resource::<VisualTime>().seconds, 0.25);
@@ -253,17 +413,22 @@ mod tests {
             "x Enter",
         ]);
         let mut world = World::new();
-        let content = ascmearc_assets::content().expect("built-in content loads");
-        world.insert_resource(crate::game::GameContent(content.into()));
-        world.insert_resource(SaveStore::from_args(&args));
         world.insert_resource(crate::graveyard::GraveyardStore::from_args(&args));
         world.insert_resource(args.clone());
-        world.init_resource::<SettingsStore>();
-        world.init_resource::<Settings>();
         world.init_resource::<crate::ui::ScreenStack>();
         world.init_resource::<crate::input::InputMode>();
         world.init_resource::<FrameInput>();
-        let client = Client::new(&args, &mut world);
+        let start = Start {
+            content: content(),
+            settings_store: SettingsStore::default(),
+            settings: Settings::default(),
+            bindings: Bindings::default(),
+            run: None,
+        };
+        let client = Client::new(&args, start, &mut world);
+        // What the start's systems borrowed is the client's again.
+        assert!(!world.contains_resource::<Tracked<Settings>>());
+        assert_eq!(client.settings.font_px, Settings::default().font_px);
 
         assert!(client.reduced_effects && client.capture.is_some());
         let time = world.resource::<VisualTime>();
@@ -284,7 +449,7 @@ mod tests {
     #[test]
     fn a_frame_begins_empty_with_the_effects_of_the_settings() {
         let mut world = world();
-        let mut client = Client::default();
+        let mut client = client();
         let glyph = render::free_glyph::FreeGlyph {
             pos: Vec2::ZERO,
             ch: '@',
@@ -298,9 +463,9 @@ mod tests {
         assert_eq!(first.glyphs.vertices, Some(Vec::new()), "pushed last frame");
         assert!(first.post.bloom);
 
-        world.resource_mut::<Settings>().effects.glow = false;
+        client.settings.effects.glow = false;
         assert!(!client.frame(&mut world, &[], 0.0).post.bloom);
-        world.resource_mut::<Settings>().effects.glow = true;
+        client.settings.effects.glow = true;
         assert!(client.frame(&mut world, &[], 0.0).post.bloom);
         client.reduced_effects = true;
         assert!(!client.frame(&mut world, &[], 0.0).post.bloom);
@@ -310,37 +475,121 @@ mod tests {
     // to close saves the run and tells the host to go.
     #[test]
     fn a_frame_writes_the_settings_and_the_last_one_saves_the_run() {
-        let dir = std::env::temp_dir().join(format!("ascmearc-client-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
         let mut world = world();
-        let flags: [OsString; 3] = ["ascmearc".into(), "--save-dir".into(), dir.clone().into()];
-        world.insert_resource(SaveStore::from_args(&Args::parse_from(flags)));
-        world.insert_resource(SettingsStore::at(dir.clone()));
-        let content = ascmearc_assets::content().expect("built-in content loads");
-        let run = ascmearc_core::World::new(content.into(), "showcase", None).expect("a run");
-        world.insert_resource(crate::game::Game::from_world(run, "tamsin-1".into()));
-        let mut client = Client::default();
+        let (mut client, dir) = client_in("client");
         let (settings, save) = (dir.join("settings.toml"), dir.join("saves/tamsin-1.sav"));
 
         // The values the client started with are not written; a change is, in its frame.
         assert!(!client.frame(&mut world, &[], 0.0).quit);
         assert!(!settings.exists() && !save.exists());
-        world.resource_mut::<Settings>().font_px = 20;
+        client.settings.font_px = 20;
         assert!(!client.frame(&mut world, &[], 0.0).quit);
         assert!(settings.is_file() && !save.exists());
+        // So is a change of the keys alone, and nothing is written when neither changed.
+        std::fs::remove_file(&settings).expect("the settings file");
+        assert!(!client.frame(&mut world, &[], 0.0).quit);
+        assert!(!settings.exists(), "nothing changed");
+        client.bindings.0.pop();
+        client.frame(&mut world, &[], 0.0);
+        assert!(settings.is_file());
 
+        // A run is saved in its first frame (the autosave), and not again while its turn and
+        // level stand; the frame asked to close saves it.
+        client.run = Some(run());
+        client.frame(&mut world, &[], 0.0);
+        assert!(save.is_file(), "a new run is on the list at once");
+        std::fs::remove_file(&save).expect("the save");
+        assert!(!client.frame(&mut world, &[], 0.0).quit);
+        assert!(!save.exists(), "autosaved once");
         let last = client.frame(&mut world, &[InputEvent::CloseRequested], 0.0);
         assert!(last.quit && save.is_file());
         assert!(!client.frame(&mut world, &[], 0.0).quit, "asked once");
         std::fs::remove_dir_all(&dir).expect("the test's folder");
     }
 
+    // The queues: what the frame's input asked is applied in that frame, once.
+    #[test]
+    fn a_frame_applies_the_actions_its_input_asked_for() {
+        let mut world = world();
+        let mut client = client();
+        client.run = Some(run());
+        client.frame(&mut world, &[], 0.0);
+        let before = client.run.as_ref().expect("the run").revision();
+        client.frame(&mut world, &[], 0.0);
+        let run = client.run.as_ref().expect("the run");
+        assert_eq!((run.applied, run.revision()), (0, before), "nothing asked");
+
+        ask_once(&mut world, |world: &mut World| {
+            let mut actions = world.resource_mut::<Queue<PlayerAction>>();
+            actions.write(PlayerAction(Action::Wait));
+            actions.write(PlayerAction(Action::Wait));
+        });
+        client.frame(&mut world, &[], 0.0);
+        let run = client.run.as_ref().expect("the run");
+        assert_eq!((run.applied, run.world.turn()), (2, 2));
+        assert_ne!(run.revision(), before, "the run changed");
+        assert_eq!(run.made(), before, "and is the same run");
+        let after = run.revision();
+        client.frame(&mut world, &[], 0.0);
+        let run = client.run.as_ref().expect("the run");
+        assert_eq!((run.applied, run.revision()), (2, after), "applied once");
+    }
+
+    // Save and quit: the run is saved by the command, the frame says `quit`, and the frame's
+    // end does not save again.
+    #[test]
+    fn save_and_quit_saves_once_and_ends_the_client() {
+        let mut world = world();
+        let (mut client, dir) = client_in("client-quit");
+        let save = dir.join("saves/tamsin-1.sav");
+        client.run = Some(run());
+        assert!(!client.frame(&mut world, &[], 0.0).quit);
+        std::fs::remove_file(&save).expect("the autosave");
+
+        ask_once(&mut world, |world: &mut World| {
+            (world.resource_mut::<Queue<SaveCommand>>()).write(SaveCommand::SaveAndQuit);
+        });
+        let last = client.frame(&mut world, &[], 0.0);
+        assert!(last.quit && save.is_file() && client.saving.saved_to_quit());
+        assert!(!client.frame(&mut world, &[], 0.0).quit, "asked once");
+        std::fs::remove_dir_all(&dir).expect("the test's folder");
+    }
+
+    // The bridge: while the legacy systems run they have the client's state as resources, and
+    // what they leave is the client's: a run they started, or none when they ended it.
+    #[test]
+    fn the_legacy_systems_borrow_the_state_and_the_client_takes_it_back() {
+        let mut world = world();
+        let (mut client, dir) = client_in("client-bridge");
+        client.frame(&mut world, &[], 0.0);
+        assert!(client.run.is_none() && !world.contains_resource::<Tracked<Settings>>());
+
+        // As the menu's New run does: the run is there for this frame's steps, and saved.
+        ask_once(&mut world, |world: &mut World| {
+            assert!(world.contains_resource::<Tracked<Settings>>());
+            assert!(world.contains_resource::<SaveStore>());
+            world.insert_resource(run());
+        });
+        client.frame(&mut world, &[], 0.0);
+        assert!(client.run.is_some() && !world.contains_resource::<Tracked<Game>>());
+        assert!(dir.join("saves/tamsin-1.sav").is_file());
+
+        // As leaving the run does, with a change of the settings on the way.
+        ask_once(&mut world, |world: &mut World| {
+            world.remove_resource::<Tracked<Game>>();
+            world.resource_mut::<Tracked<Settings>>().font_px = 20;
+        });
+        client.frame(&mut world, &[], 0.0);
+        assert!(client.run.is_none());
+        assert_eq!(client.settings.font_px, 20);
+        assert!(dir.join("settings.toml").is_file(), "written in its frame");
+        std::fs::remove_dir_all(&dir).expect("the test's folder");
+    }
+
     #[test]
     fn a_frame_carries_what_changed_and_only_that() {
         let mut world = world();
-        let content = ascmearc_assets::content().expect("built-in content loads");
-        world.insert_resource(crate::game::GameContent(content.into()));
-        let mut client = Client::default();
+        let mut client = client();
         let resized = |scale| InputEvent::Resized {
             size: [800, 600],
             scale,
@@ -391,12 +640,10 @@ mod tests {
     #[test]
     fn a_lost_surface_gets_everything_again() {
         let mut world = world();
-        let content = ascmearc_assets::content().expect("built-in content loads");
-        world.insert_resource(crate::game::GameContent(content.into()));
         // A map laid out, as a run has: the glowing glyphs' atlas is made for its cell.
         let mut glows = world.resource_mut::<render::glow::Glows>();
         (glows.cell_height, glows.glyph_px) = (22.0, 18.0);
-        let mut client = Client::default();
+        let mut client = client();
         let resized = InputEvent::Resized {
             size: [800, 600],
             scale: 1.0,
@@ -432,7 +679,7 @@ mod tests {
             seconds: 1.0,
             frozen: true,
         });
-        Client::default().frame(&mut world, &[], 0.5);
+        client().frame(&mut world, &[], 0.5);
         assert_eq!(world.resource::<VisualTime>().seconds, 1.0);
     }
 
@@ -441,7 +688,7 @@ mod tests {
         let mut world = world();
         let mut client = Client {
             capture: Some(("shot.png".into(), 3)),
-            ..Client::default()
+            ..client()
         };
         let asked: Vec<bool> = (0..5)
             .map(|_| client.frame(&mut world, &[], 0.0).capture.is_some())

@@ -1,6 +1,7 @@
 //! Screen snapshot cases (`super`): talk, quests, and messages.
 
 use super::*;
+use crate::client::watch::Tracked;
 
 /// Next to the hub's hermit.
 macro_rules! hermit {
@@ -213,7 +214,7 @@ fn the_parting_opens_once_the_thanks_are_read() {
     let mut app = start(&case, content);
     press_keys(&mut app, "1");
     let parting = |app: &App| {
-        let game = app.world().resource::<Game>();
+        let game = app.world().resource::<Tracked<Game>>();
         game.world.perception().parting().is_some()
     };
     assert!(parting(&app), "the hand-in leaves the parting pending");

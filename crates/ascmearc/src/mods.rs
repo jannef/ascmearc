@@ -4,6 +4,8 @@
 //! `mods`; the web build has none of this.
 
 use crate::cli::Args;
+use crate::client::queue::Queue;
+use crate::client::watch::Tracked;
 use crate::game::{GameContent, base_files};
 use crate::settings::Settings;
 use crate::ui::{MenuChoice, ScreenStack};
@@ -86,10 +88,10 @@ pub fn load_at_startup(
 /// The Mods screen's Apply: loads the content with the mods chosen and, when it loads, swaps
 /// it in and keeps the choice in the settings; either way the screen tells how it went.
 pub fn apply(
-    mut choices: MessageReader<MenuChoice>,
+    choices: Res<Queue<MenuChoice>>,
     args: Res<Args>,
-    mut content: ResMut<GameContent>,
-    mut settings: ResMut<Settings>,
+    mut content: ResMut<Tracked<GameContent>>,
+    mut settings: ResMut<Tracked<Settings>>,
     mut stack: ResMut<ScreenStack>,
 ) {
     for choice in choices.read() {

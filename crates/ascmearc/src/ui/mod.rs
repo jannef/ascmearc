@@ -99,7 +99,8 @@ pub use screens::{MenuChoice, ScreenAction, ScreenName, ScreenStack, Screens, St
 pub use dev::DevOverlays;
 pub use target::{Aim, AimKind, LastTarget};
 
-use crate::game::{Game, SimSet};
+use crate::client::watch::{Seen, Tracked};
+use crate::game::Game;
 use crate::input::{Bindings, InputMode, KeyCommand, route_keys};
 use crate::render::anim::{AnimTable, TerrainAnim};
 use crate::render::console::{Cell, Console};
@@ -168,14 +169,20 @@ impl Plugin for UiPlugin {
             .init_resource::<DevOverlays>()
             .init_resource::<ScreenStack>()
             .init_resource::<crate::client::HostRequests>()
-            .add_message::<MenuChoice>()
             .init_resource::<effects::Bursts>()
             .init_resource::<sounds::SoundMarkers>()
+            // The input: a menu's choice is applied after the key that made it.
+            .add_systems(
+                crate::client::ClientInput,
+                (
+                    screens::apply_choice.after(route_keys),
+                    controls_screen::receive_keymap,
+                ),
+            )
+            // The presentation, after the client has applied the frame's actions.
             .add_systems(
                 crate::client::ClientFrame,
                 (
-                    screens::apply_choice.after(route_keys).before(SimSet),
-                    controls_screen::receive_keymap.before(draw),
                     (
                         (
                             motion::track,
@@ -201,8 +208,7 @@ impl Plugin for UiPlugin {
                         spells::emit,
                     )
                         .chain()
-                        .after(SimSet)
-                        .run_if(resource_exists::<Game>),
+                        .run_if(resource_exists::<Tracked<Game>>),
                     (
                         screens::refresh,
                         screens::on_run_start,
@@ -214,23 +220,18 @@ impl Plugin for UiPlugin {
                         screens::on_level_up,
                     )
                         .chain()
-                        .after(SimSet)
-                        .after(crate::settings::apply_language)
                         .before(draw)
-                        .run_if(resource_exists::<Game>),
+                        .run_if(resource_exists::<Tracked<Game>>),
                     more::wait
-                        .after(SimSet)
                         .before(draw)
-                        .run_if(resource_exists::<Game>),
-                    draw.after(draw_map_layer)
-                        .after(screens::apply_choice)
-                        .after(crate::settings::apply_language),
+                        .run_if(resource_exists::<Tracked<Game>>),
+                    draw.after(draw_map_layer),
                 ),
             );
         #[cfg(not(target_arch = "wasm32"))]
         app.add_systems(
-            crate::client::ClientFrame,
-            crate::mods::apply.after(route_keys).before(draw),
+            crate::client::ClientInput,
+            crate::mods::apply.after(route_keys),
         );
     }
 }
@@ -247,29 +248,33 @@ pub(crate) fn start(legacy: &mut World) {
 /// the top screen of the stack over it. It redraws only when something it draws changed, and
 /// nothing else writes the console, so nothing drawn here can be wiped by another system.
 fn draw(
-    game: Option<Res<Game>>,
+    game: Option<Res<Tracked<Game>>>,
     stack: Res<ScreenStack>,
     mode: Res<InputMode>,
     layout: Res<ConsoleLayout>,
-    settings: Res<Settings>,
-    bindings: Res<Bindings>,
+    settings: Res<Tracked<Settings>>,
+    bindings: Res<Tracked<Bindings>>,
     overlays: Res<DevOverlays>,
     grid: Res<MapGrid>,
     args: Res<crate::cli::Args>,
     mut drawn: Local<Option<(bool, Option<IVec2>)>>,
+    mut watch: Local<[Seen; 3]>,
     mut console: ResMut<Console>,
 ) {
+    let run_changed = (game.as_ref()).is_some_and(|game| watch[0].changed(game.revision()));
+    let settings_changed = watch[1].changed(settings.revision());
+    let bindings_changed = watch[2].changed(bindings.revision());
     // Whether a run exists, and in look mode (or aiming) the map origin the cursor is drawn
     // relative to. The map grid is rewritten every frame, so only that origin is watched (#56).
     let look = matches!(*mode, InputMode::Look(_) | InputMode::Aim(_)).then_some(grid.level_origin);
     let key = (game.is_some(), look);
     let changed = drawn.replace(key) != Some(key)
-        || game.as_ref().is_some_and(|game| game.is_changed())
+        || run_changed
         || stack.is_changed()
         || mode.is_changed()
         || layout.is_changed()
-        || settings.is_changed()
-        || bindings.is_changed()
+        || settings_changed
+        || bindings_changed
         || overlays.is_changed();
     if !changed {
         return;
@@ -364,7 +369,7 @@ struct MapKey {
 
 /// Places the map grid under the camera and redraws it when the view changed.
 fn draw_map_layer(
-    game: Res<Game>,
+    game: Res<Tracked<Game>>,
     console: Res<Console>,
     layout: Res<ConsoleLayout>,
     motion: Res<Motion>,
@@ -377,7 +382,9 @@ fn draw_map_layer(
     effects: Res<Effects>,
     mut grid: ResMut<MapGrid>,
     mut drawn: Local<Option<MapKey>>,
+    mut watch: Local<Seen>,
 ) {
+    let run_changed = watch.changed(game.revision());
     let Some(area) = map_area(console.cols() as i32, console.rows() as i32) else {
         grid.clip = Rect::default();
         return;
@@ -408,7 +415,7 @@ fn draw_map_layer(
         arriving: missiles.arriving(visual.seconds),
         path: target::path_cells(&view, *mode),
     };
-    let changed = game.is_changed()
+    let changed = run_changed
         || anims.is_changed()
         || layout.is_changed()
         || overlays.is_changed()

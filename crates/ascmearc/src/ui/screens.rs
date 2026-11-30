@@ -66,6 +66,8 @@ use super::target::AimKind;
 use super::text::{screens as T, ui, ui_msg};
 use super::weapon_skills_screen::WeaponSkillsScreen;
 use crate::cli::Args;
+use crate::client::queue::Queue;
+use crate::client::watch::{Seen, Tracked};
 use crate::game::{Game, GameContent, PlayerAction};
 use crate::graveyard::{self, GraveyardStore};
 use crate::input::{Bindings, InputMode, dev_keys};
@@ -886,14 +888,14 @@ impl ScreenStack {
 #[derive(SystemParam)]
 pub struct Screens<'w> {
     pub stack: ResMut<'w, ScreenStack>,
-    content: Res<'w, GameContent>,
+    content: Res<'w, Tracked<GameContent>>,
     store: Res<'w, SaveStore>,
     settings: Res<'w, SettingsStore>,
     graveyard: Res<'w, GraveyardStore>,
     args: Res<'w, Args>,
     /// The run, for screens that show what the player perceives (the inventory, a pile, the
     /// character screen).
-    game: Option<Res<'w, Game>>,
+    game: Option<Res<'w, Tracked<Game>>>,
 }
 
 impl Screens<'_> {
@@ -1000,8 +1002,15 @@ impl Screens<'_> {
 /// run as it is now: a screen that becomes the top again never shows it as it was. A change of
 /// the settings rebuilds them too, so what a screen built when it opened (what was said in a
 /// conversation) reads in the language chosen.
-pub(super) fn refresh(game: Res<Game>, settings: Res<Settings>, mut stack: ResMut<ScreenStack>) {
-    if (game.is_changed() || settings.is_changed()) && !stack.is_empty() {
+pub(super) fn refresh(
+    game: Res<Tracked<Game>>,
+    settings: Res<Tracked<Settings>>,
+    mut stack: ResMut<ScreenStack>,
+    mut watch: Local<[Seen; 2]>,
+) {
+    let run_changed = watch[0].changed(game.revision());
+    let settings_changed = watch[1].changed(settings.revision());
+    if (run_changed || settings_changed) && !stack.is_empty() {
         stack.refresh(&game.world.perception(), last_talk(&game.last_outcome));
     }
 }
@@ -1010,11 +1019,11 @@ pub(super) fn refresh(game: Res<Game>, settings: Res<Settings>, mut stack: ResMu
 /// topics: a chat with someone who has them, or a topic asked on the dialogue screen (which
 /// closed to ask). Only then, so a run changed for other reasons never reopens it.
 pub(super) fn converse(
-    game: Res<Game>,
-    mut actions: MessageReader<PlayerAction>,
+    game: Res<Tracked<Game>>,
+    actions: Res<Queue<PlayerAction>>,
     mut screens: Screens,
 ) {
-    if actions.read().count() == 0 || !screens.stack.is_empty() {
+    if actions.is_empty() || !screens.stack.is_empty() {
         return;
     }
     // An answer to a topic shows there even when nothing is left to ask (a quest handed in to
@@ -1028,11 +1037,11 @@ pub(super) fn converse(
 /// Opens the description screen of the stack the player's action this frame identified with the
 /// Identify spell or the scroll of identify and learned something of (`Event::Identified` of the core).
 pub(super) fn show_identified(
-    game: Res<Game>,
-    mut actions: MessageReader<PlayerAction>,
+    game: Res<Tracked<Game>>,
+    actions: Res<Queue<PlayerAction>>,
     mut screens: Screens,
 ) {
-    if actions.read().count() == 0 || !screens.stack.is_empty() {
+    if actions.is_empty() || !screens.stack.is_empty() {
         return;
     }
     let identified = (game.last_outcome.events.iter()).find_map(|e| match e {
@@ -1053,7 +1062,7 @@ pub struct StartupNotice(pub Option<String>);
 /// the [`StartupNotice`].
 pub(super) fn open_startup_screens(
     args: Res<Args>,
-    game: Option<Res<Game>>,
+    game: Option<Res<Tracked<Game>>>,
     notice: Option<Res<StartupNotice>>,
     mut screens: Screens,
 ) {
@@ -1121,8 +1130,9 @@ fn startup_screens(screen: Option<ScreenName>, in_run: bool) -> Vec<ScreenName> 
 /// Start, or a windowed start that makes a run; never Continue, Resume, `--capture`, or
 /// `--replay`), nothing else is open (`--screen` opened its own), and the character has a story.
 /// Nothing is saved of it: a run resumed reads it on page 9.
-pub(super) fn on_run_start(game: Res<Game>, mut screens: Screens) {
-    if !game.is_added() || !game.story_due || !screens.stack.is_empty() {
+pub(super) fn on_run_start(game: Res<Tracked<Game>>, mut screens: Screens, mut watch: Local<Seen>) {
+    let new_run = watch.changed(game.made());
+    if !new_run || !game.story_due || !screens.stack.is_empty() {
         return;
     }
     if game.world.death().is_none() && !game.world.perception().story().is_empty() {
@@ -1137,14 +1147,15 @@ fn leave_run(commands: &mut Commands, grid: &mut MapGrid, mode: &mut InputMode) 
     grid.clip = Rect::default();
     *mode = InputMode::Normal;
     commands.insert_resource(Motion::default());
-    commands.remove_resource::<Game>();
+    commands.remove_resource::<Tracked<Game>>();
 }
 
 /// When the run has ended in death: that character's save is deleted (permadeath), and no other
 /// character's, the character goes into the graveyard (`graveyard.rs`), and the death screen
 /// opens over the run as it ended, in place of whatever screen was open, saying so. Once.
-pub(super) fn on_death(game: Res<Game>, mut screens: Screens) {
-    if !game.is_changed() || game.world.death().is_none() || screens.stack.shows_death() {
+pub(super) fn on_death(game: Res<Tracked<Game>>, mut screens: Screens, mut watch: Local<Seen>) {
+    let run_changed = watch.changed(game.revision());
+    if !run_changed || game.world.death().is_none() || screens.stack.shows_death() {
         return;
     }
     if let Err(e) = screens.store.delete_character(&game.save_id) {
@@ -1168,8 +1179,9 @@ pub(super) fn on_death(game: Res<Game>, mut screens: Screens) {
 /// When a level's choices are due (a level just came, or a run was resumed with them due): the
 /// level-up screen opens on top, afresh on what is left (its choices close it to be applied).
 /// Nothing is banked, so it opens whenever choices are due; the death screen wins.
-pub(super) fn on_level_up(game: Res<Game>, mut screens: Screens) {
-    if !game.is_changed() || game.world.death().is_some() || screens.stack.shows_death() {
+pub(super) fn on_level_up(game: Res<Tracked<Game>>, mut screens: Screens, mut watch: Local<Seen>) {
+    let run_changed = watch.changed(game.revision());
+    if !run_changed || game.world.death().is_some() || screens.stack.shows_death() {
         return;
     }
     if game.world.due().is_none() {
@@ -1185,12 +1197,12 @@ pub(super) fn on_level_up(game: Res<Game>, mut screens: Screens) {
 /// A choice that fails shows why on the menu it was made from.
 pub(super) fn apply_choice(
     mut commands: Commands,
-    mut choices: MessageReader<MenuChoice>,
+    choices: Res<Queue<MenuChoice>>,
     mut screens: Screens,
-    game: Option<Res<Game>>,
+    game: Option<Res<Tracked<Game>>>,
     mut grid: ResMut<MapGrid>,
     mut mode: ResMut<InputMode>,
-    mut saves: MessageWriter<SaveCommand>,
+    mut saves: ResMut<Queue<SaveCommand>>,
     mut host: ResMut<crate::client::HostRequests>,
 ) {
     for choice in choices.read() {
@@ -1241,7 +1253,7 @@ pub(super) fn apply_choice(
                         // The dead name its statues and gravestones (`graveyard.rs`).
                         let dead = screens.graveyard.dead(game.world.content());
                         game.world.set_graveyard(dead);
-                        commands.insert_resource(game);
+                        commands.insert_resource(Tracked::new(game));
                         screens.stack.clear();
                     }
                     Err(message) => screens.stack.fail(message),
@@ -1256,7 +1268,7 @@ pub(super) fn apply_choice(
 fn resume(commands: &mut Commands, screens: &mut Screens, id: &str) {
     match Game::resumed(&screens.store, id, &screens.content.0) {
         Resume::Loaded(world) => {
-            commands.insert_resource(Game::from_world(*world, id.to_string()));
+            commands.insert_resource(Tracked::new(Game::from_world(*world, id.to_string())));
             screens.stack.clear();
         }
         Resume::Failed(message) => screens.back_to_main(Some(ui_msg(message)), false),
@@ -1549,27 +1561,36 @@ mod tests {
         let mut app = App::new();
         app.init_resource::<crate::input::FrameInput>()
             .init_resource::<crate::client::HostRequests>()
-            .add_message::<PlayerAction>()
-            .add_message::<SaveCommand>()
-            .add_message::<MenuChoice>()
+            .init_resource::<Queue<PlayerAction>>()
+            .init_resource::<Queue<SaveCommand>>()
+            .init_resource::<Queue<MenuChoice>>()
             .insert_resource(SaveStore::from_args(&args))
             .insert_resource(args)
-            .insert_resource(GameContent(content.clone()))
+            .insert_resource(Tracked::new(GameContent(content.clone())))
             .init_resource::<ScreenStack>()
-            .init_resource::<Settings>()
+            .init_resource::<Tracked<Settings>>()
             .init_resource::<crate::settings::SettingsStore>()
             .init_resource::<crate::graveyard::GraveyardStore>()
-            .init_resource::<Bindings>()
+            .init_resource::<Tracked<Bindings>>()
             .init_resource::<InputMode>()
             .init_resource::<crate::ui::LastTarget>()
             .init_resource::<crate::input::Held>()
             .init_resource::<DevOverlays>()
             .init_resource::<MapGrid>()
             .init_resource::<Actions>()
-            .add_systems(Update, (route_keys, apply_choice, count_actions).chain());
+            .add_systems(
+                Update,
+                (
+                    crate::client::bridge::new_frame,
+                    route_keys,
+                    apply_choice,
+                    count_actions,
+                )
+                    .chain(),
+            );
         match game {
             Some(game) => {
-                app.insert_resource(game);
+                app.insert_resource(Tracked::new(game));
             }
             None => {
                 app.add_systems(Startup, open_startup_screens);
@@ -1582,7 +1603,7 @@ mod tests {
     #[derive(Resource, Default)]
     struct Actions(Vec<Action>);
 
-    fn count_actions(mut actions: MessageReader<PlayerAction>, mut seen: ResMut<Actions>) {
+    fn count_actions(actions: Res<Queue<PlayerAction>>, mut seen: ResMut<Actions>) {
         seen.0.extend(actions.read().map(|a| a.0.clone()));
     }
 
@@ -1658,11 +1679,11 @@ mod tests {
         }
         assert_eq!(world.player_pos(), Pos::new(16, 4));
         let mut app = app_with(content, Some(Game::from_world(world, "tamsin-1".into())));
-        fn apply(mut actions: MessageReader<PlayerAction>, mut game: ResMut<Game>) {
+        fn apply(actions: Res<Queue<PlayerAction>>, mut game: ResMut<Tracked<Game>>) {
             crate::game::apply_queued(actions.read(), &mut game);
         }
         app.add_systems(Update, apply.after(count_actions));
-        let at = |app: &App| app.world().resource::<Game>().world.player_pos();
+        let at = |app: &App| app.world().resource::<Tracked<Game>>().world.player_pos();
         // A held key's repeat on a slow frame: both steps are read before either is applied, so
         // the second was asked about from the cell before (#1538). Applied, it asks again from
         // where the first left the player, and stops short of the trap; the next press asks.
@@ -1840,7 +1861,7 @@ mod tests {
         frame(&mut app, &[fire]);
         let first = aim(&app).expect("aiming");
         assert_eq!(first.kind, AimKind::Fire);
-        let world = app.world().resource::<Game>().world.clone();
+        let world = app.world().resource::<Tracked<Game>>().world.clone();
         let view = world.perception();
         let nearest = Aim::start(AimKind::Fire, &view, &LastTarget::default());
         assert_eq!(first, nearest);
@@ -1912,13 +1933,13 @@ mod tests {
         );
         let name = (app.world().resource::<ScreenStack>().draft()).name(&content());
         frame(&mut app, &[ENTER, WAIT]);
-        assert!(app.world().contains_resource::<Game>());
+        assert!(app.world().contains_resource::<Tracked<Game>>());
         assert!(names(&app).is_empty());
         assert!(
             actions(&app).is_empty(),
             "presses after the choice are dropped"
         );
-        let game = app.world().resource::<Game>();
+        let game = app.world().resource::<Tracked<Game>>();
         let character = game.world.character().expect("a character");
         assert_eq!(character.spec.to_string(), "human,female,thief");
         assert_eq!(character.name, name);
@@ -2014,7 +2035,7 @@ mod tests {
                 ENTER, ENTER, ENTER, ENTER, ENTER, ENTER, ENTER, ENTER, ENTER, ENTER,
             ],
         );
-        let game = app.world().resource::<Game>();
+        let game = app.world().resource::<Tracked<Game>>();
         let character = game.world.character().expect("a character");
         assert_eq!(
             (character.spec.to_string().as_str(), character.name.as_str()),
@@ -2303,7 +2324,7 @@ mod tests {
         }
         let mut app = app_with(content, Some(Game::from_world(world, "tamsin-1".into())));
         // The simulation applies what was chosen; the screens are refreshed after it.
-        fn apply(mut actions: MessageReader<PlayerAction>, mut game: ResMut<Game>) {
+        fn apply(actions: Res<Queue<PlayerAction>>, mut game: ResMut<Tracked<Game>>) {
             for PlayerAction(action) in actions.read() {
                 game.apply(action);
             }
@@ -2332,7 +2353,7 @@ mod tests {
         frame(&mut app, &[(KeyCode::KeyC, "c"), (KeyCode::KeyA, "a")]);
         assert_eq!(names(&app), [ScreenName::Equipment]);
         assert!(worn(&app).contains("a chain mail shirt"), "{}", worn(&app));
-        let game = app.world().resource::<Game>();
+        let game = app.world().resource::<Tracked<Game>>();
         assert!(
             game.world
                 .messages()
@@ -2480,7 +2501,7 @@ mod tests {
         // Bash is an ability: unbound by default. Bound (here to `B`) without a shield, the
         // rules say why at once (no prompt, no time).
         let bind_b = |app: &mut App| {
-            let mut bindings = app.world_mut().resource_mut::<Bindings>();
+            let mut bindings = app.world_mut().resource_mut::<Tracked<Bindings>>();
             let bash = crate::input::KeyCommand::Bash;
             assert!(bindings.keys_of(bash).is_empty());
             let key = crate::input::KeyBinding::from_text("B").expect("a key");
@@ -2505,7 +2526,7 @@ mod tests {
         // beside the showcase's thief, the rules say so at once, with no prompt (#1327).
         let mut app = app(true);
         {
-            let mut bindings = app.world_mut().resource_mut::<Bindings>();
+            let mut bindings = app.world_mut().resource_mut::<Tracked<Bindings>>();
             let disarm = crate::input::KeyCommand::Disarm;
             assert!(bindings.keys_of(disarm).is_empty());
             let key = crate::input::KeyBinding::from_text("Y").expect("a key");
@@ -2528,7 +2549,7 @@ mod tests {
 
     /// The ways to the creatures the player sees beside them, in compass order.
     fn ways_to_creatures(app: &App) -> Vec<Dir> {
-        let game = app.world().resource::<Game>();
+        let game = app.world().resource::<Tracked<Game>>();
         let view = game.world.perception();
         let ways = view.ways(ascmearc_core::beside::Beside::Chat);
         ways.expect("chat is aimed beside")
@@ -2548,7 +2569,7 @@ mod tests {
         // Its own key is unbound by default; bound (here to `B`), it does the same.
         let mut app = thief_after("move:N*3");
         {
-            let mut bindings = app.world_mut().resource_mut::<Bindings>();
+            let mut bindings = app.world_mut().resource_mut::<Tracked<Bindings>>();
             let pick = crate::input::KeyCommand::PickLock;
             assert!(bindings.keys_of(pick).is_empty());
             let key = crate::input::KeyBinding::from_text("B").expect("a key");
@@ -2670,7 +2691,7 @@ mod tests {
         // Unbound by default; bound (here to `Y`), it asks the same.
         let mut app = thief_after("ally:panther:2");
         {
-            let mut bindings = app.world_mut().resource_mut::<Bindings>();
+            let mut bindings = app.world_mut().resource_mut::<Tracked<Bindings>>();
             let steal = crate::input::KeyCommand::Steal;
             assert!(bindings.keys_of(steal).is_empty());
             let key = crate::input::KeyBinding::from_text("Y").expect("a key");
@@ -2684,7 +2705,7 @@ mod tests {
         // Nobody beside: refused at once, no prompt.
         let mut app = self::app(true);
         {
-            let mut bindings = app.world_mut().resource_mut::<Bindings>();
+            let mut bindings = app.world_mut().resource_mut::<Tracked<Bindings>>();
             let key = crate::input::KeyBinding::from_text("Y").expect("a key");
             bindings.0.push((key, crate::input::KeyCommand::Steal));
         }
@@ -2764,7 +2785,7 @@ mod tests {
             world.apply(&action);
         }
         let mut app = app_with(content, Some(Game::from_world(world, "bard-1".into())));
-        let mut bindings = app.world_mut().resource_mut::<Bindings>();
+        let mut bindings = app.world_mut().resource_mut::<Tracked<Bindings>>();
         let command = crate::input::KeyCommand::ThrowVoice;
         assert!(bindings.keys_of(command).is_empty(), "unbound by default");
         let key = crate::input::KeyBinding::from_text("B").expect("a key");
@@ -2778,7 +2799,7 @@ mod tests {
         // The bard's Throw your voice starts aiming, on the player (no one in view); two steps
         // east and Enter throw it there.
         let mut app = bard();
-        let me = app.world().resource::<Game>().world.player_pos();
+        let me = app.world().resource::<Tracked<Game>>().world.player_pos();
         frame(&mut app, &[(KeyCode::KeyB, "B")]);
         assert!(names(&app).is_empty());
         let aim = match mode(&app) {
@@ -2840,18 +2861,18 @@ mod tests {
         let mut app = App::new();
         app.init_resource::<crate::input::FrameInput>()
             .init_resource::<crate::client::HostRequests>()
-            .add_message::<PlayerAction>()
-            .add_message::<SaveCommand>()
-            .add_message::<MenuChoice>()
+            .init_resource::<Queue<PlayerAction>>()
+            .init_resource::<Queue<SaveCommand>>()
+            .init_resource::<Queue<MenuChoice>>()
             .insert_resource(store.clone())
             .insert_resource(args)
-            .insert_resource(GameContent(content))
-            .insert_resource(Game::from_world(world, "pip-1".into()))
+            .insert_resource(Tracked::new(GameContent(content)))
+            .insert_resource(Tracked::new(Game::from_world(world, "pip-1".into())))
             .init_resource::<ScreenStack>()
-            .init_resource::<Settings>()
+            .init_resource::<Tracked<Settings>>()
             .init_resource::<crate::settings::SettingsStore>()
             .init_resource::<crate::graveyard::GraveyardStore>()
-            .init_resource::<Bindings>()
+            .init_resource::<Tracked<Bindings>>()
             .init_resource::<InputMode>()
             .init_resource::<crate::ui::LastTarget>()
             .init_resource::<crate::input::Held>()
@@ -2861,10 +2882,11 @@ mod tests {
             .add_systems(
                 Update,
                 (
+                    crate::client::bridge::new_frame,
                     route_keys,
                     apply_choice,
                     count_actions,
-                    on_death.run_if(resource_exists::<Game>),
+                    on_death.run_if(resource_exists::<Tracked<Game>>),
                 )
                     .chain(),
             );
@@ -2881,7 +2903,7 @@ mod tests {
         assert!(actions(&app).is_empty());
         // Enter leaves the run for the main menu, which offers to continue as the other one.
         frame(&mut app, &[ENTER]);
-        assert!(!app.world().contains_resource::<Game>());
+        assert!(!app.world().contains_resource::<Tracked<Game>>());
         assert_eq!(names(&app), [ScreenName::Main]);
         assert_eq!(saved(&store), ["tamsin-1"]);
         let _ = std::fs::remove_dir_all(&dir);
@@ -2927,7 +2949,7 @@ mod tests {
         assert!(!left.contains(&first));
         // Enter resumes the one left, as itself.
         frame(&mut app, &[ENTER]);
-        let game = app.world().get_resource::<Game>().expect("a run");
+        let game = app.world().get_resource::<Tracked<Game>>().expect("a run");
         assert_eq!(game.save_id, left[0]);
         assert!(names(&app).is_empty());
         let _ = std::fs::remove_dir_all(&dir);
@@ -2941,7 +2963,7 @@ mod tests {
             world.apply(&action);
         }
         let mut app = app_with(content, Some(Game::from_world(world, "tamsin-1".into())));
-        fn apply(mut actions: MessageReader<PlayerAction>, mut game: ResMut<Game>) {
+        fn apply(actions: Res<Queue<PlayerAction>>, mut game: ResMut<Tracked<Game>>) {
             for PlayerAction(action) in actions.read() {
                 game.apply(action);
             }
@@ -2972,7 +2994,7 @@ mod tests {
             world.apply(&action);
         }
         let mut app = app_with(content, Some(Game::from_world(world, "tamsin-1".into())));
-        fn apply(mut actions: MessageReader<PlayerAction>, mut game: ResMut<Game>) {
+        fn apply(actions: Res<Queue<PlayerAction>>, mut game: ResMut<Tracked<Game>>) {
             for PlayerAction(action) in actions.read() {
                 game.apply(action);
             }
@@ -2988,7 +3010,7 @@ mod tests {
         assert_eq!(actions(&app), [Action::Chat(Dir::SE)]);
         assert_eq!(names(&app), [ScreenName::Dialogue]);
         // A topic's number asks (no time passes); the answer reopens the screen.
-        let turn = app.world().resource::<Game>().world.turn();
+        let turn = app.world().resource::<Tracked<Game>>().world.turn();
         frame(&mut app, &[(KeyCode::Digit6, "6")]);
         let ask = Action::Ask {
             dir: Dir::SE,
@@ -2996,7 +3018,7 @@ mod tests {
         };
         assert_eq!(actions(&app).last(), Some(&ask));
         assert_eq!(names(&app), [ScreenName::Dialogue]);
-        let game = app.world().resource::<Game>();
+        let game = app.world().resource::<Tracked<Game>>();
         assert_eq!(game.world.turn(), turn);
         let last = game.world.messages().iter().last().map(|m| m.text.clone());
         assert!(last.is_some_and(|m| m.contains("Five stairs")));
@@ -3004,7 +3026,7 @@ mod tests {
         // still (now the reminder).
         frame(&mut app, &[(KeyCode::Digit1, "1")]);
         let topics = |app: &App| {
-            let game = app.world().resource::<Game>();
+            let game = app.world().resource::<Tracked<Game>>();
             let talk = last_talk(&game.last_outcome).expect("talk");
             (talk
                 .topics
@@ -3020,7 +3042,7 @@ mod tests {
         assert_eq!(actions(&app).last(), Some(&given));
         assert_eq!(names(&app), [ScreenName::Dialogue]);
         assert_eq!(topics(&app)[0], "Rats in the arena");
-        let game = app.world().resource::<Game>();
+        let game = app.world().resource::<Tracked<Game>>();
         assert_eq!(game.world.perception().quests().len(), 1);
         // Esc leaves; the next press is gameplay again.
         frame(&mut app, &[ESC, WAIT]);
@@ -3042,7 +3064,7 @@ mod tests {
             world.apply(&action);
         }
         let mut app = app_with(content, Some(Game::from_world(world, "tamsin-1".into())));
-        fn apply(mut actions: MessageReader<PlayerAction>, mut game: ResMut<Game>) {
+        fn apply(actions: Res<Queue<PlayerAction>>, mut game: ResMut<Tracked<Game>>) {
             for PlayerAction(action) in actions.read() {
                 game.apply(action);
             }
@@ -3068,7 +3090,7 @@ mod tests {
         assert_eq!(names(&app), [ScreenName::Dialogue]);
         // The dialogue as it was before a deal: a ware for sale that the run no longer has,
         // and over it the dialog that asks (here about the stairs).
-        let game = app.world().resource::<Game>();
+        let game = app.world().resource::<Tracked<Game>>();
         let mut stale = last_talk(&game.last_outcome).expect("talk").clone();
         stale.topics.push(ascmearc_core::world::TopicView {
             id: "wares".into(),
@@ -3139,8 +3161,8 @@ mod tests {
     const NO: (KeyCode, &str) = (KeyCode::KeyN, "n");
 
     fn saves_sent(app: &App) -> Vec<SaveCommand> {
-        let saves = app.world().resource::<Messages<SaveCommand>>();
-        saves.iter_current_update_messages().copied().collect()
+        let saves = app.world().resource::<Queue<SaveCommand>>();
+        saves.read().copied().collect()
     }
 
     #[test]
@@ -3187,7 +3209,7 @@ mod tests {
         frame(&mut app, &[Q]);
         assert!(names(&app).is_empty());
         assert!(saves_sent(&app).is_empty());
-        app.world_mut().resource_mut::<Bindings>().0.push((
+        app.world_mut().resource_mut::<Tracked<Bindings>>().0.push((
             crate::input::KeyBinding::Char("Q".into()),
             crate::input::KeyCommand::Quit,
         ));
@@ -3285,7 +3307,7 @@ mod tests {
             world.apply(&Action::Wait);
         }
         let mut app = app_with(content, Some(Game::from_world(world, "pip-1".into())));
-        fn apply(mut actions: MessageReader<PlayerAction>, mut game: ResMut<Game>) {
+        fn apply(actions: Res<Queue<PlayerAction>>, mut game: ResMut<Tracked<Game>>) {
             for PlayerAction(action) in actions.read() {
                 game.apply(action);
             }
@@ -3316,7 +3338,7 @@ mod tests {
         let waited = actions(&app).len();
         assert_eq!(mode(&app), InputMode::More(0));
         let stops = {
-            let (game, bindings) = (app.world().resource::<Game>(), Bindings::default());
+            let (game, bindings) = (app.world().resource::<Tracked<Game>>(), Bindings::default());
             super::super::more::stops(game, 80, &bindings)
         };
         assert!(stops >= 1, "{stops} stops");

@@ -11,6 +11,7 @@
 
 use super::glow_fades::{BUFFS, HEXES, Kinds, Tracks};
 use super::motion::Motion;
+use crate::client::watch::{Seen, Tracked};
 use crate::game::Game;
 use crate::render::atlas::{self, Font, GlyphAtlas};
 use crate::render::glow::{GlowInstance, Glows};
@@ -41,18 +42,21 @@ pub(super) struct Glowing {
 }
 
 pub(super) fn emit(
-    game: Res<Game>,
+    game: Res<Tracked<Game>>,
     grid: Res<MapGrid>,
     motion: Res<Motion>,
     visual: Res<VisualTime>,
     effects: Res<Effects>,
-    settings: Res<Settings>,
+    settings: Res<Tracked<Settings>>,
     light: Res<VisualLight>,
     (font, atlas): (Res<Font>, Res<GlyphAtlas>),
     mut out: ResMut<Glows>,
     mut colors: Local<SchoolColors>,
     mut circled: Local<Glowing>,
+    mut watch: Local<[Seen; 2]>,
 ) {
+    let settings_changed = watch[0].changed(settings.revision());
+    let run_changed = watch[1].changed(game.revision());
     out.clip = grid.clip;
     out.cell_height = grid.cell.y;
     out.grid_origin = grid.origin;
@@ -65,7 +69,7 @@ pub(super) fn emit(
     out.bloom = effects.glow;
     let view = game.world.perception();
     let content = view.content();
-    if settings.is_changed() || effects.is_changed() || colors.0 == [Vec4::ZERO; 8] {
+    if settings_changed || effects.is_changed() || colors.0 == [Vec4::ZERO; 8] {
         let defs = content.spell_glow();
         let mut table = [Vec4::ONE; 8];
         // With the `glow` switch on the colour is a little emissive.
@@ -84,7 +88,7 @@ pub(super) fn emit(
     }
     let time = visual.seconds;
     let animate = effects.motion && !visual.frozen;
-    if game.is_changed() || !circled.current {
+    if run_changed || !circled.current {
         circled.current = true;
         let defs = content.spell_glow();
         let Glowing { list, tracks, .. } = &mut *circled;

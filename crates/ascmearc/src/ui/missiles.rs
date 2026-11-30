@@ -21,6 +21,7 @@
 
 use super::effects::particle_color;
 use super::glyphs;
+use crate::client::watch::{Seen, Tracked};
 use crate::game::Game;
 use crate::render::free_glyph::{FreeGlyph, FreeGlyphs};
 use crate::render::grid::MapGrid;
@@ -211,17 +212,19 @@ impl Missiles {
 
 /// Reads a new turn's missiles; new input completes the ones still flying.
 pub(super) fn track(
-    game: Res<Game>,
+    game: Res<Tracked<Game>>,
     visual: Res<VisualTime>,
     effects: Res<Effects>,
     mut missiles: ResMut<Missiles>,
+    mut watch: Local<Seen>,
 ) {
+    let run_changed = watch.changed(game.revision());
     let now = visual.seconds;
     let settled = |f: &Flight| now >= f.arrival() + puff().life;
     if missiles.flights.iter().any(settled) {
         missiles.flights.retain(|f| !settled(f));
     }
-    if !game.is_changed() {
+    if !run_changed {
         return;
     }
     missiles.flights.clear();
@@ -236,7 +239,7 @@ pub(super) fn track(
 /// This frame's moving lights (burning missiles in flight) and the lights held back until a
 /// burning missile arrives, for the visual lighting.
 pub(super) fn lights(
-    game: Res<Game>,
+    game: Res<Tracked<Game>>,
     visual: Res<VisualTime>,
     missiles: Res<Missiles>,
     mut transients: ResMut<Transients>,
@@ -276,11 +279,11 @@ fn screen_turn(way: Vec2, size: Vec2) -> f32 {
 /// Draws the missiles in flight, their trails and embers, and the puffs where they ended, on
 /// top of the creatures.
 pub(super) fn emit(
-    game: Res<Game>,
+    game: Res<Tracked<Game>>,
     grid: Res<MapGrid>,
     visual: Res<VisualTime>,
     effects: Res<Effects>,
-    settings: Res<Settings>,
+    settings: Res<Tracked<Settings>>,
     light: Res<VisualLight>,
     missiles: Res<Missiles>,
     mut free: ResMut<FreeGlyphs>,

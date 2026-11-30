@@ -62,7 +62,7 @@ missing, unreadable, or failing the load starts the game without mods, the main 
 (`ui::StartupNotice`). The Mods screen (`ui/mods_screen.rs`, docs/dev/screens.md) lists the
 folders, turns them on and off (Enter or Space), orders the ones on (Shift with ↑↓), and Apply
 sends `MenuChoice::ApplyMods`; `mods::apply` loads the content with them and, when it loads,
-swaps the `GameContent` resource and keeps the list in the settings, else keeps the old content;
+swaps the client's `GameContent` and keeps the list in the settings, else keeps the old content;
 the screen tells which. No run exists in the main menu, so nothing holds the old content. A
 content change rebuilds the glyph atlas and the animation table (`render::layout`), as a font
 size change does.

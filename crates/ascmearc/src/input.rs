@@ -27,9 +27,11 @@ mod play;
 mod prompts;
 
 use crate::cli::Args;
-use crate::client::ClientFrame;
+use crate::client::ClientInput;
+use crate::client::queue::Queue;
+use crate::client::watch::Tracked;
 use crate::frontend::{ButtonState, InputEvent, Key, KeyCode, KeyInput};
-use crate::game::{Game, PlayerAction, SimSet};
+use crate::game::{Game, PlayerAction};
 use crate::render::console::Console;
 use crate::save::SaveCommand;
 use crate::settings::Settings;
@@ -154,18 +156,11 @@ pub struct InputPlugin;
 
 impl Plugin for InputPlugin {
     fn build(&self, app: &mut App) {
-        // The settings file's bindings, if `main` loaded them.
-        let bindings = app
-            .world()
-            .get_resource::<Bindings>()
-            .cloned()
-            .unwrap_or_default();
-        app.insert_resource(bindings)
-            .init_resource::<InputMode>()
+        app.init_resource::<InputMode>()
             .init_resource::<LastTarget>()
             .init_resource::<FrameInput>()
             .init_resource::<Held>()
-            .add_systems(ClientFrame, route_keys.before(SimSet));
+            .add_systems(ClientInput, route_keys);
     }
 }
 
@@ -187,13 +182,16 @@ pub(crate) fn start(legacy: &mut World) {
 /// system, so the rest of that frame's presses are dropped, and so are they after a screen's
 /// gameplay action while an object list stays open (#591). A step asked behind another in the
 /// same frame is asked about again when it is applied (`game::apply_queued`, #1538).
+///
+/// What it asks of the run, the saves, and the menu goes into the client's queues, which it
+/// borrows as resources (`client/bridge.rs`).
 pub fn route_keys(
     mut keys: ResMut<FrameInput>,
     mut screens: Screens,
-    mut settings: ResMut<Settings>,
-    mut bindings: ResMut<Bindings>,
+    mut settings: ResMut<Tracked<Settings>>,
+    mut bindings: ResMut<Tracked<Bindings>>,
     mut play: Gameplay,
-    mut choices: MessageWriter<MenuChoice>,
+    mut choices: ResMut<Queue<MenuChoice>>,
     console: Option<Res<Console>>,
 ) {
     // Item lists page by the console's size: the screens learn it before any press.
@@ -228,11 +226,11 @@ pub fn route_keys(
             if let Some(game) = play.game.as_ref().filter(|_| screens.stack.is_stale()) {
                 screens.stack.reread(&game.world.perception());
             }
-            if new_settings != *settings {
-                *settings = new_settings;
+            if new_settings != **settings {
+                **settings = new_settings;
             }
             if new_bindings.0 != bindings.0 {
-                *bindings = new_bindings;
+                **bindings = new_bindings;
             }
             action
         };
@@ -284,13 +282,13 @@ pub fn route_keys(
 #[derive(SystemParam)]
 pub struct Gameplay<'w> {
     args: Res<'w, Args>,
-    game: Option<Res<'w, Game>>,
+    game: Option<Res<'w, Tracked<Game>>>,
     mode: ResMut<'w, InputMode>,
     last: ResMut<'w, LastTarget>,
     held: Res<'w, Held>,
     overlays: ResMut<'w, DevOverlays>,
-    actions: MessageWriter<'w, PlayerAction>,
-    saves: MessageWriter<'w, SaveCommand>,
+    actions: ResMut<'w, Queue<PlayerAction>>,
+    saves: ResMut<'w, Queue<SaveCommand>>,
     /// The UI console, whose width lays out the message line's pages (`--more--`).
     console: Option<Res<'w, Console>>,
 }
@@ -576,7 +574,7 @@ impl Gameplay<'_> {
 
 /// Dev (`--fire`): starts the run aiming the readied missile weapon, as `f` would, so captures
 /// show the targeting line; (`--look X,Y`) in look mode with the cursor there.
-fn aim_at_startup(args: Res<Args>, game: Option<Res<Game>>, mut mode: ResMut<InputMode>) {
+fn aim_at_startup(args: Res<Args>, game: Option<Res<Tracked<Game>>>, mut mode: ResMut<InputMode>) {
     if let (true, Some(game)) = (args.fire, &game) {
         let view = game.world.perception();
         *mode = InputMode::Aim(Aim::start(AimKind::Fire, &view, &LastTarget::default()));

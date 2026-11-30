@@ -14,6 +14,7 @@
 //! gameplay light and stays.
 
 use super::effects::particle_color;
+use crate::client::watch::{Seen, Tracked};
 use crate::game::Game;
 use crate::render::free_glyph::{FreeGlyph, FreeGlyphs};
 use crate::render::grid::MapGrid;
@@ -165,16 +166,18 @@ fn rain(
 
 /// Puts this frame's rain on the free-glyph layer, below creatures.
 pub(super) fn emit(
-    game: Res<Game>,
+    game: Res<Tracked<Game>>,
     grid: Res<MapGrid>,
     visual: Res<VisualTime>,
     effects: Res<Effects>,
-    settings: Res<Settings>,
+    settings: Res<Tracked<Settings>>,
     light: Res<VisualLight>,
     mut free: ResMut<FreeGlyphs>,
     mut wet: Local<Wet>,
     mut scratch: Local<(Vec<Particle>, Vec<f32>)>,
+    mut watch: Local<Seen>,
 ) {
+    let run_changed = watch.changed(game.revision());
     if !effects.weather {
         return;
     }
@@ -188,7 +191,7 @@ pub(super) fn emit(
     }
     let size = UVec2::new(grid.console.cols(), grid.console.rows());
     let key = (grid.level_origin, size);
-    if game.is_changed() || wet.key != Some(key) {
+    if run_changed || wet.key != Some(key) {
         wet.key = Some(key);
         wet.update(&view, grid.level_origin, size);
         free.sky.size = wet.size;

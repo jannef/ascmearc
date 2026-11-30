@@ -1,6 +1,7 @@
 //! The running game: owns the simulation and applies player actions.
 
 use crate::cli::Args;
+use crate::client::watch::Tracked;
 use crate::save::{Resume, SaveStore};
 use ascmearc_core::character::CharacterSpec;
 use ascmearc_core::content::{Content, ContentFiles};
@@ -10,12 +11,11 @@ use ascmearc_core::messages::MessageLog;
 use ascmearc_core::replay::{Divergence, Replay};
 use ascmearc_core::world::WorldError;
 use ascmearc_core::{Action, Outcome, World};
-use bevy::prelude::*;
 use std::path::PathBuf;
 use std::sync::Arc;
 
 /// Loaded content, shared by the menu (scenario list) and every run.
-#[derive(Resource, Debug, Clone)]
+#[derive(Debug, Clone)]
 pub struct GameContent(pub Arc<Content>);
 
 /// The content files named by the command line, before any mod: the built-in copy unless
@@ -47,9 +47,8 @@ pub fn load_content(
     }
 }
 
-/// The simulation as an ECS resource. It exists only while a run is in progress: the main menu
-/// runs without it, and everything that needs a run is gated on `resource_exists::<Game>`.
-#[derive(Resource)]
+/// The run in progress (`Client::run`): the simulation, and what the client keeps beside it.
+/// It exists only while a run is in progress: the main menu runs without one.
 pub struct Game {
     pub world: World,
     /// Events from the most recent turn, for presentation.
@@ -310,35 +309,17 @@ fn play_replay(
     Ok((world, divergence, outcome, before))
 }
 
-/// A gameplay action requested by input (or a replay).
-#[derive(Message, Debug, Clone)]
+/// A gameplay action requested by input (or a replay): the client's queue of them
+/// (`Client::actions`) is what the frame's input asked for, applied by [`apply_queued`].
+#[derive(Debug, Clone)]
 pub struct PlayerAction(pub Action);
-
-/// Systems that advance the simulation. Input runs before it, presentation after.
-#[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
-pub struct SimSet;
-
-pub struct GamePlugin;
-
-impl Plugin for GamePlugin {
-    fn build(&self, app: &mut App) {
-        app.add_message::<PlayerAction>().add_systems(
-            crate::client::ClientFrame,
-            apply_actions.in_set(SimSet).run_if(resource_exists::<Game>),
-        );
-    }
-}
-
-fn apply_actions(mut actions: MessageReader<PlayerAction>, mut game: ResMut<Game>) {
-    apply_queued(actions.read(), &mut game);
-}
 
 /// Applies the actions input asked for this frame (the game is changed only if there are any). A
 /// worsening hunger state stops the player: the actions after it, a held key's
 /// repeats, are dropped. So does a step behind another that would ask first from where the first
 /// left the player (a known trap, deep water: `input::asks_first`): input asked about it from the
 /// cell before, as the frame's presses are all read before any is applied (#1538).
-pub fn apply_queued<'a>(actions: impl Iterator<Item = &'a PlayerAction>, game: &mut ResMut<Game>) {
+pub fn apply_queued<'a>(actions: impl Iterator<Item = &'a PlayerAction>, game: &mut Tracked<Game>) {
     let mut stopped = false;
     for (i, PlayerAction(action)) in actions.enumerate() {
         if stopped {

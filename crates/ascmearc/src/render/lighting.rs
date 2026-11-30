@@ -51,6 +51,7 @@ use super::grid::MapGrid;
 use super::modulation::{Modulation, modulation};
 use super::shadows::Shadows;
 use super::{Effects, VisualTime};
+use crate::client::watch::{Seen, Tracked};
 use crate::frontend;
 use crate::game::Game;
 use ascmearc_core::Pos;
@@ -625,7 +626,7 @@ pub fn shade(color: Vec3, light: CellLight, floor: f32) -> Vec3 {
 /// Composites this frame's visual light for the map grid. Runs after the map grid is placed and
 /// before free glyphs are lit.
 pub fn update(
-    game: Res<Game>,
+    game: Res<Tracked<Game>>,
     grid: Res<MapGrid>,
     visual: Res<VisualTime>,
     effects: Res<Effects>,
@@ -633,14 +634,15 @@ pub fn update(
     transients: Res<Transients>,
     spells: Res<SpellLights>,
     mut light: ResMut<VisualLight>,
+    mut watch: Local<Seen>,
 ) {
+    let run_changed = watch.changed(game.revision());
     let view = game.world.perception();
     let size = UVec2::new(grid.console.cols(), grid.console.rows()) + 2 * MARGIN as u32;
     let time = effects.flicker.then_some(visual.seconds);
     let origin = grid.level_origin - MARGIN;
     let idle = *transients == Transients::default() && *spells == SpellLights::default();
-    if idle && !game.is_changed() && !shadows.is_changed() && light.would_repeat(origin, size, time)
-    {
+    if idle && !run_changed && !shadows.is_changed() && light.would_repeat(origin, size, time) {
         return;
     }
     let extra = (&*transients, &*spells);
