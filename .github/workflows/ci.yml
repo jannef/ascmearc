@@ -10,6 +10,10 @@ on:
         description: "Only regenerate golden references (Linux, lavapipe) and upload them as an artifact"
         type: boolean
         default: false
+      wsci_from_run:
+        description: "TEMPORARY (#2234): run only web-smoke on this run's ascmearc-web artifact"
+        type: string
+        default: ""
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -56,6 +60,7 @@ jobs:
               if [ -n "$files" ] && ! grep -Eqv "$prose" <<< "$files"; then web=false; fi
             fi
           fi
+          if [ -n "${{ inputs.wsci_from_run }}" ]; then code=false; fi
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "web=$web" >> "$GITHUB_OUTPUT"
 
@@ -190,7 +195,7 @@ jobs:
   web:
     name: Web build (WebGPU)
     needs: changes
-    if: ${{ !cancelled() && ((github.event_name == 'push' && needs.changes.outputs.web != 'false') || (github.event_name == 'workflow_dispatch' && !inputs.update_golden)) }}
+    if: ${{ !cancelled() && ((github.event_name == 'push' && needs.changes.outputs.web != 'false') || (github.event_name == 'workflow_dispatch' && !inputs.update_golden && !inputs.wsci_from_run)) }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -230,7 +235,7 @@ jobs:
   web-smoke:
     name: Web smoke test (headless Chromium)
     needs: web
-    if: ${{ !cancelled() && needs.web.result == 'success' }}
+    if: ${{ !cancelled() && (needs.web.result == 'success' || inputs.wsci_from_run) }}
     continue-on-error: true
     runs-on: ubuntu-latest
     steps:
@@ -239,6 +244,8 @@ jobs:
         with:
           name: ascmearc-web
           path: target/web/
+          run-id: ${{ inputs.wsci_from_run || github.run_id }}
+          github-token: ${{ github.token }}
       # The script needs Node's built-in WebSocket (22 or later).
       - uses: actions/setup-node@v4
         with:
