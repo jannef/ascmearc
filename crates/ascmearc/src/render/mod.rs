@@ -67,9 +67,7 @@ impl Plugin for RenderPlugin {
         .init_resource::<MapGrid>()
         .init_resource::<ConsoleLayout>()
         .init_resource::<GlyphAtlas>()
-        .init_resource::<AnimTable>()
-        .add_systems(Startup, setup)
-        .add_systems(PreUpdate, sync_effects);
+        .init_resource::<AnimTable>();
     }
 }
 
@@ -111,22 +109,28 @@ pub struct ConsoleLayout {
     pub generation: u32,
 }
 
-/// The font, the effect switches, and the visual clock. The atlas and the animation table
-/// start empty: the first [`layout`] builds them, when the surface's scale is known.
-pub(crate) fn setup(mut commands: Commands, settings: Res<Settings>, args: Res<Args>) {
-    commands.insert_resource(Font::load().expect("the bundled font is valid"));
-    commands.insert_resource(settings.effective_effects(args.reduced_effects));
-    commands.insert_resource(VisualTime {
+/// The client's start (`Client::new`): the font, the effect switches, and the visual clock.
+/// The atlas and the animation table start empty: the first [`layout`] builds them, when the
+/// surface's scale is known.
+pub(crate) fn start(legacy: &mut World, args: &Args) {
+    let effects = (legacy.resource::<Settings>()).effective_effects(args.reduced_effects);
+    legacy.insert_resource(effects);
+    legacy.insert_resource(Font::load().expect("the bundled font is valid"));
+    legacy.insert_resource(VisualTime {
         seconds: args.freeze_time.unwrap_or(0.0),
         frozen: args.freeze_time.is_some(),
     });
 }
 
-/// Effects come from the settings; `--reduced-effects` always forces them all off.
-fn sync_effects(settings: Res<Settings>, args: Res<Args>, mut effects: ResMut<Effects>) {
-    let wanted = settings.effective_effects(args.reduced_effects);
-    if *effects != wanted {
-        *effects = wanted;
+/// How a frame begins (`Client::frame`, before anything is laid out or drawn): the layers
+/// that are pushed anew every frame are empty, and the effects are what the settings ask for
+/// now (`reduced`, `--reduced-effects`, always forces them all off).
+pub(crate) fn begin_frame(legacy: &mut World, reduced: bool) {
+    legacy.resource_mut::<free_glyph::FreeGlyphs>().clear();
+    legacy.resource_mut::<circles::Circles>().clear();
+    let wanted = legacy.resource::<Settings>().effective_effects(reduced);
+    if *legacy.resource::<Effects>() != wanted {
+        *legacy.resource_mut::<Effects>() = wanted;
     }
 }
 
@@ -160,7 +164,7 @@ pub(crate) fn layout(
     }
     let content = &content.0;
     if rebuild {
-        *atlas = GlyphAtlas::new(&font.0, px, &glyph_set(content.glyphs()));
+        atlas.rebuild(&font.0, px, &glyph_set(content.glyphs()));
     }
     if rebuild || animation_changed {
         *anims = AnimTable::new(content, |c| atlas.glyph(c), animate, settings.palette);

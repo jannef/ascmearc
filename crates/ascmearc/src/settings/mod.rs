@@ -576,8 +576,7 @@ impl Plugin for SettingsPlugin {
             .add_systems(
                 crate::client::ClientFrame,
                 apply_language.after(crate::input::route_keys),
-            )
-            .add_systems(Last, persist);
+            );
     }
 }
 
@@ -615,8 +614,10 @@ pub fn apply_language(settings: Res<Settings>) {
     }
 }
 
-/// Writes the settings file after any change (not for the values loaded at startup).
-fn persist(
+/// Writes the settings file after any change (not for the values loaded at startup). A step
+/// of `Client::frame`, after the frame's systems: a change is on disk in the frame that made
+/// it, the last one before the exit too.
+pub(crate) fn persist(
     settings: Res<Settings>,
     bindings: Res<Bindings>,
     store: Res<SettingsStore>,
@@ -629,7 +630,7 @@ fn persist(
     if (settings.is_changed() || bindings.is_changed())
         && let Err(e) = store.save(&settings, &bindings)
     {
-        warn!("{e}");
+        tracing::warn!("{e}");
     }
 }
 

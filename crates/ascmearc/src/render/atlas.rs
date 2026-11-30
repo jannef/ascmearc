@@ -85,6 +85,9 @@ pub struct GlyphAtlas {
     pub cap: Vec2,
     index: BTreeMap<char, u16>,
     fallback: u16,
+    /// How many times the atlas has been built ([`GlyphAtlas::rebuild`]): what names a slot
+    /// keeps the number it last read, and reads the slots again when it differs (#2237).
+    revision: u32,
 }
 
 impl GlyphAtlas {
@@ -105,7 +108,23 @@ impl GlyphAtlas {
             cap: cap_rows(font, px),
             index,
             fallback,
+            revision: 0,
         }
+    }
+
+    /// Builds the atlas again in place, as [`GlyphAtlas::new`] does, and counts it: every slot
+    /// may be another, even at the same cell size (other content, other glyphs).
+    pub fn rebuild(&mut self, font: &fontdue::Font, px: f32, chars: &[char]) {
+        let revision = self.revision.wrapping_add(1);
+        *self = Self {
+            revision,
+            ..Self::new(font, px, chars)
+        };
+    }
+
+    /// The build this is: it differs after every [`GlyphAtlas::rebuild`].
+    pub fn revision(&self) -> u32 {
+        self.revision
     }
 
     /// Atlas slot for `c`; unknown characters render as `?`.

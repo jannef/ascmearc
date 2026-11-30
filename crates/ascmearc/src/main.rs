@@ -3,7 +3,6 @@
 // Bevy systems routinely take many parameters and complex query types.
 #![allow(clippy::too_many_arguments, clippy::type_complexity)]
 
-mod capture;
 mod cli;
 mod client;
 mod frontend;
@@ -122,11 +121,11 @@ fn main() -> AppExit {
     };
 
     let mut app = App::new();
-    if capture::is_headless(&args) {
+    if host::capture::is_headless(&args) {
         // Offscreen: no window, no winit; the schedule runner drives frames.
         app.add_plugins((
             DefaultPlugins
-                .set(logging::log_plugin())
+                .set(host::log::plugin())
                 .set(WindowPlugin {
                     primary_window: None,
                     exit_condition: ExitCondition::DontExit,
@@ -146,7 +145,7 @@ fn main() -> AppExit {
         if let Some(scale) = args.scale {
             resolution = resolution.with_scale_factor_override(scale);
         }
-        app.add_plugins(DefaultPlugins.set(logging::log_plugin()).set(WindowPlugin {
+        app.add_plugins(DefaultPlugins.set(host::log::plugin()).set(WindowPlugin {
             primary_window: Some(Window {
                 title: "Ascmearc".into(),
                 // Web only (ignored on desktop): draw into web/index.html's canvas.
@@ -156,6 +155,9 @@ fn main() -> AppExit {
                 resolution,
                 ..default()
             }),
+            // A close request goes to the client, which saves and answers with `Frame::quit`
+            // (`host.rs`): Bevy closes nothing by itself.
+            close_when_requested: false,
             ..default()
         }));
     }
@@ -173,16 +175,15 @@ fn main() -> AppExit {
     if let Some(game) = game {
         app.insert_resource(game);
     }
+    // The host last: it starts the client (`Client::new`), whose state the others have set up.
     app.add_plugins((
-        host::HostPlugin,
         game::GamePlugin,
         input::InputPlugin,
         render::RenderPlugin,
         save::SavePlugin,
         settings::SettingsPlugin,
         ui::UiPlugin,
-        capture::CapturePlugin,
+        host::HostPlugin,
     ))
-    .add_systems(Startup, logging::log_early_warnings)
     .run()
 }

@@ -1148,12 +1148,12 @@ pub(super) fn on_death(game: Res<Game>, mut screens: Screens) {
         return;
     }
     if let Err(e) = screens.store.delete_character(&game.save_id) {
-        warn!("{e}");
+        tracing::warn!("{e}");
     }
     let when = crate::save::now();
     let remembered = match graveyard::Fallen::of_death(&game.world, when) {
         Some(fallen) => screens.graveyard.remember(&fallen).unwrap_or_else(|e| {
-            warn!("{e}");
+            tracing::warn!("{e}");
             false
         }),
         None => false,

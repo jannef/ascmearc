@@ -171,7 +171,7 @@ pub fn default_backend(_folder: Folder, lost: &str) -> Option<Backend> {
     if web::available() {
         Some(Backend::Browser)
     } else {
-        bevy::log::warn!("browser storage is unavailable; {lost}");
+        tracing::warn!("browser storage is unavailable; {lost}");
         None
     }
 }
@@ -357,7 +357,7 @@ pub mod web {
                 return;
             };
             if let Err(e) = pending {
-                bevy::log::warn!("could not save on page hide: {e}");
+                tracing::warn!("could not save on page hide: {e}");
             }
         });
     }

@@ -48,7 +48,7 @@ fn pick(ids: &[String], found: &[Found]) -> Result<Vec<Mod>, String> {
 fn load(base: ContentFiles, mods: &[Mod]) -> Result<Arc<Content>, String> {
     let laid: Vec<&Mod> = mods.iter().collect();
     for (path, ids) in mods::clashes(&laid) {
-        info!(
+        tracing::info!(
             "{path} is in the mods {}: the last one's is used",
             ids.join(", ")
         );

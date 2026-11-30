@@ -222,7 +222,7 @@ impl AnimTable {
                 None => None,
                 Some(GlyphAnim::Pulse { .. }) => Some(TerrainAnim::Free),
                 Some(_) if next >= MAX_GRID_ANIMS => {
-                    warn!("too many animated terrain types; `{}` stays still", def.id);
+                    tracing::warn!("too many animated terrain types; `{}` stays still", def.id);
                     None
                 }
                 Some(anim) => grid_anim(anim, &slot, palette).map(|gpu| {

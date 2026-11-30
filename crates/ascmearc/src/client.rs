@@ -12,6 +12,10 @@
 //! [`render::layout`], and its last ones, which pack the layers ([`render::compose`],
 //! [`render::circles::compose`], [`render::free_glyph::compose`]), are systems too, which
 //! [`Client::frame`] calls itself, around the schedule.
+//!
+//! **The client's whole life is [`Client::new`] and [`Client::frame`]**: what starts it, what
+//! begins and ends each frame, and what it does before the process ends are steps of those
+//! two, in the order written there, and no schedule of the host's runs any of it.
 
 use crate::cli::Args;
 use crate::frontend::{CaptureRequest, Frame, InputEvent};
@@ -48,28 +52,44 @@ pub struct Client {
     /// The host lost what the frames gave it (`InputEvent::SurfaceLost`): the next frame
     /// carries everything again.
     resend: bool,
+    /// `--reduced-effects`: every effect off, whatever the settings say.
+    reduced_effects: bool,
 }
 
 impl Client {
-    pub fn new(args: &Args) -> Self {
+    /// Starts the client on the state its plugins set up in `legacy`: the font, the effects,
+    /// and the visual clock; the screens the command line asks for; `--fire`, `--look`, and
+    /// `--keys`. Then the warnings found before there was a log are logged.
+    pub fn new(args: &Args, legacy: &mut World) -> Self {
+        render::start(legacy, args);
+        crate::ui::start(legacy);
+        crate::input::start(legacy);
+        crate::logging::log_early_warnings();
         Self {
             capture: (args.capture.clone()).map(|path| (path, args.capture_after_frames)),
             frames: 0,
             surface: None,
             resend: false,
+            reduced_effects: args.reduced_effects,
         }
     }
 
     /// Runs one frame: takes the `input` since the last one, in order, advances visual time by
     /// `dt` seconds (animation only: no rule reads it, and no outcome depends on how many
     /// frames a second there are), and gives what to show.
+    ///
+    /// A frame asked to close ([`InputEvent::CloseRequested`]) is the last: it runs as any
+    /// other, saves the run, and answers with [`Frame::quit`], as does one in which the player
+    /// quit.
     pub fn frame(&mut self, legacy: &mut World, input: &[InputEvent], dt: f32) -> Frame {
         legacy.resource_mut::<Held>().read(input);
+        let mut closing = false;
         for event in input {
             match event {
                 InputEvent::Key(key) => legacy.resource_mut::<FrameInput>().0.push(key.clone()),
                 InputEvent::FocusLost => {}
                 InputEvent::SurfaceLost => self.resend = true,
+                InputEvent::CloseRequested => closing = true,
                 &InputEvent::Resized { size, scale } => {
                     let size = size.into();
                     self.surface = Some(Surface { size, scale });
@@ -79,6 +99,7 @@ impl Client {
         if !legacy.resource::<VisualTime>().frozen {
             legacy.resource_mut::<VisualTime>().seconds += dt;
         }
+        render::begin_frame(legacy, self.reduced_effects);
 
         // Everything again, if the host lost what it had: each payload sent "only when it
         // changed" is made anew by the step that packs it.
@@ -90,6 +111,19 @@ impl Client {
                 .expect("the layout's resources exist");
         }
         legacy.run_schedule(ClientFrame);
+
+        // The frame's end: what it changed in the settings is written, and if it is the last
+        // one, the run is saved before the host is told to go.
+        let quit = std::mem::take(&mut legacy.resource_mut::<HostRequests>().quit) || closing;
+        if quit {
+            legacy
+                .run_system_cached(crate::save::on_quit)
+                .expect("the save store exists");
+        }
+        legacy
+            .run_system_cached(crate::settings::persist)
+            .expect("the settings exist");
+
         let layers = legacy
             .run_system_cached_with(render::compose, resend)
             .expect("the layers' resources exist");
@@ -117,7 +151,7 @@ impl Client {
                 bloom: effects.glow,
                 tint,
             },
-            quit: std::mem::take(&mut legacy.resource_mut::<HostRequests>().quit),
+            quit,
             capture: self.capture_due(),
         }
     }
@@ -137,10 +171,24 @@ impl Client {
 mod tests {
     use super::*;
     use crate::frontend::{ButtonState, Key, KeyCode, KeyInput};
+    use crate::save::SaveStore;
     use crate::settings::mods::Mods;
+    use crate::settings::{Settings, SettingsStore};
+    use clap::Parser;
+    use std::ffi::OsString;
+
+    /// The command line with `flags`, as a capture's: no file of the player's is read or
+    /// written.
+    fn args(flags: &[&str]) -> Args {
+        Args::parse_from(["ascmearc", "--capture", "shot.png"].iter().chain(flags))
+    }
 
     fn world() -> World {
         let mut world = World::new();
+        world.init_resource::<SettingsStore>();
+        world.init_resource::<crate::input::Bindings>();
+        world.init_resource::<crate::save::QuitSaved>();
+        world.insert_resource(SaveStore::from_args(&args(&[])));
         world.init_resource::<Held>();
         world.init_resource::<FrameInput>();
         world.init_resource::<HostRequests>();
@@ -192,6 +240,100 @@ mod tests {
         assert_eq!(Mods::held(world.resource::<Held>()), Mods::NONE);
         assert!(frame.quit && world.resource::<VisualTime>().seconds == 0.5);
         assert!(!client.frame(&mut world, &[], 0.0).quit, "asked once");
+    }
+
+    // The start is `Client::new` and nothing else: what the command line asks for is there
+    // before the first frame.
+    #[test]
+    fn the_client_starts_from_the_command_line() {
+        let args = args(&[
+            "--freeze-time",
+            "2",
+            "--reduced-effects",
+            "--keys",
+            "x Enter",
+        ]);
+        let mut world = World::new();
+        let content = ascmearc_assets::content().expect("built-in content loads");
+        world.insert_resource(crate::game::GameContent(content.into()));
+        world.insert_resource(SaveStore::from_args(&args));
+        world.insert_resource(crate::graveyard::GraveyardStore::from_args(&args));
+        world.insert_resource(args.clone());
+        world.init_resource::<SettingsStore>();
+        world.init_resource::<Settings>();
+        world.init_resource::<crate::ui::ScreenStack>();
+        world.init_resource::<crate::input::InputMode>();
+        world.init_resource::<FrameInput>();
+        let client = Client::new(&args, &mut world);
+
+        assert!(client.reduced_effects && client.capture.is_some());
+        let time = world.resource::<VisualTime>();
+        assert!(time.frozen && time.seconds == 2.0);
+        let off = Settings::default().effective_effects(true);
+        assert_eq!(*world.resource::<Effects>(), off);
+        assert!(world.contains_resource::<render::atlas::Font>());
+        // No run: the main menu is open, and the keys wait for the first frame's router.
+        assert!(!world.resource::<crate::ui::ScreenStack>().is_empty());
+        let keys = &world.resource::<FrameInput>().0;
+        assert_eq!(keys.len(), 2);
+        assert_eq!(keys[0].text.as_deref(), Some("x"));
+        assert_eq!(keys[1].logical_key, Key::Enter);
+    }
+
+    // What `PreUpdate` did before the client had its own edges: each frame begins with the
+    // pushed layers empty and the effects the settings ask for (or none, by the flag).
+    #[test]
+    fn a_frame_begins_empty_with_the_effects_of_the_settings() {
+        let mut world = world();
+        let mut client = Client::default();
+        let glyph = render::free_glyph::FreeGlyph {
+            pos: Vec2::ZERO,
+            ch: '@',
+            color: LinearRgba::WHITE,
+            scale: 1.0,
+            slant: 0.0,
+            turn: 0.0,
+        };
+        (world.resource_mut::<render::free_glyph::FreeGlyphs>()).push(glyph);
+        let first = client.frame(&mut world, &[], 0.0);
+        assert_eq!(first.glyphs.vertices, Some(Vec::new()), "pushed last frame");
+        assert!(first.post.bloom);
+
+        world.resource_mut::<Settings>().effects.glow = false;
+        assert!(!client.frame(&mut world, &[], 0.0).post.bloom);
+        world.resource_mut::<Settings>().effects.glow = true;
+        assert!(client.frame(&mut world, &[], 0.0).post.bloom);
+        client.reduced_effects = true;
+        assert!(!client.frame(&mut world, &[], 0.0).post.bloom);
+    }
+
+    // What `Last` did: a change in the settings is on disk in its frame, and the frame asked
+    // to close saves the run and tells the host to go.
+    #[test]
+    fn a_frame_writes_the_settings_and_the_last_one_saves_the_run() {
+        let dir = std::env::temp_dir().join(format!("ascmearc-client-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let mut world = world();
+        let flags: [OsString; 3] = ["ascmearc".into(), "--save-dir".into(), dir.clone().into()];
+        world.insert_resource(SaveStore::from_args(&Args::parse_from(flags)));
+        world.insert_resource(SettingsStore::at(dir.clone()));
+        let content = ascmearc_assets::content().expect("built-in content loads");
+        let run = ascmearc_core::World::new(content.into(), "showcase", None).expect("a run");
+        world.insert_resource(crate::game::Game::from_world(run, "tamsin-1".into()));
+        let mut client = Client::default();
+        let (settings, save) = (dir.join("settings.toml"), dir.join("saves/tamsin-1.sav"));
+
+        // The values the client started with are not written; a change is, in its frame.
+        assert!(!client.frame(&mut world, &[], 0.0).quit);
+        assert!(!settings.exists() && !save.exists());
+        world.resource_mut::<Settings>().font_px = 20;
+        assert!(!client.frame(&mut world, &[], 0.0).quit);
+        assert!(settings.is_file() && !save.exists());
+
+        let last = client.frame(&mut world, &[InputEvent::CloseRequested], 0.0);
+        assert!(last.quit && save.is_file());
+        assert!(!client.frame(&mut world, &[], 0.0).quit, "asked once");
+        std::fs::remove_dir_all(&dir).expect("the test's folder");
     }
 
     #[test]

@@ -1,7 +1,8 @@
 //! The free-glyph layer (layer 2): glyph quads at arbitrary sub-pixel positions with
 //! color, alpha, and scale, for anything that moves between cells or grows beyond its cell.
 //!
-//! Producers push [`FreeGlyph`]s into [`FreeGlyphs`] each frame (it is emptied in `PreUpdate`).
+//! Producers push [`FreeGlyph`]s into [`FreeGlyphs`] each frame (it is emptied as the frame
+//! begins, `render::begin_frame`).
 //! [`compose`] turns them into the frame's quads (`Frame::glyphs`: four vertices a glyph, as the
 //! shader takes them), which the host draws in one call, above the map grid and below the UI
 //! console (`host/free_glyphs.rs`). Glyphs are drawn in push order.
@@ -14,8 +15,7 @@ pub struct FreeGlyphPlugin;
 
 impl Plugin for FreeGlyphPlugin {
     fn build(&self, app: &mut App) {
-        app.init_resource::<FreeGlyphs>()
-            .add_systems(PreUpdate, clear);
+        app.init_resource::<FreeGlyphs>();
     }
 }
 
@@ -93,6 +93,11 @@ pub struct FreeGlyphs {
 }
 
 impl FreeGlyphs {
+    /// Empties the layer for a new frame's glyphs; the clip and the sky stay.
+    pub fn clear(&mut self) {
+        self.glyphs.clear();
+    }
+
     pub fn push(&mut self, glyph: FreeGlyph) {
         self.glyphs.push((glyph, Bands::NONE, false));
     }
@@ -108,22 +113,20 @@ impl FreeGlyphs {
     }
 }
 
-fn clear(mut free: ResMut<FreeGlyphs>) {
-    free.glyphs.clear();
-}
-
 /// What [`compose`] last put in a frame, so the next carries only what differs.
 #[derive(Default)]
 pub(crate) struct Sent {
-    /// The glyphs of the last quads, and the cell size they were made for.
-    glyphs: Option<(Vec<(FreeGlyph, Bands, bool)>, UVec2)>,
+    /// The glyphs of the last quads, and the atlas they were made for (its revision: the
+    /// quads name its slots and are as large as its cell).
+    glyphs: Option<(Vec<(FreeGlyph, Bands, bool)>, u32)>,
     /// The last sky mask's size and cells.
     sky: (UVec2, Vec<bool>),
 }
 
 /// Packs the layer for the frame (`Frame::glyphs`): the shader parameters, and the quads and
-/// the sky mask when they changed, or all of it when the host asked again (`resend`). A step
-/// of `Client::frame`, after the frame's systems have pushed their glyphs.
+/// the sky mask when they changed, or all of it when the host asked again (`resend`). The
+/// quads cross again when the atlas was rebuilt too, whatever its cell size: they name its
+/// slots (#2237). A step of `Client::frame`, after the frame's systems have pushed their glyphs.
 pub(crate) fn compose(
     In(resend): In<bool>,
     free: Res<FreeGlyphs>,
@@ -150,12 +153,12 @@ pub(crate) fn compose(
         pixels.resize((size[0] * size[1]) as usize, 0);
         frontend::Bitmap { size, pixels }
     });
-    let same =
-        (sent.glyphs.as_ref()).is_some_and(|(g, cell)| *g == free.glyphs && *cell == atlas.cell);
+    let built = atlas.revision();
+    let same = (sent.glyphs.as_ref()).is_some_and(|(g, of)| *g == free.glyphs && *of == built);
     let vertices = (resend || !same).then(|| {
-        let (glyphs, cell) = sent.glyphs.get_or_insert_default();
+        let (glyphs, of) = sent.glyphs.get_or_insert_default();
         glyphs.clone_from(&free.glyphs);
-        *cell = atlas.cell;
+        *of = built;
         glyph_vertices(&free.glyphs, atlas.cell.as_vec2(), |c| atlas.glyph(c))
     });
     frontend::FreeGlyphs {
@@ -337,6 +340,34 @@ mod tests {
         assert_eq!(next.vertices, Some(Vec::new()), "an empty layer says so");
         let sky = next.sky.expect("the new mask");
         assert_eq!((sky.size, sky.pixels), ([2, 1], vec![255, 0]));
+    }
+
+    // #2237: an atlas built again may have every glyph in another slot, though its cells are
+    // as large as they were (the Mods screen's Apply: other content, other glyphs).
+    #[test]
+    fn the_quads_cross_again_when_the_atlas_was_rebuilt() {
+        let font = atlas::Font::load().unwrap();
+        let mut world = world();
+        let build = |world: &mut World, chars: &[char]| {
+            world
+                .resource_mut::<GlyphAtlas>()
+                .rebuild(&font.0, 18.0, chars);
+            let atlas = world.resource::<GlyphAtlas>();
+            (atlas.cell, atlas.glyph('@'))
+        };
+        let (cell, slot) = build(&mut world, &[' ', '@']);
+        let first = packed(&mut world, false).vertices.expect("the first quads");
+        assert_eq!(first[0].glyph[0], u32::from(slot));
+        assert_eq!(packed(&mut world, false).vertices, None);
+
+        let (same_cell, moved) = build(&mut world, &[' ', '#', '@']);
+        assert_eq!(same_cell, cell);
+        assert_ne!(moved, slot);
+        let again = packed(&mut world, false)
+            .vertices
+            .expect("the quads, for the new slots");
+        assert_eq!(again[0].glyph[0], u32::from(moved));
+        assert_eq!(packed(&mut world, false).vertices, None);
     }
 
     #[test]

@@ -110,7 +110,9 @@ impl Held {
                 }
                 InputEvent::Key(key) => self.0.retain(|held| *held != key.key_code),
                 InputEvent::FocusLost => lost = true,
-                InputEvent::Resized { .. } | InputEvent::SurfaceLost => {}
+                InputEvent::Resized { .. }
+                | InputEvent::SurfaceLost
+                | InputEvent::CloseRequested => {}
             }
         }
         if lost {
@@ -163,9 +165,19 @@ impl Plugin for InputPlugin {
             .init_resource::<LastTarget>()
             .init_resource::<FrameInput>()
             .init_resource::<Held>()
-            .add_systems(Startup, (aim_at_startup, press_keys_at_startup))
             .add_systems(ClientFrame, route_keys.before(SimSet));
     }
+}
+
+/// The client's start (`Client::new`): `--fire` and `--look` open their mode, and `--keys`
+/// waits as the first frame's presses.
+pub(crate) fn start(legacy: &mut World) {
+    legacy
+        .run_system_cached(aim_at_startup)
+        .expect("the input mode exists");
+    legacy
+        .run_system_cached(press_keys_at_startup)
+        .expect("the frame's input exists");
 }
 
 /// The one reader of key presses, so each press has exactly one consumer. While a screen is

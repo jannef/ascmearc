@@ -119,7 +119,8 @@ Characters screen resumes one by id (`MenuChoice::Resume`) or deletes it after t
 (`MenuChoice::DeleteCharacter` → `SaveStore::delete_character`). An unreadable save is renamed
 `<id>.sav.bad` when resuming it fails (never deleted; its summary goes, so the list no longer
 shows it) and the main menu opens afresh with the reason. A save that fails as the window closes
-is logged with `error!` (the log file too: a game started from a shortcut has no terminal, #1591). Captures and replays never write: with
+(`save::on_quit`, a step of the client's last frame: `docs/dev/client.md` "The client's life")
+is logged with `tracing`'s `error!` (the log file too: a game started from a shortcut has no terminal, #1591). Captures and replays never write: with
 `--save-dir` their store is read-only (`SaveStore::read_only`), so a capture can show the list of
 the characters in a folder (`tests/golden/saved-characters`, whose saves are placeholders: only the
 summaries are read; the screen snapshots' `main-menu-saved` and `characters-screen` read it too). A pre-#218 `run.sav` is left alone: not read, listed, or deleted (its

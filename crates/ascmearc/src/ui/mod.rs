@@ -171,7 +171,6 @@ impl Plugin for UiPlugin {
             .add_message::<MenuChoice>()
             .init_resource::<effects::Bursts>()
             .init_resource::<sounds::SoundMarkers>()
-            .add_systems(Startup, screens::open_startup_screens)
             .add_systems(
                 crate::client::ClientFrame,
                 (
@@ -234,6 +233,14 @@ impl Plugin for UiPlugin {
             crate::mods::apply.after(route_keys).before(draw),
         );
     }
+}
+
+/// The client's start (`Client::new`): the screens the command line asks for are open before
+/// the first frame.
+pub(crate) fn start(legacy: &mut World) {
+    legacy
+        .run_system_cached(screens::open_startup_screens)
+        .expect("the screens' resources exist");
 }
 
 /// The one draw pass of the UI console: clears it, draws the gameplay UI when a run exists, then

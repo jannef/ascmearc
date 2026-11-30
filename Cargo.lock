@@ -310,6 +310,7 @@ dependencies = [
  "insta",
  "serde",
  "toml",
+ "tracing",
  "wasm-bindgen",
  "web-sys",
 ]

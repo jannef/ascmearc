@@ -117,7 +117,7 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
    feeds it to `ui/circle_tracks.rs::Tracks` (the fades, below), and each frame pushes a
    `CircleInstance` per actor (its `Motion` position, a `Shown` per kind, buffs and hexes,
    `VisualLight::keep`, its glyph and its id as a seed) into `render::circles::Circles` (emptied
-   in `PreUpdate`, like `FreeGlyphs`) with `Circles::lines` off. The glow is presentation only:
+   as each frame begins, like `FreeGlyphs`: `render::begin_frame`) with `Circles::lines` off. The glow is presentation only:
    it sheds no light (core has no rule about it; the status's own `light`, Lit's or a fire
    cloak's, is separate), and it is not in the content fingerprint.
 

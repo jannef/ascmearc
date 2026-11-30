@@ -11,8 +11,8 @@ Settings (`crates/ascmearc/src/settings/`): `settings.toml` in the config dir, s
 apply live and are written at once; a bad file means defaults plus a warning, per value. A file
 that does not read at all (not TOML, not UTF-8) is renamed `settings.toml.bad`, as an unusable
 save is, so the first change does not write the defaults over the player's keys (#1576). Startup
-warnings (the settings', the paths') come before `LogPlugin` exists: `logging::warn_early` holds
-them and a `Startup` system logs them (to the log file too), or, for a launch that exits first (a
+warnings (the settings', the paths') come before the log exists: `logging::warn_early` holds
+them and the client's start logs them (`Client::new`; to the log file too), or, for a launch that exits first (a
 file command, content that does not load), `logging::print_early_warnings` prints them (#1591). The
 temperature unit (`temperature = "celsius"`/`"fahrenheit"`, `settings::TemperatureUnit`) is
 applied only where the pause menu tells the temperature (`TemperatureUnit::show`, `ui/almanac.rs`). Effects:

@@ -354,6 +354,11 @@ pub struct Circles {
 }
 
 impl Circles {
+    /// Empties the layer for a new frame's circles; what the map's layout set stays.
+    pub fn clear(&mut self) {
+        self.instances.clear();
+    }
+
     pub fn push(&mut self, instance: CircleInstance) {
         if instance.kinds.iter().any(Option::is_some) || instance.tint.w > 0.0 {
             self.instances.push(instance);
@@ -371,8 +376,7 @@ impl Plugin for CirclesPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<Circles>()
             .init_resource::<SchoolColors>()
-            .init_resource::<GlyphGlow>()
-            .add_systems(PreUpdate, clear);
+            .init_resource::<GlyphGlow>();
     }
 }
 
@@ -423,21 +427,23 @@ fn glyphs_wanted(circles: &[CircleInstance], glow: &GlyphGlow) -> Option<Vec<cha
     (chars.len() > glow.chars.len() && glow.chars.len() < glyph_glow::MAX_GLYPHS).then_some(chars)
 }
 
-fn clear(mut circles: ResMut<Circles>) {
-    circles.instances.clear();
-}
-
 /// Packs the layer for the frame (`Frame::circles`): the shader parameters, the quads when the
 /// circles changed, and the glyph atlas when it was made again (a new glyph is circled, or the
-/// cell height changed), or all of it when the host asked again (`resend`). A step of
-/// `Client::frame`, after the frame's systems have pushed their circles.
+/// cell height changed), or all of it when the host asked again (`resend`) or the consoles'
+/// atlas was rebuilt (#2237: the glowing glyphs are of the same font and content, so nothing
+/// made of them is older than it). A step of `Client::frame`, after the frame's systems have
+/// pushed their circles.
 pub(crate) fn compose(
     In(resend): In<bool>,
     circles: Res<Circles>,
     colors: Res<SchoolColors>,
     (mut glow, font): (ResMut<GlyphGlow>, Res<super::atlas::Font>),
+    atlas: Res<super::atlas::GlyphAtlas>,
     mut sent: Local<Option<(Vec<CircleInstance>, [u32; 2])>>,
+    mut built: Local<u32>,
 ) -> frontend::Circles {
+    let rebuilt = std::mem::replace(&mut *built, atlas.revision()) != atlas.revision();
+    let resend = resend || rebuilt;
     let (h, px) = (circles.cell_height, circles.glyph_px);
     if h > 0.0 && px > 0.0 {
         let remake = resend || (h, px) != (glow.cell_height, glow.px);
@@ -835,6 +841,7 @@ mod tests {
     fn world() -> World {
         let mut world = World::new();
         world.insert_resource(crate::render::atlas::Font::load().unwrap());
+        world.init_resource::<crate::render::atlas::GlyphAtlas>();
         world.init_resource::<SchoolColors>();
         world.init_resource::<GlyphGlow>();
         let mut circles = Circles {
@@ -860,6 +867,7 @@ mod tests {
     fn the_glow_atlas_crosses_when_it_was_made() {
         let mut world = World::new();
         world.insert_resource(crate::render::atlas::Font::load().unwrap());
+        world.init_resource::<crate::render::atlas::GlyphAtlas>();
         world.init_resource::<SchoolColors>();
         world.init_resource::<GlyphGlow>();
         world.init_resource::<Circles>();
@@ -886,6 +894,23 @@ mod tests {
         let resized = packed(&mut world, false);
         assert!(resized.glow.is_some() && resized.vertices.is_some());
         assert!(resized.params.glyph_slot > slot);
+    }
+
+    // #2237: nothing made of the glyphs is older than the consoles' atlas.
+    #[test]
+    fn everything_crosses_again_when_the_atlas_was_rebuilt() {
+        let mut world = world();
+        let first = packed(&mut world, false);
+        assert_eq!(packed(&mut world, false).glow, None);
+
+        let font = crate::render::atlas::Font::load().unwrap();
+        let mut atlas = world.resource_mut::<crate::render::atlas::GlyphAtlas>();
+        atlas.rebuild(&font.0, 18.0, &[' ', '@']);
+        let again = packed(&mut world, false);
+        assert!(again.glow.is_some() && again.glow == first.glow);
+        assert!(again.vertices.is_some() && again.vertices == first.vertices);
+        let idle = packed(&mut world, false);
+        assert_eq!((idle.glow, idle.vertices), (None, None));
     }
 
     #[test]
