@@ -6,9 +6,11 @@
 // (`ascmearc/saves/<id>.sav`, written as the run starts). Then the story opens once over the
 // run's first turn: press `s` (Wait/search) and check a turn passed, pressing Enter while none
 // does. "A turn passed" is read from the save the page writes when it is hidden: the script
-// dispatches a `pagehide` event (the game's own listener, `storage.rs`, writes the run's latest
-// turn) before and after the key, and the save changes only when the turn did. A creation step
-// or a screen Enter does not pass fails with a message after a bounded number of tries.
+// fakes the page being hidden (`document.hidden` true for one `visibilitychange` event; the
+// game's own listener, `storage.rs`, then writes the run's latest turn) before and after the key,
+// and the save changes only when the turn did. (Not a `pagehide` event: winit takes one that is
+// not from the back-forward cache as the page unloading and stops the game.) A creation step or
+// a screen Enter does not pass fails with a message after a bounded number of tries.
 // Then wait four more turns (turn 5), reload the page (its pagehide hook must write the run to
 // that save), choose Continue and check the run resumed at turn 5 (the game logs `resumed <id>
 // at turn N`); then pause, Quit and confirm: the page must reload to the main menu (a web page
@@ -29,7 +31,7 @@ const gpu = process.platform === 'darwin'
     '--use-webgpu-adapter=swiftshader', '--use-angle=swiftshader'];
 const proc = spawn(chrome, ['--headless=new', `--user-data-dir=${profile}`, '--enable-unsafe-webgpu',
   ...gpu, '--window-size=1280,720', '--remote-debugging-port=9333', 'about:blank'],
-  { stdio: ['ignore', 'ignore', 'pipe'] });
+  { stdio: 'ignore', detached: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const logs = [];
 const finish = (failures) => {
@@ -38,7 +40,8 @@ const finish = (failures) => {
   const bad = [...failures, ...logs.filter((l) => /error|panic|EXCEPTION|warn/i.test(l)
     && !/only supports software rendering/.test(l))].slice(0, 15);
   console.log(bad.join('\n') || 'no errors logged; reload and Quit both resumed the run');
-  proc.kill();
+  // Chromium and every process it started (its group): none outlives the script.
+  try { process.kill(-proc.pid, 'SIGKILL'); } catch {}
   process.exit(bad.length ? 1 : 0);
 };
 // A step that never gets where it should: stop here, saying which and what was logged.
@@ -87,7 +90,8 @@ const saves = async () => JSON.parse(await evaluate(
   "JSON.stringify([Object.keys(localStorage).filter((k) => /^ascmearc\\/saves\\/[^/]+\\.sav$/.test(k)).map((k) => [k, localStorage.getItem(k)]), Object.keys(localStorage)])"));
 // The run's latest turn, as the page writes it on hiding: the one save's text.
 const hidden = async () => {
-  await evaluate("window.dispatchEvent(new Event('pagehide'))");
+  await evaluate("Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });"
+    + "document.dispatchEvent(new Event('visibilitychange')); delete document.hidden");
   const [found] = await saves();
   return found.length === 1 ? found[0][1] : null;
 };
