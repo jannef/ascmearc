@@ -174,14 +174,21 @@ pub(super) fn tint(t: &Tint) -> Packed {
         .end(16)
 }
 
-/// `BloomParams` in `bloom.wgsl`.
-pub(super) fn bloom(texel: [f32; 2], step: [f32; 2], sigma: f32, reach: u32, gain: f32) -> Packed {
+/// `BloomParams` in `bloom.wgsl`: `gain` is the tight halo's and the wide one's.
+pub(super) fn bloom(
+    texel: [f32; 2],
+    step: [f32; 2],
+    sigma: f32,
+    reach: u32,
+    gain: [f32; 2],
+) -> Packed {
     Block::default()
         .vec2("texel", texel)
         .vec2("step", step)
         .f32("sigma", sigma)
         .u32("reach", reach)
-        .f32("gain", gain)
+        .f32("gain", gain[0])
+        .f32("wide_gain", gain[1])
         .end(8)
 }
 

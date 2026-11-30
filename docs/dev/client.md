@@ -451,8 +451,8 @@ host").
   `unsafe` is forbidden, so nothing is cast), and a test holds each one's size against its
   struct in the shader.
 - **The pipelines are built once**, eleven of them: the four layers' (console, glow, free
-  glyphs, tint), each for the output's format and for the HDR one, and bloom's three. No shader
-  cache of our own.
+  glyphs, tint), each for the output's format and for the HDR one, and bloom's three (its blur
+  run four times, across and down for each halo). No shader cache of our own.
 - **The draw order is the Bevy host's**: the map console, the glow's halos, the free glyphs, the
   glow's glints (the same quads, `top` set), the tint when the frame has one, the UI console;
   one pass, each layer over the last with straight alpha. With `Post::bloom` the pass goes into
@@ -464,12 +464,21 @@ host").
 - **Bloom is the engine's own** (`renderer/bloom.rs`, `bloom.wgsl`; the owner, #2227: it need
   not match Bevy's). What the scene has over `BLOOM_THRESHOLD` (1: display white), in its own
   hue, is taken at half the size (each texel the mean of its four pixels, each thresholded
-  first: a glyph's stroke is a pixel wide and would average away), blurred across and then down
-  by a Gaussian of sigma `BLOOM_SIGMA` (a third of a cell's height) reaching `BLOOM_REACH`
-  sigmas (about one cell; at most `BLOOM_MAX_REACH` texels), and added back times `BLOOM_GAIN`.
-  A colour within display range is not changed at all: a frame with nothing overbright is the
-  same picture with bloom and without (tested). The four numbers are the look, and the owner
-  reviews it; the goldens are remade for it at the switch, not before.
+  first: a glyph's stroke is a pixel wide and would average away), and blurred twice, each a
+  Gaussian across and then down reaching `BLOOM_REACH` sigmas (at most `BLOOM_MAX_REACH`
+  texels): a **tight halo** of sigma `BLOOM_SIGMA` (0.14 of a cell's height) added back times
+  `BLOOM_GAIN`, and a **wide halo** of sigma `BLOOM_WIDE_SIGMA` (0.8) times `BLOOM_WIDE_GAIN`.
+  Two and not one (#2255): one Gaussian of a third of a cell at 0.25 washed a wide grey band
+  about the lightning bolt (the owner: "the blur is really strong"); a thin line lights the
+  wide halo only faintly, its light spread thin, so the bolt keeps a crisp core with a close
+  glow, while a broad glow (a fireball) fills it and gets its soft surround, as Bevy's chain of
+  ever smaller targets does. What is still over 1 is clamped channel by channel, as Bevy's
+  output with no tonemapping does: a hue-keeping roll-off was tried (#2255) and turned the
+  fireball's yellow-white core a pastel orange, and the bolt's core is white in its data
+  (`effects.toml`, its first band). A colour within display range is not changed at all: a
+  frame with nothing overbright is the same picture with bloom and without (tested). The
+  numbers are the look, and the owner reviews it; the goldens are remade for it at the switch,
+  not before.
 - **A lost device** loses the renderer and all it was given. `Gpu::lost` says so; the host
   makes a new `Gpu` and a new `Renderer`, sends the client `InputEvent::SurfaceLost`, and the
   next frame carries everything again (tested: a new renderer given a whole frame draws the
@@ -668,8 +677,9 @@ pictures and a diff are left in `target/xtask/parity/`; look at them. It opens n
 entries with nothing overbright (`overworld-noon`, `main-menu`, `darkness-chamber`,
 `courtyard-noon`, `courtyard-full-moon`, `forest-heavy-rain`, `spell-still`) are the same
 picture byte for byte. The other nine differ only in the halos of bloom, which is the engine's
-own: at most 0.1 to 1 % of the pixels over a tolerance of 2 (2.6 % in `spell-lightning`, whose
-bolt is the brightest thing drawn), a mean difference under 0.07 a channel (0.31 there).
+own: since the two halos (#2255) at most 0.002 to 0.15 % of the pixels over a tolerance of 2
+(1.1 % in `spell-fireball` and 2.9 % in `spell-lightning`, a faint wide halo where Bevy's fades
+sooner), a mean difference under 0.04 a channel (0.08 and 0.19 there).
 
 ## The plan
 
@@ -848,7 +858,8 @@ What the later steps must deal with, found while doing the first:
   validates with naga and has its entry points; each uniform packed by hand has the shader
   struct's members field by field, by name and offset, and its size; the ports have every constant, function, and struct of the Bevy host's
   WESL; the bloom threshold is the shader's. `renderer/bytes.rs`: the vertices' lengths, the
-  quads' indices, the console parameters' padding. `renderer/bloom.rs`: the blur's size.
+  quads' indices, the console parameters' padding. `renderer/bloom.rs`: the blurs' sizes, the
+  tight halo tighter than the wide one and the two faint.
 - `ascmearc-engine`'s `renderer/tests.rs`, on a real device with no window: in CI on Mesa's
   software Vulkan (lavapipe), where `ASCMEARC_GPU_TESTS=required` makes a missing adapter fail
   them; elsewhere, with no adapter at all, they pass and say so on stderr. Every engine test
