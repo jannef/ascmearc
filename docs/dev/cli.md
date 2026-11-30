@@ -62,9 +62,10 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   then loads it in headless Chromium at a device pixel ratio of 2
   (`xtask/engine-web-smoke.mjs`: no window is opened) and checks the first `Resized` and the
   picture, a key, a resize, the keyboard lost and the page hidden, the device destroyed and
-  made anew, and the page left, by the example's console log and by the colours of single
-  pixels; writes `target/xtask/engine-web-smoke.png` and `target/xtask/engine-web-smoke.log`;
-  fails on logged errors. Not run by CI yet.
+  made anew, a trip through the back-forward cache, and the page left, by the example's
+  console log and by the colours of single pixels; writes `target/xtask/engine-web-smoke.png`
+  and `target/xtask/engine-web-smoke.log`; fails on logged errors. CI's `web-smoke` job builds
+  and drives it after the game's run (docs/dev/releases.md).
 - **Regenerate the vast level**, `cargo xtask gen-vast`: writes
   `assets/campaigns/showcase/levels/vast.toml`; deterministic, never hand-edit. `--check` fails
   if the file differs from the generator output; run it after touching `xtask/src/vast.rs` (CI runs it).

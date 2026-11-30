@@ -14,6 +14,8 @@
 // - The keyboard lost (`blur`) and the page hidden (`visibilitychange`): a `FocusLost` each.
 // - The device lost: the page's device destroyed (the script keeps every `GPUDevice` the page
 //   asks for) is a warning, a `SurfaceLost`, and the same picture from a new device.
+// - The back-forward cache: a page put into it and brought back (`pagehide` and `pageshow`,
+//   both persisted) is told nothing, and goes on: a key after it turns the colours again.
 // - Leaving: a `pagehide` that is not into the back-forward cache is a `CloseRequested`.
 // Then the console's log (`<out>.log`) is written beside the page's screenshot (taken before
 // the page is left), and errors logged fail the run. The server, Chromium, and CDP are
@@ -27,7 +29,7 @@ if (!profile) {
   process.exit(2);
 }
 const { url, logs, send, evaluate, key, screenshot, finish, fail, LOAD_MS } = await open({
-  chrome, dir, out, profile, ok: 'no errors logged; the host drew, resized, lost and found its device, and closed',
+  chrome, dir, out, profile, ok: 'no errors logged; the host drew, resized, lost and found its device, came back from the back-forward cache, and closed',
   // The host's own warning of the device the script destroys.
   expected: [/the graphics device was lost; starting it again/],
   flags: ['--force-device-scale-factor=2'] });
@@ -121,6 +123,15 @@ await told(/SurfaceLost/, 'that its device was lost', () => evaluate('window.__d
 await shows(1000, 500, [WHITE, RED, GREEN, BLUE], 'on the new device');
 if (await evaluate('window.__devices.length') !== 2) fail('the lost device was not replaced by one new device');
 console.log('the device lost: SurfaceLost, and the same cells from a new device');
+
+const closes = count(/CloseRequested/);
+await evaluate("window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));"
+  + "window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))");
+await evaluate("document.querySelector('canvas').focus()");
+await told(pressed, 'of a key after the back-forward cache', () => key('s', 'KeyS', 83));
+await shows(1000, 500, [BLUE, WHITE, RED, GREEN], 'after the back-forward cache');
+if (count(/CloseRequested/) !== closes) fail('the page was told to close as it went into the back-forward cache');
+console.log('the back-forward cache: nothing told, and the page went on');
 
 await screenshot();
 await told(/CloseRequested/, 'to close as the page was left',

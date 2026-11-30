@@ -661,8 +661,9 @@ web smoke test, `xtask/web-driver.mjs`) and checks, by the example's log and by 
 single pixels of the page: the first `Resized` in device pixels at a device pixel ratio of 2,
 and the cells drawn; a key pressed and released, and the cells turned; a new viewport as a
 `Resized`; `blur` and a hidden page as a `FocusLost` each; the page's device destroyed as a
-`SurfaceLost` and the same picture from a new device; `pagehide` as a `CloseRequested`; and no
-error in the console. CI does not run it yet.
+`SurfaceLost` and the same picture from a new device; a `pagehide` and `pageshow` of the
+back-forward cache as nothing, and the frames going on; `pagehide` as a `CloseRequested`; and
+no error in the console. CI's `web-smoke` job runs it on pushes to `main`, non-blocking.
 
 ## The parity tool
 
