@@ -66,7 +66,7 @@ Suggested first batch (§6): 8, 9, 2, 1, and 12.
 - **Subtle.** The owner's bar: short, barely perceptible, never noisy; when in doubt, subtler.
   Each idea says why it stays under that bar and gives starting numbers. The numbers are
   starting points for captures, to be tuned down, not promises.
-- **Reduced effects turns each one off**, and each sits behind an existing switch (`glyph_animation`, `motion`,
+- **Reduced effects turns each one off** (but the still vignette of 4.19), and each sits behind an existing switch (`glyph_animation`, `motion`,
   `particles`, `glow`, `distortion`, `screen_fades`, `flicker`, `weather`). No new settings.
 - **Frozen time is still.** With `--freeze-time` an effect shows one fixed moment, so captures
   and goldens stay reproducible. No new goldens are proposed: each effect is checked by unit
