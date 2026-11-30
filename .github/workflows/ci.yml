@@ -136,14 +136,6 @@ jobs:
         env:
           WGPU_BACKEND: vulkan
         run: cargo xtask smoke
-      # The canary (ascmearc-canary: the game on the engine, no Bevy; #2227) captures two golden
-      # entries with no window, beside the game's captures of them: a report in the log and
-      # pictures in the artifact, never a failure of the job (docs/dev/client.md "The parity tool").
-      - name: The canary captures (report only)
-        continue-on-error: true
-        env:
-          WGPU_BACKEND: vulkan
-        run: cargo xtask parity --canary main-menu start-room
       - name: Golden screenshots
         if: hashFiles('tests/golden/*.png') != ''
         env:
@@ -167,7 +159,7 @@ jobs:
       - name: Install pinned toolchain
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
-      - run: cargo check --package ascmearc --package ascmearc-core --package ascmearc-canary --target wasm32-unknown-unknown --locked
+      - run: cargo check --package ascmearc --package ascmearc-core --target wasm32-unknown-unknown --locked
 
   # The release configuration (the plain build: the `showcase` feature is off by default, so no
   # test world; docs/dev/campaign.md): it builds (the `wasm32 check` job checks it for the web),
@@ -187,7 +179,7 @@ jobs:
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
       - name: Build
-        run: cargo build --locked --package ascmearc --package ascmearc-cli --package ascmearc-canary
+        run: cargo build --locked --package ascmearc --package ascmearc-cli
       # An integration test: one small harness, not the crate's whole test build (#1593).
       - name: release_content
         run: cargo test --locked --package ascmearc-assets --test release_content
@@ -242,9 +234,7 @@ jobs:
   # one command `cargo xtask web-smoke` runs (the script serves the build), without building xtask.
   # Then the engine's web host (#2227; docs/dev/cli.md "The engine's web host"), whatever the
   # game's run did: `cargo xtask engine-web` builds its example, and `xtask/engine-web-smoke.mjs`
-  # drives it as `cargo xtask engine-web-smoke` does. Then the canary's web build (the game on
-  # that host, no Bevy; docs/dev/client.md "The crates and the canary"): `cargo xtask web
-  # --canary` builds it, and the game's own script plays it as it played the Bevy build.
+  # drives it as `cargo xtask engine-web-smoke` does.
   web-smoke:
     name: Web smoke test (headless Chromium)
     needs: web
@@ -298,16 +288,6 @@ jobs:
           mkdir -p target/xtask
           node xtask/engine-web-smoke.mjs "$(command -v google-chrome)" target/engine-web \
             target/xtask/engine-web-smoke.png "$RUNNER_TEMP/engine-web-smoke-profile" 2>&1 | tee target/xtask/engine-web-smoke-output.txt
-          exit "${PIPESTATUS[0]}"
-      - name: Build the canary's web build
-        if: ${{ !cancelled() }}
-        run: cargo xtask web --canary
-      - name: Play the canary's web build
-        if: ${{ !cancelled() }}
-        run: |
-          mkdir -p target/xtask
-          node xtask/web-smoke.mjs "$(command -v google-chrome)" target/canary-web \
-            target/xtask/canary-web-smoke.png "$RUNNER_TEMP/canary-web-smoke-profile" 2>&1 | tee target/xtask/canary-web-smoke-output.txt
           exit "${PIPESTATUS[0]}"
       - uses: actions/upload-artifact@v4
         if: always()

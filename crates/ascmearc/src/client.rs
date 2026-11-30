@@ -1,7 +1,7 @@
 //! The client: the game as its host sees it, one [`Client::frame`] call a frame
 //! (`docs/dev/client.md`, #2227).
 //!
-//! A host (Bevy's, `host.rs` of the package's binary; the engine's, under `ascmearc-canary`)
+//! A host (the engine's, `ascmearc_engine::host`, which the package's binary runs it on)
 //! translates what happened at its window into [`InputEvent`]s, calls [`Client::frame`], and
 //! shows the [`Frame`] it gets back. It knows nothing else of the client.
 //!
@@ -303,7 +303,7 @@ mod tests {
 
     /// The modules that are the Bevy host's, of the crate's sources: the only ones that may name
     /// Bevy. Everything else is the client.
-    const HOST: &[&str] = &["main.rs", "host.rs", "host/"];
+    const HOST: &[&str] = &["bevy.rs", "host.rs", "host/"];
 
     /// Every `.rs` file under `dir`, with its path from the crate's `src/`.
     fn sources(dir: &std::path::Path, from: &str, found: &mut Vec<(String, String)>) {

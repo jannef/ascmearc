@@ -1,7 +1,7 @@
 //! Ctrl+C in a terminal (SIGINT, or Ctrl+C and Ctrl+Break in a Windows console) as a request
 //! to close: the client saves and answers with `Frame::quit`, as for the window's close button.
 //!
-//! Bevy's own `TerminalCtrlCHandlerPlugin` is off (`main.rs`): it writes `AppExit` itself, which
+//! Bevy's own `TerminalCtrlCHandlerPlugin` is off (`bevy.rs`): it writes `AppExit` itself, which
 //! would end the process without the client's last frame. This handler only raises a flag, which
 //! [`super::collect`] turns into [`InputEvent::CloseRequested`](crate::frontend::InputEvent).
 //! It still calls Bevy's `gracefully_exit`, for the two things that does without the plugin's

@@ -334,8 +334,8 @@ const GLOW_BUDGET: f64 = 0.2;
 
 /// Frame-time measurement: runs the release game offscreen with `--capture-after-frames` N and
 /// M, and divides the wall-clock difference by M - N, which cancels startup and capture cost.
-/// `ASCMEARC_UNPACED=1` removes the game's 60 Hz capture-mode pacing, so this measures CPU + GPU
-/// throughput per frame (offscreen render, no presentation).
+/// A capture has no window and waits for no display (the engine's `run_headless` is unpaced),
+/// so this measures CPU + GPU throughput per frame (offscreen render, no presentation).
 pub fn frames(window: &str) -> Result<(), String> {
     use crate::{target_dir, workspace_root};
     use std::process::Command;
@@ -412,7 +412,6 @@ pub fn frames(window: &str) -> Result<(), String> {
                 let start = Instant::now();
                 let status = Command::new(&exe)
                     .current_dir(&root)
-                    .env("ASCMEARC_UNPACED", "1")
                     .args(args)
                     .args(["--window", window, "--scale", "1"])
                     .args(["--capture-after-frames", &frames.to_string(), "--capture"])

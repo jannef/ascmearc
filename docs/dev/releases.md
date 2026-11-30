@@ -41,33 +41,27 @@ non-blocking for now (`continue-on-error`, not a required check; never on PRs) a
 screenshot, the browser's log, and the script's output as the artifact `web-smoke`. The same
 job then builds and drives the engine's web host (`cargo xtask engine-web`, then
 `xtask/engine-web-smoke.mjs`; docs/dev/cli.md), whether or not the game's run passed, and
-uploads its files in the same artifact; and last the canary's web build (`cargo xtask web --canary`, then
-the same `xtask/web-smoke.mjs` on `target/canary-web`), likewise. There is no command line on the web, so `cli.rs` uses the defaults.
+uploads its files in the same artifact. There is no command line on the web, so `cli.rs` uses the defaults.
 
-**The canary's web build** (`cargo xtask web --canary`, #2227): the same game with no Bevy, on
-the engine's web host, built by the same code with the same profile, font subset, `wasm-opt`,
-checks, and page into `target/canary-web/` (docs/dev/client.md "The crates and the canary",
-with its sizes: 18.1 MB, 5.8 MB gzipped, against the Bevy build's 31.0 MB and 9.6 MB). `cargo xtask
-web-smoke --canary` plays it. It is not published: Pages and the releases carry the Bevy
-build until the switch.
+**The web build is the engine's** since the switch (#2227): the client on the engine's web
+host, with no Bevy (docs/dev/client.md "The crates and the old host", with its sizes: 18.1 MB,
+5.8 MB gzipped, against the Bevy build's 31.0 MB and 9.6 MB). Pages and the releases carry it
+from the first release after the switch.
 
 **GitHub Pages** (https://ascmearc.com/): the `web` job of the `Release` workflow also
 uploads `target/web` plus `LICENSE` as the Pages artifact, and the `pages` job (`environment:
 github-pages`) deploys it on every `v*` tag; a manual run deploys only with the `publish_pages`
 input ticked. The page is `web/index.html` (inline, no external requests, relative asset paths so
-it works under any path), and states the version it is for (header, tab title, loading message, footer); every `v*` tag redeploys it, so it always names the latest release: top bar with links, the canvas in `#stage` (Bevy's
-`fit_canvas_to_parent` sizes it to that container), fullscreen on `#stage`, a hint footer.
+it works under any path), and states the version it is for (header, tab title, loading message, footer); every `v*` tag redeploys it, so it always names the latest release: top bar with links, the canvas in `#stage` (the page's CSS sizes it to that container, and the engine's web host draws at the size it is given), fullscreen on `#stage`, a hint footer.
 `cargo xtask web` replaces `@VERSION@` in the page with the workspace version (as
-`release/Info.plist.in` does in the macOS bundle). Keep the canvas id `#ascmearc-canvas` (the window
-plugin selects it).
+`release/Info.plist.in` does in the macOS bundle). Keep the canvas id `ascmearc-canvas` (the page's
+start names it, `crates/ascmearc/src/page.rs`).
 
 **Logs and crash reports** (desktop only): each run writes `ascmearc-<UTC>.log` (last 5 kept) in
 `<data dir>/ascmearc/logs` (macOS `~/Library/Application Support/ascmearc/logs`, Linux
 `~/.local/share/ascmearc/logs`, Windows `%LOCALAPPDATA%\ascmearc\data\logs`). A panic writes
 `crash-<UTC>.txt` (version, OS, backtrace, last log lines; last 10 kept) next to them and prints
 its path. `ASCMEARC_CRASH_TEST=1 cargo run -p ascmearc` triggers a deliberate panic to test this.
-`ascmearc-canary` writes the same files in the same folders (`docs/dev/client.md` "The crates
-and the canary").
 Code: `crates/ascmearc/src/logging.rs` (the files, the crash report); the lines are written with
-`tracing` and put into the file by the host (`crates/ascmearc/src/host/log.rs`, Bevy's
-`LogPlugin` with a file layer; `docs/dev/client.md` "The client's life").
+`tracing` and put into the file by the host (`crates/ascmearc-engine/src/host/log.rs`;
+`docs/dev/client.md` "The client's life").

@@ -1,5 +1,5 @@
 //! What a binary does before its host runs the client, the same for every host (`main.rs`,
-//! the Bevy one; `ascmearc-canary`, the engine's): the commands that print and exit
+//! the engine's; `bevy.rs`, the old Bevy one): the commands that print and exit
 //! ([`file_command`]), then the folders, the log file's name and the crash reports, the
 //! settings, the content, and the run the command line asks for ([`prepare`]), then the client
 //! ([`Prepared::start`]), once the host's log is there to take its lines.
