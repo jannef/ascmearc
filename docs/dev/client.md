@@ -34,8 +34,8 @@ host (Bevy today, the engine later)          client (the game: screens, input, s
   (the resource `host::Presented`).
   Everything the host owns is under `host/`: the camera, the console quads, their material, and
   the atlas textures (`crates/ascmearc/src/host/consoles.rs`), the free-glyph layer
-  (`crates/ascmearc/src/host/free_glyphs.rs`), the circle layer
-  (`crates/ascmearc/src/host/circles.rs`), bloom and the tint overlay
+  (`crates/ascmearc/src/host/free_glyphs.rs`), the glow layer
+  (`crates/ascmearc/src/host/glow.rs`), bloom and the tint overlay
   (`crates/ascmearc/src/host/post.rs`), the offscreen target and the screenshot of `--capture`
   (`crates/ascmearc/src/host/capture.rs`), the log's plugin
   (`crates/ascmearc/src/host/log.rs`), and the shaders beside them
@@ -78,7 +78,7 @@ when something reads it.
   WebGL or WebGPU context, a lost device, a surface made anew with new textures) sends it, and
   the next frame carries every "only when it changed" payload, changed or not: `Client::frame`
   hands a `resend` flag to the steps that pack them (`render::layout` rasterizes the atlas
-  again, since the client keeps no copy; `render::compose`, `circles::compose`, and
+  again, since the client keeps no copy; `render::compose`, `glow::compose`, and
   `free_glyph::compose` send what they hold). The Bevy host never sends it (Bevy does not tell
   an app of a lost device); the engine's host will.
 - **`CloseRequested` is the host asking to end**, and the host ends nothing by itself: the
@@ -112,7 +112,7 @@ before. It has now:
 | `anims` | the console shader's animation table (`GridAnims`), **when it changed**: both console materials' uniform |
 | `map`, `ui` | a `Console` each: the shader parameters (`ConsoleParams`, every frame: they hold the time), and the cells **when they changed** (`Cells`: the four per-cell textures' bytes) |
 | `light` | the map's visual light **when it changed** (`Light`: the light texture's and the flag texture's bytes) |
-| `circles` | the circle layer (`Circles`): the shader parameters every frame (`CircleParams`, with the school colours), and **when they changed** the quads (`CircleVertex`, four a circle: the instance as packed for the shader) and the glowing glyphs' atlas (`GlowAtlas`: `Rgba8Unorm` texels). Drawn twice from the same quads, under the free glyphs and over them (`host/circles.rs`) |
+| `glow` | the glow layer (`Glow`): the shader parameters every frame (`GlowParams`), and **when they changed** the quads (`GlowVertex`, four a glowing glyph: the instance as packed for the shader, its colour with it) and the glowing glyphs' atlas (`GlowAtlas`: `Rgba8Unorm` texels). Drawn twice from the same quads, the halos under the free glyphs and the glints over them (`host/glow.rs`) |
 | `glyphs` | the free-glyph layer (`FreeGlyphs`): the shader parameters every frame (`FreeGlyphParams`), and **when they changed** the quads (`GlyphVertex`, four a glyph) and the sky mask (a `Bitmap`: the cells rain may fall in) (`host/free_glyphs.rs`) |
 | `post.bloom` | bloom and the HDR target on the camera (`host/post.rs::sync_camera`) |
 | `post.tint` | the tint overlay over the map: its clip and colour (`host/post.rs::update_overlay`; the client composes it, `render/post.rs::compose`) |
@@ -124,13 +124,13 @@ crosses: **the frame carries data ready for the GPU, as the shaders take it** (p
 grids, vertex lists, uniform values, bitmaps), in framebuffer pixels and linear colour, so an
 engine needs no font rasteriser, no palette, no content, and no rule of the game to draw it.
 
-**The quad layers** (`crates/ascmearc-engine/src/frontend/quads.rs`). The free glyphs and the circles
+**The quad layers** (`crates/ascmearc-engine/src/frontend/quads.rs`). The free glyphs and the glow
 cross as lists of `#[repr(C)]` vertices, four a quad (corners clockwise from the top left; the
 host makes the indices), as one interleaved buffer an engine can upload as it is; the Bevy host
 splits them into its mesh attributes. An empty list draws nothing (Bevy's mesh may not be empty,
 so its host draws one quad of no size: a host's quirk, not the frame's). The client's producers
-keep what they last sent (`free_glyph::Sent`, the circles' instances) and send the quads again
-only when the glyphs or circles differ.
+keep what they last sent (`free_glyph::Sent`, the glow's instances) and send the quads again
+only when the glyphs or glows differ.
 
 **What changes rarely crosses only when it changed** (`frontend/layers.rs`): those fields are
 `Option`s, and `None` means "as it was". The client knows what changed (a console's `dirty`
@@ -152,14 +152,14 @@ what the host has.
 
 **The glowing glyphs' atlas is split the same way.** The client's half is
 `render/glyph_glow.rs::GlyphGlow` (which glyph is in which slot, the slot's size, what it was
-rasterized for); the texels cross in `Frame::circles` when the atlas is made. It is made when a
+rasterized for); the texels cross in `Frame::glow` when the atlas is made. It is made when a
 map has a cell height to make it for, never at startup: before that it has no texels, and the
 host's texture is one empty texel.
 
 **Shader types stay with the host.** `frontend::ConsoleParams` and `GridAnim` are plain
 `#[repr(C)]` structs of numbers and arrays; the Bevy host converts them into its own
 `ShaderType` structs (`host/consoles.rs`), which lay the uniform out for `console.wesl`; so
-are `FreeGlyphParams` and `CircleParams` (the circle shader's `top`, which tells its two passes
+are `FreeGlyphParams` and `GlowParams` (the glow shader's `top`, which tells its two passes
 apart, is the host's own and not in the frame).
 
 ## The client's life
@@ -181,7 +181,7 @@ frame's presses); then the warnings found before there was a log are logged
 1. the input is taken (keys, the surface, `SurfaceLost`, `CloseRequested`) and visual time
    advances;
 2. the frame begins (`render::begin_frame`): the layers that are pushed anew every frame (the
-   free glyphs, the circles) are emptied, the effect switches are made what the settings
+   free glyphs, the glows) are emptied, the effect switches are made what the settings
    ask for now (`--reduced-effects` forces them off), and the client's queues are emptied;
 3. `render::layout`, once the surface is known;
 4. the input (the systems of `ClientInput`): the keys are routed to the screens or to play, and
@@ -193,7 +193,7 @@ frame's presses); then the warnings found before there was a log are logged
    quit, the dev snapshots), the autosave writes if it is due (`Saving::autosave`), and on the
    web the run is parked for the page's listeners (`Saving::park`);
 6. the presentation (the systems of `ClientFrame`) reads the result, and the layers are packed
-   (`render::compose`, `circles::compose`, `free_glyph::compose`);
+   (`render::compose`, `glow::compose`, `free_glyph::compose`);
 7. the frame ends: if it is the last one (the player quit, or `CloseRequested`), the run is
    saved unless the quit command saved it (`Saving::on_quit`; on the web the page is then
    reloaded, since a page whose host ended would stand frozen), and a change in the settings
@@ -249,7 +249,7 @@ Some systems are in neither schedule: `Client::new` and `Client::frame` call the
 as the methods they will become (Bevy's `run_system_cached`, which keeps their `Local`s between
 frames). The start's three (the screens, `--fire`/`--look`, `--keys`); `render::layout` before
 the input, with the surface as its input; and after the presentation the three that pack the
-frame's layers: `render::compose` (the consoles, the atlas, the light), `circles::compose`, and
+frame's layers: `render::compose` (the consoles, the atlas, the light), `glow::compose`, and
 `free_glyph::compose`.
 
 **What has moved is a field of `Client`**: the capture's frame count, the surface, and
@@ -382,9 +382,10 @@ and CI green.
    nothing before the first `Resized`. Where it left the plan as first written: the vertices
    cross interleaved, one `#[repr(C)]` struct a vertex, not as the Bevy mesh's separate
    attribute lists (an engine uploads them as they are); the school colours are part of the
-   circle shader's parameters, not a field of their own; the sky mask of the rain crosses too
-   (the free-glyph shader reads it); and an empty layer is an empty list, the one invisible quad
-   being Bevy's need.
+   circle shader's parameters, not a field of their own (since #2240, which cut the rings and
+   left the circle layer the glow layer, each glow's colour rides in its vertices); the sky
+   mask of the rain crosses too (the free-glyph shader reads it); and an empty layer is an
+   empty list, the one invisible quad being Bevy's need.
 4. **The frame's edges** (done; "The client's life"). What ran outside `Client::frame` is
    a step of it or of `Client::new`: the startup systems, the effect switches, the buffers'
    clears, `settings::persist`, and the save on exit (`InputEvent::CloseRequested`, answered by
@@ -476,13 +477,13 @@ What the later steps must deal with, found while doing the first:
   atlas, the table, and the cells when they changed (the first size, a new scale) and only the
   parameters when nothing did; after `SurfaceLost` the next frame carries every payload again,
   the same bytes, and the one after it none.
-- `render/free_glyph.rs`, `render/circles.rs`: the quads' vertices; each layer's payloads cross
+- `render/free_glyph.rs`, `render/glow.rs`: the quads' vertices; each layer's payloads cross
   when they changed, again when asked, and again when the atlas was rebuilt, though its cells
   are as large as before (#2237); the glow atlas is made only once there is a cell height.
 - `host.rs`: keys keep their names across the seam; a press crosses with its text; the surface
   is the capture's or the window's; the camera sleeps until the first `Resized` is sent; a
   window asked to close is a `CloseRequested`.
-- `host/free_glyphs.rs`, `host/circles.rs`: the frame's vertices as Bevy meshes (four vertices
+- `host/free_glyphs.rs`, `host/glow.rs`: the frame's vertices as Bevy meshes (four vertices
   and two triangles a quad; an empty layer is one quad of no size).
 - The screens' text snapshots and tests (`docs/dev/screens.md`) write their presses into
   `input::FrameInput` and hold modifiers in `input::Held`.

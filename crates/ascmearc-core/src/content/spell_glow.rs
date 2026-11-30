@@ -42,12 +42,6 @@ impl SpellGlow {
         self.by_status.get(&status).map(|&i| &self.rows[i])
     }
 
-    /// The position of `status`'s row in [`SpellGlow::rows`], if it glows: a number of its own,
-    /// which tells one effect from another.
-    pub fn index(&self, status: StatusId) -> Option<usize> {
-        self.by_status.get(&status).copied()
-    }
-
     /// Every glowing status, in file order.
     pub fn rows(&self) -> &[GlowingStatus] {
         &self.rows

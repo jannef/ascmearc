@@ -21,8 +21,8 @@ pub use layers::{
     Atlas, Bitmap, Cells, Console, ConsoleParams, GRID_ANIMS, GridAnim, GridAnims, Light,
 };
 pub use quads::{
-    CircleParams, CircleVertex, Circles, FreeGlyphParams, FreeGlyphs, GLYPH_CRISP, GLYPH_SKY,
-    GlowAtlas, GlyphVertex, NO_GLYPH,
+    FreeGlyphParams, FreeGlyphs, GLYPH_CRISP, GLYPH_SKY, Glow, GlowAtlas, GlowParams, GlowVertex,
+    GlyphVertex, NO_GLYPH,
 };
 
 #[cfg(test)]

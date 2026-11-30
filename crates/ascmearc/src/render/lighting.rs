@@ -15,7 +15,7 @@
 //! - `light` (`Rgba32Float`): red, green, and blue light (1.0 = fully lit, more = overbright)
 //!   and color saturation;
 //! - `light_flags` (`Rgba8Uint`): [`LIT`] on visible cells, [`OPAQUE`] on walls, and
-//!   [`OCCUPIED`] on cells with a glyph of their own (red, [`cell_flags`]; the circle renderer's
+//!   [`OCCUPIED`] on cells with a glyph of their own (red, [`cell_flags`]; the glow layer's
 //!   shader reads it too), and the intensity gain (green, see [`gain_byte`]).
 //!
 //! Transient lights ([`Transients`], visual only too) add light that is in no snapshot: a burning
@@ -72,7 +72,7 @@ pub const LIT: u8 = 1;
 pub const OPAQUE: u8 = 2;
 /// Cell flag: a visible cell drawn with a glyph of its own over the floor: a creature, an object
 /// or a chest, a known trap, or terrain that stands in the way (a wall torch). Lighting ignores
-/// it; spell circles fade over it (`circles.wesl`), so their lines never cross another glyph.
+/// it; a glow's halo fades over it (`glow.wesl`), so it never lies over another glyph.
 pub const OCCUPIED: u8 = 4;
 
 /// The flags of level cell `p` as the player perceives it: [`LIT`] if visible, with [`OPAQUE`]
@@ -1109,7 +1109,7 @@ mod tests {
         assert_eq!(light.sample(Vec2::new(5.5, 10.5)), None);
     }
 
-    // The per-cell mask the circle renderer's shader reads (#786): visible, opaque, occupied.
+    // The per-cell mask the glow layer's shader reads (#786): visible, opaque, occupied.
     #[test]
     fn cells_are_flagged_visible_opaque_and_occupied() {
         let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
