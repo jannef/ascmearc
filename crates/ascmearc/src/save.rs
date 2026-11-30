@@ -281,6 +281,7 @@ impl Plugin for SavePlugin {
         let store = SaveStore::from_args(app.world().resource::<Args>());
         app.insert_resource(store)
             .init_resource::<QuitSaved>()
+            .init_resource::<crate::client::HostRequests>()
             .add_message::<SaveCommand>()
             .add_systems(
                 crate::client::ClientFrame,

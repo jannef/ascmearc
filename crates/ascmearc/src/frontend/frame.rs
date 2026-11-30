@@ -9,9 +9,6 @@ use std::path::PathBuf;
 /// One frame of the client, for the host to present.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Frame {
-    /// Visual time in seconds: what animation runs on. `--freeze-time` pins it; gameplay never
-    /// reads it.
-    pub time: f32,
     /// The post-processing over the layers.
     pub post: Post,
     /// The client is done: the host closes the window and ends the process. The client has

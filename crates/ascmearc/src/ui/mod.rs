@@ -167,6 +167,7 @@ impl Plugin for UiPlugin {
             .init_resource::<Spells>()
             .init_resource::<DevOverlays>()
             .init_resource::<ScreenStack>()
+            .init_resource::<crate::client::HostRequests>()
             .add_message::<MenuChoice>()
             .init_resource::<effects::Bursts>()
             .init_resource::<sounds::SoundMarkers>()

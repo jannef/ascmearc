@@ -72,7 +72,6 @@ impl Client {
         let mut tints = legacy.resource_mut::<ScreenTints>();
         let tint = post::compose(&mut tints, effects.screen_fades, clip, time);
         Frame {
-            time,
             post: crate::frontend::Post {
                 bloom: effects.glow,
                 tint,
@@ -128,7 +127,7 @@ mod tests {
         let mut client = Client::default();
         let down = key(KeyCode::ControlLeft, ButtonState::Pressed);
         let frame = client.frame(&mut world, std::slice::from_ref(&down), 0.25);
-        assert_eq!(frame.time, 0.25);
+        assert_eq!(world.resource::<VisualTime>().seconds, 0.25);
         assert!(!frame.quit && frame.capture.is_none() && frame.post.tint.is_none());
         // No system read the press here: it waits for the router, and Ctrl is held.
         assert_eq!(world.resource::<FrameInput>().0.len(), 1);
@@ -138,7 +137,7 @@ mod tests {
         world.resource_mut::<HostRequests>().quit = true;
         let frame = client.frame(&mut world, &[down, InputEvent::FocusLost], 0.25);
         assert_eq!(Mods::held(world.resource::<Held>()), Mods::NONE);
-        assert!(frame.quit && frame.time == 0.5);
+        assert!(frame.quit && world.resource::<VisualTime>().seconds == 0.5);
         assert!(!client.frame(&mut world, &[], 0.0).quit, "asked once");
     }
 
@@ -149,7 +148,8 @@ mod tests {
             seconds: 1.0,
             frozen: true,
         });
-        assert_eq!(Client::default().frame(&mut world, &[], 0.5).time, 1.0);
+        Client::default().frame(&mut world, &[], 0.5);
+        assert_eq!(world.resource::<VisualTime>().seconds, 1.0);
     }
 
     #[test]

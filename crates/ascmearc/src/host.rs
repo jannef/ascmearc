@@ -10,7 +10,7 @@
 //! client's resources (`docs/dev/client.md`, "The plan").
 
 use crate::cli::Args;
-use crate::client::{Client, HostRequests};
+use crate::client::Client;
 use crate::frontend::input::key_codes;
 use crate::frontend::{ButtonState, Frame, InputEvent, Key, KeyCode, KeyInput};
 use bevy::input::keyboard as bevy_keys;
@@ -37,7 +37,6 @@ impl Plugin for HostPlugin {
     fn build(&self, app: &mut App) {
         let client = Client::new(app.world().resource::<Args>());
         app.insert_resource(Hosted(client))
-            .init_resource::<HostRequests>()
             .init_resource::<Pending>()
             .init_resource::<Presented>()
             .add_systems(Update, (collect, drive).chain());

@@ -21,8 +21,10 @@ host (Bevy today, the engine later)          client (the game: screens, input, s
   stack, the settings, the input mode, the saves) with no Bevy in it.
 - **The seam** (`crates/ascmearc/src/frontend/`) is the two types that cross:
   `frontend::InputEvent` (what happened at the window) and `frontend::Frame` (what to show and
-  do). The module names nothing but `std`: no Bevy, no `ascmearc-core`, nothing else of this
-  crate. A test in `frontend/mod.rs` reads its sources and fails on such a name.
+  do). The module names nothing but `std` and itself: no Bevy, no `ascmearc-core`, no other
+  crate, nothing else of this crate. A test in `frontend/mod.rs` reads its sources and lets
+  every path start only at `std`, `core`, `self`, `super` inside the module, its submodules, or
+  its own macros.
 - **The host** (`crates/ascmearc/src/host.rs`, Bevy's) does three things a frame: `collect`
   translates Bevy's keyboard messages into `InputEvent`s, `drive` calls `Client::frame`, and the
   present systems show the `Frame` (the resource `host::Presented`).
@@ -62,7 +64,6 @@ before. It has now:
 
 | Field | What the host does with it |
 |---|---|
-| `time` | visual time in seconds (animation only; `--freeze-time` pins it) |
 | `post.bloom` | bloom and the HDR target on the camera (`render/post.rs::sync_camera`) |
 | `post.tint` | the tint overlay over the map: its clip and colour (`render/post.rs::update_overlay`; the client composes it, `post::compose`) |
 | `quit` | ends the process (`host.rs::drive` writes `AppExit`); the client's systems ask through `client::HostRequests` |
@@ -101,7 +102,7 @@ and CI green.
 
 1. **The seam, input, and the host's shape** (this step; #2227). `frontend/`, `Client`,
    `host.rs`; every client system that ran in `Update` runs in `ClientFrame` under
-   `Client::frame`; the client reads `InputEvent`s; the frame carries time, post, quit, and
+   `Client::frame`; the client reads `InputEvent`s; the frame carries post, quit, and
    capture.
 2. **The consoles, the atlas, and the light through the frame.** `GlyphAtlas` splits into the
    client's half (metrics, glyph slots, the bitmaps as bytes) and the host's (the textures); the
@@ -155,9 +156,9 @@ What the later steps must deal with, found while doing the first:
 
 ## Tests
 
-- `frontend/mod.rs`: the seam names nothing but `std`.
-- `client.rs`: a frame takes its input and time and gives each request once; frozen time
-  stands still; the capture is asked for once, in its frame.
+- `frontend/mod.rs`: the seam names nothing but `std` and itself (an allow list of path roots).
+- `client.rs`: a frame takes its input, advances visual time, and gives each request once;
+  frozen time stands still; the capture is asked for once, in its frame.
 - `host.rs`: keys keep their names across the seam; a press crosses with its text.
 - The screens' text snapshots and tests (`docs/dev/screens.md`) write their presses into
   `input::FrameInput` and hold modifiers in `input::Held`.
