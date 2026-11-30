@@ -32,13 +32,23 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
 - **Release configuration**, `cargo build -p ascmearc -p ascmearc-cli`: the plain build, no
   `showcase` feature, the test world left out, as in a release; `cargo test -p ascmearc-assets
   --test release_content` checks it; CI's `release-config` job; docs/dev/campaign.md.
-- **Web smoke test**, `cargo xtask web-smoke [--lang CODE] <chrome>`: serves `target/web`, drives headless
-  Chromium through menu → New run (skipped: the web build lists one scenario, the Ascmearc's
-  start, so it opens on the race) → race, the stars, gender, class, faith (preselected) → talents
-  (Random) → name (empty: a random one) → summary → the story (opened once as the run begins;
-  Enter) → the run on Beorggeat, checks the new character's save `ascmearc/saves/<id>.sav`, waits
-  five turns, reloads, Continue, and checks the run resumed at turn 5; writes
-  `target/xtask/web-smoke.png`; fails on logged errors; not run in CI. `--lang fi` (before the
+- **Web smoke test**, `cargo xtask web-smoke [--lang CODE] <chrome>`: serves `target/web` (the script itself, `node:http`), drives headless
+  Chromium through character creation by its signals, not a count of keys (#2234): Enter (every
+  step's choice is preselected; the talents Random, the name empty: a random one) until the new
+  character's save `ascmearc/saves/<id>.sav` appears in localStorage (written as the run starts),
+  so a new creation step does not break it. Then the story is up (opened once as the run
+  begins): `s` (Wait/search) until a turn passes, Enter while none does; the script sees a turn
+  pass by faking the page hidden (`document.hidden` true for one `visibilitychange` event: the
+  page's own save-on-hide listener, `storage.rs`, writes the run's latest turn) before and after
+  the key and comparing the save (a synthetic `pagehide` would not do: winit takes it as the page
+  unloading and stops the game). Each walk fails with a
+  message after a bounded number of tries. Then four more turns (turn 5), a reload, Continue,
+  and a check that the run resumed at turn 5 (the game's log line `resumed <id> at turn 5`);
+  then Quit from the pause menu, which reloads the page, and Continue again. Writes
+  `target/xtask/web-smoke.png` and the browser's console log `target/xtask/web-smoke.log`; fails
+  on logged errors. Chromium's GPU: ANGLE on Metal on macOS, SwiftShader (software Vulkan)
+  elsewhere. CI's `web-smoke` job runs the script on pushes to `main`, after the web build and
+  on its artifact (docs/dev/releases.md). `--lang fi` (before the
   browser) writes `language = "fi"` to the browser's settings first and reloads, so the same run
   is shown in Finnish: read the screenshot for English left over and for letters drawn as `?`
   (the web build's font is the subset, docs/dev/rendering.md "The font").
