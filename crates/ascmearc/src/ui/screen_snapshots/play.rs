@@ -2,6 +2,7 @@
 //! stops, overworld encounters, and the message line after long work.
 
 use super::*;
+use crate::client::watch::Tracked;
 
 /// Look mode with a wizard's Knowledge (#1030): the skeleton below it says what it resists on the
 /// hint's row, in words; the rotting drake above it says nothing more.
@@ -93,7 +94,7 @@ fn the_run_prefix_runs_as_alt_does() {
         let mut app = start(&case, content.clone());
         press_keys(&mut app, keys);
         assert_eq!(*app.world().resource::<InputMode>(), InputMode::Normal);
-        let game = app.world().resource::<Game>();
+        let game = app.world().resource::<Tracked<Game>>();
         (game.world.player_pos(), game.world.time())
     };
     let still = after("");
@@ -112,7 +113,7 @@ fn the_run_prefix_then_a_stairs_key_runs_to_the_stairs() {
     let content = Arc::new(ascmearc_assets::content().expect("content"));
     let case = Case { run: true, ..BASE };
     let state = |app: &App| {
-        let game = app.world().resource::<Game>();
+        let game = app.world().resource::<Tracked<Game>>();
         let log: Vec<String> = game
             .world
             .messages()
@@ -126,7 +127,7 @@ fn the_run_prefix_then_a_stairs_key_runs_to_the_stairs() {
         press_keys(&mut app, keys);
         assert_eq!(*app.world().resource::<InputMode>(), InputMode::Normal);
         let mut core = start(&case, content.clone());
-        let mut game = core.world_mut().resource_mut::<Game>();
+        let mut game = core.world_mut().resource_mut::<Tracked<Game>>();
         game.world.apply(&ascmearc_core::Action::RunToStairs(way));
         assert_eq!(state(&app), state(&core), "{keys}");
     }
@@ -237,7 +238,7 @@ fn diving_into_deep_water_as_text() {
 
 /// Where the player stands and how many actions were applied.
 fn walked(app: &App) -> (Pos, u64) {
-    let game = app.world().resource::<Game>();
+    let game = app.world().resource::<Tracked<Game>>();
     (game.world.player_pos(), game.applied)
 }
 
@@ -302,13 +303,17 @@ fn staying_takes_no_time_and_going_on_is_the_step() {
         for stay in ["Esc", "n", "Enter"] {
             let mut app = road_app(nutrition);
             let before = walked(&app);
-            let time = app.world().resource::<Game>().world.time();
+            let time = app.world().resource::<Tracked<Game>>().world.time();
             press_keys(&mut app, "Right");
             assert!(!app.world().resource::<ScreenStack>().is_empty(), "it asks");
             press_keys(&mut app, stay);
             assert!(app.world().resource::<ScreenStack>().is_empty());
             assert_eq!(walked(&app), before, "{stay}");
-            assert_eq!(app.world().resource::<Game>().world.time(), time, "{stay}");
+            assert_eq!(
+                app.world().resource::<Tracked<Game>>().world.time(),
+                time,
+                "{stay}"
+            );
         }
         let mut app = road_app(nutrition);
         let before = walked(&app);
@@ -439,7 +444,7 @@ fn an_encounter_row_answers_it() {
     assert!(app.world().resource::<ScreenStack>().asks_required());
     press_keys(&mut app, "Down Enter");
     assert!(!app.world().resource::<ScreenStack>().asks_required());
-    let game = app.world().resource::<Game>();
+    let game = app.world().resource::<Tracked<Game>>();
     assert!(game.world.perception().encounter().is_none());
     // Osric's companion steps out of the retinue after the answer's own line.
     assert!(
@@ -481,7 +486,7 @@ fn a_long_craft_amid_chatter_asks_for_no_more() {
     };
     let app = start(&case, content.clone());
     assert_eq!(*app.world().resource::<InputMode>(), InputMode::Normal);
-    let game = app.world().resource::<Game>();
+    let game = app.world().resource::<Tracked<Game>>();
     let texts = game.unread();
     let chatter = game.unread().iter().filter(|m| m.passing).count();
     assert!(chatter >= 3, "chatter during the work: {texts:?}");

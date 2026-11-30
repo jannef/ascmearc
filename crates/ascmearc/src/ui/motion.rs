@@ -8,6 +8,7 @@
 //! `motion` effect off or frozen visual time (`--freeze-time`), all motion is instant (no lunges).
 
 use super::{camera_origin, map_area};
+use crate::client::watch::{Seen, Tracked};
 use crate::game::Game;
 use crate::render::console::Console;
 use crate::render::{ConsoleLayout, Effects, VisualTime};
@@ -275,18 +276,20 @@ pub fn camera_split(camera: Vec2, cell: Vec2) -> (IVec2, Vec2) {
 
 /// Starts motion for a new turn, completes it on new input, and keeps the camera on target.
 pub(super) fn track(
-    game: Res<Game>,
+    game: Res<Tracked<Game>>,
     console: Res<Console>,
     layout: Res<ConsoleLayout>,
     visual: Res<VisualTime>,
     effects: Res<Effects>,
     mut motion: ResMut<Motion>,
+    mut watch: Local<Seen>,
 ) {
+    let run_changed = watch.changed(game.revision());
     let now = visual.seconds;
     let animate = effects.motion && !visual.frozen;
     let view = game.world.perception();
     let mut snap = !animate || layout.is_changed();
-    if game.is_changed() {
+    if run_changed {
         // New input (or anything else that changed the game) completes running motion.
         motion.complete();
         let turn = game.world.turn();

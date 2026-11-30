@@ -60,16 +60,13 @@ pub struct Presented(pub Frame);
 pub struct HostPlugin;
 
 impl Plugin for HostPlugin {
-    /// Added after the client's own plugins (`main.rs`): the client starts here, on the state
-    /// they set up.
+    /// Added after the client's own plugins and after the client was started on the state
+    /// they set up (`main.rs`, which gives it as [`Hosted`]).
     fn build(&self, app: &mut App) {
-        let args = app.world().resource::<Args>().clone();
-        let client = Client::new(&args, app.world_mut());
         let interrupt = Interrupt::default();
         #[cfg(not(target_arch = "wasm32"))]
         interrupt.install();
-        app.insert_resource(Hosted(client))
-            .insert_resource(interrupt)
+        app.insert_resource(interrupt)
             .init_resource::<Pending>()
             .init_resource::<Presented>()
             .add_plugins((

@@ -16,6 +16,8 @@
 
 use super::*;
 use crate::cli::Args;
+use crate::client::queue::Queue;
+use crate::client::watch::Tracked;
 use crate::frontend::ButtonState;
 use crate::frontend::{Key, KeyCode, KeyInput};
 use crate::game::{GameContent, PlayerAction};
@@ -252,10 +254,10 @@ fn redact(text: String) -> String {
 /// seed; #1666): as drawn, a debug build's, always.
 fn status_bar(app: &App, dev: bool) -> Option<String> {
     let world = app.world();
-    let game = world.get_resource::<Game>()?;
+    let game = world.get_resource::<Tracked<Game>>()?;
     let console = world.resource::<Console>();
-    let settings = world.resource::<Settings>();
-    let hint = controls_hint(world.resource::<Bindings>());
+    let settings = world.resource::<Tracked<Settings>>();
+    let hint = controls_hint(world.resource::<Tracked<Bindings>>());
     let mut bar = Console::default();
     bar.resize(console.cols(), console.rows());
     let y = console.rows() as i32 - 1;
@@ -327,18 +329,18 @@ pub(super) fn start(case: &Case, content: Arc<Content>) -> App {
     let mut app = App::new();
     app.init_resource::<crate::input::FrameInput>()
         .init_resource::<crate::client::HostRequests>()
-        .add_message::<PlayerAction>()
-        .add_message::<SaveCommand>()
-        .add_message::<MenuChoice>()
+        .init_resource::<Queue<PlayerAction>>()
+        .init_resource::<Queue<SaveCommand>>()
+        .init_resource::<Queue<MenuChoice>>()
         .insert_resource(SaveStore::from_args(&args))
         .insert_resource(args)
-        .insert_resource(GameContent(content))
+        .insert_resource(Tracked::new(GameContent(content)))
         .insert_resource(console)
         .init_resource::<ScreenStack>()
-        .init_resource::<Settings>()
+        .init_resource::<Tracked<Settings>>()
         .init_resource::<crate::settings::SettingsStore>()
         .insert_resource(graveyard(case))
-        .init_resource::<Bindings>()
+        .init_resource::<Tracked<Bindings>>()
         .init_resource::<InputMode>()
         .init_resource::<LastTarget>()
         .init_resource::<crate::input::Held>()
@@ -349,10 +351,11 @@ pub(super) fn start(case: &Case, content: Arc<Content>) -> App {
         .add_systems(
             Update,
             (
+                crate::client::bridge::new_frame,
                 route_keys,
                 screens::apply_choice,
                 crate::mods::apply,
-                apply_actions.run_if(resource_exists::<Game>),
+                apply_actions.run_if(resource_exists::<Tracked<Game>>),
                 (
                     screens::refresh,
                     screens::on_run_start,
@@ -365,13 +368,13 @@ pub(super) fn start(case: &Case, content: Arc<Content>) -> App {
                     more::wait,
                 )
                     .chain()
-                    .run_if(resource_exists::<Game>),
+                    .run_if(resource_exists::<Tracked<Game>>),
                 draw,
             )
                 .chain(),
         );
     if let Some(game) = game {
-        app.insert_resource(game);
+        app.insert_resource(Tracked::new(game));
     }
     // On this thread, so the UI text is in the language the test shows it in (`languages.rs`).
     let on_this_thread = |schedule: &mut Schedule| {
@@ -444,7 +447,7 @@ fn hold(app: &mut App, mods: Mods) {
 }
 
 /// Applies the actions input asked for, as the game plugin does.
-fn apply_actions(mut actions: MessageReader<PlayerAction>, mut game: ResMut<Game>) {
+fn apply_actions(actions: Res<Queue<PlayerAction>>, mut game: ResMut<Tracked<Game>>) {
     crate::game::apply_queued(actions.read(), &mut game);
 }
 

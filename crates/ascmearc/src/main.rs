@@ -174,25 +174,21 @@ fn main() -> AppExit {
     // The UI's words come from the content too (`ui/text.rs`), in the language chosen.
     ui::text::use_content(content.clone());
     ui::text::use_language(&settings.language);
-    app.insert_resource(args)
-        .insert_resource(game::GameContent(content))
+    app.insert_resource(args.clone())
         .insert_resource(ui::StartupNotice(notice))
         .insert_resource(graveyard)
-        .insert_resource(settings)
-        .insert_resource(settings_store)
-        .insert_resource(bindings);
-    if let Some(game) = game {
-        app.insert_resource(game);
-    }
-    // The host last: it starts the client (`Client::new`), whose state the others have set up.
-    app.add_plugins((
-        game::GamePlugin,
-        input::InputPlugin,
-        render::RenderPlugin,
-        save::SavePlugin,
-        settings::SettingsPlugin,
-        ui::UiPlugin,
-        host::HostPlugin,
-    ))
-    .run()
+        // What of the client is still resources and systems.
+        .add_plugins((input::InputPlugin, render::RenderPlugin, ui::UiPlugin));
+    // The client starts on the state those set up, and the host last, to run it.
+    let start = client::Start {
+        content,
+        settings_store,
+        settings,
+        bindings,
+        run: game,
+    };
+    let client = client::Client::new(&args, start, app.world_mut());
+    app.insert_resource(host::Hosted(client))
+        .add_plugins(host::HostPlugin)
+        .run()
 }

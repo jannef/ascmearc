@@ -21,6 +21,7 @@
 //! contributions by [`SourceShadows::keep`]. Creatures sliding between cells cast their shadow
 //! from the cell they move to.
 
+use crate::client::watch::{Seen, Tracked};
 use crate::game::Game;
 use ascmearc_core::Pos;
 use ascmearc_core::fov::compute_fov;
@@ -230,8 +231,9 @@ fn sky_shade(
 
 /// Recomputes the shadows when the perception snapshot may have changed: after a turn, a level
 /// change, or a new or loaded game.
-pub fn update(game: Res<Game>, mut shadows: ResMut<Shadows>) {
-    if game.is_changed() {
+pub fn update(game: Res<Tracked<Game>>, mut shadows: ResMut<Shadows>, mut watch: Local<Seen>) {
+    let run_changed = watch.changed(game.revision());
+    if run_changed {
         shadows.set_if_neq(Shadows::compute(&game.world.perception()));
     }
 }

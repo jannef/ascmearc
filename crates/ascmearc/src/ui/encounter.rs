@@ -9,6 +9,7 @@
 use super::dialog_screen::Dialog;
 use super::screens::Screens;
 use super::text::{UiText, encounter as T, ui, ui_with};
+use crate::client::watch::{Seen, Tracked};
 use crate::game::Game;
 use ascmearc_core::action::Action;
 use ascmearc_core::content::Content;
@@ -51,8 +52,9 @@ fn label(outcome: Outcome, choice: Choice) -> UiText {
 /// Opens the dialog when an encounter is pending and it is not open yet; the death screen wins.
 /// It runs before the level-up screen opens, so a level's picks (which the world asks first)
 /// show over it.
-pub(super) fn on_encounter(game: Res<Game>, mut screens: Screens) {
-    if !game.is_changed() || game.world.death().is_some() || screens.stack.shows_death() {
+pub(super) fn on_encounter(game: Res<Tracked<Game>>, mut screens: Screens, mut watch: Local<Seen>) {
+    let run_changed = watch.changed(game.revision());
+    if !run_changed || game.world.death().is_some() || screens.stack.shows_death() {
         return;
     }
     if screens.stack.asks_required() {

@@ -9,6 +9,7 @@
 //! sounds arrive: a ring grows out of it and fades within a second. With frozen visual time the
 //! ripple shows a fixed early moment, so captures are reproducible.
 
+use crate::client::watch::{Seen, Tracked};
 use crate::game::Game;
 use crate::render::free_glyph::{FreeGlyph, FreeGlyphs};
 use crate::render::grid::MapGrid;
@@ -59,8 +60,14 @@ fn ripple(age: f32) -> Option<(f32, f32)> {
 }
 
 /// Notes when a new turn's sounds arrive.
-pub(super) fn track(game: Res<Game>, visual: Res<VisualTime>, mut markers: ResMut<SoundMarkers>) {
-    if !game.is_changed() {
+pub(super) fn track(
+    game: Res<Tracked<Game>>,
+    visual: Res<VisualTime>,
+    mut markers: ResMut<SoundMarkers>,
+    mut watch: Local<Seen>,
+) {
+    let run_changed = watch.changed(game.revision());
+    if !run_changed {
         return;
     }
     let turn = game.world.turn();
@@ -71,11 +78,11 @@ pub(super) fn track(game: Res<Game>, visual: Res<VisualTime>, mut markers: ResMu
 
 /// Puts this frame's sound markers on the free-glyph layer (above particles, below creatures).
 pub(super) fn emit(
-    game: Res<Game>,
+    game: Res<Tracked<Game>>,
     grid: Res<MapGrid>,
     visual: Res<VisualTime>,
     effects: Res<Effects>,
-    settings: Res<Settings>,
+    settings: Res<Tracked<Settings>>,
     markers: Res<SoundMarkers>,
     mut free: ResMut<FreeGlyphs>,
 ) {

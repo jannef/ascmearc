@@ -44,6 +44,7 @@ pub(crate) fn wesl_const(src: &str, name: &str) -> f32 {
 }
 
 use crate::cli::Args;
+use crate::client::watch::{Seen, Tracked};
 use crate::frontend;
 use crate::game::GameContent;
 use crate::settings::{Palette, Role, Settings};
@@ -112,9 +113,8 @@ pub struct ConsoleLayout {
 /// The client's start (`Client::new`): the font, the effect switches, and the visual clock.
 /// The atlas and the animation table start empty: the first [`layout`] builds them, when the
 /// surface's scale is known.
-pub(crate) fn start(legacy: &mut World, args: &Args) {
-    let effects = (legacy.resource::<Settings>()).effective_effects(args.reduced_effects);
-    legacy.insert_resource(effects);
+pub(crate) fn start(legacy: &mut World, args: &Args, settings: &Settings) {
+    legacy.insert_resource(settings.effective_effects(args.reduced_effects));
     legacy.insert_resource(Font::load().expect("the bundled font is valid"));
     legacy.insert_resource(VisualTime {
         seconds: args.freeze_time.unwrap_or(0.0),
@@ -125,10 +125,10 @@ pub(crate) fn start(legacy: &mut World, args: &Args) {
 /// How a frame begins (`Client::frame`, before anything is laid out or drawn): the layers
 /// that are pushed anew every frame are empty, and the effects are what the settings ask for
 /// now (`reduced`, `--reduced-effects`, always forces them all off).
-pub(crate) fn begin_frame(legacy: &mut World, reduced: bool) {
+pub(crate) fn begin_frame(legacy: &mut World, reduced: bool, settings: &Settings) {
     legacy.resource_mut::<free_glyph::FreeGlyphs>().clear();
     legacy.resource_mut::<circles::Circles>().clear();
-    let wanted = legacy.resource::<Settings>().effective_effects(reduced);
+    let wanted = settings.effective_effects(reduced);
     if *legacy.resource::<Effects>() != wanted {
         *legacy.resource_mut::<Effects>() = wanted;
     }
@@ -147,17 +147,19 @@ pub(crate) fn layout(
     mut anims: ResMut<AnimTable>,
     effects: Res<Effects>,
     font: Res<Font>,
-    content: Res<GameContent>,
-    settings: Res<Settings>,
+    content: Res<Tracked<GameContent>>,
+    settings: Res<Tracked<Settings>>,
     mut animated: Local<Option<(bool, Palette)>>,
+    mut watch: Local<Seen>,
 ) {
+    // The first look is at the content the first atlas is built from.
+    let content_changed = watch.changed_since_first(content.revision());
     let (size, scale) = (surface.size, surface.scale);
     let px = settings.font_px as f32 * scale;
     let animate = effects.glyph_animation;
     let state = (animate, settings.palette);
     let animation_changed = animated.replace(state).is_some_and(|was| was != state);
     let font_changed = (px - atlas.px).abs() > f32::EPSILON;
-    let content_changed = content.is_changed() && !content.is_added();
     let rebuild = font_changed || content_changed || resend;
     if size == layout.window && scale == layout.scale && !rebuild && !animation_changed {
         return;
@@ -208,10 +210,12 @@ pub(crate) fn compose(
     effects: Res<Effects>,
     spells: Res<lighting::SpellLights>,
     mut light: ResMut<lighting::VisualLight>,
-    settings: Res<Settings>,
+    settings: Res<Tracked<Settings>>,
+    mut watch: Local<Seen>,
 ) -> Layers {
+    let settings_changed = watch.changed(settings.revision());
     // A new palette recolors every cell.
-    if settings.is_changed() || resend {
+    if settings_changed || resend {
         console.dirty = true;
         grid.console.dirty = true;
     }

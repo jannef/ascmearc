@@ -5,6 +5,7 @@
 //! is read at once, which says why.
 
 use super::screen_snapshots::{BASE, Case, press_keys, shown, start};
+use crate::client::watch::Tracked;
 use crate::game::Game;
 use ascmearc_core::content::Content;
 use bevy::prelude::App;
@@ -49,7 +50,7 @@ fn screen(app: &App) -> String {
 }
 
 fn last(app: &App) -> String {
-    let game = app.world().resource::<Game>();
+    let game = app.world().resource::<Tracked<Game>>();
     (game.world.messages().iter().last())
         .map(|m| m.display())
         .unwrap_or_default()

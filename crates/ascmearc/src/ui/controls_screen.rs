@@ -24,6 +24,7 @@ use super::cursor;
 use super::menu::{HINTS, Nav, Panel, Press, truncated, wrap};
 use super::text::{UiText, controls_screen as T, ui, ui_with};
 use super::{ACCENT, TEXT, TEXT_DIM};
+use crate::client::watch::Tracked;
 use crate::input::{Bindings, Context, KeyBinding, KeyCommand};
 use crate::render::console::Console;
 use crate::settings::keymap::{self, KeymapFile};
@@ -634,7 +635,7 @@ impl ControlsScreen {
 /// result on the controls screen, if it is still open. A no-op on the desktop, which reads the
 /// file at once.
 pub(super) fn receive_keymap(
-    mut bindings: ResMut<Bindings>,
+    mut bindings: ResMut<Tracked<Bindings>>,
     mut stack: ResMut<super::screens::ScreenStack>,
 ) {
     let Some(picked) = keymap::take_picked() else {
@@ -651,7 +652,7 @@ pub(super) fn receive_keymap(
         Err(why) => vec![refused(why)],
     };
     if changed.0 != bindings.0 {
-        *bindings = changed;
+        **bindings = changed;
     }
     stack.keymap_imported(lines);
 }

@@ -26,6 +26,7 @@
 
 use super::look;
 use super::text::{target as T, ui, ui_with};
+use crate::client::watch::Tracked;
 use crate::game::Game;
 use crate::input::{InputMode, KeyCommand};
 use crate::render::console::Console;
@@ -548,10 +549,10 @@ pub fn path_cells(view: &PerceptionView<'_>, mode: InputMode) -> Vec<Pos> {
 /// Draws the line of fire's dots on the free-glyph layer while aiming: faint, unlit (so they
 /// read in the dark), in the palette's colors.
 pub(super) fn emit_path(
-    game: Res<Game>,
+    game: Res<Tracked<Game>>,
     mode: Res<InputMode>,
     grid: Res<MapGrid>,
-    settings: Res<Settings>,
+    settings: Res<Tracked<Settings>>,
     mut free: ResMut<FreeGlyphs>,
 ) {
     let view = game.world.perception();

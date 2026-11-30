@@ -6,6 +6,7 @@
 //! visual only: no rule reads it. With the `motion` effect off the flames stand still.
 
 use super::spells::burst_cell;
+use crate::client::watch::Tracked;
 use crate::game::Game;
 use crate::render::free_glyph::{FreeGlyph, FreeGlyphs};
 use crate::render::grid::MapGrid;
@@ -34,11 +35,11 @@ pub(super) struct Burning {
 
 /// Draws the flames of the burning cells in sight.
 pub(super) fn emit(
-    game: Res<Game>,
+    game: Res<Tracked<Game>>,
     grid: Res<MapGrid>,
     visual: Res<VisualTime>,
     effects: Res<Effects>,
-    settings: Res<Settings>,
+    settings: Res<Tracked<Settings>>,
     mut free: ResMut<FreeGlyphs>,
     mut burning: Local<Burning>,
 ) {
