@@ -373,31 +373,21 @@ fn web_smoke(args: &[String]) -> Result<(), String> {
                 .to_string()
         })?,
     };
-    let port = "8765";
-    let mut server = Command::new("python3")
-        .args(["-m", "http.server", "--directory"])
-        .arg(&web)
-        .arg(port)
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .spawn()
-        .map_err(|e| format!("cannot start python3 http.server: {e}"))?;
     let out = target.join("xtask/web-smoke.png");
     let profile = target.join("xtask/web-smoke-profile");
     let _ = std::fs::create_dir_all(target.join("xtask"));
     let _ = std::fs::remove_dir_all(&profile);
+    // The script serves `web` itself, as in CI's `web-smoke` job: the same one command.
     let result = Command::new("node")
         .current_dir(&root)
         .arg("xtask/web-smoke.mjs")
         .arg(&chrome)
-        .arg(format!("http://127.0.0.1:{port}/"))
+        .arg(&web)
         .arg(&out)
         .arg(&profile)
         .args(lang)
         .status()
         .map_err(|e| format!("cannot run node: {e}"));
-    let _ = server.kill();
-    let _ = server.wait();
     if !result?.success() {
         return Err("web smoke run failed (see output above)".into());
     }

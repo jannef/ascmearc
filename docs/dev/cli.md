@@ -32,7 +32,7 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
 - **Release configuration**, `cargo build -p ascmearc -p ascmearc-cli`: the plain build, no
   `showcase` feature, the test world left out, as in a release; `cargo test -p ascmearc-assets
   --test release_content` checks it; CI's `release-config` job; docs/dev/campaign.md.
-- **Web smoke test**, `cargo xtask web-smoke [--lang CODE] <chrome>`: serves `target/web`, drives headless
+- **Web smoke test**, `cargo xtask web-smoke [--lang CODE] <chrome>`: serves `target/web` (the script itself, `node:http`), drives headless
   Chromium through character creation by its signals, not a count of keys (#2234): Enter (every
   step's choice is preselected; the talents Random, the name empty: a random one) until the new
   character's save `ascmearc/saves/<id>.sav` appears in localStorage (written as the run starts),

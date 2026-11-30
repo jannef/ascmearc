@@ -21,10 +21,44 @@
 // reloaded, and the same keys pressed: the screenshot shows the run in that language.
 // Chromium's GPU flags: ANGLE on Metal on macOS; elsewhere (CI's Linux runner, no GPU) WebGPU on
 // SwiftShader, Chromium's own software Vulkan.
-// Usage: node xtask/web-smoke.mjs <chrome-binary> <url> <out.png> <profile-dir> [lang]
+// The script serves the build directory itself (`node:http`, on a free port), so `cargo xtask
+// web-smoke` and CI's job run the same one command. Chromium runs in its own process group,
+// killed on every exit: the end, a failure, a throw, Ctrl-C or SIGTERM. It refuses to start
+// while something answers on the debugging port (9333): a browser left over would be driven.
+// Usage: node xtask/web-smoke.mjs <chrome-binary> <web-dir> <out.png> <profile-dir> [lang]
 import { spawn } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
-const [chrome, url, out, profile, lang] = process.argv.slice(2);
+import { readFile, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { extname, join, resolve, sep } from 'node:path';
+const [chrome, dir, out, profile, lang] = process.argv.slice(2);
+if (!profile) {
+  console.error('usage: node xtask/web-smoke.mjs <chrome-binary> <web-dir> <out.png> <profile-dir> [lang]');
+  process.exit(2);
+}
+const DEBUG = 'http://127.0.0.1:9333';
+try {
+  await fetch(`${DEBUG}/json/version`, { signal: AbortSignal.timeout(1000) });
+  console.error(`something already answers on ${DEBUG} (a Chromium left by an earlier run?); `
+    + 'stop it first (`lsof -i :9333` names it)');
+  process.exit(1);
+} catch {}
+// The build, served as a static site.
+const root = resolve(dir);
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript',
+  '.wasm': 'application/wasm', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png',
+  '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.ttf': 'font/ttf', '.otf': 'font/otf',
+  '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8' };
+const server = createServer((req, res) => {
+  const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  const file = join(root, path.endsWith('/') ? path + 'index.html' : path);
+  if (file !== root && !file.startsWith(root + sep)) { res.writeHead(403).end(); return; }
+  readFile(file, (err, data) => {
+    if (err) { res.writeHead(404).end(); return; }
+    res.writeHead(200, { 'Content-Type': MIME[extname(file)] ?? 'application/octet-stream' }).end(data);
+  });
+});
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const url = `http://127.0.0.1:${server.address().port}/`;
 const gpu = process.platform === 'darwin'
   ? ['--use-angle=metal']
   : ['--no-sandbox', '--enable-features=Vulkan', '--use-vulkan=swiftshader',
@@ -32,6 +66,10 @@ const gpu = process.platform === 'darwin'
 const proc = spawn(chrome, ['--headless=new', `--user-data-dir=${profile}`, '--enable-unsafe-webgpu',
   ...gpu, '--window-size=1280,720', '--remote-debugging-port=9333', 'about:blank'],
   { stdio: 'ignore', detached: true });
+// Chromium and every process it started (its group): none outlives the script, however it ends.
+process.on('exit', () => { try { process.kill(-proc.pid, 'SIGKILL'); } catch {} });
+process.on('SIGINT', () => process.exit(130));
+process.on('SIGTERM', () => process.exit(143));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const logs = [];
 const finish = (failures) => {
@@ -40,8 +78,6 @@ const finish = (failures) => {
   const bad = [...failures, ...logs.filter((l) => /error|panic|EXCEPTION|warn/i.test(l)
     && !/only supports software rendering/.test(l))].slice(0, 15);
   console.log(bad.join('\n') || 'no errors logged; reload and Quit both resumed the run');
-  // Chromium and every process it started (its group): none outlives the script.
-  try { process.kill(-proc.pid, 'SIGKILL'); } catch {}
   process.exit(bad.length ? 1 : 0);
 };
 // A step that never gets where it should: stop here, saying which and what was logged.
@@ -49,7 +85,7 @@ const fail = (why) => finish([why, 'logs: ' + logs.slice(-20).join(' | ')]);
 let target;
 for (let i = 0; i < 50 && !target; i++) {
   await sleep(200);
-  try { target = (await (await fetch('http://127.0.0.1:9333/json')).json()).find((t) => t.type === 'page'); } catch {}
+  try { target = (await (await fetch(`${DEBUG}/json`)).json()).find((t) => t.type === 'page'); } catch {}
 }
 if (!target) fail('Chromium did not open a page to drive (is the binary right?)');
 const ws = new WebSocket(target.webSocketDebuggerUrl);

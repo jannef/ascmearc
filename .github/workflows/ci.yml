@@ -225,8 +225,8 @@ jobs:
   # The web build played in headless Chromium (#2234): a run made, five turns, a reload and Quit
   # both resumed (`xtask/web-smoke.mjs`; docs/dev/cli.md "Web smoke test"). After `web`, from its
   # artifact, so on pushes to main (and manual runs) only, never on PRs. Non-blocking for now: it is not a required check, and a
-  # failure leaves the run green. WebGPU on SwiftShader (no GPU on the runner). It serves and
-  # drives the build as `cargo xtask web-smoke` does, without building xtask.
+  # failure leaves the run green. WebGPU on SwiftShader (no GPU on the runner). It runs the
+  # one command `cargo xtask web-smoke` runs (the script serves the build), without building xtask.
   web-smoke:
     name: Web smoke test (headless Chromium)
     needs: web
@@ -246,8 +246,7 @@ jobs:
       - name: Play the web build
         run: |
           mkdir -p target/xtask
-          python3 -m http.server --directory target/web 8765 > /dev/null 2>&1 &
-          node xtask/web-smoke.mjs "$(command -v google-chrome)" http://127.0.0.1:8765/ \
+          node xtask/web-smoke.mjs "$(command -v google-chrome)" target/web \
             target/xtask/web-smoke.png "$RUNNER_TEMP/web-smoke-profile" 2>&1 | tee target/xtask/web-smoke-output.txt
           exit "${PIPESTATUS[0]}"
       - uses: actions/upload-artifact@v4
