@@ -519,8 +519,8 @@ host").
     host's): towards a darker target with the time constant `ATTACK` (30 ms: most of the way
     in under 100 ms), back with `RELEASE` (150 ms: most of the way in half a second), and
     exactly its target once within `EXPOSURE_SNAP` (the state is half floats). With no time
-    between two frames (the first drawn, bloom's targets made anew, a frozen clock) it is its
-    target at once, so a `--freeze-time` capture shows the adapted picture.
+    between two frames (the first drawn, bloom's targets made anew, bloom turned on again, a
+    frozen clock) it is its target at once, so a `--freeze-time` capture shows the adapted picture.
   - *Applied* in the screen pass, before the halos: the scene times the exposure. What is over
     1 is still clamped: the bolt's core stays white, and the fireball's shows a little more of
     its hue. A frame with nothing overbright is exactly 1, the same picture as before (the
@@ -1048,7 +1048,8 @@ What the later steps must deal with, found while doing the first:
   nothing; bloom changes nothing unless something is overbright, and then lights its
   neighbours; a bright flash dims the rest at once with no time between frames, and dark
   frames a sixtieth of a second apart bring it back, slowly and steadily, to exactly the
-  picture without it; the UI is drawn over bloom untouched (neither dimmed nor lit, and the
+  picture without it; bloom turned off in a dip and on again starts with no dip; the UI is
+  drawn over bloom untouched (neither dimmed nor lit, and the
   picture without bloom when nothing glows); a new renderer draws a whole frame as the old one did; a resize reallocates (one
   renderer drawn at two sizes, with bloom and without, and given cells and light of a new size
   mid-run, draws what a new renderer draws).

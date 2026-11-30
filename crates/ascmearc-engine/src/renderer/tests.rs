@@ -239,6 +239,33 @@ fn a_bright_flash_dims_the_rest_and_dark_frames_bring_it_back() {
     assert_eq!(step(1.0), plain);
 }
 
+/// Bloom turned off in a dip and on again a frame later: the exposure is not the dip's, it is
+/// at its target at once (a dark frame: exactly the picture without the flash).
+#[test]
+fn bloom_turned_on_again_starts_from_no_dip() {
+    let Some(gpu) = gpu() else { return };
+    let mut dark = frame();
+    dark.post.bloom = true;
+    dark.glyphs.vertices = Some(Vec::new());
+    let plain = picture(&gpu, std::slice::from_ref(&dark));
+    let mut bright = dark.clone();
+    bright.glyphs.vertices = Some(glyph([0.0, 2.0], [4.0, 4.0, 4.0, 1.0]));
+
+    let mut renderer = Renderer::new(&gpu, OFFSCREEN_FORMAT);
+    renderer.take(&mut bright.clone());
+    assert!(at(&shown(&gpu, &mut renderer), 0, 0)[0] < 245);
+    for (n, bloom) in [(1, false), (2, true)] {
+        let mut next = dark.clone();
+        next.map.params.time = n as f32 / 60.0;
+        next.post.bloom = bloom;
+        renderer.take(&mut next);
+        let picture = shown(&gpu, &mut renderer);
+        if bloom {
+            assert_eq!(picture, plain);
+        }
+    }
+}
+
 /// With the UI out of the scene, nothing of bloom reaches it: a flash under it neither dims nor
 /// lights its ink, and with nothing overbright the picture is the one without bloom.
 #[test]

@@ -106,7 +106,7 @@ pub struct Renderer {
     time: f32,
     cell_height: f32,
     /// The visual time of the last frame drawn, for the exposure's step: `None` before
-    /// the first, and when bloom's targets were made anew.
+    /// the first, after a frame drawn without bloom, and when bloom's targets were made anew.
     drawn: Option<f32>,
     /// Bloom's targets, made when a frame first wants them and again when the size changes.
     bloom: Option<Bloom>,
@@ -440,7 +440,9 @@ impl Renderer {
         // The exposure's step: the visual time since the last frame drawn (none the first time,
         // and with a frozen clock: the target at once).
         let dt = self.drawn.map_or(0.0, |drawn| self.time - drawn);
-        self.drawn = Some(self.time);
+        // A frame drawn without bloom leaves no time: the next with bloom is at its target at
+        // once, not a step from a dip a flash left before bloom was turned off.
+        self.drawn = bloom.then_some(self.time);
         let rates = exposure::rates(dt);
         let bloom = self.bloom.as_ref().filter(|_| bloom);
         let format = if bloom.is_some() {
