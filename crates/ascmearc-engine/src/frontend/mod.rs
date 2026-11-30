@@ -123,6 +123,20 @@ mod tests {
         }
     }
 
+    /// A new seam file (or folder) fails here until it joins `SOURCES`, so none escapes the check.
+    #[test]
+    fn the_check_reads_every_file_of_the_seam() {
+        let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/src/frontend");
+        let mut on_disk: Vec<String> = std::fs::read_dir(dir)
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
+        on_disk.sort();
+        let mut checked: Vec<&str> = SOURCES.iter().map(|(file, ..)| *file).collect();
+        checked.sort();
+        assert_eq!(on_disk, checked);
+    }
+
     #[test]
     fn the_check_sees_every_root() {
         for (line, roots) in [
