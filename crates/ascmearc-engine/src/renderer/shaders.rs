@@ -53,7 +53,7 @@ pub(super) fn bloom() -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::super::{bloom::BLOOM_THRESHOLD, bytes};
+    use super::super::{bloom::BLOOM_THRESHOLD, bytes, exposure};
     use super::*;
     use crate::frontend::{ConsoleParams, FreeGlyphParams, GRID_ANIMS, GlowParams, GridAnim, Tint};
     use naga::valid::{Capabilities, ValidationFlags, Validator};
@@ -91,7 +91,15 @@ mod tests {
             let module = compile(name, &source);
             let wanted: &[&str] = match name {
                 "console" | "tint" => &["fullscreen", "fragment"],
-                "bloom" => &["fullscreen", "bright", "blur", "composite"],
+                "bloom" => &[
+                    "fullscreen",
+                    "bright",
+                    "blur",
+                    "reduce",
+                    "adapt",
+                    "composite",
+                    "present",
+                ],
                 _ => &["vertex", "fragment"],
             };
             assert_eq!(entry_points(&module), wanted, "{name}");
@@ -144,7 +152,7 @@ mod tests {
             (
                 &bloom,
                 "BloomParams",
-                bytes::bloom([0.0; 2], [0.0; 2], 0.0, 0, [0.0; 2]),
+                bytes::bloom([0.0; 2], [0.0; 2], 0.0, 0, [0.0; 2], [0.0; 2]),
             ),
         ];
         for (module, name, packed) in packed {
@@ -176,6 +184,18 @@ mod tests {
     #[test]
     fn the_bloom_threshold_is_the_shaders() {
         assert_eq!(shader_const(BLOOM, "THRESHOLD"), BLOOM_THRESHOLD);
+    }
+
+    #[test]
+    fn the_exposure_constants_are_the_shaders() {
+        for (name, value) in [
+            ("EXPOSURE_FLOOR", exposure::EXPOSURE_FLOOR),
+            ("EXPOSURE_STRENGTH", exposure::EXPOSURE_STRENGTH),
+            ("EXPOSURE_MIN", exposure::EXPOSURE_MIN),
+            ("EXPOSURE_SNAP", exposure::EXPOSURE_SNAP),
+        ] {
+            assert_eq!(shader_const(BLOOM, name), value, "{name}");
+        }
     }
 
     /// The top-level `const` lines, and the `fn` and `struct` items whole (from their first line

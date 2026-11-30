@@ -194,6 +194,72 @@ fn bloom_adds_a_halo_to_what_is_overbright_and_changes_nothing_else() {
     assert!(at(&glowing, 2, 3)[0] > 0, "{:?}", at(&glowing, 2, 3));
 }
 
+/// Eye adaptation (#2257): a frame much of whose screen is overbright dims the rest (the red
+/// cell), at once with no time since the last frame drawn; dark frames after it bring the
+/// exposure back, slowly, to exactly 1. The UI is drawn over all of it, never dimmed.
+#[test]
+fn a_bright_flash_dims_the_rest_and_dark_frames_bring_it_back() {
+    let Some(gpu) = gpu() else { return };
+    let mut dark = frame();
+    dark.post.bloom = true;
+    let plain = picture(&gpu, std::slice::from_ref(&dark));
+    assert_eq!(at(&plain, 0, 0), RED);
+    let mut bright = dark.clone();
+    bright.glyphs.vertices = Some(glyph([0.0, 2.0], [4.0, 4.0, 4.0, 1.0]));
+
+    let mut renderer = Renderer::new(&gpu, OFFSCREEN_FORMAT);
+    renderer.take(&mut bright.clone());
+    let red = |picture: &[[u8; 4]]| at(picture, 0, 0)[0];
+    let flash = red(&shown(&gpu, &mut renderer));
+    // A quarter of the screen four times white: the deepest dip. The red would be less
+    // than 255 by the dip alone, though the halos add a little back.
+    assert!(flash < 245, "{flash}");
+
+    // Dark frames, a sixtieth of a second apart: the halos are gone at once, but the dip comes
+    // back slowly, frame by frame.
+    let mut step = |time: f32| {
+        let mut next = dark.clone();
+        next.map.params.time = time;
+        next.glyphs.vertices = Some(Vec::new());
+        renderer.take(&mut next);
+        shown(&gpu, &mut renderer)
+    };
+    let mut last = red(&step(1.0 / 60.0));
+    assert!(last < 240, "{last}");
+    for n in 2..60 {
+        let next = red(&step(n as f32 / 60.0));
+        assert!(next >= last, "frame {n}: {last} then {next}");
+        if n == 6 {
+            // A tenth of a second on, still dimmed.
+            assert!(next < 250, "{next}");
+        }
+        last = next;
+    }
+    assert_eq!(last, 255);
+    assert_eq!(step(1.0), plain);
+}
+
+/// With the UI out of the scene, nothing of bloom reaches it: a flash under it neither dims nor
+/// lights its ink, and with nothing overbright the picture is the one without bloom.
+#[test]
+fn the_ui_is_drawn_over_bloom_untouched() {
+    let Some(gpu) = gpu() else { return };
+    let mut first = frame();
+    // The map has no ink; the UI has the red ink and no background.
+    first.map.cells.as_mut().unwrap().glyphs = vec![0; 16];
+    first.ui = console();
+    first.ui.cells.as_mut().unwrap().bg = vec![0; 16];
+    let plain = picture(&gpu, std::slice::from_ref(&first));
+    assert_eq!(at(&plain, 0, 0), RED);
+    first.post.bloom = true;
+    assert_eq!(picture(&gpu, std::slice::from_ref(&first)), plain);
+    first.glyphs.vertices = Some(glyph([0.0, 2.0], [4.0, 4.0, 4.0, 1.0]));
+    let flash = picture(&gpu, &[first]);
+    assert_eq!(at(&flash, 0, 0), RED);
+    // The map's green background beside it is dimmed (and lit by the halos less than that).
+    assert!(at(&flash, 2, 0)[1] < 255, "{:?}", at(&flash, 2, 0));
+}
+
 /// A lost device loses the renderer with it: another one, given a whole frame (what the client
 /// sends after `InputEvent::SurfaceLost`), draws the same picture.
 #[test]

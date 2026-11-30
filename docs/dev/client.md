@@ -452,15 +452,24 @@ host").
   hand as WGSL lays them out (`renderer/bytes.rs`: the seam's types are plain `std`, and
   `unsafe` is forbidden, so nothing is cast), and a test holds each one's size against its
   struct in the shader.
-- **The pipelines are built once**, eleven of them: the four layers' (console, glow, free
-  glyphs, tint), each for the output's format and for the HDR one, and bloom's three (its blur
-  run five times: across and down for each halo, and once of no reach to take the overbright
-  part to a quarter of the size). No shader cache of our own.
+- **The pipelines are built once**, fifteen of them: the four layers' (console, glow, free
+  glyphs, tint), each for the output's format and for the HDR one; bloom's six (`bright`;
+  `blur`, run five times: across and down for each halo, and once of no reach to take the
+  overbright part to a quarter of the size; the exposure's `reduce` and `adapt`; the screen
+  pass, `composite`; and `present`); and the UI console at one sample into the HDR screen. No
+  shader cache of our own.
 - **The draw order is the Bevy host's**: the map console, the glow's halos, the free glyphs, the
   glow's glints (the same quads, `top` set), the tint when the frame has one, the UI console;
   one pass, each layer over the last with straight alpha. With `Post::bloom` the pass goes into
-  an `Rgba16Float` texture and bloom brings it to the output; without, straight into the
-  output. No tonemapping and no depth buffer. The pass has four samples a pixel
+  an `Rgba16Float` texture, all but the UI console; bloom's passes and its screen pass make the
+  screen of it (another `Rgba16Float` texture), the UI console is drawn over that (one sample a
+  pixel: a triangle over the screen gains nothing from more), and `present` copies it to the
+  output. The UI is out of the scene so that nothing that reads the scene (the exposure, the
+  halos) dims or lights it (#2257; the engine review on #2258); it is blended into a half-float
+  screen as it was into the scene, so a frame with nothing glowing is the same to the byte
+  (blended into the 8-bit output instead, it was 1 in 255 off at its antialiased edges).
+  Without bloom, everything goes straight into the output in the one pass, as before. No
+  tonemapping and no depth buffer. The scene's pass has four samples a pixel
   (`pipelines::SAMPLES`), as the Bevy host's camera has by default: the shaders still run once a
   pixel, but a quad off the pixel grid (a lightning bolt's turned segments, slanting rain) gets
   its edge pixels in part, and without it the bolt's segments showed gaps where they meet.
@@ -490,6 +499,36 @@ host").
   frame with nothing overbright is the same picture with bloom and without (tested). The
   numbers are the look, and the owner reviews it; the goldens are remade for it at the switch,
   not before.
+- **Eye adaptation** (`renderer/exposure.rs`; #2257, the owner's idea): when something very
+  bright appears (a lightning bolt, a fireball), the rest of the screen dims a little and
+  briefly, as eyes adapt, so the flash does not wash it out. It is on with `Post::bloom` and
+  off with it (reduced effects turn bloom off), with no setting and no seam field of its own.
+  - *Measured* on the GPU, with no readback: bloom's quarter-size overbright part is averaged
+    down a sixteenth a pass (`reduce`) to at most `REDUCED` texels a side, which `adapt` reads
+    whole: the screen's mean of what is over 1, its brightest channel. A glint, a gem, or a
+    brazier is about 0.0001 (the parity tool's entries: 0.00003 to 0.00012); the lightning
+    bolt and the fireball about 0.003.
+  - *The target* is exactly 1 up to `EXPOSURE_FLOOR` (0.0005), then falls by
+    `EXPOSURE_STRENGTH` (60) for each unit over it, never below `EXPOSURE_MIN` (0.75): about
+    0.85 for the bolt and 0.87 for the fireball at their peaks. Kept small because those
+    spells already darken the rest of the map on their own (`darken` in `effects.toml`, to
+    0.65 and 0.7), and the two stack.
+  - *Smoothed* in a pair of one-texel textures (`adapt` draws this frame's from the last; the
+    screen pass reads it; it is copied over the last after), by the visual time between two
+    drawn frames (`Renderer::draw`, from `ConsoleParams::time`; at most `MAX_DT`, as the
+    host's): towards a darker target with the time constant `ATTACK` (30 ms: most of the way
+    in under 100 ms), back with `RELEASE` (150 ms: most of the way in half a second), and
+    exactly its target once within `EXPOSURE_SNAP` (the state is half floats). With no time
+    between two frames (the first drawn, bloom's targets made anew, a frozen clock) it is its
+    target at once, so a `--freeze-time` capture shows the adapted picture.
+  - *Applied* in the screen pass, before the halos: the scene times the exposure. What is over
+    1 is still clamped: the bolt's core stays white, and the fireball's shows a little more of
+    its hue. A frame with nothing overbright is exactly 1, the same picture as before (the
+    parity tool's seven byte-identical entries stay so).
+  - *Cost*: `reduce` (three passes at 2560x1440) and `adapt` are small after the first;
+    the UI's own screen and `present` are two full-size passes more. 2560x1440 on the M5 Pro,
+    bloom on, on a busy machine: 0.53 to 0.71 ms at a 24 px cell, 0.70 to 0.78 at 32 (0.40 and
+    0.42 before).
 - **A lost device** loses the renderer and all it was given. `Gpu::lost` says so; the host
   makes a new `Gpu` and a new `Renderer`, sends the client `InputEvent::SurfaceLost`, and the
   next frame carries everything again (tested: a new renderer given a whole frame draws the
@@ -800,10 +839,11 @@ by the captured frame, where the Bevy host's has run a sixtieth of a second a fr
 **Where it stands** (2026-11-30, macOS, Metal, the 16 golden entries at 960x540): the seven
 entries with nothing overbright (`overworld-noon`, `main-menu`, `darkness-chamber`,
 `courtyard-noon`, `courtyard-full-moon`, `forest-heavy-rain`, `spell-still`) are the same
-picture byte for byte. The other nine differ only in the halos of bloom, which is the engine's
+picture byte for byte. The other nine differ in bloom, which is the engine's
 own: since the two halos (#2255) at most 0.002 to 0.15 % of the pixels over a tolerance of 2
-(1.1 % in `spell-fireball` and 2.9 % in `spell-lightning`, a faint wide halo where Bevy's fades
-sooner), a mean difference under 0.04 a channel (0.08 and 0.19 there).
+(a mean difference under 0.04 a channel). `spell-fireball` and `spell-lightning` differ by the
+eye adaptation too (#2257), which Bevy has not: 4.1 % and 9.6 % of the pixels over 2, a mean
+of 0.31 and 0.54 a channel at most (1.1 % and 2.9 %, 0.08 and 0.19, with the halos alone).
 
 ## The plan
 
@@ -991,7 +1031,12 @@ What the later steps must deal with, found while doing the first:
   struct's members field by field, by name and offset, and its size; the ports have every constant, function, and struct of the Bevy host's
   WESL; the bloom threshold is the shader's. `renderer/bytes.rs`: the vertices' lengths, the
   quads' indices, the console parameters' padding. `renderer/bloom.rs`: the blurs' sizes, their
-  whole reach up to a tall cell, the tight halo tighter than the wide one and the two faint.
+  whole reach up to a tall cell, the tight halo tighter than the wide one and the two faint;
+  the exposure's measure reduced to a few texels. `renderer/exposure.rs`: the target is 1 for
+  little overbright and never under `EXPOSURE_MIN`; the curve at 60 and at 20 frames a second
+  (most of the dip in under 100 ms, most of the way back in half a second, exactly 1 by three
+  quarters); no time is the target at once, and a stall one step. `renderer/shaders.rs` holds
+  its constants against `bloom.wgsl`'s.
 - `ascmearc-engine`'s `renderer/tests.rs`, on a real device with no window: in CI on Mesa's
   software Vulkan (lavapipe), where `ASCMEARC_GPU_TESTS=required` makes a missing adapter fail
   them; elsewhere, with no adapter at all, they pass and say so on stderr. Every engine test
@@ -1001,7 +1046,10 @@ What the later steps must deal with, found while doing the first:
   left; the layers lie in order (free glyphs over the map, the tint over both and clipped, the
   UI over the tint); what a frame does not carry stays as it was, and an empty quad list draws
   nothing; bloom changes nothing unless something is overbright, and then lights its
-  neighbours; a new renderer draws a whole frame as the old one did; a resize reallocates (one
+  neighbours; a bright flash dims the rest at once with no time between frames, and dark
+  frames a sixtieth of a second apart bring it back, slowly and steadily, to exactly the
+  picture without it; the UI is drawn over bloom untouched (neither dimmed nor lit, and the
+  picture without bloom when nothing glows); a new renderer draws a whole frame as the old one did; a resize reallocates (one
   renderer drawn at two sizes, with bloom and without, and given cells and light of a new size
   mid-run, draws what a new renderer draws).
 - `ascmearc-engine`'s `record.rs`: a recording reads back as it was written; a cut one is an

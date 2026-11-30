@@ -47,10 +47,17 @@ pub(super) struct Pipelines {
     pub glyphs: Scene,
     pub glow: Scene,
     pub tint: Scene,
-    /// Bloom's three passes: into the smaller targets, and the last into the output.
+    /// Bloom's passes: into the smaller targets, the exposure's two, the screen pass, and the
+    /// last into the output.
     pub bright: RenderPipeline,
     pub blur: RenderPipeline,
+    pub reduce: RenderPipeline,
+    pub adapt: RenderPipeline,
     pub composite: RenderPipeline,
+    pub present: RenderPipeline,
+    /// The UI console over the screen pass's result, at one sample a pixel (a triangle over the
+    /// screen gains nothing from more): nothing of bloom touches it.
+    pub ui: RenderPipeline,
 }
 
 fn entry(binding: u32, ty: BindingType) -> BindGroupLayoutEntry {
@@ -144,11 +151,18 @@ impl Pipelines {
         // `glow.wgsl`: the parameters, the map's light flags, the glowing glyphs' atlas.
         let glow_layout = layout("glow", &[uniform(0), uints(1), filtered(2), sampler(3)]);
         let tint_layout = layout("tint", &[uniform(0)]);
-        // `bloom.wgsl`: the parameters, the scene, the smaller target read, its sampler, and
-        // the wide halo (`composite`).
+        // `bloom.wgsl`: the parameters, the scene, the smaller target read, its sampler, the
+        // wide halo (`composite`), and the exposure (`adapt`, `composite`).
         let bloom_layout = layout(
             "bloom",
-            &[uniform(0), texels(1), filtered(2), sampler(3), filtered(4)],
+            &[
+                uniform(0),
+                texels(1),
+                filtered(2),
+                sampler(3),
+                filtered(4),
+                texels(5),
+            ],
         );
 
         let module = |label: &str, source: String| {
@@ -272,7 +286,20 @@ impl Pipelines {
             tint: scene("tint", &tint_layout, &tint_module, screen, &[]),
             bright: pass("bloom bright", "bright", HDR_FORMAT),
             blur: pass("bloom blur", "blur", HDR_FORMAT),
-            composite: pass("bloom composite", "composite", output),
+            reduce: pass("exposure reduce", "reduce", HDR_FORMAT),
+            adapt: pass("exposure adapt", "adapt", HDR_FORMAT),
+            composite: pass("bloom composite", "composite", HDR_FORMAT),
+            present: pass("bloom present", "present", output),
+            ui: build(
+                "ui console",
+                &console_layout,
+                &console_module,
+                screen,
+                &[],
+                HDR_FORMAT,
+                wgpu::BlendState::ALPHA_BLENDING,
+                1,
+            ),
             frame_layout,
             console_layout,
             glyphs_layout,
