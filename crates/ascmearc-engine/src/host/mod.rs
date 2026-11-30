@@ -1,0 +1,80 @@
+//! The engine's host (the `host` feature; `docs/dev/client.md`, "The engine's host"): the
+//! window, the keyboard, the loop, and the way out, around a client it knows only as an
+//! [`App`]. Each frame it tells the client what happened at the window
+//! ([`InputEvent`](crate::frontend::InputEvent)s) and how much time passed, and puts the
+//! [`Frame`] it gets back on the screen with the [`renderer`](crate::renderer).
+//!
+//! - [`run_window`]: a winit window and a wgpu surface on it ([`window`]);
+//! - [`run_headless`]: no window at all, for a capture ([`headless`]);
+//! - [`log::install`]: where the log lines go, for the binary to call first.
+//!
+//! What the two loops share has no platform in it and is tested with none: [`pump`] (the
+//! input waiting for a frame, the frame's time, when a frame may be drawn, when it is over),
+//! [`keys`] (winit's keys as the seam's), and [`interrupt`] (Ctrl+C and SIGTERM). A web host
+//! will be those three and its own canvas.
+//!
+//! **The one way out is the client's.** A window asked to close, the system's quit, Ctrl+C,
+//! and SIGTERM are each an `InputEvent::CloseRequested`; the loop ends when a frame says
+//! [`Frame::quit`], and then everything is dropped in order, on the thread that made it: the
+//! renderer, the surface, the device, the window. The host starts no thread of its own, so
+//! nothing is waited for on the way out.
+
+pub mod headless;
+pub mod interrupt;
+pub mod keys;
+pub mod log;
+pub mod pump;
+pub mod window;
+
+use crate::frontend::{Frame, InputEvent};
+
+pub use headless::run as run_headless;
+pub use window::{Window, WindowSize, run as run_window};
+
+/// A client, as the host sees it: one call a frame.
+pub trait App {
+    /// One frame: `input` is what happened at the window since the last call, in order, and
+    /// `dt` the seconds since it (at most [`pump::MAX_DT`]). The host shows the frame it gets,
+    /// and ends when one says [`Frame::quit`], after which this is never called again.
+    fn frame(&mut self, input: &[InputEvent], dt: f32) -> Frame;
+}
+
+/// How a host's run ended. A binary returns [`Exit::code`] from `main`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Exit {
+    /// A frame said [`Frame::quit`].
+    Quit,
+    /// A frame said [`Frame::quit`] after Ctrl+C or SIGTERM asked the client to close: the
+    /// process ends with the signal's conventional exit code (130, 143).
+    Interrupted(u8),
+    /// The picture a frame asked for was saved ([`run_headless`]).
+    Captured,
+}
+
+impl Exit {
+    /// The exit of a run whose client quit.
+    fn ended(interrupt: &interrupt::Interrupt) -> Self {
+        interrupt.code().map_or(Exit::Quit, Exit::Interrupted)
+    }
+
+    /// The process's exit code.
+    pub fn code(self) -> u8 {
+        match self {
+            Exit::Quit | Exit::Captured => 0,
+            Exit::Interrupted(code) => code,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_run_ended_by_a_signal_keeps_its_exit_code() {
+        assert_eq!(Exit::Quit.code(), 0);
+        assert_eq!(Exit::Captured.code(), 0);
+        assert_eq!(Exit::Interrupted(interrupt::SIGINT_CODE).code(), 130);
+        assert_eq!(Exit::Interrupted(interrupt::SIGTERM_CODE).code(), 143);
+    }
+}

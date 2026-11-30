@@ -1,6 +1,6 @@
 [package]
 name = "ascmearc-engine"
-description = "Ascmearc's engine (winit + wgpu, to replace Bevy: docs/dev/client.md, #2227): the seam the client and a host share (std-only), and behind the `renderer` feature the wgpu renderer of its frames. It never depends on ascmearc-core or the client."
+description = "Ascmearc's engine (winit + wgpu, to replace Bevy: docs/dev/client.md, #2227): the seam the client and a host share (std-only), behind the `renderer` feature the wgpu renderer of its frames, and behind the `host` feature the window and the loop that drive a client. It never depends on ascmearc-core or the client."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -16,6 +16,18 @@ record = []
 # The wgpu renderer. Off by default: the Bevy client depends on this crate for the seam alone
 # and must not compile the renderer; the tests turn it on (the dev-dependency below).
 renderer = ["dep:wgpu"]
+# The host: a winit window and its loop (or no window, for a capture) that drive an `App` and
+# draw its frames with the renderer. Off by default, as the renderer is: the Bevy client
+# compiles none of it.
+host = [
+  "renderer",
+  "dep:winit",
+  "dep:ctrlc",
+  "dep:signal-hook",
+  "dep:image",
+  "dep:tracing",
+  "dep:tracing-subscriber",
+]
 
 [dependencies]
 # Exactly the wgpu that Bevy 0.20.1 builds, with the features bevy_render asks of it, so there
@@ -27,11 +39,32 @@ wgpu = { version = "=30.0.1", default-features = false, features = [
   "vulkan",
   "fragile-send-sync-non-atomic-wasm",
 ], optional = true }
+# Exactly the winit that Bevy 0.20.1 builds, with the features the workspace's Bevy asks of it
+# (`bevy_winit`'s `rwh_06`, and what its `x11` and `wayland` turn on), for the same reason.
+winit = { version = "=0.30.13", default-features = false, features = [
+  "rwh_06",
+  "x11",
+  "wayland",
+  "wayland-csd-adwaita",
+], optional = true }
+# A capture's PNG.
+image = { workspace = true, optional = true }
+# The host's own log lines, and where every line goes (`host::log`), with `bevy_log`'s features.
+tracing = { workspace = true, optional = true }
+tracing-subscriber = { version = "0.3.20", features = ["registry", "env-filter"], optional = true }
+
+# Ctrl+C in a terminal: the crate as `bevy_app` has it, with no feature more (its `termination`
+# would build it, and all of Bevy above it, twice), so SIGTERM is signal-hook's, below.
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+ctrlc = { version = "3.4.4", optional = true }
+
+[target.'cfg(unix)'.dependencies]
+signal-hook = { version = "0.4", default-features = false, optional = true }
 
 [dev-dependencies]
 # The crate's own features for its tests, examples, and `clippy --all-targets`: Cargo adds a
 # dev-dependency's features only to the builds that compile them.
-ascmearc-engine = { path = ".", features = ["record", "renderer"] }
+ascmearc-engine = { path = ".", features = ["host", "record", "renderer"] }
 # The example that renders recorded frames writes a PNG.
 image.workspace = true
 # The shaders are parsed and validated in `cargo test`, with no GPU: the naga that wgpu builds.
@@ -40,6 +73,10 @@ naga = { version = "=30.0.1", features = ["wgsl-in"] }
 [[example]]
 name = "render-frames"
 required-features = ["record", "renderer"]
+
+[[example]]
+name = "host-frames"
+required-features = ["host", "record"]
 
 [lints]
 workspace = true

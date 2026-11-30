@@ -1,6 +1,7 @@
 //! The graphics device, with no window: [`Gpu::headless`] asks wgpu for an adapter and a device
 //! that draw into textures, and [`Offscreen`] is such a texture, read back as RGBA bytes. No
-//! surface, no winit: the windowed host comes later (#2227) and will share the [`Gpu`].
+//! surface, no winit: the windowed host (`crate::host`) finds the adapter for its surface
+//! itself and makes its device with [`Gpu::on`].
 
 use std::future::Future;
 use std::pin::pin;
@@ -25,6 +26,24 @@ impl Gpu {
             wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle_from_env());
         let adapter = block_on(instance.request_adapter(&wgpu::RequestAdapterOptions::default()))
             .map_err(|e| format!("no graphics adapter: {e}"))?;
+        Self::on(&adapter)
+    }
+
+    /// The adapter that can draw on a host's surface (a window's).
+    pub fn adapter_for(
+        instance: &wgpu::Instance,
+        surface: &wgpu::Surface<'_>,
+    ) -> Result<wgpu::Adapter, String> {
+        let options = wgpu::RequestAdapterOptions {
+            compatible_surface: Some(surface),
+            ..Default::default()
+        };
+        block_on(instance.request_adapter(&options))
+            .map_err(|e| format!("no graphics adapter: {e}"))
+    }
+
+    /// A device on an adapter a host chose ([`Gpu::adapter_for`]).
+    pub fn on(adapter: &wgpu::Adapter) -> Result<Self, String> {
         let (device, queue) = block_on(adapter.request_device(&wgpu::DeviceDescriptor {
             label: Some("ascmearc"),
             ..Default::default()

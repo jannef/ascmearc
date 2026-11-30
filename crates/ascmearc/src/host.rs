@@ -90,7 +90,7 @@ impl Plugin for HostPlugin {
 /// camera wakes: from that frame on there is something laid out to draw.
 ///
 /// This host never sends [`InputEvent::SurfaceLost`]: Bevy does not tell an app that its device
-/// or its surface was lost. The engine's host will.
+/// or its surface was lost. The engine's host does.
 fn collect(
     mut keys: MessageReader<bevy_keys::KeyboardInput>,
     mut lost: MessageReader<bevy_keys::KeyboardFocusLost>,
@@ -223,6 +223,27 @@ fn logical_key(key: &bevy_keys::Key) -> Key {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // The engine's host reads winit's keys with a table of its own
+    // (`ascmearc_engine::host::keys`): the two must name every key alike, or a binding would
+    // mean another key on the other host.
+    #[test]
+    fn the_engine_host_translates_the_same_keys() {
+        macro_rules! bevys {
+            ($($name:ident),* $(,)?) => {
+                vec![$((
+                    format!("{:?}", bevy_keys::KeyCode::$name),
+                    key_code(bevy_keys::KeyCode::$name),
+                )),*]
+            };
+        }
+        let bevys: Vec<(String, KeyCode)> = key_codes!(bevys);
+        let engines: Vec<(String, KeyCode)> = ascmearc_engine::host::keys::key_code_table()
+            .into_iter()
+            .map(|(winits, ours)| (format!("{winits:?}"), ours))
+            .collect();
+        assert_eq!(bevys, engines);
+    }
 
     #[test]
     fn keys_keep_their_names_across_the_seam() {

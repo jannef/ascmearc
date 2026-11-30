@@ -80,7 +80,7 @@ when something reads it.
   hands a `resend` flag to the steps that pack them (`render::layout` rasterizes the atlas
   again, since the client keeps no copy; `render::compose`, `glow::compose`, and
   `free_glyph::compose` send what they hold). The Bevy host never sends it (Bevy does not tell
-  an app of a lost device); the engine's host will.
+  an app of a lost device); the engine's host does ("The engine's host").
 - **`CloseRequested` is the host asking to end**, and the host ends nothing by itself: the
   window's close button (and whatever else a host has for it) becomes this event, the client
   runs the frame as any other, saves the run, and answers in the same frame with `Frame::quit`,
@@ -230,7 +230,8 @@ that answers, and none of them saved on `main` before the client's `quit` either
   it after the frame's schedule, while the frame is extracted for rendering, and winit ends at
   the end of that update, so no frame of the client runs after it; the run keeps its last
   autosave;
-- macOS's Quit menu item, which ends winit's loop with no update ("What the later steps must
+- macOS's Quit menu item, which ends winit's loop with no update (the engine's host saves
+  there: "The engine's host", Closing; "What the later steps must
   deal with", Closing).
 
 Bevy's window plugin writes no exit: `close_when_requested` is off, so no window is despawned,
@@ -241,7 +242,8 @@ through Bevy's prelude. Where they go is the host's: the Bevy host's `LogPlugin`
 (`crates/ascmearc/src/host/log.rs`) prints them and, on desktop, also writes them into the
 run's log file, which the client names (`crates/ascmearc/src/logging.rs`:
 `create_log_file`, the crash reports, the early warnings; `docs/dev/releases.md`). The engine's
-host will install its own `tracing` subscriber on the same file.
+host has the same for its binary to call, with the file the client made
+(`crates/ascmearc-engine/src/host/log.rs`: `host::log::install`).
 
 ## In transition
 
@@ -430,9 +432,10 @@ rate; menus keep their fixed keys (the seam carries keys, not commands).
 beside the seam. It is behind the crate's `renderer` feature, off by default, so the Bevy client
 (which depends on the crate for the seam alone) does not compile it; the crate's tests,
 examples, and `clippy --all-targets` have it on through a dev-dependency of the crate on itself.
-For now it draws **offscreen only** (`renderer/gpu.rs`: `Gpu::headless`, and `Offscreen`, a
-texture read back as RGBA bytes): no window, no winit, no surface. The windowed host and the
-switch come later.
+By itself it draws into whatever texture view it is given, and knows no window, no winit, and
+no surface: `renderer/gpu.rs` has the device with no window (`Gpu::headless`) and `Offscreen`,
+a texture read back as RGBA bytes; the window and its surface are the host's ("The engine's
+host").
 
 - **wgpu is exactly Bevy's** (`=30.0.1`, with the features `bevy_render` asks of it: `wgsl`,
   `dx12`, `metal`, `vulkan`, `fragile-send-sync-non-atomic-wasm`), so every tree has one copy and
@@ -488,6 +491,96 @@ switch come later.
   makes a new `Gpu` and a new `Renderer`, sends the client `InputEvent::SurfaceLost`, and the
   next frame carries everything again (tested: a new renderer given a whole frame draws the
   same picture).
+
+## The engine's host
+
+`crates/ascmearc-engine/src/host/` is the window, the keyboard, the loop, and the way out:
+what Bevy is to the client today. It is behind the crate's `host` feature (which turns on
+`renderer`), off by default, so the Bevy build compiles none of it. Nothing runs on it yet but
+the crate's tests and an example; `ascmearc-canary` will be the client on it ("The plan",
+step 6). The web host (a canvas, WebGPU) is not written.
+
+- **The client is an `App`** to it (`host::App`, the engine's own trait, so the engine names
+  nothing of the client): one method, `frame(&mut self, input: &[InputEvent], dt: f32) ->
+  Frame`. The binary wraps its `Client` in one.
+- **Two loops.** `host::run_window(app, window)` opens a winit window (its title and inner
+  size, in points or in framebuffer pixels) with a wgpu surface on it and runs until a frame
+  says `quit` (`crates/ascmearc-engine/src/host/window.rs`). `host::run_headless(app, size,
+  scale)` has no window, no winit, and no surface: it tells the client the size and scale
+  once, and the frame that asks for a capture is drawn into an `Offscreen` and saved as a PNG
+  with no alpha, which ends the run (`crates/ascmearc-engine/src/host/headless.rs`; the Bevy
+  host's capture opens no window either). The binary chooses by its command line, as `main.rs`
+  does today; a capture asked of the windowed loop is an error. Both return how the run ended
+  (`host::Exit`: quit, a signal's exit code, captured), which the binary returns from `main`.
+- **What the two share has no platform in it** and is tested with none:
+  `crates/ascmearc-engine/src/host/pump.rs` (the input waiting for the next frame, the frame's
+  time, when a frame may be drawn, when it is over),
+  `crates/ascmearc-engine/src/host/keys.rs` (winit's keys as the seam's), and
+  `crates/ascmearc-engine/src/host/interrupt.rs` (the signals). A web host is those three and
+  its canvas: winit names the browser's keys as it does the desktop's.
+- **winit is exactly Bevy's** (`=0.30.13`, with the features the workspace's Bevy asks of it:
+  `rwh_06`, `x11`, `wayland`, `wayland-csd-adwaita`), as wgpu is and for the same reason; so
+  are `ctrlc` (no feature) and `tracing-subscriber` (`registry`, `env-filter`). ctrlc's
+  `termination` feature would build it, and all of Bevy above it, twice: SIGTERM is
+  `signal-hook`'s, the one crate the host adds to the tree (with its registry). Its registry
+  turns on errno's default features, which Bevy's tree leaves off: errno alone is built once
+  more for the trees with the host (rustix above it already differs between the plain build
+  and the test tree, which turns on its `default` through insta's tempfile).
+- **A tick is a frame** (`window.rs::Host::tick`, when winit has handed over every event it
+  had, and when the system asks for a redraw): the signals are looked at, a lost device is
+  made anew, the window's size and scale are read, the client's frame is asked for, the
+  renderer takes it, and it is drawn. The surface waits for the display (wgpu's Fifo present mode),
+  which paces the loop; a tick that drew nothing (a hidden or minimized window, a surface with
+  no texture to give) waits `IDLE` (33 ms) for the next, so the client of a hidden window
+  still runs, and no CPU is burnt.
+- **The surface's size is read, not listened for**: each tick reads the window's inner size
+  (framebuffer pixels) and scale factor, the pump tells the client when either is new
+  (`Resized`), and the surface is configured for that size when it draws. A size with a zero
+  side (a minimized window) is not told and not drawn; the client keeps the last.
+- **Nothing is drawn before the first `Resized` was delivered** (`Pump::may_draw`): a frame
+  the client made before it was given a size is taken by the renderer and not shown. With a
+  window that is no frame at all, since the size is read before the first frame is asked for.
+  A frame that says `quit` is not drawn either.
+- **Keys** cross as winit gives them, field by field (the physical key by its name, the
+  logical key, the state, the text, the repeat), as they did through `bevy_winit`; the presses
+  winit makes up when a window gains the keyboard are dropped, as Bevy dropped them, and a
+  window that loses the keyboard is a `FocusLost`. winit's `KeyCode` is non-exhaustive, so
+  the table (`keys.rs::key_code`) cannot be held to it by the compiler as the Bevy host's is:
+  a test holds every name of `key_codes!` to the winit key of that name, and a test in the
+  client's `host.rs` holds the two hosts' tables to each other.
+- **Time** is the wall clock between two ticks, at most 0.25 s (`pump.rs::MAX_DT`), as Bevy's
+  `Time` clamps; the first frame's is 0.
+- **Closing.** The window's close button, Ctrl+C in a terminal, and SIGTERM (Unix) are each a
+  `CloseRequested`, and the loop ends only on `Frame::quit`. The signals' handlers raise a flag
+  that the next tick reads (the loop never sleeps longer than `IDLE`); the run then ends with
+  the signal's exit code (130, 143), and a second signal of the same kind ends the process at
+  once with it. **macOS's Quit menu item (Cmd+Q) saves here**: it ends winit's loop with no
+  tick to come and the process inside it, but winit still calls the handler's `exiting`, where
+  the client is given its last frame with a `CloseRequested` (`Pump::last_frame`). The same
+  last frame follows a failure of the host's own (no window, no adapter, a capture asked of
+  the window), which `run_window` returns as its error.
+- **Losing the graphics.** A lost device (`Gpu::lost`) or a lost surface
+  (wgpu gives no texture and says the surface is lost) takes the renderer and all it was given: the device, the
+  surface, and the renderer are made anew, and the client is sent `SurfaceLost`. A surface that
+  is only outdated or suboptimal is configured again and loses nothing, so the client is not
+  asked for anything.
+- **The surface is sRGB**: the surface's own sRGB format where it has one, else an sRGB view
+  of its first format; the renderer is built for that format. The frame's colours are linear.
+- **The exit is in order, and waits for nothing.** When the loop ends, the host drops the
+  renderer, the surface, and the device, then the window, on the thread that made them
+  (`Host::teardown`), and `run_window` returns. The host starts no thread (ctrlc's waits on a
+  pipe and is never joined), so there is no join to hang in, which is what kept the Bevy
+  host alive after a quit on macOS (#2227: its render thread's).
+- **The log** is the binary's to install, once, before a loop: `host::log::install(file)`
+  sends every `tracing` and `log` line to stderr and, without colours, into the file it is
+  given, which the client made (`logging::create_log_file`); `info` and above, wgpu's and
+  naga's chatter off, `RUST_LOG` to choose otherwise, as Bevy's `LogPlugin` had it.
+
+**The first window** is the `host-frames` example
+(`crates/ascmearc-engine/examples/host-frames.rs`): a stand-in client that shows a recording of
+the game's frames ("The parity tool") or an empty frame, prints every `InputEvent` it is
+given, and quits on Escape or when asked to close. It opens a window, so it is for a person at
+the machine: no test, script, or agent runs it.
 
 ## The parity tool
 
@@ -633,9 +726,11 @@ What the later steps must deal with, found while doing the first:
   xtask bench-frames` before and after). The first was `GlyphAtlas::revision`: whatever names
   the atlas's slots (the free glyphs' quads) keeps the number it read them at, since a rebuilt
   atlas may have every glyph elsewhere at the same cell size (#2237).
-- **Closing.** The engine's host sends `CloseRequested` for winit's `CloseRequested` and for
-  Ctrl+C in a terminal, and ends on `Frame::quit`. A quit that gives no frame a chance (macOS's Quit menu item ends winit's
-  loop at once) saves nothing today either; the autosave and its turn count are what cover it.
+- **Closing** (done in the engine's host). It sends `CloseRequested` for winit's
+  `CloseRequested`, for Ctrl+C in a terminal, and for SIGTERM, and ends on `Frame::quit`. A
+  quit that gives no frame a chance (macOS's Quit menu item ends winit's loop at once) saves
+  nothing on the Bevy host, where the autosave and its turn count are what cover it; the
+  engine's host gives the client its last frame as the loop ends ("The engine's host").
 - **The atlas is on both sides.** The client lays out by the cell size and names glyphs by
   slot; the host needs the pixels. Hence its split in step 2, and the same for the glyph-glow
   atlas in step 3 (both done).
@@ -644,12 +739,14 @@ What the later steps must deal with, found while doing the first:
   free-glyph producers packed Bevy mesh attributes. The frame carries plain `#[repr(C)]` values;
   the host keeps the derives.
 - **A lost device.** `InputEvent::SurfaceLost` makes the client send everything again; the
-  engine's host must send it when wgpu reports a lost device (`Gpu::lost`) or the browser a
-  lost context, and must make its renderer anew for that frame ("The engine's renderer").
+  engine's host sends it when wgpu reports a lost device (`Gpu::lost`) or a lost surface, with
+  its renderer made anew for that frame ("The engine's host"); a web host must for the
+  browser's lost context.
 - **Bloom is Bevy's.** The engine has its own (the owner, #2227: it need not match), and the
   goldens are remade deliberately at the switch ("The engine's renderer").
 - **Time.** The host passes Bevy's `Time` delta, which is clamped (a long stall is at most
-  0.25 s). The engine's host must clamp alike, or a stall skips animations.
+  0.25 s). The engine's host clamps alike (`pump.rs::MAX_DT`), or a stall would skip
+  animations.
 - **The tests' apps** (done in step 5b). The test harnesses that built a Bevy `App` from the
   client's systems (`ui/screens.rs`, `ui/screen_snapshots.rs`) run a `Client`; the snapshots'
   keeps a world for the UI's draw until step 5d.
@@ -673,6 +770,18 @@ What the later steps must deal with, found while doing the first:
   mid-run, draws what a new renderer draws).
 - `ascmearc-engine`'s `record.rs`: a recording reads back as it was written; a cut one is an
   error.
+- `ascmearc-engine`'s `host/`, with no window (no test opens one): `pump.rs`: a stall is 0.25 s
+  at most; nothing may be drawn before a frame was given the first `Resized`; the surface is
+  told when its size or scale is new and never with a zero side; events reach the next frame
+  in order and once; a request to close ends nothing until a frame says `quit`, and after that
+  the client is never called again; an exit that waits for no frame still asks the client to
+  close. `keys.rs`: every key of `key_codes!` is the winit key of the same name; a key with no
+  name is `Unidentified`; the logical keys; a press crosses with its text, state, and repeat.
+  `window.rs`: the close button is a `CloseRequested`, a lost keyboard a `FocusLost`, in
+  order, and what the client does not read is no event. `interrupt.rs`: a signal is told
+  once, with its exit code. `headless.rs`: a capture is saved with no alpha into a directory
+  it makes; and, on a real device as the renderer's tests are, the frame that asks for a
+  capture ends the run with its PNG, after one `Resized`.
 - `client/watch.rs`: a mutable borrow is a new revision and a read is not; a new value is
   never taken for the old one; the first look can count as seen.
 - `client.rs`: the client starts from the command line (the clock, the effects, the first
@@ -693,7 +802,8 @@ What the later steps must deal with, found while doing the first:
 - `render/free_glyph.rs`, `render/glow.rs`: the quads' vertices; each layer's payloads cross
   when they changed, again when asked, and again when the atlas was rebuilt, though its cells
   are as large as before (#2237); the glow atlas is made only once there is a cell height.
-- `host.rs`: keys keep their names across the seam; a press crosses with its text; the surface
+- `host.rs`: keys keep their names across the seam, and the engine's host's table gives the
+  same key for every name; a press crosses with its text; the surface
   is the capture's or the window's; the camera sleeps until the first `Resized` is sent; a
   window asked to close is a `CloseRequested`.
 - `host/free_glyphs.rs`, `host/glow.rs`: the frame's vertices as Bevy meshes (four vertices
