@@ -5,7 +5,6 @@
 
 use crate::cli::Args;
 use crate::host::Presented;
-use crate::viewport::Viewport;
 use bevy::prelude::*;
 use bevy::render::render_resource::{TextureFormat, TextureUsages};
 use bevy::render::view::screenshot::{Screenshot, ScreenshotCaptured};
@@ -36,10 +35,6 @@ fn create_target(mut commands: Commands, args: Res<Args>, mut images: ResMut<Ass
     );
     image.texture_descriptor.usage |= TextureUsages::COPY_SRC;
     commands.insert_resource(CaptureTarget(images.add(image)));
-    commands.insert_resource(Viewport {
-        size: args.window,
-        scale: args.scale.unwrap_or(1.0),
-    });
 }
 
 /// Frames to wait for a requested screenshot before giving up, so a broken renderer fails fast

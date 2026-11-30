@@ -41,53 +41,51 @@ pub(crate) fn wesl_const(src: &str, name: &str) -> f32 {
         .unwrap_or_else(|_| panic!("`{name}` = `{value}` is not a number"))
 }
 
-use crate::capture::CaptureTarget;
 use crate::cli::Args;
+use crate::frontend;
 use crate::game::GameContent;
 use crate::settings::{Palette, Role, Settings};
-use crate::viewport::Viewport;
-use anim::{AnimTable, GridAnimTable};
+use anim::AnimTable;
 use atlas::{Font, GlyphAtlas, glyph_set};
-use bevy::asset::{AssetPath, RenderAssetUsages, embedded_asset, embedded_path};
-use bevy::camera::RenderTarget;
-use bevy::core_pipeline::tonemapping::Tonemapping;
-use bevy::image::TextureFormatPixelInfo;
+use bevy::asset::{AssetPath, embedded_asset, embedded_path};
 use bevy::prelude::*;
-use bevy::reflect::TypePath;
-use bevy::render::render_resource::{
-    AsBindGroup, Extent3d, ShaderType, TextureDimension, TextureFormat,
-};
 use bevy::shader::ShaderRef;
-use bevy::sprite_render::{AlphaMode2d, Material2d, Material2dPlugin};
 use console::Console;
 use grid::MapGrid;
-
-/// Draw order of the map grid (bottom layer).
-const MAP_Z: f32 = 0.0;
-
-/// Draw order of the UI console (above the free-glyph layer).
-const UI_Z: f32 = 2.0;
 
 pub struct RenderPlugin;
 
 impl Plugin for RenderPlugin {
     fn build(&self, app: &mut App) {
-        embedded_asset!(app, "console.wesl");
         app.add_plugins((
-            Material2dPlugin::<ConsoleMaterial>::default(),
             free_glyph::FreeGlyphPlugin,
             circles::CirclesPlugin,
             lighting::LightingPlugin,
             post::PostPlugin,
         ))
-        .insert_resource(ClearColor(Color::BLACK))
         .init_resource::<Console>()
         .init_resource::<MapGrid>()
         .init_resource::<ConsoleLayout>()
+        .init_resource::<GlyphAtlas>()
+        .init_resource::<AnimTable>()
         .add_systems(Startup, setup)
-        .add_systems(PreUpdate, (sync_effects, layout).chain())
-        .add_systems(PostUpdate, upload);
+        .add_systems(PreUpdate, sync_effects);
     }
+}
+
+/// Embeds the console shader for the host's console material (`host/consoles.rs`). Here
+/// because the shader file is: Bevy names an embedded file by the source file that embeds it.
+/// The shaders move to the host with the rest of its half of this module
+/// (`docs/dev/client.md`, "The plan", step 3).
+pub(crate) fn embed_console_shader(app: &mut App) {
+    embedded_asset!(app, "console.wesl");
+}
+
+/// The console shader [`embed_console_shader`] embedded.
+pub(crate) fn console_shader() -> ShaderRef {
+    ShaderRef::Path(
+        AssetPath::from_path_buf(embedded_path!("console.wesl")).with_source("embedded"),
+    )
 }
 
 /// Visual time drives animation only; gameplay never reads it. `--freeze-time` pins it, and
@@ -109,6 +107,14 @@ const HAZE_CELLS: f32 = 0.07;
 /// highest tower floor, blurs a glyph by about a third of a cell.
 const BLUR_CELLS: f32 = 0.06;
 
+/// The surface the host draws on, as it last said (`InputEvent::Resized`): its size in
+/// physical pixels and the display's scale factor.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Surface {
+    pub size: UVec2,
+    pub scale: f32,
+}
+
 /// Where the console sits in the window, in physical pixels.
 #[derive(Resource, Debug, Default, Clone, Copy, PartialEq)]
 pub struct ConsoleLayout {
@@ -120,157 +126,11 @@ pub struct ConsoleLayout {
     pub generation: u32,
 }
 
-#[derive(ShaderType, Clone, Copy, Debug, Default)]
-pub struct ConsoleParams {
-    pub origin: Vec2,
-    pub cell_size: Vec2,
-    pub clip_min: Vec2,
-    pub clip_max: Vec2,
-    pub grid_size: UVec2,
-    pub atlas_columns: u32,
-    pub supersample: u32,
-    pub time: f32,
-    /// HDR gain of glowing glyphs (`1 + glow × glow_gain`); 0 turns glow off.
-    pub glow_gain: f32,
-    /// Largest heat-haze displacement in pixels; 0 turns haze off.
-    pub haze_px: f32,
-    /// Level position shown in cell (0, 0) (map grid), so per-cell randomness such as glints
-    /// stays with the level as the camera scrolls.
-    pub level_origin: IVec2,
-    /// How much a spell effect darkens the map (`lighting::SpellLights::dim`): the readability
-    /// floor and cells drawn unlit (remembered terrain) are scaled by `1 − dim`; 0 on the UI.
-    pub dim: f32,
-    /// Depth blur radius per blur step ([`console::Console::set_blur`]) in pixels; 0 turns the
-    /// blur off (the `distortion` switch, and always on the UI).
-    pub blur_px: f32,
-}
-
-#[derive(Asset, TypePath, AsBindGroup, Debug, Clone)]
-pub struct ConsoleMaterial {
-    #[uniform(0)]
-    pub params: ConsoleParams,
-    #[texture(1, sample_type = "float", filterable = false)]
-    pub atlas: Handle<Image>,
-    #[texture(2, sample_type = "u_int")]
-    pub glyphs: Handle<Image>,
-    #[texture(3, sample_type = "float", filterable = false)]
-    pub fg: Handle<Image>,
-    #[texture(4, sample_type = "float", filterable = false)]
-    pub bg: Handle<Image>,
-    #[texture(5, sample_type = "u_int")]
-    pub anims: Handle<Image>,
-    #[texture(6, sample_type = "float", filterable = true)]
-    #[sampler(7)]
-    pub smooth_atlas: Handle<Image>,
-    #[uniform(8)]
-    pub anim_table: GridAnimTable,
-    /// Visual light per cell (`lighting.rs`); 1×1 on consoles that are not lit.
-    #[texture(9, sample_type = "float", filterable = false)]
-    pub light: Handle<Image>,
-    #[texture(10, sample_type = "u_int")]
-    pub light_flags: Handle<Image>,
-}
-
-impl Material2d for ConsoleMaterial {
-    fn fragment_shader() -> ShaderRef {
-        ShaderRef::Path(
-            AssetPath::from_path_buf(embedded_path!("console.wesl")).with_source("embedded"),
-        )
-    }
-
-    fn alpha_mode(&self) -> AlphaMode2d {
-        AlphaMode2d::Blend
-    }
-}
-
-/// Materials of the two console quads.
-#[derive(Resource)]
-struct ConsoleHandles {
-    map: Handle<ConsoleMaterial>,
-    ui: Handle<ConsoleMaterial>,
-}
-
-/// The console quads are drawn far larger than any window; the shader decides what each pixel
-/// shows from its framebuffer position, so a quad only needs to cover the screen.
-const QUAD_SIZE: f32 = 1.0e6;
-
-/// A 1×1 texture of zeros, until the first upload.
-fn cell_texture(images: &mut Assets<Image>, format: TextureFormat) -> Handle<Image> {
-    images.add(Image::new_fill(
-        Extent3d {
-            width: 1,
-            height: 1,
-            depth_or_array_layers: 1,
-        },
-        TextureDimension::D2,
-        &vec![0; format.pixel_size().unwrap_or(4)],
-        format,
-        RenderAssetUsages::MAIN_WORLD | RenderAssetUsages::RENDER_WORLD,
-    ))
-}
-
-fn console_material(
-    images: &mut Assets<Image>,
-    atlas: &GlyphAtlas,
-    anims: &AnimTable,
-) -> ConsoleMaterial {
-    ConsoleMaterial {
-        params: ConsoleParams::default(),
-        atlas: atlas.image.clone(),
-        glyphs: cell_texture(images, TextureFormat::Rgba8Uint),
-        fg: cell_texture(images, TextureFormat::Rgba8UnormSrgb),
-        bg: cell_texture(images, TextureFormat::Rgba8UnormSrgb),
-        anims: cell_texture(images, TextureFormat::Rgba8Uint),
-        smooth_atlas: atlas.smooth.clone(),
-        anim_table: anims.gpu,
-        light: cell_texture(images, TextureFormat::Rgba32Float),
-        light_flags: cell_texture(images, TextureFormat::Rgba8Uint),
-    }
-}
-
-pub(crate) fn setup(
-    mut commands: Commands,
-    mut meshes: ResMut<Assets<Mesh>>,
-    mut images: ResMut<Assets<Image>>,
-    mut materials: ResMut<Assets<ConsoleMaterial>>,
-    viewport: Res<Viewport>,
-    capture: Option<Res<CaptureTarget>>,
-    content: Res<GameContent>,
-    settings: Res<Settings>,
-    args: Res<Args>,
-) {
-    let mut camera = commands.spawn((Camera2d, Tonemapping::None));
-    if let Some(capture) = capture {
-        camera.insert(RenderTarget::Image(capture.0.clone().into()));
-    }
-
-    let effects = settings.effective_effects(args.reduced_effects);
-    let font = Font::load().expect("the bundled font is valid");
-    let px = settings.font_px as f32 * viewport.scale;
-    let content = &content.0;
-    let atlas = GlyphAtlas::new(&font.0, px, &glyph_set(content.glyphs()), &mut images);
-    let anims = AnimTable::new(
-        content,
-        |c| atlas.glyph(c),
-        effects.glyph_animation,
-        settings.palette,
-    );
-
-    let quad = meshes.add(Rectangle::new(QUAD_SIZE, QUAD_SIZE));
-    let map = materials.add(console_material(&mut images, &atlas, &anims));
-    let ui = materials.add(console_material(&mut images, &atlas, &anims));
-    for (material, z) in [(&map, MAP_Z), (&ui, UI_Z)] {
-        commands.spawn((
-            Mesh2d(quad.clone()),
-            MeshMaterial2d(material.clone()),
-            Transform::from_xyz(0.0, 0.0, z),
-        ));
-    }
-    commands.insert_resource(ConsoleHandles { map, ui });
-    commands.insert_resource(atlas);
-    commands.insert_resource(anims);
-    commands.insert_resource(font);
-    commands.insert_resource(effects);
+/// The font, the effect switches, and the visual clock. The atlas and the animation table
+/// start empty: the first [`layout`] builds them, when the surface's scale is known.
+pub(crate) fn setup(mut commands: Commands, settings: Res<Settings>, args: Res<Args>) {
+    commands.insert_resource(Font::load().expect("the bundled font is valid"));
+    commands.insert_resource(settings.effective_effects(args.reduced_effects));
     commands.insert_resource(VisualTime {
         seconds: args.freeze_time.unwrap_or(0.0),
         frozen: args.freeze_time.is_some(),
@@ -285,11 +145,12 @@ fn sync_effects(settings: Res<Settings>, args: Res<Args>, mut effects: ResMut<Ef
     }
 }
 
-/// Fits the console to the viewport; rebuilds the atlas when the font size or display scale
+/// Fits the console to the surface; rebuilds the atlas when the font size or display scale
 /// changes or the content does (the Mods screen's Apply, #1731: its glyphs may differ), and the
-/// animation table then and when glyph animation or the palette changes.
-fn layout(
-    viewport: Res<Viewport>,
+/// animation table then and when glyph animation or the palette changes. The first step of
+/// `Client::frame`, once the host has said how large the surface is.
+pub(crate) fn layout(
+    In(surface): In<Surface>,
     mut layout: ResMut<ConsoleLayout>,
     mut console: ResMut<Console>,
     mut atlas: ResMut<GlyphAtlas>,
@@ -298,10 +159,9 @@ fn layout(
     font: Res<Font>,
     content: Res<GameContent>,
     settings: Res<Settings>,
-    mut images: ResMut<Assets<Image>>,
     mut animated: Local<Option<(bool, Palette)>>,
 ) {
-    let (size, scale) = (viewport.size, viewport.scale);
+    let (size, scale) = (surface.size, surface.scale);
     let px = settings.font_px as f32 * scale;
     let animate = effects.glyph_animation;
     let state = (animate, settings.palette);
@@ -314,7 +174,7 @@ fn layout(
     }
     let content = &content.0;
     if rebuild {
-        *atlas = GlyphAtlas::new(&font.0, px, &glyph_set(content.glyphs()), &mut images);
+        *atlas = GlyphAtlas::new(&font.0, px, &glyph_set(content.glyphs()));
     }
     if rebuild || animation_changed {
         *anims = AnimTable::new(content, |c| atlas.glyph(c), animate, settings.palette);
@@ -333,33 +193,43 @@ fn layout(
     };
 }
 
-/// Copies both consoles into their per-cell textures and updates shader parameters.
-fn upload(
+/// The layers of a frame, as [`compose`] packs them for `Frame`'s fields of the same names.
+#[derive(Debug, Default)]
+pub(crate) struct Layers {
+    pub atlas: Option<frontend::Atlas>,
+    pub anims: Option<Box<frontend::GridAnims>>,
+    pub map: frontend::Console,
+    pub light: Option<frontend::Light>,
+    pub ui: frontend::Console,
+}
+
+/// Packs what the frame's systems drew for the host: both consoles' shader parameters, and
+/// what changed since the last frame of their cells, the visual light, the atlas, and the
+/// animation table. The last step of `Client::frame`.
+pub(crate) fn compose(
     mut console: ResMut<Console>,
     mut grid: ResMut<MapGrid>,
     layout: Res<ConsoleLayout>,
-    atlas: Res<GlyphAtlas>,
+    mut atlas: ResMut<GlyphAtlas>,
     anims: Res<AnimTable>,
     visual: Res<VisualTime>,
     effects: Res<Effects>,
     spells: Res<lighting::SpellLights>,
-    handles: Res<ConsoleHandles>,
+    mut light: ResMut<lighting::VisualLight>,
     settings: Res<Settings>,
-    mut materials: ResMut<Assets<ConsoleMaterial>>,
-    mut images: ResMut<Assets<Image>>,
-) {
+) -> Layers {
     if settings.is_changed() {
         // A new palette recolors every cell.
         console.dirty = true;
         grid.console.dirty = true;
     }
-    let params =
-        |console: &Console, origin: Vec2, clip: Rect, glow: bool, haze: bool| ConsoleParams {
-            origin,
-            cell_size: layout.cell.as_vec2(),
-            clip_min: clip.min,
-            clip_max: clip.max,
-            grid_size: UVec2::new(console.cols(), console.rows()),
+    let params = |console: &Console, origin: Vec2, clip: Rect, glow: bool, haze: bool| {
+        frontend::ConsoleParams {
+            origin: origin.to_array(),
+            cell_size: layout.cell.as_vec2().to_array(),
+            clip_min: clip.min.to_array(),
+            clip_max: clip.max.to_array(),
+            grid_size: [console.cols(), console.rows()],
             atlas_columns: atlas.columns,
             supersample: atlas::SUPERSAMPLE,
             time: visual.seconds,
@@ -369,7 +239,7 @@ fn upload(
             } else {
                 0.0
             },
-            level_origin: IVec2::ZERO,
+            level_origin: [0, 0],
             dim: 0.0,
             // Blur and haze share the `distortion` switch.
             blur_px: if haze {
@@ -377,11 +247,12 @@ fn upload(
             } else {
                 0.0
             },
-        };
+        }
+    };
     let screen = Rect::from_corners(Vec2::ZERO, layout.window.as_vec2());
     let ui = params(&console, layout.origin, screen, false, false);
-    let map = ConsoleParams {
-        level_origin: grid.level_origin,
+    let map = frontend::ConsoleParams {
+        level_origin: grid.level_origin.to_array(),
         dim: 1.0 - spells.keep(),
         ..params(
             &grid.console,
@@ -391,32 +262,27 @@ fn upload(
             effects.distortion,
         )
     };
-    for (handle, console, params) in [
-        (&handles.ui, &mut *console, ui),
-        (&handles.map, &mut grid.console, map),
-    ] {
-        let Some(mut material) = materials.get_mut(handle) else {
-            continue;
-        };
-        material.params = params;
-        material.atlas = atlas.image.clone();
-        material.smooth_atlas = atlas.smooth.clone();
-        material.anim_table = anims.gpu;
-        if console.dirty {
-            console.dirty = false;
-            upload_cells(console, &material, &atlas, settings.palette, &mut images);
-        }
+    let cells = |console: &mut Console| {
+        std::mem::take(&mut console.dirty).then(|| pack_cells(console, &atlas, settings.palette))
+    };
+    let (ui_cells, map_cells) = (cells(&mut console), cells(&mut grid.console));
+    Layers {
+        atlas: atlas.is_fresh().then(|| atlas.take_bitmaps()).flatten(),
+        anims: anims.is_changed().then(|| Box::new(anims.gpu)),
+        map: frontend::Console {
+            params: map,
+            cells: map_cells,
+        },
+        light: light.is_dirty().then(|| light.take_texels()).flatten(),
+        ui: frontend::Console {
+            params: ui,
+            cells: ui_cells,
+        },
     }
 }
 
-/// Writes a console's cells into its material's per-cell textures.
-fn upload_cells(
-    console: &Console,
-    material: &ConsoleMaterial,
-    atlas: &GlyphAtlas,
-    palette: Palette,
-    images: &mut Assets<Image>,
-) {
+/// A console's cells as the four per-cell textures of the console shader.
+fn pack_cells(console: &Console, atlas: &GlyphAtlas, palette: Palette) -> frontend::Cells {
     let n = console.cells().len();
     let (mut glyphs, mut fg, mut bg, mut anims) = (
         Vec::with_capacity(n * 4),
@@ -453,24 +319,17 @@ fn upload_cells(
         }
         anims.extend_from_slice(&[anim.entry, anim.phase, fx.glow, fx.haze]);
     }
-    let size = Extent3d {
-        width: console.cols().max(1),
-        height: console.rows().max(1),
-        depth_or_array_layers: 1,
-    };
-    for (handle, mut data) in [
-        (&material.glyphs, glyphs),
-        (&material.fg, fg),
-        (&material.bg, bg),
-        (&material.anims, anims),
-    ] {
-        // An empty console still needs one (transparent) texel.
-        data.resize((size.width * size.height * 4) as usize, 0);
-        if let Some(mut image) = images.get_mut(handle) {
-            if image.texture_descriptor.size != size {
-                image.texture_descriptor.size = size;
-            }
-            image.data = Some(data);
-        }
+    // An empty console still needs one (transparent) texel.
+    let size = [console.cols().max(1), console.rows().max(1)];
+    let bytes = (size[0] * size[1] * 4) as usize;
+    for data in [&mut glyphs, &mut fg, &mut bg, &mut anims] {
+        data.resize(bytes, 0);
+    }
+    frontend::Cells {
+        size,
+        glyphs,
+        fg,
+        bg,
+        anims,
     }
 }

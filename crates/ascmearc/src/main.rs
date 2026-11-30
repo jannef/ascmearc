@@ -24,7 +24,6 @@ mod settings;
 mod storage;
 mod ui;
 mod utc;
-mod viewport;
 
 use bevy::app::ScheduleRunnerPlugin;
 use bevy::prelude::*;
@@ -147,21 +146,18 @@ fn main() -> AppExit {
         if let Some(scale) = args.scale {
             resolution = resolution.with_scale_factor_override(scale);
         }
-        app.add_plugins((
-            DefaultPlugins.set(logging::log_plugin()).set(WindowPlugin {
-                primary_window: Some(Window {
-                    title: "Ascmearc".into(),
-                    // Web only (ignored on desktop): draw into web/index.html's canvas.
-                    canvas: Some("#ascmearc-canvas".into()),
-                    fit_canvas_to_parent: true,
-                    prevent_default_event_handling: true,
-                    resolution,
-                    ..default()
-                }),
+        app.add_plugins(DefaultPlugins.set(logging::log_plugin()).set(WindowPlugin {
+            primary_window: Some(Window {
+                title: "Ascmearc".into(),
+                // Web only (ignored on desktop): draw into web/index.html's canvas.
+                canvas: Some("#ascmearc-canvas".into()),
+                fit_canvas_to_parent: true,
+                prevent_default_event_handling: true,
+                resolution,
                 ..default()
             }),
-            viewport::WindowViewportPlugin,
-        ));
+            ..default()
+        }));
     }
     let graveyard = graveyard::GraveyardStore::from_args(&args);
     // The UI's words come from the content too (`ui/text.rs`), in the language chosen.
