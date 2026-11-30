@@ -42,6 +42,8 @@ insta.workspace = true
 # The tests (the screen snapshots) read the test world: a dev-dependency's features reach only
 # the builds that compile the tests (docs/dev/campaign.md, "The test world in release builds").
 ascmearc-assets = { workspace = true, features = ["showcase"] }
+# The engine's host, for the test that holds its key table against the Bevy host's (`host.rs`).
+ascmearc-engine = { workspace = true, features = ["host"] }
 
 [features]
 # The test world (`assets/campaigns/showcase/`), embedded only with this feature: off by default,
