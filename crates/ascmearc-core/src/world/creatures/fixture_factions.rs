@@ -1,11 +1,16 @@
 //! Test support: the shipped factions with every grudge removed, so a fixture's creatures stand
 //! by. Built from `assets/data/factions/`, so a new faction edits no fixture.
 
-/// The shipped factions at peace: no `hostile` (`hostile_to_all` and `hostile_to_others` too) and
+/// The shipped shared factions at peace: no `hostile` (`hostile_to_all` and `hostile_to_others` too) and
 /// no `provoked` lines, except that the outraged (shopkeepers who come after the player) stay
 /// hostile to the player.
 pub(super) fn peaceful_factions() -> String {
-    let real = crate::content::ContentFiles::builtin().table_text("factions");
+    // The shared table only: a campaign's own factions (a town's folk) stay in its files.
+    let files = crate::content::ContentFiles::builtin();
+    let real: String = (files.table("factions"))
+        .filter(|(path, _)| path.starts_with("data/"))
+        .map(|(_, text)| format!("{text}\n"))
+        .collect();
     let mut id = "";
     let mut out = String::new();
     for line in real.lines() {

@@ -194,6 +194,9 @@ struct ShopSpec {
     /// The keeper's creature type, carrying `data/shops.toml`'s `[keeper]` kit (Gimmwīc's deep
     /// gnomes, #1434); default the `[keeper]`'s own.
     creature: Option<String>,
+    /// The keeper's faction instead of its creature type's (a town's folk, `faction =
+    /// "ceaptun"`); an id in `data/factions/`.
+    faction: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -1544,6 +1547,12 @@ fn parse_shops(
         if let Some(id) = &spec.creature {
             keeper.creature = (content.creature_id(id))
                 .ok_or_else(|| bad(&format!("unknown keeper creature `{id}`")))?;
+        }
+        if let Some(id) = &spec.faction {
+            keeper.faction = Some(
+                (content.factions().id(id))
+                    .ok_or_else(|| bad(&format!("unknown keeper faction `{id}`")))?,
+            );
         }
         creatures.push(keeper);
         plans.push(plan);

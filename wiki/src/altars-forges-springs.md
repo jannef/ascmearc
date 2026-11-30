@@ -261,9 +261,10 @@ you have prayed or worked such rites of late, and your next prayers find the str
 
 No altar is safe because it stands in a town: what protects it is the town. Try the rite on an
 altar of the other side in Cēaptūn or Gimmwīc, won or lost, and the town turns on you ("Cēaptūn
-will not forgive this."). Everyone there who is not your own (your allies, what you summoned, a
-servant of yours) becomes hostile, every shop there stops trading, and anyone who comes there
-later is hostile too. [Defile](abilities.md#ability-defile) cursing the town's ground turns it
+will not forgive this."). The town's folk and shopkeepers become hostile, every shop there stops
+trading, and anyone of the town who comes there later is hostile too. Your own stay yours (your
+allies, what you summoned, a servant of yours), and the town's dogs and cats do not care. The town never forgives: it stays hostile for the rest of the
+run. [Defile](abilities.md#ability-defile) cursing the town's ground turns it
 the same way (see [Defiled ground](cursed-and-hallowed.md#defiled-ground)). Taking a spent altar,
 an old altar, or an altar of your own side turns no one.
 

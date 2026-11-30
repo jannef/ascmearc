@@ -7,9 +7,7 @@
 use super::piety::standing_name;
 use super::util::time_words;
 use super::util::{Term, anchored, capital, link, ordinal};
-use ascmearc_core::content::{
-    Content, OutrageLength, PrayerRules, PrayerUse, TalentDef, TalentEffect,
-};
+use ascmearc_core::content::{Content, PrayerRules, PrayerUse, TalentDef, TalentEffect};
 use ascmearc_core::talent::FaithEffect;
 use ascmearc_core::time::Duration;
 use std::fmt::Write as _;
@@ -356,16 +354,12 @@ pub(super) fn prayer_rites(content: &Content) -> String {
 }
 
 /// The rite's priced rows (`[rite]` of `prayer.toml`): the strain each adds before its wrath
-/// roll, the attempt's odds, and how long a town it turns stays hostile.
+/// roll, and the attempt's odds.
 pub(super) fn rite_price(content: &Content) -> String {
     let Some(rules) = content.prayer() else {
         return "There is no prayer.\n".into();
     };
     let rite = rules.rite;
-    let town = match rite.town {
-        OutrageLength::Forever => "for the rest of the run".to_string(),
-        OutrageLength::For(d) => format!("for {}", time_words(d)),
-    };
     let mut out =
         String::from("| The altar | Chance | Strain added | Then |\n|---|---:|---:|---|\n");
     out.push_str("| Spent, or of your own side | always | 0 | nothing |\n");
@@ -376,7 +370,7 @@ pub(super) fn rite_price(content: &Content) -> String {
     );
     let _ = writeln!(
         out,
-        "| Of the other side | {} % | {} | one roll of divine wrath, won or lost; in a town, the town turns on you {town} |",
+        "| Of the other side | {} % | {} | one roll of divine wrath, won or lost; in a town, the town turns on you for the rest of the run |",
         rite.turn, rite.other
     );
     out

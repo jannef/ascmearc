@@ -112,7 +112,8 @@ refusals, digging before and after, the replay and the save, the load checks),
 
 **Goodwill** (#1247): `content/town.rs` (`TownDef`, a
 campaign's `data/towns/`, one file per town: `id`, `name`, `people`, `goodwill` in percent,
-`told`; well-formedness only, #1205: a name in `people` that speaks no dialogue just matches
+`told`, `levels`, `faction` (its folk's, the one an outrage turns, `docs/dev/faith.md` "The
+rite"); well-formedness only, #1205: a name in `people` that speaks no dialogue just matches
 nobody) and `world/people/goodwill.rs`. `Content::town_of(dialogue)` is the town whose `people` name
 the speaker (an npc id, or a creature id for a type's dialogue). `World::goodwill(town)` sums
 `QuestRecord::completed` over the quests whose `giver` is one of its people: derived, never

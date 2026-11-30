@@ -429,8 +429,6 @@ impl World {
         self.allies_lapse(events);
         // The prayer strain passes at the pace of what the player wears (`pray.rs`).
         self.keep_strain_pace();
-        // A town whose outrage has ended forgives (`town_outrage.rs`).
-        self.towns_forgive();
         // The player's next action is under way from here.
         self.acting = Some(player);
         self.fresh.clear();

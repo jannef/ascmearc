@@ -1535,9 +1535,11 @@ impl<'a> PerceptionView<'a> {
             return Stance::Neutral;
         }
         match self.content.ids().player {
-            Some(player) => self
-                .content
-                .stance_of(self.content.creature(player).faction, actor.faction),
+            Some(player) => (self.progress).stance_of(
+                self.content,
+                self.content.creature(player).faction,
+                actor.faction,
+            ),
             None => Stance::Neutral,
         }
     }

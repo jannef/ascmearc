@@ -1,0 +1,7 @@
+# The folk of Gimmwīc (data/towns/gimmwic.toml `faction`): its deep gnomes, its people, its
+# traders, placed here by levels/gimmwic.toml, and a guardian bound there (data/quests/ysella.toml).
+# Hostile to no one, until the player outrages the town (world/people/town_outrage.rs): then
+# hostile to the player for the rest of the run.
+[[faction]]
+id = "gimmwic"
+name = "the folk of Gimmwīc"

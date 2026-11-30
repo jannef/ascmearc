@@ -330,7 +330,6 @@ fn the_rites_numbers_are_the_files() {
     assert_eq!(altar(&w).map(|a| a.side), Some(Alignment::Evil));
     let rules = w.content.prayer().expect("rules").rite;
     assert_eq!((rules.old, rules.other, rules.turn), (100, 30, 100));
-    assert_eq!(rules.town, crate::content::OutrageLength::Forever);
 }
 
 // The town (§6): Cēaptūn, its Mynster altar at (26, 27), the priest below it.
@@ -346,8 +345,9 @@ fn town(edit: &[(&str, &str)], faith: &str) -> World {
     w
 }
 
-fn outraged(w: &World) -> FactionId {
-    w.content.shops().expect("shops").outraged
+/// Cēaptūn's folk's faction (its town's `faction`).
+fn townsfolk(w: &World) -> FactionId {
+    w.content.factions().id("ceaptun").expect("ceaptun")
 }
 
 /// The creatures of Cēaptūn that are not the player.
@@ -355,6 +355,11 @@ fn folk(w: &World) -> Vec<&Actor> {
     (w.state.actors.on_level("ceaptun"))
         .filter(|a| a.id != w.state.player)
         .collect()
+}
+
+/// Whether actor `id` is hostile to the player.
+fn hostile(w: &World, id: ActorId) -> bool {
+    w.stance(id, w.state.player) == crate::content::Stance::Hostile
 }
 
 #[test]
@@ -373,42 +378,33 @@ fn an_attempt_in_a_town_turns_it_won_or_lost() {
             AllySource::Summoned { spell: None },
             None,
         );
-        let hostile_before: Vec<ActorId> = (folk(&w).into_iter())
-            .filter(|a| w.stance(a.id, w.state.player) == crate::content::Stance::Hostile)
+        let faction = townsfolk(&w);
+        let theirs: Vec<ActorId> = (folk(&w).into_iter())
+            .filter(|a| a.faction(&w.content) == Some(faction))
             .map(|a| a.id)
             .collect();
+        assert!(theirs.len() > 10, "the town's folk are its faction");
+        assert!(theirs.iter().all(|&id| !hostile(&w, id)));
         let lines = work(&mut w, "defile");
         assert!(
             lines.iter().any(|l| l == "Cēaptūn will not forgive this."),
             "{lines:?}"
         );
-        assert!(w.state.progress.outraged_towns.contains_key("ceaptun"));
-        let faction = outraged(&w);
-        let turned = folk(&w)
-            .into_iter()
-            .filter(|a| a.id != ally && !hostile_before.contains(&a.id));
-        for a in turned {
-            assert_eq!(a.faction_override, Some(faction), "{}", a.key);
+        assert!(w.state.progress.turned_factions.contains(&faction));
+        for &id in &theirs {
+            assert!(hostile(&w, id), "{id:?}");
         }
-        let me = w.state.player;
-        assert_ne!(
-            w.state.actors.get(&ally).and_then(|a| a.faction_override),
-            Some(faction)
-        );
+        assert!(!hostile(&w, ally), "the player's own stays theirs");
         let shops = &w.state.current().shops;
         assert!(!shops.is_empty());
         assert!(
             shops.iter().all(|s| s.status != ShopStatus::Open),
             "no shop trades"
         );
-        // A creature made there later joins the outrage.
+        // A creature of the town made there later is against the player too.
         let spawn = crate::content::CreatureSpawn {
-            creature: w
-                .content
-                .creature_id("guard")
-                .or(Some(rat))
-                .expect("a creature"),
-            faction: None,
+            creature: w.content.creature_id("villager").expect("villager"),
+            faction: Some(faction),
             alignment: None,
             npc: None,
             pos: Pos::new(30, 30),
@@ -422,12 +418,39 @@ fn an_attempt_in_a_town_turns_it_won_or_lost() {
         let content = w.content.clone();
         let made =
             crate::world::levels::travel::make_creature(&mut w.state, &content, "ceaptun", &spawn);
-        let later = w.state.actors.get(&made).expect("made");
-        assert!(
-            later.faction_override == Some(faction)
-                || w.stance(made, me) == crate::content::Stance::Hostile
-        );
+        assert!(hostile(&w, made));
     }
+}
+
+#[test]
+fn a_town_never_forgives() {
+    let mut w = town(NEVER, "dark");
+    run(&mut w, "use:defile");
+    let faction = townsfolk(&w);
+    let theirs: Vec<ActorId> = (folk(&w).into_iter())
+        .filter(|a| a.faction(&w.content) == Some(faction))
+        .map(|a| a.id)
+        .collect();
+    // A year later, nothing has changed.
+    w.state.time += crate::time::Duration::hours(24 * 365);
+    run(&mut w, "wait");
+    assert!(w.state.progress.turned_factions.contains(&faction));
+    for id in theirs {
+        if w.state.actors.get(&id).is_some() {
+            assert!(hostile(&w, id), "{id:?}");
+        }
+    }
+    assert!(
+        w.state
+            .current()
+            .shops
+            .iter()
+            .all(|s| s.status != ShopStatus::Open)
+    );
+    // Outraged again, nothing more happens and nothing is said.
+    let since = said(&w).len();
+    w.outrage_town_here();
+    assert_eq!(said(&w).len(), since);
 }
 
 #[test]
@@ -442,7 +465,7 @@ fn nothing_free_turns_a_town() {
             .altar_at(TOWN_ALTAR)
             .is_some_and(|a| a.home)
     );
-    assert!(w.state.progress.outraged_towns.is_empty());
+    assert!(w.state.progress.turned_factions.is_empty());
     assert_eq!(w.state.progress.wrath, 0);
     // A spent altar and an old one.
     for record in ["spent_altar", "old"] {
@@ -465,51 +488,8 @@ fn nothing_free_turns_a_town() {
             Some(Alignment::Evil),
             "{record}"
         );
-        assert!(w.state.progress.outraged_towns.is_empty(), "{record}");
+        assert!(w.state.progress.turned_factions.is_empty(), "{record}");
     }
-}
-
-#[test]
-fn an_outrage_with_a_length_ends_and_gives_back_what_it_took() {
-    let mut w = town(
-        &[
-            ("turn = 50", "turn = 0"),
-            ("town = \"forever\"", "town = \"1h\""),
-        ],
-        "dark",
-    );
-    let before: Vec<(ActorId, Option<FactionId>)> = folk(&w)
-        .iter()
-        .map(|a| (a.id, a.faction_override))
-        .collect();
-    run(&mut w, "use:defile");
-    assert!(
-        w.state
-            .current()
-            .shops
-            .iter()
-            .all(|s| s.status != ShopStatus::Open)
-    );
-    let outrage = &w.state.progress.outraged_towns["ceaptun"];
-    assert!(outrage.until.is_some());
-    // Not yet; an hour later, the town forgives.
-    run(&mut w, "wait");
-    assert!(!w.state.progress.outraged_towns.is_empty());
-    w.state.time += crate::time::Duration::hours(1);
-    run(&mut w, "wait");
-    assert!(w.state.progress.outraged_towns.is_empty(), "forgiven");
-    for (id, was) in before {
-        if let Some(a) = w.state.actors.get(&id) {
-            assert_eq!(a.faction_override, was, "{}", a.key);
-        }
-    }
-    assert!(
-        w.state
-            .current()
-            .shops
-            .iter()
-            .any(|s| s.status == ShopStatus::Open)
-    );
 }
 
 #[test]
@@ -519,5 +499,8 @@ fn an_outraged_town_is_saved() {
     let bytes = crate::save::encode(&w);
     let loaded = crate::save::decode(&bytes, w.content.clone()).expect("loads");
     assert_eq!(loaded.state(), w.state());
-    assert!(loaded.state.progress.outraged_towns.contains_key("ceaptun"));
+    assert!(
+        (loaded.state.progress.turned_factions).contains(&townsfolk(&w)),
+        "the town stays turned"
+    );
 }

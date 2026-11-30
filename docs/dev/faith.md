@@ -211,18 +211,17 @@ faith's: the priest at 9; Finnish Häpäise), both in `world/classes/`, their sh
   below the gate, or where Consecrate lifts ground. The app's `ui/step_dialogs.rs::rite_dialog`
   asks with it before the ability's action (`input.rs::use_ability`; `ui.step_dialogs.rite_old`,
   `rite_other`, `rite_stirred`, `rite_town`; Go on / Leave it); `use:` in action text never asks.
-- **The town** (`world/people/town_outrage.rs`): `outrage_town_here` on a level of
-  `Content::town_at` writes `Progress::outraged_towns[town] = Outrage { until, turned, shops }`
-  (`until` from `[rite] town`: `OutrageLength::Forever` or a duration), turns every creature on
-  the town's levels that is not the player's own (an ally, one the player or an ally summoned, a
-  town's class helper) nor hostile already into the shops' `outraged` faction
-  (`faction_override`, the old one kept in `turned`), outrages every open shop there, and says
-  `people.town_outraged`. `join_if_outraged`, from `travel::make_creature`, turns a creature
-  made there while it holds (not one placed on the player's faction: an ally). `towns_forgive`,
-  once a turn from the schedule, ends an outrage whose `until` has passed: the turned creatures
-  still outraged get their old faction back, the shops still outraged open. A town already
-  outraged is not turned again (its `until` moves). The towns' existing levels only: a town level
-  made after the outrage gets its creatures turned as they are made, its shops open.
+- **The town** (`world/people/town_outrage.rs`): a town's folk are its own faction (its data's
+  `faction`, `ceaptun` and `gimmwic` in the campaign's `data/factions/`, placed there by its
+  level's legend `faction` and its `[[shop]]`s' `faction`; the town's dogs and cats stay
+  `wildlife`). `outrage_town_here` on a level of `Content::town_at` inserts that faction into
+  `Progress::turned_factions`, outrages every open shop on the town's levels, and says
+  `people.town_outraged`; a faction already there is not turned again (nothing said).
+  `Progress::stance_of`, which `stance_between`, the AI, the stride, and the perception read in
+  place of `Content::stance_of`, makes a turned faction hostile to the player's for the rest of
+  the run: no creature is rewritten, and one made there later is of the faction already. The
+  player's own (an ally, a summon, a town's class helper) are of another faction. No town ever
+  forgives (the owner, 2026-11-30).
 - **The ground** (`world/classes/defile_ground.rs`): with no altar to take, Defile curses
   (`curse_at`, shared with the question): on ground no special room covers, a new
   `SpecialRoom::blob` of `[rite] ground` (`cursed`) over the walkable cells within `[rite] reach`

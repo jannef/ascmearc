@@ -59,6 +59,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 - Hostility is pairwise and symmetric. Every pair not listed is neutral.
 - Monsters do not fight each other, except in two story feuds: the fey courts' war and the Blood War.
 - Two factions are rules: `merchants` is hostile to no one; `outraged` is hostile to the player, and a wronged shopkeeper joins it.
+- A town names its folk's faction, its own; outraging the town turns that faction hostile to the player for the rest of the run.
 - A level legend may override one creature's faction, alignment, or unique identity.
 
 ## Dialogue and quests
