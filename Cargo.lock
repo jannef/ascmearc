@@ -301,6 +301,7 @@ version = "0.25.0"
 dependencies = [
  "ascmearc-assets",
  "ascmearc-core",
+ "ascmearc-engine",
  "bevy",
  "clap",
  "directories",
@@ -352,6 +353,10 @@ dependencies = [
  "thiserror 2.0.21",
  "toml",
 ]
+
+[[package]]
+name = "ascmearc-engine"
+version = "0.25.0"
 
 [[package]]
 name = "ascmearc-lang"
