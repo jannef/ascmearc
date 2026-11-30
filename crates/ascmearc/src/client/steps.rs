@@ -12,7 +12,6 @@ use super::watch::{Seen, Tracked};
 use crate::input::{self, Gameplay};
 use crate::ui::screens::{self, Chosen, Screens};
 use crate::ui::{Shown, controls_screen, encounter, more, parting};
-use bevy::math::IVec2;
 
 /// What the screens that follow the run remember between frames: the run, the settings, and
 /// the screen stack as each of them last saw them (`client/watch.rs`).
@@ -50,7 +49,7 @@ impl Client {
     pub(super) fn start(&mut self, notice: Option<&str>) {
         screens::open_startup_screens(&mut screens!(self), notice);
         if let Some(mode) = input::mode_at_startup(&self.args, self.run.as_deref()) {
-            **self.mode = mode;
+            *self.mode = mode;
         }
         input::press_keys_at_startup(&self.args, &mut self.keys);
     }
@@ -64,11 +63,11 @@ impl Client {
 
     /// The frame's input: a keymap the browser's file picker delivered is taken, the keys are
     /// routed to the screens or to play, and a menu's choice is applied (a run started,
-    /// resumed, or left; the Mods screen's Apply). What they ask of the run and of the saves
-    /// waits in the client's queues. `console` is the UI console's size (columns, rows).
+    /// resumed, or left, and one that was left is taken off the map; the Mods screen's Apply).
+    /// What they ask of the run and of the saves waits in the client's queues. `console` is
+    /// the UI console's size (columns, rows).
     ///
-    /// Returns what the choice asks beyond the client's own state: to end the process, and to
-    /// take the run that was left off the screen.
+    /// Returns what the choice asks beyond the client's own state: to end the process.
     pub(crate) fn input(&mut self, console: Option<(u32, u32)>) -> Chosen {
         controls_screen::receive_keymap(&mut self.bindings, &mut self.screens);
         self.route_keys(console);
@@ -108,7 +107,7 @@ impl Client {
     }
 
     /// Applies the frame's menu choices (`screens::apply_choice`): the run they started or
-    /// resumed is the client's from here on, and one they left is gone.
+    /// resumed is the client's from here on, and one they left is gone, from the map too.
     pub(crate) fn apply_choice(&mut self) -> Chosen {
         let mut chosen = screens::apply_choice(
             &self.choices,
@@ -118,6 +117,7 @@ impl Client {
         );
         if chosen.left {
             self.run = None;
+            self.map.leave_run();
         }
         if let Some(run) = chosen.run.take() {
             self.run = Some(Tracked::new(run));
@@ -189,9 +189,9 @@ impl Client {
 
     /// The UI's draw (`ui::draw`): the UI console shows the gameplay UI over a run and the top
     /// screen over that, drawn again when something it shows changed. Of the map's
-    /// presentation it reads `level_origin`, the level position at the map's top-left this
-    /// frame, and of the layout its number (`ConsoleLayout::generation`).
-    pub(crate) fn draw(&mut self, level_origin: IVec2, layout: u32) {
+    /// presentation it reads the map grid's `level_origin`, the level position at the map's
+    /// top-left this frame, and of the layout its number (`ConsoleLayout::generation`).
+    pub(crate) fn draw(&mut self, layout: u32) {
         let shown = Shown {
             game: self.run.as_ref(),
             stack: &self.screens,
@@ -199,7 +199,7 @@ impl Client {
             settings: &self.settings,
             bindings: &self.bindings,
             overlays: &self.overlays,
-            level_origin,
+            level_origin: self.map.grid.level_origin,
             layout,
             dev: input::dev_keys(&self.args),
         };

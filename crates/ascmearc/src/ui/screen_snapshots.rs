@@ -42,7 +42,7 @@ impl App {
         self.client.input(Some(size));
         self.client.apply_actions();
         self.client.follow(size.0);
-        self.client.draw(bevy::math::IVec2::ZERO, 0);
+        self.client.draw(0);
     }
 
     /// The UI console as it was last drawn.

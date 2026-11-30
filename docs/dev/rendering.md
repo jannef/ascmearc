@@ -118,7 +118,7 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
    of the first such effect), and each frame pushes a `GlowInstance` per actor (its `Motion`
    position; its colour: the buffs' school's while they show, else the hexes', at the strength of
    the more faded in; `VisualLight::keep`, its glyph and its id as a seed) into
-   `render::glow::Glows` (emptied as each frame begins, like `FreeGlyphs`: `render::begin_frame`).
+   `render::glow::Glows` (emptied as each frame begins, like `FreeGlyphs`: `MapPresentation::begin`, `ui/presentation.rs`).
    The school colours are palette-mapped in `ui/spell_glow.rs` when the settings or the effects
    change. The glow is presentation only:
    it sheds no light (core has no rule about it; the status's own `light`, Lit's or a fire
@@ -245,7 +245,7 @@ lights its cell, except one on its own cell (its carried light). The source is s
 occluder; contribution cells only the first reaches keep `shadows::keep` of that source's light
 (`KEEP` 0.4 right behind the creature, back to all of it at `REACH` 3.5 cells), so colored shadows
 come from per-source attenuation. The sun and the moons are directional: `shadows::sky_shade`
-walks `Emitter::shadow_steps(CREATURE_HEIGHT)` from the creature instead. `shadows::update` recomputes the `Shadows` resource only when
+walks `Emitter::shadow_steps(CREATURE_HEIGHT)` from the creature instead. `shadows::update` recomputes the `Shadows` only when
 `Game` changes (once per turn), not per frame; darkvision still measures the unshaded light (else
 its glow would brighten shadows). **Light stability** (`render/modulation.rs`; presets'
 `stability.{intensity,hue,dips}` in `lights.toml`, absent = steady): each source's `Modulation`
@@ -301,7 +301,8 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
 - **Post** (`render/post.rs`; the host's half `host/post.rs` + `tint.wesl`): the camera gets
   `Hdr` + `Bloom` (threshold 1,
   additive, `Tonemapping::None`), so only glowing glyphs bloom (with `glow` off the camera stays plain LDR,
-  pixel-identical to no effects). `ScreenTints` draws a fading color over the map viewport:
+  pixel-identical to no effects; the engine's renderer has a bloom of its own, `docs/dev/client.md`
+  "The engine's renderer"). `ScreenTints` draws a fading color over the map viewport:
   the level-change fade, and `flash()` for hit-style events.
 - **Rain** (`ui/rain.rs`, the `weather` switch): the weather's `drops`/`splash`/`ripples` emitters
   (`data/weather.toml`) run as ambient emitters on every visible cell of the grid under the open

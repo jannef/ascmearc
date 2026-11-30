@@ -46,7 +46,7 @@ pub fn keep(behind: f32) -> f32 {
 }
 
 /// Creature shadows for the current perception snapshot.
-#[derive(Resource, Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Shadows {
     /// By source key: the cells its light is shaded at, sorted by position, with the fraction of
     /// its light they keep.
@@ -231,10 +231,16 @@ fn sky_shade(
 
 /// Recomputes the shadows when the perception snapshot may have changed: after a turn, a level
 /// change, or a new or loaded game.
-pub fn update(game: Res<Tracked<Game>>, mut shadows: ResMut<Shadows>, mut watch: Local<Seen>) {
+///
+/// The shadows get a new revision only when they differ, so the light that reads them is not
+/// composited again for a turn that moved no shadow.
+pub fn update(game: &Tracked<Game>, shadows: &mut Tracked<Shadows>, watch: &mut Seen) {
     let run_changed = watch.changed(game.revision());
     if run_changed {
-        shadows.set_if_neq(Shadows::compute(&game.world.perception()));
+        let now = Shadows::compute(&game.world.perception());
+        if **shadows != now {
+            **shadows = now;
+        }
     }
 }
 

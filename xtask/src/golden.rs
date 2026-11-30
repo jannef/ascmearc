@@ -16,7 +16,7 @@
 //! References are authoritative only when produced on Linux CI (Mesa lavapipe); other GPUs and
 //! drivers rasterize slightly differently. On other platforms use `--local` to just capture.
 
-use crate::{run_game, target_dir, workspace_root};
+use crate::{run_game_recording, target_dir, workspace_root};
 use ascmearc_core::action::parse_actions;
 use ascmearc_core::character::CharacterSpec;
 use ascmearc_core::content::Content;
@@ -38,16 +38,16 @@ struct ManifestFile {
 
 /// The manifest directory merged: the `[defaults]`, if a file set them, and the entries in file
 /// order.
-struct Manifest {
-    defaults: Option<Defaults>,
-    entries: Vec<Entry>,
+pub(crate) struct Manifest {
+    pub defaults: Option<Defaults>,
+    pub entries: Vec<Entry>,
 }
 
 /// Reads every `*.toml` directly under `dir` in file-name order and merges them.
 ///
 /// Errors name the file: a file that does not parse, a second file setting `[defaults]`, or an
 /// entry name used twice. Without any `[defaults]` the built-in defaults apply.
-fn load_manifest(dir: &Path) -> Result<Manifest, String> {
+pub(crate) fn load_manifest(dir: &Path) -> Result<Manifest, String> {
     let entries = std::fs::read_dir(dir)
         .map_err(|e| format!("cannot read manifest directory {}: {e}", dir.display()))?;
     let mut paths: Vec<PathBuf> = entries
@@ -99,14 +99,14 @@ fn load_manifest(dir: &Path) -> Result<Manifest, String> {
 /// Values used by entries that do not set their own.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields, default)]
-struct Defaults {
-    window: String,
+pub(crate) struct Defaults {
+    pub window: String,
     scale: f32,
     freeze_time: f32,
     /// Frames rendered before the capture (software Vulkan compiles pipelines slowly).
     capture_after_frames: u32,
     /// Largest allowed difference per color channel (0-255) before a pixel counts as different.
-    tolerance: u8,
+    pub tolerance: u8,
     /// Largest allowed fraction of differing pixels.
     max_diff_ratio: f64,
 }
@@ -126,8 +126,8 @@ impl Default for Defaults {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Entry {
-    name: String,
+pub(crate) struct Entry {
+    pub name: String,
     scenario: Option<String>,
     seed: Option<u64>,
     /// The character the run starts as (`dwarf,female,warrior`), instead of the scenario's.
@@ -140,7 +140,7 @@ struct Entry {
     actions: Option<String>,
     /// An existing replay file, relative to `tests/golden/`.
     replay: Option<String>,
-    window: Option<String>,
+    pub window: Option<String>,
     scale: Option<f32>,
     freeze_time: Option<f32>,
     capture_after_frames: Option<u32>,
@@ -149,7 +149,7 @@ struct Entry {
     /// More game flags, e.g. `["--fire"]` (start aiming the readied missile weapon).
     #[serde(default)]
     args: Vec<String>,
-    tolerance: Option<u8>,
+    pub tolerance: Option<u8>,
     max_diff_ratio: Option<f64>,
 }
 
@@ -293,7 +293,15 @@ pub fn run(mode: Mode) -> Result<(), String> {
             Mode::Local => out_dir.join(format!("{}.local.png", entry.name)),
             Mode::Compare => out_dir.join(format!("{}.actual.png", entry.name)),
         };
-        let mut result = capture(entry, d, &content, &golden_dir, &out_dir, &actual_path);
+        let mut result = capture(
+            entry,
+            d,
+            &content,
+            &golden_dir,
+            &out_dir,
+            &actual_path,
+            None,
+        );
         if result.is_ok() && mode == Mode::Compare {
             let tolerance = entry.tolerance.unwrap_or(d.tolerance);
             let max_ratio = entry.max_diff_ratio.unwrap_or(d.max_diff_ratio);
@@ -362,14 +370,16 @@ fn orphans(golden_dir: &Path, entries: &[Entry]) -> Result<Vec<String>, String> 
     Ok(orphans)
 }
 
-/// Builds an entry's replay and renders it to `actual_path`.
-fn capture(
+/// Builds an entry's replay and renders it to `actual_path`; with `record`, the frames the
+/// game's host was given go into that file (`parity.rs`).
+pub(crate) fn capture(
     entry: &Entry,
     d: &Defaults,
     content: &Arc<Content>,
     golden_dir: &Path,
     out_dir: &Path,
     actual_path: &Path,
+    record: Option<&Path>,
 ) -> Result<(), String> {
     let replay = make_replay(entry, content, golden_dir, out_dir)?;
     let window = entry.window.as_deref().unwrap_or(&d.window);
@@ -399,7 +409,7 @@ fn capture(
         "--capture",
         actual_path.to_str().ok_or("non-UTF-8 path")?,
     ]);
-    run_game(&args).map_err(|e| format!("{}: {e}", entry.name))?;
+    run_game_recording(&args, record).map_err(|e| format!("{}: {e}", entry.name))?;
     if actual_path.exists() {
         Ok(())
     } else {

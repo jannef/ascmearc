@@ -14,6 +14,7 @@ use crate::input::{Bindings, FrameInput, Held, InputMode};
 use crate::render::console::Console;
 use crate::save::{SaveCommand, SaveStore, Saving};
 use crate::settings::{Persisted, Settings, SettingsStore};
+use crate::ui::presentation::MapPresentation;
 use crate::ui::{LastTarget, ScreenStack};
 use ascmearc_core::content::Content;
 use std::sync::Arc;
@@ -42,13 +43,14 @@ impl Client {
             language: Seen::default(),
             keys: FrameInput::default(),
             held: Held::default(),
-            mode: Lent::default(),
+            mode: Tracked::default(),
             last_target: LastTarget::default(),
-            overlays: Lent::default(),
+            overlays: Tracked::default(),
             screens: Tracked::default(),
             console: Lent::default(),
             drawn: crate::ui::Drawn::default(),
             follow: steps::Follow::default(),
+            map: MapPresentation::default(),
             actions: Queue::default(),
             save_commands: Queue::default(),
             choices: Queue::default(),

@@ -25,13 +25,13 @@ pub(super) const ALTAR_HALO: f32 = 0.7;
 pub(super) struct Halos(Vec<(Pos, char, Vec4)>);
 
 pub(super) fn emit(
-    game: Res<Tracked<Game>>,
-    grid: Res<MapGrid>,
-    light: Res<VisualLight>,
-    (font, atlas): (Res<Font>, Res<GlyphAtlas>),
-    mut out: ResMut<Glows>,
-    mut halos: Local<Halos>,
-    mut watch: Local<Seen>,
+    game: &Tracked<Game>,
+    grid: &MapGrid,
+    light: &VisualLight,
+    (font, atlas): (&Font, &GlyphAtlas),
+    out: &mut Glows,
+    halos: &mut Halos,
+    watch: &mut Seen,
 ) {
     let run_changed = watch.changed(game.revision());
     if run_changed {

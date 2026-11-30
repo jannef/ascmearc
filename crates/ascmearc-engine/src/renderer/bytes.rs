@@ -1,0 +1,272 @@
+//! The frame's values as the bytes the GPU takes: the uniforms laid out as WGSL lays out their
+//! structs (a test in `shaders.rs` holds each field's offset and each size against the
+//! shader's own), and the quad
+//! layers' vertices field after field, as their vertex buffer layouts name them
+//! (`pipelines.rs`). Written by hand: the seam's types are plain `std`, and the workspace
+//! forbids `unsafe`, so nothing is cast.
+
+use crate::frontend::{
+    ConsoleParams, FreeGlyphParams, GlowParams, GlowVertex, GlyphVertex, GridAnim, GridAnims, Tint,
+};
+
+/// Bytes laid out by WGSL's rules: a scalar is aligned to 4 bytes, a vector of two to 8, of
+/// four to 16, and a struct to its widest member. Each field is named as in the shader and its
+/// offset kept, so a test can hold them against the shader's struct (`shaders.rs`).
+#[derive(Default)]
+struct Block {
+    bytes: Vec<u8>,
+    fields: Vec<(&'static str, usize)>,
+}
+
+impl Block {
+    fn pad(&mut self, align: usize) {
+        self.bytes
+            .resize(self.bytes.len().next_multiple_of(align), 0);
+    }
+
+    /// One field: its words, aligned to `align`.
+    fn field(
+        mut self,
+        name: &'static str,
+        align: usize,
+        words: impl IntoIterator<Item = [u8; 4]>,
+    ) -> Self {
+        self.pad(align);
+        self.fields.push((name, self.bytes.len()));
+        self.bytes.extend(words.into_iter().flatten());
+        self
+    }
+
+    fn f32(self, name: &'static str, v: f32) -> Self {
+        self.field(name, 4, [v.to_ne_bytes()])
+    }
+
+    fn u32(self, name: &'static str, v: u32) -> Self {
+        self.field(name, 4, [v.to_ne_bytes()])
+    }
+
+    fn vec2(self, name: &'static str, v: [f32; 2]) -> Self {
+        self.field(name, 8, v.map(f32::to_ne_bytes))
+    }
+
+    fn uvec2(self, name: &'static str, v: [u32; 2]) -> Self {
+        self.field(name, 8, v.map(u32::to_ne_bytes))
+    }
+
+    fn ivec2(self, name: &'static str, v: [i32; 2]) -> Self {
+        self.uvec2(name, v.map(i32::cast_unsigned))
+    }
+
+    fn vec4(self, name: &'static str, v: [f32; 4]) -> Self {
+        self.field(name, 16, v.map(f32::to_ne_bytes))
+    }
+
+    fn uvec4(self, name: &'static str, v: [u32; 4]) -> Self {
+        self.field(name, 16, v.map(u32::to_ne_bytes))
+    }
+
+    /// The struct, padded to its alignment.
+    fn end(mut self, align: usize) -> Packed {
+        self.pad(align);
+        Packed {
+            bytes: self.bytes,
+            fields: self.fields,
+        }
+    }
+}
+
+/// A uniform struct's bytes, and each of its fields: its name and where it starts.
+pub(super) struct Packed {
+    bytes: Vec<u8>,
+    #[cfg_attr(not(test), expect(dead_code, reason = "read by the layout test"))]
+    pub(super) fields: Vec<(&'static str, usize)>,
+}
+
+impl std::ops::Deref for Packed {
+    type Target = [u8];
+
+    fn deref(&self) -> &[u8] {
+        &self.bytes
+    }
+}
+
+/// `FrameParams` in `frame.wgsl`.
+pub(super) fn frame(screen: [f32; 2], time: f32) -> Packed {
+    Block::default()
+        .vec2("screen", screen)
+        .f32("time", time)
+        .end(8)
+}
+
+/// `ConsoleParams` in `console.wgsl`.
+pub(super) fn console(p: &ConsoleParams) -> Packed {
+    Block::default()
+        .vec2("origin", p.origin)
+        .vec2("cell_size", p.cell_size)
+        .vec2("clip_min", p.clip_min)
+        .vec2("clip_max", p.clip_max)
+        .uvec2("grid_size", p.grid_size)
+        .u32("atlas_columns", p.atlas_columns)
+        .u32("supersample", p.supersample)
+        .f32("time", p.time)
+        .f32("glow_gain", p.glow_gain)
+        .f32("haze_px", p.haze_px)
+        .ivec2("level_origin", p.level_origin)
+        .f32("dim", p.dim)
+        .f32("blur_px", p.blur_px)
+        .end(8)
+}
+
+/// `GridAnimTable` in `console.wgsl`: its one field, an array of [`anim`]s.
+pub(super) fn anims(table: &GridAnims) -> Vec<u8> {
+    table.iter().flat_map(|a| anim(a).bytes).collect()
+}
+
+/// `GridAnim` in `console.wgsl`.
+pub(super) fn anim(a: &GridAnim) -> Packed {
+    Block::default()
+        .u32("kind", a.kind)
+        .f32("speed", a.speed)
+        .f32("amount", a.amount)
+        .u32("frame_count", a.frame_count)
+        .vec4("color", a.color)
+        .uvec4("frames", a.frames)
+        .f32("glint", a.glint)
+        .end(16)
+}
+
+/// `FreeGlyphParams` in `free_glyph.wgsl`.
+pub(super) fn glyphs(p: &FreeGlyphParams) -> Packed {
+    Block::default()
+        .vec2("clip_min", p.clip_min)
+        .vec2("clip_max", p.clip_max)
+        .vec2("cell_size", p.cell_size)
+        .u32("atlas_columns", p.atlas_columns)
+        .u32("supersample", p.supersample)
+        .vec2("ink", p.ink)
+        .vec2("sky_origin", p.sky_origin)
+        .vec2("sky_cell", p.sky_cell)
+        .end(8)
+}
+
+/// `GlowParams` in `glow.wgsl`; `top` is the renderer's own (1: the pass over the free glyphs).
+pub(super) fn glow(p: &GlowParams, top: u32) -> Packed {
+    Block::default()
+        .vec2("clip_min", p.clip_min)
+        .vec2("clip_max", p.clip_max)
+        .vec2("grid_origin", p.grid_origin)
+        .vec2("cell_size", p.cell_size)
+        .u32("glyph_slot", p.glyph_slot)
+        .u32("glyph_pad", p.glyph_pad)
+        .u32("columns", p.columns)
+        .f32("glyph_square", p.glyph_square)
+        .f32("bloom", p.bloom)
+        .u32("top", top)
+        .end(8)
+}
+
+/// `TintParams` in `tint.wgsl`.
+pub(super) fn tint(t: &Tint) -> Packed {
+    Block::default()
+        .vec2("clip_min", t.clip.min)
+        .vec2("clip_max", t.clip.max)
+        .vec4("color", t.color)
+        .end(16)
+}
+
+/// `BloomParams` in `bloom.wgsl`.
+pub(super) fn bloom(texel: [f32; 2], step: [f32; 2], sigma: f32, reach: u32, gain: f32) -> Packed {
+    Block::default()
+        .vec2("texel", texel)
+        .vec2("step", step)
+        .f32("sigma", sigma)
+        .u32("reach", reach)
+        .f32("gain", gain)
+        .end(8)
+}
+
+/// Bytes of one [`GlyphVertex`] in the free glyphs' vertex buffer.
+pub(super) const GLYPH_VERTEX: usize = 96;
+
+/// Bytes of one [`GlowVertex`] in the glow's vertex buffer.
+pub(super) const GLOW_VERTEX: usize = 60;
+
+fn floats(bytes: &mut Vec<u8>, values: &[f32]) {
+    values.iter().for_each(|v| bytes.extend(v.to_ne_bytes()));
+}
+
+/// The free glyphs' vertices: position, local, colour, glyph, and the three bands.
+pub(super) fn glyph_vertices(vertices: &[GlyphVertex]) -> Vec<u8> {
+    let mut bytes = Vec::with_capacity(vertices.len() * GLYPH_VERTEX);
+    for v in vertices {
+        floats(&mut bytes, &v.position);
+        floats(&mut bytes, &v.local);
+        floats(&mut bytes, &v.color);
+        v.glyph.iter().for_each(|g| bytes.extend(g.to_ne_bytes()));
+        v.bands.iter().for_each(|band| floats(&mut bytes, band));
+    }
+    bytes
+}
+
+/// The glow's vertices: position, local, cell, colour, and glyph.
+pub(super) fn glow_vertices(vertices: &[GlowVertex]) -> Vec<u8> {
+    let mut bytes = Vec::with_capacity(vertices.len() * GLOW_VERTEX);
+    for v in vertices {
+        floats(&mut bytes, &v.position);
+        floats(&mut bytes, &v.local);
+        floats(&mut bytes, &v.cell);
+        floats(&mut bytes, &v.color);
+        floats(&mut bytes, &v.glyph);
+    }
+    bytes
+}
+
+/// The indices of `quads` quads: each the triangles `0 1 2` and `0 2 3` of its four corners
+/// (`frontend/quads.rs`).
+pub(super) fn quad_indices(quads: u32) -> Vec<u8> {
+    (0..quads)
+        .flat_map(|quad| [0, 1, 2, 0, 2, 3].map(|corner| quad * 4 + corner))
+        .flat_map(u32::to_ne_bytes)
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn vertices_are_as_long_as_their_layouts_say() {
+        assert_eq!(
+            glyph_vertices(&[GlyphVertex::default(); 3]).len(),
+            3 * GLYPH_VERTEX
+        );
+        assert_eq!(
+            glow_vertices(&[GlowVertex::default(); 3]).len(),
+            3 * GLOW_VERTEX
+        );
+    }
+
+    #[test]
+    fn a_quad_is_two_triangles() {
+        let indices: Vec<u32> = quad_indices(2)
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|b| u32::from_ne_bytes(*b))
+            .collect();
+        assert_eq!(indices, [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]);
+    }
+
+    /// A vector of two starts on a multiple of 8 bytes: `level_origin` follows three scalars.
+    #[test]
+    fn the_console_params_pad_before_the_level_origin() {
+        let p = ConsoleParams {
+            level_origin: [-2, 7],
+            ..ConsoleParams::default()
+        };
+        let bytes = console(&p);
+        assert_eq!(bytes.len(), 80);
+        assert_eq!(bytes[64..68], (-2i32).to_ne_bytes());
+        assert_eq!(bytes[68..72], 7i32.to_ne_bytes());
+    }
+}

@@ -25,10 +25,10 @@ const ALPHA: f32 = 0.6;
 
 /// Puts this frame's sensed marks on the free-glyph layer (above particles, below creatures).
 pub(super) fn emit(
-    game: Res<Tracked<Game>>,
-    grid: Res<MapGrid>,
-    settings: Res<Tracked<Settings>>,
-    mut free: ResMut<FreeGlyphs>,
+    game: &Tracked<Game>,
+    grid: &MapGrid,
+    settings: &Tracked<Settings>,
+    free: &mut FreeGlyphs,
 ) {
     let view = game.world.perception();
     let content = view.content();

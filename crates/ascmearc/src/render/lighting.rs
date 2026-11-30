@@ -117,17 +117,6 @@ const DARKVISION_EDGE: f32 = 0.15;
 /// Saturation darkvision keeps in total darkness next to the viewer (none at the edge).
 const DARKVISION_COLOR: f32 = 0.3;
 
-pub struct LightingPlugin;
-
-impl Plugin for LightingPlugin {
-    fn build(&self, app: &mut App) {
-        app.init_resource::<VisualLight>()
-            .init_resource::<Shadows>()
-            .init_resource::<Transients>()
-            .init_resource::<SpellLights>();
-    }
-}
-
 /// The light one cell is drawn with.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct CellLight {
@@ -161,7 +150,7 @@ pub struct TransientLight {
 /// Visual-only light for this frame beyond the perception snapshot: moving lights,
 /// and point sources of the snapshot held back (by position and preset) until what gives them
 /// arrives on screen. Written by the missiles (`ui::missiles`) every frame.
-#[derive(Resource, Debug, Default, Clone, PartialEq)]
+#[derive(Debug, Default, Clone, PartialEq)]
 pub struct Transients {
     pub lights: Vec<TransientLight>,
     pub held: Vec<(Pos, LightId)>,
@@ -181,7 +170,7 @@ pub struct SpellLight {
 /// Spell effects' light this frame and how much they darken everything else: `dim` 0 is none; 0.6
 /// makes the rest of the view look 60 % darker. Written by the spell effects (`ui::spells`) every
 /// frame.
-#[derive(Resource, Debug, Default, Clone, PartialEq)]
+#[derive(Debug, Default, Clone, PartialEq)]
 pub struct SpellLights {
     pub lights: Vec<SpellLight>,
     pub dim: f32,
@@ -203,7 +192,7 @@ impl SpellLights {
 }
 
 /// Visual light for the map grid, recomposited every frame something it reads changed.
-#[derive(Resource, Debug)]
+#[derive(Debug)]
 pub struct VisualLight {
     /// Level position of the first cell: [`MARGIN`] cells up and left of the map grid's (0, 0).
     origin: IVec2,
@@ -626,27 +615,28 @@ pub fn shade(color: Vec3, light: CellLight, floor: f32) -> Vec3 {
 /// Composites this frame's visual light for the map grid. Runs after the map grid is placed and
 /// before free glyphs are lit.
 pub fn update(
-    game: Res<Tracked<Game>>,
-    grid: Res<MapGrid>,
-    visual: Res<VisualTime>,
-    effects: Res<Effects>,
-    shadows: Res<Shadows>,
-    transients: Res<Transients>,
-    spells: Res<SpellLights>,
-    mut light: ResMut<VisualLight>,
-    mut watch: Local<Seen>,
+    game: &Tracked<Game>,
+    grid: &MapGrid,
+    visual: &VisualTime,
+    effects: &Effects,
+    shadows: &Tracked<Shadows>,
+    transients: &Transients,
+    spells: &SpellLights,
+    light: &mut VisualLight,
+    watch: &mut [Seen; 2],
 ) {
-    let run_changed = watch.changed(game.revision());
+    let run_changed = watch[0].changed(game.revision());
+    let shadows_changed = watch[1].changed(shadows.revision());
     let view = game.world.perception();
     let size = UVec2::new(grid.console.cols(), grid.console.rows()) + 2 * MARGIN as u32;
     let time = effects.flicker.then_some(visual.seconds);
     let origin = grid.level_origin - MARGIN;
     let idle = *transients == Transients::default() && *spells == SpellLights::default();
-    if idle && !run_changed && !shadows.is_changed() && light.would_repeat(origin, size, time) {
+    if idle && !run_changed && !shadows_changed && light.would_repeat(origin, size, time) {
         return;
     }
-    let extra = (&*transients, &*spells);
-    light.composite_with(&view, &shadows, extra, origin, size, time);
+    let extra = (transients, spells);
+    light.composite_with(&view, shadows, extra, origin, size, time);
 }
 
 impl VisualLight {
@@ -686,19 +676,20 @@ mod tests {
 
     #[test]
     fn shader_constants_match() {
-        let src = include_str!("../host/lighting.wesl");
-        for (name, value) in [
-            ("MARGIN", MARGIN as f32),
-            ("LIT", f32::from(LIT)),
-            ("OPAQUE", f32::from(OPAQUE)),
-            ("TERRAIN_FLOOR", TERRAIN_FLOOR),
-            ("OVERBRIGHT", OVERBRIGHT),
-            ("GLOW", GLOW),
-        ] {
-            assert_eq!(crate::render::wesl_const(src, name), value, "{name}");
+        for src in crate::render::shader_sources!("lighting") {
+            for (name, value) in [
+                ("MARGIN", MARGIN as f32),
+                ("LIT", f32::from(LIT)),
+                ("OPAQUE", f32::from(OPAQUE)),
+                ("TERRAIN_FLOOR", TERRAIN_FLOOR),
+                ("OVERBRIGHT", OVERBRIGHT),
+                ("GLOW", GLOW),
+            ] {
+                assert_eq!(crate::render::wesl_const(src, name), value, "{name}");
+            }
+            let luma = format!("vec3({}, {}, {})", LUMA.x, LUMA.y, LUMA.z);
+            assert!(src.contains(&luma), "LUMA");
         }
-        let luma = format!("vec3({}, {}, {})", LUMA.x, LUMA.y, LUMA.z);
-        assert!(src.contains(&luma), "LUMA");
     }
 
     #[test]

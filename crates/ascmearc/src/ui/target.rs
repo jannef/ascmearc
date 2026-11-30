@@ -549,11 +549,11 @@ pub fn path_cells(view: &PerceptionView<'_>, mode: InputMode) -> Vec<Pos> {
 /// Draws the line of fire's dots on the free-glyph layer while aiming: faint, unlit (so they
 /// read in the dark), in the palette's colors.
 pub(super) fn emit_path(
-    game: Res<Tracked<Game>>,
-    mode: Res<Tracked<InputMode>>,
-    grid: Res<MapGrid>,
-    settings: Res<Tracked<Settings>>,
-    mut free: ResMut<FreeGlyphs>,
+    game: &Tracked<Game>,
+    mode: &Tracked<InputMode>,
+    grid: &MapGrid,
+    settings: &Tracked<Settings>,
+    free: &mut FreeGlyphs,
 ) {
     let view = game.world.perception();
     let mut color = Color::from(Srgba::from_u8_array_no_alpha({

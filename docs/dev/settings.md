@@ -167,7 +167,7 @@ or nowhere (captures). `--export-keys FILE` / `--import-keys FILE` are file comm
 ships (a player gets a starting file from Export keys or `--export-keys`).
 
 `Game` exists only during a run (the menu runs without
-it; `Client::run` is `None`): a step of the client's reads it as an `Option`, and a system of
-the presentation that is still the legacy world's is gated with
-`run_if(resource_exists::<Tracked<Game>>)`; the content is `Client::content`, lent to those
-systems as `Tracked<GameContent>` (`docs/dev/client.md`).
+it; `Client::run` is `None`): a step of the client's reads it as an `Option` (the map's
+presentation runs only with one), and the UI's draw, the system that is still the legacy
+world's, takes `Option<Res<Tracked<Game>>>`; the content is `Client::content`, lent to the
+legacy systems as `Tracked<GameContent>` (`docs/dev/client.md`).

@@ -12,6 +12,7 @@
 
 use super::console::CellAnim;
 use super::water::flow_byte;
+use crate::client::watch::Revision;
 use crate::frontend::{GridAnim, GridAnims};
 use crate::settings::{Palette, Role};
 use ascmearc_core::Pos;
@@ -200,12 +201,20 @@ pub enum TerrainAnim {
 /// palette). Empty with glyph animation off.
 #[derive(Resource, Debug, Default)]
 pub struct AnimTable {
+    /// Which table this is: each one built is another (`client/watch.rs`), so what was drawn
+    /// from the last one knows to draw again.
+    revision: Revision,
     terrain: Vec<Option<TerrainAnim>>,
     /// The grid shader's table, as the frame carries it (`Frame::anims`).
     pub gpu: GridAnims,
 }
 
 impl AnimTable {
+    /// Which table this is: another for every one built.
+    pub fn revision(&self) -> Revision {
+        self.revision
+    }
+
     /// Builds the table for `content`; `slot` maps a glyph to its atlas slot. With `enabled`
     /// false (glyph animation off) nothing animates.
     pub fn new(
@@ -329,17 +338,18 @@ mod tests {
 
     #[test]
     fn shader_constants_match() {
-        let src = include_str!("../host/console.wesl");
-        for (name, value) in [
-            ("KIND_WAVE", KIND_WAVE as f32),
-            ("KIND_SHIMMER", KIND_SHIMMER as f32),
-            ("KIND_CYCLE", KIND_CYCLE as f32),
-            ("KIND_FLOW", KIND_FLOW as f32),
-            ("WAVE_SWAY", WAVE_SWAY),
-        ] {
-            assert_eq!(crate::render::wesl_const(src, name), value, "{name}");
+        for src in crate::render::shader_sources!("console") {
+            for (name, value) in [
+                ("KIND_WAVE", KIND_WAVE as f32),
+                ("KIND_SHIMMER", KIND_SHIMMER as f32),
+                ("KIND_CYCLE", KIND_CYCLE as f32),
+                ("KIND_FLOW", KIND_FLOW as f32),
+                ("WAVE_SWAY", WAVE_SWAY),
+            ] {
+                assert_eq!(crate::render::wesl_const(src, name), value, "{name}");
+            }
+            assert!(src.contains(&format!("array<GridAnim, {MAX_GRID_ANIMS}>")));
         }
-        assert!(src.contains(&format!("array<GridAnim, {MAX_GRID_ANIMS}>")));
     }
 
     #[test]

@@ -160,7 +160,7 @@ impl Flight {
 }
 
 /// The missiles of the last turn: in flight, or just landed (their puff still settling).
-#[derive(Resource, Debug, Default)]
+#[derive(Debug, Default)]
 pub struct Missiles {
     flights: Vec<Flight>,
     /// The turn whose events they come from.
@@ -212,11 +212,11 @@ impl Missiles {
 
 /// Reads a new turn's missiles; new input completes the ones still flying.
 pub(super) fn track(
-    game: Res<Tracked<Game>>,
-    visual: Res<VisualTime>,
-    effects: Res<Effects>,
-    mut missiles: ResMut<Missiles>,
-    mut watch: Local<Seen>,
+    game: &Tracked<Game>,
+    visual: &VisualTime,
+    effects: &Effects,
+    missiles: &mut Missiles,
+    watch: &mut Seen,
 ) {
     let run_changed = watch.changed(game.revision());
     let now = visual.seconds;
@@ -239,10 +239,10 @@ pub(super) fn track(
 /// This frame's moving lights (burning missiles in flight) and the lights held back until a
 /// burning missile arrives, for the visual lighting.
 pub(super) fn lights(
-    game: Res<Tracked<Game>>,
-    visual: Res<VisualTime>,
-    missiles: Res<Missiles>,
-    mut transients: ResMut<Transients>,
+    game: &Tracked<Game>,
+    visual: &VisualTime,
+    missiles: &Missiles,
+    transients: &mut Transients,
 ) {
     let content = game.world.content();
     let time = visual.seconds;
@@ -279,15 +279,15 @@ fn screen_turn(way: Vec2, size: Vec2) -> f32 {
 /// Draws the missiles in flight, their trails and embers, and the puffs where they ended, on
 /// top of the creatures.
 pub(super) fn emit(
-    game: Res<Tracked<Game>>,
-    grid: Res<MapGrid>,
-    visual: Res<VisualTime>,
-    effects: Res<Effects>,
-    settings: Res<Tracked<Settings>>,
-    light: Res<VisualLight>,
-    missiles: Res<Missiles>,
-    mut free: ResMut<FreeGlyphs>,
-    mut scratch: Local<Vec<Particle>>,
+    game: &Tracked<Game>,
+    grid: &MapGrid,
+    visual: &VisualTime,
+    effects: &Effects,
+    settings: &Tracked<Settings>,
+    light: &VisualLight,
+    missiles: &Missiles,
+    free: &mut FreeGlyphs,
+    scratch: &mut Vec<Particle>,
 ) {
     if missiles.flights.is_empty() {
         return;
@@ -338,7 +338,7 @@ pub(super) fn emit(
         let shade = |color: LinearRgba, at: Vec2| {
             let lit = match def.burning {
                 Some(_) => glyphs::darkened(color, light.keep()),
-                None => glyphs::lit(color, &light, at, at, ACTOR_FLOOR),
+                None => glyphs::lit(color, light, at, at, ACTOR_FLOOR),
             };
             let lit = in_range(lit);
             if def.burning.is_some() && effects.glow {
@@ -390,7 +390,7 @@ pub(super) fn emit(
             free.push(FreeGlyph {
                 pos: grid.to_screen(p.pos),
                 ch: p.ch,
-                color: particle_color(p, home, &light),
+                color: particle_color(p, home, light),
                 scale: p.scale,
                 slant: 0.0,
                 turn: 0.0,

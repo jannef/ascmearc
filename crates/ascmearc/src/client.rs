@@ -8,15 +8,13 @@
 //! **In transition.** The client is on its way to being plain Rust state. What has moved is a
 //! field of [`Client`]: the run, the saves, the settings, the keys, the content, the queues
 //! between the frame's steps, the frame's keys and the input mode, the screen stack, the
-//! graveyard, and the UI console, with their steps as plain calls in [`Client::frame`] (the
-//! input's, the screens', and the UI's draw are in [`steps`]). The rest, the map's
-//! presentation, is still Bevy resources and the
-//! systems of one schedule, [`ClientFrame`], in the world [`Client::frame`] takes as `legacy`;
-//! while they run, they borrow the client's fields as resources ([`bridge`]). The parameter
-//! goes when the last of them has become a field and a method here. The frame's first step,
-//! [`render::layout`], and its last ones, which pack the layers ([`render::compose`],
-//! [`render::glow::compose`], [`render::free_glyph::compose`]), are systems too, which
-//! [`Client::frame`] calls itself.
+//! graveyard, the map's presentation ([`MapPresentation`]), and the UI console, with their
+//! steps as plain calls in [`Client::frame`] (the input's, the screens', and the UI's draw are
+//! in [`steps`]). The rest is still Bevy resources and two systems in the world
+//! [`Client::frame`] takes as `legacy`: the frame's first step, [`render::layout`], and
+//! [`render::compose`], which packs the consoles; [`Client::frame`] calls both itself. While
+//! they run, they borrow the client's fields as resources ([`bridge`]). The parameter goes
+//! when they have become methods here.
 //!
 //! **The client's whole life is [`Client::new`] and [`Client::frame`]**: what starts it, what
 //! begins and ends each frame, and what it does before the process ends are steps of those
@@ -35,26 +33,18 @@ use crate::game::{Game, GameContent, PlayerAction};
 use crate::graveyard::GraveyardStore;
 use crate::input::{Bindings, FrameInput, Held, InputMode};
 use crate::render::console::Console;
-use crate::render::grid::MapGrid;
-use crate::render::post::{self, ScreenTints};
 use crate::render::{self, Effects, Surface, VisualTime};
 use crate::save::{SaveCommand, SaveStore, Saving};
 use crate::settings::{Persisted, Settings, SettingsStore};
+use crate::ui::presentation::{MapPresentation, Shared};
 use crate::ui::{DevOverlays, LastTarget, MenuChoice, ScreenStack};
 use ascmearc_core::content::Content;
-use bevy::ecs::schedule::ScheduleLabel;
 use bevy::prelude::*;
 use bridge::Lent;
 use queue::Queue;
 use std::path::PathBuf;
 use std::sync::Arc;
 use watch::{Seen, Tracked};
-
-/// The client's one schedule of systems that have not become methods yet: the presentation,
-/// which reads the run as the frame's actions left it and the screens as they followed it.
-/// Run by [`Client::frame`] and by nothing else.
-#[derive(ScheduleLabel, Debug, Clone, PartialEq, Eq, Hash)]
-pub struct ClientFrame;
 
 /// What a client starts with: what was loaded before there was one, since a failure there
 /// ends the process with a message and no window (`main.rs`).
@@ -115,11 +105,11 @@ pub struct Client {
     /// The physical keys held down.
     held: Held,
     /// What keys mean in play: plain play, a prompt, look mode, aiming, `--more--`.
-    mode: Lent<Tracked<InputMode>>,
+    mode: Tracked<InputMode>,
     /// The last target the player loosed a missile at.
     last_target: LastTarget,
     /// Which developer overlays are on.
-    overlays: Lent<Tracked<DevOverlays>>,
+    overlays: Tracked<DevOverlays>,
     /// Every open screen, bottom to top.
     screens: Tracked<ScreenStack>,
     /// The UI console: what the UI's draw writes, the layout fits to the surface, and the
@@ -129,6 +119,9 @@ pub struct Client {
     drawn: crate::ui::Drawn,
     /// What the screens that follow the run remember of it between frames.
     follow: steps::Follow,
+    /// The map as it is shown: its layers, what moves over it, and what showing it remembers
+    /// between frames.
+    map: MapPresentation,
     /// The gameplay actions this frame's input asked for.
     actions: Queue<PlayerAction>,
     /// What this frame's input asked of the saves.
@@ -163,13 +156,14 @@ impl Client {
             language: Seen::default(),
             keys: FrameInput::default(),
             held: Held::default(),
-            mode: Lent::default(),
+            mode: Tracked::default(),
             last_target: LastTarget::default(),
-            overlays: Lent::default(),
+            overlays: Tracked::default(),
             screens: Tracked::default(),
             console: Lent::default(),
             drawn: crate::ui::Drawn::default(),
             follow: steps::Follow::default(),
+            map: MapPresentation::default(),
             actions: Queue::default(),
             save_commands: Queue::default(),
             choices: Queue::default(),
@@ -206,6 +200,7 @@ impl Client {
             legacy.resource_mut::<VisualTime>().seconds += dt;
         }
         render::begin_frame(legacy, self.reduced_effects, &self.settings);
+        self.map.begin();
         self.begin();
 
         // Everything again, if the host lost what it had: each payload sent "only when it
@@ -225,9 +220,6 @@ impl Client {
         // The input: the keys are routed, and a menu's choice is applied.
         let console = (self.console.cols(), self.console.rows());
         let chosen = self.input(Some(console));
-        if chosen.left {
-            crate::ui::screens::leave_run(legacy);
-        }
 
         // What the input asked: the language, the run's actions, then the saves.
         crate::settings::apply_language(&mut self.language, &self.settings);
@@ -243,23 +235,22 @@ impl Client {
         // The screens follow the run: what it opens, and the wait at `--more--`.
         self.follow(console.0);
 
-        // The presentation, which reads the result: the map's, which is still systems, and
-        // then the UI's draw, over the map as this frame placed it. Then the layers are packed.
-        self.lend(legacy);
-        legacy.run_schedule(ClientFrame);
-        self.take_back(legacy);
-        let layout = legacy.resource::<render::ConsoleLayout>().generation;
-        self.draw(legacy.resource::<MapGrid>().level_origin, layout);
+        // The presentation, which reads the result: the map's, then the UI's draw over the map
+        // as this frame placed it; and the layers are packed.
+        let shared = Shared::of(legacy, &self.console);
+        if let Some(run) = &self.run {
+            (self.map).present(run, &self.settings, &self.mode, &self.overlays, shared);
+        }
+        self.draw(legacy.resource::<render::ConsoleLayout>().generation);
+        let shared = Shared::of(legacy, &self.console);
+        let light = self.map.pack_light(resend);
+        let glow = self.map.pack_glow(resend, shared);
+        let glyphs = self.map.pack_glyphs(resend, shared);
+        let dim = self.map.dim();
         self.lend(legacy);
         let layers = legacy
-            .run_system_cached_with(render::compose, resend)
+            .run_system_cached_with(render::compose, (resend, dim))
             .expect("the layers' resources exist");
-        let glow = legacy
-            .run_system_cached_with(render::glow::compose, resend)
-            .expect("the glow's resources exist");
-        let glyphs = legacy
-            .run_system_cached_with(render::free_glyph::compose, resend)
-            .expect("the free glyphs' resources exist");
         self.take_back(legacy);
 
         // The frame's end: if it is the last one, the run is saved before the host is told to
@@ -271,14 +262,12 @@ impl Client {
 
         let time = legacy.resource::<VisualTime>().seconds;
         let effects = *legacy.resource::<Effects>();
-        let clip = legacy.resource::<MapGrid>().clip;
-        let mut tints = legacy.resource_mut::<ScreenTints>();
-        let tint = post::compose(&mut tints, effects.screen_fades, clip, time);
+        let tint = self.map.pack_tint(effects.screen_fades, time);
         Frame {
             atlas: layers.atlas,
             anims: layers.anims,
             map: layers.map,
-            light: layers.light,
+            light,
             glow,
             glyphs,
             ui: layers.ui,
@@ -357,24 +346,15 @@ mod tests {
         (client, dir)
     }
 
-    /// The legacy world of a client with no systems in its schedule: what the frame's own
-    /// steps read.
+    /// The legacy world of a client: what the frame's own steps read.
     fn world() -> World {
         let mut world = World::new();
-        world.init_resource::<MapGrid>();
-        world.init_resource::<ScreenTints>();
         world.init_resource::<render::ConsoleLayout>();
         world.init_resource::<render::atlas::GlyphAtlas>();
         world.init_resource::<render::anim::AnimTable>();
-        world.init_resource::<render::lighting::SpellLights>();
-        world.init_resource::<render::lighting::VisualLight>();
-        world.init_resource::<render::free_glyph::FreeGlyphs>();
-        world.init_resource::<render::glow::Glows>();
-        world.init_resource::<render::glyph_glow::GlyphGlow>();
         world.insert_resource(render::atlas::Font::load().unwrap());
         world.insert_resource(VisualTime::default());
         world.insert_resource(crate::settings::Settings::default().effective_effects(false));
-        world.add_schedule(Schedule::new(ClientFrame));
         world
     }
 
@@ -486,10 +466,10 @@ mod tests {
             Client::new(&args, start, &mut World::new())
         };
         let plain = start(&[]);
-        assert!(plain.screens.is_empty() && **plain.mode == InputMode::Normal);
-        assert!(matches!(**start(&["--fire"]).mode, InputMode::Aim(_)));
+        assert!(plain.screens.is_empty() && *plain.mode == InputMode::Normal);
+        assert!(matches!(*start(&["--fire"]).mode, InputMode::Aim(_)));
         let at = ascmearc_core::Pos::new(3, 4);
-        assert_eq!(**start(&["--look", "3,4"]).mode, InputMode::Look(at));
+        assert_eq!(*start(&["--look", "3,4"]).mode, InputMode::Look(at));
     }
 
     // What `PreUpdate` did before the client had its own edges: each frame begins with the
@@ -506,7 +486,7 @@ mod tests {
             slant: 0.0,
             turn: 0.0,
         };
-        (world.resource_mut::<render::free_glyph::FreeGlyphs>()).push(glyph);
+        client.map.free.push(glyph);
         let first = client.frame(&mut world, &[], 0.0);
         assert_eq!(first.glyphs.vertices, Some(Vec::new()), "pushed last frame");
         assert!(first.post.bloom);
@@ -614,21 +594,19 @@ mod tests {
         client.run = Some(run());
         client.frame(&mut world, &[], 0.0);
         assert!(!world.contains_resource::<Tracked<Settings>>());
-        assert!(!world.contains_resource::<Tracked<Game>>());
+        assert!(!world.contains_resource::<Console>());
 
-        let mut once = true;
-        world.schedule_scope(ClientFrame, |_, schedule| {
-            schedule.add_systems(move |world: &mut World| {
-                assert!(world.contains_resource::<Tracked<Game>>());
-                assert!(world.contains_resource::<Console>());
-                assert!(world.contains_resource::<Tracked<InputMode>>());
-                if std::mem::take(&mut once) {
-                    world.resource_mut::<Tracked<Settings>>().font_px = 20;
-                }
-            });
-        });
+        // What the layout and the packing see while they run.
+        client.lend(&mut world);
+        assert!(world.contains_resource::<Tracked<Settings>>());
+        assert!(world.contains_resource::<Tracked<GameContent>>());
+        assert!(world.contains_resource::<Console>());
+        assert!(world.contains_resource::<render::grid::MapGrid>());
+        world.resource_mut::<Tracked<Settings>>().font_px = 20;
+        client.take_back(&mut world);
+
         client.frame(&mut world, &[], 0.0);
-        assert!(client.run.is_some() && !world.contains_resource::<Tracked<Game>>());
+        assert!(client.run.is_some() && !world.contains_resource::<Console>());
         assert_eq!(client.settings.font_px, 20);
         assert!(dir.join("settings.toml").is_file(), "written in its frame");
         std::fs::remove_dir_all(&dir).expect("the test's folder");
@@ -651,7 +629,7 @@ mod tests {
         // Continue is the main menu's first row once someone is saved.
         client.frame(&mut world, &[press(KeyCode::Enter, "")], 0.0);
         assert!(client.run.is_some() && client.screens.is_empty());
-        world.resource_mut::<MapGrid>().clip = Rect::new(0.0, 0.0, 8.0, 8.0);
+        client.map.grid.clip = Rect::new(0.0, 0.0, 8.0, 8.0);
 
         // The pause menu's Save and return to the menu, its row before Quit.
         let leave = [
@@ -664,8 +642,37 @@ mod tests {
         client.frame(&mut world, &leave, 0.0);
         assert!(client.run.is_none());
         assert_eq!(client.screens.names(), [ScreenName::Main]);
-        assert_eq!(world.resource::<MapGrid>().clip, Rect::default());
+        assert_eq!(client.map.grid.clip, Rect::default());
         std::fs::remove_dir_all(&dir).expect("the test's folder");
+    }
+
+    // The map's presentation is the client's own (step 5c): a run is drawn, lit, and its
+    // glyphs pushed with nothing of the map in the legacy world, and a frame in which nothing
+    // moved carries none of it again (every skip is where it was).
+    #[test]
+    fn a_run_is_shown_on_the_map_and_a_still_frame_carries_none_of_it_again() {
+        let mut world = world();
+        let mut client = client();
+        client.run = Some(run());
+        let resized = InputEvent::Resized {
+            size: [800, 600],
+            scale: 1.0,
+        };
+        let first = client.frame(&mut world, &[resized], 0.0);
+        let cells = first.map.cells.expect("the map, drawn");
+        assert!(cells.size[0] > 1 && cells.glyphs.iter().any(|&b| b != 0));
+        assert!(first.light.is_some(), "the light, composited");
+        let quads = first.glyphs.vertices.expect("the free glyphs");
+        assert!(!quads.is_empty(), "the player's glyph at least");
+        assert!(
+            !world.contains_resource::<render::grid::MapGrid>(),
+            "taken back"
+        );
+
+        let still = client.frame(&mut world, &[], 0.0);
+        assert!(still.map.cells.is_none() && still.light.is_none());
+        assert_eq!(still.glyphs.vertices, None);
+        assert_eq!(still.map.params, first.map.params);
     }
 
     #[test]
@@ -723,9 +730,9 @@ mod tests {
     fn a_lost_surface_gets_everything_again() {
         let mut world = world();
         // A map laid out, as a run has: the glowing glyphs' atlas is made for its cell.
-        let mut glows = world.resource_mut::<render::glow::Glows>();
-        (glows.cell_height, glows.glyph_px) = (22.0, 18.0);
         let mut client = client();
+        let glows = &mut client.map.glows;
+        (glows.cell_height, glows.glyph_px) = (22.0, 18.0);
         let resized = InputEvent::Resized {
             size: [800, 600],
             scale: 1.0,
