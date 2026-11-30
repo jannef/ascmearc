@@ -6,7 +6,7 @@
 //! no filesystem, so none of this exists there: logs go to the browser console.
 //!
 //! The client logs with `tracing`'s macros and knows no more of it. Where the lines go is the
-//! host's business (`host/log.rs`, Bevy's `LogPlugin`): the terminal, and the file this module
+//! host's business (`ascmearc_engine::host::log`): the terminal, and the file this module
 //! names ([`create_log_file`]).
 
 /// Creates this run's log file for the host to write the log lines into; `None` where there

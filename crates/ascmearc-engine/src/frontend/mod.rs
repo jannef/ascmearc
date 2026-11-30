@@ -2,12 +2,11 @@
 //! ([`InputEvent`]) and what the client hands back ([`Frame`]). `docs/dev/client.md` has the
 //! whole picture and the plan (#2227).
 //!
-//! **Nothing here may name anything but `std` and the module itself**: no Bevy, no
+//! **Nothing here may name anything but `std` and the module itself**: no
 //! `ascmearc-core`, no other crate, nothing else of this crate (the test below reads the sources
 //! and lets every path start at `std`, `core`, `self`, `super` inside the module, its
 //! submodules, or its own macros, and nowhere else). The rule is the module's, not the crate's:
-//! the engine's own code beside it may use winit and wgpu, the seam may not. Both hosts, Bevy's
-//! (the client crate's `host`) and the engine's, name these types and nothing else of the
+//! the engine's own code beside it may use winit and wgpu, the seam may not. The engine's host names these types and nothing else of the
 //! client's; the client names them as `crate::frontend`, a re-export of this module.
 
 pub mod frame;
@@ -143,7 +142,7 @@ mod tests {
             ("use std::path::PathBuf;", vec!["std", "std"]),
             ("pub use frame::{Frame, Post};", vec!["frame", "frame"]),
             ("use smol_str::SmolStr;", vec!["smol_str", "smol_str"]),
-            ("use bevy;", vec!["bevy"]),
+            ("use wgpu;", vec!["wgpu"]),
             ("let v = glam::Vec2::ZERO;", vec!["glam"]),
             ("x: ::winit::Key,", vec![""]),
             ("$crate::Key", vec!["$crate"]),

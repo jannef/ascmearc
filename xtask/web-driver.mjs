@@ -62,7 +62,7 @@ export async function open({ chrome, dir, out, profile, ok, expected = [], flags
   const logs = [];
   const finish = (failures) => {
     try { writeFileSync(out.replace(/\.png$/, '') + '.log', logs.join('\n') + '\n'); } catch {}
-    // Bevy warns that a software adapter is slow: on CI's runner that is the point.
+    // A warning that a software adapter is slow is no failure: on CI's runner that is the point.
     const bad = [...failures, ...logs.filter((l) => /error|panic|EXCEPTION|warn/i.test(l)
       && !/only supports software rendering/.test(l) && !expected.some((e) => e.test(l)))].slice(0, 15);
     console.log(bad.join('\n') || ok);

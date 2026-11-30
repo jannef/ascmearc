@@ -51,7 +51,7 @@ to open, read keys for, or draw one:
   and `use_ability` opens `ObjectList::screen_of(list)` (the identify list opens for the
   ability used, `identify_by`). A new item ability is an `ItemList` variant with its arm in
   `item_list.rs`, its `Aim`, a `ScreenName` value, and an `ObjectList` entry.
-- **Open**: `Screens::open(ScreenName)` (a `SystemParam` over the stack, content, save store, and
+- **Open**: `Screens::open(ScreenName)` (a struct of borrows over the stack, content, save store, and
   the run, if any) is the one way a screen opens: `?`, `I`, `i`, `@`, `W`, `,`, `d`, and Esc in play,
   sub-screens, the startup main menu and `--screen`, and the return to the main menu after a run.
   Screens that show the run read the perception snapshot when they open (no time passes while
@@ -144,7 +144,7 @@ to open, read keys for, or draw one:
   `InputMode`, or key handling of its own (quests are given through dialogue topics, which
   are no question).
   `--screen dialog` shows the quit dialog. On wasm, quit saves then reloads the page
-  (`storage::web::reload`; `AppExit` also reloads), and the main menu has no Quit.
+  (`storage::web::reload`), and the main menu has no Quit.
 - **Info pages** (`ui/info_tabs.rs`): the screens about the player (Character, Inventory,
   Equipment, Skills, Weapon skills, Magic, Quests, Talents, Story) are an ordered group, `PAGES`, each with its name and
   a short name for the tab line ("Inv"; the short line fits an 80-column console). Every page's panel is at least `info_tabs::panel_width`
@@ -194,8 +194,8 @@ to open, read keys for, or draw one:
   width and tab line; "Your story is not written." without a story). `Screens::open(Story)` (a
   page key) opens the page; `Screens::open_story` the opening, from two places only:
   `open_startup_screens` for `--screen story`, and `screens::on_run_start` (in the run's
-  screen chain before `converse`), which opens it when `Game` was just added
-  (`Res::is_added`), `Game::story_due` is set, the stack is empty, no death, and the story is not
+  screen chain before `converse`), which opens it when the run is new
+  (`Tracked::made`), `Game::story_due` is set, the stack is empty, no death, and the story is not
   empty. `Game::story_due` is set by `Game::new_run` (the summary's Start) and by `Game::start`'s
   fresh-run branch without `--capture`; never by `from_world` (Continue, Resume), a replay, or a
   resume. Nothing is saved: a run resumed on turn 0 reads it on page 9. Snapshots
@@ -490,7 +490,7 @@ place of golden screenshots. Each `Case` starts a run the way a golden entry doe
 console `size`). It runs a `Client` with no host (`client/testing.rs`) through the frame's own
 steps, in `Client::frame`'s order (`Client::input`: `route_keys`, `apply_choice`, `mods::apply`;
 the frame's actions; `Client::follow`: `refresh`, `converse`, `on_death`, `more::wait`, and the
-rest; then `Client::draw`), with no Bevy world, and snapshots the client's UI
+rest; then `Client::draw`), with no host, and snapshots the client's UI
 console with `insta` (`ui/snapshots/`, one file per case). The map layer and colors aren't part
 of it: map content is `cargo dev-cli dump`. The harness is `screen_snapshots.rs`; the cases
 are in `ui/screen_snapshots/`, a file per group of screens (`menus`, `creation`, `pages`,

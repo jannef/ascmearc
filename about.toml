@@ -4,7 +4,6 @@
 # Keep in sync with `[licenses] allow` in deny.toml.
 accepted = [
   "MIT",
-  "MIT-0",
   "Apache-2.0",
   "Apache-2.0 WITH LLVM-exception",
   "BSD-2-Clause",

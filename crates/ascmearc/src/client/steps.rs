@@ -1,7 +1,6 @@
-//! The client's steps over its own state that were systems of a Bevy world until step 5b
-//! (`docs/dev/client.md`): the start's (the screens and the keys the command line asks for),
+//! The client's steps over its own state (`docs/dev/client.md`): the start's (the screens and the keys the command line asks for),
 //! the input's ([`Client::input`]: the keys are routed and a menu's choice is applied), the
-//! screens that follow the run ([`Client::follow`]), and, since step 5d, the UI's draw
+//! screens that follow the run ([`Client::follow`]), and the UI's draw
 //! ([`Client::draw`]).
 //!
 //! Each is a method that borrows the fields its function needs, and they run in the order

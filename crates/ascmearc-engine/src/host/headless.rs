@@ -80,8 +80,8 @@ fn drive(
     Ok(Exit::ended(&interrupt))
 }
 
-/// Saves `width × height × 4` bytes of sRGB RGBA as a PNG with no alpha, as the Bevy host's
-/// capture does, making the directory if it is not there.
+/// Saves `width × height × 4` bytes of sRGB RGBA as a PNG with no alpha, making the directory
+/// if it is not there.
 fn save_png(pixels: &[u8], size: [u32; 2], path: &Path) -> Result<(), String> {
     let failed = |e: &dyn std::fmt::Display| format!("{}: {e}", path.display());
     let image = image::RgbaImage::from_raw(size[0], size[1], pixels.to_vec())

@@ -7,8 +7,8 @@ use crate::frontend::{Frame, InputEvent, KeyInput};
 use std::time::Duration;
 
 /// The longest time one frame is given, in seconds: a stall (a debugger, a dragged window, a
-/// sleeping laptop) is at most this long to the client, or its animations would skip. Bevy's
-/// `Time` clamps alike, and the client was written against that.
+/// sleeping laptop) is at most this long to the client, or its animations would skip. The
+/// client was written against that.
 pub const MAX_DT: f32 = 0.25;
 
 /// The time since the last frame as the client is told it.

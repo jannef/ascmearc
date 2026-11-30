@@ -143,8 +143,8 @@ says nothing, or a journey would log a line per ten minutes. In the game: `Game:
 (`more::stops`; `pages`' `last_waits` leaves it room for `--more--`), and `game::apply_queued` drops
 the actions queued behind it that frame (as it drops a step behind another that would ask first
 from where the first left the player, `input::asks_first`, #1538: the frame's presses are all read
-before any is applied, so input asked about it from the cell before) (it takes the `ResMut` so a frame without actions leaves the
-`Game` unchanged: `on_level_up` and `refresh` run on change). A replay's last step sets no stop.
+before any is applied, so input asked about it from the cell before) (it borrows the run mutably only then, so a frame without actions leaves the
+`Game` at its revision: `on_level_up` and `refresh` run on change). A replay's last step sets no stop.
 `ui::step_dialogs::hunger_dialog` asks before an overworld step while Fainting or Starving
 (`PerceptionView::level_kind`, the state alone, never whether this step would be fatal, so it
 gives no number away); text cases `hunger-*` in `screen_snapshots.rs`.

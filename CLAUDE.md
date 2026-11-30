@@ -1,6 +1,6 @@
 # CLAUDE.md — working on Ascmearc
 
-Ascmearc is a GPU-rendered ASCII roguelike in Rust + Bevy. **`specification.md` is the design
+Ascmearc is a GPU-rendered ASCII roguelike in Rust, on its own small wgpu engine. **`specification.md` is the design
 document** for what to build (an index over `spec/`); this file is about *how* to work on it, and
 `docs/dev/` holds the notes per subsystem (index: `docs/dev/README.md`). Each kind of fact has one
 home and the others link to it (`docs/dev/merging.md` "One home per fact"): a change edits the
@@ -31,7 +31,7 @@ Rust is pinned in `rust-toolchain.toml`; cargo is in `~/.cargo/bin` (in a fresh 
 | Third-party notices | `cargo xtask licenses`. **Run it after changing dependencies** |
 | Player wiki tables | `cargo xtask wiki`, `--build`, `--check-links` (`docs/dev/wiki.md`) |
 | Golden screenshots | `cargo xtask golden` (authoritative on Linux only), `--local`, `--update` |
-| Benchmarks, balance probe, web smoke test, engine parity, the engine's web host | `docs/dev/cli.md` |
+| Benchmarks, balance probe, web smoke test, the engine's web host | `docs/dev/cli.md` |
 
 Each row in detail: `docs/dev/cli.md` "`cargo xtask` commands in detail".
 
@@ -50,11 +50,11 @@ screen, a scenario, a dump layer, or an action. For example:
 
 ```
 crates/ascmearc-lang   plain Rust below core: the message model, templates, renderer, morphology (docs/dev/localization.md)
-crates/ascmearc-core   plain Rust, no Bevy, deterministic simulation; takes its content as input
+crates/ascmearc-core   plain Rust, no engine, deterministic simulation; takes its content as input
 crates/ascmearc-assets the content under assets/ embedded for the binaries (#1587)
-crates/ascmearc-cli    headless dev tool on top of core (no Bevy)
-crates/ascmearc-engine the engine (#2227): the client's seam (std-only), and behind features its wgpu renderer and winit host (docs/dev/client.md)
-crates/ascmearc        the client as a library (input, UI, effects, saves, what to draw; no Bevy) and the game as its binary, on the engine's host (the old Bevy host, `bevy.rs`, is built by nothing and goes next)
+crates/ascmearc-cli    headless dev tool on top of core (no engine, no window)
+crates/ascmearc-engine the engine: the seam the client and a host share (std-only), and behind features its wgpu renderer (WGSL shaders) and winit host (docs/dev/client.md)
+crates/ascmearc        the client as a library (input, UI, effects, saves, what to draw) and the game as its binary, on the engine's host
 crates/workspace-hack no code: pins features so every member shares one ascmearc-core build (docs/dev/merging.md)
 xtask                 dev tasks: captures, goldens, web build, wiki, docs-check, generators, benchmarks
 assets                fonts, data definitions, vaults, campaigns (each a world: levels, scenarios, ...)
@@ -65,7 +65,7 @@ it** (index in `docs/dev/README.md`; nothing about one subsystem goes in this fi
 `docs/dev/merging.md` is the merging playbook.
 
 Hard rules:
-- `ascmearc-core` never depends on Bevy, never reads wall-clock time, and never does platform I/O
+- `ascmearc-core` never depends on the engine, a window, or the GPU, never reads wall-clock time, and never does platform I/O
   inside the rules. Iteration order in core must be deterministic (no `HashMap` iteration).
 - Rendering, UI, and dumps read the per-turn **perception snapshot** only — never ground truth —
   so hidden information cannot leak. The only exception is an explicit dev "reveal" mode.
@@ -123,28 +123,13 @@ xtask`; a tuning change that moves one fails there: fix the box (`docs/dev/wiki.
 page, and generate a table in `xtask/src/wiki/` if the fact lives in data. Run `cargo xtask wiki`
 after changing content.
 
-## Bevy 0.20 — pinned references
+## The engine
 
-Bevy 0.19 (2026-06) and 0.20 (2026-10) are newer than most model training data. **Do not write
-Bevy code from memory; check the pinned sources.**
-
-- API docs: https://docs.rs/bevy/0.20.1/bevy/
-- Examples at the pinned tag: https://github.com/bevyengine/bevy/tree/v0.20.1/examples
-- Fastest: a local shallow clone to grep —
-  `git clone --depth 1 --branch v0.20.1 https://github.com/bevyengine/bevy /tmp/bevy-0.20`
-  (relevant: `examples/shader/shader_material_2d.rs`, `examples/2d/`, `examples/window/screenshot.rs`,
-  `crates/bevy_sprite_render/src/mesh2d/`).
-
-Known differences from older Bevy:
-- Shaders are **WESL**: `import bevy_sprite_render::mesh2d::vertex_output::VertexOutput;`,
-  conditional code via `@if(FLAG)`, material bind group via `@group(constants::MATERIAL_BIND_GROUP)`.
-  The old `#import`/`#ifdef` dialect is gone. Embed shaders with `embedded_asset!` and reference
-  them with `AssetPath::from_path_buf(embedded_path!("x.wesl")).with_source("embedded")`.
-- `Material2d`, `Mesh2d`, `MeshMaterial2d`, `AlphaMode2d` live in `bevy::sprite_render`.
-- Buffered events are **messages**: `MessageWriter<AppExit>`, `MessageReader<T>`; observers take
-  `On<E>`.
-- Bevy features are trimmed in the workspace `Cargo.toml` (leaf features only, #1590; the
-  comment there says why). Adding a Bevy feature is a deliberate change.
+The game draws with `ascmearc-engine` (winit + wgpu, plain WGSL shaders), a 2D cell and glyph
+renderer and nothing more: `docs/dev/client.md` is its home (the seam, the renderer, the host,
+the web host). wgpu and winit are pinned to exact versions in its `Cargo.toml`; an upgrade is a
+deliberate task, checked with `cargo xtask golden`. Check their APIs in the pinned sources
+(https://docs.rs/wgpu/30.0.1/wgpu/, https://docs.rs/winit/0.30.13/winit/), not from memory.
 
 ## Verification
 

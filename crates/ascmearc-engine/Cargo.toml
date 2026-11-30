@@ -1,6 +1,6 @@
 [package]
 name = "ascmearc-engine"
-description = "Ascmearc's engine (winit + wgpu, to replace Bevy: docs/dev/client.md, #2227): the seam the client and a host share (std-only), behind the `renderer` feature the wgpu renderer of its frames, and behind the `host` feature the window (on the web, the canvas) and the loop that drive a client. It never depends on ascmearc-core or the client."
+description = "Ascmearc's engine (winit + wgpu: docs/dev/client.md, #2227): the seam the client and a host share (std-only), behind the `renderer` feature the wgpu renderer of its frames, and behind the `host` feature the window (on the web, the canvas) and the loop that drive a client. It never depends on ascmearc-core or the client."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -11,14 +11,12 @@ repository.workspace = true
 
 [features]
 default = []
-# Frames to bytes and back (std only), for the parity tool (`cargo xtask parity`).
-record = []
-# The wgpu renderer. Off by default: the Bevy client depends on this crate for the seam alone
-# and must not compile the renderer; the tests turn it on (the dev-dependency below).
+# The wgpu renderer. Off by default: a crate that depends on this one for the seam alone
+# compiles no renderer; the tests turn it on (the dev-dependency below).
 renderer = ["dep:wgpu"]
 # The host: a winit window and its loop (or no window, for a capture) that drive an `App` and
 # draw its frames with the renderer; for wasm32 a canvas of the page and the browser's frames
-# (`host::web`). Off by default, as the renderer is: the Bevy client compiles none of it. Each
+# (`host::web`). Off by default, as the renderer is; the game turns it on. Each
 # target builds its own of these (the tables below).
 host = [
   "renderer",
@@ -37,8 +35,8 @@ host = [
 ]
 
 [dependencies]
-# Exactly the wgpu that Bevy 0.20.1 builds, with the features bevy_render asks of it, so there
-# is one copy and one build of it in every tree (docs/dev/client.md, "The engine's renderer").
+# An exact version: the renderer's pictures are the goldens, so an upgrade is a deliberate task
+# (docs/dev/client.md, "The engine's renderer"). The backends are named; no WebGL.
 wgpu = { version = "=30.0.1", default-features = false, features = [
   "wgsl",
   "dx12",
@@ -46,20 +44,18 @@ wgpu = { version = "=30.0.1", default-features = false, features = [
   "vulkan",
   "fragile-send-sync-non-atomic-wasm",
 ], optional = true }
-# Exactly the winit that Bevy 0.20.1 builds, with the features the workspace's Bevy asks of it
-# (`bevy_winit`'s `rwh_06`, and what its `x11` and `wayland` turn on), for the same reason.
+# An exact version too: the keys' names and the window's events are winit's.
 winit = { version = "=0.30.13", default-features = false, features = [
   "rwh_06",
   "x11",
   "wayland",
   "wayland-csd-adwaita",
 ], optional = true }
-# The host's own log lines, and where every line goes (`host::log`), with `bevy_log`'s features.
+# The host's own log lines, and where every line goes (`host::log`).
 tracing = { workspace = true, optional = true }
 tracing-subscriber = { version = "0.3.20", features = ["registry", "env-filter"], optional = true }
 
-# Ctrl+C in a terminal: the crate as `bevy_app` has it, with no feature more (its `termination`
-# would build it, and all of Bevy above it, twice), so SIGTERM is signal-hook's, below.
+# Ctrl+C in a terminal, with no feature more: SIGTERM is signal-hook's, below.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 ctrlc = { version = "3.4.4", optional = true }
 # A capture's PNG (the host with no window, which a page has no use for).
@@ -68,13 +64,10 @@ image = { workspace = true, optional = true }
 [target.'cfg(unix)'.dependencies]
 signal-hook = { version = "0.4", default-features = false, optional = true }
 
-# The web host (`host::web`): every crate here is one the Bevy web build already has, at its
-# version, so the engine's page adds none to the lock file. wgpu draws with WebGPU alone, as
-# Bevy's `webgpu` feature has it (no WebGL).
+# The web host (`host::web`). wgpu draws with WebGPU alone (no WebGL).
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 wgpu = { version = "=30.0.1", default-features = false, features = ["webgpu"], optional = true }
-# A panic's message in the browser's console, and the log lines there (`host::log`): what
-# `bevy_log` uses for the same.
+# A panic's message in the browser's console, and the log lines there (`host::log`).
 console_error_panic_hook = { version = "0.1.7", optional = true }
 tracing-wasm = { version = "0.2.1", optional = true }
 # The page's canvas by its id, and the device made in the page's own time (wgpu's futures are
@@ -93,19 +86,9 @@ web-time = { version = "1", optional = true }
 [dev-dependencies]
 # The crate's own features for its tests, examples, and `clippy --all-targets`: Cargo adds a
 # dev-dependency's features only to the builds that compile them.
-ascmearc-engine = { path = ".", features = ["host", "record", "renderer"] }
-# The example that renders recorded frames writes a PNG.
-image.workspace = true
+ascmearc-engine = { path = ".", features = ["host", "renderer"] }
 # The shaders are parsed and validated in `cargo test`, with no GPU: the naga that wgpu builds.
 naga = { version = "=30.0.1", features = ["wgsl-in"] }
-
-[[example]]
-name = "render-frames"
-required-features = ["record", "renderer"]
-
-[[example]]
-name = "host-frames"
-required-features = ["host", "record"]
 
 [[example]]
 name = "web-host"

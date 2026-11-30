@@ -16,7 +16,7 @@ to failures and the summary, never print whole diffs or logs.
 
 ## House rules
 
-- `ascmearc-core` stays deterministic and Bevy-free; presentation reads the perception snapshot
+- `ascmearc-core` stays deterministic and free of the engine (no window, no GPU); presentation reads the perception snapshot
   only. Hidden numbers stay hidden **in the game**: never show a modifier, a roll, a to-hit, a
   creature's stats, hit points, speed, or Protection/resistance numbers the player couldn't
   know. **The wiki states them exactly** (CLAUDE.md, "The game is vague, the wiki is accurate"):
@@ -113,7 +113,7 @@ The integrator decides a mixed PR by whether its code part can be wrong.
    the author's reasoning first (the PR body after the diff is fine, to check its claims). The
    issue (`gh issue view N --comments`) says what was asked.
 2. Look for, in this order: correctness bugs (a concrete input or state and the wrong result);
-   breaks of CLAUDE.md's hard rules (core determinism and no Bevy, the perception rule, no
+   breaks of CLAUDE.md's hard rules (core determinism and no engine in core, the perception rule, no
    English in code, fixed menu keys, abilities in the one registry); breaks of the house rules
    above and the owner's standing directions (numbers in data, group hostility through factions,
    no save shims); needless complexity, bespoke code where an existing system (factions, data,

@@ -13,9 +13,6 @@
 //! - `gen-vast [--check]`: regenerate `assets/campaigns/showcase/levels/vast.toml` (`--check` fails if it is stale).
 //! - `licenses [--check]`: regenerate `THIRD_PARTY_LICENSES.html` (needs `cargo-about`).
 //! - `golden [--update | --local]`: compare headless captures with `tests/golden/*.png`.
-//! - `parity [--game] [NAME...]`: capture the golden entries with the old Bevy host, draw the
-//!   frames it was given with the engine's renderer (with `--game`, capture them with the game
-//!   itself), and report how the pictures differ (`parity.rs`; #2227).
 //! - `lang [--check | --stamp CODE | --forms fi [WORD...] | --suggest fi <KOTUS_XML> [WORD...]]`:
 //!   check the language files against English, write their `of` hashes, or the Finnish
 //!   translator's tools: every form of every lexicon word, Kotus classes for unclassed words
@@ -41,7 +38,6 @@ mod engine_web;
 mod golden;
 mod lang;
 mod licenses;
-mod parity;
 mod vast;
 mod wasm_check;
 mod wiki;
@@ -63,13 +59,12 @@ fn main() -> ExitCode {
         Some("licenses") => licenses::run(args.get(1).is_some_and(|a| a == "--check")),
         Some("golden") => golden::parse_mode(&args[1..]).and_then(golden::run),
         Some("lang") => lang::parse_mode(&args[1..]).and_then(lang::run),
-        Some("parity") => parity::run(&args[1..]),
         Some("wiki") => wiki::parse_mode(&args[1..]).and_then(wiki::run),
         Some("bench-turns") => bench_turns(&args[1..]),
         Some("bench-frames") => bench::frames(args.get(1).map_or("2560x1440", String::as_str)),
         _ => {
             eprintln!(
-                "usage: cargo xtask <docs-check | smoke | web | web-smoke [--lang CODE] [CHROME] | engine-web | engine-web-smoke [CHROME] | gen-vast [--check] | licenses [--check] | golden [--update | --local] | parity [--game] [NAME...] | lang [--check] [--strict CODE] [--stamp CODE [--restamp]] [--forms fi [WORD...]] [--suggest fi <KOTUS_XML> [WORD...]] | wiki [--build | --check-links] | bench-turns [ROW...] | bench-frames [WxH]>"
+                "usage: cargo xtask <docs-check | smoke | web | web-smoke [--lang CODE] [CHROME] | engine-web | engine-web-smoke [CHROME] | gen-vast [--check] | licenses [--check] | golden [--update | --local] | lang [--check] [--strict CODE] [--stamp CODE [--restamp]] [--forms fi [WORD...]] [--suggest fi <KOTUS_XML> [WORD...]] | wiki [--build | --check-links] | bench-turns [ROW...] | bench-frames [WxH]>"
             );
             return ExitCode::from(2);
         }
@@ -120,46 +115,18 @@ fn metadata_target_dir() -> Result<PathBuf, String> {
         .ok_or_else(|| "cargo metadata has no target_directory".into())
 }
 
-/// Which build of the game a capture is made with.
-#[derive(Clone, Copy, Debug)]
-pub(crate) enum Build<'a> {
-    /// The game (`ascmearc`, on the engine's host). It opens a window unless the arguments ask
-    /// for a capture, so it is only ever run here with `--capture`.
-    Game,
-    /// The old Bevy host (`ascmearc-bevy`, the package's `bevy` feature), for `parity.rs`.
-    Bevy,
-    /// The old Bevy host in the build that records the frames it is given, into this file (the
-    /// `record-frames` feature and `ASCMEARC_RECORD_FRAMES`: `parity.rs`).
-    Recording(&'a Path),
-}
-
-/// Runs the game binary with the given arguments (debug profile).
+/// Runs the game binary with the given arguments (debug profile, with the test world). The
+/// game opens a window unless the arguments ask for a capture, so it is only ever run here
+/// with `--capture`.
 pub(crate) fn run_game(extra: &[&str]) -> Result<(), String> {
-    run_build(extra, Build::Game)
-}
-
-/// [`run_game`], in the build asked for.
-pub(crate) fn run_build(extra: &[&str], build: Build) -> Result<(), String> {
     if !extra.contains(&"--capture") {
         return Err("the game is run only with --capture: it would open a window".into());
     }
-    let (bin, features) = match build {
-        Build::Game => ("ascmearc", "showcase"),
-        Build::Bevy => ("ascmearc-bevy", "showcase,bevy"),
-        Build::Recording(_) => ("ascmearc-bevy", "showcase,bevy,record-frames"),
-    };
-    let mut command = Command::new(env!("CARGO"));
-    command
+    let status = Command::new(env!("CARGO"))
         .current_dir(workspace_root())
-        .args(["run", "--quiet", "--package", "ascmearc", "--bin", bin])
-        .arg("--features")
-        .arg(features)
-        .arg("--")
-        .args(extra);
-    if let Build::Recording(file) = build {
-        command.env("ASCMEARC_RECORD_FRAMES", file);
-    }
-    let status = command
+        .args(["run", "--quiet", "--package", "ascmearc"])
+        .args(["--features", "showcase", "--"])
+        .args(extra)
         .status()
         .map_err(|e| format!("failed to run cargo: {e}"))?;
     if status.success() {
@@ -170,9 +137,8 @@ pub(crate) fn run_build(extra: &[&str], build: Build) -> Result<(), String> {
 }
 
 /// Frames the smoke capture waits before its screenshot, per attempt. The game's default (10) was
-/// too few on a loaded CI runner with software Vulkan (#669): Bevy compiles render pipelines in
-/// the background and draws nothing until they are ready, so the capture came out all clear
-/// color. The first attempt waits as long as the golden captures do (`capture_after_frames` in
+/// too few on a loaded CI runner with software Vulkan (#669), with the renderer of the time:
+/// the capture came out all clear color. The first attempt waits as long as the golden captures do (`capture_after_frames` in
 /// `tests/golden/manifest/defaults.toml`, never flat so far); a flat result is retried once with
 /// a much longer wait. A renderer that draws nothing still fails both.
 const SMOKE_CAPTURE_FRAMES: [u32; 2] = [60, 600];
@@ -309,8 +275,6 @@ fn web() -> Result<(), String> {
             "--features",
             "font-subset",
             "--package",
-            MODULE,
-            "--bin",
             MODULE,
             "--target",
             "wasm32-unknown-unknown",

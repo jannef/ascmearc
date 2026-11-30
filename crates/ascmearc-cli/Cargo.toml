@@ -1,6 +1,6 @@
 [package]
 name = "ascmearc-cli"
-description = "Headless Ascmearc developer tool: scenarios, replays, state dumps. Does not link Bevy."
+description = "Headless Ascmearc developer tool: scenarios, replays, state dumps. Links no engine and opens no window."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

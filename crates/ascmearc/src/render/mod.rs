@@ -31,7 +31,7 @@ pub mod water;
 /// tests that check each constant a shader shares with Rust against the Rust one (#1561): the
 /// two are copied by hand, and a one-sided edit would only show on the GPU.
 #[cfg(test)]
-pub(crate) fn wesl_const(src: &str, name: &str) -> f32 {
+pub(crate) fn shader_const(src: &str, name: &str) -> f32 {
     let prefix = format!("const {name}:");
     let line = src
         .lines()
@@ -45,24 +45,20 @@ pub(crate) fn wesl_const(src: &str, name: &str) -> f32 {
         .unwrap_or_else(|_| panic!("`{name}` = `{value}` is not a number"))
 }
 
-/// A shader's two sources while there are two hosts: the Bevy host's WESL and the engine's WGSL
-/// port of it (`ascmearc-engine`'s `renderer/`, where a test keeps their code alike). The tests
-/// that check a constant against the Rust one read both.
+/// A shader's source (`ascmearc-engine`'s `renderer/`), for the tests that check a constant
+/// against the Rust one.
 #[cfg(test)]
-macro_rules! shader_sources {
+macro_rules! shader_source {
     ($name:literal) => {
-        [
-            include_str!(concat!("../host/", $name, ".wesl")),
-            include_str!(concat!(
-                "../../../ascmearc-engine/src/renderer/",
-                $name,
-                ".wgsl"
-            )),
-        ]
+        include_str!(concat!(
+            "../../../ascmearc-engine/src/renderer/",
+            $name,
+            ".wgsl"
+        ))
     };
 }
 #[cfg(test)]
-pub(crate) use shader_sources;
+pub(crate) use shader_source;
 
 use crate::cli::Args;
 use crate::client::watch::{Seen, Tracked};

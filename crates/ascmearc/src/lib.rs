@@ -1,13 +1,11 @@
 //! Ascmearc's client: the game as a host sees it (`docs/dev/client.md`, #2227). Plain Rust
-//! with no Bevy and no window: a binary reads the command line ([`Args`]), loads what the game
+//! with no window: a binary reads the command line ([`Args`]), loads what the game
 //! starts with ([`prepare`]), installs its host's log, starts the [`Client`]
 //! ([`Prepared::start`]), and has its host call [`Client::frame`] once a frame.
 //!
-//! The package's binary does (`main.rs`, on the engine's host). The old Bevy host is a second
-//! binary (`bevy.rs`) behind the `bevy` feature, which is off by default: no build of the game
-//! has any Bevy.
+//! The package's binary does (`main.rs`, on the engine's host, `ascmearc_engine::host`).
 
-// The frame's steps were Bevy systems, and still take as many parameters as those did.
+// The frame's steps take what they read and write as parameters, and so take many.
 #![allow(clippy::too_many_arguments, clippy::type_complexity)]
 
 mod cli;

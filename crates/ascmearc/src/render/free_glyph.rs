@@ -5,7 +5,7 @@
 //! begins, `MapPresentation::begin`).
 //! [`compose`] turns them into the frame's quads (`Frame::glyphs`: four vertices a glyph, as the
 //! shader takes them), which the host draws in one call, above the map grid and below the UI
-//! console (`host/free_glyphs.rs`). Glyphs are drawn in push order.
+//! console. Glyphs are drawn in push order.
 
 use super::atlas::{self, GlyphAtlas};
 use crate::frontend::{self, GLYPH_CRISP, GLYPH_SKY, GlyphVertex};
@@ -206,10 +206,12 @@ mod tests {
 
     #[test]
     fn shader_constants_match() {
-        for src in crate::render::shader_sources!("free_glyph") {
-            assert_eq!(crate::render::wesl_const(src, "CRISP"), GLYPH_CRISP as f32);
-            assert_eq!(crate::render::wesl_const(src, "SKY"), GLYPH_SKY as f32);
-        }
+        let src = crate::render::shader_source!("free_glyph");
+        assert_eq!(
+            crate::render::shader_const(src, "CRISP"),
+            GLYPH_CRISP as f32
+        );
+        assert_eq!(crate::render::shader_const(src, "SKY"), GLYPH_SKY as f32);
     }
 
     fn glyph(pos: Vec2, scale: f32) -> FreeGlyph {

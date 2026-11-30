@@ -1,8 +1,8 @@
 //! `cargo xtask engine-web` and `engine-web-smoke`: the engine's web host (#2227;
 //! `docs/dev/client.md`, "The engine's web host") on a page of its own, with a stand-in for
 //! the client (`crates/ascmearc-engine/examples/web-host.rs`), and that page loaded in headless
-//! Chromium (`xtask/engine-web-smoke.mjs`). The game's own web build is `cargo xtask web`, on
-//! Bevy until the switch; this is built as that is (the `web` profile, `wasm-bindgen`,
+//! Chromium (`xtask/engine-web-smoke.mjs`). The game's own web build is `cargo xtask web`;
+//! this is built as that is (the `web` profile, `wasm-bindgen`,
 //! `wasm-opt`), so its size is what the host costs a page.
 
 use crate::{

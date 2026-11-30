@@ -1,6 +1,6 @@
 //! Ascmearc simulation core.
 //!
-//! Everything that decides gameplay outcomes lives here. The crate has no Bevy dependency, performs
+//! Everything that decides gameplay outcomes lives here. The crate depends on no engine and no window, performs
 //! no platform I/O inside the rules, and never reads wall-clock time, so it is deterministic and can
 //! be tested and driven headlessly (see `ascmearc-cli`).
 //!

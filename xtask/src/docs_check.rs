@@ -17,54 +17,21 @@
 //!
 //! It is a grep, not a compiler: a word found is enough, so it catches a file moved or deleted, a
 //! type or function renamed or gone, not every stale detail. Names from outside the workspace
-//! (`std`, Bevy, clap, the WESL shader imports) are passed over by their first segment
+//! (`std`, clap, wgpu) are passed over by their first segment
 //! ([`EXTERNAL`]); [`IGNORED`] lists the few intentional examples.
 
 use crate::workspace_root;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 
-/// First segments of names from outside the workspace: other crates, std's types, Bevy's.
+/// First segments of names from outside the workspace: other crates and std's types.
 const EXTERNAL: &[&str] = &[
-    "alloc",
-    "AssetPath",
-    "bevy",
-    "clap",
-    "constants",
-    "core",
-    "f32",
-    "f64",
-    "i32",
-    "i64",
-    "image",
-    "insta",
-    "KeyCode",
-    "Option",
-    "Res",
-    "Result",
-    "serde",
-    "std",
-    "String",
-    "Tonemapping",
-    "toml",
-    "u8",
-    "u16",
-    "u32",
-    "u64",
-    "usize",
-    "Vec",
-    "wgpu",
+    "alloc", "clap", "core", "f32", "f64", "i32", "i64", "image", "insta", "KeyCode", "Option",
+    "Result", "serde", "std", "String", "toml", "u8", "u16", "u32", "u64", "usize", "Vec", "wgpu",
 ];
 
-/// Names that are no path in this workspace on purpose: Bevy's examples and its `Key` (the
-/// workspace has a `Key` of its own), and the test-file naming pattern.
-const IGNORED: &[&str] = &[
-    "_tests.rs",
-    "examples/shader/shader_material_2d.rs",
-    "examples/window/screenshot.rs",
-    "Key::ArrowUp",
-    "Key::Character",
-];
+/// Names that are no path in this workspace on purpose: the test-file naming pattern.
+const IGNORED: &[&str] = &["_tests.rs"];
 
 /// The crates a name may start with, and their source folders.
 const CRATES: &[(&str, &str)] = &[
@@ -315,9 +282,7 @@ impl Sources {
         }
         let first = *segments.first()?;
         let module_first = !type_name(first);
-        if scope.is_empty()
-            && (EXTERNAL.contains(&first) || first.starts_with("bevy") || first.starts_with("Bevy"))
-        {
+        if scope.is_empty() && EXTERNAL.contains(&first) {
             return None;
         }
         let in_scope = |i: &usize| self.files[*i].starts_with(scope);

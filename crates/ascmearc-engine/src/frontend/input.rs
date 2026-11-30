@@ -1,6 +1,6 @@
 //! [`InputEvent`]: what a host tells the client happened since the last frame.
 //!
-//! The key types follow the W3C UI Events names, as winit and Bevy do, so a host translates
+//! The key types follow the W3C UI Events names, as winit does, so a host translates
 //! one to one ([`key_codes!`] is the list). **The names of [`KeyCode`] are in the players'
 //! settings files** (`"ArrowUp"`, `"Numpad8"`: `KeyBinding::to_text` writes the `Debug` name),
 //! so a variant is never renamed.
@@ -86,7 +86,7 @@ pub enum Key {
 }
 
 /// Calls the macro `$with` with every [`KeyCode`] name but `Unidentified`: the one list, for
-/// the enum here and for a host's table from its own key codes (the Bevy host's `host.rs`).
+/// the enum here and for a host's table from its own key codes (`host/keys.rs`).
 #[macro_export]
 macro_rules! key_codes {
     ($with:ident) => {
