@@ -34,6 +34,8 @@ cold barrows, a drowned minster, a hidden fey hall, and a fire mountain that smo
   and enchant your gear with magic crystals.
 - **People to meet.** Towns with shops, inns, a temple, and a guild; folk to talk to, quests to
   take, and companions and familiars to keep at your side.
+- **Gods and altars.** Serve a hallowed or a wicked god: pray at altars, make offerings and
+  sacrifices, consecrate or defile altars, and beware the wrath of a god you ask too much of.
 - **Light, sight, and sound.** What you see depends on your eyes and the light around you.
   Footsteps and fights carry around corners, and creatures hear you too.
 - **One life.** The game saves as you play, and when you die, your save is gone.
@@ -99,7 +101,7 @@ Feature work changes the wiki, the spec, and the developer notes, not this file.
 To play a locked release from source, install it with `cargo install` (a tag picks the version):
 
 ```sh
-cargo install --git https://github.com/jannef/ascmearc --tag v0.24.0 --locked ascmearc
+cargo install --git https://github.com/jannef/ascmearc --tag v0.25.0 --locked ascmearc
 ```
 
 - `--locked` uses the release's `Cargo.lock`. Add `ascmearc-cli` after `ascmearc` for the
