@@ -1,0 +1,126 @@
+//! The layers a [`Frame`](super::Frame) carries: the glyph atlas, the two consoles, and the
+//! visual light, each as its shader takes it (byte grids and bitmaps, sizes in texels,
+//! positions in framebuffer pixels, colours as the texture formats named here).
+//!
+//! **What changes rarely is sent only when it changed** (`Option`: `None` means "as it was").
+//! The client knows what changed; a host keeps what it was last given, and so takes what every
+//! frame carries, in order, whether or not it draws that frame. The first frame after the
+//! first [`InputEvent::Resized`](super::InputEvent::Resized) carries everything.
+
+/// A bitmap of one byte a pixel, rows top to bottom.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Bitmap {
+    /// Width and height in pixels.
+    pub size: [u32; 2],
+    /// `size[0] × size[1]` bytes.
+    pub pixels: Vec<u8>,
+}
+
+/// The glyph atlas: a grid of equal slots, each a little bitmap (coverage, 0 to 255) that a
+/// cell names by its number, row-major. What is drawn in a slot is the client's business. The
+/// slot size and the slots per row are in each layer's parameters
+/// ([`ConsoleParams::cell_size`], [`ConsoleParams::atlas_columns`]).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Atlas {
+    /// Slots of one cell each, drawn pixel for pixel (read by texel, never filtered).
+    pub crisp: Bitmap,
+    /// The same slots [`ConsoleParams::supersample`] times larger, read with linear filtering
+    /// by glyphs that move within their cell, slide, or scale.
+    pub smooth: Bitmap,
+}
+
+/// One console layer: a grid of cells drawn by the console shader.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Console {
+    pub params: ConsoleParams,
+    /// The cells, when they changed.
+    pub cells: Option<Cells>,
+}
+
+/// A console's cells as four textures of four bytes a cell, row-major.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Cells {
+    /// Columns and rows, each at least 1 (an empty console is one transparent cell).
+    pub size: [u32; 2],
+    /// `Rgba8Uint`: the atlas slot (low byte, high byte), running water's flow, the depth blur.
+    pub glyphs: Vec<u8>,
+    /// `Rgba8UnormSrgb`: the glyph's colour; alpha 255, or 0 on a transparent cell.
+    pub fg: Vec<u8>,
+    /// `Rgba8UnormSrgb`: the background; alpha 255, or 0 on a transparent cell.
+    pub bg: Vec<u8>,
+    /// `Rgba8Uint`: the animation table entry plus one (0 is still), the phase, the glow, the
+    /// heat haze.
+    pub anims: Vec<u8>,
+}
+
+/// The console shader's parameters (its uniform; a host lays them out as its shader wants).
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct ConsoleParams {
+    /// Framebuffer position of cell (0, 0)'s top-left corner.
+    pub origin: [f32; 2],
+    /// Cell size in pixels: the atlas's slot size.
+    pub cell_size: [f32; 2],
+    /// Nothing of the console is drawn outside this rectangle.
+    pub clip_min: [f32; 2],
+    pub clip_max: [f32; 2],
+    /// Columns and rows.
+    pub grid_size: [u32; 2],
+    /// Slots per atlas row.
+    pub atlas_columns: u32,
+    /// Linear size of the smooth atlas relative to the crisp one.
+    pub supersample: u32,
+    /// Visual time in seconds.
+    pub time: f32,
+    /// HDR gain of glowing glyphs (`1 + glow × glow_gain`); 0 turns glow off.
+    pub glow_gain: f32,
+    /// Largest heat-haze displacement in pixels; 0 turns haze off.
+    pub haze_px: f32,
+    /// Level position shown in cell (0, 0) (map grid), so per-cell randomness such as glints
+    /// stays with the level as the camera scrolls.
+    pub level_origin: [i32; 2],
+    /// How much a spell effect darkens the map: the readability floor and cells drawn unlit
+    /// are scaled by `1 − dim`; 0 on the UI.
+    pub dim: f32,
+    /// Depth blur radius per blur step in pixels; 0 turns the blur off.
+    pub blur_px: f32,
+}
+
+/// Entries in the console shader's animation table.
+pub const GRID_ANIMS: usize = 32;
+
+/// The console shader's animation table (a uniform), which a cell's animation byte indexes.
+pub type GridAnims = [GridAnim; GRID_ANIMS];
+
+/// One grid animation as the shader reads it.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct GridAnim {
+    /// 0 means static.
+    pub kind: u32,
+    /// Cycles per second (`wave`, `shimmer`), frames per second (`cycle`), or cells per second
+    /// (`flow`).
+    pub speed: f32,
+    /// Sway in cell widths (`wave`) or how far a ripple drifts, in cell widths (`flow`).
+    pub amount: f32,
+    pub frame_count: u32,
+    /// Target colour, linear RGB (`shimmer`).
+    pub color: [f32; 4],
+    /// Atlas slots of the frames, two 16-bit slots per component (`cycle`).
+    pub frames: [u32; 4],
+    /// Glint strength, 0 to 1 (`wave`, `flow`).
+    pub glint: f32,
+}
+
+/// The visual light of the map console: two textures of one texel a cell, aligned with the
+/// map grid plus a margin the shader knows.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Light {
+    /// Columns and rows, each at least 1.
+    pub size: [u32; 2],
+    /// `Rgba32Float`, as native-endian bytes (16 a cell): red, green, and blue light (1 is
+    /// fully lit, more is overbright) and the colour saturation.
+    pub light: Vec<u8>,
+    /// `Rgba8Uint`: the cell's flags, its intensity gain, and two spare bytes.
+    pub flags: Vec<u8>,
+}

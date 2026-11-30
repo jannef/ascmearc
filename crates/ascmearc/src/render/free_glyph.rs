@@ -6,6 +6,7 @@
 //! call, above the map grid and below the UI console. Glyphs are drawn in push order.
 
 use super::atlas::{self, GlyphAtlas};
+use crate::host::consoles::{self, AtlasTextures};
 use bevy::asset::{AssetPath, RenderAssetUsages, embedded_asset, embedded_path};
 use bevy::camera::visibility::NoFrustumCulling;
 use bevy::mesh::{Indices, MeshVertexAttribute, MeshVertexBufferLayoutRef, VertexFormat};
@@ -48,9 +49,9 @@ impl Plugin for FreeGlyphPlugin {
         embedded_asset!(app, "free_glyph.wesl");
         app.add_plugins(Material2dPlugin::<FreeGlyphMaterial>::default())
             .init_resource::<FreeGlyphs>()
-            .add_systems(Startup, spawn_layer.after(super::setup))
+            .add_systems(Startup, spawn_layer.after(consoles::setup))
             .add_systems(PreUpdate, clear)
-            .add_systems(PostUpdate, build_mesh);
+            .add_systems(PostUpdate, build_mesh.after(consoles::present));
     }
 }
 
@@ -224,6 +225,7 @@ fn spawn_layer(
     mut materials: ResMut<Assets<FreeGlyphMaterial>>,
     mut images: ResMut<Assets<Image>>,
     atlas: Res<GlyphAtlas>,
+    textures: Res<AtlasTextures>,
 ) {
     let mesh = meshes.add(glyph_mesh(&[], atlas.cell.as_vec2(), |_| 0));
     // No cell is open until the rain says so.
@@ -240,8 +242,8 @@ fn spawn_layer(
     ));
     let material = materials.add(FreeGlyphMaterial {
         params: FreeGlyphParams::default(),
-        atlas: atlas.image.clone(),
-        smooth_atlas: atlas.smooth.clone(),
+        atlas: textures.crisp.clone(),
+        smooth_atlas: textures.smooth.clone(),
         sky: sky.clone(),
     });
     commands.spawn((
@@ -265,7 +267,7 @@ fn clear(mut free: ResMut<FreeGlyphs>) {
 /// Builds the layer's mesh from this frame's glyphs (only when they changed).
 fn build_mesh(
     free: Res<FreeGlyphs>,
-    atlas: Res<GlyphAtlas>,
+    (atlas, textures): (Res<GlyphAtlas>, Res<AtlasTextures>),
     handles: Res<LayerHandles>,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<FreeGlyphMaterial>>,
@@ -305,12 +307,12 @@ fn build_mesh(
         image.data = Some(data);
     }
     if let Some(material) = materials.get(&handles.material)
-        && (material.params != params || material.atlas != atlas.image)
+        && (material.params != params || material.atlas != textures.crisp)
         && let Some(mut material) = materials.get_mut(&handles.material)
     {
         material.params = params;
-        material.atlas = atlas.image.clone();
-        material.smooth_atlas = atlas.smooth.clone();
+        material.atlas = textures.crisp.clone();
+        material.smooth_atlas = textures.smooth.clone();
     }
 
     let key = (free.glyphs.clone(), atlas.cell);

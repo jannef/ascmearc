@@ -12,12 +12,12 @@
 
 use super::console::CellAnim;
 use super::water::flow_byte;
+use crate::frontend::{GridAnim, GridAnims};
 use crate::settings::{Palette, Role};
 use ascmearc_core::Pos;
 use ascmearc_core::color::Rgb;
 use ascmearc_core::content::{Content, Flow, GlyphAnim, TerrainId};
 use bevy::prelude::*;
-use bevy::render::render_resource::ShaderType;
 use std::f32::consts::{PI, TAU};
 
 /// Shader kind of a grid animation (`GridAnim::kind`); 0 means static.
@@ -27,7 +27,7 @@ const KIND_CYCLE: u32 = 3;
 const KIND_FLOW: u32 = 4;
 
 /// Most animated terrain types the grid shader can tell apart.
-pub const MAX_GRID_ANIMS: usize = 32;
+pub const MAX_GRID_ANIMS: usize = crate::frontend::GRID_ANIMS;
 
 /// Most frames a grid `cycle` may have (two 16-bit atlas slots per `u32`).
 pub const MAX_CYCLE_FRAMES: usize = 8;
@@ -195,45 +195,14 @@ pub enum TerrainAnim {
     Free,
 }
 
-/// One grid animation as the shader reads it.
-#[derive(ShaderType, Clone, Copy, Debug, Default, PartialEq)]
-pub struct GridAnim {
-    pub kind: u32,
-    /// Cycles per second (`wave`, `shimmer`), frames per second (`cycle`), or cells per second
-    /// (`flow`).
-    pub speed: f32,
-    /// Sway in cell widths (`wave`) or how far a ripple drifts, in cell widths (`flow`).
-    pub amount: f32,
-    pub frame_count: u32,
-    /// Target color, linear RGB (`shimmer`).
-    pub color: Vec4,
-    /// Atlas slots of the frames, two 16-bit slots per component (`cycle`).
-    pub frames: UVec4,
-    /// Glint strength, 0 to 1 (`wave`, `flow`).
-    pub glint: f32,
-}
-
-/// The grid shader's animation table (a uniform).
-#[derive(ShaderType, Clone, Copy, Debug, PartialEq)]
-pub struct GridAnimTable {
-    pub entries: [GridAnim; MAX_GRID_ANIMS],
-}
-
-impl Default for GridAnimTable {
-    fn default() -> Self {
-        Self {
-            entries: [GridAnim::default(); MAX_GRID_ANIMS],
-        }
-    }
-}
-
 /// How each terrain type animates, and the shader table for those animated in the grid. Rebuilt
 /// when the atlas or palette changes (cycle frames are atlas slots; shimmer colors go through the
 /// palette). Empty with glyph animation off.
 #[derive(Resource, Debug, Default)]
 pub struct AnimTable {
     terrain: Vec<Option<TerrainAnim>>,
-    pub gpu: GridAnimTable,
+    /// The grid shader's table, as the frame carries it (`Frame::anims`).
+    pub gpu: GridAnims,
 }
 
 impl AnimTable {
@@ -257,7 +226,7 @@ impl AnimTable {
                     None
                 }
                 Some(anim) => grid_anim(anim, &slot, palette).map(|gpu| {
-                    table.gpu.entries[next] = gpu;
+                    table.gpu[next] = gpu;
                     next += 1;
                     TerrainAnim::Grid {
                         entry: next as u8,
@@ -298,9 +267,9 @@ impl AnimTable {
     }
 }
 
-fn linear(c: Rgb) -> Vec4 {
+fn linear(c: Rgb) -> [f32; 4] {
     let l = Color::srgb_u8(c.r, c.g, c.b).to_linear();
-    Vec4::new(l.red, l.green, l.blue, 1.0)
+    [l.red, l.green, l.blue, 1.0]
 }
 
 /// The shader form of a grid animation; `None` for animations that do nothing.
@@ -346,7 +315,7 @@ fn grid_anim(anim: &GlyphAnim, slot: impl Fn(char) -> u16, palette: Palette) -> 
                 kind: KIND_CYCLE,
                 speed: *fps,
                 frame_count: slots.len() as u32,
-                frames: UVec4::from_array(packed),
+                frames: packed,
                 ..default()
             }
         }
@@ -527,7 +496,7 @@ mod tests {
         assert_eq!(table.terrain(floor), None);
         let cell = table.cell(water, Pos::new(4, 2), None);
         assert!(cell.entry > 0);
-        let still = table.gpu.entries[usize::from(cell.entry) - 1];
+        let still = table.gpu[usize::from(cell.entry) - 1];
         assert_eq!(still.kind, KIND_WAVE);
         assert!(still.glint > 0.0, "still water glints");
         assert_eq!(table.cell(floor, Pos::new(4, 2), None), CellAnim::STILL);
@@ -549,10 +518,7 @@ mod tests {
         ));
         let south = Flow::new(ascmearc_core::Dir::S, 100);
         let cell = table.cell(running, Pos::new(4, 2), Some(south));
-        assert_eq!(
-            table.gpu.entries[usize::from(cell.entry) - 1].kind,
-            KIND_FLOW
-        );
+        assert_eq!(table.gpu[usize::from(cell.entry) - 1].kind, KIND_FLOW);
         assert_eq!(cell.flow, flow_byte(south));
         // Without a flow the water lies still; still water never carries one.
         assert_eq!(table.cell(running, Pos::new(4, 2), None).flow, 0);
@@ -586,8 +552,8 @@ mod tests {
         };
         let gpu = grid_anim(&anim, |c| c as u16, Palette::Default).expect("three frames animate");
         assert_eq!(gpu.frame_count, 3);
-        assert_eq!(gpu.frames.x, u32::from(b'a') | (u32::from(b'b') << 16));
-        assert_eq!(gpu.frames.y, u32::from(b'c'));
+        assert_eq!(gpu.frames[0], u32::from(b'a') | (u32::from(b'b') << 16));
+        assert_eq!(gpu.frames[1], u32::from(b'c'));
         let single = GlyphAnim::Cycle {
             frames: "a".into(),
             fps: 2.0,

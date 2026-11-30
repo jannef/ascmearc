@@ -12,20 +12,24 @@
 
 pub mod frame;
 pub mod input;
+pub mod layers;
 
 pub use frame::{CaptureRequest, Frame, Post, Rect, Tint};
 pub use input::{ButtonState, InputEvent, Key, KeyCode, KeyInput};
+pub use layers::{
+    Atlas, Bitmap, Cells, Console, ConsoleParams, GRID_ANIMS, GridAnim, GridAnims, Light,
+};
 
 #[cfg(test)]
 mod tests {
     /// The seam's sources, each with what its paths may start at: `std` and `core`, the file
     /// itself, and the rest of the module (from `mod.rs` its submodules; from a submodule
     /// `super`, which is `mod.rs`).
-    const SOURCES: [(&str, &str, &[&str]); 3] = [
+    const SOURCES: [(&str, &str, &[&str]); 4] = [
         (
             "mod.rs",
             include_str!("mod.rs"),
-            &["std", "core", "self", "Self", "frame", "input"],
+            &["std", "core", "self", "Self", "frame", "input", "layers"],
         ),
         (
             "frame.rs",
@@ -35,6 +39,11 @@ mod tests {
         (
             "input.rs",
             include_str!("input.rs"),
+            &["std", "core", "self", "Self", "super"],
+        ),
+        (
+            "layers.rs",
+            include_str!("layers.rs"),
             &["std", "core", "self", "Self", "super"],
         ),
     ];

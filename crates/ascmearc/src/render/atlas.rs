@@ -4,11 +4,13 @@
 //! integer math and draw it 1:1 without filtering. A second, supersampled copy with the same slot
 //! layout (each slot exactly [`SUPERSAMPLE`] times larger) is sampled with linear filtering by
 //! glyphs that move within their cell, slide, or scale.
+//!
+//! This is the client's half (`docs/dev/client.md`): the metrics the layout reads, the slot
+//! of each glyph, and the two bitmaps as bytes, which go to the host in the next frame
+//! ([`GlyphAtlas::take_bitmaps`], `Frame::atlas`). The host's half is the two textures.
 
-use bevy::asset::RenderAssetUsages;
-use bevy::image::ImageSampler;
+use crate::frontend;
 use bevy::prelude::*;
-use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 use std::collections::BTreeMap;
 
 /// JuliaMono: whole, or cut down in the web build (the `font-subset` feature, #1719).
@@ -57,28 +59,21 @@ pub struct AtlasBitmap {
 }
 
 impl AtlasBitmap {
-    fn into_image(self) -> Image {
-        Image::new(
-            Extent3d {
-                width: self.size.x,
-                height: self.size.y,
-                depth_or_array_layers: 1,
-            },
-            TextureDimension::D2,
-            self.pixels,
-            TextureFormat::R8Unorm,
-            RenderAssetUsages::RENDER_WORLD,
-        )
+    fn into_bitmap(self) -> frontend::Bitmap {
+        frontend::Bitmap {
+            size: self.size.to_array(),
+            pixels: self.pixels,
+        }
     }
 }
 
-/// The atlas as used by rendering.
-#[derive(Resource, Debug)]
+/// The atlas as the client uses it: where each glyph is, and how large a cell. Empty (no
+/// glyph, a font size of 0) until the first layout builds it for the surface's scale.
+#[derive(Resource, Debug, Default)]
 pub struct GlyphAtlas {
-    /// 1:1 atlas, read with integer texel addressing.
-    pub image: Handle<Image>,
-    /// [`SUPERSAMPLE`]× atlas with the same slot layout, read with linear filtering.
-    pub smooth: Handle<Image>,
+    /// The bitmaps of a newly built atlas (the 1:1 one and the [`SUPERSAMPLE`]× one with the
+    /// same slot layout), until the frame takes them to the host.
+    fresh: Option<frontend::Atlas>,
     /// Cell size in physical pixels.
     pub cell: UVec2,
     /// Slots per atlas row (the same in both atlases).
@@ -94,15 +89,16 @@ pub struct GlyphAtlas {
 
 impl GlyphAtlas {
     /// Rasterizes `chars` at `px` physical pixels into both atlases.
-    pub fn new(font: &fontdue::Font, px: f32, chars: &[char], images: &mut Assets<Image>) -> Self {
+    pub fn new(font: &fontdue::Font, px: f32, chars: &[char]) -> Self {
         let crisp = rasterize(font, px, chars, 1);
-        let mut smooth = rasterize(font, px, chars, SUPERSAMPLE).into_image();
-        smooth.sampler = ImageSampler::linear();
+        let smooth = rasterize(font, px, chars, SUPERSAMPLE);
         let fallback = crisp.index.get(&'?').copied().unwrap_or(0);
         let (cell, columns, index) = (crisp.cell, crisp.columns, crisp.index.clone());
         Self {
-            image: images.add(crisp.into_image()),
-            smooth: images.add(smooth),
+            fresh: Some(frontend::Atlas {
+                crisp: crisp.into_bitmap(),
+                smooth: smooth.into_bitmap(),
+            }),
             cell,
             columns,
             px,
@@ -115,6 +111,17 @@ impl GlyphAtlas {
     /// Atlas slot for `c`; unknown characters render as `?`.
     pub fn glyph(&self, c: char) -> u16 {
         self.index.get(&c).copied().unwrap_or(self.fallback)
+    }
+
+    /// Whether a newly built atlas's bitmaps wait for [`GlyphAtlas::take_bitmaps`].
+    pub fn is_fresh(&self) -> bool {
+        self.fresh.is_some()
+    }
+
+    /// The bitmaps of a newly built atlas, once: the client keeps no copy of what the host
+    /// has.
+    pub fn take_bitmaps(&mut self) -> Option<frontend::Atlas> {
+        self.fresh.take()
     }
 }
 

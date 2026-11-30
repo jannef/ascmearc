@@ -9,7 +9,8 @@
 //! steady with the `flicker` effect off): its hue tints its contributions here, exactly,
 //! and its intensity becomes a per-cell brightness gain, the mean of the intensity of the sources
 //! lighting the cell weighted by their drawn light, applied after shading so it reads the same in
-//! dim and in overbright light. The result is one [`CellLight`] per cell, uploaded as two
+//! dim and in overbright light. The result is one [`CellLight`] per cell, sent to the host
+//! in the frame when it changed ([`VisualLight::take_texels`], `Frame::light`) as two
 //! textures aligned with the map grid:
 //! - `light` (`Rgba32Float`): red, green, and blue light (1.0 = fully lit, more = overbright)
 //!   and color saturation;
@@ -49,7 +50,8 @@
 use super::grid::MapGrid;
 use super::modulation::{Modulation, modulation};
 use super::shadows::Shadows;
-use super::{ConsoleHandles, ConsoleMaterial, Effects, VisualTime};
+use super::{Effects, VisualTime};
+use crate::frontend;
 use crate::game::Game;
 use ascmearc_core::Pos;
 use ascmearc_core::content::{LightId, MAX_DARKEN};
@@ -57,7 +59,6 @@ use ascmearc_core::fov::radius2;
 use ascmearc_core::light::Light;
 use ascmearc_core::perception::{CellView, PerceptionView};
 use bevy::prelude::*;
-use bevy::render::render_resource::Extent3d;
 use bevy::shader::load_shader_library;
 
 /// Cells of light around the map grid on each side, so interpolation at the edges of the
@@ -124,8 +125,7 @@ impl Plugin for LightingPlugin {
         app.init_resource::<VisualLight>()
             .init_resource::<Shadows>()
             .init_resource::<Transients>()
-            .init_resource::<SpellLights>()
-            .add_systems(PostUpdate, upload.before(super::upload));
+            .init_resource::<SpellLights>();
     }
 }
 
@@ -215,7 +215,7 @@ pub struct VisualLight {
     flags: Vec<u8>,
     /// The share of light other than spell effects' kept while they darken the view.
     keep: f32,
-    /// Set when the light changed and needs uploading.
+    /// Set when the light changed; cleared when the frame takes it.
     dirty: bool,
     /// What the last composite read beyond `Game` and `Shadows`; `None` when a transient or
     /// spell light took part (the next composite is never skipped).
@@ -649,45 +649,30 @@ pub fn update(
     light.composite_with(&view, &shadows, extra, origin, size, time);
 }
 
-/// Writes the visual light into the map material's light textures when it changed.
-fn upload(
-    mut light: ResMut<VisualLight>,
-    handles: Res<ConsoleHandles>,
-    materials: Res<Assets<ConsoleMaterial>>,
-    mut images: ResMut<Assets<Image>>,
-) {
-    if !light.dirty {
-        return;
+impl VisualLight {
+    /// Whether the light changed since [`VisualLight::take_texels`] last packed it.
+    pub fn is_dirty(&self) -> bool {
+        self.dirty
     }
-    let Some(material) = materials.get(&handles.map) else {
-        return;
-    };
-    let size = Extent3d {
-        width: light.size.x.max(1),
-        height: light.size.y.max(1),
-        depth_or_array_layers: 1,
-    };
-    let texels = (size.width * size.height) as usize;
-    let mut values: Vec<u8> = light
-        .cells
-        .iter()
-        .flat_map(|c| [c.rgb.x, c.rgb.y, c.rgb.z, c.saturation])
-        .flat_map(f32::to_ne_bytes)
-        .collect();
-    values.resize(texels * 16, 0);
-    let mut flags: Vec<u8> = (light.flags.iter().zip(&light.cells))
-        .flat_map(|(&f, c)| [f, gain_byte(c.gain), 0, 0])
-        .collect();
-    flags.resize(texels * 4, 0);
-    for (handle, data) in [(&material.light, values), (&material.light_flags, flags)] {
-        if let Some(mut image) = images.get_mut(handle) {
-            if image.texture_descriptor.size != size {
-                image.texture_descriptor.size = size;
-            }
-            image.data = Some(data);
+
+    /// The light as the map's two light textures, when it changed since the last call.
+    pub fn take_texels(&mut self) -> Option<frontend::Light> {
+        if !std::mem::take(&mut self.dirty) {
+            return None;
         }
+        let size = [self.size.x.max(1), self.size.y.max(1)];
+        let texels = (size[0] * size[1]) as usize;
+        let mut light: Vec<u8> = (self.cells.iter())
+            .flat_map(|c| [c.rgb.x, c.rgb.y, c.rgb.z, c.saturation])
+            .flat_map(f32::to_ne_bytes)
+            .collect();
+        light.resize(texels * 16, 0);
+        let mut flags: Vec<u8> = (self.flags.iter().zip(&self.cells))
+            .flat_map(|(&f, c)| [f, gain_byte(c.gain), 0, 0])
+            .collect();
+        flags.resize(texels * 4, 0);
+        Some(frontend::Light { size, light, flags })
     }
-    light.dirty = false;
 }
 
 #[cfg(test)]

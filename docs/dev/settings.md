@@ -33,7 +33,7 @@ screen's Language row by its own name; `--lang` sets it for the launch, and a co
 lacks shows English (`docs/dev/localization.md` "The language setting"). `mods` (a list of folder
 names, in load order; left out of the file while empty) is the mods turned on, set only by the
 Mods screen's Apply once the content loaded with them (docs/dev/mods.md). Palettes
-(`settings/palette.rs`) are applied only when cells are uploaded to the GPU (`render::upload`) and
+(`settings/palette.rs`) are applied only when cells are packed for the GPU (`render::compose`) and
 in `ui/glyphs.rs`, never to content colors.
 
 Key bindings (#159) are the `Bindings` resource (`settings/bindings.rs`; text forms,

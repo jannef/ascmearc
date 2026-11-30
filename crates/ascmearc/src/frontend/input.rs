@@ -8,8 +8,16 @@
 //! The game reads the keyboard only: there is no pointer event until something reads one.
 
 /// One thing that happened at the window, in the order it happened.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum InputEvent {
+    /// The surface the frames are drawn on has this size from now on: sent with the first
+    /// frame's input, and again whenever the size or the scale changes.
+    Resized {
+        /// Width and height in framebuffer (physical) pixels.
+        size: [u32; 2],
+        /// The display's scale factor: physical pixels per logical one.
+        scale: f32,
+    },
     /// A key went down (or repeats, held) or up.
     Key(KeyInput),
     /// The window lost the keyboard: every key held counts as let go (the system may never

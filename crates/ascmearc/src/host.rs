@@ -1,13 +1,17 @@
 //! The Bevy host of the client (`docs/dev/client.md`, #2227): Bevy is the window, the keyboard,
 //! and the GPU, and this is all it does each frame:
 //!
-//! 1. [`collect`] translates Bevy's keyboard messages into [`InputEvent`]s;
+//! 1. [`collect`] translates Bevy's keyboard messages and the surface's size into
+//!    [`InputEvent`]s;
 //! 2. [`drive`] calls [`Client::frame`] with them and the frame's time;
-//! 3. the present systems put the [`Frame`] it gave ([`Presented`]) on the screen: the camera's
-//!    bloom and the tint overlay (`render/post.rs`), the capture (`capture.rs`), the exit here.
+//! 3. the present systems put the [`Frame`] it gave ([`Presented`]) on the screen: the atlas,
+//!    the two consoles, and the light ([`consoles`]), the camera's bloom and the tint overlay
+//!    (`render/post.rs`), the capture (`capture.rs`), the exit here.
 //!
-//! The layers the frame does not carry yet are still read by the render systems from the
-//! client's resources (`docs/dev/client.md`, "The plan").
+//! The layers the frame does not carry yet (the free glyphs, the circles) are still read by
+//! the render systems from the client's resources (`docs/dev/client.md`, "The plan").
+
+pub mod consoles;
 
 use crate::cli::Args;
 use crate::client::Client;
@@ -15,9 +19,10 @@ use crate::frontend::input::key_codes;
 use crate::frontend::{ButtonState, Frame, InputEvent, Key, KeyCode, KeyInput};
 use bevy::input::keyboard as bevy_keys;
 use bevy::prelude::{
-    App, AppExit, IntoScheduleConfigs, Local, MessageReader, Mut, Plugin, ResMut, Resource, Time,
-    Update, World,
+    App, AppExit, IntoScheduleConfigs, Local, MessageReader, Mut, Plugin, Res, ResMut, Resource,
+    Single, Time, Update, With, World,
 };
+use bevy::window::{PrimaryWindow, Window};
 
 /// The client, held by its host.
 #[derive(Resource)]
@@ -39,17 +44,27 @@ impl Plugin for HostPlugin {
         app.insert_resource(Hosted(client))
             .init_resource::<Pending>()
             .init_resource::<Presented>()
+            .add_plugins(consoles::ConsolesPlugin)
             .add_systems(Update, (collect, drive).chain());
     }
 }
 
-/// Bevy's keyboard messages as the client's events: the frame's key events in order, then the
-/// loss of the keyboard if there was one (as Bevy's own key state reads them).
+/// What happened at the window as the client's events: the surface's size if it is new (the
+/// first frame's always is), the frame's key events in order, then the loss of the keyboard if
+/// there was one (as Bevy's own key state reads them).
 fn collect(
     mut keys: MessageReader<bevy_keys::KeyboardInput>,
     mut lost: MessageReader<bevy_keys::KeyboardFocusLost>,
+    window: Option<Single<&Window, With<PrimaryWindow>>>,
+    args: Res<Args>,
+    mut told: Local<Option<InputEvent>>,
     mut pending: ResMut<Pending>,
 ) {
+    let surface = surface(&args, window.as_deref().copied());
+    if surface.is_some() && *told != surface {
+        pending.0.extend(surface.clone());
+        *told = surface;
+    }
     if keys.is_empty() && lost.is_empty() {
         return;
     }
@@ -59,6 +74,21 @@ fn collect(
     if lost.read().count() > 0 {
         pending.0.push(InputEvent::FocusLost);
     }
+}
+
+/// The surface the frames are drawn on: the offscreen image of `--capture`, which has the
+/// size and scale the flags give, or else the window (`None` once it has closed).
+fn surface(args: &Args, window: Option<&Window>) -> Option<InputEvent> {
+    if crate::capture::is_headless(args) {
+        return Some(InputEvent::Resized {
+            size: args.window.to_array(),
+            scale: args.scale.unwrap_or(1.0),
+        });
+    }
+    window.map(|window| InputEvent::Resized {
+        size: [window.physical_width(), window.physical_height()],
+        scale: window.scale_factor(),
+    })
 }
 
 /// One frame of the client, and what it asks of the process.
@@ -149,6 +179,30 @@ mod tests {
         }
         let unknown = bevy_keys::KeyCode::Unidentified(bevy_keys::NativeKeyCode::Unidentified);
         assert_eq!(key_code(unknown), KeyCode::Unidentified);
+    }
+
+    #[test]
+    fn the_surface_is_the_capture_or_the_window() {
+        use clap::Parser;
+        let flags = ["ascmearc", "--window", "640x480", "--capture", "shot.png"];
+        let headless = Args::parse_from(flags);
+        let size = [640, 480];
+        let scale = 1.0;
+        assert_eq!(
+            surface(&headless, None),
+            Some(InputEvent::Resized { size, scale })
+        );
+        let windowed = Args::parse_from(["ascmearc"]);
+        // A window that has closed says nothing: the client keeps the last size.
+        assert_eq!(surface(&windowed, None), None);
+        let mut window = Window::default();
+        window.resolution.set_physical_resolution(1280, 720);
+        window.resolution.set_scale_factor_override(Some(2.0));
+        let (size, scale) = ([1280, 720], 2.0);
+        assert_eq!(
+            surface(&windowed, Some(&window)),
+            Some(InputEvent::Resized { size, scale })
+        );
     }
 
     #[test]

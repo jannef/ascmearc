@@ -4,11 +4,23 @@
 //! plan"): a field is added in the change that makes the host read it from here, never before.
 //! Positions and sizes are in framebuffer pixels, colours linear RGBA, as the shaders take them.
 
+use super::layers::{Atlas, Console, GridAnims, Light};
 use std::path::PathBuf;
 
 /// One frame of the client, for the host to present.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Frame {
+    /// The glyph atlas both consoles read, when it changed (a new font size, display scale, or
+    /// glyph set).
+    pub atlas: Option<Atlas>,
+    /// The animation table both consoles read, when it changed.
+    pub anims: Option<Box<GridAnims>>,
+    /// The map grid: the bottom layer, lit by [`Frame::light`].
+    pub map: Console,
+    /// The map's visual light, when it changed.
+    pub light: Option<Light>,
+    /// The UI console: the top layer, over the tint.
+    pub ui: Console,
     /// The post-processing over the layers.
     pub post: Post,
     /// The client is done: the host closes the window and ends the process. The client has

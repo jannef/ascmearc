@@ -27,6 +27,7 @@
 //! them; [`FADE`], [`GLIDE`]).
 
 use super::glyph_glow::{self, GlyphGlow};
+use crate::host::consoles;
 use bevy::asset::{AssetPath, RenderAssetUsages, embedded_asset, embedded_path};
 use bevy::camera::visibility::NoFrustumCulling;
 use bevy::mesh::{Indices, MeshVertexAttribute, MeshVertexBufferLayoutRef, VertexFormat};
@@ -390,7 +391,10 @@ impl Plugin for CirclesPlugin {
         app.add_plugins(Material2dPlugin::<CircleMaterial>::default())
             .init_resource::<Circles>()
             .init_resource::<SchoolColors>()
-            .add_systems(Startup, spawn_layer.after(super::setup))
+            .add_systems(
+                Startup,
+                spawn_layer.after(super::setup).after(consoles::setup),
+            )
             .add_systems(PreUpdate, clear)
             .add_systems(PostUpdate, build_mesh);
     }
@@ -563,8 +567,8 @@ fn spawn_layer(
     mut materials: ResMut<Assets<CircleMaterial>>,
     mut images: ResMut<Assets<Image>>,
     (atlas, font): (Res<super::atlas::GlyphAtlas>, Res<super::atlas::Font>),
-    consoles: Res<Assets<super::ConsoleMaterial>>,
-    console_handles: Res<super::ConsoleHandles>,
+    consoles: Res<Assets<consoles::ConsoleMaterial>>,
+    console_handles: Res<consoles::ConsoleHandles>,
 ) {
     let h = atlas.cell.y as f32;
     let glyphs = GlyphGlow::new(&font.0, vec!['@'], atlas.px, h, &mut images);
