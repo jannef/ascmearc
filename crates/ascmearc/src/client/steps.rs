@@ -1,0 +1,187 @@
+//! The client's steps over its own state that were systems of the legacy world until step 5b
+//! (`docs/dev/client.md`): the start's (the screens and the keys the command line asks for),
+//! the input's ([`Client::input`]: the keys are routed and a menu's choice is applied), and
+//! the screens that follow the run ([`Client::follow`]).
+//!
+//! Each is a method that borrows the fields its function needs, and they run in the order
+//! [`Client::frame`] calls them, which is the order their schedules kept.
+
+use super::Client;
+use super::watch::{Seen, Tracked};
+use crate::input::{self, Gameplay};
+use crate::ui::screens::{self, Chosen, Screens};
+use crate::ui::{controls_screen, encounter, more, parting};
+
+/// What the screens that follow the run remember between frames: the run, the settings, and
+/// the screen stack as each of them last saw them (`client/watch.rs`).
+#[derive(Debug, Default)]
+pub(super) struct Follow {
+    refresh: [Seen; 2],
+    run_start: Seen,
+    death: Seen,
+    encounter: Seen,
+    parting: [Seen; 2],
+    level_up: Seen,
+    more: more::Waited,
+}
+
+/// The screen stack of `$client` with what opening a screen reads. A macro, so that the
+/// borrows are of the fields it names and the rest of the client stays free beside it.
+macro_rules! screens {
+    ($client:ident) => {
+        Screens::new(
+            &mut $client.screens,
+            &$client.content,
+            &$client.saves,
+            &$client.settings_store,
+            &$client.graveyard,
+            &$client.args,
+            $client.run.as_ref(),
+        )
+    };
+}
+
+impl Client {
+    /// The client's start (`Client::new`): the screens the command line asks for are open
+    /// before the first frame, the main menu with `notice`; `--fire` and `--look` open their
+    /// mode, and `--keys` waits as the first frame's presses.
+    pub(super) fn start(&mut self, notice: Option<&str>) {
+        screens::open_startup_screens(&mut screens!(self), notice);
+        if let Some(mode) = input::mode_at_startup(&self.args, self.run.as_deref()) {
+            **self.mode = mode;
+        }
+        input::press_keys_at_startup(&self.args, &mut self.keys);
+    }
+
+    /// A frame's beginning: nothing is asked yet of its later steps.
+    pub(crate) fn begin(&mut self) {
+        self.actions.clear();
+        self.save_commands.clear();
+        self.choices.clear();
+    }
+
+    /// The frame's input: a keymap the browser's file picker delivered is taken, the keys are
+    /// routed to the screens or to play, and a menu's choice is applied (a run started,
+    /// resumed, or left; the Mods screen's Apply). What they ask of the run and of the saves
+    /// waits in the client's queues. `console` is the UI console's size (columns, rows).
+    ///
+    /// Returns what the choice asks beyond the client's own state: to end the process, and to
+    /// take the run that was left off the screen.
+    pub(crate) fn input(&mut self, console: Option<(u32, u32)>) -> Chosen {
+        controls_screen::receive_keymap(&mut self.bindings, &mut self.screens);
+        self.route_keys(console);
+        let chosen = self.apply_choice();
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::mods::apply(
+            &self.choices,
+            &self.args,
+            &mut self.content,
+            &mut self.settings,
+            &mut self.screens,
+        );
+        chosen
+    }
+
+    /// Routes the frame's key presses (`input::route_keys`, their one reader).
+    pub(crate) fn route_keys(&mut self, console: Option<(u32, u32)>) {
+        let mut play = Gameplay {
+            args: &self.args,
+            game: self.run.as_ref(),
+            mode: &mut self.mode,
+            last: &mut self.last_target,
+            held: &self.held,
+            overlays: &mut self.overlays,
+            actions: &mut self.actions,
+            saves: &mut self.save_commands,
+            console,
+        };
+        input::route_keys(
+            &mut self.keys,
+            &mut screens!(self),
+            &mut self.settings,
+            &mut self.bindings,
+            &mut play,
+            &mut self.choices,
+        );
+    }
+
+    /// Applies the frame's menu choices (`screens::apply_choice`): the run they started or
+    /// resumed is the client's from here on, and one they left is gone.
+    pub(crate) fn apply_choice(&mut self) -> Chosen {
+        let mut chosen = screens::apply_choice(
+            &self.choices,
+            &mut screens!(self),
+            &mut self.mode,
+            &mut self.save_commands,
+        );
+        if chosen.left {
+            self.run = None;
+        }
+        if let Some(run) = chosen.run.take() {
+            self.run = Some(Tracked::new(run));
+        }
+        chosen
+    }
+
+    /// The screens follow the run as the frame's actions left it, in this order: the open ones
+    /// read it again, then what it opens (the story as a run begins, the dialogue, what was
+    /// identified, the death screen, an encounter's question, a parting's, the level-up
+    /// screen), and the message line waits at `--more--` (`cols` is the UI console's width).
+    /// Nothing without a run.
+    pub(crate) fn follow(&mut self, cols: u32) {
+        if self.run.is_none() {
+            return;
+        }
+        self.refresh_screens();
+        self.on_run_start();
+        self.converse();
+        self.show_identified();
+        self.on_death();
+        self.on_encounter();
+        self.on_parting();
+        self.on_level_up();
+        self.wait_at_more(cols);
+    }
+
+    pub(crate) fn refresh_screens(&mut self) {
+        if let Some(run) = &self.run {
+            let watch = &mut self.follow.refresh;
+            screens::refresh(run, &self.settings, &mut self.screens, watch);
+        }
+    }
+
+    pub(crate) fn on_run_start(&mut self) {
+        screens::on_run_start(&mut screens!(self), &mut self.follow.run_start);
+    }
+
+    pub(crate) fn converse(&mut self) {
+        screens::converse(&self.actions, &mut screens!(self));
+    }
+
+    pub(crate) fn show_identified(&mut self) {
+        screens::show_identified(&self.actions, &mut screens!(self));
+    }
+
+    pub(crate) fn on_death(&mut self) {
+        screens::on_death(&mut screens!(self), &mut self.follow.death);
+    }
+
+    fn on_encounter(&mut self) {
+        encounter::on_encounter(&mut screens!(self), &mut self.follow.encounter);
+    }
+
+    fn on_parting(&mut self) {
+        parting::on_parting(&mut screens!(self), &mut self.follow.parting);
+    }
+
+    fn on_level_up(&mut self) {
+        screens::on_level_up(&mut screens!(self), &mut self.follow.level_up);
+    }
+
+    pub(crate) fn wait_at_more(&mut self, cols: u32) {
+        if let Some(run) = &self.run {
+            let waited = &mut self.follow.more;
+            more::wait(run, cols, &self.bindings, &mut self.mode, waited);
+        }
+    }
+}

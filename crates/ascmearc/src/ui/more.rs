@@ -29,7 +29,6 @@ use crate::client::watch::{Seen, Tracked};
 use crate::game::Game;
 use crate::input::{Bindings, InputMode};
 use crate::render::console::Console;
-use bevy::prelude::*;
 use std::collections::VecDeque;
 
 /// What ends every page of this turn's messages but the last.
@@ -145,35 +144,42 @@ pub fn advance(page: usize, stops: usize) -> InputMode {
     }
 }
 
+/// What [`wait`] remembers between frames: the turn and the console's width it last paged
+/// for, and the run and the keys as it last saw them.
+#[derive(Debug, Default)]
+pub struct Waited {
+    paged: Option<(u64, u32)>,
+    watch: [Seen; 2],
+}
+
 /// Waits at `--more--` when the player's action (or the run's start) logged more than the
 /// message line shows at once: the first page, from plain play only (aiming or look mode that a
 /// dev flag started in keeps its mode). When the window changes size, the page follows the new
 /// layout.
-pub(super) fn wait(
-    game: Res<Tracked<Game>>,
-    console: Res<Console>,
-    bindings: Res<Tracked<Bindings>>,
-    mut mode: ResMut<InputMode>,
-    mut paged: Local<Option<(u64, u32)>>,
-    mut watch: Local<[Seen; 2]>,
+pub(crate) fn wait(
+    game: &Tracked<Game>,
+    cols: u32,
+    bindings: &Tracked<Bindings>,
+    mode: &mut Tracked<InputMode>,
+    waited: &mut Waited,
 ) {
-    let new_run = watch[0].changed(game.made());
-    let bindings_changed = watch[1].changed(bindings.revision());
-    let key = (game.applied, console.cols());
-    let turn = new_run || paged.map(|(applied, _)| applied) != Some(game.applied);
-    if !turn && *paged == Some(key) && !bindings_changed {
+    let new_run = waited.watch[0].changed(game.made());
+    let bindings_changed = waited.watch[1].changed(bindings.revision());
+    let key = (game.applied, cols);
+    let turn = new_run || waited.paged.map(|(applied, _)| applied) != Some(game.applied);
+    if !turn && waited.paged == Some(key) && !bindings_changed {
         return;
     }
-    *paged = Some(key);
-    let stops = stops(&game, console.cols(), &bindings);
-    let next = match *mode {
+    waited.paged = Some(key);
+    let stops = stops(game, cols, bindings);
+    let next = match **mode {
         InputMode::Normal | InputMode::More(_) if turn && stops > 0 => InputMode::More(0),
         InputMode::More(_) if turn || stops == 0 => InputMode::Normal,
         InputMode::More(page) => InputMode::More(page.min(stops - 1)),
         other => other,
     };
-    if *mode != next {
-        *mode = next;
+    if **mode != next {
+        **mode = next;
     }
 }
 

@@ -16,19 +16,52 @@
 
 use super::*;
 use crate::cli::Args;
-use crate::client::queue::Queue;
+use crate::client::Client;
 use crate::client::watch::Tracked;
 use crate::frontend::ButtonState;
 use crate::frontend::{Key, KeyCode, KeyInput};
-use crate::game::{GameContent, PlayerAction};
-use crate::save::{SaveCommand, SaveStore};
 use crate::settings::mods::Mods;
-use crate::ui::screens::{MenuChoice, ScreenStack};
 use ascmearc_core::World;
 use ascmearc_core::content::Content;
-use bevy::ecs::schedule::SingleThreadedExecutor;
 use clap::Parser;
 use std::sync::{Arc, LazyLock};
+
+/// A case's client, and the legacy world of what draws it: the UI console and the systems that
+/// have not become the client's methods (`ui::draw`).
+pub(super) struct App {
+    pub(super) client: Client,
+    legacy: bevy::prelude::World,
+}
+
+impl App {
+    /// Runs one frame, as `Client::frame` orders it: the input (the keys are routed, a menu's
+    /// choice applied), the frame's actions, the screens that follow the run, and the UI's
+    /// draw.
+    pub(super) fn update(&mut self) {
+        let size = (self.console().cols(), self.console().rows());
+        self.client.begin();
+        if self.client.input(Some(size)).left {
+            screens::leave_run(&mut self.legacy);
+        }
+        self.client.apply_actions();
+        self.client.follow(size.0);
+        self.client.present(&mut self.legacy, |legacy| {
+            legacy
+                .run_system_cached(draw)
+                .expect("the draw's resources");
+        });
+    }
+
+    /// The UI console as it was last drawn.
+    pub(super) fn console(&self) -> &Console {
+        self.legacy.resource::<Console>()
+    }
+
+    /// The run.
+    pub(super) fn game(&self) -> &Tracked<Game> {
+        self.client.run().expect("a run")
+    }
+}
 
 /// One snapshot: a run (or the main menu) and what is open over it.
 pub(super) struct Case {
@@ -200,7 +233,7 @@ const KNOWN: &[(&str, &str)] = &[];
 /// What did not fit where `app`'s UI drew it ([`Console::overflows`]), a line each, but the
 /// [`KNOWN`] of `case`.
 pub(super) fn overflows(case: &Case, app: &App) -> Vec<String> {
-    let console = app.world().resource::<Console>();
+    let console = app.console();
     let known = |text: &str| (KNOWN.iter()).any(|(c, t)| *c == case.name && text.starts_with(t));
     (console.overflows().iter())
         .filter(|o| !known(&o.text))
@@ -216,7 +249,7 @@ pub(super) fn render(case: &Case, app: &mut App) -> String {
     if case.status_bar {
         // The bar as a player sees it (#1666): where the row shows whole, it is drawn again
         // without the developer segments a debug build adds.
-        let console = app.world().resource::<Console>();
+        let console = app.console();
         let mut lines: Vec<String> = text(console).split('\n').map(String::from).collect();
         if let Some(bar) = status_bar(app, drawn_dev(app))
             && lines.last() == Some(&bar)
@@ -234,7 +267,7 @@ pub(super) fn render(case: &Case, app: &mut App) -> String {
 /// version written `[version]` (#1532), and the status bar's row left out where it shows whole
 /// (#1521): a screen that covers any of it keeps the row as drawn.
 pub(super) fn shown(app: &App) -> String {
-    let console = app.world().resource::<Console>();
+    let console = app.console();
     let mut lines: Vec<String> = text(console).split('\n').map(String::from).collect();
     if let Some(bar) = status_bar(app, drawn_dev(app))
         && lines.last() == Some(&bar)
@@ -253,11 +286,10 @@ fn redact(text: String) -> String {
 /// without a run. `dev` is whether the developer segments show (turn, position, light, vision,
 /// seed; #1666): as drawn, a debug build's, always.
 fn status_bar(app: &App, dev: bool) -> Option<String> {
-    let world = app.world();
-    let game = world.get_resource::<Tracked<Game>>()?;
-    let console = world.resource::<Console>();
-    let settings = world.resource::<Tracked<Settings>>();
-    let hint = controls_hint(world.resource::<Tracked<Bindings>>());
+    let game = app.client.run()?;
+    let console = app.console();
+    let settings = app.client.settings();
+    let hint = controls_hint(app.client.bindings());
     let mut bar = Console::default();
     bar.resize(console.cols(), console.rows());
     let y = console.rows() as i32 - 1;
@@ -267,7 +299,7 @@ fn status_bar(app: &App, dev: bool) -> Option<String> {
 
 /// Whether this launch draws the developer segments: always, in the debug build the tests are.
 fn drawn_dev(app: &App) -> bool {
-    crate::input::dev_keys(app.world().resource::<Args>())
+    crate::input::dev_keys(app.client.args())
 }
 
 /// The folder a case's `save_dir` names, relative to the workspace root: the saved characters'
@@ -326,62 +358,14 @@ pub(super) fn start(case: &Case, content: Arc<Content>) -> App {
 
     let mut console = Console::default();
     console.resize(case.size.0, case.size.1);
-    let mut app = App::new();
-    app.init_resource::<crate::input::FrameInput>()
-        .init_resource::<crate::client::HostRequests>()
-        .init_resource::<Queue<PlayerAction>>()
-        .init_resource::<Queue<SaveCommand>>()
-        .init_resource::<Queue<MenuChoice>>()
-        .insert_resource(SaveStore::from_args(&args))
-        .insert_resource(args)
-        .insert_resource(Tracked::new(GameContent(content)))
-        .insert_resource(console)
-        .init_resource::<ScreenStack>()
-        .init_resource::<Tracked<Settings>>()
-        .init_resource::<crate::settings::SettingsStore>()
-        .insert_resource(graveyard(case))
-        .init_resource::<Tracked<Bindings>>()
-        .init_resource::<InputMode>()
-        .init_resource::<LastTarget>()
-        .init_resource::<crate::input::Held>()
-        .init_resource::<DevOverlays>()
-        .init_resource::<MapGrid>()
-        .init_resource::<ConsoleLayout>()
-        .add_systems(Startup, screens::open_startup_screens)
-        .add_systems(
-            Update,
-            (
-                crate::client::bridge::new_frame,
-                route_keys,
-                screens::apply_choice,
-                crate::mods::apply,
-                apply_actions.run_if(resource_exists::<Tracked<Game>>),
-                (
-                    screens::refresh,
-                    screens::on_run_start,
-                    screens::converse,
-                    screens::show_identified,
-                    screens::on_death,
-                    encounter::on_encounter,
-                    parting::on_parting,
-                    screens::on_level_up,
-                    more::wait,
-                )
-                    .chain()
-                    .run_if(resource_exists::<Tracked<Game>>),
-                draw,
-            )
-                .chain(),
-        );
-    if let Some(game) = game {
-        app.insert_resource(Tracked::new(game));
-    }
-    // On this thread, so the UI text is in the language the test shows it in (`languages.rs`).
-    let on_this_thread = |schedule: &mut Schedule| {
-        schedule.set_executor(SingleThreadedExecutor::new());
-    };
-    app.edit_schedule(Startup, on_this_thread)
-        .edit_schedule(Update, on_this_thread);
+    let mut legacy = bevy::prelude::World::new();
+    legacy.insert_resource(args.clone());
+    legacy.insert_resource(console);
+    legacy.init_resource::<MapGrid>();
+    legacy.init_resource::<ConsoleLayout>();
+    let mut client = Client::for_test(&args, content, game).with_graveyard(graveyard(case));
+    client.open_startup_screens();
+    let mut app = App { client, legacy };
     app.update();
     app
 }
@@ -418,10 +402,7 @@ pub(super) fn press_keys(app: &mut App, keys: &str) {
     for (mods, presses) in runs {
         hold(app, mods);
         for key in presses {
-            app.world_mut()
-                .resource_mut::<crate::input::FrameInput>()
-                .0
-                .push(key);
+            app.client.key(key);
         }
         app.update();
     }
@@ -431,7 +412,7 @@ pub(super) fn press_keys(app: &mut App, keys: &str) {
 
 /// Holds exactly the modifiers `mods`, as the keyboard state the router reads.
 fn hold(app: &mut App, mods: Mods) {
-    let mut held = app.world_mut().resource_mut::<crate::input::Held>();
+    let held = app.client.held_mut();
     held.release_all();
     let keys = [
         (mods.ctrl, KeyCode::ControlLeft),
@@ -444,11 +425,6 @@ fn hold(app: &mut App, mods: Mods) {
             held.press(key);
         }
     }
-}
-
-/// Applies the actions input asked for, as the game plugin does.
-fn apply_actions(actions: Res<Queue<PlayerAction>>, mut game: ResMut<Tracked<Game>>) {
-    crate::game::apply_queued(actions.read(), &mut game);
 }
 
 /// A key press as `--keys` writes it: a named key, or a character that types itself.

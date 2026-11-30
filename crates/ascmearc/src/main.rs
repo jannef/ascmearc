@@ -175,16 +175,16 @@ fn main() -> AppExit {
     ui::text::use_content(content.clone());
     ui::text::use_language(&settings.language);
     app.insert_resource(args.clone())
-        .insert_resource(ui::StartupNotice(notice))
-        .insert_resource(graveyard)
         // What of the client is still resources and systems.
-        .add_plugins((input::InputPlugin, render::RenderPlugin, ui::UiPlugin));
+        .add_plugins((render::RenderPlugin, ui::UiPlugin));
     // The client starts on the state those set up, and the host last, to run it.
     let start = client::Start {
         content,
         settings_store,
         settings,
         bindings,
+        graveyard,
+        notice,
         run: game,
     };
     let client = client::Client::new(&args, start, app.world_mut());

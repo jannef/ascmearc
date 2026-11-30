@@ -21,7 +21,6 @@ use crate::cli::Args;
 use crate::storage::{self, Backend, Folder};
 use ascmearc_core::World;
 use ascmearc_core::content::Content;
-use bevy::prelude::*;
 use serde::{Deserialize, Serialize};
 
 /// The file's name, beside `settings.toml`.
@@ -198,7 +197,7 @@ pub fn by_experience(mut all: Vec<Fallen>) -> Vec<Fallen> {
 }
 
 /// Where the graveyard lives; `None` keeps none (captures and replays, no config folder).
-#[derive(Resource, Debug, Clone, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct GraveyardStore {
     backend: Option<Backend>,
 }

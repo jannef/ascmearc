@@ -24,11 +24,11 @@ impl Gameplay<'_> {
             KeyCommand::Missile => {
                 let view = game.world.perception();
                 if let Some(item) = view.ready_wand().or(view.ready_rod()) {
-                    InputMode::Aim(Aim::start(AimKind::Zap(item), &view, &self.last))
+                    InputMode::Aim(Aim::start(AimKind::Zap(item), &view, self.last))
                 } else if view.ready_to_fire().is_some() {
-                    InputMode::Aim(Aim::start(AimKind::Fire, &view, &self.last))
+                    InputMode::Aim(Aim::start(AimKind::Fire, &view, self.last))
                 } else if let Some(item) = view.ready_to_throw() {
-                    InputMode::Aim(Aim::start(AimKind::Throw(item), &view, &self.last))
+                    InputMode::Aim(Aim::start(AimKind::Throw(item), &view, self.last))
                 } else {
                     // Nothing ready (or no ammunition): the rules say so, and take no time.
                     let here = view.viewer();

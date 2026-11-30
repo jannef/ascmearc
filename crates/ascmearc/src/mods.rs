@@ -11,7 +11,6 @@ use crate::settings::Settings;
 use crate::ui::{MenuChoice, ScreenStack};
 use ascmearc_assets::mods::{self, Found, Mod};
 use ascmearc_core::content::{Content, ContentFiles};
-use bevy::prelude::*;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -88,19 +87,19 @@ pub fn load_at_startup(
 /// The Mods screen's Apply: loads the content with the mods chosen and, when it loads, swaps
 /// it in and keeps the choice in the settings; either way the screen tells how it went.
 pub fn apply(
-    choices: Res<Queue<MenuChoice>>,
-    args: Res<Args>,
-    mut content: ResMut<Tracked<GameContent>>,
-    mut settings: ResMut<Tracked<Settings>>,
-    mut stack: ResMut<ScreenStack>,
+    choices: &Queue<MenuChoice>,
+    args: &Args,
+    content: &mut Tracked<GameContent>,
+    settings: &mut Tracked<Settings>,
+    stack: &mut Tracked<ScreenStack>,
 ) {
     for choice in choices.read() {
         let MenuChoice::ApplyMods(ids) = choice else {
             continue;
         };
-        let (_, found) = found(&args);
+        let (_, found) = found(args);
         let loaded =
-            base_files(&args).and_then(|base| pick(ids, &found).and_then(|mods| load(base, &mods)));
+            base_files(args).and_then(|base| pick(ids, &found).and_then(|mods| load(base, &mods)));
         match loaded {
             Ok(new) => {
                 content.0 = new;

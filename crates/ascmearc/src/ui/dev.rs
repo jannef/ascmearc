@@ -17,7 +17,7 @@ use ascmearc_core::{Pos, World};
 use bevy::prelude::*;
 
 /// Which developer overlays are on.
-#[derive(Resource, Debug, Default, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct DevOverlays {
     /// Draw ground truth where the player does not see. Dev only.
     pub reveal: bool,

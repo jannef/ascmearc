@@ -634,9 +634,9 @@ impl ControlsScreen {
 /// Applies a keymap file the browser's picker delivered (Import keys on the web) and shows the
 /// result on the controls screen, if it is still open. A no-op on the desktop, which reads the
 /// file at once.
-pub(super) fn receive_keymap(
-    mut bindings: ResMut<Tracked<Bindings>>,
-    mut stack: ResMut<super::screens::ScreenStack>,
+pub(crate) fn receive_keymap(
+    bindings: &mut Tracked<Bindings>,
+    stack: &mut Tracked<super::screens::ScreenStack>,
 ) {
     let Some(picked) = keymap::take_picked() else {
         return;

@@ -31,7 +31,7 @@ mod characters_screen;
 mod chargen_screen;
 mod chargen_talents_screen;
 mod circle_tracks;
-mod controls_screen;
+pub(crate) mod controls_screen;
 mod craft_pick_screen;
 mod cursor;
 mod death_screen;
@@ -40,7 +40,7 @@ mod dev;
 mod dialog_screen;
 mod dialogue_screen;
 mod effects;
-mod encounter;
+pub(crate) mod encounter;
 mod equipment_screen;
 mod files_screen;
 mod flames;
@@ -63,7 +63,7 @@ mod name_screen;
 mod new_run_screen;
 mod object_screen;
 mod paged_list;
-mod parting;
+pub(crate) mod parting;
 mod profession_screen;
 mod quest_screen;
 mod rain;
@@ -71,7 +71,7 @@ mod rig_screen;
 mod scorch;
 #[cfg(test)]
 mod screen_snapshots;
-mod screens;
+pub(crate) mod screens;
 mod scribe_screen;
 mod sensed;
 mod settings_screen;
@@ -94,14 +94,14 @@ mod zone_tint;
 pub use dialog_screen::Dialog;
 pub use menu::{Edit, Nav, Press, quit_dialog};
 pub use object_screen::{IdentifyBy, ObjectList};
-pub use screens::{MenuChoice, ScreenAction, ScreenName, ScreenStack, Screens, StartupNotice};
+pub use screens::{MenuChoice, ScreenAction, ScreenName, ScreenStack, Screens};
 
 pub use dev::DevOverlays;
 pub use target::{Aim, AimKind, LastTarget};
 
 use crate::client::watch::{Seen, Tracked};
 use crate::game::Game;
-use crate::input::{Bindings, InputMode, KeyCommand, route_keys};
+use crate::input::{Bindings, InputMode, KeyCommand};
 use crate::render::anim::{AnimTable, TerrainAnim};
 use crate::render::console::{Cell, Console};
 use crate::render::grid::MapGrid;
@@ -166,20 +166,10 @@ impl Plugin for UiPlugin {
         app.init_resource::<Motion>()
             .init_resource::<Missiles>()
             .init_resource::<Spells>()
-            .init_resource::<DevOverlays>()
-            .init_resource::<ScreenStack>()
-            .init_resource::<crate::client::HostRequests>()
             .init_resource::<effects::Bursts>()
             .init_resource::<sounds::SoundMarkers>()
-            // The input: a menu's choice is applied after the key that made it.
-            .add_systems(
-                crate::client::ClientInput,
-                (
-                    screens::apply_choice.after(route_keys),
-                    controls_screen::receive_keymap,
-                ),
-            )
-            // The presentation, after the client has applied the frame's actions.
+            // The presentation, after the client has applied the frame's actions and the
+            // screens have followed the run (`Client::follow`).
             .add_systems(
                 crate::client::ClientFrame,
                 (
@@ -209,39 +199,10 @@ impl Plugin for UiPlugin {
                     )
                         .chain()
                         .run_if(resource_exists::<Tracked<Game>>),
-                    (
-                        screens::refresh,
-                        screens::on_run_start,
-                        screens::converse,
-                        screens::show_identified,
-                        screens::on_death,
-                        encounter::on_encounter,
-                        parting::on_parting,
-                        screens::on_level_up,
-                    )
-                        .chain()
-                        .before(draw)
-                        .run_if(resource_exists::<Tracked<Game>>),
-                    more::wait
-                        .before(draw)
-                        .run_if(resource_exists::<Tracked<Game>>),
                     draw.after(draw_map_layer),
                 ),
             );
-        #[cfg(not(target_arch = "wasm32"))]
-        app.add_systems(
-            crate::client::ClientInput,
-            crate::mods::apply.after(route_keys),
-        );
     }
-}
-
-/// The client's start (`Client::new`): the screens the command line asks for are open before
-/// the first frame.
-pub(crate) fn start(legacy: &mut World) {
-    legacy
-        .run_system_cached(screens::open_startup_screens)
-        .expect("the screens' resources exist");
 }
 
 /// The one draw pass of the UI console: clears it, draws the gameplay UI when a run exists, then
@@ -249,33 +210,37 @@ pub(crate) fn start(legacy: &mut World) {
 /// nothing else writes the console, so nothing drawn here can be wiped by another system.
 fn draw(
     game: Option<Res<Tracked<Game>>>,
-    stack: Res<ScreenStack>,
-    mode: Res<InputMode>,
+    stack: Res<Tracked<ScreenStack>>,
+    mode: Res<Tracked<InputMode>>,
     layout: Res<ConsoleLayout>,
     settings: Res<Tracked<Settings>>,
     bindings: Res<Tracked<Bindings>>,
-    overlays: Res<DevOverlays>,
+    overlays: Res<Tracked<DevOverlays>>,
     grid: Res<MapGrid>,
     args: Res<crate::cli::Args>,
     mut drawn: Local<Option<(bool, Option<IVec2>)>>,
-    mut watch: Local<[Seen; 3]>,
+    mut watch: Local<[Seen; 6]>,
     mut console: ResMut<Console>,
 ) {
     let run_changed = (game.as_ref()).is_some_and(|game| watch[0].changed(game.revision()));
     let settings_changed = watch[1].changed(settings.revision());
     let bindings_changed = watch[2].changed(bindings.revision());
+    let stack_changed = watch[3].changed(stack.revision());
+    let mode_changed = watch[4].changed(mode.revision());
+    let overlays_changed = watch[5].changed(overlays.revision());
     // Whether a run exists, and in look mode (or aiming) the map origin the cursor is drawn
     // relative to. The map grid is rewritten every frame, so only that origin is watched (#56).
-    let look = matches!(*mode, InputMode::Look(_) | InputMode::Aim(_)).then_some(grid.level_origin);
+    let look =
+        matches!(**mode, InputMode::Look(_) | InputMode::Aim(_)).then_some(grid.level_origin);
     let key = (game.is_some(), look);
     let changed = drawn.replace(key) != Some(key)
         || run_changed
-        || stack.is_changed()
-        || mode.is_changed()
+        || stack_changed
+        || mode_changed
         || layout.is_changed()
         || settings_changed
         || bindings_changed
-        || overlays.is_changed();
+        || overlays_changed;
     if !changed {
         return;
     }
@@ -284,9 +249,9 @@ fn draw(
         draw_game(
             &mut console,
             game,
-            *mode,
+            **mode,
             &grid,
-            *overlays,
+            **overlays,
             &bindings,
             &settings,
             crate::input::dev_keys(&args),
@@ -375,16 +340,17 @@ fn draw_map_layer(
     motion: Res<Motion>,
     missiles: Res<Missiles>,
     spells: Res<Spells>,
-    mode: Res<InputMode>,
+    mode: Res<Tracked<InputMode>>,
     visual: Res<VisualTime>,
     anims: Res<AnimTable>,
-    overlays: Res<DevOverlays>,
+    overlays: Res<Tracked<DevOverlays>>,
     effects: Res<Effects>,
     mut grid: ResMut<MapGrid>,
     mut drawn: Local<Option<MapKey>>,
-    mut watch: Local<Seen>,
+    mut watch: Local<[Seen; 2]>,
 ) {
-    let run_changed = watch.changed(game.revision());
+    let run_changed = watch[0].changed(game.revision());
+    let overlays_changed = watch[1].changed(overlays.revision());
     let Some(area) = map_area(console.cols() as i32, console.rows() as i32) else {
         grid.clip = Rect::default();
         return;
@@ -413,12 +379,12 @@ fn draw_map_layer(
         area,
         covered: motion.occupied(view.actors().iter().map(|a| a.pos)),
         arriving: missiles.arriving(visual.seconds),
-        path: target::path_cells(&view, *mode),
+        path: target::path_cells(&view, **mode),
     };
     let changed = run_changed
         || anims.is_changed()
         || layout.is_changed()
-        || overlays.is_changed()
+        || overlays_changed
         || effects.is_changed();
     if !changed && drawn.as_ref() == Some(&key) {
         return;
@@ -430,7 +396,7 @@ fn draw_map_layer(
     if effects.glow || effects.distortion {
         effects::draw_cell_fx(&mut grid, &view, &key.arriving);
     }
-    dev::draw_map_overlays(&mut grid, &game.world, *overlays);
+    dev::draw_map_overlays(&mut grid, &game.world, **overlays);
     *drawn = Some(key);
 }
 

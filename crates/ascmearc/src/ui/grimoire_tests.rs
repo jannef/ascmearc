@@ -4,11 +4,8 @@
 //! #1264) and the dialog asks about the deepening; one that cannot teach (no Decipher script)
 //! is read at once, which says why.
 
-use super::screen_snapshots::{BASE, Case, press_keys, shown, start};
-use crate::client::watch::Tracked;
-use crate::game::Game;
+use super::screen_snapshots::{App, BASE, Case, press_keys, shown, start};
 use ascmearc_core::content::Content;
-use bevy::prelude::App;
 use std::sync::Arc;
 
 /// A quiet lit hall, the player a human woman of `class` with `carry` in the pack (as a
@@ -50,7 +47,7 @@ fn screen(app: &App) -> String {
 }
 
 fn last(app: &App) -> String {
-    let game = app.world().resource::<Tracked<Game>>();
+    let game = app.game();
     (game.world.messages().iter().last())
         .map(|m| m.display())
         .unwrap_or_default()
