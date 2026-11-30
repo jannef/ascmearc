@@ -77,8 +77,7 @@ pub struct RenderPlugin;
 
 impl Plugin for RenderPlugin {
     fn build(&self, app: &mut App) {
-        app.init_resource::<Console>()
-            .init_resource::<ConsoleLayout>()
+        app.init_resource::<ConsoleLayout>()
             .init_resource::<GlyphAtlas>()
             .init_resource::<AnimTable>();
     }

@@ -178,8 +178,8 @@ fn main() -> AppExit {
     ui::text::use_content(content.clone());
     ui::text::use_language(&settings.language);
     app.insert_resource(args.clone())
-        // What of the client is still resources and systems.
-        .add_plugins((render::RenderPlugin, ui::UiPlugin));
+        // What of the client is still resources.
+        .add_plugins(render::RenderPlugin);
     // The client starts on the state those set up, and the host last, to run it.
     let start = client::Start {
         content,

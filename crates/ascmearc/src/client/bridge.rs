@@ -1,13 +1,11 @@
 //! The bridge between the client's own state and the systems that have not become its
 //! methods (`docs/dev/client.md` "In transition").
 //!
-//! The run, the settings, the keys, the content, the input mode, the developer overlays, and
-//! the screen stack are fields of [`Client`], and so is the map grid (in `Client::map`). The
-//! systems that are left (the UI's draw, the layout, the consoles' packing) still read them
-//! as Bevy resources, so while such
-//! systems run, the client **lends** each field to the legacy world ([`Client::lend`]: the
-//! value is moved in, as a resource of its own type) and takes it back when they are done
-//! ([`Client::take_back`]). Between the two the client's field is empty, and nothing of the
+//! The settings, the content, and the UI console are fields of [`Client`], and so is the map
+//! grid (in `Client::map`). The two systems that are left, the layout and the consoles'
+//! packing, still read them as Bevy resources, so while they run, the client **lends** each
+//! field to the legacy world ([`Client::lend`]: the value is moved in, as a resource of its
+//! own type) and takes it back when they are done ([`Client::take_back`]). Between the two the client's field is empty, and nothing of the
 //! client's own reads it; outside them the world has none of it.
 //!
 //! A value that is moved in every frame is new to Bevy every frame, so **Bevy's change
@@ -16,8 +14,10 @@
 //!
 //! How it goes: a system that becomes a method takes `&self.settings` where it took
 //! `Res<Tracked<Settings>>` (the same type behind it). When no system reads a field any more,
-//! its line here and its `Lent` go (step 5b's: the queues and the two stores); with the last
-//! one, this file and the `Resource` derive of `Tracked`.
+//! its line here and its `Lent` go (step 5b's: the queues and the two stores; steps 5c's and
+//! 5d's: the run, the keys, the input mode, the developer overlays, and the screen stack); with
+//! the last one, this file and the `Resource` derives of
+//! `Tracked` and `Console`.
 
 use super::Client;
 use bevy::prelude::{Resource, World};
@@ -67,25 +67,15 @@ impl Client {
     pub(super) fn lend(&mut self, legacy: &mut World) {
         self.content.lend(legacy);
         self.settings.lend(legacy);
-        self.bindings.lend(legacy);
-        self.mode.lend(legacy);
-        self.overlays.lend(legacy);
-        self.screens.lend(legacy);
+        self.console.lend(legacy);
         legacy.insert_resource(std::mem::take(&mut self.map.grid));
-        if let Some(run) = self.run.take() {
-            legacy.insert_resource(run);
-        }
     }
 
     /// Takes the state back as the systems left it.
     pub(super) fn take_back(&mut self, legacy: &mut World) {
         self.content.take_back(legacy);
         self.settings.take_back(legacy);
-        self.bindings.take_back(legacy);
-        self.mode.take_back(legacy);
-        self.overlays.take_back(legacy);
-        self.screens.take_back(legacy);
+        self.console.take_back(legacy);
         (self.map.grid) = (legacy.remove_resource()).expect("the legacy world has the map grid");
-        self.run = legacy.remove_resource();
     }
 }

@@ -36,10 +36,10 @@ use crate::render::{ConsoleLayout, Effects, VisualTime};
 use crate::settings::Settings;
 use bevy::prelude::{Rect, World};
 
-/// What the map's presentation reads of the rest of the client's rendering, which the layout
-/// and the consoles' packing still keep in the legacy world: the UI console (for its size),
-/// where it sits, the atlas and its font, the animation table, the visual clock, and the
-/// effect switches.
+/// What the map's presentation reads of the rest of the client's rendering: the UI console
+/// (for its size; the client's field), and what the layout and the consoles' packing still
+/// keep in the legacy world: where the console sits, the atlas and its font, the animation
+/// table, the visual clock, and the effect switches.
 #[derive(Clone, Copy)]
 pub(crate) struct Shared<'a> {
     pub console: &'a Console,
@@ -52,9 +52,9 @@ pub(crate) struct Shared<'a> {
 }
 
 impl<'a> Shared<'a> {
-    pub(crate) fn of(legacy: &'a World) -> Self {
+    pub(crate) fn of(legacy: &'a World, console: &'a Console) -> Self {
         Self {
-            console: legacy.resource(),
+            console,
             layout: legacy.resource(),
             atlas: legacy.resource(),
             anims: legacy.resource(),

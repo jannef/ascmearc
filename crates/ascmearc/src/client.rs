@@ -8,13 +8,13 @@
 //! **In transition.** The client is on its way to being plain Rust state. What has moved is a
 //! field of [`Client`]: the run, the saves, the settings, the keys, the content, the queues
 //! between the frame's steps, the frame's keys and the input mode, the screen stack, the
-//! graveyard, and the map's presentation ([`MapPresentation`]), with their steps as plain
-//! calls in [`Client::frame`] (the input's and the screens' are in [`steps`]). The rest is
-//! still Bevy resources and systems in the world [`Client::frame`] takes as `legacy`: the UI's
-//! draw, the one system of the schedule [`ClientFrame`]; the frame's first step,
-//! [`render::layout`]; and [`render::compose`], which packs the consoles (the last two
-//! [`Client::frame`] calls itself). While they run, they borrow the client's fields as
-//! resources ([`bridge`]). The parameter goes when the last of them has become a method here.
+//! graveyard, the map's presentation ([`MapPresentation`]), and the UI console, with their
+//! steps as plain calls in [`Client::frame`] (the input's, the screens', and the UI's draw are
+//! in [`steps`]). The rest is still Bevy resources and two systems in the world
+//! [`Client::frame`] takes as `legacy`: the frame's first step, [`render::layout`], and
+//! [`render::compose`], which packs the consoles; [`Client::frame`] calls both itself. While
+//! they run, they borrow the client's fields as resources ([`bridge`]). The parameter goes
+//! when they have become methods here.
 //!
 //! **The client's whole life is [`Client::new`] and [`Client::frame`]**: what starts it, what
 //! begins and ends each frame, and what it does before the process ends are steps of those
@@ -39,19 +39,12 @@ use crate::settings::{Persisted, Settings, SettingsStore};
 use crate::ui::presentation::{MapPresentation, Shared};
 use crate::ui::{DevOverlays, LastTarget, MenuChoice, ScreenStack};
 use ascmearc_core::content::Content;
-use bevy::ecs::schedule::ScheduleLabel;
 use bevy::prelude::*;
 use bridge::Lent;
 use queue::Queue;
 use std::path::PathBuf;
 use std::sync::Arc;
 use watch::{Seen, Tracked};
-
-/// The client's one schedule of systems that have not become methods yet: the UI's draw,
-/// which reads the run as the frame's actions left it and the screens as they followed it.
-/// Run by [`Client::frame`] and by nothing else.
-#[derive(ScheduleLabel, Debug, Clone, PartialEq, Eq, Hash)]
-pub struct ClientFrame;
 
 /// What a client starts with: what was loaded before there was one, since a failure there
 /// ends the process with a message and no window (`main.rs`).
@@ -102,7 +95,7 @@ pub struct Client {
     /// Where the settings file is.
     settings_store: SettingsStore,
     /// The keys.
-    bindings: Lent<Tracked<Bindings>>,
+    bindings: Tracked<Bindings>,
     /// The settings and the keys as they were last looked at to be written.
     persisted: Persisted,
     /// The settings whose language is shown.
@@ -112,13 +105,18 @@ pub struct Client {
     /// The physical keys held down.
     held: Held,
     /// What keys mean in play: plain play, a prompt, look mode, aiming, `--more--`.
-    mode: Lent<Tracked<InputMode>>,
+    mode: Tracked<InputMode>,
     /// The last target the player loosed a missile at.
     last_target: LastTarget,
     /// Which developer overlays are on.
-    overlays: Lent<Tracked<DevOverlays>>,
+    overlays: Tracked<DevOverlays>,
     /// Every open screen, bottom to top.
-    screens: Lent<Tracked<ScreenStack>>,
+    screens: Tracked<ScreenStack>,
+    /// The UI console: what the UI's draw writes, the layout fits to the surface, and the
+    /// frame carries.
+    console: Lent<Console>,
+    /// What the UI's draw last drew for.
+    drawn: crate::ui::Drawn,
     /// What the screens that follow the run remember of it between frames.
     follow: steps::Follow,
     /// The map as it is shown: its layers, what moves over it, and what showing it remembers
@@ -153,15 +151,17 @@ impl Client {
             graveyard: start.graveyard,
             settings: Lent::new(start.settings.into()),
             settings_store: start.settings_store,
-            bindings: Lent::new(start.bindings.into()),
+            bindings: start.bindings.into(),
             persisted: Persisted::default(),
             language: Seen::default(),
             keys: FrameInput::default(),
             held: Held::default(),
-            mode: Lent::default(),
+            mode: Tracked::default(),
             last_target: LastTarget::default(),
-            overlays: Lent::default(),
-            screens: Lent::default(),
+            overlays: Tracked::default(),
+            screens: Tracked::default(),
+            console: Lent::default(),
+            drawn: crate::ui::Drawn::default(),
             follow: steps::Follow::default(),
             map: MapPresentation::default(),
             actions: Queue::default(),
@@ -218,8 +218,7 @@ impl Client {
         }
 
         // The input: the keys are routed, and a menu's choice is applied.
-        let console = legacy.resource::<Console>();
-        let console = (console.cols(), console.rows());
+        let console = (self.console.cols(), self.console.rows());
         let chosen = self.input(Some(console));
 
         // What the input asked: the language, the run's actions, then the saves.
@@ -236,18 +235,19 @@ impl Client {
         // The screens follow the run: what it opens, and the wait at `--more--`.
         self.follow(console.0);
 
-        // The presentation, which reads the result: the map's, a step of the client's own,
-        // then the UI's draw, which is still a system; and the layers are packed.
-        let shared = Shared::of(legacy);
+        // The presentation, which reads the result: the map's, then the UI's draw over the map
+        // as this frame placed it; and the layers are packed.
+        let shared = Shared::of(legacy, &self.console);
         if let Some(run) = &self.run {
             (self.map).present(run, &self.settings, &self.mode, &self.overlays, shared);
         }
+        self.draw(legacy.resource::<render::ConsoleLayout>().generation);
+        let shared = Shared::of(legacy, &self.console);
         let light = self.map.pack_light(resend);
         let glow = self.map.pack_glow(resend, shared);
         let glyphs = self.map.pack_glyphs(resend, shared);
         let dim = self.map.dim();
         self.lend(legacy);
-        legacy.run_schedule(ClientFrame);
         let layers = legacy
             .run_system_cached_with(render::compose, (resend, dim))
             .expect("the layers' resources exist");
@@ -346,18 +346,15 @@ mod tests {
         (client, dir)
     }
 
-    /// The legacy world of a client with no systems in its schedule: what the frame's own
-    /// steps read.
+    /// The legacy world of a client: what the frame's own steps read.
     fn world() -> World {
         let mut world = World::new();
-        world.init_resource::<render::console::Console>();
         world.init_resource::<render::ConsoleLayout>();
         world.init_resource::<render::atlas::GlyphAtlas>();
         world.init_resource::<render::anim::AnimTable>();
         world.insert_resource(render::atlas::Font::load().unwrap());
         world.insert_resource(VisualTime::default());
         world.insert_resource(crate::settings::Settings::default().effective_effects(false));
-        world.add_schedule(Schedule::new(ClientFrame));
         world
     }
 
@@ -469,10 +466,10 @@ mod tests {
             Client::new(&args, start, &mut World::new())
         };
         let plain = start(&[]);
-        assert!(plain.screens.is_empty() && **plain.mode == InputMode::Normal);
-        assert!(matches!(**start(&["--fire"]).mode, InputMode::Aim(_)));
+        assert!(plain.screens.is_empty() && *plain.mode == InputMode::Normal);
+        assert!(matches!(*start(&["--fire"]).mode, InputMode::Aim(_)));
         let at = ascmearc_core::Pos::new(3, 4);
-        assert_eq!(**start(&["--look", "3,4"]).mode, InputMode::Look(at));
+        assert_eq!(*start(&["--look", "3,4"]).mode, InputMode::Look(at));
     }
 
     // What `PreUpdate` did before the client had its own edges: each frame begins with the
@@ -597,21 +594,19 @@ mod tests {
         client.run = Some(run());
         client.frame(&mut world, &[], 0.0);
         assert!(!world.contains_resource::<Tracked<Settings>>());
-        assert!(!world.contains_resource::<Tracked<Game>>());
+        assert!(!world.contains_resource::<Console>());
 
-        let mut once = true;
-        world.schedule_scope(ClientFrame, |_, schedule| {
-            schedule.add_systems(move |world: &mut World| {
-                assert!(world.contains_resource::<Tracked<Game>>());
-                assert!(world.contains_resource::<Tracked<ScreenStack>>());
-                assert!(world.contains_resource::<Tracked<InputMode>>());
-                if std::mem::take(&mut once) {
-                    world.resource_mut::<Tracked<Settings>>().font_px = 20;
-                }
-            });
-        });
+        // What the layout and the packing see while they run.
+        client.lend(&mut world);
+        assert!(world.contains_resource::<Tracked<Settings>>());
+        assert!(world.contains_resource::<Tracked<GameContent>>());
+        assert!(world.contains_resource::<Console>());
+        assert!(world.contains_resource::<render::grid::MapGrid>());
+        world.resource_mut::<Tracked<Settings>>().font_px = 20;
+        client.take_back(&mut world);
+
         client.frame(&mut world, &[], 0.0);
-        assert!(client.run.is_some() && !world.contains_resource::<Tracked<Game>>());
+        assert!(client.run.is_some() && !world.contains_resource::<Console>());
         assert_eq!(client.settings.font_px, 20);
         assert!(dir.join("settings.toml").is_file(), "written in its frame");
         std::fs::remove_dir_all(&dir).expect("the test's folder");
