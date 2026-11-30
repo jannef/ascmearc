@@ -9,7 +9,9 @@
 //! crisp. With the `glow` effect off there is no bloom; with `screen_fades` off, no tint.
 
 use crate::frontend;
-use bevy::prelude::*;
+use crate::render::Rect;
+use crate::render::color::LinearRgba;
+use glam::Vec3;
 
 /// HDR brightness gain of a fully glowing glyph: its color is multiplied by
 /// `1 + glow × GLOW_GAIN`, which pushes it past the bloom threshold.

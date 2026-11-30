@@ -29,6 +29,7 @@ use super::text::{target as T, ui, ui_with};
 use crate::client::watch::Tracked;
 use crate::game::Game;
 use crate::input::{InputMode, KeyCommand};
+use crate::render::color::LinearRgba;
 use crate::render::console::Console;
 use crate::render::free_glyph::{FreeGlyph, FreeGlyphs};
 use crate::render::grid::MapGrid;
@@ -42,7 +43,7 @@ use ascmearc_core::lang::{Arg, Phrase};
 use ascmearc_core::perception::{CellView, PerceptionView};
 use ascmearc_core::world::{ActorId, cone_cells};
 use ascmearc_core::{Action, Dir, Pos, ReadTarget};
-use bevy::prelude::*;
+use glam::Vec2;
 
 /// The ranger's Volley, aimed as a shot is: its range and line of fire are the readied missile
 /// weapon's.
@@ -556,12 +557,8 @@ pub(super) fn emit_path(
     free: &mut FreeGlyphs,
 ) {
     let view = game.world.perception();
-    let mut color = Color::from(Srgba::from_u8_array_no_alpha({
-        let c = settings.palette.apply(PATH_COLOR, Role::Fg);
-        [c.r, c.g, c.b]
-    }))
-    .to_linear();
-    color.alpha = PATH_ALPHA;
+    let c = settings.palette.apply(PATH_COLOR, Role::Fg);
+    let color = LinearRgba::from_srgb_u8(c.r, c.g, c.b).with_alpha(PATH_ALPHA);
     for p in path_cells(&view, **mode) {
         free.push(FreeGlyph {
             pos: grid.to_screen(Vec2::new(p.x as f32, p.y as f32)),

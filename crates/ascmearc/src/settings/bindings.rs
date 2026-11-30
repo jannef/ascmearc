@@ -7,7 +7,6 @@ use crate::frontend::{KeyCode, KeyInput};
 use crate::settings::mods::{self, Mods, Platform};
 use crate::ui::text::{UiText, settings as T, ui};
 use ascmearc_core::Dir;
-use bevy::prelude::*;
 
 /// What a key does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -14,7 +14,6 @@ use ascmearc_core::color::Rgb;
 use ascmearc_core::dump::light_digit;
 use ascmearc_core::perception::CellView;
 use ascmearc_core::{Pos, World};
-use bevy::prelude::*;
 
 /// Which developer overlays are on.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
@@ -203,7 +202,7 @@ mod tests {
             &world,
             DevOverlays {
                 reveal: true,
-                ..default()
+                ..Default::default()
             },
         );
         // The light hall's crystal, far out of view, is revealed in the dev tint.
@@ -237,7 +236,7 @@ mod tests {
             &world,
             DevOverlays {
                 light_values: true,
-                ..default()
+                ..Default::default()
             },
         );
         let lit = Pos::new(3, 15);

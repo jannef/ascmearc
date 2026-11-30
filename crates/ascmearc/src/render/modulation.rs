@@ -17,7 +17,7 @@
 
 use super::lighting::LUMA;
 use ascmearc_core::content::{Dips, LightPreset};
-use bevy::math::{Vec3, Vec4};
+use glam::{Vec3, Vec4};
 use std::f32::consts::TAU;
 
 /// Salts that give the hue and the dips their own random streams per source.

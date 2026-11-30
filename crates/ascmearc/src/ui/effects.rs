@@ -17,6 +17,7 @@ use super::missiles::Missiles;
 use super::motion::Motion;
 use crate::client::watch::{Seen, Tracked};
 use crate::game::Game;
+use crate::render::color::LinearRgba;
 use crate::render::console::CellFx;
 use crate::render::free_glyph::{FreeGlyph, FreeGlyphs};
 use crate::render::grid::MapGrid;
@@ -31,7 +32,7 @@ use ascmearc_core::content::{
 };
 use ascmearc_core::perception::{CellView, PerceptionView};
 use ascmearc_core::{Event, Pos};
-use bevy::prelude::*;
+use glam::{IVec2, UVec2, Vec2};
 
 /// How long the map takes to fade in from black after a level change, in seconds.
 pub const FADE_SECONDS: f32 = 0.25;

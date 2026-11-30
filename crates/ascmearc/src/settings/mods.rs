@@ -23,7 +23,6 @@ use crate::frontend::{Key, KeyCode, KeyInput};
 use crate::input::{Context, KeyBinding, KeyCommand};
 use crate::ui::text::{UiText, settings as T, ui_with};
 use ascmearc_core::lang::Arg;
-use bevy::prelude::*;
 
 /// The modifiers held with a key.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]

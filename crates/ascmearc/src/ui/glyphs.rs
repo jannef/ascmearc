@@ -18,6 +18,7 @@ use super::motion::Motion;
 use crate::client::watch::Tracked;
 use crate::game::Game;
 use crate::render::anim::{self, AnimFrame};
+use crate::render::color::LinearRgba;
 use crate::render::free_glyph::{Bands, FreeGlyph, FreeGlyphs};
 use crate::render::grid::MapGrid;
 use crate::render::lighting::{self, ACTOR_FLOOR, TERRAIN_FLOOR, VisualLight};
@@ -27,7 +28,7 @@ use crate::settings::{Role, Settings};
 use ascmearc_core::Pos;
 use ascmearc_core::color::Rgb;
 use ascmearc_core::world::ActorId;
-use bevy::prelude::*;
+use glam::{Vec2, Vec3};
 
 pub(super) fn emit(
     game: &Tracked<Game>,
@@ -235,7 +236,7 @@ fn creature_phase(id: ActorId) -> f32 {
 }
 
 fn linear(c: Rgb) -> LinearRgba {
-    Color::srgb_u8(c.r, c.g, c.b).to_linear()
+    LinearRgba::from_srgb_u8(c.r, c.g, c.b)
 }
 
 /// The glyph `ch` (colored `fg`) of level position `at`, animated by `frame`.
@@ -262,6 +263,7 @@ fn glyph(grid: &MapGrid, at: Vec2, ch: char, fg: Rgb, frame: AnimFrame) -> FreeG
 #[cfg(test)]
 mod tests {
     use super::*;
+    use glam::{IVec2, UVec2};
 
     #[test]
     fn still_glyphs_sit_on_the_grid() {
@@ -269,7 +271,7 @@ mod tests {
             level_origin: IVec2::new(2, 3),
             origin: Vec2::new(10.0, 20.0),
             cell: Vec2::new(11.0, 22.0),
-            ..default()
+            ..Default::default()
         };
         let g = glyph(
             &grid,
@@ -377,7 +379,7 @@ mod tests {
     fn the_ally_mark_is_a_short_faint_line_under_the_creature() {
         let grid = MapGrid {
             cell: Vec2::new(10.0, 20.0),
-            ..default()
+            ..Default::default()
         };
         let at = Vec2::new(3.0, 4.0);
         let mark = ally_mark(&grid, at, ALLY_MARK);

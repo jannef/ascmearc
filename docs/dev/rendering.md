@@ -48,9 +48,9 @@ A cell knows that ground (`crate::ground`, `ascmearc-core/src/ground.rs`):
 **The client and its host** (#2227): the renderer is on its way to drawing nothing but the
 `Frame` the client hands its host each frame (`frontend::Frame`). The glyph atlas, the two
 consoles, the visual light, and the post settings come from it: the client packs them
-(`render::compose`, the last step of `Client::frame`) and the Bevy host puts them into its
-textures and materials (`host/consoles.rs::present`). The free glyphs and the glow still
-read the client's resources. The seam, what has crossed, and the plan are in
+(`Rendering::compose`, the last step of `Client::frame`) and the Bevy host puts them into its
+textures and materials (`host/consoles.rs::present`), as it does the free glyphs' and the
+glow's quads. The seam, what has crossed, and the plan are in
 `docs/dev/client.md`.
 
 Rendering is three layers, bottom to top, all positioned in framebuffer pixels:

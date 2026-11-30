@@ -35,17 +35,15 @@ impl Default for Revision {
 }
 
 /// A value and its [`Revision`]: see the module's words.
-// A resource while the legacy world borrows it (`client/bridge.rs`); the derive goes with the
-// bridge.
-#[derive(Debug, bevy::prelude::Resource)]
-pub struct Tracked<T: Send + Sync + 'static> {
+#[derive(Debug)]
+pub struct Tracked<T> {
     value: T,
     /// The revision it was made with.
     made: Revision,
     revision: Revision,
 }
 
-impl<T: Send + Sync + 'static> Tracked<T> {
+impl<T> Tracked<T> {
     pub fn new(value: T) -> Self {
         let made = Revision::new();
         Self {
@@ -67,19 +65,19 @@ impl<T: Send + Sync + 'static> Tracked<T> {
     }
 }
 
-impl<T: Default + Send + Sync + 'static> Default for Tracked<T> {
+impl<T: Default> Default for Tracked<T> {
     fn default() -> Self {
         Self::new(T::default())
     }
 }
 
-impl<T: Send + Sync + 'static> From<T> for Tracked<T> {
+impl<T> From<T> for Tracked<T> {
     fn from(value: T) -> Self {
         Self::new(value)
     }
 }
 
-impl<T: Send + Sync + 'static> Deref for Tracked<T> {
+impl<T> Deref for Tracked<T> {
     type Target = T;
 
     fn deref(&self) -> &T {
@@ -87,7 +85,7 @@ impl<T: Send + Sync + 'static> Deref for Tracked<T> {
     }
 }
 
-impl<T: Send + Sync + 'static> DerefMut for Tracked<T> {
+impl<T> DerefMut for Tracked<T> {
     fn deref_mut(&mut self) -> &mut T {
         self.revision = Revision::new();
         &mut self.value

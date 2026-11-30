@@ -8,9 +8,10 @@
 //! particles every run.
 
 use super::post::emissive;
+use crate::render::color::LinearRgba;
 use ascmearc_core::color::Rgb;
 use ascmearc_core::content::ParticleEmitter;
-use bevy::prelude::*;
+use glam::Vec2;
 use std::f32::consts::TAU;
 
 /// Most particles one ambient emitter or burst shows at a time.
@@ -71,7 +72,7 @@ impl Rng {
 
 /// An sRGB content color as linear RGB.
 pub fn linear(c: Rgb) -> LinearRgba {
-    Color::srgb_u8(c.r, c.g, c.b).to_linear()
+    LinearRgba::from_srgb_u8(c.r, c.g, c.b)
 }
 
 /// The color of a gradient of evenly spaced `stops` at `x` in `[0, 1]`, blended in linear RGB.

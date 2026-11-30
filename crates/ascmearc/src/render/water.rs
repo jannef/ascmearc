@@ -20,7 +20,7 @@
 use ascmearc_core::Dir;
 use ascmearc_core::content::Flow;
 #[cfg(test)]
-use bevy::math::Vec2;
+use glam::Vec2;
 
 /// A cell's flow speed is stored in eighths of the terrain's speed (5 bits: up to 31/8). Mirrored
 /// in `console.wesl`.

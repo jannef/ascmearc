@@ -11,6 +11,7 @@
 
 use crate::client::watch::{Seen, Tracked};
 use crate::game::Game;
+use crate::render::color::LinearRgba;
 use crate::render::free_glyph::{FreeGlyph, FreeGlyphs};
 use crate::render::grid::MapGrid;
 use crate::render::{Effects, VisualTime};
@@ -18,7 +19,7 @@ use crate::settings::{Role, Settings};
 use ascmearc_core::Event;
 use ascmearc_core::color::Rgb;
 use ascmearc_core::noise::{PerceivedSound, SoundKind, Volume};
-use bevy::prelude::*;
+use glam::Vec2;
 
 /// The marker glyph: a dotted ring, "something here, not seen".
 pub const MARKER: char = '◌';
@@ -126,7 +127,7 @@ fn marker(
 ) -> (FreeGlyph, Option<FreeGlyph>) {
     let at = Vec2::new(sound.pos.x as f32, sound.pos.y as f32);
     let alpha = alpha(sound.volume);
-    let base = Color::srgb_u8(color.r, color.g, color.b).to_linear();
+    let base = LinearRgba::from_srgb_u8(color.r, color.g, color.b);
     let still = FreeGlyph {
         pos: grid.to_screen(at),
         ch: MARKER,
@@ -161,7 +162,7 @@ mod tests {
         let grid = MapGrid {
             origin: Vec2::new(10.0, 20.0),
             cell: Vec2::new(11.0, 22.0),
-            ..default()
+            ..Default::default()
         };
         let (still, ring) = marker(&grid, &sound(Volume::Clear), COLOR, None);
         assert!(still.is_crisp() && still.ch == MARKER);

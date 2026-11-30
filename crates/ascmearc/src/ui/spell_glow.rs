@@ -13,7 +13,9 @@ use super::glow_fades::{BUFFS, HEXES, Kinds, Tracks};
 use super::motion::Motion;
 use crate::client::watch::{Seen, Tracked};
 use crate::game::Game;
+use crate::render::Rect;
 use crate::render::atlas::{self, Font, GlyphAtlas};
+use crate::render::color::LinearRgba;
 use crate::render::glow::{GlowInstance, Glows};
 use crate::render::grid::MapGrid;
 use crate::render::lighting::VisualLight;
@@ -23,7 +25,7 @@ use crate::settings::{Role, Settings};
 use ascmearc_core::Pos;
 use ascmearc_core::content::{School, school_index};
 use ascmearc_core::world::{ActorId, ActorKind};
-use bevy::prelude::*;
+use glam::{Vec2, Vec4};
 
 /// How emissive a glow's colour is with the `glow` switch on (`post::emissive`: × 1.1).
 const GLOW_EMISSIVE: f32 = 0.1;
@@ -77,7 +79,7 @@ pub(super) fn emit(
         let glow = if effects.glow { GLOW_EMISSIVE } else { 0.0 };
         for school in School::ALL {
             let c = settings.palette.apply(defs.color(school), Role::Fg);
-            let linear = emissive(Color::srgb_u8(c.r, c.g, c.b).to_linear(), glow);
+            let linear = emissive(LinearRgba::from_srgb_u8(c.r, c.g, c.b), glow);
             table[school_index(school)] = Vec4::new(linear.red, linear.green, linear.blue, 1.0);
         }
         *colors = SchoolColors(table);

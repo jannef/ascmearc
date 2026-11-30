@@ -13,7 +13,8 @@
 
 use super::glyph_glow::{self, GlyphGlow};
 use crate::frontend::{self, GlowVertex, NO_GLYPH};
-use bevy::prelude::*;
+use crate::render::Rect;
+use glam::{IVec2, Vec2, Vec4};
 
 /// Seconds between one glint of a glyph and its next, for its first and its second glint (the
 /// glow atlas's blue and alpha), and how sharp a glint is: the share of its beat it shows grows

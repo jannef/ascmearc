@@ -23,6 +23,7 @@ use super::effects::particle_color;
 use super::glyphs;
 use crate::client::watch::{Seen, Tracked};
 use crate::game::Game;
+use crate::render::color::LinearRgba;
 use crate::render::free_glyph::{FreeGlyph, FreeGlyphs};
 use crate::render::grid::MapGrid;
 use crate::render::lighting::{ACTOR_FLOOR, TransientLight, Transients, VisualLight};
@@ -33,7 +34,7 @@ use crate::settings::{Role, Settings};
 use ascmearc_core::color::Rgb;
 use ascmearc_core::content::{ObjectId, ParticleEmitter, ParticleTrigger};
 use ascmearc_core::{Event, MissileEnd, Pos};
-use bevy::prelude::*;
+use glam::Vec2;
 
 /// How fast a missile flies, in cells per second.
 pub const SPEED: f32 = 30.0;

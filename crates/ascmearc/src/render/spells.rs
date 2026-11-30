@@ -12,7 +12,7 @@
 use super::particles::Rng;
 use ascmearc_core::Pos;
 use ascmearc_core::content::{EffectDef, EffectShape, Shake};
-use bevy::prelude::*;
+use glam::Vec2;
 
 /// How strong a burst's projectile (and its light) is while it flies, relative to the impact.
 pub const TRAVEL_STRENGTH: f32 = 0.35;

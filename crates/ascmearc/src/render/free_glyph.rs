@@ -2,14 +2,16 @@
 //! color, alpha, and scale, for anything that moves between cells or grows beyond its cell.
 //!
 //! Producers push [`FreeGlyph`]s into [`FreeGlyphs`] each frame (it is emptied as the frame
-//! begins, `render::begin_frame`).
+//! begins, `MapPresentation::begin`).
 //! [`compose`] turns them into the frame's quads (`Frame::glyphs`: four vertices a glyph, as the
 //! shader takes them), which the host draws in one call, above the map grid and below the UI
 //! console (`host/free_glyphs.rs`). Glyphs are drawn in push order.
 
 use super::atlas::{self, GlyphAtlas};
 use crate::frontend::{self, GLYPH_CRISP, GLYPH_SKY, GlyphVertex};
-use bevy::prelude::*;
+use crate::render::Rect;
+use crate::render::color::LinearRgba;
+use glam::{UVec2, Vec2};
 
 /// One glyph on the free-glyph layer.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -284,7 +286,7 @@ mod tests {
     fn banded_glyphs_carry_their_colours_on_every_vertex() {
         let red = LinearRgba::rgb(1.0, 0.0, 0.0);
         let bands = Bands {
-            more: [red, LinearRgba::BLUE, LinearRgba::NONE],
+            more: [red, LinearRgba::rgb(0.0, 0.0, 1.0), LinearRgba::NONE],
             count: 3,
             drift: 0.25,
         };
@@ -298,7 +300,7 @@ mod tests {
         assert_eq!(v[0].glyph[2], 0, "one colour");
         let flags = GLYPH_CRISP | GLYPH_SKY;
         assert_eq!(v[7].glyph, [3, flags, 3, 0.25f32.to_bits()]);
-        assert_eq!(v[4].bands[1], LinearRgba::BLUE.to_f32_array());
+        assert_eq!(v[4].bands[1], LinearRgba::rgb(0.0, 0.0, 1.0).to_f32_array());
     }
 
     /// The layer's state, as the client holds it.

@@ -5,12 +5,13 @@
 //! viewport is fully covered and its edges never show gaps.
 
 use super::console::Console;
+use crate::render::Rect;
 use ascmearc_core::Pos;
 use ascmearc_core::content::TerrainId;
-use bevy::prelude::*;
+use glam::{IVec2, Vec2};
 
 /// The map grid and where it sits on screen.
-#[derive(Resource, Debug, Default)]
+#[derive(Debug, Default)]
 pub struct MapGrid {
     /// Terrain cells; cell (0, 0) shows level position [`MapGrid::level_origin`].
     pub console: Console,
@@ -48,7 +49,7 @@ mod tests {
             level_origin: IVec2::new(10, 5),
             origin: Vec2::new(4.0, 40.0),
             cell: Vec2::new(11.0, 22.0),
-            ..default()
+            ..Default::default()
         };
         assert_eq!(grid.to_screen(Vec2::new(10.0, 5.0)), Vec2::new(4.0, 40.0));
         assert_eq!(grid.to_screen(Vec2::new(12.5, 6.0)), Vec2::new(31.5, 62.0));

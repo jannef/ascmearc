@@ -2,7 +2,6 @@
 //! without a host, and what a test reads of it and sets in it. The steps themselves are the
 //! client's own (`client/steps.rs`); nothing here is another way through them.
 
-use super::bridge::Lent;
 use super::queue::Queue;
 use super::watch::{Seen, Tracked};
 use super::{Client, steps};
@@ -11,13 +10,18 @@ use crate::frontend::KeyInput;
 use crate::game::{Game, GameContent, PlayerAction};
 use crate::graveyard::GraveyardStore;
 use crate::input::{Bindings, FrameInput, Held, InputMode};
+use crate::render::Rendering;
+use crate::render::atlas::Font;
 use crate::render::console::Console;
 use crate::save::{SaveCommand, SaveStore, Saving};
 use crate::settings::{Persisted, Settings, SettingsStore};
 use crate::ui::presentation::MapPresentation;
 use crate::ui::{LastTarget, ScreenStack};
 use ascmearc_core::content::Content;
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
+
+/// The font, parsed once for every test's client.
+static FONT: LazyLock<Font> = LazyLock::new(|| Font::load().expect("the bundled font is valid"));
 
 impl Client {
     /// A client of the command line `args` on `content`, in `run` or with none, with the
@@ -31,12 +35,12 @@ impl Client {
             surface: None,
             resend: false,
             reduced_effects: false,
-            content: Lent::new(GameContent(content).into()),
+            content: GameContent(content).into(),
             run: run.map(Tracked::new),
             saves: SaveStore::from_args(args),
             saving: Saving::default(),
             graveyard: GraveyardStore::default(),
-            settings: Lent::default(),
+            settings: Tracked::default(),
             settings_store: SettingsStore::default(),
             bindings: Tracked::default(),
             persisted: Persisted::default(),
@@ -47,7 +51,8 @@ impl Client {
             last_target: LastTarget::default(),
             overlays: Tracked::default(),
             screens: Tracked::default(),
-            console: Lent::default(),
+            console: Console::default(),
+            rendering: Rendering::new(args, &Settings::default(), FONT.clone()),
             drawn: crate::ui::Drawn::default(),
             follow: steps::Follow::default(),
             map: MapPresentation::default(),

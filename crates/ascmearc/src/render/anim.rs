@@ -14,11 +14,12 @@ use super::console::CellAnim;
 use super::water::flow_byte;
 use crate::client::watch::Revision;
 use crate::frontend::{GridAnim, GridAnims};
+use crate::render::color::LinearRgba;
 use crate::settings::{Palette, Role};
 use ascmearc_core::Pos;
 use ascmearc_core::color::Rgb;
 use ascmearc_core::content::{Content, Flow, GlyphAnim, TerrainId};
-use bevy::prelude::*;
+use glam::Vec2;
 use std::f32::consts::{PI, TAU};
 
 /// Shader kind of a grid animation (`GridAnim::kind`); 0 means static.
@@ -199,7 +200,7 @@ pub enum TerrainAnim {
 /// How each terrain type animates, and the shader table for those animated in the grid. Rebuilt
 /// when the atlas or palette changes (cycle frames are atlas slots; shimmer colors go through the
 /// palette). Empty with glyph animation off.
-#[derive(Resource, Debug, Default)]
+#[derive(Debug, Default)]
 pub struct AnimTable {
     /// Which table this is: each one built is another (`client/watch.rs`), so what was drawn
     /// from the last one knows to draw again.
@@ -277,7 +278,7 @@ impl AnimTable {
 }
 
 fn linear(c: Rgb) -> [f32; 4] {
-    let l = Color::srgb_u8(c.r, c.g, c.b).to_linear();
+    let l = LinearRgba::from_srgb_u8(c.r, c.g, c.b);
     [l.red, l.green, l.blue, 1.0]
 }
 
@@ -293,19 +294,19 @@ fn grid_anim(anim: &GlyphAnim, slot: impl Fn(char) -> u16, palette: Palette) -> 
             speed: *speed,
             amount: *amount,
             glint: *glint,
-            ..default()
+            ..Default::default()
         },
         GlyphAnim::Flow { speed, glint } => GridAnim {
             kind: KIND_FLOW,
             speed: *speed,
             glint: *glint,
-            ..default()
+            ..Default::default()
         },
         GlyphAnim::Shimmer { color, speed } => GridAnim {
             kind: KIND_SHIMMER,
             speed: *speed,
             color: linear(palette.apply(*color, Role::Fg)),
-            ..default()
+            ..Default::default()
         },
         GlyphAnim::Cycle { frames, fps } => {
             let slots: Vec<u32> = frames
@@ -325,7 +326,7 @@ fn grid_anim(anim: &GlyphAnim, slot: impl Fn(char) -> u16, palette: Palette) -> 
                 speed: *fps,
                 frame_count: slots.len() as u32,
                 frames: packed,
-                ..default()
+                ..Default::default()
             }
         }
         GlyphAnim::Pulse { .. } => return None,

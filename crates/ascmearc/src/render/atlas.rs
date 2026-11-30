@@ -10,8 +10,10 @@
 //! ([`GlyphAtlas::take_bitmaps`], `Frame::atlas`). The host's half is the two textures.
 
 use crate::frontend;
-use bevy::prelude::*;
+use crate::render::Rect;
+use glam::{UVec2, Vec2};
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 /// JuliaMono: whole, or cut down in the web build (the `font-subset` feature, #1719).
 const FONT_BYTES: &[u8] = ascmearc_assets::FONT;
@@ -35,13 +37,13 @@ const GLYPH_RANGES: &[(char, char)] = &[
 ];
 
 /// The loaded font, parsed once.
-#[derive(Resource)]
-pub struct Font(pub fontdue::Font);
+#[derive(Clone)]
+pub struct Font(pub Arc<fontdue::Font>);
 
 impl Font {
     pub fn load() -> Result<Self, String> {
         fontdue::Font::from_bytes(FONT_BYTES, fontdue::FontSettings::default())
-            .map(Self)
+            .map(|font| Self(font.into()))
             .map_err(|e| format!("cannot load the bundled font: {e}"))
     }
 }
@@ -69,7 +71,7 @@ impl AtlasBitmap {
 
 /// The atlas as the client uses it: where each glyph is, and how large a cell. Empty (no
 /// glyph, a font size of 0) until the first layout builds it for the surface's scale.
-#[derive(Resource, Debug, Default)]
+#[derive(Debug, Default)]
 pub struct GlyphAtlas {
     /// The bitmaps of a newly built atlas (the 1:1 one and the [`SUPERSAMPLE`]× one with the
     /// same slot layout), until the frame takes them to the host.

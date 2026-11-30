@@ -31,7 +31,6 @@ use crate::settings::keymap::{self, KeymapFile};
 use crate::settings::keys::{ABILITY_KEYS, Bound, Conflict, REBINDABLE};
 use crate::settings::mods;
 use ascmearc_core::lang::Arg;
-use bevy::prelude::*;
 
 /// What the screen is doing.
 #[derive(Debug, Default, PartialEq, Eq)]

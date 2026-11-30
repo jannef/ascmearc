@@ -177,10 +177,7 @@ fn main() -> AppExit {
     // The UI's words come from the content too (`ui/text.rs`), in the language chosen.
     ui::text::use_content(content.clone());
     ui::text::use_language(&settings.language);
-    app.insert_resource(args.clone())
-        // What of the client is still resources.
-        .add_plugins(render::RenderPlugin);
-    // The client starts on the state those set up, and the host last, to run it.
+    // The client is plain state, started here; the host holds it and runs it.
     let start = client::Start {
         content,
         settings_store,
@@ -190,8 +187,9 @@ fn main() -> AppExit {
         notice,
         run: game,
     };
-    let client = client::Client::new(&args, start, app.world_mut());
+    let client = client::Client::new(&args, start);
     app.insert_resource(host::Hosted(client))
+        .insert_resource(host::CommandLine(args))
         .add_plugins(host::HostPlugin)
         .run()
 }

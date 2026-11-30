@@ -27,7 +27,6 @@ use ascmearc_core::Pos;
 use ascmearc_core::fov::compute_fov;
 use ascmearc_core::light::ShadowSteps;
 use ascmearc_core::perception::{CellView, Emitter, PerceptionView};
-use bevy::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Fraction of a source's light that reaches the cell right behind a creature.
