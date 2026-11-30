@@ -83,8 +83,7 @@ use ascmearc_core::content::{Content, RecipeId, SlotId};
 use ascmearc_core::perception::PerceptionView;
 use ascmearc_core::skills::SkillId;
 use ascmearc_core::world::Conversation;
-use bevy::ecs::system::SystemParam;
-use bevy::prelude::*;
+use bevy::prelude::{Rect, World};
 use clap::ValueEnum;
 use std::sync::Arc;
 
@@ -267,7 +266,7 @@ impl ScreenName {
 }
 
 /// A menu choice that starts, leaves, or ends a run; applied by [`apply_choice`].
-#[derive(Message, Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MenuChoice {
     /// Resume the character played last.
     Continue,
@@ -592,7 +591,7 @@ dispatch!(
 
 /// Every open modal screen, bottom to top. While it is not empty, the top screen owns the
 /// keyboard: no game time passes.
-#[derive(Resource, Debug, Default)]
+#[derive(Debug, Default)]
 pub struct ScreenStack {
     screens: Vec<Screen>,
     /// Something the player should know, shown by the main or pause menu: why a choice failed,
@@ -625,7 +624,7 @@ impl ScreenStack {
 
     /// The open screens, bottom to top.
     #[cfg(test)]
-    fn names(&self) -> Vec<ScreenName> {
+    pub(crate) fn names(&self) -> Vec<ScreenName> {
         self.screens.iter().map(Screen::name).collect()
     }
 
@@ -885,20 +884,46 @@ impl ScreenStack {
 }
 
 /// The screen stack, with what opening a screen needs.
-#[derive(SystemParam)]
-pub struct Screens<'w> {
-    pub stack: ResMut<'w, ScreenStack>,
-    content: Res<'w, Tracked<GameContent>>,
-    store: Res<'w, SaveStore>,
-    settings: Res<'w, SettingsStore>,
-    graveyard: Res<'w, GraveyardStore>,
-    args: Res<'w, Args>,
+pub struct Screens<'a> {
+    pub stack: &'a mut Tracked<ScreenStack>,
+    content: &'a GameContent,
+    store: &'a SaveStore,
+    settings: &'a SettingsStore,
+    graveyard: &'a GraveyardStore,
+    args: &'a Args,
     /// The run, for screens that show what the player perceives (the inventory, a pile, the
     /// character screen).
-    game: Option<Res<'w, Tracked<Game>>>,
+    game: Option<&'a Tracked<Game>>,
 }
 
-impl Screens<'_> {
+impl<'a> Screens<'a> {
+    /// The client's screen stack with what opening a screen reads: the content, the saves,
+    /// the settings' store, the graveyard, the command line, and the run, if any.
+    pub fn new(
+        stack: &'a mut Tracked<ScreenStack>,
+        content: &'a GameContent,
+        store: &'a SaveStore,
+        settings: &'a SettingsStore,
+        graveyard: &'a GraveyardStore,
+        args: &'a Args,
+        game: Option<&'a Tracked<Game>>,
+    ) -> Self {
+        Self {
+            stack,
+            content,
+            store,
+            settings,
+            graveyard,
+            args,
+            game,
+        }
+    }
+
+    /// The run, if one is in progress.
+    pub fn game(&self) -> Option<&'a Tracked<Game>> {
+        self.game
+    }
+
     /// Opens the dialog `dialog`.
     pub fn ask(&mut self, dialog: Dialog) {
         self.stack
@@ -936,7 +961,7 @@ impl Screens<'_> {
         };
         #[cfg(not(target_arch = "wasm32"))]
         let mods = match name {
-            ScreenName::Mods => crate::mods::found(&self.args),
+            ScreenName::Mods => crate::mods::found(self.args),
             _ => (None, Vec::new()),
         };
         #[cfg(target_arch = "wasm32")]
@@ -944,7 +969,7 @@ impl Screens<'_> {
         let launch = Launch {
             characters,
             fallen,
-            dev: dev_keys(&self.args),
+            dev: dev_keys(self.args),
             keymap: self.settings.keymap(),
             mods,
         };
@@ -1002,11 +1027,11 @@ impl Screens<'_> {
 /// run as it is now: a screen that becomes the top again never shows it as it was. A change of
 /// the settings rebuilds them too, so what a screen built when it opened (what was said in a
 /// conversation) reads in the language chosen.
-pub(super) fn refresh(
-    game: Res<Tracked<Game>>,
-    settings: Res<Tracked<Settings>>,
-    mut stack: ResMut<ScreenStack>,
-    mut watch: Local<[Seen; 2]>,
+pub(crate) fn refresh(
+    game: &Tracked<Game>,
+    settings: &Tracked<Settings>,
+    stack: &mut Tracked<ScreenStack>,
+    watch: &mut [Seen; 2],
 ) {
     let run_changed = watch[0].changed(game.revision());
     let settings_changed = watch[1].changed(settings.revision());
@@ -1018,11 +1043,8 @@ pub(super) fn refresh(
 /// Opens the dialogue screen when the player's action this frame was talk that answered with
 /// topics: a chat with someone who has them, or a topic asked on the dialogue screen (which
 /// closed to ask). Only then, so a run changed for other reasons never reopens it.
-pub(super) fn converse(
-    game: Res<Tracked<Game>>,
-    actions: Res<Queue<PlayerAction>>,
-    mut screens: Screens,
-) {
+pub(crate) fn converse(actions: &Queue<PlayerAction>, screens: &mut Screens) {
+    let Some(game) = screens.game() else { return };
     if actions.is_empty() || !screens.stack.is_empty() {
         return;
     }
@@ -1036,11 +1058,8 @@ pub(super) fn converse(
 
 /// Opens the description screen of the stack the player's action this frame identified with the
 /// Identify spell or the scroll of identify and learned something of (`Event::Identified` of the core).
-pub(super) fn show_identified(
-    game: Res<Tracked<Game>>,
-    actions: Res<Queue<PlayerAction>>,
-    mut screens: Screens,
-) {
+pub(crate) fn show_identified(actions: &Queue<PlayerAction>, screens: &mut Screens) {
+    let Some(game) = screens.game() else { return };
     if actions.is_empty() || !screens.stack.is_empty() {
         return;
     }
@@ -1053,20 +1072,11 @@ pub(super) fn show_identified(
     }
 }
 
-/// What the main menu tells as the game starts, if anything: the mods turned on that could not
-/// be used (`game::load_content`).
-#[derive(Resource, Debug, Default)]
-pub struct StartupNotice(pub Option<String>);
-
 /// Opens the screens the command line asks for (see [`startup_screens`]), the main menu with
-/// the [`StartupNotice`].
-pub(super) fn open_startup_screens(
-    args: Res<Args>,
-    game: Option<Res<Tracked<Game>>>,
-    notice: Option<Res<StartupNotice>>,
-    mut screens: Screens,
-) {
-    for name in startup_screens(args.screen, game.is_some()) {
+/// `notice`: what it tells as the game starts, if anything (the mods turned on that could not
+/// be used, `game::load_content`).
+pub(crate) fn open_startup_screens(screens: &mut Screens, notice: Option<&str>) {
+    for name in startup_screens(screens.args.screen, screens.game.is_some()) {
         // A skipped New run has opened the race step already.
         if screens.stack.top() == Some(name) {
             continue;
@@ -1078,7 +1088,7 @@ pub(super) fn open_startup_screens(
             screens.open(name);
         }
         if name == ScreenName::Main {
-            screens.stack.notice = notice.as_ref().and_then(|n| n.0.clone());
+            screens.stack.notice = notice.map(String::from);
         }
     }
 }
@@ -1130,7 +1140,8 @@ fn startup_screens(screen: Option<ScreenName>, in_run: bool) -> Vec<ScreenName> 
 /// Start, or a windowed start that makes a run; never Continue, Resume, `--capture`, or
 /// `--replay`), nothing else is open (`--screen` opened its own), and the character has a story.
 /// Nothing is saved of it: a run resumed reads it on page 9.
-pub(super) fn on_run_start(game: Res<Tracked<Game>>, mut screens: Screens, mut watch: Local<Seen>) {
+pub(crate) fn on_run_start(screens: &mut Screens, watch: &mut Seen) {
+    let Some(game) = screens.game() else { return };
     let new_run = watch.changed(game.made());
     if !new_run || !game.story_due || !screens.stack.is_empty() {
         return;
@@ -1140,20 +1151,33 @@ pub(super) fn on_run_start(game: Res<Tracked<Game>>, mut screens: Screens, mut w
     }
 }
 
-/// Ends the run on screen: nothing of it stays (the map, motion, a prompt), and the game goes.
-fn leave_run(commands: &mut Commands, grid: &mut MapGrid, mode: &mut InputMode) {
+/// What the frame's menu choices did, for the client to act on once they are all read
+/// ([`apply_choice`]).
+#[derive(Default)]
+pub struct Chosen {
+    /// Quit from the main menu: the process ends (`Frame::quit`).
+    pub quit: bool,
+    /// The run was left: nothing of it stays, on screen ([`leave_run`]) or in the client.
+    pub left: bool,
+    /// The run to play from here on: one started or resumed.
+    pub run: Option<Game>,
+}
+
+/// Ends the run on screen, in the presentation that is still the legacy world's: nothing of it
+/// stays (the map, motion). The prompt went with the choice, and the run goes with the client.
+pub(crate) fn leave_run(legacy: &mut World) {
+    let mut grid = legacy.resource_mut::<MapGrid>();
     grid.console.clear();
     grid.free_terrain.clear();
     grid.clip = Rect::default();
-    *mode = InputMode::Normal;
-    commands.insert_resource(Motion::default());
-    commands.remove_resource::<Tracked<Game>>();
+    legacy.insert_resource(Motion::default());
 }
 
 /// When the run has ended in death: that character's save is deleted (permadeath), and no other
 /// character's, the character goes into the graveyard (`graveyard.rs`), and the death screen
 /// opens over the run as it ended, in place of whatever screen was open, saying so. Once.
-pub(super) fn on_death(game: Res<Tracked<Game>>, mut screens: Screens, mut watch: Local<Seen>) {
+pub(crate) fn on_death(screens: &mut Screens, watch: &mut Seen) {
+    let Some(game) = screens.game() else { return };
     let run_changed = watch.changed(game.revision());
     if !run_changed || game.world.death().is_none() || screens.stack.shows_death() {
         return;
@@ -1179,7 +1203,8 @@ pub(super) fn on_death(game: Res<Tracked<Game>>, mut screens: Screens, mut watch
 /// When a level's choices are due (a level just came, or a run was resumed with them due): the
 /// level-up screen opens on top, afresh on what is left (its choices close it to be applied).
 /// Nothing is banked, so it opens whenever choices are due; the death screen wins.
-pub(super) fn on_level_up(game: Res<Tracked<Game>>, mut screens: Screens, mut watch: Local<Seen>) {
+pub(crate) fn on_level_up(screens: &mut Screens, watch: &mut Seen) {
+    let Some(game) = screens.game() else { return };
     let run_changed = watch.changed(game.revision());
     if !run_changed || game.world.death().is_some() || screens.stack.shows_death() {
         return;
@@ -1195,16 +1220,17 @@ pub(super) fn on_level_up(game: Res<Tracked<Game>>, mut screens: Screens, mut wa
 
 /// Applies menu choices: starts or resumes a run, saves and returns to the main menu, or quits.
 /// A choice that fails shows why on the menu it was made from.
-pub(super) fn apply_choice(
-    mut commands: Commands,
-    choices: Res<Queue<MenuChoice>>,
-    mut screens: Screens,
-    game: Option<Res<Tracked<Game>>>,
-    mut grid: ResMut<MapGrid>,
-    mut mode: ResMut<InputMode>,
-    mut saves: ResMut<Queue<SaveCommand>>,
-    mut host: ResMut<crate::client::HostRequests>,
-) {
+///
+/// The run is as the frame found it until every choice is read: what they did to it, and
+/// whether the process ends, is returned for the client to act on.
+pub(crate) fn apply_choice(
+    choices: &Queue<MenuChoice>,
+    screens: &mut Screens,
+    mode: &mut Tracked<InputMode>,
+    saves: &mut Queue<SaveCommand>,
+) -> Chosen {
+    let game = screens.game;
+    let mut chosen = Chosen::default();
     for choice in choices.read() {
         match choice {
             // From the pause menu: quitting keeps the run.
@@ -1212,13 +1238,14 @@ pub(super) fn apply_choice(
                 saves.write(SaveCommand::SaveAndQuit);
             }
             MenuChoice::Quit => {
-                host.quit = true;
+                chosen.quit = true;
             }
             MenuChoice::SaveToMenu => {
-                let Some(game) = &game else { continue };
+                let Some(game) = game else { continue };
                 match screens.store.save_run(&game.save_id, &game.world) {
                     Ok(()) => {
-                        leave_run(&mut commands, &mut grid, &mut mode);
+                        **mode = InputMode::Normal;
+                        chosen.left = true;
                         screens.back_to_main(Some(ui(T::GAME_SAVED)), false);
                     }
                     Err(e) => screens.stack.fail(e),
@@ -1226,14 +1253,15 @@ pub(super) fn apply_choice(
             }
             // The run ended in death: its save is already gone, so nothing is saved.
             MenuChoice::LeaveRun => {
-                leave_run(&mut commands, &mut grid, &mut mode);
+                **mode = InputMode::Normal;
+                chosen.left = true;
                 screens.back_to_main(None, false);
             }
             MenuChoice::Continue => match screens.store.last_played() {
-                Some(last) => resume(&mut commands, &mut screens, &last.id),
+                Some(last) => resume(&mut chosen, screens, &last.id),
                 None => screens.back_to_main(Some(ui(T::NO_SAVED_CHARACTER)), false),
             },
-            MenuChoice::Resume(id) => resume(&mut commands, &mut screens, id),
+            MenuChoice::Resume(id) => resume(&mut chosen, screens, id),
             // Applied by `crate::mods::apply`.
             MenuChoice::ApplyMods(_) => {}
             MenuChoice::DeleteCharacter(id) => {
@@ -1248,12 +1276,12 @@ pub(super) fn apply_choice(
             } => {
                 let content = screens.content.0.clone();
                 let (character, name) = (character.as_ref(), name.as_deref());
-                match Game::new_run(content, &screens.store, scenario, *seed, character, name) {
+                match Game::new_run(content, screens.store, scenario, *seed, character, name) {
                     Ok(mut game) => {
                         // The dead name its statues and gravestones (`graveyard.rs`).
                         let dead = screens.graveyard.dead(game.world.content());
                         game.world.set_graveyard(dead);
-                        commands.insert_resource(Tracked::new(game));
+                        chosen.run = Some(game);
                         screens.stack.clear();
                     }
                     Err(message) => screens.stack.fail(message),
@@ -1261,14 +1289,15 @@ pub(super) fn apply_choice(
             }
         }
     }
+    chosen
 }
 
 /// Resumes the saved character `id`. A save that cannot be resumed is kept as unusable and the
 /// main menu opens afresh (the list of saved characters without it), saying why.
-fn resume(commands: &mut Commands, screens: &mut Screens, id: &str) {
-    match Game::resumed(&screens.store, id, &screens.content.0) {
+fn resume(chosen: &mut Chosen, screens: &mut Screens, id: &str) {
+    match Game::resumed(screens.store, id, &screens.content.0) {
         Resume::Loaded(world) => {
-            commands.insert_resource(Tracked::new(Game::from_world(*world, id.to_string())));
+            chosen.run = Some(Game::from_world(*world, id.to_string()));
             screens.stack.clear();
         }
         Resume::Failed(message) => screens.back_to_main(Some(ui_msg(message)), false),
@@ -1279,11 +1308,10 @@ fn resume(commands: &mut Commands, screens: &mut Screens, id: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::client::Client;
     use crate::frontend::ButtonState;
     use crate::frontend::{Key, KeyCode, KeyInput};
     use crate::game::PlayerAction;
-    use crate::input::route_keys;
-    use crate::ui::DevOverlays;
     use crate::ui::menu::Nav;
     use ascmearc_core::{Action, Dir, Pos};
     use clap::Parser;
@@ -1555,75 +1583,85 @@ mod tests {
         app_with(content, game)
     }
 
-    /// An app with the router and the screen systems, in `game` or on the main menu.
+    /// A client with the router and the menu's choices applied each frame, in `game` or on
+    /// the main menu.
     fn app_with(content: Arc<Content>, game: Option<Game>) -> App {
         let args = Args::parse_from(["ascmearc", "--capture", "unused.png"]);
-        let mut app = App::new();
-        app.init_resource::<crate::input::FrameInput>()
-            .init_resource::<crate::client::HostRequests>()
-            .init_resource::<Queue<PlayerAction>>()
-            .init_resource::<Queue<SaveCommand>>()
-            .init_resource::<Queue<MenuChoice>>()
-            .insert_resource(SaveStore::from_args(&args))
-            .insert_resource(args)
-            .insert_resource(Tracked::new(GameContent(content.clone())))
-            .init_resource::<ScreenStack>()
-            .init_resource::<Tracked<Settings>>()
-            .init_resource::<crate::settings::SettingsStore>()
-            .init_resource::<crate::graveyard::GraveyardStore>()
-            .init_resource::<Tracked<Bindings>>()
-            .init_resource::<InputMode>()
-            .init_resource::<crate::ui::LastTarget>()
-            .init_resource::<crate::input::Held>()
-            .init_resource::<DevOverlays>()
-            .init_resource::<MapGrid>()
-            .init_resource::<Actions>()
-            .add_systems(
-                Update,
-                (
-                    crate::client::bridge::new_frame,
-                    route_keys,
-                    apply_choice,
-                    count_actions,
-                )
-                    .chain(),
-            );
-        match game {
-            Some(game) => {
-                app.insert_resource(Tracked::new(game));
-            }
-            None => {
-                app.add_systems(Startup, open_startup_screens);
-            }
-        }
-        app
+        App::new(Client::for_test(&args, content, game))
     }
 
-    /// Player actions seen so far.
-    #[derive(Resource, Default)]
-    struct Actions(Vec<Action>);
+    /// A client and the frame a test runs it through: the keys are routed, the menu's choices
+    /// applied, and then the steps the test adds (`then`), in order. The frame's actions are
+    /// counted, and applied only where a test adds [`Client::apply_actions`].
+    struct App {
+        client: Client,
+        /// The UI console's size, where a test has one.
+        console: Option<(u32, u32)>,
+        then: Vec<fn(&mut Client)>,
+        /// Player actions seen so far.
+        actions: Vec<Action>,
+        /// The main menu's Quit was chosen.
+        quit: bool,
+    }
 
-    fn count_actions(actions: Res<Queue<PlayerAction>>, mut seen: ResMut<Actions>) {
-        seen.0.extend(actions.read().map(|a| a.0.clone()));
+    impl App {
+        /// On the main menu when the client has no run.
+        fn new(mut client: Client) -> Self {
+            if client.run().is_none() {
+                client.open_startup_screens();
+            }
+            Self {
+                client,
+                console: None,
+                then: Vec::new(),
+                actions: Vec::new(),
+                quit: false,
+            }
+        }
+
+        /// Runs one frame.
+        fn update(&mut self) {
+            self.client.begin();
+            self.client.route_keys(self.console);
+            self.quit |= self.client.apply_choice().quit;
+            (self.actions).extend(self.client.actions().read().map(|a| a.0.clone()));
+            for step in &self.then {
+                step(&mut self.client);
+            }
+        }
+
+        fn mode(&self) -> &InputMode {
+            self.client.mode()
+        }
+
+        fn game(&self) -> &Tracked<Game> {
+            self.client.run().expect("a run")
+        }
+    }
+
+    /// Applies the frame's actions one by one, whatever they would ask first.
+    fn apply_each(client: &mut Client) {
+        let actions: Vec<PlayerAction> = client.actions().read().cloned().collect();
+        let game = client.run_mut().expect("a run");
+        for PlayerAction(action) in &actions {
+            game.apply(action);
+        }
     }
 
     /// Sends `keys` within one frame and runs it.
     fn frame(app: &mut App, keys: &[(KeyCode, &str)]) {
         for (code, text) in keys {
-            app.world_mut()
-                .resource_mut::<crate::input::FrameInput>()
-                .0
-                .push(key(*code, text));
+            app.client.key(key(*code, text));
         }
         app.update();
     }
 
     fn names(app: &App) -> Vec<ScreenName> {
-        app.world().resource::<ScreenStack>().names()
+        app.client.screens().names()
     }
 
     fn actions(app: &App) -> Vec<Action> {
-        app.world().resource::<Actions>().0.clone()
+        app.actions.clone()
     }
 
     #[test]
@@ -1679,11 +1717,8 @@ mod tests {
         }
         assert_eq!(world.player_pos(), Pos::new(16, 4));
         let mut app = app_with(content, Some(Game::from_world(world, "tamsin-1".into())));
-        fn apply(actions: Res<Queue<PlayerAction>>, mut game: ResMut<Tracked<Game>>) {
-            crate::game::apply_queued(actions.read(), &mut game);
-        }
-        app.add_systems(Update, apply.after(count_actions));
-        let at = |app: &App| app.world().resource::<Tracked<Game>>().world.player_pos();
+        app.then.push(Client::apply_actions);
+        let at = |app: &App| app.game().world.player_pos();
         // A held key's repeat on a slow frame: both steps are read before either is applied, so
         // the second was asked about from the cell before (#1538). Applied, it asks again from
         // where the first left the player, and stops short of the trap; the next press asks.
@@ -1691,14 +1726,8 @@ mod tests {
             repeat: true,
             ..key(NORTH.0, NORTH.1)
         };
-        app.world_mut()
-            .resource_mut::<crate::input::FrameInput>()
-            .0
-            .push(key(NORTH.0, NORTH.1));
-        app.world_mut()
-            .resource_mut::<crate::input::FrameInput>()
-            .0
-            .push(repeat);
+        app.client.key(key(NORTH.0, NORTH.1));
+        app.client.key(repeat);
         app.update();
         assert_eq!(at(&app), Pos::new(16, 3), "one step, not onto the trap");
         assert!(names(&app).is_empty());
@@ -1728,7 +1757,7 @@ mod tests {
         frame(&mut app, &[ESC, ESC, WAIT]);
         assert!(names(&app).is_empty());
         assert_eq!(actions(&app), [Action::Wait]);
-        assert_eq!(app.world().resource::<InputMode>(), &InputMode::Normal);
+        assert_eq!(app.mode(), &InputMode::Normal);
     }
 
     #[test]
@@ -1736,33 +1765,27 @@ mod tests {
         let mut app = app(true);
         // The direction prompt (Kick's, which always asks): Esc cancels it rather than pausing.
         frame(&mut app, &[KICK]);
-        assert!(matches!(
-            app.world().resource::<InputMode>(),
-            InputMode::Direction(_)
-        ));
+        assert!(matches!(app.mode(), InputMode::Direction(_)));
         frame(&mut app, &[ESC]);
-        assert_eq!(app.world().resource::<InputMode>(), &InputMode::Normal);
+        assert_eq!(app.mode(), &InputMode::Normal);
         assert!(names(&app).is_empty());
         frame(&mut app, &[KICK, NORTH]);
         assert_eq!(actions(&app), [Action::Kick(Dir::N)]);
         // Look mode: Esc leaves it, `?` does nothing there.
         frame(&mut app, &[(KeyCode::KeyL, "l"), HELP]);
-        assert!(matches!(
-            app.world().resource::<InputMode>(),
-            InputMode::Look(_)
-        ));
+        assert!(matches!(app.mode(), InputMode::Look(_)));
         frame(&mut app, &[ESC]);
-        assert_eq!(app.world().resource::<InputMode>(), &InputMode::Normal);
+        assert_eq!(app.mode(), &InputMode::Normal);
         assert!(names(&app).is_empty());
         // The rest prompt: Esc cancels it; a letter answers it.
         let rest = (KeyCode::KeyB, "b");
         frame(&mut app, &[rest]);
-        assert_eq!(app.world().resource::<InputMode>(), &InputMode::Rest);
+        assert_eq!(app.mode(), &InputMode::Rest);
         frame(&mut app, &[ESC]);
-        assert_eq!(app.world().resource::<InputMode>(), &InputMode::Normal);
+        assert_eq!(app.mode(), &InputMode::Normal);
         assert!(names(&app).is_empty());
         frame(&mut app, &[rest, (KeyCode::KeyH, "h")]);
-        assert_eq!(app.world().resource::<InputMode>(), &InputMode::Normal);
+        assert_eq!(app.mode(), &InputMode::Normal);
         assert!(matches!(
             actions(&app).last(),
             Some(Action::Rest(ascmearc_core::Rest::For(_)))
@@ -1776,7 +1799,7 @@ mod tests {
         let mut app = app(true);
         frame(&mut app, &[USE]);
         assert_eq!(actions(&app), [Action::UseTool]);
-        assert_eq!(app.world().resource::<InputMode>(), &InputMode::Normal);
+        assert_eq!(app.mode(), &InputMode::Normal);
         // A pipe ready (a halfling's, from the kit): `u` smokes it at once, no prompt.
         let showcase = content();
         let spec = "halfling,male,thief".parse().expect("a character");
@@ -1801,14 +1824,14 @@ mod tests {
         let mut app = app_with(showcase, Some(Game::from_world(world, "pip-1".into())));
         frame(&mut app, &[USE]);
         assert_eq!(actions(&app), [Action::UseTool]);
-        assert_eq!(app.world().resource::<InputMode>(), &InputMode::Normal);
+        assert_eq!(app.mode(), &InputMode::Normal);
         // Nothing ready (the quarry's start): the rules say so at once, and no prompt opens.
         let quarry = content();
         let world = ascmearc_core::World::new(quarry.clone(), "quarry", None).expect("run");
         let mut app = app_with(quarry, Some(Game::from_world(world, "bram-1".into())));
         frame(&mut app, &[USE]);
         assert_eq!(actions(&app), [Action::Dig(Dir::N)]);
-        assert_eq!(app.world().resource::<InputMode>(), &InputMode::Normal);
+        assert_eq!(app.mode(), &InputMode::Normal);
         // In the quarry with the pick-axe ready, in the open: no wall beside, so the rules say so
         // at once (#1327).
         let quarry = |walk: &str| {
@@ -1825,17 +1848,17 @@ mod tests {
         let mut app = quarry("");
         frame(&mut app, &[USE]);
         assert_eq!(actions(&app), [Action::Dig(Dir::N)]);
-        assert_eq!(app.world().resource::<InputMode>(), &InputMode::Normal);
+        assert_eq!(app.mode(), &InputMode::Normal);
         // In the gap of the pit's wall, rock north-east and south-east: `u` asks for a
         // direction, Esc cancels it, and a direction digs.
         let mut app = quarry("move:E*4");
         frame(&mut app, &[USE]);
         assert_eq!(
-            app.world().resource::<InputMode>(),
+            app.mode(),
             &InputMode::Direction(crate::input::KeyCommand::UseTool)
         );
         frame(&mut app, &[ESC]);
-        assert_eq!(app.world().resource::<InputMode>(), &InputMode::Normal);
+        assert_eq!(app.mode(), &InputMode::Normal);
         assert!(names(&app).is_empty() && actions(&app).is_empty());
         frame(&mut app, &[USE, EAST]);
         assert_eq!(actions(&app), [Action::Dig(Dir::E)]);
@@ -1852,7 +1875,7 @@ mod tests {
             world.apply(&action);
         }
         let mut app = app_with(content, Some(Game::from_world(world, "tamsin-1".into())));
-        let aim = |app: &App| match *app.world().resource::<InputMode>() {
+        let aim = |app: &App| match *app.mode() {
             InputMode::Aim(aim) => Some(aim),
             _ => None,
         };
@@ -1861,7 +1884,7 @@ mod tests {
         frame(&mut app, &[fire]);
         let first = aim(&app).expect("aiming");
         assert_eq!(first.kind, AimKind::Fire);
-        let world = app.world().resource::<Tracked<Game>>().world.clone();
+        let world = app.game().world.clone();
         let view = world.perception();
         let nearest = Aim::start(AimKind::Fire, &view, &LastTarget::default());
         assert_eq!(first, nearest);
@@ -1931,15 +1954,15 @@ mod tests {
                 ScreenName::Summary
             ]
         );
-        let name = (app.world().resource::<ScreenStack>().draft()).name(&content());
+        let name = (app.client.screens().draft()).name(&content());
         frame(&mut app, &[ENTER, WAIT]);
-        assert!(app.world().contains_resource::<Tracked<Game>>());
+        assert!(app.client.run().is_some());
         assert!(names(&app).is_empty());
         assert!(
             actions(&app).is_empty(),
             "presses after the choice are dropped"
         );
-        let game = app.world().resource::<Tracked<Game>>();
+        let game = app.game();
         let character = game.world.character().expect("a character");
         assert_eq!(character.spec.to_string(), "human,female,thief");
         assert_eq!(character.name, name);
@@ -2002,7 +2025,7 @@ mod tests {
         frame(&mut app, &typed);
         frame(&mut app, &[ENTER]);
         assert_eq!(names(&app).last(), Some(&ScreenName::Summary));
-        let draft = app.world().resource::<ScreenStack>().draft();
+        let draft = app.client.screens().draft();
         let spec = draft.spec(&content()).expect("a character");
         assert_eq!(spec.to_string(), "dwarf,other,ranger");
         assert_eq!(draft.name(&content()), "Kaj");
@@ -2020,7 +2043,7 @@ mod tests {
             &[down, ENTER, ENTER, ENTER, ENTER, ENTER, ENTER, ENTER],
         );
         assert_eq!(names(&app).last(), Some(&ScreenName::Summary));
-        let draft = app.world().resource::<ScreenStack>().draft();
+        let draft = app.client.screens().draft();
         let spec = draft.spec(&content()).expect("a character");
         assert_eq!(spec.to_string(), "halfling,other,ranger");
         assert_eq!(draft.name(&content()), "Kaj");
@@ -2035,7 +2058,7 @@ mod tests {
                 ENTER, ENTER, ENTER, ENTER, ENTER, ENTER, ENTER, ENTER, ENTER, ENTER,
             ],
         );
-        let game = app.world().resource::<Tracked<Game>>();
+        let game = app.game();
         let character = game.world.character().expect("a character");
         assert_eq!(
             (character.spec.to_string().as_str(), character.name.as_str()),
@@ -2093,10 +2116,7 @@ mod tests {
         // A held key stops at the shop's edge: repeats never open the dialog.
         let mut held = key(west.0, west.1);
         held.repeat = true;
-        app.world_mut()
-            .resource_mut::<crate::input::FrameInput>()
-            .0
-            .push(held);
+        app.client.key(held);
         app.update();
         assert!(names(&app).is_empty());
         assert_eq!(actions(&app).len(), paid + 1);
@@ -2110,10 +2130,7 @@ mod tests {
         let held = |app: &mut App, (code, text): (KeyCode, &str)| {
             let mut press = key(code, text);
             press.repeat = true;
-            app.world_mut()
-                .resource_mut::<crate::input::FrameInput>()
-                .0
-                .push(press);
+            app.client.key(press);
             app.update();
         };
         for (scenario, walk, used) in [("spring", "move:N*5", Action::Drink)] {
@@ -2175,10 +2192,7 @@ mod tests {
         let mut app = walked(None);
         let mut held = key(NORTH.0, NORTH.1);
         held.repeat = true;
-        app.world_mut()
-            .resource_mut::<crate::input::FrameInput>()
-            .0
-            .push(held);
+        app.client.key(held);
         app.update();
         assert!(names(&app).is_empty());
         frame(&mut app, &[NORTH]);
@@ -2324,14 +2338,9 @@ mod tests {
         }
         let mut app = app_with(content, Some(Game::from_world(world, "tamsin-1".into())));
         // The simulation applies what was chosen; the screens are refreshed after it.
-        fn apply(actions: Res<Queue<PlayerAction>>, mut game: ResMut<Tracked<Game>>) {
-            for PlayerAction(action) in actions.read() {
-                game.apply(action);
-            }
-        }
-        app.add_systems(Update, (apply, refresh).chain().after(count_actions));
+        app.then.extend([apply_each, Client::refresh_screens]);
         let worn = |app: &App| {
-            let stack = app.world().resource::<ScreenStack>();
+            let stack = app.client.screens();
             let mut console = Console::default();
             console.resize(80, 30);
             stack.screens[0..1].iter().for_each(|s| {
@@ -2353,7 +2362,7 @@ mod tests {
         frame(&mut app, &[(KeyCode::KeyC, "c"), (KeyCode::KeyA, "a")]);
         assert_eq!(names(&app), [ScreenName::Equipment]);
         assert!(worn(&app).contains("a chain mail shirt"), "{}", worn(&app));
-        let game = app.world().resource::<Tracked<Game>>();
+        let game = app.game();
         assert!(
             game.world
                 .messages()
@@ -2440,10 +2449,8 @@ mod tests {
         assert_eq!(names(&pages), [ScreenName::Inventory]);
         frame(&mut pages, &[SOUTH, (KeyCode::Numpad3, "3"), NORTH]);
         pages
-            .world_mut()
-            .resource_mut::<crate::input::FrameInput>()
-            .0
-            .push(num_lock_off(KeyCode::Numpad3, Key::PageDown));
+            .client
+            .key(num_lock_off(KeyCode::Numpad3, Key::PageDown));
         pages.update();
         assert_eq!(names(&pages), [ScreenName::Inventory]);
         assert!(actions(&pages).is_empty());
@@ -2454,10 +2461,8 @@ mod tests {
             panic!("looking")
         };
         frame(&mut look, &[(KeyCode::Numpad3, "3")]);
-        look.world_mut()
-            .resource_mut::<crate::input::FrameInput>()
-            .0
-            .push(num_lock_off(KeyCode::Numpad3, Key::PageDown));
+        look.client
+            .key(num_lock_off(KeyCode::Numpad3, Key::PageDown));
         look.update();
         assert_eq!(mode(&look), InputMode::Look(at.step(Dir::SE).step(Dir::SE)));
         // A paged list: 2 moves down to the pile's second stack, NumEnter picks it up.
@@ -2465,10 +2470,8 @@ mod tests {
         let game = Game::from_world(on_the_pile(shared.clone()), "tamsin-1".into());
         let mut list = app_with(shared, Some(game));
         frame(&mut list, &[(KeyCode::Comma, ",")]);
-        list.world_mut()
-            .resource_mut::<crate::input::FrameInput>()
-            .0
-            .push(num_lock_off(KeyCode::Numpad2, Key::ArrowDown));
+        list.client
+            .key(num_lock_off(KeyCode::Numpad2, Key::ArrowDown));
         list.update();
         frame(&mut list, &[NUM_ENTER]);
         assert_eq!(
@@ -2483,7 +2486,7 @@ mod tests {
         assert_eq!(names(&field).last(), Some(&ScreenName::Name));
         frame(&mut field, &[(KeyCode::KeyE, "E"), NORTH, SOUTH, NUM_ENTER]);
         assert_eq!(names(&field).last(), Some(&ScreenName::Summary));
-        let name = (field.world().resource::<ScreenStack>().draft()).name(&content());
+        let name = (field.client.screens().draft()).name(&content());
         assert_eq!(name, "E82");
     }
 
@@ -2501,7 +2504,7 @@ mod tests {
         // Bash is an ability: unbound by default. Bound (here to `B`) without a shield, the
         // rules say why at once (no prompt, no time).
         let bind_b = |app: &mut App| {
-            let mut bindings = app.world_mut().resource_mut::<Tracked<Bindings>>();
+            let bindings = app.client.bindings_mut();
             let bash = crate::input::KeyCommand::Bash;
             assert!(bindings.keys_of(bash).is_empty());
             let key = crate::input::KeyBinding::from_text("B").expect("a key");
@@ -2510,14 +2513,14 @@ mod tests {
         bind_b(&mut app);
         frame(&mut app, &[(KeyCode::KeyB, "B")]);
         assert_eq!(actions(&app), [Action::Bash(Dir::N)]);
-        assert_eq!(app.world().resource::<InputMode>(), &InputMode::Normal);
+        assert_eq!(app.mode(), &InputMode::Normal);
         // With a shield in hand and no foe beside, the same, toward the storeroom's wall north
         // (#1327).
         let mut app = with_a_shield();
         bind_b(&mut app);
         frame(&mut app, &[(KeyCode::KeyB, "B")]);
         assert_eq!(actions(&app), [Action::Bash(Dir::N)]);
-        assert_eq!(app.world().resource::<InputMode>(), &InputMode::Normal);
+        assert_eq!(app.mode(), &InputMode::Normal);
     }
 
     #[test]
@@ -2526,7 +2529,7 @@ mod tests {
         // beside the showcase's thief, the rules say so at once, with no prompt (#1327).
         let mut app = app(true);
         {
-            let mut bindings = app.world_mut().resource_mut::<Tracked<Bindings>>();
+            let bindings = app.client.bindings_mut();
             let disarm = crate::input::KeyCommand::Disarm;
             assert!(bindings.keys_of(disarm).is_empty());
             let key = crate::input::KeyBinding::from_text("Y").expect("a key");
@@ -2534,7 +2537,7 @@ mod tests {
         }
         frame(&mut app, &[(KeyCode::KeyY, "Y")]);
         assert_eq!(actions(&app), [Action::Disarm(Dir::N)]);
-        assert_eq!(app.world().resource::<InputMode>(), &InputMode::Normal);
+        assert_eq!(app.mode(), &InputMode::Normal);
     }
 
     /// A run of the showcase's thief after `walk`.
@@ -2549,7 +2552,7 @@ mod tests {
 
     /// The ways to the creatures the player sees beside them, in compass order.
     fn ways_to_creatures(app: &App) -> Vec<Dir> {
-        let game = app.world().resource::<Tracked<Game>>();
+        let game = app.game();
         let view = game.world.perception();
         let ways = view.ways(ascmearc_core::beside::Beside::Chat);
         ways.expect("chat is aimed beside")
@@ -2557,7 +2560,7 @@ mod tests {
 
     #[test]
     fn picking_a_lock_acts_at_once_on_the_one_door_beside() {
-        let mode = |app: &App| *app.world().resource::<InputMode>();
+        let mode = |app: &App| *app.mode();
         // Below the hall's door, the showcase's thief (trained in Open lock): `a` `f` (Pick
         // lock, after their birth sign's stare, Exploit, Bede, Disarm, and Listen) picks it at
         // once, with no prompt (#1327).
@@ -2569,7 +2572,7 @@ mod tests {
         // Its own key is unbound by default; bound (here to `B`), it does the same.
         let mut app = thief_after("move:N*3");
         {
-            let mut bindings = app.world_mut().resource_mut::<Tracked<Bindings>>();
+            let bindings = app.client.bindings_mut();
             let pick = crate::input::KeyCommand::PickLock;
             assert!(bindings.keys_of(pick).is_empty());
             let key = crate::input::KeyBinding::from_text("B").expect("a key");
@@ -2584,7 +2587,7 @@ mod tests {
     fn opening_and_closing_act_at_once_on_the_one_door_beside_and_kick_always_asks() {
         const OPEN: (KeyCode, &str) = (KeyCode::KeyO, "o");
         const CLOSE: (KeyCode, &str) = (KeyCode::KeyC, "c");
-        let mode = |app: &App| *app.world().resource::<InputMode>();
+        let mode = |app: &App| *app.mode();
         // Nothing beside: the rules refuse at once, toward the first way (no wall beside).
         let mut app = app(true);
         frame(&mut app, &[OPEN]);
@@ -2670,7 +2673,7 @@ mod tests {
 
     #[test]
     fn stealing_acts_at_once_on_one_beside_and_asks_among_several() {
-        let mode = |app: &App| *app.world().resource::<InputMode>();
+        let mode = |app: &App| *app.mode();
         // The showcase's thief can steal; an ally beside is someone to rob: `a` `f` (Steal)
         // steals from it at once.
         let mut app = thief_after("ally:panther");
@@ -2691,7 +2694,7 @@ mod tests {
         // Unbound by default; bound (here to `Y`), it asks the same.
         let mut app = thief_after("ally:panther:2");
         {
-            let mut bindings = app.world_mut().resource_mut::<Tracked<Bindings>>();
+            let bindings = app.client.bindings_mut();
             let steal = crate::input::KeyCommand::Steal;
             assert!(bindings.keys_of(steal).is_empty());
             let key = crate::input::KeyBinding::from_text("Y").expect("a key");
@@ -2705,7 +2708,7 @@ mod tests {
         // Nobody beside: refused at once, no prompt.
         let mut app = self::app(true);
         {
-            let mut bindings = app.world_mut().resource_mut::<Tracked<Bindings>>();
+            let bindings = app.client.bindings_mut();
             let key = crate::input::KeyBinding::from_text("Y").expect("a key");
             bindings.0.push((key, crate::input::KeyCommand::Steal));
         }
@@ -2726,7 +2729,7 @@ mod tests {
     fn the_abilities_menu_uses_an_ability_and_remembers_it_for_the_quick_repeat() {
         const ABILITIES: (KeyCode, &str) = (KeyCode::KeyA, "a");
         const REPEAT: (KeyCode, &str) = (KeyCode::KeyX, "X");
-        let mode = |app: &App| *app.world().resource::<InputMode>();
+        let mode = |app: &App| *app.mode();
         // Without a shield: the menu opens on `a`; the shield bash (`h`) is greyed out, so its
         // letter only says why; Esc closes the menu, and no time passed.
         let mut app = app(true);
@@ -2747,7 +2750,7 @@ mod tests {
         assert_eq!(mode(&app), InputMode::Ability(Ability::Steal));
         frame(&mut app, &[EAST]);
         assert_eq!(actions(&app), [Action::Steal(Dir::E)]);
-        let stack = app.world().resource::<ScreenStack>();
+        let stack = app.client.screens();
         assert_eq!(stack.last_ability(), Some(Ability::Steal));
         // `X` uses it again; Esc cancels the direction prompt rather than pausing.
         frame(&mut app, &[REPEAT]);
@@ -2785,7 +2788,7 @@ mod tests {
             world.apply(&action);
         }
         let mut app = app_with(content, Some(Game::from_world(world, "bard-1".into())));
-        let mut bindings = app.world_mut().resource_mut::<Tracked<Bindings>>();
+        let bindings = app.client.bindings_mut();
         let command = crate::input::KeyCommand::ThrowVoice;
         assert!(bindings.keys_of(command).is_empty(), "unbound by default");
         let key = crate::input::KeyBinding::from_text("B").expect("a key");
@@ -2795,11 +2798,11 @@ mod tests {
 
     #[test]
     fn a_thrown_voice_is_aimed_at_a_cell() {
-        let mode = |app: &App| *app.world().resource::<InputMode>();
+        let mode = |app: &App| *app.mode();
         // The bard's Throw your voice starts aiming, on the player (no one in view); two steps
         // east and Enter throw it there.
         let mut app = bard();
-        let me = app.world().resource::<Tracked<Game>>().world.player_pos();
+        let me = app.game().world.player_pos();
         frame(&mut app, &[(KeyCode::KeyB, "B")]);
         assert!(names(&app).is_empty());
         let aim = match mode(&app) {
@@ -2858,38 +2861,10 @@ mod tests {
         while world.death().is_none() {
             world.apply(&Action::Wait);
         }
-        let mut app = App::new();
-        app.init_resource::<crate::input::FrameInput>()
-            .init_resource::<crate::client::HostRequests>()
-            .init_resource::<Queue<PlayerAction>>()
-            .init_resource::<Queue<SaveCommand>>()
-            .init_resource::<Queue<MenuChoice>>()
-            .insert_resource(store.clone())
-            .insert_resource(args)
-            .insert_resource(Tracked::new(GameContent(content)))
-            .insert_resource(Tracked::new(Game::from_world(world, "pip-1".into())))
-            .init_resource::<ScreenStack>()
-            .init_resource::<Tracked<Settings>>()
-            .init_resource::<crate::settings::SettingsStore>()
-            .init_resource::<crate::graveyard::GraveyardStore>()
-            .init_resource::<Tracked<Bindings>>()
-            .init_resource::<InputMode>()
-            .init_resource::<crate::ui::LastTarget>()
-            .init_resource::<crate::input::Held>()
-            .init_resource::<DevOverlays>()
-            .init_resource::<MapGrid>()
-            .init_resource::<Actions>()
-            .add_systems(
-                Update,
-                (
-                    crate::client::bridge::new_frame,
-                    route_keys,
-                    apply_choice,
-                    count_actions,
-                    on_death.run_if(resource_exists::<Tracked<Game>>),
-                )
-                    .chain(),
-            );
+        let game = Game::from_world(world, "pip-1".into());
+        let client = Client::for_test(&args, content, Some(game)).with_saves(store.clone());
+        let mut app = App::new(client);
+        app.then.push(Client::on_death);
         app.update();
         assert_eq!(names(&app), [ScreenName::Death]);
         assert_eq!(
@@ -2903,7 +2878,7 @@ mod tests {
         assert!(actions(&app).is_empty());
         // Enter leaves the run for the main menu, which offers to continue as the other one.
         frame(&mut app, &[ENTER]);
-        assert!(!app.world().contains_resource::<Tracked<Game>>());
+        assert!(!app.client.run().is_some());
         assert_eq!(names(&app), [ScreenName::Main]);
         assert_eq!(saved(&store), ["tamsin-1"]);
         let _ = std::fs::remove_dir_all(&dir);
@@ -2928,8 +2903,9 @@ mod tests {
             .expect("run");
             store.save_run(id, &world).expect("saved");
         }
-        let mut app = app_with(content, None);
-        app.insert_resource(store.clone());
+        let capture = Args::parse_from(["ascmearc", "--capture", "unused.png"]);
+        let client = Client::for_test(&capture, content, None).with_saves(store.clone());
+        let mut app = App::new(client);
         app.update();
         // Continue, then Characters.
         frame(&mut app, &[DOWN, ENTER]);
@@ -2949,7 +2925,7 @@ mod tests {
         assert!(!left.contains(&first));
         // Enter resumes the one left, as itself.
         frame(&mut app, &[ENTER]);
-        let game = app.world().get_resource::<Tracked<Game>>().expect("a run");
+        let game = app.game();
         assert_eq!(game.save_id, left[0]);
         assert!(names(&app).is_empty());
         let _ = std::fs::remove_dir_all(&dir);
@@ -2963,15 +2939,7 @@ mod tests {
             world.apply(&action);
         }
         let mut app = app_with(content, Some(Game::from_world(world, "tamsin-1".into())));
-        fn apply(actions: Res<Queue<PlayerAction>>, mut game: ResMut<Tracked<Game>>) {
-            for PlayerAction(action) in actions.read() {
-                game.apply(action);
-            }
-        }
-        app.add_systems(
-            Update,
-            (apply, show_identified).chain().after(count_actions),
-        );
+        app.then.extend([apply_each, Client::show_identified]);
         // Read the scroll of identify: its list of the unidentified stacks.
         frame(&mut app, &[(KeyCode::KeyR, "r"), (KeyCode::KeyD, "d")]);
         assert_eq!(names(&app), [ScreenName::Identify]);
@@ -2994,23 +2962,14 @@ mod tests {
             world.apply(&action);
         }
         let mut app = app_with(content, Some(Game::from_world(world, "tamsin-1".into())));
-        fn apply(actions: Res<Queue<PlayerAction>>, mut game: ResMut<Tracked<Game>>) {
-            for PlayerAction(action) in actions.read() {
-                game.apply(action);
-            }
-        }
-        app.add_systems(
-            Update,
-            (apply, converse, show_identified)
-                .chain()
-                .after(count_actions),
-        );
+        app.then
+            .extend([apply_each, Client::converse, Client::show_identified]);
         // `C` talks to the one creature beside the player at once; he has topics.
         frame(&mut app, &[(KeyCode::KeyC, "C")]);
         assert_eq!(actions(&app), [Action::Chat(Dir::SE)]);
         assert_eq!(names(&app), [ScreenName::Dialogue]);
         // A topic's number asks (no time passes); the answer reopens the screen.
-        let turn = app.world().resource::<Tracked<Game>>().world.turn();
+        let turn = app.game().world.turn();
         frame(&mut app, &[(KeyCode::Digit6, "6")]);
         let ask = Action::Ask {
             dir: Dir::SE,
@@ -3018,7 +2977,7 @@ mod tests {
         };
         assert_eq!(actions(&app).last(), Some(&ask));
         assert_eq!(names(&app), [ScreenName::Dialogue]);
-        let game = app.world().resource::<Tracked<Game>>();
+        let game = app.game();
         assert_eq!(game.world.turn(), turn);
         let last = game.world.messages().iter().last().map(|m| m.text.clone());
         assert!(last.is_some_and(|m| m.contains("Five stairs")));
@@ -3026,7 +2985,7 @@ mod tests {
         // still (now the reminder).
         frame(&mut app, &[(KeyCode::Digit1, "1")]);
         let topics = |app: &App| {
-            let game = app.world().resource::<Tracked<Game>>();
+            let game = app.game();
             let talk = last_talk(&game.last_outcome).expect("talk");
             (talk
                 .topics
@@ -3042,13 +3001,13 @@ mod tests {
         assert_eq!(actions(&app).last(), Some(&given));
         assert_eq!(names(&app), [ScreenName::Dialogue]);
         assert_eq!(topics(&app)[0], "Rats in the arena");
-        let game = app.world().resource::<Tracked<Game>>();
+        let game = app.game();
         assert_eq!(game.world.perception().quests().len(), 1);
         // Esc leaves; the next press is gameplay again.
         frame(&mut app, &[ESC, WAIT]);
         assert!(names(&app).is_empty());
         assert_eq!(actions(&app).last(), Some(&Action::Wait));
-        assert_eq!(app.world().resource::<InputMode>(), &InputMode::Normal);
+        assert_eq!(app.mode(), &InputMode::Normal);
     }
 
     /// A screen the player comes back to reads the run again (#1772): the dialogue beneath a
@@ -3064,19 +3023,12 @@ mod tests {
             world.apply(&action);
         }
         let mut app = app_with(content, Some(Game::from_world(world, "tamsin-1".into())));
-        fn apply(actions: Res<Queue<PlayerAction>>, mut game: ResMut<Tracked<Game>>) {
-            for PlayerAction(action) in actions.read() {
-                game.apply(action);
-            }
-        }
-        app.add_systems(
-            Update,
-            (apply, refresh, converse).chain().after(count_actions),
-        );
+        app.then
+            .extend([apply_each, Client::refresh_screens, Client::converse]);
         let shown = |app: &App| {
             let mut console = Console::default();
             console.resize(100, 30);
-            let stack = app.world().resource::<ScreenStack>();
+            let stack = app.client.screens();
             let (settings, bindings) = (Settings::default(), Bindings::default());
             stack.draw(&mut console, &settings, &bindings);
             let console = &console;
@@ -3090,7 +3042,7 @@ mod tests {
         assert_eq!(names(&app), [ScreenName::Dialogue]);
         // The dialogue as it was before a deal: a ware for sale that the run no longer has,
         // and over it the dialog that asks (here about the stairs).
-        let game = app.world().resource::<Tracked<Game>>();
+        let game = app.game();
         let mut stale = last_talk(&game.last_outcome).expect("talk").clone();
         stale.topics.push(ascmearc_core::world::TopicView {
             id: "wares".into(),
@@ -3110,7 +3062,7 @@ mod tests {
             topic: "stairs".into(),
         };
         let dialog = Dialog::new("The old hermit", "Ask?").accept("Ask", ask.clone());
-        let mut stack = app.world_mut().resource_mut::<ScreenStack>();
+        let stack = app.client.screens_mut();
         *stack.screens.last_mut().expect("the dialogue") = screen;
         stack
             .screens
@@ -3131,7 +3083,7 @@ mod tests {
     #[test]
     fn chat_refuses_with_no_one_beside_acts_on_one_and_asks_among_several() {
         const CHAT: (KeyCode, &str) = (KeyCode::KeyC, "C");
-        let mode = |app: &App| *app.world().resource::<InputMode>();
+        let mode = |app: &App| *app.mode();
         // No one beside: the rules say so at once (#1327).
         let mut app = app(true);
         frame(&mut app, &[CHAT]);
@@ -3161,7 +3113,7 @@ mod tests {
     const NO: (KeyCode, &str) = (KeyCode::KeyN, "n");
 
     fn saves_sent(app: &App) -> Vec<SaveCommand> {
-        let saves = app.world().resource::<Queue<SaveCommand>>();
+        let saves = app.client.save_commands();
         saves.read().copied().collect()
     }
 
@@ -3193,10 +3145,7 @@ mod tests {
         assert_eq!(names(&app), [ScreenName::Pause, ScreenName::Dialog]);
         let mut held = key(YES.0, YES.1);
         held.repeat = true;
-        app.world_mut()
-            .resource_mut::<crate::input::FrameInput>()
-            .0
-            .push(held);
+        app.client.key(held);
         app.update();
         assert_eq!(names(&app), [ScreenName::Pause, ScreenName::Dialog]);
         assert!(saves_sent(&app).is_empty());
@@ -3209,7 +3158,7 @@ mod tests {
         frame(&mut app, &[Q]);
         assert!(names(&app).is_empty());
         assert!(saves_sent(&app).is_empty());
-        app.world_mut().resource_mut::<Tracked<Bindings>>().0.push((
+        app.client.bindings_mut().0.push((
             crate::input::KeyBinding::Char("Q".into()),
             crate::input::KeyCommand::Quit,
         ));
@@ -3235,13 +3184,13 @@ mod tests {
         assert_eq!(names(&app), [ScreenName::Main]);
         frame(&mut app, &[ENTER]);
         frame(&mut app, &[YES]);
-        assert!(app.world().resource::<crate::client::HostRequests>().quit);
+        assert!(app.quit);
     }
 
     /// An app in a run of `game` with the system that tells the story as a run begins.
     fn story_app(game: Game) -> App {
         let mut app = app_with(content(), Some(game));
-        app.add_systems(Update, on_run_start.after(apply_choice));
+        app.then.push(Client::on_run_start);
         app
     }
 
@@ -3307,24 +3256,14 @@ mod tests {
             world.apply(&Action::Wait);
         }
         let mut app = app_with(content, Some(Game::from_world(world, "pip-1".into())));
-        fn apply(actions: Res<Queue<PlayerAction>>, mut game: ResMut<Tracked<Game>>) {
-            for PlayerAction(action) in actions.read() {
-                game.apply(action);
-            }
-        }
-        let mut console = Console::default();
-        console.resize(80, 24);
-        app.insert_resource(console).add_systems(
-            Update,
-            (apply, super::super::more::wait)
-                .chain()
-                .after(count_actions),
-        );
+        app.console = Some((80, 24));
+        app.then
+            .extend([apply_each, |client: &mut Client| client.wait_at_more(80)]);
         app
     }
 
     fn mode(app: &App) -> InputMode {
-        *app.world().resource::<InputMode>()
+        *app.mode()
     }
 
     #[test]
@@ -3338,7 +3277,7 @@ mod tests {
         let waited = actions(&app).len();
         assert_eq!(mode(&app), InputMode::More(0));
         let stops = {
-            let (game, bindings) = (app.world().resource::<Tracked<Game>>(), Bindings::default());
+            let (game, bindings) = (app.game(), Bindings::default());
             super::super::more::stops(game, 80, &bindings)
         };
         assert!(stops >= 1, "{stops} stops");
@@ -3351,13 +3290,10 @@ mod tests {
         assert!(names(&app).is_empty());
         assert_eq!(mode(&app), InputMode::More(0));
         // A held key's repeats never turn a page.
-        app.world_mut()
-            .resource_mut::<crate::input::FrameInput>()
-            .0
-            .push(KeyInput {
-                repeat: true,
-                ..key(SPACE.0, SPACE.1)
-            });
+        app.client.key(KeyInput {
+            repeat: true,
+            ..key(SPACE.0, SPACE.1)
+        });
         app.update();
         assert_eq!(mode(&app), InputMode::More(0));
         // Space shows the next page, up to the last, which waits for nothing.

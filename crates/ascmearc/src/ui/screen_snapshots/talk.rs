@@ -1,7 +1,6 @@
 //! Screen snapshot cases (`super`): talk, quests, and messages.
 
 use super::*;
-use crate::client::watch::Tracked;
 
 /// Next to the hub's hermit.
 macro_rules! hermit {
@@ -214,24 +213,18 @@ fn the_parting_opens_once_the_thanks_are_read() {
     let mut app = start(&case, content);
     press_keys(&mut app, "1");
     let parting = |app: &App| {
-        let game = app.world().resource::<Tracked<Game>>();
+        let game = app.game();
         game.world.perception().parting().is_some()
     };
     assert!(parting(&app), "the hand-in leaves the parting pending");
-    assert!(!app.world().resource::<ScreenStack>().asks_required());
-    assert!(
-        !app.world().resource::<ScreenStack>().is_empty(),
-        "the thanks first"
-    );
+    assert!(!app.client.screens().asks_required());
+    assert!(!app.client.screens().is_empty(), "the thanks first");
     // Closing the thanks opens it.
     press_keys(&mut app, "Esc");
-    assert!(app.world().resource::<ScreenStack>().asks_required());
+    assert!(app.client.screens().asks_required());
     press_keys(&mut app, "Esc");
-    assert!(
-        app.world().resource::<ScreenStack>().asks_required(),
-        "it must be answered"
-    );
+    assert!(app.client.screens().asks_required(), "it must be answered");
     press_keys(&mut app, "Enter");
     assert!(!parting(&app), "Leave answers it");
-    assert!(!app.world().resource::<ScreenStack>().asks_required());
+    assert!(!app.client.screens().asks_required());
 }

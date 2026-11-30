@@ -6,14 +6,16 @@
 //! knows nothing else of the client.
 //!
 //! **In transition.** The client is on its way to being plain Rust state. What has moved is a
-//! field of [`Client`]: the run, the saves, the settings, the keys, the content, and the
-//! queues between the frame's steps, with their steps as plain calls in [`Client::frame`]. The
-//! rest is still Bevy resources and the systems of two schedules, [`ClientInput`] and
-//! [`ClientFrame`], in the world [`Client::frame`] takes as `legacy`; while they run, they
-//! borrow the client's fields as resources ([`bridge`]). The parameter goes when the last of
-//! them has become a field and a method here. The frame's first step, [`render::layout`], and
-//! its last ones, which pack the layers ([`render::compose`], [`render::glow::compose`],
-//! [`render::free_glyph::compose`]), are systems too, which [`Client::frame`] calls itself.
+//! field of [`Client`]: the run, the saves, the settings, the keys, the content, the queues
+//! between the frame's steps, the frame's keys and the input mode, the screen stack, and the
+//! graveyard, with their steps as plain calls in [`Client::frame`] (the input's and the
+//! screens' are in [`steps`]). The rest, the presentation, is still Bevy resources and the
+//! systems of one schedule, [`ClientFrame`], in the world [`Client::frame`] takes as `legacy`;
+//! while they run, they borrow the client's fields as resources ([`bridge`]). The parameter
+//! goes when the last of them has become a field and a method here. The frame's first step,
+//! [`render::layout`], and its last ones, which pack the layers ([`render::compose`],
+//! [`render::glow::compose`], [`render::free_glyph::compose`]), are systems too, which
+//! [`Client::frame`] calls itself.
 //!
 //! **The client's whole life is [`Client::new`] and [`Client::frame`]**: what starts it, what
 //! begins and ends each frame, and what it does before the process ends are steps of those
@@ -21,18 +23,23 @@
 
 pub mod bridge;
 pub mod queue;
+mod steps;
+#[cfg(test)]
+pub mod testing;
 pub mod watch;
 
 use crate::cli::Args;
 use crate::frontend::{CaptureRequest, Frame, InputEvent};
 use crate::game::{Game, GameContent, PlayerAction};
-use crate::input::{Bindings, FrameInput, Held};
+use crate::graveyard::GraveyardStore;
+use crate::input::{Bindings, FrameInput, Held, InputMode};
+use crate::render::console::Console;
 use crate::render::grid::MapGrid;
 use crate::render::post::{self, ScreenTints};
 use crate::render::{self, Effects, Surface, VisualTime};
 use crate::save::{SaveCommand, SaveStore, Saving};
 use crate::settings::{Persisted, Settings, SettingsStore};
-use crate::ui::MenuChoice;
+use crate::ui::{DevOverlays, LastTarget, MenuChoice, ScreenStack};
 use ascmearc_core::content::Content;
 use bevy::ecs::schedule::ScheduleLabel;
 use bevy::prelude::*;
@@ -42,24 +49,11 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use watch::{Seen, Tracked};
 
-/// The first of the client's two schedules of systems that have not become methods yet: the
-/// frame's input. The keys are routed to the screens or to play, and a menu's choice is
-/// applied (a run started, resumed, or left). What they ask of the run waits in the client's
-/// queues, and [`Client::frame`] applies it after this schedule.
-#[derive(ScheduleLabel, Debug, Clone, PartialEq, Eq, Hash)]
-pub struct ClientInput;
-
-/// The second: the presentation, which reads the run as the frame's actions left it. Run by
-/// [`Client::frame`] and by nothing else, as [`ClientInput`] is.
+/// The client's one schedule of systems that have not become methods yet: the presentation,
+/// which reads the run as the frame's actions left it and the screens as they followed it.
+/// Run by [`Client::frame`] and by nothing else.
 #[derive(ScheduleLabel, Debug, Clone, PartialEq, Eq, Hash)]
 pub struct ClientFrame;
-
-/// What the client's systems ask of the host, taken into the next [`Frame`].
-#[derive(Resource, Debug, Default)]
-pub struct HostRequests {
-    /// Close the window and end the process ([`Frame::quit`]).
-    pub quit: bool,
-}
 
 /// What a client starts with: what was loaded before there was one, since a failure there
 /// ends the process with a message and no window (`main.rs`).
@@ -68,6 +62,11 @@ pub struct Start {
     pub settings_store: SettingsStore,
     pub settings: Settings,
     pub bindings: Bindings,
+    /// Where the fallen are remembered.
+    pub graveyard: GraveyardStore,
+    /// What the main menu tells as the game starts, if anything: the mods turned on that
+    /// could not be used (`game::load_content`).
+    pub notice: Option<String>,
     /// The run the command line asks for, if it skips the main menu.
     pub run: Option<Game>,
 }
@@ -78,6 +77,8 @@ pub struct Start {
 /// ([`bridge`]), and so is the run. Those that are [`Tracked`] are watched for change
 /// ([`watch`]).
 pub struct Client {
+    /// The command line.
+    args: Args,
     /// `--capture`: the file, and the frame whose picture goes into it.
     capture: Option<(PathBuf, u32)>,
     /// Frames run, while a capture is still to be asked for.
@@ -94,34 +95,51 @@ pub struct Client {
     /// The run in progress; `None` on the main menu.
     run: Option<Tracked<Game>>,
     /// Where the saves are.
-    saves: Lent<SaveStore>,
+    saves: SaveStore,
     /// What saving remembers between frames (the autosave's last, the quit that saved).
     saving: Saving,
+    /// Where the fallen are remembered.
+    graveyard: GraveyardStore,
     settings: Lent<Tracked<Settings>>,
     /// Where the settings file is.
-    settings_store: Lent<SettingsStore>,
+    settings_store: SettingsStore,
     /// The keys.
     bindings: Lent<Tracked<Bindings>>,
     /// The settings and the keys as they were last looked at to be written.
     persisted: Persisted,
     /// The settings whose language is shown.
     language: Seen,
+    /// The key events of the frame that the router has not read yet.
+    keys: FrameInput,
+    /// The physical keys held down.
+    held: Held,
+    /// What keys mean in play: plain play, a prompt, look mode, aiming, `--more--`.
+    mode: Lent<Tracked<InputMode>>,
+    /// The last target the player loosed a missile at.
+    last_target: LastTarget,
+    /// Which developer overlays are on.
+    overlays: Lent<Tracked<DevOverlays>>,
+    /// Every open screen, bottom to top.
+    screens: Lent<Tracked<ScreenStack>>,
+    /// What the screens that follow the run remember of it between frames.
+    follow: steps::Follow,
     /// The gameplay actions this frame's input asked for.
-    actions: Lent<Queue<PlayerAction>>,
+    actions: Queue<PlayerAction>,
     /// What this frame's input asked of the saves.
-    save_commands: Lent<Queue<SaveCommand>>,
+    save_commands: Queue<SaveCommand>,
     /// The menu choices of this frame's input.
-    choices: Lent<Queue<MenuChoice>>,
+    choices: Queue<MenuChoice>,
 }
 
 impl Client {
-    /// Starts the client with what `start` loaded, on the state its plugins set up in
-    /// `legacy`: the font, the effects, and the visual clock; the screens the command line asks
-    /// for; `--fire`, `--look`, and `--keys`. Then the warnings found before there was a log
-    /// are logged.
+    /// Starts the client with what `start` loaded: the font, the effects, and the visual clock
+    /// (which are still the `legacy` world's, as its plugins set it up); the screens the
+    /// command line asks for; `--fire`, `--look`, and `--keys`. Then the warnings found before
+    /// there was a log are logged.
     pub fn new(args: &Args, start: Start, legacy: &mut World) -> Self {
         let saves = SaveStore::from_args(args);
         let mut client = Self {
+            args: args.clone(),
             capture: (args.capture.clone()).map(|path| (path, args.capture_after_frames)),
             frames: 0,
             surface: None,
@@ -130,21 +148,26 @@ impl Client {
             content: Lent::new(GameContent(start.content).into()),
             run: start.run.map(Tracked::new),
             saving: Saving::new(&saves),
-            saves: Lent::new(saves),
+            saves,
+            graveyard: start.graveyard,
             settings: Lent::new(start.settings.into()),
-            settings_store: Lent::new(start.settings_store),
+            settings_store: start.settings_store,
             bindings: Lent::new(start.bindings.into()),
             persisted: Persisted::default(),
             language: Seen::default(),
-            actions: Lent::default(),
-            save_commands: Lent::default(),
-            choices: Lent::default(),
+            keys: FrameInput::default(),
+            held: Held::default(),
+            mode: Lent::default(),
+            last_target: LastTarget::default(),
+            overlays: Lent::default(),
+            screens: Lent::default(),
+            follow: steps::Follow::default(),
+            actions: Queue::default(),
+            save_commands: Queue::default(),
+            choices: Queue::default(),
         };
         render::start(legacy, args, &client.settings);
-        client.lend(legacy);
-        crate::ui::start(legacy);
-        crate::input::start(legacy);
-        client.take_back(legacy);
+        client.start(start.notice.as_deref());
         crate::logging::log_early_warnings();
         client
     }
@@ -157,11 +180,11 @@ impl Client {
     /// other, saves the run, and answers with [`Frame::quit`], as does one in which the player
     /// quit.
     pub fn frame(&mut self, legacy: &mut World, input: &[InputEvent], dt: f32) -> Frame {
-        legacy.resource_mut::<Held>().read(input);
+        self.held.read(input);
         let mut closing = false;
         for event in input {
             match event {
-                InputEvent::Key(key) => legacy.resource_mut::<FrameInput>().0.push(key.clone()),
+                InputEvent::Key(key) => self.keys.0.push(key.clone()),
                 InputEvent::FocusLost => {}
                 InputEvent::SurfaceLost => self.resend = true,
                 InputEvent::CloseRequested => closing = true,
@@ -175,29 +198,33 @@ impl Client {
             legacy.resource_mut::<VisualTime>().seconds += dt;
         }
         render::begin_frame(legacy, self.reduced_effects, &self.settings);
-        // Nothing is asked yet of this frame's later steps.
-        self.actions.clear();
-        self.save_commands.clear();
-        self.choices.clear();
+        self.begin();
 
         // Everything again, if the host lost what it had: each payload sent "only when it
         // changed" is made anew by the step that packs it.
         let resend = std::mem::take(&mut self.resend);
 
-        // The layout and the input, which are still systems.
-        self.lend(legacy);
-        // Nothing is laid out until the host has said how large its surface is.
+        // The layout, which is still a system. Nothing is laid out until the host has said how
+        // large its surface is.
         if let Some(surface) = self.surface {
+            self.lend(legacy);
             legacy
                 .run_system_cached_with(render::layout, (surface, resend))
                 .expect("the layout's resources exist");
+            self.take_back(legacy);
         }
-        legacy.run_schedule(ClientInput);
-        self.take_back(legacy);
+
+        // The input: the keys are routed, and a menu's choice is applied.
+        let console = legacy.resource::<Console>();
+        let console = (console.cols(), console.rows());
+        let chosen = self.input(Some(console));
+        if chosen.left {
+            crate::ui::screens::leave_run(legacy);
+        }
 
         // What the input asked: the language, the run's actions, then the saves.
         crate::settings::apply_language(&mut self.language, &self.settings);
-        let mut quit = closing;
+        let mut quit = closing || chosen.quit;
         if let Some(run) = &mut self.run {
             crate::game::apply_queued(self.actions.read(), run);
             quit |= (self.saving).commands(&self.save_commands, &self.saves, run);
@@ -205,6 +232,9 @@ impl Client {
         }
         #[cfg(target_arch = "wasm32")]
         self.saving.park(self.run.as_deref());
+
+        // The screens follow the run: what it opens, and the wait at `--more--`.
+        self.follow(console.0);
 
         // The presentation, which reads the result, and the layers it packs.
         self.lend(legacy);
@@ -222,7 +252,6 @@ impl Client {
 
         // The frame's end: if it is the last one, the run is saved before the host is told to
         // go, and what the frame changed in the settings is written.
-        quit |= std::mem::take(&mut legacy.resource_mut::<HostRequests>().quit);
         if quit {
             (self.saving).on_quit(&self.saves, self.run.as_deref());
         }
@@ -266,7 +295,7 @@ mod tests {
     use super::*;
     use crate::frontend::{ButtonState, Key, KeyCode, KeyInput};
     use crate::settings::mods::Mods;
-    use ascmearc_core::Action;
+    use crate::ui::ScreenName;
     use clap::Parser;
     use std::ffi::OsString;
     use std::sync::LazyLock;
@@ -286,34 +315,20 @@ mod tests {
         CONTENT.clone()
     }
 
-    /// A client with the settings' defaults, no run, and nowhere to write, as one started
-    /// with nothing asked of it. Its world is [`world`].
+    /// A client with the settings' defaults, no run, no screen open, and nowhere to write.
+    /// Its world is [`world`].
     fn client() -> Client {
-        Client {
-            capture: None,
-            frames: 0,
-            surface: None,
-            resend: false,
-            reduced_effects: false,
-            content: Lent::new(GameContent(content()).into()),
-            run: None,
-            saves: Lent::new(SaveStore::from_args(&args(&[]))),
-            saving: Saving::default(),
-            settings: Lent::default(),
-            settings_store: Lent::default(),
-            bindings: Lent::default(),
-            persisted: Persisted::default(),
-            language: Seen::default(),
-            actions: Lent::default(),
-            save_commands: Lent::default(),
-            choices: Lent::default(),
-        }
+        Client::for_test(&args(&[]), content(), None)
     }
 
     /// A run of the showcase, saved as `tamsin-1`.
     fn run() -> Tracked<Game> {
+        Tracked::new(game())
+    }
+
+    fn game() -> Game {
         let world = ascmearc_core::World::new(content(), "showcase", None).expect("a run");
-        Tracked::new(Game::from_world(world, "tamsin-1".into()))
+        Game::from_world(world, "tamsin-1".into())
     }
 
     /// A client whose saves and settings are in a folder of the test's own, which is `name`d,
@@ -323,20 +338,17 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         let flags: [OsString; 3] = ["ascmearc".into(), "--save-dir".into(), dir.clone().into()];
         let client = Client {
-            saves: Lent::new(SaveStore::from_args(&Args::parse_from(flags))),
-            settings_store: Lent::new(SettingsStore::at(dir.clone())),
+            saves: SaveStore::from_args(&Args::parse_from(flags)),
+            settings_store: SettingsStore::at(dir.clone()),
             ..client()
         };
         (client, dir)
     }
 
-    /// The legacy world of a client with no systems in its schedules: what the frame's own
+    /// The legacy world of a client with no systems in its schedule: what the frame's own
     /// steps read.
     fn world() -> World {
         let mut world = World::new();
-        world.init_resource::<Held>();
-        world.init_resource::<FrameInput>();
-        world.init_resource::<HostRequests>();
         world.init_resource::<MapGrid>();
         world.init_resource::<ScreenTints>();
         world.init_resource::<render::console::Console>();
@@ -351,24 +363,23 @@ mod tests {
         world.insert_resource(render::atlas::Font::load().unwrap());
         world.insert_resource(VisualTime::default());
         world.insert_resource(crate::settings::Settings::default().effective_effects(false));
-        world.add_schedule(Schedule::new(ClientInput));
         world.add_schedule(Schedule::new(ClientFrame));
         world
     }
 
-    /// Asks `ask` of the client's queues once, in the next frame's input, as the router would.
-    fn ask_once<M>(world: &mut World, ask: impl FnOnce(&mut World) -> M + Send + Sync + 'static)
-    where
-        M: Send + Sync + 'static,
-    {
-        let mut ask = Some(ask);
-        world.schedule_scope(ClientInput, |_, schedule| {
-            schedule.add_systems(move |world: &mut World| {
-                if let Some(ask) = ask.take() {
-                    ask(world);
-                }
-            });
-        });
+    /// A press of the key `key_code`, which types `text` if it types anything.
+    fn press(key_code: KeyCode, text: &str) -> InputEvent {
+        let logical_key = match text {
+            "" => Key::Unidentified,
+            text => Key::Character(text.into()),
+        };
+        InputEvent::Key(KeyInput {
+            key_code,
+            logical_key,
+            state: ButtonState::Pressed,
+            text: None,
+            repeat: false,
+        })
     }
 
     fn key(key_code: KeyCode, state: ButtonState) -> InputEvent {
@@ -389,15 +400,23 @@ mod tests {
         let frame = client.frame(&mut world, std::slice::from_ref(&down), 0.25);
         assert_eq!(world.resource::<VisualTime>().seconds, 0.25);
         assert!(!frame.quit && frame.capture.is_none() && frame.post.tint.is_none());
-        // No system read the press here: it waits for the router, and Ctrl is held.
-        assert_eq!(world.resource::<FrameInput>().0.len(), 1);
-        assert_eq!(Mods::held(world.resource::<Held>()), Mods::CTRL);
+        // The router took the press (a modifier alone means nothing), and Ctrl is held.
+        assert!(client.keys.0.is_empty());
+        assert_eq!(Mods::held(&client.held), Mods::CTRL);
 
         // Losing the keyboard lets every key go, after the frame's presses.
-        world.resource_mut::<HostRequests>().quit = true;
         let frame = client.frame(&mut world, &[down, InputEvent::FocusLost], 0.25);
-        assert_eq!(Mods::held(world.resource::<Held>()), Mods::NONE);
-        assert!(frame.quit && world.resource::<VisualTime>().seconds == 0.5);
+        assert_eq!(Mods::held(&client.held), Mods::NONE);
+        assert!(!frame.quit && world.resource::<VisualTime>().seconds == 0.5);
+
+        // Quit on the main menu (its last row, then Yes in the dialog) ends the client, once.
+        client.open_startup_screens();
+        let quit = [
+            press(KeyCode::ArrowUp, ""),
+            press(KeyCode::Enter, ""),
+            press(KeyCode::KeyY, "y"),
+        ];
+        assert!(client.frame(&mut world, &quit, 0.0).quit);
         assert!(!client.frame(&mut world, &[], 0.0).quit, "asked once");
     }
 
@@ -413,21 +432,16 @@ mod tests {
             "x Enter",
         ]);
         let mut world = World::new();
-        world.insert_resource(crate::graveyard::GraveyardStore::from_args(&args));
-        world.insert_resource(args.clone());
-        world.init_resource::<crate::ui::ScreenStack>();
-        world.init_resource::<crate::input::InputMode>();
-        world.init_resource::<FrameInput>();
         let start = Start {
             content: content(),
             settings_store: SettingsStore::default(),
             settings: Settings::default(),
             bindings: Bindings::default(),
+            graveyard: GraveyardStore::default(),
+            notice: Some("a notice".into()),
             run: None,
         };
         let client = Client::new(&args, start, &mut world);
-        // What the start's systems borrowed is the client's again.
-        assert!(!world.contains_resource::<Tracked<Settings>>());
         assert_eq!(client.settings.font_px, Settings::default().font_px);
 
         assert!(client.reduced_effects && client.capture.is_some());
@@ -437,11 +451,34 @@ mod tests {
         assert_eq!(*world.resource::<Effects>(), off);
         assert!(world.contains_resource::<render::atlas::Font>());
         // No run: the main menu is open, and the keys wait for the first frame's router.
-        assert!(!world.resource::<crate::ui::ScreenStack>().is_empty());
-        let keys = &world.resource::<FrameInput>().0;
+        assert!(!client.screens.is_empty());
+        let keys = &client.keys.0;
         assert_eq!(keys.len(), 2);
         assert_eq!(keys[0].text.as_deref(), Some("x"));
         assert_eq!(keys[1].logical_key, Key::Enter);
+    }
+
+    // `--fire` and `--look` start a run in their mode.
+    #[test]
+    fn a_run_starts_in_the_mode_the_command_line_asks_for() {
+        let start = |flags: &[&str]| {
+            let args = args(flags);
+            let start = Start {
+                content: content(),
+                settings_store: SettingsStore::default(),
+                settings: Settings::default(),
+                bindings: Bindings::default(),
+                graveyard: GraveyardStore::default(),
+                notice: None,
+                run: Some(game()),
+            };
+            Client::new(&args, start, &mut World::new())
+        };
+        let plain = start(&[]);
+        assert!(plain.screens.is_empty() && **plain.mode == InputMode::Normal);
+        assert!(matches!(**start(&["--fire"]).mode, InputMode::Aim(_)));
+        let at = ascmearc_core::Pos::new(3, 4);
+        assert_eq!(**start(&["--look", "3,4"]).mode, InputMode::Look(at));
     }
 
     // What `PreUpdate` did before the client had its own edges: each frame begins with the
@@ -519,12 +556,9 @@ mod tests {
         let run = client.run.as_ref().expect("the run");
         assert_eq!((run.applied, run.revision()), (0, before), "nothing asked");
 
-        ask_once(&mut world, |world: &mut World| {
-            let mut actions = world.resource_mut::<Queue<PlayerAction>>();
-            actions.write(PlayerAction(Action::Wait));
-            actions.write(PlayerAction(Action::Wait));
-        });
-        client.frame(&mut world, &[], 0.0);
+        // The Wait key, twice in one frame.
+        let wait = [press(KeyCode::KeyS, "s"), press(KeyCode::KeyS, "s")];
+        client.frame(&mut world, &wait, 0.0);
         let run = client.run.as_ref().expect("the run");
         assert_eq!((run.applied, run.world.turn()), (2, 2));
         assert_ne!(run.revision(), before, "the run changed");
@@ -546,43 +580,80 @@ mod tests {
         assert!(!client.frame(&mut world, &[], 0.0).quit);
         std::fs::remove_file(&save).expect("the autosave");
 
-        ask_once(&mut world, |world: &mut World| {
-            (world.resource_mut::<Queue<SaveCommand>>()).write(SaveCommand::SaveAndQuit);
-        });
-        let last = client.frame(&mut world, &[], 0.0);
+        // The pause menu's Quit (its last row), then Yes in the dialog.
+        let quit = [
+            press(KeyCode::Escape, ""),
+            press(KeyCode::ArrowUp, ""),
+            press(KeyCode::Enter, ""),
+        ];
+        assert!(!client.frame(&mut world, &quit, 0.0).quit);
+        assert!(!save.exists(), "asked first");
+        let last = client.frame(&mut world, &[press(KeyCode::KeyY, "y")], 0.0);
         assert!(last.quit && save.is_file() && client.saving.saved_to_quit());
         assert!(!client.frame(&mut world, &[], 0.0).quit, "asked once");
         std::fs::remove_dir_all(&dir).expect("the test's folder");
     }
 
     // The bridge: while the legacy systems run they have the client's state as resources, and
-    // what they leave is the client's: a run they started, or none when they ended it.
+    // what they leave is the client's.
     #[test]
     fn the_legacy_systems_borrow_the_state_and_the_client_takes_it_back() {
         let mut world = world();
         let (mut client, dir) = client_in("client-bridge");
+        client.run = Some(run());
         client.frame(&mut world, &[], 0.0);
-        assert!(client.run.is_none() && !world.contains_resource::<Tracked<Settings>>());
+        assert!(!world.contains_resource::<Tracked<Settings>>());
+        assert!(!world.contains_resource::<Tracked<Game>>());
 
-        // As the menu's New run does: the run is there for this frame's steps, and saved.
-        ask_once(&mut world, |world: &mut World| {
-            assert!(world.contains_resource::<Tracked<Settings>>());
-            assert!(world.contains_resource::<SaveStore>());
-            world.insert_resource(run());
+        let mut once = true;
+        world.schedule_scope(ClientFrame, |_, schedule| {
+            schedule.add_systems(move |world: &mut World| {
+                assert!(world.contains_resource::<Tracked<Game>>());
+                assert!(world.contains_resource::<Tracked<ScreenStack>>());
+                assert!(world.contains_resource::<Tracked<InputMode>>());
+                if std::mem::take(&mut once) {
+                    world.resource_mut::<Tracked<Settings>>().font_px = 20;
+                }
+            });
         });
         client.frame(&mut world, &[], 0.0);
         assert!(client.run.is_some() && !world.contains_resource::<Tracked<Game>>());
-        assert!(dir.join("saves/tamsin-1.sav").is_file());
-
-        // As leaving the run does, with a change of the settings on the way.
-        ask_once(&mut world, |world: &mut World| {
-            world.remove_resource::<Tracked<Game>>();
-            world.resource_mut::<Tracked<Settings>>().font_px = 20;
-        });
-        client.frame(&mut world, &[], 0.0);
-        assert!(client.run.is_none());
         assert_eq!(client.settings.font_px, 20);
         assert!(dir.join("settings.toml").is_file(), "written in its frame");
+        std::fs::remove_dir_all(&dir).expect("the test's folder");
+    }
+
+    // A menu's choice starts a run and leaves it: the run is the client's in the frame of the
+    // choice, saved at once, and gone with the map it left on screen.
+    #[test]
+    fn a_choice_starts_and_leaves_the_run_in_its_frame() {
+        let mut world = world();
+        let (mut client, dir) = client_in("client-choice");
+        std::fs::create_dir_all(dir.join("saves")).expect("the saves' folder");
+        client
+            .saves
+            .save_run("tamsin-1", &run().world)
+            .expect("saved");
+        client.open_startup_screens();
+        assert_eq!(client.screens.names(), [ScreenName::Main]);
+
+        // Continue is the main menu's first row once someone is saved.
+        client.frame(&mut world, &[press(KeyCode::Enter, "")], 0.0);
+        assert!(client.run.is_some() && client.screens.is_empty());
+        world.resource_mut::<MapGrid>().clip = Rect::new(0.0, 0.0, 8.0, 8.0);
+
+        // The pause menu's Save and return to the menu, its row before Quit.
+        let leave = [
+            press(KeyCode::Escape, ""),
+            press(KeyCode::ArrowUp, ""),
+            press(KeyCode::ArrowUp, ""),
+            press(KeyCode::Enter, ""),
+            press(KeyCode::KeyY, "y"),
+        ];
+        client.frame(&mut world, &leave, 0.0);
+        assert!(client.run.is_none());
+        assert_eq!(client.screens.names(), [ScreenName::Main]);
+        assert_eq!(world.resource::<MapGrid>().clip, Rect::default());
         std::fs::remove_dir_all(&dir).expect("the test's folder");
     }
 

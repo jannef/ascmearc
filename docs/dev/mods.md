@@ -59,7 +59,7 @@ in the config folder (`mods::folder`; a capture or replay has none without `--co
 has no settings). At startup (`game::load_content`, `load_at_startup`) `--mod DIR` (repeatable)
 gives the mods, any fault fatal; else the settings' `mods` (docs/dev/settings.md), and a mod
 missing, unreadable, or failing the load starts the game without mods, the main menu telling why
-(`ui::StartupNotice`). The Mods screen (`ui/mods_screen.rs`, docs/dev/screens.md) lists the
+(`client::Start::notice`). The Mods screen (`ui/mods_screen.rs`, docs/dev/screens.md) lists the
 folders, turns them on and off (Enter or Space), orders the ones on (Shift with ↑↓), and Apply
 sends `MenuChoice::ApplyMods`; `mods::apply` loads the content with them and, when it loads,
 swaps the client's `GameContent` and keeps the list in the settings, else keeps the old content;

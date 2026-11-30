@@ -4,10 +4,7 @@
 //! its marks never tell a chance that is gone.
 
 use super::grimoire_tests::hall;
-use super::screen_snapshots::{BASE, Case, press_keys, shown, start};
-use crate::client::watch::Tracked;
-use crate::game::Game;
-use bevy::prelude::App;
+use super::screen_snapshots::{App, BASE, Case, press_keys, shown, start};
 
 /// The hall, the player a wizard (trained in Decipher script) carrying `carry`, nothing open yet.
 fn reading(carry: &str) -> App {
@@ -20,7 +17,7 @@ fn reading(carry: &str) -> App {
 }
 
 fn said(app: &App) -> Vec<String> {
-    let game = app.world().resource::<Tracked<Game>>();
+    let game = app.game();
     (game.world.messages().iter())
         .map(|m| m.display())
         .collect()

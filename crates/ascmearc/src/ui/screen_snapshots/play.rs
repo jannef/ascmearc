@@ -2,7 +2,6 @@
 //! stops, overworld encounters, and the message line after long work.
 
 use super::*;
-use crate::client::watch::Tracked;
 
 /// Look mode with a wizard's Knowledge (#1030): the skeleton below it says what it resists on the
 /// hint's row, in words; the rotting drake above it says nothing more.
@@ -93,8 +92,8 @@ fn the_run_prefix_runs_as_alt_does() {
     let after = |keys: &str| {
         let mut app = start(&case, content.clone());
         press_keys(&mut app, keys);
-        assert_eq!(*app.world().resource::<InputMode>(), InputMode::Normal);
-        let game = app.world().resource::<Tracked<Game>>();
+        assert_eq!(*app.client.mode(), InputMode::Normal);
+        let game = app.game();
         (game.world.player_pos(), game.world.time())
     };
     let still = after("");
@@ -113,7 +112,7 @@ fn the_run_prefix_then_a_stairs_key_runs_to_the_stairs() {
     let content = Arc::new(ascmearc_assets::content().expect("content"));
     let case = Case { run: true, ..BASE };
     let state = |app: &App| {
-        let game = app.world().resource::<Tracked<Game>>();
+        let game = app.game();
         let log: Vec<String> = game
             .world
             .messages()
@@ -125,9 +124,9 @@ fn the_run_prefix_then_a_stairs_key_runs_to_the_stairs() {
     for (keys, way) in [(". >", StairsDir::Down), ("NumDecimal <", StairsDir::Up)] {
         let mut app = start(&case, content.clone());
         press_keys(&mut app, keys);
-        assert_eq!(*app.world().resource::<InputMode>(), InputMode::Normal);
+        assert_eq!(*app.client.mode(), InputMode::Normal);
         let mut core = start(&case, content.clone());
-        let mut game = core.world_mut().resource_mut::<Tracked<Game>>();
+        let game = core.client.run_mut().expect("a run");
         game.world.apply(&ascmearc_core::Action::RunToStairs(way));
         assert_eq!(state(&app), state(&core), "{keys}");
     }
@@ -238,7 +237,7 @@ fn diving_into_deep_water_as_text() {
 
 /// Where the player stands and how many actions were applied.
 fn walked(app: &App) -> (Pos, u64) {
-    let game = app.world().resource::<Tracked<Game>>();
+    let game = app.game();
     (game.world.player_pos(), game.applied)
 }
 
@@ -248,10 +247,7 @@ fn repeat(app: &mut App, key: &str) {
         repeat: true,
         ..press(key)
     };
-    app.world_mut()
-        .resource_mut::<crate::input::FrameInput>()
-        .0
-        .push(press);
+    app.client.key(press);
     app.update();
     app.update();
 }
@@ -263,24 +259,24 @@ fn a_worsening_state_stops_held_keys_at_more() {
     press_keys(&mut app, "Right");
     let stopped = walked(&app);
     assert_ne!(stopped, start_at, "the step is taken");
-    assert_eq!(*app.world().resource::<InputMode>(), InputMode::More(0));
+    assert_eq!(*app.client.mode(), InputMode::More(0));
     // The message fits the line; it waits all the same, and neither a repeat nor another step
     // goes past it.
-    assert!(text(app.world().resource::<Console>()).contains("hungry. --more--"));
+    assert!(text(app.console()).contains("hungry. --more--"));
     repeat(&mut app, "Right");
     press_keys(&mut app, "Right");
     assert_eq!(walked(&app), stopped);
-    assert_eq!(*app.world().resource::<InputMode>(), InputMode::More(0));
+    assert_eq!(*app.client.mode(), InputMode::More(0));
     // A repeat of the key that reads it does not read it, either.
     repeat(&mut app, "Enter");
-    assert_eq!(*app.world().resource::<InputMode>(), InputMode::More(0));
+    assert_eq!(*app.client.mode(), InputMode::More(0));
     press_keys(&mut app, "Enter");
-    assert_eq!(*app.world().resource::<InputMode>(), InputMode::Normal);
-    assert!(!text(app.world().resource::<Console>()).contains("--more--"));
+    assert_eq!(*app.client.mode(), InputMode::Normal);
+    assert!(!text(app.console()).contains("--more--"));
     // Read, the walk goes on, and the next step is no stop: it stays Hungry.
     repeat(&mut app, "Right");
     assert_ne!(walked(&app), stopped);
-    assert_eq!(*app.world().resource::<InputMode>(), InputMode::Normal);
+    assert_eq!(*app.client.mode(), InputMode::Normal);
 }
 
 #[test]
@@ -294,7 +290,7 @@ fn steps_queued_behind_a_worsening_state_are_dropped() {
     let (_, applied) = walked(&app);
     press_keys(&mut app, "Right Right");
     assert_eq!(walked(&app).1, applied + 2);
-    assert_eq!(*app.world().resource::<InputMode>(), InputMode::Normal);
+    assert_eq!(*app.client.mode(), InputMode::Normal);
 }
 
 #[test]
@@ -303,17 +299,13 @@ fn staying_takes_no_time_and_going_on_is_the_step() {
         for stay in ["Esc", "n", "Enter"] {
             let mut app = road_app(nutrition);
             let before = walked(&app);
-            let time = app.world().resource::<Tracked<Game>>().world.time();
+            let time = app.game().world.time();
             press_keys(&mut app, "Right");
-            assert!(!app.world().resource::<ScreenStack>().is_empty(), "it asks");
+            assert!(!app.client.screens().is_empty(), "it asks");
             press_keys(&mut app, stay);
-            assert!(app.world().resource::<ScreenStack>().is_empty());
+            assert!(app.client.screens().is_empty());
             assert_eq!(walked(&app), before, "{stay}");
-            assert_eq!(
-                app.world().resource::<Tracked<Game>>().world.time(),
-                time,
-                "{stay}"
-            );
+            assert_eq!(app.game().world.time(), time, "{stay}");
         }
         let mut app = road_app(nutrition);
         let before = walked(&app);
@@ -325,7 +317,7 @@ fn staying_takes_no_time_and_going_on_is_the_step() {
     let mut app = road_app(500);
     let before = walked(&app);
     press_keys(&mut app, "Right");
-    assert!(app.world().resource::<ScreenStack>().is_empty());
+    assert!(app.client.screens().is_empty());
     assert_ne!(walked(&app).0, before.0);
 }
 
@@ -334,7 +326,7 @@ fn a_held_key_never_opens_the_question_nor_walks_past_it() {
     let mut app = road_app(100);
     let before = walked(&app);
     repeat(&mut app, "Right");
-    assert!(app.world().resource::<ScreenStack>().is_empty());
+    assert!(app.client.screens().is_empty());
     assert_eq!(walked(&app), before);
 }
 
@@ -348,7 +340,7 @@ fn the_status_bar_draws_each_hunger_word_in_its_colour() {
     ];
     for (nutrition, word, colour) in cases {
         let app = road_app(nutrition);
-        let console = app.world().resource::<Console>();
+        let console = app.console();
         let y = console.rows() as i32 - 1;
         let line: String = (0..console.cols() as i32)
             .map(|x| console.get(x, y).map_or(' ', |c| c.ch))
@@ -441,10 +433,10 @@ fn an_encounter_row_answers_it() {
         ..BASE
     };
     let mut app = start(&case, encounter_content());
-    assert!(app.world().resource::<ScreenStack>().asks_required());
+    assert!(app.client.screens().asks_required());
     press_keys(&mut app, "Down Enter");
-    assert!(!app.world().resource::<ScreenStack>().asks_required());
-    let game = app.world().resource::<Tracked<Game>>();
+    assert!(!app.client.screens().asks_required());
+    let game = app.game();
     assert!(game.world.perception().encounter().is_none());
     // Osric's companion steps out of the retinue after the answer's own line.
     assert!(
@@ -485,8 +477,8 @@ fn a_long_craft_amid_chatter_asks_for_no_more() {
         ..BASE
     };
     let app = start(&case, content.clone());
-    assert_eq!(*app.world().resource::<InputMode>(), InputMode::Normal);
-    let game = app.world().resource::<Tracked<Game>>();
+    assert_eq!(*app.client.mode(), InputMode::Normal);
+    let game = app.game();
     let texts = game.unread();
     let chatter = game.unread().iter().filter(|m| m.passing).count();
     assert!(chatter >= 3, "chatter during the work: {texts:?}");

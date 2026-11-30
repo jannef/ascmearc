@@ -45,8 +45,7 @@ pub enum Resume {
 }
 
 /// Where saves live, and whether saving is on at all.
-// A resource while the legacy world borrows it (`client/bridge.rs`): the screens read it.
-#[derive(bevy::prelude::Resource, Debug, Clone)]
+#[derive(Debug, Clone)]
 pub struct SaveStore {
     /// `None` disables saving (capture mode without `--save-dir`, no resolvable data directory,
     /// or no browser storage).

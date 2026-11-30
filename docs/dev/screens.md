@@ -32,7 +32,7 @@ death screen winning; its choices are `ScreenAction::Act`, which closes it, and 
 what is left; no `--screen`: a replay that ends with choices due opens it), the Talents page
 (page 8, `KeyCommand::Talents`, `G`), the Magic page (page 6, `ui/magic_screen.rs`, below), and the story screen (`ScreenName::Story`,
 `ui/story_screen.rs`, below) — are one
-screen stack (`ui/screens.rs`, the `ScreenStack` resource); add a screen there, never a second way
+screen stack (`ui/screens.rs`: `ScreenStack`, a field of the client, `docs/dev/client.md`); add a screen there, never a second way
 to open, read keys for, or draw one:
 - **Dispatch** (#1542): every screen implements `ui/modal.rs`'s `ModalScreen` (`name`, `fit`
   before a press, `handle`, `draw`; most by one `modal!` line there), and the stack reaches it
@@ -108,7 +108,7 @@ to open, read keys for, or draw one:
   otherwise
   it is a gameplay command in the current `InputMode`. Opens and closes apply at once, so the next
   press in the same frame goes to the new top; menu choices (start, resume, save-and-quit to menu,
-  quit) are messages applied by `screens::apply_choice`, and the rest of that frame's presses are
+  quit) wait in the client's queue of them and are applied by `screens::apply_choice`, and the rest of that frame's presses are
   dropped, as they are after a screen's `Act` while an object list stays open
   (`ScreenStack::shows_objects`: the list is read again only once the action is applied; tests
   `ui/stale_list_tests.rs`). Held-key repeats never open, close, choose, or act.
@@ -486,8 +486,11 @@ Woodcraft's screen (#1387), greyed "no knife", "no bow ready", or "no wood to ha
 **Text snapshots** (#301): `ui/screen_snapshots.rs` (test only) checks the screens as text, in
 place of golden screenshots. Each `Case` starts a run the way a golden entry does (scenario,
 `character`, `kit`, action text, `screen` as `--screen`, `keys` as `--keys`, `save_dir`, the
-console `size`). It runs the real systems headlessly (`open_startup_screens`, `route_keys`,
-`apply_choice`, `refresh`, `converse`, `on_death`, `more::wait`, `draw`) and snapshots the UI
+console `size`). It runs a `Client` with no host (`client/testing.rs`) through the frame's own
+steps, in `Client::frame`'s order (`Client::input`: `route_keys`, `apply_choice`, `mods::apply`;
+the frame's actions; `Client::follow`: `refresh`, `converse`, `on_death`, `more::wait`, and the
+rest), then the UI's `draw`, the one system left, in a world that holds only the UI console
+and what it draws by, and snapshots the UI
 console with `insta` (`ui/snapshots/`, one file per case). The map layer and colors aren't part
 of it: map content is `cargo dev-cli dump`. The harness is `screen_snapshots.rs`; the cases
 are in `ui/screen_snapshots/`, a file per group of screens (`menus`, `creation`, `pages`,

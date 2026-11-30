@@ -459,8 +459,7 @@ pub fn to_toml(settings: &Settings, bindings: &Bindings) -> String {
 }
 
 /// Where the settings file lives; `None` means settings are not stored.
-// A resource while the legacy world borrows it (`client/bridge.rs`): the screens read it.
-#[derive(bevy::prelude::Resource, Debug, Clone, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct SettingsStore {
     backend: Option<Backend>,
 }

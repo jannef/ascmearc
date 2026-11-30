@@ -27,12 +27,10 @@ mod play;
 mod prompts;
 
 use crate::cli::Args;
-use crate::client::ClientInput;
 use crate::client::queue::Queue;
 use crate::client::watch::Tracked;
 use crate::frontend::{ButtonState, InputEvent, Key, KeyCode, KeyInput};
 use crate::game::{Game, PlayerAction};
-use crate::render::console::Console;
 use crate::save::SaveCommand;
 use crate::settings::Settings;
 pub use crate::settings::bindings::{Bindings, Context, KeyBinding, KeyCommand};
@@ -51,8 +49,6 @@ use ascmearc_core::content::RigId;
 use ascmearc_core::item_list::ItemList;
 use ascmearc_core::perception::PerceptionView;
 use ascmearc_core::{Action, Dir, Pos};
-use bevy::ecs::system::SystemParam;
-use bevy::prelude::*;
 
 /// Whether the developer keys work in this launch: always in debug builds, with `--dev` in
 /// release builds. They are fixed keys (`input::dev`), never read where this is false.
@@ -63,7 +59,7 @@ pub fn dev_keys(args: &Args) -> bool {
 }
 
 /// What keys currently mean.
-#[derive(Resource, Debug, Default, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub enum InputMode {
     #[default]
     Normal,
@@ -93,11 +89,11 @@ pub enum InputMode {
 /// them here and [`route_keys`], their one reader, takes them.
 ///
 /// [`Client::frame`]: crate::client::Client::frame
-#[derive(Resource, Debug, Default)]
+#[derive(Debug, Default)]
 pub struct FrameInput(pub Vec<KeyInput>);
 
 /// The physical keys held down, as of the end of the frame's input: what [`Mods::held`] reads.
-#[derive(Resource, Debug, Default)]
+#[derive(Debug, Default)]
 pub struct Held(Vec<KeyCode>);
 
 impl Held {
@@ -152,51 +148,26 @@ pub(crate) fn asks_first(view: &PerceptionView<'_>, action: &Action) -> bool {
     }
 }
 
-pub struct InputPlugin;
-
-impl Plugin for InputPlugin {
-    fn build(&self, app: &mut App) {
-        app.init_resource::<InputMode>()
-            .init_resource::<LastTarget>()
-            .init_resource::<FrameInput>()
-            .init_resource::<Held>()
-            .add_systems(ClientInput, route_keys);
-    }
-}
-
-/// The client's start (`Client::new`): `--fire` and `--look` open their mode, and `--keys`
-/// waits as the first frame's presses.
-pub(crate) fn start(legacy: &mut World) {
-    legacy
-        .run_system_cached(aim_at_startup)
-        .expect("the input mode exists");
-    legacy
-        .run_system_cached(press_keys_at_startup)
-        .expect("the frame's input exists");
-}
-
 /// The one reader of key presses, so each press has exactly one consumer. While a screen is
 /// open, every press goes to the top screen and gameplay sees none; otherwise presses are
 /// gameplay commands. Screens open and close at once, so the next press in the same frame
 /// already goes to the new top. A menu choice (starting or leaving a run) is applied after this
-/// system, so the rest of that frame's presses are dropped, and so are they after a screen's
+/// step, so the rest of that frame's presses are dropped, and so are they after a screen's
 /// gameplay action while an object list stays open (#591). A step asked behind another in the
 /// same frame is asked about again when it is applied (`game::apply_queued`, #1538).
 ///
-/// What it asks of the run, the saves, and the menu goes into the client's queues, which it
-/// borrows as resources (`client/bridge.rs`).
+/// What it asks of the run, the saves, and the menu goes into the client's queues (`play`
+/// has the first two). `console` is the UI console's size (columns, rows), once there is one.
 pub fn route_keys(
-    mut keys: ResMut<FrameInput>,
-    mut screens: Screens,
-    mut settings: ResMut<Tracked<Settings>>,
-    mut bindings: ResMut<Tracked<Bindings>>,
-    mut play: Gameplay,
-    mut choices: ResMut<Queue<MenuChoice>>,
-    console: Option<Res<Console>>,
+    keys: &mut FrameInput,
+    screens: &mut Screens,
+    settings: &mut Tracked<Settings>,
+    bindings: &mut Tracked<Bindings>,
+    play: &mut Gameplay,
+    choices: &mut Queue<MenuChoice>,
 ) {
     // Item lists page by the console's size: the screens learn it before any press.
-    let size = console.map(|c| (c.cols(), c.rows()));
-    if let Some(size) = size
+    if let Some(size) = play.console
         && !keys.0.is_empty()
         && screens.stack.console() != Some(size)
     {
@@ -211,14 +182,14 @@ pub fn route_keys(
         }
         let action = if screens.stack.is_empty() {
             let last = screens.stack.last_ability();
-            play.press(key, &bindings, last)
+            play.press(key, bindings, last)
                 .unwrap_or(ScreenAction::Stay)
         } else {
-            // Screens edit copies, so the resources only change (and are saved) when a press
-            // changed them.
+            // Screens edit copies, so the settings and the keys only change (and are saved) when
+            // a press changed them.
             let (mut new_settings, mut new_bindings) = (settings.clone(), bindings.clone());
             let action = screens.stack.handle(
-                &Press::from_input(key, play.mods(), &bindings),
+                &Press::from_input(key, play.mods(), bindings),
                 &mut new_settings,
                 &mut new_bindings,
             );
@@ -242,7 +213,7 @@ pub fn route_keys(
                 if let Some(dialog) = play.act(action) {
                     screens.ask(dialog);
                 }
-                // A screen's action is applied after this system, and the screens left open
+                // A screen's action is applied after this step, and the screens left open
                 // read the run again after that (`screens::refresh`): until then an object list
                 // left open names stacks by positions the action may have changed (#591), so
                 // while one is, the rest of this frame's presses are dropped.
@@ -278,25 +249,25 @@ pub fn route_keys(
     }
 }
 
-/// What gameplay input reads and writes.
-#[derive(SystemParam)]
-pub struct Gameplay<'w> {
-    args: Res<'w, Args>,
-    game: Option<Res<'w, Tracked<Game>>>,
-    mode: ResMut<'w, InputMode>,
-    last: ResMut<'w, LastTarget>,
-    held: Res<'w, Held>,
-    overlays: ResMut<'w, DevOverlays>,
-    actions: ResMut<'w, Queue<PlayerAction>>,
-    saves: ResMut<'w, Queue<SaveCommand>>,
-    /// The UI console, whose width lays out the message line's pages (`--more--`).
-    console: Option<Res<'w, Console>>,
+/// What gameplay input reads and writes: fields of the client, borrowed for the frame's keys.
+pub struct Gameplay<'a> {
+    pub args: &'a Args,
+    pub game: Option<&'a Tracked<Game>>,
+    pub mode: &'a mut Tracked<InputMode>,
+    pub last: &'a mut LastTarget,
+    pub held: &'a Held,
+    pub overlays: &'a mut Tracked<DevOverlays>,
+    pub actions: &'a mut Queue<PlayerAction>,
+    pub saves: &'a mut Queue<SaveCommand>,
+    /// The UI console's size (columns, rows), whose width lays out the message line's pages
+    /// (`--more--`); none before there is a console.
+    pub console: Option<(u32, u32)>,
 }
 
 impl Gameplay<'_> {
     /// The modifiers held.
     fn mods(&self) -> Mods {
-        Mods::held(&self.held)
+        Mods::held(self.held)
     }
 
     /// Whether Shift is held.
@@ -321,7 +292,7 @@ impl Gameplay<'_> {
             return done;
         }
         let mods = self.mods();
-        let Some(command) = command_in(*self.mode, key, mods, bindings) else {
+        let Some(command) = command_in(**self.mode, key, mods, bindings) else {
             self.dev_key(key, mods);
             return None;
         };
@@ -331,7 +302,7 @@ impl Gameplay<'_> {
         if key.repeat && !moves {
             return None;
         }
-        let (next, open) = match *self.mode {
+        let (next, open) = match **self.mode {
             InputMode::Normal => self.play(command, key.repeat, last)?,
             InputMode::More(page) => (self.more(page, command, bindings)?, None),
             InputMode::Aim(aim) => self.aiming(aim, command)?,
@@ -343,8 +314,8 @@ impl Gameplay<'_> {
             // Any other command (Esc, or `R` again) cancels the rest prompt.
             InputMode::Rest => (InputMode::Normal, None),
         };
-        if *self.mode != next {
-            *self.mode = next;
+        if **self.mode != next {
+            **self.mode = next;
         }
         open
     }
@@ -361,14 +332,14 @@ impl Gameplay<'_> {
         if let (Action::Give { item, ally: None }, Some(game)) = (&action, &self.game)
             && game.world.perception().kept_beside().len() > 1
         {
-            *self.mode = InputMode::GiveWay(*item);
+            **self.mode = InputMode::GiveWay(*item);
             return None;
         }
         // The rig is chosen (Trapwright's list): the way is asked next.
         if let (Action::Rig { rig, dir: None }, Some(game)) = (&action, &self.game)
             && let Some(rig) = game.world.content().rigs().and_then(|r| r.id(rig))
         {
-            *self.mode = InputMode::RigWay(rig);
+            **self.mode = InputMode::RigWay(rig);
             return None;
         }
         self.actions.write(PlayerAction(action));
@@ -403,7 +374,7 @@ impl Gameplay<'_> {
         let content = game.world.content().clone();
         match (usable, ability.aim(&content)) {
             (true, ability::Aim::Direction) => {
-                *self.mode = self.beside(Beside::Use(ability), InputMode::Ability(ability));
+                **self.mode = self.beside(Beside::Use(ability), InputMode::Ability(ability));
             }
             (true, ability::Aim::Cell | ability::Aim::Corpse) => {
                 self.aim(AimKind::Ability(ability));
@@ -442,7 +413,7 @@ impl Gameplay<'_> {
                 // Two kept beasts beside the player (a companion and a familiar), one of them in
                 // need: which is asked first, by the way to it (the owner, #907 Q4).
                 if ability == Ability::Heal && tend_way(view.kept_beside(), &ailments) {
-                    *self.mode = InputMode::Ability(Ability::Heal);
+                    **self.mode = InputMode::Ability(Ability::Heal);
                     return None;
                 }
                 if ailments.len() > 1 {
@@ -513,8 +484,8 @@ impl Gameplay<'_> {
     /// Starts aiming `kind` (a throw or a scroll chosen on a screen).
     fn aim(&mut self, kind: AimKind) {
         if let Some(game) = &self.game {
-            let aim = Aim::start(kind, &game.world.perception(), &self.last);
-            *self.mode = InputMode::Aim(aim);
+            let aim = Aim::start(kind, &game.world.perception(), self.last);
+            **self.mode = InputMode::Aim(aim);
         }
     }
 
@@ -529,7 +500,7 @@ impl Gameplay<'_> {
         if let Some(game) = &self.game {
             self.last.remember(&game.world.perception(), aim);
         }
-        *self.mode = InputMode::Normal;
+        **self.mode = InputMode::Normal;
         Some(dialog.into())
     }
 
@@ -538,11 +509,11 @@ impl Gameplay<'_> {
     /// command has goes on to the bindings).
     fn fixed_key(&mut self, key: &KeyInput, bindings: &Bindings) -> Option<Option<ScreenAction>> {
         let mods = self.mods();
-        match *self.mode {
+        match **self.mode {
             InputMode::Rest => {
                 let rest = fixed::read(key, mods, |_| None, fixed::rest)?;
                 self.actions.write(PlayerAction(Action::Rest(rest)));
-                *self.mode = InputMode::Normal;
+                **self.mode = InputMode::Normal;
                 Some(None)
             }
             InputMode::Aim(aim) => {
@@ -552,7 +523,7 @@ impl Gameplay<'_> {
                     AimKey::NextTarget => {
                         let game = self.game.as_ref()?;
                         let next = aim.cycle(&game.world.perception(), !self.shift());
-                        *self.mode = InputMode::Aim(next);
+                        **self.mode = InputMode::Aim(next);
                         Some(None)
                     }
                 }
@@ -568,25 +539,27 @@ impl Gameplay<'_> {
         if let Some(action) = aim.action(game.world.content()) {
             self.actions.write(PlayerAction(action));
         }
-        *self.mode = InputMode::Normal;
+        **self.mode = InputMode::Normal;
     }
 }
 
-/// Dev (`--fire`): starts the run aiming the readied missile weapon, as `f` would, so captures
-/// show the targeting line; (`--look X,Y`) in look mode with the cursor there.
-fn aim_at_startup(args: Res<Args>, game: Option<Res<Tracked<Game>>>, mut mode: ResMut<InputMode>) {
-    if let (true, Some(game)) = (args.fire, &game) {
+/// Dev (`--fire`): the mode a run starts in when the command line asks for one, aiming the
+/// readied missile weapon, as `f` would, so captures show the targeting line; (`--look X,Y`) in
+/// look mode with the cursor there.
+pub(crate) fn mode_at_startup(args: &Args, game: Option<&Game>) -> Option<InputMode> {
+    let game = game?;
+    if let Some(at) = args.look {
+        return Some(InputMode::Look(at));
+    }
+    args.fire.then(|| {
         let view = game.world.perception();
-        *mode = InputMode::Aim(Aim::start(AimKind::Fire, &view, &LastTarget::default()));
-    }
-    if let (Some(at), Some(_)) = (args.look, &game) {
-        *mode = InputMode::Look(at);
-    }
+        InputMode::Aim(Aim::start(AimKind::Fire, &view, &LastTarget::default()))
+    })
 }
 
 /// Dev (`--keys`): presses the keys as if typed, once the run (and the screens) have started, so
 /// captures show what they open.
-fn press_keys_at_startup(args: Res<Args>, mut presses: ResMut<FrameInput>) {
+pub(crate) fn press_keys_at_startup(args: &Args, presses: &mut FrameInput) {
     let Some(keys) = &args.keys else {
         return;
     };

@@ -21,7 +21,7 @@ impl Gameplay<'_> {
         let game = self.game.as_ref()?;
         Some(match command {
             KeyCommand::MoreNext => {
-                let cols = self.console.as_ref().map_or(0, |c| c.cols());
+                let cols = self.console.map_or(0, |c| c.0);
                 more::advance(page, more::stops(game, cols, bindings))
             }
             KeyCommand::MoreSkip | KeyCommand::Cancel => InputMode::Normal,
@@ -40,7 +40,7 @@ impl Gameplay<'_> {
             }
             _ if aim.confirmed_by(command) => {
                 let open = self.release(aim);
-                return Some((*self.mode, open));
+                return Some((**self.mode, open));
             }
             KeyCommand::Cancel | KeyCommand::Look => InputMode::Normal,
             _ => InputMode::Aim(aim),

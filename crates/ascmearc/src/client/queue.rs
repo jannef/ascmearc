@@ -3,9 +3,7 @@
 /// What was asked this frame, in the order it was asked. `Client::frame` empties its queues as
 /// the frame begins, so whatever reads one reads this frame's and nothing older; several steps
 /// may read the same queue.
-// A resource while the legacy world borrows it (`client/bridge.rs`); the derive goes with the
-// bridge.
-#[derive(Debug, bevy::prelude::Resource)]
+#[derive(Debug)]
 pub struct Queue<T: Send + Sync + 'static>(Vec<T>);
 
 impl<T: Send + Sync + 'static> Default for Queue<T> {

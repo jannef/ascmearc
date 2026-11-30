@@ -1,8 +1,9 @@
 //! The bridge between the client's own state and the systems that have not become its
 //! methods (`docs/dev/client.md` "In transition").
 //!
-//! The run, the saves, the settings, the keys, the content, and the queues are fields of
-//! [`Client`]. The systems of steps 5b to 5d still read them as Bevy resources, so while such
+//! The run, the settings, the keys, the content, the input mode, the developer overlays, and
+//! the screen stack are fields of [`Client`]. The systems of steps 5c and 5d (the map's
+//! presentation, the UI's draw, the layout) still read them as Bevy resources, so while such
 //! systems run, the client **lends** each field to the legacy world ([`Client::lend`]: the
 //! value is moved in, as a resource of its own type) and takes it back when they are done
 //! ([`Client::take_back`]). Between the two the client's field is empty, and nothing of the
@@ -14,8 +15,8 @@
 //!
 //! How it goes: a system that becomes a method takes `&self.settings` where it took
 //! `Res<Tracked<Settings>>` (the same type behind it). When no system reads a field any more,
-//! its line here and its `Lent` go; with the last one, this file and the `Resource` derives of
-//! the lent types.
+//! its line here and its `Lent` go (step 5b's: the queues and the two stores); with the last
+//! one, this file and the `Resource` derive of `Tracked`.
 
 use super::Client;
 use bevy::prelude::{Resource, World};
@@ -60,46 +61,28 @@ impl<T> DerefMut for Lent<T> {
 }
 
 impl Client {
-    /// Moves the client's state into the legacy world, for the systems run until
-    /// [`Client::take_back`].
+    /// Moves the client's state that the legacy systems read into their world, for the
+    /// systems run until [`Client::take_back`].
     pub(super) fn lend(&mut self, legacy: &mut World) {
         self.content.lend(legacy);
-        self.saves.lend(legacy);
         self.settings.lend(legacy);
-        self.settings_store.lend(legacy);
         self.bindings.lend(legacy);
-        self.actions.lend(legacy);
-        self.save_commands.lend(legacy);
-        self.choices.lend(legacy);
+        self.mode.lend(legacy);
+        self.overlays.lend(legacy);
+        self.screens.lend(legacy);
         if let Some(run) = self.run.take() {
             legacy.insert_resource(run);
         }
     }
 
-    /// Takes the state back as the systems left it: a run they started or resumed is the
-    /// client's, and one they ended is gone.
+    /// Takes the state back as the systems left it.
     pub(super) fn take_back(&mut self, legacy: &mut World) {
         self.content.take_back(legacy);
-        self.saves.take_back(legacy);
         self.settings.take_back(legacy);
-        self.settings_store.take_back(legacy);
         self.bindings.take_back(legacy);
-        self.actions.take_back(legacy);
-        self.save_commands.take_back(legacy);
-        self.choices.take_back(legacy);
+        self.mode.take_back(legacy);
+        self.overlays.take_back(legacy);
+        self.screens.take_back(legacy);
         self.run = legacy.remove_resource();
     }
-}
-
-/// A frame's beginning for the tests that run the systems in a world of their own, with no
-/// client: nothing is asked yet (`Client::frame` empties its queues itself).
-#[cfg(test)]
-pub fn new_frame(
-    mut actions: bevy::prelude::ResMut<super::Queue<crate::game::PlayerAction>>,
-    mut saves: bevy::prelude::ResMut<super::Queue<crate::save::SaveCommand>>,
-    mut choices: bevy::prelude::ResMut<super::Queue<crate::ui::MenuChoice>>,
-) {
-    actions.clear();
-    saves.clear();
-    choices.clear();
 }

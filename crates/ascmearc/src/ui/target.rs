@@ -91,7 +91,7 @@ pub enum Target {
 }
 
 /// The last target the player loosed a missile at, on which level.
-#[derive(Resource, Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct LastTarget(pub Option<(String, Target)>);
 
 impl LastTarget {
@@ -550,7 +550,7 @@ pub fn path_cells(view: &PerceptionView<'_>, mode: InputMode) -> Vec<Pos> {
 /// read in the dark), in the palette's colors.
 pub(super) fn emit_path(
     game: Res<Tracked<Game>>,
-    mode: Res<InputMode>,
+    mode: Res<Tracked<InputMode>>,
     grid: Res<MapGrid>,
     settings: Res<Tracked<Settings>>,
     mut free: ResMut<FreeGlyphs>,
@@ -562,7 +562,7 @@ pub(super) fn emit_path(
     }))
     .to_linear();
     color.alpha = PATH_ALPHA;
-    for p in path_cells(&view, *mode) {
+    for p in path_cells(&view, **mode) {
         free.push(FreeGlyph {
             pos: grid.to_screen(Vec2::new(p.x as f32, p.y as f32)),
             ch: PATH_GLYPH,
