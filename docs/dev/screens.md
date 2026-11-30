@@ -112,7 +112,8 @@ to open, read keys for, or draw one:
   dropped, as they are after a screen's `Act` while an object list stays open
   (`ScreenStack::shows_objects`: the list is read again only once the action is applied; tests
   `ui/stale_list_tests.rs`). Held-key repeats never open, close, choose, or act.
-- **Draw**: `ui::draw` is the one system that writes the UI console: when anything it shows
+- **Draw**: `ui::draw` is the one step that writes the UI console (a plain function, called
+  by `Client::draw` after the map's presentation; `docs/dev/client.md`): when anything it shows
   changed, it clears the console, draws the gameplay UI if a run exists, then the top screen.
   Footers name the menu keys as bound (`ui::menu::Hints`: `↑↓` and Enter with the defaults).
 - **Dialog** (`ui/dialog_screen.rs`): the one question screen; **every** confirmation is this
@@ -489,8 +490,7 @@ place of golden screenshots. Each `Case` starts a run the way a golden entry doe
 console `size`). It runs a `Client` with no host (`client/testing.rs`) through the frame's own
 steps, in `Client::frame`'s order (`Client::input`: `route_keys`, `apply_choice`, `mods::apply`;
 the frame's actions; `Client::follow`: `refresh`, `converse`, `on_death`, `more::wait`, and the
-rest), then the UI's `draw`, the one system left, in a world that holds only the UI console
-and what it draws by, and snapshots the UI
+rest; then `Client::draw`), with no Bevy world, and snapshots the client's UI
 console with `insta` (`ui/snapshots/`, one file per case). The map layer and colors aren't part
 of it: map content is `cargo dev-cli dump`. The harness is `screen_snapshots.rs`; the cases
 are in `ui/screen_snapshots/`, a file per group of screens (`menus`, `creation`, `pages`,

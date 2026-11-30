@@ -1,7 +1,8 @@
 //! The client's steps over its own state that were systems of the legacy world until step 5b
 //! (`docs/dev/client.md`): the start's (the screens and the keys the command line asks for),
-//! the input's ([`Client::input`]: the keys are routed and a menu's choice is applied), and
-//! the screens that follow the run ([`Client::follow`]).
+//! the input's ([`Client::input`]: the keys are routed and a menu's choice is applied), the
+//! screens that follow the run ([`Client::follow`]), and, since step 5d, the UI's draw
+//! ([`Client::draw`]).
 //!
 //! Each is a method that borrows the fields its function needs, and they run in the order
 //! [`Client::frame`] calls them, which is the order their schedules kept.
@@ -10,7 +11,8 @@ use super::Client;
 use super::watch::{Seen, Tracked};
 use crate::input::{self, Gameplay};
 use crate::ui::screens::{self, Chosen, Screens};
-use crate::ui::{controls_screen, encounter, more, parting};
+use crate::ui::{Shown, controls_screen, encounter, more, parting};
+use bevy::math::IVec2;
 
 /// What the screens that follow the run remember between frames: the run, the settings, and
 /// the screen stack as each of them last saw them (`client/watch.rs`).
@@ -183,5 +185,24 @@ impl Client {
             let waited = &mut self.follow.more;
             more::wait(run, cols, &self.bindings, &mut self.mode, waited);
         }
+    }
+
+    /// The UI's draw (`ui::draw`): the UI console shows the gameplay UI over a run and the top
+    /// screen over that, drawn again when something it shows changed. Of the map's
+    /// presentation it reads `level_origin`, the level position at the map's top-left this
+    /// frame, and of the layout its number (`ConsoleLayout::generation`).
+    pub(crate) fn draw(&mut self, level_origin: IVec2, layout: u32) {
+        let shown = Shown {
+            game: self.run.as_ref(),
+            stack: &self.screens,
+            mode: &self.mode,
+            settings: &self.settings,
+            bindings: &self.bindings,
+            overlays: &self.overlays,
+            level_origin,
+            layout,
+            dev: input::dev_keys(&self.args),
+        };
+        crate::ui::draw(&shown, &mut self.drawn, &mut self.console);
     }
 }

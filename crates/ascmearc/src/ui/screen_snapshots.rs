@@ -26,11 +26,10 @@ use ascmearc_core::content::Content;
 use clap::Parser;
 use std::sync::{Arc, LazyLock};
 
-/// A case's client, and the legacy world of what draws it: the UI console and the systems that
-/// have not become the client's methods (`ui::draw`).
+/// A case's client: no host and no Bevy world, and of the frame only the steps that end in the
+/// UI console (the map's presentation is not run, so the map stays where it starts).
 pub(super) struct App {
     pub(super) client: Client,
-    legacy: bevy::prelude::World,
 }
 
 impl App {
@@ -40,21 +39,15 @@ impl App {
     pub(super) fn update(&mut self) {
         let size = (self.console().cols(), self.console().rows());
         self.client.begin();
-        if self.client.input(Some(size)).left {
-            screens::leave_run(&mut self.legacy);
-        }
+        self.client.input(Some(size));
         self.client.apply_actions();
         self.client.follow(size.0);
-        self.client.present(&mut self.legacy, |legacy| {
-            legacy
-                .run_system_cached(draw)
-                .expect("the draw's resources");
-        });
+        self.client.draw(bevy::math::IVec2::ZERO, 0);
     }
 
     /// The UI console as it was last drawn.
     pub(super) fn console(&self) -> &Console {
-        self.legacy.resource::<Console>()
+        self.client.console()
     }
 
     /// The run.
@@ -356,16 +349,11 @@ pub(super) fn start(case: &Case, content: Arc<Content>) -> App {
         game
     });
 
-    let mut console = Console::default();
-    console.resize(case.size.0, case.size.1);
-    let mut legacy = bevy::prelude::World::new();
-    legacy.insert_resource(args.clone());
-    legacy.insert_resource(console);
-    legacy.init_resource::<MapGrid>();
-    legacy.init_resource::<ConsoleLayout>();
-    let mut client = Client::for_test(&args, content, game).with_graveyard(graveyard(case));
+    let mut client = Client::for_test(&args, content, game)
+        .with_graveyard(graveyard(case))
+        .with_console(case.size.0, case.size.1);
     client.open_startup_screens();
-    let mut app = App { client, legacy };
+    let mut app = App { client };
     app.update();
     app
 }

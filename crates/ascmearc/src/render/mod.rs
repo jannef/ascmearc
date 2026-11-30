@@ -64,7 +64,6 @@ impl Plugin for RenderPlugin {
             lighting::LightingPlugin,
             post::PostPlugin,
         ))
-        .init_resource::<Console>()
         .init_resource::<MapGrid>()
         .init_resource::<ConsoleLayout>()
         .init_resource::<GlyphAtlas>()

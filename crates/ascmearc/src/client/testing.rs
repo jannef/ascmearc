@@ -11,11 +11,11 @@ use crate::frontend::KeyInput;
 use crate::game::{Game, GameContent, PlayerAction};
 use crate::graveyard::GraveyardStore;
 use crate::input::{Bindings, FrameInput, Held, InputMode};
+use crate::render::console::Console;
 use crate::save::{SaveCommand, SaveStore, Saving};
 use crate::settings::{Persisted, Settings, SettingsStore};
 use crate::ui::{LastTarget, ScreenStack};
 use ascmearc_core::content::Content;
-use bevy::prelude::World;
 use std::sync::Arc;
 
 impl Client {
@@ -37,7 +37,7 @@ impl Client {
             graveyard: GraveyardStore::default(),
             settings: Lent::default(),
             settings_store: SettingsStore::default(),
-            bindings: Lent::default(),
+            bindings: Tracked::default(),
             persisted: Persisted::default(),
             language: Seen::default(),
             keys: FrameInput::default(),
@@ -45,7 +45,9 @@ impl Client {
             mode: Lent::default(),
             last_target: LastTarget::default(),
             overlays: Lent::default(),
-            screens: Lent::default(),
+            screens: Tracked::default(),
+            console: Lent::default(),
+            drawn: crate::ui::Drawn::default(),
             follow: steps::Follow::default(),
             actions: Queue::default(),
             save_commands: Queue::default(),
@@ -133,11 +135,14 @@ impl Client {
         }
     }
 
-    /// Runs `systems` in the `legacy` world with the client's state lent to it, as the
-    /// presentation's run in a frame: for the systems that have not become methods yet.
-    pub(crate) fn present(&mut self, legacy: &mut World, systems: impl FnOnce(&mut World)) {
-        self.lend(legacy);
-        systems(legacy);
-        self.take_back(legacy);
+    /// The UI console as it was last drawn (`Client::draw`).
+    pub(crate) fn console(&self) -> &Console {
+        &self.console
+    }
+
+    /// The same client with a UI console of `cols` by `rows` cells, as a layout would fit it.
+    pub(crate) fn with_console(mut self, cols: u32, rows: u32) -> Self {
+        self.console.resize(cols, rows);
+        self
     }
 }

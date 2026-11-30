@@ -7,9 +7,10 @@
 //!
 //! **In transition.** The client is on its way to being plain Rust state. What has moved is a
 //! field of [`Client`]: the run, the saves, the settings, the keys, the content, the queues
-//! between the frame's steps, the frame's keys and the input mode, the screen stack, and the
-//! graveyard, with their steps as plain calls in [`Client::frame`] (the input's and the
-//! screens' are in [`steps`]). The rest, the presentation, is still Bevy resources and the
+//! between the frame's steps, the frame's keys and the input mode, the screen stack, the
+//! graveyard, and the UI console, with their steps as plain calls in [`Client::frame`] (the
+//! input's, the screens', and the UI's draw are in [`steps`]). The rest, the map's
+//! presentation, is still Bevy resources and the
 //! systems of one schedule, [`ClientFrame`], in the world [`Client::frame`] takes as `legacy`;
 //! while they run, they borrow the client's fields as resources ([`bridge`]). The parameter
 //! goes when the last of them has become a field and a method here. The frame's first step,
@@ -104,7 +105,7 @@ pub struct Client {
     /// Where the settings file is.
     settings_store: SettingsStore,
     /// The keys.
-    bindings: Lent<Tracked<Bindings>>,
+    bindings: Tracked<Bindings>,
     /// The settings and the keys as they were last looked at to be written.
     persisted: Persisted,
     /// The settings whose language is shown.
@@ -120,7 +121,12 @@ pub struct Client {
     /// Which developer overlays are on.
     overlays: Lent<Tracked<DevOverlays>>,
     /// Every open screen, bottom to top.
-    screens: Lent<Tracked<ScreenStack>>,
+    screens: Tracked<ScreenStack>,
+    /// The UI console: what the UI's draw writes, the layout fits to the surface, and the
+    /// frame carries.
+    console: Lent<Console>,
+    /// What the UI's draw last drew for.
+    drawn: crate::ui::Drawn,
     /// What the screens that follow the run remember of it between frames.
     follow: steps::Follow,
     /// The gameplay actions this frame's input asked for.
@@ -152,7 +158,7 @@ impl Client {
             graveyard: start.graveyard,
             settings: Lent::new(start.settings.into()),
             settings_store: start.settings_store,
-            bindings: Lent::new(start.bindings.into()),
+            bindings: start.bindings.into(),
             persisted: Persisted::default(),
             language: Seen::default(),
             keys: FrameInput::default(),
@@ -160,7 +166,9 @@ impl Client {
             mode: Lent::default(),
             last_target: LastTarget::default(),
             overlays: Lent::default(),
-            screens: Lent::default(),
+            screens: Tracked::default(),
+            console: Lent::default(),
+            drawn: crate::ui::Drawn::default(),
             follow: steps::Follow::default(),
             actions: Queue::default(),
             save_commands: Queue::default(),
@@ -215,8 +223,7 @@ impl Client {
         }
 
         // The input: the keys are routed, and a menu's choice is applied.
-        let console = legacy.resource::<Console>();
-        let console = (console.cols(), console.rows());
+        let console = (self.console.cols(), self.console.rows());
         let chosen = self.input(Some(console));
         if chosen.left {
             crate::ui::screens::leave_run(legacy);
@@ -236,9 +243,14 @@ impl Client {
         // The screens follow the run: what it opens, and the wait at `--more--`.
         self.follow(console.0);
 
-        // The presentation, which reads the result, and the layers it packs.
+        // The presentation, which reads the result: the map's, which is still systems, and
+        // then the UI's draw, over the map as this frame placed it. Then the layers are packed.
         self.lend(legacy);
         legacy.run_schedule(ClientFrame);
+        self.take_back(legacy);
+        let layout = legacy.resource::<render::ConsoleLayout>().generation;
+        self.draw(legacy.resource::<MapGrid>().level_origin, layout);
+        self.lend(legacy);
         let layers = legacy
             .run_system_cached_with(render::compose, resend)
             .expect("the layers' resources exist");
@@ -351,7 +363,6 @@ mod tests {
         let mut world = World::new();
         world.init_resource::<MapGrid>();
         world.init_resource::<ScreenTints>();
-        world.init_resource::<render::console::Console>();
         world.init_resource::<render::ConsoleLayout>();
         world.init_resource::<render::atlas::GlyphAtlas>();
         world.init_resource::<render::anim::AnimTable>();
@@ -609,7 +620,7 @@ mod tests {
         world.schedule_scope(ClientFrame, |_, schedule| {
             schedule.add_systems(move |world: &mut World| {
                 assert!(world.contains_resource::<Tracked<Game>>());
-                assert!(world.contains_resource::<Tracked<ScreenStack>>());
+                assert!(world.contains_resource::<Console>());
                 assert!(world.contains_resource::<Tracked<InputMode>>());
                 if std::mem::take(&mut once) {
                     world.resource_mut::<Tracked<Settings>>().font_px = 20;
