@@ -24,7 +24,7 @@ Rust is pinned in `rust-toolchain.toml`; cargo is in `~/.cargo/bin` (in a fresh 
 | WASM check | `cargo check -p ascmearc -p ascmearc-core --target wasm32-unknown-unknown` |
 | Dependency audit | `cargo deny --all-features check` |
 | Screenshot smoke test | `cargo xtask smoke` |
-| Web build | `cargo xtask web` (without the test world; "Releases, web build, logs") |
+| Web build | `cargo xtask web` (without the test world; "Releases, web build, logs"); `--canary` builds the canary's into `target/canary-web/` |
 | Release configuration | `cargo build -p ascmearc -p ascmearc-cli` (the plain build: the test world, the `showcase` feature, is opt-in) |
 | Regenerate the vast level | `cargo xtask gen-vast` (deterministic, never hand-edit; `--check` after touching `xtask/src/vast.rs`) |
 | Check the docs' code paths | `cargo xtask docs-check` |
@@ -207,4 +207,4 @@ Cutting a release (tag `v*` on a green `main`; the `Release` workflow builds eve
 the web build, plain builds and so without the test world), the web build's setup and
 size tuning, GitHub Pages, and the desktop logs and crash reports are in `docs/dev/releases.md`.
 Nothing on the web build's startup path may touch `std::fs`; after changing the web build run
-`cargo xtask web-smoke` and read the screenshot.
+`cargo xtask web-smoke` and read the screenshot (`--canary` for the canary's).

@@ -9,7 +9,8 @@ license.workspace = true
 authors.workspace = true
 repository.workspace = true
 
-# Desktop only for now: the page's start is not written (docs/dev/client.md, "The canary").
+# The desktop's binary, and built for wasm32 the game's page (`src/page.rs`; `cargo xtask web
+# --canary`): the engine's `host` feature is each target's own host.
 [dependencies]
 # The client alone: no default features, so none of Bevy is built (`cargo tree -p
 # ascmearc-canary` names no bevy crate).
@@ -26,6 +27,9 @@ clap.workspace = true
 # builds").
 default = []
 showcase = ["ascmearc/showcase"]
+# The cut-down font, as the main binary's: `cargo xtask web --canary` turns it on
+# (docs/dev/rendering.md, "The font").
+font-subset = ["ascmearc/font-subset"]
 
 [lints]
 workspace = true

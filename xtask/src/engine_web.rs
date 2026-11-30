@@ -5,8 +5,10 @@
 //! Bevy until the switch; this is built as that is (the `web` profile, `wasm-bindgen`,
 //! `wasm-opt`), so its size is what the host costs a page.
 
-use crate::{bindgen, optimize_wasm, require_wasm_bindgen, target_dir, wasm_check, workspace_root};
-use std::path::Path;
+use crate::{
+    bindgen, file_size, optimize_wasm, require_wasm_bindgen, sizes, target_dir, wasm_check,
+    workspace_root,
+};
 use std::process::Command;
 
 /// The example, and the name of its files in the site.
@@ -40,32 +42,14 @@ pub fn build() -> Result<(), String> {
     ));
     bindgen(&built, &out, EXAMPLE)?;
     let wasm = out.join(format!("{EXAMPLE}_bg.wasm"));
-    let raw = size(&wasm);
+    let raw = file_size(&wasm);
     optimize_wasm(&wasm)?;
     wasm_check::check(&wasm)?;
     let page = root.join(format!("crates/ascmearc-engine/examples/{EXAMPLE}.html"));
     std::fs::copy(&page, out.join("index.html"))
         .map_err(|e| format!("cannot copy {}: {e}", page.display()))?;
-    println!(
-        "engine-web ok: {}\n{EXAMPLE}_bg.wasm: {raw} bytes, {} after wasm-opt, {} gzipped",
-        out.display(),
-        size(&wasm),
-        gzipped(&wasm).map_or("?".into(), |bytes| bytes.to_string()),
-    );
+    println!("engine-web ok: {}\n{}", out.display(), sizes(&wasm, raw));
     Ok(())
-}
-
-fn size(file: &Path) -> u64 {
-    std::fs::metadata(file).map_or(0, |m| m.len())
-}
-
-/// The file's size through `gzip -9`, if there is a `gzip`.
-fn gzipped(file: &Path) -> Option<usize> {
-    let output = Command::new("gzip").args(["-9", "-c"]).arg(file).output();
-    output
-        .ok()
-        .filter(|o| o.status.success())
-        .map(|o| o.stdout.len())
 }
 
 /// Loads `target/engine-web` in headless Chromium (WebGPU) and checks what the host does
@@ -78,7 +62,7 @@ pub fn smoke(chrome: Option<&String>) -> Result<(), String> {
             site.display()
         ));
     }
-    let out = crate::drive_chromium("engine-web-smoke", chrome, &site, None)?;
+    let out = crate::drive_chromium("engine-web-smoke", "engine-web-smoke", chrome, &site, None)?;
     println!("engine-web-smoke ok: look at {}", out.display());
     Ok(())
 }

@@ -3,9 +3,12 @@
 //! Commands:
 //! - `docs-check`: every code path CLAUDE.md, `spec/`, and `docs/dev/` name exists (`docs_check.rs`).
 //! - `smoke`: run the game with `--capture` and check that something was rendered.
-//! - `web`: build the WebGPU site into `target/web` (needs `wasm-bindgen-cli`, see CLAUDE.md).
-//! - `web-smoke [--lang CODE] [CHROME]`: load `target/web` in headless Chromium, start a run
-//!   (shown in language CODE), play, reload and resume it, screenshot it (`xtask/web-smoke.mjs`).
+//! - `web [--canary]`: build the WebGPU site into `target/web` (needs `wasm-bindgen-cli`, see
+//!   CLAUDE.md); with `--canary`, the canary's (the client on the engine's web host, no Bevy;
+//!   #2227) into `target/canary-web`.
+//! - `web-smoke [--canary] [--lang CODE] [CHROME]`: load `target/web` (or `target/canary-web`)
+//!   in headless Chromium, start a run (shown in language CODE), play, reload and resume it,
+//!   screenshot it (`xtask/web-smoke.mjs`).
 //! - `engine-web`, `engine-web-smoke [CHROME]`: build the engine's web host with a stand-in
 //!   client into `target/engine-web`, and check it in headless Chromium (`engine_web.rs`; #2227).
 //! - `gen-vast [--check]`: regenerate `assets/campaigns/showcase/levels/vast.toml` (`--check` fails if it is stale).
@@ -26,7 +29,7 @@
 //!   rest (`bench.rs`); rows named by label run alone.
 //!
 //! `target/` above is Cargo's target directory, wherever it is ([`target_dir`]): build output
-//! is looked for there and xtask's own output (`xtask/`, `web/`, `engine-web/`) goes there too.
+//! is looked for there and xtask's own output (`xtask/`, `web/`, `canary-web/`, `engine-web/`) goes there too.
 
 // Linked only to pin dependency features (crates/workspace-hack, #1572); named here so the
 // `unused_dependencies` lint knows it is meant.
@@ -53,7 +56,7 @@ fn main() -> ExitCode {
     let result = match args.first().map(String::as_str) {
         Some("docs-check") => docs_check::run(),
         Some("smoke") => smoke(),
-        Some("web") => web(),
+        Some("web") => web(&args[1..]),
         Some("web-smoke") => web_smoke(&args[1..]),
         Some("engine-web") => engine_web::build(),
         Some("engine-web-smoke") => engine_web::smoke(args.get(1)),
@@ -67,7 +70,7 @@ fn main() -> ExitCode {
         Some("bench-frames") => bench::frames(args.get(1).map_or("2560x1440", String::as_str)),
         _ => {
             eprintln!(
-                "usage: cargo xtask <docs-check | smoke | web | web-smoke [--lang CODE] [CHROME] | engine-web | engine-web-smoke [CHROME] | gen-vast [--check] | licenses [--check] | golden [--update | --local] | parity [--canary] [NAME...] | lang [--check] [--strict CODE] [--stamp CODE [--restamp]] [--forms fi [WORD...]] [--suggest fi <KOTUS_XML> [WORD...]] | wiki [--build | --check-links] | bench-turns [ROW...] | bench-frames [WxH]>"
+                "usage: cargo xtask <docs-check | smoke | web [--canary] | web-smoke [--canary] [--lang CODE] [CHROME] | engine-web | engine-web-smoke [CHROME] | gen-vast [--check] | licenses [--check] | golden [--update | --local] | parity [--canary] [NAME...] | lang [--check] [--strict CODE] [--stamp CODE [--restamp]] [--forms fi [WORD...]] [--suggest fi <KOTUS_XML> [WORD...]] | wiki [--build | --check-links] | bench-turns [ROW...] | bench-frames [WxH]>"
             );
             return ExitCode::from(2);
         }
@@ -283,8 +286,58 @@ pub(crate) fn bindgen(wasm: &Path, out: &Path, name: &str) -> Result<(), String>
     Ok(())
 }
 
-/// Builds the browser version into `target/web` (serve that directory over HTTP).
-fn web() -> Result<(), String> {
+/// Which build of the game a site is made of.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Site {
+    /// The game's web build (`ascmearc`, the Bevy host): `target/web`.
+    Game,
+    /// The canary's (`ascmearc-canary`, the engine's web host; #2227): `target/canary-web`.
+    Canary,
+}
+
+impl Site {
+    /// `--canary` first among a command's arguments, and the rest.
+    fn parse(args: &[String]) -> (Self, &[String]) {
+        match args {
+            [flag, rest @ ..] if flag == "--canary" => (Site::Canary, rest),
+            rest => (Site::Game, rest),
+        }
+    }
+
+    /// The package whose binary is the page's module.
+    fn package(self) -> &'static str {
+        match self {
+            Site::Game => "ascmearc",
+            Site::Canary => "ascmearc-canary",
+        }
+    }
+
+    /// The site's directory under Cargo's target directory.
+    fn dir(self) -> &'static str {
+        match self {
+            Site::Game => "web",
+            Site::Canary => "canary-web",
+        }
+    }
+
+    /// The command that builds it, and the name of its smoke test's files in `target/xtask`.
+    fn names(self) -> (&'static str, &'static str) {
+        match self {
+            Site::Game => ("cargo xtask web", "web-smoke"),
+            Site::Canary => ("cargo xtask web --canary", "canary-web-smoke"),
+        }
+    }
+}
+
+/// The module's name in every site (`ascmearc.js`, `ascmearc_bg.wasm`): the page
+/// (`web/index.html`) is the same for both builds, and imports it by that name.
+const MODULE: &str = "ascmearc";
+
+/// Builds the browser version into `target/web`, or the canary's into `target/canary-web`
+/// (serve that directory over HTTP), and prints the module's size: as wasm-bindgen leaves it,
+/// after `wasm-opt`, and gzipped.
+fn web(args: &[String]) -> Result<(), String> {
+    let (site, _) = Site::parse(args);
     let root = workspace_root();
     require_wasm_bindgen()?;
 
@@ -301,7 +354,7 @@ fn web() -> Result<(), String> {
             "--features",
             "font-subset",
             "--package",
-            "ascmearc",
+            site.package(),
             "--target",
             "wasm32-unknown-unknown",
         ])
@@ -312,14 +365,19 @@ fn web() -> Result<(), String> {
     }
 
     let target = target_dir()?;
-    let out = target.join("web");
+    let out = target.join(site.dir());
     let _ = std::fs::remove_dir_all(&out);
     std::fs::create_dir_all(&out).map_err(|e| format!("cannot create {}: {e}", out.display()))?;
-    let wasm = target.join("wasm32-unknown-unknown/web/ascmearc.wasm");
-    bindgen(&wasm, &out, "ascmearc")?;
-    optimize_wasm(&out.join("ascmearc_bg.wasm"))?;
-    wasm_check::check(&out.join("ascmearc_bg.wasm"))?;
-    no_test_world(&out.join("ascmearc_bg.wasm"))?;
+    let built = target.join(format!(
+        "wasm32-unknown-unknown/web/{}.wasm",
+        site.package()
+    ));
+    bindgen(&built, &out, MODULE)?;
+    let wasm = out.join(format!("{MODULE}_bg.wasm"));
+    let raw = file_size(&wasm);
+    optimize_wasm(&wasm)?;
+    wasm_check::check(&wasm)?;
+    no_test_world(&wasm)?;
     // Stamp the workspace version into the page (like `release/Info.plist.in`).
     let page = std::fs::read_to_string(root.join("web/index.html"))
         .map_err(|e| format!("cannot read web/index.html: {e}"))?;
@@ -331,11 +389,29 @@ fn web() -> Result<(), String> {
     std::fs::copy(root.join(licenses::FILE), out.join(licenses::FILE))
         .map_err(|e| format!("cannot copy {}: {e}", licenses::FILE))?;
     println!(
-        "web ok: {}\nserve it with: python3 -m http.server --directory {} 8080",
+        "web ok: {}\n{}\nserve it with: python3 -m http.server --directory {} 8080",
         out.display(),
+        sizes(&wasm, raw),
         out.display()
     );
     Ok(())
+}
+
+pub(crate) fn file_size(file: &Path) -> u64 {
+    std::fs::metadata(file).map_or(0, |m| m.len())
+}
+
+/// A module's sizes in a line: as built (`raw`, measured before `wasm-opt`), as it is now,
+/// and through `gzip -9`, if there is a `gzip`.
+pub(crate) fn sizes(wasm: &Path, raw: u64) -> String {
+    let gzip = Command::new("gzip").args(["-9", "-c"]).arg(wasm).output();
+    let gzipped = (gzip.ok().filter(|o| o.status.success()))
+        .map_or("?".into(), |o| o.stdout.len().to_string());
+    format!(
+        "{}: {raw} bytes, {} after wasm-opt, {gzipped} gzipped",
+        wasm.file_name().unwrap_or_default().to_string_lossy(),
+        file_size(wasm),
+    )
 }
 
 /// Fails when a release artifact embeds the test world: its `campaign.toml`'s path is a key of
@@ -397,32 +473,33 @@ pub(crate) fn optimize_wasm(wasm: &Path) -> Result<(), String> {
     }
 }
 
-/// Loads `target/web` in headless Chromium (WebGPU), starts a run and screenshots it; with
-/// `--lang CODE` the settings show the game in that language first.
+/// Loads `target/web` (with `--canary` first, `target/canary-web`) in headless Chromium
+/// (WebGPU), starts a run and screenshots it; with `--lang CODE` the settings show the game in
+/// that language first.
 fn web_smoke(args: &[String]) -> Result<(), String> {
+    let (site, args) = Site::parse(args);
     let (lang, args) = match args {
         [flag, code, rest @ ..] if flag == "--lang" => (Some(code.clone()), rest),
         [flag] if flag == "--lang" => return Err("--lang needs a language code (`fi`)".into()),
         rest => (None, rest),
     };
-    let target = target_dir()?;
-    let web = target.join("web");
-    if !web.join("ascmearc_bg.wasm").exists() {
-        return Err(format!(
-            "{} is missing; run `cargo xtask web` first",
-            web.display()
-        ));
+    let (build, name) = site.names();
+    let web = target_dir()?.join(site.dir());
+    if !web.join(format!("{MODULE}_bg.wasm")).exists() {
+        return Err(format!("{} is missing; run `{build}` first", web.display()));
     }
-    // The script serves `web` itself, as in CI's `web-smoke` job: the same one command.
-    let out = drive_chromium("web-smoke", args.first(), &web, lang.as_deref())?;
-    println!("web-smoke ok: look at {}", out.display());
+    // The script serves the site itself, as in CI's `web-smoke` job: the same one command.
+    let out = drive_chromium("web-smoke", name, args.first(), &web, lang.as_deref())?;
+    println!("{name} ok: look at {}", out.display());
     Ok(())
 }
 
-/// Runs `xtask/<name>.mjs` (a page driven in headless Chromium, `xtask/web-driver.mjs`) on the
-/// site in `site`, with the Chromium binary named by `chrome` or else by `CHROME`. The script
-/// writes the screenshot returned, `target/xtask/<name>.png`, and the console's log beside it.
+/// Runs `xtask/<script>.mjs` (a page driven in headless Chromium, `xtask/web-driver.mjs`) on
+/// the site in `site`, with the Chromium binary named by `chrome` or else by `CHROME`. The
+/// script writes the screenshot returned, `target/xtask/<name>.png`, and the console's log
+/// beside it.
 pub(crate) fn drive_chromium(
+    script: &str,
     name: &str,
     chrome: Option<&String>,
     site: &Path,
@@ -441,7 +518,7 @@ pub(crate) fn drive_chromium(
     let _ = std::fs::remove_dir_all(&profile);
     let result = Command::new("node")
         .current_dir(workspace_root())
-        .arg(format!("xtask/{name}.mjs"))
+        .arg(format!("xtask/{script}.mjs"))
         .arg(&chrome)
         .arg(site)
         .arg(&out)

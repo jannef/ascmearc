@@ -576,8 +576,9 @@ the machine: no test, script, or agent runs it.
 
 The same `host` feature built for wasm32 is the host of a page
 (`crates/ascmearc-engine/src/host/web.rs`): `host::run_web(app, canvas_id)` runs the same `App`
-on a `<canvas>` of the page with WebGPU. Nothing runs on it yet but an example; the game's web
-build is the Bevy one until the switch (`cargo xtask web`), and compiles none of this.
+on a `<canvas>` of the page with WebGPU. The canary's web build runs the client on it
+(`cargo xtask web --canary`: "The crates and the canary"); the web build that is published is
+the Bevy one until the switch (`cargo xtask web`), and compiles none of this.
 
 - **It is winit's web backend**, not event listeners of our own. winit is already in the web
   build (Bevy's), so nothing is added to the tree, and it names the browser's keys as it names
@@ -667,7 +668,8 @@ no error in the console. CI's `web-smoke` job runs it on pushes to `main`, non-b
   `Client::new`). The binary installs its host's log between the last two, since the client's
   start logs.
 - **`crates/ascmearc-canary`** (package and binary `ascmearc-canary`,
-  `crates/ascmearc-canary/src/main.rs`) is the client on the engine's host: it depends on
+  `crates/ascmearc-canary/src/main.rs`, the desktop's start in
+  `crates/ascmearc-canary/src/desktop.rs`) is the client on the engine's host: it depends on
   the library with `default-features = false` and on `ascmearc-engine` with `host`, and so
   builds no Bevy: `cargo tree -p ascmearc-canary` names no `bevy` crate. It is a package, not
   a feature of the game's, so that `cargo install --git https://github.com/jannef/ascmearc
@@ -689,15 +691,45 @@ no error in the console. CI's `web-smoke` job runs it on pushes to `main`, non-b
   (`Window::scale`).
 - **What differs from the Bevy binary**: `--capture` runs unpaced (the engine's headless loop
   waits for no display, so `ASCMEARC_UNPACED` means nothing to it); the frames are not
-  recorded (`record-frames` is the Bevy host's); bloom is the engine's own ("The engine's
-  renderer"); and it has no web build yet.
-- **The web is not built yet.** It needs: a `cdylib`/page start for wasm32 (`host::log::install()`,
-  `prepare`, `host::run_web` with the client boxed and the canvas's id; `file_command`,
-  `create_log_file`, and `run_headless` are the desktop's and must be gated in the canary's
-  `main.rs`); a page and an `xtask` build like `cargo xtask engine-web`'s with the game's
-  `font-subset` feature passed through; and the web smoke test run against it. The client's
-  own web code (browser storage, the page-hide save, the keymap's file picker) is in the
-  library already and builds for wasm32 without Bevy.
+  recorded (`record-frames` is the Bevy host's); and bloom is the engine's own ("The engine's
+  renderer").
+- **On the web** the same binary built for wasm32 is the game's page
+  (`crates/ascmearc-canary/src/page.rs`; wasm-bindgen calls a binary's `main` as the module
+  is initialised, so there is no `cdylib` and no export of our own). Its start is the Bevy web
+  build's: `host::log::install()` (the console, and a panic's message there), `Args::from_env`
+  (no command line: the defaults), `prepare`, `Prepared::start`, and `host::run_web` with the
+  client boxed and the page's canvas (`ascmearc-canvas`), which returns once the loop is set
+  going. The log is installed before `prepare` here, not after it: there is no log file to
+  name first, and a panic of the start should reach the console. A start that fails panics,
+  so the module's `init()` rejects and the page tells the player
+  that the game could not start. `file_command`, `create_log_file`, `run_headless`, and
+  `run_window` are the desktop's (`desktop.rs` is not built for wasm32). Everything else of
+  the web is the client's own and came with the library: the saves and the settings in
+  localStorage (`storage.rs`), the save when the page is hidden ("The client's life"), the
+  reload on Quit, and the keymap's file picker.
+- **`cargo xtask web --canary`** builds it as `cargo xtask web` builds the Bevy one (the same
+  code in `xtask/src/main.rs`, told which package): the `web` profile, no test world, the
+  package's `font-subset` feature (the game's, passed through), wasm-bindgen, `wasm-opt`,
+  the table check and the test-world check, and the very same page (`web/index.html`: the
+  module is `ascmearc.js` in both sites, so the page needs no word of which host it has).
+  The site is `target/canary-web/`. **`cargo xtask web-smoke --canary <chrome>`** plays it
+  with the game's own script, unchanged (`xtask/web-smoke.mjs`: creation, five turns, the
+  save in localStorage, a reload and Quit both resumed; `--lang fi` too), in headless
+  Chromium, and writes `target/xtask/canary-web-smoke.png`. CI's `web-smoke` job builds and
+  plays it on pushes to `main`, last and non-blocking as the rest of that job. Nothing
+  publishes it: Pages and the releases carry the Bevy build until the switch.
+
+**What the page weighs** (`ascmearc_bg.wasm`, 2026-11-30, the same commit, both with the font
+subset):
+
+| | canary | Bevy |
+|---|---|---|
+| As wasm-bindgen leaves it | 19.0 MB | 35.3 MB |
+| After `wasm-opt -Oz` | 18.1 MB | 31.0 MB |
+| ...gzipped (`gzip -9`) | 5.8 MB | 9.6 MB |
+
+The engine's host and renderer alone are 0.7 MB of it ("The engine's web host"); the rest is
+the client, `ascmearc-core`, and the content.
 
 **What it costs to build** (2026-11-30, macOS, an M5 Pro under other builds' load; fresh
 target directories; the method of #2227's step 0):
@@ -884,7 +916,7 @@ and CI green.
    steps borrow it from the field, `presentation::Shared`); the draw reads the map's level
    origin from `Client::map` and is told the layout's number as a value, since the layout is
    not the client's yet; and the bridge is crossed twice a frame, as before.
-6. **The crates** (done for the desktop; "The crates and the canary"). The client is a
+6. **The crates** (done, the web too; "The crates and the canary"). The client is a
    library with no Bevy; `crates/ascmearc` keeps `main.rs`, the host, and the shaders as its
    binary. `frontend/` had already moved into `ascmearc-engine` (pulled forward, so the
    engine could be written beside the client), and `ascmearc-canary` is the client on the
@@ -894,7 +926,8 @@ and CI green.
    `xtask`'s source walks stay as they are) and Cargo builds the library without Bevy for the
    canary all the same; the start moved out of `main.rs` into the library (`startup.rs`),
    so both binaries share it; the engine's window took a scale to tell the client (`--scale`
-   in a window); and the canary's web build is still to do.
+   in a window). The canary's web build followed (`cargo xtask web --canary`), with nothing
+   new in the client or the engine: a page start in the canary and a flag in xtask.
 
 What the later steps must deal with, found while doing the first:
 
@@ -988,9 +1021,10 @@ What the later steps must deal with, found while doing the first:
 - `render/free_glyph.rs`, `render/glow.rs`: the quads' vertices; each layer's payloads cross
   when they changed, again when asked, and again when the atlas was rebuilt, though its cells
   are as large as before (#2237); the glow atlas is made only once there is a cell height.
-- `ascmearc-canary`'s `main.rs`: the window is `--window` in points, or with `--scale` in
+- `ascmearc-canary`'s `desktop.rs`: the window is `--window` in points, or with `--scale` in
   pixels of that scale, which the client is then told. Nothing in `cargo test` runs the
-  binary; `cargo xtask parity --canary` is its check, with no window.
+  binary; `cargo xtask parity --canary` is its check, with no window, and `cargo xtask
+  web-smoke --canary` its page's (wasm32, in a browser).
 - `host.rs`: keys keep their names across the seam, and the engine's host's table gives the
   same key for every name; a press crosses with its text; the surface
   is the capture's or the window's; the camera sleeps until the first `Resized` is sent; a

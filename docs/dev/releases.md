@@ -41,7 +41,15 @@ non-blocking for now (`continue-on-error`, not a required check; never on PRs) a
 screenshot, the browser's log, and the script's output as the artifact `web-smoke`. The same
 job then builds and drives the engine's web host (`cargo xtask engine-web`, then
 `xtask/engine-web-smoke.mjs`; docs/dev/cli.md), whether or not the game's run passed, and
-uploads its files in the same artifact. There is no command line on the web, so `cli.rs` uses the defaults.
+uploads its files in the same artifact; and last the canary's web build (`cargo xtask web --canary`, then
+the same `xtask/web-smoke.mjs` on `target/canary-web`), likewise. There is no command line on the web, so `cli.rs` uses the defaults.
+
+**The canary's web build** (`cargo xtask web --canary`, #2227): the same game with no Bevy, on
+the engine's web host, built by the same code with the same profile, font subset, `wasm-opt`,
+checks, and page into `target/canary-web/` (docs/dev/client.md "The crates and the canary",
+with its sizes: 18.1 MB, 5.8 MB gzipped, against the Bevy build's 31.0 MB and 9.6 MB). `cargo xtask
+web-smoke --canary` plays it. It is not published: Pages and the releases carry the Bevy
+build until the switch.
 
 **GitHub Pages** (https://ascmearc.com/): the `web` job of the `Release` workflow also
 uploads `target/web` plus `LICENSE` as the Pages artifact, and the `pages` job (`environment:
