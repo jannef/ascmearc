@@ -29,6 +29,7 @@
 use super::glyphs;
 use crate::client::watch::{Seen, Tracked};
 use crate::game::Game;
+use crate::render::color::LinearRgba;
 use crate::render::free_glyph::{FreeGlyph, FreeGlyphs};
 use crate::render::grid::MapGrid;
 use crate::render::lighting::{SpellLight, SpellLights, TERRAIN_FLOOR, VisualLight};
@@ -45,7 +46,7 @@ use ascmearc_core::color::Rgb;
 use ascmearc_core::content::{Content, EffectDef, FILL_GLYPH, ParticleTrigger};
 use ascmearc_core::perception::CellView;
 use ascmearc_core::{Event, Pos, SpellShape};
-use bevy::prelude::*;
+use glam::{Vec2, Vec3};
 
 /// The pause between two effects of one turn, in seconds.
 const GAP: f32 = 0.08;

@@ -3,7 +3,7 @@
 //! Capture mode has no window: the camera renders into an image, so the result does not depend on
 //! the display, the window manager, or whether the screen is locked — locally or in CI.
 
-use super::Presented;
+use super::{CommandLine, Presented};
 use crate::cli::Args;
 use bevy::prelude::*;
 use bevy::render::render_resource::{TextureFormat, TextureUsages};
@@ -23,7 +23,12 @@ impl Plugin for CapturePlugin {
     }
 }
 
-fn create_target(mut commands: Commands, args: Res<Args>, mut images: ResMut<Assets<Image>>) {
+fn create_target(
+    mut commands: Commands,
+    args: Res<CommandLine>,
+    mut images: ResMut<Assets<Image>>,
+) {
+    let args = &args.0;
     if args.capture.is_none() {
         return;
     }

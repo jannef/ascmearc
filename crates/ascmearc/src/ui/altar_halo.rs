@@ -11,11 +11,12 @@ use super::spell_glow::ink;
 use crate::client::watch::{Seen, Tracked};
 use crate::game::Game;
 use crate::render::atlas::{Font, GlyphAtlas};
+use crate::render::color::LinearRgba;
 use crate::render::glow::{GlowInstance, Glows};
 use crate::render::grid::MapGrid;
 use crate::render::lighting::VisualLight;
 use ascmearc_core::Pos;
-use bevy::prelude::*;
+use glam::{Vec2, Vec4};
 
 /// How strong an altar's halo is, against a spell glow's 1: a quiet sign, not a beacon.
 pub(super) const ALTAR_HALO: f32 = 0.7;
@@ -64,13 +65,14 @@ pub(super) fn emit(
 fn tint(rgb: [u16; 3]) -> Vec4 {
     let top = f32::from(rgb.into_iter().max().unwrap_or(0).max(1));
     let [r, g, b] = rgb.map(|c| f32::from(c) / top);
-    let linear = Color::srgb(r, g, b).to_linear();
+    let linear = LinearRgba::from_srgb(r, g, b);
     Vec4::new(linear.red, linear.green, linear.blue, ALTAR_HALO)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use glam::Vec3;
 
     // An altar's halo keeps its light's hue at full brightness, whatever the light's strength.
     #[test]

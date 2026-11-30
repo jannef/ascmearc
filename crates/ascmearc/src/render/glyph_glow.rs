@@ -15,7 +15,7 @@
 //! ([`GlyphGlow`]: which glyph is in which slot); the texture is the host's (`host/glow.rs`).
 
 use crate::frontend;
-use bevy::prelude::*;
+use glam::{UVec2, Vec2};
 
 /// Texels per screen pixel of a slot.
 pub const SUPERSAMPLE: u32 = 2;

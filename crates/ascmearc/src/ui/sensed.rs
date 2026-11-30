@@ -8,11 +8,12 @@
 use super::RARE;
 use crate::client::watch::Tracked;
 use crate::game::Game;
+use crate::render::color::LinearRgba;
 use crate::render::free_glyph::{FreeGlyph, FreeGlyphs};
 use crate::render::grid::MapGrid;
 use crate::settings::{Role, Settings};
 use ascmearc_core::color::Rgb;
-use bevy::prelude::*;
+use glam::Vec2;
 
 /// The mark of objects sensed (`*`), as an unknown object is drawn.
 pub const MARK: char = '*';
@@ -43,9 +44,7 @@ pub(super) fn emit(
         free.push(FreeGlyph {
             pos: grid.to_screen(at),
             ch,
-            color: Color::srgb_u8(color.r, color.g, color.b)
-                .to_linear()
-                .with_alpha(ALPHA),
+            color: LinearRgba::from_srgb_u8(color.r, color.g, color.b).with_alpha(ALPHA),
             scale: 1.0,
             slant: 0.0,
             turn: 0.0,

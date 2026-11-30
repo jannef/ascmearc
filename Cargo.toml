@@ -70,6 +70,9 @@ clap = { version = "4.6", features = ["derive"] }
 # flate2 (#1572).
 flate2 = "1.1"
 fontdue = "0.9"
+# The client's vectors. Exactly the glam Bevy 0.20 has (`bevy_math`), so every tree has one copy;
+# no feature of its own beyond `std`.
+glam = "0.33"
 image = { version = "0.25", default-features = false, features = ["png"] }
 insta = "1.49"
 proptest = "1.12"

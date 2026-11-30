@@ -41,8 +41,8 @@ use crate::frontend::input::key_codes;
 use crate::frontend::{ButtonState, Frame, InputEvent, Key, KeyCode, KeyInput};
 use bevy::input::keyboard as bevy_keys;
 use bevy::prelude::{
-    App, AppExit, Camera, IntoScheduleConfigs, Local, MessageReader, Mut, Plugin, Query, Res,
-    ResMut, Resource, Single, Time, Update, With, World,
+    App, AppExit, Camera, IntoScheduleConfigs, Local, MessageReader, Plugin, Query, Res, ResMut,
+    Resource, Single, Time, Update, With, World,
 };
 use bevy::window::{PrimaryWindow, Window, WindowCloseRequested};
 use interrupt::Interrupt;
@@ -50,6 +50,10 @@ use interrupt::Interrupt;
 /// The client, held by its host.
 #[derive(Resource)]
 pub struct Hosted(pub Client);
+
+/// The command line, for the host's own systems (the capture's size and scale).
+#[derive(Resource)]
+pub struct CommandLine(pub Args);
 
 /// The input since the last frame, in order.
 #[derive(Resource, Default)]
@@ -62,8 +66,8 @@ pub struct Presented(pub Frame);
 pub struct HostPlugin;
 
 impl Plugin for HostPlugin {
-    /// Added after the client's own plugins and after the client was started on the state
-    /// they set up (`main.rs`, which gives it as [`Hosted`]).
+    /// Added after the client was started (`main.rs`, which gives it as [`Hosted`], with the
+    /// [`CommandLine`]).
     fn build(&self, app: &mut App) {
         let interrupt = Interrupt::default();
         #[cfg(not(target_arch = "wasm32"))]
@@ -97,12 +101,12 @@ fn collect(
     mut closes: MessageReader<WindowCloseRequested>,
     mut interrupt: ResMut<Interrupt>,
     window: Option<Single<&Window, With<PrimaryWindow>>>,
-    args: Res<Args>,
+    args: Res<CommandLine>,
     mut told: Local<Option<InputEvent>>,
     mut pending: ResMut<Pending>,
     mut cameras: Query<&mut Camera>,
 ) {
-    let surface = surface(&args, window.as_deref().copied());
+    let surface = surface(&args.0, window.as_deref().copied());
     if surface.is_some() && *told != surface {
         if told.is_none() {
             cameras.iter_mut().for_each(|mut c| c.is_active = true);
@@ -150,8 +154,7 @@ fn drive(
     input.clear();
     input.append(&mut world.resource_mut::<Pending>().0);
     let dt = world.resource::<Time>().delta_secs();
-    let frame =
-        world.resource_scope(|world, mut client: Mut<Hosted>| client.0.frame(world, &input, dt));
+    let frame = world.resource_mut::<Hosted>().0.frame(&input, dt);
     #[cfg(feature = "record-frames")]
     recorder.record(&frame);
     if frame.quit {
@@ -298,7 +301,7 @@ mod tests {
         world.init_resource::<Pending>();
         world.init_resource::<Interrupt>();
         // No window yet (and no capture): there is no size to tell.
-        world.insert_resource(Args::parse_from(["ascmearc"]));
+        world.insert_resource(CommandLine(Args::parse_from(["ascmearc"])));
         let asleep = Camera {
             is_active: false,
             ..Camera::default()
@@ -336,7 +339,7 @@ mod tests {
         world.init_resource::<Messages<WindowCloseRequested>>();
         world.init_resource::<Pending>();
         world.init_resource::<Interrupt>();
-        world.insert_resource(Args::parse_from(["ascmearc"]));
+        world.insert_resource(CommandLine(Args::parse_from(["ascmearc"])));
         world.run_system_cached(collect).unwrap();
         assert!(world.resource::<Pending>().0.is_empty());
 

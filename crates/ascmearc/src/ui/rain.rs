@@ -26,7 +26,7 @@ use ascmearc_core::Pos;
 use ascmearc_core::color::Rgb;
 use ascmearc_core::content::{GlyphAnim, ParticleEmitter, TerrainDef, WeatherDef};
 use ascmearc_core::perception::{CellView, PerceptionView};
-use bevy::prelude::*;
+use glam::{IVec2, UVec2, Vec2};
 
 /// Most rain particles in a frame, whatever the size of the view.
 const MAX_PARTICLES: usize = 3000;

@@ -21,6 +21,7 @@ use crate::client::watch::{Seen, Tracked};
 use crate::frontend;
 use crate::game::Game;
 use crate::input::InputMode;
+use crate::render::Rect;
 use crate::render::anim::AnimTable;
 use crate::render::atlas::{Font, GlyphAtlas};
 use crate::render::console::Console;
@@ -32,14 +33,12 @@ use crate::render::lighting::{self, SpellLights, Transients, VisualLight};
 use crate::render::particles::Particle;
 use crate::render::post::{self, ScreenTints};
 use crate::render::shadows::{self, Shadows};
-use crate::render::{ConsoleLayout, Effects, VisualTime};
+use crate::render::{ConsoleLayout, Effects, Rendering, VisualTime};
 use crate::settings::Settings;
-use bevy::prelude::{Rect, World};
 
 /// What the map's presentation reads of the rest of the client's rendering: the UI console
-/// (for its size; the client's field), and what the layout and the consoles' packing still
-/// keep in the legacy world: where the console sits, the atlas and its font, the animation
-/// table, the visual clock, and the effect switches.
+/// (for its size), and what the rendering keeps (`render::Rendering`): where the console sits,
+/// the atlas and its font, the animation table, the visual clock, and the effect switches.
 #[derive(Clone, Copy)]
 pub(crate) struct Shared<'a> {
     pub console: &'a Console,
@@ -52,15 +51,15 @@ pub(crate) struct Shared<'a> {
 }
 
 impl<'a> Shared<'a> {
-    pub(crate) fn of(legacy: &'a World, console: &'a Console) -> Self {
+    pub(crate) fn of(rendering: &'a Rendering, console: &'a Console) -> Self {
         Self {
             console,
-            layout: legacy.resource(),
-            atlas: legacy.resource(),
-            anims: legacy.resource(),
-            font: legacy.resource(),
-            visual: legacy.resource(),
-            effects: legacy.resource(),
+            layout: &rendering.layout,
+            atlas: &rendering.atlas,
+            anims: &rendering.anims,
+            font: &rendering.font,
+            visual: &rendering.visual,
+            effects: &rendering.effects,
         }
     }
 }
@@ -68,8 +67,7 @@ impl<'a> Shared<'a> {
 /// The map as it is shown: its layers, and what moves over it. A field of the client.
 #[derive(Default)]
 pub(crate) struct MapPresentation {
-    /// The map grid and where it sits on screen. Lent to the legacy world while the UI's draw
-    /// and the consoles' packing run (`client/bridge.rs`).
+    /// The map grid and where it sits on screen.
     pub grid: MapGrid,
     /// The camera, and the creatures sliding between cells.
     motion: Motion,

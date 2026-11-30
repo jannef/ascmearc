@@ -1,12 +1,11 @@
 //! The CPU-side console: a grid of glyph cells that UI and map drawing write into. The frame
-//! carries it to the host, packed for its textures, when it changes (`render::compose`).
+//! carries it to the host, packed for its textures, when it changes (`Rendering::compose`).
 //!
 //! A console is a layer: cells nothing was drawn into are transparent, so the layers below show
 //! through. Each cell can also carry in-cell animation data and effects (glow, heat haze, the
 //! depth blur) for the grid shader.
 
 use ascmearc_core::color::Rgb;
-use bevy::prelude::*;
 
 /// One console cell.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -82,7 +81,7 @@ pub enum OverflowKind {
 }
 
 /// A grid of cells; `None` cells are transparent.
-#[derive(Resource, Debug, Default)]
+#[derive(Debug, Default)]
 pub struct Console {
     cols: u32,
     rows: u32,
@@ -95,7 +94,7 @@ pub struct Console {
     panels: Vec<(i32, i32, i32, i32)>,
     /// What did not fit since the last clear.
     overflows: Vec<Overflow>,
-    /// Set when cells change; cleared when the frame takes them (`render::compose`).
+    /// Set when cells change; cleared when the frame takes them (`Rendering::compose`).
     pub dirty: bool,
 }
 

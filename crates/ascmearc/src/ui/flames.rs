@@ -8,6 +8,7 @@
 use super::spells::burst_cell;
 use crate::client::watch::Tracked;
 use crate::game::Game;
+use crate::render::color::LinearRgba;
 use crate::render::free_glyph::{FreeGlyph, FreeGlyphs};
 use crate::render::grid::MapGrid;
 use crate::render::particles;
@@ -18,7 +19,7 @@ use crate::settings::{Role, Settings};
 use ascmearc_core::Pos;
 use ascmearc_core::color::Rgb;
 use ascmearc_core::perception::CellView;
-use bevy::prelude::*;
+use glam::{IVec2, UVec2, Vec2};
 
 /// Seed bit that keeps the flames' randomness apart from other sources'.
 const FLAME_KEY: u64 = 1 << 59;

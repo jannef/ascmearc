@@ -18,8 +18,8 @@ host (Bevy today, the engine later)          client (the game: screens, input, s
 
 - **The client** (`crates/ascmearc/src/client.rs`) is the game as a host sees it: `Client::new`
   starts it, and then one call a frame, `Client::frame(input, dt) -> Frame`. Those two are its
-  whole life ("The client's life", below). It ends as plain Rust state (the run, the screen
-  stack, the settings, the input mode, the saves) with no Bevy in it.
+  whole life ("The client's life", below). It is plain Rust state (the run, the screen
+  stack, the settings, the input mode, the saves) with no Bevy in it ("Inside the client").
 - **The seam** (`crates/ascmearc-engine/src/frontend/`, the module `ascmearc_engine::frontend`,
   which the client crate re-exports as `crate::frontend`) is the two types that cross:
   `frontend::InputEvent` (what happened at the window) and `frontend::Frame` (what to show and
@@ -63,7 +63,7 @@ when something reads it.
 - **`Resized` is how the client learns the surface**: its size in framebuffer pixels and the
   display's scale factor, sent with the first frame's input and again whenever either changes.
   The client keeps the last one (`Client::surface`) and lays the console out by it
-  (`render::layout`, the first step of `Client::frame`). Until the first one nothing is laid
+  (`Rendering::layout`, the first step of `Client::frame`). Until the first one nothing is laid
   out, and no atlas exists: the font is rasterized for the scale, so the atlas is built by the
   first layout, not at startup. The Bevy host reads its own window each frame and sends the
   event when the size it last sent differs (`host.rs::surface`; in `--capture` mode the size
@@ -77,8 +77,8 @@ when something reads it.
 - **`SurfaceLost` asks for everything again.** A host that lost what the frames gave it (a lost
   WebGL or WebGPU context, a lost device, a surface made anew with new textures) sends it, and
   the next frame carries every "only when it changed" payload, changed or not: `Client::frame`
-  hands a `resend` flag to the steps that pack them (`render::layout` rasterizes the atlas
-  again, since the client keeps no copy; `render::compose`, `glow::compose`, and
+  hands a `resend` flag to the steps that pack them (`Rendering::layout` rasterizes the atlas
+  again, since the client keeps no copy; `Rendering::compose`, `glow::compose`, and
   `free_glyph::compose` send what they hold). The Bevy host never sends it (Bevy does not tell
   an app of a lost device); the engine's host does ("The engine's host").
 - **`CloseRequested` is the host asking to end**, and the host ends nothing by itself: the
@@ -135,7 +135,7 @@ only when the glyphs or glows differ.
 
 **What changes rarely crosses only when it changed** (`frontend/layers.rs`): those fields are
 `Option`s, and `None` means "as it was". The client knows what changed (a console's `dirty`
-flag, the light's, a newly built atlas, the animation table's change tick), so nothing is
+flag, the light's, a newly built atlas, the animation table's revision), so nothing is
 compared or copied to find out. The host therefore keeps what it was last given, and must take
 what every frame carries, in order, even a frame it does not draw. The bytes are moved, never
 copied: the client packs them into the frame, and the host takes them out of it into its
@@ -172,19 +172,19 @@ the capture).
 **`Client::new(args, start)`** starts it with what `main.rs` loaded before there was a client
 (`client::Start`: the content, the settings and the keys with their store, and the run of a
 command line that skips the menu; a failure there ends the process with a message and no
-window), in this order: the font, the effect switches, and the visual clock (`render::start`); the screens the command line asks for (`Client::start`: the main menu,
+window), in this order: the font, the effect switches, and the visual clock (`Rendering::new`); the screens the command line asks for (`Client::start`: the main menu,
 `--screen`), then `--fire`, `--look`, and `--keys` (the keys wait as the first
 frame's presses); then the warnings found before there was a log are logged
 (`logging::log_early_warnings`).
 
 **`Client::frame(input, dt)`**, in this order:
 
-1. the input is taken (keys, the surface, `SurfaceLost`, `CloseRequested`) and visual time
-   advances;
-2. the frame begins: the layers that are pushed anew every frame (the free glyphs, the
-   glows) are emptied (`MapPresentation::begin`), the effect switches (`render::begin_frame`) are made what the settings
-   ask for now (`--reduced-effects` forces them off), and the client's queues are emptied;
-3. `render::layout`, once the surface is known;
+1. the input is taken (keys, the surface, `SurfaceLost`, `CloseRequested`);
+2. the frame begins: visual time advances and the effect switches are made what the settings
+   ask for now (`Rendering::begin_frame`; `--reduced-effects` forces them off), the layers
+   that are pushed anew every frame (the free glyphs, the glows) are emptied
+   (`MapPresentation::begin`), and the client's queues are emptied;
+3. `Rendering::layout`, once the surface is known;
 4. the input (`Client::input`, `crates/ascmearc/src/client/steps.rs`): a keymap the browser's
    file picker delivered is taken (`controls_screen::receive_keymap`), the keys are routed to
    the screens or to play (`input::route_keys`), and a menu's choice is applied
@@ -203,7 +203,7 @@ frame's presses); then the warnings found before there was a log are logged
    `crates/ascmearc/src/ui/presentation.rs`: a run is shown on the map grid, lit, and its
    glows and free glyphs pushed), then the UI's draw (`Client::draw`: `ui::draw` writes the UI
    console); and the layers are packed (the light, `glow::compose`, `free_glyph::compose`,
-   `render::compose`);
+   `Rendering::compose`);
 7. the frame ends: if it is the last one (the player quit, or `CloseRequested`), the run is
    saved unless the quit command saved it (`Saving::on_quit`; on the web the page is then
    reloaded, since a page whose host ended would stand frozen), and a change in the settings
@@ -246,56 +246,69 @@ run's log file, which the client names (`crates/ascmearc/src/logging.rs`:
 host has the same for its binary to call, with the file the client made
 (`crates/ascmearc-engine/src/host/log.rs`: `host::log::install`).
 
-## In transition
+## Inside the client
 
-`Client::new` and `Client::frame` take one more parameter today: `legacy: &mut World`, the Bevy
-world that still holds the part of the client's state that has not moved, as resources (which
-the client's plugin puts there: `main.rs` adds it, starts the client, and adds the host's
-plugin last). Its systems are two, which `Client::frame` calls itself, as the methods they will
-become (Bevy's `run_system_cached`, which keeps their `Local`s between frames); the schedule
-that held the rest, `ClientFrame`, went when steps 5c and 5d emptied it. No client system is
-added to Bevy's `Update` or anywhere else: a new step is a method or a plain function over the
-client's state. The two:
-`render::layout` before the input, with the surface as its input; and after the presentation
-`render::compose`, which packs the consoles, the atlas, and the animation table. (The light,
-the glow layer, and the free glyphs are packed by plain calls since step 5c:
-`MapPresentation::pack_light`, `pack_glow`, `pack_glyphs`.)
+**The client is plain Rust state and plain calls, and names nothing of Bevy** (step 5, done).
+`Client::new(args, start)` and `Client::frame(input, dt)` take no world; no client type is a
+Bevy resource, no client step a Bevy system, and none of its modules imports Bevy. A test
+(`client.rs`: `the_client_names_nothing_of_bevy`) reads every source file of the crate and
+fails on a `bevy::` or `bevy_` path in code outside the host's modules, which it lists
+(`main.rs`, `host.rs`, `host/`): a new module is the client's unless it is added there. The
+client is still a module of the Bevy binary's crate; step 6 of the plan makes it a crate.
 
-**What has moved is a field of `Client`**: the capture's frame count, the surface, and
-`--reduced-effects`; since step 5a the content (`GameContent`), the run (`Game`, there only
-while a run is in progress), the saves' store (`SaveStore`) and what saving remembers from
-frame to frame (`save::Saving`), the settings, the keys, their store, what was last looked at
-to be written (`settings::Persisted`), and the three queues; and since step 5b the command
-line (`Args`), the frame's keys and the held ones (`input::FrameInput`, `input::Held`), the
-input mode (`InputMode`), the last target, the developer overlays (`DevOverlays`), the screen
-stack (`ScreenStack`), the graveyard's store, and what the screens that follow the run
-remember of it; since step 5c the map's presentation (`Client::map`, "The map's
-presentation", below); and since step 5d the UI console (`render::console::Console`) and what
-the UI's draw remembers of what it drew (`ui::Drawn`). What was a system over them is a plain
-function or method that
-`Client::frame` calls with the fields it needs (`game::apply_queued`, `Saving::commands`,
-`Saving::autosave`, `Saving::park`, `Saving::on_quit`, `settings::apply_language`,
-`Persisted::persist`; the input's, the screens', and the UI's draw are the methods of
+**The fields of `Client`**: the command line (`Args`), the capture's frame count, the surface,
+and `--reduced-effects`; the content (`GameContent`), the run (`Game`, there only while a run
+is in progress), the saves' store (`SaveStore`) and what saving remembers from frame to frame
+(`save::Saving`), the settings, the keys, their store, what was last looked at to be written
+(`settings::Persisted`), and the three queues; the frame's keys and the held ones
+(`input::FrameInput`, `input::Held`), the input mode (`InputMode`), the last target, the
+developer overlays (`DevOverlays`), the screen stack (`ScreenStack`), the graveyard's store,
+and what the screens that follow the run remember of it; the map's presentation
+(`Client::map`, "The map's presentation", below); the UI console
+(`render::console::Console`) and what the UI's draw remembers of what it drew (`ui::Drawn`);
+and what the rendering keeps (`Client::rendering`, "The rendering's state", below). What was
+a system over them is a plain function or method that `Client::frame` calls with the fields
+it needs (`game::apply_queued`, `Saving::commands`, `Saving::autosave`, `Saving::park`,
+`Saving::on_quit`, `settings::apply_language`, `Persisted::persist`, `Rendering::layout`,
+`Rendering::compose`; the input's, the screens', and the UI's draw are the methods of
 `crates/ascmearc/src/client/steps.rs`), and what was a system's `Local` is a field of the
 state it belongs to.
+
+**The rendering's state** (`crates/ascmearc/src/render/mod.rs`: `Rendering`, step 5e). One
+field of the client with what the rendering keeps beside the consoles and the map's layers:
+where the console sits (`ConsoleLayout`), the glyph atlas (`GlyphAtlas`) and its font, the
+animation table (`AnimTable`), the visual clock (`VisualTime`), and the effect switches
+(`Effects`). Its three steps are methods: `Rendering::begin_frame` advances the clock and
+makes the switches what the settings ask for; `Rendering::layout` fits the UI console to the
+surface and builds the atlas and the table; `Rendering::compose` packs both consoles, the
+atlas, and the table for the frame. What the layout and the packing remember (what was last
+laid out for, the settings and the table last packed) are its private fields. Everything else
+reads it by reference: the map's steps through `presentation::Shared` (those six with the UI
+console), the UI's draw the layout's number.
+
+**The client's own small types** (step 5e). Vectors are `glam`'s (`Vec2`, `UVec2`, `IVec2`,
+`Vec3`, `Vec4`): the crate Bevy's own math is made of, at the version Bevy has, so the tree
+has one copy and the numbers are the same. The colour is the client's own
+(`crates/ascmearc/src/render/color.rs`: `LinearRgba`, linear RGB with alpha, made from
+content's sRGB bytes by the sRGB transfer function, bit for bit what Bevy's colour type
+gave), and so is the rectangle (`crates/ascmearc/src/render/rect.rs`: `Rect`, a clip or a
+glyph's ink).
 
 **A system parameter became a struct of borrows.** `ui::Screens` (the screen stack with what
 opening a screen reads) and `input::Gameplay` (what a press in play reads and writes) were
 Bevy `SystemParam`s; they are plain structs of references to the client's fields, built for
 the one call that needs them (`steps.rs`'s `screens!` is a macro so that each borrow is of a
 field, and the rest of the client stays free beside it). Their bodies did not change.
-`ui::Shown` is the same for the UI's draw: the client's state it shows, and the two things it
-reads of what is still the legacy world's, handed over as values (the map's level origin, by
-which the look cursor is placed, and the layout's number, `ConsoleLayout::generation`, where
-the system asked Bevy whether the layout had changed: only `render::layout` writes the layout,
-and it counts each write).
+`ui::Shown` is the same for the UI's draw: the client's state it shows, and two values (the
+map's level origin, by which the look cursor is placed, and the layout's number,
+`ConsoleLayout::generation`, where the system asked Bevy whether the layout had changed: only
+`Rendering::layout` writes the layout, and it counts each write).
 
 **What a system did later, the function returns.** `screens::apply_choice` started and ended
 runs through Bevy's `Commands`, applied after it; it now returns a `screens::Chosen` (quit,
 the run left, the run started or resumed), and `Client::apply_choice` makes the run the
 client's, and takes the last picture of a run that was left off the map
-(`MapPresentation::leave_run`: the map grid and the motion). No step of the input reaches
-into the legacy world.
+(`MapPresentation::leave_run`: the map grid and the motion).
 
 **The queues** (`crates/ascmearc/src/client/queue.rs`). `PlayerAction`, `SaveCommand`, and
 `MenuChoice` were Bevy messages, whose buffers Bevy swapped in its `First` schedule. They are
@@ -314,61 +327,27 @@ spell lights, the free glyphs, the glows, and the glowing glyphs' atlas. Its 21 
 plain functions of their modules, with the bodies they had; `MapPresentation::present` calls
 them in the order their schedule chained them (where the schedule left two unordered, in the
 order they were added), only while there is a run. What a system kept in a `Local` is a
-field of `presentation::Memory`. `Client::frame` calls `present` before it lends anything:
-the map's steps borrow the client's fields (`&self.settings`, `&self.mode`,
-`&self.overlays`, the run) and nothing of them is a resource.
+field of `presentation::Memory`. The map's steps borrow the client's fields
+(`&self.settings`, `&self.mode`, `&self.overlays`, the run), and of the rendering's state
+what `presentation::Shared` names. Three of those were asked `is_changed()`: `present` looks
+once a frame at the layout's `generation`, the animation table's revision
+(`AnimTable::revision`, another for every table built), and the effect switches' value, and
+hands the answers to the steps that asked (the map's draw, the motion, the spell glow's
+colours).
 
-What the map's steps read of the rendering that has not moved (the layout, the atlas and the
-font, the animation table, the visual clock, the effect switches) they borrow from the legacy
-world for the call, as plain references, with the UI console's size from the client's field
-(`presentation::Shared`). Three of those were asked `is_changed()`: `present` looks once a
-frame at the layout's `generation`, the animation table's revision (`AnimTable::revision`,
-another for every table built), and the effect switches' value, and hands the answers to
-the steps that asked (the map's draw, the motion, the spell glow's colours).
+**The tests of the input and the screens run a client and no host** (`ui/screens.rs`): a
+`Client` made without one (`crates/ascmearc/src/client/testing.rs`: `Client::for_test`, and
+what a test reads of it and sets in it; the font is parsed once for all of them), taken
+through the steps the test names (`Client::begin`, `Client::route_keys`,
+`Client::apply_choice`, and then what it adds: `Client::apply_actions`, `Client::on_death`,
+...). The screen snapshots (`ui/screen_snapshots.rs`) run the same client through
+`Client::input`, `Client::follow`, and `Client::draw`, and read the client's UI console
+(`Client::console`; the map's presentation is not run, so the map's origin is where it
+starts). The client's own tests (`client.rs`) call `Client::frame`.
 
-**The bridge** (`crates/ascmearc/src/client/bridge.rs`). The two systems that are left, the
-layout and `render::compose`, still read some of this state as resources. So while they run,
-the client **lends** each of those fields to the legacy world (`Client::lend` moves the value
-in, as a resource of its own type) and takes it back when they are done
-(`Client::take_back`): twice a frame, around the layout and around the consoles' packing (the
-map's presentation and the UI's draw, before the packing, are the client's own and read the
-fields). A field that is lent is a `bridge::Lent<T>`, which is the value, or nothing while
-the world has it.
-
-- **What is lent**: the settings, the content, the UI console, and the map grid:
-  `Res<Tracked<Settings>>`, `Res<Tracked<GameContent>>` (`Tracked`: "Change", below),
-  `Res<Console>`, and `Res<MapGrid>` (out of `Client::map`). The layout reads the content
-  and the settings and fits the console; `render::compose` reads the settings, packs the
-  console and the map grid's cells, and takes the console's `dirty` flag.
-- **Bevy's change detection says nothing about a lent resource**: it is new to the world each
-  time it is lent. Never ask one `is_changed()` or `is_added()`: watch its revision.
-- **How 5c and 5d remove it.** A system that becomes a method takes `&self.settings` where it
-  took `Res<Tracked<Settings>>`: the same type is behind both, so its body does not change,
-  and its `Local<Seen>` becomes a field. When no system reads a field any more, its two lines
-  in `Client::lend` and `Client::take_back` and its `Lent<..>` go (5b's: the queues and the
-  two stores; 5c's and 5d's together: the run, the keys, the input mode, the developer
-  overlays, and the screen stack, whose last readers were the map's steps and the UI's draw).
-  What is left has its readers in the two systems `Client::frame` calls itself (the content
-  and the settings in `render::layout`, the settings and the map grid in `render::compose`,
-  the console in both). So the lines go with those two, and with the last one `bridge.rs`,
-  the `legacy` parameter, and the `Resource` derives of `Tracked`, `Console`, and `MapGrid`.
-- **The tests of the input and the screens run a client and no Bevy** (`ui/screens.rs`): a
-  `Client` made without a host (`crates/ascmearc/src/client/testing.rs`: `Client::for_test`,
-  and what a test reads of it and sets in it), taken through the steps the test names
-  (`Client::begin`, `Client::route_keys`, `Client::apply_choice`, and then what it adds:
-  `Client::apply_actions`, `Client::on_death`, ...). The screen snapshots
-  (`ui/screen_snapshots.rs`) run the same client through `Client::input`, `Client::follow`,
-  and `Client::draw`, and read the client's UI console (`Client::console`): no Bevy world
-  (the map's presentation is not run, so the map's origin is where it starts).
-- **What it costs**: four values moved into the world and out again, twice a frame. `cargo
-  xtask bench-frames` cannot tell it from the frames before it (the PRs of steps 5a, 5b, and
-  5d have the numbers).
-
-Still the legacy world's, and read by `Client::frame` directly: the visual clock, the effect
-switches, and the layout's number (the UI's draw); and, borrowed for the map's presentation,
-those with the layout, the atlas, the font, and the animation table (`presentation::Shared`).
-They move with their writers, the layout and `render::compose`. The command line is there
-too, as the copy `main.rs` inserts for the host, its only reader (the client has its own).
+**What the Bevy host still holds of the client**: the client itself (`host::Hosted`, a
+resource of the host's), and a copy of the command line (`host::CommandLine`, for the
+capture's size and scale). `host.rs::drive` calls `Client::frame(&input, dt)`.
 
 ## Change
 
@@ -397,10 +376,9 @@ The rules, which keep every skip where it was:
   that is "changed since this system last ran". A look behind an early return leaves the
   change to a later run, which then redraws for nothing; two looks in one run make the second
   one blind.
-- **A reader keeps one `Seen` for each piece it watches**: a `Local<Seen>` (or
-  `Local<[Seen; N]>`) while it is a system, a field of its own state when it is a method
+- **A reader keeps one `Seen` for each piece it watches**, a field of its own state
   (`settings::Persisted`, `Client::language`, `steps::Follow` for the screens that follow the
-  run, `more::Waited`).
+  run, `more::Waited`, `presentation::Memory`, `Rendering`).
 - **A step that ran only while there was a run looks only then**: the screens that follow the
   run were gated on it (`run_if`), so each returns before its look when there is none, and the
   first frame of a run is its first look.
@@ -414,10 +392,10 @@ Watched this way since step 5a: the run, the settings, the keys, and the content
 draw, and the parting's dialog look at them); since step 5c the shadows
 (`Tracked<Shadows>`, given a new revision only when they differ, as `set_if_neq` did; the
 light's composite looks at them). A piece that moves becomes a `Tracked<T>` field and its
-readers get a `Seen`. One read of Bevy's `is_changed()` is left: `render::compose` asks the
-animation table, which has a number already (`AnimTable::revision`) for when it becomes a
-plain call. The UI's draw, which asked of the layout, compares `ConsoleLayout::generation`
-since 5d.
+readers get a `Seen`. No read of Bevy's `is_changed()` is left: the last, the packing's of
+the animation table, is a `Seen` of `AnimTable::revision` since step 5e
+(`Rendering::compose`), and the UI's draw, which asked of the layout, compares
+`ConsoleLayout::generation` since 5d.
 The glyph atlas keeps its own number (`GlyphAtlas::revision`, #2237): what reads it stores the
 number with what it built, which is the same idea by hand.
 
@@ -658,16 +636,31 @@ and CI green.
    is wholly Bevy's screenshot and moved under `host/` rather than into the client; `logging.rs`
    lost its Bevy half to `host/log.rs`; and the glyph atlas got a revision number, the first of
    step 5's, for #2237.
-5. **Inside the client: resources become fields, systems become methods.** By area, a PR
-   each, the tests' behaviour untouched: (a) the run, the saves, the settings and their
-   messages (done; below); (b) input and the screens (done; below); (c) the map's
-   presentation (done; below: motion, effects, missiles, spells, shadows, lighting, the glyph
-   emitters); (d) the UI's draw (done; below; it emptied and removed `ClientFrame` when it
-   merged after 5c). What is left: the layout and the packing become methods, and the bridge,
-   the `legacy` parameter, and the client's Bevy imports go (the math types come from `glam`,
-   the colour type becomes the client's own).
+5. **Inside the client: resources become fields, systems become methods** (done; "Inside
+   the client"). By area, a PR each, the tests' behaviour untouched: (a) the run, the saves,
+   the settings and their messages; (b) input and the screens; (c) the map's presentation
+   (motion, effects, missiles, spells, shadows, lighting, the glyph emitters); (d) the UI's
+   draw (it emptied and removed `ClientFrame` when it merged after 5c); (e) the layout and
+   the packing, with which the bridge, the `legacy` parameter, and the client's Bevy imports
+   went. Each step's paragraph below is what it did then, so 5a to 5d speak of a bridge and a
+   legacy world that 5e removed.
 
-   **5a** (done; "In transition", "Change"). The content, the run, the saves, the settings,
+   **5e** (done; "Inside the client": "The rendering's state"). The layout, the atlas, the
+   font, the animation table, the visual clock, and the effect switches are one field of
+   `Client` (`render::Rendering`), and `render::layout`, `render::compose`, `render::start`,
+   and `render::begin_frame` are its methods. `Client::new` and `Client::frame` take no
+   world; the bridge (its file in `client/`), `RenderPlugin`, and the `Resource` derives of `Tracked`,
+   `Console`, `MapGrid`, `GlyphAtlas`, `Font`, `AnimTable`, `ConsoleLayout`, `VisualTime`,
+   the effect switches, and `Args` are gone; the last `is_changed()` is a `Seen`; the
+   vectors are `glam`'s and the colour and the rectangle the client's own; and a test holds
+   every module but the host's to naming nothing of Bevy. Where it left the plan as first
+   written: `glam` became a dependency of the crate by name (it was Bevy's, at the same
+   version: nothing new is built); the host keeps its own copy of the command line
+   (`host::CommandLine`), since `Args` is no resource; the font is behind an `Arc`, so the
+   tests' clients share one parsed font; and the effect switches are assigned every frame,
+   not only when they differ, since nothing asks whether the assignment happened.
+
+   **5a** (done; "Inside the client", "Change"). The content, the run, the saves, the settings,
    and the keys are fields of `Client`; `PlayerAction`, `SaveCommand`, and `MenuChoice` are
    plain queues; the systems over them are plain calls in `Client::frame`; and the state's
    readers watch revisions (`client/watch.rs`) where they asked Bevy. `game.rs` and `save.rs`
@@ -682,7 +675,7 @@ and CI green.
    loaded with F9 is drawn in its frame); the save on exit and the settings' write come after
    the layers are packed, not before, which changes nothing they write; and the graveyard's
    store stays a resource until the screens, its only readers, move.
-   **5c** (done; "In transition": "The map's presentation"). The map's presentation is
+   **5c** (done; "Inside the client": "The map's presentation"). The map's presentation is
    `Client::map` (`ui/presentation.rs::MapPresentation`): its state is fields, its 21 systems
    are plain functions called in their chain's order, their `Local`s are
    `presentation::Memory`, and `glow::compose` and `free_glyph::compose` are plain calls too.
@@ -698,7 +691,7 @@ and CI green.
    UI's draw and `render::compose`, one more line in the bridge, not one fewer; and the
    bridge is still crossed twice a frame, though the systems between its crossings are now
    three (the layout, the UI's draw, `render::compose`).
-   **5b** (done; "In transition", "The client's life"). The keys of the frame and the held
+   **5b** (done; "Inside the client", "The client's life"). The keys of the frame and the held
    ones, the input mode, the last target, the developer overlays, the screen stack, the
    graveyard's store, the startup notice (`Start::notice`), and the command line are fields of
    `Client`; `route_keys`, `apply_choice`, `mods::apply`, `receive_keymap`, the start's three,
@@ -719,7 +712,7 @@ and CI green.
    takes the legacy world, for the map grid and the motion (5c); the `Args` resource stays for
    the UI's draw and the host, beside the client's own copy; and the layout is lent to alone,
    so the bridge is still crossed twice a frame.
-   **5d** (done; "In transition"). The UI console and what the UI's draw remembers are
+   **5d** (done; "Inside the client"). The UI console and what the UI's draw remembers are
    fields of `Client`, and `ui::draw` is a plain function that `Client::draw` calls after the
    map's presentation, with a struct of borrows (`ui::Shown`); the keys and the screen stack
    are no longer lent; the `Args` resource has no reader in the client; and the screen
@@ -809,9 +802,8 @@ What the later steps must deal with, found while doing the first:
   frame and nothing is written when neither changed; a run is autosaved in its first frame and
   once, and the frame asked to close saves it and says `quit`; the actions the input asked for
   are applied in their frame, once, and give the run a new revision; Save and quit saves, ends
-  the client, and is not saved over (through the pause menu's keys); the legacy systems have
-  the state (the settings, the content, the UI console, the map grid) as resources while
-  they run, and what they change is the client's; a menu's
+  the client, and is not saved over (through the pause menu's keys); no module of the
+  client names a path of Bevy's (every source file but the host's is read); a menu's
   choice starts a run and leaves it in its frame, and the map goes with it
   (`Client::map`); a frame takes its
   input, advances visual time, and gives each request once (the main menu's Quit);
@@ -819,6 +811,8 @@ What the later steps must deal with, found while doing the first:
   atlas, the table, and the cells when they changed (the first size, a new scale) and only the
   parameters when nothing did; after `SurfaceLost` the next frame carries every payload again,
   the same bytes, and the one after it none.
+- `render/color.rs`, `render/rect.rs`: sRGB bytes as linear light; a rectangle's corners
+  are sorted.
 - `render/free_glyph.rs`, `render/glow.rs`: the quads' vertices; each layer's payloads cross
   when they changed, again when asked, and again when the atlas was rebuilt, though its cells
   are as large as before (#2237); the glow atlas is made only once there is a cell height.

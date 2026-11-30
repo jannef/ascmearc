@@ -20,7 +20,7 @@
 //! history ([`messages_screen`]), the dialogue screen ([`dialogue_screen`]), and the death screen
 //! ([`death_screen`]) are screens on one stack
 //! ([`screens`]): opened by [`Screens::open`], fed key presses by `input::route_keys`, and drawn
-//! by [`draw`], the one system that writes the UI console.
+//! by [`draw`], the one step that writes the UI console.
 
 mod abilities_screen;
 mod almanac;
@@ -103,6 +103,7 @@ pub use target::{Aim, AimKind, LastTarget};
 use crate::client::watch::{Seen, Tracked};
 use crate::game::Game;
 use crate::input::{Bindings, InputMode, KeyCommand};
+use crate::render::Rect;
 use crate::render::anim::{AnimTable, TerrainAnim};
 use crate::render::console::{Cell, Console};
 use crate::render::grid::MapGrid;
@@ -116,7 +117,7 @@ use ascmearc_core::content::{Content, ObjectId, data_line};
 use ascmearc_core::hunger::Hunger;
 use ascmearc_core::lang::{Arg, Entry};
 use ascmearc_core::perception::{BelowView, CellView, OwnGathered, PerceptionView};
-use bevy::prelude::*;
+use glam::{IVec2, Vec2};
 use missiles::Missiles;
 use motion::Motion;
 use spells::Spells;

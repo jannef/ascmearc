@@ -14,7 +14,7 @@ use crate::render::console::Console;
 use crate::render::{Effects, VisualTime};
 use ascmearc_core::world::ActorId;
 use ascmearc_core::{AttackKind, Event, Pos};
-use bevy::prelude::*;
+use glam::{IVec2, Vec2};
 
 /// How long a slide (and a camera move) takes, in seconds of visual time. The camera uses the
 /// same duration and curve, so a sliding player stays put on screen while the map scrolls.

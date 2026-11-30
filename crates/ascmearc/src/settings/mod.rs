@@ -46,7 +46,6 @@ use crate::storage::{self, Backend, Folder};
 use crate::ui::text::{UiText, settings as T, ui_with};
 use ascmearc_core::lang::Arg;
 use ascmearc_core::temperature::Temperature;
-use bevy::prelude::*;
 pub use clock::Clock;
 pub use palette::{Palette, Role};
 
@@ -135,7 +134,7 @@ impl TemperatureUnit {
 
 /// Which visual effects run. In [`Settings`] these are the player's per-effect
 /// switches; the `Effects` resource in rendering holds the effective values.
-#[derive(Resource, Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct EffectSwitches {
     /// Glyph animation: wave, pulse, shimmer, cycle, and heard-sound markers rippling in (the
     /// markers themselves stay: they are information).
@@ -614,7 +613,7 @@ pub struct Persisted {
 
 impl Persisted {
     /// Writes the settings file after any change (not for the values loaded at startup, which
-    /// the first look finds). A step of `Client::frame`, after the frame's systems: a change
+    /// the first look finds). A step of `Client::frame`, after the frame's steps: a change
     /// is on disk in the frame that made it, the last one before the exit too.
     pub(crate) fn persist(
         &mut self,

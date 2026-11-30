@@ -64,7 +64,7 @@ folders, turns them on and off (Enter or Space), orders the ones on (Shift with 
 sends `MenuChoice::ApplyMods`; `mods::apply` loads the content with them and, when it loads,
 swaps the client's `GameContent` and keeps the list in the settings, else keeps the old content;
 the screen tells which. No run exists in the main menu, so nothing holds the old content. A
-content change rebuilds the glyph atlas and the animation table (`render::layout`), as a font
+content change rebuilds the glyph atlas and the animation table (`Rendering::layout`), as a font
 size change does.
 
 **Languages.** A language is content files under `lang/<code>/` (`docs/dev/localization.md`

@@ -23,7 +23,7 @@ glow of the buffed and hexed, on by default: information the preset only stills,
 does)
 (`EffectSwitches::effective`; their settings rows are not indented and never say "(preset)";
 the gap before the settings screen's actions goes first when the window is short). Each consumer reads
-its own switch from the `render::Effects` resource (the effective values, synced every frame from
+its own switch from `render::Effects` (`Rendering::effects`: the effective values, made every frame from
 `Settings` + `--reduced-effects`), never the preset; a new effect needs a switch in
 `EffectSwitches`, the file, and a row in `ui/settings_screen.rs`. `clock` (`settings/clock.rs`, `"24h"`/`"12h"`) is the one way a time of day is written
 in the UI (`Clock::format`: status bar, death screen); dumps stay 24-hour. `language` (a code,
@@ -33,10 +33,10 @@ screen's Language row by its own name; `--lang` sets it for the launch, and a co
 lacks shows English (`docs/dev/localization.md` "The language setting"). `mods` (a list of folder
 names, in load order; left out of the file while empty) is the mods turned on, set only by the
 Mods screen's Apply once the content loaded with them (docs/dev/mods.md). Palettes
-(`settings/palette.rs`) are applied only when cells are packed for the GPU (`render::compose`) and
+(`settings/palette.rs`) are applied only when cells are packed for the GPU (`Rendering::compose`) and
 in `ui/glyphs.rs`, never to content colors.
 
-Key bindings (#159) are the `Bindings` resource (`settings/bindings.rs`; text forms,
+Key bindings (#159) are `Bindings` (`Client::bindings`; `settings/bindings.rs`; text forms,
 ids, and the rules in `settings/keys.rs`). **Only play-context commands are rebindable by
 design; the keys of menus, menu lists, screens, info pages, prompts, dialogs, text fields, and the
 targeting mode are fixed** (owner, 2026-10-26; #1533), plain keys in `settings/fixed.rs`, which
@@ -168,6 +168,5 @@ ships (a player gets a starting file from Export keys or `--export-keys`).
 
 `Game` exists only during a run (the menu runs without
 it; `Client::run` is `None`): a step of the client's reads it as an `Option` (the map's
-presentation runs only with one), and the UI's draw, the system that is still the legacy
-world's, takes `Option<Res<Tracked<Game>>>`; the content is `Client::content`, lent to the
-legacy systems as `Tracked<GameContent>` (`docs/dev/client.md`).
+presentation runs only with one), and so does the UI's draw (`ui::Shown::game`); the
+content is `Client::content`, a `Tracked<GameContent>` (`docs/dev/client.md`).

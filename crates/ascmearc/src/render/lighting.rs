@@ -59,7 +59,7 @@ use ascmearc_core::content::{LightId, MAX_DARKEN};
 use ascmearc_core::fov::radius2;
 use ascmearc_core::light::Light;
 use ascmearc_core::perception::{CellView, PerceptionView};
-use bevy::prelude::*;
+use glam::{IVec2, UVec2, Vec2, Vec3, Vec4};
 
 /// Cells of light around the map grid on each side, so interpolation at the edges of the
 /// viewport sees the cells just outside it. Mirrored in `lighting.wesl`.

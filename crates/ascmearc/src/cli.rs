@@ -3,13 +3,13 @@
 use crate::ui::ScreenName;
 use ascmearc_core::character::CharacterSpec;
 use ascmearc_core::content::Content;
-use bevy::prelude::*;
 use clap::Parser;
+use glam::UVec2;
 use std::path::PathBuf;
 
 /// Options parsed from the command line. On the web build there is no command line, so the
 /// defaults are used.
-#[derive(Debug, Clone, Parser, Resource)]
+#[derive(Debug, Clone, Parser)]
 #[command(name = "ascmearc", version, about = "Ascmearc — an ASCII roguelike")]
 pub struct Args {
     /// Scenario to start (a file stem under a campaign's `scenarios/`, e.g. `assets/campaigns/showcase/scenarios/`; default `showcase`, in a release build the campaign's start). Giving it

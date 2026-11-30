@@ -307,6 +307,7 @@ dependencies = [
  "directories",
  "flate2",
  "fontdue",
+ "glam",
  "image",
  "insta",
  "serde",

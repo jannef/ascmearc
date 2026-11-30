@@ -1,4 +1,4 @@
-//! The client's steps over its own state that were systems of the legacy world until step 5b
+//! The client's steps over its own state that were systems of a Bevy world until step 5b
 //! (`docs/dev/client.md`): the start's (the screens and the keys the command line asks for),
 //! the input's ([`Client::input`]: the keys are routed and a menu's choice is applied), the
 //! screens that follow the run ([`Client::follow`]), and, since step 5d, the UI's draw
@@ -191,7 +191,7 @@ impl Client {
     /// screen over that, drawn again when something it shows changed. Of the map's
     /// presentation it reads the map grid's `level_origin`, the level position at the map's
     /// top-left this frame, and of the layout its number (`ConsoleLayout::generation`).
-    pub(crate) fn draw(&mut self, layout: u32) {
+    pub(crate) fn draw(&mut self) {
         let shown = Shown {
             game: self.run.as_ref(),
             stack: &self.screens,
@@ -200,7 +200,7 @@ impl Client {
             bindings: &self.bindings,
             overlays: &self.overlays,
             level_origin: self.map.grid.level_origin,
-            layout,
+            layout: self.rendering.layout.generation,
             dev: input::dev_keys(&self.args),
         };
         crate::ui::draw(&shown, &mut self.drawn, &mut self.console);

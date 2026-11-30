@@ -15,7 +15,6 @@ use crate::settings::fixed;
 use crate::settings::mods::{self, Mods, Platform};
 use crate::ui::text::ui;
 use ascmearc_core::Dir;
-use bevy::prelude::*;
 use std::collections::BTreeMap;
 
 /// The commands the player may rebind, in the order the controls screen lists them within each
