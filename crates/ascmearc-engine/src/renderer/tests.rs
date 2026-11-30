@@ -159,7 +159,10 @@ fn the_layers_lie_in_order() {
         color: [1.0, 1.0, 1.0, 0.5],
     });
     let tinted = picture(&gpu, std::slice::from_ref(&first));
-    assert_eq!(at(&tinted, 0, 0), [255, 188, 188, 255]);
+    // Within one step: devices round the blend apart (Metal 188, lavapipe 187).
+    let blended = at(&tinted, 0, 0);
+    let near = |a: [u8; 4], b: [u8; 4]| (0..4).all(|i| a[i].abs_diff(b[i]) <= 1);
+    assert!(near(blended, [255, 188, 188, 255]), "{blended:?}");
     assert_eq!(at(&tinted, 0, 3), WHITE);
     assert_eq!(at(&tinted, 2, 0), GREEN);
 
