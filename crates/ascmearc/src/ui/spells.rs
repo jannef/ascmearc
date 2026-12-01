@@ -159,6 +159,8 @@ pub struct Spells {
     flash: Option<FlashTiming>,
     /// The keys of the snapshot's flash sources when the last outcome was read.
     flash_keys: Vec<u64>,
+    /// The snapshot's turn when the last outcome was read.
+    flash_turn: u64,
 }
 
 impl Spells {
@@ -248,6 +250,22 @@ impl Spells {
         if flash.is_some() {
             self.flash = flash;
         }
+    }
+
+    /// Times the snapshot's flashes (their `keys`, on `turn`) when the outcome just read timed
+    /// none (`start` left `flash` at `None`; `before` is the timing it had): a flash with no
+    /// effect of its own on screen (its spell unseen) strikes `at` when the flashes or the turn
+    /// changed (flash keys are cells, so the same cells can flash on consecutive turns); one an
+    /// action that took no time kept goes on fading as it was.
+    fn time_unseen(&mut self, before: Option<FlashTiming>, keys: Vec<u64>, turn: u64, at: f32) {
+        if self.flash.is_none() {
+            self.flash = before;
+            if keys != self.flash_keys || turn != self.flash_turn {
+                self.flash = Some(FlashTiming { on: at, full: at });
+            }
+        }
+        self.flash_keys = keys;
+        self.flash_turn = turn;
     }
 
     /// The share of each of `presets`' flash light drawn at visual `time`: full while the turn's
@@ -408,21 +426,13 @@ pub(super) fn track(
         view.viewer(),
         game.applied,
     );
-    // A flash with no effect of its own on screen (its spell unseen) strikes now (at visual time
-    // 0 when frozen, as effects do); one an action that took no time kept goes on fading as it
-    // was.
+    // An unseen flash strikes now (at visual time 0 when frozen, as effects do).
     let keys: Vec<u64> = (view.light_sources().iter())
         .filter(|s| s.is_flash())
         .map(|s| s.key)
         .collect();
-    if spells.flash.is_none() {
-        spells.flash = before;
-        if keys != spells.flash_keys {
-            let at = if frozen { 0.0 } else { now };
-            spells.flash = Some(FlashTiming { on: at, full: at });
-        }
-    }
-    spells.flash_keys = keys;
+    let at = if frozen { 0.0 } else { now };
+    spells.time_unseen(before, keys, view.turn(), at);
 }
 
 /// This frame's light of the playing effects and their darkening, for the visual lighting.
@@ -1121,5 +1131,23 @@ mod tests {
         game.apply(&"use:spark:20,13".parse().expect("parses"));
         track(&game, &at, &effects, &mut spells, &mut watch);
         assert_eq!(spells.flash, Some(first));
+    }
+
+    /// An unseen flash on the same cells on consecutive turns strikes anew each turn; an action
+    /// that took no time keeps it fading as it was.
+    #[test]
+    fn an_unseen_flash_on_the_same_cells_strikes_each_turn() {
+        let mut spells = Spells::default();
+        let keys = vec![7, 9];
+        let unseen = |spells: &mut Spells, turn: u64, at: f32| {
+            let before = spells.flash.take();
+            spells.time_unseen(before, keys.clone(), turn, at);
+            spells.flash.expect("timed")
+        };
+        let struck = |at: f32| FlashTiming { on: at, full: at };
+        assert_eq!(unseen(&mut spells, 1, 1.0), struck(1.0));
+        assert_eq!(unseen(&mut spells, 2, 5.0), struck(5.0), "the next turn");
+        assert_eq!(unseen(&mut spells, 2, 5.5), struck(5.0), "no time taken");
+        assert_eq!(unseen(&mut spells, 3, 9.0), struck(9.0), "the turn after");
     }
 }
