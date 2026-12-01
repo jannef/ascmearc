@@ -324,8 +324,15 @@ of small glyphs as a painter lays dabs. `Client::frame` calls
   smoke, sparks, and embers, `glow` the bloom; reduced effects leave a still painting.
   Everything that moves is a function of visual time, so `--freeze-time` draws the same
   picture every run (the `main-menu` golden).
-- **The menu over it**: the menu's panel is opaque, `[calm]` dims the painting behind it, and
-  the legal notice on the bottom row stands on a plate of the panel's colour (`menu.rs`).
+- **The menu over it**: `[calm]` dims the painting behind the menu's panel, and the legal
+  notice on the bottom row stands on a plate of the panel's colour (`menu.rs`). The panel is
+  frosted glass (#2299, `ui/frosted.rs`): the main menu's and the Settings screen's `Panel`s
+  are glass (`Panel::glaze`, `Console::glaze`); while there is no run and the `distortion`
+  effect is on, `Rendering::compose` packs their cells of the panel's background clear (a cell
+  of another background, or under a later panel, stays opaque), and each becomes a
+  `Post::frosts` entry over its cells with `[frost]`'s `sigma`, `tint` (through the palette, as
+  a background), and `opacity`. Over a run, with `distortion` off (reduced effects), or with no
+  `[frost]`, the panel is opaque as before. Its text and frame stay crisp over the blur.
 - **Not there for free glyphs** (the engine's, so not used here): the heat haze and the
   animation table (`wave`, `flow`, `shimmer`) are the console shader's, on cells of the
   atlas's size; the scene's glitter and waver are computed on the CPU instead.
@@ -532,7 +539,8 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
   one flat tint. The engine takes several tints a frame, each flat or shaped (`Post::tints`,
   `docs/dev/client.md` "The frame"), and frosted glass over rectangles (`Post::frosts`: what is
   under the UI console shown blurred, with a tint over the blur, the UI crisp over it;
-  `docs/dev/client.md` "The engine's renderer"), which the client sends none of yet (#2299).
+  `docs/dev/client.md` "The engine's renderer"), which the title's menu uses ("The title
+  scene").
 - **Rain** (`ui/rain.rs`, the `weather` switch): the weather's placements (`[[rain.particles]]`
   in `data/weather.toml`, each `on = "field"` with the masks of the cells it spawns on in
   `where`: drops on `sky`, splashes on `sky` and `ground`, rings on `sky` and `still_water`; the

@@ -496,8 +496,8 @@ pub use terrain::{
 pub use theft::{Blinks, SMALL as SMALL_LOOT, Steals, Takes};
 pub use throw::Throw;
 pub use title::{
-    Canvas as TitleCanvas, CloudLayer, Flash as TitleFlash, Lava as TitleLava, Ridge as TitleRidge,
-    TitleLight, TitleScene,
+    Canvas as TitleCanvas, CloudLayer, Flash as TitleFlash, Frost as TitleFrost, Lava as TitleLava,
+    Ridge as TitleRidge, TitleLight, TitleScene,
 };
 pub use tower::Tower;
 pub use town::{InvestShare, TownDef, TownRestock, TownServant};

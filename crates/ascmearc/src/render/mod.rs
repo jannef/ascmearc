@@ -134,6 +134,8 @@ pub(crate) struct Rendering {
     /// animation table.
     settings: Seen,
     anims_sent: Seen,
+    /// Whether the last packing packed the UI's glass panels clear.
+    glass: bool,
 }
 
 impl Rendering {
@@ -155,6 +157,7 @@ impl Rendering {
             content: Seen::default(),
             settings: Seen::default(),
             anims_sent: Seen::default(),
+            glass: false,
         }
     }
 
@@ -221,17 +224,22 @@ impl Rendering {
     /// Packs what the frame's steps drew for the host: both consoles' shader parameters, and
     /// what changed since the last frame of their cells, the atlas, and the animation table,
     /// or all of them when the host asked again (`resend`). `dim` is how much the spell
-    /// effects darken the map (`MapPresentation::dim`). A step of `Client::frame`, after the
-    /// presentation.
+    /// effects darken the map (`MapPresentation::dim`). With `glass`, the UI's glass panels'
+    /// backgrounds are packed clear ([`Console::glaze`]), for a frost under them. A step of
+    /// `Client::frame`, after the presentation.
     pub(crate) fn compose(
         &mut self,
         resend: bool,
         dim: f32,
+        glass: bool,
         console: &mut Console,
         grid: &mut MapGrid,
         settings: &Tracked<Settings>,
     ) -> Layers {
         let settings_changed = self.settings.changed(settings.revision());
+        if std::mem::replace(&mut self.glass, glass) != glass {
+            console.dirty = true;
+        }
         let anims_changed = self.anims_sent.changed(self.anims.revision());
         // A new palette recolors every cell.
         if settings_changed || resend {
@@ -282,10 +290,11 @@ impl Rendering {
                 effects.distortion,
             )
         };
-        let cells = |console: &mut Console| {
-            std::mem::take(&mut console.dirty).then(|| pack_cells(console, atlas, settings.palette))
+        let cells = |console: &mut Console, glass: bool| {
+            let palette = settings.palette;
+            std::mem::take(&mut console.dirty).then(|| pack_cells(console, atlas, palette, glass))
         };
-        let (ui_cells, map_cells) = (cells(console), cells(&mut grid.console));
+        let (ui_cells, map_cells) = (cells(console, glass), cells(&mut grid.console, false));
         Layers {
             atlas: atlas.is_fresh().then(|| atlas.take_bitmaps()).flatten(),
             anims: (anims_changed || resend).then(|| Box::new(self.anims.gpu)),
@@ -311,8 +320,15 @@ pub(crate) struct Layers {
     pub ui: frontend::Console,
 }
 
-/// A console's cells as the four per-cell textures of the console shader.
-fn pack_cells(console: &Console, atlas: &GlyphAtlas, palette: Palette) -> frontend::Cells {
+/// A console's cells as the four per-cell textures of the console shader; with `glass`, its
+/// glass cells ([`Console::is_glass`]) with a clear background.
+fn pack_cells(
+    console: &Console,
+    atlas: &GlyphAtlas,
+    palette: Palette,
+    glass: bool,
+) -> frontend::Cells {
+    let cols = console.cols().max(1) as usize;
     let n = console.cells().len();
     let (mut glyphs, mut fg, mut bg, mut anims) = (
         Vec::with_capacity(n * 4),
@@ -320,12 +336,11 @@ fn pack_cells(console: &Console, atlas: &GlyphAtlas, palette: Palette) -> fronte
         Vec::with_capacity(n * 4),
         Vec::with_capacity(n * 4),
     );
-    for (((cell, anim), fx), blur) in console
-        .cells()
-        .iter()
+    for (i, (((cell, anim), fx), blur)) in (console.cells().iter())
         .zip(console.anims())
         .zip(console.fx())
         .zip(console.blur())
+        .enumerate()
     {
         match cell {
             Some(cell) => {
@@ -337,8 +352,10 @@ fn pack_cells(console: &Console, atlas: &GlyphAtlas, palette: Palette) -> fronte
                     palette.apply(cell.fg, Role::Fg),
                     palette.apply(cell.bg, Role::Bg),
                 );
+                let (x, y) = ((i % cols) as i32, (i / cols) as i32);
+                let clear = glass && console.is_glass(x, y, cell);
                 fg.extend_from_slice(&[f.r, f.g, f.b, 255]);
-                bg.extend_from_slice(&[b.r, b.g, b.b, 255]);
+                bg.extend_from_slice(&[b.r, b.g, b.b, if clear { 0 } else { 255 }]);
             }
             // Transparent: no glyph, background alpha 0.
             None => {

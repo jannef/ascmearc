@@ -26,6 +26,9 @@ pub struct TitleScene {
     pub canvas: Canvas,
     pub brush: Brush,
     pub calm: Calm,
+    /// The menu's window as frosted glass over the painting; without it the window is opaque.
+    #[serde(default)]
+    pub frost: Option<Frost>,
     pub sky: Sky,
     pub stars: Stars,
     pub moon: Moon,
@@ -100,6 +103,16 @@ pub struct Brush {
 pub struct Calm {
     pub keep: f32,
     pub reach: [f32; 2],
+}
+
+/// The menu's window as frosted glass: the painting under it blurred by `sigma` (in cell
+/// heights) and `tint` laid over the blur, `opacity` of it.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Frost {
+    pub sigma: f32,
+    pub tint: Rgb,
+    pub opacity: f32,
 }
 
 /// The night sky: a wash from the horizon's colour up to the zenith's (all zenith at
@@ -443,6 +456,10 @@ fn check(c: &Check, scene: &TitleScene) -> Result<(), ContentError> {
     c.within("brush.turn", brush.turn, 0.0, 1.6)?;
     c.within("calm.keep", scene.calm.keep, 0.0, 1.0)?;
     c.all("calm.reach", scene.calm.reach, 1.0, 400.0)?;
+    if let Some(frost) = scene.frost {
+        c.within("frost.sigma", frost.sigma, 0.0, 2.0)?;
+        c.within("frost.opacity", frost.opacity, 0.0, 1.0)?;
+    }
     let sky = &scene.sky;
     c.within("sky.height", sky.height, 0.05, 4.0)?;
     c.glyphs("sky.glyphs", &sky.glyphs, 16)?;
@@ -592,6 +609,7 @@ mod tests {
         assert!(scene.fields.len() + scene.emitters.len() > 0);
         // Its glyphs are in the content's, so the atlas has them.
         assert!(scene.glyphs().is_subset(&content.glyphs()));
+        assert!(scene.frost.is_some());
     }
 
     #[test]
@@ -642,6 +660,10 @@ mod tests {
                 "canvas.columns is 9",
             ),
             (shipped.replace("[water]", "[waters]"), "waters"),
+            (
+                shipped.replace("opacity = ", "opacity = 9"),
+                "frost.opacity is 9",
+            ),
         ];
         for (text, why) in cases {
             let err = load_with(&text).unwrap_err();

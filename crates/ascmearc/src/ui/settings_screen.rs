@@ -182,6 +182,7 @@ impl SettingsScreen {
 
     pub fn draw(&self, console: &mut Console, settings: &Settings) {
         let panel = Panel::new(console, &format!(" {} ", ui(T::TITLE)), 60, 28);
+        panel.glaze(console);
         let label_w = 18;
         let mut switches = settings.effects;
         // The rows start 2 down, or 1 when the panel is cut too short for the help line below
