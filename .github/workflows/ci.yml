@@ -171,6 +171,25 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo check --package ascmearc --package ascmearc-core --target wasm32-unknown-unknown --locked
 
+  # The abcjs oracle's committed notes are current (docs/design/music.md §15.2; docs/dev/music.md
+  # "The abcjs oracle"): `npm ci` fetches the pinned abcjs over the network, so this job is
+  # non-blocking and not a required check. The Rust test that compares the notes is in `linux`.
+  abc-oracle:
+    name: abcjs oracle (non-blocking)
+    needs: changes
+    if: ${{ !cancelled() && !inputs.update_golden && needs.changes.outputs.code != 'false' }}
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install pinned toolchain
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo xtask abc-oracle --check
+
   # The release configuration (the plain build: the `showcase` feature is off by default, so no
   # test world; docs/dev/campaign.md): it builds (the `wasm32 check` job checks it for the web),
   # its content holds no campaign of kind `test` (`release_content`), and the CLI refuses the showcase as an unknown scenario.

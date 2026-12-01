@@ -1,0 +1,10 @@
+%abc-2.1
+% 4.14: decorations "may be applied to notes, rests, note groups, and bar lines". A fermata
+% on a bar line would add time between two moments: refused until a piece needs one
+% (design §4.4).
+X:1
+T:A fermata on a bar line
+M:4/4
+L:1/4
+K:C
+A B c d !fermata!|

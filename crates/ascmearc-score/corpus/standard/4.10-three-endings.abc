@@ -1,0 +1,7 @@
+%abc-2.1
+% 4.10: "The Nth ending starts with [N and ends with one of ||, :| |] or [|." A :| may only
+% close an ending: the section is played as many times as its highest ending names.
+X:1
+T:Three endings
+K:C
+|: C |1 D :|2 E :|3 F |]

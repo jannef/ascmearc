@@ -46,6 +46,7 @@ departs from #2303's direction and from audio §15's sketch.
 | the title | `ui/menu.rs::MainMenu` over an empty map; the painted scene is PR #2289, still open (not on `main`). Music needs "there is no run", not the painting |
 | the content walker | `content/walk.rs` takes `.toml` files only |
 | the ABC parser, `crates/ascmearc-score` | M1, in flight as #2314: what it decided where this document was silent or differed is folded in (§3.1, §4.2, §4.5, §5.1, §15.2, §16) |
+| the expander, `crates/ascmearc-score/src/expand/` | M2a: what it decided where this document was silent or differed is folded in (§5.1, §5.2, §15.2); its decisions table is `docs/dev/music.md` "The expander" |
 | `assets/music/rheingold_vorspiel.abc` | transcribed in full, in flight as #2311: 136 bars in **37 voices**, one a printed part, at sounding pitch, proofread by four readers. It holds only what affects the performance (§3.4) |
 
 ## Contents
@@ -447,7 +448,7 @@ the same shape and never stop anything. The parser gives at most 20 of each.
 | Stage | In → out | What it settles |
 |---|---|---|
 | `abc::parse` | text → AST | syntax, with macros expanded and `U:` letters resolved. Every node has a span. Nothing else is interpreted: a note is a letter, marks, and a length as written |
-| `expand` | AST → **Timeline** | meaning that is local to ABC, **in this order**: (1) for each voice, the written music: unit lengths, broken rhythm, tuplets, chords, bar rests, overlays into layers; (2) repeats, endings, and parts **unrolled** into the played order (§5.5); (3) on the played order: key and accidentals, transposition, and then **ties joined** (§5.6). A tie before `:\|` has a different partner on each pass, so ties can only be joined after the unrolling. (Macros and `U:` letters are already the parser's: §4.2) |
+| `expand` | AST → **Timeline** | meaning that is local to ABC, **in this order**: (1) for each voice, the written music: unit lengths, broken rhythm, tuplets, chords, bar rests, overlays into layers; (2) repeats, endings, and parts **unrolled** into the played order (§5.5); (3) on the played order: key and accidentals, transposition, and then **ties joined** (§5.6). A tie before `:\|` has a different partner on each pass, so ties can only be joined after the unrolling. (Macros and `U:` letters are already the parser's: §4.2.) As built (M2a), keys and accidentals are read in (1): a key is in force where it is written and an accidental to its bar's end, and (2) unrolls whole bars. The two orders differ only for a `K:` (or `L:`, `M:`) written inside a repeated section: read in the written order, a `K:` in a first ending does not reach back to the repeat's start on the next pass, as a printed key change does not (abcjs reads it in the played order; no corpus case has one yet). Only a tie's second note waits for the played order |
 | `perform` | Timeline + performance → **Score** | meaning that is ours: channels and patches, dynamics to gain, marks to gates, ornaments to notes, graces, fermatas, lanes, tempo, the loop |
 
 ### 5.2 The Timeline
@@ -459,13 +460,17 @@ pub struct Timeline {
     pub voices: Vec<TimelineVoice>,   // in the order the score names them
     pub bars: Vec<Bar>,               // the bar map, unrolled: number as written, pass, start, meter
     pub tempo: Vec<TempoMark>,        // the score's own Q:, at their times
-    pub length: Time,
+    pub length: Time,                 // where the advances end: a longer chord note rings past it
+    pub ignored: Vec<(String, u32)>,  // the dump's "ignored" summary (§4.2)
+    pub enharmonic_ties: u32,         // counted, so a slip is seen (§5.6)
 }
 pub struct TimelineVoice { pub id: String, pub name: String, pub items: Vec<Item> }
 pub struct Item {
     pub at: Time,
     pub length: Time,                 // the advance: how far the voice moves on. Before any gate
+    pub layer: u32,                   // 0, or the overlay (§7.4 of ABC) it is in: ties stay in it
     pub notes: Vec<ChordNote>,        // empty: a rest. Several: a chord
+    pub rest: bool,                   // false with no notes: every note was tied into the one before
     pub marks: Marks,                 // on the whole item: dynamics, articulations, ornaments,
                                       // slur and hairpin ends
     pub graces: Vec<Grace>,
@@ -517,8 +522,14 @@ their denominators may not pass 2^32 (§7.3 says why).
 - `::`, `:|:`, and `:||:` are one thing. Bar lines of any other shape are read liberally, as
   the standard asks: a run of `|`, `[`, `]`, and `:` is a bar line, and its colons say which.
 - An ending `[N` is played on pass `N` of its section; with `P:` parts, on the part's `N`th
-  playing (§4.10). An ending no pass reaches (a `[3` in a section played twice) is refused:
-  it is a typing mistake, never music.
+  playing (§4.10). A section with endings is played as many times as its highest ending
+  names, if that is more than its `:|` counts: "The Nth ending starts with `[N` and ends with
+  one of `||`, `:|` `|]` or `[|`" (§4.10), so a `:|` may simply close an ending, and `|: C |1
+  D :|2 E :|3 F |]` plays C D C E C F (as abcjs does). In a part the header's order plays more
+  than once, endings that no `|:` of the part governs are chosen by the playing and their `:|`
+  goes back nowhere: §4.10's `P:A4` example, `C | [1 D :| [2 E :| [3 F :| [4 G |]`, plays C D
+  C E C F C G. An ending no pass reaches under that count (`|: A |1 B :|3 c |]`: no pass 2
+  goes back) is refused: it is a typing mistake, never music.
 - **Refused**: a `|:` inside an open `|:` … `:|` (nested), and a repeat that crosses a part
   mark (overlapping). The standard defines neither.
 - Voices need not repeat alike in the text, but after unrolling all must have the same
@@ -2194,7 +2205,10 @@ runs in CI: it is plain files.
 **abcjs, differentially.** `tools/abc-oracle/` holds a Node script with abcjs pinned to an
 exact version in its lockfile (MIT, a dev tool, never shipped). For each corpus file it asks
 abcjs for its playback sequence (each note's start and end in whole notes, its pitch) and
-its MIDI, and writes them normalised as `<case>.abcjs.json`, **committed**.
+its MIDI, and writes them normalised as `<case>.abcjs.json`, **committed**. (As built, M2a:
+for `standard/` and `deprecated/`, and for the game's pieces into `ours/`. Not for
+`refused/`: abcjs has no strict reading and plays what it can of any file, so its notes for a
+refused case say nothing.)
 
 | Command | Does | Runs |
 |---|---|---|
@@ -2206,10 +2220,11 @@ its MIDI, and writes them normalised as `<case>.abcjs.json`, **committed**.
 case, each difference, which of the two the standard supports, and its sentence. The test
 allows exactly the listed differences. So "abcjs is the reference for the standard's
 ambiguities" has a precise meaning: on a question the standard leaves open we do what abcjs
-does, and where the standard speaks and abcjs departs, the departure is a reviewed line, not
-a silent choice. Which of abcjs's entry points run under plain Node is checked by the PR
-that writes the script (M2a); if none does, the script runs them under a DOM shim, which
-changes nothing above.
+does, unless this document decides it (ties on the played order, §5.6; ornaments and grace
+notes left to the performance, §6.2; the refusals of §5.3 and §5.5), and where the standard
+speaks and abcjs departs, the departure is a reviewed line, not a silent choice; a line
+whose case stops differing fails too. abcjs's playback sequence (`setUpAudio`) and its
+`getMidiFile` run under plain Node (M2a checked): no DOM shim is needed.
 
 ### 15.3 The compiler
 

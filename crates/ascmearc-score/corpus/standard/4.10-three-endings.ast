@@ -1,0 +1,6 @@
+tune
+  X: 1
+  T: "Three endings"
+  K: C
+body
+  music: bar(|:) _ C _ bar(|) ending(1) _ D _ bar(:|) ending(2) _ E _ bar(:|) ending(3) _ F _ bar(|])
