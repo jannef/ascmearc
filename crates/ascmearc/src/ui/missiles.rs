@@ -159,34 +159,61 @@ impl Missiles {
     /// Flights for a turn's perceived `events`, the first leaving at `now`, each after the one
     /// before; with frozen visual time all of them halfway; without `motion`, none flying.
     fn start(&mut self, events: &[Event], now: f32, frozen: bool, motion: bool, turn: u64) {
-        let mut next = now;
-        for (i, event) in events.iter().enumerate() {
-            let Event::Missile {
-                object,
-                from,
-                path,
-                end,
-            } = event
-            else {
-                continue;
-            };
-            let Some(mut flight) = Flight::new(*object, *from, path, *end) else {
-                continue;
-            };
-            flight.flies = motion;
+        for (i, mut flight) in schedule(events, motion) {
             flight.key =
                 FLIGHT_KEY | (turn.wrapping_mul(0x9e37_79b9_7f4a_7c15) ^ ((i as u64) << 40));
             flight.start = if frozen {
                 now - flight.seconds * 0.5
             } else {
-                next
+                now + flight.start
             };
-            if motion {
-                next += flight.seconds + GAP;
-            }
             self.flights.push(flight);
         }
     }
+}
+
+/// A turn's perceived missiles with the index of each one's event, as they fly when the turn
+/// begins at visual time 0: one after another in the order they were loosed (with `motion`;
+/// without it none flies, and all arrive at 0).
+fn schedule(events: &[Event], motion: bool) -> impl Iterator<Item = (usize, Flight)> + '_ {
+    let mut next = 0.0;
+    events.iter().enumerate().filter_map(move |(i, event)| {
+        let Event::Missile {
+            object,
+            from,
+            path,
+            end,
+        } = event
+        else {
+            return None;
+        };
+        let mut flight = Flight::new(*object, *from, path, *end)?;
+        flight.flies = motion;
+        flight.start = next;
+        if motion {
+            next += flight.seconds + GAP;
+        }
+        Some((i, flight))
+    })
+}
+
+/// When the last missile loosed before `events[i]` reaches `cell` as it flies (`motion` on),
+/// in seconds after the turn began: the moment a shot or a throw strikes whoever stands there
+/// (`ui/blows.rs`). Past the end of its flight, its arrival; `None` if no missile came before.
+pub(super) fn reaches(events: &[Event], i: usize, cell_at: Pos) -> Option<f32> {
+    let (_, flight) = schedule(&events[..i], true).last()?;
+    let span = flight.to - flight.from;
+    let length = span.length_squared();
+    if length == 0.0 {
+        return Some(flight.arrival());
+    }
+    // How far along its line the missile strikes the cell (as `Flight::new` ends a strike), and
+    // the moment `Flight::along` gets there: x + EASE x (1 - x) = share, solved for x.
+    let strikes = cell(cell_at) - flight.way * 0.3;
+    let share = ((strikes - flight.from).dot(span) / length).clamp(0.0, 1.0);
+    let b = 1.0 + EASE;
+    let x = (b - (b * b - 4.0 * EASE * share).max(0.0).sqrt()) / (2.0 * EASE);
+    Some(flight.start + flight.seconds * x.clamp(0.0, 1.0))
 }
 
 /// Reads a new turn's missiles; new input completes the ones still flying.

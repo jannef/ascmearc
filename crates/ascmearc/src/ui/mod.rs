@@ -26,6 +26,7 @@ mod abilities_screen;
 mod almanac;
 mod altar_halo;
 mod blood;
+mod blows;
 mod character_screen;
 mod characters_screen;
 mod chargen_screen;
