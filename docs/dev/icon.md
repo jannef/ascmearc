@@ -10,7 +10,8 @@ Everything that shows the icon calls it: the window and the Dock at run time, th
 resource at build time, `cargo xtask icon`, the web build, the macOS bundle, the Linux desktop
 entry. No PNG, `.ico`, or `.icns` of it is in the repository (generated artifacts are made at
 build or run time). The crate knows nothing of the game: it depends on `fontdue`, `png`,
-`serde`, and `toml`, takes the font as bytes, and embeds the data file's text (`SPEC`).
+`serde`, and `toml`, takes the font as bytes or as a font fontdue already parsed, which it borrows
+(`Generator::built_in_with`), and embeds the data file's text (`SPEC`).
 
 ## How a picture is made
 
@@ -79,10 +80,12 @@ embeds it, and no mod reaches it.
   host sets the application's (`host/dock.rs`, `NSApplication.applicationIconImage`, the 512 px
   picture in its margin), so a `cargo install`ed binary has its icon in the Dock and the app
   switcher while it runs. A game started from an app bundle sets nothing: the system shows the
-  bundle's own `.icns`. It costs about 40 ms once, before the window opens (measured on an M-series
-  Mac, release and dev alike: 27 ms for fontdue to read the font, 3 ms for a 256 px picture, 10 ms
-  for the Dock's 512 px one; `cargo test --release -p ascmearc-icon -- --ignored --nocapture`
-  prints them); a capture's run (no window) draws none.
+  bundle's own `.icns`. The icon is drawn in the font the client already parsed
+  (`Client::font`), not a second copy, so it costs only its drawing, once, before the window
+  opens: about 10 ms on macOS (the Dock's 512 px picture), 3 ms on Linux (256 px), under 1 ms
+  on Windows (32 and 48 px), measured on an M-series Mac in release; reading the font again
+  would add about 25 ms (`cargo test --release -p ascmearc-icon -- --ignored --nocapture`
+  prints them). A capture's run (no window) draws none.
   `host/dock.rs` is the engine's one `unsafe` block (AppKit marks the setter unsafe): the
   engine's manifest restates the workspace lints with `unsafe_code = "deny"` so that this one
   function can allow it.

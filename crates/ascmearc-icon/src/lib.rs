@@ -11,7 +11,8 @@
 //! - `files`: the pictures as PNG, [`ico`], and [`icns`];
 //! - [`linux`]: a Linux desktop's entry and icon files.
 //!
-//! It knows nothing of the game: the font arrives as bytes, the numbers as text.
+//! It knows nothing of the game: the font arrives as bytes or as a parsed `fontdue::Font` (the
+//! game's own, so that it is not parsed twice), the numbers as text.
 
 mod color;
 mod files;
@@ -23,6 +24,8 @@ pub mod spec;
 
 pub use files::{icns, ico};
 pub use spec::Spec;
+
+use std::borrow::Cow;
 
 /// The name a desktop knows the game's windows by, and so its icon's: Wayland's app id, X11's
 /// `WM_CLASS`, the Linux desktop entry's file.
@@ -69,26 +72,44 @@ impl std::fmt::Debug for Image {
     }
 }
 
-/// The icon, ready to be drawn at any size.
+/// The icon, ready to be drawn at any size: in a font of its own, or in one borrowed from its
+/// caller.
 #[derive(Clone, Debug)]
-pub struct Generator {
+pub struct Generator<'font> {
     spec: Spec,
-    font: fontdue::Font,
+    font: Cow<'font, fontdue::Font>,
 }
 
-impl Generator {
+impl Generator<'static> {
     /// The icon `spec` (an `icon.toml`'s text) describes, in `font` (JuliaMono's bytes).
     pub fn new(spec: &str, font: &[u8]) -> Result<Self, String> {
+        let font = fontdue::Font::from_bytes(font, fontdue::FontSettings::default())
+            .map_err(|e| format!("the icon's font: {e}"))?;
         Ok(Self {
             spec: Spec::parse(spec)?,
-            font: fontdue::Font::from_bytes(font, fontdue::FontSettings::default())
-                .map_err(|e| format!("the icon's font: {e}"))?,
+            font: Cow::Owned(font),
         })
     }
 
     /// The game's icon ([`SPEC`]) in `font`.
     pub fn built_in(font: &[u8]) -> Result<Self, String> {
         Self::new(SPEC, font)
+    }
+}
+
+impl<'font> Generator<'font> {
+    /// The icon `spec` describes, in a font already parsed: the game's, which it parsed at
+    /// its start, so that the icon costs only its drawing before the window opens.
+    pub fn with_font(spec: &str, font: &'font fontdue::Font) -> Result<Self, String> {
+        Ok(Self {
+            spec: Spec::parse(spec)?,
+            font: Cow::Borrowed(font),
+        })
+    }
+
+    /// The game's icon ([`SPEC`]) in a font already parsed.
+    pub fn built_in_with(font: &'font fontdue::Font) -> Result<Self, String> {
+        Self::with_font(SPEC, font)
     }
 
     /// The icon `size` pixels wide (at least 1) in `shape`. The same bytes every time.
@@ -108,7 +129,7 @@ impl Generator {
 mod tests {
     use super::*;
 
-    fn generator() -> Generator {
+    fn generator() -> Generator<'static> {
         let font = std::fs::read(concat!(
             env!("CARGO_MANIFEST_DIR"),
             "/../../assets/fonts/JuliaMono-Medium.ttf"
@@ -172,9 +193,18 @@ mod tests {
     #[test]
     #[ignore = "a measurement: cargo test --release -p ascmearc-icon -- --ignored --nocapture"]
     fn how_long_a_picture_takes() {
+        let font = std::fs::read(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../assets/fonts/JuliaMono-Medium.ttf"
+        ))
+        .expect("the game's font");
         let started = std::time::Instant::now();
-        let icon = generator();
-        println!("the font and the numbers: {:?}", started.elapsed());
+        let parsed = fontdue::Font::from_bytes(font.as_slice(), fontdue::FontSettings::default())
+            .expect("the font");
+        println!("the font: {:?}", started.elapsed());
+        let started = std::time::Instant::now();
+        let icon = Generator::built_in_with(&parsed).expect("the built-in icon");
+        println!("the numbers, in a parsed font: {:?}", started.elapsed());
         for size in [16, 32, 48, 256, 512, 1024] {
             let started = std::time::Instant::now();
             let image = icon.render(size, Shape::Mac);
@@ -191,5 +221,15 @@ mod tests {
             icon.render(48, Shape::Rounded)
         );
         assert_eq!(icon.set(&[16, 32], Shape::Mac).len(), 2);
+    }
+
+    #[test]
+    fn a_borrowed_font_draws_the_same_picture() {
+        let icon = generator();
+        let borrowed = Generator::built_in_with(&icon.font).expect("the built-in icon");
+        assert_eq!(
+            borrowed.render(32, Shape::Rounded),
+            icon.render(32, Shape::Rounded)
+        );
     }
 }

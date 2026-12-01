@@ -13,8 +13,9 @@ use std::process::ExitCode;
 
 /// The window `--window` and `--scale` ask for: `--window` in points of the display's own
 /// scale, or, with `--scale`, in points of that scale (so `--scale 1` is exact pixels), which
-/// the client is then told in place of the display's.
-fn window(args: &Args) -> Window {
+/// the client is then told in place of the display's. The icon is drawn in `font`, the
+/// client's.
+fn window(args: &Args, font: &fontdue::Font) -> Window {
     let [w, h] = args.window.to_array();
     Window {
         title: "Ascmearc".into(),
@@ -23,7 +24,7 @@ fn window(args: &Args) -> Window {
             None => WindowSize::Logical([w, h]),
         },
         scale: args.scale,
-        icons: icons(),
+        icons: icons(font),
         app_id: Some(ascmearc::APP_ID.into()),
     }
 }
@@ -31,8 +32,9 @@ fn window(args: &Args) -> Window {
 /// The app's icon for the window to show (`docs/dev/icon.md`, "At run time"), drawn here from
 /// `assets/icon.toml`: on macOS the Dock's, in its margin, unless the game runs from an
 /// app bundle, whose own icon file the system shows; on Windows the title bar's and the
-/// taskbar's; elsewhere the window's. No icon if it cannot be drawn.
-fn icons() -> Vec<Icon> {
+/// taskbar's; elsewhere the window's. No icon if it cannot be drawn. `font` is the client's,
+/// already parsed: the icon costs only its drawing.
+fn icons(font: &fontdue::Font) -> Vec<Icon> {
     let (sizes, shape): (&[u32], Shape) = if cfg!(target_os = "macos") {
         let bundled = std::env::current_exe()
             .is_ok_and(|exe| exe.to_string_lossy().contains(".app/Contents/MacOS/"));
@@ -46,7 +48,7 @@ fn icons() -> Vec<Icon> {
         return Vec::new();
     }
     let started = std::time::Instant::now();
-    let icons = match ascmearc_icon::Generator::built_in(ascmearc_assets::FONT) {
+    let icons = match ascmearc_icon::Generator::built_in_with(font) {
         Ok(icon) => (icon.set(sizes, shape).into_iter())
             .map(|image| Icon {
                 size: image.size,
@@ -87,7 +89,8 @@ fn run(args: &Args, client: Client) -> Result<host::Exit, String> {
         };
         host::run_headless(&mut app, size, scale, draw)
     } else {
-        host::run_window(&mut app, window(args))
+        let window = window(args, app.0.font());
+        host::run_window(&mut app, window)
     }
 }
 
@@ -117,14 +120,20 @@ mod tests {
     use super::*;
     use clap::Parser;
 
+    fn font() -> fontdue::Font {
+        let settings = fontdue::FontSettings::default();
+        fontdue::Font::from_bytes(ascmearc_assets::FONT, settings).expect("the game's font")
+    }
+
     #[test]
     fn the_window_is_in_points_unless_a_scale_is_given() {
         let args = Args::parse_from(["ascmearc", "--window", "800x600"]);
-        let opened = window(&args);
+        let font = font();
+        let opened = window(&args, &font);
         assert_eq!(opened.size, WindowSize::Logical([800, 600]));
         assert_eq!(opened.scale, None);
         let flags = ["ascmearc", "--window", "800x600", "--scale", "1.5"];
-        let opened = window(&Args::parse_from(flags));
+        let opened = window(&Args::parse_from(flags), &font);
         assert_eq!(opened.size, WindowSize::Physical([1200, 900]));
         assert_eq!(opened.scale, Some(1.5));
         assert_eq!(opened.app_id.as_deref(), Some("ascmearc"));
@@ -132,7 +141,7 @@ mod tests {
 
     #[test]
     fn the_window_has_the_icon_its_platform_shows() {
-        let icons = icons();
+        let icons = icons(&font());
         assert!(!icons.is_empty());
         for icon in &icons {
             assert_eq!(icon.rgba.len(), (icon.size * icon.size * 4) as usize);

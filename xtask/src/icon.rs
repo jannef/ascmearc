@@ -20,7 +20,7 @@ const TOUCH: u32 = 180;
 /// The sizes of the page's PNG favicons (`web/index.html` names them).
 const FAVICONS: [u32; 2] = [32, 192];
 
-fn generator() -> Result<Generator, String> {
+fn generator() -> Result<Generator<'static>, String> {
     Generator::built_in(ascmearc_assets::FULL_FONT)
 }
 
