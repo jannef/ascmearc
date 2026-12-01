@@ -270,15 +270,18 @@ fn tremolo_starts_at_full_and_dips_by_its_depth() {
 #[test]
 fn the_level_is_decibels() {
     let full = Envelope::new(&layer());
-    assert_eq!(full.gain(0.3), 1.0);
+    assert_eq!((full.gain(0.3), full.level()), (1.0, 1.0));
     let quiet = Envelope::new(&Layer {
         level: -20.0,
         ..layer()
     });
-    assert!(close(quiet.gain(0.3), 0.1));
+    assert!(close(quiet.level(), 0.1));
+    // The level is not in the gain that shapes the oscillator: it is applied after the
+    // layer's stages, where the layers are added.
+    assert_eq!(quiet.gain(0.3), 1.0);
     let quieter = Envelope::new(&Layer {
         level: -6.0,
         ..layer()
     });
-    assert!(close(quieter.gain(0.3), 10.0_f64.powf(-0.3)));
+    assert!(close(quieter.level(), 10.0_f64.powf(-0.3)));
 }

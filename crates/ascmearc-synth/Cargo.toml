@@ -13,12 +13,23 @@ repository.workspace = true
 # Every transcendental function is libm's pure-Rust one, never the platform's, whose last bits
 # differ: that is what makes a rendering bit-exact everywhere (docs/design/audio.md §4.7).
 libm.workspace = true
+# The types' toml form (src/form.rs): for whoever loads the sound files.
+serde = { workspace = true, optional = true }
+
+[features]
+serde = ["dep:serde"]
 
 [dev-dependencies]
 # tests/no_alloc.rs: the streaming voice allocates nothing.
 assert_no_alloc.workspace = true
 insta.workspace = true
 proptest.workspace = true
+# tests/form.rs reads the design's toml.
+toml.workspace = true
+
+[[test]]
+name = "form"
+required-features = ["serde"]
 
 [lints]
 workspace = true

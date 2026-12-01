@@ -1,0 +1,12 @@
+---
+source: crates/ascmearc-synth/tests/form.rs
+expression: report
+---
+beep.0: c81618bb4eeac1a6
+    5137 samples (0.1070 s), peak 0.1619, rms 0.1179, dc +0.00000, 179 crossings, centroid 1195 Hz, -18.00 LUFS
+lightning_crack.0: 7d220a1057d45e2f
+    11856 samples (0.2470 s), peak 0.5012, rms 0.0655, dc -0.00000, 552 crossings, centroid 2923 Hz, -22.11 LUFS
+lightning_crack.1: d04473755f6e92e8
+    11468 samples (0.2389 s), peak 0.5012, rms 0.0726, dc -0.00000, 471 crossings, centroid 2679 Hz, -21.33 LUFS
+lightning_crack.2: 148000af9e6d9e9d
+    12844 samples (0.2676 s), peak 0.5012, rms 0.0670, dc -0.00000, 570 crossings, centroid 3038 Hz, -21.99 LUFS

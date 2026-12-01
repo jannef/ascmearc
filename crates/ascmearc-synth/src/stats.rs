@@ -7,15 +7,33 @@
 use std::f64::consts::TAU;
 use std::fmt;
 
+/// FNV-1a, 64 bits (Fowler, Noll, and Vo): the hash of a rendering, and of a slot's seed.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Fnv(u64);
+
+impl Fnv {
+    pub(crate) fn new() -> Fnv {
+        Fnv(0xcbf2_9ce4_8422_2325)
+    }
+
+    pub(crate) fn byte(&mut self, byte: u8) {
+        self.0 = (self.0 ^ u64::from(byte)).wrapping_mul(0x0000_0100_0000_01b3);
+    }
+
+    pub(crate) fn finish(self) -> u64 {
+        self.0
+    }
+}
+
 /// A hash of the samples' bits: FNV-1a, 64 bits, over each sample's four bytes, low byte first.
 pub fn hash(samples: &[f32]) -> u64 {
-    let mut hash = 0xcbf2_9ce4_8422_2325_u64;
+    let mut hash = Fnv::new();
     for sample in samples {
         for byte in sample.to_bits().to_le_bytes() {
-            hash = (hash ^ u64::from(byte)).wrapping_mul(0x0000_0100_0000_01b3);
+            hash.byte(byte);
         }
     }
-    hash
+    hash.finish()
 }
 
 /// The top of what is heard, in Hz: the spectral centroid is taken below it, so that it is the
@@ -36,10 +54,14 @@ pub struct Stats {
     pub crossings: usize,
     /// The power spectrum's centre of mass up to [`HEARD`], in Hz: how bright the sound is.
     pub centroid: f64,
+    /// The loudest window's loudness in LUFS (`loudness::momentary`); `None` for silence.
+    pub loudness: Option<f64>,
 }
 
 impl Stats {
-    pub fn of(samples: &[f32], rate: u32) -> Stats {
+    /// The numbers of `samples` at `rate`, the loudness over a window of `window` seconds
+    /// (`Loudness::window_for` gives the one a sound was made equal by).
+    pub fn of(samples: &[f32], rate: u32, window: f64) -> Stats {
         let count = samples.len().max(1) as f64;
         let mut peak = 0.0_f64;
         let mut squares = 0.0;
@@ -66,6 +88,7 @@ impl Stats {
             dc: sum / count,
             crossings,
             centroid: centroid(samples, rate),
+            loudness: crate::loudness::momentary(samples, rate, window),
         }
     }
 }
@@ -74,9 +97,13 @@ impl fmt::Display for Stats {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "{} samples ({:.4} s), peak {:.4}, rms {:.4}, dc {:+.5}, {} crossings, centroid {:.0} Hz",
+            "{} samples ({:.4} s), peak {:.4}, rms {:.4}, dc {:+.5}, {} crossings, centroid {:.0} Hz, ",
             self.samples, self.seconds, self.peak, self.rms, self.dc, self.crossings, self.centroid
-        )
+        )?;
+        match self.loudness {
+            Some(loudness) => write!(f, "{loudness:.2} LUFS"),
+            None => write!(f, "silent"),
+        }
     }
 }
 
