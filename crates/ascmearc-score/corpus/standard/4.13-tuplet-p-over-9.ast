@@ -1,7 +1,7 @@
 tune
   X: 1
   T: "Tuplets over nine"
-  M: [3] over 4
+  M: [4] over 4
   K: C
 body
   music: tuplet(11:8:11) _ a b c d e f g a b c a bar(|) tuplet(10:8:) _ a b c d e f g a b c bar(|)

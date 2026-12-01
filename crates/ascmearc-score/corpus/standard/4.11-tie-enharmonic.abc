@@ -1,0 +1,9 @@
+%abc-2.1
+% 4.11: "two notes of the same pitch": pitch is what sounds, in equal temperament, so ^c
+% and _d are one (design §5.6).
+X:1
+T:An enharmonic tie
+M:4/4
+L:1/4
+K:C
+^c2-_d2|

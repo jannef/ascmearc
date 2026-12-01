@@ -4,6 +4,7 @@ name = "you"
 glyph = "@"
 fg = "#f4f4f4"
 speed = 1000
+tags = ["breathing"]
 footsteps = 60
 hearing = 10
 weight = 70000

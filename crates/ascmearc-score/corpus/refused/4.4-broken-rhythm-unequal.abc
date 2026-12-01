@@ -1,0 +1,9 @@
+%abc-2.1
+% 4.4: "a>b" between notes of one length. Between notes of two lengths the standard says
+% nothing, so it is refused (design §4.2).
+X:1
+T:Broken rhythm between unequal notes
+M:4/4
+L:1/8
+K:C
+a2>b c d e f g|

@@ -6,8 +6,8 @@
 //! has no `unsafe` but the Dock icon's one AppKit call (`host/dock.rs`), so nothing is cast.
 
 use crate::frontend::{
-    ConsoleParams, EmitterRow, Falloff, FreeGlyphParams, GlowParams, GlowVertex, GlyphVertex,
-    GridAnim, GridAnims, KindRow, ParticleDraw, ParticleParams, Tint,
+    ConsoleParams, EmitterRow, Falloff, FreeGlyphParams, Frost, GlowParams, GlowVertex,
+    GlyphVertex, GridAnim, GridAnims, KindRow, ParticleDraw, ParticleParams, Tint,
 };
 
 /// Bytes laid out by WGSL's rules: a scalar is aligned to 4 bytes, a vector of two to 8, of
@@ -209,6 +209,16 @@ pub(super) fn bloom(
         .f32("wide_gain", gain[1])
         .vec2("rates", rates)
         .end(8)
+}
+
+/// `FrostParams` in `frost.wgsl`: `texel` is one framebuffer pixel in the blurred target's uv.
+pub(super) fn frost(f: &Frost, texel: [f32; 2]) -> Packed {
+    Block::default()
+        .vec2("clip_min", f.clip.min)
+        .vec2("clip_max", f.clip.max)
+        .vec4("tint", f.tint)
+        .vec2("texel", texel)
+        .end(16)
 }
 
 /// `ParticleParams` in `particles.wgsl`.

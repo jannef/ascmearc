@@ -57,7 +57,7 @@ screen, a scenario, a dump layer, or an action. For example:
 ```
 crates/ascmearc-lang   plain Rust below core: the message model, templates, renderer, morphology (docs/dev/localization.md)
 crates/ascmearc-score  plain Rust, no dependency, no floats: scores, ABC 2.1 text to a syntax tree so far (docs/dev/music.md; used by nothing yet)
-crates/ascmearc-synth  plain Rust, only `libm`: the synthesiser, a sound as numbers in and samples out, the same bits everywhere (docs/design/audio.md; used by xtask alone yet)
+crates/ascmearc-synth  plain Rust, only `libm`: the synthesiser, a sound as numbers in and samples out, the same bits everywhere (docs/design/audio.md; core loads the sound files into its types, xtask renders them)
 crates/ascmearc-core   plain Rust, no engine, deterministic simulation; takes its content as input
 crates/ascmearc-assets the content under assets/ embedded for the binaries (#1587)
 crates/ascmearc-cli    headless dev tool on top of core (no engine, no window)
@@ -158,10 +158,10 @@ A successful compile does not verify anything visual. Before opening a PR:
 - CI runs on Linux only (`.github/workflows/ci.yml`): Linux (fmt, clippy, test, orphan
   snapshots); Linux (gen-vast `--check`, docs-check, hygiene, lang, wiki `--check-links`, smoke, the window smoke test, golden); wasm32;
   the release configuration; cargo-deny and the licences; the web build on pushes to `main`,
-  then the web smoke test on it and on the engine's web host (non-blocking for now). macOS is not run in Actions: development happens on macOS, so run the full local check there
+  then the web smoke test on it and on the engine's web host (non-blocking for now); the abcjs oracle's `--check` (non-blocking). macOS is not run in Actions: development happens on macOS, so run the full local check there
   before every PR (a PR built by a cloud agent, `ops/agents/`, runs it on Linux instead).
-- `main` is branch-protected: PRs only, linear history, and every CI job but the web build and the web
-  smoke test must pass (branches need not be up to date).
+- `main` is branch-protected: PRs only, linear history, and every CI job but the web build, the web
+  smoke test, and the abcjs oracle must pass (branches need not be up to date).
 - **Keep PRs small**: one feature per PR. Merging, hot files, generated files, and saves:
   `docs/dev/merging.md`.
 - **Design documents** pending the owner's approval are draft PRs that touch only

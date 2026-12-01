@@ -1,0 +1,8 @@
+%abc-2.1
+% 4.11: a tie joins two notes; a rest is none (design §5.6).
+X:1
+T:A tie into a rest
+M:4/4
+L:1/4
+K:C
+c2-z2|

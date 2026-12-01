@@ -112,7 +112,9 @@ impl Held {
                 | InputEvent::SurfaceLost
                 | InputEvent::CloseRequested
                 | InputEvent::AudioOpened { .. }
-                | InputEvent::AudioClosed => {}
+                | InputEvent::AudioClosed
+                | InputEvent::Gpu(_)
+                | InputEvent::FillMeasured(_) => {}
             }
         }
         if lost {

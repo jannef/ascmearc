@@ -1,0 +1,8 @@
+%abc-2.1
+% 4.8 and 3.1.6: a bar holds its meter's length (design §5.3).
+X:1
+T:A short bar
+M:3/4
+L:1/4
+K:C
+A B C|A B|A B C|

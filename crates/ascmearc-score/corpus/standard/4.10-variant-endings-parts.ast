@@ -1,0 +1,8 @@
+tune
+  X: 1
+  T: "Four endings over four playings"
+  P: order A*4
+  K: C
+body
+  P: label "A"
+  music: C _ bar(|) _ ending[1] _ D _ bar(:|) _ ending[2] _ E _ bar(:|) _ ending[3] _ F _ bar(:|) _ ending[4] _ G _ bar(|])

@@ -143,6 +143,30 @@ mod tests {
         assert!(content.tags().iter().all(|t| check(t).is_ok()));
     }
 
+    /// New creatures cannot forget it: `breathing` (their breath mists in the cold,
+    /// `data/particles/breath.toml`) is on every type with vitals that is not undead, a gate, or
+    /// a mimic (a chest that lives, generated), but for the two things of light and fire alone,
+    /// and on nothing else.
+    #[test]
+    fn every_living_thing_that_breathes_carries_the_breathing_tag() {
+        let content = crate::test_support::builtin();
+        let lifeless = ["undead", "gate", "mimic"];
+        let breathless = ["magma_crawler", "will_o_wisp"];
+        for (i, def) in content.creature_defs().iter().enumerate() {
+            let id = CreatureId(i as u16);
+            let living = content.has_vitals(id)
+                && !lifeless.iter().any(|t| content.has_tag(id, t))
+                && !breathless.contains(&def.id.as_str());
+            assert_eq!(
+                content.has_tag(id, "breathing"),
+                living,
+                "`{}`: `breathing` is on every living thing that breathes, and on nothing else",
+                def.id
+            );
+        }
+        assert!(content.has_tag(content.creature_id("player").expect("player"), "breathing"));
+    }
+
     /// Later undead batches cannot forget it: every creature of the `undead` faction carries
     /// the `undead` tag.
     #[test]

@@ -41,13 +41,7 @@ pub(super) fn emit(
         };
         let color = settings.palette.apply(color, Role::Fg);
         let at = Vec2::new(sensed.pos.x as f32, sensed.pos.y as f32);
-        free.push(FreeGlyph {
-            pos: grid.to_screen(at),
-            ch,
-            color: LinearRgba::from_srgb_u8(color.r, color.g, color.b).with_alpha(ALPHA),
-            scale: 1.0,
-            slant: 0.0,
-            turn: 0.0,
-        });
+        let color = LinearRgba::from_srgb_u8(color.r, color.g, color.b).with_alpha(ALPHA);
+        free.push(FreeGlyph::upright(grid.to_screen(at), ch, color));
     }
 }

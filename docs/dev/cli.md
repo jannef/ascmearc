@@ -180,6 +180,13 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   Linux update run on a branch (or takes one), waits, downloads its references, and lists each
   entry as the same or how it differs from the branch's; `--accept` copies the named ones in.
   In full: docs/dev/golden.md "References from a CI run".
+- **The abcjs oracle**, `cargo xtask abc-oracle [--check]` (`xtask/src/abc_oracle.rs`): asks
+  abcjs (`tools/abc-oracle/`, pinned; `npm ci` on the first run) for the notes of each case of
+  the ABC corpus and of the game's pieces, and writes them beside the cases as
+  `<case>.abcjs.json` (the pieces' in `corpus/ours/`); `--check` writes to
+  `target/abc-oracle-check` and fails on a stale, missing, or left-over file. Needs Node.js;
+  run by hand when the corpus or the pin changes (`--check` also runs in CI, non-blocking). The Rust test that compares them needs no
+  Node: `docs/dev/music.md` "The abcjs oracle".
 - **Fuzzing the ABC parser**, `cargo xtask fuzz abc [--minutes N]` (`xtask/src/fuzz.rs`): libFuzzer on
   `crates/ascmearc-score/fuzz` for N minutes (10), seeded with the corpus; needs a nightly
   toolchain and `cargo-fuzz`, and says so when they are missing. Not in CI: `docs/dev/music.md`
@@ -249,9 +256,10 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   marker by hand); so is a block whose title (its first line, digits aside) is not the one under
   its marker: a table added or removed earlier in the section shifted the names, so renumber the
   markers by hand. `--check` changes nothing and fails naming the blocks that differ. Run it after tuning combat data, and on `main` first to tell
-  drift from your change. Not in CI: a release build of the core's tests per PR is too slow for
-  a check most PRs cannot move, and every data PR would have to regenerate the tables (the
-  weekly ignored-tests run keeps the probe from rotting). By hand, `cargo test --release -p
+  drift from your change. Not in the per-PR CI: a release build of the core's tests per PR is
+  too slow for a check most PRs cannot move, and every data PR would have to regenerate the
+  tables. The weekly ignored-tests run (`.github/workflows/ignored-tests.yml`) runs `--check`,
+  so drift fails that job within a week. By hand, `cargo test --release -p
   ascmearc-core balance_probe -- --ignored --nocapture` prints the same tables.
 
 ## The game: `ascmearc`
@@ -307,6 +315,8 @@ The test world (`assets/campaigns/showcase/`, the `showcase` feature):
 - `showcase`: the hub.
 - `depths`: in the generated dungeon.
 - `courtyard`: in the sunlit courtyard at 06:30.
+- `winter`: the courtyard on a Frostmere dawn, about −11 °C: the breath in the cold
+  (`data/particles/breath.toml`) of the player and of the gardener and bard when near.
 - `world`: on the overworld beside the Hall.
 - `forest`: in the glade of a generated forest area of the overworld at 06:30.
 - `arena`: in the dark corner of the arena where kobolds and giant rats fight.

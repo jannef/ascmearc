@@ -15,6 +15,7 @@ glyph = "c"
 fg = "#d8c040"
 speed = 1400
 faction = "vermin"
+tags = ["breathing"]
 alignment = "neutral"
 vision = "darkvision"
 sight = 8

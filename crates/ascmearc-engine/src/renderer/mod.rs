@@ -15,9 +15,11 @@
 //! rest of the free glyphs, the glow's glints (the same quads again, `top` set), the tint when
 //! there is one, the UI console. All in one pass, each over the last with straight alpha, into
 //! the output. With bloom the pass, but for the UI, goes into an HDR texture, and [`bloom`]'s
-//! screen pass dims it a little about a bright flash ([`exposure`]) and adds the halos; the UI
-//! is drawn over that, untouched, and the whole goes to the output. No tonemapping and no
-//! depth. The scene's pass has four samples a pixel (`pipelines.rs`, `SAMPLES`).
+//! screen pass dims it a little about a bright flash ([`exposure`]) and adds the halos, into
+//! the screen (`screen.rs`); with frosts and no bloom the pass goes into the screen itself. The
+//! frosts (`frost.rs`) are drawn over the screen, the UI over them, untouched, and the whole
+//! goes to the output. No tonemapping and no depth. The scene's pass has four samples a pixel
+//! (`pipelines.rs`, `SAMPLES`).
 //!
 //! **A lost device** loses everything here: the host makes both anew and asks the client for a
 //! whole frame ([`Gpu::lost`]).
@@ -25,11 +27,14 @@
 pub mod bloom;
 mod bytes;
 pub mod exposure;
+mod fill_probe;
+mod frost;
 mod gpu;
 #[cfg(test)]
 mod particle_tests;
 mod particles;
 mod pipelines;
+mod screen;
 mod shaders;
 mod store;
 #[cfg(test)]
@@ -39,10 +44,13 @@ pub(crate) mod tests;
 
 pub use gpu::{Gpu, OFFSCREEN_FORMAT, Offscreen};
 
-use crate::frontend::{Frame, GRID_ANIMS, GridAnim, Post};
+use crate::frontend::{Frame, GRID_ANIMS, GridAnim, ParticleParams, Post};
 use bloom::Bloom;
+use fill_probe::FillProbe;
+use frost::Frosts;
 use particles::ParticleLayer;
 use pipelines::Pipelines;
+use screen::Screen;
 use store::{Growing, Texels, Uniform};
 use wgpu::{BindGroup, TextureFormat};
 
@@ -102,6 +110,10 @@ pub struct Renderer {
     /// after them.
     glyph_split: u32,
     particles: ParticleLayer,
+    /// The last frame's particle parameters (the fill probe reads its atlas's).
+    particle_params: ParticleParams,
+    /// The fill probe while it runs ([`Frame::measure_fill`]).
+    probe: Option<FillProbe>,
     /// The glow's two draws: the halos under the free glyphs, the glints over them.
     glow_params: [Uniform; 2],
     glow_quads: Quads,
@@ -121,6 +133,10 @@ pub struct Renderer {
     drawn: Option<f32>,
     /// Bloom's targets, made when a frame first wants them and again when the size changes.
     bloom: Option<Bloom>,
+    /// The screen, made when a frame first has bloom or a frost and again when the size
+    /// changes; the frosts' targets, made when a frame first has a frost and again with it.
+    screen: Option<Screen>,
+    frosts: Option<Frosts>,
     /// The output's format, and what the scene's pass draws into.
     output: TextureFormat,
     samples: Option<Multisampled>,
@@ -295,6 +311,8 @@ impl Renderer {
             glyph_group: None,
             glyph_split: 0,
             particles: ParticleLayer::new(gpu),
+            particle_params: ParticleParams::default(),
+            probe: None,
             glow_params,
             glow_quads: Quads::new("glow quads", bytes::GLOW_VERTEX),
             glow_atlas: Texels::new(device, "glow atlas", TextureFormat::Rgba8Unorm),
@@ -306,6 +324,8 @@ impl Renderer {
             cell_height: 0.0,
             drawn: None,
             bloom: None,
+            screen: None,
+            frosts: None,
             output,
             samples: None,
             sampler,
@@ -372,6 +392,7 @@ impl Renderer {
             (self.glow_quads.buffer).set(gpu, &bytes::glow_vertices(&vertices));
         }
 
+        self.particle_params = frame.particles.params;
         self.particles.take(gpu, &mut frame.particles);
 
         let glyphs = &mut frame.glyphs;
@@ -409,6 +430,38 @@ impl Renderer {
         }
         self.time = frame.map.params.time;
         self.cell_height = frame.map.params.cell_size[1];
+        if frame.measure_fill {
+            self.measure_fill();
+        }
+    }
+
+    /// Starts the fill probe (`fill_probe.rs`), anew if it was running: the host steps it with
+    /// [`Renderer::fill_measured`].
+    fn measure_fill(&mut self) {
+        let inputs = fill_probe::Inputs {
+            frame_layout: &self.pipelines.frame_layout,
+            particles_layout: &self.pipelines.particles_layout,
+            smooth: &self.smooth,
+            sampler: &self.sampler,
+            light: [&self.map.light, &self.map.light_flags],
+            params: self.particle_params,
+            hdr: self.post.bloom,
+            output: self.output,
+        };
+        self.probe = Some(FillProbe::new(&self.gpu, inputs));
+    }
+
+    /// Steps the fill probe a frame's `dt` after the last step, if it runs: a host calls it
+    /// once a tick, drawn or not. Its answer when it has one, for the client's input
+    /// ([`InputEvent::FillMeasured`](crate::frontend::InputEvent::FillMeasured)).
+    pub fn fill_measured(&mut self, dt: std::time::Duration) -> Option<Option<f32>> {
+        let probe = self.probe.as_mut()?;
+        let pipeline = self.pipelines.particles.get(probe.hdr());
+        let answer = probe.step(&self.gpu, pipeline, dt);
+        if answer.is_some() {
+            self.probe = None;
+        }
+        answer
     }
 
     /// The bind groups that were dropped because a texture they named was made anew.
@@ -496,7 +549,21 @@ impl Renderer {
         self.drawn = bloom.then_some(self.time);
         let rates = exposure::rates(dt);
         let bloom = self.bloom.as_ref().filter(|_| bloom);
-        let format = if bloom.is_some() {
+        let frosted = !self.post.frosts.is_empty();
+        if (bloom.is_some() || frosted) && self.screen.as_ref().is_none_or(|s| s.size() != size) {
+            let screen = Screen::new(&self.gpu, &self.pipelines, &self.sampler, size);
+            self.screen = Some(screen);
+            self.frosts = None;
+        }
+        if let Some(screen) = &self.screen
+            && frosted
+            && self.frosts.is_none()
+        {
+            self.frosts = Some(Frosts::new(&self.gpu, screen));
+        }
+        // Glow off with no frost: no screen, everything straight into the output.
+        let screen = self.screen.as_ref().filter(|_| bloom.is_some() || frosted);
+        let format = if screen.is_some() {
             pipelines::HDR_FORMAT
         } else {
             self.output
@@ -517,8 +584,12 @@ impl Renderer {
         let mut encoder =
             (self.gpu.device).create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
         {
-            let hdr = bloom.is_some();
-            let scene = bloom.map_or(target, |b| &b.scene);
+            let hdr = screen.is_some();
+            let scene = match (bloom, screen) {
+                (Some(bloom), _) => &bloom.scene,
+                (None, Some(screen)) => &screen.view,
+                (None, None) => target,
+            };
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("scene"),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {
@@ -556,17 +627,31 @@ impl Renderer {
                 cover(&mut pass, pipelines.console.get(hdr), ui);
             }
         }
-        if let Some(bloom) = bloom {
-            bloom.run(
-                &self.gpu,
-                &self.pipelines,
-                &mut encoder,
-                &self.frame_group,
-                self.cell_height,
-                rates,
-            );
-            // The UI over the screen pass's result: the exposure dims none of it, and no halo
-            // is drawn from it.
+        if let Some(screen) = screen {
+            if let Some(bloom) = bloom {
+                bloom.run(
+                    &self.gpu,
+                    &self.pipelines,
+                    &mut encoder,
+                    &self.frame_group,
+                    self.cell_height,
+                    rates,
+                    &screen.view,
+                );
+            }
+            if let Some(frosts) = self.frosts.as_mut().filter(|_| frosted) {
+                frosts.run(
+                    &self.gpu,
+                    &self.pipelines,
+                    &self.sampler,
+                    &mut encoder,
+                    &self.frame_group,
+                    &self.post.frosts,
+                    self.cell_height,
+                );
+            }
+            // The UI over the screen pass's result and the frosts: the exposure dims none of
+            // it, no halo is drawn from it, and no frost blurs it.
             {
                 let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                     label: Some("ui"),
@@ -575,14 +660,14 @@ impl Renderer {
                             load: wgpu::LoadOp::Load,
                             store: wgpu::StoreOp::Store,
                         },
-                        ..attachment(&bloom.screen)
+                        ..attachment(&screen.view)
                     })],
                     ..Default::default()
                 });
                 pass.set_bind_group(0, &self.frame_group, &[]);
                 cover(&mut pass, &self.pipelines.ui, ui);
             }
-            bloom.present(&self.pipelines, &mut encoder, &self.frame_group, target);
+            screen.present(&self.pipelines, &mut encoder, &self.frame_group, target);
         }
         self.gpu.queue.submit([encoder.finish()]);
     }

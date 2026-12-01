@@ -355,6 +355,8 @@ fn bad_effects_are_reported_with_the_terrain() {
         "terrain `wall`: particles: no particle kind `sconce_sparks`"
     );
     files.insert_builtin_table("particles");
+    // The breath's placement names a creature tag these few creatures do not carry.
+    files.remove("data/particles/breath.toml");
     files.replace_table(
         "terrain",
         &format!("{terrain}\n[[terrain.particles]]\n{sparks}on = \"step\"\n"),
