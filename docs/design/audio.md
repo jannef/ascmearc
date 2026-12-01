@@ -1,7 +1,8 @@
 # Ascmearc — Sound as data, made by our own synthesiser
 
 Design for #2297, written against `origin/main` at e847397a7 (the game on its own engine).
-Nothing here is implemented; §10 cuts it into small PRs once the design is approved.
+Nothing here is implemented; §10 cuts it into small PRs. **Approved by the owner on
+2026-12-01**, with the answers recorded in §13.
 
 **The owner's request** (2026-12-01, binding): "implement audio that is purely data. basically
 our own synthesizer that produces appropriate 'terminal inspired' sound effects. Like it's
@@ -26,8 +27,10 @@ all change, with no shims for the old ones).
 
 **Scope.** One-shot sound effects: the synthesiser, the sound files, the map from perceived
 events to sounds, the mixer, the two outputs (desktop, web), the settings, the tests, a
-first set of twelve sounds, and the plan. **Out of scope**: music, continuous ambience (rain,
-a burning brazier), speech, and recorded audio of any kind. "Purely data" is taken to mean
+first set of twelve sounds, and the plan. **Out of scope now**: music and continuous ambience
+(rain, a burning brazier), which are **planned** as synth tracks made of the same sounds
+(§15, a sketch that leaves room for them, not a commitment). **Out of scope**: speech, and
+recorded audio of any kind. "Purely data" is taken to mean
 that the repository never holds a sample: every sound is numbers in toml.
 
 ## Contents
@@ -44,7 +47,9 @@ that the repository never holds a sample: every sound is numbers in toml.
 10. The plan, in small PRs
 11. Costs and risks
 12. Where this departs from the research, and what is left out
-13. Questions for the owner
+13. The owner's answers
+14. Planned: four more effects
+15. Planned: ambience and music
 
 ## 1. The shape
 
@@ -206,7 +211,8 @@ it), so phase 2 moves that same voice: on the desktop into cpal's callback, on t
 an `AudioWorklet` that loads a module of the synth crate alone (no shared memory, so it works
 on GitHub Pages, which cannot send the headers threads need). The seam would then carry
 sound rows instead of samples for those sounds. It is built only when the owner approves a
-sound that needs it, as the particles' CPU path is.
+sound that needs it, as the particles' CPU path is. Ambience and music (§15) are the planned
+first users of it.
 
 ## 3. The vocabulary
 
@@ -238,7 +244,7 @@ checks the extremes they can reach, not samples of them.
 | Field | Type | Range | Default | Meaning |
 |---|---|---|---|---|
 | `id` | text | | required | its name in rules and reports |
-| `category` | `"interface"`, `"world"`, `"combat"`, `"magic"`, `"alerts"` | | required | its bus, and the volume setting that governs it (§7) |
+| `category` | `"interface"`, `"world"`, `"combat"`, `"magic"`, `"alerts"` | | required | its bus, and through it the volume row that governs it (§6.2, §7) |
 | `priority` | integer | 0 to 9 | 5 | who gives way when voices or a turn's room run out (§5.5, §6.1) |
 | `instances` | integer | 1 to 8 | 2 | the most of it sounding at once |
 | `cooldown` | seconds | 0 to 10 | 0.05 | the least time between two starts of it |
@@ -317,7 +323,8 @@ a choice (§4.5).
 | `crush_bits` | integer | 1 to 16 | none | the layer is rounded to this many bits. Silence stays silence |
 | `drive` | dB | 1 to 24 | none | pushed this hard into a soft curve (tanh): thicker and flatter. Never a hard clip |
 
-That is the whole vocabulary: a sound's `id` and 10 fields, a layer's 20.
+That is the whole vocabulary: a sound's `id` and 10 fields, a layer's 20. §14 says where
+four more effects would go when a sound needs them.
 
 ### 3.3 In toml
 
@@ -659,7 +666,7 @@ howl, a roar, a hiss, a wail, a song, a cackle): the dragon that roars out of si
 heard, and the one that roars in front of the player would be silent. Closing it takes one
 addition to the snapshot: the turn's sounds from sources the player **sees**, with the kind
 and the exact cell (both of which the player perceives). It reveals nothing new. It is PR 10
-of the plan and question 3 of §13; until then seen cries are silent.
+of the plan, approved (question 3 of §13); until it lands seen cries are silent.
 
 ### 5.3 When: the presentation's own times
 
@@ -741,6 +748,20 @@ voice that gives way fades over `steal_fade` (8 ms), never cut. `stop` fades the
 limiter → the device`.
 
 - **Pan** is constant-power: with `θ = (pan + 1) π / 4`, left is `cos θ` and right `sin θ`.
+- **Five buses, three rows.** The five categories stay five buses inside the mixer, but the
+  player sets three volume rows (§7, question 8):
+
+  | Row | Buses it sets |
+  |---|---|
+  | Interface | `interface` |
+  | Game | `world`, `combat`, `magic` |
+  | Alerts | `alerts` |
+
+  The client turns the rows into the five bus gains; the seam and the mixer know only
+  buses. Five are kept because ducking (§6.3) holds *the other* buses down, so a thunderclap
+  (magic) quietens the world and the fighting without touching an alert, and because a row
+  can be split later without touching a sound file. Ambience and music (§15) would add a
+  bus each; music would bring its own row.
 - The five bus gains and the master come from the settings each frame and are smoothed over
   20 ms, so a slider never zips or clicks.
 - **Headroom.** Every rendering sits at the same loudness with its peak under −6 dBFS, and
@@ -824,10 +845,8 @@ setting.
 [audio]
 sound = true           # off: nothing is rendered and nothing plays
 master = 60            # percent, 0 to 100, in steps of 10
-interface = 100        # each category against the master
-world = 100
-combat = 100
-magic = 100
+interface = 100        # each row against the master (§6.2 maps the rows to the buses)
+game = 100
 alerts = 100
 mute_unfocused = true  # desktop: silent while the window is not the active one
 mono = false           # the same in both ears: every pan is 0
@@ -868,12 +887,8 @@ cuts a help line longer than its panel; the screen snapshots check both language
 | `audio_percent` | {percent:bare} % | {percent:bare} % |
 | `audio_interface` | Interface | Käyttöliittymä |
 | `audio_interface_help` | Beeps of menus and of keys that do nothing. | Valikoiden ja turhien näppäinten piippaukset. |
-| `audio_world` | World | Maailma |
-| `audio_world_help` | Steps, doors, and what you hear from out of sight. | Askeleet, ovet ja näkymättömistä kuuluvat äänet. |
-| `audio_combat` | Combat | Taistelu |
-| `audio_combat_help` | Blows, misses, shots, and deaths. | Iskut, hudit, laukaukset ja kuolemat. |
-| `audio_magic` | Magic | Taikuus |
-| `audio_magic_help` | Spells and what they do. | Loitsut ja niiden vaikutukset. |
+| `audio_game` | Game | Peli |
+| `audio_game_help` | Steps, doors, blows, spells, and what you hear from out of sight. | Askeleet, ovet, iskut, loitsut ja näkymättömistä kuuluvat äänet. |
 | `audio_alerts` | Alerts | Hälytykset |
 | `audio_alerts_help` | What you should not miss; these also play in reduced audio. | Äänet, joita ei pidä ohittaa; kuuluvat myös kevyissä äänissä. |
 | `audio_mute_unfocused` | Mute in background | Mykistä taustalla |
@@ -883,7 +898,8 @@ cuts a help line longer than its panel; the screen snapshots check both language
 | `audio_reduced` | Reduced audio | Kevyet äänet |
 | `audio_reduced_help` | Only the most important sounds, and no bursts of them. | Vain tärkeimmät äänet, ei äänirypäitä. |
 
-("Kevyet äänet" follows "Kevyet tehosteet", the reduced-effects row.) The sound ids, the
+Three rows, as the owner chose (question 8); a "Music" row joins them if music is made
+(§15). ("Kevyet äänet" follows "Kevyet tehosteet", the reduced-effects row.) The sound ids, the
 category ids, and the file's keys are not words and are not translated.
 
 ## 8. Testing, and how the owner reviews a sound
@@ -977,10 +993,7 @@ file and prints links for what is not a picture):
    game's own output, which is the last word.
 
 The first sound PR tries the board on the owner's machine and settles this section by what
-actually happened. If the owner would rather have true inline players, the one way is a
-page on the game's own site (GitHub Pages plays audio): a `sounds/` page of the current
-`main`, built with the wiki. That reviews what is merged, not a PR, so it is an addition,
-not a replacement (question 6).
+actually happened. No page of the merged sounds is made on the game's site (question 6).
 
 ## 9. The first sound set
 
@@ -1004,6 +1017,12 @@ machine ("but also a system beep"). The means, all in the vocabulary:
 the whoosh, the thud: shaped as the real thing is shaped in time), and one layer says it
 again as the speaker would (a square chirp along the same gesture). The first makes it
 recognisable; the second makes it ours.
+
+**How much machine.** The dial between "a lightning bolt" and "a system beep" is the level
+of the speaker's layer. The default aims at **NES and SNES character** (the owner, question
+9): the console's voice is plain in every sound, but it is a game's sound, not a bare PC
+speaker. The PR that tunes the lightning posts it at three settings of the dial around that
+aim, and the owner picks by ear there; the rest of the set follows the pick.
 
 **Subtle.** The set is short and quiet: nothing but thunder is over half a second, the
 player's own steps are the quietest sound in the game, and the mix sits well under full.
@@ -1386,7 +1405,7 @@ the first sound is heard.
 | 7 | **The event map.** `map.toml`, its validation, `cargo xtask sfx --map`; the director and the schedule for the seen triggers, their times from the presentation; the burst rules | the director's snapshots (§8.3); the no-leak test; a clip with the PR for the picture, and the checkout line for the sound |
 | 8 | **Heard sounds and spells.** The `heard` trigger, the muffle classes, pan and distance, ducking, `delay_per_cell` | snapshots of a patrol behind a door at three volumes; lightning at 3 and at 20 cells |
 | 9 | **The web output.** `audio/web.rs`, the resume on the first gesture, the `web-sys` features | `cargo xtask web-smoke` extended: the context is running after the first key, a sound's hash logged in the page equals the golden, no error in the console; the wasm's size before and after |
-| 10 | **Seen cries** (if question 3 is a yes): the snapshot's sounds from seen sources; rules and sounds for the cries | a core test that the list holds only sources the player sees; the no-leak test again |
+| 10 | **Seen cries** (approved, question 3): the snapshot's sounds from seen sources; rules and sounds for the cries | a core test that the list holds only sources the player sees; the no-leak test again |
 | 11… | **Sounds**, a few a PR: the rest of the spell effects, traps, deaths, statuses, the creature tags | each by ear on its PR; `--map` shows what is left |
 
 `docs/dev/audio.md` (new), `docs/dev/client.md` ("The frame", the hosts), `settings.md`,
@@ -1429,7 +1448,7 @@ before compression against the build's 18 MB. PR 9 prints the difference.
 
 | Risk | What is done about it |
 |---|---|
-| Linux needs ALSA's development files to build (`libasound2-dev`): CI, the release job, and a player who installs with `cargo install` | the CI jobs and README's install line gain the package in PR 5. If the owner would rather not ask that of players, `audio` becomes a feature the binary has on by default and a build can leave out (question 7) |
+| Linux needs ALSA's development files to build (`libasound2-dev`): CI, the release job, and a player who installs with `cargo install` | the CI jobs and README's install line gain the package in PR 5; the owner accepted asking it of players (question 7) |
 | cpal on some backend refuses the fixed buffer or the rate | the output falls back to the device's own and reports it in the log; the mixer is the same at any block size |
 | Browsers differ on resuming the context | the resume is made inside the gesture's handler, the strictest reading; the web smoke test covers Chromium; Safari and Firefox are tried by hand in PR 9 and noted |
 | The sounds are simply not liked | PR 3 exists to find that out with twelve sounds and no game code yet. The vocabulary is the cheap part to change before 1.0.0 |
@@ -1453,8 +1472,9 @@ before compression against the build's 18 MB. PR 9 prints the difference.
 | a render thread, an LRU "pre-warm at level load" | time-sliced on the game's thread, all sounds queued when the device opens | one mechanism for desktop and web; no thread is added |
 | `hound`, `rustfft` | forty lines of WAV, a small transform in xtask | not worth two dependencies |
 
-**Left out of the vocabulary**, with the price of each, so the owner can take any in
-(question 4). The rule for adding, as for particles: a field comes in with the sound that
+**Left out of the vocabulary**, with the price of each. The owner's answer (question 4):
+none now, and the comb, punch, ring modulation, and echo are planned, with their places
+kept (§14). The rule for adding, as for particles: a field comes in with the sound that
 needs it, as one line of the render with its range, its property test, and its entry in the
 tables.
 
@@ -1471,31 +1491,141 @@ tables.
 **Never**: recorded samples, a scripting language for sounds, sound that reads the world
 instead of the snapshot, a sound that is the only carrier of a fact.
 
-## 13. Questions for the owner
+## 13. The owner's answers
 
-Each has a default, and the work proceeds on the defaults where the answer can wait.
+The design was approved on **2026-12-01** ("i approve", on the design's PR, #2300) with an
+answer to each question. None is open.
 
-1. **Is sound on for a new player?** Default: **yes**, at a master of 60 %. (The browser
-   keeps it silent until the first key in any case.)
-2. **The player's own footsteps.** A sound on every step of one's own is the likeliest to
-   grate. Default: **on, the quietest sound in the game** (6 dB under others' steps), to be
-   judged by ear in PR 7; the alternative is none at all, with only others' steps sounding.
-3. **Seen cries need one addition to core's snapshot** (§5.2): the turn's sounds from sources
-   the player sees. Default: **yes, as PR 10**; it shows nothing the player does not already
-   perceive. Without it a visible creature's roar stays silent.
-4. **The candidates of §12** (comb, punch, ring modulation, echo, a move's curve). Default:
-   **none now**, each when a sound needs it. For particles the answer was "just include
-   them all"; the comb and the echo are the two with real character, if any are wanted now.
-5. **Ambience and music are out of scope.** Default: **yes**; rain and fire that sound
-   continuously would be a later design on phase 2.
-6. **Reviewing sound on a PR** (§8.5): sheets inline, one sound-board file to download and
-   open, and the checkout line. Default: **that**, tried on PR 3. Is a page of the merged
-   sounds on the site wanted as well?
-7. **Linux builds need ALSA's development package.** Default: **accept it** and say so in the
-   install line; the alternative is an `audio` feature a build can leave out.
-8. **Five volume rows** (interface, world, combat, magic, alerts) under the master. Default:
-   **five**; three (interface, game, alerts) would be a shorter screen.
-9. **How much machine?** The set leans on the speaker's square (`pit`) in every sound. The
-   dial between "a lightning bolt" and "a system beep" is the level of that layer. PR 3 will
-   post the lightning at three settings of it so the owner can set the dial by ear; the
-   default is the middle one, as written in §9.2.
+1. **Is sound on for a new player?** Yes, at a master of 60 % (§7). The browser keeps it
+   silent until the first key in any case.
+2. **The player's own footsteps.** On, the quietest sound in the game (§9.3), judged by ear
+   in PR 7.
+3. **Seen cries** (§5.2). Yes: core's snapshot gains the turn's sounds from sources the
+   player sees, as PR 10.
+4. **The candidates of §12.** None now, **but planned**: the comb (with the flanger), punch,
+   ring modulation, and echo each have a place kept for them (§14). A move's curve stays as
+   the rest of §12: it comes with the sound that needs it.
+5. **Ambience and music.** Not now, **but planned**: "they will be synth tracks too" (the
+   owner: "perhaps we start composing synth powermetal"). §15 sketches how they fit without
+   reshaping phase 1.
+6. **Reviewing sound on a PR.** As §8.5: the sheets inline, the sound board to download,
+   and the checkout line. No page of the merged sounds on the website.
+7. **Linux builds need ALSA's development package.** Accepted; the install line says so
+   (PR 5).
+8. **Volume rows.** Three: interface, game, alerts (§7), with music added later if it is
+   made. The five categories stay as mix buses under them (§6.2).
+9. **How much machine?** The default aims at **NES/SNES character**; the owner picks by ear
+   on the PR that tunes the lightning (§9.1).
+
+## 14. Planned: four more effects
+
+Not in phase 1 (question 4). Each is placed now so that adding it later is one stage of the
+render, not a new shape. Where they go, in the render's order:
+
+```
+layer: oscillator → comb → envelope (+ punch) → filter → rough (crush, drive)
+sound: layers summed (+ ring) → echo → DC blocker → loudness → ceiling → gain
+mixer: unchanged
+```
+
+| Effect | Where | Fields | Units and ranges (provisional) |
+|---|---|---|---|
+| **Comb**, and the flanger as a comb whose delay moves | a layer, after the oscillator and before the envelope | `comb = { delay, feedback, mix }` | `delay` ms, a *move*, 0.1 to 20; `feedback` share, −0.95 to 0.95; `mix` share, 0 to 1 |
+| **Punch** | a layer's envelope | `punch = { boost, over }` | `boost` dB, 0 to 12; `over` seconds, 0.001 to 0.1: the gain at the attack's top is `boost` higher and falls back to the envelope over `over` |
+| **Ring modulation** | the sum of the layers | `ring = { layer, mix }` on a layer | `layer` the index of an *earlier* layer, 1 to 3; `mix` share, 0 to 1: this layer multiplies that one's output instead of being added to it |
+| **Echo** | the sound, after the sum and before the DC blocker | `echo = { delay, feedback, mix, lowpass }` | `delay` seconds, 0.02 to 0.5; `feedback` share, 0 to 0.7; `mix` share, 0 to 1; `lowpass` Hz, 500 to 20000 |
+
+**Why adding one later reshapes nothing:**
+
+- **Each is an optional field, and leaving it out renders bit for bit what renders today.**
+  No existing sound changes, and no golden hash moves.
+- **Each is a pure function of time and a fixed amount of state**, as §4.1 asks. The comb's
+  delay line is bounded by its range (20 ms is 960 samples at 48 kHz), so the streaming
+  `Voice` makes it when it is made and never allocates after.
+- **The comb sits before the envelope**, so the envelope still sets the layer's length and
+  its silent ends (§4.4): a ringing comb is cut by the decay that is already there.
+- **Ring modulation may name only an earlier layer.** The layers stay a list rendered in
+  order, never a graph; the loader refuses a forward or self reference, naming the field.
+- **The echo is rendered, not mixed**, as the muffle is (§5.4). It lengthens a sound, so the
+  loader counts its tail (to 60 dB down) against the limits' `length`, and the loudness is
+  still measured over the whole buffer (§4.6). The mixer stays arithmetic and the web and
+  the desktop still play the same samples. A room's echo (core knows an echoing room) would
+  be one more class in the cache key beside the muffle class, its numbers in `mix.toml`, and
+  a selector for the rules: a new class, not a new mechanism.
+- **The vocabulary's tables, the property test, and the rule for adding** (a field comes in
+  with the sound that needs it, §12) are the same for all four.
+
+## 15. Planned: ambience and music
+
+**A sketch, not a commitment.** Out of scope now (question 5), but they will come, and they
+will be synth tracks too ("perhaps we start composing synth powermetal"). This section says
+how they would fit, so that phase 1 is built leaving room and nothing in it must be undone.
+They get a design document of their own when the owner asks for them; every number here is
+a guess.
+
+**Streaming voices** (phase 2, §2.5). A track has no end, so it cannot be a buffer. Phase 1
+already writes the renderer as a streaming `Voice` that allocates nothing; phase 2 runs
+those voices where the audio is made (cpal's callback on the desktop, an `AudioWorklet` on
+the web), driven by a **sequencer** beside them that starts and stops voices on the audio
+clock, to the sample.
+
+**Tracks are made of the same sounds.** A track names sounds of `assets/data/sounds/` as its
+**patches**; there is no second vocabulary. A note plays a patch transposed (every pitch of
+its layers, moves and jumps included, times the note's ratio; `pit` still snaps) and holds
+it for the note's length (the patch's `hold` stretched). A sketch of the format, tracker-like:
+
+```toml
+# assets/data/music/descent.toml (a sketch)
+[track]
+id = "descent"
+bus = "music"          # or "ambience"
+tempo = 168            # beats a minute
+rows = 4               # rows a beat
+order = ["intro", "riff", "riff", "chorus"]
+loop_from = 1          # the order's entry it returns to
+
+[[pattern]]
+id = "riff"
+length = 64            # rows
+
+[[pattern.channel]]
+patch = "lead_square"  # a sound id
+notes = [
+  { row = 0, note = "E4", length = 2 },
+  { row = 2, note = "G4", length = 2, level = -3 },
+]
+```
+
+Patterns, an order list, a fixed number of channels, and a patch for each channel of each
+pattern: the shape of the trackers the console musicians used. **Ambience** is the same
+format at a slow tempo, plus sparse one-shot sounds (a drip, a creak) the director scatters
+in time with presentation randomness, which never reaches the simulation. What plays where
+is chosen by rules, as §5's are, from what the player perceives (the place, the weather
+shown, danger as the snapshot shows it), never from the world.
+
+**Buses and rows.** Two more buses, `music` and `ambience`. The seam's bus array grows by
+two and nothing else changes in it; the mixer already sums any number of buses. Music gets
+its own row in the settings (question 8); ambience sits under the game row.
+
+**Transitions.** A track changes on a pattern boundary, or at once with an equal-power
+crossfade of a few seconds; a short stinger can play over the music for a moment (a level
+change). Sound effects duck music and ambience as they duck one another (§6.3), and alerts
+always come through.
+
+**Headroom.** Music is continuous, so it sits under the effects: a track's loudness is
+measured over its whole loop as integrated loudness (BS.1770 again, in `cargo xtask sfx`)
+and brought to its own `reference` in `mix.toml`, a few dB under the effects'. The limiter
+is unchanged; with music always present it would act more often, so its numbers are
+measured again then.
+
+**The web.** The worklet loads a module of the synth crate alone (no shared memory, so it
+works on GitHub Pages) and receives the tracks' data and its commands (start, stop, change,
+crossfade, gains) through its message port; the page's thread never makes a sample. The
+context is the one the effects already resumed on the first key. A track short enough to
+loop could instead be rendered once into an `AudioBuffer` played with `loop = true`, at the
+price of memory (a minute of mono at 48 kHz is 11.5 MB).
+
+**What phase 1 keeps for this**, all already in the design: the streaming `Voice` with no
+allocation, sounds that are complete patches, buses as indices behind rows, a mixer that
+sums buses, and the web context opened and resumed once. Phase 1 adds nothing for music,
+and music would take nothing out of phase 1.
