@@ -1485,45 +1485,6 @@ device's count.
 feed, rendered once; the same buffer plays on every layout, so a change of speakers costs no
 rendering.
 
-### 6.7 As built (PR 4)
-
-The mixer and the seam's types are built (`docs/dev/client.md`, "The engine's mixer", is
-their description). Where they differ from the sections above, or settle what those left
-open:
-
-- **Seven buses now.** `BUSES` is 7: the five categories and `music` and `ambience` (§15),
-  which no play uses yet. The seam's array does not grow later.
-- **Three numbers more in the mix file**, since no number of the mixer is in code:
-  `MixParams::smooth` (§6.2's 20 ms), `MixParams::ducked` (which buses a duck holds down:
-  §6.2's "without touching an alert" is data, a flag a bus), and `MixParams::streams` (the
-  streaming voices' pool, below). The limiter's ceiling crosses as a linear gain, as every
-  level does. PR 3's `mix.toml` carries them.
-- **The frame has no `audio` field and no `AudioOpened` yet**: the frame's rule is that a
-  field is added by the change that makes a host read it, which is PR 5.
-- **A mixer is silent until it is given its numbers**, and a level that arrives after them
-  takes `smooth` to arrive, so a device that opens fades in.
-- **The pool has twice its ceiling of places**: a voice that gives way holds its place while
-  it fades and the newcomer needs one at once. A voice that is fading is not counted and can
-  not give way again. A voice told to go before its delay ran out never sounds. No instances
-  is no play.
-- **At most eight ducks at once**; a ninth is not begun (its play sounds). A bus is held at
-  the lowest of the running ducks, each a line down and a line up from its play's first
-  sample, so overlapping ducks never click.
-- **The limiter's release is linear**: the gain rises by the full scale in `release`, so a
-  small reduction is let go sooner. Its attack is the mean over the look-ahead, a straight
-  line that arrives exactly as the peak goes out. Its definition, with why no sample can pass
-  the ceiling and why the gain returns to exactly 1, is at the top of `audio/limiter.rs`.
-  New limiter numbers (a mix file loaded again) start it from silence: a look-ahead's worth
-  of sound is not played.
-- **`stop` fades the plays**, not the streaming voices: music is ended by its own events.
-- **A play's delay** may be up to 10 s; the design's "under one frame" is the director's rule,
-  not the mixer's.
-- **Streaming voices are in the mixer** (§2.5's phase 2, §15), with a pool of their own, so
-  the music design adds a sequencer and no change here: `audio/stream.rs` has the contract
-  (events on a frame of the mixer's clock, to the sample; levels and track levels that move
-  in lines; a late event played and counted). The sequencer hands the mixer voices it made,
-  not sound rows.
-
 ## 7. Settings and accessibility
 
 `settings.toml` gains one table. Changes apply live and are written at once, as every
@@ -2458,8 +2419,8 @@ in time with presentation randomness, which never reaches the simulation. What p
 is chosen by rules, as §5's are, from what the player perceives (the place, the weather
 shown, danger as the snapshot shows it), never from the world.
 
-**Buses and rows.** Two more buses, `music` and `ambience`: the seam's bus array has had
-them since the mixer was built (§6.7), and the mixer sums any number of buses. Music gets
+**Buses and rows.** Two more buses, `music` and `ambience`. The seam's bus array grows by
+two and nothing else changes in it; the mixer already sums any number of buses. Music gets
 its own row in the settings (question 8); ambience sits under the game row.
 
 **Transitions.** A track changes on a pattern boundary, or at once with an equal-power

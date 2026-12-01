@@ -748,88 +748,121 @@ no error in the console. CI's `web-smoke` job runs it on pushes to `main`, non-b
 ## The engine's mixer
 
 `crates/ascmearc-engine/src/audio/`, behind the crate's `audio` feature (off by default, as the
-renderer is; it brings `ascmearc-synth` and `libm`, nothing of a platform). It mixes the sound
-the seam carries (`frontend/audio.rs`) and **opens no device**: an output is the next step
-(`docs/design/audio.md` §10, PR 5), and until one exists nothing uses the mixer, no `Frame`
-carries an `Audio`, and the game is as silent as it was. The design is `docs/design/audio.md`
-(§2.4 the seam, §6 the mixer, §15 music); this section is what is built.
+renderer is; it brings `libm` and nothing else, no platform and **no synthesiser**: the engine
+never knows a sound). It mixes the buffers of a sound set with the plays the seam carries
+(`frontend/audio.rs`), and **opens no device and starts no thread**: the set-up thread and the
+desktop output are the next step (`docs/design/audio.md` §10, PR 5), and until they exist
+nothing uses the mixer, no `Frame` carries an `Audio`, and the game is as silent as it was. The
+design is `docs/design/audio.md` (§2 the threads, the seam, and the cache; §6 the mixer and its
+channels) and `docs/design/music.md` §11.3 (what the mixer will need for music); this section is
+what is built.
 
 ```
-host thread                                          audio thread (an output's callback)
-  frontend::Audio ─▶ audio::Feed ── Command ──▶ audio::Mixer::command
-                     Feed::garbage ◀─ Garbage ── Mixer::garbage
-  a sequencer (later) ── StreamEvent ─────────▶ Mixer::stream
-                                                Mixer::process(&mut [f32])  stereo, interleaved
+game's thread (the host)     set-up thread (PR 5)                 audio thread (the callback)
+  frontend::Audio ─▶ Feed ─── Command: levels, hush, speakers, plays, stop ─▶ Mixer::command
+                             renders with the BufferMaker ─ Supply<B> ─▶ Mixer::supply
+                             frees ◀──────────────────────── Garbage<B> ── Mixer::garbage, let_go
+                             renders the missed ◀─────────── u32 ───────── Mixer::misses
+                                                                           Mixer::process(&mut [f32])
 ```
 
-- **The seam** (`frontend/audio.rs`, std-only as all of it): `Audio` (the levels every frame;
-  the mixer's numbers, new buffers, forgotten ids, plays, and `stop` when there are any),
-  `AudioParams`, `MixParams` (the mix file's numbers, in seconds and linear gains), `Buffer`
-  (mono samples at the device's rate, under the client's id), `Play`. `BUSES` is 7: the five
+- **The seam** (`frontend/audio.rs`, std-only as all of it). `Audio`: the levels every frame
+  (`AudioParams`, with the **Speakers** setting, `Speakers`), the mixer's numbers when they
+  change (`MixParams`: the mix file's, in seconds and linear gains; `spares` is the mix file's
+  `[duck].spares`), the **sound set** once (`SoundSet { kind, bytes: Arc<[u8]> }`, bytes the
+  engine does not read), the frame's `Play`s, and `stop`. **No sample crosses.** A `Play` names
+  a buffer by its number in the set's order, and carries seconds, a linear gain, a pan, and a
+  `width`. The `BufferMaker` trait (`load`, `begin`, `step` → `Step<Buffer>`) is what the game
+  will give the host to render the set's buffers on its set-up thread; a `Buffer` is planar,
+  one or two channels and a last plane for the LFE feed if it has one. `BUSES` is 7: the five
   categories of effects (`BUS_INTERFACE`, `BUS_WORLD`, `BUS_COMBAT`, `BUS_MAGIC`, `BUS_ALERTS`)
-  and `BUS_MUSIC` and `BUS_AMBIENCE`, which exist now so that music adds no bus later. The
-  mixer treats all seven alike; the names are for the client.
-- **The feed** (`audio/feed.rs`, the host's thread) turns a frame's `Audio` into `Command`s
-  and does what the callback must not: it reads every sample of a buffer once (an empty one,
-  or one with a sample that is not finite, is refused), gives each buffer a slot of the
-  mixer's table (`SLOTS`, 4096) so the callback finds it by index, turns a play's seconds into
-  frames, and frees the memory the mixer hands back. A slot is used again only when its old
-  buffer has come back. When the queue to the mixer is full, what must arrive (numbers,
-  levels, buffers, forgets, a stop) waits in order for the next frame; a play does not wait,
-  and is dropped too while anything before it is waiting (a late sound is never played late).
-- **The mixer** (`audio/mix.rs`). `Mixer::new(rate)` makes all the memory it will ever use;
-  after that nothing in it allocates, frees, locks, or logs. It plays nothing until it has
-  its numbers (`Command::Mix`): no number of the mix is written in code, only the ceilings
-  (`VOICES_MAX` 64, `STREAMS_MAX` 96, `SLOTS`, a look-ahead of 10 ms, times of 10 s). A
-  number outside its range is held within it, and a command that makes no sense (a bus that
-  does not exist, a gain that is no number, a play of a slot with no buffer) does nothing and
-  is counted (`Counts`).
-- **A play's path**: `buffer × gain × pan` onto its bus; each bus `× its level × ducking`
-  into the sum; the sum `× master × the focus fade` into the limiter. Pan is constant-power
-  (`cos`, `sin` of `(pan + 1) π / 4`, from libm).
+  and `BUS_MUSIC` and `BUS_AMBIENCE`, so that music adds no bus later. The mixer treats all
+  seven alike.
+- **The feed** (`audio/feed.rs`, the host's thread) only forwards: the mixer's numbers when
+  they come, the levels, the hush (`mute_unfocused` and the window's focus), and the speakers
+  when they change, a stop, and the plays, as the plain values they are. It reads no sample,
+  holds no buffer, frees nothing, and does not know the rate. What must arrive and finds the
+  ring full is sent at the next frame, in order; a play is dropped (and those behind it), since
+  a late sound is never played late. The sound set is not the feed's: the host moves it to the
+  set-up thread.
+- **The mixer** (`audio/mix.rs`), `Mixer<B>` over any buffer handle `B: Deref<Target = [f32]>`
+  (the desktop's is `Arc<[f32]>`, whose other reference the set-up thread keeps; the web's
+  worklet will hold places of its fixed memory). `Mixer::new(rate, channels)` refuses a rate
+  outside `RATES` (8 000 to 768 000 Hz, every rate hardware offers) or no channels, and makes
+  all the memory it will ever use; after that nothing in it allocates, frees, locks, or logs.
+  It plays nothing until it has its numbers (`Command::Mix`): no number of the mix is written
+  in code, only the ceilings (`VOICES_MAX` 64, `TABLE` 4096 buffers, a look-ahead of 10 ms,
+  times of 10 s, `GAIN_MAX` 16). A time or a gain past its ceiling is held at it; a command
+  that makes no sense (a bus that does not exist, a number that is not finite, a buffer of a
+  shape no rendering has) does nothing and is counted (`Counts`).
+- **A play's path**: its buffer's planes through a 2×2 matrix of its gain, pan, and width
+  onto its bus's left and right, and its feed times the gain and `√½` onto the bus's third
+  channel; each bus `× its level × ducking` into the sum; the sum `× master × the focus fade ×
+  the speakers' fade`, through the layout and the limiter, to the device. **Pan** is
+  constant-power, `cos` and `sin` of `(pan + 1) π / 4` by libm, each side computed from its own
+  end so that a pan and its mirror are the same numbers swapped: the ends are exactly 1 and 0,
+  the middle `√½` in both ears. **A stereo buffer** is placed by the mid-and-side matrix of
+  `docs/design/audio.md` §6.2 (`a = (1 + width) / 2`, `b = (1 − width) / 2`); a centred stereo
+  buffer whose ears are the same samples comes out as the mono buffer of them, to the bit, at
+  width 1 and at width 0.
+- **The device's channels** (`audio/layout.rs`). Inside there are three channels, left, right,
+  and the feed. A `Layout` (mono, stereo, 2.1, 5.1) folds them into what the device plays (the
+  feed added to the ears where it has no channel of its own; the mean of the ears for mono)
+  and writes those into the device's slots, **exact zeros in every slot it does not name**. The
+  device's channel count guesses the layout (1 mono, 2 stereo, 3 2.1, 4 and 5 stereo, 6 and
+  more 5.1), the Speakers setting overrides the guess, and a setting that needs more channels
+  than the device has falls back to the guess. A new layout is taken between a fade out and a
+  fade in of `smooth` each, once the limiter holds nothing but silence, so nothing of the old
+  layout comes out in the new one's channels and nothing clicks. A device whose count changes
+  is a new mixer (PR 5's reopening).
 - **Time is the frame count** (`Mixer::clock`). Every level is a `Ramp` (`audio/ramp.rs`: a
   straight line, a closed formula of the frames left, so it lands exactly and stays), every
-  duck a formula of the frame's number, and the limiter is stepped once a frame; nothing
-  reads a block's length. So **a mix is the same bits in any cut into blocks**, and since
-  every time of the mix file becomes frames at the device's rate, the same seconds at every
-  rate. The arithmetic is plain IEEE in a fixed order (the places of a pool are filled from
-  the first free one and summed in order), so a mix is the same bits on every platform; a
-  test holds one mix's hash.
+  duck a formula of the frame's number, and the limiter is stepped once a frame; nothing reads
+  a block's length. So **a mix is the same bits in any cut into blocks**, and since every time
+  of the mix file and of a play becomes frames at the device's rate, the same seconds at every
+  rate. The arithmetic is plain IEEE in a fixed order and the only transcendental calls are
+  libm's `cos` and `sin` (`audio/maths_tests.rs` reads the folder's sources and refuses any
+  other, and the platform's float maths), so a mix is the same bits on every platform: a test
+  holds two mixes' hashes, the same natively and as wasm32.
 - **The pool** (`audio/pool.rs`). `decide` is the rule of §6.1 as a pure function of plain
-  numbers, which the web's output will share: a newcomer finds room unless its group sounds
-  `instances` times or the pool is at its limit; then the lowest priority among the group's
-  (or all) gives way, then the quietest, then the oldest; a newcomer under every candidate is
-  dropped. The voice that gives way fades over `steal_fade` and is never cut; while it fades
-  it holds a place (the pool has twice its ceiling of them) and is not counted. One told to go
-  before its delay ran out never sounds.
+  numbers: a newcomer finds room unless its group sounds `instances` times or the pool is at
+  its limit; then the lowest priority among the group's (or all) gives way, then the quietest,
+  then the oldest; a newcomer under every candidate is dropped. The voice that gives way fades
+  over `steal_fade` and is never cut; while it fades it holds a place (the pool has twice its
+  ceiling of them) and is not counted. One told to go before its delay ran out never sounds.
 - **Ducking** (`audio/duck.rs`): from the frame a play with a `duck` under 1 starts, the
-  buses of `MixParams::ducked` other than its own go down to it over `duck_attack` and back
-  over `duck_release`. A bus is held at the lowest of the running ducks (at most 8; one more
-  is not begun, and its play still sounds), each a line down and a line up, so overlapping
-  ducks never click.
-- **The limiter** (`audio/limiter.rs`, its definition at the top of the file): look-ahead,
-  both channels by one gain. The gain a frame needs, the least of those over the look-ahead,
-  a release of the full scale over `limiter_release`, and the mean over the look-ahead, which
-  makes the attack a straight line that arrives exactly as the peak goes out. Its gains are
-  whole parts of 2³⁰ and its sum exact, so nothing drifts: no sample leaves over the ceiling
-  whatever comes in (a NaN is silence), and a signal within the ceiling leaves bit for bit,
-  `limiter_lookahead` later (`Mixer::latency`). New limiter numbers start it from silence.
-- **Garbage.** The callback never frees. A buffer the mixer does not take comes back from
-  `Mixer::command`; a forgotten one comes back from `Mixer::garbage` once no voice plays it;
-  an output sends both to the host's thread, where `Feed::garbage` drops them.
-- **Streaming voices** (`audio/stream.rs`, whose module text is **the contract a sequencer
-  writes to**): music and ambience are the synthesiser's own `Voice`s run in the callback,
-  in a pool of their own (`MixParams::streams`), so music never takes an effect's voice nor
-  gives one up. A `StreamEvent` is done on its frame of the mixer's clock, to the sample:
-  `Start` (a voice, its bus, track, level, pan, and the pool's three numbers), `Level` and
-  `Track` (a level to a gain in a line over a number of frames: a swell, a crossfade),
-  `End`, `Silence`. A late event is applied on the next frame made and counted. No sequencer
-  exists yet; `docs/design/audio.md` §15 and the music design say what it will be.
+  buses other than its own and those `spares` names go down to it over `duck_attack` and back
+  over `duck_release`. A bus is held at the lowest of the running ducks (at most 8; one more is
+  not begun, and its play still sounds), each a line down and a line up, so overlapping ducks
+  never click.
+- **The limiter** (`audio/limiter.rs`, its definition at the top of the file): look-ahead, on
+  the layout's channels (the feed folded in where it has no channel), every channel by one
+  gain, so a peak in the feed alone lowers both ears. The gain a frame needs, the least of
+  those over the look-ahead, a release of the full scale over `limiter_release`, and the mean
+  over the look-ahead, which makes the attack a straight line that arrives exactly as the peak
+  goes out. Its gains are whole parts of 2³⁰ and its sum exact, so nothing drifts: no sample
+  leaves over the ceiling whatever comes in (a NaN is silence), and a signal within the
+  ceiling leaves bit for bit, `limiter_lookahead` later (`Mixer::latency`). New limiter
+  numbers (a mix file loaded again) start it from silence: a look-ahead's worth of sound is
+  not played.
+- **The buffer table**: `TABLE` places, a buffer's number its place. `Supply::Buffer` fills
+  an empty place; `Supply::Forget` marks a held one forgotten, after which it starts no play
+  and leaves once no voice reads it. **Nothing leaves without its name, and nothing is dropped
+  in the callback**: `Mixer::garbage` hands each item ready to leave to the output's sink
+  (`Garbage::Refused` for a buffer it did not take, `Garbage::Buffer` for a forgotten one),
+  and an item the sink gives back (its ring is full) stays, unplayable, and is offered again
+  first; the work is the items, not the table. `Mixer::let_go` hands back everything it holds,
+  one item a call, for the callback state's `Drop` when a device closes. A play of a buffer
+  the table does not hold plays nothing and is counted; its number is reported once
+  (`Mixer::misses`: a bit per place, cleared when a buffer comes, and when the output's ring
+  refuses the report).
 
 **What an output must do** (PR 5): own a `Mixer` in its callback and a `Feed` on the host's
-thread; between blocks take commands from its queue only while it has room to send their
-garbage back, and stream events only while `Mixer::stream_room` is not zero; call `process`;
-ask `garbage` until `None`; publish `clock` for a sequencer.
+thread; between blocks take every command from the host's ring, and supplies from the set-up
+thread's ring only while `Mixer::can_supply`; call `process`; then `garbage` and `misses`
+into their rings to the set-up thread; and in the callback state's `Drop`, `let_go` until
+`None`. Music's stream slots (`docs/design/music.md` §11.3) are M3c's: they add a stream
+handle beside `B`, a `Garbage` variant, and their scratch block.
 
 ## The crates
 
@@ -930,19 +963,28 @@ record; this file describes what is there now.
 
 - `ascmearc-engine`'s `frontend/mod.rs`: the seam names nothing but `std` and itself (an allow list of path roots).
 - `ascmearc-engine`'s mixer ("The engine's mixer"), with no device.
-  `tests/audio_no_alloc.rs`: a script of every path a callback has (buffers taken and
-  refused, a full pool, giving way, ducks past the table, a forgotten buffer handed back,
-  levels and numbers changed, streaming voices, the queue filled, the limiter at work) under
-  `assert_no_alloc`. `audio/mix_tests.rs`: a play is its buffer to the bit, a look-ahead
-  later; a delay and a stream event to the sample; a level arrives in the same 20 ms at five
-  rates and four block sizes; a voice giving way, a stop, the focus fade, and a duck move in
-  lines of their own length; **the mix is the same bits in any cut into blocks**, and one
-  mix's hash is written down (every platform's). `audio/pool_tests.rs`: the rule case by case,
-  and against the design's sentence written out the slow way, in any order of the voices.
-  `audio/limiter_tests.rs`: properties over any input, NaN and infinities among it (nothing
-  over the ceiling, nothing that is no number, it lets go and passes bits again; the gain is
-  the definition's, frame for frame; under the ceiling is bit for bit); the attack's line and
-  the release's time. `audio/duck_tests.rs`: overlapping ducks never jump (a property).
+  `tests/audio_no_alloc.rs`: a script of every path a callback has (buffers mono, stereo, and
+  with a feed, taken and refused; a full pool, giving way, ducks past the table; misses
+  reported, and refused by their ring; forgotten buffers handed back, and refused by the
+  garbage ring; levels, numbers, the focus, and the speakers changed; the limiter at work;
+  `let_go`) under `assert_no_alloc`, on devices of 1, 2, 3, and 6 channels.
+  `audio/mix_tests.rs`: a play is its buffer to the bit, a look-ahead later; a delay to the
+  sample at three rates; the pan's ends exact and its mirror bit-equal; the stereo matrix and
+  the feed; a centred stereo buffer of one signal is the mono buffer to the bit; a level arrives
+  in the same 20 ms at seven rates from 8 000 to 768 000 Hz and four block sizes; a voice
+  giving way, a stop, the focus fade, and a duck move in lines of their own length; garbage and
+  `let_go` by name, kept when the ring is full; a miss reported once; **the mix is the same bits
+  in any cut into blocks**, and two mixes' hashes are written down (every platform's).
+  `audio/layout_tests.rs`: the layout of each count and setting; at 1, 2, 3, 4, 6, and 8
+  channels each slot against a mix written out and the rest exact zeros; a peak in the feed
+  lowers both ears; a change of speakers faded, silent while the limiter empties, and clean
+  from its first frame. `audio/pool_tests.rs`: the rule case by case, and against the design's
+  sentence written out the slow way, in any order of the voices. `audio/limiter_tests.rs`:
+  properties over any input, NaN and infinities among it (nothing over the ceiling, nothing
+  that is no number, it lets go and passes bits again; the gain is the definition's, frame for
+  frame; under the ceiling is bit for bit); the attack's line and the release's time; three
+  channels by one gain. `audio/duck_tests.rs`: overlapping ducks never jump (a property).
+  `audio/maths_tests.rs`: only libm's `cos` and `sin`, and no platform maths, in the folder.
   `audio/ramp_tests.rs`, `audio/feed_tests.rs`.
 - `ascmearc-engine`'s `renderer/shaders.rs`, with no GPU: every shader module parses and
   validates with naga and has its entry points; each uniform packed by hand has the shader
