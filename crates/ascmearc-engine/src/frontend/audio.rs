@@ -77,8 +77,13 @@ pub enum Speakers {
     Stereo,
     /// Two and a subwoofer: the ears, and the feed in a channel of its own.
     TwoOne,
-    /// The 5.1 order: the ears in the front pair, the feed in the fourth channel.
+    /// Four, with no subwoofer: the ears in the front pair, the feed added, the rears silent.
+    Quad,
+    /// The 5.1 order: the ears in the front pair, the feed in the fourth channel, the centre
+    /// and the rears silent.
     FiveOne,
+    /// The 7.1 order: as 5.1, with two more rears silent.
+    SevenOne,
 }
 
 /// The mixer's numbers (the content's mix file, in seconds and linear gains). A host holds each

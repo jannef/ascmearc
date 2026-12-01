@@ -8,7 +8,8 @@
 //! - [`feed`]: a frame's `Audio` → commands, on the host's thread: forwarding, nothing else.
 //! - [`mix`]: the mixer: commands, buffers, and forgets in; the device's frames, garbage, and
 //!   misses out; nothing a real-time thread may not do.
-//! - [`layout`]: the device's channels: mono, stereo, 2.1, 5.1, and the Speakers setting.
+//! - [`layout`]: the device's channels: mono, stereo, 2.1, quad, 5.0, 5.1, 7.0, 7.1, what the
+//!   system says they are, and the Speakers setting.
 //! - [`pool`]: the voices' places and the rule of who gives way ([`pool::decide`]).
 //! - [`duck`], [`limiter`], [`ramp`]: ducking, the limiter, and the line every level moves in.
 
@@ -21,7 +22,7 @@ pub mod pool;
 pub mod ramp;
 
 pub use feed::Feed;
-pub use layout::Layout;
+pub use layout::{Kind, Layout, Speaker};
 pub use mix::{
     Command, Counts, DELAY_MAX, GAIN_MAX, Garbage, MISSES, Mixer, RATES, REFUSALS, Supply, TABLE,
     VOICES_MAX,
