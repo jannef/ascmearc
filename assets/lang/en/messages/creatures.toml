@@ -45,6 +45,10 @@ keep_eyes_from = "You keep your eyes from {who:poss}."
 looks_better = "{who:The} looks better."
 no_cell_out_of_sight_dev = "Nothing could come: no cell out of sight (dev)."
 no_danger_dev = "Nothing comes here: the level has no danger (dev)."
+# Dev actions' (`summon:`).
+no_room_dev = "There is no free cell there (dev)."
+no_summoning_here_dev = "Nothing can be summoned on the overworld (dev)."
+off_the_level_dev = "That cell is off the level (dev)."
 raise_eyes = "You raise your eyes again."
 see_again = "You can see {who:the} again."
 # `who`: the thief, or "something" unseen; `what`: the stack it took.
@@ -86,3 +90,9 @@ many = "The {what:counted} break apart."
 by = "what.number"
 one = "{what:Counted} crawls out of {from:the}!"
 many = "{what:Counted} crawl out of {from:the}!"
+
+# A dev action's (`summon:`): `what`, the creatures placed, counted.
+[summoned_dev]
+by = "what.number"
+one = "{what:Counted} appears (dev)."
+many = "{what:Counted} appear (dev)."

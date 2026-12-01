@@ -1,0 +1,138 @@
+//! The game's own scores (`assets/music/*.abc`), read by the parser: each parses with no
+//! error and no warning (design §4.1: a built-in piece is written in 2.1's recommended
+//! forms), and has the voices and bars its transcription states. Until `cargo xtask music
+//! --check` exists (design §16, M4b), this is the check that a transcription still reads.
+
+use std::collections::BTreeMap;
+
+use super::ast::{BodyLine, DirectiveArgs, Element, FieldValue, HeaderLine, Section, Tune};
+use super::parse;
+
+const VORSPIEL: &str = include_str!("../../../../assets/music/rheingold_vorspiel.abc");
+
+fn the_tune(text: &str) -> Tune {
+    let parsed = match parse(text) {
+        Ok(parsed) => parsed,
+        Err(errors) => panic!("the score does not parse:\n{errors}"),
+    };
+    let warnings: Vec<String> = parsed.warnings.iter().map(ToString::to_string).collect();
+    assert!(
+        warnings.is_empty(),
+        "the score warns:\n{}",
+        warnings.join("\n")
+    );
+    let mut tunes = parsed.file.sections.into_iter().filter_map(|s| match s {
+        Section::Tune(tune) => Some(tune),
+        _ => None,
+    });
+    let tune = tunes.next().expect("the file holds a tune");
+    assert!(tunes.next().is_none(), "the file holds one tune");
+    tune
+}
+
+/// The voices declared by `V:` field lines (here all between `K:` and the first music).
+fn declared_voices(tune: &Tune) -> Vec<String> {
+    tune.body
+        .iter()
+        .filter_map(|line| match line {
+            BodyLine::Field(field) => match &field.value {
+                FieldValue::Voice(voice) => Some(voice.id.clone()),
+                _ => None,
+            },
+            _ => None,
+        })
+        .collect()
+}
+
+/// The text of each header field with this letter.
+fn header_texts(tune: &Tune, letter: char) -> Vec<String> {
+    tune.header
+        .iter()
+        .filter_map(|line| match line {
+            HeaderLine::Field(field) if field.letter == letter => match &field.value {
+                FieldValue::Text(text) => Some(text.clone()),
+                _ => None,
+            },
+            _ => None,
+        })
+        .collect()
+}
+
+/// The bar lines written in each voice of the body (each bar of this score ends in one).
+fn bars_per_voice(tune: &Tune) -> BTreeMap<String, usize> {
+    let mut bars = BTreeMap::new();
+    let mut voice: Option<String> = None;
+    for line in &tune.body {
+        match line {
+            BodyLine::Field(field) => {
+                if let FieldValue::Voice(v) = &field.value {
+                    voice = Some(v.id.clone());
+                }
+            }
+            BodyLine::Music(music) => {
+                for element in &music.elements {
+                    match element {
+                        Element::InlineField(field) => {
+                            if let FieldValue::Voice(v) = &field.value {
+                                voice = Some(v.id.clone());
+                            }
+                        }
+                        Element::Bar(_) => {
+                            let id = voice.clone().expect("music is in a voice");
+                            *bars.entry(id).or_insert(0) += 1;
+                        }
+                        _ => {}
+                    }
+                }
+            }
+            BodyLine::Directive(_) => {}
+        }
+    }
+    bars
+}
+
+#[test]
+fn the_vorspiel_parses_with_37_voices_of_136_bars() {
+    let tune = the_tune(VORSPIEL);
+    let voices = declared_voices(&tune);
+    assert_eq!(voices.len(), 37, "voices: {voices:?}");
+    let bars = bars_per_voice(&tune);
+    assert_eq!(
+        bars.keys().cloned().collect::<Vec<_>>(),
+        {
+            let mut sorted = voices.clone();
+            sorted.sort();
+            sorted
+        },
+        "every declared voice has music, and no other voice does"
+    );
+    for (voice, count) in &bars {
+        assert_eq!(*count, 136, "voice {voice} has {count} bars");
+    }
+}
+
+/// Design §3.3: the provenance is in the score's own `C:`, `S:`, and `Z:` fields.
+#[test]
+fn the_vorspiel_states_its_provenance() {
+    let tune = the_tune(VORSPIEL);
+    for letter in ['C', 'S', 'Z'] {
+        let texts = header_texts(&tune, letter);
+        assert_eq!(texts.len(), 1, "one {letter}: field, got {texts:?}");
+    }
+    assert!(header_texts(&tune, 'C')[0].contains("1883"));
+}
+
+/// Design §4.3: a built-in piece states how far an accidental reaches.
+#[test]
+fn the_vorspiel_states_propagate_accidentals() {
+    let tune = the_tune(VORSPIEL);
+    let stated = tune.header.iter().any(|line| match line {
+        HeaderLine::Field(field) => matches!(
+            &field.value,
+            FieldValue::Instruction(value)
+                if matches!(value.args, DirectiveArgs::PropagateAccidentals(_))
+        ),
+        HeaderLine::Directive(_) => false,
+    });
+    assert!(stated, "the header has `I:propagate-accidentals`");
+}

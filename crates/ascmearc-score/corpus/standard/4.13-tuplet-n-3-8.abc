@@ -1,0 +1,8 @@
+%abc-2.1
+% 4.13: "(5 ... 5 notes in the time of n ... If the time signature is compound (6/8, 9/8,
+% 12/8) then n is three, otherwise n is two." 3/8 is not in the list.
+X:1
+T:Tuplets of n in 3/8
+M:3/8
+K:C
+(5abcde|(7abcdefg|(9abcdefgab|

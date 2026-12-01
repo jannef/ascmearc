@@ -284,13 +284,15 @@ mod tests {
             crate::render::shader_const(src, "MORPH"),
             GLYPH_MORPH as f32
         );
-        // The distance field's encoding, as `render/sdf.rs` writes it.
+        // The distance field's encoding, as `render/sdf.rs` writes it (the engine's `sdf.wgsl`,
+        // which the free glyphs and the console share).
+        let sdf = crate::render::shader_source!("sdf");
         assert_eq!(
-            crate::render::shader_const(src, "SDF_EDGE"),
+            crate::render::shader_const(sdf, "SDF_EDGE"),
             frontend::SDF_EDGE
         );
         assert_eq!(
-            crate::render::shader_const(src, "SDF_RANGE"),
+            crate::render::shader_const(sdf, "SDF_RANGE"),
             frontend::SDF_RANGE
         );
     }

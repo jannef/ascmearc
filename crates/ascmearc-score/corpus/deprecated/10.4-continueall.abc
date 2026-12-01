@@ -1,0 +1,12 @@
+%abc-2.1
+X:1
+T:t
+%%continueall true
+K:C
+ABC|!DEF|
++trill+G|
+% 10: "Deprecated syntax must be supported by conforming abc software under strict
+% interpretation ... should issue a warning".
+% 
+% 10.4: "The %%continueall true directive is replaced by I:linebreak ! in abc 2.1 ... and
+% deprecated."

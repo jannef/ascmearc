@@ -45,8 +45,9 @@ fn console() -> Console {
     }
 }
 
-/// A first frame: everything a host needs, the console above as the map.
-fn frame() -> Frame {
+/// A first frame: everything a host needs, the console above as the map (also the frame of
+/// the host's lost-device test, `host/headless.rs`).
+pub(crate) fn frame() -> Frame {
     let bitmap = Bitmap {
         size: [4, 2],
         pixels: [0, 0, 255, 255].repeat(2),
@@ -607,15 +608,15 @@ fn a_frost_off_the_screen_draws_nothing_and_does_not_panic() {
     }
 }
 
-/// A lost device loses the renderer with it: another one, given a whole frame (what the client
-/// sends after `InputEvent::SurfaceLost`), draws the same picture.
+/// A renderer made anew, given a whole frame (what the client sends after
+/// `InputEvent::SurfaceLost`), draws the same picture as the one before it, here on the same
+/// device. Losing the device itself, and a new one drawing again, is the host's test
+/// (`host/headless.rs`).
 #[test]
 fn a_new_renderer_draws_a_whole_frame_as_the_old_one_did() {
     let Some(gpu) = gpu() else { return };
     let whole = frame();
     let before = picture(&gpu, std::slice::from_ref(&whole));
-    // The tests share one device (`test_gpu.rs`), so the new renderer is made on the same one.
-    assert!(!gpu.lost());
     assert_eq!(picture(&gpu, &[whole]), before);
 }
 
@@ -901,4 +902,166 @@ fn a_morph_halfway_is_a_shape_between_the_two() {
     let late = morph_picture(&gpu, 1, Some((2, 0.7)), false);
     assert!(early[1] > 0 && late[1] == 0, "{} {}", early[1], late[1]);
     assert!(late[6] > 0 && early[6] == 0, "{} {}", late[6], early[6]);
+}
+
+/// The width of the console probe's target: a row of 16-byte texels a multiple of wgpu's row
+/// alignment.
+const PROBE_WIDTH: u32 = 64;
+
+/// What the console's distance field probe (`console_probe.wgsl`) reads over the morph tests'
+/// atlas, as the console's slots of `SLOT` pixels: one float a pixel, row by row,
+/// [`PROBE_WIDTH`] a row, the three slots in the first `3 × SLOT`.
+fn console_distances(gpu: &Gpu) -> Vec<f32> {
+    const FORMAT: TextureFormat = TextureFormat::Rgba32Float;
+    let side = SLOT as f32;
+    let mut frame = morph_frame(0, None, false);
+    frame.map.params = ConsoleParams {
+        cell_size: [side; 2],
+        clip_max: [3.0 * side, side],
+        grid_size: [3, 1],
+        atlas_columns: 3,
+        supersample: 1,
+        sdf_cell: [side; 2],
+        sdf_scale: 1.0,
+        ..ConsoleParams::default()
+    };
+    let mut renderer = Renderer::new(gpu, OFFSCREEN_FORMAT);
+    renderer.take(&mut frame);
+    let size = [PROBE_WIDTH, SLOT];
+    (renderer.frame_params).write(gpu, &bytes::frame(size.map(|s| s as f32), 0.0));
+    renderer.bind();
+
+    let device = &gpu.device;
+    let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+        label: Some("console probe"),
+        source: wgpu::ShaderSource::Wgsl(shaders::console_probe().into()),
+    });
+    let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+        label: Some("console probe"),
+        bind_group_layouts: &[
+            Some(&renderer.pipelines.frame_layout),
+            Some(&renderer.pipelines.console_layout),
+        ],
+        immediate_size: 0,
+    });
+    let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+        label: Some("console probe"),
+        layout: Some(&layout),
+        vertex: wgpu::VertexState {
+            module: &module,
+            entry_point: Some("fullscreen"),
+            compilation_options: Default::default(),
+            buffers: &[],
+        },
+        primitive: wgpu::PrimitiveState::default(),
+        depth_stencil: None,
+        multisample: wgpu::MultisampleState::default(),
+        fragment: Some(wgpu::FragmentState {
+            module: &module,
+            entry_point: Some("sdf_probe"),
+            compilation_options: Default::default(),
+            targets: &[Some(wgpu::ColorTargetState {
+                format: FORMAT,
+                blend: None,
+                write_mask: wgpu::ColorWrites::ALL,
+            })],
+        }),
+        multiview_mask: None,
+        cache: None,
+    });
+    let target = device.create_texture(&wgpu::TextureDescriptor {
+        label: Some("console probe"),
+        size: wgpu::Extent3d {
+            width: size[0],
+            height: size[1],
+            depth_or_array_layers: 1,
+        },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format: FORMAT,
+        usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
+        view_formats: &[],
+    });
+    let view = target.create_view(&Default::default());
+    let row = PROBE_WIDTH * 16;
+    let buffer = device.create_buffer(&wgpu::BufferDescriptor {
+        label: Some("console probe readback"),
+        size: u64::from(row * SLOT),
+        usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+        mapped_at_creation: false,
+    });
+    let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
+    {
+        let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+            label: Some("console probe"),
+            color_attachments: &[Some(attachment(&view))],
+            ..Default::default()
+        });
+        pass.set_pipeline(&pipeline);
+        pass.set_bind_group(0, &renderer.frame_group, &[]);
+        pass.set_bind_group(1, renderer.map.group.as_ref().unwrap(), &[]);
+        pass.draw(0..3, 0..1);
+    }
+    encoder.copy_texture_to_buffer(
+        target.as_image_copy(),
+        wgpu::TexelCopyBufferInfo {
+            buffer: &buffer,
+            layout: wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(row),
+                rows_per_image: Some(SLOT),
+            },
+        },
+        target.size(),
+    );
+    gpu.queue.submit([encoder.finish()]);
+    buffer.map_async(wgpu::MapMode::Read, .., |result| result.unwrap());
+    device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
+    let data = buffer.get_mapped_range(..).unwrap();
+    (data.as_chunks::<16>().0.iter())
+        .map(|texel| f32::from_ne_bytes(texel.as_chunks::<4>().0[0]))
+        .collect()
+}
+
+/// The console layers bind the atlas's distance field (#2293) and read it through the free
+/// glyphs' own function (`sdf.wgsl::sdf_outside`): at the centre of each texel of a slot, the
+/// distance a cell's glyph reads is the field's byte there, `(SDF_EDGE - b / 255) × SDF_RANGE`
+/// slot widths, in pixels of the cell.
+#[test]
+fn the_console_reads_the_atlas_distance_field() {
+    let Some(gpu) = gpu() else { return };
+    let read = console_distances(&gpu);
+    let field = distances();
+    let (width, probe) = (3 * SLOT as usize, PROBE_WIDTH as usize);
+    for y in 0..SLOT as usize {
+        for x in 0..width {
+            let level = f32::from(field[y * width + x]) / 255.0;
+            let wanted = (SDF_EDGE - level) * SDF_RANGE * SLOT as f32;
+            let got = read[y * probe + x];
+            assert!(
+                (got - wanted).abs() < 0.02,
+                "({x}, {y}): {got}, not {wanted}"
+            );
+        }
+    }
+    // Slot 1's stroke (columns 1 to 3) is inside, its far side outside.
+    let slot = SLOT as usize;
+    assert!(read[slot + 2] < 0.0 && read[slot + 7] > 0.0);
+}
+
+/// Binding the distance field changes nothing the console draws: a console over a field of
+/// one texel and over a whole field is the same picture.
+#[test]
+fn the_console_draws_the_same_whatever_the_distance_field() {
+    let Some(gpu) = gpu() else { return };
+    let whole = picture(&gpu, &[frame()]);
+    let mut bare = frame();
+    if let Some(atlas) = &mut bare.atlas {
+        atlas.sdf = Bitmap {
+            size: [1, 1],
+            pixels: vec![0],
+        };
+    }
+    assert_eq!(picture(&gpu, &[bare]), whole);
 }

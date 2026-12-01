@@ -1,0 +1,15 @@
+%abc-2.1
+X:1
+T:t
+Q:120
+K:C
+C
+Q:C=120
+Q:C3=40
+% 10: "Deprecated syntax must be supported by conforming abc software under strict
+% interpretation ... should issue a warning".
+% 
+% 10.1: "Q:C=120 Q:120 ... Both examples mean "play 120 unit note-lengths per minute" ... the
+% usage is deprecated. However, there are many abc files which employ this syntax and
+% programs should accept it." (Q:C3=40 is the older form of the same: three unit lengths to
+% a beat.)

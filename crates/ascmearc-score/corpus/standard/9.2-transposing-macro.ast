@@ -1,0 +1,7 @@
+tune
+  X: 1
+  T: "Transposing macro"
+  m: "~n2" = "(3o/n/m/ n" transposing
+  K: C
+body
+  music: tuplet(3) B*/ A*/ G*/ _ A _ tuplet(3) d+1*/ c+1*/ b*/ _ c+1

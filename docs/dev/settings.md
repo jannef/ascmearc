@@ -24,7 +24,7 @@ missing mod). Every write stamps the file with the build's version (`game_versio
 (`settings::newer_version`): an older build (`main` after a PR branch that adds an effect or a
 command) reads what it knows and warns on every start, so the newer build finds its entries again.
 Branches of the same version heal each other's files; a change in Settings writes the file in any
-build. Startup warnings (the settings', the paths') come before the log exists: `logging::warn_early` holds
+build. Startup warnings (the settings', the paths') are held: `logging::warn_early` holds
 them and the client's start logs them (`Client::new`; to the log file too), or, for a launch that exits first (a
 file command, content that does not load), `logging::print_early_warnings` prints them (#1591). The
 temperature unit (`temperature = "celsius"`/`"fahrenheit"`, `settings::TemperatureUnit`) is

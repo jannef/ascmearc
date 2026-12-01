@@ -1,6 +1,6 @@
 # Creature tricks
 
-Some creatures have more than claws and breath. They steal from your pack, blink from place to place, spin webs, go unseen, give themselves away by signs, cast spells, or carry an aura. Their blows and their attacking powers are on [Creatures in numbers](creature-numbers.md) and [Creature powers](creature-powers.md).
+Some creatures have more than claws and breath. They steal from your pack, knock the weapon from your hand, blink from place to place, spin webs, go unseen, give themselves away by signs, cast spells, or carry an aura. Their blows and their attacking powers are on [Creatures in numbers](creature-numbers.md) and [Creature powers](creature-powers.md).
 
 ## Thieves
 
@@ -21,6 +21,28 @@ anything a creature carries does. The message log names what it took, so you kno
 for. If you cannot see it, "Something" snatches it.
 
 {{#include generated/creature-thieves.md}}
+
+## Disarmers
+
+A few sword-masters know how to take a blade from a hand. The table below lists them.
+
+Each time one of their blows [hits](combat.md#hitting) you up close and leaves you alive, with a
+weapon in your main hand, the chance below decides whether it tries to knock the weapon away. If
+it tries, you make a [Dexterity](stats.md#stat-dexterity) check against the difficulty below: 2d12
+plus your Dexterity [modifier](stats.md#modifiers) and your [talents](talents.md) for Dexterity
+checks. To that you add your rank in the weapon's [skill](weapon-skills.md) and your grip:
+
+- +2 with both hands on a two-handed weapon;
+- +1 with a shield on the other arm;
+- your rank in [Duelist](fighting-styles.md#style-duelist) with the weapon alone in your hands.
+
+Fail, and the weapon flies from your hand to a random open cell beside you: floor, no deep water,
+no closed door, no one standing there. [Pick it up](equipment.md#what-fits-where) and wield it
+again as anything else. With no open cell beside you, it stays in your hand, and a
+[cursed](magic-items.md#cursed-items) weapon never leaves it. If you cannot see the creature,
+"Something" knocks it away.
+
+{{#include generated/creature-disarmers.md}}
 
 ## Blinkers
 

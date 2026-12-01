@@ -1,0 +1,10 @@
+tune
+  X: 1
+  T: "Backslash and white-space"
+  K: C
+body
+  music: a b c _ continues
+  music: c b a bar(|)
+  music: a b c continues
+  music: _ c b a bar(|)
+  music: a b c _ c b a bar(|)

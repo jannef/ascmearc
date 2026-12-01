@@ -1,0 +1,68 @@
+# The lightning (docs/design/audio.md §9.2): the owner's pick of #2312's second round, "B5
+# storm". Here as the synthesiser's own test data for its space and stereo (tests/form.rs
+# holds its rendering, plane by plane); the game's sounds will live in assets/data/sounds/.
+#
+# A fifth of a second of rising static, the crack, its crackle, a boom a little to the left
+# and a second, lower roll leaving to the right, an echo whose dull repeats go right, left,
+# right, a room with a different reflection for each ear, and a feed for a subwoofer.
+
+[[sound]]
+id = "lightning"
+seed = "lightning_b_rolling"    # the noise the owner heard (§3.4)
+category = "magic"
+priority = 8
+instances = 2
+duck = 4
+gain = -0.69
+echo = { delay = 0.29, feedback = 0.33, mix = 0.55, lowpass = 400, spread = -0.7 }
+reverb = { size = 2.0, decay = 1.8, damp = 1800, mix = 0.8, width = 1.0 }
+lfe = -6
+
+[[sound.layer]]                 # the crack
+wave = "white"
+at = 0.2
+attack = 0.0005
+decay = 0.09
+drive = 9
+
+[[sound.layer]]                 # the crackle
+wave = "white"
+freq = { from = 220, to = 40 }
+at = 0.21
+attack = 0.001
+decay = 0.45
+highpass = 2500
+drive = 18
+level = -6
+
+[[sound.layer]]                 # the boom
+wave = "brown"
+at = 0.23
+attack = 0.01
+hold = 0.15
+decay = 1.4
+lowpass = { from = 700, to = 80 }
+drive = 6
+level = -1
+pan = -0.3
+
+[[sound.layer]]                 # the roll: a second, lower wave of it
+wave = "brown"
+at = 0.6
+attack = 0.2
+hold = 0.35
+decay = 1.0
+lowpass = { from = 300, to = 60 }
+tremolo = { depth = 0.6, rate = 4.3 }
+level = -4
+pan = 0.3
+
+[[sound.layer]]                 # the charge: static rising for a fifth of a second
+wave = "lfsr"
+freq = { from = 700, to = 10000 }
+attack = 0.19
+decay = 0.01
+curve = "linear"
+tremolo = { depth = 0.9, rate = 47 }
+highpass = { from = 1200, to = 4000 }
+level = -10

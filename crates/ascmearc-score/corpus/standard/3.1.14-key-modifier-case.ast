@@ -1,0 +1,9 @@
+tune
+  X: 1
+  T: "The case of a key modifier"
+  K: C
+body
+  K: D n.c
+  music: C _ c
+  K: D n.C
+  music: C _ c

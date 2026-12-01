@@ -1,0 +1,30 @@
+%abc-2.1
+% 11: stylesheet directives, each with the value 11.1 to 11.4 give it; 11.5's application
+% directive and 11.0.2: "If a program doesn't recognise a stylesheet directive, it should
+% just ignore it." The %%score lines and the %%MIDI lines are the standard's examples.
+%%pagewidth      21cm
+%%titlefont      Times-Bold 32
+%%vocalfont      Times-Italic *
+%%staffsep       60pt
+%%measurenb      0
+%%scale          0.7
+%%landscape      false
+%%writefields O false
+%%noteedit:fontcolor blue
+X:1
+T:Directives
+%%score Solo  [(S A) (T B)]  {RH | (LH1 LH2)}
+%%staves [S|A|T|B]
+%%score {RH *M| LH}
+%%MIDI voice Tb instrument=59
+%%MIDI voice instrument=53 bank=2
+%%MIDI chordprog 20 % Church organ
+%%propagate-accidentals not
+%%writeout-accidentals added
+K:C
+%%begintext
+%%Some text
+more text
+%%endtext
+%%sep
+C
