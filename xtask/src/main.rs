@@ -17,6 +17,8 @@
 //!   `xdotool`: keys, a resize, the close button, a resume, SIGTERM (`window_smoke.rs`).
 //! - `engine-web`, `engine-web-smoke [CHROME]`: build the engine's web host with a stand-in
 //!   client into `target/engine-web`, and check it in headless Chromium (`engine_web.rs`; #2227).
+//! - `abc-oracle [--check]`: abcjs's notes for the ABC corpus and the game's pieces, the
+//!   oracle the expander is compared with (needs Node.js; `abc_oracle.rs`, docs/dev/music.md).
 //! - `fuzz abc [--minutes N]`: libFuzzer on the ABC parser, seeded with its corpus (needs a
 //!   nightly toolchain and `cargo-fuzz`; `fuzz.rs`, docs/dev/music.md).
 //! - `gen-vast [--check]`: regenerate `assets/campaigns/showcase/levels/vast.toml` (`--check` fails if it is stale).
@@ -54,6 +56,7 @@
 // `unused_dependencies` lint knows it is meant.
 use workspace_hack as _;
 
+mod abc_oracle;
 mod balance;
 mod bench;
 mod bench_glow;
@@ -90,6 +93,7 @@ fn main() -> ExitCode {
         Some("window-smoke") => window_smoke::run(),
         Some("engine-web") => engine_web::build(),
         Some("engine-web-smoke") => engine_web::smoke(args.get(1)),
+        Some("abc-oracle") => abc_oracle::run(&args[1..]),
         Some("fuzz") => fuzz::run(&args[1..]),
         Some("gen-vast") => gen_vast(args.get(1).is_some_and(|a| a == "--check")),
         Some("licenses") => licenses::run(args.get(1).is_some_and(|a| a == "--check")),
@@ -108,7 +112,7 @@ fn main() -> ExitCode {
         Some("bench-frames") => bench::frames(args.get(1).map_or("2560x1440", String::as_str)),
         _ => {
             eprintln!(
-                "usage: cargo xtask <docs-check | smoke | clip [FLAGS] | pr-assets <push BRANCH|PR FILE... | prune> | web | web-smoke [--lang CODE] [CHROME] | window-smoke | engine-web | engine-web-smoke [CHROME] | fuzz abc [--minutes N] | gen-vast [--check] | licenses [--check] | golden [--update | --local | --from-ci [--pr N | --ref BRANCH | --run ID] [--no-wait] [--accept NAME...]] | hygiene | icon [--out DIR] | mac-app [--version V] [--out DIR] | lang [--check] [--strict CODE] [--stamp CODE [--restamp]] [--forms fi [WORD...]] [--suggest fi <KOTUS_XML> [WORD...]] | sfx [ID...] [--from PATH] [--out DIR] [--rate HZ] [--sheet] [--board] [--check] | wiki [--build | --check-links] | balance [--check] | bench-turns [ROW...] | bench-frames [WxH]>"
+                "usage: cargo xtask <docs-check | smoke | clip [FLAGS] | pr-assets <push BRANCH|PR FILE... | prune> | web | web-smoke [--lang CODE] [CHROME] | window-smoke | engine-web | engine-web-smoke [CHROME] | abc-oracle [--check] | fuzz abc [--minutes N] | gen-vast [--check] | licenses [--check] | golden [--update | --local | --from-ci [--pr N | --ref BRANCH | --run ID] [--no-wait] [--accept NAME...]] | hygiene | icon [--out DIR] | mac-app [--version V] [--out DIR] | lang [--check] [--strict CODE] [--stamp CODE [--restamp]] [--forms fi [WORD...]] [--suggest fi <KOTUS_XML> [WORD...]] | sfx [ID...] [--from PATH] [--out DIR] [--rate HZ] [--sheet] [--board] [--check] | wiki [--build | --check-links] | balance [--check] | bench-turns [ROW...] | bench-frames [WxH]>"
             );
             return ExitCode::from(2);
         }

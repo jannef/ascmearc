@@ -218,20 +218,6 @@ pub(crate) fn place(voice: &WVoice, played: &Played) -> R<Placed> {
             k += 1;
             keep
         });
-        // A chord's note longer than its advance may not outlast the piece.
-        for n in &item.notes {
-            if item.at.checked_add(n.length).is_none_or(|end| end > t) {
-                return Err(problem(
-                    n.span,
-                    "4.17",
-                    "chord",
-                    format!(
-                        "this note lasts {} and runs on past the end of the music",
-                        n.length
-                    ),
-                ));
-            }
-        }
     }
     // In time, then by layer; the written order where both are equal.
     items.sort_by(|a, b| a.at.cmp(&b.at).then(a.layer.cmp(&b.layer)));

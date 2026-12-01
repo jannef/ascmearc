@@ -15,7 +15,8 @@ pub struct Timeline {
     pub bars: Vec<Bar>,
     /// The score's own tempo marks (`Q:`), at their times, sorted.
     pub tempo: Vec<TempoMark>,
-    /// Where the piece ends: every voice ends here.
+    /// Where the piece ends: every voice's advances end here. A chord's note longer than its
+    /// chord may ring on past it (§4.17: each note sounds its own length).
     pub length: Time,
     /// What was read and is not played, by name, with how often (design §4.2's "ignored"
     /// summary): decorations that only typeset or that the standard does not know, chord

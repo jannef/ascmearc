@@ -178,7 +178,8 @@ fn expand(text: &str) -> Result<Timeline, TestCaseError> {
 }
 
 /// The Timeline's own invariants: items sorted and inside the piece, every length above zero,
-/// and every bar of layer 0 adding up to its meter.
+/// and every bar of layer 0 adding up to its meter. (The generator writes no chord note longer
+/// than its chord, so no note rings past the piece either.)
 fn check_invariants(t: &Timeline) -> Result<(), TestCaseError> {
     for v in &t.voices {
         for pair in v.items.windows(2) {

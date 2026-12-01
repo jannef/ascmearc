@@ -253,10 +253,13 @@ fn which_tune_plays() {
 }
 
 #[test]
-fn a_chord_note_may_not_outlast_the_piece() {
-    // §4.17: each note sounds its own length, the chord advances by its first.
+fn a_chord_note_sounds_its_own_length() {
+    // §4.17: each note sounds its own length, the chord advances by its first; at the end, a
+    // longer note rings on past where the advances end (the piece's `length`).
     assert_eq!(notes("M:4/4\nL:1/4\nK:C\n[C2E4] D2|\n"), "voice 1\n0 1/2 C4\n0 1 E4\n1/2 1/2 D4\n");
-    assert!(error("M:4/4\nL:1/4\nK:C\nD2 [C2E4]|\n").contains("runs on past the end of the music"));
+    let tl = timeline("M:4/4\nL:1/4\nK:C\nD2 [C2E4]|\n");
+    assert_eq!(tl.length, Time::WHOLE);
+    assert_eq!(tl.voices[0].items[1].notes[1].length, t(1, 1));
 }
 
 #[test]
