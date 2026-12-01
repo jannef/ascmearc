@@ -87,7 +87,8 @@ impl Section {
 }
 
 /// The pink prototype: seven poles two octaves apart from 10 Hz, each followed an octave up by
-/// a zero. Between 10 Hz and 80 kHz its power falls 3 dB an octave, within 0.04 dB.
+/// a zero. Between 40 Hz and 19 kHz its power falls 3 dB an octave, within 0.04 dB (0.75 dB
+/// off at its ends, 10 Hz and 80 kHz).
 const PINK_POLES: [f64; 7] = [10.0, 40.0, 160.0, 640.0, 2560.0, 10240.0, 40960.0];
 const PINK_ZERO_RATIO: f64 = 2.0;
 /// The prototype's power over the reference band for white of power one half over that band:

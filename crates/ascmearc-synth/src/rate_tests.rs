@@ -45,7 +45,7 @@ fn the_plain_waves_are_as_loud_and_as_bright_at_every_rate() {
             let (other_power, other_centroid) = measure(rate);
             // A wave with steps is a little duller on a slower device: the two-sample
             // correction rolls the top of the band off as sinc²(f / rate), 6 dB at 20 kHz on
-            // a 44.1 kHz device and 1.4 dB on a 96 kHz one. A thin pulse, whose power is
+            // a 44.1 kHz device and 1.3 dB on a 96 kHz one. A thin pulse, whose power is
             // mostly up there, shows it most: half a decibel. Every other wave is held to
             // 0.2 dB and 2 %.
             let stepped = sound
