@@ -183,6 +183,12 @@ impl Fields<'_, '_, '_> {
         None
     }
 
+    /// Reports an error at a place; always `None`.
+    fn fail_at<T>(&mut self, span: Span, message: impl Into<String>) -> Option<T> {
+        self.sink.error(span, self.section, self.what, message);
+        None
+    }
+
     fn number(&mut self) -> Option<Option<u32>> {
         match self.cur.number() {
             Ok(n) => Some(n),
@@ -273,7 +279,7 @@ impl Fields<'_, '_, '_> {
         if !self.cur.eat('"') {
             return Some(None);
         }
-        let text = text_of(self.cur.take_until(|c| c == '"'));
+        let text = text_of(self.cur.take_text());
         if !self.cur.eat('"') {
             return self.fail("the `\"` is never closed");
         }
@@ -392,11 +398,12 @@ impl Fields<'_, '_, '_> {
                     if stack.len() < 2 {
                         return self.fail("`)` closes nothing");
                     }
+                    let close = self.cur.here();
                     self.cur.bump();
                     let repeat = self.repeat()?;
                     let items = stack.pop()?;
                     if items.is_empty() {
-                        return self.fail("`()` holds no part");
+                        return self.fail_at(close, "`()` holds no part");
                     }
                     stack.last_mut()?.push(PartItem::Group { items, repeat });
                 }
@@ -432,7 +439,7 @@ impl Fields<'_, '_, '_> {
 
     fn key(&mut self) -> Option<FieldValue> {
         let signature = self.key_signature()?;
-        let properties = props::parse(&mut self.cur, self.sink, "4.6", "K: field")?;
+        let properties = props::parse(&mut self.cur, self.sink, "4.6", "K: field", true)?;
         Some(FieldValue::Key(Key {
             signature,
             properties,
@@ -464,8 +471,30 @@ impl Fields<'_, '_, '_> {
         }
         let tonic = match self.cur.peek() {
             Some(c @ 'A'..='G') => c,
-            // No key written: what follows is clef and voice properties (§3.1.14).
-            _ => return Some(KeySignature::Empty),
+            _ => {
+                // No key written: what follows is a clef and properties (§3.1.14, §4.6). A
+                // word that is neither is a key mistyped (`K:g`), and never "no key".
+                let token: &[Ch] = self.cur.chars[self.cur.pos..]
+                    .split(|ch| ch.c == ' ' || ch.c == '\t')
+                    .next()
+                    .unwrap_or(&[]);
+                let text = text_of(token);
+                if text.is_empty() || text.contains('=') || props::is_clef_spec(&text) {
+                    return Some(KeySignature::Empty);
+                }
+                let span = self.cur.span_of(self.cur.pos, self.cur.pos + token.len());
+                self.sink.error(
+                    span,
+                    self.section,
+                    self.what,
+                    format!(
+                        "`{text}` is not a key: a key's tonic is a capital letter `A`-`G` \
+                         (`K:G`, `K:Bb minor`); a field without one is empty, `none`, `HP`, \
+                         `Hp`, or a clef"
+                    ),
+                );
+                return None;
+            }
         };
         self.cur.bump();
         let accidental = match self.cur.peek() {
@@ -479,9 +508,12 @@ impl Fields<'_, '_, '_> {
         let mut mode = None;
         let mut explicit = false;
         // A mode word, then `exp`: each at most once, and neither when the word is a clef or
-        // a property (`K:D bass`, `K:D m=C`).
-        for _ in 0..2 {
+        // a property (`K:D bass`, `K:D m=C`). A word against the tonic is its mode
+        // (`K:Dm`, `K:F#Mix`).
+        for round in 0..2 {
+            let before = self.cur.pos;
             self.cur.skip_spaces();
+            let glued = round == 0 && self.cur.pos == before;
             let word = self.word();
             let lower = word.to_ascii_lowercase();
             // The whole token, to its white-space: one with `=` is a property.
@@ -489,13 +521,15 @@ impl Fields<'_, '_, '_> {
                 .iter()
                 .take_while(|ch| ch.c != ' ' && ch.c != '\t')
                 .any(|ch| ch.c == '=');
-            if word.is_empty() || token_has_equals || props::is_clef(&word) {
+            if word.is_empty() || (!glued && (token_has_equals || props::is_clef(&word))) {
+                self.cur.pos = before;
                 break;
             }
             if lower == "exp" && !explicit {
                 explicit = true;
             } else if mode.is_some() || explicit {
-                // Not a second mode: a specifier the properties read (and ignore, §4.6).
+                // Not a second mode: the properties read it (a stray word is an error there).
+                self.cur.pos = before;
                 break;
             } else {
                 mode = Some(match lower.as_str() {
@@ -520,6 +554,20 @@ impl Fields<'_, '_, '_> {
                 });
             }
             self.cur.pos += word.len();
+        }
+        // White-space separates the key from what follows it: `K:Am7` and `K:Dm=c` are no
+        // key and property.
+        if self.cur.peek().is_some_and(|c| c != ' ' && c != '\t') {
+            let token = text_of(
+                self.cur.chars[self.cur.pos..]
+                    .split(|ch| ch.c == ' ' || ch.c == '\t')
+                    .next()
+                    .unwrap_or(&[]),
+            );
+            return self.fail(format!(
+                "`{token}` stands against the key: white-space separates the key from its \
+                 accidentals, clef, and properties (`K:Dm =c`, `K:D m=c`)"
+            ));
         }
         let mut accidentals = Vec::new();
         loop {
@@ -558,7 +606,7 @@ impl Fields<'_, '_, '_> {
         if id.is_empty() {
             return self.fail("a voice needs an ID: `V:1`");
         }
-        let properties = props::parse(&mut self.cur, self.sink, "7.1", "V: field")?;
+        let properties = props::parse(&mut self.cur, self.sink, "7.1", "V: field", false)?;
         Some(FieldValue::Voice(Voice { id, properties }))
     }
 
@@ -575,9 +623,10 @@ impl Fields<'_, '_, '_> {
         }
         self.cur.skip_spaces();
         let delimiter = st.decoration_delimiter();
+        let at = self.cur.here();
         let definition = match self.cur.bump() {
             Some('"') => {
-                let text = text_of(self.cur.take_until(|c| c == '"'));
+                let text = text_of(self.cur.take_text());
                 if !self.cur.eat('"') {
                     return self.fail("the `\"` is never closed");
                 }
@@ -601,11 +650,16 @@ impl Fields<'_, '_, '_> {
                     UserDefinition::Decoration(name)
                 }
             }
-            _ => {
-                return self.fail(format!(
+            other => {
+                let message = format!(
                     "`U:` gives a letter a decoration `{delimiter}name{delimiter}` or a text \
                      `\"^text\"`"
-                ));
+                );
+                // At the character that starts neither; over the field when there is none.
+                return match other {
+                    Some(_) => self.fail_at(at, message),
+                    None => self.fail(message),
+                };
             }
         };
         self.end()?;
@@ -615,9 +669,31 @@ impl Fields<'_, '_, '_> {
     /// `m: ~G3 = G{A}G{F}G` (§9).
     fn macro_def(&mut self) -> Option<MacroDef> {
         let text = text_of(self.cur.rest());
-        let Some((target, replacement)) = text.split_once('=') else {
-            return self.fail("a macro is `m: target = replacement`");
+        // A target may hold an `=` of its own (§9.2: "~=a3"). The one that ends it is the
+        // only `=`, or the only one with white-space on both sides; otherwise it is not known.
+        let chars: Vec<char> = text.chars().collect();
+        let blank = |i: Option<usize>| {
+            i.and_then(|i| chars.get(i))
+                .is_some_and(|c| *c == ' ' || *c == '\t')
         };
+        let equals: Vec<usize> = (0..chars.len()).filter(|i| chars[*i] == '=').collect();
+        let spaced: Vec<usize> = equals
+            .iter()
+            .copied()
+            .filter(|i| blank(i.checked_sub(1)) && blank(Some(i + 1)))
+            .collect();
+        let split = match (equals.as_slice(), spaced.as_slice()) {
+            ([], _) => return self.fail("a macro is `m: target = replacement`"),
+            ([only], _) | (_, [only]) => *only,
+            _ => {
+                return self.fail(
+                    "which `=` ends the target is not clear: put white-space on both sides of \
+                     that one (`m: ~=a3 = =a{b}=a`)",
+                );
+            }
+        };
+        let target: String = chars[..split].iter().collect();
+        let replacement: String = chars[split + 1..].iter().collect();
         let (target, replacement) = (target.trim(), replacement.trim());
         let target_len = target.chars().count();
         if target.is_empty() || target_len > 31 {
@@ -676,7 +752,9 @@ impl Fields<'_, '_, '_> {
                 // separate syllable": then the text is empty.
                 '-' => {
                     if previous == '_' {
-                        return self.fail("next to an underscore the hyphen comes first: `-_`");
+                        let hyphen = self.cur.span_of(self.cur.pos - 1, self.cur.pos);
+                        return self
+                            .fail_at(hyphen, "next to an underscore the hyphen comes first: `-_`");
                     }
                     tokens.push(LyricToken::Syllable {
                         text: std::mem::take(&mut text),

@@ -5,13 +5,14 @@
 //! leaves open are decided here (docs/dev/music.md, "Macros"):
 //!
 //! - the text of a quoted string, a `!decoration!`, and an inline field is not searched: a
-//!   macro `~G3` must not rewrite an annotation that happens to hold those characters;
+//!   macro `~G3` must not rewrite an annotation that happens to hold those characters; nor
+//!   does a transposing replacement turn the letters of its own into notes (`!trill!`);
 //! - a target matches whole tokens: `~G3` does not match the start of `~G32` or of `~G3/2`
 //!   (the standard: "Only `~G3` notes are affected, `~G2` ... are ignored");
 //! - a replacement is not searched again, so expansion ends.
 
 use super::ast::MacroDef;
-use super::source::Ch;
+use super::source::{Ch, chars_of};
 
 /// The longest line of music code a macro expansion may make, in characters. A target of one
 /// character and a replacement of two hundred turn a long line into a very long one; past
@@ -54,23 +55,42 @@ pub(crate) fn expand(
         };
         let at = line[i].at;
         let end = line[i + found.len - 1].end.max(at);
-        for c in m.replacement.chars() {
-            let mut push = |c: char| {
-                out.push(Ch {
-                    c,
-                    at,
-                    end,
-                    mac: index as u16,
-                })
-            };
-            match found.note {
-                Some(note) if m.transposing && ('h'..='z').contains(&c) => {
-                    for c in transposed(note, c as i32 - 'n' as i32).chars() {
+        let mut push = |c: char| {
+            out.push(Ch {
+                c,
+                at,
+                end,
+                mac: index as u16,
+            })
+        };
+        match found.note {
+            Some(note) if m.transposing => {
+                // The letters h to z are notes; the replacement's own quoted texts,
+                // decorations, and inline fields are copied as written (`!trill!` keeps
+                // its name).
+                let replacement = chars_of(&m.replacement, 0);
+                let mut absent = Vec::new();
+                let mut k = 0;
+                while k < replacement.len() {
+                    let c = replacement[k].c;
+                    if let Some(end) =
+                        protected_end(&replacement, k, bang_is_text, plus_is_text, &mut absent)
+                    {
+                        replacement[k..end].iter().for_each(|ch| push(ch.c));
+                        k = end;
+                        continue;
+                    }
+                    if ('h'..='z').contains(&c) {
+                        transposed(note, c as i32 - 'n' as i32)
+                            .chars()
+                            .for_each(&mut push);
+                    } else {
                         push(c);
                     }
+                    k += 1;
                 }
-                _ => push(c),
             }
+            _ => m.replacement.chars().for_each(push),
         }
         if out.len() > MAX_EXPANDED {
             return None;
@@ -103,11 +123,17 @@ fn protected_end(
     if absent.contains(&close) {
         return None;
     }
-    let end = line[i + 1..].iter().position(|ch| ch.c == close);
-    if end.is_none() {
-        absent.push(close);
+    // In a quoted text a backslash takes the next character with it (§8.2: `\"u` is ü).
+    let mut k = i + 1;
+    while k < line.len() {
+        let c = line[k].c;
+        if c == close {
+            return Some(k + 1);
+        }
+        k += if c == '\\' && close == '"' { 2 } else { 1 };
     }
-    end.map(|offset| i + 1 + offset + 1)
+    absent.push(close);
+    None
 }
 
 struct Found {
@@ -242,6 +268,23 @@ mod tests {
             run("TC \"The T\" !Tx! [T:Title] T", &m),
             "!trill!C \"The T\" !Tx! [T:Title] !trill!"
         );
+    }
+
+    #[test]
+    fn a_transposing_replacement_keeps_its_marks_as_written() {
+        // §9.2's letters h to z are notes; a decoration's name, a quoted text, and an inline
+        // field in the replacement are not.
+        let m = [def("~n2", "!p!n2 \"^rit.\"o [I:setbarnb 10]n")];
+        assert_eq!(run("~A2", &m), "!p!A2 \"^rit.\"B [I:setbarnb 10]A");
+        let m = [def("~n2", "!trill!n2")];
+        assert_eq!(run("~G2", &m), "!trill!G2");
+    }
+
+    #[test]
+    fn an_escaped_quote_does_not_end_a_protected_text() {
+        // §8.2: `\"u` is ü, and the text goes on.
+        let m = [def("T", "!trill!")];
+        assert_eq!(run("T \"M\\\"uT\" T", &m), "!trill! \"M\\\"uT\" !trill!");
     }
 
     #[test]

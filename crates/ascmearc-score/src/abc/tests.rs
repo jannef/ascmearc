@@ -288,3 +288,28 @@ fn what_the_long_property_runs_found_stays_fixed() {
     assert!(dump(&parsed.file).contains("T: \"t\"\n"));
     assert_eq!(dump(&ok(&print(&parsed.file)).file), dump(&parsed.file));
 }
+
+#[test]
+fn an_error_points_at_its_own_character() {
+    // `w:`: the hyphen after an underscore is column 6, also at the end of the line.
+    for lyrics in ["a_-b", "a_-"] {
+        let errors = refused(&format!("{HEAD}C D|\nw: {lyrics}\n"));
+        assert_eq!(
+            (errors.errors[0].line, errors.errors[0].column),
+            (6, 6),
+            "{lyrics}"
+        );
+    }
+    // `U:`: the `t` that starts no decoration is column 8.
+    let errors = refused("%abc-2.1\nX:1\nT:t\nU: T = trill\nK:C\n");
+    assert_eq!((errors.errors[0].line, errors.errors[0].column), (4, 8));
+    // `P:`: the `)` of an empty group is column 5, whatever follows it.
+    for parts in ["A()2B", "A()"] {
+        let errors = refused(&format!("%abc-2.1\nX:1\nT:t\nP:{parts}\nK:C\n"));
+        assert_eq!(
+            (errors.errors[0].line, errors.errors[0].column),
+            (4, 5),
+            "{parts}"
+        );
+    }
+}

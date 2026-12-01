@@ -1,0 +1,2 @@
+8:14: directive: `+...+` decorations are deprecated: write `!...!` (ABC 2.1 §10.2.2)
+8:1: file header: directives between tunes that set defaults for the tunes after them are deprecated: the file header stands directly under the first line (ABC 2.1 §10.5.2)

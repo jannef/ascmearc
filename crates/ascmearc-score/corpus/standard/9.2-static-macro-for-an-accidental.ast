@@ -1,0 +1,8 @@
+tune
+  X: 1
+  T: "Static macro for an accidental"
+  m: "~=a3" = "=a{b}=a{g}=a"
+  m: "=G2" = "^G2"
+  K: C
+body
+  music: n.a grace{b} n.a grace{g} n.a _ dec(roll)@~ G*2 _ s.G*2 bar(|)

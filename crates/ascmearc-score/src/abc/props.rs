@@ -10,6 +10,11 @@ pub(crate) fn is_clef(word: &str) -> bool {
     clef_name(word).is_some()
 }
 
+/// Whether the text is a clef as `K:` and `V:` take it bare: `bass`, `alto1`, `treble-8`.
+pub(crate) fn is_clef_spec(text: &str) -> bool {
+    clef(text).is_some()
+}
+
 fn clef_name(word: &str) -> Option<ClefName> {
     Some(match word {
         "treble" => ClefName::Treble,
@@ -62,11 +67,14 @@ fn is_pitch(text: &str) -> bool {
 }
 
 /// The properties from the cursor to the end of the field. `None` when an error was reported.
+/// In a `K:` field (`is_key`) a word with no `=` is a clef or an error: a stray word there is a
+/// key mistyped (`K:A minor major`), and ignoring it would play another key.
 pub(crate) fn parse(
     cur: &mut Cursor<'_>,
     sink: &mut Sink<'_>,
     section: &'static str,
     what: &'static str,
+    is_key: bool,
 ) -> Option<Vec<Property>> {
     let mut properties = Vec::new();
     loop {
@@ -83,7 +91,21 @@ pub(crate) fn parse(
         if !cur.eat('=') {
             properties.push(match clef(&key) {
                 Some(clef) => Property::Clef(clef),
-                // §4.6: "unknown names should be ignored".
+                None if is_key => {
+                    sink.error(
+                        cur.span_from(from),
+                        "3.1.14",
+                        what,
+                        format!(
+                            "`{key}` is not part of a key: after the key come its accidentals \
+                             (`^f`), a clef (`bass`; one the standard does not name is \
+                             `clef=name`), and properties (`transpose=-2`)"
+                        ),
+                    );
+                    return None;
+                }
+                // §7.1: applications "must gracefully ignore specifiers they don't
+                // understand".
                 None => Property::Other { key, value: None },
             });
             continue;
@@ -92,7 +114,7 @@ pub(crate) fn parse(
             return fail(cur, "`=` with no name before it".to_string());
         }
         let value = if cur.eat('"') {
-            let value = text_of(cur.take_until(|c| c == '"'));
+            let value = text_of(cur.take_text());
             if !cur.eat('"') {
                 return fail(cur, format!("the `\"` of `{key}=` is never closed"));
             }

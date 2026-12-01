@@ -77,14 +77,21 @@ fn decoration() -> impl Strategy<Value = String> {
 /// A chord (§4.17): notes with their own decorations, lengths, and ties.
 fn chord() -> impl Strategy<Value = String> {
     (
-        prop::collection::vec((prop::option::weighted(0.2, decoration()), note()), 1..4),
+        // One note in five decorated, by weights: the crate writes no float, tests included.
+        prop::collection::vec(
+            (
+                prop_oneof![4 => Just(String::new()), 1 => decoration()],
+                note(),
+            ),
+            1..4,
+        ),
         length(),
         pick(&["", "", "-", ".-"]),
     )
         .prop_map(|(notes, length, tie)| {
             let inside: String = notes
                 .into_iter()
-                .map(|(decoration, note)| decoration.unwrap_or_default() + &note)
+                .map(|(decoration, note)| decoration + &note)
                 .collect();
             format!("[{inside}]{length}{tie}")
         })

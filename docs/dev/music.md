@@ -12,8 +12,9 @@ syntax tree. Nothing uses the crate yet.
 `crates/ascmearc-score`: plain Rust below `ascmearc-core`, no dependency (`proptest` for its
 tests), no I/O, no clock, no threads, no `unsafe`, and **no floating-point arithmetic**
 (design §14): clippy's float-arithmetic lint is denied for the crate in `src/lib.rs`, and
-`src/float_tests.rs` reads the sources and fails on a float type named anywhere. It builds
-for `wasm32-unknown-unknown`.
+`src/float_tests.rs` reads the sources, tests included, and fails on a float type named
+anywhere or a float literal in the code (`0.5`, `1e3`, `2_f32`: they compare and call methods
+with no arithmetic). It builds for `wasm32-unknown-unknown`.
 
 | Module (`src/abc/`) | What |
 |---|---|
@@ -67,15 +68,18 @@ Each is held by a corpus case or a test in `src/abc/tests.rs`.
 | §4.20 gives an order for what stands before a note (grace notes, chord symbols, annotations and decorations) | the order among those is **not** enforced: the standard's own text puts a chord symbol before a slur's `(`, common practice puts graces after it, and no order changes what a mark attaches to. The order inside a note (accidental, letter, octave, length, tie) is the grammar, and a tie apart from its note is an error (§4.11) |
 | A body line that starts with a letter and a colon | a field, except for the letters §3 keeps out of the body "to avoid confusion with note symbols" (`A-G`, `X-Z`, `a-g`, `x-z`): those lines are music code. `X:` and a number is the one exception: an error that says a tune ends with an empty line |
 | Inline `[T:...]` | read, though §3's table has no "inline" mark for `T:`: the standard's own English.abc (§13.1) writes `[T:Slows]` |
-| Where a file header may stand | directly under the version line (comment lines between do not count, §2.2.5). A block of fields further down is the deprecated "defaults" (§10.5.2): read, with a warning, and in force for the tunes after it |
-| A field in free text | an error (§2.2.3: free text holds no fields). Its directives are kept; they set nothing for the tunes |
+| Where a file header may stand | directly under the version line (comment lines between do not count, §2.2.5). A block of fields further down is the deprecated "defaults" (§10.5.2): read, with a warning, and in force for the tunes after it. So is a block of directives alone (§3.1.17: "any `I:directive` may instead be written `%%directive`, and vice-versa"), unless it is only typeset text (`%%text`, `%%center`, `%%begintext`, §2.2.3), which is free text |
+| A field in free text | an error (§2.2.3: free text holds no fields). Its directives are kept; they set nothing for the tunes, so one that would change how they are read or sound (`linebreak`, `decoration`, `continueall`, `propagate-accidentals`) is an error there |
 | Two tunes with one `X:` number | an error (§3.1.1: the number is "unique") |
 | A `%` inside quotes | starts a comment, as everywhere (§2.2.5); `\%` is a percent sign. The "never closed" error says so |
-| Text strings (§8.2) | kept as written: mnemonics, entities, and `\u` escapes are not decoded, since no stage plays text |
-| Macros (§9), which the standard describes as "search and replace" | applied to a line of music code before it is parsed; the newest definition of a target wins; a replacement is not searched again. A quoted string, a decoration, and an inline field are not searched. A target matches whole tokens (`~G3` is not the start of `~G32` or `~G3/2`). A transposing target's `n` takes the note's octave marks with it. At most 256 macros are in force, and a line may grow to 65 536 characters |
+| Text strings (§8.2) | kept as written: mnemonics, entities, and `\u` escapes are not decoded, since no stage plays text. In a quoted text a backslash takes the next character with it, so the umlaut `\"a` and the backslash `\\` end no text |
+| Macros (§9), which the standard describes as "search and replace" | applied to a line of music code before it is parsed; the newest definition of a target wins; a replacement is not searched again. A quoted string, a decoration, and an inline field are not searched. A target matches whole tokens (`~G3` is not the start of `~G32` or `~G3/2`). A transposing target's `n` takes the note's octave marks with it, and its replacement's own quoted texts, decorations, and inline fields are copied as written (`!trill!` is no notes). A target may hold an `=` (§9.2's `~=a3`): the `=` that ends it is the only one, or the only one with white-space on both sides, and any other definition with several is an error. At most 256 macros are in force, and a line may grow to 65 536 characters |
 | `U:` letters (§4.16) | resolved by the parser, which must know them to tell `J` (nothing) from `T` (a trill): a `Decoration` or `TextMark` keeps the letter it was written with in `shorthand` |
 | A bar line's shape (§4.8: "quite liberal") | any run of `\|`, `:`, `]`, and a `[` that stands before a `\|`; a lone `:` is an error. So `\|[CEG]`, `\|[1`, and `\|[M:3/4]` are a bar line and what follows |
 | Grace notes (§4.12) | notes, chords, broken rhythm, and spaces; nothing else |
+| A key (§3.1.14) | a first word that is not a tonic (`A`-`G`), `none`, `HP`, `Hp`, a clef, or a property is an error: `K:g` is a key mistyped, never "no key". After the key, its accidentals, a clef, and properties; any other bare word is an error (`K:A minor major`), so a clef the standard does not name is written `clef=name` (§4.6's "unknown names should be ignored" holds there and for `name=value`). A mode may stand against the tonic (`K:F#Mix`); anything else is set off by white-space (`K:Am7`, `K:Dm=c` are errors) |
+| Tuplets (§4.13) | `(p` with `q` left to its default is `(2` to `(9`, as far as the standard gives the default; with `q` written, any `p` from 2 (`(11:8:11`) |
+| White-space at a backslash (§6.1.1) | kept where two joined lines meet, before the backslash and at the start of the next half line (also across the fields between), as the beam break it is |
 | A tempo's beat (§3.1.8) | a fraction; `Q:1=120` is an error that says `1/1` |
 | A formatting directive's value (§11.4) | checked against its kind (length, logical, integer, number, font, text); `%%begintext` needs its `%%endtext` |
 | Nesting | a header `P:` nests at most 16 parentheses; nothing else nests, so the parser's stack is flat. A note has at most 16 `/`, and numbers are 32-bit: more is an error at the place |
@@ -149,9 +153,9 @@ lines, which the standard does not define and the design refuses
 
 - `corpus_tests.rs`: each case against its hand-written tree, warnings, or errors, and the
   printer's round trip of every case that parses.
-- `tests.rs`: spans of every kind of element; columns in characters; the three line ends; the
-  byte order mark; recovery at bar lines; the error limit; bytes that are not UTF-8; the
-  bounds; the file header's definitions against a tune's.
+- `tests.rs`: spans of every kind of element; columns in characters; errors at their own
+  character; the three line ends; the byte order mark; recovery at bar lines; the error limit;
+  bytes that are not UTF-8; the bounds; the file header's definitions against a tune's.
 - `proptests.rs` (design §15.5), in CI: arbitrary bytes; ABC-shaped noise behind five
   headers; corpus files with cuts, repeats, and overwrites; and files from `generate.rs`, a
   grammar that writes every construct. For each: the parser returns, every error and

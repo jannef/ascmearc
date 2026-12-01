@@ -4,7 +4,7 @@ tune
   K: C
 body
   music: A*2 _ bar(|) _ c _ d _ e _ f _ g _ a _ overlay(1) continues
-  music: A _ A _ A _ A _ A _ A _ overlay(1) continues
-  music: F _ E _ D _ C _ B-1 _ A-1 _ bar(|])
+  music: _ A _ A _ A _ A _ A _ A _ overlay(1) continues
+  music: _ F _ E _ D _ C _ B-1 _ A-1 _ bar(|])
   music: g*4 _ f*4 _ bar(|) _ e*6 _ e*2 _ bar(|)
   music: overlay(2) _ slur( d*8 _ bar(|) _ c*6 slur) _ c*2 bar(|)

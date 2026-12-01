@@ -618,7 +618,9 @@ pub struct Ending {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Tuplet {
     pub span: Span,
-    pub p: u8,
+    /// 2 to 9 when `q` is not written (its default is known only up to `(9`); any from 2
+    /// when it is.
+    pub p: u32,
     pub q: Option<u32>,
     pub r: Option<u32>,
 }

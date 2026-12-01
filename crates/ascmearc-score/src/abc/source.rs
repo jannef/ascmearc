@@ -147,6 +147,23 @@ impl<'a> Cursor<'a> {
         &self.chars[from..self.pos]
     }
 
+    /// A quoted text's characters, from after its opening `"` up to (not including) the `"`
+    /// that closes it, or to the end. A backslash takes the next character with it (§8.2: the
+    /// umlaut is written `\"a`, and `\\` is a backslash), and the text is kept as written.
+    pub fn take_text(&mut self) -> &'a [Ch] {
+        let from = self.pos;
+        while let Some(c) = self.peek() {
+            if c == '"' {
+                break;
+            }
+            self.pos += 1;
+            if c == '\\' && !self.at_end() {
+                self.pos += 1;
+            }
+        }
+        &self.chars[from..self.pos]
+    }
+
     /// Everything left.
     pub fn rest(&mut self) -> &'a [Ch] {
         let from = self.pos;

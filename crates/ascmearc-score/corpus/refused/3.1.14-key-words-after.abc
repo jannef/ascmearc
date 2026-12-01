@@ -1,0 +1,8 @@
+%abc-2.1
+X:1
+T:t
+K:A minor major
+C|[K:D exp minor] C|[K:Am7] C|[K:Dm=c] C|
+% 3.1.14: a key is "K:<tonic> <mode> <accidentals>" or "K:<tonic> exp <accidentals>", and
+% 4.6 adds a clef and properties (`name=value`): another word is no part of it, and
+% white-space separates the key from what follows it.

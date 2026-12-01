@@ -11,7 +11,7 @@ use super::ast::{
 };
 use super::decoration::{Answer, answer};
 use super::field;
-use super::source::{Ch, Cursor, Sink};
+use super::source::{Ch, Cursor, Sink, text_of};
 use super::state::{Place, State};
 
 /// An error was reported to the sink; the caller recovers.
@@ -23,10 +23,15 @@ type Parsed<T> = Result<T, Reported>;
 const MAX_SLASHES: u8 = 16;
 
 /// The elements of one line of music code. Errors go to the sink; after one the parser goes
-/// on from the next bar line (design §4.5).
+/// on from the next bar line (design §4.5). `joined` says the line before ended in a
+/// backslash, and `continues` that this one does: the white-space where two such lines meet
+/// is kept (§6.1.1: it "can be placed before the backslash, or at the beginning of the next
+/// half line").
 pub(crate) fn parse_line(
     chars: &[Ch],
     eol: u32,
+    joined: bool,
+    continues: bool,
     st: &mut State,
     sink: &mut Sink<'_>,
 ) -> Vec<Element> {
@@ -39,14 +44,14 @@ pub(crate) fn parse_line(
     let mut elements = Vec::new();
     while !parser.cur.at_end() && !parser.sink.full() {
         let from = parser.cur.pos;
-        match parser.element(elements.is_empty()) {
+        match parser.element(elements.is_empty() && !joined) {
             Ok(Some(element)) => elements.push(element),
             Ok(None) => {}
             Err(Reported) => parser.recover(from),
         }
     }
     // White-space at the end of a line is nothing (§8).
-    if matches!(elements.last(), Some(Element::Space { .. })) {
+    if !continues && matches!(elements.last(), Some(Element::Space { .. })) {
         elements.pop();
     }
     elements
@@ -572,8 +577,10 @@ impl Parser<'_, '_, '_> {
                 r = self.number("4.13", WHAT)?;
             }
         }
-        let p = match p {
-            Some(p @ 2..=9) => p as u8,
+        // §4.13: q defaults for "(2 ... up to (9"; `(p:q:r` with q written takes any p.
+        let p = match (p, q) {
+            (Some(p @ 2..=9), _) => p,
+            (Some(p), Some(_)) if p >= 2 => p,
             _ => {
                 return Err(self.error(
                     from,
@@ -824,8 +831,7 @@ impl Parser<'_, '_, '_> {
     fn text_mark(&mut self) -> Parsed<TextMark> {
         let from = self.cur.pos;
         self.cur.bump();
-        let text = self.cur.take_until(|c| c == '"');
-        let text: String = text.iter().map(|ch| ch.c).collect();
+        let text = text_of(self.cur.take_text());
         if !self.cur.eat('"') {
             return Err(self.error(
                 from,

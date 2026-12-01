@@ -151,6 +151,9 @@ struct Reader<'a, 'b, 's> {
     lines: &'b [Line<'a>],
     /// Lines a field took as its continuation.
     taken: Vec<bool>,
+    /// The last line of music ended in a backslash: the next one joins it (§6.1.1), also
+    /// across the fields and directives between.
+    joined: bool,
     st: &'b mut State,
     sink: &'b mut Sink<'s>,
 }
@@ -265,7 +268,8 @@ impl Reader<'_, '_, '_> {
                 }
             }
         }
-        let elements = music::parse_line(&chars, end, self.st, self.sink);
+        let elements = music::parse_line(&chars, end, self.joined, continues, self.st, self.sink);
+        self.joined = continues;
         MusicLine {
             span: line.span,
             elements,
@@ -286,6 +290,7 @@ fn header(lines: &[Line<'_>], st: &mut State, sink: &mut Sink<'_>) -> Vec<Header
     let mut reader = Reader {
         lines,
         taken: vec![false; lines.len()],
+        joined: false,
         st,
         sink,
     };
@@ -339,6 +344,7 @@ fn tune(lines: &[Line<'_>], st: &mut State, sink: &mut Sink<'_>) -> Tune {
     let mut reader = Reader {
         lines,
         taken: vec![false; lines.len()],
+        joined: false,
         st,
         sink,
     };
@@ -475,6 +481,11 @@ pub(crate) fn parse(lines: &[RawLine<'_>], sink: &mut Sink<'_>) -> AbcFile {
         let numbered = first_plain.is_some_and(|line| line.kind == Kind::Field('X'));
         // §2.2.2: the file header stands "immediately after the version field".
         let directly_under = index == 0 && comments_only(lines, span.start);
+        // §3.1.17: "any I:directive may instead be written %%directive, and vice-versa", so
+        // a block of directives sets defaults as the same block of `I:` fields does. Only
+        // typeset text (§2.2.3) is free text with no prose around it.
+        let sets_defaults =
+            first_plain.is_none() && block.iter().any(|line| !is_typeset_text(line));
         if numbered || (starts_with_field && has('K')) {
             let mut st = defaults.clone();
             let tune = tune(block, &mut st, sink);
@@ -500,17 +511,25 @@ pub(crate) fn parse(lines: &[RawLine<'_>], sink: &mut Sink<'_>) -> AbcFile {
                 );
             }
             file.sections.push(Section::Tune(tune));
-        } else if starts_with_field || (directly_under && first_plain.is_none()) {
+        } else if starts_with_field || (first_plain.is_none() && (directly_under || sets_defaults))
+        {
             let header = header(block, &mut defaults, sink);
             if directly_under {
                 file.header = header;
             } else {
+                let what = if starts_with_field {
+                    "fields"
+                } else {
+                    "directives"
+                };
                 sink.warning(
                     span,
                     "10.5.2",
                     "file header",
-                    "fields between tunes that set defaults for the tunes after them are \
-                     deprecated: the file header stands directly under the first line",
+                    format!(
+                        "{what} between tunes that set defaults for the tunes after them are \
+                         deprecated: the file header stands directly under the first line"
+                    ),
                 );
                 file.sections.push(Section::Defaults {
                     span,
@@ -554,6 +573,22 @@ fn comments_only(lines: &[RawLine<'_>], offset: u32) -> bool {
         })
 }
 
+/// Whether a directive line is typeset text (§11.4.5: `%%text`, `%%center`, `%%begintext`).
+fn is_typeset_text(line: &Line<'_>) -> bool {
+    let name = line.content.split([' ', '\t']).next().unwrap_or("");
+    line.kind == Kind::Directive && (line.block.is_some() || matches!(name, "text" | "center"))
+}
+
+/// The directives that change how the tunes after them are read or sound. In free text they
+/// would set nothing (only a file header or a block of directives does), so there they are
+/// errors and not settings silently lost.
+const SETTING_DIRECTIVES: &[&str] = &[
+    "continueall",
+    "decoration",
+    "linebreak",
+    "propagate-accidentals",
+];
+
 /// Free text and typeset text (§2.2.3): prose is not kept, directives are, and a field is an
 /// error (free text "can be any text not containing information fields").
 fn free_text(lines: &[Line<'_>], span: Span, defaults: &State, sink: &mut Sink<'_>) -> Section {
@@ -562,12 +597,23 @@ fn free_text(lines: &[Line<'_>], span: Span, defaults: &State, sink: &mut Sink<'
     let mut reader = Reader {
         lines,
         taken: vec![false; lines.len()],
+        joined: false,
         st: &mut st,
         sink,
     };
     let mut out = Vec::new();
     for (i, line) in lines.iter().enumerate() {
+        let name = line.content.split([' ', '\t']).next().unwrap_or("");
         match line.kind {
+            Kind::Directive if SETTING_DIRECTIVES.contains(&name) => reader.sink.error(
+                line.span,
+                "2.2.3",
+                "free text",
+                format!(
+                    "`%%{name}` in free text sets nothing for the tunes: write it in the file \
+                     header or in a tune's header"
+                ),
+            ),
             Kind::Directive => out.extend(
                 reader
                     .directive(i, Place::FileHeader)
