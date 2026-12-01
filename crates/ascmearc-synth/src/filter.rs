@@ -186,12 +186,12 @@ const BAND_QS: [f64; 4] = [
 /// **Why.** What a device at 96 kHz carries above 20 kHz is not heard, yet it is measured: a
 /// full-band noise has twice the power on such a device, so its rendering read 3 dB louder,
 /// was turned down by as much, and its peak met the ceiling sooner. With everything above
-/// what is heard taken off, a sound whose layers are only filtered is as loud at every rate
-/// that carries the whole band (a noise within 0.1 dB: tested), and has the same spectrum up
-/// to this filter's knee. A stage that is not linear is another matter: what it is given
-/// above the band comes back as something heard, which is why such a noise is band-limited
-/// before its rough stages too, and `rough.rs` says what those stages still owe the rate. A
-/// device at 40 kHz or under carries less than the band, and nothing is taken from it.
+/// what is heard taken off, a full-band noise that is only filtered is as loud at every rate
+/// that carries the whole band (within 0.1 dB: tested). A stage that is not linear is another
+/// matter: what it is given above the band comes back as something heard, which is why such
+/// a noise is band-limited before its rough stages too, and `rough.rs` says what those
+/// stages still owe the rate. A device at 40 kHz or under carries less than the band, and
+/// nothing is taken from it.
 ///
 /// **The knee is sharper the nearer half the rate is to it.** Like every corner here it is
 /// held to [`TOP`] of the rate, and the bilinear transform bends the frequency axis towards

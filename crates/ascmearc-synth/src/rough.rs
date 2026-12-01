@@ -40,9 +40,9 @@
 //! Six to fifteen decibels: a hard-driven high note still folds audibly.
 //!
 //! **Its price: a driven layer's top, which follows the rate.** Where the curve is straight
-//! (a quiet signal, or any signal at the least `drive`), that mean is the mean of the two
-//! samples: the layer is delayed by half a sample and loses its top by `cos(π f / rate)`. In
-//! dB down (tested):
+//! (a quiet signal), that mean is the mean of the two samples: the layer is delayed by half a
+//! sample and loses its top by `cos(π f / rate)`. Every driven layer pays it, however lightly
+//! driven: at the least `drive`, 1 dB, a layer is mostly this high cut. In dB down (tested):
 //!
 //! | Device | 7 kHz | 12 kHz | 14 kHz | 20 kHz |
 //! |---|---|---|---|---|
@@ -53,12 +53,12 @@
 //!
 //! The loss is a matter of the rate, not of the frequency: a device twice as fast has the
 //! same loss an octave up (1 dB at 7 kHz on a 48 kHz device and at 14 kHz on a 96 kHz one).
-//! So a driven layer is thicker and duller, which is what a drive is asked for, and it is the
-//! one layer whose top is not the same at every rate. How much that is depends on what the
-//! layer has up there. A wave driven after a low-pass (the design's two uses, §9.2) has
-//! nothing there to lose. A full-band noise shows it most: driven, it keeps 1 to 2 dB more
-//! between 8 and 16 kHz on a 96 kHz device than on a 48 kHz one, and reads 0.5 to 1.2 dB
-//! louder as its layer makes it (`rate_tests.rs`).
+//! So a driven layer is thicker and duller, which is what a drive is asked for, but how much
+//! duller is not the same at every rate. What that comes to depends on what the layer has up
+//! there. A layer driven after a low-pass (the design's two uses, §9.2) has nothing there to
+//! lose. A full-band noise shows it most: driven, it keeps 1 to 2 dB more between 8 and
+//! 16 kHz on a 96 kHz device than on a 48 kHz one, and reads 0.5 to 1.2 dB louder as its layer
+//! makes it (`rate_tests.rs`).
 //!
 //! **Planned** (§4.5): this stage at twice the device's rate, the mean kept, designed
 //! together with the band limit a full-band noise is given before it.

@@ -563,8 +563,8 @@ rate can carry. `Q` is at least 0.5 by the vocabulary. `g` is computed with `lib
   1 dB at 7 kHz, 3 dB at 12 kHz, 12 dB at 20 kHz on a 48 kHz device. **The loss follows the
   rate**: a 96 kHz device has the same loss an octave up (1 dB at 14 kHz, 3 dB at 24 kHz,
   so 2 dB at 20 kHz), and a 44.1 kHz one has 17 dB at 20 kHz (tested). Thicker and duller
-  is what a drive is for, but a driven layer is the one layer whose top is not the same at
-  every rate. No layer and no sound is ever hard-clipped.
+  is what a drive is for, but how much duller is not the same at every rate. No layer and no
+  sound is ever hard-clipped.
 
 **What the rough stages are given.** A full-band noise is the one wave whose size follows
 the device's rate: the same power in every hertz (§4.2) is twice the power at 96 kHz, all
@@ -585,13 +585,14 @@ it rounds.
 
 | What | How much | Why |
 |---|---|---|
-| A driven layer's top | the loss above. A wave driven after a low-pass (§9.2's two uses) has nothing there to lose. A driven full-band noise, which fills the top, shows it most: it keeps 1 to 2 dB more between 8 and 16 kHz on a 96 kHz device than on a 48 kHz one, and reads 0.5 to 1.2 dB louder as its layer makes it (tested: held to 1.5 dB) | the two samples of the mean are the device's |
+| A driven layer's top | the loss above. A layer driven after a low-pass (§9.2's two uses) has nothing there to lose. A driven full-band noise, which fills the top, shows it most: it keeps 1 to 2 dB more between 8 and 16 kHz on a 96 kHz device than on a 48 kHz one, and reads 0.5 to 1.2 dB louder as its layer makes it (tested: held to 1.5 dB) | the two samples of the mean are the device's |
 | What a rough stage folds back | a hold and a rounding make new sound above half the rate. A slower device folds it back; a faster one carries it, and §4.6's low-pass takes it off. A noise crushed at 9 kHz has up to 1 dB less between 8 and 16 kHz, and 3 to 6 dB less between 16 and 20 kHz (some 20 dB under the layer), at 96 or 192 kHz than at 48 kHz. A white noise rounded to 1 bit is 0.8 dB quieter at 192 kHz than at 48 kHz, and within 0.2 dB at 4 bits (both tested) | "deliberately naive": the fold-over is the device's |
 
 **Planned: `drive` at twice the rate.** First-order antiderivative anti-aliasing is usually
-run at twice the rate, and that is the planned cure for both of the drive's debts. **It is
-not built** (decided on #2312): §9.2's two uses of `drive` follow a low-pass at 1200 and
-1400 Hz and lose nothing that is heard, so it waits for the first bright driven layer.
+run at twice the rate, and that is the planned remedy for both of the drive's debts, the
+top it takes and what it still folds back. **It is not built** (decided on #2312): §9.2's
+two uses of `drive` follow a low-pass at 1200 Hz and one that ends at 1400 Hz, and lose
+nothing that is heard, so it waits for the first bright driven layer.
 
 - The stage runs at twice the device's rate, the mean kept.
 - On a 48 kHz device the top's loss falls from 12 dB to 2 dB at 20 kHz and from 3 dB to
@@ -614,13 +615,13 @@ not built** (decided on #2312): §9.2's two uses of `drive` follow a low-pass at
    octave above). Without it the same sound is another sound at another rate: white noise
    has the same power in every hertz, so a 96 kHz device makes twice as much of it as a
    48 kHz one, all the surplus where nobody hears it, and step 4 would then measure it 3 dB
-   louder and turn the whole sound down by as much. With it, a sound whose layers are only
-   filtered is as loud at every rate that carries the band (a full-band noise within 0.1 dB
-   at 44.1, 48, 88.2, 96, and 192 kHz: tested), and has the same spectrum up to the
-   filter's knee. **The knee is where the rates part**: every rate is within 0.1 dB of the
-   others up to 16 kHz, and above that a faster device keeps less, by up to 1.4 dB (at
-   19 kHz: 0.1 dB down at 48 kHz, 1.5 dB at 192 kHz). The corner is held to 0.45 of the
-   rate, as every corner is (§4.3), and the transform bends the axis towards half the rate.
+   louder and turn the whole sound down by as much. With it, a full-band noise that is only
+   filtered is as loud at every rate that carries the band (within 0.1 dB at 44.1, 48,
+   88.2, 96, and 192 kHz: tested). **The low-pass is not quite the same filter at every
+   rate**: every rate is within 0.1 dB of the others up to 16 kHz, and above that a faster
+   device keeps less, by up to 1.4 dB (at 19 kHz: 0.1 dB down at 48 kHz, 1.5 dB at
+   192 kHz). Its corner is held to 0.45 of the rate, as every corner is (§4.3), and the
+   transform bends the axis towards half the rate, which makes the knee sharper there.
    On a 44.1 kHz device that corner is 19 845 Hz: 3 dB down there and 6.3 dB at 20 kHz. (A
    rate just above 40 kHz, which no device opens at, would have its corner at 18 kHz.) The
    layers that are not only filtered are §4.5's: a full-band noise goes through the same

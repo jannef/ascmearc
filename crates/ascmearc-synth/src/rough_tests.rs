@@ -129,7 +129,7 @@ fn a_driven_layers_top_follows_the_rate() {
         (192_000.0, [0.06, 0.17, 0.23, 0.47]),
     ];
     // At the least drive, on a signal too quiet for the curve to bend: whatever the setting,
-    // a driven layer has at least this taken from it.
+    // this is taken from a driven layer's top.
     let gain = 10.0_f64.powf(1.0 / 20.0);
     let down = |rate: f64, freq: f64| {
         let mut drive = Drive::new(1.0);
