@@ -1,5 +1,5 @@
-//! The settings screen: font size, reduced effects and its per-effect switches, blood, color
-//! palette, the clock, the temperature unit (°C or °F), and the language. Changes apply
+//! The settings screen: font size, reduced effects and its per-effect switches, the lighting,
+//! blood, color palette, the clock, the temperature unit (°C or °F), and the language. Changes apply
 //! live, because the screen edits the [`Settings`] resource that rendering reads.
 
 use super::cursor;
@@ -89,6 +89,8 @@ enum Row {
     FontSize,
     ReducedEffects,
     Effect(Effect),
+    /// Basic or dynamic light: under the preset, which forces basic.
+    Lighting,
     Palette,
     Clock,
     Temperature,
@@ -108,6 +110,7 @@ const ROWS: &[Row] = &[
     Row::Effect(Effect::Glow),
     Row::Effect(Effect::Distortion),
     Row::Effect(Effect::Particles),
+    Row::Lighting,
     Row::Effect(Effect::ScreenFades),
     Row::Effect(Effect::ScreenShake),
     Row::Effect(Effect::Weather),
@@ -123,7 +126,7 @@ const ROWS: &[Row] = &[
 ];
 
 /// Index of the first action row (Files); a gap is drawn before it.
-const FIRST_ACTION: usize = 17;
+const FIRST_ACTION: usize = 18;
 
 /// Selection state of the settings screen.
 #[derive(Debug, Default)]
@@ -154,6 +157,7 @@ impl SettingsScreen {
                     let on = e.switch(&mut settings.effects);
                     *on = !*on;
                 }
+                Row::Lighting => settings.lighting = settings.lighting.toggled(),
                 Row::Palette => settings.palette = settings.palette.cycle(step < 0),
                 Row::Clock => settings.clock = settings.clock.toggle(),
                 Row::Temperature => settings.temperature = settings.temperature.toggled(),
@@ -167,6 +171,7 @@ impl SettingsScreen {
                     let on = e.switch(&mut settings.effects);
                     *on = !*on;
                 }
+                Row::Lighting => settings.lighting = settings.lighting.toggled(),
                 Row::Palette => settings.palette = settings.palette.cycle(false),
                 Row::Clock => settings.clock = settings.clock.toggle(),
                 Row::Temperature => settings.temperature = settings.temperature.toggled(),
@@ -181,7 +186,7 @@ impl SettingsScreen {
     }
 
     pub fn draw(&self, console: &mut Console, settings: &Settings) {
-        let panel = Panel::new(console, &format!(" {} ", ui(T::TITLE)), 60, 28);
+        let panel = Panel::new(console, &format!(" {} ", ui(T::TITLE)), 60, 29);
         let label_w = 18;
         let mut switches = settings.effects;
         // The rows start 2 down, or 1 when the panel is cut too short for the help line below
@@ -212,6 +217,14 @@ impl SettingsScreen {
                     let indent = if e.in_preset() { "  " } else { "" };
                     (format!("{indent}{}", ui(e.label())), value)
                 }
+                Row::Lighting => {
+                    let value = if settings.reduced_effects {
+                        ui(T::LIGHTING_BASIC_PRESET)
+                    } else {
+                        ui(settings.lighting.label())
+                    };
+                    (format!("  {}", ui(T::LIGHTING)), value)
+                }
                 Row::Palette => (ui(T::COLOR_PALETTE), ui(settings.palette.label())),
                 Row::Clock => (ui(T::CLOCK), ui(settings.clock.label())),
                 Row::Temperature => (ui(T::TEMPERATURE), ui(settings.temperature.label())),
@@ -235,6 +248,7 @@ impl SettingsScreen {
             Row::FontSize => ui(T::FONT_SIZE_HELP),
             Row::ReducedEffects => ui(T::REDUCED_EFFECTS_HELP),
             Row::Effect(e) => ui(e.help()),
+            Row::Lighting => ui(T::LIGHTING_HELP),
             Row::Palette => ui(T::PALETTE_HELP),
             Row::Clock => ui(T::CLOCK_HELP),
             Row::Temperature => ui(T::TEMPERATURE_HELP),

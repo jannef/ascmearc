@@ -114,6 +114,23 @@ text = "Language"
 [language_help]
 text = "The language the game is shown in."
 
+# The lighting row (#2243): how the map's light is drawn.
+[lighting]
+text = "Lighting"
+
+[lighting_basic]
+text = "Basic"
+
+# Lighting the reduced-effects preset forces to basic.
+[lighting_basic_preset]
+text = "Basic (preset)"
+
+[lighting_dynamic]
+text = "Dynamic"
+
+[lighting_help]
+text = "Basic: light per cell, smoothed. Dynamic: lights drawn per pixel."
+
 [off]
 text = "Off"
 

@@ -143,15 +143,94 @@ pub struct GridAnim {
     pub glint: f32,
 }
 
-/// The visual light of the map console: two textures of one texel a cell, aligned with the
+/// The visual light of the map console, in one of two modes (the client's setting).
+///
+/// - [`Light::Grid`], basic light: one value a cell, which the shader interpolates between
+///   the open cells' centres.
+/// - [`Light::Sources`], dynamic light: the same grid for the light that is not one of its
+///   point sources (ambient, the sky, bounce, darkvision's glow, walls' light, the sources past
+///   [`MAX_LIGHTS`]), and the point sources themselves, which the shader sums per pixel with
+///   the gameplay falloff. A source lights only cells the grid marks lit and its bit in
+///   [`LightSources::reach`] names: the visual light never lights a cell the game calls dark.
+///
+/// The host builds the lit pipelines (the map, the particles) for both modes when it starts,
+/// and draws with the one the last light given asks for.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Light {
+    Grid(LightGrid),
+    Sources(LightSources),
+}
+
+impl Default for Light {
+    fn default() -> Self {
+        Light::Grid(LightGrid::default())
+    }
+}
+
+impl Light {
+    /// The per-cell grid both modes carry.
+    pub fn grid(&self) -> &LightGrid {
+        match self {
+            Light::Grid(grid) => grid,
+            Light::Sources(sources) => &sources.grid,
+        }
+    }
+}
+
+/// The per-cell light of the map console: two textures of one texel a cell, aligned with the
 /// map grid plus a margin the shader knows.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct Light {
+pub struct LightGrid {
     /// Columns and rows, each at least 1.
     pub size: [u32; 2],
     /// `Rgba32Float`, as native-endian bytes (16 a cell): red, green, and blue light (1 is
     /// fully lit, more is overbright) and the colour saturation.
     pub light: Vec<u8>,
-    /// `Rgba8Uint`: the cell's flags, its intensity gain, and two spare bytes.
+    /// `Rgba8Uint`: the cell's flags, its intensity gain, the share of the point sources'
+    /// light it takes (dynamic light: `b / 128`), and a spare byte.
     pub flags: Vec<u8>,
+}
+
+/// The most point sources the shader sums per pixel: one bit each in [`LightSources::reach`].
+pub const MAX_LIGHTS: usize = 32;
+
+/// Dynamic light ([`Light::Sources`]).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct LightSources {
+    /// The light that is not one of [`LightSources::lights`], as basic light has it.
+    pub grid: LightGrid,
+    /// `R32Uint`, as native-endian bytes (4 a cell, the grid's size): bit `i` set where light
+    /// `i` reaches the cell in the game.
+    pub reach: Vec<u8>,
+    /// Linear RGB the fourth channel of a light ([`PointLight::uv`]) is drawn in.
+    pub uv_tint: [f32; 3],
+    /// At most [`MAX_LIGHTS`]; the rest are not drawn.
+    pub lights: Vec<PointLight>,
+}
+
+/// A point light of [`LightSources`].
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct PointLight {
+    /// Where it is, in cells of the light grid: its cell (0, 0) spans 0 to 1 on each axis.
+    pub at: [f32; 2],
+    /// `R²` of the falloff, in cells squared: the light at distance `d` (cells) is its colour
+    /// times `(R² − d²) / R²`, none at `R` and past it ([`PointLight::falloff`]).
+    pub reach2: f32,
+    /// The falloff squared: softer, for a light far brighter than a lamp (a spell's).
+    pub soft: bool,
+    /// Linear red, green, and blue at the light (1 is fully lit, more is overbright).
+    pub rgb: [f32; 3],
+    /// The fourth channel (UV light), drawn in [`LightSources::uv_tint`].
+    pub uv: f32,
+}
+
+impl PointLight {
+    /// The share of its colour the light gives at `p` (cells of the light grid), as
+    /// `lighting.wgsl` computes it.
+    pub fn falloff(&self, p: [f32; 2]) -> f32 {
+        let d = [p[0] - self.at[0], p[1] - self.at[1]];
+        let d2 = d[0] * d[0] + d[1] * d[1];
+        let share = (self.reach2 - d2).max(0.0) / self.reach2.max(1e-6);
+        if self.soft { share * share } else { share }
+    }
 }

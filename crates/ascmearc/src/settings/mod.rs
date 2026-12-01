@@ -8,7 +8,8 @@
 //! ```toml
 //! game_version = "0.25.0" # the build that wrote the file; an older build never heals it
 //! font_px = 18            # logical pixels, 12 to 36
-//! reduced_effects = false # preset: forces every effect below off
+//! reduced_effects = false # preset: forces every effect below off, and basic lighting
+//! lighting = "basic"      # "basic" (per cell, smoothed) or "dynamic" (lights drawn per pixel)
 //! palette = "default"     # "default", "high-contrast", "colorblind"
 //! clock = "24h"           # "24h" (14:32) or "12h" (2:32 PM)
 //! temperature = "celsius" # the status bar's unit: "celsius" (°C) or "fahrenheit" (°F)
@@ -37,6 +38,7 @@ pub mod clock;
 pub mod fixed;
 pub mod keymap;
 pub mod keys;
+pub mod lighting;
 pub mod mods;
 pub mod palette;
 
@@ -48,6 +50,7 @@ use crate::ui::text::{UiText, settings as T, ui_with};
 use ascmearc_core::lang::Arg;
 use ascmearc_core::temperature::Temperature;
 pub use clock::Clock;
+pub use lighting::Lighting;
 pub use palette::{Palette, Role};
 
 pub const MIN_FONT_PX: u32 = 12;
@@ -70,6 +73,8 @@ pub struct Settings {
     pub reduced_effects: bool,
     /// Per-effect switches; an effect runs only when its switch is on and reduced effects is off.
     pub effects: EffectSwitches,
+    /// How the map is lit; basic with reduced effects ([`Settings::effective_lighting`]).
+    pub lighting: Lighting,
     pub palette: Palette,
     /// How times of day are written (status bar, death screen).
     pub clock: Clock,
@@ -270,6 +275,12 @@ impl Settings {
         self.effects
             .effective(force_reduced || self.reduced_effects)
     }
+
+    /// The lighting drawn: as set, basic with reduced effects (`force_reduced` as above).
+    pub fn effective_lighting(&self, force_reduced: bool) -> Lighting {
+        self.lighting
+            .effective(force_reduced || self.reduced_effects)
+    }
 }
 
 impl Default for Settings {
@@ -278,6 +289,7 @@ impl Default for Settings {
             font_px: DEFAULT_FONT_PX,
             reduced_effects: false,
             effects: EffectSwitches::ALL_ON,
+            lighting: Lighting::Basic,
             palette: Palette::Default,
             clock: Clock::H24,
             temperature: TemperatureUnit::Celsius,
@@ -338,6 +350,7 @@ pub fn parse(text: &str) -> Loaded {
             "font_px",
             "reduced_effects",
             "effects",
+            "lighting",
             "palette",
             "clock",
             "temperature",
@@ -400,6 +413,14 @@ pub fn parse(text: &str) -> Loaded {
             "effects must be a table, not {value}; using the defaults"
         )),
         None => {}
+    }
+    if let Some(value) = table.get("lighting") {
+        match value.as_str().and_then(Lighting::from_id) {
+            Some(lighting) => settings.lighting = lighting,
+            None => warnings.push(format!(
+                "unknown lighting {value} (\"basic\" or \"dynamic\"); using basic"
+            )),
+        }
     }
     if let Some(value) = table.get("palette") {
         match value.as_str().and_then(Palette::from_id) {
@@ -476,6 +497,7 @@ struct FileOut<'a> {
     game_version: &'a str,
     font_px: u32,
     reduced_effects: bool,
+    lighting: &'a str,
     palette: &'a str,
     clock: &'a str,
     temperature: &'a str,
@@ -492,6 +514,7 @@ pub fn to_toml(settings: &Settings, bindings: &Bindings) -> String {
         game_version: ascmearc_core::GAME_VERSION,
         font_px: settings.font_px,
         reduced_effects: settings.reduced_effects,
+        lighting: settings.lighting.id(),
         palette: settings.palette.id(),
         clock: settings.clock.id(),
         temperature: settings.temperature.id(),
@@ -624,6 +647,10 @@ pub fn load_for(args: &Args) -> (SettingsStore, Settings, Bindings) {
     if let Some(code) = &args.lang {
         loaded.settings.language = code.clone();
     }
+    // `--lighting` chooses the lighting for this launch, as the settings screen would.
+    if let Some(lighting) = args.lighting {
+        loaded.settings.lighting = lighting;
+    }
     (store, loaded.settings, loaded.bindings)
 }
 
@@ -718,6 +745,7 @@ mod tests {
                 blood: false,
                 ..EffectSwitches::ALL_ON
             },
+            lighting: Lighting::Dynamic,
             palette: Palette::Colorblind,
             clock: Clock::H12,
             temperature: TemperatureUnit::Fahrenheit,

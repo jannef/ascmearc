@@ -6,9 +6,33 @@
 // their intensity gain (green, `gain_byte` in lighting.rs; light stability). Both cover the
 // console with a margin of `MARGIN` cells. Consoles without light (the UI) get 1×1 textures, so
 // every lookup misses and their cells are drawn as they are.
+//
+// Two modes (`Light` in `frontend/layers.rs`), a pipeline each, built from this one source with
+// the pipeline constant `REAL_LIGHTS`: basic light is the grid alone; dynamic light adds the point
+// sources of `light_sources` per pixel, each only in the lit cells its bit of `light_reach` names,
+// times the cell's share of them (`light_flags`' blue, over 128). Basic light binds those two but
+// never reads them.
+
+override REAL_LIGHTS: bool = false;
 
 @group(1) @binding(9) var light_values: texture_2d<f32>;
 @group(1) @binding(10) var light_flags: texture_2d<u32>;
+@group(1) @binding(12) var<uniform> light_sources: LightSources;
+@group(1) @binding(13) var light_reach: texture_2d<u32>;
+
+// `PointLight` in `frontend/layers.rs`: `place` its position (cells of the light grid), `R²`,
+// and 1 for a soft falloff; `color` its red, green, blue, and fourth (UV) channel.
+struct PointLight {
+    place: vec4<f32>,
+    color: vec4<f32>,
+}
+
+// `LightSources`: how many lights there are, the fourth channel's colour, and the lights.
+struct LightSources {
+    count: u32,
+    uv_tint: vec4<f32>,
+    lights: array<PointLight, 32>,
+}
 
 const MARGIN: i32 = 1;
 const LIT: u32 = 1u;
@@ -45,11 +69,52 @@ fn gain_at(t: vec2<i32>) -> f32 {
 }
 
 // The light at a point of console cell `cell`, `frac` its position inside the cell (0 to 1 on
-// each axis). Walls take their own light flat; open cells interpolate bilinearly between the
-// centers of their cell and the three nearest neighbors, leaving out neighbors that are not open
-// (and the diagonal unless an orthogonal neighbor next to it is open): `interpolation_weights` and
-// `VisualLight::sample` in lighting.rs.
+// each axis): the grid's (`grid_light_at`), and with dynamic light the point sources'
+// (`sources_at`) on the open cells.
 fn light_at(cell: vec2<i32>, frac: vec2<f32>) -> CellLight {
+    var light = grid_light_at(cell, frac);
+    if REAL_LIGHTS && light.lit {
+        light.rgb += sources_at(cell + vec2(MARGIN), frac);
+    }
+    return light;
+}
+
+// The point sources' light at `frac` in light grid cell `t`, a lit one: the sum over the lights
+// whose bit the cell's reach has of each one's colour times its falloff (`PointLight::falloff`),
+// times the cell's share. None on walls, which take their light flat from the grid.
+// `SourceLight::sources_at` in lighting.rs.
+fn sources_at(t: vec2<i32>, frac: vec2<f32>) -> vec3<f32> {
+    let flags = flags_at(t);
+    if (flags.r & OPAQUE) != 0u {
+        return vec3(0.0);
+    }
+    let reach = textureLoad(light_reach, t, 0).r;
+    let p = vec2<f32>(t) + frac;
+    var sum = vec4(0.0);
+    let count = min(light_sources.count, 32u);
+    for (var i = 0u; i < count; i++) {
+        if (reach & (1u << i)) == 0u {
+            continue;
+        }
+        let light = light_sources.lights[i];
+        let d = p - light.place.xy;
+        let r2 = light.place.z;
+        var share = max(r2 - dot(d, d), 0.0) / max(r2, 1e-6);
+        if light.place.w > 0.0 {
+            share *= share;
+        }
+        sum += light.color * share;
+    }
+    let share = f32(textureLoad(light_flags, t, 0).b) / 128.0;
+    return (sum.rgb + light_sources.uv_tint.rgb * sum.a) * share;
+}
+
+// The grid's light at a point of console cell `cell`, `frac` its position inside the cell. Walls
+// take their own light flat; open cells interpolate bilinearly between the centers of their cell
+// and the three nearest neighbors, leaving out neighbors that are not open (and the diagonal
+// unless an orthogonal neighbor next to it is open): `interpolation_weights` and
+// `VisualLight::sample` in lighting.rs.
+fn grid_light_at(cell: vec2<i32>, frac: vec2<f32>) -> CellLight {
     let t = cell + vec2(MARGIN);
     let flags = flags_at(t).r;
     if (flags & LIT) == 0u {

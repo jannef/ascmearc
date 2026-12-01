@@ -43,7 +43,7 @@ pub(crate) mod tests;
 
 pub use gpu::{Gpu, OFFSCREEN_FORMAT, Offscreen};
 
-use crate::frontend::{Frame, GRID_ANIMS, GridAnim, Post};
+use crate::frontend::{Frame, GRID_ANIMS, GridAnim, Light, Post};
 use bloom::Bloom;
 use frost::Frosts;
 use particles::ParticleLayer;
@@ -53,7 +53,8 @@ use store::{Growing, Texels, Uniform};
 use wgpu::{BindGroup, TextureFormat};
 
 /// A console: its parameters, its four per-cell textures, and its light (one unlit texel each
-/// on the UI, which has none).
+/// on the UI, which has none): the grid, its flags, and dynamic light's point sources and their
+/// reach (no sources and one texel in basic light).
 #[derive(Debug)]
 struct ConsoleLayer {
     params: Uniform,
@@ -63,6 +64,8 @@ struct ConsoleLayer {
     anims: Texels,
     light: Texels,
     light_flags: Texels,
+    light_sources: Uniform,
+    light_reach: Texels,
     /// `None` when a texture it names was made anew.
     group: Option<BindGroup>,
 }
@@ -78,6 +81,12 @@ impl ConsoleLayer {
             anims: Texels::new(device, "console anims", TextureFormat::Rgba8Uint),
             light: Texels::new(device, "light", TextureFormat::Rgba32Float),
             light_flags: Texels::new(device, "light flags", TextureFormat::Rgba8Uint),
+            light_sources: Uniform::new(
+                device,
+                "light sources",
+                &bytes::light_sources([0.0; 3], &[]),
+            ),
+            light_reach: Texels::new(device, "light reach", TextureFormat::R32Uint),
             group: None,
         }
     }
@@ -100,6 +109,9 @@ pub struct Renderer {
     anim_table: Uniform,
     map: ConsoleLayer,
     ui: ConsoleLayer,
+    /// The map's last light was dynamic ([`Light::Sources`](crate::frontend::Light)): the map
+    /// and the particles are drawn with the pipelines that sum its point sources.
+    dynamic: bool,
     glyph_params: Uniform,
     glyph_quads: Quads,
     sky: Texels,
@@ -299,6 +311,7 @@ impl Renderer {
             anim_table: Uniform::new(device, "animations", &anims),
             map: ConsoleLayer::new(device),
             ui: ConsoleLayer::new(device),
+            dynamic: false,
             glyph_params: Uniform::new(device, "glyphs", &bytes::glyphs(&Default::default())),
             glyph_quads: Quads::new("glyph quads", bytes::GLYPH_VERTEX),
             sky: Texels::new(device, "sky", TextureFormat::R8Unorm),
@@ -362,9 +375,23 @@ impl Renderer {
             }
         }
         if let Some(light) = frame.light.take() {
-            let values = self.map.light.set(gpu, light.size, &light.light);
-            let flags = (self.map.light_flags).set(gpu, light.size, &light.flags);
-            if values || flags {
+            let grid = light.grid();
+            let values = self.map.light.set(gpu, grid.size, &grid.light);
+            let flags = (self.map.light_flags).set(gpu, grid.size, &grid.flags);
+            let reach = match &light {
+                Light::Grid(_) => {
+                    let none = bytes::light_sources([0.0; 3], &[]);
+                    self.map.light_sources.write(gpu, &none);
+                    (self.map.light_reach).set(gpu, [1, 1], &[0; 4])
+                }
+                Light::Sources(sources) => {
+                    let lights = bytes::light_sources(sources.uv_tint, &sources.lights);
+                    self.map.light_sources.write(gpu, &lights);
+                    (self.map.light_reach).set(gpu, grid.size, &sources.reach)
+                }
+            };
+            self.dynamic = matches!(light, Light::Sources(_));
+            if values || flags || reach {
                 // The glow reads the map's flags too, and the particles its light.
                 (self.map.group, self.glow_groups) = (None, None);
                 self.particles.group = None;
@@ -446,6 +473,8 @@ impl Renderer {
                         view(&layer.light),
                         view(&layer.light_flags),
                         view(&self.sdf),
+                        layer.light_sources.binding(),
+                        view(&layer.light_reach),
                     ],
                 )
             });
@@ -470,6 +499,7 @@ impl Renderer {
             smooth,
             &self.sampler,
             [&self.map.light, &self.map.light_flags],
+            (&self.map.light_sources, &self.map.light_reach),
         );
         self.glow_groups.get_or_insert_with(|| {
             [0, 1].map(|top: usize| {
@@ -561,11 +591,16 @@ impl Renderer {
             let pipelines = &self.pipelines;
             let glow = pipelines.glow.get(hdr);
             let (glow_quads, indices) = (&self.glow_quads, &self.indices);
-            cover(&mut pass, pipelines.console.get(hdr), map);
+            let (map_console, particles) = if self.dynamic {
+                (&pipelines.console_dynamic, &pipelines.particles_dynamic)
+            } else {
+                (&pipelines.console, &pipelines.particles)
+            };
+            cover(&mut pass, map_console.get(hdr), map);
             quads(&mut pass, glow, &glows[0], glow_quads, indices);
             // The particles about the free glyphs' first part: the layer `under` beneath it
             // (and so beneath the creatures), the layer `over` above it and under the rest.
-            let (glyph, particle) = (pipelines.glyphs.get(hdr), pipelines.particles.get(hdr));
+            let (glyph, particle) = (pipelines.glyphs.get(hdr), particles.get(hdr));
             let (glyph_quads, split) = (&self.glyph_quads, self.glyph_split);
             self.particles.draw(&mut pass, particle, false);
             some_quads(&mut pass, glyph, glyphs, glyph_quads, indices, 0..split);

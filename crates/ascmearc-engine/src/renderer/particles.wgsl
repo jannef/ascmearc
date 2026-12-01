@@ -290,11 +290,11 @@ fn field_spawns(e: Emitter, cell: vec2<i32>) -> bool {
         return false;
     }
     if e.field.z > 0.0 || e.field.w < NO_LIGHT_MAX {
-        let t = cell - params.level_origin + vec2(MARGIN);
+        // The light at the cell's centre: the grid's there, and the sources' with dynamic light.
+        let light = light_at(cell - params.level_origin, vec2(0.5));
         var level = 0.0;
-        if (flags_at(t).r & LIT) != 0u {
-            let rgb = textureLoad(light_values, t, 0).rgb;
-            level = max(rgb.r, max(rgb.g, rgb.b));
+        if light.lit {
+            level = max(light.rgb.r, max(light.rgb.g, light.rgb.b));
         }
         if level < e.field.z || level > e.field.w {
             return false;

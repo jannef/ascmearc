@@ -175,6 +175,8 @@ mod tests {
                 bytes::console(&ConsoleParams::default()),
             ),
             (&console, "GridAnim", bytes::anim(&GridAnim::default())),
+            (&console, "LightSources", bytes::light_sources([0.0; 3], &[])),
+            (&particles, "LightSources", bytes::light_sources([0.0; 3], &[])),
             (
                 &free_glyph,
                 "FreeGlyphParams",

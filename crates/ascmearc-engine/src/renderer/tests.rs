@@ -6,7 +6,7 @@ use super::test_gpu::SharedGpu;
 use super::*;
 use crate::frontend::{
     Atlas, Bitmap, Cells, Console, ConsoleParams, Falloff, FreeGlyphParams, Frost, GLYPH_CRISP,
-    GLYPH_MORPH, GlyphVertex, Light, Rect, SDF_EDGE, SDF_RANGE, Tint,
+    GLYPH_MORPH, GlyphVertex, Light, LightGrid, Rect, SDF_EDGE, SDF_RANGE, Tint,
 };
 
 const SIZE: [u32; 2] = [4, 4];
@@ -655,14 +655,14 @@ fn a_new_renderer_draws_a_whole_frame_as_the_old_one_did() {
 fn light(cells: [u32; 2], level: f32) -> Light {
     let size = cells.map(|side| side + 2);
     let texels = (size[0] * size[1]) as usize;
-    Light {
+    Light::Grid(LightGrid {
         size,
         light: [level, level, level, 1.0]
             .map(f32::to_ne_bytes)
             .concat()
             .repeat(texels),
         flags: [1 | 2, 128, 0, 0].repeat(texels),
-    }
+    })
 }
 
 /// A frame of three by two cells (the first's two by two, and a third column of red ink) in
