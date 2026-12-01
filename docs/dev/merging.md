@@ -13,6 +13,32 @@ and again when the integrator says your PR is next.
 - **The full check list** (CLAUDE.md "Verification") runs once, before the PR opens.
 - **Keep PRs small**: one feature per PR. Small PRs merge in minutes and conflict less.
 
+## The integrator's merge
+
+Two scripts in `ops/agents/` (bash, `gh`, `git`, `jq`) do what the integrator once did by hand:
+
+- `ops/agents/queue.sh`: one line per open PR, with its branch, mergeable state, the CI of each
+  required job (`test+ golden~ wasm x`), whether a `Review` comment is there (`old` when commits
+  came after it), whether captures were posted from `pr-assets/`, and its age. Conflicting PRs
+  are listed again below the table: they get no CI until someone resolves them.
+- `ops/agents/merge-check.sh PR` is the check before every merge. It waits for the required
+  checks, then works out the squash locally (`git merge-tree` onto `origin/main`) and fails on:
+  a failing required check; a conflict; a squash file list that differs from the PR's
+  (`pulls/N/files`); a file only a merge commit changed, which no commit of the branch's own
+  touched; a **revert**: a file the squash sets back to an older version of main's, a hunk of a
+  main commit since the branch forked that the squash undoes, or a deleted file that main
+  changed since the fork; a code PR (`crates/`, `xtask/src/`) without a `Review` comment
+  (`ops/agents/rules.md` "Reviewing a PR"); a draft, or a mergeable state other than clean,
+  unstable, or behind. `--merge` then squash-merges, pinned to the head commit it checked, and
+  pulls `main`; `--no-wait` reads CI as it stands. `--local REF [--onto MAIN]` runs the
+  merge-tree, scope, and revert checks on a local commit, without GitHub.
+
+The revert checks exist because #1799 was squash-merged from a branch whose merge of main kept
+stale files: it silently reverted #1796 and #1797, which shipped lost in two releases until #1857
+restored them. `merge-check.sh --local <#1799's head> --onto <its squash's parent>` flags exactly
+the files that squash reverted. A failure is read, not overridden: a deliberate revert or
+deletion says so in the PR, and the integrator merges it by hand.
+
 ## The false-conflict trick
 
 `main` takes squash merges, so a branch that already contains another PR's commits (a stack, or
