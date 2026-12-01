@@ -455,6 +455,9 @@ mods/pride_month ...`; `replay --create` records the mods, and `replay --verify`
 | Create a replay | `... replay --create --scenario showcase --actions "move:N wait" -o runs/x.json` |
 | Verify a replay | `... replay --verify runs/x.json` (exit 1 and first diverging step on mismatch) |
 | Preview a generated level | `... gen --level depths:3 --seed ascmearc` |
+| Dump the whole content | `... content > content.txt` |
+| One line per generated level | `... sweep [--seeds 3] [--branches depths,fyrdelf] [--endless-depth 6] [--talents treasure_hunter]` |
+| What a loot source finds | `... loot --level 12 [--source chest] [--rolls 1000] [--seed 1] [--talents treasure_hunter]` |
 
 - `dump` and `replay --create` take `--character dwarf,female,warrior` (starts as that
   character), `--name Brakka` (names them), `--talents sworn_foe:goblin,healthy,lean` (picks their creation
@@ -470,6 +473,21 @@ mods/pride_month ...`; `replay --create` records the mods, and `replay --verify`
   chest, locked or trapped or not; `V` = an ore vein, hidden in the rock too; a special room's
   floor by its effect's letter. It previews local areas of a campaign's overworld too, `--level
   local:49,23`, `--campaign showcase` the default.
+- **Probes** (#2274): `content`, `sweep`, and `loot` print stable text (ground truth, dev
+  only) to diff between `main` and a branch instead of writing a throwaway test; the same
+  content and arguments always print the same bytes. `content` prints the loaded content's
+  `Debug` (with `--mod` and `--content-dir`), for a refactor that must change nothing. `sweep`
+  generates every branch's floors (an endless branch's first `--endless-depth`, a branch of
+  Pits its first Pit's) for seeds 1 to `--seeds` and prints one line each: size, creatures,
+  stacks on the floor (magic, rare, unique), chests and what they hold, traps, lights, secret
+  doors, special rooms, and an FNV-1a hash of the whole level's `Debug`, which moves with
+  anything on it; `--talents` gives the finder whose loot the levels roll. `loot` rolls one
+  source of `data/loot_sources.toml` (`chest`: a whole chest, its items and purse, as
+  `chest::roll_contents` fills it; any other: one find, `loot::finds`, without a creature's
+  drop chance) `--rolls` times at item level `--level`, each roll on its own stream and with
+  no unique found yet, and counts the bases (stacks and items), rarities, affixes by tier, and
+  uniques; `--talents` are the finder's. The code is `ascmearc_core::probe`
+  (`crates/ascmearc-core/src/probe.rs`).
 
 ## Replay files
 

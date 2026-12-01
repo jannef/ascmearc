@@ -52,6 +52,7 @@ pub mod object;
 pub mod perception;
 pub mod piece;
 pub mod piety;
+pub mod probe;
 pub mod replay;
 pub mod resource;
 pub mod rng;
