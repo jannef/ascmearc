@@ -13,6 +13,8 @@ already_there = "You already have {what:a} there."
 burdened = "You are burdened."
 # `what`: the burning thing that cannot be picked up.
 cannot_pick_up_burning = "You cannot pick up {what:a} while it burns."
+# A dev action's (`wish:`): `item` as typed, `error` why no level file could place it.
+cannot_wish_dev = "No wish for `{item:bare}`: {error:bare} (dev)."
 carry_no_such_thing = "You carry no such thing."
 # `what`: a bound thing, the player's.
 curse_lets_go = "The curse lets go of {what:the}."
@@ -37,6 +39,8 @@ listed = "{what:counted}{numbers:bare}"
 listed_numbers = " ({numbers:bare})"
 # `what`: the light, the player's.
 lower_hood = "You lower the hood of {what:the}."
+# A dev action's (`wish:corpse:`): `who`, the creature type.
+no_corpse_dev = "A {who:bare} leaves no corpse (dev)."
 no_light_ready = "You have no light ready to use."
 no_longer_burdened = "You are no longer burdened."
 # `slot`: the slot as typed.
@@ -98,6 +102,8 @@ wield_both_hands = "You wield {what:a} in both hands."
 will_not_come_off = "{what:The} will not come off."
 # `what`: the cursed weapon thrown, bound in the hand.
 will_not_leave_hand = "{what:The} will not leave your hand."
+# A dev action's (`wish:`): `what`, what was put in the pack.
+wished_dev = "Wished for: {what:a} (dev)."
 # Said after `pick_up`, in the same line: `name` the shopkeeper, `owed` what the player owes.
 you_owe = "You owe {name:bare} {owed:bare} gold."
 

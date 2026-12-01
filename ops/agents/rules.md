@@ -29,6 +29,11 @@ in parts, grep, filter test output to failures and the summary, never print whol
 4. The merge goes through `ops/agents/merge-check.sh --merge` ("Merging"); then `main`'s CI is
    checked, and a red `main` is fixed before anything else.
 
+A small follow-up that a review or an agent finds on the way (a stale doc line, a missed log
+call, an orphaned table, a tiny related bug) is fixed in the PR where it was found, not filed as
+an issue or a PR of its own (the owner, 2026-12-01: "small follow-ups can be put to same pr").
+Only a follow-up that is large, unrelated to the PR's area, or needs the owner becomes an issue.
+
 A visible change (anything the owner judges by eye: effects, lighting, a new look) shows its
 captures or a clip on the PR ("Pictures on a PR"), and the owner approves the look there: such a
 PR merges only after that approval. A design that needs approval first is a draft PR that adds
@@ -57,16 +62,18 @@ PR merges only after that approval. A design that needs approval first is a draf
   never at the end; one file per new content entry in the content directories; a feature's
   dispatch in its own module with one line in the hot files; never hand-merge generated files or
   PNGs; saves are pinned to the game version (no format number, no load-time id maps); keep the
-  PR as small as the issues allow. Feature work doesn't touch README or anything under
-  `.github/`.
+  PR as small as the issues and their small follow-ups ("How a change lands") allow. Feature work
+  doesn't touch README or anything under `.github/`.
 - A PR that changes mechanics or world facts updates the fact's one home (`docs/dev/merging.md`
   "One home per fact"): its spec section, its `docs/dev/` topic, and the wiki (generated tables
   come from data via `xtask/src/wiki/`; add a table module when the fact lives in data), in the
   same PR.
 - **Never open a game window on the owner's desktop**: it steals their focus. `cargo dev` (or the
   game binary) runs only with `--capture`, which renders offscreen and exits; `cargo xtask clip`
-  and `cargo xtask golden` capture the same way. A check that needs a real window (closing it,
-  Ctrl+C, the app menu) goes in the PR as "owner to verify". Only the owner's explicit permission,
+  and `cargo xtask golden` capture the same way. CI's window smoke test (`cargo xtask
+  window-smoke`, Linux only, on an Xvfb of its own) covers a window's keys, a resize, the close
+  button, and SIGTERM; any other check that needs a real window (macOS's app menu and Dock, a
+  real GPU) goes in the PR as "owner to verify". Only the owner's explicit permission,
   given for that occasion, lifts this.
 - **The FX team** (eye-candy effects, #2258) uses the engine and never changes it: an FX agent
   edits the client (`crates/ascmearc/`, its render and UI code, data), never
@@ -97,7 +104,9 @@ CI compares every entry in `tests/golden/manifest/*.toml` with `tests/golden/<na
 
 ### Golden references from a CI run
 
-For an agent without lavapipe (macOS). Trigger the run once on the pushed branch (`gh workflow
+For an agent without lavapipe (macOS). `cargo xtask golden --from-ci` does the steps below but
+the looking and the choosing (`--no-wait` to start the run and stop; `--run RUN` to compare it
+later; `--accept NAME...` to copy in; `docs/dev/golden.md` "References from a CI run"). Trigger the run once on the pushed branch (`gh workflow
 run ci.yml --ref <BRANCH> -f update_golden=true`) unless GOLDEN_RUN gives one; don't wait on it:
 report its run id and stop if it isn't done. Then `gh run download <RUN> -n golden-references -D
 <scratch>/<SLUG>-golden` (never straight into `tests/golden`), and compare each image with the
@@ -191,11 +200,7 @@ agent that wrote it, reads the diff. **Required** for PRs that change code: anyt
 `crates/` or `xtask/src/`, the engine, and refactors. **Skipped** for PRs that change only docs,
 the wiki, design documents (they get "Reviewing a design" when the integrator asks), data and
 language files, golden references, or the version. The integrator decides a mixed PR by whether
-its code part can be wrong. **Pipeline PRs of the audio and music epic (#2304)** get two
-independent reviews, by default both on Opus (Fable only when the integrator judges a PR hard
-enough to benefit: the owner, 2026-12-01, "be considerate of fable usage"); each reviewer works
-alone, pushes nothing (with NOTES "independent review", a trivial fix is a finding too), and
-neither reads the other's review.
+its code part can be wrong.
 
 1. Read the PR's diff (`gh pr diff PR`) and only the code around it that you need; do **not**
    read the author's reasoning, the PR's comments, or another review first (the PR body after
@@ -212,18 +217,19 @@ neither reads the other's review.
 3. Verify each finding before reporting it (read the code, run a test, a `dev-cli dump`, a
    capture, or a script of your own). Report only what survives, ranked most severe first; an
    empty review is a valid result.
-4. Fix only trivial defects yourself: a wrong comment or number, a one-line bug whose fix is
-   obvious (with its test). Commit them on the PR's branch as a normal push, and list them under
-   "Fixed in <sha>". Everything else is a finding for the integrator. Under NOTES "independent
-   review" push nothing: a trivial fix is a finding like any other.
-5. Post one comment headed `## Review` as soon as your checks are done, before anything else (a
+4. Fix simple, clear findings yourself (the owner, 2026-12-01: "reviewers can do simple fixes i
+   guess"): a small, local change whose fix is plain, verified by you, with a test where one fits.
+   Push them as normal commits on the PR's branch and list each in the `## Review` comment under
+   "Fixed in <sha>". Only a finding that needs a design decision, a larger change, or the owner's
+   call goes to the integrator, for a finisher or the owner.
+5. Post one comment headed `## Review` as soon as your checks and fixes are done, before anything else (a
    session that hits its budget first loses the whole review; `gh pr comment PR --body-file ...`;
    `merge-check.sh` looks for it): the findings, each with its file and line, the failure, and a suggested fix; what you
    checked and found correct, briefly; looks the owner should judge, as notes, not defects; or
    "No findings." Never merge.
-6. The integrator sends real findings to a finisher (or the author's follow-up) to fix, or
-   dismisses one with a reason in a reply on the PR. A PR that needs review merges only after its
-   `## Review` comment and the fixes.
+6. The integrator sends the findings left open to a finisher (or the author's follow-up) to fix,
+   or dismisses one with a reason in a reply on the PR. A PR that needs review merges only after
+   its `## Review` comment and the fixes.
 
 ## Reviewing a design (the design reviewers)
 

@@ -365,12 +365,8 @@ pub(super) fn emit(
                 let mut color = shade(base, behind);
                 color.alpha = alpha * opacity;
                 free.push(FreeGlyph {
-                    pos: grid.to_screen(behind),
-                    ch: TRAIL_GLYPH,
-                    color,
                     scale: 0.8,
-                    slant: 0.0,
-                    turn: 0.0,
+                    ..FreeGlyph::upright(grid.to_screen(behind), TRAIL_GLYPH, color)
                 });
             }
         }
@@ -387,13 +383,10 @@ pub(super) fn emit(
         };
         let mut color = shade(base, at);
         color.alpha = alpha;
+        let ch = def.missile.unwrap_or(def.glyph);
         free.push(FreeGlyph {
-            pos: grid.to_screen(at),
-            ch: def.missile.unwrap_or(def.glyph),
-            color,
-            scale: 1.0,
-            slant: 0.0,
             turn,
+            ..FreeGlyph::upright(grid.to_screen(at), ch, color)
         });
     }
 }

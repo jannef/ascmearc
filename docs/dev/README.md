@@ -22,7 +22,7 @@ here, in its group.
 - [settings.md](settings.md): settings, effect switches, palettes, key bindings
 - [music.md](music.md): the `ascmearc-score` crate: the ABC 2.1 parser, its tree, printer and dump, the decisions where the standard leaves room, the conformance corpus, the fuzzing
 - [icon.md](icon.md): the app icon: its one generator, its data, the shapes, where each platform gets it
-- [client.md](client.md): the client, the engine that hosts it (renderer, window, web), the `Frame`/`InputEvent` seam (#2227)
+- [client.md](client.md): the client, the engine that hosts it (renderer, window, web, the sound mixer), the `Frame`/`InputEvent` seam (#2227)
 - [screens.md](screens.md): the screen stack, prompts, dialogs, the abilities menu
 - [rendering.md](rendering.md): the console shader, lighting, particles, glow, post effects
 - [sky.md](sky.md): the sun, the moons, weather and clouds

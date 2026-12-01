@@ -12,7 +12,7 @@ synthesiser behind the main menu.
 
 **The bar** (the owner, the same day): "i want the synth/midi engine and the whole pipeline to
 be flawless", and "i preapprove the entire workstream". So every stage has an oracle that is
-not itself (§15), and every pipeline PR has two independent reviewers (§16).
+not itself (§15), and every pipeline PR has one reviewer (§16).
 
 **The rule of threads** (the owner, on this document's first draft, which fed a sequencer from
 the game's frame): "why are you running anything audio related on game thread". So: **nothing
@@ -137,7 +137,7 @@ in a capture, in a replay, and in `cargo dev-cli`, nothing changes.
 | 18 | The web plays the same cursor and player in the effects' **`AudioWorklet`** (audio §6.6): one wasm module of the mixer, the synth, and the cursor; the timed score built in the worker and posted to the worklet as bytes, and the stream commands sent the same way, so that they keep the desktop's order (§11.4) | the page's thread is the game's thread there. No shared memory, so it runs on GitHub Pages |
 | 19 | The device is opened at **whatever rate the system gives**, from 8 000 to 768 000 Hz (every rate hardware offers), and everything is timed for it. No rate is asked for, and nothing is filtered or interpolated to another rate. Where a piece's voices times the rate pass a budget in data (above 192 kHz, for our pieces), the piece is made at the rate divided by a whole number and each frame is written that many times. A device or a rate that changes while a piece plays resumes it at the same beat (§11.5, §11.6) | the owner: "just make it work with any rate OS requests, and make it work if somebody changes it mid-flight" |
 | 20 | Export is a MIDI 2.0 Clip File writer and a `.mid` writer, pure functions to bytes; the `.mid` is what an independent reader checks today (§13) | #2303; no maintained tool that reads Clip Files could be confirmed |
-| 21 | Each pipeline PR has two independent reviewers, by default both on Opus (§16) | the owner's bar, and the owner's "be considerate of fable usage" (#2316) |
+| 21 | Each pipeline PR has one reviewer, on Opus (§16) | the owner, 2026-12-01: "reduce number of reviewers to 1" |
 | 22 | **A score holds only what affects the performance**: no stage directions, no player counts, no free text. An expressive word ABC has no decoration for is an entry of the performance file, which says what it does (§3.4, §6.1) | the owner, on the transcription (#2311): the score exists to be played by our synthesiser |
 
 ## 3. Crates and files
@@ -292,7 +292,7 @@ the printed word), and the performance file maps each to what our synth does wit
 |---|---|---|---|
 | 113 | `Tr1`, `Tr2`, `Tr3`, `BTr` | "sehr zart" (very tender) | an `[[expression]]` at `"113"` for those four voices: softer and fully joined; its numbers are M4b's, by ear |
 
-The two lists are read against each other by M4b's reviewers, and `--dump` prints each
+The two lists are read against each other by M4b's reviewer, and `--dump` prints each
 expression with its word, bar, and voices, so the reading takes a minute. The header's list
 is a comment: no code reads it.
 
@@ -2156,7 +2156,7 @@ here only on top of something that was shown right another way.
 | Mixer | limiter and gain properties (§15.4) | no sample passes the ceiling; a quiet signal passes unchanged; a fade is the ramp asked for | |
 | End to end | golden hashes of the *Vorspiel*, the stream's and the mixer's, on macOS, Linux, and in the browser's worklet (§15.6) | the whole chain is one function with one answer on every platform | that the answer is beautiful |
 | The transcription | bars that add up (§5.3), the voice check (§9.4), the `.mid` beside the old score, the owner's and the integrator's ears on the WAV | the notes are Wagner's | |
-| Everything | two independent reviewers (§16) | what a test's author did not think to test | |
+| Everything | a reviewer (§16) | what a test's author did not think to test | |
 
 Not in this table, because it is our code reading our code: the Clip File's read-back
 (§13.2). It is a regression test and is called one.
@@ -2450,14 +2450,12 @@ audio 4. The transcription is written beside them and is M2a's largest test befo
 M4b's content.
 
 **Review.** Each pipeline PR (M1 to M6b, and audio 2, 2b, 4, and 5 for the parts music stands
-on) gets **two independent reviewers before it merges, by default both on Opus**; Fable only
-where the integrator judges a PR hard enough to pay for it (the owner: "be considerate of
-fable usage. only when you think it's beneficial", #2316). Each
-is given the PR's code and this document, never the author's summary or the other's review,
-and each posts its own Review on the PR. Findings are fixed or answered there. A finding the
+on) gets **one reviewer before it merges, on Opus** (the owner, 2026-12-01: "reduce number of
+reviewers to 1"). The reviewer is given the PR's code and this document, never the author's
+summary, and posts a Review on the PR. Findings are fixed or answered there. A finding the
 tests should have caught adds the test. **What a reviewer is asked to believe is on the PR,
 not described there**: M1's and M3b's fuzzing output, M3a's and M3c's `assert_no_alloc` run,
-M3a's and M6b's cost measurements, M4b's voice peak. The integrator merges after both, and
+M3a's and M6b's cost measurements, M4b's voice peak. The integrator merges after it, and
 reads the squash's file list against `main` first, as for every merge.
 
 `docs/dev/music.md` (new, from M1), `docs/dev/audio.md`, `client.md`, `settings.md`,

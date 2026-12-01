@@ -42,8 +42,8 @@ Fields: `PR`, `BRANCH`, `PROBLEM` (what failed, with the error), `TRIED` (what t
 Fields: `TOPIC` (a slug), `BRANCH`, `ASK` (the question or feature to design, or `ISSUE` to design from). Write `docs/design/TOPIC.md` per `docs/dev/merging.md` "Design documents": tables over prose, the choices the owner must make listed with your recommendation, how it fits the spec and the existing systems (read them; cite files). The PR adds that one file and touches nothing else. Open it as a draft (`gh pr create --draft`), report, and stop. If the message gives an existing design PR and review comments (`gh pr view N --comments`, `gh api repos/jannef/ascmearc/pulls/N/comments`), revise the document instead, one commit per revision.
 
 ## JOB: REVIEW
-Fields: `PR`. You are a fresh reviewer: you did not write the PR, and you read it cold. NOTES may say what to look at hardest, or "independent review" when another reviewer (on another model) reviews the same PR: then never read the PR's other comments before your own is posted. BRANCH is checked out.
-- A code PR: follow `ops/agents/rules.md` "Reviewing a PR". Verify each finding here (tests, `dev-cli dump`, captures with `WGPU_BACKEND=vulkan`, a script of your own). Push only trivial fixes, as a normal commit on BRANCH, and none under "independent review" (they become findings). Post one `## Review` comment as soon as your checks are done.
+Fields: `PR`. You are a fresh reviewer: you did not write the PR, and you read it cold. NOTES may say what to look at hardest. BRANCH is checked out.
+- A code PR: follow `ops/agents/rules.md` "Reviewing a PR". Verify each finding here (tests, `dev-cli dump`, captures with `WGPU_BACKEND=vulkan`, a script of your own). Fix simple, clear findings yourself and push them as normal commits on BRANCH ("Reviewing a PR" step 4); the rest stay findings. Post one `## Review` comment as soon as your checks are done.
 - A PR that touches only `docs/design/`: follow "Reviewing a design" and post one `## Design review` comment as soon as your checks are done; push nothing.
 Report the comment's link and its findings in one line each. Never merge.
 

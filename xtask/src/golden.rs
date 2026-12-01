@@ -108,7 +108,7 @@ pub(crate) struct Defaults {
     /// Largest allowed difference per color channel (0-255) before a pixel counts as different.
     pub tolerance: u8,
     /// Largest allowed fraction of differing pixels.
-    max_diff_ratio: f64,
+    pub max_diff_ratio: f64,
 }
 
 impl Default for Defaults {
@@ -150,12 +150,12 @@ pub(crate) struct Entry {
     #[serde(default)]
     args: Vec<String>,
     pub tolerance: Option<u8>,
-    max_diff_ratio: Option<f64>,
+    pub max_diff_ratio: Option<f64>,
     /// Rectangles `[x, y, width, height]` (capture pixels) left out of the comparison: what
     /// changes on its own and a text snapshot already checks, e.g. the main menu's version line,
     /// so a release fails no golden (#2274).
     #[serde(default)]
-    mask: Vec<[u32; 4]>,
+    pub mask: Vec<[u32; 4]>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -239,11 +239,13 @@ fn make_replay(
     Ok(path)
 }
 
-struct Comparison {
-    differing: usize,
+pub(crate) struct Comparison {
+    pub differing: usize,
     /// The pixels compared: all but the masked ones.
-    total: usize,
-    max_delta: u8,
+    pub total: usize,
+    pub max_delta: u8,
+    /// The smallest rectangle around the pixels over tolerance, `[x0, y0, x1, y1]` inclusive.
+    pub bounds: Option<[u32; 4]>,
 }
 
 /// Whether pixel `(x, y)` lies in one of the `mask` rectangles.
@@ -255,7 +257,7 @@ fn masked(mask: &[[u32; 4]], x: u32, y: u32) -> bool {
 /// Compares two images of the same size pixel by pixel, leaving out the `mask` rectangles. The
 /// diff image shows pixels over `tolerance` red, masked ones dark blue, and the rest as the
 /// reference dimmed.
-fn compare(
+pub(crate) fn compare(
     reference: &image::RgbaImage,
     actual: &image::RgbaImage,
     tolerance: u8,
@@ -267,6 +269,7 @@ fn compare(
         differing: 0,
         total: 0,
         max_delta: 0,
+        bounds: None,
     };
     for (x, y, r) in reference.enumerate_pixels() {
         if masked(mask, x, y) {
@@ -279,6 +282,10 @@ fn compare(
         cmp.max_delta = cmp.max_delta.max(delta);
         if delta > tolerance {
             cmp.differing += 1;
+            cmp.bounds = Some(match cmp.bounds {
+                None => [x, y, x, y],
+                Some([x0, y0, x1, y1]) => [x0.min(x), y0.min(y), x1.max(x), y1.max(y)],
+            });
             diff.put_pixel(x, y, image::Rgba([255, 0, 0, 255]));
         } else {
             // Dimmed reference as context.
@@ -594,6 +601,7 @@ mod tests {
         let (cmp, _) = compare(&a, &b, 2, &[]);
         assert_eq!(cmp.differing, 1);
         assert_eq!(cmp.max_delta, 10);
+        assert_eq!(cmp.bounds, Some([1, 0, 1, 0]));
     }
 
     /// A comparison within the budget passes; over half of it, it passes as drifting; over all

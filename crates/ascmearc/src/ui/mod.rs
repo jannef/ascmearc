@@ -85,6 +85,7 @@ mod sensed;
 mod settings_screen;
 mod sign_screen;
 mod skills_screen;
+mod slow_eyes;
 mod sounds;
 mod spell_glow;
 mod spells;

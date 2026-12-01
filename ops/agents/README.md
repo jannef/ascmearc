@@ -30,7 +30,6 @@ everywhere, the #2304 pipeline included; Fable only where it clearly pays.
 |---|---|---|---|---|
 | Feature agent | Opus (Fable for the cases above) | issues to one open PR; stops there | `local/feature.md` | `engineer.sh build` |
 | Reviewer | Opus | every code PR before it merges: one `## Review` comment | `local/reviewer.md` | `engineer.sh review` |
-| Second reviewer | Opus (Fable only when the PR clearly needs it) | pipeline PRs of #2304: a second, independent review | `local/reviewer.md`, NOTES "independent review" | `engineer.sh review` with NOTES "independent review" |
 | Design reviewer | Opus (Fable for a foundation) | a draft design PR, read cold and checked against the code before approval | `local/design-reviewer.md` | `engineer.sh review` (a `docs/design/`-only PR) |
 | Finisher | Opus | a PR that is next: CI, accepted review findings, the merge of main, golden references; merges when told (local only) | `local/finisher.md` | `finish.sh` (makes golden references in its sandbox; never merges) |
 | Conflict resolver | Opus | a conflict the integrator judged simple: resolve, push, no checks | `local/conflict-resolver.md` | none (fast locally) |
@@ -69,7 +68,6 @@ a local one.
     MODEL=claude-fable-5-2 ops/agents/engineer.sh design design-resources resources "issue #225"
     ops/agents/engineer.sh issues docs/design/resources.md M9
     ops/agents/engineer.sh review 2302 "check the DSP against its definitions"
-    MODEL=claude-fable-5-2 ops/agents/engineer.sh review 2302 "independent review"
 
 - `build`: issues → an open PR, verified on Linux (fmt, clippy, tests, wiki, replays, captures,
   and `cargo xtask golden`, which is meaningful here: the sandbox has the same lavapipe as CI). It
@@ -78,7 +76,7 @@ a local one.
   was tried. Opus first; `MODEL=claude-fable-5-2` if Opus fails.
 - `design`: a draft PR adding only `docs/design/<topic>.md` (or a revision of one after review).
 - `issues`: splits a merged design into issues.
-- `review`: a `## Review` comment on a code PR (trivial fixes pushed), or a `## Design review`
+- `review`: a `## Review` comment on a code PR (simple findings fixed and pushed), or a `## Design review`
   on a design PR; the PR's branch is looked up with `gh`.
 
 Each launcher prints the session id. Check on it with `ant beta:sessions retrieve --session-id <id>`

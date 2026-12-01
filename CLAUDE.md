@@ -35,8 +35,9 @@ Rust is pinned in `rust-toolchain.toml`; cargo is in `~/.cargo/bin` (in a fresh 
 | Third-party notices | `cargo xtask licenses`. **Run it after changing dependencies** |
 | Player wiki tables | `cargo xtask wiki`, `--build`, `--check-links` (`docs/dev/wiki.md`) |
 | Render sounds | `cargo xtask sfx [ID...]` (WAVs into `target/sfx/`; `--sheet`, `--board`, `--check`, `--from PATH`; `docs/dev/cli.md`) |
-| Golden screenshots | `cargo xtask golden` (authoritative on Linux only), `--local`, `--update` |
-| Benchmarks, balance probe, web smoke test, the engine's web host, fuzzing the ABC parser | `docs/dev/cli.md` |
+| Golden screenshots | `cargo xtask golden` (authoritative on Linux only), `--local`, `--update`; `--from-ci [--pr N] [--run ID] [--accept NAME...]` gets them from CI's Linux run (`docs/dev/golden.md`) |
+| Balance tables | `cargo xtask balance` (runs the balance probe in release and writes its tables into `docs/balance.md`; `--check` fails where they differ) |
+| Benchmarks, web and window smoke tests, the engine's web host, fuzzing the ABC parser | `docs/dev/cli.md` |
 
 Each row in detail: `docs/dev/cli.md` "`cargo xtask` commands in detail".
 
@@ -155,7 +156,7 @@ A successful compile does not verify anything visual. Before opening a PR:
 - One branch and PR per issue (or a tight group of related issues); reference issues with
   `Closes #N`. CI must be green before a squash merge into `main`.
 - CI runs on Linux only (`.github/workflows/ci.yml`): Linux (fmt, clippy, test, orphan
-  snapshots); Linux (gen-vast `--check`, docs-check, hygiene, lang, wiki `--check-links`, smoke, golden); wasm32;
+  snapshots); Linux (gen-vast `--check`, docs-check, hygiene, lang, wiki `--check-links`, smoke, the window smoke test, golden); wasm32;
   the release configuration; cargo-deny and the licences; the web build on pushes to `main`,
   then the web smoke test on it and on the engine's web host (non-blocking for now). macOS is not run in Actions: development happens on macOS, so run the full local check there
   before every PR (a PR built by a cloud agent, `ops/agents/`, runs it on Linux instead).

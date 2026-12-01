@@ -151,6 +151,10 @@ lines, which the standard does not define and the design refuses
 
 ## Tests
 
+- `builtin_tests.rs`: the game's own scores (`assets/music/`) parse with no error and no
+  warning; the *Vorspiel* has its 37 voices of 136 bars, its provenance fields (`C:`, `S:`,
+  `Z:`, design §3.3), and `I:propagate-accidentals` (design §4.3). It stands in for `cargo
+  xtask music --check` until that exists (design §16, M4b).
 - `corpus_tests.rs`: each case against its hand-written tree, warnings, or errors, and the
   printer's round trip of every case that parses.
 - `tests.rs`: spans of every kind of element; columns in characters; errors at their own

@@ -221,6 +221,13 @@ impl Content {
         own.or_else(|| self.unique(stack.magic()?.unique.as_deref()?)?.kind)
     }
 
+    /// `count` of what `placed` names as a level file places it (`dagger`, `dagger:bronze`,
+    /// `piece:iron`, `gem:ruby`, `unique:widowmaker`; [`super::object::parse_stacks`]): one
+    /// stack of a stackable object, else a stack of one per count. The dev `wish:` reads it.
+    pub fn placed_stacks(&self, placed: &str, count: u32) -> Result<Vec<Stack>, String> {
+        super::object::parse_stacks(&[format!("{placed}*{count}")], self)
+    }
+
     /// Unique item `id` as a placement makes it (`unique:ID`): refused for an unknown id, and
     /// for a second placement anywhere in the content.
     pub(super) fn place_unique(&self, id: &str) -> Result<crate::object::Stack, String> {

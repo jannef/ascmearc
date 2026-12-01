@@ -1,10 +1,13 @@
 //! The streaming voice allocates nothing, neither when it is made nor when it fills a block
-//! (docs/design/audio.md §2.5): the test's own allocator aborts the test on an allocation
-//! inside `assert_no_alloc`.
+//! (docs/design/audio.md §2.5), but for an echo's and a room's delay lines, which are made
+//! with it (§4.9): the test's own allocator aborts the test on an allocation inside
+//! `assert_no_alloc`.
 //!
 //! A test of its own binary, since the allocator is the whole program's.
 
-use ascmearc_synth::{Category, Jitter, Jump, Layer, Move, Sound, Tremolo, Vibrato, Voice, Wave};
+use ascmearc_synth::{
+    Category, Echo, Jitter, Jump, Layer, Move, Reverb, Sound, Tremolo, Vibrato, Voice, Wave,
+};
 use assert_no_alloc::{AllocDisabler, assert_no_alloc};
 
 #[global_allocator]
@@ -83,7 +86,7 @@ fn a_voice_allocates_nothing() {
     assert_eq!(sound.layers.iter().filter(band_limited).count(), 2);
     let mut block = [0.0_f32; 256];
     let mut heard = 0.0_f32;
-    for rate in [8000, 44100, 48000, 192_000] {
+    for rate in [8000, 44100, 48000, 192_000, 768_000] {
         assert_no_alloc(|| {
             let mut voice = Voice::new(&sound, rate, 7).expect("the sound is accepted");
             while !voice.finished() {
@@ -106,6 +109,49 @@ fn a_voice_allocates_nothing() {
         }
     }
     assert!(heard > 0.1, "the voice made a sound: {heard}");
+}
+
+/// A sound's echo and room are delay lines sized from its numbers, so a voice with a space
+/// allocates when it is made (docs/design/audio.md §4.9), and never after: here with the
+/// largest lines (two echo lines of 0.5 s, two rooms at `size` 3), in two ears and a feed.
+#[test]
+fn a_voice_with_a_space_allocates_nothing_after_it_is_made() {
+    let mut sound = sound();
+    sound.layers.truncate(5);
+    sound.layers[2].pan = -0.6;
+    sound.echo = Some(Echo {
+        delay: 0.5,
+        feedback: 0.5,
+        mix: 0.5,
+        lowpass: 2000.0,
+        spread: 1.0,
+    });
+    sound.reverb = Some(Reverb {
+        size: 3.0,
+        decay: 1.0,
+        damp: 3000.0,
+        mix: 1.0,
+        width: 1.0,
+    });
+    sound.lfe = Some(-6.0);
+    let (mut left, mut right, mut feed) = ([0.0_f32; 256], [0.0_f32; 256], [0.0_f32; 256]);
+    let mut heard = 0.0_f32;
+    for rate in [8000, 48000, 768_000] {
+        let mut voice = Voice::slot(&sound, rate, 1)
+            .and_then(|voice| voice.fed(120.0))
+            .expect("the sound is accepted");
+        assert_eq!((voice.channels(), voice.has_feed()), (2, true));
+        assert_no_alloc(|| {
+            while !voice.finished() {
+                voice.render_planes(&mut left, Some(&mut right), Some(&mut feed));
+                heard = feed
+                    .iter()
+                    .fold(heard, |peak, sample| peak.max(sample.abs()));
+            }
+            voice.render_planes(&mut left, Some(&mut right), Some(&mut feed));
+        });
+    }
+    assert!(heard > 0.0, "the feed made a sound: {heard}");
 }
 
 #[test]

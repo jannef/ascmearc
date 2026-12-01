@@ -1,6 +1,7 @@
 //! Ascmearc's client: the game as a host sees it (`docs/dev/client.md`, #2227). Plain Rust
-//! with no window: a binary reads the command line ([`Args`]), loads what the game
-//! starts with ([`prepare`]), installs its host's log, starts the [`Client`]
+//! with no window: a binary reads the command line ([`Args`]), finds its folders
+//! ([`locate`]), installs its host's log, loads what the game starts with ([`prepare`]),
+//! starts the [`Client`]
 //! ([`Prepared::start`]), and has its host call [`Client::frame`] once a frame.
 //!
 //! The package's binary does (`main.rs`, on the engine's host, `ascmearc_engine::host`).
@@ -42,4 +43,4 @@ pub use desktop_entry::APP_ID;
 pub use logging::create_log_file;
 #[cfg(not(target_arch = "wasm32"))]
 pub use startup::file_command;
-pub use startup::{Failed, Prepared, prepare};
+pub use startup::{Failed, Prepared, locate, prepare};

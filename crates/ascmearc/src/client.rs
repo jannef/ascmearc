@@ -137,7 +137,7 @@ impl std::fmt::Debug for Client {
 impl Client {
     /// Starts the client with what `start` loaded: the font, the effects, and the visual clock
     /// ([`Rendering::new`]); the screens the command line asks for; `--fire`, `--look`, and
-    /// `--keys`. Then the warnings found before there was a log are logged.
+    /// `--keys`. Then the warnings held since the start are logged.
     pub(crate) fn new(args: &Args, start: Start) -> Self {
         let saves = SaveStore::from_args(args);
         let font = Font::load().expect("the bundled font is valid");
@@ -516,14 +516,8 @@ mod tests {
     #[test]
     fn a_frame_begins_empty_with_the_effects_of_the_settings() {
         let mut client = client();
-        let glyph = crate::render::free_glyph::FreeGlyph {
-            pos: Vec2::ZERO,
-            ch: '@',
-            color: LinearRgba::WHITE,
-            scale: 1.0,
-            slant: 0.0,
-            turn: 0.0,
-        };
+        let glyph =
+            crate::render::free_glyph::FreeGlyph::upright(Vec2::ZERO, '@', LinearRgba::WHITE);
         client.map.free.push(glyph);
         let first = client.frame(&[], 0.0);
         assert_eq!(first.glyphs.vertices, Some(Vec::new()), "pushed last frame");

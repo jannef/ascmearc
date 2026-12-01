@@ -1,6 +1,6 @@
 //! The game on the desktop: the command line, its commands that print and exit, the log
-//! file, and the crash reports (`ascmearc::file_command`, `ascmearc::prepare`,
-//! `ascmearc::create_log_file`).
+//! file, and the crash reports (`ascmearc::file_command`, `ascmearc::locate`,
+//! `ascmearc::create_log_file`, `ascmearc::prepare`).
 //!
 //! `--capture` and `--clip` run with no window ([`host::run_headless`]); anything else opens one
 //! ([`host::run_window`]).
@@ -100,12 +100,14 @@ pub fn main() -> ExitCode {
     if let Some(result) = ascmearc::file_command(&args) {
         return result.map_or(ExitCode::FAILURE, |()| ExitCode::SUCCESS);
     }
-    let Ok(prepared) = ascmearc::prepare(&args) else {
-        return ExitCode::FAILURE;
-    };
+    // The log comes before `prepare`, so that what it logs reaches the file (#2333).
+    ascmearc::locate(&args);
     if let Err(err) = host::log::install(ascmearc::create_log_file()) {
         eprintln!("ascmearc: no log: {err}");
     }
+    let Ok(prepared) = ascmearc::prepare(&args) else {
+        return ExitCode::FAILURE;
+    };
     match run(&args, prepared.start(&args)) {
         Ok(exit) => ExitCode::from(exit.code()),
         Err(err) => {

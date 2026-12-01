@@ -29,7 +29,8 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   fails: #669.
 - **Short GIF for review**, `cargo xtask clip [--scenario NAME | --replay FILE] [--actions TEXT]
   [--from S] [--to S] [--fps N] [--size WxH] [--scale F] [--crop X,Y,W,H] [--width W] [-o
-  OUT.gif] [--strip N] [--keep-frames DIR] [-- GAME FLAGS...]` (`xtask/src/clip.rs`, #2272): runs the game with `--clip` into a
+  OUT.gif] [--strip N] [--keep-frames DIR] [--before-ref REF [--side-by-side]] [-- GAME
+  FLAGS...]` (`xtask/src/clip.rs`, #2272): runs the game with `--clip` into a
   temporary folder under `target/xtask/` (removed after) and encodes an animated GIF that loops
   forever, then prints its frames, size, and bytes. Defaults: 0 to 1.5 s at 30 fps (at most 50:
   a GIF frame shorter than 1/50 s plays slow), a `640x360` window at scale 1, out
@@ -38,20 +39,36 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   made already. `--crop` cuts a rectangle of the window's pixels, then `--width` scales it
   (keeping the aspect). Anything after `--` goes to the game as it is (`-- --character
   dwarf,female,warrior`; `-- --keys "Esc s" --keys-after-frames 1` acts in the clip's second
-  frame; `cargo xtask clip -- --screen main` is the title scene behind the main menu). One
-  palette for every frame (255 colours by median cut, weighted so the
+  frame; `cargo xtask clip -- --screen main` is the title scene behind the main menu); with
+  `--actions`, the flags among them that shape the run (`--seed`, `--character`, `--name`,
+  `--talents`, `--mod`, `--content-dir`) go to `replay --create` too, so the replay starts that
+  run, not the scenario's own. One palette for every frame (255 colours by median cut, weighted so the
   few bright glyphs keep theirs beside the dark floor's shades, no dithering), and each frame
   stores only the rectangle that changed, its unchanged pixels transparent: a 1.5 s clip of a
   spell at 640×360 is about 300 KiB. The same command makes the same bytes every time.
   `--strip N` also writes N frames side by side, evenly spaced from the first to the last, as a
   PNG next to the GIF (`clip.strip.png` beside `clip.gif`): the motion at a glance, and what a
   still review reads. `--keep-frames DIR` keeps the game's frames there as it saved them (full
-  window, before `--crop` and `--width`; `DIR` is not emptied first), to look at one frame. Posting one on a PR: `cargo xtask pr-assets` below.
+  window, before `--crop` and `--width`; `DIR` is not emptied first), to look at one frame.
+  `--before-ref REF` (a branch, tag, or commit, e.g. `origin/main`) records the same clip at
+  that commit too, the "before" of a PR: it checks REF out in a temporary git worktree at
+  `<target>/xtask/clip-before/src` (removed after), builds it there in a target directory of
+  its own, `<target>/xtask/clip-before/target` (kept, so the next run builds incrementally;
+  sharing one would leak the other commit's stale artifacts), makes its replay there from the
+  same `--actions`, and writes `<OUT>.before.gif` beside `OUT` (its strip with `--strip`, its
+  frames in `DIR/before` with `--keep-frames`). `--side-by-side` also writes
+  `<OUT>.compare.gif`, before on the left and after on the right. The path values of the game
+  flags (`--mod`, `--content-dir`, `--config-dir`, `--save-dir`) are taken from the directory
+  you run the command in, in both runs: a scratch mod in `target/` reaches the "before" too, and
+  `--content-dir assets` reads this checkout's `assets/` there (leave it out to compare content:
+  each build has its own built in). Posting one on a PR: `cargo
+  xtask pr-assets` below.
 - **Pictures on a PR**, `cargo xtask pr-assets push <BRANCH | PR> FILE... [--table BEFORE
   AFTER]...` and `cargo xtask pr-assets prune [--merged] [--no-pr] [--yes]`
   (`xtask/src/pr_assets.rs`, #2274): uploads captures and clips to the PR's orphan branch
   `pr-assets/<branch>` through `gh api`, checks their raw URLs answer, and prints the markdown
-  (a Before/After table for each `--table` pair); `prune` lists the branches of merged and closed
+  (a Before/After table for each `--table` pair), trying a transient GitHub failure again twice;
+  `prune` lists the branches of merged and closed
   PRs and deletes them with `--yes`. In full: docs/dev/golden.md "Clips and captures on a PR".
 - **Web build**, `cargo xtask web`: writes `target/web/`, without the test world (CLAUDE.md
   "Releases, web build, logs"), and prints the module's size (as built, after `wasm-opt`,
@@ -81,6 +98,24 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   (the web build's font is the subset, docs/dev/rendering.md "The font"). The server, Chromium's
   start and end, and the CDP connection are `xtask/web-driver.mjs`, which the engine's check
   below shares.
+- **Window smoke test**, `cargo xtask window-smoke` (Linux; `xtask/src/window_smoke.rs`,
+  #2274): the game in a real window, the engine's window host (`run_window`: winit on X11, the
+  wgpu surface), which the captures (offscreen) and the web smoke test never reach. It starts
+  an Xvfb of its own (`-displayfd`, a free display) and gives only that to the game, so it never
+  opens a window on a desktop, and refuses on other systems; it needs `Xvfb`, `xdotool`, and
+  `python3`, and the game on X11 needs `libxkbcommon-x11` (winit loads it at run time; on
+  Ubuntu, `libxkbcommon-x11-0`). The game (debug, the test world) runs `--portable` in
+  `target/xtask/window-smoke/data` with `--scenario showcase --new` in an 800×450 window;
+  `xdotool` types Enter (closing the story) and `s` three times as X key presses, resizes the
+  window to 640×400, types `s` again, and `xtask/window-close.py` (libX11 through ctypes) sends
+  the window `WM_DELETE_WINDOW`, as its close button does; the game must exit with 0 and leave
+  one save, which xtask decodes (`ascmearc_core::save::decode`): its turn must be at least 1 (the
+  keys took turns and the close saved them). Then the game starts again on the same folder,
+  without `--new`, so it resumes that character, and SIGTERM must end it with 143, leaving the
+  same one save at the same turn (a failed resume would have made a second character). A log line at `ERROR`, or a panic, fails it too. The logs are
+  `target/xtask/window-smoke/{first,second}.log`. It waits on fixed pauses (8 s after the window
+  shows, 2 s after each step), the slow part being lavapipe's first frames. CI's `screens` job
+  runs it after the screenshot smoke test.
 - **The engine's web host**, `cargo xtask engine-web` (#2227; docs/dev/client.md "The engine's
   web host"): builds the engine's `web-host` example (a stand-in client on the engine's host,
   no game) for wasm32 as the web build is built (the `web` profile, the `wasm-bindgen` CLI of
@@ -140,7 +175,11 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   captures to `target/xtask/golden/*.local.png`, no compare; `--update` rewrites references
   (CLAUDE.md "Golden screenshots"). An entry that passes with over half its pixel budget used is
   listed as `DRIFT`, a warning (on CI, an annotation), not a failure; an entry's `mask` leaves
-  rectangles out of the compare (`docs/dev/golden.md`).
+  rectangles out of the compare (`docs/dev/golden.md`). `--from-ci [--pr N | --ref BRANCH |
+  --run ID] [--no-wait] [--accept NAME...]` (`xtask/src/golden_ci.rs`, #2274) starts CI's
+  Linux update run on a branch (or takes one), waits, downloads its references, and lists each
+  entry as the same or how it differs from the branch's; `--accept` copies the named ones in.
+  In full: docs/dev/golden.md "References from a CI run".
 - **Fuzzing the ABC parser**, `cargo xtask fuzz abc [--minutes N]` (`xtask/src/fuzz.rs`): libFuzzer on
   `crates/ascmearc-score/fuzz` for N minutes (10), seeded with the corpus; needs a nightly
   toolchain and `cargo-fuzz`, and says so when they are missing. Not in CI: `docs/dev/music.md`
@@ -158,12 +197,15 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   mac-app [--version V] [--out DIR]` assembles `Ascmearc.app` (the binary, `Info.plist`,
   `AppIcon.icns`) around `target/release/ascmearc` into `target/mac-app/` (or DIR), as the
   Release workflow ships it; build the release binary first.
-- **Sounds**, `cargo xtask sfx [ID...] [--from PATH] [--out DIR] [--rate HZ] [--sheet]
-  [--board] [--check]` (`xtask/src/sfx/mod.rs`; the synthesiser is `crates/ascmearc-synth`,
-  the design `docs/design/audio.md`): renders the named sounds (or all) with the synthesiser,
-  every slot of each, into `target/sfx/` (or DIR) as `<id>.<slot>.wav` (mono, 32-bit float: the
-  rendering's own bits), at 48 kHz unless `--rate` says, and prints each rendering's hash and
-  numbers. The sounds are the `[[sound]]` entries of the toml files under `--from` (a folder,
+- **Sounds**, `cargo xtask sfx [ID...] [--from PATH] [--out DIR] [--rate HZ] [--layout
+  2.0|2.1] [--sheet] [--board] [--check]` (`xtask/src/sfx/mod.rs`; the synthesiser is
+  `crates/ascmearc-synth`, the design `docs/design/audio.md`): renders the named sounds (or
+  all) with the synthesiser, every slot of each, into `target/sfx/` (or DIR) as
+  `<id>.<slot>.wav` (32-bit float: the rendering's own bits; one channel, or two for a stereo
+  sound, with a feed for a subwoofer folded in as a device without one plays it), at 48 kHz
+  unless `--rate` says, and prints each rendering's hash (of all its planes) and numbers, and
+  a stereo one's balance and its feed's levels. `--layout 2.1` writes a sound with a feed as
+  three channels: left, right, and the feed. The sounds are the `[[sound]]` entries of the toml files under `--from` (a folder,
   or one file; `assets/data/sounds` unless said; a file with no `[[sound]]` is passed over),
   and each is checked as the loader checks it: an error names the file, the sound, the layer,
   and the field. `--sheet` adds `<id>.0.png` for each sound's slot 0: its waveform against
@@ -173,8 +215,8 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   nothing: every sound renders in every slot at 44.1 and 48 kHz, none is silent, and each
   rendering starts and ends at zero, is finite, and stays under its ceiling. (The renderings'
   hashes are held by the synthesiser's own snapshot tests, not here.) The design's first two
-  sounds, as it wrote them, are the synthesiser's test data: `cargo xtask sfx --from
-  crates/ascmearc-synth/tests/sounds --sheet --board`. Nothing it writes is committed; a
+  sounds, as it wrote them, and the lightning (its §9.2) are the synthesiser's test data:
+  `cargo xtask sfx --from crates/ascmearc-synth/tests/sounds --sheet --board`. Nothing it writes is committed; a
   sound PR posts the sheets, the board, and the WAVs with `cargo xtask pr-assets push`.
 - **Frame-time benchmark**, `cargo xtask bench-frames [WxH]`: release, offscreen; the hub, again
   with the Flicker switch off (`steady`), the vast level, and fifty glowing actors with the spell glow
@@ -196,10 +238,22 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   killed starts over, untimed), and rested on to dawn when rain wakes the player.
 - **Light stress benchmark**, `cargo test --release -p ascmearc-core turn_cost -- --ignored
   --nocapture`: 400×300, 825 lights; again outdoors at 06:15.
-- **Balance probe**, `cargo test --release -p ascmearc-core balance_probe -- --ignored
-  --nocapture`: prints the tables `docs/balance.md` records: the player against the monsters of
-  their level, through the game's own code; run it after tuning combat data and update the
-  tables.
+- **Balance tables**, `cargo xtask balance [--check]` (`xtask/src/balance.rs`, #2274): runs the
+  balance probe (the ignored test `balance_probe` in release: a few minutes to build, half a
+  minute to run; it writes its Markdown to the file `ASCMEARC_BALANCE_OUT` names) and writes its
+  tables into `docs/balance.md`: the player against the monsters of their level, through the
+  game's own code. Each table, with the line or bold title above it, is a block named by its
+  section and place (`Players 2`) between `<!-- balance: NAME -->` and `<!-- /balance -->`; the
+  prose outside the markers is never touched (a marker in a fenced code block does not count).
+  A block without a marker, or a marker without a block, is an error (place the new table's
+  marker by hand); so is a block whose title (its first line, digits aside) is not the one under
+  its marker: a table added or removed earlier in the section shifted the names, so renumber the
+  markers by hand. `--check` changes nothing and fails naming the blocks that differ. Run it after tuning combat data, and on `main` first to tell
+  drift from your change. Not in the per-PR CI: a release build of the core's tests per PR is
+  too slow for a check most PRs cannot move, and every data PR would have to regenerate the
+  tables. The weekly ignored-tests run (`.github/workflows/ignored-tests.yml`) runs `--check`,
+  so drift fails that job within a week. By hand, `cargo test --release -p
+  ascmearc-core balance_probe -- --ignored --nocapture` prints the same tables.
 
 ## The game: `ascmearc`
 
@@ -462,6 +516,9 @@ mods/pride_month ...`; `replay --create` records the mods, and `replay --verify`
 | Create a replay | `... replay --create --scenario showcase --actions "move:N wait" -o runs/x.json` |
 | Verify a replay | `... replay --verify runs/x.json` (exit 1 and first diverging step on mismatch) |
 | Preview a generated level | `... gen --level depths:3 --seed ascmearc` |
+| Dump the whole content | `... content > content.txt` |
+| One line per generated level | `... sweep [--seeds 3] [--branches depths,fyrdelf] [--endless-depth 6] [--talents treasure_hunter]` |
+| What a loot source finds | `... loot --level 12 [--source chest] [--rolls 1000] [--seed 1] [--talents treasure_hunter]` |
 
 - `dump` and `replay --create` take `--character dwarf,female,warrior` (starts as that
   character), `--name Brakka` (names them), `--talents sworn_foe:goblin,healthy,lean` (picks their creation
@@ -477,6 +534,21 @@ mods/pride_month ...`; `replay --create` records the mods, and `replay --verify`
   chest, locked or trapped or not; `V` = an ore vein, hidden in the rock too; a special room's
   floor by its effect's letter. It previews local areas of a campaign's overworld too, `--level
   local:49,23`, `--campaign showcase` the default.
+- **Probes** (#2274): `content`, `sweep`, and `loot` print stable text (ground truth, dev
+  only) to diff between `main` and a branch instead of writing a throwaway test; the same
+  content and arguments always print the same bytes. `content` prints the loaded content's
+  `Debug` (with `--mod` and `--content-dir`), for a refactor that must change nothing. `sweep`
+  generates every branch's floors (an endless branch's first `--endless-depth`, a branch of
+  Pits its first Pit's) for seeds 1 to `--seeds` and prints one line each: size, creatures,
+  stacks on the floor (magic, rare, unique), chests and what they hold, traps, lights, secret
+  doors, special rooms, and an FNV-1a hash of the whole level's `Debug`, which moves with
+  anything on it; `--talents` gives the finder whose loot the levels roll. `loot` rolls one
+  source of `data/loot_sources.toml` (`chest`: a whole chest, its items and purse, as
+  `chest::roll_contents` fills it; any other: one find, `loot::finds`, without a creature's
+  drop chance) `--rolls` times at item level `--level`, each roll on its own stream and with
+  no unique found yet, and counts the bases (stacks and items), rarities, affixes by tier, and
+  uniques; `--talents` are the finder's. The code is `ascmearc_core::probe`
+  (`crates/ascmearc-core/src/probe.rs`).
 
 ## Replay files
 
@@ -733,7 +805,8 @@ wedge:DIR heal[:ID[:DIR]] feint:DIR intimidate:X,Y pray forage temper:LETTER whi
 salvage:LETTER rig:ID:DIR decipher:LETTER drink use:ID[:DIR|:X,Y] chat:DIR ask:DIR:TOPIC
 steal:DIR tame:DIR throw_voice:X,Y order:follow|stay|hunt:X,Y rest:GOAL encounter:CHOICE
 parting:CHOICE stance:NAME vision:PROFILE talent:ID[:CHOICE] advance:SKILL levelup:auto xp:N piety:N
-call:ID rank:SKILL:N skip:DURATION weather:KIND spawn ally:CREATURE[:N[:DURATION]] meet:ENTRY[:OUTCOME]
+call:ID rank:SKILL:N skip:DURATION weather:KIND spawn ally:CREATURE[:N[:DURATION]]
+summon:CREATURE[@X,Y][:N] wish:ITEM[:N] meet:ENTRY[:OUTCOME]
 effect:ID@X,Y[>X,Y] zone:KIND@X,Y,R identify[:LETTERS] afflict:STATUS drain:N resource:ID
 infect:DISEASE reveal:ID lure:ID quest_done:ID quest_given:ID travel:LEVEL gift:ID rescind:ID quest_roll:ID:TARGET freeze:X,Y,R
 thaw:X,Y,R web:X,Y,R`
@@ -1049,6 +1122,19 @@ None takes game time unless said.
   player, following, on their side, their stay ending after the duration if given (on the
   overworld they join the retinue at once); refused without `data/allies.toml`, at the cap
   (`[allies] most`), or with no free cell (docs/dev/allies.md).
+- `summon:kobold`, `summon:kobold:3`, `summon:kobold@12,5`, `summon:kobold@12,5:3`: N (1 to
+  12) creatures of the type placed as the level would make them (their type's own faction, so
+  a monster is hostile; awake; with the gear their type rolls), on level cell X,Y if it is free
+  and on the free cells nearest it, or beside the player without a cell (within 5 cells either
+  way); refused on the overworld, for an unknown type or the player's, a cell off the level, or
+  no free cell (`world/creatures/summon_dev.rs`). Sets up a fight without a scratch mod.
+- `wish:dagger`, `wish:arrow:40`: N (1 to 10,000) of an item put in the player's pack, named as a
+  level file places it: an object id, `dagger:bronze` (made of a material), `piece:iron:5`
+  (stock: five iron ingots; plain `piece` is steel, which `piece:steel` refuses), `gem:ruby:2`
+  (loose gems), `unique:widowmaker`, or `corpse:kobold` (the corpse a creature type leaves,
+  dying now); a last part that is all digits is the count. As found: magic stays unidentified
+  (`identify`). Refused, nothing given, for what no level file could place or a type that leaves
+  no corpse (`world/items/wish_dev.rs`).
 - `meet:kobolds:ambushed`: entry `ENTRY` of the run's campaign's encounter tables met now on the
   player's overworld cell, by the lookouts or with `OUTCOME` (`drop`, `met`, `ambushed`, `pass`)
   forced; refused off the overworld or a cell with a local area.
