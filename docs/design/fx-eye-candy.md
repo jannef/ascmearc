@@ -36,17 +36,17 @@ Twenty ideas, after the owner's answers (§9):
 
 | Status | Ideas |
 |---|---|
-| Built | 8 (#2270); 9, which became a morph into the corpse (#2271); 2, rising light only (#2337); 1 (#2340); 12 (#2346); 7 (#2353) |
+| Built | 8 (#2270); 9, which became a morph into the corpse (#2271); 2, rising light only (#2337); 1 (#2340); 12 (#2346); 7 (#2353); 3 on the overworld (#2338) |
 | Struck | 6 tunnel vision; 15 gathering mana; 17 the shock ripple as an approximation |
 | Waits for the weather rules to have it (thunder, fog) | 4 far lightning; 5 morning mist |
-| To build in the client and data alone | 3 (on the overworld: PR #2338), 10, 11, 13, 14, 16, 18 |
+| To build in the client and data alone | 3 on the other outdoor levels, 10, 11, 13, 14, 16, 18 |
 | To build on an engine change | 19 on the shaped tint (#2309, PR #2315); 20 on the screen pass, built with it (§7) |
 
 | # | Idea | In one line | Carried by | Engine change | Status |
 |---|---|---|---|---|---|
 | 1 | Slow eyes | walking from bright into dark, the view starts a little too dark and comes up over a second or two | light | no | built (#2340) |
 | 2 | Light that eases | a door opens or a lamp is lit, and the light arrives over a tenth of a second instead of at once | light | no | built, rising only (#2337) |
-| 3 | Cloud shadows | on a sunny day, wide soft patches of slightly dimmer light drift over the ground | light | no | by rank |
+| 3 | Cloud shadows | on a sunny day, wide soft patches of slightly dimmer light drift over the ground | light | no | built on the overworld (#2338) |
 | 4 | Far lightning | in heavy rain the open sky flickers once, faintly, now and then | light | no | waits for thunder |
 | 5 | Morning mist | at dawn near water the ground looks a little paler and greyer, slowly drifting | light | no | waits for fog |
 | 6 | Tunnel vision | badly hurt, the far edge of the view loses some colour | light | no | struck |
@@ -470,7 +470,7 @@ The ranking as drafted; the last column is where each idea stands after the owne
 | 4 | 1 | Slow eyes | 4 | S | low | no | built (#2340) |
 | 5 | 12 | Breath in the cold | 3 | S | low | no | built (#2346) |
 | 6 | 7 | Embers | 4 | M | low | no | built (#2353) |
-| 7 | 3 | Cloud shadows | 4 | M | medium: frame cost outdoors | no | |
+| 7 | 3 | Cloud shadows | 4 | M | medium: frame cost outdoors | no | built on the overworld (#2338) |
 | 8 | 10 | The bolt's afterimage | 3 | S | low | no | |
 | 9 | 16 | Rooms you can feel | 3 | S | low | no | |
 | 10 | 13 | Fireflies | 3 | M | low; tuned against #2256's bloom, now merged | no | |
