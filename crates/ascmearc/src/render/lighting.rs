@@ -461,20 +461,7 @@ impl VisualLight {
                 }
             })
             .collect();
-        self.keep = keep;
-
-        if (origin, size) != (self.origin, self.size) || cells != self.cells || flags != self.flags
-        {
-            *self = VisualLight {
-                origin,
-                size,
-                cells,
-                flags,
-                keep,
-                dirty: true,
-                last: None,
-            };
-        }
+        self.store(origin, size, cells, flags, keep);
         let idle = *transients == Transients::default() && spells.is_idle();
         self.last = idle.then(|| Inputs {
             origin,
@@ -715,6 +702,38 @@ pub fn update(
 }
 
 impl VisualLight {
+    /// Shows a light made elsewhere (the title scene's wash, `render/title/`): `cells`, row-major,
+    /// are the light of the `size` cells from level position `origin` on, every one of them
+    /// lit and open.
+    pub fn show(&mut self, origin: IVec2, size: UVec2, cells: &[CellLight]) {
+        debug_assert_eq!(cells.len(), (size.x * size.y) as usize);
+        self.store(origin, size, cells.to_vec(), vec![LIT; cells.len()], 1.0);
+    }
+
+    /// Keeps the light of the `size` cells from `origin` on, marked changed only if it is.
+    fn store(
+        &mut self,
+        origin: IVec2,
+        size: UVec2,
+        cells: Vec<CellLight>,
+        flags: Vec<u8>,
+        keep: f32,
+    ) {
+        self.keep = keep;
+        if (origin, size) != (self.origin, self.size) || cells != self.cells || flags != self.flags
+        {
+            (self.origin, self.size, self.cells, self.flags) = (origin, size, cells, flags);
+            self.dirty = true;
+            self.last = None;
+        }
+    }
+
+    /// Forgets what the last composite read, so the next one is never skipped: the light was
+    /// another's meanwhile (the map's layers changed hands, `ui/presentation.rs`).
+    pub fn invalidate(&mut self) {
+        self.last = None;
+    }
+
     /// Whether the light changed since [`VisualLight::take_texels`] last packed it.
     pub fn is_dirty(&self) -> bool {
         self.dirty

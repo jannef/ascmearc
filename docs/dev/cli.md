@@ -38,7 +38,8 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   made already. `--crop` cuts a rectangle of the window's pixels, then `--width` scales it
   (keeping the aspect). Anything after `--` goes to the game as it is (`-- --character
   dwarf,female,warrior`; `-- --keys "Esc s" --keys-after-frames 1` acts in the clip's second
-  frame). One palette for every frame (255 colours by median cut, weighted so the
+  frame; `cargo xtask clip -- --screen main` is the title scene behind the main menu). One
+  palette for every frame (255 colours by median cut, weighted so the
   few bright glyphs keep theirs beside the dark floor's shades, no dithering), and each frame
   stores only the rectangle that changed, its unchanged pixels transparent: a 1.5 s clip of a
   spell at 640×360 is about 300 KiB. The same command makes the same bytes every time.
@@ -80,6 +81,24 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   (the web build's font is the subset, docs/dev/rendering.md "The font"). The server, Chromium's
   start and end, and the CDP connection are `xtask/web-driver.mjs`, which the engine's check
   below shares.
+- **Window smoke test**, `cargo xtask window-smoke` (Linux; `xtask/src/window_smoke.rs`,
+  #2274): the game in a real window, the engine's window host (`run_window`: winit on X11, the
+  wgpu surface), which the captures (offscreen) and the web smoke test never reach. It starts
+  an Xvfb of its own (`-displayfd`, a free display) and gives only that to the game, so it never
+  opens a window on a desktop, and refuses on other systems; it needs `Xvfb`, `xdotool`, and
+  `python3`, and the game on X11 needs `libxkbcommon-x11` (winit loads it at run time; on
+  Ubuntu, `libxkbcommon-x11-0`). The game (debug, the test world) runs `--portable` in
+  `target/xtask/window-smoke/data` with `--scenario showcase --new` in an 800×450 window;
+  `xdotool` types Enter (closing the story) and `s` three times as X key presses, resizes the
+  window to 640×400, types `s` again, and `xtask/window-close.py` (libX11 through ctypes) sends
+  the window `WM_DELETE_WINDOW`, as its close button does; the game must exit with 0 and leave
+  one save, which xtask decodes (`ascmearc_core::save::decode`): its turn must be at least 1 (the
+  keys took turns and the close saved them). Then the game starts again on the same folder,
+  without `--new`, so it resumes that character, and SIGTERM must end it with 143, leaving the
+  same one save at the same turn (a failed resume would have made a second character). A log line at `ERROR`, or a panic, fails it too. The logs are
+  `target/xtask/window-smoke/{first,second}.log`. It waits on fixed pauses (8 s after the window
+  shows, 2 s after each step), the slow part being lavapipe's first frames. CI's `screens` job
+  runs it after the screenshot smoke test.
 - **The engine's web host**, `cargo xtask engine-web` (#2227; docs/dev/client.md "The engine's
   web host"): builds the engine's `web-host` example (a stand-in client on the engine's host,
   no game) for wasm32 as the web build is built (the `web` profile, the `wasm-bindgen` CLI of
@@ -139,7 +158,15 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   captures to `target/xtask/golden/*.local.png`, no compare; `--update` rewrites references
   (CLAUDE.md "Golden screenshots"). An entry that passes with over half its pixel budget used is
   listed as `DRIFT`, a warning (on CI, an annotation), not a failure; an entry's `mask` leaves
-  rectangles out of the compare (`docs/dev/golden.md`).
+  rectangles out of the compare (`docs/dev/golden.md`). `--from-ci [--pr N | --ref BRANCH |
+  --run ID] [--no-wait] [--accept NAME...]` (`xtask/src/golden_ci.rs`, #2274) starts CI's
+  Linux update run on a branch (or takes one), waits, downloads its references, and lists each
+  entry as the same or how it differs from the branch's; `--accept` copies the named ones in.
+  In full: docs/dev/golden.md "References from a CI run".
+- **Fuzzing the ABC parser**, `cargo xtask fuzz abc [--minutes N]` (`xtask/src/fuzz.rs`): libFuzzer on
+  `crates/ascmearc-score/fuzz` for N minutes (10), seeded with the corpus; needs a nightly
+  toolchain and `cargo-fuzz`, and says so when they are missing. Not in CI: `docs/dev/music.md`
+  "Fuzzing".
 - **Repository hygiene**, `cargo xtask hygiene` (`xtask/src/hygiene.rs`, #2274): fails on a
   merge-conflict marker in a tracked text file (a line starting `<<<<<<<` or `>>>>>>>`, and the
   `=======`/`|||||||` lines of a file that has one; a lone `=======` is a heading rule) and on a
@@ -153,6 +180,27 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   mac-app [--version V] [--out DIR]` assembles `Ascmearc.app` (the binary, `Info.plist`,
   `AppIcon.icns`) around `target/release/ascmearc` into `target/mac-app/` (or DIR), as the
   Release workflow ships it; build the release binary first.
+- **Sounds**, `cargo xtask sfx [ID...] [--from PATH] [--out DIR] [--rate HZ] [--layout
+  2.0|2.1] [--sheet] [--board] [--check]` (`xtask/src/sfx/mod.rs`; the synthesiser is
+  `crates/ascmearc-synth`, the design `docs/design/audio.md`): renders the named sounds (or
+  all) with the synthesiser, every slot of each, into `target/sfx/` (or DIR) as
+  `<id>.<slot>.wav` (32-bit float: the rendering's own bits; one channel, or two for a stereo
+  sound, with a feed for a subwoofer folded in as a device without one plays it), at 48 kHz
+  unless `--rate` says, and prints each rendering's hash (of all its planes) and numbers, and
+  a stereo one's balance and its feed's levels. `--layout 2.1` writes a sound with a feed as
+  three channels: left, right, and the feed. The sounds are the `[[sound]]` entries of the toml files under `--from` (a folder,
+  or one file; `assets/data/sounds` unless said; a file with no `[[sound]]` is passed over),
+  and each is checked as the loader checks it: an error names the file, the sound, the layer,
+  and the field. `--sheet` adds `<id>.0.png` for each sound's slot 0: its waveform against
+  full scale, its spectrogram (0 to 20 kHz, 90 dB), and its numbers (`sfx/sheet.rs`).
+  `--board` adds `sounds.html`: one self-contained page with a play button for every slot,
+  the sheets, and a button that plays the set in a row (`sfx/board.rs`). `--check` writes
+  nothing: every sound renders in every slot at 44.1 and 48 kHz, none is silent, and each
+  rendering starts and ends at zero, is finite, and stays under its ceiling. (The renderings'
+  hashes are held by the synthesiser's own snapshot tests, not here.) The design's first two
+  sounds, as it wrote them, and the lightning (its §9.2) are the synthesiser's test data:
+  `cargo xtask sfx --from crates/ascmearc-synth/tests/sounds --sheet --board`. Nothing it writes is committed; a
+  sound PR posts the sheets, the board, and the WAVs with `cargo xtask pr-assets push`.
 - **Frame-time benchmark**, `cargo xtask bench-frames [WxH]`: release, offscreen; the hub, again
   with the Flicker switch off (`steady`), the vast level, and fifty glowing actors with the spell glow
   on and off (`glow`, `g-off`), `xtask/src/bench_glow.rs`, and the forest in heavy rain (`rain`: the particle layer at its densest, #2268); method and results in `docs/perf.md`.
@@ -448,6 +496,9 @@ mods/pride_month ...`; `replay --create` records the mods, and `replay --verify`
 | Create a replay | `... replay --create --scenario showcase --actions "move:N wait" -o runs/x.json` |
 | Verify a replay | `... replay --verify runs/x.json` (exit 1 and first diverging step on mismatch) |
 | Preview a generated level | `... gen --level depths:3 --seed ascmearc` |
+| Dump the whole content | `... content > content.txt` |
+| One line per generated level | `... sweep [--seeds 3] [--branches depths,fyrdelf] [--endless-depth 6] [--talents treasure_hunter]` |
+| What a loot source finds | `... loot --level 12 [--source chest] [--rolls 1000] [--seed 1] [--talents treasure_hunter]` |
 
 - `dump` and `replay --create` take `--character dwarf,female,warrior` (starts as that
   character), `--name Brakka` (names them), `--talents sworn_foe:goblin,healthy,lean` (picks their creation
@@ -463,6 +514,21 @@ mods/pride_month ...`; `replay --create` records the mods, and `replay --verify`
   chest, locked or trapped or not; `V` = an ore vein, hidden in the rock too; a special room's
   floor by its effect's letter. It previews local areas of a campaign's overworld too, `--level
   local:49,23`, `--campaign showcase` the default.
+- **Probes** (#2274): `content`, `sweep`, and `loot` print stable text (ground truth, dev
+  only) to diff between `main` and a branch instead of writing a throwaway test; the same
+  content and arguments always print the same bytes. `content` prints the loaded content's
+  `Debug` (with `--mod` and `--content-dir`), for a refactor that must change nothing. `sweep`
+  generates every branch's floors (an endless branch's first `--endless-depth`, a branch of
+  Pits its first Pit's) for seeds 1 to `--seeds` and prints one line each: size, creatures,
+  stacks on the floor (magic, rare, unique), chests and what they hold, traps, lights, secret
+  doors, special rooms, and an FNV-1a hash of the whole level's `Debug`, which moves with
+  anything on it; `--talents` gives the finder whose loot the levels roll. `loot` rolls one
+  source of `data/loot_sources.toml` (`chest`: a whole chest, its items and purse, as
+  `chest::roll_contents` fills it; any other: one find, `loot::finds`, without a creature's
+  drop chance) `--rolls` times at item level `--level`, each roll on its own stream and with
+  no unique found yet, and counts the bases (stacks and items), rarities, affixes by tier, and
+  uniques; `--talents` are the finder's. The code is `ascmearc_core::probe`
+  (`crates/ascmearc-core/src/probe.rs`).
 
 ## Replay files
 

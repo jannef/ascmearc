@@ -20,6 +20,8 @@ ascmearc-assets = { workspace = true, features = ["showcase"] }
 ascmearc-core.workspace = true
 ascmearc-icon.workspace = true
 ascmearc-lang.workspace = true
+# `cargo xtask sfx` renders the sounds, read from their toml form.
+ascmearc-synth = { workspace = true, features = ["serde"] }
 workspace-hack.workspace = true
 
 [lints]

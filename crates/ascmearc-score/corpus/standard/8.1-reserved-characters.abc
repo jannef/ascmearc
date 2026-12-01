@@ -1,0 +1,8 @@
+%abc-2.1
+% 8.1: "current software should ignore these characters [# * ; ? @] when they appear inside
+% or between note groups ... However, these characters may not be ignored when they appear
+% inside text strings or information fields." The line is the standard's example.
+X:1
+T:Reserved characters
+K:C
+@a !pp! #bc2/3* [K:C#] de?f "@this $2was difficult to parse?" y |**

@@ -1,0 +1,9 @@
+tune
+  X: 1
+  T: "M\"uller"
+  Q: beats=[1/4] bpm=60 before="M\"a\ssig"
+  U: W = text "^\"uber"
+  V: id=1 name("M\"uller") subname("\\")
+  K: C
+body
+  music: ann^"M\"assig" C _ ann^"\"uber"@W _ D bar(|)

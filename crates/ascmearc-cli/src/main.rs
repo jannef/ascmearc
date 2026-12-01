@@ -8,6 +8,9 @@
 //! ascmearc-cli replay --verify run.json
 //! ascmearc-cli gen --level depths:3 --seed ascmearc
 //! ascmearc-cli dump --mod mods/pride_month --scenario ceaptun --layers view
+//! ascmearc-cli content > content.txt
+//! ascmearc-cli sweep --seeds 3 --branches depths,fyrdelf
+//! ascmearc-cli loot --source chest --level 12 --rolls 2000 --talents treasure_hunter
 //! ```
 
 // Linked only to pin dependency features (crates/workspace-hack, #1572); named here so the
@@ -19,9 +22,12 @@ use ascmearc_core::action::parse_actions;
 use ascmearc_core::character::CharacterSpec;
 use ascmearc_core::content::Content;
 use ascmearc_core::dump;
+use ascmearc_core::magic::loot::Finder;
 use ascmearc_core::mapgen;
+use ascmearc_core::probe;
 use ascmearc_core::replay::{Replay, ReplayError};
 use ascmearc_core::rng::parse_seed;
+use ascmearc_core::talent::TalentMods;
 use ascmearc_core::world::Fallen;
 use ascmearc_core::{Action, World};
 use clap::{Args, Parser, Subcommand, ValueEnum};
@@ -54,6 +60,50 @@ enum Command {
     Replay(ReplayArgs),
     /// Print a generated level (dev-only ground truth) without playing to it.
     Gen(GenArgs),
+    /// Print the whole loaded content (its `Debug`), to diff a refactor against `main`.
+    Content,
+    /// Generate every branch level for some seeds and print one line about each: what stands
+    /// and lies on it, and a hash of the whole level (dev-only ground truth).
+    Sweep(SweepArgs),
+    /// Roll one loot source many times and print what it found: bases, rarities, affixes, and
+    /// uniques, counted (dev-only ground truth).
+    Loot(LootArgs),
+}
+
+#[derive(Debug, Args)]
+struct SweepArgs {
+    /// Seeds 1 to N.
+    #[arg(long, default_value_t = 3)]
+    seeds: u64,
+    /// Only these branches, by id, separated by commas (`depths,fyrdelf`); every one without it.
+    #[arg(long)]
+    branches: Option<String>,
+    /// The floors of an endless branch generated (it has no last one).
+    #[arg(long, default_value_t = 6)]
+    endless_depth: u32,
+    /// The finder's talents, by id, separated by commas (`treasure_hunter,hoard_sense`): what
+    /// the levels' loot rolls for.
+    #[arg(long)]
+    talents: Option<String>,
+}
+
+#[derive(Debug, Args)]
+struct LootArgs {
+    /// The loot source, a row of `data/loot_sources.toml` (`chest`, `drop`, `floor`, ...).
+    #[arg(long, default_value = "chest")]
+    source: String,
+    /// The item level (danger) found at.
+    #[arg(long)]
+    level: u8,
+    /// How many times the source is rolled.
+    #[arg(long, default_value_t = 1000)]
+    rolls: u32,
+    /// The seed of the rolls' streams: a number, or a word that is hashed.
+    #[arg(long, value_parser = parse_seed, default_value = "1")]
+    seed: u64,
+    /// The finder's talents, by id, separated by commas (`treasure_hunter,hoard_sense`).
+    #[arg(long)]
+    talents: Option<String>,
 }
 
 /// Where a run starts and which actions it applies.
@@ -181,6 +231,12 @@ fn run(cli: Cli) -> Result<(), String> {
         Command::Dump(args) => dump_command(content, args),
         Command::Replay(args) => replay_command(content, args),
         Command::Gen(args) => gen_command(&content, &args),
+        Command::Content => {
+            println!("{content:#?}");
+            Ok(())
+        }
+        Command::Sweep(args) => sweep_command(&content, &args),
+        Command::Loot(args) => loot_command(&content, &args),
     }
 }
 
@@ -400,6 +456,74 @@ fn gen_command(content: &Content, args: &GenArgs) -> Result<(), String> {
     Ok(())
 }
 
+/// What a finder with `talents` (ids, a choice after a colon ignored) brings to their finds.
+fn finder(content: &Content, talents: Option<&str>) -> Result<Finder, String> {
+    let book = content.talents();
+    let mut effects = Vec::new();
+    for id in ascmearc_core::world::parse_talents(talents.unwrap_or("")) {
+        let id = id.split(':').next().unwrap_or_default();
+        let talent = book
+            .id(id)
+            .ok_or_else(|| format!("unknown talent `{id}`"))?;
+        effects.extend(book.get(talent).effects.iter().cloned());
+    }
+    Ok(Finder::of(&TalentMods::of(content, effects)))
+}
+
+/// One line per generated level of every branch (or `--branches`), per seed: floors 1 to its
+/// depth (an endless branch's to `--endless-depth`; a branch of Pits its first Pit's).
+fn sweep_command(content: &Content, args: &SweepArgs) -> Result<(), String> {
+    let finder = finder(content, args.talents.as_deref())?;
+    let wanted: Option<Vec<String>> = (args.branches.as_deref()).map(|list| {
+        (list.split(',').map(str::trim))
+            .filter(|id| !id.is_empty())
+            .map(str::to_string)
+            .collect()
+    });
+    if let Some(wanted) = &wanted
+        && let Some(id) = wanted.iter().find(|id| content.dungeon(id).is_none())
+    {
+        return Err(format!("unknown branch `{id}`"));
+    }
+    for dungeon in content.dungeons() {
+        if wanted.as_ref().is_some_and(|w| !w.contains(&dungeon.id)) {
+            continue;
+        }
+        let campaign = dungeon.campaign.as_deref().unwrap_or("showcase");
+        let depth = match dungeon.endless {
+            Some(_) => args.endless_depth,
+            None => dungeon.depth,
+        };
+        for floor in 1..=depth {
+            let id = match dungeon.portal {
+                Some(_) => dungeon.pit_level_id(1, floor),
+                None => dungeon.level_id(floor),
+            };
+            for seed in 1..=args.seeds {
+                match mapgen::generate_with(content, (campaign, seed), &id, None, finder) {
+                    Ok(level) => println!("seed {seed} {}", probe::level(&level)),
+                    Err(e) => println!("seed {seed} {id}: cannot generate: {e}"),
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+fn loot_command(content: &Content, args: &LootArgs) -> Result<(), String> {
+    let origin = probe::origin(&args.source)?;
+    let finder = finder(content, args.talents.as_deref())?;
+    let text = probe::loot(
+        content,
+        (origin, args.level),
+        args.rolls,
+        &finder,
+        args.seed,
+    );
+    print!("{text}");
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -485,6 +609,38 @@ mod tests {
         assert_eq!(cli.expect("parses").mods, [PathBuf::from("a"), "b".into()]);
         let err = load_content(None, &[pride.join("campaigns")]).expect_err("no mod.toml");
         assert!(err.contains("mod.toml"), "{err}");
+    }
+
+    #[test]
+    fn the_probes_run_and_refuse_unknown_names() {
+        let content = load_content(None, &[]).expect("content");
+        let sweep = SweepArgs {
+            seeds: 1,
+            branches: Some("depths".into()),
+            endless_depth: 1,
+            talents: Some("treasure_hunter".into()),
+        };
+        assert!(sweep_command(&content, &sweep).is_ok());
+        let nowhere = SweepArgs {
+            branches: Some("nowhere".into()),
+            ..sweep
+        };
+        assert!(sweep_command(&content, &nowhere).is_err());
+        let loot = LootArgs {
+            source: "drop".into(),
+            level: 5,
+            rolls: 10,
+            seed: 1,
+            talents: None,
+        };
+        assert!(loot_command(&content, &loot).is_ok());
+        let bad = LootArgs {
+            talents: Some("no_such_talent".into()),
+            ..loot
+        };
+        assert!(loot_command(&content, &bad).is_err());
+        let lucky = finder(&content, Some("treasure_hunter")).expect("a talent");
+        assert_ne!(lucky, Finder::NONE);
     }
 
     #[test]

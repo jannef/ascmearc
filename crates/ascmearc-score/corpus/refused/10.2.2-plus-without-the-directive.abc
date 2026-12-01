@@ -1,0 +1,7 @@
+%abc-2.1
+X:1
+T:t
+K:C
++trill+C|+CEG+|
+% 10.2.2: "the +...+ decoration syntax is still available using the I:decoration +
+% instruction"; without it + means nothing. 12.1.3: + for chords "is now obsolete".

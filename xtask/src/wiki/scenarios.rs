@@ -5,6 +5,9 @@ use super::util::table_text;
 use ascmearc_core::content::Content;
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[("scenarios.md", scenarios)];
+
 /// The scenarios a new run can start, as a release build's New run starts them: per campaign the
 /// wiki describes (`order::campaigns`), its name and description and its start scenario, with
 /// the moment it starts. The campaign's other scenarios (in its town, on a branch's first level)

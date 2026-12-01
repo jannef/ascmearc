@@ -42,10 +42,43 @@ done by the PR's cloud finisher in the same pass as its merge of `main`:
    reference). Never update references just to make a failing check pass: an unexplained
    difference is a bug to fix.
 
-Fallback, when no cloud finisher is used or CI disagrees with the sandbox: push the branch, run
-`gh workflow run ci.yml --ref <branch> -f update_golden=true`, download its artifact with
-`gh run download <run-id> -n golden-references -D <scratch dir>`, review the images the same way,
-and copy in the explained ones.
+Without lavapipe (macOS), or when CI disagrees with the sandbox, the references come from CI's
+update run: "References from a CI run" below.
+
+## References from a CI run
+
+`cargo xtask golden --from-ci` (`xtask/src/golden_ci.rs`) makes CI's Linux update run do step
+2 and shows its result against the branch's references; copying any of it in is a second,
+deliberate command.
+
+```sh
+cargo xtask golden --from-ci                 # the checked-out branch (pushed first)
+cargo xtask golden --from-ci --pr 1234       # that PR's head branch; --ref BRANCH names one
+cargo xtask golden --from-ci --run 98765     # a run started already: no new one
+cargo xtask golden --from-ci --run 98765 --accept spell-still courtyard-noon
+```
+
+- Without `--run` it starts the run (`gh workflow run ci.yml --ref <branch> -f
+  update_golden=true`; it warns when the checked-out `HEAD` is not what origin's branch holds,
+  since the run renders origin's) and prints its id and URL. It then waits for the run (polling
+  every 20 s, at most 90 minutes); `--no-wait` only looks, and says how to come back with `--run`
+  if it is not done. A run that failed still uploads what it made: the entries it could not
+  capture show as missing.
+- It downloads the `golden-references` artifact into `target/xtask/golden/ci/<run>/references/`
+  (once: a second command on the same run reads that copy), never into `tests/golden/`, and
+  compares every manifest entry's image with the working tree's reference by the entry's own
+  `tolerance` and `mask`, as the check does. One line per entry: `same` (no pixel over
+  tolerance); `DIFFERS` with the pixels over tolerance, their share and whether it is over the
+  entry's budget (whether the check would fail), the largest channel delta, and the rectangle
+  they lie in, its diff image written beside the download as `<name>.diff.png`; `SIZE`; `NEW`
+  (no reference yet); `MISSING` (the run made none: read its log); `NO ENTRY` (an image no
+  entry names). It ends with the `--accept` command for every entry that differs or is new, as
+  a suggestion: it copies nothing.
+- `--accept NAME...` copies the named entries' images from the run into `tests/golden/`. It
+  needs `--run` (the run whose differences were looked at), and refuses the whole list, copying
+  nothing, if a name is no entry or its image is the same within tolerance (rewriting an
+  unchanged screen only adds noise). Accept only what the change explains, after looking at the
+  run's image and the diff of each: an unexplained difference is a bug, never a reference.
 
 ## Drift
 

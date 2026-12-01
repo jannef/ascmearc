@@ -1,0 +1,99 @@
+# Music
+
+Scores for the game's own synthesiser, as text (ABC notation 2.1). The game does not read this
+directory yet: the content loader and the performance layer are the music work of #2304. The ABC
+parser (`crates/ascmearc-score`) reads each score in its tests (`docs/dev/music.md`).
+
+## The rule: public domain only, our own transcription
+
+Owner, 2026-12-01 (#2303):
+
+- Only original compositions and public-domain works.
+- A public-domain work is transcribed **by us from an old score**: a first edition or another
+  engraving from before 1929. Never a modern edition.
+- **Never** a MIDI file, a MusicXML file or anyone else's transcription, not even to check a note.
+- Every file records exactly which scan it was read from: host, link, publisher, year, plate number
+  and pages.
+  The edition is the score's `S:` field, the composer and the year of death `C:`, and who
+  transcribed it, when, and under which licence `Z:` (`docs/design/music.md` §3.3); the scan's
+  full reference is a comment in the file's header.
+
+A score here is the score as printed, at sounding pitch, one voice per printed part. The reduction
+onto synth channels (patches, swells, loop points) is a separate performance file.
+
+## `rheingold_vorspiel.abc`
+
+Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), the prelude: 136 bars in 6/8 on one E-flat
+major chord. 37 voices, 136 bars each.
+
+**Source.** B. Schott's Söhne, Mainz, undated study score ("Orchester-Partitur", 19 cm, with
+Frederick Jameson's English and Alfred Ernst's French text; catalogued as 1890, about 1900), plate
+**27001a**. Scan: Sibley Music Library, Eastman School of Music, University of Rochester,
+<https://hdl.handle.net/1802/16222>, file `39087011225515vol._201.pdf` (volume 1). The same scan is
+IMSLP #731441. Score pages 1-31 (PDF pages 9-39) hold the 136 bars; bars 132-136 are on score
+pages 30-31. From score page 8 on, each system runs across two facing landscape pages.
+
+The 1873 Schott first edition (plate 20800, IMSLP #33405) could not be fetched: IMSLP and the
+Bayerische Staatsbibliothek both turn automated downloads away. The study score is Schott's own
+later engraving of the same full score.
+
+**Status: proofread by four independent readers and a final verification.**
+
+- All 136 bars are transcribed. Ties and slurs that run past bar 136 into the first scene are
+  closed at 136.
+- Independent readers have proofread every bar of every voice against the scan (bars 1-45, 46-90,
+  91-131 and 126-136, the last two overlapping), and their corrections are in: wrong notes in the
+  cellos, violas, clarinet 1 and English horn; the tie groups of the contrabass trombone and
+  trombone 2, which follow the tuba and not trombones 1 and 3; the horns' phrase slurs, re-read arc
+  by arc for all eight horns; the woodwind and trumpet slurs; the hairpins; the printed words.
+- A final verification re-read the strings' slurs from bar 80, every horn slur from bar 45, the
+  brass ties, every hairpin and dynamic in 129-136, the corrected notes and twenty random
+  bar-and-voice picks. Its findings are in: one horn 5 slur that joins on the long note of bar 47,
+  hairpin ends moved by a semiquaver in the third flute (130), the cellos (133, 135) and the bass
+  clarinet (130, 132).
+- The strings' slurs are nested as printed, read bar by bar from enlargements of the string staves:
+  a bow slur over each group of notes (one a bar in the quavers of 49-80, two a bar of six
+  semiquavers each from 81, one over a twelve-note scale) and, over the bow slurs, the longer slur
+  wherever the print has one. That reading also corrected the long slurs, which an earlier pass had
+  written as running on in every part: the cellos have none from bar 97, the violas none from 113,
+  the violins none from 129, and several stand a bar earlier or are one bar long (cellos 89-94,
+  violas and second violins 101-112, both violins 121-126).
+- The readings still open are listed in the file's header: one trombone note head engraved off its
+  line in bar 130, the hairpins' exact ends (read to a semiquaver), one horn slur break and the
+  cellos' highest note in 134 and 136, and two dynamics that stand between two staves.
+
+**How it was read.** Page by page from renders of the scan, with a small reading aid that finds
+staff lines and filled note heads in the image and prints each head's staff position; every pitch
+was then set against the page itself. The aid reads the scan only. A checker confirms that every
+voice has 136 bars, every bar fills 6/8, slurs balance and nest no more than two deep, and no tie
+lands on a different note. In the
+last five bars the scales double each other across the winds and strings, so each reading was also
+set against the parts that play the same notes.
+
+**Conventions.**
+
+- Sounding pitch throughout; the header lists each instrument's printed transposition.
+- `K:Eb`; the prelude uses no accidentals.
+- `% bar N` at the end of every line of four bars.
+- The score has no metronome mark, only "Ruhig heitere Bewegung"; the `Q:` value is ours.
+- The file holds only what affects the performance, in notation our player can read: no free
+  text in the music. The printed words become notation: "immer p" (sempre p) is the `!p!`
+  decoration on its note; "1. allein." and "3. allein." (trombones, 47), "(zusammen)" (oboes 1-2,
+  98) and "d. 2. Pos. mit der CBP." (113) need nothing, since those parts are their own voices
+  already, playing what the words say (the generator checks the doublings note for note). The
+  print has no divisi, solo or tutti in these bars. Staff names that only name the instrument are
+  the voice names.
+- Expressive words ABC has no decoration for live in the performance layer: the header lists them
+  as performance notes (bar, voices, word) for the performance file to map. The one in this score
+  is "sehr zart" (very tender) in the trumpets and bass trumpet at 113.
+- Left out on purpose: the stage directions (bars 1, 126 and 131), the note on the second basses'
+  tuning and the player counts ("12 Violoncelle.", "16 erste." and the like). The score exists to
+  be played by our synthesiser, and text that cannot change the performance does not belong in it.
+  The only text left is the tempo label in `Q:`; the file is plain ASCII.
+- Slurs nest (ABC 2.1, section 4.11): `((abc def)|(abc def))` is two bow slurs under one long slur.
+- Bar 136 ends in a semiquaver triplet in four voices (`(3c'/d'/e'/`), the file's only tuplet.
+- Hairpins (all crescendo, from bar 129 on): `!<(!` before the first note under the wedge, `!<)!`
+  after the last (ABC 2.1, section 4.14). A wedge under one held note starts on the note and ends
+  after it.
+- Where one slur ends on the note that starts the next, the note is written `(x)` (ABC 2.1,
+  section 4.11): four places, named in the header.

@@ -9,6 +9,13 @@ use ascmearc_core::mana;
 use ascmearc_core::time::Duration;
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("mana.md", races_and_classes),
+    ("mana-regeneration.md", regeneration),
+    ("mana-paces.md", paces),
+];
+
 /// What each race and each class adds to the mana, sorted by mana, most first, then by name.
 pub(super) fn races_and_classes(content: &Content) -> String {
     let mut races: Vec<(&str, i32)> = (content.races().list.iter())

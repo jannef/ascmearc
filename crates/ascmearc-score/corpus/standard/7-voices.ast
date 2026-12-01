@@ -1,0 +1,12 @@
+tune
+  X: 1
+  T: "Zocharti Loch"
+  M: common
+  V: id=T1 clef(Treble octave=-1) name("Tenore I") subname("T.I")
+  V: id=B1 middle(d) clef(Bass) name("Basso I") subname("B.I") transpose(-24)
+  K: G Minor
+body
+  music: [V: id=T1] _ slur( B*2 c*2 _ d*2 g*2 slur) _ bar(|) _ f*6 e*2 _ bar(|)
+  music: [V: id=B1] _ rest*8 _ bar(|) _ rest*2 f*2 _ g*2 a*2 _ bar(|)
+  V: id=T1
+  music: d*4 _ c*2 rest*2 _ bar(|)

@@ -1,0 +1,19 @@
+%abc-2.1
+
+X:1
+T:First
+K:C
+C
+
+M:6/8
+L:1/8
+
+X:2
+T:Second
+K:C
+D
+% 10: "Deprecated syntax must be supported by conforming abc software under strict
+% interpretation ... should issue a warning".
+% 
+% 10.5.2: "defaults could be set throughout an abc file, using information fields, which
+% applied to all subsequent tune ... deprecated in abc 2.0 and is deprecated in abc 2.1."

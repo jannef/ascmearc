@@ -9,6 +9,16 @@ use ascmearc_core::time::{DAYS_PER_MONTH, MONTHS_PER_YEAR};
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("horoscope-animals.md", animals),
+    ("horoscope-elements.md", elements),
+    ("horoscope-flavour.md", flavour),
+    ("horoscope-seasons.md", seasons),
+    ("horoscope-lucky.md", lucky),
+    ("horoscope-talents.md", talents),
+];
+
 /// Where a gift of the stars is defined on the horoscope page (#1554): the first of the
 /// animals' gifts, the elements', the picks, and the lucky days' that holds it. Its name is
 /// anchored there; the others link to it.

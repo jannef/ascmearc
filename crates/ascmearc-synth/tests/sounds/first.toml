@@ -1,0 +1,58 @@
+# The design's first two sounds (docs/design/audio.md §3.3 and §9.2), as it wrote them:
+# starting numbers, not yet tuned by ear. They are here as the synthesiser's own test data
+# (tests/form.rs reads them, and holds their renderings); the game's sounds will live in
+# assets/data/sounds/.
+
+[[sound]]
+id = "beep"
+category = "interface"
+spatial = false
+priority = 8
+instances = 1
+cooldown = 0.12
+
+[[sound.layer]]
+wave = "square"
+freq = 880
+pit = true          # divisor 1356: 879.9 Hz
+attack = 0.002
+hold = 0.07
+decay = 0.03
+curve = "linear"
+lowpass = 6000
+
+[[sound]]
+id = "lightning_crack"
+category = "magic"
+priority = 8
+instances = 2
+duck = 4
+variations = 3
+jitter = { pitch = 2, time = 0.1 }
+
+[[sound.layer]]                 # the crack
+wave = "white"
+attack = 0.0006
+decay = 0.06
+highpass = 2000
+
+[[sound.layer]]                 # the arc, as the speaker says it
+wave = "square"
+freq = { from = 2400, to = 300 }
+pit = true
+repeat = 25
+attack = 0.001
+hold = 0.05
+decay = 0.16
+level = -5
+lowpass = 7000
+
+[[sound.layer]]                 # the crackle
+wave = "lfsr_short"
+freq = { from = 6000, to = 1500 }
+at = 0.02
+decay = 0.22
+tremolo = { depth = 0.8, rate = 31 }
+level = -9
+highpass = 800
+crush_bits = 4

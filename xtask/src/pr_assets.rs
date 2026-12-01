@@ -13,7 +13,7 @@ use std::process::{Command, Stdio};
 use std::time::Duration;
 
 /// The repository the branches go to; the raw URLs name it.
-const REPO: &str = "jannef/ascmearc";
+pub(crate) const REPO: &str = "jannef/ascmearc";
 
 /// The prefix of every assets branch.
 const PREFIX: &str = "pr-assets/";
@@ -166,8 +166,8 @@ fn markdown(assets: &str, files: &[String], pairs: &[(String, String)]) -> Strin
     out.join("\n") + "\n"
 }
 
-/// Standard base64 with padding, for the blobs' contents.
-fn base64(bytes: &[u8]) -> String {
+/// Standard base64 with padding, for the blobs' contents (and the sound board's, `sfx/board.rs`).
+pub(crate) fn base64(bytes: &[u8]) -> String {
     const ABC: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
     for chunk in bytes.chunks(3) {

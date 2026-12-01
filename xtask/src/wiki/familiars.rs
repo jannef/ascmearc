@@ -7,6 +7,13 @@ use super::util::{Term, at_normal_pace, link};
 use ascmearc_core::content::{ActionKind, BASE_TURN, Content, CreatureId, price};
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("familiar-starts.md", starts),
+    ("familiar-growth.md", growth),
+    ("familiar-rules.md", rules),
+];
+
 /// Every race's starting beasts, then the rares with the odds.
 pub(super) fn starts(content: &Content) -> String {
     let Some(rules) = content.familiars() else {

@@ -7,6 +7,14 @@ use super::util::{Term, capital, link};
 use ascmearc_core::content::{Content, SpellData, SpellPurpose};
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("ally-rules.md", rules),
+    ("summon-spells.md", summon_spells),
+    ("rise-spells.md", rise_spells),
+    ("charm-spells.md", charm_spells),
+];
+
 /// The ally rules, one a row.
 pub(super) fn rules(content: &Content) -> String {
     let Some(r) = content.allies() else {

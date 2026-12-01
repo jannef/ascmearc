@@ -1,0 +1,12 @@
+%abc-2.1
+% 5.1: the table of alignment symbols and its examples: "syll-a-ble is aligned with three
+% notes; syll-a--ble is aligned with four notes; syll-a -ble (equivalent to the previous
+% line); time__ is aligned with three notes; of~the~day is treated as one syllable"; "*" one
+% note is skipped; "|" advances to the next bar; "\-" appears as hyphen.
+X:1
+T:Lyrics
+K:C
+C D E F|
+w: doh re mi fa
+w: syll-a-ble syll-a--ble syll-a -ble time__ of~the~day * | 1\-~Si
+w:

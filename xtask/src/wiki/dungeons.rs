@@ -7,6 +7,20 @@ use ascmearc_core::content::{Content, Count, DangerRule, Spawning, Stance, TrapI
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("dungeons.md", dungeons),
+    ("dungeon-floors.md", dungeon_floors),
+    ("dungeon-towers.md", towers),
+    ("dungeon-endless.md", endless_branches),
+    ("layer-bosses.md", layer_bosses),
+    ("danger-weights.md", danger_weights),
+    ("creature-rarities.md", creature_rarities),
+    ("neutral-weight.md", neutral_weight),
+    ("draw-odds.md", draw_odds),
+    ("dread-draws.md", dread_draws),
+];
+
 /// A danger rule in words: `4`, `2 + 1 a floor down`, with a player-scaled part.
 fn rule_text(rule: DangerRule, branch: bool) -> String {
     let mut text = rule.base.to_string();

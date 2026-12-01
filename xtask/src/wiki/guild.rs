@@ -5,6 +5,12 @@ use super::util::capital;
 use ascmearc_core::content::{Content, Pick, RankBy, Rolled};
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("guild-ranks.md", guild_ranks),
+    ("guild-draws.md", guild_draws),
+];
+
 /// Every guild's ranks, lowest first: the title, the metal it is named by and its value (in
 /// percent of steel, the order of the ranks), and what reaches it.
 pub(super) fn guild_ranks(content: &Content) -> String {

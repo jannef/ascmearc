@@ -1,0 +1,8 @@
+%abc-2.1
+% 9.1: "m: ~G3 = G{A}G{F}G ... Every occurence of ~G3 in the tune is replaced by G{A}G{F}G
+% ... Only ~G3 notes are affected, ~G2, ~g3, ~F3 etc. are ignored."
+X:1
+T:Static macro
+m: ~G3 = G{A}G{F}G
+K:C
+~G3 ~G2|

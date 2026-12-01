@@ -4,23 +4,173 @@
 //! on the device's rate. The ranges are in [`crate::check`]: a number outside its range fails
 //! [`crate::validate`], nothing is clamped.
 //!
-//! This is the oscillator's and the envelope's half of a layer (the design's PR 1). The filter,
-//! the rough stage, and a sound's own fields (its id, category, variations) join it later.
+//! With the crate's `serde` feature a [`Sound`] reads from the files' form (`form.rs`).
 
-/// A sound: its layers, added together.
+/// A sound: how it behaves in the mix, and its layers, added together.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Sound {
+    /// Its name in rules and reports. With a slot's number it gives the slot's seed, unless
+    /// `seed` names another.
+    pub id: String,
+    /// Its bus, and through it the volume row that governs it.
+    pub category: Category,
+    /// Who gives way when voices or a turn's room run out.
+    pub priority: u32,
+    /// The most of it sounding at once.
+    pub instances: u32,
+    /// The least time between two starts of it, in seconds.
+    pub cooldown: f64,
+    /// Whether its place pans and quietens it.
+    pub spatial: bool,
+    /// A trim after the loudness is made equal, in decibels: judgement, by ear.
+    pub gain: f64,
+    /// How far the other categories are turned down while it starts, in decibels.
+    pub duck: f64,
+    /// How many different renderings of it are kept: its slots.
+    pub variations: u32,
+    /// How the slots differ.
+    pub jitter: Option<Jitter>,
+    /// What is heard, added together.
     pub layers: Vec<Layer>,
+    /// The name its slots' seeds are hashed from, in place of `id`: a sound renamed, or tuned
+    /// from a prototype, keeps the noise the owner picked (§3.4). `None`: the `id`.
+    pub seed: Option<String>,
+    /// The sum repeats, each repeat duller (§4.9).
+    pub echo: Option<Echo>,
+    /// The sum, and its echo, in a small room (§4.9).
+    pub reverb: Option<Reverb>,
+    /// A feed for the subwoofer, in decibels against the sound: its low end, below the mix's
+    /// crossover, as a plane of its own (§4.9). The sound's own channels keep their lows.
+    pub lfe: Option<f64>,
+}
+
+/// The sound repeats `delay` seconds later at the share `mix`, and each repeat after that is
+/// `feedback` of the one before, through a one-pole low-pass at `lowpass` Hz (§4.9).
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
+pub struct Echo {
+    /// Seconds to the first repeat, and between two repeats.
+    pub delay: f64,
+    /// Each repeat after the first, as a share of the one before.
+    pub feedback: f64,
+    /// The first repeat's share of the sound.
+    pub mix: f64,
+    /// Hz: the corner of the one-pole low-pass each repeat goes through.
+    pub lowpass: f64,
+    /// How far the repeats are thrown to the sides, −1 to 1: the odd ones to one side and the
+    /// even ones to the other (a ping-pong). Above 0 the first repeat goes left, below 0 right.
+    /// Not 0: the sound is stereo.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub spread: f64,
+}
+
+/// A small room (§4.9): its answer is 60 dB down after `decay` seconds, loses what is above
+/// `damp` Hz faster, and carries the share `mix` of a click's energy. `size` scales the room's
+/// delays (1: combs of 25 to 37 ms).
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
+pub struct Reverb {
+    /// The room's delays, times a small room's.
+    pub size: f64,
+    /// Seconds to fall 60 dB.
+    pub decay: f64,
+    /// Hz: what is above it dies faster.
+    pub damp: f64,
+    /// The share of a click's energy the room's answer carries.
+    pub mix: f64,
+    /// 0: one room, the same in both ears. Above 0: a second room of other lengths for the
+    /// right ear, each ear hearing this much more of its own room than of the other's (1: each
+    /// its own). Not 0: the sound is stereo.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub width: f64,
 }
 
 impl Sound {
-    /// The sound's length in seconds: its longest layer's end.
+    /// A sound of these layers with every other field at its default.
+    pub fn new(id: &str, category: Category, layers: Vec<Layer>) -> Sound {
+        Sound {
+            id: id.to_owned(),
+            category,
+            priority: 5,
+            instances: 2,
+            cooldown: 0.05,
+            spatial: true,
+            gain: 0.0,
+            duck: 0.0,
+            variations: 1,
+            jitter: None,
+            layers,
+            seed: None,
+            echo: None,
+            reverb: None,
+            lfe: None,
+        }
+    }
+
+    /// The sound's length in seconds, as written: its longest layer's end, and the tails of
+    /// its echo and its room. (A slot's rendering is longer or shorter by its draw of
+    /// `jitter.time`, and one with an echo or a room is trimmed once it is made equal: §4.9.)
     pub fn length(&self) -> f64 {
-        self.layers.iter().map(Layer::end).fold(0.0, f64::max)
+        self.layers.iter().map(Layer::end).fold(0.0, f64::max) + self.tail()
+    }
+
+    /// Whether the sound renders two channels: a layer is panned, the echo is spread, or the
+    /// room is wide (§4.9). Every other sound renders one, bit for bit as before stereo.
+    pub fn stereo(&self) -> bool {
+        self.layers.iter().any(|layer| layer.pan != 0.0)
+            || self.echo.is_some_and(|echo| echo.spread != 0.0)
+            || self.reverb.is_some_and(|reverb| reverb.width != 0.0)
+    }
+
+    /// Whether the sound has an echo or a room: its rendering's silent end is cut (§4.9).
+    pub fn spaced(&self) -> bool {
+        self.echo.is_some() || self.reverb.is_some()
+    }
+
+    /// Seconds the echo and the room ring on after the layers end, each to 60 dB down.
+    pub fn tail(&self) -> f64 {
+        self.echo.as_ref().map_or(0.0, crate::space::echo_tail)
+            + self.reverb.map_or(0.0, |reverb| reverb.decay)
+    }
+
+    /// The name the slots' seeds are hashed from: `seed`, or else the `id`.
+    pub fn seed_name(&self) -> &str {
+        self.seed.as_deref().unwrap_or(&self.id)
     }
 }
 
-/// One oscillator shaped by one envelope.
+/// A sound's bus in the mix.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
+pub enum Category {
+    Interface,
+    World,
+    Combat,
+    Magic,
+    Alerts,
+}
+
+/// How a sound's slots differ (§3.4). Slot 0 is the sound as written; every other slot draws
+/// one number for each of `pitch`, `time`, and `filter` from its seed.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Jitter {
+    /// Semitones: every layer's `freq`, together, up or down by up to this.
+    pub pitch: f64,
+    /// A share: every time of the sound (`at`, the envelopes, every `over`, the jumps' `at`,
+    /// the vibrato's `after`), together, longer or shorter by up to this.
+    pub time: f64,
+    /// Semitones: every `lowpass` and `highpass`, together.
+    pub filter: f64,
+    /// Decibels: each play is up to this much quieter. Applied in the mix, so it costs no slot
+    /// and the renderer does not read it.
+    pub gain: f64,
+}
+
+/// One oscillator, shaped by one envelope, through one filter pair, then made rough on purpose
+/// if asked: in that order (§3.2).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Layer {
     /// The waveform.
@@ -51,8 +201,24 @@ pub struct Layer {
     pub curve: Curve,
     /// The gain dips.
     pub tremolo: Option<Tremolo>,
-    /// The layer against the sound's other layers, in decibels.
+    /// The layer against the sound's other layers, in decibels: applied where the layers are
+    /// added, after the layer's own filter and rough stage.
     pub level: f64,
+    /// Lets through what is below it, in Hz: two poles, 12 dB an octave.
+    pub lowpass: Option<Move>,
+    /// The low-pass's peak at its corner, as a Q. `None` is `1 / sqrt(2)`, which has none.
+    pub resonance: Option<f64>,
+    /// Lets through what is above it, in Hz: two poles, 12 dB an octave, no peak.
+    pub highpass: Option<Move>,
+    /// The layer is sampled this many times a second and held between.
+    pub crush_rate: Option<Move>,
+    /// The layer is rounded to this many bits.
+    pub crush_bits: Option<u32>,
+    /// Pushed this hard, in decibels, into a soft curve.
+    pub drive: Option<f64>,
+    /// Where the layer sits in the sound's two ears, −1 left to 1 right, at constant power
+    /// (§4.9). Not 0: the sound is stereo.
+    pub pan: f64,
 }
 
 impl Layer {
@@ -73,6 +239,13 @@ impl Layer {
             curve: Curve::Exp,
             tremolo: None,
             level: 0.0,
+            lowpass: None,
+            resonance: None,
+            highpass: None,
+            crush_rate: None,
+            crush_bits: None,
+            drive: None,
+            pan: 0.0,
         }
     }
 
@@ -193,6 +366,8 @@ pub struct Tremolo {
 
 /// The shape of an envelope's fall.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
 pub enum Curve {
     /// Drops fast and trails off: 60 dB down, then exactly zero at the end.
     Exp,
@@ -206,20 +381,24 @@ pub enum Curve {
 pub struct Limits {
     /// Layers of one sound.
     pub layers: usize,
-    /// Seconds of one sound.
+    /// Seconds of one sound, in its longest slot.
     pub length: f64,
+    /// Slots of one sound.
+    pub variations: u32,
 }
 
 impl Limits {
     /// The design's numbers (§3.5).
     pub const DEFAULT: Limits = Limits {
-        layers: 4,
-        length: 4.0,
+        layers: 5,
+        length: 8.0,
+        variations: 8,
     };
     /// The most the code renders, whatever the data says: a voice's state is this many layers,
     /// so it never allocates.
     pub const CEILING: Limits = Limits {
         layers: 8,
         length: 10.0,
+        variations: 16,
     };
 }

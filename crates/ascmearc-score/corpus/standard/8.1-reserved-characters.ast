@@ -1,0 +1,6 @@
+tune
+  X: 1
+  T: "Reserved characters"
+  K: C
+body
+  music: reserved(@) a _ dec(pp) _ reserved(#) b c*2/3 reserved(*) _ [K: C sharp] _ d e reserved(?) f _ ann@"this $2was difficult to parse?" _ y _ bar(|) reserved(*) reserved(*)

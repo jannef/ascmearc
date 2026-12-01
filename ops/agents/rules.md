@@ -65,8 +65,10 @@ PR merges only after that approval. A design that needs approval first is a draf
   same PR.
 - **Never open a game window on the owner's desktop**: it steals their focus. `cargo dev` (or the
   game binary) runs only with `--capture`, which renders offscreen and exits; `cargo xtask clip`
-  and `cargo xtask golden` capture the same way. A check that needs a real window (closing it,
-  Ctrl+C, the app menu) goes in the PR as "owner to verify". Only the owner's explicit permission,
+  and `cargo xtask golden` capture the same way. CI's window smoke test (`cargo xtask
+  window-smoke`, Linux only, on an Xvfb of its own) covers a window's keys, a resize, the close
+  button, and SIGTERM; any other check that needs a real window (macOS's app menu and Dock, a
+  real GPU) goes in the PR as "owner to verify". Only the owner's explicit permission,
   given for that occasion, lifts this.
 - **The FX team** (eye-candy effects, #2258) uses the engine and never changes it: an FX agent
   edits the client (`crates/ascmearc/`, its render and UI code, data), never
@@ -97,7 +99,9 @@ CI compares every entry in `tests/golden/manifest/*.toml` with `tests/golden/<na
 
 ### Golden references from a CI run
 
-For an agent without lavapipe (macOS). Trigger the run once on the pushed branch (`gh workflow
+For an agent without lavapipe (macOS). `cargo xtask golden --from-ci` does the steps below but
+the looking and the choosing (`--no-wait` to start the run and stop; `--run RUN` to compare it
+later; `--accept NAME...` to copy in; `docs/dev/golden.md` "References from a CI run"). Trigger the run once on the pushed branch (`gh workflow
 run ci.yml --ref <BRANCH> -f update_golden=true`) unless GOLDEN_RUN gives one; don't wait on it:
 report its run id and stop if it isn't done. Then `gh run download <RUN> -n golden-references -D
 <scratch>/<SLUG>-golden` (never straight into `tests/golden`), and compare each image with the
@@ -149,7 +153,9 @@ GIF frame you post**: a successful command verifies nothing visual.
 2. Merge main only if NOTES says so: `git fetch origin && git merge origin/main`, once. Follow
    `docs/dev/merging.md`: keep both sides of registry insertions; take main's side of generated
    files and PNGs and regenerate them; resolve insta snapshot conflicts by regenerating and
-   reading the diff.
+   reading the diff. When the merge changes something the PR body states (numbers, timings, a
+   file list, what was verified), edit the body itself (`gh pr edit PR --body-file ...`), not
+   only a comment: reviewers check the body's claims, and the squash commit is made from it.
 3. **Push as soon as the merge conflicts are potentially fixed**: after resolving them and a
    quick compile (`cargo check --workspace --all-targets`, or only what the conflict touched),
    commit and push at once. Do not run clippy, tests, replays, or goldens before that push, and do
@@ -272,6 +278,10 @@ One PR at a time (`docs/dev/merging.md` "The integrator's merge"):
 - Commit messages end with the `Co-Authored-By:` line for the model you run on (the spawn
   message may override).
 - If a command or tool call is denied, or a host is unreachable, don't work around it; report it.
+- A test that fails once and passes on a rerun is filed as an issue (`gh issue create`, titled
+  `Flaky test: <name>`) with the failure's output and its seed or input, and named in the report;
+  never only called "flaky". A proptest failure is never flaky: commit its regression file (the
+  `proptest-regressions/` entry) and fix or file the bug it found.
 - Report briefly: decisions you made that the input left open, anything you were unsure of or
   could not verify. Then stop.
 

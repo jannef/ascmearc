@@ -1,0 +1,9 @@
+%abc-2.1
+% 4.8: "If an 'end of repeated section' is found without a previous 'start of repeated
+% section', playback programs should restart the music from the beginning of the tune, or
+% from the latest double bar line or end of repeated section." 4.9: "in many abc files the |:
+% may not be present."
+X:1
+T:A repeat with no start
+K:C
+CDEF:|GABc:|

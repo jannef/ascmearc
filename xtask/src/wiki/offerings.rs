@@ -7,6 +7,13 @@ use ascmearc_core::content::{Content, Offerings, OutcomeTier};
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("offences.md", offences),
+    ("offerings.md", offerings),
+    ("offerings-rates.md", offerings_rates),
+];
+
 /// What each god takes, its side's rows and its own merged, a row per share of the worth: the
 /// things named by their class (or object), lower-case.
 pub(super) fn offerings(content: &Content) -> String {

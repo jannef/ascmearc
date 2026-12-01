@@ -8,6 +8,9 @@ use ascmearc_core::stats::Stat;
 use ascmearc_core::text::and_list;
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[("mimic-bands.md", mimic_bands)];
+
 /// The bands: each band's levels, the chest it passes for, and its first member's numbers (every
 /// level between has its own type on the same formulas); then what every mimic is.
 pub(super) fn mimic_bands(content: &Content) -> String {

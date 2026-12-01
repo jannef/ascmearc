@@ -5,6 +5,10 @@ use super::util::{Term, capital, damage_link, link};
 use ascmearc_core::content::{Burn, Content, TerrainId};
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] =
+    &[("fire-burnable.md", burnable), ("fire-harm.md", harm)];
+
 /// The terrain that burns, fastest spread first; terrain that burns alike shares a row.
 pub(super) fn burnable(content: &Content) -> String {
     let mut rows: Vec<(Burn, Vec<String>)> = Vec::new();

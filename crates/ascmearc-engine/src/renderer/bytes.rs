@@ -6,8 +6,8 @@
 //! has no `unsafe` but the Dock icon's one AppKit call (`host/dock.rs`), so nothing is cast.
 
 use crate::frontend::{
-    ConsoleParams, EmitterRow, FreeGlyphParams, GlowParams, GlowVertex, GlyphVertex, GridAnim,
-    GridAnims, KindRow, ParticleDraw, ParticleParams, Tint,
+    ConsoleParams, EmitterRow, Falloff, FreeGlyphParams, GlowParams, GlowVertex, GlyphVertex,
+    GridAnim, GridAnims, KindRow, ParticleDraw, ParticleParams, Tint,
 };
 
 /// Bytes laid out by WGSL's rules: a scalar is aligned to 4 bytes, a vector of two to 8, of
@@ -168,12 +168,23 @@ pub(super) fn glow(p: &GlowParams, top: u32) -> Packed {
         .end(8)
 }
 
-/// `TintParams` in `tint.wgsl`.
+/// `TintParams` in `tint.wgsl`. A flat tint's factor is `ends` [1, 1], exactly 1 anywhere.
 pub(super) fn tint(t: &Tint) -> Packed {
+    let flat = Falloff {
+        center: [0.0; 2],
+        radius: [1.0; 2],
+        inner: 0.0,
+        ends: [1.0; 2],
+    };
+    let f = t.falloff.unwrap_or(flat);
     Block::default()
         .vec2("clip_min", t.clip.min)
         .vec2("clip_max", t.clip.max)
         .vec4("color", t.color)
+        .vec2("center", f.center)
+        .vec2("radius", f.radius)
+        .vec2("ends", f.ends)
+        .f32("inner", f.inner)
         .end(16)
 }
 

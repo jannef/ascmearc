@@ -13,6 +13,21 @@ use ascmearc_core::object::{Stack, format_weight};
 use ascmearc_core::variant;
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("materials.md", materials),
+    ("material-arms.md", material_arms),
+    ("material-wear.md", material_wear),
+    ("material-work.md", material_work),
+    ("material-finds.md", material_finds),
+    ("material-odds.md", material_odds),
+    ("material-tribes.md", material_tribes),
+    ("construction.md", construction),
+    ("variants.md", variants),
+    ("fighting-metals.md", fighting_metals),
+    ("pieces.md", pieces),
+];
+
 /// Every material, by group (metals first, then by group name, then those of no group) and
 /// then by name.
 fn by_group(content: &Content) -> Vec<(MaterialId, &MaterialDef)> {
