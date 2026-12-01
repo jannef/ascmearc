@@ -123,14 +123,6 @@ xtask`; a tuning change that moves one fails there: fix the box (`docs/dev/wiki.
 page, and generate a table in `xtask/src/wiki/` if the fact lives in data. Run `cargo xtask wiki`
 after changing content.
 
-## The engine
-
-The game draws with `ascmearc-engine` (winit + wgpu, plain WGSL shaders), a 2D cell and glyph
-renderer and nothing more: `docs/dev/client.md` is its home (the seam, the renderer, the host,
-the web host). wgpu and winit are pinned to exact versions in its `Cargo.toml`; an upgrade is a
-deliberate task, checked with `cargo xtask golden`. Check their APIs in the pinned sources
-(https://docs.rs/wgpu/30.0.1/wgpu/, https://docs.rs/winit/0.30.13/winit/), not from memory.
-
 ## Verification
 
 A successful compile does not verify anything visual. Before opening a PR:
