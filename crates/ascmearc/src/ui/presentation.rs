@@ -15,6 +15,7 @@ use super::dying::{self, Dying};
 use super::effects::{self, Bursts};
 use super::missiles::{self, Missiles};
 use super::motion::{self, Motion};
+use super::slow_eyes::{self, SlowEyes};
 use super::sounds::{self, SoundMarkers};
 use super::spells::{self, Spells};
 use super::{
@@ -91,6 +92,8 @@ pub(crate) struct MapPresentation {
     shadows: Tracked<Shadows>,
     transients: Transients,
     spell_lights: SpellLights,
+    /// The eyes getting used to a sharp change of light.
+    eyes: SlowEyes,
     /// The free glyphs and the glows of this frame, pushed anew each frame.
     pub free: FreeGlyphs,
     pub glows: Glows,
@@ -124,6 +127,7 @@ struct Memory {
     missiles: Seen,
     spells: [Seen; 2],
     sounds: Seen,
+    eyes: Seen,
     /// What the map grid was last drawn for, and the run and the overlays then.
     drawn: Option<MapKey>,
     map: [Seen; 2],
@@ -189,6 +193,7 @@ impl MapPresentation {
         self.grid.clip = Rect::default();
         self.motion = Motion::default();
         self.dying = Dying::default();
+        self.eyes = SlowEyes::default();
     }
 
     /// Shows the title scene (`title_scene.rs`) on the map's layers: the frame of a client
@@ -249,6 +254,7 @@ impl MapPresentation {
         missiles::track(game, visual, effects, &mut self.missiles, &mut m.missiles);
         spells::track(game, visual, effects, &mut self.spells, &mut m.spells);
         sounds::track(game, visual, &mut self.sounds, &mut m.sounds);
+        slow_eyes::track(game, visual, effects, &mut self.eyes, &mut m.eyes);
 
         super::draw_map_layer(
             game,
@@ -282,6 +288,7 @@ impl MapPresentation {
             LightInputs {
                 transients: &self.transients,
                 spells: &self.spell_lights,
+                eyes: self.eyes.factor(),
                 ease: effects.motion.then_some(visual),
             },
             &mut self.light,
@@ -394,14 +401,15 @@ impl MapPresentation {
         particle_mask::update(marks, mask, layer);
     }
 
-    /// How much the spell effects darken everything else on the map, 0 for not at all
-    /// (`ConsoleParams::dim`); all of it under the title scene.
+    /// How much the spell effects and slow eyes darken everything else on the map, 0 for not at
+    /// all (`ConsoleParams::dim`); all of it under the title scene. Eyes getting used to the light
+    /// never lift it (a dark cell never looks lit).
     pub(crate) fn dim(&self) -> f32 {
         // The title scene's light is its wash, to the last of it: it has no readability floor.
         if self.memory.owner == Some(Layers::Title) {
             return 1.0;
         }
-        1.0 - self.spell_lights.keep()
+        1.0 - self.spell_lights.keep() * self.eyes.factor().min(1.0)
     }
 
     /// The visual light for the frame (`Frame::light`), when it changed or the host asked

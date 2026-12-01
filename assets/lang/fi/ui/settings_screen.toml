@@ -90,8 +90,8 @@ of = "562603"
 text = "Ruudun häivytys"
 
 [effect_screen_fades_help]
-of = "6fd68d"
-text = "Kerrosten häivytys, välähdykset, loitsujen tummennus."
+of = "9b23c7"
+text = "Kerrosten häivytys, välähdykset, loitsujen tummennus, silmien tottuminen."
 
 [effect_screen_shake]
 of = "52bba9"
