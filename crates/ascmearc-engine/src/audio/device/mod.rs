@@ -17,6 +17,8 @@
 //!   configuration opens the device.
 
 pub mod positions;
+#[cfg(test)]
+mod positions_tests;
 
 use super::callback::Callback;
 use super::mix::RATES;

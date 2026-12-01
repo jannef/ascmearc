@@ -79,10 +79,9 @@ impl Callback {
         self.give();
     }
 
+    /// The buffers first, then the commands, so that a play whose buffer came in the same
+    /// block finds it.
     fn take(&mut self) {
-        while let Ok(command) = self.commands.pop() {
-            self.mixer.command(command);
-        }
         // Only while the mixer has room to keep one it would refuse: then it never gives one
         // back, and nothing need be held here.
         while self.mixer.can_supply() {
@@ -93,6 +92,9 @@ impl Callback {
                 // Cannot happen by `can_supply`; the reference goes, which frees nothing.
                 drop(back);
             }
+        }
+        while let Ok(command) = self.commands.pop() {
+            self.mixer.command(command);
         }
     }
 

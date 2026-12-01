@@ -303,7 +303,7 @@ impl<S: System> Setup<S> {
             ToSetup::Sounds(set) => self.load(set),
             ToSetup::Error(generation) => {
                 if self.device.as_ref().map(|device| device.generation) == Some(generation) {
-                    self.log("the audio device reported an error; opening it again".into());
+                    self.report("the audio device reported an error; opening it again".into());
                     self.close();
                     self.open();
                 }
@@ -320,7 +320,7 @@ impl<S: System> Setup<S> {
         let count = match self.maker.load(&set.bytes) {
             Ok(count) => count.min(TABLE as u32),
             Err(error) => {
-                self.log(format!("the sound set was refused: {error}"));
+                self.report(format!("the sound set was refused: {error}"));
                 0
             }
         };
@@ -518,7 +518,7 @@ impl<S: System> Setup<S> {
     /// No device, or none that can be opened: logged once until one opens.
     fn silence(&mut self, line: String) {
         if self.silent.as_ref() != Some(&line) {
-            self.log(format!("no sound: {line}"));
+            self.report(format!("no sound: {line}"));
             self.silent = Some(line);
         }
     }
@@ -615,7 +615,7 @@ impl<S: System> Setup<S> {
         match self.maker.step() {
             Step::More => {}
             Step::Failed(error) => {
-                self.log(format!("buffer {} was not made: {error}", work.number));
+                self.report(format!("buffer {} was not made: {error}", work.number));
                 self.slots[work.number as usize].absent = true;
                 self.work = None;
             }
@@ -699,7 +699,7 @@ impl<S: System> Setup<S> {
         let _ = self.news.send(news);
     }
 
-    fn log(&self, line: String) {
+    fn report(&self, line: String) {
         self.news(News::Log(line));
     }
 }
