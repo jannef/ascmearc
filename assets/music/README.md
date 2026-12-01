@@ -1,7 +1,8 @@
 # Music
 
-Scores for the game's own synthesiser, as text (ABC notation 2.1). Nothing reads this directory yet:
-the content loader, the ABC parser and the performance layer are the music work of #2304.
+Scores for the game's own synthesiser, as text (ABC notation 2.1). The game does not read this
+directory yet: the content loader and the performance layer are the music work of #2304. The ABC
+parser (`crates/ascmearc-score`) reads each score in its tests (`docs/dev/music.md`).
 
 ## The rule: public domain only, our own transcription
 
@@ -13,6 +14,9 @@ Owner, 2026-12-01 (#2303):
 - **Never** a MIDI file, a MusicXML file or anyone else's transcription, not even to check a note.
 - Every file records exactly which scan it was read from: host, link, publisher, year, plate number
   and pages.
+  The edition is the score's `S:` field, the composer and the year of death `C:`, and who
+  transcribed it, when, and under which licence `Z:` (`docs/design/music.md` §3.3); the scan's
+  full reference is a comment in the file's header.
 
 A score here is the score as printed, at sounding pitch, one voice per printed part. The reduction
 onto synth channels (patches, swells, loop points) is a separate performance file.

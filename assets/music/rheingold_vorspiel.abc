@@ -2,10 +2,11 @@
 % Das Rheingold (WWV 86A), Vorspiel: the full score in sounding pitch, one voice per printed part.
 % This is the score, not a performance: the reduction onto synth channels lives elsewhere (#2304).
 %
-% SOURCE (public domain; transcribed by hand from the scan, no MIDI, MusicXML or modern edition consulted):
+% SOURCE: the S: field below (the edition) and Z: (the transcription); the scan's full reference:
 %   Richard Wagner, "Das Rheingold", Orchester-Partitur (study score, 19 cm), with Frederick Jameson's
 %   English and Alfred Ernst's French text. Mainz: B. Schott's Soehne, n.d. (catalogued as 1890;
-%   about 1900). Plate 27001a.
+%   about 1900). Plate 27001a. Transcribed by hand from the scan; no MIDI, MusicXML or modern
+%   edition consulted.
 %   Scan: Sibley Music Library, Eastman School of Music, University of Rochester,
 %   https://hdl.handle.net/1802/16222 , file "39087011225515vol._201.pdf" (volume 1, 380 pages).
 %   The same scan is IMSLP #731441 (https://imslp.org/wiki/Special:ImagefromIndex/731441).
@@ -70,10 +71,13 @@
 % TEMPO: the score gives only "Ruhig heitere Bewegung" and no metronome mark; the Q value is ours.
 X:1
 T:Das Rheingold - Vorspiel
-C:Richard Wagner
+C:Richard Wagner (1813-1883)
+S:B. Schott's Soehne, Mainz, study score, about 1900 (catalogued as 1890), plate 27001a; IMSLP #731441
+Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
 M:6/8
 L:1/8
 Q:3/8=60 "Ruhig heitere Bewegung"
+I:propagate-accidentals pitch
 K:Eb
 V:Fl1 name="Flute 1"
 V:Fl2 name="Flute 2"
