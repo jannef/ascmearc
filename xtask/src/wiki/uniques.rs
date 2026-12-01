@@ -9,6 +9,9 @@ use ascmearc_core::content::{
 use ascmearc_core::magic::describe;
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[("uniques.md", uniques)];
+
 /// Every unique item of the campaigns the wiki describes, by name.
 pub(super) fn uniques(content: &Content) -> String {
     let mut all: Vec<&UniqueDef> = (content.uniques())

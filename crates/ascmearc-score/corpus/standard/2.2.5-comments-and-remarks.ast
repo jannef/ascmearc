@@ -1,0 +1,7 @@
+tune
+  X: 1
+  T: "Comments and remarks"
+  K: C
+body
+  music: bar(|:) D E F _ F E D bar(|)
+  music: D E F _ [r: "and this is a remark"] _ F E D bar(:|)

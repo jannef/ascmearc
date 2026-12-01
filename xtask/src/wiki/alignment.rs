@@ -8,6 +8,16 @@ use ascmearc_core::alignment::{Band, Score};
 use ascmearc_core::content::{AlignmentRules, ClassActive, Content};
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("alignment-bands.md", alignment_bands),
+    ("alignment-start.md", alignment_start),
+    ("alignment-deeds.md", alignment_deeds),
+    ("alignment-quests.md", alignment_quests),
+    ("alignment-gifts.md", alignment_gifts),
+    ("alignment-shops.md", alignment_shops),
+];
+
 /// What a deed of worth `amount` does to the score, in words: "very strongly evil", "a little
 /// good", "nothing".
 fn worth(amount: i32) -> String {

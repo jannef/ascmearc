@@ -18,6 +18,18 @@ use ascmearc_core::time::Duration;
 use ascmearc_core::world::{CutBand, Grade, SetBand, cut_band, cut_outcome, grade, set_band};
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("recipes-jewelcraft.md", recipes_jewelcraft),
+    ("recipes-metalcraft.md", recipes_metalcraft),
+    ("recipes-woodcraft.md", recipes_woodcraft),
+    ("crafting-grades.md", crafting_grades),
+    ("recipes-finer.md", recipes_finer),
+    ("gem-cutting.md", gem_cutting),
+    ("recipes-alchemy.md", brews),
+    ("gem-setting.md", gem_setting),
+];
+
 /// The bonuses (the stat modifier, the skill, and the talents together) the odds table has a row
 /// for, and what reaches each.
 const BONUSES: [(i32, &str); 4] = [

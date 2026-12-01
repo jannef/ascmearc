@@ -9,6 +9,12 @@ use ascmearc_core::dice::Dice;
 use ascmearc_core::talent::StealthEffect;
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("resources.md", resources),
+    ("exploit-ladder.md", exploit_ladder),
+];
+
 /// Every resource, by name.
 pub(super) fn resources(content: &Content) -> String {
     let mut list: Vec<&ResourceDef> = content.resources().iter().collect();

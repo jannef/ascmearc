@@ -11,6 +11,14 @@ use ascmearc_core::content::{Content, CreatureId, RaceBeasts};
 use ascmearc_core::world::{Ally, AllySource, CompanionData, Order};
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("companion-starts.md", starts),
+    ("companion-growth.md", growth),
+    ("companion-rules.md", rules),
+    ("companion-taming.md", taming),
+];
+
 /// The levels the growth table is printed at.
 const GRADES: [u8; 7] = [1, 10, 20, 30, 40, 50, 60];
 

@@ -1,0 +1,9 @@
+%abc-2.1
+% 9.2: "the note symbol in the target string is represented by 'n' (meaning any note) and the
+% note symbols in the replacement string by other letters (h to z) which are interpreted
+% according to their position in the alphabet relative to n." The macro is the standard's.
+X:1
+T:Transposing macro
+m: ~n2 = (3o/n/m/ n
+K:C
+~A2 ~c'2

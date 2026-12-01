@@ -11,6 +11,17 @@ use ascmearc_core::object::{Stack, break_up};
 use ascmearc_core::stats::Stat;
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("animated-tiers.md", animated_tiers),
+    ("animated-numbers.md", animated_numbers),
+    ("animated-bodies.md", animated_bodies),
+    ("animated-families.md", animated_families),
+    ("animated-groups.md", animated_groups),
+    ("animated-loot.md", animated_loot),
+    ("animated-parts.md", animated_parts),
+];
+
 /// The tiers: their levels, what they add to the base stats, their hit point factor and dice
 /// steps, size and footsteps; then what every animated type is, and the drop rule.
 pub(super) fn animated_tiers(content: &Content) -> String {

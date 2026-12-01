@@ -1,0 +1,363 @@
+# The title scene (docs/dev/rendering.md "The title scene"; docs/design/title-scene.md): the
+# painting behind the main menu. The Ascmearc by night, seen from the south across Grægsæ:
+# Grægweall, the western wall, under the moon on the left; Cēaptūn's lights on the shore; and
+# far to the east Fyrbeorg, the fire mountain, smoking. Painted in small glyphs, as a painter
+# lays dabs. Presentation only: no rule reads it, so it is not in the content fingerprint.
+# Without this file the menu stands on black. A mod may replace it.
+#
+# Measures. A place across is a share of the window's width (0 its left edge, 1 its right). A
+# height is measured UP from the window's bottom in spans, and so is every size: a span is the
+# window's width, or `canvas.widest` window heights if that is less. So the skyline keeps its
+# shape at the bottom of a window of any size, and the sky takes whatever is left above. A
+# place `at = [across, up]`. Colours are "#rrggbb"; a `glow` over 1 blooms.
+#
+# seed         what every noise and every dab's own chance is drawn from
+#
+# [canvas]     the dabs
+#   columns    about how many lie across the window (40 to 600)
+#   scale      [least, most]: a dab's size against a cell of the UI; the window's width over
+#              `columns`, kept within these
+#   pitch      [across, down]: from one dab to the next, in dab cells; under 1 they overlap
+#   widest     the span is at most this many window heights
+#
+# [brush]      how unlike its neighbours each dab is
+#   place      how far it strays from its place, in pitches (0 to 1)
+#   color      how far its colour strays, red, green, and blue each by its own share (0 to 0.6)
+#   size       how far its size strays, a share (0 to 0.6)
+#   turn       how far it is turned, radians either way (0 to 1.6)
+#
+# [calm]       the light behind the menu's window, so the window stands clear of the painting
+#   keep       the share of the light kept at the window's middle (0 to 1)
+#   reach      [columns, rows] of the UI from the middle at which nothing is dimmed any more
+#
+# [sky]        zenith, horizon: the wash's colours; height: where it is all zenith
+#   glyphs, lift, density   strokes in the open sky: `lift` brighter than the wash, on
+#              `density` of the places
+#   swirl, eddy   the strokes lie along slow eddies (and ring the moon): how far an eddy turns
+#              them, radians either way, and an eddy's size
+#
+# [stars]      density (of the sky's places); glyphs, faint to bright; colors; glow (the
+#              brightest's); twinkle (the share of its light a star loses, with `period`
+#              [least, most] seconds a twinkle); above (they fade out under this height)
+#
+# [moon]       at; radius; phase (how much of the disc is dark, from the left: 0 full);
+#              color; glow; glyphs, rim to middle
+#
+# [[light]]    the moon's light, a fire's: it lights the clouds on the side turned to it, the
+#              land, the particles, and the air
+#   at, color  where, and its colour
+#   strength   its light at its middle (at most 8)
+#   reach      how far it reaches
+#   halo       how much of its colour it lays on the wash under the dabs at its middle (0 to 1)
+#   breathe    { period, amount }: a slow swell, `amount` of the strength every `period`
+#              seconds (still with the `flicker` effect off)
+#
+# [[cloud]]    a layer of cloud, back to front
+#   height     [bottom, top] of its band
+#   size       [length, thickness] of a cloud
+#   cover      the share of the band that is cloud; soft: how soft its edges are
+#   wind       its drift, spans a second, positive to the right (still with `motion` off)
+#   color      its body; shade: its dark heart
+#   glyphs     thin to thick: strokes laid along the cloud's edge
+#   density    the share of the places with a dab where it is thickest
+#   lit        how much the lights colour it
+#   veil       how much of its colour it lays on the wash under the dabs
+#
+# [[flash]]    a light that comes now and then: lightning in the clouds, a flare of the fire
+#              (none with `motion` off). It lights the clouds and the air; a strong one blooms
+#              and the eye adapts to it
+#   across, up [least, most] each: where it comes
+#   every      [least, most] seconds from one to the next; seconds: how long one lasts
+#   strokes    1 swells and dies away, 2 flutters as lightning does
+#   color, strength, reach   its light
+#
+# [[ridge]]    a line of land, back to front: all under its crest is its
+#   height     its crest; rough: how far noise lifts and sinks it; grain: its folds' length
+#   sharp      0 rounded downs, 1 sharp peaks
+#   between    [from, to] across (default: all the window); taper: over how far it sinks to
+#              nothing at each end
+#   color      at the crest; foot: at its foot
+#   rim, rim_depth   the crest's colour on the side turned to the moon, and how far down
+#   glyphs     its body's dabs, dark to bright; slopes: two strokes for a steep crest, climbing
+#              to the right and falling
+#   density    the share of the places with a dab; lit: how much the lights colour it
+#   [[ridge.peak]]   a mountain on it: at (across), height (over the ridge), width (its foot's
+#              half width), crater (its width, 0 none)
+#   [[ridge.lava]]   a stream down its face: at (where it leaves the crest), length, width,
+#              wander, lean (carried sideways, spans a span fallen), colors (hot to cooling),
+#              glow, glyphs (cool to hot), flicker
+#
+# [[feature]]  a hand-drawn thing on a ridge: each character of `rows` is one dab
+#   at         across: its middle; ridge: which [[ridge]], from 0; sink: dab rows into it
+#   color, lit its dabs' colour, and how much the lights colour them
+#   ink        characters drawn another way: { color, glow, flicker, dark } (`dark`: the share
+#              of them drawn as the rest: a house asleep)
+#
+# [water]      from the bottom up to `level`, mirroring what stands over it
+#   far, near  its own colour at the shore and at the window's bottom
+#   mirror     how much of what it mirrors it shows; stretch: how much taller the mirrored
+#              picture is; ripple: how far it is broken sideways
+#   glyphs     calm to bright; density
+#   glitter    how much a dab's light comes and goes, with `period` [least, most] seconds
+#              (still with the `glyph_animation` effect off)
+#
+# [[field]]    a particle kind (data/particles/, one with a `rate`) emitted on every cell of the
+#              UI's grid, on `density` of its time slots
+# [[emitter]]  a particle kind emitted at a place `at`
+#              Here a kind's `scale` is against a dab, and its cell (what its motion is measured
+#              in) is 1/120 of a span wide and twice as high. A lit kind is lit by the
+#              `[[light]]`s and the night (its own colours under them), not by the wash.
+
+seed = 1444
+
+[canvas]
+columns = 200
+scale = [0.45, 0.9]
+pitch = [0.9, 0.66]
+widest = 1.78
+
+[brush]
+place = 0.42
+color = 0.26
+size = 0.22
+turn = 0.3
+
+[calm]
+keep = 0.5
+reach = [36.0, 14.0]
+
+[sky]
+zenith = "#03040b"
+horizon = "#10173a"
+height = 0.5
+glyphs = "·-~-~'"
+lift = 2.2
+density = 0.5
+swirl = 0.9
+eddy = 0.3
+
+[stars]
+density = 0.022
+glyphs = "··.+*"
+colors = ["#c8d4ff", "#ffffff", "#ffe8c0", "#9fb4ff"]
+glow = 1.5
+twinkle = 0.6
+period = [1.5, 6.0]
+above = 0.2
+
+[moon]
+at = [0.2, 0.43]
+radius = 0.024
+phase = 0.28
+color = "#dfe7ff"
+glow = 1.35
+glyphs = "%&@#"
+
+# The moon's light.
+[[light]]
+at = [0.2, 0.43]
+color = "#8ea6e8"
+strength = 0.55
+reach = 0.62
+halo = 0.1
+
+# And its shine close about it.
+[[light]]
+at = [0.2, 0.43]
+color = "#aebcf0"
+strength = 0.2
+reach = 0.07
+halo = 0.35
+
+# Fyrbeorg's fire, from its crater.
+[[light]]
+at = [0.8, 0.28]
+color = "#ff6a24"
+strength = 1.4
+reach = 0.42
+halo = 0.1
+breathe = { period = 7.0, amount = 0.14 }
+
+# High, thin, far: slow.
+[[cloud]]
+height = [0.3, 0.6]
+size = [0.5, 0.07]
+cover = 0.5
+soft = 0.22
+wind = 0.0025
+color = "#222b52"
+shade = "#0c1024"
+glyphs = "--~~=≈"
+density = 0.55
+lit = 0.7
+veil = 0.25
+
+# The bank over the land, nearer and quicker.
+[[cloud]]
+height = [0.17, 0.42]
+size = [0.3, 0.1]
+cover = 0.5
+soft = 0.16
+wind = 0.0055
+color = "#303a68"
+shade = "#080a18"
+glyphs = "-~~=≈≋"
+density = 0.85
+lit = 1.0
+veil = 0.4
+
+# Sheet lightning behind Grægweall, far off and silent.
+[[flash]]
+across = [0.02, 0.24]
+up = [0.2, 0.32]
+every = [11.0, 19.0]
+seconds = 0.6
+strokes = 2
+color = "#b9c8ff"
+strength = 4.5
+reach = 0.2
+
+# Fyrbeorg flares.
+[[flash]]
+across = [0.8, 0.8]
+up = [0.3, 0.3]
+every = [16.0, 26.0]
+seconds = 2.6
+strokes = 1
+color = "#ff7a2a"
+strength = 1.9
+reach = 0.3
+
+# Grægweall, the western wall: far, snow on it under the moon.
+[[ridge]]
+height = 0.15
+rough = 0.05
+grain = 0.13
+sharp = 0.75
+between = [-0.2, 0.64]
+taper = 0.26
+color = "#2c3866"
+foot = "#0f1530"
+rim = "#9aa9dc"
+rim_depth = 0.02
+glyphs = ":;/|^\\"
+slopes = "/\\"
+density = 0.8
+lit = 0.25
+
+[[ridge.peak]]
+at = 0.05
+height = 0.1
+width = 0.16
+
+[[ridge.peak]]
+at = 0.2
+height = 0.06
+width = 0.1
+
+# Rēcbeorgas, and Fyrbeorg on its south face.
+[[ridge]]
+height = 0.1
+rough = 0.028
+grain = 0.1
+sharp = 0.5
+between = [0.46, 1.25]
+taper = 0.2
+color = "#17131f"
+foot = "#090810"
+glyphs = ":;/|%&#"
+slopes = "/\\"
+density = 0.85
+lit = 0.1
+
+[[ridge.peak]]
+at = 0.8
+height = 0.185
+width = 0.21
+crater = 0.03
+
+[[ridge.lava]]
+at = 0.796
+length = 0.13
+width = 0.011
+wander = 0.012
+lean = -0.35
+colors = ["#fff0a0", "#ff8a28", "#c8300c", "#5a1208"]
+glow = 2.6
+glyphs = "':!|"
+flicker = 0.35
+
+[[ridge.lava]]
+at = 0.807
+length = 0.075
+width = 0.008
+wander = 0.008
+lean = 0.55
+colors = ["#ffe890", "#ff7a20", "#b0280a", "#4a1006"]
+glow = 2.2
+glyphs = "':!|"
+flicker = 0.35
+
+# Hlāwdūn and the shore: near and dark.
+[[ridge]]
+height = 0.088
+rough = 0.012
+grain = 0.22
+color = "#0b0f18"
+foot = "#05070c"
+glyphs = ",;:\"%&"
+density = 0.8
+lit = 0.5
+
+# Cēaptūn, on the shore.
+[[feature]]
+at = 0.3
+ridge = 2
+sink = 1.0
+color = "#262c4a"
+lit = 0.3
+rows = [
+    "                    +                    ",
+    "                    |                    ",
+    "           _       /^\\                   ",
+    "      /\\  |#|     /###\\      /\\          ",
+    "  /\\ /##\\_|o|__/\\_|#o#|_/\\  /##\\  /\\     ",
+    " /##\\#o##|###|/##\\|###|/##\\/#o##\\/##\\_   ",
+    " |o#||##o|#o#||o#||#o#||#o||####||o#|#\\  ",
+    " |##||o##|###||##||###||##||#o##||##|##| ",
+]
+
+[feature.ink.o]
+color = "#ffb24a"
+glow = 1.7
+flicker = 0.35
+dark = 0.3
+
+[water]
+level = 0.07
+far = "#0a1024"
+near = "#04060e"
+mirror = 0.6
+stretch = 1.5
+ripple = 0.012
+glyphs = "_-~=≈"
+density = 0.85
+glitter = 0.5
+period = [1.2, 4.0]
+
+# Ash over everything.
+[[field]]
+kind = "title_ash"
+density = 0.3
+
+[[emitter]]
+kind = "title_plume"
+at = [0.8, 0.28]
+
+[[emitter]]
+kind = "title_sparks"
+at = [0.8, 0.28]
+
+[[emitter]]
+kind = "title_embers"
+at = [0.8, 0.26]

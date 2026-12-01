@@ -1,0 +1,12 @@
+%abc-2.1
+X:1
+T:t
+K:C
+C
+
+T:u
+K:C
+D
+
+% 10.5.1: only "if the abc file contains only one tune" could the X: be dropped; "a tune must
+% start with a X: field".

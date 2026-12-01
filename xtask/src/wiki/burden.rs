@@ -6,6 +6,13 @@ use ascmearc_core::content::{BASE_TURN, Content, price};
 use ascmearc_core::object::format_weight;
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("burden.md", burden_levels),
+    ("burden-races.md", burden_races),
+    ("burden-examples.md", burden_examples),
+];
+
 /// What each level of burden costs, from the rules' own numbers.
 pub(super) fn burden_levels(_content: &Content) -> String {
     let mut out = String::from(

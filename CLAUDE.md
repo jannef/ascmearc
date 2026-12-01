@@ -34,8 +34,9 @@ Rust is pinned in `rust-toolchain.toml`; cargo is in `~/.cargo/bin` (in a fresh 
 | Check the language files | `cargo xtask lang` (`--stamp CODE` writes the `of` hashes; `--forms fi [WORD...]` prints Finnish forms for review, `--suggest fi <kotus.xml>` Kotus classes; `docs/dev/localization.md`) |
 | Third-party notices | `cargo xtask licenses`. **Run it after changing dependencies** |
 | Player wiki tables | `cargo xtask wiki`, `--build`, `--check-links` (`docs/dev/wiki.md`) |
+| Render sounds | `cargo xtask sfx [ID...]` (WAVs into `target/sfx/`; `--sheet`, `--board`, `--check`, `--from PATH`; `docs/dev/cli.md`) |
 | Golden screenshots | `cargo xtask golden` (authoritative on Linux only), `--local`, `--update` |
-| Benchmarks, balance probe, web smoke test, the engine's web host | `docs/dev/cli.md` |
+| Benchmarks, balance probe, web smoke test, the engine's web host, fuzzing the ABC parser | `docs/dev/cli.md` |
 
 Each row in detail: `docs/dev/cli.md` "`cargo xtask` commands in detail".
 
@@ -54,7 +55,8 @@ screen, a scenario, a dump layer, or an action. For example:
 
 ```
 crates/ascmearc-lang   plain Rust below core: the message model, templates, renderer, morphology (docs/dev/localization.md)
-crates/ascmearc-synth  plain Rust, only `libm`: the synthesiser, a sound as numbers in and samples out, the same bits everywhere (docs/design/audio.md; used by nothing yet)
+crates/ascmearc-score  plain Rust, no dependency, no floats: scores, ABC 2.1 text to a syntax tree so far (docs/dev/music.md; used by nothing yet)
+crates/ascmearc-synth  plain Rust, only `libm`: the synthesiser, a sound as numbers in and samples out, the same bits everywhere (docs/design/audio.md; used by xtask alone yet)
 crates/ascmearc-core   plain Rust, no engine, deterministic simulation; takes its content as input
 crates/ascmearc-assets the content under assets/ embedded for the binaries (#1587)
 crates/ascmearc-cli    headless dev tool on top of core (no engine, no window)

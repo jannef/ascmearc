@@ -1,0 +1,1 @@
+4:13: directive: `!` for score line-breaks is deprecated (decorations are then written `+...+`): use `$` (ABC 2.1 §10.2.1)

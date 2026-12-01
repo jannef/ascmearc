@@ -6,6 +6,10 @@ use super::util::{Term, anchored, capital, percent_of};
 use ascmearc_core::content::Content;
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] =
+    &[("herbs.md", herbs), ("gathering.md", gathering)];
+
 /// The item levels the herb table shows shares at.
 const LEVELS: [u8; 4] = [1, 3, 6, 10];
 

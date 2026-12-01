@@ -11,6 +11,21 @@ use ascmearc_core::content::{
 use ascmearc_core::talent::MagicEffect;
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("spell-shapes.md", shapes),
+    ("spell-resolutions.md", resolutions),
+    ("spell-list.md", list),
+    ("spell-ranks.md", ranks),
+    ("spell-types.md", types),
+    ("spell-ruin.md", ruin),
+    ("class-spells.md", class_spells),
+    ("spell-armour.md", armour),
+    ("wands.md", wands),
+    ("rods.md", rods),
+    ("spell-glow.md", glow),
+];
+
 /// What each shape multiplies the base cost by; a burst by radius.
 pub(super) fn shapes(content: &Content) -> String {
     let Some(rules) = content.spell_rules() else {

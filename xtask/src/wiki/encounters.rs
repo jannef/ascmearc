@@ -13,6 +13,16 @@ use ascmearc_core::skills::Effect;
 use ascmearc_core::talent::DelvingEffect;
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("encounter-rates.md", rates),
+    ("encounter-checks.md", checks),
+    ("encounter-odds.md", odds),
+    ("encounter-ladders.md", ladders),
+    ("encounter-positions.md", positions),
+    ("encounter-tables-ascmearc.md", ascmearc_tables),
+];
+
 /// The landscapes a step rolls on, in the order the pages list them: safest first.
 const LANDSCAPES: [Landscape; 7] = [
     Landscape::Road,

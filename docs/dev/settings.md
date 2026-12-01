@@ -10,8 +10,21 @@ key cannot be bound, and what a keymap's export and import report are UI text
 Settings (`crates/ascmearc/src/settings/`): `settings.toml` in the config dir, schema in the `settings/mod.rs` module docs (the config dir also keeps `graveyard.toml`, the dead, append-only and unpinned: `docs/dev/saves.md` "The graveyard"). Changes
 apply live and are written at once; a bad file means defaults plus a warning, per value. A file
 that does not read at all (not TOML, not UTF-8) is renamed `settings.toml.bad`, as an unusable
-save is, so the first change does not write the defaults over the player's keys (#1576). Startup
-warnings (the settings', the paths') come before the log exists: `logging::warn_early` holds
+save is, so the first change does not write the defaults over the player's keys (#1576). A file
+that reads but had entries dropped or replaced (an unknown setting, effect, or command, such as an
+effect since cut; a value out of range or of the wrong type: each a warning from `settings::parse`,
+with the value it dropped, so the log keeps what the player typed) is written back at once from
+what was loaded (`SettingsStore::load`, through `save`; the bindings and mods as loaded), so those
+warnings are logged on that one start and never again; a failed write is one more warning. The
+rewrite is `save`'s: comments go, and a partial `[bindings]` table comes back with every command,
+as after any change in Settings. No former ids are kept or mapped: the cut entry just goes. The
+file is not rewritten for what is checked later against the content (an unknown language, a
+missing mod). Every write stamps the file with the build's version (`game_version`,
+`ascmearc_core::GAME_VERSION`), and a file a newer build wrote is never healed
+(`settings::newer_version`): an older build (`main` after a PR branch that adds an effect or a
+command) reads what it knows and warns on every start, so the newer build finds its entries again.
+Branches of the same version heal each other's files; a change in Settings writes the file in any
+build. Startup warnings (the settings', the paths') come before the log exists: `logging::warn_early` holds
 them and the client's start logs them (`Client::new`; to the log file too), or, for a launch that exits first (a
 file command, content that does not load), `logging::print_early_warnings` prints them (#1591). The
 temperature unit (`temperature = "celsius"`/`"fahrenheit"`, `settings::TemperatureUnit`) is

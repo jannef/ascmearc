@@ -30,6 +30,21 @@ mod song;
 mod stealth;
 mod vigour;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("talents-creation.md", creation),
+    ("talents-origins.md", talents_origins),
+    ("talents-body.md", talents_body),
+    ("talents-fighting.md", talents_fighting),
+    ("talents-exploring.md", talents_exploring),
+    ("talents-mind.md", talents_mind),
+    ("talents-racial.md", racial),
+    ("talents-heirlooms.md", heirlooms),
+    ("crafts-trades.md", trades),
+    ("talents-by-system.md", by_system),
+    ("class-levels.md", class_levels),
+];
+
 /// The tree of the birth signs' gifts: on the horoscope page, not the talents page (#1554).
 const STARS: &str = "stars";
 

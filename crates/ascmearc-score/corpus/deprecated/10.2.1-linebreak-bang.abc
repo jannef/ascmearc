@@ -1,0 +1,14 @@
+%abc-2.1
+X:1
+T:t
+I:linebreak !
+K:G
+ABC DEF|!FED ABC|]
++trill+A|
+% 10: "Deprecated syntax must be supported by conforming abc software under strict
+% interpretation ... should issue a warning".
+% 
+% 12.1.1: "users who wish to continue using the ! symbol for line-breaking merely need to
+% include the I:linebreak ! directive ... The following abc code would result in two lines of
+% music." (The first line of music is the standard's example.) 6.1.1: "I:linebreak ! also
+% automatically invokes the I:decoration + instruction".

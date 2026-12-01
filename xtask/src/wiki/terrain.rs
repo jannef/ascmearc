@@ -5,6 +5,14 @@ use ascmearc_core::content::{ActionKind, BASE_TURN, Content, LevelKind, TerrainD
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("terrain-local.md", local_terrain),
+    ("terrain-overworld.md", overworld_terrain),
+    ("webs.md", webs),
+    ("footsteps.md", footsteps),
+];
+
 /// The ids of the terrain the overworld map is drawn with (it has its own table).
 fn overworld_ids(content: &Content) -> BTreeSet<String> {
     content

@@ -1,0 +1,14 @@
+%abc-2.1
+X:1
+T:t
+H:a history that runs on
+over a second line
+and a third
+K:C
+C
+% 10: "Deprecated syntax must be supported by conforming abc software under strict
+% interpretation ... should issue a warning".
+% 
+% 10.1: "The original usage of the H: history field, where the contents of the history field
+% is considered to continue over several lines until the next field occurs, is now
+% deprecated."

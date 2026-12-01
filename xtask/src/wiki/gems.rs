@@ -8,6 +8,14 @@ use ascmearc_core::item_parts::ItemPart;
 use ascmearc_core::object::Stack;
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("gems.md", gems),
+    ("gem-sizes.md", sizes),
+    ("gem-cuts.md", cuts),
+    ("ornaments.md", ornaments),
+];
+
 /// The deepest item level the wiki shows loot chances at: the Depths' bottom.
 const DEEP: u8 = 8;
 

@@ -1,0 +1,190 @@
+//! The conformance corpus (design §15.2), read from `corpus/`.
+//!
+//! `standard/<section>-<rule>.abc` is the standard's own example of a rule (or a minimal one
+//! of ours where it gives none), with the sentence it tests in a comment. Beside it, `.ast`
+//! is the tree it must parse to, **written by hand** in the dump's notation
+//! (`docs/dev/music.md`); it must parse without a warning. `deprecated/` holds one case for
+//! each deprecated form (design §4.1), with its tree and, in `.warn`, the warnings it must
+//! give. `refused/` holds files that must not parse, each with the errors it must give in
+//! `.err`. Warnings and errors are compared whole: text, line, and column.
+//!
+//! The stage after this one adds each case's notes (`.expect`) beside these files.
+
+use std::collections::BTreeSet;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use super::ast::{AbcFile, FieldValue, HeaderLine, Section};
+use super::{dump, parse, print};
+
+fn corpus(folder: &str) -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("corpus")
+        .join(folder)
+}
+
+/// A case's companion file: `4.13-tuplets.abc` to `4.13-tuplets.ast`. (The names have dots,
+/// so this is not `Path::with_extension`.)
+fn beside(case: &Path, extension: &str) -> PathBuf {
+    let path = case.to_string_lossy();
+    let stem = path.strip_suffix(".abc").expect("a case is an .abc file");
+    PathBuf::from(format!("{stem}.{extension}"))
+}
+
+/// The cases of a folder, sorted: its `.abc` files. Fails on a file that belongs to no
+/// case.
+pub(crate) fn cases(folder: &str, companions: &[&str]) -> Vec<PathBuf> {
+    let dir = corpus(folder);
+    let mut stems = BTreeSet::new();
+    let mut others = Vec::new();
+    for entry in fs::read_dir(&dir).expect("the corpus folder is readable") {
+        let path = entry.expect("its entries too").path();
+        let extension = path.extension().and_then(|e| e.to_str()).unwrap_or("");
+        if extension == "abc" {
+            stems.insert(path);
+        } else {
+            others.push(path);
+        }
+    }
+    for other in others {
+        let of_a_case = companions
+            .iter()
+            .any(|c| stems.iter().any(|case| beside(case, c) == other));
+        assert!(of_a_case, "{} belongs to no case", other.display());
+    }
+    stems.into_iter().collect()
+}
+
+fn read(path: &Path) -> String {
+    fs::read_to_string(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+}
+
+fn lines(diagnostics: &[super::Diagnostic]) -> String {
+    diagnostics.iter().map(|d| format!("{d}\n")).collect()
+}
+
+/// Whether a tune or the file header defines a macro: the printer writes such a file's
+/// music expanded, so it does not read back the same (`print.rs`).
+fn has_macros(file: &AbcFile) -> bool {
+    let is_macro = |line: &HeaderLine| matches!(line, HeaderLine::Field(f) if matches!(f.value, FieldValue::Macro(_)));
+    file.header.iter().any(is_macro)
+        || file.sections.iter().any(|section| match section {
+            Section::Tune(tune) => tune.header.iter().any(is_macro),
+            Section::Defaults { lines, .. } => lines.iter().any(is_macro),
+            Section::FreeText { .. } => false,
+        })
+}
+
+/// The cases that parse: the standard's, and the deprecated forms.
+pub(crate) fn parsing_cases() -> Vec<PathBuf> {
+    let mut all = cases("standard", &["ast"]);
+    all.extend(cases("deprecated", &["ast", "warn"]));
+    all
+}
+
+#[test]
+fn every_case_parses_to_its_hand_written_tree_with_its_warnings() {
+    let cases = parsing_cases();
+    assert!(
+        cases.len() >= 50,
+        "the corpus was found: {} cases",
+        cases.len()
+    );
+    let mut failures = Vec::new();
+    for case in &cases {
+        let name = case
+            .file_name()
+            .expect("a file")
+            .to_string_lossy()
+            .to_string();
+        let parsed = match parse(&read(case)) {
+            Ok(parsed) => parsed,
+            Err(errors) => {
+                failures.push(format!("{name}: refused\n{errors}"));
+                continue;
+            }
+        };
+        let expected = read(&beside(case, "ast"));
+        let got = dump(&parsed.file);
+        if got != expected {
+            failures.push(format!(
+                "{name}: the tree differs\n--- expected\n{expected}--- got\n{got}"
+            ));
+        }
+        // A standard case gives no warning; a deprecated one gives the ones in its file.
+        let warn = beside(case, "warn");
+        let deprecated = case.parent().is_some_and(|dir| dir.ends_with("deprecated"));
+        let expected = if deprecated {
+            let expected = read(&warn);
+            assert!(!expected.is_empty(), "{name}: a deprecated case warns");
+            expected
+        } else {
+            String::new()
+        };
+        let got = lines(&parsed.warnings);
+        if got != expected {
+            failures.push(format!(
+                "{name}: the warnings differ\n--- expected\n{expected}--- got\n{got}"
+            ));
+        }
+    }
+    assert!(failures.is_empty(), "\n{}", failures.join("\n"));
+}
+
+#[test]
+fn every_refused_case_gives_its_errors() {
+    let cases = cases("refused", &["err"]);
+    assert!(
+        cases.len() >= 15,
+        "the corpus was found: {} cases",
+        cases.len()
+    );
+    let mut failures = Vec::new();
+    for case in &cases {
+        let name = case
+            .file_name()
+            .expect("a file")
+            .to_string_lossy()
+            .to_string();
+        let expected = read(&beside(case, "err"));
+        match parse(&read(case)) {
+            Ok(_) => failures.push(format!("{name}: parsed, and must not")),
+            Err(errors) => {
+                let got = lines(&errors.errors);
+                if got != expected {
+                    failures.push(format!(
+                        "{name}: the errors differ\n--- expected\n{expected}--- got\n{got}"
+                    ));
+                }
+            }
+        }
+    }
+    assert!(failures.is_empty(), "\n{}", failures.join("\n"));
+}
+
+/// The printer round trip (design §16, M1): a parsed case, printed and parsed again, is the
+/// same tree, and prints the same.
+#[test]
+fn every_parsing_case_survives_the_printer() {
+    for case in &parsing_cases() {
+        let name = case
+            .file_name()
+            .expect("a file")
+            .to_string_lossy()
+            .to_string();
+        let Ok(parsed) = parse(&read(case)) else {
+            continue;
+        };
+        if has_macros(&parsed.file) {
+            continue;
+        }
+        let printed = print(&parsed.file);
+        let again = parse(&printed).unwrap_or_else(|e| panic!("{name}: printed\n{printed}\n{e}"));
+        assert_eq!(
+            dump(&again.file),
+            dump(&parsed.file),
+            "{name}: printed\n{printed}"
+        );
+        assert_eq!(print(&again.file), printed, "{name}");
+    }
+}

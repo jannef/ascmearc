@@ -12,6 +12,17 @@ use ascmearc_core::talent::FaithEffect;
 use ascmearc_core::time::Duration;
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("prayer-price.md", prayer_price),
+    ("prayer-strain.md", prayer_strain),
+    ("prayer-wrath.md", prayer_wrath),
+    ("prayer-uses.md", prayer_uses),
+    ("prayer-favour.md", prayer_favour),
+    ("prayer-rites.md", prayer_rites),
+    ("rite-price.md", rite_price),
+];
+
 /// The quick prayers the wrath table follows: one after another, no time between.
 const IN_A_ROW: usize = 7;
 

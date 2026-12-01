@@ -1,0 +1,10 @@
+%abc-2.1
+
+T:A tune without X
+K:C
+CDE
+% 10: "Deprecated syntax must be supported by conforming abc software under strict
+% interpretation ... should issue a warning".
+% 
+% 10.5.1: "if the abc file contains only one tune the X: field may be dropped ... the above
+% rule is deprecated in abc 2.1".
