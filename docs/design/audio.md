@@ -248,7 +248,7 @@ pub struct AudioParams {
     pub master: f32, pub buses: [f32; BUSES], pub mute_unfocused: bool,
     pub speakers: Speakers,  // the Speakers setting (§6.7, §7)
 }
-pub enum Speakers { Auto, Mono, Stereo, TwoOne, FiveOne }
+pub enum Speakers { Auto, Mono, Stereo, TwoOne, Quad, FiveOne, SevenOne }
 /// Every sound, as bytes the host does not read. Immutable; handed over once.
 pub struct SoundSet { pub kind: u16, pub bytes: Arc<[u8]> }
 pub struct Play {
@@ -1287,7 +1287,7 @@ that never acts, and a test holds that it does not.
   | the open device is lost, or its configuration (its rate or its channels) changes under the stream | cpal's error callback. It does one thing: posts a message on the set-up thread's channel |
   | the system's *default* output changes while the old device still works | nothing is reported, and the old stream would play on to the old device. On each wake (`[setup].wake`) the set-up thread asks the system for its default output device and that device's default configuration (its rate and its channel count), and compares them with what is open |
 
-  PR 5 verifies both on each backend and writes what it found: CoreAudio, WASAPI, and ALSA
+  PR 5 verifies both on each backend and writes what it found (`docs/dev/client.md`, "The desktop's output"): CoreAudio, WASAPI, and ALSA
   under PipeWire and PulseAudio. On ALSA only the default device's name is compared: asking
   ALSA for a configuration opens the device, and there the sound server follows a changed
   default by itself, under the stream, as a browser does.
@@ -1438,17 +1438,25 @@ page's thread (the game)        a dedicated worker             the worklet (audi
 
 ### 6.7 Channels: stereo inside, the device's layout outside
 
-The owner's targets are **mono, stereo, and 2.1** (a subwoofer), **working when the layout
-changes mid-game**. The device is opened with the channel count the system gives, as the rate
-is (§6.5): none is asked for. The mixer's three channels (§6.2: left, right, the feed) are
-then written to it by its **layout**, the one place that knows speakers:
+The owner's targets are **mono, stereo, 2.1, quad, 5.1, and 7.1, each explicitly**, **working
+when the layout changes mid-game** (the owner, 2026-12-01). The device is opened with the
+channel count the system gives, as the rate is (§6.5): none is asked for. The mixer's three
+channels (§6.2: left, right, the feed) are then written to it by its **layout**, the one place
+that knows speakers. The slots are the standard WAVE/SMPTE order (front left, front right,
+centre, LFE, the rears, …) unless the system says where its speakers are (below):
 
 | Layout | Channels written | The feed |
 |---|---|---|
 | **mono** | `(L + R) / 2` in slot 0, and in slot 1 if the device has one | folded in: added |
 | **stereo** | `L`, `R` in slots 0 and 1 | folded in: added to each |
-| **2.1** | `L`, `R`, `F` in slots 0, 1, 2 | its own channel |
-| **5.1** | `L`, `R` in slots 0 and 1, `F` in slot 3 (the standard order: front left, front right, centre, LFE, …) | its own channel |
+| **2.1** | `L`, `R`, `F` in slots 0, 1, 2 | its own channel: the subwoofer is slot 2 |
+| **quad** | `L`, `R` in slots 0 and 1; the rears silent | no subwoofer: folded into `L` and `R` |
+| **5.0** | as 5.1 with no subwoofer: `L`, `R` in slots 0 and 1; the centre and the rears silent | folded into `L` and `R` |
+| **5.1** | `L`, `R` in slots 0 and 1, `F` in slot 3; the centre (2) and the rears silent | its own channel: the subwoofer is slot 3 |
+| **7.0** | as 5.0, two more rears silent | folded into `L` and `R` |
+| **7.1** | as 5.1, two more rears silent | its own channel, slot 3 |
+| **heights** (7.1.4, 5.1.2, …) | the base layout; the heights silent | as the base layout |
+| **no positions, or any other** | plain stereo on the first two channels; every other channel silent | folded in |
 
 Every slot the layout does not name is written with **exact zeros**, never left as it was.
 The mono fold is the mean, so it never passes the louder ear's peak and a centred sound keeps
@@ -1457,21 +1465,31 @@ folded in by addition because the ears kept their lows (§4.9): a listener witho
 subwoofer hears what the loudness was measured on.
 
 **Which layout.** A channel count does not name a layout (three channels may be 2.1 or left,
-right, centre; four may be quadraphonic), and cpal reports only the count. So the count
-guesses, and the **Speakers** setting (§7) overrides the guess:
+right, centre; eight may be 7.1 or a studio interface's outputs), and cpal reports only the
+count. So **the system's own word comes first**: where the platform says where each channel's
+speaker is (macOS: CoreAudio's preferred channel layout of the device, what Audio MIDI Setup's
+"Configure Speakers" sets), the layout is read from those positions, and its slots are where
+the system puts the speakers, in whatever order. A device whose channels have no positions (a
+pro interface's numbered outputs) and any layout not in the table (3.0, 4.1, 6.1, …) are plain
+stereo on the first two channels. Where the system says nothing (WASAPI's channel mask and
+ALSA's channel maps are not read yet), the count guesses, in the standard order:
 
-| Device channels | Auto's guess |
+| Device channels | The count's guess |
 |---|---|
 | 1 | mono |
 | 2 | stereo |
 | 3 | 2.1 |
-| 4 or 5 | stereo: quad and 5.0 have no LFE slot, so the feed is folded into the front pair |
-| 6 or more | 5.1 |
+| 4 | quad |
+| 5 | 5.0 |
+| 6 | 5.1 |
+| 8 | 7.1 |
+| 7, or more than 8 | plain stereo on the first two |
 
-A setting that asks for more channels than the device has falls back to auto's guess for its
-count (2.1 on a two-channel device is stereo). The limiter (§6.4) runs on the layout's one,
-two, or three channels, before the zeros are placed, so its state does not grow with the
-device's count.
+The **Speakers** setting (§7) overrides the device's layout with one of the table's, in the
+standard order. A setting that asks for more channels than the device has falls back to the
+device's own layout (2.1 on a two-channel device is stereo). The limiter (§6.4) runs on the
+layout's one, two, or three channels, before the zeros are placed, so its state does not grow
+with the device's count.
 
 **When the layout changes mid-game.**
 
@@ -1499,7 +1517,7 @@ game = 100
 alerts = 100
 mute_unfocused = true  # desktop: silent while the window is not the active one
 mono = false           # the same in both ears: every pan and every width is 0
-speakers = "auto"      # "auto", "mono", "stereo", "2.1", "5.1": what is plugged in (§6.7)
+speakers = "auto"      # "auto", "mono", "stereo", "2.1", "quad", "5.1", "7.1": what is plugged in (§6.7)
 reduced = false        # reduced audio (below)
 ```
 
@@ -1556,8 +1574,8 @@ cuts a help line longer than its panel; the screen snapshots check both language
 | `audio_reduced` | Reduced audio | Kevyet äänet |
 | `audio_reduced_help` | Only the most important sounds, and no bursts of them. | Vain tärkeimmät äänet, ei äänirypäitä. |
 
-The Speakers row's other values (`Mono`, `Stereo`, `2.1`, `5.1`) are the same in both
-languages: `Mono` is the Mono row's word, and the three others are names of layouts, not
+The Speakers row's other values (`Mono`, `Stereo`, `2.1`, `Quad`, `5.1`, `7.1`) are the same in both
+languages: `Mono` is the Mono row's word, and the others are names of layouts, not
 words, marked language-neutral in the code. Three volume rows, as the owner chose (question 8); a "Music" row joins them if music is made
 (§15). ("Kevyet äänet" follows "Kevyet tehosteet", the reduced-effects row.) The sound ids, the
 category ids, and the file's keys are not words and are not translated.

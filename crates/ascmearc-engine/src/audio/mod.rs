@@ -1,31 +1,56 @@
 //! The engine's sound: the mixer of the set's buffers and the seam's plays
 //! ([`frontend::audio`](crate::frontend::audio); docs/design/audio.md §6, `docs/dev/client.md`
-//! "The engine's mixer"). Plain Rust with no platform in it, `libm` for the pan and nothing
-//! else: **it opens no device and starts no thread**. An output (the desktop's callback, the
-//! web's worklet: one source for both) owns a [`Mixer`] on its audio thread, a [`Feed`] on the
-//! host's, and rings between them and the set-up thread.
+//! "The engine's mixer" and "The desktop's output").
+//!
+//! The `audio` feature is the mixer alone: plain Rust with no platform in it, `libm` for the
+//! pan and nothing else; **it opens no device and starts no thread**. An output (the desktop's
+//! callback, the web's worklet: one source for both) owns a [`Mixer`] on its audio thread, a
+//! [`Feed`] on the host's, and rings between them and the set-up thread.
 //!
 //! - [`feed`]: a frame's `Audio` → commands, on the host's thread: forwarding, nothing else.
 //! - [`mix`]: the mixer: commands, buffers, and forgets in; the device's frames, garbage, and
 //!   misses out; nothing a real-time thread may not do.
-//! - [`layout`]: the device's channels: mono, stereo, 2.1, 5.1, and the Speakers setting.
+//! - [`layout`]: the device's channels: mono, stereo, 2.1, quad, 5.0, 5.1, 7.0, 7.1, what the
+//!   system says they are, and the Speakers setting.
 //! - [`pool`]: the voices' places and the rule of who gives way ([`pool::decide`]).
 //! - [`duck`], [`limiter`], [`ramp`]: ducking, the limiter, and the line every level moves in.
+//!
+//! The `audio-output` feature adds the desktop's output over any [`system::System`]:
+//!
+//! - `output`: the host's handle, [`Output`]: forwarding and news, on the game's thread.
+//! - `setup`: the set-up thread: the device opened and reopened, the buffers made and kept.
+//! - `callback`: the audio thread's state: the mixer and its ends of the rings.
+//! - `system`: what the set-up thread needs of a platform.
+//!
+//! And `audio-device` the platform: `device`, cpal's devices and, on macOS, where CoreAudio
+//! says the speakers are.
 
+#[cfg(feature = "audio-output")]
+pub mod callback;
+#[cfg(feature = "audio-device")]
+pub mod device;
 pub mod duck;
 pub mod feed;
 pub mod layout;
 pub mod limiter;
 pub mod mix;
+#[cfg(feature = "audio-output")]
+pub mod output;
 pub mod pool;
 pub mod ramp;
+#[cfg(feature = "audio-output")]
+pub mod setup;
+#[cfg(feature = "audio-output")]
+pub mod system;
 
 pub use feed::Feed;
-pub use layout::Layout;
+pub use layout::{Kind, Layout, Speaker};
 pub use mix::{
     Command, Counts, DELAY_MAX, GAIN_MAX, Garbage, MISSES, Mixer, RATES, REFUSALS, Supply, TABLE,
     VOICES_MAX,
 };
+#[cfg(feature = "audio-output")]
+pub use output::Output;
 
 #[cfg(test)]
 mod duck_tests;
@@ -43,5 +68,7 @@ mod mix_tests;
 mod pool_tests;
 #[cfg(test)]
 mod ramp_tests;
+#[cfg(all(test, feature = "audio-output"))]
+mod system_tests;
 #[cfg(test)]
 mod test_support;
