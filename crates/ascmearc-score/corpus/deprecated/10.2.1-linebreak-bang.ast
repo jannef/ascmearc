@@ -1,0 +1,8 @@
+tune
+  X: 1
+  T: "t"
+  I: linebreak [bang]
+  K: G
+body
+  music: A B C _ D E F bar(|) break(!) F E D _ A B C bar(|])
+  music: dec(trill) A bar(|)

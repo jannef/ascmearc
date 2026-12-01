@@ -34,8 +34,10 @@ Rust is pinned in `rust-toolchain.toml`; cargo is in `~/.cargo/bin` (in a fresh 
 | Check the language files | `cargo xtask lang` (`--stamp CODE` writes the `of` hashes; `--forms fi [WORD...]` prints Finnish forms for review, `--suggest fi <kotus.xml>` Kotus classes; `docs/dev/localization.md`) |
 | Third-party notices | `cargo xtask licenses`. **Run it after changing dependencies** |
 | Player wiki tables | `cargo xtask wiki`, `--build`, `--check-links` (`docs/dev/wiki.md`) |
-| Golden screenshots | `cargo xtask golden` (authoritative on Linux only), `--local`, `--update` |
-| Benchmarks, balance probe, web smoke test, the engine's web host | `docs/dev/cli.md` |
+| Render sounds | `cargo xtask sfx [ID...]` (WAVs into `target/sfx/`; `--sheet`, `--board`, `--check`, `--from PATH`; `docs/dev/cli.md`) |
+| Golden screenshots | `cargo xtask golden` (authoritative on Linux only), `--local`, `--update`; `--from-ci [--pr N] [--run ID] [--accept NAME...]` gets them from CI's Linux run (`docs/dev/golden.md`) |
+| Balance tables | `cargo xtask balance` (runs the balance probe in release and writes its tables into `docs/balance.md`; `--check` fails where they differ) |
+| Benchmarks, web and window smoke tests, the engine's web host, fuzzing the ABC parser | `docs/dev/cli.md` |
 
 Each row in detail: `docs/dev/cli.md` "`cargo xtask` commands in detail".
 
@@ -54,7 +56,8 @@ screen, a scenario, a dump layer, or an action. For example:
 
 ```
 crates/ascmearc-lang   plain Rust below core: the message model, templates, renderer, morphology (docs/dev/localization.md)
-crates/ascmearc-synth  plain Rust, only `libm`: the synthesiser, a sound as numbers in and samples out, the same bits everywhere (docs/design/audio.md; used by nothing yet)
+crates/ascmearc-score  plain Rust, no dependency, no floats: scores, ABC 2.1 text to a syntax tree so far (docs/dev/music.md; used by nothing yet)
+crates/ascmearc-synth  plain Rust, only `libm`: the synthesiser, a sound as numbers in and samples out, the same bits everywhere (docs/design/audio.md; used by xtask alone yet)
 crates/ascmearc-core   plain Rust, no engine, deterministic simulation; takes its content as input
 crates/ascmearc-assets the content under assets/ embedded for the binaries (#1587)
 crates/ascmearc-cli    headless dev tool on top of core (no engine, no window)
@@ -153,7 +156,7 @@ A successful compile does not verify anything visual. Before opening a PR:
 - One branch and PR per issue (or a tight group of related issues); reference issues with
   `Closes #N`. CI must be green before a squash merge into `main`.
 - CI runs on Linux only (`.github/workflows/ci.yml`): Linux (fmt, clippy, test, orphan
-  snapshots); Linux (gen-vast `--check`, docs-check, hygiene, lang, wiki `--check-links`, smoke, golden); wasm32;
+  snapshots); Linux (gen-vast `--check`, docs-check, hygiene, lang, wiki `--check-links`, smoke, the window smoke test, golden); wasm32;
   the release configuration; cargo-deny and the licences; the web build on pushes to `main`,
   then the web smoke test on it and on the engine's web host (non-blocking for now). macOS is not run in Actions: development happens on macOS, so run the full local check there
   before every PR (a PR built by a cloud agent, `ops/agents/`, runs it on Linux instead).

@@ -7,6 +7,10 @@ use ascmearc_core::dice::Dice;
 use ascmearc_core::wealth::{Coins, Gems, Purse, Source};
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] =
+    &[("purses.md", purses), ("floor-purses.md", floor_purses)];
+
 /// `dice` as the wiki writes it: a fixed number plain, else its dice.
 fn dice_text(dice: Dice) -> String {
     match dice.is_fixed() {

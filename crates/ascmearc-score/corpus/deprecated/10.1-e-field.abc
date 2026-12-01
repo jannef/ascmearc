@@ -1,0 +1,11 @@
+%abc-2.1
+X:1
+T:t
+E:7
+K:C
+C
+% 10: "Deprecated syntax must be supported by conforming abc software under strict
+% interpretation ... should issue a warning".
+% 
+% 10.1: "An E: field was once used by abc2mtex to explicitly control note spacing ... the E:
+% field is now deprecated."

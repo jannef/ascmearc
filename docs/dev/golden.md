@@ -42,10 +42,43 @@ done by the PR's cloud finisher in the same pass as its merge of `main`:
    reference). Never update references just to make a failing check pass: an unexplained
    difference is a bug to fix.
 
-Fallback, when no cloud finisher is used or CI disagrees with the sandbox: push the branch, run
-`gh workflow run ci.yml --ref <branch> -f update_golden=true`, download its artifact with
-`gh run download <run-id> -n golden-references -D <scratch dir>`, review the images the same way,
-and copy in the explained ones.
+Without lavapipe (macOS), or when CI disagrees with the sandbox, the references come from CI's
+update run: "References from a CI run" below.
+
+## References from a CI run
+
+`cargo xtask golden --from-ci` (`xtask/src/golden_ci.rs`) makes CI's Linux update run do step
+2 and shows its result against the branch's references; copying any of it in is a second,
+deliberate command.
+
+```sh
+cargo xtask golden --from-ci                 # the checked-out branch (pushed first)
+cargo xtask golden --from-ci --pr 1234       # that PR's head branch; --ref BRANCH names one
+cargo xtask golden --from-ci --run 98765     # a run started already: no new one
+cargo xtask golden --from-ci --run 98765 --accept spell-still courtyard-noon
+```
+
+- Without `--run` it starts the run (`gh workflow run ci.yml --ref <branch> -f
+  update_golden=true`; it warns when the checked-out `HEAD` is not what origin's branch holds,
+  since the run renders origin's) and prints its id and URL. It then waits for the run (polling
+  every 20 s, at most 90 minutes); `--no-wait` only looks, and says how to come back with `--run`
+  if it is not done. A run that failed still uploads what it made: the entries it could not
+  capture show as missing.
+- It downloads the `golden-references` artifact into `target/xtask/golden/ci/<run>/references/`
+  (once: a second command on the same run reads that copy), never into `tests/golden/`, and
+  compares every manifest entry's image with the working tree's reference by the entry's own
+  `tolerance` and `mask`, as the check does. One line per entry: `same` (no pixel over
+  tolerance); `DIFFERS` with the pixels over tolerance, their share and whether it is over the
+  entry's budget (whether the check would fail), the largest channel delta, and the rectangle
+  they lie in, its diff image written beside the download as `<name>.diff.png`; `SIZE`; `NEW`
+  (no reference yet); `MISSING` (the run made none: read its log); `NO ENTRY` (an image no
+  entry names). It ends with the `--accept` command for every entry that differs or is new, as
+  a suggestion: it copies nothing.
+- `--accept NAME...` copies the named entries' images from the run into `tests/golden/`. It
+  needs `--run` (the run whose differences were looked at), and refuses the whole list, copying
+  nothing, if a name is no entry or its image is the same within tolerance (rewriting an
+  unchanged screen only adds noise). Accept only what the change explains, after looking at the
+  run's image and the diff of each: an unexplained difference is a bug, never a reference.
 
 ## Drift
 
@@ -98,7 +131,10 @@ gh pr comment 1234 --body-file <the markdown it printed, saved>
   files as links, and each `--table` pair as a row of a Before/After table, captioned from the
   file names. Pushing a file name that is already there replaces it, but the raw URL may show the
   old file for a few minutes: give a new capture a new name. Two pushes to the same branch at once: the
-  one that loses the race reads the new tip and commits again, once, then fails clearly.
+  one that loses the race reads the new tip and commits again, once, then fails clearly. A
+  transient GitHub failure (a 5xx answer, an empty or cut-off one: gh's "unexpected end of JSON
+  input") is tried again twice, 2 s then 4 s later, before the push fails; every call is safe to
+  repeat.
 - **`prune [--merged] [--no-pr] [--yes]`** lists every `pr-assets/*` branch with its PR's state
   (found by the head branch of the same name) and deletes the stale ones with `--yes`: those
   whose PR is merged or closed (only merged with `--merged`; also those with no PR with
@@ -106,4 +142,5 @@ gh pr comment 1234 --body-file <the markdown it printed, saved>
   is skipped and named (delete it by hand). The integrator runs it after merges.
 
 Before and after captures are made at the same settings (scale, window, scenario, turn), so the
-pair shows only the change.
+pair shows only the change. For a clip, `cargo xtask clip ... --before-ref origin/main` records
+the "before" too, at that commit (`docs/dev/cli.md`), into `<OUT>.before.gif` beside `<OUT>`.

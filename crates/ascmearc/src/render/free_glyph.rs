@@ -96,9 +96,9 @@ impl Pushed {
     }
 }
 
-/// The cells under the open sky, for glyphs drawn only there (none since the rain is particles,
-/// #2268: the mask goes with the free-glyph layer's sky texture in the deletion that follows): a
-/// falling raindrop is cut off pixel by pixel where it crosses into a roofed cell or a wall.
+/// The cells under the open sky, for glyphs drawn only there ([`FreeGlyphs::push_under_sky`]):
+/// the title scene's clouds, cut off pixel by pixel where they drift behind the land
+/// (`render/title/`, a mask of a cell a pixel).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct SkyMask {
     /// Framebuffer position (physical pixels) of the top-left corner of cell (0, 0).
@@ -119,7 +119,7 @@ pub struct FreeGlyphs {
     first: Option<usize>,
     /// Framebuffer rectangle outside of which nothing is drawn.
     pub clip: Rect,
-    /// Where glyphs drawn only under the sky may appear (nothing sets it since #2268).
+    /// Where glyphs drawn only under the sky may appear (the title scene's).
     pub sky: SkyMask,
 }
 
@@ -139,6 +139,14 @@ impl FreeGlyphs {
 
     pub fn push(&mut self, glyph: FreeGlyph) {
         self.glyphs.push(Pushed::plain(glyph));
+    }
+
+    /// Pushes `glyph` drawn only over the cells [`FreeGlyphs::sky`] has open, pixel by pixel.
+    pub fn push_under_sky(&mut self, glyph: FreeGlyph) {
+        self.glyphs.push(Pushed {
+            under_sky: true,
+            ..Pushed::plain(glyph)
+        });
     }
 
     /// Pushes `glyph` drawn in `bands`.
@@ -276,13 +284,15 @@ mod tests {
             crate::render::shader_const(src, "MORPH"),
             GLYPH_MORPH as f32
         );
-        // The distance field's encoding, as `render/sdf.rs` writes it.
+        // The distance field's encoding, as `render/sdf.rs` writes it (the engine's `sdf.wgsl`,
+        // which the free glyphs and the console share).
+        let sdf = crate::render::shader_source!("sdf");
         assert_eq!(
-            crate::render::shader_const(src, "SDF_EDGE"),
+            crate::render::shader_const(sdf, "SDF_EDGE"),
             frontend::SDF_EDGE
         );
         assert_eq!(
-            crate::render::shader_const(src, "SDF_RANGE"),
+            crate::render::shader_const(sdf, "SDF_RANGE"),
             frontend::SDF_RANGE
         );
     }

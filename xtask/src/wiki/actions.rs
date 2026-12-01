@@ -6,6 +6,10 @@ use super::util::{at_normal_pace, at_speed, capital};
 use ascmearc_core::content::{ActionKind, BASE_TURN, Content, NORMAL_COST, price};
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] =
+    &[("actions.md", action_costs), ("speeds.md", speeds)];
+
 /// What each action costs and how long it takes at a normal pace, and the
 /// creature types whose attacks cost something else.
 pub(super) fn action_costs(content: &Content) -> String {

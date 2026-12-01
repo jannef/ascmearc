@@ -13,7 +13,7 @@ use std::process::{Command, Stdio};
 use std::time::Duration;
 
 /// The repository the branches go to; the raw URLs name it.
-const REPO: &str = "jannef/ascmearc";
+pub(crate) const REPO: &str = "jannef/ascmearc";
 
 /// The prefix of every assets branch.
 const PREFIX: &str = "pr-assets/";
@@ -25,6 +25,11 @@ const USAGE: &str = "usage: cargo xtask pr-assets push <BRANCH | PR> [FILE...] \
 /// lag a new branch by a few seconds).
 const URL_TRIES: u32 = 10;
 const URL_WAIT: Duration = Duration::from_secs(3);
+
+/// How many times a `gh api` call that failed transiently (a 5xx, an empty or cut-off answer)
+/// is tried again, and the pause before the first retry (doubled for each next one).
+const GH_RETRIES: u32 = 2;
+const GH_RETRY_WAIT: Duration = Duration::from_secs(2);
 
 pub(crate) fn run(args: &[String]) -> Result<(), String> {
     match args.first().map(String::as_str) {
@@ -166,8 +171,8 @@ fn markdown(assets: &str, files: &[String], pairs: &[(String, String)]) -> Strin
     out.join("\n") + "\n"
 }
 
-/// Standard base64 with padding, for the blobs' contents.
-fn base64(bytes: &[u8]) -> String {
+/// Standard base64 with padding, for the blobs' contents (and the sound board's, `sfx/board.rs`).
+pub(crate) fn base64(bytes: &[u8]) -> String {
     const ABC: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
     for chunk in bytes.chunks(3) {
@@ -195,8 +200,70 @@ enum Gh {
     Unprocessable(String),
 }
 
-/// `gh api` with `args`, the JSON `body` on its standard input when there is one.
+/// `gh api` with `args`, the JSON `body` on its standard input when there is one. A transient
+/// failure (`transient`) is tried again up to `GH_RETRIES` times. Every call here is safe to
+/// repeat: blobs, trees, and commits are content-addressed; a ref moved to the same commit again
+/// is unchanged; a ref created twice answers 422, which `push` already treats as a lost race.
 fn gh_api(args: &[&str], body: Option<&Value>) -> Result<Gh, String> {
+    let mut wait = GH_RETRY_WAIT;
+    let mut retries = 0;
+    loop {
+        match gh_api_once(args, body) {
+            Err(e) if retries < GH_RETRIES && e.transient() => {
+                retries += 1;
+                eprintln!(
+                    "pr-assets: GitHub failed transiently ({e}); trying again in {}s \
+                     ({retries}/{GH_RETRIES})",
+                    wait.as_secs()
+                );
+                std::thread::sleep(wait);
+                wait *= 2;
+            }
+            other => return other.map_err(|e| e.to_string()),
+        }
+    }
+}
+
+/// A failed `gh api` call: the call, and what went wrong (gh's error output, or ours).
+struct GhError {
+    call: String,
+    detail: String,
+}
+
+impl GhError {
+    fn new(args: &[&str], detail: impl std::fmt::Display) -> Self {
+        GhError {
+            call: format!("gh api {}", args.join(" ")),
+            detail: detail.to_string(),
+        }
+    }
+
+    /// Whether the call is worth trying again. Only `detail` is read: the call's path holds the
+    /// branch name, which may contain any word.
+    fn transient(&self) -> bool {
+        transient(&self.detail)
+    }
+}
+
+impl std::fmt::Display for GhError {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        write!(f, "{}: {}", self.call, self.detail)
+    }
+}
+
+/// Whether a `gh api` error's detail is worth trying again: a server error (5xx), or an answer
+/// that was empty or cut off ("unexpected end of JSON input" from gh, or ours parsing it).
+fn transient(error: &str) -> bool {
+    let server = (500..600).any(|code| error.contains(&format!("HTTP {code}")));
+    server
+        || error.contains("unexpected end of JSON input")
+        || error.contains("EOF while parsing")
+        || error.contains("connection reset")
+        || error.contains("timeout")
+}
+
+/// One `gh api` call (`gh_api` retries it).
+fn gh_api_once(args: &[&str], body: Option<&Value>) -> Result<Gh, GhError> {
     let mut command = Command::new("gh");
     command.arg("api").args(args);
     if body.is_some() {
@@ -207,35 +274,40 @@ fn gh_api(args: &[&str], body: Option<&Value>) -> Result<Gh, String> {
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .map_err(|e| format!("failed to run gh (is the GitHub CLI installed?): {e}"))?;
+        .map_err(|e| {
+            GhError::new(
+                args,
+                format!("failed to run gh (is the GitHub CLI installed?): {e}"),
+            )
+        })?;
     {
         let mut stdin = child.stdin.take().expect("stdin is piped");
         if let Some(body) = body {
             stdin
                 .write_all(body.to_string().as_bytes())
-                .map_err(|e| format!("gh api {}: {e}", args.join(" ")))?;
+                .map_err(|e| GhError::new(args, e))?;
         }
     }
     let output = child
         .wait_with_output()
-        .map_err(|e| format!("gh api {}: {e}", args.join(" ")))?;
+        .map_err(|e| GhError::new(args, e))?;
     let stderr = String::from_utf8_lossy(&output.stderr);
     if !output.status.success() {
         if stderr.contains("HTTP 404") {
             return Ok(Gh::NotFound);
         }
         if stderr.contains("HTTP 422") {
-            let e = format!("gh api {}: {}", args.join(" "), stderr.trim());
-            return Ok(Gh::Unprocessable(e));
+            let e = GhError::new(args, stderr.trim());
+            return Ok(Gh::Unprocessable(e.to_string()));
         }
-        return Err(format!("gh api {}: {}", args.join(" "), stderr.trim()));
+        return Err(GhError::new(args, stderr.trim()));
     }
     let text = String::from_utf8_lossy(&output.stdout);
     match text.trim() {
         "" => Ok(Gh::Ok(Value::Null)),
         t => serde_json::from_str(t)
             .map(Gh::Ok)
-            .map_err(|e| format!("gh api {}: {e}", args.join(" "))),
+            .map_err(|e| GhError::new(args, e)),
     }
 }
 
@@ -618,6 +690,33 @@ mod tests {
                 .next(),
             Some("| Before | After |")
         );
+    }
+
+    #[test]
+    fn transient_errors_are_tried_again() {
+        let ref_path = ["repos/x/git/ref/heads/pr-assets/fx"];
+        let error = |detail: &str| GhError::new(&ref_path, detail);
+        assert!(error("HTTP 502: Bad Gateway").transient());
+        assert!(error("HTTP 500").transient());
+        assert!(error("unexpected end of JSON input").transient());
+        assert!(error("EOF while parsing a value at line 1 column 0").transient());
+        assert!(!error("HTTP 401: Bad credentials").transient());
+        assert!(!error("HTTP 403: Forbidden").transient());
+        assert!(!error("HTTP 409: Git Repository is empty.").transient());
+        assert_eq!(
+            error("HTTP 401: Bad credentials").to_string(),
+            "gh api repos/x/git/ref/heads/pr-assets/fx: HTTP 401: Bad credentials"
+        );
+    }
+
+    #[test]
+    fn only_the_error_is_read_not_the_call() {
+        // A branch whose name holds a transient word, or a 5xx status, in the call's path.
+        for branch in ["fix-timeout", "HTTP 503", "connection reset"] {
+            let path = format!("repos/x/git/ref/heads/pr-assets/{branch}");
+            let error = GhError::new(&[path.as_str()], "HTTP 401: Bad credentials");
+            assert!(!error.transient(), "{error}");
+        }
     }
 
     #[test]

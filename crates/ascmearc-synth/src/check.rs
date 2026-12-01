@@ -1,13 +1,20 @@
 //! Validation: every number has a range, and one outside it is an error that names its field
 //! (docs/design/audio.md §3, "Nothing is clamped"). Where numbers combine (a pitch with its
-//! jumps and its vibrato), the extremes they can reach are checked, not samples of them.
+//! jumps, its vibrato, and the sound's jitter), the extremes they can reach are checked, not
+//! samples of them.
 //!
 //! The renderer relies on this: a sound that passes has no stage of zero length to divide by and
 //! no pitch outside what the oscillators are defined for (§4.8).
+//!
+//! **Jitter.** A slot multiplies the written numbers by three factors (`slot.rs`). Each layer is
+//! checked as written and again at both ends of each factor, through the very function the
+//! voice reads a layer by. Every check is of a number against an interval, and each number
+//! rises with its factor, so a draw between the ends is inside whatever both ends are inside.
 
 use std::fmt;
 
-use crate::sound::{Layer, Limits, Move, Sound, Wave};
+use crate::slot::{self, Shift};
+use crate::sound::{Jitter, Jump, Layer, Limits, Move, Sound, Wave};
 
 /// An inclusive range of a field.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -17,7 +24,7 @@ pub struct Range {
 }
 
 impl Range {
-    const fn new(min: f64, max: f64) -> Range {
+    pub(crate) const fn new(min: f64, max: f64) -> Range {
         Range { min, max }
     }
 
@@ -27,11 +34,52 @@ impl Range {
     }
 }
 
-/// The vocabulary's ranges (§3.2), and the device rates the renderer is defined for (§4.8).
+/// The vocabulary's ranges (§3.1, §3.2, §3.4), and the device rates the renderer is defined
+/// for (§4.8).
 pub mod range {
     use super::Range;
 
-    /// Hz: a pitch, or a noise's clock, and what either may reach with jumps and vibrato.
+    /// A sound's `priority`.
+    pub const PRIORITY: Range = Range::new(0.0, 9.0);
+    /// A sound's `instances`.
+    pub const INSTANCES: Range = Range::new(1.0, 8.0);
+    /// Seconds.
+    pub const COOLDOWN: Range = Range::new(0.0, 10.0);
+    /// dB: a sound's trim.
+    pub const GAIN: Range = Range::new(-24.0, 6.0);
+    /// dB.
+    pub const DUCK: Range = Range::new(0.0, 12.0);
+    /// Semitones: `jitter.pitch` and `jitter.filter`.
+    pub const JITTER_SEMITONES: Range = Range::new(0.0, 12.0);
+    /// A share: `jitter.time`.
+    pub const JITTER_TIME: Range = Range::new(0.0, 0.5);
+    /// dB: `jitter.gain`.
+    pub const JITTER_GAIN: Range = Range::new(0.0, 6.0);
+    /// Seconds: `echo.delay`.
+    pub const ECHO_DELAY: Range = Range::new(0.02, 0.5);
+    /// A share: `echo.feedback`.
+    pub const ECHO_FEEDBACK: Range = Range::new(0.0, 0.7);
+    /// A share: `echo.mix`.
+    pub const ECHO_MIX: Range = Range::new(0.0, 1.0);
+    /// Hz: `echo.lowpass`.
+    pub const ECHO_LOWPASS: Range = Range::new(400.0, 20000.0);
+    /// −1 left to 1 right: a layer's `pan` and `echo.spread`.
+    pub const SIDE: Range = Range::new(-1.0, 1.0);
+    /// A share of a small room's delays: `reverb.size`.
+    pub const REVERB_SIZE: Range = Range::new(0.5, 3.0);
+    /// Seconds: `reverb.decay`.
+    pub const REVERB_DECAY: Range = Range::new(0.1, 4.0);
+    /// Hz: `reverb.damp`.
+    pub const REVERB_DAMP: Range = Range::new(200.0, 20000.0);
+    /// A share of a click's energy: `reverb.mix`.
+    pub const REVERB_MIX: Range = Range::new(0.0, 2.0);
+    /// A share: `reverb.width`.
+    pub const REVERB_WIDTH: Range = Range::new(0.0, 1.0);
+    /// dB: a sound's `lfe`.
+    pub const LFE: Range = Range::new(-24.0, 6.0);
+
+    /// Hz: a pitch, or a noise's clock, and what either may reach with jumps, vibrato, and
+    /// jitter.
     pub const FREQ: Range = Range::new(20.0, 16000.0);
     /// A share of the cycle.
     pub const DUTY: Range = Range::new(0.05, 0.95);
@@ -62,8 +110,18 @@ pub mod range {
     pub const TREMOLO_RATE: Range = Range::new(0.5, 60.0);
     /// dB.
     pub const LEVEL: Range = Range::new(-40.0, 0.0);
+    /// Hz: a filter's corner, and what it may reach with jitter.
+    pub const CORNER: Range = Range::new(20.0, 20000.0);
+    /// A Q.
+    pub const RESONANCE: Range = Range::new(0.5, 8.0);
+    /// Hz.
+    pub const CRUSH_RATE: Range = Range::new(100.0, 20000.0);
+    /// Bits.
+    pub const CRUSH_BITS: Range = Range::new(1.0, 16.0);
+    /// dB.
+    pub const DRIVE: Range = Range::new(1.0, 24.0);
     /// Hz: the device rates every guarantee holds at.
-    pub const RATE: Range = Range::new(8000.0, 192_000.0);
+    pub const RATE: Range = Range::new(8000.0, 768_000.0);
 }
 
 /// The most jumps a layer may have.
@@ -86,6 +144,8 @@ pub enum Problem {
     OutOfRange { value: f64, range: Range },
     /// The layer's wave needs the field and it is not there.
     Missing,
+    /// The text is empty.
+    Empty,
     /// The field is there, and means nothing without `needs` (another field, or a wave).
     Needs { needs: &'static str },
     /// There are too few or too many of them.
@@ -98,6 +158,14 @@ pub enum Problem {
     NotRising,
     /// The pitch, with its jumps and its vibrato, reaches a frequency outside the range.
     Reaches { value: f64, range: Range },
+    /// The number is in its range as written, and a slot's draw of `jitter` takes it out.
+    Jittered {
+        value: f64,
+        range: Range,
+        jitter: &'static str,
+    },
+    /// The sound keeps several slots and nothing differs between them.
+    Same,
 }
 
 impl fmt::Display for Error {
@@ -115,6 +183,7 @@ impl fmt::Display for Error {
                 )
             }
             Problem::Missing => write!(f, "`{field}` is missing, and this wave needs it"),
+            Problem::Empty => write!(f, "`{field}` is empty"),
             Problem::Needs { needs } => write!(f, "`{field}` needs {needs}"),
             Problem::Count { count, min, max } => {
                 write!(f, "{count} `{field}`, outside {min} to {max}")
@@ -125,15 +194,40 @@ impl fmt::Display for Error {
                 "`{field}` reaches {value} Hz with its jumps and vibrato, outside {} to {}",
                 range.min, range.max
             ),
+            Problem::Jittered {
+                value,
+                range,
+                jitter,
+            } => write!(
+                f,
+                "`{field}` reaches {value} with `{jitter}`, outside {} to {}",
+                range.min, range.max
+            ),
+            Problem::Same => write!(
+                f,
+                "`{field}` is above 1 and every rendering would be the same: it needs a \
+                 `jitter` or a noise"
+            ),
         }
     }
 }
 
 impl std::error::Error for Error {}
 
-/// Checks a sound against the vocabulary's ranges and `limits`. A sound that passes renders, at
-/// every rate in [`range::RATE`] and every seed.
+type Fault = (&'static str, Problem);
+
+fn of_sound((field, problem): Fault) -> Error {
+    Error {
+        layer: None,
+        field,
+        problem,
+    }
+}
+
+/// Checks a sound against the vocabulary's ranges and `limits`. A sound that passes renders, in
+/// every one of its slots, at every rate in [`range::RATE`].
 pub fn validate(sound: &Sound, limits: &Limits) -> Result<(), Error> {
+    check_sound(sound, limits).map_err(of_sound)?;
     let count = sound.layers.len();
     if count < 1 || count > limits.layers {
         let problem = Problem::Count {
@@ -141,45 +235,23 @@ pub fn validate(sound: &Sound, limits: &Limits) -> Result<(), Error> {
             min: 1,
             max: limits.layers,
         };
-        return Err(Error {
-            layer: None,
-            field: "layer",
-            problem,
-        });
+        return Err(of_sound(("layer", problem)));
     }
-    for (index, layer) in sound.layers.iter().enumerate() {
-        check_layer(layer).map_err(|(field, problem)| Error {
-            layer: Some(index + 1),
-            field,
-            problem,
-        })?;
-    }
-    let length = sound.length();
-    let allowed = Range::new(0.0, limits.length);
-    if !allowed.holds(length) {
-        let problem = Problem::OutOfRange {
-            value: length,
-            range: allowed,
-        };
-        return Err(Error {
-            layer: None,
-            field: "length",
-            problem,
-        });
-    }
-    Ok(())
+    let length = Range::new(0.0, limits.length);
+    check_at(sound, &Shift::NONE, length)?;
+    check_jitter(sound, length)
 }
 
 /// Checks a device rate.
 pub fn validate_rate(rate: u32) -> Result<(), Error> {
-    in_range("rate", f64::from(rate), range::RATE).map_err(|(field, problem)| Error {
-        layer: None,
-        field,
-        problem,
-    })
+    in_range("rate", f64::from(rate), range::RATE).map_err(of_sound)
 }
 
-type Fault = (&'static str, Problem);
+/// Checks a slot's number against the sound's `variations`: its slots are 0 to one less.
+pub fn validate_slot(sound: &Sound, slot: u32) -> Result<(), Error> {
+    let slots = Range::new(0.0, f64::from(sound.variations.max(1) - 1));
+    in_range("slot", f64::from(slot), slots).map_err(of_sound)
+}
 
 fn in_range(field: &'static str, value: f64, range: Range) -> Result<(), Fault> {
     if range.holds(value) {
@@ -187,6 +259,135 @@ fn in_range(field: &'static str, value: f64, range: Range) -> Result<(), Fault> 
     } else {
         Err((field, Problem::OutOfRange { value, range }))
     }
+}
+
+/// A sound's own fields (§3.1).
+fn check_sound(sound: &Sound, limits: &Limits) -> Result<(), Fault> {
+    if sound.id.is_empty() {
+        return Err(("id", Problem::Empty));
+    }
+    in_range("priority", f64::from(sound.priority), range::PRIORITY)?;
+    in_range("instances", f64::from(sound.instances), range::INSTANCES)?;
+    in_range("cooldown", sound.cooldown, range::COOLDOWN)?;
+    in_range("gain", sound.gain, range::GAIN)?;
+    in_range("duck", sound.duck, range::DUCK)?;
+    let slots = Range::new(1.0, f64::from(limits.variations));
+    in_range("variations", f64::from(sound.variations), slots)?;
+    if let Some(jitter) = &sound.jitter {
+        in_range("jitter.pitch", jitter.pitch, range::JITTER_SEMITONES)?;
+        in_range("jitter.time", jitter.time, range::JITTER_TIME)?;
+        in_range("jitter.filter", jitter.filter, range::JITTER_SEMITONES)?;
+        in_range("jitter.gain", jitter.gain, range::JITTER_GAIN)?;
+    }
+    if sound.seed.as_deref() == Some("") {
+        return Err(("seed", Problem::Empty));
+    }
+    if let Some(echo) = &sound.echo {
+        in_range("echo.delay", echo.delay, range::ECHO_DELAY)?;
+        in_range("echo.feedback", echo.feedback, range::ECHO_FEEDBACK)?;
+        in_range("echo.mix", echo.mix, range::ECHO_MIX)?;
+        in_range("echo.lowpass", echo.lowpass, range::ECHO_LOWPASS)?;
+        in_range("echo.spread", echo.spread, range::SIDE)?;
+    }
+    if let Some(reverb) = &sound.reverb {
+        in_range("reverb.size", reverb.size, range::REVERB_SIZE)?;
+        in_range("reverb.decay", reverb.decay, range::REVERB_DECAY)?;
+        in_range("reverb.damp", reverb.damp, range::REVERB_DAMP)?;
+        in_range("reverb.mix", reverb.mix, range::REVERB_MIX)?;
+        in_range("reverb.width", reverb.width, range::REVERB_WIDTH)?;
+    }
+    if let Some(lfe) = sound.lfe {
+        in_range("lfe", lfe, range::LFE)?;
+    }
+    Ok(())
+}
+
+/// Every layer and the sound's length, with the numbers as `shift` makes them.
+fn check_at(sound: &Sound, shift: &Shift, length: Range) -> Result<(), Error> {
+    for (index, layer) in sound.layers.iter().enumerate() {
+        check_layer(&slot::scaled(layer, shift), &layer.jumps, shift.time).map_err(
+            |(field, problem)| Error {
+                layer: Some(index + 1),
+                field,
+                problem,
+            },
+        )?;
+    }
+    in_range("length", slot::length(sound, shift), length).map_err(of_sound)
+}
+
+/// What the jitter asks of the sound: something for each of its parts to move, slots to move
+/// it in, and every number still in its range at both ends of every part.
+fn check_jitter(sound: &Sound, length: Range) -> Result<(), Error> {
+    let none = Jitter {
+        pitch: 0.0,
+        time: 0.0,
+        filter: 0.0,
+        gain: 0.0,
+    };
+    let jitter = sound.jitter.unwrap_or(none);
+    let pitched = sound.layers.iter().any(|layer| layer.freq.is_some());
+    let filtered = sound
+        .layers
+        .iter()
+        .any(|layer| layer.lowpass.is_some() || layer.highpass.is_some());
+    let needs = |field, needs| Err(of_sound((field, Problem::Needs { needs })));
+    if jitter.pitch > 0.0 && !pitched {
+        return needs("jitter.pitch", "a layer with `freq`");
+    }
+    if jitter.filter > 0.0 && !filtered {
+        return needs("jitter.filter", "a layer with `lowpass` or `highpass`");
+    }
+    let varies = jitter.pitch > 0.0 || jitter.time > 0.0 || jitter.filter > 0.0;
+    if sound.variations == 1 {
+        for (field, amount) in [
+            ("jitter.pitch", jitter.pitch),
+            ("jitter.time", jitter.time),
+            ("jitter.filter", jitter.filter),
+        ] {
+            if amount > 0.0 {
+                return needs(field, "`variations` above 1");
+            }
+        }
+        return Ok(());
+    }
+    // A noise is drawn from the slot's seed, so it differs between slots by itself.
+    let noisy = sound.layers.iter().any(|layer| !layer.wave.pitched());
+    if !varies && !noisy {
+        return Err(of_sound(("variations", Problem::Same)));
+    }
+
+    let ends = [
+        ("jitter.pitch", jitter.pitch, [1.0, 0.0, 0.0]),
+        ("jitter.time", jitter.time, [0.0, 1.0, 0.0]),
+        ("jitter.filter", jitter.filter, [0.0, 0.0, 1.0]),
+    ];
+    for (name, amount, [pitch, time, filter]) in ends {
+        if amount == 0.0 {
+            continue;
+        }
+        for side in [-1.0, 1.0] {
+            let shift = Shift::at(&jitter, side * pitch, side * time, side * filter);
+            check_at(sound, &shift, length).map_err(|error| jittered(error, name))?;
+        }
+    }
+    Ok(())
+}
+
+/// An error found at an end of a jitter's range, said as what it is: the number is in its
+/// range as written, and the jitter takes it out.
+fn jittered(error: Error, jitter: &'static str) -> Error {
+    let problem = match error.problem {
+        Problem::OutOfRange { value, range } | Problem::Reaches { value, range } => {
+            Problem::Jittered {
+                value,
+                range,
+                jitter,
+            }
+        }
+        other => other,
+    };
+    Error { problem, ..error }
 }
 
 /// The names of a move's parts: the field itself (a plain number), its ends, its time.
@@ -208,6 +409,24 @@ const DUTY: MoveNames = MoveNames {
     from: "duty.from",
     to: "duty.to",
     over: "duty.over",
+};
+const LOWPASS: MoveNames = MoveNames {
+    plain: "lowpass",
+    from: "lowpass.from",
+    to: "lowpass.to",
+    over: "lowpass.over",
+};
+const HIGHPASS: MoveNames = MoveNames {
+    plain: "highpass",
+    from: "highpass.from",
+    to: "highpass.to",
+    over: "highpass.over",
+};
+const CRUSH_RATE: MoveNames = MoveNames {
+    plain: "crush_rate",
+    from: "crush_rate.from",
+    to: "crush_rate.to",
+    over: "crush_rate.over",
 };
 
 /// A move's ends in `range`, its `over` in its own and within one repeat.
@@ -232,7 +451,9 @@ fn check_move(
     Ok(())
 }
 
-fn check_layer(layer: &Layer) -> Result<(), Fault> {
+/// One layer. `layer` is the layer as a slot reads it (`slot::scaled`, the written layer itself
+/// for no shift) and `jumps` are the written ones, each `at` stretched by `time` here.
+fn check_layer(layer: &Layer, jumps: &[Jump], time: f64) -> Result<(), Fault> {
     // The envelope first: the rest is measured against the layer's length.
     in_range("at", layer.at, range::AT)?;
     in_range("attack", layer.attack, range::ATTACK)?;
@@ -264,6 +485,7 @@ fn check_layer(layer: &Layer) -> Result<(), Fault> {
         Some(duty) => check_move(&DUTY, duty, range::DUTY, layer.repeat)?,
         None => {}
     }
+    check_stages(layer)?;
 
     // What changes a pitch means nothing where there is none.
     let Some(freq) = &layer.freq else {
@@ -271,7 +493,7 @@ fn check_layer(layer: &Layer) -> Result<(), Fault> {
         if layer.pit {
             return Err(("pit", needs));
         }
-        if !layer.jumps.is_empty() {
+        if !jumps.is_empty() {
             return Err(("jumps", needs));
         }
         if layer.vibrato.is_some() {
@@ -280,9 +502,9 @@ fn check_layer(layer: &Layer) -> Result<(), Fault> {
         return Ok(());
     };
 
-    if layer.jumps.len() > MAX_JUMPS {
+    if jumps.len() > MAX_JUMPS {
         let problem = Problem::Count {
-            count: layer.jumps.len(),
+            count: jumps.len(),
             min: 0,
             max: MAX_JUMPS,
         };
@@ -295,8 +517,9 @@ fn check_layer(layer: &Layer) -> Result<(), Fault> {
     };
     let (mut lowest, mut highest) = (0.0_f64, 0.0_f64);
     let mut before = None;
-    for jump in &layer.jumps {
-        in_range("jumps.at", jump.at, Range::new(0.0, span))?;
+    for jump in jumps {
+        in_range("jumps.at", jump.at * time, Range::new(0.0, span))?;
+        // (As written: stretching two times keeps their order.)
         if before.is_some_and(|before| jump.at <= before) {
             return Err(("jumps.at", Problem::NotRising));
         }
@@ -328,5 +551,36 @@ fn check_layer(layer: &Layer) -> Result<(), Fault> {
             ));
         }
     }
+    Ok(())
+}
+
+/// A layer's filter and its rough stage (§3.2).
+fn check_stages(layer: &Layer) -> Result<(), Fault> {
+    match (&layer.lowpass, layer.resonance) {
+        (None, Some(_)) => {
+            let needs = "`lowpass`";
+            return Err(("resonance", Problem::Needs { needs }));
+        }
+        (Some(lowpass), resonance) => {
+            check_move(&LOWPASS, lowpass, range::CORNER, layer.repeat)?;
+            if let Some(resonance) = resonance {
+                in_range("resonance", resonance, range::RESONANCE)?;
+            }
+        }
+        (None, None) => {}
+    }
+    if let Some(highpass) = &layer.highpass {
+        check_move(&HIGHPASS, highpass, range::CORNER, layer.repeat)?;
+    }
+    if let Some(crush) = &layer.crush_rate {
+        check_move(&CRUSH_RATE, crush, range::CRUSH_RATE, layer.repeat)?;
+    }
+    if let Some(bits) = layer.crush_bits {
+        in_range("crush_bits", f64::from(bits), range::CRUSH_BITS)?;
+    }
+    if let Some(drive) = layer.drive {
+        in_range("drive", drive, range::DRIVE)?;
+    }
+    in_range("pan", layer.pan, range::SIDE)?;
     Ok(())
 }

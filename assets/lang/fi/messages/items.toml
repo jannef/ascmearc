@@ -16,6 +16,8 @@ already_there = { text = "Sinulla on siinä jo {what:counted}.", of = "45cc80" }
 burdened = { text = "Kuormasi painaa sinua.", of = "181c0c" }
 # `what`: the burning thing that cannot be picked up.
 cannot_pick_up_burning = { text = "Et voi poimia {what:counted_par}, kun se palaa.", of = "921d55" }
+# A dev action's (`wish:`): `item` as typed, `error` why no level file could place it.
+cannot_wish_dev = { text = "Toivetta `{item:bare}` ei voi täyttää: {error:bare} (dev).", of = "169e96" }
 carry_no_such_thing = { text = "Sinulla ei ole sellaista mukanasi.", of = "b79167" }
 # `what`: a bound thing, the player's.
 curse_lets_go = { text = "Kirous hellittää otteensa {what:ela}.", of = "c4fec3" }
@@ -40,6 +42,8 @@ listed = { text = "{what:counted}{numbers:bare}", of = "d359ed" }
 listed_numbers = { text = " ({numbers:bare})", of = "f0ae45" }
 # `what`: the light, the player's.
 lower_hood = { text = "Lasket {what:gen} suojuksen alas.", of = "0a7d0c" }
+# A dev action's (`wish:corpse:`): `who`, the creature type.
+no_corpse_dev = { text = "{who:Nom} ei jätä ruumista (dev).", of = "792b38" }
 no_light_ready = { text = "Sinulla ei ole valonlähdettä valmiina.", of = "ec21c1" }
 no_longer_burdened = { text = "Kuormasi ei enää paina sinua.", of = "4dc585" }
 # `slot`: the slot as typed.
@@ -101,6 +105,8 @@ wield_both_hands = { text = "Tartut {what:counted_ill} molemmin käsin.", of = "
 will_not_come_off = { by = "what.number", one = "{what:Nom} ei irtoa.", many = "{what:Nom} eivät irtoa.", of = "7ce6e2" }
 # `what`: the cursed weapon thrown, bound in the hand.
 will_not_leave_hand = { by = "what.number", one = "{what:Nom} ei irtoa kädestäsi.", many = "{what:Nom} eivät irtoa kädestäsi.", of = "bc2fb4" }
+# A dev action's (`wish:`): `what`, what was put in the pack.
+wished_dev = { text = "Toivottu: {what:counted} (dev).", of = "289f21" }
 # Said after `pick_up`, in the same line: `name` the shopkeeper, `owed` what the player owes.
 you_owe = { text = "Olet {name:all} velkaa {owed:bare} kultaa.", of = "2796dd" }
 

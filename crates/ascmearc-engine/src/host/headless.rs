@@ -233,4 +233,78 @@ mod tests {
         assert_eq!(image::open(&every.path).unwrap(), saved);
         std::fs::remove_dir_all(&dir).unwrap();
     }
+
+    /// A client that sends the renderer tests' whole frame when it is asked for everything
+    /// (the first `Resized`, `SurfaceLost`) and only the parameters otherwise. It captures its
+    /// second frame, loses its device in its third, and captures its fifth, the last.
+    struct Losing {
+        gpu: Gpu,
+        dir: std::path::PathBuf,
+        input: Vec<Vec<InputEvent>>,
+    }
+
+    impl App for Losing {
+        fn frame(&mut self, input: &[InputEvent], _: f32) -> Frame {
+            self.input.push(input.to_vec());
+            let n = self.input.len();
+            let mut frame = crate::renderer::tests::frame();
+            let whole = input
+                .iter()
+                .any(|event| matches!(event, InputEvent::Resized { .. } | InputEvent::SurfaceLost));
+            if !whole {
+                frame.atlas = None;
+                frame.map.cells = None;
+            }
+            if n == 3 {
+                // Destroyed, the device is lost once wgpu next looks after it.
+                self.gpu.device.destroy();
+                let _ = self.gpu.device.poll(wgpu::PollType::Poll);
+                assert!(self.gpu.lost());
+            }
+            let path = self.dir.join(format!("{n}.png"));
+            let last = n == 5;
+            frame.capture = (n == 2 || last).then_some(CaptureRequest { path, last });
+            frame
+        }
+    }
+
+    /// A lost device is made anew, the client is sent `SurfaceLost`, and the whole frame it
+    /// sends back draws the same picture on the new device as on the old.
+    #[test]
+    fn a_lost_device_is_made_anew_and_draws_the_same_picture() {
+        // The shared device's turn, held so that this test's own devices are made and dropped
+        // while no other test draws (`renderer/test_gpu.rs`).
+        let Some(_turn) = crate::renderer::test_gpu::shared() else {
+            return;
+        };
+        let gpu = Gpu::headless().unwrap();
+        let dir = std::env::temp_dir().join(format!("ascmearc-engine-lost-{}", std::process::id()));
+        let input = Vec::new();
+        let mut app = Losing {
+            gpu: gpu.clone(),
+            dir: dir.clone(),
+            input,
+        };
+        let exit = drive(
+            &mut app,
+            gpu,
+            [4, 4],
+            1.0,
+            Draw::Every,
+            Interrupt::default(),
+        );
+        assert_eq!(exit, Ok(Exit::Captured));
+        // Told once, in the frame after the one that lost the device.
+        let lost = |frame: &Vec<InputEvent>| frame.contains(&InputEvent::SurfaceLost);
+        assert_eq!(
+            app.input.iter().map(lost).collect::<Vec<_>>(),
+            [false, false, false, true, false]
+        );
+        let before = image::open(dir.join("2.png")).unwrap();
+        let after = image::open(dir.join("5.png")).unwrap();
+        // The renderer tests' console: red ink at the top left, a green background beside it.
+        assert_eq!(before.to_rgb8().get_pixel(0, 0).0, [255, 0, 0]);
+        assert_eq!(after, before);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 }

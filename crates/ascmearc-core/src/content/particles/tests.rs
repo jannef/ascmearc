@@ -616,10 +616,16 @@ fn masks_and_tags_are_checked_against_the_world() {
 fn every_builtin_kind_and_placement_loads() {
     let content = crate::test_support::CONTENT.clone();
     let table = content.particles();
+    // The title scene's kinds (`data/particles/title.toml`) are placed by its own file
+    // (`data/title.toml`) and were never inline emitters.
+    let scene = content.title().expect("the title scene");
+    let title: Vec<ParticleKindId> = (scene.fields.iter().map(|f| f.kind))
+        .chain(scene.emitters.iter().map(|e| e.kind))
+        .collect();
     assert_eq!(
         table.kinds().len(),
-        50,
-        "49 from the inline emitters, and the missile's puff"
+        54,
+        "49 from the inline emitters, the missile's puff, and the title scene's four"
     );
     assert_eq!(
         *table.limits(),
@@ -627,11 +633,11 @@ fn every_builtin_kind_and_placement_loads() {
         "the shipped limits"
     );
     assert!(table.masks().is_empty() && table.placements().is_empty());
-    for kind in table.kinds() {
+    for (i, kind) in table.kinds().iter().enumerate() {
         // The migration wrote the old code's hidden rule out: a life of 70 % to 100 %.
         let [min, max] = kind.life;
         assert!(
-            (min - 0.7 * max).abs() < 1e-5,
+            title.contains(&ParticleKindId(i as u16)) || (min - 0.7 * max).abs() < 1e-5,
             "{}: {:?}",
             kind.id,
             kind.life
@@ -673,7 +679,7 @@ fn every_builtin_kind_and_placement_loads() {
     for (i, kind) in table.kinds().iter().enumerate() {
         let id = ParticleKindId(i as u16);
         assert!(
-            id == puff || placed.iter().any(|p| p.kind == id),
+            id == puff || title.contains(&id) || placed.iter().any(|p| p.kind == id),
             "{} is placed",
             kind.id
         );

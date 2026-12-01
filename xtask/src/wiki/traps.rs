@@ -10,6 +10,15 @@ use ascmearc_core::time::Duration;
 use ascmearc_core::world::takes_words;
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("traps.md", traps),
+    ("trap-damage.md", by_danger),
+    ("trap-avoid.md", avoiding),
+    ("trap-disarm.md", disarming),
+    ("rigs.md", rigs),
+];
+
 /// The traps: what each does, its damage dice, how often it goes off, and what
 /// it sounds like. Never a to-hit, which the player does not know.
 pub(super) fn traps(content: &Content) -> String {

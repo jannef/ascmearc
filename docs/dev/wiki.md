@@ -12,9 +12,11 @@ per section, worked examples tested) are in CLAUDE.md "Wiki"; this file holds th
   it into `pages/wiki/` beside the game.
 - Generated tables: `cargo xtask wiki` writes them from the game data into
   `wiki/src/generated/` (ignored by git: a build product); a page pulls one in with
-  `{{#include generated/NAME.md}}`. `xtask/src/wiki/` has one module per topic, and `generate()`
-  in `wiki/mod.rs` is the one registration list. A new table is its own function in its topic's
-  module plus one line in `generate()` next to its topic.
+  `{{#include generated/NAME.md}}`. `xtask/src/wiki/` has one module per topic, and each module
+  names its tables in its own `TABLES` list (file name and function); `TOPICS` in `wiki/mod.rs`
+  lists the modules' `TABLES`, one line per module, alphabetically. A new table is its own
+  function in its topic's module plus one line in that module's `TABLES`; a new topic module adds
+  its `mod` line and its `TOPICS` line, both in alphabetical order (#2274).
 - CI runs `cargo xtask wiki --check-links` (generate, build, check links) in the "Linux (wiki,
   smoke, golden)" job, and the release workflow does the same before publishing; mdBook is pinned
   in both. To preview: `cargo xtask wiki --build`, then open `wiki/book/index.html`.

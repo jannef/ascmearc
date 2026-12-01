@@ -1,28 +1,75 @@
-//! The streaming voice: a sound rendered block by block (docs/design/audio.md §2.5, §4).
+//! The streaming voice: a sound rendered block by block (docs/design/audio.md §2.5, §4), and
+//! [`render`], which makes a whole rendering and brings it to the mix's loudness.
 //!
-//! Sample `n` is the moment `t = n / rate`. A voice is made once and then fills blocks; neither
-//! making it nor filling a block allocates (`tests/no_alloc.rs`), so the same voice can later
-//! run where the audio is made. [`crate::render`] is a loop over it.
+//! Sample `n` is the moment `t = n / rate`. A voice is made once and then fills blocks; filling
+//! a block never allocates, and making one allocates only a sound's echo and room, whose delay
+//! lines are sized from its numbers (`tests/no_alloc.rs`), so the same voice can later run
+//! where the audio is made. [`render`] is a loop over it.
 //!
-//! The one thing that is stepped is an oscillator's phase: a 32-bit fixed-point accumulator,
-//! advanced each sample by `freq / rate`. Its pitch is exact to a 2⁻³² share of the rate, and
-//! it wraps by overflow. Everything else is a formula of the time (`control.rs`), in `f64`; the
-//! samples are `f32`.
+//! **A layer** is its oscillator, shaped by its envelope, through its low-pass and its
+//! high-pass, then made rough if asked (`crush_rate`, `crush_bits`, `drive`, in that order),
+//! and only then multiplied by its `level`: the rough stages see every layer at full scale,
+//! whatever its weight in the sound. **The sound** is its layers added, through its echo and
+//! its room if it has them (`space.rs`), the band's top (nothing above 20 kHz is kept, at any
+//! rate: `filter.rs`), and the DC blocker. A filter rings past its layer's end, so a layer
+//! runs on with silence going in until its stages have nothing left in them.
+//!
+//! **Stereo** (§4.9). A layer's `pan`, an echo's `spread`, or a room's `width` that is not 0
+//! makes the sound two channels: each layer is added into each ear at its pan's two gains, in
+//! the layers' order; the space is fed the ears' mean; each ear has its own band's top and DC
+//! blocker. Every other sound is one channel, bit for bit as before stereo. An `lfe` adds a
+//! plane of its own to either kind: the ears' mean after the DC blocker, through the
+//! crossover's low-pass, faded with them.
+//!
+//! **A full-band noise on its way into `crush_rate` or `drive`** goes through the band's top
+//! on its own first. It is the one wave whose size follows the device's rate: the same power
+//! in every hertz is twice the power at 96 kHz, all of the surplus above what is heard. The
+//! sum's low-pass takes that off a layer that is only filtered. A hold or a curve would be
+//! given it first and make something heard of it: the same crushed noise was 2.9 dB louder at
+//! 96 kHz than at 48 kHz, and 5.9 dB at 192 kHz. Taken off before them, they are given the
+//! same noise at every rate that carries the band (`rate_tests.rs`). What of it passes them
+//! unchanged then meets the sum's low-pass as well: 6 dB down at 20 kHz, at most 0.2 dB at
+//! 16 kHz. `crush_bits` needs no band limit first: its error is the same size whatever it
+//! rounds.
+//!
+//! **The end.** A rendering is the sound's length and [`TAIL`] more, and that tail is faded by
+//! a raised cosine: the first and the last sample of every rendering are exactly zero.
+//!
+//! The one thing that is stepped is a phase (an oscillator's, a clock's): a 32-bit fixed-point
+//! accumulator, advanced each sample by `freq / rate`. Its pitch is exact to a 2⁻³² share of
+//! the rate, and it wraps by overflow. The filters keep their states. Everything else is a
+//! formula of the time (`control.rs`), in `f64`; the samples are `f32`.
+//!
+//! What a voice makes is the sound before its loudness is made equal: that takes the whole
+//! buffer (§4.6, over both ears with the feed folded in), and is [`render`]'s, as is the trim
+//! of a spaced sound's silent end (§4.9).
+
+use std::f64::consts::PI;
 
 use crate::check::{self, Error};
-use crate::control::{Duty, Envelope, Pitch};
+use crate::control::{Duty, Envelope, Pitch, Sweep};
+use crate::filter::{self, BandTop, DcBlocker, Filter};
+use crate::loudness::{self, Loudness};
 use crate::noise::{Held, Noise, Rng, TURN};
 use crate::osc;
+use crate::rough::{self, Crush, Drive};
+use crate::slot::{self, Shift};
 use crate::sound::{Layer, Limits, Sound, Wave};
+use crate::space::{LowFeed, Space};
 
-/// Seconds a rendering runs past the sound's length. Nothing sounds in it yet: it is the room
-/// the filters' ringing is faded out in, when they land.
+/// Seconds a rendering runs past the sound's length: the room the filters' and the DC
+/// blocker's ringing is faded out in.
 pub const TAIL: f64 = 0.005;
 
-/// How many samples a rendering of `sound` is at `rate`: the sound's length and [`TAIL`], to
-/// the sample.
+/// How many samples a rendering of a sound `length` seconds long is at `rate`.
+fn count(length: f64, rate: u32) -> usize {
+    libm::ceil((length + TAIL) * f64::from(rate)) as usize
+}
+
+/// How many samples a rendering of `sound` as written (its slot 0) is at `rate`: the sound's
+/// length and [`TAIL`], to the sample.
 pub fn samples(sound: &Sound, rate: u32) -> usize {
-    libm::ceil((sound.length() + TAIL) * f64::from(rate)) as usize
+    count(sound.length(), rate)
 }
 
 /// One layer, sounding.
@@ -40,20 +87,54 @@ struct LayerVoice {
     noise: Noise,
     held: Held,
     started: bool,
+    /// The band's top for a full-band noise that `crush_rate` or `drive` will take, on a
+    /// device that carries more than the band.
+    top: Option<BandTop>,
+    lowpass: Option<Filter>,
+    highpass: Option<Filter>,
+    crush: Option<Crush>,
+    /// `crush_bits`, as the number of steps on each side of zero.
+    levels: Option<f64>,
+    drive: Option<Drive>,
 }
 
 impl LayerVoice {
-    fn new(layer: &Layer, rate: f64, rng: Rng) -> LayerVoice {
+    fn new(written: &Layer, rate: f64, rng: Rng, shift: &Shift) -> LayerVoice {
+        let layer = &slot::scaled(written, shift);
+        let pitch = layer
+            .freq
+            .as_ref()
+            .map(|freq| Pitch::stretched(layer, freq, &written.jumps, shift.time));
+        let rough = layer.crush_rate.is_some() || layer.drive.is_some();
         LayerVoice {
             at: layer.at,
             envelope: Envelope::new(layer),
             wave: layer.wave,
-            pitch: layer.freq.as_ref().map(|freq| Pitch::new(layer, freq)),
+            pitch,
             duty: Duty::new(layer),
             phase: 0,
             noise: Noise::new(layer.wave, rate, layer.freq.is_some(), rng),
             held: Held::new(0.0, 0),
             started: false,
+            top: if pitch.is_none() && rough {
+                BandTop::new(rate)
+            } else {
+                None
+            },
+            lowpass: layer
+                .lowpass
+                .as_ref()
+                .map(|corner| Filter::low(layer, corner, rate)),
+            highpass: layer
+                .highpass
+                .as_ref()
+                .map(|corner| Filter::high(layer, corner, rate)),
+            crush: layer
+                .crush_rate
+                .as_ref()
+                .map(|clock| Crush::new(Sweep::new(layer, clock))),
+            levels: layer.crush_bits.map(rough::levels),
+            drive: layer.drive.map(Drive::new),
         }
     }
 
@@ -72,14 +153,21 @@ impl LayerVoice {
         }
     }
 
-    /// The layer's sample `time` seconds after it started, with the device at `rate`.
-    fn sample(&mut self, time: f64, rate: f64) -> f64 {
+    /// The oscillator shaped by the envelope, `time` seconds after the layer started and before
+    /// it ends, with the device at `rate`.
+    fn source(&mut self, time: f64, rate: f64) -> f64 {
         if !self.started {
             self.start(time);
         }
         let gain = self.envelope.gain(time);
         let Some(pitch) = &self.pitch else {
-            return gain * self.noise.next();
+            let mut noise = self.noise.next();
+            if let Some(top) = &mut self.top {
+                // From rest: its first tenth of a millisecond is short of its level, under
+                // an envelope that has only begun to rise from zero.
+                noise = top.tick(noise);
+            }
+            return gain * noise;
         };
         let step = pitch.at(time) / rate;
         if !self.wave.pitched() {
@@ -107,10 +195,49 @@ impl LayerVoice {
         };
         gain * fade * value
     }
+
+    /// `x` through the layer's filters and its rough stages, in the vocabulary's order.
+    fn stages(&mut self, mut x: f64, time: f64, rate: f64) -> f64 {
+        if let Some(lowpass) = &mut self.lowpass {
+            x = lowpass.tick(x, time, rate);
+        }
+        if let Some(highpass) = &mut self.highpass {
+            x = highpass.tick(x, time, rate);
+        }
+        if let Some(crush) = &mut self.crush {
+            x = crush.tick(x, time, rate);
+        }
+        if let Some(levels) = self.levels {
+            x = rough::bits(x, levels);
+        }
+        if let Some(drive) = &mut self.drive {
+            x = drive.tick(x);
+        }
+        x
+    }
+
+    /// Whether nothing is left in the layer's stages: once it has ended, it stays silent.
+    fn settled(&self) -> bool {
+        self.lowpass.is_none_or(|filter| filter.quiet())
+            && self.highpass.is_none_or(|filter| filter.quiet())
+            && self.crush.is_none_or(|crush| crush.quiet())
+            && self.drive.is_none_or(|drive| drive.quiet())
+    }
+
+    /// The layer's sample `time` seconds after it started; past its end, what still rings.
+    fn sample(&mut self, time: f64, rate: f64) -> f64 {
+        let source = if time < self.envelope.length() {
+            self.source(time, rate)
+        } else {
+            0.0
+        };
+        self.envelope.level() * self.stages(source, time, rate)
+    }
 }
 
-/// A sound being rendered. Made by [`Voice::new`], then asked for blocks with
-/// [`Voice::render`] until [`Voice::finished`].
+/// A sound being rendered. Made by [`Voice::new`] or [`Voice::slot`] (and given the mix's
+/// crossover by [`Voice::fed`] for an LFE feed), then asked for blocks with [`Voice::render`]
+/// or [`Voice::render_planes`] until [`Voice::finished`].
 #[derive(Clone, Debug)]
 pub struct Voice {
     rate: f64,
@@ -118,32 +245,132 @@ pub struct Voice {
     position: u64,
     /// The rendering's length in samples.
     length: u64,
+    /// The sound's length in seconds: where the tail's fade begins.
+    end: f64,
     layers: [Option<LayerVoice>; Limits::CEILING.layers],
+    /// Each layer's gains in the two ears, left and right: 1 and 1 in a mono sound.
+    gains: [(f64, f64); Limits::CEILING.layers],
+    /// The echo and the room, when the sound has either.
+    space: Option<Space>,
+    top: Option<BandTop>,
+    dc: DcBlocker,
+    /// A stereo sound's right ear: its own band's top and DC blocker. `None`: one channel.
+    right: Option<Ear>,
+    /// The sound's `lfe`, in dB.
+    lfe: Option<f64>,
+    /// The feed's low-pass and gain, once [`Voice::fed`] gave it a crossover.
+    feed: Option<LowFeed>,
+}
+
+/// The filters a channel has of its own.
+#[derive(Clone, Debug)]
+struct Ear {
+    top: Option<BandTop>,
+    dc: DcBlocker,
+}
+
+/// A layer's gains in the two ears (§4.9): constant power, and both exactly 1 in the middle,
+/// so a centred layer is the same samples in both ears as it is in a mono sound.
+fn pan_gains(pan: f64) -> (f64, f64) {
+    if pan == 0.0 {
+        return (1.0, 1.0);
+    }
+    let angle = (pan + 1.0) * PI / 4.0;
+    let root = libm::sqrt(2.0);
+    (root * libm::cos(angle), root * libm::sin(angle))
+}
+
+/// The tail's fade at sample `index` of a rendering `length` samples long whose sound ends at
+/// `end` seconds: 1 up to the end, then a raised cosine down to exactly 0 at the last sample.
+fn fade(index: u64, rate: f64, end: f64, length: u64) -> f64 {
+    let time = index as f64 / rate;
+    if time <= end {
+        return 1.0;
+    }
+    let last = (length - 1) as f64 / rate;
+    let share = (time - end) / (last - end);
+    if share >= 1.0 {
+        0.0
+    } else {
+        0.5 * (1.0 + libm::cos(PI * share))
+    }
 }
 
 impl Voice {
-    /// A voice for `sound` on a device at `rate` Hz. The `seed` gives the noise; the same
-    /// sound, rate, and seed give the same samples, to the bit, on every platform.
+    /// A voice for `sound` as written, on a device at `rate` Hz. The `seed` gives the noise;
+    /// the same sound, rate, and seed give the same samples, to the bit, on every platform.
     ///
     /// The sound is checked first (against the vocabulary's ranges and [`Limits::CEILING`]) and
     /// so is the rate: a voice exists only for what the renderer is defined for.
     pub fn new(sound: &Sound, rate: u32, seed: u64) -> Result<Voice, Error> {
+        Voice::shifted(sound, rate, seed, &Shift::NONE)
+    }
+
+    /// A voice for `sound`'s slot `slot` (§3.4): the seed is a hash of the sound's id (or its
+    /// `seed`) and the slot, and gives the noise and the slot's jitter draws. Slot 0 is the
+    /// sound as written.
+    pub fn slot(sound: &Sound, rate: u32, slot: u32) -> Result<Voice, Error> {
+        check::validate_slot(sound, slot)?;
+        let seed = slot::seed(sound.seed_name(), slot);
+        Voice::shifted(sound, rate, seed, &Shift::of(sound, slot))
+    }
+
+    fn shifted(sound: &Sound, rate: u32, seed: u64, shift: &Shift) -> Result<Voice, Error> {
         check::validate_rate(rate)?;
         check::validate(sound, &Limits::CEILING)?;
         let mut layers = [None; Limits::CEILING.layers];
+        let mut gains = [(1.0, 1.0); Limits::CEILING.layers];
         for (index, (slot, layer)) in layers.iter_mut().zip(&sound.layers).enumerate() {
             *slot = Some(LayerVoice::new(
                 layer,
                 f64::from(rate),
                 Rng::new(seed, index),
+                shift,
             ));
+            gains[index] = pan_gains(layer.pan);
         }
+        let end = slot::length(sound, shift);
+        let stereo = sound.stereo();
         Ok(Voice {
             rate: f64::from(rate),
             position: 0,
-            length: samples(sound, rate) as u64,
+            length: count(end, rate) as u64,
+            end,
             layers,
+            gains,
+            space: Space::new(
+                sound.echo.as_ref(),
+                sound.reverb.as_ref(),
+                f64::from(rate),
+                stereo,
+            ),
+            top: BandTop::new(f64::from(rate)),
+            dc: DcBlocker::new(f64::from(rate)),
+            right: stereo.then(|| Ear {
+                top: BandTop::new(f64::from(rate)),
+                dc: DcBlocker::new(f64::from(rate)),
+            }),
+            lfe: sound.lfe,
+            feed: None,
         })
+    }
+
+    /// The voice, with its sound's LFE feed made at `crossover` Hz (the mix's `[lfe]`, §4.9).
+    /// A sound with no `lfe` is unchanged. Without this a voice makes no feed.
+    pub fn fed(mut self, crossover: f64) -> Result<Voice, Error> {
+        let range = crate::loudness::range::CROSSOVER;
+        if !range.holds(crossover) {
+            return Err(Error {
+                layer: None,
+                field: "lfe.crossover",
+                problem: check::Problem::OutOfRange {
+                    value: crossover,
+                    range,
+                },
+            });
+        }
+        self.feed = self.lfe.map(|lfe| LowFeed::new(crossover, lfe, self.rate));
+        Ok(self)
     }
 
     /// The whole rendering's length in samples.
@@ -151,41 +378,304 @@ impl Voice {
         self.length as usize
     }
 
+    /// The sound's length in seconds, as this voice renders it (a slot's draw of `jitter.time`
+    /// stretches it): the rendering is this and [`TAIL`].
+    pub fn seconds(&self) -> f64 {
+        self.end
+    }
+
     /// Whether every sample of the rendering has been made.
     pub fn finished(&self) -> bool {
         self.position >= self.length
     }
 
-    /// Fills `out` with the next samples. Past the rendering's end it fills with zeros.
+    /// How many channels the voice makes: 2 for a stereo sound (§4.9), else 1.
+    pub fn channels(&self) -> usize {
+        if self.right.is_some() { 2 } else { 1 }
+    }
+
+    /// Whether the voice makes an LFE feed: its sound has an `lfe`, and [`Voice::fed`] gave it
+    /// a crossover.
+    pub fn has_feed(&self) -> bool {
+        self.feed.is_some()
+    }
+
+    /// Fills `out` with the next samples of a one-channel voice: [`Voice::render_planes`]
+    /// with no right ear and no feed. Past the rendering's end it fills with zeros.
     ///
     /// The blocks' sizes do not matter: any cut of the rendering into blocks gives the same
     /// samples.
+    ///
+    /// # Panics
+    ///
+    /// If the voice has two channels (a stereo sound): render it with
+    /// [`Voice::render_planes`].
     pub fn render(&mut self, out: &mut [f32]) {
-        out.fill(0.0);
-        let left = self.length.saturating_sub(self.position);
-        let count = out.len().min(usize::try_from(left).unwrap_or(usize::MAX));
-        for layer in self.layers.iter_mut().flatten() {
+        self.render_planes(out, None, None);
+    }
+
+    /// Fills the next samples of each plane, all of one length: `left` (the one channel of a
+    /// mono sound), `right` (given exactly when the voice has two channels), and `feed`, if
+    /// given, with the LFE feed (zeros when the voice makes none). Past the rendering's end it
+    /// fills with zeros, and any cut into blocks gives the same samples in every plane.
+    ///
+    /// # Panics
+    ///
+    /// If `right` is given to a one-channel voice or left out of a two-channel one, or a
+    /// plane's length is not `left`'s.
+    pub fn render_planes(
+        &mut self,
+        left: &mut [f32],
+        mut right: Option<&mut [f32]>,
+        mut feed: Option<&mut [f32]>,
+    ) {
+        assert_eq!(
+            right.is_some(),
+            self.right.is_some(),
+            "a stereo voice renders two ears, a mono one one"
+        );
+        if let Some(right) = &right {
+            assert_eq!(right.len(), left.len());
+        }
+        if let Some(feed) = &mut feed {
+            assert_eq!(feed.len(), left.len());
+            feed.fill(0.0);
+        }
+        let count = self.layers(left, right.as_deref_mut());
+        let (rate, end, length) = (self.rate, self.end, self.length);
+        for offset in 0..count {
+            let fade = fade(self.position + offset as u64, rate, end, length);
+            // Each channel after the space, its band's top, and its DC blocker.
+            let (l, r) = match (&mut right, &mut self.right) {
+                (Some(right), Some(ear)) => {
+                    let (mut l, mut r) = (f64::from(left[offset]), f64::from(right[offset]));
+                    if let Some(space) = &mut self.space {
+                        (l, r) = space.tick_stereo(l, r);
+                    }
+                    if let Some(top) = &mut self.top {
+                        l = top.tick(l);
+                    }
+                    if let Some(top) = &mut ear.top {
+                        r = top.tick(r);
+                    }
+                    let (l, r) = (self.dc.tick(l), ear.dc.tick(r));
+                    right[offset] = filter::flush(r * fade) as f32;
+                    (l, Some(r))
+                }
+                _ => {
+                    let mut sum = f64::from(left[offset]);
+                    if let Some(space) = &mut self.space {
+                        sum = space.tick(sum);
+                    }
+                    if let Some(top) = &mut self.top {
+                        sum = top.tick(sum);
+                    }
+                    (self.dc.tick(sum), None)
+                }
+            };
+            // A sample under 10⁻²⁰ is written as zero (§4.4), so no plane holds a subnormal.
+            left[offset] = filter::flush(l * fade) as f32;
+            if let Some(low_pass) = &mut self.feed {
+                // The feed is taken from the ears' mean before the fade, and faded with them.
+                let mid = r.map_or(l, |r| 0.5 * (l + r));
+                let low = low_pass.tick(mid);
+                if let Some(feed) = &mut feed {
+                    feed[offset] = filter::flush(low * fade) as f32;
+                }
+            }
+        }
+        self.position = self.position.saturating_add(left.len() as u64);
+    }
+
+    /// The layers alone, added: the sound before its own two filters and the tail's fade. For the
+    /// tests that hold an oscillator to its definition.
+    #[cfg(test)]
+    pub(crate) fn render_layers(&mut self, out: &mut [f32]) {
+        self.layers(out, None);
+        self.position = self.position.saturating_add(out.len() as u64);
+    }
+
+    /// The layers added and then given the echo and the room: what goes into the band's top
+    /// and the DC blocker. For the tests that bound what those make of it.
+    #[cfg(test)]
+    pub(crate) fn render_spaced(&mut self, left: &mut [f32], mut right: Option<&mut [f32]>) {
+        let count = self.layers(left, right.as_deref_mut());
+        if let Some(space) = &mut self.space {
+            for offset in 0..count {
+                match &mut right {
+                    Some(right) => {
+                        let (l, r) =
+                            space.tick_stereo(f64::from(left[offset]), f64::from(right[offset]));
+                        left[offset] = l as f32;
+                        right[offset] = r as f32;
+                    }
+                    None => left[offset] = space.tick(f64::from(left[offset])) as f32,
+                }
+            }
+        }
+        self.position = self.position.saturating_add(left.len() as u64);
+    }
+
+    /// Adds the layers into `left` (and `right`, for a stereo sound), each times its level and
+    /// its gain in that ear, in the layers' order; how many samples are inside the rendering.
+    fn layers(&mut self, left: &mut [f32], mut right: Option<&mut [f32]>) -> usize {
+        left.fill(0.0);
+        if let Some(right) = &mut right {
+            right.fill(0.0);
+        }
+        let remaining = self.length.saturating_sub(self.position);
+        let count = left
+            .len()
+            .min(usize::try_from(remaining).unwrap_or(usize::MAX));
+        for (layer, &(to_left, to_right)) in self.layers.iter_mut().zip(&self.gains) {
+            let Some(layer) = layer else { continue };
             let length = layer.envelope.length();
-            for (offset, sample) in out[..count].iter_mut().enumerate() {
+            for offset in 0..count {
                 let time = (self.position + offset as u64) as f64 / self.rate - layer.at;
                 if time < 0.0 {
                     continue;
                 }
-                if time >= length {
+                if time >= length && layer.settled() {
                     break;
                 }
-                *sample += layer.sample(time, self.rate) as f32;
+                let value = layer.sample(time, self.rate);
+                match &mut right {
+                    Some(right) => {
+                        left[offset] += (to_left * value) as f32;
+                        right[offset] += (to_right * value) as f32;
+                    }
+                    None => left[offset] += value as f32,
+                }
             }
         }
-        self.position = self.position.saturating_add(out.len() as u64);
+        count
     }
 }
 
-/// Renders the whole of `sound` at `rate` Hz: a pure function of the sound, the rate, and the
-/// seed. The first and the last sample are zero.
-pub fn render(sound: &Sound, rate: u32, seed: u64) -> Result<Vec<f32>, Error> {
-    let mut voice = Voice::new(sound, rate, seed)?;
-    let mut out = vec![0.0; voice.samples()];
-    voice.render(&mut out);
-    Ok(out)
+/// One rendering of a sound: what the mixer plays. **Planar**: each channel's frames in turn
+/// (one channel, or left then right), then the LFE feed's when it has one (§4.9).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Rendering {
+    /// The planes, at the rate asked for. The first and the last sample of each are zero.
+    pub samples: Vec<f32>,
+    /// 1, or 2 for a stereo sound.
+    pub channels: usize,
+    /// Whether a last plane holds the feed for a subwoofer.
+    pub feed: bool,
+    /// How loud the layers made it, in LUFS, before it was brought to the mix's reference.
+    /// `None`: nothing was heard in it, and every sample is zero.
+    pub loudness: Option<f64>,
+    /// What the samples were multiplied by to bring them there, the sound's `gain` included.
+    pub scale: f64,
+}
+
+impl Rendering {
+    /// How many planes it has: its channels, and the feed.
+    pub fn planes(&self) -> usize {
+        self.channels + usize::from(self.feed)
+    }
+
+    /// Samples in each plane.
+    pub fn frames(&self) -> usize {
+        self.samples.len() / self.planes()
+    }
+
+    /// Plane `index`: a channel (0, then 1 for the right ear), then the feed.
+    pub fn plane(&self, index: usize) -> &[f32] {
+        let frames = self.frames();
+        &self.samples[index * frames..(index + 1) * frames]
+    }
+
+    /// The LFE feed's plane, when it has one.
+    pub fn feed_plane(&self) -> Option<&[f32]> {
+        self.feed.then(|| self.plane(self.channels))
+    }
+
+    /// Each channel as a listener with no subwoofer hears it: the feed added (§6.7).
+    pub fn heard(&self) -> Vec<Vec<f32>> {
+        (0..self.channels)
+            .map(|channel| loudness::folded(self.plane(channel), self.feed_plane()))
+            .collect()
+    }
+
+    /// Cuts the silent end of a rendering (§4.9): 5 ms after the last sample, in any plane,
+    /// that is louder than `trim` dB under the rendering's peak, with those 5 ms faded by the
+    /// raised cosine of the tail, so the last sample of each plane is still exactly zero. A
+    /// rendering with no such end to cut is left as it is.
+    fn trim(&mut self, rate: u32, trim: f64) {
+        let frames = self.frames();
+        let peak = self
+            .samples
+            .iter()
+            .fold(0.0_f64, |peak, &sample| peak.max(f64::from(sample).abs()));
+        let floor = peak * libm::pow(10.0, trim / 20.0);
+        let loud = (0..self.planes())
+            .filter_map(|plane| {
+                self.plane(plane)
+                    .iter()
+                    .rposition(|&sample| f64::from(sample).abs() > floor)
+            })
+            .max();
+        let Some(last_loud) = loud else { return };
+        let kept = (last_loud + 1 + count(0.0, rate)).min(frames);
+        if kept >= frames {
+            return;
+        }
+        let mut samples = Vec::with_capacity(kept * self.planes());
+        for plane in 0..self.planes() {
+            let source = self.plane(plane);
+            samples.extend_from_slice(&source[..=last_loud]);
+            let span = (kept - 1 - last_loud) as f64;
+            for (step, &sample) in source[last_loud + 1..kept].iter().enumerate() {
+                let share = (step + 1) as f64 / span;
+                let gain = if share >= 1.0 {
+                    0.0
+                } else {
+                    0.5 * (1.0 + libm::cos(PI * share))
+                };
+                samples.push((f64::from(sample) * gain) as f32);
+            }
+        }
+        self.samples = samples;
+    }
+}
+
+/// Renders the whole of `sound`'s slot `slot` at `rate` Hz and brings it to the loudness `mix`
+/// asks for (§4.6, §4.9): a pure function of the sound, the rate, the slot, and the mix's
+/// numbers. A sound with no stereo field, no `lfe`, no echo, and no room renders exactly as it
+/// did before any of them existed.
+pub fn render(sound: &Sound, rate: u32, slot: u32, mix: &Loudness) -> Result<Rendering, Error> {
+    mix.validate()?;
+    let mut voice = Voice::slot(sound, rate, slot)?.fed(mix.crossover)?;
+    let (frames, channels, feed) = (voice.samples(), voice.channels(), voice.has_feed());
+    let mut samples = vec![0.0; frames * (channels + usize::from(feed))];
+    {
+        let (ears, low) = samples.split_at_mut(frames * channels);
+        let (left, right) = ears.split_at_mut(frames);
+        voice.render_planes(left, (channels == 2).then_some(right), feed.then_some(low));
+    }
+    let levelled = if channels == 1 && !feed {
+        loudness::level(&mut samples, rate, voice.seconds(), sound.gain, mix)
+    } else {
+        loudness::level_planes(
+            &mut samples,
+            channels,
+            feed,
+            rate,
+            voice.seconds(),
+            sound.gain,
+            mix,
+        )
+    };
+    let mut rendering = Rendering {
+        samples,
+        channels,
+        feed,
+        loudness: levelled.loudness,
+        scale: levelled.scale,
+    };
+    if sound.spaced() && levelled.loudness.is_some() {
+        rendering.trim(rate, mix.trim);
+    }
+    Ok(rendering)
 }

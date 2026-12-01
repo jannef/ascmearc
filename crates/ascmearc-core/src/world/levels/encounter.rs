@@ -886,6 +886,7 @@ impl World {
                 | A::SetVision(_)
                 | A::SetWeather(_)
                 | A::Identify(_)
+                | A::Wish { .. }
                 | A::Afflict(_)
                 | A::Drain(_)
                 | A::Resource(_)

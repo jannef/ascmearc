@@ -193,6 +193,7 @@ pub use crafting::set::{SetBand, set_band, settable};
 pub use crafting::temper::{temperable, whittleable, workable, workable_wood};
 pub use creatures::parley::Truce;
 pub use creatures::statue::Statue;
+pub use creatures::summon_dev::MAX_DEV_SUMMONS;
 pub(crate) use creatures::unseen::{Concealed, fade_refused, unseen_by_player};
 pub(crate) use faith::altar::living_refusal;
 pub use faith::piety::PietyRow;
@@ -206,6 +207,7 @@ pub use fixtures::mirrors::Image;
 pub(crate) use health::heal::allies_beside;
 pub(crate) use items::body_slots::has_slot;
 pub use items::loot::Identified;
+pub use items::wish_dev::MAX_DEV_WISH;
 pub use levels::encounter::{
     Choice as EncounterChoice, EncounterView, Forced as EncounterForced,
     Outcome as EncounterOutcome, Party, Pending,
@@ -1664,11 +1666,17 @@ impl World {
                 count,
                 lasts,
             } => return self.ally_dev(creature, *count, *lasts),
+            Action::Summon {
+                creature,
+                at,
+                count,
+            } => return self.summon_dev(creature, *at, *count),
             Action::Meet { entry, outcome } => return self.meet_dev(entry, *outcome),
             Action::Effect { effect, at, to } => {
                 return self.show_effect(effect, *at, *to, events);
             }
             Action::Identify(positions) => return self.identify_dev(positions),
+            Action::Wish { item, count } => return self.wish_dev(item, *count),
             Action::Freeze { at, radius } => return self.freeze_dev(*at, *radius, events),
             Action::Thaw { at, radius } => return self.thaw_dev(*at, *radius, events),
             Action::Web { at, radius } => return self.web_dev(*at, *radius, events),

@@ -1,0 +1,11 @@
+%abc-2.1
+% 4.15: "A symbol line starts with s:, followed by a line of symbols." The two lines are the
+% standard's first example; the next three its second ("stack s: lines").
+X:1
+T:Symbol lines
+K:C
+   CDEF    | G```AB`c
+s: "^slow" | !f! ** !fff!
+   C2  C2 Ez   A2|
+s: "C" *  "Am" * |
+s: *   *  !>!  * |

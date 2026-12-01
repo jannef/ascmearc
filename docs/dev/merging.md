@@ -30,16 +30,18 @@ Two scripts in `ops/agents/` (bash, `gh`, `git`, `jq`) do what the integrator on
   changed since the fork; a code PR (`crates/`, `xtask/src/`) without a `Review` comment
   (`ops/agents/rules.md` "Reviewing a PR"); a draft, or a mergeable state other than clean,
   unstable, or behind. `--merge` then squash-merges, pinned to the head commit it checked, and
-  pulls `main`; `--no-wait` reads CI as it stands. `--local REF [--onto MAIN]` runs the
-  merge-tree, scope, and revert checks on a local commit, without GitHub.
+  pulls `main`; `--no-wait` reads CI as it stands. Without `--no-wait` it first waits for the
+  required checks to appear, which GitHub creates a little after a push (up to
+  `MERGE_CHECK_APPEAR_TIMEOUT` seconds, default 300), then watches them. `--local REF [--onto
+  MAIN]` runs the merge-tree, scope, and revert checks on a local commit, without GitHub.
 
-Two quirks of `merge-check.sh`. Run right after a push, it fails with "no required checks
-reported yet" before GitHub has created the checks: wait about 45 s and run it again. Its scope
-check fails on a fix made only inside a merge commit's conflict resolution (a finisher's or a
-conflict resolver's merge of main). Only the integrator then merges by hand, and only when scope
-is the sole `FAIL` in the output (it prints every failure) and the flagged files' diff has been
-read and the resolution is right, pinned to the head it checked: `gh pr merge PR --squash
---match-head-commit <SHA>`. A finisher reports the failure instead.
+Its scope check fails on a fix made only inside a merge commit's conflict resolution (a
+finisher's or a conflict resolver's merge of main, such as a field a merged test literal now
+needs: #2288). Only the integrator lets such a file through, and only when scope is the sole
+`FAIL` in the output (it prints every failure) and the flagged file's diff has been read and the
+resolution is right: `merge-check.sh --merge --allow-merge-only <PATH> "<REASON>" PR` (once per
+file) passes that file with the reason printed beside it and in the verdict, and warns about a
+path that needed no allowing. A finisher reports the failure instead.
 
 The revert checks exist because #1799 was squash-merged from a branch whose merge of main kept
 stale files: it silently reverted #1796 and #1797, which shipped lost in two releases until #1857
@@ -123,8 +125,8 @@ conflict every time; two that insert at different places merge cleanly. So:
   (`settings/keys.rs`: the controls screen shows that order, so a new command goes next to its
   group), the dump layers (`dump/layer.rs`, `dump/mod.rs::layer_rows`), the settings rows (`ui/settings_screen.rs`), the
   `Content` fields and `Content::load` steps, the `mod` lists (`world/<group>/mod.rs`: below),
-  the wiki's `generate()` list (`xtask/src/wiki/mod.rs`) and `wiki/src/SUMMARY.md` (pages by
-  topic), `tests/golden/manifest/*.toml` (the feature's own file), the content fingerprint
+  the wiki's `mod` and `TOPICS` lists (`xtask/src/wiki/mod.rs`), each wiki topic's `TABLES`,
+  and `wiki/src/SUMMARY.md` (pages by topic), `tests/golden/manifest/*.toml` (the feature's own file), the content fingerprint
   groups, and single-file data tables (`data/slots.toml`, `stats.rs`, `data/weapon_skills.toml`,
   `data/actions.toml`, ...), and the numbered table directories (`data/status/`,
   `data/terrain/`, `data/factions/`, `data/room_effects/`, `data/talents/trees/` and

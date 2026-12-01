@@ -1,0 +1,8 @@
+tune
+  X: 1
+  T: "Rests"
+  K: C
+body
+  music: rest _ rest*2 _ xrest _ xrest*/2 bar(|)
+  music: bars(4) bar(|) C D _ E F bar(|) G A _ B c
+  music: bars bar(|) xbars(2) bar(|) xbars

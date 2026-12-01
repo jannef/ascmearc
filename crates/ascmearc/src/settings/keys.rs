@@ -589,9 +589,11 @@ impl Bindings {
     pub fn from_table(table: &toml::Table, warnings: &mut Vec<String>) -> Self {
         let table = &*fold_merged(table);
         let mut bindings = Bindings::default();
-        for id in table.keys() {
+        for (id, value) in table.iter() {
             if KeyCommand::from_id(id).is_none() && !RETIRED.contains(&id.as_str()) {
-                warnings.push(format!("bindings: unknown command `{id}` ignored"));
+                warnings.push(format!(
+                    "bindings: unknown command `{id}` = {value} ignored"
+                ));
             }
         }
         let mut emptied: Vec<KeyCommand> = Vec::new();
@@ -599,7 +601,9 @@ impl Bindings {
             let Some(id) = command.id() else { continue };
             let Some(value) = table.get(id) else { continue };
             let Some(items) = value.as_array() else {
-                warnings.push(format!("bindings.{id}: expected a list of keys"));
+                warnings.push(format!(
+                    "bindings.{id}: expected a list of keys, not {value}"
+                ));
                 continue;
             };
             let mut keys: Vec<KeyBinding> = Vec::new();
@@ -673,7 +677,10 @@ mod tests {
         let table: toml::Table = toml::from_str(text).unwrap();
         let mut warnings = Vec::new();
         Bindings::from_table(&table, &mut warnings);
-        assert_eq!(warnings, ["bindings: unknown command `ghost` ignored"]);
+        assert_eq!(
+            warnings,
+            ["bindings: unknown command `ghost` = [\"g\"] ignored"]
+        );
         let mut b = Bindings::default();
         let report = crate::settings::keymap::import(&mut b, "fire = [\"f\"]").unwrap();
         assert!(report.warnings.is_empty() && report.changed.is_empty());

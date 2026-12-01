@@ -36,11 +36,11 @@ mod store;
 #[cfg(test)]
 pub(crate) mod test_gpu;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 pub use gpu::{Gpu, OFFSCREEN_FORMAT, Offscreen};
 
-use crate::frontend::{Frame, GRID_ANIMS, GridAnim, ParticleParams, Post, Tint};
+use crate::frontend::{Frame, GRID_ANIMS, GridAnim, ParticleParams, Post};
 use bloom::Bloom;
 use fill_probe::FillProbe;
 use particles::ParticleLayer;
@@ -113,8 +113,9 @@ pub struct Renderer {
     glow_quads: Quads,
     glow_atlas: Texels,
     glow_groups: Option<[BindGroup; 2]>,
-    tint_params: Uniform,
-    tint_group: BindGroup,
+    /// One uniform and bind group for each tint a frame has had at most: a uniform can't be
+    /// rewritten between two draws of one submission.
+    tints: Vec<(Uniform, BindGroup)>,
     /// The indices of the larger quad layer's quads; the smaller draws the first of them.
     indices: Growing,
     /// The last frame's post-processing, its visual time, and the map's cell height.
@@ -281,12 +282,6 @@ impl Renderer {
         });
         let frame_params = Uniform::new(device, "frame", &bytes::frame([1.0; 2], 0.0));
         let frame_group = group(device, &pipelines.frame_layout, &[frame_params.binding()]);
-        let no_tint = Tint {
-            clip: Default::default(),
-            color: [0.0; 4],
-        };
-        let tint_params = Uniform::new(device, "tint", &bytes::tint(&no_tint));
-        let tint_group = group(device, &pipelines.tint_layout, &[tint_params.binding()]);
         let glow_params =
             [0, 1].map(|top| Uniform::new(device, "glow", &bytes::glow(&Default::default(), top)));
         let anims = bytes::anims(&[GridAnim::default(); GRID_ANIMS]);
@@ -312,8 +307,7 @@ impl Renderer {
             glow_quads: Quads::new("glow quads", bytes::GLOW_VERTEX),
             glow_atlas: Texels::new(device, "glow atlas", TextureFormat::Rgba8Unorm),
             glow_groups: None,
-            tint_params,
-            tint_group,
+            tints: Vec::new(),
             indices: Growing::new("quad indices", wgpu::BufferUsages::INDEX),
             post: Post::default(),
             time: 0.0,
@@ -340,7 +334,7 @@ impl Renderer {
                 self.particles.group = None;
             }
             if self.sdf.set(gpu, atlas.sdf.size, &atlas.sdf.pixels) {
-                self.glyph_group = None;
+                (self.map.group, self.ui.group, self.glyph_group) = (None, None, None);
             }
         }
         if let Some(anims) = frame.anims.take() {
@@ -407,9 +401,20 @@ impl Renderer {
             self.indices.set(gpu, &bytes::quad_indices(quads));
         }
 
-        self.post = frame.post;
-        if let Some(tint) = &frame.post.tint {
-            self.tint_params.write(gpu, &bytes::tint(tint));
+        self.post = std::mem::take(&mut frame.post);
+        for (i, tint) in self.post.tints.iter().enumerate() {
+            let packed = bytes::tint(tint);
+            if let Some((params, _)) = self.tints.get(i) {
+                params.write(gpu, &packed);
+            } else {
+                let params = Uniform::new(&gpu.device, "tint", &packed);
+                let group = group(
+                    &gpu.device,
+                    &self.pipelines.tint_layout,
+                    &[params.binding()],
+                );
+                self.tints.push((params, group));
+            }
         }
         self.time = frame.map.params.time;
         self.cell_height = frame.map.params.cell_size[1];
@@ -469,6 +474,7 @@ impl Renderer {
                         self.anim_table.binding(),
                         view(&layer.light),
                         view(&layer.light_flags),
+                        view(&self.sdf),
                     ],
                 )
             });
@@ -584,8 +590,8 @@ impl Renderer {
                 split..u32::MAX,
             );
             quads(&mut pass, glow, &glows[1], glow_quads, indices);
-            if self.post.tint.is_some() {
-                cover(&mut pass, pipelines.tint.get(hdr), &self.tint_group);
+            for (_, tint) in self.tints.iter().take(self.post.tints.len()) {
+                cover(&mut pass, pipelines.tint.get(hdr), tint);
             }
             if !hdr {
                 cover(&mut pass, pipelines.console.get(hdr), ui);

@@ -1,0 +1,25 @@
+tune
+  %%: pagewidth length 21 cm
+  %%: titlefont font Times-Bold size=32
+  %%: vocalfont font Times-Italic size=*
+  %%: staffsep length 60 pt
+  %%: measurenb integer 0
+  %%: scale number 0.7
+  %%: landscape false
+  %%: writefields O false
+  %%: noteedit:fontcolor unknown "blue"
+  X: 1
+  T: "Directives"
+  %%: score voice(Solo) [ ( voice(S) voice(A) ) ( voice(T) voice(B) ) ] { voice(RH) bar ( voice(LH1) voice(LH2) ) }
+  %%: staves [ voice(S) bar voice(A) bar voice(T) bar voice(B) ]
+  %%: score { voice(RH) float voice(M) bar voice(LH) }
+  %%: MIDI voice id=Tb instrument=59
+  %%: MIDI voice instrument=53 bank=2
+  %%: MIDI chordprog 20
+  %%: propagate-accidentals Not
+  %%: writeout-accidentals Added
+  K: C
+body
+  %%: begintext block ["Some text", "more text"]
+  %%: sep ""
+  music: C

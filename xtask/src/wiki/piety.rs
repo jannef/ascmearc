@@ -7,6 +7,17 @@ use ascmearc_core::content::{Content, DeedTable, FaithId, PietyRules, Standing};
 use ascmearc_core::piety::Deed;
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("piety-bands.md", piety_bands),
+    ("piety-deeds-goodly.md", piety_deeds_goodly),
+    ("piety-deeds-wicked.md", piety_deeds_wicked),
+    ("piety-deeds-faiths.md", piety_deeds_faiths),
+    ("piety-kills.md", piety_kills),
+    ("piety-start.md", piety_start),
+    ("piety-worship.md", piety_worship),
+];
+
 /// A deed in a player's words.
 pub(super) fn deed_words(deed: Deed) -> &'static str {
     match deed {

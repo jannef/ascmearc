@@ -1,0 +1,26 @@
+# The score crate's `cargo fuzz` targets (docs/design/music.md §15.5). Not a member of the
+# workspace: libFuzzer needs a nightly toolchain, so this is a dev tool run by hand with
+# `cargo xtask fuzz abc --minutes N`, never built by CI and never shipped.
+[package]
+name = "ascmearc-score-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+license = "GPL-3.0-only"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+ascmearc-score = { path = ".." }
+libfuzzer-sys = "0.4"
+
+[[bin]]
+name = "parse"
+path = "fuzz_targets/parse.rs"
+test = false
+doc = false
+bench = false
+
+# Its own workspace, so that Cargo does not look for it in the game's.
+[workspace]

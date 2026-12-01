@@ -24,10 +24,12 @@ pub mod particle_budget;
 pub mod particles;
 pub mod post;
 pub mod rect;
+pub mod rising_light;
 pub mod rng;
 pub mod sdf;
 pub mod shadows;
 pub mod spells;
+pub mod title;
 pub mod water;
 
 /// The value of `const NAME: T = VALUE;` in the shader source `src` (a `u` suffix dropped), for the
@@ -263,6 +265,8 @@ impl Rendering {
                 } else {
                     0.0
                 },
+                sdf_cell: atlas.sdf_cell.as_vec2().to_array(),
+                sdf_scale: atlas.sdf_scale,
             }
         };
         let screen = Rect::from_corners(Vec2::ZERO, layout.window.as_vec2());

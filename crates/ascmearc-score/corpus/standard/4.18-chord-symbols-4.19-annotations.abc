@@ -1,0 +1,9 @@
+%abc-2.1
+% 4.18: "double-quotation marks placed to the left of the note it is sounded with, e.g.
+% "Am7"A2D2 ... "C/E" ... "G(Em)"". 4.19: "the string within double quotes is preceded by one
+% of five symbols ^, _, <, > or @ ... "<(" ">)" C".
+X:1
+T:Chord symbols and annotations
+K:C
+"Am7"A2D2 "C/E"C "G(Em)"G
+"<(" ">)" C "^above"C "_below"C "@anywhere"C

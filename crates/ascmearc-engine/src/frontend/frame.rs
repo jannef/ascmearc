@@ -3,7 +3,7 @@
 //! The layers, bottom to top: [`Frame::map`] (lit by [`Frame::light`]), the glow's halos
 //! ([`Frame::glow`]), the particles ([`Frame::particles`]) about the free glyphs
 //! ([`Frame::glyphs`]), the glow's glints, the
-//! tint ([`Post::tint`]), and [`Frame::ui`]; bloom over them all ([`Post::bloom`]).
+//! tints ([`Post::tints`]), and [`Frame::ui`]; bloom over them all ([`Post::bloom`]).
 //!
 //! It grows field by field as the layers move across the seam (`docs/dev/client.md`, "The
 //! plan"): a field is added in the change that makes the host read it from here, never before.
@@ -54,21 +54,53 @@ pub struct Frame {
 }
 
 /// Post-processing settings for a frame.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Post {
     /// Bloom (on an HDR target) for colours brighter than 1: the `glow` effect switch.
     pub bloom: bool,
-    /// The screen tint over the map, under the UI console; `None` when nothing shows.
-    pub tint: Option<Tint>,
+    /// The tints over the map, drawn in order (later over earlier), under the UI console.
+    pub tints: Vec<Tint>,
 }
 
-/// A colour laid over a rectangle of the screen.
+/// A colour laid over a rectangle of the screen, the same everywhere or shaped.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Tint {
     /// Where it shows: the map viewport.
     pub clip: Rect,
-    /// Linear RGBA, not premultiplied; alpha above 0.
+    /// Linear RGBA, not premultiplied; its alpha the peak opacity, above 0.
     pub color: [f32; 4],
+    /// How the opacity changes over the clip; `None`: the same everywhere.
+    pub falloff: Option<Falloff>,
+}
+
+/// A tint's shape: its opacity times `mix(ends[0], ends[1], s)`, `s` rising smoothly from 0 at
+/// the ellipse `inner × radius` about `center` to 1 at the ellipse `radius` and past it. Black
+/// with `ends` [0, 1] is a vignette; `ends` [1, 0] a flash about `center`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Falloff {
+    /// Framebuffer pixels; it may lie outside the clip.
+    pub center: [f32; 2],
+    /// The outer ellipse's half-axes in pixels, each above 0.
+    pub radius: [f32; 2],
+    /// The inner ellipse as a share of the outer, 0 to 1 (1: a hard edge).
+    pub inner: f32,
+    /// The factor at the centre, and at the outer ellipse and past it.
+    pub ends: [f32; 2],
+}
+
+impl Tint {
+    /// The opacity at the pixel position `at`, inside the clip: the reference `tint.wgsl`
+    /// computes the same way, step by step.
+    pub fn opacity(&self, at: [f32; 2]) -> f32 {
+        let Some(f) = &self.falloff else {
+            return self.color[3];
+        };
+        let d = [0, 1].map(|i| (at[i] - f.center[i]) / f.radius[i]);
+        let d = (d[0] * d[0] + d[1] * d[1]).sqrt();
+        let s = ((d - f.inner) / (1.0 - f.inner).max(1e-4)).clamp(0.0, 1.0);
+        let s = s * s * (3.0 - 2.0 * s);
+        self.color[3] * (f.ends[0] + (f.ends[1] - f.ends[0]) * s)
+    }
 }
 
 /// A rectangle in framebuffer pixels.
@@ -85,4 +117,78 @@ pub struct CaptureRequest {
     pub path: PathBuf,
     /// The last picture asked for: the run ends once it is saved.
     pub last: bool,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A black tint over a clip of 200 by 100 pixels.
+    fn black(falloff: Option<Falloff>) -> Tint {
+        Tint {
+            clip: Rect {
+                min: [0.0; 2],
+                max: [200.0, 100.0],
+            },
+            color: [0.0, 0.0, 0.0, 0.8],
+            falloff,
+        }
+    }
+
+    const CORNERS: [[f32; 2]; 4] = [[0.0, 0.0], [200.0, 0.0], [0.0, 100.0], [200.0, 100.0]];
+
+    #[test]
+    fn a_flat_tint_is_its_alpha_everywhere() {
+        let tint = black(None);
+        for at in [[100.0, 50.0], [0.0, 0.0], [-40.0, 300.0]] {
+            assert_eq!(tint.opacity(at), 0.8);
+        }
+    }
+
+    /// The vignette (design 4.19): its centre the clip's, its radius the half size × √2, so
+    /// the ellipse passes through the corners.
+    #[test]
+    fn a_vignette_is_clear_inside_and_full_at_the_corners() {
+        let vignette = Falloff {
+            center: [100.0, 50.0],
+            radius: [100.0, 50.0].map(|half| half * std::f32::consts::SQRT_2),
+            inner: 0.5,
+            ends: [0.0, 1.0],
+        };
+        let tint = black(Some(vignette));
+        assert_eq!(tint.opacity([100.0, 50.0]), 0.0);
+        // Within the inner ellipse, still clear.
+        assert_eq!(tint.opacity([130.0, 60.0]), 0.0);
+        for corner in CORNERS {
+            assert!((tint.opacity(corner) - 0.8).abs() < 1e-5, "{corner:?}");
+        }
+        // Rising in between, the same at the same share of the way on either axis.
+        let (along, down) = (tint.opacity([200.0, 50.0]), tint.opacity([100.0, 100.0]));
+        assert!(along > 0.0 && along < 0.8, "{along}");
+        assert!((along - down).abs() < 1e-6, "{along} {down}");
+
+        // `ends` [1, 0]: the reverse, a flash about the centre.
+        let flash = black(Some(Falloff {
+            ends: [1.0, 0.0],
+            ..vignette
+        }));
+        assert_eq!(flash.opacity([100.0, 50.0]), 0.8);
+        for corner in CORNERS {
+            assert!(flash.opacity(corner).abs() < 1e-5, "{corner:?}");
+        }
+        assert!((flash.opacity([200.0, 50.0]) - (0.8 - along)).abs() < 1e-6);
+    }
+
+    #[test]
+    fn an_inner_of_one_is_a_hard_edge() {
+        let tint = black(Some(Falloff {
+            center: [0.0; 2],
+            radius: [10.0; 2],
+            inner: 1.0,
+            ends: [0.0, 1.0],
+        }));
+        assert_eq!(tint.opacity([9.99, 0.0]), 0.0);
+        assert_eq!(tint.opacity([10.0, 0.0]), 0.0);
+        assert_eq!(tint.opacity([10.01, 0.0]), 0.8);
+    }
 }

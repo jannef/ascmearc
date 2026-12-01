@@ -23,7 +23,6 @@ config:
     apt:
       # the Linux CI job's list ...
       - pkg-config
-      - libudev-dev
       - libwayland-dev
       - libxkbcommon-dev
       - mesa-vulkan-drivers   # lavapipe: captures and `cargo xtask golden` as on CI

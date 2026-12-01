@@ -7,6 +7,18 @@ use ascmearc_core::object::format_weight;
 use ascmearc_core::text::and_list;
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("objects.md", objects),
+    ("item-classes.md", item_classes),
+    ("shops.md", shops),
+    ("restock.md", restock),
+    ("shop-levels.md", shop_levels),
+    ("magic-worth.md", magic_worth),
+    ("equipment.md", equipment),
+    ("pack.md", pack),
+];
+
 /// The equipment slots in the order the screen lists them, with their letters, what goes in
 /// each, and how long putting a thing on there or taking it off takes. A class's own slot (the
 /// aristocrat's extra rings) says whose it is, with its letter for them; every other slot has

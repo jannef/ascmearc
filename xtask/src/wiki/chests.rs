@@ -8,6 +8,16 @@ use ascmearc_core::door;
 use ascmearc_core::talent::DelvingEffect;
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("chest-bands.md", chest_bands),
+    ("chest-descriptions.md", chest_descriptions),
+    ("chest-breaking.md", chest_breaking),
+    ("chest-loot.md", chest_loot),
+    ("chest-odds.md", chest_odds),
+    ("chest-places.md", chest_places),
+];
+
 /// The Strength scores the kick columns show (what the kicker's athletics and talents add counts
 /// as Strength).
 const KICK_STRENGTHS: [u8; 6] = [6, 10, 14, 18, 24, 30];

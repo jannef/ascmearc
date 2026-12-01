@@ -245,6 +245,7 @@ mod tests;
 mod text_mod_tests;
 mod theft;
 mod throw;
+mod title;
 pub(crate) mod tower;
 #[cfg(test)]
 mod tower_tests;
@@ -494,6 +495,10 @@ pub use terrain::{
 };
 pub use theft::{Blinks, SMALL as SMALL_LOOT, Steals, Takes};
 pub use throw::Throw;
+pub use title::{
+    Canvas as TitleCanvas, CloudLayer, Flash as TitleFlash, Lava as TitleLava, Ridge as TitleRidge,
+    TitleLight, TitleScene,
+};
 pub use tower::Tower;
 pub use town::{InvestShare, TownDef, TownRestock, TownServant};
 pub use trap::{Trap, TrapAvoid, TrapDef, TrapDisarm, TrapEffect, TrapHarm, TrapId, TrapNoise};
@@ -843,6 +848,8 @@ pub struct Content {
     effects: Vec<EffectDef>,
     /// The glowing statuses (`data/spell_glow.toml`): presentation only.
     spell_glow: SpellGlow,
+    /// The scene behind the main menu (`data/title.toml`): presentation only.
+    title: Option<TitleScene>,
     hunger: Option<HungerDef>,
     /// The corpse object of each creature type, by creature id (`None`: it leaves none).
     corpses: Vec<Option<ObjectId>>,
@@ -1183,6 +1190,11 @@ impl Content {
         let path = "data/spell_glow.toml";
         if let Some(text) = files.get_optional(path) {
             content.spell_glow = spell_glow::parse(path, text, &content)?;
+        }
+        // The title scene names particle kinds.
+        let path = "data/title.toml";
+        if let Some(text) = files.get_optional(path) {
+            content.title = Some(title::parse(path, text, &content)?);
         }
         scroll::check_spells(&content).map_err(|m| ContentError::new("data/objects", m))?;
         talent::check_heirlooms(&content).map_err(|m| ContentError::new("data/talents", m))?;
