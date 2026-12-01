@@ -1,7 +1,7 @@
 //! Post-processing (layer 4), the client's half: the colours that bloom, and the screen tints
 //! over the map (the fade on level change, and flashes as a hook for hit-style effects), which
-//! [`compose`] makes one tint of for the frame (`Frame::post`). The host has the bloom itself
-//! and the tint's overlay (the engine's `renderer/bloom.rs` and `tint.wgsl`).
+//! [`compose`] merges into one flat tint for the frame (`Post::tints`). The host has the bloom
+//! itself and the tints' overlay (the engine's `renderer/bloom.rs` and `tint.wgsl`).
 //!
 //! Only colors brighter than 1 bloom (glyphs that content marks as glowing are pushed past 1),
 //! and the bloom is added on top, so everything else keeps its exact palette color. Heat-haze
@@ -99,26 +99,31 @@ impl ScreenTints {
     }
 }
 
-/// The frame's tint over `clip` (the map viewport) at `time`, the client's half of the overlay:
-/// ended tints are dropped, and with the `screen_fades` switch off all of them.
+/// The frame's tints over `clip` (the map viewport) at `time`, the client's half of the overlay:
+/// the running ones merged into one flat tint, none when nothing shows. Ended tints are
+/// dropped, and with the `screen_fades` switch off all of them.
 pub fn compose(
     tints: &mut ScreenTints,
     screen_fades: bool,
     clip: Rect,
     time: f32,
-) -> Option<frontend::Tint> {
+) -> Vec<frontend::Tint> {
     if !screen_fades {
         tints.clear();
     }
     tints.prune(time);
     let color = tints.overlay(time);
-    (color.alpha > 0.0).then(|| frontend::Tint {
-        clip: frontend::Rect {
-            min: clip.min.to_array(),
-            max: clip.max.to_array(),
-        },
-        color: [color.red, color.green, color.blue, color.alpha],
-    })
+    (color.alpha > 0.0)
+        .then(|| frontend::Tint {
+            clip: frontend::Rect {
+                min: clip.min.to_array(),
+                max: clip.max.to_array(),
+            },
+            color: [color.red, color.green, color.blue, color.alpha],
+            falloff: None,
+        })
+        .into_iter()
+        .collect()
 }
 
 #[cfg(test)]
@@ -155,6 +160,31 @@ mod tests {
         assert!((c.red - 0.5).abs() < 1e-5 && (c.blue - 0.5).abs() < 1e-5);
         tints.clear();
         assert_eq!(tints.overlay(0.0), LinearRgba::NONE);
+    }
+
+    #[test]
+    fn the_running_tints_are_sent_as_one_flat_tint() {
+        let clip = Rect {
+            min: glam::Vec2::new(0.0, 16.0),
+            max: glam::Vec2::new(320.0, 200.0),
+        };
+        let mut tints = ScreenTints::default();
+        assert!(compose(&mut tints, true, clip, 0.0).is_empty());
+        tints.flash(LinearRgba::new(0.0, 0.0, 0.0, 1.0), 1.0, 0.0);
+        tints.flash(LinearRgba::new(1.0, 0.0, 0.0, 0.5), 1.0, 0.0);
+        let sent = compose(&mut tints, true, clip, 0.0);
+        assert_eq!(
+            sent,
+            [frontend::Tint {
+                clip: frontend::Rect {
+                    min: [0.0, 16.0],
+                    max: [320.0, 200.0],
+                },
+                color: [0.5, 0.0, 0.0, 1.0],
+                falloff: None,
+            }]
+        );
+        assert!(compose(&mut tints, false, clip, 0.0).is_empty());
     }
 
     #[test]

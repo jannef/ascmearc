@@ -428,8 +428,8 @@ impl MapPresentation {
         particles::compose(resend, &self.particles, params, rows, Some(fit), sent)
     }
 
-    /// The frame's tint over the map viewport at `time` (`Frame::post`).
-    pub(crate) fn pack_tint(&mut self, screen_fades: bool, time: f32) -> Option<frontend::Tint> {
+    /// The frame's tints over the map viewport at `time` (`Frame::post`).
+    pub(crate) fn pack_tints(&mut self, screen_fades: bool, time: f32) -> Vec<frontend::Tint> {
         post::compose(&mut self.tints, screen_fades, self.grid.clip, time)
     }
 }
