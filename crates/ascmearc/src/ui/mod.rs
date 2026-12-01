@@ -118,6 +118,7 @@ use ascmearc_core::color::Rgb;
 use ascmearc_core::content::{Content, ObjectId, data_line};
 use ascmearc_core::hunger::Hunger;
 use ascmearc_core::lang::{Arg, Entry};
+use ascmearc_core::object::Stack;
 use ascmearc_core::perception::{BelowView, CellView, OwnGathered, PerceptionView};
 use glam::{IVec2, Vec2};
 use missiles::Missiles;
@@ -310,6 +311,8 @@ struct MapKey {
     covered: Vec<Pos>,
     /// What missiles still in flight will lie as, where: not drawn yet.
     arriving: Vec<(Pos, ObjectId)>,
+    /// What deaths whose blow has not landed left, where (`Dying::left`): not drawn yet.
+    left: Vec<(Pos, ObjectId)>,
     /// The line of fire while aiming: cells whose glyph gives way to its dots.
     path: Vec<Pos>,
 }
@@ -323,6 +326,7 @@ fn draw_map_layer(
     motion: &Motion,
     missiles: &Missiles,
     spells: &Spells,
+    dying: &dying::Dying,
     mode: &Tracked<InputMode>,
     visual: &VisualTime,
     anims: &AnimTable,
@@ -363,6 +367,7 @@ fn draw_map_layer(
         area,
         covered: motion.occupied(view.actors().iter().map(|a| a.pos)),
         arriving: missiles.arriving(visual.seconds),
+        left: dying.left(visual.seconds),
         path: target::path_cells(&view, **mode),
     };
     let (layout_changed, anims_changed, effects_changed) = others_changed;
@@ -400,7 +405,7 @@ fn camera_origin(view: i32, level: i32, viewer: i32) -> i32 {
 /// layer: the grid keeps the terrain under them but not its glyph (`covered`); so do cells the
 /// line of fire is drawn over while aiming (`path`, its dots are free glyphs too), unless an
 /// object or a trap lies there. What a missile still in flight lands as (`arriving`) is not drawn
-/// until it arrives. Only visible terrain without objects or traps animates. Visible cells keep
+/// until it arrives, nor what a death left before its blow lands (`left`, [`shown_top`]). Only visible terrain without objects or traps animates. Visible cells keep
 /// their base colors (the shader lights them); remembered ones, objects and traps included, are
 /// dimmed here. Char and then blood the player knows of tint its cell first
 /// ([`scorch::charred`], [`blood::stained`]), unless `show_blood` is off.
@@ -427,8 +432,7 @@ fn draw_map(
                 }
                 pile => pile,
             };
-            let top = pile
-                .first()
+            let top = shown_top(pile, p, &key.left)
                 .map(|s| (content.object(s.object).glyph, view.lore().fg(s)));
             // A chest takes its band's colour, and keeps its glyph over a known trap.
             let chest = view.chest_at(p);
@@ -514,6 +518,23 @@ fn draw_map(
             grid.console.clear_glyph(at.x, at.y);
         }
     }
+}
+
+/// The top of `pile` at `p` as the map draws it: one stack of each object `left` names at `p`
+/// is not drawn yet (what a death left before its blow lands), whatever else lies there is.
+fn shown_top<'a>(pile: &'a [Stack], p: Pos, left: &[(Pos, ObjectId)]) -> Option<&'a Stack> {
+    let mut skip: Vec<ObjectId> = (left.iter())
+        .filter(|(q, _)| *q == p)
+        .map(|e| e.1)
+        .collect();
+    pile.iter()
+        .find(|s| match skip.iter().position(|o| *o == s.object) {
+            Some(i) => {
+                skip.swap_remove(i);
+                false
+            }
+            None => true,
+        })
 }
 
 /// The ground below an air cell as the map draws it (docs/dev/towers.md): seen now, the creature
@@ -1605,6 +1626,7 @@ mod tests {
             },
             covered: vec![player],
             arriving: Vec::new(),
+            left: Vec::new(),
             path: Vec::new(),
         };
         draw_map(&mut grid, &view, &anims, &key, true);
@@ -1628,6 +1650,26 @@ mod tests {
         draw_map(&mut grid, &view, &anims, &key, true);
         assert_eq!(grid.free_terrain, vec![(Pos::new(5, 1), altar)]);
         assert_eq!(grid.console.cells()[at(5, 1)].map(|c| c.ch), Some(' '));
+    }
+
+    /// What a death left is not drawn before its blow lands, one stack per entry and only on
+    /// its own cell: the pile's other stacks, the same object's older stack included, are.
+    #[test]
+    fn what_a_death_left_is_held_back_and_nothing_else() {
+        let (corpse, dagger) = (ObjectId(7), ObjectId(2));
+        let at = Pos::new(5, 6);
+        let pile = [Stack::one(corpse), Stack::one(dagger), Stack::one(corpse)];
+        let top = |left: &[(Pos, ObjectId)]| shown_top(&pile, at, left).map(|s| s.object);
+        assert_eq!(top(&[]), Some(corpse));
+        assert_eq!(top(&[(at, corpse)]), Some(dagger));
+        assert_eq!(top(&[(at, corpse), (at, dagger)]), Some(corpse));
+        let all = [(at, corpse), (at, dagger), (at, corpse)];
+        assert_eq!(top(&all), None);
+        assert_eq!(
+            top(&[(Pos::new(4, 6), corpse)]),
+            Some(corpse),
+            "another cell's"
+        );
     }
 
     /// Known stairs under a dagger keep their glyph in the dagger's colour, in view and
@@ -1669,6 +1711,7 @@ mod tests {
             },
             covered: Vec::new(),
             arriving: Vec::new(),
+            left: Vec::new(),
             path: Vec::new(),
         };
         let mut grid = MapGrid::default();

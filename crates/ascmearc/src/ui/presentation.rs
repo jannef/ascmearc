@@ -198,6 +198,7 @@ impl MapPresentation {
             &self.motion,
             &self.missiles,
             &self.spells,
+            &self.dying,
             mode,
             visual,
             anims,

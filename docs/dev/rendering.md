@@ -109,8 +109,13 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
    glyph whole and still until then; `ui/blows.rs`, below), pushed under the living creatures (after the sensed
    marks), palette-mapped and lit there with `ACTOR_FLOOR`. Over `FADE_SECONDS` (250 ms) it
    sinks `SINK` (0.09 cell heights, about 2 px at scale 1, eased out) and its alpha falls as
-   (1 - t)², so what lies under it (the corpse, the drops, drawn from the first frame) reads
-   again soon. A creature not seen the turn before (a run loaded or replayed onto its death)
+   (1 - t)², so what lies under it (the corpse, the drops) reads again soon. What the death
+   left is drawn from the blow's landing, not before, so the creature never stands on its own
+   corpse: `Dying` also remembers where each creature stood and the objects under it, the
+   fade keeps the stacks on its cell now beyond those, and `Dying::left` names them while the
+   blow has not landed; the map leaves them out (`MapKey::left`, `ui/mod.rs::shown_top`, one
+   stack each, so what lay there before always shows). A creature that died elsewhere than it
+   stood hides nothing. A creature not seen the turn before (a run loaded or replayed onto its death)
    just vanishes. Behind `motion` (off with reduced effects); a level change ends every fade.
    With frozen visual time the last turn's fades began at visual time 0, so `--freeze-time T`
    shows their moment `T` seconds in (the goldens' 1 s: over). Captures need the frame before

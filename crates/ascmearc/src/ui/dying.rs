@@ -1,13 +1,16 @@
 //! A death that fades (design `fx-eye-candy` 4.9): a creature seen dying does not vanish between
 //! two frames; its glyph sinks a couple of pixels and fades over a quarter second, and what it
-//! left on the cell (a corpse, its drops) shows through from the first frame.
+//! left on the cell (a corpse, its drops) shows through from when the killing blow lands.
 //!
 //! Eye candy only, from the perception snapshot and the turn's perceived events: the snapshot no
 //! longer has a creature once it is dead, so [`Dying`] remembers each seen creature's glyph and
 //! colour as the last turn showed it, and a perceived `Event::Died` of one of them (not the
 //! player) starts a [`Fade`] of that glyph where it died, when the blow that killed it lands on
 //! screen (`ui/blows.rs`: the killer's lunge reaching it, the arrow arriving); until then the
-//! glyph stays as it was. A creature not seen the turn before (a
+//! glyph stays as it was, and what the death left on the cell (the objects there now that were
+//! not there under it the turn before: its corpse, its drops) is not drawn yet
+//! ([`Dying::left`]), so the creature does not stand on its own corpse; what lay there before
+//! always shows. A creature not seen the turn before (a
 //! run loaded or replayed onto its death) just vanishes, as before. With the `motion` effect off
 //! (reduced effects) there is no fade. A level change ends every fade. With frozen visual time
 //! (`--freeze-time T`) the last turn's fades began at visual time 0, so a capture shows the
@@ -24,6 +27,7 @@ use crate::render::lighting::{ACTOR_FLOOR, VisualLight};
 use crate::render::{Effects, VisualTime};
 use crate::settings::{Role, Settings};
 use ascmearc_core::color::Rgb;
+use ascmearc_core::content::ObjectId;
 use ascmearc_core::world::ActorId;
 use ascmearc_core::{Event, Pos};
 use glam::Vec2;
@@ -33,21 +37,24 @@ pub const FADE_SECONDS: f32 = 0.25;
 /// How far it sinks, in cell heights (about two pixels at scale 1).
 const SINK: f32 = 0.09;
 
-/// A seen creature's glyph as the last turn showed it.
-#[derive(Clone, Copy, Debug, PartialEq)]
+/// A seen creature's glyph as the last turn showed it, where, and what lay under it.
+#[derive(Clone, Debug, PartialEq)]
 struct Last {
     actor: ActorId,
     glyph: char,
     fg: Rgb,
+    at: Pos,
+    under: Vec<ObjectId>,
 }
 
-/// A dead creature's glyph fading where it died.
-#[derive(Clone, Copy, Debug, PartialEq)]
+/// A dead creature's glyph fading where it died, and what its death left there.
+#[derive(Clone, Debug, PartialEq)]
 pub(super) struct Fade {
     glyph: char,
     fg: Rgb,
     at: Pos,
     start: f32,
+    left: Vec<ObjectId>,
 }
 
 impl Fade {
@@ -75,17 +82,31 @@ pub(super) struct Dying {
 impl Dying {
     /// Starts a fade for each perceived death of a creature in `seen` (the player's excepted),
     /// when the blow that killed it lands in a turn shown at `start` ([`blows::death_lands`]:
-    /// until then its glyph stays as it was); a level change ends them all.
-    fn start(&mut self, events: &[Event], player: ActorId, start: f32) {
+    /// until then its glyph stays as it was); a level change ends them all. `pile` is what lies
+    /// on a cell now: what is new under a creature that died where it stood is what it left.
+    fn start(
+        &mut self,
+        events: &[Event],
+        player: ActorId,
+        start: f32,
+        pile: impl Fn(Pos) -> Vec<ObjectId>,
+    ) {
         for (i, event) in events.iter().enumerate() {
             match *event {
                 Event::Died { actor, at, .. } if actor != player => {
                     if let Some(last) = self.seen.iter().find(|l| l.actor == actor) {
+                        // Died elsewhere than it stood: what lay there before is not known.
+                        let left = if last.at == at {
+                            new_in(pile(at), &last.under)
+                        } else {
+                            Vec::new()
+                        };
                         self.fades.push(Fade {
                             glyph: last.glyph,
                             fg: last.fg,
                             at,
                             start: start + blows::death_lands(events, i),
+                            left,
                         });
                     }
                 }
@@ -94,6 +115,29 @@ impl Dying {
             }
         }
     }
+
+    /// What deaths whose blow has not landed at `time` left, where: the map does not draw it
+    /// yet (one stack of the pile each).
+    pub(super) fn left(&self, time: f32) -> Vec<(Pos, ObjectId)> {
+        (self.fades.iter())
+            .filter(|f| time < f.start)
+            .flat_map(|f| f.left.iter().map(|&o| (f.at, o)))
+            .collect()
+    }
+}
+
+/// The stacks of `now` beyond those of `before` (as many of each object as `now` has more).
+fn new_in(now: Vec<ObjectId>, before: &[ObjectId]) -> Vec<ObjectId> {
+    let mut before = before.to_vec();
+    (now.into_iter())
+        .filter(|o| match before.iter().position(|b| b == o) {
+            Some(i) => {
+                before.swap_remove(i);
+                false
+            }
+            None => true,
+        })
+        .collect()
 }
 
 /// Reads a new turn: its perceived deaths start fades (with `motion` on), and the creatures it
@@ -124,7 +168,9 @@ pub(super) fn track(
                 now
             };
             let events = &game.last_outcome.events;
-            dying.start(events, game.world.player_id(), start);
+            let view = game.world.perception();
+            let pile = |p| view.objects(p).iter().map(|s| s.object).collect();
+            dying.start(events, game.world.player_id(), start, pile);
         } else {
             dying.fades.clear();
         }
@@ -141,6 +187,8 @@ pub(super) fn track(
                 .as_ref()
                 .and_then(|s| s.bands().first().copied())
                 .unwrap_or(a.fg(content)),
+            at: a.pos,
+            under: view.objects(a.pos).iter().map(|s| s.object).collect(),
         }
     }));
 }
@@ -197,7 +245,14 @@ mod tests {
             actor: ActorId(actor),
             glyph,
             fg: Rgb::new(0x80, 0x60, 0x40),
+            at: Pos::new(5, 6),
+            under: Vec::new(),
         }
+    }
+
+    /// Nothing lies anywhere.
+    fn bare(_: Pos) -> Vec<ObjectId> {
+        Vec::new()
     }
 
     #[test]
@@ -207,16 +262,16 @@ mod tests {
             ..Dying::default()
         };
         let events = [died(0, (1, 1)), died(3, (5, 6)), died(9, (2, 2))];
-        dying.start(&events, ActorId(0), 1.0);
+        dying.start(&events, ActorId(0), 1.0, bare);
         assert_eq!(dying.fades.len(), 1);
-        let fade = dying.fades[0];
+        let fade = &dying.fades[0];
         assert_eq!((fade.glyph, fade.at), ('r', Pos::new(5, 6)));
         // A level change ends them.
         let changed = Event::LevelChanged {
             from: "a".into(),
             to: "b".into(),
         };
-        dying.start(&[changed], ActorId(0), 1.1);
+        dying.start(&[changed], ActorId(0), 1.1, bare);
         assert!(dying.fades.is_empty());
     }
 
@@ -253,8 +308,8 @@ mod tests {
                 seen: vec![last(3, 'r')],
                 ..Dying::default()
             };
-            dying.start(&events, ActorId(0), 1.0);
-            let fade = dying.fades[0];
+            dying.start(&events, ActorId(0), 1.0, bare);
+            let fade = &dying.fades[0];
             assert_eq!(fade.start, 1.0 + lands);
             // Whole and unmoved until the blow lands, then fading from it.
             assert_eq!(fade.look(1.0), (0.0, 1.0));
@@ -266,6 +321,40 @@ mod tests {
         }
     }
 
+    // What a death left (the corpse, a second dagger) is not drawn until its blow lands, then
+    // it is; what lay under the creature before (a dagger) always is; a creature that died
+    // elsewhere than it stood leaves nothing hidden.
+    #[test]
+    fn what_a_death_left_shows_when_the_blow_lands() {
+        use ascmearc_core::AttackKind;
+        let (corpse, dagger, bone) = (ObjectId(7), ObjectId(2), ObjectId(5));
+        let events = vec![killed(AttackKind::Melee, (4, 6)), died(3, (5, 6))];
+        let lands = blows::death_lands(&events, 1);
+        let mut rat = last(3, 'r');
+        rat.under = vec![dagger, bone];
+        let mut dying = Dying {
+            seen: vec![rat.clone()],
+            ..Dying::default()
+        };
+        let pile = |p: Pos| {
+            assert_eq!(p, Pos::new(5, 6));
+            vec![corpse, dagger, bone, dagger]
+        };
+        dying.start(&events, ActorId(0), 1.0, pile);
+        let at = Pos::new(5, 6);
+        assert_eq!(dying.left(1.0), [(at, corpse), (at, dagger)]);
+        assert_eq!(dying.left(1.0 + lands - 0.001).len(), 2);
+        assert!(dying.left(1.0 + lands).is_empty(), "shown when it lands");
+
+        rat.at = Pos::new(4, 6);
+        let mut moved = Dying {
+            seen: vec![rat],
+            ..Dying::default()
+        };
+        moved.start(&events, ActorId(0), 1.0, pile);
+        assert!(moved.left(1.0).is_empty());
+    }
+
     #[test]
     fn a_fade_sinks_a_little_and_is_gone_after_a_quarter_second() {
         let fade = Fade {
@@ -273,6 +362,7 @@ mod tests {
             fg: Rgb::WHITE,
             at: Pos::new(1, 1),
             start: 2.0,
+            left: Vec::new(),
         };
         assert_eq!(fade.look(2.0), (0.0, 1.0));
         let (sink, alpha) = fade.look(2.0 + FADE_SECONDS / 2.0);
