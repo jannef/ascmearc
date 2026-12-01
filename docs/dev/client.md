@@ -890,8 +890,8 @@ record; this file describes what is there now.
   made once and taken in turn: lavapipe crashed the test binary with devices made and dropped
   on several threads at once. A console is drawn cell by cell from the top
   left; the layers lie in order (free glyphs over the map, the tint over both and clipped, the
-  UI over the tint); tints are drawn in the frame's order, and a frame with none after them
-  shows none; a shaped tint is `Tint::opacity` on every pixel within one step, with bloom and
+  UI over the tint); tints are drawn in the frame's order, one renderer given new tints the
+  next frame draws the new ones, and a frame with none after them shows none; a shaped tint is `Tint::opacity` on every pixel within one step, with bloom and
   without; a morph's ends are its two glyphs to the byte, crisp or not, and halfway
   it is a stroke between theirs, not both faded; what a frame does not carry stays as it was, and an empty quad list draws
   nothing; bloom changes nothing unless something is overbright, and then lights its

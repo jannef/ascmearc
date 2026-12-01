@@ -180,6 +180,13 @@ fn tints_are_drawn_in_order() {
     // The other way round, the red covers the green.
     first.post.tints = vec![green, red];
     assert_eq!(picture(&gpu, std::slice::from_ref(&first)), vec![RED; 16]);
+    // One renderer, the order turned the next frame: the kept uniforms take the new tints.
+    let mut renderer = Renderer::new(&gpu, OFFSCREEN_FORMAT);
+    first.post.tints = vec![red, green];
+    renderer.take(&mut first.clone());
+    first.post.tints = vec![green, red];
+    renderer.take(&mut first.clone());
+    assert_eq!(shown(&gpu, &mut renderer), vec![RED; 16]);
     // A frame with none after them shows none.
     let mut renderer = Renderer::new(&gpu, OFFSCREEN_FORMAT);
     renderer.take(&mut first.clone());
