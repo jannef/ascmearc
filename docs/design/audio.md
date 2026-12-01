@@ -1563,6 +1563,12 @@ how they would fit, so that phase 1 is built leaving room and nothing in it must
 They get a design document of their own when the owner asks for them; every number here is
 a guess.
 
+**Music now has that document: `docs/design/music.md`** (#2304). Where it and this sketch
+differ, it wins; its §18 lists the differences (scores in ABC with a performance file, not
+tracker rows; `assets/music/`; a boxed stream across the seam instead of the synth in the
+engine; scheduled chunks on the web before any worklet), and its §16 cuts PR 3 of §10 into
+3a (the loader) and 3b (the twelve sounds). Ambience is still only this sketch.
+
 **Streaming voices** (phase 2, §2.5). A track has no end, so it cannot be a buffer. Phase 1
 already writes the renderer as a streaming `Voice` that allocates nothing; phase 2 runs
 those voices where the audio is made (cpal's callback on the desktop, an `AudioWorklet` on
