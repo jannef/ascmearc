@@ -108,15 +108,18 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
    arrival; nothing before). `Motion` keeps
    the running `Flinch`es beside its lunges (one a creature, the turn's last blow; shown only
    while it stands where it was struck) and completes them with them on new input;
-   `ui/glyphs.rs` mixes the colour, and each band's, `PALE` (0.4) toward white with
-   `flinch::paled` after the unaware mark and before the palette and the light, fading to none
-   over `PALE_SECONDS` (70 ms), and moves the glyph and its ally mark by the lean: `LEAN` (0.14
-   cell widths on both axes, about 1.5 px at scale 1) away from the attacker, out over the first
-   `LEAN_OUT` (30 %) of `FLINCH_SECONDS` (120 ms), eased back over the rest. Behind `motion` (off
-   with reduced effects). With frozen visual time the last turn's flinches began at visual time
-   0, so `--freeze-time T` shows their moment `T` seconds in (the goldens' 1 s: over). Tuned
-   with the arena after `wait*4` (two kobolds bitten), 0 to 0.12 s, beside captures with
-   `motion = false`.
+   `ui/glyphs.rs` mixes the colour, and each band's, `PALE` (0.8) toward white with
+   `flinch::paled` after the unaware mark and before the palette and the light, held a moment
+   and then eased out to none over `PALE_SECONDS` (220 ms, a smooth step: still 0.4 at 110 ms),
+   and moves the glyph and its ally mark by the lean: `LEAN` (0.14 cell widths on both axes,
+   about 1.5 px at scale 1) away from the attacker, out over the first `LEAN_OUT` (30 %) of
+   `LEAN_SECONDS` (120 ms), eased back over the rest. The flinch lasts `FLINCH_SECONDS`, the
+   longer of the two. Behind `motion` (off with reduced effects). With frozen visual time the
+   last turn's flinches began at visual time 0, so `--freeze-time T` shows their moment `T`
+   seconds in (the goldens' 1 s: over). Tuned with `cargo xtask clip` of the arena after
+   `wait*4` (two kobolds bitten) at scale 1, frame by frame at 60 fps: the owner found the first
+   blink (0.4 over 70 ms) unreadable; a cubic ease-out fade at 0.8 was gone in 70 ms too, a
+   linear one ended abruptly.
    **Zones** (`docs/dev/spells.md` "Zones"): `ui/zone_tint.rs` leans a cell's background toward the
    kind's colour in `draw_map`, after blood, for what `PerceptionView::zone_at` shows, on seen and
    remembered cells alike. Still: no particles, no animation, so reduced effects show the same. A

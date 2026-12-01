@@ -12,18 +12,26 @@
 //! capture shows the moment `T` seconds in (past [`FLINCH_SECONDS`], nothing).
 
 use super::blows;
+use crate::render::spells::smoothstep;
 use ascmearc_core::color::Rgb;
 use ascmearc_core::combat::Strike;
 use ascmearc_core::world::ActorId;
 use ascmearc_core::{Event, Pos};
 use glam::Vec2;
 
-/// How long a flinch takes, lean out and back, in seconds of visual time.
-pub const FLINCH_SECONDS: f32 = 0.12;
-/// How long the pale blink takes to fade, in seconds of visual time.
-const PALE_SECONDS: f32 = 0.07;
+/// How long the lean takes, out and back, in seconds of visual time.
+const LEAN_SECONDS: f32 = 0.12;
+/// How long the pale blink takes to fade, in seconds of visual time: held a moment at the
+/// blow, then eased out (a smooth step), so it reads as "that one got hit".
+const PALE_SECONDS: f32 = 0.22;
+/// How long a flinch takes, the blink or the lean, whichever is longer.
+pub const FLINCH_SECONDS: f32 = if PALE_SECONDS > LEAN_SECONDS {
+    PALE_SECONDS
+} else {
+    LEAN_SECONDS
+};
 /// How far toward white a struck creature's colour is mixed at the blow (0 none, 1 white).
-const PALE: f32 = 0.4;
+const PALE: f32 = 0.8;
 /// How far the glyph leans away from the blow, in cell widths (about 1.5 pixels at scale 1).
 const LEAN: f32 = 0.14;
 /// The share of a flinch spent leaning out; the rest eases back.
@@ -50,14 +58,15 @@ pub struct Look {
 }
 
 impl Flinch {
-    /// How it is drawn at `time`: pale at once, fading; leaning quickly out, then eased back.
+    /// How it is drawn at `time`: pale at once, held a moment and fading smoothly; leaning
+    /// quickly out, then eased back.
     pub fn look(&self, time: f32) -> Look {
         let t = time - self.start;
         if !(0.0..FLINCH_SECONDS).contains(&t) {
             return Look::default();
         }
-        let pale = PALE * (1.0 - t / PALE_SECONDS).max(0.0);
-        let x = t / FLINCH_SECONDS;
+        let pale = PALE * (1.0 - smoothstep(t / PALE_SECONDS));
+        let x = (t / LEAN_SECONDS).min(1.0);
         let out = if x < LEAN_OUT {
             super::motion::ease_out(x / LEAN_OUT)
         } else {
@@ -188,16 +197,23 @@ mod tests {
         assert_eq!(first.pale, PALE);
         assert_eq!(first.lean, Vec2::ZERO);
         // Leaning east, away from the attacker in the west, a pixel or two; the blink fading.
-        let out = flinch.look(1.0 + FLINCH_SECONDS * LEAN_OUT);
+        let out = flinch.look(1.0 + LEAN_SECONDS * LEAN_OUT);
         assert!(
             (out.lean.x - LEAN).abs() < 1e-5 && out.lean.y == 0.0,
             "{out:?}"
         );
         assert!(out.pale > 0.0 && out.pale < PALE);
-        // The blink is over before the lean comes back.
-        let late = flinch.look(1.0 + PALE_SECONDS);
-        assert_eq!(late.pale, 0.0);
-        assert!(late.lean.x > 0.0 && late.lean.x < LEAN);
+        // The blink holds a moment, then fades smoothly: still more than half pale a quarter of
+        // the way in, half at half time, faint near the end.
+        assert!(flinch.look(1.0 + PALE_SECONDS * 0.25).pale > PALE * 0.8);
+        let half = flinch.look(1.0 + PALE_SECONDS * 0.5).pale;
+        assert!((half - PALE * 0.5).abs() < 1e-5, "{half}");
+        let faint = flinch.look(1.0 + PALE_SECONDS * 0.9).pale;
+        assert!(faint > 0.0 && faint < PALE * 0.05, "{faint}");
+        // The lean is back before the blink is over.
+        let leaned = flinch.look(1.0 + LEAN_SECONDS);
+        assert_eq!(leaned.lean, Vec2::ZERO);
+        assert!(leaned.pale > 0.0);
         // Gone after its time, and nothing before it.
         assert!(flinch.is_done(1.0 + FLINCH_SECONDS));
         assert_eq!(flinch.look(1.0 + FLINCH_SECONDS), Look::default());
