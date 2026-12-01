@@ -151,7 +151,8 @@ pub struct GridAnim {
 ///   point sources (ambient, the sky, bounce, darkvision's glow, walls' light, the sources past
 ///   [`MAX_LIGHTS`]), and the point sources themselves, which the shader sums per pixel with
 ///   the gameplay falloff. A source lights only cells the grid marks lit and its bit in
-///   [`LightSources::reach`] names: the visual light never lights a cell the game calls dark.
+///   [`LightSources::reach`] names, weighed between cells as the grid's light is: the visual
+///   light never lights a cell the game calls dark.
 ///
 /// The host builds the lit pipelines (the map, the particles) for both modes when it starts,
 /// and draws with the one the last light given asks for.
@@ -186,8 +187,7 @@ pub struct LightGrid {
     /// `Rgba32Float`, as native-endian bytes (16 a cell): red, green, and blue light (1 is
     /// fully lit, more is overbright) and the colour saturation.
     pub light: Vec<u8>,
-    /// `Rgba8Uint`: the cell's flags, its intensity gain, the share of the point sources'
-    /// light it takes (dynamic light: `b / 128`), and a spare byte.
+    /// `Rgba8Uint`: the cell's flags, its intensity gain, and two spare bytes.
     pub flags: Vec<u8>,
 }
 
@@ -199,8 +199,10 @@ pub const MAX_LIGHTS: usize = 32;
 pub struct LightSources {
     /// The light that is not one of [`LightSources::lights`], as basic light has it.
     pub grid: LightGrid,
-    /// `R32Uint`, as native-endian bytes (4 a cell, the grid's size): bit `i` set where light
-    /// `i` reaches the cell in the game.
+    /// `Rg32Uint`, as native-endian bytes (8 a cell, the grid's size): bit `i` of the first
+    /// word set where light `i` reaches the cell in the game; the second word the share of the
+    /// lights' red, green, blue, and fourth channel the cell takes, a byte each from the lowest,
+    /// over 128 (the light at the cell's centre is then what the game gives it).
     pub reach: Vec<u8>,
     /// Linear RGB the fourth channel of a light ([`PointLight::uv`]) is drawn in.
     pub uv_tint: [f32; 3],

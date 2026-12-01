@@ -86,7 +86,7 @@ impl ConsoleLayer {
                 "light sources",
                 &bytes::light_sources([0.0; 3], &[]),
             ),
-            light_reach: Texels::new(device, "light reach", TextureFormat::R32Uint),
+            light_reach: Texels::new(device, "light reach", TextureFormat::Rg32Uint),
             group: None,
         }
     }
@@ -382,7 +382,7 @@ impl Renderer {
                 Light::Grid(_) => {
                     let none = bytes::light_sources([0.0; 3], &[]);
                     self.map.light_sources.write(gpu, &none);
-                    (self.map.light_reach).set(gpu, [1, 1], &[0; 4])
+                    (self.map.light_reach).set(gpu, [1, 1], &[0; 8])
                 }
                 Light::Sources(sources) => {
                     let lights = bytes::light_sources(sources.uv_tint, &sources.lights);

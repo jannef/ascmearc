@@ -20,14 +20,18 @@
 //! intensity (the intensity folded in, not a gain after shading as in basic light), the spell
 //! effects' darkening (but for their own light), and slow eyes.
 
-use super::lighting::{LIT, OPAQUE};
+use super::lighting::OPAQUE;
 use crate::frontend::{MAX_LIGHTS, PointLight};
 use glam::{IVec2, UVec2, Vec2, Vec4};
 
-/// The largest share of the sources' light a cell takes (the flag byte's 255, over 128).
+/// The largest share of the sources' light a cell takes (a byte's 255, over 128).
 const MAX_SHARE: f32 = 255.0 / 128.0;
 
-/// A share as the light flags texture's blue byte holds it: 128 is 1. Decoded in `lighting.wgsl`.
+/// Light below this (1 is fully lit) is none, for a cell's share.
+const NONE: f32 = 1e-4;
+
+/// A share as the reach texture holds it, a byte for each channel: 128 is 1. Decoded in
+/// `lighting.wgsl`.
 pub fn share_byte(share: f32) -> u8 {
     (share * 128.0).round().clamp(0.0, 255.0) as u8
 }
@@ -39,17 +43,15 @@ pub struct SourceLight {
     pub lights: Vec<PointLight>,
     /// Per cell of the grid, row-major: bit `i` where light `i` reaches the cell.
     pub reach: Vec<u32>,
-    /// Per cell: the share byte ([`share_byte`]).
-    pub share: Vec<u8>,
+    /// Per cell: the share of each channel (red, green, blue, UV; [`share_byte`]).
+    pub share: Vec<[u8; 4]>,
 }
 
 impl SourceLight {
-    /// The sources' light at `p` (cells of the light grid) in cell `i` with flags `flags`, as
-    /// `sources_at` in `lighting.wgsl` sums it: red, green, blue, and UV, before UV is tinted.
-    pub fn sources_at(&self, i: usize, flags: u8, p: Vec2) -> Vec4 {
-        if flags & (LIT | OPAQUE) != LIT {
-            return Vec4::ZERO;
-        }
+    /// The sources' light at `p` (cells of the light grid) that cell `i`'s reach and share give,
+    /// red, green, blue, and UV: `lighting.wgsl`'s `sources_at` weighs these over the cells about
+    /// `p` as the grid's light is weighed ([`super::lighting::VisualLight::sample`]).
+    pub fn of_cell(&self, i: usize, p: Vec2) -> Vec4 {
         let reach = self.reach[i];
         let mut sum = Vec4::ZERO;
         for (bit, light) in self.lights.iter().enumerate() {
@@ -58,7 +60,7 @@ impl SourceLight {
                 sum += Vec4::new(r, g, b, light.uv) * light.falloff(p.to_array());
             }
         }
-        sum * (f32::from(self.share[i]) / 128.0)
+        sum * Vec4::from_array(self.share[i].map(f32::from)) / 128.0
     }
 }
 
@@ -151,21 +153,26 @@ impl Collector {
     }
 
     /// The point sources, and what of their light goes to the cells after all, by cell (red,
-    /// green, blue, UV, the colours' factors applied): where the share a cell would take is
-    /// beyond what its byte holds, or the falloff at its centre is nil, the cell takes their
-    /// light as basic light does.
+    /// green, blue, UV, the colours' factors applied). A cell's share of a channel is what basic
+    /// light draws of it at the centre over the falloff there (1 where both are none); where it
+    /// is beyond what its byte holds, or there is light where the falloff has none, the cell
+    /// takes their light as basic light does.
     pub fn finish(mut self) -> (SourceLight, Vec<Vec4>) {
         let n = self.reach.len();
-        let mut share = vec![0u8; n];
+        let mut share = vec![[0u8; 4]; n];
         let mut back = vec![Vec4::ZERO; n];
         for i in 0..n {
             if self.reach[i] == 0 {
                 continue;
             }
-            let (drawn, falloff) = (self.drawn[i].element_sum(), self.falloff[i].element_sum());
-            let ratio = drawn / falloff;
-            if falloff > 1e-6 && ratio <= MAX_SHARE {
-                share[i] = share_byte(ratio);
+            let (drawn, falloff) = (self.drawn[i].to_array(), self.falloff[i].to_array());
+            let ratios = [0, 1, 2, 3].map(|c| match (drawn[c] > NONE, falloff[c] > NONE) {
+                (_, true) => Some(drawn[c] / falloff[c]).filter(|r| *r <= MAX_SHARE),
+                (false, false) => Some(1.0),
+                (true, false) => None,
+            });
+            if let [Some(r), Some(g), Some(b), Some(uv)] = ratios {
+                share[i] = [r, g, b, uv].map(share_byte);
                 continue;
             }
             back[i] = self.drawn[i];
@@ -179,6 +186,10 @@ impl Collector {
         (lights, back)
     }
 }
+
+#[cfg(test)]
+#[path = "light_sources_tests.rs"]
+mod tests;
 
 /// A light the [`Collector`] took: its bit, and the factor its colour carries.
 pub struct Light {

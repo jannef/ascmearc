@@ -9,9 +9,9 @@
 //
 // Two modes (`Light` in `frontend/layers.rs`), a pipeline each, built from this one source with
 // the pipeline constant `REAL_LIGHTS`: basic light is the grid alone; dynamic light adds the point
-// sources of `light_sources` per pixel, each only in the lit cells its bit of `light_reach` names,
-// times the cell's share of them (`light_flags`' blue, over 128). Basic light binds those two but
-// never reads them.
+// sources of `light_sources` per pixel, each only in the lit cells its bit of `light_reach`'s red
+// names, times the cell's share of them (its green, a byte a channel over 128). Basic light binds
+// those two but never reads them.
 
 override REAL_LIGHTS: bool = false;
 
@@ -79,21 +79,54 @@ fn light_at(cell: vec2<i32>, frac: vec2<f32>) -> CellLight {
     return light;
 }
 
-// The point sources' light at `frac` in light grid cell `t`, a lit one: the sum over the lights
-// whose bit the cell's reach has of each one's colour times its falloff (`PointLight::falloff`),
-// times the cell's share. None on walls, which take their light flat from the grid.
-// `SourceLight::sources_at` in lighting.rs.
+// The point sources' light at `frac` in light grid cell `t`, a lit one. Each light's falloff
+// (`PointLight::falloff`) times its colour, weighed by the cells about the point as the grid's
+// light is (`grid_light_at`): each open one's weight times its share (per channel) where its
+// reach has the light's bit. So at an open cell's centre it is that cell's alone, and between cells a light
+// one reaches and the next does not it fades as basic light does. None on walls, which take
+// their light flat from the grid. `VisualLight::sample` in lighting.rs.
 fn sources_at(t: vec2<i32>, frac: vec2<f32>) -> vec3<f32> {
-    let flags = flags_at(t);
-    if (flags.r & OPAQUE) != 0u {
+    if (flags_at(t).r & OPAQUE) != 0u {
         return vec3(0.0);
     }
-    let reach = textureLoad(light_reach, t, 0).r;
+    // The cells and their weights, as `grid_light_at` has them.
+    let f = frac - vec2(0.5);
+    let step = select(vec2(1), vec2(-1), f < vec2(0.0));
+    let a = abs(f);
+    let cells = array(t, t + vec2(step.x, 0), t + vec2(0, step.y), t + step);
+    let open_x = is_open(cells[1]);
+    let open_y = is_open(cells[2]);
+    let open_d = (open_x || open_y) && is_open(cells[3]);
+    var weights = array(
+        (1.0 - a.x) * (1.0 - a.y),
+        select(0.0, a.x * (1.0 - a.y), open_x),
+        select(0.0, (1.0 - a.x) * a.y, open_y),
+        select(0.0, a.x * a.y, open_d),
+    );
+    let total = weights[0] + weights[1] + weights[2] + weights[3];
+    var reach = array(0u, 0u, 0u, 0u);
+    var shares = array(vec4(0.0), vec4(0.0), vec4(0.0), vec4(0.0));
+    for (var k = 0; k < 4; k++) {
+        if weights[k] > 0.0 {
+            let texel = textureLoad(light_reach, cells[k], 0).rg;
+            reach[k] = texel.x;
+            shares[k] = unpack4x8unorm(texel.y) * (255.0 / 128.0) * (weights[k] / total);
+        }
+    }
     let p = vec2<f32>(t) + frac;
     var sum = vec4(0.0);
     let count = min(light_sources.count, 32u);
     for (var i = 0u; i < count; i++) {
-        if (reach & (1u << i)) == 0u {
+        let bit = 1u << i;
+        var weight = vec4(0.0);
+        var reached = false;
+        for (var k = 0; k < 4; k++) {
+            if (reach[k] & bit) != 0u {
+                weight += shares[k];
+                reached = true;
+            }
+        }
+        if !reached {
             continue;
         }
         let light = light_sources.lights[i];
@@ -103,10 +136,9 @@ fn sources_at(t: vec2<i32>, frac: vec2<f32>) -> vec3<f32> {
         if light.place.w > 0.0 {
             share *= share;
         }
-        sum += light.color * share;
+        sum += light.color * share * weight;
     }
-    let share = f32(textureLoad(light_flags, t, 0).b) / 128.0;
-    return (sum.rgb + light_sources.uv_tint.rgb * sum.a) * share;
+    return sum.rgb + light_sources.uv_tint.rgb * sum.a;
 }
 
 // The grid's light at a point of console cell `cell`, `frac` its position inside the cell. Walls

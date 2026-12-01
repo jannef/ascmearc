@@ -634,6 +634,11 @@ impl VisualLight {
         })
     }
 
+    /// Dynamic light's point sources, as last composited; `None` in basic light.
+    pub fn sources(&self) -> Option<&SourceLight> {
+        self.sources.as_ref()
+    }
+
     /// The share of light (and of the readability floor) kept while spell effects or slow eyes
     /// darken the view; 1 when they do not. Free glyphs are lit with their floor scaled by it, as
     /// the map shader does.
@@ -654,13 +659,22 @@ impl VisualLight {
     /// `None` if that cell is not lit.
     pub fn sample(&self, at: Vec2) -> Option<CellLight> {
         let mut light = self.grid_sample(at)?;
-        if let Some(sources) = &self.sources {
-            let pos = at - self.origin.as_vec2();
-            let cell = pos.floor().as_ivec2();
-            if let Some(i) = cell_index(IVec2::ZERO, self.size, cell) {
-                let sum = sources.sources_at(i, self.flags[i], pos);
-                light.rgb += sum.truncate() + UV_TINT * sum.w;
+        let pos = at - self.origin.as_vec2();
+        let cell = pos.floor().as_ivec2();
+        if let Some(sources) = &self.sources
+            && self.flags_at(cell) & OPAQUE == 0
+        {
+            let mut sum = Vec4::ZERO;
+            for (offset, weight) in
+                interpolation_weights(pos - cell.as_vec2(), |d| self.is_open(cell + d))
+            {
+                if weight > 0.0
+                    && let Some(i) = cell_index(IVec2::ZERO, self.size, cell + offset)
+                {
+                    sum += sources.of_cell(i, pos) * weight;
+                }
             }
+            light.rgb += sum.truncate() + UV_TINT * sum.w;
         }
         Some(light)
     }
@@ -915,17 +929,19 @@ impl VisualLight {
             .flat_map(f32::to_ne_bytes)
             .collect();
         light.resize(texels * 16, 0);
-        let share = |i: usize| (self.sources.as_ref()).map_or(0, |s| s.share[i]);
-        let mut flags: Vec<u8> = (self.flags.iter().zip(&self.cells).enumerate())
-            .flat_map(|(i, (&f, c))| [f, gain_byte(c.gain), share(i), 0])
+        let mut flags: Vec<u8> = (self.flags.iter().zip(&self.cells))
+            .flat_map(|(&f, c)| [f, gain_byte(c.gain), 0, 0])
             .collect();
         flags.resize(texels * 4, 0);
         let grid = frontend::LightGrid { size, light, flags };
         let Some(sources) = &self.sources else {
             return Some(frontend::Light::Grid(grid));
         };
-        let mut reach: Vec<u8> = (sources.reach.iter()).flat_map(|r| r.to_ne_bytes()).collect();
-        reach.resize(texels * 4, 0);
+        let mut reach: Vec<u8> = (sources.reach.iter().zip(&sources.share))
+            .flat_map(|(r, share)| [r.to_ne_bytes(), u32::from_le_bytes(*share).to_ne_bytes()])
+            .flatten()
+            .collect();
+        reach.resize(texels * 8, 0);
         Some(frontend::Light::Sources(frontend::LightSources {
             grid,
             reach,
