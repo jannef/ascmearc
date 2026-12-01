@@ -207,16 +207,17 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   a stereo one's balance and its feed's levels. `--layout 2.1` writes a sound with a feed as
   three channels: left, right, and the feed. The sounds are the `[[sound]]` entries of the toml files under `--from` (a folder,
   or one file; `assets/data/sounds` unless said; a file with no `[[sound]]` is passed over),
-  and each is checked as the loader checks it: an error names the file, the sound, the layer,
-  and the field. `--sheet` adds `<id>.0.png` for each sound's slot 0: its waveform against
+  and each is checked as the loader checks it, against `limits.toml`, and made equal by
+  `mix.toml`'s loudness numbers (the `--from` folder's own pair when it has both, the game's
+  otherwise): an error names the file, the sound, the layer, and the field. `--sheet` adds `<id>.0.png` for each sound's slot 0: its waveform against
   full scale, its spectrogram (0 to 20 kHz, 90 dB), and its numbers (`sfx/sheet.rs`).
   `--board` adds `sounds.html`: one self-contained page with a play button for every slot,
   the sheets, and a button that plays the set in a row (`sfx/board.rs`). `--check` writes
   nothing: every sound renders in every slot at 44.1 and 48 kHz, none is silent, and each
-  rendering starts and ends at zero, is finite, and stays under its ceiling. (The renderings'
-  hashes are held by the synthesiser's own snapshot tests, not here.) The design's first two
-  sounds, as it wrote them, and the lightning (its §9.2) are the synthesiser's test data:
-  `cargo xtask sfx --from crates/ascmearc-synth/tests/sounds --sheet --board`. Nothing it writes is committed; a
+  rendering starts and ends at zero, is finite, and stays under its ceiling. (The game's sounds'
+  hashes are held by `crates/ascmearc-core/src/content/sound/render_tests.rs`, not here;
+  docs/dev/audio.md.) The design's first two sounds, as it wrote them, are the synthesiser's
+  test data: `cargo xtask sfx --from crates/ascmearc-synth/tests/sounds --sheet --board`. Nothing it writes is committed; a
   sound PR posts the sheets, the board, and the WAVs with `cargo xtask pr-assets push`.
 - **Frame-time benchmark**, `cargo xtask bench-frames [WxH]`: release, offscreen; the hub, again
   with the Flicker switch off (`steady`), the vast level, and fifty glowing actors with the spell glow

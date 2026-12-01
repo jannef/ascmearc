@@ -5,10 +5,14 @@
 //! - `load.rs`: the files, which is which, the synthesiser's checks with the file blamed.
 //! - `limits.rs`: `limits.toml`, every number under a ceiling in the code.
 //! - `mix.rs`: `mix.toml`, every number in a range in the code.
+//! - `render_tests.rs`: the game's sounds rendered, held by their hashes and the same at every
+//!   rate.
 
 mod limits;
 mod load;
 mod mix;
+#[cfg(test)]
+mod render_tests;
 #[cfg(test)]
 mod tests;
 

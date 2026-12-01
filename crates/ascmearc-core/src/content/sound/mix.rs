@@ -149,7 +149,7 @@ struct LfeForm {
 /// The mix file as it is written. Every table is required.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(super) struct MixFile {
+struct MixFile {
     loudness: LoudnessForm,
     lfe: LfeForm,
     voices: Voices,
@@ -197,7 +197,7 @@ fn within(name: &str, value: f64, (min, max): (f64, f64)) -> Result<(), String> 
 
 impl MixFile {
     /// The mix's numbers, if each is in its range.
-    pub(super) fn check(self) -> Result<SoundMix, String> {
+    fn check(self) -> Result<SoundMix, String> {
         let loudness = Loudness {
             reference: self.loudness.reference,
             ceiling: self.loudness.ceiling,
@@ -233,6 +233,15 @@ impl MixFile {
                 let field = format!("heard.{name}.lowpass");
                 within(&field, lowpass, range::HEARD_LOWPASS)?;
             }
+        }
+        // A louder volume is louder: core's three are in that order.
+        let heard = &self.heard;
+        if !(heard.loud.gain > heard.clear.gain && heard.clear.gain > heard.faint.gain) {
+            return Err(format!(
+                "`heard`: the gains must fall from `loud` to `clear` to `faint`, and they are \
+                 {}, {}, and {}",
+                heard.loud.gain, heard.clear.gain, heard.faint.gain
+            ));
         }
         within("levels.smooth", self.levels.smooth, range::SMOOTH)?;
         let duck = &self.duck;
@@ -270,6 +279,15 @@ impl MixFile {
             reduced,
             setup: self.setup,
         })
+    }
+}
+
+impl SoundMix {
+    /// The numbers of a mix file's text, if it reads and each is in its range: for the loader,
+    /// and for the tools that render the sounds with the game's own numbers.
+    pub fn from_toml(text: &str) -> Result<SoundMix, String> {
+        let file: MixFile = toml::from_str(text).map_err(|e| e.to_string())?;
+        file.check()
     }
 }
 

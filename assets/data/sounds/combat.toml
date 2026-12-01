@@ -1,0 +1,41 @@
+# The sounds of a fight (docs/design/audio.md §9.2): a blow landing, and one that misses.
+
+[[sound]]                       # a blow landing: a crack of noise and a falling thock
+id = "hit"
+category = "combat"
+priority = 6
+instances = 3
+variations = 4
+jitter = { pitch = 3, filter = 3, gain = 2 }
+
+[[sound.layer]]                 # the crack
+wave = "white"
+attack = 0.0005
+decay = 0.045
+highpass = 400
+crush_rate = 9000
+
+[[sound.layer]]                 # the thock, from the speaker
+wave = "square"
+freq = { from = 190, to = 80, over = 0.03 }
+pit = true
+decay = 0.05
+level = -4
+lowpass = 1200
+drive = 6
+
+[[sound]]                       # a swing through air: noise through a low-pass that opens and shuts
+id = "miss"
+category = "combat"
+priority = 4
+gain = -5
+variations = 3
+jitter = { filter = 4, time = 0.2 }
+
+[[sound.layer]]
+wave = "white"
+attack = 0.035
+decay = 0.07
+lowpass = { from = 500, to = 3200 }
+resonance = 2.0
+highpass = 300

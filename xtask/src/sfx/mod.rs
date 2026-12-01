@@ -14,8 +14,10 @@
 //!
 //! The sounds are the `[[sound]]` entries of the toml files under `--from` (a folder, or one
 //! file): `assets/data/sounds` unless said. A file with no `[[sound]]` in it is another kind
-//! of file and is passed over. The limits and the loudness numbers are the design's
-//! (`Limits::DEFAULT`, `Loudness::DEFAULT`).
+//! of file and is passed over. The sounds are checked against `limits.toml` and rendered with
+//! `mix.toml`'s loudness numbers: the folder's own when `--from` names a folder that has them,
+//! and the game's (`assets/data/sounds/`) otherwise, read as the game reads them
+//! (`ascmearc_core::SoundLimits::from_toml`, `SoundMix::from_toml`).
 
 mod board;
 mod font;
@@ -25,6 +27,7 @@ mod wav;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
+use ascmearc_core::content::{SoundLimits, SoundMix};
 use ascmearc_synth::stats::{Stats, hash};
 use ascmearc_synth::voice::TAIL;
 use ascmearc_synth::{File, Limits, Loudness, Rendering, Sound, Voice, render, validate};
@@ -106,7 +109,7 @@ fn parse(args: &[String]) -> Result<Options, String> {
 
 /// The sounds of the toml files at `from` (a folder's files in name order, or one file), each
 /// accepted by the loader's checks. An error names the file and the sound.
-fn load(from: &Path) -> Result<Vec<Sound>, String> {
+fn load(from: &Path, limits: &Limits) -> Result<Vec<Sound>, String> {
     let mut files = Vec::new();
     if from.is_dir() {
         let entries =
@@ -140,8 +143,7 @@ fn load(from: &Path) -> Result<Vec<Sound>, String> {
         }
         let file: File = toml::from_str(&text).map_err(|e| format!("{name}: {e}"))?;
         for sound in file.sounds {
-            validate(&sound, &Limits::DEFAULT)
-                .map_err(|e| format!("{name}: sound `{}`: {e}", sound.id))?;
+            validate(&sound, limits).map_err(|e| format!("{name}: sound `{}`: {e}", sound.id))?;
             if sounds.iter().any(|other| other.id == sound.id) {
                 return Err(format!("{name}: a second sound `{}`", sound.id));
             }
@@ -152,6 +154,27 @@ fn load(from: &Path) -> Result<Vec<Sound>, String> {
         return Err(format!("no `[[sound]]` in {}", from.display()));
     }
     Ok(sounds)
+}
+
+/// The limits the sounds at `from` are checked against and the loudness they are rendered at:
+/// `limits.toml` and `mix.toml` of the folder `from`, when it has them, or of the game's.
+fn numbers(from: &Path) -> Result<(Limits, Loudness), String> {
+    let folder = if from.join("limits.toml").is_file() && from.join("mix.toml").is_file() {
+        from.to_path_buf()
+    } else {
+        crate::workspace_root().join("assets/data/sounds")
+    };
+    let read = |name: &str| {
+        let path = folder.join(name);
+        std::fs::read_to_string(&path)
+            .map_err(|e| format!("cannot read {}: {e}", path.display()))
+            .map(|text| (path, text))
+    };
+    let (path, text) = read("limits.toml")?;
+    let limits = SoundLimits::from_toml(&text).map_err(|e| format!("{}: {e}", path.display()))?;
+    let (path, text) = read("mix.toml")?;
+    let mix = SoundMix::from_toml(&text).map_err(|e| format!("{}: {e}", path.display()))?;
+    Ok((limits.sound, mix.loudness))
 }
 
 /// One slot of a sound, rendered.
@@ -391,7 +414,8 @@ pub fn run(args: &[String]) -> Result<(), String> {
         Some(from) => from.clone(),
         None => crate::workspace_root().join("assets/data/sounds"),
     };
-    let mut sounds = load(&from)?;
+    let (limits, mix) = numbers(&from)?;
+    let mut sounds = load(&from, &limits)?;
     for id in &options.ids {
         if !sounds.iter().any(|sound| &sound.id == id) {
             return Err(format!("no sound `{id}` in {}", from.display()));
@@ -400,7 +424,6 @@ pub fn run(args: &[String]) -> Result<(), String> {
     if !options.ids.is_empty() {
         sounds.retain(|sound| options.ids.contains(&sound.id));
     }
-    let mix = Loudness::DEFAULT;
     if options.check {
         return check(&sounds, &mix);
     }
@@ -484,6 +507,17 @@ mod tests {
         crate::workspace_root().join("crates/ascmearc-synth/tests/sounds")
     }
 
+    /// The game's sounds, checked against its limits, and the loudness they are made at.
+    fn builtin() -> (Vec<Sound>, Loudness) {
+        let from = crate::workspace_root().join("assets/data/sounds");
+        let (limits, mix) = numbers(&from).expect("the game's numbers read");
+        (load(&from, &limits).expect("the game's sounds load"), mix)
+    }
+
+    fn named<'a>(sounds: &'a [Sound], id: &str) -> &'a Sound {
+        sounds.iter().find(|sound| sound.id == id).expect(id)
+    }
+
     #[test]
     fn the_flags_are_read() {
         let options = parse(&args("beep fire --rate 44100 --sheet --from a/b --out c")).unwrap();
@@ -507,11 +541,11 @@ mod tests {
     /// or with `--layout 2.1` its two ears and the feed; a mono sound is one channel either way.
     #[test]
     fn a_files_channels_are_the_layouts() {
-        let sounds = load(&first_sounds()).unwrap();
-        let mix = Loudness::DEFAULT;
+        let (sounds, mix) = builtin();
         let channels = |file: &[u8]| u16::from_le_bytes([file[22], file[23]]);
-        let lightning = render_slot(&sounds[2], 0, RATE, &mix).unwrap();
-        assert_eq!(promises(&sounds[2], &lightning, &mix), Ok(()));
+        let sound = named(&sounds, "lightning");
+        let lightning = render_slot(sound, 0, RATE, &mix).unwrap();
+        assert_eq!(promises(sound, &lightning, &mix), Ok(()));
         let frames = lightning.rendering.frames();
         let stereo = wav_file(&lightning.rendering, RATE, Layout::Stereo);
         assert_eq!(channels(&stereo), 2);
@@ -534,7 +568,7 @@ mod tests {
                 lightning.rendering.plane(plane)[frame]
             );
         }
-        let beep = render_slot(&sounds[0], 0, RATE, &mix).unwrap();
+        let beep = render_slot(named(&sounds, "beep"), 0, RATE, &mix).unwrap();
         assert_eq!(
             channels(&wav_file(&beep.rendering, RATE, Layout::TwoOne)),
             1
@@ -546,13 +580,55 @@ mod tests {
 
     #[test]
     fn the_designs_first_sounds_load_and_pass_the_check() {
-        let sounds = load(&first_sounds()).expect("the folder loads");
+        let sounds = load(&first_sounds(), &Limits::DEFAULT).expect("the folder loads");
         let ids: Vec<&str> = sounds.iter().map(|sound| sound.id.as_str()).collect();
-        assert_eq!(ids, ["beep", "lightning_crack", "lightning"]);
+        assert_eq!(ids, ["beep", "lightning_crack"]);
         assert_eq!(check(&sounds, &Loudness::DEFAULT), Ok(()));
         // One file is as good as its folder.
-        let one = load(&first_sounds().join("first.toml")).expect("the file loads");
-        assert_eq!(one.len(), 2);
+        let one = load(&first_sounds().join("first.toml"), &Limits::DEFAULT);
+        assert_eq!(one.expect("the file loads").len(), 2);
+    }
+
+    #[test]
+    fn the_games_sounds_pass_the_check_with_the_games_numbers() {
+        let (sounds, mix) = builtin();
+        assert_eq!(sounds.len(), 12);
+        assert_eq!(check(&sounds, &mix), Ok(()));
+    }
+
+    #[test]
+    fn the_numbers_are_the_folders_own_or_the_games() {
+        let game = crate::workspace_root().join("assets/data/sounds");
+        let (limits, mix) = numbers(&game).unwrap();
+        // A folder with neither file, or one file of sounds, takes the game's.
+        assert_eq!(numbers(&first_sounds()).unwrap(), (limits, mix));
+        assert_eq!(
+            numbers(&first_sounds().join("first.toml")).unwrap(),
+            (limits, mix)
+        );
+        let dir = std::env::temp_dir().join(format!("xtask-sfx-numbers-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let shipped = |name: &str| std::fs::read_to_string(game.join(name)).unwrap();
+        std::fs::write(
+            dir.join("limits.toml"),
+            shipped("limits.toml").replace("layers = 5", "layers = 3"),
+        )
+        .unwrap();
+        // Only one of the two: still the game's.
+        assert_eq!(numbers(&dir).unwrap(), (limits, mix));
+        let quieter = shipped("mix.toml").replace("reference = -18.0", "reference = -20.0");
+        std::fs::write(dir.join("mix.toml"), &quieter).unwrap();
+        let (own_limits, own_mix) = numbers(&dir).unwrap();
+        assert_eq!((own_limits.layers, own_mix.reference), (3, -20.0));
+        // A file of its own that is wrong is named.
+        std::fs::write(
+            dir.join("mix.toml"),
+            quieter.replace("count = 24", "count = 0"),
+        )
+        .unwrap();
+        let error = numbers(&dir).unwrap_err();
+        assert!(error.contains("mix.toml: `voices.count` is 0"), "{error}");
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
@@ -567,28 +643,36 @@ mod tests {
         };
         // A file that is not sounds is passed over; a folder with no sound at all is an error.
         std::fs::write(dir.join("limits.toml"), "[limits]\nlayers = 4\n").unwrap();
-        assert!(load(&dir).unwrap_err().contains("no `[[sound]]`"));
+        assert!(
+            load(&dir, &Limits::DEFAULT)
+                .unwrap_err()
+                .contains("no `[[sound]]`")
+        );
         std::fs::write(dir.join("a.toml"), sound("a", "0.1")).unwrap();
-        assert_eq!(load(&dir).unwrap().len(), 1);
+        assert_eq!(load(&dir, &Limits::DEFAULT).unwrap().len(), 1);
         // A number out of its range: the file, the sound, the layer, the field.
         std::fs::write(dir.join("b.toml"), sound("b", "0.001")).unwrap();
-        let error = load(&dir).unwrap_err();
+        let error = load(&dir, &Limits::DEFAULT).unwrap_err();
         assert!(
             error.contains("b.toml: sound `b`: layer 1: `decay` is 0.001"),
             "{error}"
         );
         // The same id twice.
         std::fs::write(dir.join("b.toml"), sound("a", "0.1")).unwrap();
-        assert!(load(&dir).unwrap_err().contains("a second sound `a`"));
+        assert!(
+            load(&dir, &Limits::DEFAULT)
+                .unwrap_err()
+                .contains("a second sound `a`")
+        );
         // Not the vocabulary.
         std::fs::write(dir.join("b.toml"), sound("b", "0.1") + "wobble = 1\n").unwrap();
-        let error = load(&dir).unwrap_err();
+        let error = load(&dir, &Limits::DEFAULT).unwrap_err();
         assert!(
             error.contains("b.toml") && error.contains("wobble"),
             "{error}"
         );
         std::fs::remove_dir_all(&dir).unwrap();
-        assert!(load(&dir).unwrap_err().contains("--from"));
+        assert!(load(&dir, &Limits::DEFAULT).unwrap_err().contains("--from"));
     }
 
     #[test]
@@ -607,7 +691,7 @@ mod tests {
 
     #[test]
     fn a_sheets_numbers_are_the_renderings() {
-        let sounds = load(&first_sounds()).unwrap();
+        let sounds = load(&first_sounds(), &Limits::DEFAULT).unwrap();
         let mix = Loudness::DEFAULT;
         let rendered = render_slot(&sounds[0], 0, RATE, &mix).unwrap();
         assert_eq!(promises(&sounds[0], &rendered, &mix), Ok(()));
