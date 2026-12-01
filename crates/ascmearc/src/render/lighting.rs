@@ -335,7 +335,10 @@ impl VisualLight {
     /// dimmed by their darkening), the snapshot's light that grew, eased in, and slow eyes (all
     /// of it scaled). `dynamic`: dynamic light, whose point lights are drawn per pixel
     /// ([`super::light_sources`]).
-    #[expect(clippy::too_many_arguments, reason = "the composite's inputs, each its own")]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "the composite's inputs, each its own"
+    )]
     pub fn composite_with(
         &mut self,
         view: &PerceptionView<'_>,
@@ -591,7 +594,9 @@ impl VisualLight {
                         ..CellLight::DARK
                     },
                 };
-                let back = back.get(i).map_or(Vec3::ZERO, |b| b.truncate() + UV_TINT * b.w);
+                let back = back
+                    .get(i)
+                    .map_or(Vec3::ZERO, |b| b.truncate() + UV_TINT * b.w);
                 CellLight {
                     rgb: (light.rgb * keep + bright[i]) * eyes + back,
                     gain,
@@ -635,6 +640,7 @@ impl VisualLight {
     }
 
     /// Dynamic light's point sources, as last composited; `None` in basic light.
+    #[cfg(test)]
     pub fn sources(&self) -> Option<&SourceLight> {
         self.sources.as_ref()
     }
@@ -863,10 +869,7 @@ pub fn update(
     let size = UVec2::new(grid.console.cols(), grid.console.rows()) + 2 * MARGIN as u32;
     let time = effects.flicker.then_some(visual.seconds);
     let origin = grid.level_origin - MARGIN;
-    if !run_changed
-        && !shadows_changed
-        && light.would_repeat(origin, size, time, inputs, dynamic)
-    {
+    if !run_changed && !shadows_changed && light.would_repeat(origin, size, time, inputs, dynamic) {
         return;
     }
     light.composite_with(&view, shadows, inputs, origin, size, time, dynamic);
@@ -878,7 +881,14 @@ impl VisualLight {
     /// lit and open.
     pub fn show(&mut self, origin: IVec2, size: UVec2, cells: &[CellLight]) {
         debug_assert_eq!(cells.len(), (size.x * size.y) as usize);
-        self.store(origin, size, cells.to_vec(), vec![LIT; cells.len()], 1.0, None);
+        self.store(
+            origin,
+            size,
+            cells.to_vec(),
+            vec![LIT; cells.len()],
+            1.0,
+            None,
+        );
     }
 
     /// Keeps the light of the `size` cells from `origin` on, marked changed only if it is.
@@ -1262,7 +1272,10 @@ mod tests {
                 eyes,
                 ease: None,
             };
-            assert!(!light.would_repeat(origin, size, None, live, false), "live now");
+            assert!(
+                !light.would_repeat(origin, size, None, live, false),
+                "live now"
+            );
             light.composite_with(&view, &shadows, live, origin, size, None, false);
             assert!(!light.would_repeat(origin, size, None, idle, false));
             light.composite(&view, &shadows, origin, size, None);
@@ -1374,7 +1387,15 @@ mod tests {
             eyes: 1.0,
             ease: None,
         };
-        lit.composite_with(&view, &Shadows::default(), extra, IVec2::ZERO, size, None, false);
+        lit.composite_with(
+            &view,
+            &Shadows::default(),
+            extra,
+            IVec2::ZERO,
+            size,
+            None,
+            false,
+        );
         assert_eq!(lit.keep(), keep);
         let at = |l: &VisualLight, x: f32, y: f32| l.sample(Vec2::new(x, y)).expect("lit").rgb;
         // Out of its reach, everything is darkened; at it, its own light dominates.
@@ -1395,7 +1416,15 @@ mod tests {
             eyes: 1.0,
             ease: None,
         };
-        undimmed.composite_with(&view, &Shadows::default(), extra, IVec2::ZERO, size, None, false);
+        undimmed.composite_with(
+            &view,
+            &Shadows::default(),
+            extra,
+            IVec2::ZERO,
+            size,
+            None,
+            false,
+        );
         assert_eq!(at(&undimmed, 2.5, 18.5), at(&plain, 2.5, 18.5));
         assert_eq!(undimmed.keep(), 1.0);
     }
@@ -1411,7 +1440,15 @@ mod tests {
             eyes: 1.0,
             ease: at.as_ref(),
         };
-        light.composite_with(&view, &Shadows::default(), inputs, IVec2::ZERO, size, None, false);
+        light.composite_with(
+            &view,
+            &Shadows::default(),
+            inputs,
+            IVec2::ZERO,
+            size,
+            None,
+            false,
+        );
     }
 
     fn running(seconds: f32) -> Option<VisualTime> {
@@ -1567,7 +1604,15 @@ mod tests {
                 eyes,
                 ease: None,
             };
-            light.composite_with(&view, &Shadows::default(), inputs, IVec2::ZERO, size, None, false);
+            light.composite_with(
+                &view,
+                &Shadows::default(),
+                inputs,
+                IVec2::ZERO,
+                size,
+                None,
+                false,
+            );
             light
         };
         let at = |l: &VisualLight, x: f32, y: f32| l.sample(Vec2::new(x, y)).expect("lit").rgb;
@@ -1635,7 +1680,15 @@ mod tests {
                 eyes: 1.0,
                 ease: None,
             };
-            light.composite_with(&view, &Shadows::default(), extra, IVec2::ZERO, size, None, false);
+            light.composite_with(
+                &view,
+                &Shadows::default(),
+                extra,
+                IVec2::ZERO,
+                size,
+                None,
+                false,
+            );
             light
         };
         let (full, half, out) = (at(1.0, 0.0), at(0.5, 0.0), at(0.0, 0.0));

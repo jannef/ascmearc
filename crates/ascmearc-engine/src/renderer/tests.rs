@@ -6,7 +6,8 @@ use super::test_gpu::SharedGpu;
 use super::*;
 use crate::frontend::{
     Atlas, Bitmap, Cells, Console, ConsoleParams, Falloff, FreeGlyphParams, Frost, GLYPH_CRISP,
-    GLYPH_MORPH, GlyphVertex, Light, LightGrid, LightSources, PointLight, Rect, SDF_EDGE, SDF_RANGE, Tint,
+    GLYPH_MORPH, GlyphVertex, Light, LightGrid, LightSources, PointLight, Rect, SDF_EDGE,
+    SDF_RANGE, Tint,
 };
 
 const SIZE: [u32; 2] = [4, 4];
@@ -755,7 +756,10 @@ fn a_point_light_lights_each_pixel_by_its_distance() {
         .collect();
     // Brightest about the light (pixels 2 and 3 straddle it), then falling off pixel by pixel,
     // inside each cell too.
-    assert!(row[0] < row[1] && row[1] < row[2] && row[2] == row[3], "{row:?}");
+    assert!(
+        row[0] < row[1] && row[1] < row[2] && row[2] == row[3],
+        "{row:?}"
+    );
     for x in 3..14 {
         assert!(row[x] > row[x + 1], "pixel {x}: {row:?}");
     }

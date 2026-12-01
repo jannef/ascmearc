@@ -162,18 +162,12 @@ pub enum Light {
     Sources(LightSources),
 }
 
-impl Default for Light {
-    fn default() -> Self {
-        Light::Grid(LightGrid::default())
-    }
-}
-
 impl Light {
     /// The per-cell grid both modes carry.
     pub fn grid(&self) -> &LightGrid {
         match self {
-            Light::Grid(grid) => grid,
-            Light::Sources(sources) => &sources.grid,
+            Self::Grid(grid) => grid,
+            Self::Sources(sources) => &sources.grid,
         }
     }
 }

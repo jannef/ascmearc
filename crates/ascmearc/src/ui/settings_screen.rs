@@ -191,12 +191,19 @@ impl SettingsScreen {
         let mut switches = settings.effects;
         // The rows start 2 down, or 1 when the panel is cut too short for the help line below
         // them. A gap before the actions separates them from the options, when there is room for
-        // it and the help line; a panel cut short loses it first.
+        // it and the help line; a panel cut short loses it first. Cut shorter still (24 rows,
+        // 960x540 at the default font size), it shows as many rows as fit with the help line,
+        // those about the selected one.
         let footer_y = panel.y + panel.h - 2;
         let top = 2 - i32::from(panel.y + 2 + ROWS.len() as i32 + 1 > footer_y);
-        let rows_end = panel.y + top + ROWS.len() as i32;
-        let gap = i32::from(rows_end + 2 <= footer_y);
-        for (i, row) in ROWS.iter().enumerate() {
+        let room = (footer_y - (panel.y + top) - 1).max(1) as usize;
+        let shown = ROWS.len().min(room);
+        let first = (self.selected + 1)
+            .saturating_sub(shown)
+            .min(ROWS.len() - shown);
+        let rows_end = panel.y + top + shown as i32;
+        let gap = i32::from(shown == ROWS.len() && rows_end + 2 <= footer_y);
+        for (i, row) in ROWS.iter().enumerate().skip(first).take(shown) {
             let on_off = |on: bool| ui(if on { T::ON } else { T::OFF });
             let (label, value) = match row {
                 Row::FontSize => (
@@ -233,7 +240,7 @@ impl SettingsScreen {
                 Row::Reset => (ui(T::RESET), String::new()),
                 Row::Back => (ui(T::BACK), String::new()),
             };
-            let y = panel.y + top + i as i32 + gap * i32::from(i >= FIRST_ACTION);
+            let y = panel.y + top + (i - first) as i32 + gap * i32::from(i >= FIRST_ACTION);
             panel.row_with(
                 console,
                 y,
@@ -386,6 +393,20 @@ mod tests {
         for _ in 0..12 {
             press(&mut screen, &mut s, Nav::Down);
         }
+        // The lighting, under the preset: basic or dynamic.
+        press(&mut screen, &mut s, Nav::Up);
+        press(&mut screen, &mut s, Nav::Up);
+        press(&mut screen, &mut s, Nav::Up);
+        press(&mut screen, &mut s, Nav::Up);
+        press(&mut screen, &mut s, Nav::Up);
+        press(&mut screen, &mut s, Nav::Right);
+        assert_eq!(s.lighting, crate::settings::Lighting::Dynamic);
+        press(&mut screen, &mut s, Nav::Enter);
+        assert_eq!(s.lighting, crate::settings::Lighting::Basic);
+        press(&mut screen, &mut s, Nav::Right);
+        for _ in 0..6 {
+            press(&mut screen, &mut s, Nav::Down);
+        }
         press(&mut screen, &mut s, Nav::Right);
         assert_eq!(s.palette, Palette::HighContrast);
         press(&mut screen, &mut s, Nav::Down);
@@ -444,8 +465,8 @@ mod tests {
         }
         press(&mut screen, &mut s, Nav::Left);
         assert!(!s.effects.particles && s.effects.glow);
-        // Past the screen fades: the screen shake, then the weather.
-        for _ in 0..2 {
+        // Past the lighting and the screen fades: the screen shake, then the weather.
+        for _ in 0..3 {
             press(&mut screen, &mut s, Nav::Down);
         }
         press(&mut screen, &mut s, Nav::Enter);

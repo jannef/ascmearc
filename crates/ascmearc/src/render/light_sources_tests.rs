@@ -91,7 +91,10 @@ fn dynamic_light_is_basic_light_at_every_cell_centre() {
         assert!(assert_agree(&world, inputs(&transients, &spells)) > 100);
         let [_, dynamic] = both(&world, inputs(&transients, &spells));
         let sources = dynamic.sources().expect("dynamic light has sources");
-        assert!(!sources.lights.is_empty(), "{actions}: point lights drawn per pixel");
+        assert!(
+            !sources.lights.is_empty(),
+            "{actions}: point lights drawn per pixel"
+        );
     }
 }
 

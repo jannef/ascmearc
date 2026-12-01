@@ -17,6 +17,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 ## Visual light
 
 - Visual lighting is derived from the perception snapshot's gameplay light. It is smoothly interpolated between cells, but never across walls or into unseen cells.
+- Two lighting modes, a setting: basic (one light a cell, smoothed; the default, and what reduced effects draws) and dynamic (each point light drawn per pixel from where it is, with the gameplay falloff). Dynamic light is the same light at every cell's centre and never lights a cell the game calls dark.
 - Visual-only light changes (flicker, hue drift, dips, creature shadows, the light of missiles and spell effects) never affect gameplay. Magical light is steady. Firelight is gently alive, felt more than noticed, never strobing.
 - Creature shadows are visual only: creatures never hide in each other's shadows. They are long when the sun or moon is low.
 - Darkvision shows as a faint monochrome that fades with darkness and distance. UV light is drawn only for eyes that see UV.
