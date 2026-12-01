@@ -1,0 +1,947 @@
+---
+source: crates/ascmearc-score/src/expand/corpus_tests.rs
+assertion_line: 240
+expression: out
+---
+=== standard/10.7.1-ampersand-in-lyrics
+timeline  1 voices  1 bars  length 3/8  notes 3
+bar     1    pass 1   at 0          meter free
+voice 1 "1"
+  0          +1/8      C4
+  1/8        +1/8      D4
+  1/4        +1/8      E4
+ignored none
+=== standard/11-directives
+timeline  1 voices  1 bars  length 1/8  notes 1
+bar     1    pass 1   at 0          meter free
+voice 1 "1"
+  0          +1/8      C4
+ignored none
+=== standard/2.2-file-structure
+timeline  1 voices  4 bars  length 3  notes 24
+bar     1    pass 1   at 0          meter 3/4
+bar     2    pass 1   at 3/4        meter 3/4
+bar     1    pass 2   at 3/2        meter 3/4
+bar     2    pass 2   at 9/4        meter 3/4
+voice 1 "1"
+  0          +3/16     B4
+  3/16       +1/16     C5
+  1/4        +1/8      D5
+  3/8        +1/8      B4
+  1/2        +1/8      A4
+  5/8        +1/8      G4
+  3/4        +1/8      F#4
+  7/8        +1/8      A4
+  1          +1/8      A4
+  9/8        +1/8      C5
+  5/4        +1/8      B4
+  11/8       +1/8      A4
+  3/2        +3/16     B4
+  27/16      +1/16     C5
+  7/4        +1/8      D5
+  15/8       +1/8      B4
+  2          +1/8      A4
+  17/8       +1/8      G4
+  9/4        +1/8      F#4
+  19/8       +1/8      A4
+  5/2        +1/8      A4
+  21/8       +1/8      C5
+  11/4       +1/8      B4
+  23/8       +1/8      A4
+ignored none
+=== standard/2.2.5-comments-and-remarks
+timeline  1 voices  4 bars  length 3  notes 24
+bar     1    pass 1   at 0          meter free
+bar     2    pass 1   at 3/4        meter free
+bar     1    pass 2   at 3/2        meter free
+bar     2    pass 2   at 9/4        meter free
+voice 1 "1"
+  0          +1/8      D4
+  1/8        +1/8      E4
+  1/4        +1/8      F4
+  3/8        +1/8      F4
+  1/2        +1/8      E4
+  5/8        +1/8      D4
+  3/4        +1/8      D4
+  7/8        +1/8      E4
+  1          +1/8      F4
+  9/8        +1/8      F4
+  5/4        +1/8      E4
+  11/8       +1/8      D4
+  3/2        +1/8      D4
+  13/8       +1/8      E4
+  7/4        +1/8      F4
+  15/8       +1/8      F4
+  2          +1/8      E4
+  17/8       +1/8      D4
+  9/4        +1/8      D4
+  19/8       +1/8      E4
+  5/2        +1/8      F4
+  21/8       +1/8      F4
+  11/4       +1/8      E4
+  23/8       +1/8      D4
+ignored none
+=== standard/3.1.14-key-modifier-case
+timeline  1 voices  1 bars  length 1/2  notes 4
+bar     1    pass 1   at 0          meter free
+voice 1 "1"
+  0          +1/8      C4
+  1/8        +1/8      C5
+  1/4        +1/8      C4
+  3/8        +1/8      C5
+ignored none
+=== standard/3.1.14-key
+timeline  1 voices  1 bars  length 1/8  notes 1
+bar     1    pass 1   at 0          meter free
+voice 1 "1"
+  0          +1/8      C#4
+ignored none
+=== standard/3.1.17-instructions
+timeline  0 voices  0 bars  length 0  notes 0
+ignored none
+=== standard/3.1.6-meter
+timeline  1 voices  1 bars  length 1/8  notes 1
+bar     0    pass 1   at 0          meter 7/8
+voice 1 "1"
+  0          +1/8      C4
+ignored none
+=== standard/3.1.6-no-meter
+timeline  1 voices  2 bars  length 7/8  notes 7
+bar     1    pass 1   at 0          meter free
+bar     2    pass 1   at 5/8        meter free
+voice 1 "1"
+  0          +1/8      C4
+  1/8        +1/8      D4
+  1/4        +1/8      E4
+  3/8        +1/8      F4
+  1/2        +1/8      G4
+  5/8        +1/8      A4
+  3/4        +1/8      B4
+ignored none
+=== standard/3.1.7-unit-note-length
+timeline  1 voices  1 bars  length 1/512  notes 1
+bar     1    pass 1   at 0          meter free
+voice 1 "1"
+  0          +1/512    C4
+ignored none
+=== standard/3.1.8-tempo
+timeline  1 voices  1 bars  length 1/8  notes 1
+bar     1    pass 1   at 0          meter free
+tempo   0          3/8=50
+voice 1 "1"
+  0          +1/8      C4
+ignored none
+=== standard/3.3-field-continuation
+timeline  1 voices  1 bars  length 1/2  notes 4
+bar     1    pass 1   at 0          meter free
+voice 1 "1"
+  0          +1/8      C4
+  1/8        +1/8      D4
+  1/4        +1/8      E4
+  3/8        +1/8      F4
+ignored none
+=== standard/4.1-pitch-octaves
+timeline  1 voices  1 bars  length 7/8  notes 7
+bar     1    pass 1   at 0          meter free
+voice 1 "1"
+  0          +1/8      C3
+  1/8        +1/8      C4
+  1/4        +1/8      C5
+  3/8        +1/8      C6
+  1/2        +1/8      C3
+  5/8        +1/8      C5
+  3/4        +1/8      C7
+ignored none
+=== standard/4.11-tie-across-a-bar-line
+timeline  1 voices  2 bars  length 2  notes 7
+bar     1    pass 1   at 0          meter 1
+bar     2    pass 1   at 1          meter 1
+voice 1 "1"
+  0          +1/4      A4
+  1/4        +1/4      B4
+  1/2        +1/4      C4
+  3/4        +1/4      C#5+1/2
+  1          +1/4      held
+  5/4        +1/4      D5
+  3/2        +1/4      E5
+  7/4        +1/4      C5
+ignored none
+=== standard/4.11-tie-across-a-repeat
+timeline  1 voices  5 bars  length 5  notes 8
+bar     1    pass 1   at 0          meter 1
+bar     2    pass 1   at 1          meter 1
+bar     1    pass 2   at 2          meter 1
+bar     2    pass 2   at 3          meter 1
+bar     3    pass 1   at 4          meter 1
+voice 1 "1"
+  0          +1/2      C5
+  1/2        +1/2      D5
+  1          +1/2      E5
+  3/2        +1/2      C5+1
+  2          +1/2      held
+  5/2        +1/2      D5
+  3          +1/2      E5
+  7/2        +1/2      C5+1
+  4          +1/2      held
+  9/2        +1/2      G4
+ignored none
+=== standard/4.11-tie-enharmonic
+timeline  1 voices  1 bars  length 1  notes 1
+bar     1    pass 1   at 0          meter 1
+voice 1 "1"
+  0          +1/2      C#5+1
+  1/2        +1/2      held
+ignored none
+enharmonic ties 1
+=== standard/4.11-tie-in-an-overlay
+timeline  1 voices  2 bars  length 1  notes 5
+bar     1    pass 1   at 0          meter 1/2
+bar     2    pass 1   at 1/2        meter 1/2
+voice 1 "1"
+  0          +1/4      C5
+  0          +1/2      &1 E5+1
+  1/4        +1/4      D5
+  1/2        +1/4      F5
+  1/2        +1/2      &1 held
+  3/4        +1/4      G5
+ignored none
+=== standard/4.11-tie-into-an-ending
+timeline  1 voices  5 bars  length 5  notes 7
+bar     1    pass 1   at 0          meter 1
+bar     2    pass 1   at 1          meter 1
+bar     1    pass 2   at 2          meter 1
+bar     3    pass 1   at 3          meter 1
+bar     4    pass 1   at 4          meter 1
+voice 1 "1"
+  0          +1/2      C5
+  1/2        +1/2      D5
+  1          +1/2      E5
+  3/2        +1/2      C5+1
+  2          +1/2      held
+  5/2        +1/2      D5
+  3          +1/2      E5
+  7/2        +1/2      C5+3/2
+  4          +1        held
+ignored none
+=== standard/4.11-tie-same-pitch
+timeline  1 voices  2 bars  length 2  notes 2
+bar     1    pass 1   at 0          meter 1
+bar     2    pass 1   at 1          meter 1
+voice 1 "1"
+  0          +1/2      C5+1
+  1/2        +1/2      held
+  1          +1/4      C5+1
+  5/4        +1/4      held
+  3/2        +1/4      held
+  7/4        +1/4      held
+ignored none
+=== standard/4.11-ties-and-slurs
+timeline  1 voices  2 bars  length 21/4  notes 33
+bar     1    pass 1   at 0          meter free
+bar     2    pass 1   at 3/8        meter free
+voice 1 "1"
+  0          +1/8      A5
+  1/8        +1/8      B5
+  1/4        +1/8      C5+1/4
+  3/8        +1/8      held
+  1/2        +1/8      B5
+  5/8        +1/8      A5
+  3/4        +1/2      C5+1
+  5/4        +1/2      held
+  7/4        +1/8      D4 (
+  15/8       +1/8      E4
+  2          +1/8      F4
+  17/8       +1/8      G4 )
+  9/4        +1/8      D4 (
+  19/8       +1/8      E4
+  5/2        +1/8      F4
+  21/8       +1/8      G4 )
+  11/4       +1/8      C5 (
+  23/8       +1/8      D5 (
+  3          +1/8      E5
+  25/8       +1/8      F5 )
+  13/4       +1/8      G5
+  27/8       +1/8      A5 )
+  7/2        +1/8      C5 (
+  29/8       +1/8      D5
+  15/4       +1/8      E5 ( )
+  31/8       +1/8      F5
+  4          +1/8      G5
+  33/8       +1/8      A5 )
+  17/4       +1/8      C5 .(
+  35/8       +1/8      D5
+  9/2        +1/8      E5 )
+  37/8       +1/8      C5 .(
+  19/4       +1/8      D5
+  39/8       +1/8      E5 .)
+  5          +1/8      C4+1/4
+  41/8       +1/8      held
+ignored none
+=== standard/4.12-grace-notes
+timeline  1 voices  1 bars  length 9/8  notes 9
+bar     1    pass 1   at 0          meter free
+voice 1 "1"
+  0          +1/8      grace{G4 D5 G4 E5} A4
+  1/8        +1/8      grace{A5*3/2 B5*1/2} C5
+  1/4        +1/8      grace{A5*3/2 B5*1/2} C5
+  3/8        +1/8      acciaccatura{G5} C4
+  1/2        +1/8      acciaccatura{G5 A5 G5 A5 B5} C4
+  5/8        +1/16     A4
+  11/16      +3/16     grace{G5} A4
+  7/8        +1/16     A4
+  15/16      +3/16     grace{G5} A4
+ignored none
+=== standard/4.13-tuplet-n-3-8
+timeline  1 voices  3 bars  length 9/8  notes 21
+bar     1    pass 1   at 0          meter 3/8
+bar     2    pass 1   at 3/8        meter 3/8
+bar     3    pass 1   at 3/4        meter 3/8
+voice 1 "1"
+  0          +1/40     A5
+  1/40       +1/40     B5
+  1/20       +1/40     C5
+  3/40       +1/40     D5
+  1/10       +1/40     E5
+  1/8        +1/4      rest
+  3/8        +1/56     A5
+  11/28      +1/56     B5
+  23/56      +1/56     C5
+  3/7        +1/56     D5
+  25/56      +1/56     E5
+  13/28      +1/56     F5
+  27/56      +1/56     G5
+  1/2        +1/4      rest
+  3/4        +1/72     A5
+  55/72      +1/72     B5
+  7/9        +1/72     C5
+  19/24      +1/72     D5
+  29/36      +1/72     E5
+  59/72      +1/72     F5
+  5/6        +1/72     G5
+  61/72      +1/72     A5
+  31/36      +1/72     B5
+  7/8        +1/4      rest
+ignored none
+=== standard/4.13-tuplet-n-6-4
+timeline  1 voices  3 bars  length 9/2  notes 21
+bar     1    pass 1   at 0          meter 3/2
+bar     2    pass 1   at 3/2        meter 3/2
+bar     3    pass 1   at 3          meter 3/2
+voice 1 "1"
+  0          +1/20     A5
+  1/20       +1/20     B5
+  1/10       +1/20     C5
+  3/20       +1/20     D5
+  1/5        +1/20     E5
+  1/4        +5/4      rest
+  3/2        +1/28     A5
+  43/28      +1/28     B5
+  11/7       +1/28     C5
+  45/28      +1/28     D5
+  23/14      +1/28     E5
+  47/28      +1/28     F5
+  12/7       +1/28     G5
+  7/4        +5/4      rest
+  3          +1/36     A5
+  109/36     +1/36     B5
+  55/18      +1/36     C5
+  37/12      +1/36     D5
+  28/9       +1/36     E5
+  113/36     +1/36     F5
+  19/6       +1/36     G5
+  115/36     +1/36     A5
+  29/9       +1/36     B5
+  13/4       +5/4      rest
+ignored none
+=== standard/4.13-tuplet-p-over-9
+timeline  1 voices  2 bars  length 2  notes 21
+bar     1    pass 1   at 0          meter 1
+bar     2    pass 1   at 1          meter 1
+voice 1 "1"
+  0          +1/11     A5
+  1/11       +1/11     B5
+  2/11       +1/11     C5
+  3/11       +1/11     D5
+  4/11       +1/11     E5
+  5/11       +1/11     F5
+  6/11       +1/11     G5
+  7/11       +1/11     A5
+  8/11       +1/11     B5
+  9/11       +1/11     C5
+  10/11      +1/11     A5
+  1          +1/10     A5
+  11/10      +1/10     B5
+  6/5        +1/10     C5
+  13/10      +1/10     D5
+  7/5        +1/10     E5
+  3/2        +1/10     F5
+  8/5        +1/10     G5
+  17/10      +1/10     A5
+  9/5        +1/10     B5
+  19/10      +1/10     C5
+ignored none
+=== standard/4.13-tuplets
+timeline  1 voices  1 bars  length 4  notes 38
+bar     1    pass 1   at 0          meter free
+voice 1 "1"
+  0          +3/16     A5
+  3/16       +3/16     B5
+  3/8        +1/12     A5
+  11/24      +1/12     B5
+  13/24      +1/12     C5
+  5/8        +3/32     A5
+  23/32      +3/32     B5
+  13/16      +3/32     C5
+  29/32      +3/32     D5
+  1          +1/36     A5
+  37/36      +1/36     B5
+  19/18      +1/36     C5
+  13/12      +1/36     D5
+  10/9       +1/36     E5
+  41/36      +1/36     F5
+  7/6        +1/36     G5
+  43/36      +1/36     A5
+  11/9       +1/36     B5
+  5/4        +1/12     A5
+  4/3        +1/12     B5
+  17/12      +1/12     C5
+  3/2        +1/12     A5
+  19/12      +1/12     B5
+  5/3        +1/12     C5
+  7/4        +1/12     A5
+  11/6       +1/12     B5
+  23/12      +1/12     C5
+  2          +1/3      G4
+  7/3        +1/6      C5
+  5/2        +1/3      G4
+  17/6       +1/6      C5
+  3          +1/6      G4
+  19/6       +1/6      A4
+  10/3       +1/12     B4
+  41/12      +1/12     C5
+  7/2        +1/6      D4
+  11/3       +1/6      E4
+  23/6       +1/6      F4
+ignored none
+=== standard/4.15-symbol-lines
+timeline  1 voices  2 bars  length 2  notes 12
+bar     1    pass 1   at 0          meter free
+bar     2    pass 1   at 1/2        meter free
+voice 1 "1"
+  0          +1/8      C4
+  1/8        +1/8      D4
+  1/4        +1/8      E4
+  3/8        +1/8      F4
+  1/2        +1/8      G4
+  5/8        +1/8      A4
+  3/4        +1/8      B4
+  7/8        +1/8      C5
+  1          +1/4      C4
+  5/4        +1/4      C4
+  3/2        +1/8      E4
+  13/8       +1/8      rest
+  7/4        +1/4      A4
+ignored none
+=== standard/4.16-redefinable-symbols
+timeline  1 voices  1 bars  length 1/2  notes 4
+bar     1    pass 1   at 0          meter free
+voice 1 "1"
+  0          +1/8      C4 !trill!
+  1/8        +1/8      C4
+  1/4        +1/8      C4 !trill!
+  3/8        +1/8      C4 !tenuto!
+ignored annotation 1
+=== standard/4.17-chord-tie-one
+timeline  1 voices  2 bars  length 3/4  notes 5
+bar     1    pass 1   at 0          meter free
+bar     2    pass 1   at 1/2        meter free
+voice 1 "1"
+  0          +1/4      [C4+1/2 E4]
+  1/4        +1/4      E4
+  1/2        +1/8      [C4+1/4 E4+1/4]
+  5/8        +1/8      held
+ignored none
+=== standard/4.18-chord-symbols-4.19-annotations
+timeline  1 voices  1 bars  length 5/4  notes 8
+bar     1    pass 1   at 0          meter free
+voice 1 "1"
+  0          +1/4      A4
+  1/4        +1/4      D4
+  1/2        +1/8      C4
+  5/8        +1/8      G4
+  3/4        +1/8      C4
+  7/8        +1/8      C4
+  1          +1/8      C4
+  9/8        +1/8      C4
+ignored annotation 5, chord symbol 3
+=== standard/4.2-accidentals
+timeline  1 voices  1 bars  length 7/8  notes 7
+bar     1    pass 1   at 0          meter free
+voice 1 "1"
+  0          +1/8      C#4
+  1/8        +1/8      C4
+  1/4        +1/8      B3
+  3/8        +1/8      D4
+  1/2        +1/8      A#3
+  5/8        +1/8      C#6
+  3/4        +1/8      A#3
+ignored none
+=== standard/4.3-note-lengths
+timeline  1 voices  1 bars  length 29/16  notes 11
+bar     1    pass 1   at 0          meter free
+voice 1 "1"
+  0          +1/16     A4
+  1/16       +1/16     A4
+  1/8        +1/8      A4
+  1/4        +3/16     A4
+  7/16       +7/16     A4
+  7/8        +3/4      A4
+  13/8       +1/32     A4
+  53/32      +3/32     A4
+  7/4        +1/64     A4
+  113/64     +1/32     A4
+  115/64     +1/64     A4
+ignored none
+=== standard/4.4-broken-rhythm
+timeline  1 voices  1 bars  length 2  notes 16
+bar     1    pass 1   at 0          meter free
+voice 1 "1"
+  0          +3/16     A5
+  3/16       +1/16     B5
+  1/4        +1/16     C5
+  5/16       +3/16     D5
+  1/2        +1/8      A5
+  5/8        +1/8      B5
+  3/4        +1/8      C5
+  7/8        +1/8      D5
+  1          +7/32     A5
+  39/32      +1/32     B5
+  5/4        +15/64    A5
+  95/64      +1/64     B5
+  3/2        +1/32     C5
+  49/32      +7/32     D5
+  7/4        +1/64     C5
+  113/64     +15/64    D5
+ignored none
+=== standard/4.5-bar-rests
+timeline  1 voices  5 bars  length 5  notes 2
+bar     1    pass 1   at 0          meter 1
+bar     2    pass 1   at 1          meter 1
+bar     3    pass 1   at 2          meter 1
+bar     4    pass 1   at 3          meter 1
+bar     5    pass 1   at 4          meter 1
+voice 1 "1"
+  0          +1        rest
+  1          +1        rest
+  2          +1        C4
+  3          +1        rest
+  4          +1/2      C4
+  9/2        +1/2      rest
+ignored none
+=== standard/4.6-clefs-and-transposition
+timeline  1 voices  1 bars  length 1/8  notes 1
+bar     1    pass 1   at 0          meter free
+voice p1 "p1"
+  0          +1/8      D5
+ignored none
+=== standard/4.7-beams
+timeline  1 voices  1 bars  length 3/2  notes 9
+bar     1    pass 1   at 0          meter free
+voice 1 "1"
+  0          +1/4      A4
+  1/4        +1/8      B4
+  3/8        +1/8      C4
+  1/2        +1/4      A4
+  3/4        +1/8      B4
+  7/8        +1/8      C4
+  1          +1/4      A4
+  5/4        +1/8      B4
+  11/8       +1/8      C4
+ignored none
+=== standard/4.8-repeat-no-start
+timeline  1 voices  4 bars  length 2  notes 16
+bar     1    pass 1   at 0          meter free
+bar     1    pass 2   at 1/2        meter free
+bar     2    pass 1   at 1          meter free
+bar     2    pass 2   at 3/2        meter free
+voice 1 "1"
+  0          +1/8      C4
+  1/8        +1/8      D4
+  1/4        +1/8      E4
+  3/8        +1/8      F4
+  1/2        +1/8      C4
+  5/8        +1/8      D4
+  3/4        +1/8      E4
+  7/8        +1/8      F4
+  1          +1/8      G4
+  9/8        +1/8      A4
+  5/4        +1/8      B4
+  11/8       +1/8      C5
+  3/2        +1/8      G4
+  13/8       +1/8      A4
+  7/4        +1/8      B4
+  15/8       +1/8      C5
+ignored none
+=== standard/4.8-repeat-three-times
+timeline  1 voices  3 bars  length 3/2  notes 12
+bar     1    pass 1   at 0          meter free
+bar     1    pass 2   at 1/2        meter free
+bar     1    pass 3   at 1          meter free
+voice 1 "1"
+  0          +1/8      C4
+  1/8        +1/8      D4
+  1/4        +1/8      E4
+  3/8        +1/8      F4
+  1/2        +1/8      C4
+  5/8        +1/8      D4
+  3/4        +1/8      E4
+  7/8        +1/8      F4
+  1          +1/8      C4
+  9/8        +1/8      D4
+  5/4        +1/8      E4
+  11/8       +1/8      F4
+ignored none
+=== standard/4.9-first-and-second-repeats
+timeline  1 voices  12 bars  length 9  notes 69
+bar     1    pass 1   at 0          meter free
+bar     2    pass 1   at 3/4        meter free
+bar     1    pass 2   at 3/2        meter free
+bar     3    pass 1   at 9/4        meter free
+bar     4    pass 1   at 3          meter free
+bar     5    pass 1   at 15/4       meter free
+bar     4    pass 2   at 9/2        meter free
+bar     6    pass 1   at 21/4       meter free
+bar     7    pass 1   at 6          meter free
+bar     8    pass 1   at 27/4       meter free
+bar     7    pass 2   at 15/2       meter free
+bar     9    pass 1   at 33/4       meter free
+voice 1 "1"
+  0          +1/8      F5
+  1/8        +1/8      A5
+  1/4        +1/8      F5
+  3/8        +1/8      G5
+  1/2        +1/8      F5
+  5/8        +1/8      E5
+  3/4        +1/8      D5
+  7/8        +1/8      F5
+  1          +1/8      E5
+  9/8        +1/8      D5
+  5/4        +1/8      B4
+  11/8       +1/8      A4
+  3/2        +1/8      F5
+  13/8       +1/8      A5
+  7/4        +1/8      F5
+  15/8       +1/8      G5
+  2          +1/8      F5
+  17/8       +1/8      E5
+  9/4        +1/4      D5
+  5/2        +1/8      E5
+  21/8       +1/8      D5
+  11/4       +1/8      C5
+  23/8       +1/8      B4
+  3          +1/8      F5
+  25/8       +1/8      A5
+  13/4       +1/8      F5
+  27/8       +1/8      G5
+  7/2        +1/8      F5
+  29/8       +1/8      E5
+  15/4       +1/8      D5
+  31/8       +1/8      F5
+  4          +1/8      E5
+  33/8       +1/8      D5
+  17/4       +1/8      B4
+  35/8       +1/8      A4
+  9/2        +1/8      F5
+  37/8       +1/8      A5
+  19/4       +1/8      F5
+  39/8       +1/8      G5
+  5          +1/8      F5
+  41/8       +1/8      E5
+  21/4       +1/4      D5
+  11/2       +1/8      E5
+  45/8       +1/8      D5
+  23/4       +1/8      C5
+  47/8       +1/8      B4
+  6          +1/8      F5
+  49/8       +1/8      A5
+  25/4       +1/8      F5
+  51/8       +1/8      G5
+  13/2       +1/8      F5
+  53/8       +1/8      E5
+  27/4       +1/8      D5
+  55/8       +1/8      F5
+  7          +1/8      E5
+  57/8       +1/8      D5
+  29/4       +1/8      B4
+  59/8       +1/8      A4
+  15/2       +1/8      F5
+  61/8       +1/8      A5
+  31/4       +1/8      F5
+  63/8       +1/8      G5
+  8          +1/8      F5
+  65/8       +1/8      E5
+  33/4       +1/4      D5
+  17/2       +1/8      E5
+  69/8       +1/8      D5
+  35/4       +1/8      C5
+  71/8       +1/8      B4
+ignored none
+=== standard/5.1-lyrics
+timeline  1 voices  1 bars  length 1/2  notes 4
+bar     1    pass 1   at 0          meter free
+voice 1 "1"
+  0          +1/8      C4
+  1/8        +1/8      D4
+  1/4        +1/8      E4
+  3/8        +1/8      F4
+ignored none
+=== standard/6.1.1-backslash-and-space
+timeline  1 voices  3 bars  length 9/4  notes 18
+bar     1    pass 1   at 0          meter free
+bar     2    pass 1   at 3/4        meter free
+bar     3    pass 1   at 3/2        meter free
+voice 1 "1"
+  0          +1/8      A5
+  1/8        +1/8      B5
+  1/4        +1/8      C5
+  3/8        +1/8      C5
+  1/2        +1/8      B5
+  5/8        +1/8      A5
+  3/4        +1/8      A5
+  7/8        +1/8      B5
+  1          +1/8      C5
+  9/8        +1/8      C5
+  5/4        +1/8      B5
+  11/8       +1/8      A5
+  3/2        +1/8      A5
+  13/8       +1/8      B5
+  7/4        +1/8      C5
+  15/8       +1/8      C5
+  2          +1/8      B5
+  17/8       +1/8      A5
+ignored none
+=== standard/6.1.1-line-breaks
+timeline  1 voices  4 bars  length 3  notes 24
+bar     1    pass 1   at 0          meter free
+bar     2    pass 1   at 3/4        meter free
+bar     1    pass 2   at 3/2        meter free
+bar     2    pass 2   at 9/4        meter free
+voice 1 "1"
+  0          +1/8      A5
+  1/8        +1/8      B5
+  1/4        +1/8      C5
+  3/8        +1/8      D5
+  1/2        +1/8      E5
+  5/8        +1/8      F#5
+  3/4        +1/8      F#5
+  7/8        +1/8      E5
+  1          +1/8      D5
+  9/8        +1/8      C5
+  5/4        +1/8      B5
+  11/8       +1/8      A5
+  3/2        +1/8      A5
+  13/8       +1/8      B5
+  7/4        +1/8      C5
+  15/8       +1/8      D5
+  2          +1/8      E5
+  17/8       +1/8      F#5
+  9/4        +1/8      F#5
+  19/8       +1/8      E5
+  5/2        +1/8      D5
+  21/8       +1/8      C5
+  11/4       +1/8      B5
+  23/8       +1/8      A5
+ignored none
+=== standard/6.1.2-spacer
+timeline  1 voices  1 bars  length 1/4  notes 2
+bar     1    pass 1   at 0          meter free
+voice 1 "1"
+  0          +1/8      C4
+  1/8        +1/8      D4 !pp!
+ignored chord symbol 1
+=== standard/7.4-voice-overlay
+timeline  1 voices  4 bars  length 3  notes 26
+bar     1    pass 1   at 0          meter free
+bar     2    pass 1   at 1/4        meter free
+bar     3    pass 1   at 1          meter free
+bar     4    pass 1   at 2          meter free
+voice 1 "1"
+  0          +1/4      A4
+  1/4        +1/8      C5
+  1/4        +1/8      &1 A4
+  1/4        +1/8      &2 F4
+  3/8        +1/8      D5
+  3/8        +1/8      &1 A4
+  3/8        +1/8      &2 E4
+  1/2        +1/8      E5
+  1/2        +1/8      &1 A4
+  1/2        +1/8      &2 D4
+  5/8        +1/8      F5
+  5/8        +1/8      &1 A4
+  5/8        +1/8      &2 C4
+  3/4        +1/8      G5
+  3/4        +1/8      &1 A4
+  3/4        +1/8      &2 B3
+  7/8        +1/8      A5
+  7/8        +1/8      &1 A4
+  7/8        +1/8      &2 A3
+  1          +1/2      G5
+  1          +1        &1 D5 (
+  3/2        +1/2      F5
+  2          +3/4      E5
+  2          +3/4      &1 C5 )
+  11/4       +1/4      E5
+  11/4       +1/4      &1 C5
+ignored none
+=== standard/8.1-reserved-characters
+timeline  1 voices  1 bars  length 17/24  notes 6
+bar     1    pass 1   at 0          meter free
+voice 1 "1"
+  0          +1/8      A5
+  1/8        +1/8      B5 !pp!
+  1/4        +1/12     C5
+  1/3        +1/8      D#5
+  11/24      +1/8      F5
+  7/12       +1/8      F#5
+ignored annotation 1
+=== standard/8.2-text-mnemonics
+timeline  1 voices  1 bars  length 1/4  notes 2
+bar     1    pass 1   at 0          meter free
+tempo   0          1/4=60
+voice 1 "M\"uller"
+  0          +1/8      C4
+  1/8        +1/8      D4
+ignored annotation 2
+=== standard/9.1-static-macro
+timeline  1 voices  1 bars  length 5/8  notes 4
+bar     1    pass 1   at 0          meter free
+voice 1 "1"
+  0          +1/8      G4
+  1/8        +1/8      grace{A4} G4
+  1/4        +1/8      grace{F4} G4
+  3/8        +1/4      G4 !roll!
+ignored none
+=== standard/9.2-static-macro-for-an-accidental
+timeline  1 voices  1 bars  length 7/8  notes 5
+bar     1    pass 1   at 0          meter free
+voice 1 "1"
+  0          +1/8      A5
+  1/8        +1/8      grace{B5} A5
+  1/4        +1/8      grace{G5} A5
+  3/8        +1/4      G4 !roll!
+  5/8        +1/4      G#4
+ignored none
+=== standard/9.2-transposing-macro-marks
+timeline  1 voices  1 bars  length 1/2  notes 3
+bar     1    pass 1   at 0          meter free
+voice 1 "1"
+  0          +1/4      G4 !trill!
+  1/4        +1/8      A4
+  3/8        +1/8      G4
+ignored annotation 1
+=== standard/9.2-transposing-macro
+timeline  1 voices  1 bars  length 1/2  notes 8
+bar     1    pass 1   at 0          meter free
+voice 1 "1"
+  0          +1/24     B4
+  1/24       +1/24     A4
+  1/12       +1/24     G4
+  1/8        +1/8      A4
+  1/4        +1/24     D6
+  7/24       +1/24     C6
+  1/3        +1/24     B5
+  3/8        +1/8      C6
+ignored none
+=== deprecated/10.1-a-field
+timeline  1 voices  1 bars  length 1/8  notes 1
+bar     1    pass 1   at 0          meter free
+voice 1 "1"
+  0          +1/8      C4
+ignored none
+=== deprecated/10.1-e-field
+timeline  1 voices  1 bars  length 1/8  notes 1
+bar     1    pass 1   at 0          meter free
+voice 1 "1"
+  0          +1/8      C4
+ignored none
+=== deprecated/10.1-h-many-lines
+timeline  1 voices  1 bars  length 1/8  notes 1
+bar     1    pass 1   at 0          meter free
+voice 1 "1"
+  0          +1/8      C4
+ignored none
+=== deprecated/10.1-q-unit-lengths
+timeline  1 voices  1 bars  length 1/8  notes 1
+bar     1    pass 1   at 0          meter free
+tempo   0          1/8=120
+tempo   1/8        3/8=40
+voice 1 "1"
+  0          +1/8      C4
+ignored none
+=== deprecated/10.2.1-linebreak-bang
+timeline  1 voices  3 bars  length 13/8  notes 13
+bar     1    pass 1   at 0          meter free
+bar     2    pass 1   at 3/4        meter free
+bar     3    pass 1   at 3/2        meter free
+voice 1 "1"
+  0          +1/8      A4
+  1/8        +1/8      B4
+  1/4        +1/8      C4
+  3/8        +1/8      D4
+  1/2        +1/8      E4
+  5/8        +1/8      F#4
+  3/4        +1/8      F#4
+  7/8        +1/8      E4
+  1          +1/8      D4
+  9/8        +1/8      A4
+  5/4        +1/8      B4
+  11/8       +1/8      C4
+  3/2        +1/8      A4 !trill!
+ignored none
+=== deprecated/10.2.2-decoration-plus
+timeline  1 voices  1 bars  length 1/4  notes 2
+bar     1    pass 1   at 0          meter free
+voice 1 "1"
+  0          +1/8      C4 !trill!
+  1/8        +1/8      D4
+ignored !plus! 1
+=== deprecated/10.4-abc-copyright
+timeline  1 voices  1 bars  length 1/8  notes 1
+bar     1    pass 1   at 0          meter free
+voice 1 "1"
+  0          +1/8      C4
+ignored none
+=== deprecated/10.4-continueall
+timeline  1 voices  3 bars  length 7/8  notes 7
+bar     1    pass 1   at 0          meter free
+bar     2    pass 1   at 3/8        meter free
+bar     3    pass 1   at 3/4        meter free
+voice 1 "1"
+  0          +1/8      A4
+  1/8        +1/8      B4
+  1/4        +1/8      C4
+  3/8        +1/8      D4
+  1/2        +1/8      E4
+  5/8        +1/8      F4
+  3/4        +1/8      G4 !trill!
+ignored none
+=== deprecated/10.5.1-tune-without-x
+timeline  1 voices  1 bars  length 3/8  notes 3
+bar     1    pass 1   at 0          meter free
+voice 1 "1"
+  0          +1/8      C4
+  1/8        +1/8      D4
+  1/4        +1/8      E4
+ignored none
+=== deprecated/10.5.2-defaults-between-tunes
+timeline  1 voices  1 bars  length 1/8  notes 1
+bar     1    pass 1   at 0          meter free
+voice 1 "1"
+  0          +1/8      C4
+ignored none
+=== deprecated/10.5.2-directives-between-tunes
+timeline  1 voices  1 bars  length 1/8  notes 1
+bar     1    pass 1   at 0          meter free
+voice 1 "1"
+  0          +1/8      C4
+ignored none

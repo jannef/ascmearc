@@ -38,7 +38,7 @@ mod builtin_tests;
 #[cfg(test)]
 pub(crate) mod corpus_tests;
 #[cfg(test)]
-mod generate;
+pub(crate) mod generate;
 #[cfg(test)]
 mod proptests;
 #[cfg(test)]

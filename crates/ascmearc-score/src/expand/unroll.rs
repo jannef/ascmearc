@@ -93,11 +93,12 @@ pub(crate) fn unroll(
         (from, to)
     };
     let mut played = Played::default();
-    let run = |from: usize, to: usize, playing: u32, played: &mut Played| -> R<()> {
+    let mut reached = vec![false; bars.len()];
+    let mut run = |from: usize, to: usize, playing: u32, played: &mut Played| -> R<()> {
         if from < to {
             played.section_starts.push(played.bars.len());
         }
-        section(bars, from, to, playing, played, max)
+        section(bars, from, to, playing, played, &mut reached, max)
     };
     match order {
         None => {
@@ -136,6 +137,25 @@ pub(crate) fn unroll(
             }
         }
     }
+    for (k, bar) in bars.iter().enumerate() {
+        if let Some((passes, span)) = &bar.ending
+            && !reached[k]
+        {
+            let list: Vec<String> = passes
+                .iter()
+                .map(|(a, b)| if a == b { a.to_string() } else { format!("{a}-{b}") })
+                .collect();
+            return Err(problem(
+                *span,
+                "4.10",
+                "ending",
+                format!(
+                    "no pass reaches the ending [{}: its section is not played that often",
+                    list.join(",")
+                ),
+            ));
+        }
+    }
     Ok(played)
 }
 
@@ -146,6 +166,7 @@ fn section(
     to: usize,
     playing: u32,
     played: &mut Played,
+    reached: &mut [bool],
     max: u64,
 ) -> R<()> {
     // Whether each ending is under a repeat (a `:|` closes it, or it follows one): if not, it
@@ -178,7 +199,6 @@ fn section(
     let mut ending: Option<usize> = None;
     let mut finished = false;
     let mut returned = false;
-    let mut reached = vec![false; to - from];
     while i < to {
         let bar = &bars[i];
         if let Some((count, span)) = bar.start_repeat
@@ -228,7 +248,7 @@ fn section(
                 i += 1;
                 continue;
             }
-            reached[e - from] = true;
+            reached[e] = true;
         }
         played.bars.push(i);
         if played.bars.len() as u64 > max {
@@ -279,25 +299,6 @@ fn section(
             }
         }
         i += 1;
-    }
-    for (k, bar) in bars[from..to].iter().enumerate() {
-        if let Some((passes, span)) = &bar.ending
-            && !reached[k]
-        {
-            let list: Vec<String> = passes
-                .iter()
-                .map(|(a, b)| if a == b { a.to_string() } else { format!("{a}-{b}") })
-                .collect();
-            return Err(problem(
-                *span,
-                "4.10",
-                "ending",
-                format!(
-                    "no pass reaches the ending [{}: its section is not played that often",
-                    list.join(",")
-                ),
-            ));
-        }
     }
     if let Some((_, _, span)) = open
         && to < bars.len()

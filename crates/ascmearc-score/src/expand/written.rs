@@ -225,6 +225,15 @@ fn factor(length: &Length) -> Option<Time> {
     Time::new(num, den)
 }
 
+/// Whether a decoration is played: `.` (staccato, which §4.14 does not list by name) and the
+/// names `decoration::answer` plays.
+fn played(d: &Decoration) -> bool {
+    match &d.mark {
+        AstMark::Staccato => true,
+        AstMark::Named(name) => decoration::answer(name) == Answer::Played,
+    }
+}
+
 /// The canonical name of a played decoration (design §4.4).
 fn canonical(name: &str) -> &str {
     match name {
@@ -558,7 +567,7 @@ impl Walker {
             AstMark::Staccato => "staccato".to_string(),
             AstMark::Named(n) => n.clone(),
         };
-        if decoration::answer(&name) == Answer::Played {
+        if played(d) {
             let i = self.current();
             let v = &mut self.voices[i];
             let name = canonical(&name);
@@ -783,7 +792,7 @@ impl Walker {
                         AstMark::Staccato => "staccato".to_string(),
                         AstMark::Named(n) => n.clone(),
                     };
-                    if decoration::answer(&name) == Answer::Played {
+                    if played(d) {
                         marks.push(Mark::Decoration(canonical(&name).to_string()));
                     } else {
                         *self.ignored.entry(format!("!{name}!")).or_insert(0) += 1;
