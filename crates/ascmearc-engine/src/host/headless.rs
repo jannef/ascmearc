@@ -282,7 +282,7 @@ mod tests {
             gpu,
             [4, 4],
             1.0,
-            Draw::Captured,
+            Draw::Every,
             Interrupt::default(),
         );
         assert_eq!(exit, Ok(Exit::Captured));
