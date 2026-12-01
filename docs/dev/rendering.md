@@ -143,7 +143,7 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
    linear), lit from `ACTOR_FLOOR` to the map's `TERRAIN_FLOOR`, so at t = 1 it is the object
    as the map draws it. The whole pile there is held back until the morph ends
    (`Dying::left`, `MapKey::left`, `ui/mod.rs::shown_top`, one stack each), so the morph lands on
-   a clear cell and the map takes over in the next frame. With nothing to become, the glyph
+   a clear cell and the map takes over in the same frame (the morph is not drawn at t = 1). With nothing to become, the glyph
    sinks `SINK` (0.09 cell heights, eased out) and its alpha falls as (1 - t)² over
    `FADE_SECONDS` (250 ms); what the death left (the stacks on its cell beyond those under it
    the turn before) is held back only until the blow lands, and a creature that died elsewhere
