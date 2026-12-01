@@ -148,11 +148,18 @@ mod tests {
                     pixel(&image, (x * size as f32) as u32, (y * size as f32) as u32);
                 u32::from(r) + u32::from(g) + u32::from(b)
             };
-            let crater = pixel(
-                &image,
-                (0.525 * size as f32) as u32,
-                (0.46 * size as f32) as u32,
-            );
+            // The crater's colour, the mean over a few pixels: a single one of a large size
+            // can fall between a glyph's strokes.
+            let reach = size / 32;
+            let [x, y] = [0.525, 0.46].map(|at| (at * size as f32) as u32);
+            let mut sum = [0u32; 3];
+            for dy in 0..=2 * reach {
+                for dx in 0..=2 * reach {
+                    let p = pixel(&image, x + dx - reach, y + dy - reach);
+                    (0..3).for_each(|c| sum[c] += u32::from(p[c]));
+                }
+            }
+            let crater = sum.map(|c| c / (2 * reach + 1).pow(2));
             assert!(
                 crater[0] > 200 && crater[0] > crater[2],
                 "{size}: {crater:?}"

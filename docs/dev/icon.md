@@ -35,11 +35,11 @@ build or run time). The crate knows nothing of the game: it depends on `fontdue`
    Dock or taskbar. All arithmetic is in linear light.
 
 **What changes as the icon shrinks** (`[view]`), by rule and not by hand: below 128 px the view
-closes in on the crater (1.75 times at 16 px) and the crater, the lava, and the plume are drawn
-fatter; a cell's background keeps more of its colour (three tenths at 1024 px, seven tenths at
-16 px: the fewer the cells, the more each is a pixel); at 32 px and below the lava is left out;
-grids of at most 20 across use the blocks and half the glow; grids under 40 across have no
-stars. The 16 px mark is generated like the rest.
+closes in on the crater (1.6 times at 16 px) and the crater, the lava, and the plume are drawn
+fatter, and a cell's background keeps more of its colour (about a fifth from 128 px up, three
+quarters at 16 px: the fewer the cells, the more each is a pixel); at 32 px and below the lava
+is left out; grids of at most 16 across use the blocks and one and a half times the glow (the
+small sizes read as an ember, design D); grids under 40 across have no stars. The 16 px mark is generated like the rest.
 
 | Output | Glyphs across |
 |---|---|
