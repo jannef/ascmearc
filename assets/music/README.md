@@ -33,17 +33,20 @@ The 1873 Schott first edition (plate 20800, IMSLP #33405) could not be fetched: 
 Bayerische Staatsbibliothek both turn automated downloads away. The study score is Schott's own
 later engraving of the same full score.
 
-**Status: a draft.**
+**Status: a draft, proofread once.**
 
 - All 136 bars are transcribed. Ties and slurs that run past bar 136 into the first scene are
   closed at 136.
-- The second, independent proofreading pass against the scan has **not** been done.
-- The readings to recheck are listed in the file's header. In short: the tie groups of the held
-  pedal notes after bar 60, and which bars are tied in 131-136; ledger-line notes in the cellos
-  and violas where the semiquaver waves are densest; the bars where two winds share a staff
-  (bassoons 1-2, flutes 1-2, oboes 1-2 from bar 112); first violins in 130 and 136; the trombones'
-  new notes from bar 130; trumpet 1's dotted minims from bar 130; where the horns' long slurs
-  break in 132-136.
+- Independent readers have proofread every bar of every voice against the scan (bars 1-45, 46-90,
+  91-131 and 126-136, the last two overlapping), and their corrections are in: wrong notes in the
+  cellos, violas, clarinet 1 and English horn; the tie groups of the contrabass trombone and
+  trombone 2, which follow the tuba and not trombones 1 and 3; the horns' phrase slurs, re-read arc
+  by arc for all eight horns; the woodwind and trumpet slurs; the hairpins; the printed words.
+- The strings' bow slurs are still simplified (one slur a bar plus the phrase slur in bars 49-131;
+  half-bar slurs as printed only in 132-136). A later pass puts the nested slurs in.
+- The readings still open are listed in the file's header: one trombone note head engraved off its
+  line in bar 130, the hairpins' exact ends (read to a semiquaver), one horn slur break and the
+  cellos' highest note in 134 and 136, and two dynamics that stand between two staves.
 
 **How it was read.** Page by page from renders of the scan, with a small reading aid that finds
 staff lines and filled note heads in the image and prints each head's staff position; every pitch
@@ -58,6 +61,12 @@ set against the parts that play the same notes.
 - `K:Eb`; the prelude uses no accidentals.
 - `% bar N` at the end of every line of four bars.
 - The score has no metronome mark, only "Ruhig heitere Bewegung"; the `Q:` value is ours.
-- Printed text such as "immer p" and "sehr zart" is an annotation (`"^immer p"`).
+- Printed text ("immer p", "(sehr zart)", "(zusammen)", the stage directions at 126 and 131) is
+  an annotation above the staff (`"^immer p"`), wherever the print puts it. Player counts and part
+  names ("16 zweite", "1. allein") are left out.
 - Bar 136 ends in a semiquaver triplet in four voices (`(3c'/d'/e'/`), the file's only tuplet.
-- Hairpins are not transcribed.
+- Hairpins (all crescendo, from bar 129 on): `!<(!` before the first note under the wedge, `!<)!`
+  after the last (ABC 2.1, section 4.14). A wedge under one held note starts on the note and ends
+  after it.
+- Where one slur ends on the note that starts the next, the note is written `(x)` (ABC 2.1,
+  section 4.11): three places, named in the header.
