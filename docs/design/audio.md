@@ -27,6 +27,31 @@ A second review of the amendment (on #2305) then settled the range of rates (8 0
 768 000 Hz, §6.5), the garbage ring's size and rules (§2.6), how a changed device is noticed
 (§6.5), and cut PR 6 in two (§10).
 
+**Amended again on 2026-12-01, for stereo.** The owner: "i think we need stereo sound at
+least", then **"target mono, stereo and 2.1 (LFE)"** and **"make it work even if it changes
+mid game"**. The same day the owner chose the lightning (#2312: "the b5 is pretty good, we can
+go with that"), which needs an echo with its repeats thrown to the sides, a room with a
+different reflection for each ear, and a feed for a subwoofer. So:
+
+- **Sounds render in stereo where they ask to**, and every other sound stays mono, bit for
+  bit as before: a layer's `pan`, an `echo` with a `spread`, a `reverb` with a `width`, and an
+  `lfe` send. The echo and the reverb leave §14's "planned" for the vocabulary (§3.1, §4.9),
+  with the numbers of the lightning's prototype (#2312, round 2), and a sound may name its
+  `seed`, so the noise the owner picked is the noise that ships.
+- **A buffer is one or two channels and the LFE feed if it has one**, planar, the same
+  whatever the device's layout; its silent end is cut (§2.4, §2.6, §4.9).
+- **The mixer places a stereo play** by its pan and its `width` (one 2×2 matrix), sums a left,
+  a right, and an LFE channel, and gives them to **whatever channels the device has**: one,
+  two, 2.1, or more, with a Speakers setting where the count says too little (§6.2, §6.7, §7).
+  A change of the layout mid-game takes the reopening path of §6.5, and keeps the buffers when
+  the rate is the same.
+- **The web is unchanged in shape**: its worklet runs the same mixer, so it applies the same
+  matrix and the same mapping in wasm (§6.6). No node graph.
+- **The tests** add a hash for each channel, a centred stereo sound equal to the mono one bit
+  for bit, the spread echo against the mono echo, the mapping at 1, 2, 3, and 6 channels with
+  exact zeros, a layout changed mid-flight between each pair, and `assert_no_alloc` at each
+  count (§8). The plan gains PR 2b (§10).
+
 **The house precedent** is `docs/design/particles.md`: a fixed vocabulary of numbers in toml,
 no scripting, interpreted by code that knows nothing of the game, checked at load with
 errors that name the file, its limits in data, a reference the tests hold it to, and a player
@@ -60,7 +85,7 @@ that the repository never holds a sample: every sound is numbers in toml.
 11. Costs and risks
 12. Where this departs from the research, and what is left out
 13. The owner's answers
-14. Planned: four more effects
+14. Planned: three more effects
 15. Planned: ambience and music
 
 ## 1. The shape
@@ -69,11 +94,11 @@ Five things, each with one owner:
 
 | Thing | What it is | Who owns it | Where it lives |
 |---|---|---|---|
-| **Sound** | how one sound is made: up to four layers of numbers, and how it behaves in the mix | data | `assets/data/sounds/*.toml` |
+| **Sound** | how one sound is made: up to five layers of numbers, its space (echo, room), its place in the two ears, and how it behaves in the mix | data | `assets/data/sounds/*.toml` |
 | **Rule** | which perceived happening plays which sound | data | `assets/data/sounds/map.toml` |
 | **Sound set** | every sound of the content and the numbers a rendering needs, as bytes | the client packs it once, when the content is loaded | crosses the seam once |
-| **Buffer** | one rendering of a sound: mono samples at the device's rate | the set-up thread makes it, keeps it, and frees it; the audio thread plays it | never on the game's thread (§2.6) |
-| **Play** | "that buffer, now, this loud, this far left" | the client, from the perception snapshot | crosses the seam when it happens |
+| **Buffer** | one rendering of a sound at the device's rate: one channel or two, and an LFE feed if the sound has one (§4.9) | the set-up thread makes it, keeps it, and frees it; the audio thread plays it | never on the game's thread (§2.6) |
+| **Play** | "that buffer, now, this loud, this far left, this wide" | the client, from the perception snapshot | crosses the seam when it happens |
 
 The synthesiser knows sounds only: numbers in, samples out, a pure function of the sound,
 the sample rate, and a seed. The engine knows buffers and plays only: it knows no sound
@@ -138,14 +163,15 @@ core ── Outcome.events, PerceptionView (sounds(), the message log) ──▶
                                                                         │
   audio/director.rs   pure: what the player perceived this turn, the presentation's own
                       times, the rules, the mix numbers, the settings
-                      → requests { sound, when, pan, gain, muffle, slot }
+                      → requests { sound, when, pan, width, gain, muffle, slot }
   audio/schedule.rs   holds each request until its moment on the visual clock
   audio/set.rs        (sound, slot, muffle) → a buffer's number; the sound set as bytes, once
                                                                         │
               Frame::audio { params, the sound set (once), plays } ─────▼
 engine  audio/setup.rs   the set-up thread: renders each buffer with the game's maker at the
                          device's rate; owns the cache; opens and closes the device
-        audio/mix.rs     voice pool, buses, ducking, limiter: the same code on both platforms
+        audio/mix.rs     voice pool, buses, ducking, limiter, the device's channels (§6.7): the
+                         same code on both platforms
         audio/device.rs  cpal's callback ◀── plays: a ring from the host's thread
                                          ◀── buffers: a ring from the set-up thread
         audio/web.rs     a worker (the set-up thread's part) and an AudioWorklet (the mixer)
@@ -218,7 +244,11 @@ pub struct Audio {
     pub stop: bool,                // fade every buffer voice out now (the run was left);
                                    // a stream is stopped by its own command
 }
-pub struct AudioParams { pub master: f32, pub buses: [f32; BUSES], pub mute_unfocused: bool }
+pub struct AudioParams {
+    pub master: f32, pub buses: [f32; BUSES], pub mute_unfocused: bool,
+    pub speakers: Speakers,  // the Speakers setting (§6.7, §7)
+}
+pub enum Speakers { Auto, Mono, Stereo, TwoOne, FiveOne }
 /// Every sound, as bytes the host does not read. Immutable; handed over once.
 pub struct SoundSet { pub kind: u16, pub bytes: Arc<[u8]> }
 pub struct Play {
@@ -226,6 +256,8 @@ pub struct Play {
     pub delay: f32,          // seconds after this frame, under one frame long
     pub gain: f32,           // linear
     pub pan: f32,            // −1 left to 1 right
+    pub width: f32,          // 0 to 1: how much of a stereo buffer's two ears are kept apart
+                             // (§6.2). A mono buffer has nothing to widen
     pub bus: u8,             // the category
     pub priority: u8,
     pub group: u32,          // the sound: what `instances` counts
@@ -238,14 +270,21 @@ pub struct Play {
 pub trait BufferMaker: Send {
     /// Takes a sound set; says how many buffers it has.
     fn load(&mut self, bytes: &[u8]) -> Result<u32, String>;
-    /// Begins buffer `n` of the set, mono, at this rate. `false`: the set has no such buffer.
+    /// Begins buffer `n` of the set at this rate. `false`: the set has no such buffer.
     fn begin(&mut self, buffer: u32, rate: u32) -> bool;
     /// The next step of the buffer begun: at most 4096 frames of rendering, or of the
     /// measuring and scaling that follow it (§4.6). `Done` is the whole buffer.
-    fn step(&mut self) -> Step<Vec<f32>>;
+    fn step(&mut self) -> Step<Buffer>;
 }
 /// What one step of a maker's work says (music's `StreamMaker` steps too).
 pub enum Step<T> { More, Done(T), Failed(String) }
+/// One rendering, planar: each channel's frames in turn, then the LFE feed's. Its channels
+/// are the sound's (§4.9), never the device's: the mixer places them (§6.2, §6.7).
+pub struct Buffer {
+    pub channels: u8,        // 1 or 2
+    pub lfe: bool,           // a last plane: the feed for a subwoofer
+    pub samples: Vec<f32>,   // (channels + lfe) × the frames
+}
 
 // host → client, two new InputEvents
 AudioOpened { rate: u32 }    // a device is open, at this rate
@@ -272,7 +311,9 @@ AudioClosed                  // there is none (now)
   does not render for a rate, re-send anything when a device changes, or keep anything per
   device: the host does all of that (§2.6, §6.5).
 - **Linear gains and plain numbers cross**, so the engine needs no decibel, no category
-  name, and no setting. Mono is the client's (it sends `pan = 0`), and so is every rule of §5.
+  name, and no setting. Mono is the client's (it sends `pan = 0` and `width = 0`), and so is
+  every rule of §5. The Speakers setting is the one setting the host reads as a setting,
+  because only the host knows the device it describes (§6.7).
 - **The engine trusts nothing**: a play that names no buffer it holds, or carries a number
   that is not finite, plays nothing.
 - **Focus is the host's.** The seam has no "focus gained" event and gains none: the client
@@ -307,10 +348,10 @@ nothing, and a buffer's rendering is a loop over it.
 
 | | |
 |---|---|
-| **Made** | by the set-up thread, with the maker, as `Arc<[f32]>` |
+| **Made** | by the set-up thread, with the maker, as `Arc<[f32]>` of planes beside its count of channels and its LFE flag (the seam's `Buffer`, §2.4) |
 | **Kept** | twice by reference: the set-up thread's table (`buffer number → Arc`), and the mixer's table on the audio thread. The mixer's table has a fixed size, made with the mixer: the ceiling of the limits' `buffers` (§3.5), so any set the loader accepts fits. A voice plays by the mixer's table. **The set-up thread's reference is always the last to go**: it keeps its own until the mixer's has come back |
 | **Handed over** | on the buffer ring, a pointer. The audio thread puts it in its table: no allocation. The set-up thread hands over a buffer under a number only when the one it handed over before under that number has come back |
-| **Bounded** | by `cache_mb` (`limits.toml`): megabytes at 48 000 Hz, scaled with the device's rate, so it is a cap on seconds of sound and the same sounds are held at every rate. Rendering in the set's order stops at the cap. A play of a buffer not held is dropped, and the mixer **reports the miss** (below); the set-up thread then renders it, forgetting from the **end** of the order to make room. The first set is a tenth of the cap, so this is a rule for mods |
+| **Bounded** | by `cache_mb` (`limits.toml`): megabytes at 48 000 Hz, every plane counted (a stereo buffer with an LFE feed is three times its mono length), scaled with the device's rate, so it is a cap on seconds of sound and the same sounds are held at every rate. Rendering in the set's order stops at the cap. A play of a buffer not held is dropped, and the mixer **reports the miss** (below); the set-up thread then renders it, forgetting from the **end** of the order to make room. The first set is a tenth of the cap, so this is a rule for mods |
 | **Forgotten** | the set-up thread sends `Forget(n)` on the buffer ring. The audio thread takes the reference out of its table once no voice is reading it, and puts it on the garbage ring |
 | **Freed** | by the set-up thread, when it empties the garbage ring and drops its own reference with it. **Never on the audio thread, and never on the game's** |
 
@@ -340,6 +381,11 @@ buffer reports it again. Nothing that must be freed ever waits behind a report.
   set-up thread kept. **The client does nothing.** A one-shot that was sounding at that
   moment is lost (it is a fraction of a second), and a play that arrives before its buffer
   is ready again is dropped, as at start.
+- **A layout that changes and a rate that does not** (headphones out, a 2.1 system in, at
+  the same 48 000 Hz) takes the same reopening, with one difference: **the cache is kept**.
+  A buffer holds the sound's channels, not the device's (§2.4), so it is still right; the
+  set-up thread hands its buffers to the new mixer again, in the set's order, and renders
+  nothing. Only a changed rate empties the cache.
 - **A new sound set** (the content changed) replaces the old: every buffer is forgotten by
   the path above, and the new set is rendered.
 - **On the web** the worker renders and *transfers* each buffer to the worklet, keeping
@@ -388,9 +434,30 @@ checks the extremes they can reach, not samples of them.
 | `duck` | dB | 0 to 12 | 0 | how far the other categories are turned down while it starts (§6.3) |
 | `variations` | integer | 1 to 8 | 1 | how many different renderings of it are kept (§3.4) |
 | `jitter` | table | | none | how the renderings differ (§3.4) |
-| `layer` | 1 to 4 `[[sound.layer]]` | | required | what is heard, added together |
+| `seed` | text | | the `id` | the name its slots' seeds are hashed from (§3.4), in place of the `id`: a sound renamed, or tuned from a prototype, keeps the noise the owner picked |
+| `echo` | table, below | | none | the sum repeats, each repeat duller (§4.9) |
+| `reverb` | table, below | | none | the sum, and its echo, in a small room (§4.9) |
+| `lfe` | dB | −24 to 6 | none | a feed for the subwoofer: the sound's low end, below `mix.toml`'s `[lfe].crossover`, at this level against the sound (§4.9, §6.7) |
+| `layer` | 1 to 5 `[[sound.layer]]` | | required | what is heard, added together. At most the limits' `layers` |
 
-A sound's length is its longest layer's end. It is at most the limits' `length` (4 s).
+A sound's length is its longest layer's end and the tails of its echo and its room (§4.9).
+It is at most the limits' `length` (8 s).
+
+**The space.** Both are the sound's, after its layers are added; both are rendered into the
+buffer (§4.9), never mixed.
+
+| Field | Type | Range | Default | Meaning |
+|---|---|---|---|---|
+| `echo.delay` | seconds | 0.02 to 0.5 | required | the first repeat comes this long after the sound, and each after it as long again |
+| `echo.feedback` | share | 0 to 0.7 | required | each repeat after the first is this share of the one before |
+| `echo.mix` | share | 0 to 1 | required | the first repeat's share of the sound |
+| `echo.lowpass` | Hz | 400 to 20000 | required | each repeat goes through a one-pole low-pass at this corner, so each is duller than the last |
+| `echo.spread` | share | −1 to 1 | 0 | how far the repeats are thrown to the sides: odd ones to one side and even ones to the other, a ping-pong. Above 0 the first repeat goes left, below 0 right. Not 0: the sound is stereo |
+| `reverb.size` | share | 0.5 to 3 | required | the room's delays, times those of a small room (1: combs of 25 to 37 ms) |
+| `reverb.decay` | seconds | 0.1 to 4 | required | the room's answer is 60 dB down after this long |
+| `reverb.damp` | Hz | 200 to 20000 | required | what is above this dies faster in the room |
+| `reverb.mix` | share | 0 to 2 | required | the room's answer to a click carries this share of the click's energy |
+| `reverb.width` | share | 0 to 1 | 0 | 0: one room, the same in both ears. Above 0: a second room of other lengths for the right ear, and each ear hears this much more of its own room than of the other's (1: each its own). Not 0: the sound is stereo |
 
 ### 3.2 A layer
 
@@ -458,8 +525,14 @@ a choice (§4.5).
 | `crush_bits` | integer | 1 to 16 | none | the layer is rounded to this many bits. Silence stays silence |
 | `drive` | dB | 1 to 24 | none | pushed this hard into a soft curve (tanh): thicker and flatter. Never a hard clip |
 
-That is the whole vocabulary: a sound's `id` and 10 fields, a layer's 20. §14 says where
-four more effects would go when a sound needs them.
+**The place.**
+
+| Field | Type | Range | Default | Meaning |
+|---|---|---|---|---|
+| `pan` | share | −1 to 1 | 0 | where the layer sits in the sound's two ears, −1 left to 1 right, at constant power (§4.9). Not 0: the sound is stereo. Where the sound is in the game is the mixer's (§5.4); this is where the layer is inside the sound |
+
+That is the whole vocabulary: a sound's `id` and 14 fields (and the echo's 5 and the room's
+5), a layer's 21. §14 says where three more effects would go when a sound needs them.
 
 ### 3.3 In toml
 
@@ -499,8 +572,8 @@ takes one.
 | `filter` | 0 to 12 semitones | every `lowpass` and `highpass`, together |
 | `gain` | 0 to 6 dB | each **play** is up to this much quieter; applied in the mix, so it costs no slot |
 
-- Slot `k` of a sound is rendered with a seed that is a hash of the sound's id and `k`. The
-  seed gives its jitter draws and its noise. Slot 0 has no jitter: it is the sound as
+- Slot `k` of a sound is rendered with a seed that is a hash of the sound's id (or its
+  `seed`, when it names one) and `k`. The seed gives its jitter draws and its noise. Slot 0 has no jitter: it is the sound as
   written, and the one the golden tests hold (§8.1).
 - A sound with `variations` above 1 must have something to vary (a `jitter`, or a noise
   layer): otherwise the load fails with "every rendering would be the same".
@@ -519,8 +592,9 @@ of them, and all are provisional until the PR that builds their part measures.
 # assets/data/sounds/limits.toml: what the content may ask for
 [limits]
 sounds = 256        # sounds in the content (1024)
-layers = 4          # layers of one sound (8)
-length = 4.0        # seconds of one sound (10)
+layers = 5          # layers of one sound (8). Five: the lightning's (§9.2)
+length = 8.0        # seconds of one sound, its echo's and room's tails counted (10). The
+                    # lightning is 6.0 before its silent end is cut (§4.9)
 variations = 8      # slots of one sound (16)
 buffers = 2048      # buffers of one set: sounds × their slots × their muffle classes (4096)
 cache_mb = 32       # rendered buffers kept, in the set's order, counted at 48 000 Hz and
@@ -533,6 +607,10 @@ cache_mb = 32       # rendered buffers kept, in the set's order, counted at 48 0
 reference = -18.0   # LUFS every rendering is brought to, before its `gain`
 ceiling = -6.0      # dBFS no rendering's peak passes
 window = [0.1, 0.4] # seconds: the shortest and longest stretch loudness is measured over
+trim = -66.0        # dB under the rendering's peak: the end quieter than this is cut (§4.9)
+
+[lfe]               # §4.9, §6.7
+crossover = 120.0   # Hz (40 to 250): what is below it goes to the subwoofer's feed
 
 [voices]
 count = 24          # sounds at once (64)
@@ -708,6 +786,10 @@ its scale is 0, not a division by its loudness. It is reported once in the log, 
 A buffer is known whole before it plays, so steps 3 and 4 are exact. That is one of the reasons
 effects are buffers (§2.5).
 
+A sound with an echo, a room, a panned layer, or an LFE feed has more stages between these
+steps, and a stereo sound is measured over both ears: §4.9 has the whole order. A sound with
+none of them is rendered exactly as this section says.
+
 ### 4.7 Bit-exact everywhere
 
 The same sound, rate, and seed give the same bits on macOS, Linux, Windows, and in the
@@ -731,13 +813,94 @@ So a rendering has one right answer, and a test can hold a hash of it (§8.1).
 
 The properties the synthesiser guarantees for **every** sound the loader accepts, at every
 rate from 8 kHz to 768 kHz (§6.5) and every seed, and which §8.2 tests with generated sounds:
-every sample is finite; the first and the last are zero; the buffer's length is the sound's
-length and 5 ms, to the sample; the peak is at most the ceiling times the `gain`; the mean
-is zero; the same inputs give the same bits. The places a NaN could come from are closed by
+every sample of every channel is finite; the first and the last of each are zero; the
+buffer's length is the sound's length and 5 ms, to the sample (for a sound with an echo or a
+room, at most that: §4.9's trim); the peak is at most the ceiling times the `gain` (for a
+stereo sound, of either ear with the LFE feed added); the mean of each channel is zero; the
+same inputs give the same bits. The places a NaN could come from are closed by
 construction: no division by a length that can be zero, no square root or logarithm of a
 value that can be negative or zero (loudness's logarithm is taken only above the silence
 floor), `tan` only below a quarter turn, no unbounded waveform (bfxr's `tan` wave is not in
 the vocabulary), and a filter that cannot blow up.
+
+### 4.9 Space and stereo
+
+**What makes a sound stereo.** A layer's `pan`, an echo's `spread`, or a room's `width` that
+is not 0. Such a sound renders two channels, left and right; every other sound renders one,
+**bit for bit as it did before stereo existed**, and its golden hash does not move. An `lfe`
+adds a plane of its own to either kind (a mono sound with a feed is one channel and the feed).
+
+**The order**, for the whole sound:
+
+```
+layers, each at its pan ─▶ summed into L and R (or the one channel)
+  ─▶ echo (spread: two lines)  ─▶ room (width: a second room)
+  ─▶ the band's top and the DC blocker, each channel its own  ─▶ the tail's fade
+  ─▶ the LFE feed, taken from the mean of L and R, faded by the same fade
+  ─▶ loudness and ceiling over the ears, the feed folded in  ─▶ the trim of the silent end
+```
+
+(The band's top is audio PR 2's 20 kHz low-pass on the sum, #2312.)
+
+- **A layer's pan** gives it two gains, `√2 cos θ` and `√2 sin θ` with `θ = (pan + 1) π / 4`,
+  by `libm`, and exactly 1 and 1 at `pan = 0`: constant power, and a centred layer is the
+  same samples in both ears as in a mono sound. Each ear's sum is formed in the layers'
+  order, as the mono sum is.
+- **The echo** is a delay line of `delay` seconds (whole samples at the rate) with a one-pole
+  low-pass at `lowpass` in its feedback: `y[n] = lp(x[n − d] + feedback × y[n − d])`, and the
+  sound gains `mix × y`. Its tail, counted in the sound's length, is `delay` times the
+  repeats it takes to fall 60 dB under the sound: `1 + ⌈log10(0.001 / mix) / log10(feedback)⌉`
+  (one repeat when `feedback` is 0).
+- **The spread** cuts that line in two: the first holds the odd repeats and feeds the
+  second, which holds the even ones and feeds the first. Their sum is the mono echo, repeat
+  for repeat. The odd ones go to one side and the even ones to the other by the pair `near`,
+  `far` = `√2 cos φ`, `√2 sin φ` with `φ = (1 − |spread|) π / 4` (both 1 at 0, √2 and 0 at
+  1), so the echo's energy over the two ears does not depend on the spread. The line is fed
+  the mean of the two ears; the dry sound stays where its layers put it.
+- **The room** is Schroeder's and Moorer's: six feedback combs in parallel, each with a
+  one-pole low-pass at `damp` in its loop, then three all-passes in series (gain 0.5). The
+  combs' delays at `size` 1 are 25.31, 26.94, 28.96, 30.75, 33.81, and 36.67 ms; the
+  all-passes' 12.61, 7.73, and 5.10 ms; each times `size`, in whole samples. **A comb's
+  feedback is worked out from the delay it really got**, `10^(−3 × delay / decay)`, so the
+  room takes `decay` to fall 60 dB at every rate. The answer is scaled by `mix` over the root
+  of the combs' summed energy, `Σ 1 / (1 − feedback²)`, and added to the sound; it is fed the
+  mean of the two ears. Its tail, counted in the length, is `decay`.
+- **The width** adds a second room for the right ear with other lengths in the same
+  neighbourhood (combs 26.17, 27.89, 29.53, 31.83, 34.69, 35.93 ms; all-passes 11.93, 8.11,
+  4.67 ms), fed the same signal, so the two never agree. Each ear takes `own × √½` of its
+  room and `other × √½` of the other's, `own`, `other` the pair above at `width`. At
+  `width = 0` there is one room and both ears hear it.
+- **The band's top and the DC blocker** run on each channel with their own state.
+- **The LFE feed** is the mean of L and R after the DC blocker, through a low-pass at
+  `[lfe].crossover` of 24 dB an octave (two second-order Butterworth sections at that corner,
+  a Linkwitz-Riley slope, `g` by `libm::tan`), times the sound's `lfe` in dB, and faded by the
+  tail's fade, so its first and last samples are zero too. **The ears keep their lows**: the
+  feed is added to what a subwoofer plays, not taken out of the speakers (§6.7 folds it back
+  where there is no subwoofer).
+- **Loudness** (§4.6, steps 3 to 5) is taken over what a listener with no subwoofer hears:
+  each ear with the feed added. A stereo rendering's measure is the mean of the two ears'
+  K-weighted powers (BS.1770's sum of two channels, less 3.01 dB), so the same samples in
+  both ears read what they read as one channel; the ceiling is the larger ear's peak, feed
+  added. One scale is applied to every plane.
+- **The trim.** An echo's and a room's tails are counted in full, to 60 dB down, and much
+  of that is silence: the lightning is 6.0 s of buffer for about 2.7 s heard. So after the
+  loudness step the rendering is cut 5 ms after the last sample, in any plane, whose size is
+  above the peak less `[loudness].trim` (66 dB), and those 5 ms are faded by the same raised
+  cosine as the tail (§4.4): the last sample is still exactly zero. The lightning's buffer
+  falls from 3.45 MB to about 1.6 MB at 48 kHz. Only a sound with an echo or a room is
+  trimmed: every other sound's length is its layers' and is left exactly as it was.
+
+**The delay lines are made with the voice.** An echo's two lines and a room's combs and
+all-passes are sized from the sound's own numbers at the rate when the `Voice` is made, and
+never grow: at 768 kHz the largest (two echo lines of 0.5 s, two rooms at `size` 3) is about
+14 MB, on the set-up thread, freed with the voice. So "the voice allocates nothing after it is
+made" holds; what changes is that a voice with a space allocates more *when* it is made, and
+the no-allocation test holds `render` after `new` as before. A patch (`music.md` §9.1) may
+have none of these fields, so music's pool of voices of a fixed size is unchanged.
+
+**Bit-exact, as everything** (§4.7): the pans' and the pair's `cos` and `sin`, the combs'
+`pow`, the one-poles' `exp`, the crossover's `tan`, and the echo tail's `log10` are `libm`'s;
+PR 2b adds to the allowlist (`music.md` §14) whichever of them is not on it.
 
 ## 5. The event map
 
@@ -755,12 +918,12 @@ effect = ["fireball", "blaze", "dragon_fire"]   # any of these
 phase = "impact"
 sound = "fire"
 
-[[on]]
+[[on]]                                  # the form of a list (§9.3 has the rules that ship)
 event = "spell"
 effect = "lightning_bolt"
 phase = "impact"
 play = [
-  { sound = "lightning_crack" },
+  { sound = "lightning" },
   { sound = "thunder_roll", delay = 0.08, delay_per_cell = 0.02 },
 ]
 ```
@@ -851,6 +1014,9 @@ For a `spatial` sound, from its cell and the player's:
 - **Pan**: `clamp(dx / pan_cells, −1, 1) × pan_width`, `dx` in cells to the right of the
   player. The player is the listener, not the screen's middle, so the pan does not swing
   while the camera eases. At most 0.6: nothing is ever in one ear only.
+- **Width** is 1 for every play: a stereo sound is heard as it was rendered, wherever it is
+  put. With the Mono setting it is 0, and the pan 0 (§7). A `spatial = false` sound has its
+  width too: the interface's sounds may be stereo.
 - **A seen happening** is `distance_db` quieter for each cell away, at most `distance_max`.
   It is not filtered: the player sees it, there is no wall between.
 - **A heard sound** takes the gain and the low-pass of its volume (`[heard.faint]`,
@@ -886,7 +1052,8 @@ All five are in the director, a pure function, so a test gives it a turn and rea
 ### 6.1 Voices
 
 A fixed pool of `count` voices (24), made when the device opens and never grown. A voice is
-a buffer, a position in it (negative while its `delay` runs), two gains, a bus, a priority.
+a buffer, a position in it (negative while its `delay` runs), its gains (the 2×2 matrix of
+§6.2 and an LFE gain), a bus, a priority.
 When a play arrives and its group is at its `instances`, or the pool is full, a voice gives
 way: among the group's (or all), the lowest priority, then the quietest, then the oldest. If
 the newcomer's priority is under every candidate's, the newcomer is dropped instead. The
@@ -894,11 +1061,33 @@ voice that gives way fades over `steal_fade` (8 ms), never cut. `stop` fades the
 
 ### 6.2 Buses and levels
 
-`voice × its gain × its pan → its category's bus × the bus's gain → the sum × master →
-limiter → the device`.
+`voice × its gain × its pan and width → its category's bus × the bus's gain → the sum ×
+master → the device's channels (§6.7) → limiter → the device`.
+
+Inside, the mixer has **three channels**: left, right, and the LFE feed. Every bus, the sum,
+and a stream (`music.md` §11.3, which fills left and right) are those three.
 
 - **Pan** is constant-power: with `θ = (pan + 1) π / 4`, left is `cos θ` and right `sin θ`,
-  by `libm` (§4.7).
+  by `libm` (§4.7). **At `pan = 0` both are one number**, `√½` (the constant, not two calls
+  whose last bits may differ), so a centred play is the same in both ears to the bit.
+- **A mono buffer** goes to the left by `cos θ` and to the right by `sin θ`, as before.
+- **A stereo buffer** is placed by one 2×2 matrix of its pan and its width. It is the
+  mid-and-side form (the mid kept, the side times `width`, then the pan) written on the two
+  ears, with `a = (1 + width) / 2` and `b = (1 − width) / 2`:
+
+  ```
+  left  = cos θ × (a × L + b × R)
+  right = sin θ × (b × L + a × R)
+  ```
+
+  At `width = 1`, `a` is 1 and `b` is 0: its own left times `cos θ` and its own right times
+  `sin θ`, exactly. At 0 both ears hear its mid. **A centred stereo buffer whose two ears
+  are the same samples comes out exactly as the mono buffer of those samples**, at width 1
+  and at width 0 (`a x + b x` is then `x` to the bit; tested, §8.3). Those are the two widths
+  the client sends; the mono setting sends pan 0 and width 0.
+- **An LFE feed** is not placed: low notes have no side. It goes to the LFE channel times the
+  play's gain and `√½`, the centre's pan gain, so that a centred play keeps the balance of
+  ears and feed it was measured with (§4.9).
 - **Five buses, three rows.** The five categories stay five buses inside the mixer, but the
   player sets three volume rows (§7, question 8):
 
@@ -928,7 +1117,9 @@ not have to be loud to make it big. Off with reduced audio.
 
 ### 6.4 The limiter
 
-A look-ahead peak limiter on the stereo sum, both channels by the same gain: the signal is
+A look-ahead peak limiter on **what the device will be given** (§6.7: one, two, or three
+channels, the feed already folded in where it has no channel of its own), **every channel by
+the same gain**, so a peak on one side or in the feed never moves the picture: the signal is
 delayed `lookahead` (1.5 ms), the gain needed to keep the peaks of that window under
 `ceiling` (−1 dBFS) is reached by the time the peak comes out and let go over `release`
 (80 ms). A signal that never reaches the ceiling comes out bit for bit as it went in,
@@ -943,8 +1134,8 @@ that never acts, and a test holds that it does not.
 
 - **The rate is whatever the system gives** (the owner: "just make it work with any rate OS
   requests"). The stream is opened at the system's **default output configuration** (cpal's
-  default output config): its rate, its channel count (mono and more than two are mixed to
-  and from our stereo in the callback), its sample format (16-bit integer converted in the
+  default output config): its rate, its channel count (whatever it is: §6.7 says what each
+  channel is given), its sample format (16-bit integer converted in the
   callback), and a buffer of about 5 ms where the backend allows a choice: 256 frames at
   48 000 Hz, and the power of two nearest the same time at another rate (4096 at 768 000).
   ALSA's default can be very large. No rate is asked for, and **there is no resampler**,
@@ -991,8 +1182,8 @@ that never acts, and a test holds that it does not.
 
   | What happens | How it is seen |
   |---|---|
-  | the open device is lost, or its configuration changes under the stream | cpal's error callback. It does one thing: posts a message on the set-up thread's channel |
-  | the system's *default* output changes while the old device still works | nothing is reported, and the old stream would play on to the old device. On each wake (`[setup].wake`) the set-up thread asks the system for its default output device and that device's default configuration, and compares them with what is open |
+  | the open device is lost, or its configuration (its rate or its channels) changes under the stream | cpal's error callback. It does one thing: posts a message on the set-up thread's channel |
+  | the system's *default* output changes while the old device still works | nothing is reported, and the old stream would play on to the old device. On each wake (`[setup].wake`) the set-up thread asks the system for its default output device and that device's default configuration (its rate and its channel count), and compares them with what is open |
 
   PR 5 verifies both on each backend and writes what it found: CoreAudio, WASAPI, and ALSA
   under PipeWire and PulseAudio. On ALSA only the default device's name is compared: asking
@@ -1006,7 +1197,10 @@ that never acts, and a test holds that it does not.
   4. **resumes the music first**: has the pieces that were playing timed again and starts
      each stream at the same beat, with a short fade in (`music.md` §11.6);
   5. then renders the sound set again for that rate, the interface's sounds first, and has
-     the other pieces timed.
+     the other pieces timed. **If the rate is the one it was** (only the channels changed),
+     nothing is rendered or timed again: the kept buffers are handed to the new mixer, and
+     the music is resumed from its marks with the timed scores it already has (§2.6,
+     `music.md` §11.6).
 
   The game's thread takes no part: it may be in the middle of a long frame for all of it. If
   no device can be opened, the state is kept and the next device that appears resumes it.
@@ -1095,6 +1289,17 @@ page's thread (the game)        a dedicated worker             the worklet (audi
   (§6.5's rule and range), told to the client in `AudioOpened`. A context keeps its rate for
   its whole life and the browser follows a change of output device underneath it, so the web
   has no reopening.
+- **The channels** are §6.7's, applied by the same mixer in wasm: the same matrix, the same
+  mapping, the same linked limiter. No node graph places or folds anything. The worklet's
+  node has one output of `destination.maxChannelCount` channels, read when the context is
+  made; the destination is set to that count with `channelInterpretation = "discrete"` and
+  `channelCountMode = "explicit"`, so the browser passes each channel through as written
+  instead of mixing it with its own matrix (whose 5.1-to-stereo fold drops the LFE). The
+  layout is chosen from that count and the Speakers setting as on the desktop, and a changed
+  setting is a message to the worklet that changes the mapping between two blocks. A device
+  the browser switches to underneath the context with another channel count: PR 9 finds out
+  what each browser then reports and does, and where it cannot tell, the worklet writes the
+  stereo layout (the feed folded in), which every destination plays.
 - **Autoplay.** A browser starts an `AudioContext` suspended and lets it run only after the
   player has acted. At start, with the context suspended, the host adds the worklet's
   script, starts the worker, compiles the module, and makes the node: none of it needs a
@@ -1129,6 +1334,55 @@ page's thread (the game)        a dedicated worker             the worklet (audi
   `AudioWorkletNode`, `Worker`, `MessageChannel`, `MessagePort`, and their bases) and one
   more file to the site. Nothing on the startup path touches a file.
 
+### 6.7 Channels: stereo inside, the device's layout outside
+
+The owner's targets are **mono, stereo, and 2.1** (a subwoofer), **working when the layout
+changes mid-game**. The device is opened with the channel count the system gives, as the rate
+is (§6.5): none is asked for. The mixer's three channels (§6.2: left, right, the feed) are
+then written to it by its **layout**, the one place that knows speakers:
+
+| Layout | Channels written | The feed |
+|---|---|---|
+| **mono** | `(L + R) / 2` in slot 0, and in slot 1 if the device has one | folded in: added |
+| **stereo** | `L`, `R` in slots 0 and 1 | folded in: added to each |
+| **2.1** | `L`, `R`, `F` in slots 0, 1, 2 | its own channel |
+| **5.1** | `L`, `R` in slots 0 and 1, `F` in slot 3 (the standard order: front left, front right, centre, LFE, …) | its own channel |
+
+Every slot the layout does not name is written with **exact zeros**, never left as it was.
+The mono fold is the mean, so it never passes the louder ear's peak and a centred sound keeps
+its level; what the two ears do not share loses up to 3 dB of it, which is accepted. The feed is
+folded in by addition because the ears kept their lows (§4.9): a listener without a
+subwoofer hears what the loudness was measured on.
+
+**Which layout.** A channel count does not name a layout (three channels may be 2.1 or left,
+right, centre; four may be quadraphonic), and cpal reports only the count. So the count
+guesses, and the **Speakers** setting (§7) overrides the guess:
+
+| Device channels | Auto's guess |
+|---|---|
+| 1 | mono |
+| 2 | stereo |
+| 3 | 2.1 |
+| 4 or 5 | stereo: quad and 5.0 have no LFE slot, so the feed is folded into the front pair |
+| 6 or more | 5.1 |
+
+A setting that asks for more channels than the device has falls back to auto's guess for its
+count (2.1 on a two-channel device is stereo). The limiter (§6.4) runs on the layout's one,
+two, or three channels, before the zeros are placed, so its state does not grow with the
+device's count.
+
+**When the layout changes mid-game.**
+
+| What changes | What happens |
+|---|---|
+| the device's channel count (a 2.1 system plugged in, headphones out) | the reopening of §6.5, noticed the same two ways. The rate is usually the same, and then the buffers are kept (§2.6) and the music resumes with the timed scores it has (`music.md` §11.6): a moment of silence, nothing rendered again |
+| the Speakers setting, with the same device | no reopening: the client's next frame carries the setting, and the host sends the mixer its new layout through the plays' ring. The output fades out over `[levels].smooth` (20 ms), the layout changes between two blocks, and it fades in again, so the change does not click |
+| the rate and the channels together | the reopening of §6.5 as it is |
+
+**What a sound never knows**: the layout. A buffer is the sound's one or two channels and its
+feed, rendered once; the same buffer plays on every layout, so a change of speakers costs no
+rendering.
+
 ## 7. Settings and accessibility
 
 `settings.toml` gains one table. Changes apply live and are written at once, as every
@@ -1142,7 +1396,8 @@ interface = 100        # each row against the master (§6.2 maps the rows to the
 game = 100
 alerts = 100
 mute_unfocused = true  # desktop: silent while the window is not the active one
-mono = false           # the same in both ears: every pan is 0
+mono = false           # the same in both ears: every pan and every width is 0
+speakers = "auto"      # "auto", "mono", "stereo", "2.1", "5.1": what is plugged in (§6.7)
 reduced = false        # reduced audio (below)
 ```
 
@@ -1154,7 +1409,12 @@ reduced = false        # reduced audio (below)
   stagger runs. It is not part of the reduced-effects preset (that one is about motion on
   the screen); the two are set apart, as `blood` is.
 - **Mono** matters to players with hearing in one ear: place carries no information the map
-  does not already show, so nothing is lost.
+  does not already show, so nothing is lost. A subwoofer still gets its feed.
+- **Speakers** says what is plugged in, where the device's channel count says too little
+  (§6.7): `auto` guesses from the count, and is right for nearly everyone. It is the one
+  audio setting about the hardware, not the ear: mono speakers are `mono` here, and one ear's
+  hearing is the Mono row above. (The row places nothing; the speakers' `mono` folds what was
+placed.)
 - **Changing a volume plays the beep** at the new level, so the row answers the hand.
 - The rows sit in the settings screen under a "Sound" heading and are changed as the font
   size row is (left and right); their keys are the screen's fixed keys. No command is
@@ -1188,10 +1448,15 @@ cuts a help line longer than its panel; the screen snapshots check both language
 | `audio_mute_unfocused_help` | Silent while another window is active. | Hiljaa, kun toinen ikkuna on aktiivinen. |
 | `audio_mono` | Mono | Mono |
 | `audio_mono_help` | The same sound in both ears; nothing is placed left or right. | Sama ääni molemmissa korvissa; mitään ei sijoiteta sivuille. |
+| `audio_speakers` | Speakers | Kaiuttimet |
+| `audio_speakers_help` | What is plugged in. Auto guesses from the device. | Mitä on kytketty. Automaattinen arvaa laitteesta. |
+| `audio_speakers_auto` | Auto | Automaattinen |
 | `audio_reduced` | Reduced audio | Kevyet äänet |
 | `audio_reduced_help` | Only the most important sounds, and no bursts of them. | Vain tärkeimmät äänet, ei äänirypäitä. |
 
-Three rows, as the owner chose (question 8); a "Music" row joins them if music is made
+The Speakers row's other values (`Mono`, `Stereo`, `2.1`, `5.1`) are the same in both
+languages: `Mono` is the Mono row's word, and the three others are names of layouts, not
+words, marked language-neutral in the code. Three volume rows, as the owner chose (question 8); a "Music" row joins them if music is made
 (§15). ("Kevyet äänet" follows "Kevyet tehosteet", the reduced-effects row.) The sound ids, the
 category ids, and the file's keys are not words and are not translated.
 
@@ -1201,11 +1466,13 @@ category ids, and the file's keys are not words and are not translated.
 
 For every built-in sound, slot 0 at 48 kHz:
 
-- **a hash** of the samples' bits. §4.7 makes it the same on every platform, so one number
+- **a hash** of the samples' bits, **one for each plane** (left, right, the feed), so a
+  change to one ear is named as one. §4.7 makes it the same on every platform, so one number
   in the repository holds the rendering on the developer's Mac, on CI's Linux, and in the
   browser (the web smoke test logs one sound's hash and the script compares it);
-- **an `insta` snapshot of what the numbers say**: length, peak, RMS, loudness, zero
-  crossings, spectral centroid, DC. When a hash changes, the snapshot's diff says how the
+- **an `insta` snapshot of what the numbers say**, for each plane: length, peak, RMS,
+  loudness, zero crossings, spectral centroid, DC; and for a stereo sound the balance of its
+  two ears over time. When a hash changes, the snapshot's diff says how the
   sound changed ("the centroid fell 400 Hz: it got duller"), so a reviewer reads a change
   instead of trusting a new hash.
 
@@ -1219,7 +1486,24 @@ golden every sound has one.
   each frequency that is not a harmonic, measured there (Goertzel), is under a threshold and
   far under the naive oscillator's, which the test also builds, to show the measure works.
 - **Rate independence.** Every built-in sound at 44.1, 48, and 96 kHz: the same length to a
-  sample-period, loudness within 0.2 dB, spectral centroid within 2 %.
+  sample-period (before the trim, for a sound with an echo or a room), loudness within
+  0.2 dB, spectral centroid within 2 %, each plane.
+- **Stereo** (§4.9), each at three rates and with generated sounds:
+  - **a centred stereo sound is the mono sound, bit for bit**: a sound made stereo only by
+    an `lfe`, or by a `pan` of 0 written out, has its one channel (or both ears) equal to the
+    same sound without it, and the two ears equal to each other;
+  - **the spread echo folds down to the mono echo**: the mean of the two ears, less the dry
+    sound, is the mono echo times the pair's mean, `(near + far) / 2`, within 10⁻⁵ of the
+    peak; and the echo's energy over both ears is the mono echo's within the overlap of its
+    repeats;
+  - **a room of width 0 is the mono room** in both ears, bit for bit; at width 1 the two
+    ears' rooms differ, and each falls 60 dB in `decay` within a tenth;
+  - **the feed** is below the crossover by its slope (24 dB an octave, measured an octave
+    and two above), zero at its first and last sample, and the loudness and the ceiling hold
+    with it folded into each ear;
+  - **the trim**: no sample cut was above the trim's level, the last 5 ms fall by the
+    raised cosine to an exact zero, and a sound with no echo and no room is not cut;
+  - any cut into blocks gives the same samples in every plane, as for a mono sound.
 - **Properties** (`proptest`, sounds generated over the whole vocabulary, rates from 8 to
   768 kHz with 384 000 and 768 000 Hz always among them): §4.8's list. And for the loader:
   every sound it accepts renders; one number outside its range is refused with the field
@@ -1237,8 +1521,17 @@ golden every sound has one.
 ### 8.3 The mixer and the director
 
 - The mixer's callback under **`assert_no_alloc`** (which catches a free as well), over a
-  script of commands that takes every path: buffers in and out, a forget while a voice reads
-  the buffer, a full pool, giving way, ducking, the limiter working.
+  script of commands that takes every path: buffers in and out (mono, stereo, with and
+  without a feed), a forget while a voice reads the buffer, a full pool, giving way,
+  ducking, the limiter working, a change of layout; **at 1, 2, 3, and 6 device channels**.
+- **The matrix** (§6.2): a centred stereo buffer whose ears are the same samples, at width 1,
+  comes out bit for bit as the mono buffer of those samples, and the two ears of a centred
+  play are equal bits; width 0 gives each ear the mid; the feed is not moved by the pan.
+- **The layouts** (§6.7): at 1, 2, 3, and 6 device channels, and 4 and 8 for the guesses,
+  under each Speakers value: each slot holds the layout's channel, sample for sample against
+  a hand-written mix of the three, and **every other slot is exact zeros**; a setting that
+  asks for more than the device has falls back to the count's guess. The limiter acts on all
+  of the layout's channels by one gain: a peak in the feed alone lowers both ears.
 - **The game's thread is not needed**: the real set-up thread, rings, and mixer with a fake
   device pulling blocks. A set is loaded, and the thread that sends frames is blocked: every
   buffer still arrives, in the set's order, and a sound that was playing plays to its end,
@@ -1264,25 +1557,34 @@ golden every sound has one.
   changes with no error, and is seen within one wake. A fake system whose default
   configuration is at 1 000 000 Hz: the nearest listed configuration inside the range is
   opened; with none listed, silence and the log's line.
+- **A layout that changes mid-flight** (the owner: "make it work even if it changes mid
+  game"): the fake device is reopened mid-sound **between each pair of 1, 2, 3, and 6
+  channels**, both ways, at the same rate, by both ways of noticing; and once with the rate
+  and the channels together. At the same rate no buffer is rendered again (a count of the
+  maker's calls) and each the new mixer holds is the kept one; music resumes at the same
+  beat (`music.md` §15.4); the new layout's zeros are exact from its first block; nothing is
+  allocated or freed on the fake audio thread through it. A Speakers change with the same
+  device reopens nothing and changes the layout between two blocks, faded.
 - **The set-up thread does not go deaf**: while it renders a ten-second buffer, a message
   sent to it is taken within one step. And at exit, a set-up thread that is made to hang
   holds the host for one wake and no longer.
 - The pool's decisions as plain unit tests: who gives way, the dropped newcomer, the fade.
 - **The director** is a pure function: a core test world plays a scripted turn, the director
-  turns it into requests, and an `insta` snapshot holds the list (sound, time, pan, gain,
-  muffle). One case each for a melee exchange, a volley, a fireball among a crowd (the
+  turns it into requests, and an `insta` snapshot holds the list (sound, time, pan, width,
+  gain, muffle). One case each for a melee exchange, a volley, a fireball among a crowd (the
   burst rules), a heard patrol behind a door, a run of twenty steps, and reduced audio.
 - **No leak**: a test plays the same turn twice, once with an unseen creature acting where
   the player can neither see nor hear it and once without it, and the two request lists are
   equal. And the determinism test that exists for looks (the same run with changed
   presentation data, the same hashes) gains the sound files.
-- The settings screen's rows are text snapshots in both languages.
+- The settings screen's rows, the Speakers row among them, are text snapshots in both
+  languages.
 
 ### 8.4 `cargo xtask sfx`
 
 | Command | What it does |
 |---|---|
-| `cargo xtask sfx [ID...]` | renders the named sounds (or all), every slot, to `target/sfx/`: 16-bit WAV (what every browser and player takes; `--float` for 32-bit) |
+| `cargo xtask sfx [ID...]` | renders the named sounds (or all), every slot, to `target/sfx/`: 16-bit WAV (what every browser and player takes; `--float` for 32-bit). A stereo sound is a two-channel file with its feed folded in, as a device with no subwoofer plays it (§6.7); `--layout 2.1` writes left, right, and the feed as three channels |
 | `--sheet` | a PNG for each: the waveform, the spectrogram, and the numbers of §8.1 |
 | `--board` | one self-contained `target/sfx/sounds.html`: every sound with a play button, its sheet, and its slots; with `--against REF` a second column of the same sounds as rendered at that commit |
 | `--play ID` | plays one through the engine's output (desktop) |
@@ -1332,6 +1634,8 @@ machine ("but also a system beep"). The means, all in the vocabulary:
   timer chip (the 8253's 1 193 182 Hz over a whole number): one voice, on or off, and pitches
   that step. `wave = "square"` with `pit = true` and a `linear` envelope with short, hard
   edges is that voice. Every sound in the set has it somewhere: it is the set's signature.
+  **The lightning is the exception**, by the owner's ear: its speaker's chirp sounded "like
+  lazer", and the pick (§9.2's 7) has none.
 - **The console's noise.** The NES's shift register: `lfsr` for hiss with grain,
   `lfsr_short` for the metallic buzz no natural noise has.
 - **The converter's teeth.** `crush_rate` and `crush_bits`: the fold-over and the stair-steps
@@ -1347,8 +1651,10 @@ recognisable; the second makes it ours.
 **How much machine.** The dial between "a lightning bolt" and "a system beep" is the level
 of the speaker's layer. The default aims at **NES and SNES character** (the owner, question
 9): the console's voice is plain in every sound, but it is a game's sound, not a bare PC
-speaker. The PR that tunes the lightning posts it at three settings of the dial around that
-aim, and the owner picks by ear there; the rest of the set follows the pick.
+speaker. The PR that tunes the lightning was to post it at three settings of the dial around
+that aim; instead the owner heard nine whole lightnings over two rounds (#2312) and picked one
+with no speaker in it (§9.2's 7). The dial is set for the rest of the set by the PR that tunes
+them (3b), by ear, against that aim.
 
 **Subtle.** The set is short and quiet: nothing but thunder is over half a second, the
 player's own steps are the quietest sound in the game, and the mix sits well under full.
@@ -1356,7 +1662,7 @@ player's own steps are the quietest sound in the game, and the mix sits well und
 ### 9.2 The twelve
 
 Every number below is a starting point to be tuned by ear in the PR that adds it; none is a
-decision. They are here to show that the vocabulary says what is needed, and each field of
+decision, but the lightning's, which the owner chose by ear. They are here to show that the vocabulary says what is needed, and each field of
 §3 is used by at least one of them.
 
 **1. `beep`** — the system beep: a key that did nothing, an action refused. One square at the
@@ -1490,50 +1796,84 @@ resonance = 2.0
 highpass = 300
 ```
 
-**7. `lightning_crack`** — the owner's example. Three layers: the crack (what makes it
-lightning), the speaker's falling chirp, rattling (what makes it a beep), and the register's
-crackle after it.
+**7. `lightning`** — the owner's example, and the owner's pick: the prototype's "B5 storm"
+(#2312, round 2: "the b5 is pretty good, we can go with that. it's still a little metallic at
+the start but that is fine for now"). A fifth of a second of rising static, the crack, its
+crackle, a boom a little to the left and a second, lower roll leaving to the right, an echo
+whose dull repeats go right, left, right, a room with a different reflection for each ear, and
+a feed for a subwoofer. Its numbers are the prototype's file, and its `seed` is the
+prototype's, so the noise the owner heard is the noise that ships. The metallic start is a
+known item for later tuning; its likely cause is the room's comb flutter on the crack.
 
 ```toml
 [[sound]]
-id = "lightning_crack"
+id = "lightning"
+seed = "lightning_b_rolling"    # the noise the owner heard (§3.4)
 category = "magic"
 priority = 8
 instances = 2
 duck = 4
-variations = 3
-jitter = { pitch = 2, time = 0.1 }
+gain = -0.69
+echo = { delay = 0.29, feedback = 0.33, mix = 0.55, lowpass = 400, spread = -0.7 }
+reverb = { size = 2.0, decay = 1.8, damp = 1800, mix = 0.8, width = 1.0 }
+lfe = -6
 
 [[sound.layer]]                 # the crack
 wave = "white"
+at = 0.2
 attack = 0.0005
-decay = 0.06
-highpass = 2000
-
-[[sound.layer]]                 # the arc, as the speaker says it
-wave = "square"
-freq = { from = 2400, to = 300 }
-pit = true
-repeat = 25
-attack = 0.001
-hold = 0.05
-decay = 0.16
-level = -5
-lowpass = 7000
+decay = 0.09
+drive = 9
 
 [[sound.layer]]                 # the crackle
-wave = "lfsr_short"
-freq = { from = 6000, to = 1500 }
-at = 0.02
-decay = 0.22
-tremolo = { depth = 0.8, rate = 31 }
-level = -9
-highpass = 800
-crush_bits = 4
+wave = "white"
+freq = { from = 220, to = 40 }
+at = 0.21
+attack = 0.001
+decay = 0.45
+highpass = 2500
+drive = 18
+level = -6
+
+[[sound.layer]]                 # the boom
+wave = "brown"
+at = 0.23
+attack = 0.01
+hold = 0.15
+decay = 1.4
+lowpass = { from = 700, to = 80 }
+drive = 6
+level = -1
+pan = -0.3
+
+[[sound.layer]]                 # the roll: a second, lower wave of it
+wave = "brown"
+at = 0.6
+attack = 0.2
+hold = 0.35
+decay = 1.0
+lowpass = { from = 300, to = 60 }
+tremolo = { depth = 0.6, rate = 4.3 }
+level = -4
+pan = 0.3
+
+[[sound.layer]]                 # the charge: static rising for a fifth of a second
+wave = "lfsr"
+freq = { from = 700, to = 10000 }
+attack = 0.19
+decay = 0.01
+curve = "linear"
+tremolo = { depth = 0.9, rate = 47 }
+highpass = { from = 1200, to = 4000 }
+level = -10
 ```
 
-**8. `thunder_roll`** — what follows, later the farther the bolt was (the rule of §5.1 delays
-it by distance): a long low rumble that wavers, dulled as old hardware would dull it.
+It is 2.15 s of layers, 2.03 s of echo, and 1.8 s of room: 6.0 s counted, about 2.7 s heard,
+and a buffer of about 1.6 MB at 48 kHz after the trim (§4.9). Its loudest 400 ms read
+−21.84 LUFS over both ears, as the round's reference did. It has one slot: the prototype
+judged one rendering, and slots are a later tuning.
+
+**8. `thunder_roll`** — thunder heard from out of sight (§9.3): a long low rumble that wavers, dulled as old hardware would dull it.
 (After Farnell's thunder, *Designing Sound*, practical 17: a crack, then a roll.)
 
 ```toml
@@ -1703,7 +2043,7 @@ lowpass = 500
 | `attack`, `strike = "missed"` | `miss` |
 | `spell`, `effect = ["fireball", "blaze", "dragon_fire"]`, `phase = "impact"` | `fire` |
 | `spell`, `effect = ["frost_ray", "frost_burst"]`, `phase = "impact"` | `frost` |
-| `spell`, `effect = "lightning_bolt"`, `phase = "impact"` | `lightning_crack`, then `thunder_roll` by distance |
+| `spell`, `effect = "lightning_bolt"`, `phase = "impact"` | `lightning`: its own roll is in it, so nothing follows it |
 | `message`, the pick-up line's id | `pickup` |
 | `level` | `descend` |
 | `heard`, `kind = "footsteps"` | `step` (muffled by its volume) |
@@ -1720,21 +2060,24 @@ content PRs, each a few sounds and their rules, each reviewed by ear.
 Each is one step with its own check, and the game is as it was after each until PR 6b, where
 the first sound effect is heard. (Music's title piece, `music.md` §16's M5, needs 6a and not
 6b, and may be heard first.) PR 3 and PR 6 are each cut in two so that what music stands on
-does not wait for the owner's listening to the twelve sounds.
+does not wait for the owner's listening to the twelve sounds. Stereo (§4.9, §6.7) is PR 2b in
+the synth, and a part of PRs 4, 5, 6a, and 9 each; nothing of it is a PR of its own after
+2b, because each of those builds the thing stereo changes.
 
 | PR | What | How it is verified |
 |---|---|---|
 | 1 | **The oscillators.** `crates/ascmearc-synth`: the vocabulary's types for a layer's oscillator and envelope, moves, jumps, vibrato, `repeat`, `pit`; PolyBLEP and PolyBLAMP; the noises and the LFSR; the streaming `Voice` and `render`. Used by nothing | the aliasing test; rate independence; the properties; each part against its definition (§8.2); golden hashes of plain waves. `cargo xtask licenses` for `libm` as a direct dependency |
 | 2 | **The rest of a sound.** The filter (equations checked against Simper's paper, page named), crush, drive, the sum, the DC blocker, the loudness measure (its coefficients checked against BS.1770 at 48 kHz), variations and jitter, the whole validation; no subnormal sample (§4.4); **`range::RATE` lifted to 8 000 to 768 000 Hz** (§6.5); the `libm` allowlist and its two guards (§4.7). `cargo xtask sfx` with WAV, `--sheet`, `--board`, `--check` | the filter's response and its ring-down; loudness of reference signals against the standard's stated values; the full property test, 384 000 and 768 000 Hz always among its rates; the loader's refusals, each naming its field |
+| 2b | **Space and stereo.** The layer's `pan`, `echo` with its `spread`, `reverb` with its `width`, the `lfe` send and `[lfe].crossover`, a sound's `seed`; planar renderings of one or two channels and a feed, loudness over the ears with the feed folded in, the trim (§4.9); `limits.layers` 5 and `length` 8; `validate_patch` refuses `pan`, `echo`, `reverb`, and `lfe` in a patch (`music.md` §9.1) if M3a is in first. `cargo xtask sfx` writes stereo and `--layout 2.1`. Needs 2 (the band's top). The prototype of #2312's round 2 is its starting point, its "PROTOTYPE" parts made whole | §8.2's stereo tests at three rates; a sound with none of the fields keeps its golden hash, bit for bit; the properties over generated sounds with the new fields, 384 000 and 768 000 Hz among the rates; the voice's no-allocation test after `new` with the largest delay lines; the allowlist with what the new stages call; the lightning (§9.2) rendered, its sheets and the 2.1 file on the PR, matching the prototype's |
 | 3a | **Sounds in data: the loader.** Core's loader for `assets/data/sounds/` (the files, the limits, the mix file, `README.toml`), file blame, not in the fingerprint. A content with no sound in it loads | each refusal by a fixture that names its file; the presentation-determinism test with the sound files changed. `docs/dev/audio.md` begins; `content.md`, `mods.md` |
-| 3b | **Sounds in data: the twelve.** The twelve sounds, tuned; their golden hashes and snapshots | **the owner listens**: the sheets and the sound board on the PR (§8.5), which also settles how sound PRs are reviewed |
-| 4 | **The mixer and the seam** (in flight as #2307, built before this document's amendment: `music.md` §16 lists what it must change). `frontend/audio.rs`: `Audio`, `SoundSet`, `Play`, `BufferMaker`, `Step`; the engine's `audio/mix.rs` behind the `audio` feature, generic over its buffer and stream handles: the buffer table, the pool, giving way, seven buses, ducking, the limiter, garbage with names, the leaving state, `let_go`, the miss reports (§2.6); rates from 8 000 to 768 000 Hz. `ascmearc_synth::set`: the sound set as bytes. No device and no thread; used by nothing | `assert_no_alloc` over the scripted callback; the pool's unit tests; the limiter's property; the set's round trip; the seam's std-only test covers the new file and `Frame` keeps its derives; the source-reading `libm` guard over `src/audio/`; gain smoothing at 384 000 and 768 000 Hz with the rest |
-| 5 | **The set-up thread and the desktop output.** `audio/setup.rs`: the thread, the unbounded channel from the host, the maker run in steps, the cache (§2.6), the four rings and the garbage ring's rules, the callback state's `Drop`; `cpal` and `rtrb` behind the engine's `audio-device` feature; the device opened at **the system's default configuration**, closed and reopened by the set-up thread; **both ways of noticing a change** (§6.5), verified on each backend and written down; `AudioOpened` and `AudioClosed`; no device is silence; `cargo xtask sfx --play`. CI's Linux jobs install ALSA's headers | §8.3's "the game's thread is not needed", the cache's, the garbage ring's, "the set-up thread does not go deaf", and the device-change tests, on a fake device; a tone heard on macOS; headphones and a rate change tried by hand there and noted; the latency measured by loopback and written in the PR; a run with no device (CI) logs one line and goes on; `cargo xtask licenses`, `cargo deny` |
-| 6a | **The client's audio start-up.** `audio/set.rs` (the set packed once, a buffer's number) and `audio/makers.rs` (the makers given to the host); the `[audio]` settings, their rows, English and Finnish; `--no-audio`. The client renders nothing. Needs 3a and 5; no sound of 3b's | the settings screen's text snapshots; `cargo xtask lang --check --strict fi`; `bench-frames` before and after, sound on and off, which must show **no difference**: the game's thread does no audio work |
+| 3b | **Sounds in data: the twelve.** The twelve sounds, tuned (the lightning as chosen, §9.2); their golden hashes and snapshots, a hash for each plane. Needs 2b | **the owner listens**: the sheets and the sound board on the PR (§8.5), which also settles how sound PRs are reviewed |
+| 4 | **The mixer and the seam** (in flight as #2307, built before this document's amendment: `music.md` §16 lists what it must change). `frontend/audio.rs`: `Audio`, `SoundSet`, `Play`, `BufferMaker`, `Step`; the engine's `audio/mix.rs` behind the `audio` feature, generic over its buffer and stream handles: the buffer table, the pool, giving way, seven buses, ducking, the limiter, garbage with names, the leaving state, `let_go`, the miss reports (§2.6); rates from 8 000 to 768 000 Hz; **stereo**: the seam's `Buffer`, `Play::width`, `Speakers`, planar buffers of one or two channels and a feed, three channels inside, the 2×2 matrix, the layouts and their exact zeros, the limiter on the layout's channels by one gain (§6.2, §6.4, §6.7). `ascmearc_synth::set`: the sound set as bytes. No device and no thread; used by nothing | `assert_no_alloc` over the scripted callback at 1, 2, 3, and 6 channels; the matrix's and the layouts' tests (§8.3); the pool's unit tests; the limiter's property; the set's round trip; the seam's std-only test covers the new file and `Frame` keeps its derives; the source-reading `libm` guard over `src/audio/`; gain smoothing at 384 000 and 768 000 Hz with the rest |
+| 5 | **The set-up thread and the desktop output.** `audio/setup.rs`: the thread, the unbounded channel from the host, the maker run in steps, the cache (§2.6), the four rings and the garbage ring's rules, the callback state's `Drop`; `cpal` and `rtrb` behind the engine's `audio-device` feature; the device opened at **the system's default configuration**, its rate and its channel count, closed and reopened by the set-up thread; **both ways of noticing a change** (§6.5), of the rate and of the channels, verified on each backend and written down; a layout changed at the same rate keeps the cache (§2.6); a Speakers change sent to the mixer without a reopening (§6.7); `AudioOpened` and `AudioClosed`; no device is silence; `cargo xtask sfx --play`. CI's Linux jobs install ALSA's headers | §8.3's "the game's thread is not needed", the cache's, the garbage ring's, "the set-up thread does not go deaf", and the device-change tests, the layout changed between each pair of 1, 2, 3, and 6 channels among them, on a fake device; a tone heard on macOS; headphones, a rate change, and a device of another channel count tried by hand there and noted; the latency measured by loopback and written in the PR; a run with no device (CI) logs one line and goes on; `cargo xtask licenses`, `cargo deny` |
+| 6a | **The client's audio start-up.** `audio/set.rs` (the set packed once, a buffer's number) and `audio/makers.rs` (the makers given to the host); the `[audio]` settings, their rows (Speakers among them), English and Finnish; `--no-audio`. The client renders nothing. Needs 3a and 5; no sound of 3b's | the settings screen's text snapshots; `cargo xtask lang --check --strict fi`; `bench-frames` before and after, sound on and off, which must show **no difference**: the game's thread does no audio work |
 | 6b | **The interface's sounds.** The `ui` trigger; a changed volume plays the beep. **The first sound effect in the game: the beep.** Needs 6a and 3b | a test that a play before its buffer is ready is dropped; a test drives the menu and reads the plays; heard on macOS, noted in the PR |
 | 7 | **The event map.** `map.toml`, its validation, `cargo xtask sfx --map`; the director and the schedule for the seen triggers, their times from the presentation; the burst rules | the director's snapshots (§8.3); the no-leak test; a clip with the PR for the picture, and the checkout line for the sound |
 | 8 | **Heard sounds and spells.** The `heard` trigger, the muffle classes, pan and distance, ducking, `delay_per_cell` | snapshots of a patrol behind a door at three volumes; lightning at 3 and at 20 cells |
-| 9 | **The web output: a worker and a worklet.** `crates/ascmearc-worklet` (the mixer and the synth as `audio.wasm`, plain exports, its memory made in the worklet and fixed), built by `cargo xtask web`; the worker's and the worklet's scripts; `audio/web.rs`: the context at the browser's rate, the node, the ports and the relay for a browser that will not hand one over, `sync`, the resume on a gesture with listeners that stay until the context runs; the `web-sys` features | `cargo xtask web-smoke` extended: the context is running after the first key, and after a first key that is no activation and a second that is; a sound played through the **worklet** in an `OfflineAudioContext` equals the desktop mixer's samples for the same play, by hash, **with the buffer adopted and the play armed behind a `sync` before rendering starts** and no frame rendered before it; the page's thread blocked for two seconds while a sound plays, and the sound is whole; the module imports only its memory; `process()` makes no object (read in the script); the source-reading `libm` guard over the worklet crate; no error in the console; both wasm files' sizes before and after; Safari and Firefox by hand |
+| 9 | **The web output: a worker and a worklet.** `crates/ascmearc-worklet` (the mixer and the synth as `audio.wasm`, plain exports, its memory made in the worklet and fixed), built by `cargo xtask web`; the worker's and the worklet's scripts; `audio/web.rs`: the context at the browser's rate, the node, the ports and the relay for a browser that will not hand one over, `sync`, the resume on a gesture with listeners that stay until the context runs; the node's output at the destination's channel count, `discrete`, and the layouts written in wasm (§6.6); the `web-sys` features | `cargo xtask web-smoke` extended: the context is running after the first key, and after a first key that is no activation and a second that is; a sound played through the **worklet** in an `OfflineAudioContext` equals the desktop mixer's samples for the same play, by hash, **with the buffer adopted and the play armed behind a `sync` before rendering starts** and no frame rendered before it; the page's thread blocked for two seconds while a sound plays, and the sound is whole; a stereo sound with a feed through the worklet at two and six destination channels equals the desktop mixer's at those layouts, by hash; what each browser reports and does when its output device changes its channel count, written down; the module imports only its memory; `process()` makes no object (read in the script); the source-reading `libm` guard over the worklet crate; no error in the console; both wasm files' sizes before and after; Safari and Firefox by hand |
 | 10 | **Seen cries** (approved, question 3): the snapshot's sounds from seen sources; rules and sounds for the cries | a core test that the list holds only sources the player sees; the no-leak test again |
 | 11… | **Sounds**, a few a PR: the rest of the spell effects, traps, deaths, statuses, the creature tags | each by ear on its PR; `--map` shows what is left |
 
@@ -1750,7 +2093,9 @@ Estimates; the PR named measures each.
 **Code.** The synthesiser about 1500 lines with its validation, and as much again in tests;
 core's loader 300; the mixer 500; the set-up thread and the cache 400; the desktop output
 300; the web output 300 and the worklet module 200 with its scripts; the client's director,
-schedule, and set 600; xtask 500. Nothing is removed: this is all new.
+schedule, and set 600; xtask 500. Stereo adds some 500 to the synthesiser (the prototype's
+space and its stereo voice are 450) and 200 to the mixer (the matrix, the layouts). Nothing is
+removed: this is all new.
 
 **Dependencies.** `libm` (already in the lockfile, now direct), `rtrb`, and `cpal` with what
 it brings on each system (CoreAudio's bindings, the `windows` bindings, `alsa`); `assert_no_alloc` for the tests. All are licensed within `deny.toml`'s list
@@ -1764,9 +2109,12 @@ about thirty slots and a dozen muffled ones, some fifteen seconds of audio in al
 any frame. At 192 kHz it is four times that, and at 768 kHz sixteen: 2.4 s, the interface's
 sounds first (§6.5). At the limits (256 sounds) it is minutes of
 audio and more than `cache_mb`: the set's order and the cap (§2.6) decide what is held, and
-a missed sound is rendered when it is first asked for.
+a missed sound is rendered when it is first asked for. The lightning is the longest of the
+set to render: 6 s of two channels, two rooms, and a feed, some tens of milliseconds at
+48 kHz (PR 2b measures).
 
-**Memory.** A second of mono at 48 kHz is 192 kB. The first set is about 3 MB; the cache's
+**Memory.** A second of mono at 48 kHz is 192 kB, of stereo 384 kB, and of stereo with a
+feed 576 kB. The first set is about 4.5 MB, the trimmed lightning 1.6 MB of it; the cache's
 cap is 32 MB. A buffer exists once: the set-up thread and the mixer share it by reference.
 Both scale with the device's rate (§6.5's table). On the web the worklet's memory is fixed
 when its node is made: the cap at the context's rate and a little, whatever the set uses.
@@ -1799,6 +2147,9 @@ gains only the calls that make the context, the worker, and the node. PR 9 print
 | A browser will not hand a `MessagePort` from a worker to a worklet | the page relays the transferred buffers, in the worker's order (§6.6): still no sample made on the page |
 | A device at 384 or 768 kHz | the effects cost set-up time and memory, both scaled and bounded (§6.5); music's voices are held to a budget (`music.md` §9.4). Tested offline and on a fake device; no such converter is on hand |
 | Two timelines (the visual clock and the audio device's) drift | a play is sent in the frame it is due with a delay under one frame, so nothing is scheduled far ahead |
+| A device's channel count is read as the wrong layout (three channels that are left, right, centre) | the Speakers setting overrides the guess (§6.7); a wrong guess costs a place in the speakers, never a lost sound: every layout carries both ears and the feed |
+| A browser's destination changes its channel count under the context, or will not pass channels through as `discrete` | PR 9 checks each browser; the fallback is the stereo layout, which every destination plays (§6.6) |
+| The lightning's start is "a little metallic" (the owner) | a known item for later tuning; the likely cause is the room's comb flutter on the crack (§9.2) |
 
 ## 12. Where this departs from the research, and what is left out
 
@@ -1817,7 +2168,8 @@ gains only the calls that make the context, the worker, and the node. PR 9 print
 
 **Left out of the vocabulary**, with the price of each. The owner's answer (question 4):
 none now, and the comb, punch, ring modulation, and echo are planned, with their places
-kept (§14). The rule for adding, as for particles: a field comes in with the sound that
+kept (§14). The echo has since come in, with a room, for the lightning the owner chose
+(question 12, §4.9): the rule for adding worked as it says. The rule for adding, as for particles: a field comes in with the sound that
 needs it, as one line of the render with its range, its property test, and its entry in the
 tables.
 
@@ -1826,7 +2178,6 @@ tables.
 | A comb (`comb = { delay, mix }`, the delay a *move*) | metal and glass: a door's clang, a ringing blade; the classic flanger sweep | a delay line with interpolation, about 60 lines; its length must be bounded for the streaming voice |
 | `punch` | a blow's first instant louder than its body | one line; a second short layer already does it |
 | Ring modulation between two layers | bells, robots | layers stop being independent: the render order becomes a graph |
-| An echo (a send in the mixer, or a field of a sound) | caves, great halls; core already knows an echoing room | in the mixer it is state that outlives a voice and in the synth it lengthens every buffer |
 | A curve on a move (ease in, ease out) | a slide that hurries or drags | one field and one formula; nothing in the first set wants it |
 | Loops and continuous sounds | rain, a fire burning, a hum | a streaming voice (§2.5), or a looped buffer with a seam to hide |
 | Per-play pitch | free variation beyond the slots | a resampler in the mixer, the first thing there that can alias |
@@ -1860,14 +2211,29 @@ answer to each question. None is open.
 9. **How much machine?** The default aims at **NES/SNES character**; the owner picks by ear
    on the PR that tunes the lightning (§9.1).
 
-## 14. Planned: four more effects
+The stereo amendment added three more, given on #2305 and #2312 the same day:
+
+10. **Stereo.** "i think we need stereo sound at least": sounds render in stereo where they
+    ask to (§4.9), the mixer places them (§6.2), and nothing of the web is a node graph
+    (§6.6).
+11. **Layouts.** "target mono, stereo and 2.1 (LFE)", and "make it work even if it changes
+    mid game": the device's own channel count, the layouts and the Speakers setting
+    (§6.7), a change mid-game as a reopening that keeps the buffers (§2.6, §6.5).
+12. **The lightning.** "the b5 is pretty good, we can go with that. it's still a little
+    metallic at the start but that is fine for now": the prototype's B5 storm (§9.2), and
+    with it the echo and the room in the vocabulary (§3.1, §4.9) and the `seed` that keeps
+    its noise.
+
+## 14. Planned: three more effects
 
 Not in the first build (question 4). Each is placed now so that adding it later is one stage of the
-render, not a new shape. Where they go, in the render's order:
+render, not a new shape. (The echo was the fourth; it is built with the room, §3.1 and §4.9,
+for the lightning.) Where they go, in the render's order:
 
 ```
-layer: oscillator → comb → envelope (+ punch) → filter → rough (crush, drive)
-sound: layers summed (+ ring) → echo → DC blocker → loudness → ceiling → gain
+layer: oscillator → comb → envelope (+ punch) → filter → rough (crush, drive) → pan
+sound: layers summed (+ ring) → echo → room → band's top, DC blocker → fade → feed
+       → loudness → ceiling → gain → trim                                       (§4.9)
 mixer: unchanged
 ```
 
@@ -1875,8 +2241,7 @@ mixer: unchanged
 |---|---|---|---|
 | **Comb**, and the flanger as a comb whose delay moves | a layer, after the oscillator and before the envelope | `comb = { delay, feedback, mix }` | `delay` ms, a *move*, 0.1 to 20; `feedback` share, −0.95 to 0.95; `mix` share, 0 to 1 |
 | **Punch** | a layer's envelope | `punch = { boost, over }` | `boost` dB, 0 to 12; `over` seconds, 0.001 to 0.1: the gain at the attack's top is `boost` higher and falls back to the envelope over `over` |
-| **Ring modulation** | the sum of the layers | `ring = { layer, mix }` on a layer | `layer` the index of an *earlier* layer, 1 to 3; `mix` share, 0 to 1: this layer multiplies that one's output instead of being added to it |
-| **Echo** | the sound, after the sum and before the DC blocker | `echo = { delay, feedback, mix, lowpass }` | `delay` seconds, 0.02 to 0.5; `feedback` share, 0 to 0.7; `mix` share, 0 to 1; `lowpass` Hz, 500 to 20000 |
+| **Ring modulation** | the sum of the layers | `ring = { layer, mix }` on a layer | `layer` the index of an *earlier* layer, 1 to 4; `mix` share, 0 to 1: this layer multiplies that one's output instead of being added to it. In a stereo sound the product is taken before the pan |
 
 **Why adding one later reshapes nothing:**
 
@@ -1889,14 +2254,12 @@ mixer: unchanged
   its silent ends (§4.4): a ringing comb is cut by the decay that is already there.
 - **Ring modulation may name only an earlier layer.** The layers stay a list rendered in
   order, never a graph; the loader refuses a forward or self reference, naming the field.
-- **The echo is rendered, not mixed**, as the muffle is (§5.4). It lengthens a sound, so the
-  loader counts its tail (to 60 dB down) against the limits' `length`, and the loudness is
-  still measured over the whole buffer (§4.6). The mixer stays arithmetic and the web and
-  the desktop still play the same samples. A room's echo (core knows an echoing room) would
-  be one more class of buffer beside the muffle class (§2.4), its numbers in `mix.toml`, and
-  a selector for the rules: a new class, not a new mechanism.
+- **The echo and the room are rendered, not mixed**, as the muffle is (§5.4), which is how
+  they were built (§4.9). A place's echo (core knows an echoing room) would be one more
+  class of buffer beside the muffle class (§2.4), its numbers in `mix.toml`, and a selector
+  for the rules: a new class, not a new mechanism.
 - **The vocabulary's tables, the property test, and the rule for adding** (a field comes in
-  with the sound that needs it, §12) are the same for all four.
+  with the sound that needs it, §12) are the same for all three.
 
 ## 15. Planned: ambience and music
 
