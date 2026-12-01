@@ -22,14 +22,15 @@ an `agent.md` still does (below).
 Sonnet; the owner, 2026-11-20). Sonnet only for GitHub bookkeeping (labels, issue checklists,
 listing), which needs no brief. Fable 5.2 (`model: "fable"` locally, `MODEL=claude-fable-5-2` in
 the cloud) for foundations and large cross-cutting refactors, design documents, escalations a
-job Opus already failed, and the core pieces of the audio and music pipeline (#2304); it costs
-2.5x Opus at list price, so never for mechanical work.
+job Opus already failed; it costs 2.5x Opus at list price. The owner, 2026-12-01: "be
+considerate of fable usage. only when you think it's beneficial": Opus is the default
+everywhere, the #2304 pipeline included; Fable only where it clearly pays.
 
 | Role | Model | When | Local brief | Cloud launcher |
 |---|---|---|---|---|
 | Feature agent | Opus (Fable for the cases above) | issues to one open PR; stops there | `local/feature.md` | `engineer.sh build` |
 | Reviewer | Opus | every code PR before it merges: one `## Review` comment | `local/reviewer.md` | `engineer.sh review` |
-| Second reviewer | Fable (the first on Opus) | pipeline PRs of #2304: a second, independent review | `local/reviewer.md`, NOTES "independent review" | `MODEL=claude-fable-5-2 engineer.sh review` |
+| Second reviewer | Opus (Fable only when the PR clearly needs it) | pipeline PRs of #2304: a second, independent review | `local/reviewer.md`, NOTES "independent review" | `engineer.sh review` with NOTES "independent review" |
 | Design reviewer | Opus (Fable for a foundation) | a draft design PR, read cold and checked against the code before approval | `local/design-reviewer.md` | `engineer.sh review` (a `docs/design/`-only PR) |
 | Finisher | Opus | a PR that is next: CI, accepted review findings, the merge of main, golden references; merges when told (local only) | `local/finisher.md` | `finish.sh` (makes golden references in its sandbox; never merges) |
 | Conflict resolver | Opus | a conflict the integrator judged simple: resolve, push, no checks | `local/conflict-resolver.md` | none (fast locally) |
@@ -38,7 +39,7 @@ job Opus already failed, and the core pieces of the audio and music pipeline (#2
 | FX friction evaluator | Opus (Fable when the change is foundational) | the FX team's friction reports: which engine change, if any | `local/fx-evaluator.md` | none |
 | Researcher | Opus | web research with quoted sources and verified licences | `local/researcher.md` | none (the sandbox has no web) |
 | Escalation | Opus, then Fable | a PR a finisher or the integrator could not fix | a feature or finisher brief with the problem in NOTES | `engineer.sh fix` |
-| Designer | Fable | a draft `docs/design/` PR | a feature brief with the ask in NOTES | `engineer.sh design` |
+| Designer | Opus (Fable for a foundation) | a draft `docs/design/` PR | a feature brief with the ask in NOTES | `engineer.sh design` |
 | Issue splitter | Opus | a merged design into issues | none | `engineer.sh issues` |
 
 Local spawn fields common to the briefs: SLUG (the prefix for temp files and the target dir),
