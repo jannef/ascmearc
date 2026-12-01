@@ -1,5 +1,5 @@
 // Console grid renderer (the grid layer and the UI layer). `frame.wgsl`, `fullscreen.wgsl`,
-// and `lighting.wgsl` are joined before it.
+// `lighting.wgsl`, and `sdf.wgsl` are joined before it.
 //
 // A console is one triangle that covers the screen. Each fragment finds its cell from its framebuffer position, looks up the
 // cell's glyph, colors, and animation in small per-cell textures, and reads glyph coverage from the
@@ -53,6 +53,9 @@ struct ConsoleParams {
     dim: f32,
     // Depth blur radius per blur step in pixels; 0 turns the blur off.
     blur_px: f32,
+    // A slot of the atlas's distance field in texels, and its texels a pixel of a cell.
+    sdf_cell: vec2<f32>,
+    sdf_scale: f32,
 }
 
 // One grid animation (`GridAnim` in anim.rs).
@@ -98,6 +101,9 @@ const GLINT_GAIN: f32 = 0.5;
 @group(1) @binding(6) var smooth_atlas: texture_2d<f32>;
 @group(1) @binding(7) var smooth_sampler: sampler;
 @group(1) @binding(8) var<uniform> anim_table: GridAnimTable;
+// Bindings 9 and 10 are the light's (`lighting.wgsl`).
+// The atlas's distance field: the smooth atlas's slots, `sdf_cell` texels each (`sdf.wgsl`).
+@group(1) @binding(11) var sdf: texture_2d<f32>;
 
 fn slot_of(index: u32) -> vec2<u32> {
     return vec2<u32>(index % params.atlas_columns, index / params.atlas_columns);
@@ -121,6 +127,14 @@ fn coverage_smooth(index: u32, local: vec2<f32>) -> f32 {
     let p = clamp(local * ss, vec2(0.5), params.cell_size * ss - vec2(0.5));
     let size = vec2<f32>(textureDimensions(smooth_atlas));
     return textureSampleLevel(smooth_atlas, smooth_sampler, (slot + p) / size, 0.0).r;
+}
+
+// How far `local` (pixels of the cell) is outside the ink of glyph `index`, in pixels of the
+// cell (negative inside): the atlas's distance field, read as the free glyphs read it. Nothing
+// draws with it yet; outlines, shadows, and lit strokes will (#2293).
+fn glyph_outside(index: u32, local: vec2<f32>) -> f32 {
+    let slot = vec2<f32>(slot_of(index));
+    return sdf_outside(sdf, smooth_sampler, slot, params.sdf_cell, params.sdf_scale, local);
 }
 
 // `wave_offset` in anim.rs: a bob with a smaller sideways sway, in cell widths.

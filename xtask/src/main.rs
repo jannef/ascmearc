@@ -13,11 +13,17 @@
 //! - `web-smoke [--lang CODE] [CHROME]`: load `target/web`
 //!   in headless Chromium, start a run (shown in language CODE), play, reload and resume it,
 //!   screenshot it (`xtask/web-smoke.mjs`).
+//! - `window-smoke` (Linux): the game in a real window on an Xvfb of its own, driven by
+//!   `xdotool`: keys, a resize, the close button, a resume, SIGTERM (`window_smoke.rs`).
 //! - `engine-web`, `engine-web-smoke [CHROME]`: build the engine's web host with a stand-in
 //!   client into `target/engine-web`, and check it in headless Chromium (`engine_web.rs`; #2227).
+//! - `fuzz abc [--minutes N]`: libFuzzer on the ABC parser, seeded with its corpus (needs a
+//!   nightly toolchain and `cargo-fuzz`; `fuzz.rs`, docs/dev/music.md).
 //! - `gen-vast [--check]`: regenerate `assets/campaigns/showcase/levels/vast.toml` (`--check` fails if it is stale).
 //! - `licenses [--check]`: regenerate `THIRD_PARTY_LICENSES.html` (needs `cargo-about`).
-//! - `golden [--update | --local]`: compare headless captures with `tests/golden/*.png`.
+//! - `golden [--update | --local]`: compare headless captures with `tests/golden/*.png`;
+//!   `golden --from-ci [--pr N | --ref BRANCH | --run ID] [--no-wait] [--accept NAME...]`: the
+//!   references CI's Linux update run made, compared with the branch's (`golden_ci.rs`).
 //! - `hygiene`: no merge-conflict markers or backup files (`*.orig`, `*-e`, ...) are tracked
 //!   (`hygiene.rs`).
 //! - `icon [--out DIR]`: the app icon's files into `target/icon` (every size as a PNG, a sheet
@@ -51,7 +57,9 @@ mod bench_glow;
 mod clip;
 mod docs_check;
 mod engine_web;
+mod fuzz;
 mod golden;
+mod golden_ci;
 mod hygiene;
 mod icon;
 mod lang;
@@ -61,6 +69,7 @@ mod sfx;
 mod vast;
 mod wasm_check;
 mod wiki;
+mod window_smoke;
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
@@ -75,10 +84,15 @@ fn main() -> ExitCode {
         Some("smoke") => smoke(),
         Some("web") => web(),
         Some("web-smoke") => web_smoke(&args[1..]),
+        Some("window-smoke") => window_smoke::run(),
         Some("engine-web") => engine_web::build(),
         Some("engine-web-smoke") => engine_web::smoke(args.get(1)),
+        Some("fuzz") => fuzz::run(&args[1..]),
         Some("gen-vast") => gen_vast(args.get(1).is_some_and(|a| a == "--check")),
         Some("licenses") => licenses::run(args.get(1).is_some_and(|a| a == "--check")),
+        Some("golden") if args.get(1).is_some_and(|a| a == "--from-ci") => {
+            golden_ci::run(&args[2..])
+        }
         Some("golden") => golden::parse_mode(&args[1..]).and_then(golden::run),
         Some("hygiene") => hygiene::run(),
         Some("icon") => icon::run(&args[1..]),
@@ -90,7 +104,7 @@ fn main() -> ExitCode {
         Some("bench-frames") => bench::frames(args.get(1).map_or("2560x1440", String::as_str)),
         _ => {
             eprintln!(
-                "usage: cargo xtask <docs-check | smoke | clip [FLAGS] | pr-assets <push BRANCH|PR FILE... | prune> | web | web-smoke [--lang CODE] [CHROME] | engine-web | engine-web-smoke [CHROME] | gen-vast [--check] | licenses [--check] | golden [--update | --local] | hygiene | icon [--out DIR] | mac-app [--version V] [--out DIR] | lang [--check] [--strict CODE] [--stamp CODE [--restamp]] [--forms fi [WORD...]] [--suggest fi <KOTUS_XML> [WORD...]] | sfx [ID...] [--from PATH] [--out DIR] [--rate HZ] [--sheet] [--board] [--check] | wiki [--build | --check-links] | bench-turns [ROW...] | bench-frames [WxH]>"
+                "usage: cargo xtask <docs-check | smoke | clip [FLAGS] | pr-assets <push BRANCH|PR FILE... | prune> | web | web-smoke [--lang CODE] [CHROME] | window-smoke | engine-web | engine-web-smoke [CHROME] | fuzz abc [--minutes N] | gen-vast [--check] | licenses [--check] | golden [--update | --local | --from-ci [--pr N | --ref BRANCH | --run ID] [--no-wait] [--accept NAME...]] | hygiene | icon [--out DIR] | mac-app [--version V] [--out DIR] | lang [--check] [--strict CODE] [--stamp CODE [--restamp]] [--forms fi [WORD...]] [--suggest fi <KOTUS_XML> [WORD...]] | sfx [ID...] [--from PATH] [--out DIR] [--rate HZ] [--sheet] [--board] [--check] | wiki [--build | --check-links] | bench-turns [ROW...] | bench-frames [WxH]>"
             );
             return ExitCode::from(2);
         }

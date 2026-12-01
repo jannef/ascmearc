@@ -1,0 +1,10 @@
+%abc-2.1
+% 4.9: "First and second repeats can be notated with the symbols [1 and [2, e.g.
+% faf gfe|[1 dfe dBA:|[2 d2e dcB|]. When adjacent to bar lines, these can be shortened to |1
+% and :|2 ... | [1 is legal".
+X:1
+T:First and second repeats
+K:C
+faf gfe|[1 dfe dBA:|[2 d2e dcB|]
+faf gfe|1 dfe dBA:|2 d2e dcB|]
+faf gfe| [1 dfe dBA:| [2 d2e dcB|]

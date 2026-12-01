@@ -1,8 +1,8 @@
 //! Slots: the different renderings one sound keeps (docs/design/audio.md §3.4).
 //!
-//! Slot `k` of a sound is rendered with a seed that is a hash of the sound's id and `k`. The
-//! seed gives the slot's noise and its jitter draws. Slot 0 draws no jitter: it is the sound as
-//! written, and the one the golden tests hold.
+//! Slot `k` of a sound is rendered with a seed that is a hash of the sound's id (or its `seed`,
+//! when it names one) and `k`. The seed gives the slot's noise and its jitter draws. Slot 0
+//! draws no jitter: it is the sound as written, and the one the golden tests hold.
 //!
 //! A slot's draws do not make another sound to be checked again: they are three factors (a
 //! [`Shift`]) that the voice multiplies the written numbers by as it reads them. The loader
@@ -62,7 +62,7 @@ impl Shift {
     pub(crate) fn of(sound: &Sound, slot: u32) -> Shift {
         match &sound.jitter {
             Some(jitter) if slot > 0 => {
-                let mut rng = Rng::new(seed(&sound.id, slot), JITTER_STREAM);
+                let mut rng = Rng::new(seed(sound.seed_name(), slot), JITTER_STREAM);
                 let (pitch, time, filter) = (rng.unit(), rng.unit(), rng.unit());
                 Shift::at(jitter, pitch, time, filter)
             }
@@ -110,6 +110,7 @@ pub(crate) fn scaled(layer: &Layer, shift: &Shift) -> Layer {
         crush_rate: layer.crush_rate.as_ref().map(|crush| scale(crush, 1.0)),
         crush_bits: layer.crush_bits,
         drive: layer.drive,
+        pan: layer.pan,
     }
 }
 
@@ -120,4 +121,5 @@ pub(crate) fn length(sound: &Sound, shift: &Shift) -> f64 {
         .iter()
         .map(|layer| scaled(layer, shift).end())
         .fold(0.0, f64::max)
+        + sound.tail()
 }

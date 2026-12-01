@@ -124,6 +124,7 @@ above.
 | Breaking free of a web or a pin, the struggle | `held.md#webs-and-pins` |
 | Fire, burning grass and trees, burning webs, what burns | `fire.md`, `fire.md#how-it-spreads` |
 | Spiders spinning webs | `creature-tricks.md#spinners` |
+| A creature knocking your weapon away | `creature-tricks.md#disarmers` |
 | Digging, wall hardness | `digging.md#digging`, `digging.md#what-breaks-and-what-does-not` |
 | Explosions, blasts | `digging.md#explosions` |
 | Mining, ore, smelting, veins, each dungeon's ores | `mining.md` (a find: `mining.md#mined-ID`, `mining.md#mined-iron`; a vein: `mining.md#vein-ID`, `mining.md#veins`) |

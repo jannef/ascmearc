@@ -23,7 +23,7 @@
 //! 3. The result goes forward through the bilinear transform at the new rate.
 //!
 //! The fit is within 0.03 dB of the tables' response from 10 Hz to 20 kHz (or 0.45 of the
-//! rate) at every rate from 8 to 192 kHz, and within 0.001 dB from 32 kHz up (tested). Simply
+//! rate) at every rate from 8 to 768 kHz, and within 0.001 dB from 32 kHz up (tested). Simply
 //! moving each section's corner to the new rate, which is what the usual implementations do,
 //! is 0.29 dB off at 8 kHz and 0.006 dB at 96 kHz: the two rates warp the frequency axis
 //! differently, and one corner cannot follow that.
@@ -276,7 +276,7 @@ pub struct KWeight {
 }
 
 impl KWeight {
-    /// The weighting for a device at `rate` Hz (8 to 192 kHz): the standard's tables at
+    /// The weighting for a device at `rate` Hz (8 to 768 kHz): the standard's tables at
     /// 48 kHz, and sections fitted to their response at any other rate.
     pub fn new(rate: f64) -> KWeight {
         if rate == TABLE_RATE {
@@ -403,7 +403,9 @@ pub fn integrated(channels: &[&[f32]], rate: u32) -> Option<f64> {
     gated(relative.max(absolute)).map(lkfs)
 }
 
-/// How a rendering is made equal to the others: the mix file's `[loudness]` table (§3.5).
+/// The mix file's numbers a rendering is made with (§3.5): its `[loudness]` table, which says
+/// how a rendering is made equal to the others and where its silent end is cut, and
+/// `[lfe].crossover`, the corner of a sound's feed for the subwoofer.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Loudness {
     /// LUFS every rendering is brought to, before its `gain`.
@@ -413,6 +415,11 @@ pub struct Loudness {
     /// Seconds: the shortest and the longest stretch loudness is measured over. The window is
     /// the sound's length, held between the two.
     pub window: [f64; 2],
+    /// dB under the rendering's peak: a sound with an echo or a room is cut where it stays
+    /// quieter than this (§4.9).
+    pub trim: f64,
+    /// Hz: what is below it goes to a sound's LFE feed (`[lfe].crossover`, §4.9).
+    pub crossover: f64,
 }
 
 /// The ranges of [`Loudness`]'s numbers.
@@ -425,6 +432,10 @@ pub mod range {
     pub const CEILING: Range = Range::new(-24.0, 0.0);
     /// Seconds.
     pub const WINDOW: Range = Range::new(0.05, 1.0);
+    /// dB under the peak: never so high that what is cut could move the loudness.
+    pub const TRIM: Range = Range::new(-120.0, -60.0);
+    /// Hz.
+    pub const CROSSOVER: Range = Range::new(40.0, 250.0);
 }
 
 impl Loudness {
@@ -433,6 +444,8 @@ impl Loudness {
         reference: -18.0,
         ceiling: -6.0,
         window: [0.1, 0.4],
+        trim: -66.0,
+        crossover: 120.0,
     };
 
     /// Checks the numbers against their ranges; the window's two ends must not cross.
@@ -447,6 +460,8 @@ impl Loudness {
                 longest,
                 Range::new(shortest, range::WINDOW.max),
             ),
+            ("loudness.trim", self.trim, range::TRIM),
+            ("lfe.crossover", self.crossover, range::CROSSOVER),
         ];
         for (field, value, range) in checks {
             if !range.holds(value) {
@@ -489,26 +504,111 @@ pub fn level(samples: &mut [f32], rate: u32, length: f64, gain: f64, mix: &Loudn
             scale: 0.0,
         };
     };
-    let mut scale = libm::pow(10.0, (mix.reference - loudness) / 20.0);
     let peak = samples
         .iter()
         .fold(0.0_f64, |peak, &sample| peak.max(f64::from(sample).abs()));
+    let scale = scale_for(loudness, peak, gain, mix);
+    apply(samples, scale);
+    Levelled {
+        loudness: Some(loudness),
+        scale,
+    }
+}
+
+/// A stereo rendering's loudest window: as [`momentary`], over the mean of the two ears'
+/// K-weighted powers (BS.1770's sum of two channels less 3.01 dB), so the same samples in both
+/// ears read what they read as one channel (§4.9).
+pub fn momentary_stereo(left: &[f32], right: &[f32], rate: u32, window: f64) -> Option<f64> {
+    let width = (libm::round(window * f64::from(rate)) as usize).max(1);
+    let (a, b) = (weighted_sums(left, rate), weighted_sums(right, rate));
+    let sum = |index: usize| 0.5 * (a[index] + b[index]);
+    let mut loudest = 0.0_f64;
+    if left.len() <= width {
+        loudest = sum(left.len());
+    } else {
+        for end in width..a.len() {
+            loudest = loudest.max(sum(end) - sum(end - width));
+        }
+    }
+    let mean = loudest / width as f64;
+    (mean >= SILENCE).then(|| lkfs(mean))
+}
+
+/// A channel with the LFE feed added: what a listener with no subwoofer hears of it (§4.9,
+/// §6.7).
+pub fn folded(channel: &[f32], feed: Option<&[f32]>) -> Vec<f32> {
+    match feed {
+        Some(feed) => channel
+            .iter()
+            .zip(feed)
+            .map(|(&sample, &low)| (f64::from(sample) + f64::from(low)) as f32)
+            .collect(),
+        None => channel.to_vec(),
+    }
+}
+
+/// [`level`] for a planar rendering of `channels` channels (1 or 2) and, when `feed`, the LFE
+/// feed as a last plane (§4.9): the loudness and the peak are taken over what a listener with
+/// no subwoofer hears, each ear with the feed added; a stereo pair is measured by
+/// [`momentary_stereo`], and its ceiling is the larger ear's peak. One scale is applied to
+/// every plane.
+pub fn level_planes(
+    samples: &mut [f32],
+    channels: usize,
+    feed: bool,
+    rate: u32,
+    length: f64,
+    gain: f64,
+    mix: &Loudness,
+) -> Levelled {
+    let planes = channels + usize::from(feed);
+    let frames = samples.len() / planes;
+    let plane = |index: usize| &samples[index * frames..(index + 1) * frames];
+    let low = feed.then(|| plane(channels));
+    let heard: Vec<Vec<f32>> = (0..channels).map(|ear| folded(plane(ear), low)).collect();
+    let window = mix.window_for(length);
+    let measured = match heard.as_slice() {
+        [one] => momentary(one, rate, window),
+        [left, right] => momentary_stereo(left, right, rate, window),
+        _ => panic!("a rendering has one channel or two"),
+    };
+    let Some(loudness) = measured else {
+        samples.fill(0.0);
+        return Levelled {
+            loudness: None,
+            scale: 0.0,
+        };
+    };
+    let peak = heard
+        .iter()
+        .flatten()
+        .fold(0.0_f64, |peak, &sample| peak.max(f64::from(sample).abs()));
+    let scale = scale_for(loudness, peak, gain, mix);
+    apply(samples, scale);
+    Levelled {
+        loudness: Some(loudness),
+        scale,
+    }
+}
+
+/// What a rendering of `loudness` LUFS and this `peak` is multiplied by (§4.6, steps 4 to 6).
+fn scale_for(loudness: f64, peak: f64, gain: f64, mix: &Loudness) -> f64 {
+    let mut scale = libm::pow(10.0, (mix.reference - loudness) / 20.0);
     let ceiling = libm::pow(10.0, mix.ceiling / 20.0);
     if peak * scale > ceiling {
         scale = ceiling / peak;
     }
-    scale *= libm::pow(10.0, gain / 20.0);
+    scale * libm::pow(10.0, gain / 20.0)
+}
+
+/// Multiplies every sample by `scale`. Nothing subnormal is handed to the mixer.
+fn apply(samples: &mut [f32], scale: f64) {
     for sample in samples.iter_mut() {
         let scaled = (f64::from(*sample) * scale) as f32;
-        // Nothing subnormal is handed to the mixer.
         *sample = if scaled.abs() < f32::MIN_POSITIVE {
             0.0
         } else {
             scaled
         };
-    }
-    Levelled {
-        loudness: Some(loudness),
-        scale,
     }
 }

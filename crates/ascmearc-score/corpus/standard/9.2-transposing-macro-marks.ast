@@ -1,0 +1,7 @@
+tune
+  X: 1
+  T: "Transposing macro with marks"
+  m: "~n2" = "!trill!n2 "^rit."o [I:setbarnb 10]n" transposing
+  K: C
+body
+  music: dec(trill) G*2 _ ann^"rit." A _ [I: setbarnb integer 10] G bar(|)

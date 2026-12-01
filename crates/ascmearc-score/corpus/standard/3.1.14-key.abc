@@ -1,0 +1,25 @@
+%abc-2.1
+% 3.1.14: "The spaces can be left out, capitalisation is ignored for the modes and in fact
+% only the first three letters of each mode are parsed so that, for example, K:F# mixolydian
+% is the same as K:F#Mix or even K:F#MIX. As a special case, minor may be abbreviated to m."
+% "K:D Phr ^f ... K:D maj =c ... K:D exp _b _e ^f". "By specifying an empty K: field, or
+% K:none, it is possible to use no key signature at all." And K:HP, K:Hp.
+X:1
+T:Key
+K:C
+K:C major
+K:A minor
+K:F# mixolydian
+K:F#Mix
+K:F#MIX
+K:Bb
+K:Am
+K:D Phr ^f
+K:D maj =c
+K:D =c
+K:D exp _b _e ^f
+K:none
+K:
+K:HP
+K:Hp
+C

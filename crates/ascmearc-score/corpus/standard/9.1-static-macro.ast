@@ -1,0 +1,7 @@
+tune
+  X: 1
+  T: "Static macro"
+  m: "~G3" = "G{A}G{F}G"
+  K: C
+body
+  music: G grace{A} G grace{F} G _ dec(roll)@~ G*2 bar(|)

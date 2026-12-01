@@ -1,0 +1,7 @@
+%abc-2.1
+% 4.8: "By extension, |:: and ::| mean the start and end of a section that is to be repeated
+% three times, and so on."
+X:1
+T:A section three times
+K:C
+|::CDEF::|

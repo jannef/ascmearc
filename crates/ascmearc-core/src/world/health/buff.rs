@@ -115,6 +115,7 @@ impl World {
             | Action::Pay(None)
             | Action::Order(_)
             | Action::Ally { .. }
+            | Action::Summon { .. }
             | Action::SetStance(_)
             | Action::SetVision(_)
             | Action::SkipTime(_)
@@ -125,6 +126,7 @@ impl World {
             | Action::Parting(_)
             | Action::Effect { .. }
             | Action::Identify(_)
+            | Action::Wish { .. }
             | Action::Afflict(_)
             | Action::Drain(_)
             | Action::Resource(_)

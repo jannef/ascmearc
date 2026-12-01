@@ -1,0 +1,14 @@
+%abc-2.1
+% 3.1.6: "the symbols M:C and M:C| give common time (4/4) and cut time (2/2) ... M:none omits
+% the meter entirely ... a complex meter, e.g. M:(2+3+2)/8 ... The parentheses around the
+% numerator are optional."
+X:1
+T:Meter
+K:C
+M:C
+M:C|
+M:none
+M:6/8
+M:(2+3+2)/8
+M:2+3+2/8
+C

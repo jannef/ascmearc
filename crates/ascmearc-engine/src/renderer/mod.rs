@@ -35,7 +35,7 @@ mod store;
 #[cfg(test)]
 pub(crate) mod test_gpu;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 pub use gpu::{Gpu, OFFSCREEN_FORMAT, Offscreen};
 
@@ -326,7 +326,7 @@ impl Renderer {
                 self.particles.group = None;
             }
             if self.sdf.set(gpu, atlas.sdf.size, &atlas.sdf.pixels) {
-                self.glyph_group = None;
+                (self.map.group, self.ui.group, self.glyph_group) = (None, None, None);
             }
         }
         if let Some(anims) = frame.anims.take() {
@@ -433,6 +433,7 @@ impl Renderer {
                         self.anim_table.binding(),
                         view(&layer.light),
                         view(&layer.light_flags),
+                        view(&self.sdf),
                     ],
                 )
             });

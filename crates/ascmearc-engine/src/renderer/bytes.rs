@@ -115,6 +115,8 @@ pub(super) fn console(p: &ConsoleParams) -> Packed {
         .ivec2("level_origin", p.level_origin)
         .f32("dim", p.dim)
         .f32("blur_px", p.blur_px)
+        .vec2("sdf_cell", p.sdf_cell)
+        .f32("sdf_scale", p.sdf_scale)
         .end(8)
 }
 
@@ -385,7 +387,7 @@ mod tests {
             ..ConsoleParams::default()
         };
         let bytes = console(&p);
-        assert_eq!(bytes.len(), 80);
+        assert_eq!(bytes.len(), 96);
         assert_eq!(bytes[64..68], (-2i32).to_ne_bytes());
         assert_eq!(bytes[68..72], 7i32.to_ne_bytes());
     }

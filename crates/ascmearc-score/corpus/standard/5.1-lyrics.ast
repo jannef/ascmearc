@@ -1,0 +1,9 @@
+tune
+  X: 1
+  T: "Lyrics"
+  K: C
+body
+  music: C _ D _ E _ F bar(|)
+  w: "doh" "re" "mi" "fa"
+  w: "syll"- "a"- "ble" "syll"- "a"- ""- "ble" "syll"- "a" ""- "ble" "time" hold hold "of~the~day" skip bar "1\-~Si"
+  w:

@@ -174,6 +174,13 @@ from the one glyph into the other. The colour is the vertex's: the client blends
   slot widths, positive outside the ink: three quarters of a cell width outside and a quarter
   inside, in steps of 1/255, clamped. A slot is measured alone. The slots are as many a row as
   the atlas's, each `FreeGlyphParams::sdf_cell` texels, `sdf_scale` texels a pixel.
+- *The console binds it too* (#2293): the map and UI layers have the field at binding 11 and
+  the same two numbers in `ConsoleParams` (`sdf_cell`, `sdf_scale`; the client sends the
+  atlas's), and read it through the free glyphs' own function (`renderer/sdf.wgsl::sdf_outside`;
+  `console.wgsl::glyph_outside` for a cell's glyph), so outlines, shadows, and lit strokes on
+  map glyphs can come from it. Nothing the console draws reads it yet (the goldens are
+  unchanged); a GPU test reads it back through a probe stage (`renderer/console_probe.wgsl`)
+  and holds it to the field's bytes.
 - *How it is made* (`render/sdf.rs`): from the supersampled coverage, by an exact Euclidean
   distance transform (Felzenszwalb and Huttenlocher's, linear in the texels), a partly covered
   texel seeded with its coverage's distance from one half. A slot is at most 48 texels tall
@@ -452,8 +459,8 @@ host").
   layers share one index buffer.
 - **The shaders are plain WGSL** (`renderer/console.wgsl` and the files beside it), embedded
   with `include_str!` and joined in Rust (`renderer/shaders.rs`): there is no import, a module
-  is its parts one after another (`frame.wgsl`, `fullscreen.wgsl`, `lighting.wgsl`, then
-  `console.wgsl`). The constants a shader shares with the client's Rust are held to it by the
+  is its parts one after another (`frame.wgsl`, `fullscreen.wgsl`, `lighting.wgsl`,
+  `sdf.wgsl`, then `console.wgsl`). The constants a shader shares with the client's Rust are held to it by the
   client's tests (`render::shader_source`, `docs/dev/rendering.md`).
 - **Two vertex shaders of our own**: `fullscreen` (one triangle over the screen, from the
   vertex index: the consoles, the tint, bloom's passes) and each quad layer's `vertex`, which
@@ -582,8 +589,9 @@ host").
     0.42 before).
 - **A lost device** loses the renderer and all it was given. `Gpu::lost` says so; the host
   makes a new `Gpu` and a new `Renderer`, sends the client `InputEvent::SurfaceLost`, and the
-  next frame carries everything again (tested: a new renderer given a whole frame draws the
-  same picture).
+  next frame carries everything again (tested in `host/headless.rs`: a device destroyed
+  mid-run is made anew, the client is told `SurfaceLost` once, and its whole frame draws the
+  same picture on the new device).
 
 ## The engine's host
 
@@ -893,7 +901,8 @@ record; this file describes what is there now.
   them; elsewhere, with no adapter at all, they pass and say so on stderr. Every engine test
   that draws (these and `host/headless.rs`'s) takes the one device in `renderer/test_gpu.rs`,
   made once and taken in turn: lavapipe crashed the test binary with devices made and dropped
-  on several threads at once. A console is drawn cell by cell from the top
+  on several threads at once. The lost-device test makes and destroys its own devices while it
+  holds that turn, so they too are made one test at a time. A console is drawn cell by cell from the top
   left; the layers lie in order (free glyphs over the map, the tint over both and clipped, the
   UI over the tint); tints are drawn in the frame's order, one renderer given new tints the
   next frame draws the new ones, and a frame with none after them shows none; a shaped tint is `Tint::opacity` on every pixel within one step, with bloom and

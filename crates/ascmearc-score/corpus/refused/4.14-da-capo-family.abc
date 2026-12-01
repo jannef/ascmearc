@@ -1,0 +1,8 @@
+%abc-2.1
+X:1
+T:t
+K:C
+!segno!C|!coda!C|!D.S.!C|!D.C.!C|!dacoda!C|!dacapo!C|!fine!C|SC|OC|
+% 4.14 names !segno! !coda! !D.S.! !D.C.! !dacoda! !dacapo! !fine! and says nothing of how a
+% player reads them (S and O are their shorthands, 4.16). Design 4.4: refused until a piece
+% needs one.
