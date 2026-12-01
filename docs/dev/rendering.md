@@ -101,6 +101,22 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
    with `ACTOR_FLOOR` at the creature's sliding position. The creature's colour is left alone
    (it tells the type; a tint would read as another creature, and the unaware mark already
    tints). Still: no switch needs to stop it, so reduced effects show the same mark.
+   **A death that fades** (#2258, design idea 9; `ui/dying.rs`): a creature seen dying does
+   not vanish between two frames. The snapshot no longer has a dead creature, so `Dying`
+   remembers each seen creature's glyph and colour (its first band's, for a composite) as the
+   last turn showed it; a perceived `Event::Died` of one of them (never the player) starts a
+   `Fade` of that glyph where it died, pushed under the living creatures (after the sensed
+   marks), palette-mapped and lit there with `ACTOR_FLOOR`. Over `FADE_SECONDS` (250 ms) it
+   sinks `SINK` (0.09 cell heights, about 2 px at scale 1, eased out) and its alpha falls as
+   (1 - t)², so what lies under it (the corpse, the drops, drawn from the first frame) reads
+   again soon. A creature not seen the turn before (a run loaded or replayed onto its death)
+   just vanishes. Behind `motion` (off with reduced effects); a level change ends every fade.
+   With frozen visual time the last turn's fades began at visual time 0, so `--freeze-time T`
+   shows their moment `T` seconds in (the goldens' 1 s: over). Captures need the frame before
+   the death presented, which `--replay` plus `--keys` does not give (the keys are routed in
+   the first frame, before anything is shown): tuned with a local, uncommitted change that
+   holds the startup keys two frames, the arena replayed to `wait*6` and `--keys "Esc s"` (the
+   archer's shot kills a giant rat), 0 to 0.5 s.
    **Zones** (`docs/dev/spells.md` "Zones"): `ui/zone_tint.rs` leans a cell's background toward the
    kind's colour in `draw_map`, after blood, for what `PerceptionView::zone_at` shows, on seen and
    remembered cells alike. Still: no particles, no animation, so reduced effects show the same. A
@@ -350,7 +366,7 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
 base colors, the status bar: `status_segments`, a HUD of the character's status from the `PerceptionView` alone, segments two spaces apart, the conditions from `conditions` (which the character screen lists in full), its developer segments only with the dev keys, #1666; the date, moon, weather, and temperature are the pause menu's, `ui/almanac.rs`), `ui/spell_glow.rs` (the spell glow), `ui/glyphs.rs` (free glyphs), `ui/motion.rs`
 (slides from `Outcome.events`, one per creature along all the steps it took that turn; camera
 easing; new input completes running motion), `ui/effects.rs` (particles, bursts, glow and haze,
-fades), `ui/rain.rs` (rain), `ui/spells.rs` (spell effects), `ui/sounds.rs` (heard-sound markers), `ui/look.rs` (look mode), `ui/dev.rs` (dev overlays: reveal map, the one reader of
+fades), `ui/dying.rs` (a seen death's fading glyph), `ui/rain.rs` (rain), `ui/spells.rs` (spell effects), `ui/sounds.rs` (heard-sound markers), `ui/look.rs` (look mode), `ui/dev.rs` (dev overlays: reveal map, the one reader of
 ground truth, and light values).
 Animation curves live in `render/anim.rs` (water: `render/water.rs`, test-only mirrors of the
 shader) and are mirrored in `console.wgsl` — change both together. Everything animated is a function of `VisualTime`. Effects are deliberately subtle (the

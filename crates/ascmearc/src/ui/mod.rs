@@ -38,6 +38,7 @@ mod describe_screen;
 mod dev;
 mod dialog_screen;
 mod dialogue_screen;
+mod dying;
 mod effects;
 pub(crate) mod encounter;
 mod equipment_screen;

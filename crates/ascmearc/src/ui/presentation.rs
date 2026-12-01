@@ -11,6 +11,7 @@
 //! [`effects`]: super::effects
 //! [`missiles`]: super::missiles
 
+use super::dying::{self, Dying};
 use super::effects::{self, Bursts};
 use super::missiles::{self, Missiles};
 use super::motion::{self, Motion};
@@ -74,6 +75,8 @@ pub(crate) struct MapPresentation {
     missiles: Missiles,
     spells: Spells,
     bursts: Bursts,
+    /// The creatures last seen, and the dead ones' glyphs fading.
+    dying: Dying,
     sounds: SoundMarkers,
     /// The screen tints over the map viewport.
     tints: ScreenTints,
@@ -104,6 +107,7 @@ struct Memory {
     switches: Option<Effects>,
     motion: Seen,
     bursts: Seen,
+    dying: Seen,
     missiles: Seen,
     spells: [Seen; 2],
     sounds: Seen,
@@ -181,6 +185,7 @@ impl MapPresentation {
         );
         let (bursts, tints) = (&mut self.bursts, &mut self.tints);
         effects::track(game, visual, effects, bursts, tints, &mut m.bursts);
+        dying::track(game, visual, effects, &mut self.dying, &mut m.dying);
         missiles::track(game, visual, effects, &mut self.missiles, &mut m.missiles);
         spells::track(game, visual, effects, &mut self.spells, &mut m.spells);
         sounds::track(game, visual, &mut self.sounds, &mut m.sounds);
@@ -274,6 +279,8 @@ impl MapPresentation {
         );
         sounds::emit(game, grid, visual, effects, settings, &self.sounds, free);
         sensed::emit(game, grid, settings, free);
+        // The dead fading, under the living.
+        dying::emit(grid, visual, settings, light, &self.dying, free);
         glyphs::emit(
             game,
             grid,
