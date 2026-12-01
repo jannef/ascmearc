@@ -222,7 +222,7 @@ Two calls, and nothing of the client runs anywhere else.
 command line that skips the menu; a failure there ends the process with a message and no
 window), in this order: the font, the effect switches, and the visual clock (`Rendering::new`); the screens the command line asks for (`Client::start`: the main menu,
 `--screen`), then `--fire`, `--look`, and `--keys` (the keys wait as the first
-frame's presses); then the warnings found before there was a log are logged
+frame's presses); then the warnings held since the start are logged
 (`logging::log_early_warnings`).
 
 **`Client::frame(input, dt)`**, in this order:
