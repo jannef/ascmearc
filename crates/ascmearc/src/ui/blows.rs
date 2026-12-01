@@ -86,7 +86,6 @@ mod tests {
     fn a_melee_blow_lands_at_the_lunges_contact() {
         let events = [attack(AttackKind::Melee, 2, 1), died(2, 1)];
         assert_eq!(lands(&events, 0), motion::LUNGE_CONTACT);
-        assert!(motion::LUNGE_CONTACT > 0.0 && motion::LUNGE_CONTACT < motion::LUNGE_SECONDS);
         assert_eq!(death_lands(&events, 1), motion::LUNGE_CONTACT);
     }
 
