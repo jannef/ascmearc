@@ -5,6 +5,12 @@ use super::util::per_mille;
 use ascmearc_core::content::{Content, ItemHarm, Odds, PER_MILLE};
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("gear-condition.md", gear_condition),
+    ("gear-item-level.md", gear_item_level),
+];
+
 /// One row of odds.
 fn row(out: &mut String, who: &str, odds: &Odds) {
     let bands = [odds.damaged, odds.fine, odds.marvellous, odds.masterwork].map(u32::from);

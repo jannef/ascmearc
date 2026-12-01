@@ -10,6 +10,10 @@ use ascmearc_core::object::Stack;
 use ascmearc_core::text::or_list;
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] =
+    &[("class-kits.md", class_kits), ("race-kits.md", race_kits)];
+
 /// The classes' kits, one row each, in the wiki's order of the classes.
 pub(super) fn class_kits(content: &Content) -> String {
     let mut out = String::from("| Class | Starts with |\n|---|---|\n");

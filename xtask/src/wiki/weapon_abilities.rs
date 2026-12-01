@@ -12,6 +12,13 @@ use ascmearc_core::content::{
 };
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("caster-style-abilities.md", caster_style_abilities),
+    ("weapon-abilities.md", weapon_abilities),
+    ("style-abilities.md", style_abilities),
+];
+
 /// Whose abilities a table lists.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Taught {

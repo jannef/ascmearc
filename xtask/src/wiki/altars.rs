@@ -7,6 +7,12 @@ use ascmearc_core::alignment::Alignment;
 use ascmearc_core::content::{AltarWeights, Content, FaithId, OutcomeTier};
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("altar-places.md", altar_places),
+    ("heresy-road.md", heresy_road),
+];
+
 /// A row's shares of the three kinds, hallowed, old, unhallowed.
 fn shares(w: &AltarWeights) -> String {
     let total = f64::from(w.total().max(1));

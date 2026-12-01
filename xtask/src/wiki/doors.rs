@@ -7,6 +7,14 @@ use ascmearc_core::content::{Content, DungeonDef};
 use ascmearc_core::door;
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("doors.md", doors),
+    ("door-pieces.md", door_pieces),
+    ("keys.md", keys),
+    ("lock-picking.md", lock_picking),
+];
+
 /// The Strength scores the door table shows, and the last column's "and up".
 const KICK_STRENGTHS: [u8; 8] = [3, 6, 9, 10, 12, 15, 18, 20];
 

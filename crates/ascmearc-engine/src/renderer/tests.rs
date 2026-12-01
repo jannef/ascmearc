@@ -5,8 +5,8 @@
 use super::test_gpu::SharedGpu;
 use super::*;
 use crate::frontend::{
-    Atlas, Bitmap, Cells, Console, ConsoleParams, FreeGlyphParams, GLYPH_CRISP, GLYPH_MORPH,
-    GlyphVertex, Light, Rect, SDF_EDGE, SDF_RANGE,
+    Atlas, Bitmap, Cells, Console, ConsoleParams, Falloff, FreeGlyphParams, GLYPH_CRISP,
+    GLYPH_MORPH, GlyphVertex, Light, Rect, SDF_EDGE, SDF_RANGE, Tint,
 };
 
 const SIZE: [u32; 2] = [4, 4];
@@ -137,13 +137,7 @@ fn the_layers_lie_in_order() {
     assert_eq!(at(&free, 0, 0), RED);
 
     // The tint over both, on the left half only: half white over red is 188 in sRGB's green and blue.
-    first.post.tint = Some(Tint {
-        clip: Rect {
-            min: [0.0, 0.0],
-            max: [2.0, 4.0],
-        },
-        color: [1.0, 1.0, 1.0, 0.5],
-    });
+    first.post.tints = vec![flat([2.0, 4.0], [1.0, 1.0, 1.0, 0.5])];
     let tinted = picture(&gpu, std::slice::from_ref(&first));
     // Within one step: devices round the blend apart (Metal 188, lavapipe 187).
     let blended = at(&tinted, 0, 0);
@@ -157,6 +151,115 @@ fn the_layers_lie_in_order() {
     let ui = picture(&gpu, &[first]);
     assert_eq!(at(&ui, 0, 0), RED);
     assert_eq!(at(&ui, 2, 0), GREEN);
+}
+
+/// A tint the same everywhere over the rectangle from the top-left corner to `max`.
+fn flat(max: [f32; 2], color: [f32; 4]) -> Tint {
+    Tint {
+        clip: Rect { min: [0.0; 2], max },
+        color,
+        falloff: None,
+    }
+}
+
+/// Several tints are drawn in the frame's order, each with its own colour, and a frame with
+/// fewer draws only its own.
+#[test]
+fn tints_are_drawn_in_order() {
+    let Some(gpu) = gpu() else { return };
+    let mut first = frame();
+    let red = flat([4.0; 2], [1.0, 0.0, 0.0, 1.0]);
+    let green = flat([2.0, 4.0], [0.0, 1.0, 0.0, 0.5]);
+    first.post.tints = vec![red, green];
+    let both = picture(&gpu, std::slice::from_ref(&first));
+    // Half green over red, on the left half; red alone on the right.
+    let blended = at(&both, 0, 3);
+    let near = |a: [u8; 4], b: [u8; 4]| (0..4).all(|i| a[i].abs_diff(b[i]) <= 1);
+    assert!(near(blended, [188, 188, 0, 255]), "{blended:?}");
+    assert_eq!(at(&both, 3, 3), RED);
+    // The other way round, the red covers the green.
+    first.post.tints = vec![green, red];
+    assert_eq!(picture(&gpu, std::slice::from_ref(&first)), vec![RED; 16]);
+    // One renderer, the order turned the next frame: the kept uniforms take the new tints.
+    let mut renderer = Renderer::new(&gpu, OFFSCREEN_FORMAT);
+    first.post.tints = vec![red, green];
+    renderer.take(&mut first.clone());
+    first.post.tints = vec![green, red];
+    renderer.take(&mut first.clone());
+    assert_eq!(shown(&gpu, &mut renderer), vec![RED; 16]);
+    // A frame with none after them shows none.
+    let mut renderer = Renderer::new(&gpu, OFFSCREEN_FORMAT);
+    renderer.take(&mut first.clone());
+    first.post.tints.clear();
+    renderer.take(&mut first);
+    assert_eq!(shown(&gpu, &mut renderer), picture(&gpu, &[frame()]));
+}
+
+/// A shaped tint (black, darkest away from a centre off the middle, clipped to less than the
+/// screen) over white, pixel by pixel as its reference `Tint::opacity` has it, with bloom and
+/// without.
+#[test]
+fn a_shaped_tint_is_its_reference_on_every_pixel() {
+    let Some(gpu) = gpu() else { return };
+    const SIDE: u32 = 16;
+    let cells = [SIDE / 2; 2];
+    let count = (cells[0] * cells[1]) as usize;
+    let mut white = frame();
+    white.map = Console {
+        params: ConsoleParams {
+            clip_max: [SIDE as f32; 2],
+            grid_size: cells,
+            ..console().params
+        },
+        cells: Some(Cells {
+            size: cells,
+            glyphs: vec![0; count * 4],
+            fg: BLACK.repeat(count),
+            bg: WHITE.repeat(count),
+            anims: vec![0; count * 4],
+        }),
+    };
+    let tint = Tint {
+        clip: Rect {
+            min: [1.0, 2.0],
+            max: [15.0, 16.0],
+        },
+        color: [0.0, 0.0, 0.0, 0.9],
+        falloff: Some(Falloff {
+            center: [6.0, 9.0],
+            radius: [9.0, 6.0],
+            inner: 0.3,
+            ends: [0.1, 1.0],
+        }),
+    };
+    white.post.tints = vec![tint];
+    for bloom in [false, true] {
+        white.post.bloom = bloom;
+        let shown = fresh(&gpu, &white, [SIDE; 2]);
+        for (i, pixel) in shown.iter().enumerate() {
+            let (x, y) = ((i as u32 % SIDE) as f32, (i as u32 / SIDE) as f32);
+            let inside = (1.0..15.0).contains(&x) && (2.0..16.0).contains(&y);
+            let opacity = if inside {
+                tint.opacity([x + 0.5, y + 0.5])
+            } else {
+                0.0
+            };
+            let linear = 1.0 - opacity;
+            let srgb = if linear <= 0.003_130_8 {
+                linear * 12.92
+            } else {
+                1.055 * linear.powf(1.0 / 2.4) - 0.055
+            };
+            let want = (srgb * 255.0).round() as u8;
+            let expected = [want, want, want, 255];
+            assert!(
+                (0..4).all(|c| pixel[c].abs_diff(expected[c]) <= 1),
+                "({x}, {y}), bloom {bloom}: {pixel:?}, not {expected:?}"
+            );
+        }
+        // The shape shows: lighter near the centre than at the far corner.
+        assert!(shown[(9 * SIDE + 6) as usize][0] > shown[(15 * SIDE + 14) as usize][0] + 50);
+    }
 }
 
 #[test]

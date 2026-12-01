@@ -11,6 +11,17 @@ use ascmearc_core::talent::MagicEffect;
 use ascmearc_core::time::Duration;
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("learning.md", curve),
+    ("study-chances.md", chances),
+    ("study-crumble.md", crumble),
+    ("study-times.md", times),
+    ("deepening.md", deepening),
+    ("study-affinities.md", affinities),
+    ("mishaps.md", mishaps),
+];
+
 /// The bonuses the chance table shows a column for.
 const BONUSES: [i32; 7] = [-2, 0, 2, 4, 6, 8, 10];
 

@@ -7,6 +7,9 @@ use ascmearc_core::content::{Content, Draught, ObjectDef, SpellPurpose, StatusId
 use ascmearc_core::noise::SoundKind;
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[("potions.md", potions)];
+
 /// The potions: what drinking each does in numbers, its colour, the training marks it gives,
 /// what throwing it does (a flask's splash), from which item level
 /// (the floor's danger) loot holds it and how often, and what it is worth. By name.

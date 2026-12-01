@@ -12,6 +12,16 @@ use ascmearc_core::content::{
 use ascmearc_core::dice::Dice;
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("weapon-skills.md", skills),
+    ("weapon-marks.md", marks),
+    ("target-dummies.md", dummies),
+    ("weapon-benefits.md", benefits),
+    ("styles.md", styles),
+    ("style-benefits.md", style_benefits),
+];
+
 /// What trains a skill of `role`, in words.
 fn trained_by(role: Role) -> &'static str {
     match role {

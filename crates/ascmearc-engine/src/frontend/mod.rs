@@ -20,7 +20,7 @@ pub use audio::{
     Audio, AudioParams, BUS_ALERTS, BUS_AMBIENCE, BUS_COMBAT, BUS_INTERFACE, BUS_MAGIC, BUS_MUSIC,
     BUS_WORLD, BUSES, Buffer, BufferMaker, MixParams, Play, SoundSet, Speakers, Step,
 };
-pub use frame::{CaptureRequest, Frame, Post, Rect, Tint};
+pub use frame::{CaptureRequest, Falloff, Frame, Post, Rect, Tint};
 pub use input::{ButtonState, InputEvent, Key, KeyCode, KeyInput};
 pub use layers::{
     Atlas, Bitmap, Cells, Console, ConsoleParams, GRID_ANIMS, GridAnim, GridAnims, Light, SDF_EDGE,

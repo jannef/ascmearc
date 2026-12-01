@@ -104,9 +104,9 @@ before. It has now:
 | `light` | the map's visual light **when it changed** (`Light`: the light texture's and the flag texture's bytes) |
 | `glow` | the glow layer (`Glow`): the shader parameters every frame (`GlowParams`), and **when they changed** the quads (`GlowVertex`, four a glowing glyph: the instance as packed for the shader, its colour with it) and the glowing glyphs' atlas (`GlowAtlas`: `Rgba8Unorm` texels). Drawn twice from the same quads, the halos under the free glyphs and the glints over them |
 | `particles` | the particle layer (`Particles`, "Particles" below): the shader parameters every frame (`ParticleParams`), and **when they changed** the kinds table (`KindRow`), the emitter list (`EmitterRow`), and the cell mask (`CellMask`). The client packs them in `render/particles.rs` (`MapPresentation::pack_particles`; `docs/dev/rendering.md` "Particles") |
-| `glyphs` | the free-glyph layer (`FreeGlyphs`): the shader parameters every frame (`FreeGlyphParams`), `split` (how many quads are of the first part: the particles of the layer `over` are drawn after them), and **when they changed** the quads (`GlyphVertex`, four a glyph) and the sky mask (a `Bitmap`: the cells a glyph pushed under the sky may show in; nothing pushes one since the rain is particles, #2268) |
+| `glyphs` | the free-glyph layer (`FreeGlyphs`): the shader parameters every frame (`FreeGlyphParams`), `split` (how many quads are of the first part: the particles of the layer `over` are drawn after them), and **when they changed** the quads (`GlyphVertex`, four a glyph) and the sky mask (a `Bitmap`: the cells a glyph pushed under the sky may show in; the title scene's clouds, cut by the land's silhouette in a mask of a cell a pixel, `docs/dev/rendering.md` "The title scene") |
 | `post.bloom` | bloom: the scene is drawn into an HDR texture that bloom brings to the output (`renderer/bloom.rs`) |
-| `post.tint` | the tint overlay over the map: its clip and colour (the client composes it, `render/post.rs::compose`) |
+| `post.tints` | the tint overlays over the map, drawn in order (later over earlier): each its clip, its colour, and its `falloff`, `None` for the same opacity everywhere, or a shape (`Falloff`: the opacity times `mix(ends[0], ends[1], s)`, `s` rising smoothly from 0 at the ellipse `inner × radius` about `center` to 1 at the ellipse `radius`; a vignette, the side a blow came from, a flash about a blast). `Tint::opacity` is the CPU reference `tint.wgsl` keeps to. Each is one blended triangle with its own uniform. The client sends one flat tint, the running fades merged (`render/post.rs::compose`), or none |
 | `quit` | ends the host's loop, and so the process (`host::Exit`): the player quit (the main menu's Quit, `screens::Chosen::quit`; the pause menu's, `SaveCommand::SaveAndQuit`) or the host sent `CloseRequested`. The client has saved by then |
 | `capture` | `--capture`: asked once, in the frame to save; the host draws that frame, writes the PNG, and exits (`host/headless.rs`). The client counts the frames to it |
 
@@ -476,7 +476,7 @@ host").
   the free glyphs' first part (`FreeGlyphs::split`: the creatures, the marks, the missiles),
   the particles of the layer `over`, the rest of the free glyphs (the standing flames, the
   spell effects' own glyphs), the
-  glow's glints (the same quads, `top` set), the tint when the frame has one, the UI console;
+  glow's glints (the same quads, `top` set), the frame's tints in order, the UI console;
   one pass, each layer over the last with straight alpha. With `Post::bloom` the pass goes into
   an `Rgba16Float` texture, all but the UI console; bloom's passes and its screen pass make the
   screen of it (another `Rgba16Float` texture), the UI console is drawn over that (one sample a
@@ -1038,7 +1038,9 @@ record; this file describes what is there now.
   made once and taken in turn: lavapipe crashed the test binary with devices made and dropped
   on several threads at once. A console is drawn cell by cell from the top
   left; the layers lie in order (free glyphs over the map, the tint over both and clipped, the
-  UI over the tint); a morph's ends are its two glyphs to the byte, crisp or not, and halfway
+  UI over the tint); tints are drawn in the frame's order, one renderer given new tints the
+  next frame draws the new ones, and a frame with none after them shows none; a shaped tint is `Tint::opacity` on every pixel within one step, with bloom and
+  without; a morph's ends are its two glyphs to the byte, crisp or not, and halfway
   it is a stroke between theirs, not both faded; what a frame does not carry stays as it was, and an empty quad list draws
   nothing; bloom changes nothing unless something is overbright, and then lights its
   neighbours; a bright flash dims the rest at once with no time between frames (the flash

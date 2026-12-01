@@ -21,6 +21,8 @@ How far a design's slices have come is tracked in its issues, not here.
 - `profane-gifts.md` (#1471): the layer bosses' corpses and the gift table.
 - `music.md` (#2304): scores in ABC 2.1 and a performance file, compiled to an event list and
   played by our synthesiser; the *Vorspiel* on the title (builds on `audio.md`).
+- `title-scene.md`: the painting behind the main menu (a night skyline in small glyphs), with
+  its prototype.
 
 ## Built
 

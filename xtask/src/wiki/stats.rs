@@ -10,6 +10,16 @@ use ascmearc_core::content::{Affliction, Content, ODDS_SCALE};
 use ascmearc_core::stats::{self, DRAIN_FLOOR, Stat};
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("stat-training.md", stat_training),
+    ("stat-losses.md", stat_losses),
+    ("stat-prices.md", stat_prices),
+    ("stat-odds.md", stat_odds),
+    ("stat-pace.md", stat_pace),
+    ("drain-attacks.md", drain_attacks),
+];
+
 /// Every use that earns a stat a training mark, stat by stat in display order, the uses in
 /// file order, with the chance of a mark.
 pub(super) fn stat_training(content: &Content) -> String {

@@ -16,7 +16,7 @@ use super::text::{menu as T, ui, ui_with};
 use super::{ACCENT, PANEL_BG, TEXT, TEXT_DIM};
 use crate::frontend::{Key, KeyCode, KeyInput};
 use crate::input::{Bindings, Context, KeyBinding};
-use crate::render::console::Console;
+use crate::render::console::{Cell, Console};
 use crate::settings::mods::Mods;
 use crate::settings::{TemperatureUnit, fixed};
 use ascmearc_core::lang::Arg;
@@ -471,6 +471,12 @@ impl MainMenu {
             if let Some(notice) = legal_notice(cols.saturating_sub(2)) {
                 let x = (cols - notice.chars().count()) as i32 / 2;
                 let y = console.rows() as i32 - 1;
+                // On a plate of its own, so it stands clear of the title scene behind it.
+                let plate = Cell {
+                    bg: PANEL_BG,
+                    ..Cell::BLANK
+                };
+                console.fill(x - 1, y, notice.chars().count() as i32 + 2, 1, plate);
                 console.print(x, y, &notice, TEXT_DIM);
             }
         }

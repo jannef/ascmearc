@@ -4,7 +4,7 @@
 use super::{
     Content, Crystals, DamageTypeId, DecipherRules, EffectDef, EnchantingRules, Miscast,
     MiscastRules, Mishap, RodEffect, SpellData, SpellGlow, SpellId, SpellRules, SpellType,
-    StatusId, StudyRules,
+    StatusId, StudyRules, TitleScene,
 };
 
 impl Content {
@@ -115,6 +115,12 @@ impl Content {
     /// their bearers' glyphs glow. Presentation only.
     pub fn spell_glow(&self) -> &SpellGlow {
         &self.spell_glow
+    }
+
+    /// The scene behind the main menu (`data/title.toml`; none without the file). Presentation
+    /// only.
+    pub fn title(&self) -> Option<&TitleScene> {
+        self.title.as_ref()
     }
 
     /// The spell effect with id `id`.

@@ -56,6 +56,8 @@ by color alone: the selected row is marked with `>`, and a refused choice starts
 On the desktop your settings, [key bindings](controls-rebinding.md) included, are kept in
 the file `settings.toml` in the game's configuration folder. In the browser they are kept with the
 page (see [Saving](saving.md#where-saves-are-kept)). A damaged settings file does no harm: the game
-uses the default for anything it cannot read.
+uses the default for anything it cannot read. If you edit the file by hand, the game writes it back
+on the next start without what it could not use (your comments go too), and its log file names
+each entry it dropped. A file a newer version of the game wrote is left as it is.
 
 See also: [Controls](controls.md), [The screen](the-screen.md), and [Light](light.md).

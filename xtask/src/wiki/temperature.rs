@@ -11,6 +11,15 @@ use ascmearc_core::time::GameTime;
 use ascmearc_core::weather::Weather;
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("temperature.md", temperatures),
+    ("temperature-weather.md", temperature_weather),
+    ("freezing.md", freezing),
+    ("ice.md", ice_thickness),
+    ("ice-growth.md", ice_growth),
+];
+
 /// A temperature in whole degrees, both ways: `-7 °C (19 °F)`.
 fn degrees(t: Temperature) -> String {
     format!("{} °C ({} °F)", t.celsius(), t.fahrenheit())

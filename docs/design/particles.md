@@ -1527,9 +1527,8 @@ field. Each of the five has a test of the CPU reference of its own, in the PR na
   `ui/spells.rs`.
 - `ui/rain.rs`'s `rain`, `MAX_PARTICLES`, and the leans; `Wet` stays as the `sky`,
   `ground`, and `still_water` bits' maker.
-- The sky mask of the free-glyph layer: `free_glyph::SkyMask`,
-  `FreeGlyphs::push_under_sky`, `frontend::FreeGlyphs::sky`, `GLYPH_SKY`, the shader's `sky`
-  texture and its two parameters. And `FreeGlyph::slant`, which only rain used.
+- ~~The sky mask of the free-glyph layer~~: kept, the title scene's clouds use it to slide
+  behind the land pixel by pixel (#2289). `FreeGlyph::slant`, which only rain used, goes.
 - `ui/missiles.rs::puff`.
 - The old emitter struct (`content::ParticleEmitter`) and the weather's three fixed slots
   (`drops`, `splash`, `ripples`).

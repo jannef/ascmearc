@@ -5,6 +5,10 @@ use super::util::capital;
 use ascmearc_core::content::{Content, DialogueId, ServiceKind};
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] =
+    &[("services.md", services), ("towns.md", towns)];
+
 /// The services (`[[dialogue.service]]` in the dialogue data): who sells each, what it does, and
 /// its price before Pious, sorted by who sells it and then by the service's name.
 pub(super) fn services(content: &Content) -> String {
