@@ -244,8 +244,7 @@ of small glyphs as a painter lays dabs. `Client::frame` calls
   nothing boils) and its colour under the `[[light]]`s on the side turned to each; a star's
   twinkle and the moon behind a cloud; a window's and the lava's waver; the water's glitter;
   the fire's breath; and the `[[flash]]`es (sheet lightning, a flare of the fire), which light
-  the clouds and the air. A flash strong enough blooms, and the engine's eye adaptation dims
-  the rest for its moment.
+  the clouds and the air, and bloom where they are over white.
 - **The wash** under the dabs (the sky from horizon to zenith, the air each light lights, the
   clouds' veil, the land's dark) is the visual light on white map cells (`Painting::wash`,
   `VisualLight::show`), which the shader eases from cell to cell: smooth where a cell's own

@@ -92,7 +92,7 @@ Everything is the client's and the data's: nothing is new in the engine.
 | Free glyphs: scale, turn | the whole painting: dabs at a small scale, strokes turned along the form |
 | Visual light, eased from cell to cell by the shader | the wash under the dabs |
 | Bloom | the moon, bright stars, windows, lava, sparks and embers, a flash |
-| Eye adaptation | a flash strong enough (the lightning lighting a cloud, the fire's flare) is over white on enough of the screen for the engine to dim the rest for its moment; nothing asks for it, it follows from the picture |
+| Eye adaptation | nothing asks for it: it follows from how much of the screen is over white. The lightning lights its cloud well over white and blooms, but in the captures the rest of the picture is not visibly dimmed: thin glyphs cover too little of the screen to pass its floor. A stronger `[[flash]]` in the data would; left as tuning for the owner's eye |
 | Particles, as kinds in data | `title_ash` (a field over everything), `title_plume`, `title_sparks`, `title_embers` (emitters at the crater): `data/particles/title.toml`. Drawn by the CPU path today as every kind is; when the engine's particle pipeline draws kinds (#2268) these move with the rest, which is where big counts become cheap |
 | Flash light | the `[[flash]]`es light the clouds and the air |
 
