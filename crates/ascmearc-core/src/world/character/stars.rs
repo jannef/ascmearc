@@ -133,6 +133,8 @@ impl World {
         let level = self.state.current();
         let opaque = |p: Pos| p != center && level.is_opaque(&content, p);
         let cells = crate::world::magic::spell::burst_cells(center, burst.radius, opaque);
+        // Its fire flashes as a spell's (`world/magic/flash.rs`).
+        self.flash(burst.kind, center, &cells);
         events.push(Event::Spell {
             effect: burst.spell.clone(),
             origin: center,

@@ -151,6 +151,8 @@ impl World {
         self.say_cast_message(cast.def);
         self.sound_at(cast.def.look.noise, here);
         let path = self.bolt_line(here, at, range);
+        // A wind of a type that flashes flashes too (`flash.rs`).
+        self.flash(cast.def.damage_type, here, &path);
         if let Some(effect) = &cast.def.look.effect {
             events.push(Event::Spell {
                 effect: effect.clone(),

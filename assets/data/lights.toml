@@ -335,3 +335,16 @@ id = "spell_light"
 color = [235, 235, 250, 0]
 radius = 6
 
+# A spell's flash (spells.toml `[types]` `flash`): the light every cell a lightning or fire spell
+# reaches gives, and its caster's, until the player acts again. Bright close by and short: a cell
+# beside the path is lit enough for every eye; two cells off only just. Lightning's is a cold
+# blue-white, fire's a hot orange.
+[[light]]
+id = "lightning_flash"
+color = [300, 330, 420, 30]
+radius = 2
+
+[[light]]
+id = "fire_flash"
+color = [380, 230, 110, 0]
+radius = 2

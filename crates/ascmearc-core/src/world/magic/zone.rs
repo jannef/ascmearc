@@ -292,6 +292,8 @@ impl World {
             _ => here,
         };
         self.sound_at(cast.def.look.noise, center);
+        // A hex of a type that flashes flashes too (`world/magic/flash.rs`).
+        self.flash(cast.def.damage_type, here, &cells);
         if let Some(effect) = &cast.def.look.effect {
             events.push(Event::Spell {
                 effect: effect.clone(),

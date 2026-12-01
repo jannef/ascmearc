@@ -56,6 +56,8 @@ impl World {
         let opaque = |p: Pos| p != here && level.is_opaque(&content, p);
         let cells = burst_cells(here, blaze.radius, opaque);
         self.say(msg::character::FLAMES_BURST);
+        // Its fire flashes as a spell's (`world/magic/flash.rs`).
+        self.flash(blaze.kind, here, &cells);
         let mut made = vec![Event::Spell {
             effect: blaze.spell.clone(),
             origin: here,

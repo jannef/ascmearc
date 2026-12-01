@@ -151,6 +151,8 @@ impl World {
         let bolt = self.content.spell_noun_phrase(shot.def);
         self.say_reflection(reflector, caster, bolt);
         let flies = shot.def.shape != Shape::Touch;
+        // The way back flashes as the way there did (`world/magic/flash.rs`).
+        self.flash(shot.def.damage_type, from, path);
         if flies && !shot.effect.is_empty() && !path.is_empty() {
             made.push(Event::Spell {
                 effect: shot.effect.to_string(),
@@ -202,3 +204,7 @@ impl World {
         self.say(line);
     }
 }
+
+#[cfg(test)]
+#[path = "reflect_tests.rs"]
+mod tests;
