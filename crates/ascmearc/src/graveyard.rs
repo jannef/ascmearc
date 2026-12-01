@@ -207,7 +207,7 @@ impl GraveyardStore {
     /// Captures and replays are dev tools, which never write the player's graveyard and read it
     /// only from `--config-dir`.
     pub fn from_args(args: &Args) -> Self {
-        let dev_tool = args.capture.is_some() || args.replay.is_some();
+        let dev_tool = args.headless() || args.replay.is_some();
         let backend = match &args.config_dir {
             Some(dir) => Some(Backend::Dir(dir.clone())),
             None if dev_tool => None,

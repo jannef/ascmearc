@@ -1,0 +1,521 @@
+//! `cargo xtask clip`: a short animated GIF of the game for visual review on a PR
+//! (`docs/dev/cli.md`). The game records the frames with no window (`--clip`: a clock stepped
+//! 1/fps a frame, so the same clip every run); this crops and scales them, makes one palette
+//! for them all, and writes a GIF that loops forever, each frame only what changed.
+
+use crate::{run_game, target_dir, workspace_root};
+use image::RgbImage;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+const USAGE: &str = "usage: cargo xtask clip [--scenario NAME | --replay FILE] [--actions TEXT] \
+[--from S] [--to S] [--fps N] [--size WxH] [--scale F] [--crop X,Y,W,H] [--width W] \
+[-o OUT.gif] [-- GAME FLAGS...]";
+
+/// What `cargo xtask clip` was asked for.
+#[derive(Debug, PartialEq)]
+struct Options {
+    scenario: Option<String>,
+    replay: Option<PathBuf>,
+    actions: Option<String>,
+    from: f32,
+    to: f32,
+    fps: u32,
+    size: String,
+    scale: String,
+    /// Pixels of the window, before any scaling: x, y, width, height.
+    crop: Option<[u32; 4]>,
+    /// The GIF's width; its height keeps the aspect.
+    width: Option<u32>,
+    out: PathBuf,
+    /// Passed to the game as they are.
+    game: Vec<String>,
+}
+
+fn parse(args: &[String]) -> Result<Options, String> {
+    let mut o = Options {
+        scenario: None,
+        replay: None,
+        actions: None,
+        from: 0.0,
+        to: 1.5,
+        fps: 30,
+        size: "640x360".into(),
+        scale: "1".into(),
+        crop: None,
+        width: None,
+        out: PathBuf::from("target/xtask/clip.gif"),
+        game: Vec::new(),
+    };
+    let mut it = args.iter();
+    while let Some(flag) = it.next() {
+        if flag == "--" {
+            o.game = it.by_ref().cloned().collect();
+            break;
+        }
+        let mut value = || {
+            it.next()
+                .cloned()
+                .ok_or(format!("{flag} needs a value\n{USAGE}"))
+        };
+        let number = |v: String| v.parse().map_err(|e| format!("{flag} {v}: {e}"));
+        match flag.as_str() {
+            "--scenario" => o.scenario = Some(value()?),
+            "--replay" => o.replay = Some(value()?.into()),
+            "--actions" => o.actions = Some(value()?),
+            "--from" => o.from = number(value()?)?,
+            "--to" => o.to = number(value()?)?,
+            "--fps" => o.fps = value()?.parse().map_err(|e| format!("--fps: {e}"))?,
+            "--size" => o.size = value()?,
+            "--scale" => o.scale = value()?,
+            "--crop" => o.crop = Some(parse_crop(&value()?)?),
+            "--width" => o.width = Some(value()?.parse().map_err(|e| format!("--width: {e}"))?),
+            "-o" | "--out" => o.out = value()?.into(),
+            "-h" | "--help" => return Err(USAGE.into()),
+            _ => return Err(format!("unknown flag {flag}\n{USAGE}")),
+        }
+    }
+    if o.to <= o.from || o.from < 0.0 {
+        return Err(format!(
+            "--from {} --to {}: need 0 <= from < to",
+            o.from, o.to
+        ));
+    }
+    // Browsers show a GIF frame shorter than 2/100 s for 1/10 s.
+    if !(1..=50).contains(&o.fps) {
+        return Err(format!(
+            "--fps {}: 1 to 50 (a GIF frame is at least 1/50 s)",
+            o.fps
+        ));
+    }
+    if o.replay.is_some() && (o.actions.is_some() || o.scenario.is_some()) {
+        return Err("--replay has its own scenario and actions".into());
+    }
+    Ok(o)
+}
+
+fn parse_crop(s: &str) -> Result<[u32; 4], String> {
+    let parts: Vec<u32> = (s.split(',').map(str::parse).collect::<Result<_, _>>())
+        .map_err(|e| format!("--crop {s}: {e}"))?;
+    match parts[..] {
+        [x, y, w, h] if w > 0 && h > 0 => Ok([x, y, w, h]),
+        _ => Err(format!("--crop {s}: expected X,Y,W,H with W and H above 0")),
+    }
+}
+
+pub(crate) fn run(args: &[String]) -> Result<(), String> {
+    let o = parse(args)?;
+    let work = target_dir()?.join(format!("xtask/clip-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&work);
+    std::fs::create_dir_all(&work).map_err(|e| format!("{}: {e}", work.display()))?;
+    let result = record_and_encode(&o, &work);
+    let _ = std::fs::remove_dir_all(&work);
+    result
+}
+
+fn record_and_encode(o: &Options, work: &Path) -> Result<(), String> {
+    let mut game: Vec<String> = Vec::new();
+    let replay = match (&o.replay, &o.actions) {
+        (Some(replay), _) => Some(workspace_root().join(replay)),
+        (None, Some(actions)) => Some(create_replay(o.scenario.as_deref(), actions, work)?),
+        (None, None) => None,
+    };
+    match (replay, &o.scenario) {
+        (Some(replay), _) => game.extend(["--replay".into(), path_str(&replay)?.into()]),
+        (None, Some(scenario)) => game.extend(["--scenario".into(), scenario.clone()]),
+        (None, None) => {}
+    }
+    let frames_dir = work.join("frames");
+    game.extend(
+        [
+            "--window",
+            &o.size,
+            "--scale",
+            &o.scale,
+            "--clip",
+            path_str(&frames_dir)?,
+            "--clip-from",
+            &o.from.to_string(),
+            "--clip-to",
+            &o.to.to_string(),
+            "--clip-fps",
+            &o.fps.to_string(),
+        ]
+        .map(String::from),
+    );
+    game.extend(o.game.iter().cloned());
+    run_game(&game.iter().map(String::as_str).collect::<Vec<_>>())?;
+
+    let mut paths: Vec<PathBuf> = std::fs::read_dir(&frames_dir)
+        .map_err(|e| format!("{}: {e}", frames_dir.display()))?
+        .filter_map(|entry| entry.ok().map(|e| e.path()))
+        .filter(|p| p.extension().is_some_and(|e| e == "png"))
+        .collect();
+    paths.sort();
+    if paths.is_empty() {
+        return Err("the game saved no frames".into());
+    }
+    let frames = paths
+        .iter()
+        .map(|p| load_frame(p, o.crop, o.width))
+        .collect::<Result<Vec<_>, _>>()?;
+    let out = workspace_root().join(&o.out);
+    if let Some(dir) = out.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    }
+    let bytes = encode(&frames, o.fps)?;
+    std::fs::write(&out, &bytes).map_err(|e| format!("{}: {e}", out.display()))?;
+    let (w, h) = frames[0].dimensions();
+    println!(
+        "clip: {} ({} frames, {w}x{h}, {} fps, {:.1} KiB)",
+        out.display(),
+        frames.len(),
+        o.fps,
+        bytes.len() as f64 / 1024.0
+    );
+    Ok(())
+}
+
+fn path_str(path: &Path) -> Result<&str, String> {
+    path.to_str()
+        .ok_or_else(|| format!("{}: not UTF-8", path.display()))
+}
+
+/// Records `actions` from the start of `scenario` into a replay in `work` (`ascmearc-cli
+/// replay --create`, with the test world).
+fn create_replay(scenario: Option<&str>, actions: &str, work: &Path) -> Result<PathBuf, String> {
+    let replay = work.join("actions.json");
+    let mut command = Command::new(env!("CARGO"));
+    command
+        .current_dir(workspace_root())
+        .args(["run", "--quiet", "--package", "ascmearc-cli"])
+        .args(["--features", "showcase", "--", "replay", "--create"])
+        .args(["--actions", actions, "-o"])
+        .arg(&replay);
+    if let Some(scenario) = scenario {
+        command.args(["--scenario", scenario]);
+    }
+    let status = command
+        .status()
+        .map_err(|e| format!("failed to run cargo: {e}"))?;
+    if !status.success() {
+        return Err(format!("replay --create exited with {status}"));
+    }
+    Ok(replay)
+}
+
+/// A saved frame, cropped to `crop` and scaled to `width`.
+fn load_frame(path: &Path, crop: Option<[u32; 4]>, width: Option<u32>) -> Result<RgbImage, String> {
+    let mut image = image::open(path)
+        .map_err(|e| format!("{}: {e}", path.display()))?
+        .to_rgb8();
+    if let Some([x, y, w, h]) = crop {
+        if x + w > image.width() || y + h > image.height() {
+            let (iw, ih) = image.dimensions();
+            return Err(format!(
+                "--crop {x},{y},{w},{h} is outside the {iw}x{ih} frame"
+            ));
+        }
+        image = image::imageops::crop_imm(&image, x, y, w, h).to_image();
+    }
+    if let Some(width) = width.filter(|w| *w != image.width()) {
+        let height = (image.height() as u64 * width as u64 / image.width() as u64).max(1) as u32;
+        image =
+            image::imageops::resize(&image, width, height, image::imageops::FilterType::Triangle);
+    }
+    Ok(image)
+}
+
+/// The palette index that stands for "as the frame before": the 256th.
+const TRANSPARENT: u8 = 255;
+
+/// Bits per channel the palette is chosen from: 6 keeps the steps of a dark gradient apart.
+const BITS: u32 = 6;
+
+/// A colour at [`BITS`] per channel, packed.
+fn key([r, g, b]: [u8; 3]) -> usize {
+    let s = 8 - BITS;
+    ((r as usize >> s) << (2 * BITS)) | ((g as usize >> s) << BITS) | (b as usize >> s)
+}
+
+/// The GIF of `frames`, all the same size, at `fps`, looping forever.
+fn encode(frames: &[RgbImage], fps: u32) -> Result<Vec<u8>, String> {
+    let (w, h) = frames[0].dimensions();
+    let (gw, gh) = (u16::try_from(w), u16::try_from(h));
+    let (Ok(gw), Ok(gh)) = (gw, gh) else {
+        return Err(format!("{w}x{h} is too large for a GIF"));
+    };
+    let palette = Palette::of(frames);
+    let indexed: Vec<Vec<u8>> = frames.iter().map(|f| palette.index(f)).collect();
+
+    let failed = |e: gif::EncodingError| format!("GIF: {e}");
+    let mut bytes = Vec::new();
+    {
+        let mut encoder = gif::Encoder::new(&mut bytes, gw, gh, &palette.rgb).map_err(failed)?;
+        encoder.set_repeat(gif::Repeat::Infinite).map_err(failed)?;
+        // Delays in hundredths of a second, rounded so that they add up to the clip's length.
+        let at = |i: usize| (i as f64 * 100.0 / fps as f64).round() as u16;
+        let mut pending: Option<gif::Frame> = None;
+        for (i, frame) in indexed.iter().enumerate() {
+            let delay = at(i + 1) - at(i);
+            let changed = match i {
+                0 => Some(full(frame, gw, gh)),
+                _ => changed(&indexed[i - 1], frame, w, h),
+            };
+            match (changed, pending.as_mut()) {
+                (Some(mut next), _) => {
+                    next.delay = delay;
+                    if let Some(done) = pending.replace(next) {
+                        encoder.write_frame(&done).map_err(failed)?;
+                    }
+                }
+                // Nothing changed: the frame before shows longer.
+                (None, Some(before)) => before.delay += delay,
+                (None, None) => unreachable!("the first frame is always written"),
+            }
+        }
+        if let Some(done) = pending {
+            encoder.write_frame(&done).map_err(failed)?;
+        }
+    }
+    Ok(bytes)
+}
+
+fn full(frame: &[u8], w: u16, h: u16) -> gif::Frame<'static> {
+    gif::Frame {
+        width: w,
+        height: h,
+        dispose: gif::DisposalMethod::Keep,
+        buffer: frame.to_vec().into(),
+        ..gif::Frame::default()
+    }
+}
+
+/// What changed from `before` to `now`: the rectangle around it, the pixels that stayed the
+/// same in it transparent; `None` if nothing did.
+fn changed(before: &[u8], now: &[u8], w: u32, h: u32) -> Option<gif::Frame<'static>> {
+    let (mut x0, mut y0, mut x1, mut y1) = (w, h, 0, 0);
+    for y in 0..h {
+        for x in 0..w {
+            let i = (y * w + x) as usize;
+            if before[i] != now[i] {
+                (x0, y0, x1, y1) = (x0.min(x), y0.min(y), x1.max(x), y1.max(y));
+            }
+        }
+    }
+    if x0 > x1 {
+        return None;
+    }
+    let mut buffer = Vec::with_capacity(((x1 - x0 + 1) * (y1 - y0 + 1)) as usize);
+    for y in y0..=y1 {
+        for x in x0..=x1 {
+            let i = (y * w + x) as usize;
+            buffer.push(if before[i] == now[i] {
+                TRANSPARENT
+            } else {
+                now[i]
+            });
+        }
+    }
+    Some(gif::Frame {
+        left: x0 as u16,
+        top: y0 as u16,
+        width: (x1 - x0 + 1) as u16,
+        height: (y1 - y0 + 1) as u16,
+        dispose: gif::DisposalMethod::Keep,
+        transparent: Some(TRANSPARENT),
+        buffer: buffer.into(),
+        ..gif::Frame::default()
+    })
+}
+
+/// One palette for every frame: up to 255 colours (the 256th is [`TRANSPARENT`]) by median
+/// cut over the colours of all of them, each weighted by the square root of how often it
+/// shows, so that the few bright glyphs keep their colours beside the dark floor's many
+/// shades.
+struct Palette {
+    /// 256 colours, RGB.
+    rgb: Vec<u8>,
+    /// The palette index of every colour the frames have, by [`key`].
+    lookup: Vec<u8>,
+}
+
+/// A colour of the frames at [`BITS`] per channel, and its weight.
+#[derive(Clone, Copy)]
+struct Weighted {
+    c: [u8; 3],
+    w: f64,
+}
+
+impl Palette {
+    fn of(frames: &[RgbImage]) -> Self {
+        let mut counts = vec![0u32; 1 << (3 * BITS)];
+        for frame in frames {
+            for p in frame.pixels() {
+                counts[key(p.0)] += 1;
+            }
+        }
+        let mask = (1 << BITS) - 1;
+        let colors: Vec<Weighted> = (counts.iter().enumerate())
+            .filter(|(_, n)| **n > 0)
+            .map(|(k, n)| Weighted {
+                c: [(k >> (2 * BITS)) & mask, (k >> BITS) & mask, k & mask].map(|v| v as u8),
+                w: (*n as f64).sqrt(),
+            })
+            .collect();
+        let mut boxes = vec![colors];
+        while boxes.len() < TRANSPARENT as usize {
+            // The box with the most weighted spread along one axis is split at its median.
+            let scored = boxes.iter().enumerate().map(|(i, b)| (i, spread(b)));
+            let Some((i, (score, axis))) = scored.max_by(|a, b| a.1.0.total_cmp(&b.1.0)) else {
+                break;
+            };
+            if score <= 0.0 {
+                break;
+            }
+            let mut b = boxes.swap_remove(i);
+            b.sort_by_key(|c| c.c[axis]);
+            let half = b.iter().map(|c| c.w).sum::<f64>() / 2.0;
+            let mut acc = 0.0;
+            let cut = b
+                .iter()
+                .position(|c| {
+                    acc += c.w;
+                    acc >= half
+                })
+                .unwrap_or(0)
+                .clamp(0, b.len() - 2)
+                + 1;
+            let rest = b.split_off(cut);
+            boxes.push(b);
+            boxes.push(rest);
+        }
+        let full = |v: f64| {
+            let v = v.round() as u32;
+            ((v << (8 - BITS)) | (v >> (2 * BITS - 8))) as u8
+        };
+        let mut rgb: Vec<u8> = boxes
+            .iter()
+            .flat_map(|b| {
+                let w: f64 = b.iter().map(|c| c.w).sum();
+                (0..3).map(move |a| full(b.iter().map(|c| c.c[a] as f64 * c.w).sum::<f64>() / w))
+            })
+            .collect();
+        rgb.resize(3 * 256, 0);
+        let mut lookup = vec![0u8; counts.len()];
+        for (k, n) in counts.iter().enumerate() {
+            if *n > 0 {
+                let c = [(k >> (2 * BITS)) & mask, (k >> BITS) & mask, k & mask];
+                let c = c.map(|v| full(v as f64) as i32);
+                lookup[k] = nearest(&rgb[..3 * boxes.len()], c);
+            }
+        }
+        Self { rgb, lookup }
+    }
+
+    fn index(&self, frame: &RgbImage) -> Vec<u8> {
+        frame.pixels().map(|p| self.lookup[key(p.0)]).collect()
+    }
+}
+
+/// A box's weighted spread along its widest axis, and that axis; 0 for a box of one colour.
+fn spread(b: &[Weighted]) -> (f64, usize) {
+    if b.len() < 2 {
+        return (0.0, 0);
+    }
+    let w: f64 = b.iter().map(|c| c.w).sum();
+    (0..3)
+        .map(|a| {
+            let mean = b.iter().map(|c| c.c[a] as f64 * c.w).sum::<f64>() / w;
+            let var: f64 = b.iter().map(|c| (c.c[a] as f64 - mean).powi(2) * c.w).sum();
+            (var, a)
+        })
+        .max_by(|x, y| x.0.total_cmp(&y.0))
+        .unwrap_or((0.0, 0))
+}
+
+/// The index of the colour of `palette` (RGB triples) nearest `c`.
+fn nearest(palette: &[u8], c: [i32; 3]) -> u8 {
+    let distance = |p: &[u8]| -> i32 {
+        let d = [0, 1, 2].map(|a| p[a] as i32 - c[a]);
+        // Weighted as the eye weighs green over red over blue.
+        3 * d[0] * d[0] + 4 * d[1] * d[1] + 2 * d[2] * d[2]
+    };
+    (palette.chunks(3).enumerate())
+        .min_by_key(|(_, p)| distance(p))
+        .map_or(0, |(i, _)| i as u8)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn strings(args: &[&str]) -> Vec<String> {
+        args.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn flags_are_read_and_the_rest_goes_to_the_game() {
+        let o = parse(&strings(&[
+            "--scenario",
+            "arena",
+            "--fps",
+            "20",
+            "--crop",
+            "0,10,320,180",
+            "-o",
+            "a.gif",
+            "--",
+            "--character",
+            "dwarf,female,warrior",
+        ]))
+        .unwrap();
+        assert_eq!(o.scenario.as_deref(), Some("arena"));
+        assert_eq!((o.fps, o.from, o.to), (20, 0.0, 1.5));
+        assert_eq!(o.crop, Some([0, 10, 320, 180]));
+        assert_eq!(o.out, PathBuf::from("a.gif"));
+        assert_eq!(o.game, strings(&["--character", "dwarf,female,warrior"]));
+        assert!(parse(&strings(&["--from", "2", "--to", "1"])).is_err());
+        assert!(parse(&strings(&["--fps", "60"])).is_err());
+        assert!(parse(&strings(&["--replay", "r.json", "--actions", "wait"])).is_err());
+    }
+
+    #[test]
+    fn a_gif_of_still_and_moving_frames_decodes_to_them() {
+        // A dark frame with a bright cell that moves, then stays.
+        let frame = |x: u32| {
+            RgbImage::from_fn(16, 8, |px, py| match (px / 4 == x, py < 4) {
+                (true, true) => image::Rgb([250, 240, 200]),
+                _ => image::Rgb([10 + px as u8, 12, 20]),
+            })
+        };
+        let frames = [frame(0), frame(1), frame(2), frame(2)];
+        let bytes = encode(&frames, 25).unwrap();
+        let mut options = gif::DecodeOptions::new();
+        options.set_color_output(gif::ColorOutput::RGBA);
+        let mut decoder = options.read_info(bytes.as_slice()).unwrap();
+        let mut delays = Vec::new();
+        let mut screen = vec![0u8; 16 * 8 * 4];
+        while let Some(f) = decoder.read_next_frame().unwrap() {
+            delays.push(f.delay);
+            for y in 0..f.height as usize {
+                for x in 0..f.width as usize {
+                    let s = (y * f.width as usize + x) * 4;
+                    if f.buffer[s + 3] == 0 {
+                        continue;
+                    }
+                    let d = ((y + f.top as usize) * 16 + x + f.left as usize) * 4;
+                    screen[d..d + 4].copy_from_slice(&f.buffer[s..s + 4]);
+                }
+            }
+        }
+        // The last frame changed nothing: the one before shows for both.
+        assert_eq!(delays, [4, 4, 8]);
+        // Every pixel is within a step of the palette's precision of the last frame.
+        for (p, q) in frames[3].pixels().zip(screen.chunks(4)) {
+            for a in 0..3 {
+                assert!((p.0[a] as i32 - q[a] as i32).abs() <= 4, "{p:?} {q:?}");
+            }
+        }
+    }
+}

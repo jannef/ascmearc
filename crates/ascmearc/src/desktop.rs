@@ -2,7 +2,7 @@
 //! file, and the crash reports (`ascmearc::file_command`, `ascmearc::prepare`,
 //! `ascmearc::create_log_file`).
 //!
-//! `--capture` runs with no window ([`host::run_headless`]); anything else opens one
+//! `--capture` and `--clip` run with no window ([`host::run_headless`]); anything else opens one
 //! ([`host::run_window`]).
 
 use crate::Hosted;
@@ -40,9 +40,13 @@ fn run(args: &Args, client: Client) -> Result<host::Exit, String> {
     let mut app = Hosted(client);
     if app.0.captures() {
         let (size, scale) = (args.window.to_array(), args.scale.unwrap_or(1.0));
-        let draw = match std::env::var_os(DRAW_EVERY_FRAME) {
-            Some(_) => host::Draw::Every,
-            None => host::Draw::Captured,
+        // A clip draws every frame: what the renderer keeps between frames (the eyes'
+        // adaptation to a flash) is stepped by each.
+        let every = args.clip.is_some() || std::env::var_os(DRAW_EVERY_FRAME).is_some();
+        let draw = if every {
+            host::Draw::Every
+        } else {
+            host::Draw::Captured
         };
         host::run_headless(&mut app, size, scale, draw)
     } else {

@@ -203,7 +203,7 @@ impl Game {
                     world.notice(message);
                 }
                 let replay = args.record.is_some().then(|| Replay::new(&world));
-                story_due = args.capture.is_none();
+                story_due = !args.headless();
                 (world, replay)
             }
         };

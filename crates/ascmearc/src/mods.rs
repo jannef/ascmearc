@@ -22,7 +22,7 @@ pub const FOLDER: &str = "mods";
 pub fn folder(args: &Args) -> Option<PathBuf> {
     match &args.config_dir {
         Some(dir) => Some(dir.join(FOLDER)),
-        None if args.capture.is_some() || args.replay.is_some() => None,
+        None if args.headless() || args.replay.is_some() => None,
         None => (crate::paths::locations().config.dir.as_ref()).map(|d| d.join(FOLDER)),
     }
 }

@@ -16,6 +16,7 @@
 //! begins and ends each frame, and what it does before the process ends are steps of those
 //! two, in the order written there, and no schedule of the host's runs any of it.
 
+mod capture;
 pub mod queue;
 mod steps;
 #[cfg(test)]
@@ -35,8 +36,8 @@ use crate::settings::{Persisted, Settings, SettingsStore};
 use crate::ui::presentation::{MapPresentation, Shared};
 use crate::ui::{DevOverlays, LastTarget, MenuChoice, ScreenStack};
 use ascmearc_core::content::Content;
+use capture::Capture;
 use queue::Queue;
-use std::path::PathBuf;
 use std::sync::Arc;
 use watch::{Seen, Tracked};
 
@@ -62,8 +63,8 @@ pub(crate) struct Start {
 pub struct Client {
     /// The command line.
     args: Args,
-    /// `--capture`: the file, and the frame whose picture goes into it.
-    capture: Option<(PathBuf, u32)>,
+    /// `--capture` or `--clip`: what is saved, and when; `None` once the last is asked for.
+    capture: Option<Capture>,
     /// Frames run, while a capture is still to be asked for.
     frames: u32,
     /// The surface the host draws on, once it has said (`InputEvent::Resized`).
@@ -140,7 +141,7 @@ impl Client {
         let font = Font::load().expect("the bundled font is valid");
         let mut client = Self {
             args: args.clone(),
-            capture: (args.capture.clone()).map(|path| (path, args.capture_after_frames)),
+            capture: Capture::from_args(args),
             frames: 0,
             surface: None,
             resend: false,
@@ -197,6 +198,10 @@ impl Client {
                 }
             }
         }
+        let dt = match &self.capture {
+            Some(capture) => capture.step(self.frames, self.rendering.visual.seconds, dt),
+            None => dt,
+        };
         (self.rendering).begin_frame(dt, self.reduced_effects, &self.settings);
         self.map.begin();
         self.begin();
@@ -270,20 +275,22 @@ impl Client {
         }
     }
 
-    /// Whether a frame will ask for a capture (`--capture`, not yet asked for): such a client
-    /// is for a host with no window.
+    /// Whether a frame will ask for a capture (`--capture` or `--clip`, not yet all asked
+    /// for): such a client is for a host with no window.
     pub fn captures(&self) -> bool {
         self.capture.is_some()
     }
 
-    /// The capture request, in the frame `--capture-after-frames` names and never again.
+    /// The capture request of this frame: `--capture`'s in the frame `--capture-after-frames`
+    /// names, `--clip`'s in each of its frames; none after the last.
     fn capture_due(&mut self) -> Option<CaptureRequest> {
+        let frame = self.frames;
         self.frames += 1;
-        if self.frames < self.capture.as_ref()?.1 {
-            return None;
+        let request = self.capture.as_ref()?.request(frame)?;
+        if request.last {
+            self.capture = None;
         }
-        let (path, _) = self.capture.take()?;
-        Some(CaptureRequest { path })
+        Some(request)
     }
 }
 
@@ -298,6 +305,7 @@ mod tests {
     use clap::Parser;
     use glam::Vec2;
     use std::ffi::OsString;
+    use std::path::PathBuf;
     use std::sync::LazyLock;
 
     /// The command line with `flags`, as a capture's: no file of the player's is read or
@@ -719,12 +727,43 @@ mod tests {
     #[test]
     fn the_capture_is_asked_for_once_in_its_frame() {
         let mut client = Client {
-            capture: Some(("shot.png".into(), 3)),
+            capture: Some(Capture::Shot {
+                path: "shot.png".into(),
+                after: 3,
+            }),
             ..client()
         };
         let asked: Vec<bool> = (0..5)
             .map(|_| client.frame(&[], 0.0).capture.is_some())
             .collect();
         assert_eq!(asked, [false, false, true, false, false]);
+    }
+
+    // A clip's frames are the same whatever time the host says passed between them: its
+    // clock steps 1/fps a frame, and so are the pictures drawn from them.
+    #[test]
+    fn a_clip_is_the_same_whatever_the_hosts_clock_says() {
+        let flags = ["ascmearc", "--clip", "clip", "--clip-to", "0.5"];
+        let clip = Capture::from_args(&Args::parse_from(flags));
+        let frames = |dts: &[f32]| {
+            let mut client = Client {
+                capture: clip.clone(),
+                run: Some(run()),
+                ..client()
+            };
+            let resized = InputEvent::Resized {
+                size: [640, 360],
+                scale: 1.0,
+            };
+            let mut frames = vec![client.frame(&[resized], 0.0)];
+            frames.extend(dts.iter().cycle().take(14).map(|&dt| client.frame(&[], dt)));
+            frames
+        };
+        let (steady, ragged) = (frames(&[1.0 / 60.0]), frames(&[0.5, 0.0, 0.003]));
+        // Up to the clip's last frame, after which the host ends the run.
+        assert!(steady[..15] == ragged[..15], "the frames differ");
+        let saved: Vec<_> = steady.iter().filter_map(|f| f.capture.clone()).collect();
+        assert_eq!(saved.len(), 15, "0.5 s at 30 frames a second");
+        assert!(saved[14].last && saved.iter().filter(|r| r.last).count() == 1);
     }
 }

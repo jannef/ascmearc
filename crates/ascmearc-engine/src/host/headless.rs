@@ -1,7 +1,7 @@
 //! The host with no window: the client's frames are taken by a renderer that draws into an
-//! [`Offscreen`], and the one that asks for it
-//! ([`Frame::capture`](crate::frontend::Frame::capture)) is saved as a PNG, which ends the run
-//! (`--capture`). No winit, no surface, no display: the picture is the same whatever the
+//! [`Offscreen`], and those that ask for it
+//! ([`Frame::capture`](crate::frontend::Frame::capture)) are saved as PNGs; the last one asked
+//! for ends the run (`--capture`'s one, `--clip`'s frames). No winit, no surface, no display: the picture is the same whatever the
 //! screen, the window manager, or a locked session, locally and in CI.
 
 use super::interrupt::Interrupt;
@@ -22,8 +22,8 @@ pub enum Draw {
 }
 
 /// Runs the client with a surface of `size` framebuffer pixels at the scale factor `scale`,
-/// told once, until a frame asks for a capture (the picture is saved: [`Exit::Captured`]) or
-/// says quit. The frames come as fast as the client makes them, and `draw` says which are
+/// told once, until a frame asks for its last capture (the picture is saved:
+/// [`Exit::Captured`]) or says quit; the captures before it are saved as the run goes on. The frames come as fast as the client makes them, and `draw` says which are
 /// drawn.
 pub fn run(app: &mut dyn App, size: [u32; 2], scale: f32, draw: Draw) -> Result<Exit, String> {
     let interrupt = Interrupt::install();
@@ -63,14 +63,16 @@ fn drive(
         };
         renderer.take(&mut frame);
         if let Some(capture) = frame.capture {
-            tracing::info!("capturing screenshot to {}", capture.path.display());
             let target = Offscreen::new(&gpu, size);
             renderer.draw(target.view(), target.size());
             save_png(&target.read(&gpu)?, target.size(), &capture.path)?;
-            tracing::info!("saved {}", capture.path.display());
-            return Ok(Exit::Captured);
-        }
-        if let Some(target) = &unseen {
+            // A clip's frames, each but the last, go by quietly.
+            if capture.last {
+                tracing::info!("saved {}", capture.path.display());
+                return Ok(Exit::Captured);
+            }
+            tracing::debug!("saved {}", capture.path.display());
+        } else if let Some(target) = &unseen {
             renderer.draw(target.view(), target.size());
             // Lets wgpu free what the finished frames held; it waits for nothing. An error is
             // a lost device, which the loop's next turn sees.
@@ -125,11 +127,58 @@ mod tests {
         fn frame(&mut self, input: &[InputEvent], _: f32) -> Frame {
             self.input.push(input.to_vec());
             let path = self.path.clone();
+            let request = CaptureRequest { path, last: true };
             Frame {
-                capture: (self.input.len() == 3).then_some(CaptureRequest { path }),
+                capture: (self.input.len() == 3).then_some(request),
                 ..Frame::default()
             }
         }
+    }
+
+    /// A client that asks for captures in its second to fourth frames, the fourth the last
+    /// (`--clip`), and would run on after them.
+    struct Clipping {
+        dir: std::path::PathBuf,
+        frames: u32,
+    }
+
+    impl App for Clipping {
+        fn frame(&mut self, _: &[InputEvent], _: f32) -> Frame {
+            self.frames += 1;
+            let path = self.dir.join(format!("{}.png", self.frames));
+            let last = self.frames == 4;
+            Frame {
+                capture: (2..=4)
+                    .contains(&self.frames)
+                    .then_some(CaptureRequest { path, last }),
+                ..Frame::default()
+            }
+        }
+    }
+
+    #[test]
+    fn captures_before_the_last_are_saved_and_the_run_goes_on() {
+        let Some(gpu) = crate::renderer::test_gpu::shared() else {
+            return;
+        };
+        let dir = std::env::temp_dir().join(format!("ascmearc-engine-clip-{}", std::process::id()));
+        let mut app = Clipping {
+            dir: dir.clone(),
+            frames: 0,
+        };
+        let exit = drive(
+            &mut app,
+            gpu.clone(),
+            [32, 16],
+            1.0,
+            Draw::Every,
+            Interrupt::default(),
+        );
+        assert_eq!(exit, Ok(Exit::Captured));
+        assert_eq!(app.frames, 4, "the last capture ends the run");
+        let saved = |n: u32| dir.join(format!("{n}.png")).exists();
+        assert_eq!([1, 2, 3, 4].map(saved), [false, true, true, true]);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     // On the device the crate's GPU tests share (`renderer/test_gpu.rs`), with no window.
