@@ -6,6 +6,9 @@
 //! cargo test --release -p ascmearc-core balance_probe -- --ignored --nocapture
 //! ```
 //!
+//! or through `cargo xtask balance` (`xtask/src/balance.rs`), which writes the tables into the
+//! document (`--check`: fails where they differ).
+//!
 //! It changes nothing and asserts nothing: it is a measuring instrument, kept so the first-guess
 //! numbers in the data can be judged again after a tuning PR. Everything is deterministic (fixed
 //! seeds and streams), so the same content prints the same tables.
@@ -1391,6 +1394,11 @@ fn balance_probe() {
     familiar::familiar(&p, &mut out);
     tables::stats(&p, &mut out);
     tables::stat_sweep(&p, &mut out);
+    // `cargo xtask balance` reads the tables from this file, so the test harness's own lines
+    // never mix in, and writes them into docs/balance.md.
+    if let Some(path) = std::env::var_os("ASCMEARC_BALANCE_OUT") {
+        std::fs::write(&path, &out).expect("write the probe's tables");
+    }
     println!("{out}");
 }
 
