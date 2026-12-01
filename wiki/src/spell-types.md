@@ -104,8 +104,9 @@ So does lightning that jumps from one creature to the next or through water, a s
 second foe, [Blaze](abilities.md#ability-blaze), and the fire of
 [Rise from the ashes](horoscope.md#talent-rise-from-ashes).
 
-A flash you see while you [rest](resting.md#how-resting-works), run, dig, or do anything else
-that takes many turns stops you, so you see what it showed.
+A flash you see within 5 cells of you while you [rest](resting.md#how-resting-works), run,
+dig, or do anything else that takes many turns stops you, so you see what it showed. One
+farther off does not, but you still see and remember what it lit.
 [Mirk](magic.md#spell-mirk) puts a flash out like any other light.
 
 ## What lies in its way

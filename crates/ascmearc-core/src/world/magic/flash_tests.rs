@@ -178,7 +178,7 @@ fn a_save_keeps_the_flash_and_an_action_that_takes_no_time_does_too() {
 
 /// A long action of up to ten turns of waiting in the hall whose third turn ends with a lightning
 /// flash on `at` (as if someone cast there): how it ended, after how many turns, and whether the
-/// player saw the flash.
+/// player remembers the cell (the flash was perceived).
 fn flash_while_waiting(at: Pos) -> (crate::world::turn::rest::Ended, u8, bool) {
     let mut w = hall("human");
     let kind = w.content.damage_type_id("electricity");
@@ -195,19 +195,23 @@ fn flash_while_waiting(at: Pos) -> (crate::world::turn::rest::Ended, u8, bool) {
             wait
         },
     );
-    (ended, done.get(), w.perception().is_visible(at))
+    let remembered = w.state.current().memory.get(at).copied().flatten();
+    (ended, done.get(), remembered.is_some())
 }
 
 #[test]
-fn a_flash_seen_stops_a_long_action_on_its_turn_and_one_unseen_does_not() {
+fn a_flash_seen_close_stops_a_long_action_on_its_turn_and_one_unseen_or_far_does_not() {
     use crate::world::turn::rest::Ended;
-    // In the hall, in the player's line of sight: it stops on that turn, the flash perceived.
-    assert_eq!(flash_while_waiting(Pos::new(9, 3)), (Ended::Said, 3, true));
+    // Four cells off, in the player's line of sight: it stops on that turn, the flash perceived.
+    assert_eq!(flash_while_waiting(Pos::new(6, 3)), (Ended::Said, 3, true));
     // Behind the wall: it goes on.
     assert_eq!(
         flash_while_waiting(Pos::new(6, 5)),
         (Ended::Done, 10, false)
     );
+    // Seven cells off, past `stop_within`: perceived on its turn (remembered), and it goes on,
+    // as for a fight seen far off.
+    assert_eq!(flash_while_waiting(Pos::new(9, 3)), (Ended::Done, 10, true));
 }
 
 #[test]

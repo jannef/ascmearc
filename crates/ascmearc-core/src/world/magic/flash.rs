@@ -19,7 +19,8 @@
 //!   the cast, and the perception that ends it, see by it; the action after does not. An action
 //!   that takes no time, or is refused, or a long action that ran no turn, gives them back
 //!   ([`World::give_back_flashes`]): no turn has passed. A turn of a long action that leaves a
-//!   flash is perceived at once, and one the player sees stops it (`rest.rs::keep_at`).
+//!   flash is perceived at once, and one the player sees within `stop_within` stops it
+//!   (`rest.rs::keep_at`).
 //!
 //! No draw. Saved with the level, so a load between the cast and the next action perceives what
 //! was saved.

@@ -107,8 +107,8 @@ impl World {
     /// the player ([`World::disturbs_rest`]) came within [`World::stop_within`] in view (one not so
     /// the turn before; one farther off may be seen and the action goes on), in which something
     /// attacked the player or a shot or a spell came within [`World::stop_within`] of them
-    /// ([`World::stirs`]), in which the player sees a spell's flash (it lasts only until their
-    /// next turn, `world/magic/flash.rs`), or in which a message was logged that stops a rest (an
+    /// ([`World::stirs`]), in which the player sees a spell's flash within [`World::stop_within`]
+    /// (it lasts only until their next turn, `world/magic/flash.rs`), or in which a message was logged that stops a rest (an
     /// attack on the player, a hurt, hunger worsening), and when the player dies. Turns that end before any such
     /// creature could come within [`World::stop_within`] ([`World::out_of_view_for`]), in which the
     /// player heard nothing, in which nothing happened that perception would stop the action for
@@ -196,9 +196,11 @@ impl World {
                 }
             }
             self.perceive(events);
-            // A flash the player sees stops it, as their next action ends the flash.
-            let level = self.state.current();
-            let saw_flash = (level.flashes.keys()).any(|&p| self.perception.is_visible(p));
+            // A flash the player sees within [`World::stop_within`] stops it, as a spell there
+            // does (one farther off is perceived, as a fight seen far off is, and it goes on).
+            let (level, here) = (self.state.current(), self.player_pos());
+            let saw_flash = (level.flashes.keys())
+                .any(|&p| p.chebyshev(here) <= self.stop_within() && self.perception.is_visible(p));
             stirred = saw_flash || events.iter().any(|e| self.stirs(e));
             let now_in_view = self.watched_in_view();
             came = (now_in_view.iter().find(|a| !in_view.contains(a))).map(|&id| Came {

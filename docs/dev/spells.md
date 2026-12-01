@@ -1094,7 +1094,8 @@ What every spell of a damage type does beyond its damage (the design:
   turn's `act` in `rest.rs::keep_at` (rests, runs, digging); `apply` gives them back too when a
   long action ran no turn (the turn and time unchanged). A turn of a long action that leaves
   flashes on the level is perceived at once (it would be gone by the next), and one the player
-  sees stops the action (`Ended::Said`). No draw. Tests: `world/magic/flash_tests.rs` (the path
+  sees within `stop_within` stops the action (`Ended::Said`; one farther off goes on, as a fight
+  seen far off does). No draw. Tests: `world/magic/flash_tests.rs` (the path
   lit that turn and not the next, walls, a deer beside it seen and seeing the caster, a type
   without one, a drow dazzled, a save and a no-time action, a long action stopped by a flash
   seen and not by one unseen, one of no turn), `fork_tests.rs` (a fork's way), and
