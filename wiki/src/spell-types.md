@@ -76,6 +76,31 @@ Acid that harms you also eats at what you wear: the first piece (your body armou
 [damaged](materials.md#item-damage) unless its material withstands acid by its chance, and a piece already
 damaged is eaten away. Acid eats no creature's gear.
 
+## Flashes of light
+
+Lightning and fire spells light up what they reach, for a moment. Every cell that a bolt, a line,
+a ray, a touch, a burst, or a cone (see [shapes](spellcasting.md#shapes)) of
+[electricity or fire](damage-types.md) reaches gives off light of its own, and so does the cell of
+whoever cast it. The light reaches 2 cells from each of them, and walls stop it as they stop any
+[light](light.md#light-sources). The two lights are *Lightning flash* and *Fire flash* in the
+table of lights.
+
+The flash lasts until you act again. Until then:
+
+- **You see by it.** Cast lightning down a dark hall and you see the floor along its path, two
+  cells to either side, and whoever stands there. Once it is dark again you
+  [remember](sight.md#memory) what you saw.
+- **Casting it shows you.** Your own cell is lit, so every creature that can see your cell sees
+  you, even in the dark. The same goes for a creature that casts lightning or fire: if you can
+  see its cell, you see it.
+- **It dazzles light-blind eyes.** A flash on your own cell is strong light, so a
+  [drow](races.md#race-drow) who casts lightning or fire is dazzled until the flash is gone.
+
+It does not matter where the spell comes from. Your own cast, a
+[scroll](scrolls.md#spell-scrolls), a [wand](wands-and-rods.md#wands), a
+[trap](traps.md#finding-traps), a creature's spell, and a dragon's fiery breath all flash the same.
+[Mirk](magic.md#spell-mirk) puts a flash out like any other light.
+
 ## What lies in its way
 
 An area spell (a burst, a cone, or a line; see [shapes](spellcasting.md#shapes)) with a

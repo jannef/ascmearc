@@ -82,11 +82,14 @@ floor = 4
 #   corrodes = true         it eats gear: the player, harmed by it, has a piece they wear (the body
 #                           armour first) take acid's item damage, after the rider (one draw for
 #                           the material, as a corroding creature's touch)
+#   flash = "lightning_flash"   a light preset (lights.toml): every cell a burst, bolt, line,
+#            cone, ray, or touch of the type reaches, and its caster's cell, gives that light
+#            until the player's next action (`world/magic/flash.rs`)
 [types]
-fire = { words = "burns one in four", rider = { status = "burning", severity = 1, chance = 25 }, heat = true, fire = { light = "arrow_fire", burns = 60 } }
+fire = { words = "burns one in four", rider = { status = "burning", severity = 1, chance = 25 }, heat = true, fire = { light = "arrow_fire", burns = 60 }, flash = "fire_flash" }
 cold = { words = "numbs", rider = { status = "sluggish", severity = 1 }, ends = ["burning"], frost = 100, douses = true }
 force = { words = "shoves on a big hit", shove = true, shatter = true, doors = true }
 poison = { words = "poisons", rider = { status = "poisoned", severity = 1 } }
 necrotic = { words = "bites the wounded", bite = { below_percent = 50, percent = 150 }, immune_tags = ["undead"] }
 acid = { words = "keeps eating", rider = { status = "corroded", severity = 1 }, corrodes = true }
-electricity = { words = "may arc, conducts", arc = { chance = 25 }, conducts = true }
+electricity = { words = "may arc, conducts", arc = { chance = 25 }, conducts = true, flash = "lightning_flash" }

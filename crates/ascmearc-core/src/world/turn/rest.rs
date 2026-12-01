@@ -151,6 +151,8 @@ impl World {
                         Event::Status { .. } | Event::ResourceEnded { .. } | Event::Disease { .. }
                     )
                 });
+                // Each turn of it is an action of the player's: a flash goes out (`flash.rs`).
+                self.take_flashes();
                 let price = act(self, events);
                 self.run_turn(price, events);
                 turns += 1;

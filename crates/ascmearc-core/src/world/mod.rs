@@ -1390,7 +1390,12 @@ impl World {
         let load = self.load_of(self.state.player);
         let (burden, slowed) = (load.burden(), load.penalty() != Burden::Unburdened);
         let quests = self.quest_progress();
+        // A spell's flash lasts until the player's next action (`world/magic/flash.rs`).
+        let flashes = self.take_flashes();
         let spent = self.player_acts(action, &mut events);
+        if matches!(spent, Spent::Nothing | Spent::NoTime) {
+            self.give_back_flashes(flashes);
+        }
         self.forget_floors(&events);
         self.drop_orphan_pits(&events);
         // Taking off what raised them lowers the player's maximum hit points, mana, and pools.

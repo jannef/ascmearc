@@ -101,6 +101,13 @@ pub(super) fn types(content: &Content) -> String {
             if rule.doors {
                 cells.push("a blast breaks shut doors, locked and trapped ones too".into());
             }
+            if let Some(light) = rule.flash {
+                cells.push(format!(
+                    "[flashes](spell-types.md#flashes-of-light): lights them and the caster's \
+                     cell, {} cells about each, until you act again",
+                    content.light(light).radius
+                ));
+            }
             let left = rule.fire.map_or_else(String::new, |(_, burns)| {
                 format!("a fire on its centre, {burns} s")
             });
