@@ -99,6 +99,8 @@ pub(crate) struct MapPresentation {
 /// remembers anything.
 #[derive(Default)]
 struct Memory {
+    /// Who drew on the map's layers last ([`MapPresentation::take`]).
+    owner: Option<Layers>,
     /// The console's layout, the animation table, and the effect switches as the steps last
     /// saw them: one look a frame, for the steps that ask whether one changed.
     layout: Option<u32>,
@@ -132,7 +134,26 @@ struct Memory {
     title: title_scene::Memory,
 }
 
+/// Who draws on the map's layers: a run, or with none the title scene.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Layers {
+    Run,
+    Title,
+}
+
 impl MapPresentation {
+    /// Gives the map's layers to `owner`. When they change hands, what the other drew is
+    /// forgotten, so each draws its own in full again: the map grid's key, the title's key, and
+    /// the light's last composite.
+    fn take(&mut self, owner: Layers) {
+        let m = &mut self.memory;
+        if m.owner.replace(owner) != Some(owner) {
+            m.drawn = None;
+            m.title.forget();
+            self.light.invalidate();
+        }
+    }
+
     /// How a frame begins: the layers that are pushed anew every frame are empty.
     pub(crate) fn begin(&mut self) {
         self.free.clear();
@@ -155,12 +176,10 @@ impl MapPresentation {
         settings: &Settings,
         shared: Shared,
     ) {
+        self.take(Layers::Title);
         let (grid, light, free) = (&mut self.grid, &mut self.light, &mut self.free);
-        let m = &mut self.memory;
-        if title_scene::present(content, settings, shared, grid, light, free, &mut m.title) {
-            // The map grid is the scene's now: a run draws its own again.
-            m.drawn = None;
-        }
+        let title = &mut self.memory.title;
+        title_scene::present(content, settings, shared, grid, light, free, title);
     }
 
     /// Shows `game` as the frame's actions left it: what moves is tracked, the map grid is
@@ -183,9 +202,8 @@ impl MapPresentation {
             visual,
             effects,
         } = shared;
+        self.take(Layers::Run);
         let m = &mut self.memory;
-        // The layers are the run's: the title scene draws its own again after it.
-        m.title.forget();
         // What changed since the steps last ran, of what has no reader but them.
         let layout_changed = m.layout.replace(layout.generation) != Some(layout.generation);
         let anims_changed = m.anims.changed(anims.revision());

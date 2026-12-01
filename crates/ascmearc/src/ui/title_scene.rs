@@ -12,13 +12,13 @@
 //! the clouds, `flicker` the lights' breath, `particles` the ash and the smoke, `glow` and
 //! `distortion` the bloom and the haze; reduced effects leave a still, lit map.
 
-use super::effects::{HAZE_PLUME, particle_color};
+use super::effects::{particle_color, terrain_fx};
 use super::presentation::Shared;
 use crate::client::watch::{Revision, Tracked};
 use crate::game::GameContent;
 use crate::render::Rect;
 use crate::render::anim::TerrainAnim;
-use crate::render::console::{Cell, CellFx};
+use crate::render::console::Cell;
 use crate::render::free_glyph::{FreeGlyph, FreeGlyphs};
 use crate::render::grid::MapGrid;
 use crate::render::lighting::{CellLight, MARGIN, VisualLight};
@@ -171,7 +171,10 @@ fn draw_land(
         }
     }
     if fx {
-        draw_fx(content, size, &m.land, grid);
+        // The glow of glowing terrain and the haze over hot terrain, as a run's map has them.
+        let land = &m.land;
+        let terrain = |x, y| title::index(size, IVec2::new(x, y)).map(|i| content.terrain(land[i]));
+        terrain_fx(grid, terrain);
     }
     // The fields' cells: those of the grid with one of the field's terrains, and for a field
     // of every terrain a margin beyond the grid too.
@@ -200,40 +203,6 @@ fn draw_land(
                     m.fields.push((at, field.kind));
                 }
             }
-        }
-    }
-}
-
-/// The glow of glowing terrain and the haze over hot terrain, as the map's cells carry them
-/// (`effects::draw_cell_fx`).
-fn draw_fx(
-    content: &ascmearc_core::content::Content,
-    size: UVec2,
-    land: &[TerrainId],
-    grid: &mut MapGrid,
-) {
-    let byte = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u8;
-    let mut haze = vec![0.0f32; land.len()];
-    for (i, &terrain) in land.iter().enumerate() {
-        let def = content.terrain(terrain);
-        let at = IVec2::new((i as u32 % size.x) as i32, (i as u32 / size.x) as i32);
-        if def.haze > 0.0 {
-            for (dx, dy, strength) in HAZE_PLUME {
-                if let Some(j) = title::index(size, at + IVec2::new(dx, dy)) {
-                    haze[j] = haze[j].max(def.haze * strength);
-                }
-            }
-        }
-    }
-    for (i, &terrain) in land.iter().enumerate() {
-        let glow = content.terrain(terrain).glow;
-        if glow > 0.0 || haze[i] > 0.0 {
-            let (x, y) = ((i as u32 % size.x) as i32, (i as u32 / size.x) as i32);
-            let fx = CellFx {
-                glow: byte(glow),
-                haze: byte(haze[i]),
-            };
-            grid.console.set_fx(x, y, fx);
         }
     }
 }

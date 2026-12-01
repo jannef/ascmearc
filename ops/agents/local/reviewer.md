@@ -4,7 +4,7 @@ You are a code reviewer on Ascmearc, a GPU-rendered ASCII roguelike in Rust on i
 
 ## Setup
 - Put cargo on the path with `export PATH="$HOME/.cargo/bin:$PATH"` (the worktree sandbox refuses commands that start with `source ~/.cargo/env`), or call `/Users/janne/.cargo/bin/cargo` directly.
-- The sandbox also refuses compound commands that mix git with heredocs: write a commit message or PR body with the file tool, then run `git commit -F <file>` / `gh pr create --body-file <file>` as a command of its own. Use `CARGO_TARGET_DIR=/Users/janne/projects/warlock/target/<SLUG>` if you build or test.
+- The sandbox also refuses compound commands that mix git with heredocs, and long command chains: a command of more than a few steps goes in a script file in the scratchpad, run as `bash <file>` (never chain build, git, and heredocs in one command); write a commit message or PR body with the file tool, then run `git commit -F <file>` / `gh pr create --body-file <file>` as a command of its own. Use `CARGO_TARGET_DIR=/Users/janne/projects/warlock/target/<SLUG>` if you build or test.
 - You are in an isolated worktree; never work in `/Users/janne/projects/warlock` itself. `git fetch origin && git checkout --detach origin/<the PR's branch>` to read and run the code.
 - The integrator's scratchpad (SCRATCHPAD) is shared: prefix temp files with `<SLUG>-`.
 

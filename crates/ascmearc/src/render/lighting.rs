@@ -399,20 +399,7 @@ impl VisualLight {
                 }
             })
             .collect();
-        self.keep = keep;
-
-        if (origin, size) != (self.origin, self.size) || cells != self.cells || flags != self.flags
-        {
-            *self = VisualLight {
-                origin,
-                size,
-                cells,
-                flags,
-                keep,
-                dirty: true,
-                last: None,
-            };
-        }
+        self.store(origin, size, cells, flags, keep);
         let idle = *transients == Transients::default() && *spells == SpellLights::default();
         self.last = idle.then_some(Inputs {
             origin,
@@ -642,17 +629,33 @@ pub fn update(
 impl VisualLight {
     /// Shows a light made elsewhere (the title scene's, `render/title.rs`): `cells`, row-major,
     /// are the light of the `size` cells from level position `origin` on, every one of them
-    /// lit and open. The next composite of a run is never skipped after it.
+    /// lit and open.
     pub fn show(&mut self, origin: IVec2, size: UVec2, cells: &[CellLight]) {
         debug_assert_eq!(cells.len(), (size.x * size.y) as usize);
-        self.origin = origin;
-        self.size = size;
-        self.cells.clear();
-        self.cells.extend_from_slice(cells);
-        self.flags.clear();
-        self.flags.resize(cells.len(), LIT);
-        self.keep = 1.0;
-        self.dirty = true;
+        self.store(origin, size, cells.to_vec(), vec![LIT; cells.len()], 1.0);
+    }
+
+    /// Keeps the light of the `size` cells from `origin` on, marked changed only if it is.
+    fn store(
+        &mut self,
+        origin: IVec2,
+        size: UVec2,
+        cells: Vec<CellLight>,
+        flags: Vec<u8>,
+        keep: f32,
+    ) {
+        self.keep = keep;
+        if (origin, size) != (self.origin, self.size) || cells != self.cells || flags != self.flags
+        {
+            (self.origin, self.size, self.cells, self.flags) = (origin, size, cells, flags);
+            self.dirty = true;
+            self.last = None;
+        }
+    }
+
+    /// Forgets what the last composite read, so the next one is never skipped: the light was
+    /// another's meanwhile (the map's layers changed hands, `ui/presentation.rs`).
+    pub fn invalidate(&mut self) {
         self.last = None;
     }
 

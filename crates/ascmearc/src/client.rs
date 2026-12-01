@@ -784,6 +784,39 @@ mod tests {
         assert!(back.light.is_some());
     }
 
+    // The map's layers changing hands forgets what the other side drew, so each draws its own in
+    // full again, even when nothing of its own changed meanwhile (no `leave_run` here): the run's
+    // map and light come back as they were, and so does the scene's land.
+    #[test]
+    fn switching_owners_resets_the_other_side() {
+        let mut client = client();
+        let resized = InputEvent::Resized {
+            size: [800, 600],
+            scale: 1.0,
+        };
+        client.run = Some(run());
+        let first = client.frame(&[resized], 0.0);
+        let (map, light) = (first.map.cells.expect("the run's map"), first.light);
+        assert!(light.is_some(), "the run's light");
+
+        let run = client.run.take();
+        let scene = client.frame(&[], 0.0);
+        let land = scene.map.cells.expect("the land");
+        assert_ne!(land.glyphs, map.glyphs);
+        assert!(scene.light.is_some() && scene.light != light, "the scene's light");
+
+        // The same run, unchanged: only the hand-over says to draw it again.
+        client.run = run;
+        let again = client.frame(&[], 0.0);
+        assert_eq!(again.map.cells.expect("the run's map again").glyphs, map.glyphs);
+        assert_eq!(again.light, light, "the run's light again");
+
+        client.run = None;
+        let back = client.frame(&[], 0.0);
+        assert_eq!(back.map.cells.expect("the land again").glyphs, land.glyphs);
+        assert_eq!(back.light, scene.light, "the scene's light again");
+    }
+
     #[test]
     fn frozen_time_stands_still() {
         let mut client = client();

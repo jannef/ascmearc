@@ -28,7 +28,7 @@ use crate::render::{Effects, VisualTime};
 use crate::settings::{Role, Settings};
 use ascmearc_core::color::Rgb;
 use ascmearc_core::content::{
-    Content, CreatureId, ObjectId, ParticleTrigger, Placement, TerrainId,
+    Content, CreatureId, ObjectId, ParticleTrigger, Placement, TerrainDef, TerrainId,
 };
 use ascmearc_core::perception::{CellView, PerceptionView};
 use ascmearc_core::{Event, Pos};
@@ -42,7 +42,7 @@ pub const FADE_SECONDS: f32 = 0.25;
 const FROZEN_BURST_AGE: f32 = 0.15;
 
 /// Heat haze rising from a hot cell: `(dx, dy, strength)` relative to the source (y down).
-pub(super) const HAZE_PLUME: [(i32, i32, f32); 8] = [
+const HAZE_PLUME: [(i32, i32, f32); 8] = [
     (0, 0, 0.5),
     (0, -1, 1.0),
     (-1, -1, 0.45),
@@ -472,46 +472,63 @@ fn byte(v: f32) -> u8 {
 
 /// Writes the glow and heat haze of visible terrain into the map grid (after the map is drawn),
 /// and the glow of a glowing object on top of a pile in sight (a burning arrow; not one still
-/// `arriving` on screen). Haze rises from hot cells into the visible cells above them.
+/// `arriving` on screen), which replaces its terrain's: an object lying on glowing terrain hides
+/// its glyph.
 pub(super) fn draw_cell_fx(
     grid: &mut MapGrid,
     view: &PerceptionView<'_>,
     arriving: &[(Pos, ObjectId)],
 ) {
     let content = view.content();
-    let (cols, rows) = (grid.console.cols() as i32, grid.console.rows() as i32);
     let origin = grid.level_origin;
     let at = |x: i32, y: i32| Pos::new(origin.x + x, origin.y + y);
+    terrain_fx(grid, |x, y| match view.cell(at(x, y)) {
+        CellView::Visible(t) => Some(content.terrain(t)),
+        _ => None,
+    });
+    let (cols, rows) = (grid.console.cols() as i32, grid.console.rows() as i32);
+    for y in 0..rows {
+        for x in 0..cols {
+            let p = at(x, y);
+            let Some(top) = view.objects(p).first().filter(|_| view.is_visible(p)) else {
+                continue;
+            };
+            let glow = if arriving.contains(&(p, top.object)) {
+                0.0
+            } else {
+                content.object(top.object).glow
+            };
+            let haze = grid.console.fx()[(y * cols + x) as usize].haze;
+            let fx = CellFx {
+                glow: byte(glow),
+                haze,
+            };
+            grid.console.set_fx(x, y, fx);
+        }
+    }
+}
+
+/// Writes the glow of glowing terrain and the heat haze rising from hot terrain into the map
+/// grid, from each cell's terrain: `terrain(x, y)` is that of the grid's cell, `None` where none
+/// shows (it neither glows nor takes haze). Haze rises from hot cells into the cells above.
+/// A run's map and the title scene's land both (`title_scene.rs`).
+pub(super) fn terrain_fx<'a>(
+    grid: &mut MapGrid,
+    terrain: impl Fn(i32, i32) -> Option<&'a TerrainDef>,
+) {
+    let (cols, rows) = (grid.console.cols() as i32, grid.console.rows() as i32);
     let mut haze = vec![0.0f32; (cols * rows).max(0) as usize];
     for y in 0..rows {
         for x in 0..cols {
-            let CellView::Visible(t) = view.cell(at(x, y)) else {
+            let Some(def) = terrain(x, y) else {
                 continue;
             };
-            let def = content.terrain(t);
-            // An object lying on glowing terrain hides its glyph; it glows if it glows itself.
-            let top = view.objects(at(x, y)).first();
-            let object_glow = top
-                .filter(|s| !arriving.contains(&(at(x, y), s.object)))
-                .map(|s| content.object(s.object).glow);
-            if let Some(glow) = object_glow.filter(|g| *g > 0.0) {
-                grid.console.set_fx(
-                    x,
-                    y,
-                    CellFx {
-                        glow: byte(glow),
-                        haze: 0,
-                    },
-                );
-            } else if def.glow > 0.0 && top.is_none() {
-                grid.console.set_fx(
-                    x,
-                    y,
-                    CellFx {
-                        glow: byte(def.glow),
-                        haze: 0,
-                    },
-                );
+            if def.glow > 0.0 {
+                let fx = CellFx {
+                    glow: byte(def.glow),
+                    haze: 0,
+                };
+                grid.console.set_fx(x, y, fx);
             }
             if def.haze > 0.0 {
                 for (dx, dy, strength) in HAZE_PLUME {
@@ -527,16 +544,13 @@ pub(super) fn draw_cell_fx(
     for y in 0..rows {
         for x in 0..cols {
             let h = haze[(y * cols + x) as usize];
-            if h > 0.0 && view.is_visible(at(x, y)) {
+            if h > 0.0 && terrain(x, y).is_some() {
                 let glow = grid.console.fx()[(y * cols + x) as usize].glow;
-                grid.console.set_fx(
-                    x,
-                    y,
-                    CellFx {
-                        glow,
-                        haze: byte(h),
-                    },
-                );
+                let fx = CellFx {
+                    glow,
+                    haze: byte(h),
+                };
+                grid.console.set_fx(x, y, fx);
             }
         }
     }
