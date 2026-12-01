@@ -1,0 +1,249 @@
+#!/usr/bin/env bash
+# The pre-merge check: ops/agents/merge-check.sh [--no-wait] [--merge] <PR>
+#                  or: ops/agents/merge-check.sh --local <REF> [--onto <MAIN>]
+#
+# Waits for the PR's required CI, then checks what the squash merge would do to main:
+#   - every check's state (a failing required check fails);
+#   - the merge with origin/main has no conflicts (`git merge-tree`);
+#   - the squash's file list equals the PR's file list (GitHub's pulls/N/files);
+#   - every file the squash changes was changed by the branch's own (non-merge) commits, not
+#     only by a merge commit's resolution;
+#   - the squash reverts nothing: no file goes back to an older version of main's, no hunk of a
+#     main commit since the fork is undone, no file main changed since the fork is deleted
+#     (#1799 squash-merged a stale branch and silently reverted #1796 and #1797);
+#   - a code PR (crates/, xtask/src/) has a `Review` comment (ops/agents/rules.md
+#     "Reviewing a PR");
+#   - GitHub's mergeable state.
+# Exits 1 with the reasons on any failure. --merge squash-merges when everything passes (pinned
+# to the checked head commit) and pulls main. --no-wait reads CI as it is instead of watching.
+# --local checks a local commit's squash onto origin/main without GitHub: the merge-tree, scope,
+# and revert checks only (a branch before it is pushed, or a constructed test case); --onto
+# replaces origin/main (to replay an old merge: the squash commit's parent).
+# Run it from any checkout of the repository; it creates no branches and no files there.
+set -uo pipefail
+
+usage() { echo "usage: $0 [--no-wait] [--merge] <PR> | --local <REF> [--onto <MAIN>]" >&2; exit 2; }
+WAIT=1 MERGE=0 PR='' LOCAL='' ONTO=''
+while [ $# -gt 0 ]; do
+  case $1 in
+    --no-wait) WAIT=0 ;;
+    --merge) MERGE=1 ;;
+    --local) [ $# -ge 2 ] || usage; LOCAL=$2; shift ;;
+    --onto) [ $# -ge 2 ] || usage; ONTO=$2; shift ;;
+    *[!0-9]*|'') usage ;;
+    *) PR=$1 ;;
+  esac
+  shift
+done
+if [ -n "$LOCAL" ]; then [ -z "$PR" ] && [ "$MERGE" = 0 ] || usage; else [ -n "$PR" ] && [ -z "$ONTO" ] || usage; fi
+
+FAILS=()
+fail() { echo "FAIL  $*"; FAILS+=("$*"); }
+warn() { echo "warn  $*"; }
+ok() { echo "ok    $*"; }
+
+TMP=$(mktemp -d) || exit 1
+trap 'rm -rf "$TMP"' EXIT
+
+# --- CI -------------------------------------------------------------------------------------
+if [ -z "$LOCAL" ]; then
+REPO=$(gh repo view --json nameWithOwner -q .nameWithOwner) || exit 1
+echo "== PR #$PR: $(gh pr view "$PR" --json title -q .title)"
+if [ "$WAIT" = 1 ]; then
+  echo "   waiting for the required checks..."
+  gh pr checks "$PR" --required --watch --interval 30 >/dev/null 2>&1
+fi
+echo "== CI"
+gh pr checks "$PR" --json name,bucket > "$TMP/checks.json" 2>/dev/null || echo '[]' > "$TMP/checks.json"
+gh pr checks "$PR" --required --json name > "$TMP/required.json" 2>/dev/null || echo '[]' > "$TMP/required.json"
+if [ "$(jq length "$TMP/required.json")" = 0 ]; then
+  fail "no required checks reported yet"
+fi
+while IFS=$'\t' read -r bucket name; do
+  if jq -e --arg n "$name" 'any(.[]; .name == $n)' "$TMP/required.json" >/dev/null; then
+    case $bucket in
+      pass|skipping) ok "$name: $bucket" ;;
+      *) fail "required check '$name': $bucket" ;;
+    esac
+  else
+    case $bucket in
+      pass|skipping) ok "$name: $bucket (not required)" ;;
+      *) warn "$name: $bucket (not required)" ;;
+    esac
+  fi
+done < <(jq -r '.[] | [.bucket, .name] | @tsv' "$TMP/checks.json")
+
+gh pr view "$PR" --json headRefName,headRefOid,comments,commits > "$TMP/pr.json"
+HEAD_SHA=$(jq -r .headRefOid "$TMP/pr.json")
+BRANCH=$(jq -r .headRefName "$TMP/pr.json")
+git fetch -q origin main "refs/pull/$PR/head" || { echo "git fetch failed" >&2; exit 1; }
+else
+  HEAD_SHA=$(git rev-parse --verify "$LOCAL^{commit}") || exit 1
+  BRANCH=$LOCAL
+fi
+
+# --- The squash, computed locally -------------------------------------------------------------
+MAIN=$(git rev-parse --verify "${ONTO:-origin/main}^{commit}") || exit 1
+# Where the branch first left main: the parent of its oldest first-parent commit. A merge of main
+# into the branch moves the merge base, not this; the revert audit covers main's commits since.
+FORK=$(git rev-list --first-parent "$HEAD_SHA" "^$MAIN" | tail -n 1)
+if [ -n "$FORK" ]; then FORK=$(git rev-parse "$FORK^"); else FORK=$(git merge-base "$MAIN" "$HEAD_SHA"); fi
+echo "== Squash of $BRANCH (${HEAD_SHA:0:9}) onto main (${MAIN:0:9}), forked at ${FORK:0:9}"
+
+git merge-tree --write-tree --name-only --no-messages "$MAIN" "$HEAD_SHA" > "$TMP/mt" 2>&1
+MT_STATUS=$?
+TREE=$(head -n 1 "$TMP/mt")
+CONFLICTS=$(tail -n +2 "$TMP/mt" | sed '/^$/d' | wc -l | tr -d ' ')
+if [ "$MT_STATUS" = 0 ]; then
+  ok "merge-tree: 0 conflicts"
+elif [ "$MT_STATUS" = 1 ]; then
+  fail "merge-tree: $CONFLICTS conflicting file(s): $(tail -n +2 "$TMP/mt" | sed '/^$/d' | tr '\n' ' ')"
+else
+  echo "git merge-tree failed: $(cat "$TMP/mt")" >&2
+  exit 1
+fi
+
+# The squash's file list (renames split into a delete and an add) against GitHub's.
+git diff --no-renames --name-status "$MAIN" "$TREE" > "$TMP/squash"
+cut -f2 "$TMP/squash" | sort -u > "$TMP/squash.names"
+if [ -z "$LOCAL" ]; then
+gh api --paginate "repos/$REPO/pulls/$PR/files" \
+  --jq '.[] | .filename, (.previous_filename // empty)' | sort -u > "$TMP/pr.names"
+SQUASH_N=$(wc -l < "$TMP/squash.names" | tr -d ' ')
+PR_N=$(wc -l < "$TMP/pr.names" | tr -d ' ')
+if [ "$SQUASH_N" = "$PR_N" ] && cmp -s "$TMP/squash.names" "$TMP/pr.names"; then
+  ok "file list: the squash changes $SQUASH_N file(s), as the PR lists"
+else
+  fail "file list: the squash changes $SQUASH_N file(s), the PR lists $PR_N"
+  comm -23 "$TMP/squash.names" "$TMP/pr.names" | sed 's/^/        only in the squash: /'
+  comm -13 "$TMP/squash.names" "$TMP/pr.names" | sed 's/^/        only in the PR list: /'
+fi
+fi
+
+# Files the squash changes that no commit of the branch's own touched: a merge commit's
+# resolution brought them in (the stale-merge shape of #1799; #1904).
+git log --no-merges --no-renames --format= --name-only "$MAIN..$HEAD_SHA" | sed '/^$/d' \
+  | sort -u > "$TMP/own.names"
+OUTSIDE=$(comm -23 "$TMP/squash.names" "$TMP/own.names")
+if [ -z "$OUTSIDE" ]; then
+  ok "scope: every changed file was changed by the branch's own commits"
+else
+  fail "scope: changed only by a merge commit, by no commit of the branch's own:"
+  while read -r f; do echo "        $f"; done <<<"$OUTSIDE"
+fi
+
+# --- Revert audit ------------------------------------------------------------------------------
+# A hunk of main commit C is undone when the squash's file looks like the file before C there
+# (C's hunk applies forward) and no longer like after it (it does not apply in reverse), while
+# main itself still has C's change (it applies in reverse to main's file).
+# C ranges over main's commits since the fork, also those a merge of main brought in.
+applies() { # <dir> <patch> [-R]: does the patch apply to the file in <dir>?
+  (cd "$1" && GIT_CEILING_DIRECTORIES="$TMP" git apply --check "${@:3}" "$2" >/dev/null 2>&1)
+}
+put() { # <dir> <path> <blob>: write the blob as <dir>/<path>
+  mkdir -p "$1/$(dirname "$2")" && git cat-file blob "$3" > "$1/$2"
+}
+split_hunks() { # <patch> <prefix>: one file per hunk, each with the patch's header
+  awk -v pre="$2" '
+    /^@@/ { if (f != "") close(f); n++; f = pre n; printf "%s", hdr > f }
+    n == 0 { hdr = hdr $0 "\n"; next }
+    { print > f }
+  ' "$1"
+}
+
+echo "== Revert audit"
+REVERTS=0
+while IFS=$'\t' read -r status path; do
+  main_changed=$(git rev-list -n 1 "$FORK..$MAIN" -- "$path")
+  if [ "$status" = D ]; then
+    if [ -n "$main_changed" ]; then
+      fail "deletes $path, which main changed since the fork ($(git log -1 --format='%h %s' "$main_changed"))"
+      REVERTS=$((REVERTS + 1))
+    else
+      warn "deletes $path"
+    fi
+    continue
+  fi
+  new=$(git rev-parse "$TREE:$path")
+  # Whole file: the squash's version equals an older version of main's.
+  hit=
+  first=1
+  for c in $(git rev-list -n 200 "$MAIN" -- "$path"); do
+    if [ "$first" = 1 ]; then first=0; [ "$status" = A ] || continue; fi
+    if [ "$(git rev-parse -q --verify "$c:$path" 2>/dev/null)" = "$new" ]; then hit=$c; break; fi
+  done
+  if [ -n "$hit" ]; then
+    fail "reverts $path to main's version at $(git log -1 --format='%h %s' "$hit")"
+    REVERTS=$((REVERTS + 1))
+    continue
+  fi
+  # Hunks: of each main commit since the fork that touched the file.
+  [ "$status" = M ] && [ -n "$main_changed" ] || continue
+  rm -rf "$TMP/new" "$TMP/main" "$TMP"/hunk.*
+  put "$TMP/new" "$path" "$new"
+  put "$TMP/main" "$path" "$(git rev-parse "$MAIN:$path")"
+  for c in $(git rev-list --no-merges "$FORK..$MAIN" -- "$path"); do
+    git diff --no-color --no-ext-diff --no-renames "$c^" "$c" -- "$path" > "$TMP/c.patch"
+    rm -f "$TMP"/hunk.*
+    split_hunks "$TMP/c.patch" "$TMP/hunk."
+    for h in "$TMP"/hunk.*; do
+      [ -e "$h" ] || continue
+      if applies "$TMP/main" "$h" -R && applies "$TMP/new" "$h" && ! applies "$TMP/new" "$h" -R; then
+        fail "reverts the hunk $(grep -m1 '^@@' "$h" | cut -d' ' -f2-3) of $(git log -1 --format='%h %s' "$c") in $path"
+        REVERTS=$((REVERTS + 1))
+      fi
+    done
+  done
+done < "$TMP/squash"
+[ "$REVERTS" = 0 ] && ok "no reverts of main's work"
+
+# --- Review ------------------------------------------------------------------------------------
+if [ -z "$LOCAL" ]; then
+echo "== Review"
+if grep -qE '^(crates/|xtask/src/)' "$TMP/pr.names"; then
+  REVIEW_AT=$(jq -r '[.comments[] | select(.body | split("\n")[0] | test("^[#* ]*Review[* ]*$"))
+    | .createdAt] | max // empty' "$TMP/pr.json")
+  LAST_COMMIT_AT=$(jq -r '[.commits[].committedDate] | max // empty' "$TMP/pr.json")
+  if [ -z "$REVIEW_AT" ]; then
+    fail "a code PR (crates/ or xtask/src/) without a 'Review' comment"
+  elif [[ "$LAST_COMMIT_AT" > "$REVIEW_AT" ]]; then
+    ok "'Review' comment of $REVIEW_AT"
+    warn "commits since the review (last $LAST_COMMIT_AT): check its findings were addressed"
+  else
+    ok "'Review' comment of $REVIEW_AT"
+  fi
+else
+  ok "no code under crates/ or xtask/src/: no review needed"
+fi
+
+# --- GitHub's state ------------------------------------------------------------------------------
+echo "== Mergeable"
+for _ in 1 2 3 4 5 6; do
+  gh pr view "$PR" --json mergeable,mergeStateStatus,isDraft,state,headRefOid > "$TMP/state.json"
+  [ "$(jq -r .mergeable "$TMP/state.json")" != UNKNOWN ] && break
+  sleep 5
+done
+read -r STATE DRAFT MERGEABLE MSS NOW_HEAD < <(jq -r '[.state, .isDraft, .mergeable,
+  .mergeStateStatus, .headRefOid] | @tsv' "$TMP/state.json")
+[ "$STATE" = OPEN ] || fail "the PR is $STATE"
+[ "$DRAFT" = false ] || fail "the PR is a draft"
+[ "$NOW_HEAD" = "$HEAD_SHA" ] || fail "the branch moved during the check (now ${NOW_HEAD:0:9}): run it again"
+case "$MERGEABLE/$MSS" in
+  MERGEABLE/CLEAN|MERGEABLE/UNSTABLE|MERGEABLE/HAS_HOOKS|MERGEABLE/BEHIND) ok "$MERGEABLE/$MSS" ;;
+  *) fail "mergeable state $MERGEABLE/$MSS" ;;
+esac
+fi
+
+# --- Verdict ---------------------------------------------------------------------------------------
+echo
+if [ "${#FAILS[@]}" != 0 ]; then
+  echo "NOT READY: ${PR:+#$PR}${LOCAL}, ${#FAILS[@]} failure(s):"
+  printf '  - %s\n' "${FAILS[@]}"
+  exit 1
+fi
+echo "READY: ${PR:+#$PR}${LOCAL}"
+if [ "$MERGE" = 1 ]; then
+  gh pr merge "$PR" --squash --match-head-commit "$HEAD_SHA" || exit 1
+  if [ "$(git rev-parse --abbrev-ref HEAD)" = main ]; then git pull -q --ff-only; else git fetch -q origin; fi
+  echo "merged #$PR; main is now $(git rev-parse --short origin/main). Check main's CI next."
+fi
