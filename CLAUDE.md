@@ -54,6 +54,7 @@ screen, a scenario, a dump layer, or an action. For example:
 
 ```
 crates/ascmearc-lang   plain Rust below core: the message model, templates, renderer, morphology (docs/dev/localization.md)
+crates/ascmearc-synth  plain Rust, only `libm`: the synthesiser, a sound as numbers in and samples out, the same bits everywhere (docs/design/audio.md; used by nothing yet)
 crates/ascmearc-core   plain Rust, no engine, deterministic simulation; takes its content as input
 crates/ascmearc-assets the content under assets/ embedded for the binaries (#1587)
 crates/ascmearc-cli    headless dev tool on top of core (no engine, no window)

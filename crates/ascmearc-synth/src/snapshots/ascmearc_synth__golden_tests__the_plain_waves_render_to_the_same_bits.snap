@@ -1,0 +1,38 @@
+---
+source: crates/ascmearc-synth/src/golden_tests.rs
+expression: report
+---
+sine: 399d10e38f795c97
+  5137 samples (0.1070 s), peak 0.9438, rms 0.1919, dc -0.00048, 89 crossings, centroid 440 Hz
+triangle: e90119775c4bed45
+  5137 samples (0.1070 s), peak 1.1013, rms 0.1902, dc +0.00100, 44 crossings, centroid 229 Hz
+saw: a0e7e38e142e635b
+  5137 samples (0.1070 s), peak 1.0811, rms 0.1878, dc -0.00032, 89 crossings, centroid 1078 Hz
+beep: 2b503cf73143dfa0
+  5137 samples (0.1070 s), peak 0.7071, rms 0.6033, dc -0.00012, 179 crossings, centroid 1456 Hz
+pulse_thin: cddb80b95adb010b
+  5137 samples (0.1070 s), peak 1.1925, rms 0.1086, dc -0.00001, 538 crossings, centroid 6220 Hz
+pulse_creak: fd7acb3425632b2f
+  5520 samples (0.1150 s), peak 0.9895, rms 0.2015, dc -0.00040, 45 crossings, centroid 552 Hz
+slide_repeat: f1322c2b05385182
+  10369 samples (0.2160 s), peak 0.7071, rms 0.3701, dc +0.00142, 444 crossings, centroid 1710 Hz
+jump: 6c78695773c48326
+  7489 samples (0.1560 s), peak 1.0607, rms 0.3618, dc +0.00009, 368 crossings, centroid 2075 Hz
+vibrato_tremolo: 12d6d0174aa556b3
+  12336 samples (0.2570 s), peak 0.9635, rms 0.1263, dc +0.00000, 1989 crossings, centroid 3298 Hz
+white: bf2df5330158b902
+  5137 samples (0.1070 s), peak 1.1583, rms 0.1914, dc +0.00479, 2445 crossings, centroid 9395 Hz
+pink: d20b1ac9d0771a92
+  5137 samples (0.1070 s), peak 1.2076, rms 0.1744, dc +0.02361, 1169 crossings, centroid 2789 Hz
+brown: 881c7cff8ec1a5c5
+  5137 samples (0.1070 s), peak 0.7547, rms 0.1827, dc +0.05944, 99 crossings, centroid 58 Hz
+white_clocked: d5439bbe82c65a0c
+  5137 samples (0.1070 s), peak 1.0257, rms 0.1856, dc +0.01173, 94 crossings, centroid 829 Hz
+pink_clocked: 6ee6392f0829c070
+  5137 samples (0.1070 s), peak 0.9332, rms 0.1678, dc +0.01949, 37 crossings, centroid 379 Hz
+lfsr: 5a1a1f30be316cc4
+  5137 samples (0.1070 s), peak 0.7071, rms 0.1893, dc -0.01532, 143 crossings, centroid 1068 Hz
+lfsr_short: d5556de8011aeffe
+  5137 samples (0.1070 s), peak 0.7071, rms 0.1913, dc -0.05452, 23 crossings, centroid 418 Hz
+layers: 90d514de9d0b57aa
+  18480 samples (0.3850 s), peak 1.7760, rms 0.3070, dc -0.00658, 276 crossings, centroid 1940 Hz

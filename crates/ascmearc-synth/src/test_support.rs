@@ -1,0 +1,170 @@
+//! What the tests share: short ways to write a sound, and the measures they read.
+
+use std::f64::consts::TAU;
+
+use crate::sound::{Curve, Layer, Move, Sound, Wave};
+
+/// A sound of these layers.
+pub(crate) fn sound(layers: impl IntoIterator<Item = Layer>) -> Sound {
+    Sound {
+        layers: layers.into_iter().collect(),
+    }
+}
+
+/// A layer that is at full for `hold` seconds between two short straight ramps: a wave to be
+/// measured.
+pub(crate) fn steady(wave: Wave, freq: Option<f64>, hold: f64) -> Layer {
+    Layer {
+        freq: freq.map(Move::fixed),
+        attack: 0.001,
+        hold,
+        decay: 0.002,
+        curve: Curve::Linear,
+        ..Layer::new(wave)
+    }
+}
+
+/// The samples of a [`steady`] layer's hold at `rate`: the part at full.
+pub(crate) fn held(samples: &[f32], rate: u32, hold: f64) -> &[f32] {
+    let from = (0.001 * f64::from(rate)) as usize + 1;
+    let to = ((0.001 + hold) * f64::from(rate)) as usize;
+    &samples[from..to]
+}
+
+pub(crate) fn rms(samples: &[f32]) -> f64 {
+    let squares: f64 = samples
+        .iter()
+        .map(|&sample| f64::from(sample) * f64::from(sample))
+        .sum();
+    (squares / samples.len() as f64).sqrt()
+}
+
+pub(crate) fn decibels(power_ratio: f64) -> f64 {
+    10.0 * power_ratio.log10()
+}
+
+/// The power of `samples` at `freq` Hz, as the amplitude squared of a sine there (Goertzel's
+/// single-bin transform, under a Hann window so a strong neighbour does not leak in).
+pub(crate) fn power_at(samples: &[f64], rate: f64, freq: f64) -> f64 {
+    let count = samples.len() as f64;
+    let (mut re, mut im) = (0.0, 0.0);
+    for (index, sample) in samples.iter().enumerate() {
+        let window = 0.5 - 0.5 * (TAU * index as f64 / count).cos();
+        let angle = TAU * freq * index as f64 / rate;
+        re += window * sample * angle.cos();
+        im -= window * sample * angle.sin();
+    }
+    // The window's mean is one half; a sine of amplitude A gives a bin of A / 2 times that.
+    let amplitude = (re * re + im * im).sqrt() * 4.0 / count;
+    amplitude * amplitude
+}
+
+/// The plain waves the golden hashes and the rate tests hold: each part of the oscillator and
+/// the envelope on its own, then a few together. The numbers are the first sound set's
+/// (docs/design/audio.md §9), less what the renderer does not have yet.
+pub(crate) fn patches() -> Vec<(&'static str, Sound)> {
+    use crate::sound::{Jump, Tremolo, Vibrato};
+    let tone = |wave, freq| Layer {
+        freq: Some(Move::fixed(freq)),
+        ..Layer::new(wave)
+    };
+    let beep = Layer {
+        pit: true,
+        hold: 0.07,
+        decay: 0.03,
+        curve: Curve::Linear,
+        ..tone(Wave::Pulse, 880.0)
+    };
+    let thin = Layer {
+        duty: Some(Move::fixed(0.12)),
+        ..tone(Wave::Pulse, 2637.0)
+    };
+    let creak = Layer {
+        freq: Some(Move::new(180.0, 240.0)),
+        duty: Some(Move::new(0.2, 0.4)),
+        vibrato: Some(Vibrato {
+            depth: 0.6,
+            rate: 18.0,
+            after: 0.0,
+        }),
+        attack: 0.02,
+        decay: 0.09,
+        ..Layer::new(Wave::Pulse)
+    };
+    let arc = Layer {
+        freq: Some(Move::new(2400.0, 300.0)),
+        pit: true,
+        repeat: Some(25.0),
+        attack: 0.001,
+        hold: 0.05,
+        decay: 0.16,
+        ..Layer::new(Wave::Pulse)
+    };
+    let pickup = Layer {
+        duty: Some(Move::fixed(0.25)),
+        pit: true,
+        jumps: vec![Jump {
+            at: 0.045,
+            semitones: 5.0,
+        }],
+        attack: 0.001,
+        hold: 0.05,
+        ..tone(Wave::Pulse, 988.0)
+    };
+    let glass = Layer {
+        freq: Some(Move::new(3200.0, 4800.0)),
+        vibrato: Some(Vibrato {
+            depth: 0.3,
+            rate: 9.0,
+            after: 0.05,
+        }),
+        tremolo: Some(Tremolo {
+            depth: 0.8,
+            rate: 31.0,
+        }),
+        decay: 0.25,
+        ..Layer::new(Wave::Sine)
+    };
+    let crackle = Layer {
+        freq: Some(Move::new(6000.0, 1500.0)),
+        at: 0.02,
+        decay: 0.22,
+        tremolo: Some(Tremolo {
+            depth: 0.8,
+            rate: 31.0,
+        }),
+        level: -9.0,
+        ..Layer::new(Wave::LfsrShort)
+    };
+    let crack = Layer {
+        attack: 0.0005,
+        decay: 0.06,
+        ..Layer::new(Wave::White)
+    };
+    let rumble = Layer {
+        freq: Some(Move::new(62.0, 41.0)),
+        attack: 0.08,
+        decay: 0.3,
+        level: -8.0,
+        ..Layer::new(Wave::Triangle)
+    };
+    vec![
+        ("sine", sound([tone(Wave::Sine, 440.0)])),
+        ("triangle", sound([tone(Wave::Triangle, 220.0)])),
+        ("saw", sound([tone(Wave::Saw, 440.0)])),
+        ("beep", sound([beep])),
+        ("pulse_thin", sound([thin])),
+        ("pulse_creak", sound([creak])),
+        ("slide_repeat", sound([arc.clone()])),
+        ("jump", sound([pickup])),
+        ("vibrato_tremolo", sound([glass])),
+        ("white", sound([Layer::new(Wave::White)])),
+        ("pink", sound([Layer::new(Wave::Pink)])),
+        ("brown", sound([Layer::new(Wave::Brown)])),
+        ("white_clocked", sound([tone(Wave::White, 2000.0)])),
+        ("pink_clocked", sound([tone(Wave::Pink, 900.0)])),
+        ("lfsr", sound([tone(Wave::Lfsr, 3000.0)])),
+        ("lfsr_short", sound([tone(Wave::LfsrShort, 700.0)])),
+        ("layers", sound([crack, arc, crackle, rumble])),
+    ]
+}
