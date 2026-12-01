@@ -6,6 +6,7 @@
 //! Every length is written in seconds and turned into whole samples for the device's rate; a
 //! comb's feedback is then worked out from the delay it really got, so the room's decay time
 //! is the same at every rate. The delay lines are made once, with the voice, and never grow.
+//! Every state, a line's samples included, is flushed as the filters' are (§4.4).
 //!
 //! The room's delays below are the room's structure, as the band's top's sections and the DC
 //! blocker's corner are theirs: what a sound may change of it (`size`, `decay`, `damp`,
@@ -13,6 +14,7 @@
 
 use std::f64::consts::PI;
 
+use crate::filter::flush;
 use crate::sound::{Echo, Reverb};
 
 /// A one-pole low-pass's share for a corner at `hz`.
@@ -49,13 +51,13 @@ impl Comb {
     /// What comes out of the line now, damped; [`Comb::write`] must follow.
     fn read(&mut self) -> f64 {
         let delayed = self.line[self.at];
-        self.low += self.share * (delayed - self.low);
+        self.low = flush(self.low + self.share * (delayed - self.low));
         self.low
     }
 
     /// Puts `x` into the line as it is (the caller adds the feedback) and steps on.
     fn write(&mut self, x: f64) {
-        self.line[self.at] = x;
+        self.line[self.at] = flush(x);
         self.at += 1;
         if self.at == self.line.len() {
             self.at = 0;
@@ -84,7 +86,7 @@ const ALLPASS_GAIN: f64 = 0.5;
 impl AllPass {
     fn tick(&mut self, x: f64) -> f64 {
         let delayed = self.line[self.at];
-        let into = x + ALLPASS_GAIN * delayed;
+        let into = flush(x + ALLPASS_GAIN * delayed);
         self.line[self.at] = into;
         self.at += 1;
         if self.at == self.line.len() {
@@ -335,8 +337,17 @@ impl LowFeed {
     pub(crate) fn tick(&mut self, mut x: f64) -> f64 {
         for state in &mut self.state {
             let y = self.b * x + state[0];
-            state[0] = 2.0 * self.b * x - self.a1 * y + state[1];
-            state[1] = self.b * x - self.a2 * y;
+            let next = [
+                2.0 * self.b * x - self.a1 * y + state[1],
+                self.b * x - self.a2 * y,
+            ];
+            // A section's two states are flushed together: near DC they nearly cancel, and
+            // zeroing one alone kicks the section's large gain there into a limit cycle.
+            *state = if next.iter().all(|value| flush(*value) == 0.0) {
+                [0.0; 2]
+            } else {
+                next
+            };
             x = y;
         }
         self.gain * x

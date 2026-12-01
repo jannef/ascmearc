@@ -435,13 +435,19 @@ proptest! {
         let whole = planes(&sound, rate, slot, &[usize::MAX]);
         let count = whole[0].len();
 
-        // Finite and bounded: no stage can blow up. (A layer is at most a few times full
-        // scale after its filters at full resonance; a drive never passes ±1. An echo and a
-        // room make more of it: their bound is the space's.)
+        // Finite, bounded, and no subnormal (§4.4): no stage can blow up or ring down through
+        // the slow numbers. (A layer is at most a few times full scale after its filters at
+        // full resonance; a drive never passes ±1. An echo and a room make more of it: their
+        // bound is the space's.)
         let bound = LAYER_PEAK * sound.layers.len() as f32 * space_bound(&sound) as f32;
         for plane in &whole {
             for (index, &sample) in plane.iter().enumerate() {
-                prop_assert!(sample.is_finite() && sample.abs() < bound, "{} at {}", sample, index);
+                prop_assert!(
+                    sample.is_finite() && sample.abs() < bound && !sample.is_subnormal(),
+                    "{} at {}",
+                    sample,
+                    index
+                );
             }
             prop_assert_eq!(plane[0], 0.0);
             prop_assert_eq!(plane[count - 1], 0.0);

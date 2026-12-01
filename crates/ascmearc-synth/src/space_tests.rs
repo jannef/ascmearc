@@ -299,6 +299,46 @@ fn the_feed_falls_twenty_four_decibels_an_octave_above_its_crossover() {
     assert!((b / a - libm::pow(10.0, -6.0 / 20.0)).abs() < 1.0e-12);
 }
 
+/// §4.4's ring-down for the space and the feed: an echo and a room (mono, and spread and wide)
+/// and the feed's low-pass, struck and then fed silence, are exactly zero within two seconds
+/// at the slowest common rate and the fastest, and nothing on their way out is subnormal.
+#[test]
+fn a_ringing_space_and_feed_settle_to_zero_at_every_rate() {
+    let echo = Echo {
+        delay: 0.01,
+        feedback: 0.5,
+        mix: 1.0,
+        lowpass: 20000.0,
+        spread: 0.6,
+    };
+    let reverb = Reverb {
+        size: 0.5,
+        decay: 0.1,
+        damp: 20000.0,
+        mix: 2.0,
+        width: 1.0,
+    };
+    for rate in [48000.0, 768_000.0] {
+        let count = (2.0 * rate) as usize;
+        let settled = |name: &str, out: &mut dyn FnMut(f64) -> f64| {
+            let mut last = out(1.0);
+            for _ in 1..count {
+                last = out(0.0);
+                assert!(!last.is_subnormal(), "{name}: {last} at {rate} Hz");
+            }
+            assert_eq!(last, 0.0, "{name} at {rate} Hz");
+        };
+        let mut one = Space::new(Some(&echo), Some(&reverb), rate, false).expect("a space");
+        settled("mono", &mut |x| one.tick(x));
+        let mut two = Space::new(Some(&echo), Some(&reverb), rate, true).expect("a space");
+        settled("left", &mut |x| two.tick_stereo(x, x).0);
+        let mut two = Space::new(Some(&echo), Some(&reverb), rate, true).expect("a space");
+        settled("right", &mut |x| two.tick_stereo(x, x).1);
+        let mut feed = LowFeed::new(250.0, 0.0, rate);
+        settled("feed", &mut |x| feed.tick(x));
+    }
+}
+
 /// Each layer's pan is constant power: the two ears' energies add up to the centred layer's
 /// in both ears, and the sign says the side.
 #[test]

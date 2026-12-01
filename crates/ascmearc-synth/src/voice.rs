@@ -48,7 +48,7 @@ use std::f64::consts::PI;
 
 use crate::check::{self, Error};
 use crate::control::{Duty, Envelope, Pitch, Sweep};
-use crate::filter::{BandTop, DcBlocker, Filter};
+use crate::filter::{self, BandTop, DcBlocker, Filter};
 use crate::loudness::{self, Loudness};
 use crate::noise::{Held, Noise, Rng, TURN};
 use crate::osc;
@@ -405,6 +405,11 @@ impl Voice {
     ///
     /// The blocks' sizes do not matter: any cut of the rendering into blocks gives the same
     /// samples.
+    ///
+    /// # Panics
+    ///
+    /// If the voice has two channels (a stereo sound): render it with
+    /// [`Voice::render_planes`].
     pub fn render(&mut self, out: &mut [f32]) {
         self.render_planes(out, None, None);
     }
@@ -454,7 +459,7 @@ impl Voice {
                         r = top.tick(r);
                     }
                     let (l, r) = (self.dc.tick(l), ear.dc.tick(r));
-                    right[offset] = (r * fade) as f32;
+                    right[offset] = filter::flush(r * fade) as f32;
                     (l, Some(r))
                 }
                 _ => {
@@ -468,13 +473,14 @@ impl Voice {
                     (self.dc.tick(sum), None)
                 }
             };
-            left[offset] = (l * fade) as f32;
+            // A sample under 10⁻²⁰ is written as zero (§4.4), so no plane holds a subnormal.
+            left[offset] = filter::flush(l * fade) as f32;
             if let Some(low_pass) = &mut self.feed {
                 // The feed is taken from the ears' mean before the fade, and faded with them.
                 let mid = r.map_or(l, |r| 0.5 * (l + r));
                 let low = low_pass.tick(mid);
                 if let Some(feed) = &mut feed {
-                    feed[offset] = (low * fade) as f32;
+                    feed[offset] = filter::flush(low * fade) as f32;
                 }
             }
         }
