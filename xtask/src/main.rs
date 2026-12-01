@@ -5,6 +5,9 @@
 //! - `smoke`: run the game with `--capture` and check that something was rendered.
 //! - `clip [--scenario NAME | --replay FILE] [--actions TEXT] [--from S] [--to S] ...`: record a
 //!   short animated GIF of the game for visual review (`clip.rs`).
+//! - `pr-assets push <BRANCH | PR> FILE... [--table BEFORE AFTER]...`, `pr-assets prune
+//!   [--merged] [--no-pr] [--yes]`: put pictures for a PR on its `pr-assets/` branch and print
+//!   their markdown; delete the branches of merged and closed PRs (`pr_assets.rs`).
 //! - `web`: build the WebGPU site into `target/web` (needs `wasm-bindgen-cli`, see
 //!   CLAUDE.md).
 //! - `web-smoke [--lang CODE] [CHROME]`: load `target/web`
@@ -44,6 +47,7 @@ mod golden;
 mod hygiene;
 mod lang;
 mod licenses;
+mod pr_assets;
 mod vast;
 mod wasm_check;
 mod wiki;
@@ -57,6 +61,7 @@ fn main() -> ExitCode {
     let result = match args.first().map(String::as_str) {
         Some("docs-check") => docs_check::run(),
         Some("clip") => clip::run(&args[1..]),
+        Some("pr-assets") => pr_assets::run(&args[1..]),
         Some("smoke") => smoke(),
         Some("web") => web(),
         Some("web-smoke") => web_smoke(&args[1..]),
@@ -72,7 +77,7 @@ fn main() -> ExitCode {
         Some("bench-frames") => bench::frames(args.get(1).map_or("2560x1440", String::as_str)),
         _ => {
             eprintln!(
-                "usage: cargo xtask <docs-check | smoke | clip [FLAGS] | web | web-smoke [--lang CODE] [CHROME] | engine-web | engine-web-smoke [CHROME] | gen-vast [--check] | licenses [--check] | golden [--update | --local] | hygiene | lang [--check] [--strict CODE] [--stamp CODE [--restamp]] [--forms fi [WORD...]] [--suggest fi <KOTUS_XML> [WORD...]] | wiki [--build | --check-links] | bench-turns [ROW...] | bench-frames [WxH]>"
+                "usage: cargo xtask <docs-check | smoke | clip [FLAGS] | pr-assets <push BRANCH|PR FILE... | prune> | web | web-smoke [--lang CODE] [CHROME] | engine-web | engine-web-smoke [CHROME] | gen-vast [--check] | licenses [--check] | golden [--update | --local] | hygiene | lang [--check] [--strict CODE] [--stamp CODE [--restamp]] [--forms fi [WORD...]] [--suggest fi <KOTUS_XML> [WORD...]] | wiki [--build | --check-links] | bench-turns [ROW...] | bench-frames [WxH]>"
             );
             return ExitCode::from(2);
         }

@@ -23,7 +23,8 @@ Rust is pinned in `rust-toolchain.toml`; cargo is in `~/.cargo/bin` (in a fresh 
 | WASM check | `cargo check -p ascmearc -p ascmearc-core --target wasm32-unknown-unknown` |
 | Dependency audit | `cargo deny --all-features check` |
 | Screenshot smoke test | `cargo xtask smoke` |
-| Short GIF for a PR | `cargo xtask clip --scenario arena --actions "effect:fireball@30,14" -o target/x.gif` (posting it: `docs/dev/golden.md`) |
+| Short GIF for a PR | `cargo xtask clip --scenario arena --actions "effect:fireball@30,14" -o target/x.gif` (`--strip N`: a PNG of N frames too; `--keep-frames DIR`) |
+| Pictures on a PR | `cargo xtask pr-assets push <BRANCH or PR> FILE... [--table BEFORE AFTER]` prints the markdown; `prune` (`--yes`) deletes merged PRs' branches (`docs/dev/golden.md`) |
 | Web build | `cargo xtask web` (without the test world; "Releases, web build, logs") |
 | Release configuration | `cargo build -p ascmearc -p ascmearc-cli` (the plain build: the test world, the `showcase` feature, is opt-in) |
 | Regenerate the vast level | `cargo xtask gen-vast` (deterministic, never hand-edit; `--check` after touching `xtask/src/vast.rs`) |

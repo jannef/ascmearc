@@ -70,7 +70,9 @@ CI compares every entry in `tests/golden/manifest/*.toml` with `tests/golden/<na
    captures at `--scale 1`, and **look at the PNGs**.
 3. Commit (messages end with the `Co-Authored-By:` line for the model you run on), push, and open
    the PR with `gh pr create`: `Closes #N` per issue, what you verified and how, the golden entries
-   your change alters, ending with "🤖 Generated with [Claude Code](https://claude.com/claude-code)".
+   your change alters, and, when the change is visible, its captures or clip posted with
+   `cargo xtask pr-assets push` (never by hand; docs/dev/golden.md "Clips and captures on a PR"),
+   ending with "🤖 Generated with [Claude Code](https://claude.com/claude-code)".
 4. **Stop when the PR is open**: never wait for CI (`gh pr checks --watch` is out), never fix CI
    in this session, and never merge the PR; a fresh finisher handles CI and the merge. Don't merge
    main into the branch again unless the integrator asks.
