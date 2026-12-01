@@ -108,7 +108,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             pkg-config libwayland-dev libxkbcommon-dev \
-            mesa-vulkan-drivers libvulkan1 xvfb xdotool
+            mesa-vulkan-drivers libvulkan1 xvfb xdotool libxkbcommon-x11-0
       - name: Install pinned toolchain
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2

@@ -85,7 +85,8 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   wgpu surface), which the captures (offscreen) and the web smoke test never reach. It starts
   an Xvfb of its own (`-displayfd`, a free display) and gives only that to the game, so it never
   opens a window on a desktop, and refuses on other systems; it needs `Xvfb`, `xdotool`, and
-  `python3`. The game (debug, the test world) runs `--portable` in
+  `python3`, and the game on X11 needs `libxkbcommon-x11` (winit loads it at run time; on
+  Ubuntu, `libxkbcommon-x11-0`). The game (debug, the test world) runs `--portable` in
   `target/xtask/window-smoke/data` with `--scenario showcase --new` in an 800×450 window;
   `xdotool` types Enter (closing the story) and `s` three times as X key presses, resizes the
   window to 640×400, types `s` again, and `xtask/window-close.py` (libX11 through ctypes) sends

@@ -46,7 +46,7 @@ pub fn run() -> Result<(), String> {
             .is_ok_and(|s| s.success());
         if !found {
             return Err(format!(
-                "window-smoke needs {tool} (apt install xvfb xdotool python3)"
+                "window-smoke needs {tool} (apt install xvfb xdotool python3 libxkbcommon-x11-0)"
             ));
         }
     }
