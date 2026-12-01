@@ -1,5 +1,8 @@
 # The app icon: Fyrbeorg as a glyph mosaic
 
+**Built; this file is history.** The owner picked D, "the ember"; the icon as it is now, its
+generator, its numbers, and where each platform gets it are in `docs/dev/icon.md`.
+
 Design note for the owner to pick from (#2294, step 1). Nothing is wired into the game: the
 pictures in the PR were made by a throwaway generator that is not in the tree. Step 2 (§6)
 builds the real one after the pick.

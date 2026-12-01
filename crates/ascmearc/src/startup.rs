@@ -27,8 +27,8 @@ fn failed(err: impl std::fmt::Display) -> Failed {
     Failed
 }
 
-/// `--paths`, `--move-data`, `--export-keys`, and `--import-keys`: print and exit, with no
-/// window and no log file. `None` if the command line asks for none of them.
+/// `--paths`, `--move-data`, `--export-keys`, `--import-keys`, `--install-desktop-entry`, and
+/// `--uninstall-desktop-entry`: print and exit, with no window and no log file. `None` if the command line asks for none of them.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn file_command(args: &Args) -> Option<Result<(), Failed>> {
     use crate::move_data;
@@ -37,7 +37,14 @@ pub fn file_command(args: &Args) -> Option<Result<(), Failed>> {
         logging::print_early_warnings();
         return Some(Ok(()));
     }
-    let result = if args.export_keys.is_some() || args.import_keys.is_some() {
+    let result = if args.install_desktop_entry || args.uninstall_desktop_entry {
+        // Said in the language the settings (or `--lang`) name.
+        paths::init(args, false);
+        ui::text::use_language(&settings::load_for(args).1.language);
+        let result = crate::desktop_entry::command(args)?;
+        logging::print_early_warnings();
+        result
+    } else if args.export_keys.is_some() || args.import_keys.is_some() {
         paths::init(args, false);
         let result = settings::keymap::command(args);
         logging::print_early_warnings();

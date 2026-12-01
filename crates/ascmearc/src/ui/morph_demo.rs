@@ -1,7 +1,7 @@
 //! `--morph AB` (dev): one glyph morphing into another beside the player, over and over, so the
 //! morph mode of the free glyphs (`render/free_glyph.rs`, [`Morph`]) can be looked at and
-//! recorded (`cargo xtask clip ... -- --morph "r%"`). No effect of the game uses the mode yet
-//! (#2280); this is its only caller.
+//! recorded (`cargo xtask clip ... -- --morph "r%"`). A seen death uses the
+//! mode too (`ui/dying.rs`).
 //!
 //! One round is [`PERIOD`] seconds of visual time: the first glyph rests, then over [`MORPH`]
 //! seconds it flies along a short arc to the right while it becomes the second, which rests

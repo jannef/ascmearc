@@ -28,6 +28,9 @@ ascmearc-core.workspace = true
 ascmearc-engine = { workspace = true, features = ["host"] }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# The app icon, drawn at startup for the window and the Dock, and for
+# `--install-desktop-entry` (docs/dev/icon.md).
+ascmearc-icon.workspace = true
 directories.workspace = true
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
@@ -39,6 +42,12 @@ web-sys = { version = "0.3", default-features = false, features = [
   "Blob", "BlobPropertyBag", "Element", "File", "FileList", "HtmlAnchorElement", "HtmlElement",
   "HtmlInputElement", "Url",
 ] }
+
+# The `.exe`'s icon resource (`build.rs`), on a Windows host alone: a target table of build
+# dependencies is matched against the host, as the build script's own `cfg(windows)` is.
+[target.'cfg(windows)'.build-dependencies]
+ascmearc-icon.workspace = true
+winresource = { version = "0.1.20", default-features = false }
 
 [dev-dependencies]
 flate2.workspace = true

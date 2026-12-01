@@ -133,6 +133,16 @@ pub struct Args {
     #[arg(long, requires = "move_data")]
     pub dry_run: bool,
 
+    /// Linux: write a desktop entry for this game and its icon (every size, in the `hicolor`
+    /// theme) into `$XDG_DATA_HOME` (default `~/.local/share`), so the desktop's launcher and
+    /// its dock show the game with its icon, then exit. Elsewhere it does nothing.
+    #[arg(long, conflicts_with = "uninstall_desktop_entry")]
+    pub install_desktop_entry: bool,
+
+    /// Linux: remove what `--install-desktop-entry` wrote, then exit.
+    #[arg(long)]
+    pub uninstall_desktop_entry: bool,
+
     /// Put every key back to its default and save that, then start as usual: the way back from
     /// keys that cannot be used.
     #[arg(long)]

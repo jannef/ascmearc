@@ -29,7 +29,10 @@
 //! [`SpellLights::dim`], and so is the readability floor (here for free glyphs,
 //! [`VisualLight::keep`]; in the shader for the map, which also dims the cells it draws unlit,
 //! through the map's `dim` parameter). The effect's own light is left out of the dimming, so it
-//! dominates the view.
+//! dominates the view. So is a spell's flash (a snapshot source that [`SeenLight::is_flash`]),
+//! drawn by its visual fade ([`SpellLights::flash`]): only ever on the cells the snapshot lit.
+//!
+//! [`SeenLight::is_flash`]: ascmearc_core::perception::SeenLight::is_flash
 //!
 //! Creature shadows ([`super::shadows`], visual only as well) take part of each source's
 //! contribution away behind the creatures it lights. The shaded light is left out of what is
@@ -177,6 +180,12 @@ pub struct SpellLights {
     /// The cells the playing effects were seen on, sorted: open, so their light shines through
     /// them even where the player saw them only by that light (unknown, dark cells).
     pub open: Vec<Pos>,
+    /// The share of each flash preset's light drawn this frame (its visual fade), by preset,
+    /// sorted: the light of the snapshot's flash sources ([`SeenLight::is_flash`]); a preset not
+    /// listed is drawn in full.
+    ///
+    /// [`SeenLight::is_flash`]: ascmearc_core::perception::SeenLight::is_flash
+    pub flash: Vec<(LightId, f32)>,
 }
 
 /// The gamma darkening works in: `dim` is how much darker things look on screen (sRGB-like), so
@@ -184,6 +193,19 @@ pub struct SpellLights {
 const DIM_GAMMA: f32 = 2.2;
 
 impl SpellLights {
+    /// Whether no effect plays: no light, darkening, or open cell (flash shares may stay, still,
+    /// until the player acts).
+    fn is_idle(&self) -> bool {
+        self.lights.is_empty() && self.dim == 0.0 && self.open.is_empty()
+    }
+
+    /// The share of flash preset `preset`'s light drawn this frame (1 when it does not fade).
+    pub fn flash_share(&self, preset: Option<LightId>) -> f32 {
+        preset
+            .and_then(|p| self.flash.binary_search_by_key(&p, |f| f.0).ok())
+            .map_or(1.0, |i| self.flash[i].1)
+    }
+
     /// The share of every other light (linear) kept: `(1 − dim)^2.2`, `dim` at most
     /// [`MAX_DARKEN`].
     pub fn keep(&self) -> f32 {
@@ -210,13 +232,15 @@ pub struct VisualLight {
     last: Option<Inputs>,
 }
 
-/// A composite's grid, visual time, and whether a flickering source lit the grid.
-#[derive(Clone, Copy, Debug, PartialEq)]
+/// A composite's grid, visual time, whether a flickering source lit the grid, and the flashes'
+/// shares.
+#[derive(Clone, Debug, PartialEq)]
 struct Inputs {
     origin: IVec2,
     size: UVec2,
     time: Option<f32>,
     unsteady: bool,
+    flash: Vec<(LightId, f32)>,
 }
 
 impl Default for VisualLight {
@@ -292,6 +316,8 @@ impl VisualLight {
                 gains[i] = Vec2::splat(base.element_sum());
             }
         }
+        // Spell effects' light (and their flashes): never dimmed by their darkening.
+        let mut bright = vec![Vec3::ZERO; n];
         let mut unsteady = false;
         for source in view.light_sources() {
             if let (Some(pos), Some(preset)) = (source.pos(), source.preset())
@@ -307,6 +333,21 @@ impl VisualLight {
                 _ => Modulation::STEADY,
             };
             let shadows = shadows.of(source.key);
+            if source.is_flash() {
+                // A spell's flash is the spell's light: drawn by its visual fade, and measured so
+                // by darkvision, so a faded flash looks as the cell did before it.
+                let share = spells.flash_share(source.preset());
+                for &(p, light) in &source.contributions {
+                    if let Some(i) = index(p)
+                        && flags[i] & LIT != 0
+                    {
+                        let light = light_vec(light) * share;
+                        sums[i] += light;
+                        bright[i] += (light.truncate() + UV_TINT * light.w) * shadows.keep(p);
+                    }
+                }
+                continue;
+            }
             for &(p, light) in &source.contributions {
                 if let Some(i) = index(p)
                     && flags[i] & LIT != 0
@@ -346,7 +387,6 @@ impl VisualLight {
         // Spell effects' light: steady, and never dimmed by their darkening. It is far brighter
         // than any lamp, so it falls off more softly (the square of the gameplay falloff), or its
         // reach would show as an edge.
-        let mut bright = vec![Vec3::ZERO; n];
         for light in &spells.lights {
             for (p, share) in transient_cells(view, light.at, light.radius, &spells.open) {
                 if let Some(i) = index(p)
@@ -413,22 +453,31 @@ impl VisualLight {
                 last: None,
             };
         }
-        let idle = *transients == Transients::default() && *spells == SpellLights::default();
-        self.last = idle.then_some(Inputs {
+        let idle = *transients == Transients::default() && spells.is_idle();
+        self.last = idle.then(|| Inputs {
             origin,
             size,
             time,
             unsteady,
+            flash: spells.flash.clone(),
         });
     }
 
-    /// Whether compositing at `origin`, `size`, and `time` would repeat the last composite, given
-    /// `Game` and `Shadows` unchanged and no transient or spell light live: it had none either,
-    /// read the same grid and flicker switch, and no flickering source lit it or `time` is the same.
-    fn would_repeat(&self, origin: IVec2, size: UVec2, time: Option<f32>) -> bool {
-        self.last.is_some_and(|last| {
+    /// Whether compositing at `origin`, `size`, and `time` with `flash` shares would repeat the
+    /// last composite, given `Game` and `Shadows` unchanged and no transient or spell light live:
+    /// it had none either, read the same grid, flicker switch, and flash shares, and no
+    /// flickering source lit it or `time` is the same.
+    fn would_repeat(
+        &self,
+        origin: IVec2,
+        size: UVec2,
+        time: Option<f32>,
+        flash: &[(LightId, f32)],
+    ) -> bool {
+        self.last.as_ref().is_some_and(|last| {
             (last.origin, last.size, last.time.is_some()) == (origin, size, time.is_some())
                 && (!last.unsteady || last.time == time)
+                && last.flash == flash
         })
     }
 
@@ -631,8 +680,12 @@ pub fn update(
     let size = UVec2::new(grid.console.cols(), grid.console.rows()) + 2 * MARGIN as u32;
     let time = effects.flicker.then_some(visual.seconds);
     let origin = grid.level_origin - MARGIN;
-    let idle = *transients == Transients::default() && *spells == SpellLights::default();
-    if idle && !run_changed && !shadows_changed && light.would_repeat(origin, size, time) {
+    let idle = *transients == Transients::default() && spells.is_idle();
+    if idle
+        && !run_changed
+        && !shadows_changed
+        && light.would_repeat(origin, size, time, &spells.flash)
+    {
         return;
     }
     let extra = (transients, spells);
@@ -920,27 +973,30 @@ mod tests {
         let shadows = Shadows::compute(&view);
         let mut light = whole_level(&world, Some(1.0));
         let (origin, size) = (IVec2::ZERO, light.size);
-        assert!(light.would_repeat(origin, size, Some(1.0)));
+        assert!(light.would_repeat(origin, size, Some(1.0), &[]));
         assert!(
-            !light.would_repeat(origin, size, Some(1.5)),
+            !light.would_repeat(origin, size, Some(1.5), &[]),
             "flicker moves"
         );
         assert!(
-            !light.would_repeat(origin, size, None),
+            !light.would_repeat(origin, size, None, &[]),
             "flicker switched off"
         );
-        assert!(!light.would_repeat(IVec2::ONE, size, Some(1.0)), "scrolled");
         assert!(
-            !light.would_repeat(origin, size + UVec2::X, Some(1.0)),
+            !light.would_repeat(IVec2::ONE, size, Some(1.0), &[]),
+            "scrolled"
+        );
+        assert!(
+            !light.would_repeat(origin, size + UVec2::X, Some(1.0), &[]),
             "resized"
         );
         // Steady light repeats at any time until the flicker switch is turned on.
         light.composite(&view, &shadows, origin, size, None);
-        assert!(light.would_repeat(origin, size, None));
-        assert!(!light.would_repeat(origin, size, Some(1.0)));
+        assert!(light.would_repeat(origin, size, None, &[]));
+        assert!(!light.would_repeat(origin, size, Some(1.0), &[]));
         // A grid no torch lights repeats at any time, flicker on.
         light.composite(&view, &shadows, origin, UVec2::ONE, Some(1.0));
-        assert!(light.would_repeat(origin, UVec2::ONE, Some(2.0)));
+        assert!(light.would_repeat(origin, UVec2::ONE, Some(2.0), &[]));
         // While a transient or spell light is live, and the frame after, nothing repeats.
         let missile = Transients {
             lights: vec![TransientLight {
@@ -959,9 +1015,9 @@ mod tests {
             (&Transients::default(), &spell),
         ] {
             light.composite_with(&view, &shadows, extra, origin, size, None);
-            assert!(!light.would_repeat(origin, size, None));
+            assert!(!light.would_repeat(origin, size, None, &[]));
             light.composite(&view, &shadows, origin, size, None);
-            assert!(light.would_repeat(origin, size, None));
+            assert!(light.would_repeat(origin, size, None, &[]));
         }
     }
 
@@ -1055,6 +1111,7 @@ mod tests {
             }],
             dim: 0.6,
             open: Vec::new(),
+            flash: Vec::new(),
         };
         let keep = spells.keep();
         assert!(
@@ -1097,6 +1154,85 @@ mod tests {
         assert_eq!(light.sample(Vec2::new(1.01, 15.5)), Some(floor));
         assert!(!view.is_visible(Pos::new(5, 10)));
         assert_eq!(light.sample(Vec2::new(5.5, 10.5)), None);
+    }
+
+    /// A druid in the arena's dark corner who just cast Spark east: its flash lights the path and
+    /// the caster for the turn (#2281).
+    pub(crate) fn spark_in_the_dark() -> World {
+        let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
+        let spec = "human,female,druid".parse().expect("a druid");
+        let mut world =
+            World::start_run(content, "arena", Some(1), Some(&spec), None, true).expect("a run");
+        world.apply(&"use:spark:25,18".parse().expect("parses"));
+        world
+    }
+
+    #[test]
+    fn a_flash_fades_on_screen_but_never_lights_a_dark_cell() {
+        let world = spark_in_the_dark();
+        let view = world.perception();
+        let flashes: Vec<_> = (view.light_sources().iter())
+            .filter(|s| s.is_flash())
+            .collect();
+        assert!(!flashes.is_empty(), "the spark flashed");
+        let mut presets: Vec<_> = flashes.iter().filter_map(|s| s.preset()).collect();
+        presets.sort();
+        presets.dedup();
+        let size = UVec2::new(view.width() as u32, view.height() as u32);
+        let at = |share: f32, dim: f32| {
+            let spells = SpellLights {
+                flash: presets.iter().map(|&p| (p, share)).collect(),
+                dim,
+                ..SpellLights::default()
+            };
+            let mut light = VisualLight::default();
+            let extra = (&Transients::default(), &spells);
+            light.composite_with(&view, &Shadows::default(), extra, IVec2::ZERO, size, None);
+            light
+        };
+        let (full, half, out) = (at(1.0, 0.0), at(0.5, 0.0), at(0.0, 0.0));
+        let plain = composite_level(&view, &Shadows::default(), None);
+        assert_eq!(
+            plain.cells, full.cells,
+            "unfaded, the flash is the rules' light"
+        );
+
+        // The caster stands in the dark: lit by the flash, and dimming as it fades.
+        let me = view.viewer();
+        let rgb = |l: &VisualLight| l.sample(center(me)).expect("in view").rgb.element_sum();
+        let rgbs = [rgb(&full), rgb(&half), rgb(&out)];
+        assert!(rgbs[0] > rgbs[1] && rgbs[1] > rgbs[2], "{rgbs:?}");
+        assert!(rgb(&full) > 0.5, "{}", rgb(&full));
+        // Faded out, only the steady base light is left (the flash's bounce light among it).
+        let base = light_vec(view.base_light(me).expect("in view")).truncate();
+        assert!((rgb(&out) - base.element_sum()).abs() < 1e-4, "{rgbs:?}");
+        assert!(rgb(&out) < 0.4 * rgb(&full), "{rgbs:?}");
+
+        // The fade changes how bright, never what is visible: a cell the snapshot shows stays
+        // lit (drawn at the readability floor at worst), and a dark one is never lit.
+        for light in [&half, &out] {
+            assert_eq!(light.flags, full.flags);
+        }
+        for (i, &flags) in full.flags.iter().enumerate() {
+            if flags & LIT == 0 {
+                for light in [&full, &half, &out] {
+                    assert_eq!(light.cells[i], CellLight::DARK);
+                }
+            }
+        }
+        assert!(
+            full.flags.iter().any(|f| f & LIT == 0),
+            "the arena has dark cells"
+        );
+
+        // The flash is the spell's own light: its darkening leaves it be.
+        let dimmed = at(1.0, 0.6);
+        assert!(
+            rgb(&dimmed) > 0.9 * rgb(&full),
+            "{} {}",
+            rgb(&dimmed),
+            rgb(&full)
+        );
     }
 
     // The per-cell mask the glow layer's shader reads (#786): visible, opaque, occupied.

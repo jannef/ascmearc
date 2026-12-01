@@ -20,6 +20,11 @@
 //! - `golden [--update | --local]`: compare headless captures with `tests/golden/*.png`.
 //! - `hygiene`: no merge-conflict markers or backup files (`*.orig`, `*-e`, ...) are tracked
 //!   (`hygiene.rs`).
+//! - `icon [--out DIR]`: the app icon's files into `target/icon` (every size as a PNG, a sheet
+//!   of them, `AppIcon.icns`, `ascmearc.ico`, the page's icons), drawn from
+//!   `assets/icon.toml` (`icon.rs`, docs/dev/icon.md).
+//! - `mac-app [--version V] [--out DIR]`: `Ascmearc.app` around the release build, as the
+//!   Release workflow ships it (`icon.rs`).
 //! - `lang [--check | --stamp CODE | --forms fi [WORD...] | --suggest fi <KOTUS_XML> [WORD...]]`:
 //!   check the language files against English, write their `of` hashes, or the Finnish
 //!   translator's tools: every form of every lexicon word, Kotus classes for unclassed words
@@ -45,6 +50,7 @@ mod docs_check;
 mod engine_web;
 mod golden;
 mod hygiene;
+mod icon;
 mod lang;
 mod licenses;
 mod pr_assets;
@@ -71,13 +77,15 @@ fn main() -> ExitCode {
         Some("licenses") => licenses::run(args.get(1).is_some_and(|a| a == "--check")),
         Some("golden") => golden::parse_mode(&args[1..]).and_then(golden::run),
         Some("hygiene") => hygiene::run(),
+        Some("icon") => icon::run(&args[1..]),
+        Some("mac-app") => icon::mac_app(&args[1..]),
         Some("lang") => lang::parse_mode(&args[1..]).and_then(lang::run),
         Some("wiki") => wiki::parse_mode(&args[1..]).and_then(wiki::run),
         Some("bench-turns") => bench_turns(&args[1..]),
         Some("bench-frames") => bench::frames(args.get(1).map_or("2560x1440", String::as_str)),
         _ => {
             eprintln!(
-                "usage: cargo xtask <docs-check | smoke | clip [FLAGS] | pr-assets <push BRANCH|PR FILE... | prune> | web | web-smoke [--lang CODE] [CHROME] | engine-web | engine-web-smoke [CHROME] | gen-vast [--check] | licenses [--check] | golden [--update | --local] | hygiene | lang [--check] [--strict CODE] [--stamp CODE [--restamp]] [--forms fi [WORD...]] [--suggest fi <KOTUS_XML> [WORD...]] | wiki [--build | --check-links] | bench-turns [ROW...] | bench-frames [WxH]>"
+                "usage: cargo xtask <docs-check | smoke | clip [FLAGS] | pr-assets <push BRANCH|PR FILE... | prune> | web | web-smoke [--lang CODE] [CHROME] | engine-web | engine-web-smoke [CHROME] | gen-vast [--check] | licenses [--check] | golden [--update | --local] | hygiene | icon [--out DIR] | mac-app [--version V] [--out DIR] | lang [--check] [--strict CODE] [--stamp CODE [--restamp]] [--forms fi [WORD...]] [--suggest fi <KOTUS_XML> [WORD...]] | wiki [--build | --check-links] | bench-turns [ROW...] | bench-frames [WxH]>"
             );
             return ExitCode::from(2);
         }
@@ -319,6 +327,8 @@ fn web() -> Result<(), String> {
     .map_err(|e| format!("cannot write index.html: {e}"))?;
     std::fs::copy(root.join(licenses::FILE), out.join(licenses::FILE))
         .map_err(|e| format!("cannot copy {}: {e}", licenses::FILE))?;
+    // The page's icons (`web/index.html` links them), drawn here: none is committed.
+    icon::write_web(&out)?;
     println!(
         "web ok: {}\n{}\nserve it with: python3 -m http.server --directory {} 8080",
         out.display(),

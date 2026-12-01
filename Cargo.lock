@@ -161,6 +161,7 @@ dependencies = [
  "ascmearc-assets",
  "ascmearc-core",
  "ascmearc-engine",
+ "ascmearc-icon",
  "clap",
  "directories",
  "flate2",
@@ -172,6 +173,7 @@ dependencies = [
  "tracing",
  "wasm-bindgen",
  "web-sys",
+ "winresource",
 ]
 
 [[package]]
@@ -221,6 +223,9 @@ dependencies = [
  "ctrlc",
  "image",
  "naga",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
  "signal-hook",
  "tracing",
  "tracing-subscriber",
@@ -234,12 +239,32 @@ dependencies = [
 ]
 
 [[package]]
+name = "ascmearc-icon"
+version = "0.25.0"
+dependencies = [
+ "fontdue",
+ "png",
+ "serde",
+ "toml",
+]
+
+[[package]]
 name = "ascmearc-lang"
 version = "0.25.0"
 dependencies = [
  "proptest",
  "serde",
  "toml",
+]
+
+[[package]]
+name = "ascmearc-synth"
+version = "0.25.0"
+dependencies = [
+ "assert_no_alloc",
+ "insta",
+ "libm",
+ "proptest",
 ]
 
 [[package]]
@@ -250,6 +275,12 @@ checksum = "0bb44936d800fea8f016d7f2311c6a4f97aebd5dc86f09906139ec848cf3a46f"
 dependencies = [
  "libloading",
 ]
+
+[[package]]
+name = "assert_no_alloc"
+version = "1.1.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "55ca83137a482d61d916ceb1eba52a684f98004f18e0cafea230fe5579c178a3"
 
 [[package]]
 name = "atomic-waker"
@@ -1394,6 +1425,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "objc2-app-kit"
+version = "0.3.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d49e936b501e5c5bf01fda3a9452ff86dc3ea98ad5f283e1455153142d97518c"
+dependencies = [
+ "bitflags 2.13.2",
+ "objc2 0.6.5",
+ "objc2-foundation 0.3.2",
+]
+
+[[package]]
 name = "objc2-cloud-kit"
 version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1525,7 +1567,7 @@ checksum = "a1a1ae721c5e35be65f01a03b6d2ac13a54cb4fa70d8a5da293d7b0020261398"
 dependencies = [
  "block2 0.5.1",
  "objc2 0.5.3",
- "objc2-app-kit",
+ "objc2-app-kit 0.2.2",
  "objc2-foundation 0.2.2",
 ]
 
@@ -3262,7 +3304,7 @@ dependencies = [
  "memmap2",
  "ndk",
  "objc2 0.5.3",
- "objc2-app-kit",
+ "objc2-app-kit 0.2.2",
  "objc2-foundation 0.2.2",
  "objc2-ui-kit",
  "orbclient",
@@ -3297,6 +3339,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "23b97319f7b8343df12cc98938e5c3eb436064524c8d2b4e30a1d3a36eecdf81"
 dependencies = [
  "memchr",
+]
+
+[[package]]
+name = "winresource"
+version = "0.1.34"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a2bc6d36480b829272a5bdabf08e6dca8004761c1da7e35efef800540c66221b"
+dependencies = [
+ "version_check",
 ]
 
 [[package]]
@@ -3389,6 +3440,7 @@ version = "0.25.0"
 dependencies = [
  "ascmearc-assets",
  "ascmearc-core",
+ "ascmearc-icon",
  "ascmearc-lang",
  "gif",
  "image",

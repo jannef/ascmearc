@@ -23,6 +23,11 @@
 #             irregular moment, the light eases down by up to `depth` (0.1 = 10 %) and back over
 #             `length` seconds; with hue drift the dip also turns it toward deeper red.
 #             `length` is above 0 and at most `every`.
+#   fade    = seconds (a spell's flash, spells.toml `[types]` `flash`): once the turn's spell
+#             effects have struck, the flash's light fades out on screen over this long, quickly
+#             at first. Visual only: the rules keep it on until the player's next action (what it
+#             showed stays in view, drawn by the rest of its light), and with the `motion` effect
+#             off it does not fade. Default 0: no fade.
 
 # Tuning: open flames (torches, braziers, lava) are gently alive: a soft flicker, the hue drifting
 # between deeper orange and yellow, and a rare soft dip. Enclosed flames (lamps, the lantern) burn
@@ -338,13 +343,15 @@ radius = 6
 # A spell's flash (spells.toml `[types]` `flash`): the light every cell a lightning or fire spell
 # reaches gives, and its caster's, until the player acts again. Bright close by and short: a cell
 # beside the path is lit enough for every eye; two cells off only just. Lightning's is a cold
-# blue-white, fire's a hot orange.
+# blue-white that snaps out, fire's a hot orange that dies down a little slower.
 [[light]]
 id = "lightning_flash"
 color = [300, 330, 420, 30]
 radius = 2
+fade = 0.45
 
 [[light]]
 id = "fire_flash"
 color = [380, 230, 110, 0]
 radius = 2
+fade = 0.6

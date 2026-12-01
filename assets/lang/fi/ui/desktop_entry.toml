@@ -1,0 +1,31 @@
+# What `--install-desktop-entry` and `--uninstall-desktop-entry` say on the command line
+# (`crates/ascmearc/src/desktop_entry.rs`). `place` is the data directory, `path` a file, and
+# `error` the system's own words.
+
+[cannot_remove]
+of = "d31d0a"
+text = "Tiedostoa {path:bare} ei voitu poistaa: {error:bare}"
+
+[cannot_write]
+of = "1526df"
+text = "Tiedostoa {path:bare} ei voitu kirjoittaa: {error:bare}"
+
+[installed]
+of = "87c273"
+text = "Käynnistin ja kuvakkeet asennettu kansioon {place:bare}."
+
+[linux_only]
+of = "00ef9c"
+text = "Käynnistimet ovat Linuxia varten: tässä järjestelmässä ei ole mitään tehtävää."
+
+[no_home]
+of = "e72bd3"
+text = "Kotihakemistoa ei löytynyt."
+
+[nothing]
+of = "6c3fc1"
+text = "Kansiossa {place:bare} ei ollut poistettavaa käynnistintä."
+
+[removed]
+of = "65a8e9"
+text = "Käynnistin ja kuvakkeet poistettu kansiosta {place:bare}."

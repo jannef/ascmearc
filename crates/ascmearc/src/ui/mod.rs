@@ -39,6 +39,7 @@ mod describe_screen;
 mod dev;
 mod dialog_screen;
 mod dialogue_screen;
+mod dying;
 mod effects;
 pub(crate) mod encounter;
 mod equipment_screen;
@@ -120,6 +121,7 @@ use ascmearc_core::color::Rgb;
 use ascmearc_core::content::{Content, ObjectId, data_line};
 use ascmearc_core::hunger::Hunger;
 use ascmearc_core::lang::{Arg, Entry};
+use ascmearc_core::object::Stack;
 use ascmearc_core::perception::{BelowView, CellView, OwnGathered, PerceptionView};
 use glam::{IVec2, Vec2};
 use missiles::Missiles;
@@ -305,13 +307,17 @@ fn map_area(cols: i32, rows: i32) -> Option<Rect2> {
 }
 
 /// What the map grid was last drawn for.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 struct MapKey {
     level_origin: IVec2,
     area: Rect2,
     covered: Vec<Pos>,
     /// What missiles still in flight will lie as, where: not drawn yet.
     arriving: Vec<(Pos, ObjectId)>,
+    /// What deaths whose blow has not landed left, where (`Dying::left`): not drawn yet.
+    left: Vec<(Pos, ObjectId)>,
+    /// Where a dying glyph is still drawn (`Dying::cells`): sorted.
+    dying: Vec<Pos>,
     /// The line of fire while aiming: cells whose glyph gives way to its dots.
     path: Vec<Pos>,
 }
@@ -325,6 +331,7 @@ fn draw_map_layer(
     motion: &Motion,
     missiles: &Missiles,
     spells: &Spells,
+    dying: &dying::Dying,
     mode: &Tracked<InputMode>,
     visual: &VisualTime,
     anims: &AnimTable,
@@ -365,6 +372,8 @@ fn draw_map_layer(
         area,
         covered: motion.occupied(view.actors().iter().map(|a| a.pos)),
         arriving: missiles.arriving(visual.seconds),
+        left: dying.left(visual.seconds),
+        dying: dying.cells(visual.seconds),
         path: target::path_cells(&view, **mode),
     };
     let (layout_changed, anims_changed, effects_changed) = others_changed;
@@ -404,7 +413,10 @@ fn camera_origin(view: i32, level: i32, viewer: i32) -> i32 {
 /// does not blink out as a creature steps off it), only its bare terrain glyph gives way; so do
 /// cells the line of fire is drawn over while aiming (`path`, its dots are free glyphs too), unless an
 /// object or a trap lies there. What a missile still in flight lands as (`arriving`) is not drawn
-/// until it arrives. Only visible terrain without objects or traps animates. Visible cells keep
+/// until it arrives, nor what a death left before its blow lands (`left`, [`shown_top`]); where a
+/// dying glyph is still drawn (`dying`) over nothing else the map draws (no object shown, trap,
+/// chest, or stairs), the bare terrain glyph gives way and does not animate, as under a creature.
+/// Only visible terrain without objects or traps animates. Visible cells keep
 /// their base colors (the shader lights them); remembered ones, objects and traps included, are
 /// dimmed here. Char and then blood the player knows of tint its cell first
 /// ([`scorch::charred`], [`blood::stained`]), unless `show_blood` is off.
@@ -431,8 +443,7 @@ fn draw_map(
                 }
                 pile => pile,
             };
-            let top = pile
-                .first()
+            let top = shown_top(pile, p, &key.left)
                 .map(|s| (content.object(s.object).glyph, view.lore().fg(s)));
             // A chest takes its band's colour, and keeps its glyph over a known trap.
             let chest = view.chest_at(p);
@@ -489,6 +500,17 @@ fn draw_map(
                 }
             };
             grid.console.put(sx, sy, cell);
+            // A dying glyph over bare terrain: the terrain's glyph gives way, as under a creature.
+            if let CellView::Visible(t) | CellView::Remembered(t) = seen
+                && top.is_none()
+                && trap.is_none()
+                && chest.is_none()
+                && content.terrain(t).stairs.is_none()
+                && key.dying.binary_search(&p).is_ok()
+            {
+                grid.console.clear_glyph(sx, sy);
+                continue;
+            }
             if let CellView::Visible(t) = seen
                 && top.is_none()
                 && trap.is_none()
@@ -521,6 +543,23 @@ fn draw_map(
             grid.console.clear_glyph(at.x, at.y);
         }
     }
+}
+
+/// The top of `pile` at `p` as the map draws it: one stack of each object `left` names at `p`
+/// is not drawn yet (what a death left before its blow lands), whatever else lies there is.
+fn shown_top<'a>(pile: &'a [Stack], p: Pos, left: &[(Pos, ObjectId)]) -> Option<&'a Stack> {
+    let mut skip: Vec<ObjectId> = (left.iter())
+        .filter(|(q, _)| *q == p)
+        .map(|e| e.1)
+        .collect();
+    pile.iter()
+        .find(|s| match skip.iter().position(|o| *o == s.object) {
+            Some(i) => {
+                skip.swap_remove(i);
+                false
+            }
+            None => true,
+        })
 }
 
 /// The ground below an air cell as the map draws it (docs/dev/towers.md): seen now, the creature
@@ -1612,6 +1651,8 @@ mod tests {
             },
             covered: vec![player],
             arriving: Vec::new(),
+            left: Vec::new(),
+            dying: Vec::new(),
             path: Vec::new(),
         };
         draw_map(&mut grid, &view, &anims, &key, true);
@@ -1635,6 +1676,89 @@ mod tests {
         draw_map(&mut grid, &view, &anims, &key, true);
         assert_eq!(grid.free_terrain, vec![(Pos::new(5, 1), altar)]);
         assert_eq!(grid.console.cells()[at(5, 1)].map(|c| c.ch), Some(' '));
+    }
+
+    /// What a death left is not drawn before its blow lands, one stack per entry and only on
+    /// its own cell: the pile's other stacks, the same object's older stack included, are.
+    #[test]
+    fn what_a_death_left_is_held_back_and_nothing_else() {
+        let (corpse, dagger) = (ObjectId(7), ObjectId(2));
+        let at = Pos::new(5, 6);
+        let pile = [Stack::one(corpse), Stack::one(dagger), Stack::one(corpse)];
+        let top = |left: &[(Pos, ObjectId)]| shown_top(&pile, at, left).map(|s| s.object);
+        assert_eq!(top(&[]), Some(corpse));
+        assert_eq!(top(&[(at, corpse)]), Some(dagger));
+        assert_eq!(top(&[(at, corpse), (at, dagger)]), Some(corpse));
+        let all = [(at, corpse), (at, dagger), (at, corpse)];
+        assert_eq!(top(&all), None);
+        assert_eq!(
+            top(&[(Pos::new(4, 6), corpse)]),
+            Some(corpse),
+            "another cell's"
+        );
+    }
+
+    /// Under a dying glyph (#2271) the map draws no bare terrain glyph, also with the pile held
+    /// back; it keeps the stairs. Once the morph or fade is done, the pile and the floor show as
+    /// always.
+    #[test]
+    fn a_dying_glyph_hides_the_bare_floor_until_done() {
+        let mut files = ascmearc_assets::files();
+        files.insert(
+            "levels/dying.toml",
+            "name = \"Dying\"\nambient = [255, 255, 255, 0]\nmap = '''\n#######\n#..@.>#\n#######\n'''\n\
+             [legend]\n\"@\" = { terrain = \"floor\", spawn = \"player\" }\n\
+             \".\" = { terrain = \"floor\" }\n\
+             \">\" = { terrain = \"stairs_down\", to = \"dying\" }\n\
+             [[pile]]\nat = [1, 1]\nobjects = [\"dagger\"]\n",
+        );
+        files.insert(
+            "scenarios/dying.toml",
+            "name = \"D\"\nstart_level = \"dying\"\n",
+        );
+        let content = Content::load(&files).expect("test content loads");
+        let world = World::new(Arc::new(content), "dying", None).expect("scenario starts");
+        let view = world.perception();
+        let content = view.content();
+        let anims = AnimTable::new(content, |_| 0, true, Default::default());
+        let dagger = content.object_id("dagger").unwrap();
+        let floor = content.terrain(content.terrain_id("floor").unwrap());
+        let stairs = content.terrain(content.terrain_id("stairs_down").unwrap());
+        let (pile, bare, stairs_at) = (Pos::new(1, 1), Pos::new(2, 1), Pos::new(5, 1));
+        let done = MapKey {
+            level_origin: IVec2::ZERO,
+            area: Rect2 {
+                x: 0,
+                y: 0,
+                w: 7,
+                h: 3,
+            },
+            covered: vec![view.viewer()],
+            arriving: Vec::new(),
+            left: Vec::new(),
+            dying: Vec::new(),
+            path: Vec::new(),
+        };
+        let running = MapKey {
+            left: vec![(pile, dagger)],
+            dying: vec![pile, bare, stairs_at],
+            ..done.clone()
+        };
+        let mut grid = MapGrid::default();
+        grid.console.resize(7, 3);
+        let ch =
+            |grid: &MapGrid, p: Pos| grid.console.cells()[(p.y * 7 + p.x) as usize].unwrap().ch;
+
+        draw_map(&mut grid, &view, &anims, &running, true);
+        assert_eq!(ch(&grid, pile), ' ', "the pile held back, no floor glyph");
+        assert_eq!(ch(&grid, bare), ' ', "a fade on bare floor");
+        assert_eq!(ch(&grid, stairs_at), stairs.glyph, "the stairs stay");
+        let other = Pos::new(4, 1);
+        assert_eq!(ch(&grid, other), floor.glyph_at(other));
+
+        draw_map(&mut grid, &view, &anims, &done, true);
+        assert_eq!(ch(&grid, pile), content.object(dagger).glyph);
+        assert_eq!(ch(&grid, bare), floor.glyph_at(bare));
     }
 
     /// Known stairs under a dagger keep their glyph in the dagger's colour, in view and
@@ -1676,6 +1800,8 @@ mod tests {
             },
             covered: Vec::new(),
             arriving: Vec::new(),
+            left: Vec::new(),
+            dying: Vec::new(),
             path: Vec::new(),
         };
         let mut grid = MapGrid::default();
