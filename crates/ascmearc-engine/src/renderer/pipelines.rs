@@ -3,7 +3,7 @@
 //!
 //! **The layouts are fixed.** Group 0 is the frame's (`frame.wgsl`: the screen's size and the
 //! time), the same for every pipeline. Group 1 is the layer's own: its parameters at binding 0
-//! and its textures after them, at the numbers the Bevy host's materials had.
+//! and its textures after them, at the numbers its shader's `@binding`s name.
 //!
 //! Every scene pipeline (the console, the glow, the particles, the free glyphs, the tint) is
 //! built twice: for
@@ -21,10 +21,10 @@ pub(super) const HDR_FORMAT: TextureFormat = TextureFormat::Rgba16Float;
 /// near 1 (a fraction of 0.0005) rounds to no step, and the exposure stuck short of 1.
 pub(super) const EXPOSURE_FORMAT: TextureFormat = TextureFormat::Rgba32Float;
 
-/// Samples a pixel of the scene's pass: 4, as the Bevy host's camera has by default. The
-/// layers' shaders run once a pixel either way; what it buys is the edge of a quad that lies
-/// off the pixel grid (a lightning bolt's turned segments, slanting rain): a pixel a quad partly
-/// covers gets that part of it, so two segments that meet between pixel centres leave no gap.
+/// Samples a pixel of the scene's pass: 4. The layers' shaders run once a pixel either way;
+/// what it buys is the edge of a quad that lies off the pixel grid (a lightning bolt's turned
+/// segments, slanting rain): a pixel a quad partly covers gets that part of it, so two segments
+/// that meet between pixel centres leave no gap.
 pub(super) const SAMPLES: u32 = 4;
 
 /// A scene pipeline for each of the two targets it may draw into.
@@ -273,7 +273,7 @@ impl Pipelines {
                 cache: None,
             })
         };
-        // A layer over what is below it: straight alpha, as the Bevy host's `AlphaMode2d::Blend`.
+        // A layer over what is below it: straight alpha.
         let scene = |label: &str,
                      layer: &BindGroupLayout,
                      module: &wgpu::ShaderModule,

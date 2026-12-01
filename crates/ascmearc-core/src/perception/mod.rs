@@ -95,6 +95,8 @@
 mod actors;
 mod below;
 mod lighting;
+#[cfg(test)]
+pub(crate) use lighting::{FLASH_LAYER, STEADY_PASSES};
 mod own;
 mod seeing;
 mod seen;
@@ -161,6 +163,9 @@ pub(crate) struct Perception {
     temperature: Temperature,
     /// Ambient plus sky plus bounce light; meaningful on visible cells only.
     base: Window<Light>,
+    /// The part of `base` the bounce of the turn's flashes gives, on visible cells, in position
+    /// order: for the client to fade (`lighting.rs` module docs).
+    flash_bounce: Vec<(Pos, Light)>,
     sight: Window<Sight>,
     /// Visible cells in the order they were found.
     visible_cells: Vec<Pos>,
@@ -353,6 +358,7 @@ impl Perception {
         let mut seeing = Seeing::see(&v, &los, &lighting.light, lights);
         lighting.light_faces(&v, &los, &seeing);
         seeing.see_walls(&v, &los, &lighting.light);
+        let flash_bounce = lighting.flash_bounce(&seeing);
         let sources = lighting.sources(&seeing);
         let seen = actors::seen(&v, &seeing, &lighting.light, lights);
         let zones = zones_seen(&v, &los, &seeing);
@@ -372,6 +378,7 @@ impl Perception {
             sky: v.sky,
             temperature,
             base: lighting.base,
+            flash_bounce,
             sight: seeing.sight,
             visible_cells: seeing.visible_cells,
             light: lighting.light,
@@ -400,6 +407,13 @@ impl Perception {
             below,
             sensed,
         }
+    }
+
+    /// The perception without its flash bounce, and the flash bounce (a test's comparison).
+    #[cfg(test)]
+    pub(crate) fn take_flash_bounce(mut self) -> (Self, Vec<(Pos, Light)>) {
+        let layer = std::mem::take(&mut self.flash_bounce);
+        (self, layer)
     }
 
     /// The level below as the air shows it, if the player stands on a floor above the ground

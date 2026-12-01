@@ -2,7 +2,8 @@
 // or shaped by a falloff about a centre (`frontend::Falloff`), for the fade on level change and
 // flashes. The triangle covers the screen; pixels outside the clip rectangle are left untouched.
 // Drawn once for each tint of the frame, in order. `Tint::opacity` is the reference: the
-// falloff below is computed as it is, step by step. `fullscreen.wgsl` is joined before it.
+// falloff below is computed as it is, step by step. `frame.wgsl` and `fullscreen.wgsl` are
+// joined before it.
 
 
 struct TintParams {

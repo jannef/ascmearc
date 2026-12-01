@@ -3,13 +3,14 @@
 # environment ids). The git token comes from the macOS Keychain (never echoed, never on a command
 # line or in a file); it goes to the API on stdin as the github_repository resource's
 # authorization_token. MODEL (optional) overrides the agent's model for this session only.
+# KICKOFF (environment) replaces MESSAGE, for a smoke test of any launcher.
 VAULT=vlt_011CgLo82BAUBMmoHUVRfyRA   # warlock-github (GH_TOKEN for gh), managed outside these files
 LOCK=claude-lock.json
 ENV_FILE=./ops/agents/finisher/environment.yaml   # one environment for every agent
 
 start_session() {
   set +x   # never trace: the token is in a variable
-  local agent_file=$1 title=$2 checkout=$3 budget=$4 msg=$5 model=${6:-}
+  local agent_file=$1 title=$2 checkout=$3 budget=$4 msg=${KICKOFF:-$5} model=${6:-}
   local agent_id env_id token sid
   agent_id=$(jq -r --arg f "$agent_file" '.resources[$f].id' "$LOCK")
   env_id=$(jq -r --arg f "$ENV_FILE" '.resources[$f].id' "$LOCK")
