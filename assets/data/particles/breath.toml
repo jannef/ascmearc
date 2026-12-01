@@ -1,0 +1,24 @@
+# Breath in the cold (docs/design/fx-eye-candy.md 4.12, #2258): in freezing air, the player and
+# every creature in sight near them with the `breathing` tag puff a faint pale speck now and
+# then, each on its own beat. Which creatures breathe is that tag in data/creatures/ (the undead,
+# constructs, elementals, and spirits do not). README.toml has the fields.
+
+[[particle]]
+id = "breath"
+glyphs = "·"
+colors = ["#dfe8f0"]
+rate = 0.28                   # one every three to four seconds
+jitter = 0.3                  # nearly a steady beat, each creature on its own
+life = [0.7, 1.0]
+velocity = [0.2, -0.35]
+drag = 1.5
+offset = [0.45, -0.35]       # beside the head, clear of the glyph
+scale = { from = 0.8, to = 1.5 }
+opacity = 0.35
+
+# The air is felt where the player stands, so only creatures near them breathe it.
+[[placement]]
+kind = "breath"
+on = "creatures"
+tag = "breathing"
+when = { temperature = { max = 0 }, within = 4 }

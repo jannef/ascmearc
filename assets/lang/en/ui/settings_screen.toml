@@ -72,7 +72,7 @@ text = "Sparks, embers, splashes, and dust."
 text = "Screen fades"
 
 [effect_screen_fades_help]
-text = "Level fades, flashes, bright spells darkening the view."
+text = "Level fades, flashes, spells darkening the view, eyes adjusting."
 
 [effect_screen_shake]
 text = "Screen shake"

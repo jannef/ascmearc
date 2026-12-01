@@ -62,6 +62,11 @@ pub struct SeenActor {
     /// neither ([`crate::grade::word`] names it).
     #[serde(skip)]
     pub grade: i8,
+    /// It draws no breath, whatever its type: a reflection in a hall of mirrors
+    /// (`world/fixtures/mirrors.rs`), which looks like what it reflects in every way but this
+    /// one (the owner, #2346: a way to tell them apart in the cold). See [`SeenActor::has_tag`].
+    #[serde(skip)]
+    pub breathless: bool,
 }
 
 /// One of the player's allies as they know it: never a number.
@@ -147,7 +152,16 @@ impl Shape {
     }
 }
 
+/// The tag of the creature types that breathe (`data/particles/breath.toml`).
+pub const BREATHING: &str = "breathing";
+
 impl SeenActor {
+    /// Whether it shows tag `tag`: its type's tags, except that a [breathless](Self::breathless)
+    /// one does not breathe.
+    pub fn has_tag(&self, content: &Content, tag: &str) -> bool {
+        !(self.breathless && tag == BREATHING) && content.has_tag(self.creature, tag)
+    }
+
     /// The glyph it is drawn with: its shape's, else its type's.
     pub fn glyph(&self, content: &Content) -> char {
         self.shape

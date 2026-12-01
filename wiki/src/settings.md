@@ -15,7 +15,7 @@ changed in the Controls screen instead; see [Controls](controls-rebinding.md).
 | Bloom and glow | A soft glow around glowing glyphs such as [lava](terrain.md#terrain-lava) and [crystals](terrain.md#terrain-crystal). |
 | Heat haze | The air shimmers above [lava](terrain.md#terrain-lava) and fires, and the ground seen far below a tower window is a little out of focus. |
 | Particles | Sparks, embers, splashes, dust, foam, [arrows in flight](ranged.md#where-a-missile-goes), and the sparkle of a [spell](magic.md). |
-| Screen fades | The fade in from black after you change level, and the rest of the view darkening for a moment while a [fireball](magic.md#spell-fireball) or a [lightning bolt](magic.md#spell-lightning-bolt) flares. |
+| Screen fades | The fade in from black after you change level, the rest of the view darkening for a moment while a [fireball](magic.md#spell-fireball) or a [lightning bolt](magic.md#spell-lightning-bolt) flares, and your eyes adjusting: after a sharp step into the dark the view starts a little too dark and comes up over a second and a half, and after one into bright light it starts a little too bright. |
 | Screen shake | The view shakes for a moment when a [fireball](magic.md#spell-fireball) or a [lightning bolt](magic.md#spell-lightning-bolt) goes off near you; the nearer, the harder. |
 | Weather | [Rain](weather.md#how-the-weather-changes) falling, splashing, and ringing on water. |
 | Spell glow | The glow on everyone who has a [buff or a hex](spell-glow.md#spell-glow) on them. Reduced effects (or Slides, camera off) only stops its glints, since it tells you something. Off, it is not drawn, but [look mode](controls-prompts.md#look-mode) still says what each creature suffers. |

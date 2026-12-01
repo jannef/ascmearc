@@ -11,7 +11,7 @@ name = "meenlock"
 glyph = "f"
 fg = "#7a8a40"
 factions = { seelie = 10, unseelie = 90 }
-tags = ["fey"]
+tags = ["fey", "breathing"]
 alignment = "evil"
 vision = "darkvision"
 sight = 10

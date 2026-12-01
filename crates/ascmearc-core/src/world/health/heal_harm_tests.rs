@@ -24,9 +24,9 @@ fn world(seed: u64) -> World {
     let wight = undead_kobold(
         kobold,
         ("kobold", "kobold_wight"),
-        "tags = [\"kobold\", \"sapient\"]",
+        "tags = [\"kobold\", \"sapient\", \"breathing\"]",
     );
-    let tags = "tags = [\"kobold\", \"caster\", \"sapient\"]";
+    let tags = "tags = [\"kobold\", \"caster\", \"sapient\", \"breathing\"]";
     let wight_shaman = undead_kobold(shaman, ("kobold_shaman", "wight_shaman"), tags);
     files.insert("data/creatures/kobold_wight.toml", &wight);
     files.insert("data/creatures/wight_shaman.toml", &wight_shaman);

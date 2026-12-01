@@ -3,7 +3,7 @@
 [[creature]]
 id = "innkeeper"
 name = "innkeeper"
-tags = ["sapient"]
+tags = ["sapient", "breathing"]
 glyph = "@"
 fg = "#d8a868"
 faction = "peaceful"

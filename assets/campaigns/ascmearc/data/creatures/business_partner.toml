@@ -5,7 +5,7 @@
 [[creature]]
 id = "business_partner"
 name = "business partner"
-tags = ["sapient"]
+tags = ["sapient", "breathing"]
 glyph = "@"
 fg = "#d8c070"
 faction = "peaceful"

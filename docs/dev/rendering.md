@@ -369,7 +369,7 @@ cells plus a one-cell margin, from `PerceptionView::base_light` (ambient plus ga
 steady, never shadowed by creatures) and `light_sources()` contributions, less creature shadows,
 and folds in UV (violet tint) and the darkvision fade. It skips the frame (no composite, no
 upload) when the composite would repeat the last one (#785): `Game` and `Shadows` unchanged
-(change detection), no transient or spell light live now or in the last composite, the same
+(change detection), no transient or spell light live now or in the last composite, eyes at rest, the same
 origin, size, flicker switch, and cloud shadows' clock, and either no flickering source lit the grid or the visual time
 is the same (`VisualLight::would_repeat`; `--freeze-time`, flicker off, idle frames). The
 composite's visual-only inputs are one `LightInputs` struct, and `LightInputs::still` destructures
@@ -384,7 +384,16 @@ every cell after a level change or a hand-over of the layers, show their light a
 turn finishes a running ease at once, as it does motion, so a carried light walked with a key held
 is never left dimmed ahead; the turn's own rise then eases. The ease
 is kept by level position, so it follows the moving grid; while it runs the composite records
-nothing to repeat. With frozen time it begins at visual time 0. **Cloud shadows** (`render/clouds.rs`, #2290; `docs/design/fx-eye-candy.md` 4.3,
+nothing to repeat. With frozen time it begins at visual time 0. **Slow eyes**
+(`ui/slow_eyes.rs`, design `fx-eye-candy` 4.1, visual only): when the steady light on the
+player's cell (the snapshot's, less the spells' flashes) changes at least fourfold between two
+turns (a level change too), the view starts up to 15 % darker on screen (`DARK`, into the
+dark) or 8 % brighter (`BRIGHT`, into the light) and eases back over 1.5 s or 0.4 s, at full
+strength from a sixteenfold change. It is `LightInputs::eyes`, a linear factor on every drawn
+light, spell light included; below 1 it also scales `VisualLight::keep()` and
+`ConsoleParams::dim` (the floor and the unlit cells, as the spells' darkening), above 1 never,
+so a dark cell never looks lit. Behind `screen_fades`; frozen, it began at visual time 0.
+**Cloud shadows** (`render/clouds.rs`, #2290; `docs/design/fx-eye-candy.md` 4.3,
 visual only): on the overworld, with the sun up, in clear weather, and with the `weather` switch
 on, `clouds::clock` gives the moment (visual time stepped at 10 a second, so the light is
 recomposited ten times a second while they show; 0 with `motion` off) and `clouds::shade` the
@@ -476,7 +485,14 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
     trail (`Row::trail`, eased as the missile is) and the puff where a missile ends;
     `ui/spells.rs::emitters` a projectile's trail and an `impact` or `linger` burst for each
     cell, at the moment the effect reaches it, undimmed by the spell's own darkening;
-    `ui/rain.rs` the weather's fields. A continuous emitter starts warm (its span begins at
+    `ui/rain.rs` the weather's fields; `ui/creature_particles.rs` the `creatures` placements
+    (a `[[placement]]` of its own: on every creature in sight whose type has its `tag`, breath in
+    the cold, `data/particles/breath.toml`, on the `breathing` tag), while its `when` holds
+    (`ui/particle_when.rs`: the sun, the weather, the air's temperature where the player stands,
+    the level's kind, and `within` cells of the player, all from the snapshot). A source whose
+    conditions start to hold on the same level starts now, one with no answer from the turn
+    before warm; one whose conditions stop holding stops emitting and its row is kept until its
+    particles have lived out (the design's §9.4). A continuous emitter starts warm (its span begins at
     negative infinity: the sconce round the corner is already burning). A placement's `tint`
     goes through the palette by itself and multiplies the kind's colours in the engine.
     `compose` sends the list when it differs from the last one placed, sorted by layer, then
@@ -500,10 +516,10 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
     cells, by day and night in any weather).
   Lighting is the engine's: a lit particle is shaded once at its middle with the map's own
   functions and kept within display white, a glowing one is a light itself. Not drawn yet, though
-  loaded and checked: the `when` of a placement written on a host, the triggers `creatures` and
-  `cast` (the design's §10, PR 9). The free-glyph layer's sky mask (`FreeGlyphs::sky`), which the
-  rain no longer uses, clips the title scene's clouds ("The land hides the clouds pixel by pixel",
-  above).
+  loaded and checked: the `when` of a placement written on a host, `when.light` on a
+  `creatures` placement, and the `cast` trigger (the design's §10, PR 9, each with its effect).
+  The free-glyph layer's sky mask (`FreeGlyphs::sky`), which the rain no longer uses, clips the
+  title scene's clouds ("The land hides the clouds pixel by pixel", above).
 - **Glow and heat haze** run in `console.wgsl` from two spare bytes of the per-cell animation
   texture (`CellFx`, written by `ui/effects.rs::draw_cell_fx`): haze moves where glyph coverage is
   sampled (backgrounds and light stay put); after lighting, colors are clamped to 1 (overbright

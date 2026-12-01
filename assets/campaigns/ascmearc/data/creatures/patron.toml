@@ -6,7 +6,7 @@
 [[creature]]
 id = "patron"
 name = "patron"
-tags = ["sapient"]
+tags = ["sapient", "breathing"]
 glyph = "@"
 fg = "#c8a0d8"
 faction = "peaceful"

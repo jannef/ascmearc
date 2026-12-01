@@ -631,8 +631,9 @@ fn every_builtin_kind_and_placement_loads() {
     let new = |id: &str| since.contains(&id);
     assert_eq!(
         table.kinds().len(),
-        57,
-        "49 from the inline emitters, the missile's puff, the title scene's four, and three of #2290"
+        58,
+        "49 from the inline emitters, the missile's puff, the title scene's four, three of #2290, \
+         and the breath"
     );
     assert_eq!(
         *table.limits(),
@@ -640,11 +641,16 @@ fn every_builtin_kind_and_placement_loads() {
         "the shipped limits"
     );
     assert!(table.masks().is_empty());
-    // The one placement of its own: the ash on the overworld.
-    let own: Vec<&str> = (table.placements().iter())
-        .map(|p| p.name.as_str())
-        .collect();
-    assert_eq!(own, ["ash_fall"]);
+    // The placements of their own: the ash on the overworld, and the breath in the cold on the
+    // creatures that breathe.
+    let [ash, breath] = table.placements() else {
+        panic!("two placements: {:?}", table.placements());
+    };
+    assert_eq!(ash.name, "ash_fall");
+    assert_eq!(ash.on, ParticleTrigger::Field);
+    assert_eq!(breath.on, ParticleTrigger::Creatures);
+    assert_eq!(table.kind(breath.kind).id, "breath");
+    assert_eq!(breath.tag.as_deref(), Some("breathing"));
     for (i, kind) in table.kinds().iter().enumerate() {
         // The migration wrote the old code's hidden rule out: a life of 70 % to 100 %.
         let [min, max] = kind.life;

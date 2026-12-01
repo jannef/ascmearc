@@ -11,7 +11,7 @@ name = "Master Bookhold"
 glyph = "@"
 fg = "#7a9ad8"
 faction = "peaceful"
-tags = ["tower_wizard", "sapient"]
+tags = ["tower_wizard", "sapient", "breathing"]
 # One of the people: never greater or lesser than their kind.
 grades = false
 race = "human"

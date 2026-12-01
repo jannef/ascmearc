@@ -74,6 +74,7 @@ pub(super) fn seen(
             ally: a.master() == Some(state.player),
             companion: a.master() == Some(state.player) && a.kept().is_some(),
             grade: a.graded(),
+            breathless: false,
         })
         .collect();
     // Stalker's eye: which of them have not noticed the player.
@@ -92,7 +93,13 @@ pub(super) fn seen(
         .collect();
     for &(of, id, pos) in &images {
         if let Some(real) = actors.iter().find(|a| a.id == of).copied() {
-            actors.push(SeenActor { id, pos, ..real });
+            // It looks like `real` in every way but one: it draws no breath.
+            actors.push(SeenActor {
+                id,
+                pos,
+                breathless: true,
+                ..real
+            });
         }
     }
     let gear = gear(&seen, &images);
