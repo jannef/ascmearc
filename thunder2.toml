@@ -1,0 +1,262 @@
+# Lightning variants, round 2 (exploration for PR #2312): every one is round 1's B (rolling).
+# They use the prototype's sound-level tables `echo` (with `spread`), `reverb` (with `width`),
+# `lfe`, and a layer's `pan`. Made by thunder2-gen.py.
+
+# B, as in round 1: mono. The reference.
+[[sound]]
+id = "lightning_b_rolling"
+gain = -1.7
+category = "magic"
+priority = 8
+instances = 2
+duck = 4
+echo = { delay = 0.29, feedback = 0.33, mix = 0.55, lowpass = 400 }
+
+[[sound.layer]]                 # the crack
+wave = "white"
+attack = 0.0005
+decay = 0.09
+drive = 9
+
+[[sound.layer]]                 # the crackle
+wave = "white"
+freq = { from = 220, to = 40 }
+at = 0.01
+attack = 0.001
+decay = 0.45
+highpass = 2500
+drive = 18
+level = -6
+
+[[sound.layer]]                 # the boom
+wave = "brown"
+at = 0.03
+attack = 0.01
+hold = 0.15
+decay = 1.4
+lowpass = { from = 700, to = 80 }
+drive = 6
+level = -1
+
+[[sound.layer]]                 # the roll: a second, lower wave of it
+wave = "brown"
+at = 0.4
+attack = 0.2
+hold = 0.35
+decay = 1.0
+lowpass = { from = 300, to = 60 }
+tremolo = { depth = 0.6, rate = 4.3 }
+level = -4
+
+# B2: B after C's charge. Mono.
+[[sound]]
+id = "lightning_b2_charge"
+gain = -1.7
+category = "magic"
+priority = 8
+instances = 2
+duck = 4
+echo = { delay = 0.29, feedback = 0.33, mix = 0.55, lowpass = 400 }
+
+[[sound.layer]]                 # the crack
+wave = "white"
+at = 0.2
+attack = 0.0005
+decay = 0.09
+drive = 9
+
+[[sound.layer]]                 # the crackle
+wave = "white"
+freq = { from = 220, to = 40 }
+at = 0.21
+attack = 0.001
+decay = 0.45
+highpass = 2500
+drive = 18
+level = -6
+
+[[sound.layer]]                 # the boom
+wave = "brown"
+at = 0.23
+attack = 0.01
+hold = 0.15
+decay = 1.4
+lowpass = { from = 700, to = 80 }
+drive = 6
+level = -1
+
+[[sound.layer]]                 # the roll: a second, lower wave of it
+wave = "brown"
+at = 0.6
+attack = 0.2
+hold = 0.35
+decay = 1.0
+lowpass = { from = 300, to = 60 }
+tremolo = { depth = 0.6, rate = 4.3 }
+level = -4
+
+[[sound.layer]]                 # the charge (C's): static rising for a fifth of a second
+wave = "lfsr"
+freq = { from = 700, to = 10000 }
+attack = 0.19
+decay = 0.01
+curve = "linear"
+tremolo = { depth = 0.9, rate = 47 }
+highpass = { from = 1200, to = 4000 }
+level = -10
+
+# B3: B in C's room, under the rolling echo. Mono.
+[[sound]]
+id = "lightning_b3_room"
+gain = -2.29
+category = "magic"
+priority = 8
+instances = 2
+duck = 4
+echo = { delay = 0.29, feedback = 0.33, mix = 0.55, lowpass = 400 }
+reverb = { size = 2.0, decay = 1.8, damp = 1800, mix = 0.8 }
+
+[[sound.layer]]                 # the crack
+wave = "white"
+attack = 0.0005
+decay = 0.09
+drive = 9
+
+[[sound.layer]]                 # the crackle
+wave = "white"
+freq = { from = 220, to = 40 }
+at = 0.01
+attack = 0.001
+decay = 0.45
+highpass = 2500
+drive = 18
+level = -6
+
+[[sound.layer]]                 # the boom
+wave = "brown"
+at = 0.03
+attack = 0.01
+hold = 0.15
+decay = 1.4
+lowpass = { from = 700, to = 80 }
+drive = 6
+level = -1
+
+[[sound.layer]]                 # the roll: a second, lower wave of it
+wave = "brown"
+at = 0.4
+attack = 0.2
+hold = 0.35
+decay = 1.0
+lowpass = { from = 300, to = 60 }
+tremolo = { depth = 0.6, rate = 4.3 }
+level = -4
+
+# B4: B in stereo. The echo's repeats go right, left, right; the boom lands a little left and the roll leaves to the right. The crack stays in the middle.
+[[sound]]
+id = "lightning_b4_stereo"
+gain = -0.73
+category = "magic"
+priority = 8
+instances = 2
+duck = 4
+echo = { delay = 0.29, feedback = 0.33, mix = 0.55, lowpass = 400, spread = -0.7 }
+
+[[sound.layer]]                 # the crack
+wave = "white"
+attack = 0.0005
+decay = 0.09
+drive = 9
+
+[[sound.layer]]                 # the crackle
+wave = "white"
+freq = { from = 220, to = 40 }
+at = 0.01
+attack = 0.001
+decay = 0.45
+highpass = 2500
+drive = 18
+level = -6
+
+[[sound.layer]]                 # the boom
+wave = "brown"
+at = 0.03
+attack = 0.01
+hold = 0.15
+decay = 1.4
+lowpass = { from = 700, to = 80 }
+drive = 6
+level = -1
+pan = -0.3
+
+[[sound.layer]]                 # the roll: a second, lower wave of it
+wave = "brown"
+at = 0.4
+attack = 0.2
+hold = 0.35
+decay = 1.0
+lowpass = { from = 300, to = 60 }
+tremolo = { depth = 0.6, rate = 4.3 }
+level = -4
+pan = 0.3
+
+# B5: all of it. The charge, B in stereo, a room for each ear, and an LFE feed.
+[[sound]]
+id = "lightning_b5_storm"
+gain = -0.69
+category = "magic"
+priority = 8
+instances = 2
+duck = 4
+echo = { delay = 0.29, feedback = 0.33, mix = 0.55, lowpass = 400, spread = -0.7 }
+reverb = { size = 2.0, decay = 1.8, damp = 1800, mix = 0.8, width = 1.0 }
+lfe = { send = -6, crossover = 120 }
+
+[[sound.layer]]                 # the crack
+wave = "white"
+at = 0.2
+attack = 0.0005
+decay = 0.09
+drive = 9
+
+[[sound.layer]]                 # the crackle
+wave = "white"
+freq = { from = 220, to = 40 }
+at = 0.21
+attack = 0.001
+decay = 0.45
+highpass = 2500
+drive = 18
+level = -6
+
+[[sound.layer]]                 # the boom
+wave = "brown"
+at = 0.23
+attack = 0.01
+hold = 0.15
+decay = 1.4
+lowpass = { from = 700, to = 80 }
+drive = 6
+level = -1
+pan = -0.3
+
+[[sound.layer]]                 # the roll: a second, lower wave of it
+wave = "brown"
+at = 0.6
+attack = 0.2
+hold = 0.35
+decay = 1.0
+lowpass = { from = 300, to = 60 }
+tremolo = { depth = 0.6, rate = 4.3 }
+level = -4
+pan = 0.3
+
+[[sound.layer]]                 # the charge (C's): static rising for a fifth of a second
+wave = "lfsr"
+freq = { from = 700, to = 10000 }
+attack = 0.19
+decay = 0.01
+curve = "linear"
+tremolo = { depth = 0.9, rate = 47 }
+highpass = { from = 1200, to = 4000 }
+level = -10

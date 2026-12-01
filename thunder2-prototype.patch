@@ -1,0 +1,1453 @@
+diff --git a/crates/ascmearc-synth/src/check.rs b/crates/ascmearc-synth/src/check.rs
+index 91a55b68c..f32256ce2 100644
+--- a/crates/ascmearc-synth/src/check.rs
++++ b/crates/ascmearc-synth/src/check.rs
+@@ -257,6 +257,24 @@ fn check_sound(sound: &Sound, limits: &Limits) -> Result<(), Fault> {
+         in_range("jitter.filter", jitter.filter, range::JITTER_SEMITONES)?;
+         in_range("jitter.gain", jitter.gain, range::JITTER_GAIN)?;
+     }
++    if let Some(echo) = &sound.echo {
++        in_range("echo.delay", echo.delay, Range::new(0.02, 0.5))?;
++        in_range("echo.feedback", echo.feedback, Range::new(0.0, 0.7))?;
++        in_range("echo.mix", echo.mix, Range::new(0.0, 1.0))?;
++        in_range("echo.lowpass", echo.lowpass, Range::new(200.0, 20000.0))?;
++        in_range("echo.spread", echo.spread, Range::new(-1.0, 1.0))?;
++    }
++    if let Some(reverb) = &sound.reverb {
++        in_range("reverb.size", reverb.size, Range::new(0.5, 3.0))?;
++        in_range("reverb.decay", reverb.decay, Range::new(0.1, 4.0))?;
++        in_range("reverb.damp", reverb.damp, Range::new(200.0, 20000.0))?;
++        in_range("reverb.mix", reverb.mix, Range::new(0.0, 2.0))?;
++        in_range("reverb.width", reverb.width, Range::new(0.0, 1.0))?;
++    }
++    if let Some(lfe) = &sound.lfe {
++        in_range("lfe.send", lfe.send, Range::new(-24.0, 6.0))?;
++        in_range("lfe.crossover", lfe.crossover, Range::new(40.0, 250.0))?;
++    }
+     Ok(())
+ }
+ 
+@@ -539,5 +557,6 @@ fn check_stages(layer: &Layer) -> Result<(), Fault> {
+     if let Some(drive) = layer.drive {
+         in_range("drive", drive, range::DRIVE)?;
+     }
++    in_range("pan", layer.pan, Range::new(-1.0, 1.0))?;
+     Ok(())
+ }
+diff --git a/crates/ascmearc-synth/src/form.rs b/crates/ascmearc-synth/src/form.rs
+index e5fdce9eb..266ff417e 100644
+--- a/crates/ascmearc-synth/src/form.rs
++++ b/crates/ascmearc-synth/src/form.rs
+@@ -20,7 +20,9 @@ use serde::Deserialize;
+ use serde::de::{self, Deserializer, MapAccess, Visitor};
+ 
+ use crate::check::{Error, Problem};
+-use crate::sound::{Category, Curve, Jitter, Jump, Layer, Move, Sound, Tremolo, Vibrato, Wave};
++use crate::sound::{
++    Category, Curve, Echo, Jitter, Jump, Layer, Lfe, Move, Reverb, Sound, Tremolo, Vibrato, Wave,
++};
+ 
+ /// A sound file: its `[[sound]]` entries, in the file's order.
+ #[derive(Clone, Debug, PartialEq, Deserialize)]
+@@ -45,6 +47,9 @@ struct SoundForm {
+     jitter: Option<JitterForm>,
+     #[serde(default)]
+     layer: Vec<LayerForm>,
++    echo: Option<Echo>,
++    reverb: Option<Reverb>,
++    lfe: Option<Lfe>,
+ }
+ 
+ #[derive(Deserialize)]
+@@ -99,6 +104,7 @@ struct LayerForm {
+     crush_rate: Option<Move>,
+     crush_bits: Option<u32>,
+     drive: Option<f64>,
++    pan: Option<f64>,
+ }
+ 
+ #[derive(Deserialize)]
+@@ -181,6 +187,7 @@ impl LayerForm {
+             crush_rate: self.crush_rate,
+             crush_bits: self.crush_bits,
+             drive: self.drive,
++            pan: self.pan.unwrap_or(default.pan),
+         })
+     }
+ }
+@@ -211,6 +218,9 @@ impl SoundForm {
+                 gain: jitter.gain,
+             }),
+             layers,
++            echo: self.echo,
++            reverb: self.reverb,
++            lfe: self.lfe,
+         })
+     }
+ }
+diff --git a/crates/ascmearc-synth/src/lib.rs b/crates/ascmearc-synth/src/lib.rs
+index 15b13c5b2..a2652f29d 100644
+--- a/crates/ascmearc-synth/src/lib.rs
++++ b/crates/ascmearc-synth/src/lib.rs
+@@ -68,6 +68,7 @@ mod osc;
+ mod rough;
+ pub mod slot;
+ pub mod sound;
++mod space;
+ pub mod stats;
+ pub mod voice;
+ 
+@@ -76,7 +77,8 @@ pub use check::{Error, Problem, validate};
+ pub use form::File;
+ pub use loudness::Loudness;
+ pub use sound::{
+-    Category, Curve, Jitter, Jump, Layer, Limits, Move, Sound, Tremolo, Vibrato, Wave,
++    Category, Curve, Echo, Jitter, Jump, Layer, Lfe, Limits, Move, Reverb, Sound, Tremolo, Vibrato,
++    Wave,
+ };
+ pub use voice::{Rendering, Voice, render};
+ 
+@@ -103,4 +105,6 @@ mod rough_tests;
+ #[cfg(test)]
+ mod slot_tests;
+ #[cfg(test)]
++mod space_tests;
++#[cfg(test)]
+ mod test_support;
+diff --git a/crates/ascmearc-synth/src/loudness.rs b/crates/ascmearc-synth/src/loudness.rs
+index 9f5efa5f2..be389c9df 100644
+--- a/crates/ascmearc-synth/src/loudness.rs
++++ b/crates/ascmearc-synth/src/loudness.rs
+@@ -512,3 +512,86 @@ pub fn level(samples: &mut [f32], rate: u32, length: f64, gain: f64, mix: &Loudn
+         scale,
+     }
+ }
++
++/// PROTOTYPE. A stereo rendering's loudest window: as [`momentary`], over the mean of the two
++/// channels' K-weighted powers (BS.1770's stereo sum less 3.01 dB), so the same samples in
++/// both ears read what they read as a mono rendering.
++pub fn momentary_stereo(left: &[f32], right: &[f32], rate: u32, window: f64) -> Option<f64> {
++    let width = (libm::round(window * f64::from(rate)) as usize).max(1);
++    let (a, b) = (weighted_sums(left, rate), weighted_sums(right, rate));
++    let sum = |index: usize| 0.5 * (a[index] + b[index]);
++    let mut loudest = 0.0_f64;
++    if left.len() <= width {
++        loudest = sum(left.len());
++    } else {
++        for end in width..a.len() {
++            loudest = loudest.max(sum(end) - sum(end - width));
++        }
++    }
++    let mean = loudest / width as f64;
++    (mean >= SILENCE).then(|| lkfs(mean))
++}
++
++/// PROTOTYPE. A channel with the LFE feed folded into it: what a device with no subwoofer
++/// plays.
++pub fn folded(channel: &[f32], lfe: Option<&[f32]>) -> Vec<f32> {
++    match lfe {
++        Some(lfe) => channel
++            .iter()
++            .zip(lfe)
++            .map(|(&sample, &low)| (f64::from(sample) + f64::from(low)) as f32)
++            .collect(),
++        None => channel.to_vec(),
++    }
++}
++
++/// PROTOTYPE. [`level`] for a stereo rendering: one scale for every channel, from the loudness
++/// of the pair and the larger of the two peaks, both taken with the LFE feed folded in (the
++/// loudest and the highest a device can be handed).
++pub fn level_stereo(
++    left: &mut [f32],
++    right: &mut [f32],
++    mut lfe: Option<&mut [f32]>,
++    rate: u32,
++    length: f64,
++    gain: f64,
++    mix: &Loudness,
++) -> Levelled {
++    let heard_left = folded(left, lfe.as_deref());
++    let heard_right = folded(right, lfe.as_deref());
++    let window = mix.window_for(length);
++    let Some(loudness) = momentary_stereo(&heard_left, &heard_right, rate, window) else {
++        left.fill(0.0);
++        right.fill(0.0);
++        if let Some(lfe) = &mut lfe {
++            lfe.fill(0.0);
++        }
++        return Levelled {
++            loudness: None,
++            scale: 0.0,
++        };
++    };
++    let mut scale = libm::pow(10.0, (mix.reference - loudness) / 20.0);
++    let peak = heard_left
++        .iter()
++        .chain(heard_right.iter())
++        .fold(0.0_f64, |peak, &sample| peak.max(f64::from(sample).abs()));
++    let ceiling = libm::pow(10.0, mix.ceiling / 20.0);
++    if peak * scale > ceiling {
++        scale = ceiling / peak;
++    }
++    scale *= libm::pow(10.0, gain / 20.0);
++    let lfe = lfe.into_iter().flat_map(|lfe| lfe.iter_mut());
++    for sample in left.iter_mut().chain(right.iter_mut()).chain(lfe) {
++        let scaled = (f64::from(*sample) * scale) as f32;
++        *sample = if scaled.abs() < f32::MIN_POSITIVE {
++            0.0
++        } else {
++            scaled
++        };
++    }
++    Levelled {
++        loudness: Some(loudness),
++        scale,
++    }
++}
+diff --git a/crates/ascmearc-synth/src/slot.rs b/crates/ascmearc-synth/src/slot.rs
+index 284fe4b70..2611523ea 100644
+--- a/crates/ascmearc-synth/src/slot.rs
++++ b/crates/ascmearc-synth/src/slot.rs
+@@ -110,6 +110,7 @@ pub(crate) fn scaled(layer: &Layer, shift: &Shift) -> Layer {
+         crush_rate: layer.crush_rate.as_ref().map(|crush| scale(crush, 1.0)),
+         crush_bits: layer.crush_bits,
+         drive: layer.drive,
++        pan: layer.pan,
+     }
+ }
+ 
+@@ -120,4 +121,5 @@ pub(crate) fn length(sound: &Sound, shift: &Shift) -> f64 {
+         .iter()
+         .map(|layer| scaled(layer, shift).end())
+         .fold(0.0, f64::max)
++        + sound.tail()
+ }
+diff --git a/crates/ascmearc-synth/src/sound.rs b/crates/ascmearc-synth/src/sound.rs
+index e1782553b..cb3c006ea 100644
+--- a/crates/ascmearc-synth/src/sound.rs
++++ b/crates/ascmearc-synth/src/sound.rs
+@@ -31,6 +31,55 @@ pub struct Sound {
+     pub jitter: Option<Jitter>,
+     /// What is heard, added together.
+     pub layers: Vec<Layer>,
++    /// PROTOTYPE: the sum repeats (§14).
++    pub echo: Option<Echo>,
++    /// PROTOTYPE: the sum (and its echo) in a room.
++    pub reverb: Option<Reverb>,
++    /// PROTOTYPE: a feed for the subwoofer's channel.
++    pub lfe: Option<Lfe>,
++}
++
++/// PROTOTYPE. The sound's two ears' mean, below `crossover` Hz (24 dB an octave), at `send`
++/// decibels: a channel of its own in the rendering. The sound's own channels keep their lows.
++#[derive(Clone, Copy, Debug, PartialEq)]
++#[cfg_attr(feature = "serde", derive(serde::Deserialize))]
++#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
++pub struct Lfe {
++    pub send: f64,
++    pub crossover: f64,
++}
++
++/// PROTOTYPE. The sound repeats `delay` seconds later at the share `mix`, and each repeat after
++/// that is `feedback` of the one before, through a one-pole low-pass at `lowpass` Hz.
++#[derive(Clone, Copy, Debug, PartialEq)]
++#[cfg_attr(feature = "serde", derive(serde::Deserialize))]
++#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
++pub struct Echo {
++    pub delay: f64,
++    pub feedback: f64,
++    pub mix: f64,
++    pub lowpass: f64,
++    /// PROTOTYPE: how far the repeats are thrown to the sides, 0 to 1: the odd ones left, the
++    /// even ones right (a ping-pong). Anything but 0 makes the sound stereo.
++    #[cfg_attr(feature = "serde", serde(default))]
++    pub spread: f64,
++}
++
++/// PROTOTYPE. A small room: its reverberation is 60 dB down after `decay` seconds, loses what
++/// is above `damp` Hz faster, and carries the share `mix` of the dry sound's energy. `size`
++/// scales the room's delays (1 is 25 to 37 ms).
++#[derive(Clone, Copy, Debug, PartialEq)]
++#[cfg_attr(feature = "serde", derive(serde::Deserialize))]
++#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
++pub struct Reverb {
++    pub size: f64,
++    pub decay: f64,
++    pub damp: f64,
++    pub mix: f64,
++    /// PROTOTYPE: 0 is one room in both ears; 1 is a room of its own for each ear (other comb
++    /// lengths, so the two do not agree). Anything but 0 makes the sound stereo.
++    #[cfg_attr(feature = "serde", serde(default))]
++    pub width: f64,
+ }
+ 
+ impl Sound {
+@@ -48,13 +97,31 @@ impl Sound {
+             variations: 1,
+             jitter: None,
+             layers,
++            echo: None,
++            reverb: None,
++            lfe: None,
+         }
+     }
+ 
+     /// The sound's length in seconds, as written: its longest layer's end. (A slot's rendering
+     /// is longer or shorter by its draw of `jitter.time`.)
+     pub fn length(&self) -> f64 {
+-        self.layers.iter().map(Layer::end).fold(0.0, f64::max)
++        self.layers.iter().map(Layer::end).fold(0.0, f64::max) + self.tail()
++    }
++
++    /// PROTOTYPE: whether the sound renders two channels: a layer is panned, the echo is spread,
++    /// or the reverb is wide. Every other sound is mono, bit for bit as before.
++    pub fn stereo(&self) -> bool {
++        self.layers.iter().any(|layer| layer.pan != 0.0)
++            || self.echo.is_some_and(|echo| echo.spread != 0.0)
++            || self.reverb.is_some_and(|reverb| reverb.width != 0.0)
++            || self.lfe.is_some()
++    }
++
++    /// PROTOTYPE: seconds the echo and the reverb ring on after the layers end.
++    pub fn tail(&self) -> f64 {
++        self.echo.as_ref().map_or(0.0, crate::space::echo_tail)
++            + self.reverb.map_or(0.0, |reverb| reverb.decay)
+     }
+ }
+ 
+@@ -133,6 +200,8 @@ pub struct Layer {
+     pub crush_bits: Option<u32>,
+     /// Pushed this hard, in decibels, into a soft curve.
+     pub drive: Option<f64>,
++    /// PROTOTYPE: where the layer sits, -1 left to 1 right. Anything but 0 makes the sound stereo.
++    pub pan: f64,
+ }
+ 
+ impl Layer {
+@@ -159,6 +228,7 @@ impl Layer {
+             crush_rate: None,
+             crush_bits: None,
+             drive: None,
++            pan: 0.0,
+         }
+     }
+ 
+diff --git a/crates/ascmearc-synth/src/space.rs b/crates/ascmearc-synth/src/space.rs
+new file mode 100644
+index 000000000..5c96537cf
+--- /dev/null
++++ b/crates/ascmearc-synth/src/space.rs
+@@ -0,0 +1,345 @@
++//! PROTOTYPE (thunder exploration, not for merge): a sound's space, after its layers are added
++//! and before the band's top and the DC blocker. An echo (docs/design/audio.md §14) and a small
++//! Schroeder/Moorer reverb: parallel damped feedback combs, then all-passes in series.
++//!
++//! Every length is written in seconds and turned into whole samples for the device's rate; a
++//! comb's feedback is then worked out from the delay it really got, so the decay time is the
++//! same at every rate. The delay lines are made once, with the voice.
++
++use std::f64::consts::PI;
++
++use crate::sound::{Echo, Reverb};
++
++/// A one-pole low-pass's share for a corner at `hz`.
++fn share(hz: f64, rate: f64) -> f64 {
++    1.0 - libm::exp(-2.0 * PI * hz / rate)
++}
++
++fn samples(seconds: f64, rate: f64) -> usize {
++    (libm::round(seconds * rate) as usize).max(1)
++}
++
++/// A delay line with a damped feedback: `y[n] = x[n] + feedback * lowpass(y[n - delay])`.
++#[derive(Clone, Debug)]
++struct Comb {
++    line: Vec<f64>,
++    at: usize,
++    feedback: f64,
++    share: f64,
++    low: f64,
++}
++
++impl Comb {
++    fn new(delay: usize, feedback: f64, share: f64) -> Comb {
++        Comb {
++            line: vec![0.0; delay],
++            at: 0,
++            feedback,
++            share,
++            low: 0.0,
++        }
++    }
++
++    /// What comes out of the line now, damped; [`Comb::write`] must follow.
++    fn read(&mut self) -> f64 {
++        let delayed = self.line[self.at];
++        self.low += self.share * (delayed - self.low);
++        self.low
++    }
++
++    /// Puts `x` into the line as it is (the caller adds the feedback) and steps on.
++    fn write(&mut self, x: f64) {
++        self.line[self.at] = x;
++        self.at += 1;
++        if self.at == self.line.len() {
++            self.at = 0;
++        }
++    }
++
++    /// What comes out of the line now (the damped, delayed signal), with `x` going in.
++    fn tick(&mut self, x: f64) -> f64 {
++        let delayed = self.line[self.at];
++        self.low += self.share * (delayed - self.low);
++        self.line[self.at] = x + self.feedback * self.low;
++        self.at += 1;
++        if self.at == self.line.len() {
++            self.at = 0;
++        }
++        self.low
++    }
++}
++
++/// A Schroeder all-pass: flat in level, smears in time.
++#[derive(Clone, Debug)]
++struct AllPass {
++    line: Vec<f64>,
++    at: usize,
++}
++
++const ALLPASS_GAIN: f64 = 0.5;
++
++impl AllPass {
++    fn tick(&mut self, x: f64) -> f64 {
++        let delayed = self.line[self.at];
++        let into = x + ALLPASS_GAIN * delayed;
++        self.line[self.at] = into;
++        self.at += 1;
++        if self.at == self.line.len() {
++            self.at = 0;
++        }
++        delayed - ALLPASS_GAIN * into
++    }
++}
++
++/// The combs' delays at `size` 1, in seconds: mutually unrelated, 25 to 37 ms (Moorer's and
++/// Freeverb's neighbourhood).
++const COMBS: [f64; 6] = [0.02531, 0.02694, 0.02896, 0.03075, 0.03381, 0.03667];
++/// The all-passes' delays at `size` 1, in seconds.
++const ALLPASSES: [f64; 3] = [0.01261, 0.00773, 0.00510];
++/// The right ear's room, when the reverb is wide: other lengths in the same neighbourhood, so
++/// the two rooms ring alike and never agree.
++const COMBS_RIGHT: [f64; 6] = [0.02617, 0.02789, 0.02953, 0.03183, 0.03469, 0.03593];
++const ALLPASSES_RIGHT: [f64; 3] = [0.01193, 0.00811, 0.00467];
++
++#[derive(Clone, Debug)]
++struct Room {
++    combs: Vec<Comb>,
++    allpasses: Vec<AllPass>,
++    /// Brings the wet signal's energy for one impulse to the dry one's, times `mix`.
++    wet: f64,
++}
++
++impl Room {
++    fn new(reverb: &Reverb, rate: f64) -> Room {
++        Room::of(reverb, rate, &COMBS, &ALLPASSES)
++    }
++
++    fn of(reverb: &Reverb, rate: f64, combs: &[f64; 6], allpasses: &[f64; 3]) -> Room {
++        let share = share(reverb.damp, rate);
++        let mut energy = 0.0;
++        let combs = combs
++            .iter()
++            .map(|seconds| {
++                let delay = samples(seconds * reverb.size, rate);
++                // 60 dB down after `decay` seconds, by the delay the line really has.
++                let feedback = libm::pow(10.0, -3.0 * (delay as f64 / rate) / reverb.decay);
++                energy += 1.0 / (1.0 - feedback * feedback);
++                Comb::new(delay, feedback, share)
++            })
++            .collect();
++        let allpasses = allpasses
++            .iter()
++            .map(|seconds| AllPass {
++                line: vec![0.0; samples(seconds * reverb.size, rate)],
++                at: 0,
++            })
++            .collect();
++        Room {
++            combs,
++            allpasses,
++            wet: reverb.mix / libm::sqrt(energy),
++        }
++    }
++
++    fn tick(&mut self, x: f64) -> f64 {
++        x + self.wet(x)
++    }
++
++    /// The room's answer alone.
++    fn wet(&mut self, x: f64) -> f64 {
++        let mut wet = 0.0;
++        for comb in &mut self.combs {
++            wet += comb.tick(x);
++        }
++        for allpass in &mut self.allpasses {
++            wet = allpass.tick(wet);
++        }
++        self.wet * wet
++    }
++}
++
++/// A sound's echo and reverb, in that order.
++#[derive(Clone, Debug)]
++pub(crate) struct Space {
++    echo: Option<(Comb, f64)>,
++    room: Option<Room>,
++    wide: Option<Wide>,
++}
++
++/// What a stereo sound's space has more than a mono one's.
++///
++/// **The ping-pong** is the mono echo cut in two: the first line holds the odd repeats and
++/// feeds the second, which holds the even ones and feeds the first. Their sum is the mono
++/// echo, repeat for repeat. The odd ones go left and the even ones right by `near` and `far`,
++/// a constant-power pair, so the echo's energy over both ears does not depend on `spread`.
++///
++/// **The wide room** is two rooms of other lengths fed the same signal; each ear takes `own`
++/// of its room and `other` of the other one's, again a constant-power pair.
++#[derive(Clone, Debug)]
++struct Wide {
++    /// The even repeats' line (the odd ones' is the mono echo's comb), and the two shares.
++    pong: Option<(Comb, f64, f64)>,
++    /// The right ear's room, and the two shares.
++    right: Option<(Room, f64, f64)>,
++}
++
++/// The constant-power pair for a share `spread` of the way to one side: both 1 at 0 (the same
++/// in both ears), √2 and 0 at 1.
++fn pair(spread: f64) -> (f64, f64) {
++    if spread == 0.0 {
++        return (1.0, 1.0);
++    }
++    let angle = (1.0 - spread) * PI / 4.0;
++    let root = libm::sqrt(2.0);
++    (root * libm::cos(angle), root * libm::sin(angle))
++}
++
++/// PROTOTYPE: the LFE feed's low-pass, two Butterworth sections at one corner (a
++/// Linkwitz-Riley slope, 24 dB an octave), and the send as a gain.
++#[derive(Clone, Copy, Debug)]
++pub(crate) struct LowFeed {
++    b: f64,
++    a1: f64,
++    a2: f64,
++    state: [[f64; 2]; 2],
++    gain: f64,
++}
++
++impl LowFeed {
++    pub(crate) fn new(crossover: f64, send: f64, rate: f64) -> LowFeed {
++        let k = libm::tan(PI * crossover / rate);
++        let q = libm::sqrt(0.5);
++        let norm = 1.0 / (1.0 + k / q + k * k);
++        LowFeed {
++            b: k * k * norm,
++            a1: 2.0 * (k * k - 1.0) * norm,
++            a2: (1.0 - k / q + k * k) * norm,
++            state: [[0.0; 2]; 2],
++            gain: libm::pow(10.0, send / 20.0),
++        }
++    }
++
++    pub(crate) fn tick(&mut self, mut x: f64) -> f64 {
++        for state in &mut self.state {
++            let y = self.b * x + state[0];
++            state[0] = 2.0 * self.b * x - self.a1 * y + state[1];
++            state[1] = self.b * x - self.a2 * y;
++            x = y;
++        }
++        self.gain * x
++    }
++}
++
++impl Space {
++    pub(crate) fn new(
++        echo: Option<&Echo>,
++        reverb: Option<&Reverb>,
++        rate: f64,
++        stereo: bool,
++    ) -> Option<Space> {
++        if echo.is_none() && reverb.is_none() {
++            return None;
++        }
++        let wide = stereo.then(|| Wide {
++            pong: echo.filter(|echo| echo.spread != 0.0).map(|echo| {
++                // A negative spread throws the first repeat right.
++                let (near, far) = pair(echo.spread.abs());
++                let (near, far) = if echo.spread < 0.0 {
++                    (far, near)
++                } else {
++                    (near, far)
++                };
++                let comb = Comb::new(
++                    samples(echo.delay, rate),
++                    echo.feedback,
++                    share(echo.lowpass, rate),
++                );
++                (comb, near, far)
++            }),
++            right: reverb.filter(|reverb| reverb.width != 0.0).map(|reverb| {
++                // 1 at width 1 (each ear its own room), 1/√2 each at width 0.
++                let (own, other) = pair(reverb.width);
++                let root = libm::sqrt(0.5);
++                let room = Room::of(reverb, rate, &COMBS_RIGHT, &ALLPASSES_RIGHT);
++                (room, own * root, other * root)
++            }),
++        });
++        Some(Space {
++            wide,
++            echo: echo.map(|echo| {
++                let comb = Comb::new(
++                    samples(echo.delay, rate),
++                    echo.feedback,
++                    share(echo.lowpass, rate),
++                );
++                (comb, echo.mix)
++            }),
++            room: reverb.map(|reverb| Room::new(reverb, rate)),
++        })
++    }
++
++    pub(crate) fn tick(&mut self, mut x: f64) -> f64 {
++        if let Some((comb, mix)) = &mut self.echo {
++            x += *mix * comb.tick(x);
++        }
++        if let Some(room) = &mut self.room {
++            x = room.tick(x);
++        }
++        x
++    }
++
++    /// A stereo sound's sample. The echo and the room are fed the two ears' mean; the dry
++    /// sound stays where its layers put it.
++    pub(crate) fn tick_stereo(&mut self, mut left: f64, mut right: f64) -> (f64, f64) {
++        let Some(wide) = &mut self.wide else {
++            let mid = 0.5 * (left + right);
++            let wet = self.tick(mid) - mid;
++            return (left + wet, right + wet);
++        };
++        if let Some((ping, mix)) = &mut self.echo {
++            let x = 0.5 * (left + right);
++            match &mut wide.pong {
++                Some((pong, near, far)) => {
++                    // What comes out of each line now; each feeds the other.
++                    let odd = ping.read();
++                    let even = pong.read();
++                    ping.write(x + ping.feedback * even);
++                    pong.write(pong.feedback * odd);
++                    left += *mix * (*near * odd + *far * even);
++                    right += *mix * (*far * odd + *near * even);
++                }
++                None => {
++                    let wet = *mix * ping.tick(x);
++                    left += wet;
++                    right += wet;
++                }
++            }
++        }
++        if let Some(room) = &mut self.room {
++            let x = 0.5 * (left + right);
++            let first = room.wet(x);
++            match &mut wide.right {
++                Some((other_room, own, other)) => {
++                    let second = other_room.wet(x);
++                    left += *own * first + *other * second;
++                    right += *own * second + *other * first;
++                }
++                None => {
++                    left += first;
++                    right += first;
++                }
++            }
++        }
++        (left, right)
++    }
++}
++
++/// Seconds an echo rings on to 60 dB under the dry sound: its repeats are `mix`, then each
++/// `feedback` of the one before.
++pub(crate) fn echo_tail(echo: &Echo) -> f64 {
++    let mut repeats = 1.0;
++    if echo.feedback > 0.0 && echo.mix > 0.001 {
++        repeats += libm::ceil(libm::log10(0.001 / echo.mix) / libm::log10(echo.feedback));
++    }
++    repeats * echo.delay
++}
+diff --git a/crates/ascmearc-synth/src/space_tests.rs b/crates/ascmearc-synth/src/space_tests.rs
+new file mode 100644
+index 000000000..5e07b56c1
+--- /dev/null
++++ b/crates/ascmearc-synth/src/space_tests.rs
+@@ -0,0 +1,151 @@
++//! PROTOTYPE: what the stereo path promises, on one thunder-like sound.
++
++use crate::sound::{Category, Echo, Layer, Lfe, Reverb, Sound, Wave};
++use crate::voice::Voice;
++
++fn thunder() -> Sound {
++    let mut crack = Layer::new(Wave::White);
++    crack.decay = 0.09;
++    crack.drive = Some(9.0);
++    let mut boom = Layer::new(Wave::Brown);
++    boom.at = 0.03;
++    boom.hold = 0.15;
++    boom.decay = 0.6;
++    let mut sound = Sound::new("thunder", Category::Magic, vec![crack, boom]);
++    sound.echo = Some(Echo {
++        delay: 0.29,
++        feedback: 0.33,
++        mix: 0.55,
++        lowpass: 400.0,
++        spread: 0.0,
++    });
++    sound.reverb = Some(Reverb {
++        size: 2.0,
++        decay: 0.8,
++        damp: 1800.0,
++        mix: 0.8,
++        width: 0.0,
++    });
++    sound
++}
++
++fn stereo(sound: &Sound, rate: u32, block: usize) -> (Vec<f32>, Vec<f32>, Vec<f32>) {
++    let mut voice = Voice::new(sound, rate, 7).expect("a voice");
++    let count = voice.samples();
++    let (mut left, mut right, mut lfe) = (vec![0.0; count], vec![0.0; count], vec![0.0; count]);
++    let mut at = 0;
++    while at < count {
++        let to = (at + block).min(count);
++        voice.render_stereo(
++            &mut left[at..to],
++            &mut right[at..to],
++            Some(&mut lfe[at..to]),
++        );
++        at = to;
++    }
++    (left, right, lfe)
++}
++
++fn mono(sound: &Sound, rate: u32) -> Vec<f32> {
++    let mut voice = Voice::new(sound, rate, 7).expect("a voice");
++    let mut out = vec![0.0; voice.samples()];
++    voice.render(&mut out);
++    out
++}
++
++fn rms(samples: &[f32]) -> f64 {
++    let sum: f64 = samples.iter().map(|&s| f64::from(s) * f64::from(s)).sum();
++    libm::sqrt(sum / samples.len() as f64)
++}
++
++/// A stereo sound with nothing put to a side is the mono sound in both ears, to the bit: the
++/// LFE feed alone makes this one stereo.
++#[test]
++fn a_centred_stereo_sound_is_the_mono_sound_in_both_ears() {
++    let plain = thunder();
++    let mut fed = thunder();
++    fed.lfe = Some(Lfe {
++        send: -6.0,
++        crossover: 120.0,
++    });
++    assert!(!plain.stereo() && fed.stereo());
++    let (left, right, lfe) = stereo(&fed, 48000, 4096);
++    assert_eq!(left, mono(&plain, 48000));
++    assert_eq!(left, right);
++    assert_eq!((lfe[0], lfe[lfe.len() - 1]), (0.0, 0.0));
++    assert!(rms(&lfe) > 0.0);
++}
++
++/// The ping-pong's two ears add up to the mono echo (scaled by the pair's mean), so the downmix
++/// of a spread echo is the echo, and its energy over both ears is the mono echo's.
++#[test]
++fn a_spread_echo_folds_down_to_the_mono_echo() {
++    let mut plain = thunder();
++    plain.reverb = None;
++    let mut dry = plain.clone();
++    dry.echo = None;
++    let mut spread = plain.clone();
++    spread.echo.as_mut().expect("an echo").spread = 0.7;
++    let (dry, plain) = (mono(&dry, 48000), mono(&plain, 48000));
++    let (left, right, _) = stereo(&spread, 48000, 4096);
++    assert_ne!(left, right);
++    // near + far = sqrt(2) (cos + sin) of (1 - 0.7) pi / 4.
++    let angle = 0.3 * std::f64::consts::PI / 4.0;
++    let fold = libm::sqrt(0.5) * (libm::cos(angle) + libm::sin(angle));
++    let (mut worst, mut wet_mono, mut wet_stereo) = (0.0_f64, 0.0, 0.0);
++    for index in 0..dry.len() {
++        let echo = f64::from(plain[index]) - f64::from(dry[index]);
++        let (l, r) = (f64::from(left[index]), f64::from(right[index]));
++        let mid = 0.5 * (l + r) - f64::from(dry[index]);
++        worst = worst.max((mid - fold * echo).abs());
++        wet_mono += 2.0 * echo * echo;
++        let d = f64::from(dry[index]);
++        wet_stereo += (l - d) * (l - d) + (r - d) * (r - d);
++    }
++    assert!(worst < 1.0e-5, "{worst}");
++    // The band's top and the DC blocker are linear, so the energies agree closely (the odd
++    // and the even repeats overlap a little, which is all the difference).
++    let ratio = wet_stereo / wet_mono;
++    assert!((0.8..1.25).contains(&ratio), "{ratio}");
++}
++
++/// The same samples whatever the blocks are, in every channel; and the same loudness in each
++/// channel at every rate (the delay lines are whole samples, so the samples differ).
++#[test]
++fn stereo_is_block_independent_and_keeps_its_levels_across_rates() {
++    let mut sound = thunder();
++    sound.layers[1].pan = -0.3;
++    sound.echo.as_mut().expect("an echo").spread = -0.7;
++    sound.reverb.as_mut().expect("a room").width = 1.0;
++    sound.lfe = Some(Lfe {
++        send: -6.0,
++        crossover: 120.0,
++    });
++    let whole = stereo(&sound, 48000, usize::MAX);
++    assert_eq!(whole, stereo(&sound, 48000, 61));
++    assert_eq!(whole, stereo(&sound, 48000, 1024));
++    // The noise is another draw at each rate (a boom is few cycles of it), so a channel's level
++    // moves with the rate as far as the mono sound's own does, and no further.
++    let mut plain = thunder();
++    plain.layers[1].pan = 0.0;
++    let reference = mono(&plain, 48000);
++    let mut report = String::new();
++    let mut worst = 0.0_f64;
++    for rate in [44100, 96000] {
++        let other = stereo(&sound, rate, 4096);
++        let own = 20.0 * libm::log10(rms(&mono(&plain, rate)) / rms(&reference));
++        report += &format!("{rate}: mono {own:+.2}");
++        for (name, a, b) in [
++            ("left", &whole.0, &other.0),
++            ("right", &whole.1, &other.1),
++            ("lfe", &whole.2, &other.2),
++        ] {
++            let off = 20.0 * libm::log10(rms(b) / rms(a));
++            report += &format!(" {name} {off:+.2}");
++            worst = worst.max((off - own).abs());
++        }
++        report += "; ";
++    }
++    println!("{report}");
++    assert!(worst < 1.0, "{report}");
++}
+diff --git a/crates/ascmearc-synth/src/voice.rs b/crates/ascmearc-synth/src/voice.rs
+index 75422c061..44db86936 100644
+--- a/crates/ascmearc-synth/src/voice.rs
++++ b/crates/ascmearc-synth/src/voice.rs
+@@ -35,6 +35,7 @@ use crate::osc;
+ use crate::rough::{self, Crush, Drive};
+ use crate::slot::{self, Shift};
+ use crate::sound::{Layer, Limits, Sound, Wave};
++use crate::space::{LowFeed, Space};
+ 
+ /// Seconds a rendering runs past the sound's length: the room the filters' and the DC
+ /// blocker's ringing is faded out in.
+@@ -211,8 +212,31 @@ pub struct Voice {
+     /// The sound's length in seconds: where the tail's fade begins.
+     end: f64,
+     layers: [Option<LayerVoice>; Limits::CEILING.layers],
++    space: Option<Space>,
+     top: Option<BandTop>,
+     dc: DcBlocker,
++    /// PROTOTYPE: a stereo sound's right channel has the band's top and the DC blocker of its
++    /// own, and every layer its two gains (left, right).
++    stereo: Option<Stereo>,
++}
++
++#[derive(Clone, Debug)]
++struct Stereo {
++    top: Option<BandTop>,
++    dc: DcBlocker,
++    gains: [(f64, f64); Limits::CEILING.layers],
++    lfe: Option<LowFeed>,
++}
++
++/// A layer's gains in the two ears: constant-power, and both exactly 1 in the middle, so a
++/// centred layer is the same samples in both ears as it is in a mono sound.
++fn pan_gains(pan: f64) -> (f64, f64) {
++    if pan == 0.0 {
++        return (1.0, 1.0);
++    }
++    let angle = (pan + 1.0) * PI / 4.0;
++    let root = libm::sqrt(2.0);
++    (root * libm::cos(angle), root * libm::sin(angle))
+ }
+ 
+ impl Voice {
+@@ -229,7 +253,14 @@ impl Voice {
+     /// slot, and gives the noise and the slot's jitter draws. Slot 0 is the sound as written.
+     pub fn slot(sound: &Sound, rate: u32, slot: u32) -> Result<Voice, Error> {
+         check::validate_slot(sound, slot)?;
+-        let seed = slot::seed(&sound.id, slot);
++        // PROTOTYPE (round 2's comparison only): every variant of B draws B's noise, so the
++        // variants differ by what was added and not by another roll of the dice.
++        let id = if sound.id.starts_with("lightning_b") {
++            "lightning_b_rolling"
++        } else {
++            &sound.id
++        };
++        let seed = slot::seed(id, slot);
+         Voice::shifted(sound, rate, seed, &Shift::of(sound, slot))
+     }
+ 
+@@ -252,8 +283,28 @@ impl Voice {
+             length: count(end, rate) as u64,
+             end,
+             layers,
++            space: Space::new(
++                sound.echo.as_ref(),
++                sound.reverb.as_ref(),
++                f64::from(rate),
++                sound.stereo(),
++            ),
+             top: BandTop::new(f64::from(rate)),
+             dc: DcBlocker::new(f64::from(rate)),
++            stereo: sound.stereo().then(|| {
++                let mut gains = [(1.0, 1.0); Limits::CEILING.layers];
++                for (gain, layer) in gains.iter_mut().zip(&sound.layers) {
++                    *gain = pan_gains(layer.pan);
++                }
++                Stereo {
++                    top: BandTop::new(f64::from(rate)),
++                    dc: DcBlocker::new(f64::from(rate)),
++                    gains,
++                    lfe: sound
++                        .lfe
++                        .map(|lfe| LowFeed::new(lfe.crossover, lfe.send, f64::from(rate))),
++                }
++            }),
+         })
+     }
+ 
+@@ -277,10 +328,80 @@ impl Voice {
+     ///
+     /// The blocks' sizes do not matter: any cut of the rendering into blocks gives the same
+     /// samples.
++    /// PROTOTYPE: whether the voice makes two channels ([`Voice::render_stereo`]).
++    pub fn stereo(&self) -> bool {
++        self.stereo.is_some()
++    }
++
++    /// PROTOTYPE: whether the voice also makes an LFE channel.
++    pub fn lfe(&self) -> bool {
++        self.stereo
++            .as_ref()
++            .is_some_and(|stereo| stereo.lfe.is_some())
++    }
++
++    /// PROTOTYPE: fills `left` and `right` (of one length) with a stereo sound's next samples,
++    /// and `lfe`, if given, with its LFE feed (zeros when the sound has none). A mono sound
++    /// comes out the same in both ears.
++    pub fn render_stereo(&mut self, left: &mut [f32], right: &mut [f32], lfe: Option<&mut [f32]>) {
++        assert_eq!(left.len(), right.len());
++        let mut lfe = lfe;
++        if let Some(lfe) = &mut lfe {
++            lfe.fill(0.0);
++        }
++        if self.stereo.is_none() {
++            self.render(left);
++            right.copy_from_slice(left);
++            return;
++        }
++        let count = self.layers(left, Some(right));
++        let stereo = self.stereo.as_mut().expect("checked above");
++        for offset in 0..count {
++            let (mut l, mut r) = (f64::from(left[offset]), f64::from(right[offset]));
++            if let Some(space) = &mut self.space {
++                (l, r) = space.tick_stereo(l, r);
++            }
++            if let Some(top) = &mut self.top {
++                l = top.tick(l);
++            }
++            if let Some(top) = &mut stereo.top {
++                r = top.tick(r);
++            }
++            let (l, r) = (self.dc.tick(l), stereo.dc.tick(r));
++            let index = self.position + offset as u64;
++            let time = index as f64 / self.rate;
++            let fade = if time <= self.end {
++                1.0
++            } else {
++                let last = (self.length - 1) as f64 / self.rate;
++                let share = (time - self.end) / (last - self.end);
++                if share >= 1.0 {
++                    0.0
++                } else {
++                    0.5 * (1.0 + libm::cos(PI * share))
++                }
++            };
++            left[offset] = (l * fade) as f32;
++            right[offset] = (r * fade) as f32;
++            if let Some(feed) = &mut stereo.lfe {
++                let low = feed.tick(0.5 * (l + r));
++                if let Some(lfe) = &mut lfe {
++                    lfe[offset] = (low * fade) as f32;
++                }
++            }
++        }
++        self.position = self.position.saturating_add(left.len() as u64);
++    }
++
++    /// Fills `out` with the next samples of a mono sound (a stereo sound's two ears' mean is
++    /// not this: use [`Voice::render_stereo`]).
+     pub fn render(&mut self, out: &mut [f32]) {
+-        let count = self.layers(out);
++        let count = self.layers(out, None);
+         for (offset, sample) in out[..count].iter_mut().enumerate() {
+             let mut sum = f64::from(*sample);
++            if let Some(space) = &mut self.space {
++                sum = space.tick(sum);
++            }
+             if let Some(top) = &mut self.top {
+                 sum = top.tick(sum);
+             }
+@@ -294,17 +415,22 @@ impl Voice {
+     /// tests that hold an oscillator to its definition.
+     #[cfg(test)]
+     pub(crate) fn render_layers(&mut self, out: &mut [f32]) {
+-        self.layers(out);
++        self.layers(out, None);
+         self.position = self.position.saturating_add(out.len() as u64);
+     }
+ 
+     /// Adds the layers into `out`, each times its level; how many samples of `out` are inside
+     /// the rendering.
+-    fn layers(&mut self, out: &mut [f32]) -> usize {
++    fn layers(&mut self, out: &mut [f32], mut right: Option<&mut [f32]>) -> usize {
+         out.fill(0.0);
++        if let Some(right) = &mut right {
++            right.fill(0.0);
++        }
++        let gains = self.stereo.as_ref().map(|stereo| stereo.gains);
+         let left = self.length.saturating_sub(self.position);
+         let count = out.len().min(usize::try_from(left).unwrap_or(usize::MAX));
+-        for layer in self.layers.iter_mut().flatten() {
++        for (number, layer) in self.layers.iter_mut().enumerate() {
++            let Some(layer) = layer else { continue };
+             let length = layer.envelope.length();
+             for (offset, sample) in out[..count].iter_mut().enumerate() {
+                 let time = (self.position + offset as u64) as f64 / self.rate - layer.at;
+@@ -314,7 +440,14 @@ impl Voice {
+                 if time >= length && layer.settled() {
+                     break;
+                 }
+-                *sample += layer.sample(time, self.rate) as f32;
++                let value = layer.sample(time, self.rate);
++                match (&mut right, &gains) {
++                    (Some(right), Some(gains)) => {
++                        *sample += (gains[number].0 * value) as f32;
++                        right[offset] += (gains[number].1 * value) as f32;
++                    }
++                    _ => *sample += value as f32,
++                }
+             }
+         }
+         count
+@@ -340,8 +473,12 @@ impl Voice {
+ /// One rendering of a sound: what the mixer plays.
+ #[derive(Clone, Debug, PartialEq)]
+ pub struct Rendering {
+-    /// Mono, at the rate asked for. The first and the last are zero.
++    /// Mono, at the rate asked for. The first and the last are zero. A stereo sound's left.
+     pub samples: Vec<f32>,
++    /// PROTOTYPE: a stereo sound's right channel.
++    pub right: Option<Vec<f32>>,
++    /// PROTOTYPE: the LFE feed, when the sound has one.
++    pub lfe: Option<Vec<f32>>,
+     /// How loud the layers made it, in LUFS, before it was brought to the mix's reference.
+     /// `None`: nothing was heard in it, and every sample is zero.
+     pub loudness: Option<f64>,
+@@ -355,10 +492,33 @@ pub fn render(sound: &Sound, rate: u32, slot: u32, mix: &Loudness) -> Result<Ren
+     mix.validate()?;
+     let mut voice = Voice::slot(sound, rate, slot)?;
+     let mut samples = vec![0.0; voice.samples()];
++    if voice.stereo() {
++        let mut right = vec![0.0; voice.samples()];
++        let mut lfe = voice.lfe().then(|| vec![0.0; voice.samples()]);
++        voice.render_stereo(&mut samples, &mut right, lfe.as_deref_mut());
++        let levelled = loudness::level_stereo(
++            &mut samples,
++            &mut right,
++            lfe.as_deref_mut(),
++            rate,
++            voice.seconds(),
++            sound.gain,
++            mix,
++        );
++        return Ok(Rendering {
++            samples,
++            right: Some(right),
++            lfe,
++            loudness: levelled.loudness,
++            scale: levelled.scale,
++        });
++    }
+     voice.render(&mut samples);
+     let levelled = loudness::level(&mut samples, rate, voice.seconds(), sound.gain, mix);
+     Ok(Rendering {
+         samples,
++        right: None,
++        lfe: None,
+         loudness: levelled.loudness,
+         scale: levelled.scale,
+     })
+diff --git a/xtask/src/sfx/mod.rs b/xtask/src/sfx/mod.rs
+index 70c5a765b..a478a9ed9 100644
+--- a/xtask/src/sfx/mod.rs
++++ b/xtask/src/sfx/mod.rs
+@@ -118,8 +118,14 @@ fn load(from: &Path) -> Result<Vec<Sound>, String> {
+         }
+         let file: File = toml::from_str(&text).map_err(|e| format!("{name}: {e}"))?;
+         for sound in file.sounds {
+-            validate(&sound, &Limits::DEFAULT)
+-                .map_err(|e| format!("{name}: sound `{}`: {e}", sound.id))?;
++            // PROTOTYPE: the storm is five layers and, with its echo's and its room's tails
++            // counted to 60 dB down, six seconds (the design's limits are 4 and 4.0).
++            let limits = Limits {
++                layers: 5,
++                length: 6.5,
++                ..Limits::DEFAULT
++            };
++            validate(&sound, &limits).map_err(|e| format!("{name}: sound `{}`: {e}", sound.id))?;
+             if sounds.iter().any(|other| other.id == sound.id) {
+                 return Err(format!("{name}: a second sound `{}`", sound.id));
+             }
+@@ -149,8 +155,37 @@ fn render_slot(sound: &Sound, slot: u32, rate: u32, mix: &Loudness) -> Result<Re
+     // The window the rendering was made equal over: its own length's (a slot's draw of
+     // `jitter.time` stretches it), which is the buffer less its tail.
+     let seconds = rendering.samples.len() as f64 / f64::from(rate) - TAIL;
+-    let stats = Stats::of(&rendering.samples, rate, mix.window_for(seconds));
+-    let hash = hash(&rendering.samples);
++    let window = mix.window_for(seconds);
++    let (stats, hash) = match &rendering.right {
++        None => (
++            Stats::of(&rendering.samples, rate, window),
++            hash(&rendering.samples),
++        ),
++        // PROTOTYPE: a stereo rendering's numbers are its two ears' mean's, but for the peak
++        // (the higher ear's) and the loudness (the pair's), both with the LFE feed folded in;
++        // its hash is of every channel, one after the other.
++        Some(right) => {
++            let (left, right_heard) = heard(&rendering).expect("stereo");
++            let mid: Vec<f32> = left
++                .iter()
++                .zip(&right_heard)
++                .map(|(&left, &right)| 0.5 * (left + right))
++                .collect();
++            let mut stats = Stats::of(&mid, rate, window);
++            stats.peak = left
++                .iter()
++                .chain(&right_heard)
++                .fold(0.0_f64, |peak, &sample| peak.max(f64::from(sample).abs()));
++            stats.loudness =
++                ascmearc_synth::loudness::momentary_stereo(&left, &right_heard, rate, window);
++            let mut all = rendering.samples.clone();
++            all.extend_from_slice(right);
++            if let Some(lfe) = &rendering.lfe {
++                all.extend_from_slice(lfe);
++            }
++            (stats, hash(&all))
++        }
++    };
+     Ok(Rendered {
+         rendering,
+         stats,
+@@ -159,6 +194,52 @@ fn render_slot(sound: &Sound, slot: u32, rate: u32, mix: &Loudness) -> Result<Re
+     })
+ }
+ 
++/// PROTOTYPE: what a two-channel device plays of a stereo rendering: its two ears, the LFE
++/// feed folded into both.
++fn heard(rendering: &Rendering) -> Option<(Vec<f32>, Vec<f32>)> {
++    let right = rendering.right.as_ref()?;
++    let lfe = rendering.lfe.as_deref();
++    Some((
++        ascmearc_synth::loudness::folded(&rendering.samples, lfe),
++        ascmearc_synth::loudness::folded(right, lfe),
++    ))
++}
++
++/// PROTOTYPE: a stereo rendering's own line of numbers.
++fn stereo_line(rendering: &Rendering) -> Option<String> {
++    let (left, right) = heard(rendering)?;
++    let (mut ll, mut rr, mut lr) = (0.0_f64, 0.0_f64, 0.0_f64);
++    for (&l, &r) in left.iter().zip(&right) {
++        let (l, r) = (f64::from(l), f64::from(r));
++        ll += l * l;
++        rr += r * r;
++        lr += l * r;
++    }
++    let correlation = lr / (ll * rr).sqrt().max(1.0e-30);
++    let side = (ll + rr - 2.0 * lr).max(1.0e-30);
++    let mid = (ll + rr + 2.0 * lr).max(1.0e-30);
++    let mut line = format!(
++        "STEREO  L/R CORR {correlation:+.2}  SIDE {:+.1} DB  L-R {:+.2} DB",
++        10.0 * (side / mid).log10(),
++        10.0 * (ll / rr.max(1.0e-30)).log10()
++    );
++    if let Some(lfe) = &rendering.lfe {
++        let peak = lfe.iter().fold(0.0_f32, |peak, &s| peak.max(s.abs()));
++        let rms = (lfe
++            .iter()
++            .map(|&s| f64::from(s) * f64::from(s))
++            .sum::<f64>()
++            / lfe.len().max(1) as f64)
++            .sqrt();
++        line += &format!(
++            "  LFE PEAK {:+.1} RMS {:+.1}",
++            decibels(f64::from(peak)),
++            decibels(rms)
++        );
++    }
++    Some(line)
++}
++
+ fn decibels(gain: f64) -> f64 {
+     20.0 * gain.max(1.0e-12).log10()
+ }
+@@ -197,6 +278,9 @@ fn sheet_lines(rendered: &Rendered, rate: u32) -> Vec<String> {
+         ),
+         made(&rendered.rendering),
+     ]
++    .into_iter()
++    .chain(stereo_line(&rendered.rendering))
++    .collect()
+ }
+ 
+ fn png(image: &image::RgbImage) -> Result<Vec<u8>, String> {
+@@ -216,15 +300,22 @@ fn write(path: &Path, bytes: &[u8]) -> Result<(), String> {
+ 
+ /// What a rendering promises (§4.8), checked on one: an error says which it broke.
+ fn promises(sound: &Sound, rendered: &Rendered, mix: &Loudness) -> Result<(), String> {
+-    let samples = &rendered.rendering.samples;
+     if rendered.rendering.loudness.is_none() {
+         return Err("is silent".into());
+     }
+-    if samples.iter().any(|sample| !sample.is_finite()) {
+-        return Err("has a sample that is not a number".into());
+-    }
+-    if samples.first() != Some(&0.0) || samples.last() != Some(&0.0) {
+-        return Err("does not start and end at zero".into());
++    let rendering = &rendered.rendering;
++    let channels = [
++        Some(&rendering.samples),
++        rendering.right.as_ref(),
++        rendering.lfe.as_ref(),
++    ];
++    for samples in channels.into_iter().flatten() {
++        if samples.iter().any(|sample| !sample.is_finite()) {
++            return Err("has a sample that is not a number".into());
++        }
++        if samples.first() != Some(&0.0) || samples.last() != Some(&0.0) {
++            return Err("does not start and end at zero".into());
++        }
+     }
+     let ceiling = 10.0_f64.powf((mix.ceiling + sound.gain) / 20.0);
+     if rendered.stats.peak > ceiling * (1.0 + 1.0e-6) {
+@@ -305,11 +396,30 @@ pub fn run(args: &[String]) -> Result<(), String> {
+             let name = format!("{}.{slot}", sound.id);
+             let numbers = format!("{} ({})", rendered.stats, made(&rendered.rendering));
+             println!("{name}: {:016x}  {numbers}", rendered.hash);
+-            let file = wav::encode(&rendered.rendering.samples, rate);
++            // PROTOTYPE: a stereo sound's file is what a two-channel device plays (the LFE feed
++            // folded in); one with an LFE feed is also written as left, right, LFE.
++            let file = match heard(&rendered.rendering) {
++                Some((left, right)) => wav::encode_channels(&[&left, &right], rate),
++                None => wav::encode(&rendered.rendering.samples, rate),
++            };
+             write(&out.join(format!("{name}.wav")), &file)?;
++            if let (Some(right), Some(lfe)) = (&rendered.rendering.right, &rendered.rendering.lfe) {
++                let channels = [&rendered.rendering.samples[..], right, lfe];
++                let file = wav::encode_channels(&channels, rate);
++                write(&out.join(format!("{name}.2_1.wav")), &file)?;
++            }
++            if let Some(line) = stereo_line(&rendered.rendering) {
++                println!("    {}", line.to_lowercase());
++            }
+             if slot == 0 && (options.sheet || options.board) {
+                 let lines = sheet_lines(&rendered, rate);
+-                let image = sheet::draw(&name, &rendered.rendering.samples, rate, &lines);
++                let both = heard(&rendered.rendering);
++                let image = match &both {
++                    Some((left, right)) => {
++                        sheet::draw_channels(&name, left, Some(right), rate, &lines)
++                    }
++                    None => sheet::draw(&name, &rendered.rendering.samples, rate, &lines),
++                };
+                 entry.sheet = png(&image)?;
+                 if options.sheet {
+                     write(&out.join(format!("{name}.png")), &entry.sheet)?;
+diff --git a/xtask/src/sfx/sheet.rs b/xtask/src/sfx/sheet.rs
+index 41ff782d7..14c6d5f32 100644
+--- a/xtask/src/sfx/sheet.rs
++++ b/xtask/src/sfx/sheet.rs
+@@ -68,6 +68,74 @@ fn fill(image: &mut RgbImage, x: u32, y: u32, width: u32, height: u32, colour: R
+ 
+ /// The sheet of `samples` at `rate`: `title` above, `lines` of numbers below.
+ pub(super) fn draw(title: &str, samples: &[f32], rate: u32, lines: &[String]) -> RgbImage {
++    draw_channels(title, samples, None, rate, lines)
++}
++
++const WAVE_RIGHT: Rgb<u8> = Rgb([236, 168, 96]);
++
++/// PROTOTYPE: with a `right`, the left ear's waveform is drawn above the right one's, and the
++/// spectrogram is of the two ears' mean.
++pub(super) fn draw_channels(
++    title: &str,
++    samples: &[f32],
++    right: Option<&[f32]>,
++    rate: u32,
++    lines: &[String],
++) -> RgbImage {
++    let Some(right) = right else {
++        return draw_one(title, samples, rate, lines);
++    };
++    let mid: Vec<f32> = samples
++        .iter()
++        .zip(right)
++        .map(|(&left, &right)| 0.5 * (left + right))
++        .collect();
++    let mut image = draw_one(title, &mid, rate, lines);
++    fill(&mut image, 0, WAVE_TOP - 4, WIDTH, WAVE_HEIGHT + 8, BACK);
++    let half = WAVE_HEIGHT / 2 - 2;
++    wave_panel(&mut image, samples, WAVE_TOP, half, WAVE, "L");
++    wave_panel(
++        &mut image,
++        right,
++        WAVE_TOP + half + 4,
++        half,
++        WAVE_RIGHT,
++        "R",
++    );
++    image
++}
++
++fn wave_panel(
++    image: &mut RgbImage,
++    samples: &[f32],
++    top: u32,
++    height: u32,
++    colour: Rgb<u8>,
++    name: &str,
++) {
++    fill(image, LEFT, top, PLOT, height, PANEL);
++    let middle = top + height / 2;
++    let half = f64::from(height / 2 - 1);
++    fill(image, LEFT, middle, PLOT, 1, GRID);
++    let left = LEFT - 6 - font::width(name, 2);
++    font::draw(image, left, middle.saturating_sub(6), 2, DIM, name);
++    for x in 0..PLOT {
++        let part = column(samples, x);
++        if part.is_empty() {
++            continue;
++        }
++        let low = part.iter().fold(f32::INFINITY, |low, &s| low.min(s));
++        let high = part.iter().fold(f32::NEG_INFINITY, |high, &s| high.max(s));
++        let y = |value: f32| {
++            let value = f64::from(value).clamp(-1.0, 1.0);
++            (f64::from(middle) - value * half).round() as u32
++        };
++        let (from, to) = (y(high), y(low));
++        fill(image, LEFT + x, from, 1, to - from + 1, colour);
++    }
++}
++
++fn draw_one(title: &str, samples: &[f32], rate: u32, lines: &[String]) -> RgbImage {
+     let height = LINES_TOP + lines.len() as u32 * LINE_STEP + 8;
+     let mut image = RgbImage::from_pixel(WIDTH, height, BACK);
+     font::draw(&mut image, LEFT, TITLE_TOP, 2, TEXT, title);
+diff --git a/xtask/src/sfx/wav.rs b/xtask/src/sfx/wav.rs
+index 0416b5eeb..b2b3ed5fa 100644
+--- a/xtask/src/sfx/wav.rs
++++ b/xtask/src/sfx/wav.rs
+@@ -7,6 +7,58 @@ const FLOAT: u16 = 3;
+ /// The file's bytes. A format that is not integer PCM takes the long `fmt ` chunk (with its
+ /// empty extension) and a `fact` chunk saying how many samples there are.
+ pub(super) fn encode(samples: &[f32], rate: u32) -> Vec<u8> {
++    encode_channels(&[samples], rate)
++}
++
++/// PROTOTYPE: the channels interleaved. One or two are a plain float file; three are left,
++/// right, and LFE in the extensible form, which names its speakers.
++pub(super) fn encode_channels(channels: &[&[f32]], rate: u32) -> Vec<u8> {
++    let count = channels.len() as u32;
++    let frames = channels[0].len() as u32;
++    let mut samples = Vec::with_capacity((frames * count) as usize);
++    for frame in 0..frames as usize {
++        for channel in channels {
++            samples.push(channel[frame]);
++        }
++    }
++    if count == 1 {
++        return encode_plain(&samples, rate, 1);
++    }
++    if count == 2 {
++        return encode_plain(&samples, rate, 2);
++    }
++    let data = samples.len() as u32 * 4;
++    let mut out = Vec::with_capacity(80 + data as usize);
++    out.extend_from_slice(b"RIFF");
++    out.extend_from_slice(&(72 + data).to_le_bytes());
++    out.extend_from_slice(b"WAVE");
++    out.extend_from_slice(b"fmt ");
++    out.extend_from_slice(&40_u32.to_le_bytes());
++    out.extend_from_slice(&0xFFFE_u16.to_le_bytes()); // extensible
++    out.extend_from_slice(&(count as u16).to_le_bytes());
++    out.extend_from_slice(&rate.to_le_bytes());
++    out.extend_from_slice(&(rate * 4 * count).to_le_bytes());
++    out.extend_from_slice(&((4 * count) as u16).to_le_bytes());
++    out.extend_from_slice(&32_u16.to_le_bytes());
++    out.extend_from_slice(&22_u16.to_le_bytes()); // the extension's size
++    out.extend_from_slice(&32_u16.to_le_bytes()); // valid bits
++    out.extend_from_slice(&0x0B_u32.to_le_bytes()); // front left, front right, LFE
++    // The IEEE float subformat.
++    out.extend_from_slice(&[
++        3, 0, 0, 0, 0, 0, 0x10, 0, 0x80, 0, 0, 0xAA, 0, 0x38, 0x9B, 0x71,
++    ]);
++    out.extend_from_slice(b"fact");
++    out.extend_from_slice(&4_u32.to_le_bytes());
++    out.extend_from_slice(&frames.to_le_bytes());
++    out.extend_from_slice(b"data");
++    out.extend_from_slice(&data.to_le_bytes());
++    for sample in &samples {
++        out.extend_from_slice(&sample.to_le_bytes());
++    }
++    out
++}
++
++fn encode_plain(samples: &[f32], rate: u32, channels: u16) -> Vec<u8> {
+     let data = samples.len() as u32 * 4;
+     let mut out = Vec::with_capacity(58 + data as usize);
+     out.extend_from_slice(b"RIFF");
+@@ -16,16 +68,16 @@ pub(super) fn encode(samples: &[f32], rate: u32) -> Vec<u8> {
+     out.extend_from_slice(b"fmt ");
+     out.extend_from_slice(&18_u32.to_le_bytes());
+     out.extend_from_slice(&FLOAT.to_le_bytes());
+-    out.extend_from_slice(&1_u16.to_le_bytes()); // channels
++    out.extend_from_slice(&channels.to_le_bytes());
+     out.extend_from_slice(&rate.to_le_bytes());
+-    out.extend_from_slice(&(rate * 4).to_le_bytes()); // bytes a second
+-    out.extend_from_slice(&4_u16.to_le_bytes()); // bytes a frame
++    out.extend_from_slice(&(rate * 4 * u32::from(channels)).to_le_bytes()); // bytes a second
++    out.extend_from_slice(&(4 * channels).to_le_bytes()); // bytes a frame
+     out.extend_from_slice(&32_u16.to_le_bytes()); // bits a sample
+     out.extend_from_slice(&0_u16.to_le_bytes()); // no extension
+ 
+     out.extend_from_slice(b"fact");
+     out.extend_from_slice(&4_u32.to_le_bytes());
+-    out.extend_from_slice(&(samples.len() as u32).to_le_bytes());
++    out.extend_from_slice(&(samples.len() as u32 / u32::from(channels)).to_le_bytes());
+ 
+     out.extend_from_slice(b"data");
+     out.extend_from_slice(&data.to_le_bytes());
