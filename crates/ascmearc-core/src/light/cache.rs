@@ -24,6 +24,10 @@ const RADIANCE: u64 = 1 << 60;
 const INNER: u64 = 1 << 59;
 /// Extra key tag for the light of a status that sheds one (Lit, the Light spell's).
 const LIT: u64 = 1 << 58;
+/// Extra key tag for a spell's flash on a cell (`world/magic/flash.rs`): with the carried tag
+/// and the cell in the low bits, which no actor's id (below 2³²) sets, so a flash's key is
+/// never another source's and the client tells one by it ([`is_flash`]).
+const FLASH: u64 = 1 << 57;
 /// The sun's key: the own-light tag without the carried tag, which no other source has (static
 /// keys have both tags clear).
 pub(crate) const SUN_KEY: u64 = OWN_LIGHT;
@@ -31,6 +35,11 @@ pub(crate) const SUN_KEY: u64 = OWN_LIGHT;
 /// The key of the moon with index `index`: the sun's tag and one more than the index.
 pub(crate) fn moon_key(index: u8) -> u64 {
     SUN_KEY | (u64::from(index) + 1)
+}
+
+/// Whether `key` is a spell's flash ([`FLASH`]).
+pub(crate) fn is_flash(key: u64) -> bool {
+    key & (CARRIED | FLASH) == CARRIED | FLASH
 }
 
 /// A light source active on a level.
@@ -218,8 +227,8 @@ impl LevelLights {
     }
 
     /// Every source currently shining on the player's level: static lights by position, then
-    /// fires (burning objects on the floor that have not burned out yet) by position, then
-    /// carried lights by actor id. A source in an opaque cell (e.g. a light placed on a door
+    /// fires (burning objects on the floor that have not burned out yet) by position, fire
+    /// zones' cells, spells' flashes by position, then carried lights by actor id. A source in an opaque cell (e.g. a light placed on a door
     /// that was then closed) gives no light.
     fn sources(&self, state: &WorldState, content: &Content) -> Vec<Source> {
         let level = state.current();
@@ -249,6 +258,12 @@ impl LevelLights {
                 }));
             }
         }
+        // A spell's flash, cell by cell (`world/magic/flash.rs`).
+        sources.extend(level.flashes.iter().map(|(&pos, &preset)| Source {
+            key: flash_key(pos),
+            pos,
+            preset,
+        }));
         let own_light = state.carried_light(content);
         for actor in state.actors.on_level(&level.id) {
             let id = u64::from(actor.id.0);
@@ -361,6 +376,12 @@ fn zone_key(level: &str, p: Pos) -> u64 {
     cell_key(level, 0xfd, p)
 }
 
+/// The key of a spell's flash on cell `p` ([`FLASH`]): the cell's coordinates, 16 bits each.
+fn flash_key(p: Pos) -> u64 {
+    let (x, y) = (u64::from(p.x as u16), u64::from(p.y as u16));
+    CARRIED | FLASH | y << 16 | x
+}
+
 fn cell_key(level: &str, separator: u8, p: Pos) -> u64 {
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
     let bytes = level
@@ -469,5 +490,15 @@ mod tests {
         assert_eq!(moons.len(), 8);
         assert!(!moons.contains(&SUN_KEY));
         assert!(moons.iter().all(|k| k & (CARRIED | OWN_LIGHT) == OWN_LIGHT));
+        let flash = flash_key(Pos::new(3, 4));
+        assert!(is_flash(flash));
+        assert_ne!(flash, flash_key(Pos::new(4, 3)));
+        assert!(!is_flash(a) && !is_flash(fire) && !is_flash(SUN_KEY));
+        let carried =
+            [OWN_LIGHT, GLOW, RADIANCE, INNER, LIT].map(|tag| CARRIED | tag | 0xffff_ffff);
+        assert!(
+            carried.iter().all(|&k| !is_flash(k)),
+            "no actor's light is a flash"
+        );
     }
 }

@@ -28,7 +28,7 @@ pub(crate) use bounce::{Area, Bounce};
 pub use bounce::{BOUNCE, BOUNCE_STEPS};
 #[cfg(test)]
 pub(crate) use cache::Mask;
-pub(crate) use cache::{LightCache, SUN_KEY, moon_key};
+pub(crate) use cache::{LightCache, SUN_KEY, is_flash, moon_key};
 pub use moon::{DUSK_DEPTH, Moon, MoonPhase, Sky};
 pub use sun::{MAX_SHADOW, NOON_ELEVATION, SHADOW_ONE, ShadowSteps, Sun};
 pub(crate) use sun::{ONE, Sunlight, TURN, cos};

@@ -11,10 +11,15 @@ use crate::world::*;
 
 /// The built-in content (no miscasts) with the wizard's Arcane bolt as `body` says.
 fn content_with_bolt(body: &str) -> Arc<Content> {
+    content_with_bolt_of("force", body)
+}
+
+/// [`content_with_bolt`] with the bolt of damage type `kind`.
+fn content_with_bolt_of(kind: &str, body: &str) -> Arc<Content> {
     let mut files = super::caster_tests::files();
     let text = format!(
         "[[spell]]\nid = \"arcane_bolt\"\nname = \"Arcane bolt\"\ndescription = \"x\"\n\
-         level = 6\nschool = \"evocation\"\nkind = \"damage\"\ndamage_type = \"force\"\n{body}\n"
+         level = 6\nschool = \"evocation\"\nkind = \"damage\"\ndamage_type = \"{kind}\"\n{body}\n"
     );
     files.insert("data/spells/arcane_bolt.toml", &text);
     Arc::new(Content::load(&files).expect("the spell loads"))
@@ -26,7 +31,11 @@ const ATTACK: &str = "shape = \"ray\"\nresolution = \"attack\"\nrange = 6\ndamag
 /// A level-18 wizard with Arcane bolt as `body` says, wielding Twifeald (or, `staff` false, a
 /// plain quarterstaff).
 fn wizard(body: &str, staff: bool) -> World {
-    let content = content_with_bolt(body);
+    wizard_with(content_with_bolt(body), staff)
+}
+
+/// [`wizard`] with `content`.
+fn wizard_with(content: Arc<Content>, staff: bool) -> World {
     let mut w = world_with(content.clone(), "wizard");
     reach(&mut w, 18);
     w.player_mut().talents.forget("frugal_caster");
@@ -174,4 +183,22 @@ fn the_fork_rolls_to_hit_on_its_own() {
     }
     assert!(hits > 0 && misses > 0, "{hits} hit, {misses} missed");
     assert!(apart > 0, "the two rolls are not one");
+}
+
+#[test]
+fn a_lightning_fork_flashes_on_its_way_as_the_bolt_did() {
+    for staff in [true, false] {
+        let mut w = wizard_with(content_with_bolt_of("electricity", AUTO), staff);
+        let first = kobold_at(&mut w, (2, 0), 10_000);
+        let second = kobold_at(&mut w, (4, 1), 10_000);
+        cast(&mut w, &[(first, (2, 0)), (second, (4, 1))]);
+        let here = w.player_pos();
+        let flashes = &w.state.current().flashes;
+        assert!(
+            flashes.contains_key(&Pos::new(here.x + 2, here.y)),
+            "the bolt's"
+        );
+        let at_second = Pos::new(here.x + 4, here.y + 1);
+        assert_eq!(flashes.contains_key(&at_second), staff, "the fork's");
+    }
 }

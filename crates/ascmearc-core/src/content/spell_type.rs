@@ -42,6 +42,7 @@ struct TypeSpec {
     immune_tags: Vec<String>,
     #[serde(default)]
     corrodes: bool,
+    flash: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -140,6 +141,9 @@ pub struct SpellType {
     /// Whether it eats the gear of those it harms: a piece the player wears takes acid's item
     /// damage (`world/combat/corrode.rs`).
     pub corrodes: bool,
+    /// The light every cell it reaches (and its caster's) gives until the player's next action
+    /// (`world/magic/flash.rs`).
+    pub flash: Option<LightId>,
 }
 
 /// Reads and checks `[types]` of `data/spells.toml`: every key a damage type, every status and
@@ -209,6 +213,11 @@ fn resolve(spec: TypeSpec, content: &Content) -> Result<SpellType, String> {
         }
         None => None,
     };
+    let flash = (spec.flash.as_deref())
+        .map(|name| {
+            (content.light_id(name)).ok_or_else(|| format!("flash: unknown light `{name}`"))
+        })
+        .transpose()?;
     let bite = spec.bite.map(|b| TypeBite {
         below_percent: b.below_percent,
         percent: b.percent,
@@ -231,6 +240,7 @@ fn resolve(spec: TypeSpec, content: &Content) -> Result<SpellType, String> {
         bite,
         immune_tags: spec.immune_tags,
         corrodes: spec.corrodes,
+        flash,
     })
 }
 
@@ -274,6 +284,8 @@ mod tests {
         let electricity = of("electricity").expect("electricity");
         assert_eq!(electricity.arc, Some(25));
         assert!(electricity.conducts);
+        assert!(electricity.flash.is_some() && fire.flash.is_some());
+        assert!(cold.flash.is_none(), "a type flashes only if it says so");
     }
 
     #[test]
@@ -288,6 +300,7 @@ mod tests {
                 "cold = { fire = { light = \"nope\", burns = 60 } }",
                 "unknown light `nope`",
             ),
+            ("cold = { flash = \"nope\" }", "flash: unknown light `nope`"),
             ("cold = { heat = true, frost = 100 }", "not both"),
             ("cold = { frost = 1001 }", "`frost`"),
             ("cold = { immune_tags = [\"Not A Tag\"] }", "`immune_tags`"),

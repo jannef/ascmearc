@@ -1072,6 +1072,34 @@ What every spell of a damage type does beyond its damage (the design:
     and on a type with no `arc`.
   - `MagicEffect::SpellType { arc_chance, when }` (`MagicMods::arc_chance`, the highest): read
     in `spell_type_spreads`, by the caster's talents. Conductor's.
+- **Flash** (`flash`, a light preset; #2281): `world/magic/flash.rs`. `World::flash(kind, origin,
+  cells)` is one line in each shape's casting code: `cast_bolt` (the path, a trap's own cell
+  included), `cast_burst_reaching` (the burst's cells), `cast_cone`, and `cast_single` (the
+  flight; a touch's one cell), each with its origin, so every caller (spells, scrolls, wands,
+  traps, creature casts, breath, a mishap's burst) flashes and no type check is on the callers.
+  What makes its own spell event outside those four calls `flash` itself, keyed by its own damage
+  type: a reflected flight (`reflect.rs::turn_back`, the way back), a fork
+  (`fork.rs`, from the first to the second), an arc or conducting (`spell_arc.rs::spread_strike`,
+  from where it came to whom it strikes), Blaze (`element_gifts.rs`), the rise by fire's burst
+  (`stars.rs`), and the hexes, zones, webs, Gale, and a thrown hex flask (no damage type today,
+  so no flash; a hex given one would). The dev `effect:` action does not. The cells go into `LevelState::flashes` (`BTreeMap<Pos, LightId>`,
+  saved, serde default; a cell flashed twice keeps its first light), and
+  `light/cache.rs::LevelLights::sources` lists them after the fire zones, keyed by `flash_key`
+  (`CARRIED | FLASH | y << 16 | x`: no actor id reaches bit 57, so `is_flash` tells one;
+  `SeenLight::is_flash` for the client). Everything that reads light reads them: the perception,
+  creature sight (`sees_now`, surprise), `glare.rs`'s dazzle, Nightside; a darkness and a douser
+  remove them as any source. **Cleared** when the player's next action begins:
+  `World::take_flashes` (every level's) in `World::apply` before `player_acts`, given back by
+  `give_back_flashes` when the action spent `Nothing` or `NoTime` (no turn passed); and before each
+  turn's `act` in `rest.rs::keep_at` (rests, runs, digging); `apply` gives them back too when a
+  long action ran no turn (the turn and time unchanged). A turn of a long action that leaves
+  flashes on the level is perceived at once (it would be gone by the next), and one the player
+  sees within `stop_within` stops the action (`Ended::Said`; one farther off goes on, as a fight
+  seen far off does). No draw. Tests: `world/magic/flash_tests.rs` (the path
+  lit that turn and not the next, walls, a deer beside it seen and seeing the caster, a type
+  without one, a drow dazzled, a save and a no-time action, a long action stopped by a flash
+  seen and not by one unseen, one of no turn), `fork_tests.rs` (a fork's way), and
+  `world/combat/reflect_tests.rs` (the way back).
 - **`World::lay_fire`** (`spell_type.rs`): the one laying of a fire on a walkable cell, longest
   wins; Blaze's `kindle` calls it, and a burning missile's `come_down` keeps its own (it adds to a
   pile). `douses` goes through `shoot.rs::put_out`, burning objects there with it.
@@ -1086,8 +1114,8 @@ What every spell of a damage type does beyond its damage (the design:
   shipped user, for a talent that wants one (`when = ["fire"]` works beside the type's own).
 - **Determinism**: one `below(100)` per living creature harmed, only for a `chance` below 100,
   in `spell_lands`' order; before those, one per creature harmed with someone to arc to, past the
-  certain jumps and below a chance of 100, in the order struck; the rest draw nothing. **Saves**: nothing new: a status is data, a fire
-  is `LevelState::fires`, a broken door its ground and its pieces.
+  certain jumps and below a chance of 100, in the order struck; the rest draw nothing. **Saves**: a status is data, a fire
+  is `LevelState::fires`, a flash `LevelState::flashes`, a broken door its ground and its pieces.
 - **Tests**: `world/magic/spell_type_tests.rs` (the draw by seed, the fire-immune, the light, water, the
   numbing on hit and miss, cold ending Burning, a ray's one cell, a burst by its type, a spell's
   own field, the fire left and doused, a place's burst reading nothing, the rider hook, the words,

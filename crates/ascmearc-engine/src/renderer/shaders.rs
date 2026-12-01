@@ -15,6 +15,10 @@ const FREE_GLYPH: &str = include_str!("free_glyph.wgsl");
 const GLOW: &str = include_str!("glow.wgsl");
 const TINT: &str = include_str!("tint.wgsl");
 const BLOOM: &str = include_str!("bloom.wgsl");
+const PARTICLES: &str = include_str!("particles.wgsl");
+/// The reference test's own entry points (`particle_tests.rs`).
+#[cfg(test)]
+const PARTICLES_PROBE: &str = include_str!("particles_probe.wgsl");
 
 /// A module's source: its parts in order.
 fn join(parts: &[&str]) -> String {
@@ -46,20 +50,35 @@ pub(super) fn bloom() -> String {
     join(&[FRAME, FULLSCREEN, BLOOM])
 }
 
+/// The particles: `vertex` and `fragment`.
+pub(super) fn particles() -> String {
+    join(&[FRAME, LIGHTING, PARTICLES])
+}
+
+/// The particles with the reference test's stages after them: `probe` and `probed` too.
+#[cfg(test)]
+pub(super) fn particles_probe() -> String {
+    join(&[FRAME, LIGHTING, PARTICLES, PARTICLES_PROBE])
+}
+
 #[cfg(test)]
 mod tests {
     use super::super::{bloom::BLOOM_THRESHOLD, bytes, exposure};
     use super::*;
-    use crate::frontend::{ConsoleParams, FreeGlyphParams, GRID_ANIMS, GlowParams, GridAnim, Tint};
+    use crate::frontend::{
+        ConsoleParams, EmitterRow, FreeGlyphParams, GRID_ANIMS, GlowParams, GridAnim, KindRow,
+        ParticleDraw, ParticleParams, Tint,
+    };
     use naga::valid::{Capabilities, ValidationFlags, Validator};
 
-    fn modules() -> [(&'static str, String); 5] {
+    fn modules() -> [(&'static str, String); 6] {
         [
             ("console", console()),
             ("free_glyph", free_glyph()),
             ("glow", glow()),
             ("tint", tint()),
             ("bloom", bloom()),
+            ("particles", particles()),
         ]
     }
 
@@ -123,7 +142,7 @@ mod tests {
     /// added, dropped, or moved on one side alone fails here.
     #[test]
     fn the_uniforms_are_laid_out_as_their_structs() {
-        let [console, free_glyph, glow, tint, bloom] =
+        let [console, free_glyph, glow, tint, bloom, particles] =
             modules().map(|(name, source)| compile(name, &source));
         let none = Tint {
             clip: Default::default(),
@@ -148,6 +167,22 @@ mod tests {
                 &bloom,
                 "BloomParams",
                 bytes::bloom([0.0; 2], [0.0; 2], 0.0, 0, [0.0; 2], [0.0; 2]),
+            ),
+            (
+                &particles,
+                "ParticleParams",
+                bytes::particles(&ParticleParams::default()),
+            ),
+            (
+                &particles,
+                "Draw",
+                bytes::particle_draw(&ParticleDraw::default(), 0, 0),
+            ),
+            (&particles, "Kind", bytes::kind(&KindRow::default())),
+            (
+                &particles,
+                "Emitter",
+                bytes::emitter(&EmitterRow::default()),
             ),
         ];
         for (module, name, packed) in packed {

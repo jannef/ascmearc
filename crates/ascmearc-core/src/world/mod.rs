@@ -1390,7 +1390,13 @@ impl World {
         let load = self.load_of(self.state.player);
         let (burden, slowed) = (load.burden(), load.penalty() != Burden::Unburdened);
         let quests = self.quest_progress();
+        // A spell's flash lasts until the player's next action (`world/magic/flash.rs`).
+        let flashes = self.take_flashes();
         let spent = self.player_acts(action, &mut events);
+        let mut flashes = Some(flashes);
+        if matches!(spent, Spent::Nothing | Spent::NoTime) {
+            self.give_back_flashes(flashes.take().unwrap_or_default());
+        }
         self.forget_floors(&events);
         self.drop_orphan_pits(&events);
         // Taking off what raised them lowers the player's maximum hit points, mana, and pools.
@@ -1452,6 +1458,12 @@ impl World {
                 self.player_mut().heard.clear();
                 self.perceive(&mut events);
             }
+        }
+        // A long action that ran no turn passed no time: its flashes shine on (`flash.rs`).
+        if let Some(flashes) =
+            flashes.filter(|_| (self.state.turn, self.state.time) == (turn, time))
+        {
+            self.give_back_flashes(flashes);
         }
         self.state.listening = None;
         // A merchant's stake takes every week's return begun meanwhile (`invest.rs`).

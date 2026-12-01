@@ -403,6 +403,8 @@ impl World {
             let cells = burst_cells(center, radius, |p| {
                 p != center && lvl.is_opaque(&self.content, p)
             });
+            // A hex of a type that flashes flashes too (`world/magic/flash.rs`).
+            self.flash(def.damage_type, here, &cells);
             if let Some(effect) = &def.look.effect {
                 events.push(Event::Spell {
                     effect: effect.clone(),

@@ -178,3 +178,24 @@ With the cheaper bloom of #2259 (the wide halo at a quarter of the size, paired 
 average 10 to 20, two runs): hub 0.818, 0.764 ms, steady 0.872, 0.753, vast 0.815, 0.750, glow
 0.849, 0.821, g-off 0.782, 0.763, where the Bevy host had 0.977, 0.950, 0.977, 1.041, and 1.016
 (#2227's step 0): the engine's frame is now the cheaper (`docs/dev/client.md` "The crates").
+
+Particles (#2268, 2026-12-01, Apple M5 Pro, Metal): the engine's particle pipeline alone, with
+`cargo test -p ascmearc-engine --all-features -- --ignored --nocapture particle_stress`
+(`renderer/particle_tests.rs`): 1920x1080 offscreen at four samples a pixel, 160 by 45 cells of
+12 by 24 pixels, every glyph all ink (the worst there is for fill), a field over the whole view,
+sixty frames and one readback. Not yet measured on lavapipe or in a browser, so
+`assets/data/particles/limits.toml` keeps its provisional numbers.
+
+| Frame | Instances | ms a frame |
+|---|---|---|
+| no particles | 0 | 0.34 |
+| 100 000 live, `scale` 0.25 | 108 000 | 0.61 |
+| 100 000 live, `scale` 1 | 108 000 | 3.17 |
+| 1 000 000 live, `scale` 0.25 | 1 008 000 | 7.18 |
+| 1 000 000 live, `scale` 1 | 1 008 000 | 43.33 |
+| the medium budget: 2 000 000 instances, `fill` 4.0 (28 800 live, cell-sized) | 2 001 600 | 2.08 |
+| 2 000 000 instances, none alive | 2 001 600 | 2.27 |
+
+An instance of no live particle costs about a nanosecond (four vertex runs that end after a
+mask read and three hashes); what costs is fill, as the design said: a million cell-sized
+particles cover the view 139 times over. The last two rows are within the noise of each other.

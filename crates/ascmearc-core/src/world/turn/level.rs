@@ -90,6 +90,11 @@ pub struct LevelState {
     /// burning objects themselves lie in the pile there.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
     pub(crate) fires: BTreeMap<Pos, Fire>,
+    /// The cells a spell's flash lights, by position, each with its light preset
+    /// (`world/magic/flash.rs`): light sources from the cast until the player's next action.
+    /// Saved, so a load in between perceives what the save saw.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    pub(crate) flashes: BTreeMap<Pos, LightId>,
     /// Locks on closed doors, by position: gone once the door is unlocked or
     /// broken. Ground truth: a locked door looks like any closed door.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
@@ -274,6 +279,7 @@ impl LevelState {
             objects: template.objects.clone(),
             object_memory: BTreeMap::new(),
             fires: BTreeMap::new(),
+            flashes: BTreeMap::new(),
             locks: template.locks.clone(),
             wedged: BTreeMap::new(),
             chests: template.chests.clone(),

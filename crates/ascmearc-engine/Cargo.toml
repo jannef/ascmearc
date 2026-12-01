@@ -12,8 +12,9 @@ repository.workspace = true
 [features]
 default = []
 # The wgpu renderer. Off by default: a crate that depends on this one for the seam alone
-# compiles no renderer; the tests turn it on (the dev-dependency below).
-renderer = ["dep:wgpu"]
+# compiles no renderer; the tests turn it on (the dev-dependency below). It logs (once) what a
+# device forced it to cut.
+renderer = ["dep:wgpu", "dep:tracing"]
 # The host: a winit window and its loop (or no window, for a capture) that drive an `App` and
 # draw its frames with the renderer; for wasm32 a canvas of the page and the browser's frames
 # (`host::web`). Off by default, as the renderer is; the game turns it on. Each
@@ -24,7 +25,6 @@ host = [
   "dep:ctrlc",
   "dep:signal-hook",
   "dep:image",
-  "dep:tracing",
   "dep:tracing-subscriber",
   "dep:console_error_panic_hook",
   "dep:tracing-wasm",
