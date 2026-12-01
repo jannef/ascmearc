@@ -1,0 +1,14 @@
+# The sound limits (docs/design/audio.md §3.5, docs/dev/audio.md). Every number is required: the
+# sounds are checked against this file, never against numbers in the code. A mod may replace it.
+# The loader refuses a number past its ceiling (in parentheses), so a typing mistake cannot ask
+# for gigabytes. Each is 1 or more.
+#
+# These numbers are provisional until the parts that use them are measured.
+
+[limits]
+sounds = 256            # sounds in the content (1024)
+layers = 5              # layers of one sound (8). Five: the lightning's
+length = 8.0            # seconds of one sound, in its longest slot, its echo's and room's tails counted (10)
+variations = 8          # slots of one sound (16)
+buffers = 2048          # buffers of one set: sounds × their slots × their muffle classes (4096)
+cache_mb = 32           # megabytes of rendered buffers kept, in the set's order, counted at 48 000 Hz and scaled with the device's rate (256)
