@@ -9,22 +9,22 @@
     "./ops/agents/engineer/agent.md": {
       "kind": "agent",
       "id": "agent_01MkxiKNng1CYBurnjW1yF4N",
-      "version": "3",
-      "hash": "fc098adce32695f67fefa619be9f65de",
-      "remote_hash": "e87f640f1489e4e653159fac067ecb25"
+      "version": "4",
+      "hash": "2735ccd6a82deae9ae4994617c1cca4c",
+      "remote_hash": "10894b4810a67f5d0b6c001dd1f96855"
     },
     "./ops/agents/finisher/agent.md": {
       "kind": "agent",
       "id": "agent_01LmfWDPRQsDGdSAigoEuJF9",
-      "version": "9",
-      "hash": "d9a111e7e65674b0c9ea63f79afadba3",
-      "remote_hash": "8bc8636698d60a46c281e5ade2fb5883"
+      "version": "10",
+      "hash": "4f7e558a54d793667ed933a6c312e879",
+      "remote_hash": "e7c1008e185bb28d00ec622e9af01448"
     },
     "./ops/agents/finisher/environment.yaml": {
       "kind": "environment",
       "id": "env_01WDCLwPALEcwz4m5FhzHPut",
-      "hash": "ddbf2b0e696e129312fb23a9ddc42fca",
-      "remote_hash": "6e425ad42b0545862b7d11e7c9621748"
+      "hash": "ba1afce917b181e4c015487308c1bae3",
+      "remote_hash": "ed6b214d5ef70c0cedf5d74a17e50d11"
     }
   }
 }

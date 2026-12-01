@@ -1,23 +1,47 @@
-# Managed Agents: cloud agents for Ascmearc
+# Agents for Ascmearc: the roles, their briefs, and the cloud launchers
 
-Claude Managed Agents run in a cloud sandbox and are billed to the API usage credits, not the
-subscription. Each one does a job that a local subagent would otherwise do, with the same brief and
-the same stopping point, so choosing the cloud never adds a step: it only moves where the work
-runs and which quota pays for it.
+Every job the integrator hands out goes to one of the roles below, as a local subagent (its brief
+in `local/`, spawned in a worktree) or as a Claude Managed Agent in a cloud sandbox (billed to the
+API usage credits, not the subscription; `engineer/` and `finisher/`, started by the scripts
+here). A cloud job does what the local one does, with the same rules and the same stopping
+point, so choosing the cloud never adds a step: it only moves where the work runs and which quota
+pays for it.
 
-| Agent | Model | Replaces | Launcher |
-|---|---|---|---|
-| `finisher/agent.md` | Opus 5.5 (`finish.sh` overrides the agent's Sonnet; `MODEL=` to change) | the local Sonnet finisher (`local/finisher.md`): CI fixes, the merge of main, golden references made in the sandbox, an early push once conflicts are fixed, then verification | `finish.sh <PR> <BRANCH> [GOLDEN_RUN] [NOTES]` |
-| `engineer/agent.md` | Opus 5.5 (Fable 5.2 with `MODEL=claude-fable-5-2`) | the local Opus feature agent (`local/feature.md`), the integrator's escalation helper, a design-doc agent, issue filing | `engineer.sh build\|fix\|design\|issues ...` |
-
-Both stop at a pushed branch or an open PR and never merge; the integrator merges as usual.
-
-**`rules.md` is the one copy of what every brief shares**, local and cloud: the house
-rules, golden screenshots, the steps of building and of finishing a PR, and the local agents'
-disk and background-shell rules. Each brief keeps only its role, its spawn fields, and its
-environment, and tells the agent to read `rules.md` from the repository. Change a shared rule
+**`rules.md` is the one copy of what every brief shares**, local and cloud: the house rules, how
+a change lands, golden screenshots, pictures on a PR, each role's steps, and the local agents'
+setup, purge, and background-shell rules. Each brief keeps only its role, its spawn fields, and
+its environment, and tells the agent to read `rules.md` from the repository. Change a shared rule
 there, once. The cloud agents read it from the checkout at run time, so a change to `rules.md`
 needs no `ant apply`; a change to an `agent.md` still does (below).
+
+## Roles
+
+**Models**: Opus 5.5 at least for any work on code, docs, data, reviews, or finishing (never
+Sonnet; the owner, 2026-11-20). Sonnet only for GitHub bookkeeping (labels, issue checklists,
+listing), which needs no brief. Fable 5.2 (`model: "fable"` locally, `MODEL=claude-fable-5-2` in
+the cloud) for foundations and large cross-cutting refactors, design documents, escalations a
+job Opus already failed, and the core pieces of the audio and music pipeline (#2304); it costs
+2.5x Opus at list price, so never for mechanical work.
+
+| Role | Model | When | Local brief | Cloud launcher |
+|---|---|---|---|---|
+| Feature agent | Opus (Fable for the cases above) | issues to one open PR; stops there | `local/feature.md` | `engineer.sh build` |
+| Reviewer | Opus | every code PR before it merges: one `## Review` comment | `local/reviewer.md` | `engineer.sh review` |
+| Second reviewer | Fable (the first on Opus) | pipeline PRs of #2304: a second, independent review | `local/reviewer.md`, NOTES "independent review" | `MODEL=claude-fable-5-2 engineer.sh review` |
+| Design reviewer | Opus (Fable for a foundation) | a draft design PR, read cold and checked against the code before approval | `local/design-reviewer.md` | `engineer.sh review` (a `docs/design/`-only PR) |
+| Finisher | Opus | a PR that is next: CI, accepted review findings, the merge of main, golden references; merges when told (local only) | `local/finisher.md` | `finish.sh` (makes golden references in its sandbox; never merges) |
+| Conflict resolver | Opus | a conflict the integrator judged simple: resolve, push, no checks | `local/conflict-resolver.md` | none (fast locally) |
+| Golden regenerator | Opus | references for a PR whose captures change, from CI's Linux run | `local/goldens.md` | `finish.sh` with NOTES "goldens only" |
+| Clip recorder | Opus | captures, clips, and variants of a visible change, posted on its PR | `local/clips.md` | none |
+| FX friction evaluator | Opus (Fable when the change is foundational) | the FX team's friction reports: which engine change, if any | `local/fx-evaluator.md` | none |
+| Researcher | Opus | web research with quoted sources and verified licences | `local/researcher.md` | none (the sandbox has no web) |
+| Escalation | Opus, then Fable | a PR a finisher or the integrator could not fix | a feature or finisher brief with the problem in NOTES | `engineer.sh fix` |
+| Designer | Fable | a draft `docs/design/` PR | a feature brief with the ask in NOTES | `engineer.sh design` |
+| Issue splitter | Opus | a merged design into issues | none | `engineer.sh issues` |
+
+Local spawn fields common to the briefs: SLUG (the prefix for temp files and the target dir),
+SCRATCHPAD (the integrator's, shared), NOTES; each brief names the rest. No agent merges except a
+local finisher whose NOTES say MERGE, through `merge-check.sh`; the integrator merges the rest.
 
 ## Choosing local or cloud (the integrator decides)
 
@@ -28,11 +52,9 @@ a local one.
 - **Subscription quota tight** (near the weekly limit, the quota-hold pattern): send new jobs to
   the cloud instead of pausing them. Jobs already running locally stay local.
 - **Otherwise** prefer the cloud for jobs that run long without needing the integrator's context:
-  finishers, `build` from well-specified issues, `fix`, `design`, `issues`.
+  finishers, `build` from well-specified issues, `fix`, `design`, `review`, `issues`.
 - **Stay local** when the job needs macOS (a platform bug, the app bundle), the owner's machine,
   or an agent's existing worktree (the cloud starts from what is pushed).
-- Fable (`MODEL=claude-fable-5-2`) costs 2.5x Opus at list price: only for what the local rules
-  would give Fable (foundations, design docs, a `fix` Opus already failed).
 
 ## Jobs
 
@@ -41,6 +63,8 @@ a local one.
     ops/agents/engineer.sh fix    wp-237-h1 284 "clippy: ... (error text)" "finisher re-ran tests"
     MODEL=claude-fable-5-2 ops/agents/engineer.sh design design-resources resources "issue #225"
     ops/agents/engineer.sh issues docs/design/resources.md M9
+    ops/agents/engineer.sh review 2302 "check the DSP against its definitions"
+    MODEL=claude-fable-5-2 ops/agents/engineer.sh review 2302 "independent review"
 
 - `build`: issues → an open PR, verified on Linux (fmt, clippy, tests, wiki, replays, captures,
   and `cargo xtask golden`, which is meaningful here: the sandbox has the same lavapipe as CI). It
@@ -49,6 +73,8 @@ a local one.
   was tried. Opus first; `MODEL=claude-fable-5-2` if Opus fails.
 - `design`: a draft PR adding only `docs/design/<topic>.md` (or a revision of one after review).
 - `issues`: splits a merged design into issues.
+- `review`: a `## Review` comment on a code PR (trivial fixes pushed), or a `## Design review`
+  on a design PR; the PR's branch is looked up with `gh`.
 
 Each launcher prints the session id. Check on it with `ant beta:sessions retrieve --session-id <id>`
 (status `idle` with `stop_reason` `end_turn` = done; read the last agent message with `ant
@@ -62,9 +88,9 @@ month) with its list-price cost and the total; check it before choosing the clou
 The monthly credit allowance itself is not visible through the API: ask the owner if unsure.
 
 Per-session caps at list price (`BUDGET_CENTS` overrides): finisher $5, build $20, fix $10,
-design $10, issues $3. At the cap the session pauses (`stop_reason: budget_reached`); raise it
-with a session update to resume, or let a fresh job pick up the pushed branch. Session time costs
-$0.08/hour on top of tokens.
+design $10, review $5, issues $3. At the cap the session pauses (`stop_reason:
+budget_reached`); raise it with a session update to resume, or let a fresh job pick up the pushed
+branch. Session time costs $0.08/hour on top of tokens.
 
 ## Credentials
 
@@ -87,7 +113,7 @@ $0.08/hour on top of tokens.
 
 ## Environment
 
-`finisher/environment.yaml` is the one environment for both agents: the Linux CI job's packages
+`finisher/environment.yaml` is the one environment for both cloud agents: the Linux CI job's packages
 plus Mesa lavapipe (`mesa-vulkan-drivers`, `libvulkan1`), so captures and `cargo xtask golden`
 run with `WGPU_BACKEND=vulkan`; limited networking (GitHub, crates.io, Rust hosts).
 
@@ -100,3 +126,9 @@ From the repo root (this writes and reads `claude-lock.json`, commit it):
 
 Name the files; do not pass `.`. A changed prompt makes a new agent version; sessions already
 running keep theirs.
+
+After an apply, smoke-test a changed agent cheaply: `KICKOFF` replaces any launcher's job message
+(`session.sh`), so a one-line question on `main` with a small cap costs cents, for example
+
+    KICKOFF="Say which model you run on and the first heading of ops/agents/rules.md, then stop." \
+      CHECKOUT=main BUDGET_CENTS=50 ops/agents/finish.sh 0 main

@@ -33,6 +33,12 @@ Two scripts in `ops/agents/` (bash, `gh`, `git`, `jq`) do what the integrator on
   pulls `main`; `--no-wait` reads CI as it stands. `--local REF [--onto MAIN]` runs the
   merge-tree, scope, and revert checks on a local commit, without GitHub.
 
+Two quirks of `merge-check.sh`. Run right after a push, it fails with "no required checks
+reported yet" before GitHub has created the checks: wait about 45 s and run it again. Its scope
+check fails on a fix made only inside a merge commit's conflict resolution (a finisher's or a
+reviewer's merge of main): read the flagged files' diff, and when the resolution is right, merge
+by hand, pinned to the head it checked: `gh pr merge PR --squash --match-head-commit <SHA>`.
+
 The revert checks exist because #1799 was squash-merged from a branch whose merge of main kept
 stale files: it silently reverted #1796 and #1797, which shipped lost in two releases until #1857
 restored them. `merge-check.sh --local <#1799's head> --onto <its squash's parent>` flags exactly
@@ -323,8 +329,8 @@ issue body, or one with many choices to review) is a **draft PR that adds
 
 ## Agents and context
 
-The local subagents' briefs live in `ops/agents/local/` (`feature.md`, `finisher.md`, `reviewer.md`), so they
-survive a wiped `/tmp`; what they share with the cloud briefs is in `ops/agents/rules.md`, the one
-copy (`ops/agents/README.md`). A feature agent stops when its PR is open: it never waits for CI and is
-never resumed. A code PR is reviewed by a fresh reviewer before it merges (`ops/agents/rules.md`
-"Reviewing a PR"). Agents keep contexts small: read files in parts, grep, filter test output.
+The agents' roles, their briefs (`ops/agents/local/` for local subagents, so they survive a wiped
+`/tmp`; `ops/agents/engineer/` and `finisher/` in the cloud), and their models are in
+`ops/agents/README.md`; what every brief shares is in `ops/agents/rules.md`, the one copy. A
+feature agent stops when its PR is open: it never waits for CI and is never resumed. A code PR is
+reviewed by a fresh reviewer before it merges (`ops/agents/rules.md` "Reviewing a PR"). Agents keep contexts small: read files in parts, grep, filter test output.
