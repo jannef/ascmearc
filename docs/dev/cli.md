@@ -38,7 +38,8 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   made already. `--crop` cuts a rectangle of the window's pixels, then `--width` scales it
   (keeping the aspect). Anything after `--` goes to the game as it is (`-- --character
   dwarf,female,warrior`; `-- --keys "Esc s" --keys-after-frames 1` acts in the clip's second
-  frame). One palette for every frame (255 colours by median cut, weighted so the
+  frame; `cargo xtask clip -- --screen main` is the title scene behind the main menu). One
+  palette for every frame (255 colours by median cut, weighted so the
   few bright glyphs keep theirs beside the dark floor's shades, no dithering), and each frame
   stores only the rectangle that changed, its unchanged pixels transparent: a 1.5 s clip of a
   spell at 640×360 is about 300 KiB. The same command makes the same bytes every time.

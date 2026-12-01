@@ -245,8 +245,12 @@ impl Client {
         // The presentation, which reads the result: the map's, then the UI's draw over the map
         // as this frame placed it; and the layers are packed.
         let shared = Shared::of(&self.rendering, &self.console);
-        if let Some(run) = &self.run {
-            (self.map).present(run, &self.settings, &self.mode, &self.overlays, shared);
+        match &self.run {
+            Some(run) => {
+                (self.map).present(run, &self.settings, &self.mode, &self.overlays, shared)
+            }
+            // No run: the title scene, behind the menu and its screens.
+            None => (self.map).present_title(&self.content, &self.settings, shared),
         }
         self.draw();
         let shared = Shared::of(&self.rendering, &self.console);
@@ -734,25 +738,6 @@ mod tests {
         assert!(client.frame(&[], 0.0).particles.emitters.is_none());
     }
 
-    // With no run nothing emits: an empty list, once.
-    #[test]
-    fn the_menu_has_no_emitters() {
-        let mut client = client();
-        let resized = InputEvent::Resized {
-            size: [800, 600],
-            scale: 1.0,
-        };
-        let first = client.frame(&[resized], 0.0);
-        assert_eq!(first.particles.emitters, Some(Vec::new()));
-        assert!(
-            first.particles.kinds.is_some(),
-            "the content's kinds, ready"
-        );
-        let idle = client.frame(&[], 0.5);
-        let p = &idle.particles;
-        assert!(p.kinds.is_none() && p.emitters.is_none() && p.mask.is_none());
-    }
-
     #[test]
     fn a_frame_carries_what_changed_and_only_that() {
         let mut client = client();
@@ -823,7 +808,8 @@ mod tests {
         assert!(again.ui.cells.is_some() && again.ui.cells == first.ui.cells);
         assert!(again.map.cells.is_some() && again.map.cells == first.map.cells);
         assert!(again.light.is_some());
-        assert_eq!(again.glyphs.vertices, Some(Vec::new()));
+        // With no run, the free glyphs are the title scene's dabs, cut by its sky mask.
+        assert!(again.glyphs.vertices.is_some() && again.glyphs.vertices == first.glyphs.vertices);
         assert!(again.glyphs.sky.is_some());
         assert_eq!(again.glow.vertices, Some(Vec::new()));
         assert!(again.glow.atlas.is_some() && again.glow.atlas == first.glow.atlas);
@@ -835,6 +821,100 @@ mod tests {
         assert!(after.ui.cells.is_none() && after.map.cells.is_none());
         assert!(after.glyphs.vertices.is_none() && after.glyphs.sky.is_none());
         assert!(after.glow.vertices.is_none() && after.glow.atlas.is_none());
+    }
+
+    // With no run the map's layers show the title scene, a run takes them, and they are the
+    // scene's again when it is left.
+    #[test]
+    fn the_title_scene_is_shown_while_there_is_no_run() {
+        let mut client = client();
+        let resized = InputEvent::Resized {
+            size: [800, 600],
+            scale: 1.0,
+        };
+        let scene = client.frame(&[resized], 0.0);
+        // The wash: white cells under the scene's light. The painting: free glyphs, many more
+        // than the map has cells.
+        let land = scene.map.cells.expect("the wash");
+        assert!(land.bg.iter().all(|&b| b == 255), "white cells");
+        assert!(scene.light.is_some(), "the scene's light");
+        let dabs = scene.glyphs.vertices.expect("the dabs");
+        assert!(dabs.len() / 4 > (land.size[0] * land.size[1]) as usize);
+        assert_eq!(
+            scene.map.params.dim, 1.0,
+            "the wash is all the light there is"
+        );
+        // The whole window, and a cell more on every side.
+        let (cols, rows) = (client.console.cols(), client.console.rows());
+        assert_eq!(land.size, [cols + 2, rows + 2]);
+        assert_eq!(scene.map.params.clip_max, [800.0, 600.0]);
+        // The particles are rows the engine draws: the ash's field in tiles and the crater's
+        // emitters, all over every dab, lit by their tints and not darkened.
+        use crate::frontend::particles::{EMITTER_FIELD, EMITTER_OVER};
+        let particles = &scene.particles;
+        let rows = particles.emitters.as_ref().expect("the emitters");
+        assert!(rows.iter().any(|e| e.flags & EMITTER_FIELD != 0));
+        assert!(rows.iter().any(|e| e.flags & EMITTER_FIELD == 0));
+        assert!(rows.iter().all(|e| e.flags & EMITTER_OVER != 0));
+        assert!(particles.kinds.is_some() && particles.mask.is_some());
+        assert_eq!(particles.params.dim, 0.0);
+        // The clouds are cut by the land's silhouette, a mask of a cell a pixel.
+        assert_eq!(scene.glyphs.sky.expect("the sky mask").size, [800, 600]);
+        // The dabs are painted again at their moments only: a frame between two sends none.
+        let between = client.frame(&[], 0.01);
+        assert!(between.glyphs.vertices.is_none() && between.particles.emitters.is_none());
+
+        client.run = Some(run());
+        let played = client.frame(&[], 0.0);
+        let map = played.map.cells.expect("the run's map");
+        assert_ne!(map.glyphs, land.glyphs);
+        assert!(played.light.is_some(), "the run's light");
+        assert_eq!(played.map.params.dim, 0.0);
+
+        client.run = None;
+        client.map.leave_run();
+        let back = client.frame(&[], 0.0);
+        assert_eq!(back.map.cells.expect("the land again").glyphs, land.glyphs);
+        assert!(back.light.is_some());
+    }
+
+    // The map's layers changing hands forgets what the other side drew, so each draws its own in
+    // full again, even when nothing of its own changed meanwhile (no `leave_run` here): the run's
+    // map and light come back as they were, and so does the scene's land.
+    #[test]
+    fn switching_owners_resets_the_other_side() {
+        let mut client = client();
+        let resized = InputEvent::Resized {
+            size: [800, 600],
+            scale: 1.0,
+        };
+        client.run = Some(run());
+        let first = client.frame(&[resized], 0.0);
+        let (map, light) = (first.map.cells.expect("the run's map"), first.light);
+        assert!(light.is_some(), "the run's light");
+
+        let run = client.run.take();
+        let scene = client.frame(&[], 0.0);
+        let land = scene.map.cells.expect("the land");
+        assert_ne!(land.glyphs, map.glyphs);
+        assert!(
+            scene.light.is_some() && scene.light != light,
+            "the scene's light"
+        );
+
+        // The same run, unchanged: only the hand-over says to draw it again.
+        client.run = run;
+        let again = client.frame(&[], 0.0);
+        assert_eq!(
+            again.map.cells.expect("the run's map again").glyphs,
+            map.glyphs
+        );
+        assert_eq!(again.light, light, "the run's light again");
+
+        client.run = None;
+        let back = client.frame(&[], 0.0);
+        assert_eq!(back.map.cells.expect("the land again").glyphs, land.glyphs);
+        assert_eq!(back.light, scene.light, "the scene's light again");
     }
 
     #[test]

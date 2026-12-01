@@ -19,7 +19,7 @@ use super::sounds::{self, SoundMarkers};
 use super::spells::{self, Spells};
 use super::{
     DevOverlays, MapKey, altar_halo, flames, glyphs, morph_demo, particle_mask, rain, sensed,
-    spell_glow, target,
+    spell_glow, target, title_scene,
 };
 use crate::client::watch::{Seen, Tracked};
 use crate::frontend;
@@ -111,6 +111,8 @@ pub(crate) struct MapPresentation {
 /// remembers anything.
 #[derive(Default)]
 struct Memory {
+    /// Who drew on the map's layers last ([`MapPresentation::take`]).
+    owner: Option<Layers>,
     /// The console's layout, the animation table, and the effect switches as the steps last
     /// saw them: one look a frame, for the steps that ask whether one changed.
     layout: Option<u32>,
@@ -144,9 +146,34 @@ struct Memory {
     kinds: [Seen; 2],
     kinds_palette: Option<Palette>,
     kinds_atlas: Option<u32>,
+    /// The title scene's dab, when the table was made for it (`title_scene::kinds`).
+    kinds_title: Option<f32>,
+    /// The title scene, drawn on the map's layers while there is no run.
+    title: title_scene::Memory,
+}
+
+/// Who draws on the map's layers: a run, or with none the title scene.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Layers {
+    Run,
+    Title,
 }
 
 impl MapPresentation {
+    /// Gives the map's layers to `owner`. When they change hands, what the other drew is
+    /// forgotten, so each draws its own in full again: the map grid's key, the title's key, the
+    /// particles' cell mask, the light's last composite, and the title's sky mask.
+    fn take(&mut self, owner: Layers) {
+        let m = &mut self.memory;
+        if m.owner.replace(owner) != Some(owner) {
+            m.drawn = None;
+            m.title.forget();
+            m.mask = particle_mask::Mask::default();
+            self.light.invalidate();
+            self.free.sky = Default::default();
+        }
+    }
+
     /// How a frame begins: the layers that are pushed anew every frame are empty.
     pub(crate) fn begin(&mut self) {
         self.free.clear();
@@ -162,6 +189,21 @@ impl MapPresentation {
         self.grid.clip = Rect::default();
         self.motion = Motion::default();
         self.dying = Dying::default();
+    }
+
+    /// Shows the title scene (`title_scene.rs`) on the map's layers: the frame of a client
+    /// with no run, whatever screen is open over it.
+    pub(crate) fn present_title(
+        &mut self,
+        content: &Tracked<GameContent>,
+        settings: &Settings,
+        shared: Shared,
+    ) {
+        self.take(Layers::Title);
+        let (grid, light) = (&mut self.grid, &mut self.light);
+        let layers = (&mut self.free, &mut self.particles);
+        let title = &mut self.memory.title;
+        title_scene::present(content, settings, shared, grid, light, layers, title);
     }
 
     /// Shows `game` as the frame's actions left it: what moves is tracked, the map grid is
@@ -184,6 +226,7 @@ impl MapPresentation {
             visual,
             effects,
         } = shared;
+        self.take(Layers::Run);
         let m = &mut self.memory;
         // What changed since the steps last ran, of what has no reader but them.
         let layout_changed = m.layout.replace(layout.generation) != Some(layout.generation);
@@ -349,8 +392,12 @@ impl MapPresentation {
     }
 
     /// How much the spell effects darken everything else on the map, 0 for not at all
-    /// (`ConsoleParams::dim`).
+    /// (`ConsoleParams::dim`); all of it under the title scene.
     pub(crate) fn dim(&self) -> f32 {
+        // The title scene's light is its wash, to the last of it: it has no readability floor.
+        if self.memory.owner == Some(Layers::Title) {
+            return 1.0;
+        }
         1.0 - self.spell_lights.keep()
     }
 
@@ -398,9 +445,17 @@ impl MapPresentation {
         let of = run.map_or(&*content.0, |run| run.world.content());
         let kinds = of.particles();
         let palette = settings.palette;
+        // Under the title scene a kind's size is against a dab and its light is the scene's.
+        let title = (m.owner == Some(Layers::Title)).then(|| m.title.dab());
+        let title_changed = std::mem::replace(&mut m.kinds_title, title) != title;
+        let stale = stale || title_changed;
         let rows = stale.then(|| {
             let paint = |c| palette.apply(c, Role::Fg);
-            particles::kind_rows(kinds, paint, |c| atlas.glyph(c))
+            let mut rows = particles::kind_rows(kinds, paint, |c| atlas.glyph(c));
+            if let Some(dab) = title {
+                title_scene::kinds(&mut rows, dab);
+            }
+            rows
         });
         let grid = &self.grid;
         let cells = grid.console.cols() * grid.console.rows();
@@ -420,7 +475,8 @@ impl MapPresentation {
             } else {
                 0.0
             },
-            dim,
+            // The title scene's particles are lit by their tints, and nothing darkens them.
+            dim: if title.is_some() { 0.0 } else { dim },
             chain_depth: budget.chain_depth,
         };
         let fit = particles::Fit { kinds, budget };
