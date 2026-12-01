@@ -60,6 +60,7 @@ mod missiles;
 mod modal;
 mod mods_screen;
 pub(crate) mod more;
+mod morph_demo;
 mod motion;
 mod name_screen;
 mod new_run_screen;

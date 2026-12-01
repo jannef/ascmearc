@@ -174,10 +174,18 @@ impl Pipelines {
                 uints(10),
             ],
         );
-        // `free_glyph.wgsl`: the parameters, the two atlases, the sampler, the sky mask.
+        // `free_glyph.wgsl`: the parameters, the two atlases, the sampler, the sky mask, the
+        // atlas's distance field.
         let glyphs_layout = layout(
             "free glyphs",
-            &[uniform(0), texels(1), filtered(2), sampler(3), texels(4)],
+            &[
+                uniform(0),
+                texels(1),
+                filtered(2),
+                sampler(3),
+                texels(4),
+                filtered(5),
+            ],
         );
         // `glow.wgsl`: the parameters, the map's light flags, the glowing glyphs' atlas.
         let glow_layout = layout("glow", &[uniform(0), uints(1), filtered(2), sampler(3)]);
@@ -285,7 +293,7 @@ impl Pipelines {
 
         let glyph_attributes = wgpu::vertex_attr_array![
             0 => Float32x2, 1 => Float32x2, 2 => Float32x4, 3 => Uint32x4,
-            4 => Float32x4, 5 => Float32x4, 6 => Float32x4,
+            4 => Float32x4, 5 => Float32x4, 6 => Float32x4, 7 => Uint32x2,
         ];
         let glow_attributes = wgpu::vertex_attr_array![
             0 => Float32x2, 1 => Float32x2, 2 => Float32x4, 3 => Float32x4, 4 => Float32x3,

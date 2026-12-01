@@ -73,6 +73,12 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
    Glyphs at rest read the 1:1 atlas; moving, scaled, slanted, or turned ones sample a
    supersampled (2×, linear) atlas whose slots are exactly 2× the 1:1 slots. Creatures,
    particles, missiles, the aiming line's dots, and `pulse` terrain live here.
+   **Morphs** (#2280): `FreeGlyphs::push_morph(glyph, Morph { into, t })` draws the shape
+   between the glyph and another, `t` of the way (0 the glyph exactly, 1 the other), from the
+   atlas's signed distance field: strokes flow from one glyph into the other where a blend of
+   coverage would only cross-fade. The caller moves it and blends its colour. How the field is
+   made, what it costs, and how the shader draws from it: `docs/dev/client.md`, "Morphing".
+   Nothing in the game uses it yet; `--morph AB` (dev) shows one.
    **Colour bands** (#463): `FreeGlyphs::push_banded` draws a glyph in up to four horizontal
    bands (`free_glyph::Bands`: the glyph's colour first, then `more`, a `count`, and a `drift`).
    The vertex's glyph data is `[slot, flags, count, drift bits]` and the other three colours are

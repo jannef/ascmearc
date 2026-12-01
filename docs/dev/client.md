@@ -98,7 +98,7 @@ before. It has now:
 
 | Field | What the host's renderer does with it |
 |---|---|
-| `atlas` | the glyph atlas's two bitmaps (`Atlas`: the 1:1 one and the supersampled one), **when it changed**: two new textures, which the console layers and the free-glyph layer then read |
+| `atlas` | the glyph atlas's bitmaps (`Atlas`: the 1:1 one, the supersampled one, and the slots' distance field, "Morphing" below), **when it changed**: new textures, which the console layers and the free-glyph layer then read |
 | `anims` | the console shader's animation table (`GridAnims`), **when it changed**: both console layers' uniform |
 | `map`, `ui` | a `Console` each: the shader parameters (`ConsoleParams`, every frame: they hold the time), and the cells **when they changed** (`Cells`: the four per-cell textures' bytes) |
 | `light` | the map's visual light **when it changed** (`Light`: the light texture's and the flag texture's bytes) |
@@ -149,14 +149,55 @@ what every frame carries, in order, even a frame it does not draw. The bytes are
 copied: the client packs them into the frame, and the host takes them out of it into its
 textures (`Renderer::take`). What a frame costs: `cargo xtask bench-frames`.
 
-**The atlas is two bitmaps and nothing else.** A slot is a rectangle of a bitmap that a cell
-names by number; where the slots are (the slot size, the slots per row, the supersampling)
-is in each layer's shader parameters. The frame says nothing of fonts or characters, so
+**The atlas is bitmaps and nothing else**: the slots drawn pixel for pixel, the same slots
+supersampled, and their distance field. A slot is a rectangle of a bitmap that a cell
+names by number; where the slots are (the slot size, the slots per row, the supersampling, the
+distance field's slot size) is in each layer's shader parameters. The frame says nothing of fonts or characters, so
 whatever the client draws into a slot is the client's business (the owner, #2227: ASCII only,
 a tileset maybe someday, and nothing is built for one). The client's half is
 `render/atlas.rs::GlyphAtlas`: the font size, the cell size, each character's slot, and the
 bitmaps of a newly built atlas until the frame takes them (`take_bitmaps`); it keeps no copy of
 what the host has.
+
+**Morphing** (#2280). A free glyph can be drawn as a shape between two glyphs
+(`frontend::GLYPH_MORPH`; `GlyphVertex::morph` is the second slot and the blend `t`, 0 to 1).
+Coverage cannot make such a shape (two coverages blended are a cross-fade), so the atlas has a
+third bitmap, `Atlas::sdf`: for every texel, the **signed distance** to the edge of its slot's
+ink. The shader (`free_glyph.wgsl::morphed`) reads both glyphs' distances, blends them
+(`mix(dA, dB, t)`), and draws ink where the blend is inside, the edge one framebuffer pixel
+wide whatever the glyph's scale or turn; so strokes that overlap or lie near each other flow
+from the one glyph into the other. The colour is the vertex's: the client blends it.
+
+- *The encoding* (`frontend/layers.rs`): one byte a texel, `(SDF_EDGE - b / 255) × SDF_RANGE`
+  slot widths, positive outside the ink: three quarters of a cell width outside and a quarter
+  inside, in steps of 1/255, clamped. A slot is measured alone. The slots are as many a row as
+  the atlas's, each `FreeGlyphParams::sdf_cell` texels, `sdf_scale` texels a pixel.
+- *How it is made* (`render/sdf.rs`): from the supersampled coverage, by an exact Euclidean
+  distance transform (Felzenszwalb and Huttenlocher's, linear in the texels), a partly covered
+  texel seeded with its coverage's distance from one half. A slot is at most 48 texels tall
+  (`sdf::ROWS`): small fonts get the supersampled atlas's two texels a pixel, larger ones fewer
+  (the supersampled coverage averaged down first), so the field is about 1.5 MB and some 30 ms
+  at every font size (measured, release build, the game's 1550 glyphs, two runs: 18 to 24 ms
+  at 14 px, 30 to 36 ms at 18 px, 33 ms at 36 px, 43 ms at 72 px, 56 to 68 ms at 108 px, where
+  the supersampled atlas is 53 MB and its field 1.5 MB; uncapped it was 860 ms there). At small
+  sizes that is several times what rasterizing the two coverage bitmaps takes (5 ms at 18 px).
+  It is made in `GlyphAtlas::take_bitmaps`, when a frame takes the atlas, so an atlas built
+  and never sent (the tests') costs nothing more. The web build is 11 kB larger for it (4 kB
+  gzipped).
+- *The ends are the glyphs themselves.* Within `MORPH_SETTLE` (0.12) of either end the shader
+  blends the nearer glyph's own coverage with the shape, so at `t` 0 a morphing glyph is drawn
+  exactly as one that does not morph and at 1 exactly as the second glyph (a GPU test holds
+  both to the byte), and the coarser field never shows as a pop. The client goes further and
+  sends a morph at or past an end as a plain glyph (`free_glyph::glyph_vertices`).
+- *The swell.* Halfway, the shape is drawn `MORPH_SWELL` (0.025 cell widths) thicker, falling to
+  nothing at the ends. Blended distances thin a stroke away where the other glyph has nothing
+  near (two strokes far apart do not travel: one thins out and the other grows), and the swell
+  keeps the shape's weight through the middle.
+- *What does not morph* costs a branch: a glyph without the flag takes the path it took, its
+  coverage read by the same function (the goldens are unchanged).
+- *The client's side*: `FreeGlyphs::push_morph(glyph, Morph { into, t })`
+  (`render/free_glyph.rs`). No effect of the game uses it yet; `--morph AB` (dev,
+  `ui/morph_demo.rs`, docs/dev/cli.md) shows one beside the player.
 
 **The glowing glyphs' atlas is split the same way.** The client's half is
 `render/glyph_glow.rs::GlyphGlow` (which glyph is in which slot, the slot's size, what it was
@@ -308,7 +349,7 @@ counted by the screens that open on the frame's action (`screens::converse`,
 `MapPresentation` is one field of the client, `Client::map`, with everything that shows a
 run on the map: the map grid, the motion, the missiles, the spell effects, the bursts, the
 sound markers, the screen tints, the visual light with the shadows and the transient and
-spell lights, the free glyphs, the glows, and the glowing glyphs' atlas. Its 21 steps are
+spell lights, the free glyphs, the glows, and the glowing glyphs' atlas. Its 22 steps (the last `--morph`'s demo) are
 plain functions of their modules; `MapPresentation::present` calls
 them in a fixed order, only while there is a run. What a step remembers is a
 field of `presentation::Memory`. The map's steps borrow the client's fields
@@ -844,7 +885,8 @@ record; this file describes what is there now.
   made once and taken in turn: lavapipe crashed the test binary with devices made and dropped
   on several threads at once. A console is drawn cell by cell from the top
   left; the layers lie in order (free glyphs over the map, the tint over both and clipped, the
-  UI over the tint); what a frame does not carry stays as it was, and an empty quad list draws
+  UI over the tint); a morph's ends are its two glyphs to the byte, crisp or not, and halfway
+  it is a stroke between theirs, not both faded; what a frame does not carry stays as it was, and an empty quad list draws
   nothing; bloom changes nothing unless something is overbright, and then lights its
   neighbours; a bright flash dims the rest at once with no time between frames (the flash
   itself undimmed), and dark frames a sixtieth of a second apart bring it back, slowly and

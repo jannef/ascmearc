@@ -17,8 +17,8 @@ use super::motion::{self, Motion};
 use super::sounds::{self, SoundMarkers};
 use super::spells::{self, Spells};
 use super::{
-    DevOverlays, MapKey, altar_halo, flames, glyphs, particle_mask, rain, sensed, spell_glow,
-    target,
+    DevOverlays, MapKey, altar_halo, flames, glyphs, morph_demo, particle_mask, rain, sensed,
+    spell_glow, target,
 };
 use crate::client::watch::{Seen, Tracked};
 use crate::frontend;
@@ -99,6 +99,8 @@ pub(crate) struct MapPresentation {
     free_sent: free_glyph::Sent,
     glow_sent: glow::Sent,
     particles_sent: particles::Sent,
+    /// `--morph`: the two glyphs of the dev demo of a morph (`morph_demo.rs`).
+    pub morph_demo: Option<[char; 2]>,
     memory: Memory,
 }
 
@@ -329,6 +331,7 @@ impl MapPresentation {
             emitters,
             &mut m.marks,
         );
+        morph_demo::emit(self.morph_demo, game, grid, visual, free);
         // Where the particles may show: what the player sees, and the cells marked above.
         let (marks, mask) = (&mut m.marks, &mut m.mask);
         let layer = &mut self.particles;

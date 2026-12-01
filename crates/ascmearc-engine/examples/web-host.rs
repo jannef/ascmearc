@@ -63,11 +63,15 @@ mod page {
                 pixels: vec![0; 8],
             };
             let (crisp, smooth) = (bitmap.clone(), bitmap);
+            let sdf = Bitmap {
+                size: [1, 1],
+                pixels: vec![0],
+            };
             let [width, height] = self.size.map(|side| side as f32);
             let mut colors = COLORS;
             colors.rotate_right(self.turned % 4);
             Frame {
-                atlas: all.then_some(Atlas { crisp, smooth }),
+                atlas: all.then_some(Atlas { crisp, smooth, sdf }),
                 ui: Console {
                     params: ConsoleParams {
                         cell_size: [width / 2.0, height / 2.0],

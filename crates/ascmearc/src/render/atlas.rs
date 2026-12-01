@@ -5,12 +5,15 @@
 //! layout (each slot exactly [`SUPERSAMPLE`] times larger) is sampled with linear filtering by
 //! glyphs that move within their cell, slide, or scale.
 //!
+//! A third bitmap is the slots' signed distance field ([`sdf`]), which morphing free glyphs are
+//! drawn from.
+//!
 //! This is the client's half (`docs/dev/client.md`): the metrics the layout reads, the slot
-//! of each glyph, and the two bitmaps as bytes, which go to the host in the next frame
-//! ([`GlyphAtlas::take_bitmaps`], `Frame::atlas`). The host's half is the two textures.
+//! of each glyph, and the bitmaps as bytes, which go to the host in the next frame
+//! ([`GlyphAtlas::take_bitmaps`], `Frame::atlas`). The host's half is the textures.
 
 use crate::frontend;
-use crate::render::Rect;
+use crate::render::{Rect, sdf};
 use glam::{UVec2, Vec2};
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -75,7 +78,7 @@ impl AtlasBitmap {
 pub struct GlyphAtlas {
     /// The bitmaps of a newly built atlas (the 1:1 one and the [`SUPERSAMPLE`]× one with the
     /// same slot layout), until the frame takes them to the host.
-    fresh: Option<frontend::Atlas>,
+    fresh: Option<[frontend::Bitmap; 2]>,
     /// Cell size in physical pixels.
     pub cell: UVec2,
     /// Slots per atlas row (the same in both atlases).
@@ -85,6 +88,10 @@ pub struct GlyphAtlas {
     /// The rows of a cell a capital letter covers, top and bottom (1:1 pixels): where a
     /// composite's colour bands lie (`free_glyph.wgsl`).
     pub cap: Vec2,
+    /// A slot of the distance field in texels, and its texels a pixel of a cell
+    /// ([`sdf::shrink`]): as many slots a row as the atlases have.
+    pub sdf_cell: UVec2,
+    pub sdf_scale: f32,
     index: BTreeMap<char, u16>,
     fallback: u16,
     /// How many times the atlas has been built ([`GlyphAtlas::rebuild`]): what names a slot
@@ -99,15 +106,16 @@ impl GlyphAtlas {
         let smooth = rasterize(font, px, chars, SUPERSAMPLE);
         let fallback = crisp.index.get(&'?').copied().unwrap_or(0);
         let (cell, columns, index) = (crisp.cell, crisp.columns, crisp.index.clone());
+        let shrink = sdf::shrink(smooth.cell);
+        let sdf_cell = (smooth.cell + shrink - 1) / shrink;
         Self {
-            fresh: Some(frontend::Atlas {
-                crisp: crisp.into_bitmap(),
-                smooth: smooth.into_bitmap(),
-            }),
+            fresh: Some([crisp.into_bitmap(), smooth.into_bitmap()]),
             cell,
             columns,
             px,
             cap: cap_rows(font, px),
+            sdf_cell,
+            sdf_scale: SUPERSAMPLE as f32 / shrink as f32,
             index,
             fallback,
             revision: 0,
@@ -140,9 +148,18 @@ impl GlyphAtlas {
     }
 
     /// The bitmaps of a newly built atlas, once: the client keeps no copy of what the host
-    /// has.
+    /// has. The distance field is made here, from the supersampled bitmap, so an atlas no
+    /// frame takes (a test's) is not measured.
     pub fn take_bitmaps(&mut self) -> Option<frontend::Atlas> {
-        self.fresh.take()
+        let [crisp, smooth] = self.fresh.take()?;
+        let cell = self.cell * SUPERSAMPLE;
+        let field = sdf::field(&smooth.pixels, smooth.size.into(), cell, sdf::shrink(cell));
+        debug_assert_eq!(field.cell, self.sdf_cell);
+        let sdf = frontend::Bitmap {
+            size: field.size.to_array(),
+            pixels: field.pixels,
+        };
+        Some(frontend::Atlas { crisp, smooth, sdf })
     }
 }
 
