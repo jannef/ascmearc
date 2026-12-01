@@ -102,6 +102,8 @@
 # A kind placed on a field must keep within the limits' `field_slots` (rate × life + 1) and
 # within `margin` cells of its cell at every moment of its longest life.
 #
-# The engine draws every field of a kind. Of a placement, these are loaded and checked but not
-# drawn yet (#2268): the trigger `cast`, a `field` [[placement]], and a `when` on anything but a
-# `creatures` placement (`when.light` works on a field, not on a `creatures` placement).
+# The engine draws every field of a kind. A [[placement]] `field` is drawn while its `when`
+# holds (`within` is not read there: a field's sources are every cell), and a `creatures`
+# [[placement]] while its `when` holds but for `when.light`. Loaded and checked but not drawn
+# yet (#2268): the `when` of a placement written on a host, `when.light` on a `creatures`
+# placement, and the trigger `cast`.
