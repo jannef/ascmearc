@@ -43,7 +43,7 @@ Fields: `TOPIC` (a slug), `BRANCH`, `ASK` (the question or feature to design, or
 
 ## JOB: REVIEW
 Fields: `PR`. You are a fresh reviewer: you did not write the PR, and you read it cold. NOTES may say what to look at hardest. BRANCH is checked out.
-- A code PR: follow `ops/agents/rules.md` "Reviewing a PR". Verify each finding here (tests, `dev-cli dump`, captures with `WGPU_BACKEND=vulkan`, a script of your own). Push only trivial fixes, as a normal commit on BRANCH. Post one `## Review` comment as soon as your checks are done.
+- A code PR: follow `ops/agents/rules.md` "Reviewing a PR". Verify each finding here (tests, `dev-cli dump`, captures with `WGPU_BACKEND=vulkan`, a script of your own). Fix simple, clear findings yourself and push them as normal commits on BRANCH ("Reviewing a PR" step 4); the rest stay findings. Post one `## Review` comment as soon as your checks are done.
 - A PR that touches only `docs/design/`: follow "Reviewing a design" and post one `## Design review` comment as soon as your checks are done; push nothing.
 Report the comment's link and its findings in one line each. Never merge.
 
