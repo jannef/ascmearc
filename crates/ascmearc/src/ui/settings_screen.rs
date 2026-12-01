@@ -129,24 +129,26 @@ const ROWS: &[Row] = &[
 /// Index of the first action row (Files); a gap is drawn before it.
 const FIRST_ACTION: usize = 17;
 
-/// The particles' row steps through Off and the particle amounts (`settings/particle_amount.rs`),
-/// the next or, `back`, the one before, wrapping. An amount chosen here is the player's, which
-/// the game never changes; Off leaves the amount as it was.
+/// The particles' row steps through the particle amounts (`settings/particle_amount.rs`), the
+/// next or, `back`, the one before, and past either end to Off; Enter turns them off and on like
+/// the other effect rows. Off keeps the amount and whoever chose it, and the step from Off comes
+/// back to it; an amount stepped to is the player's, which the game never changes.
 fn step_particles(settings: &mut Settings, back: bool) {
-    let choices: Vec<Option<ParticleAmount>> = std::iter::once(None)
-        .chain(ParticleAmount::ALL.map(Some))
-        .collect();
-    let now = settings
-        .effects
-        .particles
-        .then_some(settings.particle_amount);
-    let at = choices.iter().position(|c| *c == now).unwrap_or(0);
-    let n = choices.len();
-    let next = if back { (at + n - 1) % n } else { (at + 1) % n };
-    match choices[next] {
+    if !settings.effects.particles {
+        settings.effects.particles = true;
+        return;
+    }
+    let all = ParticleAmount::ALL;
+    let at = all.iter().position(|a| *a == settings.particle_amount);
+    let at = at.unwrap_or_default();
+    let next = if back {
+        at.checked_sub(1)
+    } else {
+        Some(at + 1)
+    };
+    match next.and_then(|i| all.get(i)) {
         None => settings.effects.particles = false,
-        Some(amount) => {
-            settings.effects.particles = true;
+        Some(&amount) => {
             settings.particle_amount = amount;
             settings.particle_source = AmountSource::Player;
         }
@@ -192,7 +194,6 @@ impl SettingsScreen {
             Nav::Enter if !press.repeat => match row {
                 Row::FontSize => {}
                 Row::ReducedEffects => settings.reduced_effects = !settings.reduced_effects,
-                Row::Effect(Effect::Particles) => step_particles(settings, false),
                 Row::Effect(e) => {
                     let on = e.switch(&mut settings.effects);
                     *on = !*on;
@@ -462,7 +463,7 @@ mod tests {
             press(&mut screen, &mut s, Nav::Down);
         }
         // The particles step down through their amounts, the player's choice, to off, and
-        // round to Low.
+        // Enter turns them on again at Low.
         assert_eq!(s.particle_source, AmountSource::Unchosen);
         press(&mut screen, &mut s, Nav::Left);
         assert!(s.effects.particles && s.particle_amount == ParticleAmount::Medium);
@@ -498,5 +499,46 @@ mod tests {
         press(&mut screen, &mut s, Nav::Enter);
         assert!(!s.effects.blood && s.effects.flicker);
         assert!(!s.reduced_effects, "the preset is untouched");
+    }
+
+    #[test]
+    fn particles_off_and_on_again_keep_the_amount_and_who_chose_it() {
+        let picked = AmountSource::Detected(particle_amount::Detected {
+            adapter: "Apple M5".into(),
+            probe: 1,
+            ns_per_px: Some(0.04),
+        });
+        let starts = [
+            (ParticleAmount::Max, AmountSource::Unchosen),
+            (ParticleAmount::Max, picked.clone()),
+            (ParticleAmount::Medium, picked),
+        ];
+        for (amount, source) in starts {
+            for (off, on) in [(Nav::Enter, Nav::Enter), (Nav::Enter, Nav::Left)] {
+                let (mut screen, mut s) = (SettingsScreen::default(), Settings::default());
+                (s.particle_amount, s.particle_source) = (amount, source.clone());
+                for _ in 0..7 {
+                    press(&mut screen, &mut s, Nav::Down);
+                }
+                press(&mut screen, &mut s, off);
+                assert!(!s.effects.particles, "{amount:?} {source:?}");
+                press(&mut screen, &mut s, on);
+                assert!(s.effects.particles, "{amount:?} {source:?}");
+                assert_eq!((s.particle_amount, &s.particle_source), (amount, &source));
+            }
+        }
+        // Max steps up to Off and back to Max, still the game's; a step to another amount is
+        // the player's.
+        let (mut screen, mut s) = (SettingsScreen::default(), Settings::default());
+        for _ in 0..7 {
+            press(&mut screen, &mut s, Nav::Down);
+        }
+        press(&mut screen, &mut s, Nav::Right);
+        assert!(!s.effects.particles);
+        press(&mut screen, &mut s, Nav::Right);
+        assert_eq!(s.particle_source, AmountSource::Unchosen);
+        press(&mut screen, &mut s, Nav::Left);
+        assert_eq!(s.particle_amount, ParticleAmount::Medium);
+        assert_eq!(s.particle_source, AmountSource::Player);
     }
 }

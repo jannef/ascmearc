@@ -519,11 +519,15 @@ host").
   `Pump::fill_measured`); it answers within 3 s, never holding a frame back. It draws the real
   particle pipeline offscreen at 1280 by 720 in the scene's format at four samples a pixel,
   batches of `k` layers each covering the target once, timed by the clock as the CPU sees the GPU
-  finish each (a thread waits for each submission on the desktop; the page is told in a
-  browser), queued back to back so the GPU never idles between them. `k` grows until a batch
-  takes 8 ms, about 400 ms warm the GPU up, and the median of 12 timed batches (24 when they
-  spread) over the pixels drawn is the answer, in nanoseconds a pixel. Not the GPU's own
-  timer: an Apple M5 Pro's end-of-pass timestamps read 0 in wgpu 30.
+  finish each (the queue's `on_submitted_work_done`: on the desktop a thread of the probe's
+  polls the device every 250 µs without waiting in it, since a waiting poll holds the lock a
+  frame's present takes; the page is told in a browser), queued back to back so the GPU never
+  idles between them. `k` grows until a batch takes 8 ms (two batches of two layers over 250 ms
+  end it there), about 400 ms warm the GPU up, and the median of 12 timed batches (24 when they
+  spread) over the pixels drawn is the answer, in nanoseconds a pixel. The first batch of each
+  step only warms: a frame the host queued since the last step may sit before it, and its time
+  would count the frame's work. Not the GPU's own timer: an Apple M5 Pro's end-of-pass
+  timestamps read 0 in wgpu 30.
 - **Bloom** (`renderer/bloom.rs`, `bloom.wgsl`). What the scene has over `BLOOM_THRESHOLD` (1: display white), in its own
   hue, is taken at half the size (each texel the mean of its four pixels, each thresholded
   first: a glyph's stroke is a pixel wide and would average away), and blurred twice, each a

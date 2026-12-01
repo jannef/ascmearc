@@ -11,18 +11,22 @@
 //! **How a batch is timed.** By the clock, as the CPU sees the GPU finish it: batches are
 //! queued back to back, so the GPU goes from one straight to the next, and a batch took from
 //! the moment the one before it was done (or it was sent, if later) to the moment it was done.
-//! On the desktop a thread of the probe's waits for each batch in turn; in a browser the page
-//! is told when a batch is done. Not the GPU's own timer: on an Apple M5 Pro, wgpu 30's
-//! end-of-pass timestamps read 0.
+//! The queue says when each is done (`Queue::on_submitted_work_done`): on the desktop a thread
+//! of the probe's checks the device every [`POLL_EVERY`] for it, never waiting inside the
+//! device (a waiting poll holds a lock the game's present needs, and so would hold its frames
+//! back); in a browser the page is told. The first batch a step sends may follow a frame the
+//! host queued since the last step, whose work its time would count: it only warms. Not the
+//! GPU's own timer: on an Apple M5 Pro, wgpu 30's end-of-pass timestamps read 0.
 //!
 //! **The recipe** (#2268): `k` doubles from 2 until a batch takes [`BATCH_NS`] (at most
-//! [`MOST_LAYERS`]); two layers taking over [`HANG_NS`] end it there. Then [`WARM_NS`] of
-//! batches warm the GPU up (a GPU that idles between short jobs never clocks up), and [`RUNS`]
-//! batches are timed, as many again if their spread (the interquartile range) is over
-//! [`SPREAD`] of their median. The median, over `k` layers of the target's pixels, is the
-//! answer: nanoseconds a pixel. Batches are queued a frame's worth ahead and the host steps the
-//! probe once a tick, so no frame waits on it; after [`GIVE_UP`] it answers `None`. The numbers
-//! are starting points to calibrate, not standards.
+//! [`MOST_LAYERS`]); [`HANG_BATCHES`] batches of two layers taking over [`HANG_NS`] end it
+//! there (one may be slow only because it is the first: shaders compiled, the target first
+//! touched). Then [`WARM_NS`] of batches warm the GPU up (a GPU that idles between short jobs
+//! never clocks up), and [`RUNS`] batches are timed, as many again if their spread (the
+//! interquartile range) is over [`SPREAD`] of their median. The median, over `k` layers of the
+//! target's pixels, is the answer: nanoseconds a pixel. Batches are queued a frame's worth ahead
+//! and the host steps the probe once a tick, so no frame waits on it; after [`GIVE_UP`] it
+//! answers `None`. The numbers are starting points to calibrate, not standards.
 
 use super::bytes;
 use super::gpu::Gpu;
@@ -31,7 +35,7 @@ use super::pipelines::{HDR_FORMAT, SAMPLES};
 use super::store::{Texels, Uniform};
 use crate::frontend::{EmitterRow, KindRow, ParticleParams, Particles, particles};
 use std::collections::VecDeque;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 #[cfg(not(target_arch = "wasm32"))]
 use std::time::Instant;
@@ -49,8 +53,10 @@ const START_LAYERS: u32 = 2;
 const MOST_LAYERS: u32 = 128;
 /// A batch long enough to time well, in nanoseconds.
 const BATCH_NS: f64 = 8e6;
-/// The first batch taking longer: the GPU is far too slow, and that is the measure.
+/// That many batches of the first layers taking longer: the GPU is far too slow, and that is the
+/// measure.
 const HANG_NS: f64 = 250e6;
+const HANG_BATCHES: u32 = 2;
 /// The GPU time of the batches that warm it up.
 const WARM_NS: f64 = 400e6;
 /// The batches timed, and the spread past which as many more are.
@@ -61,16 +67,22 @@ const QUEUED_NS: f64 = 24e6;
 const MOST_QUEUED: usize = 32;
 /// The probe's whole time.
 const GIVE_UP: Duration = Duration::from_secs(3);
+/// How often the desktop's thread checks the device for done batches: a few percent of a
+/// batch.
+#[cfg(not(target_arch = "wasm32"))]
+const POLL_EVERY: Duration = Duration::from_micros(250);
 
-/// When a batch was done: `None` until it is, then the moment, or `None` for a failure.
-type Done = Arc<Mutex<Option<Option<Instant>>>>;
+/// When a batch was done: unset until it is.
+type Done = Arc<OnceLock<Instant>>;
 
-/// A batch on the GPU: its layers, when it was sent, and when it was done.
+/// A batch on the GPU: its layers, when it was sent, when it was done, and whether it was the
+/// first its step sent (after a frame's work, maybe: not timed).
 #[derive(Debug)]
 struct Batch {
     layers: u32,
     sent: Instant,
     done: Done,
+    after_frame: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -78,6 +90,66 @@ enum Phase {
     Grow,
     Warm,
     Measure,
+}
+
+/// The recipe's state, apart from the GPU: what the batches' times have said so far.
+#[derive(Debug)]
+struct Recipe {
+    /// The next batch's layers.
+    layers: u32,
+    phase: Phase,
+    /// The last batch's time, the warm-up's so far, and the timed batches', in nanoseconds.
+    last: f64,
+    warmed: f64,
+    times: Vec<f64>,
+    /// The batches of the first layers that took over [`HANG_NS`].
+    slow: u32,
+}
+
+impl Default for Recipe {
+    fn default() -> Self {
+        Self {
+            layers: START_LAYERS,
+            phase: Phase::Grow,
+            last: 0.0,
+            warmed: 0.0,
+            times: Vec::new(),
+            slow: 0,
+        }
+    }
+}
+
+impl Recipe {
+    /// Takes a batch's time, `timed` if it may be measured: the answer, when this was the last
+    /// one needed.
+    fn took(&mut self, layers: u32, ns: f64, timed: bool) -> Option<f32> {
+        self.last = ns.max(1.0);
+        match self.phase {
+            Phase::Grow if layers == START_LAYERS && ns > HANG_NS => {
+                self.slow += 1;
+                if self.slow >= HANG_BATCHES {
+                    return Some(per_pixel(ns, layers));
+                }
+            }
+            Phase::Grow if ns < BATCH_NS && layers < MOST_LAYERS => self.layers = layers * 2,
+            Phase::Grow => self.phase = Phase::Warm,
+            Phase::Warm => {
+                self.warmed += ns;
+                if self.warmed >= WARM_NS {
+                    self.phase = Phase::Measure;
+                }
+            }
+            Phase::Measure if !timed => {}
+            Phase::Measure => {
+                self.times.push(ns);
+                let n = self.times.len();
+                if (n == RUNS && spread(&self.times) <= SPREAD) || n >= 2 * RUNS {
+                    return Some(per_pixel(median(&self.times), layers));
+                }
+            }
+        }
+        None
+    }
 }
 
 /// The probe's rows: one kind, a still white particle at half opacity that lives for ever, and
@@ -147,18 +219,14 @@ pub(super) struct FillProbe {
     samples: wgpu::TextureView,
     target: wgpu::TextureView,
     hdr: bool,
-    /// The desktop's waiting thread: each batch's submission, and where to say it was done.
+    /// The desktop's polling thread, which ends when this is dropped (`None`: it could not
+    /// start).
     #[cfg(not(target_arch = "wasm32"))]
-    waiter: std::sync::mpsc::Sender<(wgpu::SubmissionIndex, Done)>,
+    poller: Option<std::sync::mpsc::Sender<()>>,
     flight: VecDeque<Batch>,
     /// When the last batch read was done.
     last_done: Option<Instant>,
-    layers: u32,
-    phase: Phase,
-    /// The last batch's time, the warm-up's so far, and the timed batches', in nanoseconds.
-    last: f64,
-    warmed: f64,
-    times: Vec<f64>,
+    recipe: Recipe,
     elapsed: Duration,
 }
 
@@ -218,14 +286,10 @@ impl FillProbe {
             target: texture("fill probe", 1),
             hdr: inputs.hdr,
             #[cfg(not(target_arch = "wasm32"))]
-            waiter: waiter(device.clone()),
+            poller: poller(device.clone()),
             flight: VecDeque::new(),
             last_done: None,
-            layers: START_LAYERS,
-            phase: Phase::Grow,
-            last: 0.0,
-            warmed: 0.0,
-            times: Vec::new(),
+            recipe: Recipe::default(),
             elapsed: Duration::ZERO,
         }
     }
@@ -236,8 +300,8 @@ impl FillProbe {
     }
 
     /// One step, `dt` after the last: what was done is read, and more is queued. The answer
-    /// once there is one: nanoseconds a pixel, or `None` (the GPU failed, or no answer in
-    /// [`GIVE_UP`]).
+    /// once there is one: nanoseconds a pixel, or `None` (no thread to time it with, or no
+    /// answer in [`GIVE_UP`]).
     pub(super) fn step(
         &mut self,
         gpu: &Gpu,
@@ -249,15 +313,11 @@ impl FillProbe {
             tracing::info!("the GPU's fill was not measured in {GIVE_UP:?}");
             return Some(None);
         }
-        while let Some(batch) = self.flight.front() {
-            let done = *batch.done.lock().unwrap_or_else(|e| e.into_inner());
-            let Some(done) = done else {
-                break;
-            };
-            let Some(done) = done else {
-                tracing::info!("the GPU failed while its fill was measured");
-                return Some(None);
-            };
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.poller.is_none() {
+            return Some(None);
+        }
+        while let Some(&done) = self.flight.front().and_then(|batch| batch.done.get()) {
             let batch = self.flight.pop_front()?;
             // From the moment the GPU could start it: the last one done, or its sending.
             let start = self
@@ -265,49 +325,30 @@ impl FillProbe {
                 .map_or(batch.sent, |last| last.max(batch.sent));
             self.last_done = Some(done);
             let ns = done.saturating_duration_since(start).as_secs_f64() * 1e9;
-            if let Some(answer) = self.took(batch.layers, ns) {
+            if let Some(answer) = (self.recipe).took(batch.layers, ns, !batch.after_frame) {
                 return Some(Some(answer));
             }
         }
-        // While it grows, one batch at a time: the next's size waits on its time.
-        let full = |p: &Self| match p.phase {
+        // While it grows, one batch at a time: the next's size waits on its time. Past that, a
+        // step that sends sends two at least: its first only warms.
+        let full = |p: &Self| match p.recipe.phase {
             Phase::Grow => !p.flight.is_empty(),
-            _ => p.flight.len() as f64 * p.last >= QUEUED_NS || p.flight.len() >= MOST_QUEUED,
+            _ => {
+                let queued = p.flight.len() as f64 * p.recipe.last;
+                queued >= QUEUED_NS || p.flight.len() >= MOST_QUEUED
+            }
         };
-        while !full(self) {
-            self.submit(gpu, pipeline);
+        let mut sent = 0;
+        while !full(self) || (sent == 1 && self.recipe.phase != Phase::Grow) {
+            self.submit(gpu, pipeline, sent == 0);
+            sent += 1;
         }
         None
     }
 
-    /// Takes a batch's time: the answer, when this was the last one needed.
-    fn took(&mut self, layers: u32, ns: f64) -> Option<f32> {
-        self.last = ns.max(1.0);
-        match self.phase {
-            Phase::Grow if layers == START_LAYERS && ns > HANG_NS => {
-                return Some(per_pixel(ns, layers));
-            }
-            Phase::Grow if ns < BATCH_NS && layers < MOST_LAYERS => self.layers = layers * 2,
-            Phase::Grow => self.phase = Phase::Warm,
-            Phase::Warm => {
-                self.warmed += ns;
-                if self.warmed >= WARM_NS {
-                    self.phase = Phase::Measure;
-                }
-            }
-            Phase::Measure => {
-                self.times.push(ns);
-                let n = self.times.len();
-                if (n == RUNS && spread(&self.times) <= SPREAD) || n >= 2 * RUNS {
-                    return Some(per_pixel(median(&self.times), layers));
-                }
-            }
-        }
-        None
-    }
-
-    /// Sends one batch of the probe's `layers`.
-    fn submit(&mut self, gpu: &Gpu, pipeline: &wgpu::RenderPipeline) {
+    /// Sends one batch of the recipe's layers, `after_frame` if the step's first.
+    fn submit(&mut self, gpu: &Gpu, pipeline: &wgpu::RenderPipeline, after_frame: bool) {
+        let layers = self.recipe.layers;
         let device = &gpu.device;
         let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
         {
@@ -320,55 +361,53 @@ impl FillProbe {
                 ..Default::default()
             });
             pass.set_bind_group(0, &self.frame_group, &[]);
-            for _ in 0..self.layers {
+            for _ in 0..layers {
                 self.layer.draw(&mut pass, pipeline, false);
             }
         }
         let done: Done = Arc::default();
         let sent = Instant::now();
-        let index = gpu.queue.submit([encoder.finish()]);
-        #[cfg(not(target_arch = "wasm32"))]
-        if self.waiter.send((index, done.clone())).is_err() {
-            *done.lock().unwrap_or_else(|e| e.into_inner()) = Some(None);
-        }
-        #[cfg(target_arch = "wasm32")]
-        {
-            let _ = index;
-            let flag = done.clone();
-            gpu.queue.on_submitted_work_done(move || {
-                *flag.lock().unwrap_or_else(|e| e.into_inner()) = Some(Some(Instant::now()));
-            });
-        }
+        gpu.queue.submit([encoder.finish()]);
+        let stamp = done.clone();
+        // Called by whoever polls the device next once the GPU is done: the probe's thread on
+        // the desktop, the page in a browser.
+        gpu.queue.on_submitted_work_done(move || {
+            let _ = stamp.set(Instant::now());
+        });
         self.flight.push_back(Batch {
-            layers: self.layers,
+            layers,
             sent,
             done,
+            after_frame,
         });
     }
 }
 
-/// The desktop's waiting thread: it waits for each batch sent to it in turn, and notes when the
-/// GPU was done with it (or that it failed). It ends with the probe, which holds its sender.
+/// The desktop's polling thread: it checks the device every [`POLL_EVERY`] without waiting in
+/// it, which runs the done batches' callbacks, until the probe drops the sender it returns (or
+/// twice [`GIVE_UP`] has passed). `None` if it could not start.
 #[cfg(not(target_arch = "wasm32"))]
-fn waiter(device: wgpu::Device) -> std::sync::mpsc::Sender<(wgpu::SubmissionIndex, Done)> {
-    let (send, batches) = std::sync::mpsc::channel::<(wgpu::SubmissionIndex, Done)>();
+fn poller(device: wgpu::Device) -> Option<std::sync::mpsc::Sender<()>> {
+    use std::sync::mpsc::RecvTimeoutError;
+    let (alive, ended) = std::sync::mpsc::channel::<()>();
+    let until = Instant::now() + 2 * GIVE_UP;
     let spawned = std::thread::Builder::new()
         .name("fill probe".into())
         .spawn(move || {
-            for (index, done) in batches {
-                let waited = device.poll(wgpu::PollType::Wait {
-                    submission_index: Some(index),
-                    timeout: Some(GIVE_UP),
-                });
-                let when = waited.is_ok().then(Instant::now);
-                *done.lock().unwrap_or_else(|e| e.into_inner()) = Some(when);
+            while Instant::now() < until {
+                let _ = device.poll(wgpu::PollType::Poll);
+                if ended.recv_timeout(POLL_EVERY) != Err(RecvTimeoutError::Timeout) {
+                    break;
+                }
             }
         });
-    if let Err(e) = spawned {
-        // The batches' sends fail, and each is a failure.
-        tracing::info!("no thread to time the GPU's fill: {e}");
+    match spawned {
+        Ok(_) => Some(alive),
+        Err(e) => {
+            tracing::info!("no thread to time the GPU's fill: {e}");
+            None
+        }
     }
-    send
 }
 
 /// Nanoseconds a pixel, from a batch of `layers` layers that took `ns`.
@@ -452,10 +491,33 @@ mod tests {
         let tick = Duration::from_millis(4);
         let most = GIVE_UP.as_millis() / tick.as_millis() + 2;
         let mut ticks = 0;
+        // A frame's present takes the device's lock that a waiting poll holds while the GPU
+        // works; so does a texture's destroy, timed here between the steps. The first step's is
+        // left out (lavapipe starts cold), and one more slow one is let pass (the machine's).
+        let mut waited = 0;
         let answer = loop {
             std::thread::sleep(tick);
             if let Some(answer) = renderer.fill_measured(tick) {
                 break answer;
+            }
+            let texture = gpu.device.create_texture(&wgpu::TextureDescriptor {
+                label: Some("fill probe test"),
+                size: wgpu::Extent3d {
+                    width: 4,
+                    height: 4,
+                    depth_or_array_layers: 1,
+                },
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format: OFFSCREEN_FORMAT,
+                usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+                view_formats: &[],
+            });
+            let destroying = Instant::now();
+            texture.destroy();
+            if ticks > 0 && destroying.elapsed() > Duration::from_millis(10) {
+                waited += 1;
             }
             ticks += 1;
             assert!(ticks <= most, "the probe gives up in its time");
@@ -465,7 +527,51 @@ mod tests {
         }
         let info = &gpu.info;
         let _ = writeln!(std::io::stderr(), "fill probe on {info:?}: {answer:?}");
+        assert!(
+            waited <= 1,
+            "{waited} of {ticks} steps waited on the probe's thread"
+        );
         assert_eq!(renderer.fill_measured(tick), None, "answered once");
+    }
+
+    #[test]
+    fn one_slow_first_batch_is_not_the_measure_but_two_are() {
+        let slow = 2.0 * HANG_NS;
+        let mut recipe = Recipe::default();
+        assert_eq!(
+            recipe.took(START_LAYERS, slow, false),
+            None,
+            "a cold first batch"
+        );
+        assert_eq!((recipe.layers, recipe.phase), (START_LAYERS, Phase::Grow));
+        let answer = recipe.took(START_LAYERS, slow, false);
+        assert_eq!(answer, Some(per_pixel(slow, START_LAYERS)));
+        // One slow and then a quick one: it grows on.
+        let mut recipe = Recipe::default();
+        recipe.took(START_LAYERS, slow, false);
+        assert_eq!(recipe.took(START_LAYERS, 1e6, false), None);
+        assert_eq!(
+            (recipe.layers, recipe.phase),
+            (2 * START_LAYERS, Phase::Grow)
+        );
+    }
+
+    #[test]
+    fn a_batch_after_a_frame_warms_but_is_never_timed() {
+        let mut recipe = Recipe::default();
+        recipe.took(START_LAYERS, BATCH_NS, false);
+        assert_eq!(recipe.phase, Phase::Warm);
+        while recipe.phase == Phase::Warm {
+            assert_eq!(recipe.took(START_LAYERS, BATCH_NS, false), None);
+        }
+        assert_eq!(recipe.warmed, WARM_NS, "untimed batches warm it up");
+        // Each step's first, with a frame's work in its time, counts for nothing.
+        let mut answer = None;
+        for _ in 0..RUNS {
+            assert_eq!(recipe.took(START_LAYERS, 3.0 * BATCH_NS, false), None);
+            answer = recipe.took(START_LAYERS, BATCH_NS, true);
+        }
+        assert_eq!(answer, Some(per_pixel(BATCH_NS, START_LAYERS)));
     }
 
     #[test]

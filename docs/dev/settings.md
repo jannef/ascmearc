@@ -44,8 +44,10 @@ scales the frame's particle budgets and cuts `then` chains at its depth
 (`render/particle_budget.rs`, the limits file's `[limits.amount.*]`; docs/design/particles.md
 §4.4); the `particles` switch and reduced effects still turn particles off whatever it says.
 The settings screen has no row of its own for it (a 24-row window has no room for one): the
-Particles row steps Off, Low, Medium, Max (`settings_screen.rs::step_particles`; Off is the
-`particles` switch and keeps the amount), a fixed row like the others (no `KeyCommand`). `Settings::particle_source` says where it came from: `Unchosen` (the file has no
+Particles row steps Low, Medium, Max, and past either end Off (`settings_screen.rs::step_particles`;
+Off is the `particles` switch, which Enter turns off and on as on the other effect rows; it keeps
+the amount and whoever chose it, and the step from Off comes back to that amount), a fixed row
+like the others (no `KeyCommand`). `Settings::particle_source` says where it came from: `Unchosen` (the file has no
 `particle_amount`: the first launch), `Player` (the settings row, never changed by the game),
 or `Detected` (the game's pick, kept in `[particle_detect]` with the adapter's name, the
 version of the host's measure, `frontend::FILL_PROBE`, and the measure). The file writes
