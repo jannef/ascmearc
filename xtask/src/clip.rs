@@ -15,13 +15,13 @@ const USAGE: &str = "usage: cargo xtask clip [--scenario NAME | --replay FILE] [
 [-- GAME FLAGS...]";
 
 /// The game flags that shape the run a replay starts (`ascmearc-cli replay --create` takes
-/// them): with `--actions` they go to the replay too, else it would start the scenario's own.
-const REPLAY_FLAGS: [&str; 7] = [
+/// them, and the game too): with `--actions` they go to the replay too, else it would start the
+/// scenario's own. Not `--fallen`: the game refuses it, and every game flag reaches the game.
+const REPLAY_FLAGS: [&str; 6] = [
     "--seed",
     "--character",
     "--name",
     "--talents",
-    "--fallen",
     "--mod",
     "--content-dir",
 ];

@@ -40,7 +40,7 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   (keeping the aspect). Anything after `--` goes to the game as it is (`-- --character
   dwarf,female,warrior`; `-- --keys "Esc s" --keys-after-frames 1` acts in the clip's second
   frame); with `--actions`, the flags among them that shape the run (`--seed`, `--character`,
-  `--name`, `--talents`, `--fallen`, `--mod`, `--content-dir`) go to `replay --create` too, so
+  `--name`, `--talents`, `--mod`, `--content-dir`) go to `replay --create` too, so
   the replay starts that run, not the scenario's own. One palette for every frame (255 colours by median cut, weighted so the
   few bright glyphs keep theirs beside the dark floor's shades, no dithering), and each frame
   stores only the rectangle that changed, its unchanged pixels transparent: a 1.5 s clip of a
