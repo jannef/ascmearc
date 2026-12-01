@@ -437,7 +437,15 @@ along walls and pillars inside the cells the game lights, where basic light step
 cell. A light set in a wall shines from its face (the walls the way leaves first stop nothing),
 and light passes between two walls touching at a corner only. The way is sharper than the
 game's line of sight, so a cell's centre may be in such a shadow though the game lights it:
-there dynamic light is darker than basic light, never brighter. Each cell takes a share of the
+there dynamic light is darker than basic light, never brighter. **Glyph normals**: on a glyph's
+ink the console shader reads the stroke's outward normal from the atlas's distance field
+(`console.wgsl`'s `glyph_normal`, the field's gradient; none on running water or a blurred
+glyph), and `lit_at` gives the light on the stroke beside the light on the ground: each point
+light's part leans by `NORMAL_GAIN` (0.5) times how squarely the stroke faces it, so the side
+of a stroke toward a light is brighter and the far side darker; a wall, whose light is the
+grid's, leans so toward the lights about it, weighed by what each gives there (`wall_lean`).
+The background, the glints, the particles, and the free glyphs (lit on the CPU at their centre)
+take the plain light. Each cell takes a share of the
 lights' light per channel, what basic light draws there over the falloff at its centre, so the
 two modes agree at every open cell's centre (`light_sources_tests.rs`) and what scales a source's
 light per cell carries over: creature shadows, a shadowed room's keep, light easing in, the

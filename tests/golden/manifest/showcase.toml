@@ -12,6 +12,14 @@ name = "light-hall"
 scenario = "showcase"
 actions = "move:N*3 open:N move:N*2 move:E*6 open:N move:N*2"
 
+# The hall of lights in dynamic light (#2243): its lights per pixel, the pillars' 2D shadows,
+# and the glyphs' strokes leaning toward the lights; `light-hall` is the same in basic light.
+[[golden]]
+name = "light-hall-dynamic"
+scenario = "showcase"
+actions = "move:N*3 open:N move:N*2 move:E*6 open:N move:N*2"
+args = ["--lighting", "dynamic"]
+
 [[golden]]
 name = "darkness-chamber"
 scenario = "showcase"

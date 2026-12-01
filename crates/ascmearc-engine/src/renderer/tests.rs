@@ -693,6 +693,65 @@ fn open_row(light: Light) -> Frame {
     frame
 }
 
+/// Dynamic light's glyph normals: a vertical bar of white ink two pixels wide in the second
+/// cell, lit from the first: the bar's side facing the light is brighter than its far side by
+/// far more than the light's falloff over a pixel; in basic light the two are alike.
+#[test]
+fn a_stroke_is_brighter_on_the_side_facing_a_light() {
+    let Some(gpu) = gpu() else { return };
+    // Slot 1: ink in its columns 1 and 2. Its distance field a byte a column: a pixel outside
+    // the ink 0.5 (128), inside 0.875 (223); slot 0 far from any ink.
+    let bar = |ink: u8, edge: u8| Bitmap {
+        size: [8, 4],
+        pixels: [0, 0, 0, 0, edge, ink, ink, edge].repeat(4),
+    };
+    let mut reach = vec![0u8; 6 * 3 * 8];
+    for x in 1..=4 {
+        let i = (6 + x) * 8;
+        reach[i..i + 4].copy_from_slice(&1u32.to_ne_bytes());
+        reach[i + 4..i + 8].copy_from_slice(&u32::from_le_bytes([128; 4]).to_ne_bytes());
+    }
+    let light = PointLight {
+        at: [1.5, 1.5],
+        reach2: 30.0,
+        soft: false,
+        rgb: [0.6; 3],
+        uv: 0.0,
+    };
+    let dynamic = Light::Sources(LightSources {
+        grid: dark_open_grid(),
+        reach,
+        uv_tint: [0.0; 3],
+        lights: vec![light],
+    });
+    let ink = |light: Light| {
+        let mut frame = open_row(light);
+        frame.atlas = Some(Atlas {
+            crisp: bar(255, 0),
+            smooth: bar(255, 0),
+            sdf: bar(223, 128),
+        });
+        frame.map.params.sdf_cell = [4.0; 2];
+        frame.map.params.sdf_scale = 1.0;
+        let cells = frame.map.cells.as_mut().expect("cells");
+        cells.glyphs[4] = 1;
+        cells.fg[4..8].copy_from_slice(&WHITE);
+        let mut renderer = Renderer::new(&gpu, OFFSCREEN_FORMAT);
+        renderer.take(&mut frame);
+        let row = drawn(&gpu, &mut renderer, [16, 4]);
+        // The bar's two columns: pixels 5 and 6 of the second row.
+        [i32::from(row[16 + 5][0]), i32::from(row[16 + 6][0])]
+    };
+    let [near, far] = ink(dynamic);
+    assert!(near > far + 40, "{near} {far}");
+    let mut grid = dark_open_grid();
+    for texel in grid.light.chunks_mut(16) {
+        texel[..12].copy_from_slice(&[0.5f32; 3].map(f32::to_ne_bytes).concat());
+    }
+    let [near, far] = ink(Light::Grid(grid));
+    assert_eq!(near, far, "basic light leans nowhere");
+}
+
 /// The grid's part for [`open_row`]: dark, every cell lit and open, with the margin.
 fn dark_open_grid() -> LightGrid {
     let texels = 6 * 3;

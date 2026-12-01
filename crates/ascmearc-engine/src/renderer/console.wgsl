@@ -130,11 +130,24 @@ fn coverage_smooth(index: u32, local: vec2<f32>) -> f32 {
 }
 
 // How far `local` (pixels of the cell) is outside the ink of glyph `index`, in pixels of the
-// cell (negative inside): the atlas's distance field, read as the free glyphs read it. Nothing
-// draws with it yet; outlines, shadows, and lit strokes will (#2293).
+// cell (negative inside): the atlas's distance field, read as the free glyphs read it. Dynamic
+// light's glyph normals read it (`glyph_normal`).
 fn glyph_outside(index: u32, local: vec2<f32>) -> f32 {
     let slot = vec2<f32>(slot_of(index));
     return sdf_outside(sdf, smooth_sampler, slot, params.sdf_cell, params.sdf_scale, local);
+}
+
+// The outward normal of glyph `index`'s stroke at `local` (pixels of the cell): the distance
+// field's gradient, unit long, pointing away from the ink; zero where the field is flat (a
+// one-texel field, far from any ink).
+fn glyph_normal(index: u32, local: vec2<f32>) -> vec2<f32> {
+    let h = 0.5;
+    let g = vec2(
+        glyph_outside(index, local + vec2(h, 0.0)) - glyph_outside(index, local - vec2(h, 0.0)),
+        glyph_outside(index, local + vec2(0.0, h)) - glyph_outside(index, local - vec2(0.0, h)),
+    );
+    let size = length(g);
+    return select(vec2(0.0), g / size, size > 1e-4);
 }
 
 // `wave_offset` in anim.rs: a bob with a smaller sideways sway, in cell widths.
@@ -329,6 +342,10 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
 
     var coverage = 0.0;
     var glint_strength = 0.0;
+    // Where the glyph's shape is read, for its normal (dynamic light); `shaped` false where it
+    // has none worth drawing (running water, a blurred glyph).
+    var shape_local = glyph_local;
+    var shaped = blur <= 0.0;
     if a.r == 0u {
         coverage = coverage_at(index, glyph_local, hazed, blur);
     } else {
@@ -341,8 +358,10 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         if anim.kind == KIND_WAVE {
             let offset = wave_offset(t, anim.speed, anim.amount, phase) * params.cell_size.x;
             coverage = coverage_at(index, glyph_local - offset, true, blur);
+            shape_local = glyph_local - offset;
         } else if anim.kind == KIND_FLOW {
             coverage = flow_coverage(index, glyph_local, anim, g.b);
+            shaped = false;
         } else {
             if anim.kind == KIND_SHIMMER {
                 fg = mix(fg, anim.color.rgb, shimmer_mix(t, anim.speed, phase));
@@ -356,12 +375,18 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         // Seen from far up, the glyph is also washed toward its background.
         fg = mix(fg, bg.rgb, min(f32(g.a), BLUR_MAX) * BLUR_PULL);
     }
-    // Visual light, sampled where the pixel is (not where haze moved the glyph from).
-    let light = light_at(cell, local / params.cell_size);
+    // Visual light, sampled where the pixel is (not where haze moved the glyph from); on the
+    // glyph's stroke, with dynamic light, leaning toward the lights (`lit_at`).
+    var normal = vec2(0.0);
+    if REAL_LIGHTS && shaped && coverage > 0.0 {
+        normal = glyph_normal(index, shape_local);
+    }
+    let lit = lit_at(cell, local / params.cell_size, normal, params.cell_size);
+    let light = lit.plain;
     let keep = 1.0 - params.dim;
     if light.lit {
         let floor = TERRAIN_FLOOR * keep;
-        fg = shade(fg, light, floor);
+        fg = shade(fg, lit.facing, floor);
         bg = vec4(shade(bg.rgb, light, floor), bg.a);
         // A glint reflects the light on the cell: its color (hue drift included) and intensity
         // gain (light stability); none in the dark.
