@@ -24,6 +24,37 @@ use ascmearc_core::text::article;
 use ascmearc_core::world::{Actor, ActorId, ActorKind};
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("creatures.md", creatures),
+    ("creature-carries.md", creature_carries),
+    ("factions.md", factions),
+    ("creature-tags.md", creature_tags),
+    ("creature-stats.md", creature_stats),
+    ("creature-levels.md", creature_levels),
+    ("creature-defences.md", creature_defences),
+    ("creature-attacks.md", creature_attacks),
+    ("creature-throws.md", creature_throws),
+    ("creature-summons.md", creature_summons),
+    ("creature-splits.md", creature_splits),
+    ("creature-breaths.md", creature_breaths),
+    ("creature-gazes.md", creature_gazes),
+    ("creature-bursts.md", creature_bursts),
+    ("creature-thieves.md", creature_thieves),
+    ("creature-blinks.md", creature_blinks),
+    ("creature-spinners.md", creature_spinners),
+    ("creature-disarmers.md", creature_disarmers),
+    ("creature-unseen.md", creature_unseen),
+    ("creature-signs.md", creature_signs),
+    ("creature-spells.md", creature_spells),
+    ("creature-auras.md", creature_auras),
+    ("creature-surprise.md", creature_surprise),
+    ("creature-senses.md", creature_senses),
+    ("creature-size.md", creature_size),
+    ("creature-grades.md", creature_grades),
+    ("creature-grade-words.md", creature_grade_words),
+];
+
 /// How a creature stands toward the player and how it attacks, as seen in play, how often it
 /// drops a magic item, and the gear it may spawn with. By name: the shared types, then each
 /// campaign's own under its name.

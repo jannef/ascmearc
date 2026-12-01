@@ -11,6 +11,16 @@ use ascmearc_core::stats::Stat;
 use ascmearc_core::time::{DAY, Duration};
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("hunger-states.md", hunger_states),
+    ("hunger-facts.md", hunger_facts),
+    ("hunger-races.md", hunger_races),
+    ("food.md", food),
+    ("corpses.md", corpses),
+    ("corpse-effects.md", corpse_effects),
+];
+
 /// How long `points` of nutrition last a race of hunger `percent`, in whole minutes: "36
 /// hours", "1 hour and 15 minutes".
 fn lasts(def: &HungerDef, points: i32, percent: u16) -> String {

@@ -1,0 +1,20 @@
+%abc-2.1
+H:This file contains some example tunes
+O:England             % the origin of all tunes
+
+This is free text between the header and the first tune.
+%%text and this is typeset text
+
+X:1                   % tune no 1
+T:Dusty Miller, The   % title
+T:Binny's Jig         % an alternative title
+C:Trad.
+R:DH
+M:3/4
+K:G
+B>cd BAG|FA Ac BA:|
+W:Hey, the dusty miller, and his dusty coat;
+
+X:2
+T:Tune without a body
+K:C

@@ -1,0 +1,8 @@
+%abc-2.1
+X:1
+T:t
+m: ~G3 = G0
+K:C
+C ~G3|
+% 9: the replacement is parsed where the macro is used; design 4.5: the error points at the
+% use and names the macro.

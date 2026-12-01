@@ -1,0 +1,7 @@
+%abc-2.1
+X:1
+T:t
+N:a note that tries to go on \
+K:C
+C
+% 10.3: the backslash's "use a general continuation character is now disallowed".

@@ -1,0 +1,7 @@
+tune
+  X: 1
+  T: "Tuplets of n in 6/4"
+  M: [6] over 4
+  K: C
+body
+  music: tuplet(5) a b c d e bar(|) tuplet(7) a b c d e f g bar(|) tuplet(9) a b c d e f g a b bar(|)

@@ -1,0 +1,10 @@
+tune
+  X: 1
+  T: "Symbol lines"
+  K: C
+body
+  music: C D E F _ bar(|) _ G ` ` ` A B ` c
+  s: ann^"slow" bar dec(f) skip skip dec(fff)
+  music: C*2 _ C*2 _ E rest _ A*2 bar(|)
+  s: sym"C" skip sym"Am" skip bar
+  s: skip skip dec(>) skip bar

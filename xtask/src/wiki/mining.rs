@@ -6,6 +6,14 @@ use super::util::{capital, percent_of};
 use ascmearc_core::content::{Content, MAX_LEVEL, Mined};
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("mining-walls.md", mining_walls),
+    ("mining-finds.md", mining_finds),
+    ("mining-veins.md", mining_veins),
+    ("mining-dungeons.md", mining_dungeons),
+];
+
 /// The dangers the finds table shows shares at.
 const DANGERS: [u32; 8] = [1, 5, 10, 15, 30, 60, 80, 100];
 

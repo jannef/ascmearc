@@ -1,0 +1,1 @@
+5:1: decoration: `!da` is not closed: a decoration is `!name!`, and a name holds no space, `[`, `]`, `|`, or `:` (ABC 2.1 §4.14)

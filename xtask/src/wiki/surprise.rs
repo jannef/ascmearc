@@ -10,6 +10,14 @@ use ascmearc_core::skills::Effect;
 use ascmearc_core::talent::StealthEffect;
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("surprise-rules.md", surprise_rules),
+    ("surprise-ladders.md", surprise_ladders),
+    ("surprise-check.md", initiative_odds),
+    ("surprise-vitals.md", no_vitals),
+];
+
 /// A skill's benefit of `effect`, with the skill's id and name, if any skill gives it.
 fn benefit(
     content: &Content,

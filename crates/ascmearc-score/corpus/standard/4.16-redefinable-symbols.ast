@@ -1,0 +1,11 @@
+tune
+  X: 1
+  T: "Redefinable symbols"
+  U: T = dec(trill)
+  U: p = text "^+"
+  U: W = dec(trill)
+  U: H = nil
+  U: L = nil
+  K: C
+body
+  music: dec(trill)@T C _ ann^"+"@p C _ dec(trill)@W C _ [U: W = dec(tenuto)] dec(tenuto)@W C

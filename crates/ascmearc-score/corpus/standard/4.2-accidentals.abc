@@ -1,0 +1,7 @@
+%abc-2.1
+% 4.2: "The symbols ^, = and _ are used (before a note) to notate respectively a sharp,
+% natural or flat. Double sharps and flats are available with ^^ and __ respectively."
+X:1
+T:Accidentals
+K:C
+^C =C _C ^^C __C ^c' _B,

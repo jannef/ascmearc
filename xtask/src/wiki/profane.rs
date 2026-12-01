@@ -8,6 +8,12 @@ use super::util::{Term, anchored, link, percent_of};
 use ascmearc_core::content::{Content, GiftDef, GiftTier, TalentId};
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("profane-corpses.md", profane_corpses),
+    ("profane-gifts.md", profane_gifts),
+];
+
 /// A gift's name, linked to its row.
 fn gift_link(content: &Content, talent: TalentId) -> String {
     let def = content.talents().get(talent);

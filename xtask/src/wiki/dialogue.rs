@@ -5,6 +5,13 @@ use ascmearc_core::content::{Content, QuestDef, Reward, Speaker};
 use ascmearc_core::world::quest_asks;
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("dialogue.md", dialogue),
+    ("rumoured-ways.md", rumoured_ways),
+    ("quests.md", quests),
+];
+
 /// Who talks (`data/dialogue.toml` and the campaigns' `data/dialogue/`, those the wiki
 /// describes, by name): each speaker, whether they greet you, how many one-liners
 /// they take turns with, what you may ask them about, and how they mutter. The lines themselves

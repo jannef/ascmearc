@@ -8,6 +8,13 @@ use ascmearc_core::content::Content;
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("overworld-places.md", locations),
+    ("overworld-map.md", map),
+    ("overworld-regions.md", regions),
+];
+
 /// Per campaign the wiki describes, its overworld's named places by name: the cell, the region,
 /// what the cell is, and where it leads (a hidden location: what reveals it is the quests'
 /// business, so the row says only that it is hidden).

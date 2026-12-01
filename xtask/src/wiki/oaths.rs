@@ -6,6 +6,9 @@ use super::util::{Term, anchored, thousands};
 use ascmearc_core::content::Content;
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[("oaths.md", oaths)];
+
 /// The oath table's bands, lowest first.
 pub(super) fn oaths(content: &Content) -> String {
     let Some(rules) = content.oaths() else {

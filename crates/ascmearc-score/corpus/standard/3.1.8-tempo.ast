@@ -1,0 +1,11 @@
+tune
+  X: 1
+  T: "Tempo"
+  K: C
+body
+  Q: beats=[1/2] bpm=120
+  Q: beats=[1/4 3/8 1/4 3/8] bpm=40
+  Q: beats=[1/4] bpm=120 before="Allegro"
+  Q: beats=[3/8] bpm=50 after="Slowly"
+  Q: text-only before="Andante"
+  music: C

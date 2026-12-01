@@ -1,0 +1,7 @@
+%abc-2.1
+% 6.1.2: "y can be used to add extra space between the surrounding notes; moreover, chord
+% symbols and decorations can be attached to it ... "Am" !pp! y".
+X:1
+T:Extra space
+K:C
+C "Am" !pp! y D

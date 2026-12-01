@@ -1,0 +1,7 @@
+tune
+  X: 1
+  T: "t"
+  E: "7"
+  K: C
+body
+  music: C

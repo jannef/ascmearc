@@ -1,0 +1,8 @@
+tune
+  X: 1
+  T: "Tuplets"
+  K: C
+body
+  music: tuplet(2) a b _ tuplet(3) a b c _ tuplet(4) a b c d _ tuplet(9) a b c d e f g a b
+  music: tuplet(3) a b c _ tuplet(3:2:) a b c _ tuplet(3:2:3) a b c _ tuplet(3::2) _ G*4 c*2
+  music: tuplet(3:2:2) _ G*4 c*2 _ tuplet(3:2:4) _ G*2 A*2 B c _ tuplet(3) _ D*2 E*2 F*2

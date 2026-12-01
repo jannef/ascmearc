@@ -1,0 +1,12 @@
+tune
+  X: 1
+  T: "Unit note length"
+  K: C
+body
+  L: 1 over 4
+  L: 1 over 8
+  L: 1 over 16
+  L: 1 over 1
+  L: 1 over 1
+  L: 1 over 512
+  music: C

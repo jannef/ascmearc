@@ -1,0 +1,8 @@
+tune
+  X: 1
+  T: "Chords and unisons"
+  K: C
+body
+  music: chord[C E G c] _ chord[d*2 f*2] chord[c e] chord[d f] _ chord[C*2 E*2 G*2]*3 _ chord[D D]
+  music: slur( _ ann^"I" _ dec(f) _ chord[C E G]- _ > _ chord[C E G] _ ann^"IV" _ chord[F n.A C]*3/2 ann^"V" chord[G B D]*/ _ dec(fermata)@H chord[C E G]*2 _ slur)
+  music: chord[C- E]*2 _ chord[C E]- _ chord[C E] _ chord[C*2 E*4]

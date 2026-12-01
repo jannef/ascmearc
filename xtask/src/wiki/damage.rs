@@ -6,6 +6,14 @@ use super::util::{Term, anchored, capital, yes};
 use ascmearc_core::content::{Content, DamageTypeId, Effect};
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("damage-types.md", damage_types),
+    ("damage-weapons.md", weapon_kinds),
+    ("damage-armour.md", armour_kinds),
+    ("damage-elements.md", elements),
+];
+
 /// The damage types, in content order: whether armour (Protection) soaks the kind, whether its
 /// big hits and criticals bleed, whether it spills blood and leaves char, and how a blow of it is
 /// said.

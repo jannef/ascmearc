@@ -1,0 +1,15 @@
+tune
+  X: 1
+  T: "Clefs"
+  K: C
+body
+  K: empty clef(Alto)
+  K: empty clef(Perc) stafflines(1)
+  K: A Minor transpose(-2)
+  V: id=B middle(d) clef(Bass)
+  K: empty clef(Bass line=3)
+  K: empty clef(Treble octave=-1)
+  K: empty clef(Bass) middle(d) transpose(-24)
+  V: id=p1 clef(Perc) stafflines(3) middle(C) other(mozart:noteC="snare-drum")
+  K: C clef(other "soprano") octave(+1) transpose(+2)
+  music: C

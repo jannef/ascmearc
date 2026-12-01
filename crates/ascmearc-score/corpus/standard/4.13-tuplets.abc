@@ -1,0 +1,12 @@
+%abc-2.1
+% 4.13: "(2ab for a duplet, (3abc for a triplet or (4abcd for a quadruplet ... (p:q:r ... If
+% q is not given, it defaults as above. If r is not given, it defaults to p. For example, (3
+% is equivalent to (3:: or (3:2 , which in turn are equivalent to (3:2:3, whereas (3::2 is
+% equivalent to (3:2:2 ... (3:2:2 G4c2 or (3:2:4 G2A2Bc ... (3 D2E2F2 ... Spaces that appear
+% between the tuplet specifier and the following notes are to be ignored."
+X:1
+T:Tuplets
+K:C
+(2ab (3abc (4abcd (9abcdefgab
+(3::abc (3:2abc (3:2:3abc (3::2 G4c2
+(3:2:2 G4c2 (3:2:4 G2A2Bc (3 D2E2F2

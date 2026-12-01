@@ -38,7 +38,8 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   made already. `--crop` cuts a rectangle of the window's pixels, then `--width` scales it
   (keeping the aspect). Anything after `--` goes to the game as it is (`-- --character
   dwarf,female,warrior`; `-- --keys "Esc s" --keys-after-frames 1` acts in the clip's second
-  frame). One palette for every frame (255 colours by median cut, weighted so the
+  frame; `cargo xtask clip -- --screen main` is the title scene behind the main menu). One
+  palette for every frame (255 colours by median cut, weighted so the
   few bright glyphs keep theirs beside the dark floor's shades, no dithering), and each frame
   stores only the rectangle that changed, its unchanged pixels transparent: a 1.5 s clip of a
   spell at 640×360 is about 300 KiB. The same command makes the same bytes every time.
@@ -162,6 +163,10 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   Linux update run on a branch (or takes one), waits, downloads its references, and lists each
   entry as the same or how it differs from the branch's; `--accept` copies the named ones in.
   In full: docs/dev/golden.md "References from a CI run".
+- **Fuzzing the ABC parser**, `cargo xtask fuzz abc [--minutes N]` (`xtask/src/fuzz.rs`): libFuzzer on
+  `crates/ascmearc-score/fuzz` for N minutes (10), seeded with the corpus; needs a nightly
+  toolchain and `cargo-fuzz`, and says so when they are missing. Not in CI: `docs/dev/music.md`
+  "Fuzzing".
 - **Repository hygiene**, `cargo xtask hygiene` (`xtask/src/hygiene.rs`, #2274): fails on a
   merge-conflict marker in a tracked text file (a line starting `<<<<<<<` or `>>>>>>>`, and the
   `=======`/`|||||||` lines of a file that has one; a lone `=======` is a heading rule) and on a

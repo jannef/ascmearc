@@ -14,6 +14,10 @@ use ascmearc_core::stats::Stat;
 use ascmearc_core::talent::MagicEffect;
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] =
+    &[("classes-glance.md", glance), ("class-card.md", cards)];
+
 /// The four kinds of class, in the wiki's order.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Kind {
