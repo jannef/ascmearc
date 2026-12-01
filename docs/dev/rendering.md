@@ -498,7 +498,9 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
   pixel-identical to no effects (`docs/dev/client.md` "The engine's renderer"). `ScreenTints` draws a fading color over the map viewport:
   the level-change fade, and `flash()` for hit-style events; the running ones are merged into
   one flat tint. The engine takes several tints a frame, each flat or shaped (`Post::tints`,
-  `docs/dev/client.md` "The frame").
+  `docs/dev/client.md` "The frame"), and frosted glass over rectangles (`Post::frosts`: what is
+  under the UI console shown blurred, with a tint over the blur, the UI crisp over it;
+  `docs/dev/client.md` "The engine's renderer"), which the client sends none of yet (#2299).
 - **Rain** (`ui/rain.rs`, the `weather` switch): the weather's placements (`[[rain.particles]]`
   in `data/weather.toml`, each `on = "field"` with the masks of the cells it spawns on in
   `where`: drops on `sky`, splashes on `sky` and `ground`, rings on `sky` and `still_water`; the

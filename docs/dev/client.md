@@ -105,8 +105,9 @@ before. It has now:
 | `glow` | the glow layer (`Glow`): the shader parameters every frame (`GlowParams`), and **when they changed** the quads (`GlowVertex`, four a glowing glyph: the instance as packed for the shader, its colour with it) and the glowing glyphs' atlas (`GlowAtlas`: `Rgba8Unorm` texels). Drawn twice from the same quads, the halos under the free glyphs and the glints over them |
 | `particles` | the particle layer (`Particles`, "Particles" below): the shader parameters every frame (`ParticleParams`), and **when they changed** the kinds table (`KindRow`), the emitter list (`EmitterRow`), and the cell mask (`CellMask`). The client packs them in `render/particles.rs` (`MapPresentation::pack_particles`; `docs/dev/rendering.md` "Particles") |
 | `glyphs` | the free-glyph layer (`FreeGlyphs`): the shader parameters every frame (`FreeGlyphParams`), `split` (how many quads are of the first part: the particles of the layer `over` are drawn after them), and **when they changed** the quads (`GlyphVertex`, four a glyph) and the sky mask (a `Bitmap`: the cells a glyph pushed under the sky may show in; the title scene's clouds, cut by the land's silhouette in a mask of a cell a pixel, `docs/dev/rendering.md` "The title scene") |
-| `post.bloom` | bloom: the scene is drawn into an HDR texture that bloom brings to the output (`renderer/bloom.rs`) |
+| `post.bloom` | bloom: the scene is drawn into an HDR texture that bloom brings to the screen and so to the output (`renderer/bloom.rs`, `renderer/screen.rs`) |
 | `post.tints` | the tint overlays over the map, drawn in order (later over earlier): each its clip, its colour, and its `falloff`, `None` for the same opacity everywhere, or a shape (`Falloff`: the opacity times `mix(ends[0], ends[1], s)`, `s` rising smoothly from 0 at the ellipse `inner × radius` about `center` to 1 at the ellipse `radius`; a vignette, the side a blow came from, a flash about a blast). `Tint::opacity` is the CPU reference `tint.wgsl` keeps to. Each is one blended triangle with its own uniform. The client sends one flat tint, the running fades merged (`render/post.rs::compose`), or none |
+| `post.frosts` | frosted glass over rectangles, drawn in order over the tints and under the UI console (`Frost`: its `clip`; its `sigma`, the blur in cell heights of the map, as bloom's sigmas; its `tint`, linear RGB over the blur, the alpha how much). Everything below the UI under the clip is shown blurred, the tints included; the UI over it stays crisp ("Frosted glass" below). The client sends none yet (#2299) |
 | `quit` | ends the host's loop, and so the process (`host::Exit`): the player quit (the main menu's Quit, `screens::Chosen::quit`; the pause menu's, `SaveCommand::SaveAndQuit`) or the host sent `CloseRequested`. The client has saved by then |
 | `capture` | `--capture`: asked once, in the frame to save; the host draws that frame, writes the PNG, and exits (`host/headless.rs`). The client counts the frames to it |
 
@@ -465,27 +466,30 @@ host").
   the crate has no `unsafe` but the Dock icon's one AppKit call, `host/dock.rs`, so nothing is
   cast), and a test holds each one's size against its
   struct in the shader.
-- **The pipelines are built once**, seventeen of them: the five layers' (console, glow,
+- **The pipelines are built once**, eighteen of them: the five layers' (console, glow,
   particles, free glyphs, tint), each for the output's format and for the HDR one; bloom's six (`bright`;
   `blur`, run five times: across and down for each halo, and once of no reach to take the
   overbright part to a quarter of the size; the exposure's `reduce` and `adapt`, this one
   into a full-float texel (`pipelines::EXPOSURE_FORMAT`); the screen
-  pass, `composite`; and `present`); and the UI console at one sample into the HDR screen. No
+  pass, `composite`; and `present`); the frost's (`frost.wgsl`); and the UI console at one
+  sample into the HDR screen. No
   shader cache of our own.
 - **The draw order**: the map console, the glow's halos, the particles of the layer `under`,
   the free glyphs' first part (`FreeGlyphs::split`: the creatures, the marks, the missiles),
   the particles of the layer `over`, the rest of the free glyphs (the standing flames, the
   spell effects' own glyphs), the
-  glow's glints (the same quads, `top` set), the frame's tints in order, the UI console;
-  one pass, each layer over the last with straight alpha. With `Post::bloom` the pass goes into
-  an `Rgba16Float` texture, all but the UI console; bloom's passes and its screen pass make the
-  screen of it (another `Rgba16Float` texture), the UI console is drawn over that (one sample a
-  pixel: a triangle over the screen gains nothing from more), and `present` copies it to the
-  output. The UI is out of the scene so that nothing that reads the scene (the exposure, the
+  glow's glints (the same quads, `top` set), the frame's tints in order, the frosts in order,
+  the UI console; one pass, each layer over the last with straight alpha. With `Post::bloom`
+  the pass goes into an `Rgba16Float` texture, all but the UI console; bloom's passes and its
+  screen pass make the screen of it (`renderer/screen.rs`, another `Rgba16Float` texture); with
+  frosts and no bloom the pass resolves into the screen itself. The frosts are drawn over the
+  screen, the UI console over them (one sample a pixel: a triangle over the screen gains
+  nothing from more), and `present` copies it to the output. The UI is out of the scene so that nothing that reads the scene (the exposure, the
   halos) dims or lights it (#2257; the engine review on #2258); it is blended into a half-float
   screen as it was into the scene, so a frame with nothing glowing is the same to the byte
   (blended into the 8-bit output instead, it was 1 in 255 off at its antialiased edges).
-  Without bloom, everything goes straight into the output in the one pass, as before. No
+  Without bloom or frosts, everything goes straight into the output in the one pass, as before
+  (no screen is made: this path is the one reduced effects take, to the byte). No
   tonemapping and no depth buffer. The scene's pass has four samples a pixel
   (`pipelines::SAMPLES`): the shaders still run once a
   pixel, but a quad off the pixel grid (a lightning bolt's turned segments, slanting rain) gets
@@ -580,6 +584,21 @@ host").
     the UI's own screen and `present` are two full-size passes more. 2560x1440 on the M5 Pro,
     bloom on, on a busy machine: 0.53 to 0.71 ms at a 24 px cell, 0.70 to 0.78 at 32 (0.40 and
     0.42 before).
+- **Frosted glass** (`renderer/frost.rs`, `frost.wgsl`; #2299: a menu panel over the title
+  scene). For each of `Post::frosts`, in order, over
+  the screen as it stands (the scene, the tints, the frosts before it; never the UI): the screen
+  taken to half its size (bloom's `blur` with no reach, each texel the mean of four), blurred
+  across and down with bloom's `blur` at the frost's `sigma` (`bloom::blur_size` at the tight
+  halo's scale, so the same reach and cap), into two half-size `Rgba16Float` targets (made with
+  the first frost, and again with the screen); then one blended triangle lays `mix(blur, tint.rgb, tint.a)` over the screen
+  inside the clip and leaves the rest untouched, as the tint does (no scissor, so a clip off
+  the screen is no error). Each frost has its own uniforms, kept for the most a frame has had,
+  as the tints'. The whole half-size screen is blurred, cheap for a menu. The blur's taps reach
+  past the clip, so what is beyond the edge bleeds in. The client gives the panel's UI cells a
+  clear background to let it show; opaque ones cover it. With bloom on, a frame with a frost is
+  the same to the byte outside the clip as without it (the tests' and the title's); with bloom
+  off its scene is blended into the screen's half floats instead of the 8-bit output, so outside
+  the clip it may differ by a rounding step at blended edges (at most 2 in 255 on the title).
 - **A lost device** loses the renderer and all it was given. `Gpu::lost` says so; the host
   makes a new `Gpu` and a new `Renderer`, sends the client `InputEvent::SurfaceLost`, and the
   next frame carries everything again (tested: a new renderer given a whole frame draws the
@@ -906,9 +925,16 @@ record; this file describes what is there now.
   measure, averaged down by `reduce` (at 260x140 and at an odd 65x37), dims a white screen by
   the target of the true overbright mean (within 4 % of the mean); the UI is
   drawn over bloom untouched (neither dimmed nor lit, and the
-  picture without bloom when nothing glows); a new renderer draws a whole frame as the old one did; a resize reallocates (one
-  renderer drawn at two sizes, with bloom and without, and given cells and light of a new size
-  mid-run, draws what a new renderer draws).
+  picture without bloom when nothing glows); a frost over a flat colour is the colour with its
+  tint over it, and outside its clip the picture without it (one renderer given another frost
+  the next frame draws that one, given none the picture without); a frost blurs an edge inside
+  its clip and leaves it sharp outside; the UI over a frost is drawn as it was, the frost showing
+  where its cells are clear; a frost partly or wholly off the screen, empty, or turned inside
+  out draws what of it is on the screen and nothing else (each of these with bloom and
+  without); a new renderer draws a whole frame as the old one did; a resize reallocates (one
+  renderer drawn at two sizes, with bloom and a frost and without, and given cells and light of
+  a new size mid-run, draws what a new renderer draws; a screen made anew for bloom alone takes
+  the frosts' targets with it).
 - `ascmearc-engine`'s `host/`, with no window (no test opens one): `pump.rs`: a stall is 0.25 s
   at most; nothing may be drawn before a frame was given the first `Resized`; the surface is
   told when its size or scale is new and never with a zero side; events reach the next frame

@@ -49,6 +49,7 @@ pub(super) struct Pipelines {
     pub particles_layout: BindGroupLayout,
     pub tint_layout: BindGroupLayout,
     pub bloom_layout: BindGroupLayout,
+    pub frost_layout: BindGroupLayout,
     pub console: Scene,
     pub glyphs: Scene,
     pub glow: Scene,
@@ -65,6 +66,8 @@ pub(super) struct Pipelines {
     /// The UI console over the screen pass's result, at one sample a pixel (a triangle over the
     /// screen gains nothing from more): nothing of bloom touches it.
     pub ui: RenderPipeline,
+    /// A frost over the screen, under the UI, at one sample a pixel as the UI is.
+    pub frost: RenderPipeline,
 }
 
 fn entry(binding: u32, ty: BindingType) -> BindGroupLayoutEntry {
@@ -219,6 +222,8 @@ impl Pipelines {
                 texels(5),
             ],
         );
+        // `frost.wgsl`: the parameters, the blurred screen, its sampler.
+        let frost_layout = layout("frost", &[uniform(0), filtered(1), sampler(2)]);
 
         let module = |label: &str, source: String| {
             device.create_shader_module(wgpu::ShaderModuleDescriptor {
@@ -312,6 +317,7 @@ impl Pipelines {
         let particles_module = module("particles", shaders::particles());
         let tint_module = module("tint", shaders::tint());
         let bloom_module = module("bloom", shaders::bloom());
+        let frost_module = module("frost", shaders::frost());
         const LIST: wgpu::PrimitiveTopology = wgpu::PrimitiveTopology::TriangleList;
         let screen = ["fullscreen", "fragment"];
         let quads = ["vertex", "fragment"];
@@ -385,6 +391,17 @@ impl Pipelines {
                 1,
                 LIST,
             ),
+            frost: build(
+                "frost",
+                &frost_layout,
+                &frost_module,
+                screen,
+                &[],
+                HDR_FORMAT,
+                Some(wgpu::BlendState::ALPHA_BLENDING),
+                1,
+                LIST,
+            ),
             frame_layout,
             console_layout,
             glyphs_layout,
@@ -392,6 +409,7 @@ impl Pipelines {
             particles_layout,
             tint_layout,
             bloom_layout,
+            frost_layout,
         }
     }
 }
