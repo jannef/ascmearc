@@ -444,7 +444,7 @@ impl VisualLight {
         let steady: Vec<_> = steady.collect();
         let shares = self
             .easing
-            .update(view.level_id(), origin, size, &steady, ease);
+            .update(view.level_id(), view.turn(), origin, size, &steady, ease);
         for (i, share) in shares.iter().flatten().enumerate() {
             let (Some(light), true) = (steady[i], *share != Vec4::ONE) else {
                 continue;
@@ -1373,6 +1373,42 @@ mod tests {
             ease_level(&mut light, &open, at);
             assert_eq!(light.cells, lit.cells);
         }
+    }
+
+    #[test]
+    fn a_new_turn_finishes_the_ease_so_a_carried_light_is_never_left_behind() {
+        // The player's lantern carried east down the corridor with a move key held, a step every
+        // 33 ms (`darkness_chamber`'s walk): each step finishes the last one's ease, so every
+        // cell shows at least the lesser of its light before and after the step.
+        let parse = |a: &str| ascmearc_core::action::parse_actions(a).expect("actions parse");
+        let mut world = showcase(&parse(&"move:N ".repeat(6)));
+        let plain = |world: &World| composite_level(&world.perception(), &Shadows::default(), None);
+        let mut light = VisualLight::default();
+        ease_level(&mut light, &world, running(5.0));
+        let mut before = plain(&world);
+        let mut easing = 0;
+        for step in 1..=6 {
+            let turn = world.turn();
+            world.apply(&parse("move:E")[0]);
+            assert_ne!(world.turn(), turn, "a step is a new turn");
+            let full = plain(&world);
+            ease_level(&mut light, &world, running(5.0 + 0.033 * step as f32));
+            for (i, now) in light.cells.iter().enumerate() {
+                let floor = before.cells[i].rgb.min(full.cells[i].rgb);
+                assert!(
+                    now.rgb.cmpge(floor - 1e-5).all(),
+                    "step {step}, cell {i}: {} below {floor}",
+                    now.rgb
+                );
+                assert!(now.rgb.cmple(full.cells[i].rgb + 1e-5).all());
+            }
+            let rising = light.cells.iter().zip(&full.cells);
+            easing += rising
+                .filter(|(now, full)| now.rgb.x < full.rgb.x - 1e-3)
+                .count();
+            before = full;
+        }
+        assert!(easing > 0, "the light ahead of each step eases in");
     }
 
     #[test]

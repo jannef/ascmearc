@@ -376,7 +376,9 @@ steady snapshot light (base light and sources, without flicker, shadows, flashes
 own lights) grows, a channel at a time, the composite draws it rising to its new value over
 `EASE_SECONDS` (0.12 s, ease-out); a channel that falls takes its value at once, so easing only
 ever draws a cell darker than its light, never lighter (#2243's rule). Cells only now lit, and
-every cell after a level change or a hand-over of the layers, show their light at once. The ease
+every cell after a level change or a hand-over of the layers, show their light at once. A new
+turn finishes a running ease at once, as it does motion, so a carried light walked with a key held
+is never left dimmed ahead; the turn's own rise then eases. The ease
 is kept by level position, so it follows the moving grid; while it runs the composite records
 nothing to repeat. With frozen time it begins at visual time 0. Gameplay light lives in
 `ascmearc-core/src/light/` (`mod.rs`: falloff and the wall-face rule; `cache.rs`: per-source shadow
