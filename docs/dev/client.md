@@ -891,8 +891,9 @@ variant (and two places a slot in the garbage ring), and their scratch block.
 The set-up thread, the callback's state, and the host's handle, behind the engine's
 `audio-output` feature (`rtrb` for the rings; plain Rust over any `audio::system::System`, so
 the tests run it on a fake device), and cpal's devices behind `audio-device` (cpal, and on
-macOS `objc2-core-audio`; on Linux it needs ALSA's headers, `libasound2-dev`, so CI builds it
-only once a binary turns it on). The design is `docs/design/audio.md` §2.3, §2.6, and §6.5;
+macOS `objc2-core-audio`; on Linux it needs ALSA's headers, `libasound2-dev`, which CI installs
+in the `Linux (fmt, clippy, test)` job to clippy the engine with the feature and run
+`audio/device`'s tests). The design is `docs/design/audio.md` §2.3, §2.6, and §6.5;
 this is what is built. **Nothing audio runs on the game's thread**: it forwards, and that is
 all.
 
@@ -925,7 +926,9 @@ all.
   mixer (`out`). The set is rendered in its order until the cap (`cache_mb` megabytes at
   48 000 Hz, scaled with the rate, every plane counted) is passed: the rendering that does not
   fit is dropped and the in-order pass ends. A buffer a play missed (the misses ring) is
-  rendered first, forgetting from the end of the order to make room. A forget of a buffer the
+  rendered first, forgetting from the end of the order to make room. A rendering larger than
+  the whole cap is never kept, forgets nothing, and is not tried again for the set (one line
+  for the log); the in-order pass goes on past it. A forget of a buffer the
   mixer holds goes on the supply ring as `Supply::Forget` and the reference waits as
   `returning` until the garbage ring brings the mixer's back; **a buffer is handed over under a
   number only when the one before it has come back**, and the set-up thread's reference is
@@ -1114,7 +1117,8 @@ record; this file describes what is there now.
   and 6, both ways, at the same rate renders nothing, plays the kept buffers, and has exact
   zeros in the slots the new layout does not name from its first block; a Speakers change
   reopens nothing; past the cache's cap a missed buffer is rendered and the last of the order
-  forgotten, the same at 768 000 Hz as at 48 000; no device is silence and one line; a rate
+  forgotten, the same at 768 000 Hz as at 48 000; a buffer larger than the whole cache is not
+  kept and forgets nothing; no device is silence and one line; a rate
   outside the range opens the nearest listed; a message is taken within a step of a ten-second
   rendering; a hung set-up thread holds the host one wake; the callback's state dropped on a
   third thread hands everything back. `audio/system_tests.rs`: the nearest configuration, the
