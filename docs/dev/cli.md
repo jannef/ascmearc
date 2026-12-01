@@ -390,7 +390,7 @@ logs are, over Settings), `controls`, and `dialog` (the quit dialog).
   they open: `--keys Left` at a shop's door owing (the pay dialog), `--keys "d b Enter"` (a sell
   offer). They are routed in the first frame (frame 0), before anything is drawn;
   `--keys-after-frames N` holds them until frame N, so the frames before draw the turn before
-  them. An effect that needs the frame before its turn (a death fade needs the creature drawn
+  them. An effect that needs the frame before its turn (a death's morph needs the creature drawn
   the turn before) shows only then; under `--clip` the keys act N / `--clip-fps` seconds in:
   `cargo xtask clip --scenario arena --actions "wait*6" --to 1 -- --keys "Esc s"
   --keys-after-frames 1`.

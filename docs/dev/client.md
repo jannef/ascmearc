@@ -196,7 +196,7 @@ from the one glyph into the other. The colour is the vertex's: the client blends
 - *What does not morph* costs a branch: a glyph without the flag takes the path it took, its
   coverage read by the same function (the goldens are unchanged).
 - *The client's side*: `FreeGlyphs::push_morph(glyph, Morph { into, t })`
-  (`render/free_glyph.rs`). No effect of the game uses it yet; `--morph AB` (dev,
+  (`render/free_glyph.rs`). A seen death uses it (`ui/dying.rs`, docs/dev/rendering.md "A death that morphs"); `--morph AB` (dev,
   `ui/morph_demo.rs`, docs/dev/cli.md) shows one beside the player.
 
 **The glowing glyphs' atlas is split the same way.** The client's half is
@@ -349,7 +349,7 @@ counted by the screens that open on the frame's action (`screens::converse`,
 `MapPresentation` is one field of the client, `Client::map`, with everything that shows a
 run on the map: the map grid, the motion, the missiles, the spell effects, the bursts, the
 sound markers, the screen tints, the visual light with the shadows and the transient and
-spell lights, the free glyphs, the glows, and the glowing glyphs' atlas. Its 22 steps (the last `--morph`'s demo) are
+spell lights, the free glyphs, the glows, and the glowing glyphs' atlas. Its 23 steps (the last `--morph`'s demo) are
 plain functions of their modules; `MapPresentation::present` calls
 them in a fixed order, only while there is a run. What a step remembers is a
 field of `presentation::Memory`. The map's steps borrow the client's fields

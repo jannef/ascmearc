@@ -1,5 +1,5 @@
 //! When a turn's blows land on screen: the moment an effect that answers a blow (a flinch, a
-//! death's fade) starts, on the same visual timeline as the motion that delivers it.
+//! death's morph) starts, on the same visual timeline as the motion that delivers it.
 //!
 //! A turn's motion all begins when the turn is shown: a melee blow lands when the attacker's
 //! lunge reaches furthest out ([`motion::LUNGE_CONTACT`]), a shot or a throw when its missile
@@ -26,6 +26,23 @@ pub(super) fn lands(events: &[Event], i: usize) -> f32 {
         } => missiles::reaches(events, i, to).unwrap_or(0.0),
         _ => 0.0,
     }
+}
+
+/// The blow that killed: the last blow that landed on the creature of the death `events[i]`
+/// (an `Event::Died`) before it, if one did (not for a trap's spell or bleeding).
+pub(super) fn killing_blow(events: &[Event], i: usize) -> Option<usize> {
+    let Event::Died { actor, .. } = events[i] else {
+        return None;
+    };
+    events[..i].iter().rposition(|e| {
+        matches!(*e, Event::Attacked { target, strike: Some(s), .. } if target == actor && s.is_hit())
+    })
+}
+
+/// When the death `events[i]` (an `Event::Died`) is struck, in seconds after the turn began:
+/// when its [`killing_blow`] lands, or at once if there was none.
+pub(super) fn death_lands(events: &[Event], i: usize) -> f32 {
+    killing_blow(events, i).map_or(0.0, |b| lands(events, b))
 }
 
 #[cfg(test)]
@@ -73,6 +90,7 @@ mod tests {
     fn a_melee_blow_lands_at_the_lunges_contact() {
         let events = [attack(AttackKind::Melee, 2, 1), died(2, 1)];
         assert_eq!(lands(&events, 0), motion::LUNGE_CONTACT);
+        assert_eq!(death_lands(&events, 1), motion::LUNGE_CONTACT);
     }
 
     #[test]
@@ -90,6 +108,7 @@ mod tests {
             first > 0.2 && first < 0.3,
             "7.2 cells at 30 a second: {first}"
         );
+        assert_eq!(death_lands(&events, 2), first);
         let second = lands(&events, 4);
         assert!(
             second > first + 0.1,
@@ -105,7 +124,7 @@ mod tests {
     }
 
     #[test]
-    fn other_blows_land_at_once() {
+    fn other_blows_and_deaths_without_one_land_at_once() {
         let events = [
             attack(AttackKind::Spell, 2, 3),
             died(5, 1),
@@ -113,6 +132,7 @@ mod tests {
             attack(AttackKind::Ranged, 6, 3),
         ];
         assert_eq!(lands(&events, 0), 0.0);
+        assert_eq!(death_lands(&events, 1), 0.0);
         assert_eq!(lands(&events, 2), 0.0);
     }
 }

@@ -17,7 +17,8 @@ file command, content that does not load), `logging::print_early_warnings` print
 temperature unit (`temperature = "celsius"`/`"fahrenheit"`, `settings::TemperatureUnit`) is
 applied only where the pause menu tells the temperature (`TemperatureUnit::show`, `ui/almanac.rs`). Effects:
 `reduced_effects` is a preset over the `[effects]` switches (`EffectSwitches`: glyph_animation,
-flicker, motion, glow, distortion, particles, screen_fades, screen_shake, weather; all on by default), all but
+flicker, motion, glow, distortion, particles, screen_fades, screen_shake, weather; all on by default; what
+`motion` covers is its field's comment, the one home of its scope), all but
 `blood` (on by default too), a content preference the preset leaves as set, and `spell_glow` (the
 glow of the buffed and hexed, on by default: information the preset only stills, as `motion` off
 does)
