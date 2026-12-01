@@ -99,6 +99,13 @@ The flash lasts until you act again. Until then:
 It does not matter where the spell comes from. Your own cast, a
 [scroll](scrolls.md#spell-scrolls), a [wand](wands-and-rods.md#wands), a
 [trap](traps.md#finding-traps), a creature's spell, and a dragon's fiery breath all flash the same.
+So does lightning that jumps from one creature to the next or through water, a spell that
+[a shield turns back](fighting-styles.md#style-ability-spell-reflection), a staff's fork to a
+second foe, [Blaze](abilities.md#ability-blaze), and the fire of
+[Rise from the ashes](horoscope.md#talent-rise-from-ashes).
+
+A flash you see while you [rest](resting.md#how-resting-works), run, dig, or do anything else
+that takes many turns stops you, so you see what it showed.
 [Mirk](magic.md#spell-mirk) puts a flash out like any other light.
 
 ## What lies in its way

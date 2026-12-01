@@ -676,6 +676,8 @@ impl World {
         let level = self.state.current();
         let opaque = |p: Pos| p != center && level.is_opaque(&self.content, p);
         let cells = burst_cells(center, cast.reach.radius.unwrap_or(1), opaque);
+        // A hex of a type that flashes flashes too (`world/magic/flash.rs`).
+        self.flash(cast.def.damage_type, here, &cells);
         if let Some(effect) = &cast.def.look.effect {
             events.push(Event::Spell {
                 effect: effect.clone(),

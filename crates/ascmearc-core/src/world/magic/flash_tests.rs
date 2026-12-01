@@ -175,3 +175,53 @@ fn a_save_keeps_the_flash_and_an_action_that_takes_no_time_does_too() {
     run(&mut loaded, "wait");
     assert!(!loaded.perception().is_visible(far));
 }
+
+/// A long action of up to ten turns of waiting in the hall whose third turn ends with a lightning
+/// flash on `at` (as if someone cast there): how it ended, after how many turns, and whether the
+/// player saw the flash.
+fn flash_while_waiting(at: Pos) -> (crate::world::turn::rest::Ended, u8, bool) {
+    let mut w = hall("human");
+    let kind = w.content.damage_type_id("electricity");
+    let wait = w.price_of(w.state.player, crate::content::ActionKind::Wait);
+    let done = std::cell::Cell::new(0u8);
+    let ended = w.keep_at(
+        &mut Vec::new(),
+        |_| done.get() < 10,
+        |w, _| {
+            done.set(done.get() + 1);
+            if done.get() == 3 {
+                w.flash(kind, at, &[]);
+            }
+            wait
+        },
+    );
+    (ended, done.get(), w.perception().is_visible(at))
+}
+
+#[test]
+fn a_flash_seen_stops_a_long_action_on_its_turn_and_one_unseen_does_not() {
+    use crate::world::turn::rest::Ended;
+    // In the hall, in the player's line of sight: it stops on that turn, the flash perceived.
+    assert_eq!(flash_while_waiting(Pos::new(9, 3)), (Ended::Said, 3, true));
+    // Behind the wall: it goes on.
+    assert_eq!(
+        flash_while_waiting(Pos::new(6, 5)),
+        (Ended::Done, 10, false)
+    );
+}
+
+#[test]
+fn a_long_action_that_runs_no_turn_keeps_the_flash() {
+    let mut w = hall("human");
+    cast(&mut w, "lightning_bolt", Pos::new(10, 3));
+    let far = Pos::new(9, 3);
+    w.apply(&Action::Search(0));
+    assert!(!w.state.current().flashes.is_empty());
+    assert!(w.perception().is_visible(far));
+    w.apply(&Action::Search(2));
+    assert!(w.state.current().flashes.is_empty());
+    assert!(
+        !w.perception().is_visible(far),
+        "two turns of searching pass it"
+    );
+}

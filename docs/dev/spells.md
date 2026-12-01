@@ -1077,8 +1077,12 @@ What every spell of a damage type does beyond its damage (the design:
   included), `cast_burst_reaching` (the burst's cells), `cast_cone`, and `cast_single` (the
   flight; a touch's one cell), each with its origin, so every caller (spells, scrolls, wands,
   traps, creature casts, breath, a mishap's burst) flashes and no type check is on the callers.
-  Reflected and forked flights (`reflect.rs`, `fork.rs`) and arcs (`spell_arc.rs`) draw their own
-  events and do not flash. The cells go into `LevelState::flashes` (`BTreeMap<Pos, LightId>`,
+  What makes its own spell event outside those four calls `flash` itself, keyed by its own damage
+  type: a reflected flight (`reflect.rs::turn_back`, the way back), a fork
+  (`fork.rs`, from the first to the second), an arc or conducting (`spell_arc.rs::spread_strike`,
+  from where it came to whom it strikes), Blaze (`element_gifts.rs`), the rise by fire's burst
+  (`stars.rs`), and the hexes, zones, webs, Gale, and a thrown hex flask (no damage type today,
+  so no flash; a hex given one would). The dev `effect:` action does not. The cells go into `LevelState::flashes` (`BTreeMap<Pos, LightId>`,
   saved, serde default; a cell flashed twice keeps its first light), and
   `light/cache.rs::LevelLights::sources` lists them after the fire zones, keyed by `flash_key`
   (`CARRIED | FLASH | y << 16 | x`: no actor id reaches bit 57, so `is_flash` tells one;
@@ -1087,9 +1091,14 @@ What every spell of a damage type does beyond its damage (the design:
   remove them as any source. **Cleared** when the player's next action begins:
   `World::take_flashes` (every level's) in `World::apply` before `player_acts`, given back by
   `give_back_flashes` when the action spent `Nothing` or `NoTime` (no turn passed); and before each
-  turn's `act` in `rest.rs::keep_at` (rests, runs, digging). No draw. Tests:
-  `world/magic/flash_tests.rs` (the path lit that turn and not the next, walls, a deer beside it
-  seen and seeing the caster, a type without one, a drow dazzled, a save and a no-time action).
+  turn's `act` in `rest.rs::keep_at` (rests, runs, digging); `apply` gives them back too when a
+  long action ran no turn (the turn and time unchanged). A turn of a long action that leaves
+  flashes on the level is perceived at once (it would be gone by the next), and one the player
+  sees stops the action (`Ended::Said`). No draw. Tests: `world/magic/flash_tests.rs` (the path
+  lit that turn and not the next, walls, a deer beside it seen and seeing the caster, a type
+  without one, a drow dazzled, a save and a no-time action, a long action stopped by a flash
+  seen and not by one unseen, one of no turn), `fork_tests.rs` (a fork's way), and
+  `world/combat/reflect_tests.rs` (the way back).
 - **`World::lay_fire`** (`spell_type.rs`): the one laying of a fire on a walkable cell, longest
   wins; Blaze's `kindle` calls it, and a burning missile's `come_down` keeps its own (it adds to a
   pile). `douses` goes through `shoot.rs::put_out`, burning objects there with it.
