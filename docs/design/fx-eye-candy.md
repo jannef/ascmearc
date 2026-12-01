@@ -53,7 +53,7 @@ Twenty ideas, after the owner's answers (§9):
 | 7 | Embers | where a fire spell burnt, the ground glows dull red and cools over two seconds | cell fx, light | no | by rank |
 | 8 | A struck glyph flinches | a creature that is hit blinks pale and leans a pixel or two away | free glyphs | no | built (#2270) |
 | 9 | A death that fades | a dying creature's glyph sinks and fades over a quarter second instead of vanishing | free glyphs | no (the morph, #2288) | built as the morph (#2271) |
-| 10 | The bolt's afterimage | after lightning, a faint dark ghost of the bolt stays for a third of a second | free glyphs | no | by rank |
+| 10 | The bolt's afterimage | after lightning, a faint dark ghost of the bolt stays for a third of a second | free glyphs | no | built (#2358) |
 | 11 | Motes in the light | a few dust specks drift in strongly lit indoor air | free glyphs | no | by rank |
 | 12 | Breath in the cold | in freezing air, living things puff a faint mist now and then | free glyphs | no | first batch |
 | 13 | Fireflies | on warm clear nights, a few small lights wander over grass | free glyphs | no | by rank |
@@ -279,6 +279,10 @@ Current behaviour: `docs/dev/rendering.md` "A death that morphs". The proposal a
 
 ### 4.10 The bolt's afterimage
 
+**Built** (#2358; `ui/afterimage.rs`) for Lightning bolt and Spark, the strokes of the bolt's
+last flicker slot drawn still. Current behaviour: `docs/dev/rendering.md` "Afterimage". The
+proposal as written:
+
 - **Sees.** For about 350 ms after a lightning bolt is gone, a faint dark violet line (about a
   tenth opacity, fading) lies where its last shape was, as a bright line leaves a dark trace
   in the eye.
@@ -466,7 +470,7 @@ The ranking as drafted; the last column is where each idea stands after the owne
 | 5 | 12 | Breath in the cold | 3 | S | low | no | first batch |
 | 6 | 7 | Embers | 4 | M | low | no | next |
 | 7 | 3 | Cloud shadows | 4 | M | medium: frame cost outdoors | no | |
-| 8 | 10 | The bolt's afterimage | 3 | S | low | no | |
+| 8 | 10 | The bolt's afterimage | 3 | S | low | no | built (#2358) |
 | 9 | 16 | Rooms you can feel | 3 | S | low | no | |
 | 10 | 13 | Fireflies | 3 | M | low; tuned against #2256's bloom, now merged | no | |
 | 11 | 11 | Motes in the light | 3 | M | low | no | |
