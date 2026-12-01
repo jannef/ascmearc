@@ -1,6 +1,7 @@
 // Screen tint overlay (post-processing): one color over the map viewport, for the fade
 // on level change and flashes. The triangle covers the screen; pixels outside the clip rectangle
-// are left untouched. Not drawn while no tint is running. `fullscreen.wgsl` is joined before it.
+// are left untouched. Not drawn while no tint is running. `frame.wgsl` and `fullscreen.wgsl` are
+// joined before it.
 
 
 struct TintParams {

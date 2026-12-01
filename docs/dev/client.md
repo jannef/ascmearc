@@ -862,7 +862,7 @@ record; this file describes what is there now.
   count and ends; a life is drawn from its range and one number is exact; the alpha curve; the
   colour stops and a tint; a turned emitter; `down`'s length as the emitter's unit (every
   displacement from the source scaled by it, to the bit for a power of two, through a chain;
-  glyph, colour, life, scale, and an upright lean unchanged); gravity and drag's closed forms;
+  glyph, colour, life, scale, and the lean of the unit `down` unchanged); gravity and drag's closed forms;
   `orbit` (a quarter turn in a quarter of `1 / orbit`, on screen, either way, none at 0); `shade` (one
   factor on every channel, fixed for the life, nothing else moved); `stagger` (births spread
   over it, each life from its own birth); `density` (the slots kept at 0.4 among those kept at

@@ -367,11 +367,13 @@ fn downs_length_is_the_emitters_unit() {
         for time in [0.1, 0.45, 0.8, 1.2, 1.6] {
             let upright = alive(&p, &kinds, &rows([0.0, 1.0], origin), time);
             let scaled = alive(&p, &kinds, &rows(down, origin), time);
+            // `down` is `k` times a unit vector `u`: y runs along `u`, x to its right.
+            let u = [down[0] / k, down[1] / k];
+            let unit = alive(&p, &kinds, &rows(u, origin), time);
             assert_eq!(upright.len(), scaled.len(), "at {time}");
-            for ((row, a), (_, b)) in upright.iter().zip(&scaled) {
+            assert_eq!(unit.len(), scaled.len(), "at {time}");
+            for (((row, a), (_, b)), (_, c)) in upright.iter().zip(&scaled).zip(&unit) {
                 let m = [a.place[0] - a.source[0], a.place[1] - a.source[1]];
-                // `down` is `k` times a unit vector `u`: y runs along `u`, x to its right.
-                let u = [down[0] / k, down[1] / k];
                 let want = [
                     k * (u[1] * m[0] + u[0] * m[1]),
                     k * (u[1] * m[1] - u[0] * m[0]),
@@ -387,14 +389,15 @@ fn downs_length_is_the_emitters_unit() {
                 assert_eq!(b.source, a.source);
                 assert_eq!((b.scale, b.birth, b.life), (a.scale, a.birth, a.life));
                 assert_eq!((b.glyph, b.color), (a.glyph, a.color));
-                if down[0] == 0.0 {
-                    // Upright, the lean is the upright one's: only the length differs.
-                    if exact {
-                        assert_eq!((b.slant, b.turn), (a.slant, a.turn), "{what}");
-                    }
-                    assert!(near(b.slant, a.slant), "{what}: slant");
-                    assert!(near(b.turn[0], a.turn[0]) && near(b.turn[1], a.turn[1]));
+                // The lean is the unit `down`'s: only the length differs.
+                if exact {
+                    assert_eq!((b.slant, b.turn), (c.slant, c.turn), "{what}");
                 }
+                assert!(near(b.slant, c.slant), "{what}: slant");
+                assert!(
+                    near(b.turn[0], c.turn[0]) && near(b.turn[1], c.turn[1]),
+                    "{what}: turn"
+                );
                 seen[*row] += 1;
             }
         }

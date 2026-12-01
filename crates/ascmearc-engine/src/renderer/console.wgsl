@@ -1,5 +1,5 @@
-// Console grid renderer (the grid layer and the UI layer). `fullscreen.wgsl` and
-// `lighting.wgsl` are joined before it.
+// Console grid renderer (the grid layer and the UI layer). `frame.wgsl`, `fullscreen.wgsl`,
+// and `lighting.wgsl` are joined before it.
 //
 // A console is one triangle that covers the screen. Each fragment finds its cell from its framebuffer position, looks up the
 // cell's glyph, colors, and animation in small per-cell textures, and reads glyph coverage from the
