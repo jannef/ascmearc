@@ -505,7 +505,7 @@ host").
   (no screen is made: this path is the one reduced effects take, to the byte). No
   tonemapping and no depth buffer. The scene's pass has four samples a pixel
   (`pipelines::SAMPLES`): the shaders still run once a
-  pixel, but a quad off the pixel grid (a lightning bolt's turned segments, slanting rain) gets
+  pixel, but a quad off the pixel grid (a lightning bolt's turned segments, a rain drop sheared along its fall) gets
   its edge pixels in part, and without it the bolt's segments showed gaps where they meet.
 - **Particles** (`renderer/particles.rs`, `particles.wgsl`). The kinds and the emitters are
   two read-only storage buffers, the mask an `Rg8Uint` texture; there is **no vertex buffer

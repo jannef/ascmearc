@@ -5,7 +5,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 ## Glyphs and layers
 
 - Glyphs come from a bundled OFL-licensed monospace font, rasterized at the exact pixel size. Still glyphs are drawn 1:1, crisp at any size and DPI. Moving, scaled, or turned glyphs use a supersampled copy.
-- Layers, bottom to top: the map grid (terrain, remembered terrain, objects, known traps, stains, in-cell animation), free glyphs (creatures, particles, missiles, anything that moves or grows past its cell), the UI, and post-processing.
+- Layers, bottom to top: the map grid (terrain, remembered terrain, objects, known traps, stains, in-cell animation), free glyphs (creatures, missiles, anything that moves or grows past its cell) with the particles under and over the creatures, the UI, and post-processing.
 - Drawing cost follows the viewport, never the level's size.
 - A pile shows its top object. Known stairs and locations keep their glyph over a pile. A known trap shows over everything on its cell: danger first.
 - Perception states: a visible cell is drawn fully. A remembered cell is dim and desaturated, terrain and objects as last seen, never creatures, effects, or current light. An unknown cell is blank.
