@@ -174,6 +174,7 @@ impl Client {
             save_commands: Queue::default(),
             choices: Queue::default(),
         };
+        client.map.morph_demo = args.morph;
         client.start(start.notice.as_deref());
         crate::logging::log_early_warnings();
         client

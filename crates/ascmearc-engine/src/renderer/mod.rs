@@ -82,9 +82,10 @@ pub struct Renderer {
     sampler: wgpu::Sampler,
     frame_params: Uniform,
     frame_group: BindGroup,
-    /// The glyph atlas: the 1:1 bitmap and the supersampled one.
+    /// The glyph atlas: the 1:1 bitmap, the supersampled one, and the distance field.
     crisp: Texels,
     smooth: Texels,
+    sdf: Texels,
     anim_table: Uniform,
     map: ConsoleLayer,
     ui: ConsoleLayer,
@@ -264,6 +265,7 @@ impl Renderer {
             frame_group,
             crisp: Texels::new(device, "atlas", TextureFormat::R8Unorm),
             smooth: Texels::new(device, "smooth atlas", TextureFormat::R8Unorm),
+            sdf: Texels::new(device, "atlas distances", TextureFormat::R8Unorm),
             anim_table: Uniform::new(device, "animations", &anims),
             map: ConsoleLayer::new(device),
             ui: ConsoleLayer::new(device),
@@ -300,6 +302,9 @@ impl Renderer {
             let smooth = (self.smooth).set(gpu, atlas.smooth.size, &atlas.smooth.pixels);
             if crisp || smooth {
                 (self.map.group, self.ui.group, self.glyph_group) = (None, None, None);
+            }
+            if self.sdf.set(gpu, atlas.sdf.size, &atlas.sdf.pixels) {
+                self.glyph_group = None;
             }
         }
         if let Some(anims) = frame.anims.take() {
@@ -405,6 +410,7 @@ impl Renderer {
                     view(smooth),
                     sampler(),
                     view(&self.sky),
+                    view(&self.sdf),
                 ],
             )
         });

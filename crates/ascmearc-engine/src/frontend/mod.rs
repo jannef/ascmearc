@@ -17,11 +17,12 @@ pub mod quads;
 pub use frame::{CaptureRequest, Frame, Post, Rect, Tint};
 pub use input::{ButtonState, InputEvent, Key, KeyCode, KeyInput};
 pub use layers::{
-    Atlas, Bitmap, Cells, Console, ConsoleParams, GRID_ANIMS, GridAnim, GridAnims, Light,
+    Atlas, Bitmap, Cells, Console, ConsoleParams, GRID_ANIMS, GridAnim, GridAnims, Light, SDF_EDGE,
+    SDF_RANGE,
 };
 pub use quads::{
-    FreeGlyphParams, FreeGlyphs, GLYPH_CRISP, GLYPH_SKY, Glow, GlowAtlas, GlowParams, GlowVertex,
-    GlyphVertex, NO_GLYPH,
+    FreeGlyphParams, FreeGlyphs, GLYPH_CRISP, GLYPH_MORPH, GLYPH_SKY, Glow, GlowAtlas, GlowParams,
+    GlowVertex, GlyphVertex, NO_GLYPH,
 };
 
 #[cfg(test)]
