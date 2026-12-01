@@ -2,13 +2,17 @@
 //! (docs/design/audio.md §4.1, §8.2): the same length to a sample-period, the same loudness,
 //! the same brightness, the same pitch at every moment.
 
-use crate::sound::{Layer, Move, Wave};
+use crate::loudness::Loudness;
+use crate::sound::{Layer, Move, Sound, Wave};
 use crate::stats::{HEARD, Stats, band_power};
 use crate::test_support::dry as render;
-use crate::test_support::{decibels, held, patches, sound, steady};
+use crate::test_support::{decibels, held, hit, patches, sound, steady, voiced};
 use crate::voice::{TAIL, samples};
 
 const RATES: [u32; 3] = [44100, 48000, 96000];
+
+/// The rates a device opens at that carry the whole band, but 48 kHz, which they are held to.
+const OTHER_RATES: [u32; 4] = [44100, 88200, 96000, 192_000];
 
 #[test]
 fn a_renderings_length_is_the_sounds_and_the_tail_to_the_sample() {
@@ -163,6 +167,199 @@ fn a_wave_above_what_the_rate_carries_is_silent_not_folded() {
         assert!(
             faded > 0.0 && faded < 0.5 * full,
             "{wave:?}: {faded} against {full}"
+        );
+    }
+}
+
+/// What a finished rendering of `sound` says at `rate`: how loud its layers made it, in LUFS
+/// (§4.6: the number its levelling goes by, so a layer that reads louder at one rate is turned
+/// down there), and its power in each of `bands` (Hz) before it was levelled, in dB.
+fn made<const N: usize>(sound: &Sound, rate: u32, bands: [(f64, f64); N]) -> (f64, [f64; N]) {
+    let rendering = crate::voice::render(sound, rate, 0, &Loudness::DEFAULT).expect("it renders");
+    let scale = rendering.scale * rendering.scale;
+    let power = |(low, high)| decibels(band_power(&rendering.samples, rate, low, high) / scale);
+    (rendering.loudness.expect("it is heard"), bands.map(power))
+}
+
+/// Under 8 kHz is a crushed noise itself; above it, more and more, what the hold folds over.
+const BODY: (f64, f64) = (20.0, 8000.0);
+const UPPER: (f64, f64) = (8000.0, 16000.0);
+const TOP: (f64, f64) = (16000.0, 20000.0);
+
+/// `layer` through a `crush_rate` of 9 kHz, the design's (§9.2).
+fn crushed(layer: Layer) -> Layer {
+    Layer {
+        crush_rate: Some(Move::fixed(9000.0)),
+        ..layer
+    }
+}
+
+#[test]
+fn a_crushed_full_band_noise_is_as_loud_at_every_rate_that_carries_the_band() {
+    // A full-band noise is larger on a faster device, by what it has above the band. A hold
+    // takes whatever value is there, so its output's power is its input's, the part nobody
+    // hears included: a crushed white noise was 2.5 dB louder at 88.2 kHz than at 48 kHz,
+    // 2.9 dB at 96 kHz, and 5.9 dB at 192 kHz (and 0.3 dB quieter at 44.1 kHz). With the band's
+    // top taken off before the hold, it is the same noise everywhere. Held to 0.3 dB: each
+    // rate is another draw.
+    let noises = [
+        ("white", steady(Wave::White, None, 2.0)),
+        ("pink", steady(Wave::Pink, None, 2.0)),
+        // The noise of the design's `hit` (§9.2), held steady to be measured.
+        (
+            "the hit's crack",
+            Layer {
+                highpass: Some(Move::fixed(400.0)),
+                ..steady(Wave::White, None, 2.0)
+            },
+        ),
+    ];
+    for (name, layer) in noises {
+        let sound = sound([crushed(layer)]);
+        let bands = [BODY, UPPER, TOP];
+        let (loudness, [body, upper, top]) = made(&sound, 48000, bands);
+        for rate in OTHER_RATES {
+            let (other_loudness, [other_body, other_upper, other_top]) = made(&sound, rate, bands);
+            let (off, body_off) = (other_loudness - loudness, other_body - body);
+            assert!(
+                off.abs() < 0.3 && body_off.abs() < 0.3,
+                "{name} at {rate}: {off:+.2} LU as made and {body_off:+.2} dB under 8 kHz \
+                 against 48 kHz"
+            );
+            // What still follows the rate is the hold's fold-over (§4.5): a hold makes new
+            // sound above half the rate, which a slower device folds back and a faster one
+            // carries, to have it taken off by the sound's low-pass. It is the top of the
+            // band, some 20 dB under the layer: up to 1 dB less between 8 and 16 kHz on a
+            // faster device, and 3 to 6 dB less above 16 kHz.
+            let (upper_off, top_off) = (other_upper - upper, other_top - top);
+            assert!(
+                upper_off.abs() < 1.2,
+                "{name} at {rate}: {upper_off:+.2} dB between 8 and 16 kHz"
+            );
+            if rate > 48000 {
+                assert!(
+                    (-7.0..-2.5).contains(&top_off),
+                    "{name} at {rate}: {top_off:+.2} dB above 16 kHz"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn a_crushed_and_driven_full_band_noise_is_as_loud_at_every_rate_that_carries_the_band() {
+    // The drive after a hold is given the hold's steps, whose size was the surplus's too: the
+    // two together read 0.7 dB louder at 96 kHz than at 48 kHz and 1.1 dB at 192 kHz (less
+    // than the hold alone: a curve flattens what is pushed into it).
+    let layer = Layer {
+        drive: Some(6.0),
+        ..crushed(steady(Wave::White, None, 2.0))
+    };
+    let sound = sound([layer]);
+    let (loudness, [body]) = made(&sound, 48000, [BODY]);
+    for rate in OTHER_RATES {
+        let (other_loudness, [other_body]) = made(&sound, rate, [BODY]);
+        let (off, body_off) = (other_loudness - loudness, other_body - body);
+        assert!(
+            off.abs() < 0.3 && body_off.abs() < 0.3,
+            "at {rate}: {off:+.2} LU as made and {body_off:+.2} dB under 8 kHz against 48 kHz"
+        );
+    }
+}
+
+#[test]
+fn a_driven_full_band_noise_is_given_the_same_noise_at_every_rate() {
+    // A curve gives way by how large its input is, so the surplus of a faster device was
+    // pushed into the knee with the rest: a white noise driven by 12 dB lost 2.8 dB under
+    // 2 kHz at 96 kHz against 48 kHz, and 5.6 dB at 192 kHz. With the band's top taken off
+    // first, the curve is given the same noise at every rate.
+    //
+    // What is left is the stage's own, and follows the rate (the notes of `rough.rs`). The
+    // mean over the line between two samples takes more of the top the slower the device: a
+    // faster one keeps 1 to 2 dB more between 8 and 16 kHz, and reads up to 1 dB louder for
+    // it. And that line is less like the noise the slower the device, which leaves a slower
+    // one 0.1 to 1.1 dB more under 2 kHz. Held to 1.5 dB as made and under 2 kHz; running
+    // the stage at twice the rate (planned: §4.5) is what will tighten this.
+    let (low, top) = ((100.0, 2000.0), (8000.0, 16000.0));
+    for (wave, drive) in [(Wave::White, 6.0), (Wave::White, 12.0), (Wave::Pink, 12.0)] {
+        let layer = Layer {
+            drive: Some(drive),
+            ..steady(wave, None, 2.0)
+        };
+        let sound = sound([layer]);
+        let (loudness, [lows, tops]) = made(&sound, 48000, [low, top]);
+        for rate in OTHER_RATES {
+            let (other_loudness, [other_lows, other_tops]) = made(&sound, rate, [low, top]);
+            let off = other_loudness - loudness;
+            let lows_off = other_lows - lows;
+            assert!(
+                off.abs() < 1.5 && lows_off.abs() < 1.5,
+                "{wave:?} driven {drive} dB at {rate}: {off:+.2} LU as made and \
+                 {lows_off:+.2} dB under 2 kHz against 48 kHz"
+            );
+            // The drive's own top: more of it the faster the device.
+            let tops_off = other_tops - tops;
+            let wanted = if rate < 48000 { -1.0..0.0 } else { 0.5..2.5 };
+            assert!(
+                wanted.contains(&tops_off),
+                "{wave:?} driven {drive} dB at {rate}: {tops_off:+.2} dB between 8 and 16 kHz"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_full_band_noise_rounded_to_bits_needs_no_band_limit_first() {
+    // `crush_bits` adds an error of the same size whatever it rounds, so the surplus of a
+    // faster device does it no harm: the same noise within 0.2 dB at 4 bits. What follows the
+    // rate is the error's own spread: a hiss over all the device carries, so less of it is
+    // heard on a faster one. At one bit, where the hiss is a seventh of the whole, that is
+    // 0.8 dB at 192 kHz.
+    for (bits, held_to) in [(4, 0.2), (1, 1.0)] {
+        let layer = Layer {
+            crush_bits: Some(bits),
+            ..steady(Wave::White, None, 2.0)
+        };
+        let sound = sound([layer]);
+        let (loudness, []) = made(&sound, 48000, []);
+        for rate in OTHER_RATES {
+            let off = made(&sound, rate, []).0 - loudness;
+            assert!(
+                off.abs() < held_to,
+                "{bits} bits at {rate}: {off:+.2} LU as made against 48 kHz"
+            );
+        }
+    }
+}
+
+/// The energy of what a voice makes of `layer` alone with `seed`'s noise: its squares, added,
+/// over the rate.
+fn energy(layer: &Layer, rate: u32, seed: u64) -> f64 {
+    let samples = voiced(&sound([layer.clone()]), rate, seed);
+    let squares: f64 = samples
+        .iter()
+        .map(|&sample| f64::from(sample) * f64::from(sample))
+        .sum();
+    squares / f64::from(rate)
+}
+
+#[test]
+fn the_designs_hit_keeps_its_balance_at_every_rate_that_carries_the_band() {
+    // The fault as a sound has it: the crack against the thock. The crack is 45 ms of noise,
+    // another draw at each rate and each seed, so its energy is the mean over many seeds.
+    // It was 3.0 dB louder against the thock at 96 kHz than at 48 kHz, and 6.1 dB at 192 kHz.
+    const SEEDS: u64 = 128;
+    let [crack, thock] = hit();
+    let balance = |rate: u32| {
+        let cracks: f64 = (0..SEEDS).map(|seed| energy(&crack, rate, seed)).sum();
+        decibels(cracks / SEEDS as f64 / energy(&thock, rate, 0))
+    };
+    let at_48 = balance(48000);
+    for rate in OTHER_RATES {
+        let off = balance(rate) - at_48;
+        assert!(
+            off.abs() < 0.4,
+            "at {rate} the crack is {off:+.2} dB against the thock, and against 48 kHz"
         );
     }
 }

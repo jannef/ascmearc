@@ -36,3 +36,5 @@ lfsr_short: eb8dfac47db220c2
   5137 samples (0.1070 s), peak 0.5012, rms 0.0734, dc -0.00000, 39 crossings, centroid 252 Hz, -24.83 LUFS
 layers: 56beb04ec8839d90
   18480 samples (0.3850 s), peak 0.5012, rms 0.0638, dc -0.00000, 319 crossings, centroid 2016 Hz, -22.86 LUFS
+hit: b94260c33b5ecf76
+  2736 samples (0.0570 s), peak 0.5012, rms 0.0624, dc +0.00000, 65 crossings, centroid 1337 Hz, -26.09 LUFS

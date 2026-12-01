@@ -8,7 +8,7 @@ use crate::control::Sweep;
 use crate::osc_tests::{RATE, aliasing};
 use crate::rough::{Crush, Drive, antiderivative, bits, curve, levels};
 use crate::sound::{Layer, Move, Wave};
-use crate::test_support::{dry, sound, steady};
+use crate::test_support::{decibels, dry, power_at, sound, steady};
 
 #[test]
 fn the_curve_is_soft_and_never_passes_one() {
@@ -119,15 +119,56 @@ fn a_quiet_driven_layer_is_the_mean_of_two_samples() {
 }
 
 #[test]
-fn the_drive_folds_back_far_less_than_the_curve_alone() {
+fn a_driven_layers_top_follows_the_rate() {
+    // The table in the module's notes, in dB down: the two-sample mean's response is
+    // cos(π f / rate), so the same loss sits an octave higher on a device twice as fast.
+    let table = [
+        (44100.0, [1.13, 3.66, 5.31, 16.74]),
+        (48000.0, [0.95, 3.01, 4.31, 11.74]),
+        (96000.0, [0.23, 0.69, 0.95, 2.01]),
+        (192_000.0, [0.06, 0.17, 0.23, 0.47]),
+    ];
+    // At the least drive, on a signal too quiet for the curve to bend: whatever the setting,
+    // a driven layer has at least this taken from it.
+    let gain = 10.0_f64.powf(1.0 / 20.0);
+    let down = |rate: f64, freq: f64| {
+        let mut drive = Drive::new(1.0);
+        let sine = |index: usize| 1.0e-3 * (TAU * freq * index as f64 / rate).sin();
+        let (input, output): (Vec<f64>, Vec<f64>) = (0..rate as usize)
+            .map(|index| (sine(index), drive.tick(sine(index)) / gain))
+            .unzip();
+        decibels(power_at(&input, rate, freq) / power_at(&output, rate, freq))
+    };
+    for (rate, wanted) in table {
+        for (freq, wanted) in [7000.0, 12000.0, 14000.0, 20000.0].into_iter().zip(wanted) {
+            let measured = down(rate, freq);
+            assert!(
+                (measured - wanted).abs() < 0.006,
+                "{freq} Hz at {rate}: {measured:.3} dB down, not {wanted}"
+            );
+            // And it is the mean's own response.
+            let mean = -20.0 * (std::f64::consts::PI * freq / rate).cos().log10();
+            assert!((measured - mean).abs() < 1.0e-3, "{measured} and {mean}");
+        }
+    }
+}
+
+#[test]
+fn the_drive_folds_back_less_than_the_curve_alone_not_nothing() {
     // A sine pushed 24 dB into the curve is nearly a square: harmonics far past half the
-    // rate. Applied sample by sample they fold back; averaged over each step, far less of
-    // them does. Measured as the oscillators' aliasing is, against the same sine through the
-    // bare curve.
+    // rate. Applied sample by sample they fold back; averaged over each step, less of them
+    // does: 6 to 15 dB less, by the note. Measured as the oscillators' aliasing is (at
+    // 44.1 kHz), against the same sine through the bare curve: all that folds back, in dB
+    // against the fundamental. The table in the module's notes.
     let gain = 10.0_f64.powf(24.0 / 20.0);
-    // (Measured: 15 dB under the fundamental bare and 25 dB driven at 3.1 kHz; 11 and 25 at
-    // 7 kHz.)
-    for (freq, better) in [(3100.0, 9.0), (7000.0, 12.0)] {
+    let table = [
+        (311.0, -56.0, -61.6),
+        (1245.0, -23.5, -30.1),
+        (3100.0, -15.1, -25.4),
+        (7000.0, -10.6, -25.1),
+        (9001.0, -7.0, -15.8),
+    ];
+    for (freq, bare_wanted, driven_wanted) in table {
         let sine: Vec<f64> = (0..RATE as usize)
             .map(|index| (TAU * freq * index as f64 / RATE).sin())
             .collect();
@@ -137,13 +178,11 @@ fn the_drive_folds_back_far_less_than_the_curve_alone() {
         let (bare_all, _) = aliasing(&bare, freq);
         let (driven_all, _) = aliasing(&driven, freq);
         assert!(
-            bare_all > -30.0,
-            "the measure sees the fold-over: {bare_all}"
+            (bare_all - bare_wanted).abs() < 0.3 && (driven_all - driven_wanted).abs() < 0.3,
+            "{freq} Hz: {driven_all:.1} dB against the bare curve's {bare_all:.1}"
         );
-        assert!(
-            driven_all < bare_all - better,
-            "{freq} Hz: {driven_all} dB against the bare curve's {bare_all}"
-        );
+        // Less of it, by 5 dB at the least; and still there.
+        assert!(driven_all < bare_all - 5.0 && driven_all > -70.0);
     }
 }
 

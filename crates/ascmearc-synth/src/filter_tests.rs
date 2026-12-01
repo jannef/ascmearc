@@ -427,14 +427,42 @@ fn the_bands_top_is_an_eighth_order_butterworth_at_twenty_kilohertz() {
             assert!(at(40000.0) < -45.0, "{} dB at 40 kHz", at(40000.0));
         }
     }
-    // A 44.1 kHz device's top is 0.45 of its rate, the highest corner a filter takes.
-    let mut top = BandTop::new(44100.0).expect("22.05 kHz is above the band");
-    let at_corner = gain(|x| top.tick(x), TOP * 44100.0, 44100.0);
-    assert!((at_corner + 3.0103).abs() < 0.01, "{at_corner} dB");
     // A device that carries the band or less loses nothing.
     for rate in [8000.0, 22050.0, 32000.0, 40000.0] {
         assert!(BandTop::new(rate).is_none(), "{rate}");
     }
+}
+
+#[test]
+fn the_bands_top_has_its_knee_where_the_notes_say_at_each_rate() {
+    // The table in `BandTop`'s notes, in dB down: the knee is sharper the nearer half the
+    // rate is to it, so the rates part between 16 and 20 kHz, by up to 1.4 dB.
+    let down = |rate: f64, freq: f64| {
+        let mut top = BandTop::new(rate).expect("the rate carries more than the band");
+        -gain(|x| top.tick(x), freq, rate)
+    };
+    let table = [
+        (44100.0, [0.00, 0.00, 0.02, 6.30]),
+        (48000.0, [0.00, 0.00, 0.10, 3.01]),
+        (96000.0, [0.05, 0.45, 1.25, 3.01]),
+        (192_000.0, [0.10, 0.67, 1.51, 3.01]),
+    ];
+    for (rate, wanted) in table {
+        for (freq, wanted) in [16000.0, 18000.0, 19000.0, 20000.0].into_iter().zip(wanted) {
+            let measured = down(rate, freq);
+            assert!(
+                (measured - wanted).abs() < 0.006,
+                "{freq} Hz at {rate}: {measured:.3} dB down, not {wanted}"
+            );
+        }
+    }
+    // A 44.1 kHz device's corner is 0.45 of its rate, the highest corner a filter takes:
+    // 3 dB down at 19 845 Hz.
+    assert!((down(44100.0, TOP * 44100.0) - 3.0103).abs() < 0.01);
+    // The odd case no device opens at: just above 40 kHz the corner is 0.45 of the rate too,
+    // 18 kHz, where at 40 kHz there is no filter.
+    assert!((down(40001.0, 18000.0) - 3.0).abs() < 0.01);
+    assert!(BandTop::new(40000.0).is_none());
 }
 
 #[test]

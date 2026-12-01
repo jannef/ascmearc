@@ -1,5 +1,6 @@
 //! The filters (docs/design/audio.md §4.3, §4.6): a layer's low-pass and high-pass, and the
-//! sound's two: the band's top and the DC blocker.
+//! sound's two: the band's top (a full-band noise's too, before a rough stage) and the DC
+//! blocker.
 //!
 //! **The state-variable filter** is Andrew Simper's linear trapezoidal one ("Linear Trapezoidal
 //! Integrated State Variable Filter With Low Noise Optimisation", Cytomic, 2013,
@@ -177,16 +178,37 @@ const BAND_QS: [f64; 4] = [
     2.562_915_447_741_505_5,
 ];
 
-/// The band's top: an eighth-order Butterworth low-pass over the whole sound at
-/// [`BAND_TOP`], four of the filter above in a row (flat below, 3 dB down at 20 kHz, 48 dB an
-/// octave above).
+/// The band's top: an eighth-order Butterworth low-pass at [`BAND_TOP`], four of the filter
+/// above in a row: 3 dB down at 20 kHz and 48 dB an octave above. The whole sound goes through
+/// one, and before that a full-band noise on its way into `crush_rate` or `drive` goes through
+/// one of its own (`voice.rs`).
 ///
 /// **Why.** What a device at 96 kHz carries above 20 kHz is not heard, yet it is measured: a
 /// full-band noise has twice the power on such a device, so its rendering read 3 dB louder,
 /// was turned down by as much, and its peak met the ceiling sooner. With everything above
-/// what is heard taken off, a rendering's loudness and its brightness are those of the same
-/// sound at every rate that carries the whole band. A device at 40 kHz or under
-/// carries less than the band, and nothing is taken from it.
+/// what is heard taken off, a sound whose layers are only filtered is as loud at every rate
+/// that carries the whole band (a noise within 0.1 dB: tested), and has the same spectrum up
+/// to this filter's knee. A stage that is not linear is another matter: what it is given
+/// above the band comes back as something heard, which is why such a noise is band-limited
+/// before its rough stages too, and `rough.rs` says what those stages still owe the rate. A
+/// device at 40 kHz or under carries less than the band, and nothing is taken from it.
+///
+/// **The knee is sharper the nearer half the rate is to it.** Like every corner here it is
+/// held to [`TOP`] of the rate, and the bilinear transform bends the frequency axis towards
+/// half the rate. In dB down (tested):
+///
+/// | Device | 16 kHz | 18 kHz | 19 kHz | 20 kHz |
+/// |---|---|---|---|---|
+/// | 44.1 kHz | 0.00 | 0.00 | 0.02 | 6.30 |
+/// | 48 kHz | 0.00 | 0.00 | 0.10 | 3.01 |
+/// | 96 kHz | 0.05 | 0.45 | 1.25 | 3.01 |
+/// | 192 kHz | 0.10 | 0.67 | 1.51 | 3.01 |
+///
+/// So every rate is within 0.1 dB of the others up to 16 kHz, and above that a faster device
+/// keeps up to 1.4 dB less (at 19 kHz). On a 44.1 kHz device the corner is 0.45 of the rate,
+/// 19 845 Hz: 3 dB down there, not at 20 kHz. A rate just above 40 kHz would have its corner
+/// at 0.45 of it too (18 kHz at 40 001 Hz, and no filter at all at 40 000 Hz); no device
+/// opens at one, the nearest being 32 and 44.1 kHz.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct BandTop {
     sections: [(Coeffs, Svf); 4],

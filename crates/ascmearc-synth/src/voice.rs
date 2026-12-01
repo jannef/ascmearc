@@ -13,6 +13,17 @@
 //! rings past its layer's end, so a layer runs on with silence going in until its stages have
 //! nothing left in them.
 //!
+//! **A full-band noise on its way into `crush_rate` or `drive`** goes through the band's top
+//! on its own first. It is the one wave whose size follows the device's rate: the same power
+//! in every hertz is twice the power at 96 kHz, all of the surplus above what is heard. The
+//! sum's low-pass takes that off a layer that is only filtered. A hold or a curve would be
+//! given it first and make something heard of it: the same crushed noise was 2.9 dB louder at
+//! 96 kHz than at 48 kHz, and 5.9 dB at 192 kHz. Taken off before them, they are given the
+//! same noise at every rate that carries the band (`rate_tests.rs`). What of it passes them
+//! unchanged then meets the sum's low-pass as well: 6 dB down at 20 kHz, at most 0.2 dB at
+//! 16 kHz. `crush_bits` needs no band limit first: its error is the same size whatever it
+//! rounds.
+//!
 //! **The end.** A rendering is the sound's length and [`TAIL`] more, and that tail is faded by
 //! a raised cosine: the first and the last sample of every rendering are exactly zero.
 //!
@@ -66,6 +77,9 @@ struct LayerVoice {
     noise: Noise,
     held: Held,
     started: bool,
+    /// The band's top for a full-band noise that `crush_rate` or `drive` will take, on a
+    /// device that carries more than the band.
+    top: Option<BandTop>,
     lowpass: Option<Filter>,
     highpass: Option<Filter>,
     crush: Option<Crush>,
@@ -81,6 +95,7 @@ impl LayerVoice {
             .freq
             .as_ref()
             .map(|freq| Pitch::stretched(layer, freq, &written.jumps, shift.time));
+        let rough = layer.crush_rate.is_some() || layer.drive.is_some();
         LayerVoice {
             at: layer.at,
             envelope: Envelope::new(layer),
@@ -91,6 +106,11 @@ impl LayerVoice {
             noise: Noise::new(layer.wave, rate, layer.freq.is_some(), rng),
             held: Held::new(0.0, 0),
             started: false,
+            top: if pitch.is_none() && rough {
+                BandTop::new(rate)
+            } else {
+                None
+            },
             lowpass: layer
                 .lowpass
                 .as_ref()
@@ -131,7 +151,13 @@ impl LayerVoice {
         }
         let gain = self.envelope.gain(time);
         let Some(pitch) = &self.pitch else {
-            return gain * self.noise.next();
+            let mut noise = self.noise.next();
+            if let Some(top) = &mut self.top {
+                // From rest: its first tenth of a millisecond is short of its level, under
+                // an envelope that has only begun to rise from zero.
+                noise = top.tick(noise);
+            }
+            return gain * noise;
         };
         let step = pitch.at(time) / rate;
         if !self.wave.pitched() {

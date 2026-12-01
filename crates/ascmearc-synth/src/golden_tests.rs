@@ -1,7 +1,8 @@
-//! Golden renders of the plain waves (docs/design/audio.md §8.1): slot 0 of each at 48 kHz,
-//! brought to the design's loudness, held by a hash of its samples' bits and by what its
-//! numbers say. (The design's first sounds, with their filters and their rough stages, are
-//! held the same way by `tests/form.rs`.)
+//! Golden renders of the plain waves and the design's `hit` (docs/design/audio.md §8.1): slot
+//! 0 of each at 48 kHz, brought to the design's loudness, held by a hash of its samples' bits
+//! and by what its numbers say. (The design's first sounds, with their filters and
+//! `crush_bits`, are held the same way by `tests/form.rs`; the `hit` holds `crush_rate`,
+//! `drive`, and the band limit a full-band noise is given before them.)
 //!
 //! The hash is the same on every platform (§4.7): one snapshot holds the rendering on the
 //! developer's Mac and on CI's Linux. When a hash changes, the numbers beside it say how the

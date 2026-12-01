@@ -10,17 +10,18 @@ use assert_no_alloc::{AllocDisabler, assert_no_alloc};
 #[global_allocator]
 static ALLOCATOR: AllocDisabler = AllocDisabler;
 
-/// Every wave, and every optional part on one of them.
+/// Every wave, and every optional part on one of them. The two full-band noises stand where
+/// the `crush_rate` and the `drive` fall, so each is band-limited first (`voice.rs`).
 fn sound() -> Sound {
     let waves = [
         (Wave::Sine, Some(440.0)),
         (Wave::Triangle, Some(220.0)),
         (Wave::Saw, Some(3100.0)),
         (Wave::Pulse, Some(880.0)),
-        (Wave::White, None),
         (Wave::Pink, Some(900.0)),
-        (Wave::Brown, None),
+        (Wave::White, None),
         (Wave::LfsrShort, Some(700.0)),
+        (Wave::Brown, None),
     ];
     let layers = waves
         .iter()
@@ -77,6 +78,9 @@ fn sound() -> Sound {
 #[test]
 fn a_voice_allocates_nothing() {
     let sound = sound();
+    let rough = |layer: &&Layer| layer.crush_rate.is_some() || layer.drive.is_some();
+    let band_limited = |layer: &&Layer| layer.freq.is_none() && rough(layer);
+    assert_eq!(sound.layers.iter().filter(band_limited).count(), 2);
     let mut block = [0.0_f32; 256];
     let mut heard = 0.0_f32;
     for rate in [8000, 44100, 48000, 192_000] {

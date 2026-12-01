@@ -321,7 +321,7 @@ a choice (§4.5).
 |---|---|---|---|---|
 | `crush_rate` | Hz, *move* | 100 to 20000 | none | the layer is sampled this many times a second and held between: the fold-over of an old sound chip |
 | `crush_bits` | integer | 1 to 16 | none | the layer is rounded to this many bits. Silence stays silence |
-| `drive` | dB | 1 to 24 | none | pushed this hard into a soft curve (§4.5): thicker and flatter, and duller at the very top. Never a hard clip |
+| `drive` | dB | 1 to 24 | none | pushed this hard into a soft curve (§4.5): thicker and flatter, and duller. At any setting the layer is 1 dB down at 7 kHz and 3 dB at 12 kHz on a 48 kHz device, and has the same loss an octave higher on a 96 kHz one (§4.5). Never a hard clip |
 
 That is the whole vocabulary: a sound's `id` and 10 fields, a layer's 20. §14 says where
 four more effects would go when a sound needs them.
@@ -547,27 +547,85 @@ rate can carry. `Q` is at least 0.5 by the vocabulary. `g` is computed with `lib
   has faded to silence is silent, and adds no DC.
 - `drive`: `s(g x)` with `g` the gain in dB and `s` a cubic soft clip: `u − 4u³/27` up to
   `|u| = 3/2`, and ±1 beyond. Like a `tanh` its slope is one at zero and it levels off
-  smoothly at ±1; unlike one it is a polynomial, and so is its antiderivative. That is what
-  lets the stage be made **without aliasing of its own** and without one more transcendental
-  function to keep bit-exact: each sample is the curve's mean over the straight line from the
-  sample before (first-order antiderivative anti-aliasing: Parker, Zavalishin, and Le Bivic,
-  DAFx-16). A curve applied sample by sample would fold its new harmonics back, the one kind
-  of dirt nothing asked for. **The price**: where the curve is straight that mean is the mean
-  of two samples, so a driven layer is half a sample late and loses its top (1 dB at 7 kHz,
-  3 dB at 12 kHz, 12 dB at 20 kHz, on a 48 kHz device; half as much an octave up at 96 kHz).
-  Thicker and duller is what a drive is for; were the top missed, the stage would run at
-  twice the rate. No layer and no sound is ever hard-clipped.
+  smoothly at ±1; unlike one it is a polynomial, and so is its antiderivative. That lets the
+  stage be made **with less aliasing than the curve alone has**, and without one more
+  transcendental function to keep bit-exact: each sample is the curve's mean over the
+  straight line from the sample before (first-order antiderivative anti-aliasing: Parker,
+  Zavalishin, and Le Bivic, DAFx-16). A curve applied sample by sample folds its new
+  harmonics back, the one kind of dirt nothing asked for. The mean is a low-pass one sample
+  wide, so each harmonic is smaller when it folds, by `sinc(F / rate)` for one at `F`.
+  **The aliasing is reduced, not removed: 6 to 15 dB less folds back in all, by the note.**
+  A sine pushed 24 dB at 44.1 kHz has all that folds back 15 dB under its fundamental
+  through the curve alone and 25 dB through the drive at 3.1 kHz; 11 and 25 dB at 7 kHz; 24
+  and 30 dB at 1245 Hz (`rough.rs` has the table; tested).
+  **The price**: where the curve is straight that mean is the mean of two samples, so a
+  driven layer is half a sample late and loses its top by `cos(π f / rate)`, at any setting:
+  1 dB at 7 kHz, 3 dB at 12 kHz, 12 dB at 20 kHz on a 48 kHz device. **The loss follows the
+  rate**: a 96 kHz device has the same loss an octave up (1 dB at 14 kHz, 3 dB at 24 kHz,
+  so 2 dB at 20 kHz), and a 44.1 kHz one has 17 dB at 20 kHz (tested). Thicker and duller
+  is what a drive is for, but a driven layer is the one layer whose top is not the same at
+  every rate. No layer and no sound is ever hard-clipped.
+
+**What the rough stages are given.** A full-band noise is the one wave whose size follows
+the device's rate: the same power in every hertz (§4.2) is twice the power at 96 kHz, all
+the surplus above 20 kHz. §4.6's low-pass takes that off a layer that is only filtered. A
+hold or a curve is not linear: given the surplus, it makes something heard of it. The same
+crushed white noise was 2.9 dB louder at 96 kHz than at 48 kHz and 5.9 dB at 192 kHz, and a
+driven one up to 3.8 dB quieter at 192 kHz. So on a device that carries more than the band
+(a rate above 40 kHz), **a full-band noise on its way into `crush_rate` or `drive` goes
+through that same low-pass at 20 kHz first, on its own**, and those stages are given the
+same noise at every rate. Tested at 44.1, 48, 88.2, 96, and 192 kHz: a crushed white noise,
+a crushed pink one, and the crack of §9.2's `hit` are as loud within 0.3 dB, and that crack
+against its thock within 0.4 dB. What of such a noise passes those stages unchanged then
+meets the sound's low-pass as well: 6 dB down at 20 kHz instead of 3, and at most 0.2 dB
+down at 16 kHz. `crush_bits` needs no band limit first: its error is the same size whatever
+it rounds.
+
+**What still follows the rate**, after that:
+
+| What | How much | Why |
+|---|---|---|
+| A driven layer's top | the loss above. A wave driven after a low-pass (§9.2's two uses) has nothing there to lose. A driven full-band noise, which fills the top, shows it most: it keeps 1 to 2 dB more between 8 and 16 kHz on a 96 kHz device than on a 48 kHz one, and reads 0.5 to 1.2 dB louder as its layer makes it (tested: held to 1.5 dB) | the two samples of the mean are the device's |
+| What a rough stage folds back | a hold and a rounding make new sound above half the rate. A slower device folds it back; a faster one carries it, and §4.6's low-pass takes it off. A noise crushed at 9 kHz has up to 1 dB less between 8 and 16 kHz, and 3 to 6 dB less between 16 and 20 kHz (some 20 dB under the layer), at 96 or 192 kHz than at 48 kHz. A white noise rounded to 1 bit is 0.8 dB quieter at 192 kHz than at 48 kHz, and within 0.2 dB at 4 bits (both tested) | "deliberately naive": the fold-over is the device's |
+
+**Planned: `drive` at twice the rate.** First-order antiderivative anti-aliasing is usually
+run at twice the rate, and that is the planned cure for both of the drive's debts. **It is
+not built** (decided on #2312): §9.2's two uses of `drive` follow a low-pass at 1200 and
+1400 Hz and lose nothing that is heard, so it waits for the first bright driven layer.
+
+- The stage runs at twice the device's rate, the mean kept.
+- On a 48 kHz device the top's loss falls from 12 dB to 2 dB at 20 kHz and from 3 dB to
+  0.7 dB at 12 kHz, and less folds back (a 5 kHz sine pushed 24 dB: 26 dB under its
+  fundamental now, 42 dB then).
+- The difference between two rates narrows to a quarter: 2.0 dB against 0.5 dB at 20 kHz
+  between a 48 and a 96 kHz device. Narrower, not none.
+- It costs an up-sampling and a down-sampling half-band filter for each driven layer: a
+  fixed state, so the voice still allocates nothing, with a delay of their own and
+  coefficients to keep bit-exact.
+- **It is to be designed together with the band limit above.** The up-sampling filter can
+  be that band limit, and the design then also says what a `crush_rate` is given, and
+  whether a hold's and a rounding's fold-over should be the same at every rate too.
 
 ### 4.6 The sound: sum, DC, loudness
 
 1. The layers are added, each at its `at`, times its `level`.
 2. **The band's top**: on a device that carries more than what is heard (a rate above
-   40 kHz), the sum goes through a low-pass at 20 kHz (eighth-order Butterworth: flat below,
-   48 dB an octave above). Without it the same sound is another sound at another rate: white
-   noise has the same power in every hertz, so a 96 kHz device makes twice as much of it as
-   a 48 kHz one, all the surplus where nobody hears it, and step 4 would then measure it
-   3 dB louder and turn the whole sound down by as much. With it, a rendering's loudness and
-   brightness are the same at every rate that carries the band (tested).
+   40 kHz), the sum goes through a low-pass at 20 kHz (eighth-order Butterworth: 48 dB an
+   octave above). Without it the same sound is another sound at another rate: white noise
+   has the same power in every hertz, so a 96 kHz device makes twice as much of it as a
+   48 kHz one, all the surplus where nobody hears it, and step 4 would then measure it 3 dB
+   louder and turn the whole sound down by as much. With it, a sound whose layers are only
+   filtered is as loud at every rate that carries the band (a full-band noise within 0.1 dB
+   at 44.1, 48, 88.2, 96, and 192 kHz: tested), and has the same spectrum up to the
+   filter's knee. **The knee is where the rates part**: every rate is within 0.1 dB of the
+   others up to 16 kHz, and above that a faster device keeps less, by up to 1.4 dB (at
+   19 kHz: 0.1 dB down at 48 kHz, 1.5 dB at 192 kHz). The corner is held to 0.45 of the
+   rate, as every corner is (§4.3), and the transform bends the axis towards half the rate.
+   On a 44.1 kHz device that corner is 19 845 Hz: 3 dB down there and 6.3 dB at 20 kHz. (A
+   rate just above 40 kHz, which no device opens at, would have its corner at 18 kHz.) The
+   layers that are not only filtered are §4.5's: a full-band noise goes through the same
+   low-pass before a `crush_rate` or a `drive`, and what those stages still owe the rate is
+   listed there.
 3. **A DC blocker**, always: a one-pole high-pass at 30 Hz, its coefficient computed for the
    rate. It lets go of a steady offset with a time constant of 5.3 ms, so a rendering of a
    second has no mean to speak of (tested). A buffer cannot be *exactly* without one, though:
@@ -969,7 +1027,9 @@ golden every sound has one.
   each frequency that is not a harmonic, measured there (Goertzel), is under a threshold and
   far under the naive oscillator's, which the test also builds, to show the measure works.
 - **Rate independence.** Every built-in sound at 44.1, 48, and 96 kHz: the same length to a
-  sample-period, loudness within 0.2 dB, spectral centroid within 2 %.
+  sample-period, loudness within 0.2 dB, spectral centroid within 2 %. A full-band noise
+  through `crush_rate` within 0.3 dB up to 192 kHz; one through `drive` within 1.5 dB, the
+  drive's own debt (§4.5).
 - **Properties** (`proptest`, sounds generated over the whole vocabulary, rates from 8 to
   192 kHz): §4.8's list. And for the loader: every sound it accepts renders; one number
   outside its range is refused with the field named.

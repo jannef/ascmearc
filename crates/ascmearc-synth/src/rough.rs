@@ -5,7 +5,8 @@
 //! - [`Crush`] (`crush_rate`): the layer's value is taken at each tick of a clock and held.
 //!   Deliberately naive: the fold-over of an old sound chip is the sound.
 //! - [`bits`] (`crush_bits`): rounding to a few bits. Zero is a level, so silence stays silence.
-//! - [`Drive`] (`drive`): a soft curve, **made without the aliasing a curve brings**.
+//! - [`Drive`] (`drive`): a soft curve, made so that less of what it adds folds back than a
+//!   curve applied sample by sample folds: 6 to 15 dB less, not none.
 //!
 //! **The drive's curve** is a cubic soft clip: `u − 4u³/27` up to `|u| = 3/2`, and ±1 beyond.
 //! Its slope is one at zero (so `drive` is the gain a quiet signal gets, as with a `tanh`), it
@@ -21,12 +22,46 @@
 //! the curve's antiderivative. Where the two samples are too close for that division, the
 //! curve at their midpoint is the same thing to within 10⁻⁹.
 //!
-//! **Its price.** Where the curve is straight (a quiet signal), that mean is the mean of the
-//! two samples: a driven layer is delayed by half a sample and loses its top, by
-//! `cos(π f / rate)`: 1 dB at 7 kHz, 3 dB at 12 kHz, and 12 dB at 20 kHz on a 48 kHz device,
-//! and half as high up the band on a 96 kHz one. A driven layer is thicker and duller, which
-//! is what a drive is asked for; were the top ever missed, the cure is to run this stage at
-//! twice the rate.
+//! **What that does to the aliasing: it is reduced, not removed.** The mean is a low-pass
+//! one sample wide over the curve as it runs along the line, so a harmonic at `F` is smaller
+//! by `sinc(F / rate)` when it folds: by 4 dB just above half the rate, by 13 dB or more past
+//! the rate, and gone at the rate itself. How much less folds back in all therefore depends on
+//! where the harmonics fall. For a sine pushed 24 dB into the curve at 44.1 kHz, all that
+//! folds back, in dB under the fundamental (`rough_tests.rs`):
+//!
+//! | Sine | The curve alone | The drive | Less by |
+//! |---|---|---|---|
+//! | 311 Hz | 56.0 | 61.6 | 5.6 |
+//! | 1245 Hz | 23.5 | 30.1 | 6.6 |
+//! | 3.1 kHz | 15.1 | 25.4 | 10.3 |
+//! | 7 kHz | 10.6 | 25.1 | 14.5 |
+//! | 9 kHz | 7.0 | 15.8 | 8.8 |
+//!
+//! Six to fifteen decibels: a hard-driven high note still folds audibly.
+//!
+//! **Its price: a driven layer's top, which follows the rate.** Where the curve is straight
+//! (a quiet signal, or any signal at the least `drive`), that mean is the mean of the two
+//! samples: the layer is delayed by half a sample and loses its top by `cos(π f / rate)`. In
+//! dB down (tested):
+//!
+//! | Device | 7 kHz | 12 kHz | 14 kHz | 20 kHz |
+//! |---|---|---|---|---|
+//! | 44.1 kHz | 1.13 | 3.66 | 5.31 | 16.74 |
+//! | 48 kHz | 0.95 | 3.01 | 4.31 | 11.74 |
+//! | 96 kHz | 0.23 | 0.69 | 0.95 | 2.01 |
+//! | 192 kHz | 0.06 | 0.17 | 0.23 | 0.47 |
+//!
+//! The loss is a matter of the rate, not of the frequency: a device twice as fast has the
+//! same loss an octave up (1 dB at 7 kHz on a 48 kHz device and at 14 kHz on a 96 kHz one).
+//! So a driven layer is thicker and duller, which is what a drive is asked for, and it is the
+//! one layer whose top is not the same at every rate. How much that is depends on what the
+//! layer has up there. A wave driven after a low-pass (the design's two uses, §9.2) has
+//! nothing there to lose. A full-band noise shows it most: driven, it keeps 1 to 2 dB more
+//! between 8 and 16 kHz on a 96 kHz device than on a 48 kHz one, and reads 0.5 to 1.2 dB
+//! louder as its layer makes it (`rate_tests.rs`).
+//!
+//! **Planned** (§4.5): this stage at twice the device's rate, the mean kept, designed
+//! together with the band limit a full-band noise is given before it.
 
 use crate::control::Sweep;
 use crate::noise::TURN;
