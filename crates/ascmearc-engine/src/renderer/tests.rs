@@ -45,8 +45,9 @@ fn console() -> Console {
     }
 }
 
-/// A first frame: everything a host needs, the console above as the map.
-fn frame() -> Frame {
+/// A first frame: everything a host needs, the console above as the map (also the frame of
+/// the host's lost-device test, `host/headless.rs`).
+pub(crate) fn frame() -> Frame {
     let bitmap = Bitmap {
         size: [4, 2],
         pixels: [0, 0, 255, 255].repeat(2),
@@ -291,15 +292,15 @@ fn the_ui_is_drawn_over_bloom_untouched() {
     assert!(at(&flash, 2, 0)[1] < 255, "{:?}", at(&flash, 2, 0));
 }
 
-/// A lost device loses the renderer with it: another one, given a whole frame (what the client
-/// sends after `InputEvent::SurfaceLost`), draws the same picture.
+/// A renderer made anew, given a whole frame (what the client sends after
+/// `InputEvent::SurfaceLost`), draws the same picture as the one before it, here on the same
+/// device. Losing the device itself, and a new one drawing again, is the host's test
+/// (`host/headless.rs`).
 #[test]
 fn a_new_renderer_draws_a_whole_frame_as_the_old_one_did() {
     let Some(gpu) = gpu() else { return };
     let whole = frame();
     let before = picture(&gpu, std::slice::from_ref(&whole));
-    // The tests share one device (`test_gpu.rs`), so the new renderer is made on the same one.
-    assert!(!gpu.lost());
     assert_eq!(picture(&gpu, &[whole]), before);
 }
 
