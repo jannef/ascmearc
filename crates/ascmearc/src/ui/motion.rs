@@ -29,6 +29,8 @@ pub const LUNGE_SECONDS: f32 = 0.16;
 const LUNGE_REACH: f32 = 0.22;
 /// The share of a lunge spent going out; the rest eases back.
 const LUNGE_OUT: f32 = 0.35;
+/// When a lunge reaches furthest out, in seconds after it began: the moment its blow lands.
+pub const LUNGE_CONTACT: f32 = LUNGE_SECONDS * LUNGE_OUT;
 
 /// Ease-out cubic over `[0, 1]`: a fast start and a gentle stop.
 pub fn ease_out(x: f32) -> f32 {
