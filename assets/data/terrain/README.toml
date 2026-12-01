@@ -76,19 +76,16 @@
 # roads and locations, amid the neighbors' land; "river" and "lake" put running or still water
 # along that side of the neighboring areas; required with `local`).
 # Presentation-only effects: glow (0-1, the glyph blooms), haze (0-1, heat haze rises
-# above the cell), and [[terrain.particles]] emitters:
-#   on        "ambient" (default; `rate` per second while in view), "step" (a burst of `count` when
-#             a creature is seen stepping in), "toggle" (a burst when a cell is seen turning into
+# above the cell), and [[terrain.particles]] placements of a particle kind (the kinds and every
+# field are in particles/README.toml):
+#   kind      the id of a kind in particles/
+#   on        "ambient" (default; a continuous kind, while in view), "step" (a burst when a
+#             creature is seen stepping in), "toggle" (a burst when a cell is seen turning into
 #             this terrain: a door opening or closing, a wall giving way), "break" (a burst when
 #             a closed door of this terrain is seen breaking: its splinters), or "obstacle" (running
-#             water only: `rate` per second
-#             where the flow runs into anything but running water; turned with the flow, so `y`
-#             points downstream)
-#   glyphs    glyphs to pick from; colors: color stops over the particle's life
-#   life      seconds; velocity [x, y] cells/s (y down) ± spread [x, y]; gravity cells/s² (down)
-#   offset    start [x, y] cells from the cell; area: random spread ± [x, y] cells around it
-#   sway      sideways drift in cells; scale: glyph size
-#   fade      fraction of the life spent fading out (default 0.5); glow: 0-1
+#             water only: a continuous kind where the flow runs into anything but running water;
+#             turned with the flow, so `y` points downstream)
+#   tint, density, when   optional (particles/README.toml)
 #
 # One file per entity, `NNN-<id>.toml`: the number keeps the order the game reads them in
 # (their ids are indices in that order), in steps of 10 so a new one fits between two.

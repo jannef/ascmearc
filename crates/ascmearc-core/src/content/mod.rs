@@ -395,7 +395,12 @@ pub use outcome::{
 };
 pub use overworld::{Landscape, LocalArea, local_area_id, parse_local_area};
 pub use part::{MAX_OBJECT_PARTS, MAX_PARTS, Part, PartDef, PartId, PartRole};
-pub use particles::{ParticleEmitter, ParticleTrigger};
+pub use particles::{
+    ALPHA_POINTS, AlphaPoint, AmountLimits, COLORS as PARTICLE_COLORS, CONTENT_MASKS, ContentMask,
+    GLYPHS as PARTICLE_GLYPHS, GlyphPick, Lean, MaskSet, ParticleAmount, ParticleKind,
+    ParticleKindId, ParticleLayer, ParticleLimits, ParticleTrigger, Particles, Placement,
+    PlacementWhen, Span, Sun, THEN_COUNT,
+};
 pub use patron::PatronRules;
 pub use piety::{
     DeedTable, FaithPiety, FaithTable, KillTable, PietyBand, PietyRules, PietyWords,
@@ -816,6 +821,8 @@ pub struct Content {
     /// In `data/sky.toml` order.
     moons: Vec<MoonDef>,
     climate: Climate,
+    /// Particle kinds, masks, placements, and limits (`data/particles/`): presentation only.
+    particles: Particles,
     actions: ActionCosts,
     skills: SkillBook,
     /// The faiths (`data/faiths/`): none without the files.
@@ -963,6 +970,8 @@ impl Content {
         if let Some(text) = files.get_optional(path) {
             content.moons = sky::parse(path, text)?;
         }
+        // The particle kinds: terrain, creatures, objects, effects, and weathers place them.
+        content.particles = particles::load(files)?;
         content.climate = content.load_or_default(files)?;
         content.actions = content.load_or_default(files)?;
         content.weapon_skills = content.load_or_default(files)?;
@@ -1157,7 +1166,7 @@ impl Content {
         content.shops = content.load_optional(files)?;
         let path = "data/effects.toml";
         if let Some(text) = files.get_optional(path) {
-            content.effects = effect::parse(path, text)?;
+            content.effects = effect::parse(path, text, &content.particles)?;
         }
         // A terrain's flames are a burst effect's.
         for t in content.terrain_defs() {
@@ -1405,6 +1414,10 @@ impl Content {
         content.towns = town::parse(files.table("towns"), &content)?;
 
         content.encounter_tables = encounter::parse(files.table("encounters"), &content)?;
+        // The particle masks name terrains, the placements creature tags.
+        let mut particles = std::mem::take(&mut content.particles);
+        particles.check_world(&content)?;
+        content.particles = particles;
         content.ids = required::resolve(&content)?;
         data_line::add_all(&mut content)?;
         content.validate()?;

@@ -114,12 +114,14 @@ heavy_rain = 5
 #   swing    percent of a clear day's swing of temperature left under it (0 to 100, default 100):
 #            clouds keep the day cooler and the night milder
 #   chill    how much cooler it is, in °C (0 to 15, default 0): rain cools the air
-# Presentation only (particle emitters as in terrain/, `ambient`, `rate` per cell and second;
-# off with the `weather` effect switch):
-#   drops    rain falling on every visible cell under the open sky (never under a roof)
-#   splash   drops splashing on visible open ground
-#   ripples  rings on visible still water
-# `opacity` keeps them faint: rain is felt more than seen.
+# Presentation only, off with the `weather` effect switch: [[rain.particles]] and
+# [[heavy_rain.particles]], placements of a particle kind (particles/README.toml has the
+# fields; the kinds are in particles/weather.toml). Each is `on = "field"`: the kind is emitted
+# on every visible cell that has all the `where` masks, its `rate` a second for each cell:
+#   where = ["sky"]                 drops, on every cell under the open sky (never under a roof)
+#   where = ["sky", "ground"]       drops splashing on open ground
+#   where = ["sky", "still_water"]  rings on still water
+# The kinds' `opacity` keeps them faint: rain is felt more than seen.
 
 [overcast]
 direct = 35
@@ -135,41 +137,20 @@ sight = 2
 swing = 30
 chill = 1
 
-[rain.drops]
-glyphs = "│"
-colors = ["#a4b6c8"]
-rate = 0.3
-life = 0.14
-velocity = [-4.0, 16.0]
-spread = [0.3, 1.5]
-offset = [0.56, -2.24]
-area = [0.5, 0.5]
-scale = 0.6
-fade = 0.4
-opacity = 0.35
+[[rain.particles]]
+kind = "rain_drop"
+on = "field"
+where = ["sky"]
 
-[rain.splash]
-glyphs = "·"
-colors = ["#9aacbe"]
-rate = 0.1
-life = 0.25
-velocity = [0.0, -1.5]
-gravity = 10.0
-offset = [0.0, 0.2]
-area = [0.4, 0.2]
-scale = 0.6
-fade = 0.6
-opacity = 0.45
+[[rain.particles]]
+kind = "rain_splash"
+on = "field"
+where = ["sky", "ground"]
 
-[rain.ripples]
-glyphs = "◦"
-colors = ["#9cb2c6"]
-rate = 0.12
-life = 0.8
-area = [0.3, 0.2]
-scale = 0.6
-fade = 0.8
-opacity = 0.4
+[[rain.particles]]
+kind = "rain_ripple"
+on = "field"
+where = ["sky", "still_water"]
 
 [heavy_rain]
 direct = 14
@@ -179,38 +160,17 @@ sight = 4
 swing = 25
 chill = 2
 
-[heavy_rain.drops]
-glyphs = "│"
-colors = ["#a4b6c8"]
-rate = 0.9
-life = 0.14
-velocity = [-4.5, 18.0]
-spread = [0.4, 1.5]
-offset = [0.63, -2.52]
-area = [0.5, 0.5]
-scale = 0.7
-fade = 0.4
-opacity = 0.4
+[[heavy_rain.particles]]
+kind = "heavy_rain_drop"
+on = "field"
+where = ["sky"]
 
-[heavy_rain.splash]
-glyphs = "·"
-colors = ["#9aacbe"]
-rate = 0.3
-life = 0.25
-velocity = [0.0, -1.8]
-gravity = 10.0
-offset = [0.0, 0.2]
-area = [0.4, 0.2]
-scale = 0.6
-fade = 0.6
-opacity = 0.5
+[[heavy_rain.particles]]
+kind = "heavy_rain_splash"
+on = "field"
+where = ["sky", "ground"]
 
-[heavy_rain.ripples]
-glyphs = "◦"
-colors = ["#9cb2c6"]
-rate = 0.35
-life = 0.8
-area = [0.3, 0.2]
-scale = 0.6
-fade = 0.8
-opacity = 0.45
+[[heavy_rain.particles]]
+kind = "heavy_rain_ripple"
+on = "field"
+where = ["sky", "still_water"]

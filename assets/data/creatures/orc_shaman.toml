@@ -38,13 +38,5 @@ chance = 40
 one_of = ["copper_coin*10", "copper_coin*20"]
 
 [[creature.particles]]
+kind = "orc_shaman_sparkle"
 on = "attack"
-glyphs = "·*+"
-colors = ["#ffc8b0", "#e06040", "#802020"]
-count = 5
-life = 0.4
-spread = [0.9, 0.9]
-area = [0.15, 0.15]
-scale = 0.5
-fade = 0.6
-glow = 0.5

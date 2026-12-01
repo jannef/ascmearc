@@ -56,7 +56,7 @@ impl Content {
                 return Err(err(format!("creature `{}`: speed 0", spec.id)));
             }
             let light = self.resolve_light(path, spec.light.as_deref())?;
-            check_effects(
+            spec.particles = check_effects(
                 path,
                 "creature",
                 &spec.id,
@@ -64,6 +64,7 @@ impl Content {
                 spec.glow,
                 0.0,
                 &spec.particles,
+                &self.particles,
             )?;
             if spec.anim.as_ref().is_some_and(GlyphAnim::is_flow) {
                 return Err(err(format!(

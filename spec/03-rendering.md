@@ -33,6 +33,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 ## Effects
 
 - Effects are subtle: sparse, short-lived particles, gentle glow, barely visible distortion, short fades. Spell effects are the one place where effects may be loud, and they are short, never garish.
+- Particles are data: a fixed vocabulary of numbers and small curves, no scripting. A kind says how one sort of particle is born, moves, and looks; the thing that emits (a terrain, a creature, an object, a spell effect, a weather) places a kind by name. A mod writes its own. A value outside its range, or content past the limits file, fails the load instead of being cut short in silence (`docs/dev/rendering.md` "Particles").
 - Every effect has its own switch. Reduced effects turns them all off. Blood is a content preference, not an effect, so reduced effects leaves it alone. The spell glow is information, so reduced effects only stills it.
 - No information depends on an effect. With animation off, heard sounds keep a still marker, and the spell glow stays without its glints rather than vanish.
 - Weather is drawn: rain falls only on visible cells under the open sky and is lit like other particles. The darker look of a rainy day comes from the gameplay light, not from an effect.

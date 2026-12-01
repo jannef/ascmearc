@@ -42,13 +42,5 @@ chance = 30
 one_of = ["copper_coin*5", "copper_coin*12"]
 
 [[creature.particles]]
+kind = "kobold_shaman_sparkle"
 on = "attack"
-glyphs = "·*+"
-colors = ["#e0c8ff", "#a080f0", "#5040a0"]
-count = 5
-life = 0.4
-spread = [0.9, 0.9]
-area = [0.15, 0.15]
-scale = 0.5
-fade = 0.6
-glow = 0.5

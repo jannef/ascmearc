@@ -49,13 +49,5 @@ most = 6
 verb = "calls forth"
 
 [[creature.particles]]
+kind = "goblin_wizard_sparkle"
 on = "attack"
-glyphs = "·*+"
-colors = ["#f0c8ff", "#c070e0", "#603080"]
-count = 5
-life = 0.4
-spread = [0.9, 0.9]
-area = [0.15, 0.15]
-scale = 0.5
-fade = 0.6
-glow = 0.5

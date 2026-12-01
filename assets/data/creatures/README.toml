@@ -13,7 +13,8 @@
 # by the size's carry, before it is burdened; the player's comes from their
 # race when the run has a character), light (a preset in
 # lights.toml the creature carries), anim, and the presentation-only effects glow and
-# [[creature.particles]] (see terrain/; they move with the creature; `on = "attack"` bursts
+# [[creature.particles]] (placements of a particle kind, see terrain/ and particles/; they move
+# with the creature; `on = "attack"` bursts
 # at the target of each attack the player sees, e.g. a spell's sparkle).
 # Hearing (gameplay): footsteps (how loud its steps are on terrain with a
 # step_noise of 100; a sound loses 10 a cell, 14 diagonally, and a closed door muffles 30; at most

@@ -192,6 +192,16 @@ materials, and affixes by name), the shop stock a generated shop draws from
 before the draw, and "shoots arrows" names `Content::ammunition(kind)`, the first ammunition of
 the kind by id. A new list over one of these tables gets a sort key too.
 
+**Particles** (`data/particles/`, #2268) are a table of family files that is no table of
+entities: a file may hold kinds (`[[particle]]`), masks (`[[mask]]`), placements of their own
+(`[[placement]]`), and the limits (`[limits]`, set in exactly one file, `limits.toml`; a second is
+an error naming both). `content/particles/load.rs` reads it before the climate, since terrain,
+creatures, objects, spell effects, and weathers place its kinds; `Particles::check_world` checks
+the masks' terrains and the placements' creature tags once those are loaded. Presentation only:
+no rule reads it and it is not in the content fingerprint. A fixture that places a kind takes the
+shipped table (`files.insert_builtin_table("particles")`), which has the limits and the kind the
+engine names. What is checked: docs/dev/rendering.md "Particles".
+
 ## The loader's whole-set checks
 
 `Content::load` checks the set of files it was given, whichever it is (the built-in copy,
@@ -206,7 +216,7 @@ embedded copy:
   without counting.
 - **The ids the engine names** (#1546) are listed once in `content/required.rs` (the creature
   `player`; the statuses `staggered`, `bleeding`, `poisoned`, `webbed`; the effect
-  `frost_burst`; the terrain `stairs_down`, `rubble`, `makeshift_anvil`; the object `bones`;
+  `frost_burst`; the particle kind `missile_puff`, required while there are particle kinds; the terrain `stairs_down`, `rubble`, `makeshift_anvil`; the object `bones`;
   the slot `neck`) and resolved at load into `Content::ids()`. Each is required while its table
   or the feature using it is loaded (`staggered` while a room effect collapses, the other
   statuses while there is a prayer, the creature while there are creatures, the effect while

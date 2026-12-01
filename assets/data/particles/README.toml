@@ -1,0 +1,106 @@
+# Particles (docs/design/particles.md, docs/dev/rendering.md "Particles"). Presentation only: no
+# rule of the game reads this folder. One file a family; a mod replaces a file whole.
+#
+# A file holds any of:
+#   [[particle]]    a kind: how one sort of particle is born, moves, and looks
+#   [[mask]]        a mask of the content's: { id, terrain = [terrain ids] }, the cells in sight
+#                   that have one of those terrains; at most 8
+#   [[placement]]   a placement with no host of its own (`field`, `creatures`, `cast`)
+#   [limits]        the limits, in exactly one file (limits.toml)
+#
+# Units: cells (x in cell widths, y in cell heights, y down) and seconds. A position is the
+# top-left corner of the particle's glyph cell: [0, 0] is exactly over its source's cell.
+#
+# One shape, one meaning. `[x, y]` on a place or a motion (offset, area, velocity,
+# velocity_jitter, wander): never one number. `[min, max]` on life, ring, radial: a random
+# range, each particle drawing its own value; one number there means exactly that number.
+# Every number has a range (in parentheses); one outside it fails the load, nothing is clamped.
+#
+# [[particle]], every field but id, glyphs, colors, life, and one of rate and count optional:
+#   id
+#   rate             continuous: particles a second, on a field a second for each cell (0 or more)
+#   jitter           how much of its time slot a birth may wander: 1 anywhere in it, 0 a steady
+#                    beat (0 to 1; default 1)
+#   count            a burst: particles at once (1 to the limits' `emitter`; 1 to 4 when another
+#                    kind's `then` names it). A kind has a `rate` or a `count`, never both.
+#   stagger          a burst only: seconds its births are spread over (0 to 2)
+#   life             seconds a particle lives: a number, or [min, max] (0.02 to 30)
+#   offset           [x, y] from the source's cell (±8)
+#   area             [x, y]: a random offset in a box, ± per axis (0 to 8)
+#   ring             instead of area: born at this distance from offset, any direction, in cell
+#                    heights; a number or [min, max] (0 to 8)
+#   follow           false: a particle stays where it was born when its source moves (default
+#                    true: it moves with it)
+#   velocity         [x, y] cells a second at birth (±64)
+#   velocity_jitter  [x, y] random variation of it, ± per axis (0 to 64)
+#   radial           speed away from offset along the line to where it was born, negative toward
+#                    it; a number or [min, max] (±64). Needs a ring or a non-zero area.
+#   gravity          cells a second², down; negative rises (±64)
+#   drag             how fast it loses speed, per second (0 to 32)
+#   wander           [x, y]: a slow drift to and fro, in cells (0 to 4)
+#   wander_rate      its cycles a second (0 to 8; default 0.35)
+#   orbit            turns a second round offset (±4). Needs a ring or a non-zero area.
+#   glyphs           1 to 8 glyphs
+#   pick             "random" (default: one glyph a particle) or "life" (the glyphs in turn over
+#                    its life)
+#   colors           1 to 4 "#rrggbb" stops over the life
+#   shade            each particle up to this share brighter or darker, fixed for its life
+#                    (0 to 0.5)
+#   fade_in          the first share of the life spent appearing (0 to 1; default 0.1)
+#   fade_out         the last share spent fading out (0 to 1; default 0.5); fade_in + fade_out
+#                    is at most 1
+#   opacity          the most opaque it gets (0 to 1; default 1)
+#   alpha            instead of those three, the curve written out: 2 to 4 points { t, a },
+#                    opacity `a` at moment `t` of the life, `t` rising, both 0 to 1
+#   scale            glyph size against a cell (0.1 to 4; default 1): a number, or
+#                    { from, to } over the life. Never a pair.
+#   lean             "none" (default), "shear" (sheared along the kind's velocity: rain), "turn"
+#                    (turned the way that particle is moving)
+#   glow             how much it glows, 0 to 1; a glowing particle is not shaded
+#   lit              false: the world's light does not shade it (default true)
+#   over             mask names: drawn only while its middle is over a cell with all of them
+#                    (default ["seen"])
+#   clip             true: also cut off pixel by pixel at such a cell's edge
+#   layer            "under" or "over" the creatures (default: by the placement's trigger)
+#   then             a kind's id: where and when each particle dies, that kind's `count` (1 to
+#                    4) are born. It may have a `then` of its own, at most the limits'
+#                    `chain_depth` steps below a kind that is placed; a cycle fails the load.
+#
+# A placement names a kind. It is written on the thing that emits ([[terrain.particles]],
+# [[creature.particles]], [[object.particles]], [[effect.particles]] in data/effects.toml,
+# [[rain.particles]] in data/weather.toml) or as a [[placement]] here:
+#   kind      a kind's id
+#   on        when (default "ambient"). Continuous, so of a kind with a `rate`:
+#               ambient    terrain, object, creature: at each such cell, object on top of its
+#                          pile, or creature in sight
+#               obstacle   running water: where the flow meets a known cell that is not running
+#                          water, turned downstream
+#               flight     object, spell effect with a projectile: from it while it flies
+#               field      a weather, or a [[placement]]: on every cell of the view that has all
+#                          the `where` masks
+#               creatures  a [[placement]]: on every creature in sight with the `tag`
+#             A burst, so of a kind with a `count`:
+#               step       terrain: when a creature is seen stepping in
+#               toggle     terrain: when the cell is seen becoming this terrain
+#               break      a closed door: when it is seen breaking
+#               attack     creature: at its target when it is seen attacking
+#               impact     spell effect: from each cell as the effect reaches it
+#               linger     spell effect: from each cell as the effect starts to fade
+#               cast       a [[placement]]: at a caster seen casting
+#   where     a field only: mask names, the cells it spawns on
+#   when      conditions, all of which must hold: sun = "up" or "down"; weather = [weather ids];
+#             temperature = { min, max } in °C (either may be left out); level = ["dungeon",
+#             "outdoor", "overworld"]; within = cells from the player; light = { min, max }
+#             (1 is fully lit)
+#   tint      "#rrggbb": multiplies the kind's colours
+#   density   the share of the kind's particles shown (above 0, at most 1; default 1)
+#   tag       creatures only: the creature tag
+#
+# Masks: seen, sky (under the open sky), ground (open ground: walkable, see-through, not
+# water), still_water, roofed, and the ids of [[mask]].
+#
+# A kind placed on a field must keep within the limits' `field_slots` (rate × life + 1) and
+# within `margin` cells of its cell at every moment of its longest life.
+#
+# Not everything is drawn yet (#2268 moves the drawing to the engine step by step): until then
+# the game draws what the inline emitters could say, and loads and checks the rest.
