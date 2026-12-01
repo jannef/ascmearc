@@ -74,6 +74,11 @@ impl Light {
         self.zip(other, u16::saturating_add)
     }
 
+    /// Channel-wise saturating difference.
+    pub fn saturating_sub(self, other: Light) -> Light {
+        self.zip(other, u16::saturating_sub)
+    }
+
     /// Channel-wise maximum.
     pub fn max(self, other: Light) -> Light {
         self.zip(other, u16::max)

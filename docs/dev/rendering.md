@@ -473,9 +473,12 @@ keys), and `SpellLights::flash` gives each flash preset's share,
 quadratic ease-out, 0 = no fade). `VisualLight` draws a flash source's contributions times its
 share, measures them so for darkvision (a faded flash looks as the cell did before it), and adds
 them with the spell light, out of the darkening. It never changes which cells are lit: a cell
-the snapshot shows stays at its floor at worst, a dark one stays dark. Its bounce light is part
-of the snapshot's steady base light, which the client cannot tell apart, so a faded flash leaves
-that dim glow until the player acts. `motion` off: no fade, the rules' light steady. Tune with `--content-dir` and captures across freeze times (e.g.
+the snapshot shows stays at its floor at worst, a dark one stays dark. Its bounce light, part
+of the snapshot's base light (the rules see by all of it), fades with it: on a turn a flash
+lights a cell in line of sight, `perception/lighting.rs` also finds the bounce without the flashes, and
+`PerceptionView::flash_bounce` carries the difference per visible cell; `VisualLight` takes
+`1 − share` of it out of the base light, by the share of the slowest-fading flash preset (in full
+while none fades), so no glow lingers until the player acts. `motion` off: no fade, the rules' light steady. Tune with `--content-dir` and captures across freeze times (e.g.
   `effect:fireball@30,14` and `effect:lightning_bolt@21,17>58,17` in the arena, 0.03 to 0.6 s; a ray, `effect:frost_ray@21,17>35,11`; a trailing bolt, `effect:magic_missile@21,17>32,15`, 0.08 to 0.4 s).
 
 `ui/` decides what is drawn from the perception snapshot: `ui/mod.rs` (UI console, map grid in

@@ -31,6 +31,9 @@
 //!   check the language files against English, write their `of` hashes, or the Finnish
 //!   translator's tools: every form of every lexicon word, Kotus classes for unclassed words
 //!   (`lang.rs`).
+//! - `sfx [ID...] [--from PATH] [--out DIR] [--rate HZ] [--sheet] [--board] [--check]`: render
+//!   sounds with the synthesiser into `target/sfx`: WAVs, sheets, one page that plays them
+//!   all; or check that every sound renders (`sfx/mod.rs`).
 //! - `wiki [--build | --check-links]`: write the player wiki's generated tables (`--build`: run
 //!   mdBook; `--check-links`: also check every link and anchor in the built book).
 //! - `bench-frames`: release-mode frame-time measurement of offscreen captures (the hub, with
@@ -57,6 +60,7 @@ mod icon;
 mod lang;
 mod licenses;
 mod pr_assets;
+mod sfx;
 mod vast;
 mod wasm_check;
 mod wiki;
@@ -84,12 +88,13 @@ fn main() -> ExitCode {
         Some("icon") => icon::run(&args[1..]),
         Some("mac-app") => icon::mac_app(&args[1..]),
         Some("lang") => lang::parse_mode(&args[1..]).and_then(lang::run),
+        Some("sfx") => sfx::run(&args[1..]),
         Some("wiki") => wiki::parse_mode(&args[1..]).and_then(wiki::run),
         Some("bench-turns") => bench_turns(&args[1..]),
         Some("bench-frames") => bench::frames(args.get(1).map_or("2560x1440", String::as_str)),
         _ => {
             eprintln!(
-                "usage: cargo xtask <docs-check | smoke | clip [FLAGS] | pr-assets <push BRANCH|PR FILE... | prune> | web | web-smoke [--lang CODE] [CHROME] | engine-web | engine-web-smoke [CHROME] | fuzz abc [--minutes N] | gen-vast [--check] | licenses [--check] | golden [--update | --local] | hygiene | icon [--out DIR] | mac-app [--version V] [--out DIR] | lang [--check] [--strict CODE] [--stamp CODE [--restamp]] [--forms fi [WORD...]] [--suggest fi <KOTUS_XML> [WORD...]] | wiki [--build | --check-links] | bench-turns [ROW...] | bench-frames [WxH]>"
+                "usage: cargo xtask <docs-check | smoke | clip [FLAGS] | pr-assets <push BRANCH|PR FILE... | prune> | web | web-smoke [--lang CODE] [CHROME] | engine-web | engine-web-smoke [CHROME] | fuzz abc [--minutes N] | gen-vast [--check] | licenses [--check] | golden [--update | --local] | hygiene | icon [--out DIR] | mac-app [--version V] [--out DIR] | lang [--check] [--strict CODE] [--stamp CODE [--restamp]] [--forms fi [WORD...]] [--suggest fi <KOTUS_XML> [WORD...]] | sfx [ID...] [--from PATH] [--out DIR] [--rate HZ] [--sheet] [--board] [--check] | wiki [--build | --check-links] | bench-turns [ROW...] | bench-frames [WxH]>"
             );
             return ExitCode::from(2);
         }
