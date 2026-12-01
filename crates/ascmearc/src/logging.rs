@@ -16,7 +16,8 @@ pub fn create_log_file() -> Option<std::fs::File> {
     desktop::create_log_file()
 }
 
-/// Creates the log file and installs the panic hook. Call once, first thing in `main`.
+/// Names the run's log file and installs the panic hook. Call once, before the host's log is
+/// installed (`startup::locate`).
 pub fn init() {
     #[cfg(not(target_arch = "wasm32"))]
     desktop::init(crate::paths::locations().logs.dir.clone());
