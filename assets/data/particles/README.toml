@@ -59,7 +59,7 @@
 #   glow             how much it glows, 0 to 1; a glowing particle is not shaded
 #   lit              false: the world's light does not shade it (default true)
 #   over             mask names: drawn only while its middle is over a cell with all of them
-#                    (default ["seen"])
+#                    (default ["seen"]; never empty)
 #   clip             true: also cut off pixel by pixel at such a cell's edge
 #   layer            "under" or "over" the creatures (default: by the placement's trigger)
 #   then             a kind's id: where and when each particle dies, that kind's `count` (1 to
@@ -87,7 +87,7 @@
 #               impact     spell effect: from each cell as the effect reaches it
 #               linger     spell effect: from each cell as the effect starts to fade
 #               cast       a [[placement]]: at a caster seen casting
-#   where     a field only: mask names, the cells it spawns on
+#   where     a field only, and required there: mask names (at least one), the cells it spawns on
 #   when      conditions, all of which must hold: sun = "up" or "down"; weather = [weather ids];
 #             temperature = { min, max } in °C (either may be left out); level = ["dungeon",
 #             "outdoor", "overworld"]; within = cells from the player; light = { min, max }
@@ -102,5 +102,5 @@
 # A kind placed on a field must keep within the limits' `field_slots` (rate × life + 1) and
 # within `margin` cells of its cell at every moment of its longest life.
 #
-# Not everything is drawn yet (#2268 moves the drawing to the engine step by step): until then
-# the game draws what the inline emitters could say, and loads and checks the rest.
+# The engine draws every field of a kind. Of a placement, three things are loaded and checked
+# but not drawn yet (#2268): its `when`, the triggers `creatures` and `cast`, and a [[placement]].

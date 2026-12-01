@@ -18,26 +18,30 @@ use super::motion::{self, Motion};
 use super::sounds::{self, SoundMarkers};
 use super::spells::{self, Spells};
 use super::{
-    DevOverlays, MapKey, altar_halo, flames, glyphs, morph_demo, rain, sensed, spell_glow, target,
+    DevOverlays, MapKey, altar_halo, flames, glyphs, morph_demo, particle_mask, rain, sensed,
+    spell_glow, target,
 };
 use crate::client::watch::{Seen, Tracked};
 use crate::frontend;
-use crate::game::Game;
+use crate::game::{Game, GameContent};
 use crate::input::InputMode;
 use crate::render::Rect;
 use crate::render::anim::AnimTable;
-use crate::render::atlas::{Font, GlyphAtlas};
+use crate::render::atlas::{self, Font, GlyphAtlas};
 use crate::render::console::Console;
 use crate::render::free_glyph::{self, FreeGlyphs};
 use crate::render::glow::{self, Glows};
 use crate::render::glyph_glow::GlyphGlow;
 use crate::render::grid::MapGrid;
 use crate::render::lighting::{self, SpellLights, Transients, VisualLight};
-use crate::render::particles::Particle;
+use crate::render::particle_budget::Budget;
+use crate::render::particles::{self, Placer};
 use crate::render::post::{self, ScreenTints};
 use crate::render::shadows::{self, Shadows};
 use crate::render::{ConsoleLayout, Effects, Rendering, VisualTime};
-use crate::settings::Settings;
+use crate::settings::{Palette, Role, Settings};
+use ascmearc_core::Pos;
+use ascmearc_core::content::ParticleAmount;
 
 /// What the map's presentation reads of the rest of the client's rendering: the UI console
 /// (for its size), and what the rendering keeps (`render::Rendering`): where the console sits,
@@ -90,11 +94,14 @@ pub(crate) struct MapPresentation {
     /// The free glyphs and the glows of this frame, pushed anew each frame.
     pub free: FreeGlyphs,
     pub glows: Glows,
+    /// The particle layer: this frame's emitters, placed anew each frame, and the cell mask.
+    particles: particles::Layer,
     /// The glowing glyphs' atlas, the client's half.
     glyph_glow: GlyphGlow,
     /// What the layers' packing last sent.
     free_sent: free_glyph::Sent,
     glow_sent: glow::Sent,
+    particles_sent: particles::Sent,
     /// `--morph`: the two glyphs of the dev demo of a morph (`morph_demo.rs`).
     pub morph_demo: Option<[char; 2]>,
     memory: Memory,
@@ -126,14 +133,17 @@ struct Memory {
     halos: altar_halo::Halos,
     altar_halo: Seen,
     sources: effects::Sources,
-    effects_scratch: Vec<Particle>,
     effects: Seen,
-    wet: rain::Wet,
-    rain_scratch: (Vec<Particle>, Vec<f32>),
-    rain: Seen,
-    missiles_scratch: Vec<Particle>,
     burning: flames::Burning,
-    spells_scratch: Vec<Particle>,
+    /// The cells running spell effects and burning missiles were seen over, this frame.
+    marks: Vec<Pos>,
+    mask: particle_mask::Mask,
+    mask_run: Seen,
+    /// What the kinds table was last made from: the content, the run (its content is the
+    /// run's own), the palette, and the atlas.
+    kinds: [Seen; 2],
+    kinds_palette: Option<Palette>,
+    kinds_atlas: Option<u32>,
 }
 
 impl MapPresentation {
@@ -141,6 +151,8 @@ impl MapPresentation {
     pub(crate) fn begin(&mut self) {
         self.free.clear();
         self.glows.clear();
+        self.particles.emitters.clear();
+        self.memory.marks.clear();
     }
 
     /// Ends the run on screen: nothing of it stays (the map, motion, the creatures last seen).
@@ -256,6 +268,20 @@ impl MapPresentation {
             &mut m.altar_halo,
         );
         let free = &mut self.free;
+        // The particles' emitters, each step placing its own (the engine draws the particles).
+        let kinds = game.world.content().particles();
+        let placer = Placer {
+            kinds,
+            palette: settings.palette,
+        };
+        particle_mask::look(
+            game,
+            grid,
+            kinds.limits().margin,
+            &mut m.mask,
+            &mut m.mask_run,
+        );
+        let emitters = &mut self.particles.emitters;
         effects::emit(
             game,
             grid,
@@ -264,25 +290,12 @@ impl MapPresentation {
             effects,
             &self.bursts,
             &self.missiles,
-            settings,
-            light,
-            free,
+            placer,
+            emitters,
             &mut m.sources,
-            &mut m.effects_scratch,
             &mut m.effects,
         );
-        rain::emit(
-            game,
-            grid,
-            visual,
-            effects,
-            settings,
-            light,
-            free,
-            &mut m.wet,
-            &mut m.rain_scratch,
-            &mut m.rain,
-        );
+        rain::emit(game, effects, placer, m.mask.sight(), emitters);
         sounds::emit(game, grid, visual, effects, settings, &self.sounds, free);
         sensed::emit(game, grid, settings, free);
         // The dead fading, under the living.
@@ -306,7 +319,9 @@ impl MapPresentation {
             light,
             &self.missiles,
             free,
-            &mut m.missiles_scratch,
+            placer,
+            emitters,
+            &mut m.marks,
         );
         target::emit_path(game, mode, grid, settings, free);
         // The particles of the layer `over` go between what is pushed above and below here.
@@ -320,12 +335,17 @@ impl MapPresentation {
             visual,
             effects,
             settings,
-            light,
             &self.spells,
             free,
-            &mut m.spells_scratch,
+            placer,
+            emitters,
+            &mut m.marks,
         );
         morph_demo::emit(self.morph_demo, game, grid, visual, free);
+        // Where the particles may show: what the player sees, and the cells marked above.
+        let (marks, mask) = (&mut m.marks, &mut m.mask);
+        let layer = &mut self.particles;
+        particle_mask::update(marks, mask, layer);
     }
 
     /// How much the spell effects darken everything else on the map, 0 for not at all
@@ -352,6 +372,60 @@ impl MapPresentation {
     /// The free-glyph layer for the frame (`Frame::glyphs`).
     pub(crate) fn pack_glyphs(&mut self, resend: bool, shared: Shared) -> frontend::FreeGlyphs {
         free_glyph::compose(resend, &self.free, shared.atlas, &mut self.free_sent)
+    }
+
+    /// The particle layer for the frame (`Frame::particles`): the parameters, and what changed
+    /// of the kinds table, the emitter list, and the cell mask. The kinds are those of the
+    /// run's content (with no run, the client's `content`), made again when the content, the
+    /// palette, or the atlas changed. `dim` is how much the spell effects darken the map.
+    pub(crate) fn pack_particles(
+        &mut self,
+        resend: bool,
+        shared: Shared,
+        settings: &Tracked<Settings>,
+        content: &Tracked<GameContent>,
+        run: Option<&Tracked<Game>>,
+        dim: f32,
+    ) -> frontend::Particles {
+        let (atlas, m) = (shared.atlas, &mut self.memory);
+        let content_changed = m.kinds[0].changed(content.revision());
+        let run_changed = run.is_some_and(|run| m.kinds[1].changed(run.made()));
+        let palette = Some(settings.palette);
+        let palette_changed = std::mem::replace(&mut m.kinds_palette, palette) != palette;
+        let built = Some(atlas.revision());
+        let atlas_changed = std::mem::replace(&mut m.kinds_atlas, built) != built;
+        let stale = resend || content_changed || run_changed || palette_changed || atlas_changed;
+        let of = run.map_or(&*content.0, |run| run.world.content());
+        let kinds = of.particles();
+        let palette = settings.palette;
+        let rows = stale.then(|| {
+            let paint = |c| palette.apply(c, Role::Fg);
+            particles::kind_rows(kinds, paint, |c| atlas.glyph(c))
+        });
+        let grid = &self.grid;
+        let cells = grid.console.cols() * grid.console.rows();
+        // The particle amount is Max until the settings have its row (the design's §4.4).
+        let budget = Budget::of(kinds.limits(), ParticleAmount::Max, cells);
+        let params = frontend::particles::ParticleParams {
+            clip_min: grid.clip.min.to_array(),
+            clip_max: grid.clip.max.to_array(),
+            origin: grid.origin.to_array(),
+            cell_size: grid.cell.to_array(),
+            level_origin: grid.level_origin.to_array(),
+            mask_origin: self.particles.mask_origin.to_array(),
+            atlas_columns: atlas.columns,
+            supersample: atlas::SUPERSAMPLE,
+            glow_gain: if shared.effects.glow {
+                post::GLOW_GAIN
+            } else {
+                0.0
+            },
+            dim,
+            chain_depth: budget.chain_depth,
+        };
+        let fit = particles::Fit { kinds, budget };
+        let sent = &mut self.particles_sent;
+        particles::compose(resend, &self.particles, params, rows, Some(fit), sent)
     }
 
     /// The frame's tint over the map viewport at `time` (`Frame::post`).

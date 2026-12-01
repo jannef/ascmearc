@@ -39,7 +39,7 @@ use ascmearc_core::{Event, Pos};
 use glam::Vec2;
 
 /// How long a dead creature's glyph takes to become its corpse, in seconds of visual time.
-pub const MORPH_SECONDS: f32 = 0.4;
+pub const MORPH_SECONDS: f32 = 0.2;
 /// The curve's bend (a quadratic Bézier from the cell back to it), in cells: sideways away
 /// from the blow, and down. The glyph is furthest out halfway, at half of this.
 const SLUMP: Vec2 = Vec2::new(0.3, 0.36);

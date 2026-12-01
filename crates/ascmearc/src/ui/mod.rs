@@ -67,6 +67,7 @@ mod name_screen;
 mod new_run_screen;
 mod object_screen;
 mod paged_list;
+mod particle_mask;
 pub(crate) mod parting;
 pub(crate) mod presentation;
 mod profession_screen;

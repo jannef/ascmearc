@@ -147,7 +147,7 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   it.
 - **Frame-time benchmark**, `cargo xtask bench-frames [WxH]`: release, offscreen; the hub, again
   with the Flicker switch off (`steady`), the vast level, and fifty glowing actors with the spell glow
-  on and off (`glow`, `g-off`), `xtask/src/bench_glow.rs`; method and results in `docs/perf.md`.
+  on and off (`glow`, `g-off`), `xtask/src/bench_glow.rs`, and the forest in heavy rain (`rain`: the particle layer at its densest, #2268); method and results in `docs/perf.md`.
   It sets `ASCMEARC_DRAW_EVERY_FRAME=1` (dev only): a capture's run then draws every frame,
   where it otherwise draws only the one it saves.
 - **Turn-time benchmark**, `cargo xtask bench-turns [ROW...]`: re-runs itself in release (rows

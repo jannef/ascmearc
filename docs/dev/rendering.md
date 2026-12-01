@@ -136,7 +136,7 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
    creatures (after the sensed marks). Where the map will draw the top of a pile on that cell
    (not a trap, a chest, stairs, or an air cell), the glyph morphs into that top object's glyph
    (the corpse, or a drop, or what lay there before; `FreeGlyphs::push_morph`, docs/dev/client.md
-   "Morphing") over `MORPH_SECONDS` (400 ms, smoothstep-eased), along a quadratic Bézier from
+   "Morphing") over `MORPH_SECONDS` (200 ms, smoothstep-eased), along a quadratic Bézier from
    the cell back to it through `SLUMP` (0.3 cells sideways away from the killing blow's
    attacker, 0.36 down: halfway it is half of that out), leaning by up to `TILT` (0.3 rad) the
    same way; its colour blends from the creature's to the object's (both palette-mapped, in
@@ -351,24 +351,48 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
   with a kind must have it). Nothing is clamped at draw time: a value out of its range is a load
   error naming the file. The kind `missile_puff` is one the game places itself
   (`content/required.rs`).
-  **The engine's pipeline is built and draws nothing yet**: the seam's kinds, emitters, and cell
-  mask (`Frame::particles`), the reference (`frontend/particles.rs::evaluate`), and the shader
-  that computes the same on the GPU are in `docs/dev/client.md` ("The frame", "The engine's
-  renderer"); the client sends no emitter, and the free glyphs are split where the layer `over`
-  will go (`FreeGlyphs::split`, before the standing flames and the spell effects' glyphs).
-  **What draws them is still the CPU** (`render/particles.rs`), until the kinds move to that
-  pipeline step by step (the design's §10): stateless, a pure function of visual time and a seed via
-  a visual-only SplitMix RNG (continuous kinds: one particle per `1/rate` slot; bursts: `count`
-  particles per event). It draws what the inline emitters these kinds replaced could say (the
-  module's header lists the fields) and a placement's `tint`; the rest of the vocabulary
-  (`jitter`, `stagger`, `ring`, `radial`, `drag`, `orbit`, `shade`, `pick`, `scale` over the
-  life, `lean = "turn"`, `follow`, `lit`, `over`, `clip`, `layer`, `then`, `density`, `when`,
-  content masks, and the triggers `creatures` and `cast`) loads and is checked but draws nothing
-  yet. `ui/effects.rs` emits them from perception (visible cells, seen creatures,
-  `Outcome.events`) onto the free-glyph layer, below creatures; non-glowing ones are lit like
-  free glyphs (`VisualLight::sample` + `lighting::shade`). `obstacle` placements (foam) run like
-  ambient ones on visible running water whose flow runs into a known cell that is not running
-  water, turned so their `y` points downstream (`particles::Source::down`).
+  **The engine draws them** (`docs/dev/client.md` "The frame", "The engine's renderer"): every
+  particle is computed on the GPU from a kind's row, an emitter's row, and the frame's visual
+  time, a pure function with a 32-bit hash for its randomness (continuous kinds: one particle
+  per `1/rate` slot; bursts: `count` particles per event), so the same picture at any frame rate
+  and with time frozen. The client evaluates none; it sends rows, and only when they change:
+  - **The kinds table** (`render/particles.rs::kind_rows`): every kind as a `KindRow`, its
+    colours through the palette and its glyphs as atlas slots; sent when the content, the
+    palette, or the atlas changed (`MapPresentation::pack_particles`).
+  - **The emitters** (`render/particles.rs`: `Placer` makes a placement's `EmitterRow`, `Row`
+    says the rest, `Emitters` is the frame's list). Each step of the presentation places its
+    own from perception: `ui/effects.rs::emit` the `ambient` ones on visible cells, objects in
+    sight on top of their piles, and seen creatures (a sliding creature's row carries its one
+    move, `Motion::slide`, and the engine eases the particles along it; a lunge is not carried),
+    the `obstacle` ones (foam) on visible running water whose flow runs into a known cell that
+    is not running water, turned downstream (`Row::turned`), and a burst for each perceived
+    event (`Bursts`: `step`, `toggle`, `break`, `attack`; kept until its kind's whole `then`
+    chain has lived out, `particles::lasts`); `ui/missiles.rs` a burning missile's `flight`
+    trail (`Row::trail`, eased as the missile is) and the puff where a missile ends;
+    `ui/spells.rs::emitters` a projectile's trail and an `impact` or `linger` burst for each
+    cell, at the moment the effect reaches it, undimmed by the spell's own darkening;
+    `ui/rain.rs` the weather's fields. A continuous emitter starts warm (its span begins at
+    negative infinity: the sconce round the corner is already burning). A placement's `tint`
+    goes through the palette by itself and multiplies the kind's colours in the engine.
+    `compose` sends the list when it differs from the last one placed, sorted by layer, then
+    kind: on an idle frame only the shader's parameters cross.
+  - **The cell mask** (`ui/particle_mask.rs`): 16 bits a cell over the map grid and the limits
+    file's `margin` round it, from a closure that says what is known of a cell (so a scene that
+    is no run can feed it): `seen`, `sky` (the rain rule), `ground`, `still_water`, `roofed`,
+    the content's `[[mask]]`s by terrain, and `marked` on the cells out of sight a running
+    spell effect or a burning missile was seen over (their particles show there). A kind shows
+    only `over` cells with its masks, so nothing shows where the player does not see.
+  - **The budget** (`render/particle_budget.rs`, the design's §4.4): the limits file's frame
+    numbers scaled by the particle amount (Max until the setting's row lands), a row's
+    instances and fill estimated when the list is made; over it, the ambient terrain emitters
+    give way, the farthest from the player first, and a field that alone does not fit is not
+    drawn (logged once).
+  Lighting is the engine's: a lit particle is shaded once at its middle with the map's own
+  functions and kept within display white, a glowing one is a light itself. Not drawn yet, though
+  loaded and checked: a placement's `when`, the triggers `creatures` and `cast`, and a
+  `[[placement]]` of its own (the design's §10, PR 9). The free-glyph layer still has the sky
+  mask and `FreeGlyph::slant` the rain used (`FreeGlyphs::sky`), now unused, until the deletion
+  that follows.
 - **Glow and heat haze** run in `console.wgsl` from two spare bytes of the per-cell animation
   texture (`CellFx`, written by `ui/effects.rs::draw_cell_fx`): haze moves where glyph coverage is
   sampled (backgrounds and light stay put); after lighting, colors are clamped to 1 (overbright
@@ -395,16 +419,18 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
 - **Rain** (`ui/rain.rs`, the `weather` switch): the weather's placements (`[[rain.particles]]`
   in `data/weather.toml`, each `on = "field"` with the masks of the cells it spawns on in
   `where`: drops on `sky`, splashes on `sky` and `ground`, rings on `sky` and `still_water`; the
-  kinds are in `data/particles/weather.toml`) run as continuous emitters on every visible cell
-  of the grid under the open sky that has the placement's masks (plus `BELOW` rows; a field that
-  asks for cells not under the sky spawns nothing until the engine draws fields): not roofed, and not a building's wall or door (a solid opaque cell or a
-  door beside a roofed cell the player has seen; freestanding walls and trees still get drops),
-  keyed by level position; a particle is drawn only while its middle is over a cell it rains on,
-  at most `MAX_PARTICLES` a frame. Rain glyphs are pushed with `FreeGlyphs::push_under_sky`: the
-  free-glyph shader clips them pixel by pixel against `FreeGlyphs::sky` (`SkyMask`, an `R8Unorm`
-  texel a cell, the same cells, its origin following the camera's slide each frame), so a streak
-  falling across a cell boundary never shows over a roof or a wall (#1691). Drops are `│` sheared along their velocity (`FreeGlyph::slant`, pixels
-  across per pixel down, applied in `free_glyph::glyph_vertices`) (a kind with `lean = "shear"`) and faint (the kind's `opacity`).
+  kinds are in `data/particles/weather.toml`) are one emitter row each, a **field** over what is in sight of the
+  map grid and the mask's margin round it (`Row::field`, `particle_mask::Mask::sight`: the engine walks every cell of a field each frame, so it is no larger than what can spawn): the engine spawns the kind on every
+  cell of the rectangle that has the placement's mask bits, keyed by the cell's level position
+  (the rain stays put while the camera scrolls). The `sky` bit is the rain rule
+  (`ui/particle_mask.rs::masks`): in sight, not roofed, and not a building's wall or door (a
+  solid opaque cell or a door beside a roofed cell the player has seen; freestanding walls and
+  trees still get drops). A drop's kind shows only `over = ["sky"]` and has `clip`: the
+  particle shader drops one whose middle is not over such a cell and cuts the rest pixel by
+  pixel at the cell's edge, so a streak falling across a cell boundary never shows over a roof
+  or a wall (#1691). Drops are `│` sheared along their velocity (a kind with `lean = "shear"`)
+  and faint (the kind's `opacity`). There is no cap of the rain's own: the density is the
+  data's, the limits the budget's.
 - **Spell effects**: `Event::Spell { effect, origin, shape:
   SpellShape::{Burst { center, radius }, Bolt { path }}, cells }` in `ascmearc-core/src/action.rs`
   (traps emit it; `perceive_events` cuts it with `world/magic/spell.rs::perceive_spell` to the cells the
@@ -424,14 +450,14 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
   line, its light at its front), `darken_curve`, `shake_offset`);
   `ui/spells.rs` (`Spells`) starts casts (one after another; frozen time: all at visual time 0, so
   `--freeze-time T` shows T s after), writes `render::lighting::SpellLights` (lights, `dim`, and
-  the cells seen, which spell light passes even when unknown), and draws glyphs and particles last
-  (on top, unlit, undimmed). **Standing flames**: a terrain with `flames` (a burning web) is drawn
+  the cells seen, which spell light passes even when unknown), draws its glyphs last
+  (on top, unlit, undimmed), and places its particles' emitters (`emitters`: the layer under those glyphs, undimmed, `EMITTER_UNDIMMED`). **Standing flames**: a terrain with `flames` (a burning web) is drawn
   each frame by `ui/flames.rs` as a burst's cell of that effect (`spells::burst_cell`) on every
   visible cell of it, its heat flickering with visual time (still with `motion` off), just
   before the spells. **Darkening** happens where the light is made: `VisualLight` scales
   everything but spell light by `SpellLights::keep()` (`(1 − dim)^2.2`, so `darken.amount` is how
-  much darker it looks), free glyphs scale their floor (`glyphs::lit`) and emissive particles and
-  burning missiles their color (`glyphs::darkened`) by `VisualLight::keep()`, and the map shader
+  much darker it looks), free glyphs scale their floor (`glyphs::lit`) and
+  burning missiles their color (`glyphs::darkened`) by `VisualLight::keep()`, the particle shader does the same from `ParticleParams::dim`, and the map shader
   gets `ConsoleParams::dim` for its floor and unlit (remembered) cells. **Shake**:
   `Spells::shake` (whole physical pixels) is added to the camera in `draw_map_layer` before
   `camera_split`, so the grid, free glyphs, and light move together and the viewport edges never
@@ -442,11 +468,11 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
 `ui/` decides what is drawn from the perception snapshot: `ui/mod.rs` (UI console, map grid in
 base colors, the status bar: `status_segments`, a HUD of the character's status from the `PerceptionView` alone, segments two spaces apart, the conditions from `conditions` (which the character screen lists in full), its developer segments only with the dev keys, #1666; the date, moon, weather, and temperature are the pause menu's, `ui/almanac.rs`), `ui/spell_glow.rs` (the spell glow), `ui/glyphs.rs` (free glyphs), `ui/motion.rs`
 (slides from `Outcome.events`, one per creature along all the steps it took that turn; lunges;
-flinches, `ui/flinch.rs`; camera easing; new input completes running motion), `ui/effects.rs` (particles, bursts, glow and haze,
+flinches, `ui/flinch.rs`; camera easing; new input completes running motion), `ui/effects.rs` (the particles' emitters, bursts, glow and haze,
 fades), `ui/dying.rs` (a seen death's glyph morphing into its corpse), `ui/blows.rs` (when a turn's blow lands on
 screen: a melee blow at its lunge's contact, `motion::LUNGE_CONTACT`; a shot or a throw when its
 missile reaches the target, `missiles::reaches`; anything else at once; what an effect answering
-a blow starts from), `ui/rain.rs` (rain), `ui/spells.rs` (spell effects), `ui/sounds.rs` (heard-sound markers), `ui/look.rs` (look mode), `ui/dev.rs` (dev overlays: reveal map, the one reader of
+a blow starts from), `ui/rain.rs` (the weather's particle fields), `ui/particle_mask.rs` (the particles' cell mask), `ui/spells.rs` (spell effects), `ui/sounds.rs` (heard-sound markers), `ui/look.rs` (look mode), `ui/dev.rs` (dev overlays: reveal map, the one reader of
 ground truth, and light values).
 Animation curves live in `render/anim.rs` (water: `render/water.rs`, test-only mirrors of the
 shader) and are mirrored in `console.wgsl` — change both together. Everything animated is a function of `VisualTime`. Effects are deliberately subtle (the

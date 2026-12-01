@@ -9,9 +9,10 @@
 //! thrown dagger), else its own glyph upright (a sling stone `•`); it fades in and out at the
 //! ends and leaves a short, faint trail. It is lit like any free glyph, but a burning one is a
 //! light itself: it lights what it passes ([`Transients`]: a moving light of its object's light
-//! preset, with its flicker) and sheds embers (its `flight` particles). Where it comes down or
-//! strikes, a tiny puff of dust. What it lands as (the arrow on the floor, a burning arrow's
-//! light) is held back on the map until it arrives ([`Missiles::arriving`]).
+//! preset, with its flicker) and sheds embers (its `flight` particles: a trail emitter along
+//! the flight, each ember left where it was born). Where it comes down or strikes, a tiny puff
+//! of dust (a burst of the kind `missile_puff`). What it lands as (the arrow on the floor, a
+//! burning arrow's light) is held back on the map until it arrives ([`Missiles::arriving`]).
 //!
 //! Everything is a function of [`VisualTime`] and the turn's events, and drawn only over cells
 //! the player sees, but for a burning missile, which is light itself: it is drawn over the cells
@@ -19,15 +20,15 @@
 //! is there at once; the embers and the puff run with `particles`. With frozen visual time a
 //! missile is shown halfway, and new input completes every flight.
 
-use super::effects::particle_color;
 use super::glyphs;
 use crate::client::watch::{Seen, Tracked};
+use crate::frontend::particles::EMITTER_MARKED;
 use crate::game::Game;
 use crate::render::color::LinearRgba;
 use crate::render::free_glyph::{FreeGlyph, FreeGlyphs};
 use crate::render::grid::MapGrid;
 use crate::render::lighting::{ACTOR_FLOOR, TransientLight, Transients, VisualLight};
-use crate::render::particles::{self, Particle, Source};
+use crate::render::particles::{self, Emitters, Placer, Row, key};
 use crate::render::post::{emissive, in_range};
 use crate::render::{Effects, VisualTime};
 use crate::settings::{Role, Settings};
@@ -285,8 +286,9 @@ fn screen_turn(way: Vec2, size: Vec2) -> f32 {
     px.y.atan2(px.x)
 }
 
-/// Draws the missiles in flight, their trails and embers, and the puffs where they ended, on
-/// top of the creatures.
+/// Draws the missiles in flight and their trails on top of the creatures, and places their
+/// embers' and puffs' emitters (the layer over the creatures). `marks` gets the cells burning
+/// missiles were seen over: their embers show there too, in the dark.
 pub(super) fn emit(
     game: &Tracked<Game>,
     grid: &MapGrid,
@@ -296,7 +298,9 @@ pub(super) fn emit(
     light: &VisualLight,
     missiles: &Missiles,
     free: &mut FreeGlyphs,
-    scratch: &mut Vec<Particle>,
+    placer: Placer,
+    out: &mut Emitters,
+    marks: &mut Vec<Pos>,
 ) {
     if missiles.flights.is_empty() {
         return;
@@ -305,25 +309,18 @@ pub(super) fn emit(
     let content = view.content();
     let time = visual.seconds;
     let paint = |c: Rgb| settings.palette.apply(c, Role::Fg);
-    let source = |origin: Vec2| Source {
-        origin,
-        down: Source::UPRIGHT,
-        paint,
-        tint: None,
-    };
-    let out = &mut *scratch;
-    out.clear();
-    let kinds = content.particles();
     // The puff of dust where a missile comes down or strikes: a kind the game names
     // (`missile_puff`, `content/required.rs`).
-    let puff = content.ids().missile_puff.map(|id| kinds.kind(id));
-    // The dark cells burning missiles were seen over: their embers show there too.
-    let mut glowing: Vec<Pos> = Vec::new();
+    let puff = content.ids().missile_puff;
     for f in &missiles.flights {
         let def = content.object(f.object);
-        if def.burning.is_some() {
-            glowing.extend(&f.seen);
-        }
+        // A burning missile's particles show over the dark cells it was seen over too.
+        let marked = if def.burning.is_some() {
+            marks.extend(&f.seen);
+            EMITTER_MARKED
+        } else {
+            0
+        };
         // Where it shows: over the cells the player sees, and a burning one over every cell it
         // was seen flying over.
         let shows = |p: Pos| view.is_visible(p) || (def.burning.is_some() && f.seen.contains(&p));
@@ -332,16 +329,15 @@ pub(super) fn emit(
                 let flight = |e: &&Placement| e.on == ParticleTrigger::Flight;
                 for (i, e) in def.particles.iter().filter(flight).enumerate() {
                     let span = (f.start, f.start + f.seconds);
-                    let key = f.key ^ i as u64;
-                    let along = |born| f.along(born);
-                    let source = source(Vec2::ZERO).tinted(e.tint);
-                    particles::trail(kinds.kind(e.kind), key, span, along, source, time, out);
+                    let row = placer.row(e, key(f.key, i + 1), f.from);
+                    out.push(row.trail(f.to, span, EASE).with(marked));
                 }
             }
             if let Some(puff) = puff
                 && f.end != MissileEnd::Unseen
             {
-                particles::burst(puff, f.key, source(f.to), time - f.arrival(), out);
+                let row = placer.of_kind(puff, true, key(f.key, 0), f.to);
+                out.push(row.burst(f.arrival()).with(marked));
             }
         }
         let Some(at) = f.at(time) else {
@@ -399,19 +395,6 @@ pub(super) fn emit(
             slant: 0.0,
             turn,
         });
-    }
-    for p in out.iter() {
-        let home = cell_under(p.pos);
-        if view.is_visible(home) || glowing.contains(&home) {
-            free.push(FreeGlyph {
-                pos: grid.to_screen(p.pos),
-                ch: p.ch,
-                color: particle_color(p, home, light),
-                scale: p.scale,
-                slant: 0.0,
-                turn: 0.0,
-            });
-        }
     }
 }
 

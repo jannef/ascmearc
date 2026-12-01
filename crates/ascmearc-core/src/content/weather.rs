@@ -289,7 +289,7 @@ mod tests {
             (
                 file(
                     &good,
-                    "[[rain.particles]]\nkind = \"splash\"\non = \"field\"\n",
+                    "[[rain.particles]]\nkind = \"splash\"\non = \"field\"\nwhere = [\"sky\"]\n",
                 ),
                 "`field` needs a continuous kind (`rate`), and this kind is a burst (`count`)",
             ),
@@ -303,7 +303,7 @@ mod tests {
             (
                 file(
                     &good,
-                    "[[rain.particles]]\nkind = \"drop\"\non = \"field\"\n\
+                    "[[rain.particles]]\nkind = \"drop\"\non = \"field\"\nwhere = [\"sky\"]\n\
                      when = { weather = [\"rain\"] }\n",
                 ),
                 "`when.weather`: a weather's own placements have their weather implied",

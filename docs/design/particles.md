@@ -225,7 +225,7 @@ as written, so rain keeps one slant however each drop's speed varies.
 
 | Field | Type | Default | Meaning |
 |---|---|---|---|
-| `over` | list of mask names | `["seen"]` | the particle is drawn only while its middle is over a cell with all of these |
+| `over` | list of mask names | `["seen"]` | the particle is drawn only while its middle is over a cell with all of these; never empty (refused at load) |
 | `clip` | boolean | `false` | also cut it off pixel by pixel at such a cell's edge (rain at an eave) |
 | `layer` | `"under"` or `"over"` | by its trigger (§3.2) | under the creatures, or over them and the missiles (and under a spell effect's own glyphs, §9.1) |
 
@@ -263,7 +263,7 @@ a kind.
 |---|---|---|---|---|
 | `kind` | a kind's id | | required | what is emitted |
 | `on` | a trigger | | `"ambient"` | when (the table below) |
-| `where` | list of mask names | | none | `field` only: the cells it spawns on |
+| `where` | list of mask names | | required on a `field` | `field` only: the cells it spawns on; never empty (refused at load) |
 | `when` | a table | | none | conditions; all must hold (below) |
 | `tint` | `"#rrggbb"` | | white | multiplies the kind's colours, so one kind serves in many colours (casters' sparkles). The code gives it instead where the colour comes from the game (a spell's school) |
 | `density` | number | above 0, at most 1 | 1 | the share of the kind's particles this placement shows: each slot is kept or dropped by a draw of its own, so the particles kept at 0.4 are among those kept at 0.7. 1 drops none (today). The code may give it instead, as it may a `tint` (a weather's strength, a fire burning down) |

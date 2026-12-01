@@ -199,3 +199,21 @@ sixty frames and one readback. Not yet measured on lavapipe or in a browser, so
 An instance of no live particle costs about a nanosecond (four vertex runs that end after a
 mask read and three hashes); what costs is fill, as the design said: a million cell-sized
 particles cover the view 139 times over. The last two rows are within the noise of each other.
+
+The client on that pipeline (#2268, 2026-12-01, the same machine, release): the game's particles
+are the engine's, and the client sends rows only when they change. `bench-frames` has a `rain`
+row, the forest in heavy rain (three fields). The whole frame, the build before and the build
+after run in turn (best of five each, 2560x1440, every frame drawn), in ms a frame: hub 0.797
+and 0.801, rain 0.800 and 0.805, the water garden 0.805 and 0.805, the effects room 0.801 and
+0.801: the frame is bound by the GPU and by bloom, and the particles are within its noise
+either way. `Client::frame` alone in that rain, 600 frames with time running (a temporary
+test): 0.014 ms a frame before, with 66 quads (25 489 bytes) of free glyphs built, lit, and
+uploaded every frame; 0.001 ms after, and nothing uploaded: no row, no mask, no quad
+(`client.rs::the_particles_cross_once_and_time_alone_sends_none_again` holds that). The scene
+is small on the CPU because the forest's player sees some sixty cells of rain; the old path's
+cost grew with what is in sight, up to its cap of 3000 particles (1.15 MB a frame).
+A field walks every cell of its rectangle on the GPU each frame, alive or not, at about a
+nanosecond an instance: over the whole grid and its margin at 2560x1440 the three fields were
+some 120 000 instances and 0.09 ms a frame (rain 0.91 ms against 0.82). So a field's rectangle
+is what is in sight (`ui/particle_mask.rs::Mask::sight`), and the rain costs what is seen of
+it.

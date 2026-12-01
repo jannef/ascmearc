@@ -26,15 +26,16 @@
 //! cells: no travel, light, darkening, or shake. With frozen visual time (`--freeze-time T`) each
 //! effect of the last turn shows its moment `T` seconds after it began.
 
-use super::glyphs;
 use crate::client::watch::{Seen, Tracked};
+use crate::frontend::particles::{EMITTER_MARKED, EMITTER_UNDIMMED};
 use crate::game::Game;
 use crate::render::color::LinearRgba;
 use crate::render::free_glyph::{FreeGlyph, FreeGlyphs};
 use crate::render::grid::MapGrid;
-use crate::render::lighting::{SpellLight, SpellLights, TERRAIN_FLOOR, VisualLight};
-use crate::render::particles::{self, Particle, Source, gradient};
+use crate::render::lighting::{SpellLight, SpellLights};
+use crate::render::particles::{Emitters, Placer, Row, gradient, key};
 use crate::render::post::emissive;
+use crate::render::rng::{Rng, cell_key};
 use crate::render::spells::{
     self as model, JAG, Phase, Stroke, Timeline, bolt_strokes, bolt_trail, burst_distance,
     burst_heat, heat_glyph, ray_line, ray_share, ray_strokes, ray_tail, shake_amplitude,
@@ -360,17 +361,20 @@ pub(super) fn lights(
 }
 
 /// Draws the playing effects on top of everything else on the map: their glyphs, light
-/// themselves, and their particles.
+/// themselves; and places their particles' emitters (the layer under those glyphs: embers fly
+/// out from behind them). `marks` gets the cells the effects were seen over: their particles
+/// show there too.
 pub(super) fn emit(
     game: &Tracked<Game>,
     grid: &MapGrid,
     visual: &VisualTime,
     effects: &Effects,
     settings: &Tracked<Settings>,
-    light: &VisualLight,
     spells: &Spells,
     free: &mut FreeGlyphs,
-    scratch: &mut Vec<Particle>,
+    placer: Placer,
+    out: &mut Emitters,
+    marks: &mut Vec<Pos>,
 ) {
     if spells.casts.is_empty() {
         return;
@@ -384,7 +388,6 @@ pub(super) fn emit(
     } else {
         2.0
     };
-    let out = &mut *scratch;
     for c in &spells.casts {
         let def = c.def(content);
         let age = time - c.start;
@@ -405,24 +408,9 @@ pub(super) fn emit(
                 turn,
             });
         };
-        // Particles first: embers fly out from behind the glyphs.
+        marks.extend(&c.cells);
         if effects.particles {
-            out.clear();
-            particles_of(content, c, def, age, aspect, paint, out);
-            for p in out.iter() {
-                let home = Pos::new(
-                    (p.pos.x + 0.5).floor() as i32,
-                    (p.pos.y + 0.5).floor() as i32,
-                );
-                if view.is_visible(home) || c.shows(home) {
-                    let color = if p.emissive {
-                        p.color
-                    } else {
-                        glyphs::lit(p.color, light, p.pos, cell(home), TERRAIN_FLOOR)
-                    };
-                    put(p.pos, p.ch, color, p.scale, 0.0);
-                }
-            }
+            emitters(placer, c, def, aspect, out);
         }
         let phase = c.timeline.phase(age);
         let glyphs_of: Vec<char> = def.glyphs.chars().collect();
@@ -440,7 +428,7 @@ pub(super) fn emit(
                 let slot = shape_slot(age, def.flicker);
                 for &p in &c.cells {
                     let d = burst_distance(p.x - center.x, p.y - center.y, aspect);
-                    let mut rng = particles::Rng::new(c.key ^ particles::cell_key(p.x, p.y), slot);
+                    let mut rng = Rng::new(c.key ^ cell_key(p.x, p.y), slot);
                     let Some(heat) = burst_heat(d, *radius, def.grow, phase, rng.signed()) else {
                         continue;
                     };
@@ -678,25 +666,12 @@ fn ray_head(
     put(at - 0.5, head, color, HEAD_SCALE, run.y.atan2(run.x));
 }
 
-/// The particles of cast `c` (effect `def`) `age` seconds after it began: its projectile's
-/// `flight` trail, `impact` bursts from each cell as the effect reaches it, `linger` bursts from
-/// each cell as it starts to fade. Cells are `aspect` times taller than wide.
-fn particles_of(
-    content: &Content,
-    c: &Cast,
-    def: &EffectDef,
-    age: f32,
-    aspect: f32,
-    paint: impl Fn(Rgb) -> Rgb + Copy,
-    out: &mut Vec<Particle>,
-) {
-    let kinds = content.particles();
-    let source = |origin: Vec2| Source {
-        origin,
-        down: Source::UPRIGHT,
-        paint,
-        tint: None,
-    };
+/// The particle emitters of cast `c` (effect `def`): its projectile's `flight` trail, an
+/// `impact` burst from each cell at the moment the effect reaches it, a `linger` burst from
+/// each cell as it starts to fade. Cells are `aspect` times taller than wide. A spell's
+/// particles are not darkened by its own darkening, and show over the cells it was seen over.
+fn emitters(placer: Placer, c: &Cast, def: &EffectDef, aspect: f32, out: &mut Emitters) {
+    let own = EMITTER_MARKED | EMITTER_UNDIMMED;
     let edge = match c.shape {
         SpellShape::Burst { radius, .. } => radius.max(0) as f32 + 0.5,
         SpellShape::Bolt { .. } => 1.0,
@@ -711,16 +686,14 @@ fn particles_of(
         _ => None,
     };
     for (n, e) in def.particles.iter().enumerate() {
-        let key = c.key ^ ((n as u64) << 32);
-        let kind = kinds.kind(e.kind);
-        let source = |origin: Vec2| source(origin).tinted(e.tint);
+        let seed = c.key ^ ((n as u64) << 32);
         match e.on {
             ParticleTrigger::Flight if c.animated => {
-                let span = (0.0, c.timeline.travel);
-                let along = |born: f32| c.projectile_at(born / c.timeline.travel.max(1e-6));
-                if c.timeline.travel > 0.0 {
-                    let origin = |born: f32| along(born).unwrap_or(Vec2::ZERO);
-                    particles::trail(kind, key, span, origin, source(Vec2::ZERO), age, out);
+                // The projectile flies evenly from the edge of its origin to its centre.
+                if let Some((from, to)) = c.flight().filter(|_| c.timeline.travel > 0.0) {
+                    let span = (c.start, c.start + c.timeline.travel);
+                    let row = placer.row(e, key(seed, 0), from);
+                    out.push(row.trail(to, span, 0.0).with(own));
                 }
             }
             ParticleTrigger::Impact | ParticleTrigger::Linger => {
@@ -739,8 +712,8 @@ fn particles_of(
                         ParticleTrigger::Impact => 0.0,
                         _ => c.timeline.linger_start(),
                     };
-                    let seed = key ^ particles::cell_key(p.x, p.y);
-                    particles::burst(kind, seed, source(cell(p)), age - at, out);
+                    let row = placer.row(e, key(seed ^ cell_key(p.x, p.y), 0), cell(p));
+                    out.push(row.burst(c.start + at).with(own));
                 }
             }
             _ => {}
@@ -876,20 +849,27 @@ mod tests {
         let late = spells.lights(&content, c.timeline.travel * 0.9, true);
         assert_eq!((early.lights.len(), late.lights.len()), (1, 1));
         assert!(early.lights[0].at.x < 24.0 && late.lights[0].at.x > 33.0);
-        // Rime only where the head has been.
-        let paint = |c: Rgb| c;
-        let mut out = Vec::new();
-        particles_of(
-            &content,
-            c,
-            def,
-            c.timeline.travel * 0.5,
-            2.0,
-            paint,
-            &mut out,
+        // Rime only where the head has been: each cell's burst goes off as the head passes it.
+        let placer = Placer {
+            kinds: content.particles(),
+            palette: crate::settings::Palette::Default,
+        };
+        let mut out = Emitters::default();
+        emitters(placer, c, def, 2.0, &mut out);
+        let rows = out.rows();
+        assert_eq!(rows.len(), c.cells.len() * def.particles.len());
+        let halfway = c.start + c.timeline.travel * 0.5;
+        let gone_off = |row: &&crate::frontend::EmitterRow| row.span[0] <= halfway;
+        assert!(rows.iter().any(|row| gone_off(&row)));
+        let passed = rows.iter().filter(gone_off);
+        assert!(passed.clone().all(|row| row.origin[0] < 30.0), "none ahead");
+        assert!(
+            rows.iter()
+                .any(|row| row.origin[0] > 30.0 && !gone_off(&row))
         );
-        assert!(!out.is_empty());
-        assert!(out.iter().all(|p| p.pos.x < 30.0), "none ahead of the head");
+        // A spell's particles are its own: undimmed, and shown over the cells it was seen over.
+        let own = EMITTER_MARKED | EMITTER_UNDIMMED;
+        assert!(rows.iter().all(|row| row.flags & own == own));
     }
 
     #[test]

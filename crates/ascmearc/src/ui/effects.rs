@@ -1,4 +1,4 @@
-//! Visual effects from the perception snapshot: glyph particles, per-cell glow and
+//! Visual effects from the perception snapshot: the particles' emitters, per-cell glow and
 //! heat haze in the map grid, and the screen fade on level change. Missiles in flight are
 //! [`super::missiles`].
 //!
@@ -7,26 +7,24 @@
 //! (foam) on visible running water whose flow runs into a known cell that is not running water.
 //! Bursts come from the turn's events (`Outcome.events`, already filtered by perception) at
 //! visible cells: a splash where a creature steps into water, dust where a door opens or closes,
-//! a creature's `attack` emitters (a spell's sparkle) where its attack lands. Particles over
-//! cells that are not visible are not drawn, and remembered cells never glow, haze, or emit.
-//! What a missile still in flight lands as neither glows nor emits until it arrives. Each part
-//! runs only with its effect on (sparkles with particles).
+//! a creature's `attack` emitters (a spell's sparkle) where its attack lands. Each is a row of
+//! the frame's emitter list ([`emit`]); the engine draws the particles, and none over a cell
+//! that is not visible (the cell mask, `ui/particle_mask.rs`). Remembered cells never glow,
+//! haze, or emit. What a missile still in flight lands as neither glows nor emits until it
+//! arrives. Each part runs only with its effect on (sparkles with particles).
 
-use super::glyphs;
 use super::missiles::Missiles;
 use super::motion::Motion;
 use crate::client::watch::{Seen, Tracked};
 use crate::game::Game;
 use crate::render::color::LinearRgba;
 use crate::render::console::CellFx;
-use crate::render::free_glyph::{FreeGlyph, FreeGlyphs};
 use crate::render::grid::MapGrid;
-use crate::render::lighting::{TERRAIN_FLOOR, VisualLight};
-use crate::render::particles::{self, Particle, Source};
-use crate::render::post::{ScreenTints, in_range};
+use crate::render::particles::{self, Emitters, Placer, Row, key};
+use crate::render::post::ScreenTints;
+use crate::render::rng::cell_key;
 use crate::render::{Effects, VisualTime};
-use crate::settings::{Role, Settings};
-use ascmearc_core::color::Rgb;
+use crate::settings::Palette;
 use ascmearc_core::content::{
     Content, CreatureId, ObjectId, ParticleTrigger, Placement, TerrainId,
 };
@@ -60,16 +58,16 @@ const OBJECT_KEY: u64 = 1 << 61;
 
 /// Whose emitters a burst runs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Emitters {
+enum Host {
     Terrain(TerrainId),
     Creature(CreatureId),
 }
 
-impl Emitters {
+impl Host {
     fn list(self, content: &Content) -> &[Placement] {
         match self {
-            Emitters::Terrain(t) => &content.terrain(t).particles,
-            Emitters::Creature(c) => &content.creature(c).particles,
+            Host::Terrain(t) => &content.terrain(t).particles,
+            Host::Creature(c) => &content.creature(c).particles,
         }
     }
 }
@@ -77,7 +75,7 @@ impl Emitters {
 /// A burst of particles set off by a perceived event.
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Burst {
-    source: Emitters,
+    source: Host,
     /// Index into the source's emitters.
     emitter: usize,
     pos: Pos,
@@ -106,14 +104,14 @@ impl Bursts {
         let CellView::Visible(terrain) = view.cell(pos) else {
             return;
         };
-        self.start(view, Emitters::Terrain(terrain), pos, trigger, seed, start);
+        self.start(view, Host::Terrain(terrain), pos, trigger, seed, start);
     }
 
     /// Sets off the `trigger` emitters of `source` at `pos`, if it is visible.
     fn start(
         &mut self,
         view: &PerceptionView<'_>,
-        source: Emitters,
+        source: Host,
         pos: Pos,
         trigger: ParticleTrigger,
         seed: u64,
@@ -146,7 +144,7 @@ impl Bursts {
         start: f32,
     ) {
         if let Some(creature) = attacker {
-            let source = Emitters::Creature(creature);
+            let source = Host::Creature(creature);
             self.start(view, source, to, ParticleTrigger::Attack, seed, start);
         }
     }
@@ -165,11 +163,12 @@ pub(super) fn track(
     let run_changed = watch.changed(game.revision());
     let now = visual.seconds;
     let content = game.world.content();
+    // A burst's row is kept until its kind's whole chain has lived out.
     let life = |b: &Burst| {
         b.source
             .list(content)
             .get(b.emitter)
-            .map_or(0.0, |e| content.particles().kind(e.kind).life[1])
+            .map_or(0.0, |e| particles::lasts(content.particles(), e.kind))
     };
     if bursts.list.iter().any(|b| now - b.start >= life(b)) {
         bursts.list.retain(|b| now - b.start < life(b));
@@ -205,7 +204,7 @@ pub(super) fn track(
             }
             // A door that breaks is gone: it throws its own splinters over the ground it leaves.
             &Event::DoorBroken { pos, door } => {
-                let door = Emitters::Terrain(door);
+                let door = Host::Terrain(door);
                 bursts.start(&view, door, pos, ParticleTrigger::Break, seed, start);
             }
             &Event::Attacked { attacker, to, .. } => {
@@ -247,18 +246,20 @@ pub(super) fn track(
     }
 }
 
-/// Visible cells in the map grid with ambient emitters, kept until the view changes.
+/// What gives off particles in the map grid, kept until the view, the run, or the palette
+/// changes.
 #[derive(Debug, Default)]
 pub(super) struct Sources {
-    key: Option<(IVec2, UVec2)>,
-    cells: Vec<(Pos, TerrainId)>,
+    key: Option<(IVec2, UVec2, Palette)>,
+    /// The rows of the visible terrain: its ambient emitters, and the foam where running water
+    /// runs into something else. They give way when a frame is over its budget.
+    terrain: Emitters,
     /// Objects in sight on top of their piles with ambient emitters (a burning arrow).
     objects: Vec<(Pos, ObjectId)>,
-    /// Visible running water whose flow runs into something else, with the way it flows.
-    blocked: Vec<(Pos, TerrainId, Vec2)>,
 }
 
-/// Puts this frame's particles on the free-glyph layer, below creatures.
+/// Places this frame's emitters, drawn below the creatures unless their kind says otherwise:
+/// the terrain's, the objects', the creatures', and the running bursts.
 pub(super) fn emit(
     game: &Tracked<Game>,
     grid: &MapGrid,
@@ -267,11 +268,9 @@ pub(super) fn emit(
     effects: &Effects,
     bursts: &Bursts,
     missiles: &Missiles,
-    settings: &Tracked<Settings>,
-    light: &VisualLight,
-    free: &mut FreeGlyphs,
+    placer: Placer,
+    out: &mut Emitters,
     sources: &mut Sources,
-    scratch: &mut Vec<Particle>,
     watch: &mut Seen,
 ) {
     let run_changed = watch.changed(game.revision());
@@ -280,98 +279,83 @@ pub(super) fn emit(
     }
     let view = game.world.perception();
     let content = view.content();
-    let time = visual.seconds;
     let size = UVec2::new(grid.console.cols(), grid.console.rows());
-    let key = (grid.level_origin, size);
-    if run_changed || sources.key != Some(key) {
-        sources.key = Some(key);
-        sources.cells = ambient_sources(&view, grid.level_origin, size);
+    let view_key = (grid.level_origin, size, placer.palette);
+    if run_changed || sources.key != Some(view_key) {
+        sources.key = Some(view_key);
+        sources.terrain.clear();
+        terrain_rows(&view, placer, grid.level_origin, size, &mut sources.terrain);
         sources.objects = ambient_objects(&view, grid.level_origin, size);
-        sources.blocked = blocked_flows(&view, grid.level_origin, size);
     }
+    out.extend(&sources.terrain);
 
-    let out = &mut *scratch;
-    out.clear();
-    let paint = |c: Rgb| settings.palette.apply(c, Role::Fg);
-    let from = |origin: Vec2| Source {
-        origin,
-        down: Source::UPRIGHT,
-        paint,
-        tint: None,
-    };
-    let kinds = content.particles();
-    let ambient = |e: &&Placement| e.on == ParticleTrigger::Ambient;
-    for &(p, terrain) in &sources.cells {
-        for e in content.terrain(terrain).particles.iter().filter(ambient) {
-            let source = from(cell(p)).tinted(e.tint);
-            let key = particles::cell_key(p.x, p.y);
-            particles::ambient(kinds.kind(e.kind), key, source, time, out);
-        }
-    }
+    let ambient = |(_, e): &(usize, &Placement)| e.on == ParticleTrigger::Ambient;
     // What lies in sight and gives off particles, once it has landed.
-    let arriving = missiles.arriving(time);
+    let arriving = missiles.arriving(visual.seconds);
     for &(p, object) in &sources.objects {
         if arriving.contains(&(p, object)) {
             continue;
         }
-        for e in content.object(object).particles.iter().filter(ambient) {
-            let key = OBJECT_KEY | particles::cell_key(p.x, p.y);
-            let source = from(cell(p)).tinted(e.tint);
-            particles::ambient(kinds.kind(e.kind), key, source, time, out);
-        }
-    }
-    // Foam where running water runs into something: emitters turned downstream.
-    let obstacle = |e: &&Placement| e.on == ParticleTrigger::Obstacle;
-    for &(p, terrain, down) in &sources.blocked {
-        let source = Source {
-            down,
-            ..from(cell(p))
-        };
-        for e in content.terrain(terrain).particles.iter().filter(obstacle) {
-            let key = particles::cell_key(p.x, p.y);
-            particles::ambient(kinds.kind(e.kind), key, source.tinted(e.tint), time, out);
+        let placements = content.object(object).particles.iter().enumerate();
+        for (i, e) in placements.filter(ambient) {
+            let seed = OBJECT_KEY | cell_key(p.x, p.y);
+            out.push(placer.row(e, key(seed, i), cell(p)));
         }
     }
     for actor in view.actors() {
         let def = content.creature(actor.creature);
-        if def.particles.is_empty() {
-            continue;
-        }
-        // Creature particles move with it (including while it slides).
-        let at = motion.actor_pos(actor.id, actor.pos, time);
-        for e in def.particles.iter().filter(ambient) {
-            let key = CREATURE_KEY | u64::from(actor.id.0);
-            particles::ambient(kinds.kind(e.kind), key, from(at).tinted(e.tint), time, out);
+        // A creature's particles move with it while it slides: the row carries the move, and
+        // the engine eases them along it.
+        let slide = motion.slide(actor.id, actor.pos);
+        for (i, e) in def.particles.iter().enumerate().filter(ambient) {
+            let seed = CREATURE_KEY | u64::from(actor.id.0);
+            let row = placer.row(e, key(seed, i), cell(actor.pos));
+            out.push(match slide {
+                Some((from, began, ended)) => row.slid(from, began, ended),
+                None => row,
+            });
         }
     }
     for b in &bursts.list {
         if let Some(e) = b.source.list(content).get(b.emitter) {
-            let source = from(cell(b.pos)).tinted(e.tint);
-            particles::burst(kinds.kind(e.kind), b.seed, source, time - b.start, out);
+            out.push(placer.row(e, key(b.seed, 0), cell(b.pos)).burst(b.start));
         }
-    }
-
-    for p in out.iter() {
-        let at = Pos::new(
-            (p.pos.x + 0.5).floor() as i32,
-            (p.pos.y + 0.5).floor() as i32,
-        );
-        if !view.is_visible(at) {
-            continue;
-        }
-        free.push(FreeGlyph {
-            pos: grid.to_screen(p.pos),
-            ch: p.ch,
-            color: particle_color(p, at, light),
-            scale: p.scale,
-            slant: 0.0,
-            turn: 0.0,
-        });
     }
 }
 
 fn cell(p: Pos) -> Vec2 {
     Vec2::new(p.x as f32, p.y as f32)
+}
+
+/// The rows of the visible terrain among the `size` cells from `origin`: each cell's `ambient`
+/// placements, and the `obstacle` ones (foam) where running water runs into something, turned
+/// downstream. Each with how far it is from the player: the farthest give way first.
+fn terrain_rows(
+    view: &PerceptionView<'_>,
+    placer: Placer,
+    origin: IVec2,
+    size: UVec2,
+    out: &mut Emitters,
+) {
+    let content = view.content();
+    let viewer = view.viewer();
+    let far = |p: Pos| p.dist2(viewer).max(0) as u32;
+    for (p, terrain) in ambient_sources(view, origin, size) {
+        for (i, e) in content.terrain(terrain).particles.iter().enumerate() {
+            if e.on == ParticleTrigger::Ambient {
+                let row = placer.row(e, key(cell_key(p.x, p.y), i), cell(p));
+                out.push_ambient(row, far(p));
+            }
+        }
+    }
+    for (p, terrain, down) in blocked_flows(view, origin, size) {
+        for (i, e) in content.terrain(terrain).particles.iter().enumerate() {
+            if e.on == ParticleTrigger::Obstacle {
+                let row = placer.row(e, key(cell_key(p.x, p.y), i), cell(p));
+                out.push_ambient(row.turned(down), far(p));
+            }
+        }
+    }
 }
 
 /// Visible cells of the `size` cells from `origin` whose terrain has ambient emitters.
@@ -453,17 +437,6 @@ fn blocked_flows(
         }
     }
     cells
-}
-
-/// A particle's color on screen: glowing particles are light themselves (darkened only while a
-/// spell effect darkens the view); the rest are lit like free glyphs (sampled at the particle,
-/// else at its cell `home`) and kept within display range.
-pub(super) fn particle_color(p: &Particle, home: Pos, light: &VisualLight) -> LinearRgba {
-    if p.emissive {
-        return glyphs::darkened(p.color, light.keep());
-    }
-    let home = cell(home);
-    in_range(glyphs::lit(p.color, light, p.pos, home, TERRAIN_FLOOR))
 }
 
 /// An effect strength in `[0, 1]` as a byte.
@@ -699,34 +672,42 @@ mod tests {
             bursts
                 .list
                 .iter()
-                .all(|b| b.pos == to && matches!(b.source, Emitters::Creature(_)))
+                .all(|b| b.pos == to && matches!(b.source, Host::Creature(_)))
         );
     }
 
+    // The terrain's rows: one for each ambient placement of each visible cell, warm, keyed
+    // apart, each with its distance from the player; foam turned downstream.
     #[test]
-    fn particles_are_lit_unless_they_glow() {
+    fn visible_terrain_places_its_emitters() {
         let world = room();
         let view = world.perception();
-        let mut light = VisualLight::default();
-        let size = UVec2::new(view.width() as u32, view.height() as u32);
-        light.composite(&view, &Default::default(), IVec2::ZERO, size, None);
-        let mote = Particle {
-            pos: Vec2::new(2.0, 1.0),
-            ch: '.',
-            color: LinearRgba::new(0.9, 0.9, 0.9, 0.5),
-            scale: 1.0,
-            emissive: false,
+        let content = view.content();
+        let placer = Placer {
+            kinds: content.particles(),
+            palette: Palette::Default,
         };
-        // Next to the brazier the light is overbright: lit, but kept within display range.
-        let lit = particle_color(&mote, Pos::new(2, 1), &light);
-        assert_ne!(lit, mote.color);
-        assert!(lit.red <= 1.0 && lit.green <= 1.0 && lit.alpha == 0.5);
-        // A spark glows: it is light, so it keeps its color.
-        let spark = Particle {
-            color: LinearRgba::new(1.8, 1.2, 0.3, 1.0),
-            emissive: true,
-            ..mote
-        };
-        assert_eq!(particle_color(&spark, Pos::new(2, 1), &light), spark.color);
+        let mut out = Emitters::default();
+        terrain_rows(&view, placer, IVec2::ZERO, UVec2::new(9, 5), &mut out);
+        let brazier = content.terrain_id("brazier").expect("brazier exists");
+        let placed = &content.terrain(brazier).particles;
+        let ambient = placed.iter().filter(|e| e.on == ParticleTrigger::Ambient);
+        let kinds: Vec<u32> = ambient.map(|e| u32::from(e.kind.0)).collect();
+        assert!(!kinds.is_empty());
+        // Only the brazier in sight, not the one behind the closed door.
+        let rows = out.rows();
+        assert_eq!(rows.iter().map(|r| r.kind).collect::<Vec<_>>(), kinds);
+        for (i, row) in rows.iter().enumerate() {
+            assert_eq!(row.origin, [2.0, 2.0]);
+            assert_eq!(
+                row.span,
+                [f32::NEG_INFINITY, f32::INFINITY],
+                "already burning"
+            );
+            assert_eq!(row.down, [0.0, 1.0]);
+            assert!(rows[..i].iter().all(|other| other.key != row.key));
+        }
+        // The player stands at (3, 3): one cell across and one down from the brazier.
+        assert!(out.far().iter().all(|far| *far == Some(2)));
     }
 }

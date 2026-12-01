@@ -485,6 +485,11 @@ fn a_placements_own_fields_are_checked() {
         at("sparks", "on = \"field\"\nwhere = [\"marked\"]", Host::Free),
         "`sparks`: `where`: the mask `marked` is set by the game, not written in data"
     );
+    // A field names at least one mask, so it never spawns on cells out of sight.
+    let none = "`sparks`: a `field` needs a `where`: at least one mask (`[\"seen\"]` for every \
+                cell in sight)";
+    assert_eq!(at("sparks", "on = \"field\"", Host::Free), none);
+    assert_eq!(at("sparks", "on = \"field\"\nwhere = []", Host::Free), none);
     // A tag on `creatures`, and only there.
     assert_eq!(
         at("sparks", "on = \"creatures\"", Host::Free),
@@ -512,7 +517,7 @@ fn a_placements_own_fields_are_checked() {
     assert_eq!(
         at(
             "sparks",
-            "on = \"field\"\nwhen = { weather = [\"rain\"] }",
+            "on = \"field\"\nwhere = [\"sky\"]\nwhen = { weather = [\"rain\"] }",
             Host::Weather
         ),
         "`sparks`: `when.weather`: a weather's own placements have their weather implied"
@@ -520,7 +525,7 @@ fn a_placements_own_fields_are_checked() {
     assert!(at("sparks", "colour = \"#ffffff\"", TERRAIN).contains("unknown field `colour`"));
     // The kind's limits are checked at its full rate, whatever the density.
     let dense = self::table(&kind("dense", "rate = 4")).unwrap();
-    let thin = "on = \"field\"\ndensity = 0.1";
+    let thin = "on = \"field\"\nwhere = [\"sky\"]\ndensity = 0.1";
     assert!(
         place(&dense, "dense", thin, Host::Weather)
             .unwrap_err()
