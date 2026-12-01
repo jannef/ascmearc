@@ -347,7 +347,8 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
   kind's chain is at most `chain_depth` steps and its whole tree within `emitter`), a field
   kind's slots and reach (`reach.rs`, against `field_slots` and `margin`), and the limits file
   (`limits.rs`: `[limits]` in `data/particles/limits.toml`, every number required and under its
-  ceiling; kinds are checked against the file, never against a number in the code, and content
+  ceiling, `[limits.detect]` too (the first launch's pick of the particle amount, `docs/dev/settings.md`);
+  kinds are checked against the file, never against a number in the code, and content
   with a kind must have it). Nothing is clamped at draw time: a value out of its range is a load
   error naming the file. The kind `missile_puff` is one the game places itself
   (`content/required.rs`).
@@ -383,7 +384,8 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
     spell effect or a burning missile was seen over (their particles show there). A kind shows
     only `over` cells with its masks, so nothing shows where the player does not see.
   - **The budget** (`render/particle_budget.rs`, the design's §4.4): the limits file's frame
-    numbers scaled by the particle amount (Max until the setting's row lands), a row's
+    numbers scaled by the player's particle amount (`settings.particle_amount`;
+    `docs/dev/settings.md` "The particle amount") and `then` chains cut at its depth, a row's
     instances and fill estimated when the list is made; over it, the ambient terrain emitters
     give way, the farthest from the player first, and a field that alone does not fit is not
     drawn (logged once).

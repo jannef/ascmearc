@@ -41,6 +41,7 @@ fn drive(
 ) -> Result<Exit, String> {
     let mut pump = Pump::default();
     let mut renderer = Renderer::new(&gpu, OFFSCREEN_FORMAT);
+    pump.gpu(gpu.info.clone());
     // What the frames nobody sees are drawn into, when they are drawn at all.
     let mut unseen = (draw == Draw::Every).then(|| Offscreen::new(&gpu, size));
     pump.resized(size, scale);
@@ -53,6 +54,7 @@ fn drive(
             tracing::warn!("the graphics device was lost; starting it again");
             gpu = Gpu::headless()?;
             renderer = Renderer::new(&gpu, OFFSCREEN_FORMAT);
+            pump.gpu(gpu.info.clone());
             unseen = unseen.map(|_| Offscreen::new(&gpu, size));
             pump.surface_lost();
         }
@@ -78,6 +80,7 @@ fn drive(
             // a lost device, which the loop's next turn sees.
             let _ = gpu.device.poll(wgpu::PollType::Poll);
         }
+        pump.fill_measured(renderer.fill_measured(elapsed));
     }
     Ok(Exit::ended(&interrupt))
 }
@@ -201,9 +204,14 @@ mod tests {
             Interrupt::default(),
         );
         assert_eq!(exit, Ok(Exit::Captured));
-        // The surface was told with the first frame, once; the capture's frame was the last.
+        // The adapter and the surface were told with the first frame, once; the capture's
+        // frame was the last.
         let (size, scale) = ([64, 32], 2.0);
-        assert_eq!(app.input[0], [InputEvent::Resized { size, scale }]);
+        let first = [
+            InputEvent::Gpu(gpu.info.clone()),
+            InputEvent::Resized { size, scale },
+        ];
+        assert_eq!(app.input[0], first);
         assert_eq!(app.input[1..], [vec![], vec![]]);
         let saved = image::open(&app.path).unwrap();
         assert_eq!((saved.width(), saved.height()), (64, 32));

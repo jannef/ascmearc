@@ -41,7 +41,6 @@ use crate::render::shadows::{self, Shadows};
 use crate::render::{ConsoleLayout, Effects, Rendering, VisualTime};
 use crate::settings::{Palette, Role, Settings};
 use ascmearc_core::Pos;
-use ascmearc_core::content::ParticleAmount;
 
 /// What the map's presentation reads of the rest of the client's rendering: the UI console
 /// (for its size), and what the rendering keeps (`render::Rendering`): where the console sits,
@@ -404,8 +403,7 @@ impl MapPresentation {
         });
         let grid = &self.grid;
         let cells = grid.console.cols() * grid.console.rows();
-        // The particle amount is Max until the settings have its row (the design's §4.4).
-        let budget = Budget::of(kinds.limits(), ParticleAmount::Max, cells);
+        let budget = Budget::of(kinds.limits(), settings.particle_amount, cells);
         let params = frontend::particles::ParticleParams {
             clip_min: grid.clip.min.to_array(),
             clip_max: grid.clip.max.to_array(),

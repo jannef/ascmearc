@@ -21,11 +21,17 @@
 //! glow = true             # bloom and glyph glow
 //! distortion = true       # heat haze; the depth blur of a tower window's view
 //! particles = true
+//! particle_amount = "max" # "low", "medium", "max"; left out: the game picks one (`particle_amount.rs`)
 //! spell_glow = true       # the glow of buffed and hexed creatures' glyphs; still, not off, with reduced effects
 //! screen_fades = true     # level-change fade, flashes, and spell effects darkening the view
 //! screen_shake = true     # the view shakes when a spell effect lands near the player
 //! weather = true          # rain falling, splashing, and rings on water
 //! blood = true            # blood stains; not part of reduced effects
+//!
+//! [particle_detect]       # what the game picked `particle_amount` for; gone once the player picks
+//! adapter = "Apple M5"    # the GPU's name, as the host said it
+//! probe = 1               # the version of the host's fill measure
+//! ns_per_px = 0.036       # the measure; left out for a GPU picked by its kind
 //!
 //! [bindings]              # command id -> keys; a character, or a key name like "ArrowUp"
 //! move_n = ["k", "Numpad8", "ArrowUp"]
@@ -38,6 +44,7 @@ pub mod keymap;
 pub mod keys;
 pub mod mods;
 pub mod palette;
+pub mod particle_amount;
 
 use crate::cli::Args;
 use crate::client::watch::{Seen, Tracked};
@@ -48,6 +55,7 @@ use ascmearc_core::lang::Arg;
 use ascmearc_core::temperature::Temperature;
 pub use clock::Clock;
 pub use palette::{Palette, Role};
+pub use particle_amount::{AmountSource, ParticleAmount};
 
 pub const MIN_FONT_PX: u32 = 12;
 pub const MAX_FONT_PX: u32 = 36;
@@ -80,6 +88,9 @@ pub struct Settings {
     /// The mods turned on, by folder name, in the order they are laid (desktop; `mods.rs`,
     /// #1731). Set by the Mods screen's Apply once the content has loaded with them.
     pub mods: Vec<String>,
+    /// How many particles a frame may hold, and where that came from (`particle_amount.rs`).
+    pub particle_amount: ParticleAmount,
+    pub particle_source: AmountSource,
 }
 
 /// How temperatures are shown: degrees Celsius (the default) or
@@ -280,6 +291,8 @@ impl Default for Settings {
             temperature: TemperatureUnit::Celsius,
             language: DEFAULT_LANGUAGE.to_string(),
             mods: Vec::new(),
+            particle_amount: ParticleAmount::Max,
+            particle_source: AmountSource::Unchosen,
         }
     }
 }
@@ -336,6 +349,7 @@ pub fn parse(text: &str) -> Loaded {
             "temperature",
             "language",
             "mods",
+            "particle_detect",
             "bindings",
         ]
         .contains(&key.as_str())
@@ -367,6 +381,18 @@ pub fn parse(text: &str) -> Loaded {
     match table.get("effects") {
         Some(toml::Value::Table(t)) => {
             for (key, value) in t {
+                if key == "particle_amount" {
+                    match value.as_str().and_then(ParticleAmount::from_name) {
+                        Some(amount) => {
+                            settings.particle_amount = amount;
+                            settings.particle_source = AmountSource::Player;
+                        }
+                        None => warnings.push(format!(
+                            "unknown particle amount {value} (\"low\", \"medium\", or \"max\")"
+                        )),
+                    }
+                    continue;
+                }
                 match settings.effects.slot(key) {
                     None => warnings.push(format!("unknown effect `{key}` ignored")),
                     Some(slot) => match value.as_bool() {
@@ -403,6 +429,15 @@ pub fn parse(text: &str) -> Loaded {
         match value.as_str().filter(|code| !code.is_empty()) {
             Some(code) => settings.language = code.to_string(),
             None => warnings.push(format!("language {value} is not a code; using English")),
+        }
+    }
+    // The game's pick stands only with the amount it picked.
+    if let Some(value) = table.get("particle_detect")
+        && settings.particle_source == AmountSource::Player
+    {
+        match particle_amount::read_detected(value) {
+            Some(detected) => settings.particle_source = AmountSource::Detected(detected),
+            None => warnings.push("particle_detect is not readable; the amount stays".into()),
         }
     }
     if let Some(value) = table.get("mods") {
@@ -442,8 +477,22 @@ struct FileOut<'a> {
     language: &'a str,
     #[serde(skip_serializing_if = "<[String]>::is_empty")]
     mods: &'a [String],
-    effects: std::collections::BTreeMap<&'static str, bool>,
+    effects: std::collections::BTreeMap<&'static str, toml::Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    particle_detect: Option<particle_amount::DetectedOut<'a>>,
     bindings: std::collections::BTreeMap<String, Vec<String>>,
+}
+
+/// The `[effects]` table: the switches, and the particle amount once someone chose it.
+fn effects_out(settings: &Settings) -> std::collections::BTreeMap<&'static str, toml::Value> {
+    let mut effects: std::collections::BTreeMap<_, _> = (settings.effects.to_map().into_iter())
+        .map(|(key, on)| (key, toml::Value::Boolean(on)))
+        .collect();
+    if settings.particle_source != AmountSource::Unchosen {
+        let amount = settings.particle_amount.name().to_string();
+        effects.insert("particle_amount", toml::Value::String(amount));
+    }
+    effects
 }
 
 /// The `settings.toml` text for these settings.
@@ -456,7 +505,8 @@ pub fn to_toml(settings: &Settings, bindings: &Bindings) -> String {
         temperature: settings.temperature.id(),
         language: &settings.language,
         mods: &settings.mods,
-        effects: settings.effects.to_map(),
+        effects: effects_out(settings),
+        particle_detect: particle_amount::DetectedOut::of(&settings.particle_source),
         bindings: bindings.to_map(),
     };
     toml::to_string_pretty(&out).unwrap_or_default()
@@ -478,6 +528,11 @@ impl SettingsStore {
             None => storage::default_backend(Folder::Config, "settings last for this session only"),
         };
         Self { backend }
+    }
+
+    /// Whether the settings are kept: a choice made now lasts.
+    pub fn stores(&self) -> bool {
+        self.backend.is_some()
     }
 
     #[cfg(test)]
@@ -669,6 +724,8 @@ mod tests {
             temperature: TemperatureUnit::Fahrenheit,
             language: "fi".into(),
             mods: vec!["pride_month".into(), "other".into()],
+            particle_amount: ParticleAmount::Low,
+            particle_source: AmountSource::Player,
         };
         let mut bindings = Bindings::default();
         bindings
@@ -739,6 +796,74 @@ mod tests {
         let loaded = parse("effects = 3\n");
         assert_eq!(loaded.settings.effects, EffectSwitches::ALL_ON);
         assert_eq!(loaded.warnings.len(), 1);
+    }
+
+    #[test]
+    fn the_particle_amount_is_written_once_chosen_with_what_the_game_picked_it_for() {
+        // Nobody chose: no amount in the file, so the next launch picks one.
+        let unchosen = Settings::default();
+        let text = to_toml(&unchosen, &Bindings::default());
+        assert!(!text.contains("particle_amount") && !text.contains("particle_detect"));
+        assert_eq!(
+            parse(&text).settings.particle_source,
+            AmountSource::Unchosen
+        );
+        assert_eq!(parse(&text).settings.particle_amount, ParticleAmount::Max);
+
+        // The game's pick: the amount, and what it was picked for.
+        let picked = Settings {
+            particle_amount: ParticleAmount::Medium,
+            particle_source: AmountSource::Detected(particle_amount::Detected {
+                adapter: "Apple M5".into(),
+                probe: 1,
+                ns_per_px: Some(0.25),
+            }),
+            ..Settings::default()
+        };
+        let text = to_toml(&picked, &Bindings::default());
+        assert!(text.contains("particle_amount = \"medium\""), "{text}");
+        let loaded = parse(&text);
+        assert!(loaded.warnings.is_empty(), "{:?}", loaded.warnings);
+        assert_eq!(loaded.settings, picked);
+        let by_kind = Settings {
+            particle_amount: ParticleAmount::Max,
+            particle_source: AmountSource::Detected(particle_amount::Detected {
+                adapter: "Radeon".into(),
+                probe: 1,
+                ns_per_px: None,
+            }),
+            ..Settings::default()
+        };
+        let text = to_toml(&by_kind, &Bindings::default());
+        assert!(!text.contains("ns_per_px"));
+        assert_eq!(parse(&text).settings, by_kind);
+
+        // The player's: the amount alone.
+        let chosen = Settings {
+            particle_amount: ParticleAmount::Low,
+            particle_source: AmountSource::Player,
+            ..Settings::default()
+        };
+        let text = to_toml(&chosen, &Bindings::default());
+        assert!(!text.contains("particle_detect"));
+        assert_eq!(parse(&text).settings, chosen);
+    }
+
+    #[test]
+    fn a_bad_particle_amount_is_a_warning_and_a_pick_without_its_amount_is_none() {
+        let loaded = parse("[effects]\nparticle_amount = \"lots\"\n");
+        assert_eq!(loaded.settings.particle_source, AmountSource::Unchosen);
+        assert_eq!(loaded.warnings.len(), 1, "{:?}", loaded.warnings);
+        // `[particle_detect]` without the amount it picked counts for nothing.
+        let text = "[particle_detect]\nadapter = \"Apple M5\"\nprobe = 1\n";
+        let loaded = parse(text);
+        assert_eq!(loaded.settings.particle_source, AmountSource::Unchosen);
+        assert!(loaded.warnings.is_empty(), "{:?}", loaded.warnings);
+        // And one that cannot be read leaves the amount as the player's.
+        let text = "[effects]\nparticle_amount = \"low\"\n[particle_detect]\nadapter = 3\n";
+        let loaded = parse(text);
+        assert_eq!(loaded.settings.particle_source, AmountSource::Player);
+        assert_eq!(loaded.warnings.len(), 1, "{:?}", loaded.warnings);
     }
 
     #[test]

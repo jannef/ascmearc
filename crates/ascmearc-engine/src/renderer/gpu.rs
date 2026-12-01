@@ -8,6 +8,7 @@
 //! page's promises, which nothing may wait for: the web host awaits [`Gpu::adapter`] and
 //! [`Gpu::request`] itself, and the waiting ones are not built for wasm32.
 
+use crate::frontend::{GpuInfo, GpuKind};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -16,7 +17,26 @@ use std::sync::atomic::{AtomicBool, Ordering};
 pub struct Gpu {
     pub device: wgpu::Device,
     pub queue: wgpu::Queue,
+    /// The adapter it is on, as the client is told it ([`InputEvent::Gpu`]).
+    ///
+    /// [`InputEvent::Gpu`]: crate::frontend::InputEvent::Gpu
+    pub info: GpuInfo,
     lost: Arc<AtomicBool>,
+}
+
+/// The adapter as the seam says it.
+fn info(adapter: &wgpu::Adapter) -> GpuInfo {
+    let info = adapter.get_info();
+    let kind = match info.device_type {
+        wgpu::DeviceType::DiscreteGpu => GpuKind::Discrete,
+        wgpu::DeviceType::IntegratedGpu => GpuKind::Integrated,
+        wgpu::DeviceType::Cpu => GpuKind::Cpu,
+        wgpu::DeviceType::VirtualGpu | wgpu::DeviceType::Other => GpuKind::Other,
+    };
+    GpuInfo {
+        name: info.name,
+        kind,
+    }
 }
 
 impl Gpu {
@@ -53,7 +73,10 @@ impl Gpu {
         };
         let (device, queue) = (adapter.request_device(&descriptor).await)
             .map_err(|e| format!("no graphics device: {e}"))?;
-        Ok(Self::new(device, queue))
+        Ok(Self {
+            info: info(adapter),
+            ..Self::new(device, queue)
+        })
     }
 
     /// [`Gpu::adapter`], waited for.
@@ -71,7 +94,7 @@ impl Gpu {
         block_on(Self::request(adapter))
     }
 
-    /// A device a host made itself.
+    /// A device a host made itself (its adapter unknown: [`GpuKind::Other`], no name).
     pub fn new(device: wgpu::Device, queue: wgpu::Queue) -> Self {
         let lost = Arc::new(AtomicBool::new(false));
         let flag = lost.clone();
@@ -79,6 +102,7 @@ impl Gpu {
         Self {
             device,
             queue,
+            info: GpuInfo::default(),
             lost,
         }
     }
