@@ -289,6 +289,7 @@ impl MapPresentation {
                 transients: &self.transients,
                 spells: &self.spell_lights,
                 eyes: self.eyes.factor(),
+                ease: effects.motion.then_some(visual),
             },
             &mut self.light,
             &mut m.light,

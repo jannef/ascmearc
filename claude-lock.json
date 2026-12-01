@@ -9,9 +9,9 @@
     "./ops/agents/engineer/agent.md": {
       "kind": "agent",
       "id": "agent_01MkxiKNng1CYBurnjW1yF4N",
-      "version": "5",
-      "hash": "17cd41213216cb13baf5b80d009e5282",
-      "remote_hash": "f086da51e06bbb77d783494fa44f38eb"
+      "version": "6",
+      "hash": "91fb7485bc1b1e0382d4748a2613d80b",
+      "remote_hash": "aa0cbe062102e3c58db54fe0a717a2e6"
     },
     "./ops/agents/finisher/agent.md": {
       "kind": "agent",

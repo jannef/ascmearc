@@ -36,7 +36,8 @@ Rust is pinned in `rust-toolchain.toml`; cargo is in `~/.cargo/bin` (in a fresh 
 | Player wiki tables | `cargo xtask wiki`, `--build`, `--check-links` (`docs/dev/wiki.md`) |
 | Render sounds | `cargo xtask sfx [ID...]` (WAVs into `target/sfx/`; `--sheet`, `--board`, `--check`, `--from PATH`; `docs/dev/cli.md`) |
 | Golden screenshots | `cargo xtask golden` (authoritative on Linux only), `--local`, `--update`; `--from-ci [--pr N] [--run ID] [--accept NAME...]` gets them from CI's Linux run (`docs/dev/golden.md`) |
-| Benchmarks, balance probe, web and window smoke tests, the engine's web host, fuzzing the ABC parser | `docs/dev/cli.md` |
+| Balance tables | `cargo xtask balance` (runs the balance probe in release and writes its tables into `docs/balance.md`; `--check` fails where they differ) |
+| Benchmarks, web and window smoke tests, the engine's web host, fuzzing the ABC parser | `docs/dev/cli.md` |
 
 Each row in detail: `docs/dev/cli.md` "`cargo xtask` commands in detail".
 
