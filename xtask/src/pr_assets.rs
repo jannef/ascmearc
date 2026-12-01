@@ -13,7 +13,7 @@ use std::process::{Command, Stdio};
 use std::time::Duration;
 
 /// The repository the branches go to; the raw URLs name it.
-const REPO: &str = "jannef/ascmearc";
+pub(crate) const REPO: &str = "jannef/ascmearc";
 
 /// The prefix of every assets branch.
 const PREFIX: &str = "pr-assets/";

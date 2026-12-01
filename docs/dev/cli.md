@@ -80,6 +80,22 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   (the web build's font is the subset, docs/dev/rendering.md "The font"). The server, Chromium's
   start and end, and the CDP connection are `xtask/web-driver.mjs`, which the engine's check
   below shares.
+- **Window smoke test**, `cargo xtask window-smoke` (Linux; `xtask/src/window_smoke.rs`,
+  #2274): the game in a real window, the engine's window host (`run_window`: winit on X11, the
+  wgpu surface), which the captures (offscreen) and the web smoke test never reach. It starts
+  an Xvfb of its own (`-displayfd`, a free display) and gives only that to the game, so it never
+  opens a window on a desktop, and refuses on other systems; it needs `Xvfb`, `xdotool`, and
+  `python3`. The game (debug, the test world) runs `--portable` in
+  `target/xtask/window-smoke/data` with `--scenario showcase --new` in an 800×450 window;
+  `xdotool` types Enter (closing the story) and `s` three times as X key presses, resizes the
+  window to 640×400, types `s` again, and `xtask/window-close.py` (libX11 through ctypes) sends
+  the window `WM_DELETE_WINDOW`, as its close button does; the game must exit with 0 and leave a
+  save. Then the game starts again on the same folder, without `--new`: its log must say
+  `resumed <id> at turn N` with N at least 1 (the keys took turns and the close saved them),
+  and SIGTERM must end it with 143. A log line at `ERROR`, or a panic, fails it too. The logs are
+  `target/xtask/window-smoke/{first,second}.log`. It waits on fixed pauses (8 s after the window
+  shows, 2 s after each step), the slow part being lavapipe's first frames. CI's `screens` job
+  runs it after the screenshot smoke test.
 - **The engine's web host**, `cargo xtask engine-web` (#2227; docs/dev/client.md "The engine's
   web host"): builds the engine's `web-host` example (a stand-in client on the engine's host,
   no game) for wasm32 as the web build is built (the `web` profile, the `wasm-bindgen` CLI of
@@ -139,7 +155,11 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   captures to `target/xtask/golden/*.local.png`, no compare; `--update` rewrites references
   (CLAUDE.md "Golden screenshots"). An entry that passes with over half its pixel budget used is
   listed as `DRIFT`, a warning (on CI, an annotation), not a failure; an entry's `mask` leaves
-  rectangles out of the compare (`docs/dev/golden.md`).
+  rectangles out of the compare (`docs/dev/golden.md`). `--from-ci [--pr N | --ref BRANCH |
+  --run ID] [--no-wait] [--accept NAME...]` (`xtask/src/golden_ci.rs`, #2274) starts CI's
+  Linux update run on a branch (or takes one), waits, downloads its references, and lists each
+  entry as the same or how it differs from the branch's; `--accept` copies the named ones in.
+  In full: docs/dev/golden.md "References from a CI run".
 - **Repository hygiene**, `cargo xtask hygiene` (`xtask/src/hygiene.rs`, #2274): fails on a
   merge-conflict marker in a tracked text file (a line starting `<<<<<<<` or `>>>>>>>`, and the
   `=======`/`|||||||` lines of a file that has one; a lone `=======` is a heading rule) and on a
