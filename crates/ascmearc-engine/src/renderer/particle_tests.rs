@@ -319,6 +319,17 @@ fn emitters(start: f32) -> Vec<EmitterRow> {
         burst_at(5, 21, [5.0, 6.0], start - 0.5),
         burst_at(5, 22, [7.0, 6.0], start - 0.9),
         emitter(9, 31, [2.0, 6.0]),
+        // A drip that stops: one dying after the end leaves no ring.
+        EmitterRow {
+            span: [f32::NEG_INFINITY, start + 0.4],
+            ..emitter(9, 32, [4.0, 8.0])
+        },
+        // A drip on a source sliding for most of a second: each ring is left where its drip
+        // died, not where the source is now.
+        EmitterRow {
+            field: [10.0, 8.0, start - 0.2, start + 0.6],
+            ..emitter(9, 33, [13.0, 8.0])
+        },
         moved(emitter(11, 41, [10.0, 3.0])),
         emitter(11, 42, [11.0, 5.0]),
     ]
@@ -376,9 +387,15 @@ fn the_shader_computes_what_the_reference_does() {
                     let (row, at) = instance(&kinds, &rows, draw, index, time).unwrap();
                     let drawn = a[3] > 0.5;
                     // The newest slot is a floor of floats: the two sides may be one apart
-                    // at its edge, so the reference is asked for the shader's slot.
+                    // only at its edge, where a millisecond either way changes the
+                    // reference's slot too; there the reference is asked for the shader's.
                     let slot = c[1] as i32;
-                    assert!((slot - at.slot).abs() <= 1, "slot {slot} for {at:?}");
+                    let near = |t| instance(&kinds, &rows, draw, index, t).unwrap().1.slot;
+                    let edge = near(time - 1e-3) != near(time + 1e-3);
+                    assert!(
+                        slot == at.slot || edge && (slot - at.slot).abs() == 1,
+                        "slot {slot} for {at:?} at {time}"
+                    );
                     let at = Instance { slot, ..at };
                     let cpu = |time| evaluate(&params, &kinds, &rows[row], at, time);
                     let Some(q) = cpu(time).filter(|_| drawn) else {
@@ -781,8 +798,12 @@ fn a_lit_particle_is_shaded_and_a_glowing_one_is_not() {
     assert_eq!(shown(glowing, 0.2, 0.0, e), WHITE);
     assert_eq!(shown(still(), 0.2, 0.0, e), WHITE);
     // A spell's darkening dims them, but not the spell's own particles.
+    // Lavapipe rounds the half way down where Metal rounds it up: a unit either way.
     let dimmed = shown(still(), 1.0, 0.5, e);
-    assert_eq!(dimmed, [188, 188, 188, 255]);
+    assert!(
+        dimmed[..3].iter().all(|c| c.abs_diff(188) <= 1) && dimmed[3] == 255,
+        "{dimmed:?}"
+    );
     let own = EmitterRow {
         flags: e.flags | EMITTER_UNDIMMED,
         ..e

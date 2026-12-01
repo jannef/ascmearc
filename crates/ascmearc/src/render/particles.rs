@@ -568,4 +568,14 @@ mod tests {
         let invert = |c: Rgb| Rgb::new(255 - c.r, 255 - c.g, 255 - c.b);
         assert_eq!(gradient(&stops, 0.0, invert), LinearRgba::WHITE);
     }
+
+    /// The engine's interpreter knows the marked mask's bit without depending on core: the two
+    /// are one bit.
+    #[test]
+    fn the_marked_mask_is_the_engines() {
+        assert_eq!(
+            u32::from(MaskSet::MARKED.bits()),
+            crate::frontend::particles::MASK_MARKED
+        );
+    }
 }

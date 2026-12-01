@@ -577,6 +577,110 @@ fn a_follow_up_is_born_where_and_when_its_parent_dies() {
     assert_eq!(evaluate(&p, &one, &e, second, death + 0.2), None);
 }
 
+/// A drip that stands still where its source is, ten a second, each leaving a ring where it
+/// dies; the ring stands still too. Rows 0 and 1.
+fn drip_and_ring() -> [KindRow; 2] {
+    let drip = KindRow {
+        emission: [10.0, 0.0, 0.3, 0.3],
+        flags: [looks(1, 1) | KIND_FOLLOW, 1, 2, 0],
+        ..kind()
+    };
+    let ring = KindRow {
+        emission: [0.0, 1.0, 0.5, 0.5],
+        ..kind()
+    };
+    [drip, ring]
+}
+
+/// A particle, and the moment it was seen.
+type Seen = (f32, Particle);
+
+/// The drips' and the rings' particles seen from `from` to `to`, every hundredth of a second,
+/// each with the moment it was seen.
+fn seen(kinds: &[KindRow], e: &EmitterRow, from: f32, to: f32) -> (Vec<Seen>, Vec<Seen>) {
+    let p = params();
+    let (mut drips, mut rings) = (Vec::new(), Vec::new());
+    for step in 0..=((to - from) * 100.0) as u32 {
+        let t = from + step as f32 * 0.01;
+        for (_, q) in alive(&p, kinds, std::slice::from_ref(e), t) {
+            if q.life == 0.5 {
+                rings.push((t, q));
+            } else {
+                drips.push((t, q));
+            }
+        }
+    }
+    (drips, rings)
+}
+
+#[test]
+fn a_continuous_parent_dying_after_its_emitter_stops_has_no_children() {
+    let kinds = drip_and_ring();
+    let e = EmitterRow {
+        span: [f32::NEG_INFINITY, 10.0],
+        ..emitter(0, 17, [2.0, 3.0])
+    };
+    let (drips, rings) = seen(&kinds, &e, 9.0, 11.0);
+    // A ring is born the moment its drip dies: its birth is that death, to the bit.
+    let deaths: Vec<u32> = drips
+        .iter()
+        .map(|(_, q)| (q.birth + q.life).to_bits())
+        .collect();
+    let births: Vec<u32> = rings.iter().map(|(_, q)| q.birth.to_bits()).collect();
+    let (mut before, mut after) = (0, 0);
+    for (_, q) in &drips {
+        let death = q.birth + q.life;
+        assert!(q.birth <= 10.0);
+        if death <= 10.0 {
+            assert!(births.contains(&death.to_bits()), "a ring at {death}");
+            before += 1;
+        } else {
+            assert!(!births.contains(&death.to_bits()), "no ring at {death}");
+            after += 1;
+        }
+    }
+    assert!(before > 10 && after > 10, "{before} {after}");
+    // Every ring is a drip's that died in time (one seen from the first look on).
+    for (_, q) in rings.iter().filter(|(_, q)| q.birth > 9.05) {
+        assert!(q.birth <= 10.0 && deaths.contains(&q.birth.to_bits()));
+    }
+}
+
+#[test]
+fn a_ring_born_mid_slide_stays_where_its_drip_died() {
+    let kinds = drip_and_ring();
+    // A source that slid from (0, 0) to (1, 0) between 10.0 and 11.0.
+    let e = EmitterRow {
+        field: [0.0, 0.0, 10.0, 11.0],
+        ..emitter(0, 18, [1.0, 0.0])
+    };
+    let slide = |t: f32| 1.0 - (1.0 - (t - 10.0).clamp(0.0, 1.0)).powi(3);
+    let (drips, rings) = seen(&kinds, &e, 10.0, 12.0);
+    // A drip follows its source: it is where the source is now.
+    for (t, q) in &drips {
+        assert!(
+            (q.place[0] - slide(*t)).abs() < 1e-3,
+            "drip at {t}: {:?}",
+            q.place
+        );
+    }
+    // A ring is where its drip died, also once the source has moved on.
+    let mut moved_on = 0;
+    for (t, q) in &rings {
+        let x = slide(q.birth);
+        assert!(
+            (q.place[0] - x).abs() < 1e-3,
+            "ring of {} at {t}: {:?}",
+            q.birth,
+            q.place
+        );
+        if (x - slide(*t)).abs() > 0.01 {
+            moved_on += 1;
+        }
+    }
+    assert!(moved_on > 20, "{moved_on}");
+}
+
 #[test]
 fn a_chain_is_walked_level_by_level_and_cut_at_its_depth() {
     let kinds = firework(0);
