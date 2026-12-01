@@ -1,0 +1,73 @@
+%abc-2.1
+% Das Rheingold (WWV 86A), Vorspiel: the full score in sounding pitch, one voice per printed part.
+% This is the score, not a performance: the reduction onto synth channels lives elsewhere (#2304).
+%
+% SOURCE (public domain; transcribed by hand from the scan, no MIDI, MusicXML or modern edition consulted):
+%   Richard Wagner, "Das Rheingold", Orchester-Partitur (study score, 19 cm), with Frederick Jameson's
+%   English and Alfred Ernst's French text. Mainz: B. Schott's Soehne, n.d. (catalogued as 1890;
+%   about 1900). Plate 27001a.
+%   Scan: Sibley Music Library, Eastman School of Music, University of Rochester,
+%   https://hdl.handle.net/1802/16222 , file "39087011225515vol._201.pdf" (volume 1, 380 pages).
+%   The same scan is IMSLP #731441 (https://imslp.org/wiki/Special:ImagefromIndex/731441).
+%   Pages used: score pages 1-31 (PDF pages 9-39); the prelude ends with bar 136, at the foot of page 31.
+%   From score page 8 on, each system is printed across two facing landscape pages (upper and lower staves).
+%
+% STATUS: all 136 bars are transcribed and have been proofread once, bar by bar and voice by voice,
+% against the scan by independent readers; their corrections are in. Ties and slurs that run past
+% bar 136 into the first scene are closed at 136.
+%
+% HOW THE PRINT IS WRITTEN DOWN HERE:
+%   - slurs are the printed slurs. Where one slur ends on the note that starts the next, the
+%     note is written "(x)" (ABC 2.1, 4.11): horn 8 in bar 44, horn 6 in 45, flutes and bassoons 1-2
+%     in 109. The horns' slurs are four notes long, except horn 8 (five notes from the second half of
+%     112, three from 121, five from 128) and horn 5 (three from 131): so the print has them.
+%   - hairpins (all crescendo; the first is in bar 129): "!<(!" stands before the first note under the
+%     wedge and "!<)!" after the last (ABC 2.1, 4.14). Under a held note the wedge is printed from just
+%     after the attack to the end of the bar; here it starts on the note and ends after it.
+%   - the strings' slurs are nested as printed (ABC 2.1, 4.11: "((abc def)|(abc def))"): a bow slur
+%     over each group of notes, and over the bow slurs a longer slur wherever the print has one.
+%     Bars 49-80 (quavers): one bow slur a bar under a four-bar slur. From bar 81 (semiquavers): two
+%     bow slurs a bar, six notes each, under a slur of two bars or of one (the cellos' 93 and 94; the
+%     violas' and second violins' 109 and 110; both violins' 125 and 126). The long slurs stop part by
+%     part: the cellos have none from 97, the violas none from 113, the violins none from 129; from
+%     there the print has the bow slurs alone. A scale bar (from 129) has one slur over its twelve notes.
+%   - printed words ("immer p", "(sehr zart)", "(zusammen)", "d. 2. Pos. mit der CBP." and the stage
+%     directions at 126 and 131) are annotations above the staff, wherever the print puts them.
+%   - player counts and who plays are annotations too: "4 erste Contrabässe." / "4 zweite
+%     Contrabässe." (the print brackets "4 erste" and "4 zweite" around one "Contrabässe.") and the
+%     note on the second basses' tuning in bar 1; "12 Violoncelle.", "12 Bratschen.", "16 erste." and
+%     "16 zweite." (violins), which stand at the head of the system where the part first plays (bars
+%     45, 53 and 60) and are written here on the part's first note (49, 57, 65 and 61); "1. allein."
+%     and "3. allein." over the trombones in 47. The print has no divisi, solo or tutti in these 136
+%     bars. Staff names that only name the instrument ("3 Fag.", "8 Hörner in Es.", "3 Bass-Tenor
+%     Posaunen.", "1 Bassclarinette in B.", "1 Contrabass-Tuba.", "Hob. 1 u. 2." and the like) are
+%     the voice names below. The umlauts in these annotations are the file's only non-ASCII letters
+%     (UTF-8, the ABC 2.1 default).
+%
+% READINGS STILL OPEN (best reading given; see assets/music/README.md):
+%   - trombone 1 in 130: the head is engraved low, its centre on the fourth line (F3), yet it is tied
+%     to 131's note, which is plainly G3; G3 is kept
+%   - hairpins: each end is read to within a semiquaver
+%   - horn 5 in 132-136: the slur break in 134 is read from faint arc ends; the cellos' peak in 134 and
+%     136 is read as E-flat 5 from its shape, the same as in 130 and 132, where the head is clear
+%   - one p stands between the second violins and violas at 61 and is taken as the violins' alone; one
+%     "immer p" stands between the bass clarinet and bassoons 1-2 at 113 and is taken as the clarinet's
+%   - horn 1 in 102 has a short second arc under the note at the start of the system, taken as an
+%     engraver's duplicate of the running slur
+%   - where two parts share a staff (oboes 1-2, clarinets 1-2, bassoons 1-2, flutes 1-2 from 112) the
+%     stacked heads were read by eye on enlargements
+%
+% TRANSPOSITIONS (all voices below are written at SOUNDING pitch):
+%   horns in E-flat: printed a major sixth above sounding (bass-clef passages in old notation, a minor third below)
+%   clarinets and bass clarinet in B-flat: printed a major second above; English horn: a fifth above
+%   trumpets in E-flat: printed a minor third below; bass trumpet in E-flat: a major sixth above
+%   contrabasses, and the contrabass tuba's "8" line: printed an octave above
+%
+% TEMPO: the score gives only "Ruhig heitere Bewegung" and no metronome mark; the Q value is ours.
+X:1
+T:Das Rheingold - Vorspiel
+C:Richard Wagner
+M:6/8
+L:1/8
+Q:3/8=60 "Ruhig heitere Bewegung"
+K:Eb
