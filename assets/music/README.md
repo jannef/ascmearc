@@ -42,8 +42,13 @@ later engraving of the same full score.
   cellos, violas, clarinet 1 and English horn; the tie groups of the contrabass trombone and
   trombone 2, which follow the tuba and not trombones 1 and 3; the horns' phrase slurs, re-read arc
   by arc for all eight horns; the woodwind and trumpet slurs; the hairpins; the printed words.
-- The strings' bow slurs are still simplified (one slur a bar plus the phrase slur in bars 49-131;
-  half-bar slurs as printed only in 132-136). A later pass puts the nested slurs in.
+- The strings' slurs are nested as printed, read bar by bar from enlargements of the string staves:
+  a bow slur over each group of notes (one a bar in the quavers of 49-80, two a bar of six
+  semiquavers each from 81, one over a twelve-note scale) and, over the bow slurs, the longer slur
+  wherever the print has one. That reading also corrected the long slurs, which an earlier pass had
+  written as running on in every part: the cellos have none from bar 97, the violas none from 113,
+  the violins none from 129, and several stand a bar earlier or are one bar long (cellos 89-94,
+  violas and second violins 101-112, both violins 121-126).
 - The readings still open are listed in the file's header: one trombone note head engraved off its
   line in bar 130, the hairpins' exact ends (read to a semiquaver), one horn slur break and the
   cellos' highest note in 134 and 136, and two dynamics that stand between two staves.
@@ -51,7 +56,8 @@ later engraving of the same full score.
 **How it was read.** Page by page from renders of the scan, with a small reading aid that finds
 staff lines and filled note heads in the image and prints each head's staff position; every pitch
 was then set against the page itself. The aid reads the scan only. A checker confirms that every
-voice has 136 bars, every bar fills 6/8, slurs balance and no tie lands on a different note. In the
+voice has 136 bars, every bar fills 6/8, slurs balance and nest no more than two deep, and no tie
+lands on a different note. In the
 last five bars the scales double each other across the winds and strings, so each reading was also
 set against the parts that play the same notes.
 
@@ -62,8 +68,13 @@ set against the parts that play the same notes.
 - `% bar N` at the end of every line of four bars.
 - The score has no metronome mark, only "Ruhig heitere Bewegung"; the `Q:` value is ours.
 - Printed text ("immer p", "(sehr zart)", "(zusammen)", the stage directions at 126 and 131) is
-  an annotation above the staff (`"^immer p"`), wherever the print puts it. Player counts and part
-  names ("16 zweite", "1. allein") are left out.
+  an annotation above the staff (`"^immer p"`), wherever the print puts it.
+- Player counts and who plays are annotations too: the contrabasses' "4 erste" and "4 zweite" and
+  the note on the second basses' tuning (bar 1), "12 Violoncelle.", "12 Bratschen.", "16 erste." and
+  "16 zweite." on each part's first note, and "1. allein." and "3. allein." over the trombones (47).
+  The print has no divisi, solo or tutti in these bars. Staff names that only name the instrument
+  are the voice names.
+- Slurs nest (ABC 2.1, section 4.11): `((abc def)|(abc def))` is two bow slurs under one long slur.
 - Bar 136 ends in a semiquaver triplet in four voices (`(3c'/d'/e'/`), the file's only tuplet.
 - Hairpins (all crescendo, from bar 129 on): `!<(!` before the first note under the wedge, `!<)!`
   after the last (ABC 2.1, section 4.14). A wedge under one held note starts on the note and ends
