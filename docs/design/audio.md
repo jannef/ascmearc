@@ -300,7 +300,7 @@ moment and 0 at its last, always.
 | `decay` | seconds | 0.002 to 4 | 0.1 | the fall to silence |
 | `curve` | `"exp"` or `"linear"` | | `"exp"` | the fall's shape. `"exp"` drops fast and trails off (60 dB down, then exactly zero at the end); `"linear"` is a straight line: the hard edge of a beep |
 | `tremolo` | `{ depth, rate }` | share 0 to 1; Hz 0.5 to 60 | none | the gain dips by `depth`, `rate` times a second, starting at full |
-| `level` | dB | −40 to 0 | 0 | the layer against the sound's other layers |
+| `level` | dB | −40 to 0 | 0 | the layer against the sound's other layers. Applied where the layers are added, after the layer's filter and its rough stage, which therefore work on it at full scale whatever its weight |
 
 The least `attack` and `decay` are the vocabulary's guard against clicks. They are ranges,
 checked at load, not a hidden rule that lengthens what was written: `decay = 0.001` is
@@ -311,7 +311,7 @@ refused, not quietly made 2 ms.
 | Field | Type | Range | Default | Meaning |
 |---|---|---|---|---|
 | `lowpass` | Hz, *move* | 20 to 20000 | none | lets through what is below it |
-| `resonance` | Q | 0.5 to 8 | 0.707 | the low-pass's peak at its corner. 0.707 has none; 8 rings. Needs `lowpass` |
+| `resonance` | Q | 0.5 to 8 | 0.707 (exactly 1/√2) | the low-pass's peak at its corner. 0.707 has none; 8 rings. Needs `lowpass` |
 | `highpass` | Hz, *move* | 20 to 20000 | none | lets through what is above it |
 
 **Rough on purpose.** After the filter, so that the clean signal is made first and the dirt is
@@ -321,7 +321,7 @@ a choice (§4.5).
 |---|---|---|---|---|
 | `crush_rate` | Hz, *move* | 100 to 20000 | none | the layer is sampled this many times a second and held between: the fold-over of an old sound chip |
 | `crush_bits` | integer | 1 to 16 | none | the layer is rounded to this many bits. Silence stays silence |
-| `drive` | dB | 1 to 24 | none | pushed this hard into a soft curve (tanh): thicker and flatter. Never a hard clip |
+| `drive` | dB | 1 to 24 | none | pushed this hard into a soft curve (§4.5): thicker and flatter, and duller. At any setting the layer is 1 dB down at 7 kHz and 3 dB at 12 kHz on a 48 kHz device, and has the same loss an octave higher on a 96 kHz one (§4.5). Never a hard clip |
 
 That is the whole vocabulary: a sound's `id` and 10 fields, a layer's 20. §14 says where
 four more effects would go when a sound needs them.
@@ -360,15 +360,22 @@ takes one.
 | `jitter` field | Range | What differs between slots |
 |---|---|---|
 | `pitch` | 0 to 12 semitones | every layer's `freq`, together, up or down by up to this |
-| `time` | 0 to 0.5 | every time of the sound (`at`, the envelopes, `over`, the jumps' `at`), together, longer or shorter by up to this share |
+| `time` | 0 to 0.5 | every time of the sound (`at`, the envelopes, `over`, the jumps' `at`, a vibrato's `after`), together, longer or shorter by up to this share. Rates are not times: `repeat`, and a vibrato's and a tremolo's `rate`, stay as written |
 | `filter` | 0 to 12 semitones | every `lowpass` and `highpass`, together |
 | `gain` | 0 to 6 dB | each **play** is up to this much quieter; applied in the mix, so it costs no slot |
 
 - Slot `k` of a sound is rendered with a seed that is a hash of the sound's id and `k`. The
   seed gives its jitter draws and its noise. Slot 0 has no jitter: it is the sound as
   written, and the one the golden tests hold (§8.1).
-- A sound with `variations` above 1 must have something to vary (a `jitter`, or a noise
-  layer): otherwise the load fails with "every rendering would be the same".
+- A sound with `variations` above 1 must have something to vary (a `jitter` of pitch, time,
+  or filter, or a noise layer): otherwise the load fails with "every rendering would be the
+  same". And a `jitter` must have something to move: its `pitch` needs a layer with `freq`,
+  its `filter` a layer with a filter, and all three need `variations` above 1.
+- **The jitter is checked at its ends** ("Nothing is clamped"): the load fails if any number,
+  with the jitter at either end of its range, leaves its own range, and the error names the
+  number and the jitter. (A layer with the least `attack`, 0.0005 s, in a sound whose
+  `jitter.time` is 0.1 is refused: a slot could make it 0.00045 s.) A slot's draw then lies
+  between two ends that were both accepted.
 - **Which slot a play takes** is a hash of the turn's number, the event's place in the turn,
   and the sound's id; if that is the slot the sound last played, the next one. It is never
   core's random numbers, so sound cannot move the simulation and a replay sounds the same.
@@ -506,9 +513,11 @@ s1 = 2 v1 − s1;  s2 = 2 v2 − s2
 low = v2;  high = x − k v1 − v2
 ```
 
-(The research marked these equations for checking against the paper; the PR that writes the
-filter does, and names the page.) Unlike the textbook biquad it stays stable while its corner
-moves every sample, which a `lowpass` move does. The corner used is the smaller of the
+(Checked against the paper: they are its page 6, "Algorithm: bounded scaling terms", line
+for line, with `ic1eq` and `ic2eq` for `s1` and `s2`.) Unlike the textbook biquad it stays
+stable while its corner moves every sample, which a `lowpass` move does: with no input, one
+step of it never lengthens the state `(s1, s2)`, whatever `g` is, so no sequence of corners
+can pump it (`filter.rs` has the argument, and a test). The corner used is the smaller of the
 written one and 0.45 of the rate: a low-pass above what the rate can carry passes all the
 rate can carry. `Q` is at least 0.5 by the vocabulary. `g` is computed with `libm::tan`. The
 `highpass` is a second such filter after the first, at `Q` 0.707.
@@ -536,30 +545,119 @@ rate can carry. `Q` is at least 0.5 by the vocabulary. `g` is computed with `lib
   for. (This is sfxr's and bfxr's "bit crush", by its right name.)
 - `crush_bits`: `round(x × L) / L` with `L = 2^(bits − 1)`. Zero is a level, so a layer that
   has faded to silence is silent, and adds no DC.
-- `drive`: `tanh(g x)` with `g` the gain in dB. No layer and no sound is ever hard-clipped.
+- `drive`: `s(g x)` with `g` the gain in dB and `s` a cubic soft clip: `u − 4u³/27` up to
+  `|u| = 3/2`, and ±1 beyond. Like a `tanh` its slope is one at zero and it levels off
+  smoothly at ±1; unlike one it is a polynomial, and so is its antiderivative. That lets the
+  stage be made **with less aliasing than the curve alone has**, and without one more
+  transcendental function to keep bit-exact: each sample is the curve's mean over the
+  straight line from the sample before (first-order antiderivative anti-aliasing: Parker,
+  Zavalishin, and Le Bivic, DAFx-16). A curve applied sample by sample folds its new
+  harmonics back, the one kind of dirt nothing asked for. The mean is a low-pass one sample
+  wide, so each harmonic is smaller when it folds, by `sinc(F / rate)` for one at `F`.
+  **The aliasing is reduced, not removed: 6 to 15 dB less folds back in all, by the note.**
+  A sine pushed 24 dB at 44.1 kHz has all that folds back 15 dB under its fundamental
+  through the curve alone and 25 dB through the drive at 3.1 kHz; 11 and 25 dB at 7 kHz; 24
+  and 30 dB at 1245 Hz (`rough.rs` has the table; tested).
+  **The price**: where the curve is straight that mean is the mean of two samples, so a
+  driven layer is half a sample late and loses its top by `cos(π f / rate)`, at any setting:
+  1 dB at 7 kHz, 3 dB at 12 kHz, 12 dB at 20 kHz on a 48 kHz device. **The loss follows the
+  rate**: a 96 kHz device has the same loss an octave up (1 dB at 14 kHz, 3 dB at 24 kHz,
+  so 2 dB at 20 kHz), and a 44.1 kHz one has 17 dB at 20 kHz (tested). Thicker and duller
+  is what a drive is for, but how much duller is not the same at every rate. No layer and no
+  sound is ever hard-clipped.
+
+**What the rough stages are given.** A full-band noise is the one wave whose size follows
+the device's rate: the same power in every hertz (§4.2) is twice the power at 96 kHz, all
+the surplus above 20 kHz. §4.6's low-pass takes that off a layer that is only filtered. A
+hold or a curve is not linear: given the surplus, it makes something heard of it. The same
+crushed white noise was 2.9 dB louder at 96 kHz than at 48 kHz and 5.9 dB at 192 kHz, and a
+driven one up to 3.8 dB quieter at 192 kHz. So on a device that carries more than the band
+(a rate above 40 kHz), **a full-band noise on its way into `crush_rate` or `drive` goes
+through that same low-pass at 20 kHz first, on its own**, and those stages are given the
+same noise at every rate. Tested at 44.1, 48, 88.2, 96, and 192 kHz: a crushed white noise,
+a crushed pink one, and the crack of §9.2's `hit` are as loud within 0.3 dB, and that crack
+against its thock within 0.4 dB. What of such a noise passes those stages unchanged then
+meets the sound's low-pass as well: 6 dB down at 20 kHz instead of 3, and at most 0.2 dB
+down at 16 kHz. `crush_bits` needs no band limit first: its error is the same size whatever
+it rounds.
+
+**What still follows the rate**, after that:
+
+| What | How much | Why |
+|---|---|---|
+| A driven layer's top | the loss above. A layer driven after a low-pass (§9.2's two uses) has nothing there to lose. A driven full-band noise, which fills the top, shows it most: it keeps 1 to 2 dB more between 8 and 16 kHz on a 96 kHz device than on a 48 kHz one, and reads 0.5 to 1.2 dB louder as its layer makes it (tested: held to 1.5 dB) | the two samples of the mean are the device's |
+| What a rough stage folds back | a hold and a rounding make new sound above half the rate. A slower device folds it back; a faster one carries it, and §4.6's low-pass takes it off. A noise crushed at 9 kHz has up to 1 dB less between 8 and 16 kHz, and 3 to 6 dB less between 16 and 20 kHz (some 20 dB under the layer), at 96 or 192 kHz than at 48 kHz. A white noise rounded to 1 bit is 0.8 dB quieter at 192 kHz than at 48 kHz, and within 0.2 dB at 4 bits (both tested) | "deliberately naive": the fold-over is the device's |
+
+**Planned: `drive` at twice the rate.** First-order antiderivative anti-aliasing is usually
+run at twice the rate, and that is the planned remedy for both of the drive's debts, the
+top it takes and what it still folds back. **It is not built** (decided on #2312): §9.2's
+two uses of `drive` follow a low-pass at 1200 Hz and one that ends at 1400 Hz, and lose
+nothing that is heard, so it waits for the first bright driven layer.
+
+- The stage runs at twice the device's rate, the mean kept.
+- On a 48 kHz device the top's loss falls from 12 dB to 2 dB at 20 kHz and from 3 dB to
+  0.7 dB at 12 kHz, and less folds back (a 5 kHz sine pushed 24 dB: 26 dB under its
+  fundamental now, 42 dB then).
+- The difference between two rates narrows to a quarter: 2.0 dB against 0.5 dB at 20 kHz
+  between a 48 and a 96 kHz device. Narrower, not none.
+- It costs an up-sampling and a down-sampling half-band filter for each driven layer: a
+  fixed state, so the voice still allocates nothing, with a delay of their own and
+  coefficients to keep bit-exact.
+- **It is to be designed together with the band limit above.** The up-sampling filter can
+  be that band limit, and the design then also says what a `crush_rate` is given, and
+  whether a hold's and a rounding's fold-over should be the same at every rate too.
 
 ### 4.6 The sound: sum, DC, loudness
 
 1. The layers are added, each at its `at`, times its `level`.
-2. **A DC blocker**, always: a one-pole high-pass at 30 Hz, its coefficient computed for the
-   rate. A rendering's mean is zero (tested).
-3. **Loudness is made equal.** Peak-normalising, as the sfxr family does, makes a click and a
+2. **The band's top**: on a device that carries more than what is heard (a rate above
+   40 kHz), the sum goes through a low-pass at 20 kHz (eighth-order Butterworth: 48 dB an
+   octave above). Without it the same sound is another sound at another rate: white noise
+   has the same power in every hertz, so a 96 kHz device makes twice as much of it as a
+   48 kHz one, all the surplus where nobody hears it, and step 4 would then measure it 3 dB
+   louder and turn the whole sound down by as much. With it, a full-band noise that is only
+   filtered is as loud at every rate that carries the band (within 0.1 dB at 44.1, 48,
+   88.2, 96, and 192 kHz: tested). **The low-pass is not quite the same filter at every
+   rate**: every rate is within 0.1 dB of the others up to 16 kHz, and above that a faster
+   device keeps less, by up to 1.4 dB (at 19 kHz: 0.1 dB down at 48 kHz, 1.5 dB at
+   192 kHz). Its corner is held to 0.45 of the rate, as every corner is (§4.3), and the
+   transform bends the axis towards half the rate, which makes the knee sharper there.
+   On a 44.1 kHz device that corner is 19 845 Hz: 3 dB down there and 6.3 dB at 20 kHz. (A
+   rate just above 40 kHz, which no device opens at, would have its corner at 18 kHz.) The
+   layers that are not only filtered are §4.5's: a full-band noise goes through the same
+   low-pass before a `crush_rate` or a `drive`, and what those stages still owe the rate is
+   listed there.
+3. **A DC blocker**, always: a one-pole high-pass at 30 Hz, its coefficient computed for the
+   rate. It lets go of a steady offset with a time constant of 5.3 ms, so a rendering of a
+   second has no mean to speak of (tested). A buffer cannot be *exactly* without one, though:
+   what the blocker still holds when the buffer ends stays in. The mean is at most the
+   layers' peak (and what the band's top can make of it, 3.5 times) times 5.3 ms and twice
+   the tail, over the buffer's length (tested, over generated sounds): nothing for a long
+   sound, and for a 20 ms thud of low noise only that a thud is a thud.
+4. **Loudness is made equal.** Peak-normalising, as the sfxr family does, makes a click and a
    drone equally "loud" on paper and wildly unequal to the ear. Each rendering is measured
-   as ITU-R BS.1770 measures momentary loudness (K-weighting, then the mean square over a
-   sliding window; the weighting's two filters derived for the device's rate, not copied
-   from the standard's 48 kHz table) and scaled so its loudest window sits at the mix
-   file's `reference`. The window is 400 ms, or the sound's length when that is shorter, and
+   as ITU-R BS.1770-5 measures momentary loudness (K-weighting, then the mean square over a
+   sliding window) and scaled so its loudest window sits at the mix file's `reference`.
+   **The weighting at the device's rate**: the standard prints its two filters' coefficients
+   for 48 kHz only and asks other rates for "the same frequency response". At 48 kHz the
+   filters are the standard's tables, digit for digit; at any other rate they are fitted to
+   the tables' response (`loudness.rs`), within 0.03 dB from 8 kHz up and 0.001 dB from
+   32 kHz up. (Only moving each filter's corner to the new rate, the usual way, is 0.29 dB
+   off at 8 kHz.) The window is 400 ms, or the sound's length when that is shorter, and
    never under 100 ms: a 20 ms tick measured over 100 ms reads quieter and so is turned up,
    which is roughly what the ear's own integration asks. This rule for short sounds is
    judgement, not a standard; `gain` is the trim for what it gets wrong.
-4. If the scaled rendering's peak passes the mix file's `ceiling`, it is scaled down to it.
-5. The sound's `gain` is applied.
+5. If the scaled rendering's peak passes the mix file's `ceiling`, it is scaled down to it.
+   (Its loudness is then under the reference by as much: a sound that is mostly one peak,
+   such as a crack of noise, sits where its peak lets it, and `gain` is its trim.)
+6. The sound's `gain` is applied.
 
 A rendering that is silent (a mod's layer at a clock so low nothing happens) stays silent:
-its scale is 0, not a division by its loudness. It is reported once in the log, and
+its scale is 0, not a division by its loudness. Silent is a loudest window under 120 dB
+below full scale (a mean square of 10⁻¹²). It is reported once in the log, and
 `cargo xtask sfx --check` fails on a built-in one.
 
-Phase 1 knows the whole buffer, so steps 3 and 4 are exact. That is one of the reasons for
+Phase 1 knows the whole buffer, so steps 4 and 5 are exact. That is one of the reasons for
 phase 1.
 
 ### 4.7 Bit-exact everywhere
@@ -567,10 +665,13 @@ phase 1.
 The same sound, rate, and seed give the same bits on macOS, Linux, Windows, and in the
 browser. What that takes:
 
-- every transcendental function (`sin`, `tan`, `exp`, `exp2`, `tanh`, `log10`) is `libm`'s
-  pure-Rust one, never the platform's, whose last bits differ;
+- every transcendental function is `libm`'s pure-Rust one, never the platform's, whose last
+  bits differ. Which ones is a short list (`sin`, `cos`, `tan`, `atan`, `exp`, `exp2`, `pow`,
+  `log2`, `log10`, and `sqrt`, `floor`, `ceil`, `round`), and both halves are enforced: clippy
+  refuses the standard library's own float maths in the crate (`disallowed-methods`), and a
+  test refuses a `libm` function that is not on the list (the crate's docs have the table);
 - no `mul_add` (a fused multiply-add is exact where the two-step form rounds twice, and is
-  not on every target);
+  not on every target), by the same lint;
 - plain IEEE arithmetic in a fixed order: no parallel sums, no "fast math";
 - the phase is an integer; the seeds are hashes of ids, not of memory addresses or orders
   of a map.
@@ -582,8 +683,9 @@ So a rendering has one right answer, and a test can hold a hash of it (§8.1).
 The properties the synthesiser guarantees for **every** sound the loader accepts, at every
 rate from 8 kHz to 192 kHz and every seed, and which §8.2 tests with generated sounds:
 every sample is finite; the first and the last are zero; the buffer's length is the sound's
-length and 5 ms, to the sample; the peak is at most the ceiling times the `gain`; the mean
-is zero; the same inputs give the same bits. The places a NaN could come from are closed by
+length and 5 ms, to the sample; the peak is at most the ceiling times the `gain` (to a
+sample's rounding); the mean is within the bound of §4.6; no sample is a subnormal; the same
+inputs give the same bits. The places a NaN could come from are closed by
 construction: no division by a length that can be zero, no square root or logarithm of a
 value that can be negative or zero (loudness's logarithm is taken only above the silence
 floor), `tan` only below a quarter turn, no unbounded waveform (bfxr's `tan` wave is not in
@@ -926,7 +1028,9 @@ golden every sound has one.
   each frequency that is not a harmonic, measured there (Goertzel), is under a threshold and
   far under the naive oscillator's, which the test also builds, to show the measure works.
 - **Rate independence.** Every built-in sound at 44.1, 48, and 96 kHz: the same length to a
-  sample-period, loudness within 0.2 dB, spectral centroid within 2 %.
+  sample-period, loudness within 0.2 dB, spectral centroid within 2 %. A full-band noise
+  through `crush_rate` within 0.3 dB up to 192 kHz; one through `drive` within 1.5 dB, the
+  drive's own debt (§4.5).
 - **Properties** (`proptest`, sounds generated over the whole vocabulary, rates from 8 to
   192 kHz): §4.8's list. And for the loader: every sound it accepts renders; one number
   outside its range is refused with the field named.
@@ -956,11 +1060,11 @@ golden every sound has one.
 
 | Command | What it does |
 |---|---|
-| `cargo xtask sfx [ID...]` | renders the named sounds (or all), every slot, to `target/sfx/`: 16-bit WAV (what every browser and player takes; `--float` for 32-bit) |
+| `cargo xtask sfx [ID...]` | renders the named sounds (or all), every slot, to `target/sfx/`: WAV, mono, 32-bit float (the rendering's own bits, so a file's hash is the rendering's; the browsers and the system players take it). `--from PATH` reads another folder or file of sounds, `--rate HZ` renders at another rate |
 | `--sheet` | a PNG for each: the waveform, the spectrogram, and the numbers of §8.1 |
 | `--board` | one self-contained `target/sfx/sounds.html`: every sound with a play button, its sheet, and its slots; with `--against REF` a second column of the same sounds as rendered at that commit |
 | `--play ID` | plays one through the engine's output (desktop) |
-| `--check` | what CI runs: every built-in sound renders, none is silent, the hashes and snapshots hold |
+| `--check` | what CI runs: every built-in sound is accepted and renders in every slot at 44.1 and 48 kHz, none is silent, and each rendering keeps §4.8's promises. (The hashes and the snapshots are `cargo test`'s.) |
 | `--map` | the event map as a table: each trigger, its rule, its sounds, and what has none |
 
 The WAV writer is forty lines and the spectrogram's transform a small one of xtask's own:
@@ -1180,7 +1284,7 @@ jitter = { pitch = 2, time = 0.1 }
 
 [[sound.layer]]                 # the crack
 wave = "white"
-attack = 0.0005
+attack = 0.0006                 # not the least, 0.0005: `jitter.time` shortens it (§3.4)
 decay = 0.06
 highpass = 2000
 

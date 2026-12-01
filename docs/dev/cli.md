@@ -153,6 +153,24 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   mac-app [--version V] [--out DIR]` assembles `Ascmearc.app` (the binary, `Info.plist`,
   `AppIcon.icns`) around `target/release/ascmearc` into `target/mac-app/` (or DIR), as the
   Release workflow ships it; build the release binary first.
+- **Sounds**, `cargo xtask sfx [ID...] [--from PATH] [--out DIR] [--rate HZ] [--sheet]
+  [--board] [--check]` (`xtask/src/sfx/mod.rs`; the synthesiser is `crates/ascmearc-synth`,
+  the design `docs/design/audio.md`): renders the named sounds (or all) with the synthesiser,
+  every slot of each, into `target/sfx/` (or DIR) as `<id>.<slot>.wav` (mono, 32-bit float: the
+  rendering's own bits), at 48 kHz unless `--rate` says, and prints each rendering's hash and
+  numbers. The sounds are the `[[sound]]` entries of the toml files under `--from` (a folder,
+  or one file; `assets/data/sounds` unless said; a file with no `[[sound]]` is passed over),
+  and each is checked as the loader checks it: an error names the file, the sound, the layer,
+  and the field. `--sheet` adds `<id>.0.png` for each sound's slot 0: its waveform against
+  full scale, its spectrogram (0 to 20 kHz, 90 dB), and its numbers (`sfx/sheet.rs`).
+  `--board` adds `sounds.html`: one self-contained page with a play button for every slot,
+  the sheets, and a button that plays the set in a row (`sfx/board.rs`). `--check` writes
+  nothing: every sound renders in every slot at 44.1 and 48 kHz, none is silent, and each
+  rendering starts and ends at zero, is finite, and stays under its ceiling. (The renderings'
+  hashes are held by the synthesiser's own snapshot tests, not here.) The design's first two
+  sounds, as it wrote them, are the synthesiser's test data: `cargo xtask sfx --from
+  crates/ascmearc-synth/tests/sounds --sheet --board`. Nothing it writes is committed; a
+  sound PR posts the sheets, the board, and the WAVs with `cargo xtask pr-assets push`.
 - **Frame-time benchmark**, `cargo xtask bench-frames [WxH]`: release, offscreen; the hub, again
   with the Flicker switch off (`steady`), the vast level, and fifty glowing actors with the spell glow
   on and off (`glow`, `g-off`), `xtask/src/bench_glow.rs`, and the forest in heavy rain (`rain`: the particle layer at its densest, #2268); method and results in `docs/perf.md`.

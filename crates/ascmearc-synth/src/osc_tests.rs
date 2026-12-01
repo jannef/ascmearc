@@ -5,7 +5,7 @@ use crate::noise::TURN;
 use crate::osc;
 use crate::test_support::{decibels, power_at};
 
-const RATE: f64 = 44100.0;
+pub(crate) const RATE: f64 = 44100.0;
 
 /// One second of `wave` at `freq`, stepped as the voice steps it: a 32-bit phase.
 fn second(freq: f64, wave: impl Fn(f64, f64) -> f64) -> Vec<f64> {
@@ -62,7 +62,7 @@ fn alias_frequencies(freq: f64) -> Vec<f64> {
 
 /// The alias power in dB against the fundamental's: (all of it together, the worst single
 /// one below 10 kHz, where the ear has nothing to hide it behind).
-fn aliasing(samples: &[f64], freq: f64) -> (f64, f64) {
+pub(crate) fn aliasing(samples: &[f64], freq: f64) -> (f64, f64) {
     let fundamental = power_at(samples, RATE, freq);
     let (mut total, mut worst) = (0.0, 0.0_f64);
     for alias in alias_frequencies(freq) {

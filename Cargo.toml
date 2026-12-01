@@ -39,9 +39,12 @@ ascmearc-core = { path = "crates/ascmearc-core" }
 ascmearc-engine = { path = "crates/ascmearc-engine" }
 ascmearc-icon = { path = "crates/ascmearc-icon" }
 ascmearc-lang = { path = "crates/ascmearc-lang" }
+ascmearc-synth = { path = "crates/ascmearc-synth" }
 workspace-hack = { path = "crates/workspace-hack" }
 # The synthesiser's tests: its streaming voice allocates nothing (docs/design/audio.md §8).
-assert_no_alloc = "1.1"
+# Without the default `disable_release`: the check is kept in a release build of the tests
+# too (with it, `cargo test --release` does not even compile: the allocator is gone).
+assert_no_alloc = { version = "1.1", default-features = false }
 directories = "6"
 clap = { version = "4.6", features = ["derive"] }
 # Default features (`rust_backend`): the game's tree (png) has them, so every tree builds the same
@@ -54,9 +57,11 @@ gif = { version = "0.14", default-features = false, features = ["std"] }
 glam = "0.33"
 image = { version = "0.25", default-features = false, features = ["png"] }
 insta = "1.49"
-# The synthesiser's only dependency: pure-Rust maths, the same bits on every platform. No default
-# features: no per-architecture routines, and the same libm build as naga's (docs/dev/merging.md,
-# "One build of ascmearc-core").
+# The synthesiser's only dependency: pure-Rust maths, the same bits on every platform. No
+# features asked for, so libm is built as naga and fontdue already build it in each tree
+# (docs/dev/merging.md, "One build of ascmearc-core"). That is with libm's `arch` feature, its
+# per-architecture routines: they swap exactly rounded operations only, so the synthesiser's
+# bits do not depend on it (the crate's docs, "Bit-exact everywhere").
 libm = { version = "0.2", default-features = false }
 proptest = "1.12"
 rand_chacha = { version = "0.10", features = ["serde"] }
