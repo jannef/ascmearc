@@ -9,7 +9,8 @@ At 0 °C or colder your breath mists: a faint pale puff by your head every three
 Every creature you see within 4 steps of you breathes a mist too, if it breathes at all. The
 undead, [spirits](creature-bodies.md#incorporeal-creatures), constructs,
 [elementals](creature-bodies.md#elementals), oozes, mimics, gates, the will-o'-wisp, and the magma
-crawler do not. It is only a sight: it changes nothing, and it shows
+crawler do not, and neither does a reflection in a
+[hall of mirrors](special-rooms.md#the-rooms). It is only a sight: it changes nothing, and it shows
 only with Particles on in [Settings](settings.md).
 
 ## Underground

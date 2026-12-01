@@ -1,5 +1,6 @@
 //! The `creatures` trigger (docs/design/particles.md §3.2): a `[[placement]]` of its own that
-//! emits continuously from every creature in sight whose type carries the placement's `tag`,
+//! emits continuously from every creature in sight that shows the placement's `tag`
+//! (`SeenActor::has_tag`: a reflection in a hall of mirrors does not breathe),
 //! while its `when` holds (`ui/particle_when.rs`): breath in the cold (`data/particles/
 //! breath.toml`, the player included).
 //!
@@ -41,8 +42,9 @@ pub(super) struct Creatures {
     /// creature it was read for: since when its row emits, or `None` if its conditions did not
     /// hold.
     answers: BTreeMap<(usize, ActorId), Option<f32>>,
-    /// Rows whose conditions stopped holding, and the moment their last particle is gone.
-    ending: Vec<(EmitterRow, f32)>,
+    /// Rows whose conditions stopped holding, the creature each is on, and the moment its last
+    /// particle is gone.
+    ending: Vec<(ActorId, EmitterRow, f32)>,
 }
 
 /// Places the rows of the content's `creatures` placements at `now` (visual time).
@@ -58,9 +60,12 @@ pub(super) fn emit(
     if state.seen.changed(game.revision()) {
         state.read(&view, placer, now);
     }
-    state.ending.retain(|(_, gone)| now < *gone);
-    for (row, _) in &state.ending {
-        out.push(*row);
+    state.ending.retain(|(_, _, gone)| now < *gone);
+    for (id, row, _) in &state.ending {
+        // A creature that stepped out of the conditions slides there like any other: its row,
+        // placed at the cell it stepped onto, carries the move.
+        let at = Pos::new(row.origin[0] as i32, row.origin[1] as i32);
+        out.push(slid(*row, motion, *id, at));
     }
     let placements = view.content().particles().placements();
     for actor in view.actors() {
@@ -69,11 +74,16 @@ pub(super) fn emit(
                 continue;
             };
             let row = row(placer, placement, i, actor, *start);
-            out.push(match motion.slide(actor.id, actor.pos) {
-                Some((from, began, ended)) => row.slid(from, began, ended),
-                None => row,
-            });
+            out.push(slid(row, motion, actor.id, actor.pos));
         }
+    }
+}
+
+/// `row`, carrying the slide of `actor` into `pos` if it has one.
+fn slid(row: EmitterRow, motion: &Motion, actor: ActorId, pos: Pos) -> EmitterRow {
+    match motion.slide(actor, pos) {
+        Some((from, began, ended)) => row.slid(from, began, ended),
+        None => row,
     }
 }
 
@@ -111,7 +121,7 @@ impl Creatures {
                 continue;
             };
             let here = holds_here(&placement.when, view);
-            let tagged = (view.actors().iter()).filter(|a| content.has_tag(a.creature, tag));
+            let tagged = (view.actors().iter()).filter(|a| a.has_tag(content, tag));
             for actor in tagged {
                 let holds = here && holds_at(&placement.when, view, actor.pos);
                 let start = match (holds, self.answers.get(&(i, actor.id))) {
@@ -122,7 +132,7 @@ impl Creatures {
                         let mut ending = row(placer, placement, i, actor, *start);
                         ending.span[1] = now;
                         let gone = now + particles::lasts(content.particles(), placement.kind);
-                        self.ending.push((ending, gone));
+                        self.ending.push((actor.id, ending, gone));
                         None
                     }
                     (false, _) => None,
@@ -163,6 +173,15 @@ pub(super) mod tests {
     }
 
     fn breath_rows(world: World, now: f32, state: &mut Creatures) -> Vec<EmitterRow> {
+        breath_rows_in(world, &Motion::default(), now, state)
+    }
+
+    fn breath_rows_in(
+        world: World,
+        motion: &Motion,
+        now: f32,
+        state: &mut Creatures,
+    ) -> Vec<EmitterRow> {
         let game = Tracked::new(Game::from_world(world, "test".into()));
         let content = game.world.content();
         let placer = Placer {
@@ -170,7 +189,7 @@ pub(super) mod tests {
             palette: Palette::Default,
         };
         let mut out = Emitters::default();
-        emit(&game, &Motion::default(), now, placer, &mut out, state);
+        emit(&game, motion, now, placer, &mut out, state);
         out.rows().to_vec()
     }
 
@@ -233,5 +252,66 @@ pub(super) mod tests {
         );
         // Then gone.
         assert!(breath_rows(world, 4.0 + lasts, &mut state).is_empty());
+    }
+
+    #[test]
+    fn an_ending_row_slides_with_its_creature() {
+        let mut state = Creatures::default();
+        let world = room(-5);
+        let goblin = (world.perception().actors().iter())
+            .find(|a| a.pos == Pos::new(2, 1))
+            .map(|a| a.id)
+            .expect("the goblin beside the player");
+        assert_eq!(breath_rows(world, 1.0, &mut state).len(), 2);
+        // It steps into (2, 1) from (3, 1) on the turn its breath stops.
+        let motion = Motion::sliding(goblin, Pos::new(3, 1), Pos::new(2, 1), 2.0);
+        let (from, began, ended) = motion.slide(goblin, Pos::new(2, 1)).expect("a slide");
+        let ending = breath_rows_in(room(5), &motion, 2.0, &mut state);
+        assert_eq!(ending.len(), 2);
+        let slid = (ending.iter())
+            .find(|r| r.origin == [2.0, 1.0])
+            .expect("the goblin's row");
+        assert_eq!(slid.field, [from.x, from.y, began, ended]);
+        assert_eq!(slid.span, [f32::NEG_INFINITY, 2.0]);
+        // The player stood still: no slide.
+        let still = (ending.iter())
+            .find(|r| r.origin == [1.0, 1.0])
+            .expect("the player's row");
+        assert_eq!(still.field[2..], [0.0, 0.0], "no slide began");
+    }
+
+    #[test]
+    fn a_reflection_in_a_hall_of_mirrors_does_not_breathe() {
+        let mut files = ascmearc_assets::files();
+        files.insert(
+            "levels/mirrors.toml",
+            "name = \"Mirrors\"\nambient = [255, 255, 255, 0]\ntemperature = -5\n\
+             map = '''\n#########\n#.......#\n#...@...#\n#.......#\n#########\n'''\n\
+             [[room]]\neffect = \"mirrors\"\narea = [0, 0, 8, 4]\n[legend]\n\
+             \"@\" = { terrain = \"floor\", spawn = \"player\" }\n",
+        );
+        files.insert(
+            "scenarios/mirrors.toml",
+            "name = \"Mirrors\"\nstart_level = \"mirrors\"\n",
+        );
+        let content = Content::load(&files).expect("test content loads");
+        let world = World::new(Arc::new(content), "mirrors", None).expect("scenario starts");
+        let view = world.perception();
+        let player = view.viewer();
+        let real = *(view.actors().iter())
+            .find(|a| a.pos == player)
+            .expect("the player");
+        let reflections: Vec<SeenActor> = (view.actors().iter())
+            .filter(|a| a.pos != player)
+            .copied()
+            .collect();
+        assert_eq!(reflections.len(), 2, "the player's two reflections");
+        for image in &reflections {
+            assert_eq!(image.creature, real.creature, "it looks like the player");
+            assert!(image.pos.chebyshev(player) <= 4, "near enough to breathe");
+        }
+        let rows = breath_rows(world, 1.0, &mut Creatures::default());
+        assert_eq!(rows.len(), 1, "only the player breathes");
+        assert_eq!(rows[0].origin, [player.x as f32, player.y as f32]);
     }
 }
