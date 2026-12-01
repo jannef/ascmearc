@@ -1,7 +1,15 @@
 # Ascmearc — Particles as data, drawn by the engine
 
 Design for #2268, written against `origin/main` at 48b6d222c (the game on its own engine, Bevy
-gone). Nothing here is implemented; §9 cuts it into small PRs once the design is approved.
+gone). Nothing here is implemented; §10 cuts it into small PRs once the design is approved.
+
+**Revised 2026-12-01**, with the owner's approval, after the comparison with cocos2d, libGDX,
+and Godot on PR #2269: continuous emitters start warm (§9.4), `follow` (§3.1, §9.4), one
+meaning for each shape of value (§3), fading as one curve (§3.1), a field kind's reach checked
+at load (§9.7), and the renames `fade` → `fade_out` and `spread` → `velocity_jitter`. The
+limits are no longer the CPU path's caps or constants: they are data, the guard is fill, and
+a player setting scales them (§4.4, §11). The owner's answers are in §12. Five more fields
+are costed in §13 and are **not** part of the vocabulary until the owner picks them.
 
 **The owner's request** (2026-12-01, binding): particle systems described as **pure data** and
 drawn from that by the engine; and "perhaps we could have an option for CPU generated fully
@@ -25,7 +33,7 @@ onto it, the particle ideas of the FX design (#2260), what is left out, the CPU 
 is drawn, the migration, and what it costs. **Out of scope**: the spell effects' own glyphs
 (a fireball's cells, a bolt's strokes, a ray's head), standing flames, missiles' glyphs, the
 heard-sound markers, and the sensed marks. They are glyphs with a meaning, not particles, and
-stay where they are (§5.6).
+stay where they are (§5.7).
 
 ## Contents
 
@@ -40,7 +48,8 @@ stay where they are (§5.6).
 9. Drawing
 10. Migration, in small PRs
 11. Costs and limits
-12. Questions for the owner
+12. The owner's answers
+13. Candidates: five fields the owner is deciding on
 
 ## 1. What there is today, and what is wrong with it
 
@@ -98,20 +107,41 @@ A position is the top-left corner of the particle's glyph cell, so `[0, 0]` puts
 exactly over its source's cell. Every field but `id`, `glyphs`, `colors`, and `life` has a
 default that draws nothing special.
 
+**One shape, one meaning.** A pair of numbers in brackets means one of two things, and the
+field decides which, never the kind that uses it:
+
+- On a field that is a place or a motion on the two axes (`offset`, `area`, `velocity`,
+  `velocity_jitter`, `wander`) it is `[x, y]`. Such a field never takes a single number.
+- On every other number field that takes a pair (`life`, `ring`, `radial`) it is `[min, max]`,
+  **always a random range**: each particle draws its own value, uniform in it. A single
+  number there means exactly that number.
+
+Nothing else is written as a bare pair. A value that changes over the life is a table with
+names (`scale = { from = 0.4, to = 0.7 }`, the points of `alpha`) or a list of colours, and a
+pair on a field that offers no range (`scale = [0.4, 0.7]`) is refused at load with the shape
+to write instead (§9.7).
+
 ### 3.1 A kind
 
 **Emission.** A kind is continuous or a burst, never both.
 
 | Field | Type | Range | Default | Meaning |
 |---|---|---|---|---|
-| `rate` | number | 0 to 48 | 0 | continuous: particles a second (a field: a second for each cell). One is born in each time slot of `1 / rate` seconds |
+| `rate` | number | 0 or more | 0 | continuous: particles a second (a field: a second for each cell). One is born in each time slot of `1 / rate` seconds |
 | `jitter` | number | 0 to 1 | 1 | how much of its slot a birth may wander: 1 is anywhere in it (today's look), 0 is a steady beat with each emitter on its own phase |
-| `count` | integer | 1 to 48 | 0 | a burst: particles at once |
-| `life` | number or `[min, max]` | 0.02 to 30 | required | seconds a particle lives, uniform in the range. One number `n` means `[0.7 n, n]` (today's rule) |
+| `count` | integer | 1 to the emitter limit | 0 | a burst: particles at once |
+| `life` | number or `[min, max]` | 0.02 to 30 | required | seconds a particle lives. One number means exactly that; a range gives each particle its own, uniform in it |
 
-`rate × life` is at most 47 (a field: at most 3): an emitter never shows more than 48
-particles, today's cap, and a kind that would is refused at load instead of being cut short
-in silence.
+`jitter` alone is always the birth's timing; the velocity's variation is `velocity_jitter`.
+
+`rate × life` (the longest life) is below the **emitter limit**, and on a field below the
+field's slots (§4.4: shipped as 1024 and 4, both data). A kind over them is refused at load
+instead of being cut short in silence.
+
+Today's code shortens every life by a hidden rule: a life of `n` is drawn from 70 % to 100 %
+of `n` (`render/particles.rs::LIFE_JITTER`). The vocabulary has no hidden rule. The migration
+writes it out, `life = [0.7 n, n]`, in every kind it moves, so nothing changes on screen and
+a modder who writes `life = 1.0` gets one second.
 
 **Where it is born.**
 
@@ -119,14 +149,20 @@ in silence.
 |---|---|---|---|---|
 | `offset` | `[x, y]` | ±8 | `[0, 0]` | from the source's cell |
 | `area` | `[x, y]` | 0 to 8 | `[0, 0]` | a random offset in a box, ± per axis |
-| `ring` | `[min, max]` | 0 to 8 | none | instead of `area`: a random point at this distance from `offset`, any direction. Measured on screen in cell heights, so the ring is round |
+| `ring` | number or `[min, max]` | 0 to 8 | none | instead of `area`: a random point at this distance from `offset`, any direction. Measured on screen in cell heights, so the ring is round |
+| `follow` | boolean | | `true` | when its source moves, whether the particles already in the air move with it (an aura). `false`: each stays where it was born (a torch's smoke behind the kobold that carries it). §9.4 has the rule; it matters only on a source that moves, a creature |
 
 **How it moves.** In closed form, so any moment can be computed without the ones before it.
+The formulas are chosen to look right, not to be physics: no rule of the game reads a
+particle, so nothing depends on a spark's path being a real body's. What must hold is that a
+particle's moment is a function of its age and its random numbers and nothing else (so the
+picture does not depend on the frame rate and `--freeze-time` repeats it), and that the GPU
+and the CPU reference compute the same function (§9.5).
 
 | Field | Type | Range | Default | Meaning |
 |---|---|---|---|---|
 | `velocity` | `[x, y]` | ±64 | `[0, 0]` | cells a second at birth |
-| `spread` | `[x, y]` | 0 to 64 | `[0, 0]` | random variation of the velocity, ± per axis |
+| `velocity_jitter` | `[x, y]` | 0 to 64 | `[0, 0]` | random variation of the velocity, ± per axis: a box around `velocity`, not a cone's angle |
 | `radial` | number or `[min, max]` | ±64 | 0 | speed away from `offset` along the line to where it was born (negative: toward it). Needs `area` or `ring` |
 | `gravity` | number | ±64 | 0 | cells a second², down; negative rises |
 | `drag` | number | 0 to 32 | 0 | how fast it loses speed, per second: after `1 / drag` seconds about a third is left |
@@ -141,13 +177,39 @@ in silence.
 | `pick` | `"random"` or `"life"` | | `"random"` | one glyph for each particle, or the glyphs in turn over its life (`*` then `+` then `·`) |
 | `colors` | list of `"#rrggbb"` | 1 to 4 | required | colour over the life, evenly spaced stops, blended in linear light. Through the palette, as every content colour |
 | `fade_in` | number | 0 to 1 | 0.1 | the first share of the life spent appearing |
-| `fade` | number | 0 to 1 | 0.5 | the last share spent fading out |
+| `fade_out` | number | 0 to 1 | 0.5 | the last share spent fading out |
 | `opacity` | number | 0 to 1 | 1 | the most opaque it gets |
-| `alpha` | list of `[t, a]` | 2 to 4 points | none | instead of the three above: opacity at up to four moments of the life (`t` from 0 to 1, rising), straight lines between |
-| `scale` | number or `[start, end]` | 0.1 to 4 | 1 | glyph size against a cell, about the cell's centre; two numbers grow or shrink it over the life |
-| `lean` | `"none"`, `"shear"`, `"turn"` | | `"none"` | along the kind's `velocity`: sheared so an upright stroke follows it (rain), or turned so the glyph's right side points along it |
+| `alpha` | list of `{ t, a }` | 2 to 4 points | none | the opacity curve written out, instead of the three above: opacity `a` at up to four moments `t` of the life (`t` from 0 to 1, rising), straight lines between |
+| `scale` | number or `{ from, to }` | 0.1 to 4 | 1 | glyph size against a cell, about the cell's centre. `{ from = 0.4, to = 0.7 }` grows or shrinks it over the life. Never a pair: no random size is offered |
+| `lean` | `"none"`, `"shear"`, `"turn"` | | `"none"` | `"shear"`: sheared so an upright stroke lies along the kind's `velocity`, one slant for every particle of the kind (rain). `"turn"`: turned so the glyph's right side points the way that particle is moving at that moment (a spark arcing over under `gravity`) |
 | `glow` | number | 0 to 1 | 0 | how much it glows: its colour goes past white and blooms. A glowing particle is a light and is not shaded |
 | `lit` | boolean | | `true` | whether the world's light shades it (ignored with `glow`): unlit particles show their colours as written |
+
+**Fading is one curve.** There are two ways to write a fade and one thing that is drawn.
+`fade_in`, `fade_out`, and `opacity` are a shorthand, and the loader turns them into the
+curve before anything else sees them:
+
+```
+alpha = [{ t = 0, a = 0 }, { t = fade_in, a = opacity }, { t = 1 − fade_out, a = opacity }, { t = 1, a = 0 }]
+```
+
+The kind row, the shader, and the reference know only the four points; there is no second
+implementation to drift. Both ways are kept because they serve different kinds: nearly
+every kind wants "appear, hold, fade", and three plain numbers with good defaults are easier
+to write and to read than four points; the curve is for the few shapes the three cannot say
+(a flicker, a second pulse, a hold and a sudden end). So that the shorthand is exact,
+`fade_in + fade_out` is at most 1 (today's code multiplies the two ramps, which is the same
+curve wherever they do not overlap, and no emitter today overlaps them: 0.1 and at most 0.8).
+A `fade_in` or `fade_out` of 0 leaves that end at `opacity`. A kind that writes `alpha` and
+any of the three is refused. Before the first point and after the last the curve holds their
+values.
+
+**`lean = "turn"` follows the particle, `"shear"` the kind.** A turned particle points along
+its own velocity at its age: the derivative of `moved` (§3.3), which has its
+`velocity_jitter`, `radial`, `gravity`, and `drag` in it, turned by the emitter's `down` and
+measured on screen. `wander` is left out of it (a slow drift should not swing the glyph), and
+a particle that is standing still is upright. A sheared particle uses the kind's `velocity`
+as written, so rain keeps one slant however each drop's speed varies.
 
 **Where it may show.**
 
@@ -161,9 +223,9 @@ in silence.
 
 | Field | Type | Default | Meaning |
 |---|---|---|---|
-| `then` | a kind's id | none | where and when each particle of this kind dies, one particle of that kind is born (a drop, then its ring). One step only: the kind named may have no `then` of its own |
+| `then` | a kind's id | none | where and when each particle of this kind dies, one particle of that kind is born (a drop, then its ring). One step only: the kind named may have no `then` of its own. The new particle takes nothing of the old one's velocity: it moves as its own kind says |
 
-That is the whole vocabulary of a kind: its `id` and 29 fields.
+That is the whole vocabulary of a kind: its `id` and 30 fields.
 
 ### 3.2 A placement
 
@@ -235,14 +297,18 @@ For a particle of age `a`, with the random numbers of §9.5 (`u` a number from 0
 birth   = (slot + phase + u × jitter) / rate            a burst: the emitter's start
 life    = life.min + u × (life.max − life.min)          alive while 0 ≤ a < life;  x = a / life
 start   = offset + s × area                             or the ring's point
-v       = velocity + s × spread + radial × (direction from offset to start)
+v       = velocity + s × velocity_jitter + radial × (direction from offset to start)
 moved   = v × a + ½ × gravity × a²                      with drag k:  (v − g/k)(1 − e^(−k a))/k + (g/k) a
+heading = v + gravity × a                               with drag k:  v e^(−k a) + (g/k)(1 − e^(−k a));  for `lean = "turn"` only
 drift   = wander × sin(2π (wander_rate × a + phase))    y at 0.73 of the rate, its own phase
+source  = where the emitter is now                      `follow = false`: where it was at `birth` (§9.4)
 place   = source + turned(start + moved + drift)        turned so the emitter's y points its `down`
 colour  = stops at x, × tint                            alpha = the alpha curve at x
 glyph   = a random one, or the one at x
-scale   = start + x × (end − start)
+scale   = scale.from + x × (scale.to − scale.from)
 ```
+
+(`gravity` is on y only, in `moved` and in `heading`.)
 
 ## 4. The layouts: toml, the seam, the GPU
 
@@ -260,9 +326,9 @@ id = "sconce_sparks"
 glyphs = "'`·"
 colors = ["#ffe8a0", "#ff9030", "#802008"]
 rate = 0.6
-life = 0.5
+life = [0.35, 0.5]            # today's `life = 0.5`, its hidden rule written out
 velocity = [0.0, -1.2]
-spread = [0.25, 0.3]
+velocity_jitter = [0.25, 0.3]
 gravity = 0.4
 offset = [0.0, -0.35]
 area = [0.15, 0.0]
@@ -311,7 +377,8 @@ anything), the level position of the mask's and the light's first texel, the atl
 grid, the glow gain (0 with the `glow` switch off), and the spell darkening (`keep` and
 `dim`, as the console has). The visual time is the frame's own (`FrameParams`).
 
-`CellMask`: one `Rg8Uint` texel a cell over the map grid and a margin of 4 cells (rain is
+`CellMask`: one `Rg8Uint` texel a cell over the map grid and a margin of 4 cells (`margin`,
+§4.4; rain is
 born above its cell and falls into the view from below its edge): the built-in bits in the
 first byte, the content's eight in the second. Outside it every bit is clear.
 
@@ -324,15 +391,16 @@ struct Kind {
     emission: vec4<f32>,    // rate, count, life.min, life.max
     spawn:    vec4<f32>,    // offset, area
     ring:     vec4<f32>,    // ring.min, ring.max, radial.min, radial.max
-    velocity: vec4<f32>,    // velocity, spread
+    velocity: vec4<f32>,    // velocity, velocity_jitter
     forces:   vec4<f32>,    // gravity, drag, wander_rate, jitter
-    shape:    vec4<f32>,    // wander, scale.start, scale.end
+    shape:    vec4<f32>,    // wander, scale.from, scale.to
     look:     vec4<f32>,    // glow; three spare
-    alpha_t:  vec4<f32>,    // the alpha curve's four moments (fade_in, fade, opacity become these)
-    alpha_a:  vec4<f32>,    // and its four values
+    alpha_t:  vec4<f32>,    // the alpha curve's four moments (the loader has already turned
+    alpha_a:  vec4<f32>,    // fade_in, fade_out, opacity into it); and its four values
     colors:   array<vec4<f32>, 4>,  // linear RGB, through the palette
     glyphs:   vec4<u32>,    // eight atlas slots, 16 bits each
-    flags:    vec4<u32>,    // glyph and colour counts and the switches; the `over` mask bits;
+    flags:    vec4<u32>,    // glyph and colour counts and the switches (`follow` is one);
+                            // the `over` mask bits;
                             // the `then` kind plus one; the time slots an emitter of it needs
 }
 ```
@@ -349,9 +417,15 @@ struct Emitter {
     key:    vec2<u32>,   // its 64-bit seed
     kind:   u32,
     flags:  u32,         // TRAIL, FIELD, OVER, UNDIMMED, MARKED; a field's `where` bits above them
-    field:  vec4<f32>,   // a field: columns, rows, and its `when.light` range
+    field:  vec4<f32>,   // a field: columns, rows, and its `when.light` range. Any other
+                         // emitter: its source's last move, for `follow = false` (where it
+                         // came from, when the slide began and ended; §9.4)
 }
 ```
+
+Neither row grew in the revision: `follow` is a switch among the kind's flags and its move
+is in a vector only fields used, and the new shapes of `scale`, `life`, and the fade are the
+loader's business.
 
 **One pipeline, no vertex buffer.** A particle is an instance of one quad. The emitters come
 sorted by kind; for each run of one kind the engine issues one instanced draw of `emitters ×
@@ -363,20 +437,116 @@ particle's quad off the screen, where it costs no pixel. A field is one emitter 
 mixed with the cell's level position (so the rain stays put as the camera scrolls), and the
 vertex shader reads the mask before anything else.
 
+A kind with `then` is drawn once more for its follow-ups, with the child's row: one instance
+for each slot of the parent whose child could be alive, `ceil(rate × (life.max + the child's
+life.max)) + 1` (a burst: `count`). A child's vertex run first computes when and where its
+parent died (§3.3 at the end of the parent's life), then itself from there.
+
 No compute shader, no feedback, no readback, nothing kept between frames: it runs on the
 web's WebGPU as it is, and a lost device loses nothing that the next frame does not carry
 again.
 
-**Limits**, held in `frontend/particles.rs` and checked where the data is loaded:
+### 4.4 Limits: data, not constants
 
-| Limit | Value | Over it |
+The owner, 2026-12-01: the limits of the first draft were far too low, and they should be
+configuration. They were today's CPU caps carried over (48 particles an emitter, a few
+thousand a frame), and this pipeline has none of the costs those caps were for. A dead slot
+is a hash and a quad that covers nothing. What costs is **fill**: every live particle is an
+alpha-blended quad about a cell in size. So the counts are generous, the real guard is a
+fill budget, and every number is data (§11 has the reasoning and the measurement).
+
+**The limits file.** One small file beside the kinds, loaded and validated with them (§9.7),
+replaced by a mod as any file is:
+
+```toml
+# assets/data/particles/limits.toml
+[limits]
+# What the content may ask for. Checked at load; the same on every machine and setting.
+kinds = 1024            # kinds in the content
+emitter = 1024          # live particles of one emitter: `rate × life` + 1, or `count`
+field_slots = 4         # time slots of one cell of a field: `rate × life` + 1
+margin = 4              # cells of mask round the map, and a field kind's reach (§9.7)
+
+# What one frame may hold. Scaled by the player's particle amount.
+emitters = 16384        # emitter rows
+instances = 2000000     # instances, live or not
+fill = 4.0              # particle area, in areas of the view
+custom = 256            # particles of the CPU path (§8)
+
+[limits.amount]         # the player's setting multiplies the frame's four by these
+low = 0.25
+normal = 1.0
+high = 4.0
+```
+
+These numbers are provisional. PR 3's measurement (§10) sets the ones that ship.
+
+| Limit | What it bounds | Over it |
 |---|---|---|
-| kinds | 256 | the content fails to load |
-| glyphs, colours, alpha points of a kind | 8, 4, 4 | fails to load |
-| particles of one emitter (`rate × life`, `count`) | 48 | fails to load |
-| time slots of a field cell (`rate × life`) | 4 | fails to load |
-| emitters in a frame | 4096 | the client leaves out ambient terrain emitters, farthest from the player first; bursts, trails, creatures, and fields are never left out |
-| instances in a frame (live or not) | 262 144 | the same; a field that still does not fit is not drawn, and the log says so once |
+| `kinds`, `emitter`, `field_slots`, `margin` | the content | the content fails to load, naming the file (§9.7) |
+| `emitters`, `instances` | a frame's rows, and its vertex work | the drop order below |
+| `fill` | a frame's pixels | the drop order below |
+| `custom` | the CPU path | `custom::push` stops there |
+
+Three limits are not in the file because the layouts fix them: a kind's 8 glyphs, 4 colours,
+and 4 alpha points (the kind row), and the 8 content masks (the mask texture's second byte).
+
+**Fill.** The client estimates each emitter's fill when it builds the list, never each
+frame: the particles it expects alive (`rate ×` the mean life, a burst its `count`; a field
+that times its cells that have the `where` masks) times a particle's mean area in cells
+(`scale²`, averaged over the life when it changes), with a `then` child's added. The sum is
+divided by the view's area in cells, so the budget reads as layers of particles over the
+whole view, whatever the window's size: at `fill = 4.0` the particles of a frame may cover
+the view four times over. It counts the whole quad, since a blended quad costs its pixels
+whether the glyph's ink is there or not. Because the area goes with `scale²`, small
+particles are cheap: a kind at `scale = 0.5` costs a quarter of a cell-sized one, at 0.25 a
+sixteenth.
+
+**What gives way** (the owner's answer 6: as written). When a frame's rows, instances, or
+fill would pass its budget, the client leaves out ambient terrain emitters, farthest from
+the player first, until it fits. Bursts, trails, creatures, and fields are never left out
+that way. A field that alone does not fit is not drawn, and the log says so once.
+
+**The player's setting.** A row in the settings screen, with the other effects:
+
+| | English | Finnish |
+|---|---|---|
+| the row | Particle amount | Hiukkasten määrä |
+| its choices | Low, Normal, High | Vähän, Normaali, Paljon |
+
+It is `particle_amount = "normal"` in the settings file's `[effects]`. It multiplies the four
+frame budgets by the file's `amount` numbers and changes nothing else: the content's limits
+are not scaled, so the same content loads on every setting, and what thins first is the drop
+order above. The `particles` switch and reduced effects still turn particles off whatever
+the amount is. It is a fixed row of a menu, not a command: no `KeyCommand`, nothing
+rebindable. Its text is in `assets/lang/` in English and Finnish, in the PR that adds it.
+
+**The engine holds no limit of its own.** It sizes the kinds table and the emitter buffer to
+the lists it is handed, rounded up, and makes a larger one when a list outgrows it; a draw's
+instance count is whatever the rows say; the mask is as large as the client made it. It
+knows only what the device forces: a list that would pass the device's largest storage
+buffer is cut at its end and logged once, and instance counts are 32 bits.
+
+**Ceilings.** The loader refuses a limits file past these, so a typing mistake or a careless
+mod cannot make the game ask for gigabytes or hang the GPU for seconds a frame (in the
+browser a hung GPU is a lost device):
+
+| Limit | Ceiling | Why there |
+|---|---|---|
+| `kinds` | 4096 | a table of 1 MB; far more kinds than content has things to emit |
+| `emitter` | 65 536 | one emitter's instanced draw stays a small part of a frame's ceiling |
+| `field_slots` | 64 | a view of 6000 cells at 64 slots is already 400 000 instances a field |
+| `margin` | 16 | the mask grows with it on every side |
+| `emitters` | 65 536 | a buffer of 5 MB, well inside the 128 MB a WebGPU device must allow |
+| `instances`, after `amount` | 16 777 216 | a hundred million vertex runs a frame: past what any target draws at 60 frames a second |
+| `fill`, after `amount` | 64 | sixty-four blended layers over the whole view, at four samples a pixel |
+| `custom` | 4096 | these are built and lit on the CPU each frame, 384 bytes each |
+| an `amount` | 0.01 to 16 | |
+
+**Capacity, not a target.** The art rule is unchanged: effects are subtle. The built-in
+content uses about a hundredth of these budgets (§11) and should go on doing so; the room is
+for mods, for the rare dense moment, and so that the number that gives way on a slow machine
+is a setting the player chooses, not a constant in the code.
 
 ## 5. Every emitter today, mapped
 
@@ -389,8 +559,13 @@ the CPU path.** Five need something today's emitter struct lacks; each is named 
 A sconce, a brazier, lava, the fountain, the dusty floor, the six burning terrains, the
 volcano's smoke; a burning arrow lying on the floor; a kobold's torch. As §4.1's sconce.
 `sway = s` becomes `wander = [s, 0]`. The six burning terrains share a kind wherever their
-numbers are the same (burning grass and a burning web differ only in `rate`: two kinds). A
-creature's emitter follows it while it slides: the client moves the emitter (§9.4).
+numbers are the same (burning grass and a burning web differ only in `rate`: two kinds).
+Every `life = n` is written `life = [0.7 n, n]` (§3.1), here and in the families below.
+
+A creature's emitter moves with it while it slides (§9.4). Today all of a creature's
+particles jump along with it, which is `follow = true`, the default, so the migration changes
+nothing. The kobold's torch smoke is the case for `follow = false`; it changes a look, so it
+is its own small step with captures (§10).
 
 ### 5.2 Bursts: `step`, `toggle`, `break`, `attack`
 
@@ -400,14 +575,14 @@ id = "splash"                 # water, running water; shallow water has its own 
 glyphs = "'`,."
 colors = ["#b8dcff", "#4f8fe0"]
 count = 5
-life = 0.45
+life = [0.315, 0.45]
 velocity = [0.0, -2.6]
-spread = [2.4, 0.8]
+velocity_jitter = [2.4, 0.8]
 gravity = 10.0
 offset = [0.0, -0.1]
 area = [0.35, 0.1]
 scale = 0.6
-fade = 0.4
+fade_out = 0.4
 ```
 
 Door dust, splinters (a door's, a gate's, a smashed chest's: one kind), and rubble dust are
@@ -439,21 +614,22 @@ id = "foam"
 glyphs = "·.,"
 colors = ["#d8ecff", "#6a9cd0"]
 rate = 0.6
-life = 1.4
+life = [0.98, 1.4]
 velocity = [0.0, -0.05]
-spread = [0.3, 0.05]
+velocity_jitter = [0.3, 0.05]
 offset = [0.0, 0.3]
 area = [0.4, 0.08]
 wander = [0.08, 0.0]
 scale = 0.5
-fade = 0.6
+fade_out = 0.6
 ```
 
 ### 5.4 Trails: `flight` on a burning arrow and on a fireball's projectile
 
 *New in the emitter row*, nothing new in the kind: `to`, `span`, and an easing. A trail's
 particle is born where its source was at that moment, on the straight line from `origin` to
-`to`, and stays behind. The spell's projectile flies evenly (easing 0); a missile uses the
+`to`, and stays behind, whatever the kind's `follow` says. The spell's projectile flies
+evenly (easing 0); a missile uses the
 missile's own easing (`ui/missiles.rs::EASE`), one number.
 
 ```toml
@@ -462,8 +638,8 @@ id = "fireball_sparks"
 glyphs = "'`·"
 colors = ["#fff0a0", "#ff9030"]
 rate = 40
-life = 0.25
-spread = [0.6, 0.6]
+life = [0.175, 0.25]
+velocity_jitter = [0.6, 0.6]
 gravity = 1.0
 area = [0.1, 0.1]
 scale = 0.6
@@ -490,14 +666,14 @@ id = "fireball_smoke"
 glyphs = "░·∙"
 colors = ["#5a524c", "#2c2826"]
 count = 1
-life = 1.0
+life = [0.7, 1.0]
 velocity = [0.0, -0.8]
-spread = [0.3, 0.2]
+velocity_jitter = [0.3, 0.2]
 gravity = 0.2
 area = [0.3, 0.2]
 wander = [0.15, 0.0]
 scale = 0.9
-fade = 0.6
+fade_out = 0.6
 opacity = 0.45
 lit = false                   # a spell's particles are drawn as written, as today
 ```
@@ -518,13 +694,13 @@ id = "rain_drop"
 glyphs = "│"
 colors = ["#a4b6c8"]
 rate = 0.3                    # a second, for each cell
-life = 0.14
+life = [0.098, 0.14]
 velocity = [-4.0, 16.0]
-spread = [0.3, 1.5]
+velocity_jitter = [0.3, 1.5]
 offset = [0.56, -2.24]        # born above its cell, lands in it
 area = [0.5, 0.5]
 scale = 0.6
-fade = 0.4
+fade_out = 0.4
 opacity = 0.35
 lean = "shear"
 over = ["sky"]                # drawn only while its middle is over open sky
@@ -535,13 +711,13 @@ id = "rain_splash"
 glyphs = "·"
 colors = ["#9aacbe"]
 rate = 0.1
-life = 0.25
+life = [0.175, 0.25]
 velocity = [0.0, -1.5]
 gravity = 10.0
 offset = [0.0, 0.2]
 area = [0.4, 0.2]
 scale = 0.6
-fade = 0.6
+fade_out = 0.6
 opacity = 0.45
 ```
 
@@ -568,7 +744,16 @@ perception as `ui/rain.rs::Wet` does now. The vertex shader drops a particle who
 not over a `sky` cell; with `clip`, the fragment shader reads the same mask at each pixel.
 That is exactly today's two tests, on the same texture instead of two.
 
-Rain's cap of 3000 particles a frame goes: the density is the data's, the limit §4.3's.
+Rain's cap of 3000 particles a frame goes: the density is the data's, the limits §4.4's.
+
+Rain is also what §9.7's reach check is for. A drop is born up to 2.74 cells above its own
+cell and up to 1.06 to its side (heavy rain: 3.02 and 1.13), and falls into it: inside the
+mask's margin of 4, so a drop whose cell is just off the view is still drawn as it crosses
+the edge. A mod's rain that falls from higher than the margin is refused at load instead of
+popping in.
+
+The owner's answer (§12): rain stays as it is today, its splashes on their own beat, not tied
+to the drops.
 
 ### 5.7 What stays as it is, and is not a particle
 
@@ -613,11 +798,11 @@ glyphs = "·"
 colors = ["#dfe8f0"]
 rate = 0.28                   # one every three to four seconds
 jitter = 0.3                  # nearly a steady beat, each creature on its own
-life = 0.8
+life = [0.56, 0.8]
 velocity = [0.1, -0.4]
 drag = 2.0
 offset = [0.2, -0.3]
-scale = [0.4, 0.7]
+scale = { from = 0.4, to = 0.7 }
 opacity = 0.3
 
 [[placement]]
@@ -640,7 +825,7 @@ life = [2.0, 4.0]
 wander = [0.6, 0.4]
 wander_rate = 0.2
 fade_in = 0.15
-fade = 0.3
+fade_out = 0.3
 scale = 0.5
 glow = 0.6
 
@@ -660,7 +845,7 @@ id = "drip"
 glyphs = "'"
 colors = ["#a8c0d8"]
 rate = 0.0001                 # about one on screen every eight seconds
-life = [0.3, 0.3]
+life = 0.3                    # exactly: every drop falls the same way
 gravity = 11.0                # falls half a cell
 offset = [0.0, -0.5]
 area = [0.4, 0.0]
@@ -674,7 +859,7 @@ glyphs = "°"
 colors = ["#a8c0d8"]
 count = 1
 life = 0.5
-scale = [0.4, 0.8]
+scale = { from = 0.4, to = 0.8 }
 opacity = 0.4
 
 [[placement]]
@@ -693,12 +878,12 @@ id = "gathering_mana"
 glyphs = "·"
 colors = ["#ffffff"]          # the school's colour comes as the tint
 count = 5
-life = 0.15
+life = 0.15                   # exactly, so each one arrives
 ring = [0.8, 1.1]
 radial = -6.5                 # drawn in: reaches the caster as it fades
 scale = 0.5
 fade_in = 0.2
-fade = 0.3
+fade_out = 0.3
 opacity = 0.5
 glow = 0.4
 ```
@@ -822,9 +1007,11 @@ just over the GPU's `under` particles and under the creatures, and an `over` one
 creatures and just under the GPU's `over` particles. Per-pixel `clip` is not offered on this
 path until an effect needs it.
 
-**Limits.** At most 256 custom particles in a frame, all effects together (`custom::push`
-stops there). At most 8 entries in `CUSTOM`, held by a test: raising the number is a
-reviewed change, not a side effect.
+**Limits.** At most `custom` custom particles in a frame (§4.4's limits file; shipped as
+256), all effects together: `custom::push` stops there. These are built, lit, and uploaded
+on the CPU each frame, so this one number is small on purpose. At most 8 entries in `CUSTOM`,
+held by a test: that is a rule about code, not a budget, and raising it is a reviewed
+change, not a side effect.
 
 ### 8.4 A custom effect that turns out common
 
@@ -913,14 +1100,57 @@ The client keeps the list and sends it when it differs from the last one sent:
   read again (the scans `ui/effects.rs::Sources` caches today);
 - a **burst or a trail starts or runs out**: a row is added with its `span`, and removed one
   `life` after its end;
-- an emitting **creature slides**: its row's `origin` follows it, so the list goes each
-  frame for a tenth of a second. A few hundred rows of 80 bytes; today's free glyphs for the
-  same scene are larger every frame;
+- an emitting **creature slides**: for a kind that follows its source (the default) its
+  row's `origin` follows it, so the list goes each frame for a tenth of a second. A few
+  hundred rows of 80 bytes; today's free glyphs for the same scene are larger every frame.
+  For a kind that does not follow, the row goes once, when the slide starts (below);
 - a **condition** changed: the row's `span.y` is set to now, and the row removed a life
   later.
 
 A burst with frozen visual time is shown 0.15 s old, as today (`FROZEN_BURST_AGE`): the
 client sets its start so.
+
+**Continuous emitters start warm.** An `ambient`, `obstacle`, `field`, or `creatures` row
+that is new because the view scrolled, a level was entered, or the player came to see its
+source gets `span.x = −∞` (the float's negative infinity: `span.x` is only ever compared with
+a birth). Its slots come from visual time itself, so the sconce round the corner is already
+burning and the rain already falling when first seen, as `render/particles.rs::ambient`
+draws them today. Nothing is simulated to get there: the particle born two seconds ago is
+computed as any other is. Other systems pay for this with a warm-up pass; here it is the
+absence of a start.
+
+One case starts at "now": a `when` condition that did not hold for that source on the turn
+before, on the same level, and holds now (the sun sets, the frost comes, a creature walks
+within `within`). Its row gets `span.x` = now, and its particles appear one at a time, each
+with its own fade in. The client keeps each placement's last answer to tell the two cases
+apart; a source it has no answer for from the turn before is warm. A field's `when.light` is
+tested by the GPU for each cell and has no start at all.
+
+**A kind that does not follow** (`follow = false`). Each of its particles is drawn from
+where its source was when that particle was born, as a trail's is. The row carries the
+source's last move in the vector only a field uses otherwise: where it came from, and the
+visual times its slide began and ended; `origin` is where it was going and now is. The
+source's place at a time `t` is
+
+```
+P(t) = from + (origin − from) × ease(clamp((t − began) / (ended − began), 0, 1))
+ease(x) = 1 − (1 − x)³          the slide's curve, `ui/motion.rs::ease_out`
+```
+
+and a particle's source is `P(birth)`. `birth` is already a function of the key and the slot
+(§3.3), so the place is a function of the row, the slot, and the time: closed form, no
+state, nothing kept from the frame before. A particle born before the slide is drawn from
+`from`, one born during it from a point on the way, one born after it from `origin`, each
+for its whole life, at any frame rate and with time frozen. A source that has not moved has
+`from = origin`. The curve is written once more in the shader and in the reference, and the
+reference test covers it.
+
+The row remembers **one** move. When the creature moves again, every particle born before
+the new move began is drawn from that move's start, so smoke older than one step is pulled
+along a step behind its creature instead of being left in a long trail. That is accepted:
+those are a few faint particles late in their lives, and a longer memory would be a list in
+every row. A lunge is not a move and is not carried. `follow` is not read on a trail (it
+always leaves its particles behind) or on a field (nothing moves).
 
 ### 9.5 Determinism
 
@@ -946,7 +1176,10 @@ uses its parent's key and slot and its own range of `n`.
 **What is exact and what is close.** Which glyph, which slot, which cell: integers, exact.
 Positions and alpha are floats: the GPU may differ from the CPU in the last bits (`sin`,
 `exp`, fused multiplies), far below a pixel. Whether a particle is alive is a float test,
-but its alpha is 0 at both ends of its life, so a disagreement at the edge draws nothing.
+but a kind that fades in and out has alpha 0 at both ends of its life, so a disagreement at
+the edge draws nothing (a kind with a `fade_in` or `fade_out` of 0 may differ by one frame
+of one particle there). "The same" between the two sides means within the reference test's
+tolerance (§10, PR 3), not bit for bit; and none of it claims to be physics (§3.1).
 
 **The CPU reference** lives in the engine crate beside the seam types
 (`frontend/particles.rs::evaluate`: a kind row, an emitter row, a slot, and a time in; a
@@ -967,7 +1200,9 @@ whole seconds and a fraction, in the shader's parameters only.
 - **Edges**: the pass has four samples a pixel; a leaning or turned particle gets its edge
   pixels in part, as free glyphs do.
 - **`particles` off, or reduced effects**: the client sends an empty emitter list, once. The
-  engine has no setting. **`weather` off**: no weather placements. **`motion` off**: no
+  engine has no setting. **The particle amount** (low, normal, high; §4.4) scales the
+  frame's budgets in the client; reduced effects still turns particles off whatever it
+  says. **`weather` off**: no weather placements. **`motion` off**: no
   trails, bursts at a fixed age, as today.
 - **Frozen time**: the frame's time stands still, so the picture does; captures are
   reproducible.
@@ -979,9 +1214,30 @@ that names the mod's file (`ContentFiles::blame`), never a wrong picture or a cr
 
 - unknown fields are errors (as today); every number is finite and in its range (§3.1);
 - `rate` or `count`, not both, and the one its placements' triggers need;
-- `life.min ≤ life.max`; alpha points rising from 0 to 1, at most four; `alpha` not with
-  `fade_in`, `fade`, or `opacity`; `ring` not with `area`; `radial` only with one of them;
-- the 48-particle and 4-slot limits; at most 256 kinds and 8 content masks;
+- a range's `min ≤ max` (`life`, `ring`, `radial`); a pair only where §3 gives it a
+  meaning: `scale = [a, b]` is refused with "write `{ from, to }`", an `[x, y]` field given
+  one number likewise;
+- alpha points' `t` rising from 0 to 1, at most four; `alpha` not with `fade_in`,
+  `fade_out`, or `opacity`; `fade_in + fade_out ≤ 1`; `ring` not with `area`; `radial` only
+  with one of them;
+- no value is ever clamped at draw time: one that would have to be is a load error;
+- the limits file itself (§4.4): every number present, positive, and under its ceiling;
+- the kind against the limits **as that file gives them**, never against numbers in the
+  code: `rate × life.max` and `count` against `emitter`, a field kind against `field_slots`,
+  the number of kinds against `kinds`; and at most 8 content masks (the mask texture's
+  second byte);
+- **a kind placed on a `field` stays within the mask's margin** (`margin`, 4 cells). Its
+  *reach* is the farthest a particle's middle can be from its home cell, on either axis, at
+  any moment of its longest life. Past the margin, a particle whose home cell is outside
+  the field's rectangle could be inside the view, and would pop in at the edge. The loader
+  computes the reach from the kind's extremes, not by sampling. On each axis the start is
+  within `offset ± area` and the velocity within `velocity ± velocity_jitter`; the place
+  `start + moved` is taken at age 0, at `life.max`, and at the age where the speed on that
+  axis is zero (a drop thrown up turns there: `−v / gravity`, with drag `ln(1 − v k / g) / k`),
+  for the least and the greatest velocity; `wander` is added. A `ring` and a `radial` count
+  on both axes at their greatest (`ring.max + |radial| × life.max`), and 2.5 times that on x:
+  they are measured in cell heights, the loader does not know the font, and no monospace
+  cell is narrower than that. A `then` child's reach is added to its parent's;
 - `then` names a burst kind of `count = 1` that has no `then`;
 - a placement's `kind`, masks, weathers, and tag exist; its trigger suits its host (the
   check `content/validate.rs` has today); `where` only on a `field`;
@@ -999,20 +1255,21 @@ Each PR is one step with its own check. "Captures" are `--capture` pictures at s
 
 | PR | What | How it is verified |
 |---|---|---|
-| 1 | **Kinds in data.** `assets/data/particles/`, the kind and placement types in core with §9.7's validation, every inline emitter moved to a kind and a placement, the copies folded, `missile_puff` out of the code. The client still evaluates on the CPU, with the old generator | pixel-identical captures and unchanged goldens: only where the numbers live moved. A test loads every kind and placement |
+| 1 | **Kinds in data.** `assets/data/particles/`, the kind and placement types in core with §9.7's validation, every inline emitter moved to a kind and a placement (each `life = n` written out as `[0.7 n, n]`, `fade` as `fade_out`, `spread` as `velocity_jitter`, `sway` as `wander`), the copies folded, `missile_puff` out of the code. The limits file, with its provisional numbers. The client still evaluates on the CPU, with the old generator | pixel-identical captures and unchanged goldens: only where the numbers live moved. A test loads every kind and placement |
 | 2 | **The hash and the reference.** The 32-bit hash; `frontend/particles.rs` with the row types and `evaluate`; the client's CPU evaluation calls it | unit tests of the reference (today's tests of `render/particles.rs`, moved). Individual particles differ, the look does not: captures side by side for the owner; goldens with particles in them are updated here, once, deliberately |
-| 3 | **The engine's pipeline**, used by nothing yet: the seam field, the kinds table, the emitter list, the mask, the shader, the two passes, the free glyphs' split | **the reference test**: the vertex stage's result for every built-in kind, several seeds and times, is written to a float texture by a test-only fragment stage, read back, and compared with `evaluate` (place within a thousandth of a cell, alpha within a thousandth, glyph exact). A `bench-frames` row |
-| 4 | **Point emitters cross**: ambient, obstacle, step, toggle, break, attack. `ui/effects.rs::emit` becomes placement only | captures of the hub, the sconces, the stream, a door, a splash, before and after: the same particles in the same places (PR 2 made them comparable). The golden compare within its tolerance |
+| 3 | **The engine's pipeline**, used by nothing yet: the seam field, the kinds table, the emitter list, the mask, the shader, the two passes, the free glyphs' split | **the reference test**: the vertex stage's result for every built-in kind, several seeds and times, is written to a float texture by a test-only fragment stage, read back, and compared with `evaluate` (place within a thousandth of a cell, alpha within a thousandth, glyph exact). A `bench-frames` row. **The stress measurement** that sets the shipped numbers of the limits file (§11): a test-only kind at 100 000 and at 1 000 000 live particles, each at `scale` 0.25 and at 1, on the development machine (an M5), on lavapipe, and in the browser; the PR posts the table of frame times and writes the numbers |
+| 4 | **Point emitters cross**: ambient, obstacle, step, toggle, break, attack. `ui/effects.rs::emit` becomes placement only. The frame's budgets and the drop order (§4.4) | captures of the hub, the sconces, the stream, a door, a splash, before and after: the same particles in the same places (PR 2 made them comparable). A capture on the first frame of a level and one just after the view scrolls: the sconces are already burning (the warm start). A unit test of the drop order under a tiny budget. The golden compare within its tolerance |
 | 5 | **Trails and spell bursts**: flight, impact, linger, the puff, the `marked` mask | captures of `effect:fireball@30,14`, a frost ray, a burning arrow in flight, across freeze times |
-| 6 | **Rain**: fields, masks, `clip`, `lean`; `ui/rain.rs` becomes the mask | captures of the garden in rain at an eave and at a wall, at `--scale 1` and `--window 2560x1440 --scale 2`; `bench-frames` in heavy rain before and after |
-| 7 | **The deletion** (below) and the docs | `cargo xtask docs-check`; the workspace builds with nothing left unused |
-| 8… | **Additions, each with its effect**: `when` and `creatures` with breath (#2258's first batch); `when.light` with motes; content masks with fireflies; `then` with drips; `ring`, `radial`, and `cast` with gathering mana | each idea's own captures, and the reference test, which covers every field |
+| 6 | **Rain**: fields, masks, `clip`, `lean`, the reach check; `ui/rain.rs` becomes the mask | captures of the garden in rain at an eave and at a wall, at `--scale 1` and `--window 2560x1440 --scale 2`; `bench-frames` in heavy rain before and after |
+| 7 | **The particle amount setting** (§4.4): the settings row, its text in English and Finnish, the budgets scaled | a text snapshot of the settings screen (`ui/screen_snapshots.rs`); `cargo xtask lang --check --strict fi`; a unit test that each amount scales the budgets and that reduced effects still sends no emitters |
+| 8 | **The deletion** (below) and the docs | `cargo xtask docs-check`; the workspace builds with nothing left unused |
+| 9… | **Additions, each with its effect**: `when` and `creatures` with breath (#2258's first batch); `when.light` with motes; content masks with fireflies; `then` with drips; `ring`, `radial`, and `cast` with gathering mana; `follow = false` with the kobold's torch smoke; `lean = "turn"` with the first kind that arcs | each idea's own captures, and the reference test, which covers every field |
 
-`tint`, `jitter`, `drag`, `scale` over life, `pick`, and the alpha curve are in the row from
-PR 2: they are a line each in `evaluate` and the shader, and leaving room for them later
-would change the row's layout twice.
+`tint`, `jitter`, `drag`, `scale` over life, `pick`, the alpha curve, and `follow`'s switch
+and move are in the rows from PR 2: they are a line each in `evaluate` and the shader, and
+leaving room for them later would change the rows' layout twice.
 
-**What is deleted at the end** (PR 7):
+**What is deleted at the end** (PR 8):
 
 - `render/particles.rs`: `ambient`, `trail`, `burst`, `particle`, the SplitMix `Rng`, and
   `Particle`. What is left of the module is the packing of kinds and emitters into rows.
@@ -1056,48 +1313,259 @@ texture read and one hash. For a view of 100 by 50 cells:
 | The hub: a dozen sconces, some braziers, 200 cells of dusty floor | about 500 | about 60 |
 | A fireball as it lands | about 400 more for a second | about 250 |
 | Heavy rain over the whole view (three fields, two slots a cell, the margin) | about 38 000 | about 700 |
-| The limit | 262 144 | |
+| The frame's budget (normal amount, provisional) | 2 000 000 | |
 
 The pixels drawn are the same as today's. The vertex work in rain is new: about 230 000
-short runs a frame, which a GPU that draws the frame in 0.76 ms does not notice. It is the
-one number to watch on a slow machine and in the browser. If PR 6 measures it as too much,
-the client cuts a field's rectangle to the box around its mask's cells, with no change to
-the seam; a wall of the limit lower down is the fallback after that.
+short runs a frame, which a GPU that draws the frame in 0.76 ms does not notice. If PR 6
+measures it as too much on a slow machine or in the browser, the client cuts a field's
+rectangle to the box around its mask's cells, with no change to the seam.
 
-**Memory on the GPU**: the kinds table at most 61 KB, the emitters at most 328 KB, the mask
-about 12 KB. Two more pipelines (the output's format and the HDR one).
+**Where the limits come from.** Not from today's caps: 48 particles an emitter and rain's
+3000 a frame were what a CPU could hash, light, and upload each frame, and nothing of that
+is left. Taken from what this pipeline does:
+
+- **A dead slot** costs a hash, a compare, and a quad that covers no pixel. Millions fit in
+  a frame's vertex time on any GPU the game targets; that is the instance budget, and it
+  takes no memory, since there is no instance buffer.
+- **A live particle** costs its pixels: an alpha-blended quad the size of a cell times
+  `scale²` (a cell is about 12 by 24 pixels at 1080p, more at 1440p), at four samples a
+  pixel. This is the real limit, and it is why the guard is the fill budget and not a count:
+  a hundred thousand particles at `scale = 0.25` cover what six thousand cell-sized ones do.
+- **A row** costs its bytes once: 80 for an emitter, 240 for a kind.
+
+What today's scenes use of the provisional budgets, at the normal amount:
+
+| Scene | Instances, of 2 000 000 | Fill, of 4 view areas |
+|---|---|---|
+| The hub | about 500 | under 0.01 |
+| A fireball as it lands | about 900 | about 0.03 |
+| Heavy rain over the whole view | about 38 000 | about 0.06 |
+
+So the built-in content sits near a hundredth of the capacity, which is as it should be:
+effects stay subtle, and the room is for mods, for rare dense moments, and for slow machines
+running at the low amount. The shipped numbers are **set by measurement**, not by this
+table: PR 3's stress kind at 100 000 and 1 000 000 live particles, small (`scale` 0.25) and
+cell-sized, on the development machine, on lavapipe, and in the browser. The fill number in
+particular is a guess until then.
+
+**Memory on the GPU**: the buffers are sized to what is in use and grow (§4.4): the built-in
+kinds about 14 KB (at the `kinds` limit 246 KB), a busy frame's emitters some tens of KB (at
+the `emitters` limit 1.3 MB), the mask about 12 KB. Two more pipelines (the output's format
+and the HDR one).
 
 **Code.** About 150 lines of WGSL, 250 of engine Rust with the reference, and the core's
-types and validation; about 600 lines leave the client in PR 7.
+types and validation; about 600 lines leave the client in PR 8.
 
 **What it does not buy.** Particles are not what a frame costs today (bloom is). The gains
 are the megabyte a frame in rain, emitters that modders write without touching code, masks
 and conditions for the FX work, and one place where a particle's look is decided.
 
-## 12. Questions for the owner
+## 12. The owner's answers
 
-1. **The new hash moves every particle once** (PR 2). The look is the same in kind and
-   density, but no individual spark is where it was, so goldens with particles in them are
-   updated in that PR. It cannot be avoided if the GPU and the CPU are to agree. Accept?
-2. **`then`**, the one follow-up (a drop, then its ring). It is the nearest thing to a
-   language in the vocabulary. Proposed: accept it at one step, one particle, for good. The
-   other choice is that drips' rings do not line up with their drops, or drips go to the CPU
-   path.
-3. **Should rain use it?** With `then`, a splash could appear where its drop lands, instead
-   of on its own beat as today. It changes rain's look a little. Proposed: no, keep today's
-   rain; decide after seeing drips.
-4. **`tint`**: one sparkle kind and a colour for each of the sixteen casters, or sixteen
-   kinds as now? Proposed: tint, and a caster keeps its own kind where a tint does not match
-   its capture.
-5. **Named kinds in their own folder** (`assets/data/particles/`), placements naming them by
-   id, instead of emitters written inline as today. It is what lets the engine hold a table
-   and what folds the copies; it costs a modder one more file to look in. Proposed: yes.
-6. **The limits** of §4.3 (256 kinds, 48 particles an emitter, 4096 emitters, 262 144
-   instances) and what gives way first (ambient terrain, farthest first; never bursts,
-   spells, creatures, or weather). Proposed as written.
-7. **The CPU path's bounds**: at most 8 custom effects and 256 custom particles a frame;
-   built only with its first effect; a mod may place one but not make one. Proposed as
-   written. Is there a custom effect already in mind that should be its first?
-8. **The spell effects' glyphs stay on the CPU** (§5.7): a fireball's cells and a bolt's
-   strokes are not particles and are not moved by this design. Proposed: leave them; an
-   "effects as data on the GPU" design is a separate question for later, if ever.
+The eight questions this section asked were answered by the owner on 2026-12-01 (PR #2269).
+They are recorded here as decisions.
+
+1. **The new hash moves every particle once** (PR 2). **Yes.** The look and the density stay;
+   no individual spark is where it was. Goldens with particles in them are updated in that
+   one PR, deliberately.
+2. **`then`**, the one follow-up (a drop, then its ring). **Yes**: one step, one particle.
+   (Whether a follow-up may be up to four particles is a candidate, §13.3.)
+3. **Should rain use `then`?** **No.** Rain stays as it is today: its splashes fall on their
+   own beat, as §5.6 maps them. (§13.3 costs what a splash for each drop would take, should
+   that ever be wanted.)
+4. **`tint`.** **Yes**: one sparkle kind and a colour for each caster. A caster keeps a kind
+   of its own only where its capture differs from the tinted one.
+5. **Named kinds in their own folder**, placements naming them by id. **Yes.**
+6. **The limits and what gives way first.** **The drop order: yes, as written** (ambient
+   terrain, farthest first; never bursts, spells, creatures, or weather). **The numbers: no.**
+   The owner, the same day: they were far too low, inherited from the CPU path, and they
+   should be configuration, not constants. §4.4 and §11 are rewritten on that: the limits are
+   data, the real guard is fill, a player setting scales the budgets, and a measurement sets
+   the shipped numbers.
+7. **The CPU path.** It stays **specified** (§8) **and unbuilt** until a first approved
+   effect needs it.
+8. **The spell effects' glyphs stay on the CPU** (§5.7). **Yes.** An "effects as data on the
+   GPU" design is a separate question, if ever.
+
+Approved with them, the same day, from the comparison with cocos2d, libGDX, and Godot (PR
+#2269): the warm start, `follow`, one meaning for each shape (`scale = { from, to }`, a
+single `life` exact), `lean = "turn"` on the particle's own velocity, `fade_out` and
+`velocity_jitter`, the reach check, and fading as one curve. All are in the sections above.
+
+**Still open**: only §13, where the owner picks which of five candidate fields, if any, join
+the vocabulary now.
+
+## 13. Candidates: five fields the owner is deciding on
+
+**None of these is in the vocabulary.** §3's tables, the count of 30 fields, the rows of
+§4.3, and the plan of §10 are written without them. Each is costed here so the owner can
+pick; one that is picked moves into §3 with its effect, the others stay out under §7's rule
+(which asks for an approved effect that needs the field: none of the five has one today, so
+picking one now is the owner's exception to rule 1, not an application of it).
+
+What each would cost:
+
+| Candidate | Where | Numbers in the kind row | Emitter row | Hash draws | Instances |
+|---|---|---|---|---|---|
+| `orbit` | kind | 1 of the 3 spare | none | none | none |
+| `shade` | kind | 1 of the 3 spare | none | 1 more for a live particle | none |
+| `then` up to 4 | the child's own `count` | none | none | none | the follow-up's instances × its count |
+| `stagger` | kind | 1 of the 3 spare | none | none (a burst's unused birth draw) | none |
+| `density` | placement | none | 8 bits of its flags | 1 more for every instance | none (and none saved) |
+
+**All five together fit the rows as they are**: 240 and 80 bytes. They would use the last
+three spare numbers of the kind row, so the field after them would grow it by a vector, to
+256 bytes. The vocabulary would be 33 kind fields (`orbit`, `shade`, `stagger`) and one more
+placement field (`density`); `then` gains no field.
+
+As everywhere in this design, the formulas are chosen to look right and to be a closed form
+in the age and the random numbers; none claims to be physics (§3.1).
+
+### 13.1 `orbit`
+
+```toml
+ring = [0.8, 1.1]
+radial = -6.5
+orbit = 0.5        # turns a second round `offset`; negative the other way. Default 0
+```
+
+- **Shape**: a number, ±4 turns a second. Turns, not degrees, as `wander_rate` is cycles.
+- **Formula**: the simplest that looks right. The particle's arm from `offset` (where it was
+  born on the ring or in the area, plus what `radial` has moved it along that arm) is
+  turned by `orbit × age`; everything else is added as today.
+
+  ```
+  arm     = (start − offset) + radial × (direction from offset to start) × a     with drag k: a → (1 − e^(−k a))/k
+  place   = source + turned(offset + rotate(arm, 2π × orbit × a) + moved + drift)   `moved` now without its radial part
+  ```
+
+  The turn is made on screen, in cell heights as the ring is measured, so a circle is round.
+- **With `drag`, `gravity`, and `radial` together: is it exact?** As a closed form, yes,
+  always: every term is a function of the age. It is **not** the path of a body that orbits
+  under those forces, and it is not meant to be (a real orbit with drag and gravity has no
+  closed form and would need stepping, which §7 leaves out). What is drawn: the particle
+  circles a point that itself moves by `velocity`, falls by `gravity`, and slows by `drag`;
+  `radial` shortens or lengthens the arm, slowing with `drag` as today; the turning itself
+  does not slow. A spiral in, a vortex round a portal, a ring that turns as it rises all
+  look right. `lean = "turn"` gains the turn's term in `heading` (the arm's derivative, also
+  closed form).
+- **Row**: one number in `look`. No hash draw.
+- **Instances**: none.
+- **Validation**: in range; only with `ring` or a non-zero `area` (else there is no arm). On
+  a field kind the reach check (§9.7) already counts a ring and a radial on both axes, which
+  a turn cannot exceed; with `area` it would take the box's diagonal on both.
+- **Default** 0: a turn of zero is the identity; existing kinds differ at most in the last
+  bits of a float, far inside the reference test's tolerance.
+- **Wanted by**: gathering mana as a slight spiral (4.15 is approved without it), a vortex
+  at a portal (no approved effect).
+
+### 13.2 `shade`
+
+```toml
+shade = 0.15       # each particle up to 15 % brighter or darker than the kind's colours. Default 0
+```
+
+- **Shape**: a number, 0 to 0.5.
+- **Formula**: `colour = stops at x × (1 + shade × s) × tint`, `s` from −1 to 1, one draw
+  for each particle, fixed for its life. On the linear RGB, before the light and the glow;
+  alpha is untouched. Brightness only, never hue, so the palette holds. A lit particle is
+  still clamped to display white (§9.2), so shading never makes one bloom; a glowing one
+  blooms a little more or less.
+- **Row**: one number in `look`. One more hash draw, the next free `n` (§9.5), for live
+  particles only.
+- **Instances**: none.
+- **Validation**: in range.
+- **Default** 0: a multiply by one. Each draw is computed by itself, so no other random
+  number of any particle moves, and no golden changes until a kind sets it.
+- **Wanted by**: the six burning terrains, so their embers look less stamped out (no
+  approved change).
+
+### 13.3 `then` of up to four particles
+
+```toml
+[[particle]]
+id = "drop_splash"
+count = 3          # the follow-up kind's own `count`: today it must be 1; the candidate allows 1 to 4
+```
+
+- **Shape**: no new field. The kind a `then` names may have a `count` of up to 4. Still one
+  step: it may have no `then` of its own.
+- **Formula**: each of the `count` children is born where and when its parent dies, and
+  moves as its own kind says; nothing of the parent's velocity carries over (§3.1; the same
+  rule as for one). Child `j` uses its parent's key and slot and its own range of draws,
+  numbered by `j`; child 0's draws are today's, so a follow-up of one is unchanged.
+- **Row**: nothing. The parent's `flags` already hold the `then` kind, and the count is in
+  the child's row.
+- **Instances**: this is the cost. The follow-up draw (§4.3) is multiplied by the count, and
+  each child's vertex run computes its parent's end first, about twice a particle's work.
+  For a view of 100 by 50 cells (6264 field cells with the margin):
+
+  | | Instances today | With a count of 4 |
+  |---|---|---|
+  | Drips (§6): the drops, then their rings | 12 528 + 12 528 | 12 528 + 50 112 |
+  | Rain, if each drop's splash were a `then` of 4 instead of a field of its own (the owner's answer 3 is that it is not) | 37 584 for the three fields | 75 168 |
+
+  Against a frame's budget in the millions (§4.4) both are small. The fill grows only by the
+  live children, which is what the eye sees anyway.
+- **Validation**: the follow-up's `count` is 1 to 4; a parent's particles and all its
+  children together are within the emitter limit (`rate × (life.max + count × the child's
+  life.max)`); on a field the children's slots times the count are at most twice
+  `field_slots`; a child's reach is added to its parent's (§9.7), once.
+- **Default**: a child `count` of 1 is today.
+- **It would change §7**: "bursts of follow-ups" is on the left-out list. Picking this
+  rewrites that line to "bursts of more than four".
+- **Wanted by**: a drop that lands as a small splash. Rain does not use it (answer 3); drips
+  are approved with one ring.
+
+### 13.4 `stagger`
+
+```toml
+count = 6
+stagger = 0.2      # seconds the burst's births are spread over. Default 0: all at once
+```
+
+- **Shape**: a number of seconds, 0 to 2. Only on a burst (`count`).
+- **Formula**: `birth = the emitter's start + u × stagger`, `u` the birth draw (draw 0,
+  which a burst does not use today). Each particle is alive while `0 ≤ a < life` from its
+  own birth, as a continuous one is.
+- **Row**: one number in `look`. No new draw.
+- **Instances**: none: a burst's instances are its `count`. The client keeps the burst's row
+  for `life.max + stagger` instead of `life.max`.
+- **Validation**: in range; not with `rate`. A `then` child may have it (its births then
+  spread after its parent's death).
+- **Default** 0: `birth` is the start exactly, as today. With frozen time a burst is shown
+  0.15 s old (§9.4), so a staggered one shows the particles born by then.
+- **Wanted by**: nothing approved. A splash or a puff that reads less like one stamp.
+
+### 13.5 `density`
+
+```toml
+[[rain.particles]]
+kind = "rain_drop"
+on = "field"
+where = ["sky"]
+density = 0.4      # the share of the kind's particles this placement shows. Default 1
+```
+
+- **Shape**: a number on the **placement**, above 0 and at most 1. The code may give it
+  instead, as it may a `tint` (a weather's strength, a fire burning down).
+- **Formula**: a slot is dropped when its own draw is above the density: `keep = (draw >> 24)
+  ≤ byte`, the density stored as a byte (255 for 1, which keeps every slot). The draw does
+  not depend on the density, so the particles kept at 0.4 are among those kept at 0.7: when
+  the density changes, the ones that stay do not move. The ones between the two values
+  appear or vanish at once, mid-life; where that would show (long-lived particles), the
+  client changes the density in a few steps over a second. A dropped parent has no `then`
+  child.
+- **Row**: nothing in the kind row. Eight bits of the emitter row's `flags`, which has
+  eleven to spare. One more hash draw for every instance, before anything else, so a thinned
+  slot ends its vertex run sooner.
+- **Instances**: unchanged, and none saved: the draw is still made for every slot of the
+  kind's full `rate`. The fill falls with the density, and the client's fill estimate
+  (§4.4) multiplies by it.
+- **Validation**: above 0, at most 1 (a placement that shows nothing is not written). The
+  kind's own limits are checked at its full rate.
+- **Default** 1: nothing is dropped.
+- **Wanted by**: light and heavy rain sharing kinds (today their drops also differ in speed
+  and size, so they would not share all of them), a brazier burning down (no approved
+  effect). It would also give the fill budget a gentler way to give way: an over-budget
+  field thinned instead of not drawn.
