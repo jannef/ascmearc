@@ -190,6 +190,8 @@ impl World {
                 self.lay_spell_zone(cast, cells, events);
             }
             _ => {
+                // A hex of a type that flashes flashes too (`world/magic/flash.rs`).
+                self.flash(def.damage_type, center, &cells);
                 if !effect.is_empty() && def.shape == Shape::Burst {
                     events.push(Event::Spell {
                         effect,
