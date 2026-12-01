@@ -1,0 +1,9 @@
+%abc-2.1
+I:abc-charset us-ascii
+
+X:1
+T:café
+K:C
+C
+% 3.1.17, "Charset field". Design 4.2: a file that says us-ascii and holds a byte above 127 is
+% an error.

@@ -1,0 +1,15 @@
+tune
+  X: 1
+  T: "t"
+  I: decoration '+'
+  K: C
+body
+  music: dec(trill) C _ dec(plus) D bar(|)
+tune
+  X: 2
+  T: "u"
+  I: decoration '+'
+  I: decoration '!'
+  K: C
+body
+  music: dec(trill) C bar(|)

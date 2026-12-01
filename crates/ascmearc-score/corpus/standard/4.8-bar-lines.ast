@@ -1,0 +1,6 @@
+tune
+  X: 1
+  T: "Bar lines"
+  K: C
+body
+  music: C bar(|) C bar(|]) C bar(||) C bar([|) C bar(|:) C bar(:|) C bar(::) C bar(:|:) C bar(:||:) C bar(|::) C bar(::|) C dbar(|) C bar([|]) C bar(|[|) C bar([|:::)

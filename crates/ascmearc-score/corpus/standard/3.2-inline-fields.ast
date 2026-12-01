@@ -1,0 +1,9 @@
+tune
+  X: 1
+  T: "Inline fields"
+  K: C
+body
+  music: E*2 E _ E F E bar(|) E*2 E _ E F G bar(|) [M: [9] over 8] _ A*2 G _ F*2 E _ D*2 bar(|])
+  music: E*2 E _ E F E bar(|) E*2 E _ E F G bar(|) continues
+  M: [9] over 8
+  music: A*2 G _ F*2 E _ D*2 bar(|])

@@ -1,0 +1,9 @@
+%abc-2.1
+% 4.1: "Lower octaves are reached by using commas and higher octaves are written using
+% apostrophes ... Programs should be able to to parse any combinations of , and ' signs
+% appearing after the note. For example C,', (C comma apostrophe comma) has the the same
+% meaning as C, (C comma)".
+X:1
+T:Pitch
+K:C
+C, C c c' C,', C' c''

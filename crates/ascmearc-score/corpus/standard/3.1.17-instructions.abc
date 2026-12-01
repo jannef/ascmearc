@@ -1,0 +1,11 @@
+%abc-2.1
+% 3.1.17: the I: directives "adopted as part of the standard"; and "I: fields which are not
+% recognised should be ignored".
+I:abc-charset utf-8
+I:abc-version 2.1
+I:abc-creator xml2abc-2.7
+I:papersize A4
+
+X:1
+T:Instructions
+K:C

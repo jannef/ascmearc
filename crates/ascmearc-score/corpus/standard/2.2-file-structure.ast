@@ -1,0 +1,21 @@
+file-header
+  H: "This file contains some example tunes"
+  O: "England"
+free-text
+  text "This is free text between the header and the first tune."
+  %%: text "and this is typeset text"
+tune
+  X: 1
+  T: "Dusty Miller, The"
+  T: "Binny's Jig"
+  C: "Trad."
+  R: "DH"
+  M: [3] over 4
+  K: G
+body
+  music: B > c d _ B A G bar(|) F A _ A c _ B A bar(:|)
+  W: "Hey, the dusty miller, and his dusty coat;"
+tune
+  X: 2
+  T: "Tune without a body"
+  K: C

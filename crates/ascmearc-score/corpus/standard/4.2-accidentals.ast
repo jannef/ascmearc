@@ -1,0 +1,6 @@
+tune
+  X: 1
+  T: "Accidentals"
+  K: C
+body
+  music: s.C _ n.C _ f.C _ ss.C _ ff.C _ s.c+1 _ f.B-1

@@ -1,0 +1,6 @@
+tune
+  X: 1
+  T: "A repeat with no start"
+  K: C
+body
+  music: C D E F bar(:|) G A B c bar(:|)

@@ -1,0 +1,8 @@
+%abc-2.1
+X:1
+T:t
+%%MIDI voice 1 mute
+K:C
+C
+% 11.2: "You can use the keyword mute to mute the specified voice." Design 4.2: refused, as it
+% changes what sounds.

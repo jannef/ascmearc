@@ -141,6 +141,10 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   (CLAUDE.md "Golden screenshots"). An entry that passes with over half its pixel budget used is
   listed as `DRIFT`, a warning (on CI, an annotation), not a failure; an entry's `mask` leaves
   rectangles out of the compare (`docs/dev/golden.md`).
+- **Fuzzing the ABC parser**, `cargo xtask fuzz abc [--minutes N]` (`xtask/src/fuzz.rs`): libFuzzer on
+  `crates/ascmearc-score/fuzz` for N minutes (10), seeded with the corpus; needs a nightly
+  toolchain and `cargo-fuzz`, and says so when they are missing. Not in CI: `docs/dev/music.md`
+  "Fuzzing".
 - **Repository hygiene**, `cargo xtask hygiene` (`xtask/src/hygiene.rs`, #2274): fails on a
   merge-conflict marker in a tracked text file (a line starting `<<<<<<<` or `>>>>>>>`, and the
   `=======`/`|||||||` lines of a file that has one; a lone `=======` is a heading rule) and on a

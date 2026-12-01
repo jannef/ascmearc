@@ -1,0 +1,12 @@
+%abc-2.1
+% 6.1.1: "if space is required between the two half lines (for example, to prevent the notes
+% from being beamed together), it can be placed before the backslash, or at the beginning of
+% the next half line ... The following three excerpts are considered equivalent."
+X:1
+T:Backslash and white-space
+K:C
+abc \
+cba|
+abc\
+ cba|
+abc cba|

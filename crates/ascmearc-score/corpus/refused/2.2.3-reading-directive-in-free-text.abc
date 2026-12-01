@@ -1,0 +1,16 @@
+%abc-2.1
+
+X:1
+T:First
+K:C
+C
+
+Notes on the second tune.
+%%decoration +
+
+X:2
+T:Second
+K:C
+D
+% 2.2.2: defaults are the file header's, and a directive in free text sets nothing; one that
+% changes how the tunes are read or sound is an error there, not a setting lost.

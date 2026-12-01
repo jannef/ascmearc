@@ -1,0 +1,8 @@
+%abc-2.1
+X:1
+T:t
+I:abc-version 2.0
+K:C
+C
+% 3.1.17, "Version field": "to indicate tunes conforming to a different standard it is
+% possible to use the I:abc-version <value> field". Design 4.1: a tune under 2.1 is refused.
