@@ -99,9 +99,13 @@ pub fn command(args: &Args) -> Option<Result<String, String>> {
     };
     let place = ("place", Arg::text(root.display().to_string()));
     let result = if args.install_desktop_entry {
-        // The entry starts this very game; one that cannot say where it is, the `PATH`'s.
+        // The entry starts this very game; one that cannot say where it is, the `PATH`'s. A
+        // path with a line break (or another control character) would end the `Exec` line
+        // early and start a key of its own, so it is not written either.
         let exe = std::env::current_exe().ok();
-        let exec = exe.as_deref().and_then(Path::to_str).unwrap_or(APP_ID);
+        let exec = (exe.as_deref().and_then(Path::to_str))
+            .filter(|path| !path.chars().any(char::is_control))
+            .unwrap_or(APP_ID);
         install(&root, exec).map(|()| ui_with(T::INSTALLED, &[place]))
     } else {
         uninstall(&root).map(|any| {
