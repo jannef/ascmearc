@@ -7,7 +7,9 @@
 //! building's wall or door (one beside a roofed cell the player knows); a drop is drawn only while
 //! its middle is over a cell that rains, and the free-glyph shader cuts it off pixel by pixel where
 //! it crosses into one that does not ([`FreeGlyphs::push_under_sky`]), so rain never falls under a
-//! roof, over a building's walls, or where the player does not see. The emitters are the weather's (`data/weather.toml`): ambient emitters per cell,
+//! roof, over a building's walls, or where the player does not see. The particles are the weather's
+//! placements (`data/weather.toml`), each a `field` of a kind (`data/particles/weather.toml`) on
+//! the cells that have its `where` masks: continuous emitters per cell,
 //! keyed by the cell's level position (so the rain stays put while the camera scrolls), stateless
 //! like every particle. Drops are lit like other particles: faint in the dark, catching a
 //! lantern's light. Off with the `weather` effect switch; the darker light of a rainy day is
@@ -24,7 +26,9 @@ use crate::render::{Effects, VisualTime};
 use crate::settings::{Role, Settings};
 use ascmearc_core::Pos;
 use ascmearc_core::color::Rgb;
-use ascmearc_core::content::{GlyphAnim, ParticleEmitter, TerrainDef, WeatherDef};
+use ascmearc_core::content::{
+    Content, GlyphAnim, Lean, MaskSet, ParticleKind, TerrainDef, WeatherDef,
+};
 use ascmearc_core::perception::{CellView, PerceptionView};
 use glam::{IVec2, UVec2, Vec2};
 
@@ -49,6 +53,30 @@ enum Ground {
     Water,
     /// Anything else (trees, freestanding walls, running water): drops only.
     Other,
+}
+
+impl Ground {
+    /// The masks of a cell it rains on: in sight, under the open sky, and what it lands on.
+    fn masks(self) -> MaskSet {
+        let sky = MaskSet::SEEN.union(MaskSet::SKY);
+        match self {
+            Ground::Open => sky.union(MaskSet::GROUND),
+            Ground::Water => sky.union(MaskSet::STILL_WATER),
+            Ground::Other => sky,
+        }
+    }
+}
+
+/// The seed salt of a field that spawns on the cells with the masks `spawn`: the rings', the
+/// splashes', or the drops', as before the weather's emitters were placements.
+fn salt(spawn: MaskSet) -> u64 {
+    if spawn.contains(MaskSet::STILL_WATER) {
+        RIPPLES
+    } else if spawn.contains(MaskSet::GROUND) {
+        SPLASH
+    } else {
+        DROPS
+    }
 }
 
 /// The cells it rains on around the map grid, kept until the view changes.
@@ -122,9 +150,12 @@ fn beside_roof(view: &PerceptionView<'_>, p: Pos) -> bool {
 }
 
 /// The rain's particles at `time` over the cells in `wet`, at most [`MAX_PARTICLES`], and for
-/// each how it leans: cells across per cell down, along its emitter's velocity (drops lean the
-/// way they fall; splashes and rings stand upright).
+/// each how it leans: cells across per cell down, along its kind's velocity when the kind leans
+/// by `shear` (drops lean the way they fall; splashes and rings stand upright). Each of the
+/// weather's placements is a field on the wet cells that have its `where` masks; a field that
+/// asks for a cell that is not under the open sky spawns nothing yet (#2268).
 fn rain(
+    content: &Content,
     def: &WeatherDef,
     wet: &Wet,
     time: f32,
@@ -132,10 +163,11 @@ fn rain(
     out: &mut Vec<Particle>,
     leans: &mut Vec<f32>,
 ) {
-    let lean = |e: &ParticleEmitter| match e.velocity {
-        [x, y] if y != 0.0 => x / y,
+    let lean = |e: &ParticleKind| match e.velocity {
+        [x, y] if e.lean == Lean::Shear && y != 0.0 => x / y,
         _ => 0.0,
     };
+    let kinds = content.particles();
     for &(p, ground) in &wet.cells {
         if out.len() >= MAX_PARTICLES {
             break;
@@ -144,20 +176,20 @@ fn rain(
             origin: Vec2::new(p.x as f32, p.y as f32),
             down: Source::UPRIGHT,
             paint,
+            tint: None,
         };
         let key = particles::cell_key(p.x, p.y);
-        if let Some(e) = &def.drops {
-            particles::ambient(e, key ^ DROPS, source, time, out);
-            leans.resize(out.len(), lean(e));
-        }
-        let (landing, salt) = match ground {
-            Ground::Open => (&def.splash, SPLASH),
-            Ground::Water => (&def.ripples, RIPPLES),
-            Ground::Other => (&None, 0),
-        };
-        if let Some(e) = landing {
-            particles::ambient(e, key ^ salt, source, time, out);
-            leans.resize(out.len(), 0.0);
+        let here = ground.masks();
+        for (i, field) in def.particles.iter().enumerate() {
+            if !here.contains(field.spawn) {
+                continue;
+            }
+            // Two fields on the same cells are kept apart too.
+            let same = def.particles[..i].iter().filter(|f| f.spawn == field.spawn);
+            let salt = salt(field.spawn) ^ ((same.count() as u64) << 8);
+            let kind = kinds.kind(field.kind);
+            particles::ambient(kind, key ^ salt, source.tinted(field.tint), time, out);
+            leans.resize(out.len(), lean(kind));
         }
     }
     out.truncate(MAX_PARTICLES);
@@ -186,7 +218,7 @@ pub(super) fn emit(
         return;
     };
     let def = view.content().climate().def(weather);
-    if def.emitters().next().is_none() {
+    if def.particles.is_empty() {
         return;
     }
     let size = UVec2::new(grid.console.cols(), grid.console.rows());
@@ -204,7 +236,7 @@ pub(super) fn emit(
     out.clear();
     leans.clear();
     let paint = |c: Rgb| settings.palette.apply(c, Role::Fg);
-    rain(def, wet, visual.seconds, paint, out, leans);
+    rain(view.content(), def, wet, visual.seconds, paint, out, leans);
     // A lean in cells becomes a slant in pixels.
     let aspect = grid.cell.x / grid.cell.y.max(1.0);
     for (p, lean) in out.iter().zip(leans.iter()) {
@@ -296,7 +328,15 @@ mod tests {
             let (mut out, mut leans) = (Vec::new(), Vec::new());
             for i in 0..50 {
                 let def = content.climate().def(w);
-                rain(def, wet, i as f32 * 0.37, |c| c, &mut out, &mut leans);
+                rain(
+                    &content,
+                    def,
+                    wet,
+                    i as f32 * 0.37,
+                    |c| c,
+                    &mut out,
+                    &mut leans,
+                );
                 assert_eq!(out.len(), leans.len());
             }
             // Drops lean the way they fall (down and to the left); the rest stand upright.
@@ -313,29 +353,27 @@ mod tests {
         // Faint, and never glowing.
         assert!(heavy.iter().all(|p| p.color.alpha < 0.6 && !p.emissive));
         // Drops fall: their glyph is the drop's, and they move down and a little to the left.
-        let drops = content
-            .climate()
-            .def(Weather::Rain)
-            .drops
-            .clone()
-            .expect("drops");
+        let drops = &content.climate().def(Weather::Rain).particles[0];
+        let drops = content.particles().kind(drops.kind);
+        assert_eq!(drops.id, "rain_drop");
         let mut a = Vec::new();
         let mut b = Vec::new();
         let source = Source {
             origin: Vec2::new(3.0, 3.0),
             down: Source::UPRIGHT,
             paint: |c| c,
+            tint: None,
         };
         // Find a moment a drop is in flight, then look a little later.
         let t = (0..2000)
             .map(|i| i as f32 * 0.01)
             .find(|t| {
                 a.clear();
-                particles::ambient(&drops, 9, source, *t, &mut a);
+                particles::ambient(drops, 9, source, *t, &mut a);
                 !a.is_empty()
             })
             .expect("a drop falls");
-        particles::ambient(&drops, 9, source, t + 0.03, &mut b);
+        particles::ambient(drops, 9, source, t + 0.03, &mut b);
         if let (Some(p), Some(q)) = (a.first(), b.first())
             && p.ch == q.ch
         {

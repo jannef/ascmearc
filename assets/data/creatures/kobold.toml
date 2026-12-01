@@ -41,14 +41,4 @@ one_of = ["copper_coin*4", "copper_coin*9"]
 
 # Sparks from the torch it carries.
 [[creature.particles]]
-glyphs = "'`·"
-colors = ["#ffe8a0", "#ff9030", "#802008"]
-rate = 0.8
-life = 0.5
-velocity = [0.15, -1.2]
-spread = [0.25, 0.3]
-gravity = 0.4
-offset = [0.2, -0.4]
-area = [0.15, 0.0]
-scale = 0.5
-glow = 0.5
+kind = "torch_sparks"

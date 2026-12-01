@@ -32,7 +32,7 @@ use crate::render::post::{emissive, in_range};
 use crate::render::{Effects, VisualTime};
 use crate::settings::{Role, Settings};
 use ascmearc_core::color::Rgb;
-use ascmearc_core::content::{ObjectId, ParticleEmitter, ParticleTrigger};
+use ascmearc_core::content::{ObjectId, ParticleTrigger, Placement};
 use ascmearc_core::{Event, MissileEnd, Pos};
 use glam::Vec2;
 
@@ -54,28 +54,6 @@ const TRAIL: [(f32, f32); 3] = [(0.35, 0.28), (0.6, 0.16), (0.85, 0.07)];
 const TRAIL_GLYPH: char = '·';
 /// Seed bit that keeps a flight's particles apart from other sources.
 const FLIGHT_KEY: u64 = 1 << 62;
-
-/// The puff of dust where a missile comes down or strikes: a few motes, short-lived.
-fn puff() -> ParticleEmitter {
-    ParticleEmitter {
-        on: ParticleTrigger::Ambient,
-        glyphs: "·.'".into(),
-        colors: vec![Rgb::new(0xc8, 0xbc, 0xa4), Rgb::new(0x70, 0x66, 0x58)],
-        rate: 0.0,
-        count: 4,
-        life: 0.35,
-        velocity: [0.0, -0.5],
-        spread: [0.9, 0.5],
-        gravity: 2.2,
-        offset: [0.0, 0.2],
-        area: [0.12, 0.06],
-        sway: 0.0,
-        scale: 0.6,
-        fade: 0.6,
-        glow: 0.0,
-        opacity: 0.7,
-    }
-}
 
 fn cell(p: Pos) -> Vec2 {
     Vec2::new(p.x as f32, p.y as f32)
@@ -221,7 +199,10 @@ pub(super) fn track(
 ) {
     let run_changed = watch.changed(game.revision());
     let now = visual.seconds;
-    let settled = |f: &Flight| now >= f.arrival() + puff().life;
+    // A flight is kept until its puff of dust has settled.
+    let content = game.world.content();
+    let puff = (content.ids().missile_puff).map_or(0.0, |id| content.particles().kind(id).life[1]);
+    let settled = |f: &Flight| now >= f.arrival() + puff;
     if missiles.flights.iter().any(settled) {
         missiles.flights.retain(|f| !settled(f));
     }
@@ -301,10 +282,14 @@ pub(super) fn emit(
         origin,
         down: Source::UPRIGHT,
         paint,
+        tint: None,
     };
     let out = &mut *scratch;
     out.clear();
-    let puff = puff();
+    let kinds = content.particles();
+    // The puff of dust where a missile comes down or strikes: a kind the game names
+    // (`missile_puff`, `content/required.rs`).
+    let puff = content.ids().missile_puff.map(|id| kinds.kind(id));
     // The dark cells burning missiles were seen over: their embers show there too.
     let mut glowing: Vec<Pos> = Vec::new();
     for f in &missiles.flights {
@@ -317,16 +302,19 @@ pub(super) fn emit(
         let shows = |p: Pos| view.is_visible(p) || (def.burning.is_some() && f.seen.contains(&p));
         if effects.particles {
             if f.flies {
-                let flight = |e: &&ParticleEmitter| e.on == ParticleTrigger::Flight;
+                let flight = |e: &&Placement| e.on == ParticleTrigger::Flight;
                 for (i, e) in def.particles.iter().filter(flight).enumerate() {
                     let span = (f.start, f.start + f.seconds);
                     let key = f.key ^ i as u64;
                     let along = |born| f.along(born);
-                    particles::trail(e, key, span, along, source(Vec2::ZERO), time, out);
+                    let source = source(Vec2::ZERO).tinted(e.tint);
+                    particles::trail(kinds.kind(e.kind), key, span, along, source, time, out);
                 }
             }
-            if f.end != MissileEnd::Unseen {
-                particles::burst(&puff, f.key, source(f.to), time - f.arrival(), out);
+            if let Some(puff) = puff
+                && f.end != MissileEnd::Unseen
+            {
+                particles::burst(puff, f.key, source(f.to), time - f.arrival(), out);
             }
         }
         let Some(at) = f.at(time) else {

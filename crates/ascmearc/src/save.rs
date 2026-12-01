@@ -88,7 +88,7 @@ impl SaveStore {
     pub fn from_args(args: &Args) -> Self {
         // Captures and replays are dev tools: they must never touch the player's saves. Given a
         // save folder, they may read it.
-        let dev_tool = args.capture.is_some() || args.replay.is_some();
+        let dev_tool = args.headless() || args.replay.is_some();
         let backend = if dev_tool {
             args.save_dir.clone().map(Backend::Dir)
         } else {
@@ -107,7 +107,7 @@ impl SaveStore {
     /// Whether the command line asks to resume the character played last.
     /// Replays and recordings always start a fresh run, so they reproduce from the scenario.
     pub fn resumes(args: &Args) -> bool {
-        !args.new && args.capture.is_none() && args.replay.is_none() && args.record.is_none()
+        !args.new && !args.headless() && args.replay.is_none() && args.record.is_none()
     }
 
     /// The backend files may be written to, renamed in, and deleted from.

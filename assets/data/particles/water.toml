@@ -1,0 +1,58 @@
+# Water's particles: the splash of a step into water, the foam where running water meets a bank,
+# the fountain's spray. README.toml has the fields.
+
+[[particle]]
+id = "splash"
+glyphs = "'`,."
+colors = ["#b8dcff", "#4f8fe0"]
+count = 5
+life = [0.315, 0.45]
+velocity = [0.0, -2.6]
+velocity_jitter = [2.4, 0.8]
+gravity = 10.0
+offset = [0.0, -0.1]
+area = [0.35, 0.1]
+scale = 0.6
+fade_out = 0.4
+
+[[particle]]
+id = "foam"
+glyphs = "·.,"
+colors = ["#d8ecff", "#6a9cd0"]
+rate = 0.6
+life = [0.98, 1.4]
+velocity = [0.0, -0.05]
+velocity_jitter = [0.3, 0.05]
+offset = [0.0, 0.3]
+area = [0.4, 0.08]
+wander = [0.08, 0.0]
+scale = 0.5
+fade_out = 0.6
+
+[[particle]]
+id = "shallow_splash"
+glyphs = "'`,."
+colors = ["#b8dcff", "#5f8fc0"]
+count = 4
+life = [0.28, 0.4]
+velocity = [0.0, -2.2]
+velocity_jitter = [2.2, 0.7]
+gravity = 10.0
+offset = [0.0, -0.1]
+area = [0.35, 0.1]
+scale = 0.55
+fade_out = 0.4
+
+[[particle]]
+id = "fountain_spray"
+glyphs = "'`.,"
+colors = ["#a8d4ff", "#4f8fe0"]
+rate = 5
+life = [0.49, 0.7]
+velocity = [0.0, -3.0]
+velocity_jitter = [0.7, 0.4]
+gravity = 9.0
+offset = [0.0, -0.45]
+area = [0.1, 0.0]
+scale = 0.55
+fade_out = 0.3

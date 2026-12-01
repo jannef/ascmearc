@@ -17,31 +17,13 @@ pieces = { material = "wood", count = "1d3" }
 
 # Dust shaken loose when the door swings.
 [[terrain.particles]]
+kind = "door_dust"
 on = "toggle"
-glyphs = "·.,"
-colors = ["#8a806c", "#4a4438"]
-count = 5
-life = 0.7
-velocity = [0.0, 0.2]
-spread = [0.9, 0.4]
-gravity = 0.4
-area = [0.35, 0.4]
-scale = 0.7
-fade = 0.6
 
 # Splinters fly when it breaks.
 [[terrain.particles]]
+kind = "splinters"
 on = "break"
-glyphs = "'`,."
-colors = ["#a87a48", "#4a3018"]
-count = 5
-life = 0.5
-velocity = [0.0, -0.3]
-spread = [1.4, 0.6]
-gravity = 1.2
-area = [0.3, 0.35]
-scale = 0.7
-fade = 0.5
 
 # Burnt out, it is gone to the floor it stood on: fire leaves no wood to work.
 [terrain.burn]

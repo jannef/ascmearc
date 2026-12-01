@@ -333,7 +333,8 @@ fn effects_load_and_their_glyphs_join_the_atlas() {
     );
     let glyphs = content.glyphs();
     for e in brazier.particles.iter().chain(&water.particles) {
-        assert!(e.glyphs.chars().all(|c| glyphs.contains(&c)));
+        let kind = content.particles().kind(e.kind);
+        assert!(kind.glyphs.chars().all(|c| glyphs.contains(&c)));
     }
 }
 
@@ -341,28 +342,42 @@ fn effects_load_and_their_glyphs_join_the_atlas() {
 fn bad_effects_are_reported_with_the_terrain() {
     let mut files = minimal_files("#@#\n", "");
     let terrain = files.table_text("terrain");
-    let sparks = "glyphs = \"'\"\ncolors = []\nlife = 1\n";
+    let sparks = "kind = \"sconce_sparks\"\n";
     files.replace_table(
         "terrain",
         &format!("{terrain}\n[[terrain.particles]]\n{sparks}"),
     );
+    // Without the particle table there is no such kind.
     let err = Content::load(&files).unwrap_err();
     assert_eq!(err.file, "data/terrain.toml");
-    assert!(
-        err.message
-            .contains("terrain `wall`: particles: particles need at least one color"),
-        "{}",
-        err.message
+    assert_eq!(
+        err.message,
+        "terrain `wall`: particles: no particle kind `sconce_sparks`"
+    );
+    files.insert_builtin_table("particles");
+    files.replace_table(
+        "terrain",
+        &format!("{terrain}\n[[terrain.particles]]\n{sparks}on = \"step\"\n"),
+    );
+    let err = Content::load(&files).unwrap_err();
+    assert_eq!(
+        err.message,
+        "terrain `wall`: particles: `sconce_sparks`: `step` needs a burst (`count`), and this \
+         kind is continuous (`rate`)"
     );
     files.replace_table("terrain", &format!("{terrain}glow = nan\n"));
     let err = Content::load(&files).unwrap_err();
     assert!(err.message.contains("`glow` and `haze`"), "{}", err.message);
-    let sparks = sparks.replace("[]", "[\"#ffa040\"]");
     files.replace_table(
         "terrain",
-        &format!("{terrain}\n[[terrain.particles]]\n{sparks}rate = 2\n"),
+        &format!("{terrain}\n[[terrain.particles]]\n{sparks}"),
     );
-    assert!(Content::load(&files).is_ok());
+    let content = Content::load(&files).expect("a placed kind");
+    let wall = content.terrain(content.terrain_id("wall").unwrap());
+    assert_eq!(
+        content.particles().kind(wall.particles[0].kind).id,
+        "sconce_sparks"
+    );
 }
 
 const LIGHTS: &str = "[[light]]\nid = \"torch\"\ncolor = [300, 200, 100, 0]\nradius = 6\n\
@@ -1264,8 +1279,9 @@ fn water_animations_are_checked() {
     }
     // Foam needs running water to foam in.
     let mut files = minimal_files("#@#\n", "");
+    files.insert_builtin_table("particles");
     let terrain = files.table_text("terrain");
-    let foam = "on = \"obstacle\"\nglyphs = \".\"\ncolors = [\"#ffffff\"]\nrate = 1\nlife = 1\n";
+    let foam = "kind = \"foam\"\non = \"obstacle\"\n";
     files.replace_table(
         "terrain",
         &format!("{terrain}\n[[terrain.particles]]\n{foam}"),

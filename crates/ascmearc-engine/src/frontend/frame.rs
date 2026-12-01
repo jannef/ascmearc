@@ -37,8 +37,8 @@ pub struct Frame {
     /// [`InputEvent::CloseRequested`](super::InputEvent::CloseRequested)): the host closes the
     /// window and ends the process. The client has saved what it had to.
     pub quit: bool,
-    /// Asked once, in the frame to be saved: the host writes that frame's picture to the path
-    /// and ends the process (`--capture`).
+    /// Asked in a frame to be saved: the host writes that frame's picture to the path, and
+    /// ends the process after the last one (`--capture`'s one picture, `--clip`'s frames).
     pub capture: Option<CaptureRequest>,
 }
 
@@ -72,4 +72,6 @@ pub struct Rect {
 pub struct CaptureRequest {
     /// The PNG file to write.
     pub path: PathBuf,
+    /// The last picture asked for: the run ends once it is saved.
+    pub last: bool,
 }

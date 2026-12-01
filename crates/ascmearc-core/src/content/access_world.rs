@@ -3,7 +3,7 @@
 
 use super::{
     Calendar, Climate, Content, DangerRule, DungeonDef, EffectDef, LevelTemplate, LightId,
-    LightPreset, MoonDef, Offer, OutcomeTable, OutcomeTables, ParticleEmitter, RoomEffectDef,
+    LightPreset, MoonDef, Offer, OutcomeTable, OutcomeTables, Particles, RoomEffectDef,
     RoomEffectId, RoomEffects, ScenarioDef, Shops, Spawning, TerrainDef, TerrainId, Vault,
     VisionProfile, danger, parse_branch_level, parse_instance,
 };
@@ -325,6 +325,11 @@ impl Content {
         &self.climate
     }
 
+    /// The particle kinds, masks, placements, and limits (`data/particles/`): presentation only.
+    pub fn particles(&self) -> &Particles {
+        &self.particles
+    }
+
     /// The effects of special rooms and how often generated levels get them
     /// (`data/room_effects/`; none without it).
     pub fn room_effects(&self) -> &RoomEffects {
@@ -343,35 +348,23 @@ impl Content {
 
     /// Every glyph content may display (for building the glyph atlas).
     pub fn glyphs(&self) -> BTreeSet<char> {
-        let particles = |emitters: &[ParticleEmitter]| -> Vec<char> {
-            emitters.iter().flat_map(|e| e.glyphs.chars()).collect()
-        };
         let terrain = self.terrain.iter().flat_map(|t| {
             std::iter::once(t.glyph)
                 .chain(t.variants.iter().copied())
                 .chain(t.anim.iter().flat_map(|a| a.extra_glyphs()))
-                .chain(particles(&t.particles))
         });
         let creatures = self.creatures.iter().flat_map(|c| {
-            std::iter::once(c.glyph)
-                .chain(c.anim.iter().flat_map(|a| a.extra_glyphs()))
-                .chain(particles(&c.particles))
+            std::iter::once(c.glyph).chain(c.anim.iter().flat_map(|a| a.extra_glyphs()))
         });
-        let objects = self.objects.iter().flat_map(|o| {
-            std::iter::once(o.glyph)
-                .chain(o.missile)
-                .chain(particles(&o.particles))
-        });
-        let weather = crate::weather::Weather::ALL
-            .into_iter()
-            .flat_map(|w| self.climate.def(w).emitters())
-            .flat_map(|e| e.glyphs.chars());
+        let objects = (self.objects.iter()).flat_map(|o| std::iter::once(o.glyph).chain(o.missile));
+        // Every kind's glyphs, placed in data or not: the client places some itself.
+        let particles = (self.particles.kinds().iter()).flat_map(|k| k.glyphs.chars());
         let effects = self.effects.iter().flat_map(EffectDef::glyphs);
         let traps = self.traps.iter().map(|t| t.glyph);
         terrain
             .chain(creatures)
             .chain(objects)
-            .chain(weather)
+            .chain(particles)
             .chain(effects)
             .chain(traps)
             .collect()

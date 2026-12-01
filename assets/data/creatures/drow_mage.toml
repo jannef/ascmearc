@@ -49,13 +49,5 @@ magic = 10
 chance = 60
 one_of = ["copper_coin*80", "gold_coin*2"]
 [[creature.particles]]
+kind = "drow_mage_sparkle"
 on = "attack"
-glyphs = "·*+"
-colors = ["#f0d0ff", "#b070e0", "#4a2070"]
-count = 6
-life = 0.45
-spread = [1.0, 1.0]
-area = [0.15, 0.15]
-scale = 0.5
-fade = 0.6
-glow = 0.5

@@ -44,3 +44,27 @@ Fallback, when no cloud finisher is used or CI disagrees with the sandbox: push 
 `gh workflow run ci.yml --ref <branch> -f update_golden=true`, download its artifact with
 `gh run download <run-id> -n golden-references -D <scratch dir>`, review the images the same way,
 and copy in the explained ones.
+
+## Clips and captures on a PR
+
+What a golden cannot hold, or what the owner should see move (an effect's timing, a flash, an
+animation), goes on the PR as a picture: a `--capture` PNG, or a short GIF from `cargo xtask
+clip` (docs/dev/cli.md). GIFs play inline in PR comments and descriptions; an MP4 link does not.
+Keep a clip short and small: 1 to 2 s at 640×360, under about 1 MB (`--crop` and `--width`
+shrink it).
+
+The files go on an orphan branch, `pr-assets/<branch>` (one per PR branch, never merged), in the
+repository itself, and the PR links their raw URLs:
+
+```sh
+B=my-branch                                     # the PR's branch
+D=$(mktemp -d) && cd "$D" && git init -q && git checkout -q --orphan "pr-assets/$B"
+cp /path/to/clip.gif . && git add clip.gif && git commit -qm "Clip for $B"
+git push -q "$(git -C /path/to/checkout remote get-url origin)" "pr-assets/$B"
+curl -sIo /dev/null -w '%{http_code}\n' \
+  "https://raw.githubusercontent.com/jannef/ascmearc/refs/heads/pr-assets/$B/clip.gif"   # 200
+```
+
+Then embed it: `![what it shows](https://raw.githubusercontent.com/jannef/ascmearc/refs/heads/pr-assets/<branch>/clip.gif)`.
+To add a file later, fetch the branch, commit on it, and push again (a normal push). Delete the
+branch once the PR is merged or closed.

@@ -163,7 +163,8 @@
 #              its own glyph, upright)
 #   spins      it tumbles as it flies (a thrown dagger)
 #   glow       how much its glyph glows where it lies (0 to 1)
-#   [[object.particles]] emitters (terrain/ has the fields): `ambient` while it lies in view
+#   [[object.particles]] placements of a particle kind (terrain/ and particles/ have the
+#              fields): `ambient` while it lies in view
 #              on top of its pile, `flight` while it flies
 #
 # Food (eat with `E`):

@@ -41,9 +41,10 @@
 #   shake          { pixels, radius, seconds }: when it lands within `radius` cells of the player
 #                  the view shakes, at most `pixels` (logical pixels; less the farther), dying
 #                  down over `seconds`. Off with the `screen_shake` switch.
-#   [[effect.particles]]  emitters: `impact` and `linger` bursts of `count` particles
-#                  from each affected cell as the effect reaches it and as it starts to fade;
-#                  `flight` (a `rate`) from a burst's projectile.
+#   [[effect.particles]]  placements of a particle kind (`kind`, an id in particles/, whose
+#                  README.toml has the fields): `impact` and `linger` bursts (a kind with a
+#                  `count`) from each affected cell as the effect reaches it and as it starts
+#                  to fade; `flight` (a kind with a `rate`) from a burst's projectile.
 #
 # With the `motion` switch off (or reduced effects) an effect is a brief, still flash of its cells:
 # no travel, light, darkening, or shake. Keep effects short: dramatic, never long or garish.
@@ -69,18 +70,8 @@ light = { color = [800, 420, 130], radius = 4 }
 
 # Embers thrown out of the flames.
 [[effect.particles]]
+kind = "blaze_embers"
 on = "impact"
-glyphs = "'`.,·"
-colors = ["#fff0a0", "#ffa030", "#c03010"]
-count = 1
-life = 0.5
-velocity = [0.0, -1.0]
-spread = [2.0, 1.6]
-gravity = 1.5
-area = [0.3, 0.3]
-scale = 0.6
-fade = 0.6
-glow = 0.8
 
 # Shatter's and Thunderclap's: a clap of force, white and brief, gone at once (the spell types
 # design §7 entry 4); no projectile, no particles, no shake.
@@ -116,48 +107,18 @@ shake = { pixels = 4, radius = 6, seconds = 0.3 }
 
 # Embers thrown out of the ball.
 [[effect.particles]]
+kind = "fireball_embers"
 on = "impact"
-glyphs = "'`.,·"
-colors = ["#fff0a0", "#ffa030", "#c03010"]
-count = 2
-life = 0.6
-velocity = [0.0, -1.0]
-spread = [3.0, 2.5]
-gravity = 2.0
-area = [0.3, 0.3]
-scale = 0.7
-fade = 0.6
-glow = 0.8
 
 # A faint smoke rising as it cools.
 [[effect.particles]]
+kind = "fireball_smoke"
 on = "linger"
-glyphs = "░·∙"
-colors = ["#5a524c", "#2c2826"]
-count = 1
-life = 1.0
-velocity = [0.0, -0.8]
-spread = [0.3, 0.2]
-gravity = 0.2
-area = [0.3, 0.2]
-sway = 0.15
-scale = 0.9
-fade = 0.6
-opacity = 0.45
 
 # Sparks trailing the ball as it flies.
 [[effect.particles]]
+kind = "fireball_sparks"
 on = "flight"
-glyphs = "'`·"
-colors = ["#fff0a0", "#ff9030"]
-rate = 40
-life = 0.25
-velocity = [0.0, 0.0]
-spread = [0.6, 0.6]
-gravity = 1.0
-area = [0.1, 0.1]
-scale = 0.6
-glow = 0.8
 
 # The Phoenix rising from its ashes (Rise from the ashes): flames burst
 # from where the player fell, a short, bright, upward flare; no projectile (it starts where it
@@ -181,18 +142,8 @@ shake = { pixels = 2, radius = 4, seconds = 0.25 }
 
 # Sparks rising from the ashes.
 [[effect.particles]]
+kind = "phoenix_sparks"
 on = "impact"
-glyphs = "'`.·"
-colors = ["#fff0a0", "#ffa030", "#c03010"]
-count = 2
-life = 0.8
-velocity = [0.0, -1.6]
-spread = [1.2, 1.0]
-gravity = -0.4
-area = [0.3, 0.3]
-scale = 0.6
-fade = 0.6
-glow = 0.8
 
 # Fire breath (a Wyvern's pick): a short gout of flame along a line, slower
 # and warmer than lightning, with no forks, darkening, or shake.
@@ -294,18 +245,8 @@ light = { color = [800, 420, 130], radius = 6 }
 
 # Embers thrown out of the flames.
 [[effect.particles]]
+kind = "dragon_fire_embers"
 on = "impact"
-glyphs = "'`.,·"
-colors = ["#fff0a0", "#ffa030", "#c03010"]
-count = 1
-life = 0.6
-velocity = [0.0, -1.0]
-spread = [2.0, 1.6]
-gravity = 1.5
-area = [0.3, 0.3]
-scale = 0.6
-fade = 0.6
-glow = 0.8
 
 [[effect]]
 id = "lightning_bolt"
@@ -377,18 +318,8 @@ light = { color = [340, 420, 580], radius = 2 }
 
 # Rime settling and fading along the path as the head passes.
 [[effect.particles]]
+kind = "frost_rime"
 on = "impact"
-glyphs = "·'*"
-colors = ["#f0f8ff", "#a8d0f4", "#5a80b8"]
-count = 1
-life = 0.6
-velocity = [0.0, 0.3]
-spread = [0.4, 0.3]
-gravity = 0.4
-area = [0.4, 0.2]
-scale = 0.5
-fade = 0.7
-glow = 0.4
 
 # Flay's and Leech's for now (no look of their own yet): the pale, quick line Ray of frost had
 # before its icicle.
@@ -459,18 +390,8 @@ light = { color = [300, 420, 640], radius = 5 }
 
 # Frost crystals drifting down as it fades.
 [[effect.particles]]
+kind = "frost_crystals"
 on = "linger"
-glyphs = "·*'"
-colors = ["#f0f8ff", "#a8d0f4", "#5a80b8"]
-count = 1
-life = 0.8
-velocity = [0.0, 0.3]
-spread = [0.8, 0.4]
-gravity = 0.3
-area = [0.4, 0.4]
-scale = 0.6
-fade = 0.7
-glow = 0.3
 
 # The witch's blight: a slow, sickly green cloud over the cells it
 # reaches. No shake and no darkening.

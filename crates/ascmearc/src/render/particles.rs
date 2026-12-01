@@ -1,30 +1,33 @@
 //! Glyph particles: sparks, dust motes, splashes, drawn on the free-glyph layer.
 //!
-//! Particles are stateless: each one is a pure function of its emitter, a seed, and visual time.
-//! An ambient emitter emits one particle per time slot (`1 / rate` seconds); the slot number and
+//! Particles are stateless: each one is a pure function of its kind, a seed, and visual time.
+//! A continuous kind emits one particle per time slot (`1 / rate` seconds); the slot number and
 //! the emitter's key seed a small visual-only RNG that picks the particle's glyph, offset,
 //! velocity, and lifetime. A burst is `count` particles seeded by the event. So particles never
 //! depend on frame rate, never touch gameplay randomness, and `--freeze-time` shows the same
 //! particles every run.
+//!
+//! The kinds are data (`assets/data/particles/`, `ascmearc_core::content::ParticleKind`; #2268).
+//! This is still the CPU evaluation with its old generator, and it draws what the inline emitters
+//! it replaced could say: a kind's `rate` or `count`, `life`, `offset`, `area`, `velocity`,
+//! `velocity_jitter`, `gravity`, the sideways `wander` and its rate, `glyphs`, `colors`, the
+//! alpha curve, the size at birth, and `glow`, and a placement's `tint`. The rest of the
+//! vocabulary is loaded and checked by the core and drawn once the engine's particle pipeline
+//! takes over (docs/design/particles.md §10).
 
 use super::post::emissive;
 use crate::render::color::LinearRgba;
 use ascmearc_core::color::Rgb;
-use ascmearc_core::content::ParticleEmitter;
+use ascmearc_core::content::{AlphaPoint, ParticleKind};
 use glam::Vec2;
 use std::f32::consts::TAU;
 
 /// Most particles one ambient emitter or burst shows at a time.
 pub const MAX_PER_EMITTER: usize = 48;
 
-/// How much of the nominal life a particle may lose (lives vary between 70 % and 100 %).
-const LIFE_JITTER: f32 = 0.3;
-
-/// Fraction of the life spent fading in, so particles never pop into view.
+/// Fraction of a missile's or a mark's life spent fading in ([`fade`]), so it never pops into
+/// view.
 const FADE_IN: f32 = 0.1;
-
-/// Sideways drift cycles per second (`sway`).
-const SWAY_HZ: f32 = 0.35;
 
 /// One particle at one moment.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -95,8 +98,31 @@ pub fn gradient(stops: &[Rgb], x: f32, paint: impl Fn(Rgb) -> Rgb) -> LinearRgba
     }
 }
 
-/// Opacity over a particle's life (`x` in `[0, 1]`): a quick fade in, then a fade out over the
-/// last `fade` of its life.
+/// A kind's opacity at the moment `x` of a particle's life (`x` in `[0, 1]`): its alpha curve,
+/// straight lines between the points, holding the first and the last values outside them.
+pub fn alpha_at(curve: &[AlphaPoint], x: f32) -> f32 {
+    let Some(first) = curve.first() else {
+        return 1.0;
+    };
+    if x <= first.t {
+        return first.a;
+    }
+    for pair in curve.windows(2) {
+        let (p, q) = (pair[0], pair[1]);
+        if x < q.t {
+            // From the fainter end, where the precision is.
+            return if q.a < p.a {
+                q.a + (p.a - q.a) * ((q.t - x) / (q.t - p.t))
+            } else {
+                p.a + (q.a - p.a) * ((x - p.t) / (q.t - p.t))
+            };
+        }
+    }
+    curve[curve.len() - 1].a
+}
+
+/// Opacity over a glyph's short life that is no particle kind (`x` in `[0, 1]`): a quick fade
+/// in, then a fade out over the last `fade` of its life.
 pub fn fade(x: f32, fade: f32) -> f32 {
     let fade_in = (x / FADE_IN).min(1.0);
     let fade_out = if fade > 0.0 && x > 1.0 - fade {
@@ -109,12 +135,14 @@ pub fn fade(x: f32, fade: f32) -> f32 {
 
 /// How particles are placed and colored: the emitter's origin (a cell's top-left, in level cells),
 /// which way its `y` points (a unit vector; [`Source::UPRIGHT`] as written, or downstream for
-/// `obstacle` emitters), and the color palette applied to its colors.
+/// `obstacle` emitters), the color palette applied to its colors, and its placement's `tint`,
+/// which multiplies them.
 #[derive(Clone, Copy, Debug)]
 pub struct Source<P> {
     pub origin: Vec2,
     pub down: Vec2,
     pub paint: P,
+    pub tint: Option<Rgb>,
 }
 
 impl Source<()> {
@@ -122,16 +150,23 @@ impl Source<()> {
     pub const UPRIGHT: Vec2 = Vec2::new(0.0, 1.0);
 }
 
+impl<P> Source<P> {
+    /// The source with a placement's `tint`.
+    pub fn tinted(self, tint: Option<Rgb>) -> Self {
+        Self { tint, ..self }
+    }
+}
+
 /// The particle drawn from `rng`, `age` seconds after it left its source, or `None` if it is not
 /// alive then. Draws the same random numbers in the same order whatever the age, so a particle
 /// keeps its identity over its life.
 fn particle(
-    e: &ParticleEmitter,
+    e: &ParticleKind,
     rng: &mut Rng,
     source: Source<impl Fn(Rgb) -> Rgb>,
     age: f32,
 ) -> Option<Particle> {
-    let life = e.life * (1.0 - LIFE_JITTER * rng.unit());
+    let life = e.life[1] - (e.life[1] - e.life[0]) * rng.unit();
     let n = e.glyphs.chars().count().max(1);
     let ch = e
         .glyphs
@@ -139,52 +174,60 @@ fn particle(
         .nth(((rng.unit() * n as f32) as usize).min(n - 1))
         .unwrap_or('.');
     let offset = Vec2::from(e.offset) + Vec2::new(rng.signed(), rng.signed()) * Vec2::from(e.area);
-    let velocity =
-        Vec2::from(e.velocity) + Vec2::new(rng.signed(), rng.signed()) * Vec2::from(e.spread);
+    let velocity = Vec2::from(e.velocity)
+        + Vec2::new(rng.signed(), rng.signed()) * Vec2::from(e.velocity_jitter);
     let sway_phase = rng.unit();
     if !(0.0..life).contains(&age) {
         return None;
     }
     let x = age / life;
-    let sway = e.sway * (TAU * (age * SWAY_HZ + sway_phase)).sin();
+    let sway = e.wander[0] * (TAU * (age * e.wander_rate + sway_phase)).sin();
     let moved = offset + velocity * age + Vec2::new(sway, 0.5 * e.gravity * age * age);
     // Turn the emitter so its `y` points `down` (its `x` stays to the right of it).
     let down = source.down;
     let pos = source.origin + Vec2::new(down.y, -down.x) * moved.x + down * moved.y;
-    let mut color = emissive(gradient(&e.colors, x, source.paint), e.glow);
-    color.alpha = fade(x, e.fade) * e.opacity;
+    let mut color = gradient(&e.colors, x, &source.paint);
+    if let Some(tint) = source.tint.map(|tint| linear((source.paint)(tint))) {
+        color = LinearRgba::rgb(
+            color.red * tint.red,
+            color.green * tint.green,
+            color.blue * tint.blue,
+        );
+    }
+    let mut color = emissive(color, e.glow);
+    color.alpha = alpha_at(&e.alpha, x);
     Some(Particle {
         pos,
         ch,
         color,
-        scale: e.scale,
+        scale: e.scale[0],
         emissive: e.glow > 0.0,
     })
 }
 
-/// The live particles of an ambient emitter at `time`. `key` identifies the source (its cell or
+/// The live particles of a continuous kind's emitter at `time`. `key` identifies the source (its cell or
 /// creature), so neighboring sources never emit in lockstep.
 pub fn ambient(
-    e: &ParticleEmitter,
+    e: &ParticleKind,
     key: u64,
     source: Source<impl Fn(Rgb) -> Rgb + Copy>,
     time: f32,
     out: &mut Vec<Particle>,
 ) {
-    if e.rate <= 0.0 || e.life <= 0.0 {
+    if e.rate <= 0.0 {
         return;
     }
     let period = 1.0 / e.rate;
     // Slots born within one life (plus a slot of jitter) before `time` may still be alive.
     let last = (time / period).floor() as i64;
-    let first = ((time - e.life) / period).floor() as i64 - 1;
+    let first = ((time - e.life[1]) / period).floor() as i64 - 1;
     let first = first.max(last - MAX_PER_EMITTER as i64 + 1);
     for slot in first..=last {
         let mut rng = Rng::new(key, slot as u64);
         let born = (slot as f32 + rng.unit()) * period;
         // No particle outlives the emitter's life: skip the rest of its draws (sparse emitters
         // over many cells, such as rain, mostly land here).
-        if !(0.0..e.life).contains(&(time - born)) {
+        if !(0.0..e.life[1]).contains(&(time - born)) {
             continue;
         }
         if let Some(p) = particle(e, &mut rng, source, time - born) {
@@ -198,7 +241,7 @@ pub fn ambient(
 /// `span.1`, each particle from where the source was when it was born (`origin(born)`, a cell's
 /// top-left in level cells), so they stay behind as it flies on. `key` identifies the source.
 pub fn trail(
-    e: &ParticleEmitter,
+    e: &ParticleKind,
     key: u64,
     span: (f32, f32),
     origin: impl Fn(f32) -> Vec2,
@@ -206,7 +249,7 @@ pub fn trail(
     time: f32,
     out: &mut Vec<Particle>,
 ) {
-    if e.rate <= 0.0 || e.life <= 0.0 || time < span.0 {
+    if e.rate <= 0.0 || time < span.0 {
         return;
     }
     let period = 1.0 / e.rate;
@@ -216,7 +259,7 @@ pub fn trail(
     for slot in first..=last {
         let mut rng = Rng::new(key, slot as u64);
         let born = (slot as f32 + rng.unit()) * period;
-        if !(span.0..=span.1).contains(&born) || !(0.0..e.life).contains(&(time - born)) {
+        if !(span.0..=span.1).contains(&born) || !(0.0..e.life[1]).contains(&(time - born)) {
             continue;
         }
         let source = Source {
@@ -231,7 +274,7 @@ pub fn trail(
 
 /// The live particles of a burst `age` seconds after it went off.
 pub fn burst(
-    e: &ParticleEmitter,
+    e: &ParticleKind,
     seed: u64,
     source: Source<impl Fn(Rgb) -> Rgb + Copy>,
     age: f32,
@@ -253,26 +296,53 @@ pub fn cell_key(x: i32, y: i32) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ascmearc_core::content::ParticleTrigger;
+    use ascmearc_core::content::{GlyphPick, Lean, MaskSet};
 
-    fn sparks() -> ParticleEmitter {
-        ParticleEmitter {
-            on: ParticleTrigger::Ambient,
-            glyphs: "'`.".into(),
-            colors: vec![Rgb::WHITE, Rgb::new(255, 128, 0)],
+    /// The alpha curve the loader makes of `fade_in = 0.1`, a `fade_out`, and an `opacity`.
+    fn curve(fade_out: f32, opacity: f32) -> [AlphaPoint; 4] {
+        let point = |t, a| AlphaPoint { t, a };
+        let end = if fade_out > 0.0 { 0.0 } else { opacity };
+        [
+            point(0.0, 0.0),
+            point(0.1, opacity),
+            point(1.0 - fade_out, opacity),
+            point(1.0, end),
+        ]
+    }
+
+    fn sparks() -> ParticleKind {
+        ParticleKind {
+            id: "sparks".into(),
             rate: 8.0,
+            jitter: 1.0,
             count: 0,
-            life: 1.0,
-            velocity: [0.0, -1.5],
-            spread: [0.4, 0.3],
-            gravity: 0.6,
+            stagger: 0.0,
+            life: [0.7, 1.0],
             offset: [0.0, 0.0],
             area: [0.3, 0.1],
-            sway: 0.1,
-            scale: 0.7,
-            fade: 0.5,
+            ring: None,
+            follow: true,
+            velocity: [0.0, -1.5],
+            velocity_jitter: [0.4, 0.3],
+            radial: [0.0, 0.0],
+            gravity: 0.6,
+            drag: 0.0,
+            wander: [0.1, 0.0],
+            wander_rate: 0.35,
+            orbit: 0.0,
+            glyphs: "'`.".into(),
+            pick: GlyphPick::Random,
+            colors: vec![Rgb::WHITE, Rgb::new(255, 128, 0)],
+            shade: 0.0,
+            alpha: curve(0.5, 1.0),
+            scale: [0.7, 0.7],
+            lean: Lean::None,
             glow: 0.5,
-            opacity: 1.0,
+            lit: true,
+            over: MaskSet::SEEN,
+            clip: false,
+            layer: None,
+            then: None,
         }
     }
 
@@ -281,6 +351,7 @@ mod tests {
             origin: Vec2::new(x, y),
             down: Source::UPRIGHT,
             paint: |c| c,
+            tint: None,
         }
     }
 
@@ -288,9 +359,9 @@ mod tests {
     fn turned_emitters_move_their_way() {
         let mut e = sparks();
         e.gravity = 0.0;
-        e.sway = 0.0;
+        e.wander = [0.0, 0.0];
         e.velocity = [0.0, 1.0];
-        e.spread = [0.0, 0.0];
+        e.velocity_jitter = [0.0, 0.0];
         e.area = [0.0, 0.0];
         e.offset = [0.2, 0.0];
         let mut rng = Rng::new(1, 1);
@@ -374,7 +445,7 @@ mod tests {
     #[test]
     fn bursts_show_count_particles_then_end() {
         let mut e = sparks();
-        e.on = ParticleTrigger::Step;
+        e.rate = 0.0;
         e.count = 6;
         let mut out = Vec::new();
         burst(&e, 42, at(0.0, 0.0), 0.05, &mut out);
@@ -387,7 +458,7 @@ mod tests {
     #[test]
     fn opacity_keeps_particles_faint() {
         let mut e = sparks();
-        e.opacity = 0.4;
+        e.alpha = curve(0.5, 0.4);
         let mut out = Vec::new();
         for i in 0..40 {
             ambient(&e, 7, at(0.0, 0.0), i as f32 * 0.13, &mut out);
@@ -395,6 +466,84 @@ mod tests {
         assert!(!out.is_empty());
         assert!(out.iter().all(|p| p.color.alpha <= 0.4 + 1e-6));
         assert!(out.iter().any(|p| p.color.alpha > 0.3));
+    }
+
+    #[test]
+    fn a_life_written_as_a_range_is_the_old_hidden_rule() {
+        // Every particle lives between the range's ends, as it did between 70 % and 100 %.
+        let e = sparks();
+        for seed in 0..200 {
+            let alive = |age| particle(&e, &mut Rng::new(seed, 1), at(0.0, 0.0), age).is_some();
+            assert!(alive(0.69) && !alive(1.0), "seed {seed}");
+        }
+        // A single number is exactly that.
+        let exact = ParticleKind {
+            life: [0.5, 0.5],
+            ..sparks()
+        };
+        for seed in 0..50 {
+            let alive = |age| particle(&exact, &mut Rng::new(seed, 1), at(0.0, 0.0), age).is_some();
+            assert!(alive(0.499) && !alive(0.5));
+        }
+    }
+
+    #[test]
+    fn the_alpha_curve_is_the_fade_it_was_written_as() {
+        // The shorthand's curve draws what the old fade in, fade out, and opacity drew.
+        for (fade_out, opacity) in [(0.5, 1.0), (0.6, 0.45), (0.4, 0.35), (0.8, 0.4), (0.0, 0.7)] {
+            let points = curve(fade_out, opacity);
+            for i in 0..100 {
+                let x = i as f32 / 100.0;
+                let old = fade(x, fade_out) * opacity;
+                assert!(
+                    (alpha_at(&points, x) - old).abs() < 1e-6,
+                    "{fade_out} at {x}"
+                );
+            }
+        }
+        // A written curve: straight lines between its points, held outside them.
+        let point = |t, a| AlphaPoint { t, a };
+        let flicker = [
+            point(0.2, 1.0),
+            point(0.4, 0.2),
+            point(0.6, 1.0),
+            point(0.8, 0.0),
+        ];
+        assert_eq!(alpha_at(&flicker, 0.0), 1.0);
+        assert!((alpha_at(&flicker, 0.3) - 0.6).abs() < 1e-6);
+        assert!((alpha_at(&flicker, 0.5) - 0.6).abs() < 1e-6);
+        assert_eq!(alpha_at(&flicker, 0.9), 0.0);
+        // Points at one moment are a step.
+        let step = [
+            point(0.0, 0.5),
+            point(0.0, 0.5),
+            point(1.0, 0.5),
+            point(1.0, 0.5),
+        ];
+        assert_eq!((alpha_at(&step, 0.0), alpha_at(&step, 0.99)), (0.5, 0.5));
+    }
+
+    #[test]
+    fn a_tint_multiplies_the_colours() {
+        let e = ParticleKind {
+            glow: 0.0,
+            ..sparks()
+        };
+        let plain = particle(&e, &mut Rng::new(3, 3), at(0.0, 0.0), 0.3).expect("alive");
+        let red = Source {
+            tint: Some(Rgb::new(255, 0, 0)),
+            ..at(0.0, 0.0)
+        };
+        let tinted = particle(&e, &mut Rng::new(3, 3), red, 0.3).expect("alive");
+        assert_eq!((tinted.pos, tinted.ch), (plain.pos, plain.ch));
+        assert_eq!(tinted.color.red, plain.color.red);
+        assert_eq!((tinted.color.green, tinted.color.blue), (0.0, 0.0));
+        assert_eq!(tinted.color.alpha, plain.color.alpha);
+        let white = Source {
+            tint: Some(Rgb::WHITE),
+            ..at(0.0, 0.0)
+        };
+        assert_eq!(particle(&e, &mut Rng::new(3, 3), white, 0.3), Some(plain));
     }
 
     #[test]

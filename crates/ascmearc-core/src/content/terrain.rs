@@ -5,7 +5,7 @@ use super::anim::GlyphAnim;
 use super::level::LevelKind;
 use super::light::LightId;
 use super::overworld::Landscape;
-use super::particles::ParticleEmitter;
+use super::particles::Placement;
 use crate::color::Rgb;
 use crate::dice::Dice;
 use crate::geom::Pos;
@@ -162,7 +162,7 @@ pub(super) struct TerrainSpec {
     #[serde(default)]
     pub haze: f32,
     #[serde(default)]
-    pub particles: Vec<ParticleEmitter>,
+    pub particles: Vec<Placement>,
     pub flames: Option<String>,
 }
 
@@ -391,8 +391,8 @@ pub struct TerrainDef {
     pub glow: f32,
     /// Presentation-only: strength of the heat haze rising above the cell, 0 to 1.
     pub haze: f32,
-    /// Presentation-only: glyph particle emitters.
-    pub particles: Vec<ParticleEmitter>,
+    /// Presentation-only: its particle placements (`data/particles/`).
+    pub particles: Vec<Placement>,
     /// Presentation-only: the spell effect (`data/effects.toml`, a burst's) whose flames burn on
     /// every cell of it the player sees, for as long as it is this terrain (a burning web).
     pub flames: Option<String>,

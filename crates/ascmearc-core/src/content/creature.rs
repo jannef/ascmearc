@@ -12,7 +12,7 @@ use super::faction::FactionId;
 use super::gaze::{Gaze, GazeSpec};
 use super::gear::{Gear, GearLineSpec, GearSpec};
 use super::light::LightId;
-use super::particles::ParticleEmitter;
+use super::particles::Placement;
 use super::spin::{Spins, SpinsSpec};
 use super::split::{DiesInto, DiesIntoSpec, Splits, SplitsSpec};
 use super::status::{OnHit, OnHitSpec, StatusId};
@@ -394,7 +394,7 @@ pub(super) struct CreatureSpec {
     #[serde(default)]
     pub glow: f32,
     #[serde(default)]
-    pub particles: Vec<ParticleEmitter>,
+    pub particles: Vec<Placement>,
     /// What makes a generated type an animated one (`content/animated.rs`); never written.
     #[serde(skip)]
     pub animated: Option<AnimatedDef>,
@@ -1210,8 +1210,8 @@ pub struct CreatureDef {
     pub anim: Option<GlyphAnim>,
     /// Presentation-only: how much the glyph glows (bloom), 0 to 1.
     pub glow: f32,
-    /// Presentation-only: glyph particle emitters that move with the creature.
-    pub particles: Vec<ParticleEmitter>,
+    /// Presentation-only: its particle placements (`data/particles/`).
+    pub particles: Vec<Placement>,
     /// The campaign whose own type it is (`campaigns/<id>/data/creatures/`); `None`
     /// for a shared one. Only that campaign's files may name it.
     pub campaign: Option<String>,

@@ -1,8 +1,8 @@
 //! The cross-checks run once everything is loaded.
 
+use super::particles::Host;
 use super::{
-    Content, ContentError, GlyphAnim, LevelKind, LevelTemplate, ParticleEmitter, ParticleTrigger,
-    StairsDir,
+    Content, ContentError, GlyphAnim, LevelKind, LevelTemplate, Particles, Placement, StairsDir,
 };
 use std::collections::BTreeMap;
 
@@ -314,7 +314,9 @@ impl Content {
     }
 }
 
-/// Checks the presentation-only animation and effect fields of a terrain or creature type.
+/// Checks the presentation-only animation and effect fields of a terrain, creature, or object
+/// type, and gives its particle placements checked and resolved against the particle `table`.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn check_effects(
     file: &str,
     kind: &str,
@@ -322,8 +324,9 @@ pub(super) fn check_effects(
     anim: Option<&GlyphAnim>,
     glow: f32,
     haze: f32,
-    particles: &[ParticleEmitter],
-) -> Result<(), ContentError> {
+    particles: &[Placement],
+    table: &Particles,
+) -> Result<Vec<Placement>, ContentError> {
     let err = |m: String| ContentError::new(file, format!("{kind} `{id}`: {m}"));
     if let Some(anim) = anim {
         anim.check().map_err(err)?;
@@ -331,31 +334,16 @@ pub(super) fn check_effects(
     if !glow.is_finite() || !haze.is_finite() {
         return Err(err("`glow` and `haze` must be numbers".into()));
     }
-    for emitter in particles {
-        emitter
-            .check()
-            .map_err(|m| err(format!("particles: {m}")))?;
-        if emitter.on == ParticleTrigger::Obstacle && !anim.is_some_and(GlyphAnim::is_flow) {
-            return Err(err(
-                "particles: `obstacle` emitters need a `flow` animation (running water)".into(),
-            ));
-        }
-        let fits = match emitter.on {
-            ParticleTrigger::Ambient => true,
-            ParticleTrigger::Attack => kind == "creature",
-            ParticleTrigger::Flight => kind == "object",
-            ParticleTrigger::Step
-            | ParticleTrigger::Toggle
-            | ParticleTrigger::Break
-            | ParticleTrigger::Obstacle => kind == "terrain",
-            ParticleTrigger::Impact | ParticleTrigger::Linger => false,
-        };
-        if !fits {
-            return Err(err(format!(
-                "particles: a {kind} cannot have `{}` emitters",
-                emitter.on.name()
-            )));
-        }
+    let host = match kind {
+        "terrain" => Host::Terrain {
+            flows: anim.is_some_and(GlyphAnim::is_flow),
+        },
+        "creature" => Host::Creature,
+        _ => Host::Object,
+    };
+    let mut placed = particles.to_vec();
+    for placement in &mut placed {
+        (table.place(placement, host)).map_err(|m| err(format!("particles: {m}")))?;
     }
-    Ok(())
+    Ok(placed)
 }
