@@ -490,6 +490,9 @@ impl SettingsStore {
     /// Reads the file. Missing means defaults, silently; unreadable or damaged means defaults
     /// with a warning, and a damaged file is renamed `settings.toml.bad` (as an unusable save
     /// is), so the first change in Settings does not write the defaults over the player's keys.
+    /// A file that read but had entries dropped or replaced (each a warning: an unknown setting,
+    /// effect, or command, a value out of range or of the wrong type) is written back at once
+    /// from what was loaded, so its warnings are logged on this start only.
     pub fn load(&self) -> Loaded {
         let Some(backend) = &self.backend else {
             return Loaded::defaults(Vec::new());
@@ -501,6 +504,12 @@ impl SettingsStore {
                     let mut loaded = parse(&text);
                     for w in &mut loaded.warnings {
                         *w = format!("{place}: {w}");
+                    }
+                    if !loaded.damaged && !loaded.warnings.is_empty() {
+                        // Healed once: the file is rewritten without what it could not use.
+                        if let Err(e) = self.save(&loaded.settings, &loaded.bindings) {
+                            loaded.warnings.push(e);
+                        }
                     }
                     loaded
                 }
@@ -831,6 +840,80 @@ mod tests {
         assert_eq!(
             loaded.bindings.keys_of(KeyCommand::Wait)[0],
             &KeyBinding::Char("w".into())
+        );
+    }
+
+    /// The text of the store's settings file.
+    fn file_text(store: &SettingsStore) -> String {
+        let backend = store.backend.clone().expect("backend");
+        String::from_utf8(backend.read(FILE_NAME).expect("file")).expect("UTF-8")
+    }
+
+    /// An entry the game no longer knows (an effect since cut) is warned about once: the file
+    /// is rewritten without it, keeping everything else, and the next start is quiet.
+    #[test]
+    fn a_file_with_dropped_entries_is_rewritten_once() {
+        let store = temp_store("heal-effect");
+        let backend = store.backend.clone().expect("backend");
+        let text = "font_px = 22\nmods = [\"b\", \"a\"]\n\
+                    [effects]\ncircles = true\nglow = false\n\
+                    [bindings]\nwait = [\"w\"]\n";
+        backend.write(FILE_NAME, text.as_bytes()).expect("write");
+        let loaded = store.load();
+        assert_eq!(loaded.warnings.len(), 1, "{:?}", loaded.warnings);
+        assert!(loaded.warnings[0].contains("unknown effect `circles`"));
+        let rewritten = file_text(&store);
+        assert!(!rewritten.contains("circles"), "{rewritten}");
+        let again = store.load();
+        assert!(again.warnings.is_empty(), "{:?}", again.warnings);
+        assert_eq!(again.settings, loaded.settings);
+        assert_eq!(again.bindings.to_map(), loaded.bindings.to_map());
+        assert_eq!(again.settings.font_px, 22);
+        assert_eq!(again.settings.mods, ["b", "a"]);
+        assert!(!again.settings.effects.glow);
+        assert_eq!(
+            again.bindings.keys_of(KeyCommand::Wait)[0],
+            &KeyBinding::Char("w".into())
+        );
+        assert_eq!(file_text(&store), rewritten, "a clean file is left alone");
+    }
+
+    #[test]
+    fn unknown_top_level_keys_are_dropped_from_the_file() {
+        let store = temp_store("heal-top");
+        let backend = store.backend.clone().expect("backend");
+        backend
+            .write(FILE_NAME, b"mystery = 1\nfont_px = 400\n")
+            .expect("write");
+        let loaded = store.load();
+        assert_eq!(loaded.warnings.len(), 2, "{:?}", loaded.warnings);
+        let rewritten = file_text(&store);
+        assert!(!rewritten.contains("mystery"), "{rewritten}");
+        assert!(rewritten.contains(&format!("font_px = {MAX_FONT_PX}")));
+        assert!(store.load().warnings.is_empty());
+    }
+
+    /// A file that does not read at all is never rewritten: it is set aside byte for byte, and
+    /// nothing is written in its place until a setting is changed.
+    #[test]
+    fn a_damaged_file_is_not_rewritten() {
+        let store = temp_store("heal-damaged");
+        let backend = store.backend.clone().expect("backend");
+        let bytes = b"[effects]\ncircles = true\nfont_px = [[[";
+        backend.write(FILE_NAME, bytes).expect("write");
+        store.load();
+        assert_eq!(backend.read("settings.toml.bad").expect("bad"), bytes);
+        let missing = backend.read(FILE_NAME).expect_err("not written");
+        assert_eq!(missing.kind(), std::io::ErrorKind::NotFound);
+        let bad_utf8 = temp_store("heal-utf8");
+        let backend = bad_utf8.backend.clone().expect("backend");
+        backend
+            .write(FILE_NAME, b"font_px = \xff\n")
+            .expect("write");
+        bad_utf8.load();
+        assert_eq!(
+            backend.read("settings.toml.bad").expect("bad"),
+            b"font_px = \xff\n"
         );
     }
 
