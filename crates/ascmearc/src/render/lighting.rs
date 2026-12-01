@@ -1091,6 +1091,8 @@ mod tests {
             dim: 0.5,
             ..SpellLights::default()
         };
+        // At the full grid, so that only the live input stops a repeat.
+        light.composite(&view, &shadows, origin, size, None);
         for (transients, spells, eyes) in [
             (&missile, &calm, 1.0),
             (&none, &spell, 1.0),
