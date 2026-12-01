@@ -151,6 +151,11 @@ pub(crate) struct Entry {
     args: Vec<String>,
     pub tolerance: Option<u8>,
     max_diff_ratio: Option<f64>,
+    /// Rectangles `[x, y, width, height]` (capture pixels) left out of the comparison: what
+    /// changes on its own and a text snapshot already checks, e.g. the main menu's version line,
+    /// so a release fails no golden (#2274).
+    #[serde(default)]
+    mask: Vec<[u32; 4]>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -236,23 +241,39 @@ fn make_replay(
 
 struct Comparison {
     differing: usize,
+    /// The pixels compared: all but the masked ones.
     total: usize,
     max_delta: u8,
 }
 
+/// Whether pixel `(x, y)` lies in one of the `mask` rectangles.
+fn masked(mask: &[[u32; 4]], x: u32, y: u32) -> bool {
+    mask.iter()
+        .any(|&[mx, my, w, h]| (mx..mx + w).contains(&x) && (my..my + h).contains(&y))
+}
+
+/// Compares two images of the same size pixel by pixel, leaving out the `mask` rectangles. The
+/// diff image shows pixels over `tolerance` red, masked ones dark blue, and the rest as the
+/// reference dimmed.
 fn compare(
     reference: &image::RgbaImage,
     actual: &image::RgbaImage,
     tolerance: u8,
+    mask: &[[u32; 4]],
 ) -> (Comparison, image::RgbaImage) {
     let (w, h) = reference.dimensions();
     let mut diff = image::RgbaImage::new(w, h);
     let mut cmp = Comparison {
         differing: 0,
-        total: (w * h) as usize,
+        total: 0,
         max_delta: 0,
     };
     for (x, y, r) in reference.enumerate_pixels() {
+        if masked(mask, x, y) {
+            diff.put_pixel(x, y, image::Rgba([0, 0, 96, 255]));
+            continue;
+        }
+        cmp.total += 1;
         let a = actual.get_pixel(x, y);
         let delta = (0..4).map(|i| r[i].abs_diff(a[i])).max().unwrap_or(0);
         cmp.max_delta = cmp.max_delta.max(delta);
@@ -286,6 +307,7 @@ pub fn run(mode: Mode) -> Result<(), String> {
 
     // Every entry is tried (see the module docs), so one broken entry never hides the others.
     let mut failures = Vec::new();
+    let mut drifting = Vec::new();
     for entry in &manifest.entries {
         let reference = golden_dir.join(format!("{}.png", entry.name));
         let actual_path = match mode {
@@ -293,7 +315,8 @@ pub fn run(mode: Mode) -> Result<(), String> {
             Mode::Local => out_dir.join(format!("{}.local.png", entry.name)),
             Mode::Compare => out_dir.join(format!("{}.actual.png", entry.name)),
         };
-        let mut result = capture(entry, d, &content, &golden_dir, &out_dir, &actual_path);
+        let mut result =
+            capture(entry, d, &content, &golden_dir, &out_dir, &actual_path).map(|()| None);
         if result.is_ok() && mode == Mode::Compare {
             let tolerance = entry.tolerance.unwrap_or(d.tolerance);
             let max_ratio = entry.max_diff_ratio.unwrap_or(d.max_diff_ratio);
@@ -307,13 +330,17 @@ pub fn run(mode: Mode) -> Result<(), String> {
             );
         }
         match (result, mode) {
-            (Ok(()), Mode::Update) => println!("updated  {}", entry.name),
-            (Ok(()), Mode::Local) => {
+            (Ok(_), Mode::Update) => println!("updated  {}", entry.name),
+            (Ok(_), Mode::Local) => {
                 println!("captured {} -> {}", entry.name, actual_path.display());
             }
-            (Ok(()), Mode::Compare) => {
+            (Ok(None), Mode::Compare) => {
                 println!("ok       {}", entry.name);
                 let _ = std::fs::remove_file(&actual_path);
+            }
+            (Ok(Some(msg)), Mode::Compare) => {
+                println!("DRIFT    {msg}");
+                drifting.push(msg);
             }
             (Err(msg), _) => {
                 println!("FAIL     {msg}");
@@ -328,6 +355,7 @@ pub fn run(mode: Mode) -> Result<(), String> {
             failures.push(msg);
         }
     }
+    report_drift(&drifting);
     if failures.is_empty() {
         return Ok(());
     }
@@ -345,6 +373,24 @@ pub fn run(mode: Mode) -> Result<(), String> {
         manifest.entries.len(),
         failures.join("\n  ")
     ))
+}
+
+/// Lists the drifting entries again after the run, a warning and never a failure; on GitHub
+/// Actions each is also a `::warning` annotation, so it shows on the run's summary.
+fn report_drift(drifting: &[String]) {
+    if drifting.is_empty() {
+        return;
+    }
+    eprintln!(
+        "warning: {} golden reference(s) pass but drift (docs/dev/golden.md \"Drift\"):\n  {}",
+        drifting.len(),
+        drifting.join("\n  ")
+    );
+    if std::env::var_os("GITHUB_ACTIONS").is_some() {
+        for msg in drifting {
+            println!("::warning title=Golden reference drifting::{msg}");
+        }
+    }
 }
 
 /// The reference images in `golden_dir` that no entry names (left behind by a renamed or removed
@@ -407,6 +453,14 @@ fn capture(
     }
 }
 
+/// The share of an entry's pixel budget (`max_diff_ratio`) over which a passing comparison is
+/// reported as drifting: its reference is stale (an old version line, a stale `MP 2/2`, #2264)
+/// and will fail on the next small change, so it is refreshed deliberately before then (#2274).
+const DRIFT_SHARE: f64 = 0.5;
+
+/// Compares an entry's capture with its reference. `Ok(None)` when they match, `Ok(Some(..))`
+/// when they match but drift (more than [`DRIFT_SHARE`] of the budget differs: a warning), and
+/// `Err` when they differ.
 fn check(
     entry: &Entry,
     reference: &Path,
@@ -414,7 +468,7 @@ fn check(
     out_dir: &Path,
     tolerance: u8,
     max_ratio: f64,
-) -> Result<(), String> {
+) -> Result<Option<String>, String> {
     let name = &entry.name;
     let reference_img = image::open(reference)
         .map_err(|e| {
@@ -434,14 +488,34 @@ fn check(
             reference_img.dimensions()
         ));
     }
-    let (cmp, diff) = compare(&reference_img, &actual, tolerance);
-    let ratio = cmp.differing as f64 / cmp.total as f64;
-    if ratio <= max_ratio {
-        return Ok(());
+    let (w, h) = actual.dimensions();
+    if let Some(rect) = (entry.mask.iter()).find(|&&[x, y, mw, mh]| x + mw > w || y + mh > h) {
+        return Err(format!(
+            "{name}: mask {rect:?} reaches outside the {w}x{h} capture"
+        ));
+    }
+    let (cmp, diff) = compare(&reference_img, &actual, tolerance, &entry.mask);
+    let ratio = cmp.differing as f64 / cmp.total.max(1) as f64;
+    let drifts = ratio > max_ratio * DRIFT_SHARE;
+    if ratio <= max_ratio && !drifts {
+        return Ok(None);
     }
     let diff_path = out_dir.join(format!("{name}.diff.png"));
     diff.save(&diff_path)
         .map_err(|e| format!("{name}: cannot write diff: {e}"))?;
+    if ratio <= max_ratio {
+        return Ok(Some(format!(
+            "{name}: {} of {} pixels differ ({:.3}%, over {:.0}% of the {:.3}% allowed, tolerance {tolerance}); \
+             it passes, but the reference is drifting: refresh it deliberately; see {} and {}",
+            cmp.differing,
+            cmp.total,
+            ratio * 100.0,
+            DRIFT_SHARE * 100.0,
+            max_ratio * 100.0,
+            actual_path.display(),
+            diff_path.display()
+        )));
+    }
     Err(format!(
         "{name}: {} of {} pixels differ ({:.3}% > {:.3}% allowed, tolerance {tolerance}, max channel delta {}); see {} and {}",
         cmp.differing,
@@ -517,8 +591,54 @@ mod tests {
         let mut b = a.clone();
         b.put_pixel(0, 0, image::Rgba([12, 10, 10, 255]));
         b.put_pixel(1, 0, image::Rgba([20, 10, 10, 255]));
-        let (cmp, _) = compare(&a, &b, 2);
+        let (cmp, _) = compare(&a, &b, 2, &[]);
         assert_eq!(cmp.differing, 1);
         assert_eq!(cmp.max_delta, 10);
+    }
+
+    /// A comparison within the budget passes; over half of it, it passes as drifting; over all
+    /// of it, it fails.
+    #[test]
+    fn check_reports_drift_as_a_pass() {
+        let dir = std::env::temp_dir().join(format!("golden-drift-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let entry: Entry = toml::from_str("name = \"e\"\nmask = [[0, 9, 10, 1]]").unwrap();
+        let reference = image::RgbaImage::from_pixel(10, 10, image::Rgba([0, 0, 0, 255]));
+        let reference_path = dir.join("e.png");
+        reference.save(&reference_path).unwrap();
+        // 90 pixels compared (the last row is masked), 10% allowed: 9 pixels.
+        let verdict = |differing: u32| {
+            let mut actual = reference.clone();
+            for i in 0..differing {
+                actual.put_pixel(i % 10, i / 10, image::Rgba([255, 0, 0, 255]));
+            }
+            // Masked pixels never count.
+            actual.put_pixel(5, 9, image::Rgba([255, 0, 0, 255]));
+            let actual_path = dir.join("e.actual.png");
+            actual.save(&actual_path).unwrap();
+            check(&entry, &reference_path, &actual_path, &dir, 2, 0.1)
+        };
+        assert_eq!(verdict(4).unwrap(), None);
+        assert!(verdict(5).unwrap().unwrap().contains("drifting"));
+        assert!(verdict(9).unwrap().is_some());
+        assert!(verdict(10).is_err());
+        let outside: Entry = toml::from_str("name = \"e\"\nmask = [[5, 5, 6, 1]]").unwrap();
+        let err = check(&outside, &reference_path, &reference_path, &dir, 2, 0.1).unwrap_err();
+        assert!(err.contains("outside"), "{err}");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// Masked pixels are neither compared nor counted.
+    #[test]
+    fn compare_leaves_out_the_mask() {
+        let a = image::RgbaImage::from_pixel(3, 2, image::Rgba([10, 10, 10, 255]));
+        let mut b = a.clone();
+        b.put_pixel(1, 1, image::Rgba([200, 10, 10, 255]));
+        b.put_pixel(2, 0, image::Rgba([200, 10, 10, 255]));
+        let (cmp, diff) = compare(&a, &b, 2, &[[1, 1, 2, 1]]);
+        assert_eq!((cmp.differing, cmp.total), (1, 4));
+        assert_eq!(diff.get_pixel(1, 1), &image::Rgba([0, 0, 96, 255]));
+        assert_eq!(diff.get_pixel(2, 0), &image::Rgba([255, 0, 0, 255]));
     }
 }
