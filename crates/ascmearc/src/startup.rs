@@ -23,9 +23,10 @@ use std::sync::Arc;
 pub struct Failed;
 
 /// Tells why through the host's log, after the warnings held, so that the reason reaches the
-/// log file and the page's console too (#2339); on stderr if no log could be installed.
+/// log file and the page's console too (#2339); on stderr if no log could be installed, or if
+/// its filter (`RUST_LOG`) would drop the error.
 fn failed(err: impl std::fmt::Display) -> Failed {
-    if tracing::dispatcher::has_been_set() {
+    if tracing::enabled!(tracing::Level::ERROR) {
         logging::log_early_warnings();
         tracing::error!("{err}");
     } else {
