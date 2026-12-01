@@ -188,6 +188,7 @@ mod tests {
             ("EXPOSURE_STRENGTH", exposure::EXPOSURE_STRENGTH),
             ("EXPOSURE_MIN", exposure::EXPOSURE_MIN),
             ("EXPOSURE_SNAP", exposure::EXPOSURE_SNAP),
+            ("EXPOSURE_KNEE", exposure::EXPOSURE_KNEE),
         ] {
             assert_eq!(shader_const(BLOOM, name), value, "{name}");
         }

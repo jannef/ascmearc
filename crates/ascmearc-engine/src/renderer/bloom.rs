@@ -31,7 +31,7 @@
 
 use super::bytes;
 use super::gpu::Gpu;
-use super::pipelines::{HDR_FORMAT, Pipelines};
+use super::pipelines::{EXPOSURE_FORMAT, HDR_FORMAT, Pipelines};
 use super::store::Uniform;
 
 /// Colours up to this bloom nothing: display white. Mirrored in `bloom.wgsl`.
@@ -82,11 +82,12 @@ struct Pass {
     group: wgpu::BindGroup,
 }
 
-/// A texture bloom draws into and reads, in [`HDR_FORMAT`].
+/// A texture bloom draws into and reads, in `format`.
 fn texture(
     gpu: &Gpu,
     label: &str,
     [width, height]: [u32; 2],
+    format: wgpu::TextureFormat,
     usage: wgpu::TextureUsages,
 ) -> wgpu::Texture {
     gpu.device.create_texture(&wgpu::TextureDescriptor {
@@ -99,7 +100,7 @@ fn texture(
         mip_level_count: 1,
         sample_count: 1,
         dimension: wgpu::TextureDimension::D2,
-        format: HDR_FORMAT,
+        format,
         usage: usage
             | wgpu::TextureUsages::RENDER_ATTACHMENT
             | wgpu::TextureUsages::TEXTURE_BINDING,
@@ -171,7 +172,7 @@ impl Bloom {
         size: [u32; 2],
     ) -> Self {
         let none = wgpu::TextureUsages::empty();
-        let target = |label: &str, size| view(&texture(gpu, label, size, none));
+        let target = |label: &str, size| view(&texture(gpu, label, size, HDR_FORMAT, none));
         let half = size.map(|side| side.div_ceil(2).max(1));
         let quarter = half.map(|side| side.div_ceil(2).max(1));
         let scene = target("bloom scene", size);
@@ -187,8 +188,8 @@ impl Bloom {
             target("bloom wide", quarter),
         ];
         let copied = wgpu::TextureUsages::COPY_SRC | wgpu::TextureUsages::COPY_DST;
-        let exposure =
-            ["exposure last", "exposure"].map(|label| texture(gpu, label, [1, 1], copied));
+        let exposure = ["exposure last", "exposure"]
+            .map(|label| texture(gpu, label, [1, 1], EXPOSURE_FORMAT, copied));
         let [last, next] = exposure.each_ref().map(view);
         // Each pass reads a smaller target it does not draw into (`read`), the composite the
         // wide halo besides (`wide`; the other passes have `read` there again), and the adapt

@@ -210,10 +210,13 @@ fn a_bright_flash_dims_the_rest_and_dark_frames_bring_it_back() {
     let mut renderer = Renderer::new(&gpu, OFFSCREEN_FORMAT);
     renderer.take(&mut bright.clone());
     let red = |picture: &[[u8; 4]]| at(picture, 0, 0)[0];
-    let flash = red(&shown(&gpu, &mut renderer));
-    // A quarter of the screen four times white: the deepest dip. The red would be less
-    // than 255 by the dip alone, though the halos add a little back.
-    assert!(flash < 245, "{flash}");
+    let first = shown(&gpu, &mut renderer);
+    let flash = red(&first);
+    // A quarter of the screen four times white: the deepest dip, to `EXPOSURE_MIN` (0.3,
+    // about 150 in sRGB), though the halos add a little back.
+    assert!(flash < 200, "{flash}");
+    // The flash itself is not dimmed.
+    assert_eq!(at(&first, 0, 3), WHITE);
 
     // Dark frames, a sixtieth of a second apart: the halos are gone at once, but the dip comes
     // back slowly, frame by frame.
@@ -225,18 +228,18 @@ fn a_bright_flash_dims_the_rest_and_dark_frames_bring_it_back() {
         shown(&gpu, &mut renderer)
     };
     let mut last = red(&step(1.0 / 60.0));
-    assert!(last < 240, "{last}");
-    for n in 2..60 {
+    assert!(last < 200, "{last}");
+    for n in 2..90 {
         let next = red(&step(n as f32 / 60.0));
         assert!(next >= last, "frame {n}: {last} then {next}");
-        if n == 6 {
-            // A tenth of a second on, still dimmed.
-            assert!(next < 250, "{next}");
+        if n == 30 {
+            // Half a second on, still dimmed.
+            assert!(next < 252, "{next}");
         }
         last = next;
     }
     assert_eq!(last, 255);
-    assert_eq!(step(1.0), plain);
+    assert_eq!(step(2.0), plain);
 }
 
 /// Bloom turned off in a dip and on again a frame later: the exposure is not the dip's, it is
@@ -384,7 +387,7 @@ fn a_resize_reallocates() {
 /// The exposure's measure averaged down by `reduce` (#2257): a screen of white whose left part
 /// is a little overbright, at sizes whose quarter is past `bloom::REDUCED` a side (260x140: two
 /// reduce passes; 65x37, odd: one), dims the white by the target of the true overbright mean,
-/// within the 8-bit readback and the faint halos.
+/// within the 8-bit readback and the filtering.
 #[test]
 fn the_exposure_measures_the_mean_of_the_whole_screen() {
     let Some(gpu) = gpu() else { return };
@@ -431,9 +434,12 @@ fn the_exposure_measures_the_mean_of_the_whole_screen() {
         let pixel = shown[(height / 2 * width + width - 1) as usize];
         let srgb = f32::from(pixel[0]) / 255.0;
         let dim = ((srgb + 0.055) / 1.055).powf(2.4);
+        // The mean that dim stands for, within 4 % of the true one: a part of the screen left
+        // out of the measure would be far more.
+        let measured = exposure::EXPOSURE_FLOOR + (1.0 - dim) / exposure::EXPOSURE_STRENGTH;
         assert!(
-            (dim - expected).abs() < 0.006,
-            "{size:?}: {dim} for {expected}"
+            (measured - mean).abs() < 0.04 * mean,
+            "{size:?}: {dim} for {expected}, a mean of {measured} for {mean}"
         );
     }
 }

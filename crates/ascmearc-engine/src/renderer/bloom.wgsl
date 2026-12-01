@@ -113,11 +113,13 @@ fn reduce(in: VertexOutput) -> @location(0) vec4<f32> {
 }
 
 // Eye adaptation (`exposure.rs`, whose constants and functions these mirror): the exposure
-// stays at 1 while little is overbright, dims a little and fast as much is, and comes back
-// slowly.
+// stays at 1 while little is overbright, dims hard and fast as much is, and comes back
+// slowly. It dims what does not glow: a scene pixel over white is dimmed less and less up to
+// `EXPOSURE_KNEE` over it, the flash itself not at all.
 const EXPOSURE_FLOOR: f32 = 0.0005;
-const EXPOSURE_STRENGTH: f32 = 60.0;
-const EXPOSURE_MIN: f32 = 0.75;
+const EXPOSURE_STRENGTH: f32 = 240.0;
+const EXPOSURE_MIN: f32 = 0.3;
+const EXPOSURE_KNEE: f32 = 0.25;
 const EXPOSURE_SNAP: f32 = 0.002;
 
 // The exposure, into one texel: the overbright mean of the reduced target (`halo`, a few texels
@@ -145,8 +147,9 @@ fn adapt(in: VertexOutput) -> @location(0) vec4<f32> {
     return vec4(next, over, 0.0, 1.0);
 }
 
-// The screen pass, into the output: the scene times the exposure, then the two halos added (the
-// wide one filtered up from its quarter size). Each term is neutral when nothing glows: an
+// The screen pass, into the output: the scene times the exposure (what is over white less, the
+// flash not at all), then the two halos added undimmed (the wide one filtered up from its quarter
+// size). Each term is neutral when nothing glows: an
 // exposure of exactly 1 and halos of 0 leave the scene as it was drawn.
 @fragment
 fn composite(in: VertexOutput) -> @location(0) vec4<f32> {
@@ -154,7 +157,9 @@ fn composite(in: VertexOutput) -> @location(0) vec4<f32> {
     let uv = in.position.xy * params.texel;
     let tight = textureSampleLevel(halo, halo_sampler, uv, 0.0).rgb;
     let broad = textureSampleLevel(wide, halo_sampler, uv, 0.0).rgb;
-    let dim = textureLoad(exposure, vec2(0), 0).r;
+    let exposed = textureLoad(exposure, vec2(0), 0).r;
+    let lit = clamp((max(base.r, max(base.g, base.b)) - 1.0) / EXPOSURE_KNEE, 0.0, 1.0);
+    let dim = exposed + (1.0 - exposed) * lit;
     return vec4(base.rgb * dim + params.gain * tight + params.wide_gain * broad, base.a);
 }
 

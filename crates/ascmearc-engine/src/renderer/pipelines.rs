@@ -16,6 +16,10 @@ use wgpu::{BindGroupLayout, BindGroupLayoutEntry, BindingType, RenderPipeline, T
 /// The scene's format when bloom is on: linear colour, with room past 1.
 pub(super) const HDR_FORMAT: TextureFormat = TextureFormat::Rgba16Float;
 
+/// The exposure's one-texel state (`exposure.rs`), in full floats: in half floats a slow step
+/// near 1 (a fraction of 0.0005) rounds to no step, and the exposure stuck short of 1.
+pub(super) const EXPOSURE_FORMAT: TextureFormat = TextureFormat::Rgba32Float;
+
 /// Samples a pixel of the scene's pass: 4, as the Bevy host's camera has by default. The
 /// layers' shaders run once a pixel either way; what it buys is the edge of a quad that lies
 /// off the pixel grid (a lightning bolt's turned segments, slanting rain): a pixel a quad partly
@@ -177,7 +181,7 @@ impl Pipelines {
                      entries: [&str; 2],
                      buffers: &[Option<wgpu::VertexBufferLayout<'_>>],
                      format: TextureFormat,
-                     blend: wgpu::BlendState,
+                     blend: Option<wgpu::BlendState>,
                      count: u32| {
             let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
                 label: Some(label),
@@ -206,7 +210,7 @@ impl Pipelines {
                     compilation_options: Default::default(),
                     targets: &[Some(wgpu::ColorTargetState {
                         format,
-                        blend: Some(blend),
+                        blend,
                         write_mask: wgpu::ColorWrites::ALL,
                     })],
                 }),
@@ -220,7 +224,7 @@ impl Pipelines {
                      module: &wgpu::ShaderModule,
                      entries: [&str; 2],
                      buffers: &[Option<wgpu::VertexBufferLayout<'_>>]| {
-            let over = wgpu::BlendState::ALPHA_BLENDING;
+            let over = Some(wgpu::BlendState::ALPHA_BLENDING);
             Scene {
                 plain: build(
                     label, layer, module, entries, buffers, output, over, SAMPLES,
@@ -255,7 +259,8 @@ impl Pipelines {
         let quads = ["vertex", "fragment"];
         let pass = |label: &str, fragment: &str, format: TextureFormat| {
             let entries = ["fullscreen", fragment];
-            let replace = wgpu::BlendState::REPLACE;
+            // No blending: each pass replaces its target (the exposure's full floats blend not).
+            let replace = None;
             build(
                 label,
                 &bloom_layout,
@@ -287,7 +292,7 @@ impl Pipelines {
             bright: pass("bloom bright", "bright", HDR_FORMAT),
             blur: pass("bloom blur", "blur", HDR_FORMAT),
             reduce: pass("exposure reduce", "reduce", HDR_FORMAT),
-            adapt: pass("exposure adapt", "adapt", HDR_FORMAT),
+            adapt: pass("exposure adapt", "adapt", EXPOSURE_FORMAT),
             composite: pass("bloom composite", "composite", HDR_FORMAT),
             present: pass("bloom present", "present", output),
             ui: build(
@@ -297,7 +302,7 @@ impl Pipelines {
                 screen,
                 &[],
                 HDR_FORMAT,
-                wgpu::BlendState::ALPHA_BLENDING,
+                Some(wgpu::BlendState::ALPHA_BLENDING),
                 1,
             ),
             frame_layout,
