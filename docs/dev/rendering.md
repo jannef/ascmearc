@@ -105,7 +105,8 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
    not vanish between two frames. The snapshot no longer has a dead creature, so `Dying`
    remembers each seen creature's glyph and colour (its first band's, for a composite) as the
    last turn showed it; a perceived `Event::Died` of one of them (never the player) starts a
-   `Fade` of that glyph where it died, pushed under the living creatures (after the sensed
+   `Fade` of that glyph where it died, when the blow that killed it lands on screen (the
+   glyph whole and still until then; `ui/blows.rs`, below), pushed under the living creatures (after the sensed
    marks), palette-mapped and lit there with `ACTOR_FLOOR`. Over `FADE_SECONDS` (250 ms) it
    sinks `SINK` (0.09 cell heights, about 2 px at scale 1, eased out) and its alpha falls as
    (1 - t)², so what lies under it (the corpse, the drops, drawn from the first frame) reads
@@ -396,7 +397,10 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
 base colors, the status bar: `status_segments`, a HUD of the character's status from the `PerceptionView` alone, segments two spaces apart, the conditions from `conditions` (which the character screen lists in full), its developer segments only with the dev keys, #1666; the date, moon, weather, and temperature are the pause menu's, `ui/almanac.rs`), `ui/spell_glow.rs` (the spell glow), `ui/glyphs.rs` (free glyphs), `ui/motion.rs`
 (slides from `Outcome.events`, one per creature along all the steps it took that turn; camera
 easing; new input completes running motion), `ui/effects.rs` (particles, bursts, glow and haze,
-fades), `ui/dying.rs` (a seen death's fading glyph), `ui/rain.rs` (rain), `ui/spells.rs` (spell effects), `ui/sounds.rs` (heard-sound markers), `ui/look.rs` (look mode), `ui/dev.rs` (dev overlays: reveal map, the one reader of
+fades), `ui/dying.rs` (a seen death's fading glyph), `ui/blows.rs` (when a turn's blow lands on
+screen: a melee blow at its lunge's contact, `motion::LUNGE_CONTACT`; a shot or a throw when its
+missile reaches the target, `missiles::reaches`; anything else at once; what an effect answering
+a blow starts from), `ui/rain.rs` (rain), `ui/spells.rs` (spell effects), `ui/sounds.rs` (heard-sound markers), `ui/look.rs` (look mode), `ui/dev.rs` (dev overlays: reveal map, the one reader of
 ground truth, and light values).
 Animation curves live in `render/anim.rs` (water: `render/water.rs`, test-only mirrors of the
 shader) and are mirrored in `console.wgsl` — change both together. Everything animated is a function of `VisualTime`. Effects are deliberately subtle (the

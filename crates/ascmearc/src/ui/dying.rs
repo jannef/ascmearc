@@ -5,14 +5,16 @@
 //! Eye candy only, from the perception snapshot and the turn's perceived events: the snapshot no
 //! longer has a creature once it is dead, so [`Dying`] remembers each seen creature's glyph and
 //! colour as the last turn showed it, and a perceived `Event::Died` of one of them (not the
-//! player) starts a [`Fade`] of that glyph where it died. A creature not seen the turn before (a
+//! player) starts a [`Fade`] of that glyph where it died, when the blow that killed it lands on
+//! screen (`ui/blows.rs`: the killer's lunge reaching it, the arrow arriving); until then the
+//! glyph stays as it was. A creature not seen the turn before (a
 //! run loaded or replayed onto its death) just vanishes, as before. With the `motion` effect off
 //! (reduced effects) there is no fade. A level change ends every fade. With frozen visual time
 //! (`--freeze-time T`) the last turn's fades began at visual time 0, so a capture shows the
 //! moment `T` seconds in (past [`FADE_SECONDS`], nothing).
 
-use super::glyphs;
 use super::motion::ease_out;
+use super::{blows, glyphs};
 use crate::client::watch::{Seen, Tracked};
 use crate::game::Game;
 use crate::render::color::LinearRgba;
@@ -72,9 +74,10 @@ pub(super) struct Dying {
 
 impl Dying {
     /// Starts a fade for each perceived death of a creature in `seen` (the player's excepted),
-    /// at `start`; a level change ends them all.
+    /// when the blow that killed it lands in a turn shown at `start` ([`blows::death_lands`]:
+    /// until then its glyph stays as it was); a level change ends them all.
     fn start(&mut self, events: &[Event], player: ActorId, start: f32) {
-        for event in events {
+        for (i, event) in events.iter().enumerate() {
             match *event {
                 Event::Died { actor, at, .. } if actor != player => {
                     if let Some(last) = self.seen.iter().find(|l| l.actor == actor) {
@@ -82,7 +85,7 @@ impl Dying {
                             glyph: last.glyph,
                             fg: last.fg,
                             at,
-                            start,
+                            start: start + blows::death_lands(events, i),
                         });
                     }
                 }
@@ -215,6 +218,52 @@ mod tests {
         };
         dying.start(&[changed], ActorId(0), 1.1);
         assert!(dying.fades.is_empty());
+    }
+
+    fn killed(kind: ascmearc_core::AttackKind, from: (i32, i32)) -> Event {
+        Event::Attacked {
+            attacker: ActorId(4),
+            target: ActorId(3),
+            kind,
+            from: Pos::new(from.0, from.1),
+            to: Pos::new(5, 6),
+            strike: Some(ascmearc_core::combat::Strike::Hit { critical: false }),
+            with: None,
+            damage: None,
+            natural: None,
+            caught: None,
+        }
+    }
+
+    #[test]
+    fn a_fade_starts_when_the_killing_blow_lands() {
+        use ascmearc_core::{AttackKind, MissileEnd, content::ObjectId};
+        let shot = Event::Missile {
+            object: ObjectId(0),
+            from: Some(Pos::new(0, 6)),
+            path: (1..=5).map(|x| Pos::new(x, 6)).collect(),
+            end: MissileEnd::Struck,
+        };
+        let melee = vec![killed(AttackKind::Melee, (4, 6)), died(3, (5, 6))];
+        let ranged = vec![shot, killed(AttackKind::Ranged, (0, 6)), died(3, (5, 6))];
+        for events in [melee, ranged] {
+            let lands = blows::death_lands(&events, events.len() - 1);
+            assert!(lands > 0.0, "the blow takes a moment to land");
+            let mut dying = Dying {
+                seen: vec![last(3, 'r')],
+                ..Dying::default()
+            };
+            dying.start(&events, ActorId(0), 1.0);
+            let fade = dying.fades[0];
+            assert_eq!(fade.start, 1.0 + lands);
+            // Whole and unmoved until the blow lands, then fading from it.
+            assert_eq!(fade.look(1.0), (0.0, 1.0));
+            assert_eq!(fade.look(1.0 + lands - 0.001), (0.0, 1.0));
+            assert_eq!(fade.look(1.0 + lands), (0.0, 1.0));
+            assert!(fade.look(1.0 + lands + 0.01).1 < 1.0, "fading after it");
+            assert!(!fade.is_done(1.0 + lands + FADE_SECONDS - 0.01));
+            assert!(fade.is_done(1.0 + lands + FADE_SECONDS));
+        }
     }
 
     #[test]
