@@ -1,8 +1,12 @@
 # Ascmearc — Eye candy on the engine: twenty small effects
 
 Design document for the owner's review (#2258, the FX work's tracking issue; first draft
-2026-11-30). Written against `origin/main` at 4b08f36a2. Nothing here is implemented; §8 cuts
-the first batch into issues once the design is approved.
+2026-11-30, written against `origin/main` at 4b08f36a2). **Revised 2026-12-01** against
+`origin/main` at cb3abef with the owner's answers (§9, [on
+#2260](https://github.com/jannef/ascmearc/pull/2260#issuecomment-7316837639)) and the FX
+friction round 5 evaluation ([on
+#2258](https://github.com/jannef/ascmearc/issues/2258#issuecomment-7317398489)), which decides
+the engine gaps (§7). Two ideas are built (8, 9); §8 gives the order for the rest.
 
 **The owner's request** (2026-11-30): "Goal is to work super nice effects for whatever the team
 can think of ... start with ... creating some ideas similar to eye adaption i had earlier - no
@@ -24,37 +28,44 @@ lighting); where an idea touches one of them, it says so.
 6. The first batch
 7. Engine gaps
 8. Implementation plan
-9. Questions for the owner
+9. Questions for the owner (answered)
 
 ## 1. Summary
 
-Twenty ideas. Sixteen can be built in the client and in data alone, on the frame as it stands.
-Two can be built that way only as an approximation. Two need the engine and wait.
+Twenty ideas, after the owner's answers (§9):
 
-| # | Idea | In one line | Carried by | Engine change |
-|---|---|---|---|---|
-| 1 | Slow eyes | walking from bright into dark, the view starts a little too dark and comes up over a second or two | light | no |
-| 2 | Light that eases | a door opens or a lamp is lit, and the light arrives over a tenth of a second instead of at once | light | no |
-| 3 | Cloud shadows | on a sunny day, wide soft patches of slightly dimmer light drift over the ground | light | no |
-| 4 | Far lightning | in heavy rain the open sky flickers once, faintly, now and then | light | no |
-| 5 | Morning mist | at dawn near water the ground looks a little paler and greyer, slowly drifting | light | no |
-| 6 | Tunnel vision | badly hurt, the far edge of the view loses some colour | light | no |
-| 7 | Embers | where a fire spell burnt, the ground glows dull red and cools over two seconds | cell fx, light | no |
-| 8 | A struck glyph flinches | a creature that is hit blinks pale and leans a pixel or two away | free glyphs | no |
-| 9 | A death that fades | a dying creature's glyph sinks and fades over a quarter second instead of vanishing | free glyphs | no |
-| 10 | The bolt's afterimage | after lightning, a faint dark ghost of the bolt stays for a third of a second | free glyphs | no |
-| 11 | Motes in the light | a few dust specks drift in strongly lit indoor air | free glyphs | no |
-| 12 | Breath in the cold | in freezing air, living things puff a faint mist now and then | free glyphs | no |
-| 13 | Fireflies | on warm clear nights, a few small lights wander over grass | free glyphs | no |
-| 14 | Drips | in caves, a rare drop falls and leaves a tiny ring | free glyphs | no |
-| 15 | Gathering mana | at a cast, a few specks in the school's colour are drawn into the caster | free glyphs | no |
-| 16 | Rooms you can feel | a cold room's floor glitters now and then; a hot room's air wavers | cell animation, cell fx | no |
-| 17 | Shock ripple | a blast's pressure passes outward as a ring of wavering air | cell fx | approximation only |
-| 18 | Text that settles | a new message is a touch brighter for a third of a second | UI console | no |
-| 19 | Vignette and the blow's side | the view's corners a shade darker; a hard blow darkens the side it came from | tint | **yes** |
-| 20 | The world sways | drunk, confused, or under water, the whole view wavers slowly | post | **yes** |
+| Status | Ideas |
+|---|---|
+| Built | 8 (#2270); 9, which became a morph into the corpse (#2271) |
+| Struck | 6 tunnel vision; 15 gathering mana; 17 the shock ripple as an approximation |
+| Waits for the weather rules to have it (thunder, fog) | 4 far lightning; 5 morning mist |
+| To build in the client and data alone | 1, 2 (rising light only), 3, 7, 10, 11, 12, 13, 14, 16, 18 |
+| To build on an engine change | 19 on the shaped tint (#2309, PR #2315); 20 on the screen pass, built with it (§7) |
 
-Suggested first batch (§6): 8, 9, 2, 1, and 12.
+| # | Idea | In one line | Carried by | Engine change | Status |
+|---|---|---|---|---|---|
+| 1 | Slow eyes | walking from bright into dark, the view starts a little too dark and comes up over a second or two | light | no | first batch |
+| 2 | Light that eases | a door opens or a lamp is lit, and the light arrives over a tenth of a second instead of at once | light | no | first batch, rising only |
+| 3 | Cloud shadows | on a sunny day, wide soft patches of slightly dimmer light drift over the ground | light | no | by rank |
+| 4 | Far lightning | in heavy rain the open sky flickers once, faintly, now and then | light | no | waits for thunder |
+| 5 | Morning mist | at dawn near water the ground looks a little paler and greyer, slowly drifting | light | no | waits for fog |
+| 6 | Tunnel vision | badly hurt, the far edge of the view loses some colour | light | no | struck |
+| 7 | Embers | where a fire spell burnt, the ground glows dull red and cools over two seconds | cell fx, light | no | by rank |
+| 8 | A struck glyph flinches | a creature that is hit blinks pale and leans a pixel or two away | free glyphs | no | built (#2270) |
+| 9 | A death that fades | a dying creature's glyph sinks and fades over a quarter second instead of vanishing | free glyphs | no (the morph, #2288) | built as the morph (#2271) |
+| 10 | The bolt's afterimage | after lightning, a faint dark ghost of the bolt stays for a third of a second | free glyphs | no | by rank |
+| 11 | Motes in the light | a few dust specks drift in strongly lit indoor air | free glyphs | no | by rank |
+| 12 | Breath in the cold | in freezing air, living things puff a faint mist now and then | free glyphs | no | first batch |
+| 13 | Fireflies | on warm clear nights, a few small lights wander over grass | free glyphs | no | by rank |
+| 14 | Drips | in caves, a rare drop falls and leaves a tiny ring | free glyphs | no | by rank |
+| 15 | Gathering mana | at a cast, a few specks in the school's colour are drawn into the caster | free glyphs | no | struck |
+| 16 | Rooms you can feel | a cold room's floor glitters now and then; a hot room's air wavers | cell animation, cell fx | no | by rank |
+| 17 | Shock ripple | a blast's pressure passes outward as a ring of wavering air | cell fx | the true ripple: the screen pass | struck |
+| 18 | Text that settles | a new message is a touch brighter for a third of a second | UI console | no | by rank |
+| 19 | Vignette and the blow's side | the view's corners a shade darker; a hard blow darkens the side it came from | tint | **yes**: shaped tints (#2309) | by rank |
+| 20 | The world sways | drunk, confused, or under water, the whole view wavers slowly | post | **yes**: the screen pass without bloom | by rank, with its engine PR |
+
+First batch (§6): 8 and 9 are built; 2 (rising only), 1, and 12 follow the engine PRs (§8).
 
 ## 2. The rules every effect here keeps
 
@@ -66,11 +77,16 @@ Suggested first batch (§6): 8, 9, 2, 1, and 12.
 - **Subtle.** The owner's bar: short, barely perceptible, never noisy; when in doubt, subtler.
   Each idea says why it stays under that bar and gives starting numbers. The numbers are
   starting points for captures, to be tuned down, not promises.
-- **Reduced effects turns each one off** (but the still vignette of 4.19), and each sits behind an existing switch (`glyph_animation`, `motion`,
-  `particles`, `glow`, `distortion`, `screen_fades`, `flicker`, `weather`). No new settings.
-- **Frozen time is still.** With `--freeze-time` an effect shows one fixed moment, so captures
-  and goldens stay reproducible. No new goldens are proposed: each effect is checked by unit
-  tests of its curve and by captures on its PR, which the owner approves.
+- **Reduced effects turns each one off**, all but the still vignette of 4.19, and each sits
+  behind an existing switch (`glyph_animation`, `motion`, `particles`, `glow`, `distortion`,
+  `screen_fades`, `flicker`, `weather`). No new settings.
+- **A cell the game calls dark never looks lit** (#2243's rule; the owner kept it without
+  exception, §9): no effect lights a dark cell, not even for a moment.
+- **Frozen time shows one fixed moment.** An effect the last turn started begins at visual
+  time 0, so `--freeze-time T` shows its moment `T`, as spell effects, the flinch, and the
+  morph do. No effect adds a frozen rule of its own (round 5). Captures and goldens stay
+  reproducible. No new goldens are proposed: each effect is checked by unit tests of its curve
+  and by captures on its PR, which the owner approves.
 - **No player text.** None of these adds a message. An effect that seems to want one (thunder
   after far lightning) goes without.
 
@@ -86,8 +102,8 @@ side of that seam. What each part of the frame can carry:
 | `map` cells, colours | per cell foreground and background | recolouring, but only in whole cells; soft shapes show as blocks |
 | `glyphs` | free glyphs at any pixel position, any colour and alpha, scaled, slanted, turned | particles; a creature's glyph moved, tinted, or faded |
 | `glow` | a soft halo and glints about a glyph | a halo on something that is a glyph |
-| `post.tint` | one flat colour over the whole map view | fades and flashes of the whole view, all at one strength |
-| `post.bloom` | on or off | nothing more |
+| `post.tint` | one flat colour over the whole map view. With #2309 (PR #2315) it becomes `post.tints`, several tints drawn in order, each with an optional elliptical falloff | today: fades and flashes of the whole view, all at one strength. After #2309: a vignette, a flash about a point, a shadow from one side |
+| `post.bloom` | on or off; with it on, the screen pass (bloom's composite, #2263) also applies the eye adaptation's exposure | nothing more |
 | `ui` | the UI console's cells | a text's colour over time |
 
 The client's visual light (`render/lighting.rs`) already has three visual-only inputs beside
@@ -95,10 +111,7 @@ the snapshot's light: moving lights (`Transients`), spell lights with a darkenin
 (`SpellLights`), and creature shadows. Seven of the ideas below are a fourth input of the same
 kind. One caution applies to all of them: the composite skips a frame when nothing it reads
 changed (`VisualLight::would_repeat`), so each new input must become one of its conditions, as
-`docs/dev/rendering.md` says.
-
-Until the Bevy host is deleted, both hosts draw the same `Frame`, so a client-only effect
-shows in both with no extra work. A shader change would have to be made twice.
+`docs/dev/rendering.md` says (and §7's client-side friction).
 
 ## 4. The ideas
 
@@ -125,24 +138,27 @@ The slow sibling of #2257. That one answers a flash; this one answers a place.
 - **Build.** Client only. The same path the spell darkening uses: one global factor on the
   composited light (`VisualLight::keep`) and on the map shader's floor (`ConsoleParams::dim`).
   The brightening is a factor above 1, which the shader's overbright knee already softens.
-  With #2257 in place the two multiply; clamp the product so they never stack past #2257's
-  own floor.
+  #2257 is built (#2263): its exposure lives in the engine's screen pass, and this factor in
+  the client's light, so the two multiply. Tune them together in captures so that slow eyes
+  never deepen #2257's dimming past its own floor. The state (the factor and its age) stays in
+  the client, which sends finished light: no engine change.
 
-### 4.2 Light that eases
+### 4.2 Light that eases (rising light only)
 
 - **Sees.** A door opens and the room's light spills into the corridor over about 120 ms. A
-  lamp is lit and its pool grows to full over the same time; put out, it dies away. Today
-  light changes at once when the turn changes.
-- **When.** The perceived light of cells in view differs between two turns.
+  lamp is lit and its pool grows to full over the same time. Light that falls changes at once,
+  as today: a lamp put out is out on the next frame.
+- **When.** The perceived light of a cell in view is higher than it was the turn before.
 - **Why subtle.** 120 ms is at the edge of notice. It reads as softness, not as an animation.
   Cells that only now came into view do not ease: what the player newly sees appears at once.
 - **Reduced effects.** Off: light snaps as today. Behind `motion`.
 - **Cost.** The client keeps the last composite and blends toward the new one for a few
   frames: one extra pass over the light grid on those frames, and a light upload each of them.
 - **Build.** Client only, in `render/lighting.rs`: blend by level position, since the grid's
-  origin moves with the camera. One thing for the owner to decide (§9): for those 120 ms a
-  cell that has just gone dark still looks faintly lit. #2243 states the rule "a cell the game
-  calls dark never looks lit"; this bends it for a tenth of a second.
+  origin moves with the camera. Each channel of a cell's light that falls takes its new value
+  at once (the owner, §9): #2243's rule "a cell the game calls dark never looks lit" holds
+  without exception, not even for 120 ms. Easing up only ever shows a cell darker than its
+  light, never lighter.
 
 ### 4.3 Cloud shadows
 
@@ -163,6 +179,9 @@ The slow sibling of #2257. That one answers a flash; this one answers a place.
 
 ### 4.4 Far lightning
 
+**Waits for the weather rules to have thunder** (the owner, §9): no decoration shows weather
+the rules don't have. Kept as written for when they do.
+
 - **Sees.** In heavy rain, once every half minute to two minutes, everything the sky lights
   brightens by about 15 percent in a cool white for 80 ms, and again, weaker, 150 ms later. No
   bolt is drawn and no message is shown.
@@ -176,6 +195,9 @@ The slow sibling of #2257. That one answers a flash; this one answers a place.
   happened. It stays faint enough to pass as weather.
 
 ### 4.5 Morning mist
+
+**Waits for the weather rules to have fog** (the owner, §9), as 4.4. Kept as written for when
+they do.
 
 - **Sees.** In the hour around sunrise, in cool air, lit ground within a few cells of open
   water looks a little paler and greyer (light lifted by about 5 percent toward grey, colour
@@ -191,6 +213,9 @@ The slow sibling of #2257. That one answers a flash; this one answers a place.
   fog rule, and a player could take this for one. If captures suggest that, drop it.
 
 ### 4.6 Tunnel vision
+
+**Struck** (the owner, §9): colour loss at low health costs readability exactly when it
+matters most. Kept below as the record of what was proposed.
 
 - **Sees.** Below a quarter of their hit points, the terrain at the far edge of what the
   player sees loses about a quarter of its colour. Within four cells of the player nothing
@@ -220,6 +245,10 @@ The slow sibling of #2257. That one answers a flash; this one answers a place.
 
 ### 4.8 A struck glyph flinches
 
+**Built** (#2270; `ui/flinch.rs`). The owner's review made the blink stronger: 80 % toward
+white, eased out over 220 ms. Frozen time shows the moment `T`, not nothing. Current
+behaviour: `docs/dev/rendering.md` "The flinch". The proposal as written:
+
 - **Sees.** A creature that takes a blow blinks 40 percent of the way to white for about 70 ms
   and leans one or two pixels away from where the blow came from, back within 120 ms. A miss
   does nothing. Today the attacker lunges and the target does not react at all.
@@ -232,6 +261,11 @@ The slow sibling of #2257. That one answers a flash; this one answers a place.
   `ui/glyphs.rs` before the light, as the unaware tint is mixed.
 
 ### 4.9 A death that fades
+
+**Built as a morph** (#2271, on the owner's word there; `ui/dying.rs`). The dying creature's
+glyph morphs into its corpse, the top object on its cell, with the engine's glyph morph
+(#2288) over 200 ms. The sink and fade below is the fallback when there is nothing to become.
+Current behaviour: `docs/dev/rendering.md` "A death that morphs". The proposal as written:
 
 - **Sees.** A creature that dies in sight does not vanish between two frames. Its glyph sinks
   two pixels and fades over 250 ms, and what it dropped shows through as it goes.
@@ -314,6 +348,9 @@ The slow sibling of #2257. That one answers a flash; this one answers a place.
 
 ### 4.15 Gathering mana
 
+**Struck** (the owner, §9): too close to the cut spell circles. Kept below as the record of
+what was proposed.
+
 - **Sees.** As a spell is cast, four to six specks in the school's colour, starting about a
   cell away, are drawn into the caster over 150 ms while the spell's own effect begins.
 - **When.** A perceived `Event::Spell` with a caster in sight; the colour from
@@ -344,6 +381,11 @@ The slow sibling of #2257. That one answers a flash; this one answers a place.
   room.
 
 ### 4.17 Shock ripple
+
+**Struck as an approximation** (the owner, §9). A true ripple waits for the screen pass
+(§7, gap 2); if it is ever approved, it adds four floats (centre, radius, width, amplitude)
+to that pass's `Screen` and nothing else (round 5). Kept below as the record of what was
+proposed.
 
 - **Sees.** A blast's pressure passes outward from its centre as a ring, one cell wide, of
   slightly wavering air, reaching a few cells past the blast's edge in about 250 ms.
@@ -378,9 +420,18 @@ The slow sibling of #2257. That one answers a flash; this one answers a place.
 - **Why subtle.** A steady vignette is not noticed, only missed when gone. The blow's shadow
   is short and one-sided.
 - **Reduced effects.** The vignette stays (it is still); the blow's shadow is off.
-- **Cost.** None: one more term in the tint's fragment shader.
-- **Build.** Not possible today. The tint is one flat colour over a rectangle. It needs a
-  shape: a centre, a radius, and a falloff in `TintParams` (§7, gap 1).
+- **Cost.** None measurable: the tint is one blended full-screen triangle in the scene pass,
+  and round 5 measured a frame with one and without one alike within the noise (0.184 and
+  0.189 ms at 2560×1440).
+- **Build.** On the shaped tint (§7, gap 1: #2309, PR #2315), client only once it merges.
+  `post::compose` sends the vignette as a second tint after the merged flat fades: black,
+  centred on the map view's clip, its radius the clip's half size × √2, `inner` about 0.5,
+  `ends` [0, 1]. Black at alpha a multiplies the scene by 1 − a, so it is a true vignette,
+  not a grey film. The blow's shadow is a third tint while it runs: black, its centre past the
+  clip's edge on the blow's side, `ends` [1, 0], its alpha animated by the client over 150 ms.
+  The vignette is in the tint, not in a screen pass, because the tint is drawn with bloom on
+  or off, and the screen pass runs only with bloom on (`Renderer::draw`). With `glow` off a
+  screen-pass vignette would vanish, which 4.19's "the vignette stays" forbids.
 
 ### 4.20 The world sways (needs the engine)
 
@@ -389,106 +440,137 @@ The slow sibling of #2257. That one answers a flash; this one answers a place.
 - **When.** The player's own statuses (`own_effects`) and the terrain they stand in.
 - **Why subtle.** A pixel or two, slow. The UI stays still, so text stays crisp.
 - **Reduced effects.** Off. Behind `distortion`.
-- **Cost.** One full-screen pass while it shows.
+- **Cost.** With `glow` on, nothing new: the screen pass already runs. With it off, about
+  what the UI split costs (0.1 to 0.35 ms at 1440p, #2263), and only while the sway shows.
 - **Build.** Not possible today. The per-cell haze moves glyphs inside their own cells and
   leaves backgrounds and free glyphs alone, so it cannot move the picture as a whole. It needs
-  a pass that samples the drawn scene with an offset (§7, gap 2).
+  the screen pass to read the scene at an offset, and to run without bloom (§7, gap 2). That
+  engine change (round 5's E3, made outside the FX team) lands when this idea is built, not
+  before: no seam field without the effect that writes it. The client writes `Post::screen {
+  clip, offset }` with the offset already animated.
 
 ## 5. Ranking
 
 Value is what it adds to the look (5 most). Effort: S is a day or less for one agent, M a few
 days, L more. Risk is the chance the owner rejects the look or it proves not worth its cost.
 
-| Rank | # | Idea | Value | Effort | Risk | Engine |
-|---|---|---|---|---|---|---|
-| 1 | 8 | A struck glyph flinches | 5 | S | low | no |
-| 2 | 2 | Light that eases | 5 | M | medium: bends the dark-cell rule for 120 ms | no |
-| 3 | 9 | A death that fades | 4 | S | low | no |
-| 4 | 1 | Slow eyes | 4 | S | low | no |
-| 5 | 12 | Breath in the cold | 3 | S | low | no |
-| 6 | 7 | Embers | 4 | M | low | no |
-| 7 | 3 | Cloud shadows | 4 | M | medium: frame cost outdoors | no |
-| 8 | 10 | The bolt's afterimage | 3 | S | low | no |
-| 9 | 16 | Rooms you can feel | 3 | S | low | no |
-| 10 | 13 | Fireflies | 3 | M | low; waits for #2256 | no |
-| 11 | 11 | Motes in the light | 3 | M | low | no |
-| 12 | 18 | Text that settles | 2 | S | low | no |
-| 13 | 6 | Tunnel vision | 3 | S | medium: touches readability | no |
-| 14 | 4 | Far lightning | 3 | S | medium: may read as an event | no |
-| 15 | 19 | Vignette, the blow's side | 4 | S once the tint has a shape | low | **yes** |
-| 16 | 14 | Drips | 2 | S | low | no |
-| 17 | 17 | Shock ripple | 3 | M | high as an approximation | partly |
-| 18 | 5 | Morning mist | 3 | M | high: may read as fog | no |
-| 19 | 20 | The world sways | 3 | M once there is a scene pass | medium | **yes** |
-| 20 | 15 | Gathering mana | 2 | S | high: close to the cut spell circles | no |
+The ranking as drafted; the last column is where each idea stands after the owner's answers
+(§9). The rest of the list is built by rank, skipping what is built, struck, or waiting.
+
+| Rank | # | Idea | Value | Effort | Risk | Engine | Status |
+|---|---|---|---|---|---|---|---|
+| 1 | 8 | A struck glyph flinches | 5 | S | low | no | built (#2270) |
+| 2 | 2 | Light that eases | 5 | M | low: rising light only, so the dark-cell rule holds | no | first batch |
+| 3 | 9 | A death that fades | 4 | S | low | no | built as the morph (#2271) |
+| 4 | 1 | Slow eyes | 4 | S | low | no | first batch |
+| 5 | 12 | Breath in the cold | 3 | S | low | no | first batch |
+| 6 | 7 | Embers | 4 | M | low | no | next |
+| 7 | 3 | Cloud shadows | 4 | M | medium: frame cost outdoors | no | |
+| 8 | 10 | The bolt's afterimage | 3 | S | low | no | |
+| 9 | 16 | Rooms you can feel | 3 | S | low | no | |
+| 10 | 13 | Fireflies | 3 | M | low; tuned against #2256's bloom, now merged | no | |
+| 11 | 11 | Motes in the light | 3 | M | low | no | |
+| 12 | 18 | Text that settles | 2 | S | low | no | |
+| 13 | 6 | Tunnel vision | 3 | S | medium: touches readability | no | struck |
+| 14 | 4 | Far lightning | 3 | S | medium: may read as an event | no | waits for thunder |
+| 15 | 19 | Vignette, the blow's side | 4 | S once the tint has a shape | low | **yes**: #2309 | after #2315 |
+| 16 | 14 | Drips | 2 | S | low | no | |
+| 17 | 17 | Shock ripple | 3 | M | high as an approximation | the true one: the screen pass | struck |
+| 18 | 5 | Morning mist | 3 | M | high: may read as fog | no | waits for fog |
+| 19 | 20 | The world sways | 3 | M once there is a scene pass | medium | **yes**: E3, with it | |
+| 20 | 15 | Gathering mana | 2 | S | high: close to the cut spell circles | no | struck |
 
 ## 6. The first batch
 
 Five effects, none of which needs an engine change, each a small PR of its own:
 
 1. **A struck glyph flinches** (4.8). Every fight shows it, it is the smallest to build, and
-   it fills the most visible gap: the target of a blow does nothing today.
-2. **A death that fades** (4.9). The same code neighbourhood and the same reasoning.
-3. **Light that eases** (4.2). The largest change to how the game feels moment to moment. It
-   needs the owner's answer to question 1 (§9) first.
+   it fills the most visible gap: the target of a blow does nothing today. **Built** (#2270).
+2. **A death that fades** (4.9). The same code neighbourhood and the same reasoning. **Built**
+   as the morph into the corpse (#2271).
+3. **Light that eases** (4.2), **rising light only** (§9). The largest change to how the game
+   feels moment to moment.
 4. **Slow eyes** (4.1). The direct sibling of the owner's own idea, and it uses a path that
-   exists. Best built after #2257, so the two are tuned together.
+   exists. #2257 is built (#2263), so the two are tuned together in its captures.
 5. **Breath in the cold** (4.12). One data-driven emitter that makes temperature, a rule the
    game already has, visible.
 
 Together they touch three different parts of the frame (free glyphs, light, particles), so
 the batch also shows early where the client's seams are comfortable and where they are not.
+The last three wait for the engine PRs of §7, the owner's order (§8), though none of them
+needs those PRs to be built: none touches the tint or the particles' unit.
 
 ## 7. Engine gaps
 
-The FX team does not change `crates/ascmearc-engine`. These are the places where the engine as
-it stands stops an effect. Each is a request to whoever owns the engine, not a plan.
+The FX team does not change `crates/ascmearc-engine`. These are the places where the engine
+stopped an effect when this was drafted. The owner put them before the rest of the first
+batch; the FX friction round 5 evaluation (on #2258) decided each, and a non-FX agent makes
+the engine PRs.
 
-| # | Gap | What it blocks | The smallest change that would lift it |
+| # | Gap | What it blocks | Round 5's verdict |
 |---|---|---|---|
-| 1 | **The tint has no shape.** `Post::tint` is one flat colour over a rectangle (`tint.wgsl`) | a vignette; a flash centred on a blast; a shadow from one side (4.19) | a centre, a radius, and a falloff in `Tint` and `TintParams`; a flat tint is the case of an infinite radius, so today's frames draw the same |
-| 2 | **Nothing samples the drawn scene except bloom.** There is no pass that reads the scene and writes it back displaced or recoloured | whole-view sway (4.20), a true radial ripple (4.17), any colour grading | one optional scene pass with a small uniform. This is also where #2257's exposure will live, so the two should be designed together |
-| 3 | **The engine keeps nothing between frames, and the frame gives time but no time step.** `FrameParams` is the screen size and the visual time | anything that smooths over frames inside the engine: #2257 itself, trails, true afterimages | #2257 already has to solve this; nothing in this document needs it otherwise, because the client keeps its own state and sends finished values |
+| 1 | **The tint has no shape.** `Post::tint` is one flat colour over a rectangle (`tint.wgsl`), and the client merges every running fade into it (`post.rs::ScreenTints`), so a steady vignette and a fade cannot share the one slot | a vignette; a flash centred on a blast; a shadow from one side (4.19) | **Engine change E1** (#2309, PR #2315): `Post::tints: Vec<Tint>`, drawn in order under the UI console; `Tint::falloff: Option<Falloff>` with a centre, an elliptical radius, an `inner` fraction, and the factors at the centre and past the edge; `Tint::opacity` as the CPU reference. `None` is today's flat tint, and no picture changes until 4.19 writes a shape |
+| 2 | **Nothing samples the drawn scene except bloom.** Since #2263 bloom's composite is the screen pass (it also applies #2257's exposure), but it runs only with bloom on (`Renderer::draw`), and it reads the scene at the same pixel | whole-view sway (4.20), a true radial ripple (4.17), any colour grading | **No change yet.** It lands as E3 with 4.20, not before: `Post::screen: Option<Screen>`, `Screen { clip, offset }`; the screen pass runs when bloom is on or `screen` is set, and reads the scene at `p − offset` inside `clip`. Up to rank 18 nothing reads it, and the seam adds no field before the change that reads it (`frontend/frame.rs`). The vignette goes in the tint (gap 1) instead: it must stay with bloom off |
+| 3 | **The engine keeps nothing between frames, and the frame gives time but no time step** | anything that smooths over frames inside the engine: #2257 itself, trails, true afterimages | **Solved by #2263**: the renderer keeps the time between drawn frames for the exposure, engine-internal, with no seam field. Nothing here needs more: the client keeps its own state and sends finished values |
 | 4 | **Light is one value per cell.** The shader blends between cell centres | sharp shafts of light, shadows with edges, light that moves smoothly with a carried torch | #2243 is this, already planned. Nothing here asks for more |
 | 5 | **Free glyphs blend one way** (straight alpha) and nothing but a glyph can be drawn | soft additive light shapes (beams, wide glows) | not needed by any idea here; noted for later. The glow layer's atlas is the client's to fill, so a soft disc can be had that way |
 | 6 | **Nothing draws over the UI console** but the UI console | effects that cross from the map onto the status bar or the message area | not needed; 4.18 works inside the UI console's own cells |
 
-Also worth saying plainly: **until the Bevy host is deleted, any shader change is made twice**
-(`docs/dev/client.md`, "The engine's renderer"), and a test holds the two copies together. That
-is one more reason the first batch stays on the client's side.
+The draft also said that until the Bevy host was deleted every shader change was made twice.
+The Bevy host is gone (#2266), so that reason for keeping off the engine no longer holds; the
+stale "Ported from the Bevy host" comments went with E2 (#2313).
+
+The particles' friction from #2289, which the owner put in the same order, is **E2, merged**
+(#2313): no layer-wide `ParticleParams::scale`; instead the length of an emitter's `down` is
+its unit, promised in its documentation and held by a reference test and a GPU parity row.
 
 Friction on the client's side, which the FX team can live with but should be known:
 
 - The light's frame skipping (`VisualLight::would_repeat`) is easy to break: every new input
-  to the light must be added to it, or the map keeps stale light.
-- Effects that keep the light changing every frame (4.3, 4.5) give up that skipping while they
+  to the light must be added to it, or the map keeps stale light. Round 5's cleanup (the
+  inputs as one `LightInputs` struct, destructured exhaustively) goes first, or into the
+  first of 4.2 and 4.1.
+- Effects that keep the light changing every frame (4.3) give up that skipping while they
   show. Their frame cost has to be measured, not assumed.
 - Particle emitters are tied to a terrain, a creature, or the weather. Emitters that depend on
   the light, the time of day, or the temperature (4.11, 4.12, 4.13) need conditions the
   emitter data does not have yet. That is a content and client change, not an engine one.
+- `FROZEN_BURST_AGE` and `FROZEN_RIPPLE_AGE` (`ui/effects.rs`) are still there (round 2's
+  frozen clock has not landed). New effects start at age 0 and add no frozen rule of their
+  own (§2).
 
 ## 8. Implementation plan
 
-After approval, one issue per effect of the first batch, each linking its section here and
-#2258. Each PR:
+The owner's order (2026-12-01, "go with recommendation on 2260, once engine fixes land"):
+
+| Step | What | Where | State |
+|---|---|---|---|
+| 1 | E1: shaped tints, several per frame | engine and `render/post.rs` | #2309, PR #2315 |
+| 2 | E2: `down`'s length is the emitter's unit; the comment sweep | engine | merged (#2313) |
+| 3 | The rest of the first batch: light that eases (rising only), slow eyes, breath in the cold | client and data | after step 1 |
+| 4 | The rest of the ranking, by rank: 7, 3, 10, 16, 13, 11, 18, 19 (on step 1's shapes), 14, then 20 | client and data | after step 3 |
+| 5 | E3: the screen pass without bloom, `Post::screen` | engine | with 20, not before |
+
+One issue per effect, each linking its section here and #2258. Each PR:
 
 - keeps to the client and data, and edits `docs/dev/rendering.md` where the effect is
   described;
-- adds unit tests for its curve and its trigger (what starts it, that reduced effects and
-  frozen time still it);
+- adds unit tests for its curve and its trigger (what starts it, that reduced effects turns it
+  off, and what frozen time shows);
 - posts captures at several `--freeze-time` values, before and after, on the PR, where the
   owner approves the look;
 - adds no golden.
 
-The rest of the list is filed when the first batch has shown what the owner likes. The two
-ideas that need the engine (4.19, 4.20) are filed as requests on the engine, not built.
+Not filed: 6, 15, and 17 (struck); 4 and 5 until the weather rules have thunder and fog.
 
-## 9. Questions for the owner
+## 9. Questions for the owner (answered)
 
-1. **Light that eases (4.2)**: may a cell that has just gone dark still look faintly lit for
-   about a tenth of a second? If not, the easing runs only when light grows.
-2. **Tunnel vision (4.6)**: is any loss of colour at low health acceptable, given that it
-   touches terrain only?
-3. **Far lightning (4.4) and morning mist (4.5)**: both show weather the rules do not have
-   (no thunder, no fog). Wanted as decoration, or left until the weather has them?
-4. **Which of the twenty should never be built?** A line struck here saves a PR later.
+The owner, 2026-12-01: "go with recommendation on 2260, once engine fixes land". The
+integrator's recommendations, recorded on #2260, are the answers:
+
+| # | Question | Answer |
+|---|---|---|
+| 1 | **Light that eases (4.2)**: may a cell that has just gone dark still look faintly lit for about a tenth of a second? | **No. The easing runs only when light grows.** A cell that has gone dark is dark at once: no exception to the perception rule, not even for 120 ms |
+| 2 | **Tunnel vision (4.6)**: is any loss of colour at low health acceptable, given that it touches terrain only? | **Struck.** Colour loss at low health costs readability exactly when it matters most |
+| 3 | **Far lightning (4.4) and morning mist (4.5)**: both show weather the rules do not have (no thunder, no fog). Wanted as decoration, or left until the weather has them? | **Left until the weather has them.** No decoration shows weather the rules don't have |
+| 4 | **Which of the twenty should never be built?** | **Struck:** tunnel vision (6); gathering mana (15), too close to the cut spell circles; the shock ripple (17) as an approximation (a true one waits for the screen pass). **Built already:** the flinch (8, #2270); the death (9), which became the morph (#2271) |
