@@ -1563,11 +1563,18 @@ how they would fit, so that phase 1 is built leaving room and nothing in it must
 They get a design document of their own when the owner asks for them; every number here is
 a guess.
 
-**Music now has that document: `docs/design/music.md`** (#2304). Where it and this sketch
-differ, it wins; its §18 lists the differences (scores in ABC with a performance file, not
-tracker rows; `assets/music/`; a boxed stream across the seam instead of the synth in the
-engine; scheduled chunks on the web before any worklet), and its §16 cuts PR 3 of §10 into
-3a (the loader) and 3b (the twelve sounds). Ambience is still only this sketch.
+**Music now has that document: `docs/design/music.md`** (#2304). Where it and this document
+differ, it wins; its §18 lists the differences. From this sketch: scores in ABC with a
+performance file, not tracker rows; `assets/music/`; a piece's bytes and a stream maker
+across the seam instead of the synth in the engine; the worklet on the web is kept. From the
+sections above, on the owner's rule that nothing audio-related runs on the game's thread: a
+set-up thread in the engine (against §2.3), which also frees what the audio thread lets go;
+the device opened at the system's default rate, whatever it is, and a piece resumed at the
+same beat when the device or its rate changes (against §6.5's preferred 48 kHz and §2.4's
+re-sending; PR 5 and PR 9 of §10 follow `music.md` §11.5 and §11.6). §2.5's rendering of
+effect buffers on the game's thread falls under the same rule and is still to be amended
+here. Its §16 cuts PR 3 of §10 into 3a (the loader) and 3b (the twelve sounds). Ambience is
+still only this sketch.
 
 **Streaming voices** (phase 2, §2.5). A track has no end, so it cannot be a buffer. Phase 1
 already writes the renderer as a streaming `Voice` that allocates nothing; phase 2 runs
