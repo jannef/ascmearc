@@ -622,15 +622,22 @@ fn every_builtin_kind_and_placement_loads() {
         .collect();
     assert_eq!(
         table.kinds().len(),
-        54,
-        "49 from the inline emitters, the missile's puff, and the title scene's four"
+        55,
+        "49 from the inline emitters, the missile's puff, the title scene's four, and the breath"
     );
     assert_eq!(
         *table.limits(),
         ParticleLimits::default(),
         "the shipped limits"
     );
-    assert!(table.masks().is_empty() && table.placements().is_empty());
+    assert!(table.masks().is_empty());
+    // The one placement of its own: the breath in the cold, on the creatures that breathe.
+    let [breath] = table.placements() else {
+        panic!("one placement: {:?}", table.placements());
+    };
+    assert_eq!(breath.on, ParticleTrigger::Creatures);
+    assert_eq!(table.kind(breath.kind).id, "breath");
+    assert_eq!(breath.tag.as_deref(), Some("breathing"));
     for (i, kind) in table.kinds().iter().enumerate() {
         // The migration wrote the old code's hidden rule out: a life of 70 % to 100 %.
         let [min, max] = kind.life;
@@ -677,7 +684,10 @@ fn every_builtin_kind_and_placement_loads() {
     for (i, kind) in table.kinds().iter().enumerate() {
         let id = ParticleKindId(i as u16);
         assert!(
-            id == puff || title.contains(&id) || placed.iter().any(|p| p.kind == id),
+            id == puff
+                || title.contains(&id)
+                || placed.iter().any(|p| p.kind == id)
+                || id == breath.kind,
             "{} is placed",
             kind.id
         );

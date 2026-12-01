@@ -254,6 +254,8 @@ The test world (`assets/campaigns/showcase/`, the `showcase` feature):
 - `showcase`: the hub.
 - `depths`: in the generated dungeon.
 - `courtyard`: in the sunlit courtyard at 06:30.
+- `winter`: the courtyard on a Frostmere dawn, about −11 °C: the breath in the cold
+  (`data/particles/breath.toml`) of the player and of the gardener and bard when near.
 - `world`: on the overworld beside the Hall.
 - `forest`: in the glade of a generated forest area of the overworld at 06:30.
 - `arena`: in the dark corner of the arena where kobolds and giant rats fight.

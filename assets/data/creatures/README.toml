@@ -125,7 +125,11 @@
 #            kobolds, orcs, drow, duergar, and deep gnomes, every named person, the giants,
 #            ogres, trolls, and hags, the talking fey, and the fiends who speak; never a beast,
 #            vermin, an undead or spirit, an ooze, an elemental, or an animated thing: eating its
-#            corpse is counted, data/rules/laws.toml)
+#            corpse is counted, data/rules/laws.toml), breathing (every living thing that
+#            breathes air, the player too: its breath mists in the cold, data/particles/
+#            breath.toml; never an undead, a spirit, a construct, an elemental, an ooze, a
+#            mimic, a gate, or a thing of light or fire alone, the will-o'-wisp and the magma
+#            crawler; content::tag's test checks it)
 # A creature may carry several: the kobold shaman is ["kobold", "caster"].
 #
 # Alignment (never shown to the player): alignment, where it stands between

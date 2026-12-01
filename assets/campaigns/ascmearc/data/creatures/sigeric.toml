@@ -22,7 +22,7 @@ name = "Master Sigeric"
 glyph = "@"
 fg = "#e8c870"
 faction = "peaceful"
-tags = ["tower_wizard", "caster", "sapient"]
+tags = ["tower_wizard", "caster", "sapient", "breathing"]
 # One of the people: never greater or lesser than their kind.
 grades = false
 alignment = "neutral"

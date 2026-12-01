@@ -5,6 +5,13 @@ it, as `4 °C` (or in °F; see [Settings](settings.md)). The cold does nothing t
 does is freeze water. [Lizardfolk](races.md#race-lizardfolk) are the exception: they are
 [cold-blooded](#cold-blooded).
 
+At 0 °C or colder your breath mists: a faint pale puff by your head every three or four seconds.
+Every creature you see within 4 steps of you breathes a mist too, if it breathes at all. The
+undead, [spirits](creature-bodies.md#incorporeal-creatures), constructs,
+[elementals](creature-bodies.md#elementals), oozes, mimics, gates, the will-o'-wisp, and the magma
+crawler do not. It is only a sight: it changes nothing, and it shows
+only with Particles on in [Settings](settings.md).
+
 ## Underground
 
 [Dungeons](dungeons.md) are cool and steady: 10 °C unless a place is colder or warmer, the same day

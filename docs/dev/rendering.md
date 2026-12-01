@@ -452,7 +452,14 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
     trail (`Row::trail`, eased as the missile is) and the puff where a missile ends;
     `ui/spells.rs::emitters` a projectile's trail and an `impact` or `linger` burst for each
     cell, at the moment the effect reaches it, undimmed by the spell's own darkening;
-    `ui/rain.rs` the weather's fields. A continuous emitter starts warm (its span begins at
+    `ui/rain.rs` the weather's fields; `ui/creature_particles.rs` the `creatures` placements
+    (a `[[placement]]` of its own: on every creature in sight whose type has its `tag`, breath in
+    the cold, `data/particles/breath.toml`, on the `breathing` tag), while its `when` holds
+    (`ui/particle_when.rs`: the sun, the weather, the air's temperature where the player stands,
+    the level's kind, and `within` cells of the player, all from the snapshot). A source whose
+    conditions start to hold on the same level starts now, one with no answer from the turn
+    before warm; one whose conditions stop holding stops emitting and its row is kept until its
+    particles have lived out (the design's §9.4). A continuous emitter starts warm (its span begins at
     negative infinity: the sconce round the corner is already burning). A placement's `tint`
     goes through the palette by itself and multiplies the kind's colours in the engine.
     `compose` sends the list when it differs from the last one placed, sorted by layer, then
@@ -470,8 +477,9 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
     drawn (logged once).
   Lighting is the engine's: a lit particle is shaded once at its middle with the map's own
   functions and kept within display white, a glowing one is a light itself. Not drawn yet, though
-  loaded and checked: a placement's `when`, the triggers `creatures` and `cast`, and a
-  `[[placement]]` of its own (the design's §10, PR 9). The free-glyph layer still has the sky
+  loaded and checked: the `cast` trigger, a `when` on any placement but a `creatures` one (and
+  `when.light` but on a field), and a `field` `[[placement]]` of its own (the design's §10,
+  PR 9, each with its effect). The free-glyph layer still has the sky
   mask and `FreeGlyph::slant` the rain used (`FreeGlyphs::sky`), now unused, until the deletion
   that follows.
 - **Glow and heat haze** run in `console.wgsl` from two spare bytes of the per-cell animation

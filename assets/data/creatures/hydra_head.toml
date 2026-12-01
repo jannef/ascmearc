@@ -10,6 +10,7 @@ glyph = "s"
 fg = "#4a8a5a"
 speed = 800
 faction = "marsh"
+tags = ["breathing"]
 alignment = "neutral"
 vision = "low_light"
 sight = 6

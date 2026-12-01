@@ -21,7 +21,7 @@ name = "Mistress Ælfswīð"
 glyph = "@"
 fg = "#8fc8e8"
 faction = "peaceful"
-tags = ["tower_wizard", "caster", "sapient"]
+tags = ["tower_wizard", "caster", "sapient", "breathing"]
 # One of the people: never greater or lesser than their kind.
 grades = false
 alignment = "neutral"
