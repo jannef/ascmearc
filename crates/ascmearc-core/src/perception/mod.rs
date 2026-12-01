@@ -96,7 +96,7 @@ mod actors;
 mod below;
 mod lighting;
 #[cfg(test)]
-pub(crate) use lighting::FLASH_LAYER;
+pub(crate) use lighting::{FLASH_LAYER, STEADY_PASSES};
 mod own;
 mod seeing;
 mod seen;

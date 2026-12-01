@@ -447,7 +447,7 @@ impl<'a> PerceptionView<'a> {
 
     /// The part of the base light ([`PerceptionView::base_light`]) that the bounce of the turn's
     /// spell flashes ([`SeenLight::is_flash`]) gives, on visible cells, in position order; empty on
-    /// a turn no flash lights the view. The rules see by all of it; the client fades it with the
+    /// a turn no flash lights a cell in sight. The rules see by all of it; the client fades it with the
     /// flashes' own light (#2281).
     pub fn flash_bounce(&self) -> &'a [(Pos, Light)] {
         &self.snapshot.flash_bounce

@@ -3,8 +3,8 @@
 //! in line of sight ([`light`]), then on the wall faces the player sees
 //! ([`Lighting::light_faces`]), and what of each source they see ([`Lighting::sources`]).
 //!
-//! A spell's flash bounces like any light, in every rule. On a turn whose flashes light the area
-//! in view, the base light is also found without their bounce, and the difference is the
+//! A spell's flash bounces like any light, in every rule. On a turn a flash lights a cell in line
+//! of sight, the base light is also found without their bounce, and the difference is the
 //! **flash bounce** ([`Lighting::flash_bounce`]): presentation only (the client fades it with the
 //! flash's own light, #2281), never read by a rule.
 
@@ -22,6 +22,8 @@ use crate::light::{
 thread_local! {
     /// Tests turn the flash bounce off to show it changes nothing the rules read.
     pub(crate) static FLASH_LAYER: std::cell::Cell<bool> = const { std::cell::Cell::new(true) };
+    /// How many times the base light was found without the flashes' bounce (a test's count).
+    pub(crate) static STEADY_PASSES: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
 }
 
 /// Whether the flash bounce is found: always, but in a test that turns it off.
@@ -38,8 +40,8 @@ pub(super) struct Lighting {
     pub(super) ambient: Light,
     /// Ambient plus sky plus bounce light; meaningful on visible cells only.
     pub(super) base: Window<Light>,
-    /// The base light without the bounce of the turn's flashes; only on a turn they light the area
-    /// in view.
+    /// The base light without the bounce of the turn's flashes; only on a turn one lights a cell
+    /// in line of sight.
     steady: Option<Window<Light>>,
     /// Perceived light; meaningful on visible cells only.
     pub(super) light: Window<Light>,
@@ -64,7 +66,7 @@ struct Indirect {
     /// The sky's light, perceived; dark off the open sky.
     glow: Light,
     bounce: Option<Bounce>,
-    /// The bounce light without the flashes': only on a turn they light the area.
+    /// The bounce light without the flashes': only on a turn one lights a cell in sight.
     steady: Option<Bounce>,
 }
 
@@ -73,7 +75,7 @@ impl Indirect {
         self.with(self.bounce.as_ref(), v, p)
     }
 
-    /// [`Indirect::at`] without the flashes' bounce, if any flash lights the area.
+    /// [`Indirect::at`] without the flashes' bounce, if a flash lights a cell in sight.
     fn steady_at(&self, v: &Viewing, p: Pos) -> Option<Light> {
         (self.steady.as_ref()).map(|steady| self.with(Some(steady), v, p))
     }
@@ -155,8 +157,14 @@ pub(super) fn light(v: &Viewing, los: &Los, lights: &mut LightCache) -> Lighting
             let beams = || beams.iter().map(|(_, _, s)| s.cells.as_slice());
             let all = masks.iter().map(|(_, cells)| *cells);
             let bounce = Bounce::compute(area, all.chain(beams()), is_opaque, tint);
-            // The flash bounce is the client's alone: found only when a flash lights the area.
-            let steady = (masks.iter().any(|(flash, _)| *flash) && flash_layer()).then(|| {
+            // The flash bounce is the client's alone: found only when a flash lights a cell in
+            // line of sight (as `lit_in_sight` finds a source's light there).
+            let in_view =
+                |cells: &[(Pos, Light)]| (cells.iter()).any(|&(q, l)| !l.is_dark() && los.lit(q));
+            let seen_flash = masks.iter().any(|(flash, c)| *flash && in_view(c));
+            let steady = (seen_flash && flash_layer()).then(|| {
+                #[cfg(test)]
+                STEADY_PASSES.with(|n| n.set(n.get() + 1));
                 let steady = masks.iter().filter(|(flash, _)| !flash).map(|(_, c)| *c);
                 Bounce::compute(area, steady.chain(beams()), is_opaque, tint)
             });
@@ -292,7 +300,7 @@ impl Lighting {
 
     /// The flash bounce (the module docs) on the visible cells, in position order: the part of
     /// their base light the bounce of the turn's flashes gives. Empty on a turn no flash lights
-    /// the area in view.
+    /// a cell in line of sight.
     pub(super) fn flash_bounce(&self, seeing: &Seeing) -> Vec<(Pos, Light)> {
         let Some(steady) = &self.steady else {
             return Vec::new();

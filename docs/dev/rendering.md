@@ -442,7 +442,7 @@ share, measures them so for darkvision (a faded flash looks as the cell did befo
 them with the spell light, out of the darkening. It never changes which cells are lit: a cell
 the snapshot shows stays at its floor at worst, a dark one stays dark. Its bounce light, part
 of the snapshot's base light (the rules see by all of it), fades with it: on a turn a flash
-lights the area in view, `perception/lighting.rs` also finds the bounce without the flashes, and
+lights a cell in line of sight, `perception/lighting.rs` also finds the bounce without the flashes, and
 `PerceptionView::flash_bounce` carries the difference per visible cell; `VisualLight` takes
 `1 − share` of it out of the base light, by the share of the slowest-fading flash preset (in full
 while none fades), so no glow lingers until the player acts. `motion` off: no fade, the rules' light steady. Tune with `--content-dir` and captures across freeze times (e.g.
