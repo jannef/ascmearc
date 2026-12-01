@@ -148,7 +148,10 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
    `FADE_SECONDS` (250 ms); what the death left (the stacks on its cell beyond those under it
    the turn before) is held back only until the blow lands, and a creature that died elsewhere
    than it stood holds nothing. A creature not seen the turn before (a run loaded or replayed
-   onto its death) just vanishes. Behind `motion` (off with reduced effects: the corpse at
+   onto its death) just vanishes. Until a morph or fade is done its cell is the dying glyph's
+   (`Dying::cells`, `MapKey::dying`): where the map would draw only bare terrain there (no
+   object shown, trap, chest, or stairs), the terrain's glyph gives way and does not animate, as
+   under a living creature, so no floor `·` shows under the glyph. Behind `motion` (off with reduced effects: the corpse at
    once); a level change ends them all. With frozen visual time the last turn's began at visual
    time 0, so `--freeze-time T` shows their moment `T` seconds in (the goldens' 1 s: over).
    Tuned with `cargo xtask clip --scenario arena --actions "wait*6" --to 1 --size 960x540

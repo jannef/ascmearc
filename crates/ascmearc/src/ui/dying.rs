@@ -208,6 +208,18 @@ impl Dying {
             .flat_map(|f| f.held.iter().map(|&o| (f.at, o)))
             .collect()
     }
+
+    /// Where a dying glyph is still drawn at `time` (its morph or fade not done), sorted: the
+    /// map does not draw the bare terrain's glyph under it.
+    pub(super) fn cells(&self, time: f32) -> Vec<Pos> {
+        let mut cells: Vec<Pos> = (self.fades.iter())
+            .filter(|f| !f.is_done(time))
+            .map(|f| f.at)
+            .collect();
+        cells.sort();
+        cells.dedup();
+        cells
+    }
 }
 
 /// The stacks of `now` beyond those of `before` (as many of each object as `now` has more).
@@ -465,6 +477,10 @@ mod tests {
             assert_eq!(dying.left(1.0), [(at, ObjectId(7))]);
             assert_eq!(dying.left(1.0 + lands + MORPH_SECONDS - 0.01).len(), 1);
             assert!(dying.left(1.0 + lands + MORPH_SECONDS).is_empty());
+            // Its cell is the dying glyph's until the morph is done.
+            assert_eq!(dying.cells(1.0), [at]);
+            assert_eq!(dying.cells(1.0 + lands + MORPH_SECONDS - 0.01), [at]);
+            assert!(dying.cells(1.0 + lands + MORPH_SECONDS).is_empty());
         }
         // Struck from the right, it slumps left.
         let events = [killed(AttackKind::Melee, (6, 6)), died(3, (5, 6))];
@@ -497,6 +513,8 @@ mod tests {
             assert_eq!(fade.into, None);
             assert!(fade.look(1.1).alpha < 1.0, "fading");
             assert!(fade.is_done(1.0 + FADE_SECONDS));
+            assert_eq!(dying.cells(1.1), [Pos::new(5, 6)]);
+            assert!(dying.cells(1.0 + FADE_SECONDS).is_empty());
         }
     }
 
