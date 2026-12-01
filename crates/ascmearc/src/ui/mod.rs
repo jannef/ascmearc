@@ -43,6 +43,7 @@ pub(crate) mod encounter;
 mod equipment_screen;
 mod files_screen;
 mod flames;
+mod flinch;
 mod glow_fades;
 mod glyphs;
 pub(crate) mod graveyard_screen;

@@ -101,6 +101,20 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
    with `ACTOR_FLOOR` at the creature's sliding position. The creature's colour is left alone
    (it tells the type; a tint would read as another creature, and the unaware mark already
    tints). Still: no switch needs to stop it, so reduced effects show the same mark.
+   **The flinch** (#2258, design idea 8; `ui/flinch.rs`): a creature a blow lands on
+   (a perceived `Event::Attacked` whose strike is `Strike::Hit`; a miss, a blow soaked or resisted
+   to nothing, and an intent do nothing) blinks pale and leans away from the blow. `Motion` keeps
+   the running `Flinch`es beside its lunges (one a creature, the turn's last blow; shown only
+   while it stands where it was struck) and completes them with them on new input;
+   `ui/glyphs.rs` mixes the colour, and each band's, `PALE` (0.4) toward white with
+   `flinch::paled` after the unaware mark and before the palette and the light, fading to none
+   over `PALE_SECONDS` (70 ms), and moves the glyph and its ally mark by the lean: `LEAN` (0.14
+   cell widths on both axes, about 1.5 px at scale 1) away from the attacker, out over the first
+   `LEAN_OUT` (30 %) of `FLINCH_SECONDS` (120 ms), eased back over the rest. Behind `motion` (off
+   with reduced effects). With frozen visual time the last turn's flinches began at visual time
+   0, so `--freeze-time T` shows their moment `T` seconds in (the goldens' 1 s: over). Tuned
+   with the arena after `wait*4` (two kobolds bitten), 0 to 0.12 s, beside captures with
+   `motion = false`.
    **Zones** (`docs/dev/spells.md` "Zones"): `ui/zone_tint.rs` leans a cell's background toward the
    kind's colour in `draw_map`, after blood, for what `PerceptionView::zone_at` shows, on seen and
    remembered cells alike. Still: no particles, no animation, so reduced effects show the same. A
@@ -348,8 +362,8 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
 
 `ui/` decides what is drawn from the perception snapshot: `ui/mod.rs` (UI console, map grid in
 base colors, the status bar: `status_segments`, a HUD of the character's status from the `PerceptionView` alone, segments two spaces apart, the conditions from `conditions` (which the character screen lists in full), its developer segments only with the dev keys, #1666; the date, moon, weather, and temperature are the pause menu's, `ui/almanac.rs`), `ui/spell_glow.rs` (the spell glow), `ui/glyphs.rs` (free glyphs), `ui/motion.rs`
-(slides from `Outcome.events`, one per creature along all the steps it took that turn; camera
-easing; new input completes running motion), `ui/effects.rs` (particles, bursts, glow and haze,
+(slides from `Outcome.events`, one per creature along all the steps it took that turn; lunges;
+flinches, `ui/flinch.rs`; camera easing; new input completes running motion), `ui/effects.rs` (particles, bursts, glow and haze,
 fades), `ui/rain.rs` (rain), `ui/spells.rs` (spell effects), `ui/sounds.rs` (heard-sound markers), `ui/look.rs` (look mode), `ui/dev.rs` (dev overlays: reveal map, the one reader of
 ground truth, and light values).
 Animation curves live in `render/anim.rs` (water: `render/water.rs`, test-only mirrors of the
