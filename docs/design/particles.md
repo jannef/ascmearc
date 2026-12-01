@@ -558,11 +558,11 @@ custom = 256            # particles of the CPU path (§8)
 scale = 0.25
 chain_depth = 1         # the first follow-up only: a drop keeps its ring
 
-[limits.amount.normal]
+[limits.amount.medium]
 scale = 1.0
 chain_depth = 2
 
-[limits.amount.high]
+[limits.amount.max]
 scale = 4.0             # no `chain_depth`: the content's own, above
 ```
 
@@ -602,9 +602,9 @@ that way. A field that alone does not fit is not drawn, and the log says so once
 | | English | Finnish |
 |---|---|---|
 | the row | Particle amount | Hiukkasten määrä |
-| its choices | Low, Normal, High | Vähän, Normaali, Paljon |
+| its choices | Low, Medium, Max | Pieni, Keskitaso, Maksimi |
 
-It is `particle_amount = "normal"` in the settings file's `[effects]`. It does two things and
+It is `particle_amount` in the settings file's `[effects]`, `"low"`, `"medium"`, or `"max"`; the default is `"max"`. It does two things and
 nothing else: it multiplies the four frame budgets by its `scale`, and it cuts `then` chains
 at its `chain_depth`. The content's limits are not scaled, so the same content loads on every
 setting, and what thins first is the drop order above.
@@ -623,8 +623,10 @@ why:
 | Setting | Chain depth | Why |
 |---|---|---|
 | Low | 1 | the first follow-up is often what makes an effect read (a drip's ring); deeper levels are its trimmings |
-| Normal | 2 | every built-in kind's chain fits (the deepest, drips, is 1), so the game looks as made; a mod's third level, the widest and faintest (the counts multiply), is the first thing a cheaper frame gives up |
-| High | the content's (3 shipped) | nothing is cut | The `particles` switch and reduced effects still turn particles off whatever
+| Medium | 2 | every built-in kind's chain fits (the deepest, drips, is 1), so the game looks as made; a mod's third level, the widest and faintest (the counts multiply), is the first thing a cheaper frame gives up |
+| Max | the content's (3 shipped) | nothing is cut |
+
+The `particles` switch and reduced effects still turn particles off whatever
 the amount is. It is a fixed row of a menu, not a command: no `KeyCommand`, nothing
 rebindable. Its text is in `assets/lang/` in English and Finnish, in the PR that adds it.
 
@@ -1422,7 +1424,7 @@ whole seconds and a fraction, in the shader's parameters only.
 - **Edges**: the pass has four samples a pixel; a leaning or turned particle gets its edge
   pixels in part, as free glyphs do.
 - **`particles` off, or reduced effects**: the client sends an empty emitter list, once. The
-  engine has no setting. **The particle amount** (low, normal, high; §4.4) scales the
+  engine has no setting. **The particle amount** (low, medium, max; §4.4) scales the
   frame's budgets in the client and cuts `then` chains at its depth; reduced effects still turns particles off whatever it
   says. **`weather` off**: no weather placements. **`motion` off**: no
   trails, bursts at a fixed age, as today.
@@ -1448,7 +1450,7 @@ that names the mod's file (`ContentFiles::blame`), never a wrong picture or a cr
 - no value is ever clamped at draw time: one that would have to be is a load error;
 - the limits file itself (§4.4): every number present, positive, and under its ceiling,
   except an amount's `chain_depth`, which may be 0 or left out; the three amounts `low`,
-  `normal`, and `high` all present, each with a `scale`;
+  `medium`, and `max` all present, each with a `scale`;
 - the kind against the limits **as that file gives them**, never against numbers in the
   code: `rate × life.max` and `count` against `emitter`, a field kind against `field_slots`,
   the number of kinds against `kinds`; and at most 8 content masks (the mask texture's
@@ -1560,7 +1562,7 @@ texture read and one hash. For a view of 100 by 50 cells:
 | The hub: a dozen sconces, some braziers, 200 cells of dusty floor | about 500 | about 60 |
 | A fireball as it lands | about 400 more for a second | about 250 |
 | Heavy rain over the whole view (three fields, two slots a cell, the margin) | about 38 000 | about 700 |
-| The frame's budget (normal amount, provisional) | 2 000 000 | |
+| The frame's budget (medium amount, provisional) | 2 000 000 | |
 
 The pixels drawn are the same as today's. The vertex work in rain is new: about 230 000
 short runs a frame, which a GPU that draws the frame in 0.76 ms does not notice. If PR 6
@@ -1580,7 +1582,7 @@ is left. Taken from what this pipeline does:
   a hundred thousand particles at `scale = 0.25` cover what six thousand cell-sized ones do.
 - **A row** costs its bytes once: 80 for an emitter, 240 for a kind.
 
-What today's scenes use of the provisional budgets, at the normal amount:
+What today's scenes use of the provisional budgets, at the medium amount:
 
 | Scene | Instances, of 2 000 000 | Fill, of 4 view areas |
 |---|---|---|
@@ -1614,8 +1616,8 @@ The firework of §6 is 1 + 4 + 8 + 8 = 21 instances a shell, about 65 particles'
 shipped `chain_depth` of 3 and every count 4, a burst of one is 1 + 4 + 16 + 64 = 85
 instances, about 310 particles' work. The emitter limit counts the whole tree, so a deep,
 wide chain under a fast continuous root is refused at load, not thinned at draw. The
-player's particle amount cuts chains at its own depth (§4.4: 1 at Low, 2 at Normal, the
-content's at High), and the frame's budgets count only the levels drawn, so a lower setting
+player's particle amount cuts chains at its own depth (§4.4: 1 at Low, 2 at Medium, the
+content's at Max), and the frame's budgets count only the levels drawn, so a lower setting
 gives up the widest, faintest levels before the drop order has to leave out any emitter. For a view of 100 by 50 cells (6264 field cells with the margin):
 
 | | Instances at a count of 1 | At a count of 4 |
