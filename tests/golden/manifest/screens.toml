@@ -1,11 +1,15 @@
 # The UI console over the main menu and over a run. Every other screen is a text snapshot
 # (`crates/ascmearc/src/ui/screen_snapshots.rs`), not a golden.
 
-# The main menu (no run; the replay goes unused).
+# The main menu (no run; the replay goes unused). The bottom row, the legal notice with the
+# game's version, is masked: every release would change it (#2274), and the text snapshots check
+# its words (the `main-menu` case in `crates/ascmearc/src/ui/screen_snapshots.rs`, the version written
+# `[version]`).
 [[golden]]
 name = "main-menu"
 scenario = "showcase"
 screen = "main"
+mask = [[0, 504, 960, 36]]
 
 # The pause menu over a running game: guards against overlays being wiped (#56).
 [[golden]]

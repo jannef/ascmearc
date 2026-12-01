@@ -137,7 +137,14 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   defined twice (CI runs it).
 - **Golden screenshots**, `cargo xtask golden`: compare, authoritative on Linux only; `--local`
   captures to `target/xtask/golden/*.local.png`, no compare; `--update` rewrites references
-  (CLAUDE.md "Golden screenshots").
+  (CLAUDE.md "Golden screenshots"). An entry that passes with over half its pixel budget used is
+  listed as `DRIFT`, a warning (on CI, an annotation), not a failure; an entry's `mask` leaves
+  rectangles out of the compare (`docs/dev/golden.md`).
+- **Repository hygiene**, `cargo xtask hygiene` (`xtask/src/hygiene.rs`, #2274): fails on a
+  merge-conflict marker in a tracked text file (a line starting `<<<<<<<` or `>>>>>>>`, and the
+  `=======`/`|||||||` lines of a file that has one; a lone `=======` is a heading rule) and on a
+  tracked backup file (`*.orig`, `*.rej`, `*.bak`, `*~`, macOS `sed -i -e`'s `*.rs-e`). CI runs
+  it.
 - **Frame-time benchmark**, `cargo xtask bench-frames [WxH]`: release, offscreen; the hub, again
   with the Flicker switch off (`steady`), the vast level, and fifty glowing actors with the spell glow
   on and off (`glow`, `g-off`), `xtask/src/bench_glow.rs`; method and results in `docs/perf.md`.

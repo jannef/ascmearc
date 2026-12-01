@@ -29,6 +29,7 @@ Rust is pinned in `rust-toolchain.toml`; cargo is in `~/.cargo/bin` (in a fresh 
 | Release configuration | `cargo build -p ascmearc -p ascmearc-cli` (the plain build: the test world, the `showcase` feature, is opt-in) |
 | Regenerate the vast level | `cargo xtask gen-vast` (deterministic, never hand-edit; `--check` after touching `xtask/src/vast.rs`) |
 | Check the docs' code paths | `cargo xtask docs-check` |
+| No conflict markers or backup files | `cargo xtask hygiene` |
 | Check the language files | `cargo xtask lang` (`--stamp CODE` writes the `of` hashes; `--forms fi [WORD...]` prints Finnish forms for review, `--suggest fi <kotus.xml>` Kotus classes; `docs/dev/localization.md`) |
 | Third-party notices | `cargo xtask licenses`. **Run it after changing dependencies** |
 | Player wiki tables | `cargo xtask wiki`, `--build`, `--check-links` (`docs/dev/wiki.md`) |
@@ -128,9 +129,9 @@ after changing content.
 ## Verification
 
 A successful compile does not verify anything visual. Before opening a PR:
-1. `cargo fmt`, clippy with `-D warnings`, `cargo test --workspace`, and `cargo xtask
+1. `cargo fmt`, clippy with `-D warnings`, `cargo test --workspace`, `cargo xtask
    docs-check` (every code path named in CLAUDE.md, `spec/`, and `docs/dev/` exists: run it after
-   moving a file); `cargo xtask wiki --check-links` when `wiki/` or `xtask/src/wiki/` changed.
+   moving a file), and `cargo xtask hygiene` (no conflict markers or backup files committed); `cargo xtask wiki --check-links` when `wiki/` or `xtask/src/wiki/` changed.
 2. Simulation changes: add or update unit, property, or snapshot tests in `ascmearc-core` (its
    shared helpers, `crate::test_support`: the built-in content, `world`, `run`, the message readers)
    (`insta` snapshots live in `crates/ascmearc-core/src/snapshots/`, `src/dump/snapshots/`, `src/mapgen/snapshots/`, and
@@ -149,7 +150,7 @@ A successful compile does not verify anything visual. Before opening a PR:
 - One branch and PR per issue (or a tight group of related issues); reference issues with
   `Closes #N`. CI must be green before a squash merge into `main`.
 - CI runs on Linux only (`.github/workflows/ci.yml`): Linux (fmt, clippy, test, orphan
-  snapshots); Linux (gen-vast `--check`, docs-check, lang, wiki `--check-links`, smoke, golden); wasm32;
+  snapshots); Linux (gen-vast `--check`, docs-check, hygiene, lang, wiki `--check-links`, smoke, golden); wasm32;
   the release configuration; cargo-deny and the licences; the web build on pushes to `main`,
   then the web smoke test on it and on the engine's web host (non-blocking for now). macOS is not run in Actions: development happens on macOS, so run the full local check there
   before every PR (a PR built by a cloud agent, `ops/agents/`, runs it on Linux instead).

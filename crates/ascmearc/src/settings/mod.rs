@@ -17,7 +17,7 @@
 //! [effects]               # per-effect switches, all on by default
 //! glyph_animation = true  # wave, pulse, shimmer, cycle; heard sounds ripple in
 //! flicker = true          # light flicker: firelight varies in intensity and hue
-//! motion = true           # movement slides and camera easing
+//! motion = true           # movement slides, lunges, flinches, and camera easing
 //! glow = true             # bloom and glyph glow
 //! distortion = true       # heat haze; the depth blur of a tower window's view
 //! particles = true
@@ -141,7 +141,7 @@ pub struct EffectSwitches {
     pub glyph_animation: bool,
     /// Light flicker: per-source modulation of intensity and hue (light stability).
     pub flicker: bool,
-    /// Movement slides and camera easing.
+    /// Movement slides, lunges, a struck creature's flinch, and camera easing.
     pub motion: bool,
     /// Bloom and glyph glow.
     pub glow: bool,

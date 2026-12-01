@@ -26,6 +26,7 @@ mod abilities_screen;
 mod almanac;
 mod altar_halo;
 mod blood;
+mod blows;
 mod character_screen;
 mod characters_screen;
 mod chargen_screen;
@@ -43,6 +44,7 @@ pub(crate) mod encounter;
 mod equipment_screen;
 mod files_screen;
 mod flames;
+mod flinch;
 mod glow_fades;
 mod glyphs;
 pub(crate) mod graveyard_screen;
@@ -395,8 +397,10 @@ fn camera_origin(view: i32, level: i32, viewer: i32) -> i32 {
 /// is a danger, so it shows over what lies on it. A feature (an altar, a sconce, an open door)
 /// draws over the background of the ground it stands on (`PerceptionView::bg`). An air cell of a floor above the ground draws
 /// the ground below it instead ([`below_cell`], docs/dev/towers.md). Creatures are on the free-glyph
-/// layer: the grid keeps the terrain under them but not its glyph (`covered`); so do cells the
-/// line of fire is drawn over while aiming (`path`, its dots are free glyphs too), unless an
+/// layer: the grid keeps the terrain under them but not its glyph (`covered`); a cell a running
+/// slide starts from or passes through keeps an object or a trap lying there (#2277: a corpse
+/// does not blink out as a creature steps off it), only its bare terrain glyph gives way; so do
+/// cells the line of fire is drawn over while aiming (`path`, its dots are free glyphs too), unless an
 /// object or a trap lies there. What a missile still in flight lands as (`arriving`) is not drawn
 /// until it arrives. Only visible terrain without objects or traps animates. Visible cells keep
 /// their base colors (the shader lights them); remembered ones, objects and traps included, are
@@ -503,8 +507,11 @@ fn draw_map(
         }
     }
     for &p in covered {
-        let at = grid.to_console(p);
-        grid.console.clear_glyph(at.x, at.y);
+        let standing = view.actors().iter().any(|a| a.pos == p);
+        if standing || (view.objects(p).is_empty() && view.trap(p).is_none()) {
+            let at = grid.to_console(p);
+            grid.console.clear_glyph(at.x, at.y);
+        }
     }
     for &p in &key.path {
         if view.objects(p).is_empty() && view.trap(p).is_none() {
@@ -1688,6 +1695,18 @@ mod tests {
             assert_eq!(at(x).ch, stairs.glyph, "glyph at {x}");
             assert_eq!(at(x).fg, fg, "colour at {x}");
         }
+        // A slide from the pile's cell (or through it) leaves the pile drawn; where a creature
+        // stands, its glyph gives way.
+        let key = MapKey {
+            covered: vec![Pos::new(1, 1), Pos::new(2, 1), view.viewer()],
+            ..key
+        };
+        draw_map(&mut grid, &view, &anims, &key, true);
+        let at = |x: usize| grid.console.cells()[9 + x].unwrap();
+        assert_eq!((at(1).ch, at(1).fg), (stairs.glyph, dagger.fg));
+        assert_eq!(at(2).ch, ' ', "bare terrain gives way");
+        assert_eq!(at(3).ch, ' ', "the player stands there");
+
         // Look mode names the stairs and the pile.
         let text = look::describe(&view, Pos::new(1, 1), true);
         assert!(

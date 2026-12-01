@@ -131,6 +131,17 @@ The integrator decides a mixed PR by whether its code part can be wrong.
    dismisses one with a reason in a reply on the PR. A PR that needs review merges only after its
    `Review` comment and the fixes.
 
+## Merging (the integrator)
+
+Agents never merge; the integrator does, one PR at a time (`docs/dev/merging.md` "The
+integrator's merge"):
+
+1. `ops/agents/queue.sh` shows every open PR's state; a conflicting one goes to a quick agent.
+2. `ops/agents/merge-check.sh --merge PR` waits for CI, checks the squash (conflicts, file list,
+   scope, reverts, the `Review` comment, the mergeable state), and squash-merges only if every
+   check passes. On a failure it prints the reasons and merges nothing.
+3. After the merge, check `main`'s CI; a red `main` is fixed before anything else.
+
 ## Always
 
 - If a command or tool call is denied, or a host is unreachable, don't work around it; report it.
