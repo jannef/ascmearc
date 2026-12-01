@@ -45,7 +45,8 @@ departs from #2303's direction and from audio §15's sketch.
 | `[audio]` settings, `--no-audio` | none (audio PR 6a) |
 | the title | `ui/menu.rs::MainMenu` over an empty map; the painted scene is PR #2289, still open (not on `main`). Music needs "there is no run", not the painting |
 | the content walker | `content/walk.rs` takes `.toml` files only |
-| `assets/music/rheingold_vorspiel.abc` | being transcribed in parallel, with a provenance header (§3.3) |
+| the ABC parser, `crates/ascmearc-score` | M1, in flight as #2314: what it decided where this document was silent or differed is folded in (§3.1, §4.2, §4.5, §5.1, §15.2, §16) |
+| `assets/music/rheingold_vorspiel.abc` | transcribed in full, in flight as #2311: 136 bars in **37 voices**, one a printed part, at sounding pitch, proofread by four readers. It holds only what affects the performance (§3.4) |
 
 ## Contents
 
@@ -136,7 +137,8 @@ in a capture, in a replay, and in `cargo dev-cli`, nothing changes.
 | 18 | The web plays the same cursor and player in the effects' **`AudioWorklet`** (audio §6.6): one wasm module of the mixer, the synth, and the cursor; the timed score built in the worker and posted to the worklet as bytes, and the stream commands sent the same way, so that they keep the desktop's order (§11.4) | the page's thread is the game's thread there. No shared memory, so it runs on GitHub Pages |
 | 19 | The device is opened at **whatever rate the system gives**, from 8 000 to 768 000 Hz (every rate hardware offers), and everything is timed for it. No rate is asked for, and nothing is filtered or interpolated to another rate. Where a piece's voices times the rate pass a budget in data (above 192 kHz, for our pieces), the piece is made at the rate divided by a whole number and each frame is written that many times. A device or a rate that changes while a piece plays resumes it at the same beat (§11.5, §11.6) | the owner: "just make it work with any rate OS requests, and make it work if somebody changes it mid-flight" |
 | 20 | Export is a MIDI 2.0 Clip File writer and a `.mid` writer, pure functions to bytes; the `.mid` is what an independent reader checks today (§13) | #2303; no maintained tool that reads Clip Files could be confirmed |
-| 21 | Each pipeline PR has two independent reviewers, one on a different model (§16) | the owner's bar |
+| 21 | Each pipeline PR has two independent reviewers, by default both on Opus (§16) | the owner's bar, and the owner's "be considerate of fable usage" (#2316) |
+| 22 | **A score holds only what affects the performance**: no stage directions, no player counts, no free text. An expressive word ABC has no decoration for is an entry of the performance file, which says what it does (§3.4, §6.1) | the owner, on the transcription (#2311): the score exists to be played by our synthesiser |
 
 ## 3. Crates and files
 
@@ -146,8 +148,10 @@ in a capture, in a replay, and in `cargo dev-cli`, nothing changes.
 crates/ascmearc-score   NEW. Plain Rust below core, as ascmearc-lang and ascmearc-synth are. No
                         dependency (`serde` behind a feature, for the performance file's types).
                         No I/O, no clock, no threads, no floats (§14), `#![forbid(unsafe_code)]`.
-    abc/        the lexer and the parser: ABC 2.1 text → an AST, every node with its span
-    expand/     AST → Timeline: macros, keys, accidentals, lengths, ties, tuplets, repeats, parts,
+    abc/        the lexer and the parser: ABC 2.1 text → an AST, every node with its span.
+                Macros are expanded and `U:` letters resolved here: the parser must know them to
+                tell a note from a decoration (M1, #2314)
+    expand/     AST → Timeline: keys, accidentals, lengths, ties, tuplets, repeats, parts,
                 voices, overlays
     perform/    the performance file's types, its validation against the Timeline, and its
                 application: Timeline → Score
@@ -215,6 +219,7 @@ Music adds exports to it and no second module.
 
 ```
 assets/music/
+  README.md                the sourcing rule and each piece's provenance, for people (#2311)
   README.toml              this document's tables of the performance file, as the sounds' README
   limits.toml              what a piece may ask for (§9.4)
   defaults.toml            the performance every piece starts from: dynamics, gates, ornaments (§6.2)
@@ -232,8 +237,10 @@ assets/data/sounds/mix.toml     gains a `[music]` table (§10.5, §11.3)
   in that folder the walker takes `.abc` beside `.toml` (`content/walk.rs` takes only `.toml`
   today: M4a changes it, for that folder alone). A mod replaces a file whole, as everywhere
   (`docs/dev/mods.md`).
-- The loader pairs the files by stem. A `.toml` with no `.abc` (or the reverse) fails the
-  load, naming the one that is alone. A piece's id is its stem.
+- The loader pairs the files by stem, the four named above (`README.toml`, `limits.toml`,
+  `defaults.toml`, `cues.toml`) apart. A `.toml` with no `.abc` (or the reverse) fails the
+  load, naming the one that is alone. A piece's id is its stem. `README.md` is not content:
+  the walker takes `.abc` and `.toml` only.
 
 ### 3.3 Provenance is checked
 
@@ -245,11 +252,49 @@ built-in piece that lacks one:
 | `C:` | the composer, and the year of death |
 | `S:` | the edition transcribed from: publisher, year, plate or IMSLP number |
 | `Z:` | that we transcribed it, when, and the licence of the transcription (the repository's) |
-| `N:` | anything a reader needs: what was reduced, which staves were merged |
 
 The check also refuses an `S:` year later than 1928. It cannot prove nobody pasted a
 converted MIDI file; it makes the claim explicit, in the file, next to the notes, where a
 reviewer reads it. The transcription PR (§16, M4b) states it too.
+
+These three are the only text fields a built-in score carries beyond what plays (§3.4): the
+sourcing rule (#2303) asks for them, and the parser ignores them. The scan's full reference,
+the readings still open, and the transcriber's notes are `%` comments, which ABC drops before
+anything reads the music, and `assets/music/README.md`. (The transcription in #2311 has its
+source in a comment and `C:` without the year; M4b writes `S:` and `Z:` from it, adds the
+year, 1883, and the `%%propagate-accidentals` line §4.3 asks of a built-in piece.)
+
+### 3.4 A score holds only what affects the performance
+
+The owner's rule, given on the transcription (#2311): the score exists to be played by our
+synthesiser, so it holds what changes the performance, in notation the player reads, and
+nothing else. **No stage directions, no player counts, no free text.** The *Vorspiel* follows
+it: its stage directions (bars 1, 126, 131), the second basses' tuning note, and "12
+Violoncelle." and the like are not transcribed; the printed words that do change the
+performance became notation ("immer p" is `!p!` on its note) or need nothing ("1. allein."
+names a part that is already its own voice).
+
+| In a built-in score | |
+|---|---|
+| **Allowed** | everything that is **played** (§4.2); the fields the standard requires (`X:`, `T:`, `K:`) and the meter and lengths (`M:`, `L:`); the provenance fields (§3.3); a voice's id and its `name=`; the text label of a `Q:` (the edition's tempo word); `%` comments, which are not the score |
+| **Refused** by `cargo xtask music --check` | annotations (`"^…"` and the other placements); chord symbols; lyrics (`w:`, `W:`); free text and typeset text (§2.2.3 of the standard, `%%text`, `%%begintext`); the formatting
+and application directives (§11.4 and §11.5 of the standard, `%%score`, `%%staves`); the other information fields (`A:` `B:` `D:` `F:` `G:` `H:` `N:` `O:` `R:` `W:`); the decorations only for the hand (fingering, bowing, `!open!`, `!thumb!`, `!snap!`, `!+!`) and unknown ones. Each refusal names the line and says where its content belongs |
+
+A **mod's** score is read as the standard says: those constructs are ignored, as §4.2 answers
+them. The rule is about our files, as the warnings' rule is (§4.1).
+
+**An expressive word ABC has no decoration for** goes to the performance layer. The
+transcriber lists each in the score's header comment, as **performance notes** (bar, voices,
+the printed word), and the performance file maps each to what our synth does with it: an
+`[[expression]]` entry (§6.1). The *Vorspiel* has one:
+
+| Bar | Voices | Printed | In the performance file |
+|---|---|---|---|
+| 113 | `Tr1`, `Tr2`, `Tr3`, `BTr` | "sehr zart" (very tender) | an `[[expression]]` at `"113"` for those four voices: softer and fully joined; its numbers are M4b's, by ear |
+
+The two lists are read against each other by M4b's reviewers, and `--dump` prints each
+expression with its word, bar, and voices, so the reading takes a minute. The header's list
+is a comment: no code reads it.
 
 ## 4. The score: ABC 2.1, whole and strict
 
@@ -318,7 +363,7 @@ is a syntax error.
 | 3.1.8 | `Q:` tempo, every 2.1 form; a text-only `Q:"Andante"` | played; text-only is ignored | the performance may override (§6.3). `Q:120` and `Q:C=120` are deprecated: played, with a warning (§4.1) |
 | 3.1.9 | `P:` parts: the order in the header (`A3`, `(AB)2`, dots), the marks in the body | played | bounded expansion (§5.4) |
 | 3.1.14 | `K:` key: tonic, mode (three letters, any case), modifying accidentals, `exp`, `none`, `HP`, `Hp`; clef on the same line | played | |
-| 3.1.x | `B: C: D: F: G: H: N: O: R: S: T: W: Z:` | ignored | `C: S: Z: N:` are read by the provenance check. `A:`, `E:`, and a many-line `H:` are deprecated: ignored, with a warning (§4.1) |
+| 3.1.x | `B: C: D: F: G: H: N: O: R: S: T: W: Z:` | ignored | `C: S: Z:` are read by the provenance check; in a built-in score the others but `T:` are refused (§3.4). `A:`, `E:`, and a many-line `H:` are deprecated: ignored, with a warning (§4.1). A field letter the standard does not define is ignored with a warning, as its §3 asks ("should give a non-fatal error message") |
 | 3.1.17 | `I:abc-charset` | played (as syntax) | `utf-8` and `us-ascii` are read, as the standard requires of every reader; a file that says `us-ascii` and holds a byte above 127 is an error. The `iso-8859` sets are optional in the standard and are **refused** by name |
 | 3.1.17 | `I:abc-version`, `I:abc-creator` | played (as syntax); ignored | a version under 2.1 refuses the file or the tune (§4.1) |
 | 3.1.17 | `I:linebreak` (`$`, `!`, `<EOL>`, `<none>`), `I:decoration` (`!`, `+`) | played (as syntax) | they change how the text is read, and it is read so. `I:linebreak !` and `I:decoration +` are deprecated: read, with a warning (§4.1) |
@@ -335,14 +380,14 @@ is a syntax error.
 | 4.13 | tuplets `(p:q:r`, every default | played | compound time is the standard's list (6/8, 9/8, 12/8): §4.3 |
 | 4.14 | decorations on notes, chords, notes inside chords, rests, and bar lines: see §4.4 | by kind | |
 | 4.15 | symbol lines `s:` | played | its decorations land on its notes |
-| 4.16 | redefinable symbols `U:` | played | |
+| 4.16 | redefinable symbols `U:` | played | resolved in the parser, which must know them to tell an assigned `J` from a note or a `T` (M1) |
 | 4.17 | chords `[CEG]`, unisons, lengths inside and outside, notes of different lengths in one chord | played | each note sounds its own length; the chord advances by its first note's, as the standard says (§5.2) |
 | 4.18 | chord symbols `"Am7"` | ignored | the standard defines no playback for them; a made-up accompaniment is not in any old score |
 | 4.19 | annotations `"^text"` | ignored | |
 | 5 | lyrics `w:` `W:` | ignored | aligned and checked, not sung |
 | 6.1 | typesetting: line breaks, `y` spacing | ignored | |
 | 7 | voices `V:`, their properties, inline `[V:…]`, voice overlay `&` (and `&&`) | played | a voice with no `[[voice]]` in the performance fails the load (§6.1) |
-| 9 | macros `m:`, static and transposing | played | expanded before parsing; a span inside an expansion points at the use and names the macro |
+| 9 | macros `m:`, static and transposing | played | expanded in the parser, as the standard's "search and replace": a quoted string, a decoration, and an inline field are not searched, a target matches whole tokens, and a replacement is not searched again (M1). A span inside an expansion points at the use and names the macro |
 | 11.1 | `%%score`, `%%staves` | ignored | parsed; a voice it names must exist |
 | 11.2 | `%%MIDI voice … instrument= bank=`, `%%MIDI chordprog` | ignored | the performance file is the one home of who plays what, and a program number is a name for a timbre, not a note |
 | 11.2 | `%%MIDI voice … mute` | **refused** | it silences a voice, so it changes what sounds: by the three answers it cannot be ignored. A voice is left out by leaving it out of the score. Any other `%%MIDI` line is refused too: the standard defines none, and it could only mean "sound different" |
@@ -392,7 +437,8 @@ one answer. Columns count characters, not bytes. An error inside a macro's expan
 repeat's second pass, or a part's third playing points at the **written** place and says
 which pass. The parser recovers at the next bar line and reports up to 20 errors at once, so
 a transcriber fixes a page at a time; the compiler stops at its first. **Warnings** (§4.1's
-deprecated forms, and nothing else) have the same shape and never stop anything.
+deprecated forms, and a field letter the standard does not define, §4.2; nothing else) have
+the same shape and never stop anything. The parser gives at most 20 of each.
 
 ## 5. From text to a timeline
 
@@ -400,8 +446,8 @@ deprecated forms, and nothing else) have the same shape and never stop anything.
 
 | Stage | In → out | What it settles |
 |---|---|---|
-| `abc::parse` | text → AST | syntax. Every node has a span. Nothing is interpreted: a note is a letter, marks, and a length as written |
-| `expand` | AST → **Timeline** | meaning that is local to ABC, **in this order**: (1) macros and `U:`; (2) for each voice, the written music: unit lengths, broken rhythm, tuplets, chords, bar rests, overlays into layers; (3) repeats, endings, and parts **unrolled** into the played order (§5.5); (4) on the played order: key and accidentals, transposition, and then **ties joined** (§5.6). A tie before `:\|` has a different partner on each pass, so ties can only be joined after the unrolling |
+| `abc::parse` | text → AST | syntax, with macros expanded and `U:` letters resolved. Every node has a span. Nothing else is interpreted: a note is a letter, marks, and a length as written |
+| `expand` | AST → **Timeline** | meaning that is local to ABC, **in this order**: (1) for each voice, the written music: unit lengths, broken rhythm, tuplets, chords, bar rests, overlays into layers; (2) repeats, endings, and parts **unrolled** into the played order (§5.5); (3) on the played order: key and accidentals, transposition, and then **ties joined** (§5.6). A tie before `:\|` has a different partner on each pass, so ties can only be joined after the unrolling. (Macros and `U:` letters are already the parser's: §4.2) |
 | `perform` | Timeline + performance → **Score** | meaning that is ours: channels and patches, dynamics to gain, marks to gates, ornaments to notes, graces, fermatas, lanes, tempo, the loop |
 
 ### 5.2 The Timeline
@@ -523,7 +569,7 @@ bpm = 52                 # the tempo the ramp ends on, and holds after
 step = "1/8"             # must divide the ramp's span
 
 [[voice]]                # one for each V: of the score, by its id
-id = "Cb"
+id = "CB1"
 patch = "contrabass"     # a sound id of assets/data/sounds/
 pan = -0.2               # −1 left to 1 right
 gain = -3.0              # dB
@@ -531,18 +577,25 @@ voices = 2               # the most of its notes sounding at once, tails include
 gm = 44                  # General MIDI program, for the export only (§13)
 
 [[voice]]
-id = "Hn1"
+id = "Hr1"
 patch = "horn"
 pan = 0.15
 gate = 1.0               # this voice's default gate, over [gate].default
 
 [[lane]]                 # automation, keyed by bar and beat
-voices = ["Hn1", "Hn2", "Vn1"]     # or "all"
+voices = ["Hr1", "Hr2", "Vl1"]     # or "all"
 param = "gain"
 points = [
   { at = "125", value = 0.0 },     # dB, on top of everything else
   { at = "134", value = -60.0 },
 ]
+
+[[expression]]           # a printed word ABC has no decoration for (§3.4)
+word = "sehr zart"       # as printed: for the reader and the dump; never shown to the player
+at = "113"
+voices = ["Tr1", "Tr2", "Tr3", "BTr"]
+gain = -4.0              # dB on these voices' notes from `at`, until each voice's next dynamic
+gate = 1.0               # optional: their gate over the same notes
 
 [loop]
 from = "1"
@@ -558,7 +611,15 @@ rest = 4                 # seconds of silence before the turn: an integer or a f
   line: every `[[voice]]` id is a voice of the score and every voice of the score has one;
   every position's bar exists and its beat is inside that bar's meter; a lane's points rise
   in time; a ramp's `from` is before its `to`, its `step` divides its span, and no two ramps
-  overlap; the loop's `from` is a bar line.
+  overlap; the loop's `from` is a bar line; an expression's voices exist and it names a
+  `gain`, a `gate`, or both.
+- **An expression** is how a word becomes sound, in the terms the performance already has:
+  its `gain` is added to the voice's dynamic (§6.2) for the notes that start from `at` until
+  that voice's next dynamic mark, as "sempre p" or "sehr zart" lasts until the print says
+  otherwise; its `gate` replaces the voice's gate over the same notes. It adds no mechanism:
+  it is a dynamic and a gate with a word beside it, kept so that the word and what it was
+  turned into are read together. A word that needs something else (a tempo word, "rit.") is
+  the `[tempo]` tables' already.
 - **Numbers that reach time are exact**: `bpm`, `rest`, and `[time].fermata` are integers or
   fraction strings (`"7/2"`), and a decimal there is an error ("write 121/2, not 60.5").
   Every other number (a gain, a pan) is a toml number turned into fixed point by the one
@@ -586,7 +647,7 @@ numbers, tuned by ear in M4b.
 | | `accent` | +3 dB on its note | |
 | | `hairpin` | 6 dB | a hairpin with no mark at its far end moves this far. One between two marks joins them |
 | `[gate]` | `default` | 0.92 | the share of a note's written length that sounds |
-| | `slur` | 1.0 | inside a slur, all but the last note |
+| | `slur` | 1.0 | a note that a slur goes on past. Slurs nest (the standard's §4.11; the *Vorspiel*'s strings have bow slurs under phrase slurs): a note takes `slur` when **any** slur that holds it goes on past it, so a bow slur's last note under a phrase slur is joined to the next, and a note that ends one slur and begins the next (`(x)`) is joined too. Only the last note under every slur that holds it takes its own gate |
 | | `tenuto` | 1.0 | |
 | | `staccato` | 0.5 | |
 | | `wedge` | 0.25 | |
@@ -658,7 +719,9 @@ at one moment, and a conductor would have to choose.
 effects (chip arpeggios, duty changes) are lanes on patch parameters, refused until the
 player plays them; drums are either ABC's `clef=perc` with a map in the performance or rows
 in the performance file, compiled to the same list, decided with the first piece that has
-drums (our own power metal); echo is audio §14's.
+drums (our own power metal); a room for the music (an echo, a reverb) is a later design: audio's
+echo and reverb (audio §4.9) are a sound's, rendered into a buffer whole, and a patch may not
+have them (§9.1).
 
 ## 7. The event list
 
@@ -901,12 +964,13 @@ a performance changes.
 score rheingold_vorspiel  tune 1  136 bars  length 102  loop from 0 rest 4 s  pass 10837/39 s
 tempo   0        3/8 = 60        period 8/3
 tempo   93       ramp 72 × 1/8   period 8/3 → 40/13
-channel 0 Cb     contrabass  pan -0.20  gain -3.00  voices 2  peak 1
+channel 0 CB1    contrabass  pan -0.20  gain -3.00  voices 2  peak 1
 note    #0       0        +102     ch0  Eb1   27.0000  -21.00 dB   bar 1:1    @14:3
 note    #1       3        +99      ch1  Bb1   34.0000  -18.00 dB   bar 5:1    @21:3
 ramp    ch4 gain 93       ..99     0.00 → -60.00                   bar 125:1
+expr    "sehr zart"  bar 113  Tr1 Tr2 Tr3 BTr  gain -4.00  gate 1.00
 voices  peak 27 at bar 97:4 (limit 52)
-ignored 3× chord symbol, 12× fingering
+ignored none
 warning none
 ```
 
@@ -959,6 +1023,11 @@ The sound vocabulary (audio §3.1) gains one optional field and one category:
 
 A patch must have every pitched layer's `freq` written for its `root`, `variations = 1`, and
 no `jitter`. A sound without `root` named as a patch fails the load.
+
+**A patch is mono and dry**: no layer `pan`, no `echo`, no `reverb`, and no `lfe` (audio
+§4.9). A channel places it in the two ears (§9.3); an echo or a room would be delay lines of
+a size set by the sound, which a pool of voices of one fixed size cannot hold; and a feed for
+the subwoofer is a mixer's matter for music, not yet asked for. A patch may name a `seed`.
 
 ### 9.2 A note
 
@@ -1057,7 +1126,13 @@ notes that begin in a block, then `render` for that block.
 - **Voices are summed in the order they started**, which is the score's order. The sum of
   floats depends on its order, and the order must not depend on which pool slot happened to
   be free.
-- **Pan** is constant-power (audio §6.2); a patch is mono, a channel places it.
+- **Pan** is constant-power (audio §6.2), and at pan 0 the two gains are one number (`√½`), so
+  a centred channel is the same in both ears to the bit. A patch is mono (§9.1); a channel
+  places it. The player's output, and so a stream's, is **two channels and no feed**: the
+  mixer adds it to its bus's left and right (audio §6.2), and the device's layout does the
+  rest (audio §6.7: a mono device hears the mean, a 2.1 system's subwoofer is silent for the
+  music). The `width` of a play is the effects' and is not applied to a stream; the stream's
+  own `Set { mono }` reads every pan as 0.
 - **A patch's level** is a number the player is **given** in `Setup`, not one it measures.
   It is measured once when the piece is built (§10.1), on the set-up thread: the patch's
   root note, one second long, rendered **at 48 000 Hz whatever the device's rate**, measured
@@ -1092,7 +1167,7 @@ notes that begin in a block, then `render` for that block.
 # assets/music/limits.toml: each number required, each under a ceiling in the code
 [limits]
 voices = 52         # note voices sounding at once (128). Provisional: see below
-channels = 32       # voices of one score (64)
+channels = 48       # voices of one score (64). The *Vorspiel* has 37
 patch_layers = 2    # layers of a sound used as a patch (4)
 notes = 200000      # notes of one unrolled piece (1000000)
 bars = 4000         # bars of one unrolled piece (20000)
@@ -1105,7 +1180,7 @@ a4 = 440.0          # Hz
 **The loader counts the voices.** For each piece, core computes the most notes that ever
 sound at once, in all and for each channel, and a piece that passes `voices`, or a channel
 that passes its own, **fails the load**: "bar 97, beat 4: 55 notes sound, the limit is 52
-(Vn1 holds 6)". So a piece that loads never steals, on any machine, and thinning the canon
+(Vl1 holds 6)". So a piece that loads never steals, on any machine, and thinning the canon
 to fit is a transcriber's choice made in the score, not an accident of the mixer.
 
 The count is exact about seconds and deliberately generous by a few samples, so that it holds
@@ -1194,14 +1269,16 @@ mods, not for stealing, which does not exist. The check fails when a built-in pi
 leaves less than that headroom, so the number follows the music.
 
 **52 is a provisional starting value** until M4b compiles the whole *Vorspiel* and the rule
-gives the real one. Two estimates of the prelude's peak exist. This document's is about
-thirty: eight horns, the low drone and its fifth, and wave figures in the strings and the
-woodwind reduced to one line an instrument group, counted with tails. #2307's is about forty:
-a pedal of two or three voices, eight horns in canon (sixteen with their overlaps), and eight
-to twenty for the figures. The rule applied to the larger gives 52, and the first draft's 32
-would likely have refused the piece. If the measured cost of the rule's number at 48 kHz is
-more than a quarter of a block on the slowest machine measured, the reduction thins. That is
-the only way the number goes down.
+gives the real one. The estimates made before the transcription (about thirty for a
+reduction, about forty by #2307) are overtaken by it: #2311 is the **full score**, 37 voices
+of one line each, and in the last eight bars every one of them plays. So the peak is at least
+37, and more by the release tails that ring under the next note of their own voice: the
+patches' `decay` against the semiquavers from bar 81 decides how many. 52 holds the 37 and
+fifteen tails; the rule may give more, up to the code's ceiling, and the budget below holds
+the cost at any rate. If the measured cost of the rule's number at 48 kHz is more than a
+quarter of a block on the slowest machine measured, the patches' decays are shortened, or a
+reduced score is transcribed beside the full one (a different arrangement is a different
+`.abc`, §6.3). That is the only way the number goes down.
 
 **The budget: voices times the rate.** A voice's work is by the sample, so what a piece costs
 on a device is its peak times the device's rate, and at 768 kHz that is sixteen times what
@@ -1473,7 +1550,8 @@ pub struct Mark(pub [u64; 2]);
 pub trait StreamMaker: Send {
     /// Keeps a piece's bytes. Builds nothing yet.
     fn load(&mut self, piece: u32, bytes: &[u8]) -> Result<(), String>;
-    /// The device's rate from now on. What was built for another rate is dropped.
+    /// The device's rate from now on. What was built for another rate is dropped; what was
+    /// built for this one is kept (a reopening for a new layout times nothing again).
     fn open(&mut self, rate: u32);
     /// One bounded step of building `piece` for the open rate. The set-up thread takes what
     /// is waiting for it between two steps.
@@ -1797,12 +1875,21 @@ if somebody changes it mid-flight".)
   time on the set-up thread and memory (audio §6.5).
 - M3a measures the full pool at 48, 192, 384, and 768 kHz, and sets `budget` from it.
 
-### 11.6 A device or a rate that changes while a piece plays
+### 11.6 A device, a rate, or a layout that changes while a piece plays
 
 Headphones go in, the default output changes, someone changes the rate in the system's
-settings, a Bluetooth headset switches profile. Audio §6.5 has the steps for the device and
-for the effects (their buffers are rendered again; a one-shot that was sounding is lost).
-A piece is long, so it carries on **at the same beat**.
+settings, a Bluetooth headset switches profile, a 2.1 system is plugged in. Audio §6.5 has
+the steps for the device and for the effects (their buffers are rendered again; a one-shot
+that was sounding is lost), and audio §6.7 the layouts. A piece is long, so it carries on
+**at the same beat**.
+
+- **Only the channels changed, at the same rate** (the owner: "make it work even if it
+  changes mid game"): the same steps below, and the same resume from the marks, but step 4
+  times nothing: `StreamMaker::open` with the rate it already has keeps every timed score it
+  built, so the music is back after the reopening alone. The stream is two channels whatever
+  the layout (§9.3), so nothing of it depends on what changed.
+- **Only the Speakers setting changed**, on the same device: no reopening at all. The mixer
+  changes its layout between two blocks (audio §6.7) and the stream never knows.
 
 **How a change is noticed.** Two ways, both ending as a message or a check on the set-up
 thread (audio §6.5):
@@ -2069,7 +2156,7 @@ here only on top of something that was shown right another way.
 | Mixer | limiter and gain properties (§15.4) | no sample passes the ceiling; a quiet signal passes unchanged; a fade is the ramp asked for | |
 | End to end | golden hashes of the *Vorspiel*, the stream's and the mixer's, on macOS, Linux, and in the browser's worklet (§15.6) | the whole chain is one function with one answer on every platform | that the answer is beautiful |
 | The transcription | bars that add up (§5.3), the voice check (§9.4), the `.mid` beside the old score, the owner's and the integrator's ears on the WAV | the notes are Wagner's | |
-| Everything | two independent reviewers, one on another model (§16) | what a test's author did not think to test | |
+| Everything | two independent reviewers (§16) | what a test's author did not think to test | |
 
 Not in this table, because it is our code reading our code: the Clip File's read-back
 (§13.2). It is a regression test and is called one.
@@ -2082,7 +2169,9 @@ Not in this table, because it is our code reading our code: the Clip File's read
   by its section (`4.13-tuplet-defaults.abc`, `4.10-variant-ending-list.abc`), holding the
   standard's own example where it gives one and a minimal one of ours where it does not,
   with the sentence it tests in a comment. The standard's four sample tunes (§13 of it) are
-  added whole if their terms allow, which M1 checks and records. Among them, by name,
+  **not** in the corpus whole: the standard's page states no licence for them (M1 checked),
+  and Canzonetta's `%%MIDI program` lines would be refused whole (§4.2). The cases quote the
+  lines that carry a rule instead. Among them, by name,
   because a review found them missing: `4.8-repeat-no-start.abc`, `4.8-repeat-three-times.abc`
   (`|::` … `::|`), `4.11-tie-*.abc` for each row of §5.6, `4.13-tuplet-n-3-8.abc` and
   `-6-4.abc`, `4.17-chord-unequal.abc`, `4.17-chord-tie-one.abc` (`[C-E]` against `[CE]-`),
@@ -2090,12 +2179,17 @@ Not in this table, because it is our code reading our code: the Clip File's read
 - `deprecated/`: one file for each deprecated form of §4.1's table, with the notes it must
   give **and** the warning it must give (text, line, column).
 - `refused/`: one file for each "refused" row of §4.2 and §4.4 and each obsolete or
-  disallowed form of §4.1, with the error it must give (text, line, column).
+  disallowed form of §4.1, with the error it must give (text, line, column). M1 has those the
+  text alone shows; **those that need the notes are M2a's**: broken rhythm between unequal
+  notes, nested and overlapping repeats, an ending no pass reaches, and a fermata on a bar
+  line, with the `4.11-tie-*` cases, which are about the played order (§5.6).
 - `ours/`: the pieces we ship, and regressions.
 
-Each case has an **expectation written by hand** beside it (`.expect`: for each voice, the
-onsets, lengths, and pitches as fractions and note names). The Rust tests compare our
-Timeline with it. This runs in CI: it is plain files.
+Each case has an **expectation written by hand** beside it: from M1 the tree it parses to
+(`.ast`, in a notation that is deliberately not ABC), its warnings (`.warn`), or its errors
+(`.err`); from M2a its notes (`.expect`: for each voice, the onsets, lengths, and pitches as
+fractions and note names). The Rust tests compare our tree and our Timeline with them. This
+runs in CI: it is plain files.
 
 **abcjs, differentially.** `tools/abc-oracle/` holds a Node script with abcjs pinned to an
 exact version in its lockfile (MIT, a dev tool, never shipped). For each corpus file it asks
@@ -2187,6 +2281,7 @@ not as bits: the limiter delays by `lookahead`, and a sum into an empty bus turn
 | **Patch levels do not depend on the rate** | the level given for each patch is the same number whatever rate the piece is built for | §9.3 |
 | **The game's thread is not needed** | a harness with the real set-up thread, rings, and mixer, and a fake device pulling blocks: a piece is started, then the thread that sends frames is **blocked for ten seconds**. The output over those seconds equals **the mixed reference**, bit for bit, from the block in which the `Start` was taken (the fake device pulls no block until it is in the ring, so the block is known). Then a `Stop` is sent **while the set-up thread is in the middle of rendering a ten-second buffer**: the fade begins within one step of that rendering and one block | the owner's rule, as a test; a command waits for a step, not for a unit |
 | **A device change resumes at the same beat** | the same harness: mid-piece (in the lead, in a held note, in a ramp, in the rest, in the third pass, and one sample before the turn) the fake device is closed and one of **another rate** opened (48 000 → 44 100, 44 100 → 96 000, 48 000 → 8 000, 96 000 → 384 000, 384 000 → 768 000, 768 000 → 48 000). The new stream's first note onset falls on the sample `O_k + at` gives at the new rate, counted from the resumed part's start, which is `samples(frames / old rate)` in; a stream resumed in a later pass does not play the lead; the held note is sounding, at its true age, within 0.5 dB of the uninterrupted rendering once `resume_fade` has passed; the output rises over `resume_fade` with no step larger than the ramp allows. A slot that was stopping, and one whose stream had ended, stay silent. The music's first sample comes **before** the sound set's first buffer is rendered | §11.6 |
+| **A layout change resumes too** | the same harness at one rate: the fake device reopened mid-piece between each pair of 1, 2, 3, and 6 channels, both ways (audio §8.3). The piece resumes at the same beat as above, **with no build**: the maker's `build` is not called and the timed score is the same bytes; the stream's two channels reach the layout's slots as audio §6.7 says, a feed slot silent for the music and every other slot exact zeros. A Speakers change on the same device: no reopening, and the stream's samples go on unbroken | §11.6; the owner's "make it work even if it changes mid game" |
 | **A change is noticed** | the fake device reports an error; and, separately, the fake system's default device changes with no error at all: each is acted on, the second within one wake | §11.6's two ways |
 | **…with no allocation, and by the garbage ring** | the same test under `assert_no_alloc` on the fake audio thread through the close, the reopening, and the resume; every old stream box is taken **from the garbage ring** by the set-up thread, with its slot, its serial, and how it left (counted); a `Start` the audio thread never took is dropped on the set-up thread with its ring; and the old timed score's bytes are freed there and nowhere else (a drop probe records the thread) | the audio thread never frees a score, a device change included |
 | **The mixer** | properties over generated input with a stream in it: no output sample passes the limiter's ceiling; a sum under the ceiling comes out bit for bit, delayed; a stream's fade is the ramp asked for, sample by sample; a replaced stream's box comes back through the garbage ring; a third stream for a slot waits in the ring and the oldest is gone within `steal_fade`; a stream that ends leaves its slot; `let_go` hands back everything held and the mixer then holds nothing; commands keep their order (a `Stop` sent after a `Play` never acts before it, with the piece built before the `Play`, during it, and after it) | §11.2, §11.3; audio §2.6, §6.4 |
@@ -2315,12 +2410,13 @@ document wins.
 | 6 | **The feature.** `audio` is plain Rust with no platform in it | **kept so**, and named as one of two: `audio` (the mixer and its parts; `libm` only) and `audio-device` (the set-up thread, the rings, `cpal`, `rtrb`: PR 5's). `crates/ascmearc-worklet` depends on the engine with `audio` alone: cpal's wasm backend would bring wasm-bindgen's imports into a module that may import only its memory | audio §2.1, §6.6 |
 | 7 | **The guard.** Its pan takes `cos` and `sin` from `libm` | kept, and held: the source-reading test of §14 covers `src/audio/`, with that list | §14 |
 | 8 | **Its "§6.7 As built" in `docs/design/audio.md`** (41 lines) | not added: a design file is not where built code is described. What it says that is still true after 1 to 7 is in `docs/dev/client.md`, which #2307 already writes; its two mix numbers (`smooth`, and which buses a duck spares) are in audio §3.5 now | audio §3.5 |
+| 9 | **Mono buffers and a stereo sum.** A buffer is samples; a play has a pan | **stereo**, as audio's amendment for it says: the seam's planar `Buffer` of one or two channels and a feed, `Play::width`, `AudioParams::speakers`; three channels inside (left, right, the feed); a stereo buffer placed by the 2×2 matrix; the device's channels written by its layout with exact zeros; the limiter on the layout's channels by one gain | audio §2.4, §6.2, §6.4, §6.7 |
 | | **Kept as built**: `BUSES = 7` and the bus numbers; `ramp.rs` (straight per-sample ramps); the limiter and its properties; ducking; the pool and `decide`; the no-allocation test (its script loses the streaming voices and gains M3c's streams); the mutation checks; and the note that its hashes are equal natively and as wasm32 under Node, which is the first evidence for audio §6.6's "sample for sample" | | |
 
 | PR | What | Needs | How it is verified |
 |---|---|---|---|
-| **M1** | **The ABC parser.** `crates/ascmearc-score` with `abc/`: lexer, parser, AST with spans, every construct of the standard, the deprecated forms read with their warnings and the obsolete ones refused (§4.1), errors and warnings with line and column, recovery at bar lines. `corpus/standard/`, `corpus/deprecated/`, and `corpus/refused/` begun. Used by nothing | nothing | the corpus's syntax cases; the printer round trip; byte and grammar fuzzing in CI; `cargo fuzz` ten minutes, **its output posted on the PR**; the float lint and its test |
-| **M2a** | **Expand.** AST → Timeline (§5), in §5.1's order; `time.rs`; `dump::timeline`; bars that add up; repeats and ties (§5.5, §5.6); the bounds. `tools/abc-oracle/`, `cargo xtask abc-oracle`, the committed abcjs expectations, `differences.toml` | M1 | the hand-written expectations; the abcjs differential; §15.3's properties that speak of the Timeline; snapshots. The *Vorspiel*'s ABC, as far as it is transcribed, must compile to a Timeline |
+| **M1** | **The ABC parser.** `crates/ascmearc-score` with `abc/`: lexer, parser, AST with spans, every construct of the standard, the deprecated forms read with their warnings and the obsolete ones refused (§4.1), macros expanded and `U:` letters resolved (§4.2), errors and warnings with line and column, recovery at bar lines. `corpus/standard/`, `corpus/deprecated/`, and `corpus/refused/` begun, with the refusals the text alone shows (§15.2). `docs/dev/music.md` begins: the modules, the dump's notation, the parser's decisions. Used by nothing (in flight: #2314) | nothing | the corpus's syntax cases; the printer round trip; byte and grammar fuzzing in CI; `cargo fuzz` ten minutes, **its output posted on the PR**; the float lint and its test |
+| **M2a** | **Expand.** AST → Timeline (§5), in §5.1's order; `time.rs`; `dump::timeline`; bars that add up; repeats and ties (§5.5, §5.6); the bounds; the refusals that need the notes and the `4.11-tie-*` cases (§15.2). `tools/abc-oracle/`, `cargo xtask abc-oracle`, the committed abcjs expectations, `differences.toml` | M1 | the hand-written expectations; the abcjs differential; §15.3's properties that speak of the Timeline; snapshots. The *Vorspiel*'s ABC, as far as it is transcribed, must compile to a Timeline |
 | **M2b** | **The tempo map and exact time.** In `time.rs`: `TempoMap`, its segments over one `D` and one `B`; the base, ramps as steps, and fermatas multiplied on top, built from plain values (marks, ramps, stretches), so that it needs no performance file; the five limits and their refusals; `S(t)`; `samples`. It stands alone, and it is the part of the old M2b with a proof in it | M2a | §7.3's worked example whole, by hand: `B` = 351, the ramp's 1009/39 s, the piece's 10681/39 s, the last sample at five rates; §15.4's "the bound", against big integers; §15.3's properties of the tempo map; a fermata's segments, a fermata inside a ramp, two fermatas over one stretch |
 | **M2c** | **Perform.** The performance file's types and validation (its `[tempo]` tables feed M2b's builder); `defaults.toml`'s meaning; Timeline → Score; the loop (§7.4); the voice count as a function of a Score and the patches' tails, with the guard of §9.4; the pattern query; `dump::score` | M2b | the forty hand fixtures; all of §15.3's properties; each validation error by a fixture that names its line; the voice count's hand fixtures; the *Vorspiel*'s compile time, measured and written in the PR (§17) |
 | **M2d** | **Export.** `midi/`: the `.mid` writer and the Clip File writer, written from the specifications with the sections named; `cargo xtask music --midi --dump` | M2c | the `.mid` round trip through an independent reader; abcjs's MIDI against ours; the Clip File's regression test; exports fuzzed |
@@ -2328,8 +2424,8 @@ document wins.
 | **M3b** | **The timed score, the cursor, the stream.** `crates/ascmearc-music`: `pack`, `timed_size`, `Timed::build` in steps with the lines cut at tempo boundaries and the hold chosen by the budget, the cursor with its starting values and its turn, `MusicStream` with `reset`, `at`, and its mark, `render`; `cargo xtask music` to WAV. No thread and no ring | M2c, M3a | sample-exact placement (by `O_k + at`, with a lead) and the bound; rates agree; blocks; a hold is repetition; the three loop tests and the turn's drift test; the voice check; `reset` under `assert_no_alloc`; golden hashes of short fixtures at three rates; `Timed::build` fuzzed |
 | **M3c** | **Streams in the mixer.** The seam's `Stream`, `Mark`, `StreamMaker`, `Step`, `StreamCommand`; stream slots of two places in `audio/mix.rs`: a third stream, a stream that ends, each returned with its name. No device, no thread: the mixer is driven by a test | audio 4 (#2307, reworked as above) | the mixer's properties with a stream; the mixed reference tied to `render`; `assert_no_alloc`; the seam's std-only test with `audio.rs` in its list; `Frame`'s derives unchanged |
 | **M3d** | **Streams on the set-up thread.** In audio's `audio/setup.rs`: the stream makers built in steps, `Play` made into `Start` in each slot's order on its ring, the shadow of each slot, streams freed from the garbage ring, and after a device change the music resumed from its marks before anything else (§11.6) | audio 5 (the thread, the rings, the device, how a change is noticed), M3b, M3c | §15.4's "the game's thread is not needed", "a change is noticed", and both device-change tests, on a fake device; headphones and a rate change tried by hand on macOS, noted in the PR |
-| **M4a** | **The loader.** Core's `content/music.rs`: `music` in `CONTENT_DIRS` and the embedding build script; `walk.rs` taking `.abc` in that folder; pairing by stem; the cross-checks against the sounds; the voice check; the piece packed; `piece_kib` and `music_kib` by `timed_size`; warnings to the log. `assets/music/` with `README.toml`, `defaults.toml`, `limits.toml`, and **one small fixture piece** of a few bars | audio 3a, M2c, M3b (for `pack` and `timed_size`) | each refusal by a fixture that names its file and line; the presentation-determinism test with the music files changed; `docs/dev/music.md` begins; `content.md`, `mods.md` |
-| **M4b** | **The *Vorspiel*.** The transcription finished, its performance, the patches in `assets/data/sounds/music.toml`; the stream's golden hash; `cargo xtask music --check` in CI; **`voices` set by §9.4's rule from the measured peak** | M4a, M2d, M3b | provenance fields; bars add up; no warning; the measured peak and the number it gives, in the PR; the `.mid` beside the old score, by two readers; **the WAV on the PR, heard by the integrator**; the loudness check |
+| **M4a** | **The loader.** Core's `content/music.rs`: `music` in `CONTENT_DIRS` and the embedding build script; `walk.rs` taking `.abc` in that folder; pairing by stem; the cross-checks against the sounds; the voice check; the piece packed; `piece_kib` and `music_kib` by `timed_size`; warnings to the log. `assets/music/` with `README.toml`, `defaults.toml`, `limits.toml`, and **one small fixture piece** of a few bars | audio 3a, M2c, M3b (for `pack` and `timed_size`) | each refusal by a fixture that names its file and line; the presentation-determinism test with the music files changed; `docs/dev/music.md` gains the loader; `content.md`, `mods.md` |
+| **M4b** | **The *Vorspiel*.** The transcription finished (#2311, with §3.3's fields), its performance with the score's performance notes as `[[expression]]`s (§3.4), the patches in `assets/data/sounds/music.toml`; `--check`'s refusals of what a built-in score may not hold (§3.4); the stream's golden hash; `cargo xtask music --check` in CI; **`voices` set by §9.4's rule from the measured peak** | M4a, M2d, M3b | provenance fields; nothing a built-in score may not hold; every performance note of the header an expression, read side by side; bars add up; no warning; the measured peak and the number it gives, in the PR; the `.mid` beside the old score, by two readers; **the WAV on the PR, heard by the integrator**; the loudness check |
 | **M5** | **The title.** `audio/music.rs` in the client; `cues.toml`; the commands of §12.3; the makers given to the host; the Music row in English and Finnish; `[music]` in `mix.toml`; the mixed golden (§15.6); the limiter measured again | audio 6a (the client's audio start-up, `[audio]`, the rows, `--no-audio`), M3d, M4b | a test drives the client through title → run → title and reads the stream commands; the settings snapshots; `cargo xtask lang --check --strict fi`; `bench-frames` before and after, which must show **no difference**: the game's thread does nothing for music; **heard on macOS from a cold start with no key pressed**, noted in the PR. The goal is met here |
 | **M6a** | **Music in the audio module.** `crates/ascmearc-worklet` gains `ascmearc-music` and its exports; the fixed memory gains the pieces' region and the stream places, laid out by the module's own `layout` (§11.4) | audio 9 (the module, the worker, the worklet), M3b, M3c | the module run under a wasm interpreter in a Rust test (`wasmi` as a dev-dependency of xtask, if `cargo deny` accepts it; otherwise in the smoke test's browser): thirty seconds rendered through the exports equal the mixed reference made natively in the same test; two pieces loaded at once; `allocations()` does not move; the file's size before and after |
 | **M6b** | **Music on the web host.** The stream commands and the pieces' bytes sent to the worker, and by it to the worklet in order, in `audio/web.rs`; the web smoke test's music checks | M5, M6a | §15.6's worklet checks: the mixed golden from the worklet behind a `sync`, the desktop's order with `start_delay = 0`, no allocation, the first gesture (and a first key that is no activation), the page blocked for two seconds; the full pool's cost measured in the worklet; Safari and Firefox by hand; `docs/dev/releases.md` |
@@ -2353,8 +2449,10 @@ M1, M2a, M2b, and M2c need nothing of audio and start now, beside audio 2 and th
 audio 4. The transcription is written beside them and is M2a's largest test before it is
 M4b's content.
 
-**Review.** Each pipeline PR (M1 to M6b, and audio 2, 4, and 5 for the parts music stands
-on) gets **two independent reviewers before it merges: one on Opus and one on Fable**. Each
+**Review.** Each pipeline PR (M1 to M6b, and audio 2, 2b, 4, and 5 for the parts music stands
+on) gets **two independent reviewers before it merges, by default both on Opus**; Fable only
+where the integrator judges a PR hard enough to pay for it (the owner: "be considerate of
+fable usage. only when you think it's beneficial", #2316). Each
 is given the PR's code and this document, never the author's summary or the other's review,
 and each posts its own Review on the PR. Findings are fixed or answered there. A finding the
 tests should have caught adds the test. **What a reviewer is asked to believe is on the PR,
@@ -2362,7 +2460,7 @@ not described there**: M1's and M3b's fuzzing output, M3a's and M3c's `assert_no
 M3a's and M6b's cost measurements, M4b's voice peak. The integrator merges after both, and
 reads the squash's file list against `main` first, as for every merge.
 
-`docs/dev/music.md` (new, from M4a), `docs/dev/audio.md`, `client.md`, `settings.md`,
+`docs/dev/music.md` (new, from M1), `docs/dev/audio.md`, `client.md`, `settings.md`,
 `content.md`, `mods.md`, `cli.md` (`cargo xtask music`, `abc-oracle`, `fuzz`), `releases.md`
 (the web build's second module), and `merging.md`'s crate list are written in the PRs that
 change what they describe; `spec/` gains its bullet and the wiki's settings page its row with
@@ -2407,7 +2505,7 @@ voice-sample, 52 voices at 48 kHz are 150 ms of work a second, 15% of one core, 
 of a 256-frame block's 5.3. By the one measurement there is (#2307: 16 ns for the synth's
 voice of four layers, before the filter) it is a quarter of that. The cursor adds a
 comparison a note. If the note voice measures at twice the planning figure, it is still far
-inside the block; if at ten times, the reduction thins (§9.4). At 192 kHz it is four times
+inside the block; if at ten times, the number comes down as §9.4 says. At 192 kHz it is four times
 as much, and above that the budget holds it near there: the piece is made at a half, a
 third, or a quarter of the rate, never under 176.4 kHz, and held (§11.5).
 
@@ -2482,7 +2580,7 @@ worker and worklet (§6.6). What is left below is where music differs from its �
 **Left out, on purpose**: a second notation, a tracker view, live tempo control, MIDI input,
 MIDI files as a source (never: #2303), recorded audio (never: audio §12), a resampler that
 filters or interpolates (never: the one change of rate there is, §11.5's hold, is whole
-frames repeated), reverb (audio §14's echo is the place), tunings other than equal
+frames repeated), a room for the music (audio's echo and reverb are an effect's, §6.3), tunings other than equal
 temperament, lyrics sung, a fallback that renders music on the page's thread, and any music
 that reads the world instead of the perception snapshot.
 
