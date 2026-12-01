@@ -67,21 +67,23 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
    a seam). Glints are hashed from the level position (`ConsoleParams::level_origin`), so they
    stay put while the camera scrolls.
 2. **Free-glyph layer** (`render/free_glyph.rs`; drawn by the engine's
-   `free_glyph.wgsl`): producers push `FreeGlyph`s (pixel position, color/alpha, scale) each
-   frame; `free_glyph::compose` packs them as the frame's quads (`Frame::glyphs`,
+   `free_glyph.wgsl`): producers push `FreeGlyph`s (pixel position, color/alpha, scale, turn,
+   and the optional bands, sky clip, and morph below) each frame, made with
+   `FreeGlyph::upright(pos, ch, color)` and only the fields that differ written over it;
+   `free_glyph::compose` packs them as the frame's quads (`Frame::glyphs`,
    `docs/dev/client.md`), which the host draws from one vertex buffer, one draw call.
-   Glyphs at rest read the 1:1 atlas; moving, scaled, slanted, or turned ones sample a
+   Glyphs at rest read the 1:1 atlas; moving, scaled, or turned ones sample a
    supersampled (2×, linear) atlas whose slots are exactly 2× the 1:1 slots. Creatures,
    particles, missiles, the aiming line's dots, and `pulse` terrain live here.
-   **Morphs** (#2280): `FreeGlyphs::push_morph(glyph, Morph { into, t })` draws the shape
+   **Morphs** (#2280): a glyph with `morph: Some(Morph { into, t })` draws the shape
    between the glyph and another, `t` of the way (0 the glyph exactly, 1 the other), from the
    atlas's signed distance field: strokes flow from one glyph into the other where a blend of
    coverage would only cross-fade. The caller moves it and blends its colour. How the field is
    made, what it costs, and how the shader draws from it: `docs/dev/client.md`, "Morphing".
+   A seen death uses it ("A death that morphs", below); `--morph AB` (dev) shows one.
    The console shader binds the same field (#2293), so map and UI glyphs can be read as
    distances too; nothing draws with it there yet.
-   Nothing in the game uses it yet; `--morph AB` (dev) shows one.
-   **Colour bands** (#463): `FreeGlyphs::push_banded` draws a glyph in up to four horizontal
+   **Colour bands** (#463): a glyph's `bands` draw it in up to four horizontal
    bands (`free_glyph::Bands`: the glyph's colour first, then `more`, a `count`, and a `drift`).
    The vertex's glyph data is `[slot, flags, count, drift bits]` and the other three colours are
    flat vertex attributes, so plain glyphs cost nothing more in the shader than a branch. The
@@ -137,7 +139,7 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
    the glyph whole and still until then; `ui/blows.rs`, below), pushed under the living
    creatures (after the sensed marks). Where the map will draw the top of a pile on that cell
    (not a trap, a chest, stairs, or an air cell), the glyph morphs into that top object's glyph
-   (the corpse, or a drop, or what lay there before; `FreeGlyphs::push_morph`, docs/dev/client.md
+   (the corpse, or a drop, or what lay there before; `FreeGlyph::morph`, docs/dev/client.md
    "Morphing") over `MORPH_SECONDS` (200 ms, smoothstep-eased), along a quadratic Bézier from
    the cell back to it through `SLUMP` (0.3 cells sideways away from the killing blow's
    attacker, 0.36 down: halfway it is half of that out), leaning by up to `TILT` (0.3 rad) the
@@ -295,8 +297,8 @@ of small glyphs as a painter lays dabs. `Client::frame` calls
   background would step. `MapPresentation::dim` is 1 under the scene, so the light has no
   readability floor. It is made again `WASH_RATE` (10) times a second of visual time while
   anything moves.
-- **The land hides the clouds pixel by pixel**: a cloud's dab is pushed under the sky
-  (`FreeGlyphs::push_under_sky`), and the free-glyph layer's sky mask (`Painting::sky`, a cell
+- **The land hides the clouds pixel by pixel**: a cloud's dab is drawn under the sky
+  (`FreeGlyph::under_sky`), and the free-glyph layer's sky mask (`Painting::sky`, a cell
   a pixel up to 2048 across, open above the skyline) cuts it where it drifts behind a crest, so
   no dab pops as its middle crosses the land's edge.
 - **The layers are written** by `ui/title_scene.rs::present`: the painting, the sky mask, and
@@ -382,7 +384,15 @@ every cell after a level change or a hand-over of the layers, show their light a
 turn finishes a running ease at once, as it does motion, so a carried light walked with a key held
 is never left dimmed ahead; the turn's own rise then eases. The ease
 is kept by level position, so it follows the moving grid; while it runs the composite records
-nothing to repeat. With frozen time it begins at visual time 0. Gameplay light lives in
+nothing to repeat. With frozen time it begins at visual time 0. **Slow eyes**
+(`ui/slow_eyes.rs`, design `fx-eye-candy` 4.1, visual only): when the steady light on the
+player's cell (the snapshot's, less the spells' flashes) changes at least fourfold between two
+turns (a level change too), the view starts up to 15 % darker on screen (`DARK`, into the
+dark) or 8 % brighter (`BRIGHT`, into the light) and eases back over 1.5 s or 0.4 s, at full
+strength from a sixteenfold change. It is `LightInputs::eyes`, a linear factor on every drawn
+light, spell light included; below 1 it also scales `VisualLight::keep()` and
+`ConsoleParams::dim` (the floor and the unlit cells, as the spells' darkening), above 1 never,
+so a dark cell never looks lit. Behind `screen_fades`; frozen, it began at visual time 0. Gameplay light lives in
 `ascmearc-core/src/light/` (`mod.rs`: falloff and the wall-face rule; `cache.rs`: per-source shadow
 masks, kept for every level visited, so a terrain change on any level calls `terrain_changed`
 (#1518; ice, transparent to transparent, writes directly), a `hollow` preset's leaving out its own cell, and the player's carried light from
@@ -467,7 +477,14 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
     trail (`Row::trail`, eased as the missile is) and the puff where a missile ends;
     `ui/spells.rs::emitters` a projectile's trail and an `impact` or `linger` burst for each
     cell, at the moment the effect reaches it, undimmed by the spell's own darkening;
-    `ui/rain.rs` the weather's fields. A continuous emitter starts warm (its span begins at
+    `ui/rain.rs` the weather's fields; `ui/creature_particles.rs` the `creatures` placements
+    (a `[[placement]]` of its own: on every creature in sight whose type has its `tag`, breath in
+    the cold, `data/particles/breath.toml`, on the `breathing` tag), while its `when` holds
+    (`ui/particle_when.rs`: the sun, the weather, the air's temperature where the player stands,
+    the level's kind, and `within` cells of the player, all from the snapshot). A source whose
+    conditions start to hold on the same level starts now, one with no answer from the turn
+    before warm; one whose conditions stop holding stops emitting and its row is kept until its
+    particles have lived out (the design's §9.4). A continuous emitter starts warm (its span begins at
     negative infinity: the sconce round the corner is already burning). A placement's `tint`
     goes through the palette by itself and multiplies the kind's colours in the engine.
     `compose` sends the list when it differs from the last one placed, sorted by layer, then
@@ -486,10 +503,11 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
     drawn (logged once).
   Lighting is the engine's: a lit particle is shaded once at its middle with the map's own
   functions and kept within display white, a glowing one is a light itself. Not drawn yet, though
-  loaded and checked: a placement's `when`, the triggers `creatures` and `cast`, and a
-  `[[placement]]` of its own (the design's §10, PR 9). The free-glyph layer still has the sky
-  mask and `FreeGlyph::slant` the rain used (`FreeGlyphs::sky`), now unused, until the deletion
-  that follows.
+  loaded and checked: the `cast` trigger, a `when` on any placement but a `creatures` one (and
+  `when.light` but on a field), and a `field` `[[placement]]` of its own (the design's §10,
+  PR 9, each with its effect). The free-glyph layer's sky mask
+  (`FreeGlyphs::sky`), which the rain no longer uses, clips the title scene's clouds ("The land
+  hides the clouds pixel by pixel", above).
 - **Glow and heat haze** run in `console.wgsl` from two spare bytes of the per-cell animation
   texture (`CellFx`, written by `ui/effects.rs::draw_cell_fx`): haze moves where glyph coverage is
   sampled (backgrounds and light stay put); after lighting, colors are clamped to 1 (overbright
@@ -514,7 +532,9 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
   pixel-identical to no effects (`docs/dev/client.md` "The engine's renderer"). `ScreenTints` draws a fading color over the map viewport:
   the level-change fade, and `flash()` for hit-style events; the running ones are merged into
   one flat tint. The engine takes several tints a frame, each flat or shaped (`Post::tints`,
-  `docs/dev/client.md` "The frame").
+  `docs/dev/client.md` "The frame"), and frosted glass over rectangles (`Post::frosts`: what is
+  under the UI console shown blurred, with a tint over the blur, the UI crisp over it;
+  `docs/dev/client.md` "The engine's renderer"), which the client sends none of yet (#2299).
 - **Rain** (`ui/rain.rs`, the `weather` switch): the weather's placements (`[[rain.particles]]`
   in `data/weather.toml`, each `on = "field"` with the masks of the cells it spawns on in
   `where`: drops on `sky`, splashes on `sky` and `ground`, rings on `sky` and `still_water`; the

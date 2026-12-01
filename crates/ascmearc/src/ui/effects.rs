@@ -13,6 +13,7 @@
 //! haze, or emit. What a missile still in flight lands as neither glows nor emits until it
 //! arrives. Each part runs only with its effect on (sparkles with particles).
 
+use super::creature_particles;
 use super::missiles::Missiles;
 use super::motion::Motion;
 use crate::client::watch::{Seen, Tracked};
@@ -256,6 +257,8 @@ pub(super) struct Sources {
     terrain: Emitters,
     /// Objects in sight on top of their piles with ambient emitters (a burning arrow).
     objects: Vec<(Pos, ObjectId)>,
+    /// The `creatures` placements' answers (breath in the cold).
+    creatures: creature_particles::Creatures,
 }
 
 /// Places this frame's emitters, drawn below the creatures unless their kind says otherwise:
@@ -316,6 +319,14 @@ pub(super) fn emit(
             });
         }
     }
+    creature_particles::emit(
+        game,
+        motion,
+        visual.seconds,
+        placer,
+        out,
+        &mut sources.creatures,
+    );
     for b in &bursts.list {
         if let Some(e) = b.source.list(content).get(b.emitter) {
             out.push(placer.row(e, key(b.seed, 0), cell(b.pos)).burst(b.start));

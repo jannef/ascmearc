@@ -1,5 +1,5 @@
 //! The renderer's shaders: plain WGSL beside this file, embedded as text and joined here into
-//! the five modules the pipelines are built from (`pipelines.rs`). There is no import: a module
+//! the seven modules the pipelines are built from (`pipelines.rs`). There is no import: a module
 //! is its parts one after another, so a part names what the parts before it declare.
 //!
 //! The tests parse and validate every module with naga, the compiler wgpu uses, so a shader
@@ -17,6 +17,7 @@ const FREE_GLYPH: &str = include_str!("free_glyph.wgsl");
 const GLOW: &str = include_str!("glow.wgsl");
 const TINT: &str = include_str!("tint.wgsl");
 const BLOOM: &str = include_str!("bloom.wgsl");
+const FROST: &str = include_str!("frost.wgsl");
 const PARTICLES: &str = include_str!("particles.wgsl");
 /// The reference test's own entry points (`particle_tests.rs`).
 #[cfg(test)]
@@ -55,6 +56,11 @@ pub(super) fn bloom() -> String {
     join(&[FRAME, FULLSCREEN, BLOOM])
 }
 
+/// The frost: `fullscreen` and `fragment`.
+pub(super) fn frost() -> String {
+    join(&[FRAME, FULLSCREEN, FROST])
+}
+
 /// The particles: `vertex` and `fragment`.
 pub(super) fn particles() -> String {
     join(&[FRAME, LIGHTING, PARTICLES])
@@ -77,18 +83,19 @@ mod tests {
     use super::super::{bloom::BLOOM_THRESHOLD, bytes, exposure};
     use super::*;
     use crate::frontend::{
-        ConsoleParams, EmitterRow, FreeGlyphParams, GRID_ANIMS, GlowParams, GridAnim, KindRow,
-        ParticleDraw, ParticleParams, Tint,
+        ConsoleParams, EmitterRow, FreeGlyphParams, Frost, GRID_ANIMS, GlowParams, GridAnim,
+        KindRow, ParticleDraw, ParticleParams, Tint,
     };
     use naga::valid::{Capabilities, ValidationFlags, Validator};
 
-    fn modules() -> [(&'static str, String); 6] {
+    fn modules() -> [(&'static str, String); 7] {
         [
             ("console", console()),
             ("free_glyph", free_glyph()),
             ("glow", glow()),
             ("tint", tint()),
             ("bloom", bloom()),
+            ("frost", frost()),
             ("particles", particles()),
         ]
     }
@@ -115,7 +122,7 @@ mod tests {
         for (name, source) in modules() {
             let module = compile(name, &source);
             let wanted: &[&str] = match name {
-                "console" | "tint" => &["fullscreen", "fragment"],
+                "console" | "tint" | "frost" => &["fullscreen", "fragment"],
                 "bloom" => &[
                     "fullscreen",
                     "bright",
@@ -153,7 +160,7 @@ mod tests {
     /// added, dropped, or moved on one side alone fails here.
     #[test]
     fn the_uniforms_are_laid_out_as_their_structs() {
-        let [console, free_glyph, glow, tint, bloom, particles] =
+        let [console, free_glyph, glow, tint, bloom, frost, particles] =
             modules().map(|(name, source)| compile(name, &source));
         let none = Tint {
             clip: Default::default(),
@@ -179,6 +186,18 @@ mod tests {
                 &bloom,
                 "BloomParams",
                 bytes::bloom([0.0; 2], [0.0; 2], 0.0, 0, [0.0; 2], [0.0; 2]),
+            ),
+            (
+                &frost,
+                "FrostParams",
+                bytes::frost(
+                    &Frost {
+                        clip: Default::default(),
+                        sigma: 0.0,
+                        tint: [0.0; 4],
+                    },
+                    [0.0; 2],
+                ),
             ),
             (
                 &particles,

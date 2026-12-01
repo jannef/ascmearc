@@ -3,7 +3,8 @@
 //! The layers, bottom to top: [`Frame::map`] (lit by [`Frame::light`]), the glow's halos
 //! ([`Frame::glow`]), the particles ([`Frame::particles`]) about the free glyphs
 //! ([`Frame::glyphs`]), the glow's glints, the
-//! tints ([`Post::tints`]), and [`Frame::ui`]; bloom over them all ([`Post::bloom`]).
+//! tints ([`Post::tints`]), the frosts ([`Post::frosts`]), and [`Frame::ui`]; bloom over all
+//! but the frosts and the UI ([`Post::bloom`]).
 //!
 //! It grows field by field as the layers move across the seam (`docs/dev/client.md`, "The
 //! plan"): a field is added in the change that makes the host read it from here, never before.
@@ -60,6 +61,20 @@ pub struct Post {
     pub bloom: bool,
     /// The tints over the map, drawn in order (later over earlier), under the UI console.
     pub tints: Vec<Tint>,
+    /// Frosted glass, drawn in order over the tints and under the UI console.
+    pub frosts: Vec<Frost>,
+}
+
+/// Frosted glass over a rectangle: the screen under it (everything below the UI console, the
+/// tints included) blurred, then the tint over the blur.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Frost {
+    /// Where it shows. The blur's taps reach past it, so what is beyond its edge bleeds in.
+    pub clip: Rect,
+    /// The blur's sigma, in cell heights of the map, as bloom's sigmas are.
+    pub sigma: f32,
+    /// Linear RGB laid over the blur; its alpha how much (0: the blur alone).
+    pub tint: [f32; 4],
 }
 
 /// A colour laid over a rectangle of the screen, the same everywhere or shaped.

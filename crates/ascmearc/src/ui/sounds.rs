@@ -128,14 +128,7 @@ fn marker(
     let at = Vec2::new(sound.pos.x as f32, sound.pos.y as f32);
     let alpha = alpha(sound.volume);
     let base = LinearRgba::from_srgb_u8(color.r, color.g, color.b);
-    let still = FreeGlyph {
-        pos: grid.to_screen(at),
-        ch: MARKER,
-        color: base.with_alpha(alpha),
-        scale: 1.0,
-        slant: 0.0,
-        turn: 0.0,
-    };
+    let still = FreeGlyph::upright(grid.to_screen(at), MARKER, base.with_alpha(alpha));
     let ring = age.and_then(ripple).map(|(scale, keep)| FreeGlyph {
         color: base.with_alpha(alpha * keep),
         scale,

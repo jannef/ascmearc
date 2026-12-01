@@ -24,7 +24,7 @@
 //! particles = true
 //! particle_amount = "max" # "low", "medium", "max"; left out: the game picks one (`particle_amount.rs`)
 //! spell_glow = true       # the glow of buffed and hexed creatures' glyphs; still, not off, with reduced effects
-//! screen_fades = true     # level-change fade, flashes, and spell effects darkening the view
+//! screen_fades = true     # level-change fade, flashes, spell effects darkening the view, slow eyes
 //! screen_shake = true     # the view shakes when a spell effect lands near the player
 //! weather = true          # rain falling, splashing, and rings on water
 //! blood = true            # blood stains; not part of reduced effects
@@ -170,8 +170,9 @@ pub struct EffectSwitches {
     /// glints. Information, not decoration: reduced effects only stills it (no glints), so it
     /// stays as set, as blood does.
     pub spell_glow: bool,
-    /// The level-change fade, screen flashes, and bright spell effects darkening the rest of the
-    /// view while they peak.
+    /// The level-change fade, screen flashes, bright spell effects darkening the rest of the
+    /// view while they peak, and slow eyes (`ui/slow_eyes.rs`: the view a little dark after a
+    /// sharp step into the dark, a little bright after one into the light).
     pub screen_fades: bool,
     /// The view shaking when a spell effect (a trap's fireball) lands near the player.
     pub screen_shake: bool,

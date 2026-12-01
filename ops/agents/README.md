@@ -76,7 +76,7 @@ a local one.
   was tried. Opus first; `MODEL=claude-fable-5-2` if Opus fails.
 - `design`: a draft PR adding only `docs/design/<topic>.md` (or a revision of one after review).
 - `issues`: splits a merged design into issues.
-- `review`: a `## Review` comment on a code PR (trivial fixes pushed), or a `## Design review`
+- `review`: a `## Review` comment on a code PR (simple findings fixed and pushed), or a `## Design review`
   on a design PR; the PR's branch is looked up with `gh`.
 
 Each launcher prints the session id. Check on it with `ant beta:sessions retrieve --session-id <id>`

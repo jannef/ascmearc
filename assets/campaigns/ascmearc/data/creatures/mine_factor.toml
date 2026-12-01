@@ -3,7 +3,7 @@
 [[creature]]
 id = "mine_factor"
 name = "mine factor"
-tags = ["sapient"]
+tags = ["sapient", "breathing"]
 glyph = "@"
 fg = "#c8a040"
 faction = "peaceful"

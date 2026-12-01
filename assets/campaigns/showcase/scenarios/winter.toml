@@ -1,0 +1,9 @@
+name = "Winter"
+description = "The walled garden on a Frostmere dawn, well below freezing: the gardener, the bard, and you breathe a faint mist."
+start_level = "courtyard"
+seed = 1
+character = { race = "human", gender = "female", class = "druid", name = "Rowena" }
+wield = ["lantern"]
+# Frostmere, the coldest month, just after the coldest hour of the day.
+start_date = [1444, 1, 15]
+start_time = "06:30"

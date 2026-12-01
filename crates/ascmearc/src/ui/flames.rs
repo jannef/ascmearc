@@ -91,12 +91,9 @@ pub(super) fn emit(
         };
         let mut put = |at: Vec2, ch: char, color: LinearRgba, scale: f32, turn: f32| {
             free.push(FreeGlyph {
-                pos: grid.to_screen(at),
-                ch,
-                color,
                 scale,
-                slant: 0.0,
                 turn,
+                ..FreeGlyph::upright(grid.to_screen(at), ch, color)
             });
         };
         burst_cell(&mut put, p, heat, 1.0, def, &glyphs, &glow, paint);

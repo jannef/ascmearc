@@ -8,13 +8,13 @@
 //   `bright`     the scene's overbright part, into a target of half the size;
 //   `blur`       a Gaussian along one axis: across, then down, for the tight halo at half size;
 //                then the overbright part brought to a quarter of the size, and the wide halo
-//                blurred there across and down;
+//                blurred there across and down (the frosts', `frost.rs`, too);
 //   `reduce`     the quarter-size overbright part averaged down, a sixteenth at a time;
 //   `adapt`      the exposure (eye adaptation, `exposure.rs`), into one texel;
 //   `composite`  the screen pass: the scene times the exposure, plus the two halos, into the
-//                screen (`bloom.rs`), that the UI is then drawn over;
-//   `present`    the screen into the output. No tonemapping: the output clamps what is still
-//                over 1.
+//                screen (`screen.rs`), that the frosts and the UI are then drawn over;
+//   `present`    the screen into the output, with bloom or without (`screen.rs`). No
+//                tonemapping: the output clamps what is still over 1.
 
 struct BloomParams {
     // One texel of the pass's target, in uv.

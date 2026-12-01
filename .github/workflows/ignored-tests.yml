@@ -26,3 +26,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Ignored tests
         run: cargo test --package ascmearc-core --locked -- --ignored
+      # docs/balance.md against the probe (#2274): fails when combat tuning moved the tables
+      # without `cargo xtask balance` regenerating them. Runs even when a test above failed.
+      - name: Balance tables up to date
+        if: ${{ !cancelled() }}
+        run: cargo xtask balance --check
