@@ -99,8 +99,8 @@ voice("Vl1", "Violins 1")
 voice("Vl2", "Violins 2")
 voice("Br", "Violas")
 voice("Vc", "Cellos")
-voice("CB1", "Contrabasses 1 (4 players)", "sounds an octave lower than written")
-voice("CB2", "Contrabasses 2 (4 players)", "sounds an octave lower than written; lowest string tuned down to E-flat")
+voice("CB1", "Contrabasses 1", "sounds an octave lower than written")
+voice("CB2", "Contrabasses 2", "sounds an octave lower than written")
 
 # ---------------------------------------------------------------- bars 1-73 (score pages 1-7)
 # pedals: contrabasses from bar 1; bassoons 5-46; trombones from 47; bass clarinet and tuba from 45
@@ -685,27 +685,8 @@ for vid, first in STRING_BARS.items():
     for a, z in STRING_OUTER[vid]:
         slur_from(vid, a); slur_to(vid, z)
 
-STAGE_1 = ("(Auf dem Grunde des Rheines. Gr\u00fcnliche D\u00e4mmerung, nach oben zu lichter, nach unten zu dunkler. "
-           "Die H\u00f6he ist von wogendem Gew\u00e4sser erf\u00fcllt; das rastlos von rechts nach links zu str\u00f6mt. "
-           "Nach der Tiefe zu l\u00f6sen die Fluthen sich in einen immer feineren feuchten Nebel auf, so dass der Raum "
-           "der Mannesh\u00f6he vom Boden auf g\u00e4nzlich frei vom Wasser zu sein scheint, welches wie in Wolkenz\u00fcgen "
-           "\u00fcber den n\u00e4chtlichen Grund dahin fliesst. Ueberall ragen schroffe Felsenriffe aus der Tiefe auf, "
-           "und gr\u00e4nzen den Raum der B\u00fchne ab; der ganze Boden ist in wildes Zackengewirr zerspalten; so dass er "
-           "nirgends vollkommen eben ist, und nach allen Seiten hin in dichtester Finsterniss tiefere Schl\u00fcffte "
-           "annehmen l\u00e4sst. \u2014 Das Orchester beginnt bei noch niedergezogenem Vorhange.)")
-
-# ---- player counts and who plays, as printed
-# The strings' counts stand at the head of the system in which the part first plays (bars 1, 45, 53, 60);
-# here they are on the part's first note.
-# the stage direction printed above the first system (score page 1), before the music
-text("CB1", 1, STAGE_1)
-text("CB1", 1, "4 erste Contrab\u00e4sse.")
-text("CB2", 1, "4 zweite Contrab\u00e4sse.")
-before_note("CB2", 1, 1, '"_Die 4 zweiten Contrab\u00e4sse haben die unterste Saite nach Es gestimmt."')   # printed below the staff
-text("Vc", 49, "12 Violoncelle.")
-text("Br", 57, "12 Bratschen.")
-text("Vl2", 61, "16 zweite.")
-text("Vl1", 65, "16 erste.")
+# ---- who plays, as printed (stage directions, the basses' tuning note and the player counts are left
+# out: they do not affect the performance)
 text("Pos1", 47, "1. allein.")
 text("Pos3", 47, "3. allein.")
 
@@ -716,11 +697,8 @@ for v in ("Ob1", "Ob2"):
     text(v, 98, "(zusammen)", 4)
 for v in ("Pos2", "CBP"):
     text(v, 113, "d. 2. Pos. mit der CBP.")
-text("Vl1", 126, "(Hier wird der Vorhang aufgezogen.)")
-text("Vl1", 126, "(Volles Wogen der Wassertiefe.)")
 fix("Vl1", 131, "!p!", "")                                         # no p for the first violins or violas at 131
 fix("Br", 131, "!p!", "")
-text("Vl1", 131, "(Woglinde kreist in anmuthig schwimmender Bewegung um das mittlere Riff.)")
 
 # ---- hairpins (all crescendo; none is printed before bar 129)
 for b in (129, 131, 133, 135):
@@ -775,8 +753,32 @@ def tidy_end():
         d[last] = bar + ")" * max(depth, 0)
 
 
+# The printed words, made machine-readable: the score holds no free text (the header says why).
+#   "immer p" (sempre p)           -> the !p! decoration on that note
+#   "1. allein." / "3. allein."    -> dropped: each trombone is its own voice already
+#   "(zusammen)"                   -> dropped: both oboes are their own voices, on the same notes (98)
+#   "d. 2. Pos. mit der CBP."      -> dropped: trombone 2 and the contrabass trombone are two voices, on the same notes
+#   "(sehr zart)"                  -> dropped here; listed in the header's performance notes for the performance layer
+DOUBLED = {"(zusammen)": (("Ob1", "Ob2"), [98]), "d. 2. Pos. mit der CBP.": (("Pos2", "CBP"), range(113, NBARS + 1))}
+DROPPED = ('"^1. allein."', '"^3. allein."', '"^(zusammen)"', '"^d. 2. Pos. mit der CBP."', '"^(sehr zart)"')
+
+
+def machine_readable():
+    for words, (pair, bars) in DOUBLED.items():
+        for b in bars:
+            a, z = (re.sub(r'"[^"]*"', "", DATA[v].get(b, "z6")) for v in pair)
+            if a != z: raise SystemExit(f"{words!r}: {pair} differ in bar {b}: {a!r} / {z!r}")
+    for vid in DATA:
+        for b, s in DATA[vid].items():
+            s = s.replace('!p!"^immer p"', "!p!").replace('"^immer p"', "!p!")
+            for w in DROPPED: s = s.replace(w, "")
+            if '"' in s: raise SystemExit(f"{vid} bar {b}: free text left: {s!r}")
+            DATA[vid][b] = s
+
+
 def build(header):
     tidy_end()
+    machine_readable()
     out = [header.rstrip("\n")]
     for vid, name, note in VOICES:
         out.append(f'V:{vid} name="{name}"' + (f"   % {note}" if note else ""))
