@@ -156,11 +156,14 @@ from the one glyph into the other. The colour is the vertex's: the client blends
   distance transform (Felzenszwalb and Huttenlocher's, linear in the texels), a partly covered
   texel seeded with its coverage's distance from one half. A slot is at most 48 texels tall
   (`sdf::ROWS`): small fonts get the supersampled atlas's two texels a pixel, larger ones fewer
-  (the supersampled coverage averaged down first), so the field is about 1.5 MB and 30 ms at
-  every font size (measured, release build, the game's 1550 glyphs: 18 ms at 14 px, 30 ms at
-  18 px, 33 ms at 36 px, 56 ms at 108 px, where the supersampled atlas is 53 MB and its field
-  1.5 MB). It is made in `GlyphAtlas::take_bitmaps`, when a frame takes the atlas, so an atlas
-  built and never sent (the tests') costs nothing more.
+  (the supersampled coverage averaged down first), so the field is about 1.5 MB and some 30 ms
+  at every font size (measured, release build, the game's 1550 glyphs, two runs: 18 to 24 ms
+  at 14 px, 30 to 36 ms at 18 px, 33 ms at 36 px, 43 ms at 72 px, 56 to 68 ms at 108 px, where
+  the supersampled atlas is 53 MB and its field 1.5 MB; uncapped it was 860 ms there). At small
+  sizes that is several times what rasterizing the two coverage bitmaps takes (5 ms at 18 px).
+  It is made in `GlyphAtlas::take_bitmaps`, when a frame takes the atlas, so an atlas built
+  and never sent (the tests') costs nothing more. The web build is 11 kB larger for it (4 kB
+  gzipped).
 - *The ends are the glyphs themselves.* Within `MORPH_SETTLE` (0.12) of either end the shader
   blends the nearer glyph's own coverage with the shape, so at `t` 0 a morphing glyph is drawn
   exactly as one that does not morph and at 1 exactly as the second glyph (a GPU test holds
