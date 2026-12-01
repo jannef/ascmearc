@@ -90,10 +90,11 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   `target/xtask/window-smoke/data` with `--scenario showcase --new` in an 800×450 window;
   `xdotool` types Enter (closing the story) and `s` three times as X key presses, resizes the
   window to 640×400, types `s` again, and `xtask/window-close.py` (libX11 through ctypes) sends
-  the window `WM_DELETE_WINDOW`, as its close button does; the game must exit with 0 and leave a
-  save. Then the game starts again on the same folder, without `--new`: its log must say
-  `resumed <id> at turn N` with N at least 1 (the keys took turns and the close saved them),
-  and SIGTERM must end it with 143. A log line at `ERROR`, or a panic, fails it too. The logs are
+  the window `WM_DELETE_WINDOW`, as its close button does; the game must exit with 0 and leave
+  one save, which xtask decodes (`ascmearc_core::save::decode`): its turn must be at least 1 (the
+  keys took turns and the close saved them). Then the game starts again on the same folder,
+  without `--new`, so it resumes that character, and SIGTERM must end it with 143, leaving the
+  same one save at the same turn (a failed resume would have made a second character). A log line at `ERROR`, or a panic, fails it too. The logs are
   `target/xtask/window-smoke/{first,second}.log`. It waits on fixed pauses (8 s after the window
   shows, 2 s after each step), the slow part being lavapipe's first frames. CI's `screens` job
   runs it after the screenshot smoke test.

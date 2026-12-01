@@ -8,19 +8,22 @@
 //!    folder of its own under `target/xtask/window-smoke/`); `xdotool` types Enter (closing the
 //!    story) and `s` (Wait) as real X key presses, resizes the window, types `s` again, and
 //!    `xtask/window-close.py` asks the window to close as its close button does. The game must
-//!    save and exit with 0.
-//! 2. The game starts again on the same folder and resumes that character: its log must say
-//!    `resumed <id> at turn N` with N at least 1 (the keys reached the game, and the close
-//!    saved them). Then SIGTERM, which the game must answer by saving and exiting with 143.
+//!    exit with 0 and leave one save, at turn N of at least 1 (the keys reached the game, and
+//!    the close saved them).
+//! 2. The game starts again on the same folder, without `--new`, and so resumes that character;
+//!    then SIGTERM, which it must answer by exiting with 143. The save must be the same one
+//!    (a run that failed to resume would make a second character's) and still at turn N.
 //!
 //! Either log holding a panic or an `ERROR` line fails it too. It never touches the display
 //! it runs under: it starts its own Xvfb and gives only that to the game, so it opens no window
 //! on a desktop; on any other system it refuses.
 
 use crate::{target_dir, workspace_root};
+use ascmearc_core::content::Content;
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, ExitStatus, Stdio};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 /// How long the game may take to show its window (a debug build on software Vulkan).
@@ -93,23 +96,23 @@ pub fn run() -> Result<(), String> {
             first.display()
         ));
     }
-    let saves = saves_in(&data.join("data/saves"));
-    if saves.is_empty() {
-        return Err("the closed game left no save in its data folder".into());
+    let saves_dir = data.join("data/saves");
+    let content = Arc::new(ascmearc_assets::content().map_err(|e| e.to_string())?);
+    let (save, turn) = only_save(&saves_dir, &content)?;
+    if turn < 1 {
+        return Err(format!(
+            "the closed game saved {save} at turn {turn}: the keys typed into the window took \
+             no turn"
+        ));
     }
-    println!("window-smoke: closed with 0, saved {}", saves.join(", "));
+    println!("window-smoke: closed with 0, saved {save} at turn {turn}");
 
     // 2. Resume the character, then SIGTERM.
     let second = out.join("second.log");
     let mut game2 = Game::start(&game, &xvfb.display, &data, &second, &[])?;
     game2.window()?;
-    let turn = game2.resumed_turn(&second)?;
-    if turn < 1 {
-        return Err(format!(
-            "the game resumed at turn {turn}: the keys typed into the window took no turn"
-        ));
-    }
-    println!("window-smoke: resumed at turn {turn}; sending SIGTERM");
+    std::thread::sleep(SETTLE);
+    println!("window-smoke: started again (resuming {save}); sending SIGTERM");
     let term = Command::new("kill")
         .args(["-TERM", &game2.child.id().to_string()])
         .status()
@@ -123,6 +126,13 @@ pub fn run() -> Result<(), String> {
         return Err(format!(
             "the game sent SIGTERM exited with {status}, not 143 (log: {})",
             second.display()
+        ));
+    }
+    let (again, turn_again) = only_save(&saves_dir, &content)?;
+    if (again.as_str(), turn_again) != (save.as_str(), turn) {
+        return Err(format!(
+            "after the second start the save is {again} at turn {turn_again}, not {save} at turn \
+             {turn}: the game did not resume the character"
         ));
     }
     println!("window-smoke ok: logs in {}", out.display());
@@ -263,25 +273,6 @@ impl Game {
         }
     }
 
-    /// Waits for the log's `resumed <id> at turn N` and returns N.
-    fn resumed_turn(&mut self, log: &Path) -> Result<u64, String> {
-        let start = Instant::now();
-        loop {
-            let text = std::fs::read_to_string(log).unwrap_or_default();
-            if let Some(turn) = resumed_at(&text) {
-                return Ok(turn);
-            }
-            self.still_running("resuming the character")?;
-            if start.elapsed() > WINDOW_TIMEOUT {
-                return Err(format!(
-                    "the game did not resume the character (no `resumed ... at turn` in {})",
-                    log.display()
-                ));
-            }
-            std::thread::sleep(Duration::from_millis(250));
-        }
-    }
-
     fn still_running(&mut self, doing: &str) -> Result<(), String> {
         match self.child.try_wait() {
             Ok(Some(status)) => {
@@ -334,15 +325,6 @@ fn xdotool(display: &str, args: &[&str]) -> Result<(), String> {
     }
 }
 
-/// The turn in the log's `resumed <id> at turn N` line (`game.rs::Game::resumed`).
-fn resumed_at(log: &str) -> Option<u64> {
-    log.lines().find_map(|line| {
-        let (_, rest) = line.split_once("resumed ")?;
-        let (_, turn) = rest.split_once(" at turn ")?;
-        turn.trim().parse().ok()
-    })
-}
-
 /// A log line that fails the test: a panic, or anything logged as an error.
 fn bad_line(line: &str) -> bool {
     line.contains("panicked") || line.split_whitespace().nth(1) == Some("ERROR")
@@ -376,6 +358,21 @@ fn strip_ansi(line: &str) -> String {
     out
 }
 
+/// The one save in `dir` and the turn it holds (decoded as the game decodes it).
+fn only_save(dir: &Path, content: &Arc<Content>) -> Result<(String, u64), String> {
+    let saves = saves_in(dir);
+    let [save] = saves.as_slice() else {
+        return Err(format!(
+            "expected one save in {}, found {saves:?}",
+            dir.display()
+        ));
+    };
+    let bytes = std::fs::read(dir.join(save)).map_err(|e| format!("cannot read {save}: {e}"))?;
+    let world = ascmearc_core::save::decode(&bytes, content.clone())
+        .map_err(|e| format!("{save} does not load: {e}"))?;
+    Ok((save.clone(), world.turn()))
+}
+
 /// The save files in `dir`, by name.
 fn saves_in(dir: &Path) -> Vec<String> {
     let mut saves: Vec<String> = std::fs::read_dir(dir)
@@ -391,13 +388,6 @@ fn saves_in(dir: &Path) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn the_resumed_turn_is_read_from_the_log() {
-        let log = "2026-12-01T10:00:00Z  INFO ascmearc::game: resumed brakka-1 at turn 4\n";
-        assert_eq!(resumed_at(log), Some(4));
-        assert_eq!(resumed_at("INFO nothing here"), None);
-    }
 
     #[test]
     fn panics_and_errors_fail() {
