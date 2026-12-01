@@ -1,5 +1,5 @@
-// Free-glyph layer: one quad per glyph, all in one vertex buffer and one draw. `frame.wgsl` is
-// joined before it.
+// Free-glyph layer: one quad per glyph, all in one vertex buffer and one draw. `frame.wgsl` and
+// `sdf.wgsl` are joined before it.
 //
 // Vertex positions are framebuffer pixels; the vertex shader maps them straight to clip space
 // (`clip_from_pixels`), so glyphs line up with the console grids pixel for pixel. A glyph at rest (whole-pixel position,
@@ -40,10 +40,6 @@ const SKY: u32 = 2u;
 // Glyph flag: a shape between the glyph and a second one, from the distance field.
 const MORPH: u32 = 4u;
 
-// The distance field's bytes (`frontend/layers.rs`): the level on the ink's edge, and the
-// distance the levels span, in slot widths.
-const SDF_EDGE: f32 = 0.75;
-const SDF_RANGE: f32 = 1.0;
 // How much thicker a morph is drawn halfway, in cell widths (none at its ends): strokes a
 // stroke's width apart would otherwise thin away to nothing between two glyphs.
 const MORPH_SWELL: f32 = 0.025;
@@ -154,10 +150,7 @@ fn ink(index: u32, crisp: bool, local_px: vec2<f32>) -> f32 {
 // (negative inside).
 fn outside(index: u32, local: vec2<f32>) -> f32 {
     let slot = vec2<f32>(f32(index % params.atlas_columns), f32(index / params.atlas_columns));
-    let p = clamp(local * params.sdf_scale, vec2(0.5), params.sdf_cell - vec2(0.5));
-    let size = vec2<f32>(textureDimensions(sdf));
-    let level = textureSampleLevel(sdf, smooth_sampler, (slot * params.sdf_cell + p) / size, 0.0).r;
-    return (SDF_EDGE - level) * SDF_RANGE * params.sdf_cell.x / max(params.sdf_scale, 1e-6);
+    return sdf_outside(sdf, smooth_sampler, slot, params.sdf_cell, params.sdf_scale, local);
 }
 
 // A morph's coverage: ink where the blend of the two glyphs' distances is inside, the edge
