@@ -94,7 +94,7 @@ pub(crate) struct MapPresentation {
 }
 
 /// What each step remembers from frame to frame, a field (or a few) for each step that
-/// remembers anything: the `Local`s of the systems they were.
+/// remembers anything.
 #[derive(Default)]
 struct Memory {
     /// The console's layout, the animation table, and the effect switches as the steps last

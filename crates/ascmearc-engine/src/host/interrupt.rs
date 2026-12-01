@@ -13,8 +13,7 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-/// Exit code of a process ended by SIGINT (128 + 2), the shells' convention and the Bevy
-/// host's.
+/// Exit code of a process ended by SIGINT (128 + 2), the shells' convention.
 pub const SIGINT_CODE: u8 = 130;
 /// Exit code of a process ended by SIGTERM (128 + 15).
 pub const SIGTERM_CODE: u8 = 143;

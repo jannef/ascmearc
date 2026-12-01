@@ -26,7 +26,7 @@ use ascmearc_core::content::Content;
 use clap::Parser;
 use std::sync::{Arc, LazyLock};
 
-/// A case's client: no host and no Bevy world, and of the frame only the steps that end in the
+/// A case's client: no host, and of the frame only the steps that end in the
 /// UI console (the map's presentation is not run, so the map stays where it starts).
 pub(super) struct App {
     pub(super) client: Client,

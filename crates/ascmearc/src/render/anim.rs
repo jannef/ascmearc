@@ -3,7 +3,7 @@
 //!
 //! Everything here is a pure function of visual time, so `--freeze-time` makes frames
 //! reproducible. Animation that stays inside its cell (`wave`, `flow`, `shimmer`, `cycle`) runs in
-//! the grid shader (`console.wesl`, which mirrors the curves below) from per-cell data. The
+//! the grid shader (`console.wgsl`, which mirrors the curves below) from per-cell data. The
 //! free-glyph layer evaluates the same curves on the CPU ([`evaluate`]) for creatures and for
 //! `pulse`, which grows beyond its cell.
 //!
@@ -51,13 +51,13 @@ const DUB: (f32, f32) = (0.32, 0.10);
 const DUB_HEIGHT: f32 = 0.6;
 
 /// A well-mixed 32-bit hash of a grid position, identical on every platform. Mirrored in
-/// `console.wesl`.
+/// `console.wgsl`.
 pub fn cell_hash(p: Pos) -> u32 {
     scramble((p.x as u32).wrapping_mul(0x8da6_b343) ^ (p.y as u32).wrapping_mul(0xd816_3841))
 }
 
 /// The MurmurHash3 finalizer: mixes every bit of `h` into every bit of the result. Mirrored in
-/// `console.wesl`.
+/// `console.wgsl`.
 pub fn scramble(mut h: u32) -> u32 {
     h ^= h >> 16;
     h = h.wrapping_mul(0x85eb_ca6b);
@@ -339,18 +339,17 @@ mod tests {
 
     #[test]
     fn shader_constants_match() {
-        for src in crate::render::shader_sources!("console") {
-            for (name, value) in [
-                ("KIND_WAVE", KIND_WAVE as f32),
-                ("KIND_SHIMMER", KIND_SHIMMER as f32),
-                ("KIND_CYCLE", KIND_CYCLE as f32),
-                ("KIND_FLOW", KIND_FLOW as f32),
-                ("WAVE_SWAY", WAVE_SWAY),
-            ] {
-                assert_eq!(crate::render::wesl_const(src, name), value, "{name}");
-            }
-            assert!(src.contains(&format!("array<GridAnim, {MAX_GRID_ANIMS}>")));
+        let src = crate::render::shader_source!("console");
+        for (name, value) in [
+            ("KIND_WAVE", KIND_WAVE as f32),
+            ("KIND_SHIMMER", KIND_SHIMMER as f32),
+            ("KIND_CYCLE", KIND_CYCLE as f32),
+            ("KIND_FLOW", KIND_FLOW as f32),
+            ("WAVE_SWAY", WAVE_SWAY),
+        ] {
+            assert_eq!(crate::render::shader_const(src, name), value, "{name}");
         }
+        assert!(src.contains(&format!("array<GridAnim, {MAX_GRID_ANIMS}>")));
     }
 
     #[test]

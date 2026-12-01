@@ -1,4 +1,4 @@
-//! The game on a page (wasm32; `docs/dev/client.md`, "The crates and the old host"): the
+//! The game on a page (wasm32; `docs/dev/client.md`, "The crates"): the
 //! client on the engine's web host. There is no command line, no file, and no process to
 //! exit: the flags are their defaults, the log is the browser's console, and the saves and
 //! the settings are in the browser's storage, which is the client's own business, as its save

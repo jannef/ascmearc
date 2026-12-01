@@ -2,10 +2,9 @@
 //! host and a web one (winit names the browser's keys the same way) translate alike, and the
 //! tests need no window.
 //!
-//! The Bevy host's keys came through `bevy_winit`, which copies winit's event field by field
-//! (the physical key, the logical key, the state, the text, the repeat) and drops the
-//! synthetic presses winit makes up when a window gains the keyboard; this does the same, so a
-//! key reaches the client as it did.
+//! A key crosses field by field (the physical key, the logical key, the state, the text, the
+//! repeat), and the synthetic presses winit makes up when a window gains the keyboard are
+//! dropped.
 
 use crate::frontend::{ButtonState, Key, KeyCode, KeyInput};
 use crate::key_codes;
@@ -94,7 +93,7 @@ pub fn logical_key(key: &WinitKey) -> Key {
 }
 
 /// Every key of the seam's list as winit names it, with what [`key_code`] makes of it: for
-/// the test that holds this table against the Bevy host's (the client crate's `host.rs`).
+/// the test below, which holds every name to the winit key of the same name.
 pub fn key_code_table() -> Vec<(WinitKeyCode, KeyCode)> {
     macro_rules! table {
         ($($name:ident),* $(,)?) => {

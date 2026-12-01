@@ -83,7 +83,7 @@ pub struct GlyphAtlas {
     /// Font size in physical pixels the atlas was built for.
     pub px: f32,
     /// The rows of a cell a capital letter covers, top and bottom (1:1 pixels): where a
-    /// composite's colour bands lie (`free_glyph.wesl`).
+    /// composite's colour bands lie (`free_glyph.wgsl`).
     pub cap: Vec2,
     index: BTreeMap<char, u16>,
     fallback: u16,

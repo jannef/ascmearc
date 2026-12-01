@@ -6,9 +6,9 @@
 //!
 //! **The draw**: the emitters push a [`GlowInstance`] per glowing glyph each frame; [`compose`]
 //! turns them into the frame's quads (`Frame::glow`: one quad each, a glyph's square, every vertex
-//! carrying the instance as flat values), which the host draws with `glow.wesl` (the glyph's halo
+//! carrying the instance as flat values), which the host draws with `glow.wgsl` (the glyph's halo
 //! from [`GlyphGlow`]) in one draw call, over the map grid and under the free-glyph layer; and
-//! again over the free-glyph layer for the glints on the glyph (`host/glow.rs`). The map's light
+//! again over the free-glyph layer for the glints on the glyph. The map's light
 //! flags keep a halo to seen floor with no other glyph on it.
 
 use super::glyph_glow::{self, GlyphGlow};
@@ -164,9 +164,7 @@ pub(crate) fn compose(
         time: if glows.motion { glows.time } else { 0.0 },
         motion: glows.motion,
     };
-    // The time is in every vertex, so with motion on the quads cross every frame, as the mesh
-    // was built every frame before the seam. (Leaving an empty layer alone measured slower in
-    // Bevy, not faster: `cargo xtask bench-frames`.)
+    // The time is in every vertex, so with motion on the quads cross every frame.
     let key = [h, clock.time].map(f32::to_bits);
     let same = (sent.as_ref()).is_some_and(|(c, k)| *c == glows.instances && *k == key);
     let vertices = (resend || !same).then(|| {
@@ -231,22 +229,21 @@ mod tests {
     #[test]
     fn shader_constants_match() {
         use crate::render::lighting::{LIT, MARGIN, OCCUPIED, OPAQUE};
-        for src in crate::render::shader_sources!("glow") {
-            for (name, value) in [
-                ("GLINT_PERIOD_A", GLINT_PERIODS[0]),
-                ("GLINT_PERIOD_B", GLINT_PERIODS[1]),
-                ("GLINT_SHARP", GLINT_SHARP),
-                ("NO_GLYPH", NO_GLYPH as f32),
-                ("LIT", f32::from(LIT)),
-                ("OPAQUE", f32::from(OPAQUE)),
-                ("OCCUPIED", f32::from(OCCUPIED)),
-                ("MARGIN", MARGIN as f32),
-            ] {
-                assert_eq!(crate::render::wesl_const(src, name), value, "{name}");
-            }
-            // `glint_phase`'s step per seed, the one number of the glint's math not a constant.
-            assert!(src.contains("f32(seed) * 0.137036"));
+        let src = crate::render::shader_source!("glow");
+        for (name, value) in [
+            ("GLINT_PERIOD_A", GLINT_PERIODS[0]),
+            ("GLINT_PERIOD_B", GLINT_PERIODS[1]),
+            ("GLINT_SHARP", GLINT_SHARP),
+            ("NO_GLYPH", NO_GLYPH as f32),
+            ("LIT", f32::from(LIT)),
+            ("OPAQUE", f32::from(OPAQUE)),
+            ("OCCUPIED", f32::from(OCCUPIED)),
+            ("MARGIN", MARGIN as f32),
+        ] {
+            assert_eq!(crate::render::shader_const(src, name), value, "{name}");
         }
+        // `glint_phase`'s step per seed, the one number of the glint's math not a constant.
+        assert!(src.contains("f32(seed) * 0.137036"));
     }
 
     fn at(center: Vec2) -> GlowInstance {

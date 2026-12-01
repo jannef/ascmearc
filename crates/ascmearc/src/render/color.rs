@@ -52,8 +52,7 @@ impl LinearRgba {
     }
 }
 
-/// One sRGB channel as linear light: the sRGB transfer function, as the Bevy host's colour
-/// type had it, so every colour is the number it was.
+/// One sRGB channel as linear light: the sRGB transfer function.
 fn linear(value: f32) -> f32 {
     if value <= 0.0 {
         value

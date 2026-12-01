@@ -38,7 +38,7 @@ paths.
 ## The crate
 
 `crates/ascmearc-lang`: plain Rust below `ascmearc-core`, no I/O (every file arrives as `&str`,
-embedded like the rest of the content), no Bevy, no features (so `crates/workspace-hack` pins
+embedded like the rest of the content), no features (so `crates/workspace-hack` pins
 nothing for it, `docs/dev/merging.md` "One build of ascmearc-core"). Dependencies: `serde`,
 `toml`; `proptest` for tests. Core depends on it and re-exports it as `ascmearc_core::lang`.
 

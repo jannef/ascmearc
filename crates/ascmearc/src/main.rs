@@ -1,4 +1,4 @@
-//! Ascmearc game binary (`docs/dev/client.md`, "The crates and the old host"; #2227): the
+//! Ascmearc game binary (`docs/dev/client.md`, "The crates"; #2227): the
 //! client (the package's library, `lib.rs`) on the engine's host (`ascmearc_engine::host`).
 //!
 //! On the desktop (`desktop.rs`) it has the command line, the log file, and the crash

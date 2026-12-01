@@ -5,8 +5,7 @@
 //! translates what happened at its window into [`InputEvent`]s, calls [`Client::frame`], and
 //! shows the [`Frame`] it gets back. It knows nothing else of the client.
 //!
-//! **The client is plain Rust state**, and names nothing of Bevy (a test below holds every
-//! client module to that): the run, the saves, the settings, the keys, the content, the queues
+//! **The client is plain Rust state**: the run, the saves, the settings, the keys, the content, the queues
 //! between the frame's steps, the frame's keys and the input mode, the screen stack, the
 //! graveyard, the map's presentation ([`MapPresentation`]), the UI console, and what the
 //! rendering keeps ([`Rendering`]: the layout, the atlas, the clock) are fields of [`Client`],
@@ -300,50 +299,6 @@ mod tests {
     use glam::Vec2;
     use std::ffi::OsString;
     use std::sync::LazyLock;
-
-    /// The modules that are the Bevy host's, of the crate's sources: the only ones that may name
-    /// Bevy. Everything else is the client.
-    const HOST: &[&str] = &["bevy.rs", "host.rs", "host/"];
-
-    /// Every `.rs` file under `dir`, with its path from the crate's `src/`.
-    fn sources(dir: &std::path::Path, from: &str, found: &mut Vec<(String, String)>) {
-        let mut entries: Vec<_> = (std::fs::read_dir(dir).expect("a source folder"))
-            .map(|entry| entry.expect("an entry").path())
-            .collect();
-        entries.sort();
-        for path in entries {
-            let name = path.file_name().expect("a name").to_string_lossy();
-            let name = format!("{from}{name}");
-            if path.is_dir() {
-                sources(&path, &format!("{name}/"), found);
-            } else if name.ends_with(".rs") {
-                found.push((name, std::fs::read_to_string(&path).expect("a source file")));
-            }
-        }
-    }
-
-    // The client is plain Rust: none of its modules names a path of Bevy's, in code. A list of
-    // the host's modules, so a new module is the client's, and held to this, unless it is
-    // added here.
-    #[test]
-    fn the_client_names_nothing_of_bevy() {
-        let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-        let mut found = Vec::new();
-        sources(&src, "", &mut found);
-        assert!(found.iter().any(|(name, _)| name == "ui/screens.rs"));
-        let (host, client): (Vec<_>, Vec<_>) =
-            (found.iter()).partition(|(name, _)| HOST.iter().any(|host| name.starts_with(host)));
-        // (Written in two pieces, so that this file does not name them.)
-        let paths = [concat!("bevy", "::"), concat!("bevy", "_")];
-        assert!(host.iter().any(|(_, source)| source.contains(paths[0])));
-        for (name, source) in client {
-            for (n, line) in source.lines().enumerate() {
-                let code = line.split("//").next().unwrap_or_default();
-                let named = paths.iter().any(|path| code.contains(path));
-                assert!(!named, "{name}:{}: the client names Bevy: {line}", n + 1);
-            }
-        }
-    }
 
     /// The command line with `flags`, as a capture's: no file of the player's is read or
     /// written.

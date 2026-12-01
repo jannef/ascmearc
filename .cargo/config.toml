@@ -4,7 +4,3 @@ xtask = "run --package xtask --"
 # docs/dev/campaign.md, "The test world in release builds").
 dev = "run --package ascmearc --features showcase --"
 dev-cli = "run --package ascmearc-cli --features showcase --"
-
-# Bevy's wasm build needs getrandom's web backend.
-[target.wasm32-unknown-unknown]
-rustflags = ["--cfg", "getrandom_backend=\"wasm_js\""]
