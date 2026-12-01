@@ -370,7 +370,15 @@ origin, size, and flicker switch, and either no flickering source lit the grid o
 is the same (`VisualLight::would_repeat`; `--freeze-time`, flicker off, idle frames). The
 composite's visual-only inputs are one `LightInputs` struct, and `LightInputs::still` destructures
 it with no `..`: a new input is a field there and fails to compile until it is decided in that
-function, so it cannot be left out of the skip and leave the map with stale light. Gameplay light lives in
+function, so it cannot be left out of the skip and leave the map with stale light. **Slow eyes**
+(`ui/slow_eyes.rs`, design `fx-eye-candy` 4.1, visual only): when the steady light on the
+player's cell (the snapshot's, less the spells' flashes) changes at least fourfold between two
+turns (a level change too), the view starts up to 15 % darker on screen (`DARK`, into the
+dark) or 8 % brighter (`BRIGHT`, into the light) and eases back over 1.5 s or 0.4 s, at full
+strength from a sixteenfold change. It is `LightInputs::eyes`, a linear factor on every drawn
+light, spell light included; below 1 it also scales `VisualLight::keep()` and
+`ConsoleParams::dim` (the floor and the unlit cells, as the spells' darkening), above 1 never,
+so a dark cell never looks lit. Behind `screen_fades`; frozen, it began at visual time 0. Gameplay light lives in
 `ascmearc-core/src/light/` (`mod.rs`: falloff and the wall-face rule; `cache.rs`: per-source shadow
 masks, kept for every level visited, so a terrain change on any level calls `terrain_changed`
 (#1518; ice, transparent to transparent, writes directly), a `hollow` preset's leaving out its own cell, and the player's carried light from
