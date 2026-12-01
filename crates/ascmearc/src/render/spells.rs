@@ -179,6 +179,24 @@ pub fn darken_curve(t: f32, seconds: f32) -> f32 {
     }
 }
 
+/// The share of a spell's flash light (a [`SeenLight::is_flash`] source) drawn `t` seconds after
+/// its spell began to strike, held at full for `hold` seconds (while the spell strikes), then
+/// fading out over `fade` seconds (quickly at first); none before it strikes or once faded out.
+/// A `fade` of 0 keeps it at full: the rules' light, on until the player acts.
+///
+/// [`SeenLight::is_flash`]: ascmearc_core::perception::SeenLight::is_flash
+pub fn flash_share(t: f32, hold: f32, fade: f32) -> f32 {
+    if t < 0.0 {
+        return 0.0;
+    }
+    let rise = smoothstep(t / RISE);
+    if fade <= 0.0 {
+        return rise;
+    }
+    let x = ((t - hold.max(0.0)) / fade).clamp(0.0, 1.0);
+    rise * (1.0 - x).powi(2)
+}
+
 /// How hard the view shakes, in logical pixels, for an effect landing `distance` cells from the
 /// player: `pixels` on the player's cell, less the farther, none beyond `radius`.
 pub fn shake_amplitude(shake: &Shake, distance: f32) -> f32 {
@@ -502,6 +520,34 @@ mod tests {
             let t = i as f32 * 0.001;
             assert!((darken_curve(t + 0.001, s) - darken_curve(t, s)).abs() < 0.05);
         }
+    }
+
+    #[test]
+    fn a_flash_holds_while_its_spell_strikes_then_fades_out() {
+        let (hold, fade) = (0.3, 0.45);
+        assert_eq!(flash_share(-0.01, hold, fade), 0.0, "not before it strikes");
+        assert_eq!(flash_share(0.0, hold, fade), 0.0);
+        assert_eq!(flash_share(RISE, hold, fade), 1.0, "at once at full");
+        assert_eq!(flash_share(hold, hold, fade), 1.0, "held while it strikes");
+        let mut last = 1.0;
+        for i in 1..=20 {
+            let share = flash_share(hold + fade * i as f32 / 20.0, hold, fade);
+            assert!(share < last, "fades monotonically");
+            last = share;
+        }
+        assert!(
+            flash_share(hold + fade * 0.25, hold, fade) < 0.6,
+            "quickly at first"
+        );
+        assert_eq!(flash_share(hold + fade, hold, fade), 0.0, "out");
+        assert_eq!(flash_share(60.0, hold, fade), 0.0, "and stays out");
+        // Never a jump after it struck.
+        for i in 1..1000 {
+            let t = i as f32 * 0.001;
+            assert!((flash_share(t + 0.001, hold, fade) - flash_share(t, hold, fade)).abs() < 0.05);
+        }
+        // No fade: the rules' light, on until the player acts.
+        assert_eq!(flash_share(60.0, hold, 0.0), 1.0);
     }
 
     #[test]

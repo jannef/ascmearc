@@ -412,6 +412,7 @@ mod tests {
             hooded: None,
             hollow: false,
             stability: Default::default(),
+            fade: 0.0,
         }
     }
 

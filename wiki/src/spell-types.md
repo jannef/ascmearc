@@ -85,7 +85,10 @@ whoever cast it. The light reaches 2 cells from each of them, and walls stop it 
 [light](light.md#light-sources). The two lights are *Lightning flash* and *Fire flash* in the
 table of lights.
 
-The flash lasts until you act again. Until then:
+The flash lasts until you act again. On screen its light fades out quickly once the spell has
+struck: lightning's in 0.45 seconds, fire's in 0.6. What it lit stays in view, dimly, until you
+act. With [Slides, camera](settings.md) off it does not fade: it stays bright until you act.
+Until then:
 
 - **You see by it.** Cast lightning down a dark hall and you see the floor along its path, two
   cells to either side, and whoever stands there. Once it is dark again you

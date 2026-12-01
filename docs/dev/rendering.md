@@ -397,7 +397,20 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
   `Spells::shake` (whole physical pixels) is added to the camera in `draw_map_layer` before
   `camera_split`, so the grid, free glyphs, and light move together and the viewport edges never
   gap. `motion` off: a still flash (`Timeline::still`); `screen_fades` off: no darkening;
-  `screen_shake` off: no shake. Tune with `--content-dir` and captures across freeze times (e.g.
+  `screen_shake` off: no shake. **Flash fade** (#2281): a spell's flash (`SeenLight::is_flash`,
+the rules' light until the player's next action, docs/dev/spells.md "Flash") is drawn by its
+visual fade: `Spells` keeps a `FlashTiming` per outcome (on as the first effect of the turn
+strikes, as `darken` does: a bolt from its start, a burst at its impact; full until the last is
+done striking, `linger_start`; an outcome whose flash has no effect on screen, its spell unseen,
+strikes at once, and one a no-time action kept goes on fading as it was, by the snapshot's flash
+keys), and `SpellLights::flash` gives each flash preset's share,
+`render/spells.rs::flash_share(t, hold, fade)` with the preset's `fade` (`data/lights.toml`;
+quadratic ease-out, 0 = no fade). `VisualLight` draws a flash source's contributions times its
+share, measures them so for darkvision (a faded flash looks as the cell did before it), and adds
+them with the spell light, out of the darkening. It never changes which cells are lit: a cell
+the snapshot shows stays at its floor at worst, a dark one stays dark. Its bounce light is part
+of the snapshot's steady base light, which the client cannot tell apart, so a faded flash leaves
+that dim glow until the player acts. `motion` off: no fade, the rules' light steady. Tune with `--content-dir` and captures across freeze times (e.g.
   `effect:fireball@30,14` and `effect:lightning_bolt@21,17>58,17` in the arena, 0.03 to 0.6 s; a ray, `effect:frost_ray@21,17>35,11`; a trailing bolt, `effect:magic_missile@21,17>32,15`, 0.08 to 0.4 s).
 
 `ui/` decides what is drawn from the perception snapshot: `ui/mod.rs` (UI console, map grid in
