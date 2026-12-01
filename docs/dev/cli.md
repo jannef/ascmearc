@@ -185,7 +185,7 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   the ABC corpus and of the game's pieces, and writes them beside the cases as
   `<case>.abcjs.json` (the pieces' in `corpus/ours/`); `--check` writes to
   `target/abc-oracle-check` and fails on a stale, missing, or left-over file. Needs Node.js;
-  run by hand when the corpus or the pin changes. The Rust test that compares them needs no
+  run by hand when the corpus or the pin changes (`--check` also runs in CI, non-blocking). The Rust test that compares them needs no
   Node: `docs/dev/music.md` "The abcjs oracle".
 - **Fuzzing the ABC parser**, `cargo xtask fuzz abc [--minutes N]` (`xtask/src/fuzz.rs`): libFuzzer on
   `crates/ascmearc-score/fuzz` for N minutes (10), seeded with the corpus; needs a nightly

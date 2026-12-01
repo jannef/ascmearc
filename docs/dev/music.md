@@ -197,8 +197,10 @@ tune, limits)` takes the tree and its text (for the lines and columns of an erro
 
 Keys and accidentals are read in stage 1, in the written order, not in stage 3 as design §5.1
 lists them: a key signature is in force where it is written, an accidental only to its bar's
-end, and stage 2 unrolls whole bars, so the two orders give every note the same pitch. The one
-thing that needs the played order is a tie's second note, which `place.rs` reads there.
+end, and stage 2 unrolls whole bars. The orders differ only for a field written inside a repeated
+section: a `K:` in a first ending does not reach back to the repeat's start on the next pass,
+as a printed key change does not (`expand/tests.rs`). The one thing that needs the played order
+is a tie's second note, which `place.rs` reads there.
 
 ### Decisions where the standard leaves room
 
@@ -271,7 +273,8 @@ Node: no DOM shim is needed), each note's onset and length as exact fractions an
 pitch, voice by voice, and its MIDI file as hex (for design §15.3's MIDI comparison, M2d).
 abcjs's times are floats rounded to six decimals; the script turns each into the simplest
 fraction within 3e-6. The files are committed, so the Rust test needs no Node; `--check`
-fails when one is stale.
+fails when one is stale, and runs in CI as the non-blocking job `abc-oracle` (its `npm ci`
+needs the network, which must not hold `main` red).
 
 `expand/corpus_tests.rs` compares our notes with abcjs's, voice by voice, and allows exactly
 the cases `corpus/differences.toml` lists: each says what differs, which of the two the

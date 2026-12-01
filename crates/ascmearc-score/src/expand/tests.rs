@@ -104,6 +104,16 @@ fn how_far_an_accidental_reaches() {
 }
 
 #[test]
+fn a_key_in_a_first_ending_does_not_reach_back_to_the_repeat() {
+    // Keys are read in the written order: on the second pass the F at the repeat's start is
+    // still in C, as it is printed, though the first ending changed the key to G.
+    assert_eq!(
+        notes("M:1/4\nL:1/4\nK:C\n|: F |1 [K:G] G :|2 F |]\n"),
+        "voice 1\n0 1/4 F4\n1/4 1/4 G4\n1/2 1/4 F4\n3/4 1/4 F#4\n"
+    );
+}
+
+#[test]
 fn voices_keep_their_own_keys_and_transpositions() {
     let t = timeline(
         "M:2/4\nL:1/4\nV:A name=\"Upper\"\nV:B transpose=-12\nK:G\n[V:A] F2|\n[V:B] F2|\n\
