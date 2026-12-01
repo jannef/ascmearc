@@ -42,7 +42,10 @@ pub fn run(args: &[String]) -> Result<(), String> {
             .status()
             .map_err(|e| format!("failed to run npm: {e}"))?;
         if !status.success() {
-            return Err(format!("npm ci in {} stopped with {status}", tool.display()));
+            return Err(format!(
+                "npm ci in {} stopped with {status}",
+                tool.display()
+            ));
         }
     }
     // Each output folder and the files that go into it.
@@ -129,7 +132,10 @@ fn compare(committed: &Path, fresh: &Path) -> Result<Vec<String>, String> {
     }
     for name in old {
         if !fresh.join(&name).exists() {
-            stale.push(format!("{} belongs to no file", committed.join(&name).display()));
+            stale.push(format!(
+                "{} belongs to no file",
+                committed.join(&name).display()
+            ));
         }
     }
     Ok(stale)

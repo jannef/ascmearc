@@ -159,7 +159,9 @@ fn differences() -> Vec<String> {
             ["ours", "abcjs", "silent"].contains(&standard.as_str()),
             "{case}: standard is ours, abcjs, or silent"
         );
-        let _ = (field("what"), field("why"));
+        for key in ["what", "why"] {
+            field(key);
+        }
         out.push(case);
     }
     out
@@ -211,7 +213,11 @@ fn our_notes_are_abcjs_notes_but_for_the_listed_differences() {
         .collect();
     pieces.sort();
     for piece in &pieces {
-        let stem = piece.file_stem().expect("a stem").to_string_lossy().to_string();
+        let stem = piece
+            .file_stem()
+            .expect("a stem")
+            .to_string_lossy()
+            .to_string();
         check(
             format!("ours/{stem}"),
             &read(piece),
@@ -242,7 +248,9 @@ fn the_corpus_timelines() {
 
 #[test]
 fn the_vorspiel_timeline() {
-    let text = read(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/music/rheingold_vorspiel.abc"));
+    let text = read(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/music/rheingold_vorspiel.abc"),
+    );
     let t = compile(&text, None, &Limits::DEFAULT).unwrap_or_else(|e| panic!("{}", e[0]));
     insta::assert_snapshot!("rheingold_vorspiel_timeline", dump::timeline(&t));
 }

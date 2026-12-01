@@ -62,7 +62,9 @@ pub(crate) fn unroll(
     max: u64,
 ) -> R<Played> {
     let bars = &voice.bars;
-    let end = bars.last().map_or(Time::ZERO, |b| b.start.checked_add(b.length).unwrap_or(b.start));
+    let end = bars.last().map_or(Time::ZERO, |b| {
+        b.start.checked_add(b.length).unwrap_or(b.start)
+    });
     // The voice's bars cut at the part marks: (name, first bar, past the last bar). The
     // music before the first mark has no name.
     let mut cuts: Vec<(Option<char>, usize, Span)> = vec![(None, 0, Span::default())];
@@ -143,7 +145,13 @@ pub(crate) fn unroll(
         {
             let list: Vec<String> = passes
                 .iter()
-                .map(|(a, b)| if a == b { a.to_string() } else { format!("{a}-{b}") })
+                .map(|(a, b)| {
+                    if a == b {
+                        a.to_string()
+                    } else {
+                        format!("{a}-{b}")
+                    }
+                })
                 .collect();
             return Err(problem(
                 *span,
@@ -235,7 +243,11 @@ fn section(
         }
         if let Some(e) = ending {
             let (passes, _) = bars[e].ending.as_ref().expect("an ending");
-            let chooser = if under_repeat[e - from] { pass } else { playing };
+            let chooser = if under_repeat[e - from] {
+                pass
+            } else {
+                playing
+            };
             if !passes.iter().any(|(a, b)| (*a..=*b).contains(&chooser)) {
                 // Skipped. If it ends the repeat on its last pass, the repeat is over.
                 if let Some((count, _)) = bar.end_repeat {

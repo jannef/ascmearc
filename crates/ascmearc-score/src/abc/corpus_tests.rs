@@ -80,7 +80,10 @@ fn has_macros(file: &AbcFile) -> bool {
 /// The cases that parse: the standard's, and the deprecated forms.
 pub(crate) fn parsing_cases() -> Vec<PathBuf> {
     let mut all = cases("standard", &["ast", "expect", "abcjs.json"]);
-    all.extend(cases("deprecated", &["ast", "warn", "expect", "abcjs.json"]));
+    all.extend(cases(
+        "deprecated",
+        &["ast", "warn", "expect", "abcjs.json"],
+    ));
     all
 }
 
@@ -151,9 +154,8 @@ fn every_refused_case_gives_its_errors() {
         let expected = read(&beside(case, "err"));
         let text = read(case);
         // The refusals that need the notes are the expander's (design §15.2).
-        let refused = parse(&text).map(|parsed| {
-            expand(&text, &parsed.file, None, &Limits::DEFAULT)
-        });
+        let refused =
+            parse(&text).map(|parsed| expand(&text, &parsed.file, None, &Limits::DEFAULT));
         match refused {
             Ok(Ok(_)) => failures.push(format!("{name}: parsed and expanded, and must not")),
             Ok(Err(error)) => {

@@ -43,7 +43,11 @@ fn the_vorspiel_expands() {
     assert_eq!(t.voices[0].name, "Flute 1");
     // 136 bars of 6/8: 102 whole notes (design §7.2).
     assert_eq!(t.bars.len(), 136);
-    assert!(t.bars.iter().all(|b| b.meter == Some(Time::new(3, 4).expect("6/8"))));
+    assert!(
+        t.bars
+            .iter()
+            .all(|b| b.meter == Some(Time::new(3, 4).expect("6/8")))
+    );
     assert_eq!(t.length, Time::whole(102));
     // The second contrabasses' low E flat (`E,,,`, in E flat major: MIDI 27), tied through
     // eight bars: six whole notes.
@@ -54,7 +58,10 @@ fn the_vorspiel_expands() {
     assert_eq!(t.enharmonic_ties, 0);
     // The score's one tempo: 3/8 = 60.
     assert_eq!(t.tempo.len(), 1);
-    assert_eq!((t.tempo[0].beat, t.tempo[0].bpm), (Time::new(3, 8).expect("3/8"), 60));
+    assert_eq!(
+        (t.tempo[0].beat, t.tempo[0].bpm),
+        (Time::new(3, 8).expect("3/8"), 60)
+    );
 }
 
 #[test]
@@ -78,7 +85,8 @@ fn the_unit_length_defaults_from_the_meter() {
 fn how_far_an_accidental_reaches() {
     // §11.3: pitch (the default) reaches every octave to the bar's end; octave its own
     // octave; not only its note. A bar line ends them all.
-    let body = |p: &str| format!("M:4/4\nL:1/4\nK:C\n%%propagate-accidentals {p}\n^c c c' C|c c c c|\n");
+    let body =
+        |p: &str| format!("M:4/4\nL:1/4\nK:C\n%%propagate-accidentals {p}\n^c c c' C|c c c c|\n");
     let pitch = "voice 1\n0 1/4 C#5\n1/4 1/4 C#5\n1/2 1/4 C#6\n3/4 1/4 C#4\n\
                  1 1/4 C5\n5/4 1/4 C5\n3/2 1/4 C5\n7/4 1/4 C5\n";
     assert_eq!(notes(&body("pitch")), pitch);
@@ -88,7 +96,10 @@ fn how_far_an_accidental_reaches() {
     );
     assert_eq!(
         notes(&body("not")),
-        pitch.replace("1/4 1/4 C#5\n1/2 1/4 C#6\n3/4 1/4 C#4", "1/4 1/4 C5\n1/2 1/4 C6\n3/4 1/4 C4")
+        pitch.replace(
+            "1/4 1/4 C#5\n1/2 1/4 C#6\n3/4 1/4 C#4",
+            "1/4 1/4 C5\n1/2 1/4 C6\n3/4 1/4 C4"
+        )
     );
 }
 
@@ -121,14 +132,22 @@ fn a_pickup_and_a_bar_split_by_a_repeat_add_up() {
     );
     let t = timeline("M:3/4\nL:1/4\nK:C\n|: C | D E F | G A :|\n");
     let numbers: Vec<(u32, u32)> = t.bars.iter().map(|b| (b.number, b.pass)).collect();
-    assert_eq!(numbers, vec![(0, 1), (1, 1), (2, 1), (0, 2), (1, 2), (2, 2)]);
+    assert_eq!(
+        numbers,
+        vec![(0, 1), (1, 1), (2, 1), (0, 2), (1, 2), (2, 2)]
+    );
 }
 
 #[test]
 fn bars_that_do_not_add_up_are_refused() {
-    assert!(error("M:3/4\nL:1/4\nK:C\nA B C|A B C D|\n").contains("bar 2, pass 1, voice 1: 1 of music in a bar of 3/4"));
+    assert!(
+        error("M:3/4\nL:1/4\nK:C\nA B C|A B C D|\n")
+            .contains("bar 2, pass 1, voice 1: 1 of music in a bar of 3/4")
+    );
     // A short bar that is not a pickup and not cut by a repeat.
-    assert!(error("M:3/4\nL:1/4\nK:C\nA B C|A B|A B C|\n").contains("1/2 of music in a bar of 3/4"));
+    assert!(
+        error("M:3/4\nL:1/4\nK:C\nA B C|A B|A B C|\n").contains("1/2 of music in a bar of 3/4")
+    );
     // In free meter, nothing is counted.
     assert_eq!(notes("M:none\nL:1/4\nK:C\nA B C|A|\n").lines().count(), 5);
 }
@@ -137,10 +156,7 @@ fn bars_that_do_not_add_up_are_refused() {
 fn parts_play_in_the_headers_order() {
     // §3.1.9; the ending outside a repeat is chosen by the part's playing (§4.10).
     let out = notes("M:4/4\nL:1/4\nP:ABA\nK:C\nP:A\nC4|[1 D4|[2 E4|]\nP:B\nF4|]\n");
-    assert_eq!(
-        out,
-        "voice 1\n0 1 C4\n1 1 D4\n2 1 F4\n3 1 C4\n4 1 E4\n"
-    );
+    assert_eq!(out, "voice 1\n0 1 C4\n1 1 D4\n2 1 F4\n3 1 C4\n4 1 E4\n");
     let t = timeline("M:4/4\nL:1/4\nP:ABA\nK:C\nP:A\nC4|[1 D4|[2 E4|]\nP:B\nF4|]\n");
     let passes: Vec<(u32, u32)> = t.bars.iter().map(|b| (b.number, b.pass)).collect();
     assert_eq!(passes, vec![(1, 1), (2, 1), (4, 1), (1, 2), (3, 1)]);
@@ -148,32 +164,48 @@ fn parts_play_in_the_headers_order() {
 
 #[test]
 fn a_part_the_order_names_must_be_marked() {
-    assert!(error("M:4/4\nL:1/4\nP:AB\nK:C\nP:A\nC4|\n").contains("plays part B, which no P: marks"));
+    assert!(
+        error("M:4/4\nL:1/4\nP:AB\nK:C\nP:A\nC4|\n").contains("plays part B, which no P: marks")
+    );
 }
 
 #[test]
 fn fields_that_need_a_bar_line() {
-    assert!(error("M:4/4\nL:1/4\nK:C\nC2 [M:3/4] D|\n").contains("the meter changes in the middle of a bar"));
-    assert!(error("M:4/4\nL:1/4\nK:C\nC2 [P:A] D2|\n").contains("a part starts in the middle of a bar"));
+    assert!(
+        error("M:4/4\nL:1/4\nK:C\nC2 [M:3/4] D|\n")
+            .contains("the meter changes in the middle of a bar")
+    );
+    assert!(
+        error("M:4/4\nL:1/4\nK:C\nC2 [P:A] D2|\n").contains("a part starts in the middle of a bar")
+    );
 }
 
 #[test]
 fn tempo_marks_at_their_times() {
     let tl = timeline("M:4/4\nL:1/4\nQ:1/4=100\nK:C\nC4|[Q:1/2=60] D4|\n");
     let marks: Vec<(Time, Time, u32)> = tl.tempo.iter().map(|q| (q.at, q.beat, q.bpm)).collect();
-    assert_eq!(marks, vec![(Time::ZERO, t(1, 4), 100), (Time::WHOLE, t(1, 2), 60)]);
+    assert_eq!(
+        marks,
+        vec![(Time::ZERO, t(1, 4), 100), (Time::WHOLE, t(1, 2), 60)]
+    );
     // §3.1.8: several beats are their sum; the deprecated Q:120 counts unit lengths.
     let t2 = timeline("M:4/4\nL:1/4\nQ:1/4 3/8=40\nK:C\nC4|\n");
     assert_eq!(t2.tempo[0].beat, t(5, 8));
     // Two voices that disagree at one time are refused.
-    assert!(error("M:4/4\nL:1/4\nK:C\n[V:1] [Q:1/4=60] C4|\n[V:2] [Q:1/4=80] C4|\n").contains("two tempos at one time"));
+    assert!(
+        error("M:4/4\nL:1/4\nK:C\n[V:1] [Q:1/4=60] C4|\n[V:2] [Q:1/4=80] C4|\n")
+            .contains("two tempos at one time")
+    );
 }
 
 #[test]
 fn a_tie_error_names_its_pass() {
     // The tie before :| reaches the c after |: on the first pass, and the d on the second.
     let e = error("M:4/4\nL:1/4\nK:C\n|: c2 d2 | e2 c2- :| d4 |]\n");
-    assert!(e.contains("bar 2, pass 2: the tie on C5 has no C5 to reach"), "{e}");
+    assert!(
+        e.contains("bar 2, pass 2: the tie on C5 has no C5 to reach"),
+        "{e}"
+    );
 }
 
 #[test]
@@ -190,9 +222,15 @@ fn marks_land_on_their_notes() {
     let dec = |s: &str| Mark::Decoration(s.to_string());
     // A dynamic on a rest is kept; a hairpin's end stands after its last note (§4.14).
     assert_eq!(items[0].marks, vec![dec("p")]);
-    assert_eq!(items[1].marks, vec![dec("crescendo("), Mark::SlurStart { dotted: false }]);
+    assert_eq!(
+        items[1].marks,
+        vec![dec("crescendo("), Mark::SlurStart { dotted: false }]
+    );
     assert_eq!(items[2].marks, vec![dec("crescendo)")]);
-    assert_eq!(items[3].marks, vec![dec("staccato"), Mark::SlurEnd { dotted: false }]);
+    assert_eq!(
+        items[3].marks,
+        vec![dec("staccato"), Mark::SlurEnd { dotted: false }]
+    );
 }
 
 #[test]
@@ -201,18 +239,34 @@ fn what_is_ignored_is_counted() {
     let ignored: Vec<(&str, u32)> = t.ignored.iter().map(|(n, c)| (n.as_str(), *c)).collect();
     assert_eq!(
         ignored,
-        vec![("!nosuchthing!", 1), ("!trill! on a rest", 1), ("!upbow!", 1), ("chord symbol", 1)]
+        vec![
+            ("!nosuchthing!", 1),
+            ("!trill! on a rest", 1),
+            ("!upbow!", 1),
+            ("chord symbol", 1)
+        ]
     );
 }
 
 #[test]
 fn what_waits_for_a_note_must_find_one() {
-    assert!(error("M:4/4\nL:1/4\nK:C\nC D E {g}|F4|\n").contains("grace notes need a note after them"));
-    assert!(error("M:4/4\nL:1/4\nK:C\nC D E F>|G4|\n").contains("a broken rhythm across a bar line"));
-    assert!(error("M:4/4\nL:1/8\nK:C\na>b>c d e f g a|\n").contains("a note in two broken rhythms"));
+    assert!(
+        error("M:4/4\nL:1/4\nK:C\nC D E {g}|F4|\n").contains("grace notes need a note after them")
+    );
+    assert!(
+        error("M:4/4\nL:1/4\nK:C\nC D E F>|G4|\n").contains("a broken rhythm across a bar line")
+    );
+    assert!(
+        error("M:4/4\nL:1/8\nK:C\na>b>c d e f g a|\n").contains("a note in two broken rhythms")
+    );
     assert!(error("M:4/4\nL:1/4\nK:C\nC D (3E F|\n").contains("the tuplet wants 1 more notes"));
     // A trill before a bar line is on the bar line: it ornaments nothing, and is ignored.
-    assert_eq!(notes("M:4/4\nL:1/4\nK:C\nC D E F !trill!|\n").lines().count(), 5);
+    assert_eq!(
+        notes("M:4/4\nL:1/4\nK:C\nC D E F !trill!|\n")
+            .lines()
+            .count(),
+        5
+    );
     assert!(error("M:4/4\nL:1/4\nK:C\nC D E F !p!|]\n").contains("!p! has no note after it"));
 }
 
@@ -228,9 +282,17 @@ fn bar_rests_need_a_meter_and_a_bar_of_their_own() {
 #[test]
 fn the_bounds() {
     // Design §5.4: the unrolled bars and notes are counted; a time's grid is bounded.
-    let few = Limits { bars: 3, notes: 100 };
-    assert!(notes_within("M:4/4\nL:1/4\nK:C\n|:C4|D4:|\n", &few).contains("plays more than 3 bars"));
-    let fewer = Limits { bars: 100, notes: 3 };
+    let few = Limits {
+        bars: 3,
+        notes: 100,
+    };
+    assert!(
+        notes_within("M:4/4\nL:1/4\nK:C\n|:C4|D4:|\n", &few).contains("plays more than 3 bars")
+    );
+    let fewer = Limits {
+        bars: 100,
+        notes: 3,
+    };
     assert!(notes_within("M:4/4\nL:1/4\nK:C\nC D E F|\n", &fewer).contains("more than 3 notes"));
     // Tuplets of seven primes put every time on a grid finer than 2^32 a whole note.
     let mut music = String::from("M:none\nL:1/8\nK:C\n");
@@ -239,7 +301,11 @@ fn the_bounds() {
         music.push(' ');
     }
     music.push_str("|\n");
-    assert!(notes(&music).contains("too finely divided"), "{}", notes(&music));
+    assert!(
+        notes(&music).contains("too finely divided"),
+        "{}",
+        notes(&music)
+    );
 }
 
 #[test]
@@ -256,7 +322,10 @@ fn which_tune_plays() {
 fn a_chord_note_sounds_its_own_length() {
     // §4.17: each note sounds its own length, the chord advances by its first; at the end, a
     // longer note rings on past where the advances end (the piece's `length`).
-    assert_eq!(notes("M:4/4\nL:1/4\nK:C\n[C2E4] D2|\n"), "voice 1\n0 1/2 C4\n0 1 E4\n1/2 1/2 D4\n");
+    assert_eq!(
+        notes("M:4/4\nL:1/4\nK:C\n[C2E4] D2|\n"),
+        "voice 1\n0 1/2 C4\n0 1 E4\n1/2 1/2 D4\n"
+    );
     let tl = timeline("M:4/4\nL:1/4\nK:C\nD2 [C2E4]|\n");
     assert_eq!(tl.length, Time::WHOLE);
     assert_eq!(tl.voices[0].items[1].notes[1].length, t(1, 1));
@@ -264,6 +333,8 @@ fn a_chord_note_sounds_its_own_length() {
 
 #[test]
 fn an_overlay_must_fill_its_bar() {
-    assert!(error("M:2/4\nL:1/4\nK:C\nc d & e|\n").contains("an overlay adds one complete bar's worth"));
+    assert!(
+        error("M:2/4\nL:1/4\nK:C\nc d & e|\n").contains("an overlay adds one complete bar's worth")
+    );
     assert!(error("M:2/4\nL:1/4\nK:C\nc d & e f g|\n").contains("runs past its bar"));
 }

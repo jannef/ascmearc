@@ -57,10 +57,15 @@ impl Token {
             } => format!("{accidental}{letter}{}", len(*length)),
             Token::Rest(length) => format!("z{}", len(*length)),
             Token::Chord(notes) => {
-                let inner: Vec<String> = notes.iter().map(|(n, l)| format!("{n}{}", len(*l))).collect();
+                let inner: Vec<String> = notes
+                    .iter()
+                    .map(|(n, l)| format!("{n}{}", len(*l)))
+                    .collect();
                 format!("[{}]", inner.join(""))
             }
-            Token::Tied(letter, length) => format!("{letter}{}-{letter}{}", len(*length), len(*length)),
+            Token::Tied(letter, length) => {
+                format!("{letter}{}-{letter}{}", len(*length), len(*length))
+            }
             Token::Triplet(letter, length) => {
                 format!("(3{letter}{0}{letter}{0}{letter}{0}", len(*length))
             }
@@ -68,7 +73,9 @@ impl Token {
     }
 }
 
-const LETTERS: &[char] = &['C', 'D', 'E', 'F', 'G', 'A', 'B', 'c', 'd', 'e', 'f', 'g', 'a', 'b'];
+const LETTERS: &[char] = &[
+    'C', 'D', 'E', 'F', 'G', 'A', 'B', 'c', 'd', 'e', 'f', 'g', 'a', 'b',
+];
 
 fn token(room: u32) -> impl Strategy<Value = Token> {
     let length = proptest::sample::select(vec![1_u32, 2, 3, 4, 6, 8]);
@@ -187,7 +194,11 @@ fn check_invariants(t: &Timeline) -> Result<(), TestCaseError> {
         }
         for item in &v.items {
             prop_assert!(item.at >= Time::ZERO && item.length.is_positive());
-            prop_assert!(item.at.checked_add(item.length).is_some_and(|e| e <= t.length));
+            prop_assert!(
+                item.at
+                    .checked_add(item.length)
+                    .is_some_and(|e| e <= t.length)
+            );
             for n in &item.notes {
                 prop_assert!(n.length.is_positive());
                 prop_assert!(item.at.checked_add(n.length).is_some_and(|e| e <= t.length));
@@ -197,7 +208,11 @@ fn check_invariants(t: &Timeline) -> Result<(), TestCaseError> {
         for (k, bar) in t.bars.iter().enumerate() {
             let end = t.bars.get(k + 1).map_or(t.length, |b| b.start);
             let mut sum = Time::ZERO;
-            for item in v.items.iter().filter(|i| i.layer == 0 && i.at >= bar.start && i.at < end) {
+            for item in v
+                .items
+                .iter()
+                .filter(|i| i.layer == 0 && i.at >= bar.start && i.at < end)
+            {
                 sum = sum.checked_add(item.length).expect("a sum");
             }
             prop_assert_eq!(Some(sum), bar.meter, "bar {} of voice {}", k, v.id);

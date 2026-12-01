@@ -1,9 +1,7 @@
 //! Keys (§3.1.14), pitches (§4.1, §4.2), and how far an accidental reaches (§11.3, design
 //! §4.3).
 
-use crate::abc::ast::{
-    Accidental, Key, KeyAccidental, KeySignature, Mode, Propagate, Property,
-};
+use crate::abc::ast::{Accidental, Key, KeyAccidental, KeySignature, Mode, Propagate, Property};
 
 /// The letters in the order `C D E F G A B`, and their semitones above C.
 const STEPS: [i32; 7] = [0, 2, 4, 5, 7, 9, 11];
@@ -222,10 +220,19 @@ mod tests {
         assert_eq!(sig(tonal('F', None, Some(Mode::Lydian))), "");
         assert_eq!(sig(tonal('E', None, Some(Mode::Phrygian))), "");
         assert_eq!(sig(tonal('B', None, Some(Mode::Locrian))), "");
-        assert_eq!(sig(tonal('C', Some(KeyAccidental::Sharp), None)), "C# D# E# F# G# A# B#");
-        assert_eq!(sig(tonal('C', Some(KeyAccidental::Flat), None)), "Cb Db Eb Fb Gb Ab Bb");
+        assert_eq!(
+            sig(tonal('C', Some(KeyAccidental::Sharp), None)),
+            "C# D# E# F# G# A# B#"
+        );
+        assert_eq!(
+            sig(tonal('C', Some(KeyAccidental::Flat), None)),
+            "Cb Db Eb Fb Gb Ab Bb"
+        );
         // Past seven: G sharp major has F double sharp.
-        assert_eq!(sig(tonal('G', Some(KeyAccidental::Sharp), None)), "C# D# E# F2 G# A# B#");
+        assert_eq!(
+            sig(tonal('G', Some(KeyAccidental::Sharp), None)),
+            "C# D# E# F2 G# A# B#"
+        );
         // Modifying accidentals, and exp.
         let mut d = tonal('D', None, None);
         if let KeySignature::Tonal { accidentals, .. } = &mut d.signature {

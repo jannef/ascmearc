@@ -178,7 +178,10 @@ mod tests {
         assert_eq!(big.checked_add(Time::WHOLE), None);
         assert_eq!(big.checked_mul(t(2, 1)), None);
         // Cross-reduction lets a product that fits through.
-        assert_eq!(t(i64::MAX, 3).checked_mul(t(3, i64::MAX)), Some(Time::WHOLE));
+        assert_eq!(
+            t(i64::MAX, 3).checked_mul(t(3, i64::MAX)),
+            Some(Time::WHOLE)
+        );
         let p = t(1, 2_147_483_647); // primes under 2^31: their product fits, a third does not
         let q = t(1, 2_147_483_629);
         assert_eq!(p.checked_add(q).map(|_| ()), Some(()));

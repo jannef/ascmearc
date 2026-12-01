@@ -2,10 +2,10 @@
 //! timeline → score.
 //!
 //! In design §5.1's order: (1) each voice's written music, with unit lengths, broken rhythm,
-//! tuplets, chords, bar rests, and overlays (`written.rs`); (2) repeats, endings, and parts
+//! tuplets, chords, bar rests, and overlays (`written/`); (2) repeats, endings, and parts
 //! unrolled into the played order (`unroll.rs`); (3) the bars laid end to end and ties joined
 //! on the played order, with every bar checked to add up (`place.rs`). Keys and accidentals
-//! are read in (1), which comes to the same as reading them on the played order (`written.rs`
+//! are read in (1), which comes to the same as reading them on the played order (`written/mod.rs`
 //! says why). The expander stops at its first error, which names its written place and, for
 //! what only the played order shows, the bar and the pass.
 
@@ -109,7 +109,11 @@ pub fn expand(
 }
 
 /// Parses and expands in one: the parser's errors, or the expander's one.
-pub fn compile(text: &str, tune: Option<u32>, limits: &Limits) -> Result<Timeline, Vec<Diagnostic>> {
+pub fn compile(
+    text: &str,
+    tune: Option<u32>,
+    limits: &Limits,
+) -> Result<Timeline, Vec<Diagnostic>> {
     let parsed = crate::abc::parse(text).map_err(|e| e.errors)?;
     expand(text, &parsed.file, tune, limits).map_err(|d| vec![d])
 }
@@ -227,7 +231,12 @@ fn expand_tune(file: &AbcFile, number: Option<u32>, limits: &Limits) -> Result<T
                 .collect();
         }
         for (at, beat, bpm, span) in placed.tempo {
-            let mark = TempoMark { at, beat, bpm, span };
+            let mark = TempoMark {
+                at,
+                beat,
+                bpm,
+                span,
+            };
             match tempo.iter_mut().enumerate().find(|(_, t)| t.at == at) {
                 Some((_, t)) if t.beat == beat && t.bpm == bpm => {}
                 // The body's tempo at the start replaces the header's.
@@ -278,8 +287,8 @@ fn bounds(timeline: &Timeline, limits: &Limits) -> Result<(), Problem> {
                     span,
                     "4.13",
                     "length",
-                    "the piece's times are too finely divided: every time must be a \
-                     multiple of one 2^32th of a whole note's divisions"
+                    "the piece's times are too finely divided: together they need a grid \
+                     of more than 2^32 steps to a whole note"
                         .into(),
                 )
             })?;

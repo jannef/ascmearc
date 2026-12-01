@@ -79,10 +79,19 @@ pub(crate) fn place(voice: &WVoice, played: &Played) -> R<Placed> {
         let pass = passes[b];
         placed_bars.push((b, t, pass));
         for &(at, beat, bpm, span) in &bar.tempo {
-            tempo.push((t.checked_add(at).ok_or_else(|| overflow(span))?, beat, bpm, span));
+            tempo.push((
+                t.checked_add(at).ok_or_else(|| overflow(span))?,
+                beat,
+                bpm,
+                span,
+            ));
         }
         for (layer, waiting) in pending.iter_mut().enumerate() {
-            let mut in_layer = bar.items.iter().filter(|i| i.layer as usize == layer).peekable();
+            let mut in_layer = bar
+                .items
+                .iter()
+                .filter(|i| i.layer as usize == layer)
+                .peekable();
             if in_layer.peek().is_none() {
                 if let Some(tie) = waiting.first() {
                     return Err(problem(
@@ -198,7 +207,9 @@ pub(crate) fn place(voice: &WVoice, played: &Played) -> R<Placed> {
                 absorbed.push(taken);
             }
         }
-        t = t.checked_add(bar.length).ok_or_else(|| overflow(bar.span))?;
+        t = t
+            .checked_add(bar.length)
+            .ok_or_else(|| overflow(bar.span))?;
     }
     if let Some(tie) = pending.iter().flatten().next() {
         return Err(problem(

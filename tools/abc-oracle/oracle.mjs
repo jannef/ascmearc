@@ -4,8 +4,10 @@
 // normalised, as JSON: `node oracle.mjs OUT_DIR FILE...` writes OUT_DIR/<stem>.abcjs.json.
 //
 // abcjs gives times as floats rounded to six decimals, in whole notes. They are written here
-// as exact fractions (the simplest fraction within 3e-6: abcjs rounds each value and sums them, so a long tuplet drifts by a few millionths), because the crate that reads them
-// does no floating point. Run by `cargo xtask abc-oracle`; never by the game or CI's tests.
+// as exact fractions, because the crate that reads them does no floating point: the simplest
+// fraction within 3e-6 (abcjs sums rounded values, so a run of nine-tuplets drifts by a few
+// millionths; 1e-5 would take 1/510 for 1/512). Run by `cargo xtask abc-oracle`; never by the
+// game or CI's tests.
 
 import { createRequire } from "node:module";
 import { readFileSync, writeFileSync } from "node:fs";

@@ -191,7 +191,7 @@ tune, limits)` takes the tree and its text (for the lines and columns of an erro
 | `mod.rs` | the entry points, the tune chosen by its `X:` (or the file's only one), `Limits`, the voices put together, the bounds (design §5.4) |
 | `timeline.rs` | the Timeline's types: `Timeline`, `Bar`, `TempoMark`, `TimelineVoice`, `Item`, `ChordNote`, `Grace`, `Mark`, `Pitch` (a MIDI number: ABC's `C` is 60) |
 | `key.rs` | key signatures, accidentals and how far they reach (§11.3), transposition |
-| `written.rs` | stage 1: each voice's written music in written bars: lengths, broken rhythm, tuplets, chords, bar rests, overlays, decorations to marks, and every note's pitch |
+| `written/` | stage 1: each voice's written music in written bars: `mod.rs` the state, the header, and the fields; `notes.rs` lengths, broken rhythm, tuplets, chords, graces, decorations to marks, and every note's pitch; `bars.rs` bar lines, bar rests, endings, and overlays |
 | `unroll.rs` | stage 2: repeats, endings, and parts to the played order of the bars (design §5.5) |
 | `place.rs` | stage 3: the played bars laid end to end, ties joined on the played order (design §5.6), and every bar checked to add up (design §5.3) |
 

@@ -22,7 +22,9 @@ pub fn timeline(t: &Timeline) -> String {
         let _ = writeln!(
             out,
             "bar     {:<4} pass {:<3} at {:<10} meter {meter}",
-            b.number, b.pass, b.start.to_string()
+            b.number,
+            b.pass,
+            b.start.to_string()
         );
     }
     for q in &t.tempo {
@@ -49,7 +51,11 @@ pub fn timeline(t: &Timeline) -> String {
 /// One item: `1/4  +1/8  [C4 E4+1/4] !staccato! (`. A note's own length follows it when it
 /// is not the item's advance; `&1` is an overlay's layer.
 fn item(item: &Item) -> String {
-    let mut s = format!("{:<10} +{:<8}", item.at.to_string(), item.length.to_string());
+    let mut s = format!(
+        "{:<10} +{:<8}",
+        item.at.to_string(),
+        item.length.to_string()
+    );
     if item.layer > 0 {
         let _ = write!(s, " &{}", item.layer);
     }
