@@ -84,11 +84,13 @@ fn pr_number(target: &str) -> Option<u64> {
 }
 
 /// The assets branch's name after `pr-assets/` for the PR branch `branch`: a slash becomes a
-/// dash, because a raw URL with a slashed ref after `pr-assets/` is ambiguous (and 404s).
+/// dash, because a raw URL with a slashed ref after `pr-assets/` is ambiguous (and 404s). The
+/// rest must be a name git takes for a ref (`git check-ref-format`) and safe in a URL as it is.
 fn assets_name(branch: &str) -> Result<String, String> {
     let name = branch.replace('/', "-");
     if name.is_empty()
         || name.starts_with(['.', '-'])
+        || name.ends_with('.')
         || name.ends_with(".lock")
         || name.contains("..")
         || !name
@@ -189,6 +191,8 @@ fn base64(bytes: &[u8]) -> String {
 enum Gh {
     Ok(Value),
     NotFound,
+    /// 422: for a ref, the update was not a fast-forward or the ref already exists.
+    Unprocessable(String),
 }
 
 /// `gh api` with `args`, the JSON `body` on its standard input when there is one.
@@ -220,6 +224,10 @@ fn gh_api(args: &[&str], body: Option<&Value>) -> Result<Gh, String> {
         if stderr.contains("HTTP 404") {
             return Ok(Gh::NotFound);
         }
+        if stderr.contains("HTTP 422") {
+            let e = format!("gh api {}: {}", args.join(" "), stderr.trim());
+            return Ok(Gh::Unprocessable(e));
+        }
         return Err(format!("gh api {}: {}", args.join(" "), stderr.trim()));
     }
     let text = String::from_utf8_lossy(&output.stdout);
@@ -236,6 +244,7 @@ fn gh_ok(args: &[&str], body: Option<&Value>) -> Result<Value, String> {
     match gh_api(args, body)? {
         Gh::Ok(v) => Ok(v),
         Gh::NotFound => Err(format!("gh api {}: not found", args.join(" "))),
+        Gh::Unprocessable(e) => Err(e),
     }
 }
 
@@ -279,30 +288,6 @@ fn push(p: Push) -> Result<(), String> {
         .map(|(b, a)| Ok((add(b)?, add(a)?)))
         .collect::<Result<Vec<_>, String>>()?;
 
-    let ref_path = format!("repos/{REPO}/git/ref/heads/{PREFIX}{assets}");
-    let parent = match gh_api(&[&ref_path], None)? {
-        Gh::Ok(r) => Some(str_at(&r, "/object/sha")?.to_string()),
-        Gh::NotFound => None,
-    };
-    let base_tree = match &parent {
-        Some(sha) => {
-            let commit = gh_ok(&[&format!("repos/{REPO}/git/commits/{sha}")], None)?;
-            let tree = str_at(&commit, "/tree/sha")?.to_string();
-            let listing = gh_ok(&[&format!("repos/{REPO}/git/trees/{tree}")], None)?;
-            for name in (listing["tree"].as_array().into_iter().flatten())
-                .filter_map(|e| e["path"].as_str())
-                .filter(|n| files.contains_key(*n))
-            {
-                eprintln!(
-                    "pr-assets: replacing {name}; raw.githubusercontent.com may show the old one \
-                     for a few minutes (a new name shows at once)"
-                );
-            }
-            Some(tree)
-        }
-        None => None,
-    };
-
     let mut entries = Vec::new();
     for (name, path) in &files {
         let bytes = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
@@ -311,33 +296,19 @@ fn push(p: Push) -> Result<(), String> {
         let sha = str_at(&blob, "/sha")?;
         entries.push(json!({ "path": name, "mode": "100644", "type": "blob", "sha": sha }));
     }
-    let mut tree_body = json!({ "tree": entries });
-    if let Some(base) = &base_tree {
-        tree_body["base_tree"] = json!(base);
-    }
-    let tree = gh_ok(&[&format!("repos/{REPO}/git/trees")], Some(&tree_body))?;
     let names: Vec<&str> = files.keys().map(String::as_str).collect();
-    let commit_body = json!({
-        "message": format!("Assets for {branch}: {}", names.join(", ")),
-        "tree": str_at(&tree, "/sha")?,
-        "parents": parent.iter().collect::<Vec<_>>(),
-    });
-    let commit = gh_ok(&[&format!("repos/{REPO}/git/commits")], Some(&commit_body))?;
-    let sha = str_at(&commit, "/sha")?;
-    match parent {
-        Some(_) => gh_ok(
-            &[
-                "-X",
-                "PATCH",
-                &format!("repos/{REPO}/git/refs/heads/{PREFIX}{assets}"),
-            ],
-            Some(&json!({ "sha": sha })),
-        )?,
-        None => gh_ok(
-            &[&format!("repos/{REPO}/git/refs")],
-            Some(&json!({ "ref": format!("refs/heads/{PREFIX}{assets}"), "sha": sha })),
-        )?,
-    };
+    let message = format!("Assets for {branch}: {}", names.join(", "));
+    // Another push to the same branch between reading its tip and moving it loses this one the
+    // race (422): read the new tip and commit on it once more.
+    if let Err(lost) = commit_files(&assets, &entries, &message, true)? {
+        eprintln!("pr-assets: {PREFIX}{assets} moved meanwhile; trying again on its new tip");
+        if let Err(again) = commit_files(&assets, &entries, &message, false)? {
+            return Err(format!(
+                "{PREFIX}{assets} moved twice under this push (another push to it at the same \
+                 time?); run it again. First: {lost}. Then: {again}"
+            ));
+        }
+    }
     eprintln!("pr-assets: {} file(s) on {PREFIX}{assets}", files.len());
 
     for name in files.keys() {
@@ -345,6 +316,75 @@ fn push(p: Push) -> Result<(), String> {
     }
     print!("{}", markdown(&assets, &alone, &pairs));
     Ok(())
+}
+
+/// Commits the blobs `entries` on the tip of `pr-assets/<assets>` (or as its first commit) and
+/// moves the branch there, naming the files it replaces when `report`. `Ok(Err(_))` is a lost
+/// race: the branch moved, or was made, meanwhile.
+fn commit_files(
+    assets: &str,
+    entries: &[Value],
+    message: &str,
+    report: bool,
+) -> Result<Result<(), String>, String> {
+    let ref_path = format!("repos/{REPO}/git/ref/heads/{PREFIX}{assets}");
+    let parent = match gh_api(&[&ref_path], None)? {
+        Gh::Ok(r) => Some(str_at(&r, "/object/sha")?.to_string()),
+        Gh::NotFound => None,
+        Gh::Unprocessable(e) => return Err(e),
+    };
+    let base_tree = match &parent {
+        Some(sha) => {
+            let commit = gh_ok(&[&format!("repos/{REPO}/git/commits/{sha}")], None)?;
+            let tree = str_at(&commit, "/tree/sha")?.to_string();
+            if report {
+                let listing = gh_ok(&[&format!("repos/{REPO}/git/trees/{tree}")], None)?;
+                let ours: Vec<&str> = entries.iter().filter_map(|e| e["path"].as_str()).collect();
+                for name in (listing["tree"].as_array().into_iter().flatten())
+                    .filter_map(|e| e["path"].as_str())
+                    .filter(|n| ours.contains(n))
+                {
+                    eprintln!(
+                        "pr-assets: replacing {name}; raw.githubusercontent.com may show the old \
+                         one for a few minutes (a new name shows at once)"
+                    );
+                }
+            }
+            Some(tree)
+        }
+        None => None,
+    };
+    let mut tree_body = json!({ "tree": entries });
+    if let Some(base) = &base_tree {
+        tree_body["base_tree"] = json!(base);
+    }
+    let tree = gh_ok(&[&format!("repos/{REPO}/git/trees")], Some(&tree_body))?;
+    let commit_body = json!({
+        "message": message,
+        "tree": str_at(&tree, "/sha")?,
+        "parents": parent.iter().collect::<Vec<_>>(),
+    });
+    let commit = gh_ok(&[&format!("repos/{REPO}/git/commits")], Some(&commit_body))?;
+    let sha = str_at(&commit, "/sha")?;
+    let moved = match parent {
+        Some(_) => gh_api(
+            &[
+                "-X",
+                "PATCH",
+                &format!("repos/{REPO}/git/refs/heads/{PREFIX}{assets}"),
+            ],
+            Some(&json!({ "sha": sha })),
+        )?,
+        None => gh_api(
+            &[&format!("repos/{REPO}/git/refs")],
+            Some(&json!({ "ref": format!("refs/heads/{PREFIX}{assets}"), "sha": sha })),
+        )?,
+    };
+    match moved {
+        Gh::Ok(_) => Ok(Ok(())),
+        Gh::Unprocessable(e) => Ok(Err(e)),
+        Gh::NotFound => Err(format!("{PREFIX}{assets}: not found when moving it")),
+    }
 }
 
 /// Waits for `url` to answer 200.
@@ -433,6 +473,14 @@ impl PrState {
     }
 }
 
+/// Splits assets branch names into those `push` could have made (so safe in a query and a
+/// DELETE path) and the rest, which `prune` leaves alone.
+fn pushable(names: Vec<String>) -> (Vec<String>, Vec<String>) {
+    names
+        .into_iter()
+        .partition(|n| assets_name(n).as_deref() == Ok(n.as_str()))
+}
+
 fn prune(p: Prune) -> Result<(), String> {
     let refs = gh_ok(
         &[&format!(
@@ -445,6 +493,10 @@ fn prune(p: Prune) -> Result<(), String> {
         .filter_map(|r| r.strip_prefix("refs/heads/pr-assets/"))
         .map(String::from)
         .collect();
+    let (names, odd) = pushable(names);
+    for name in &odd {
+        println!("{PREFIX}{name}\tskipped: push never makes this name; delete it by hand if stale");
+    }
     let owner = REPO.split('/').next().expect("REPO is owner/name");
     let mut stale = Vec::new();
     for name in &names {
@@ -525,7 +577,9 @@ mod tests {
         assert_eq!(pr_number("#"), None);
         assert_eq!(assets_name("xtask-pr-assets").unwrap(), "xtask-pr-assets");
         assert_eq!(assets_name("feature/fx.v2").unwrap(), "feature-fx.v2");
-        for bad in ["", "-x", "a..b", "a b", "x.lock", "ä"] {
+        for bad in [
+            "", "-x", ".x", "x.", "a/b.", "a..b", "a b", "x.lock", "ä", "a~1", "a@{1",
+        ] {
             assert!(assets_name(bad).is_err(), "{bad}");
         }
         assert!(file_name(Path::new("target/x/before-1.png")).is_ok());
@@ -598,5 +652,8 @@ mod tests {
         assert!(!PrState::Open.stale(&no_pr));
         assert!(!PrState::None.stale(&default) && PrState::None.stale(&no_pr));
         assert!(parse_prune(&args("--all")).is_err());
+        let (kept, odd) = pushable(args("fx-2280 a/b x. a&b=c %20 ok.v2"));
+        assert_eq!(kept, args("fx-2280 ok.v2"));
+        assert_eq!(odd, args("a/b x. a&b=c %20"));
     }
 }

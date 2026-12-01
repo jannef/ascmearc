@@ -97,11 +97,13 @@ gh pr comment 1234 --body-file <the markdown it printed, saved>
   answer 200 (the CDN lags a few seconds) and prints the markdown: images and GIFs inline, other
   files as links, and each `--table` pair as a row of a Before/After table, captioned from the
   file names. Pushing a file name that is already there replaces it, but the raw URL may show the
-  old file for a few minutes: give a new capture a new name.
+  old file for a few minutes: give a new capture a new name. Two pushes to the same branch at once: the
+  one that loses the race reads the new tip and commits again, once, then fails clearly.
 - **`prune [--merged] [--no-pr] [--yes]`** lists every `pr-assets/*` branch with its PR's state
   (found by the head branch of the same name) and deletes the stale ones with `--yes`: those
   whose PR is merged or closed (only merged with `--merged`; also those with no PR with
-  `--no-pr`). A branch with an open PR is always kept. The integrator runs it after merges.
+  `--no-pr`). A branch with an open PR is always kept, and one whose name `push` never makes
+  is skipped and named (delete it by hand). The integrator runs it after merges.
 
 Before and after captures are made at the same settings (scale, window, scenario, turn), so the
 pair shows only the change.
