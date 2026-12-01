@@ -50,6 +50,30 @@ pub struct Window {
     /// The scale factor the client is told in place of the display's (a game's `--scale`), if
     /// any: the client lays out for it whatever the display.
     pub scale: Option<f32>,
+    /// The app's icon to show at run time, at the sizes the client has it in (none: no
+    /// icon). The largest is the window's on X11 and, on macOS, where a window has none, the
+    /// Dock's (`dock.rs`); on Windows the smallest is the title bar's and the largest the
+    /// taskbar's. Wayland has no window icon: a desktop shows the one its desktop entry names
+    /// for [`Window::app_id`].
+    pub icons: Vec<Icon>,
+    /// The name the desktop knows the app's windows by, on Linux: Wayland's app id and X11's
+    /// `WM_CLASS`, which a desktop entry's `StartupWMClass` (or its file name) matches.
+    /// Nothing elsewhere.
+    pub app_id: Option<String>,
+}
+
+/// A square picture for [`Window::icons`]: `size` pixels a side, RGBA bytes (alpha not
+/// multiplied in), row by row.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Icon {
+    pub size: u32,
+    pub rgba: Vec<u8>,
+}
+
+impl std::fmt::Debug for Icon {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Icon({0}x{0})", self.size)
+    }
 }
 
 /// A window's inner size as it opens. The client is told the size it got, always in
@@ -72,6 +96,11 @@ pub fn run(app: &mut dyn App, window: Window) -> Result<Exit, String> {
         return Err(CAPTURE_REFUSED.into());
     }
     let event_loop = EventLoop::new().map_err(|e| format!("no event loop: {e}"))?;
+    // The event loop made the application: its Dock icon can be set now.
+    #[cfg(target_os = "macos")]
+    if let Some(icon) = window.icons.iter().max_by_key(|i| i.size) {
+        super::dock::set_icon(icon);
+    }
     let mut host = Host {
         app,
         opening: window,
@@ -203,6 +232,28 @@ impl ApplicationHandler for Host<'_> {
         let attributes = match self.opening.size {
             WindowSize::Logical([w, h]) => attributes.with_inner_size(LogicalSize::new(w, h)),
             WindowSize::Physical([w, h]) => attributes.with_inner_size(PhysicalSize::new(w, h)),
+        };
+        // Windows and X11 show it; the others take the attribute and do nothing with it. A
+        // picture winit refuses (not `size` squared pixels) is no icon.
+        let icon = |icon: Option<&Icon>| {
+            icon.and_then(|i| winit::window::Icon::from_rgba(i.rgba.clone(), i.size, i.size).ok())
+        };
+        let icons = &self.opening.icons;
+        let largest = icons.iter().max_by_key(|i| i.size);
+        #[cfg(not(windows))]
+        let attributes = attributes.with_window_icon(icon(largest));
+        #[cfg(windows)]
+        let attributes = winit::platform::windows::WindowAttributesExtWindows::with_taskbar_icon(
+            attributes.with_window_icon(icon(icons.iter().min_by_key(|i| i.size))),
+            icon(largest),
+        );
+        // Wayland's app id and X11's WM_CLASS (both of its names) are one attribute.
+        #[cfg(target_os = "linux")]
+        let attributes = match &self.opening.app_id {
+            Some(id) => {
+                winit::platform::wayland::WindowAttributesExtWayland::with_name(attributes, id, id)
+            }
+            None => attributes,
         };
         let window = match event_loop.create_window(attributes) {
             Ok(window) => Arc::new(window),

@@ -16,6 +16,17 @@ artifact is a plain build: the test world (the `showcase` feature, off by defaul
 in a release, and the workflow checks it (docs/dev/campaign.md, "The test world in release
 builds").
 
+**The app icon in a release** (`docs/dev/icon.md`): no icon file is committed, each is drawn
+where it is needed. The Windows `.exe` embeds its `.ico` at build time (`crates/ascmearc/build.rs`,
+on the Windows runner). The macOS job runs `cargo xtask mac-app --version V --out DIR`, which
+assembles `Ascmearc.app` with `AppIcon.icns` in `Contents/Resources` (`CFBundleIconFile` in
+`release/Info.plist.in`); run it locally after `cargo build --release -p ascmearc` to look at
+the bundle in Finder. The Linux job runs `cargo xtask icon` and ships its `linux/share/` as
+the tarball's `share/` (a desktop entry with `Exec=ascmearc` and the `hicolor` icons, for a
+packager); a player runs `ascmearc --install-desktop-entry` instead (`release/README.txt`
+says so), which Wayland desktops need to show the icon at all. The web build's favicons are
+written by `cargo xtask web`.
+
 **Web build** (wasm32 + WebGPU; all content is embedded, nothing on the startup path may touch
 `std::fs`): one-time setup is `rustup target add wasm32-unknown-unknown` and
 `cargo install wasm-bindgen-cli --version <X> --locked`, where `<X>` is the `wasm-bindgen` version
@@ -31,7 +42,8 @@ before, 20.8 MB / 6.8 MB / 4.6 MB after; by v0.18.0 30.4 MB / 9.8 MB / 6.6 MB, a
 that Chromium rejects. After changing the web build run `cargo xtask web-smoke` and read the
 screenshot (the Playwright Chromium under `~/Library/Caches/ms-playwright` works with
 `--use-angle=metal`). The output is `target/web/` (`index.html` from `web/`, `ascmearc.js`,
-`ascmearc_bg.wasm`). Serve it with `python3 -m http.server --directory target/web 8080` and open
+`ascmearc_bg.wasm`, and the page's icons, `favicon.ico`, `favicon-32.png`, `favicon-192.png`,
+`apple-touch-icon.png`, drawn by `xtask/src/icon.rs`). Serve it with `python3 -m http.server --directory target/web 8080` and open
 http://localhost:8080 in a WebGPU browser. CI builds it on pushes to `main` (artifact
 `ascmearc-web`), and the `web-smoke` job then plays it (#2234): `xtask/web-smoke.mjs` in the
 runner's Google Chrome, WebGPU on SwiftShader (the runner has no GPU), the same command

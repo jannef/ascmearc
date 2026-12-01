@@ -5,6 +5,7 @@ members = [
   "crates/ascmearc-core",
   "crates/ascmearc-cli",
   "crates/ascmearc-engine",
+  "crates/ascmearc-icon",
   "crates/ascmearc-lang",
   "crates/ascmearc",
   "crates/workspace-hack",
@@ -15,6 +16,7 @@ default-members = [
   "crates/ascmearc-core",
   "crates/ascmearc-cli",
   "crates/ascmearc-engine",
+  "crates/ascmearc-icon",
   "crates/ascmearc-lang",
   "crates/ascmearc",
 ]
@@ -33,6 +35,7 @@ repository = "https://github.com/jannef/ascmearc"
 ascmearc-assets = { path = "crates/ascmearc-assets", default-features = false }
 ascmearc-core = { path = "crates/ascmearc-core" }
 ascmearc-engine = { path = "crates/ascmearc-engine" }
+ascmearc-icon = { path = "crates/ascmearc-icon" }
 ascmearc-lang = { path = "crates/ascmearc-lang" }
 workspace-hack = { path = "crates/workspace-hack" }
 directories = "6"

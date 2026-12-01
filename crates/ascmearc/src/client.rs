@@ -292,6 +292,13 @@ impl Client {
         self.capture.is_some()
     }
 
+    /// The game's font, parsed once at the client's start: the app icon is drawn in it too
+    /// (`docs/dev/icon.md`, "At run time"), so that it is not parsed a second time before the
+    /// window opens.
+    pub fn font(&self) -> &fontdue::Font {
+        &self.rendering.font.0
+    }
+
     /// The capture request of this frame: `--capture`'s in the frame `--capture-after-frames`
     /// names, `--clip`'s in each of its frames; none after the last.
     fn capture_due(&mut self) -> Option<CaptureRequest> {

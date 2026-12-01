@@ -2,8 +2,8 @@
 //! structs (a test in `shaders.rs` holds each field's offset and each size against the
 //! shader's own), and the quad
 //! layers' vertices field after field, as their vertex buffer layouts name them
-//! (`pipelines.rs`). Written by hand: the seam's types are plain `std`, and the workspace
-//! forbids `unsafe`, so nothing is cast.
+//! (`pipelines.rs`). Written by hand: the seam's types are plain `std`, and the crate
+//! has no `unsafe` but the Dock icon's one AppKit call (`host/dock.rs`), so nothing is cast.
 
 use crate::frontend::{
     ConsoleParams, EmitterRow, FreeGlyphParams, GlowParams, GlowVertex, GlyphVertex, GridAnim,

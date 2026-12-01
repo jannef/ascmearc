@@ -12,6 +12,12 @@
 //! has no shorthand), and `{role:form}` (or `{role}`) in its text and a `by = "role.feature"` name its roles
 //! (`key`, the host's keys, is none). The text itself is loaded at run time from the content, and a test (`text.rs`)
 //! checks that the runtime parser finds the same ids and roles.
+//!
+//! Building on Windows for Windows it also draws the app icon as `OUT_DIR/ascmearc.ico`
+//! (`ascmearc-icon`, from `assets/icon.toml`) and embeds it in the game's `.exe` as its
+//! icon resource, which Explorer and the taskbar's pins show (`docs/dev/icon.md`, "Windows").
+//! Its dependencies are Windows hosts' alone, so no other build compiles them; a cross build
+//! from another system gets no resource (the run-time window icon is there all the same).
 
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
@@ -61,6 +67,36 @@ fn main() {
 
     let out = PathBuf::from(std::env::var("OUT_DIR").expect("set by cargo"));
     std::fs::write(out.join("ui_text_ids.rs"), modules + &all).expect("write ui_text_ids.rs");
+
+    #[cfg(windows)]
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
+        windows_icon(&manifest, &out);
+    }
+}
+
+/// Draws the icon at an `.ico`'s sizes and makes it the binaries' icon resource. A failure
+/// fails the build: a release must not ship without its icon unnoticed.
+#[cfg(windows)]
+fn windows_icon(manifest: &Path, out: &Path) {
+    use ascmearc_icon::{Generator, ICO_SIZES, Shape};
+    let assets = manifest.join("../../assets");
+    let (spec, font) = (
+        assets.join("icon.toml"),
+        assets.join("fonts/JuliaMono-Medium.ttf"),
+    );
+    for input in [&spec, &font] {
+        println!("cargo:rerun-if-changed={}", input.display());
+    }
+    let spec = std::fs::read_to_string(&spec).expect("read assets/icon.toml");
+    let font = std::fs::read(&font).expect("read the font");
+    let icon = Generator::new(&spec, &font).expect("the app icon");
+    let ico = ascmearc_icon::ico(&icon.set(&ICO_SIZES, Shape::Rounded)).expect("an .ico");
+    let file = out.join("ascmearc.ico");
+    std::fs::write(&file, ico).expect("write ascmearc.ico");
+    winresource::WindowsResource::new()
+        .set_icon(file.to_str().expect("a UTF-8 OUT_DIR"))
+        .compile()
+        .expect("embed the icon resource");
 }
 
 struct Entry {

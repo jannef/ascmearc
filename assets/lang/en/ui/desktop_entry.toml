@@ -1,0 +1,24 @@
+# What `--install-desktop-entry` and `--uninstall-desktop-entry` say on the command line
+# (`crates/ascmearc/src/desktop_entry.rs`). `place` is the data directory, `path` a file, and
+# `error` the system's own words.
+
+[cannot_remove]
+text = "Cannot remove {path:bare}: {error:bare}"
+
+[cannot_write]
+text = "Cannot write {path:bare}: {error:bare}"
+
+[installed]
+text = "Installed the desktop entry and the icons in {place:bare}."
+
+[linux_only]
+text = "Desktop entries are for Linux: there is nothing to do on this system."
+
+[no_home]
+text = "No home directory was found."
+
+[nothing]
+text = "There was no desktop entry to remove in {place:bare}."
+
+[removed]
+text = "Removed the desktop entry and the icons from {place:bare}."
