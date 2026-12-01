@@ -423,7 +423,8 @@ host").
   pairs, one linear-filtered sample between two texels weighted as the Gaussian weighs them.
   Both cut the cost (#2259; 2560x1440, Apple M5 Pro, a renderer's `draw` with bloom on: 1.11
   to 0.40 ms at a 24 px cell, 1.35 to 0.42 ms at 32, 1.71 to 0.51 ms at 64; bloom off is 0.16)
-  and change no pixel of the parity tool's pictures by more than 1 in 255. At a quarter of the
+  and changed no pixel of the golden entries' pictures by more than 1 in 255 (measured then
+  with the parity tool, since removed). At a quarter of the
   size the wide blur keeps its whole reach up to a cell of `BLOOM_FULL_REACH_CELL` (80 px):
   at half the size it was cut short from 40 px, an edge to its halo at taller cells.
   Two and not one (#2255): one Gaussian of a third of a cell at 0.25 washed a wide grey band
