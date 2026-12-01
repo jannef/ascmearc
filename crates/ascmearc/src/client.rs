@@ -739,7 +739,7 @@ mod tests {
         assert!(again.ui.cells.is_some() && again.ui.cells == first.ui.cells);
         assert!(again.map.cells.is_some() && again.map.cells == first.map.cells);
         assert!(again.light.is_some());
-        // With no run, the free glyphs are the title scene's particles.
+        // With no run, the free glyphs are the title scene's dabs and particles.
         assert!(again.glyphs.vertices.is_some() && again.glyphs.vertices == first.glyphs.vertices);
         assert!(again.glyphs.sky.is_some());
         assert_eq!(again.glow.vertices, Some(Vec::new()));
@@ -764,11 +764,17 @@ mod tests {
             scale: 1.0,
         };
         let scene = client.frame(&[resized], 0.0);
-        let land = scene.map.cells.expect("the land");
-        assert!(land.glyphs.iter().any(|&b| b != 0), "glyphs on the map");
+        // The wash: white cells under the scene's light. The painting: free glyphs, many more
+        // than the map has cells.
+        let land = scene.map.cells.expect("the wash");
+        assert!(land.bg.iter().all(|&b| b == 255), "white cells");
         assert!(scene.light.is_some(), "the scene's light");
-        let ash = scene.glyphs.vertices.expect("the particles");
-        assert!(!ash.is_empty());
+        let dabs = scene.glyphs.vertices.expect("the dabs");
+        assert!(dabs.len() / 4 > (land.size[0] * land.size[1]) as usize);
+        assert_eq!(
+            scene.map.params.dim, 1.0,
+            "the wash is all the light there is"
+        );
         // The whole window, and a cell more on every side.
         let (cols, rows) = (client.console.cols(), client.console.rows());
         assert_eq!(land.size, [cols + 2, rows + 2]);
@@ -779,6 +785,7 @@ mod tests {
         let map = played.map.cells.expect("the run's map");
         assert_ne!(map.glyphs, land.glyphs);
         assert!(played.light.is_some(), "the run's light");
+        assert_eq!(played.map.params.dim, 0.0);
 
         client.run = None;
         client.map.leave_run();
@@ -806,12 +813,18 @@ mod tests {
         let scene = client.frame(&[], 0.0);
         let land = scene.map.cells.expect("the land");
         assert_ne!(land.glyphs, map.glyphs);
-        assert!(scene.light.is_some() && scene.light != light, "the scene's light");
+        assert!(
+            scene.light.is_some() && scene.light != light,
+            "the scene's light"
+        );
 
         // The same run, unchanged: only the hand-over says to draw it again.
         client.run = run;
         let again = client.frame(&[], 0.0);
-        assert_eq!(again.map.cells.expect("the run's map again").glyphs, map.glyphs);
+        assert_eq!(
+            again.map.cells.expect("the run's map again").glyphs,
+            map.glyphs
+        );
         assert_eq!(again.light, light, "the run's light again");
 
         client.run = None;

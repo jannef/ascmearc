@@ -617,8 +617,8 @@ fn every_builtin_kind_and_placement_loads() {
         .collect();
     assert_eq!(
         table.kinds().len(),
-        53,
-        "49 from the inline emitters, the missile's puff, and the title scene's three"
+        54,
+        "49 from the inline emitters, the missile's puff, and the title scene's four"
     );
     assert_eq!(
         *table.limits(),

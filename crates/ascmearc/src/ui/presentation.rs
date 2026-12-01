@@ -355,8 +355,12 @@ impl MapPresentation {
     }
 
     /// How much the spell effects darken everything else on the map, 0 for not at all
-    /// (`ConsoleParams::dim`).
+    /// (`ConsoleParams::dim`); all of it under the title scene.
     pub(crate) fn dim(&self) -> f32 {
+        // The title scene's light is its wash, to the last of it: it has no readability floor.
+        if self.memory.owner == Some(Layers::Title) {
+            return 1.0;
+        }
         1.0 - self.spell_lights.keep()
     }
 

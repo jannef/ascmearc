@@ -511,11 +511,8 @@ pub(super) fn draw_cell_fx(
 /// Writes the glow of glowing terrain and the heat haze rising from hot terrain into the map
 /// grid, from each cell's terrain: `terrain(x, y)` is that of the grid's cell, `None` where none
 /// shows (it neither glows nor takes haze). Haze rises from hot cells into the cells above.
-/// A run's map and the title scene's land both (`title_scene.rs`).
-pub(super) fn terrain_fx<'a>(
-    grid: &mut MapGrid,
-    terrain: impl Fn(i32, i32) -> Option<&'a TerrainDef>,
-) {
+/// (A closure, so that it is the terrain's alone: the objects' glow is laid over it after.)
+fn terrain_fx<'a>(grid: &mut MapGrid, terrain: impl Fn(i32, i32) -> Option<&'a TerrainDef>) {
     let (cols, rows) = (grid.console.cols() as i32, grid.console.rows() as i32);
     let mut haze = vec![0.0f32; (cols * rows).max(0) as usize];
     for y in 0..rows {

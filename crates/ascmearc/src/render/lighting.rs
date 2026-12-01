@@ -627,7 +627,7 @@ pub fn update(
 }
 
 impl VisualLight {
-    /// Shows a light made elsewhere (the title scene's, `render/title.rs`): `cells`, row-major,
+    /// Shows a light made elsewhere (the title scene's wash, `render/title/`): `cells`, row-major,
     /// are the light of the `size` cells from level position `origin` on, every one of them
     /// lit and open.
     pub fn show(&mut self, origin: IVec2, size: UVec2, cells: &[CellLight]) {

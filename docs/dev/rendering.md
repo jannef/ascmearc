@@ -212,52 +212,70 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
    transparent.
 
 **The title scene** (`docs/design/title-scene.md`; `assets/data/title.toml`, whose header has
-every field): while there is no run, the map's layers are free, and the land behind the main
-menu and the screens opened from it is drawn on them: the Ascmearc by night as the overworld
-draws it, Fyrbeorg glowing in the east. `Client::frame` calls
+every field): while there is no run, the map's layers are free, and the painting behind the
+main menu and the screens opened from it is drawn on them: a night skyline seen from the side
+(Grægweall under the moon, Cēaptūn's lights on the shore, Fyrbeorg smoking in the east), made
+of small glyphs as a painter lays dabs. `Client::frame` calls
 `MapPresentation::present_title` in place of `present`; nothing is new in the engine.
 - **The data** is loaded and checked by the core (`ascmearc-core/src/content/title.rs`,
-  `Content::title`, `TitleScene`: every terrain and particle kind exists, a placed kind has a
-  `rate`, the last `[[ground]]` takes every cell, a feature's rows and legend agree, every
-  number is in its range). Presentation only, not in the content fingerprint; without the file
-  there is no scene and the menu stands on black. Its particle kinds are in
-  `data/particles/title.toml`.
-- **The land and the light are pure functions** (`render/title.rs`) of the scene, the window
-  (`title::Frame`: the UI console's cells and one more on every side, so the leftover strips of
-  a window that is not a whole number of cells are covered), and for the light the time.
-  Places are shares of the window, sizes are cells: a larger window shows more land, never
-  larger land. `title::land` sorts two noises a cell (how high, how wooded; the `[[rise]]`s
-  added) into terrain by the `[[ground]]` rules, draws the `[[course]]`s (a river or a road: a
-  line through places, measured on land pushed about by its folds), and lays the
-  `[[feature]]`s over them. `title::washed` lays each light's colour on the cells' backgrounds
-  (`wash`: the land's own are too dark to show a light). `title::light` is the visual light:
-  `ambient`, less the `[clouds]`' shadows, plus the `[[light]]`s, all of it less the `[calm]`
-  behind the menu's window; the saturation is `saturation` under the night's light alone and
-  whole under a light's.
-- **The layers are written** by `ui/title_scene.rs::present`: the map grid (the terrain's
-  glyph and colours, its grid animation, its glow and haze, as `draw_map` and
-  `effects::draw_cell_fx` do for a run) when the layout, the animation table, the effect
-  switches, or the content changed; the light (`VisualLight::show`) then and, while it moves,
-  `LIGHT_RATE` (10) times a second of visual time, not every frame; and each frame the
-  particles as free glyphs: the `[[field]]`s' (every cell, or those of some terrains, and
-  `FIELD_MARGIN` cells beyond the grid so flecks drift in over the edge), the `[[emitter]]`s',
-  and the scene's terrains' own ambient ones (`volcano_smoke`), through `particles::ambient`,
-  lit by the scene's light as a run's are. A kind with `lit = false` keeps its own colours here
-  (the smoke; the map's CPU path does not read `lit` yet).
-- **A run takes the layers back**: `present` forgets the scene (`title_scene::Memory::forget`),
-  `present_title` forgets what the map last drew (`Memory::drawn`), and `VisualLight::show`
-  makes the next composite of a run run.
-- **Switches**: `glyph_animation` stills the water, `motion` the clouds, `flicker` the lights'
-  swell, `particles` the ash and smoke, `glow` and `distortion` the bloom and haze; reduced
-  effects leave a still, lit map. Everything that moves is a function of visual time, so
-  `--freeze-time` draws the same picture every run (the `main-menu` golden).
-- **The menu over it**: the menu's panel is opaque; the legal notice on the bottom row stands
-  on a plate of the panel's colour (`menu.rs`).
+  `Content::title`, `TitleScene`: every particle kind exists and has a `rate`, a feature stands
+  on a ridge there is, glyph lists are not empty, every number is in its range). Its glyphs
+  are in `Content::glyphs`, so the atlas has them. Presentation only, not in the content
+  fingerprint; without the file there is no scene and the menu stands on black. Its particle
+  kinds are in `data/particles/title.toml`.
+- **Measures** (`title::Easel`): a place across is a share of the window's width; a height is
+  measured up from the window's bottom in spans (the width, or `canvas.widest` window heights
+  if that is less), and so is every size. The skyline keeps its shape at the bottom of any
+  window and the sky takes the rest.
+- **Dabs, not cells.** The console grids draw glyphs at the atlas's cell size only, so the
+  painting is free glyphs at a small scale (`canvas.scale`, about `canvas.columns` across the
+  window: some 15 000 at 1280x720 where the UI has 3 700 cells), on a loose lattice
+  (`canvas.pitch`, under 1: they overlap). Each strays from its place and has its own size,
+  turn, and shift of colour (`[brush]`). Tone is which glyph (the lists in the data run from
+  light marks to heavy) and how many (a cloud's edge has few dabs, its heart all of them).
+- **The painting is made once for a window** (`render/title/`, `Painting::new`, pure): the
+  ridges' crests from noise with their peaks and lava (`land.rs`), the features' rows a dab a
+  character, the water mirroring what is over it with a streak under every lit window and the
+  moon, the stars, the moon, the sky's strokes along slow eddies and in rings about the moon,
+  and each cloud layer's dabs in the cloud's own space (`sky.rs`: noise with a threshold that
+  repeats across after a window and a little more).
+- **A frame only moves and lights it** (`Painting::draw`, pure in the time): each cloud dab's
+  place on its layer's wind (the dabs travel whole, so a cloud drifts as one painted mass and
+  nothing boils) and its colour under the `[[light]]`s on the side turned to each; a star's
+  twinkle and the moon behind a cloud; a window's and the lava's waver; the water's glitter;
+  the fire's breath; and the `[[flash]]`es (sheet lightning, a flare of the fire), which light
+  the clouds and the air. A flash strong enough blooms, and the engine's eye adaptation dims
+  the rest for its moment.
+- **The wash** under the dabs (the sky from horizon to zenith, the air each light lights, the
+  clouds' veil, the land's dark) is the visual light on white map cells (`Painting::wash`,
+  `VisualLight::show`), which the shader eases from cell to cell: smooth where a cell's own
+  background would step. `MapPresentation::dim` is 1 under the scene, so the light has no
+  readability floor. It is made again `WASH_RATE` (10) times a second of visual time while
+  anything moves.
+- **The layers are written** by `ui/title_scene.rs::present`: the painting when the layout, the
+  effect switches, or the content changed; the wash then and at its rate; each frame the dabs
+  and the particles as free glyphs. Particles: the `[[field]]`s' (on the UI grid's cells and
+  `FIELD_MARGIN` beyond) and the `[[emitter]]`s', through `particles::ambient`, lit by the
+  scene's lights (`Painting::light_at`) unless the kind glows or says `lit = false`. Here a
+  kind's `scale` is against a dab and its cell is 1/120 of a span, so a plume is as tall
+  against its mountain at any window size.
+- **A run takes the layers back**: `MapPresentation::take` forgets the other side's state when
+  the layers change hands.
+- **Switches**: `motion` stills the clouds and the flashes, `flicker` the stars, the windows,
+  the lava, and the fire's breath, `glyph_animation` the water's glitter, `particles` the ash,
+  smoke, sparks, and embers, `glow` the bloom; reduced effects leave a still painting.
+  Everything that moves is a function of visual time, so `--freeze-time` draws the same
+  picture every run (the `main-menu` golden).
+- **The menu over it**: the menu's panel is opaque, `[calm]` dims the painting behind it, and
+  the legal notice on the bottom row stands on a plate of the panel's colour (`menu.rs`).
+- **Not there for free glyphs** (the engine's, so not used here): the heat haze and the
+  animation table (`wave`, `flow`, `shimmer`) are the console shader's, on cells of the
+  atlas's size; the scene's glitter and waver are computed on the CPU instead.
 - Tune with `--content-dir assets --screen main --capture` at several `--freeze-time`s and
   window sizes (no rebuild for a data edit), and `cargo xtask clip` with no scenario, which
   starts at the menu. Tests: `content/title.rs` (the shipped scene, refusals, the
-  fingerprint), `render/title.rs` (every size covered and filled, a feature at its share, the
-  light still without motion, the calm).
+  fingerprint), `render/title/tests.rs` (any size painted and the same every time, the grain
+  at small windows, still without motion, the skyline at the bottom, the flashes).
 
 **The font** (`render/atlas.rs`): JuliaMono Medium (`assets/fonts/JuliaMono-Medium.ttf`, 3.3 MB,
 about 11 000 glyphs), rasterized by fontdue into the atlases. The atlas holds printable ASCII,

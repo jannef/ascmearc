@@ -496,9 +496,11 @@ pub use terrain::{
 pub use theft::{Blinks, SMALL as SMALL_LOOT, Steals, Takes};
 pub use throw::Throw;
 pub use title::{
-    Breathe as TitleBreathe, Calm as TitleCalm, Clouds as TitleClouds, Course as TitleCourse,
-    Emitter as TitleEmitter, Feature as TitleFeature, Field as TitleField, Ground as TitleGround,
-    Rise as TitleRise, TitleLight, TitleScene,
+    Breathe as TitleBreathe, Brush as TitleBrush, Calm as TitleCalm, Canvas as TitleCanvas,
+    CloudLayer, Emitter as TitleEmitter, Feature as TitleFeature, Field as TitleField,
+    Flash as TitleFlash, Ink as TitleInk, Lava as TitleLava, Moon as TitleMoon, Peak as TitlePeak,
+    Ridge as TitleRidge, Sky as TitleSky, Stars as TitleStars, TitleLight, TitleScene,
+    Water as TitleWater,
 };
 pub use tower::Tower;
 pub use town::{InvestShare, TownDef, TownRestock, TownServant};
@@ -1192,7 +1194,7 @@ impl Content {
         if let Some(text) = files.get_optional(path) {
             content.spell_glow = spell_glow::parse(path, text, &content)?;
         }
-        // The title scene names terrain and particle kinds.
+        // The title scene names particle kinds.
         let path = "data/title.toml";
         if let Some(text) = files.get_optional(path) {
             content.title = Some(title::parse(path, text, &content)?);
