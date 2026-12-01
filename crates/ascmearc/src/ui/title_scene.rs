@@ -64,10 +64,9 @@ pub(super) struct Memory {
     wash: Vec<Vec3>,
     cells: Vec<CellLight>,
     emitters: Vec<EmitterRow>,
-    /// The moment the dabs were last painted for, and they: each with whether it is drawn
-    /// only over the open sky.
+    /// The moment the dabs were last painted for, and they.
     painted: Option<f32>,
-    dabs: Vec<(FreeGlyph, bool)>,
+    dabs: Vec<FreeGlyph>,
 }
 
 impl Memory {
@@ -213,23 +212,17 @@ pub(super) fn present(
         dabs.clear();
         painting.draw(scene, now, moves, |mark| {
             let rgb = mark.rgb.min(Vec3::splat(most));
-            let glyph = FreeGlyph {
-                pos: mark.at - cell / 2.0,
-                ch: mark.ch,
-                color: LinearRgba::new(rgb.x, rgb.y, rgb.z, mark.alpha),
+            let color = LinearRgba::new(rgb.x, rgb.y, rgb.z, mark.alpha);
+            dabs.push(FreeGlyph {
                 scale: mark.scale,
-                slant: 0.0,
                 turn: mark.turn,
-            };
-            dabs.push((glyph, mark.behind));
+                under_sky: mark.behind,
+                ..FreeGlyph::upright(mark.at - cell / 2.0, mark.ch, color)
+            });
         });
     }
-    for &(glyph, behind) in dabs.iter() {
-        if behind {
-            free.push_under_sky(glyph);
-        } else {
-            free.push(glyph);
-        }
+    for &glyph in dabs.iter() {
+        free.push(glyph);
     }
     for &row in emitters.iter() {
         particles.emitters.push(row);

@@ -38,6 +38,10 @@
 //! contribution away behind the creatures it lights. The shaded light is left out of what is
 //! drawn but not out of what darkvision measures, so darkvision's glow never brightens a shadow.
 //!
+//! Light that grows eases in ([`super::rising_light`], visual only, behind `motion`): the
+//! snapshot's steady light (base light and sources but flashes, before modulation and shadows)
+//! of a cell whose light rose is drawn at the share it has eased to; light that falls is at once.
+//!
 //! [`update`] skips a frame whose composite would repeat the last one: `Game` and `Shadows`
 //! unchanged, no transient or spell light live (now or then), the same origin, size, and flicker
 //! switch, and no flickering source lighting the grid or the same visual time
@@ -54,6 +58,7 @@
 
 use super::grid::MapGrid;
 use super::modulation::{Modulation, modulation};
+use super::rising_light::Easing;
 use super::shadows::Shadows;
 use super::{Effects, VisualTime};
 use crate::client::watch::{Seen, Tracked};
@@ -223,6 +228,12 @@ pub struct LightInputs<'a> {
     pub transients: &'a Transients,
     /// Spell effects' lights, their darkening, and the flashes' fades.
     pub spells: &'a SpellLights,
+    /// Slow eyes (`ui/slow_eyes.rs`): a factor on all of the light, 1 for none; below 1 it
+    /// darkens the readability floor too, as a spell effect's darkening does.
+    pub eyes: f32,
+    /// The visual time light that grows eases by ([`super::rising_light`]); `None` with the
+    /// `motion` effect off (light takes its value at once).
+    pub ease: Option<&'a VisualTime>,
 }
 
 impl<'a> LightInputs<'a> {
@@ -231,8 +242,16 @@ impl<'a> LightInputs<'a> {
     /// next one).
     fn still(self) -> Option<&'a [(LightId, f32)]> {
         // No `..`: a new input fails to compile until it is decided here.
-        let LightInputs { transients, spells } = self;
-        (*transients == Transients::default() && spells.is_idle()).then_some(&spells.flash[..])
+        // `ease` takes part through the composite: while light eases, it records nothing to
+        // repeat (`VisualLight::easing`), and once it has eased the switch changes nothing.
+        let LightInputs {
+            transients,
+            spells,
+            eyes,
+            ease: _,
+        } = self;
+        (*transients == Transients::default() && spells.is_idle() && eyes == 1.0)
+            .then_some(&spells.flash[..])
     }
 }
 
@@ -246,13 +265,16 @@ pub struct VisualLight {
     /// Row-major; [`CellLight::DARK`] where not [`LIT`].
     cells: Vec<CellLight>,
     flags: Vec<u8>,
-    /// The share of light other than spell effects' kept while they darken the view.
+    /// The share of light other than spell effects' kept while they or slow eyes darken the view.
     keep: f32,
     /// Set when the light changed; cleared when the frame takes it.
     dirty: bool,
     /// What the last composite read beyond `Game` and `Shadows`; `None` when a live input took
-    /// part ([`LightInputs::still`]: the next composite is never skipped).
+    /// part ([`LightInputs::still`]) or light was still easing (the next composite is never
+    /// skipped).
     last: Option<Inputs>,
+    /// Light that grows, eased in ([`super::rising_light`]).
+    easing: Easing,
 }
 
 /// A composite's grid, visual time, whether a flickering source lit the grid, and the flashes'
@@ -276,6 +298,7 @@ impl Default for VisualLight {
             keep: 1.0,
             dirty: false,
             last: None,
+            easing: Easing::default(),
         }
     }
 }
@@ -296,13 +319,16 @@ impl VisualLight {
         let inputs = LightInputs {
             transients: &Transients::default(),
             spells: &SpellLights::default(),
+            eyes: 1.0,
+            ease: None,
         };
         self.composite_with(view, shadows, inputs, origin, size, time);
     }
 
     /// [`VisualLight::composite`] with this frame's visual-only `inputs`: transient lights (moving
-    /// lights added, held sources left out) and spell effects' lights (added, and everything else
-    /// dimmed by their darkening).
+    /// lights added, held sources left out), spell effects' lights (added, and everything else
+    /// dimmed by their darkening), the snapshot's light that grew, eased in, and slow eyes (all
+    /// of it scaled).
     pub fn composite_with(
         &mut self,
         view: &PerceptionView<'_>,
@@ -312,7 +338,12 @@ impl VisualLight {
         size: UVec2,
         time: Option<f32>,
     ) {
-        let LightInputs { transients, spells } = inputs;
+        let LightInputs {
+            transients,
+            spells,
+            eyes,
+            ease,
+        } = inputs;
         let content = view.content();
         let n = (size.x * size.y) as usize;
         let index = |p: Pos| cell_index(origin, size, IVec2::new(p.x, p.y));
@@ -333,12 +364,16 @@ impl VisualLight {
         let mut sums = vec![Vec4::ZERO; n];
         let mut drawn = vec![Vec4::ZERO; n];
         let mut gains = vec![Vec2::ZERO; n];
+        // The snapshot's steady light, what rising light eases: the base light without the
+        // flashes' bounce, and the sources' contributions but the flashes', unmodulated.
+        let mut steady = vec![Vec4::ZERO; n];
         for (i, flag) in flags.iter_mut().enumerate() {
             *flag = cell_flags(view, at(i));
             if *flag & LIT != 0 {
                 let base = light_vec(view.base_light(at(i)).unwrap_or_default());
                 sums[i] = base;
                 drawn[i] = base;
+                steady[i] = base;
             }
         }
         // The flashes' bounce light (part of the base light) fades with their own light: by the
@@ -356,6 +391,7 @@ impl VisualLight {
                     let gone = light_vec(light) * (1.0 - share);
                     sums[i] = (sums[i] - gone).max(Vec4::ZERO);
                     drawn[i] = sums[i];
+                    steady[i] = (steady[i] - light_vec(light)).max(Vec4::ZERO);
                 }
             }
         }
@@ -403,10 +439,29 @@ impl VisualLight {
                     let light = light_vec(light);
                     let draw = modulation.color(light) * shadows.keep(p);
                     unsteady |= flickers;
+                    steady[i] += light;
                     sums[i] += light;
                     drawn[i] += draw;
                     gains[i] += Vec2::new(modulation.gain, 1.0) * draw.element_sum();
                 }
+            }
+        }
+
+        // Light that grew is drawn (and measured by darkvision) at the share it has eased to.
+        let steady = (0..n).map(|i| (flags[i] & LIT != 0).then_some(steady[i]));
+        let steady: Vec<_> = steady.collect();
+        let shares = self
+            .easing
+            .update(view.level_id(), view.turn(), origin, size, &steady, ease);
+        for (i, share) in shares.iter().flatten().enumerate() {
+            let (Some(light), true) = (steady[i], *share != Vec4::ONE) else {
+                continue;
+            };
+            let before = drawn[i].element_sum();
+            drawn[i] *= *share;
+            sums[i] = (sums[i] - light * (Vec4::ONE - *share)).max(Vec4::ZERO);
+            if before > 0.0 {
+                gains[i] *= drawn[i].element_sum() / before;
             }
         }
 
@@ -481,14 +536,16 @@ impl VisualLight {
                     },
                 };
                 CellLight {
-                    rgb: light.rgb * keep + bright[i],
+                    rgb: (light.rgb * keep + bright[i]) * eyes,
                     gain,
                     ..light
                 }
             })
             .collect();
-        self.store(origin, size, cells, flags, keep);
-        self.last = inputs.still().map(|flash| Inputs {
+        // Eyes getting used to the light never lift the floor: a dark cell never looks lit.
+        self.store(origin, size, cells, flags, keep * eyes.min(1.0));
+        let easing = ease.is_some_and(|clock| self.easing.runs(clock.seconds));
+        self.last = (inputs.still()).filter(|_| !easing).map(|flash| Inputs {
             origin,
             size,
             time,
@@ -517,9 +574,9 @@ impl VisualLight {
         })
     }
 
-    /// The share of light (and of the readability floor) kept while spell effects darken the
-    /// view; 1 when they do not. Free glyphs are lit with their floor scaled by it, as the map
-    /// shader does.
+    /// The share of light (and of the readability floor) kept while spell effects or slow eyes
+    /// darken the view; 1 when they do not. Free glyphs are lit with their floor scaled by it, as
+    /// the map shader does.
     pub fn keep(&self) -> f32 {
         self.keep
     }
@@ -752,6 +809,7 @@ impl VisualLight {
     /// another's meanwhile (the map's layers changed hands, `ui/presentation.rs`).
     pub fn invalidate(&mut self) {
         self.last = None;
+        self.easing.clear();
     }
 
     /// Whether the light changed since [`VisualLight::take_texels`] last packed it.
@@ -1038,6 +1096,8 @@ mod tests {
         let idle = LightInputs {
             transients: &none,
             spells: &calm,
+            eyes: 1.0,
+            ease: None,
         };
         assert!(light.would_repeat(origin, size, Some(1.0), idle));
         assert!(
@@ -1078,8 +1138,17 @@ mod tests {
         };
         // At the full grid, so that only the live input stops a repeat.
         light.composite(&view, &shadows, origin, size, None);
-        for (transients, spells) in [(&missile, &calm), (&none, &spell)] {
-            let live = LightInputs { transients, spells };
+        for (transients, spells, eyes) in [
+            (&missile, &calm, 1.0),
+            (&none, &spell, 1.0),
+            (&none, &calm, 0.8),
+        ] {
+            let live = LightInputs {
+                transients,
+                spells,
+                eyes,
+                ease: None,
+            };
             assert!(!light.would_repeat(origin, size, None, live), "live now");
             light.composite_with(&view, &shadows, live, origin, size, None);
             assert!(!light.would_repeat(origin, size, None, idle));
@@ -1189,6 +1258,8 @@ mod tests {
         let extra = LightInputs {
             transients: &Transients::default(),
             spells: &spells,
+            eyes: 1.0,
+            ease: None,
         };
         lit.composite_with(&view, &Shadows::default(), extra, IVec2::ZERO, size, None);
         assert_eq!(lit.keep(), keep);
@@ -1208,10 +1279,196 @@ mod tests {
         let extra = LightInputs {
             transients: &Transients::default(),
             spells: &calm,
+            eyes: 1.0,
+            ease: None,
         };
         undimmed.composite_with(&view, &Shadows::default(), extra, IVec2::ZERO, size, None);
         assert_eq!(at(&undimmed, 2.5, 18.5), at(&plain, 2.5, 18.5));
         assert_eq!(undimmed.keep(), 1.0);
+    }
+
+    /// Composites `world`'s whole level into `light` with light easing at visual time `at`
+    /// (`None`: the `motion` effect off), steady and without creature shadows.
+    fn ease_level(light: &mut VisualLight, world: &World, at: Option<VisualTime>) {
+        let view = world.perception();
+        let size = UVec2::new(view.width() as u32, view.height() as u32);
+        let inputs = LightInputs {
+            transients: &Transients::default(),
+            spells: &SpellLights::default(),
+            eyes: 1.0,
+            ease: at.as_ref(),
+        };
+        light.composite_with(&view, &Shadows::default(), inputs, IVec2::ZERO, size, None);
+    }
+
+    fn running(seconds: f32) -> Option<VisualTime> {
+        Some(VisualTime {
+            seconds,
+            frozen: false,
+        })
+    }
+
+    #[test]
+    fn light_that_grows_eases_in_and_never_shows_more_than_the_light() {
+        // The light hall's door, closed and then opened (`magical_light_is_constant`'s walk).
+        let walk = "move:N move:N move:N";
+        let parse = |a: &str| ascmearc_core::action::parse_actions(a).expect("actions parse");
+        let closed = showcase(&parse(walk));
+        let open = showcase(&parse(&format!("{walk} open:N")));
+        let plain = |world: &World| composite_level(&world.perception(), &Shadows::default(), None);
+        let (dark, lit) = (plain(&closed), plain(&open));
+        let mut light = VisualLight::default();
+        ease_level(&mut light, &closed, running(5.0));
+        assert_eq!(light.cells, dark.cells, "the first composite is at once");
+        ease_level(&mut light, &open, running(5.0));
+        let (seen, was) = (open.perception(), closed.perception());
+        let grew: Vec<_> = (0..light.cells.len())
+            .filter(|&i| {
+                let p = Pos::new(i as i32 % seen.width(), i as i32 / seen.width());
+                was.is_visible(p)
+                    && seen.is_visible(p)
+                    && lit.cells[i].rgb.x > dark.cells[i].rgb.x + 0.01
+            })
+            .collect();
+        assert!(
+            !grew.is_empty(),
+            "the hall's light reaches cells seen before"
+        );
+        for (i, (now, full)) in light.cells.iter().zip(&lit.cells).enumerate() {
+            assert!(
+                now.rgb.cmple(full.rgb + 1e-5).all(),
+                "never lighter than the light: {i}"
+            );
+        }
+        assert!(
+            grew.iter()
+                .all(|&i| light.cells[i].rgb.x < lit.cells[i].rgb.x - 1e-3)
+        );
+        let size = UVec2::new(seen.width() as u32, seen.height() as u32);
+        let (none, calm) = (Transients::default(), SpellLights::default());
+        let inputs = |at| LightInputs {
+            transients: &none,
+            spells: &calm,
+            eyes: 1.0,
+            ease: at,
+        };
+        let halfway = running(5.06);
+        assert!(!light.would_repeat(IVec2::ZERO, size, None, inputs(halfway.as_ref())));
+        ease_level(&mut light, &open, running(5.06));
+        assert!(
+            grew.iter()
+                .all(|&i| light.cells[i].rgb.x > dark.cells[i].rgb.x)
+        );
+        assert!(
+            grew.iter()
+                .all(|&i| light.cells[i].rgb.x < lit.cells[i].rgb.x)
+        );
+        ease_level(&mut light, &open, running(5.2));
+        assert_eq!(
+            light.cells, lit.cells,
+            "eased in, the light is the rules' light"
+        );
+        let later = running(6.0);
+        assert!(light.would_repeat(IVec2::ZERO, size, None, inputs(later.as_ref())));
+        // Light that falls is at once: the door shut again (the door's own cell, lit as a wall
+        // face when shut, grows and eases).
+        ease_level(&mut light, &closed, running(7.0));
+        for ((now, shut), open) in light.cells.iter().zip(&dark.cells).zip(&lit.cells) {
+            assert!(now.rgb.cmple(shut.rgb + 1e-5).all());
+            if shut.rgb.cmple(open.rgb).all() {
+                assert_eq!(now, shut);
+            }
+        }
+        // With the `motion` effect off, or at a frozen moment past the ease, light is at once.
+        let frozen = VisualTime {
+            seconds: 1.0,
+            frozen: true,
+        };
+        for at in [None, Some(frozen)] {
+            let mut light = VisualLight::default();
+            ease_level(
+                &mut light,
+                &closed,
+                at.as_ref().map(|t| VisualTime { ..*t }),
+            );
+            ease_level(&mut light, &open, at);
+            assert_eq!(light.cells, lit.cells);
+        }
+    }
+
+    #[test]
+    fn a_new_turn_finishes_the_ease_so_a_carried_light_is_never_left_behind() {
+        // The player's lantern carried east down the corridor with a move key held, a step every
+        // 33 ms (`darkness_chamber`'s walk): each step finishes the last one's ease, so every
+        // cell shows at least the lesser of its light before and after the step.
+        let parse = |a: &str| ascmearc_core::action::parse_actions(a).expect("actions parse");
+        let mut world = showcase(&parse(&"move:N ".repeat(6)));
+        let plain = |world: &World| composite_level(&world.perception(), &Shadows::default(), None);
+        let mut light = VisualLight::default();
+        ease_level(&mut light, &world, running(5.0));
+        let mut before = plain(&world);
+        let mut easing = 0;
+        for step in 1..=6 {
+            let turn = world.turn();
+            world.apply(&parse("move:E")[0]);
+            assert_ne!(world.turn(), turn, "a step is a new turn");
+            let full = plain(&world);
+            ease_level(&mut light, &world, running(5.0 + 0.033 * step as f32));
+            for (i, now) in light.cells.iter().enumerate() {
+                let floor = before.cells[i].rgb.min(full.cells[i].rgb);
+                assert!(
+                    now.rgb.cmpge(floor - 1e-5).all(),
+                    "step {step}, cell {i}: {} below {floor}",
+                    now.rgb
+                );
+                assert!(now.rgb.cmple(full.cells[i].rgb + 1e-5).all());
+            }
+            let rising = light.cells.iter().zip(&full.cells);
+            easing += rising
+                .filter(|(now, full)| now.rgb.x < full.rgb.x - 1e-3)
+                .count();
+            before = full;
+        }
+        assert!(easing > 0, "the light ahead of each step eases in");
+    }
+
+    #[test]
+    fn slow_eyes_scale_all_light_and_darken_but_never_lift_the_floor() {
+        let world = showcase(&[]);
+        let view = world.perception();
+        let size = UVec2::new(view.width() as u32, view.height() as u32);
+        let plain = composite_level(&view, &Shadows::default(), None);
+        let spells = SpellLights {
+            lights: vec![SpellLight {
+                at: Vec2::new(11.5, 13.5),
+                rgb: Vec3::new(4.0, 2.0, 0.5),
+                radius: 4,
+            }],
+            ..SpellLights::default()
+        };
+        let with = |eyes: f32, spells: &SpellLights| {
+            let mut light = VisualLight::default();
+            let inputs = LightInputs {
+                transients: &Transients::default(),
+                spells,
+                eyes,
+                ease: None,
+            };
+            light.composite_with(&view, &Shadows::default(), inputs, IVec2::ZERO, size, None);
+            light
+        };
+        let at = |l: &VisualLight, x: f32, y: f32| l.sample(Vec2::new(x, y)).expect("lit").rgb;
+        for eyes in [0.6, 1.2] {
+            let adapted = with(eyes, &SpellLights::default());
+            let (a, b) = (at(&adapted, 2.5, 18.5), at(&plain, 2.5, 18.5));
+            assert!((a - b * eyes).length() < 1e-4, "{eyes}: {a} {b}");
+            // The floor (and what is drawn unlit) darkens with the eyes, never brightens.
+            assert_eq!(adapted.keep(), eyes.min(1.0));
+            // A spell's own light is seen with the same eyes.
+            let lit = (with(eyes, &spells), with(1.0, &spells));
+            let (a, b) = (at(&lit.0, 11.5, 13.5), at(&lit.1, 11.5, 13.5));
+            assert!((a - b * eyes).length() < 1e-4, "{eyes}: {a} {b}");
+        }
     }
 
     #[test]
@@ -1262,6 +1519,8 @@ mod tests {
             let extra = LightInputs {
                 transients: &Transients::default(),
                 spells: &spells,
+                eyes: 1.0,
+                ease: None,
             };
             light.composite_with(&view, &Shadows::default(), extra, IVec2::ZERO, size, None);
             light

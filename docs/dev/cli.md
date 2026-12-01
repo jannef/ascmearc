@@ -256,9 +256,10 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   marker by hand); so is a block whose title (its first line, digits aside) is not the one under
   its marker: a table added or removed earlier in the section shifted the names, so renumber the
   markers by hand. `--check` changes nothing and fails naming the blocks that differ. Run it after tuning combat data, and on `main` first to tell
-  drift from your change. Not in CI: a release build of the core's tests per PR is too slow for
-  a check most PRs cannot move, and every data PR would have to regenerate the tables (the
-  weekly ignored-tests run keeps the probe from rotting). By hand, `cargo test --release -p
+  drift from your change. Not in the per-PR CI: a release build of the core's tests per PR is
+  too slow for a check most PRs cannot move, and every data PR would have to regenerate the
+  tables. The weekly ignored-tests run (`.github/workflows/ignored-tests.yml`) runs `--check`,
+  so drift fails that job within a week. By hand, `cargo test --release -p
   ascmearc-core balance_probe -- --ignored --nocapture` prints the same tables.
 
 ## The game: `ascmearc`
@@ -314,6 +315,8 @@ The test world (`assets/campaigns/showcase/`, the `showcase` feature):
 - `showcase`: the hub.
 - `depths`: in the generated dungeon.
 - `courtyard`: in the sunlit courtyard at 06:30.
+- `winter`: the courtyard on a Frostmere dawn, about −11 °C: the breath in the cold
+  (`data/particles/breath.toml`) of the player and of the gardener and bard when near.
 - `world`: on the overworld beside the Hall.
 - `forest`: in the glade of a generated forest area of the overworld at 06:30.
 - `arena`: in the dark corner of the arena where kobolds and giant rats fight.

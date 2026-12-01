@@ -105,8 +105,9 @@ before. It has now:
 | `glow` | the glow layer (`Glow`): the shader parameters every frame (`GlowParams`), and **when they changed** the quads (`GlowVertex`, four a glowing glyph: the instance as packed for the shader, its colour with it) and the glowing glyphs' atlas (`GlowAtlas`: `Rgba8Unorm` texels). Drawn twice from the same quads, the halos under the free glyphs and the glints over them |
 | `particles` | the particle layer (`Particles`, "Particles" below): the shader parameters every frame (`ParticleParams`), and **when they changed** the kinds table (`KindRow`), the emitter list (`EmitterRow`), and the cell mask (`CellMask`). The client packs them in `render/particles.rs` (`MapPresentation::pack_particles`; `docs/dev/rendering.md` "Particles") |
 | `glyphs` | the free-glyph layer (`FreeGlyphs`): the shader parameters every frame (`FreeGlyphParams`), `split` (how many quads are of the first part: the particles of the layer `over` are drawn after them), and **when they changed** the quads (`GlyphVertex`, four a glyph) and the sky mask (a `Bitmap`: the cells a glyph pushed under the sky may show in; the title scene's clouds, cut by the land's silhouette in a mask of a cell a pixel, `docs/dev/rendering.md` "The title scene") |
-| `post.bloom` | bloom: the scene is drawn into an HDR texture that bloom brings to the output (`renderer/bloom.rs`) |
+| `post.bloom` | bloom: the scene is drawn into an HDR texture that bloom brings to the screen and so to the output (`renderer/bloom.rs`, `renderer/screen.rs`) |
 | `post.tints` | the tint overlays over the map, drawn in order (later over earlier): each its clip, its colour, and its `falloff`, `None` for the same opacity everywhere, or a shape (`Falloff`: the opacity times `mix(ends[0], ends[1], s)`, `s` rising smoothly from 0 at the ellipse `inner × radius` about `center` to 1 at the ellipse `radius`; a vignette, the side a blow came from, a flash about a blast). `Tint::opacity` is the CPU reference `tint.wgsl` keeps to. Each is one blended triangle with its own uniform. The client sends one flat tint, the running fades merged (`render/post.rs::compose`), or none |
+| `post.frosts` | frosted glass over rectangles, drawn in order over the tints and under the UI console (`Frost`: its `clip`; its `sigma`, the blur in cell heights of the map, as bloom's sigmas; its `tint`, linear RGB over the blur, the alpha how much). Everything below the UI under the clip is shown blurred, the tints included; the UI over it stays crisp ("Frosted glass" below). The client sends none yet (#2299) |
 | `quit` | ends the host's loop, and so the process (`host::Exit`): the player quit (the main menu's Quit, `screens::Chosen::quit`; the pause menu's, `SaveCommand::SaveAndQuit`) or the host sent `CloseRequested`. The client has saved by then |
 | `capture` | `--capture`: asked once, in the frame to save; the host draws that frame, writes the PNG, and exits (`host/headless.rs`). The client counts the frames to it |
 
@@ -204,7 +205,7 @@ from the one glyph into the other. The colour is the vertex's: the client blends
   keeps the shape's weight through the middle.
 - *What does not morph* costs a branch: a glyph without the flag takes the path it took, its
   coverage read by the same function (the goldens are unchanged).
-- *The client's side*: `FreeGlyphs::push_morph(glyph, Morph { into, t })`
+- *The client's side*: a `FreeGlyph` with `morph: Some(Morph { into, t })`
   (`render/free_glyph.rs`). A seen death uses it (`ui/dying.rs`, docs/dev/rendering.md "A death that morphs"); `--morph AB` (dev,
   `ui/morph_demo.rs`, docs/dev/cli.md) shows one beside the player.
 
@@ -472,27 +473,30 @@ host").
   the crate has no `unsafe` but the Dock icon's one AppKit call, `host/dock.rs`, so nothing is
   cast), and a test holds each one's size against its
   struct in the shader.
-- **The pipelines are built once**, seventeen of them: the five layers' (console, glow,
+- **The pipelines are built once**, eighteen of them: the five layers' (console, glow,
   particles, free glyphs, tint), each for the output's format and for the HDR one; bloom's six (`bright`;
   `blur`, run five times: across and down for each halo, and once of no reach to take the
   overbright part to a quarter of the size; the exposure's `reduce` and `adapt`, this one
   into a full-float texel (`pipelines::EXPOSURE_FORMAT`); the screen
-  pass, `composite`; and `present`); and the UI console at one sample into the HDR screen. No
+  pass, `composite`; and `present`); the frost's (`frost.wgsl`); and the UI console at one
+  sample into the HDR screen. No
   shader cache of our own.
 - **The draw order**: the map console, the glow's halos, the particles of the layer `under`,
   the free glyphs' first part (`FreeGlyphs::split`: the creatures, the marks, the missiles),
   the particles of the layer `over`, the rest of the free glyphs (the standing flames, the
   spell effects' own glyphs), the
-  glow's glints (the same quads, `top` set), the frame's tints in order, the UI console;
-  one pass, each layer over the last with straight alpha. With `Post::bloom` the pass goes into
-  an `Rgba16Float` texture, all but the UI console; bloom's passes and its screen pass make the
-  screen of it (another `Rgba16Float` texture), the UI console is drawn over that (one sample a
-  pixel: a triangle over the screen gains nothing from more), and `present` copies it to the
-  output. The UI is out of the scene so that nothing that reads the scene (the exposure, the
+  glow's glints (the same quads, `top` set), the frame's tints in order, the frosts in order,
+  the UI console; one pass, each layer over the last with straight alpha. With `Post::bloom`
+  the pass goes into an `Rgba16Float` texture, all but the UI console; bloom's passes and its
+  screen pass make the screen of it (`renderer/screen.rs`, another `Rgba16Float` texture); with
+  frosts and no bloom the pass resolves into the screen itself. The frosts are drawn over the
+  screen, the UI console over them (one sample a pixel: a triangle over the screen gains
+  nothing from more), and `present` copies it to the output. The UI is out of the scene so that nothing that reads the scene (the exposure, the
   halos) dims or lights it (#2257; the engine review on #2258); it is blended into a half-float
   screen as it was into the scene, so a frame with nothing glowing is the same to the byte
   (blended into the 8-bit output instead, it was 1 in 255 off at its antialiased edges).
-  Without bloom, everything goes straight into the output in the one pass, as before. No
+  Without bloom or frosts, everything goes straight into the output in the one pass, as before
+  (no screen is made: this path is the one reduced effects take, to the byte). No
   tonemapping and no depth buffer. The scene's pass has four samples a pixel
   (`pipelines::SAMPLES`): the shaders still run once a
   pixel, but a quad off the pixel grid (a lightning bolt's turned segments, slanting rain) gets
@@ -587,6 +591,21 @@ host").
     the UI's own screen and `present` are two full-size passes more. 2560x1440 on the M5 Pro,
     bloom on, on a busy machine: 0.53 to 0.71 ms at a 24 px cell, 0.70 to 0.78 at 32 (0.40 and
     0.42 before).
+- **Frosted glass** (`renderer/frost.rs`, `frost.wgsl`; #2299: a menu panel over the title
+  scene). For each of `Post::frosts`, in order, over
+  the screen as it stands (the scene, the tints, the frosts before it; never the UI): the screen
+  taken to half its size (bloom's `blur` with no reach, each texel the mean of four), blurred
+  across and down with bloom's `blur` at the frost's `sigma` (`bloom::blur_size` at the tight
+  halo's scale, so the same reach and cap), into two half-size `Rgba16Float` targets (made with
+  the first frost, and again with the screen); then one blended triangle lays `mix(blur, tint.rgb, tint.a)` over the screen
+  inside the clip and leaves the rest untouched, as the tint does (no scissor, so a clip off
+  the screen is no error). Each frost has its own uniforms, kept for the most a frame has had,
+  as the tints'. The whole half-size screen is blurred, cheap for a menu. The blur's taps reach
+  past the clip, so what is beyond the edge bleeds in. The client gives the panel's UI cells a
+  clear background to let it show; opaque ones cover it. With bloom on, a frame with a frost is
+  the same to the byte outside the clip as without it (the tests' and the title's); with bloom
+  off its scene is blended into the screen's half floats instead of the 8-bit output, so outside
+  the clip it may differ by a rounding step at blended edges (at most 2 in 255 on the title).
 - **A lost device** loses the renderer and all it was given. `Gpu::lost` says so; the host
   makes a new `Gpu` and a new `Renderer`, sends the client `InputEvent::SurfaceLost`, and the
   next frame carries everything again (tested in `host/headless.rs`: a device destroyed
@@ -753,6 +772,131 @@ and the cells drawn; a key pressed and released, and the cells turned; a new vie
 back-forward cache as nothing, and the frames going on; `pagehide` as a `CloseRequested`; and
 no error in the console. CI's `web-smoke` job runs it on pushes to `main`, non-blocking.
 
+## The engine's mixer
+
+`crates/ascmearc-engine/src/audio/`, behind the crate's `audio` feature (off by default, as the
+renderer is; it brings `libm` and nothing else, no platform and **no synthesiser**: the engine
+never knows a sound). It mixes the buffers of a sound set with the plays the seam carries
+(`frontend/audio.rs`), and **opens no device and starts no thread**: the set-up thread and the
+desktop output are the next step (`docs/design/audio.md` §10, PR 5), and until they exist
+nothing uses the mixer, no `Frame` carries an `Audio`, and the game is as silent as it was. The
+design is `docs/design/audio.md` (§2 the threads, the seam, and the cache; §6 the mixer and its
+channels) and `docs/design/music.md` §11.3 (what the mixer will need for music); this section is
+what is built.
+
+```
+game's thread (the host)     set-up thread (PR 5)                 audio thread (the callback)
+  frontend::Audio ─▶ Feed ─── Command: levels, hush, speakers, plays, stop ─▶ Mixer::command
+                             renders with the BufferMaker ─ Supply<B> ─▶ Mixer::supply
+                             frees ◀──────────────────────── Garbage<B> ── Mixer::garbage, let_go
+                             renders the missed ◀─────────── u32 ───────── Mixer::misses
+                                                                           Mixer::process(&mut [f32])
+```
+
+- **The seam** (`frontend/audio.rs`, std-only as all of it). `Audio`: the levels every frame
+  (`AudioParams`, with the **Speakers** setting, `Speakers`), the mixer's numbers when they
+  change (`MixParams`: the mix file's, in seconds and linear gains; `spares` is the mix file's
+  `[duck].spares`), the **sound set** once (`SoundSet { kind, bytes: Arc<[u8]> }`, bytes the
+  engine does not read), the frame's `Play`s, and `stop`. **No sample crosses.** A `Play` names
+  a buffer by its number in the set's order, and carries seconds, a linear gain, a pan, and a
+  `width`. The `BufferMaker` trait (`load`, `begin`, `step` → `Step<Buffer>`) is what the game
+  will give the host to render the set's buffers on its set-up thread; a `Buffer` is planar,
+  one or two channels and a last plane for the LFE feed if it has one. `BUSES` is 7: the five
+  categories of effects (`BUS_INTERFACE`, `BUS_WORLD`, `BUS_COMBAT`, `BUS_MAGIC`, `BUS_ALERTS`)
+  and `BUS_MUSIC` and `BUS_AMBIENCE`, so that music adds no bus later. The mixer treats all
+  seven alike.
+- **The feed** (`audio/feed.rs`, the host's thread) only forwards: the mixer's numbers when
+  they come, the levels, the hush (`mute_unfocused` and the window's focus), and the speakers
+  when they change, a stop, and the plays, as the plain values they are. It reads no sample,
+  holds no buffer, frees nothing, and does not know the rate. What must arrive and finds the
+  ring full is sent at the next frame, in order; a play is dropped (and those behind it), since
+  a late sound is never played late. An output keeps one feed across its mixers: it keeps the
+  last numbers that came (the client sends them only when they change), and `Feed::reopened`,
+  when the output makes a new mixer, sends them again with the levels, the hush, and the
+  speakers. The sound set is not the feed's: the host moves it to the set-up thread.
+- **The mixer** (`audio/mix.rs`), `Mixer<B>` over any buffer handle `B: Deref<Target = [f32]>`
+  (the desktop's is `Arc<[f32]>`, whose other reference the set-up thread keeps; the web's
+  worklet will hold places of its fixed memory). `Mixer::new(rate, channels)` refuses a rate
+  outside `RATES` (8 000 to 768 000 Hz, every rate hardware offers) or no channels, and makes
+  all the memory it will ever use; after that nothing in it allocates, frees, locks, or logs.
+  It plays nothing until it has its numbers (`Command::Mix`): no number of the mix is written
+  in code, only the ceilings (`VOICES_MAX` 64, `TABLE` 4096 buffers, a look-ahead of 10 ms,
+  times of 10 s, `GAIN_MAX` 16). A finite time or gain past its ceiling is held at it (a time
+  of the mix file that is not finite, or not above zero, is none); a command that makes no
+  sense (a bus that does not exist, a number of a play or a level that is not finite, a buffer
+  of a shape no rendering has) does nothing and is counted (`Counts`).
+- **A play's path**: its buffer's planes through a 2×2 matrix of its gain, pan, and width
+  onto its bus's left and right, and its feed times the gain and `√½` onto the bus's third
+  channel; each bus `× its level × ducking` into the sum; the sum `× master × the focus fade ×
+  the speakers' fade`, through the layout and the limiter, to the device. **Pan** is
+  constant-power, `cos` and `sin` of `(pan + 1) π / 4` by libm, each side computed from its own
+  end so that a pan and its mirror are the same numbers swapped: the ends are exactly 1 and 0,
+  the middle `√½` in both ears. **A stereo buffer** is placed by the mid-and-side matrix of
+  `docs/design/audio.md` §6.2 (`a = (1 + width) / 2`, `b = (1 − width) / 2`); a centred stereo
+  buffer whose ears are the same samples comes out as the mono buffer of them, to the bit, at
+  width 1 and at width 0.
+- **The device's channels** (`audio/layout.rs`). Inside there are three channels, left, right,
+  and the feed. A `Layout` (mono, stereo, 2.1, 5.1) folds them into what the device plays (the
+  feed added to the ears where it has no channel of its own; the mean of the ears for mono)
+  and writes those into the device's slots, **exact zeros in every slot it does not name**. The
+  device's channel count guesses the layout (1 mono, 2 stereo, 3 2.1, 4 and 5 stereo, 6 and
+  more 5.1), the Speakers setting overrides the guess, and a setting that needs more channels
+  than the device has falls back to the guess. A new layout is taken between a fade out and a
+  fade in of `smooth` each, once the limiter holds nothing but silence, so nothing of the old
+  layout comes out in the new one's channels and nothing clicks. A device whose count changes
+  is a new mixer (PR 5's reopening).
+- **Time is the frame count** (`Mixer::clock`). Every level is a `Ramp` (`audio/ramp.rs`: a
+  straight line, a closed formula of the frames left, so it lands exactly and stays), every
+  duck a formula of the frame's number, and the limiter is stepped once a frame; nothing reads
+  a block's length. So **a mix is the same bits in any cut into blocks**, and since every time
+  of the mix file and of a play becomes frames at the device's rate, the same seconds at every
+  rate. The arithmetic is plain IEEE in a fixed order and the only transcendental calls are
+  libm's `cos` and `sin` (`audio/maths_tests.rs` reads the folder's sources and refuses any
+  other, and the platform's float maths), so a mix is the same bits on every platform: a test
+  holds two mixes' hashes, the same natively and as wasm32.
+- **The pool** (`audio/pool.rs`). `decide` is the rule of §6.1 as a pure function of plain
+  numbers: a newcomer finds room unless its group sounds `instances` times or the pool is at
+  its limit; then the lowest priority among the group's (or all) gives way, then the quietest,
+  then the oldest; a newcomer under every candidate is dropped. The voice that gives way fades
+  over `steal_fade` and is never cut; while it fades it holds a place (the pool has twice its
+  ceiling of them) and is not counted. One told to go before its delay ran out never sounds.
+- **Ducking** (`audio/duck.rs`): from the frame a play with a `duck` under 1 starts, the
+  buses other than its own and those `spares` names go down to it over `duck_attack` and back
+  over `duck_release`. A bus is held at the lowest of the running ducks (at most 8; one more is
+  not begun, and its play still sounds), each a line down and a line up, so overlapping ducks
+  never click.
+- **The limiter** (`audio/limiter.rs`, its definition at the top of the file): look-ahead, on
+  the layout's channels (the feed folded in where it has no channel), every channel by one
+  gain, so a peak in the feed alone lowers both ears. The gain a frame needs, the least of
+  those over the look-ahead, a release of the full scale over `limiter_release`, and the mean
+  over the look-ahead, which makes the attack a straight line that arrives exactly as the peak
+  goes out. Its gains are whole parts of 2³⁰ and its sum exact, so nothing drifts: no sample
+  leaves over the ceiling whatever comes in (a NaN is silence), and a signal within the
+  ceiling leaves bit for bit, `limiter_lookahead` later (`Mixer::latency`). New limiter
+  numbers (a mix file loaded again) start it from silence: a look-ahead's worth of sound is
+  not played.
+- **The buffer table**: `TABLE` places, a buffer's number its place. `Supply::Buffer` fills
+  an empty place; `Supply::Forget` marks a held one forgotten, after which it starts no play
+  and leaves once no voice reads it. **Nothing leaves without its name, and nothing is dropped
+  in the callback**: `Mixer::garbage` hands each item ready to leave to the output's sink
+  (`Garbage::Refused` for a buffer it did not take, `Garbage::Buffer` for a forgotten one),
+  and an item the sink gives back (its ring is full) stays, unplayable, and is offered again
+  first; the work is the items, not the table. `Mixer::let_go` hands back everything it holds,
+  one item a call, for the callback state's `Drop` when a device closes. A play of a buffer
+  the table does not hold plays nothing and is counted; its number is reported once
+  (`Mixer::misses`: a bit per place, cleared when a buffer comes, and when the output's ring
+  refuses the report).
+
+**What an output must do** (PR 5): own a `Mixer` in its callback and one `Feed` on the host's
+thread for the output's whole life, calling `Feed::reopened` whenever it makes a new mixer;
+between blocks take every command from the host's ring, and supplies from the set-up
+thread's ring only while `Mixer::can_supply`; call `process`; then `garbage` and `misses`
+into their rings to the set-up thread, the garbage ring sized from the constants, `TABLE +
+REFUSALS` (all the mixer can hold), not from a number of its own; and in the callback
+state's `Drop`, `let_go` until `None`. Music's stream slots (`docs/design/music.md` §11.3)
+are M3c's: they add a stream handle beside `B`, a `Garbage` variant (and two places a slot
+in the garbage ring), and their scratch block.
+
 ## The crates
 
 **The client is a library; the game is a binary on it.**
@@ -770,7 +914,8 @@ no error in the console. CI's `web-smoke` job runs it on pushes to `main`, non-b
   page cannot drift: `file_command` (the flags that print and exit: `--paths`, `--move-data`,
   the keymap's two), `locate` (the folders, the log file's name and the crash reports' hook),
   `prepare` (the settings, the content, the language check, the run of a command line that
-  skips the menu; a failure is told on stderr and is `Failed`), and `Prepared::start` (the
+  skips the menu; a failure is logged as an error through the host's log, so it reaches the
+  log file and the page's console, and is `Failed`), and `Prepared::start` (the
   graveyard, the UI's words, `Client::new`). The binary installs its host's log between
   `locate` and `prepare`, since both `prepare` (a resumed run's turn, #2333) and the client's
   start log.
@@ -797,7 +942,7 @@ no error in the console. CI's `web-smoke` job runs it on pushes to `main`, non-b
   (no command line: the defaults), `locate`, `prepare`, `Prepared::start`, and `host::run_web`
   with the client boxed and the page's canvas (`ascmearc-canvas`), which returns once the loop
   is set going. The log is installed before `locate` here: there is no log file to name
-  first, and a panic of the start should reach the console. A start that fails panics,
+  first, and a panic of the start should reach the console. A start that fails logs why to the console and panics,
   so the module's `init()` rejects and the page tells the player
   that the game could not start. `file_command`, `create_log_file`, `run_headless`, and
   `run_window` are the desktop's (`desktop.rs` is not built for wasm32). Everything else of
@@ -852,6 +997,30 @@ record; this file describes what is there now.
 ## Tests
 
 - `ascmearc-engine`'s `frontend/mod.rs`: the seam names nothing but `std` and itself (an allow list of path roots).
+- `ascmearc-engine`'s mixer ("The engine's mixer"), with no device.
+  `tests/audio_no_alloc.rs`: a script of every path a callback has (buffers mono, stereo, and
+  with a feed, taken and refused; a full pool, giving way, ducks past the table; misses
+  reported, and refused by their ring; forgotten buffers handed back, and refused by the
+  garbage ring; levels, numbers, the focus, and the speakers changed; the limiter at work;
+  `let_go`) under `assert_no_alloc`, on devices of 1, 2, 3, and 6 channels.
+  `audio/mix_tests.rs`: a play is its buffer to the bit, a look-ahead later; a delay to the
+  sample at three rates; the pan's ends exact and its mirror bit-equal; the stereo matrix and
+  the feed; a centred stereo buffer of one signal is the mono buffer to the bit; a level arrives
+  in the same 20 ms at seven rates from 8 000 to 768 000 Hz and four block sizes; a voice
+  giving way, a stop, the focus fade, and a duck move in lines of their own length; garbage and
+  `let_go` by name, kept when the ring is full; a miss reported once; **the mix is the same bits
+  in any cut into blocks**, and two mixes' hashes are written down (every platform's).
+  `audio/layout_tests.rs`: the layout of each count and setting; at 1, 2, 3, 4, 6, and 8
+  channels each slot against a mix written out and the rest exact zeros; a peak in the feed
+  lowers both ears; a change of speakers faded, silent while the limiter empties, and clean
+  from its first frame. `audio/pool_tests.rs`: the rule case by case, and against the design's
+  sentence written out the slow way, in any order of the voices. `audio/limiter_tests.rs`:
+  properties over any input, NaN and infinities among it (nothing over the ceiling, nothing
+  that is no number, it lets go and passes bits again; the gain is the definition's, frame for
+  frame; under the ceiling is bit for bit); the attack's line and the release's time; three
+  channels by one gain. `audio/duck_tests.rs`: overlapping ducks never jump (a property).
+  `audio/maths_tests.rs`: only libm's `cos` and `sin`, and no platform maths, in the folder.
+  `audio/ramp_tests.rs`, `audio/feed_tests.rs`.
 - `ascmearc-engine`'s `renderer/shaders.rs`, with no GPU: every shader module parses and
   validates with naga and has its entry points; each uniform packed by hand has the shader
   struct's members field by field, by name and offset, and its size; the bloom threshold is the shader's. `renderer/bytes.rs`: the vertices' lengths, the
@@ -916,9 +1085,16 @@ record; this file describes what is there now.
   measure, averaged down by `reduce` (at 260x140 and at an odd 65x37), dims a white screen by
   the target of the true overbright mean (within 4 % of the mean); the UI is
   drawn over bloom untouched (neither dimmed nor lit, and the
-  picture without bloom when nothing glows); a new renderer draws a whole frame as the old one did; a resize reallocates (one
-  renderer drawn at two sizes, with bloom and without, and given cells and light of a new size
-  mid-run, draws what a new renderer draws).
+  picture without bloom when nothing glows); a frost over a flat colour is the colour with its
+  tint over it, and outside its clip the picture without it (one renderer given another frost
+  the next frame draws that one, given none the picture without); a frost blurs an edge inside
+  its clip and leaves it sharp outside, and on a screen of an odd width does not shift it; the UI over a frost is drawn as it was, the frost showing
+  where its cells are clear; a frost partly or wholly off the screen, empty, or turned inside
+  out draws what of it is on the screen and nothing else (each of these with bloom and
+  without); a new renderer draws a whole frame as the old one did; a resize reallocates (one
+  renderer drawn at two sizes, with bloom and a frost and without, and given cells and light of
+  a new size mid-run, draws what a new renderer draws; a screen made anew for bloom alone takes
+  the frosts' targets with it).
 - `ascmearc-engine`'s `host/`, with no window (no test opens one): `pump.rs`: a stall is 0.25 s
   at most; nothing may be drawn before a frame was given the first `Resized`; the surface is
   told when its size or scale is new and never with a zero side; events reach the next frame

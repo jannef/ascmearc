@@ -29,6 +29,11 @@ in parts, grep, filter test output to failures and the summary, never print whol
 4. The merge goes through `ops/agents/merge-check.sh --merge` ("Merging"); then `main`'s CI is
    checked, and a red `main` is fixed before anything else.
 
+A small follow-up that a review or an agent finds on the way (a stale doc line, a missed log
+call, an orphaned table, a tiny related bug) is fixed in the PR where it was found, not filed as
+an issue or a PR of its own (the owner, 2026-12-01: "small follow-ups can be put to same pr").
+Only a follow-up that is large, unrelated to the PR's area, or needs the owner becomes an issue.
+
 A visible change (anything the owner judges by eye: effects, lighting, a new look) shows its
 captures or a clip on the PR ("Pictures on a PR"), and the owner approves the look there: such a
 PR merges only after that approval. A design that needs approval first is a draft PR that adds
@@ -57,8 +62,8 @@ PR merges only after that approval. A design that needs approval first is a draf
   never at the end; one file per new content entry in the content directories; a feature's
   dispatch in its own module with one line in the hot files; never hand-merge generated files or
   PNGs; saves are pinned to the game version (no format number, no load-time id maps); keep the
-  PR as small as the issues allow. Feature work doesn't touch README or anything under
-  `.github/`.
+  PR as small as the issues and their small follow-ups ("How a change lands") allow. Feature work
+  doesn't touch README or anything under `.github/`.
 - A PR that changes mechanics or world facts updates the fact's one home (`docs/dev/merging.md`
   "One home per fact"): its spec section, its `docs/dev/` topic, and the wiki (generated tables
   come from data via `xtask/src/wiki/`; add a table module when the fact lives in data), in the
@@ -212,17 +217,19 @@ its code part can be wrong.
 3. Verify each finding before reporting it (read the code, run a test, a `dev-cli dump`, a
    capture, or a script of your own). Report only what survives, ranked most severe first; an
    empty review is a valid result.
-4. Fix only trivial defects yourself: a wrong comment or number, a one-line bug whose fix is
-   obvious (with its test). Commit them on the PR's branch as a normal push, and list them under
-   "Fixed in <sha>". Everything else is a finding for the integrator.
-5. Post one comment headed `## Review` as soon as your checks are done, before anything else (a
+4. Fix simple, clear findings yourself (the owner, 2026-12-01: "reviewers can do simple fixes i
+   guess"): a small, local change whose fix is plain, verified by you, with a test where one fits.
+   Push them as normal commits on the PR's branch and list each in the `## Review` comment under
+   "Fixed in <sha>". Only a finding that needs a design decision, a larger change, or the owner's
+   call goes to the integrator, for a finisher or the owner.
+5. Post one comment headed `## Review` as soon as your checks and fixes are done, before anything else (a
    session that hits its budget first loses the whole review; `gh pr comment PR --body-file ...`;
    `merge-check.sh` looks for it): the findings, each with its file and line, the failure, and a suggested fix; what you
    checked and found correct, briefly; looks the owner should judge, as notes, not defects; or
    "No findings." Never merge.
-6. The integrator sends real findings to a finisher (or the author's follow-up) to fix, or
-   dismisses one with a reason in a reply on the PR. A PR that needs review merges only after its
-   `## Review` comment and the fixes.
+6. The integrator sends the findings left open to a finisher (or the author's follow-up) to fix,
+   or dismisses one with a reason in a reply on the PR. A PR that needs review merges only after
+   its `## Review` comment and the fixes.
 
 ## Reviewing a design (the design reviewers)
 

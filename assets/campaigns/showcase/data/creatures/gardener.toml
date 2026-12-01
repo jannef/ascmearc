@@ -2,7 +2,7 @@
 [[creature]]
 id = "gardener"
 name = "gardener"
-tags = ["sapient"]
+tags = ["sapient", "breathing"]
 glyph = "@"
 fg = "#9cc46a"
 faction = "peaceful"

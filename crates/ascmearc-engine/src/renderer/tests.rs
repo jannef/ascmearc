@@ -5,7 +5,7 @@
 use super::test_gpu::SharedGpu;
 use super::*;
 use crate::frontend::{
-    Atlas, Bitmap, Cells, Console, ConsoleParams, Falloff, FreeGlyphParams, GLYPH_CRISP,
+    Atlas, Bitmap, Cells, Console, ConsoleParams, Falloff, FreeGlyphParams, Frost, GLYPH_CRISP,
     GLYPH_MORPH, GlyphVertex, Light, Rect, SDF_EDGE, SDF_RANGE, Tint,
 };
 
@@ -395,6 +395,249 @@ fn the_ui_is_drawn_over_bloom_untouched() {
     assert!(at(&flash, 2, 0)[1] < 255, "{:?}", at(&flash, 2, 0));
 }
 
+/// A map of `size` pixels in cells of two, each cell's background `bg` of its top-left pixel,
+/// with no ink.
+fn painted(size: [u32; 2], bg: impl Fn(u32, u32) -> [u8; 4]) -> Frame {
+    let cells = size.map(|side| side.div_ceil(2));
+    let count = (cells[0] * cells[1]) as usize;
+    let clip = size.map(|side| side as f32);
+    let mut frame = frame();
+    frame.map = Console {
+        params: ConsoleParams {
+            clip_max: clip,
+            grid_size: cells,
+            ..console().params
+        },
+        cells: Some(Cells {
+            size: cells,
+            glyphs: vec![0; count * 4],
+            fg: BLACK.repeat(count),
+            bg: (0..cells[1])
+                .flat_map(|y| (0..cells[0]).map(move |x| (x, y)))
+                .flat_map(|(x, y)| bg(x * 2, y * 2))
+                .collect(),
+            anims: vec![0; count * 4],
+        }),
+    };
+    frame.glyphs.params.clip_max = clip;
+    frame
+}
+
+/// A frost over the rectangle from `min` to `max`.
+fn frost(min: [f32; 2], max: [f32; 2], sigma: f32, tint: [f32; 4]) -> Frost {
+    Frost {
+        clip: Rect { min, max },
+        sigma,
+        tint,
+    }
+}
+
+/// An sRGB byte as linear colour, and back.
+fn linear(byte: u8) -> f32 {
+    let srgb = f32::from(byte) / 255.0;
+    if srgb <= 0.040_45 {
+        srgb / 12.92
+    } else {
+        ((srgb + 0.055) / 1.055).powf(2.4)
+    }
+}
+
+fn srgb(linear: f32) -> u8 {
+    let srgb = if linear <= 0.003_130_8 {
+        linear * 12.92
+    } else {
+        1.055 * linear.powf(1.0 / 2.4) - 0.055
+    };
+    (srgb * 255.0).round() as u8
+}
+
+/// Whether the `i`th pixel of a picture `width` wide, row by row, lies in `clip`.
+fn within(clip: Rect, width: u32, i: usize) -> bool {
+    let (x, y) = (
+        (i as u32 % width) as f32 + 0.5,
+        (i as u32 / width) as f32 + 0.5,
+    );
+    (clip.min[0]..clip.max[0]).contains(&x) && (clip.min[1]..clip.max[1]).contains(&y)
+}
+
+/// A frost over a flat colour is that colour with the tint over it (the blur of a flat colour
+/// is the colour), and outside its clip the picture is the one without it, with bloom and
+/// without. One renderer given another frost the next frame draws that one, and given none
+/// after it draws the picture without.
+#[test]
+fn a_frost_over_a_flat_colour_is_that_colour_tinted() {
+    let Some(gpu) = gpu() else { return };
+    const SIZE: [u32; 2] = [16, 12];
+    let color = [200, 90, 40, 255];
+    let mut flat = painted(SIZE, |_, _| color);
+    let tints = [[0.1, 0.3, 0.9, 0.35], [0.0; 4]];
+    let frosts = tints.map(|tint| frost([3.0, 2.0], [11.0, 9.0], 1.5, tint));
+    for bloom in [false, true] {
+        flat.post.bloom = bloom;
+        let plain = fresh(&gpu, &flat, SIZE);
+        assert!(plain.iter().all(|&pixel| pixel == color), "bloom {bloom}");
+        let mut renderer = Renderer::new(&gpu, OFFSCREEN_FORMAT);
+        for frost in frosts {
+            let mut frosted = flat.clone();
+            frosted.post.frosts = vec![frost];
+            renderer.take(&mut frosted);
+            let shown = drawn(&gpu, &mut renderer, SIZE);
+            let [r, g, b, a] = frost.tint;
+            let mix = |byte, tint| srgb(linear(byte) + (tint - linear(byte)) * a);
+            let tinted = [mix(color[0], r), mix(color[1], g), mix(color[2], b), 255];
+            for (i, (&pixel, &before)) in shown.iter().zip(&plain).enumerate() {
+                if within(frost.clip, SIZE[0], i) {
+                    let near = (0..4).all(|c| pixel[c].abs_diff(tinted[c]) <= 1);
+                    assert!(near, "{i}, bloom {bloom}: {pixel:?}, not {tinted:?}");
+                } else {
+                    assert_eq!(pixel, before, "{i}, bloom {bloom}");
+                }
+            }
+        }
+        renderer.take(&mut flat.clone());
+        assert_eq!(drawn(&gpu, &mut renderer, SIZE), plain, "bloom {bloom}");
+    }
+}
+
+/// A frost across the edge between a black half and a white one blurs the edge inside its
+/// clip, and leaves it sharp outside, with bloom and without.
+#[test]
+fn a_frost_blurs_an_edge_inside_its_rect_only() {
+    let Some(gpu) = gpu() else { return };
+    const SIZE: [u32; 2] = [32, 16];
+    let mut halves = painted(SIZE, |x, _| if x < 16 { BLACK } else { WHITE });
+    let glass = frost([8.0, 4.0], [24.0, 12.0], 2.0, [0.0; 4]);
+    for bloom in [false, true] {
+        halves.post.bloom = bloom;
+        let plain = fresh(&gpu, &halves, SIZE);
+        let mut frosted = halves.clone();
+        frosted.post.frosts = vec![glass];
+        let shown = fresh(&gpu, &frosted, SIZE);
+        let row = |picture: &[[u8; 4]], y: u32| -> Vec<u8> {
+            let start = (y * SIZE[0]) as usize;
+            picture[start..start + SIZE[0] as usize]
+                .iter()
+                .map(|pixel| pixel[0])
+                .collect()
+        };
+        for y in 4..12 {
+            let row = row(&shown, y);
+            for x in [15, 16] {
+                assert!(
+                    row[x] > 0 && row[x] < 255,
+                    "({x}, {y}), bloom {bloom}: {row:?}"
+                );
+            }
+            // Darker towards the black side.
+            assert!(
+                row[13] < row[15] && row[15] < row[16] && row[16] < row[18],
+                "{row:?}"
+            );
+        }
+        for (i, (&pixel, &before)) in shown.iter().zip(&plain).enumerate() {
+            if !within(glass.clip, SIZE[0], i) {
+                assert_eq!(pixel, before, "{i}, bloom {bloom}");
+            }
+        }
+        assert_eq!(row(&shown, 3)[15..17], [0, 255]);
+    }
+}
+
+/// On a screen of an odd width the blur lies where the picture is: a row black on the left,
+/// white on the right, and mid-grey at the middle pixel, blurred, stays the same seen from either
+/// end (each pixel's light and its mirror's add up to white), with bloom and without.
+#[test]
+fn a_frost_on_an_odd_screen_is_not_shifted() {
+    let Some(gpu) = gpu() else { return };
+    const SIZE: [u32; 2] = [33, 4];
+    let height = SIZE[1] as f32;
+    let mut row = painted(SIZE, |_, _| WHITE);
+    let black = |min: f32, max: f32, alpha: f32| Tint {
+        clip: Rect {
+            min: [min, 0.0],
+            max: [max, height],
+        },
+        color: [0.0, 0.0, 0.0, alpha],
+        falloff: None,
+    };
+    row.post.tints = vec![black(0.0, 16.0, 1.0), black(16.0, 17.0, 0.5)];
+    row.post.frosts = vec![frost([0.0; 2], [33.0, height], 0.5, [0.0; 4])];
+    for bloom in [false, true] {
+        row.post.bloom = bloom;
+        let shown = fresh(&gpu, &row, SIZE);
+        let red = |x: usize| linear(shown[SIZE[0] as usize + x][0]);
+        for x in 10..=16 {
+            let sum = red(x) + red(32 - x);
+            assert!((sum - 1.0).abs() < 0.02, "{x}, bloom {bloom}: {sum}");
+        }
+    }
+}
+
+/// The UI is drawn over a frost as it was: its opaque cells are the same to the byte, and
+/// where its cells are clear the frost shows, with bloom and without.
+#[test]
+fn the_ui_over_a_frost_is_drawn_as_it_was() {
+    let Some(gpu) = gpu() else { return };
+    let mut first = painted(SIZE, |_, _| WHITE);
+    // The UI's top cells are red ink and a green background, its bottom ones clear.
+    first.ui = console();
+    let ui = first.ui.cells.as_mut().unwrap();
+    ui.bg[8..].fill(0);
+    let tint = [0.0, 0.0, 1.0, 0.5];
+    for bloom in [false, true] {
+        first.post.bloom = bloom;
+        let plain = fresh(&gpu, &first, SIZE);
+        let mut frosted = first.clone();
+        frosted.post.frosts = vec![frost([0.0; 2], [4.0; 2], 1.0, tint)];
+        let shown = fresh(&gpu, &frosted, SIZE);
+        assert_eq!(shown[..8], plain[..8], "bloom {bloom}");
+        assert_eq!((at(&shown, 0, 0), at(&shown, 2, 0)), (RED, GREEN));
+        // Half blue over white below them.
+        let below = at(&shown, 1, 3);
+        let expected = [srgb(0.5), srgb(0.5), 255, 255];
+        assert!(
+            (0..4).all(|c| below[c].abs_diff(expected[c]) <= 1),
+            "bloom {bloom}: {below:?}"
+        );
+    }
+}
+
+/// A frost whose clip lies partly or wholly off the screen, or is empty or turned inside out,
+/// draws what of it is on the screen and nothing else, and does not fail.
+#[test]
+fn a_frost_off_the_screen_draws_nothing_and_does_not_panic() {
+    let Some(gpu) = gpu() else { return };
+    let tint = [0.0, 0.0, 1.0, 1.0];
+    for bloom in [false, true] {
+        let mut first = frame();
+        first.post.bloom = bloom;
+        let plain = fresh(&gpu, &first, SIZE);
+        for (min, max) in [
+            ([10.0, 0.0], [20.0, 4.0]),
+            ([-8.0, -8.0], [-1.0, -1.0]),
+            ([1.0, 1.0], [1.0, 3.0]),
+            ([3.0, 3.0], [1.0, 1.0]),
+        ] {
+            let mut frosted = first.clone();
+            frosted.post.frosts = vec![frost(min, max, 1.0, tint)];
+            assert_eq!(
+                fresh(&gpu, &frosted, SIZE),
+                plain,
+                "{min:?} {max:?}, bloom {bloom}"
+            );
+        }
+        // Partly off the screen: its part on it is drawn, the rest is not.
+        let mut frosted = first.clone();
+        frosted.post.frosts = vec![frost([-5.0, 2.0], [1.0, 9.0], 1.0, tint)];
+        let shown = fresh(&gpu, &frosted, SIZE);
+        let blue = [0, 0, 255, 255];
+        for (i, (&pixel, &before)) in shown.iter().zip(&plain).enumerate() {
+            let want = if i % 4 == 0 && i >= 8 { blue } else { before };
+            assert_eq!(pixel, want, "{i}, bloom {bloom}");
+        }
+    }
+}
+
 /// A renderer made anew, given a whole frame (what the client sends after
 /// `InputEvent::SurfaceLost`), draws the same picture as the one before it, here on the same
 /// device. Losing the device itself, and a new one drawing again, is the host's test
@@ -456,20 +699,25 @@ fn fresh(gpu: &Gpu, frame: &Frame, size: [u32; 2]) -> Vec<[u8; 4]> {
     drawn(gpu, &mut renderer, size)
 }
 
-/// A resize reallocates: one renderer drawn at another size (its multisampled target and
-/// bloom's made anew), and given cells and light of another size mid-run (its textures and the
-/// bind groups that name them made anew), draws what a new renderer draws.
+/// A resize reallocates: one renderer drawn at another size (its multisampled target, the
+/// screen, bloom's targets, and the frosts' made anew), and given cells and light of another
+/// size mid-run (its textures and the bind groups that name them made anew), draws what a new
+/// renderer draws, with bloom and a frost and without.
 #[test]
 fn a_resize_reallocates() {
     let Some(gpu) = gpu() else { return };
-    for bloom in [true, false] {
+    let glass = frost([1.0, 1.0], [5.0, 3.0], 1.0, [0.0, 0.0, 1.0, 0.3]);
+    for (bloom, frosts) in [(true, false), (false, false), (true, true), (false, true)] {
+        let frosts = if frosts { vec![glass] } else { Vec::new() };
         let mut first = frame();
         first.light = Some(light([2, 2], 1.0));
         first.glyphs.vertices = Some(glyph([0.0, 2.0], [4.0, 4.0, 4.0, 1.0]));
         first.post.bloom = bloom;
+        first.post.frosts = frosts.clone();
         let mut next = wider();
         next.glyphs.vertices = first.glyphs.vertices.clone();
         next.post.bloom = bloom;
+        next.post.frosts = frosts;
 
         let mut renderer = Renderer::new(&gpu, OFFSCREEN_FORMAT);
         renderer.take(&mut first.clone());
@@ -487,6 +735,21 @@ fn a_resize_reallocates() {
         let third = shown[4];
         assert!(third[0] > 0 && third[0] < 255, "{third:?}");
     }
+    // The screen made anew at another size for bloom alone: the frosts' targets with it, so
+    // the next frost reads the new screen, not the old.
+    let mut frosted = wider();
+    frosted.post.bloom = true;
+    frosted.post.frosts = vec![glass];
+    let mut bloomed = frosted.clone();
+    bloomed.post.frosts.clear();
+    let mut renderer = Renderer::new(&gpu, OFFSCREEN_FORMAT);
+    renderer.take(&mut frosted.clone());
+    drawn(&gpu, &mut renderer, [4, 4]);
+    renderer.take(&mut bloomed);
+    drawn(&gpu, &mut renderer, [6, 4]);
+    renderer.take(&mut frosted.clone());
+    let shown = drawn(&gpu, &mut renderer, [6, 4]);
+    assert_eq!(shown, fresh(&gpu, &frosted, [6, 4]));
 }
 
 /// The exposure's measure averaged down by `reduce` (#2257): a screen of white whose left part

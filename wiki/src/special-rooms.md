@@ -122,7 +122,8 @@ where a dungeon favours or bans nothing. "Only" says where it can come at all.
   [Teeming dens](teeming-dens.md).
 - **Hall of mirrors.** Glass on every side. Everyone in it, you too, is shown with two reflections
   that look exactly like them, standing elsewhere in the room and shifting every turn. Nothing on
-  the screen tells a reflection from the real thing; [look mode](controls-prompts.md#look-mode) only knows
+  the screen tells a reflection from the real thing, except in the
+  [cold](temperature.md): a reflection does not breathe. [Look mode](controls-prompts.md#look-mode) only knows
   your own ("Your reflection"). Swing at or walk into a reflection and your blow meets only glass,
   which costs you the blow's time. An [arrow](ranged.md#shooting-and-throwing) or a thrown dagger
   aimed at one flies on through it. An archer outside the hall shooting at you while you are inside

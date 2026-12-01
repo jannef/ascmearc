@@ -363,6 +363,21 @@ pub(super) fn track(
 }
 
 #[cfg(test)]
+impl Motion {
+    /// Only `actor` sliding from `from` into `to`, begun at `start`.
+    pub(super) fn sliding(actor: ActorId, from: Pos, to: Pos, start: f32) -> Self {
+        Motion {
+            slides: vec![Slide {
+                actor,
+                path: vec![from, to],
+                start,
+            }],
+            ..Motion::default()
+        }
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
 

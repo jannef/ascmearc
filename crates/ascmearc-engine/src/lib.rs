@@ -6,10 +6,13 @@
 //! behind a feature that is off by default, so a crate that wants the seam alone compiles
 //! nothing else:
 //!
+//! - [`audio`] (the `audio` feature): mixes the seam's sound, with no device;
 //! - [`renderer`] (the `renderer` feature): draws the seam's frames with wgpu;
 //! - [`host`] (the `host` feature): the window (for wasm32 a canvas of the page), the loop, and
 //!   the input that drive a client.
 
+#[cfg(feature = "audio")]
+pub mod audio;
 pub mod frontend;
 #[cfg(feature = "host")]
 pub mod host;

@@ -10,7 +10,7 @@ glyph = "f"
 fg = "#8ad070"
 speed = 1100
 factions = { seelie = 50, unseelie = 50 }
-tags = ["fey", "archer", "sapient"]
+tags = ["fey", "archer", "sapient", "breathing"]
 vision = "low_light"
 sight = 12
 combat = "ranged"

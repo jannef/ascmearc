@@ -9,6 +9,7 @@ glyph = "a"
 fg = "#6a9aa8"
 speed = 1200
 faction = "wildlife"
+tags = ["breathing"]
 alignment = "neutral"
 vision = "darkvision"
 sight = 6

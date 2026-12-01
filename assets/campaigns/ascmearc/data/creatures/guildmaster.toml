@@ -5,7 +5,7 @@
 [[creature]]
 id = "guildmaster"
 name = "guildmaster"
-tags = ["sapient"]
+tags = ["sapient", "breathing"]
 glyph = "@"
 fg = "#a88a5c"
 faction = "peaceful"
