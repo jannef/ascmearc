@@ -57,7 +57,7 @@ impl CellFx {
 }
 
 /// The strongest depth blur a cell takes ([`Console::set_blur`] clamps to it): past it the pull
-/// toward the background (`BLUR_PULL` in `console.wesl`) would wash the glyph out.
+/// toward the background (`BLUR_PULL` in `console.wgsl`) would wash the glyph out.
 pub const BLUR_MAX: u8 = 8;
 
 /// Text that did not fit where it was placed: what the screen snapshots check in every language
@@ -444,12 +444,11 @@ mod tests {
     /// shows: the pull toward the background stays well short of the background itself.
     #[test]
     fn shader_constants_match() {
-        for src in crate::render::shader_sources!("console") {
-            let max = crate::render::wesl_const(src, "BLUR_MAX");
-            assert_eq!(max, f32::from(BLUR_MAX), "BLUR_MAX");
-            let pull = crate::render::wesl_const(src, "BLUR_PULL");
-            assert!(pull * max <= 0.7, "BLUR_PULL × BLUR_MAX = {}", pull * max);
-        }
+        let src = crate::render::shader_source!("console");
+        let max = crate::render::shader_const(src, "BLUR_MAX");
+        assert_eq!(max, f32::from(BLUR_MAX), "BLUR_MAX");
+        let pull = crate::render::shader_const(src, "BLUR_PULL");
+        assert!(pull * max <= 0.7, "BLUR_PULL × BLUR_MAX = {}", pull * max);
     }
 
     #[test]

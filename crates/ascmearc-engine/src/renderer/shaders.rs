@@ -2,11 +2,6 @@
 //! the five modules the pipelines are built from (`pipelines.rs`). There is no import: a module
 //! is its parts one after another, so a part names what the parts before it declare.
 //!
-//! `console`, `lighting`, `free_glyph`, `glow`, and `tint` are ported from the Bevy host's WESL
-//! (`crates/ascmearc/src/host/`): the same uniforms and the same fragment code, word for word,
-//! with Bevy's imports gone, the material's bind group written as group 1, and our own vertex
-//! shaders. Until the Bevy host is deleted the two must stay alike, and a test here reads both.
-//!
 //! The tests parse and validate every module with naga, the compiler wgpu uses, so a shader
 //! that does not compile fails `cargo test` with no GPU.
 
@@ -196,71 +191,5 @@ mod tests {
         ] {
             assert_eq!(shader_const(BLOOM, name), value, "{name}");
         }
-    }
-
-    /// The top-level `const` lines, and the `fn` and `struct` items whole (from their first line
-    /// to the closing brace in the first column), of a shader's source.
-    fn items(src: &str) -> Vec<String> {
-        let mut items = Vec::new();
-        let mut open: Option<String> = None;
-        for line in src.lines() {
-            if let Some(item) = open.as_mut() {
-                item.push('\n');
-                item.push_str(line);
-                if line.starts_with('}') {
-                    items.extend(open.take());
-                }
-            } else if line.starts_with("const ") {
-                items.push(line.to_string());
-            } else if line.starts_with("fn ") || line.starts_with("struct ") {
-                open = Some(line.to_string());
-            }
-        }
-        items
-    }
-
-    /// The ports stay alike: every constant, function, and struct of the Bevy host's WESL is in
-    /// its WGSL word for word, but for the vertex shader and its input, which are our own. (The
-    /// constants the shaders share with the client's Rust are checked there against both.)
-    #[test]
-    fn the_ports_have_what_the_bevy_hosts_shaders_have() {
-        let host = |file: &str| {
-            let path = format!(
-                "{}/../ascmearc/src/host/{file}.wesl",
-                env!("CARGO_MANIFEST_DIR")
-            );
-            std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path}: {e}"))
-        };
-        for (file, port) in [
-            ("console", CONSOLE),
-            ("lighting", LIGHTING),
-            ("free_glyph", FREE_GLYPH),
-            ("glow", GLOW),
-            ("tint", TINT),
-        ] {
-            let ours = items(port);
-            let theirs = items(&host(file));
-            assert!(theirs.len() > 1, "{file}: nothing read");
-            for item in theirs {
-                let head = item.lines().next().unwrap_or_default();
-                if head.starts_with("fn vertex(") || head.starts_with("struct Vertex {") {
-                    continue;
-                }
-                assert!(ours.contains(&item), "{file}.wgsl differs at `{head}`");
-            }
-        }
-    }
-
-    #[test]
-    fn items_are_read_whole() {
-        let src = "const A: f32 = 1.0;\n// note\nfn f() {\n    if x {\n    }\n}\nstruct S {\n}\n";
-        assert_eq!(
-            items(src),
-            [
-                "const A: f32 = 1.0;",
-                "fn f() {\n    if x {\n    }\n}",
-                "struct S {\n}"
-            ]
-        );
     }
 }

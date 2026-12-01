@@ -1,7 +1,7 @@
 //! Post-processing (layer 4), the client's half: the colours that bloom, and the screen tints
 //! over the map (the fade on level change, and flashes as a hook for hit-style effects), which
 //! [`compose`] makes one tint of for the frame (`Frame::post`). The host has the bloom itself
-//! and the tint's overlay (`host/post.rs`).
+//! and the tint's overlay (the engine's `renderer/bloom.rs` and `tint.wgsl`).
 //!
 //! Only colors brighter than 1 bloom (glyphs that content marks as glowing are pushed past 1),
 //! and the bloom is added on top, so everything else keeps its exact palette color. Heat-haze

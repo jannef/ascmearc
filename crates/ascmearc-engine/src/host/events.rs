@@ -8,7 +8,7 @@ use winit::event::WindowEvent;
 
 /// What a window event is to the client: a key, the loss of the keyboard, a request to close.
 /// The size is not read from events (a host's tick reads the window), and the presses winit
-/// makes up when a window gains the keyboard are dropped, as the Bevy host dropped them.
+/// makes up when a window gains the keyboard are dropped.
 pub fn translate(pump: &mut Pump, event: &WindowEvent) {
     match event {
         WindowEvent::CloseRequested => pump.close_requested(),

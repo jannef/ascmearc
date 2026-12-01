@@ -33,7 +33,7 @@ const SAFETY_RANGES: &[(char, char)] = &[
 ];
 
 /// The text files read under the scanned directories.
-const TEXT_EXTENSIONS: &[&str] = &["hbs", "json", "md", "rs", "snap", "toml", "txt", "wesl"];
+const TEXT_EXTENSIONS: &[&str] = &["hbs", "json", "md", "rs", "snap", "toml", "txt"];
 
 /// Name records kept: the copyright notice (0) and the licence (13, 14). The family and full
 /// names (1 to 6, 16, 17) say "JuliaMono", the Reserved Font Name, so they go.

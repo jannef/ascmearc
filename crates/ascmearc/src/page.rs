@@ -1,10 +1,10 @@
-//! The canary on a page (wasm32; `docs/dev/client.md`, "The crates and the canary"): what the
-//! Bevy web build's `main` does, on the engine's web host. There is no command line, no file,
-//! and no process to exit: the flags are their defaults, the log is the browser's console,
-//! and the saves and the settings are in the browser's storage, which is the client's own
-//! business, as its save when the page is hidden is (`ascmearc`'s `storage.rs`).
+//! The game on a page (wasm32; `docs/dev/client.md`, "The crates"): the
+//! client on the engine's web host. There is no command line, no file, and no process to
+//! exit: the flags are their defaults, the log is the browser's console, and the saves and
+//! the settings are in the browser's storage, which is the client's own business, as its save
+//! when the page is hidden is (`storage.rs`).
 //!
-//! The page is `web/index.html`, the Bevy build's: it lays out the canvas and gives it the
+//! The page is `web/index.html`: it lays out the canvas and gives it the
 //! keyboard, and tells the player that the game could not start when [`start`] panics (the
 //! module's `init()` then rejects).
 

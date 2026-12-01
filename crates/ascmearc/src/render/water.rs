@@ -1,6 +1,6 @@
 //! Still and running water in the grid shader.
 //!
-//! Both are terrain animations evaluated in `console.wesl`:
+//! Both are terrain animations evaluated in `console.wgsl`:
 //! - **Still water** is a `wave`: a faint, slow swell whose phase travels across the pool.
 //! - **Running water** is a `flow`. Each cell carries its [`Flow`] (direction and speed, packed
 //!   by [`flow_byte`] into the spare byte of the glyph texture). The shader draws the glyph as a
@@ -23,7 +23,7 @@ use ascmearc_core::content::Flow;
 use glam::Vec2;
 
 /// A cell's flow speed is stored in eighths of the terrain's speed (5 bits: up to 31/8). Mirrored
-/// in `console.wesl`.
+/// in `console.wgsl`.
 const FLOW_SPEED_STEPS: f32 = 8.0;
 
 /// Packs a cell's flow for the shader: the direction (index in [`Dir::ALL`], clockwise from N)
@@ -56,7 +56,7 @@ fn flow_shift(time: f32, speed: f32, step: Vec2, cell: Vec2) -> Vec2 {
 
 /// Average seconds between two chances of a glint on one cell; each cell's own cycle is 75 % to
 /// 125 % of it, and a glint happens in [`GLINT_CHANCE`] of the cycles. Mirrored in
-/// `console.wesl`.
+/// `console.wgsl`.
 #[cfg(test)]
 const GLINT_PERIOD: f32 = 9.0;
 #[cfg(test)]
@@ -96,15 +96,14 @@ mod tests {
 
     #[test]
     fn shader_constants_match() {
-        for src in crate::render::shader_sources!("console") {
-            for (name, value) in [
-                ("FLOW_SPEED_STEPS", FLOW_SPEED_STEPS),
-                ("GLINT_PERIOD", GLINT_PERIOD),
-                ("GLINT_CHANCE", GLINT_CHANCE),
-                ("GLINT_LENGTH", GLINT_LENGTH),
-            ] {
-                assert_eq!(crate::render::wesl_const(src, name), value, "{name}");
-            }
+        let src = crate::render::shader_source!("console");
+        for (name, value) in [
+            ("FLOW_SPEED_STEPS", FLOW_SPEED_STEPS),
+            ("GLINT_PERIOD", GLINT_PERIOD),
+            ("GLINT_CHANCE", GLINT_CHANCE),
+            ("GLINT_LENGTH", GLINT_LENGTH),
+        ] {
+            assert_eq!(crate::render::shader_const(src, name), value, "{name}");
         }
     }
 

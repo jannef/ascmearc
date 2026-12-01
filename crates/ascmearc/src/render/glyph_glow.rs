@@ -12,7 +12,7 @@
 //! each on its own beat. Slot `i` is [`GlyphGlow::chars`]'s `i`: the atlas starts with `@` and
 //! grows when a glowing actor shows a glyph it lacks (at most [`MAX_GLYPHS`]), and is rebuilt
 //! when the font size or the cell height changes, never per frame. This is the client's half
-//! ([`GlyphGlow`]: which glyph is in which slot); the texture is the host's (`host/glow.rs`).
+//! ([`GlyphGlow`]: which glyph is in which slot); the texture is the host's.
 
 use crate::frontend;
 use glam::{UVec2, Vec2};

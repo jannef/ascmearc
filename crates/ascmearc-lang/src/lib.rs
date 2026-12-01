@@ -9,7 +9,7 @@
 //! world state, so wording can never feed back into the simulation.
 //!
 //! The crate is plain Rust below `ascmearc-core`: no I/O (the files come as `&str`, embedded like
-//! the rest of the content), no Bevy, no features.
+//! the rest of the content), no features.
 
 pub mod lang;
 pub mod lexicon;

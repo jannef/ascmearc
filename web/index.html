@@ -111,7 +111,7 @@
     // The canvas keeps the keyboard: focus it on load and whenever the stage is clicked.
     stage.addEventListener("pointerdown", () => canvas.focus());
 
-    // Fullscreen on the stage (not the canvas) so Bevy keeps sizing the canvas to its parent.
+    // Fullscreen on the stage (not the canvas), so the canvas keeps the size of its parent.
     // Esc leaves fullscreen in every browser; where the Keyboard Lock API exists (Chromium) we
     // ask for Esc so the game's pause menu gets it (hold Esc to leave fullscreen).
     const fsOn = () => document.fullscreenElement === stage;
@@ -151,14 +151,8 @@
         message.hidden = true;
         canvas.focus();
       } catch (err) {
-        // Bevy signals its normal exit by throwing a control-flow string; ignore that.
-        if (String(err).includes("Using exceptions for control flow")) {
-          message.hidden = true;
-          canvas.focus();
-        } else {
-          console.error(err);
-          fail("Ascmearc could not start", String(err));
-        }
+        console.error(err);
+        fail("Ascmearc could not start", String(err));
       }
     }
   </script>

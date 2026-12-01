@@ -1,6 +1,6 @@
 [package]
 name = "ascmearc-core"
-description = "Deterministic Ascmearc simulation core: no Bevy, no platform I/O in the rules."
+description = "Deterministic Ascmearc simulation core: no engine, no platform I/O in the rules."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

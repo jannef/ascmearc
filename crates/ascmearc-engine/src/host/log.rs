@@ -3,9 +3,9 @@
 //! has one, into the run's log file. The file is the client's to name and make (its
 //! `logging::create_log_file`): the engine knows nothing of where a game keeps its files.
 //!
-//! It is what the Bevy host's `LogPlugin` did: lines at `info` and above, wgpu's and naga's
+//! Lines at `info` and above, wgpu's and naga's
 //! chatter off, `RUST_LOG` to choose otherwise. In a browser (wasm32) `install` takes no file
-//! and sends the lines to the page's console, as `LogPlugin` did there, and a panic's message
+//! and sends the lines to the page's console, and a panic's message
 //! with them (without it a panic is a bare `unreachable` in the console).
 
 use tracing_subscriber::EnvFilter;

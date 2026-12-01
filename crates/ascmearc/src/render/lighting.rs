@@ -40,7 +40,7 @@
 //! switch, and no flickering source lighting the grid or the same visual time
 //! ([`VisualLight::would_repeat`]). A new input of the composite must join these conditions.
 //!
-//! The console shader (`lighting.wesl`) lights terrain per pixel, interpolating between cell
+//! The console shader (`lighting.wgsl`) lights terrain per pixel, interpolating between cell
 //! centers ([`interpolation_weights`]). A neighbor only contributes if it is lit and transparent,
 //! so light never bleeds across walls or into unseen or remembered cells, and walls show their own
 //! wall-face light, flat. Unlit cells (remembered terrain, the UI console) are drawn as they are.
@@ -62,7 +62,7 @@ use ascmearc_core::perception::{CellView, PerceptionView};
 use glam::{IVec2, UVec2, Vec2, Vec3, Vec4};
 
 /// Cells of light around the map grid on each side, so interpolation at the edges of the
-/// viewport sees the cells just outside it. Mirrored in `lighting.wesl`.
+/// viewport sees the cells just outside it. Mirrored in `lighting.wgsl`.
 pub const MARGIN: i32 = 1;
 
 /// Cell flag: visible, so lit by current light. Cells without it are drawn as they are.
@@ -72,7 +72,7 @@ pub const LIT: u8 = 1;
 pub const OPAQUE: u8 = 2;
 /// Cell flag: a visible cell drawn with a glyph of its own over the floor: a creature, an object
 /// or a chest, a known trap, or terrain that stands in the way (a wall torch). Lighting ignores
-/// it; a glow's halo fades over it (`glow.wesl`), so it never lies over another glyph.
+/// it; a glow's halo fades over it (`glow.wgsl`), so it never lies over another glyph.
 pub const OCCUPIED: u8 = 4;
 
 /// The flags of level cell `p` as the player perceives it: [`LIT`] if visible, with [`OPAQUE`]
@@ -94,20 +94,20 @@ pub fn cell_flags(view: &PerceptionView<'_>, p: Pos) -> u8 {
 }
 
 /// Lowest exposure (linear) of visible terrain, so dim cells stay readable and a little brighter
-/// than remembered terrain. Mirrored in `lighting.wesl`.
+/// than remembered terrain. Mirrored in `lighting.wgsl`.
 pub const TERRAIN_FLOOR: f32 = 0.12;
 /// Lowest exposure of creatures: they stand out more than the terrain they stand on.
 pub const ACTOR_FLOOR: f32 = 0.3;
 /// Overbright light brightens a surface by at most this fraction of its base color, approached
-/// smoothly. Mirrored in `lighting.wesl`.
+/// smoothly. Mirrored in `lighting.wgsl`.
 pub const OVERBRIGHT: f32 = 0.6;
 /// Overbright light also shows as a faint glow of its own color on the surface, at most this much
 /// (linear), so strongly lit floors pool with the light's color where surfaces are already at
-/// their brightest. Mirrored in `lighting.wesl`.
+/// their brightest. Mirrored in `lighting.wgsl`.
 pub const GLOW: f32 = 0.03;
 /// The violet UV light tints with, per unit of perceived UV.
 pub const UV_TINT: Vec3 = Vec3::new(0.5, 0.15, 1.0);
-/// Linear-light luma weights (Rec. 709). Mirrored in `lighting.wesl`.
+/// Linear-light luma weights (Rec. 709). Mirrored in `lighting.wgsl`.
 pub const LUMA: Vec3 = Vec3::new(0.2126, 0.7152, 0.0722);
 
 /// Darkvision glow (as light, 1.0 = fully lit) in total darkness next to the viewer and at the
@@ -526,7 +526,7 @@ fn light_vec(light: Light) -> Vec4 {
 }
 
 /// An intensity gain as stored in the light flags texture: 128 is 1, in steps of 1/256 (0.5 to
-/// about 1.5). Decoded in `lighting.wesl`.
+/// about 1.5). Decoded in `lighting.wgsl`.
 pub fn gain_byte(gain: f32) -> u8 {
     (128.0 + (gain - 1.0) * 256.0).round().clamp(0.0, 255.0) as u8
 }
@@ -559,7 +559,7 @@ pub fn darkvision_saturation(lit: f32, far: f32) -> f32 {
 /// `(cell offset, weight)` summing to 1. Bilinear, except that neighbors that are not `open`
 /// (lit and transparent) get no weight, and neither does the diagonal unless an orthogonal
 /// neighbor next to it is open, so light never crosses a wall or a wall corner. The point's own
-/// cell always has weight. Mirrored in `lighting.wesl`.
+/// cell always has weight. Mirrored in `lighting.wgsl`.
 pub fn interpolation_weights(frac: Vec2, open: impl Fn(IVec2) -> bool) -> [(IVec2, f32); 4] {
     let f = frac - Vec2::splat(0.5);
     let step = IVec2::new(
@@ -582,7 +582,7 @@ pub fn interpolation_weights(frac: Vec2, open: impl Fn(IVec2) -> bool) -> [(IVec
 
 /// How bright a surface under light `light` (one channel; 1.0 = fully lit) is relative to its
 /// base color: never below `floor`, so it stays readable, linear up to 1, then overbright,
-/// approaching `1 + OVERBRIGHT`. Mirrored in `lighting.wesl`.
+/// approaching `1 + OVERBRIGHT`. Mirrored in `lighting.wgsl`.
 pub fn exposure(light: f32, floor: f32) -> f32 {
     if light <= 1.0 {
         floor + (1.0 - floor) * light.max(0.0)
@@ -599,7 +599,7 @@ fn knee(light: f32) -> f32 {
 
 /// A linear color under `light`, with exposure floor `floor`: scaled by [`exposure`] per
 /// channel, plus the overbright [`GLOW`] in the light's hue, desaturated, and scaled by the
-/// intensity gain. Mirrored in `lighting.wesl`.
+/// intensity gain. Mirrored in `lighting.wgsl`.
 pub fn shade(color: Vec3, light: CellLight, floor: f32) -> Vec3 {
     let [r, g, b] = light.rgb.to_array();
     let peak = light.rgb.max_element();
@@ -676,20 +676,19 @@ mod tests {
 
     #[test]
     fn shader_constants_match() {
-        for src in crate::render::shader_sources!("lighting") {
-            for (name, value) in [
-                ("MARGIN", MARGIN as f32),
-                ("LIT", f32::from(LIT)),
-                ("OPAQUE", f32::from(OPAQUE)),
-                ("TERRAIN_FLOOR", TERRAIN_FLOOR),
-                ("OVERBRIGHT", OVERBRIGHT),
-                ("GLOW", GLOW),
-            ] {
-                assert_eq!(crate::render::wesl_const(src, name), value, "{name}");
-            }
-            let luma = format!("vec3({}, {}, {})", LUMA.x, LUMA.y, LUMA.z);
-            assert!(src.contains(&luma), "LUMA");
+        let src = crate::render::shader_source!("lighting");
+        for (name, value) in [
+            ("MARGIN", MARGIN as f32),
+            ("LIT", f32::from(LIT)),
+            ("OPAQUE", f32::from(OPAQUE)),
+            ("TERRAIN_FLOOR", TERRAIN_FLOOR),
+            ("OVERBRIGHT", OVERBRIGHT),
+            ("GLOW", GLOW),
+        ] {
+            assert_eq!(crate::render::shader_const(src, name), value, "{name}");
         }
+        let luma = format!("vec3({}, {}, {})", LUMA.x, LUMA.y, LUMA.z);
+        assert!(src.contains(&luma), "LUMA");
     }
 
     #[test]

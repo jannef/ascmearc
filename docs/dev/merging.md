@@ -62,15 +62,14 @@ another fingerprint, so before #1572 ascmearc-core (300k lines) was built once p
 and xtask after an edit to core. Three things keep the trees equal below ascmearc-core (it has no
 features of its own: the test world's `showcase` feature is `ascmearc-assets`', #1587):
 
-- the workspace's `serde` (`alloc`) and `flate2` (default features) carry what the game's tree
-  adds;
+- the workspace's `flate2` (default features) carries what the game's tree adds;
 - `crates/workspace-hack` (no code; a dependency of `ascmearc-cli` and xtask) pins the rest the
   game's tree and the tests' dev-dependencies add below ascmearc-core, the proc macros' host
-  crates (`syn` 2 and 3, `proc-macro2`) as build dependencies;
+  crate (`syn` 3) as a build dependency;
 - `[profile.dev.build-override] debug = false`: without it, Cargo builds a host crate the game
   also uses at runtime (`unicode-ident`) with debug info, and without it in a tree that does not.
 
-After a Bevy or dependency update, check it: after `cargo test --workspace --no-run`, each of
+After a dependency update, check it: after `cargo test --workspace --no-run`, each of
 `cargo build -p xtask`, `-p ascmearc-cli --features showcase`, and `-p ascmearc --features
 showcase` compiles no ascmearc-core. Where one does, compare the trees: `cargo tree -p <member> -e normal,build -f '{p} {f}'`, or, for
 everything Cargo hashes (features, profile, host or target), `RUSTC_BOOTSTRAP=1 cargo build -p

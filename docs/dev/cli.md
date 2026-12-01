@@ -29,14 +29,11 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   fails: #669.
 - **Web build**, `cargo xtask web`: writes `target/web/`, without the test world (CLAUDE.md
   "Releases, web build, logs"), and prints the module's size (as built, after `wasm-opt`,
-  gzipped). `cargo xtask web --canary` builds the canary's the same way (package
-  `ascmearc-canary`: the client on the engine's web host, no Bevy; #2227) into
-  `target/canary-web/`: the same page, profile, font subset, `wasm-opt`, and checks
-  (docs/dev/client.md "The crates and the canary").
+  gzipped). It is the client on the engine's web host (docs/dev/client.md "The crates").
 - **Release configuration**, `cargo build -p ascmearc -p ascmearc-cli`: the plain build, no
   `showcase` feature, the test world left out, as in a release; `cargo test -p ascmearc-assets
   --test release_content` checks it; CI's `release-config` job; docs/dev/campaign.md.
-- **Web smoke test**, `cargo xtask web-smoke [--canary] [--lang CODE] <chrome>`: serves `target/web` (the script itself, `node:http`), drives headless
+- **Web smoke test**, `cargo xtask web-smoke [--lang CODE] <chrome>`: serves `target/web` (the script itself, `node:http`), drives headless
   Chromium through character creation by its signals, not a count of keys (#2234): Enter (every
   step's choice is preselected; the talents Random, the name empty: a random one) until the new
   character's save `ascmearc/saves/<id>.sav` appears in localStorage (written as the run starts),
@@ -57,9 +54,7 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   is shown in Finnish: read the screenshot for English left over and for letters drawn as `?`
   (the web build's font is the subset, docs/dev/rendering.md "The font"). The server, Chromium's
   start and end, and the CDP connection are `xtask/web-driver.mjs`, which the engine's check
-  below shares. With `--canary` (first) the same script plays `target/canary-web` and writes
-  `target/xtask/canary-web-smoke.png` and `.log`; CI's `web-smoke` job builds and plays that
-  too, last.
+  below shares.
 - **The engine's web host**, `cargo xtask engine-web` (#2227; docs/dev/client.md "The engine's
   web host"): builds the engine's `web-host` example (a stand-in client on the engine's host,
   no game) for wasm32 as the web build is built (the `web` profile, the `wasm-bindgen` CLI of
@@ -98,8 +93,8 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   (`ui::step_dialogs::trap_dialog`), `shoot_tests::a_shade_...` by the start of its name. It is a
   grep: an item is found when it is a word of the file (outside `//` comments), so it catches a
   file moved or gone and a name renamed or gone, not every stale detail; a bare file name
-  (`action.rs`) is found in any folder. Names from outside the workspace (`std`, Bevy) are
-  passed over, and `IGNORED` there lists the few intentional examples. CI runs it. The lists of
+  (`action.rs`) is found in any folder. Names from outside the workspace (`std`, wgpu) are
+  passed over, and `IGNORED` there lists the intentional exceptions. CI runs it. The lists of
   this file are held by tests too: every `--screen` value (`ui/screens.rs`), scenario
   (`content/scenario.rs`), dump layer (`dump/layer.rs`), and action verb (`action/text.rs`'s
   `VERBS`) must be written here as code.
@@ -118,16 +113,11 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
 - **Golden screenshots**, `cargo xtask golden`: compare, authoritative on Linux only; `--local`
   captures to `target/xtask/golden/*.local.png`, no compare; `--update` rewrites references
   (CLAUDE.md "Golden screenshots").
-- **Engine parity**, `cargo xtask parity [--canary] [NAME...]` (`xtask/src/parity.rs`, #2227):
-  captures every golden entry (or the ones named) with the Bevy host while recording the
-  frames it was given, draws the recording with the engine's renderer, and prints how the two
-  pictures differ; the pictures go to `target/xtask/parity/` (`NAME.bevy.png`,
-  `NAME.engine.png`, `NAME.diff.png`). With `--canary` the second picture is
-  `ascmearc-canary`'s own capture of the entry (`NAME.canary.png`), with no recording. A
-  report, not a check; no window; `docs/dev/client.md` "The parity tool".
 - **Frame-time benchmark**, `cargo xtask bench-frames [WxH]`: release, offscreen; the hub, again
   with the Flicker switch off (`steady`), the vast level, and fifty glowing actors with the spell glow
   on and off (`glow`, `g-off`), `xtask/src/bench_glow.rs`; method and results in `docs/perf.md`.
+  It sets `ASCMEARC_DRAW_EVERY_FRAME=1` (dev only): a capture's run then draws every frame,
+  where it otherwise draws only the one it saves.
 - **Turn-time benchmark**, `cargo xtask bench-turns [ROW...]`: re-runs itself in release (rows
   named by label run alone, `bench-turns l-1 long`). Budgets: hub
   5 ms, vast 16 ms, generated depths level 5 ms, sunlit courtyard at dawn 5 ms, overworld 5 ms,
@@ -158,13 +148,9 @@ release builds"). The aliases in `.cargo/config.toml` turn it on: `cargo dev ARG
 -p ascmearc --features showcase -- ARGS`, and `cargo dev-cli ARGS` the same for `ascmearc-cli`.
 Every example here uses them; the tests and the xtask commands turn the feature on themselves.
 
-**The canary** (`ascmearc-canary`, experimental, #2227) is the same game on the project's own
-engine in place of Bevy: the same flags, saves, settings, and logs, so everything in this
-section holds for it (`cargo dev-canary ARGS` is `cargo run -p ascmearc-canary --features
-showcase -- ARGS`). `--capture` runs it with no window; anything else opens one, so scripts
-and agents give it `--capture` always. Not for it: `ASCMEARC_UNPACED` (its captures are never
-paced) and `ASCMEARC_RECORD_FRAMES`. Its web build is `cargo xtask web --canary` (above).
-`docs/dev/client.md` "The crates and the canary".
+**A window or none**: `--capture` runs the game with no window (and unpaced: as fast as the
+frames are drawn); anything else opens one, so scripts and agents give it `--capture` always,
+and xtask refuses to run it without (`docs/dev/client.md` "The crates").
 
 ### Scenarios: `--scenario NAME`
 
@@ -374,7 +360,7 @@ logs are, over Settings), `controls`, and `dialog` (the quit dialog).
 
 ## The headless dev loop: `ascmearc-cli`
 
-No window, no Bevy; `--content-dir` and `--mod DIR` work here too (`cargo dev-cli dump --mod
+No window, no engine; `--content-dir` and `--mod DIR` work here too (`cargo dev-cli dump --mod
 mods/pride_month ...`; `replay --create` records the mods, and `replay --verify` and `dump
 --replay` refuse a replay whose mods are not the ones given).
 

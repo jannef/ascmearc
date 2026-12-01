@@ -3,10 +3,9 @@
 //! Commands:
 //! - `docs-check`: every code path CLAUDE.md, `spec/`, and `docs/dev/` name exists (`docs_check.rs`).
 //! - `smoke`: run the game with `--capture` and check that something was rendered.
-//! - `web [--canary]`: build the WebGPU site into `target/web` (needs `wasm-bindgen-cli`, see
-//!   CLAUDE.md); with `--canary`, the canary's (the client on the engine's web host, no Bevy;
-//!   #2227) into `target/canary-web`.
-//! - `web-smoke [--canary] [--lang CODE] [CHROME]`: load `target/web` (or `target/canary-web`)
+//! - `web`: build the WebGPU site into `target/web` (needs `wasm-bindgen-cli`, see
+//!   CLAUDE.md).
+//! - `web-smoke [--lang CODE] [CHROME]`: load `target/web`
 //!   in headless Chromium, start a run (shown in language CODE), play, reload and resume it,
 //!   screenshot it (`xtask/web-smoke.mjs`).
 //! - `engine-web`, `engine-web-smoke [CHROME]`: build the engine's web host with a stand-in
@@ -14,9 +13,6 @@
 //! - `gen-vast [--check]`: regenerate `assets/campaigns/showcase/levels/vast.toml` (`--check` fails if it is stale).
 //! - `licenses [--check]`: regenerate `THIRD_PARTY_LICENSES.html` (needs `cargo-about`).
 //! - `golden [--update | --local]`: compare headless captures with `tests/golden/*.png`.
-//! - `parity [--canary] [NAME...]`: draw the golden entries' frames with the engine's renderer
-//!   too (with `--canary`, capture them with `ascmearc-canary`) and report how its pictures
-//!   differ from the Bevy host's (`parity.rs`; #2227).
 //! - `lang [--check | --stamp CODE | --forms fi [WORD...] | --suggest fi <KOTUS_XML> [WORD...]]`:
 //!   check the language files against English, write their `of` hashes, or the Finnish
 //!   translator's tools: every form of every lexicon word, Kotus classes for unclassed words
@@ -29,7 +25,7 @@
 //!   rest (`bench.rs`); rows named by label run alone.
 //!
 //! `target/` above is Cargo's target directory, wherever it is ([`target_dir`]): build output
-//! is looked for there and xtask's own output (`xtask/`, `web/`, `canary-web/`, `engine-web/`) goes there too.
+//! is looked for there and xtask's own output (`xtask/`, `web/`, `engine-web/`) goes there too.
 
 // Linked only to pin dependency features (crates/workspace-hack, #1572); named here so the
 // `unused_dependencies` lint knows it is meant.
@@ -42,7 +38,6 @@ mod engine_web;
 mod golden;
 mod lang;
 mod licenses;
-mod parity;
 mod vast;
 mod wasm_check;
 mod wiki;
@@ -56,7 +51,7 @@ fn main() -> ExitCode {
     let result = match args.first().map(String::as_str) {
         Some("docs-check") => docs_check::run(),
         Some("smoke") => smoke(),
-        Some("web") => web(&args[1..]),
+        Some("web") => web(),
         Some("web-smoke") => web_smoke(&args[1..]),
         Some("engine-web") => engine_web::build(),
         Some("engine-web-smoke") => engine_web::smoke(args.get(1)),
@@ -64,13 +59,12 @@ fn main() -> ExitCode {
         Some("licenses") => licenses::run(args.get(1).is_some_and(|a| a == "--check")),
         Some("golden") => golden::parse_mode(&args[1..]).and_then(golden::run),
         Some("lang") => lang::parse_mode(&args[1..]).and_then(lang::run),
-        Some("parity") => parity::run(&args[1..]),
         Some("wiki") => wiki::parse_mode(&args[1..]).and_then(wiki::run),
         Some("bench-turns") => bench_turns(&args[1..]),
         Some("bench-frames") => bench::frames(args.get(1).map_or("2560x1440", String::as_str)),
         _ => {
             eprintln!(
-                "usage: cargo xtask <docs-check | smoke | web [--canary] | web-smoke [--canary] [--lang CODE] [CHROME] | engine-web | engine-web-smoke [CHROME] | gen-vast [--check] | licenses [--check] | golden [--update | --local] | parity [--canary] [NAME...] | lang [--check] [--strict CODE] [--stamp CODE [--restamp]] [--forms fi [WORD...]] [--suggest fi <KOTUS_XML> [WORD...]] | wiki [--build | --check-links] | bench-turns [ROW...] | bench-frames [WxH]>"
+                "usage: cargo xtask <docs-check | smoke | web | web-smoke [--lang CODE] [CHROME] | engine-web | engine-web-smoke [CHROME] | gen-vast [--check] | licenses [--check] | golden [--update | --local] | lang [--check] [--strict CODE] [--stamp CODE [--restamp]] [--forms fi [WORD...]] [--suggest fi <KOTUS_XML> [WORD...]] | wiki [--build | --check-links] | bench-turns [ROW...] | bench-frames [WxH]>"
             );
             return ExitCode::from(2);
         }
@@ -121,45 +115,18 @@ fn metadata_target_dir() -> Result<PathBuf, String> {
         .ok_or_else(|| "cargo metadata has no target_directory".into())
 }
 
-/// Which build of the game a capture is made with.
-#[derive(Clone, Copy, Debug)]
-pub(crate) enum Build<'a> {
-    /// The game (`ascmearc`, the Bevy host).
-    Game,
-    /// The game in the build that records the frames its host is given, into this file (its
-    /// `record-frames` feature and `ASCMEARC_RECORD_FRAMES`: `parity.rs`).
-    Recording(&'a Path),
-    /// The canary (`ascmearc-canary`, the engine's host). It opens a window unless the
-    /// arguments ask for a capture, so it is only ever run here with `--capture`.
-    Canary,
-}
-
-/// Runs the game binary with the given arguments (debug profile).
+/// Runs the game binary with the given arguments (debug profile, with the test world). The
+/// game opens a window unless the arguments ask for a capture, so it is only ever run here
+/// with `--capture`.
 pub(crate) fn run_game(extra: &[&str]) -> Result<(), String> {
-    run_build(extra, Build::Game)
-}
-
-/// [`run_game`], in the build asked for.
-pub(crate) fn run_build(extra: &[&str], build: Build) -> Result<(), String> {
-    if matches!(build, Build::Canary) && !extra.contains(&"--capture") {
-        return Err("the canary is run only with --capture: it would open a window".into());
+    if !extra.contains(&"--capture") {
+        return Err("the game is run only with --capture: it would open a window".into());
     }
-    let (package, features) = match build {
-        Build::Game => ("ascmearc", "showcase"),
-        Build::Recording(_) => ("ascmearc", "showcase,record-frames"),
-        Build::Canary => ("ascmearc-canary", "showcase"),
-    };
-    let mut command = Command::new(env!("CARGO"));
-    command
+    let status = Command::new(env!("CARGO"))
         .current_dir(workspace_root())
-        .args(["run", "--quiet", "--package", package, "--features"])
-        .arg(features)
-        .arg("--")
-        .args(extra);
-    if let Build::Recording(file) = build {
-        command.env("ASCMEARC_RECORD_FRAMES", file);
-    }
-    let status = command
+        .args(["run", "--quiet", "--package", "ascmearc"])
+        .args(["--features", "showcase", "--"])
+        .args(extra)
         .status()
         .map_err(|e| format!("failed to run cargo: {e}"))?;
     if status.success() {
@@ -170,9 +137,8 @@ pub(crate) fn run_build(extra: &[&str], build: Build) -> Result<(), String> {
 }
 
 /// Frames the smoke capture waits before its screenshot, per attempt. The game's default (10) was
-/// too few on a loaded CI runner with software Vulkan (#669): Bevy compiles render pipelines in
-/// the background and draws nothing until they are ready, so the capture came out all clear
-/// color. The first attempt waits as long as the golden captures do (`capture_after_frames` in
+/// too few on a loaded CI runner with software Vulkan (#669), with the renderer of the time:
+/// the capture came out all clear color. The first attempt waits as long as the golden captures do (`capture_after_frames` in
 /// `tests/golden/manifest/defaults.toml`, never flat so far); a flat result is retried once with
 /// a much longer wait. A renderer that draws nothing still fails both.
 const SMOKE_CAPTURE_FRAMES: [u32; 2] = [60, 600];
@@ -286,58 +252,13 @@ pub(crate) fn bindgen(wasm: &Path, out: &Path, name: &str) -> Result<(), String>
     Ok(())
 }
 
-/// Which build of the game a site is made of.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Site {
-    /// The game's web build (`ascmearc`, the Bevy host): `target/web`.
-    Game,
-    /// The canary's (`ascmearc-canary`, the engine's web host; #2227): `target/canary-web`.
-    Canary,
-}
-
-impl Site {
-    /// `--canary` first among a command's arguments, and the rest.
-    fn parse(args: &[String]) -> (Self, &[String]) {
-        match args {
-            [flag, rest @ ..] if flag == "--canary" => (Site::Canary, rest),
-            rest => (Site::Game, rest),
-        }
-    }
-
-    /// The package whose binary is the page's module.
-    fn package(self) -> &'static str {
-        match self {
-            Site::Game => "ascmearc",
-            Site::Canary => "ascmearc-canary",
-        }
-    }
-
-    /// The site's directory under Cargo's target directory.
-    fn dir(self) -> &'static str {
-        match self {
-            Site::Game => "web",
-            Site::Canary => "canary-web",
-        }
-    }
-
-    /// The command that builds it, and the name of its smoke test's files in `target/xtask`.
-    fn names(self) -> (&'static str, &'static str) {
-        match self {
-            Site::Game => ("cargo xtask web", "web-smoke"),
-            Site::Canary => ("cargo xtask web --canary", "canary-web-smoke"),
-        }
-    }
-}
-
-/// The module's name in every site (`ascmearc.js`, `ascmearc_bg.wasm`): the page
-/// (`web/index.html`) is the same for both builds, and imports it by that name.
+/// The module's name in the site (`ascmearc.js`, `ascmearc_bg.wasm`): the page
+/// (`web/index.html`) imports it by that name. It is the package's and its binary's too.
 const MODULE: &str = "ascmearc";
 
-/// Builds the browser version into `target/web`, or the canary's into `target/canary-web`
-/// (serve that directory over HTTP), and prints the module's size: as wasm-bindgen leaves it,
-/// after `wasm-opt`, and gzipped.
-fn web(args: &[String]) -> Result<(), String> {
-    let (site, _) = Site::parse(args);
+/// Builds the browser version into `target/web` (serve that directory over HTTP), and prints
+/// the module's size: as wasm-bindgen leaves it, after `wasm-opt`, and gzipped.
+fn web() -> Result<(), String> {
     let root = workspace_root();
     require_wasm_bindgen()?;
 
@@ -354,7 +275,7 @@ fn web(args: &[String]) -> Result<(), String> {
             "--features",
             "font-subset",
             "--package",
-            site.package(),
+            MODULE,
             "--target",
             "wasm32-unknown-unknown",
         ])
@@ -365,13 +286,10 @@ fn web(args: &[String]) -> Result<(), String> {
     }
 
     let target = target_dir()?;
-    let out = target.join(site.dir());
+    let out = target.join("web");
     let _ = std::fs::remove_dir_all(&out);
     std::fs::create_dir_all(&out).map_err(|e| format!("cannot create {}: {e}", out.display()))?;
-    let built = target.join(format!(
-        "wasm32-unknown-unknown/web/{}.wasm",
-        site.package()
-    ));
+    let built = target.join(format!("wasm32-unknown-unknown/web/{MODULE}.wasm"));
     bindgen(&built, &out, MODULE)?;
     let wasm = out.join(format!("{MODULE}_bg.wasm"));
     let raw = file_size(&wasm);
@@ -473,20 +391,21 @@ pub(crate) fn optimize_wasm(wasm: &Path) -> Result<(), String> {
     }
 }
 
-/// Loads `target/web` (with `--canary` first, `target/canary-web`) in headless Chromium
-/// (WebGPU), starts a run and screenshots it; with `--lang CODE` the settings show the game in
-/// that language first.
+/// Loads `target/web` in headless Chromium (WebGPU), starts a run and screenshots it; with
+/// `--lang CODE` the settings show the game in that language first.
 fn web_smoke(args: &[String]) -> Result<(), String> {
-    let (site, args) = Site::parse(args);
     let (lang, args) = match args {
         [flag, code, rest @ ..] if flag == "--lang" => (Some(code.clone()), rest),
         [flag] if flag == "--lang" => return Err("--lang needs a language code (`fi`)".into()),
         rest => (None, rest),
     };
-    let (build, name) = site.names();
-    let web = target_dir()?.join(site.dir());
+    let name = "web-smoke";
+    let web = target_dir()?.join("web");
     if !web.join(format!("{MODULE}_bg.wasm")).exists() {
-        return Err(format!("{} is missing; run `{build}` first", web.display()));
+        return Err(format!(
+            "{} is missing; run `cargo xtask web` first",
+            web.display()
+        ));
     }
     // The script serves the site itself, as in CI's `web-smoke` job: the same one command.
     let out = drive_chromium("web-smoke", name, args.first(), &web, lang.as_deref())?;

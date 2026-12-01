@@ -26,8 +26,8 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 ## Technology
 
-- Rust stable, pinned. Bevy with trimmed features: no audio, no 3D, no glTF. Upgrades are deliberate tasks.
-- Shaders are WESL. Fonts are rasterized at load.
+- Rust stable, pinned. The game's own small engine on winit and wgpu (`ascmearc-engine`): a 2D cell and glyph renderer, no audio, no 3D. Upgrades of wgpu and winit are deliberate tasks.
+- Shaders are WGSL. Fonts are rasterized at load.
 - Random numbers: ChaCha8 with stable output. Serialization: serde with JSON and TOML.
 - Tests: cargo test, property tests, snapshot tests. CI and releases on GitHub Actions.
 - Licence: GPL-3.0-only, © Janne Lê Forsell. Dependencies must be GPL-compatible. The font is OFL-1.1.

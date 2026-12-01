@@ -45,17 +45,17 @@ A cell knows that ground (`crate::ground`, `ascmearc-core/src/ground.rs`):
   refusals), the `ground` dump layer (`docs/dev/cli.md`), and a capture of a plank-floored
   room (Cēaptūn's Mynster).
 
-**The client and its host** (#2227): the renderer is on its way to drawing nothing but the
+**The client and its host** (#2227): the renderer draws nothing but the
 `Frame` the client hands its host each frame (`frontend::Frame`). The glyph atlas, the two
-consoles, the visual light, and the post settings come from it: the client packs them
-(`Rendering::compose`, the last step of `Client::frame`) and the Bevy host puts them into its
-textures and materials (`host/consoles.rs::present`), as it does the free glyphs' and the
-glow's quads. The seam, what has crossed, and the plan are in
-`docs/dev/client.md`.
+consoles, the visual light, the free glyphs' and the glow's quads, and the post settings come
+from it: the client packs them (`Rendering::compose`, the last step of `Client::frame`) and
+the engine's renderer puts them into its textures and buffers (`Renderer::take`,
+`crates/ascmearc-engine/src/renderer/`). This file is the client's half and the look; the seam
+and the renderer (pipelines, bloom, the WGSL files it names here) are in `docs/dev/client.md`.
 
 Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
-1. **Map grid** (`render/grid.rs`): a `Console` (`render/console.rs`) drawn by one quad with the
-   console `Material2d` (`host/console.wesl`). Each fragment finds its cell from its framebuffer
+1. **Map grid** (`render/grid.rs`): a `Console` (`render/console.rs`) drawn by one triangle over the screen with the
+   console shader (the engine's `console.wgsl`). Each fragment finds its cell from its framebuffer
    position and reads glyph coverage from the 1:1 font atlas (`render/atlas.rs`) with integer
    texel addressing, so still glyphs are pixel-exact. The grid is one cell larger than the map
    viewport and drawn behind a clip rect with a whole-pixel sub-cell offset (smooth camera). A
@@ -66,10 +66,10 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
    downstream (cells with the same flow line up; a direction or speed change along a stream shows
    a seam). Glints are hashed from the level position (`ConsoleParams::level_origin`), so they
    stay put while the camera scrolls.
-2. **Free-glyph layer** (`render/free_glyph.rs`; drawn by `host/free_glyphs.rs` +
-   `free_glyph.wesl`): producers push `FreeGlyph`s (pixel position, color/alpha, scale) each
+2. **Free-glyph layer** (`render/free_glyph.rs`; drawn by the engine's
+   `free_glyph.wgsl`): producers push `FreeGlyph`s (pixel position, color/alpha, scale) each
    frame; `free_glyph::compose` packs them as the frame's quads (`Frame::glyphs`,
-   `docs/dev/client.md`), which the host makes one dynamic mesh of, one draw call.
+   `docs/dev/client.md`), which the host draws from one vertex buffer, one draw call.
    Glyphs at rest read the 1:1 atlas; moving, scaled, slanted, or turned ones sample a
    supersampled (2×, linear) atlas whose slots are exactly 2× the 1:1 slots. Creatures,
    particles, missiles, the aiming line's dots, and `pulse` terrain live here.
@@ -105,8 +105,7 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
    kind's colour in `draw_map`, after blood, for what `PerceptionView::zone_at` shows, on seen and
    remembered cells alike. Still: no particles, no animation, so reduced effects show the same. A
    fire zone's light is an ordinary point source and flickers by its preset (`arrow_fire`).
-   **Spell glow** (#2173; between the map grid and the free glyphs, `host/glow.rs::LAYER_Z`
-   0.5): the one sign on the map that an actor is buffed or hexed is its glyph glowing and
+   **Spell glow** (#2173; between the map grid and the free glyphs): the one sign on the map that an actor is buffed or hexed is its glyph glowing and
    glinting in the colour of its first effect's school. Spell circles, the turning rings and
    polygon once drawn about every buffed or hexed actor, are gone (the owner, 2026-11-26: "remove
    the spell circles effects ... cut it out from being an integral part of spells"; the glow is
@@ -133,7 +132,7 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
    and each frame pushes a `GlowInstance` per altar with `own` set, in the light's hue at full
    brightness (`tint`, linear) at the strength `ALTAR_HALO` (0.7 of a spell glow's). An own halo
    has no glints. Its halo reaches farther than a spell glow's
-   (`glow.wesl::OWN_HALO_REACH`: the atlas's blur to the power 0.6, since `_` is a thin glyph
+   (`OWN_HALO_REACH` in `glow.wgsl`: the atlas's blur to the power 0.6, since `_` is a thin glyph
    and its plain halo hardly shows) and lies at half strength over the glyph's own ink
    (`OWN_HALO_CORE` 0.5: the layer lies over the map grid's glyph rather than under a free one;
    cut out whole, the 2× atlas outline and the 1× map glyph part by a pixel and leave a dark
@@ -145,12 +144,12 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
    `world/classes/consecrate_tests.rs` (`altar_glows` before and after Consecrate, none for a
    spent or record-less altar).
 
-   **The glow layer** (`render/glow.rs`; drawn by `host/glow.rs` + `glow.wesl`):
-   `glow::compose` packs the frame's quads (`Frame::glow`), which the host draws as one dynamic
-   mesh of one quad per instance, the glyph's square (`⌈h⌉ + 1` either way of its centre), the
+   **The glow layer** (`render/glow.rs`; drawn by the engine's `glow.wgsl`):
+   `glow::compose` packs the frame's quads (`Frame::glow`), which the host draws as
+   one quad per instance, the glyph's square (`⌈h⌉ + 1` either way of its centre), the
    instance packed into flat vertex values (`frontend::GlowVertex`: the map cell, the darkening,
    whether the halo is an own one; the colour and strength; the glyph's slot and seed, the
-   time, motion), with the host's `GlowMaterial` (`glow.wesl`). One draw under the free glyphs
+   time, motion). One draw under the free glyphs
    for the halos, one over them for the glints (below): the glints lie on the glyph the free
    glyphs draw, the halo under it.
 
@@ -181,10 +180,9 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
    `glint_phase(seed, g)` (the actor's id, so two actors are never in step), in the glow's colour
    most of the way to white (`GLINT_WHITE` 0.75) and, with `glow` on, overbright × 2.5 so it
    blooms (`Glows::bloom`); only with `motion` on. The glints are drawn by a **second pass**
-   over the free-glyph layer: the same mesh with a second `GlowMaterial` (`params.top` 1,
-   `host/glow.rs::TOP_Z` 1.2). The glyph's slot and the seed ride in the first of
+   over the free-glyph layer: the same quads with `params.top` 1. The glyph's slot and the seed ride in the first of
    `GlowVertex::glyph` (`pack_glyph`), with the time and the motion switch, not in the uniform,
-   so the material is never re-prepared a frame. The halo shows with reduced effects too
+   so the layer's uniform need not change every frame. The halo shows with reduced effects too
    (information: reduced effects stills it, the glints gone, as `motion` off does); the
    `spell_glow` switch turns it off. With `glow` on the school colours are
    `post::emissive` by `ui/spell_glow.rs::GLOW_EMISSIVE` (0.1). Check with `--scenario glow`
@@ -222,8 +220,8 @@ modified copy keeps only the copyright and licence records. The test
 every atlas character exactly as the whole font does; it checks something only with the feature
 on: `cargo test -p ascmearc --features font-subset the_subset`.
 
-**Visual lighting** (`render/lighting.rs` + `host/lighting.wesl`, imported by
-`console.wesl`): every frame `lighting::update` composites the perceived light for the map grid's
+**Visual lighting** (`render/lighting.rs` + the engine's `lighting.wgsl`, joined before
+`console.wgsl`): every frame `lighting::update` composites the perceived light for the map grid's
 cells plus a one-cell margin, from `PerceptionView::base_light` (ambient plus gameplay bounce light,
 steady, never shadowed by creatures) and `light_sources()` contributions, less creature shadows,
 and folds in UV (violet tint) and the darkvision fade. It skips the frame (no composite, no
@@ -265,11 +263,11 @@ cells (walls are lit flat by their wall-face light); then exposure (readability 
 overbright knee plus a faint glow in the light's hue), desaturation, gain. Unlit cells (remembered
 terrain, the UI console's 1×1 textures) are drawn as they are. Free glyphs are lit on the CPU by
 `VisualLight::sample` + `lighting::shade`, which mirror the shader — change both together.
-Constants copied between Rust and a `.wesl` file (the grid animation kinds and table size, the
+Constants copied between Rust and a `.wgsl` file (the grid animation kinds and table size, the
 water's glint and flow, the light flags and floors, the glow's glints, `CRISP`, the
 depth blur's `BLUR_MAX`) are
 checked by a `shader_constants_match` test in each Rust module, which reads the shader with
-`include_str!` and `render::wesl_const` (#1561): a one-sided edit fails `cargo test`.
+`include_str!` (`render::shader_source`) and `render::shader_const` (#1561): a one-sided edit fails `cargo test`.
 
 Effects, each off with its own switch (`particles`, `glow`, `distortion`,
 `screen_fades`, `screen_shake`, `weather`) and all off with reduced effects (but `blood` and
@@ -281,7 +279,7 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
   free glyphs (`VisualLight::sample` + `lighting::shade`). `obstacle` emitters (foam) run like
   ambient ones on visible running water whose flow runs into a known cell that is not running
   water, turned so their `y` points downstream (`particles::Source::down`).
-- **Glow and heat haze** run in `console.wesl` from two spare bytes of the per-cell animation
+- **Glow and heat haze** run in `console.wgsl` from two spare bytes of the per-cell animation
   texture (`CellFx`, written by `ui/effects.rs::draw_cell_fx`): haze moves where glyph coverage is
   sampled (backgrounds and light stay put); after lighting, colors are clamped to 1 (overbright
   light alone never blooms) and glowing glyphs are multiplied past 1. Free glyphs do the same
@@ -289,7 +287,7 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
 - **Depth blur** (the wizards' towers, `docs/design/wizard-tower.md` §6): a cell drawn as seen
   from `storey` storeys up (a tower floor's window view of the ground; `ui/mod.rs::draw_map`
   for each cell it draws through `below_cell`) gets `Console::set_blur(x, y, storey)`, reset by `put` and `clear` as the effects are, clamped to
-  `console::BLUR_MAX`. The byte rides in the glyph texture's spare fourth byte. `console.wesl`
+  `console::BLUR_MAX`. The byte rides in the glyph texture's spare fourth byte. `console.wgsl`
   reads the glyph's coverage as a nine-tap tent (center, four taps at half the radius, four
   diagonal at the full radius; four taps on one ring showed small glyphs as ghosts) of radius
   `blur × ConsoleParams::blur_px`, each tap clipped to the cell (no bleeding into neighbours), and
@@ -298,11 +296,11 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
   on the UI console): storey 1 is barely there, storey 6 a third of a cell, washed about halfway.
   Animated `flow` water keeps its own coverage (unblurred, still pulled); free glyphs are never
   blurred.
-- **Post** (`render/post.rs`; the host's half `host/post.rs` + `tint.wesl`): the camera gets
-  `Hdr` + `Bloom` (threshold 1,
-  additive, `Tonemapping::None`), so only glowing glyphs bloom (with `glow` off the camera stays plain LDR,
-  pixel-identical to no effects; the engine's renderer has a bloom of its own, `docs/dev/client.md`
-  "The engine's renderer"). `ScreenTints` draws a fading color over the map viewport:
+- **Post** (`render/post.rs`; the host's half is the engine's `renderer/bloom.rs` and
+  `tint.wgsl`): with `glow` on the scene is drawn into an HDR texture and bloomed (what is over
+  display white, threshold 1, as two faint halos added back; no tonemapping), so only glowing
+  glyphs bloom; with `glow` off the scene goes straight to the output,
+  pixel-identical to no effects (`docs/dev/client.md` "The engine's renderer"). `ScreenTints` draws a fading color over the map viewport:
   the level-change fade, and `flash()` for hit-style events.
 - **Rain** (`ui/rain.rs`, the `weather` switch): the weather's `drops`/`splash`/`ripples` emitters
   (`data/weather.toml`) run as ambient emitters on every visible cell of the grid under the open
@@ -355,7 +353,7 @@ easing; new input completes running motion), `ui/effects.rs` (particles, bursts,
 fades), `ui/rain.rs` (rain), `ui/spells.rs` (spell effects), `ui/sounds.rs` (heard-sound markers), `ui/look.rs` (look mode), `ui/dev.rs` (dev overlays: reveal map, the one reader of
 ground truth, and light values).
 Animation curves live in `render/anim.rs` (water: `render/water.rs`, test-only mirrors of the
-shader) and are mirrored in `console.wesl` — change both together. Everything animated is a function of `VisualTime`. Effects are deliberately subtle (the
+shader) and are mirrored in `console.wgsl` — change both together. Everything animated is a function of `VisualTime`. Effects are deliberately subtle (the
 bar: sparse, short-lived particles, gentle bloom, barely perceptible distortion, short fades;
 the one exception is spell effects, dramatic but short); judge
 changes by capturing several `--freeze-time` values, at `--scale 1` and `--window 2560x1440
