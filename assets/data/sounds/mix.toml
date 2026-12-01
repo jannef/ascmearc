@@ -1,0 +1,59 @@
+# How the sounds are put together (docs/design/audio.md §3.5, §4.6, §5, §6; docs/dev/audio.md).
+# Every table and every number is required; each number has a range (in parentheses), and one
+# outside it fails the load. A mod may replace the file.
+#
+# These numbers are provisional until the parts that use them are measured.
+
+[loudness]              # §4.6: how each rendering is made as loud as the others
+reference = -18.0       # LUFS every rendering is brought to, before its `gain` (-40 to -6)
+ceiling = -6.0          # dBFS no rendering's peak passes (-24 to 0)
+window = [0.1, 0.4]     # seconds: the shortest and longest stretch loudness is measured over (0.05 to 1, rising)
+trim = -66.0            # dB under the rendering's peak: a spaced sound's end quieter than this is cut (-120 to -60)
+
+[lfe]                   # §4.9, §6.7
+crossover = 120.0       # Hz: what is below it goes to the subwoofer's feed (40 to 250)
+
+[voices]                # §6.1
+count = 24              # sounds at once (1 to 64)
+steal_fade = 0.008      # seconds a voice that gives way takes to go (0.001 to 0.1)
+
+[turn]                  # §5.5
+plays = 8               # sounds one turn may start (1 to 32)
+stagger = 0.03          # seconds between two that fall on the same moment (0 to 0.2)
+
+[place]                 # §5.4
+pan_width = 0.6         # the farthest left or right a sound is put (0 to 1)
+pan_cells = 20.0        # cells to the side at which it is that far (1 to 100)
+distance_db = 0.5       # dB quieter for each cell away (0 to 6)
+distance_max = 12.0     # and at most this much (0 to 48)
+
+# §5.4: the three volumes core gives an unseen sound. `gain` in dB (-48 to 0); `lowpass` in Hz
+# (20 to 20000), optional: the muffle class, rendered into a buffer of its own.
+[heard.loud]
+gain = -3.0
+[heard.clear]
+gain = -8.0
+lowpass = 3000.0
+[heard.faint]
+gain = -14.0
+lowpass = 1200.0
+
+[levels]                # §6.2
+smooth = 0.02           # seconds a bus's or the master's gain takes to arrive (0.001 to 0.5)
+
+[duck]                  # §6.3
+attack = 0.01           # seconds (0.001 to 0.5)
+release = 0.4           # seconds (0.01 to 4)
+spares = ["alerts"]     # the buses a duck never holds down: "interface", "world", "combat", "magic", "alerts"
+
+[limiter]               # §6.4
+ceiling = -1.0          # dBFS (-12 to 0)
+lookahead = 0.0015      # seconds (0 to 0.01)
+release = 0.08          # seconds (0.01 to 1)
+
+[reduced]               # §7: the reduced audio setting
+priority = 7            # only sounds of at least this priority (0 to 9)
+plays = 2               # a turn's cap (1 to `turn.plays`)
+
+[setup]                 # §2.3
+wake = 0.25             # seconds between the set-up thread's wakes, and the longest the host waits for it at exit (0.01 to 1)

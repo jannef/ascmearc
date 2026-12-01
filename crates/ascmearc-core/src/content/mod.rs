@@ -214,6 +214,7 @@ mod skill;
 mod sky;
 mod slot;
 mod smite;
+pub mod sound;
 mod spell;
 mod spell_def;
 mod spell_glow;
@@ -456,6 +457,7 @@ pub use skill::{OptionalSkill, SkillBook, SkillDef};
 pub use sky::{MoonDef, PHASE_ONE, STANDARD_SIZE};
 pub use slot::{MAX_SLOTS, SlotDef, SlotId};
 pub use smite::SmiteRules;
+pub use sound::{SoundLimits, SoundMix, Sounds};
 pub use spell::{Bolt, Burst, BurstIce};
 pub use spell_def::{
     ARC_REACH, CorpseUse, EYELESS, Grows, MAX_CONE, MAX_REACH, MAX_SPELL_LEVEL, OnlyTerrain, Ratio,
@@ -828,6 +830,8 @@ pub struct Content {
     climate: Climate,
     /// Particle kinds, masks, placements, and limits (`data/particles/`): presentation only.
     particles: Particles,
+    /// The sounds, their limits, and the mix's numbers (`data/sounds/`): presentation only.
+    sounds: Sounds,
     actions: ActionCosts,
     skills: SkillBook,
     /// The faiths (`data/faiths/`): none without the files.
@@ -979,6 +983,7 @@ impl Content {
         }
         // The particle kinds: terrain, creatures, objects, effects, and weathers place them.
         content.particles = particles::load(files)?;
+        content.sounds = sound::load(files)?;
         content.climate = content.load_or_default(files)?;
         content.actions = content.load_or_default(files)?;
         content.weapon_skills = content.load_or_default(files)?;

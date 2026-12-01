@@ -203,6 +203,7 @@ name = "ascmearc-core"
 version = "0.25.0"
 dependencies = [
  "ascmearc-lang",
+ "ascmearc-synth",
  "flate2",
  "insta",
  "proptest",
