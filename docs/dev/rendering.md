@@ -69,7 +69,8 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
 2. **Free-glyph layer** (`render/free_glyph.rs`; drawn by the engine's
    `free_glyph.wgsl`): producers push `FreeGlyph`s (pixel position, color/alpha, scale, turn,
    and the optional bands, sky clip, and morph below) each frame, made with
-   `FreeGlyph::upright(pos, ch, color)` and only the fields that differ written over it; `free_glyph::compose` packs them as the frame's quads (`Frame::glyphs`,
+   `FreeGlyph::upright(pos, ch, color)` and only the fields that differ written over it;
+   `free_glyph::compose` packs them as the frame's quads (`Frame::glyphs`,
    `docs/dev/client.md`), which the host draws from one vertex buffer, one draw call.
    Glyphs at rest read the 1:1 atlas; moving, scaled, or turned ones sample a
    supersampled (2×, linear) atlas whose slots are exactly 2× the 1:1 slots. Creatures,
@@ -79,7 +80,7 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
    atlas's signed distance field: strokes flow from one glyph into the other where a blend of
    coverage would only cross-fade. The caller moves it and blends its colour. How the field is
    made, what it costs, and how the shader draws from it: `docs/dev/client.md`, "Morphing".
-   Nothing in the game uses it yet; `--morph AB` (dev) shows one.
+   A seen death uses it ("A death that morphs", below); `--morph AB` (dev) shows one.
    **Colour bands** (#463): a glyph's `bands` draw it in up to four horizontal
    bands (`free_glyph::Bands`: the glyph's colour first, then `more`, a `count`, and a `drift`).
    The vertex's glyph data is `[slot, flags, count, drift bits]` and the other three colours are
