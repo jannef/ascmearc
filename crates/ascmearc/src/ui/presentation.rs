@@ -300,6 +300,8 @@ impl MapPresentation {
             &mut m.missiles_scratch,
         );
         target::emit_path(game, mode, grid, settings, free);
+        // The particles of the layer `over` go between what is pushed above and below here.
+        free.split();
         // Burning terrain's standing flames (`flames.rs`), under the spells.
         flames::emit(game, grid, visual, effects, settings, free, &mut m.burning);
         // Spell effects are light themselves: on top of everything on the map.

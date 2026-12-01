@@ -70,7 +70,9 @@ CI compares every entry in `tests/golden/manifest/*.toml` with `tests/golden/<na
    captures at `--scale 1`, and **look at the PNGs**.
 3. Commit (messages end with the `Co-Authored-By:` line for the model you run on), push, and open
    the PR with `gh pr create`: `Closes #N` per issue, what you verified and how, the golden entries
-   your change alters, ending with "🤖 Generated with [Claude Code](https://claude.com/claude-code)".
+   your change alters, and, when the change is visible, its captures or clip posted with
+   `cargo xtask pr-assets push` (never by hand; docs/dev/golden.md "Clips and captures on a PR"),
+   ending with "🤖 Generated with [Claude Code](https://claude.com/claude-code)".
 4. **Stop when the PR is open**: never wait for CI (`gh pr checks --watch` is out), never fix CI
    in this session, and never merge the PR; a fresh finisher handles CI and the merge. Don't merge
    main into the branch again unless the integrator asks.
@@ -128,6 +130,17 @@ The integrator decides a mixed PR by whether its code part can be wrong.
 5. The integrator sends real findings to a finisher (or the author's follow-up) to fix, or
    dismisses one with a reason in a reply on the PR. A PR that needs review merges only after its
    `Review` comment and the fixes.
+
+## Merging (the integrator)
+
+Agents never merge; the integrator does, one PR at a time (`docs/dev/merging.md` "The
+integrator's merge"):
+
+1. `ops/agents/queue.sh` shows every open PR's state; a conflicting one goes to a quick agent.
+2. `ops/agents/merge-check.sh --merge PR` waits for CI, checks the squash (conflicts, file list,
+   scope, reverts, the `Review` comment, the mergeable state), and squash-merges only if every
+   check passes. On a failure it prints the reasons and merges nothing.
+3. After the merge, check `main`'s CI; a red `main` is fixed before anything else.
 
 ## Always
 

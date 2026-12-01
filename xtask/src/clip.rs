@@ -10,7 +10,7 @@ use std::process::Command;
 
 const USAGE: &str = "usage: cargo xtask clip [--scenario NAME | --replay FILE] [--actions TEXT] \
 [--from S] [--to S] [--fps N] [--size WxH] [--scale F] [--crop X,Y,W,H] [--width W] \
-[-o OUT.gif] [-- GAME FLAGS...]";
+[-o OUT.gif] [--strip N] [--keep-frames DIR] [-- GAME FLAGS...]";
 
 /// What `cargo xtask clip` was asked for.
 #[derive(Debug, PartialEq)]
@@ -28,6 +28,10 @@ struct Options {
     /// The GIF's width; its height keeps the aspect.
     width: Option<u32>,
     out: PathBuf,
+    /// Also a PNG of this many frames side by side, next to the GIF.
+    strip: Option<u32>,
+    /// Where the game's frames are kept (as it saved them: before the crop and the scaling).
+    keep_frames: Option<PathBuf>,
     /// Passed to the game as they are.
     game: Vec<String>,
 }
@@ -45,6 +49,8 @@ fn parse(args: &[String]) -> Result<Options, String> {
         crop: None,
         width: None,
         out: PathBuf::from("target/xtask/clip.gif"),
+        strip: None,
+        keep_frames: None,
         game: Vec::new(),
     };
     let mut it = args.iter();
@@ -71,6 +77,11 @@ fn parse(args: &[String]) -> Result<Options, String> {
             "--crop" => o.crop = Some(parse_crop(&value()?)?),
             "--width" => o.width = Some(value()?.parse().map_err(|e| format!("--width: {e}"))?),
             "-o" | "--out" => o.out = value()?.into(),
+            "--keep-frames" => o.keep_frames = Some(value()?.into()),
+            "--strip" => match value()?.parse() {
+                Ok(n) if n > 0 => o.strip = Some(n),
+                _ => return Err("--strip: a number of frames above 0".into()),
+            },
             "-h" | "--help" => return Err(USAGE.into()),
             _ => return Err(format!("unknown flag {flag}\n{USAGE}")),
         }
@@ -155,6 +166,15 @@ fn record_and_encode(o: &Options, work: &Path) -> Result<(), String> {
     if paths.is_empty() {
         return Err("the game saved no frames".into());
     }
+    if let Some(keep) = &o.keep_frames {
+        let keep = workspace_root().join(keep);
+        std::fs::create_dir_all(&keep).map_err(|e| format!("{}: {e}", keep.display()))?;
+        for path in &paths {
+            let to = keep.join(path.file_name().expect("a frame has a file name"));
+            std::fs::copy(path, &to).map_err(|e| format!("{}: {e}", to.display()))?;
+        }
+        println!("frames: {} ({} PNGs)", keep.display(), paths.len());
+    }
     let frames = paths
         .iter()
         .map(|p| load_frame(p, o.crop, o.width))
@@ -173,7 +193,40 @@ fn record_and_encode(o: &Options, work: &Path) -> Result<(), String> {
         o.fps,
         bytes.len() as f64 / 1024.0
     );
+    if let Some(n) = o.strip {
+        let path = out.with_extension("strip.png");
+        let strip = strip(&frames, n);
+        strip
+            .save(&path)
+            .map_err(|e| format!("{}: {e}", path.display()))?;
+        println!(
+            "strip: {} ({} frames, {}x{})",
+            path.display(),
+            n.min(frames.len() as u32),
+            strip.width(),
+            strip.height()
+        );
+    }
     Ok(())
+}
+
+/// The gap between the frames of a strip, in pixels.
+const STRIP_GAP: u32 = 4;
+
+/// `n` of `frames`, evenly spaced from the first to the last, side by side on black.
+fn strip(frames: &[RgbImage], n: u32) -> RgbImage {
+    let n = n.clamp(1, frames.len() as u32) as usize;
+    let (w, h) = frames[0].dimensions();
+    let mut out = RgbImage::new(w * n as u32 + STRIP_GAP * (n as u32 - 1), h);
+    for i in 0..n {
+        let at = match n {
+            1 => 0,
+            _ => i * (frames.len() - 1) / (n - 1),
+        };
+        let x = i as u32 * (w + STRIP_GAP);
+        image::imageops::replace(&mut out, &frames[at], x as i64, 0);
+    }
+    out
 }
 
 fn path_str(path: &Path) -> Result<&str, String> {
@@ -478,6 +531,25 @@ mod tests {
         assert!(parse(&strings(&["--from", "2", "--to", "1"])).is_err());
         assert!(parse(&strings(&["--fps", "60"])).is_err());
         assert!(parse(&strings(&["--replay", "r.json", "--actions", "wait"])).is_err());
+    }
+
+    #[test]
+    fn a_strip_spaces_its_frames_from_first_to_last() {
+        let frames: Vec<RgbImage> = (0..10u8)
+            .map(|i| RgbImage::from_pixel(3, 2, image::Rgb([i, 0, 0])))
+            .collect();
+        let s = strip(&frames, 4);
+        assert_eq!(s.dimensions(), (4 * 3 + 3 * STRIP_GAP, 2));
+        let shown: Vec<u8> = (0..4)
+            .map(|i| s.get_pixel(i * (3 + STRIP_GAP), 0)[0])
+            .collect();
+        assert_eq!(shown, [0, 3, 6, 9]);
+        assert_eq!(strip(&frames, 50).width(), 10 * 3 + 9 * STRIP_GAP);
+        assert_eq!(strip(&frames, 1).width(), 3);
+        assert!(parse(&strings(&["--strip", "0"])).is_err());
+        assert_eq!(parse(&strings(&["--strip", "6"])).unwrap().strip, Some(6));
+        let kept = parse(&strings(&["--keep-frames", "target/f"])).unwrap();
+        assert_eq!(kept.keep_frames, Some(PathBuf::from("target/f")));
     }
 
     #[test]

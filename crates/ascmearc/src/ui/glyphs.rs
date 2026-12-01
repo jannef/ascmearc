@@ -13,7 +13,11 @@
 //! The ally mark: a creature the snapshot says is the player's ally
 //! (`SeenActor::ally`) has a short, faint sage underline beneath its glyph ([`ALLY_MARK`]),
 //! sliding and lit with it; still, so the same with effects on or off.
+//!
+//! The flinch ([`super::flinch`]): a creature a blow just landed on is mixed toward white before
+//! the palette and the light, and leans a pixel or two away from the blow, its ally mark with it.
 
+use super::flinch::paled;
 use super::motion::Motion;
 use crate::client::watch::Tracked;
 use crate::game::Game;
@@ -65,25 +69,31 @@ pub(super) fn emit(
             _ => AnimFrame::STILL,
         };
         let at = motion.actor_pos(actor.id, actor.pos, time);
+        // A flinch from a blow: a lean of a pixel or two, and a pale blink before the light.
+        let flinch = motion.flinch(actor.id, actor.pos, time);
+        let lean = flinch.lean * grid.cell.x;
         let home = Vec2::new(actor.pos.x as f32, actor.pos.y as f32);
         let colours = actor.shape.as_ref().map_or(&[][..], |s| s.bands());
         let fg = colours.first().copied().unwrap_or(actor.fg(content));
         // The unaware mark, before the palette and the light, on the glyph and every band.
         let mix = unaware_mix(actor.id, time, effects.glyph_animation);
         let colour = |c: Rgb| {
-            palette(if actor.unaware {
+            let c = if actor.unaware {
                 unaware_tint(c, mix)
             } else {
                 c
-            })
+            };
+            palette(paled(c, flinch.pale))
         };
         // The ally mark, under the glyph and sliding with it, lit as it is.
         if actor.ally {
             let mut mark = ally_mark(grid, at, palette(ALLY_MARK));
+            mark.pos += lean;
             mark.color = lit(mark.color, light, at, home, ACTOR_FLOOR);
             free.push(mark);
         }
         let mut g = glyph(grid, at, actor.glyph(content), colour(fg), frame);
+        g.pos += lean;
         // Each band is lit and glows as the glyph does: they share its light.
         let finish = |color| {
             let color = lit(color, light, at, home, ACTOR_FLOOR);

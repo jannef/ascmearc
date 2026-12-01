@@ -1,7 +1,8 @@
 //! [`Frame`]: what the client asks its host to show and do after one frame.
 //!
 //! The layers, bottom to top: [`Frame::map`] (lit by [`Frame::light`]), the glow's halos
-//! ([`Frame::glow`]), the free glyphs ([`Frame::glyphs`]), the glow's glints, the
+//! ([`Frame::glow`]), the particles ([`Frame::particles`]) about the free glyphs
+//! ([`Frame::glyphs`]), the glow's glints, the
 //! tint ([`Post::tint`]), and [`Frame::ui`]; bloom over them all ([`Post::bloom`]).
 //!
 //! It grows field by field as the layers move across the seam (`docs/dev/client.md`, "The
@@ -9,6 +10,7 @@
 //! Positions and sizes are in framebuffer pixels, colours linear RGBA, as the shaders take them.
 
 use super::layers::{Atlas, Console, GridAnims, Light};
+use super::particles::Particles;
 use super::quads::{FreeGlyphs, Glow};
 use std::path::PathBuf;
 
@@ -27,6 +29,9 @@ pub struct Frame {
     /// The glow: the glowing glyphs' halos over the map, and their glints over
     /// [`Frame::glyphs`].
     pub glow: Glow,
+    /// The particles: over the glow's halos, about the free glyphs' first part (those of the
+    /// layer `under` beneath it, those of `over` above it).
+    pub particles: Particles,
     /// The free glyphs: over the map and the glow's halos, under the tint.
     pub glyphs: FreeGlyphs,
     /// The UI console: the top layer, over the tint.

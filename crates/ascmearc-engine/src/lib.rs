@@ -13,5 +13,7 @@
 pub mod frontend;
 #[cfg(feature = "host")]
 pub mod host;
+#[cfg(test)]
+mod reference_tests;
 #[cfg(feature = "renderer")]
 pub mod renderer;
