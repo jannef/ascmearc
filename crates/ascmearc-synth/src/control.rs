@@ -56,13 +56,26 @@ pub(crate) struct Pitch {
 }
 
 impl Pitch {
+    #[cfg(test)]
     pub(crate) fn new(layer: &Layer, freq: &Move) -> Pitch {
+        Pitch::stretched(layer, freq, &layer.jumps, 1.0)
+    }
+
+    /// The pitch of a layer whose times a slot has stretched (`slot::scaled`): `layer` and
+    /// `freq` are the stretched ones, and `jumps` are the written ones, each `at` to be
+    /// multiplied by `time` here (a layer's jumps are a `Vec`, and a voice allocates nothing).
+    pub(crate) fn stretched(layer: &Layer, freq: &Move, written: &[Jump], time: f64) -> Pitch {
         let mut jumps = [Jump {
             at: 0.0,
             semitones: 0.0,
         }; MAX_JUMPS];
-        let jump_count = layer.jumps.len().min(MAX_JUMPS);
-        jumps[..jump_count].copy_from_slice(&layer.jumps[..jump_count]);
+        let jump_count = written.len().min(MAX_JUMPS);
+        for (jump, written) in jumps.iter_mut().zip(written) {
+            *jump = Jump {
+                at: written.at * time,
+                semitones: written.semitones,
+            };
+        }
         let still = freq.from == freq.to && jump_count == 0 && layer.vibrato.is_none();
         let fixed = still.then(|| if layer.pit { pit(freq.from) } else { freq.from });
         Pitch {
@@ -101,6 +114,43 @@ impl Pitch {
     }
 }
 
+/// A value in hertz that only its move changes: a filter's corner, the crush's clock. It moves
+/// by equal ratios, a straight line in octaves, and starts over with the layer's `repeat`.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Sweep {
+    from: f64,
+    octaves: f64,
+    over: f64,
+    repeat: Option<f64>,
+    still: bool,
+}
+
+impl Sweep {
+    pub(crate) fn new(layer: &Layer, value: &Move) -> Sweep {
+        Sweep {
+            from: value.from,
+            octaves: libm::log2(value.to / value.from),
+            over: value.over.unwrap_or_else(|| whole(layer)),
+            repeat: layer.repeat,
+            still: value.from == value.to,
+        }
+    }
+
+    /// The value, when it does not move.
+    pub(crate) fn fixed(&self) -> Option<f64> {
+        self.still.then_some(self.from)
+    }
+
+    /// The value in Hz, `time` seconds into the layer.
+    pub(crate) fn at(&self, time: f64) -> f64 {
+        if self.still {
+            return self.from;
+        }
+        let share = (local(time, self.repeat) / self.over).min(1.0);
+        self.from * libm::exp2(share * self.octaves)
+    }
+}
+
 /// A pulse's duty at a moment: a straight line between its two ends.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Duty {
@@ -134,7 +184,7 @@ impl Duty {
 /// (The design writes it rounded, 6.9.)
 const FALL: f64 = 6.907_755_278_982_137;
 
-/// A layer's gain at a moment: the envelope, the tremolo, and the layer's level.
+/// A layer's gain at a moment (the envelope and the tremolo), and the layer's level.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Envelope {
     attack: f64,
@@ -190,9 +240,15 @@ impl Envelope {
         }
     }
 
-    /// The whole gain: the envelope, times the tremolo's dip, times the level.
+    /// The layer's level as a linear gain: what it is multiplied by where the layers are
+    /// added, after its filter and its rough stage, which therefore see it at full scale.
+    pub(crate) fn level(&self) -> f64 {
+        self.level
+    }
+
+    /// The gain the oscillator is shaped by: the envelope, times the tremolo's dip.
     pub(crate) fn gain(&self, time: f64) -> f64 {
-        let mut gain = self.shape(time) * self.level;
+        let mut gain = self.shape(time);
         if let Some(tremolo) = &self.tremolo {
             // Full at the start, smooth: 1 − depth (1 − cos) / 2.
             let dip = (1.0 - libm::cos(TAU * tremolo.rate * time)) / 2.0;

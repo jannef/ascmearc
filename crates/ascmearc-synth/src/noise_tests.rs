@@ -10,8 +10,8 @@ use crate::noise::{
 use crate::osc;
 use crate::sound::Wave;
 use crate::stats::band_power;
+use crate::test_support::dry as render;
 use crate::test_support::{decibels, held, rms, sound, steady};
-use crate::voice::render;
 
 const RATES: [f64; 8] = [
     8000.0, 16000.0, 22050.0, 32000.0, 44100.0, 48000.0, 96000.0, 192_000.0,

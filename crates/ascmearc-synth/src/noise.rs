@@ -47,7 +47,7 @@ impl Rng {
     }
 
     /// Uniform in −1 to 1, from the top 53 bits. Its variance is one third.
-    fn unit(&mut self) -> f64 {
+    pub(crate) fn unit(&mut self) -> f64 {
         const SCALE: f64 = 1.0 / (1u64 << 53) as f64;
         2.0 * ((self.next() >> 11) as f64 * SCALE) - 1.0
     }

@@ -12,8 +12,9 @@ use objc2_app_kit::{NSApplication, NSImage};
 use objc2_foundation::NSData;
 
 /// Makes `icon` the running application's icon. Call it on the main thread once the
-/// application exists (winit's event loop makes it); anywhere else, and with a picture that
-/// cannot be encoded, it does nothing.
+/// application has finished launching (from the loop's first `resumed`: set earlier, AppKit's
+/// launch puts the generic icon back); off the main thread, and with a picture that cannot be
+/// encoded, it does nothing.
 #[allow(unsafe_code)]
 pub fn set_icon(icon: &Icon) {
     let Some(main_thread) = MainThreadMarker::new() else {

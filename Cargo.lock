@@ -269,6 +269,8 @@ dependencies = [
  "insta",
  "libm",
  "proptest",
+ "serde",
+ "toml",
 ]
 
 [[package]]
@@ -3446,6 +3448,7 @@ dependencies = [
  "ascmearc-core",
  "ascmearc-icon",
  "ascmearc-lang",
+ "ascmearc-synth",
  "gif",
  "image",
  "serde",
