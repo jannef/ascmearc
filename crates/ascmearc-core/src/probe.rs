@@ -11,6 +11,7 @@ use crate::content::{Content, LevelTemplate, Rarity};
 use crate::magic::loot::{self, Finder, Origin, Spec};
 use crate::object::Stack;
 use crate::rng::Rng;
+use crate::world::fnv1a;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
@@ -123,7 +124,7 @@ pub fn level(level: &LevelTemplate) -> String {
     let piles = level.objects.values().flatten();
     let held = level.chests.values().flat_map(|c| &c.holds);
     let mut rarities = [0usize; 4];
-    for stack in piles.clone().chain(held.clone()) {
+    for stack in piles.clone() {
         rarities[stack.rarity() as usize] += 1;
     }
     format!(
@@ -145,13 +146,6 @@ pub fn level(level: &LevelTemplate) -> String {
         level.rooms.len(),
         fnv1a(format!("{level:?}").as_bytes()),
     )
-}
-
-/// 64-bit FNV-1a.
-fn fnv1a(bytes: &[u8]) -> u64 {
-    bytes.iter().fold(0xcbf2_9ce4_8422_2325, |h, b| {
-        (h ^ u64::from(*b)).wrapping_mul(0x0000_0100_0000_01b3)
-    })
 }
 
 #[cfg(test)]
@@ -190,5 +184,40 @@ mod tests {
         let other = crate::mapgen::generate(&content, ("showcase", 2), "depths:2", None)
             .expect("generates");
         assert_ne!(line, level(&other));
+    }
+
+    /// The magic, rare, and unique counts are of the floor's stacks only: a chest's magic
+    /// stacks count among what it holds, not among the floor's.
+    #[test]
+    fn a_level_line_counts_rarities_on_the_floor_only() {
+        let content = builtin();
+        let mut made = crate::mapgen::generate(&content, ("showcase", 1), "depths:2", None)
+            .expect("generates");
+        let lucky = Finder {
+            rarity: 1000,
+            ..Finder::NONE
+        };
+        let mut rng = Rng::stream(1, "probe/test");
+        let magic: Vec<Stack> =
+            chest::roll_contents(&content, &mut rng, 20, &lucky, &mut BTreeSet::new())
+                .into_iter()
+                .filter(|s| s.rarity() != Rarity::Normal)
+                .collect();
+        assert!(!magic.is_empty(), "a lucky chest holds magic");
+        made.objects.clear();
+        made.chests.clear();
+        let held = magic.len();
+        let chest = chest::Chest {
+            level: 20,
+            holds: magic,
+        };
+        made.chests.insert(crate::geom::Pos::new(1, 1), chest);
+        let line = level(&made);
+        assert!(
+            line.contains(&format!(
+                "stacks 0 (magic 0, rare 0, unique 0), chests 1 holding {held}"
+            )),
+            "{line}"
+        );
     }
 }
