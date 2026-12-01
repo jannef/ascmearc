@@ -653,9 +653,20 @@ impl<S: System> Setup<S> {
 
     /// A finished rendering into the cache, if it fits: a missed one makes room by forgetting
     /// from the end of the order; one of the in-order pass that does not fit ends the pass.
+    /// One larger than the whole cache is never kept, and forgets nothing.
     fn keep(&mut self, work: Work, buffer: crate::frontend::Buffer, rate: u32) {
         let size = buffer.samples.len() * size_of::<f32>();
         let cap = (self.cache * f64::from(rate) / 48000.0) as usize;
+        if size > cap {
+            // Larger than the whole cache: never held, so not tried again for this set, and
+            // nothing is forgotten for it (else every play of it would empty the cache).
+            self.report(format!(
+                "buffer {} is larger than the sound cache: not kept",
+                work.number
+            ));
+            self.slots[work.number as usize].absent = true;
+            return;
+        }
         if work.missed {
             for number in (0..self.count).rev() {
                 if self.bytes + size <= cap {

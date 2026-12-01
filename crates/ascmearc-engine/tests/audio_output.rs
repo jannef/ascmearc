@@ -750,6 +750,47 @@ fn past_the_cap_a_missed_buffer_is_rendered_and_the_last_of_the_order_forgotten(
 }
 
 #[test]
+fn a_buffer_larger_than_the_whole_cache_is_not_kept_and_forgets_nothing() {
+    // 20 000 bytes hold the first two (3840 and 15 360 bytes); the third (23 040) is larger
+    // than the whole cap, and the fourth (7680) does not fit beside the first two.
+    let cap_mb = 20_000.0 / 1_048_576.0;
+    let fake = Fake::new(Some(device("speakers", 48000, 2)));
+    let asked = Arc::new(Asked::default());
+    let mut host = Host::start(&fake, Maker::new(&asked));
+    host.frame(Audio {
+        params: levels(),
+        mix: Some(MixParams {
+            cache_mb: cap_mb,
+            ..params()
+        }),
+        sounds: Some(set(4)),
+        ..Audio::default()
+    });
+    host.until_opened(48000);
+    // The in-order pass goes on past the one that can never be held.
+    until_rendered(&fake, &asked, 4, 48000);
+    assert_eq!(begun_at(&asked, 48000), [0, 1, 2, 3]);
+    // Its plays miss, and it is not rendered again: nothing is forgotten for it.
+    for _ in 0..3 {
+        host.plays(vec![play(2)]);
+        pulled(&fake, 1024, 256);
+    }
+    std::thread::sleep(Duration::from_secs_f32(WAKE * 3.0));
+    pulled(&fake, settling(48000), 256);
+    // The first is still held: it plays, rendering nothing.
+    host.plays(vec![play(0)]);
+    let heard = pulled(&fake, 2048, 256);
+    assert!(heard.iter().any(|&sample| sample != 0.0));
+    assert_eq!(begun_at(&asked, 48000), [0, 1, 2, 3]);
+    assert!(
+        (host.logs.iter()).any(|line| line.contains("larger than the sound cache")),
+        "{:?}",
+        host.logs
+    );
+    assert!(host.output.stop().is_some());
+}
+
+#[test]
 fn no_device_is_silence_and_one_line() {
     let fake = Fake::new(None);
     let asked = Arc::new(Asked::default());
