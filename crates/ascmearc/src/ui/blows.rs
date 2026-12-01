@@ -1,5 +1,5 @@
 //! When a turn's blows land on screen: the moment an effect that answers a blow (a flinch, a
-//! death's fade) starts, on the same visual timeline as the motion that delivers it.
+//! death's morph) starts, on the same visual timeline as the motion that delivers it.
 //!
 //! A turn's motion all begins when the turn is shown: a melee blow lands when the attacker's
 //! lunge reaches furthest out ([`motion::LUNGE_CONTACT`]), a shot or a throw when its missile
@@ -28,17 +28,21 @@ pub(super) fn lands(events: &[Event], i: usize) -> f32 {
     }
 }
 
-/// When the death `events[i]` (an `Event::Died`) is struck, in seconds after the turn began:
-/// when the last blow that landed on the creature before it lands, or at once if none did (a
-/// trap's spell, bleeding).
-pub(super) fn death_lands(events: &[Event], i: usize) -> f32 {
+/// The blow that killed: the last blow that landed on the creature of the death `events[i]`
+/// (an `Event::Died`) before it, if one did (not for a trap's spell or bleeding).
+pub(super) fn killing_blow(events: &[Event], i: usize) -> Option<usize> {
     let Event::Died { actor, .. } = events[i] else {
-        return 0.0;
+        return None;
     };
-    let blow = events[..i].iter().rposition(|e| {
+    events[..i].iter().rposition(|e| {
         matches!(*e, Event::Attacked { target, strike: Some(s), .. } if target == actor && s.is_hit())
-    });
-    blow.map_or(0.0, |b| lands(events, b))
+    })
+}
+
+/// When the death `events[i]` (an `Event::Died`) is struck, in seconds after the turn began:
+/// when its [`killing_blow`] lands, or at once if there was none.
+pub(super) fn death_lands(events: &[Event], i: usize) -> f32 {
+    killing_blow(events, i).map_or(0.0, |b| lands(events, b))
 }
 
 #[cfg(test)]

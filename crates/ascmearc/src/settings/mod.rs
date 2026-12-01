@@ -144,9 +144,9 @@ pub struct EffectSwitches {
     /// Motion, the one home of its scope: whatever moves across the map or plays out over a
     /// turn's visual time is behind this switch. That is creatures sliding and lunging, the
     /// camera easing, missiles flying, spell effects playing out, flames' heat rising, the spell
-    /// glow's glints, a struck creature's flinch, and a seen death's fade; a new effect of that
-    /// kind reads it too. Off (and with reduced effects), each shows where it ends, still, or
-    /// not at all. The settings file's comment and `docs/dev/settings.md` point here.
+    /// glow's glints, a struck creature's flinch, and a seen death's morph into its corpse; a
+    /// new effect of that kind reads it too. Off (and with reduced effects), each shows where it
+    /// ends, still, or not at all. The settings file's comment and `docs/dev/settings.md` point here.
     pub motion: bool,
     /// Bloom and glyph glow.
     pub glow: bool,
