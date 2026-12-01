@@ -20,6 +20,7 @@ here, in its group.
 - [localization.md](localization.md): the `ascmearc-lang` crate: messages as ids and arguments, phrases, templates, the `en`, `fi` (Kotus classes), and `generic` morphology
 - [mods.md](mods.md): desktop mods: whole files laid over the content, the Mods screen
 - [settings.md](settings.md): settings, effect switches, palettes, key bindings
+- [audio.md](audio.md): sound effects: the sound files (`data/sounds/`), their limits and mix numbers, the loader
 - [music.md](music.md): the `ascmearc-score` crate: the ABC 2.1 parser, its tree, printer and dump, the decisions where the standard leaves room, the conformance corpus, the fuzzing
 - [icon.md](icon.md): the app icon: its one generator, its data, the shapes, where each platform gets it
 - [client.md](client.md): the client, the engine that hosts it (renderer, window, web), the `Frame`/`InputEvent` seam (#2227)
