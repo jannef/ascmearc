@@ -16,17 +16,8 @@ pieces = { material = "wood", count = "1d2" }
 
 # Splinters fly when it breaks.
 [[terrain.particles]]
+kind = "splinters"
 on = "break"
-glyphs = "'`,."
-colors = ["#a87a48", "#4a3018"]
-count = 5
-life = 0.5
-velocity = [0.0, -0.3]
-spread = [1.4, 0.6]
-gravity = 1.2
-area = [0.3, 0.35]
-scale = 0.7
-fade = 0.5
 
 [terrain.burn]
 burns = 72

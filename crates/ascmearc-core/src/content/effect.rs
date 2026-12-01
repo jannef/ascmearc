@@ -6,7 +6,8 @@
 //! [`crate::Event::Spell`] with its effect; the dev action `effect:ID@X,Y` reads `shape` and
 //! `radius` to make such an event for captures. Without the file there are no effects to show.
 
-use super::{ContentError, ParticleEmitter, ParticleTrigger};
+use super::particles::Host;
+use super::{ContentError, Particles, Placement};
 use crate::color::Rgb;
 use serde::Deserialize;
 
@@ -119,9 +120,10 @@ pub struct EffectDef {
     pub darken: Option<Darken>,
     #[serde(default)]
     pub shake: Option<Shake>,
-    /// `flight` (from a burst's projectile), `impact`, and `linger` emitters.
+    /// `flight` (from a burst's projectile), `impact`, and `linger` particle placements
+    /// (`data/particles/`).
     #[serde(default)]
-    pub particles: Vec<ParticleEmitter>,
+    pub particles: Vec<Placement>,
 }
 
 fn one() -> i32 {
@@ -129,13 +131,13 @@ fn one() -> i32 {
 }
 
 impl EffectDef {
-    /// Every glyph it may draw (its body's fill is the full block, `█`).
+    /// Every glyph it may draw itself (its body's fill is the full block, `█`); its particles'
+    /// glyphs are their kinds'.
     pub fn glyphs(&self) -> impl Iterator<Item = char> + '_ {
         (self.glyphs.chars())
             .chain((self.fill > 0.0).then_some(FILL_GLYPH))
             .chain(self.projectile)
             .chain(self.head)
-            .chain(self.particles.iter().flat_map(|e| e.glyphs.chars()))
     }
 
     /// Checks that it is well formed, returning what is wrong: an id action text can name,
@@ -186,21 +188,6 @@ impl EffectDef {
                 }
             }
         }
-        for e in &self.particles {
-            e.check().map_err(|m| format!("particles: {m}"))?;
-            let fits = match e.on {
-                ParticleTrigger::Impact | ParticleTrigger::Linger => true,
-                ParticleTrigger::Flight => self.projectile.is_some(),
-                _ => false,
-            };
-            if !fits {
-                return Err(format!(
-                    "particles: an effect has `impact` and `linger` emitters, and `flight` \
-                     ones with a `projectile`, not `{}`",
-                    e.on.name()
-                ));
-            }
-        }
         Ok(())
     }
 }
@@ -212,16 +199,28 @@ struct EffectFile {
     effect: Vec<EffectDef>,
 }
 
-/// Parses and checks `data/effects.toml`: the effects in file order, ids unique.
-pub(super) fn parse(file: &str, text: &str) -> Result<Vec<EffectDef>, ContentError> {
+/// Parses and checks `data/effects.toml`: the effects in file order, ids unique, their
+/// particle placements resolved against the particle table.
+pub(super) fn parse(
+    file: &str,
+    text: &str,
+    particles: &Particles,
+) -> Result<Vec<EffectDef>, ContentError> {
     let err = |m: String| ContentError::new(file, m);
-    let parsed: EffectFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
-    for (i, effect) in parsed.effect.iter().enumerate() {
-        effect
-            .check()
-            .map_err(|m| err(format!("effect `{}`: {m}", effect.id)))?;
-        if parsed.effect[..i].iter().any(|e| e.id == effect.id) {
-            return Err(err(format!("effect `{}` is defined twice", effect.id)));
+    let mut parsed: EffectFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+    for i in 0..parsed.effect.len() {
+        let effect = &mut parsed.effect[i];
+        let id = effect.id.clone();
+        (effect.check()).map_err(|m| err(format!("effect `{id}`: {m}")))?;
+        let host = Host::Effect {
+            projectile: effect.projectile.is_some(),
+        };
+        for placement in &mut effect.particles {
+            (particles.place(placement, host))
+                .map_err(|m| err(format!("effect `{id}`: particles: {m}")))?;
+        }
+        if parsed.effect[..i].iter().any(|e| e.id == id) {
+            return Err(err(format!("effect `{id}` is defined twice")));
         }
     }
     Ok(parsed.effect)
@@ -230,6 +229,7 @@ pub(super) fn parse(file: &str, text: &str) -> Result<Vec<EffectDef>, ContentErr
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::content::ParticleTrigger;
 
     const BALL: &str = r##"
 [[effect]]
@@ -249,12 +249,20 @@ darken = { amount = 0.6, seconds = 0.3 }
 shake = { pixels = 4, radius = 6, seconds = 0.25 }
 
 [[effect.particles]]
+kind = "ember"
 on = "impact"
-glyphs = "'"
-colors = ["#ffc040"]
-count = 2
-life = 0.5
 "##;
+
+    const EMBER: &str = "[[particle]]\nid = \"ember\"\nglyphs = \"'\"\n\
+                         colors = [\"#ffc040\"]\ncount = 2\nlife = 0.5\n";
+
+    fn parse(file: &str, text: &str) -> Result<Vec<EffectDef>, ContentError> {
+        super::parse(
+            file,
+            text,
+            &crate::content::particles::tests::table(EMBER).unwrap(),
+        )
+    }
 
     const BOLT: &str = r##"
 [[effect]]
@@ -277,7 +285,8 @@ branches = 0.3
         assert_eq!((ball.shape, ball.radius), (EffectShape::Burst, 2));
         assert_eq!(ball.light.map(|l| l.color), Some([800, 400, 100]));
         assert_eq!(ball.particles[0].on, ParticleTrigger::Impact);
-        assert_eq!(ball.glyphs().collect::<String>(), "▓▒░*'");
+        assert_eq!(ball.particles[0].name, "ember");
+        assert_eq!(ball.glyphs().collect::<String>(), "▓▒░*");
         assert_eq!(
             (bolt.shape, bolt.radius, bolt.grow),
             (EffectShape::Bolt, 1, 0.0)
@@ -310,7 +319,15 @@ branches = 0.3
             (
                 BALL.replace("projectile = \"*\"\n", "")
                     .replace("\"impact\"", "\"flight\""),
-                "particles",
+                "`flight` ones with a `projectile`",
+            ),
+            (
+                BALL.replace("\"ember\"", "\"spark\""),
+                "effect `ball`: particles: no particle kind `spark`",
+            ),
+            (
+                BALL.replace("\"impact\"", "\"flight\""),
+                "`flight` needs a continuous kind (`rate`), and this kind is a burst (`count`)",
             ),
             (BOLT.replace("━─", "━─│"), "one or two glyphs"),
             (BOLT.replace("\"━─\"", "\"\""), "one or two glyphs"),

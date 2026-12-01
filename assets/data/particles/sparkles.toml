@@ -1,0 +1,182 @@
+# The sparkle where a caster's attack lands (`on = "attack"` in data/creatures/), a kind for
+# each caster: their three colour stops differ by more than a tint. README.toml has the fields.
+
+[[particle]]
+id = "dark_wizard_sparkle"
+glyphs = "·*+"
+colors = ["#f0c0ff", "#9a50d8", "#401860"]
+count = 5
+life = [0.28, 0.4]
+velocity_jitter = [0.9, 0.9]
+area = [0.15, 0.15]
+scale = 0.5
+fade_out = 0.6
+glow = 0.5
+
+[[particle]]
+id = "drow_archmage_sparkle"
+glyphs = "·*+"
+colors = ["#fbe0ff", "#e080ff", "#5a2080"]
+count = 6
+life = [0.315, 0.45]
+velocity_jitter = [1.0, 1.0]
+area = [0.15, 0.15]
+scale = 0.5
+fade_out = 0.6
+glow = 0.5
+
+[[particle]]
+id = "drow_high_priestess_sparkle"
+glyphs = "·*+"
+colors = ["#ffd8e0", "#e04a6a", "#601a2a"]
+count = 6
+life = [0.315, 0.45]
+velocity_jitter = [1.0, 1.0]
+area = [0.15, 0.15]
+scale = 0.5
+fade_out = 0.6
+glow = 0.5
+
+[[particle]]
+id = "drow_mage_sparkle"
+glyphs = "·*+"
+colors = ["#f0d0ff", "#b070e0", "#4a2070"]
+count = 6
+life = [0.315, 0.45]
+velocity_jitter = [1.0, 1.0]
+area = [0.15, 0.15]
+scale = 0.5
+fade_out = 0.6
+glow = 0.5
+
+[[particle]]
+id = "drow_matron_sparkle"
+glyphs = "·*+"
+colors = ["#fff0fa", "#f4b0e0", "#702050"]
+count = 6
+life = [0.315, 0.45]
+velocity_jitter = [1.0, 1.0]
+area = [0.15, 0.15]
+scale = 0.5
+fade_out = 0.6
+glow = 0.5
+
+[[particle]]
+id = "drow_priestess_sparkle"
+glyphs = "·*+"
+colors = ["#ffd0e8", "#c04a9a", "#5a1a40"]
+count = 6
+life = [0.315, 0.45]
+velocity_jitter = [1.0, 1.0]
+area = [0.15, 0.15]
+scale = 0.5
+fade_out = 0.6
+glow = 0.5
+
+[[particle]]
+id = "duergar_mindbreaker_sparkle"
+glyphs = "·~+"
+colors = ["#f0e0ff", "#b890d8", "#5a3878"]
+count = 5
+life = [0.28, 0.4]
+velocity_jitter = [0.9, 0.9]
+area = [0.15, 0.15]
+scale = 0.5
+fade_out = 0.6
+glow = 0.5
+
+[[particle]]
+id = "duergar_priest_sparkle"
+glyphs = "·*+"
+colors = ["#ffc0b0", "#c04040", "#601818"]
+count = 5
+life = [0.28, 0.4]
+velocity_jitter = [0.9, 0.9]
+area = [0.15, 0.15]
+scale = 0.5
+fade_out = 0.6
+glow = 0.5
+
+[[particle]]
+id = "goblin_wizard_sparkle"
+glyphs = "·*+"
+colors = ["#f0c8ff", "#c070e0", "#603080"]
+count = 5
+life = [0.28, 0.4]
+velocity_jitter = [0.9, 0.9]
+area = [0.15, 0.15]
+scale = 0.5
+fade_out = 0.6
+glow = 0.5
+
+[[particle]]
+id = "hobgoblin_warcaster_sparkle"
+glyphs = "·*+"
+colors = ["#ffb0a0", "#d05040", "#702020"]
+count = 5
+life = [0.28, 0.4]
+velocity_jitter = [0.9, 0.9]
+area = [0.15, 0.15]
+scale = 0.5
+fade_out = 0.6
+glow = 0.5
+
+[[particle]]
+id = "kobold_shaman_sparkle"
+glyphs = "·*+"
+colors = ["#e0c8ff", "#a080f0", "#5040a0"]
+count = 5
+life = [0.28, 0.4]
+velocity_jitter = [0.9, 0.9]
+area = [0.15, 0.15]
+scale = 0.5
+fade_out = 0.6
+glow = 0.5
+
+[[particle]]
+id = "necromancer_sparkle"
+glyphs = "·*+"
+colors = ["#d8f0c0", "#7ab05a", "#304820"]
+count = 5
+life = [0.28, 0.4]
+velocity_jitter = [0.9, 0.9]
+area = [0.15, 0.15]
+scale = 0.5
+fade_out = 0.6
+glow = 0.5
+
+[[particle]]
+id = "ogre_mage_sparkle"
+glyphs = "·*+"
+colors = ["#c8d8ff", "#7090e0", "#304890"]
+count = 5
+life = [0.28, 0.4]
+velocity_jitter = [0.9, 0.9]
+area = [0.15, 0.15]
+scale = 0.5
+fade_out = 0.6
+glow = 0.5
+
+[[particle]]
+id = "orc_high_shaman_sparkle"
+glyphs = "·*+"
+colors = ["#ffd0f0", "#d050d0", "#702070"]
+count = 6
+life = [0.315, 0.45]
+velocity_jitter = [1.0, 1.0]
+area = [0.15, 0.15]
+scale = 0.5
+fade_out = 0.6
+glow = 0.6
+
+[[particle]]
+id = "orc_shaman_sparkle"
+glyphs = "·*+"
+colors = ["#ffc8b0", "#e06040", "#802020"]
+count = 5
+life = [0.28, 0.4]
+velocity_jitter = [0.9, 0.9]
+area = [0.15, 0.15]
+scale = 0.5
+fade_out = 0.6
+glow = 0.5

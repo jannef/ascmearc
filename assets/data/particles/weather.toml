@@ -1,0 +1,89 @@
+# Rain's particles, placed by the weathers of data/weather.toml as fields: drops on every cell
+# under the open sky, splashes on open ground, rings on still water. README.toml has the fields.
+# Light and heavy rain differ in more than number (heavy rain's drops are faster, larger, and
+# more opaque), so each has kinds of its own. A field kind must stay within the limits file's
+# `margin` of its cell: a drop is born up to 2.74 cells above its cell (heavy rain: 3.02).
+
+[[particle]]
+id = "rain_drop"
+glyphs = "│"
+colors = ["#a4b6c8"]
+rate = 0.3
+life = [0.098, 0.14]
+velocity = [-4.0, 16.0]
+velocity_jitter = [0.3, 1.5]
+offset = [0.56, -2.24]
+area = [0.5, 0.5]
+scale = 0.6
+fade_out = 0.4
+opacity = 0.35
+lean = "shear"
+over = ["sky"]
+clip = true
+
+[[particle]]
+id = "rain_splash"
+glyphs = "·"
+colors = ["#9aacbe"]
+rate = 0.1
+life = [0.175, 0.25]
+velocity = [0.0, -1.5]
+gravity = 10.0
+offset = [0.0, 0.2]
+area = [0.4, 0.2]
+scale = 0.6
+fade_out = 0.6
+opacity = 0.45
+
+[[particle]]
+id = "rain_ripple"
+glyphs = "◦"
+colors = ["#9cb2c6"]
+rate = 0.12
+life = [0.56, 0.8]
+area = [0.3, 0.2]
+scale = 0.6
+fade_out = 0.8
+opacity = 0.4
+
+[[particle]]
+id = "heavy_rain_drop"
+glyphs = "│"
+colors = ["#a4b6c8"]
+rate = 0.9
+life = [0.098, 0.14]
+velocity = [-4.5, 18.0]
+velocity_jitter = [0.4, 1.5]
+offset = [0.63, -2.52]
+area = [0.5, 0.5]
+scale = 0.7
+fade_out = 0.4
+opacity = 0.4
+lean = "shear"
+over = ["sky"]
+clip = true
+
+[[particle]]
+id = "heavy_rain_splash"
+glyphs = "·"
+colors = ["#9aacbe"]
+rate = 0.3
+life = [0.175, 0.25]
+velocity = [0.0, -1.8]
+gravity = 10.0
+offset = [0.0, 0.2]
+area = [0.4, 0.2]
+scale = 0.6
+fade_out = 0.6
+opacity = 0.5
+
+[[particle]]
+id = "heavy_rain_ripple"
+glyphs = "◦"
+colors = ["#9cb2c6"]
+rate = 0.35
+life = [0.56, 0.8]
+area = [0.3, 0.2]
+scale = 0.6
+fade_out = 0.8
+opacity = 0.45

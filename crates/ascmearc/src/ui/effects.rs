@@ -28,7 +28,7 @@ use crate::render::{Effects, VisualTime};
 use crate::settings::{Role, Settings};
 use ascmearc_core::color::Rgb;
 use ascmearc_core::content::{
-    Content, CreatureId, ObjectId, ParticleEmitter, ParticleTrigger, TerrainId,
+    Content, CreatureId, ObjectId, ParticleTrigger, Placement, TerrainId,
 };
 use ascmearc_core::perception::{CellView, PerceptionView};
 use ascmearc_core::{Event, Pos};
@@ -66,7 +66,7 @@ enum Emitters {
 }
 
 impl Emitters {
-    fn list(self, content: &Content) -> &[ParticleEmitter] {
+    fn list(self, content: &Content) -> &[Placement] {
         match self {
             Emitters::Terrain(t) => &content.terrain(t).particles,
             Emitters::Creature(c) => &content.creature(c).particles,
@@ -169,7 +169,7 @@ pub(super) fn track(
         b.source
             .list(content)
             .get(b.emitter)
-            .map_or(0.0, |e| e.life)
+            .map_or(0.0, |e| content.particles().kind(e.kind).life[1])
     };
     if bursts.list.iter().any(|b| now - b.start >= life(b)) {
         bursts.list.retain(|b| now - b.start < life(b));
@@ -296,11 +296,15 @@ pub(super) fn emit(
         origin,
         down: Source::UPRIGHT,
         paint,
+        tint: None,
     };
-    let ambient = |e: &&ParticleEmitter| e.on == ParticleTrigger::Ambient;
+    let kinds = content.particles();
+    let ambient = |e: &&Placement| e.on == ParticleTrigger::Ambient;
     for &(p, terrain) in &sources.cells {
         for e in content.terrain(terrain).particles.iter().filter(ambient) {
-            particles::ambient(e, particles::cell_key(p.x, p.y), from(cell(p)), time, out);
+            let source = from(cell(p)).tinted(e.tint);
+            let key = particles::cell_key(p.x, p.y);
+            particles::ambient(kinds.kind(e.kind), key, source, time, out);
         }
     }
     // What lies in sight and gives off particles, once it has landed.
@@ -311,18 +315,20 @@ pub(super) fn emit(
         }
         for e in content.object(object).particles.iter().filter(ambient) {
             let key = OBJECT_KEY | particles::cell_key(p.x, p.y);
-            particles::ambient(e, key, from(cell(p)), time, out);
+            let source = from(cell(p)).tinted(e.tint);
+            particles::ambient(kinds.kind(e.kind), key, source, time, out);
         }
     }
     // Foam where running water runs into something: emitters turned downstream.
-    let obstacle = |e: &&ParticleEmitter| e.on == ParticleTrigger::Obstacle;
+    let obstacle = |e: &&Placement| e.on == ParticleTrigger::Obstacle;
     for &(p, terrain, down) in &sources.blocked {
         let source = Source {
             down,
             ..from(cell(p))
         };
         for e in content.terrain(terrain).particles.iter().filter(obstacle) {
-            particles::ambient(e, particles::cell_key(p.x, p.y), source, time, out);
+            let key = particles::cell_key(p.x, p.y);
+            particles::ambient(kinds.kind(e.kind), key, source.tinted(e.tint), time, out);
         }
     }
     for actor in view.actors() {
@@ -333,12 +339,14 @@ pub(super) fn emit(
         // Creature particles move with it (including while it slides).
         let at = motion.actor_pos(actor.id, actor.pos, time);
         for e in def.particles.iter().filter(ambient) {
-            particles::ambient(e, CREATURE_KEY | u64::from(actor.id.0), from(at), time, out);
+            let key = CREATURE_KEY | u64::from(actor.id.0);
+            particles::ambient(kinds.kind(e.kind), key, from(at).tinted(e.tint), time, out);
         }
     }
     for b in &bursts.list {
         if let Some(e) = b.source.list(content).get(b.emitter) {
-            particles::burst(e, b.seed, from(cell(b.pos)), time - b.start, out);
+            let source = from(cell(b.pos)).tinted(e.tint);
+            particles::burst(kinds.kind(e.kind), b.seed, source, time - b.start, out);
         }
     }
 

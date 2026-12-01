@@ -1,0 +1,35 @@
+# The particle limits (docs/design/particles.md §4.4). Every number is required: the kinds are
+# checked against this file, never against numbers in the code. A mod may replace it. The loader
+# refuses a number past its ceiling (in parentheses), so a typing mistake cannot ask the GPU for
+# gigabytes.
+#
+# These numbers are provisional: the measurement of the engine's particle pipeline sets the ones
+# that ship (#2268).
+
+[limits]
+# What the content may ask for. Checked at load; the same on every machine and setting.
+kinds = 1024            # kinds in the content (4096)
+emitter = 1024          # live particles of one emitter: `rate × life` + 1, or `count`; with its whole `then` chain (65536)
+field_slots = 4         # time slots of one cell of a field: `rate × life` + 1 (64)
+margin = 4              # cells of mask round the map, and the farthest a field kind's particle may be from its cell (16)
+chain_depth = 3         # `then` steps below the emitted kind: the deepest chain the content may write (6)
+
+# What one frame may hold. Scaled by the player's particle amount.
+emitters = 16384        # emitter rows (65536)
+instances = 2000000     # instances, live or not (16777216 after an amount's `scale`)
+fill = 4.0              # particle area, in areas of the view (64 after an amount's `scale`)
+custom = 256            # particles of the CPU path (4096)
+
+# The player's particle amount: each choice scales the frame's four (`scale`, 0.01 to 16) and
+# cuts `then` chains at its depth (`chain_depth`, 0 to 6; left out, or more than the content's
+# above: the content's).
+[limits.amount.low]
+scale = 0.25
+chain_depth = 1         # the first follow-up only
+
+[limits.amount.medium]
+scale = 1.0
+chain_depth = 2
+
+[limits.amount.max]
+scale = 4.0

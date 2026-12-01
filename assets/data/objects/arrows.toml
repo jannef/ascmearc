@@ -52,30 +52,9 @@ glow = 0.35
 
 # A few sparks off the flame where it lies...
 [[object.particles]]
-glyphs = "'`.·"
-colors = ["#ffe0a0", "#ff9040", "#a03010"]
-rate = 1.2
-life = 0.7
-velocity = [0.0, -1.0]
-spread = [0.3, 0.3]
-gravity = -0.3
-offset = [0.0, -0.2]
-area = [0.12, 0.05]
-sway = 0.08
-scale = 0.6
-glow = 0.5
+kind = "burning_arrow_embers"
 
 # ...and a thin trail of embers as it flies.
 [[object.particles]]
+kind = "burning_arrow_trail"
 on = "flight"
-glyphs = "·.'"
-colors = ["#ffe0a0", "#ff8838", "#802008"]
-rate = 22
-life = 0.32
-velocity = [0.0, -0.4]
-spread = [0.35, 0.35]
-gravity = -0.6
-area = [0.06, 0.06]
-scale = 0.55
-glow = 0.45
-opacity = 0.8

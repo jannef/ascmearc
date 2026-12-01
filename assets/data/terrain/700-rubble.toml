@@ -12,14 +12,5 @@ step_noise = 150
 
 # Dust and grit thrown up where a wall gives way.
 [[terrain.particles]]
+kind = "rubble_dust"
 on = "toggle"
-glyphs = "·.,'"
-colors = ["#b4aa96", "#5a5244"]
-count = 6
-life = 0.8
-velocity = [0.0, -0.5]
-spread = [1.1, 0.6]
-gravity = 0.9
-area = [0.45, 0.45]
-scale = 0.7
-fade = 0.6

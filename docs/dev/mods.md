@@ -10,8 +10,9 @@ replaces the game's file whole; a new path adds one. There is no per-field merge
 delete a game file. A dungeon file is replaced whole too: a mod that changes one branch field
 ships the whole file in the `[[dungeon]]` / `[dungeon.level]` shape of `data/dungeons.toml`, and
 one that tunes a generator ships `data/generators.toml` whole (every kind, every parameter) or
-overrides the parameters it wants in the branch's `generator` table instead. Mods are data, never
-code. Every other `.toml` file under the folder is content; other files (a README, a picture) are
+overrides the parameters it wants in the branch's `generator` table instead. Particles are files like any other (`data/particles/`, docs/dev/rendering.md "Particles"): a
+mod replaces one family's file, adds a file of its own kinds, or replaces `limits.toml`. Mods are
+data, never code. Every other `.toml` file under the folder is content; other files (a README, a picture) are
 left alone. **A language file merges by id** instead (#1892): a mod's file under `lang/` at a
 path the game has (`lang/en/messages/doors.toml`) holds only the entries it changes or adds, and
 the rest stay; a language's `lang.toml` is one table and is replaced whole.
