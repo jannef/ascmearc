@@ -23,6 +23,9 @@ are rendered, kept, and freed by a **set-up thread** of the engine's audio side 
 on the web the mixer runs in an `AudioWorklet` and a worker renders (§6.6). The same day's
 "just make it work with any rate OS requests, and make it work if somebody changes it
 mid-flight" is §6.5. `docs/design/music.md` shares the thread, the rings, and the worklet.
+A second review of the amendment (on #2305) then settled the range of rates (8 000 to
+768 000 Hz, §6.5), the garbage ring's size and rules (§2.6), how a changed device is noticed
+(§6.5), and cut PR 6 in two (§10).
 
 **The house precedent** is `docs/design/particles.md`: a fixed vocabulary of numbers in toml,
 no scripting, interpreted by code that knows nothing of the game, checked at load with
@@ -102,11 +105,16 @@ crates/ascmearc         audio/: the director (perception → plays), the schedul
                         that give the host its makers. The only code that knows both sides.
                         It renders nothing and holds no buffer.
 crates/ascmearc-engine  frontend/audio.rs: the seam's audio types (std only, as all the seam).
-                        audio/: the mixer (plain Rust, no platform, no feature), the set-up
-                        thread and the cache (`setup.rs`), the desktop output (cpal), the web
-                        output (a worker and a worklet). Behind a new `audio` feature.
-crates/ascmearc-worklet the web's audio side as one wasm module: the engine's mixer and the
-                        synth, with plain exports (§6.6). Music adds its cursor to it.
+                        audio/, behind two new features. `audio`: the mixer and its parts
+                        (`mix.rs`, the pool, ducking, the limiter, the ramp): plain Rust, no
+                        platform, `libm` for the pan and nothing else. `audio-device` (which
+                        turns `audio` on): the set-up thread and the cache (`setup.rs`), the
+                        rings (`rtrb`), the desktop output (`cpal`), the web output's side
+                        of the page (`web.rs`).
+crates/ascmearc-worklet the web's audio side as one wasm module: the engine's mixer (the
+                        `audio` feature alone: cpal's wasm backend would bring imports the
+                        module may not have) and the synth, with plain exports (§6.6). Music
+                        adds its cursor to it.
 xtask                   sfx: renders the sounds to WAV, sheets, and a sound board for review.
 ```
 
@@ -160,23 +168,33 @@ and says so; every sample is made, kept, mixed, and freed elsewhere.
 | **The game's thread** | the director and the schedule: what plays, and when. It sends plays and gains, and once the sound set as bytes. It renders nothing, measures nothing, holds no buffer, and frees none | the same, on the page's thread |
 | **The set-up thread** | `audio-setup`, the engine's. Opens and closes the device; renders every buffer with the game's maker; owns the cache; hands buffers to the audio thread and frees what comes back. Music's pieces are built here too (`music.md` §11.2) | a dedicated worker: renders the buffers and posts them to the worklet |
 | **The audio thread** | cpal's callback: the mixer over buffers it was handed. It allocates nothing, locks nothing, logs nothing, and frees nothing | an `AudioWorklet`: the same mixer, compiled to wasm (§6.6) |
-| **Between them** | three lock-free single-producer rings (`rtrb`): **plays and gains** from the host's thread; **buffers** (and music's streams) from the set-up thread; **garbage** back to the set-up thread | messages on ports: plays and gains from the page to the worklet, buffers from the worker to the worklet |
+| **Between them** | four lock-free single-producer rings (`rtrb`): **plays and gains** from the host's thread; **buffers** (and music's streams) from the set-up thread; **garbage** back to the set-up thread; and **misses**, the numbers of buffers asked for and not held, back to it too (§2.6) | messages on ports: plays and gains from the page to the worklet; buffers, and music's streams with their commands, from the worker to the worklet (`music.md` §11.4) |
 
 ```
 game's thread ── Frame::audio ──▶ host ──── plays, gains: a ring ──────────────▶ audio thread
                                     │                                              ▲    │
                                     └─ the sound set, once: a channel ─▶ set-up thread  │
                                                                           │  buffers: a ring
-                                                                          └◀── garbage: a ring
+                                                                          └◀── garbage, misses: rings
 ```
 
 - **A play goes straight to the audio thread.** The host pushes the frame's plays and gains
   into their ring: a few small values, no samples. A play is a trigger; sending one is all the
   game's thread ever does for a sound.
 - **The set-up thread sleeps on its channel** and wakes for a message, and at least every
-  250 ms to empty the garbage ring. It works in units of one buffer (or, for music, one
-  piece), and takes its waiting messages between units, so nothing sent to it waits longer
-  than one rendering: tens of milliseconds at the worst.
+  `[setup].wake` (0.25 s, §3.5) to empty the garbage ring and to look at the system's
+  default device (§6.5). It works **in steps**: one block of a buffer's rendering (4096
+  frames at the most, §2.4), or one step of a piece's build (`music.md` §11.1). It takes
+  its waiting messages between two steps, so nothing sent to it waits longer than a step:
+  under a millisecond. (Taking them only between whole buffers would not do: a buffer may be
+  ten seconds of sound, which at 768 kHz is seconds of work, and a fade of the music would
+  wait for it.)
+- **Neither side can make the other wait.** The host's channel to the set-up thread has no
+  bound, so a send never blocks. The host reads what comes back (`AudioOpened`,
+  `AudioClosed`, a line for the log) with `try_recv`, once a frame. At exit the host asks
+  the set-up thread to stop and waits for it for one wake at the most; a set-up thread that
+  has not answered by then (a call into the system's audio that hangs) is left behind, and
+  the process ends without it.
 - **A stalled game thread** (a long frame, a save) cannot glitch a sound that is playing, and
   cannot delay a buffer being made: neither needs it. A stalled set-up thread delays only
   buffers not yet made. Nothing can make the audio thread wait.
@@ -192,11 +210,13 @@ game's thread ── Frame::audio ──▶ host ──── plays, gains: a ri
 // client → host, a field of Frame. Plain data: Frame keeps Clone, Debug, Default, PartialEq
 pub struct Audio {
     pub params: AudioParams,       // every frame
-    pub mix: Option<MixParams>,    // when it changed: the mixer's numbers (§6), from the mix file
+    pub mix: Option<MixParams>,    // when it changed: the mixer's numbers (§6), from the mix file,
+                                   // and what the host needs of the limits (the cap, the counts)
     pub sounds: Option<SoundSet>,  // once, when the content is loaded (and again if it changes)
     pub plays: Vec<Play>,          // sounds that start within this frame
     pub streams: Vec<StreamCommand>, // music: `music.md` §11.1
-    pub stop: bool,                // fade every voice out now (the run was left)
+    pub stop: bool,                // fade every buffer voice out now (the run was left);
+                                   // a stream is stopped by its own command
 }
 pub struct AudioParams { pub master: f32, pub buses: [f32; BUSES], pub mute_unfocused: bool }
 /// Every sound, as bytes the host does not read. Immutable; handed over once.
@@ -218,9 +238,14 @@ pub struct Play {
 pub trait BufferMaker: Send {
     /// Takes a sound set; says how many buffers it has.
     fn load(&mut self, bytes: &[u8]) -> Result<u32, String>;
-    /// Buffer `n` of the set, mono, at this rate.
-    fn render(&mut self, buffer: u32, rate: u32) -> Option<Vec<f32>>;
+    /// Begins buffer `n` of the set, mono, at this rate. `false`: the set has no such buffer.
+    fn begin(&mut self, buffer: u32, rate: u32) -> bool;
+    /// The next step of the buffer begun: at most 4096 frames of rendering, or of the
+    /// measuring and scaling that follow it (§4.6). `Done` is the whole buffer.
+    fn step(&mut self) -> Step<Vec<f32>>;
 }
+/// What one step of a maker's work says (music's `StreamMaker` steps too).
+pub enum Step<T> { More, Done(T), Failed(String) }
 
 // host → client, two new InputEvents
 AudioOpened { rate: u32 }    // a device is open, at this rate
@@ -240,6 +265,8 @@ AudioClosed                  // there is none (now)
   `audio/makers.rs` wraps `ascmearc_synth::set` in the trait: a dozen lines. On the web the
   host is given the audio module's address instead (§6.6), and the same `set` code is inside
   it.
+- **A maker works in steps**, so that the set-up thread can take a message between two
+  (§2.3). A step is bounded by a number of frames, not by a sound: under a millisecond.
 - **`AudioOpened` and `AudioClosed` are news, not requests.** The client learns whether
   there is sound (it sends the set after the first `AudioOpened`, and nothing before). It
   does not render for a rate, re-send anything when a device changes, or keep anything per
@@ -281,25 +308,46 @@ nothing, and a buffer's rendering is a loop over it.
 | | |
 |---|---|
 | **Made** | by the set-up thread, with the maker, as `Arc<[f32]>` |
-| **Kept** | twice by reference: the set-up thread's table (`buffer number → Arc`), and the mixer's table on the audio thread, of a fixed size (the set's count, made when the set is loaded). A voice plays by the mixer's table |
-| **Handed over** | on the buffer ring, a pointer. The audio thread puts it in its table: no allocation |
-| **Bounded** | by `cache_mb` (`limits.toml`). Rendering in the set's order stops at the cap. A play of a buffer not held is dropped, and the mixer reports its number on the garbage ring (a number, not memory); the set-up thread then renders it, forgetting from the **end** of the order to make room. The first set is a tenth of the cap, so this is a rule for mods |
+| **Kept** | twice by reference: the set-up thread's table (`buffer number → Arc`), and the mixer's table on the audio thread. The mixer's table has a fixed size, made with the mixer: the ceiling of the limits' `buffers` (§3.5), so any set the loader accepts fits. A voice plays by the mixer's table. **The set-up thread's reference is always the last to go**: it keeps its own until the mixer's has come back |
+| **Handed over** | on the buffer ring, a pointer. The audio thread puts it in its table: no allocation. The set-up thread hands over a buffer under a number only when the one it handed over before under that number has come back |
+| **Bounded** | by `cache_mb` (`limits.toml`): megabytes at 48 000 Hz, scaled with the device's rate, so it is a cap on seconds of sound and the same sounds are held at every rate. Rendering in the set's order stops at the cap. A play of a buffer not held is dropped, and the mixer **reports the miss** (below); the set-up thread then renders it, forgetting from the **end** of the order to make room. The first set is a tenth of the cap, so this is a rule for mods |
 | **Forgotten** | the set-up thread sends `Forget(n)` on the buffer ring. The audio thread takes the reference out of its table once no voice is reading it, and puts it on the garbage ring |
 | **Freed** | by the set-up thread, when it empties the garbage ring and drops its own reference with it. **Never on the audio thread, and never on the game's** |
 
+**The garbage ring** is the only door memory leaves the audio thread by, for the effects'
+buffers and for music's streams alike. So it has rules:
+
+| Question | Answer |
+|---|---|
+| What is on it | owned things only, each with its name: a buffer with its number; a stream with its slot, its serial, and how it left (`music.md` §11.2). Never a bare number |
+| Its size | fixed when the mixer is made: the buffer table's size, two for each stream slot at the slots' ceiling, and sixteen more. That is everything the audio side can hold at once: the set-up thread hands over one buffer a number, and the mixer keeps two streams a slot (`music.md` §11.3) |
+| Can it be full | not by that count, even if the set-up thread never woke: what the audio side holds, and what it has put on the ring, are together never more than the ring's size. The next row is there so that a mistake in the count cannot become a free on the audio thread |
+| If an item cannot be put on it | **it stays where it is**, marked as leaving: it does not sound, it cannot be played, and nothing is taken into its place. It is offered again at the next block. Nothing is ever dropped in place |
+| When the device closes | the callback's state (the mixer, and its ends of the rings) has a `Drop`. It calls `Mixer::let_go()` until the mixer holds nothing, moves each thing onto the ring, and lets its ends of the rings go. By the size above everything fits, on whatever thread cpal runs the `Drop`. If something still could not be pushed (the count was wrong): a buffer's reference is simply dropped, which frees nothing, because the set-up thread's is the last; and a stream is **leaked and counted**, never freed on a thread we do not know. A test holds that count at zero |
+| How the set-up thread knows it has everything | its end of the ring says when the audio side's end is gone. Until then it keeps every reference of its own. Then it empties the ring, drops its own ends (what the audio thread had not taken from the buffer ring is freed there, on the set-up thread), and only then its table |
+| Commands the audio thread never took | they were in the set-up thread's own ring, and are dropped with it as the row above says. For music the set-up thread's shadow of each slot is the truth (`music.md` §11.2) |
+
+**A miss is not garbage.** Plays come from the game's thread at any rate, and a miss is a
+number, not memory. So misses have a small ring of their own (64 numbers), and each entry of
+the mixer's table has a "reported" bit: a missing buffer is reported once, not once a play.
+If that ring is full the report is dropped and the bit left clear, so the next play of that
+buffer reports it again. Nothing that must be freed ever waits behind a report.
+
 - **A device or a rate that changes** (§6.5). Buffers are for one rate. When the device
-  closes, the mixer is dropped by the set-up thread, and its `Drop` puts every buffer (and
-  every stream) it holds on the garbage ring: the same door as a forget. The cache is
-  emptied. When a device opens, at whatever rate, the whole set is rendered again in order,
-  from the bytes the set-up thread kept. **The client does nothing.** A one-shot that was
-  sounding at that moment is lost (it is a fraction of a second), and a play that arrives
-  before its buffer is ready again is dropped, as at start. Music, which is long, is resumed
-  at the same beat (`music.md` §11.6).
+  closes, everything the mixer holds goes out by the garbage ring, as the table says, and
+  the cache is emptied. When a device opens, at whatever rate, music is resumed first
+  (`music.md` §11.6) and then the whole set is rendered again in order, from the bytes the
+  set-up thread kept. **The client does nothing.** A one-shot that was sounding at that
+  moment is lost (it is a fraction of a second), and a play that arrives before its buffer
+  is ready again is dropped, as at start.
 - **A new sound set** (the content changed) replaces the old: every buffer is forgotten by
   the path above, and the new set is rendered.
 - **On the web** the worker renders and *transfers* each buffer to the worklet, keeping
-  nothing; the worklet holds them in a fixed region of its memory, sized by `cache_mb`, where
-  forgetting frees a place and nothing is ever returned to a system (§6.6).
+  nothing; the worklet holds them in a fixed region of its memory, sized by the cap at the
+  context's rate, where forgetting frees a place and nothing is ever returned to a system
+  (§6.6). There is no ring there: the mixer's handles are places of
+  that region (it is generic over them, `music.md` §11.3), and what it lets go is taken by
+  the worklet's own code between two blocks.
 
 ## 3. The vocabulary
 
@@ -474,7 +522,9 @@ sounds = 256        # sounds in the content (1024)
 layers = 4          # layers of one sound (8)
 length = 4.0        # seconds of one sound (10)
 variations = 8      # slots of one sound (16)
-cache_mb = 32       # rendered buffers kept, in the set's order (256). §2.6
+buffers = 2048      # buffers of one set: sounds × their slots × their muffle classes (4096)
+cache_mb = 32       # rendered buffers kept, in the set's order, counted at 48 000 Hz and
+                    # scaled with the device's rate (256). §2.6
 ```
 
 ```toml
@@ -507,9 +557,13 @@ lowpass = 3000
 gain = -14.0
 lowpass = 1200
 
+[levels]
+smooth = 0.02       # seconds a bus's or the master's gain takes to arrive (§6.2)
+
 [duck]
 attack = 0.01
 release = 0.4
+spares = ["alerts"] # the buses a duck never holds down (§6.2, §6.3)
 
 [limiter]
 ceiling = -1.0      # dBFS
@@ -519,6 +573,10 @@ release = 0.08
 [reduced]           # §7: the reduced audio setting
 priority = 7        # only sounds of at least this priority
 plays = 2           # a turn's cap
+
+[setup]
+wake = 0.25         # seconds between the set-up thread's wakes, and the longest the host
+                    # waits for it at exit (§2.3)
 ```
 
 ## 4. How a sound is rendered, and what "correct" means
@@ -611,8 +669,10 @@ rate can carry. `Q` is at least 0.5 by the vocabulary. `g` is computed with `lib
   first and the last sample of every buffer are exactly zero**. A voice that starts or runs
   out therefore never clicks, and the mixer needs no fade-in.
 - No subnormal numbers are left to slow the processor: a filter's state under 10⁻²⁰ is set
-  to zero, and a voice ends with its buffer. The processor's flush-to-zero flag is not
-  touched (in Rust that is undefined behaviour).
+  to zero, a voice writes a sample smaller than 10⁻²⁰ as zero, and a voice ends with its
+  buffer. The processor's flush-to-zero flag is not touched (in Rust that is undefined
+  behaviour, and wasm has no such flag, so the bits would part). `music.md` §9.3 has the
+  whole argument, for voices that sound for minutes; PR 2 tests a filter's ring-down (§8.2).
 
 ### 4.5 Rough on purpose, after the clean signal
 
@@ -659,14 +719,18 @@ browser. What that takes:
   not on every target);
 - plain IEEE arithmetic in a fixed order: no parallel sums, no "fast math";
 - the phase is an integer; the seeds are hashes of ids, not of memory addresses or orders
-  of a map.
+  of a map;
+- the same holds outside the synthesiser wherever a sample is made: the mixer's one pair of
+  transcendental calls (the pan's `cos` and `sin`, §6.2) is `libm`'s, and the guard that
+  reads the sources for anything else covers the engine's `audio/` and the worklet crate as
+  it covers the synth (`music.md` §14).
 
 So a rendering has one right answer, and a test can hold a hash of it (§8.1).
 
 ### 4.8 No path to a NaN
 
 The properties the synthesiser guarantees for **every** sound the loader accepts, at every
-rate from 8 kHz to 192 kHz and every seed, and which §8.2 tests with generated sounds:
+rate from 8 kHz to 768 kHz (§6.5) and every seed, and which §8.2 tests with generated sounds:
 every sample is finite; the first and the last are zero; the buffer's length is the sound's
 length and 5 ms, to the sample; the peak is at most the ceiling times the `gain`; the mean
 is zero; the same inputs give the same bits. The places a NaN could come from are closed by
@@ -833,7 +897,8 @@ voice that gives way fades over `steal_fade` (8 ms), never cut. `stop` fades the
 `voice × its gain × its pan → its category's bus × the bus's gain → the sum × master →
 limiter → the device`.
 
-- **Pan** is constant-power: with `θ = (pan + 1) π / 4`, left is `cos θ` and right `sin θ`.
+- **Pan** is constant-power: with `θ = (pan + 1) π / 4`, left is `cos θ` and right `sin θ`,
+  by `libm` (§4.7).
 - **Five buses, three rows.** The five categories stay five buses inside the mixer, but the
   player sets three volume rows (§7, question 8):
 
@@ -845,11 +910,12 @@ limiter → the device`.
 
   The client turns the rows into the five bus gains; the seam and the mixer know only
   buses. Five are kept because ducking (§6.3) holds *the other* buses down, so a thunderclap
-  (magic) quietens the world and the fighting without touching an alert, and because a row
+  (magic) quietens the world and the fighting without touching an alert (which buses a duck
+  spares is the mix file's `[duck].spares`), and because a row
   can be split later without touching a sound file. Ambience and music (§15) would add a
   bus each; music would bring its own row.
 - The five bus gains and the master come from the settings each frame and are smoothed over
-  20 ms, so a slider never zips or clicks.
+  `[levels].smooth` (20 ms), so a slider never zips or clicks.
 - **Headroom.** Every rendering sits at the same loudness with its peak under −6 dBFS, and
   the master's default is well under full (§7), so several sounds add up without reaching
   the limiter. It is a guard, not a part of the sound.
@@ -872,21 +938,45 @@ that never acts, and a test holds that it does not.
 ### 6.5 The desktop output
 
 `cpal` (CoreAudio, WASAPI, ALSA and through it PipeWire and PulseAudio), behind the engine's
-`audio` feature. **The device is opened, closed, and reopened by the set-up thread** (§2.3).
+`audio-device` feature. **The device is opened, closed, and reopened by the set-up thread**
+(§2.3).
 
 - **The rate is whatever the system gives** (the owner: "just make it work with any rate OS
   requests"). The stream is opened at the system's **default output configuration** (cpal's
   default output config): its rate, its channel count (mono and more than two are mixed to
   and from our stereo in the callback), its sample format (16-bit integer converted in the
-  callback), and a buffer of 256 frames where the backend allows a choice (ALSA's default can
-  be very large). No rate is asked for, and **there is no resampler**, ours or the system's:
-  every buffer is rendered for the rate the device has (§2.5), and a sound is a formula of
-  time that takes the rate as a number (§4.1). Any rate from 8 000 Hz to 1 048 576 Hz plays.
+  callback), and a buffer of about 5 ms where the backend allows a choice: 256 frames at
+  48 000 Hz, and the power of two nearest the same time at another rate (4096 at 768 000).
+  ALSA's default can be very large. No rate is asked for, and **there is no resampler**,
+  ours or the system's: every buffer is rendered for the rate the device has (§2.5), and a
+  sound is a formula of time that takes the rate as a number (§4.1). (One thing is ever made
+  at another rate than the device's: a piece of music whose voices would cost too much above
+  192 kHz is made at a whole fraction of the rate and each frame repeated, with no filter
+  and no interpolation: `music.md` §11.5.)
+- **Every rate that hardware offers plays: 8 000 Hz to 768 000 Hz.** That is the telephone
+  rates of a headset in its call profile, 44 100 and 48 000, the 88 200 to 192 000 of audio
+  interfaces, and the 352 800, 384 000, 705 600, and 768 000 of external converters, which
+  macOS lists where the hardware has them (`music.md` §11.5 has the table). It is one range
+  for the synthesiser (`range::RATE`, which PR 2 lifts from 192 000), the mixer (PR 4), and
+  music. Outside it no hardware is known: if the system's default configuration is outside
+  it, the set-up thread opens the configuration the device lists that is nearest inside it,
+  the one case in which a rate is asked for, and a device that lists none is silence and a
+  line in the log.
 - **What the rate changes** is the bits and the cost, not the sound: a sound has the same
-  length and pitch at every rate (§4.1). Rendering costs by the sample, so a 96 kHz device
-  doubles the set's rendering time and memory, and a 192 kHz device quadruples them (the
-  first set: 0.6 s of work and 12 MB). The golden hashes are held at fixed rates (§8.1) and
-  the properties across rates (§8.2).
+  length and pitch at every rate (§4.1). Rendering costs by the sample:
+
+  | Device | The first set's rendering | Its memory (the cap) |
+  |---|---|---|
+  | 48 000 Hz | 0.15 s | 3 MB (32) |
+  | 192 000 Hz | 0.6 s | 12 MB (128) |
+  | 768 000 Hz | 2.4 s | 48 MB (512) |
+
+  It is the set-up thread's time, and the interface's sounds are first in it. The cap scales
+  with the rate (§2.6), so a set that is held whole at 48 000 Hz is held whole at 768 000.
+  Mixing a buffer costs additions at any rate. The golden hashes are held at fixed rates
+  (§8.1) and the properties across the whole range, 384 000 and 768 000 Hz always among the
+  rates tested (§8.2). What a high rate costs **music**, whose voices are made as they
+  sound, is `music.md` §9.4's budget.
 - **The callback** takes what the rings hold, mixes its block, and returns. It holds every
   rule of real-time audio: no allocation and no free (a buffer handed over is a pointer it
   puts into a table of fixed size; a forgotten one goes out through the garbage ring for the
@@ -896,14 +986,27 @@ that never acts, and a test holds that it does not.
   client never gets `AudioOpened`, and the game is silent.
 - **A device or a rate that changes mid-flight** (the owner: "make it work if somebody
   changes it mid-flight"): headphones go in, the default output changes, the rate is changed
-  in the system's settings, a Bluetooth headset switches profile. The set-up thread:
-  1. stops the old callback and drops the mixer, whose buffers and streams go out by the
-     garbage ring (§2.6); the client is sent `AudioClosed`;
+  in the system's settings, a Bluetooth headset switches profile. **It is noticed in two
+  ways**, because the system reports only one of the two kinds:
+
+  | What happens | How it is seen |
+  |---|---|
+  | the open device is lost, or its configuration changes under the stream | cpal's error callback. It does one thing: posts a message on the set-up thread's channel |
+  | the system's *default* output changes while the old device still works | nothing is reported, and the old stream would play on to the old device. On each wake (`[setup].wake`) the set-up thread asks the system for its default output device and that device's default configuration, and compares them with what is open |
+
+  PR 5 verifies both on each backend and writes what it found: CoreAudio, WASAPI, and ALSA
+  under PipeWire and PulseAudio. On ALSA only the default device's name is compared: asking
+  ALSA for a configuration opens the device, and there the sound server follows a changed
+  default by itself, under the stream, as a browser does.
+  Then the set-up thread:
+  1. stops the old callback and drops it; everything the mixer held goes out by the garbage
+     ring (§2.6); the client is sent `AudioClosed`;
   2. opens the default device at the configuration the system now gives;
   3. sends the client `AudioOpened` with the new rate;
-  4. renders the sound set again for that rate, and has music's pieces timed again;
-  5. resumes each stream that was playing at the same beat, with a short fade in
-     (`music.md` §11.6).
+  4. **resumes the music first**: has the pieces that were playing timed again and starts
+     each stream at the same beat, with a short fade in (`music.md` §11.6);
+  5. then renders the sound set again for that rate, the interface's sounds first, and has
+     the other pieces timed.
 
   The game's thread takes no part: it may be in the middle of a long frame for all of it. If
   no device can be opened, the state is kept and the next device that appears resumes it.
@@ -926,28 +1029,39 @@ page's thread (the game)        a dedicated worker             the worklet (audi
   │ the sound set's bytes ──────▶ renders each buffer at the
   │                               context's rate
   │                               samples ── a port, transferred ──▶ into its fixed memory
+  │ music's stream commands ────▶ passed on in order ── that port ─▶ (`music.md` §11.4)
   │ plays, gains, stop ─────────── the node's port ───────────────▶ the mixer: pool, buses,
   │                                                                  ducking, limiter
   │                                                                  process(): 128 frames
-  └ makes the context, the node, the worker; resumes on the first key        │
+  └ makes the context, the node, the worker; resumes on the first gesture     │
                                                                              ▼ destination
 ```
 
 - **One module, loaded twice.** `crates/ascmearc-worklet` is the engine's mixer
-  (`audio/mix.rs`, plain Rust) and `ascmearc-synth` as a wasm `cdylib`, `audio.wasm`, built
-  by `cargo xtask web` beside the game's wasm, with two small hand-written scripts: the
-  worker's and the worklet processor's. Music adds its cursor and player to the same module
-  (`music.md` §11.4).
+  (`audio/mix.rs`, plain Rust: the engine's `audio` feature and no other) and
+  `ascmearc-synth` as a wasm `cdylib`, `audio.wasm`, built by `cargo xtask web` beside the
+  game's wasm, with two small hand-written scripts: the worker's and the worklet
+  processor's. Music adds its cursor and player to the same module (`music.md` §11.4).
 - **Plain exports, and one import.** The module is not run through wasm-bindgen. It exports
-  a few C functions (`render_buffer`, `adopt_buffer`, `play`, `params`, `stop`, `process`,
-  and music's) and **imports only its memory**, which a test of `xtask web` checks in the
-  built file. So it needs no `TextDecoder`, no `fetch`, and nothing else a worklet's scope
-  may lack.
-- **The worklet's memory is fixed.** The host makes each instance's `WebAssembly.Memory`
-  before instantiating it, with its maximum equal to its initial size: the mixer's tables and
-  pool, a region of `cache_mb` for buffers, and music's region. `memory.grow` cannot succeed,
-  so the audio thread can never be made to wait for one. The numbers come from the limits
-  files, which are loaded before any audio starts.
+  a few C functions (`layout`, `init`, `render_begin`, `render_step`, `adopt_buffer`,
+  `play`, `params`, `stop`, `process`, and music's) and **imports only its memory**, which a
+  test of `xtask web` checks in the built file. So it needs no `TextDecoder`, no `fetch`,
+  and nothing else a worklet's scope may lack.
+- **The same mixer, over other handles.** The mixer is generic over what it holds
+  (`Mixer<B, S>`, `music.md` §11.3). The desktop's holds `Arc<[f32]>` buffers and boxed
+  streams; the worklet's holds places of its fixed memory. It is one source compiled twice,
+  and the worklet needs no allocator behind it.
+- **The worklet's memory is fixed, and made in the worklet.** A `WebAssembly.Memory` that is
+  not shared cannot be posted from one thread to another, so each instance's is made by the
+  script that uses it. The worker's may grow (the worker allocates as it renders). The
+  worklet's is made in the processor's constructor with its maximum equal to its initial
+  size: the mixer's tables and pool, a region for buffers (the cap of §2.6 at the context's
+  rate), and music's regions. The page count is in the node's `processorOptions`, and comes
+  from the module's own `layout(…)`, called in the worker with the limits, which are loaded
+  before any audio starts and reach the host with the mixer's numbers. `memory.grow` cannot
+  succeed there, so the audio thread can never be made to wait for one, and after `init` the
+  module's allocator has no room to give: an allocation in the worklet is a trap, not a
+  pause.
 - **Nothing is fetched in the worklet.** The page fetches `audio.wasm` and compiles it
   (`WebAssembly.compileStreaming`, off the page's thread), and posts the compiled
   `WebAssembly.Module` to the worker and to the worklet. If a browser will not pass a
@@ -957,28 +1071,56 @@ page's thread (the game)        a dedicated worker             the worklet (audi
   gives each an end of, so samples never visit the page. Each buffer is transferred, not
   copied, in pieces of 64 KiB; the worklet copies each piece into its region in the message
   handler: a bounded few microseconds of the audio thread a piece.
+- **If a browser will not hand a port to a worklet's scope**, the page relays: the worker
+  posts to the page and the page posts on to the node's port, each buffer transferred both
+  times, in the worker's order. It is the part of this path least sure across browsers, so
+  the fallback is named now and PR 9 says which browsers take it. It costs the page's thread
+  a message a piece, and still no sample is made or read there.
 - **A play is a small message** on the node's port. The worklet starts it `delay` after the
   block in which the message arrives, counted in samples. The page's frames cannot make a
-  sound that has started stutter; a busy page can only send a trigger late.
+  sound that has started stutter; a busy page can only send a trigger late. (Music's stream
+  commands do not take this road: they go by the worker, behind the bytes they need, so
+  that they keep their order: `music.md` §11.4.)
+- **`sync`, for order across the roads.** A `sync(n)` message, sent down either road, is
+  answered by the worklet with `synced(n)` when it reaches it: everything sent before it on
+  that road has been done. The tests wait on it before they let an offline context render
+  (§10, PR 9; `music.md` §15.6), and the processor counts the frames it rendered before
+  what the test was waiting for, which must be none.
 - **The mix is the desktop's, sample for sample**: the same pool and giving way (§6.1), the
   same buses and smoothing (§6.2), the same ducking (§6.3), and **our limiter** (§6.4), not
   the browser's compressor. The first version built the mix out of the browser's nodes and
   accepted a different limiter; with the mixer in the worklet there is one mix to test.
+  #2307 already found the mixer's hashes equal natively and as wasm32 under Node.
 - **The rate** is the context's: a plain `new AudioContext()`, at the browser's rate
-  (§6.5's rule), told to the client in `AudioOpened`. A context keeps its rate for its whole
-  life and the browser follows a change of output device underneath it, so the web has no
-  reopening.
+  (§6.5's rule and range), told to the client in `AudioOpened`. A context keeps its rate for
+  its whole life and the browser follows a change of output device underneath it, so the web
+  has no reopening.
 - **Autoplay.** A browser starts an `AudioContext` suspended and lets it run only after the
   player has acted. At start, with the context suspended, the host adds the worklet's
   script, starts the worker, compiles the module, and makes the node: none of it needs a
-  gesture. It `resume()`s the context inside the page's first `keydown` or `pointerdown`: a
-  listener of the host's own on the canvas, for this alone (some browsers want the call made
-  inside the gesture's handler; winit delivers the key a moment later). `AudioOpened` is sent
-  when the context is running. The game's first key is in the main menu, so sound is there
-  before a run begins.
+  gesture. It `resume()`s the context inside a gesture's own handler (some browsers want the
+  call made there; winit delivers the key a moment later), from listeners of the host's own
+  on the canvas, for this alone:
+  - **which events.** `keydown`, `pointerdown`, `pointerup`, and `touchend`. Not every one
+    of them is an activation: by the HTML standard a `pointerdown` from a touch or a pen is
+    not (its `pointerup` and `touchend` are), and `Escape`'s `keydown` is not;
+  - **the listeners stay until the context runs.** A listener that removed itself after its
+    first event could spend itself on one that cannot resume. They are taken off when
+    `context.state` is `running`;
+  - **and they come back.** On `statechange` to `suspended` or to `interrupted` (Safari,
+    when another app takes the audio) while the page is shown, the host tries `resume()` and
+    puts the listeners back.
+
+  `AudioOpened` is sent when the context is running. The game's first key is in the main
+  menu, so sound is there before a run begins.
 - A hidden page suspends the context and a shown one resumes it; that is the web's "mute
   when unfocused" and is not a setting there. While it is suspended the worklet is not
   called and every position waits.
+- **`process()` makes no object.** Its views over the fixed memory are made once, in the
+  constructor; it has no closure and returns a constant. What the browser itself makes on
+  the audio thread for each message (the event, a transferred buffer's wrapper) cannot be
+  avoided without shared memory; it is kept to pieces of 64 KiB, and the set is posted once,
+  when the context starts.
 - **No worklet, no sound.** `AudioWorklet` needs a secure context (the site is https) and a
   browser of the last several years. Where it is missing the host logs one line and the game
   is silent, as with no device. There is no fallback that renders or mixes on the page's
@@ -1079,8 +1221,12 @@ golden every sound has one.
 - **Rate independence.** Every built-in sound at 44.1, 48, and 96 kHz: the same length to a
   sample-period, loudness within 0.2 dB, spectral centroid within 2 %.
 - **Properties** (`proptest`, sounds generated over the whole vocabulary, rates from 8 to
-  192 kHz): §4.8's list. And for the loader: every sound it accepts renders; one number
-  outside its range is refused with the field named.
+  768 kHz with 384 000 and 768 000 Hz always among them): §4.8's list. And for the loader:
+  every sound it accepts renders; one number outside its range is refused with the field
+  named; a rate outside 8 000 to 768 000 Hz is refused.
+- **Ring-down.** A low-pass at `resonance` 8 is struck and then fed silence for a minute, at
+  48 000 and at 768 000 Hz: its state is exactly zero within a stated number of samples, and
+  no sample on the way out is subnormal (§4.4).
 - **Each part against its definition**: a pitch at a moment of a move, the envelope's
   values at its corners, the filter's response at its corner and an octave either side, the
   noise slopes, the LFSR's two period lengths (32 767 and 93), `pit`'s divisors, the
@@ -1096,14 +1242,31 @@ golden every sound has one.
 - **The game's thread is not needed**: the real set-up thread, rings, and mixer with a fake
   device pulling blocks. A set is loaded, and the thread that sends frames is blocked: every
   buffer still arrives, in the set's order, and a sound that was playing plays to its end,
-  equal to the buffer's samples.
+  equal to **the same mixer driven on one thread** with the same play (what comes out of a
+  mixer has the mixer's gains and the limiter's delay in it, so it is compared with a
+  mixer's output, not with the buffer's samples: `music.md` §15.4).
 - **The cache** (§2.6): every buffer the set-up thread made is freed on the set-up thread
   (a drop probe records the thread), by way of the garbage ring (counted); past `cache_mb`
-  a missed buffer is rendered and the last of the order forgotten.
+  a missed buffer is rendered and the last of the order forgotten; the cap at 768 000 Hz
+  holds the sounds it holds at 48 000.
+- **The garbage ring** (§2.6): with the set-up thread stopped, a whole set is forgotten and
+  every stream slot filled and stopped: everything fits on the ring. With a ring made too
+  small on purpose: an item that cannot be pushed stays, does not sound, is offered again
+  the next block, and is never freed where it is. The callback's state dropped on a third
+  thread while it holds its most: everything is on the ring, the leaked count is zero, and
+  the probe saw no free on that thread. A hundred plays of a missing buffer make one report;
+  with the misses' ring full, none, and the next play reports.
 - **A device change**: the fake device is closed mid-sound and one of another rate opened
-  (48 000 → 44 100 → 96 000 → 8 000). The whole set is rendered again at the new rate, each
-  buffer equal to `render` at that rate; nothing is allocated or freed on the fake audio
-  thread through it; the client's side of the test sent nothing.
+  (48 000 → 44 100 → 96 000 → 8 000 → 384 000 → 768 000). The whole set is rendered again at
+  the new rate, each buffer equal to `render` at that rate; nothing is allocated or freed on
+  the fake audio thread through it; the client's side of the test sent nothing. **Both ways
+  of noticing** (§6.5): the fake device reports an error; and the fake system's default
+  changes with no error, and is seen within one wake. A fake system whose default
+  configuration is at 1 000 000 Hz: the nearest listed configuration inside the range is
+  opened; with none listed, silence and the log's line.
+- **The set-up thread does not go deaf**: while it renders a ten-second buffer, a message
+  sent to it is taken within one step. And at exit, a set-up thread that is made to hang
+  holds the host for one wake and no longer.
 - The pool's decisions as plain unit tests: who gives way, the dropped newcomer, the fade.
 - **The director** is a pure function: a core test world plays a scripted turn, the director
   turns it into requests, and an `insta` snapshot holds the list (sound, time, pan, gain,
@@ -1554,20 +1717,24 @@ content PRs, each a few sounds and their rules, each reviewed by ear.
 
 ## 10. The plan, in small PRs
 
-Each is one step with its own check, and the game is as it was after each until PR 6, where
-the first sound is heard.
+Each is one step with its own check, and the game is as it was after each until PR 6b, where
+the first sound effect is heard. (Music's title piece, `music.md` §16's M5, needs 6a and not
+6b, and may be heard first.) PR 3 and PR 6 are each cut in two so that what music stands on
+does not wait for the owner's listening to the twelve sounds.
 
 | PR | What | How it is verified |
 |---|---|---|
 | 1 | **The oscillators.** `crates/ascmearc-synth`: the vocabulary's types for a layer's oscillator and envelope, moves, jumps, vibrato, `repeat`, `pit`; PolyBLEP and PolyBLAMP; the noises and the LFSR; the streaming `Voice` and `render`. Used by nothing | the aliasing test; rate independence; the properties; each part against its definition (§8.2); golden hashes of plain waves. `cargo xtask licenses` for `libm` as a direct dependency |
-| 2 | **The rest of a sound.** The filter (equations checked against Simper's paper, page named), crush, drive, the sum, the DC blocker, the loudness measure (its coefficients checked against BS.1770 at 48 kHz), variations and jitter, the whole validation. `cargo xtask sfx` with WAV, `--sheet`, `--board`, `--check` | the filter's response; loudness of reference signals against the standard's stated values; the full property test; the loader's refusals, each naming its field |
-| 3 | **Sounds in data.** Core's loader for `assets/data/sounds/` (the files, the limits, the mix file, `README.toml`), file blame, not in the fingerprint; the twelve sounds, tuned; their golden hashes and snapshots | **the owner listens**: the sheets and the sound board on the PR (§8.5), which also settles how sound PRs are reviewed. The presentation-determinism test with the sound files changed. `docs/dev/audio.md` begins; `content.md`, `mods.md` |
-| 4 | **The mixer and the seam.** `frontend/audio.rs`: `Audio`, `SoundSet`, `Play`, `BufferMaker`; the engine's `audio/mix.rs`: the buffer table, the pool, giving way, buses, ducking, the limiter, and a `Drop` that lets go by the garbage ring. `ascmearc_synth::set`: the sound set as bytes. No device and no thread; used by nothing | `assert_no_alloc` over the scripted callback; the pool's unit tests; the limiter's property; the set's round trip; the seam's std-only test covers the new file and `Frame` keeps its derives |
-| 5 | **The set-up thread and the desktop output.** `audio/setup.rs`: the thread, the channel from the host, the maker, the cache (§2.6), the three rings; `cpal` and `rtrb` behind the engine's `audio` feature; the device opened at **the system's default configuration**, closed and reopened by the set-up thread; `AudioOpened` and `AudioClosed`; no device is silence; `cargo xtask sfx --play`. CI's Linux jobs install ALSA's headers | §8.3's "the game's thread is not needed", the cache's, and the device-change tests, on a fake device; a tone heard on macOS; headphones and a rate change tried by hand there and noted; the latency measured by loopback and written in the PR; a run with no device (CI) logs one line and goes on; `cargo xtask licenses`, `cargo deny` |
-| 6 | **The client's triggers and the interface's sounds.** `audio/set.rs` (the set packed once, a buffer's number) and `audio/makers.rs` (the maker given to the host); the `ui` trigger; the `[audio]` settings, their rows, English and Finnish; `--no-audio`. The client renders nothing. **The first sound in the game: the beep** | the settings screen's text snapshots; `cargo xtask lang --check --strict fi`; a test that a play before its buffer is ready is dropped; `bench-frames` before and after, sound on and off, which must show **no difference**: the game's thread does no audio work |
+| 2 | **The rest of a sound.** The filter (equations checked against Simper's paper, page named), crush, drive, the sum, the DC blocker, the loudness measure (its coefficients checked against BS.1770 at 48 kHz), variations and jitter, the whole validation; no subnormal sample (§4.4); **`range::RATE` lifted to 8 000 to 768 000 Hz** (§6.5); the `libm` allowlist and its two guards (§4.7). `cargo xtask sfx` with WAV, `--sheet`, `--board`, `--check` | the filter's response and its ring-down; loudness of reference signals against the standard's stated values; the full property test, 384 000 and 768 000 Hz always among its rates; the loader's refusals, each naming its field |
+| 3a | **Sounds in data: the loader.** Core's loader for `assets/data/sounds/` (the files, the limits, the mix file, `README.toml`), file blame, not in the fingerprint. A content with no sound in it loads | each refusal by a fixture that names its file; the presentation-determinism test with the sound files changed. `docs/dev/audio.md` begins; `content.md`, `mods.md` |
+| 3b | **Sounds in data: the twelve.** The twelve sounds, tuned; their golden hashes and snapshots | **the owner listens**: the sheets and the sound board on the PR (§8.5), which also settles how sound PRs are reviewed |
+| 4 | **The mixer and the seam** (in flight as #2307, built before this document's amendment: `music.md` §16 lists what it must change). `frontend/audio.rs`: `Audio`, `SoundSet`, `Play`, `BufferMaker`, `Step`; the engine's `audio/mix.rs` behind the `audio` feature, generic over its buffer and stream handles: the buffer table, the pool, giving way, seven buses, ducking, the limiter, garbage with names, the leaving state, `let_go`, the miss reports (§2.6); rates from 8 000 to 768 000 Hz. `ascmearc_synth::set`: the sound set as bytes. No device and no thread; used by nothing | `assert_no_alloc` over the scripted callback; the pool's unit tests; the limiter's property; the set's round trip; the seam's std-only test covers the new file and `Frame` keeps its derives; the source-reading `libm` guard over `src/audio/`; gain smoothing at 384 000 and 768 000 Hz with the rest |
+| 5 | **The set-up thread and the desktop output.** `audio/setup.rs`: the thread, the unbounded channel from the host, the maker run in steps, the cache (§2.6), the four rings and the garbage ring's rules, the callback state's `Drop`; `cpal` and `rtrb` behind the engine's `audio-device` feature; the device opened at **the system's default configuration**, closed and reopened by the set-up thread; **both ways of noticing a change** (§6.5), verified on each backend and written down; `AudioOpened` and `AudioClosed`; no device is silence; `cargo xtask sfx --play`. CI's Linux jobs install ALSA's headers | §8.3's "the game's thread is not needed", the cache's, the garbage ring's, "the set-up thread does not go deaf", and the device-change tests, on a fake device; a tone heard on macOS; headphones and a rate change tried by hand there and noted; the latency measured by loopback and written in the PR; a run with no device (CI) logs one line and goes on; `cargo xtask licenses`, `cargo deny` |
+| 6a | **The client's audio start-up.** `audio/set.rs` (the set packed once, a buffer's number) and `audio/makers.rs` (the makers given to the host); the `[audio]` settings, their rows, English and Finnish; `--no-audio`. The client renders nothing. Needs 3a and 5; no sound of 3b's | the settings screen's text snapshots; `cargo xtask lang --check --strict fi`; `bench-frames` before and after, sound on and off, which must show **no difference**: the game's thread does no audio work |
+| 6b | **The interface's sounds.** The `ui` trigger; a changed volume plays the beep. **The first sound effect in the game: the beep.** Needs 6a and 3b | a test that a play before its buffer is ready is dropped; a test drives the menu and reads the plays; heard on macOS, noted in the PR |
 | 7 | **The event map.** `map.toml`, its validation, `cargo xtask sfx --map`; the director and the schedule for the seen triggers, their times from the presentation; the burst rules | the director's snapshots (§8.3); the no-leak test; a clip with the PR for the picture, and the checkout line for the sound |
 | 8 | **Heard sounds and spells.** The `heard` trigger, the muffle classes, pan and distance, ducking, `delay_per_cell` | snapshots of a patrol behind a door at three volumes; lightning at 3 and at 20 cells |
-| 9 | **The web output: a worker and a worklet.** `crates/ascmearc-worklet` (the mixer and the synth as `audio.wasm`, plain exports, fixed memory), built by `cargo xtask web`; the worker's and the worklet's scripts; `audio/web.rs`: the context at the browser's rate, the node, the ports, the resume on the first gesture; the `web-sys` features | `cargo xtask web-smoke` extended: the context is running after the first key; a sound played through the **worklet** in an `OfflineAudioContext` equals the desktop mixer's samples for the same play, by hash; the page's thread blocked for two seconds while a sound plays, and the sound is whole; the module imports only its memory; no error in the console; both wasm files' sizes before and after; Safari and Firefox by hand |
+| 9 | **The web output: a worker and a worklet.** `crates/ascmearc-worklet` (the mixer and the synth as `audio.wasm`, plain exports, its memory made in the worklet and fixed), built by `cargo xtask web`; the worker's and the worklet's scripts; `audio/web.rs`: the context at the browser's rate, the node, the ports and the relay for a browser that will not hand one over, `sync`, the resume on a gesture with listeners that stay until the context runs; the `web-sys` features | `cargo xtask web-smoke` extended: the context is running after the first key, and after a first key that is no activation and a second that is; a sound played through the **worklet** in an `OfflineAudioContext` equals the desktop mixer's samples for the same play, by hash, **with the buffer adopted and the play armed behind a `sync` before rendering starts** and no frame rendered before it; the page's thread blocked for two seconds while a sound plays, and the sound is whole; the module imports only its memory; `process()` makes no object (read in the script); the source-reading `libm` guard over the worklet crate; no error in the console; both wasm files' sizes before and after; Safari and Firefox by hand |
 | 10 | **Seen cries** (approved, question 3): the snapshot's sounds from seen sources; rules and sounds for the cries | a core test that the list holds only sources the player sees; the no-leak test again |
 | 11… | **Sounds**, a few a PR: the rest of the spell effects, traps, deaths, statuses, the creature tags | each by ear on its PR; `--map` shows what is left |
 
@@ -1594,19 +1761,21 @@ No dependency is added for WAV, FFT, or resampling.
 of a three-layer sound is on the order of 10 ms to render. The first set is twelve sounds,
 about thirty slots and a dozen muffled ones, some fifteen seconds of audio in all: about
 150 ms of work **on the set-up thread**, done 150 ms after the device opens, at no cost to
-any frame. At 192 kHz it is four times that. At the limits (256 sounds) it is minutes of
+any frame. At 192 kHz it is four times that, and at 768 kHz sixteen: 2.4 s, the interface's
+sounds first (§6.5). At the limits (256 sounds) it is minutes of
 audio and more than `cache_mb`: the set's order and the cap (§2.6) decide what is held, and
 a missed sound is rendered when it is first asked for.
 
 **Memory.** A second of mono at 48 kHz is 192 kB. The first set is about 3 MB; the cache's
 cap is 32 MB. A buffer exists once: the set-up thread and the mixer share it by reference.
-On the web the worklet's memory is fixed at the cap and a little, whatever the set uses.
+Both scale with the device's rate (§6.5's table). On the web the worklet's memory is fixed
+when its node is made: the cap at the context's rate and a little, whatever the set uses.
 
 **The frame.** The director runs when a turn is shown, over that turn's events; an idle
-frame's audio is the three gains. No frame renders a sample. `bench-frames` in PR 6 holds it
+frame's audio is the three gains. No frame renders a sample. `bench-frames` in PR 6a holds it
 to nothing measurable.
 
-**Threads.** One: the set-up thread, asleep but for a wake every 250 ms, the first moments
+**Threads.** One: the set-up thread, asleep but for a wake every 250 ms (`[setup].wake`), the first moments
 after a device opens, and a device change. On the web, one worker.
 
 **The web build.** A second wasm file, `audio.wasm` (the mixer and the synthesiser):
@@ -1619,13 +1788,16 @@ gains only the calls that make the context, the worker, and the node. PR 9 print
 |---|---|
 | Linux needs ALSA's development files to build (`libasound2-dev`): CI, the release job, and a player who installs with `cargo install` | the CI jobs and README's install line gain the package in PR 5; the owner accepted asking it of players (question 7) |
 | cpal on some backend refuses the fixed buffer | the output takes the device's own and reports it in the log; the mixer is the same at any block size. No rate is asked for, so none can be refused |
-| Browsers differ on resuming the context | the resume is made inside the gesture's handler, the strictest reading; the web smoke test covers Chromium; Safari and Firefox are tried by hand in PR 9 and noted |
-| The sounds are simply not liked | PR 3 exists to find that out with twelve sounds and no game code yet. The vocabulary is the cheap part to change before 1.0.0 |
+| Browsers differ on resuming the context, and on which events count as a gesture | the resume is made inside the gesture's handler, the strictest reading; the listeners cover the key, the pointer, and the touch, and stay until the context runs (§6.6); the web smoke test covers Chromium; Safari and Firefox are tried by hand in PR 9 and noted |
+| The sounds are simply not liked | PR 3b exists to find that out with twelve sounds and no game code yet. The vocabulary is the cheap part to change before 1.0.0 |
 | Loudness for very short sounds is judgement | `gain` is the trim; the board plays the set in a row so an uneven one is heard at once |
 | A bit-exact hash breaks on some target | then the design's claim is wrong there and the PR says so: the fallback is the hash on the three tested targets and the snapshot's numbers, within a tolerance, elsewhere |
 | A sound is asked for before its buffer is rendered | the interface's sounds are first in the order and the whole first set takes 150 ms; a play that is not ready is dropped, never late |
 | A browser has no `AudioWorklet`, or will not take a posted module | no worklet: no sound there, and a line in the log; the module's bytes are posted instead of the `Module` (§6.6) |
-| cpal drops a device's callback on a thread we did not expect | the mixer's `Drop` only moves pointers onto a ring, so it is safe on any thread; PR 5 checks each backend |
+| cpal drops a device's callback on a thread we did not expect | the callback state's `Drop` only moves pointers onto the garbage ring, which is sized to take everything the audio side can hold; if a push failed all the same it would drop a reference that is not the last, or leak a stream and count it, and never free (§2.6). So it is safe on any thread; PR 5 checks each backend |
+| The system does not report a changed default device | the set-up thread compares the default device and its configuration on every wake (§6.5); PR 5 verifies it on each backend. Windows and Linux are not tried by hand (`music.md` §15.7) |
+| A browser will not hand a `MessagePort` from a worker to a worklet | the page relays the transferred buffers, in the worker's order (§6.6): still no sample made on the page |
+| A device at 384 or 768 kHz | the effects cost set-up time and memory, both scaled and bounded (§6.5); music's voices are held to a budget (`music.md` §9.4). Tested offline and on a fake device; no such converter is on hand |
 | Two timelines (the visual clock and the audio device's) drift | a play is sent in the frame it is due with a delay under one frame, so nothing is scheduled far ahead |
 
 ## 12. Where this departs from the research, and what is left out
@@ -1738,8 +1910,9 @@ a guess.
 differ, it wins; its §18 lists the differences (scores in ABC with a performance file, not
 tracker rows; `assets/music/`; a piece's bytes and a stream maker across the seam instead of
 the synth in the engine). It shares this document's set-up thread (§2.3), rings, worklet
-(§6.6), and rule for the rate and for a device that changes (§6.5), and its §16 cuts PR 3 of
-§10 into 3a (the loader) and 3b (the twelve sounds). Ambience is still only this sketch.
+(§6.6), and rule for the rate and for a device that changes (§6.5), and its §16 is why §10
+cuts PR 3 into 3a (the loader) and 3b (the twelve sounds) and PR 6 into 6a (the client's
+start-up) and 6b (the beep). Ambience is still only this sketch.
 
 **Streaming voices** (§2.5). A track has no end, so it cannot be a buffer. The renderer is
 written as a streaming `Voice` that allocates nothing; a track runs those voices where the
@@ -1796,8 +1969,8 @@ is unchanged; with music always present it would act more often, so its numbers 
 measured again then.
 
 **The web.** The worklet of §6.6 already runs the mixer; a track's data is built in the
-worker and its commands (start, stop, change, crossfade, gains) arrive through the node's
-port; the page's thread never makes a sample. The context is the one the effects already
+worker and its commands (start, stop, change, crossfade, gains) arrive through the worker,
+behind the data they need (`music.md` §11.4); the page's thread never makes a sample. The context is the one the effects already
 resumed on the first key. A track short enough to
 loop could instead be rendered once into a buffer the mixer plays in a loop, at the
 price of memory (a minute of mono at 48 kHz is 11.5 MB).

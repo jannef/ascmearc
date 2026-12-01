@@ -17,12 +17,19 @@ not itself (§15), and every pipeline PR has two independent reviewers (§16).
 **The rule of threads** (the owner, on this document's first draft, which fed a sequencer from
 the game's frame): "why are you running anything audio related on game thread". So: **nothing
 of the music runs on the game's thread.** No sequencing, no timing, no rendering, no measuring,
-no building, and no freeing. The game's thread reads the score's text when the content loads
-(text to integers, as it reads every other content file), and afterwards only says what should
-play: play, fade, stop, gain, mono. A slow frame, a level being made, a save being written, or
-a starved browser page cannot touch a note (§10, §11). The rule is all audio's, and
+no building, and no freeing. While the game runs its thread only says what should play: play,
+fade, stop, gain, mono. A slow frame, a level being made, a save being written, or a starved
+browser page cannot touch a note (§10, §11). The rule is all audio's, and
 `docs/design/audio.md` is amended with this document to follow it: its set-up thread, rings,
 and worklet are the ones music uses.
+
+**The one exception to that rule, named as one.** When the content loads, before any frame is
+shown, the thread that loads it (the game's) turns each piece's text into its packed bytes:
+it parses, compiles, counts the voices, and packs. That is text to integers and integers to
+bytes: no sample, no rate, no clock. It is there because a broken score must fail the load
+with its file and line, in the game, in `cargo dev-cli`, and in the tests alike, and core's
+loader runs where the content is loaded. Nothing of it runs again while the game plays. §17
+has what it costs and what is done if that is too much.
 
 **No question is open.** The owner delegated the approvals; the integrator approves this
 document by merging it. Every choice below is made, with its reason; §18 lists where it
@@ -35,7 +42,7 @@ departs from #2303's direction and from audio §15's sketch.
 | `crates/ascmearc-synth` | on `main` (audio PR 1, #2302, c082ac4da): the oscillators and noises (`osc.rs`, `noise.rs`), pitch and envelope (`control.rs`), the streaming `Voice` and `render` (`voice.rs`), the validation of what exists (`check.rs`), `libm` only. Used by nothing. The filter, crush and drive, the sum, loudness, and variations are audio PR 2 |
 | the seam, `crates/ascmearc-engine/src/frontend/` | `Frame` (`Clone, Debug, Default, PartialEq`) and `InputEvent`, std-only by a test that lists every file of the folder; no audio field yet (audio PR 4) |
 | an audio device, an audio thread, the set-up thread | none (audio PR 5) |
-| `[audio]` settings, `--no-audio` | none (audio PR 6) |
+| `[audio]` settings, `--no-audio` | none (audio PR 6a) |
 | the title | `ui/menu.rs::MainMenu` over an empty map; the painted scene is PR #2289, still open (not on `main`). Music needs "there is no run", not the painting |
 | the content walker | `content/walk.rs` takes `.toml` files only |
 | `assets/music/rheingold_vorspiel.abc` | being transcribed in parallel, with a provenance header (§3.3) |
@@ -94,9 +101,12 @@ Six things, each with one owner:
 
 The rule that shapes all of it is the synthesiser's own (audio §4.1): **everything is a
 function of time.** Musical time becomes sample numbers by exact integer arithmetic, once,
-before the piece plays; the audio thread walks those numbers with an index; a note's sound is a
-closed formula of the time since it began, and a channel's gain of the time since its pass
-began. Nothing is fed, so nothing can be fed late. A piece rendered twice, on any machine,
+before the piece plays; the audio thread walks those numbers with an index; a note's envelope,
+pitch, and ramps are closed formulas of the time since it began, and a channel's gain of the
+time since its pass began. (But for two things the synthesiser steps a sample at a time, as
+audio §4.1 says: an oscillator's phase, an integer, and what has a memory, a filter and a
+noise. §9.2 says what that means for a note started in its middle.) Nothing is fed, so nothing
+can be fed late. A piece rendered twice, on any machine,
 with the audio cut into any blocks, is the same bits (§15).
 
 Music never feeds the simulation and the simulation never waits for it. Without a device,
@@ -119,12 +129,12 @@ in a capture, in a replay, and in `cargo dev-cli`, nothing changes.
 | 11 | The engine gets no synthesiser and no score. A piece crosses the seam once, as bytes; the host builds the stream from them with a maker the game registered, off both threads, and the mixer adds it to a bus (§11) | the engine stays ignorant of the game and the vocabulary, as audio §2.1 wants; the seam stays std-only; `Frame` keeps its derives |
 | 12 | Two new crates and two grown: `ascmearc-score` (text → events), `ascmearc-music` (events → the timed score, the cursor, the stream), `ascmearc-synth` grows note voices and the player, and `ascmearc-worklet`, the web's audio module, takes the last two in (§3) | each has one job and one kind of test |
 | 13 | A patch is a sound with a `root`. A note is that sound transposed and held (§9) | audio §15: there is no second vocabulary |
-| 14 | Voice limits are **checked at load**: a piece that would ever need more voices than the limit is refused, with the bar. The limit is a safety budget set from the shipped pieces' measured peak and a stated headroom; 32 is provisional until the *Vorspiel* is measured (§9.4) | a compiled piece never steals a voice, so what was written is what plays, and the audio thread's worst block is known |
+| 14 | Voice limits are **checked at load**: a piece that would ever need more voices than the limit is refused, with the bar. The limit is a safety budget set from the shipped pieces' measured peak and a stated headroom; 52 is provisional until the *Vorspiel* is measured (§9.4) | a compiled piece never steals a voice, so what was written is what plays, and the audio thread's worst block is known |
 | 15 | The *Vorspiel* loops whole: its last bars sink back into the depths, a breath of silence, and bar 1 again (§12.2) | bar 1 is the drone rising out of nothing; the loop ends where the piece begins |
 | 16 | The music plays while there is no run. It starts when the device opens (on the web, the first key), and fades when a run begins (§12) | "without my input" |
 | 17 | A Music row joins the three volume rows; two buses (`music`, `ambience`) join the five (§11.3, §12.4) | audio §13, question 8 |
-| 18 | The web plays the same cursor and player in the effects' **`AudioWorklet`** (audio §6.6): one wasm module of the mixer, the synth, and the cursor; the timed score built in the worker and posted to the worklet as bytes (§11.4) | the page's thread is the game's thread there. No shared memory, so it runs on GitHub Pages |
-| 19 | The device is opened at **whatever rate the system gives**, and everything is timed for it. No rate is asked for and there is no resampler. A device or a rate that changes while a piece plays resumes it at the same beat (§11.5, §11.6) | the owner: "just make it work with any rate OS requests, and make it work if somebody changes it mid-flight" |
+| 18 | The web plays the same cursor and player in the effects' **`AudioWorklet`** (audio §6.6): one wasm module of the mixer, the synth, and the cursor; the timed score built in the worker and posted to the worklet as bytes, and the stream commands sent the same way, so that they keep the desktop's order (§11.4) | the page's thread is the game's thread there. No shared memory, so it runs on GitHub Pages |
+| 19 | The device is opened at **whatever rate the system gives**, from 8 000 to 768 000 Hz (every rate hardware offers), and everything is timed for it. No rate is asked for, and nothing is filtered or interpolated to another rate. Where a piece's voices times the rate pass a budget in data (above 192 kHz, for our pieces), the piece is made at the rate divided by a whole number and each frame is written that many times. A device or a rate that changes while a piece plays resumes it at the same beat (§11.5, §11.6) | the owner: "just make it work with any rate OS requests, and make it work if somebody changes it mid-flight" |
 | 20 | Export is a MIDI 2.0 Clip File writer and a `.mid` writer, pure functions to bytes; the `.mid` is what an independent reader checks today (§13) | #2303; no maintained tool that reads Clip Files could be confirmed |
 | 21 | Each pipeline PR has two independent reviewers, one on a different model (§16) | the owner's bar |
 
@@ -142,7 +152,8 @@ crates/ascmearc-score   NEW. Plain Rust below core, as ascmearc-lang and ascmear
     perform/    the performance file's types, its validation against the Timeline, and its
                 application: Timeline → Score
     score.rs    the event list: Score, Note, Ramp, Channel, the fixed-point values
-    time.rs     Time (a rational of a whole note), the bar map, the tempo map
+    time.rs     Time (a rational of a whole note), the bar map, the tempo map, and seconds to
+                samples: all of §7.3, in integers
     pattern.rs  the query trait, for generative patterns later (§8)
     dump.rs     the text form of a Timeline and of a Score, for snapshots and for reading
     midi/       the Clip File writer and the `.mid` writer: Score → bytes
@@ -155,7 +166,8 @@ crates/ascmearc-synth   (on `main` since #2302) GROWS:
 crates/ascmearc-music   NEW. Between the two. Depends on ascmearc-score and ascmearc-synth, and
                         on nothing else: no ring, no thread, no clock. `#![forbid(unsafe_code)]`.
     pack.rs     a piece (the Score, its patches, its limits) ⇄ bytes: what crosses the seam
-    timed.rs    bytes + a rate → the timed score: every sample number, by §7.3's arithmetic
+    timed.rs    bytes + a rate → the timed score: every sample number, by §7.3's arithmetic;
+                `timed_size`, the one home of a timed score's size in bytes (§10.1)
     cursor.rs   the index that walks a timed score; the loop's turn
     stream.rs   the cursor and the Player together: `render`, and the commands it takes
     render.rs   the whole chain run to a buffer on one thread: the reference every golden holds
@@ -165,16 +177,18 @@ crates/ascmearc-worklet (audio PR 9: the web's audio side, the mixer and the syn
                         more exports (§11.4).
 
 crates/ascmearc-core    content/music.rs: loads `assets/music/`, compiles each piece, checks it
-                        against the sounds (every patch exists and has a root; the voice limit),
-                        blames the file. Integers only: it makes no sample. Presentation only:
-                        not in the content fingerprint.
+                        against the sounds (every patch exists and has a root; the voice limit;
+                        the sizes), packs it (`ascmearc_music::pack`), blames the file. Integers
+                        only: it makes no sample. Presentation only: not in the content
+                        fingerprint.
 crates/ascmearc         audio/music.rs: which piece plays now (the cues) and the commands for it.
                         It holds no stream, no cursor, and no clock. audio/makers.rs (audio's)
                         gains the wrapper that gives the host music's maker.
 crates/ascmearc-engine  frontend/audio.rs gains `Stream`, `StreamMaker`, and the stream commands;
-                        audio/setup.rs (audio's set-up thread) gains the makers' streams and
-                        the resume; audio/mix.rs gains stream slots and two buses; audio/web.rs
-                        gains the stream messages.
+                        audio/mix.rs (feature `audio`: plain Rust, no platform) gains stream
+                        slots; audio/setup.rs (feature `audio-device`: audio's set-up thread)
+                        gains the makers' streams and the resume; audio/web.rs gains the stream
+                        messages.
 xtask                   music: renders, dumps, exports, checks; abc-oracle: the abcjs differential.
 ```
 
@@ -184,8 +198,11 @@ compile one with no window. A fuzzer must reach the parser with nothing else lin
 the one crate that can promise "no floating point", which is a promise about a whole crate.
 
 **Why the timed score is not in it.** The timed score is in samples and names the player;
-the parser's users (core, the fuzzer) want no synth. So it is a third crate, small, that names
-both sides. It is plain data and plain functions: the threads and the rings are the engine's.
+the parser's other users (the abcjs comparison, the fuzzer) want no synth. So it is a third
+crate, small, that names both sides. It is plain data and plain functions: the threads and
+the rings are the engine's. **Core depends on all three**: it has the synth already, for the
+sounds (audio §2.1), and from `ascmearc-music` it calls two functions of integers, `pack` and
+`timed_size`, so that a piece's bytes and their size have one maker and one formula.
 
 **Why the player is in the synth.** It is what the synth is to music: a multitimbral
 instrument that takes timed notes, and it needs the voice's internals.
@@ -501,7 +518,7 @@ bpm = 60                 # an integer or a fraction "121/2": never a decimal. Tu
 
 [[tempo.ramp]]           # a ritardando, compiled into steps (§7.3)
 from = "125"
-to = "137"
+to = "end"               # the piece has 136 bars: there is no bar 137 to name
 bpm = 52                 # the tempo the ramp ends on, and holds after
 step = "1/8"             # must divide the ramp's span
 
@@ -700,6 +717,14 @@ value, between points a straight line, after its last point its last point's val
 is this channel's gain at bar 1" has an answer that does not depend on what was played
 before, and the loop's turn (§7.4) has nothing to forget.
 
+**Straight against the score, not against the clock.** A lane between two of its points, and
+a note ramp between its two ends, is a straight line of its value (dB, semitones, pan)
+against the **position in whole notes**. So two voices under one hairpin agree at every beat,
+whatever the tempo does under them. Where the tempo is steady that is a straight line in
+seconds too. Where the tempo changes inside it (a lane across the ritardando), the line has a
+corner at every tempo segment's boundary when it is drawn against seconds, and the timed
+score cuts it there (§10.1).
+
 ### 7.2 Time
 
 `Time` is a reduced fraction of a **whole note**, `i64` over `i64`, with checked arithmetic.
@@ -730,11 +755,18 @@ position `t = n / D` falls is
 S(t) = N(t) / (D × B)        N(t) = Σ over the segments before t:  ticks_in_segment × period
 ```
 
-an integer over a constant. The sample it falls on, at a rate, is
+an integer over a constant. A number of seconds `u = n / d` is turned into samples at a rate
+by one function, the only rounding there is:
 
 ```
-sample(t) = floor( (2 × N(t) × rate + D × B) / (2 × D × B) )        round half up, in u128
+samples(u) = floor( (2 × n × rate + d) / (2 × d) )        round half up
 ```
+
+The division is a **floor** (towards minus infinity) and the arithmetic is signed, in `i128`,
+because `u` is below zero for a moment of the lead measured from the loop's `from`. **The
+sample an event is played on is defined once, in §10.1, from this function**: `samples` of the
+seconds from `from` to the event, added to its pass's origin. It is `samples(S(t))` itself
+only in the first pass of a piece with no lead.
 
 **A ritardando is steps whose periods rise in a straight line.** `[[tempo.ramp]]` from one
 tempo to another over `N` steps (`N` = its span / its `step`, a whole number) gives step
@@ -772,9 +804,9 @@ the end of bar 136 a ramp to 52, `step = "1/8"`:
 | bars 1 to 124 | 93 whole notes × 8/3 = 248 s |
 | the ramp | `1/8 × (72 × 8/3 + 16/39 × 73/2)` = 1009/39 s (25.87 s; at a steady 60 it is 24 s, at 52 it is 27.69 s) |
 | the piece | 10681/39 s (4 min 33.87 s) |
-| its last sample | 12 077 746 at 44 100 Hz; 13 145 846 at 48 000; 26 291 692 at 96 000 |
+| its last sample, `samples(S(end))` (no lead, the first pass) | 12 077 746 at 44 100 Hz; 13 145 846 at 48 000; 26 291 692 at 96 000; 105 166 769 at 384 000; 210 333 538 at 768 000 |
 
-**The bound.** Four numbers are limited, and the loader **refuses** a piece past any of
+**The bound.** Five numbers are limited, and the loader **refuses** a piece past any of
 them, naming what pushed it over ("the tempo ramp at bar 125 takes the periods' common
 denominator past 2^48: use a rounder tempo or a coarser step"):
 
@@ -782,21 +814,24 @@ denominator past 2^48: use a rounder tempo or a coarser step"):
 |---|---|---|
 | `D`, the grid | ≤ 2^32 | the lcm of the denominators of every onset, end, ramp end, lane point, and segment boundary. Tuplets of 3, 5, 7, 9, and 11 inside 1/1024 notes are 2^10 × 3465, under 2^22 |
 | `B`, the periods' base | ≤ 2^48 | the lcm of every segment's period denominator, ramp steps and fermatas included |
-| `T`, the piece's seconds (one pass with its rest) | ≤ 2^17 s | 36 hours |
-| `rate` | ≤ 2^20 Hz | 1 048 576: above every device there is |
+| `T`, the piece's seconds (the lead, one pass, and its rest) | ≤ 2^17 s | 36 hours |
+| each segment's period, fermatas included | from 2^-14 s to 2^15 s a whole note | from a whole note every 61 µs to one every nine hours. It makes the two fields of a `Segment` fit: a period is under 2^15 × `B` ≤ 2^63 of its units, and a piece has at most `T` / 2^-14 = 2^31 whole notes, so a `from` is under 2^31 × `D` ≤ 2^63 of its own |
+| `rate` | ≤ 2^20 Hz | 1 048 576: a bound of this arithmetic, a power of two above every rate that is played. What is played is 8 000 to 768 000 Hz (§11.5) |
 
-The largest number the formula above forms is its numerator:
+The largest number the function above forms is its numerator, for the seconds of a whole
+pass:
 
 ```
 2 × N(t) × rate + D × B   <   2 × (T × D × B) × rate + D × B   ≤   2^(1 + 17 + 32 + 48 + 20) + 2^80   <   2^119
 ```
 
-since `N(t) = S(t) × D × B ≤ T × D × B`. It is under 2^128 with nine bits to spare, **for
-every piece the loader accepts**, so the arithmetic cannot overflow and is not "checked" in
-the sense of hoping. It is done in `u128` with checked operations all the same, and a
-property test builds pieces at all four limits at once and compares each sample number with
-a big-integer implementation that shares no code (§15.4). The *Vorspiel* at 96 kHz uses
-about 40 of the bits (`D` 4, `B` 9, `T` 9, the rate 17, and one).
+since `N(t) = S(t) × D × B ≤ T × D × B`. Its size is under 2^127 with eight bits to spare,
+**for every piece the loader accepts**, so the arithmetic cannot overflow and is not "checked"
+in the sense of hoping; and by the fifth limit every field of the tempo map fits its type as
+well. It is done in `i128` with checked operations all the same, and a property test builds
+pieces at all five limits at once and compares each sample number with a big-integer
+implementation that shares no code (§15.4). The *Vorspiel* at 96 kHz uses about 40 of the
+bits (`D` 4, `B` 9, `T` 9, the rate 17, and one).
 
 - **One tempo map a piece, one clock.** Every voice, ramp, and loop reads it. There is no
   second notion of time until the device's sample counter.
@@ -853,8 +888,8 @@ A looped piece is played as **the lead, then the body again and again**:
   pass's first notes. The voice check counts them there (§9.4). A pass shorter than the
   longest tail of its piece is refused (a tail would ring under its own next pass's tail).
 - **A loop does not drift.** Pass `k` of the body begins at sample
-  `O_k = round((S(from) + k × L) × rate)`, each from zero, never by adding a rounded length
-  (§10.2 has how, without a number that grows).
+  `O_k = samples(S(from) + k × L)` (§7.3's function), each from zero, never by adding a
+  rounded length (§10.2 has how, without a number that grows).
 
 ### 7.5 The dump
 
@@ -870,7 +905,7 @@ channel 0 Cb     contrabass  pan -0.20  gain -3.00  voices 2  peak 1
 note    #0       0        +102     ch0  Eb1   27.0000  -21.00 dB   bar 1:1    @14:3
 note    #1       3        +99      ch1  Bb1   34.0000  -18.00 dB   bar 5:1    @21:3
 ramp    ch4 gain 93       ..99     0.00 → -60.00                   bar 125:1
-voices  peak 27 at bar 97:4 (limit 32)
+voices  peak 27 at bar 97:4 (limit 52)
 ignored 3× chord symbol, 12× fingering
 warning none
 ```
@@ -953,6 +988,21 @@ it, and never calls `validate`. A note's length has its own bound, §7.3's `T`.
 A note voice's tail is its longest layer's `decay` and the 5 ms of audio §4.4; its first and
 last samples are zero.
 
+**A note started in its middle** (an `age` above zero: only when a piece is resumed after a
+device change, §11.6). What is a formula of the time is exact at any age: the envelope, the
+pitch with its moves and jumps, the vibrato, the ramps. What the synthesiser steps a sample
+at a time is given a start, in a fixed number of operations, and is never run forward from the
+note's beginning:
+
+| Stepped thing | At an age |
+|---|---|
+| an oscillator's phase (a 32-bit accumulator advanced each sample, `voice.rs`) | set as the synth sets a layer's first phase today (`LayerVoice::start`): the turns its opening pitch would have made in that time, one multiplication. For a steady pitch that is the phase it would have had. For a pitch that has moved (a vibrato, a slide, a pitch ramp) it is not the stepped value, and it need not be: the phase of a held tone is not heard, and a resumed sound is not claimed to be the uninterrupted one's bits (§11.6) |
+| a noise's generator, a clocked noise's held value | from its seed, as at a note's start |
+| a filter, the DC blocker | from rest; the fade in of `resume_fade` covers the moment they take to settle |
+
+Running the accumulator forward instead would be 34 million steps a layer for the drone at
+192 kHz, to recover something nobody hears.
+
 ### 9.3 The player
 
 ```rust
@@ -961,21 +1011,38 @@ impl Player {
     pub fn new(setup: &Setup, rate: u32) -> Result<Player, Error>;
     /// A note begins `offset` frames into the next block rendered.
     pub fn start(&mut self, note: &Start, offset: u32);
-    pub fn render(&mut self, out: &mut [f32]);       // stereo, interleaved
-    pub fn release_all(&mut self);                   // every note into its tail
+    /// The next block, stereo and interleaved. The voices read their ramps and their
+    /// channels' curves from `tables`, by index.
+    pub fn render(&mut self, tables: &impl Tables, out: &mut [f32]);
+    pub fn release_all(&mut self);     // every note into its tail
+    pub fn reset(&mut self);           // every voice free. No allocation; work bounded by the pool
 }
-pub struct Start<'a> {
+/// Plain numbers. A note borrows nothing and copies no list.
+pub struct Start {
     pub patch: u16, pub seed: u64, pub length: u64, pub pitch: f64, pub gain_db: f64,
-    pub age: u64,                      // samples of its life already past: 0 but on a resume (§11.6)
-    pub ramps: &'a [Ramp],             // its own; in samples of its own life
-    pub channel: Curves<'a>,           // its channel's gain and pan over its pass (§10.2)
-    pub origin: u64,                   // its pass's first sample: where its curves and its grid count from
+    pub age: u64,            // samples of its life already past: 0 but on a resume (§9.2, §11.6)
+    pub ramps: Range<u32>,   // its own ramp records: indices into the tables
+    pub gain: Range<u32>,    // its channel's gain segments over its pass: indices
+    pub pan: Range<u32>,     // and its pan's
+    pub origin: u64,         // its pass's first sample: where its curves and its grid count from
+}
+/// What a sounding note reads. The synth defines it and knows no byte format;
+/// `ascmearc_music::Timed` implements it over its bytes (§10.1).
+pub trait Tables {
+    fn ramp(&self, index: u32) -> Ramp;     // a note ramp, by value: from, to, start, end, param
+    fn curve(&self, index: u32) -> Ramp;    // a segment of a channel's curve, by value
 }
 ```
 
 The player has no queue and no clock of events: the cursor (§10.2) calls `start` for the
 notes that begin in a block, then `render` for that block.
 
+- **A voice keeps indices, not borrows.** It holds its three ranges and its place in each: a
+  few integers, moved forward as its time passes and never back. So a voice is the same
+  fixed size whether its note has no ramp or a hundred segments, it can live for minutes
+  without holding a reference into the timed score, and the timed score can be bytes read
+  with `from_le_bytes` under `forbid(unsafe_code)` (§10.1). The records it reads are a few
+  numbers each, read on the control grid below, not every sample.
 - **A note starts on its sample** whatever block it falls in.
 - **Control values on a fixed grid.** Ramps and channel curves are computed (in dB, then
   `libm::exp`) at every 32nd sample **counted from the note's pass origin**, and drawn
@@ -1005,51 +1072,88 @@ notes that begin in a block, then `render` for that block.
   generative patterns and is tested on its own.
 - `render` allocates nothing, frees nothing, locks nothing, and does a bounded amount of
   work for each sample (tested under `assert_no_alloc`, §15.4).
+- **No number lingers near zero**, so the worst block's time does not depend on what is
+  sounding. A subnormal number costs a processor many times a normal one, and the flag that
+  flushes them to zero is not switched on (audio §4.4), nor could it be without parting from
+  wasm's bits. So it is by construction: a voice ends at a finite sample; every envelope and
+  every ramp arrives exactly at its end, zero included, in a known number of steps; the
+  internals are `f64`; the only state that decays for ever, a filter's and the DC blocker's,
+  is set to zero under 10^-20 (audio §4.4); and by the same rule a voice writes a sample
+  smaller than 10^-20 as zero, and the player does the same to each sample of its sum. So
+  the player puts out zeros and numbers above 10^-20, and nothing between. What is left is
+  in the mixer after it: a product of several gains, each in the first samples of a ramp
+  from zero. That is a few samples at a ramp's start, and never a state. Audio PR 2 gives
+  the filter a ring-down test, and §15.4 asserts that the player puts out no subnormal
+  sample in any test.
 
 ### 9.4 Limits, and the voice check
 
 ```toml
 # assets/music/limits.toml: each number required, each under a ceiling in the code
 [limits]
-voices = 32         # note voices sounding at once (128). Provisional: see below
+voices = 52         # note voices sounding at once (128). Provisional: see below
 channels = 32       # voices of one score (64)
 patch_layers = 2    # layers of a sound used as a patch (4)
 notes = 200000      # notes of one unrolled piece (1000000)
 bars = 4000         # bars of one unrolled piece (20000)
-piece_kib = 8192    # a piece's timed score (65536): what the web module's memory must hold
+piece_kib = 8192    # one piece's timed score (65536)
+music_kib = 16384   # the timed scores of every piece a cue names, together (131072): what the
+                    # web module's music region holds (§11.4)
 a4 = 440.0          # Hz
 ```
 
 **The loader counts the voices.** For each piece, core computes the most notes that ever
 sound at once, in all and for each channel, and a piece that passes `voices`, or a channel
-that passes its own, **fails the load**: "bar 97, beat 4: 35 notes sound, the limit is 32
+that passes its own, **fails the load**: "bar 97, beat 4: 55 notes sound, the limit is 52
 (Vn1 holds 6)". So a piece that loads never steals, on any machine, and thinning the canon
 to fit is a transcriber's choice made in the score, not an accident of the mixer.
 
-The count is exact about seconds and deliberately generous by one sample, so that it holds
+The count is exact about seconds and deliberately generous by a few samples, so that it holds
 at every rate:
 
-- a note counts over `[S(onset) − g, S(end) + tail + g]`, a closed interval in exact
-  seconds, where `tail` is its patch's longest `decay` plus the 5 ms, and the guard `g` is
-  1/8000 s: one sample at the lowest rate music plays at (§11.5);
-- **the player's interval is half-open in samples**: a voice occupies samples
-  `[a, a + length + tail_samples)` and its slot is free for a note that starts on the very
-  sample it ends. Rounding puts `a` within half a sample of `S(onset) × rate` and the end
-  within a sample and a half of `(S(end) + tail) × rate`. Both are inside `g` at any rate of
-  8 000 Hz or more. So **the loader's count is at least the player's peak at every rate**,
-  by an argument of two lines, and usually equal to it;
+- **the loader's interval**: a note counts over `[S(onset) − g, S(end) + tail + g]`, closed,
+  in exact seconds, where `tail` is its patch's longest `decay` plus the 5 ms, and the guard
+  `g` is 1/4000 s: two samples at the lowest rate there is (§11.5);
+- **the player's interval is half-open in samples**: a voice occupies
+  `[a, a + length + tail_samples)`, where `a` and `length` are §10.1's and `tail_samples` is
+  `ceil(tail × rate)`, the tail **rounded up**. Its place is free for a note that starts on
+  the very sample it ends;
+- **the argument.** Take a voice that ends and a voice that begins after it. Against their
+  exact seconds, the end of the first one's interval can be late by under half a sample (its
+  end's rounding) and under one more (its tail rounded up), and its last sample is the one
+  before that end; the second one's first sample can be early by at most half. So in one
+  pass the two share a sample only if less than one sample period lies between them. One
+  more comes in when the two belong to different passes: a pass's origin is rounded, so
+  `O_{k+1} − O_k` is `q` or `q + 1` against an exact `P / Q` (§10.2). And one more when the
+  first note's length was raised to one sample (§10.1). In all:
+
+  | The two voices | share a sample only if the first's exact end (tail included) and the second's exact onset are closer than |
+  |---|---|
+  | in one pass | 1 sample period |
+  | in one pass, the first's length raised to a sample; or in two passes | 2 |
+  | in two passes, and the first's length raised | 3 |
+
+  `2g` is four sample periods at 8 000 Hz and more at every other rate. So two voices that
+  share a sample have loader's intervals that meet; intervals on a line that meet pair by
+  pair have a point in common; and so **the loader's count is at least the player's peak, at
+  every rate and on every pass**. It is usually equal to it. (The first guard, 1/8000 s,
+  covered two periods and failed the last row. The case that shows it, two voices of
+  different passes whose exact intervals are 2.92 periods apart and which share a sample, is
+  a hand fixture of §15.4.);
 - **across the turn**: the count is taken around the loop. The tails of a pass are counted
   under the first notes of the next (and the lead's under the body's first pass);
 - **and it is checked again where it matters**: when the timed score is built for the
-  device's real rate (§10.1), the exact peak in samples is computed, and a build whose peak
-  passes the pool fails, with the piece silent and the fact logged. By the argument above
-  that cannot happen. It is there so that the argument is not the only thing holding.
+  device's real rate (§10.1), the exact peak in samples is computed, with the turn taken at
+  each length it has (`q` samples, and `q + 1` when the pass is not a whole number of
+  samples), and the larger is the peak. A build whose peak passes the pool fails, with the
+  piece silent and the fact logged. By the argument above that cannot happen. It is there so
+  that the argument is not the only thing holding.
 
 There is **no spare voice above the limit**. A pool one larger than the count would turn a
-counting mistake into silence about it. The count's guard already covers the one-sample
-case, and the build-time check reports what the guard did not cover, loudly.
+counting mistake into silence about it. The count's guard already covers the rounding, and
+the build-time check reports what the guard did not cover, loudly.
 
-**Why there is a limit, and why 32 for now.** The limit is a **safety budget**. It is not a
+**Why there is a limit, and why 52 for now.** The limit is a **safety budget**. It is not a
 style (the music is not asked to sound like a five-channel console), and it is not what a
 processor can do. It exists so that three things are known before a note plays:
 
@@ -1059,35 +1163,62 @@ processor can do. It exists so that three things are known before a note plays:
 3. a piece that asks for more (ours, or a mod's) is told so at load, with the bar, instead
    of dropping a horn on some player's machine.
 
-What a voice costs (estimated from audio §11's "some tens of nanoseconds a sample" a layer;
-M3a measures): a two-layer voice is about 60 ns a sample, with its control grid and pan.
+**What a voice costs.** Two numbers exist, and neither is the note voice's own:
+
+| | A voice-sample | From |
+|---|---|---|
+| the planning figure | 60 ns | an estimate: audio §11's "some tens of nanoseconds a sample" a layer, for a two-layer voice with its filter, its control grid, and its pan |
+| the one measurement | 16 ns | the mixer PR in flight, #2307 (release, an Apple M-series core, 48 kHz): 48 of the synth's `Voice`s of four layers took 3.8% of a core, and of one layer 1.5% (6.5 ns). Before the filter (audio PR 2), and without a note's control grid |
+
+M3a measures the note voice itself, with its filter, natively, and M6a in the worklet; their
+numbers replace both. Until then the planning figure is the one used, because it is the
+cautious one. By it:
 
 | Voices | A core's share at 48 kHz | Of a 256-frame block's 5.3 ms | At 192 kHz, a core's share |
 |---|---|---|---|
 | 1 | 0.3% | 15 µs | 1.2% |
 | 32 | 9% | 0.5 ms | 37% |
-| 64 | 18% | 1.0 ms | 74% |
-| 128 | 37% | 2.0 ms | 148%: more than a core |
+| 52 | 15% | 0.8 ms | 60% |
+| 128 | 37% | 2.0 ms | 147%: more than a core |
 
-Memory is nothing: a voice is about a kilobyte, so 128 are 128 kB. So 64 is cheap at the
-common rates, and 128 fits the reference machine at 48 kHz with little left for a slower
-one. **The code's ceiling is therefore 128** (it was 64): a ceiling is a guard against a
-typing mistake, and the estimate does not justify refusing a mod that wants more than 64.
+(By the measured figure each is a little over a quarter of that.) Memory is nothing: a voice
+is about a kilobyte, so 128 are 128 kB. **The code's ceiling is 128**: a ceiling is a guard
+against a typing mistake, and neither figure justifies refusing a mod that wants more than
+64.
 
 **The number itself is set from what the shipped pieces need, not chosen.** `cargo xtask
 music --check` prints each built-in piece's measured peak (the loader's count: release tails
 and the loop's turn included). `voices` is then **the largest peak, plus a quarter, rounded
 up to a multiple of 4**; the headroom is for a transcription's later corrections and for
 mods, not for stealing, which does not exist. The check fails when a built-in piece's peak
-leaves less than that headroom, so the number follows the music. **32 is a provisional
-starting value** until M4b compiles the whole *Vorspiel* and the rule gives the real one:
-the prelude at its fullest has eight horns, the low drone and its fifth, and wave figures in
-the strings and the woodwind, which reduced to one line an instrument group and counted with
-tails is estimated at about thirty. M3a measures what a full pool costs on the desktop and
-M6a in the worklet; if the measured cost of the rule's number is more than a quarter of a
-block on the slowest machine measured (at 192 kHz, where a voice costs four times as much,
-half a block), the reduction thins. That is the only way the number
-goes down.
+leaves less than that headroom, so the number follows the music.
+
+**52 is a provisional starting value** until M4b compiles the whole *Vorspiel* and the rule
+gives the real one. Two estimates of the prelude's peak exist. This document's is about
+thirty: eight horns, the low drone and its fifth, and wave figures in the strings and the
+woodwind reduced to one line an instrument group, counted with tails. #2307's is about forty:
+a pedal of two or three voices, eight horns in canon (sixteen with their overlaps), and eight
+to twenty for the figures. The rule applied to the larger gives 52, and the first draft's 32
+would likely have refused the piece. If the measured cost of the rule's number at 48 kHz is
+more than a quarter of a block on the slowest machine measured, the reduction thins. That is
+the only way the number goes down.
+
+**The budget: voices times the rate.** A voice's work is by the sample, so what a piece costs
+on a device is its peak times the device's rate, and at 768 kHz that is sixteen times what
+it is at 48. No pool size is right for both. So there is a second number, `[music].budget`
+(§10.5): the most **voice-samples a second** one stream may ask of the audio thread.
+
+- It starts at 10 000 000: 52 voices at 192 000 Hz, which is 0.6 of a core by the planning
+  figure and 0.16 by the measured one. M3a sets it from its measurement, to half a core on
+  the slowest machine it measures.
+- It is checked when the timed score is built for a device, against the piece's own peak
+  (the loader's count) times the rate.
+- **A piece past it is not silenced and loses no voice.** It is made at the rate divided by
+  a whole number, and each of its frames is written that many times (§11.5). With the
+  starting numbers the *Vorspiel* is made at the device's own rate up to 192 kHz, and above
+  that at a half, a third, or a quarter of it: never under 176 400 Hz.
+- The budget is one stream's. One piece plays at a time today; when a second place brings a
+  crossfade of two, that design says how they share it.
 
 ## 10. The timed score, the cursor, and the stream
 
@@ -1103,8 +1234,10 @@ clock; §11 says which thread calls what.
 ### 10.1 The timed score
 
 ```rust
-/// A piece at one sample rate. Immutable. Shared as `Arc<Timed>`; on the web, bytes in place.
-pub struct Timed { bytes: /* Arc<[u8]>, or &'static [u8] in the worklet */ }
+/// A piece at one sample rate. Immutable. Generic over what holds its bytes:
+/// `Timed<Arc<[u8]>>` on the desktop, `Timed<&'static [u8]>` over the worklet's fixed memory.
+pub struct Timed<B: AsRef<[u8]>> { bytes: B }
+impl<B: AsRef<[u8]>> ascmearc_synth::Tables for Timed<B> { /* a record by its index, by value */ }
 ```
 
 `Timed::build(packed, rate)` does all the arithmetic there is: §7.3's sample numbers, the
@@ -1114,29 +1247,55 @@ What it holds, as flat records of integers and floats with no pointers:
 
 | Table | A record | Order |
 |---|---|---|
-| the header | the rate; where the body begins in each table; the lead's length in samples; the pass's length as a whole number of samples `q` and a remainder `r` over `2Q` (§10.2) | |
-| notes | `at` (signed samples from `from`: the lead's are negative), `length`, the channel, pitch, gain, the seed, its ramps' range | by `at`, then id |
-| note ramps | from, to (samples of the note's life), start, end, the param | by note |
+| the header | the rate the piece is timed for and the `hold` (§11.5: the device's rate is the one times the other); where the body begins in each table; the first origin and carry, and the pass's length as a whole number of samples `q` and a remainder `r` over `2Q` (§10.2); the exact peak | |
+| notes | `at` (signed samples from `from`: the lead's are zero or below), `length`, the channel, pitch, gain, the seed, its ramps' range | by `at`, then id |
+| note ramps | from, to (samples of the note's life), start, end, the param | by note, then from |
+| channels | for each: the ranges of its gain's and its pan's segments | |
 | channel curves | for each channel and param, straight segments that **cover the whole pass** from the lead's first sample to the pass's last, first value and last value in each | by channel, param, time |
 | patches | the validated sound, its `root`, its level | |
 
-- **One column of times.** Every event's sample is `at = round((S(t) − S(from)) × rate)`,
-  measured from the loop's `from` (for a piece with no loop, from its start). A pass plays
-  the records with `at ≥ 0`; the lead is the records with `at < 0`, played once. So every
-  pass of the body is the *same numbers*, and there is no second table for "the first time".
+- **One column of times, and one definition of the sample an event is played on.**
+  `at(t) = samples(S(t) − S(from))`, by §7.3's function: seconds measured from the loop's
+  `from` (for a piece with no loop, from its start), rounded half up; zero or below in the lead.
+  An event at the score's position `t`, in pass `k`, is played on the stream's sample
+
+  ```
+  O_k + at(t)
+  ```
+
+  where `O_k` is the pass's origin (§10.2); the lead is played with pass 0's origin. No other
+  formula places anything. A pass plays the body's records, from the index the header gives;
+  the lead is the records before it, played once. (The score's position decides which a
+  record is, not the sign of its `at`: a lead note a third of a sample before `from` has
+  `at = 0`, and it sorts before the body's first note by its id.) So every pass of the body
+  is the *same numbers*, and there is no second table for "the first time". The first sample
+  of all, `O_0 + at(0)`, is 0, or 1 when the lead is exactly a whole number of samples and a
+  half; it is never below 0.
+- **Lengths are differences of that one column.** A note's `length` in samples is
+  `at(end) − at(onset)`, and **at least 1**: a note shorter than a sample still sounds one. A
+  note ramp's two ends are `at(·) − at(onset)`; a curve segment's are `at(·)`. So two things
+  that meet in the score meet on one sample, and nothing is rounded twice. A voice's tail is
+  `ceil(tail × rate)` samples (§9.4).
 - **A curve's first segment of the body starts at `at = 0` with the channel's value at
   `from`** (§7.1): the explicit value every pass begins from.
-- **It is bytes** so that the same thing is an `Arc` on the desktop and a block of the
-  worklet's memory on the web (§11.4), read by the same code. Fields are read from the bytes
-  by `from_le_bytes`: no `unsafe`, and no layout for two compilers to disagree about.
-  A reader given damaged bytes finds lengths that do not add up and plays nothing; it cannot
-  read outside its slice.
-- **Its size is known at load**: a count of records times their sizes. Core refuses a piece
-  whose timed score would pass `piece_kib` (§9.4), so the web module's fixed memory is never
-  short.
+- **A line is cut where the tempo turns.** A lane and a note ramp are straight against the
+  score's position (§7.1); a record here is straight against samples. The two agree while
+  the tempo is steady. So a slope that crosses tempo segments becomes one record for each
+  segment it crosses, with the line's exact value at each cut: a lane across the 72 steps of
+  §7.3's ritardando is 72 records a channel. They are counted in the size below.
+- **It is bytes** so that the same thing is shared by reference on the desktop and is a
+  block of the worklet's memory on the web (§11.4), read by the same code. Fields are read
+  from the bytes by `from_le_bytes`: no `unsafe`, and no layout for two compilers to
+  disagree about. A reader given damaged bytes finds lengths that do not add up and plays
+  nothing; it cannot read outside its slice.
+- **Its size has one home**: `ascmearc_music::timed_size(packed)`, a count of records times
+  their sizes, the tempo cuts included. It is the same at every rate. Core calls it at load
+  (§3.1) and refuses a piece past `piece_kib`, and a set of cues whose pieces together pass
+  `music_kib` (§9.4), so the web module's fixed memory is never short (§11.4).
 - **Building is not quick and does not need to be**: unpacking, some hundreds of thousands
   of 128-bit divisions, and a second of sound for each patch. Tens of milliseconds, on a
-  thread where nothing waits for it.
+  thread where nothing waits for it. It is done **in steps** of a few thousand records
+  (§11.1's `StreamMaker::build`), so the thread that does it can pass a fade on between two.
 
 ### 10.2 The cursor
 
@@ -1159,24 +1318,40 @@ block.
 - **It allocates nothing, asks nothing, and waits for nothing.** A few integers, an index
   that moves forward, and a comparison for each note that begins. The work in a block is
   bounded by the notes that begin in it, which the voice limit bounds.
-- **The turn.** `note` goes back to the first record with `at ≥ 0`, and the origin moves on:
+- **Where it starts.** With `Q` the common denominator, the lead's exact length is
+  `S(from) × rate = A / Q` samples and the pass's is `L × rate = P / Q`, with `q = P div Q`
+  and `r = P mod Q`. The cursor begins with
+
+  ```
+  origin = (2A + Q) div 2Q        carry = (2A + Q) mod 2Q
+  ```
+
+  which is `O_0 = samples(S(from))` and what its rounding left over. **With no lead that is
+  `origin = 0` and `carry = Q`, not 0**: the half that "round half up" adds is in the carry
+  from the start. Both are in the timed score's header.
+- **The turn.** `note` goes back to the body's first record, and the origin moves on:
 
   ```
   origin += q;  carry += 2 × r;  if carry ≥ 2Q { carry −= 2Q; origin += 1 }
   ```
 
-  where `Q` is the common denominator, the pass's exact length is `L × rate = P / Q`
-  samples with `q = P div Q` and `r = P mod Q`, and the lead is `S(from) × rate = A / Q`. This
-  is `O_k = floor((2 × (A + k × P) + Q) / 2Q)`, round half up, computed one pass at a time: the same integer for every `k`, by induction, and no number in it grows with `k`. A
-  title left on for a year is as exact on its last pass as on its second. The test compares
-  it with the closed form in big integers over a million passes (§15.4).
+  With those starting values this is `O_k = floor((2 × (A + k × P) + Q) / 2Q)`, which is
+  `samples(S(from) + k × L)`, computed one pass at a time: the same integer for every `k`,
+  by induction (the carry stays under `2Q`, and `carry + 2r` under `4Q`, so one step is
+  enough), and no number in it grows with `k`. A title left on for a year is as exact on its
+  last pass as on its second. The test compares it with the closed form in big integers over
+  a million passes, with and without a lead (§15.4).
 - **Every pass starts every channel from the same explicit value.** A note started in pass
   `k` is handed its channel's curves and the pass's origin (§9.3); the curves' first body
   segment is the value at `from`. No gain, pan, or ramp position of pass `k − 1` is read by
   pass `k`: there is no variable in the cursor or the player where one could be kept.
-- **Placement.** An event of the lead or of a piece with no loop is within **half a sample**
-  of its exact time. An event of a later pass is within **one sample** (the origin's
-  rounding and its own). In exchange, every pass is the same samples (below).
+- **Placement.** An event's sample is the sum of two rounded numbers, its pass's origin and
+  its own `at`, so it is within **one sample** of its exact time. It is within **half a
+  sample** wherever the origin is exact: in the first pass of a piece with no lead (the
+  origin is 0), and in any pass whose origin happens to be a whole number. An event of the
+  lead, and of the first pass after a lead, is within one sample like the rest. In exchange,
+  every pass is the same samples (below). (These are samples of the rate the piece is timed
+  for; under a `hold` of `k` they are `k` of the device's, §11.5.)
 - **What "the same" means, exactly.** Passes of the body are bit for bit equal to each other
   wherever the same voices sound: always, when no tail crosses the turn (the *Vorspiel*: the
   turn is silence); and from the second pass on, when tails do cross and the pass is a whole
@@ -1187,23 +1362,36 @@ block.
 ### 10.3 The stream
 
 ```rust
-pub struct MusicStream { timed: Arc<Timed>, cursor: Cursor, player: Player, mono: bool }
+pub struct MusicStream<B: AsRef<[u8]>> {
+    timed: Timed<B>, cursor: Cursor, player: Player, hold: u32, mono: bool,
+}
 ```
 
 It is the seam's `Stream` (§11.1): `render` is the cursor's block; `set` takes the one
 control music has, mono (every pan read as 0; a switch between two blocks, under the slot's
-20 ms gain smoothing).
+gain smoothing).
 
-- **It is made whole, off the audio thread** (the pool allocated, the `Arc` cloned), and
-  handed over in one piece. The audio thread never builds, grows, or drops any part of it.
-- **It leaves whole.** When it is stopped or replaced, the audio thread puts the box on the
-  garbage ring (§11.2). The `Arc`'s last reference is never the audio thread's to drop: the
-  maker that built the timed score holds one for as long as the piece is loaded, and the box
-  is freed by the set-up thread.
-- **Starting somewhere else.** `MusicStream::at(timed, position)` makes a stream whose
-  cursor is already at a sample of the piece, with the notes that would be sounding there
-  already started at their true age (§11.6). It is a scan of the notes, done where the
-  stream is made.
+- **It says when it has ended.** `render` returns whether more is to come. A looped piece
+  always has more. A piece with no `[loop]` has none once its last voice's tail is over: the
+  mixer then lets it go by the usual door (§11.3) instead of asking it for silence for ever.
+- **A `hold` above 1 writes each frame that many times** (§11.5), counted from the stream's
+  first frame and not from a block's, so a block's edge anywhere changes nothing.
+- **On the desktop it is made whole, off the audio thread** (`MusicStream::new`: the pool
+  allocated, the bytes' reference cloned), and handed over in one piece. The audio thread
+  never builds, grows, or drops any part of it.
+- **On the web it is started in place**, because the worklet has no other thread to make it
+  on: `MusicStream::reset(timed)` puts the cursor at its starting values and frees every
+  voice of the pool. It allocates nothing, frees nothing, and its work is bounded by the
+  pool's size. The stream places themselves are made when the module starts (§11.4). It is
+  under the no-allocation test with `render` (§15.4).
+- **It leaves whole.** When it is stopped, replaced, or has ended, the audio thread puts the
+  box on the garbage ring (§11.2). The last reference to the timed score's bytes is never
+  the audio thread's to drop: the maker that built them holds one for as long as the piece
+  is loaded, and the box is freed by the set-up thread.
+- **Starting somewhere else.** `MusicStream::at(timed, mark)` makes a stream whose cursor is
+  already at a place in the piece (§11.6 says how a mark names one), with the notes that
+  would be sounding there already started at their true age (§9.2). It is a scan of the
+  notes, done where the stream is made: the set-up thread.
 
 ### 10.4 What is gone
 
@@ -1230,6 +1418,8 @@ fade_in = 0.0       # seconds: a piece that begins from silence needs none
 fade_out = 2.0      # seconds when its place is left
 start_delay = 1.0   # seconds of the place before it begins
 resume_fade = 0.25  # seconds of fade in after a device change (§11.6)
+budget = 10000000   # voice-samples a second one stream may cost: its peak × its rate (§9.4)
+least_rate = 44100  # Hz: a piece is never made under this rate to fit the budget (§11.5)
 streams = 4         # stream slots in the mixer (8)
 ```
 
@@ -1245,6 +1435,10 @@ varies (§15.4). There is no second implementation of playback for tests to disa
 and there is no schedule for a test to vary: the block sizes are the only input the device
 adds.
 
+It is **the stream's** output: no slot gain, no bus, no master, no limiter. What comes out of
+a mixer is therefore never compared with it bit for bit; it is compared with a mixer's output
+(§15.4's "the mixed reference", and the second golden of §15.6).
+
 ## 11. The seam, the threads, the mixer, and the web
 
 ### 11.1 The seam
@@ -1259,21 +1453,37 @@ that never ride in a frame:
 pub trait Stream: Send {
     /// The next frames, stereo and interleaved, at the device's rate. On the audio thread:
     /// it allocates nothing, frees nothing, locks nothing, and does no I/O.
-    fn render(&mut self, out: &mut [f32]);
+    /// Returns whether there is more to come; after `false` it is not asked again.
+    fn render(&mut self, out: &mut [f32]) -> bool;
     /// A control of its maker's own (music: 0 is mono). On the audio thread, between blocks.
     fn set(&mut self, control: u16, value: f32);
-    /// Where it has got to, in its maker's own terms. Never called on the audio thread.
-    fn mark(&self) -> u64;
+    /// Where it has got to. Never called while `render` may be: on the desktop, only once
+    /// the stream has left the audio thread; in the worklet, between two blocks.
+    fn mark(&self) -> Mark;
 }
+impl<T: Stream + ?Sized> Stream for Box<T> { /* forwards */ }
+
+/// A stream's place, in its maker's own terms. The engine carries it from `mark` to `play`
+/// and does not read it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Mark(pub [u64; 2]);
 
 /// Builds streams from pieces. Registered with the host by the game; lives on the set-up
 /// thread and is called nowhere else.
 pub trait StreamMaker: Send {
+    /// Keeps a piece's bytes. Builds nothing yet.
     fn load(&mut self, piece: u32, bytes: &[u8]) -> Result<(), String>;
-    fn open(&mut self, rate: u32) -> Result<(), String>;   // (re)time every piece it holds
-    fn play(&mut self, piece: u32, resume: Option<u64>) -> Option<Box<dyn Stream>>;
+    /// The device's rate from now on. What was built for another rate is dropped.
+    fn open(&mut self, rate: u32);
+    /// One bounded step of building `piece` for the open rate. The set-up thread takes what
+    /// is waiting for it between two steps.
+    fn build(&mut self, piece: u32) -> Step<()>;
+    /// A stream of a built piece, from its start or from a mark.
+    fn play(&mut self, piece: u32, resume: Option<Mark>) -> Option<Box<dyn Stream>>;
     fn forget(&mut self, piece: u32);
 }
+/// What one step of a maker's work says (the effects' `BufferMaker` steps too: audio §2.4).
+pub enum Step<T> { More, Done(T), Failed(String) }
 
 /// client → host, in `Audio::streams`. Plain data: `Frame` keeps its derives.
 #[derive(Clone, Debug, PartialEq)]
@@ -1304,6 +1514,10 @@ pub struct Audio { /* … */ pub streams: Vec<StreamCommand> }
   module's address (§11.4). `ascmearc-music` does not know the seam: `crates/ascmearc`'s
   `audio/makers.rs` wraps it in the trait, a dozen lines. The headless host takes none and
   ignores the field.
+- **A maker's work is in steps**, so the set-up thread is never deaf for the length of a
+  build. A step of `build` is a few thousand records, or one block of a patch's measuring:
+  under a millisecond. `play` is not stepped: a fresh stream is an allocation, and a resumed
+  one a scan of the notes (a hundred thousand in under a millisecond).
 - **The seam's std-only test** lists every file of `frontend/` (`SOURCES`, and a check that
   no file on disk is missing from it), so `audio.rs` joins that list in audio PR 4, and M3c
   adds `std::sync::Arc` use under the roots it already allows. Nothing else of the test
@@ -1319,7 +1533,7 @@ it. Music adds no thread. What each does for music:
 
 | Thread | Does | Never |
 |---|---|---|
-| **the game's** (on the web, the page's) | reads the score's text when the content loads; packs each piece to bytes then; each frame, puts at most a handful of `StreamCommand`s in the frame | times, sequences, renders, measures, builds, or frees anything of the music |
+| **the game's** (on the web, the page's) | makes each piece's packed bytes when the content loads (the exception named at the top); each frame, puts at most a handful of `StreamCommand`s in the frame | times, sequences, renders, measures, builds, or frees anything of the music |
 | **the set-up thread** (on the web, the worker) | owns the makers. Builds timed scores and streams, between the effects' buffers; sends streams and their commands to the audio thread; frees what comes back | is waited for by the audio thread |
 | **the audio thread** (cpal's callback; on the web, the worklet) | takes what the rings hold, walks the cursors, mixes | allocates, frees, locks, logs, or blocks |
 
@@ -1334,23 +1548,43 @@ game's thread ──StreamCommands in the frame──▶ host ──a channel─
 - **The host forwards and forgets.** After a frame it moves the frame's `StreamCommand`s
   into the set-up thread's channel. That is the whole of the game thread's part in music
   while it plays: a few small values a frame, and usually none.
+- **Neither thread can make the other wait** (audio §2.3). The channel to the set-up thread
+  has no bound, so a send never blocks the host; the host reads what comes back (the news of
+  a device, a line for the log) with `try_recv`; and at exit the game's thread asks the
+  set-up thread to stop and waits for it no longer than one of its wakes (`[setup].wake`,
+  0.25 s) before it leaves without it.
 - **Every stream command goes by the set-up thread, in order.** It turns `Play` into
-  `Start { slot, stream: Box<dyn Stream>, bus, gain, fade }` (asking the maker for the box),
-  passes `Gain`, `Set`, and `Stop` on as they are, and pushes each into **its ring**, whose
-  only producer it is. So a `Stop` cannot overtake the `Play` before it, and a `Play` that
-  arrives before its piece is built simply waits its turn there. (An effect's play is
-  different: it names a buffer that is there or is not, so it goes straight from the host to
-  the audio thread, audio §2.3.)
-- **A fade or a stop** is sent on as soon as the set-up thread takes it from its channel, and
-  heard within one block of that. The set-up thread takes its channel between units of work
-  (one buffer, one piece), so a command sent while it is building waits for that unit at the
-  most: tens of milliseconds, and nothing when it is idle, which is nearly always.
-- **The garbage ring.** A stream that is stopped (after its fade) or replaced is put on the
-  garbage ring by the audio thread: a pointer moved, nothing freed. The set-up thread takes
-  what is there and drops it, as it does the effects' buffers (audio §2.6). Dropping a
-  stream frees its pool and releases its `Arc<Timed>`; the maker holds another reference
-  while the piece is loaded, so even that drop is a count going down. `Forget` frees the
-  timed score itself, on the set-up thread.
+  `Start { slot, serial, stream: Box<dyn Stream>, bus, gain, fade }` (asking the maker for
+  the box, and numbering it), passes `Gain`, `Set`, and `Stop` on as they are, and pushes
+  each into **its ring**, whose only producer it is. So a `Stop` cannot overtake the `Play`
+  before it, and a `Play` that arrives before its piece is built waits for the build. (An
+  effect's play is different: it names a buffer that is there or is not, so it goes straight
+  from the host to the audio thread, audio §2.3.)
+- **The order that is kept is each slot's.** A command is passed on as soon as the set-up
+  thread takes it, unless an earlier command for the same slot is still waiting for a build;
+  then it waits behind that one. So a `Stop` for a piece that is sounding is never held up
+  by another piece being built, and a `Stop` behind a `Play` that has not started yet
+  removes both.
+- **A fade or a stop is heard within a block or two.** The set-up thread takes its channel
+  **between the steps** of whatever it is doing (a block of a buffer's rendering, a step of
+  a piece's build: §11.1, audio §2.4), not between whole buffers or pieces. A step is under
+  a millisecond, so a command sent while it works waits that long, and nothing when it is
+  idle, which is nearly always. (Waiting for a whole unit would have been up to a ten-second
+  buffer's rendering: seconds of work at 768 kHz.)
+- **It keeps a shadow of each slot**: the piece, the serial of its current stream, the bus,
+  the gain last asked for, the controls, and whether it is playing or stopping. The shadow
+  is updated when a command is *sent*, and it is the truth after a device is lost: what the
+  audio thread had not yet taken from the ring is in the shadow already (§11.6).
+- **The garbage ring.** A stream that is stopped (after its fade), replaced, or ended is put
+  on the garbage ring by the audio thread: a pointer moved, nothing freed. It comes back
+  **with its name**: `{ slot, serial, how it left, the box }`, where "how" is one of
+  *current* (the device closed under it), *leaving* (it had been replaced or stopped), or
+  *ended* (its `render` said so). The set-up thread takes what is there and drops it, as it
+  does the effects' buffers. Dropping a stream frees its pool and releases its reference to
+  the timed score; the maker holds another while the piece is loaded, so even that drop is
+  a count going down. `Forget` frees the timed score itself, on the set-up thread. The
+  ring's size, why it cannot be full, and what the audio thread does if it ever is are audio
+  §2.6's.
 - **If the game stalls**, the music plays on: nothing it needs comes from the game. If the
   set-up thread stalls, the music plays on too, and only a *change* (a fade, a new piece)
   waits. Nothing can make the audio thread wait.
@@ -1359,16 +1593,19 @@ game's thread ──StreamCommands in the frame──▶ host ──a channel─
 
 | Need | Why | Who builds it |
 |---|---|---|
-| The bus count is one constant, and it is 7: the five, `music`, `ambience` | audio §15. Ducking's "the other buses" then covers music with no new rule; `alerts` still comes through | PR 4 writes `BUSES` as a constant; M3c raises it |
-| `streams` slots (`mix.toml`, 4): a box, a bus, a gain with a ramp, a state | music now; ambience and a crossfade between two pieces later | M3c |
+| The bus count is one constant, and it is 7: the five, `music`, `ambience` | audio §15. Ducking's "the other buses" then covers music with no new rule; `alerts` still comes through | audio PR 4 (#2307 has it) |
+| The mixer is generic over its two handles: `Mixer<B, S>`, a buffer `B: Deref<Target = [f32]>` and a stream `S: Stream` | one source for both platforms: the desktop's is `Mixer<Arc<[f32]>, Box<dyn Stream>>`, the worklet's holds places of its fixed memory (§11.4). No allocator is needed in the worklet, and "the same mixer" is the same code | audio PR 4 |
+| `streams` slots (`mix.toml`, 4; at most 8), each of **two places**: a stream, a bus, a gain with a ramp, a state | music now; ambience and a crossfade between two pieces later | M3c |
 | A stereo scratch block of fixed size, made when the device opens; a callback's block larger than it is rendered in pieces | a stream fills stereo; nothing may be allocated in the callback | M3c |
-| Gains ramp **per sample**, straight, over seconds (not only the 20 ms smoothing of a slider) | a two-second fade-out and, later, an equal-power crossfade | M3c |
+| Gains ramp **per sample**, straight, over seconds (not only the 20 ms smoothing of a slider) | a two-second fade-out and, later, an equal-power crossfade | audio PR 4 (#2307's `ramp.rs`), used by M3c |
 | A stream's gain is its own; the bus's gain is the settings'; both smoothed | the Music row moves the bus, the fades move the slot | M3c |
-| A stream started in a slot that is in use replaces it: the old one fades over the new one's `fade`, then goes to the garbage ring | one piece to another | M3c |
-| The mixer's `Drop` puts every stream it still holds on the garbage ring | a device that closes lets go of its streams by the same door as a stop (§11.6) | audio PR 4 |
+| A stream started in a slot that is in use replaces it: the old one moves to the slot's second place and fades over the new one's `fade`, then goes to the garbage ring | one piece to another | M3c |
+| **A third stream for a slot.** A `Start` that finds both places taken (a quick out of a run and in again: one still fading under the current) makes the older one go over `steal_fade` at once, and **stays in the ring** until that place is free, 8 ms at the most. Nothing behind it in the ring is taken before it | a slot never holds more than two, so the garbage ring's size is known; the order is kept | M3c |
+| A stream whose `render` returns `false` is let go by the garbage ring, as *ended* | a piece with no loop must not hold a slot, and a box, for ever | M3c |
+| `Mixer::let_go()`: hands back everything it holds, one item a call, each with its name | a device that closes lets go of its streams by the same door as a stop (§11.6; audio §2.6 has the `Drop` that calls it) | audio PR 4 |
 | The pool of 24 buffer voices is untouched; music's voices are the player's, inside the stream | a burst of effects can never steal a horn, nor the reverse | by construction |
 | The limiter's numbers measured again with music under the effects | audio §15: with music always there it acts more | M5, noted in the PR |
-| `assert_no_alloc` over a callback with a stream starting, replaced, fading, stopping | audio §8.3's test, grown | M3c |
+| `assert_no_alloc` over a callback with a stream starting, replaced, a third arriving, fading, stopping, ending | audio §8.3's test, grown | M3c |
 
 The mixer needs nothing for long sustains or slow swells: those are inside the stream. That
 is the point of the trait.
@@ -1386,9 +1623,9 @@ page's thread (the game)      the worker                       the worklet (audi
   the client, the host          audio.wasm, instance 1            audio.wasm, instance 2
   │ Load: the piece's bytes ──▶ unpack, time for the context's
   │                             rate, measure the patches
-  │                             the timed score's bytes ── the port, in pieces ──▶ into its fixed memory
-  │ Play, Gain, Set, Stop ────── the node's port ──────────────────────────▶ the mixer's stream slot:
-  │                                                                           the cursor, the player
+  │                             the timed score's bytes ── their port, in pieces ──▶ into its fixed memory
+  │ Play, Gain, Set, Stop ────▶ passed on in order ──────── the same port ────────▶ the mixer's stream slot:
+  │                                                                                  the cursor, the player
 ```
 
 What audio §6.6 gives and music uses as it is: the module with plain exports and no import
@@ -1399,45 +1636,87 @@ at the browser's rate; the resume on the first gesture; a hidden page suspending
 What music adds:
 
 - **The module holds `ascmearc-music`** beside the mixer and the synth: no parser's entry
-  point, no client. Its fixed memory gains a region of `piece_kib` (§9.4) for the timed
-  score and the player's pool, all made at instantiation, before the node is connected.
-- **The worker builds; the worklet only receives.** The worker's instance runs
-  `Timed::build` for `AudioContext.sampleRate` (tens of milliseconds, on a thread where
-  nothing waits) and posts the timed score's bytes to the worklet over their port, as it
-  posts the effects' buffers: in pieces of 64 KiB, each transferred, not copied, each copied
-  by the worklet into its region in the message handler. A bounded few microseconds of the
-  audio thread a piece, never one long copy between two blocks.
-- **A stream is a slot of the same mixer.** The worklet's `MusicStream` is read in place
-  from the region and plays in a stream slot (§11.3), so its gain, its fades, the music bus,
-  ducking, and the limiter are the desktop's code and the desktop's samples. Nothing of the
-  mix is done by the browser's nodes.
-- **Commands** are small messages from the page on the node's port, the `StreamCommand`s as
-  numbers. The handler calls the matching export; the change is heard from the next block
-  of 128 frames. A page that is busy sends them late and changes nothing else.
+  point, no client.
+- **The worker builds; the worklet only receives.** The worker's instance builds the timed
+  score for `AudioContext.sampleRate` in steps (§10.1), going back to its message loop
+  between them, and posts the bytes to the worklet over their port, as it posts the effects'
+  buffers: in pieces of 64 KiB, each transferred, not copied, each copied by the worklet
+  into its region in the message handler. A bounded few microseconds of the audio thread a
+  piece, never one long copy between two blocks.
+- **Stream commands go by the worker, on the port the bytes go by.** The page posts each
+  `StreamCommand` to the worker, as the desktop's host sends it to the set-up thread, and
+  the worker passes it on to the worklet behind whatever bytes it needs. One port has one
+  order, so the web's order is the desktop's (§11.2): a `Play` cannot arrive before its
+  piece however short `start_delay` is, and a `Stop` cannot overtake a `Play`. The other
+  way, commands from the page straight to the node's port, lets a `Play` reach the worklet
+  before the piece it names; it is then a command that names nothing, does nothing, and is
+  never sent again, with only `start_delay` hiding it. The cost is one more hop for a fade:
+  well under a millisecond, and the worker is never deaf for longer than a step. (An
+  effect's play still goes straight to the node's port: it names a buffer that is there or
+  is not, audio §6.6.)
+- **A stream is a slot of the same mixer.** The mixer is generic over what it holds
+  (§11.3): on the web a buffer is a slice of the fixed memory and a stream is one of the
+  stream places below. So the slot's gain, its fades, the music bus, ducking, and the
+  limiter are the desktop's code and the desktop's samples, with no allocator behind them.
+  Nothing of the mix is done by the browser's nodes.
+- **A stream is started in place.** `stream_play` is `MusicStream::reset` (§10.3) on the
+  slot's free place: no allocation, bounded work, in the message handler between two
+  blocks. This is the one thing the web does on its audio thread that the desktop does on
+  its set-up thread, and it is the same no-allocation test that holds it.
+- **Music's memory is two regions, both fixed, both laid out when the module starts**:
+
+  | Region | Size | Holds |
+  |---|---|---|
+  | the pieces | `music_kib` (§9.4) | the timed score of **every** loaded piece, each at its own offset. Core refused at load a set of cues whose pieces would not fit (§10.1), so it is never short: with four slots and a crossfade to come, one piece's room would not do |
+  | the stream places | 2 × `streams` places | a cursor and a player's whole pool each: a slot's two places (§11.3), at fixed addresses |
+
+  A piece's bytes are written only while no place reads them: `adopt_piece` for a piece that
+  is sounding is refused, and the worker never sends one (a `Forget`, or a new build of a
+  piece, first stops its streams over `steal_fade`).
+- **Each instance's memory is made in the script that uses it.** A `WebAssembly.Memory`
+  that is not shared cannot be posted, so the page cannot make the worklet's and hand it
+  over. The worker makes its own (it may grow: the worker allocates as it builds). The
+  worklet's is made in the processor's constructor, its initial size equal to its maximum,
+  from a page count in `processorOptions`. That count comes from the module's own
+  `layout(…)`, called in the worker with the limits, so the layout has one home.
+- **What "no allocation" can and cannot mean there.** The module allocates nothing in the
+  worklet after `init` (the `allocations()` count does not move), and `process()` makes no
+  JavaScript object: its views over the fixed memory are made once, in the constructor, and
+  it has no closure. But every message that arrives is an object the browser makes on the
+  audio thread, and its garbage collector frees there. Without shared memory that is
+  inherent. It is bounded by the messages' size (64 KiB) and number, and a piece's bytes
+  are always ahead of its `Play` on the port, so that piece's own bytes never arrive while
+  it sounds. §15.7 names the limit.
 
 | Export music adds | Called in | Does |
 |---|---|---|
-| `build_piece(len, rate) → len`, `built() → ptr` | the worker | a packed piece → the timed score's bytes, or 0 and an error code |
-| `adopt_piece(piece, len) → ok` | the worklet | the region now holds a timed score of this length: check its tables add up |
-| `stream_play(slot, piece, bus, gain, fade)`, `stream_gain`, `stream_set`, `stream_stop` | the worklet | the stream commands |
-| `stream_mark(slot) → position` | the worklet | where the cursor is |
+| `build_begin(len, rate)`, `build_step() → state`, `built() → ptr, len` | the worker | a packed piece → the timed score's bytes, a step a call; or an error code |
+| `adopt_piece(piece, offset, len) → ok` | the worklet | that part of the pieces' region now holds this piece's timed score: check its tables add up |
+| `stream_play(slot, serial, piece, bus, gain, fade)`, `stream_gain`, `stream_set`, `stream_stop` | the worklet | the stream commands, as the worker passed them on |
+| `stream_mark(slot) → position` | the worklet, in its message handler: between two blocks, never during `process()` | where the cursor is, for the smoke test |
 | `allocations() → count` (audio's) | the worklet | how many times the allocator has been called: the smoke test reads it before and after (§15.6) |
 
 **The first gesture** is audio's (audio §6.6, PR 9), and music adds nothing to it:
 
 1. at start, with the context still suspended, the host makes the worker, the module, and
    the node. None of it needs a gesture;
-2. the first key resumes the context; `AudioOpened { rate }` arrives, as for the effects;
-3. the client sends `Load` and, after `start_delay`, `Play` (§12.3); the worker builds; the
-   worklet adopts and plays. The piece begins at bar 1, a second or so after the first key.
+2. the first key, click, or touch that the browser counts as an activation resumes the
+   context (audio §6.6 has which events, and why the listeners stay until it runs);
+   `AudioOpened { rate }` arrives, as for the effects;
+3. the client sends `Load` and, after `start_delay`, `Play` (§12.3); the worker builds and
+   passes the `Play` on behind the bytes; the worklet adopts and plays. The piece begins at
+   bar 1, a second or so after the first key.
 
 No extra prompt is added, and no sound is attempted before the gesture.
 
 - **A hidden page.** Audio §6.6 suspends the context while the page is hidden. The worklet's
   `process` is then not called, the cursor does not move, and the piece carries on from the
   same sample when the page is shown. A page that is visible but starved (the browser
-  throttling its frames, a long frame of the game) does not touch the music at all: the
-  audio thread is not the page's.
+  throttling its frames, a long frame of the game) does not touch the music that is
+  playing: the audio thread is not the page's. It can only send a *command* late.
+- **If a browser will not hand a port from a worker to a worklet**, the page relays what the
+  worker sends (audio §6.6). The order is still the worker's, and still no sample is made on
+  the page.
 - **No worklet, no sound**, music included (audio §6.6). There is no fallback that renders
   on the page's thread.
 
@@ -1452,61 +1731,141 @@ if somebody changes it mid-flight".)
   takes the browser's. A preferred rate is one more thing that can differ between the
   machine we test and the machine that plays.
 - **Everything is timed for that rate**: the timed score is built for it (§10.1), and a
-  voice is a formula of time that takes the rate as a number. **There is no resampler**, of
-  ours or asked of the system.
-- **Music plays at any rate from 8 000 Hz to 1 048 576 Hz** (2^20, §7.3's bound). The lower
-  end is the voice count's guard (§9.4). A device outside that range (none is known) gets
-  the effects and no music, with a line in the log.
+  voice is a formula of time that takes the rate as a number. **Nothing is filtered or
+  interpolated from one rate to another**, by us or by the system at our asking.
+- **Every rate that hardware offers plays: 8 000 Hz to 768 000 Hz.**
+
+  | Rates | Where they are met |
+  |---|---|
+  | 8 000, 11 025, 16 000, 22 050, 32 000 | a Bluetooth headset in its call profile; old and virtual devices |
+  | 44 100, 48 000 | nearly every device |
+  | 88 200, 96 000, 176 400, 192 000 | audio interfaces, and what macOS and Windows offer for many built-in outputs |
+  | 352 800, 384 000, 705 600, 768 000 | external converters; macOS lists them where the hardware has them |
+
+  One range holds for the synth (`check.rs`, `range::RATE`), the mixer, and the music. On
+  `main` the synth stops at 192 000 Hz, and so does the mixer in flight (#2307): **audio
+  PR 2 lifts the synth's range to 768 000 and audio PR 4 the mixer's** (§16), and the tests
+  that say "every rate" always include 384 000 and 768 000 (§15.4, audio §8.2). The lower
+  end is what the voice count's guard is sized for (§9.4). §7.3's 2^20 is a bound of the
+  arithmetic, proven and tested as arithmetic; it is not a rate anything is played at.
+- **Outside that range** no hardware is known. If a system's default configuration is
+  outside it, the set-up thread opens the configuration the device lists that is nearest
+  inside it, the one case in which a rate is asked for; a device that lists none is silence
+  and a line in the log, as no device is (audio §6.5). On the web a context outside the
+  range, which no browser offers, is the same silence and the same line.
 - **The rate does not change the piece**: every onset is within a sample of the same second
   at every rate, the patches are balanced at a fixed 48 kHz (§9.3), and the oscillators are
   band-limited to the rate they run at (audio §4.2). What changes is the bits, so **the
   golden hashes are held at three fixed rates** (44 100, 48 000, 96 000 Hz), and the
-  properties that must hold at *every* rate are tested across 8 to 192 kHz (§15.4).
-- **Cost scales with the rate**: a voice's work is by the sample, so a 96 kHz device doubles
-  §9.4's table and a 192 kHz device quadruples it (32 voices: about 37% of a core). M3a
-  measures the full pool at 192 kHz as well as at 48, and §9.4's rule holds the shipped
-  `voices` to half a block there.
+  properties that must hold at *every* rate are tested across the whole range (§15.4).
+- **Cost scales with the rate, and the budget holds it** (§9.4). When a piece's timed score
+  is built for a device at `rate`, with the piece's `peak`:
+
+  1. if `peak × rate ≤ budget`, the piece is timed for `rate`, and its `hold` is 1;
+  2. otherwise it is timed for `rate / k`, where `k` is the smallest whole number that
+     divides `rate` with `peak × rate / k ≤ budget` and `rate / k ≥ least_rate`. Its `hold`
+     is `k`: the stream writes each of its frames `k` times (§10.3);
+  3. if there is no such `k` (a rate with no divisor that fits), the device gets the effects
+     and no music, with a line in the log that names the piece, its peak, and the rate.
+
+  With the starting numbers (`budget` 10 000 000, `least_rate` 44 100):
+
+  | Device | A peak of 40 | A peak of 52 | A peak of 128 (a mod at the ceiling) |
+  |---|---|---|---|
+  | 44 100, 48 000 | as it is | as it is | as it is |
+  | 96 000 | as it is | as it is | 48 000 × 2 |
+  | 176 400, 192 000 | as it is | as it is | 58 800 × 3, 64 000 × 3 |
+  | 352 800, 384 000 | 176 400 × 2, 192 000 × 2 | 176 400 × 2, 192 000 × 2 | 70 560 × 5, 76 800 × 5 |
+  | 705 600 | 235 200 × 3 | 176 400 × 4 | 70 560 × 10 |
+  | 768 000 | 192 000 × 4 | 192 000 × 4 | 76 800 × 10 |
+
+- **The hold is repetition and nothing else**: no filter, no interpolation, no arithmetic
+  on a sample. The device is given exactly what a device of the lower rate would have been
+  given, each frame held. So the output under a hold of `k` is, bit for bit, the rendering
+  at `rate / k` with every frame written `k` times, which is the test (§15.4), and nothing
+  new can be wrong in it. What repetition adds to the sound is copies of it above half the
+  lower rate (above 22 kHz at the very least, above 88 kHz for our pieces: beyond hearing)
+  and a droop at the top of the band: 0.2 dB at 20 kHz from 192 000 Hz, 0.75 dB from
+  88 200, 3.2 dB from 44 100, which is why `least_rate` is no lower.
+- **Why not silence, and why not fewer voices.** The owner's rule is that it plays at
+  whatever rate the system gives. Silence above some rate would keep the audio thread safe
+  and break that rule; a dropped voice would break §9.4's, that what was written is what
+  plays. Without the budget, 52 voices at 768 kHz are 2.4 cores by the planning figure: an
+  overrun on every block, which would take the effects down with the music.
+- **The effects are not held.** A buffer is rendered once, off the audio thread, at the
+  device's true rate, and playing it costs additions. What a high rate costs the effects is
+  time on the set-up thread and memory (audio §6.5).
+- M3a measures the full pool at 48, 192, 384, and 768 kHz, and sets `budget` from it.
 
 ### 11.6 A device or a rate that changes while a piece plays
 
 Headphones go in, the default output changes, someone changes the rate in the system's
 settings, a Bluetooth headset switches profile. Audio §6.5 has the steps for the device and
 for the effects (their buffers are rendered again; a one-shot that was sounding is lost).
-A piece is long, so it carries on **at the same beat**:
+A piece is long, so it carries on **at the same beat**.
+
+**How a change is noticed.** Two ways, both ending as a message or a check on the set-up
+thread (audio §6.5):
+
+| What happens | How it is seen |
+|---|---|
+| the open device is lost, or its configuration changes under the stream (it is unplugged; its rate is changed in the system's settings) | cpal's error callback, which does one thing: posts a message on the set-up thread's channel |
+| the system's *default* output changes while the old device still works (headphones in, a Bluetooth headset connected) | no error comes, and the old stream would play on to the old device. So on each of its wakes (`[setup].wake`, 0.25 s) the set-up thread asks the system for its default output device and that device's default configuration, and compares them with what is open |
+
+Audio PR 5 verifies both on each backend and writes what it found. (On ALSA only the
+default device's name is compared: asking ALSA for a configuration opens the device, and
+there the sound server follows a changed default by itself, under the stream, as a browser
+does.) By hand it is tried on macOS only (§15.7).
 
 1. **The device is lost or changed.** The host sends the client `AudioClosed` (audio §2.4).
-   The set-up thread stops the old device's callback and drops it. Dropping the mixer puts
-   every stream it holds on the garbage ring (§11.3); the set-up thread takes them off.
-2. **Each playing stream is asked where it was**: `mark()`, now that it is off the audio
-   thread. For music the mark is the cursor's position in the pass, in samples of the old
-   rate.
+   The set-up thread stops the old device's callback and drops it. Everything the mixer held
+   comes back on the garbage ring, each stream with its name (§11.2). What the audio thread
+   had not yet taken from the set-up thread's ring is dropped with that ring, on the set-up
+   thread.
+2. **Each slot the shadow says was playing is asked where it was** (§11.2): the stream that
+   came back as *current* with that slot's serial gives its `mark()`. A slot that was
+   stopping is not resumed. A slot whose `Start` the audio thread never took has no stream
+   to ask, and resumes from the piece's beginning.
 3. **The default device is opened** at the configuration the system now gives.
    `AudioOpened { rate }` goes to the client.
-4. **Every piece is timed again** for the new rate: `StreamMaker::open(rate)`, on the set-up
-   thread, from the packed bytes it kept. The old timed scores are dropped there, once the
-   old streams are.
-5. **Each slot that was playing is started again from its mark**, `play(piece, Some(mark))`,
-   with its bus, gain, and controls as they were, and a fade in of `resume_fade` (0.25 s).
+4. **The music is resumed first.** The pieces that were playing are timed again for the new
+   rate (`StreamMaker::open`, then `build` for those pieces, from the packed bytes the maker
+   kept), and each slot is started again from its mark, `play(piece, Some(mark))`, with its
+   bus, gain, and controls from the shadow, and a fade in of `resume_fade` (0.25 s).
+5. **Then everything else**: the other loaded pieces are timed, and the effects' sound set
+   is rendered again, the interface's sounds first (audio §6.5). The old timed scores are
+   dropped on the set-up thread, once the old streams are. (The whole set used to come
+   before the music: 0.6 s of work at 192 kHz, and far more for a mod's set, of silence for
+   no reason.)
 
-- **The same beat.** A position `x` in samples of the old rate is the second `x / old` of
-  the pass, and the position of the score at that second is found by walking the tempo map
-  backwards, exactly (§7.3). The new stream begins at that position of the score: the same
-  bar and beat. In samples of the new rate that is `round(x × new / old)`, and a test holds
-  the two routes to the same answer.
+- **The mark carries its own rate, and names any place in the piece.** Music's mark is
+  three numbers: `frames`, the stream's frames since the first frame of the **part** it is
+  in; the `rate` those frames are counted at (the one the piece was timed for); and which
+  part: the **first** (the lead and the first pass, counted from the stream's first frame)
+  or **a later pass** (counted from that pass's origin). So the maker need not remember the
+  old rate after `open`, and a place inside the lead is a place like any other.
+- **The same beat.** The second of the part is `frames / rate`, and a second of a part *is*
+  a place in the piece. The resumed stream is timed for the new rate and begins
+  `samples(frames / rate)` frames into the same part, by §7.3's function: within half a
+  sample at each rate of the same second, and so on the same bar and beat. A stream resumed
+  in a later pass counts its passes from that pass's start (its cursor begins as a piece
+  with no lead does, §10.2) and never plays the lead again. The tempo map is not consulted.
+  (An earlier form walked it backwards and asserted that two routes agreed. They were one
+  number by construction, so the assertion tested nothing; it is gone.)
 - **The notes that were sounding sound again.** `MusicStream::at` (§10.3) starts every note
-  that spans the position at its true age: the four-minute drone comes back as a drone three
+  that spans the place at its true age: the four-minute drone comes back as a drone three
   minutes in, not as a fresh attack. Its envelope, pitch, and ramps are formulas of its age
-  and are exact; a filter and a noise source have a memory that is gone and start from rest,
-  and the fade in covers the moment they take to settle. So the resumed sound is the piece
-  from that beat, not the same bits as an uninterrupted rendering, and the tests claim the
-  first and not the second.
+  and are exact. An oscillator's phase, a noise source, and a filter are not formulas of the
+  age: §9.2 says what each starts from, and the fade in covers the moment they take to
+  settle. So the resumed sound is the piece from that beat, not the same bits as an
+  uninterrupted rendering, and the tests claim the first and not the second.
 - **The gap is silence, and no music is skipped.** While no device is open nothing renders;
   the piece resumes where it stopped, not where a clock says it would have been.
 - **The client does nothing.** It sees `AudioClosed` and `AudioOpened` and sends no stream
-  command for either: the set-up thread kept the pieces' bytes and each slot's state. A
+  command for either: the set-up thread kept the pieces' bytes and each slot's shadow. A
   game that is in the middle of a long frame when the headphones go in loses nothing.
-- **A reopening that fails** (no device at all) leaves the slots remembered and silent; the
-  next device that opens resumes them.
+- **A reopening that fails** (no device at all) leaves the shadows and the marks kept and
+  the slots silent; the next device that opens resumes them.
 - **The web.** An `AudioContext` keeps its rate for its whole life, and the browser itself
   follows a change of output device underneath it. So the web has no reopening, and steps 1
   to 5 are the desktop's.
@@ -1562,7 +1921,7 @@ commands and holds nothing that sounds**: no stream, no cursor, no position.
 
 | When | The client sends |
 |---|---|
-| the content is ready and a device is open (`AudioOpened`) | `Load` for each piece a cue names, once |
+| the content is ready and a device is open (`AudioOpened`) | `Load` for each piece a cue names, once: the bytes core packed (§3.1) |
 | music is on (§12.4) and the cue's place has held for `start_delay` | `Play { slot 0, the piece, the music bus, fade_in }`, then `Set { mono }` as the setting says. The piece begins at bar 1 |
 | the place is left (a run begins or is continued) | `Stop` with `fade_out` |
 | the place is entered again (save and quit, a death, back to the menu) | `Play` again, after `start_delay`: from bar 1 |
@@ -1575,12 +1934,12 @@ commands and holds nothing that sounds**: no stream, no cursor, no position.
   music plays through them. It fades when the run starts.
 - **A long frame changes nothing that is heard.** The only thing the game's thread can delay
   is a *decision*: the fade at a run's start begins when the frame that starts the run ends.
-- **The web**: `AudioOpened` arrives with the page's first key or click (§11.4), and the
-  piece begins then, from bar 1. No extra prompt is added.
-- **`--no-audio`** (audio PR 6), a capture, a clip, the headless host, and frozen visual
+- **The web**: `AudioOpened` arrives with the page's first key, click, or touch (§11.4), and
+  the piece begins then, from bar 1. No extra prompt is added.
+- **`--no-audio`** (audio PR 6a), a capture, a clip, the headless host, and frozen visual
   time: no `AudioOpened` ever arrives, so no command is sent, no set-up thread is started,
-  and nothing plays. Pieces are still compiled with the content, since a broken file must
-  fail everywhere.
+  and nothing plays. Pieces are still compiled and packed with the content, since a broken
+  file must fail everywhere (the exception named at the top).
 - **Reduced audio** does not touch music: it is about bursts. **Mono** is a command (the
   `Set` above), not a property of the piece: the stream reads every pan as 0.
 
@@ -1625,7 +1984,7 @@ rounded export is no oracle.
 
 The Clip File's layout (its header, its clock messages, the tempo's unit) and MIDI 2.0's
 message fields are written from the specifications' text by the PR that builds the writer
-(M2c), which names the sections; they could not be re-read for this document (§19).
+(M2d), which names the sections; they could not be re-read for this document (§19).
 
 ### 13.2 What the export is for
 
@@ -1652,11 +2011,14 @@ nothing of ABC's. Not built now; no piece needs it.
 | Crate | Rule | Enforced by |
 |---|---|---|
 | `ascmearc-score` | **no floating-point arithmetic.** Time is rationals, values are 16.16 fixed point. One function turns a toml number into fixed point (one IEEE multiply and a round: exact everywhere) and is the only place a float is named. Numbers that reach time are never floats at all (§6.1) | `#![deny(clippy::float_arithmetic)]` for the crate, allowed on that one function; a test reads the sources for `f32` and `f64` outside it |
-| `ascmearc-music`'s `timed.rs` | **sample numbers in integers** (§7.3); floats appear only as values copied into the records | the same lint on that module |
-| `ascmearc-synth`, the rest of `ascmearc-music` | every transcendental is `libm`'s; no `mul_add`; plain IEEE arithmetic in a fixed order (audio §4.7) | the allowlist below |
+| `ascmearc-music`'s `timed.rs` | **sample numbers in integers** (§7.3, by `ascmearc-score`'s `time.rs`); floats appear only as values copied into the records | the same lint on that module |
+| `ascmearc-synth`, the rest of `ascmearc-music` | every transcendental is `libm`'s; no `mul_add`; plain IEEE arithmetic in a fixed order (audio §4.7) | the allowlist below, both guards |
+| the engine's mixer, `crates/ascmearc-engine/src/audio/` | the same rule: it is what audio §6.6 promises "sample for sample" on the desktop and in the worklet, and its pan is a `cos` and a `sin` | the allowlist's second guard. Not the first: a crate has one `clippy.toml`, and the engine's renderer uses std's maths for pictures |
+| `crates/ascmearc-worklet` | the same rule; it should call no transcendental of its own at all | both guards |
 
 **The allowlist** (audio PR 2 sets it up for the synth, #2304; M3a and M3b extend it to the
-new code). Two guards, because each catches what the other cannot:
+new code; audio PR 4 to the engine's `audio/`; audio PR 9 to the worklet crate). Two guards,
+because each catches what the other cannot:
 
 1. **clippy `disallowed-methods`**, in a `clippy.toml` in each of these crates' folders, so
    that the rest of the workspace keeps using std's maths for pictures. **Clippy reads one
@@ -1676,7 +2038,10 @@ new code). Two guards, because each catches what the other cannot:
    missed it.) A new function joins the list in the PR that needs it, where a reviewer sees
    it. The synth's *tests* may use std's maths as an independent check of `libm`'s (they do
    today: `powf` in `control_tests.rs`), so both guards read the code outside the test
-   modules.
+   modules. **Each guarded folder has its own short list**: the synth's above; the engine's
+   `audio/`: `cos sin` (the constant-power pan, which #2307 already takes from `libm`); the
+   worklet crate: none. The test for a folder lives in its crate, as the seam's does, and
+   reads only that folder, so the renderer beside the mixer is not touched by it.
 
 ## 15. Verification: how we know it is flawless
 
@@ -1700,9 +2065,9 @@ here only on top of something that was shown right another way.
 | Cursor | block and loop properties; the turn against its closed form (§15.4) | the device's block size cannot change a sample; a pass is its neighbour; no drift | |
 | Player, note voices | definitions measured on the output (§15.4) | a note's pitch, length, level, and ramps are what the record said | timbre: that is the ear's |
 | Audio thread | `assert_no_alloc`, which catches a free as well | the callback allocates and frees nothing, on every path, a device change included | locks and I/O: those are held by review and by the code having none to call |
-| Threads | a test with the game's thread stopped (§15.4) | the music does not need the game | |
+| Threads | a test with the game's thread stopped, and a `Stop` sent while the set-up thread is busy (§15.4) | the music does not need the game, and a change does not wait for a build | real devices and real systems: §15.7 |
 | Mixer | limiter and gain properties (§15.4) | no sample passes the ceiling; a quiet signal passes unchanged; a fade is the ramp asked for | |
-| End to end | golden hashes of the *Vorspiel*, on macOS, Linux, and in the browser's worklet (§15.6) | the whole chain is one function with one answer on every platform | that the answer is beautiful |
+| End to end | golden hashes of the *Vorspiel*, the stream's and the mixer's, on macOS, Linux, and in the browser's worklet (§15.6) | the whole chain is one function with one answer on every platform | that the answer is beautiful |
 | The transcription | bars that add up (§5.3), the voice check (§9.4), the `.mid` beside the old score, the owner's and the integrator's ears on the WAV | the notes are Wagner's | |
 | Everything | two independent reviewers, one on another model (§16) | what a test's author did not think to test | |
 
@@ -1791,29 +2156,41 @@ changes nothing above.
 
 ### 15.4 The timed score, the cursor, the player, the mixer
 
-"Three rates" below is 44 100, 48 000, and 96 000 Hz; "every rate" is generated rates from
-8 000 to 192 000 Hz, with 8 000, 11 025, 22 050, 88 200, 176 400, and 192 000 always among
-them.
+"Three rates" below is 44 100, 48 000, and 96 000 Hz. "Every rate" is generated rates from
+8 000 to 768 000 Hz (§11.5), with 8 000, 11 025, 22 050, 88 200, 176 400, 192 000,
+**384 000, and 768 000** always among them.
+
+**The mixed reference.** `render` (§10.6) is the stream's output, before any gain. Whatever
+comes out of a *mixer* (on real threads, after a device change, in the worklet) is compared
+with **the mixer itself driven on one thread**: the same `Mixer` code given the same commands
+on the same blocks, with stated numbers (the mix file's defaults; the slot's, the bus's, and
+the master's gain at 1, given before the first block; `fade = 0`). One test ties the two
+references together: with those numbers and a piece under the limiter's ceiling, the mixed
+reference from frame `lookahead` on equals `render`'s samples as numbers. (As numbers and
+not as bits: the limiter delays by `lookahead`, and a sum into an empty bus turns a −0 into
++0.)
 
 | Test | How | Proves |
 |---|---|---|
-| **Sample-exact placement** | fixtures with tempo changes, tuplets, a fermata, and **§7.3's ramp**, at three rates: each note's first non-zero sample is at the index computed **by hand** in the test (the ramp's last sample is 12 077 746, 13 145 846, and 26 291 692), and, over generated scores at every rate, at the index a second implementation gives (plain big-integer fractions, no tempo-map code shared) | §7.3 is what the code does |
-| **The bound** | generated pieces with `D`, `B`, `T`, and the rate each at its limit, alone and all together: every sample number equals the big-integer one, and no checked operation fails. Pieces one past each limit: refused at load, with the limit named | §7.3's bound is real, and the loader's refusal is where it says |
+| **Sample-exact placement** | fixtures with tempo changes, tuplets, a fermata, **a lead**, and **§7.3's ramp**, at three rates and at 384 000 and 768 000 Hz: each note's first non-zero sample is at the index computed **by hand** in the test **by §10.1's rule, `O_k + at`**, for a note of the lead, of the first pass, and of the third (the ramp's last sample is 12 077 746, 13 145 846, 26 291 692, 105 166 769, and 210 333 538); a note's length is `at(end) − at(onset)`; and, over generated scores at every rate, each index is the one a second implementation gives (plain big-integer fractions, no tempo-map code shared) | §7.3 and §10.1 are what the code does, with a lead and without |
+| **The bound** | generated pieces with `D`, `B`, `T`, the period, and the rate each at its limit, alone and all together: every sample number equals the big-integer one, no checked operation fails, and every field of the tempo map fits its type. Pieces one past each limit: refused at load, with the limit named | §7.3's bound is real, and the loader's refusal is where it says |
 | **Rates agree** | the same piece at every rate: every onset is within one sample period of the same second | no rate has its own tempo |
-| **Blocks do not matter** | `render` (§10.6) with generated block sizes from 1 to 4096 frames, cuts that fall on the turn among them: the same bits as one block | the grid of §9.3; the callback's size is not an input |
+| **Blocks do not matter** | `render` (§10.6) with generated block sizes from 1 to 4096 frames, cuts that fall on the turn among them, with a hold of 1 and of 3: the same bits as one block | the grid of §9.3; the callback's size is not an input |
+| **A hold is repetition** | a stream built for a device rate with a hold of 2, 3, 4, and 10: its output is, bit for bit, `render` at `rate / k` with every frame written `k` times. And the choice itself: for each cell of §11.5's table the build picks that rate and hold; a rate with no divisor that fits gives no stream and the log's line | §11.5: the budget changes no sample of the piece, and never silences one that can be played |
 | **The first pass is the second** | a looped fixture with **a lane that fades a channel to −60 dB by the end**, silence across the turn, `from` at the start: the samples of pass 0, pass 1, and pass 2 are equal bit for bit, at three rates, and the faded channel's first note is as loud in pass 1 as in pass 0. The same with a pan lane, a hairpin held across the end, and a ramp across the turn | §7.4: nothing of a pass survives into the next. Comparing pass 1 with pass 2 alone would pass with both silent; this compares with pass 0 |
 | **A lead** | a fixture with a pickup and `from` at bar 1: pass 0 holds the pickup and the others do not; from `from` on, pass 0 equals pass 1 once the pickup's tail has ended; pass 1 equals pass 2 | §7.4's lead |
 | **Tails across the turn** | a fixture whose last note rings under the next pass, with a pass of a whole number of samples: pass 1 equals pass 2 bit for bit, and pass 0 differs from them by exactly that tail's voice (rendered alone, added in the player's order). With a pass that is not whole: each voice of pass 1, rendered alone, equals that voice of pass 2 | §10.2's "the same", each case |
-| **The turn does not drift** | the cursor's origin for pass `k`, `k` up to a million, against the closed form in big integers, for generated pass lengths; the first sample of each pass is that origin | no drift, no gap, no overlap, no growing number |
-| **No allocation** | `MusicStream::render`, and the mixer's callback around it, under `assert_no_alloc`, over a script that takes every path: notes starting and ending inside a block, the turn inside a block, a voice giving way, every ramp, `set`, a stop's fade, a stream replaced, the garbage ring full | the audio thread's first rule, and that it frees nothing either |
-| **A note is what was asked** | a sine patch: its pitch by a tuned filter bank is `440 × 2^((p − 69) / 12)` within a hundredth of a semitone for every key; its length to the sample; a gain ramp's level at its ends within 0.1 dB; first and last samples zero. A four-minute note of a patch whose `hold` is 0.1 s plays, and `validate_patch` passes it where `validate` would not | §9.2 |
-| **The voice check** | generated pieces, loops with tails across the turn among them, at every rate: the loader's count is **at least** the peak the player reaches, and equal to the build-time exact peak or one above it; a piece that passes never steals. A note that ends on the sample another begins: counted as two by the loader, one voice freed and reused by the player | §9.4's promise, as it can be kept |
+| **The turn does not drift** | the cursor's origin for pass `k`, `k` up to a million, against the closed form in big integers, for generated pass lengths, **with a lead and without**, from §10.2's starting origin and carry; the first sample of each pass is that origin. A cursor started with a carry of 0 fails it | no drift, no gap, no overlap, no growing number; the starting values are the right ones |
+| **No allocation** | `MusicStream::render` and `MusicStream::reset`, and the mixer's callback around them, under `assert_no_alloc`, over a script that takes every path: notes starting and ending inside a block, the turn inside a block, a voice giving way, every ramp, `set`, a stop's fade, a stream replaced, a third stream arriving for a slot, a stream that ends, and a garbage ring that cannot take an item (a ring of one place: the item stays, is offered again the next block, and is never freed where it is) | the audio thread's first rule, and that it frees nothing either |
+| **A note is what was asked** | a sine patch: its pitch by a tuned filter bank is `440 × 2^((p − 69) / 12)` within a hundredth of a semitone for every key; its length to the sample; a gain ramp's level at its ends within 0.1 dB, and at a tempo boundary inside it; first and last samples zero. A four-minute note of a patch whose `hold` is 0.1 s plays, and `validate_patch` passes it where `validate` would not. A note started at an age: its envelope, pitch, and ramps are the uninterrupted note's from there, and its phase is §9.2's | §9.2 |
+| **The voice check** | generated pieces, loops with tails across the turn and notes shorter than a sample among them, at every rate: the loader's count is **at least** the build-time exact peak, which is at least the peak the player reaches on any of a hundred passes; a piece that passes never steals. By hand: a note that ends on the sample another begins is counted as two by the loader and is one voice freed and reused by the player; and §9.4's case of two voices 2.92 sample periods apart that share a sample, which a guard of 1/8000 s misses and 1/4000 s counts | §9.4's promise, as it can be kept |
 | **Patch levels do not depend on the rate** | the level given for each patch is the same number whatever rate the piece is built for | §9.3 |
-| **The game's thread is not needed** | a harness with the real set-up thread, rings, and mixer, and a fake device pulling blocks: a piece is started, then the thread that sends frames is **blocked for ten seconds**. The output over those seconds equals `render`'s, bit for bit. Then a `Stop` is sent: the fade begins within one block of the set-up thread receiving it | the owner's rule, as a test |
-| **A device change resumes at the same beat** | the same harness: mid-piece (in a held note, in a ramp, in the rest, and one sample before the turn) the fake device is closed and one of **another rate** opened (48 000 → 44 100, 44 100 → 96 000, 48 000 → 8 000). The new stream's first note onset falls on the sample its bar and beat give at the new rate, counted from the resumed position; the position by `round(x × new / old)` and by the tempo map backwards agree; the held note is sounding, at its true age, within 0.5 dB of the uninterrupted rendering once `resume_fade` has passed; the output rises over `resume_fade` with no step larger than the ramp allows | §11.6 |
-| **…with no allocation, and by the garbage ring** | the same test under `assert_no_alloc` on the fake audio thread through the close, the reopening, and the resume; every old stream box is taken **from the garbage ring** by the set-up thread (counted), and the old `Arc<Timed>`'s reference count falls to zero there and nowhere else (a drop probe records the thread) | the audio thread never frees a score, a device change included |
-| **The mixer** | properties over generated input with a stream in it: no output sample passes the limiter's ceiling; a sum under the ceiling comes out bit for bit, delayed; a stream's fade is the ramp asked for, sample by sample; a replaced stream's box comes back through the garbage ring; commands keep their order (a `Stop` sent after a `Play` never acts before it) | §11.2, §11.3; audio §6.4 |
-| **Finite** | every sample of every test above is finite | no path to a NaN (audio §4.8) |
+| **The game's thread is not needed** | a harness with the real set-up thread, rings, and mixer, and a fake device pulling blocks: a piece is started, then the thread that sends frames is **blocked for ten seconds**. The output over those seconds equals **the mixed reference**, bit for bit, from the block in which the `Start` was taken (the fake device pulls no block until it is in the ring, so the block is known). Then a `Stop` is sent **while the set-up thread is in the middle of rendering a ten-second buffer**: the fade begins within one step of that rendering and one block | the owner's rule, as a test; a command waits for a step, not for a unit |
+| **A device change resumes at the same beat** | the same harness: mid-piece (in the lead, in a held note, in a ramp, in the rest, in the third pass, and one sample before the turn) the fake device is closed and one of **another rate** opened (48 000 → 44 100, 44 100 → 96 000, 48 000 → 8 000, 96 000 → 384 000, 384 000 → 768 000, 768 000 → 48 000). The new stream's first note onset falls on the sample `O_k + at` gives at the new rate, counted from the resumed part's start, which is `samples(frames / old rate)` in; a stream resumed in a later pass does not play the lead; the held note is sounding, at its true age, within 0.5 dB of the uninterrupted rendering once `resume_fade` has passed; the output rises over `resume_fade` with no step larger than the ramp allows. A slot that was stopping, and one whose stream had ended, stay silent. The music's first sample comes **before** the sound set's first buffer is rendered | §11.6 |
+| **A change is noticed** | the fake device reports an error; and, separately, the fake system's default device changes with no error at all: each is acted on, the second within one wake | §11.6's two ways |
+| **…with no allocation, and by the garbage ring** | the same test under `assert_no_alloc` on the fake audio thread through the close, the reopening, and the resume; every old stream box is taken **from the garbage ring** by the set-up thread, with its slot, its serial, and how it left (counted); a `Start` the audio thread never took is dropped on the set-up thread with its ring; and the old timed score's bytes are freed there and nowhere else (a drop probe records the thread) | the audio thread never frees a score, a device change included |
+| **The mixer** | properties over generated input with a stream in it: no output sample passes the limiter's ceiling; a sum under the ceiling comes out bit for bit, delayed; a stream's fade is the ramp asked for, sample by sample; a replaced stream's box comes back through the garbage ring; a third stream for a slot waits in the ring and the oldest is gone within `steal_fade`; a stream that ends leaves its slot; `let_go` hands back everything held and the mixer then holds nothing; commands keep their order (a `Stop` sent after a `Play` never acts before it, with the piece built before the `Play`, during it, and after it) | §11.2, §11.3; audio §2.6, §6.4 |
+| **Finite, and never subnormal** | every sample of every test above is finite, and no sample the player puts out is subnormal | no path to a NaN (audio §4.8); §9.3's worst block |
 
 ### 15.5 Fuzzing
 
@@ -1834,85 +2211,147 @@ them.
 
 ### 15.6 End to end
 
-- **The golden.** `cargo xtask music --check` renders the *Vorspiel* whole, one pass and the
-  turn into the second, at 44 100, 48 000, and 96 000 Hz, and compares a hash of the
-  samples' bits with the one in the repository; with it an `insta` snapshot of what the
-  numbers say (length, integrated loudness, peak, the voice peak, the loudness of each ten
-  seconds), so a changed hash comes with a readable reason. It is a release build and takes
-  some tens of seconds, so it runs in CI's second Linux job, beside `sfx --check`.
-- **Three platforms.** The hash is compared on macOS (the developer's check), on Linux (CI),
-  and in the browser, below. §14 is why they agree; this is the test that they do.
-- **The worklet renders the golden.** `cargo xtask web-smoke` runs the real module, worker,
-  and worklet processor (audio PR 9's) in an `OfflineAudioContext` at 48 000 Hz (a worklet runs in one as
-  in a live context): the first thirty seconds of the piece come out of the *worklet*, are
-  hashed in the page, and must equal the golden's hash over the same samples. So the web's
-  whole path (the bytes posted, the worker's build, the arena, the cursor in wasm) is held
-  to the desktop's bits, not just the synth.
+- **The golden: two hashes.** `cargo xtask music --check` renders the *Vorspiel* whole, one
+  pass and the turn into the second, at 44 100, 48 000, and 96 000 Hz, and compares with
+  the repository's a hash of **the stream's** samples (`render`) and a hash of **the mixed
+  reference** (§15.4: the piece in slot 0 on the music bus, through the mixer). With them an
+  `insta` snapshot of what the numbers say (length, integrated loudness, peak, the voice
+  peak, the loudness of each ten seconds), so a changed hash comes with a readable reason.
+  It is a release build and takes some tens of seconds, so it runs in CI's second Linux job,
+  beside `sfx --check`.
+- **Three platforms.** The hashes are compared on macOS (the developer's check), on Linux
+  (CI), and in the browser, below. §14 is why they agree; this is the test that they do.
+- **The worklet renders the mixed golden.** `cargo xtask web-smoke` runs the real module,
+  worker, and worklet processor (audio PR 9's) in an `OfflineAudioContext` at 48 000 Hz (a
+  worklet runs in one as in a live context): the first thirty seconds of the piece come out
+  of the *worklet*, are hashed in the page, and must equal **the mixed golden's** hash over
+  the same samples. What comes out of the worklet is the mixer's output (the slot's gain,
+  the buses, the limiter's delay), so the stream's hash is not the one to hold it to. The
+  mixed reference's numbers are sent as its first messages. So the web's whole path (the
+  bytes posted, the worker's build, the fixed memory, the cursor in wasm, the mixer in wasm)
+  is held to the desktop's bits, not just the synth.
+- **…and the test does not race the port.** An offline context renders as fast as it can and
+  does not wait for a message. So the test sends `Load`, `Play`, and then audio §6.6's
+  `sync`, and calls `startRendering()` only when the worklet has answered it: the piece is
+  adopted and the play armed by then. The processor also counts the frames it rendered
+  before the play was armed, and the test asserts that count is zero, so a browser that
+  did not serve the port before rendering would fail the test, not pass it by luck.
+- **The web keeps the desktop's order.** The smoke test runs §15.4's "commands keep their
+  order" through the page, the worker, and the worklet with `start_delay = 0`: `Load` and
+  `Play` sent in one frame, and `Play` then `Stop` in the next. The piece plays, and then
+  stops.
 - **The worklet allocates nothing while it plays**: `allocations()` read after the node is
   made and again after the thirty seconds is the same number.
 - **The first gesture, live.** In a real context the smoke test presses a key and reads:
-  the context is running, the worklet's `mark()` is moving, no error is in the console. Then
-  it blocks the page's thread for two seconds in a loop and reads `mark()` again: it has
-  moved by two seconds of samples, within a block.
-- **Updated deliberately**, as the picture goldens are: a PR that moves the hash says what
+  the context is running, the worklet's `stream_mark` is moving, no error is in the
+  console. Then it blocks the page's thread for two seconds in a loop and reads the mark
+  again: it has moved by two seconds of samples, within a block. A second run begins with
+  `Escape`, whose `keydown` is no activation: the context stays suspended, the listeners
+  stay, and the next key starts it.
+- **Updated deliberately**, as the picture goldens are: a PR that moves a hash says what
   changed and why, and posts the WAV.
 - **By ear.** `cargo xtask music` writes the WAV and joins it to the sound board of audio
   §8.4; the PR links it as audio §8.5 says. No test hears whether it is music.
 
 ### 15.7 What is not proven
 
-Named, so that nobody reads the table above as more than it is: that the old edition was
-read rightly where it is hard to read (two readers and the `.mid` beside the score); that
-the patches sound like an orchestra (they are meant to sound like ours); browsers other
-than Chromium (tried by hand in M6b, as audio PR 9 does); real devices changing under a real
-system (§15.4's harness has a fake device; M3d tries headphones and a rate change by hand on
-macOS and says so); and the audio thread's freedom from locks and I/O, which no tool here
-measures and which rests on the code under it having none.
+Named, so that nobody reads the table above as more than it is:
+
+- that the old edition was read rightly where it is hard to read (two readers and the
+  `.mid` beside the score);
+- that the patches sound like an orchestra (they are meant to sound like ours);
+- browsers other than Chromium (tried by hand in M6b, as audio PR 9 does), touch devices
+  among them;
+- **real devices changing under a real system.** §15.4's harness has a fake device and a
+  fake system. M3d and audio PR 5 try headphones and a rate change by hand **on macOS** and
+  say so. **On Windows and on Linux nothing is tried by hand**: that cpal's error callback
+  fires there for a lost device and for a changed rate, and that the comparison of the
+  default device sees a change there, rest on reading cpal and on PR 5's notes, until
+  someone with those machines reports;
+- rates above 192 kHz on real hardware: 384 000 and 768 000 Hz are tested offline and on the
+  fake device, and M3a measures their cost, but no converter of that kind is on hand;
+- **memory the browser makes on the worklet's thread.** `allocations()` counts our module's
+  allocator and `process()` makes no object, but every message to the worklet is a
+  JavaScript object made and collected on the audio thread (§11.4). Without shared memory
+  that cannot be removed, only kept small;
+- the audio thread's freedom from locks and I/O, which no tool here measures and which
+  rests on the code under it having none.
 
 ## 16. The plan, in small PRs
 
 The epic's five steps (#2304), each cut to PRs with one check apiece. Audio's PRs are
 `docs/design/audio.md` §10's, by number; PR 1 is merged (#2302).
 
-**What audio must land first, and one change to its plan.** Audio's plan (as amended with
+**What audio must land first, and three changes to its plan.** Audio's plan (as amended with
 this document) already builds what music stands on: the set-up thread, its rings, and the
 device at the system's rate in PR 5; the worker and the worklet in PR 9.
 
-- Audio PR 3 is two things: core's loader for `assets/data/sounds/`, and the twelve tuned
-  sounds the owner listens to. Music needs the first and not the second. So **PR 3 is cut in
-  two: 3a, the loader, limits, and mix file; 3b, the twelve**. 3a is on the path below; 3b
+- **PR 3 is cut in two.** It is two things: core's loader for `assets/data/sounds/`, and the
+  twelve tuned sounds the owner listens to. Music needs the first and not the second. So
+  **3a is the loader, limits, and mix file; 3b is the twelve**. 3a is on the path below; 3b
   is not.
+- **PR 6 is cut in two, for the same reason.** It is the client's audio start-up, and "the
+  first sound in the game: the beep", which is one of 3b's twelve. Left whole it would put
+  the owner's listening back on the path of the *Vorspiel*. So **6a is the client's audio
+  start-up** (the `[audio]` settings and their rows in English and Finnish, the sound set
+  packed and sent, the makers given to the host, `--no-audio`): it needs 3a and 5, and M5
+  needs it. **6b is the `ui` trigger and the beep**: it needs 6a and 3b, and nothing of
+  music's waits for it. A sound set with no sound in it is a valid set, so 6a works before
+  3b lands.
+- **PR 4, the mixer, is in flight and must change**: below.
+
+**What the mixer PR in flight must change.** #2307 ("audio PR 4", at df26a090e) was built on
+`audio.md` before its amendment and on this document's first draft. It is reworked to the
+table below **before M3c starts**. Where it and the amended `audio.md` conflict, the amended
+document wins.
+
+| # | #2307 has | It must become | Where |
+|---|---|---|---|
+| 1 | **Samples in the frame.** The seam's `Buffer { id, samples: Vec<f32> }`, `Audio::buffers`, `Audio::forget` | gone. `Audio::sounds: Option<SoundSet>` with `SoundSet { kind, bytes: Arc<[u8]> }`; `Play::buffer` is the buffer's number in the set; the `BufferMaker` trait and `Step` | audio §2.4 |
+| 2 | **`audio/feed.rs` on the host's thread** (which is the game's) reads and validates buffers, owns the table of slots, and frees what the mixer hands back | it keeps only the forwarding: a frame's plays and levels moved into the ring as the plain values they are, and the plays that find the ring full dropped. (The mixer turns seconds into frames; the host's thread need not know the rate.) Checking buffers, the table, and every free move to the set-up thread (`audio/setup.rs`, PR 5) | audio §2.3, §2.6 |
+| 3 | **Owned samples.** `Command::Buffer { slot, samples: Box<[f32]> }` and `Garbage { slot, samples }` | the mixer is generic over its handles, `Mixer<B, S>`: a buffer is a `B: Deref<Target = [f32]>` (the desktop's is `Arc<[f32]>`, whose other reference the set-up thread keeps). `Garbage` names what it returns (a buffer's number; a stream's slot, serial, and how it left). An item the caller cannot take stays in the mixer, leaving, and is offered again. `Mixer::let_go()` hands back everything held. A missed buffer is reported once, apart from the garbage | §11.3; audio §2.6 |
+| 4 | **`audio/stream.rs`**: streaming voices in the mixer, with events on the mixer's clock fed by a sequencer with a look-ahead, a `Voice` by value in each `Start`, keys, tracks, a late counter; and so `audio = ["dep:ascmearc-synth", "dep:libm"]` | deleted: it is the design §10.4 removed, and it makes the engine depend on the synth, against decision 11. `audio = ["dep:libm"]`. M3c adds stream **slots** that hold an `S: Stream` instead. `MixParams::streams` is then the number of slots (4, at most 8), not of notes (it was 48, at most 96). Its measurement of what a voice costs stays as evidence (§9.4) | §10.4, §11.1, §11.3 |
+| 5 | **The rates.** `RATES = (8000, 192_000)`, and tests at 8 to 192 kHz | 8 000 to 768 000 Hz, and the tests' rates gain 384 000 and 768 000 | §11.5 |
+| 6 | **The feature.** `audio` is plain Rust with no platform in it | **kept so**, and named as one of two: `audio` (the mixer and its parts; `libm` only) and `audio-device` (the set-up thread, the rings, `cpal`, `rtrb`: PR 5's). `crates/ascmearc-worklet` depends on the engine with `audio` alone: cpal's wasm backend would bring wasm-bindgen's imports into a module that may import only its memory | audio §2.1, §6.6 |
+| 7 | **The guard.** Its pan takes `cos` and `sin` from `libm` | kept, and held: the source-reading test of §14 covers `src/audio/`, with that list | §14 |
+| 8 | **Its "§6.7 As built" in `docs/design/audio.md`** (41 lines) | not added: a design file is not where built code is described. What it says that is still true after 1 to 7 is in `docs/dev/client.md`, which #2307 already writes; its two mix numbers (`smooth`, and which buses a duck spares) are in audio §3.5 now | audio §3.5 |
+| | **Kept as built**: `BUSES = 7` and the bus numbers; `ramp.rs` (straight per-sample ramps); the limiter and its properties; ducking; the pool and `decide`; the no-allocation test (its script loses the streaming voices and gains M3c's streams); the mutation checks; and the note that its hashes are equal natively and as wasm32 under Node, which is the first evidence for audio §6.6's "sample for sample" | | |
 
 | PR | What | Needs | How it is verified |
 |---|---|---|---|
 | **M1** | **The ABC parser.** `crates/ascmearc-score` with `abc/`: lexer, parser, AST with spans, every construct of the standard, the deprecated forms read with their warnings and the obsolete ones refused (§4.1), errors and warnings with line and column, recovery at bar lines. `corpus/standard/`, `corpus/deprecated/`, and `corpus/refused/` begun. Used by nothing | nothing | the corpus's syntax cases; the printer round trip; byte and grammar fuzzing in CI; `cargo fuzz` ten minutes, **its output posted on the PR**; the float lint and its test |
 | **M2a** | **Expand.** AST → Timeline (§5), in §5.1's order; `time.rs`; `dump::timeline`; bars that add up; repeats and ties (§5.5, §5.6); the bounds. `tools/abc-oracle/`, `cargo xtask abc-oracle`, the committed abcjs expectations, `differences.toml` | M1 | the hand-written expectations; the abcjs differential; §15.3's properties that speak of the Timeline; snapshots. The *Vorspiel*'s ABC, as far as it is transcribed, must compile to a Timeline |
-| **M2b** | **Perform.** The performance file's types and validation; `defaults.toml`'s meaning; Timeline → Score; the tempo map and its bound (§7.3); the loop (§7.4); the voice count as a function of a Score and the patches' tails; the pattern query; `dump::score` | M2a | the forty hand fixtures, §7.3's worked example among them; all of §15.3's properties; each validation error by a fixture that names its line |
-| **M2c** | **Export.** `midi/`: the `.mid` writer and the Clip File writer, written from the specifications with the sections named; `cargo xtask music --midi --dump` | M2b | the `.mid` round trip through an independent reader; abcjs's MIDI against ours; the Clip File's regression test; exports fuzzed |
-| **M3a** | **Notes and the player.** `ascmearc-synth`: `root`, `validate_patch`, `note.rs`, `player.rs`, the control grid, starting a note at an age; the allowlist extended and the per-crate `clippy.toml` with the root's keys | audio 2 | §15.4's "a note is what was asked", blocks, finite; the stealing rule; golden hashes of single notes; **`assert_no_alloc`'s output posted on the PR**; the full pool's cost measured at 48 and 192 kHz and written in the PR |
-| **M3b** | **The timed score, the cursor, the stream.** `crates/ascmearc-music`: `pack`, `Timed::build`, the cursor and its turn, `MusicStream`, `render`; `cargo xtask music` to WAV. No thread and no ring | M2b, M3a | sample-exact placement and the bound; rates agree; blocks; the three loop tests and the turn's drift test; the voice check; golden hashes of short fixtures at three rates; `Timed::build` fuzzed |
-| **M3c** | **Streams in the mixer.** The seam's `Stream`, `StreamMaker`, `StreamCommand`; stream slots, seven buses, per-sample ramps in `audio/mix.rs`. No device, no thread: the mixer is driven by a test | audio 4 | the mixer's properties with a stream; `assert_no_alloc`; the seam's std-only test with `audio.rs` in its list; `Frame`'s derives unchanged |
-| **M3d** | **Streams on the set-up thread.** In audio's `audio/setup.rs`: the stream makers, `Play` made into `Start` in order on its ring, streams freed from the garbage ring, the pieces timed again and each slot resumed after a device change (§11.6) | audio 5 (the thread, the rings, the device), M3b, M3c | §15.4's "the game's thread is not needed" and both device-change tests, on a fake device; headphones and a rate change tried by hand on macOS, noted in the PR |
-| **M4a** | **The loader.** Core's `content/music.rs`: `music` in `CONTENT_DIRS` and the embedding build script; `walk.rs` taking `.abc` in that folder; pairing by stem; the cross-checks against the sounds; the voice check; `piece_kib`; warnings to the log. `assets/music/` with `README.toml`, `defaults.toml`, `limits.toml`, and **one small fixture piece** of a few bars | audio 3a, M2b | each refusal by a fixture that names its file and line; the presentation-determinism test with the music files changed; `docs/dev/music.md` begins; `content.md`, `mods.md` |
-| **M4b** | **The *Vorspiel*.** The transcription finished, its performance, the patches in `assets/data/sounds/music.toml`; the golden hash; `cargo xtask music --check` in CI; **`voices` set by §9.4's rule from the measured peak** | M4a, M2c, M3b | provenance fields; bars add up; no warning; the measured peak and the number it gives, in the PR; the `.mid` beside the old score, by two readers; **the WAV on the PR, heard by the integrator**; the loudness check |
-| **M5** | **The title.** `audio/music.rs` in the client; `cues.toml`; the commands of §12.3; the makers given to the host; the Music row in English and Finnish; `[music]` in `mix.toml`; the limiter measured again | audio 6 (the client's audio start-up, `[audio]`, the rows, `--no-audio`), M3d, M4b | a test drives the client through title → run → title and reads the stream commands; the settings snapshots; `cargo xtask lang --check --strict fi`; `bench-frames` before and after, which must show **no difference**: the game's thread does nothing for music; **heard on macOS from a cold start with no key pressed**, noted in the PR. The goal is met here |
-| **M6a** | **Music in the audio module.** `crates/ascmearc-worklet` gains `ascmearc-music` and its exports; the fixed memory gains music's region | audio 9 (the module, the worker, the worklet), M3b | the module run under a wasm interpreter in a Rust test (`wasmi` as a dev-dependency of xtask, if `cargo deny` accepts it; otherwise in the smoke test's browser): thirty seconds rendered through the exports equal the golden; `allocations()` does not move; the file's size before and after |
-| **M6b** | **Music on the web host.** The stream commands as messages and the piece's bytes to the worker in `audio/web.rs`; the web smoke test's music checks | M5, M6a | §15.6's worklet checks: the golden from the worklet, no allocation, the first gesture, the page blocked for two seconds; the full pool's cost measured in the worklet; Safari and Firefox by hand; `docs/dev/releases.md` |
+| **M2b** | **The tempo map and exact time.** In `time.rs`: `TempoMap`, its segments over one `D` and one `B`; the base, ramps as steps, and fermatas multiplied on top, built from plain values (marks, ramps, stretches), so that it needs no performance file; the five limits and their refusals; `S(t)`; `samples`. It stands alone, and it is the part of the old M2b with a proof in it | M2a | §7.3's worked example whole, by hand: `B` = 351, the ramp's 1009/39 s, the piece's 10681/39 s, the last sample at five rates; §15.4's "the bound", against big integers; §15.3's properties of the tempo map; a fermata's segments, a fermata inside a ramp, two fermatas over one stretch |
+| **M2c** | **Perform.** The performance file's types and validation (its `[tempo]` tables feed M2b's builder); `defaults.toml`'s meaning; Timeline → Score; the loop (§7.4); the voice count as a function of a Score and the patches' tails, with the guard of §9.4; the pattern query; `dump::score` | M2b | the forty hand fixtures; all of §15.3's properties; each validation error by a fixture that names its line; the voice count's hand fixtures; the *Vorspiel*'s compile time, measured and written in the PR (§17) |
+| **M2d** | **Export.** `midi/`: the `.mid` writer and the Clip File writer, written from the specifications with the sections named; `cargo xtask music --midi --dump` | M2c | the `.mid` round trip through an independent reader; abcjs's MIDI against ours; the Clip File's regression test; exports fuzzed |
+| **M3a** | **Notes and the player.** `ascmearc-synth`: `root`, `validate_patch`, `note.rs`, `player.rs` with the `Tables` trait and voices that keep indices (§9.3), the control grid, starting a note at an age (§9.2), no subnormal sample; the allowlist extended and the per-crate `clippy.toml` with the root's keys | audio 2 (which lifts the synth's rates to 768 000 Hz) | §15.4's "a note is what was asked", blocks, finite and never subnormal; the stealing rule; golden hashes of single notes; **`assert_no_alloc`'s output posted on the PR**; the full pool's cost measured at 48, 192, 384, and 768 kHz and written in the PR, and **`budget` set from it** (§9.4) |
+| **M3b** | **The timed score, the cursor, the stream.** `crates/ascmearc-music`: `pack`, `timed_size`, `Timed::build` in steps with the lines cut at tempo boundaries and the hold chosen by the budget, the cursor with its starting values and its turn, `MusicStream` with `reset`, `at`, and its mark, `render`; `cargo xtask music` to WAV. No thread and no ring | M2c, M3a | sample-exact placement (by `O_k + at`, with a lead) and the bound; rates agree; blocks; a hold is repetition; the three loop tests and the turn's drift test; the voice check; `reset` under `assert_no_alloc`; golden hashes of short fixtures at three rates; `Timed::build` fuzzed |
+| **M3c** | **Streams in the mixer.** The seam's `Stream`, `Mark`, `StreamMaker`, `Step`, `StreamCommand`; stream slots of two places in `audio/mix.rs`: a third stream, a stream that ends, each returned with its name. No device, no thread: the mixer is driven by a test | audio 4 (#2307, reworked as above) | the mixer's properties with a stream; the mixed reference tied to `render`; `assert_no_alloc`; the seam's std-only test with `audio.rs` in its list; `Frame`'s derives unchanged |
+| **M3d** | **Streams on the set-up thread.** In audio's `audio/setup.rs`: the stream makers built in steps, `Play` made into `Start` in each slot's order on its ring, the shadow of each slot, streams freed from the garbage ring, and after a device change the music resumed from its marks before anything else (§11.6) | audio 5 (the thread, the rings, the device, how a change is noticed), M3b, M3c | §15.4's "the game's thread is not needed", "a change is noticed", and both device-change tests, on a fake device; headphones and a rate change tried by hand on macOS, noted in the PR |
+| **M4a** | **The loader.** Core's `content/music.rs`: `music` in `CONTENT_DIRS` and the embedding build script; `walk.rs` taking `.abc` in that folder; pairing by stem; the cross-checks against the sounds; the voice check; the piece packed; `piece_kib` and `music_kib` by `timed_size`; warnings to the log. `assets/music/` with `README.toml`, `defaults.toml`, `limits.toml`, and **one small fixture piece** of a few bars | audio 3a, M2c, M3b (for `pack` and `timed_size`) | each refusal by a fixture that names its file and line; the presentation-determinism test with the music files changed; `docs/dev/music.md` begins; `content.md`, `mods.md` |
+| **M4b** | **The *Vorspiel*.** The transcription finished, its performance, the patches in `assets/data/sounds/music.toml`; the stream's golden hash; `cargo xtask music --check` in CI; **`voices` set by §9.4's rule from the measured peak** | M4a, M2d, M3b | provenance fields; bars add up; no warning; the measured peak and the number it gives, in the PR; the `.mid` beside the old score, by two readers; **the WAV on the PR, heard by the integrator**; the loudness check |
+| **M5** | **The title.** `audio/music.rs` in the client; `cues.toml`; the commands of §12.3; the makers given to the host; the Music row in English and Finnish; `[music]` in `mix.toml`; the mixed golden (§15.6); the limiter measured again | audio 6a (the client's audio start-up, `[audio]`, the rows, `--no-audio`), M3d, M4b | a test drives the client through title → run → title and reads the stream commands; the settings snapshots; `cargo xtask lang --check --strict fi`; `bench-frames` before and after, which must show **no difference**: the game's thread does nothing for music; **heard on macOS from a cold start with no key pressed**, noted in the PR. The goal is met here |
+| **M6a** | **Music in the audio module.** `crates/ascmearc-worklet` gains `ascmearc-music` and its exports; the fixed memory gains the pieces' region and the stream places, laid out by the module's own `layout` (§11.4) | audio 9 (the module, the worker, the worklet), M3b, M3c | the module run under a wasm interpreter in a Rust test (`wasmi` as a dev-dependency of xtask, if `cargo deny` accepts it; otherwise in the smoke test's browser): thirty seconds rendered through the exports equal the mixed reference made natively in the same test; two pieces loaded at once; `allocations()` does not move; the file's size before and after |
+| **M6b** | **Music on the web host.** The stream commands and the pieces' bytes sent to the worker, and by it to the worklet in order, in `audio/web.rs`; the web smoke test's music checks | M5, M6a | §15.6's worklet checks: the mixed golden from the worklet behind a `sync`, the desktop's order with `start_delay = 0`, no allocation, the first gesture (and a first key that is no activation), the page blocked for two seconds; the full pool's cost measured in the worklet; Safari and Firefox by hand; `docs/dev/releases.md` |
 | later | MNX; the `!D.C.!` family; a fermata on a bar line; generative patterns, their sequencer thread, and combinators; ambience; drums; places during a run | | each with the piece that needs it |
 
 **The critical path**, with what can run side by side:
 
 ```
-audio:  1 ✓ ─▶ 2 ──┬─▶ 3a ──────────────▶ M4a ─┐
-                   ├─▶ 4 ──▶ M3c ─┐             │
-                   │    └──▶ 5 ───┴▶ M3d ──┐    │        6 ──┐      9 ──▶ M6a ─┐
-                   └─▶ M3a ──┐             │    ▼            ▼                 ▼
-music:  M1 ──▶ M2a ──▶ M2b ──┴▶ M3b ───────┴──▶ M4b ───────▶ M5 ─────────────▶ M6b
-                         └──▶ M2c ──────────────┘
+audio:  1 ✓ ─▶ 2 ──┬─▶ 3a ────────────────────────▶ M4a ─┐
+                   ├─▶ 4 ──▶ M3c ───────┐                 │
+                   │    └──▶ 5 ─────────┴▶ M3d ──┐        │       6a ──┐     9 ──▶ M6a ─┐
+                   └─▶ M3a ─────────┐            │        ▼            ▼                ▼
+music:  M1 ─▶ M2a ─▶ M2b ─▶ M2c ────┴▶ M3b ──────┴──────▶ M4b ───────▶ M5 ────────────▶ M6b
+                             └──▶ M2d ────────────────────┘
 ```
 
-M1, M2a, and M2b need nothing of audio and start now, beside audio 2. The transcription is
-written beside them and is M2a's largest test before it is M4b's content.
+(M4a also needs M3b, for `pack`; M6a also needs M3c; audio 6a needs 3a and 5. Audio 3b and 6b,
+the twelve sounds and the beep, are on no path of music's.)
+
+M1, M2a, M2b, and M2c need nothing of audio and start now, beside audio 2 and the rework of
+audio 4. The transcription is written beside them and is M2a's largest test before it is
+M4b's content.
 
 **Review.** Each pipeline PR (M1 to M6b, and audio 2, 4, and 5 for the parts music stands
 on) gets **two independent reviewers before it merges: one on Opus and one on Fable**. Each
@@ -1948,10 +2387,10 @@ MIDI, for ABC, or for rationals.
 **Threads.** None of music's own: it uses audio's set-up thread (audio §2.3), and on the
 web audio's worker.
 
-**Compile time at load** (M2b measures). A piece is some tens of thousands of notes: parsing
-and compiling it should take a few milliseconds in a release build, and packing it less.
-This is the one cost music puts on the thread that loads content, and it is paid before the
-first frame. Core's tests load the content often; if a debug build's compile of the
+**Compile time at load** (M2c measures; M4a measures the packing). A piece is some tens of
+thousands of notes: parsing and compiling it should take a few milliseconds in a release
+build, and packing it less. This is the one cost music puts on the thread that loads content
+(the exception named at the top of this document), and it is paid before the first frame. Core's tests load the content often; if a debug build's compile of the
 *Vorspiel* shows in the test suite's time, the loader compiles a piece when it is first
 asked for and only checks the files' pairing at load in test builds. Decided by the
 measurement.
@@ -1963,18 +2402,23 @@ no measurable difference.
 **The set-up thread** (M3b measures). Building the *Vorspiel*'s timed score: some tens of
 milliseconds, once a rate. It delays the first note by that much, inside `start_delay`.
 
-**The audio thread** (M3a measures). §9.4's table: about 60 ns a sample a voice, so 32
-voices at 48 kHz are near 90 ms of work a second, under a tenth of one core, and about half
-a millisecond of a 256-frame block's 5.3. The cursor adds a comparison a note. If the
-measurement is twice that, it is still far inside the block; if it is ten times, the
-reduction thins (§9.4). At 192 kHz it is four times as much (§11.5).
+**The audio thread** (M3a measures). §9.4's table: by the planning figure of 60 ns a
+voice-sample, 52 voices at 48 kHz are 150 ms of work a second, 15% of one core, and 0.8 ms
+of a 256-frame block's 5.3. By the one measurement there is (#2307: 16 ns for the synth's
+voice of four layers, before the filter) it is a quarter of that. The cursor adds a
+comparison a note. If the note voice measures at twice the planning figure, it is still far
+inside the block; if at ten times, the reduction thins (§9.4). At 192 kHz it is four times
+as much, and above that the budget holds it near there: the piece is made at a half, a
+third, or a quarter of the rate, never under 176.4 kHz, and held (§11.5).
 
 **The worklet** (M6b measures). The same work in wasm, in blocks of 128 frames (2.7 ms at
-48 kHz): estimated at 0.3 to 0.5 ms a block at the fullest bars. The page's thread spends
-nothing.
+48 kHz; 0.67 ms where the browser's context is at 192 kHz): estimated at 0.4 to 0.8 ms a
+block at the fullest bars at 48 kHz. The page's thread spends nothing.
 
 **Memory.** A piece's packed bytes and its timed score are a few megabytes each; the stream
-holds no audio. On the web the module's fixed memory is `piece_kib` and about a megabyte.
+holds no audio. On the web the module's fixed memory gains `music_kib` for the pieces and
+the stream places: eight of them, each a pool of `voices` voices of about a kilobyte, so
+under half a megabyte at 52 voices and a megabyte at the ceiling.
 
 **The web build.** Audio's `audio.wasm` grows by the cursor, the timing, and the note
 voices: estimated at 50 to 100 kB before compression (no parser is reachable from its
@@ -1991,8 +2435,12 @@ exports). M6a prints it.
 | The transcription has wrong notes | bars that add up, two readers against the old edition with the `.mid`, and it is text: a fix is a one-line diff |
 | A browser will not take a compiled module, or its worklet scope lacks something | audio §6.6: the module imports only its memory and its scripts use only `WebAssembly` and the port; the bytes are posted instead of the `Module` (audio §6.6). If a browser has no `AudioWorklet`, it has no music and says so |
 | The worklet's block of 128 frames is too short for a full pool on a slow machine | M6b measures it; §9.4's rule then lowers the number for every platform, because the piece must be the same piece everywhere |
-| A device change loses the place in the piece | the stream's mark is read after it has left the audio thread, and the test resumes at four awkward moments (§15.4) |
-| A long build on the set-up thread holds up a fade | it takes its channel between units of work, and a unit is one buffer or one piece: tens of milliseconds at the most (§11.2) |
+| A device change loses the place in the piece | the stream's mark is read after it has left the audio thread and carries its own rate, and the test resumes at six awkward moments, the lead among them (§15.4) |
+| A changed default device is not reported by the system's audio layer | the set-up thread compares the default device and its configuration on every wake (§11.6); audio PR 5 verifies it on each backend. Not tried by hand on Windows or Linux (§15.7) |
+| A long build on the set-up thread holds up a fade | it takes its channel between the steps of a build or a rendering, and a step is under a millisecond (§11.2) |
+| A device runs at a rate the full pool cannot be rendered at in time (384 or 768 kHz) | the budget of voice-samples a second (§9.4): the piece is made at a whole fraction of the rate and each frame held, never silenced and never thinned (§11.5) |
+| A browser will not hand a port from a worker to a worklet | the page relays what the worker sends, in the worker's order; still no sample is made on the page (audio §6.6) |
+| The mixer PR in flight (#2307) merges as it stands, with samples in the frame and the synth in the engine | §16's table says what it must become, and M3c does not start on anything else |
 | A bit-exact hash differs on some target | as audio §11: then the claim is wrong there and the PR says so; the fallback is the hash on the tested targets and the snapshot's numbers within a tolerance elsewhere |
 | The Clip File cannot be checked by anyone else's tool | the `.mid` carries the oracle's weight today (§13.2) |
 | Music is tiring on the title | it has its own row, at 0 it stops, and the piece spends most of its length quiet |
@@ -2013,8 +2461,8 @@ exports). M6a prints it.
 | | a `us-ascii` or `utf-8` file is read; the `iso-8859` character sets are refused | the standard requires the first two of every reader and makes the rest optional |
 | "anything not yet played refused" | and chord symbols are **ignored**, not refused (§4.2) | the standard defines no playback for them; they add no note of the score |
 | MIDI 2.0 Clip File export as the oracle, `.mid` as fallback | both written; the `.mid` is the checked oracle **today** (§13.2) | no second implementation that reads Clip Files could be confirmed |
-| the epic's M1 to M5 | the same five, cut into M1, M2a–c, M3a–d, M4a–b, M5, and M6a–b for the web | one check a PR |
-| audio PRs 2, 4, 5, part of 6, 9 | and **3a**, the loader half of PR 3 (§16) | patches are sounds, and core must load them |
+| the epic's M1 to M5 | the same five, cut into M1, M2a–d, M3a–d, M4a–b, M5, and M6a–b for the web | one check a PR |
+| audio PRs 2, 4, 5, part of 6, 9 | and **3a**, the loader half of PR 3; "part of 6" is **6a**, PR 6 without the beep (§16) | patches are sounds, and core must load them; the owner's listening to the twelve sounds is not on the *Vorspiel*'s path |
 
 **From `docs/design/audio.md`.** That document is **amended in the same PR** to follow the
 owner's rule for the effects as well, so the two agree on the threads (its §2.3), the cache
@@ -2032,8 +2480,9 @@ worker and worklet (§6.6). What is left below is where music differs from its �
 | §15: a note plays a patch transposed with its hold stretched | kept, and made exact (§9.2) | |
 
 **Left out, on purpose**: a second notation, a tracker view, live tempo control, MIDI input,
-MIDI files as a source (never: #2303), recorded audio (never: audio §12), a resampler
-(never: §11.5), reverb (audio §14's echo is the place), tunings other than equal
+MIDI files as a source (never: #2303), recorded audio (never: audio §12), a resampler that
+filters or interpolates (never: the one change of rate there is, §11.5's hold, is whole
+frames repeated), reverb (audio §14's echo is the place), tunings other than equal
 temperament, lyrics sung, a fallback that renders music on the page's thread, and any music
 that reads the world instead of the perception snapshot.
 
@@ -2043,7 +2492,7 @@ that reads the world instead of the perception snapshot.
 |---|---|---|
 | The ABC music standard 2.1 (Chris Walshaw, December 2011) | https://abcnotation.com/wiki/abc:standard:v2.1 | §4, §5, §6.2: read in full for this document; section numbers and quoted rules are its. Its §4.6, §4.18, §7, and §11 are marked volatile by the standard itself. Its §10 and §12 were read again for §4.1 |
 | abcjs (Paul Rosen, Gregory Dyke; MIT) | https://github.com/paulrosen/abcjs, https://docs.abcjs.net/ | §15.2: the differential oracle. Its playback sequence gives each note's start and end in whole notes; `synth.getMidiFile` gives a MIDI file. Headless use is checked in M2a |
-| Universal MIDI Packet (UMP) Format and MIDI 2.0 Protocol, M2-104-UM, v1.1.2 (MIDI Association, June 2023) | https://midi.org/universal-midi-packet-ump-and-midi-2-0-protocol-specification/ | §7.1's note model, §13.1's messages. The PDF is behind the Association's free sign-in and was not re-read for this document: the fields in §13.1 are from memory of it and are verified, with section numbers, by M2c |
+| Universal MIDI Packet (UMP) Format and MIDI 2.0 Protocol, M2-104-UM, v1.1.2 (MIDI Association, June 2023) | https://midi.org/universal-midi-packet-ump-and-midi-2-0-protocol-specification/ | §7.1's note model, §13.1's messages. The PDF is behind the Association's free sign-in and was not re-read for this document: the fields in §13.1 are from memory of it and are verified, with section numbers, by M2d |
 | MIDI Clip File Specification, M2-116-U, v1.0 (MIDI Association, June 2023) | https://midi.org/midi-clip-file-specification-smf-midi-2-0/ | §13.1: the same caveat, the same PR |
 | Standard MIDI Files 1.0 (MIDI Association) | the Association's specifications page, https://midi.org/specs | §13.1's `.mid` |
 | MNX (W3C Music Notation Community Group, draft) | https://w3c.github.io/mnx/ | §13.3 |
