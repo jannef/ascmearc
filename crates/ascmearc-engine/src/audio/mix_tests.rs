@@ -919,7 +919,15 @@ fn a_command_with_a_number_out_of_range_does_nothing() {
             ..play(0)
         },
         Play {
+            pan: f32::INFINITY,
+            ..play(0)
+        },
+        Play {
             width: f32::NAN,
+            ..play(0)
+        },
+        Play {
+            width: f32::INFINITY,
             ..play(0)
         },
         Play {
@@ -942,6 +950,10 @@ fn a_command_with_a_number_out_of_range_does_nothing() {
             duck: f32::NAN,
             ..play(0)
         },
+        Play {
+            duck: f32::NEG_INFINITY,
+            ..play(0)
+        },
     ];
     for (index, play) in bad.into_iter().enumerate() {
         mixer.command(Command::Play(play));
@@ -962,7 +974,7 @@ fn a_command_with_a_number_out_of_range_does_nothing() {
         master: -1.0,
         buses: levels,
     });
-    assert_eq!(refused(&mixer), 12);
+    assert_eq!(refused(&mixer), 15);
     mixer.command(Command::Play(play(0)));
     mixer.command(Command::Play(Play {
         bus: BUS_COMBAT,

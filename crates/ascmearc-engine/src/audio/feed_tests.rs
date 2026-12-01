@@ -4,7 +4,7 @@
 
 use super::feed::Feed;
 use super::mix::Command;
-use super::test_support::{buffer, mixer, params, run};
+use super::test_support::{Mixer, buffer, mixer, params, run};
 use crate::frontend::{Audio, AudioParams, BUS_WORLD, BUSES, Play, SoundSet, Speakers};
 use std::sync::Arc;
 
@@ -164,6 +164,54 @@ fn a_full_ring_keeps_what_must_arrive_and_drops_the_plays() {
     });
     assert_eq!(kinds(&commands), "play:4");
     assert_eq!(feed.dropped(), 4);
+}
+
+/// A device reopened is a new mixer, and the client sends its numbers only when they change:
+/// the feed sends the new mixer the last ones, with the levels, the hush, and the speakers, and
+/// a play sounds.
+#[test]
+fn a_new_mixer_gets_everything_again() {
+    let mut first = mixer(48000);
+    buffer(&mut first, 0, &[0.5; 4800]);
+    let mut feed = Feed::new();
+    let mut audio = Audio {
+        params: levels(),
+        mix: Some(params()),
+        ..Audio::default()
+    };
+    audio.params.speakers = Speakers::Mono;
+    feed.frame(&audio, false, |command| {
+        first.command(command);
+        true
+    });
+
+    // The new mixer, at another rate, with nothing sent to it yet.
+    let mut second = Mixer::new(44100, 2).expect("a rate and channels a mixer takes");
+    buffer(&mut second, 0, &[0.5; 4410]);
+    feed.reopened();
+    let next = Audio {
+        mix: None,
+        plays: vec![play(0)],
+        ..audio
+    };
+    let mut commands = Vec::new();
+    feed.frame(&next, false, |command| {
+        commands.push(command);
+        second.command(command);
+        true
+    });
+    assert_eq!(
+        kinds(&commands),
+        "mix levels hush:true speakers:Mono play:0"
+    );
+    assert_eq!(second.counts().refused, 0);
+    assert_eq!(second.sounding(), 1);
+    // Sent once: the frame after sends nothing it has.
+    let quiet = Audio {
+        plays: Vec::new(),
+        ..next
+    };
+    assert_eq!(kinds(&sent(&mut feed, &quiet, false)), "");
 }
 
 /// The seam to the sound: a frame's `Audio` through the feed into a mixer, which plays the

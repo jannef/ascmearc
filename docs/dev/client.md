@@ -783,8 +783,10 @@ game's thread (the host)     set-up thread (PR 5)                 audio thread (
   when they change, a stop, and the plays, as the plain values they are. It reads no sample,
   holds no buffer, frees nothing, and does not know the rate. What must arrive and finds the
   ring full is sent at the next frame, in order; a play is dropped (and those behind it), since
-  a late sound is never played late. The sound set is not the feed's: the host moves it to the
-  set-up thread.
+  a late sound is never played late. An output keeps one feed across its mixers: it keeps the
+  last numbers that came (the client sends them only when they change), and `Feed::reopened`,
+  when the output makes a new mixer, sends them again with the levels, the hush, and the
+  speakers. The sound set is not the feed's: the host moves it to the set-up thread.
 - **The mixer** (`audio/mix.rs`), `Mixer<B>` over any buffer handle `B: Deref<Target = [f32]>`
   (the desktop's is `Arc<[f32]>`, whose other reference the set-up thread keeps; the web's
   worklet will hold places of its fixed memory). `Mixer::new(rate, channels)` refuses a rate
@@ -792,9 +794,10 @@ game's thread (the host)     set-up thread (PR 5)                 audio thread (
   all the memory it will ever use; after that nothing in it allocates, frees, locks, or logs.
   It plays nothing until it has its numbers (`Command::Mix`): no number of the mix is written
   in code, only the ceilings (`VOICES_MAX` 64, `TABLE` 4096 buffers, a look-ahead of 10 ms,
-  times of 10 s, `GAIN_MAX` 16). A time or a gain past its ceiling is held at it; a command
-  that makes no sense (a bus that does not exist, a number that is not finite, a buffer of a
-  shape no rendering has) does nothing and is counted (`Counts`).
+  times of 10 s, `GAIN_MAX` 16). A finite time or gain past its ceiling is held at it (a time
+  of the mix file that is not finite, or not above zero, is none); a command that makes no
+  sense (a bus that does not exist, a number of a play or a level that is not finite, a buffer
+  of a shape no rendering has) does nothing and is counted (`Counts`).
 - **A play's path**: its buffer's planes through a 2×2 matrix of its gain, pan, and width
   onto its bus's left and right, and its feed times the gain and `√½` onto the bus's third
   channel; each bus `× its level × ducking` into the sum; the sum `× master × the focus fade ×
@@ -857,12 +860,15 @@ game's thread (the host)     set-up thread (PR 5)                 audio thread (
   (`Mixer::misses`: a bit per place, cleared when a buffer comes, and when the output's ring
   refuses the report).
 
-**What an output must do** (PR 5): own a `Mixer` in its callback and a `Feed` on the host's
-thread; between blocks take every command from the host's ring, and supplies from the set-up
+**What an output must do** (PR 5): own a `Mixer` in its callback and one `Feed` on the host's
+thread for the output's whole life, calling `Feed::reopened` whenever it makes a new mixer;
+between blocks take every command from the host's ring, and supplies from the set-up
 thread's ring only while `Mixer::can_supply`; call `process`; then `garbage` and `misses`
-into their rings to the set-up thread; and in the callback state's `Drop`, `let_go` until
-`None`. Music's stream slots (`docs/design/music.md` §11.3) are M3c's: they add a stream
-handle beside `B`, a `Garbage` variant, and their scratch block.
+into their rings to the set-up thread, the garbage ring sized from the constants, `TABLE +
+REFUSALS` (all the mixer can hold), not from a number of its own; and in the callback
+state's `Drop`, `let_go` until `None`. Music's stream slots (`docs/design/music.md` §11.3)
+are M3c's: they add a stream handle beside `B`, a `Garbage` variant (and two places a slot
+in the garbage ring), and their scratch block.
 
 ## The crates
 

@@ -29,7 +29,9 @@
 //!
 //! **It trusts nothing.** A command with a number that is not finite or out of its range, a
 //! bus or a buffer number that does not exist, a buffer of a shape no rendering has: each does
-//! nothing and is counted ([`Counts`]); a gain or a time past its ceiling is held at it.
+//! nothing and is counted ([`Counts`]); a finite gain or time past its ceiling is held at it.
+//! The mixer's own numbers are held, not refused: a time of the mix file that is not finite,
+//! or not above zero, is none.
 
 use super::duck::{Duck, Ducks};
 use super::layout::Layout;
@@ -615,10 +617,10 @@ impl<B: Deref<Target = [f32]>> Mixer<B> {
         let number = play.buffer as usize;
         if number >= TABLE
             || !gain_ok(play.gain)
-            || play.width.is_nan()
+            || !play.width.is_finite()
             || usize::from(play.bus) >= BUSES
             || !(0.0..=DELAY_MAX).contains(&play.delay)
-            || play.duck.is_nan()
+            || !play.duck.is_finite()
         {
             return self.refuse();
         }
@@ -802,9 +804,9 @@ fn gain_ok(gain: f32) -> bool {
 /// and the right `sin θ`. Each side is computed from its own end, as `cos` and `sin` of the
 /// angle from the nearer end, so a pan and its mirror are the same two numbers swapped, to the
 /// bit: the ends are exactly 1 and 0, and the middle is `√½` in both ears. A pan past an end is
-/// that end; one that is no number is none.
+/// that end; one that is not finite is none.
 fn pan(pan: f32) -> Option<(f32, f32)> {
-    if pan.is_nan() {
+    if !pan.is_finite() {
         return None;
     }
     let pan = f64::from(pan.clamp(-1.0, 1.0));
