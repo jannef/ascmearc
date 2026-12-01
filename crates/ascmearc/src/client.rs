@@ -806,12 +806,18 @@ mod tests {
         let scene = client.frame(&[], 0.0);
         let land = scene.map.cells.expect("the land");
         assert_ne!(land.glyphs, map.glyphs);
-        assert!(scene.light.is_some() && scene.light != light, "the scene's light");
+        assert!(
+            scene.light.is_some() && scene.light != light,
+            "the scene's light"
+        );
 
         // The same run, unchanged: only the hand-over says to draw it again.
         client.run = run;
         let again = client.frame(&[], 0.0);
-        assert_eq!(again.map.cells.expect("the run's map again").glyphs, map.glyphs);
+        assert_eq!(
+            again.map.cells.expect("the run's map again").glyphs,
+            map.glyphs
+        );
         assert_eq!(again.light, light, "the run's light again");
 
         client.run = None;
