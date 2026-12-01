@@ -85,7 +85,8 @@ when something reads it.
   winit's keys (`host/keys.rs`), which a test holds to the same name for every key.
 - **The client reads no window's input.** `Client::frame` puts the frame's key events into
   its `input::FrameInput` (`Client::keys`), which `input::route_keys`, their one reader, takes;
-  `--keys` writes there too at startup. The held keys are `input::Held` (`Client::held`;
+  `--keys`' presses wait in `Client::startup_keys` and are put there, before the host's, in
+  the frame `--keys-after-frames` names (0 by default, the first). The held keys are `input::Held` (`Client::held`;
   `Mods::held` reads it), updated from the
   frame's events before any is routed, and emptied when the frame lost the keyboard: the
   modifiers a press is read with are those held at the end of its frame.
