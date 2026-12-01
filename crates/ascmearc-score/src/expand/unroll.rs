@@ -217,6 +217,14 @@ fn section(
             let (passes, _) = bars[e].ending.as_ref().expect("an ending");
             let chooser = if under_repeat[e - from] { pass } else { playing };
             if !passes.iter().any(|(a, b)| (*a..=*b).contains(&chooser)) {
+                // Skipped. If it ends the repeat on its last pass, the repeat is over.
+                if let Some((count, _)) = bar.end_repeat {
+                    let times = open.map_or(count, |o| o.1) + 1;
+                    if pass >= times {
+                        open = None;
+                        finished = true;
+                    }
+                }
                 i += 1;
                 continue;
             }

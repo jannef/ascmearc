@@ -36,7 +36,7 @@ mod state;
 #[cfg(test)]
 mod builtin_tests;
 #[cfg(test)]
-mod corpus_tests;
+pub(crate) mod corpus_tests;
 #[cfg(test)]
 mod generate;
 #[cfg(test)]

@@ -307,7 +307,11 @@ impl Walker {
                                 .ok_or_else(|| overflow(field.span))?,
                         )
                     }
-                    FieldValue::Tempo(t) => tempo = Some((t.clone(), field.span)),
+                    // A text alone (`Q:"Andante"`) sets no tempo; a later tempo replaces an
+                    // earlier one.
+                    FieldValue::Tempo(t) if t.rate != TempoRate::None => {
+                        tempo = Some((t.clone(), field.span))
+                    }
                     FieldValue::Key(k) => {
                         if let Some(s) = key::signature(k) {
                             walker.base.key = s;
@@ -464,7 +468,10 @@ impl Walker {
                     let v = &mut self.voices[i];
                     let at = v.now_in_bar();
                     let bar = v.overlay.as_ref().map_or(v.bars.len() - 1, |o| o.bar);
-                    v.bars[bar].tempo.push((at, beat, bpm, span));
+                    // A second tempo at one place replaces the first.
+                    let marks = &mut v.bars[bar].tempo;
+                    marks.retain(|m| m.0 != at);
+                    marks.push((at, beat, bpm, span));
                 }
             }
             FieldValue::PartLabel(name) => {
@@ -553,9 +560,27 @@ impl Walker {
         };
         if decoration::answer(&name) == Answer::Played {
             let i = self.current();
-            self.voices[i]
-                .marks
-                .push((Mark::Decoration(canonical(&name).to_string()), d.span));
+            let v = &mut self.voices[i];
+            let name = canonical(&name);
+            if matches!(name, "crescendo)" | "diminuendo)") {
+                // §4.14: "end of a < crescendo mark, placed after the last note".
+                let Some((bar, item)) = v.last else {
+                    return Err(problem(
+                        d.span,
+                        "4.14",
+                        "decoration",
+                        format!(
+                            "!{name}! ends a hairpin, and stands after its last note: here no \
+                             note of the bar comes before it"
+                        ),
+                    ));
+                };
+                v.bars[bar].items[item]
+                    .marks
+                    .push(Mark::Decoration(name.to_string()));
+            } else {
+                v.marks.push((Mark::Decoration(name.to_string()), d.span));
+            }
         } else {
             self.ignore(&format!("!{name}!"));
         }
@@ -1146,19 +1171,9 @@ impl Walker {
             if !v.open().is_empty() || v.bar_rest.is_some() {
                 v.close(end)?;
             }
+            // A `|:` with no music after it repeats nothing (the standard's own list of bar
+            // lines ends with one, §4.8).
             let open = v.bars.pop().expect("the open bar");
-            if let Some((_, span)) = open.start_repeat {
-                if v.bars.is_empty() {
-                    // A voice with no music.
-                } else {
-                    return Err(problem(
-                        span,
-                        "4.8",
-                        "repeat",
-                        "a repeat starts where the music ends".into(),
-                    ));
-                }
-            }
             if let Some((_, span)) = open.ending {
                 return Err(problem(
                     span,

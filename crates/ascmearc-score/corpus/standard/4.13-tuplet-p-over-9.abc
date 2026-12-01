@@ -1,9 +1,9 @@
 %abc-2.1
 % 4.13: "More general tuplets can be specified using the syntax (p:q:r which means 'put p
 % notes into the time of q for the next r notes'." Only the forms whose q defaults stop at
-% 9 ("up to (9").
+% 9 ("up to (9"). Each fills a bar of 4/4.
 X:1
 T:Tuplets over nine
-M:3/4
+M:4/4
 K:C
 (11:8:11 abcdefgabca|(10:8 abcdefgabc|

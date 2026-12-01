@@ -261,7 +261,10 @@ dependencies = [
 name = "ascmearc-score"
 version = "0.25.0"
 dependencies = [
+ "insta",
  "proptest",
+ "serde_json",
+ "toml",
 ]
 
 [[package]]

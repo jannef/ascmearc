@@ -1,0 +1,8 @@
+tune
+  X: 1
+  T: "Bar rests"
+  M: [4] over 4
+  L: 1 over 8
+  K: C
+body
+  music: bars(2) bar(|) C*8 bar(|) xbars bar(|) C*4 _ rest*4 bar(|)

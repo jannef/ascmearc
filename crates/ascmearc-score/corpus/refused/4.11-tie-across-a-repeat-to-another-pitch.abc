@@ -1,0 +1,9 @@
+%abc-2.1
+% 4.11 and 4.8: the tie before :| reaches the first note after |: on the pass that goes
+% back; here that is another pitch (design §5.6).
+X:1
+T:A tie back to another pitch
+M:4/4
+L:1/4
+K:C
+|: c2 d2 | e2 f2- :| f4 |]

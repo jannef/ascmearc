@@ -114,6 +114,17 @@ pub fn compile(text: &str, tune: Option<u32>, limits: &Limits) -> Result<Timelin
     expand(text, &parsed.file, tune, limits).map_err(|d| vec![d])
 }
 
+/// The `X:` numbers of a file's tunes, in order (a tune without one is 1, §10.5.1).
+pub fn tunes(file: &AbcFile) -> Vec<u32> {
+    file.sections
+        .iter()
+        .filter_map(|s| match s {
+            Section::Tune(t) => Some(tune_number(t).unwrap_or(1)),
+            _ => None,
+        })
+        .collect()
+}
+
 fn tune_number(tune: &Tune) -> Option<u32> {
     tune.header.iter().find_map(|line| match line {
         HeaderLine::Field(f) => match f.value {
@@ -167,13 +178,11 @@ fn expand_tune(file: &AbcFile, number: Option<u32>, limits: &Limits) -> Result<T
     let header_tempo = walker.header_tempo;
     let order = walker.part_order.clone();
     let (voices, ignored) = walker.finish()?;
-    if voices.is_empty() {
-        return Err(problem(tune.span, "2.2", "tune", "the tune has no music".into()));
-    }
     let marks = unroll::part_marks(&voices)?;
     let mut out = Vec::new();
     let mut bar_map = Vec::new();
     let mut tempo: Vec<TempoMark> = Vec::new();
+    let header_span = header_tempo.map_or(Span::default(), |h| h.2);
     if let Some((beat, bpm, span)) = header_tempo {
         tempo.push(TempoMark {
             at: Time::ZERO,
@@ -218,9 +227,12 @@ fn expand_tune(file: &AbcFile, number: Option<u32>, limits: &Limits) -> Result<T
                 .collect();
         }
         for (at, beat, bpm, span) in placed.tempo {
-            match tempo.iter().find(|t| t.at == at) {
-                Some(t) if t.beat == beat && t.bpm == bpm => {}
-                Some(t) => {
+            let mark = TempoMark { at, beat, bpm, span };
+            match tempo.iter_mut().enumerate().find(|(_, t)| t.at == at) {
+                Some((_, t)) if t.beat == beat && t.bpm == bpm => {}
+                // The body's tempo at the start replaces the header's.
+                Some((0, t)) if header_tempo.is_some() && t.span == header_span => *t = mark,
+                Some((_, t)) => {
                     return Err(problem(
                         span,
                         "3.1.8",
@@ -231,7 +243,7 @@ fn expand_tune(file: &AbcFile, number: Option<u32>, limits: &Limits) -> Result<T
                         ),
                     ));
                 }
-                None => tempo.push(TempoMark { at, beat, bpm, span }),
+                None => tempo.push(mark),
             }
         }
         enharmonic_ties += placed.enharmonic_ties;
