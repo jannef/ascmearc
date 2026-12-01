@@ -151,6 +151,78 @@ voice 1 "1"
   5/8        +1/8      C5
   3/4        +1/8      C7
 ignored none
+=== standard/4.10-three-endings
+timeline  1 voices  6 bars  length 3/4  notes 6
+bar     1    pass 1   at 0          meter free
+bar     2    pass 1   at 1/8        meter free
+bar     1    pass 2   at 1/4        meter free
+bar     3    pass 1   at 3/8        meter free
+bar     1    pass 3   at 1/2        meter free
+bar     4    pass 1   at 5/8        meter free
+voice 1 "1"
+  0          +1/8      C4
+  1/8        +1/8      D4
+  1/4        +1/8      C4
+  3/8        +1/8      E4
+  1/2        +1/8      C4
+  5/8        +1/8      F4
+ignored none
+=== standard/4.10-variant-endings-parts
+timeline  1 voices  8 bars  length 1  notes 8
+bar     1    pass 1   at 0          meter free
+bar     2    pass 1   at 1/8        meter free
+bar     1    pass 2   at 1/4        meter free
+bar     3    pass 1   at 3/8        meter free
+bar     1    pass 3   at 1/2        meter free
+bar     4    pass 1   at 5/8        meter free
+bar     1    pass 4   at 3/4        meter free
+bar     5    pass 1   at 7/8        meter free
+voice 1 "1"
+  0          +1/8      C4
+  1/8        +1/8      D4
+  1/4        +1/8      C4
+  3/8        +1/8      E4
+  1/2        +1/8      C4
+  5/8        +1/8      F4
+  3/4        +1/8      C4
+  7/8        +1/8      G4
+ignored none
+=== standard/4.10-variant-endings
+timeline  1 voices  16 bars  length 2  notes 16
+bar     1    pass 1   at 0          meter free
+bar     2    pass 1   at 1/8        meter free
+bar     1    pass 2   at 1/4        meter free
+bar     3    pass 1   at 3/8        meter free
+bar     1    pass 3   at 1/2        meter free
+bar     2    pass 2   at 5/8        meter free
+bar     1    pass 4   at 3/4        meter free
+bar     5    pass 1   at 7/8        meter free
+bar     1    pass 5   at 1          meter free
+bar     4    pass 1   at 9/8        meter free
+bar     1    pass 6   at 5/4        meter free
+bar     4    pass 2   at 11/8       meter free
+bar     1    pass 7   at 3/2        meter free
+bar     4    pass 3   at 13/8       meter free
+bar     1    pass 8   at 7/4        meter free
+bar     5    pass 2   at 15/8       meter free
+voice 1 "1"
+  0          +1/8      C4
+  1/8        +1/8      D4
+  1/4        +1/8      C4
+  3/8        +1/8      E4
+  1/2        +1/8      C4
+  5/8        +1/8      D4
+  3/4        +1/8      C4
+  7/8        +1/8      G4
+  1          +1/8      C4
+  9/8        +1/8      F4
+  5/4        +1/8      C4
+  11/8       +1/8      F4
+  3/2        +1/8      C4
+  13/8       +1/8      F4
+  7/4        +1/8      C4
+  15/8       +1/8      G4
+ignored none
 === standard/4.11-tie-across-a-bar-line
 timeline  1 voices  2 bars  length 2  notes 7
 bar     1    pass 1   at 0          meter 1

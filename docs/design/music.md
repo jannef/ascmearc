@@ -522,8 +522,14 @@ their denominators may not pass 2^32 (§7.3 says why).
 - `::`, `:|:`, and `:||:` are one thing. Bar lines of any other shape are read liberally, as
   the standard asks: a run of `|`, `[`, `]`, and `:` is a bar line, and its colons say which.
 - An ending `[N` is played on pass `N` of its section; with `P:` parts, on the part's `N`th
-  playing (§4.10). An ending no pass reaches (a `[3` in a section played twice) is refused:
-  it is a typing mistake, never music.
+  playing (§4.10). A section with endings is played as many times as its highest ending
+  names, if that is more than its `:|` counts: "The Nth ending starts with `[N` and ends with
+  one of `||`, `:|` `|]` or `[|`" (§4.10), so a `:|` may simply close an ending, and `|: C |1
+  D :|2 E :|3 F |]` plays C D C E C F (as abcjs does). In a part the header's order plays more
+  than once, endings that no `|:` of the part governs are chosen by the playing and their `:|`
+  goes back nowhere: §4.10's `P:A4` example, `C | [1 D :| [2 E :| [3 F :| [4 G |]`, plays C D
+  C E C F C G. An ending no pass reaches under that count (`|: A |1 B :|3 c |]`: no pass 2
+  goes back) is refused: it is a typing mistake, never music.
 - **Refused**: a `|:` inside an open `|:` … `:|` (nested), and a repeat that crosses a part
   mark (overlapping). The standard defines neither.
 - Voices need not repeat alike in the text, but after unrolling all must have the same

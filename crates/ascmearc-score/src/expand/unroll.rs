@@ -96,7 +96,7 @@ pub(crate) fn unroll(
     };
     let mut played = Played::default();
     let mut reached = vec![false; bars.len()];
-    let mut run = |from: usize, to: usize, playing: u32, played: &mut Played| -> R<()> {
+    let mut run = |from: usize, to: usize, playing: Playing, played: &mut Played| -> R<()> {
         if from < to {
             played.section_starts.push(played.bars.len());
         }
@@ -108,12 +108,12 @@ pub(crate) fn unroll(
             // a repeat with no start goes back to.
             for k in 0..cuts.len() {
                 let (from, to) = segment(k);
-                run(from, to, 1, &mut played)?;
+                run(from, to, Playing::ONCE, &mut played)?;
             }
         }
         Some((order, span)) => {
             let (from, to) = segment(0);
-            run(from, to, 1, &mut played)?;
+            run(from, to, Playing::ONCE, &mut played)?;
             let mut playings: Vec<(char, u32)> = Vec::new();
             for &name in order {
                 let Some(k) = cuts.iter().position(|c| c.0 == Some(name)) else {
@@ -134,8 +134,9 @@ pub(crate) fn unroll(
                         1
                     }
                 };
+                let of = order.iter().filter(|&&n| n == name).count() as u32;
                 let (from, to) = segment(k);
-                run(from, to, playing, &mut played)?;
+                run(from, to, Playing { nth: playing, of }, &mut played)?;
             }
         }
     }
@@ -158,7 +159,7 @@ pub(crate) fn unroll(
                 "4.10",
                 "ending",
                 format!(
-                    "no pass reaches the ending [{}: its section is not played that often",
+                    "no pass reaches the ending [{}: no pass or playing of its section comes to it",
                     list.join(",")
                 ),
             ));
@@ -167,18 +168,76 @@ pub(crate) fn unroll(
     Ok(played)
 }
 
+/// Which playing of its part a section is: the `nth` of the `of` times the header's order plays
+/// it (the music outside parts, and a tune with no order, is played once).
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Playing {
+    nth: u32,
+    of: u32,
+}
+
+impl Playing {
+    const ONCE: Playing = Playing { nth: 1, of: 1 };
+}
+
+/// A section's variant endings in groups, the endings of one repeat (§4.10: "The Nth ending
+/// starts with `[N` and ends with one of `||`, `:|` `|]` or `[|`"): a group runs from an
+/// ending through the bars after it, until a bar line closes an ending and the next bar starts
+/// none, or a `|:` starts a repeat.
+struct Endings {
+    /// For each bar of the section, its group.
+    group: Vec<Option<usize>>,
+    /// Per group: the highest pass its endings name, and whether a `|:` governs it (one that
+    /// starts in the section before its first ending, with no `:|` between).
+    groups: Vec<(u32, bool)>,
+}
+
+impl Endings {
+    fn new(bars: &[WBar], from: usize, to: usize) -> Endings {
+        let mut group = Vec::with_capacity(to - from);
+        let mut groups: Vec<(u32, bool)> = Vec::new();
+        let mut current: Option<usize> = None;
+        let mut closed = false;
+        for (j, bar) in bars.iter().enumerate().take(to).skip(from) {
+            if bar.start_repeat.is_some() || (closed && bar.ending.is_none()) {
+                current = None;
+            }
+            if let Some((passes, _)) = &bar.ending {
+                let g = *current.get_or_insert_with(|| {
+                    let governed = (from..=j)
+                        .rev()
+                        .find(|&m| bars[m].start_repeat.is_some())
+                        .is_some_and(|m| (m..j).all(|k| bars[k].end_repeat.is_none()));
+                    groups.push((0, governed));
+                    groups.len() - 1
+                });
+                let highest = passes.iter().map(|p| p.1).max().unwrap_or(0);
+                groups[g].0 = groups[g].0.max(highest);
+            }
+            group.push(current);
+            closed = bar.end_repeat.is_some() || bar.section_end;
+        }
+        Endings { group, groups }
+    }
+}
+
 /// Unrolls bars `from..to`, a part on its `playing`th playing (or the music outside parts).
+///
+/// A repeat whose endings name more passes than its `:|` counts is played as many times as
+/// its highest ending names (§4.10: a `:|` may simply close an ending), so `|: C |1 D :|2 E :|3
+/// F |]` plays C D C E C F. Endings under no repeat, and the endings of a part the order plays
+/// more than once that no `|:` of its own governs (§4.10's `P:A4.B4` example), are chosen by
+/// the part's playing instead, and a `:|` that closes one of those goes back nowhere.
 fn section(
     bars: &[WBar],
     from: usize,
     to: usize,
-    playing: u32,
+    playing: Playing,
     played: &mut Played,
     reached: &mut [bool],
     max: u64,
 ) -> R<()> {
-    // Whether each ending is under a repeat (a `:|` closes it, or it follows one): if not, it
-    // is chosen by the part's playing (§4.10).
+    // Whether each ending is under a repeat (a `:|` closes it, or it follows one).
     let under_repeat: Vec<bool> = (from..to)
         .map(|j| {
             if j > from && bars[j - 1].end_repeat.is_some() {
@@ -198,6 +257,14 @@ fn section(
             false
         })
         .collect();
+    let endings = Endings::new(bars, from, to);
+    // For the ending that starts at bar `e`: whether the part's playing chooses it, and the
+    // most passes its group names.
+    let by_playing = |e: usize| {
+        let governed = endings.group[e - from].is_some_and(|g| endings.groups[g].1);
+        !under_repeat[e - from] || (playing.of > 1 && !governed)
+    };
+    let highest = |e: usize| endings.group[e - from].map_or(0, |g| endings.groups[g].0);
     let mut i = from;
     let mut target = from;
     let mut pass = 1_u32;
@@ -243,16 +310,12 @@ fn section(
         }
         if let Some(e) = ending {
             let (passes, _) = bars[e].ending.as_ref().expect("an ending");
-            let chooser = if under_repeat[e - from] {
-                pass
-            } else {
-                playing
-            };
+            let chooser = if by_playing(e) { playing.nth } else { pass };
             if !passes.iter().any(|(a, b)| (*a..=*b).contains(&chooser)) {
                 // Skipped. If it ends the repeat on its last pass, the repeat is over.
                 if let Some((count, _)) = bar.end_repeat {
-                    let times = open.map_or(count, |o| o.1) + 1;
-                    if pass >= times {
+                    let times = (open.map_or(count, |o| o.1) + 1).max(highest(e));
+                    if by_playing(e) || pass >= times {
                         open = None;
                         finished = true;
                     }
@@ -292,7 +355,13 @@ fn section(
                 }
                 None => count + 1,
             };
-            if pass < times {
+            // An ending's `:|` repeats as often as the endings ask; one the playing chooses
+            // only closes it.
+            let (times, back) = match ending {
+                Some(e) => (times.max(highest(e)), !by_playing(e)),
+                None => (times, true),
+            };
+            if back && pass < times {
                 pass += 1;
                 i = target;
                 ending = None;

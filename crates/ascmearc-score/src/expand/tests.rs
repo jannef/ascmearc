@@ -173,6 +173,36 @@ fn parts_play_in_the_headers_order() {
 }
 
 #[test]
+fn endings_count_the_passes_unless_the_playing_chooses_them() {
+    // A part played twice whose endings close with `:|` and no `|:`: the playing chooses
+    // (§4.10's P:A4.B4), and the `:|` goes back nowhere.
+    let out = notes("L:1/4\nP:A2\nK:C\nP:A\nC|[1 D:|[2 E|]\n");
+    assert_eq!(
+        out,
+        "voice 1\n0 1/4 C4\n1/4 1/4 D4\n1/2 1/4 C4\n3/4 1/4 E4\n"
+    );
+    // The same part with a `|:` of its own repeats on each playing.
+    let out = notes("L:1/4\nP:A2\nK:C\nP:A\n|:C|[1 D:|[2 E|]\n");
+    assert_eq!(
+        out,
+        "voice 1\n0 1/4 C4\n1/4 1/4 D4\n1/2 1/4 C4\n3/4 1/4 E4\n1 1/4 C4\n5/4 1/4 D4\n3/2 1/4 C4\n7/4 1/4 E4\n"
+    );
+    // Played once, a `:|` with no `|:` goes back as ever (§4.8), as often as the endings name.
+    let out = notes("L:1/4\nK:C\nC|[1 D:|[2 E:|[3 F|]\n");
+    assert_eq!(
+        out,
+        "voice 1\n0 1/4 C4\n1/4 1/4 D4\n1/2 1/4 C4\n3/4 1/4 E4\n1 1/4 C4\n5/4 1/4 F4\n"
+    );
+    // `::|` and three endings agree; an ending that no pass reaches is still refused.
+    let out = notes("L:1/4\nK:C\n|::C|[1 D::|[2 E::|[3 F|]\n");
+    assert_eq!(
+        out,
+        "voice 1\n0 1/4 C4\n1/4 1/4 D4\n1/2 1/4 C4\n3/4 1/4 E4\n1 1/4 C4\n5/4 1/4 F4\n"
+    );
+    assert!(error("L:1/4\nK:C\n|:C|[1 D:|[3 E|]\n").contains("no pass reaches the ending [3"));
+}
+
+#[test]
 fn a_part_the_order_names_must_be_marked() {
     assert!(
         error("M:4/4\nL:1/4\nP:AB\nK:C\nP:A\nC4|\n").contains("plays part B, which no P: marks")
