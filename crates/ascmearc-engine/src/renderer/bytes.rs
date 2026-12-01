@@ -6,7 +6,8 @@
 //! forbids `unsafe`, so nothing is cast.
 
 use crate::frontend::{
-    ConsoleParams, FreeGlyphParams, GlowParams, GlowVertex, GlyphVertex, GridAnim, GridAnims, Tint,
+    ConsoleParams, EmitterRow, FreeGlyphParams, GlowParams, GlowVertex, GlyphVertex, GridAnim,
+    GridAnims, KindRow, ParticleDraw, ParticleParams, Tint,
 };
 
 /// Bytes laid out by WGSL's rules: a scalar is aligned to 4 bytes, a vector of two to 8, of
@@ -195,6 +196,83 @@ pub(super) fn bloom(
         .end(8)
 }
 
+/// `ParticleParams` in `particles.wgsl`.
+pub(super) fn particles(p: &ParticleParams) -> Packed {
+    Block::default()
+        .vec2("clip_min", p.clip_min)
+        .vec2("clip_max", p.clip_max)
+        .vec2("origin", p.origin)
+        .vec2("cell_size", p.cell_size)
+        .ivec2("level_origin", p.level_origin)
+        .ivec2("mask_origin", p.mask_origin)
+        .u32("atlas_columns", p.atlas_columns)
+        .u32("supersample", p.supersample)
+        .f32("glow_gain", p.glow_gain)
+        .f32("dim", p.dim)
+        .u32("chain_depth", p.chain_depth)
+        .end(8)
+}
+
+/// `Draw` in `particles.wgsl`: one of the frame's draws, and the rows in the two tables.
+pub(super) fn particle_draw(d: &ParticleDraw, kind_rows: u32, emitter_rows: u32) -> Packed {
+    Block::default()
+        .u32("first", d.first)
+        .u32("slots", d.slots)
+        .u32("level", d.level)
+        .u32("counts", d.counts)
+        .u32("kind_rows", kind_rows)
+        .u32("emitter_rows", emitter_rows)
+        .end(4)
+}
+
+/// `Kind` in `particles.wgsl`: one row of the kinds table.
+pub(super) fn kind(k: &KindRow) -> Packed {
+    let colors = k.colors.into_iter().flatten().map(f32::to_ne_bytes);
+    Block::default()
+        .vec4("emission", k.emission)
+        .vec4("spawn", k.spawn)
+        .vec4("ring", k.ring)
+        .vec4("velocity", k.velocity)
+        .vec4("forces", k.forces)
+        .vec4("shape", k.shape)
+        .vec4("look", k.look)
+        .vec4("alpha_t", k.alpha_t)
+        .vec4("alpha_a", k.alpha_a)
+        .field("colors", 16, colors)
+        .uvec4("glyphs", k.glyphs)
+        .uvec4("flags", k.flags)
+        .end(16)
+}
+
+/// `Emitter` in `particles.wgsl`: one row of the emitter list.
+pub(super) fn emitter(e: &EmitterRow) -> Packed {
+    Block::default()
+        .vec2("origin", e.origin)
+        .vec2("to", e.to)
+        .vec2("span", e.span)
+        .vec2("down", e.down)
+        .vec4("tint", e.tint)
+        .uvec2("key", e.key)
+        .u32("kind", e.kind)
+        .u32("flags", e.flags)
+        .vec4("field", e.field)
+        .end(16)
+}
+
+/// Bytes of one [`KindRow`] and of one [`EmitterRow`] in their tables.
+pub(super) const KIND_ROW: usize = 240;
+pub(super) const EMITTER_ROW: usize = 80;
+
+/// The kinds table.
+pub(super) fn kinds(rows: &[KindRow]) -> Vec<u8> {
+    rows.iter().flat_map(|k| kind(k).bytes).collect()
+}
+
+/// The emitter list.
+pub(super) fn emitters(rows: &[EmitterRow]) -> Vec<u8> {
+    rows.iter().flat_map(|e| emitter(e).bytes).collect()
+}
+
 /// Bytes of one [`GlyphVertex`] in the free glyphs' vertex buffer.
 pub(super) const GLYPH_VERTEX: usize = 96;
 
@@ -254,6 +332,12 @@ mod tests {
             glow_vertices(&[GlowVertex::default(); 3]).len(),
             3 * GLOW_VERTEX
         );
+    }
+
+    #[test]
+    fn particle_rows_are_as_long_as_the_design_says() {
+        assert_eq!(kinds(&[KindRow::default(); 3]).len(), 3 * KIND_ROW);
+        assert_eq!(emitters(&[EmitterRow::default(); 3]).len(), 3 * EMITTER_ROW);
     }
 
     #[test]
