@@ -15,7 +15,7 @@ pub mod layers;
 pub mod particles;
 pub mod quads;
 
-pub use frame::{CaptureRequest, Frame, Post, Rect, Tint};
+pub use frame::{CaptureRequest, Falloff, Frame, Post, Rect, Tint};
 pub use input::{ButtonState, InputEvent, Key, KeyCode, KeyInput};
 pub use layers::{
     Atlas, Bitmap, Cells, Console, ConsoleParams, GRID_ANIMS, GridAnim, GridAnims, Light, SDF_EDGE,

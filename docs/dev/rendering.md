@@ -415,7 +415,9 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
   display white, threshold 1, as two faint halos added back; no tonemapping), so only glowing
   glyphs bloom; with `glow` off the scene goes straight to the output,
   pixel-identical to no effects (`docs/dev/client.md` "The engine's renderer"). `ScreenTints` draws a fading color over the map viewport:
-  the level-change fade, and `flash()` for hit-style events.
+  the level-change fade, and `flash()` for hit-style events; the running ones are merged into
+  one flat tint. The engine takes several tints a frame, each flat or shaped (`Post::tints`,
+  `docs/dev/client.md` "The frame").
 - **Rain** (`ui/rain.rs`, the `weather` switch): the weather's placements (`[[rain.particles]]`
   in `data/weather.toml`, each `on = "field"` with the masks of the cells it spawns on in
   `where`: drops on `sky`, splashes on `sky` and `ground`, rings on `sky` and `still_water`; the

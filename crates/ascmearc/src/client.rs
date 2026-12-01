@@ -267,7 +267,7 @@ impl Client {
         (self.persisted).persist(&self.settings, &self.bindings, &self.settings_store);
 
         let (time, effects) = (self.rendering.visual.seconds, self.rendering.effects);
-        let tint = self.map.pack_tint(effects.screen_fades, time);
+        let tints = self.map.pack_tints(effects.screen_fades, time);
         Frame {
             atlas: layers.atlas,
             anims: layers.anims,
@@ -279,7 +279,7 @@ impl Client {
             ui: layers.ui,
             post: crate::frontend::Post {
                 bloom: effects.glow,
-                tint,
+                tints,
             },
             quit,
             capture: self.capture_due(),
@@ -401,7 +401,7 @@ mod tests {
         let down = key(KeyCode::ControlLeft, ButtonState::Pressed);
         let frame = client.frame(std::slice::from_ref(&down), 0.25);
         assert_eq!(client.rendering.visual.seconds, 0.25);
-        assert!(!frame.quit && frame.capture.is_none() && frame.post.tint.is_none());
+        assert!(!frame.quit && frame.capture.is_none() && frame.post.tints.is_empty());
         // The router took the press (a modifier alone means nothing), and Ctrl is held.
         assert!(client.keys.0.is_empty());
         assert_eq!(Mods::held(&client.held), Mods::CTRL);
