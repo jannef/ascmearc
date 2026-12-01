@@ -149,7 +149,7 @@ fn mask_at(cell: vec2<i32>) -> u32 {
     return bits.r | (bits.g << 8u);
 }
 
-// `m` turned so its y points `down`.
+// `m` turned so its y points `down`, and scaled by `down`'s length (`EmitterRow::down`).
 fn turned(down: vec2<f32>, m: vec2<f32>) -> vec2<f32> {
     return vec2(down.y * m.x + down.x * m.y, down.y * m.y - down.x * m.x);
 }
