@@ -32,19 +32,21 @@
 %     violas' and second violins' 109 and 110; both violins' 125 and 126). The long slurs stop part by
 %     part: the cellos have none from 97, the violas none from 113, the violins none from 129; from
 %     there the print has the bow slurs alone. A scale bar (from 129) has one slur over its twelve notes.
-%   - printed words ("immer p", "(sehr zart)", "(zusammen)", "d. 2. Pos. mit der CBP." and the stage
-%     directions at 1, 126 and 131) are annotations above the staff, wherever the print puts them; the
-%     stage direction printed over the first system stands on the first basses' first note.
-%   - player counts and who plays are annotations too: "4 erste Contrabässe." / "4 zweite
-%     Contrabässe." (the print brackets "4 erste" and "4 zweite" around one "Contrabässe.") and the
-%     note on the second basses' tuning in bar 1 (printed below the staff, so a "_" annotation); "12 Violoncelle.", "12 Bratschen.", "16 erste." and
-%     "16 zweite." (violins), which stand at the head of the system where the part first plays (bars
-%     45, 53 and 60) and are written here on the part's first note (49, 57, 65 and 61); "1. allein."
-%     and "3. allein." over the trombones in 47. The print has no divisi, solo or tutti in these 136
-%     bars. Staff names that only name the instrument ("3 Fag.", "8 Hörner in Es.", "3 Bass-Tenor
-%     Posaunen.", "1 Bassclarinette in B.", "1 Contrabass-Tuba.", "Hob. 1 u. 2." and the like) are
-%     the voice names below. The umlauts in these annotations and the dash in the stage
-%     direction at bar 1 are the file's only non-ASCII characters (UTF-8, the ABC 2.1 default).
+%   - the printed words are turned into notation; the file holds no free text. "immer p" (sempre p) is
+%     the !p! decoration on its note. "1. allein." and "3. allein." (trombones, 47), "(zusammen)"
+%     (oboes 1-2, 98) and "d. 2. Pos. mit der CBP." (113) need nothing: those parts are their own
+%     voices already, playing what the words say. The print has no divisi, solo or tutti in these 136
+%     bars. Staff names that only name the instrument ("3 Fag.", "3 Bass-Tenor Posaunen.",
+%     "1 Contrabass-Tuba." and the like) are the voice names below.
+%
+% MACHINE-READABLE ONLY: this file holds only what affects the performance, in notation our player
+% can read. Expressive words that ABC has no decoration for live in the performance layer, listed
+% here. The stage directions (bars 1, 126 and 131), the note on the second basses' tuning and the
+% player counts ("12 Violoncelle.", "16 erste." and the like) are deliberately not transcribed. The
+% only text left is the tempo label in Q:. The file is plain ASCII.
+%
+% PERFORMANCE NOTES for the performance layer (bar, voices, printed word):
+%   113  Tr1 Tr2 Tr3 BTr  "sehr zart" (very tender)
 %
 % READINGS STILL OPEN (best reading given; see assets/music/README.md):
 %   - trombone 1 in 130: the head is engraved low, its centre on the fourth line (F3), yet it is tied
@@ -108,8 +110,8 @@ V:Vl1 name="Violins 1"
 V:Vl2 name="Violins 2"
 V:Br name="Violas"
 V:Vc name="Cellos"
-V:CB1 name="Contrabasses 1 (4 players)"   % sounds an octave lower than written
-V:CB2 name="Contrabasses 2 (4 players)"   % sounds an octave lower than written; lowest string tuned down to E-flat
+V:CB1 name="Contrabasses 1"   % sounds an octave lower than written
+V:CB2 name="Contrabasses 2"   % sounds an octave lower than written
 %
 [V:Fl1] % Flute 1
 z6 | z6 | z6 | z6 | % bar 1
@@ -132,7 +134,7 @@ z6 | z6 | !p!(E3-E2G | B6) | % bar 61
 (B3-B2d | e3-e2f | g3-g2e | e'6) | % bar 69
 (g3-g2e | e'6) | (g3-g2e | e'6) | % bar 73
 (g3-g2e | e'6) | (g3-g2e | e'3-e'2b) | % bar 77
-"^immer p"(g6- | g3-g2e | e'6) | (g3-g2e | % bar 81
+!p!(g6- | g3-g2e | e'6) | (g3-g2e | % bar 81
 e'3-e'2b) | (g3-g2e | e'3-e'2b) | (g3-g2e | % bar 85
 e'6) | (g3-g2e | e'3-e'2b) | (g6- | % bar 89
 g2ee'3- | e'3-e'2b) | (g6- | g3-g2e | % bar 93
@@ -168,7 +170,7 @@ z6 | z6 | !p!(E3-E2G | B6) | % bar 57
 (G3-G2F | G3-G2B | e3-e2G | B6) | % bar 69
 (e3-e2G | B6) | (e3-e2G | B6) | % bar 73
 (e3-e2G | B6) | (e3-e2G | B3-B2G) | % bar 77
-"^immer p"(e6- | e3-e2G | B6) | (e3-e2G | % bar 81
+!p!(e6- | e3-e2G | B6) | (e3-e2G | % bar 81
 B3-B2G) | (e3-e2G | B3-B2G) | (e3-e2b | % bar 85
 g6) | (B3-B2b | g3-g2e) | (B6- | % bar 89
 B2bg3- | g3-g2e) | (B6- | B3-B2b | % bar 93
@@ -204,7 +206,7 @@ z6 | !p!(E3-E2F | G3-G2B | e6) | % bar 61
 (E3-E2F | B3-B2d | B3-B2b | g6) | % bar 69
 (B3-B2b | g6) | (B3-B2b | g6) | % bar 73
 (B3-B2b | g6) | (B3-B2b | g3-g2e) | % bar 77
-"^immer p"(B6- | B3-B2b | g6) | (B3-B2b | % bar 81
+!p!(B6- | B3-B2b | g6) | (B3-B2b | % bar 81
 g3-g2e) | (B3-B2b | g3-g2e) | (B3-B2G | % bar 85
 B6) | (e3-e2G | B3-B2G) | (e6- | % bar 89
 e2GB3- | B3-B2G) | (e6- | e3-e2G | % bar 93
@@ -240,7 +242,7 @@ B,,6- | B,,6 | z6 | z6 | % bar 45
 (G,3-G,2B, | E3-E2F | G3-G2G, | B,6) | % bar 69
 (G3-G2G, | B,6) | (G3-G2G, | B,6) | % bar 73
 (G3-G2G, | B,6) | (G3-G2G, | B,3-B,2E) | % bar 77
-"^immer p"(G6- | G3-G2G, | B,6) | (G3-G2G, | % bar 81
+!p!(G6- | G3-G2G, | B,6) | (G3-G2G, | % bar 81
 B,3-B,2E) | (G3-G2G, | B,3-B,2E) | (G3-G2G, | % bar 85
 B,6) | (G3-G2G, | B,3-B,2E) | (G6- | % bar 89
 G2G,B,3- | B,3-B,2E) | (G6- | G3-G2G, | % bar 93
@@ -276,7 +278,7 @@ B,,6- | B,,6 | z6 | z6 | % bar 45
 (B,3-B,2D | B,3-B,2F, | B,3-B,2E | G6) | % bar 69
 (B,3-B,2E | G6) | (B,3-B,2E | G6) | % bar 73
 (B,3-B,2E | G6) | (B,3-B,2E | G3-G2G,) | % bar 77
-"^immer p"(B,6- | B,3-B,2E | G6) | (B,3-B,2E | % bar 81
+!p!(B,6- | B,3-B,2E | G6) | (B,3-B,2E | % bar 81
 G3-G2G,) | (B,3-B,2E | G3-G2G,) | (B,3-B,2E | % bar 85
 G6) | (B,3-B,2E | G3-G2G,) | (B,6- | % bar 89
 B,2EG3- | G3-G2G,) | (B,6- | B,3-B,2E | % bar 93
@@ -312,7 +314,7 @@ E,,6- | (E,,6 | E,6- | E,3-E,2B,,) | % bar 57
 (E,,6- | E,,6 | E,6- | E,3-E,2B,,) | % bar 69
 (E,,6 | E,3-E,2B,,) | (E,,6 | E,3-E,2B,,) | % bar 73
 (E,,6 | E,3-E,2B,,) | (E,,6 | E,3-E,2B,,) | % bar 77
-"^immer p"(E,,6 | E,3-E,2B,,) | (E,,6 | E,3-E,2B,,) | % bar 81
+!p!(E,,6 | E,3-E,2B,,) | (E,,6 | E,3-E,2B,,) | % bar 81
 (E,,6 | E,3-E,2B,,) | (E,,6 | E,3-E,2B,, | % bar 85
 E,,6) | (E,3-E,2B,, | E,,3-E,,2B,,) | (E,6- | % bar 89
 E,2B,,E,,3- | E,,3-E,,2B,,) | (E,6- | E,3-E,2B,, | % bar 93
@@ -352,11 +354,11 @@ z6 | z6 | z6 | z6 | % bar 81
 z6 | z6 | z6 | z6 | % bar 85
 z6 | z6 | z6 | z6 | % bar 89
 z6 | z6 | z6 | z6 | % bar 93
-!p!(E2-E/F/G2-G/A/ | B2-B/e/"^(zusammen)"g3) | (E2-E/F/G2-G/A/ | B2-B/e/g3) | % bar 97
+!p!(E2-E/F/G2-G/A/ | B2-B/e/g3) | (E2-E/F/G2-G/A/ | B2-B/e/g3) | % bar 97
 (E2-E/F/G3- | G2-G/A/B3) | (E2-E/F/G3- | G2-G/A/B3) | % bar 101
 (E2-E/F/G2-G/A/ | B2-B/A/G3-) | (G2-G/A/B3- | B2-B/A/G2-G/A/) | % bar 105
 (B3-B2-B/A/ | G2-G/A/B3) | (E2-E/F/G2-G/A/ | B2-B/e/g3) | % bar 109
-"^immer p"(e2-e/f/g2-g/a/ | b2-b/e/g3) | (e2-e/f/g2-g/a/ | b2-b/e/g3) | % bar 113
+!p!(e2-e/f/g2-g/a/ | b2-b/e/g3) | (e2-e/f/g2-g/a/ | b2-b/e/g3) | % bar 113
 (e2-e/f/g3- | g2-g/a/b3) | (e2-e/f/g3- | g2-g/a/b3) | % bar 117
 (e2-e/f/g2-g/a/ | b2-b/a/g3-) | (g2-g/a/b3- | b2-b/a/g2-g/a/) | % bar 121
 (b3-b2-b/a/ | g2-g/a/b3) | (e2-e/f/g2-g/a/ | b2-b/e/g3) | % bar 125
@@ -388,11 +390,11 @@ z6 | z6 | z6 | z6 | % bar 81
 z6 | z6 | z6 | z6 | % bar 85
 z6 | z6 | z6 | z6 | % bar 89
 z6 | z6 | z6 | z6 | % bar 93
-!p!(E2-E/F/G2-G/A/ | B2-B/e/"^(zusammen)"g3) | (E2-E/F/G2-G/A/ | B2-B/e/g3) | % bar 97
+!p!(E2-E/F/G2-G/A/ | B2-B/e/g3) | (E2-E/F/G2-G/A/ | B2-B/e/g3) | % bar 97
 (E2-E/F/G3- | G2-G/A/B3) | (E2-E/F/G3- | G2-G/A/B3) | % bar 101
 (E2-E/F/G2-G/A/ | B2-B/A/G3-) | (G2-G/A/B3- | B2-B/A/G2-G/A/) | % bar 105
 (B3-B2-B/A/ | G2-G/A/B3) | (E2-E/F/G2-G/A/ | B2-B/e/g3) | % bar 109
-"^immer p"(G2-G/B/e2-e/f/ | g2-g/B/e3) | (G2-G/B/e2-e/f/ | g2-g/B/e3) | % bar 113
+!p!(G2-G/B/e2-e/f/ | g2-g/B/e3) | (G2-G/B/e2-e/f/ | g2-g/B/e3) | % bar 113
 (G2-G/B/e3- | e2-e/f/g3) | (G2-G/B/e3- | e2-e/f/g3) | % bar 117
 (G2-G/B/e2-e/f/ | g2-g/f/e3-) | (e2-e/f/g3- | g2-g/f/e2-e/f/) | % bar 121
 (g3-g2-g/f/ | e2-e/f/g3) | (G2-G/B/e2-e/f/ | g2-g/B/e3) | % bar 125
@@ -591,7 +593,7 @@ z6 | z6 | z6 | z6 | % bar 29
 z6 | z6 | z6 | z3!p!(E,,3- | % bar 33
 E,,2B,,E,3- | E,2G,B,3- | B,2EG3- | G3)(E,,3- | % bar 37
 E,,2B,,E,3- | E,2G,B,3- | B,2EG3- | G3)(E,,3- | % bar 41
-E,,2B,,G,3- | G,2B,E3- | E2GB3-) | "^immer p"(B6 | % bar 45
+E,,2B,,G,3- | G,2B,E3- | E2GB3-) | !p!(B6 | % bar 45
 G6 | E6 | B,6) | (E,6 | % bar 49
 B6 | G6 | E6) | (B,6 | % bar 53
 E,6 | B6 | G6) | (E6 | % bar 57
@@ -627,7 +629,7 @@ z6 | z6 | z6 | z6 | % bar 29
 z6 | z6 | z3!p!(E,,3- | E,,2B,,E,3- | % bar 33
 E,2G,B,3- | B,2EG3- | G3)(E,,3- | E,,2B,,E,3- | % bar 37
 E,2G,B,3- | B,2EG3- | G3)(E,,3- | E,,2B,,G,3- | % bar 41
-G,2B,E3- | E2GB3-) | "^immer p"(B6 | G6 | % bar 45
+G,2B,E3- | E2GB3-) | !p!(B6 | G6 | % bar 45
 E6 | B,6) | (E,6 | B6 | % bar 49
 G6 | E6) | (B,6 | E,6 | % bar 53
 B6 | G6) | (E6 | B,6 | % bar 57
@@ -663,7 +665,7 @@ z6 | z6 | z6 | z6 | % bar 29
 z6 | z3!p!(E,,3- | E,,2B,,E,3- | E,2G,B,3- | % bar 33
 B,2EG3- | G3)(E,,3- | E,,2B,,E,3- | E,2G,B,3- | % bar 37
 B,2EG3- | G3)(E,,3- | E,,2B,,G,3- | G,2B,E3- | % bar 41
-E2GB3-) | "^immer p"(B6 | G6 | E6 | % bar 45
+E2GB3-) | !p!(B6 | G6 | E6 | % bar 45
 B,6) | (E,6 | B6 | G6 | % bar 49
 E6) | (B,6 | E,6 | B6 | % bar 53
 G6) | (E6 | B,6 | E,6 | % bar 57
@@ -699,7 +701,7 @@ z6 | z6 | z6 | z6 | % bar 29
 z3!p!(E,,3- | E,,2B,,E,3- | E,2G,B,3- | B,2EG3- | % bar 33
 G3)(E,,3- | E,,2B,,E,3- | E,2G,B,3- | B,2EG3- | % bar 37
 G3)(E,,3- | E,,2B,,G,3- | G,2B,E3- | E2GB3-) | % bar 41
-"^immer p"(B6 | G6 | E6 | B,6) | % bar 45
+!p!(B6 | G6 | E6 | B,6) | % bar 45
 (E,6 | B6 | G6 | E6) | % bar 49
 (B,6 | E,6 | B6 | G6) | % bar 53
 (E6 | B,6 | E,6 | B6) | % bar 57
@@ -735,7 +737,7 @@ z6 | z6 | z6 | !p!(E,,3-E,,2B,, | % bar 29
 E,3-E,2G, | B,3-B,2E | G6) | (E,,3-E,,2B,, | % bar 33
 E,3-E,2G, | B,3-B,2E | G6) | (E,,3-E,,2B,, | % bar 37
 E,3-E,2G, | B,3-B,2E | G6) | (E,,3-E,,2B,, | % bar 41
-G,3-G,2B, | E3-E2G | "^immer p"(B6-) | B3G3- | % bar 45
+G,3-G,2B, | E3-E2G | !p!(B6-) | B3G3- | % bar 45
 G3E3- | E3B,3- | B,3)(E,3- | E,3B3- | % bar 49
 B3G3- | G3E3- | E3)(B,3- | B,3E,3- | % bar 53
 E,3B3- | B3G3- | G3)(E3- | E3B,3- | % bar 57
@@ -771,7 +773,7 @@ z6 | !p!(E,,3-E,,2B,, | E,3-E,2G, | B,3-B,2E | % bar 29
 G6) | (E,,3-E,,2B,, | E,3-E,2G, | B,3-B,2E | % bar 33
 G6) | (E,,3-E,,2B,, | E,3-E,2G, | B,3-B,2E | % bar 37
 G6) | (E,,3-E,,2B,, | G,3-G,2B, | E3-E2G | % bar 41
-"^immer p"(B6-) | B3G3- | G3E3- | E3B,3- | % bar 45
+!p!(B6-) | B3G3- | G3E3- | E3B,3- | % bar 45
 B,3)(E,3- | E,3B3- | B3G3- | G3E3- | % bar 49
 E3)(B,3- | B,3E,3- | E,3B3- | B3G3- | % bar 53
 G3)(E3- | E3B,3- | B,3E,3- | E,3B3- | % bar 57
@@ -807,7 +809,7 @@ B,3-B,2E | G6) | (E,,3-E,,2B,, | E,3-E,2G, | % bar 29
 B,3-B,2E | G6) | (E,,3-E,,2B,, | E,3-E,2G, | % bar 33
 B,3-B,2E | G6) | (E,,3-E,,2B,, | E,3-E,2G, | % bar 37
 B,3-B,2E | G6) | (E,,3-E,,2B,, | G,3-G,2B, | % bar 41
-E3-E2G) | "^immer p"(B6- | B3G3- | G3E3- | % bar 45
+E3-E2G) | !p!(B6- | B3G3- | G3E3- | % bar 45
 E3B,3- | B,3)(E,3- | E,3B3- | B3G3- | % bar 49
 G3E3- | E3)(B,3- | B,3E,3- | E,3B3- | % bar 53
 B3G3- | G3)(E3- | E3B,3- | B,3E,3- | % bar 57
@@ -842,7 +844,7 @@ G2)zz2z | z6 | z6 | z6 | % bar 21
 (E,,3-E,,2B,, | E,3-E,2G, | B,3-B,2E | G6) | % bar 29
 (E,,3-E,,2B,, | E,3-E,2G, | B,3-B,2E | G6) | % bar 33
 (E,,3-E,,2B,, | E,3-E,2G, | B,3-B,2E | G6) | % bar 37
-(E,,3-E,,2B,, | G,3-G,2B, | E3-E2G | "^immer p"(B6-) | % bar 41
+(E,,3-E,,2B,, | G,3-G,2B, | E3-E2G | !p!(B6-) | % bar 41
 B3G3- | G3E3- | E3B,3- | B,3)(E,3- | % bar 45
 E,3B3- | B3G3- | G3E3- | E3)(B,3- | % bar 49
 B,3E,3- | E,3B3- | B3G3- | G3)(E3- | % bar 53
@@ -896,7 +898,7 @@ z6 | z6 | z6 | z6 | % bar 97
 z6 | z6 | z6 | z6 | % bar 101
 z6 | z6 | z6 | z6 | % bar 105
 z6 | z6 | z6 | z6 | % bar 109
-"^(sehr zart)"(G6- | G3-G2B | e6) | (G3-G2B | % bar 113
+(G6- | G3-G2B | e6) | (G3-G2B | % bar 113
 e3-e2B) | (G3-G2B | e3-e2B) | (G3-G2B | % bar 117
 e6) | (G3-G2B | e3-e2B) | (G6- | % bar 121
 G2Be3- | e3-e2B | G6) | (E3-E2G | % bar 125
@@ -932,7 +934,7 @@ z6 | z6 | z6 | z6 | % bar 97
 z6 | z6 | z6 | z6 | % bar 101
 z6 | z6 | z6 | z6 | % bar 105
 z6 | z6 | z6 | z6 | % bar 109
-"^(sehr zart)"(E6- | E3-E2G | B,6) | (E3-E2G | % bar 113
+(E6- | E3-E2G | B,6) | (E3-E2G | % bar 113
 B,3-B,2G) | (E3-E2G | B,3-B,2G) | (E3-E2G | % bar 117
 B,6) | (E3-E2G | B,3-B,2G) | (E6- | % bar 121
 E2GB,3- | B,3-B,2G | E6) | (B,3-B,2E | % bar 125
@@ -968,7 +970,7 @@ z6 | z6 | z6 | z6 | % bar 97
 z6 | z6 | z6 | z6 | % bar 101
 z6 | z6 | z6 | z6 | % bar 105
 z6 | z6 | z6 | z6 | % bar 109
-"^(sehr zart)"(G6- | G3-G2E | G6) | (G3-G2E | % bar 113
+(G6- | G3-G2E | G6) | (G3-G2E | % bar 113
 G3-G2E) | (G3-G2E | G3-G2E) | (G3-G2E | % bar 117
 G6) | (G3-G2E | G3-G2E) | (G6- | % bar 121
 G2EG3- | G3-G2E | G6) | (G3-G2B, | % bar 125
@@ -1004,7 +1006,7 @@ z6 | z6 | z6 | z6 | % bar 97
 z6 | z6 | z6 | z6 | % bar 101
 z6 | z6 | z6 | z6 | % bar 105
 z6 | z6 | z6 | z6 | % bar 109
-"^(sehr zart)"(E6- | E3-E2B, | E,6) | (E3-E2B, | % bar 113
+(E6- | E3-E2B, | E,6) | (E3-E2B, | % bar 113
 E,3-E,2B,) | (E3-E2B, | E,3-E,2B,) | (E3-E2B, | % bar 117
 E,6) | (E3-E2B, | E,3-E,2B,) | (E6- | % bar 121
 E2B,E,3- | E,3-E,2B,) | (E3-E2B, | E,6) | % bar 125
@@ -1023,7 +1025,7 @@ z6 | z6 | z6 | z6 | % bar 29
 z6 | z6 | z6 | z6 | % bar 33
 z6 | z6 | z6 | z6 | % bar 37
 z6 | z6 | z6 | z6 | % bar 41
-z6 | z6 | !p!"^1. allein."B,,6- | B,,6- | % bar 45
+z6 | z6 | !p!B,,6- | B,,6- | % bar 45
 B,,6- | B,,6 | B,,6- | B,,6- | % bar 49
 B,,6- | B,,6 | B,,6- | B,,6- | % bar 53
 B,,6- | B,,6 | B,,6- | B,,6- | % bar 57
@@ -1076,7 +1078,7 @@ z6 | z6 | z6 | z6 | % bar 97
 z6 | z6 | z6 | z6 | % bar 101
 z6 | z6 | z6 | z6 | % bar 105
 z6 | z6 | z6 | z6 | % bar 109
-"^d. 2. Pos. mit der CBP."E,,6- | E,,6- | E,,6- | E,,6 | % bar 113
+E,,6- | E,,6- | E,,6- | E,,6 | % bar 113
 E,,6- | E,,6- | E,,6- | E,,6 | % bar 117
 E,,6- | E,,6- | E,,6- | E,,6 | % bar 121
 E,,6- | E,,6- | E,,6- | E,,6 | % bar 125
@@ -1095,7 +1097,7 @@ z6 | z6 | z6 | z6 | % bar 29
 z6 | z6 | z6 | z6 | % bar 33
 z6 | z6 | z6 | z6 | % bar 37
 z6 | z6 | z6 | z6 | % bar 41
-z6 | z6 | !p!"^3. allein."B,,,6- | B,,,6- | % bar 45
+z6 | z6 | !p!B,,,6- | B,,,6- | % bar 45
 B,,,6- | B,,,6 | B,,,6- | B,,,6- | % bar 49
 B,,,6- | B,,,6 | B,,,6- | B,,,6- | % bar 53
 B,,,6- | B,,,6 | B,,,6- | B,,,6- | % bar 57
@@ -1148,7 +1150,7 @@ E,,6- | E,,6- | E,,6- | E,,6 | % bar 97
 E,,6- | E,,6- | E,,6- | E,,6 | % bar 101
 E,,6- | E,,6- | E,,6- | E,,6 | % bar 105
 E,,6- | E,,6- | E,,6- | E,,6 | % bar 109
-"^d. 2. Pos. mit der CBP."E,,6- | E,,6- | E,,6- | E,,6 | % bar 113
+E,,6- | E,,6- | E,,6- | E,,6 | % bar 113
 E,,6- | E,,6- | E,,6- | E,,6 | % bar 117
 E,,6- | E,,6- | E,,6- | E,,6 | % bar 121
 E,,6- | E,,6- | E,,6- | E,,6 | % bar 125
@@ -1184,7 +1186,7 @@ G,3-G,2-G,/F,/ | E,2-E,/F,/G,3) | (G,,2-G,,/B,,/E,2-E,/F,/ | G,2-G,/B,/E3) | % b
 (G,,2-G,,/B,,/E,3- | E,2-E,/F,/G,3) | (G,,2-G,,/B,,/E,3- | E,2-E,/F,/G,3) | % bar 101
 (G,,2-G,,/B,,/E,2-E,/F,/ | G,2-G,/F,/E,3-) | (E,2-E,/F,/G,3- | G,2-G,/F,/E,2-E,/F,/) | % bar 105
 (G,3-G,2-G,/F,/ | E,2-E,/F,/G,3) | (G,,2-G,,/B,,/E,2-E,/F,/ | G,2-G,/E,/B,,3) | % bar 109
-"^immer p"(G,,2-G,,/B,,/E,2-E,/F,/ | G,2-G,/B,/E3) | (G,,2-G,,/B,,/E,2-E,/F,/ | G,2-G,/B,/E3) | % bar 113
+!p!(G,,2-G,,/B,,/E,2-E,/F,/ | G,2-G,/B,/E3) | (G,,2-G,,/B,,/E,2-E,/F,/ | G,2-G,/B,/E3) | % bar 113
 (G,,2-G,,/B,,/E,3- | E,2-E,/F,/G,3) | (G,,2-G,,/B,,/E,3- | E,2-E,/F,/G,3) | % bar 117
 (G,,2-G,,/B,,/E,2-E,/F,/ | G,2-G,/F,/E,3-) | (E,2-E,/F,/G,3- | G,2-G,/F,/E,2-E,/F,/) | % bar 121
 (G,3-G,2-G,/F,/ | E,2-E,/F,/G,3) | (G,,2-G,,/B,,/E,2-E,/F,/ | G,2-G,/B,/E3) | % bar 125
@@ -1244,7 +1246,7 @@ z6 | z6 | z6 | z6 | % bar 49
 z6 | z6 | z6 | z6 | % bar 53
 z6 | z6 | z6 | z6 | % bar 57
 z6 | z6 | z6 | z6 | % bar 61
-!p!"^16 erste."((GEB, EGA) | (BGE GBd) | (eBG Beg) | (bge BGE)) | % bar 65
+!p!((GEB, EGA) | (BGE GBd) | (eBG Beg) | (bge BGE)) | % bar 65
 ((BGE GBd) | (eBG Bef) | (geB egb) | (e'bg eBG)) | % bar 69
 ((EGB efg) | (bge BGE)) | ((B,EG Bde) | (geB GEB,)) | % bar 73
 z6 | z6 | z6 | z6 | % bar 77
@@ -1259,8 +1261,8 @@ z6 | z6 | z6 | z6 | % bar 109
 !p!((e/B/G/B/e/f/) (g/e/B/e/g/a/) | (b/g/e/g/b/e'/) (g'/e'/b/g/e/B/)) | ((e/B/G/B/e/f/) (g/e/B/e/g/a/) | (b/g/e/g/b/e'/) (g'/e'/b/g/e/B/)) | % bar 113
 ((e/B/G/B/e/f/) (g/e/B/G/B/e/) | (g/e/B/e/g/a/) (b/g/e/B/G/B/)) | ((e/B/G/B/e/f/) (g/e/B/G/B/e/) | (g/e/B/e/g/a/) (b/g/e/B/G/B/)) | % bar 117
 ((e/B/G/B/e/f/) (g/e/B/e/g/a/) | (b/g/e/B/e/f/) (g/e/B/G/B/e/)) | ((g/e/B/e/g/a/) (b/g/e/g/b/e'/) | (g'/e'/b/g/e/f/) (g/e/B/e/g/a/)) | % bar 121
-((b/g/e/g/b/e'/) (g'/e'/b/g/e/f/)) | "^(Hier wird der Vorhang aufgezogen.)""^(Volles Wogen der Wassertiefe.)"((g/e/B/e/g/a/) (b/g/e/B/G/B/)) | ((e/B/G/B/e/f/) (g/e/B/e/g/a/) | (b/g/e/g/b/e'/) (g'/e'/b/g/e/B/)) | % bar 125
-(g'/e'/b/g/e/g/) (b/e'/g'/e'/b/g/) | (e/g/b/e'/g'/e'/) (b/g/e/g/b/e'/) | "^(Woglinde kreist in anmuthig schwimmender Bewegung um das mittlere Riff.)"(g'/e'/b/g/e/g/) (b/e'/g'/e'/b/g/) | (e/g/b/e'/g'/e'/) (b/g/e/g/b/e'/) | % bar 129
+((b/g/e/g/b/e'/) (g'/e'/b/g/e/f/)) | ((g/e/B/e/g/a/) (b/g/e/B/G/B/)) | ((e/B/G/B/e/f/) (g/e/B/e/g/a/) | (b/g/e/g/b/e'/) (g'/e'/b/g/e/B/)) | % bar 125
+(g'/e'/b/g/e/g/) (b/e'/g'/e'/b/g/) | (e/g/b/e'/g'/e'/) (b/g/e/g/b/e'/) | (g'/e'/b/g/e/g/) (b/e'/g'/e'/b/g/) | (e/g/b/e'/g'/e'/) (b/g/e/g/b/e'/) | % bar 129
 (g'/e'/b/g/e/g/) (b/e'/g'/e'/b/g/) | (e/g/b/e'/g'/e'/) (b/g/e/g/b/e'/) | (g'/e'/b/g/e/g/) (b/e'/g'/e'/b/g/) | (e/g/b/e'/g'/e'/) (b/g/e/B/G/E/) |] % bar 133
 %
 [V:Vl2] % Violins 2
@@ -1279,7 +1281,7 @@ z6 | z6 | z6 | z6 | % bar 45
 z6 | z6 | z6 | z6 | % bar 49
 z6 | z6 | z6 | z6 | % bar 53
 z6 | z6 | z6 | z6 | % bar 57
-!p!"^16 zweite."((EB,G, B,EF) | (GEB, EGA) | (BGE GBe) | (geB GEB,)) | % bar 61
+!p!((EB,G, B,EF) | (GEB, EGA) | (BGE GBe) | (geB GEB,)) | % bar 61
 ((GEB, EGA) | (BGE GBd) | (eBG Beg) | (bge BGE)) | % bar 65
 ((BGE GBd) | (eBG Bef) | (geB egb) | (e'bg eBG)) | % bar 69
 ((EGB efg) | (bge BGE)) | ((B,EG Bde) | (geB GEB,)) | % bar 73
@@ -1314,7 +1316,7 @@ z6 | z6 | z6 | z6 | % bar 41
 z6 | z6 | z6 | z6 | % bar 45
 z6 | z6 | z6 | z6 | % bar 49
 z6 | z6 | z6 | z6 | % bar 53
-!p!"^12 Bratschen."((B,G,E, G,B,D) | (EB,G, B,EF) | (GEB, EGB) | (eBG EB,G,)) | % bar 57
+!p!((B,G,E, G,B,D) | (EB,G, B,EF) | (GEB, EGB) | (eBG EB,G,)) | % bar 57
 ((EB,G, B,EF) | (GEB, EGA) | (BGE GBe) | (geB GEB,)) | % bar 61
 z6 | z6 | z6 | z6 | % bar 65
 z6 | z6 | z6 | z6 | % bar 69
@@ -1348,7 +1350,7 @@ z6 | z6 | z6 | z6 | % bar 33
 z6 | z6 | z6 | z6 | % bar 37
 z6 | z6 | z6 | z6 | % bar 41
 z6 | z6 | z6 | z6 | % bar 45
-!p!"^12 Violoncelle."((E,B,,G,, B,,E,F,) | (G,E,B,, E,G,A,) | (B,G,E, G,B,E) | (GEB, G,E,B,,)) | % bar 49
+!p!((E,B,,G,, B,,E,F,) | (G,E,B,, E,G,A,) | (B,G,E, G,B,E) | (GEB, G,E,B,,)) | % bar 49
 ((G,E,B,, E,G,A,) | (B,G,E, G,B,D) | (EB,G, B,EG) | (BGE B,G,E,)) | % bar 53
 ((B,G,E, G,B,D) | (EB,G, B,EF) | (GEB, EGB) | (eBG EB,G,)) | % bar 57
 z6 | z6 | z6 | z6 | % bar 61
@@ -1371,8 +1373,8 @@ z6 | z6 | z6 | z6 | % bar 77
 (E,,/!<(!F,,/G,,/A,,/B,,/C,/ D,/E,/F,/G,/A,/B,/-!<)!) | !p!(B,/E/G/B/e/B/) (G/E/B,/G,/E,/B,,/) | (E,,/F,,/!<(!G,,/A,,/B,,/C,/ D,/E,/F,/G,/A,/B,/!<)!) | !p!(B,/E/G/B/e/B/) (G/E/B,/G,/E,/B,,/) | % bar 129
 (G,,/!<(!A,,/B,,/C,/D,/E,/ F,/G,/A,/B,/C/D/!<)!) | !p!(B,/E/G/B/e/B/) (G/E/B,/G,/E,/B,,/) | (B,,/!<(!C,/D,/E,/F,/G,/ A,/B,/C/D/E/F/!<)!) | !p!(B,/E/G/B/e/B/) (G/E/B,/G,/E,/B,,/) |] % bar 133
 %
-[V:CB1] % Contrabasses 1 (4 players)
-!p!"^(Auf dem Grunde des Rheines. Grünliche Dämmerung, nach oben zu lichter, nach unten zu dunkler. Die Höhe ist von wogendem Gewässer erfüllt; das rastlos von rechts nach links zu strömt. Nach der Tiefe zu lösen die Fluthen sich in einen immer feineren feuchten Nebel auf, so dass der Raum der Manneshöhe vom Boden auf gänzlich frei vom Wasser zu sein scheint, welches wie in Wolkenzügen über den nächtlichen Grund dahin fliesst. Ueberall ragen schroffe Felsenriffe aus der Tiefe auf, und gränzen den Raum der Bühne ab; der ganze Boden ist in wildes Zackengewirr zerspalten; so dass er nirgends vollkommen eben ist, und nach allen Seiten hin in dichtester Finsterniss tiefere Schlüffte annehmen lässt. — Das Orchester beginnt bei noch niedergezogenem Vorhange.)""^4 erste Contrabässe."E,,6- | E,,6- | E,,6- | E,,6- | % bar 1
+[V:CB1] % Contrabasses 1
+!p!E,,6- | E,,6- | E,,6- | E,,6- | % bar 1
 E,,6- | E,,6- | E,,6- | E,,6 | % bar 5
 E,,6- | E,,6- | E,,6- | E,,6 | % bar 9
 E,,6- | E,,6- | E,,6- | E,,6 | % bar 13
@@ -1407,8 +1409,8 @@ E,,6- | E,,6- | E,,6- | E,,6 | % bar 125
 E,,6- | !<(!E,,6!<)! | !p!E,,6- | !<(!E,,6!<)! | % bar 129
 !p!E,,6- | !<(!E,,6!<)! | !p!E,,6- | !<(!E,,6!<)! |] % bar 133
 %
-[V:CB2] % Contrabasses 2 (4 players)
-!p!"^4 zweite Contrabässe.""_Die 4 zweiten Contrabässe haben die unterste Saite nach Es gestimmt."E,,,6- | E,,,6- | E,,,6- | E,,,6- | % bar 1
+[V:CB2] % Contrabasses 2
+!p!E,,,6- | E,,,6- | E,,,6- | E,,,6- | % bar 1
 E,,,6- | E,,,6- | E,,,6- | E,,,6 | % bar 5
 E,,,6- | E,,,6- | E,,,6- | E,,,6 | % bar 9
 E,,,6- | E,,,6- | E,,,6- | E,,,6 | % bar 13

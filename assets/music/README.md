@@ -46,7 +46,7 @@ later engraving of the same full score.
   brass ties, every hairpin and dynamic in 129-136, the corrected notes and twenty random
   bar-and-voice picks. Its findings are in: one horn 5 slur that joins on the long note of bar 47,
   hairpin ends moved by a semiquaver in the third flute (130), the cellos (133, 135) and the bass
-  clarinet (130, 132), and the stage direction printed above bar 1.
+  clarinet (130, 132).
 - The strings' slurs are nested as printed, read bar by bar from enlargements of the string staves:
   a bow slur over each group of notes (one a bar in the quavers of 49-80, two a bar of six
   semiquavers each from 81, one over a twelve-note scale) and, over the bow slurs, the longer slur
@@ -72,14 +72,20 @@ set against the parts that play the same notes.
 - `K:Eb`; the prelude uses no accidentals.
 - `% bar N` at the end of every line of four bars.
 - The score has no metronome mark, only "Ruhig heitere Bewegung"; the `Q:` value is ours.
-- Printed text ("immer p", "(sehr zart)", "(zusammen)", the stage directions at 1, 126 and 131) is
-  an annotation above the staff (`"^immer p"`), wherever the print puts it; the one text printed
-  below a staff, the second basses' tuning note in bar 1, is a below annotation (`"_..."`).
-- Player counts and who plays are annotations too: the contrabasses' "4 erste" and "4 zweite" and
-  the note on the second basses' tuning (bar 1), "12 Violoncelle.", "12 Bratschen.", "16 erste." and
-  "16 zweite." on each part's first note, and "1. allein." and "3. allein." over the trombones (47).
-  The print has no divisi, solo or tutti in these bars. Staff names that only name the instrument
-  are the voice names.
+- The file holds only what affects the performance, in notation our player can read: no free
+  text in the music. The printed words become notation: "immer p" (sempre p) is the `!p!`
+  decoration on its note; "1. allein." and "3. allein." (trombones, 47), "(zusammen)" (oboes 1-2,
+  98) and "d. 2. Pos. mit der CBP." (113) need nothing, since those parts are their own voices
+  already, playing what the words say (the generator checks the doublings note for note). The
+  print has no divisi, solo or tutti in these bars. Staff names that only name the instrument are
+  the voice names.
+- Expressive words ABC has no decoration for live in the performance layer: the header lists them
+  as performance notes (bar, voices, word) for the performance file to map. The one in this score
+  is "sehr zart" (very tender) in the trumpets and bass trumpet at 113.
+- Left out on purpose: the stage directions (bars 1, 126 and 131), the note on the second basses'
+  tuning and the player counts ("12 Violoncelle.", "16 erste." and the like). The score exists to
+  be played by our synthesiser, and text that cannot change the performance does not belong in it.
+  The only text left is the tempo label in `Q:`; the file is plain ASCII.
 - Slurs nest (ABC 2.1, section 4.11): `((abc def)|(abc def))` is two bow slurs under one long slur.
 - Bar 136 ends in a semiquaver triplet in four voices (`(3c'/d'/e'/`), the file's only tuplet.
 - Hairpins (all crescendo, from bar 129 on): `!<(!` before the first note under the wedge, `!<)!`
