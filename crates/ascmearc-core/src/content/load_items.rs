@@ -189,7 +189,16 @@ impl Content {
                 &self.materials,
                 &self.parts,
             );
-            check_effects(path, "object", &def.id, None, def.glow, 0.0, &def.particles)?;
+            def.particles = check_effects(
+                path,
+                "object",
+                &def.id,
+                None,
+                def.glow,
+                0.0,
+                &def.particles,
+                &self.particles,
+            )?;
             lit.push(lit_as);
             paths.push(path);
             self.objects.push(def);

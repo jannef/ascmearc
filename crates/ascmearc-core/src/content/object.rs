@@ -82,7 +82,7 @@ use super::item_class::{ItemClassDef, ItemClassId};
 use super::light::LightId;
 use super::material::MaterialId;
 use super::part::{self, Part, PartEntry, PartId};
-use super::particles::ParticleEmitter;
+use super::particles::Placement;
 use super::potion::{Drink, DrinkSpec, Flask, ThrowSpec};
 use super::rod::{Rod, RodSpec};
 use super::scroll::{ReadSpec, Reading};
@@ -275,10 +275,10 @@ pub(super) struct ObjectSpec {
     /// Presentation: how much its glyph glows where it lies, 0 to 1.
     #[serde(default)]
     pub glow: f32,
-    /// Presentation: particle emitters, `ambient` (while it lies in view on top of its pile) or
+    /// Presentation: particle placements, `ambient` (while it lies in view on top of its pile) or
     /// `flight` (while it flies).
     #[serde(default)]
-    pub particles: Vec<ParticleEmitter>,
+    pub particles: Vec<Placement>,
     /// The kind of item it is for magic: what affixes it may roll. None: never magic, never
     /// loot.
     pub kind: Option<ItemKind>,
@@ -409,8 +409,8 @@ pub struct ObjectDef {
     pub spins: bool,
     /// Presentation: how much its glyph glows where it lies.
     pub glow: f32,
-    /// Presentation: its particle emitters.
-    pub particles: Vec<ParticleEmitter>,
+    /// Presentation: its particle placements (`data/particles/`).
+    pub particles: Vec<Placement>,
     /// The kind of item it is for magic; `None`: never magic, never loot.
     pub kind: Option<ItemKind>,
     /// What an attack with it costs instead of the action's (`melee`, or `shoot` for a missile

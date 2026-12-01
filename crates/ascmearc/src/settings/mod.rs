@@ -469,7 +469,7 @@ impl SettingsStore {
         let backend = match &args.config_dir {
             Some(dir) => Some(Backend::Dir(dir.clone())),
             // Captures and replays are reproducible dev tools: no player settings in or out.
-            None if args.capture.is_some() || args.replay.is_some() => None,
+            None if args.headless() || args.replay.is_some() => None,
             None => storage::default_backend(Folder::Config, "settings last for this session only"),
         };
         Self { backend }

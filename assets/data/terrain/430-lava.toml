@@ -16,14 +16,4 @@ stains = false
 
 # Embers drifting up from the surface.
 [[terrain.particles]]
-glyphs = "·.'"
-colors = ["#ffd070", "#ff6010", "#501005"]
-rate = 0.2
-life = 1.4
-velocity = [0.0, -0.6]
-spread = [0.2, 0.25]
-gravity = 0.1
-area = [0.4, 0.2]
-sway = 0.2
-scale = 0.5
-glow = 0.5
+kind = "lava_sparks"

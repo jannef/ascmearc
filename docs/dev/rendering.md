@@ -286,11 +286,38 @@ checked by a `shader_constants_match` test in each Rust module, which reads the 
 Effects, each off with its own switch (`particles`, `glow`, `distortion`,
 `screen_fades`, `screen_shake`, `weather`) and all off with reduced effects (but `blood` and
 `spell_glow`, which reduced effects leaves as set):
-- **Particles** (`render/particles.rs`): stateless, a pure function of visual time and a seed via
-  a visual-only SplitMix RNG (ambient emitters: one particle per `1/rate` slot; bursts: `count`
-  particles per event). `ui/effects.rs` emits them from perception (visible cells, seen creatures,
+- **Particles** are data (#2268, `docs/design/particles.md`; the fields are in
+  `assets/data/particles/README.toml`): a **kind** (`[[particle]]` in `assets/data/particles/`,
+  one file a family: `ParticleKind`) says how one sort of particle is born, moves, and looks, and
+  a **placement** (`Placement`: `[[terrain.particles]]`, a creature's, an object's, a spell
+  effect's, a weather's, or a `[[placement]]` of its own beside the kinds) names a kind and says
+  when it is emitted (`on`, a `ParticleTrigger`), on which cells (`where`, a `field` only),
+  under which conditions (`when`), in what colour (`tint`), and how much of it (`density`). The
+  core loads and checks them (`ascmearc-core/src/content/particles/`, `Content::particles`): the
+  shapes (`shape.rs`: `[x, y]` on a place or a motion, `[min, max]` a random range elsewhere, a
+  single `life` exact, `scale` a number or `{ from, to }`), every number's range and the
+  rules between fields (`kind.rs`; `fade_in`, `fade_out`, and `opacity` become the one alpha
+  curve there, `ParticleKind::alpha`, four points), the masks (`mask.rs`: the built-in bits and
+  up to eight `[[mask]]` of the content's), the triggers a host may have and the emission each
+  needs (`placement.rs`), `then` chains (`chain.rs`: a cycle is refused naming it, a placed
+  kind's chain is at most `chain_depth` steps and its whole tree within `emitter`), a field
+  kind's slots and reach (`reach.rs`, against `field_slots` and `margin`), and the limits file
+  (`limits.rs`: `[limits]` in `data/particles/limits.toml`, every number required and under its
+  ceiling; kinds are checked against the file, never against a number in the code, and content
+  with a kind must have it). Nothing is clamped at draw time: a value out of its range is a load
+  error naming the file. The kind `missile_puff` is one the game places itself
+  (`content/required.rs`).
+  **What draws them is still the CPU** (`render/particles.rs`), until the engine's pipeline takes
+  over step by step (the design's §10): stateless, a pure function of visual time and a seed via
+  a visual-only SplitMix RNG (continuous kinds: one particle per `1/rate` slot; bursts: `count`
+  particles per event). It draws what the inline emitters these kinds replaced could say (the
+  module's header lists the fields) and a placement's `tint`; the rest of the vocabulary
+  (`jitter`, `stagger`, `ring`, `radial`, `drag`, `orbit`, `shade`, `pick`, `scale` over the
+  life, `lean = "turn"`, `follow`, `lit`, `over`, `clip`, `layer`, `then`, `density`, `when`,
+  content masks, and the triggers `creatures` and `cast`) loads and is checked but draws nothing
+  yet. `ui/effects.rs` emits them from perception (visible cells, seen creatures,
   `Outcome.events`) onto the free-glyph layer, below creatures; non-glowing ones are lit like
-  free glyphs (`VisualLight::sample` + `lighting::shade`). `obstacle` emitters (foam) run like
+  free glyphs (`VisualLight::sample` + `lighting::shade`). `obstacle` placements (foam) run like
   ambient ones on visible running water whose flow runs into a known cell that is not running
   water, turned so their `y` points downstream (`particles::Source::down`).
 - **Glow and heat haze** run in `console.wgsl` from two spare bytes of the per-cell animation
@@ -316,16 +343,19 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
   glyphs bloom; with `glow` off the scene goes straight to the output,
   pixel-identical to no effects (`docs/dev/client.md` "The engine's renderer"). `ScreenTints` draws a fading color over the map viewport:
   the level-change fade, and `flash()` for hit-style events.
-- **Rain** (`ui/rain.rs`, the `weather` switch): the weather's `drops`/`splash`/`ripples` emitters
-  (`data/weather.toml`) run as ambient emitters on every visible cell of the grid under the open
-  sky (plus `BELOW` rows): not roofed, and not a building's wall or door (a solid opaque cell or a
+- **Rain** (`ui/rain.rs`, the `weather` switch): the weather's placements (`[[rain.particles]]`
+  in `data/weather.toml`, each `on = "field"` with the masks of the cells it spawns on in
+  `where`: drops on `sky`, splashes on `sky` and `ground`, rings on `sky` and `still_water`; the
+  kinds are in `data/particles/weather.toml`) run as continuous emitters on every visible cell
+  of the grid under the open sky that has the placement's masks (plus `BELOW` rows; a field that
+  asks for cells not under the sky spawns nothing until the engine draws fields): not roofed, and not a building's wall or door (a solid opaque cell or a
   door beside a roofed cell the player has seen; freestanding walls and trees still get drops),
   keyed by level position; a particle is drawn only while its middle is over a cell it rains on,
   at most `MAX_PARTICLES` a frame. Rain glyphs are pushed with `FreeGlyphs::push_under_sky`: the
   free-glyph shader clips them pixel by pixel against `FreeGlyphs::sky` (`SkyMask`, an `R8Unorm`
   texel a cell, the same cells, its origin following the camera's slide each frame), so a streak
   falling across a cell boundary never shows over a roof or a wall (#1691). Drops are `│` sheared along their velocity (`FreeGlyph::slant`, pixels
-  across per pixel down, applied in `free_glyph::glyph_vertices`) and faint (`ParticleEmitter::opacity`).
+  across per pixel down, applied in `free_glyph::glyph_vertices`) (a kind with `lean = "shear"`) and faint (the kind's `opacity`).
 - **Spell effects**: `Event::Spell { effect, origin, shape:
   SpellShape::{Burst { center, radius }, Bolt { path }}, cells }` in `ascmearc-core/src/action.rs`
   (traps emit it; `perceive_events` cuts it with `world/magic/spell.rs::perceive_spell` to the cells the

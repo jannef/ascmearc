@@ -16,15 +16,5 @@ anim = { kind = "wave", speed = 0.12, amount = 0.03, glint = 0.3 }
 freeze = { below = 0, plunge = 1, damage_type = "cold" }
 
 [[terrain.particles]]
+kind = "shallow_splash"
 on = "step"
-glyphs = "'`,."
-colors = ["#b8dcff", "#5f8fc0"]
-count = 4
-life = 0.4
-velocity = [0.0, -2.2]
-spread = [2.2, 0.7]
-gravity = 10.0
-offset = [0.0, -0.1]
-area = [0.35, 0.1]
-scale = 0.55
-fade = 0.4

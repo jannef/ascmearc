@@ -43,16 +43,8 @@ magic = 5
 chance = 40
 one_of = ["copper_coin*20", "gold_coin*2"]
 [[creature.particles]]
+kind = "duergar_priest_sparkle"
 on = "attack"
-glyphs = "·*+"
-colors = ["#ffc0b0", "#c04040", "#601818"]
-count = 5
-life = 0.4
-spread = [0.9, 0.9]
-area = [0.15, 0.15]
-scale = 0.5
-fade = 0.6
-glow = 0.5
 # It fades from sight on a cooldown (docs/dev/creatures.md "The unseen").
 [creature.invisible]
 cooldown = 300

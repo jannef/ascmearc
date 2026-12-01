@@ -131,10 +131,10 @@ fn travel_distance(origin: Pos, shape: &SpellShape) -> f32 {
 }
 
 /// The longest life of `def`'s particles of trigger `on`.
-fn particle_life(def: &EffectDef, on: ParticleTrigger) -> f32 {
+fn particle_life(content: &Content, def: &EffectDef, on: ParticleTrigger) -> f32 {
     (def.particles.iter())
         .filter(|e| e.on == on)
-        .map(|e| e.life)
+        .map(|e| content.particles().kind(e.kind).life[1])
         .fold(0.0, f32::max)
 }
 
@@ -194,8 +194,10 @@ impl Spells {
                 .filter(|(amplitude, _)| *amplitude > 0.0);
             let lasts = [
                 timeline.end(),
-                timeline.impact_start() + def.grow + particle_life(def, ParticleTrigger::Impact),
-                timeline.linger_start() + particle_life(def, ParticleTrigger::Linger),
+                timeline.impact_start()
+                    + def.grow
+                    + particle_life(content, def, ParticleTrigger::Impact),
+                timeline.linger_start() + particle_life(content, def, ParticleTrigger::Linger),
                 timeline.impact_start() + def.darken.map_or(0.0, |d| d.seconds),
                 timeline.impact_start() + shake.map_or(0.0, |s| s.1),
             ]
@@ -406,7 +408,7 @@ pub(super) fn emit(
         // Particles first: embers fly out from behind the glyphs.
         if effects.particles {
             out.clear();
-            particles_of(c, def, age, aspect, paint, out);
+            particles_of(content, c, def, age, aspect, paint, out);
             for p in out.iter() {
                 let home = Pos::new(
                     (p.pos.x + 0.5).floor() as i32,
@@ -680,6 +682,7 @@ fn ray_head(
 /// `flight` trail, `impact` bursts from each cell as the effect reaches it, `linger` bursts from
 /// each cell as it starts to fade. Cells are `aspect` times taller than wide.
 fn particles_of(
+    content: &Content,
     c: &Cast,
     def: &EffectDef,
     age: f32,
@@ -687,10 +690,12 @@ fn particles_of(
     paint: impl Fn(Rgb) -> Rgb + Copy,
     out: &mut Vec<Particle>,
 ) {
+    let kinds = content.particles();
     let source = |origin: Vec2| Source {
         origin,
         down: Source::UPRIGHT,
         paint,
+        tint: None,
     };
     let edge = match c.shape {
         SpellShape::Burst { radius, .. } => radius.max(0) as f32 + 0.5,
@@ -707,13 +712,15 @@ fn particles_of(
     };
     for (n, e) in def.particles.iter().enumerate() {
         let key = c.key ^ ((n as u64) << 32);
+        let kind = kinds.kind(e.kind);
+        let source = |origin: Vec2| source(origin).tinted(e.tint);
         match e.on {
             ParticleTrigger::Flight if c.animated => {
                 let span = (0.0, c.timeline.travel);
                 let along = |born: f32| c.projectile_at(born / c.timeline.travel.max(1e-6));
                 if c.timeline.travel > 0.0 {
                     let origin = |born: f32| along(born).unwrap_or(Vec2::ZERO);
-                    particles::trail(e, key, span, origin, source(Vec2::ZERO), age, out);
+                    particles::trail(kind, key, span, origin, source(Vec2::ZERO), age, out);
                 }
             }
             ParticleTrigger::Impact | ParticleTrigger::Linger => {
@@ -733,7 +740,7 @@ fn particles_of(
                         _ => c.timeline.linger_start(),
                     };
                     let seed = key ^ particles::cell_key(p.x, p.y);
-                    particles::burst(e, seed, source(cell(p)), age - at, out);
+                    particles::burst(kind, seed, source(cell(p)), age - at, out);
                 }
             }
             _ => {}
@@ -872,7 +879,15 @@ mod tests {
         // Rime only where the head has been.
         let paint = |c: Rgb| c;
         let mut out = Vec::new();
-        particles_of(c, def, c.timeline.travel * 0.5, 2.0, paint, &mut out);
+        particles_of(
+            &content,
+            c,
+            def,
+            c.timeline.travel * 0.5,
+            2.0,
+            paint,
+            &mut out,
+        );
         assert!(!out.is_empty());
         assert!(out.iter().all(|p| p.pos.x < 30.0), "none ahead of the head");
     }

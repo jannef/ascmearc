@@ -68,7 +68,7 @@ impl Content {
                     )));
                 }
             };
-            check_effects(
+            let particles = check_effects(
                 file,
                 "terrain",
                 &spec.id,
@@ -76,6 +76,7 @@ impl Content {
                 spec.glow,
                 spec.haze,
                 &spec.particles,
+                &self.particles,
             )?;
             defs.push(TerrainDef {
                 id: spec.id.clone(),
@@ -152,7 +153,7 @@ impl Content {
                 anim: spec.anim.clone(),
                 glow: spec.glow,
                 haze: spec.haze,
-                particles: spec.particles.clone(),
+                particles,
                 flames: spec.flames.clone(),
             });
         }

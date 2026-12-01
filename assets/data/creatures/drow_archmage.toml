@@ -54,13 +54,5 @@ magic = 15
 chance = 80
 one_of = ["gold_coin*8"]
 [[creature.particles]]
+kind = "drow_archmage_sparkle"
 on = "attack"
-glyphs = "·*+"
-colors = ["#fbe0ff", "#e080ff", "#5a2080"]
-count = 6
-life = 0.45
-spread = [1.0, 1.0]
-area = [0.15, 0.15]
-scale = 0.5
-fade = 0.6
-glow = 0.5

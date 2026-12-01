@@ -3,6 +3,8 @@
 //! Commands:
 //! - `docs-check`: every code path CLAUDE.md, `spec/`, and `docs/dev/` name exists (`docs_check.rs`).
 //! - `smoke`: run the game with `--capture` and check that something was rendered.
+//! - `clip [--scenario NAME | --replay FILE] [--actions TEXT] [--from S] [--to S] ...`: record a
+//!   short animated GIF of the game for visual review (`clip.rs`).
 //! - `web`: build the WebGPU site into `target/web` (needs `wasm-bindgen-cli`, see
 //!   CLAUDE.md).
 //! - `web-smoke [--lang CODE] [CHROME]`: load `target/web`
@@ -33,6 +35,7 @@ use workspace_hack as _;
 
 mod bench;
 mod bench_glow;
+mod clip;
 mod docs_check;
 mod engine_web;
 mod golden;
@@ -50,6 +53,7 @@ fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let result = match args.first().map(String::as_str) {
         Some("docs-check") => docs_check::run(),
+        Some("clip") => clip::run(&args[1..]),
         Some("smoke") => smoke(),
         Some("web") => web(),
         Some("web-smoke") => web_smoke(&args[1..]),
@@ -64,7 +68,7 @@ fn main() -> ExitCode {
         Some("bench-frames") => bench::frames(args.get(1).map_or("2560x1440", String::as_str)),
         _ => {
             eprintln!(
-                "usage: cargo xtask <docs-check | smoke | web | web-smoke [--lang CODE] [CHROME] | engine-web | engine-web-smoke [CHROME] | gen-vast [--check] | licenses [--check] | golden [--update | --local] | lang [--check] [--strict CODE] [--stamp CODE [--restamp]] [--forms fi [WORD...]] [--suggest fi <KOTUS_XML> [WORD...]] | wiki [--build | --check-links] | bench-turns [ROW...] | bench-frames [WxH]>"
+                "usage: cargo xtask <docs-check | smoke | clip [FLAGS] | web | web-smoke [--lang CODE] [CHROME] | engine-web | engine-web-smoke [CHROME] | gen-vast [--check] | licenses [--check] | golden [--update | --local] | lang [--check] [--strict CODE] [--stamp CODE [--restamp]] [--forms fi [WORD...]] [--suggest fi <KOTUS_XML> [WORD...]] | wiki [--build | --check-links] | bench-turns [ROW...] | bench-frames [WxH]>"
             );
             return ExitCode::from(2);
         }
@@ -116,11 +120,11 @@ fn metadata_target_dir() -> Result<PathBuf, String> {
 }
 
 /// Runs the game binary with the given arguments (debug profile, with the test world). The
-/// game opens a window unless the arguments ask for a capture, so it is only ever run here
-/// with `--capture`.
+/// game opens a window unless the arguments ask for a capture or a clip, so it is only ever
+/// run here with `--capture` or `--clip`.
 pub(crate) fn run_game(extra: &[&str]) -> Result<(), String> {
-    if !extra.contains(&"--capture") {
-        return Err("the game is run only with --capture: it would open a window".into());
+    if !extra.iter().any(|a| ["--capture", "--clip"].contains(a)) {
+        return Err("the game is run only with --capture or --clip: it would open a window".into());
     }
     let status = Command::new(env!("CARGO"))
         .current_dir(workspace_root())

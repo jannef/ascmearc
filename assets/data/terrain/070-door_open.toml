@@ -9,17 +9,8 @@ closes_to = "door_closed"
 toggle_noise = 70
 
 [[terrain.particles]]
+kind = "door_dust"
 on = "toggle"
-glyphs = "·.,"
-colors = ["#8a806c", "#4a4438"]
-count = 5
-life = 0.7
-velocity = [0.0, 0.2]
-spread = [0.9, 0.4]
-gravity = 0.4
-area = [0.35, 0.4]
-scale = 0.7
-fade = 0.6
 
 [terrain.burn]
 burns = 60

@@ -55,13 +55,5 @@ most = 8
 verb = "raises"
 
 [[creature.particles]]
+kind = "necromancer_sparkle"
 on = "attack"
-glyphs = "·*+"
-colors = ["#d8f0c0", "#7ab05a", "#304820"]
-count = 5
-life = 0.4
-spread = [0.9, 0.9]
-area = [0.15, 0.15]
-scale = 0.5
-fade = 0.6
-glow = 0.5

@@ -1,0 +1,363 @@
+//! The particle limits (`[limits]`, `assets/data/particles/limits.toml`; docs/design/particles.md
+//! §4.4): what the content may ask for, what one frame may hold, and what each choice of the
+//! player's particle amount does to those. Every number is data; what is fixed here is only the
+//! ceilings a limits file may not pass, so a typing mistake cannot ask the GPU for gigabytes.
+
+use serde::Deserialize;
+
+/// The ceilings of the limits file (§4.4, "Ceilings").
+const KINDS: u32 = 4096;
+const EMITTER: u32 = 65_536;
+const FIELD_SLOTS: u32 = 64;
+const MARGIN: u32 = 16;
+const CHAIN_DEPTH: u32 = 6;
+const EMITTERS: u32 = 65_536;
+const INSTANCES: f64 = 16_777_216.0;
+const FILL: f64 = 64.0;
+const CUSTOM: u32 = 4096;
+const SCALE: (f32, f32) = (0.01, 16.0);
+
+/// The player's particle amount (the settings' `particle_amount`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ParticleAmount {
+    Low,
+    Medium,
+    Max,
+}
+
+impl ParticleAmount {
+    pub const ALL: [ParticleAmount; 3] = [
+        ParticleAmount::Low,
+        ParticleAmount::Medium,
+        ParticleAmount::Max,
+    ];
+
+    /// The amount as the limits file and the settings file write it.
+    pub const fn name(self) -> &'static str {
+        match self {
+            ParticleAmount::Low => "low",
+            ParticleAmount::Medium => "medium",
+            ParticleAmount::Max => "max",
+        }
+    }
+}
+
+/// What one choice of the particle amount does.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AmountLimits {
+    /// Multiplies the frame's four budgets.
+    pub scale: f32,
+    /// The deepest level of a `then` chain drawn at this amount; `None` is the content's.
+    #[serde(default)]
+    pub chain_depth: Option<u32>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Amounts {
+    low: AmountLimits,
+    medium: AmountLimits,
+    max: AmountLimits,
+}
+
+/// The limits file. Every number is required: the content is never checked against a number
+/// in the code.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ParticleLimits {
+    /// Kinds in the content.
+    pub kinds: u32,
+    /// Live particles of one emitter (`rate × life` + 1, or `count`), with its whole `then`
+    /// chain.
+    pub emitter: u32,
+    /// Time slots of one cell of a field (`rate × life` + 1).
+    pub field_slots: u32,
+    /// Cells of mask round the map, and the farthest a field kind's particle may be from its
+    /// cell.
+    pub margin: u32,
+    /// `then` steps below the emitted kind: the deepest chain the content may write.
+    pub chain_depth: u32,
+    /// A frame's emitter rows.
+    pub emitters: u32,
+    /// A frame's instances, live or not.
+    pub instances: u32,
+    /// A frame's particle area, in areas of the view.
+    pub fill: f32,
+    /// A frame's particles of the CPU path.
+    pub custom: u32,
+    amount: Amounts,
+}
+
+impl Default for ParticleLimits {
+    /// Content with no particles has no limits file: the numbers the file held when it was made
+    /// (docs/dev/content.md). Kinds are never checked against these: content that has a kind
+    /// must have the file.
+    fn default() -> Self {
+        let amount = |scale, chain_depth| AmountLimits { scale, chain_depth };
+        Self {
+            kinds: 1024,
+            emitter: 1024,
+            field_slots: 4,
+            margin: 4,
+            chain_depth: 3,
+            emitters: 16_384,
+            instances: 2_000_000,
+            fill: 4.0,
+            custom: 256,
+            amount: Amounts {
+                low: amount(0.25, Some(1)),
+                medium: amount(1.0, Some(2)),
+                max: amount(4.0, None),
+            },
+        }
+    }
+}
+
+impl ParticleLimits {
+    /// What the particle amount `amount` does.
+    pub fn amount(&self, amount: ParticleAmount) -> AmountLimits {
+        match amount {
+            ParticleAmount::Low => self.amount.low,
+            ParticleAmount::Medium => self.amount.medium,
+            ParticleAmount::Max => self.amount.max,
+        }
+    }
+
+    /// The deepest chain level drawn at `amount`: the smaller of the content's `chain_depth` and
+    /// the amount's (one that gives none, or more, takes the content's).
+    pub fn chain_depth_at(&self, amount: ParticleAmount) -> u32 {
+        let own = self.amount(amount).chain_depth;
+        own.map_or(self.chain_depth, |depth| depth.min(self.chain_depth))
+    }
+
+    /// What is wrong with the file, if anything: every number positive and under its ceiling
+    /// (an amount's `chain_depth` may be 0).
+    pub(super) fn check(&self) -> Result<(), String> {
+        for (name, value, ceiling) in [
+            ("kinds", self.kinds, KINDS),
+            ("emitter", self.emitter, EMITTER),
+            ("field_slots", self.field_slots, FIELD_SLOTS),
+            ("margin", self.margin, MARGIN),
+            ("chain_depth", self.chain_depth, CHAIN_DEPTH),
+            ("emitters", self.emitters, EMITTERS),
+            ("instances", self.instances, u32::MAX),
+            ("custom", self.custom, CUSTOM),
+        ] {
+            if value == 0 {
+                return Err(format!("`{name}` is 0: it must be 1 or more"));
+            }
+            if value > ceiling {
+                return Err(format!("`{name}` is {value}: its ceiling is {ceiling}"));
+            }
+        }
+        if !(self.fill.is_finite() && self.fill > 0.0) {
+            return Err(format!("`fill` is {}: it must be above 0", self.fill));
+        }
+        for which in ParticleAmount::ALL {
+            let amount = self.amount(which);
+            let err = |m: String| Err(format!("amount `{}`: {m}", which.name()));
+            let scale = amount.scale;
+            if !(scale.is_finite() && (SCALE.0..=SCALE.1).contains(&scale)) {
+                return err(format!(
+                    "`scale` is {scale}: it goes from {} to {}",
+                    SCALE.0, SCALE.1
+                ));
+            }
+            if let Some(depth) = amount.chain_depth.filter(|d| *d > CHAIN_DEPTH) {
+                return err(format!(
+                    "`chain_depth` is {depth}: its ceiling is {CHAIN_DEPTH}"
+                ));
+            }
+            let instances = f64::from(self.instances) * f64::from(scale);
+            if instances > INSTANCES {
+                return err(format!(
+                    "`instances` × `scale` is {instances}: its ceiling is {INSTANCES}"
+                ));
+            }
+            let fill = f64::from(self.fill) * f64::from(scale);
+            if fill > FILL {
+                return err(format!("`fill` × `scale` is {fill}: its ceiling is {FILL}"));
+            }
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+pub(super) mod tests {
+    use super::*;
+
+    /// A limits file as the game ships it, for tests that change a line.
+    pub(in crate::content::particles) const SHIPPED: &str = "\
+kinds = 1024
+emitter = 1024
+field_slots = 4
+margin = 4
+chain_depth = 3
+emitters = 16384
+instances = 2000000
+fill = 4.0
+custom = 256
+[amount.low]
+scale = 0.25
+chain_depth = 1
+[amount.medium]
+scale = 1.0
+chain_depth = 2
+[amount.max]
+scale = 4.0
+";
+
+    fn parse(text: &str) -> Result<ParticleLimits, String> {
+        let limits: ParticleLimits = toml::from_str(text).map_err(|e| e.message().to_string())?;
+        limits.check().map(|()| limits)
+    }
+
+    fn with(from: &str, to: &str) -> String {
+        assert!(SHIPPED.contains(from), "{from}");
+        parse(&SHIPPED.replacen(from, to, 1)).unwrap_err()
+    }
+
+    #[test]
+    fn the_shipped_limits_load_and_each_amount_cuts_chains_at_its_depth() {
+        let limits = parse(SHIPPED).expect("valid");
+        assert_eq!(
+            limits,
+            ParticleLimits::default(),
+            "the default repeats the file"
+        );
+        assert_eq!(
+            (limits.kinds, limits.emitter, limits.field_slots),
+            (1024, 1024, 4)
+        );
+        assert_eq!((limits.margin, limits.chain_depth), (4, 3));
+        assert_eq!(limits.amount(ParticleAmount::Low).scale, 0.25);
+        assert_eq!(limits.amount(ParticleAmount::Max).chain_depth, None);
+        let depths = ParticleAmount::ALL.map(|a| limits.chain_depth_at(a));
+        assert_eq!(depths, [1, 2, 3], "max takes the content's");
+        // An amount's depth above the content's means the content's; 0 draws no follow-up.
+        let deep = SHIPPED.replacen("chain_depth = 2", "chain_depth = 4", 1);
+        let limits = parse(&deep).expect("one above the content's is allowed");
+        assert_eq!(limits.chain_depth_at(ParticleAmount::Medium), 3);
+        let none = SHIPPED.replacen("chain_depth = 1", "chain_depth = 0", 1);
+        let limits = parse(&none).expect("0 is allowed on an amount");
+        assert_eq!(limits.chain_depth_at(ParticleAmount::Low), 0);
+    }
+
+    #[test]
+    fn every_number_is_present() {
+        for line in [
+            "kinds = 1024\n",
+            "emitter = 1024\n",
+            "field_slots = 4\n",
+            "margin = 4\n",
+            "chain_depth = 3\n",
+            "emitters = 16384\n",
+            "instances = 2000000\n",
+            "fill = 4.0\n",
+            "custom = 256\n",
+        ] {
+            let name = line.split(' ').next().unwrap();
+            assert_eq!(with(line, ""), format!("missing field `{name}`"));
+        }
+        assert_eq!(with("scale = 1.0\n", ""), "missing field `scale`");
+        let no_medium = with("[amount.medium]\nscale = 1.0\nchain_depth = 2\n", "");
+        assert_eq!(no_medium, "missing field `medium`");
+        assert!(with("custom = 256", "custom = 256\nrows = 3").contains("unknown field `rows`"));
+    }
+
+    #[test]
+    fn every_number_is_positive_and_under_its_ceiling() {
+        for (from, to, why) in [
+            (
+                "kinds = 1024",
+                "kinds = 0",
+                "`kinds` is 0: it must be 1 or more",
+            ),
+            (
+                "kinds = 1024",
+                "kinds = 4097",
+                "`kinds` is 4097: its ceiling is 4096",
+            ),
+            (
+                "emitter = 1024",
+                "emitter = 65537",
+                "`emitter` is 65537: its ceiling is 65536",
+            ),
+            (
+                "field_slots = 4",
+                "field_slots = 65",
+                "`field_slots` is 65: its ceiling is 64",
+            ),
+            (
+                "margin = 4",
+                "margin = 17",
+                "`margin` is 17: its ceiling is 16",
+            ),
+            (
+                "margin = 4",
+                "margin = 0",
+                "`margin` is 0: it must be 1 or more",
+            ),
+            (
+                "chain_depth = 3",
+                "chain_depth = 7",
+                "`chain_depth` is 7: its ceiling is 6",
+            ),
+            (
+                "chain_depth = 3",
+                "chain_depth = 0",
+                "`chain_depth` is 0: it must be 1 or more",
+            ),
+            (
+                "emitters = 16384",
+                "emitters = 65537",
+                "`emitters` is 65537: its ceiling is 65536",
+            ),
+            (
+                "custom = 256",
+                "custom = 4097",
+                "`custom` is 4097: its ceiling is 4096",
+            ),
+            (
+                "fill = 4.0",
+                "fill = 0.0",
+                "`fill` is 0: it must be above 0",
+            ),
+            (
+                "fill = 4.0",
+                "fill = nan",
+                "`fill` is NaN: it must be above 0",
+            ),
+            (
+                "scale = 0.25",
+                "scale = 0.001",
+                "amount `low`: `scale` is 0.001: it goes from 0.01 to 16",
+            ),
+            (
+                "scale = 4.0",
+                "scale = 17",
+                "amount `max`: `scale` is 17: it goes from 0.01 to 16",
+            ),
+            (
+                "chain_depth = 2",
+                "chain_depth = 7",
+                "amount `medium`: `chain_depth` is 7: its ceiling is 6",
+            ),
+            (
+                "instances = 2000000",
+                "instances = 5000000",
+                "amount `max`: `instances` × `scale` is 20000000: its ceiling is 16777216",
+            ),
+            (
+                "fill = 4.0",
+                "fill = 20.0",
+                "amount `max`: `fill` × `scale` is 80: its ceiling is 64",
+            ),
+        ] {
+            assert_eq!(with(from, to), why);
+        }
+        assert!(with("kinds = 1024", "kinds = -1").contains("invalid value"));
+    }
+}

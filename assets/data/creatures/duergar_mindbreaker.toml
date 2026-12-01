@@ -36,16 +36,8 @@ chance = 60
 one_of = ["gold_amulet"]
 magic = 8
 [[creature.particles]]
+kind = "duergar_mindbreaker_sparkle"
 on = "attack"
-glyphs = "·~+"
-colors = ["#f0e0ff", "#b890d8", "#5a3878"]
-count = 5
-life = 0.4
-spread = [0.9, 0.9]
-area = [0.15, 0.15]
-scale = 0.5
-fade = 0.6
-glow = 0.5
 [creature.gaze]
 range = 4
 chance = 30

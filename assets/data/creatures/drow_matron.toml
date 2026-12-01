@@ -67,13 +67,5 @@ most = 5
 verb = "calls forth"
 
 [[creature.particles]]
+kind = "drow_matron_sparkle"
 on = "attack"
-glyphs = "·*+"
-colors = ["#fff0fa", "#f4b0e0", "#702050"]
-count = 6
-life = 0.45
-spread = [1.0, 1.0]
-area = [0.15, 0.15]
-scale = 0.5
-fade = 0.6
-glow = 0.5
