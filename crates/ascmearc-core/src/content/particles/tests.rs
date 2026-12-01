@@ -12,7 +12,9 @@ use crate::weather::Weather;
 fn limits_file(limits: &str) -> String {
     format!(
         "[limits]\n{}",
-        limits.replace("[amount.", "[limits.amount.")
+        limits
+            .replace("[amount.", "[limits.amount.")
+            .replace("[detect]", "[limits.detect]")
     )
 }
 

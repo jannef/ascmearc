@@ -157,6 +157,15 @@ cases! {
         screen: Some("settings"),
         ..BASE
     },
+    // The particles' row, which says their amount, turned from Max down to Medium: its help
+    // line below.
+    settings_screen_particle_amount: Case {
+        name: "settings-screen-particle-amount",
+        actions: "wait",
+        screen: Some("settings"),
+        keys: Some("Down Down Down Down Down Down Down Left"),
+        ..BASE
+    },
     controls_screen: Case {
         name: "controls-screen",
         actions: "wait",

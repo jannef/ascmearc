@@ -16,6 +16,7 @@ const INSTANCES: f64 = 16_777_216.0;
 const FILL: f64 = 64.0;
 const CUSTOM: u32 = 4096;
 const SCALE: (f32, f32) = (0.01, 16.0);
+const FRAME_MS: f32 = 1000.0;
 
 /// The player's particle amount (the settings' `particle_amount`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -40,6 +41,11 @@ impl ParticleAmount {
             ParticleAmount::Max => "max",
         }
     }
+
+    /// The amount the limits file and the settings file name `name`.
+    pub fn from_name(name: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|a| a.name() == name)
+    }
 }
 
 /// What one choice of the particle amount does.
@@ -59,6 +65,18 @@ struct Amounts {
     low: AmountLimits,
     medium: AmountLimits,
     max: AmountLimits,
+}
+
+/// How the first launch picks the particle amount from the GPU's measured fill
+/// (`[limits.detect]`): the highest amount whose fill budget the GPU blends within `frame_ms ×
+/// margin` ([`ParticleLimits::amount_for`]).
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DetectLimits {
+    /// Milliseconds of a frame the particles' whole fill budget may take.
+    pub frame_ms: f32,
+    /// The share of `frame_ms` an amount may plan for: room for what the measure misses.
+    pub margin: f32,
 }
 
 /// The limits file. Every number is required: the content is never checked against a number
@@ -87,6 +105,8 @@ pub struct ParticleLimits {
     /// A frame's particles of the CPU path.
     pub custom: u32,
     amount: Amounts,
+    /// The first launch's choice of the amount.
+    pub detect: DetectLimits,
 }
 
 impl Default for ParticleLimits {
@@ -110,6 +130,10 @@ impl Default for ParticleLimits {
                 medium: amount(1.0, Some(2)),
                 max: amount(4.0, None),
             },
+            detect: DetectLimits {
+                frame_ms: 4.0,
+                margin: 0.85,
+            },
         }
     }
 }
@@ -129,6 +153,19 @@ impl ParticleLimits {
     pub fn chain_depth_at(&self, amount: ParticleAmount) -> u32 {
         let own = self.amount(amount).chain_depth;
         own.map_or(self.chain_depth, |depth| depth.min(self.chain_depth))
+    }
+
+    /// The amount for a GPU that blends a pixel of particle in `ns_per_px` nanoseconds, over a
+    /// view of `view_px` pixels: the highest whose fill budget (`fill × scale` areas of the
+    /// view) it draws within `detect.frame_ms × detect.margin`; Low when none fits.
+    pub fn amount_for(&self, ns_per_px: f32, view_px: f32) -> ParticleAmount {
+        let most = f64::from(self.detect.frame_ms) * 1e6 * f64::from(self.detect.margin);
+        let layer = f64::from(ns_per_px) * f64::from(view_px);
+        let cost =
+            |a: ParticleAmount| f64::from(self.fill) * f64::from(self.amount(a).scale) * layer;
+        (ParticleAmount::ALL.into_iter().rev())
+            .find(|&a| cost(a) <= most)
+            .unwrap_or(ParticleAmount::Low)
     }
 
     /// What is wrong with the file, if anything: every number positive and under its ceiling
@@ -153,6 +190,15 @@ impl ParticleLimits {
         }
         if !(self.fill.is_finite() && self.fill > 0.0) {
             return Err(format!("`fill` is {}: it must be above 0", self.fill));
+        }
+        let DetectLimits { frame_ms, margin } = self.detect;
+        if !(frame_ms.is_finite() && frame_ms > 0.0 && frame_ms <= FRAME_MS) {
+            return Err(format!(
+                "`detect.frame_ms` is {frame_ms}: it goes above 0 to {FRAME_MS}"
+            ));
+        }
+        if !(margin.is_finite() && margin > 0.0 && margin <= 1.0) {
+            return Err(format!("`detect.margin` is {margin}: it goes above 0 to 1"));
         }
         for which in ParticleAmount::ALL {
             let amount = self.amount(which);
@@ -207,6 +253,9 @@ scale = 1.0
 chain_depth = 2
 [amount.max]
 scale = 4.0
+[detect]
+frame_ms = 4.0
+margin = 0.85
 ";
 
     fn parse(text: &str) -> Result<ParticleLimits, String> {
@@ -359,5 +408,48 @@ scale = 4.0
             assert_eq!(with(from, to), why);
         }
         assert!(with("kinds = 1024", "kinds = -1").contains("invalid value"));
+        for (from, to, why) in [
+            (
+                "frame_ms = 4.0",
+                "frame_ms = 0.0",
+                "`detect.frame_ms` is 0: it goes above 0 to 1000",
+            ),
+            (
+                "frame_ms = 4.0",
+                "frame_ms = 1001.0",
+                "`detect.frame_ms` is 1001: it goes above 0 to 1000",
+            ),
+            (
+                "margin = 0.85",
+                "margin = 1.5",
+                "`detect.margin` is 1.5: it goes above 0 to 1",
+            ),
+        ] {
+            assert_eq!(with(from, to), why);
+        }
+    }
+
+    #[test]
+    fn the_amount_for_a_measured_gpu_is_the_highest_whose_fill_fits() {
+        let limits = parse(SHIPPED).expect("valid");
+        let view = 1920.0 * 1080.0;
+        // 4 ms × 0.85 = 3.4 ms. Max's fill is 16 views, Medium's 4, Low's 1.
+        let fits = |ns: f32, layers: f32| f64::from(ns * view * layers) <= 3.4e6;
+        let ns = 0.05;
+        assert!(fits(ns, 16.0));
+        assert_eq!(limits.amount_for(ns, view), ParticleAmount::Max);
+        let ns = 0.2;
+        assert!(!fits(ns, 16.0) && fits(ns, 4.0));
+        assert_eq!(limits.amount_for(ns, view), ParticleAmount::Medium);
+        let ns = 1.0;
+        assert!(!fits(ns, 4.0) && fits(ns, 1.0));
+        assert_eq!(limits.amount_for(ns, view), ParticleAmount::Low);
+        // Too slow for any: Low, the least there is.
+        assert_eq!(limits.amount_for(100.0, view), ParticleAmount::Low);
+        // A larger view costs more of the same GPU.
+        assert_eq!(limits.amount_for(0.05, 4.0 * view), ParticleAmount::Medium);
+        let names = ParticleAmount::ALL.map(|a| ParticleAmount::from_name(a.name()));
+        assert_eq!(names, ParticleAmount::ALL.map(Some));
+        assert_eq!(ParticleAmount::from_name("high"), None);
     }
 }

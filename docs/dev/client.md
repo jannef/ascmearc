@@ -46,7 +46,10 @@ macro (`key_codes!`) is `#[macro_export]`ed, so it is also `ascmearc_engine::key
 ## Input
 
 `frontend::InputEvent` is `Key(KeyInput)`, `FocusLost`, `Resized { size, scale }`,
-`SurfaceLost`, or `CloseRequested`.
+`SurfaceLost`, `CloseRequested`, `Gpu(GpuInfo)` (the adapter's name and kind, sent when the
+host has its graphics, and again after it made them anew), or `FillMeasured(Option<f32>)` (the
+answer to `Frame::measure_fill`; both are the particle amount's, `docs/dev/settings.md` "The
+particle amount").
 `KeyInput` has the physical key (`KeyCode`), the logical key (`Key`: the character typed, or
 one of the named keys the client tells apart), pressed or released, the text typed, and whether
 it is a repeat. The game reads the keyboard only, so there is no pointer event; one is added
@@ -110,6 +113,7 @@ before. It has now:
 | `post.frosts` | frosted glass over rectangles, drawn in order over the tints and under the UI console (`Frost`: its `clip`; its `sigma`, the blur in cell heights of the map, as bloom's sigmas; its `tint`, linear RGB over the blur, the alpha how much). Everything below the UI under the clip is shown blurred, the tints included; the UI over it stays crisp ("Frosted glass" below). The client sends none yet (#2299) |
 | `quit` | ends the host's loop, and so the process (`host::Exit`): the player quit (the main menu's Quit, `screens::Chosen::quit`; the pause menu's, `SaveCommand::SaveAndQuit`) or the host sent `CloseRequested`. The client has saved by then |
 | `capture` | `--capture`: asked once, in the frame to save; the host draws that frame, writes the PNG, and exits (`host/headless.rs`). The client counts the frames to it |
+| `measure_fill` | asks the host to measure how fast its GPU blends particles (the renderer's fill probe, "The engine's renderer"); it answers in a later frame's input with `InputEvent::FillMeasured`. Asked once, when the game picks the particle amount (`client/amount.rs`) |
 
 That is everything the renderer needs: nothing is read past the frame. The rule for what
 crosses: **the frame carries data ready for the GPU, as the shaders take it** (per-cell byte
@@ -520,6 +524,21 @@ host").
   outgrows them; the budgets are the client's, from `assets/data/particles/limits.toml`. A
   list past the device's largest storage buffer is cut at its end and logged once. Measured
   with `particle_stress` (an ignored test of `renderer/particle_tests.rs`; `docs/perf.md`).
+- **The fill probe** (`renderer/fill_probe.rs`): how fast the GPU blends particles, for the
+  client's first particle amount. A frame with `measure_fill` starts it (`Renderer::take`), and
+  a host steps it once a tick, drawn or not (`Renderer::fill_measured`, handed to
+  `Pump::fill_measured`); it answers within 3 s, never holding a frame back. It draws the real
+  particle pipeline offscreen at 1280 by 720 in the scene's format at four samples a pixel,
+  batches of `k` layers each covering the target once, timed by the clock as the CPU sees the GPU
+  finish each (the queue's `on_submitted_work_done`: on the desktop a thread of the probe's
+  polls the device every 250 µs without waiting in it, since a waiting poll holds the lock a
+  frame's present takes; the page is told in a browser), queued back to back so the GPU never
+  idles between them. `k` grows until a batch takes 8 ms (two batches of two layers over 250 ms
+  end it there), about 400 ms warm the GPU up, and the median of 12 timed batches (24 when they
+  spread) over the pixels drawn is the answer, in nanoseconds a pixel. The first batch of each
+  step only warms: a frame the host queued since the last step may sit before it, and its time
+  would count the frame's work. Not the GPU's own timer: an Apple M5 Pro's end-of-pass
+  timestamps read 0 in wgpu 30.
 - **Bloom** (`renderer/bloom.rs`, `bloom.wgsl`). What the scene has over `BLOOM_THRESHOLD` (1: display white), in its own
   hue, is taken at half the size (each texel the mean of its four pixels, each thresholded
   first: a glyph's stroke is a pixel wide and would average away), and blurred twice, each a

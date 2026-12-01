@@ -32,6 +32,41 @@ pub enum InputEvent {
     /// nothing by itself: the client saves what it has to and answers in this frame with
     /// [`Frame::quit`](super::Frame::quit), and the host ends on that.
     CloseRequested,
+    /// The graphics adapter the frames are drawn with: sent once the host has its graphics,
+    /// and again whenever it made them anew (a lost device).
+    Gpu(GpuInfo),
+    /// The answer to [`Frame::measure_fill`](super::Frame::measure_fill): nanoseconds the GPU
+    /// takes to blend one pixel of particle as the renderer draws particles (four samples a
+    /// pixel, the scene's format), measured by [`FILL_PROBE`]; `None` when it could not be
+    /// measured (no GPU timer, an error, or no answer in time).
+    FillMeasured(Option<f32>),
+}
+
+/// The version of the host's fill measure: a client that kept a measurement of an older one
+/// measures again.
+pub const FILL_PROBE: u32 = 1;
+
+/// A graphics adapter, as the host's graphics API names it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct GpuInfo {
+    /// The adapter's name (empty where it is hidden, as in a browser).
+    pub name: String,
+    pub kind: GpuKind,
+}
+
+/// What sort of adapter it is. A browser says [`GpuKind::Other`] (or [`GpuKind::Cpu`] for a
+/// software fallback) whatever it runs on.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum GpuKind {
+    /// A graphics card of its own.
+    Discrete,
+    /// A GPU that shares the system's memory (every Apple Silicon Mac's).
+    Integrated,
+    /// Drawn on the CPU (lavapipe, SwiftShader, WARP).
+    Cpu,
+    /// A virtual machine's, or unknown.
+    #[default]
+    Other,
 }
 
 /// A key going down or up.
