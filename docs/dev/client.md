@@ -832,7 +832,10 @@ record; this file describes what is there now.
   `clip` cuts at a cell's edge; the two layers about the free glyphs' first part; a lit
   particle is shaded, a glowing or unlit one is not, and a spell's darkening dims all but its
   own; a field spawns where its mask and its light allow; the lists grow, and what a frame
-  does not carry stays; a chain is drawn level by level and cut at its depth.
+  does not carry stays; a chain is drawn level by level and cut at its depth. Two ignored
+  tests there are tools, run by name: `particle_stress` (the measurement in `docs/perf.md`)
+  and `particle_demo` (with `ASCMEARC_PARTICLE_DEMO=DIR`, sixty frames of a made-up scene as
+  PNGs, to look at the pipeline while nothing in the game draws through it).
 - `ascmearc-engine`'s `renderer/tests.rs`, on a real device with no window: in CI on Mesa's
   software Vulkan (lavapipe), where `ASCMEARC_GPU_TESTS=required` makes a missing adapter fail
   them; elsewhere, with no adapter at all, they pass and say so on stderr. Every engine test

@@ -1029,3 +1029,176 @@ fn particle_stress() {
         &[field(per_cell(2_000_000.0) - 1.0, 1.0, 0, [-9.0, -8.0])],
     );
 }
+
+/// A picture of the pipeline for a reviewer, since nothing in the game draws through it yet:
+/// with `ASCMEARC_PARTICLE_DEMO=DIR`, sixty frames (three seconds) of a made-up scene as PNGs
+/// in DIR. Rain over open ground, cut at a roof's edge; under the roof two sconces and drips
+/// with their rings; fireworks (a chain three deep), gathering mana, and arcing sparks.
+/// `cargo test -p ascmearc-engine --all-features -- --ignored particle_demo`.
+#[test]
+#[ignore = "a picture for review: run it by name"]
+fn particle_demo() {
+    let Ok(dir) = std::env::var("ASCMEARC_PARTICLE_DEMO") else {
+        return;
+    };
+    let Some(gpu) = gpu() else { return };
+    const VIEW: [u32; 2] = [40, 16];
+    const CELL: [u32; 2] = [12, 24];
+    const ROOF: u32 = 28;
+    const SKY: u8 = 2;
+    const ROOFED: u8 = 16;
+    let size = [VIEW[0] * CELL[0], VIEW[1] * CELL[1]];
+    let pixels = size.map(|side| side as f32);
+    let cells = (VIEW[0] * VIEW[1]) as usize;
+    // Seven glyphs drawn by hand: nothing, a dot, a tick, a bar, a plus, a ring, a shade.
+    let ink = |slot: u32, x: i32, y: i32| -> bool {
+        let (dx, dy) = (x - 6, y - 12);
+        match slot {
+            1 => dx.abs() <= 1 && dy.abs() <= 1,
+            2 => (0..2).contains(&dx) && (-8..-2).contains(&dy),
+            3 => (0..2).contains(&dx),
+            4 => (dx.abs() <= 3 && dy.abs() < 1) || (dx.abs() < 1 && dy.abs() <= 3),
+            5 => (9..=20).contains(&(dx * dx + dy * dy)),
+            6 => (x + y) % 3 == 0,
+            _ => false,
+        }
+    };
+    let mut atlas = Vec::new();
+    for y in 0..CELL[1] as i32 {
+        for slot in 0..7 {
+            atlas.extend((0..CELL[0] as i32).map(|x| if ink(slot, x, y) { 255 } else { 0 }));
+        }
+    }
+    let atlas = Bitmap {
+        size: [CELL[0] * 7, CELL[1]],
+        pixels: atlas,
+    };
+    let roofed = |i: usize| i as u32 % VIEW[0] >= ROOF;
+    let ground: Vec<u8> = (0..cells)
+        .flat_map(|i| {
+            if roofed(i) {
+                [38, 34, 30, 255]
+            } else {
+                [14, 20, 16, 255]
+            }
+        })
+        .collect();
+    let mut light = Vec::new();
+    for i in 0..((VIEW[0] + 2) * (VIEW[1] + 2)) as usize {
+        let level: f32 = if i as u32 % (VIEW[0] + 2) > ROOF {
+            0.55
+        } else {
+            1.0
+        };
+        light.extend([level, level, level, 1.0].map(f32::to_ne_bytes).concat());
+    }
+    let all = kinds();
+    let glyphs = |kind: KindRow, glyphs: [u32; 4]| KindRow { glyphs, ..kind };
+    let hue = |kind: KindRow, rgb: [f32; 3]| KindRow {
+        colors: [[rgb[0], rgb[1], rgb[2], 1.0]; 4],
+        ..kind
+    };
+    let drop = KindRow {
+        emission: [0.9, 0.0, 0.098, 0.14],
+        ..hue(glyphs(all[2], [3, 0, 0, 0]), [0.36, 0.47, 0.58])
+    };
+    let drip = KindRow {
+        emission: [0.15, 0.0, 0.3, 0.3],
+        flags: [all[9].flags[0], 1, 11, 0],
+        ..hue(glyphs(all[9], [2, 0, 0, 0]), [0.4, 0.55, 0.7])
+    };
+    let rows = vec![
+        glyphs(all[0], [2 | 1 << 16, 1, 0, 0]),
+        all[1],
+        drop,
+        hue(all[3], [0.6, 0.3, 1.0]),
+        all[4],
+        glyphs(all[5], [2, 0, 0, 0]),
+        glyphs(all[6], [4 | 4 << 16, 1, 0, 0]),
+        hue(all[7], [1.0, 0.5, 0.15]),
+        hue(glyphs(all[8], [6, 0, 0, 0]), [0.3, 0.28, 0.26]),
+        drip,
+        hue(glyphs(all[10], [5, 0, 0, 0]), [0.4, 0.55, 0.7]),
+        all[11],
+    ];
+    let field = |kind: u32, spawn: u8| EmitterRow {
+        flags: emitter_flags(EMITTER_FIELD, u16::from(spawn), 1.0),
+        field: [VIEW[0] as f32, VIEW[1] as f32, 0.0, f32::MAX],
+        ..emitter(kind, u64::from(kind) + 90, [0.0, 0.0])
+    };
+    let mut emitters = vec![
+        emitter(0, 1, [31.0, 5.0]),
+        emitter(0, 2, [36.0, 5.0]),
+        field(2, 1 | SKY),
+        field(9, 1 | ROOFED),
+        emitter(11, 3, [22.0, 12.0]),
+    ];
+    for i in 0..5 {
+        let start = 0.2 + 0.5 * i as f32;
+        emitters.push(burst_at(3, 40 + i, [33.0, 11.0], start));
+        let at = [6.0 + 3.5 * i as f32, 13.0];
+        emitters.push(burst_at(5, 60 + i, at, start));
+    }
+    emitters.sort_by_key(|e| e.kind);
+    let mut renderer = Renderer::new(&gpu, OFFSCREEN_FORMAT);
+    let target = Offscreen::new(&gpu, size);
+    std::fs::create_dir_all(&dir).unwrap();
+    for step in 0..60 {
+        let mut frame = Frame {
+            atlas: (step == 0).then(|| Atlas {
+                crisp: atlas.clone(),
+                smooth: atlas.clone(),
+            }),
+            map: Console {
+                params: ConsoleParams {
+                    cell_size: CELL.map(|side| side as f32),
+                    clip_max: pixels,
+                    grid_size: VIEW,
+                    atlas_columns: 7,
+                    supersample: 1,
+                    time: step as f32 / 20.0,
+                    ..ConsoleParams::default()
+                },
+                cells: (step == 0).then(|| Cells {
+                    size: VIEW,
+                    glyphs: vec![0; cells * 4],
+                    fg: ground.clone(),
+                    bg: ground.clone(),
+                    anims: vec![0; cells * 4],
+                }),
+            },
+            light: (step == 0).then(|| Light {
+                size: [VIEW[0] + 2, VIEW[1] + 2],
+                light: light.clone(),
+                flags: [1, 128, 0, 0].repeat(light.len() / 16),
+            }),
+            ..Frame::default()
+        };
+        frame.post.bloom = true;
+        frame.particles.params = ParticleParams {
+            clip_max: pixels,
+            cell_size: CELL.map(|side| side as f32),
+            atlas_columns: 7,
+            supersample: 1,
+            glow_gain: 1.0,
+            chain_depth: 3,
+            ..ParticleParams::default()
+        };
+        // Everything but the parameters crosses once: after it the frames carry the time alone.
+        if step == 0 {
+            frame.particles.kinds = Some(rows.clone());
+            frame.particles.emitters = Some(emitters.clone());
+            frame.particles.mask = Some(CellMask {
+                size: VIEW,
+                bits: (0..cells)
+                    .flat_map(|i| [1 | if roofed(i) { ROOFED } else { SKY }, 0])
+                    .collect(),
+            });
+        }
+        renderer.take(&mut frame);
+        renderer.draw(target.view(), size);
+        let path = std::path::Path::new(&dir).join(format!("frame-{step:04}.png"));
+        let rgba = image::ExtendedColorType::Rgba8;
+        image::save_buffer(path, &target.read(&gpu).unwrap(), size[0], size[1], rgba).unwrap();
+    }
+}

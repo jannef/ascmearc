@@ -128,9 +128,10 @@ pub const EMITTER_DENSITY_SHIFT: u32 = 21;
 /// over it.
 pub const MASK_MARKED: u32 = 1 << 5;
 
-/// An emitter's flags: `bits` (`EMITTER_*`), a field's `where` mask, and its density, 0 to 1.
+/// An emitter's flags: `bits` (`EMITTER_*`), a field's `where` mask, and its density, above 0
+/// and at most 1 (the least a byte can say is one slot in 255).
 pub fn emitter_flags(bits: u32, spawn: u16, density: f32) -> u32 {
-    let density = (density.clamp(0.0, 1.0) * 255.0).round() as u32;
+    let density = ((density.clamp(0.0, 1.0) * 255.0).round() as u32).max(1);
     bits | u32::from(spawn) << EMITTER_WHERE_SHIFT | density << EMITTER_DENSITY_SHIFT
 }
 
