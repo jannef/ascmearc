@@ -131,10 +131,10 @@ fn is_image(file: &str) -> bool {
         .any(|e| lower.ends_with(e))
 }
 
-/// A caption from a file name: the stem, with dashes and underscores as spaces.
+/// A caption from a file name: the stem, with dashes, underscores and dots as spaces.
 fn caption(file: &str) -> String {
     let stem = file.rsplit_once('.').map_or(file, |(s, _)| s);
-    stem.replace(['-', '_'], " ")
+    stem.replace(['-', '_', '.'], " ")
 }
 
 /// How a file shows in markdown: an image inline, anything else a link.
@@ -537,7 +537,11 @@ mod tests {
     fn markdown_inline_and_table() {
         let md = markdown(
             "fx",
-            &["fireball_clip.gif".into(), "notes.txt".into()],
+            &[
+                "fireball_clip.gif".into(),
+                "notes.txt".into(),
+                "a.strip.png".into(),
+            ],
             &[("glow-before.png".into(), "glow-after.png".into())],
         );
         let raw = "https://raw.githubusercontent.com/jannef/ascmearc/refs/heads/pr-assets/fx";
@@ -546,6 +550,7 @@ mod tests {
             format!(
                 "![fireball clip]({raw}/fireball_clip.gif)\n\
                  [notes.txt]({raw}/notes.txt)\n\
+                 ![a strip]({raw}/a.strip.png)\n\
                  \n\
                  | Before | After |\n\
                  |---|---|\n\
