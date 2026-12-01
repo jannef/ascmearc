@@ -368,10 +368,21 @@ steady, never shadowed by creatures) and `light_sources()` contributions, less c
 and folds in UV (violet tint) and the darkvision fade. It skips the frame (no composite, no
 upload) when the composite would repeat the last one (#785): `Game` and `Shadows` unchanged
 (change detection), no transient or spell light live now or in the last composite, the same
-origin, size, flicker switch, and cloud shadows' clock, and either no flickering source lit the
-grid or the visual time is the same (`VisualLight::would_repeat`; `--freeze-time`, flicker off,
-idle frames). A new input of the composite must become one of these conditions, or the map keeps
-stale light. **Cloud shadows** (`render/clouds.rs`, #2290; `docs/design/fx-eye-candy.md` 4.3,
+origin, size, flicker switch, and cloud shadows' clock, and either no flickering source lit the grid or the visual time
+is the same (`VisualLight::would_repeat`; `--freeze-time`, flicker off, idle frames). The
+composite's visual-only inputs are one `LightInputs` struct, and `LightInputs::still` destructures
+it with no `..`: a new input is a field there and fails to compile until it is decided in that
+function, so it cannot be left out of the skip and leave the map with stale light. **Light that
+eases** (`render/rising_light.rs`, design `fx-eye-candy` 4.2; behind `motion`): where a lit cell's
+steady snapshot light (base light and sources, without flicker, shadows, flashes, or the client's
+own lights) grows, a channel at a time, the composite draws it rising to its new value over
+`EASE_SECONDS` (0.12 s, ease-out); a channel that falls takes its value at once, so easing only
+ever draws a cell darker than its light, never lighter (#2243's rule). Cells only now lit, and
+every cell after a level change or a hand-over of the layers, show their light at once. A new
+turn finishes a running ease at once, as it does motion, so a carried light walked with a key held
+is never left dimmed ahead; the turn's own rise then eases. The ease
+is kept by level position, so it follows the moving grid; while it runs the composite records
+nothing to repeat. With frozen time it begins at visual time 0. **Cloud shadows** (`render/clouds.rs`, #2290; `docs/design/fx-eye-candy.md` 4.3,
 visual only): on the overworld, with the sun up, in clear weather, and with the `weather` switch
 on, `clouds::clock` gives the moment (visual time stepped at 10 a second, so the light is
 recomposited ten times a second while they show; 0 with `motion` off) and `clouds::shade` the

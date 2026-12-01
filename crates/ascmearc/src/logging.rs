@@ -16,17 +16,18 @@ pub fn create_log_file() -> Option<std::fs::File> {
     desktop::create_log_file()
 }
 
-/// Creates the log file and installs the panic hook. Call once, first thing in `main`.
+/// Names the run's log file and installs the panic hook. Call once, before the host's log is
+/// installed (`startup::locate`).
 pub fn init() {
     #[cfg(not(target_arch = "wasm32"))]
     desktop::init(crate::paths::locations().logs.dir.clone());
 }
 
-/// Warnings found before the log exists (paths, settings; #1591), held until it does.
+/// Warnings found at startup (paths, settings; #1591), held until the client's start logs them.
 static EARLY: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
 
-/// A warning found before the host's log exists: [`log_early_warnings`] logs it (to the log
-/// file too) once it does, or [`print_early_warnings`] prints it where the game never starts.
+/// A warning found at startup: [`log_early_warnings`] logs it (to the log
+/// file too) at the client's start, or [`print_early_warnings`] prints it where the game never starts.
 pub fn warn_early(text: String) {
     if let Ok(mut early) = EARLY.lock() {
         early.push(text);

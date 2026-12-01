@@ -195,11 +195,7 @@ agent that wrote it, reads the diff. **Required** for PRs that change code: anyt
 `crates/` or `xtask/src/`, the engine, and refactors. **Skipped** for PRs that change only docs,
 the wiki, design documents (they get "Reviewing a design" when the integrator asks), data and
 language files, golden references, or the version. The integrator decides a mixed PR by whether
-its code part can be wrong. **Pipeline PRs of the audio and music epic (#2304)** get two
-independent reviews, by default both on Opus (Fable only when the integrator judges a PR hard
-enough to benefit: the owner, 2026-12-01, "be considerate of fable usage"); each reviewer works
-alone, pushes nothing (with NOTES "independent review", a trivial fix is a finding too), and
-neither reads the other's review.
+its code part can be wrong.
 
 1. Read the PR's diff (`gh pr diff PR`) and only the code around it that you need; do **not**
    read the author's reasoning, the PR's comments, or another review first (the PR body after
@@ -218,8 +214,7 @@ neither reads the other's review.
    empty review is a valid result.
 4. Fix only trivial defects yourself: a wrong comment or number, a one-line bug whose fix is
    obvious (with its test). Commit them on the PR's branch as a normal push, and list them under
-   "Fixed in <sha>". Everything else is a finding for the integrator. Under NOTES "independent
-   review" push nothing: a trivial fix is a finding like any other.
+   "Fixed in <sha>". Everything else is a finding for the integrator.
 5. Post one comment headed `## Review` as soon as your checks are done, before anything else (a
    session that hits its budget first loses the whole review; `gh pr comment PR --body-file ...`;
    `merge-check.sh` looks for it): the findings, each with its file and line, the failure, and a suggested fix; what you

@@ -22,6 +22,7 @@ pub fn start() {
     // An error is a log already installed, which serves as well.
     let _ = host::log::install();
     let args = Args::from_env();
+    ascmearc::locate(&args);
     let Ok(prepared) = ascmearc::prepare(&args) else {
         panic!("the game's settings or content could not be loaded");
     };

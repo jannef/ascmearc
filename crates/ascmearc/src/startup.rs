@@ -1,8 +1,9 @@
 //! What a binary does before its host runs the client, on the desktop and on a page (`main.rs`:
 //! `desktop.rs`, `page.rs`): the commands that print and exit
-//! ([`file_command`]), then the folders, the log file's name and the crash reports, the
-//! settings, the content, and the run the command line asks for ([`prepare`]), then the client
-//! ([`Prepared::start`]), once the host's log is there to take its lines.
+//! ([`file_command`]), then the folders, the log file's name and the crash reports
+//! ([`locate`]), then, once the host's log is there to take their lines, the settings, the
+//! content, and the run the command line asks for ([`prepare`]), then the client
+//! ([`Prepared::start`]).
 //!
 //! A failure here is told on stderr, with the warnings found so far, and is [`Failed`]: the
 //! binary exits with an error and opens no window.
@@ -94,14 +95,20 @@ impl std::fmt::Debug for Prepared {
     }
 }
 
-/// Finds the folders, names the run's log file and installs the crash reports' hook, and
-/// loads the settings, the content, and the run the command line asks for. Call it after
-/// [`file_command`], before the host installs its log.
-pub fn prepare(args: &Args) -> Result<Prepared, Failed> {
+/// Finds the folders, names the run's log file and installs the crash reports' hook. Call it
+/// once, after [`file_command`] and before the host installs its log, which on the desktop
+/// goes into the file named here (`create_log_file`).
+pub fn locate(args: &Args) {
     for warning in &paths::init(args, false).warnings {
         logging::warn_early(warning.clone());
     }
     logging::init();
+}
+
+/// Loads the settings, the content, and the run the command line asks for. Call it after
+/// [`locate`] and after the host installs its log: what it logs (a resumed run's turn, #2333)
+/// goes there.
+pub fn prepare(args: &Args) -> Result<Prepared, Failed> {
     logging::maybe_crash_test();
     let (settings_store, settings, bindings) = settings::load_for(args);
     let (content, notice) = game::load_content(args, &settings).map_err(failed)?;
@@ -124,8 +131,7 @@ pub fn prepare(args: &Args) -> Result<Prepared, Failed> {
 }
 
 impl Prepared {
-    /// Starts the client. The host's log must be installed by now: the client's start logs,
-    /// and the warnings held since [`prepare`] are logged at its end.
+    /// Starts the client: the warnings held since [`locate`] are logged at its end.
     pub fn start(self, args: &Args) -> Client {
         let graveyard = graveyard::GraveyardStore::from_args(args);
         // The UI's words come from the content too (`ui/text.rs`), in the language chosen.
