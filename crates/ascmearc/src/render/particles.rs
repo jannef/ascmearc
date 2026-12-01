@@ -199,7 +199,10 @@ pub trait Row: Sized {
     /// A trail: born along the line from its origin to `to` over `span`, the flight eased by
     /// `ease` (0: even), each particle left where it was born.
     fn trail(self, to: Vec2, span: (f32, f32), ease: f32) -> Self;
-    /// Turned so its `y` points `down` (a unit vector).
+    /// Turned so its `y` points `down`, and scaled by `down`'s length: every displacement of
+    /// its particles from the source is (the spawn offset and area, the ring, the velocity,
+    /// gravity, `wander`, and each level of a `then` chain); the glyph's size, the shear, and
+    /// the turn are not. A unit vector keeps the kinds' level cells.
     fn turned(self, down: Vec2) -> Self;
     /// Its source came from `from`, sliding from `began` to `ended`.
     fn slid(self, from: Vec2, began: f32, ended: f32) -> Self;

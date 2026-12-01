@@ -21,8 +21,8 @@ pub struct Gpu {
 
 impl Gpu {
     /// A device that needs no window, on whatever adapter the system has (`WGPU_BACKEND` and
-    /// wgpu's other environment variables choose, as they do for Bevy). An error when there is
-    /// none: a machine with no GPU and no software one.
+    /// wgpu's other environment variables choose). An error when there is none: a machine with
+    /// no GPU and no software one.
     #[cfg(not(target_arch = "wasm32"))]
     pub fn headless() -> Result<Self, String> {
         let instance =

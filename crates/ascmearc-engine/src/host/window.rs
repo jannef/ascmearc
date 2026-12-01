@@ -96,11 +96,6 @@ pub fn run(app: &mut dyn App, window: Window) -> Result<Exit, String> {
         return Err(CAPTURE_REFUSED.into());
     }
     let event_loop = EventLoop::new().map_err(|e| format!("no event loop: {e}"))?;
-    // The event loop made the application: its Dock icon can be set now.
-    #[cfg(target_os = "macos")]
-    if let Some(icon) = window.icons.iter().max_by_key(|i| i.size) {
-        super::dock::set_icon(icon);
-    }
     let mut host = Host {
         app,
         opening: window,
@@ -260,6 +255,12 @@ impl ApplicationHandler for Host<'_> {
             Err(err) => return self.fail(event_loop, format!("no window: {err}")),
         };
         self.window = Some(window.clone());
+        // The Dock icon is set once the application has finished launching (the loop is
+        // running, so it has): set before that, AppKit's launch puts the generic icon back.
+        #[cfg(target_os = "macos")]
+        if let Some(icon) = largest {
+            super::dock::set_icon(icon);
+        }
         match graphics(window, event_loop) {
             Ok(graphics) => self.graphics = Some(graphics),
             Err(err) => self.fail(event_loop, err),
