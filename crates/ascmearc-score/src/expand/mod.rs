@@ -1,0 +1,299 @@
+//! A parsed ABC tune to its [`Timeline`] (design §5): the second stage of text → syntax tree →
+//! timeline → score.
+//!
+//! In design §5.1's order: (1) each voice's written music, with unit lengths, broken rhythm,
+//! tuplets, chords, bar rests, and overlays (`written.rs`); (2) repeats, endings, and parts
+//! unrolled into the played order (`unroll.rs`); (3) the bars laid end to end and ties joined
+//! on the played order, with every bar checked to add up (`place.rs`). Keys and accidentals
+//! are read in (1), which comes to the same as reading them on the played order (`written.rs`
+//! says why). The expander stops at its first error, which names its written place and, for
+//! what only the played order shows, the bar and the pass.
+
+mod key;
+mod place;
+pub mod timeline;
+mod unroll;
+mod written;
+
+#[cfg(test)]
+mod corpus_tests;
+#[cfg(test)]
+mod proptests;
+#[cfg(test)]
+mod tests;
+
+pub use timeline::{
+    Bar, ChordNote, Grace, GraceNote, Item, Mark, Pitch, TempoMark, Timeline, TimelineVoice,
+};
+
+use crate::abc::ast::{AbcFile, FieldValue, HeaderLine, Section, Span, Tune};
+use crate::abc::{Diagnostic, diagnostic};
+use crate::time::{Time, lcm};
+
+/// What a piece may hold once unrolled (design §5.4). `limits.toml` sets them for the game's
+/// pieces (design §9.4, M4a); these are the defaults until it does.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Limits {
+    /// Bars, as played.
+    pub bars: u32,
+    /// Notes, as played, each note of a chord one, ties joined.
+    pub notes: u32,
+}
+
+impl Limits {
+    pub const DEFAULT: Limits = Limits {
+        bars: 4096,
+        notes: 262_144,
+    };
+}
+
+impl Default for Limits {
+    fn default() -> Limits {
+        Limits::DEFAULT
+    }
+}
+
+/// The finest grid a piece's times may need: every time is a multiple of one over a number no
+/// larger than this (design §5.4, §7.3).
+pub const GRID: u64 = 1 << 32;
+
+/// An error found by the expander, before it is given its line and column.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Problem {
+    pub span: Span,
+    pub section: &'static str,
+    pub construct: &'static str,
+    /// May name a second place with [`place_marker`].
+    pub message: String,
+}
+
+/// Stands for a second place in a [`Problem`]'s message, made into "line L, column C" when the
+/// problem becomes a diagnostic.
+pub(crate) fn place_marker(span: Span) -> String {
+    format!("\u{1}{}\u{1}", span.start)
+}
+
+fn problem(span: Span, section: &'static str, construct: &'static str, message: String) -> Problem {
+    Problem {
+        span,
+        section,
+        construct,
+        message,
+    }
+}
+
+/// Expands tune `tune` (by its `X:` number; `None`: the file's only tune) of a parsed file.
+/// `text` is the file's text, for the lines and columns of an error.
+pub fn expand(
+    text: &str,
+    file: &AbcFile,
+    tune: Option<u32>,
+    limits: &Limits,
+) -> Result<Timeline, Diagnostic> {
+    expand_tune(file, tune, limits).map_err(|p| {
+        // A second place in the message becomes its line and column.
+        let mut message = String::new();
+        let mut parts = p.message.split('\u{1}');
+        message.push_str(parts.next().unwrap_or(""));
+        while let (Some(offset), Some(rest)) = (parts.next(), parts.next()) {
+            let span = Span {
+                start: offset.parse().unwrap_or(0),
+                end: offset.parse().unwrap_or(0),
+            };
+            let d = diagnostic(text, span, "", "", String::new());
+            message.push_str(&format!("line {}, column {}", d.line, d.column));
+            message.push_str(rest);
+        }
+        diagnostic(text, p.span, p.section, p.construct, message)
+    })
+}
+
+/// Parses and expands in one: the parser's errors, or the expander's one.
+pub fn compile(text: &str, tune: Option<u32>, limits: &Limits) -> Result<Timeline, Vec<Diagnostic>> {
+    let parsed = crate::abc::parse(text).map_err(|e| e.errors)?;
+    expand(text, &parsed.file, tune, limits).map_err(|d| vec![d])
+}
+
+fn tune_number(tune: &Tune) -> Option<u32> {
+    tune.header.iter().find_map(|line| match line {
+        HeaderLine::Field(f) => match f.value {
+            FieldValue::Reference(n) => Some(n.unwrap_or(1)),
+            _ => None,
+        },
+        _ => None,
+    })
+}
+
+fn expand_tune(file: &AbcFile, number: Option<u32>, limits: &Limits) -> Result<Timeline, Problem> {
+    // The tune, and the defaults the file sets before it (§2.2.2, §10.5.2).
+    let mut inherited: Vec<&HeaderLine> = file.header.iter().collect();
+    let mut chosen = None;
+    let mut count = 0;
+    for section in &file.sections {
+        match section {
+            Section::Defaults { lines, .. } if chosen.is_none() => inherited.extend(lines),
+            Section::Tune(tune) => {
+                count += 1;
+                // §10.5.1: a file's one tune without `X:` is tune 1.
+                let n = tune_number(tune).unwrap_or(1);
+                if chosen.is_none() && number.is_none_or(|want| want == n) {
+                    chosen = Some(tune);
+                }
+            }
+            _ => {}
+        }
+    }
+    let Some(tune) = chosen else {
+        return Err(problem(
+            Span::default(),
+            "2.2",
+            "tune",
+            match number {
+                Some(n) => format!("the file has no tune X:{n}"),
+                None => "the file has no tune".into(),
+            },
+        ));
+    };
+    if number.is_none() && count > 1 {
+        return Err(problem(
+            tune.span,
+            "2.2",
+            "tune",
+            format!("the file has {count} tunes: say which one plays"),
+        ));
+    }
+    let mut walker = written::Walker::new(&inherited, tune, u64::from(limits.bars))?;
+    walker.body(tune)?;
+    let header_tempo = walker.header_tempo;
+    let order = walker.part_order.clone();
+    let (voices, ignored) = walker.finish()?;
+    if voices.is_empty() {
+        return Err(problem(tune.span, "2.2", "tune", "the tune has no music".into()));
+    }
+    let marks = unroll::part_marks(&voices)?;
+    let mut out = Vec::new();
+    let mut bar_map = Vec::new();
+    let mut tempo: Vec<TempoMark> = Vec::new();
+    if let Some((beat, bpm, span)) = header_tempo {
+        tempo.push(TempoMark {
+            at: Time::ZERO,
+            beat,
+            bpm,
+            span,
+        });
+    }
+    let mut enharmonic_ties = 0;
+    let mut length: Option<(Time, &str)> = None;
+    for (k, voice) in voices.iter().enumerate() {
+        let played = unroll::unroll(voice, &marks, order.as_ref(), u64::from(limits.bars))?;
+        let placed = place::place(voice, &played)?;
+        place::check_bars(voice, &played)?;
+        match length {
+            None => length = Some((placed.length, &voice.id)),
+            Some((l, first)) if l != placed.length => {
+                let span = voice.bars.last().map_or(tune.span, |b| b.span);
+                return Err(problem(
+                    span,
+                    "7",
+                    "voice",
+                    format!(
+                        "voice {} lasts {} whole notes and voice {first} {l}: all voices end \
+                         together",
+                        voice.id, placed.length
+                    ),
+                ));
+            }
+            _ => {}
+        }
+        if k == 0 {
+            bar_map = placed
+                .bars
+                .iter()
+                .map(|&(b, start, pass)| Bar {
+                    number: voice.bars[b].number,
+                    pass,
+                    start,
+                    meter: voice.bars[b].meter,
+                })
+                .collect();
+        }
+        for (at, beat, bpm, span) in placed.tempo {
+            match tempo.iter().find(|t| t.at == at) {
+                Some(t) if t.beat == beat && t.bpm == bpm => {}
+                Some(t) => {
+                    return Err(problem(
+                        span,
+                        "3.1.8",
+                        "Q: field",
+                        format!(
+                            "two tempos at one time: this one and the one at {}",
+                            place_marker(t.span)
+                        ),
+                    ));
+                }
+                None => tempo.push(TempoMark { at, beat, bpm, span }),
+            }
+        }
+        enharmonic_ties += placed.enharmonic_ties;
+        out.push(TimelineVoice {
+            id: voice.id.clone(),
+            name: voice.name.clone(),
+            items: placed.items,
+        });
+    }
+    tempo.sort_by_key(|t| t.at);
+    let timeline = Timeline {
+        voices: out,
+        bars: bar_map,
+        tempo,
+        length: length.map_or(Time::ZERO, |l| l.0),
+        ignored: ignored.into_iter().collect(),
+        enharmonic_ties,
+    };
+    bounds(&timeline, limits)?;
+    Ok(timeline)
+}
+
+/// The notes are within the limits, and every time is on one grid (design §5.4).
+fn bounds(timeline: &Timeline, limits: &Limits) -> Result<(), Problem> {
+    let mut notes = 0_u64;
+    let mut grid = 1_u64;
+    let mut on_grid = |t: Time, span: Span| -> Result<(), Problem> {
+        grid = lcm(grid, t.den().unsigned_abs())
+            .filter(|g| *g <= GRID)
+            .ok_or_else(|| {
+                problem(
+                    span,
+                    "4.13",
+                    "length",
+                    "the piece's times are too finely divided: every time must be a \
+                     multiple of one 2^32th of a whole note's divisions"
+                        .into(),
+                )
+            })?;
+        Ok(())
+    };
+    for voice in &timeline.voices {
+        for item in &voice.items {
+            on_grid(item.at, item.span)?;
+            on_grid(item.length, item.span)?;
+            for n in &item.notes {
+                on_grid(n.length, n.span)?;
+                notes += 1;
+                if notes > u64::from(limits.notes) {
+                    return Err(problem(
+                        n.span,
+                        "4.1",
+                        "note",
+                        format!("the piece plays more than {} notes", limits.notes),
+                    ));
+                }
+            }
+        }
+    }
+    for t in &timeline.tempo {
+        on_grid(t.at, t.span)?;
+        on_grid(t.beat, t.span)?;
+    }
+    Ok(())
+}

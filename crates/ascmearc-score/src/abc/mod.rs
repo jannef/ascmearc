@@ -77,6 +77,21 @@ fn lines_of(text: &str) -> Vec<RawLine<'_>> {
     lines
 }
 
+/// A diagnostic at a place in `text`, with its line and column: for the stages after the
+/// parser, which work on the tree and know only spans.
+pub(crate) fn diagnostic(
+    text: &str,
+    span: Span,
+    section: &'static str,
+    construct: &'static str,
+    message: String,
+) -> Diagnostic {
+    let lines = lines_of(text);
+    let mut sink = Sink::new(text, &lines);
+    sink.error(span, section, construct, message);
+    sink.errors.remove(0)
+}
+
 /// Parses the text of an `.abc` file.
 pub fn parse(text: &str) -> Result<Parsed, ParseErrors> {
     let lines = lines_of(text);
