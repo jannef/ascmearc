@@ -26,8 +26,8 @@ major chord. 37 voices, 136 bars each.
 Frederick Jameson's English and Alfred Ernst's French text; catalogued as 1890, about 1900), plate
 **27001a**. Scan: Sibley Music Library, Eastman School of Music, University of Rochester,
 <https://hdl.handle.net/1802/16222>, file `39087011225515vol._201.pdf` (volume 1). The same scan is
-IMSLP #731441. Score pages 1-29 (PDF pages 9-37) hold bars 1-131; score pages 30-31 (PDF pages
-38-39) hold bars 132-136. From score page 8 on, each system runs across two facing landscape pages.
+IMSLP #731441. Score pages 1-31 (PDF pages 9-39) hold the 136 bars; bars 132-136 are on score
+pages 30-31. From score page 8 on, each system runs across two facing landscape pages.
 
 The 1873 Schott first edition (plate 20800, IMSLP #33405) could not be fetched: IMSLP and the
 Bayerische Staatsbibliothek both turn automated downloads away. The study score is Schott's own
@@ -35,18 +35,22 @@ later engraving of the same full score.
 
 **Status: a draft.**
 
-- Bars 1-131 are transcribed. **Bars 132-136 are not**: they stand as rests in every voice, and
-  ties and slurs that run on into bar 132 are cut at the end of bar 131.
+- All 136 bars are transcribed. Ties and slurs that run past bar 136 into the first scene are
+  closed at 136.
 - The second, independent proofreading pass against the scan has **not** been done.
 - The readings to recheck are listed in the file's header. In short: the tie groups of the held
-  pedal notes after bar 60; ledger-line notes in the cellos and violas where the semiquaver waves
-  are densest; the bars where two winds share a staff (bassoons 1-2, flutes 1-2, oboes 1-2 from
-  bar 112); first violins in 130; the trombones' new notes from bar 130.
+  pedal notes after bar 60, and which bars are tied in 131-136; ledger-line notes in the cellos
+  and violas where the semiquaver waves are densest; the bars where two winds share a staff
+  (bassoons 1-2, flutes 1-2, oboes 1-2 from bar 112); first violins in 130 and 136; the trombones'
+  new notes from bar 130; trumpet 1's dotted minims from bar 130; where the horns' long slurs
+  break in 132-136.
 
 **How it was read.** Page by page from renders of the scan, with a small reading aid that finds
 staff lines and filled note heads in the image and prints each head's staff position; every pitch
 was then set against the page itself. The aid reads the scan only. A checker confirms that every
-voice has 136 bars, every bar fills 6/8, slurs balance and no tie lands on a different note.
+voice has 136 bars, every bar fills 6/8, slurs balance and no tie lands on a different note. In the
+last five bars the scales double each other across the winds and strings, so each reading was also
+set against the parts that play the same notes.
 
 **Conventions.**
 
@@ -55,3 +59,5 @@ voice has 136 bars, every bar fills 6/8, slurs balance and no tie lands on a dif
 - `% bar N` at the end of every line of four bars.
 - The score has no metronome mark, only "Ruhig heitere Bewegung"; the `Q:` value is ours.
 - Printed text such as "immer p" and "sehr zart" is an annotation (`"^immer p"`).
+- Bar 136 ends in a semiquaver triplet in four voices (`(3c'/d'/e'/`), the file's only tuplet.
+- Hairpins are not transcribed.
