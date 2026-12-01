@@ -15,7 +15,7 @@ same run with sounds added and the mix changed and compares the state hash after
 
 | File | What it holds |
 |---|---|
-| `README.toml` | the vocabulary, every field with its range and default, for authors; never read |
+| `README.toml` | the vocabulary, every field with its range and default, for authors: comments only, so it loads as a family with no sound |
 | `limits.toml` | `[limits]`: what the content may ask for (sounds, a sound's layers, length, and variations, the set's buffers, the cache's megabytes), each under a ceiling in the code |
 | `mix.toml` | how the sounds are put together: `[loudness]` and `[lfe]` (the synthesiser's `Loudness`), `[voices]`, `[turn]`, `[place]`, `[heard.loud]`, `[heard.clear]`, `[heard.faint]`, `[levels]`, `[duck]`, `[limiter]`, `[reduced]`, `[setup]`. Every table and number required, each number in a range in the code |
 | any other `.toml` | a family of `[[sound]]` entries (`interface.toml`, `world.toml`, ...), in the synthesiser's form |
