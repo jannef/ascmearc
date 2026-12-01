@@ -366,9 +366,18 @@ steady, never shadowed by creatures) and `light_sources()` contributions, less c
 and folds in UV (violet tint) and the darkvision fade. It skips the frame (no composite, no
 upload) when the composite would repeat the last one (#785): `Game` and `Shadows` unchanged
 (change detection), no transient or spell light live now or in the last composite, the same
-origin, size, and flicker switch, and either no flickering source lit the grid or the visual time
-is the same (`VisualLight::would_repeat`; `--freeze-time`, flicker off, idle frames). A new input
-of the composite must become one of these conditions, or the map keeps stale light. Gameplay light lives in
+origin, size, flicker switch, and cloud shadows' clock, and either no flickering source lit the
+grid or the visual time is the same (`VisualLight::would_repeat`; `--freeze-time`, flicker off,
+idle frames). A new input of the composite must become one of these conditions, or the map keeps
+stale light. **Cloud shadows** (`render/clouds.rs`, #2290; `docs/design/fx-eye-candy.md` 4.3,
+visual only): on the overworld, with the sun up, in clear weather, and with the `weather` switch
+on, `clouds::clock` gives the moment (visual time stepped at 10 a second, so the light is
+recomposited ten times a second while they show; 0 with `motion` off) and `clouds::shade` the
+share of the sun's light a cell keeps then: two octaves of value noise of the level position
+carried east-south-east by the wind (about a cell every three seconds), patches some twelve cells
+across over about half the map, at most 25 % of the sun's direct light taken at a patch's heart
+(the sky's and the lamps' light stays, so a cell darkens by less). Only the sun's contribution is scaled (`Emitter::Sun`), so a patch shows only where the
+sun lights a cell the player sees: never on remembered cells, in the shade, or by night. Gameplay light lives in
 `ascmearc-core/src/light/` (`mod.rs`: falloff and the wall-face rule; `cache.rs`: per-source shadow
 masks, kept for every level visited, so a terrain change on any level calls `terrain_changed`
 (#1518; ice, transparent to transparent, writes directly), a `hollow` preset's leaving out its own cell, and the player's carried light from
@@ -468,10 +477,16 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
     instances and fill estimated when the list is made; over it, the ambient terrain emitters
     give way, the farthest from the player first, and a field that alone does not fit is not
     drawn (logged once).
+  - **The content's own fields** (`ui/fields.rs`, the `particles` switch): each `[[placement]]`
+    with `on = "field"` whose `when` holds (its `level`, `sun`, `weather`, and `temperature`
+    read from the perception snapshot; its `light` tested by the engine cell by cell; `within`
+    not read: a field's sources are every cell) is one field row over what is in sight, as a
+    weather's: the ash falling on the overworld (`data/particles/ash.toml`, `ash_fall` on `sky`
+    cells, by day and night in any weather).
   Lighting is the engine's: a lit particle is shaded once at its middle with the map's own
   functions and kept within display white, a glowing one is a light itself. Not drawn yet, though
-  loaded and checked: a placement's `when`, the triggers `creatures` and `cast`, and a
-  `[[placement]]` of its own (the design's §10, PR 9). The free-glyph layer still has the sky
+  loaded and checked: the `when` of a placement written on a host, the triggers `creatures` and
+  `cast` (the design's §10, PR 9). The free-glyph layer still has the sky
   mask and `FreeGlyph::slant` the rain used (`FreeGlyphs::sky`), now unused, until the deletion
   that follows.
 - **Glow and heat haze** run in `console.wgsl` from two spare bytes of the per-cell animation

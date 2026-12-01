@@ -620,29 +620,46 @@ fn every_builtin_kind_and_placement_loads() {
     let title: Vec<ParticleKindId> = (scene.fields.iter().map(|f| f.kind))
         .chain(scene.emitters.iter().map(|e| e.kind))
         .collect();
+    // Made after the migration, so not bound by its rules: the overworld's ash and Fyrbeorg
+    // (#2290; `volcano_smoke` was an inline emitter, retuned there).
+    let since = [
+        "ash_fall",
+        "volcano_glow",
+        "volcano_smoke",
+        "volcano_sparks",
+    ];
+    let new = |id: &str| since.contains(&id);
     assert_eq!(
         table.kinds().len(),
-        54,
-        "49 from the inline emitters, the missile's puff, and the title scene's four"
+        57,
+        "49 from the inline emitters, the missile's puff, the title scene's four, and three of #2290"
     );
     assert_eq!(
         *table.limits(),
         ParticleLimits::default(),
         "the shipped limits"
     );
-    assert!(table.masks().is_empty() && table.placements().is_empty());
+    assert!(table.masks().is_empty());
+    // The one placement of its own: the ash on the overworld.
+    let own: Vec<&str> = (table.placements().iter())
+        .map(|p| p.name.as_str())
+        .collect();
+    assert_eq!(own, ["ash_fall"]);
     for (i, kind) in table.kinds().iter().enumerate() {
         // The migration wrote the old code's hidden rule out: a life of 70 % to 100 %.
         let [min, max] = kind.life;
         assert!(
-            title.contains(&ParticleKindId(i as u16)) || (min - 0.7 * max).abs() < 1e-5,
+            title.contains(&ParticleKindId(i as u16))
+                || new(&kind.id)
+                || (min - 0.7 * max).abs() < 1e-5,
             "{}: {:?}",
             kind.id,
             kind.life
         );
-        // Fields no built-in kind sets yet.
+        // Fields no built-in kind sets yet, but `shade` on #2290's.
+        let shade = if new(&kind.id) { 0.0 } else { kind.shade };
         assert_eq!(
-            (kind.orbit, kind.shade, kind.stagger),
+            (kind.orbit, shade, kind.stagger),
             (0.0, 0.0, 0.0),
             "{}",
             kind.id
@@ -667,7 +684,11 @@ fn every_builtin_kind_and_placement_loads() {
         .chain(effects)
         .chain(weather)
         .collect();
-    assert_eq!(placed.len(), 54, "one for each inline emitter there was");
+    assert_eq!(
+        placed.len(),
+        56,
+        "one for each inline emitter there was, and Fyrbeorg's glow and sparks"
+    );
     for p in &placed {
         assert_eq!(table.kind(p.kind).id, p.name);
         assert_eq!((p.density, p.tint), (1.0, None), "{}", p.name);
@@ -677,7 +698,10 @@ fn every_builtin_kind_and_placement_loads() {
     for (i, kind) in table.kinds().iter().enumerate() {
         let id = ParticleKindId(i as u16);
         assert!(
-            id == puff || title.contains(&id) || placed.iter().any(|p| p.kind == id),
+            id == puff
+                || title.contains(&id)
+                || placed.iter().any(|p| p.kind == id)
+                || table.placements().iter().any(|p| p.kind == id),
             "{} is placed",
             kind.id
         );

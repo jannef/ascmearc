@@ -34,14 +34,17 @@
 //!
 //! [`SeenLight::is_flash`]: ascmearc_core::perception::SeenLight::is_flash
 //!
+//! Cloud shadows ([`super::clouds`], visual only) scale the sun's contribution on the overworld.
+//!
 //! Creature shadows ([`super::shadows`], visual only as well) take part of each source's
 //! contribution away behind the creatures it lights. The shaded light is left out of what is
 //! drawn but not out of what darkvision measures, so darkvision's glow never brightens a shadow.
 //!
 //! [`update`] skips a frame whose composite would repeat the last one: `Game` and `Shadows`
 //! unchanged, no transient or spell light live (now or then), the same origin, size, and flicker
-//! switch, and no flickering source lighting the grid or the same visual time
-//! ([`VisualLight::would_repeat`]). A new input of the composite must join these conditions.
+//! switch, the same cloud shadows' clock, and no flickering source lighting the grid or the same
+//! visual time ([`VisualLight::would_repeat`]). A new input of the composite must join these
+//! conditions.
 //!
 //! The console shader (`lighting.wgsl`) lights terrain per pixel, interpolating between cell
 //! centers ([`interpolation_weights`]). A neighbor only contributes if it is lit and transparent,
@@ -61,7 +64,7 @@ use ascmearc_core::Pos;
 use ascmearc_core::content::{LightId, MAX_DARKEN};
 use ascmearc_core::fov::radius2;
 use ascmearc_core::light::Light;
-use ascmearc_core::perception::{CellView, PerceptionView};
+use ascmearc_core::perception::{CellView, Emitter, PerceptionView};
 use glam::{IVec2, UVec2, Vec2, Vec3, Vec4};
 
 /// Cells of light around the map grid on each side, so interpolation at the edges of the
@@ -241,6 +244,7 @@ struct Inputs {
     time: Option<f32>,
     unsteady: bool,
     flash: Vec<(LightId, f32)>,
+    clouds: Option<f32>,
 }
 
 impl Default for VisualLight {
@@ -272,12 +276,13 @@ impl VisualLight {
     ) {
         let none = Transients::default();
         let spells = SpellLights::default();
-        self.composite_with(view, shadows, (&none, &spells), origin, size, time);
+        self.composite_with(view, shadows, (&none, &spells), origin, size, time, None);
     }
 
     /// [`VisualLight::composite`] with this frame's transient lights (moving lights added, held
     /// sources left out) and spell effects' lights (added, and everything else dimmed by their
-    /// darkening).
+    /// darkening), and the sun's light under the cloud shadows at `clouds` ([`super::clouds`]).
+    #[allow(clippy::too_many_arguments)]
     pub fn composite_with(
         &mut self,
         view: &PerceptionView<'_>,
@@ -286,6 +291,7 @@ impl VisualLight {
         origin: IVec2,
         size: UVec2,
         time: Option<f32>,
+        clouds: Option<f32>,
     ) {
         let content = view.content();
         let n = (size.x * size.y) as usize;
@@ -355,6 +361,7 @@ impl VisualLight {
                 _ => Modulation::STEADY,
             };
             let shadows = shadows.of(source.key);
+            let clouds = clouds.filter(|_| matches!(source.emitter, Emitter::Sun(_)));
             if source.is_flash() {
                 // A spell's flash is the spell's light: drawn by its visual fade, and measured so
                 // by darkvision, so a faded flash looks as the cell did before it.
@@ -375,7 +382,9 @@ impl VisualLight {
                     && flags[i] & LIT != 0
                 {
                     let light = light_vec(light);
-                    let draw = modulation.color(light) * shadows.keep(p);
+                    let at = Vec2::new(p.x as f32, p.y as f32) + 0.5;
+                    let cloud = clouds.map_or(1.0, |t| super::clouds::shade(at, t));
+                    let draw = modulation.color(light) * shadows.keep(p) * cloud;
                     unsteady |= flickers;
                     sums[i] += light;
                     drawn[i] += draw;
@@ -469,24 +478,28 @@ impl VisualLight {
             time,
             unsteady,
             flash: spells.flash.clone(),
+            clouds,
         });
     }
 
-    /// Whether compositing at `origin`, `size`, and `time` with `flash` shares would repeat the
-    /// last composite, given `Game` and `Shadows` unchanged and no transient or spell light live:
-    /// it had none either, read the same grid, flicker switch, and flash shares, and no
-    /// flickering source lit it or `time` is the same.
+    /// Whether compositing at `origin`, `size`, and `time` with `flash` shares and the cloud
+    /// shadows at `clouds` would repeat the last composite, given `Game` and `Shadows` unchanged
+    /// and no transient or spell light live: it had none either, read the same grid, flicker
+    /// switch, flash shares, and cloud clock, and no flickering source lit it or `time` is the
+    /// same.
     fn would_repeat(
         &self,
         origin: IVec2,
         size: UVec2,
         time: Option<f32>,
         flash: &[(LightId, f32)],
+        clouds: Option<f32>,
     ) -> bool {
         self.last.as_ref().is_some_and(|last| {
             (last.origin, last.size, last.time.is_some()) == (origin, size, time.is_some())
                 && (!last.unsteady || last.time == time)
                 && last.flash == flash
+                && last.clouds == clouds
         })
     }
 
@@ -689,16 +702,17 @@ pub fn update(
     let size = UVec2::new(grid.console.cols(), grid.console.rows()) + 2 * MARGIN as u32;
     let time = effects.flicker.then_some(visual.seconds);
     let origin = grid.level_origin - MARGIN;
+    let clouds = super::clouds::clock(&view, effects, visual);
     let idle = *transients == Transients::default() && spells.is_idle();
     if idle
         && !run_changed
         && !shadows_changed
-        && light.would_repeat(origin, size, time, &spells.flash)
+        && light.would_repeat(origin, size, time, &spells.flash, clouds)
     {
         return;
     }
     let extra = (transients, spells);
-    light.composite_with(&view, shadows, extra, origin, size, time);
+    light.composite_with(&view, shadows, extra, origin, size, time, clouds);
 }
 
 impl VisualLight {
@@ -983,6 +997,60 @@ mod tests {
     }
 
     #[test]
+    fn cloud_shadows_only_take_the_suns_light_away() {
+        // The showcase's overworld at 08:00 in clear weather: the sun is up.
+        let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
+        let mut world = World::new(content, "world", None).expect("world");
+        for action in ascmearc_core::action::parse_actions("weather:clear").expect("actions") {
+            world.apply(&action);
+        }
+        let view = world.perception();
+        let (effects, visual) = (Effects::ALL_ON, VisualTime::default());
+        let clouds = crate::render::clouds::clock(&view, &effects, &visual);
+        assert_eq!(clouds, Some(0.0));
+        let off = Effects {
+            weather: false,
+            ..Effects::ALL_ON
+        };
+        assert_eq!(crate::render::clouds::clock(&view, &off, &visual), None);
+
+        let size = UVec2::new(view.width() as u32, view.height() as u32);
+        let (none, spells) = (Transients::default(), SpellLights::default());
+        let composite = |clouds: Option<f32>| {
+            let mut light = VisualLight::default();
+            let extra = (&none, &spells);
+            let shadows = Shadows::default();
+            light.composite_with(&view, &shadows, extra, IVec2::ZERO, size, None, clouds);
+            light
+        };
+        let (clear, shaded) = (composite(None), composite(Some(4.0)));
+        let mut darker = 0;
+        for y in 0..view.height() {
+            for x in 0..view.width() {
+                let at = center(Pos::new(x, y));
+                match (clear.sample(at), shaded.sample(at)) {
+                    (Some(a), Some(b)) => {
+                        assert!(b.rgb.cmple(a.rgb + 1e-6).all(), "{at}: never lighter");
+                        // The patch's depth of the sun's share at most: the rest stays.
+                        let floor = a.rgb * (1.0 - crate::render::clouds::DEPTH) - 1e-6;
+                        assert!(b.rgb.cmpge(floor).all(), "{at}: never darker than a patch");
+                        darker += usize::from(b.rgb.x < a.rgb.x - 1e-4);
+                    }
+                    (a, b) => assert_eq!(a, b, "{at}: nothing unseen is lit"),
+                }
+            }
+        }
+        assert!(darker > 0, "some cell is under a cloud");
+        // While the clock stands still the light is not recomposited; when it steps, it is.
+        let mut light = composite(Some(4.0));
+        let origin = IVec2::ZERO;
+        assert!(light.would_repeat(origin, size, None, &[], Some(4.0)));
+        assert!(!light.would_repeat(origin, size, None, &[], Some(4.1)));
+        light.invalidate();
+        assert!(!light.would_repeat(origin, size, None, &[], Some(4.0)));
+    }
+
+    #[test]
     fn firelight_drifts_in_hue_and_intensity_but_not_reduced() {
         // The start room is lit by its sconces.
         let world = showcase(&[]);
@@ -1014,30 +1082,30 @@ mod tests {
         let shadows = Shadows::compute(&view);
         let mut light = whole_level(&world, Some(1.0));
         let (origin, size) = (IVec2::ZERO, light.size);
-        assert!(light.would_repeat(origin, size, Some(1.0), &[]));
+        assert!(light.would_repeat(origin, size, Some(1.0), &[], None));
         assert!(
-            !light.would_repeat(origin, size, Some(1.5), &[]),
+            !light.would_repeat(origin, size, Some(1.5), &[], None),
             "flicker moves"
         );
         assert!(
-            !light.would_repeat(origin, size, None, &[]),
+            !light.would_repeat(origin, size, None, &[], None),
             "flicker switched off"
         );
         assert!(
-            !light.would_repeat(IVec2::ONE, size, Some(1.0), &[]),
+            !light.would_repeat(IVec2::ONE, size, Some(1.0), &[], None),
             "scrolled"
         );
         assert!(
-            !light.would_repeat(origin, size + UVec2::X, Some(1.0), &[]),
+            !light.would_repeat(origin, size + UVec2::X, Some(1.0), &[], None),
             "resized"
         );
         // Steady light repeats at any time until the flicker switch is turned on.
         light.composite(&view, &shadows, origin, size, None);
-        assert!(light.would_repeat(origin, size, None, &[]));
-        assert!(!light.would_repeat(origin, size, Some(1.0), &[]));
+        assert!(light.would_repeat(origin, size, None, &[], None));
+        assert!(!light.would_repeat(origin, size, Some(1.0), &[], None));
         // A grid no torch lights repeats at any time, flicker on.
         light.composite(&view, &shadows, origin, UVec2::ONE, Some(1.0));
-        assert!(light.would_repeat(origin, UVec2::ONE, Some(2.0), &[]));
+        assert!(light.would_repeat(origin, UVec2::ONE, Some(2.0), &[], None));
         // While a transient or spell light is live, and the frame after, nothing repeats.
         let missile = Transients {
             lights: vec![TransientLight {
@@ -1055,10 +1123,10 @@ mod tests {
             (&missile, &SpellLights::default()),
             (&Transients::default(), &spell),
         ] {
-            light.composite_with(&view, &shadows, extra, origin, size, None);
-            assert!(!light.would_repeat(origin, size, None, &[]));
+            light.composite_with(&view, &shadows, extra, origin, size, None, None);
+            assert!(!light.would_repeat(origin, size, None, &[], None));
             light.composite(&view, &shadows, origin, size, None);
-            assert!(light.would_repeat(origin, size, None, &[]));
+            assert!(light.would_repeat(origin, size, None, &[], None));
         }
     }
 
@@ -1161,7 +1229,15 @@ mod tests {
         );
         let mut lit = VisualLight::default();
         let extra = (&Transients::default(), &spells);
-        lit.composite_with(&view, &Shadows::default(), extra, IVec2::ZERO, size, None);
+        lit.composite_with(
+            &view,
+            &Shadows::default(),
+            extra,
+            IVec2::ZERO,
+            size,
+            None,
+            None,
+        );
         assert_eq!(lit.keep(), keep);
         let at = |l: &VisualLight, x: f32, y: f32| l.sample(Vec2::new(x, y)).expect("lit").rgb;
         // Out of its reach, everything is darkened; at it, its own light dominates.
@@ -1177,7 +1253,15 @@ mod tests {
             ..spells.clone()
         };
         let extra = (&Transients::default(), &calm);
-        undimmed.composite_with(&view, &Shadows::default(), extra, IVec2::ZERO, size, None);
+        undimmed.composite_with(
+            &view,
+            &Shadows::default(),
+            extra,
+            IVec2::ZERO,
+            size,
+            None,
+            None,
+        );
         assert_eq!(at(&undimmed, 2.5, 18.5), at(&plain, 2.5, 18.5));
         assert_eq!(undimmed.keep(), 1.0);
     }
@@ -1228,7 +1312,15 @@ mod tests {
             };
             let mut light = VisualLight::default();
             let extra = (&Transients::default(), &spells);
-            light.composite_with(&view, &Shadows::default(), extra, IVec2::ZERO, size, None);
+            light.composite_with(
+                &view,
+                &Shadows::default(),
+                extra,
+                IVec2::ZERO,
+                size,
+                None,
+                None,
+            );
             light
         };
         let (full, half, out) = (at(1.0, 0.0), at(0.5, 0.0), at(0.0, 0.0));

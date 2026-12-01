@@ -1,0 +1,27 @@
+# Ash falling on the overworld (#2290): the march's ash, as the title scene's (`title_ash`) falls
+# on its painting, coming down over the whole map wherever the player sees under the sky, by
+# day and by night, in any weather. README.toml has the fields. Map scale: a cell is a mile, so
+# it is slow and sparse; each fleck takes the light where it falls.
+
+[[particle]]
+id = "ash_fall"
+glyphs = "·.'`,"
+colors = ["#bdb5ad", "#8e8780"]
+rate = 0.035
+life = [5.0, 8.0]
+velocity = [0.12, 0.28]
+velocity_jitter = [0.08, 0.06]
+area = [0.5, 0.5]
+wander = [0.3, 0.0]
+wander_rate = 0.2
+scale = 0.65
+shade = 0.15
+fade_in = 0.2
+fade_out = 0.4
+opacity = 0.55
+
+[[placement]]
+kind = "ash_fall"
+on = "field"
+where = ["sky"]
+when = { level = ["overworld"] }

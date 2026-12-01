@@ -18,8 +18,8 @@ use super::motion::{self, Motion};
 use super::sounds::{self, SoundMarkers};
 use super::spells::{self, Spells};
 use super::{
-    DevOverlays, MapKey, altar_halo, flames, glyphs, morph_demo, particle_mask, rain, sensed,
-    spell_glow, target, title_scene,
+    DevOverlays, MapKey, altar_halo, fields, flames, glyphs, morph_demo, particle_mask, rain,
+    sensed, spell_glow, target, title_scene,
 };
 use crate::client::watch::{Seen, Tracked};
 use crate::frontend;
@@ -339,6 +339,7 @@ impl MapPresentation {
             &mut m.effects,
         );
         rain::emit(game, effects, placer, m.mask.sight(), emitters);
+        fields::emit(game, effects, placer, m.mask.sight(), emitters);
         sounds::emit(game, grid, visual, effects, settings, &self.sounds, free);
         sensed::emit(game, grid, settings, free);
         // The dead fading, under the living.

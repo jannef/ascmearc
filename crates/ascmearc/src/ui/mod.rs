@@ -43,6 +43,7 @@ mod dying;
 mod effects;
 pub(crate) mod encounter;
 mod equipment_screen;
+mod fields;
 mod files_screen;
 mod flames;
 mod flinch;
