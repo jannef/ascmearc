@@ -180,6 +180,12 @@ pub struct Args {
     #[arg(long, value_name = "KEYS", value_parser = parse_keys)]
     pub keys: Option<Keys>,
 
+    /// Dev: hold the `--keys` presses until frame N (counted from 0), so the frames before show
+    /// the turn before them (under `--clip`, the keys act N / `--clip-fps` seconds in). 0 presses
+    /// them in the first frame.
+    #[arg(long, value_name = "N", default_value_t = 0, requires = "keys")]
+    pub keys_after_frames: u32,
+
     /// Number of frames to render before taking the `--capture` screenshot.
     #[arg(long, default_value_t = 10)]
     pub capture_after_frames: u32,

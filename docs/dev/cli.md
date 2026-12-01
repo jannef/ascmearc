@@ -37,7 +37,8 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   replay of them from `--scenario` first (`ascmearc-cli replay --create`); `--replay` takes one
   made already. `--crop` cuts a rectangle of the window's pixels, then `--width` scales it
   (keeping the aspect). Anything after `--` goes to the game as it is (`-- --character
-  dwarf,female,warrior`). One palette for every frame (255 colours by median cut, weighted so the
+  dwarf,female,warrior`; `-- --keys "Esc s" --keys-after-frames 1` acts in the clip's second
+  frame). One palette for every frame (255 colours by median cut, weighted so the
   few bright glyphs keep theirs beside the dark floor's shades, no dithering), and each frame
   stores only the rectangle that changed, its unchanged pixels transparent: a 1.5 s clip of a
   spell at 640×360 is about 300 KiB. The same command makes the same bytes every time. Posting
@@ -358,7 +359,12 @@ logs are, over Settings), `controls`, and `dialog` (the quit dialog).
 - `--keys "KEYS"` (dev): press keys at startup, after any `--replay`, as if typed (single
   characters, or `Enter`, `Esc`, `Tab`, `Up`, `Down`, `Left`, `Right`), so captures show what
   they open: `--keys Left` at a shop's door owing (the pay dialog), `--keys "d b Enter"` (a sell
-  offer).
+  offer). They are routed in the first frame (frame 0), before anything is drawn;
+  `--keys-after-frames N` holds them until frame N, so the frames before draw the turn before
+  them. An effect that needs the frame before its turn (a death fade needs the creature drawn
+  the turn before) shows only then; under `--clip` the keys act N / `--clip-fps` seconds in:
+  `cargo xtask clip --scenario arena --actions "wait*6" --to 1 -- --keys "Esc s"
+  --keys-after-frames 1`.
 - `--replay FILE`: apply a replay at startup (its scenario, seed, character, and name win; a hash
   divergence is logged as a warning), so `--capture` can screenshot any state.
 - `--record FILE`: write every applied action (with state hashes) to a replay, rewritten after
