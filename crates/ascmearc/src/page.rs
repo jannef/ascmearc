@@ -17,7 +17,7 @@ const CANVAS: &str = "ascmearc-canvas";
 
 /// Starts the game on the page and returns: the browser calls the host from then on
 /// ([`host::run_web`]). The log comes first, so that a panic of the start is told in the
-/// console; a start that fails panics, which is how its page learns of it.
+/// console; a start that fails logs why there and panics, which is how its page learns of it.
 pub fn start() {
     // An error is a log already installed, which serves as well.
     let _ = host::log::install();

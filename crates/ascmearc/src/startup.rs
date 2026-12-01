@@ -5,8 +5,9 @@
 //! content, and the run the command line asks for ([`prepare`]), then the client
 //! ([`Prepared::start`]).
 //!
-//! A failure here is told on stderr, with the warnings found so far, and is [`Failed`]: the
-//! binary exits with an error and opens no window.
+//! A failure here is [`Failed`]: the binary exits with an error and opens no window. A file
+//! command's is told on stderr; `prepare`'s goes through the host's log (stderr and the log
+//! file, or the page's console), with the warnings found so far.
 
 use crate::cli::Args;
 use crate::client::{Client, Start};
@@ -17,14 +18,20 @@ use crate::{game, graveyard, logging, paths, settings, ui};
 use ascmearc_core::content::Content;
 use std::sync::Arc;
 
-/// The start failed, and the player was told why on stderr: the binary exits with an error.
+/// The start failed, and the player was told why: the binary exits with an error.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Failed;
 
-/// Tells why on stderr, after the warnings held.
+/// Tells why through the host's log, after the warnings held, so that the reason reaches the
+/// log file and the page's console too (#2339); on stderr if no log could be installed.
 fn failed(err: impl std::fmt::Display) -> Failed {
-    logging::print_early_warnings();
-    eprintln!("ascmearc: {err}");
+    if tracing::dispatcher::has_been_set() {
+        logging::log_early_warnings();
+        tracing::error!("{err}");
+    } else {
+        logging::print_early_warnings();
+        eprintln!("ascmearc: {err}");
+    }
     Failed
 }
 
