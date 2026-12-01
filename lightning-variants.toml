@@ -1,0 +1,227 @@
+# Lightning variants (exploration for PR #2312). `lightning_0_current` is the PR's sound, unchanged
+# but for its id and its one slot. Everything else is the vocabulary plus the prototype's two
+# sound-level tables, `echo` and `reverb`.
+
+[[sound]]
+id = "lightning_0_current"
+category = "magic"
+priority = 8
+instances = 2
+duck = 4
+
+[[sound.layer]]                 # the crack
+wave = "white"
+attack = 0.0006
+decay = 0.06
+highpass = 2000
+
+[[sound.layer]]                 # the arc, as the speaker says it
+wave = "square"
+freq = { from = 2400, to = 300 }
+pit = true
+repeat = 25
+attack = 0.001
+hold = 0.05
+decay = 0.16
+level = -5
+lowpass = 7000
+
+[[sound.layer]]                 # the crackle
+wave = "lfsr_short"
+freq = { from = 6000, to = 1500 }
+at = 0.02
+decay = 0.22
+tremolo = { depth = 0.8, rate = 31 }
+level = -9
+highpass = 800
+crush_bits = 4
+
+# A: a near strike. A blink of static, a hard crack, a thump, and one slap off a wall.
+[[sound]]
+id = "lightning_a_slap"
+gain = 2.1
+category = "magic"
+priority = 8
+instances = 2
+duck = 4
+echo = { delay = 0.115, feedback = 0.3, mix = 0.5, lowpass = 6000 }
+
+[[sound.layer]]                 # the charge: static, rising
+wave = "lfsr"
+freq = { from = 1200, to = 9000 }
+attack = 0.075
+decay = 0.005
+curve = "linear"
+tremolo = { depth = 0.9, rate = 55 }
+highpass = 2000
+level = -8
+
+[[sound.layer]]                 # the crack: everything at once
+wave = "white"
+at = 0.08
+attack = 0.0005
+decay = 0.07
+drive = 9
+
+[[sound.layer]]                 # the crackle: clicks, thinning out
+wave = "white"
+freq = { from = 260, to = 50 }
+at = 0.09
+attack = 0.001
+decay = 0.3
+highpass = 3000
+drive = 18
+level = -6
+
+[[sound.layer]]                 # the thump
+wave = "brown"
+at = 0.085
+attack = 0.004
+hold = 0.03
+decay = 0.28
+lowpass = { from = 900, to = 90 }
+drive = 6
+level = -2
+
+# B: a strike over open ground. The crack, then thunder that rolls away: each echo duller.
+[[sound]]
+id = "lightning_b_rolling"
+gain = -1.7
+category = "magic"
+priority = 8
+instances = 2
+duck = 4
+echo = { delay = 0.29, feedback = 0.33, mix = 0.55, lowpass = 400 }
+
+[[sound.layer]]                 # the crack
+wave = "white"
+attack = 0.0005
+decay = 0.09
+drive = 9
+
+[[sound.layer]]                 # the crackle
+wave = "white"
+freq = { from = 220, to = 40 }
+at = 0.01
+attack = 0.001
+decay = 0.45
+highpass = 2500
+drive = 18
+level = -6
+
+[[sound.layer]]                 # the boom
+wave = "brown"
+at = 0.03
+attack = 0.01
+hold = 0.15
+decay = 1.4
+lowpass = { from = 700, to = 80 }
+drive = 6
+level = -1
+
+[[sound.layer]]                 # the roll: a second, lower wave of it
+wave = "brown"
+at = 0.4
+attack = 0.2
+hold = 0.35
+decay = 1.0
+lowpass = { from = 300, to = 60 }
+tremolo = { depth = 0.6, rate = 4.3 }
+level = -4
+
+# C: the whole story in a stone hall. Charge, crack, crackle, rumble, and the room answering.
+[[sound]]
+id = "lightning_c_hall"
+gain = -0.7
+category = "magic"
+priority = 8
+instances = 2
+duck = 4
+reverb = { size = 2.0, decay = 1.8, damp = 1800, mix = 1.2 }
+
+[[sound.layer]]                 # the charge: static rising for a fifth of a second
+wave = "lfsr"
+freq = { from = 700, to = 10000 }
+attack = 0.19
+decay = 0.01
+curve = "linear"
+tremolo = { depth = 0.9, rate = 47 }
+highpass = { from = 1200, to = 4000 }
+level = -10
+
+[[sound.layer]]                 # the crack
+wave = "white"
+at = 0.2
+attack = 0.0005
+decay = 0.08
+drive = 9
+
+[[sound.layer]]                 # the crackle
+wave = "white"
+freq = { from = 240, to = 45 }
+at = 0.21
+attack = 0.001
+decay = 0.4
+highpass = 2800
+drive = 18
+level = -6
+
+[[sound.layer]]                 # the rumble
+wave = "brown"
+at = 0.21
+attack = 0.012
+hold = 0.1
+decay = 1.1
+lowpass = { from = 600, to = 70 }
+tremolo = { depth = 0.35, rate = 6.1 }
+drive = 6
+level = -2
+
+# D: the console's thunder. Only the NES's noise register and its triangle, in 4 bits, and an
+# echo that is the same sound again, quieter, with nothing rounded off.
+[[sound]]
+id = "lightning_d_8bit"
+gain = -3.5
+category = "magic"
+priority = 8
+instances = 2
+duck = 4
+echo = { delay = 0.17, feedback = 0.5, mix = 0.5, lowpass = 20000 }
+
+[[sound.layer]]                 # the charge: the register's clock climbing
+wave = "lfsr"
+freq = { from = 500, to = 7000 }
+attack = 0.1
+decay = 0.005
+curve = "linear"
+tremolo = { depth = 1.0, rate = 40 }
+crush_bits = 4
+level = -12
+
+[[sound.layer]]                 # the crack: the register at its fastest
+wave = "lfsr"
+freq = 16000
+at = 0.105
+attack = 0.0005
+decay = 0.06
+crush_bits = 4
+
+[[sound.layer]]                 # the thunder: the register's clock falling, as the consoles did it
+wave = "lfsr"
+freq = { from = 5000, to = 150 }
+at = 0.12
+attack = 0.002
+hold = 0.05
+decay = 0.55
+crush_bits = 4
+level = -3
+
+[[sound.layer]]                 # the boom: the triangle, falling
+wave = "triangle"
+freq = { from = 90, to = 32, over = 0.3 }
+at = 0.11
+attack = 0.003
+hold = 0.05
+decay = 0.4
+crush_bits = 4
+level = -3
