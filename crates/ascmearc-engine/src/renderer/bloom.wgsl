@@ -117,7 +117,7 @@ fn reduce(in: VertexOutput) -> @location(0) vec4<f32> {
 // slowly. It dims what does not glow: a scene pixel over white is dimmed less and less up to
 // `EXPOSURE_KNEE` over it, the flash itself not at all.
 const EXPOSURE_FLOOR: f32 = 0.0005;
-const EXPOSURE_STRENGTH: f32 = 240.0;
+const EXPOSURE_STRENGTH: f32 = 900.0;
 const EXPOSURE_MIN: f32 = 0.3;
 const EXPOSURE_KNEE: f32 = 0.25;
 const EXPOSURE_SNAP: f32 = 0.002;

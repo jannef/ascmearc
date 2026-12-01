@@ -403,7 +403,8 @@ host").
 - **The pipelines are built once**, fifteen of them: the four layers' (console, glow, free
   glyphs, tint), each for the output's format and for the HDR one; bloom's six (`bright`;
   `blur`, run five times: across and down for each halo, and once of no reach to take the
-  overbright part to a quarter of the size; the exposure's `reduce` and `adapt`; the screen
+  overbright part to a quarter of the size; the exposure's `reduce` and `adapt`, this one
+  into a full-float texel (`pipelines::EXPOSURE_FORMAT`); the screen
   pass, `composite`; and `present`); and the UI console at one sample into the HDR screen. No
   shader cache of our own.
 - **The draw order**: the map console, the glow's halos, the free glyphs, the
@@ -448,31 +449,46 @@ host").
   numbers are the look, and the owner reviews it (the goldens hold it). It is the costliest
   thing in a frame (`docs/perf.md`).
 - **Eye adaptation** (`renderer/exposure.rs`; #2257, the owner's idea): when something very
-  bright appears (a lightning bolt, a fireball), the rest of the screen dims a little and
-  briefly, as eyes adapt, so the flash does not wash it out. It is on with `Post::bloom` and
-  off with it (reduced effects turn bloom off), with no setting and no seam field of its own.
+  bright appears (a lightning bolt, a fireball), the rest of the screen dims hard and briefly,
+  as eyes adapt, so the flash pops against a dark world, and the world comes back as the eyes
+  recover. Pushed hard on the owner's word (#2263: "i don't see any difference really", then
+  "push the effect hard"). It is on with `Post::bloom` and off with it (reduced effects turn
+  bloom off), with no setting and no seam field of its own.
   - *Measured* on the GPU, with no readback: bloom's quarter-size overbright part is averaged
     down a sixteenth a pass (`reduce`) to at most `REDUCED` texels a side, which `adapt` reads
-    whole: the screen's mean of what is over 1, its brightest channel. A glint, a gem, or a
-    brazier is about 0.0001 (the parity tool's entries: 0.00003 to 0.00012); the lightning
-    bolt and the fireball about 0.003.
-  - *The target* is exactly 1 up to `EXPOSURE_FLOOR` (0.0005), then falls by
-    `EXPOSURE_STRENGTH` (60) for each unit over it, never below `EXPOSURE_MIN` (0.75): about
-    0.85 for the bolt and 0.87 for the fireball at their peaks. Kept small because those
-    spells already darken the rest of the map on their own (`darken` in `effects.toml`, to
-    0.65 and 0.7), and the two stack.
-  - *Smoothed* in a pair of one-texel textures (`adapt` draws this frame's from the last; the
-    screen pass reads it; it is copied over the last after), by the visual time between two
-    drawn frames (`Renderer::draw`, from `ConsoleParams::time`; at most `MAX_DT`, as the
-    host's): towards a darker target with the time constant `ATTACK` (30 ms: most of the way
-    in under 100 ms), back with `RELEASE` (150 ms: most of the way in half a second), and
-    exactly its target once within `EXPOSURE_SNAP` (the state is half floats). With no time
-    between two frames (the first drawn, bloom's targets made anew, bloom turned on again, a
-    frozen clock) it is its target at once, so a `--freeze-time` capture shows the adapted picture.
-  - *Applied* in the screen pass, before the halos: the scene times the exposure. What is over
-    1 is still clamped: the bolt's core stays white, and the fireball's shows a little more of
-    its hue. A frame with nothing overbright is exactly 1, the same picture as before (the
-    parity tool's seven byte-identical entries stay so).
+    whole: the screen's mean of what is over 1, its brightest channel. At 1280x720 (the
+    capture's default size) the arena's braziers and glints are about 0.00009 (0.00003 to
+    0.00012 over the golden entries at 960x540); the lightning bolt's peak is about 0.0013 for
+    a few frames, then flickers lower for a quarter of a second; the fireball holds 0.001 to
+    0.0015 for about 0.2 s. A flash on a larger share of the screen (a smaller window) measures
+    more.
+  - *The target* is exactly 1 up to `EXPOSURE_FLOOR` (0.0005: no glint, gem, or brazier dims
+    anything), then falls by `EXPOSURE_STRENGTH` (900) for each unit over it, never below
+    `EXPOSURE_MIN` (0.3). The spells' own `darken` (`effects.toml`, 0.65 and 0.7) stacks with
+    it.
+  - *Smoothed* in a pair of one-texel `Rgba32Float` textures (`adapt` draws this frame's from
+    the last; the screen pass reads it; it is copied over the last after; full floats, since
+    in half floats a slow step near 1 rounds to no step and the exposure stuck short of 1), by
+    the visual time between two drawn frames (`Renderer::draw`, from `ConsoleParams::time`; at
+    most `MAX_DT`, as the host's): towards a darker target with the time constant `ATTACK`
+    (20 ms: 95 % in 60 ms, so the bolt's brief peak dims nearly all the way), back with
+    `RELEASE` (200 ms: fast at first and easing into 1, two thirds in 200 ms, 95 % in 600 ms),
+    and exactly its target once within `EXPOSURE_SNAP`. As drawn at 60 frames a second at
+    1280x720, the rest of the screen is at about 0.39 at the bolt's peak (67 ms), 0.58 at
+    0.15 s, 0.71 at 0.3 s, 0.94 at 0.6 s, and 0.99 at 1 s; the fireball's at about 0.32 at
+    its brightest (0.15 s), 0.56 at 0.3 s, 0.91 at 0.6 s. With no time between two frames
+    (the first drawn, bloom's targets made anew, bloom turned on again, a frozen clock) it is
+    its target at once, so a capture shows the adapted picture: `--capture` draws only the
+    captured frame (`host::Draw::Captured`), so even an unfrozen capture shows the target, not
+    the smoothed state; `ASCMEARC_DRAW_EVERY_FRAME=1` draws every frame and shows it.
+  - *Applied* in the screen pass to what does not glow (`exposure::scene_factor`): a scene
+    pixel up to white is multiplied by the exposure, one over white by less and less of it up
+    to `EXPOSURE_KNEE` (0.25) over, past that not at all; the halos are added after, undimmed.
+    So the bolt and the fireball's white-hot core keep their full brightness against the
+    darkened rest, rather than the whole picture dimming with them; the fireball's darker
+    orange and red bands are within display range and dim with the world. What is still over
+    1 is clamped as before. A frame with nothing overbright has an exposure of exactly 1: the
+    same picture as without adaptation.
   - *Cost*: `reduce` (three passes at 2560x1440) and `adapt` are small after the first;
     the UI's own screen and `present` are two full-size passes more. 2560x1440 on the M5 Pro,
     bloom on, on a busy machine: 0.53 to 0.71 ms at a 24 px cell, 0.70 to 0.78 at 32 (0.40 and
@@ -742,10 +758,12 @@ record; this file describes what is there now.
   quads' indices, the console parameters' padding. `renderer/bloom.rs`: the blurs' sizes, their
   whole reach up to a tall cell, the tight halo tighter than the wide one and the two faint;
   the exposure's measure reduced to a few texels. `renderer/exposure.rs`: the target is 1 for
-  little overbright and never under `EXPOSURE_MIN`; the curve at 60 and at 20 frames a second
-  (most of the dip in under 100 ms, most of the way back in half a second, exactly 1 by three
-  quarters); no time is the target at once, and a stall one step. `renderer/shaders.rs` holds
-  its constants against `bloom.wgsl`'s.
+  little overbright (a brazier's), the bolt's and the fireball's peaks at about the floor, and
+  never under `EXPOSURE_MIN`; what glows keeps its brightness (`scene_factor`); the curve at 60
+  and at 20 frames a second (nine tenths of the dip in 50 ms, two thirds of the way back in
+  200 ms and fast at first, most of it by 600 ms, exactly 1 by 1.25 s); no time is the target
+  at once, and a stall one step. `renderer/shaders.rs` holds its constants against
+  `bloom.wgsl`'s.
 - `ascmearc-engine`'s `renderer/tests.rs`, on a real device with no window: in CI on Mesa's
   software Vulkan (lavapipe), where `ASCMEARC_GPU_TESTS=required` makes a missing adapter fail
   them; elsewhere, with no adapter at all, they pass and say so on stderr. Every engine test
@@ -755,11 +773,11 @@ record; this file describes what is there now.
   left; the layers lie in order (free glyphs over the map, the tint over both and clipped, the
   UI over the tint); what a frame does not carry stays as it was, and an empty quad list draws
   nothing; bloom changes nothing unless something is overbright, and then lights its
-  neighbours; a bright flash dims the rest at once with no time between frames, and dark
-  frames a sixtieth of a second apart bring it back, slowly and steadily, to exactly the
-  picture without it; bloom turned off in a dip and on again starts with no dip; the exposure's
+  neighbours; a bright flash dims the rest at once with no time between frames (the flash
+  itself undimmed), and dark frames a sixtieth of a second apart bring it back, slowly and
+  steadily, to exactly the picture without it; bloom turned off in a dip and on again starts with no dip; the exposure's
   measure, averaged down by `reduce` (at 260x140 and at an odd 65x37), dims a white screen by
-  the target of the true overbright mean, within the 8-bit readback; the UI is
+  the target of the true overbright mean (within 4 % of the mean); the UI is
   drawn over bloom untouched (neither dimmed nor lit, and the
   picture without bloom when nothing glows); a new renderer draws a whole frame as the old one did; a resize reallocates (one
   renderer drawn at two sizes, with bloom and without, and given cells and light of a new size

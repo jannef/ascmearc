@@ -391,7 +391,7 @@ fn a_resize_reallocates() {
 #[test]
 fn the_exposure_measures_the_mean_of_the_whole_screen() {
     let Some(gpu) = gpu() else { return };
-    const OVER: f32 = 0.005;
+    const OVER: f32 = 0.002;
     for (size, glow) in [([260, 140], 130), ([65, 37], 32)] {
         let quarter = size.map(|side: u32| side.div_ceil(4));
         assert!(!bloom::reduced_sizes(quarter).is_empty(), "{size:?}");

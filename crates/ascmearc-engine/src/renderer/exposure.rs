@@ -11,8 +11,9 @@
 //! **The target** ([`target`]) is exactly 1 while that mean is at most [`EXPOSURE_FLOOR`]: a
 //! glint, a glowing gem, a lit brazier dim nothing, and a frame with nothing overbright is the
 //! same picture as without adaptation. Past it the target falls by [`EXPOSURE_STRENGTH`] for
-//! each unit, never below [`EXPOSURE_MIN`]: the bolt and the fireball dim the rest to about 0.4
-//! and 0.5 (the owner, #2263: "push the effect hard"). The spells' own `darken` (`effects.toml`)
+//! each unit, never below [`EXPOSURE_MIN`] (the owner, #2263: "push the effect hard"). At
+//! 1280x720 the bolt's peak, a few frames long, dims the rest to about 0.4 and the fireball's
+//! to about 0.3; the same flash on a larger share of the screen (a smaller window) dims more. The spells' own `darken` (`effects.toml`)
 //! stacks with it.
 //!
 //! **Applied to what does not glow** ([`scene_factor`]): a scene pixel over white (the flash
@@ -32,7 +33,7 @@
 pub const EXPOSURE_FLOOR: f32 = 0.0005;
 
 /// How far the target falls for each unit of overbright mean past [`EXPOSURE_FLOOR`].
-pub const EXPOSURE_STRENGTH: f32 = 240.0;
+pub const EXPOSURE_STRENGTH: f32 = 900.0;
 
 /// The lowest the exposure goes.
 pub const EXPOSURE_MIN: f32 = 0.3;
@@ -45,8 +46,9 @@ pub const EXPOSURE_KNEE: f32 = 0.25;
 /// (the steps are ever smaller on the way).
 pub const EXPOSURE_SNAP: f32 = 0.002;
 
-/// The time constant, in seconds, of dimming: about 90 ms to 95 % of the way.
-pub const ATTACK: f32 = 0.03;
+/// The time constant, in seconds, of dimming: 95 % of the way in 60 ms, so even the bolt's
+/// brief peak (a few frames) dims the rest nearly all the way.
+pub const ATTACK: f32 = 0.02;
 
 /// The time constant of coming back: two thirds of the way in 200 ms, 95 % in 600 ms.
 pub const RELEASE: f32 = 0.2;
@@ -96,14 +98,15 @@ mod tests {
     fn little_overbright_dims_nothing_and_much_dims_to_the_floor() {
         assert_eq!(target(0.0), 1.0);
         assert_eq!(target(EXPOSURE_FLOOR), 1.0);
-        assert!(target(0.002) < 1.0);
-        assert!(target(0.002) > target(0.003));
+        assert!(target(0.0008) < 1.0);
+        assert!(target(0.0008) > target(0.001));
         assert_eq!(target(100.0), EXPOSURE_MIN);
         // A glint, a gem, a brazier (an overbright mean up to about 0.00012) dims nothing; the
-        // bolt and the fireball at their peaks (about 0.003 and 0.0027) dim hard.
-        assert_eq!(target(0.0002), 1.0);
-        assert!((0.35..=0.5).contains(&target(0.003)), "{}", target(0.003));
-        assert!((0.4..=0.55).contains(&target(0.0027)), "{}", target(0.0027));
+        // bolt and the fireball at their peaks (about 0.0013 and 0.0012 to 0.0015 at 1280x720)
+        // dim hard, to about the floor.
+        assert_eq!(target(0.00012), 1.0);
+        assert_eq!(target(0.0013), EXPOSURE_MIN);
+        assert!((0.3..=0.4).contains(&target(0.0012)), "{}", target(0.0012));
         const { assert!(EXPOSURE_MIN >= 0.25 && EXPOSURE_MIN <= 0.35) };
     }
 
@@ -131,7 +134,7 @@ mod tests {
         last
     }
 
-    /// Fast down, slow up: at 60 frames a second the dip is most of the way in under 100 ms;
+    /// Fast down, slow up: at 60 frames a second the dip is nine tenths of the way in 50 ms;
     /// back, it is fast at first and eases into 1: about two thirds of the way in 200 ms, most
     /// of it by 600 ms, all of it (exactly 1) by 1.25 s.
     #[test]
@@ -139,7 +142,7 @@ mod tests {
         let dt = 1.0 / 60.0;
         let dip = EXPOSURE_MIN;
         let dimmed = |seconds| (1.0 - run(1.0, dip, dt, seconds)) / (1.0 - dip);
-        assert!(dimmed(0.05) > 0.7, "{}", dimmed(0.05));
+        assert!(dimmed(0.05) > 0.9, "{}", dimmed(0.05));
         assert!(dimmed(0.1) > 0.95, "{}", dimmed(0.1));
         let back = |seconds| (run(dip, 1.0, dt, seconds) - dip) / (1.0 - dip);
         assert!(back(0.1) > 0.3 && back(0.1) < 0.45, "{}", back(0.1));
