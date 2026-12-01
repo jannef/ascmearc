@@ -84,7 +84,10 @@ Each is held by a corpus case or a test in `src/abc/tests.rs`.
 
 `print` writes a tree back as ABC 2.1: canonical, not the original (comments are gone, a
 continued field is one line, `C,',` is `C,`, a clef is `clef=...`). Its contract is the
-round trip: `parse(print(tree))` is `tree` again, spans aside, and prints the same. One
+round trip: `parse(print(tree))` is `tree` again, spans aside, and prints the same. Two
+places need care for it: a line of music that would read as a field (`H:|`, a fermata on a
+repeat sign) is written indented, as it must have been; and a tuplet before a bar line that
+starts with a colon is written with both its colons (`(3::` then `:|`). One
 case is outside it: a line that used a macro is printed expanded, under its `m:` field, so
 reading it again may expand it twice; the tests skip files that define macros.
 

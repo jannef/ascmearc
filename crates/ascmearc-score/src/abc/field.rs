@@ -69,6 +69,13 @@ pub(crate) fn parse_value(
         );
         return None;
     }
+    // White-space at a line's end is nothing (§8), also where a `+:` line that adds nothing
+    // left some.
+    let kept = value
+        .iter()
+        .rposition(|ch| ch.c != ' ' && ch.c != '\t')
+        .map_or(0, |last| last + 1);
+    let value = &value[..kept];
     let mut cur = Cursor::new(value, eol);
     cur.skip_spaces();
     let mut f = Fields {

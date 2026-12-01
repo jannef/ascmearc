@@ -265,3 +265,26 @@ fn display_names_the_line_the_column_the_construct_and_the_section() {
         "6:3: chord: no spaces within a chord: `[CEG]` (ABC 2.1 §4.17)"
     );
 }
+
+#[test]
+fn what_the_long_property_runs_found_stays_fixed() {
+    // A place after the file's last line end is on the next line.
+    let errors = parse_bytes(b"%abc-2.1\n\xff").expect_err("not UTF-8");
+    assert_eq!((errors.errors[0].line, errors.errors[0].column), (2, 1));
+    // A line of music that reads as a field once its indent is gone is printed indented.
+    let parsed = ok(&format!("{HEAD} H:|1\n"));
+    assert_eq!(
+        print(&parsed.file),
+        format!("%abc-2.1\n\n{} H:|1\n", &HEAD[9..])
+    );
+    // A tuplet before a bar line that starts with a colon keeps its own colons.
+    for body in ["(3:2:::2", "(3::::|", "(3:2:4:|"] {
+        let parsed = ok(&format!("{HEAD}{body}\n"));
+        let printed = print(&parsed.file);
+        assert_eq!(dump(&ok(&printed).file), dump(&parsed.file), "{printed}");
+    }
+    // A `+:` line that adds nothing leaves no space behind.
+    let parsed = ok("%abc-2.1\nX:1\nT:t\n+:\nK:C\nw:a\\\n+:\n");
+    assert!(dump(&parsed.file).contains("T: \"t\"\n"));
+    assert_eq!(dump(&ok(&print(&parsed.file)).file), dump(&parsed.file));
+}
