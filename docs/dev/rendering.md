@@ -372,7 +372,17 @@ origin, size, and flicker switch, and either no flickering source lit the grid o
 is the same (`VisualLight::would_repeat`; `--freeze-time`, flicker off, idle frames). The
 composite's visual-only inputs are one `LightInputs` struct, and `LightInputs::still` destructures
 it with no `..`: a new input is a field there and fails to compile until it is decided in that
-function, so it cannot be left out of the skip and leave the map with stale light. Gameplay light lives in
+function, so it cannot be left out of the skip and leave the map with stale light. **Light that
+eases** (`render/rising_light.rs`, design `fx-eye-candy` 4.2; behind `motion`): where a lit cell's
+steady snapshot light (base light and sources, without flicker, shadows, flashes, or the client's
+own lights) grows, a channel at a time, the composite draws it rising to its new value over
+`EASE_SECONDS` (0.12 s, ease-out); a channel that falls takes its value at once, so easing only
+ever draws a cell darker than its light, never lighter (#2243's rule). Cells only now lit, and
+every cell after a level change or a hand-over of the layers, show their light at once. A new
+turn finishes a running ease at once, as it does motion, so a carried light walked with a key held
+is never left dimmed ahead; the turn's own rise then eases. The ease
+is kept by level position, so it follows the moving grid; while it runs the composite records
+nothing to repeat. With frozen time it begins at visual time 0. Gameplay light lives in
 `ascmearc-core/src/light/` (`mod.rs`: falloff and the wall-face rule; `cache.rs`: per-source shadow
 masks, kept for every level visited, so a terrain change on any level calls `terrain_changed`
 (#1518; ice, transparent to transparent, writes directly), a `hollow` preset's leaving out its own cell, and the player's carried light from
