@@ -1,6 +1,6 @@
 //! The engine's renderer: it takes [`Frame`]s and draws them with wgpu (#2227;
 //! `docs/dev/client.md`, "The engine's renderer"). Behind the crate's `renderer` feature, so
-//! the Bevy client, which depends on this crate for the seam alone, does not compile it.
+//! a crate that depends on this one for the seam alone does not compile it.
 //!
 //! A host makes a [`Gpu`] and a [`Renderer`], then for every frame of the client calls
 //! [`Renderer::take`], and [`Renderer::draw`] for each frame it shows. For now the only target
@@ -10,14 +10,14 @@
 //! **What a frame carries only when it changed stays here** (`store.rs`): the atlases, the
 //! consoles' cells, the light, the quads. So every frame is taken, in order, drawn or not.
 //!
-//! **The layers, bottom to top**, as the Bevy host draws them: the map console, the glow's
-//! halos, the particles of the layer `under` ([`particles`]), the free glyphs' first part, the
-//! particles of the layer `over`, the rest of the free glyphs, the glow's glints (the same
-//! quads again, `top` set), the tint when there is one, the UI console. All in one pass, each over the last with straight alpha, into
+//! **The layers, bottom to top**: the map console, the glow's halos, the particles of the layer
+//! `under` ([`particles`]), the free glyphs' first part, the particles of the layer `over`, the
+//! rest of the free glyphs, the glow's glints (the same quads again, `top` set), the tint when
+//! there is one, the UI console. All in one pass, each over the last with straight alpha, into
 //! the output. With bloom the pass, but for the UI, goes into an HDR texture, and [`bloom`]'s
 //! screen pass dims it a little about a bright flash ([`exposure`]) and adds the halos; the UI
 //! is drawn over that, untouched, and the whole goes to the output. No tonemapping and no
-//! depth. The scene's pass has four samples a pixel, as the Bevy host's has.
+//! depth. The scene's pass has four samples a pixel (`pipelines.rs`, `SAMPLES`).
 //!
 //! **A lost device** loses everything here: the host makes both anew and asks the client for a
 //! whole frame ([`Gpu::lost`]).

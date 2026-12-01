@@ -127,8 +127,10 @@ only when the glyphs or glows differ. The particles are no quads: the client sen
 `docs/design/particles.md`, #2268). Three things cross, none of them a particle: a table of
 **kinds** (`KindRow`, 240 bytes: how one sort of particle is born, moves, and looks, its colours
 linear and through the palette, its glyphs atlas slots), a list of **emitters** (`EmitterRow`,
-80 bytes: one placed source, with its seed, its span of time, its tint, its flags), and the
-**cell mask** (`CellMask`: 16 bits a cell, where particles may spawn and show). Every particle
+80 bytes: one placed source, with its seed, its span of time, its tint, its flags, and its
+`down`, which turns every movement of its particles from the source and by its length scales
+it: the emitter's unit, `[0, 1]` upright in level cells), and the **cell mask** (`CellMask`:
+16 bits a cell, where particles may spawn and show). Every particle
 is a pure function of its two rows, its place in its emitter (`Instance`: a time slot, and for
 a follow-up its path down the `then` chain), and the frame's visual time; nothing is kept from
 frame to frame, and an idle frame carries the parameters alone. The same file has that
@@ -196,7 +198,7 @@ from the one glyph into the other. The colour is the vertex's: the client blends
 - *What does not morph* costs a branch: a glyph without the flag takes the path it took, its
   coverage read by the same function (the goldens are unchanged).
 - *The client's side*: `FreeGlyphs::push_morph(glyph, Morph { into, t })`
-  (`render/free_glyph.rs`). No effect of the game uses it yet; `--morph AB` (dev,
+  (`render/free_glyph.rs`). A seen death uses it (`ui/dying.rs`, docs/dev/rendering.md "A death that morphs"); `--morph AB` (dev,
   `ui/morph_demo.rs`, docs/dev/cli.md) shows one beside the player.
 
 **The glowing glyphs' atlas is split the same way.** The client's half is
@@ -349,7 +351,7 @@ counted by the screens that open on the frame's action (`screens::converse`,
 `MapPresentation` is one field of the client, `Client::map`, with everything that shows a
 run on the map: the map grid, the motion, the missiles, the spell effects, the bursts, the
 sound markers, the screen tints, the visual light with the shadows and the transient and
-spell lights, the free glyphs, the glows, and the glowing glyphs' atlas. Its 22 steps (the last `--morph`'s demo) are
+spell lights, the free glyphs, the glows, and the glowing glyphs' atlas. Its 23 steps (the last `--morph`'s demo) are
 plain functions of their modules; `MapPresentation::present` calls
 them in a fixed order, only while there is a run. What a step remembers is a
 field of `presentation::Memory`. The map's steps borrow the client's fields
@@ -460,7 +462,8 @@ host").
   (`FrameParams`: the screen's size and the visual time), group 1 the layer's, its parameters at
   binding 0 and its textures after them. The uniforms are packed by
   hand as WGSL lays them out (`renderer/bytes.rs`: the seam's types are plain `std`, and
-  `unsafe` is forbidden, so nothing is cast), and a test holds each one's size against its
+  the crate has no `unsafe` but the Dock icon's one AppKit call, `host/dock.rs`, so nothing is
+  cast), and a test holds each one's size against its
   struct in the shader.
 - **The pipelines are built once**, seventeen of them: the five layers' (console, glow,
   particles, free glyphs, tint), each for the output's format and for the HDR one; bloom's six (`bright`;
@@ -597,7 +600,11 @@ client on it ("The crates"). This section is the desktop's host; the same featur
   size in points or in framebuffer pixels, and, if the binary has one to give, the scale
   factor the client is told in place of the display's: the game's `--scale`) with a wgpu
   surface on it and runs until a frame
-  says `quit` (`crates/ascmearc-engine/src/host/window.rs`). `host::run_headless(app, size,
+  says `quit` (`crates/ascmearc-engine/src/host/window.rs`). The window also takes the app's
+  icon as pixels (`Window::icons`, `host::Icon`: the title bar's and the taskbar's on Windows,
+  the window's on X11, and on macOS the Dock's, `host/dock.rs`) and the name a Linux desktop
+  knows it by (`Window::app_id`: Wayland's app id, X11's `WM_CLASS`); the engine draws no icon
+  itself, the game hands it its own (`docs/dev/icon.md`). `host::run_headless(app, size,
   scale, draw)` has no window, no winit, and no surface: it tells the client the size and scale
   once, and the frame that asks for a capture is drawn into an `Offscreen` and saved as a PNG
   with no alpha, which ends the run (`crates/ascmearc-engine/src/host/headless.rs`). It draws no other frame (`Draw::Captured`) unless
@@ -853,8 +860,10 @@ record; this file describes what is there now.
   function of time and has always been emitting (the warm start); a draw's slots hold every
   live particle; a particle keeps its glyph, birth, and life over its life; a burst shows its
   count and ends; a life is drawn from its range and one number is exact; the alpha curve; the
-  colour stops and a tint; a turned emitter; gravity and drag's closed forms; `orbit` (a
-  quarter turn in a quarter of `1 / orbit`, on screen, either way, none at 0); `shade` (one
+  colour stops and a tint; a turned emitter; `down`'s length as the emitter's unit (every
+  displacement from the source scaled by it, to the bit for a power of two, through a chain;
+  glyph, colour, life, scale, and the lean of the unit `down` unchanged); gravity and drag's closed forms;
+  `orbit` (a quarter turn in a quarter of `1 / orbit`, on screen, either way, none at 0); `shade` (one
   factor on every channel, fixed for the life, nothing else moved); `stagger` (births spread
   over it, each life from its own birth); `density` (the slots kept at 0.4 among those kept at
   0.7, and a dropped parent has no children); a follow-up is born where and when its parent
@@ -863,8 +872,9 @@ record; this file describes what is there now.
   `follow = false` (born before, during, and after a slide); a trail and its easing;
   `lean`; a steady beat's own phase.
 - `ascmearc-engine`'s `renderer/particle_tests.rs`, on a real device: **the reference test**
-  (twelve kinds that between them use every field of a row, thirteen emitters of every sort,
-  three starts and eight moments each: what `mote` computes for every instance of every draw,
+  (twelve kinds that between them use every field of a row, sixteen emitters of every sort,
+  one of them turned and half again as large by its `down`, three starts and eight moments
+  each: what `mote` computes for every instance of every draw,
   written to float textures by the test's own stages, `particles_probe.wgsl`, against
   `evaluate`: the place within a thousandth of a cell, the opacity, colour, and scale within a
   thousandth, the glyph exact; a value may be one step of the float time from the

@@ -1,10 +1,7 @@
-// Ported from the Bevy host's `glow.wesl` (a test keeps the two alike); `frame.wgsl` is joined
-// before it.
-//
 // The glow layer (`glow.rs`): one quad per glowing glyph, all in one vertex buffer and one draw. A spell
 // glow's glyph glows and glints in its colour; an own halo (an altar's) glows about its ink
 // alone. Every vertex of a quad carries the glow (flat): its map cell, the darkening, its glyph,
-// its colour.
+// its colour. `frame.wgsl` is joined before it.
 //
 // The glyph's halo is drawn here, under the free-glyph layer, and its glints in a second pass
 // over it (`params.top`), from the glyph atlas (`glyph_glow.rs::GlyphGlow`).

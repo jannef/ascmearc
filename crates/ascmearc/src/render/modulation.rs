@@ -176,6 +176,7 @@ mod tests {
             hooded: None,
             hollow: false,
             stability,
+            fade: 0.0,
         }
     }
 

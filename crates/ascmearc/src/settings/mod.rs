@@ -17,7 +17,7 @@
 //! [effects]               # per-effect switches, all on by default
 //! glyph_animation = true  # wave, pulse, shimmer, cycle; heard sounds ripple in
 //! flicker = true          # light flicker: firelight varies in intensity and hue
-//! motion = true           # movement slides, lunges, flinches, and camera easing
+//! motion = true           # whatever moves or plays out over time (`EffectSwitches::motion`)
 //! glow = true             # bloom and glyph glow
 //! distortion = true       # heat haze; the depth blur of a tower window's view
 //! particles = true
@@ -141,7 +141,12 @@ pub struct EffectSwitches {
     pub glyph_animation: bool,
     /// Light flicker: per-source modulation of intensity and hue (light stability).
     pub flicker: bool,
-    /// Movement slides, lunges, a struck creature's flinch, and camera easing.
+    /// Motion, the one home of its scope: whatever moves across the map or plays out over a
+    /// turn's visual time is behind this switch. That is creatures sliding and lunging, the
+    /// camera easing, missiles flying, spell effects playing out, flames' heat rising, the spell
+    /// glow's glints, a struck creature's flinch, and a seen death's morph into its corpse; a
+    /// new effect of that kind reads it too. Off (and with reduced effects), each shows where it
+    /// ends, still, or not at all. The settings file's comment and `docs/dev/settings.md` point here.
     pub motion: bool,
     /// Bloom and glyph glow.
     pub glow: bool,

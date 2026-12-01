@@ -1,0 +1,24 @@
+[package]
+name = "ascmearc-synth"
+description = "Ascmearc's synthesiser: a sound as numbers in, samples out. Plain Rust, no I/O, no clock, no threads; the same bits on every platform (docs/design/audio.md)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+# Every transcendental function is libm's pure-Rust one, never the platform's, whose last bits
+# differ: that is what makes a rendering bit-exact everywhere (docs/design/audio.md §4.7).
+libm.workspace = true
+
+[dev-dependencies]
+# tests/no_alloc.rs: the streaming voice allocates nothing.
+assert_no_alloc.workspace = true
+insta.workspace = true
+proptest.workspace = true
+
+[lints]
+workspace = true

@@ -21,6 +21,8 @@
 //! made it: the renderer, the surface, the device, the window. The host starts no thread of
 //! its own, so nothing is waited for on the way out.
 
+#[cfg(target_os = "macos")]
+mod dock;
 pub mod events;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod headless;
@@ -42,7 +44,7 @@ pub use headless::{Draw, run as run_headless};
 #[cfg(target_arch = "wasm32")]
 pub use web::run as run_web;
 #[cfg(not(target_arch = "wasm32"))]
-pub use window::{Window, WindowSize, run as run_window};
+pub use window::{Icon, Window, WindowSize, run as run_window};
 
 /// A client, as the host sees it: one call a frame.
 pub trait App {

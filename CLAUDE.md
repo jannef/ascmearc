@@ -27,6 +27,7 @@ Rust is pinned in `rust-toolchain.toml`; cargo is in `~/.cargo/bin` (in a fresh 
 | Pictures on a PR | `cargo xtask pr-assets push <BRANCH or PR> FILE... [--table BEFORE AFTER]` prints the markdown; `prune` (`--yes`) deletes merged PRs' branches (`docs/dev/golden.md`) |
 | Web build | `cargo xtask web` (without the test world; "Releases, web build, logs") |
 | Release configuration | `cargo build -p ascmearc -p ascmearc-cli` (the plain build: the test world, the `showcase` feature, is opt-in) |
+| The app icon's files | `cargo xtask icon` (into `target/icon/`: read `sheet.png` after changing `assets/icon.toml`; `cargo xtask mac-app` for the macOS bundle; `docs/dev/icon.md`) |
 | Regenerate the vast level | `cargo xtask gen-vast` (deterministic, never hand-edit; `--check` after touching `xtask/src/vast.rs`) |
 | Check the docs' code paths | `cargo xtask docs-check` |
 | No conflict markers or backup files | `cargo xtask hygiene` |
@@ -53,14 +54,16 @@ screen, a scenario, a dump layer, or an action. For example:
 
 ```
 crates/ascmearc-lang   plain Rust below core: the message model, templates, renderer, morphology (docs/dev/localization.md)
+crates/ascmearc-synth  plain Rust, only `libm`: the synthesiser, a sound as numbers in and samples out, the same bits everywhere (docs/design/audio.md; used by nothing yet)
 crates/ascmearc-core   plain Rust, no engine, deterministic simulation; takes its content as input
 crates/ascmearc-assets the content under assets/ embedded for the binaries (#1587)
 crates/ascmearc-cli    headless dev tool on top of core (no engine, no window)
+crates/ascmearc-icon   the app icon's one generator (docs/dev/icon.md): nothing of the game
 crates/ascmearc-engine the engine: the seam the client and a host share (std-only), and behind features its wgpu renderer (WGSL shaders) and winit host (docs/dev/client.md)
 crates/ascmearc        the client as a library (input, UI, effects, saves, what to draw) and the game as its binary, on the engine's host
 crates/workspace-hack no code: pins features so every member shares one ascmearc-core build (docs/dev/merging.md)
 xtask                 dev tasks: captures, goldens, web build, wiki, docs-check, generators, benchmarks
-assets                fonts, data definitions, vaults, campaigns (each a world: levels, scenarios, ...)
+assets                fonts, data definitions, vaults, campaigns (each a world: levels, scenarios, ...), the icon's numbers
 ```
 
 **Read the `docs/dev/` topic files your task touches before changing code, and update them with

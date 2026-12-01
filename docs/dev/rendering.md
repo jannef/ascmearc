@@ -126,6 +126,39 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
    `wait*4` (two kobolds bitten) at scale 1, frame by frame at 60 fps: the owner found the first
    blink (0.4 over 70 ms) unreadable; a cubic ease-out fade at 0.8 was gone in 70 ms too, a
    linear one ended abruptly.
+   **A death that morphs** (#2258, design idea 9, reworked on the owner's word on #2271;
+   `ui/dying.rs`): a creature seen dying becomes its corpse. The snapshot no longer has a dead
+   creature, so `Dying` remembers each seen creature's glyph and colour (its first band's, for a
+   composite), where it stood, and the objects under it as the last turn showed them; a
+   perceived `Event::Died` of one of them (never the player) starts a `Fade` where it died,
+   when the blow that killed it lands on screen (`blows::killing_blow`, `blows::death_lands`;
+   the glyph whole and still until then; `ui/blows.rs`, below), pushed under the living
+   creatures (after the sensed marks). Where the map will draw the top of a pile on that cell
+   (not a trap, a chest, stairs, or an air cell), the glyph morphs into that top object's glyph
+   (the corpse, or a drop, or what lay there before; `FreeGlyphs::push_morph`, docs/dev/client.md
+   "Morphing") over `MORPH_SECONDS` (200 ms, smoothstep-eased), along a quadratic Bézier from
+   the cell back to it through `SLUMP` (0.3 cells sideways away from the killing blow's
+   attacker, 0.36 down: halfway it is half of that out), leaning by up to `TILT` (0.3 rad) the
+   same way; its colour blends from the creature's to the object's (both palette-mapped, in
+   linear), lit from `ACTOR_FLOOR` to the map's `TERRAIN_FLOOR`, so at t = 1 it is the object
+   as the map draws it. The whole pile there is held back until the morph ends
+   (`Dying::left`, `MapKey::left`, `ui/mod.rs::shown_top`, one stack each), so the morph lands on
+   a clear cell and the map takes over in the same frame (the morph is not drawn at t = 1). With nothing to become, the glyph
+   sinks `SINK` (0.09 cell heights, eased out) and its alpha falls as (1 - t)² over
+   `FADE_SECONDS` (250 ms); what the death left (the stacks on its cell beyond those under it
+   the turn before) is held back only until the blow lands, and a creature that died elsewhere
+   than it stood holds nothing. A creature not seen the turn before (a run loaded or replayed
+   onto its death) just vanishes. Until a morph or fade is done its cell is the dying glyph's
+   (`Dying::cells`, `MapKey::dying`): where the map would draw only bare terrain there (no
+   object shown, trap, chest, or stairs), the terrain's glyph gives way and does not animate, as
+   under a living creature, so no floor `·` shows under the glyph. Behind `motion` (off with reduced effects: the corpse at
+   once); a level change ends them all. With frozen visual time the last turn's began at visual
+   time 0, so `--freeze-time T` shows their moment `T` seconds in (the goldens' 1 s: over).
+   Tuned with `cargo xtask clip --scenario arena --actions "wait*6" --to 1 --size 960x540
+   --crop 360,180,240,140 -- --keys "Esc s" --keys-after-frames 1` (the archer's shot kills a
+   giant rat, which becomes its corpse), frame by frame with `--keep-frames`: the morph reads
+   as the `r` keeling over into the `%`; the owner found the plain fade too slight ("does it
+   really?").
    **Zones** (`docs/dev/spells.md` "Zones"): `ui/zone_tint.rs` leans a cell's background toward the
    kind's colour in `draw_map`, after blood, for what `PerceptionView::zone_at` shows, on seen and
    remembered cells alike. Still: no particles, no animation, so reduced effects show the same. A
@@ -509,14 +542,30 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
   `Spells::shake` (whole physical pixels) is added to the camera in `draw_map_layer` before
   `camera_split`, so the grid, free glyphs, and light move together and the viewport edges never
   gap. `motion` off: a still flash (`Timeline::still`); `screen_fades` off: no darkening;
-  `screen_shake` off: no shake. Tune with `--content-dir` and captures across freeze times (e.g.
+  `screen_shake` off: no shake. **Flash fade** (#2281): a spell's flash (`SeenLight::is_flash`,
+the rules' light until the player's next action, docs/dev/spells.md "Flash") is drawn by its
+visual fade: `Spells` keeps a `FlashTiming` per outcome (on as the first effect of the turn
+strikes, as `darken` does: a bolt from its start, a burst at its impact; full until the last is
+done striking, `linger_start`; an outcome whose flash has no effect on screen, its spell unseen,
+strikes at once, and one a no-time action kept goes on fading as it was, by the snapshot's flash
+keys), and `SpellLights::flash` gives each flash preset's share,
+`render/spells.rs::flash_share(t, hold, fade)` with the preset's `fade` (`data/lights.toml`;
+quadratic ease-out, 0 = no fade). `VisualLight` draws a flash source's contributions times its
+share, measures them so for darkvision (a faded flash looks as the cell did before it), and adds
+them with the spell light, out of the darkening. It never changes which cells are lit: a cell
+the snapshot shows stays at its floor at worst, a dark one stays dark. Its bounce light, part
+of the snapshot's base light (the rules see by all of it), fades with it: on a turn a flash
+lights a cell in line of sight, `perception/lighting.rs` also finds the bounce without the flashes, and
+`PerceptionView::flash_bounce` carries the difference per visible cell; `VisualLight` takes
+`1 − share` of it out of the base light, by the share of the slowest-fading flash preset (in full
+while none fades), so no glow lingers until the player acts. `motion` off: no fade, the rules' light steady. Tune with `--content-dir` and captures across freeze times (e.g.
   `effect:fireball@30,14` and `effect:lightning_bolt@21,17>58,17` in the arena, 0.03 to 0.6 s; a ray, `effect:frost_ray@21,17>35,11`; a trailing bolt, `effect:magic_missile@21,17>32,15`, 0.08 to 0.4 s).
 
 `ui/` decides what is drawn from the perception snapshot: `ui/mod.rs` (UI console, map grid in
 base colors, the status bar: `status_segments`, a HUD of the character's status from the `PerceptionView` alone, segments two spaces apart, the conditions from `conditions` (which the character screen lists in full), its developer segments only with the dev keys, #1666; the date, moon, weather, and temperature are the pause menu's, `ui/almanac.rs`), `ui/spell_glow.rs` (the spell glow), `ui/glyphs.rs` (free glyphs), `ui/motion.rs`
 (slides from `Outcome.events`, one per creature along all the steps it took that turn; lunges;
 flinches, `ui/flinch.rs`; camera easing; new input completes running motion), `ui/effects.rs` (the particles' emitters, bursts, glow and haze,
-fades), `ui/blows.rs` (when a turn's blow lands on
+fades), `ui/dying.rs` (a seen death's glyph morphing into its corpse), `ui/blows.rs` (when a turn's blow lands on
 screen: a melee blow at its lunge's contact, `motion::LUNGE_CONTACT`; a shot or a throw when its
 missile reaches the target, `missiles::reaches`; anything else at once; what an effect answering
 a blow starts from), `ui/rain.rs` (the weather's particle fields), `ui/particle_mask.rs` (the particles' cell mask), `ui/spells.rs` (spell effects), `ui/sounds.rs` (heard-sound markers), `ui/look.rs` (look mode), `ui/dev.rs` (dev overlays: reveal map, the one reader of

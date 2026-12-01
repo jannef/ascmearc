@@ -1,0 +1,203 @@
+//! Every value that changes, as a closed formula of the time since the layer began
+//! (docs/design/audio.md §4.1): a move, a jump, the vibrato's swing, the envelope's gain, the
+//! tremolo's dip. Nothing here is stepped from the sample before, so the device's rate changes
+//! how finely a sound is drawn and nothing else, and nothing drifts.
+//!
+//! All of it is `f64`, and all of it assumes a layer that passed [`crate::validate`]: that is
+//! what makes the two divisions by a stage's length (`attack`, `decay`) and the one by `over`
+//! safe.
+
+use std::f64::consts::TAU;
+
+use crate::check::MAX_JUMPS;
+use crate::sound::{Curve, Jump, Layer, Move, Tremolo, Vibrato};
+
+/// The PC speaker's timer (the 8253's input clock), in Hz. Its pitches are this over a whole
+/// divisor.
+pub(crate) const PIT_HZ: f64 = 1_193_182.0;
+
+/// The speaker's pitch nearest `freq`: the timer over the nearest whole divisor.
+pub(crate) fn pit(freq: f64) -> f64 {
+    PIT_HZ / libm::round(PIT_HZ / freq)
+}
+
+/// The time into the current repeat: the time itself for a layer without `repeat`.
+fn local(time: f64, repeat: Option<f64>) -> f64 {
+    match repeat {
+        // The floor can land an ulp past `time * repeat`'s true cell; never before zero.
+        Some(repeat) => (time - libm::floor(time * repeat) / repeat).max(0.0),
+        None => time,
+    }
+}
+
+/// How long a move takes when it does not say: the layer, or one repeat of it.
+fn whole(layer: &Layer) -> f64 {
+    match layer.repeat {
+        Some(repeat) => 1.0 / repeat,
+        None => layer.length(),
+    }
+}
+
+/// A layer's pitch (or its noise's clock) at a moment: its move, its jumps, its vibrato, and
+/// the speaker's steps.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Pitch {
+    from: f64,
+    /// `log2(to / from)`: the move is a straight line in octaves.
+    octaves: f64,
+    over: f64,
+    jumps: [Jump; MAX_JUMPS],
+    jump_count: usize,
+    vibrato: Option<Vibrato>,
+    repeat: Option<f64>,
+    pit: bool,
+    /// The pitch, when nothing moves it: no formula is worked each sample then.
+    fixed: Option<f64>,
+}
+
+impl Pitch {
+    pub(crate) fn new(layer: &Layer, freq: &Move) -> Pitch {
+        let mut jumps = [Jump {
+            at: 0.0,
+            semitones: 0.0,
+        }; MAX_JUMPS];
+        let jump_count = layer.jumps.len().min(MAX_JUMPS);
+        jumps[..jump_count].copy_from_slice(&layer.jumps[..jump_count]);
+        let still = freq.from == freq.to && jump_count == 0 && layer.vibrato.is_none();
+        let fixed = still.then(|| if layer.pit { pit(freq.from) } else { freq.from });
+        Pitch {
+            from: freq.from,
+            octaves: libm::log2(freq.to / freq.from),
+            over: freq.over.unwrap_or_else(|| whole(layer)),
+            jumps,
+            jump_count,
+            vibrato: layer.vibrato,
+            repeat: layer.repeat,
+            pit: layer.pit,
+            fixed,
+        }
+    }
+
+    /// The pitch in Hz, `time` seconds into the layer.
+    pub(crate) fn at(&self, time: f64) -> f64 {
+        if let Some(fixed) = self.fixed {
+            return fixed;
+        }
+        let into = local(time, self.repeat);
+        let share = (into / self.over).min(1.0);
+        let mut semitones = 0.0;
+        for jump in &self.jumps[..self.jump_count] {
+            if into >= jump.at {
+                semitones = jump.semitones;
+            }
+        }
+        if let Some(vibrato) = &self.vibrato
+            && time >= vibrato.after
+        {
+            semitones += vibrato.depth * libm::sin(TAU * vibrato.rate * (time - vibrato.after));
+        }
+        let freq = self.from * libm::exp2(share * self.octaves + semitones / 12.0);
+        if self.pit { pit(freq) } else { freq }
+    }
+}
+
+/// A pulse's duty at a moment: a straight line between its two ends.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Duty {
+    from: f64,
+    span: f64,
+    over: f64,
+    repeat: Option<f64>,
+}
+
+impl Duty {
+    pub(crate) fn new(layer: &Layer) -> Duty {
+        let duty = layer.duty.unwrap_or(Move::fixed(0.5));
+        Duty {
+            from: duty.from,
+            span: duty.to - duty.from,
+            over: duty.over.unwrap_or_else(|| whole(layer)),
+            repeat: layer.repeat,
+        }
+    }
+
+    pub(crate) fn at(&self, time: f64) -> f64 {
+        if self.span == 0.0 {
+            return self.from;
+        }
+        let share = (local(time, self.repeat) / self.over).min(1.0);
+        self.from + share * self.span
+    }
+}
+
+/// How far the exponential fall goes before it is brought to exactly zero: 60 dB, `ln(1000)`.
+/// (The design writes it rounded, 6.9.)
+const FALL: f64 = 6.907_755_278_982_137;
+
+/// A layer's gain at a moment: the envelope, the tremolo, and the layer's level.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Envelope {
+    attack: f64,
+    /// `attack + hold`: when the fall starts.
+    full_until: f64,
+    decay: f64,
+    /// `attack + hold + decay`: the layer's length.
+    length: f64,
+    curve: Curve,
+    /// `e^-FALL`: where the exponential would be at the end, taken off so the end is zero.
+    floor: f64,
+    tremolo: Option<Tremolo>,
+    /// The layer's level as a linear gain.
+    level: f64,
+}
+
+impl Envelope {
+    pub(crate) fn new(layer: &Layer) -> Envelope {
+        Envelope {
+            attack: layer.attack,
+            full_until: layer.attack + layer.hold,
+            decay: layer.decay,
+            length: layer.length(),
+            curve: layer.curve,
+            floor: libm::exp(-FALL),
+            tremolo: layer.tremolo,
+            level: libm::pow(10.0, layer.level / 20.0),
+        }
+    }
+
+    /// The layer's length in seconds. The gain is zero from here on.
+    pub(crate) fn length(&self) -> f64 {
+        self.length
+    }
+
+    /// The envelope alone, 0 to 1: zero at the layer's first moment and from its last one on.
+    /// A stage is found by comparing `time` with its bounds; only `attack` and `decay` divide,
+    /// and neither can be zero.
+    pub(crate) fn shape(&self, time: f64) -> f64 {
+        if time < self.attack {
+            return time / self.attack;
+        }
+        if time < self.full_until {
+            return 1.0;
+        }
+        let fallen = (time - self.full_until) / self.decay;
+        if time >= self.length || fallen >= 1.0 {
+            return 0.0;
+        }
+        match self.curve {
+            Curve::Linear => 1.0 - fallen,
+            Curve::Exp => (libm::exp(-FALL * fallen) - self.floor) / (1.0 - self.floor),
+        }
+    }
+
+    /// The whole gain: the envelope, times the tremolo's dip, times the level.
+    pub(crate) fn gain(&self, time: f64) -> f64 {
+        let mut gain = self.shape(time) * self.level;
+        if let Some(tremolo) = &self.tremolo {
+            // Full at the start, smooth: 1 − depth (1 − cos) / 2.
+            let dip = (1.0 - libm::cos(TAU * tremolo.rate * time)) / 2.0;
+            gain *= 1.0 - tremolo.depth * dip;
+        }
+        gain
+    }
+}

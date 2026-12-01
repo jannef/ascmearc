@@ -15,6 +15,14 @@ from source": `cargo install --git ... --tag vX.Y.Z --locked ascmearc`).
 
 Run `ascmearc --help` for command-line options. `ascmearc-cli` is the headless development tool.
 
+Linux: the game in your launcher, with its icon
+-----------------------------------------------
+Run `./ascmearc --install-desktop-entry` once, from where you keep the game. It writes a desktop
+entry and the game's icon into ~/.local/share (or $XDG_DATA_HOME), so the launcher lists Ascmearc
+and, on Wayland, its window and dock entry show the icon (Wayland has no window icons of its own).
+`./ascmearc --uninstall-desktop-entry` removes them again; run the install again if you move the
+game. Packagers: the same files are in `share/` (with `Exec=ascmearc`), to go under /usr/share.
+
 Portable mode
 -------------
 To keep settings, saves, and logs with the game (a USB stick, say), create an empty folder named

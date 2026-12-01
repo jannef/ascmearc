@@ -1,5 +1,4 @@
-// Visual lighting of the map grid, joined before the console shader. Ported from the Bevy
-// host's `lighting.wesl` (a test keeps the two alike). Mirrors the client's
+// Visual lighting of the map grid, joined before the console shader. Mirrors the client's
 // `render/lighting.rs`: change both together.
 //
 // `light_values` holds each cell's light (red, green, blue: 1.0 = fully lit, more = overbright)

@@ -1,0 +1,21 @@
+[package]
+name = "ascmearc-icon"
+description = "Ascmearc's app icon (docs/dev/icon.md, #2294): the one generator of it, a glyph mosaic drawn from assets/icon.toml with the game's font, at any size and in each platform's shape, and its PNG, ICO, and ICNS files. Plain Rust; nothing of the game."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+fontdue.workspace = true
+# The pictures as files (the Dock's, the desktop entry's, xtask's); the game's tree has it
+# already (image).
+png = "0.18"
+serde.workspace = true
+toml.workspace = true
+
+[lints]
+workspace = true

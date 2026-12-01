@@ -10,6 +10,8 @@
 
 mod cli;
 mod client;
+#[cfg(not(target_arch = "wasm32"))]
+mod desktop_entry;
 mod game;
 mod graveyard;
 mod input;
@@ -34,6 +36,8 @@ pub use ascmearc_engine::frontend;
 
 pub use cli::Args;
 pub use client::Client;
+#[cfg(not(target_arch = "wasm32"))]
+pub use desktop_entry::APP_ID;
 #[cfg(not(target_arch = "wasm32"))]
 pub use logging::create_log_file;
 #[cfg(not(target_arch = "wasm32"))]

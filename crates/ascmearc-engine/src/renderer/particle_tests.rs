@@ -318,6 +318,12 @@ fn emitters(start: f32) -> Vec<EmitterRow> {
         },
         burst_at(5, 21, [5.0, 6.0], start - 0.5),
         burst_at(5, 22, [7.0, 6.0], start - 0.9),
+        // A firework turned a little and half again as large: `down`'s length scales every
+        // level of the chain.
+        EmitterRow {
+            down: [0.6, 1.4],
+            ..burst_at(5, 23, [9.0, 7.0], start - 0.5)
+        },
         emitter(9, 31, [2.0, 6.0]),
         // A drip that stops: one dying after the end leaves no ring.
         EmitterRow {
