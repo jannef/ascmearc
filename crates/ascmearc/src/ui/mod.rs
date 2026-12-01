@@ -42,6 +42,7 @@ mod dialog_screen;
 mod dialogue_screen;
 mod dying;
 mod effects;
+mod embers;
 pub(crate) mod encounter;
 mod equipment_screen;
 mod files_screen;
