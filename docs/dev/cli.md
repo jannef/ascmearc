@@ -372,6 +372,11 @@ logs are, over Settings), `controls`, and `dialog` (the quit dialog).
   `args = ["--fire"]`).
 - `--look X,Y` (dev): start in look mode with the cursor on level cell (X, Y) (captures of what
   look mode says, e.g. a shop's price).
+- `--morph AB` (dev): show glyph A morphing into glyph B beside the player, three cells tall,
+  over and over (`ui/morph_demo.rs`: a round is 1.2 s, the morph 0.4 s of it along a short
+  arc): the free glyphs' morph mode (`docs/dev/client.md`, "Morphing"), which no effect uses
+  yet. `--capture` (frozen time) shows the middle of the morph; `cargo xtask clip --scenario
+  showcase --to 2.4 --size 960x540 --scale 2 --crop 170,265,210,190 --width 420 -- --morph "r%"` records it.
 - `--keys "KEYS"` (dev): press keys at startup, after any `--replay`, as if typed (single
   characters, or `Enter`, `Esc`, `Tab`, `Up`, `Down`, `Left`, `Right`), so captures show what
   they open: `--keys Left` at a shop's door owing (the pay dialog), `--keys "d b Enter"` (a sell

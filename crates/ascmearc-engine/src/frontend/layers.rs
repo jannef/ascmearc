@@ -38,7 +38,21 @@ pub struct Atlas {
     /// The same slots [`ConsoleParams::supersample`] times larger, read with linear filtering
     /// by glyphs that move within their cell, slide, or scale.
     pub smooth: Bitmap,
+    /// The slots' signed distance field, read with linear filtering by the free glyphs that
+    /// morph ([`GLYPH_MORPH`](super::GLYPH_MORPH)): the same slots, as many a row, each
+    /// [`FreeGlyphParams::sdf_cell`](super::FreeGlyphParams::sdf_cell) texels. A byte `b` is
+    /// the distance from the texel to the edge of its slot's ink, `(`[`SDF_EDGE`]` - b / 255)
+    /// × `[`SDF_RANGE`] slot widths: positive outside the ink, clamped at both ends. A host
+    /// starts with one texel, and a client that morphs nothing may send one.
+    pub sdf: Bitmap,
 }
+
+/// The level of a byte of [`Atlas::sdf`] on the edge of the ink, of 1: more is inside.
+pub const SDF_EDGE: f32 = 0.75;
+
+/// The distance the bytes of [`Atlas::sdf`] span, in slot widths: three quarters of one outside
+/// the ink and a quarter inside, in steps of 1/255.
+pub const SDF_RANGE: f32 = 1.0;
 
 /// One console layer: a grid of cells drawn by the console shader.
 #[derive(Clone, Debug, Default, PartialEq)]

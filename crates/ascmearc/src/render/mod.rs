@@ -23,6 +23,7 @@ pub mod modulation;
 pub mod particles;
 pub mod post;
 pub mod rect;
+pub mod sdf;
 pub mod shadows;
 pub mod spells;
 pub mod water;
