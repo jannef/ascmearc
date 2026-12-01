@@ -1,45 +1,95 @@
 //! Ascmearc's synthesiser: numbers in, samples out (docs/design/audio.md).
 //!
 //! A [`Sound`] is up to a few [`Layer`]s of numbers in real units (seconds, hertz, decibels,
-//! semitones). [`render`] turns one into mono samples at a device's rate: a pure function of
-//! the sound, the rate, and a seed, with the same bits on every platform. Under it is the
-//! streaming [`Voice`], which fills blocks and allocates nothing.
+//! semitones). [`render`] turns one of its slots into mono samples at a device's rate, as loud
+//! as every other sound: a pure function of the sound, the rate, the slot, and the mix's
+//! loudness numbers, with the same bits on every platform. Under it is the streaming
+//! [`Voice`], which fills blocks and allocates nothing.
 //!
-//! The crate knows nothing of the game: no I/O, no clock, no threads, no `unsafe`. What makes
-//! a rendering bit-exact (§4.7): every transcendental function is `libm`'s, there is no fused
-//! multiply-add, the arithmetic is plain IEEE in a fixed order, and the phase and the seeds are
-//! integers.
+//! The crate knows nothing of the game: no I/O, no clock, no threads, no `unsafe`.
 //!
-//! This is the design's first step (§10, PR 1): the oscillators (band-limited pitched waves,
-//! the noises, the shift register), the envelope, moves, jumps, vibrato, tremolo, `repeat`,
-//! and the PC speaker's pitch. The filter, the rough stage, the DC blocker, and the loudness
-//! measure are the next.
-//!
-//! - [`sound`]: the vocabulary's types.
+//! - [`sound`]: the vocabulary's types; with the `serde` feature, `form` reads them from the
+//!   files' form.
 //! - [`check`]: its ranges; [`validate`] refuses a number outside one, naming the field.
+//! - [`slot`]: a sound's slots, their seeds, and their jitter.
 //! - `control`: every value that changes, as a closed formula of time.
 //! - `osc`, `noise`: the waves.
+//! - `filter`: a layer's low-pass and high-pass, and the sound's DC blocker.
+//! - `rough`: `crush_rate`, `crush_bits`, and `drive`.
 //! - [`voice`]: the streaming voice and [`render`].
+//! - [`loudness`]: ITU-R BS.1770's measure, and how a rendering is made equal by it.
 //! - [`stats`]: a rendering's hash and what its numbers say, for the tests and the reports.
+//!
+//! # Bit-exact everywhere: the float allowlist
+//!
+//! The same sound, rate, and slot give the same bits on macOS, Linux, Windows, and in the
+//! browser (§4.7), so a test can hold a rendering by its hash. That rests on two lists, and
+//! each is enforced.
+//!
+//! **What the standard library may do with a float here**: only what IEEE 754 defines to the
+//! last bit, which is the arithmetic (`+ − × ÷`), comparisons, `abs`, `min`, `max`, `clamp`,
+//! and conversions. Every `std` method whose last bits are the platform's is refused by clippy
+//! (`disallowed-methods`, in this crate's `clippy.toml`): the trigonometric, hyperbolic,
+//! exponential, logarithmic, and power functions, `cbrt`, `hypot`, and the gamma functions,
+//! and with them `mul_add` (a fused multiply-add rounds once where the two-step form rounds
+//! twice, and not every target has one) and `powi` (its precision is unspecified). The lint
+//! runs on everything but the tests, which use the platform's maths as their second opinion
+//! and compare within tolerances.
+//!
+//! **Which `libm` functions may be called**: `libm` is pure Rust (built here without its
+//! per-architecture routines), so each gives the same bits everywhere. The list is kept short
+//! so that each entry is a function someone has looked at:
+//!
+//! | Function | Used for |
+//! |---|---|
+//! | `sin`, `cos` | the sine wave, vibrato, tremolo, the tail's fade, the reports' transform |
+//! | `tan` | the filters' and the K-weighting's corners, always under a quarter turn |
+//! | `atan` | the brown noise's power, once a layer |
+//! | `exp`, `exp2`, `pow` | the envelope's fall, moves and semitones, decibels to gains |
+//! | `log2`, `log10` | a move's span in octaves, a loudness in decibels |
+//! | `sqrt` | levels |
+//! | `floor`, `ceil`, `round` | phases, lengths, the crush's steps |
+//!
+//! `tests/libm_allowlist.rs` reads the crate's sources and fails on a call of any other `libm`
+//! function, or on `libm` reached in any way but `libm::name(`. To add a function: add it to
+//! that test's list and to this table, in the same change.
+
+// The tests' second opinion is the platform's own maths, within tolerances.
+#![cfg_attr(test, allow(clippy::disallowed_methods))]
 
 pub mod check;
 mod control;
+mod filter;
+#[cfg(feature = "serde")]
+mod form;
+pub mod loudness;
 mod noise;
 mod osc;
+mod rough;
+pub mod slot;
 pub mod sound;
 pub mod stats;
 pub mod voice;
 
 pub use check::{Error, Problem, validate};
-pub use sound::{Curve, Jump, Layer, Limits, Move, Sound, Tremolo, Vibrato, Wave};
-pub use voice::{Voice, render};
+#[cfg(feature = "serde")]
+pub use form::File;
+pub use loudness::Loudness;
+pub use sound::{
+    Category, Curve, Jitter, Jump, Layer, Limits, Move, Sound, Tremolo, Vibrato, Wave,
+};
+pub use voice::{Rendering, Voice, render};
 
 #[cfg(test)]
 mod check_tests;
 #[cfg(test)]
 mod control_tests;
 #[cfg(test)]
+mod filter_tests;
+#[cfg(test)]
 mod golden_tests;
+#[cfg(test)]
+mod loudness_tests;
 #[cfg(test)]
 mod noise_tests;
 #[cfg(test)]
@@ -48,5 +98,9 @@ mod osc_tests;
 mod proptests;
 #[cfg(test)]
 mod rate_tests;
+#[cfg(test)]
+mod rough_tests;
+#[cfg(test)]
+mod slot_tests;
 #[cfg(test)]
 mod test_support;

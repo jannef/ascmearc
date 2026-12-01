@@ -4,7 +4,7 @@
 //!
 //! A test of its own binary, since the allocator is the whole program's.
 
-use ascmearc_synth::{Jump, Layer, Move, Sound, Tremolo, Vibrato, Voice, Wave};
+use ascmearc_synth::{Category, Jitter, Jump, Layer, Move, Sound, Tremolo, Vibrato, Voice, Wave};
 use assert_no_alloc::{AllocDisabler, assert_no_alloc};
 
 #[global_allocator]
@@ -53,10 +53,24 @@ fn sound() -> Sound {
                 rate: 12.0,
             }),
             at: 0.004 * index as f64,
+            // Every stage after the envelope, some moving, on one layer or another.
+            lowpass: (index % 2 == 0).then_some(Move::new(4000.0, 400.0)),
+            resonance: (index % 4 == 0).then_some(4.0),
+            highpass: (index % 3 == 1).then_some(Move::fixed(200.0)),
+            crush_rate: (index % 4 == 1).then_some(Move::new(8000.0, 2000.0)),
+            crush_bits: (index % 4 == 2).then_some(5),
+            drive: (index % 4 == 3).then_some(9.0),
             ..Layer::new(wave)
         });
     Sound {
-        layers: layers.collect(),
+        variations: 4,
+        jitter: Some(Jitter {
+            pitch: 1.0,
+            time: 0.1,
+            filter: 2.0,
+            gain: 0.0,
+        }),
+        ..Sound::new("every_wave", Category::World, layers.collect())
     }
 }
 
@@ -77,6 +91,15 @@ fn a_voice_allocates_nothing() {
             // And past its end.
             voice.render(&mut block);
         });
+        // A slot's voice too: its seed, its jitter's draws, the layers read through them.
+        for slot in 0..sound.variations {
+            assert_no_alloc(|| {
+                let mut voice = Voice::slot(&sound, rate, slot).expect("the slot is accepted");
+                while !voice.finished() {
+                    voice.render(&mut block);
+                }
+            });
+        }
     }
     assert!(heard > 0.1, "the voice made a sound: {heard}");
 }
@@ -87,4 +110,12 @@ fn a_refused_sound_allocates_nothing_either() {
     sound.layers[2].decay = 0.0;
     let error = assert_no_alloc(|| Voice::new(&sound, 48000, 0).expect_err("refused"));
     assert_eq!(error.field, "decay");
+    // Nor one that only its jitter takes out of a range, nor a slot it does not have.
+    let mut sound = self::sound();
+    sound.layers[2].attack = 0.0005;
+    let error = assert_no_alloc(|| Voice::slot(&sound, 48000, 1).expect_err("refused"));
+    assert_eq!(error.field, "attack");
+    let sound = self::sound();
+    let error = assert_no_alloc(|| Voice::slot(&sound, 48000, 9).expect_err("refused"));
+    assert_eq!(error.field, "slot");
 }

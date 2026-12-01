@@ -2,13 +2,30 @@
 
 use std::f64::consts::TAU;
 
-use crate::sound::{Curve, Layer, Move, Sound, Wave};
+use crate::check::Error;
+use crate::sound::{Category, Curve, Layer, Move, Sound, Wave};
+use crate::voice::Voice;
 
-/// A sound of these layers.
+/// A sound of these layers, every other field at its default.
 pub(crate) fn sound(layers: impl IntoIterator<Item = Layer>) -> Sound {
-    Sound {
-        layers: layers.into_iter().collect(),
-    }
+    Sound::new("test", Category::World, layers.into_iter().collect())
+}
+
+/// The layers of `sound` alone, added: before the band's top, the DC blocker, the tail's fade, and the
+/// loudness stage. What an oscillator's definition is held to.
+pub(crate) fn dry(sound: &Sound, rate: u32, seed: u64) -> Result<Vec<f32>, Error> {
+    let mut voice = Voice::new(sound, rate, seed)?;
+    let mut out = vec![0.0; voice.samples()];
+    voice.render_layers(&mut out);
+    Ok(out)
+}
+
+/// What a voice makes of `sound`: everything but the loudness stage.
+pub(crate) fn voiced(sound: &Sound, rate: u32, seed: u64) -> Vec<f32> {
+    let mut voice = Voice::new(sound, rate, seed).expect("the sound is accepted");
+    let mut out = vec![0.0; voice.samples()];
+    voice.render(&mut out);
+    out
 }
 
 /// A layer that is at full for `hold` seconds between two short straight ramps: a wave to be
@@ -148,7 +165,14 @@ pub(crate) fn patches() -> Vec<(&'static str, Sound)> {
         level: -8.0,
         ..Layer::new(Wave::Triangle)
     };
-    vec![
+    let named = |(name, sound): (&'static str, Sound)| {
+        let sound = Sound {
+            id: name.to_owned(),
+            ..sound
+        };
+        (name, sound)
+    };
+    let patches = vec![
         ("sine", sound([tone(Wave::Sine, 440.0)])),
         ("triangle", sound([tone(Wave::Triangle, 220.0)])),
         ("saw", sound([tone(Wave::Saw, 440.0)])),
@@ -166,5 +190,6 @@ pub(crate) fn patches() -> Vec<(&'static str, Sound)> {
         ("lfsr", sound([tone(Wave::Lfsr, 3000.0)])),
         ("lfsr_short", sound([tone(Wave::LfsrShort, 700.0)])),
         ("layers", sound([crack, arc, crackle, rumble])),
-    ]
+    ];
+    patches.into_iter().map(named).collect()
 }

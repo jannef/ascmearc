@@ -4,8 +4,9 @@
 
 use crate::sound::{Layer, Move, Wave};
 use crate::stats::{HEARD, Stats, band_power};
+use crate::test_support::dry as render;
 use crate::test_support::{decibels, held, patches, sound, steady};
-use crate::voice::{TAIL, render, samples};
+use crate::voice::{TAIL, samples};
 
 const RATES: [u32; 3] = [44100, 48000, 96000];
 
@@ -38,7 +39,7 @@ fn the_plain_waves_are_as_loud_and_as_bright_at_every_rate() {
             // The power of what is heard, in absolute terms: the mean square times the length.
             let power =
                 band_power(&samples, rate, 0.0, HEARD) * samples.len() as f64 / f64::from(rate);
-            (power, Stats::of(&samples, rate).centroid)
+            (power, Stats::of(&samples, rate, 0.4).centroid)
         };
         let (power, centroid) = measure(48000);
         for rate in RATES {
@@ -75,7 +76,7 @@ fn white_noise_is_as_loud_below_20_khz_at_every_rate() {
         let part = held(&samples, rate, 1.0);
         (
             band_power(part, rate, 20.0, HEARD),
-            Stats::of(part, rate).centroid,
+            Stats::of(part, rate, 0.4).centroid,
         )
     };
     let (power, centroid) = measure(48000);
@@ -155,7 +156,10 @@ fn a_wave_above_what_the_rate_carries_is_silent_not_folded() {
         assert!(silent.iter().all(|&sample| sample == 0.0), "{wave:?}");
         let faded = render(&sound([steady(wave, Some(3500.0), 0.1)]), 8000, 0).expect("renders");
         let full = render(&sound([steady(wave, Some(3100.0), 0.1)]), 8000, 0).expect("renders");
-        let (faded, full) = (Stats::of(&faded, 8000).rms, Stats::of(&full, 8000).rms);
+        let (faded, full) = (
+            Stats::of(&faded, 8000, 0.4).rms,
+            Stats::of(&full, 8000, 0.4).rms,
+        );
         assert!(
             faded > 0.0 && faded < 0.5 * full,
             "{wave:?}: {faded} against {full}"

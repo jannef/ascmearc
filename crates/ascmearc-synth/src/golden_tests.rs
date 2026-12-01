@@ -1,5 +1,7 @@
-//! Golden renders of the plain waves (docs/design/audio.md §8.1): each at 48 kHz with seed 0,
-//! held by a hash of its samples' bits and by what its numbers say.
+//! Golden renders of the plain waves (docs/design/audio.md §8.1): slot 0 of each at 48 kHz,
+//! brought to the design's loudness, held by a hash of its samples' bits and by what its
+//! numbers say. (The design's first sounds, with their filters and their rough stages, are
+//! held the same way by `tests/form.rs`.)
 //!
 //! The hash is the same on every platform (§4.7): one snapshot holds the rendering on the
 //! developer's Mac and on CI's Linux. When a hash changes, the numbers beside it say how the
@@ -8,6 +10,7 @@
 
 use std::fmt::Write;
 
+use crate::loudness::Loudness;
 use crate::stats::{Stats, hash};
 use crate::test_support::patches;
 use crate::voice::render;
@@ -16,8 +19,11 @@ use crate::voice::render;
 fn the_plain_waves_render_to_the_same_bits() {
     let mut report = String::new();
     for (name, sound) in patches() {
-        let samples = render(&sound, 48000, 0).expect("the patch renders");
-        let stats = Stats::of(&samples, 48000);
+        let mix = Loudness::DEFAULT;
+        let samples = render(&sound, 48000, 0, &mix)
+            .expect("the patch renders")
+            .samples;
+        let stats = Stats::of(&samples, 48000, mix.window_for(sound.length()));
         writeln!(report, "{name}: {:016x}\n  {stats}", hash(&samples)).expect("a string");
     }
     insta::assert_snapshot!(report);
@@ -43,7 +49,7 @@ fn the_numbers_of_a_known_signal() {
             (0.25 + 0.5 * (std::f64::consts::TAU * 1000.0 * f64::from(n) / 48000.0).sin()) as f32
         })
         .collect();
-    let stats = Stats::of(&samples, 48000);
+    let stats = Stats::of(&samples, 48000, 0.4);
     assert_eq!(stats.samples, 48000);
     assert_eq!(stats.seconds, 1.0);
     assert!((stats.peak - 0.75).abs() < 1e-6);
