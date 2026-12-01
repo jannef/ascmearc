@@ -593,9 +593,10 @@ for vid, (first, breaks) in HORN_BREAKS.items():
         if b in breaks:
             after_note(vid, b, 1, ")(")
     DATA[vid][NBARS] += ")"
-# bars 43-45: horns 8 and 6 carry the slur on to the long note, where the next slur starts ("(x)", ABC 2.1, 4.11)
+# bars 43-47: horns 8, 6 and 5 carry the slur on to the long note, where the next slur starts ("(x)", ABC 2.1, 4.11)
 no_slur_end("Hr8", 43); fix("Hr8", 44, "(B6-", "(B6-)")
 no_slur_end("Hr6", 44); fix("Hr6", 45, "(B6-", "(B6-)")
+no_slur_end("Hr5", 46); fix("Hr5", 47, "(B6-", "(B6-)")             # horn 5 likewise in 46-47
 
 # ---- bars 1-90
 fix("Fag3", 57, "(E,,6-", "E,,6-"); slur_from("Fag3", 58)          # the slur starts on the tied note of 58
@@ -684,12 +685,23 @@ for vid, first in STRING_BARS.items():
     for a, z in STRING_OUTER[vid]:
         slur_from(vid, a); slur_to(vid, z)
 
+STAGE_1 = ("(Auf dem Grunde des Rheines. Gr\u00fcnliche D\u00e4mmerung, nach oben zu lichter, nach unten zu dunkler. "
+           "Die H\u00f6he ist von wogendem Gew\u00e4sser erf\u00fcllt; das rastlos von rechts nach links zu str\u00f6mt. "
+           "Nach der Tiefe zu l\u00f6sen die Fluthen sich in einen immer feineren feuchten Nebel auf, so dass der Raum "
+           "der Mannesh\u00f6he vom Boden auf g\u00e4nzlich frei vom Wasser zu sein scheint, welches wie in Wolkenz\u00fcgen "
+           "\u00fcber den n\u00e4chtlichen Grund dahin fliesst. Ueberall ragen schroffe Felsenriffe aus der Tiefe auf, "
+           "und gr\u00e4nzen den Raum der B\u00fchne ab; der ganze Boden ist in wildes Zackengewirr zerspalten; so dass er "
+           "nirgends vollkommen eben ist, und nach allen Seiten hin in dichtester Finsterniss tiefere Schl\u00fcffte "
+           "annehmen l\u00e4sst. \u2014 Das Orchester beginnt bei noch niedergezogenem Vorhange.)")
+
 # ---- player counts and who plays, as printed
 # The strings' counts stand at the head of the system in which the part first plays (bars 1, 45, 53, 60);
 # here they are on the part's first note.
+# the stage direction printed above the first system (score page 1), before the music
+text("CB1", 1, STAGE_1)
 text("CB1", 1, "4 erste Contrab\u00e4sse.")
 text("CB2", 1, "4 zweite Contrab\u00e4sse.")
-text("CB2", 1, "Die 4 zweiten Contrab\u00e4sse haben die unterste Saite nach Es gestimmt.")
+before_note("CB2", 1, 1, '"_Die 4 zweiten Contrab\u00e4sse haben die unterste Saite nach Es gestimmt."')   # printed below the staff
 text("Vc", 49, "12 Violoncelle.")
 text("Br", 57, "12 Bratschen.")
 text("Vl2", 61, "16 zweite.")
@@ -712,13 +724,14 @@ text("Vl1", 131, "(Woglinde kreist in anmuthig schwimmender Bewegung um das mitt
 
 # ---- hairpins (all crescendo; none is printed before bar 129)
 for b in (129, 131, 133, 135):
-    cresc("Vc", b, 2 if b == 129 else 3, b, 12 if b < 133 else 11)
-    if b < 135: cresc("BCl", b, {129: 10, 131: 10, 133: 8}[b], b + 1, {129: 7, 131: 7, 133: 6}[b])
+    cresc("Vc", b, 3 if b == 131 else 2, b, 12)     # 135: starts just past the 2nd note's head, nearer it than the 3rd
+    # the bass clarinet's wedges close just after the 6th note of the second bar, short of the quaver (130, 132: seen at zoom)
+    if b < 135: cresc("BCl", b, {129: 10, 131: 10, 133: 8}[b], b + 1, 6)
     if b < 135: cresc("Fag3", b, {129: 9, 131: 10, 133: 7}[b], b + 1, notes_in("Fag3", b + 1))
 cresc("BCl", 135, 9, 136, 6)
 cresc("Fag3", 135, 7, 136, 3)
 cresc("EH", 135, 5, 136, 6)                                        # from the ninth semiquaver of 135
-for b, fl, ob, eh, cl, v2 in ((130, (3, 12), (3, 12), (2, 10), (1, 12), (1, 12)),
+for b, fl, ob, eh, cl, v2 in ((130, (2, 12), (3, 12), (2, 10), (1, 12), (1, 12)),
                               (132, (2, 11), (1, 12), (1, 10), (2, 12), (2, 12)),
                               (134, (3, 11), (3, 11), (1, 8), (1, 11), (1, 12)),
                               (136, (2, 10), (1, 10), None, (2, 10), (2, 10))):
