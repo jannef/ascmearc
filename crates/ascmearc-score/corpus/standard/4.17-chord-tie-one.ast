@@ -1,0 +1,6 @@
+tune
+  X: 1
+  T: "A tie on one note of a chord"
+  K: C
+body
+  music: chord[C- E]*2 _ chord[C E]*2 bar(|) chord[C E]- chord[C E]

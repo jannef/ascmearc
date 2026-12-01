@@ -1,0 +1,10 @@
+%abc-2.1
+% 9.2: "It is almost impossible to think of a way to transpose ~=a3 or ~^G2 ... so a static
+% macro should be used for cases like these." A target may hold an `=`: the one that ends it
+% is the one with white-space on both sides.
+X:1
+T:Static macro for an accidental
+m: ~=a3 = =a{b}=a{g}=a
+m: =G2 = ^G2
+K:C
+~=a3 ~G2 =G2|

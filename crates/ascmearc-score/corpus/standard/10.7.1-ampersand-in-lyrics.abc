@@ -1,0 +1,9 @@
+%abc-2.1
+% 10.7.1: "& symbols are widely used within w: fields in legacy abc files to indicate
+% ampersands. Instead lyrics are matched to notes without regard to the voice overlay". So an
+% & in a w: line is a word.
+X:1
+T:Ampersand in lyrics
+K:C
+C D E|
+w:gin & tonic

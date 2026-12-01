@@ -157,7 +157,8 @@ impl Pipelines {
         };
         let frame_layout = layout("frame", &[uniform(0)]);
         // `console.wgsl` and `lighting.wgsl`: the parameters, the crisp atlas, the four per-cell
-        // textures, the smooth atlas and its sampler, the animation table, the light, its flags.
+        // textures, the smooth atlas and its sampler, the animation table, the light, its flags,
+        // the atlas's distance field (`sdf.wgsl`, read as the free glyphs read it).
         let console_layout = layout(
             "console",
             &[
@@ -172,6 +173,7 @@ impl Pipelines {
                 uniform(8),
                 texels(9),
                 uints(10),
+                filtered(11),
             ],
         );
         // `free_glyph.wgsl`: the parameters, the two atlases, the sampler, the sky mask, the

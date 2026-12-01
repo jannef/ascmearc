@@ -1,0 +1,10 @@
+%abc-2.1
+% 3.2: "The following two excerpts are considered equivalent" (the standard's example: an
+% inline field, and the same field on a line of its own after a backslash, 6.1.1).
+X:1
+T:Inline fields
+K:C
+E2E EFE|E2E EFG|[M:9/8] A2G F2E D2|]
+E2E EFE|E2E EFG|\
+M:9/8
+A2G F2E D2|]

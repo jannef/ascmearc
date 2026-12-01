@@ -1,0 +1,21 @@
+tune
+  X: 1
+  T: "Key"
+  K: C
+body
+  K: C Major
+  K: A Minor
+  K: F sharp Mixolydian
+  K: F sharp Mixolydian
+  K: F sharp Mixolydian
+  K: B flat
+  K: A Minor
+  K: D Phrygian s.f
+  K: D Major n.c
+  K: D n.c
+  K: D explicit f.b f.e s.f
+  K: none
+  K: empty
+  K: HP
+  K: Hp
+  music: C

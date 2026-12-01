@@ -137,7 +137,7 @@ impl std::fmt::Debug for Client {
 impl Client {
     /// Starts the client with what `start` loaded: the font, the effects, and the visual clock
     /// ([`Rendering::new`]); the screens the command line asks for; `--fire`, `--look`, and
-    /// `--keys`. Then the warnings found before there was a log are logged.
+    /// `--keys`. Then the warnings held since the start are logged.
     pub(crate) fn new(args: &Args, start: Start) -> Self {
         let saves = SaveStore::from_args(args);
         let font = Font::load().expect("the bundled font is valid");

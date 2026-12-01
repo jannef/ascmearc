@@ -1,0 +1,12 @@
+%abc-2.1
+% 3.1.9: "P:A3 is equivalent to P:AAA ... P:(AB)3 is equivalent to P:ABABAB. Nested
+% parentheses are permitted; dots may be placed anywhere within the header P: field to
+% increase legibility: e.g. P:((AB)3.(CD)3)2. These dots are ignored by computer programs."
+% In the body a P: marks a part, as a line or inline.
+X:1
+T:Parts
+P:((AB)3.(CD)3)2
+K:C
+P:A
+C|
+[P:B]D|

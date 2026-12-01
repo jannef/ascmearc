@@ -1,0 +1,8 @@
+%abc-2.1
+% 4.8: the table of bar lines; ":: :|: and :||: are all equivalent"; "|:: and ::| mean the
+% start and end of a section that is to be repeated three times"; ".|" dotted; "[|]"
+% invisible; and "bar lines may have any shape ... e.g. |[| or [|:::".
+X:1
+T:Bar lines
+K:C
+C|C|]C||C[|C|:C:|C::C:|:C:||:C|::C::|C.|C[|]C|[|C[|:::

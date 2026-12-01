@@ -108,7 +108,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             pkg-config libwayland-dev libxkbcommon-dev \
-            mesa-vulkan-drivers libvulkan1
+            mesa-vulkan-drivers libvulkan1 xvfb xdotool libxkbcommon-x11-0
       - name: Install pinned toolchain
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
@@ -139,6 +139,13 @@ jobs:
         env:
           WGPU_BACKEND: vulkan
         run: cargo xtask smoke
+      # The game in a real window (winit's X11 path, the wgpu surface, keys, a resize, the close
+      # button, a resume, SIGTERM) on an Xvfb the command starts itself (#2274; docs/dev/cli.md
+      # "Window smoke test").
+      - name: Window smoke test (Xvfb, software Vulkan)
+        env:
+          WGPU_BACKEND: vulkan
+        run: cargo xtask window-smoke
       - name: Golden screenshots
         if: hashFiles('tests/golden/*.png') != ''
         env:

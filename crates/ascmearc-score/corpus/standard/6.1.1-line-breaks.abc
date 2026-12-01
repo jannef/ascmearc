@@ -1,0 +1,16 @@
+%abc-2.1
+% 6.1.1: "I:linebreak $ indicates that the $ symbol is used in the tune body to typeset a
+% score line-break" (the first tune is the standard's example); "I:linebreak <none>"; and
+% the default "I:linebreak <EOL> $".
+X:1
+T:Dollar
+I:linebreak $
+K:G
+|:abc def|$fed cba:|
+
+X:2
+T:None, then the default
+I:linebreak <none>
+I:linebreak <EOL> $
+K:G
+abc|$def|

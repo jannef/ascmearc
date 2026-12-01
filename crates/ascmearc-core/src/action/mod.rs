@@ -384,6 +384,17 @@ pub enum Action {
         count: u8,
         lasts: Option<Duration>,
     },
+    /// Dev command: `count` creatures of type `creature` placed on the current level, as the
+    /// level would make them (their type's own faction, awake, with their gear): on cell `at` if
+    /// given (else the nearest free cell to it), else beside the player
+    /// (`world/creatures/summon_dev.rs`; `summon:kobold`, `summon:kobold@12,5:3`). For setting up
+    /// a fight without a scratch mod. No game time; refused off a level with creatures, for an
+    /// unknown type or the player's, and with no free cell. Recorded in replays.
+    Summon {
+        creature: String,
+        at: Option<Pos>,
+        count: u8,
+    },
     /// Dev command: overworld encounter entry `entry` (an id of the run's campaign's tables) is
     /// met now on the player's overworld cell, whatever its
     /// tables say there: the lookouts as usual, or `outcome` forced (`meet:kobolds:ambushed`).
@@ -407,6 +418,15 @@ pub enum Action {
     /// with none (the scroll of identify does it in play). Takes no
     /// game time; recorded in replays.
     Identify(Positions),
+    /// Dev command: `count` of item `item` put in the player's pack, as a level file places one
+    /// (`dagger`, `dagger:bronze`, `piece:iron` (an ingot), `gem:ruby`, `unique:widowmaker`), or
+    /// `corpse:CREATURE`, the corpse a creature of that type leaves, dying now
+    /// (`world/items/wish_dev.rs`; `wish:arrow:40`). For setting up a test without a scratch mod.
+    /// No game time; refused for what cannot be placed. Recorded in replays.
+    Wish {
+        item: String,
+        count: u32,
+    },
     /// Dev command: the player suffers one degree more of a status effect (an id in
     /// `data/status/`), as a wound or a bite would give it: for trying statuses out and for
     /// captures. Takes no game time; recorded in replays.

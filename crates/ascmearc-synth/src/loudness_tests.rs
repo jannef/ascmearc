@@ -80,7 +80,7 @@ fn at_every_other_rate_the_weighting_has_the_tables_response() {
     // every rate the renderer is defined for.
     let table = |freq: f64| response(TABLE_1, freq, 48000.0) + response(TABLE_2, freq, 48000.0);
     let mut rate = 8000.0;
-    while rate <= 192_000.0 {
+    while rate <= 768_000.0 {
         let weight = KWeight::new(rate);
         let all = coefficients(&weight.shelf)
             .into_iter()
@@ -116,7 +116,7 @@ fn at_every_other_rate_the_weighting_has_the_tables_response() {
     }
     // And at every rate a device could name, in steps of 50 Hz: the fit has an answer, and
     // it is a stable filter.
-    for step in 0..=3680 {
+    for step in 0..=15200 {
         let rate = 8000.0 + 50.0 * f64::from(step);
         let weight = KWeight::new(rate);
         for section in [&weight.shelf, &weight.high] {
@@ -391,6 +391,17 @@ fn the_mix_numbers_have_ranges() {
             ..mix
         }),
         "`loudness.window` is 0.1, outside 0.4 to 1"
+    );
+    assert_eq!(
+        refused(Loudness { trim: -50.0, ..mix }),
+        "`loudness.trim` is -50, outside -120 to -60"
+    );
+    assert_eq!(
+        refused(Loudness {
+            crossover: 300.0,
+            ..mix
+        }),
+        "`lfe.crossover` is 300, outside 40 to 250"
     );
     assert!(
         Loudness {

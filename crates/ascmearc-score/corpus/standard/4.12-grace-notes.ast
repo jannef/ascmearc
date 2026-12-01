@@ -1,0 +1,8 @@
+tune
+  X: 1
+  T: "Grace notes"
+  K: C
+body
+  music: grace{G d G e} A _ grace{a*3/2 b*/} c _ grace{a > b} c
+  music: acciaccatura{g} C _ acciaccatura{g a g a b} C
+  music: A < grace{g} A _ A grace{g} < A

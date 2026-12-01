@@ -344,21 +344,22 @@ fn a_sound_has_one_to_the_limits_layers_and_the_limits_length() {
     let error = validate(&none, &Limits::DEFAULT).expect_err("no layers");
     assert_eq!((error.layer, error.field), (None, "layer"));
 
-    let five = sound(vec![full(); 5]);
-    let error = validate(&five, &Limits::DEFAULT).expect_err("five layers");
+    let six = sound(vec![full(); 6]);
+    let error = validate(&six, &Limits::DEFAULT).expect_err("six layers");
     assert_eq!(
         error.problem,
         Problem::Count {
-            count: 5,
+            count: 6,
             min: 1,
-            max: 4
+            max: 5
         }
     );
-    assert_eq!(validate(&five, &Limits::CEILING), Ok(()));
+    assert_eq!(validate(&six, &Limits::CEILING), Ok(()));
 
     let mut long = full();
     long.at = 3.9;
-    let error = validate(&sound([long]), &Limits::DEFAULT).expect_err("4.21 s");
+    long.hold = 4.0;
+    let error = validate(&sound([long]), &Limits::DEFAULT).expect_err("8.11 s");
     assert_eq!((error.layer, error.field), (None, "length"));
 }
 
@@ -379,11 +380,11 @@ fn the_renderer_refuses_what_the_loader_would() {
         "more layers than a voice holds"
     );
 
-    for rate in [0, 7999, 192_001, u32::MAX] {
+    for rate in [0, 7999, 768_001, u32::MAX] {
         assert_eq!(validate_rate(rate).expect_err("no rate").field, "rate");
         assert!(render(&sound([full()]), rate, 0).is_err());
     }
-    for rate in [8000, 44100, 192_000] {
+    for rate in [8000, 44100, 192_000, 768_000] {
         assert_eq!(validate_rate(rate), Ok(()));
     }
 }
@@ -411,5 +412,5 @@ fn every_refusal_reads_as_a_sentence() {
     );
     let none = sound([]);
     let error = validate(&none, &Limits::DEFAULT).expect_err("no layers");
-    assert_eq!(error.to_string(), "0 `layer`, outside 1 to 4");
+    assert_eq!(error.to_string(), "0 `layer`, outside 1 to 5");
 }
