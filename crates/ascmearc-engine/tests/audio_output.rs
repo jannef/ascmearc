@@ -424,9 +424,7 @@ impl Host {
                 params: levels(),
                 ..Audio::default()
             });
-            self.events
-                .iter()
-                .any(|event| *event == InputEvent::AudioOpened { rate })
+            self.events.contains(&InputEvent::AudioOpened { rate })
         });
         self.events.clear();
         // One frame more: the new mixer's numbers and levels go with it.
