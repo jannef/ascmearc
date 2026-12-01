@@ -90,10 +90,11 @@ Everything is the client's and the data's: nothing is new in the engine.
 | Effect | Use |
 |---|---|
 | Free glyphs: scale, turn | the whole painting: dabs at a small scale, strokes turned along the form |
+| Free glyphs' sky mask (`GLYPH_SKY`) | the clouds, cut pixel by pixel behind the land's silhouette |
 | Visual light, eased from cell to cell by the shader | the wash under the dabs |
 | Bloom | the moon, bright stars, windows, lava, sparks and embers, a flash |
 | Eye adaptation | nothing asks for it: it follows from how much of the screen is over white. The lightning lights its cloud well over white and blooms, but in the captures the rest of the picture is not visibly dimmed: thin glyphs cover too little of the screen to pass its floor. A stronger `[[flash]]` in the data would; left as tuning for the owner's eye |
-| Particles, as kinds in data | `title_ash` (a field over everything), `title_plume`, `title_sparks`, `title_embers` (emitters at the crater): `data/particles/title.toml`. Drawn by the CPU path today as every kind is; when the engine's particle pipeline draws kinds (#2268) these move with the rest, which is where big counts become cheap |
+| Particles, as kinds in data | `title_ash` (a field over everything), `title_plume`, `title_sparks`, `title_embers` (emitters at the crater): `data/particles/title.toml`. Rows the engine draws (#2268, #2295), as a run's are: lit by the scene's lights through the rows' tint, scaled to the span through the rows' `down` |
 | Flash light | the `[[flash]]`es light the clouds and the air |
 
 **Not used, and why:**
@@ -181,10 +182,12 @@ By construction:
 
 - **The painting** is made once per layout (`Painting::new`): the first frame above.
 - **Each frame** walks the dabs once: a still dab is a multiply and a push; a cloud dab is its
-  place on the wind and two or three lights. The wash is made again ten times a second.
-- **The glyphs cross to the host whole every frame** (four vertices a glyph), because the
-  free-glyph layer is one list and something in it moves every frame. This is the scene's main
-  cost and is not in the figures above where the host uploads it (§9).
+  place on the wind and two or three lights. The dabs are painted again twenty times a second
+  and the wash ten (#2258 round 4); between two the same dabs are pushed again.
+- **The glyphs cross to the host whole when they were painted again** (four vertices a glyph,
+  so one frame in three at 60 frames a second), because the free-glyph layer is one list. This
+  is the scene's main cost and is not in the figures above where the host uploads it (§9).
+- **The particles** are the engine's: their rows cross when the wash is made, nothing else.
 - **The GPU** draws one console pass, the free glyphs, and bloom, as for a run.
 
 ## 9. Friction (things the engine could make cheaper or possible; none was changed)
@@ -202,9 +205,11 @@ By construction:
    dabs; a limit on how small they can go.
 5. **Eye adaptation cannot be asked for or held off**: it follows from how much of the screen is
    over white. The scene's steady glows have to stay under its floor, by tuning.
-6. **Particles are placed in UI cells.** The scene scales a kind's motion to the span itself so
-   a plume keeps its size against the mountain; a placement with its own unit would say it in
-   data.
+6. **Particles are placed in UI cells.** The scene scales a kind's motion to the span through
+   its rows' `down` (longer than 1: the engine's turn is linear, so it stretches every
+   displacement), and its sizes by the dab in the kinds table it sends. That leans on `down`
+   being a linear map, which the engine does not promise; a layer-wide `ParticleParams::scale`
+   (#2258 round 4, item 6) would say it outright.
 
 ## 10. What changes
 

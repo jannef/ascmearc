@@ -101,11 +101,12 @@
 #   glitter    how much a dab's light comes and goes, with `period` [least, most] seconds
 #              (still with the `glyph_animation` effect off)
 #
-# [[field]]    a particle kind (data/particles/, one with a `rate`) emitted on the cells of the
-#              UI's grid: density (the share that emit), height [least, most]
-# [[emitter]]  a particle kind emitted at a place: at, copies (1 to 16, each on its own beat)
-#              Here a kind's `scale` is against a dab, and its cell (what its motion is
-#              measured in) is 1/120 of a span wide and twice as high.
+# [[field]]    a particle kind (data/particles/, one with a `rate`) emitted on every cell of the
+#              UI's grid, on `density` of its time slots
+# [[emitter]]  a particle kind emitted at a place `at`
+#              Here a kind's `scale` is against a dab, and its cell (what its motion is measured
+#              in) is 1/120 of a span wide and twice as high. A lit kind is lit by the
+#              `[[light]]`s and the night (its own colours under them), not by the wash.
 
 seed = 1444
 
@@ -352,14 +353,11 @@ density = 0.3
 [[emitter]]
 kind = "title_plume"
 at = [0.8, 0.28]
-copies = 8
 
 [[emitter]]
 kind = "title_sparks"
 at = [0.8, 0.28]
-copies = 6
 
 [[emitter]]
 kind = "title_embers"
 at = [0.8, 0.26]
-copies = 8

@@ -173,6 +173,12 @@ pub struct Args {
     #[arg(long, value_name = "X,Y", value_parser = parse_cell)]
     pub look: Option<ascmearc_core::Pos>,
 
+    /// Dev: show the first of these two glyphs morphing into the second beside the player,
+    /// over and over (e.g. `--morph "r%"`): the free glyphs' morph mode, for `--capture` (the
+    /// middle of the morph) and `--clip`.
+    #[arg(long, value_name = "AB", value_parser = parse_morph)]
+    pub morph: Option<[char; 2]>,
+
     /// Dev: press these keys at startup, after any `--replay`, as if typed, so `--capture` shows
     /// what they open (a dialog, e.g. `--keys h` at a shop's door owing, `--keys "d b Enter"` to
     /// sell): single characters, or `Enter`, `Esc`, `Tab`, `Up`, `Down`, `Left`, `Right`,
@@ -302,6 +308,11 @@ fn parse_keys(s: &str) -> Result<Keys, String> {
     }
 }
 
+fn parse_morph(s: &str) -> Result<[char; 2], String> {
+    let chars: Vec<char> = s.chars().collect();
+    <[char; 2]>::try_from(chars).map_err(|_| format!("expected two glyphs, got `{s}`"))
+}
+
 fn parse_cell(s: &str) -> Result<ascmearc_core::Pos, String> {
     let (x, y) = s
         .split_once(',')
@@ -317,6 +328,14 @@ fn parse_cell(s: &str) -> Result<ascmearc_core::Pos, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn morph_takes_two_glyphs() {
+        let morph = |arg: &str| Args::try_parse_from(["ascmearc", "--morph", arg]).map(|a| a.morph);
+        assert_eq!(morph("r%").unwrap(), Some(['r', '%']));
+        assert_eq!(morph("@≈").unwrap(), Some(['@', '≈']));
+        assert!(morph("r").is_err() && morph("abc").is_err());
+    }
 
     #[test]
     fn screen_picks_the_menu_or_a_run() {

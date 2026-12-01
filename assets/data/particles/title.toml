@@ -3,8 +3,8 @@
 # fields. Map scale: a cell is a mile, so everything here is slow.
 
 # Ash coming down over the whole land: sparse grey flecks sinking on the wind, each taking the
-# light of the ground it passes over (grey under the moon, orange near the fire mountain). On a
-# field of every cell: it keeps within the limits' `field_slots` and `margin`.
+# scene's light where it falls (grey under the moon, orange near the fire mountain). On a field
+# of every cell: it keeps within the limits' `field_slots` and `margin`.
 [[particle]]
 id = "title_ash"
 glyphs = "·.'`,"
@@ -21,25 +21,25 @@ fade_in = 0.2
 fade_out = 0.4
 opacity = 0.7
 
-# The fire mountain's smoke, rising and carried east on the wind, widening as it goes: lit
-# from the fire below where it leaves the crater, grey farther up (its own colours all the
-# way, `lit = false`: the night would hide it).
+# The fire mountain's smoke, rising and carried east on the wind, spreading as it goes: lit
+# from the fire below where it leaves the crater, going grey and thin as it climbs, gone
+# before it darkens to a blot (its own colours all the way, `lit = false`: the night would
+# hide it).
 [[particle]]
 id = "title_plume"
 glyphs = "~≈%&@"
-colors = ["#ffa050", "#a04428", "#4a3c4c", "#262838"]
+colors = ["#ffa050", "#c06836", "#81403c", "#453949"]
 lit = false
-rate = 3.0
-life = [16.0, 28.0]
+rate = 24.0
+life = [14.0, 18.0]
 velocity = [0.3, -0.42]
 velocity_jitter = [0.16, 0.1]
-drag = 0.03
 area = [0.6, 0.25]
-wander = [0.9, 0.3]
+wander = [0.9, 0.0]
 wander_rate = 0.05
-scale = { from = 0.8, to = 2.4 }
-fade_in = 0.03
-fade_out = 0.45
+scale = 0.8
+fade_in = 0.04
+fade_out = 0.3
 opacity = 0.9
 
 # Sparks thrown from the crater: bright, soon dark, falling back.
@@ -47,7 +47,7 @@ opacity = 0.9
 id = "title_sparks"
 glyphs = "·'`*"
 colors = ["#fff0a0", "#ff8a30", "#7a2410"]
-rate = 2.5
+rate = 15.0
 life = [1.4, 3.2]
 velocity = [0.1, -1.1]
 velocity_jitter = [0.9, 0.5]
@@ -62,12 +62,12 @@ fade_out = 0.6
 id = "title_embers"
 glyphs = "·.'"
 colors = ["#ffc060", "#ff6a20", "#a02a10"]
-rate = 2.0
+rate = 16.0
 life = [6.0, 14.0]
 velocity = [0.28, -0.4]
 velocity_jitter = [0.2, 0.15]
 area = [1.2, 0.5]
-wander = [1.2, 0.4]
+wander = [1.2, 0.0]
 wander_rate = 0.12
 scale = 0.7
 glow = 0.6

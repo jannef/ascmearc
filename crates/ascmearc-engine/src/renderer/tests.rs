@@ -5,8 +5,8 @@
 use super::test_gpu::SharedGpu;
 use super::*;
 use crate::frontend::{
-    Atlas, Bitmap, Cells, Console, ConsoleParams, FreeGlyphParams, GLYPH_CRISP, GlyphVertex, Light,
-    Rect,
+    Atlas, Bitmap, Cells, Console, ConsoleParams, FreeGlyphParams, GLYPH_CRISP, GLYPH_MORPH,
+    GlyphVertex, Light, Rect, SDF_EDGE, SDF_RANGE,
 };
 
 const SIZE: [u32; 2] = [4, 4];
@@ -54,7 +54,8 @@ fn frame() -> Frame {
     let mut frame = Frame {
         atlas: Some(Atlas {
             crisp: bitmap.clone(),
-            smooth: bitmap,
+            smooth: bitmap.clone(),
+            sdf: bitmap,
         }),
         map: console(),
         ..Frame::default()
@@ -442,4 +443,126 @@ fn the_exposure_measures_the_mean_of_the_whole_screen() {
             "{size:?}: {dim} for {expected}, a mean of {measured} for {mean}"
         );
     }
+}
+
+/// The side of a slot of the morph tests' atlas, in pixels and in texels of every bitmap.
+const SLOT: u32 = 8;
+
+/// The morph tests' atlas, three slots in a row: none, an upright stroke of ink three texels
+/// wide left of the slot's middle (columns 1 to 3), and one right of it (columns 4 to 6).
+fn inked(slot: u32, x: u32, _: u32) -> bool {
+    match slot {
+        1 => (1..4).contains(&x),
+        2 => (4..7).contains(&x),
+        _ => false,
+    }
+}
+
+/// The distance field of the slots above, as `frontend::Atlas::sdf` has it: from each texel
+/// to the nearest texel of the other kind in its slot.
+fn distances() -> Vec<u8> {
+    let texels = || (0..SLOT).flat_map(|y| (0..SLOT).map(move |x| (x, y)));
+    (0..SLOT)
+        .flat_map(|y| (0..3 * SLOT).map(move |x| (x / SLOT, x % SLOT, y)))
+        .map(|(slot, x, y)| {
+            let inside = inked(slot, x, y);
+            let nearest = texels()
+                .filter(|&(ox, oy)| inked(slot, ox, oy) != inside)
+                .map(|(ox, oy)| (ox.abs_diff(x).pow(2) + oy.abs_diff(y).pow(2)) as f32)
+                .fold(f32::INFINITY, f32::min)
+                .sqrt();
+            let d = if inside { -nearest } else { nearest };
+            let level = SDF_EDGE - d / (SDF_RANGE * SLOT as f32);
+            (level.clamp(0.0, 1.0) * 255.0).round() as u8
+        })
+        .collect()
+}
+
+/// A frame of one free glyph over a target of one slot: `slot`, with `morph` (the second slot
+/// and the blend) when it morphs, `crisp` or read from the smooth atlas.
+fn morph_frame(slot: u32, morph: Option<(u32, f32)>, crisp: bool) -> Frame {
+    let size = [3 * SLOT, SLOT];
+    let coverage: Vec<u8> = (0..SLOT)
+        .flat_map(|y| (0..3 * SLOT).map(move |x| inked(x / SLOT, x % SLOT, y)))
+        .map(|ink| if ink { 255 } else { 0 })
+        .collect();
+    let bitmap = |pixels: Vec<u8>| Bitmap { size, pixels };
+    let mut frame = Frame {
+        atlas: Some(Atlas {
+            crisp: bitmap(coverage.clone()),
+            smooth: bitmap(coverage),
+            sdf: bitmap(distances()),
+        }),
+        ..Frame::default()
+    };
+    let side = SLOT as f32;
+    frame.glyphs.params = FreeGlyphParams {
+        clip_max: [side; 2],
+        cell_size: [side; 2],
+        atlas_columns: 3,
+        supersample: 1,
+        sdf_cell: [side; 2],
+        sdf_scale: 1.0,
+        ..FreeGlyphParams::default()
+    };
+    let flags = if crisp { GLYPH_CRISP } else { 0 } | morph.map_or(0, |_| GLYPH_MORPH);
+    let vertices = [[0.0, 0.0], [side, 0.0], [side, side], [0.0, side]].map(|local| GlyphVertex {
+        position: local,
+        local,
+        color: [1.0; 4],
+        glyph: [slot, flags, 0, 0],
+        morph: morph.map_or([0; 2], |(other, t)| [other, t.to_bits()]),
+        ..GlyphVertex::default()
+    });
+    frame.glyphs.vertices = Some(vertices.to_vec());
+    frame
+}
+
+/// The frame above, drawn: the red of each pixel, row by row.
+fn morph_picture(gpu: &Gpu, slot: u32, morph: Option<(u32, f32)>, crisp: bool) -> Vec<u8> {
+    let mut renderer = Renderer::new(gpu, OFFSCREEN_FORMAT);
+    renderer.take(&mut morph_frame(slot, morph, crisp));
+    let picture = drawn(gpu, &mut renderer, [SLOT; 2]);
+    picture.iter().map(|pixel| pixel[0]).collect()
+}
+
+/// The ends of a morph are its two glyphs, drawn exactly as glyphs that do not morph are:
+/// nothing of the distance field shows at a blend of 0 or of 1.
+#[test]
+fn a_morph_begins_as_the_one_glyph_and_ends_as_the_other_exactly() {
+    let Some(gpu) = gpu() else { return };
+    for crisp in [true, false] {
+        let first = morph_picture(&gpu, 1, None, crisp);
+        let second = morph_picture(&gpu, 2, None, crisp);
+        assert_ne!(first, second);
+        assert!(first.contains(&255) && first.contains(&0));
+        assert_eq!(morph_picture(&gpu, 1, Some((2, 0.0)), crisp), first);
+        assert_eq!(morph_picture(&gpu, 1, Some((2, 1.0)), crisp), second);
+        // Past its ends it stays there.
+        assert_eq!(morph_picture(&gpu, 1, Some((2, -3.0)), crisp), first);
+        assert_eq!(morph_picture(&gpu, 1, Some((2, 7.0)), crisp), second);
+    }
+}
+
+/// Halfway, a morph is a shape between the two, not the two faded over each other: the
+/// stroke stands halfway between where the two glyphs have it. About where the two strokes
+/// meet there is ink, and their far sides are bare; a cross-fade is half ink over both.
+#[test]
+fn a_morph_halfway_is_a_shape_between_the_two() {
+    let Some(gpu) = gpu() else { return };
+    let half = morph_picture(&gpu, 1, Some((2, 0.5)), false);
+    for row in half.chunks(SLOT as usize) {
+        assert!(row[2..6].iter().all(|&v| v > 200), "the middle: {row:?}");
+        assert_eq!((row[0], row[1], row[6], row[7]), (0, 0, 0, 0), "{row:?}");
+        assert_eq!(
+            (row[2], row[3]),
+            (row[5], row[4]),
+            "the same either way: {row:?}"
+        );
+    }
+    // And it moves there by degrees: nearer the first glyph, more of the first's far side.
+    let early = morph_picture(&gpu, 1, Some((2, 0.3)), false);
+    let late = morph_picture(&gpu, 1, Some((2, 0.7)), false);
+    assert!(early[1] > 0 && late[1] == 0, "{} {}", early[1], late[1]);
+    assert!(late[6] > 0 && early[6] == 0, "{} {}", late[6], early[6]);
 }

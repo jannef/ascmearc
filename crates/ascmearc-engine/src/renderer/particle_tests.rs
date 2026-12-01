@@ -547,7 +547,8 @@ fn frame() -> Frame {
     let mut frame = Frame {
         atlas: Some(Atlas {
             crisp: bitmap.clone(),
-            smooth: bitmap,
+            smooth: bitmap.clone(),
+            sdf: bitmap,
         }),
         map: Console {
             params: ConsoleParams {
@@ -947,6 +948,7 @@ fn particle_stress() {
             atlas: Some(Atlas {
                 crisp: ink.clone(),
                 smooth: ink.clone(),
+                sdf: ink.clone(),
             }),
             map: Console {
                 params: ConsoleParams {
@@ -1169,6 +1171,7 @@ fn particle_demo() {
             atlas: (step == 0).then(|| Atlas {
                 crisp: atlas.clone(),
                 smooth: atlas.clone(),
+                sdf: atlas.clone(),
             }),
             map: Console {
                 params: ConsoleParams {

@@ -3,8 +3,8 @@
 //! window whole, so a cloud drifts as one painted mass and nothing in it boils. The noise
 //! repeats across after a window and a little more, and so do the dabs.
 
+use super::easel::{Easel, lin};
 use super::noise::{draw, draw3, folds, hash, smooth, unit};
-use super::{Easel, lin};
 use ascmearc_core::content::{CloudLayer, TitleFlash as Flash, TitleScene};
 use glam::{IVec2, Vec2, Vec3};
 

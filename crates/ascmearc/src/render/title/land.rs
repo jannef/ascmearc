@@ -1,8 +1,8 @@
 //! The title scene's land: the ridges' crests, what stands before what, and the colour of a
 //! point of a ridge under the night and the lights. Pure functions of the scene and the easel.
 
+use super::easel::{Easel, lin};
 use super::noise::{folds, smooth};
-use super::{Easel, lin};
 use ascmearc_core::content::{TitleLava as Lava, TitleLight, TitleRidge as Ridge, TitleScene};
 use glam::{Vec2, Vec3};
 
@@ -78,10 +78,9 @@ impl<'a> Land<'a> {
 
     /// The highest land at pixel column `x`, in spans (the water's level if that is higher).
     pub fn skyline(&self, x: f32) -> f32 {
-        let water = self.scene.water.as_ref().map_or(0.0, |w| w.level);
         (0..self.crests.len())
             .map(|r| self.crest(r, x))
-            .fold(water, f32::max)
+            .fold(self.scene.water.level, f32::max)
     }
 
     /// The point of ridge `r` at `x` across (pixels) and `up` (spans).
@@ -91,13 +90,13 @@ impl<'a> Land<'a> {
         let crest = self.crest(r, x);
         let depth = (crest - up).max(0.0);
         let slope = self.slope(r, x);
-        let floor = scene.water.as_ref().map_or(0.0, |w| w.level);
+        let floor = scene.water.level;
         let body = smooth(depth / (crest - floor).max(0.02) * 1.3);
         let mut base = lin(ridge.color).lerp(lin(ridge.foot), body);
         let mut tone = 0.45 * (1.0 - body);
-        if let (Some(rim), Some(moon)) = (ridge.rim, &scene.moon) {
+        if let Some(rim) = ridge.rim {
             // The side turned to the moon takes its light, most at the crest.
-            let toward = (x - easel.place(moon.at).x).signum();
+            let toward = (x - easel.place(scene.moon.at).x).signum();
             let facing = (0.55 + 1.6 * slope * toward).clamp(0.08, 1.0);
             let k = (-depth / ridge.rim_depth.max(1e-4)).exp() * facing;
             base = base.lerp(lin(rim), k);

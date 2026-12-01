@@ -174,6 +174,7 @@ impl Client {
             save_commands: Queue::default(),
             choices: Queue::default(),
         };
+        client.map.morph_demo = args.morph;
         client.start(start.notice.as_deref());
         crate::logging::log_early_warnings();
         client
@@ -257,6 +258,8 @@ impl Client {
         let glow = self.map.pack_glow(resend, shared);
         let glyphs = self.map.pack_glyphs(resend, shared);
         let dim = self.map.dim();
+        let (settings, content, run) = (&self.settings, &self.content, self.run.as_ref());
+        let particles = (self.map).pack_particles(resend, shared, settings, content, run, dim);
         let (console, grid) = (&mut self.console, &mut self.map.grid);
         let layers = (self.rendering).compose(resend, dim, console, grid, &self.settings);
 
@@ -275,9 +278,7 @@ impl Client {
             map: layers.map,
             light,
             glow,
-            // No emitter crosses yet: the particles are still free glyphs, evaluated here
-            // (docs/design/particles.md, 10: they move to the engine kind by kind).
-            particles: Default::default(),
+            particles,
             glyphs,
             ui: layers.ui,
             post: crate::frontend::Post {
@@ -669,6 +670,67 @@ mod tests {
         assert_eq!(still.map.params, first.map.params);
     }
 
+    // The particles (#2268): a run's kinds, emitters, and cell mask cross in its first frame,
+    // and while only time passes nothing of them crosses again: the engine draws every
+    // particle from the rows and the frame's time. In heavy rain, the densest there is.
+    #[test]
+    fn the_particles_cross_once_and_time_alone_sends_none_again() {
+        use crate::frontend::particles::EMITTER_FIELD;
+        use ascmearc_core::content::MaskSet;
+        let mut world = ascmearc_core::World::new(content(), "forest", None).expect("a run");
+        let actions = ascmearc_core::action::parse_actions("skip:330m weather:heavy");
+        for action in actions.expect("actions") {
+            world.apply(&action);
+        }
+        let mut client = client();
+        client.run = Some(Tracked::new(Game::from_world(world, "maren-1".into())));
+        let resized = InputEvent::Resized {
+            size: [1280, 720],
+            scale: 1.0,
+        };
+        let first = client.frame(&[resized], 0.0);
+        let kinds = first.particles.kinds.expect("the kinds table");
+        assert_eq!(kinds.len(), content().particles().kinds().len());
+        let emitters = first.particles.emitters.expect("the emitters");
+        let fields = emitters.iter().filter(|e| e.flags & EMITTER_FIELD != 0);
+        assert_eq!(fields.count(), 3, "drops, splashes, and rings");
+        let mask = first.particles.mask.expect("the cell mask");
+        let grid = first.map.params.grid_size;
+        assert_eq!(
+            mask.size,
+            [grid[0] + 8, grid[1] + 8],
+            "the grid and its margin"
+        );
+        let sky = MaskSet::SKY.bits() as u8;
+        assert!(mask.bits.iter().step_by(2).any(|low| low & sky != 0));
+        let params = first.particles.params;
+        assert_eq!(params.cell_size, first.map.params.cell_size);
+        assert_eq!(params.mask_origin, params.level_origin.map(|v| v - 4));
+        assert!(params.clip_max[0] > params.clip_min[0]);
+
+        // A second of rain: the time moves, and no row and no mask crosses.
+        for _ in 0..60 {
+            let frame = client.frame(&[], 1.0 / 60.0);
+            let p = &frame.particles;
+            assert!(p.kinds.is_none() && p.emitters.is_none() && p.mask.is_none());
+        }
+
+        // A host that lost what it had gets all three again, once.
+        let again = client.frame(&[InputEvent::SurfaceLost], 0.0);
+        assert_eq!(again.particles.kinds, Some(kinds));
+        assert_eq!(again.particles.emitters, Some(emitters));
+        assert_eq!(again.particles.mask, Some(mask));
+        let idle = client.frame(&[], 0.0);
+        assert!(idle.particles.kinds.is_none() && idle.particles.emitters.is_none());
+
+        // With the weather switch off the fields go, in one list, once.
+        client.settings.effects.weather = false;
+        let off = client.frame(&[], 0.0);
+        let rows = off.particles.emitters.expect("the list without the rain");
+        assert!(rows.iter().all(|e| e.flags & EMITTER_FIELD == 0));
+        assert!(client.frame(&[], 0.0).particles.emitters.is_none());
+    }
+
     #[test]
     fn a_frame_carries_what_changed_and_only_that() {
         let mut client = client();
@@ -739,7 +801,7 @@ mod tests {
         assert!(again.ui.cells.is_some() && again.ui.cells == first.ui.cells);
         assert!(again.map.cells.is_some() && again.map.cells == first.map.cells);
         assert!(again.light.is_some());
-        // With no run, the free glyphs are the title scene's dabs and particles.
+        // With no run, the free glyphs are the title scene's dabs, cut by its sky mask.
         assert!(again.glyphs.vertices.is_some() && again.glyphs.vertices == first.glyphs.vertices);
         assert!(again.glyphs.sky.is_some());
         assert_eq!(again.glow.vertices, Some(Vec::new()));
@@ -779,6 +841,21 @@ mod tests {
         let (cols, rows) = (client.console.cols(), client.console.rows());
         assert_eq!(land.size, [cols + 2, rows + 2]);
         assert_eq!(scene.map.params.clip_max, [800.0, 600.0]);
+        // The particles are rows the engine draws: the ash's field in tiles and the crater's
+        // emitters, all over every dab, lit by their tints and not darkened.
+        use crate::frontend::particles::{EMITTER_FIELD, EMITTER_OVER};
+        let particles = &scene.particles;
+        let rows = particles.emitters.as_ref().expect("the emitters");
+        assert!(rows.iter().any(|e| e.flags & EMITTER_FIELD != 0));
+        assert!(rows.iter().any(|e| e.flags & EMITTER_FIELD == 0));
+        assert!(rows.iter().all(|e| e.flags & EMITTER_OVER != 0));
+        assert!(particles.kinds.is_some() && particles.mask.is_some());
+        assert_eq!(particles.params.dim, 0.0);
+        // The clouds are cut by the land's silhouette, a mask of a cell a pixel.
+        assert_eq!(scene.glyphs.sky.expect("the sky mask").size, [800, 600]);
+        // The dabs are painted again at their moments only: a frame between two sends none.
+        let between = client.frame(&[], 0.01);
+        assert!(between.glyphs.vertices.is_none() && between.particles.emitters.is_none());
 
         client.run = Some(run());
         let played = client.frame(&[], 0.0);

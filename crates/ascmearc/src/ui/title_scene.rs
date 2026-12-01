@@ -2,10 +2,10 @@
 //! (`assets/data/title.toml`; docs/dev/rendering.md "The title scene").
 //!
 //! While there is no run, the map's layers are free, and the scene is drawn on them: its wash
-//! (the sky's colour, the air the lights light, the clouds' veil) as the backgrounds of the
-//! map grid's cells, its dabs and its particles as free glyphs much smaller than a cell. The
-//! menu's window is the UI console over it, as over a run. The painting is made by
-//! `render/title/`; this module puts it on the layers.
+//! (the sky's colour, the air the lights light, the clouds' veil) as the light on the map
+//! grid's white cells, its dabs as free glyphs much smaller than a cell, and its particles as
+//! emitter rows the engine draws. The menu's window is the UI console over it, as over a run.
+//! The painting is made by `render/title/`; this module puts it on the layers.
 //!
 //! What moves is a function of visual time only, so a frozen time (`--freeze-time`) draws the
 //! same picture every run. Each switch stills its part: `motion` the clouds and the storm,
@@ -13,34 +13,43 @@
 //! water's glitter, `particles` the ash, the smoke, and the sparks, `glow` the bloom; reduced
 //! effects leave a still painting.
 
+use super::particle_mask;
 use super::presentation::Shared;
 use crate::client::watch::{Revision, Tracked};
+use crate::frontend::particles::{EMITTER_OVER, EmitterRow, KIND_LIT, KindRow, emitter_flags};
 use crate::game::GameContent;
-use crate::render::Rect;
 use crate::render::color::LinearRgba;
 use crate::render::console::Cell;
 use crate::render::free_glyph::{FreeGlyph, FreeGlyphs};
 use crate::render::grid::MapGrid;
 use crate::render::lighting::{CellLight, MARGIN, VisualLight};
-use crate::render::particles::{self, Particle, Source};
+use crate::render::particles::{Layer, Placer, Row, key};
 use crate::render::title::{Moves, Painting};
-use crate::render::{Effects, anim};
-use crate::settings::{Role, Settings};
-use ascmearc_core::Pos;
+use crate::render::{Effects, Rect};
+use crate::settings::Settings;
 use ascmearc_core::color::Rgb;
-use ascmearc_core::content::{ParticleKindId, TitleScene};
+use ascmearc_core::content::{MaskSet, ParticleKindId, TitleScene};
 use glam::{IVec2, UVec2, Vec2, Vec3};
 
-/// How often the wash is made again while it moves, in frames a second of visual time: the
-/// clouds drift a small part of a cell between two, and the fire's breath is slower still.
+/// How often the wash and the particles' light are made again while they move, a second of
+/// visual time: the clouds drift a small part of a cell between two, and the fire's breath is
+/// slower still.
 const WASH_RATE: f32 = 10.0;
 
-/// How far beyond the grid's edge a field's cells still emit, so particles drift in over the
-/// edge rather than begin at it (the particle limits' `margin`).
-const FIELD_MARGIN: i32 = 4;
+/// How often the dabs are painted again while they move, a second of visual time: the clouds
+/// move under a third of a pixel between two at 1280x720, and the quickest twinkle takes 24
+/// (#2258, round 4). Between two the same dabs are pushed again, and the layer does not cross.
+const DAB_RATE: f32 = 20.0;
 
 /// How many of a particle kind's cells lie across a span: its motion is measured in them.
 const PARTICLE_CELLS: f32 = 120.0;
+
+/// The cells of a field's tile: they share one light, the scene's at the tile's middle.
+const TILE: IVec2 = IVec2::new(4, 2);
+
+/// Salts that keep the fields' and the emitters' particle streams apart.
+const FIELD: u64 = 0x5bd1_e995_0000_0000;
+const EMITTER: u64 = 0xa24b_aed4_963e_e407;
 
 /// What the scene was last painted for: the layout, the effect switches, and the content.
 type Key = (u32, Effects, Revision);
@@ -50,13 +59,15 @@ type Key = (u32, Effects, Revision);
 pub(super) struct Memory {
     key: Option<Key>,
     painting: Option<Painting>,
-    /// The moment the wash was last made for.
+    /// The moment the wash and the emitters were last made for, and they.
     washed: Option<f32>,
     wash: Vec<Vec3>,
     cells: Vec<CellLight>,
-    /// The fields' cells.
-    fields: Vec<(IVec2, ParticleKindId)>,
-    scratch: Vec<Particle>,
+    emitters: Vec<EmitterRow>,
+    /// The moment the dabs were last painted for, and they: each with whether it is drawn
+    /// only over the open sky.
+    painted: Option<f32>,
+    dabs: Vec<(FreeGlyph, bool)>,
 }
 
 impl Memory {
@@ -64,18 +75,43 @@ impl Memory {
     pub(super) fn forget(&mut self) {
         self.key = None;
     }
+
+    /// A dab's size against a cell: here a particle kind's size is against a dab.
+    pub(super) fn dab(&self) -> f32 {
+        self.painting.as_ref().map_or(1.0, |p| p.easel.scale)
+    }
+}
+
+/// The kinds table as the scene draws it: each kind's size against a dab (`dab`, from
+/// [`Memory::dab`]), and a lit kind lit by its emitter's tint, the scene's lights there
+/// ([`emitters`]), not by the visual light, which here is the wash.
+pub(super) fn kinds(rows: &mut [KindRow], dab: f32) {
+    for row in rows {
+        row.shape[2] *= dab;
+        row.shape[3] *= dab;
+        row.flags[0] &= !KIND_LIT;
+    }
+}
+
+/// The moment of `time` at `rate` moments a second; 0 when nothing `moves`.
+fn moment(time: f32, rate: f32, moves: bool) -> f32 {
+    if moves {
+        (time * rate).floor() / rate
+    } else {
+        0.0
+    }
 }
 
 /// Draws the scene on the map's layers: the painting is made when what it is made for
-/// changed, the wash when it was or its moment passed, and the dabs and particles every
-/// frame. Nothing without a scene in the content. Returns whether it drew.
+/// changed, the wash and the particles' emitters when it was or their moment passed, and the
+/// dabs at theirs. Nothing without a scene in the content. Returns whether it drew.
 pub(super) fn present(
     content: &Tracked<GameContent>,
     settings: &Settings,
     shared: Shared,
     grid: &mut MapGrid,
     light: &mut VisualLight,
-    free: &mut FreeGlyphs,
+    (free, particles): (&mut FreeGlyphs, &mut Layer),
     m: &mut Memory,
 ) -> bool {
     let (layout, effects, visual) = (shared.layout, shared.effects, shared.visual);
@@ -88,20 +124,21 @@ pub(super) fn present(
     let key = (layout.generation, *effects, content.revision());
     let redraw = m.key.replace(key) != Some(key) || m.painting.is_none();
     let cell = layout.cell.as_vec2();
-    let window = layout.window.as_vec2();
     // The grid: the UI console's cells and one more on every side, so the strips left over
     // where the window is not a whole number of cells are painted too.
     let size = UVec2::new(shared.console.cols(), shared.console.rows()) + 2;
     let origin = layout.origin - cell;
     let lit = size + 2 * MARGIN as u32;
+    let kinds = content.0.particles();
+    let margin = kinds.limits().margin;
     if redraw {
+        let window = layout.window.as_vec2();
         grid.cell = cell;
         grid.origin = origin;
         grid.level_origin = IVec2::ZERO;
         grid.clip = Rect::from_corners(Vec2::ZERO, window);
         grid.free_terrain.clear();
         grid.console.resize(size.x, size.y);
-        grid.console.clear();
         // White cells: the wash is the light on them, which the shader eases from cell to cell.
         let blank = Cell {
             ch: ' ',
@@ -110,11 +147,26 @@ pub(super) fn present(
         };
         grid.console.fill(0, 0, size.x as i32, size.y as i32, blank);
         let first = origin - cell * MARGIN as f32;
-        m.painting = Some(Painting::new(scene, window, cell, lit.as_ivec2(), first));
-        fields(scene, size.as_ivec2(), origin, cell, window, m);
+        let painting = Painting::new(scene, window, cell, lit.as_ivec2(), first);
+        free.sky = painting.sky();
+        // Every particle shows anywhere on the grid and its margin.
+        let (at, cells) = (-IVec2::splat(margin as i32), size + 2 * margin);
+        let seen = vec![MaskSet::SEEN.bits(); (cells.x * cells.y) as usize];
+        particle_mask::write(&seen, &[], at, cells, particles);
+        (m.painting, m.washed, m.painted) = (Some(painting), None, None);
     }
     free.clip = grid.clip;
-    let Some(painting) = &m.painting else {
+    let Memory {
+        painting: Some(painting),
+        washed,
+        wash,
+        cells,
+        emitters,
+        painted,
+        dabs,
+        ..
+    } = m
+    else {
         return false;
     };
     let moves = Moves {
@@ -124,118 +176,117 @@ pub(super) fn present(
     };
     let time = visual.seconds;
 
-    let moment = if moves.drift || moves.flicker {
-        (time * WASH_RATE).floor() / WASH_RATE
-    } else {
-        0.0
-    };
-    if redraw || m.washed != Some(moment) {
-        m.washed = Some(moment);
-        painting.wash(scene, moment, moves, &mut m.wash);
-        m.cells.clear();
-        m.cells.extend(m.wash.iter().map(|&rgb| CellLight {
+    let now = moment(time, WASH_RATE, moves.drift || moves.flicker);
+    if washed.replace(now) != Some(now) {
+        painting.wash(scene, now, moves, wash);
+        cells.clear();
+        cells.extend(wash.iter().map(|&rgb| CellLight {
             rgb,
             saturation: 1.0,
             gain: 1.0,
         }));
-        light.show(IVec2::splat(-MARGIN), lit, &m.cells);
+        light.show(IVec2::splat(-MARGIN), lit, cells);
+        emitters.clear();
+        if effects.particles {
+            let placer = Placer {
+                kinds,
+                palette: settings.palette,
+            };
+            let at = Place {
+                origin,
+                cell,
+                size: size.as_ivec2(),
+                margin: margin as i32,
+            };
+            emit(scene, painting, placer, at, (now, moves), emitters);
+        }
     }
 
-    // Without bloom nothing is brighter than white.
-    let most = if effects.glow { f32::MAX } else { 1.0 };
-    let cell_color = |rgb: Vec3, alpha: f32| {
-        let rgb = rgb.min(Vec3::splat(most));
-        LinearRgba::new(rgb.x, rgb.y, rgb.z, alpha)
-    };
-    painting.draw(scene, time, moves, |mark| {
-        free.push(FreeGlyph {
-            pos: mark.at - cell / 2.0,
-            ch: mark.ch,
-            color: cell_color(mark.rgb, mark.alpha),
-            scale: mark.scale,
-            slant: 0.0,
-            turn: mark.turn,
+    let now = moment(
+        time,
+        DAB_RATE,
+        moves.drift || moves.flicker || moves.glitter,
+    );
+    if painted.replace(now) != Some(now) {
+        // Without bloom nothing is brighter than white.
+        let most = if effects.glow { f32::MAX } else { 1.0 };
+        dabs.clear();
+        painting.draw(scene, now, moves, |mark| {
+            let rgb = mark.rgb.min(Vec3::splat(most));
+            let glyph = FreeGlyph {
+                pos: mark.at - cell / 2.0,
+                ch: mark.ch,
+                color: LinearRgba::new(rgb.x, rgb.y, rgb.z, mark.alpha),
+                scale: mark.scale,
+                slant: 0.0,
+                turn: mark.turn,
+            };
+            dabs.push((glyph, mark.behind));
         });
-    });
-
-    if effects.particles {
-        let kinds = content.0.particles();
-        let paint = |c: Rgb| settings.palette.apply(c, Role::Fg);
-        let from = |origin: Vec2| Source {
-            origin,
-            down: Source::UPRIGHT,
-            paint,
-            tint: None,
-        };
-        let out = &mut m.scratch;
-        // One emitter's particles of `kind`, as free glyphs the size of the dabs: under the
-        // scene's lights, unless the kind glows or says `lit = false`.
-        // A kind's cell is a share of the span here, so a plume is as tall against its
-        // mountain in a window of any size.
-        let reach = painting.easel.span / PARTICLE_CELLS / cell.x;
-        let mut run = |kind: ParticleKindId, key: u64, source: Source<_>| {
-            let kind = kinds.kind(kind);
-            let home = source.origin;
-            out.clear();
-            particles::ambient(kind, key, source, time, out);
-            for p in out.iter() {
-                let pos = grid.to_screen(home + (p.pos - home) * reach);
-                let c = p.color;
-                let mut rgb = Vec3::new(c.red, c.green, c.blue);
-                if kind.lit && !p.emissive {
-                    rgb *= painting.light_at(scene, pos + cell / 2.0, time, moves);
-                }
-                free.push(FreeGlyph {
-                    pos,
-                    ch: p.ch,
-                    color: cell_color(rgb, c.alpha),
-                    scale: p.scale * painting.easel.scale,
-                    slant: 0.0,
-                    turn: 0.0,
-                });
-            }
-        };
-        for &(at, kind) in &m.fields {
-            let key = FIELD_KEY ^ particles::cell_key(at.x, at.y) ^ u64::from(kind.0);
-            run(kind, key, from(at.as_vec2()));
+    }
+    for &(glyph, behind) in dabs.iter() {
+        if behind {
+            free.push_under_sky(glyph);
+        } else {
+            free.push(glyph);
         }
-        for (i, emitter) in scene.emitters.iter().enumerate() {
-            let at = (painting.easel.place(emitter.at) - origin) / cell - 0.5;
-            for copy in 0..emitter.copies {
-                let key = EMITTER_KEY ^ ((i as u64) << 8) ^ u64::from(copy);
-                run(emitter.kind, key, from(at));
-            }
-        }
+    }
+    for &row in emitters.iter() {
+        particles.emitters.push(row);
     }
     true
 }
 
-/// The fields' cells: those of the grid, and a margin beyond it, within the field's heights,
-/// a share of them by the field's density.
-fn fields(scene: &TitleScene, size: IVec2, origin: Vec2, cell: Vec2, window: Vec2, m: &mut Memory) {
-    let Some(painting) = &m.painting else {
-        return;
+/// Where the particles are placed: the grid's first cell's corner and a cell, in pixels; its
+/// cells; and the mask's margin round it.
+struct Place {
+    origin: Vec2,
+    cell: Vec2,
+    size: IVec2,
+    margin: i32,
+}
+
+/// The particles' emitter rows into `out`: each `[[field]]` over the grid and the margin, in
+/// tiles; each `[[emitter]]` at its place. All over every dab (the scene never splits the
+/// free glyphs), and a lit kind's tinted by the scene's lights at `time`.
+fn emit(
+    scene: &TitleScene,
+    painting: &Painting,
+    placer: Placer,
+    at: Place,
+    (time, moves): (f32, Moves),
+    out: &mut Vec<EmitterRow>,
+) {
+    let easel = &painting.easel;
+    // The emitter's frame: a `down` longer than 1 stretches every displacement of its
+    // particles (the engine turns them by it, a linear map), so a kind's cell is a share of the
+    // span and a plume is as tall against its mountain in a window of any size.
+    let down = Vec2::new(0.0, easel.span / PARTICLE_CELLS / at.cell.x);
+    let row = |kind: ParticleKindId, salt: u64, n: usize, cell: Vec2, pixel: Vec2| {
+        let mut row = placer.of_kind(kind, true, key(scene.seed ^ salt, n), cell);
+        let k = placer.kinds.kind(kind);
+        if k.lit && k.glow == 0.0 {
+            let rgb = painting.light_at(scene, pixel, time, moves);
+            row.tint = [rgb.x, rgb.y, rgb.z, 0.0];
+        }
+        row.turned(down)
     };
-    m.fields.clear();
+    let (first, last) = (IVec2::splat(-at.margin), at.size + at.margin);
     for (i, field) in scene.fields.iter().enumerate() {
-        for y in -FIELD_MARGIN..size.y + FIELD_MARGIN {
-            let row = origin.y + (y as f32 + 0.5) * cell.y;
-            let up = (window.y - row) / painting.easel.span;
-            if up < field.height[0] || up > field.height[1] {
-                continue;
-            }
-            for x in -FIELD_MARGIN..size.x + FIELD_MARGIN {
-                let chance = anim::hash_phase(anim::scramble(
-                    anim::cell_hash(Pos::new(x, y)) ^ (i as u32 + 1).wrapping_mul(0x9e37_79b9),
-                ));
-                if chance < field.density {
-                    m.fields.push((IVec2::new(x, y), field.kind));
-                }
+        for y in (first.y..last.y).step_by(TILE.y as usize) {
+            for x in (first.x..last.x).step_by(TILE.x as usize) {
+                let corner = IVec2::new(x, y);
+                let tile = TILE.min(last - corner);
+                let middle = at.origin + (corner.as_vec2() + tile.as_vec2() / 2.0) * at.cell;
+                let mut r = row(field.kind, FIELD, i, corner.as_vec2(), middle);
+                r.flags = emitter_flags(EMITTER_OVER, 0, field.density);
+                out.push(r.field(tile, MaskSet::SEEN.bits(), [0.0, f32::MAX]));
             }
         }
     }
+    for (i, emitter) in scene.emitters.iter().enumerate() {
+        let pixel = easel.place(emitter.at);
+        let cell = (pixel - at.origin) / at.cell - 0.5;
+        out.push(row(emitter.kind, EMITTER, i, cell, pixel));
+    }
 }
-
-/// Bits that keep the fields' and the emitters' particle streams apart from each other's.
-const FIELD_KEY: u64 = 0x5bd1_e995_0000_0000;
-const EMITTER_KEY: u64 = 0xa24b_aed4_963e_e407;

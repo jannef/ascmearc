@@ -92,7 +92,7 @@ fn without_motion_the_painting_stands_still() {
 fn the_skyline_stands_at_the_bottom_and_the_sky_takes_the_rest() {
     // In a tall window the land is no taller: the moon is as far over the bottom edge.
     let scene = scene();
-    let moon = scene.moon.as_ref().expect("a moon").at;
+    let moon = scene.moon.at;
     let wide = painting(&scene, (1280.0, 720.0)).easel;
     let tall = painting(&scene, (1280.0, 1600.0)).easel;
     assert_eq!(
@@ -114,4 +114,31 @@ fn a_flash_comes_now_and_then_and_never_at_once() {
         let on = (0..12_000).filter(|&n| lit(n as f32 * 0.01)).count();
         assert!(on > 0 && on < 1_500, "{on}");
     }
+}
+
+#[test]
+fn the_clouds_hide_behind_the_land_pixel_by_pixel() {
+    let scene = scene();
+    let p = painting(&scene, (1280.0, 720.0));
+    let sky = p.sky();
+    assert_eq!((sky.size.x, sky.size.y, sky.cell), (1280, 720, Vec2::ONE));
+    // The top row is open sky, the bottom row water.
+    let row = 1280;
+    assert!(sky.open[..row].iter().all(|&open| open));
+    assert!(sky.open[sky.open.len() - row..].iter().all(|&open| !open));
+    // Only the clouds are drawn behind it, and none is left out for standing low: the mask
+    // cuts them, so a cloud never pops as its middle crosses a crest.
+    let all = marks(&p, &scene, 3.7, MOVING);
+    let clouds = all.iter().filter(|m| m.behind).count();
+    assert!(clouds > 0 && clouds < all.len());
+    let low = |m: &&Mark| {
+        m.behind && !sky.open[(m.at.y as usize).min(719) * row + (m.at.x as usize).min(1279)]
+    };
+    assert!(
+        all.iter().any(|m| low(&m)),
+        "a cloud's dab over the land, drawn and cut"
+    );
+    // In a window larger than the mask's cells, a cell is more than a pixel.
+    let huge = painting(&scene, (3840.0, 2160.0)).sky();
+    assert_eq!((huge.size.x, huge.cell), (1920, Vec2::splat(2.0)));
 }

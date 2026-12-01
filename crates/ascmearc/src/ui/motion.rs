@@ -223,6 +223,16 @@ impl Motion {
         at + lunge.map_or(Vec2::ZERO, |l| l.offset(time))
     }
 
+    /// The slide of a creature standing at `pos`, if it has one: where it started (in level
+    /// cells), and the visual times it began and ends. What a particle emitter's row says of
+    /// its source's one move (`render/particles.rs::Row::slid`): the engine eases the particles
+    /// from the start to `pos` by the slide's curve ([`ease_out`]), straight, whatever the path.
+    pub fn slide(&self, actor: ActorId, pos: Pos) -> Option<(Vec2, f32, f32)> {
+        (self.slides.iter())
+            .find(|s| s.actor == actor && s.to() == pos)
+            .map(|s| (cell(s.path[0]), s.start, s.start + s.seconds()))
+    }
+
     /// How a creature standing at `pos` flinches at `time`: unmoved and unpaled if it is not.
     pub fn flinch(&self, actor: ActorId, pos: Pos, time: f32) -> Look {
         self.flinches

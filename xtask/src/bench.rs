@@ -332,6 +332,21 @@ fn fight_rest(content: &Arc<Content>) -> Result<(u64, f64), String> {
 /// which the glow alone keeps).
 const GLOW_BUDGET: f64 = 0.2;
 
+/// Writes the replay of the `rain` row to `path`: the forest scenario at noon, in heavy rain.
+fn rain_replay(path: &std::path::Path) -> Result<std::path::PathBuf, String> {
+    use ascmearc_core::action::parse_actions;
+    use ascmearc_core::replay::Replay;
+    let content = Arc::new(ascmearc_assets::content().map_err(|e| e.to_string())?);
+    let mut world = World::new(content, "forest", None).map_err(|e| e.to_string())?;
+    let mut replay = Replay::new(&world);
+    for action in parse_actions("skip:330m weather:heavy")? {
+        world.apply(&action);
+        replay.push(&action, &world);
+    }
+    std::fs::write(path, replay.to_json()).map_err(|e| format!("{}: {e}", path.display()))?;
+    Ok(path.to_path_buf())
+}
+
 /// Frame-time measurement: runs the release game offscreen with `--capture-after-frames` N and
 /// M, and divides the wall-clock difference by M - N, which cancels startup and capture cost.
 /// A capture has no window and waits for no display (the engine's `run_headless` is unpaced),
@@ -397,12 +412,16 @@ pub fn frames(window: &str) -> Result<(), String> {
     let scenario = |id: &str| vec!["--scenario".into(), id.into()];
     let mut flat = scenario("showcase");
     flat.extend(["--config-dir".into(), steady.into_os_string()]);
-    let rows: [(&str, Vec<std::ffi::OsString>); 5] = [
+    // The forest in heavy rain (the golden `forest-heavy-rain`'s turn): the particle layer at
+    // its densest, three fields over the whole view (#2268).
+    let rain = rain_replay(&target.join("xtask/bench-rain.replay.json"))?;
+    let rows: [(&str, Vec<std::ffi::OsString>); 6] = [
         ("hub", scenario("showcase")),
         ("steady", flat),
         ("vast", scenario("vast")),
         ("glow", glow(None)),
         ("g-off", glow(Some(&off))),
+        ("rain", vec!["--replay".into(), rain.into_os_string()]),
     ];
     let mut failed = false;
     let mut times = Vec::new();
