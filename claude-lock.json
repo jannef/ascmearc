@@ -9,16 +9,16 @@
     "./ops/agents/engineer/agent.md": {
       "kind": "agent",
       "id": "agent_01MkxiKNng1CYBurnjW1yF4N",
-      "version": "4",
-      "hash": "2735ccd6a82deae9ae4994617c1cca4c",
-      "remote_hash": "10894b4810a67f5d0b6c001dd1f96855"
+      "version": "5",
+      "hash": "17cd41213216cb13baf5b80d009e5282",
+      "remote_hash": "f086da51e06bbb77d783494fa44f38eb"
     },
     "./ops/agents/finisher/agent.md": {
       "kind": "agent",
       "id": "agent_01LmfWDPRQsDGdSAigoEuJF9",
-      "version": "10",
-      "hash": "4f7e558a54d793667ed933a6c312e879",
-      "remote_hash": "e7c1008e185bb28d00ec622e9af01448"
+      "version": "11",
+      "hash": "449912404d694f1cef717d74567e1543",
+      "remote_hash": "a400495ca65bd759d48fbb460315bcaf"
     },
     "./ops/agents/finisher/environment.yaml": {
       "kind": "environment",

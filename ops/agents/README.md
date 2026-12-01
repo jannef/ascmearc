@@ -10,9 +10,11 @@ pays for it.
 **`rules.md` is the one copy of what every brief shares**, local and cloud: the house rules, how
 a change lands, golden screenshots, pictures on a PR, each role's steps, and the local agents'
 setup, purge, and background-shell rules. Each brief keeps only its role, its spawn fields, and
-its environment, and tells the agent to read `rules.md` from the repository. Change a shared rule
-there, once. The cloud agents read it from the checkout at run time, so a change to `rules.md`
-needs no `ant apply`; a change to an `agent.md` still does (below).
+its environment, and tells the agent to read `rules.md` from `main` (`git fetch origin && git
+show origin/main:ops/agents/rules.md`), never from the PR's branch it works on, which may hold an
+older copy. Change a shared rule there, once. Every agent, local or cloud, reads it at run time,
+so a merged change to `rules.md` reaches every job at once and needs no `ant apply`; a change to
+an `agent.md` still does (below).
 
 ## Roles
 
@@ -41,7 +43,9 @@ job Opus already failed, and the core pieces of the audio and music pipeline (#2
 
 Local spawn fields common to the briefs: SLUG (the prefix for temp files and the target dir),
 SCRATCHPAD (the integrator's, shared), NOTES; each brief names the rest. No agent merges except a
-local finisher whose NOTES say MERGE, through `merge-check.sh`; the integrator merges the rest.
+local finisher whose NOTES say MERGE, through `merge-check.sh` only (on a failure it reports); the
+integrator merges the rest, and only the integrator ever merges by hand (`docs/dev/merging.md`
+"The integrator's merge").
 
 ## Choosing local or cloud (the integrator decides)
 
@@ -88,7 +92,8 @@ month) with its list-price cost and the total; check it before choosing the clou
 The monthly credit allowance itself is not visible through the API: ask the owner if unsure.
 
 Per-session caps at list price (`BUDGET_CENTS` overrides): finisher $5, build $20, fix $10,
-design $10, review $5, issues $3. At the cap the session pauses (`stop_reason:
+design $10, review $20, issues $3. A Fable review of a DSP or pipeline PR (#2304) needs about
+$30 (`BUDGET_CENTS=3000`); a Fable reviewer once stopped at $5 before posting its comment. At the cap the session pauses (`stop_reason:
 budget_reached`); raise it with a session update to resume, or let a fresh job pick up the pushed
 branch. Session time costs $0.08/hour on top of tokens.
 

@@ -6,7 +6,7 @@
 #   ops/agents/engineer.sh review <PR> [NOTES]                       a `## Review` comment
 #   ops/agents/engineer.sh issues <DESIGN_PATH> <MILESTONE> [NOTES]
 # BUDGET_CENTS caps the session at list price (defaults: build 2000, fix 1000, design 1000,
-# review 500, issues 300).
+# review 2000, issues 300).
 set -euo pipefail
 set +x
 . "$(dirname "$0")/session.sh"
@@ -40,7 +40,7 @@ ASK: $3
 NOTES: ${4:-none}" ;;
   review)
     BRANCH=$(gh pr view "$1" --json headRefName -q .headRefName)
-    CHECKOUT=$BRANCH BUDGET=${BUDGET_CENTS:-500} TITLE="review PR $1"
+    CHECKOUT=$BRANCH BUDGET=${BUDGET_CENTS:-2000} TITLE="review PR $1"
     MSG="JOB: REVIEW
 PR: $1
 BRANCH: $BRANCH

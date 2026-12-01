@@ -6,7 +6,9 @@ keeps only its role, its spawn fields, and its environment (paths, credentials, 
 has), and sends the agent here for the rest. Change a rule here, once; a brief restates none of
 it. CLAUDE.md stays the source of truth for commands, verification, and the project's hard rules;
 this file adds what agents must do on top of it. When a rule is cut, delete it: don't write a
-replacement rule in its place (the owner, 2026-11-07).
+replacement rule in its place (the owner, 2026-11-07). Agents read this file from `main` (`git
+fetch origin && git show origin/main:ops/agents/rules.md`), never from a PR's branch, which may
+hold an older copy.
 
 ## Read first
 
@@ -119,7 +121,8 @@ GIF frame you post**: a successful command verifies nothing visual.
 
 1. Read every issue in full with its comments (`gh issue view N --comments`): the issue bodies
    are the approved plan. Where one leaves a detail open, decide it the way the issue's intent
-   and the existing code suggest, and say so in the PR. Start from `origin/main`.
+   and the existing code suggest, and say so in the PR. Start from `origin/main`, unless the
+   integrator has you continue an existing branch.
 2. Verify per CLAUDE.md "Verification": `cargo fmt --all`, `cargo clippy --workspace
    --all-targets -- -D warnings`, `cargo test --workspace`, `cargo xtask docs-check`, `cargo
    xtask hygiene`, `cargo xtask wiki` (then read the pages you changed; `--check-links` when the
@@ -158,9 +161,11 @@ GIF frame you post**: a successful command verifies nothing visual.
    warnings` and `cargo test --workspace`, plus `cargo xtask wiki` if content or
    `xtask/src/wiki/` was touched. Once CI is green, stop the in-session checks.
 4. Commit, push the branch (a normal push: never force-push, never push to main).
-5. Merge only if NOTES says MERGE: once CI is green and the review's accepted findings are in,
-   run `ops/agents/merge-check.sh --merge PR` ("Merging"), then check `main`'s CI; a red `main`
-   goes in the report first. Otherwise stop once CI is green or the checks are done.
+5. Merge only if NOTES says MERGE: once the review's accepted findings are pushed, run
+   `ops/agents/merge-check.sh --merge PR` ("Merging"). Its own watch on CI is the one wait a
+   finisher makes (the exception to step 1). If it reports any `FAIL`, merge nothing, by hand or
+   otherwise: report its output. After a merge, check `main`'s CI; a red `main` goes in the report
+   first. Without MERGE, stop once CI is green or the checks are done.
 6. Report briefly: what failed and how you fixed it, which review findings you applied, which
    golden references you kept and why, unexplained differences, anything unverified, the merge's
    conflicts, and the merge (or why not).
@@ -170,9 +175,11 @@ GIF frame you post**: a successful command verifies nothing visual.
 For a conflict the integrator judged simple: registry lists, docs paragraphs where both sides
 stay, generated files and snapshots taken from one side. `git fetch origin && git merge
 origin/main` once on the PR's branch; resolve per `docs/dev/merging.md` (both sides of registry
-insertions; generated files and PNGs from main, then regenerated; the false-conflict trick when a
-squash already in the branch conflicts); commit and push at once. Run no clippy, tests, replays,
-or goldens: CI is the check. If a conflict turns out to be real code (both sides changed the same
+insertions; generated files from main, then regenerated; the false-conflict trick when a squash
+already in the branch conflicts); commit and push at once. A conflicting PNG: take main's and
+name its manifest entries in the report; their references go to a golden regenerator or a cloud
+finisher with NOTES "goldens only" (you have no lavapipe). Run no clippy, tests, replays, or
+goldens: CI is the check. If a conflict turns out to be real code (both sides changed the same
 logic), push nothing and report it: it goes to a full finisher.
 
 ## Reviewing a PR (the reviewers)
@@ -183,8 +190,9 @@ agent that wrote it, reads the diff. **Required** for PRs that change code: anyt
 the wiki, design documents (they get "Reviewing a design" when the integrator asks), data and
 language files, golden references, or the version. The integrator decides a mixed PR by whether
 its code part can be wrong. **Pipeline PRs of the audio and music epic (#2304)** get two
-independent reviews, one on Opus and one on Fable; each reviewer works alone, and neither reads
-the other's review.
+independent reviews on different models (one on Opus and one on Fable; when Fable wrote the PR,
+the integrator may pick another pairing); each reviewer works alone, pushes nothing (with NOTES
+"independent review", a trivial fix is a finding too), and neither reads the other's review.
 
 1. Read the PR's diff (`gh pr diff PR`) and only the code around it that you need; do **not**
    read the author's reasoning, the PR's comments, or another review first (the PR body after
@@ -203,9 +211,11 @@ the other's review.
    empty review is a valid result.
 4. Fix only trivial defects yourself: a wrong comment or number, a one-line bug whose fix is
    obvious (with its test). Commit them on the PR's branch as a normal push, and list them under
-   "Fixed in <sha>". Everything else is a finding for the integrator.
-5. Post one comment headed `## Review` (`gh pr comment PR --body-file ...`; `merge-check.sh` looks
-   for it): the findings, each with its file and line, the failure, and a suggested fix; what you
+   "Fixed in <sha>". Everything else is a finding for the integrator. Under NOTES "independent
+   review" push nothing: a trivial fix is a finding like any other.
+5. Post one comment headed `## Review` as soon as your checks are done, before anything else (a
+   session that hits its budget first loses the whole review; `gh pr comment PR --body-file ...`;
+   `merge-check.sh` looks for it): the findings, each with its file and line, the failure, and a suggested fix; what you
    checked and found correct, briefly; looks the owner should judge, as notes, not defects; or
    "No findings." Never merge.
 6. The integrator sends real findings to a finisher (or the author's follow-up) to fix, or
@@ -251,7 +261,9 @@ One PR at a time (`docs/dev/merging.md` "The integrator's merge"):
 2. `ops/agents/merge-check.sh --merge PR` waits for CI, checks the squash (conflicts, the file
    list, scope, reverts, the `Review` comment, the mergeable state), and squash-merges only if
    every check passes. Read its output, the squash's file list included, before trusting it. Its
-   known quirks are in `docs/dev/merging.md` "The integrator's merge".
+   known quirks are in `docs/dev/merging.md` "The integrator's merge". Only the integrator ever
+   merges by hand, and only as that section says; a finisher whose `merge-check.sh` fails
+   reports instead.
 3. After the merge, check `main`'s CI; a red `main` is fixed before anything else.
 
 ## Always
