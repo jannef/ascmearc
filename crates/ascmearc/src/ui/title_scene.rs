@@ -258,9 +258,9 @@ fn emit(
     out: &mut Vec<EmitterRow>,
 ) {
     let easel = &painting.easel;
-    // The emitter's frame: a `down` longer than 1 stretches every displacement of its
-    // particles (the engine turns them by it, a linear map), so a kind's cell is a share of the
-    // span and a plume is as tall against its mountain in a window of any size.
+    // The emitter's frame: `down`'s length is the emitter's unit (`EmitterRow::down`), so a
+    // `down` longer than 1 stretches every displacement of its particles, a kind's cell is a
+    // share of the span, and a plume is as tall against its mountain in a window of any size.
     let down = Vec2::new(0.0, easel.span / PARTICLE_CELLS / at.cell.x);
     let row = |kind: ParticleKindId, salt: u64, n: usize, cell: Vec2, pixel: Vec2| {
         let mut row = placer.of_kind(kind, true, key(scene.seed ^ salt, n), cell);

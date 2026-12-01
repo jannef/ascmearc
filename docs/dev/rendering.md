@@ -308,8 +308,9 @@ of small glyphs as a painter lays dabs. `Client::frame` calls
   kinds table drops `KIND_LIT` (`title_scene::kinds`): the visual light here is the wash. Here
   a kind's `scale` is against a dab (the same function scales the table's sizes by
   `Easel::scale`) and its motion is in cells 1/120 of a span across: every row's `down` is
-  that long (`[0, span / 120 / cell]`), which the engine's linear turn stretches every
-  displacement by, so a plume is as tall against its mountain at any window size. The title's
+  that long (`[0, span / 120 / cell]`): `down`'s length is the emitter's unit
+  (`EmitterRow::down`, held by the engine's reference tests), so every displacement is
+  stretched by it and a plume is as tall against its mountain at any window size. The title's
   particles are not darkened (`ParticleParams::dim` 0).
 - **A run takes the layers back**: `MapPresentation::take` forgets the other side's state when
   the layers change hands (the map's key, the title's, the particles' cell mask, the light's
