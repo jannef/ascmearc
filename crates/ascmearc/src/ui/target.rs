@@ -560,14 +560,8 @@ pub(super) fn emit_path(
     let c = settings.palette.apply(PATH_COLOR, Role::Fg);
     let color = LinearRgba::from_srgb_u8(c.r, c.g, c.b).with_alpha(PATH_ALPHA);
     for p in path_cells(&view, **mode) {
-        free.push(FreeGlyph {
-            pos: grid.to_screen(Vec2::new(p.x as f32, p.y as f32)),
-            ch: PATH_GLYPH,
-            color,
-            scale: 1.0,
-            slant: 0.0,
-            turn: 0.0,
-        });
+        let at = grid.to_screen(Vec2::new(p.x as f32, p.y as f32));
+        free.push(FreeGlyph::upright(at, PATH_GLYPH, color));
     }
 }
 

@@ -113,7 +113,7 @@ pub(super) fn emit(
             *band = finish(glyph(grid, at, ' ', colour(c), frame).color);
         }
         g.color = finish(g.color);
-        free.push_banded(g, bands);
+        free.push(FreeGlyph { bands, ..g });
     }
 }
 
@@ -260,13 +260,10 @@ fn glyph(grid: &MapGrid, at: Vec2, ch: char, fg: Rgb, frame: AnimFrame) -> FreeG
             color.blue + (tint.blue - color.blue) * weight,
         );
     }
+    let pos = grid.to_screen(at) + frame.offset * grid.cell.x;
     FreeGlyph {
-        pos: grid.to_screen(at) + frame.offset * grid.cell.x,
-        ch: frame.glyph.unwrap_or(ch),
-        color,
         scale: frame.scale,
-        slant: 0.0,
-        turn: 0.0,
+        ..FreeGlyph::upright(pos, frame.glyph.unwrap_or(ch), color)
     }
 }
 
