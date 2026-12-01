@@ -46,6 +46,7 @@ impl Client {
             persisted: Persisted::default(),
             language: Seen::default(),
             keys: FrameInput::default(),
+            startup_keys: FrameInput::default(),
             held: Held::default(),
             mode: Tracked::default(),
             last_target: LastTarget::default(),
