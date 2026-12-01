@@ -1,0 +1,7 @@
+tune
+  X: 1
+  T: "Note lengths"
+  L: 1 over 16
+  K: C
+body
+  music: A _ A*1 _ A*2 _ A*3 _ A*7 _ A*12 _ A*/2 _ A*3/2 _ A*/4 _ A*/ _ A*//

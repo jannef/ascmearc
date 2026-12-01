@@ -1,0 +1,8 @@
+tune
+  X: 1
+  T: "Field continuation"
+  K: C
+body
+  music: C _ D _ E _ F bar(|)
+  w: "Sa"- "ys" "my" "au"- "l'" "wan" "to" "your" "aul'" "wan,"
+  %%: vocalfont font Times-Italic size=*

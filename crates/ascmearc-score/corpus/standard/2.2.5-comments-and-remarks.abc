@@ -1,0 +1,10 @@
+%abc-2.1
+% 2.2.5: "A percent symbol (%) will cause the remainder of any input line to be ignored ...
+% you can use the syntax [r:remark] to write a remark in the middle of a line of music."
+% The three lines of music are the standard's example.
+X:1
+T:Comments and remarks
+K:C
+|:DEF FED| % this is an end of line comment
+% this is a comment line
+DEF [r:and this is a remark] FED:|

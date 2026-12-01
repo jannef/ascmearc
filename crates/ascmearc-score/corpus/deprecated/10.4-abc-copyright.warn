@@ -1,0 +1,2 @@
+4:3: directive: `%%abc-copyright` is deprecated: write it in a `Z:` field (ABC 2.1 §10.4)
+5:3: directive: `%%abc-edited-by` is deprecated: write it in a `Z:` field (ABC 2.1 §10.4)

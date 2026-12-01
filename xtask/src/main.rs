@@ -15,6 +15,8 @@
 //!   screenshot it (`xtask/web-smoke.mjs`).
 //! - `engine-web`, `engine-web-smoke [CHROME]`: build the engine's web host with a stand-in
 //!   client into `target/engine-web`, and check it in headless Chromium (`engine_web.rs`; #2227).
+//! - `fuzz abc [--minutes N]`: libFuzzer on the ABC parser, seeded with its corpus (needs a
+//!   nightly toolchain and `cargo-fuzz`; `fuzz.rs`, docs/dev/music.md).
 //! - `gen-vast [--check]`: regenerate `assets/campaigns/showcase/levels/vast.toml` (`--check` fails if it is stale).
 //! - `licenses [--check]`: regenerate `THIRD_PARTY_LICENSES.html` (needs `cargo-about`).
 //! - `golden [--update | --local]`: compare headless captures with `tests/golden/*.png`.
@@ -48,6 +50,7 @@ mod bench_glow;
 mod clip;
 mod docs_check;
 mod engine_web;
+mod fuzz;
 mod golden;
 mod hygiene;
 mod icon;
@@ -73,6 +76,7 @@ fn main() -> ExitCode {
         Some("web-smoke") => web_smoke(&args[1..]),
         Some("engine-web") => engine_web::build(),
         Some("engine-web-smoke") => engine_web::smoke(args.get(1)),
+        Some("fuzz") => fuzz::run(&args[1..]),
         Some("gen-vast") => gen_vast(args.get(1).is_some_and(|a| a == "--check")),
         Some("licenses") => licenses::run(args.get(1).is_some_and(|a| a == "--check")),
         Some("golden") => golden::parse_mode(&args[1..]).and_then(golden::run),
@@ -85,7 +89,7 @@ fn main() -> ExitCode {
         Some("bench-frames") => bench::frames(args.get(1).map_or("2560x1440", String::as_str)),
         _ => {
             eprintln!(
-                "usage: cargo xtask <docs-check | smoke | clip [FLAGS] | pr-assets <push BRANCH|PR FILE... | prune> | web | web-smoke [--lang CODE] [CHROME] | engine-web | engine-web-smoke [CHROME] | gen-vast [--check] | licenses [--check] | golden [--update | --local] | hygiene | icon [--out DIR] | mac-app [--version V] [--out DIR] | lang [--check] [--strict CODE] [--stamp CODE [--restamp]] [--forms fi [WORD...]] [--suggest fi <KOTUS_XML> [WORD...]] | wiki [--build | --check-links] | bench-turns [ROW...] | bench-frames [WxH]>"
+                "usage: cargo xtask <docs-check | smoke | clip [FLAGS] | pr-assets <push BRANCH|PR FILE... | prune> | web | web-smoke [--lang CODE] [CHROME] | engine-web | engine-web-smoke [CHROME] | fuzz abc [--minutes N] | gen-vast [--check] | licenses [--check] | golden [--update | --local] | hygiene | icon [--out DIR] | mac-app [--version V] [--out DIR] | lang [--check] [--strict CODE] [--stamp CODE [--restamp]] [--forms fi [WORD...]] [--suggest fi <KOTUS_XML> [WORD...]] | wiki [--build | --check-links] | bench-turns [ROW...] | bench-frames [WxH]>"
             );
             return ExitCode::from(2);
         }

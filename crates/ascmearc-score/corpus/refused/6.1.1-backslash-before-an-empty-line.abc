@@ -1,0 +1,10 @@
+%abc-2.1
+X:1
+T:t
+K:C
+cdef|\
+
+cdef:|
+
+% 6.1.1: "a backslash must not be used before an empty line. ... The following is not legal."
+% (the standard's example).

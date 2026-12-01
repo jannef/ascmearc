@@ -258,6 +258,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "ascmearc-score"
+version = "0.25.0"
+dependencies = [
+ "proptest",
+]
+
+[[package]]
 name = "ascmearc-synth"
 version = "0.25.0"
 dependencies = [

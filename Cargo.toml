@@ -7,6 +7,7 @@ members = [
   "crates/ascmearc-engine",
   "crates/ascmearc-icon",
   "crates/ascmearc-lang",
+  "crates/ascmearc-score",
   "crates/ascmearc-synth",
   "crates/ascmearc",
   "crates/workspace-hack",
@@ -19,6 +20,7 @@ default-members = [
   "crates/ascmearc-engine",
   "crates/ascmearc-icon",
   "crates/ascmearc-lang",
+  "crates/ascmearc-score",
   "crates/ascmearc-synth",
   "crates/ascmearc",
 ]

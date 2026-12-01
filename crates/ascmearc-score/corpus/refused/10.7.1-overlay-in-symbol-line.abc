@@ -1,0 +1,8 @@
+%abc-2.1
+X:1
+T:t
+K:C
+C D|
+s: !p! & !f!
+% 10.7.1: the & overlay "has been deprecated within w: lyric and s: symbol information
+% fields"; a symbol line holds symbols only (4.15), so there it is an error.

@@ -1,0 +1,7 @@
+%abc-2.1
+% 4.11: "Both ties and slurs may be used into, out of and between chords". One note of the
+% chord tied, against the whole chord tied.
+X:1
+T:A tie on one note of a chord
+K:C
+[C-E]2 [CE]2|[CE]-[CE]
