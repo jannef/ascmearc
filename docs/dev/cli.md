@@ -29,7 +29,7 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   fails: #669.
 - **Short GIF for review**, `cargo xtask clip [--scenario NAME | --replay FILE] [--actions TEXT]
   [--from S] [--to S] [--fps N] [--size WxH] [--scale F] [--crop X,Y,W,H] [--width W] [-o
-  OUT.gif] [-- GAME FLAGS...]` (`xtask/src/clip.rs`, #2272): runs the game with `--clip` into a
+  OUT.gif] [--strip N] [--keep-frames DIR] [-- GAME FLAGS...]` (`xtask/src/clip.rs`, #2272): runs the game with `--clip` into a
   temporary folder under `target/xtask/` (removed after) and encodes an animated GIF that loops
   forever, then prints its frames, size, and bytes. Defaults: 0 to 1.5 s at 30 fps (at most 50:
   a GIF frame shorter than 1/50 s plays slow), a `640x360` window at scale 1, out
@@ -41,8 +41,17 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   frame). One palette for every frame (255 colours by median cut, weighted so the
   few bright glyphs keep theirs beside the dark floor's shades, no dithering), and each frame
   stores only the rectangle that changed, its unchanged pixels transparent: a 1.5 s clip of a
-  spell at 640×360 is about 300 KiB. The same command makes the same bytes every time. Posting
-  one on a PR: docs/dev/golden.md "Clips and captures on a PR".
+  spell at 640×360 is about 300 KiB. The same command makes the same bytes every time.
+  `--strip N` also writes N frames side by side, evenly spaced from the first to the last, as a
+  PNG next to the GIF (`clip.strip.png` beside `clip.gif`): the motion at a glance, and what a
+  still review reads. `--keep-frames DIR` keeps the game's frames there as it saved them (full
+  window, before `--crop` and `--width`; `DIR` is not emptied first), to look at one frame. Posting one on a PR: `cargo xtask pr-assets` below.
+- **Pictures on a PR**, `cargo xtask pr-assets push <BRANCH | PR> FILE... [--table BEFORE
+  AFTER]...` and `cargo xtask pr-assets prune [--merged] [--no-pr] [--yes]`
+  (`xtask/src/pr_assets.rs`, #2274): uploads captures and clips to the PR's orphan branch
+  `pr-assets/<branch>` through `gh api`, checks their raw URLs answer, and prints the markdown
+  (a Before/After table for each `--table` pair); `prune` lists the branches of merged and closed
+  PRs and deletes them with `--yes`. In full: docs/dev/golden.md "Clips and captures on a PR".
 - **Web build**, `cargo xtask web`: writes `target/web/`, without the test world (CLAUDE.md
   "Releases, web build, logs"), and prints the module's size (as built, after `wasm-opt`,
   gzipped). It is the client on the engine's web host (docs/dev/client.md "The crates").

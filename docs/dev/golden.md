@@ -53,18 +53,33 @@ clip` (docs/dev/cli.md). GIFs play inline in PR comments and descriptions; an MP
 Keep a clip short and small: 1 to 2 s at 640×360, under about 1 MB (`--crop` and `--width`
 shrink it).
 
-The files go on an orphan branch, `pr-assets/<branch>` (one per PR branch, never merged), in the
-repository itself, and the PR links their raw URLs:
+The files go on an orphan branch, `pr-assets/<branch>` (one per PR branch, files at its root,
+never merged), in the repository itself, and the PR links their raw URLs.
+`cargo xtask pr-assets` (`xtask/src/pr_assets.rs`) does all of it:
 
 ```sh
-B=my-branch                                     # the PR's branch
-D=$(mktemp -d) && cd "$D" && git init -q && git checkout -q --orphan "pr-assets/$B"
-cp /path/to/clip.gif . && git add clip.gif && git commit -qm "Clip for $B"
-git push -q "$(git -C /path/to/checkout remote get-url origin)" "pr-assets/$B"
-curl -sIo /dev/null -w '%{http_code}\n' \
-  "https://raw.githubusercontent.com/jannef/ascmearc/refs/heads/pr-assets/$B/clip.gif"   # 200
+cargo xtask clip --scenario arena --actions "effect:fireball@30,14" -o target/fireball.gif
+cargo xtask pr-assets push my-branch target/fireball.gif \
+  --table target/glow-before.png target/glow-after.png
+gh pr comment 1234 --body-file <the markdown it printed, saved>
 ```
 
-Then embed it: `![what it shows](https://raw.githubusercontent.com/jannef/ascmearc/refs/heads/pr-assets/<branch>/clip.gif)`.
-To add a file later, fetch the branch, commit on it, and push again (a normal push). Delete the
-branch once the PR is merged or closed.
+- **`push <BRANCH | PR> FILE... [--table BEFORE AFTER]...`** uploads the files through the
+  GitHub REST API (`gh api`, the git data API: blobs, a tree, a commit, the ref), creating the
+  branch when it is missing and adding to it when it is there. It needs no second git
+  repository and never touches the worktree's git (the agent sandbox refuses both). A PR number
+  (`1234` or `#1234`) stands for that PR's head branch; a `/` in the branch name becomes `-` (a
+  slashed name after `pr-assets/` 404s). File names must be letters, digits, `.`, `_` and `-`
+  (they go into the URL as they are). It then waits for each
+  `https://raw.githubusercontent.com/jannef/ascmearc/refs/heads/pr-assets/<branch>/<file>` to
+  answer 200 (the CDN lags a few seconds) and prints the markdown: images and GIFs inline, other
+  files as links, and each `--table` pair as a row of a Before/After table, captioned from the
+  file names. Pushing a file name that is already there replaces it, but the raw URL may show the
+  old file for a few minutes: give a new capture a new name.
+- **`prune [--merged] [--no-pr] [--yes]`** lists every `pr-assets/*` branch with its PR's state
+  (found by the head branch of the same name) and deletes the stale ones with `--yes`: those
+  whose PR is merged or closed (only merged with `--merged`; also those with no PR with
+  `--no-pr`). A branch with an open PR is always kept. The integrator runs it after merges.
+
+Before and after captures are made at the same settings (scale, window, scenario, turn), so the
+pair shows only the change.
