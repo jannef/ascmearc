@@ -139,12 +139,13 @@ impl MapPresentation {
         self.glows.clear();
     }
 
-    /// Ends the run on screen: nothing of it stays (the map, motion).
+    /// Ends the run on screen: nothing of it stays (the map, motion, the creatures last seen).
     pub(crate) fn leave_run(&mut self) {
         self.grid.console.clear();
         self.grid.free_terrain.clear();
         self.grid.clip = Rect::default();
         self.motion = Motion::default();
+        self.dying = Dying::default();
     }
 
     /// Shows `game` as the frame's actions left it: what moves is tracked, the map grid is

@@ -112,8 +112,14 @@ pub(super) fn track(
     let turn = game.world.turn();
     if dying.turn.replace(turn) != Some(turn) {
         if effects.motion {
-            // Frozen, the fades began at visual time 0: the freeze names their moment.
-            let start = if visual.frozen { 0.0 } else { now };
+            // Frozen, the fades began at visual time 0: the freeze names their moment. A fade
+            // never ends in frozen time, so the last turn's replace the ones before.
+            let start = if visual.frozen {
+                dying.fades.clear();
+                0.0
+            } else {
+                now
+            };
             let events = &game.last_outcome.events;
             dying.start(events, game.world.player_id(), start);
         } else {
