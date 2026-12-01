@@ -134,7 +134,7 @@ impl LayerVoice {
                 .as_ref()
                 .map(|clock| Crush::new(Sweep::new(layer, clock))),
             levels: layer.crush_bits.map(rough::levels),
-            drive: layer.drive.map(Drive::new),
+            drive: layer.drive.map(|drive| Drive::new(drive, rate)),
         }
     }
 
@@ -170,14 +170,16 @@ impl LayerVoice {
             return gain * noise;
         };
         let step = pitch.at(time) / rate;
+        let reach = osc::reach(step, rate);
         if !self.wave.pitched() {
             let noise = &mut self.noise;
-            // A shaped noise runs every sample, and the clock takes its value at each tick.
+            // A shaped noise runs every sample, and the clock takes its value as a tick's
+            // smoothing begins.
             let value = if noise.runs() {
                 let latest = noise.next();
-                self.held.sample(step, || latest)
+                self.held.sample(step, reach, || latest)
             } else {
-                self.held.sample(step, || noise.next())
+                self.held.sample(step, reach, || noise.next())
             };
             return gain * value;
         }
@@ -187,11 +189,12 @@ impl LayerVoice {
         if fade == 0.0 {
             return 0.0;
         }
+        let width = reach * step;
         let value = match self.wave {
             Wave::Sine => osc::sine(phase),
-            Wave::Triangle => osc::triangle(phase, step),
-            Wave::Saw => osc::saw(phase, step),
-            _ => osc::pulse(phase, step, self.duty.at(time)),
+            Wave::Triangle => osc::triangle(phase, width),
+            Wave::Saw => osc::saw(phase, width),
+            _ => osc::pulse(phase, width, self.duty.at(time)),
         };
         gain * fade * value
     }

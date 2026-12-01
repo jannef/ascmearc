@@ -366,15 +366,32 @@ impl Noise {
 pub(crate) const TURN: f64 = 4_294_967_296.0;
 
 /// A clock's value, held between its ticks, with each step from one value to the next
-/// band-limited as a pulse's edges are (the same residual as `osc.rs`'s, placed by where in
-/// the sample the tick falls): a clocked noise is a stepped wave. The folded-over form is
-/// `crush_rate`, asked for.
+/// band-limited as a pulse's edges are (the same residual as `osc.rs`'s, over the same
+/// `reach`, placed by where between two samples the tick falls): a clocked noise is a stepped
+/// wave. The folded-over form is `crush_rate`, asked for.
+///
+/// The smoothing starts `reach` samples before a tick, so the value after it is asked for
+/// then: on a 48 kHz device, in the sample the tick falls after.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Held {
     phase: u32,
     current: f64,
-    /// The second half of the last step's correction, for the sample after it.
-    pending: f64,
+    /// The value after the next tick, once its smoothing has begun.
+    next: Option<f64>,
+    /// The last tick, for the samples after it.
+    last: Option<Tick>,
+}
+
+/// A tick behind the clock: the second half of its correction.
+#[derive(Clone, Copy, Debug)]
+struct Tick {
+    height: f64,
+    /// Where between its two samples it fell, 0 (on the first) to 1.
+    place: f64,
+    /// The smoothing's reach, in samples.
+    reach: f64,
+    /// Samples since the one it fell after.
+    after: u32,
 }
 
 impl Held {
@@ -383,28 +400,47 @@ impl Held {
         Held {
             phase,
             current: first,
-            pending: 0.0,
+            next: None,
+            last: None,
         }
     }
 
     /// This sample's value, with the clock advancing `step` ticks over the sample that follows
-    /// (at most one: a clock faster than the device ticks once a sample). `next` is asked for
-    /// the new value when a tick falls in it.
-    pub(crate) fn sample(&mut self, step: f64, next: impl FnOnce() -> f64) -> f64 {
-        let mut out = self.current + self.pending;
-        self.pending = 0.0;
+    /// (at most one: a clock faster than the device ticks once a sample), and each step
+    /// smoothed over `reach` samples either side of it (at least 1: `osc::reach`). `next` is
+    /// asked for the value after the next tick when its smoothing begins.
+    pub(crate) fn sample(&mut self, step: f64, reach: f64, next: impl FnOnce() -> f64) -> f64 {
+        let mut post = 0.0;
+        if let Some(tick) = &mut self.last {
+            tick.after += 1;
+            let share = (tick.reach - f64::from(tick.after) + tick.place) / tick.reach;
+            if share > 0.0 {
+                post = -tick.height * share * share / 2.0;
+            } else {
+                self.last = None;
+            }
+        }
+        let mut out = self.current + post;
         // A saturating cast: a step of one turn or more is a turn less one part in 2³².
         let advance = (step * TURN) as u32;
         let (phase, ticked) = self.phase.overflowing_add(advance);
-        if ticked {
-            // Where between this sample and the next the tick falls, 0 (now) to 1.
-            let place = (TURN - f64::from(self.phase)) / f64::from(advance);
-            let fresh = next();
+        // How many samples ahead the next tick falls, at the clock's pace now.
+        let ahead = (TURN - f64::from(self.phase)) / f64::from(advance);
+        if ticked || ahead < reach {
+            let fresh = *self.next.get_or_insert_with(next);
             let height = fresh - self.current;
-            let before = 1.0 - place;
+            let before = 1.0 - ahead / reach;
             out += height * before * before / 2.0;
-            self.pending = -height * place * place / 2.0;
-            self.current = fresh;
+            if ticked {
+                self.last = Some(Tick {
+                    height,
+                    place: ahead,
+                    reach,
+                    after: 0,
+                });
+                self.current = fresh;
+                self.next = None;
+            }
         }
         self.phase = phase;
         out
