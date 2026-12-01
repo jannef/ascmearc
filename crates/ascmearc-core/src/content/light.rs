@@ -114,6 +114,15 @@ pub struct LightPreset {
     /// Presentation-only: how the drawn light varies over time.
     #[serde(default)]
     pub stability: Stability,
+    /// Presentation-only, for a spell's flash: the seconds its light takes to fade out on screen
+    /// once the spell has struck (`render/lighting.rs`). The rules keep it on until the player's
+    /// next action; 0 draws it steady that long.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub fade: f32,
+}
+
+fn is_zero(x: &f32) -> bool {
+    *x == 0.0
 }
 
 #[cfg(test)]

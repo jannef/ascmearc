@@ -44,7 +44,7 @@ use crate::render::spells::{
 use crate::render::{Effects, VisualTime};
 use crate::settings::{Role, Settings};
 use ascmearc_core::color::Rgb;
-use ascmearc_core::content::{Content, EffectDef, FILL_GLYPH, ParticleTrigger};
+use ascmearc_core::content::{Content, EffectDef, FILL_GLYPH, LightId, ParticleTrigger};
 use ascmearc_core::perception::CellView;
 use ascmearc_core::{Event, Pos, SpellShape};
 use glam::{Vec2, Vec3};
@@ -139,12 +139,29 @@ fn particle_life(content: &Content, def: &EffectDef, on: ParticleTrigger) -> f32
         .fold(0.0, f32::max)
 }
 
+/// When the last turn's spell flashes ([`SeenLight::is_flash`] sources) shine at full on screen,
+/// in visual time: from `on` (the first of the turn's effects striking) to `full` (the last of
+/// them done striking); then each fades out over its light preset's `fade`.
+///
+/// [`SeenLight::is_flash`]: ascmearc_core::perception::SeenLight::is_flash
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct FlashTiming {
+    on: f32,
+    full: f32,
+}
+
 /// The effects of the last perceived spell events, playing or just over.
 #[derive(Debug, Default)]
 pub struct Spells {
     casts: Vec<Cast>,
     /// The game's applied-action count whose outcome was read last.
     read: Option<u64>,
+    /// When the snapshot's flashes struck on screen.
+    flash: Option<FlashTiming>,
+    /// The keys of the snapshot's flash sources when the last outcome was read.
+    flash_keys: Vec<u64>,
+    /// The snapshot's turn when the last outcome was read.
+    flash_turn: u64,
 }
 
 impl Spells {
@@ -163,6 +180,7 @@ impl Spells {
         key: u64,
     ) {
         let mut next = now;
+        let mut flash: Option<FlashTiming> = None;
         for (i, event) in events.iter().enumerate() {
             let Event::Spell {
                 effect,
@@ -204,6 +222,19 @@ impl Spells {
             ]
             .into_iter()
             .fold(0.0, f32::max);
+            if motion {
+                // At its brightest from its start (a bolt) or its impact (a burst), as `darken`.
+                let on = start
+                    + match shape {
+                        SpellShape::Bolt { .. } => 0.0,
+                        SpellShape::Burst { .. } => timeline.impact_start(),
+                    };
+                let full = start + timeline.linger_start();
+                flash = Some(flash.map_or(FlashTiming { on, full }, |f| FlashTiming {
+                    on: f.on.min(on),
+                    full: f.full.max(full),
+                }));
+            }
             self.casts.push(Cast {
                 effect: index,
                 origin: *origin,
@@ -217,6 +248,48 @@ impl Spells {
                 shake,
             });
         }
+        if flash.is_some() {
+            self.flash = flash;
+        }
+    }
+
+    /// Times the snapshot's flashes (their `keys`, on `turn`) when the outcome just read timed
+    /// none (`start` left `flash` at `None`; `before` is the timing it had): a flash with no
+    /// effect of its own on screen (its spell unseen) strikes `at` when the flashes or the turn
+    /// changed (flash keys are cells, so the same cells can flash on consecutive turns); one an
+    /// action that took no time kept goes on fading as it was.
+    fn time_unseen(&mut self, before: Option<FlashTiming>, keys: Vec<u64>, turn: u64, at: f32) {
+        if self.flash.is_none() {
+            self.flash = before;
+            if keys != self.flash_keys || turn != self.flash_turn {
+                self.flash = Some(FlashTiming { on: at, full: at });
+            }
+        }
+        self.flash_keys = keys;
+        self.flash_turn = turn;
+    }
+
+    /// The share of each of `presets`' flash light drawn at visual `time`: full while the turn's
+    /// effects strike, then fading out over the preset's `fade` (`render::spells::flash_share`).
+    /// Empty (every flash at full) before any timing.
+    fn flash_shares(
+        &self,
+        content: &Content,
+        time: f32,
+        presets: impl IntoIterator<Item = LightId>,
+    ) -> Vec<(LightId, f32)> {
+        let Some(f) = self.flash else {
+            return Vec::new();
+        };
+        let mut shares: Vec<_> = (presets.into_iter())
+            .map(|p| {
+                let fade = content.light(p).fade;
+                (p, model::flash_share(time - f.on, f.full - f.on, fade))
+            })
+            .collect();
+        shares.sort_by_key(|s| s.0);
+        shares.dedup_by_key(|s| s.0);
+        shares
     }
 
     /// The view's shake at visual `time`, in whole physical pixels (`scale` of them to a logical
@@ -341,9 +414,26 @@ pub(super) fn track(
         spells.casts.clear();
     }
     let content = game.world.content();
-    let viewer = game.world.perception().viewer();
+    let view = game.world.perception();
     let (frozen, motion) = (visual.frozen, effects.motion);
-    spells.start(content, events, now, frozen, motion, viewer, game.applied);
+    // `start` times the flashes when the outcome has a spell on screen (left `None` otherwise).
+    let before = spells.flash.take();
+    spells.start(
+        content,
+        events,
+        now,
+        frozen,
+        motion,
+        view.viewer(),
+        game.applied,
+    );
+    // An unseen flash strikes now (at visual time 0 when frozen, as effects do).
+    let keys: Vec<u64> = (view.light_sources().iter())
+        .filter(|s| s.is_flash())
+        .map(|s| s.key)
+        .collect();
+    let at = if frozen { 0.0 } else { now };
+    spells.time_unseen(before, keys, view.turn(), at);
 }
 
 /// This frame's light of the playing effects and their darkening, for the visual lighting.
@@ -354,7 +444,17 @@ pub(super) fn lights(
     spells: &Spells,
     out: &mut SpellLights,
 ) {
-    let now = spells.lights(game.world.content(), visual.seconds, effects.screen_fades);
+    let content = game.world.content();
+    let mut now = spells.lights(content, visual.seconds, effects.screen_fades);
+    // With the `motion` effect off a flash does not fade: it is the rules' light, on until the
+    // player acts.
+    if effects.motion {
+        let view = game.world.perception();
+        let flashes = (view.light_sources().iter())
+            .filter(|s| s.is_flash())
+            .filter_map(|s| s.preset());
+        now.flash = spells.flash_shares(content, visual.seconds, flashes);
+    }
     if *out != now {
         *out = now;
     }
@@ -912,5 +1012,122 @@ mod tests {
         assert!(early.lights[0].at.x < 22.0, "near the origin");
         let late = spells.lights(&content, c.timeline.travel * 0.9, true);
         assert!(late.lights[0].at.x > 37.0, "near the center");
+    }
+
+    /// A druid in the arena's dark corner, the game as the client tracks it.
+    fn druid() -> Tracked<Game> {
+        let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
+        let spec = "human,female,druid".parse().expect("a druid");
+        let world =
+            World::start_run(content, "arena", Some(1), Some(&spec), None, true).expect("a run");
+        Tracked::new(Game::from_world(world, "druid".into()))
+    }
+
+    /// The flash shares the client draws at visual times `times` after the druid casts Spark
+    /// into the dark at visual time 1, with `effects`; and the cast's timeline.
+    fn spark_shares(effects: &Effects, times: &[f32]) -> (Vec<Vec<f32>>, Timeline) {
+        let mut game = druid();
+        let (mut spells, mut watch) = (Spells::default(), [Seen::default(); 2]);
+        let at = |seconds: f32| VisualTime {
+            seconds,
+            frozen: false,
+        };
+        track(&game, &at(0.0), effects, &mut spells, &mut watch);
+        game.apply(&"use:spark:25,18".parse().expect("parses"));
+        track(&game, &at(1.0), effects, &mut spells, &mut watch);
+        let mut out = SpellLights::default();
+        let shares = (times.iter())
+            .map(|&t| {
+                lights(&game, &at(1.0 + t), effects, &spells, &mut out);
+                out.flash.iter().map(|f| f.1).collect()
+            })
+            .collect();
+        (shares, spells.casts[0].timeline)
+    }
+
+    #[test]
+    fn a_flash_shines_while_its_spell_strikes_then_fades_out() {
+        let content = ascmearc_assets::content().expect("builtin content");
+        let fade = (content.light_presets().iter())
+            .find(|l| l.id == "lightning_flash")
+            .expect("a flash light")
+            .fade;
+        let (_, timeline) = spark_shares(&Effects::ALL_ON, &[]);
+        let struck = timeline.linger_start();
+        let times = [
+            struck * 0.5,
+            struck,
+            struck + fade * 0.5,
+            struck + fade,
+            30.0,
+        ];
+        let (shares, _) = spark_shares(&Effects::ALL_ON, &times);
+        assert!(!shares[0].is_empty(), "the spark flashed");
+        let at = |i: usize| shares[i][0];
+        assert_eq!((at(0), at(1)), (1.0, 1.0), "at full while it strikes");
+        assert!(
+            at(2) > 0.0 && at(2) < 0.5,
+            "fading, quickly at first: {}",
+            at(2)
+        );
+        assert_eq!(
+            (at(3), at(4)),
+            (0.0, 0.0),
+            "faded out, until the player acts"
+        );
+
+        // Reduced effects: the `motion` effect off, the flash is the rules' light, steady.
+        let still = Effects {
+            motion: false,
+            ..Effects::ALL_ON
+        };
+        let (shares, _) = spark_shares(&still, &times);
+        assert!(shares.iter().all(Vec::is_empty), "{shares:?}");
+        // `glow` (bloom) does not govern it.
+        let unglowing = Effects {
+            glow: false,
+            ..Effects::ALL_ON
+        };
+        assert_eq!(spark_shares(&unglowing, &times).0[3], vec![0.0]);
+    }
+
+    /// Frozen time (captures): a second cast right after the first is timed by its own effect,
+    /// though its timing equals the first's, not taken for an unseen flash that strikes at once.
+    #[test]
+    fn a_frozen_second_cast_keeps_its_own_flash_timing() {
+        let mut game = druid();
+        let effects = Effects::ALL_ON;
+        let (mut spells, mut watch) = (Spells::default(), [Seen::default(); 2]);
+        let at = VisualTime {
+            seconds: 0.1,
+            frozen: true,
+        };
+        track(&game, &at, &effects, &mut spells, &mut watch);
+        game.apply(&"use:spark:25,18".parse().expect("parses"));
+        track(&game, &at, &effects, &mut spells, &mut watch);
+        let first = spells.flash.expect("timed by the spark");
+        assert!(first.full > first.on, "{first:?}");
+        // The same spell, as far, another way: the same timing, other flash keys.
+        game.apply(&"use:spark:20,13".parse().expect("parses"));
+        track(&game, &at, &effects, &mut spells, &mut watch);
+        assert_eq!(spells.flash, Some(first));
+    }
+
+    /// An unseen flash on the same cells on consecutive turns strikes anew each turn; an action
+    /// that took no time keeps it fading as it was.
+    #[test]
+    fn an_unseen_flash_on_the_same_cells_strikes_each_turn() {
+        let mut spells = Spells::default();
+        let keys = vec![7, 9];
+        let unseen = |spells: &mut Spells, turn: u64, at: f32| {
+            let before = spells.flash.take();
+            spells.time_unseen(before, keys.clone(), turn, at);
+            spells.flash.expect("timed")
+        };
+        let struck = |at: f32| FlashTiming { on: at, full: at };
+        assert_eq!(unseen(&mut spells, 1, 1.0), struck(1.0));
+        assert_eq!(unseen(&mut spells, 2, 5.0), struck(5.0), "the next turn");
+        assert_eq!(unseen(&mut spells, 2, 5.5), struck(5.0), "no time taken");
+        assert_eq!(unseen(&mut spells, 3, 9.0), struck(9.0), "the turn after");
     }
 }
