@@ -219,7 +219,6 @@ name = "ascmearc-engine"
 version = "0.25.0"
 dependencies = [
  "ascmearc-engine",
- "ascmearc-synth",
  "assert_no_alloc",
  "console_error_panic_hook",
  "ctrlc",

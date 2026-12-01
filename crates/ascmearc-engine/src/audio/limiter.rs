@@ -1,6 +1,7 @@
 //! The limiter: the last thing the mix passes (docs/design/audio.md §6.4). A look-ahead peak
-//! limiter on the stereo sum, both channels by one gain, so the picture between the ears does
-//! not move when it works.
+//! limiter on what the device will be given (the layout's one, two, or three channels: the
+//! mixer's `Limiter<3>`, a channel the layout leaves out being zero), every channel by one
+//! gain, so a peak on one side or in the feed never moves the picture.
 //!
 //! **What it promises**, each held by a test (`limiter_tests.rs`):
 //!
@@ -15,7 +16,7 @@
 //!
 //! **How.** Frame `n` comes in; frame `n − L` goes out (`L` is the look-ahead in frames).
 //!
-//! 1. *The gain a frame needs*: 1 if its larger channel is within the ceiling, else
+//! 1. *The gain a frame needs*: 1 if its largest channel is within the ceiling, else
 //!    `ceiling / peak`, rounded down.
 //! 2. *The least of those over the last `L + 1` frames*: the frame going out and everything
 //!    behind it that is already known. This steps down the moment a peak comes in, `L` frames
@@ -47,10 +48,10 @@ pub struct Limits {
     pub release: u32,
 }
 
-/// A look-ahead peak limiter over stereo frames. Made once with all its memory; changing its
-/// numbers allocates nothing.
+/// A look-ahead peak limiter over frames of `N` channels. Made once with all its memory;
+/// changing its numbers allocates nothing.
 #[derive(Clone, Debug)]
-pub struct Limiter {
+pub struct Limiter<const N: usize> {
     ceiling: f32,
     /// `L`.
     look: usize,
@@ -60,7 +61,7 @@ pub struct Limiter {
     /// Whether it has numbers yet.
     started: bool,
     /// The frames waiting to go out: a ring of `look + 1`.
-    delay: Box<[[f32; 2]]>,
+    delay: Box<[[f32; N]]>,
     /// Where the next frame is written in `delay` and `window`.
     head: usize,
     /// Step 2: the frames that may yet be the least of the window, oldest first, each with its
@@ -77,10 +78,10 @@ pub struct Limiter {
     frame: u64,
 }
 
-impl Limiter {
+impl<const N: usize> Limiter<N> {
     /// A limiter for a device at `rate` Hz with `limits`, and room for any look-ahead up to
     /// [`LOOKAHEAD_MAX`].
-    pub fn new(rate: u32, limits: Limits) -> Limiter {
+    pub fn new(rate: u32, limits: Limits) -> Limiter<N> {
         let room = (f64::from(LOOKAHEAD_MAX) * f64::from(rate)).ceil() as usize + 1;
         let mut limiter = Limiter {
             ceiling: 1.0,
@@ -88,7 +89,7 @@ impl Limiter {
             release: 1,
             rise: ONE,
             started: false,
-            delay: vec![[0.0; 2]; room].into_boxed_slice(),
+            delay: vec![[0.0; N]; room].into_boxed_slice(),
             head: 0,
             least: vec![(0, ONE); room].into_boxed_slice(),
             least_first: 0,
@@ -132,7 +133,7 @@ impl Limiter {
         self.look = look;
         self.release = release;
         self.rise = ONE.div_ceil(release);
-        self.delay.fill([0.0; 2]);
+        self.delay.fill([0.0; N]);
         self.window.fill(ONE);
         self.head = 0;
         self.least_first = 0;
@@ -153,13 +154,15 @@ impl Limiter {
     }
 
     /// Takes one frame in and gives the frame from `lookahead` frames ago, limited.
-    pub fn frame(&mut self, frame: [f32; 2]) -> [f32; 2] {
+    pub fn frame(&mut self, frame: [f32; N]) -> [f32; N] {
         let size = self.look + 1;
         // A sample that is no number is silence: nothing after this line can make one.
         let frame = frame.map(|sample| if sample.is_finite() { sample } else { 0.0 });
 
         // 1. The gain this frame needs, rounded down.
-        let peak = frame[0].abs().max(frame[1].abs());
+        let peak = frame
+            .iter()
+            .fold(0.0_f32, |peak, sample| peak.max(sample.abs()));
         let need = if peak <= self.ceiling {
             ONE
         } else {

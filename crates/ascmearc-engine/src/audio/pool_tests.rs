@@ -163,8 +163,6 @@ fn head(group: u32, priority: u8, gain: f32) -> Head {
         priority,
         gain,
         bus: 0,
-        left: 1.0,
-        right: 0.0,
     }
 }
 

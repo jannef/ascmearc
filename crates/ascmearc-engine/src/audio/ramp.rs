@@ -1,7 +1,7 @@
 //! A gain that moves in a straight line to where it is sent, a sample at a time.
 //!
 //! Every level the mixer changes while sound runs is one of these (a bus, the master, the focus
-//! fade, a voice giving way, a streaming voice's level), so no level ever jumps. A ramp is
+//! fade, a voice giving way, a change of speakers), so no level ever jumps. A ramp is
 //! counted in frames: a time in seconds becomes frames at the device's rate where the ramp is
 //! aimed ([`frames`]), so the same seconds are the same ramp at every rate and with every
 //! block size.

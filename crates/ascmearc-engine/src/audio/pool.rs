@@ -1,9 +1,9 @@
 //! The voice pool: a fixed number of places for sounding voices, and who gives way when a
 //! newcomer finds none (docs/design/audio.md §6.1).
 //!
-//! [`decide`] is the whole rule, a pure function of plain numbers, so every output shares it:
-//! the mixer here, and a browser's nodes later (which keeps the same bookkeeping by end
-//! times). [`Pool`] is the mixer's storage around it, made once and never grown.
+//! [`decide`] is the whole rule, a pure function of plain numbers, and [`Pool`] the mixer's
+//! storage around it, made once and never grown. The web runs this same mixer in its worklet
+//! (docs/design/audio.md §6.6), so there is one rule and one pool.
 //!
 //! **The rule.** A newcomer finds room unless its group already sounds `instances` times, or
 //! the pool is at its limit. Then one voice gives way: among the group's voices in the first
@@ -86,9 +86,6 @@ pub struct Head {
     pub gain: f32,
     /// The bus it sounds on.
     pub bus: u8,
-    /// What its samples are multiplied by for the left and the right channel.
-    pub left: f32,
-    pub right: f32,
 }
 
 /// One voice of a pool: its head, the pool's own bookkeeping, and what it plays.

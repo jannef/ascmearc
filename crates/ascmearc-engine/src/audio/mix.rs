@@ -1,42 +1,68 @@
-//! The mixer: commands in, stereo frames out (docs/design/audio.md §6). It is what an output's
-//! real-time callback runs, and it is written for that place: after [`Mixer::new`] nothing
-//! here allocates, frees, locks, logs, or does work whose length depends on anything but the
-//! block asked for (`tests/audio_no_alloc.rs` runs a whole script of it under
-//! `assert_no_alloc`).
+//! The mixer: buffers and plays in, the device's frames out (docs/design/audio.md §6). It is
+//! what an output's real-time callback runs, and it is written for that place: after
+//! [`Mixer::new`] nothing here allocates, frees, locks, logs, or does work whose length
+//! depends on anything but the block asked for and the few items handed to it
+//! (`tests/audio_no_alloc.rs` runs a whole script of it under `assert_no_alloc`).
 //!
 //! ```text
-//! a play:   buffer × gain × pan ─┐
-//! a stream: voice × level × track × pan ─┴▶ its bus × the bus's level × ducking
-//!                                           ─▶ the sum × master × focus ─▶ limiter ─▶ out
+//! a play: its buffer's planes × the 2×2 matrix of its gain, pan, and width ─▶ left, right
+//!         its feed × gain × √½ ─────────────────────────────────────────────▶ the feed
+//!   ─▶ its bus × the bus's level × ducking ─▶ the sum × master × focus × the speakers' fade
+//!   ─▶ the layout's fold ─▶ the limiter ─▶ the device's channels, exact zeros in the rest
 //! ```
+//!
+//! **Three doors in, two out**, one for each thread that talks to it (§2.3): [`Command`]s from
+//! the host's thread (the levels, plays, a stop: plain values), [`Supply`]s from the set-up
+//! thread (buffers and forgets), and [`Mixer::process`] from the device; back out, each item
+//! with its name, [`Garbage`] for the set-up thread to free ([`Mixer::garbage`], and
+//! [`Mixer::let_go`] when the mixer is done with) and the numbers of buffers asked for and not
+//! held ([`Mixer::misses`]). The mixer owns no ring: an output moves items between its rings
+//! and these calls. **It never drops a buffer**: what it lets go of leaves by a door, and what
+//! a door cannot take stays in the mixer and is offered again.
 //!
 //! **Time is the frame count.** Everything that moves is a function of the frame's number or
 //! is stepped once a frame (the ramps, the ducks, the limiter, the voices' positions), and
 //! nothing reads a block's length. So a mix is the same samples, to the bit, however the
 //! output cuts it into blocks, as long as each command arrives before the same frame; and
-//! every time of the mix file is turned into frames at the device's rate, so the same seconds
-//! are the same sound at every rate.
+//! every time of the mix file and of a play is turned into frames at the device's rate, so the
+//! same seconds are the same sound at every rate.
 //!
 //! **It trusts nothing.** A command with a number that is not finite or out of its range, a
-//! bus or a slot that does not exist, a play of a buffer it does not hold: each does nothing
-//! and is counted ([`Counts`]).
+//! bus or a buffer number that does not exist, a buffer of a shape no rendering has: each does
+//! nothing and is counted ([`Counts`]); a gain or a time past its ceiling is held at it.
 
 use super::duck::{Duck, Ducks};
+use super::layout::Layout;
 use super::limiter::{LOOKAHEAD_MAX, Limiter, Limits};
 use super::pool::{Head, Pool};
 use super::ramp::{Ramp, frames};
-use super::stream::{Change, Queue, STREAMS_MAX, Start, StreamEvent, TRACKS};
-use crate::frontend::{BUSES, MixParams};
+use crate::frontend::{BUSES, MixParams, Play, Speakers};
+use std::f32::consts::FRAC_1_SQRT_2;
 use std::f64::consts::FRAC_PI_4;
+use std::ops::Deref;
 
 /// The most plays a mixer can be asked to sound at once.
 pub const VOICES_MAX: usize = 64;
 
-/// How many buffers a mixer holds: the slots of its table.
-pub const SLOTS: usize = 4096;
+/// How many buffers a mixer's table holds: the ceiling of a sound set's buffers (the limits'
+/// `buffers`, docs/design/audio.md §3.5), so any set the loader accepts fits. A buffer's
+/// number in the set is its place in the table.
+pub const TABLE: usize = 4096;
+
+/// The device rates a mixer is made for, in Hz: every rate hardware offers (§6.5).
+pub const RATES: (u32, u32) = (8000, 768_000);
 
 /// The longest a play may wait for its start, in seconds.
 pub const DELAY_MAX: f32 = 10.0;
+
+/// The largest gain a play or a level may have (24 dB): a larger one is held at it.
+pub const GAIN_MAX: f32 = 16.0;
+
+/// How many missed buffers the mixer keeps for [`Mixer::misses`] between two calls.
+pub const MISSES: usize = 64;
+
+/// How many refused buffers the mixer can keep for [`Mixer::garbage`] at once.
+pub const REFUSALS: usize = 16;
 
 /// The longest any time of the mix file may be, in seconds.
 const TIME_MAX: f32 = 10.0;
@@ -45,11 +71,11 @@ const TIME_MAX: f32 = 10.0;
 /// in pieces of this, which changes no sample.
 const BLOCK: usize = 256;
 
-/// The device rates a mixer is made for: the synthesiser's own range.
-const RATES: (u32, u32) = (8000, 192_000);
+/// The mixer's own channels: left, right, and the LFE feed.
+const INNER: usize = 3;
 
-/// What an output hands the mixer, between blocks.
-#[derive(Debug)]
+/// What the host's thread hands the mixer, between blocks: plain values, a frame's worth.
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Command {
     /// The mixer's numbers. Until the first of these, nothing plays.
     Mix(MixParams),
@@ -59,53 +85,63 @@ pub enum Command {
     /// Fades the whole mix out (true) or back in (false), over [`MixParams::smooth`]: the
     /// host's window lost or got the focus.
     Hush(bool),
-    /// A buffer for an empty slot of the table. The mixer keeps the memory until the slot is
-    /// forgotten, and then gives it back ([`Mixer::garbage`]): it never frees it.
-    Buffer { slot: u16, samples: Box<[f32]> },
-    /// The slot's buffer is not played again; its memory comes back once no voice plays it.
-    Forget { slot: u16 },
-    /// A play.
+    /// The Speakers setting. A layout other than the one in use is taken between a fade out
+    /// and a fade in, each over [`MixParams::smooth`], so it does not click.
+    Speakers(Speakers),
+    /// A play, in the seam's seconds: the mixer turns them into frames at its rate.
     Play(Play),
-    /// Every play fades out over the steal fade. Streaming voices go on.
+    /// Every play fades out over the steal fade.
     Stop,
 }
 
-/// A play as the mixer takes it: the seam's, with the buffer's slot for its id and frames for
-/// seconds.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Play {
-    pub slot: u16,
-    /// Frames from the next one made to its first sample.
-    pub delay: u32,
-    pub gain: f32,
-    pub pan: f32,
-    pub bus: u8,
-    pub priority: u8,
-    pub group: u32,
-    pub instances: u8,
-    pub duck: f32,
+/// What the set-up thread hands the mixer, between blocks.
+#[derive(Debug)]
+pub enum Supply<B> {
+    /// A rendering for an empty place of the table: `channels` (1 or 2) planes of samples, and
+    /// the feed's plane last if `lfe`. The mixer keeps the handle until the number is
+    /// forgotten and then hands it back ([`Mixer::garbage`]): it never drops it.
+    Buffer {
+        number: u32,
+        channels: u8,
+        lfe: bool,
+        samples: B,
+    },
+    /// The number's buffer is not played again; it comes back once no voice reads it.
+    Forget { number: u32 },
 }
 
-/// Memory the mixer is done with, for the output to send back to a thread that may free it.
-#[derive(Debug)]
-pub struct Garbage {
-    /// The table's slot it was in, which is free again.
-    pub slot: u16,
-    pub samples: Box<[f32]>,
+/// What the mixer lets go of, with its name, for the set-up thread to free.
+#[derive(Debug, PartialEq)]
+pub enum Garbage<B> {
+    /// A buffer forgotten (or held when the mixer let go of everything): its place in the
+    /// table is free again.
+    Buffer { number: u32, samples: B },
+    /// A buffer the mixer did not take: its number is outside the table or its place was not
+    /// free, or it has no frames or a shape no rendering has. Its place, if it has one, is as
+    /// it was.
+    Refused { number: u32, samples: B },
+}
+
+impl<B> Garbage<B> {
+    fn parts(self) -> (u32, B) {
+        match self {
+            Garbage::Buffer { number, samples } | Garbage::Refused { number, samples } => {
+                (number, samples)
+            }
+        }
+    }
 }
 
 /// What the mixer refused or could not do, since it was made. Each wraps rather than stops.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Counts {
-    /// Commands and stream events that did nothing: a number out of range or not finite, a
-    /// slot or a bus that does not exist, a play before the mixer had its numbers.
+    /// Commands and supplies that did nothing: a number out of range or not finite, a buffer
+    /// number or a bus that does not exist, a play before the mixer had its numbers.
     pub refused: u32,
-    /// Plays and streaming voices the pool's rule dropped.
+    /// Plays the pool's rule dropped.
     pub dropped: u32,
-    /// Stream events applied after their frame.
-    pub late: u32,
-    /// Stream events that found the queue full.
-    pub overflowed: u32,
+    /// Plays of a buffer the table did not hold: each played nothing.
+    pub missed: u32,
     /// Ducks not begun because [`DUCKS`](super::duck::DUCKS) were running.
     pub unducked: u32,
 }
@@ -117,57 +153,83 @@ struct Numbers {
     smooth: u32,
     duck_attack: u32,
     duck_release: u32,
-    ducked: [bool; BUSES],
+    spares: [bool; BUSES],
 }
 
-/// One slot of the buffer table.
-#[derive(Debug, Default)]
-struct Slot {
-    samples: Option<Box<[f32]>>,
+/// A buffer's planes.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+struct Shape {
+    /// Two channels, left then right; else one.
+    stereo: bool,
+    /// A last plane with the feed.
+    lfe: bool,
+    /// Frames in each plane.
+    frames: usize,
+}
+
+/// One place of the table.
+#[derive(Debug)]
+struct Entry<B> {
+    samples: Option<B>,
+    shape: Shape,
     /// How many voices are playing it.
     users: u32,
+    /// Forgotten: it plays no more, and leaves once `users` is 0.
     forgotten: bool,
+    /// A play found it missing, and the miss is reported: it is not reported again until a
+    /// buffer comes.
+    reported: bool,
+}
+
+impl<B> Entry<B> {
+    const fn empty() -> Entry<B> {
+        Entry {
+            samples: None,
+            shape: Shape {
+                stereo: false,
+                lfe: false,
+                frames: 0,
+            },
+            users: 0,
+            forgotten: false,
+            reported: false,
+        }
+    }
+
+    fn held(&self) -> bool {
+        self.samples.is_some() && !self.forgotten
+    }
 }
 
 /// A play's part of a voice.
 #[derive(Clone, Copy, Debug)]
 struct Playing {
-    slot: u16,
-    /// The next sample of the buffer; under zero while the delay runs.
+    number: u32,
+    /// The next frame of the buffer; under zero while the delay runs.
     position: i64,
     /// The duck it begins as it starts; 1 for none.
     duck: f32,
-}
-
-/// A streaming voice's part of a voice.
-#[derive(Clone, Debug)]
-struct Streaming {
-    key: u32,
-    track: u8,
-    voice: ascmearc_synth::Voice,
-    level: Ramp,
-    /// It was told to end: when its level is at rest it is done.
-    ending: bool,
+    /// What its first and second planes are multiplied by for the left (`[0]`) and the right
+    /// (`[1]`): its gain, pan, and width (§6.2). A mono buffer has no second plane.
+    gains: [[f32; 2]; 2],
+    /// What its feed is multiplied by.
+    lfe: f32,
 }
 
 /// The mixer's working memory for one piece of a block.
 #[derive(Debug)]
 struct Scratch {
-    /// Each bus's sum, left and right.
-    buses: [[[f32; BLOCK]; 2]; BUSES],
+    /// Each bus's sum: left, right, the feed.
+    buses: [[[f32; BLOCK]; INNER]; BUSES],
     /// Whether anything was put on the bus in this piece.
     used: [bool; BUSES],
-    /// A streaming voice's samples.
-    voice: [f32; BLOCK],
-    /// Each track's level, frame by frame.
-    tracks: [[f32; BLOCK]; TRACKS],
     /// The buses' sum.
-    sum: [[f32; BLOCK]; 2],
+    sum: [[f32; BLOCK]; INNER],
 }
 
 impl Scratch {
-    /// The bus's two channels, silent if this is the piece's first use of it.
-    fn bus(&mut self, bus: u8, frames: usize) -> &mut [[f32; BLOCK]; 2] {
+    /// The bus's channels, silent if this is the piece's first use of it.
+    fn bus(&mut self, bus: u8, frames: usize) -> &mut [[f32; BLOCK]; INNER] {
         let index = usize::from(bus);
         if !self.used[index] {
             self.used[index] = true;
@@ -179,73 +241,110 @@ impl Scratch {
     }
 }
 
-/// The mixer. Made on a thread that may allocate, then moved to where the audio is made.
+/// The mixer, over buffers of any handle `B` that reads as samples: the desktop's is
+/// `Arc<[f32]>` (the set-up thread keeps the other reference, so nothing the mixer lets go of
+/// is freed where it is). Made on a thread that may allocate, then moved to where the audio is
+/// made.
 #[derive(Debug)]
-pub struct Mixer {
+pub struct Mixer<B> {
     rate: u32,
+    /// The device's channels.
+    channels: usize,
+    layout: Layout,
+    /// A layout asked for, taken once the output has faded out.
+    next: Option<Layout>,
+    /// The speakers' fade: 1, or to 0 and back around a change of layout.
+    switch: Ramp,
+    /// Frames the output has been silent for while a layout waits: once the limiter holds
+    /// nothing but silence, the layout changes.
+    quiet: u32,
     /// Frames made since it was built.
     clock: u64,
     numbers: Option<Numbers>,
-    slots: Box<[Slot]>,
-    /// How many slots are forgotten and not yet given back.
-    forgotten: usize,
+    table: Box<[Entry<B>]>,
+    /// The forgotten places no voice reads any more, ready to leave: a stack.
+    ready: Box<[u32]>,
+    ready_count: usize,
+    /// Buffers it did not take, to hand back.
+    refusals: [Option<(u32, B)>; REFUSALS],
+    /// Numbers of buffers missed, to report.
+    missed: [u32; MISSES],
+    missed_count: usize,
+    /// Where [`Mixer::let_go`] is in the table.
+    letting_go: usize,
     plays: Pool<Playing>,
-    streams: Pool<Streaming>,
-    queue: Queue,
-    tracks: [Ramp; TRACKS],
     buses: [Ramp; BUSES],
     master: Ramp,
     /// 1, or on its way to 0 while the host's window is not focused.
     focus: Ramp,
     ducks: Ducks,
-    limiter: Limiter,
+    limiter: Limiter<INNER>,
     scratch: Box<Scratch>,
     counts: Counts,
 }
 
-impl Mixer {
-    /// A mixer for a device at `rate` Hz (held within 8 to 192 kHz), with all the memory it
-    /// will ever use. It is silent until it is given its numbers ([`Command::Mix`]) and
-    /// levels ([`Command::Levels`]): no number of the mix is written in code.
-    pub fn new(rate: u32) -> Mixer {
-        let rate = rate.clamp(RATES.0, RATES.1);
+impl<B: Deref<Target = [f32]>> Mixer<B> {
+    /// A mixer for a device at `rate` Hz with `channels` channels, with all the memory it will
+    /// ever use; `None` for a rate outside [`RATES`] or no channels. It is silent until it is
+    /// given its numbers ([`Command::Mix`]) and levels ([`Command::Levels`]): no number of the
+    /// mix is written in code. Its layout is the channel count's guess until it is told the
+    /// Speakers setting.
+    pub fn new(rate: u32, channels: usize) -> Option<Mixer<B>> {
+        if !(RATES.0..=RATES.1).contains(&rate) || channels == 0 {
+            return None;
+        }
         let open = Limits {
             ceiling: 1.0,
             lookahead: 0,
             release: 1,
         };
-        Mixer {
+        Some(Mixer {
             rate,
+            channels,
+            layout: Layout::guess(channels),
+            next: None,
+            switch: Ramp::at(1.0),
+            quiet: 0,
             clock: 0,
             numbers: None,
-            slots: (0..SLOTS).map(|_| Slot::default()).collect(),
-            forgotten: 0,
+            table: (0..TABLE).map(|_| Entry::empty()).collect(),
+            ready: vec![0; TABLE].into_boxed_slice(),
+            ready_count: 0,
+            refusals: [const { None }; REFUSALS],
+            missed: [0; MISSES],
+            missed_count: 0,
+            letting_go: 0,
             plays: Pool::new(VOICES_MAX),
-            streams: Pool::new(STREAMS_MAX),
-            queue: Queue::default(),
-            tracks: [Ramp::at(1.0); TRACKS],
             buses: [Ramp::at(0.0); BUSES],
             master: Ramp::at(0.0),
             focus: Ramp::at(1.0),
             ducks: Ducks::default(),
             limiter: Limiter::new(rate, open),
             scratch: Box::new(Scratch {
-                buses: [[[0.0; BLOCK]; 2]; BUSES],
+                buses: [[[0.0; BLOCK]; INNER]; BUSES],
                 used: [false; BUSES],
-                voice: [0.0; BLOCK],
-                tracks: [[1.0; BLOCK]; TRACKS],
-                sum: [[0.0; BLOCK]; 2],
+                sum: [[0.0; BLOCK]; INNER],
             }),
             counts: Counts::default(),
-        }
+        })
     }
 
-    /// The rate it mixes at: what buffers and streaming voices must be made for.
+    /// The rate it mixes at: what buffers must be rendered for.
     pub fn rate(&self) -> u32 {
         self.rate
     }
 
-    /// Frames made since it was built: the clock stream events are written against.
+    /// The device's channels: what a frame of [`Mixer::process`] is.
+    pub fn channels(&self) -> usize {
+        self.channels
+    }
+
+    /// The layout it writes in now.
+    pub fn layout(&self) -> Layout {
+        self.layout
+    }
+
+    /// Frames made since it was built.
     pub fn clock(&self) -> u64 {
         self.clock
     }
@@ -259,14 +358,13 @@ impl Mixer {
         self.counts
     }
 
-    /// How many voices hold a place, plays and streaming voices: fading ones too.
-    pub fn sounding(&self) -> (usize, usize) {
-        (self.plays.voices().count(), self.streams.voices().count())
+    /// How many voices hold a place: fading ones too.
+    pub fn sounding(&self) -> usize {
+        self.plays.voices().count()
     }
 
-    /// Does what an output was told. A buffer that is not taken (its slot is held or does not
-    /// exist) comes straight back, for the output to send where it can be freed.
-    pub fn command(&mut self, command: Command) -> Option<Garbage> {
+    /// Does what the host's thread said.
+    pub fn command(&mut self, command: Command) {
         match command {
             Command::Mix(mix) => self.set_mix(&mix),
             Command::Levels { master, buses } => self.set_levels(master, &buses),
@@ -274,14 +372,7 @@ impl Mixer {
                 let frames = self.numbers.map_or(0, |numbers| numbers.smooth);
                 self.focus.aim(if hushed { 0.0 } else { 1.0 }, frames);
             }
-            Command::Buffer { slot, samples } => return self.take_buffer(slot, samples),
-            Command::Forget { slot } => match self.slots.get_mut(usize::from(slot)) {
-                Some(held) if held.samples.is_some() && !held.forgotten => {
-                    held.forgotten = true;
-                    self.forgotten += 1;
-                }
-                _ => self.refuse(),
-            },
+            Command::Speakers(speakers) => self.set_speakers(speakers),
             Command::Play(play) => self.play(play),
             Command::Stop => {
                 let fade = self.numbers.map_or(0, |numbers| numbers.steal_fade);
@@ -290,68 +381,165 @@ impl Mixer {
                 }
             }
         }
+    }
+
+    /// Whether [`Mixer::supply`] can take anything now: it has room to keep a buffer it would
+    /// refuse. An output takes from its ring from the set-up thread only while this holds.
+    pub fn can_supply(&self) -> bool {
+        self.refusals.iter().any(Option::is_none)
+    }
+
+    /// Does what the set-up thread said. A buffer it does not take is kept, to be handed back
+    /// by [`Mixer::garbage`]; if there is no room to keep it ([`Mixer::can_supply`] was false),
+    /// it is given back here, untouched, for the output to offer again.
+    pub fn supply(&mut self, supply: Supply<B>) -> Result<(), Supply<B>> {
+        match supply {
+            Supply::Buffer {
+                number,
+                channels,
+                lfe,
+                samples,
+            } => {
+                let planes = usize::from(channels) + usize::from(lfe);
+                let fits = matches!(channels, 1 | 2)
+                    && !samples.is_empty()
+                    && samples.len().is_multiple_of(planes);
+                match self.table.get_mut(number as usize) {
+                    Some(entry) if fits && entry.samples.is_none() => {
+                        *entry = Entry {
+                            shape: Shape {
+                                stereo: channels == 2,
+                                lfe,
+                                frames: samples.len() / planes,
+                            },
+                            samples: Some(samples),
+                            ..Entry::empty()
+                        };
+                    }
+                    _ => {
+                        let Some(place) = self.refusals.iter_mut().find(|place| place.is_none())
+                        else {
+                            return Err(Supply::Buffer {
+                                number,
+                                channels,
+                                lfe,
+                                samples,
+                            });
+                        };
+                        *place = Some((number, samples));
+                        self.refuse();
+                    }
+                }
+            }
+            Supply::Forget { number } => match self.table.get_mut(number as usize) {
+                Some(entry) if entry.held() => {
+                    entry.forgotten = true;
+                    if entry.users == 0 {
+                        self.ready[self.ready_count] = number;
+                        self.ready_count += 1;
+                    }
+                }
+                _ => self.refuse(),
+            },
+        }
+        Ok(())
+    }
+
+    /// Hands what is ready to leave to `sink`, each item with its name: the buffers it refused,
+    /// then the forgotten ones no voice reads any more. An item `sink` gives back (its ring is
+    /// full) stays in the mixer, not sounding and not playable, and is offered again at the
+    /// next call; nothing after it is offered before it. The work is the items handed.
+    pub fn garbage(&mut self, mut sink: impl FnMut(Garbage<B>) -> Result<(), Garbage<B>>) {
+        for place in &mut self.refusals {
+            let Some((number, samples)) = place.take() else {
+                continue;
+            };
+            if let Err(back) = sink(Garbage::Refused { number, samples }) {
+                *place = Some(back.parts());
+                return;
+            }
+        }
+        while let Some(&number) = self.ready[..self.ready_count].last() {
+            let entry = &mut self.table[number as usize];
+            let Some(samples) = entry.samples.take() else {
+                self.ready_count -= 1;
+                continue;
+            };
+            match sink(Garbage::Buffer { number, samples }) {
+                Ok(()) => {
+                    *entry = Entry::empty();
+                    self.ready_count -= 1;
+                }
+                Err(back) => {
+                    entry.samples = Some(back.parts().1);
+                    return;
+                }
+            }
+        }
+    }
+
+    /// Reports each buffer a play missed since the last call to `sink`, once a buffer: a number
+    /// is reported again only after a buffer has come under it. A report `sink` refuses (its
+    /// ring is full) is dropped, and the next play of that buffer reports it again.
+    pub fn misses(&mut self, mut sink: impl FnMut(u32) -> bool) {
+        for &number in &self.missed[..self.missed_count] {
+            if !sink(number) {
+                self.table[number as usize].reported = false;
+            }
+        }
+        self.missed_count = 0;
+    }
+
+    /// Lets go of everything it holds, one item a call, each with its name; `None` once it
+    /// holds nothing. Every voice stops at once (this is for a mixer whose device has closed:
+    /// the callback's state calls it until `None` in its `Drop`).
+    pub fn let_go(&mut self) -> Option<Garbage<B>> {
+        if self.letting_go == 0 {
+            for place in self.plays.places() {
+                *place = None;
+            }
+            self.ready_count = 0;
+            self.missed_count = 0;
+        }
+        if let Some(place) = self.refusals.iter_mut().find(|place| place.is_some()) {
+            let (number, samples) = place.take()?;
+            return Some(Garbage::Refused { number, samples });
+        }
+        while self.letting_go < TABLE {
+            let number = self.letting_go;
+            self.letting_go += 1;
+            let entry = &mut self.table[number];
+            if let Some(samples) = entry.samples.take() {
+                *entry = Entry::empty();
+                return Some(Garbage::Buffer {
+                    number: number as u32,
+                    samples,
+                });
+            }
+        }
+        self.letting_go = 0;
         None
     }
 
-    /// The memory of one forgotten buffer that no voice plays any more, if there is one. An
-    /// output asks after each block, until `None` or until it has nowhere to send it.
-    pub fn garbage(&mut self) -> Option<Garbage> {
-        if self.forgotten == 0 {
-            return None;
-        }
-        let (slot, held) = (self.slots.iter_mut().enumerate())
-            .find(|(_, held)| held.forgotten && held.users == 0)?;
-        let samples = held.samples.take()?;
-        held.forgotten = false;
-        self.forgotten -= 1;
-        Some(Garbage {
-            slot: slot as u16,
-            samples,
-        })
-    }
-
-    /// How many more stream events the mixer's queue takes.
-    pub fn stream_room(&self) -> usize {
-        self.queue.room()
-    }
-
-    /// Hands over a stream event (`stream.rs` has the contract). False, and counted, if the
-    /// queue was full: an output looks at [`Mixer::stream_room`] before it takes an event
-    /// from the sequencer's queue.
-    pub fn stream(&mut self, event: StreamEvent) -> bool {
-        let taken = self.queue.push(event);
-        if !taken {
-            self.counts.overflowed = self.counts.overflowed.wrapping_add(1);
-        }
-        taken
-    }
-
-    /// Makes the next frames: `out` is interleaved stereo, left first, and is wholly
-    /// overwritten (an odd last sample is silence).
+    /// Makes the next frames: `out` is interleaved, [`Mixer::channels`] samples a frame, and is
+    /// wholly overwritten (samples past the last whole frame are silence).
     pub fn process(&mut self, out: &mut [f32]) {
-        let (frames, rest) = out.as_chunks_mut::<2>();
+        let channels = self.channels;
+        let whole = out.len() / channels * channels;
+        let (out, rest) = out.split_at_mut(whole);
         rest.fill(0.0);
+        let frames = whole / channels;
         let mut done = 0;
-        while done < frames.len() {
-            while let Some(event) = self.queue.pop_due(self.clock) {
-                if event.at < self.clock {
-                    self.counts.late = self.counts.late.wrapping_add(1);
-                }
-                self.change(event.change);
-            }
-            // Up to the next event's frame, so that it is applied on it.
-            let mut count = (frames.len() - done).min(BLOCK);
-            if let Some(at) = self.queue.next_at() {
-                count = count.min(usize::try_from(at - self.clock).unwrap_or(usize::MAX));
-            }
-            // And up to the next start of a play that ducks, so that its duck begins on it.
+        while done < frames {
+            let mut count = (frames - done).min(BLOCK);
+            // Up to the next start of a play that ducks, so that its duck begins on it.
             for voice in self.plays.voices() {
                 match usize::try_from(-voice.body.position) {
                     Ok(wait) if wait > 0 && voice.body.duck < 1.0 => count = count.min(wait),
                     _ => {}
                 }
             }
-            self.mix(&mut frames[done..done + count]);
+            self.mix(&mut out[done * channels..(done + count) * channels], count);
             done += count;
             self.clock += count as u64;
         }
@@ -368,10 +556,9 @@ impl Mixer {
             smooth: time(mix.smooth),
             duck_attack: time(mix.duck_attack).max(1),
             duck_release: time(mix.duck_release).max(1),
-            ducked: mix.ducked,
+            spares: mix.spares,
         });
         self.plays.set_limit(mix.voices as usize);
-        self.streams.set_limit(mix.streams as usize);
         self.limiter.set(Limits {
             ceiling: mix.limiter_ceiling,
             lookahead: frames(mix.limiter_lookahead, self.rate)
@@ -384,8 +571,8 @@ impl Mixer {
         let frames = self.numbers.map_or(0, |numbers| numbers.smooth);
         let mut refused = false;
         let mut aim = |ramp: &mut Ramp, gain: f32| {
-            if gain.is_finite() && gain >= 0.0 {
-                ramp.aim(gain, frames);
+            if gain_ok(gain) {
+                ramp.aim(gain.min(GAIN_MAX), frames);
             } else {
                 refused = true;
             }
@@ -399,132 +586,87 @@ impl Mixer {
         }
     }
 
-    fn take_buffer(&mut self, slot: u16, samples: Box<[f32]>) -> Option<Garbage> {
-        match self.slots.get_mut(usize::from(slot)) {
-            Some(held) if held.samples.is_none() && !samples.is_empty() => {
-                held.samples = Some(samples);
-                None
+    fn set_speakers(&mut self, speakers: Speakers) {
+        let layout = Layout::choose(speakers, self.channels);
+        let Some(numbers) = self.numbers else {
+            // Nothing sounds yet: nothing to fade.
+            self.layout = layout;
+            self.next = None;
+            return;
+        };
+        if layout == self.layout {
+            if self.next.take().is_some() {
+                self.switch.aim(1.0, numbers.smooth);
             }
-            _ => {
-                self.refuse();
-                Some(Garbage { slot, samples })
-            }
+            return;
         }
+        self.next = Some(layout);
+        self.quiet = 0;
+        self.switch.aim(0.0, numbers.smooth);
     }
 
     fn play(&mut self, play: Play) {
         let Some(numbers) = self.numbers else {
             return self.refuse();
         };
-        let delay_max = frames(DELAY_MAX, self.rate);
-        let held = (self.slots.get(usize::from(play.slot)))
-            .is_some_and(|held| held.samples.is_some() && !held.forgotten);
         let Some((left, right)) = pan(play.pan) else {
             return self.refuse();
         };
-        if !held
+        let number = play.buffer as usize;
+        if number >= TABLE
             || !gain_ok(play.gain)
+            || play.width.is_nan()
             || usize::from(play.bus) >= BUSES
-            || play.delay > delay_max
+            || !(0.0..=DELAY_MAX).contains(&play.delay)
             || play.duck.is_nan()
         {
             return self.refuse();
         }
+        let entry = &mut self.table[number];
+        if !entry.held() {
+            self.counts.missed = self.counts.missed.wrapping_add(1);
+            if !entry.reported && self.missed_count < MISSES {
+                entry.reported = true;
+                self.missed[self.missed_count] = play.buffer;
+                self.missed_count += 1;
+            }
+            return;
+        }
+        let gain = play.gain.min(GAIN_MAX);
+        let (left, right) = (gain * left, gain * right);
+        let gains = if entry.shape.stereo {
+            // The mid kept, the side times the width, then the pan (§6.2).
+            let width = play.width.clamp(0.0, 1.0);
+            let (near, far) = ((1.0 + width) * 0.5, (1.0 - width) * 0.5);
+            [[near * left, far * left], [far * right, near * right]]
+        } else {
+            [[left, 0.0], [right, 0.0]]
+        };
         let head = Head {
             group: play.group,
             priority: play.priority,
-            gain: play.gain,
+            gain,
             bus: play.bus,
-            left: play.gain * left,
-            right: play.gain * right,
         };
         let body = Playing {
-            slot: play.slot,
-            position: -i64::from(play.delay),
+            number: play.buffer,
+            position: -i64::from(frames(play.delay, self.rate)),
             duck: play.duck.clamp(0.0, 1.0),
+            gains,
+            lfe: gain * FRAC_1_SQRT_2,
         };
         match (self.plays).admit(head, play.instances, body, numbers.steal_fade) {
-            Some(_) => self.slots[usize::from(play.slot)].users += 1,
+            Some(_) => self.table[number].users += 1,
             None => self.counts.dropped = self.counts.dropped.wrapping_add(1),
         }
     }
 
-    /// Applies a stream event, on its frame.
-    fn change(&mut self, change: Change) {
-        match change {
-            Change::Start(start) => self.start(start),
-            Change::Level { key, gain, over } => {
-                if !gain_ok(gain) {
-                    return self.refuse();
-                }
-                for voice in self.streams.voices_mut() {
-                    if voice.body.key == key && !voice.body.ending {
-                        voice.body.level.aim(gain, over);
-                    }
-                }
-            }
-            Change::End { key, over } => {
-                for voice in self.streams.voices_mut() {
-                    if voice.body.key == key {
-                        voice.body.end(over);
-                    }
-                }
-            }
-            Change::Track { track, gain, over } => match self.tracks.get_mut(usize::from(track)) {
-                Some(level) if gain_ok(gain) => level.aim(gain, over),
-                _ => self.refuse(),
-            },
-            Change::Silence { over } => {
-                for voice in self.streams.voices_mut() {
-                    voice.body.end(over);
-                }
-            }
-        }
-    }
-
-    fn start(&mut self, start: Start) {
-        let Some(numbers) = self.numbers else {
-            return self.refuse();
-        };
-        let Some((left, right)) = pan(start.pan) else {
-            return self.refuse();
-        };
-        if !gain_ok(start.gain)
-            || usize::from(start.bus) >= BUSES
-            || usize::from(start.track) >= TRACKS
-        {
-            return self.refuse();
-        }
-        let head = Head {
-            group: start.group,
-            priority: start.priority,
-            gain: start.gain,
-            bus: start.bus,
-            left,
-            right,
-        };
-        let body = Streaming {
-            key: start.key,
-            track: start.track,
-            voice: start.voice,
-            level: Ramp::at(start.gain),
-            ending: false,
-        };
-        if (self.streams)
-            .admit(head, start.instances, body, numbers.steal_fade)
-            .is_none()
-        {
-            self.counts.dropped = self.counts.dropped.wrapping_add(1);
-        }
-    }
-
-    /// Makes `out.len()` frames, at most [`BLOCK`], with no stream event due inside them and
-    /// no ducking play starting after the first.
-    fn mix(&mut self, out: &mut [[f32; 2]]) {
-        let count = out.len();
+    /// Makes `count` frames, at most [`BLOCK`], into `out`, with no ducking play starting
+    /// after the first.
+    fn mix(&mut self, out: &mut [f32], count: usize) {
         let Some(numbers) = self.numbers else {
             // No numbers yet: nothing sounds, and nothing is in the limiter to come out.
-            out.fill([0.0; 2]);
+            out.fill(0.0);
             return;
         };
         let scratch = &mut *self.scratch;
@@ -534,9 +676,12 @@ impl Mixer {
         // The plays.
         for place in self.plays.places() {
             let Some(voice) = place else { continue };
-            let samples = self.slots[usize::from(voice.body.slot)].samples.as_deref();
-            let samples = samples.unwrap_or(&[]);
-            // Where in this piece its first sample falls, if it has not begun.
+            let number = voice.body.number as usize;
+            let entry = &self.table[number];
+            let shape = entry.shape;
+            let samples = entry.samples.as_deref().unwrap_or(&[]);
+            let length = if samples.is_empty() { 0 } else { shape.frames };
+            // Where in this piece its first frame falls, if it has not begun.
             let waiting = voice.body.position <= 0;
             let wait = usize::try_from(-voice.body.position).unwrap_or(0);
             // One told to go before it began never begins.
@@ -554,120 +699,97 @@ impl Mixer {
                         self.counts.unducked = self.counts.unducked.wrapping_add(1);
                     }
                 }
-                let from = usize::try_from(voice.body.position).unwrap_or(0);
-                let from = from.min(samples.len());
-                let run = (count - wait).min(samples.len() - from);
-                let [left, right] = scratch.bus(voice.head.bus, count);
-                let window = from..from + run;
-                let into = left[wait..].iter_mut().zip(&mut right[wait..]);
-                if voice.leaving() {
-                    for ((left, right), &sample) in into.zip(&samples[window]) {
-                        let sample = sample * voice.fade();
-                        *left += sample * voice.head.left;
-                        *right += sample * voice.head.right;
+                let from = usize::try_from(voice.body.position)
+                    .unwrap_or(0)
+                    .min(length);
+                let run = (count - wait).min(length - from);
+                let plane = |index: usize| &samples[index * length + from..][..run];
+                let first = plane(0);
+                let second = if shape.stereo { plane(1) } else { first };
+                let feed = shape.lfe.then(|| plane(usize::from(shape.stereo) + 1));
+                let [to_left, to_right] = voice.body.gains;
+                let lfe = voice.body.lfe;
+                let [left, right, low] = scratch.bus(voice.head.bus, count);
+                for frame in 0..run {
+                    let fade = voice.fade();
+                    let one = first[frame] * fade;
+                    let at = wait + frame;
+                    if shape.stereo {
+                        let two = second[frame] * fade;
+                        left[at] += one * to_left[0] + two * to_left[1];
+                        right[at] += one * to_right[0] + two * to_right[1];
+                    } else {
+                        left[at] += one * to_left[0];
+                        right[at] += one * to_right[0];
                     }
-                } else {
-                    for ((left, right), &sample) in into.zip(&samples[window]) {
-                        *left += sample * voice.head.left;
-                        *right += sample * voice.head.right;
+                    if let Some(feed) = feed {
+                        low[at] += feed[frame] * fade * lfe;
                     }
                 }
-                ended = voice.gone() || from + run >= samples.len();
+                ended = voice.gone() || from + run >= length;
             }
             voice.body.position += count as i64;
             if ended {
-                let slot = &mut self.slots[usize::from(voice.body.slot)];
-                slot.users = slot.users.saturating_sub(1);
                 *place = None;
-            }
-        }
-
-        // The streaming voices, under their tracks' levels.
-        if self.streams.voices().next().is_none() {
-            for level in &mut self.tracks {
-                level.skip(count as u32);
-            }
-        } else {
-            for (level, track) in self.tracks.iter_mut().zip(&mut scratch.tracks) {
-                for gain in &mut track[..count] {
-                    *gain = level.advance();
+                let entry = &mut self.table[number];
+                entry.users = entry.users.saturating_sub(1);
+                if entry.forgotten && entry.users == 0 {
+                    self.ready[self.ready_count] = number as u32;
+                    self.ready_count += 1;
                 }
-            }
-        }
-        for place in self.streams.places() {
-            let Some(voice) = place else { continue };
-            if voice.gone() || voice.body.done() {
-                *place = None;
-                continue;
-            }
-            voice.body.voice.render(&mut scratch.voice[..count]);
-            let used = &mut scratch.used[usize::from(voice.head.bus)];
-            let [left, right] = &mut scratch.buses[usize::from(voice.head.bus)];
-            if !*used {
-                *used = true;
-                left[..count].fill(0.0);
-                right[..count].fill(0.0);
-            }
-            let track = &scratch.tracks[usize::from(voice.body.track)];
-            let leaving = voice.leaving();
-            for frame in 0..count {
-                let mut gain = voice.body.level.advance() * track[frame];
-                if leaving {
-                    gain *= voice.fade();
-                }
-                let sample = scratch.voice[frame] * gain;
-                left[frame] += sample * voice.head.left;
-                right[frame] += sample * voice.head.right;
-            }
-            if voice.gone() || voice.body.done() {
-                *place = None;
             }
         }
 
         // The buses, each under its level and the ducks, into the sum.
-        let [sum_left, sum_right] = &mut scratch.sum;
-        sum_left[..count].fill(0.0);
-        sum_right[..count].fill(0.0);
+        let sum = &mut scratch.sum;
+        for channel in sum.iter_mut() {
+            channel[..count].fill(0.0);
+        }
         let ducking = !self.ducks.idle();
         for (bus, level) in self.buses.iter_mut().enumerate() {
             if !scratch.used[bus] {
                 level.skip(count as u32);
                 continue;
             }
-            let [left, right] = &scratch.buses[bus];
-            let ducked = ducking && numbers.ducked[bus];
+            let channels = &scratch.buses[bus];
+            let ducked = ducking && !numbers.spares[bus];
             for frame in 0..count {
                 let mut gain = level.advance();
                 if ducked {
                     gain *= self.ducks.gain(bus as u8, self.clock + frame as u64);
                 }
-                sum_left[frame] += left[frame] * gain;
-                sum_right[frame] += right[frame] * gain;
+                for (sum, channel) in sum.iter_mut().zip(channels) {
+                    sum[frame] += channel[frame] * gain;
+                }
             }
         }
 
-        // The master and the focus fade, and out through the limiter.
-        for (frame, out) in out.iter_mut().enumerate() {
-            let gain = self.master.advance() * self.focus.advance();
-            *out = (self.limiter).frame([sum_left[frame] * gain, sum_right[frame] * gain]);
+        // The master, the focus fade, and the speakers' fade; the layout; the limiter.
+        let look = self.limiter.limits().lookahead;
+        for (frame, device) in out.chunks_exact_mut(self.channels).enumerate() {
+            let switch = self.switch.advance();
+            let gain = self.master.advance() * self.focus.advance() * switch;
+            let inner = [
+                sum[0][frame] * gain,
+                sum[1][frame] * gain,
+                sum[2][frame] * gain,
+            ];
+            let limited = self.limiter.frame(self.layout.fold(inner));
+            self.layout.write(limited, device);
+            // A new layout once the limiter holds nothing but silence, so that nothing of the
+            // old one comes out in the new one's channels.
+            if let Some(next) = self.next
+                && switch == 0.0
+            {
+                self.quiet += 1;
+                if self.quiet > look {
+                    self.layout = next;
+                    self.next = None;
+                    self.quiet = 0;
+                    self.switch.aim(1.0, numbers.smooth);
+                }
+            }
         }
-    }
-}
-
-impl Streaming {
-    /// Fades it to nothing over `frames` and marks it done with. Told twice, it keeps the
-    /// first fade.
-    fn end(&mut self, frames: u32) {
-        if !self.ending {
-            self.ending = true;
-            self.level.aim(0.0, frames);
-        }
-    }
-
-    /// Whether it has no more to play: its voice made its last sample, or it was ended and
-    /// has faded.
-    fn done(&self) -> bool {
-        self.voice.finished() || (self.ending && self.level.steady())
     }
 }
 
@@ -677,11 +799,19 @@ fn gain_ok(gain: f32) -> bool {
 }
 
 /// A pan's two gains, constant-power (§6.2): with `θ = (pan + 1) π / 4`, the left is `cos θ`
-/// and the right `sin θ`. A pan past an end is that end; one that is no number is none.
+/// and the right `sin θ`. Each side is computed from its own end, as `cos` and `sin` of the
+/// angle from the nearer end, so a pan and its mirror are the same two numbers swapped, to the
+/// bit: the ends are exactly 1 and 0, and the middle is `√½` in both ears. A pan past an end is
+/// that end; one that is no number is none.
 fn pan(pan: f32) -> Option<(f32, f32)> {
     if pan.is_nan() {
         return None;
     }
-    let angle = (f64::from(pan.clamp(-1.0, 1.0)) + 1.0) * FRAC_PI_4;
-    Some((libm::cos(angle) as f32, libm::sin(angle) as f32))
+    let pan = f64::from(pan.clamp(-1.0, 1.0));
+    if pan == 0.0 {
+        return Some((FRAC_1_SQRT_2, FRAC_1_SQRT_2));
+    }
+    let angle = (1.0 - pan.abs()) * FRAC_PI_4;
+    let (near, far) = (libm::cos(angle) as f32, libm::sin(angle) as f32);
+    Some(if pan < 0.0 { (near, far) } else { (far, near) })
 }

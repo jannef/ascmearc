@@ -2,7 +2,10 @@
 //! nothing under it is touched, the look-ahead, the attack, and the release are what they are
 //! defined to be, and it lets go.
 
-use super::limiter::{LOOKAHEAD_MAX, Limiter, Limits};
+use super::limiter::{LOOKAHEAD_MAX, Limits};
+/// The tests' limiter is a stereo one; the mixer's has three channels, which change nothing
+/// but the peak a frame's gain is measured on (`the_largest_of_any_count_of_channels_sets_the_gain`).
+type Limiter = super::limiter::Limiter<2>;
 use proptest::prelude::*;
 
 const RATE: u32 = 48000;
@@ -137,6 +140,32 @@ fn a_steady_overload_is_held_at_the_ceiling() {
         // Both channels by the same gain: the picture between the ears does not move.
         assert!((frame[1] / frame[0] + 1.0 / 3.0).abs() < 1e-6, "{frame:?}");
     }
+}
+
+/// The mixer's limiter has three channels (the ears and the feed): a peak in any one lowers
+/// every one by the same gain, and a frame of two channels and a zero is the stereo frame.
+#[test]
+fn the_largest_of_any_count_of_channels_sets_the_gain() {
+    let mut three = super::limiter::Limiter::<3>::new(RATE, limits());
+    let mut two = Limiter::new(RATE, limits());
+    let input = signal(400, 3.0);
+    for (frame, &[left, right]) in input.iter().enumerate() {
+        let out = three.frame([left, right, 0.0]);
+        let [a, b] = two.frame([left, right]);
+        assert_eq!(
+            out.map(f32::to_bits),
+            [a, b, 0.0].map(f32::to_bits),
+            "{frame}"
+        );
+    }
+    let mut three = super::limiter::Limiter::<3>::new(RATE, limits());
+    for _ in 0..200 {
+        three.frame([0.5, -0.5, 2.0]);
+    }
+    let [left, right, feed] = three.frame([0.5, -0.5, 2.0]);
+    assert!(feed <= CEILING && feed > CEILING * 0.999, "{feed}");
+    assert_eq!(left, -right);
+    assert!((left / 0.5 - feed / 2.0).abs() < 1e-6, "{left} {feed}");
 }
 
 #[test]

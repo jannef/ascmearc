@@ -37,14 +37,14 @@ host = [
   "dep:web-time",
 ]
 
-# The mixer (`audio`): plain Rust with no platform in it, so it has no device and opens none.
-# It plays the seam's buffers and the synthesiser's streaming voices, and takes its two
-# transcendental calls (a pan's sine and cosine) from the synthesiser's libm, so that a mix is
-# the same bits on every platform. Off by default, as the renderer is.
-audio = ["dep:ascmearc-synth", "dep:libm"]
+# The mixer (`audio`): plain Rust with no platform in it, so it has no device, opens none, and
+# starts no thread; the web's audio module builds it alone. Its two transcendental calls (a
+# pan's sine and cosine) are libm's pure-Rust ones, so that a mix is the same bits on every
+# platform. The engine gets no synthesiser (docs/design/audio.md §2.1). Off by default, as the
+# renderer is.
+audio = ["dep:libm"]
 
 [dependencies]
-ascmearc-synth = { workspace = true, optional = true }
 libm = { workspace = true, optional = true }
 # An exact version: the renderer's pictures are the goldens, so an upgrade is a deliberate task
 # (docs/dev/client.md, "The engine's renderer"). The backends are named; no WebGL.
