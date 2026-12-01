@@ -26,6 +26,11 @@ const USAGE: &str = "usage: cargo xtask pr-assets push <BRANCH | PR> [FILE...] \
 const URL_TRIES: u32 = 10;
 const URL_WAIT: Duration = Duration::from_secs(3);
 
+/// How many times a `gh api` call that failed transiently (a 5xx, an empty or cut-off answer)
+/// is tried again, and the pause before the first retry (doubled for each next one).
+const GH_RETRIES: u32 = 2;
+const GH_RETRY_WAIT: Duration = Duration::from_secs(2);
+
 pub(crate) fn run(args: &[String]) -> Result<(), String> {
     match args.first().map(String::as_str) {
         Some("push") => push(parse_push(&args[1..])?),
@@ -195,8 +200,43 @@ enum Gh {
     Unprocessable(String),
 }
 
-/// `gh api` with `args`, the JSON `body` on its standard input when there is one.
+/// `gh api` with `args`, the JSON `body` on its standard input when there is one. A transient
+/// failure (`transient`) is tried again up to `GH_RETRIES` times. Every call here is safe to
+/// repeat: blobs, trees, and commits are content-addressed; a ref moved to the same commit again
+/// is unchanged; a ref created twice answers 422, which `push` already treats as a lost race.
 fn gh_api(args: &[&str], body: Option<&Value>) -> Result<Gh, String> {
+    let mut wait = GH_RETRY_WAIT;
+    let mut retries = 0;
+    loop {
+        match gh_api_once(args, body) {
+            Err(e) if retries < GH_RETRIES && transient(&e) => {
+                retries += 1;
+                eprintln!(
+                    "pr-assets: GitHub failed transiently ({e}); trying again in {}s \
+                     ({retries}/{GH_RETRIES})",
+                    wait.as_secs()
+                );
+                std::thread::sleep(wait);
+                wait *= 2;
+            }
+            other => return other,
+        }
+    }
+}
+
+/// Whether a `gh api` error is worth trying again: a server error (5xx), or an answer that was
+/// empty or cut off ("unexpected end of JSON input" from gh, or ours parsing it).
+fn transient(error: &str) -> bool {
+    let server = (500..600).any(|code| error.contains(&format!("HTTP {code}")));
+    server
+        || error.contains("unexpected end of JSON input")
+        || error.contains("EOF while parsing")
+        || error.contains("connection reset")
+        || error.contains("timeout")
+}
+
+/// One `gh api` call (`gh_api` retries it).
+fn gh_api_once(args: &[&str], body: Option<&Value>) -> Result<Gh, String> {
     let mut command = Command::new("gh");
     command.arg("api").args(args);
     if body.is_some() {
@@ -618,6 +658,19 @@ mod tests {
                 .next(),
             Some("| Before | After |")
         );
+    }
+
+    #[test]
+    fn transient_errors_are_tried_again() {
+        assert!(transient("gh api x: HTTP 502: Bad Gateway"));
+        assert!(transient("gh api x: HTTP 500"));
+        assert!(transient("gh api x: unexpected end of JSON input"));
+        assert!(transient(
+            "gh api x: EOF while parsing a value at line 1 column 0"
+        ));
+        assert!(!transient("gh api x: HTTP 401: Bad credentials"));
+        assert!(!transient("gh api x: HTTP 403: Forbidden"));
+        assert!(!transient("gh api x: HTTP 409: Git Repository is empty."));
     }
 
     #[test]
