@@ -24,6 +24,7 @@ pub mod particle_budget;
 pub mod particles;
 pub mod post;
 pub mod rect;
+pub mod rising_light;
 pub mod rng;
 pub mod sdf;
 pub mod shadows;
