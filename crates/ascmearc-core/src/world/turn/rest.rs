@@ -107,14 +107,15 @@ impl World {
     /// the player ([`World::disturbs_rest`]) came within [`World::stop_within`] in view (one not so
     /// the turn before; one farther off may be seen and the action goes on), in which something
     /// attacked the player or a shot or a spell came within [`World::stop_within`] of them
-    /// ([`World::stirs`]), or in which a message was logged that stops a rest (an attack on the
-    /// player, a hurt, hunger worsening), and when the player dies. Turns that end before any such
+    /// ([`World::stirs`]), in which the player sees a spell's flash within [`World::stop_within`]
+    /// (it lasts only until their next turn, `world/magic/flash.rs`), or in which a message was logged that stops a rest (an
+    /// attack on the player, a hurt, hunger worsening), and when the player dies. Turns that end before any such
     /// creature could come within [`World::stop_within`] ([`World::out_of_view_for`]), in which the
     /// player heard nothing, in which nothing happened that perception would stop the action for
     /// ([`World::may_stop`]: a hostile in view farther off may shoot or cast meanwhile), in which
     /// the weather the player sees did not change, in
-    /// which none of the player's diseases showed or went badly (news that stops a rest), and
-    /// in which no trap went off (a teleport moves a creature farther than its steps) pass
+    /// which none of the player's diseases showed or went badly (news that stops a rest), in
+    /// which no spell flashed (`world/magic/flash.rs`), and in which no trap went off (a teleport moves a creature farther than its steps) pass
     /// without perception, which cannot change the outcome; only the last turn's events are
     /// kept, and the player's status effects beginning and ending in the others, their
     /// resources ending, and their diseases' news (so they are said).
@@ -151,6 +152,8 @@ impl World {
                         Event::Status { .. } | Event::ResourceEnded { .. } | Event::Disease { .. }
                     )
                 });
+                // Each turn of it is an action of the player's: a flash goes out (`flash.rs`).
+                self.take_flashes();
                 let price = act(self, events);
                 self.run_turn(price, events);
                 turns += 1;
@@ -167,6 +170,8 @@ impl World {
                 let moved = self.player_pos() != std::mem::replace(&mut stood, self.player_pos());
                 // A creature that came may walk into view sooner than the others could.
                 let newcomer = self.spawned != spawned;
+                // A flash lasts only until the next turn: perception sees it now (`flash.rs`).
+                let flashed = !self.state.current().flashes.is_empty();
                 // Within the stretch, a hostile in view but not yet close may shoot or cast, or a
                 // fight be seen near: what perception would stop the action for is looked at.
                 let happened = events.iter().any(|e| self.may_stop(e));
@@ -177,6 +182,7 @@ impl World {
                     || moved
                     || newcomer
                     || happened
+                    || flashed
                     || self.weather_turned()
                 {
                     break;
@@ -190,7 +196,12 @@ impl World {
                 }
             }
             self.perceive(events);
-            stirred = events.iter().any(|e| self.stirs(e));
+            // A flash the player sees within [`World::stop_within`] stops it, as a spell there
+            // does (one farther off is perceived, as a fight seen far off is, and it goes on).
+            let (level, here) = (self.state.current(), self.player_pos());
+            let saw_flash = (level.flashes.keys())
+                .any(|&p| p.chebyshev(here) <= self.stop_within() && self.perception.is_visible(p));
+            stirred = saw_flash || events.iter().any(|e| self.stirs(e));
             let now_in_view = self.watched_in_view();
             came = (now_in_view.iter().find(|a| !in_view.contains(a))).map(|&id| Came {
                 id,

@@ -118,6 +118,9 @@ jobs:
       # Every code path CLAUDE.md, spec/, and docs/dev/ name must exist (#1667).
       - name: The docs name code that exists
         run: cargo xtask docs-check
+      # No merge-conflict markers or backup files (`*.orig`, `*-e`, ...) are committed (#2274).
+      - name: No conflict markers or backup files
+        run: cargo xtask hygiene
       # The language files agree with English: ids, roles, forms, hashes; Finnish lacks nothing
       # (`--strict fi`; docs/dev/localization.md "The checker").
       - name: The language files are sound

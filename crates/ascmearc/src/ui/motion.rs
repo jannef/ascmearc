@@ -6,7 +6,10 @@
 //! make one slide along the cells it passed. A melee attack is a short lunge toward the target
 //! and back. Any new input completes running motion instantly, so fast play never waits. With the
 //! `motion` effect off or frozen visual time (`--freeze-time`), all motion is instant (no lunges).
+//! A creature a blow lands on flinches ([`super::flinch`]): with `motion` on, kept here beside the
+//! lunges, completed with them; with frozen visual time it shows the moment the freeze names.
 
+use super::flinch::{self, Flinch, Look};
 use super::{camera_origin, map_area};
 use crate::client::watch::{Seen, Tracked};
 use crate::game::Game;
@@ -199,6 +202,7 @@ fn slides(events: &[Event], now: f32, standing: impl Fn(ActorId) -> Option<Pos>)
 pub struct Motion {
     slides: Vec<Slide>,
     lunges: Vec<Lunge>,
+    flinches: Vec<Flinch>,
     camera: Option<Ease>,
     /// The turn whose events started the current slides.
     turn: Option<u64>,
@@ -217,6 +221,14 @@ impl Motion {
             .iter()
             .find(|l| l.actor == actor && l.from == pos);
         at + lunge.map_or(Vec2::ZERO, |l| l.offset(time))
+    }
+
+    /// How a creature standing at `pos` flinches at `time`: unmoved and unpaled if it is not.
+    pub fn flinch(&self, actor: ActorId, pos: Pos, time: f32) -> Look {
+        self.flinches
+            .iter()
+            .find(|f| f.actor == actor && f.at == pos)
+            .map_or(Look::default(), |f| f.look(time))
     }
 
     /// The level position (in cells, fractional while easing) at the map viewport's top-left.
@@ -239,6 +251,7 @@ impl Motion {
     fn complete(&mut self) {
         self.slides.clear();
         self.lunges.clear();
+        self.flinches.clear();
         if let Some(camera) = &mut self.camera {
             *camera = Ease::still(camera.to);
         }
@@ -311,6 +324,11 @@ pub(super) fn track(
                 motion.slides = slides(events, now, standing);
                 motion.lunges = lunges(events, now);
             }
+            if effects.motion {
+                // Frozen, the flinches began at visual time 0: the freeze names their moment.
+                let start = if visual.frozen { 0.0 } else { now };
+                motion.flinches = flinch::flinches(events, start);
+            }
         }
     }
     if motion.slides.iter().any(|s| s.is_done(now)) {
@@ -318,6 +336,9 @@ pub(super) fn track(
     }
     if motion.lunges.iter().any(|l| l.is_done(now)) {
         motion.lunges.retain(|l| !l.is_done(now));
+    }
+    if motion.flinches.iter().any(|f| f.is_done(now)) {
+        motion.flinches.retain(|f| !f.is_done(now));
     }
     if let Some(area) = map_area(console.cols() as i32, console.rows() as i32) {
         let viewer = view.viewer();

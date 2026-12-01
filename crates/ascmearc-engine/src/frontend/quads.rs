@@ -19,6 +19,9 @@ pub struct FreeGlyphs {
     pub params: FreeGlyphParams,
     /// The glyphs' quads, when they changed.
     pub vertices: Option<Vec<GlyphVertex>>,
+    /// The quads of the first part: the particles of the layer `over` are drawn over these
+    /// and under the rest (docs/design/particles.md, 9.1). More than there are: every quad.
+    pub split: u32,
     /// The cells under the open sky, when they changed: one byte a cell, 255 open; the quads
     /// flagged [`GLYPH_SKY`] are drawn over those alone. Read by texel, never filtered; every
     /// cell outside it is closed. A host starts with one closed cell.
@@ -32,6 +35,13 @@ pub const GLYPH_CRISP: u32 = 1;
 /// Glyph flag: drawn only over the cells [`FreeGlyphs::sky`] has open, pixel by pixel.
 pub const GLYPH_SKY: u32 = 2;
 
+/// Glyph flag: a morph, a shape between the glyph and a second one ([`GlyphVertex::morph`]),
+/// drawn from the atlas's distance field ([`Atlas::sdf`](super::Atlas::sdf)): the two glyphs'
+/// distances are blended and there is ink where the blend is inside, so one's strokes flow
+/// into the other's. At a blend of 0 the glyph is drawn exactly as without the flag, at 1 the
+/// second glyph is.
+pub const GLYPH_MORPH: u32 = 4;
+
 /// One corner of a free glyph's quad.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -42,11 +52,15 @@ pub struct GlyphVertex {
     pub local: [f32; 2],
     /// Linear RGBA; alpha fades the glyph. With bands, the first band's colour.
     pub color: [f32; 4],
-    /// The atlas slot, the flags ([`GLYPH_CRISP`], [`GLYPH_SKY`]), the number of colour bands
+    /// The atlas slot, the flags ([`GLYPH_CRISP`], [`GLYPH_SKY`], [`GLYPH_MORPH`]), the number of colour bands
     /// (fewer than 2: one colour), and the bands' drift in band heights (an `f32`'s bits).
     pub glyph: [u32; 4],
     /// The second, third, and fourth bands' colours (linear RGB; alpha unused).
     pub bands: [[f32; 4]; 3],
+    /// With [`GLYPH_MORPH`]: the second glyph's atlas slot, and the blend from the glyph (0)
+    /// to it (1), an `f32`'s bits. The colour is [`GlyphVertex::color`] throughout: the client
+    /// blends it.
+    pub morph: [u32; 2],
 }
 
 /// The free-glyph shader's parameters (its uniform).
@@ -68,6 +82,10 @@ pub struct FreeGlyphParams {
     /// cells' size in pixels (at least 1).
     pub sky_origin: [f32; 2],
     pub sky_cell: [f32; 2],
+    /// A slot of the atlas's distance field ([`Atlas::sdf`](super::Atlas::sdf)) in texels, and
+    /// its texels a pixel of a cell.
+    pub sdf_cell: [f32; 2],
+    pub sdf_scale: f32,
 }
 
 /// The glow layer, drawn twice from the same quads: under the free glyphs (the halos) and over

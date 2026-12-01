@@ -98,12 +98,13 @@ before. It has now:
 
 | Field | What the host's renderer does with it |
 |---|---|
-| `atlas` | the glyph atlas's two bitmaps (`Atlas`: the 1:1 one and the supersampled one), **when it changed**: two new textures, which the console layers and the free-glyph layer then read |
+| `atlas` | the glyph atlas's bitmaps (`Atlas`: the 1:1 one, the supersampled one, and the slots' distance field, "Morphing" below), **when it changed**: new textures, which the console layers and the free-glyph layer then read |
 | `anims` | the console shader's animation table (`GridAnims`), **when it changed**: both console layers' uniform |
 | `map`, `ui` | a `Console` each: the shader parameters (`ConsoleParams`, every frame: they hold the time), and the cells **when they changed** (`Cells`: the four per-cell textures' bytes) |
 | `light` | the map's visual light **when it changed** (`Light`: the light texture's and the flag texture's bytes) |
 | `glow` | the glow layer (`Glow`): the shader parameters every frame (`GlowParams`), and **when they changed** the quads (`GlowVertex`, four a glowing glyph: the instance as packed for the shader, its colour with it) and the glowing glyphs' atlas (`GlowAtlas`: `Rgba8Unorm` texels). Drawn twice from the same quads, the halos under the free glyphs and the glints over them |
-| `glyphs` | the free-glyph layer (`FreeGlyphs`): the shader parameters every frame (`FreeGlyphParams`), and **when they changed** the quads (`GlyphVertex`, four a glyph) and the sky mask (a `Bitmap`: the cells rain may fall in) |
+| `particles` | the particle layer (`Particles`, "Particles" below): the shader parameters every frame (`ParticleParams`), and **when they changed** the kinds table (`KindRow`), the emitter list (`EmitterRow`), and the cell mask (`CellMask`). The client sends none yet: its particles are still free glyphs (#2268) |
+| `glyphs` | the free-glyph layer (`FreeGlyphs`): the shader parameters every frame (`FreeGlyphParams`), `split` (how many quads are of the first part: the particles of the layer `over` are drawn after them), and **when they changed** the quads (`GlyphVertex`, four a glyph) and the sky mask (a `Bitmap`: the cells rain may fall in) |
 | `post.bloom` | bloom: the scene is drawn into an HDR texture that bloom brings to the output (`renderer/bloom.rs`) |
 | `post.tint` | the tint overlay over the map: its clip and colour (the client composes it, `render/post.rs::compose`) |
 | `quit` | ends the host's loop, and so the process (`host::Exit`): the player quit (the main menu's Quit, `screens::Chosen::quit`; the pause menu's, `SaveCommand::SaveAndQuit`) or the host sent `CloseRequested`. The client has saved by then |
@@ -121,6 +122,24 @@ list draws nothing. The client's producers
 keep what they last sent (`free_glyph::Sent`, the glow's instances) and send the quads again
 only when the glyphs or glows differ.
 
+**Particles** (`crates/ascmearc-engine/src/frontend/particles.rs`; the design is
+`docs/design/particles.md`, #2268). Three things cross, none of them a particle: a table of
+**kinds** (`KindRow`, 240 bytes: how one sort of particle is born, moves, and looks, its colours
+linear and through the palette, its glyphs atlas slots), a list of **emitters** (`EmitterRow`,
+80 bytes: one placed source, with its seed, its span of time, its tint, its flags), and the
+**cell mask** (`CellMask`: 16 bits a cell, where particles may spawn and show). Every particle
+is a pure function of its two rows, its place in its emitter (`Instance`: a time slot, and for
+a follow-up its path down the `then` chain), and the frame's visual time; nothing is kept from
+frame to frame, and an idle frame carries the parameters alone. The same file has that
+function in plain Rust, **the reference**: `evaluate` (one particle), `draws` (the instanced
+draws a list of emitters makes: one for each run of one kind and layer, at each level of the
+kind's chain), `instance` (the instance a draw's index names), and `alive` (every particle of a
+moment). The engine's shader computes the same, and a test on a real device holds the two
+together ("Tests"). The random numbers are one 32-bit integer hash both sides compute exactly
+(`mix`, `draw`; each draw of a particle has a number of its own, `DRAW_*`, fixed for good).
+What the reference leaves to the frame, and so to the shader alone: the mask, a field's
+`where` and light, the light, the glow, and a spell's darkening.
+
 **What changes rarely crosses only when it changed** (`frontend/layers.rs`): those fields are
 `Option`s, and `None` means "as it was". The client knows what changed (a console's `dirty`
 flag, the light's, a newly built atlas, the animation table's revision), so nothing is
@@ -129,14 +148,55 @@ what every frame carries, in order, even a frame it does not draw. The bytes are
 copied: the client packs them into the frame, and the host takes them out of it into its
 textures (`Renderer::take`). What a frame costs: `cargo xtask bench-frames`.
 
-**The atlas is two bitmaps and nothing else.** A slot is a rectangle of a bitmap that a cell
-names by number; where the slots are (the slot size, the slots per row, the supersampling)
-is in each layer's shader parameters. The frame says nothing of fonts or characters, so
+**The atlas is bitmaps and nothing else**: the slots drawn pixel for pixel, the same slots
+supersampled, and their distance field. A slot is a rectangle of a bitmap that a cell
+names by number; where the slots are (the slot size, the slots per row, the supersampling, the
+distance field's slot size) is in each layer's shader parameters. The frame says nothing of fonts or characters, so
 whatever the client draws into a slot is the client's business (the owner, #2227: ASCII only,
 a tileset maybe someday, and nothing is built for one). The client's half is
 `render/atlas.rs::GlyphAtlas`: the font size, the cell size, each character's slot, and the
 bitmaps of a newly built atlas until the frame takes them (`take_bitmaps`); it keeps no copy of
 what the host has.
+
+**Morphing** (#2280). A free glyph can be drawn as a shape between two glyphs
+(`frontend::GLYPH_MORPH`; `GlyphVertex::morph` is the second slot and the blend `t`, 0 to 1).
+Coverage cannot make such a shape (two coverages blended are a cross-fade), so the atlas has a
+third bitmap, `Atlas::sdf`: for every texel, the **signed distance** to the edge of its slot's
+ink. The shader (`free_glyph.wgsl::morphed`) reads both glyphs' distances, blends them
+(`mix(dA, dB, t)`), and draws ink where the blend is inside, the edge one framebuffer pixel
+wide whatever the glyph's scale or turn; so strokes that overlap or lie near each other flow
+from the one glyph into the other. The colour is the vertex's: the client blends it.
+
+- *The encoding* (`frontend/layers.rs`): one byte a texel, `(SDF_EDGE - b / 255) × SDF_RANGE`
+  slot widths, positive outside the ink: three quarters of a cell width outside and a quarter
+  inside, in steps of 1/255, clamped. A slot is measured alone. The slots are as many a row as
+  the atlas's, each `FreeGlyphParams::sdf_cell` texels, `sdf_scale` texels a pixel.
+- *How it is made* (`render/sdf.rs`): from the supersampled coverage, by an exact Euclidean
+  distance transform (Felzenszwalb and Huttenlocher's, linear in the texels), a partly covered
+  texel seeded with its coverage's distance from one half. A slot is at most 48 texels tall
+  (`sdf::ROWS`): small fonts get the supersampled atlas's two texels a pixel, larger ones fewer
+  (the supersampled coverage averaged down first), so the field is about 1.5 MB and some 30 ms
+  at every font size (measured, release build, the game's 1550 glyphs, two runs: 18 to 24 ms
+  at 14 px, 30 to 36 ms at 18 px, 33 ms at 36 px, 43 ms at 72 px, 56 to 68 ms at 108 px, where
+  the supersampled atlas is 53 MB and its field 1.5 MB; uncapped it was 860 ms there). At small
+  sizes that is several times what rasterizing the two coverage bitmaps takes (5 ms at 18 px).
+  It is made in `GlyphAtlas::take_bitmaps`, when a frame takes the atlas, so an atlas built
+  and never sent (the tests') costs nothing more. The web build is 11 kB larger for it (4 kB
+  gzipped).
+- *The ends are the glyphs themselves.* Within `MORPH_SETTLE` (0.12) of either end the shader
+  blends the nearer glyph's own coverage with the shape, so at `t` 0 a morphing glyph is drawn
+  exactly as one that does not morph and at 1 exactly as the second glyph (a GPU test holds
+  both to the byte), and the coarser field never shows as a pop. The client goes further and
+  sends a morph at or past an end as a plain glyph (`free_glyph::glyph_vertices`).
+- *The swell.* Halfway, the shape is drawn `MORPH_SWELL` (0.025 cell widths) thicker, falling to
+  nothing at the ends. Blended distances thin a stroke away where the other glyph has nothing
+  near (two strokes far apart do not travel: one thins out and the other grows), and the swell
+  keeps the shape's weight through the middle.
+- *What does not morph* costs a branch: a glyph without the flag takes the path it took, its
+  coverage read by the same function (the goldens are unchanged).
+- *The client's side*: `FreeGlyphs::push_morph(glyph, Morph { into, t })`
+  (`render/free_glyph.rs`). No effect of the game uses it yet; `--morph AB` (dev,
+  `ui/morph_demo.rs`, docs/dev/cli.md) shows one beside the player.
 
 **The glowing glyphs' atlas is split the same way.** The client's half is
 `render/glyph_glow.rs::GlyphGlow` (which glyph is in which slot, the slot's size, what it was
@@ -288,7 +348,7 @@ counted by the screens that open on the frame's action (`screens::converse`,
 `MapPresentation` is one field of the client, `Client::map`, with everything that shows a
 run on the map: the map grid, the motion, the missiles, the spell effects, the bursts, the
 sound markers, the screen tints, the visual light with the shadows and the transient and
-spell lights, the free glyphs, the glows, and the glowing glyphs' atlas. Its 23 steps are
+spell lights, the free glyphs, the glows, and the glowing glyphs' atlas. Its 23 steps (the last `--morph`'s demo) are
 plain functions of their modules; `MapPresentation::present` calls
 them in a fixed order, only while there is a run. What a step remembers is a
 field of `presentation::Memory`. The map's steps borrow the client's fields
@@ -401,14 +461,17 @@ host").
   hand as WGSL lays them out (`renderer/bytes.rs`: the seam's types are plain `std`, and
   `unsafe` is forbidden, so nothing is cast), and a test holds each one's size against its
   struct in the shader.
-- **The pipelines are built once**, fifteen of them: the four layers' (console, glow, free
-  glyphs, tint), each for the output's format and for the HDR one; bloom's six (`bright`;
+- **The pipelines are built once**, seventeen of them: the five layers' (console, glow,
+  particles, free glyphs, tint), each for the output's format and for the HDR one; bloom's six (`bright`;
   `blur`, run five times: across and down for each halo, and once of no reach to take the
   overbright part to a quarter of the size; the exposure's `reduce` and `adapt`, this one
   into a full-float texel (`pipelines::EXPOSURE_FORMAT`); the screen
   pass, `composite`; and `present`); and the UI console at one sample into the HDR screen. No
   shader cache of our own.
-- **The draw order**: the map console, the glow's halos, the free glyphs, the
+- **The draw order**: the map console, the glow's halos, the particles of the layer `under`,
+  the free glyphs' first part (`FreeGlyphs::split`: the creatures, the marks, the missiles),
+  the particles of the layer `over`, the rest of the free glyphs (the standing flames, the
+  spell effects' own glyphs), the
   glow's glints (the same quads, `top` set), the tint when the frame has one, the UI console;
   one pass, each layer over the last with straight alpha. With `Post::bloom` the pass goes into
   an `Rgba16Float` texture, all but the UI console; bloom's passes and its screen pass make the
@@ -423,6 +486,25 @@ host").
   (`pipelines::SAMPLES`): the shaders still run once a
   pixel, but a quad off the pixel grid (a lightning bolt's turned segments, slanting rain) gets
   its edge pixels in part, and without it the bolt's segments showed gaps where they meet.
+- **Particles** (`renderer/particles.rs`, `particles.wgsl`). The kinds and the emitters are
+  two read-only storage buffers, the mask an `Rg8Uint` texture; there is **no vertex buffer
+  and no instance buffer**. A particle is an instance of one quad (a strip of four vertices):
+  `renderer/particles.rs` makes the frame's draws from the rows when they change (the seam's
+  `draws`), and each is one instanced draw whose own numbers (`Draw`: the run's first row, the
+  slots, the level, the counts) are a part of one uniform buffer, named by the draw's dynamic
+  offset. The vertex shader's `mote` is the reference's `evaluate`, line for line (change both
+  together; the test holds them): it finds its emitter and slot from the instance number,
+  walks the `then` chain, and computes the particle; one that is not alive is a quad of no
+  size off the screen. Then the vertex stage alone reads the mask at the particle's middle and
+  lights it once there (`lighting.wgsl`'s `light_at` and `shade`, the map console's own, so
+  there is no second copy of the lighting: a glowing kind is a light itself, a `lit` one is
+  shaded and kept within display white, any other is drawn as written; a spell's darkening
+  dims all but the spell's own). The fragment stage reads the smooth atlas, and for a `clip`
+  kind the mask again at each pixel. **It holds no limit of its own**: the buffers are as
+  large as the lists handed to it, rounded up, and made anew (with the bind group) when a list
+  outgrows them; the budgets are the client's, from `assets/data/particles/limits.toml`. A
+  list past the device's largest storage buffer is cut at its end and logged once. Measured
+  with `particle_stress` (an ignored test of `renderer/particle_tests.rs`; `docs/perf.md`).
 - **Bloom** (`renderer/bloom.rs`, `bloom.wgsl`). What the scene has over `BLOOM_THRESHOLD` (1: display white), in its own
   hue, is taken at half the size (each texel the mean of its four pixels, each thresholded
   first: a glyph's stroke is a pixel wide and would average away), and blurred twice, each a
@@ -765,6 +847,36 @@ record; this file describes what is there now.
   200 ms and fast at first, most of it by 600 ms, exactly 1 by 1.25 s); no time is the target
   at once, and a stall one step. `renderer/shaders.rs` holds its constants against
   `bloom.wgsl`'s.
+- `ascmearc-engine`'s `reference_tests.rs`, with no GPU: the particle reference. The hash is
+  the one written down (fixed values) and its draws are uniform; a continuous emitter is a pure
+  function of time and has always been emitting (the warm start); a draw's slots hold every
+  live particle; a particle keeps its glyph, birth, and life over its life; a burst shows its
+  count and ends; a life is drawn from its range and one number is exact; the alpha curve; the
+  colour stops and a tint; a turned emitter; gravity and drag's closed forms; `orbit` (a
+  quarter turn in a quarter of `1 / orbit`, on screen, either way, none at 0); `shade` (one
+  factor on every channel, fixed for the life, nothing else moved); `stagger` (births spread
+  over it, each life from its own birth); `density` (the slots kept at 0.4 among those kept at
+  0.7, and a dropped parent has no children); a follow-up is born where and when its parent
+  dies, child 0 the same particle at any count; the firework's chain level by level, the
+  instance index's path, and the cut at `chain_depth`; runs of emitters and fields as draws;
+  `follow = false` (born before, during, and after a slide); a trail and its easing;
+  `lean`; a steady beat's own phase.
+- `ascmearc-engine`'s `renderer/particle_tests.rs`, on a real device: **the reference test**
+  (twelve kinds that between them use every field of a row, thirteen emitters of every sort,
+  three starts and eight moments each: what `mote` computes for every instance of every draw,
+  written to float textures by the test's own stages, `particles_probe.wgsl`, against
+  `evaluate`: the place within a thousandth of a cell, the opacity, colour, and scale within a
+  thousandth, the glyph exact; a value may be one step of the float time from the
+  reference's, which after twelve minutes shows in a fast fade); the shader's constants are
+  the seam's; a particle is drawn over its cell, at its scale, and not before its birth, after
+  its death, or of a kind past the table; the mask (unseen, marked, outside it, two bits);
+  `clip` cuts at a cell's edge; the two layers about the free glyphs' first part; a lit
+  particle is shaded, a glowing or unlit one is not, and a spell's darkening dims all but its
+  own; a field spawns where its mask and its light allow; the lists grow, and what a frame
+  does not carry stays; a chain is drawn level by level and cut at its depth. Two ignored
+  tests there are tools, run by name: `particle_stress` (the measurement in `docs/perf.md`)
+  and `particle_demo` (with `ASCMEARC_PARTICLE_DEMO=DIR`, sixty frames of a made-up scene as
+  PNGs, to look at the pipeline while nothing in the game draws through it).
 - `ascmearc-engine`'s `renderer/tests.rs`, on a real device with no window: in CI on Mesa's
   software Vulkan (lavapipe), where `ASCMEARC_GPU_TESTS=required` makes a missing adapter fail
   them; elsewhere, with no adapter at all, they pass and say so on stderr. Every engine test
@@ -772,7 +884,8 @@ record; this file describes what is there now.
   made once and taken in turn: lavapipe crashed the test binary with devices made and dropped
   on several threads at once. A console is drawn cell by cell from the top
   left; the layers lie in order (free glyphs over the map, the tint over both and clipped, the
-  UI over the tint); what a frame does not carry stays as it was, and an empty quad list draws
+  UI over the tint); a morph's ends are its two glyphs to the byte, crisp or not, and halfway
+  it is a stroke between theirs, not both faded; what a frame does not carry stays as it was, and an empty quad list draws
   nothing; bloom changes nothing unless something is overbright, and then lights its
   neighbours; a bright flash dims the rest at once with no time between frames (the flash
   itself undimmed), and dark frames a sixtieth of a second apart bring it back, slowly and

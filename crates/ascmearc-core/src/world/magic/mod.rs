@@ -7,6 +7,7 @@ mod caster;
 mod concentration;
 mod corpse_spell;
 pub(in crate::world) mod decipher;
+pub(in crate::world) mod flash;
 mod forget;
 mod fork;
 mod hush;
@@ -40,6 +41,7 @@ cfg_if! {
         mod concentration_tests;
         mod corpse_spell_tests;
         mod decipher_tests;
+        mod flash_tests;
         mod forget_tests;
         mod fork_tests;
         mod hush_tests;

@@ -60,8 +60,13 @@ impl World {
         };
         let to = self.state.actors[&second].pos;
         let flies = shot.def.shape != Shape::Touch;
+        let path = match flies {
+            true => self.bolt_line(from, to, i32::from(cells)),
+            false => vec![to],
+        };
+        // It flashes along its way as the first flight did (`flash.rs`).
+        self.flash(shot.def.damage_type, from, &path);
         if flies && !shot.effect.is_empty() {
-            let path = self.bolt_line(from, to, i32::from(cells));
             made.push(Event::Spell {
                 effect: shot.effect.to_string(),
                 origin: from,

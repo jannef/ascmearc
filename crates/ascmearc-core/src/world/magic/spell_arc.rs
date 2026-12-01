@@ -198,6 +198,11 @@ impl World {
         made: &mut Vec<Event>,
     ) {
         spread.struck.insert(target);
+        // A jump or the water flashes from where it came to whom it strikes (`flash.rs`).
+        if let Some(to) = self.state.actors.get(&target).map(|a| a.pos) {
+            let way: Vec<Pos> = source.0.line_between(to).chain([to]).collect();
+            self.flash(Some(spread.kind), source.0, &way);
+        }
         let damage = Damage::new(spread.rolled, Some(spread.kind));
         let hit = Strike::Hit { critical: false };
         self.spell_strikes(spread.by, target, source, (damage, hit), true, made);

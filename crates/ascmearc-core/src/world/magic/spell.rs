@@ -20,7 +20,9 @@
 //! `spell_type.rs`, for an actor's); an actor's ruins what lies on the floor it reached
 //! (`ruin.rs`). Only who cast it differs
 //! ([`Caster`]): a trap's blows are its own and its kills no one's; an actor's (the player
-//! reading a scroll) are theirs, and so are its kills, which earn them experience.
+//! reading a scroll) are theirs, and so are its kills, which earn them experience. A type that
+//! flashes lights the cells it reached and its origin until the player's next action
+//! (`flash.rs`).
 
 use crate::action::{AttackKind, Event, SpellShape};
 use crate::combat::{Blow, Strike};
@@ -308,6 +310,7 @@ impl World {
         // Its own cell never stops it: a trap's on a shut door bursts out on both sides.
         let opaque = |p: Pos| p != center && level.is_opaque(&self.content, p);
         let cells = burst_cells(center, radius, opaque);
+        self.flash(burst.kind, origin, &cells);
         // A spell that shows no effect (`data/spells/` without one) is drawn as nothing.
         if !burst.spell.is_empty() {
             events.push(Event::Spell {
@@ -393,6 +396,7 @@ impl World {
         events: &mut Vec<Event>,
     ) -> i32 {
         let drawn: Vec<Pos> = path.iter().copied().filter(|&p| p != origin).collect();
+        self.flash(bolt.kind, origin, path);
         if !drawn.is_empty() && !bolt.spell.is_empty() {
             events.push(Event::Spell {
                 effect: bolt.spell.clone(),
@@ -433,6 +437,7 @@ impl World {
         let level = self.state.current();
         let opaque = |p: Pos| level.is_opaque(&self.content, p);
         let cells = cone_cells(here, at, length, opaque);
+        self.flash(kind, here, &cells);
         if !effect.is_empty() {
             events.push(Event::Spell {
                 effect: effect.to_string(),

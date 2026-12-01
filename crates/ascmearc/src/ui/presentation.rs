@@ -17,7 +17,9 @@ use super::missiles::{self, Missiles};
 use super::motion::{self, Motion};
 use super::sounds::{self, SoundMarkers};
 use super::spells::{self, Spells};
-use super::{DevOverlays, MapKey, altar_halo, flames, glyphs, rain, sensed, spell_glow, target};
+use super::{
+    DevOverlays, MapKey, altar_halo, flames, glyphs, morph_demo, rain, sensed, spell_glow, target,
+};
 use crate::client::watch::{Seen, Tracked};
 use crate::frontend;
 use crate::game::Game;
@@ -93,6 +95,8 @@ pub(crate) struct MapPresentation {
     /// What the layers' packing last sent.
     free_sent: free_glyph::Sent,
     glow_sent: glow::Sent,
+    /// `--morph`: the two glyphs of the dev demo of a morph (`morph_demo.rs`).
+    pub morph_demo: Option<[char; 2]>,
     memory: Memory,
 }
 
@@ -305,6 +309,8 @@ impl MapPresentation {
             &mut m.missiles_scratch,
         );
         target::emit_path(game, mode, grid, settings, free);
+        // The particles of the layer `over` go between what is pushed above and below here.
+        free.split();
         // Burning terrain's standing flames (`flames.rs`), under the spells.
         flames::emit(game, grid, visual, effects, settings, free, &mut m.burning);
         // Spell effects are light themselves: on top of everything on the map.
@@ -319,6 +325,7 @@ impl MapPresentation {
             free,
             &mut m.spells_scratch,
         );
+        morph_demo::emit(self.morph_demo, game, grid, visual, free);
     }
 
     /// How much the spell effects darken everything else on the map, 0 for not at all

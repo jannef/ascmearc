@@ -260,4 +260,10 @@ impl SeenLight {
             Emitter::Sun(_) | Emitter::Moon(_) => None,
         }
     }
+
+    /// Whether it is a spell's flash on a cell, which lasts only until the player's next action
+    /// (`world/magic/flash.rs`): the client may fade it.
+    pub fn is_flash(&self) -> bool {
+        crate::light::is_flash(self.key)
+    }
 }

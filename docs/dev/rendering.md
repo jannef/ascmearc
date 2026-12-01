@@ -73,6 +73,12 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
    Glyphs at rest read the 1:1 atlas; moving, scaled, slanted, or turned ones sample a
    supersampled (2×, linear) atlas whose slots are exactly 2× the 1:1 slots. Creatures,
    particles, missiles, the aiming line's dots, and `pulse` terrain live here.
+   **Morphs** (#2280): `FreeGlyphs::push_morph(glyph, Morph { into, t })` draws the shape
+   between the glyph and another, `t` of the way (0 the glyph exactly, 1 the other), from the
+   atlas's signed distance field: strokes flow from one glyph into the other where a blend of
+   coverage would only cross-fade. The caller moves it and blends its colour. How the field is
+   made, what it costs, and how the shader draws from it: `docs/dev/client.md`, "Morphing".
+   Nothing in the game uses it yet; `--morph AB` (dev) shows one.
    **Colour bands** (#463): `FreeGlyphs::push_banded` draws a glyph in up to four horizontal
    bands (`free_glyph::Bands`: the glyph's colour first, then `more`, a `count`, and a `drift`).
    The vertex's glyph data is `[slot, flags, count, drift bits]` and the other three colours are
@@ -101,6 +107,25 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
    with `ACTOR_FLOOR` at the creature's sliding position. The creature's colour is left alone
    (it tells the type; a tint would read as another creature, and the unaware mark already
    tints). Still: no switch needs to stop it, so reduced effects show the same mark.
+   **The flinch** (#2258, design idea 8; `ui/flinch.rs`): a creature a blow lands on
+   (a perceived `Event::Attacked` whose strike is `Strike::Hit`; a miss, a blow soaked or resisted
+   to nothing, and an intent do nothing) blinks pale and leans away from the blow, from the
+   moment the blow lands on screen (`ui/blows.rs`, below: the lunge's contact, the missile's
+   arrival; nothing before). `Motion` keeps
+   the running `Flinch`es beside its lunges (one a creature, the turn's last blow; shown only
+   while it stands where it was struck) and completes them with them on new input;
+   `ui/glyphs.rs` mixes the colour, and each band's, `PALE` (0.8) toward white with
+   `flinch::paled` after the unaware mark and before the palette and the light, held a moment
+   and then eased out to none over `PALE_SECONDS` (220 ms, a smooth step: still 0.4 at 110 ms),
+   and moves the glyph and its ally mark by the lean: `LEAN` (0.14 cell widths on both axes,
+   about 1.5 px at scale 1) away from the attacker, out over the first `LEAN_OUT` (30 %) of
+   `LEAN_SECONDS` (120 ms), eased back over the rest. The flinch lasts `FLINCH_SECONDS`, the
+   longer of the two. Behind `motion` (off with reduced effects). With frozen visual time the
+   last turn's flinches began at visual time 0, so `--freeze-time T` shows their moment `T`
+   seconds in (the goldens' 1 s: over). Tuned with `cargo xtask clip` of the arena after
+   `wait*4` (two kobolds bitten) at scale 1, frame by frame at 60 fps: the owner found the first
+   blink (0.4 over 70 ms) unreadable; a cubic ease-out fade at 0.8 was gone in 70 ms too, a
+   linear one ended abruptly.
    **A death that fades** (#2258, design idea 9; `ui/dying.rs`): a creature seen dying does
    not vanish between two frames. The snapshot no longer has a dead creature, so `Dying`
    remembers each seen creature's glyph and colour (its first band's, for a composite) as the
@@ -315,8 +340,13 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
   with a kind must have it). Nothing is clamped at draw time: a value out of its range is a load
   error naming the file. The kind `missile_puff` is one the game places itself
   (`content/required.rs`).
-  **What draws them is still the CPU** (`render/particles.rs`), until the engine's pipeline takes
-  over step by step (the design's §10): stateless, a pure function of visual time and a seed via
+  **The engine's pipeline is built and draws nothing yet**: the seam's kinds, emitters, and cell
+  mask (`Frame::particles`), the reference (`frontend/particles.rs::evaluate`), and the shader
+  that computes the same on the GPU are in `docs/dev/client.md` ("The frame", "The engine's
+  renderer"); the client sends no emitter, and the free glyphs are split where the layer `over`
+  will go (`FreeGlyphs::split`, before the standing flames and the spell effects' glyphs).
+  **What draws them is still the CPU** (`render/particles.rs`), until the kinds move to that
+  pipeline step by step (the design's §10): stateless, a pure function of visual time and a seed via
   a visual-only SplitMix RNG (continuous kinds: one particle per `1/rate` slot; bursts: `count`
   particles per event). It draws what the inline emitters these kinds replaced could say (the
   module's header lists the fields) and a placement's `tint`; the rest of the vocabulary
@@ -400,8 +430,8 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
 
 `ui/` decides what is drawn from the perception snapshot: `ui/mod.rs` (UI console, map grid in
 base colors, the status bar: `status_segments`, a HUD of the character's status from the `PerceptionView` alone, segments two spaces apart, the conditions from `conditions` (which the character screen lists in full), its developer segments only with the dev keys, #1666; the date, moon, weather, and temperature are the pause menu's, `ui/almanac.rs`), `ui/spell_glow.rs` (the spell glow), `ui/glyphs.rs` (free glyphs), `ui/motion.rs`
-(slides from `Outcome.events`, one per creature along all the steps it took that turn; camera
-easing; new input completes running motion), `ui/effects.rs` (particles, bursts, glow and haze,
+(slides from `Outcome.events`, one per creature along all the steps it took that turn; lunges;
+flinches, `ui/flinch.rs`; camera easing; new input completes running motion), `ui/effects.rs` (particles, bursts, glow and haze,
 fades), `ui/dying.rs` (a seen death's fading glyph), `ui/blows.rs` (when a turn's blow lands on
 screen: a melee blow at its lunge's contact, `motion::LUNGE_CONTACT`; a shot or a throw when its
 missile reaches the target, `missiles::reaches`; anything else at once; what an effect answering
