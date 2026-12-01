@@ -938,7 +938,7 @@ record; this file describes what is there now.
   picture without bloom when nothing glows); a frost over a flat colour is the colour with its
   tint over it, and outside its clip the picture without it (one renderer given another frost
   the next frame draws that one, given none the picture without); a frost blurs an edge inside
-  its clip and leaves it sharp outside; the UI over a frost is drawn as it was, the frost showing
+  its clip and leaves it sharp outside, and on a screen of an odd width does not shift it; the UI over a frost is drawn as it was, the frost showing
   where its cells are clear; a frost partly or wholly off the screen, empty, or turned inside
   out draws what of it is on the screen and nothing else (each of these with bloom and
   without); a new renderer draws a whole frame as the old one did; a resize reallocates (one

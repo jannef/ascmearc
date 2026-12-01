@@ -27,6 +27,7 @@ use crate::frontend::Frost;
 pub(super) struct Frosts {
     /// The screen they are drawn over and read: made anew with it.
     screen: wgpu::TextureView,
+    size: [u32; 2],
     half: [u32; 2],
     /// The screen taken down, and blurred down again; the blur across.
     targets: [wgpu::TextureView; 2],
@@ -46,10 +47,12 @@ impl Frosts {
     /// The targets for `screen`; the passes are made as frosts come.
     pub(super) fn new(gpu: &Gpu, screen: &Screen) -> Self {
         let none = wgpu::TextureUsages::empty();
-        let half = screen.size().map(|side| side.div_ceil(2).max(1));
+        let size = screen.size();
+        let half = size.map(|side| side.div_ceil(2).max(1));
         let target = |label| view(&texture(gpu, label, half, HDR_FORMAT, none));
         Self {
             screen: screen.view.clone(),
+            size,
             half,
             targets: [target("frost"), target("frost across")],
             passes: Vec::new(),
@@ -98,9 +101,9 @@ impl Frosts {
         }
 
         let [u, v] = self.half.map(|side| 1.0 / side as f32);
-        // One screen pixel in the half-size targets' uv: half a texel, or a little less when a
-        // side is odd.
-        let pixel = self.half.map(|side| 0.5 / side as f32);
+        // One screen pixel in the half-size targets' uv: they span the screen as it does, so
+        // it is the screen's pixel (half a texel when a side is even, a little more when odd).
+        let pixel = self.size.map(|side| 1.0 / side as f32);
         let none = [0.0; 2];
         for (frost, passes) in frosts.iter().zip(&self.passes) {
             let blur = blur_size(frost.sigma, cell_height, TIGHT_SCALE);

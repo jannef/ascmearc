@@ -543,6 +543,36 @@ fn a_frost_blurs_an_edge_inside_its_rect_only() {
     }
 }
 
+/// On a screen of an odd width the blur lies where the picture is: a row black on the left,
+/// white on the right, and mid-grey at the middle pixel, blurred, stays the same seen from either
+/// end (each pixel's light and its mirror's add up to white), with bloom and without.
+#[test]
+fn a_frost_on_an_odd_screen_is_not_shifted() {
+    let Some(gpu) = gpu() else { return };
+    const SIZE: [u32; 2] = [33, 4];
+    let height = SIZE[1] as f32;
+    let mut row = painted(SIZE, |_, _| WHITE);
+    let black = |min: f32, max: f32, alpha: f32| Tint {
+        clip: Rect {
+            min: [min, 0.0],
+            max: [max, height],
+        },
+        color: [0.0, 0.0, 0.0, alpha],
+        falloff: None,
+    };
+    row.post.tints = vec![black(0.0, 16.0, 1.0), black(16.0, 17.0, 0.5)];
+    row.post.frosts = vec![frost([0.0; 2], [33.0, height], 0.5, [0.0; 4])];
+    for bloom in [false, true] {
+        row.post.bloom = bloom;
+        let shown = fresh(&gpu, &row, SIZE);
+        let red = |x: usize| linear(shown[SIZE[0] as usize + x][0]);
+        for x in 10..=16 {
+            let sum = red(x) + red(32 - x);
+            assert!((sum - 1.0).abs() < 0.02, "{x}, bloom {bloom}: {sum}");
+        }
+    }
+}
+
 /// The UI is drawn over a frost as it was: its opaque cells are the same to the byte, and
 /// where its cells are clear the frost shows, with bloom and without.
 #[test]
