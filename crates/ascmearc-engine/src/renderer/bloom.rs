@@ -24,9 +24,8 @@
 //! samples. A cell of up to [`BLOOM_FULL_REACH_CELL`] pixels keeps both blurs' whole
 //! [`BLOOM_REACH`].
 //!
-//! It is not Bevy's bloom (a chain of ever smaller targets) and does not try to match it pixel
-//! for pixel, though two halos of two sizes are a short sum of the kind that chain makes. Both
-//! are tied to the cell, so the halo is as large on any display, and kept faint ("effects stay
+//! It is not the usual chain of ever smaller targets, though two halos of two sizes are a short
+//! sum of the kind that chain makes. Both are tied to the cell, so the halo is as large on any display, and kept faint ("effects stay
 //! subtle").
 
 use super::bytes;

@@ -582,8 +582,9 @@ host").
     0.42 before).
 - **A lost device** loses the renderer and all it was given. `Gpu::lost` says so; the host
   makes a new `Gpu` and a new `Renderer`, sends the client `InputEvent::SurfaceLost`, and the
-  next frame carries everything again (tested: a new renderer given a whole frame draws the
-  same picture).
+  next frame carries everything again (tested in `host/headless.rs`: a device destroyed
+  mid-run is made anew, the client is told `SurfaceLost` once, and its whole frame draws the
+  same picture on the new device).
 
 ## The engine's host
 
@@ -893,7 +894,8 @@ record; this file describes what is there now.
   them; elsewhere, with no adapter at all, they pass and say so on stderr. Every engine test
   that draws (these and `host/headless.rs`'s) takes the one device in `renderer/test_gpu.rs`,
   made once and taken in turn: lavapipe crashed the test binary with devices made and dropped
-  on several threads at once. A console is drawn cell by cell from the top
+  on several threads at once. The lost-device test makes and destroys its own devices while it
+  holds that turn, so they too are made one test at a time. A console is drawn cell by cell from the top
   left; the layers lie in order (free glyphs over the map, the tint over both and clipped, the
   UI over the tint); tints are drawn in the frame's order, one renderer given new tints the
   next frame draws the new ones, and a frame with none after them shows none; a shaped tint is `Tint::opacity` on every pixel within one step, with bloom and
