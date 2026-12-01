@@ -14,7 +14,8 @@
 //! - [`slot`]: a sound's slots, their seeds, and their jitter.
 //! - `control`: every value that changes, as a closed formula of time.
 //! - `osc`, `noise`: the waves.
-//! - `filter`: a layer's low-pass and high-pass, and the sound's DC blocker.
+//! - `filter`: a layer's low-pass and high-pass, and the sound's two: the band's top and the
+//!   DC blocker.
 //! - `rough`: `crush_rate`, `crush_bits`, and `drive`.
 //! - [`voice`]: the streaming voice and [`render`].
 //! - [`loudness`]: ITU-R BS.1770's measure, and how a rendering is made equal by it.
@@ -28,17 +29,17 @@
 //!
 //! **What the standard library may do with a float here**: only what IEEE 754 defines to the
 //! last bit, which is the arithmetic (`+ − × ÷`), comparisons, `abs`, `min`, `max`, `clamp`,
-//! and conversions. Every `std` method whose last bits are the platform's is refused by clippy
-//! (`disallowed-methods`, in this crate's `clippy.toml`): the trigonometric, hyperbolic,
-//! exponential, logarithmic, and power functions, `cbrt`, `hypot`, and the gamma functions,
-//! and with them `mul_add` (a fused multiply-add rounds once where the two-step form rounds
-//! twice, and not every target has one) and `powi` (its precision is unspecified). The lint
-//! runs on everything but the tests, which use the platform's maths as their second opinion
-//! and compare within tolerances.
+//! and conversions. (`min` and `max` leave one thing open, which zero comes back when one
+//! argument is +0 and the other −0; no call here can be given both.) Every `std` method whose
+//! last bits are the platform's is refused by clippy (`disallowed-methods`, in this crate's
+//! `clippy.toml`): the trigonometric, hyperbolic, exponential, logarithmic, and power
+//! functions, `cbrt`, `hypot`, and the gamma functions, and with them `mul_add` (a fused
+//! multiply-add rounds once where the two-step form rounds twice, and not every target has
+//! one) and `powi` (its precision is unspecified). The lint runs on everything but the tests,
+//! which use the platform's maths as their second opinion and compare within tolerances.
 //!
-//! **Which `libm` functions may be called**: `libm` is pure Rust (built here without its
-//! per-architecture routines), so each gives the same bits everywhere. The list is kept short
-//! so that each entry is a function someone has looked at:
+//! **Which `libm` functions may be called**: `libm` is pure Rust, so each gives the same bits
+//! everywhere. The list is kept short so that each entry is a function someone has looked at:
 //!
 //! | Function | Used for |
 //! |---|---|
@@ -53,6 +54,29 @@
 //! `tests/libm_allowlist.rs` reads the crate's sources and fails on a call of any other `libm`
 //! function, or on `libm` reached in any way but `libm::name(`. To add a function: add it to
 //! that test's list and to this table, in the same change.
+//!
+//! **`libm`'s per-architecture routines do not change a bit.** With its `arch` feature `libm`
+//! takes a few functions from the processor. This crate asks for `libm` without it, but Cargo
+//! adds up what every crate in a build asks for, and `fontdue` (through `core_maths`) asks
+//! for it: `arch` is on in the game, in xtask, and in `cargo test --workspace`, and off only
+//! when this crate is built alone. Nothing here may depend on which, and nothing does. In
+//! `libm` 0.2.16 (its `src/math/arch/mod.rs`, and the `select_implementation!` of each
+//! function):
+//!
+//! | Target | From the processor with `arch` |
+//! |---|---|
+//! | x86-64 | `sqrt`, `fma` |
+//! | aarch64 | `sqrt`, `fma`, `rint` |
+//! | wasm32 | none (six, `sqrt` among them, with a nightly compiler's intrinsics only) |
+//! | x86 without SSE2 | `ceil`, `floor`, `exp`, `exp2`, `arch` or not: not a target here |
+//!
+//! Every one of those but the last row's `exp` and `exp2` is an operation IEEE 754 defines to
+//! the last bit, so the processor's and the pure-Rust routine give the same bits. Of the
+//! thirteen above they touch `sqrt` (and `pow` with an exponent of exactly one half, which is
+//! `sqrt`), and on no target of the game anything else; `fma` and `rint` are called by none of
+//! the thirteen. `tests/libm_allowlist.rs` holds `sqrt`, `floor`, and `ceil` to their exact
+//! values, so it passes with `arch` on and off, and it fails when `libm`'s version is no
+//! longer the one named here: read the new one against this paragraph, then name it.
 
 // The tests' second opinion is the platform's own maths, within tolerances.
 #![cfg_attr(test, allow(clippy::disallowed_methods))]

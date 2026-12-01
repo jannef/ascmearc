@@ -1,7 +1,8 @@
 //! The second half of the float allowlist (the crate's docs, "Bit-exact everywhere"): which
 //! `libm` functions the synthesiser may call. Clippy refuses the platform's own float maths
 //! (`clippy.toml`); this refuses a `libm` function nobody has looked at, and `libm` reached in
-//! a way this test cannot read.
+//! a way this test cannot read. It also holds the functions a processor may supply in `libm`'s
+//! place to their exact values, and the notes on which those are to the `libm` in use.
 //!
 //! To add a function: add it here and to the table in `src/lib.rs`, in the same change.
 
@@ -145,16 +146,106 @@ fn the_documented_table_is_the_allowlist() {
     assert_eq!(documented, allowed);
 }
 
+/// Bits in, bits out: `libm::sqrt` of the first is the second.
+///
+/// The exact square roots, worked out to eighty digits (Python's `decimal`) and rounded once
+/// to the nearest double, with nothing of a processor's own square root in them: 2, 3, a
+/// half, a tenth, 48 000, the doubles either side of one, the smallest subnormal, the smallest
+/// normal, the largest double, another subnormal, 6·10⁻²⁰, and the six of 300 000 doubles
+/// between 1 and 4 whose roots lie nearest to halfway between two doubles (within 4·10⁻⁶ of
+/// a last place: where a root that is not rounded exactly goes wrong).
+const SQUARE_ROOTS: [(u64, u64); 18] = [
+    (0x4000_0000_0000_0000, 0x3ff6_a09e_667f_3bcd),
+    (0x4008_0000_0000_0000, 0x3ffb_b67a_e858_4caa),
+    (0x3fe0_0000_0000_0000, 0x3fe6_a09e_667f_3bcd),
+    (0x3fb9_9999_9999_999a, 0x3fd4_3d13_6248_490f),
+    (0x40e7_7000_0000_0000, 0x406b_62d9_46c4_4ef3),
+    (0x3ff0_0000_0000_0001, 0x3ff0_0000_0000_0000),
+    (0x3fef_ffff_ffff_ffff, 0x3fef_ffff_ffff_ffff),
+    (0x0000_0000_0000_0001, 0x1e60_0000_0000_0000),
+    (0x0010_0000_0000_0000, 0x2000_0000_0000_0000),
+    (0x7fef_ffff_ffff_ffff, 0x5fef_ffff_ffff_ffff),
+    (0x0000_1268_8b70_e62b, 0x1fc1_2978_72d9_cbae),
+    (0x3bf1_b578_c96d_b19b, 0x3df0_d530_1bfa_13a1),
+    (0x3ff5_c442_32fe_c7c8, 0x3ff2_a971_aa14_9a44),
+    (0x3ff7_d7fa_5c7b_a011, 0x3ff3_8830_7ad7_bfd4),
+    (0x4005_ab18_e7db_8056, 0x3ffa_550e_0d09_e2b3),
+    (0x3fff_ce7a_993b_c4c6, 0x3ff6_8f15_77c6_8975),
+    (0x3ff2_87eb_dd5f_84c0, 0x3ff1_3812_857a_3a94),
+    (0x3ffe_dd66_3759_64e4, 0x3ff6_38f2_bc4b_ebef),
+];
+
 #[test]
-fn libm_is_built_without_its_per_architecture_routines() {
-    // With its default features libm may take a routine from the processor (a fused
-    // multiply-add among them). The workspace turns them off, for every member.
-    let manifest = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../Cargo.toml");
-    let manifest = std::fs::read_to_string(manifest).expect("the workspace's Cargo.toml");
-    let line = manifest
-        .lines()
-        .find(|line| line.starts_with("libm = "))
-        .expect("the workspace's libm line");
-    assert!(line.contains("default-features = false"), "{line}");
-    assert!(!line.contains("features = ["), "{line}");
+fn the_functions_a_processor_may_supply_are_exact() {
+    // `libm`'s `arch` feature takes a few functions from the processor, and other crates turn
+    // it on whatever this one asks for (the crate's notes). Of the allowed thirteen those are
+    // `sqrt`, and on targets the game is not built for `floor` and `ceil`: operations
+    // IEEE 754 defines to the last bit, so the processor's and the pure-Rust ones must agree.
+    // This test passes with the feature on (`cargo test --workspace`) and with it off
+    // (`cargo test -p ascmearc-synth`), which is the claim.
+    for (x, root) in SQUARE_ROOTS {
+        let x = f64::from_bits(x);
+        assert_eq!(libm::sqrt(x).to_bits(), root, "the square root of {x:e}");
+    }
+    assert_eq!(libm::sqrt(0.0).to_bits(), 0.0_f64.to_bits());
+    assert_eq!(libm::sqrt(-0.0).to_bits(), (-0.0_f64).to_bits());
+    assert_eq!(libm::sqrt(f64::INFINITY), f64::INFINITY);
+    assert!(libm::sqrt(-1.0).is_nan());
+
+    // `floor` and `ceil`: (x, floor, ceil), the sign of a zero included.
+    let whole = [
+        (0.0, 0.0, 0.0),
+        (-0.0, -0.0, -0.0),
+        (0.3, 0.0, 1.0),
+        (-0.3, -1.0, -0.0),
+        (0.999_999_999_999_999_9, 0.0, 1.0),
+        (-0.999_999_999_999_999_9, -1.0, -0.0),
+        (5.0e-324, 0.0, 1.0),
+        (2.5, 2.0, 3.0),
+        (-2.5, -3.0, -2.0),
+        // The largest double with a half in it, and one too large to have a fraction.
+        (
+            4_503_599_627_370_495.5,
+            4_503_599_627_370_495.0,
+            4_503_599_627_370_496.0,
+        ),
+        (
+            -4_503_599_627_370_495.5,
+            -4_503_599_627_370_496.0,
+            -4_503_599_627_370_495.0,
+        ),
+        (1.0e300, 1.0e300, 1.0e300),
+    ];
+    for (x, floor, ceil) in whole {
+        assert_eq!(libm::floor(x).to_bits(), f64::to_bits(floor), "floor {x}");
+        assert_eq!(libm::ceil(x).to_bits(), f64::to_bits(ceil), "ceil {x}");
+    }
+}
+
+#[test]
+fn the_notes_on_libm_were_read_from_the_version_in_use() {
+    // Which functions a processor's routine may replace is `libm`'s business, and the crate's
+    // notes say what it is for one version of it. When `libm` is updated this fails, until
+    // someone has read the new version (its `src/math/arch/mod.rs`, and the
+    // `select_implementation!` of each allowed function) against those notes, checked the
+    // hashes with the `arch` feature on and off, and named the new version there.
+    let lock = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../Cargo.lock");
+    let lock = std::fs::read_to_string(lock).expect("the workspace's Cargo.lock");
+    let mut lines = lock.lines();
+    lines
+        .find(|&line| line == "name = \"libm\"")
+        .expect("libm is in the lockfile");
+    let version = lines
+        .next()
+        .and_then(|line| line.strip_prefix("version = "))
+        .expect("libm's version")
+        .trim_matches('"');
+    let (_, lib) = sources()
+        .into_iter()
+        .find(|(name, _)| name == "lib.rs")
+        .expect("src/lib.rs");
+    assert!(
+        lib.contains(&format!("`libm` {version}")),
+        "libm is now {version}: read it against the crate's notes (\"Bit-exact everywhere\")"
+    );
 }
