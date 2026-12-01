@@ -284,6 +284,7 @@ impl Client {
             post: crate::frontend::Post {
                 bloom: effects.glow,
                 tints,
+                frosts: Vec::new(),
             },
             quit,
             capture: self.capture_due(),
