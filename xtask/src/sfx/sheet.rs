@@ -68,6 +68,75 @@ fn fill(image: &mut RgbImage, x: u32, y: u32, width: u32, height: u32, colour: R
 
 /// The sheet of `samples` at `rate`: `title` above, `lines` of numbers below.
 pub(super) fn draw(title: &str, samples: &[f32], rate: u32, lines: &[String]) -> RgbImage {
+    draw_channels(title, samples, None, rate, lines)
+}
+
+/// The right ear's waveform.
+const WAVE_RIGHT: Rgb<u8> = Rgb([236, 168, 96]);
+
+/// [`draw`], and for a stereo sound (a `right` given) the left ear's waveform above the right
+/// one's, and the spectrogram of the two ears' mean.
+pub(super) fn draw_channels(
+    title: &str,
+    samples: &[f32],
+    right: Option<&[f32]>,
+    rate: u32,
+    lines: &[String],
+) -> RgbImage {
+    let Some(right) = right else {
+        return draw_one(title, samples, rate, lines);
+    };
+    let mid: Vec<f32> = samples
+        .iter()
+        .zip(right)
+        .map(|(&left, &right)| 0.5 * (left + right))
+        .collect();
+    let mut image = draw_one(title, &mid, rate, lines);
+    fill(&mut image, 0, WAVE_TOP - 4, WIDTH, WAVE_HEIGHT + 8, BACK);
+    let half = WAVE_HEIGHT / 2 - 2;
+    wave_panel(&mut image, samples, WAVE_TOP, half, WAVE, "L");
+    wave_panel(
+        &mut image,
+        right,
+        WAVE_TOP + half + 4,
+        half,
+        WAVE_RIGHT,
+        "R",
+    );
+    image
+}
+
+fn wave_panel(
+    image: &mut RgbImage,
+    samples: &[f32],
+    top: u32,
+    height: u32,
+    colour: Rgb<u8>,
+    name: &str,
+) {
+    fill(image, LEFT, top, PLOT, height, PANEL);
+    let middle = top + height / 2;
+    let half = f64::from(height / 2 - 1);
+    fill(image, LEFT, middle, PLOT, 1, GRID);
+    let left = LEFT - 6 - font::width(name, 2);
+    font::draw(image, left, middle.saturating_sub(6), 2, DIM, name);
+    for x in 0..PLOT {
+        let part = column(samples, x);
+        if part.is_empty() {
+            continue;
+        }
+        let low = part.iter().fold(f32::INFINITY, |low, &s| low.min(s));
+        let high = part.iter().fold(f32::NEG_INFINITY, |high, &s| high.max(s));
+        let y = |value: f32| {
+            let value = f64::from(value).clamp(-1.0, 1.0);
+            (f64::from(middle) - value * half).round() as u32
+        };
+        let (from, to) = (y(high), y(low));
+        fill(image, LEFT + x, from, 1, to - from + 1, colour);
+    }
+}
+
+fn draw_one(title: &str, samples: &[f32], rate: u32, lines: &[String]) -> RgbImage {
     let height = LINES_TOP + lines.len() as u32 * LINE_STEP + 8;
     let mut image = RgbImage::from_pixel(WIDTH, height, BACK);
     font::draw(&mut image, LEFT, TITLE_TOP, 2, TEXT, title);

@@ -1,0 +1,10 @@
+---
+source: crates/ascmearc-synth/tests/form.rs
+expression: report
+---
+left: 6c6a6d86c8486a72
+    154824 samples (3.2255 s), peak 0.4168, rms 0.0483, dc +0.00000, 2255 crossings, centroid 557 Hz, -21.20 LUFS
+right: 4957a2887faddecd
+    154824 samples (3.2255 s), peak 0.3577, rms 0.0504, dc +0.00000, 2277 crossings, centroid 505 Hz, -22.60 LUFS
+feed: 3625b4e795cf0780
+    154824 samples (3.2255 s), peak 0.1109, rms 0.0182, dc +0.00000, 317 crossings, centroid 38 Hz, -34.09 LUFS
