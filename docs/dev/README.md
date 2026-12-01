@@ -21,7 +21,7 @@ here, in its group.
 - [mods.md](mods.md): desktop mods: whole files laid over the content, the Mods screen
 - [settings.md](settings.md): settings, effect switches, palettes, key bindings
 - [icon.md](icon.md): the app icon: its one generator, its data, the shapes, where each platform gets it
-- [client.md](client.md): the client, the engine that hosts it (renderer, window, web), the `Frame`/`InputEvent` seam (#2227)
+- [client.md](client.md): the client, the engine that hosts it (renderer, window, web, the sound mixer), the `Frame`/`InputEvent` seam (#2227)
 - [screens.md](screens.md): the screen stack, prompts, dialogs, the abilities menu
 - [rendering.md](rendering.md): the console shader, lighting, particles, glow, post effects
 - [sky.md](sky.md): the sun, the moons, weather and clouds

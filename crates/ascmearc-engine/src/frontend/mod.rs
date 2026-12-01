@@ -9,12 +9,17 @@
 //! the engine's own code beside it may use winit and wgpu, the seam may not. The engine's host names these types and nothing else of the
 //! client's; the client names them as `crate::frontend`, a re-export of this module.
 
+pub mod audio;
 pub mod frame;
 pub mod input;
 pub mod layers;
 pub mod particles;
 pub mod quads;
 
+pub use audio::{
+    Audio, AudioParams, BUS_ALERTS, BUS_AMBIENCE, BUS_COMBAT, BUS_INTERFACE, BUS_MAGIC, BUS_MUSIC,
+    BUS_WORLD, BUSES, Buffer, MixParams, Play,
+};
 pub use frame::{CaptureRequest, Frame, Post, Rect, Tint};
 pub use input::{ButtonState, InputEvent, Key, KeyCode, KeyInput};
 pub use layers::{
@@ -32,7 +37,7 @@ mod tests {
     /// The seam's sources, each with what its paths may start at: `std` and `core`, the file
     /// itself, and the rest of the module (from `mod.rs` its submodules; from a submodule
     /// `super`, which is `mod.rs`).
-    const SOURCES: [(&str, &str, &[&str]); 6] = [
+    const SOURCES: [(&str, &str, &[&str]); 7] = [
         (
             "mod.rs",
             include_str!("mod.rs"),
@@ -41,12 +46,18 @@ mod tests {
                 "core",
                 "self",
                 "Self",
+                "audio",
                 "frame",
                 "input",
                 "layers",
                 "particles",
                 "quads",
             ],
+        ),
+        (
+            "audio.rs",
+            include_str!("audio.rs"),
+            &["std", "core", "self", "Self", "super"],
         ),
         (
             "frame.rs",
