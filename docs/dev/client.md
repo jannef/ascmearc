@@ -229,7 +229,7 @@ Two calls, and nothing of the client runs anywhere else.
 command line that skips the menu; a failure there ends the process with a message and no
 window), in this order: the font, the effect switches, and the visual clock (`Rendering::new`); the screens the command line asks for (`Client::start`: the main menu,
 `--screen`), then `--fire`, `--look`, and `--keys` (the keys wait as the first
-frame's presses); then the warnings found before there was a log are logged
+frame's presses); then the warnings held since the start are logged
 (`logging::log_early_warnings`).
 
 **`Client::frame(input, dt)`**, in this order:
@@ -759,8 +759,8 @@ no error in the console. CI's `web-smoke` job runs it on pushes to `main`, non-b
 
 - **`crates/ascmearc` is a library and the game's binary.** Its library
   (`crates/ascmearc/src/lib.rs`) is the client: every module but the binary's, private, with
-  a public face of what a binary needs and no more: `Args`, `file_command`, `prepare`,
-  `Prepared::start`, `Client` (its `frame`), `create_log_file`, and the seam (`frontend`). Its
+  a public face of what a binary needs and no more: `Args`, `file_command`, `locate`,
+  `prepare`, `Prepared::start`, `Client` (its `frame`), `create_log_file`, and the seam (`frontend`). Its
   binary `ascmearc` (`crates/ascmearc/src/main.rs`, the desktop's start in
   `crates/ascmearc/src/desktop.rs`, the page's in `crates/ascmearc/src/page.rs`) is the client
   on the engine's host: the package depends on `ascmearc-engine` with `host`.
@@ -768,13 +768,14 @@ no error in the console. CI's `web-smoke` job runs it on pushes to `main`, non-b
   --locked ascmearc`, the release build, and the web build are that binary.
 - **The start is the library's** (`crates/ascmearc/src/startup.rs`), so the desktop and the
   page cannot drift: `file_command` (the flags that print and exit: `--paths`, `--move-data`,
-  the keymap's two), `prepare` (the folders, the log file's name and the crash reports' hook,
-  the settings, the content, the language check, the run of a command line that skips the
-  menu; a failure is told on stderr and is `Failed`), and `Prepared::start` (the graveyard, the
-  UI's words, `Client::new`). The binary installs its host's log between the last two, since
-  the client's start logs.
-- **The desktop's `main`** (`desktop.rs`) is the start above,
-  `host::log::install(create_log_file())`, and then `host::run_headless` if the command line
+  the keymap's two), `locate` (the folders, the log file's name and the crash reports' hook),
+  `prepare` (the settings, the content, the language check, the run of a command line that
+  skips the menu; a failure is told on stderr and is `Failed`), and `Prepared::start` (the
+  graveyard, the UI's words, `Client::new`). The binary installs its host's log between
+  `locate` and `prepare`, since both `prepare` (a resumed run's turn, #2333) and the client's
+  start log.
+- **The desktop's `main`** (`desktop.rs`) is the start above, with
+  `host::log::install(create_log_file())` after `locate`, and then `host::run_headless` if the command line
   has `--capture`, else `host::run_window`; the host's `Exit` is its exit code.
 - **A capture never opens a window**: `run_headless` has no winit in it ("The engine's
   host"), and the binary chooses it whenever `--capture` is given (`Client::captures`), which
@@ -793,10 +794,10 @@ no error in the console. CI's `web-smoke` job runs it on pushes to `main`, non-b
   (`crates/ascmearc/src/page.rs`; wasm-bindgen calls a binary's `main` as the module
   is initialised, so there is no `cdylib` and no export of our own). Its start is
   `host::log::install()` (the console, and a panic's message there), `Args::from_env`
-  (no command line: the defaults), `prepare`, `Prepared::start`, and `host::run_web` with the
-  client boxed and the page's canvas (`ascmearc-canvas`), which returns once the loop is set
-  going. The log is installed before `prepare` here, not after it: there is no log file to
-  name first, and a panic of the start should reach the console. A start that fails panics,
+  (no command line: the defaults), `locate`, `prepare`, `Prepared::start`, and `host::run_web`
+  with the client boxed and the page's canvas (`ascmearc-canvas`), which returns once the loop
+  is set going. The log is installed before `locate` here: there is no log file to name
+  first, and a panic of the start should reach the console. A start that fails panics,
   so the module's `init()` rejects and the page tells the player
   that the game could not start. `file_command`, `create_log_file`, `run_headless`, and
   `run_window` are the desktop's (`desktop.rs` is not built for wasm32). Everything else of

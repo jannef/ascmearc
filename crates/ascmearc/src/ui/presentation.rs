@@ -33,7 +33,7 @@ use crate::render::free_glyph::{self, FreeGlyphs};
 use crate::render::glow::{self, Glows};
 use crate::render::glyph_glow::GlyphGlow;
 use crate::render::grid::MapGrid;
-use crate::render::lighting::{self, SpellLights, Transients, VisualLight};
+use crate::render::lighting::{self, LightInputs, SpellLights, Transients, VisualLight};
 use crate::render::particle_budget::Budget;
 use crate::render::particles::{self, Placer};
 use crate::render::post::{self, ScreenTints};
@@ -279,8 +279,10 @@ impl MapPresentation {
             visual,
             effects,
             &self.shadows,
-            &self.transients,
-            &self.spell_lights,
+            LightInputs {
+                transients: &self.transients,
+                spells: &self.spell_lights,
+            },
             &mut self.light,
             &mut m.light,
         );
