@@ -445,6 +445,14 @@ impl<'a> PerceptionView<'a> {
         self.snapshot.is_visible(p).then(|| self.snapshot.base[p])
     }
 
+    /// The part of the base light ([`PerceptionView::base_light`]) that the bounce of the turn's
+    /// spell flashes ([`SeenLight::is_flash`]) gives, on visible cells, in position order; empty on
+    /// a turn no flash lights the view. The rules see by all of it; the client fades it with the
+    /// flashes' own light (#2281).
+    pub fn flash_bounce(&self) -> &'a [(Pos, Light)] {
+        &self.snapshot.flash_bounce
+    }
+
     /// Sounds the player heard during the last turn from sources they do not see, in the order
     /// heard: the kind, how loud, and roughly where (a cell the player does not see) — never who or
     /// what made them. Sounds whose source the player sees are not here: the player sees what
