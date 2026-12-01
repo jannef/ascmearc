@@ -11,7 +11,8 @@ and optional `character` (`human,male,paladin`: the run starts as it, not the sc
 (`true`: the run starts with the character's starting kit), `window`, `scale`, `freeze_time`, `screen` (a `--screen` value: over the run, e.g.
 `pause`; or over the main menu, the replay then unused: `main`), `args` (more game flags, e.g.
 `["--fire"]`, `["--keys", "h"]`), `tolerance` (per-channel, default 2) and `max_diff_ratio`
-(default 0.05% of pixels). Walks that fight or wait for creatures belong on hand-made levels
+(default 0.05% of pixels), and `mask` (rectangles `[x, y, width, height]` in capture pixels left
+out of the compare, drawn dark blue in the diff; see "Masks" below). Walks that fight or wait for creatures belong on hand-made levels
 (the showcase, the arena, the trap hall): a walk through a generated level breaks whenever the
 generator changes.
 `cargo xtask golden` builds a replay per entry with `ascmearc-core`, runs the game with
@@ -19,7 +20,8 @@ generator changes.
 `target/xtask/golden/<name>.{actual,diff}.png` (diff: red pixels are over tolerance). Every entry
 is tried: a blocked walk (an action that takes no turn and is not free), a failed capture, a
 missing reference, or a mismatch is reported and the run goes on; it fails at the end, listing
-them all (and any reference that no entry names).
+them all (and any reference that no entry names). An entry that passes near its budget is
+reported as drifting, a warning ("Drift" below).
 
 References are produced with **Mesa lavapipe only**, the renderer of the Linux CI job; other GPUs
 and drivers rasterize differently, so on macOS `cargo xtask golden` is advisory and `--local` is
@@ -44,6 +46,26 @@ Fallback, when no cloud finisher is used or CI disagrees with the sandbox: push 
 `gh workflow run ci.yml --ref <branch> -f update_golden=true`, download its artifact with
 `gh run download <run-id> -n golden-references -D <scratch dir>`, review the images the same way,
 and copy in the explained ones.
+
+## Drift
+
+An entry that passes but uses more than half its pixel budget (`max_diff_ratio`) is printed as
+`DRIFT` and listed again at the end, with its `actual` and `diff` images kept; on GitHub Actions
+it is also a `::warning` annotation on the run. It never fails the check. A drifting reference is
+stale (the `MP 2/2` that sat in three references until #2264, an old version line in `main-menu`
+until #2084 crossed the line): refresh it deliberately, by the procedure below, before an
+unrelated small change pushes it over the budget. On macOS every entry differs (another
+rasterizer), so drift there means nothing.
+
+## Masks
+
+A `mask` is for a region that changes on its own and that a cheaper check already covers, never
+to hide a difference no one can explain. The one in use: `main-menu`'s bottom row, the legal
+notice with the game's version, which every release changed (#2084, #2185, #2274); its words are
+the `main-menu` text snapshot's, the version written `[version]` there. A mask was chosen over a
+flag that draws a fixed version in captures: it needs no game code and no new reference, and
+the row's text is checked anyway; the glyphs it masks are drawn the same way as the rest of the
+menu, which the golden still compares.
 
 ## Clips and captures on a PR
 
