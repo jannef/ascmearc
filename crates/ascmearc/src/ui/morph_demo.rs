@@ -60,17 +60,12 @@ pub(super) fn emit(
     let linear = |[r, g, b]: [u8; 3]| LinearRgba::from_srgb_u8(r, g, b).to_f32_array();
     let (x, y) = (linear(FROM), linear(INTO));
     let mixed = |i: usize| x[i] + (y[i] - x[i]) * t;
-    free.push_morph(
-        FreeGlyph {
-            pos: grid.to_screen(at),
-            ch: from,
-            color: LinearRgba::rgb(mixed(0), mixed(1), mixed(2)),
-            scale: SCALE,
-            slant: 0.0,
-            turn: 0.0,
-        },
-        Morph { into, t },
-    );
+    let color = LinearRgba::rgb(mixed(0), mixed(1), mixed(2));
+    free.push(FreeGlyph {
+        scale: SCALE,
+        morph: Some(Morph { into, t }),
+        ..FreeGlyph::upright(grid.to_screen(at), from, color)
+    });
 }
 
 #[cfg(test)]

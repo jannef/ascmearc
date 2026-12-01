@@ -204,7 +204,7 @@ from the one glyph into the other. The colour is the vertex's: the client blends
   keeps the shape's weight through the middle.
 - *What does not morph* costs a branch: a glyph without the flag takes the path it took, its
   coverage read by the same function (the goldens are unchanged).
-- *The client's side*: `FreeGlyphs::push_morph(glyph, Morph { into, t })`
+- *The client's side*: a `FreeGlyph` with `morph: Some(Morph { into, t })`
   (`render/free_glyph.rs`). A seen death uses it (`ui/dying.rs`, docs/dev/rendering.md "A death that morphs"); `--morph AB` (dev,
   `ui/morph_demo.rs`, docs/dev/cli.md) shows one beside the player.
 

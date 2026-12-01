@@ -516,14 +516,8 @@ mod tests {
     #[test]
     fn a_frame_begins_empty_with_the_effects_of_the_settings() {
         let mut client = client();
-        let glyph = crate::render::free_glyph::FreeGlyph {
-            pos: Vec2::ZERO,
-            ch: '@',
-            color: LinearRgba::WHITE,
-            scale: 1.0,
-            slant: 0.0,
-            turn: 0.0,
-        };
+        let glyph =
+            crate::render::free_glyph::FreeGlyph::upright(Vec2::ZERO, '@', LinearRgba::WHITE);
         client.map.free.push(glyph);
         let first = client.frame(&[], 0.0);
         assert_eq!(first.glyphs.vertices, Some(Vec::new()), "pushed last frame");
