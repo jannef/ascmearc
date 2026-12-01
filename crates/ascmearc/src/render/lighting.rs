@@ -254,7 +254,7 @@ pub struct VisualLight {
     /// Row-major; [`CellLight::DARK`] where not [`LIT`].
     cells: Vec<CellLight>,
     flags: Vec<u8>,
-    /// The share of light other than spell effects' kept while they darken the view.
+    /// The share of light other than spell effects' kept while they or slow eyes darken the view.
     keep: f32,
     /// Set when the light changed; cleared when the frame takes it.
     dirty: bool,
@@ -532,8 +532,8 @@ impl VisualLight {
     }
 
     /// The share of light (and of the readability floor) kept while spell effects or slow eyes
-    /// darken the view; 1 when they do not. Free glyphs are lit with their floor scaled by it, as the map
-    /// shader does.
+    /// darken the view; 1 when they do not. Free glyphs are lit with their floor scaled by it, as
+    /// the map shader does.
     pub fn keep(&self) -> f32 {
         self.keep
     }
