@@ -103,7 +103,9 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
    tints). Still: no switch needs to stop it, so reduced effects show the same mark.
    **The flinch** (#2258, design idea 8; `ui/flinch.rs`): a creature a blow lands on
    (a perceived `Event::Attacked` whose strike is `Strike::Hit`; a miss, a blow soaked or resisted
-   to nothing, and an intent do nothing) blinks pale and leans away from the blow. `Motion` keeps
+   to nothing, and an intent do nothing) blinks pale and leans away from the blow, from the
+   moment the blow lands on screen (`ui/blows.rs`, below: the lunge's contact, the missile's
+   arrival; nothing before). `Motion` keeps
    the running `Flinch`es beside its lunges (one a creature, the turn's last blow; shown only
    while it stands where it was struck) and completes them with them on new input;
    `ui/glyphs.rs` mixes the colour, and each band's, `PALE` (0.4) toward white with
@@ -394,7 +396,10 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
 base colors, the status bar: `status_segments`, a HUD of the character's status from the `PerceptionView` alone, segments two spaces apart, the conditions from `conditions` (which the character screen lists in full), its developer segments only with the dev keys, #1666; the date, moon, weather, and temperature are the pause menu's, `ui/almanac.rs`), `ui/spell_glow.rs` (the spell glow), `ui/glyphs.rs` (free glyphs), `ui/motion.rs`
 (slides from `Outcome.events`, one per creature along all the steps it took that turn; lunges;
 flinches, `ui/flinch.rs`; camera easing; new input completes running motion), `ui/effects.rs` (particles, bursts, glow and haze,
-fades), `ui/rain.rs` (rain), `ui/spells.rs` (spell effects), `ui/sounds.rs` (heard-sound markers), `ui/look.rs` (look mode), `ui/dev.rs` (dev overlays: reveal map, the one reader of
+fades), `ui/blows.rs` (when a turn's blow lands on
+screen: a melee blow at its lunge's contact, `motion::LUNGE_CONTACT`; a shot or a throw when its
+missile reaches the target, `missiles::reaches`; anything else at once; what an effect answering
+a blow starts from), `ui/rain.rs` (rain), `ui/spells.rs` (spell effects), `ui/sounds.rs` (heard-sound markers), `ui/look.rs` (look mode), `ui/dev.rs` (dev overlays: reveal map, the one reader of
 ground truth, and light values).
 Animation curves live in `render/anim.rs` (water: `render/water.rs`, test-only mirrors of the
 shader) and are mirrored in `console.wgsl` — change both together. Everything animated is a function of `VisualTime`. Effects are deliberately subtle (the

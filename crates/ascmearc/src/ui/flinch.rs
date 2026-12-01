@@ -3,12 +3,15 @@
 //!
 //! Eye candy only, from the turn's perceived events (`Event::Attacked` whose strike hit and did
 //! harm, `Strike::Hit`); a miss, a blow soaked or resisted to nothing, and an intent do nothing.
+//! A flinch starts when its blow lands on screen (`ui/blows.rs`: the attacker's lunge reaching
+//! the creature, the missile arriving), not when the turn is shown.
 //! [`super::motion::Motion`] keeps the running flinches beside its lunges, starts them with the
 //! `motion` effect on, and completes them on new input; `ui/glyphs.rs` mixes the pale into the
 //! creature's colour before the palette and the light, and moves its glyph by the lean. With
 //! frozen visual time (`--freeze-time T`) the last turn's flinches began at visual time 0, so a
 //! capture shows the moment `T` seconds in (past [`FLINCH_SECONDS`], nothing).
 
+use super::blows;
 use ascmearc_core::color::Rgb;
 use ascmearc_core::combat::Strike;
 use ascmearc_core::world::ActorId;
@@ -71,11 +74,12 @@ impl Flinch {
     }
 }
 
-/// The flinches a turn's `events` start at `now`: one for each creature a blow hit (the last
+/// The flinches of a turn shown at `now`, each from when its blow lands
+/// ([`blows::lands`]): one for each creature a blow hit (the last
 /// blow per creature).
 pub(super) fn flinches(events: &[Event], now: f32) -> Vec<Flinch> {
     let mut flinches: Vec<Flinch> = Vec::new();
-    for event in events {
+    for (i, event) in events.iter().enumerate() {
         if let &Event::Attacked {
             target,
             from,
@@ -90,7 +94,7 @@ pub(super) fn flinches(events: &[Event], now: f32) -> Vec<Flinch> {
                 actor: target,
                 at: to,
                 away: way.normalize_or_zero(),
-                start: now,
+                start: now + blows::lands(events, i),
             });
         }
     }
@@ -138,6 +142,35 @@ mod tests {
     }
 
     #[test]
+    fn a_flinch_starts_when_the_blow_lands() {
+        use ascmearc_core::{MissileEnd, content::ObjectId};
+        let hit = Some(Strike::Hit { critical: false });
+        let melee = vec![attack(2, (4, 5), (5, 5), hit)];
+        let mut shot = attack(2, (0, 5), (5, 5), hit);
+        if let Event::Attacked { kind, .. } = &mut shot {
+            *kind = AttackKind::Ranged;
+        }
+        let missile = Event::Missile {
+            object: ObjectId(0),
+            from: Some(Pos::new(0, 5)),
+            path: (1..=5).map(|x| Pos::new(x, 5)).collect(),
+            end: MissileEnd::Struck,
+        };
+        let ranged = vec![missile, shot];
+        for events in [melee, ranged] {
+            let lands = blows::lands(&events, events.len() - 1);
+            assert!(lands > 0.0, "the blow takes a moment to land");
+            let flinch = &flinches(&events, 1.0)[0];
+            assert_eq!(flinch.start, 1.0 + lands);
+            // Nothing while the lunge or the missile is on its way; pale the moment it lands.
+            assert_eq!(flinch.look(1.0), Look::default());
+            assert_eq!(flinch.look(1.0 + lands - 0.001), Look::default());
+            assert_eq!(flinch.look(1.0 + lands).pale, PALE);
+            assert!(!flinch.is_done(1.0) && !flinch.is_done(1.0 + lands));
+        }
+    }
+
+    #[test]
     fn a_flinch_blinks_pale_and_leans_away_then_is_gone() {
         let events = [attack(
             2,
@@ -145,7 +178,10 @@ mod tests {
             (5, 4),
             Some(Strike::Hit { critical: true }),
         )];
-        let flinch = &flinches(&events, 1.0)[0];
+        let mut flinch = flinches(&events, 0.0)[0].clone();
+        // The curve from the blow, landing at 1 s.
+        flinch.start = 1.0;
+        let flinch = &flinch;
         assert_eq!(flinch.at, Pos::new(5, 4));
         // At the blow: pale, not yet leaning.
         let first = flinch.look(1.0);
