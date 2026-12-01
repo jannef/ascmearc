@@ -1,0 +1,9 @@
+tune
+  X: 1
+  T: "Parts"
+  P: order ( ( A B )*3 ( C D )*3 )*2
+  K: C
+body
+  P: label "A"
+  music: C bar(|)
+  music: [P: label "B"] D bar(|)

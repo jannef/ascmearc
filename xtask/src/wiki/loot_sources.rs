@@ -10,6 +10,12 @@ use ascmearc_core::magic::LootGrade;
 use ascmearc_core::magic::loot::Origin;
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("loot-sources.md", loot_sources),
+    ("loot-odds.md", loot_odds),
+];
+
 /// Where `origin`'s items are found, in a player's words, linked to where the wiki tells of it.
 fn place(origin: Origin) -> &'static str {
     match origin {

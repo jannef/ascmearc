@@ -1,0 +1,8 @@
+%abc-2.1
+X:1
+T:t
+m:~=a3=a{b}a{g}a
+K:C
+C|
+% 9.2's target ~=a3 holds an `=` of its own: with two and neither set off by white-space,
+% which one ends the target is not known.

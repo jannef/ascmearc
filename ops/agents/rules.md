@@ -1,34 +1,58 @@
 # Rules every Ascmearc agent follows
 
-The shared part of the agent briefs: the local ones (`local/feature.md`, `local/finisher.md`, `local/reviewer.md`) and
-the cloud ones (`engineer/agent.md`, `finisher/agent.md`). Each brief keeps only its role, its
-spawn fields, and its environment (paths, credentials, what the sandbox has), and sends the agent
-here for the rest. Change a rule here, once; a brief restates none of it. CLAUDE.md stays the
-source of truth for commands, verification, and the project's hard rules; this file adds what
-agents must do on top of it.
+The shared part of the agent briefs, local (`local/*.md`) and cloud (`engineer/agent.md`,
+`finisher/agent.md`); the roles, their models, and their launchers are in `README.md`. Each brief
+keeps only its role, its spawn fields, and its environment (paths, credentials, what the sandbox
+has), and sends the agent here for the rest. Change a rule here, once; a brief restates none of
+it. CLAUDE.md stays the source of truth for commands, verification, and the project's hard rules;
+this file adds what agents must do on top of it. When a rule is cut, delete it: don't write a
+replacement rule in its place (the owner, 2026-11-07). Agents read this file from `main` (`git
+fetch origin && git show origin/main:ops/agents/rules.md`), never from a PR's branch, which may
+hold an older copy.
 
 ## Read first
 
 CLAUDE.md, then `docs/dev/merging.md` in full, then only the `docs/dev/` topic files and `spec/`
 sections the job touches. A `docs/design/` file marked "Built; this file is history" is not
-current: read the spec sections and topics it names instead. Keep the context small: read files in parts, grep, filter test output
-to failures and the summary, never print whole diffs or logs.
+current: read the spec sections and topics it names instead. Keep the context small: read files
+in parts, grep, filter test output to failures and the summary, never print whole diffs or logs.
+
+## How a change lands
+
+1. A **feature agent** builds the issues into one PR and stops when it is open ("Building a PR").
+   Work blocked by another issue starts from `origin/main` after the blocker's PR has merged,
+   never from the blocker's unmerged branch (the owner, 2026-11-08).
+2. A **fresh reviewer** posts a `## Review` comment on every code PR ("Reviewing a PR").
+3. A **finisher** fixes CI, applies the review findings the integrator accepted, and, when its
+   NOTES say so, merges ("Finishing a PR"). A simple conflict goes to a **conflict resolver**
+   instead ("Resolving a simple conflict").
+4. The merge goes through `ops/agents/merge-check.sh --merge` ("Merging"); then `main`'s CI is
+   checked, and a red `main` is fixed before anything else.
+
+A visible change (anything the owner judges by eye: effects, lighting, a new look) shows its
+captures or a clip on the PR ("Pictures on a PR"), and the owner approves the look there: such a
+PR merges only after that approval. A design that needs approval first is a draft PR that adds
+`docs/design/<topic>.md` and touches nothing else (`docs/dev/merging.md` "Design documents").
 
 ## House rules
 
-- `ascmearc-core` stays deterministic and free of the engine (no window, no GPU); presentation reads the perception snapshot
-  only. Hidden numbers stay hidden **in the game**: never show a modifier, a roll, a to-hit, a
-  creature's stats, hit points, speed, or Protection/resistance numbers the player couldn't
-  know. **The wiki states them exactly** (CLAUDE.md, "The game is vague, the wiki is accurate"):
-  put the true numbers in its generated tables.
+- `ascmearc-core` stays deterministic and free of the engine (no window, no GPU); presentation
+  reads the perception snapshot only. Hidden numbers stay hidden **in the game**: never show a
+  modifier, a roll, a to-hit, a creature's stats, hit points, speed, or Protection/resistance
+  numbers the player couldn't know. **The wiki states them exactly** (CLAUDE.md, "The game is
+  vague, the wiki is accurate"): put the true numbers in its generated tables.
+- Player text lives in `assets/lang/`, never as English in code; English a PR adds or rewords is
+  translated into `assets/lang/fi/` in the same PR (CLAUDE.md hard rules,
+  `docs/dev/localization.md`).
+- Player text (UI strings, messages, wiki) never says randomness comes from the seed: call it
+  chance, fate, or random. Developer text (CLAUDE.md, spec, `docs/dev/`, comments) describes
+  determinism exactly.
 - Only play-context commands are rebindable `KeyCommand`s; keys of menus, menu lists, screens,
   prompts, and targeting are fixed (plain keys in the screen code, named in its hint line; no new
   `KeyCommand`/`Context`; owner 2026-10-26); abilities go into the one abilities menu (#156),
   never a key of their own; info screens are numbered pages; every confirmation uses the one
   parameterized dialog.
-- Player text (UI strings, messages, wiki) never says randomness comes from the seed: call it
-  chance, fate, or random. Developer text (CLAUDE.md, spec, `docs/dev/`, comments) describes
-  determinism exactly.
+- Agents add no talents unless the owner asks for one.
 - Merge hygiene (`docs/dev/merging.md`): insert new registry entries alphabetically or by group,
   never at the end; one file per new content entry in the content directories; a feature's
   dispatch in its own module with one line in the hot files; never hand-merge generated files or
@@ -39,121 +63,242 @@ to failures and the summary, never print whole diffs or logs.
   "One home per fact"): its spec section, its `docs/dev/` topic, and the wiki (generated tables
   come from data via `xtask/src/wiki/`; add a table module when the fact lives in data), in the
   same PR.
+- **Never open a game window on the owner's desktop**: it steals their focus. `cargo dev` (or the
+  game binary) runs only with `--capture`, which renders offscreen and exits; `cargo xtask clip`
+  and `cargo xtask golden` capture the same way. A check that needs a real window (closing it,
+  Ctrl+C, the app menu) goes in the PR as "owner to verify". Only the owner's explicit permission,
+  given for that occasion, lifts this.
+- **The FX team** (eye-candy effects, #2258) uses the engine and never changes it: an FX agent
+  edits the client (`crates/ascmearc/`, its render and UI code, data), never
+  `crates/ascmearc-engine`. An effect that needs a new shader input, pass, or frame field is a
+  friction report to the integrator, not a workaround; an independent evaluator decides the
+  engine change ("Evaluating FX friction"), and a non-FX agent makes it in its own PR. Effects
+  stay subtle, read perception only, and respect the reduced-effects switches.
 
 ## Golden screenshots
 
 CI compares every entry in `tests/golden/manifest/*.toml` with `tests/golden/<name>.png` on Linux
 (lavapipe) and fails on any mismatch (CLAUDE.md "Golden screenshots", `docs/dev/golden.md`).
 
-- **Do not add golden entries.** Goldens are reserved for what only the GPU produces (lighting,
-  sky, weather, glow, water, blood tint, spell effects). A new or changed screen, list, dialog,
-  prompt, message line, or status bar gets a case in `crates/ascmearc/src/ui/screen_snapshots.rs`
-  (a text snapshot; read its diff). Map state gets core tests and dumps. If you are certain only
-  pixels can show your change, say why in the PR; otherwise add none.
+- **Do not add golden entries** unless nothing else can see the change. Goldens are reserved for
+  what only the GPU produces (lighting, sky, weather, glow, water, blood tint, spell effects). A
+  new or changed screen, list, dialog, prompt, message line, or status bar gets a case in
+  `crates/ascmearc/src/ui/screen_snapshots.rs` (a text snapshot; read its diff). Map state gets
+  core tests and dumps. A one-off look is a capture or clip on the PR. If you are certain only a
+  golden can show your change, say why in the PR.
 - **A feature agent makes no references** and starts no update run: it greps the manifest for the
-  entries its change touches and names them in the PR and its report. The PR's finisher makes
-  the references (the cloud one in its sandbox, which has CI's lavapipe), keeping only the images
-  the change explains.
+  entries its change touches and names them in the PR and its report. The PR's finisher (or a
+  golden regenerator) makes the references on lavapipe, keeping only the images the change
+  explains: in the cloud sandbox, or from CI's Linux update run ("Golden references from a CI
+  run").
 - An unexplained difference is a bug to fix, never a reference to update. If a merge conflicts on
-  a PNG, take main's version and regenerate; never hand-merge an image.
+  a PNG, take main's version and regenerate; never hand-merge an image. A `DRIFT` warning
+  (`docs/dev/golden.md` "Drift") never fails the check, but say so in the report.
+
+### Golden references from a CI run
+
+For an agent without lavapipe (macOS). Trigger the run once on the pushed branch (`gh workflow
+run ci.yml --ref <BRANCH> -f update_golden=true`) unless GOLDEN_RUN gives one; don't wait on it:
+report its run id and stop if it isn't done. Then `gh run download <RUN> -n golden-references -D
+<scratch>/<SLUG>-golden` (never straight into `tests/golden`), and compare each image with the
+branch's reference with a tolerance (per-channel 2; re-rendering an unchanged screen gives noise).
+Look at every image that differs beyond that, check that exactly the entries the PR named differ,
+and copy in only the images the change explains. An entry without a reference, or a reference no
+entry names, is fixed in the manifest or the files. Report each kept image and why, and each
+unexplained difference.
+
+## Pictures on a PR
+
+Captures and clips go on the PR, never in the repository: `cargo xtask clip` for a GIF (`--strip
+N`, `--keep-frames DIR`), `--capture` for a PNG (the game's capture and dev flags, such as
+`--keys` and `--keys-after-frames`, are in `docs/dev/cli.md`), and `cargo xtask pr-assets push`
+to upload them and print the markdown (`docs/dev/golden.md` "Clips and captures on a PR"; the raw
+URLs use the `refs/heads/` form). Before and after are made at the same settings. Anything that
+moves (effects, animation, timing) gets a short GIF besides still crops. **Look at every PNG and
+GIF frame you post**: a successful command verifies nothing visual.
 
 ## Building a PR (feature agents and the engineer's BUILD)
 
 1. Read every issue in full with its comments (`gh issue view N --comments`): the issue bodies
    are the approved plan. Where one leaves a detail open, decide it the way the issue's intent
-   and the existing code suggest, and say so in the PR.
+   and the existing code suggest, and say so in the PR. Start from `origin/main`, unless the
+   integrator has you continue an existing branch.
 2. Verify per CLAUDE.md "Verification": `cargo fmt --all`, `cargo clippy --workspace
-   --all-targets -- -D warnings`, `cargo test --workspace`, `cargo xtask wiki` (then read the
-   pages you changed); core tests for the new rules (unit, property, or snapshot; read insta
-   diffs before accepting); a replay that exercises the feature, created and verified with
-   `cargo dev-cli replay --create/--verify`, and a `dump` that shows it; for anything visible,
-   captures at `--scale 1`, and **look at the PNGs**.
-3. Commit (messages end with the `Co-Authored-By:` line for the model you run on), push, and open
-   the PR with `gh pr create`: `Closes #N` per issue, what you verified and how, the golden entries
-   your change alters, and, when the change is visible, its captures or clip posted with
-   `cargo xtask pr-assets push` (never by hand; docs/dev/golden.md "Clips and captures on a PR"),
-   ending with "🤖 Generated with [Claude Code](https://claude.com/claude-code)".
+   --all-targets -- -D warnings`, `cargo test --workspace`, `cargo xtask docs-check`, `cargo
+   xtask hygiene`, `cargo xtask wiki` (then read the pages you changed; `--check-links` when the
+   wiki changed), `cargo xtask lang --check --strict fi` when language files changed; core tests
+   for the new rules (unit, property, or snapshot; read insta diffs before accepting); a replay
+   that exercises the feature, created and verified with `cargo dev-cli replay --create/--verify`,
+   and a `dump` that shows it; for anything visible, captures at `--scale 1`, and **look at the
+   PNGs**.
+3. Commit, push, and open the PR with `gh pr create`: `Closes #N` per issue, what you verified and
+   how, the golden entries your change alters, and, when the change is visible, its pictures
+   ("Pictures on a PR"), ending with "🤖 Generated with [Claude Code](https://claude.com/claude-code)".
 4. **Stop when the PR is open**: never wait for CI (`gh pr checks --watch` is out), never fix CI
-   in this session, and never merge the PR; a fresh finisher handles CI and the merge. Don't merge
-   main into the branch again unless the integrator asks.
+   in this session, and never merge the PR. Don't merge main into the branch again unless the
+   integrator asks.
 
 ## Finishing a PR (the finishers)
 
-1. Read the PR body (`gh pr view PR`). Read the CI result of the branch's latest run (`gh pr
-   checks PR`; `gh run view <id> --log-failed` piped through `tail`/`grep`). Fix failures at their
-   cause (code, tests, snapshots after reading the insta diff, wiki, licenses, generated files).
-   If CI is still running, say so in the report and stop; never wait on it.
+1. Read the PR body (`gh pr view PR`) and its `## Review` comments with the integrator's replies.
+   Read the CI result of the branch's latest run (`gh pr checks PR`; `gh run view <id>
+   --log-failed` piped through `tail`/`grep`). Fix failures at their cause (code, tests,
+   snapshots after reading the insta diff, wiki, licenses, generated files). Apply the review
+   findings NOTES lists as accepted, each with a test where it changes behaviour. If CI is still
+   running, say so in the report and stop; never wait on it.
 2. Merge main only if NOTES says so: `git fetch origin && git merge origin/main`, once. Follow
    `docs/dev/merging.md`: keep both sides of registry insertions; take main's side of generated
    files and PNGs and regenerate them; resolve insta snapshot conflicts by regenerating and
-   reading the diff.
-3. **Push as soon as the merge conflicts are potentially fixed**: after resolving
-   them and a quick compile (`cargo check --workspace --all-targets`, or only what the conflict
-   touched), commit and push at once. Do not run clippy, tests, replays, or goldens before that
-   push, and do not re-merge main just before pushing. If CI fails, it fails. Then keep verifying
-   in the session and push each follow-up fix as soon as it is made: the PR's own replays with
-   `cargo dev-cli replay --verify` (CI doesn't run them; re-created with `replay --create` if hashes
+   reading the diff. When the merge changes something the PR body states (numbers, timings, a
+   file list, what was verified), edit the body itself (`gh pr edit PR --body-file ...`), not
+   only a comment: reviewers check the body's claims, and the squash commit is made from it.
+3. **Push as soon as the merge conflicts are potentially fixed**: after resolving them and a
+   quick compile (`cargo check --workspace --all-targets`, or only what the conflict touched),
+   commit and push at once. Do not run clippy, tests, replays, or goldens before that push, and do
+   not re-merge main just before pushing. If CI fails, it fails. Then keep verifying in the
+   session and push each follow-up fix as soon as it is made: the PR's own replays with `cargo
+   dev-cli replay --verify` (CI doesn't run them; re-created with `replay --create` if hashes
    moved for a reason the merge explains; say so), and after a merge with conflicts in code,
    snapshots, or registries, or a fix of your own, `cargo clippy --workspace --all-targets -- -D
    warnings` and `cargo test --workspace`, plus `cargo xtask wiki` if content or
    `xtask/src/wiki/` was touched. Once CI is green, stop the in-session checks.
-4. Commit (messages end with the `Co-Authored-By:` line for the model you run on; the spawn
-   message may override), push the branch (a normal push: never force-push, never push to
-   main), and stop once CI is green or the checks are done. Never merge the PR.
-5. Report briefly: what failed and how you fixed it, which golden references you kept and why,
-   unexplained differences, anything unverified, the merge's conflicts.
+4. Commit, push the branch (a normal push: never force-push, never push to main).
+5. Merge only if NOTES says MERGE: once the review's accepted findings are pushed, run
+   `ops/agents/merge-check.sh --merge PR` ("Merging"). Its own watch on CI is the one wait a
+   finisher makes (the exception to step 1). If it reports any `FAIL`, merge nothing, by hand or
+   otherwise: report its output. After a merge, check `main`'s CI; a red `main` goes in the report
+   first. Without MERGE, stop once CI is green or the checks are done.
+6. Report briefly: what failed and how you fixed it, which review findings you applied, which
+   golden references you kept and why, unexplained differences, anything unverified, the merge's
+   conflicts, and the merge (or why not).
+
+## Resolving a simple conflict (the conflict resolver)
+
+For a conflict the integrator judged simple: registry lists, docs paragraphs where both sides
+stay, generated files and snapshots taken from one side. `git fetch origin && git merge
+origin/main` once on the PR's branch; resolve per `docs/dev/merging.md` (both sides of registry
+insertions; generated files from main, then regenerated; the false-conflict trick when a squash
+already in the branch conflicts); commit and push at once. A conflicting PNG: take main's and
+name its manifest entries in the report; their references go to a golden regenerator or a cloud
+finisher with NOTES "goldens only" (you have no lavapipe). Run no clippy, tests, replays, or
+goldens: CI is the check. If a conflict turns out to be real code (both sides changed the same
+logic), push nothing and report it: it goes to a full finisher.
 
 ## Reviewing a PR (the reviewers)
 
 A code PR is reviewed before it is merged (the owner, 2026-11-30): a fresh reviewer, never the
 agent that wrote it, reads the diff. **Required** for PRs that change code: anything under
-`crates/` or `xtask/src/`, the engine work (#2227), and refactors. **Skipped** for PRs that change
-only docs, the wiki, design documents, data and language files, golden references, or the version.
-The integrator decides a mixed PR by whether its code part can be wrong.
+`crates/` or `xtask/src/`, the engine, and refactors. **Skipped** for PRs that change only docs,
+the wiki, design documents (they get "Reviewing a design" when the integrator asks), data and
+language files, golden references, or the version. The integrator decides a mixed PR by whether
+its code part can be wrong. **Pipeline PRs of the audio and music epic (#2304)** get two
+independent reviews, by default both on Opus (Fable only when the integrator judges a PR hard
+enough to benefit: the owner, 2026-12-01, "be considerate of fable usage"); each reviewer works
+alone, pushes nothing (with NOTES "independent review", a trivial fix is a finding too), and
+neither reads the other's review.
 
-1. Read the PR's diff (`gh pr diff PR`) and only the code around it that you need; do **not** read
-   the author's reasoning first (the PR body after the diff is fine, to check its claims). The
-   issue (`gh issue view N --comments`) says what was asked.
+1. Read the PR's diff (`gh pr diff PR`) and only the code around it that you need; do **not**
+   read the author's reasoning, the PR's comments, or another review first (the PR body after
+   the diff is fine, to check its claims). The issue (`gh issue view N --comments`) says what
+   was asked.
 2. Look for, in this order: correctness bugs (a concrete input or state and the wrong result);
-   breaks of CLAUDE.md's hard rules (core determinism and no engine in core, the perception rule, no
-   English in code, fixed menu keys, abilities in the one registry); breaks of the house rules
-   above and the owner's standing directions (numbers in data, group hostility through factions,
-   no save shims); needless complexity, bespoke code where an existing system (factions, data,
-   the ability registry, one parameterized dialog) already does the job; missing tests for new
-   rules. Style nits are out of scope.
-3. Verify each finding before reporting it (read the code, run a test or a `dev-cli dump` if
-   that settles it). Report only what survives, ranked most severe first; an empty review is a
-   valid result.
-4. Post it on the PR as one comment headed `Review` (`gh pr comment PR --body-file ...`): each
-   finding with its file and line, the failure, and a suggested fix; or "No findings." Change no
-   code, push nothing, merge nothing.
-5. The integrator sends real findings to a finisher (or the author's follow-up) to fix, or
+   breaks of CLAUDE.md's hard rules (core determinism and no engine in core, the perception
+   rule, no English in code, fixed menu keys, abilities in the one registry); breaks of the house
+   rules above and the owner's standing directions (numbers in data, group hostility through
+   factions, no save shims); needless complexity, bespoke code where an existing system
+   (factions, data, the ability registry, one parameterized dialog) already does the job; missing
+   tests for new rules. Check what the PR claims (numbers, "matches X", test coverage) against
+   an independent computation where you can. Style nits are out of scope.
+3. Verify each finding before reporting it (read the code, run a test, a `dev-cli dump`, a
+   capture, or a script of your own). Report only what survives, ranked most severe first; an
+   empty review is a valid result.
+4. Fix only trivial defects yourself: a wrong comment or number, a one-line bug whose fix is
+   obvious (with its test). Commit them on the PR's branch as a normal push, and list them under
+   "Fixed in <sha>". Everything else is a finding for the integrator. Under NOTES "independent
+   review" push nothing: a trivial fix is a finding like any other.
+5. Post one comment headed `## Review` as soon as your checks are done, before anything else (a
+   session that hits its budget first loses the whole review; `gh pr comment PR --body-file ...`;
+   `merge-check.sh` looks for it): the findings, each with its file and line, the failure, and a suggested fix; what you
+   checked and found correct, briefly; looks the owner should judge, as notes, not defects; or
+   "No findings." Never merge.
+6. The integrator sends real findings to a finisher (or the author's follow-up) to fix, or
    dismisses one with a reason in a reply on the PR. A PR that needs review merges only after its
-   `Review` comment and the fixes.
+   `## Review` comment and the fixes.
 
-## Merging (the integrator)
+## Reviewing a design (the design reviewers)
 
-Agents never merge; the integrator does, one PR at a time (`docs/dev/merging.md` "The
-integrator's merge"):
+A design PR (`docs/design/<topic>.md`) is read cold, before the owner or the integrator approves
+it. Read the document, not its PR thread or the author's summary. Check every claim it makes about
+the existing game against the code, the data, `spec/`, and the `docs/dev/` topics (a function
+that does not exist, a number that differs from `assets/data/`, a system it re-invents): cite
+the file for each. Then judge the design: contradictions with the spec and the house rules,
+choices it leaves open that block building, slices that are not PR-sized or are ordered wrong,
+simpler ways through existing systems. Post one comment headed `## Design review` with the
+findings ranked, each with a suggested change; change nothing in the document.
 
-1. `ops/agents/queue.sh` shows every open PR's state; a conflicting one goes to a quick agent.
-2. `ops/agents/merge-check.sh --merge PR` waits for CI, checks the squash (conflicts, file list,
-   scope, reverts, the `Review` comment, the mergeable state), and squash-merges only if every
-   check passes. On a failure it prints the reasons and merges nothing.
+## Evaluating FX friction (the FX friction evaluator)
+
+An independent agent, never one of the FX team. Input: the friction reports the integrator
+collected (in NOTES or an issue). For each: reproduce the friction in the engine's code (what an
+FX agent could not do, and why), then decide the smallest clean engine change that removes it,
+whether it is worth the engine's added surface, and whether one change covers several reports.
+Read `docs/dev/client.md` and the engine's code; change nothing. Report (or post on the named
+issue): per report, the verdict (engine change, client-side pattern, or not worth it), the
+change, the files it touches, and the order of the PRs.
+
+## Research (the researcher)
+
+Read-only web research for a question the integrator asks (a score edition, a file format's
+specification, a crate, an algorithm). Quote the source for every fact: the URL and the passage.
+For anything the project might use (code, data, scores, samples, fonts), verify its licence from
+the source itself and say whether it is compatible with GPL-3.0-only and public-domain-only rules
+where they apply (#2304: public domain only, never grabbed MIDI files). Say what you could not
+confirm. Change no files in the repository.
+
+## Merging (the integrator, and a finisher told to merge)
+
+One PR at a time (`docs/dev/merging.md` "The integrator's merge"):
+
+1. `ops/agents/queue.sh` shows every open PR's state; a conflicting one goes to a conflict
+   resolver or a finisher.
+2. `ops/agents/merge-check.sh --merge PR` waits for CI, checks the squash (conflicts, the file
+   list, scope, reverts, the `Review` comment, the mergeable state), and squash-merges only if
+   every check passes. Read its output, the squash's file list included, before trusting it. Its
+   known quirks are in `docs/dev/merging.md` "The integrator's merge". Only the integrator ever
+   merges by hand, and only as that section says; a finisher whose `merge-check.sh` fails
+   reports instead.
 3. After the merge, check `main`'s CI; a red `main` is fixed before anything else.
 
 ## Always
 
+- Commit messages end with the `Co-Authored-By:` line for the model you run on (the spawn
+  message may override).
 - If a command or tool call is denied, or a host is unreachable, don't work around it; report it.
+- A test that fails once and passes on a rerun is filed as an issue (`gh issue create`, titled
+  `Flaky test: <name>`) with the failure's output and its seed or input, and named in the report;
+  never only called "flaky". A proptest failure is never flaky: commit its regression file (the
+  `proptest-regressions/` entry) and fix or file the bug it found.
 - Report briefly: decisions you made that the input left open, anything you were unsure of or
   could not verify. Then stop.
 
 ## Local agents only
 
-- **Disk hygiene.** Before the final report, delete your incremental build output (`rm -rf
-  "$CARGO_TARGET_DIR/debug/incremental"`) and any scratch files you made (prefixed with your
-  SLUG). The integrator deletes your worktree and whole target dir once you've reported; don't
-  leave other large files behind.
+- **Setup.** The worktree sandbox refuses some commands, so:
+  - put cargo on the path with `export PATH="$HOME/.cargo/bin:$PATH"` (a command that starts with
+    `source ~/.cargo/env` is refused), or call `/Users/janne/.cargo/bin/cargo`;
+  - write a commit message or PR body with the file tool and pass it with `git commit -F <file>`
+    or `--body-file <file>` (compound commands that mix git with heredocs are refused);
+  - put a long sequence of commands in a script and run it with `bash <file>` (shell functions
+    are refused in some worktrees);
+  - give every cargo command `CARGO_TARGET_DIR=/Users/janne/projects/warlock/target/<SLUG>` (your
+    own: worktrees never share a target dir, its stale artifacts break builds) and
+    `CARGO_BUILD_JOBS=6` (other agents build at the same time).
+- You are in an isolated worktree; never work in `/Users/janne/projects/warlock` itself (the main
+  checkout). The integrator's scratchpad (SCRATCHPAD) is shared: prefix your files with `<SLUG>-`,
+  and never touch another agent's.
+- On macOS `cargo xtask golden` is advisory: use `--local` to look at captures.
+- **Purge before the final report**: `rm -rf /Users/janne/projects/warlock/target/<SLUG>` and
+  your `<SLUG>-` scratch files. The integrator deletes your worktree and branches.
 - **Background shells.** Wait on your own work, never on the machine's: start a long command
   with `run_in_background` and wait for its own completion, or poll its own output file. Never
   loop on `pgrep -f "cargo test --workspace"` or similar: other agents' builds keep such a loop

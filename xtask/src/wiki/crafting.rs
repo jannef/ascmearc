@@ -11,6 +11,13 @@ use ascmearc_core::piece;
 use ascmearc_core::world::salvageable;
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("crafting-groups.md", crafting_groups),
+    ("crafting-work.md", crafting_work),
+    ("salvage.md", salvage),
+];
+
 /// The check modifiers the salvage odds table has a row for.
 const MODIFIERS: [i32; 5] = [0, 4, 8, 12, 16];
 /// The materials' `work` the salvage odds table has a column for.

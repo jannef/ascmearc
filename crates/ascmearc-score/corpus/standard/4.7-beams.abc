@@ -1,0 +1,8 @@
+%abc-2.1
+% 4.7: "in 2/4, A2BC will produce an eighth note followed by two sixteenth notes under one
+% beam whilst A2 B C will produce the same notes separated ... Back quotes ` may be used
+% freely between notes to be beamed ... A2``B``C is equivalent to A2BC."
+X:1
+T:Beams
+K:C
+A2BC A2 B C A2``B``C

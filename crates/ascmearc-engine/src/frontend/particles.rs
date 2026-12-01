@@ -146,7 +146,12 @@ pub struct EmitterRow {
     /// It emits from `span[0]` to `span[1]` (negative infinity: it always has; infinity: it
     /// goes on); a burst goes off at `span[0]`.
     pub span: [f32; 2],
-    /// Which way its y points: `[0, 1]` upright.
+    /// Which way its y points, and its unit: every displacement of its particles from the
+    /// source (the spawn offset and area, the ring, the velocity, gravity, `wander`, and each
+    /// level of a `then` chain) is turned so its y points `down` and scaled by `down`'s length.
+    /// `[0, 1]`: upright, in level cells; `[0, 2]`: upright, everything twice as far. The
+    /// source's place, the glyph's size (the kind's `scale`), the shear, and the turn are not
+    /// scaled.
     pub down: [f32; 2],
     /// Linear RGB that multiplies the kind's colours (white: none); the fourth number is a
     /// trail's easing (0: an even flight).
@@ -423,7 +428,8 @@ fn add(a: [f32; 2], b: [f32; 2]) -> [f32; 2] {
     [a[0] + b[0], a[1] + b[1]]
 }
 
-/// `m` turned so its y points `down` (its x stays to the right of it).
+/// `m` turned so its y points `down` (its x stays to the right of it), and scaled by `down`'s
+/// length: a linear map, so a sum of displacements is turned and scaled as one.
 fn turned(down: [f32; 2], m: [f32; 2]) -> [f32; 2] {
     [
         down[1] * m[0] + down[0] * m[1],

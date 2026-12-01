@@ -1,6 +1,6 @@
 //! The engine's renderer: it takes [`Frame`]s and draws them with wgpu (#2227;
 //! `docs/dev/client.md`, "The engine's renderer"). Behind the crate's `renderer` feature, so
-//! the Bevy client, which depends on this crate for the seam alone, does not compile it.
+//! a crate that depends on this one for the seam alone does not compile it.
 //!
 //! A host makes a [`Gpu`] and a [`Renderer`], then for every frame of the client calls
 //! [`Renderer::take`], and [`Renderer::draw`] for each frame it shows. For now the only target
@@ -10,14 +10,14 @@
 //! **What a frame carries only when it changed stays here** (`store.rs`): the atlases, the
 //! consoles' cells, the light, the quads. So every frame is taken, in order, drawn or not.
 //!
-//! **The layers, bottom to top**, as the Bevy host draws them: the map console, the glow's
-//! halos, the particles of the layer `under` ([`particles`]), the free glyphs' first part, the
-//! particles of the layer `over`, the rest of the free glyphs, the glow's glints (the same
-//! quads again, `top` set), the tint when there is one, the UI console. All in one pass, each over the last with straight alpha, into
+//! **The layers, bottom to top**: the map console, the glow's halos, the particles of the layer
+//! `under` ([`particles`]), the free glyphs' first part, the particles of the layer `over`, the
+//! rest of the free glyphs, the glow's glints (the same quads again, `top` set), the tint when
+//! there is one, the UI console. All in one pass, each over the last with straight alpha, into
 //! the output. With bloom the pass, but for the UI, goes into an HDR texture, and [`bloom`]'s
 //! screen pass dims it a little about a bright flash ([`exposure`]) and adds the halos; the UI
 //! is drawn over that, untouched, and the whole goes to the output. No tonemapping and no
-//! depth. The scene's pass has four samples a pixel, as the Bevy host's has.
+//! depth. The scene's pass has four samples a pixel (`pipelines.rs`, `SAMPLES`).
 //!
 //! **A lost device** loses everything here: the host makes both anew and asks the client for a
 //! whole frame ([`Gpu::lost`]).
@@ -35,11 +35,11 @@ mod store;
 #[cfg(test)]
 pub(crate) mod test_gpu;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 pub use gpu::{Gpu, OFFSCREEN_FORMAT, Offscreen};
 
-use crate::frontend::{Frame, GRID_ANIMS, GridAnim, Post, Tint};
+use crate::frontend::{Frame, GRID_ANIMS, GridAnim, Post};
 use bloom::Bloom;
 use particles::ParticleLayer;
 use pipelines::Pipelines;
@@ -107,8 +107,9 @@ pub struct Renderer {
     glow_quads: Quads,
     glow_atlas: Texels,
     glow_groups: Option<[BindGroup; 2]>,
-    tint_params: Uniform,
-    tint_group: BindGroup,
+    /// One uniform and bind group for each tint a frame has had at most: a uniform can't be
+    /// rewritten between two draws of one submission.
+    tints: Vec<(Uniform, BindGroup)>,
     /// The indices of the larger quad layer's quads; the smaller draws the first of them.
     indices: Growing,
     /// The last frame's post-processing, its visual time, and the map's cell height.
@@ -275,12 +276,6 @@ impl Renderer {
         });
         let frame_params = Uniform::new(device, "frame", &bytes::frame([1.0; 2], 0.0));
         let frame_group = group(device, &pipelines.frame_layout, &[frame_params.binding()]);
-        let no_tint = Tint {
-            clip: Default::default(),
-            color: [0.0; 4],
-        };
-        let tint_params = Uniform::new(device, "tint", &bytes::tint(&no_tint));
-        let tint_group = group(device, &pipelines.tint_layout, &[tint_params.binding()]);
         let glow_params =
             [0, 1].map(|top| Uniform::new(device, "glow", &bytes::glow(&Default::default(), top)));
         let anims = bytes::anims(&[GridAnim::default(); GRID_ANIMS]);
@@ -304,8 +299,7 @@ impl Renderer {
             glow_quads: Quads::new("glow quads", bytes::GLOW_VERTEX),
             glow_atlas: Texels::new(device, "glow atlas", TextureFormat::Rgba8Unorm),
             glow_groups: None,
-            tint_params,
-            tint_group,
+            tints: Vec::new(),
             indices: Growing::new("quad indices", wgpu::BufferUsages::INDEX),
             post: Post::default(),
             time: 0.0,
@@ -398,9 +392,20 @@ impl Renderer {
             self.indices.set(gpu, &bytes::quad_indices(quads));
         }
 
-        self.post = frame.post;
-        if let Some(tint) = &frame.post.tint {
-            self.tint_params.write(gpu, &bytes::tint(tint));
+        self.post = std::mem::take(&mut frame.post);
+        for (i, tint) in self.post.tints.iter().enumerate() {
+            let packed = bytes::tint(tint);
+            if let Some((params, _)) = self.tints.get(i) {
+                params.write(gpu, &packed);
+            } else {
+                let params = Uniform::new(&gpu.device, "tint", &packed);
+                let group = group(
+                    &gpu.device,
+                    &self.pipelines.tint_layout,
+                    &[params.binding()],
+                );
+                self.tints.push((params, group));
+            }
         }
         self.time = frame.map.params.time;
         self.cell_height = frame.map.params.cell_size[1];
@@ -543,8 +548,8 @@ impl Renderer {
                 split..u32::MAX,
             );
             quads(&mut pass, glow, &glows[1], glow_quads, indices);
-            if self.post.tint.is_some() {
-                cover(&mut pass, pipelines.tint.get(hdr), &self.tint_group);
+            for (_, tint) in self.tints.iter().take(self.post.tints.len()) {
+                cover(&mut pass, pipelines.tint.get(hdr), tint);
             }
             if !hdr {
                 cover(&mut pass, pipelines.console.get(hdr), ui);

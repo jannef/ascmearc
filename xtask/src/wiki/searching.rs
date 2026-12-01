@@ -9,6 +9,13 @@ use ascmearc_core::dice::Dice;
 use ascmearc_core::skills::{Effect, SkillId};
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("search-features.md", search_features),
+    ("search-depths.md", search_depths),
+    ("search-races.md", search_races),
+];
+
 /// How many turns the "ten turns" column searches.
 const TURNS: i32 = 10;
 

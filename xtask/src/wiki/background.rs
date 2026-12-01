@@ -9,6 +9,21 @@ use ascmearc_core::content::{Content, Marks, StoryEffect, StoryLine, StoryTier};
 use ascmearc_core::text::or_list;
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("background-tiers.md", tiers),
+    ("background-points.md", points),
+    ("background-parents.md", parents),
+    ("background-birth.md", birth),
+    ("background-childhood.md", childhood),
+    ("background-youth.md", youth),
+    ("background-trial.md", trial),
+    ("background-fortune.md", fortune),
+    ("background-leaving.md", leaving),
+    ("background-companion.md", companion),
+    ("background-road.md", road),
+];
+
 /// The campaign whose own chapter (the road) the wiki lists: the first campaign's.
 const CAMPAIGN: &str = "ascmearc";
 

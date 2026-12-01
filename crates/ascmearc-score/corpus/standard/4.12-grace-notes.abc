@@ -1,0 +1,10 @@
+%abc-2.1
+% 4.12: "{GdGe} ... expressions such as {a3/2b/} or {a>b} can be useful and are legal ...
+% acciaccaturas ... are notated with a forward slash immediately following the open brace,
+% e.g. {/g}C or {/gagab}C ... the forms A<{g}A and A{g}<A are legal".
+X:1
+T:Grace notes
+K:C
+{GdGe}A {a3/2b/}c {a>b}c
+{/g}C {/gagab}C
+A<{g}A A{g}<A

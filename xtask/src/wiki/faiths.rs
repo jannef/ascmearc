@@ -5,6 +5,10 @@ use ascmearc_core::alignment::Alignment;
 use ascmearc_core::content::{Content, Face, FaithId, Listens, RaceDef};
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] =
+    &[("faiths.md", faiths), ("race-faiths.md", race_faiths)];
+
 /// A faith's name at the start of a cell: "The Mynster".
 fn name(content: &Content, id: FaithId) -> String {
     ascmearc_core::text::capitalized(&content.faith(id).name)

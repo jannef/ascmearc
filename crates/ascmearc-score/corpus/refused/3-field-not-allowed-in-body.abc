@@ -1,0 +1,7 @@
+%abc-2.1
+X:1
+T:t
+K:C
+C|
+H:history here
+% 3: the table of fields: H: is allowed in the file header and the tune header only.

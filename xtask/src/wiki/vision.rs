@@ -6,6 +6,9 @@ use ascmearc_core::content::{AffixKind, Content, LightId, Power, TalentEffect};
 use ascmearc_core::talent::SensesEffect;
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[("vision.md", vision), ("lights.md", lights)];
+
 pub(super) fn vision(content: &Content) -> String {
     let mut out = String::from(
         "| Vision | Needs a cell lit to at least | Sees in the dark within | Sees UV light |\n\

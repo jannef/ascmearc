@@ -147,6 +147,7 @@ mod tests {
         let none = Tint {
             clip: Default::default(),
             color: [0.0; 4],
+            falloff: None,
         };
         let packed = [
             (&console, "FrameParams", bytes::frame([0.0; 2], 0.0)),

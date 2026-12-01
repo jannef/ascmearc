@@ -1,0 +1,8 @@
+%abc-2.1
+X:1
+T:t
+%%MIDI program 1 75
+K:C
+C
+% 11.2 defines "%%MIDI voice" and "%%MIDI chordprog". Design 4.2: any other %%MIDI line is
+% refused. (The standard's own Canzonetta.abc, 13.4, has "%%MIDI program 1 75".)

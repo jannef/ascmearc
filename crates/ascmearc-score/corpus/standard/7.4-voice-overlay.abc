@@ -1,0 +1,11 @@
+%abc-2.1
+% 7.4: "The & operator may be used to temporarily overlay several voices within one measure."
+% Both of the standard's examples: three lines joined by backslashes, and "&&".
+X:1
+T:Voice overlay
+K:C
+A2 | c d e f g  a  &\
+     A A A A A  A  &\
+     F E D C B, A, |]
+    g4 f4 | e6 e2 |
+&& (d8    | c6) c2|

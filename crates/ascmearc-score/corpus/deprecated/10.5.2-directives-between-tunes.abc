@@ -1,0 +1,18 @@
+%abc-2.1
+
+X:1
+T:First
+K:C
+C
+
+%%decoration +
+
+%%text Between the tunes
+
+X:2
+T:Second
+K:C
++trill+D
+% 3.1.17: "any I:directive may instead be written %%directive, and vice-versa"; a block of
+% directives between tunes sets defaults for the tunes after it as the same block of I:
+% fields does (10.5.2, deprecated). Typeset text (2.2.3, 11.4.5) between tunes is no default.

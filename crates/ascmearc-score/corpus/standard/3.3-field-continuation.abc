@@ -1,0 +1,13 @@
+%abc-2.1
+% 3.3: "A field that is too long for one line may be continued by prefixing +: at the start
+% of the following line. For string-type information fields ... the continuation is
+% considered to add a space between the two half lines." And: "comments and stylesheet
+% directives may be interspersed between the continuations."
+X:1
+T:Field continuation
+K:C
+C D E F|
+w:Sa-ys my au-l' wan
+% a comment between
+%%vocalfont Times-Italic *
++:to your aul' wan,

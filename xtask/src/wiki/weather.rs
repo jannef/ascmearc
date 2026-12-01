@@ -7,6 +7,12 @@ use ascmearc_core::time::GameTime;
 use ascmearc_core::weather::{Clouds, Conditions, Weather};
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("weather.md", weather_chances),
+    ("weather-effects.md", weather_effects),
+];
+
 /// The chance of each weather in each month.
 pub(super) fn weather_chances(content: &Content) -> String {
     let mut out = String::from("| Month |");

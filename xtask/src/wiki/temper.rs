@@ -8,6 +8,12 @@ use ascmearc_core::content::Content;
 use ascmearc_core::magic::worked::{DAMAGED, GRADES, SIDES_PER_DIE};
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("temper-odds.md", temper_odds),
+    ("temper-grades.md", temper_grades),
+];
+
 /// The modifiers the odds table has a row for.
 const MODIFIERS: [i32; 4] = [0, 4, 8, 12];
 /// The attempts already made the odds table has a column for.

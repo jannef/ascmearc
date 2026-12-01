@@ -2,9 +2,10 @@
 //! (docs/design/audio.md §8.2).
 
 use crate::check::{Error, MAX_JUMPS, Problem, range, validate, validate_rate};
-use crate::sound::{Jump, Layer, Limits, Move, Sound, Tremolo, Vibrato, Wave};
+use crate::sound::{Jump, Layer, Limits, Move, Tremolo, Vibrato, Wave};
+use crate::test_support::dry as render;
 use crate::test_support::sound;
-use crate::voice::{Voice, render};
+use crate::voice::Voice;
 
 /// A layer that uses every field, each well inside its range.
 fn full() -> Layer {
@@ -339,7 +340,7 @@ fn a_repeat_holds_its_moves_and_jumps_within_one_turn() {
 
 #[test]
 fn a_sound_has_one_to_the_limits_layers_and_the_limits_length() {
-    let none = Sound { layers: Vec::new() };
+    let none = sound([]);
     let error = validate(&none, &Limits::DEFAULT).expect_err("no layers");
     assert_eq!((error.layer, error.field), (None, "layer"));
 
@@ -408,7 +409,7 @@ fn every_refusal_reads_as_a_sentence() {
         text(high),
         "layer 1: `freq` reaches 32000 Hz with its jumps and vibrato, outside 20 to 16000"
     );
-    let none = Sound { layers: Vec::new() };
+    let none = sound([]);
     let error = validate(&none, &Limits::DEFAULT).expect_err("no layers");
     assert_eq!(error.to_string(), "0 `layer`, outside 1 to 4");
 }

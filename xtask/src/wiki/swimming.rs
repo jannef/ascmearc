@@ -6,6 +6,10 @@ use ascmearc_core::combat::DIE;
 use ascmearc_core::content::{Content, SwimRules};
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] =
+    &[("swim-rules.md", swim_rules), ("swim-odds.md", swim_odds)];
+
 /// Grams as kilograms, with one decimal when it has one: "2 kg", "2.5 kg".
 fn kg(grams: u64) -> String {
     match grams % 1000 {

@@ -15,6 +15,15 @@ use ascmearc_core::talent::{FaithEffect, MartialEffect, SignEffect, SongEffect};
 use ascmearc_core::time::Duration;
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("healing.md", healing),
+    ("status-effects.md", status_effects),
+    ("status-causes.md", status_causes),
+    ("diseases.md", diseases),
+    ("disease-checks.md", disease_checks),
+];
+
 /// A pace of healing in percent of normal, in words: `twice as fast`, `half as fast`, `not at
 /// all`.
 pub(super) fn pace(percent: u32) -> String {

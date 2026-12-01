@@ -1,0 +1,12 @@
+%abc-2.1
+% 4.5: "Rests can be transcribed with a z or an x and can be modified in length in exactly
+% the same way as normal notes ... Multi-measure rests are notated using Z (upper case)
+% followed by the number of measures ... When the number of measures is not given, Z is
+% equivalent to a pause of one measure. By extension ... X". The second line is the
+% standard's.
+X:1
+T:Rests
+K:C
+z z2 x x/2|
+Z4|CD EF|GA Bc
+Z|X2|X

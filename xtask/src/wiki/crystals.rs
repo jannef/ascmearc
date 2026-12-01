@@ -9,6 +9,12 @@ use ascmearc_core::combat::{FUMBLE, HIGHEST};
 use ascmearc_core::content::Content;
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("crystal-colours.md", crystal_colours),
+    ("crystal-rules.md", crystal_rules),
+];
+
 /// Each colour in its order: its nature, the [creature tags](creatures.md) whose nature it is (in the
 /// order they are matched), and its families in words, by name.
 pub(super) fn crystal_colours(content: &Content) -> String {

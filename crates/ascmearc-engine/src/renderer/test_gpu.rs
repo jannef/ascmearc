@@ -1,7 +1,8 @@
 //! The one device the crate's tests draw on, shared and taken in turn. Mesa's software Vulkan
 //! (lavapipe, CI's) crashed the test binary with devices made, used, and dropped on several test
 //! threads at once, so every test that touches a GPU takes [`shared`]: one device for the whole
-//! run, never dropped, and a lock that lets one test use it at a time.
+//! run, never dropped, and a lock that lets one test use it at a time. A test that needs a
+//! device of its own (to lose it: `host/headless.rs`) makes it while it holds the lock.
 //!
 //! Where the machine has no graphics adapter at all the tests have nothing to run on and pass,
 //! saying so on stderr past the test harness's capture; with `ASCMEARC_GPU_TESTS=required` (CI)

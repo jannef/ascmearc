@@ -12,6 +12,9 @@ use ascmearc_core::content::{
 use ascmearc_core::talent::TalentMods;
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[("craving.md", craving)];
+
 /// The craving's rows, from the first corpse on.
 pub(super) fn craving(content: &Content) -> String {
     let Some(rules) = content.craving() else {

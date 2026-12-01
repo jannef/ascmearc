@@ -15,6 +15,12 @@ use ascmearc_core::time::Duration;
 use ascmearc_core::world::{EnchantBand, MOST_SEALS, enchant_band};
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("recipes-enchanting.md", recipes_enchanting),
+    ("enchanting-seals.md", enchanting_seals),
+];
+
 /// The skill values the odds are given at.
 const ODDS_AT: [u16; 3] = [20, 60, 110];
 

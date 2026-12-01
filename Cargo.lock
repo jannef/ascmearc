@@ -258,6 +258,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "ascmearc-score"
+version = "0.25.0"
+dependencies = [
+ "proptest",
+]
+
+[[package]]
 name = "ascmearc-synth"
 version = "0.25.0"
 dependencies = [
@@ -265,6 +272,8 @@ dependencies = [
  "insta",
  "libm",
  "proptest",
+ "serde",
+ "toml",
 ]
 
 [[package]]
@@ -3442,6 +3451,7 @@ dependencies = [
  "ascmearc-core",
  "ascmearc-icon",
  "ascmearc-lang",
+ "ascmearc-synth",
  "gif",
  "image",
  "serde",

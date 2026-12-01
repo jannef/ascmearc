@@ -1,0 +1,7 @@
+%abc-2.1
+T:t
+X:1
+K:C
+C
+% 3.1.1: "all tunes must start with an X: field"; 2.2.1: the tune header "should start with an
+% X:(reference number) field followed by a T:(title) field".

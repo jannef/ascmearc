@@ -1,0 +1,1 @@
+6:8: symbol line: `&` is not part of a symbol line: it holds `!...!` decorations, `"..."` texts, `*`, and `|` (ABC 2.1 §4.15)

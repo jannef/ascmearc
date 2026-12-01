@@ -33,6 +33,14 @@ Two scripts in `ops/agents/` (bash, `gh`, `git`, `jq`) do what the integrator on
   pulls `main`; `--no-wait` reads CI as it stands. `--local REF [--onto MAIN]` runs the
   merge-tree, scope, and revert checks on a local commit, without GitHub.
 
+Two quirks of `merge-check.sh`. Run right after a push, it fails with "no required checks
+reported yet" before GitHub has created the checks: wait about 45 s and run it again. Its scope
+check fails on a fix made only inside a merge commit's conflict resolution (a finisher's or a
+conflict resolver's merge of main). Only the integrator then merges by hand, and only when scope
+is the sole `FAIL` in the output (it prints every failure) and the flagged files' diff has been
+read and the resolution is right, pinned to the head it checked: `gh pr merge PR --squash
+--match-head-commit <SHA>`. A finisher reports the failure instead.
+
 The revert checks exist because #1799 was squash-merged from a branch whose merge of main kept
 stale files: it silently reverted #1796 and #1797, which shipped lost in two releases until #1857
 restored them. `merge-check.sh --local <#1799's head> --onto <its squash's parent>` flags exactly
@@ -115,8 +123,8 @@ conflict every time; two that insert at different places merge cleanly. So:
   (`settings/keys.rs`: the controls screen shows that order, so a new command goes next to its
   group), the dump layers (`dump/layer.rs`, `dump/mod.rs::layer_rows`), the settings rows (`ui/settings_screen.rs`), the
   `Content` fields and `Content::load` steps, the `mod` lists (`world/<group>/mod.rs`: below),
-  the wiki's `generate()` list (`xtask/src/wiki/mod.rs`) and `wiki/src/SUMMARY.md` (pages by
-  topic), `tests/golden/manifest/*.toml` (the feature's own file), the content fingerprint
+  the wiki's `mod` and `TOPICS` lists (`xtask/src/wiki/mod.rs`), each wiki topic's `TABLES`,
+  and `wiki/src/SUMMARY.md` (pages by topic), `tests/golden/manifest/*.toml` (the feature's own file), the content fingerprint
   groups, and single-file data tables (`data/slots.toml`, `stats.rs`, `data/weapon_skills.toml`,
   `data/actions.toml`, ...), and the numbered table directories (`data/status/`,
   `data/terrain/`, `data/factions/`, `data/room_effects/`, `data/talents/trees/` and
@@ -323,8 +331,8 @@ issue body, or one with many choices to review) is a **draft PR that adds
 
 ## Agents and context
 
-The local subagents' briefs live in `ops/agents/local/` (`feature.md`, `finisher.md`, `reviewer.md`), so they
-survive a wiped `/tmp`; what they share with the cloud briefs is in `ops/agents/rules.md`, the one
-copy (`ops/agents/README.md`). A feature agent stops when its PR is open: it never waits for CI and is
-never resumed. A code PR is reviewed by a fresh reviewer before it merges (`ops/agents/rules.md`
-"Reviewing a PR"). Agents keep contexts small: read files in parts, grep, filter test output.
+The agents' roles, their briefs (`ops/agents/local/` for local subagents, so they survive a wiped
+`/tmp`; `ops/agents/engineer/` and `finisher/` in the cloud), and their models are in
+`ops/agents/README.md`; what every brief shares is in `ops/agents/rules.md`, the one copy. A
+feature agent stops when its PR is open: it never waits for CI and is never resumed. A code PR is
+reviewed by a fresh reviewer before it merges (`ops/agents/rules.md` "Reviewing a PR"). Agents keep contexts small: read files in parts, grep, filter test output.

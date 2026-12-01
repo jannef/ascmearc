@@ -1,15 +1,19 @@
 //! A spell's flash (`world/magic/flash.rs`): a lightning bolt cast in a dark hall lights its path
 //! and its caster for that turn and not the next; walls block it; a creature beside it is seen,
 //! the caster is seen by a creature; light-blind eyes are dazzled; a save keeps it; an action
-//! that takes no time keeps it too.
+//! that takes no time keeps it too; its bounce light is any light's in the rules, and the
+//! perception says which part of the base light it is, for the client to fade.
 
 use crate::action::Action;
 use crate::character::CharacterSpec;
 use crate::content::ContentFiles;
+use crate::light::Light;
+use crate::perception::Perception;
 use crate::sight;
 use crate::stats::{PerStat, Stats};
 use crate::test_support::run;
 use crate::world::*;
+use std::collections::BTreeMap;
 
 /// A dark hall (no light at all), the player at (2, 3), a deer (plain eyes, no light of its own)
 /// at (8, 2), and a sealed strip of floor below the wall at y 4.
@@ -228,4 +232,116 @@ fn a_long_action_that_runs_no_turn_keeps_the_flash() {
         !w.perception().is_visible(far),
         "two turns of searching pass it"
     );
+}
+
+/// Every eye's light on every cell of the level, as the rules read it.
+fn rules_light(w: &mut World) -> Vec<(String, Pos, Light)> {
+    let World {
+        state,
+        content,
+        lights,
+        ..
+    } = w;
+    let level = state.current();
+    let (width, height) = (level.width(), level.height());
+    let mut found = Vec::new();
+    for eye in content.vision_profiles() {
+        for y in 0..height {
+            for x in 0..width {
+                let p = Pos::new(x, y);
+                let light = sight::light(state, content, lights, p, eye, true);
+                found.push((eye.id.clone(), p, light));
+            }
+        }
+    }
+    found
+}
+
+/// The perception once more, with or without the flash bounce, and every eye's light on every
+/// cell as the rules read it with the switch the same way.
+fn perceive_with_layer(w: &mut World, layer: bool) -> (Perception, Vec<(String, Pos, Light)>) {
+    crate::perception::FLASH_LAYER.with(|l| l.set(layer));
+    w.perceive(&mut Vec::new());
+    let rules = rules_light(w);
+    crate::perception::FLASH_LAYER.with(|l| l.set(true));
+    ((*w.perception).clone(), rules)
+}
+
+/// How many times perceiving once more finds the base light without the flashes' bounce.
+fn steady_passes(w: &mut World) -> u32 {
+    let passes = || crate::perception::STEADY_PASSES.with(std::cell::Cell::get);
+    let before = passes();
+    w.perceive(&mut Vec::new());
+    passes() - before
+}
+
+#[test]
+fn a_flash_bounces_in_the_rules_and_the_perception_marks_its_bounce_for_the_client() {
+    // An elf (low-light eyes) bolts north along the hall's west end: the cells three off the path
+    // are lit only by the flash's bounce, yet enough for her eyes (regression guard: a flash left
+    // out of the bounce would hide them).
+    let mut w = hall("elf");
+    cast(&mut w, "lightning_bolt", Pos::new(2, 1));
+    let low = w.content.vision_index("low_light").expect("low-light eyes");
+    let eye = w.content.vision_profiles()[low].clone();
+    let layer: BTreeMap<Pos, Light> = w.perception().flash_bounce().iter().copied().collect();
+    for p in [Pos::new(5, 1), Pos::new(5, 2), Pos::new(5, 3)] {
+        assert!(
+            w.perception().is_visible(p),
+            "{p:?} is seen by the flash's bounce"
+        );
+        let bounce = layer.get(&p).copied().expect("the flash bounce is marked");
+        let World {
+            state,
+            content,
+            lights,
+            ..
+        } = &mut w;
+        let found = sight::light(state, content, lights, p, &eye, true);
+        assert!(
+            eye.lit_enough(found),
+            "{p:?} is lit enough for low-light eyes"
+        );
+        assert!(
+            !eye.lit_enough(found.saturating_sub(bounce)),
+            "{p:?} only by the bounce"
+        );
+    }
+    assert_eq!(
+        steady_passes(&mut w),
+        1,
+        "a seen flash's bounce is found apart"
+    );
+
+    // The flash bounce changes nothing the rules read: the perception without it is the same
+    // (but for the layer), and so is every eye's light on every cell.
+    let (without, rules_without) = perceive_with_layer(&mut w, false);
+    let (with, rules_with) = perceive_with_layer(&mut w, true);
+    let (with, layer) = with.take_flash_bounce();
+    let (without, none) = without.take_flash_bounce();
+    assert!(!layer.is_empty());
+    assert!(none.is_empty());
+    assert_eq!(with, without);
+    assert_eq!(rules_with, rules_without);
+
+    // The next action is in the dark: no flash, no flash bounce.
+    run(&mut w, "wait");
+    assert!(w.perception().flash_bounce().is_empty());
+}
+
+#[test]
+fn a_flash_out_of_sight_marks_no_flash_bounce() {
+    // A flash along the sealed strip behind the wall: within bounce reach of the hall in view,
+    // but it lights no cell the player sees.
+    let mut w = hall("elf");
+    let kind = w.content.damage_type_id("electricity");
+    let strip: Vec<Pos> = (3..10).map(|x| Pos::new(x, 5)).collect();
+    w.flash(kind, Pos::new(2, 5), &strip);
+    assert!(!w.state.current().flashes.is_empty());
+    assert_eq!(
+        steady_passes(&mut w),
+        0,
+        "no second pass for an unseen flash"
+    );
+    assert!(w.perception().flash_bounce().is_empty());
 }

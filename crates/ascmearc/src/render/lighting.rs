@@ -313,7 +313,29 @@ impl VisualLight {
                 let base = light_vec(view.base_light(at(i)).unwrap_or_default());
                 sums[i] = base;
                 drawn[i] = base;
-                gains[i] = Vec2::splat(base.element_sum());
+            }
+        }
+        // The flashes' bounce light (part of the base light) fades with their own light: by the
+        // share of the slowest-fading flash, in full while none fades.
+        let flash_bounce = view.flash_bounce();
+        if !flash_bounce.is_empty() {
+            let share = (spells.flash.iter())
+                .map(|&(_, share)| share)
+                .reduce(f32::max)
+                .unwrap_or(1.0);
+            for &(p, light) in flash_bounce {
+                if let Some(i) = index(p)
+                    && flags[i] & LIT != 0
+                {
+                    let gone = light_vec(light) * (1.0 - share);
+                    sums[i] = (sums[i] - gone).max(Vec4::ZERO);
+                    drawn[i] = sums[i];
+                }
+            }
+        }
+        for i in 0..n {
+            if flags[i] & LIT != 0 {
+                gains[i] = Vec2::splat(drawn[i].element_sum());
             }
         }
         // Spell effects' light (and their flashes): never dimmed by their darkening.
@@ -439,20 +461,7 @@ impl VisualLight {
                 }
             })
             .collect();
-        self.keep = keep;
-
-        if (origin, size) != (self.origin, self.size) || cells != self.cells || flags != self.flags
-        {
-            *self = VisualLight {
-                origin,
-                size,
-                cells,
-                flags,
-                keep,
-                dirty: true,
-                last: None,
-            };
-        }
+        self.store(origin, size, cells, flags, keep);
         let idle = *transients == Transients::default() && spells.is_idle();
         self.last = idle.then(|| Inputs {
             origin,
@@ -693,6 +702,38 @@ pub fn update(
 }
 
 impl VisualLight {
+    /// Shows a light made elsewhere (the title scene's wash, `render/title/`): `cells`, row-major,
+    /// are the light of the `size` cells from level position `origin` on, every one of them
+    /// lit and open.
+    pub fn show(&mut self, origin: IVec2, size: UVec2, cells: &[CellLight]) {
+        debug_assert_eq!(cells.len(), (size.x * size.y) as usize);
+        self.store(origin, size, cells.to_vec(), vec![LIT; cells.len()], 1.0);
+    }
+
+    /// Keeps the light of the `size` cells from `origin` on, marked changed only if it is.
+    fn store(
+        &mut self,
+        origin: IVec2,
+        size: UVec2,
+        cells: Vec<CellLight>,
+        flags: Vec<u8>,
+        keep: f32,
+    ) {
+        self.keep = keep;
+        if (origin, size) != (self.origin, self.size) || cells != self.cells || flags != self.flags
+        {
+            (self.origin, self.size, self.cells, self.flags) = (origin, size, cells, flags);
+            self.dirty = true;
+            self.last = None;
+        }
+    }
+
+    /// Forgets what the last composite read, so the next one is never skipped: the light was
+    /// another's meanwhile (the map's layers changed hands, `ui/presentation.rs`).
+    pub fn invalidate(&mut self) {
+        self.last = None;
+    }
+
     /// Whether the light changed since [`VisualLight::take_texels`] last packed it.
     pub fn is_dirty(&self) -> bool {
         self.dirty
@@ -1203,9 +1244,35 @@ mod tests {
         let rgbs = [rgb(&full), rgb(&half), rgb(&out)];
         assert!(rgbs[0] > rgbs[1] && rgbs[1] > rgbs[2], "{rgbs:?}");
         assert!(rgb(&full) > 0.5, "{}", rgb(&full));
-        // Faded out, only the steady base light is left (the flash's bounce light among it).
+        // Faded out, only the steady base light is left: the flash's bounce light fades with it.
+        let bounce = |p: Pos| {
+            let found = view.flash_bounce().iter().find(|(q, _)| *q == p);
+            light_vec(found.map_or(Light::DARK, |(_, l)| *l)).truncate()
+        };
+        assert!(!view.flash_bounce().is_empty(), "the flash bounced");
         let base = light_vec(view.base_light(me).expect("in view")).truncate();
-        assert!((rgb(&out) - base.element_sum()).abs() < 1e-4, "{rgbs:?}");
+        let steady = (base - bounce(me)).max(Vec3::ZERO).element_sum();
+        assert!((rgb(&out) - steady).abs() < 1e-4, "{rgbs:?}");
+        // Halfway, half of the bounce is left.
+        let (&(p, _), lit) = (view.flash_bounce().iter())
+            .map(|b| (b, view.base_light(b.0)))
+            .find(|(b, _)| {
+                !view
+                    .light_sources()
+                    .iter()
+                    .any(|s| s.contributions.iter().any(|c| c.0 == b.0))
+            })
+            .map(|(b, l)| (b, l.expect("in view")))
+            .expect("a cell lit by the flash's bounce alone");
+        let at_p = |l: &VisualLight| l.sample(center(p)).expect("in view").rgb.element_sum();
+        let lit = light_vec(lit).truncate();
+        assert!((at_p(&full) - lit.element_sum()).abs() < 1e-4);
+        let half_left = (lit - bounce(p) * 0.5).element_sum();
+        assert!(
+            (at_p(&half) - half_left).abs() < 1e-4,
+            "{} {half_left}",
+            at_p(&half)
+        );
         assert!(rgb(&out) < 0.4 * rgb(&full), "{rgbs:?}");
 
         // The fade changes how bright, never what is visible: a cell the snapshot shows stays

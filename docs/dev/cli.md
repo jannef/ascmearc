@@ -38,7 +38,8 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   made already. `--crop` cuts a rectangle of the window's pixels, then `--width` scales it
   (keeping the aspect). Anything after `--` goes to the game as it is (`-- --character
   dwarf,female,warrior`; `-- --keys "Esc s" --keys-after-frames 1` acts in the clip's second
-  frame). One palette for every frame (255 colours by median cut, weighted so the
+  frame; `cargo xtask clip -- --screen main` is the title scene behind the main menu). One
+  palette for every frame (255 colours by median cut, weighted so the
   few bright glyphs keep theirs beside the dark floor's shades, no dithering), and each frame
   stores only the rectangle that changed, its unchanged pixels transparent: a 1.5 s clip of a
   spell at 640×360 is about 300 KiB. The same command makes the same bytes every time.
@@ -140,6 +141,10 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   (CLAUDE.md "Golden screenshots"). An entry that passes with over half its pixel budget used is
   listed as `DRIFT`, a warning (on CI, an annotation), not a failure; an entry's `mask` leaves
   rectangles out of the compare (`docs/dev/golden.md`).
+- **Fuzzing the ABC parser**, `cargo xtask fuzz abc [--minutes N]` (`xtask/src/fuzz.rs`): libFuzzer on
+  `crates/ascmearc-score/fuzz` for N minutes (10), seeded with the corpus; needs a nightly
+  toolchain and `cargo-fuzz`, and says so when they are missing. Not in CI: `docs/dev/music.md`
+  "Fuzzing".
 - **Repository hygiene**, `cargo xtask hygiene` (`xtask/src/hygiene.rs`, #2274): fails on a
   merge-conflict marker in a tracked text file (a line starting `<<<<<<<` or `>>>>>>>`, and the
   `=======`/`|||||||` lines of a file that has one; a lone `=======` is a heading rule) and on a
@@ -153,6 +158,24 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   mac-app [--version V] [--out DIR]` assembles `Ascmearc.app` (the binary, `Info.plist`,
   `AppIcon.icns`) around `target/release/ascmearc` into `target/mac-app/` (or DIR), as the
   Release workflow ships it; build the release binary first.
+- **Sounds**, `cargo xtask sfx [ID...] [--from PATH] [--out DIR] [--rate HZ] [--sheet]
+  [--board] [--check]` (`xtask/src/sfx/mod.rs`; the synthesiser is `crates/ascmearc-synth`,
+  the design `docs/design/audio.md`): renders the named sounds (or all) with the synthesiser,
+  every slot of each, into `target/sfx/` (or DIR) as `<id>.<slot>.wav` (mono, 32-bit float: the
+  rendering's own bits), at 48 kHz unless `--rate` says, and prints each rendering's hash and
+  numbers. The sounds are the `[[sound]]` entries of the toml files under `--from` (a folder,
+  or one file; `assets/data/sounds` unless said; a file with no `[[sound]]` is passed over),
+  and each is checked as the loader checks it: an error names the file, the sound, the layer,
+  and the field. `--sheet` adds `<id>.0.png` for each sound's slot 0: its waveform against
+  full scale, its spectrogram (0 to 20 kHz, 90 dB), and its numbers (`sfx/sheet.rs`).
+  `--board` adds `sounds.html`: one self-contained page with a play button for every slot,
+  the sheets, and a button that plays the set in a row (`sfx/board.rs`). `--check` writes
+  nothing: every sound renders in every slot at 44.1 and 48 kHz, none is silent, and each
+  rendering starts and ends at zero, is finite, and stays under its ceiling. (The renderings'
+  hashes are held by the synthesiser's own snapshot tests, not here.) The design's first two
+  sounds, as it wrote them, are the synthesiser's test data: `cargo xtask sfx --from
+  crates/ascmearc-synth/tests/sounds --sheet --board`. Nothing it writes is committed; a
+  sound PR posts the sheets, the board, and the WAVs with `cargo xtask pr-assets push`.
 - **Frame-time benchmark**, `cargo xtask bench-frames [WxH]`: release, offscreen; the hub, again
   with the Flicker switch off (`steady`), the vast level, and fifty glowing actors with the spell glow
   on and off (`glow`, `g-off`), `xtask/src/bench_glow.rs`, and the forest in heavy rain (`rain`: the particle layer at its densest, #2268); method and results in `docs/perf.md`.

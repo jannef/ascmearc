@@ -12,6 +12,27 @@ use ascmearc_core::talent::OffenceEffect;
 use ascmearc_core::text::and_list;
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("weapons.md", weapons),
+    ("weapon-handling.md", weapon_handling),
+    ("finesse-weapons.md", finesse_weapons),
+    ("light-weapons.md", light_weapons),
+    ("launchers.md", launchers),
+    ("shot-distance.md", shot_distance),
+    ("ammunition.md", ammunition),
+    ("armour.md", armour),
+    ("piercing.md", piercing),
+    ("protection.md", protection),
+    ("stances.md", stances),
+    ("to-hit.md", to_hit),
+    ("hit-chances.md", hit_chances),
+    ("threats.md", threats),
+    ("hit-points.md", hit_points),
+    ("health.md", health),
+    ("regeneration.md", regeneration),
+];
+
 /// The natural rolls of a threat range: `22–24`, or `24` alone.
 pub(super) fn threat_range(threat: u8) -> String {
     if i32::from(threat) >= combat::HIGHEST {

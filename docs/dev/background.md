@@ -109,9 +109,9 @@ line's kind and worth) and read the new stories before pinning them.
 
 ## The wiki (B3, #704)
 
-`xtask/src/wiki/background.rs`, one function a table, registered in `generate()` after the
-horoscope's: `background-tiers.md` (each kind's odds per chapter, at least one and the expected
-count in a story of the Ascmearc's eight chapters, its worth band, whether it may take),
+`xtask/src/wiki/background.rs`, one function a table, registered in its `TABLES`:
+`background-tiers.md` (each kind's odds per chapter, at least one and the expected count in a
+story of the Ascmearc's eight chapters, its worth band, whether it may take),
 `background-points.md` (`[points]` in words), and `background-<chapter>.md` for the nine
 chapters of a story in the Ascmearc (never the showcase's road; the companion's is told only
 with a starting beast): every line, commonest first

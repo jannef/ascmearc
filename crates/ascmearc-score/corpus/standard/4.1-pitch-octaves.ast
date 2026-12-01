@@ -1,0 +1,6 @@
+tune
+  X: 1
+  T: "Pitch"
+  K: C
+body
+  music: C-1 _ C _ c _ c+1 _ C-1 _ C+1 _ c+2
