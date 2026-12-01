@@ -38,7 +38,7 @@ use crate::render::particles::{self, Placer};
 use crate::render::post::{self, ScreenTints};
 use crate::render::shadows::{self, Shadows};
 use crate::render::{ConsoleLayout, Effects, Rendering, VisualTime};
-use crate::settings::{Role, Settings};
+use crate::settings::{Palette, Role, Settings};
 use ascmearc_core::Pos;
 use ascmearc_core::content::ParticleAmount;
 
@@ -136,8 +136,9 @@ struct Memory {
     mask: particle_mask::Mask,
     mask_run: Seen,
     /// What the kinds table was last made from: the content, the run (its content is the
-    /// run's own), the settings (the palette), and the atlas.
-    kinds: [Seen; 3],
+    /// run's own), the palette, and the atlas.
+    kinds: [Seen; 2],
+    kinds_palette: Option<Palette>,
     kinds_atlas: Option<u32>,
 }
 
@@ -380,7 +381,8 @@ impl MapPresentation {
         let (atlas, m) = (shared.atlas, &mut self.memory);
         let content_changed = m.kinds[0].changed(content.revision());
         let run_changed = run.is_some_and(|run| m.kinds[1].changed(run.made()));
-        let palette_changed = m.kinds[2].changed(settings.revision());
+        let palette = Some(settings.palette);
+        let palette_changed = std::mem::replace(&mut m.kinds_palette, palette) != palette;
         let built = Some(atlas.revision());
         let atlas_changed = std::mem::replace(&mut m.kinds_atlas, built) != built;
         let stale = resend || content_changed || run_changed || palette_changed || atlas_changed;
