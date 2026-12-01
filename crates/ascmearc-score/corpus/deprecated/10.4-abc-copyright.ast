@@ -1,0 +1,8 @@
+tune
+  X: 1
+  T: "t"
+  %%: abc-copyright "(C) John Smith"
+  %%: abc-edited-by "Fred Bloggs"
+  K: C
+body
+  music: C

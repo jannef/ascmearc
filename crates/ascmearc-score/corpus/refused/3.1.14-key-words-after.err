@@ -1,0 +1,4 @@
+4:11: K: field: `major` is not part of a key: after the key come its accidentals (`^f`), a clef (`bass`; one the standard does not name is `clef=name`), and properties (`transpose=-2`) (ABC 2.1 §3.1.14)
+5:12: K: field: `minor` is not part of a key: after the key come its accidentals (`^f`), a clef (`bass`; one the standard does not name is `clef=name`), and properties (`transpose=-2`) (ABC 2.1 §3.1.14)
+5:26: K: field: `7` stands against the key: white-space separates the key from its accidentals, clef, and properties (`K:Dm =c`, `K:D m=c`) (ABC 2.1 §3.1.14)
+5:36: K: field: `=c` stands against the key: white-space separates the key from its accidentals, clef, and properties (`K:Dm =c`, `K:D m=c`) (ABC 2.1 §3.1.14)

@@ -1,0 +1,6 @@
+tune
+  X: 1
+  T: "Beams"
+  K: C
+body
+  music: A*2 B C _ A*2 _ B _ C _ A*2 ` ` B ` ` C

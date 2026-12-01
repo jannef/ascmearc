@@ -1,0 +1,7 @@
+%abc-2.1
+X:1
+T:t
+I:decoration +
+K:C
+!trill!C|
+% 12.1.2: under I:decoration + "any !...! decorations will generate an error message".

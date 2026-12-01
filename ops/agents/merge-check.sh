@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# The pre-merge check: ops/agents/merge-check.sh [--no-wait] [--merge] <PR>
-#                  or: ops/agents/merge-check.sh --local <REF> [--onto <MAIN>]
+# The pre-merge check: ops/agents/merge-check.sh [--no-wait] [--merge] [--allow-merge-only <PATH> <REASON>]... <PR>
+#                  or: ops/agents/merge-check.sh --local <REF> [--onto <MAIN>] [--allow-merge-only <PATH> <REASON>]...
 #
 # Waits for the PR's required CI, then checks what the squash merge would do to main:
 #   - every check's state (a failing required check fails);
@@ -15,19 +15,31 @@
 #     "Reviewing a PR");
 #   - GitHub's mergeable state.
 # Exits 1 with the reasons on any failure. --merge squash-merges when everything passes (pinned
-# to the checked head commit) and pulls main. --no-wait reads CI as it is instead of watching.
+# to the checked head commit) and pulls main. --no-wait reads CI as it is instead of watching;
+# without it, the script first waits for the required checks to appear (GitHub creates them a
+# little after a push; MERGE_CHECK_APPEAR_TIMEOUT seconds, default 300), then watches them.
+# --allow-merge-only lets one file through the scope check that a merge resolution alone changed
+# (a reviewed compile fix the merge required, #2288); the reason is printed with it. Repeatable.
 # --local checks a local commit's squash onto origin/main without GitHub: the merge-tree, scope,
 # and revert checks only (a branch before it is pushed, or a constructed test case); --onto
 # replaces origin/main (to replay an old merge: the squash commit's parent).
 # Run it from any checkout of the repository; it creates no branches and no files there.
 set -uo pipefail
 
-usage() { echo "usage: $0 [--no-wait] [--merge] <PR> | --local <REF> [--onto <MAIN>]" >&2; exit 2; }
+usage() {
+  echo "usage: $0 [--no-wait] [--merge] [--allow-merge-only <PATH> <REASON>]... <PR>" >&2
+  echo "   or: $0 --local <REF> [--onto <MAIN>] [--allow-merge-only <PATH> <REASON>]..." >&2
+  exit 2
+}
 WAIT=1 MERGE=0 PR='' LOCAL='' ONTO=''
+ALLOW_PATHS=() ALLOW_REASONS=()
 while [ $# -gt 0 ]; do
   case $1 in
     --no-wait) WAIT=0 ;;
     --merge) MERGE=1 ;;
+    --allow-merge-only)
+      [ $# -ge 3 ] && [ -n "$2" ] && [ -n "$3" ] || usage
+      ALLOW_PATHS+=("$2"); ALLOW_REASONS+=("$3"); shift 2 ;;
     --local) [ $# -ge 2 ] || usage; LOCAL=$2; shift ;;
     --onto) [ $# -ge 2 ] || usage; ONTO=$2; shift ;;
     *[!0-9]*|'') usage ;;
@@ -50,6 +62,19 @@ if [ -z "$LOCAL" ]; then
 REPO=$(gh repo view --json nameWithOwner -q .nameWithOwner) || exit 1
 echo "== PR #$PR: $(gh pr view "$PR" --json title -q .title)"
 if [ "$WAIT" = 1 ]; then
+  # Right after a push GitHub has not created the check runs yet, and `gh pr checks --watch`
+  # returns at once with "no required checks reported": wait for them to appear first.
+  APPEAR_TIMEOUT=${MERGE_CHECK_APPEAR_TIMEOUT:-300}
+  waited=0
+  until [ "$(gh pr checks "$PR" --required --json name 2>/dev/null | jq length 2>/dev/null)" -gt 0 ] 2>/dev/null; do
+    if [ "$waited" -ge "$APPEAR_TIMEOUT" ]; then
+      echo "   no required checks appeared in ${APPEAR_TIMEOUT}s"
+      break
+    fi
+    [ "$waited" = 0 ] && echo "   waiting for the required checks to appear (up to ${APPEAR_TIMEOUT}s)..."
+    sleep 15
+    waited=$((waited + 15))
+  done
   echo "   waiting for the required checks..."
   gh pr checks "$PR" --required --watch --interval 30 >/dev/null 2>&1
 fi
@@ -125,8 +150,35 @@ fi
 git log --no-merges --no-renames --format= --name-only "$MAIN..$HEAD_SHA" | sed '/^$/d' \
   | sort -u > "$TMP/own.names"
 OUTSIDE=$(comm -23 "$TMP/squash.names" "$TMP/own.names")
+# --allow-merge-only: reviewed exceptions, each printed with its reason.
+ALLOWED_USED=()
+if [ -n "$OUTSIDE" ] && [ "${#ALLOW_PATHS[@]}" != 0 ]; then
+  KEPT=''
+  while read -r f; do
+    allowed=
+    for i in "${!ALLOW_PATHS[@]}"; do
+      if [ "${ALLOW_PATHS[$i]}" = "$f" ]; then allowed=$i; break; fi
+    done
+    if [ -n "$allowed" ]; then
+      ok "scope: $f changed only by a merge commit, allowed: ${ALLOW_REASONS[$allowed]}"
+      ALLOWED_USED+=("$f")
+    else
+      KEPT+="$f"$'\n'
+    fi
+  done <<<"$OUTSIDE"
+  OUTSIDE=$(printf '%s' "$KEPT" | sed '/^$/d')
+fi
+for p in ${ALLOW_PATHS[@]+"${ALLOW_PATHS[@]}"}; do
+  used=0
+  for u in ${ALLOWED_USED[@]+"${ALLOWED_USED[@]}"}; do [ "$u" = "$p" ] && used=1; done
+  [ "$used" = 1 ] || warn "--allow-merge-only $p: not a file changed only by a merge (unused)"
+done
 if [ -z "$OUTSIDE" ]; then
-  ok "scope: every changed file was changed by the branch's own commits"
+  if [ "${#ALLOWED_USED[@]}" = 0 ]; then
+    ok "scope: every changed file was changed by the branch's own commits"
+  else
+    ok "scope: every other changed file was changed by the branch's own commits"
+  fi
 else
   fail "scope: changed only by a merge commit, by no commit of the branch's own:"
   while read -r f; do echo "        $f"; done <<<"$OUTSIDE"
@@ -242,6 +294,11 @@ if [ "${#FAILS[@]}" != 0 ]; then
   exit 1
 fi
 echo "READY: ${PR:+#$PR}${LOCAL}"
+for f in ${ALLOWED_USED[@]+"${ALLOWED_USED[@]}"}; do
+  for i in "${!ALLOW_PATHS[@]}"; do
+    [ "${ALLOW_PATHS[$i]}" = "$f" ] && echo "  allowed merge-only change: $f (${ALLOW_REASONS[$i]})" && break
+  done
+done
 if [ "$MERGE" = 1 ]; then
   gh pr merge "$PR" --squash --match-head-commit "$HEAD_SHA" || exit 1
   if [ "$(git rev-parse --abbrev-ref HEAD)" = main ]; then git pull -q --ff-only; else git fetch -q origin; fi

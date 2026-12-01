@@ -1,0 +1,17 @@
+%abc-2.1
+% 4.6: "[clef=]<clef name>[<line number>][+8 | -8] [middle=<pitch>] [transpose=<semitones>]
+% [octave=<number>] [stafflines=<lines>]". The first four lines and the mozart: line are the
+% standard's examples; "unknown names should be ignored"; t= and m= are the abbreviations.
+X:1
+T:Clefs
+K:C
+K:   clef=alto
+K:   perc stafflines=1
+K:Am transpose=-2
+V:B  middle=d bass
+K:bass3
+K:treble-8
+K:bass middle=d transpose=-24
+V:p1 perc stafflines=3 m=C  mozart:noteC=snare-drum
+K:C clef=soprano octave=1 t=2
+C

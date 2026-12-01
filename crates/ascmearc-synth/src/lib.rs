@@ -1,10 +1,11 @@
 //! Ascmearc's synthesiser: numbers in, samples out (docs/design/audio.md).
 //!
 //! A [`Sound`] is up to a few [`Layer`]s of numbers in real units (seconds, hertz, decibels,
-//! semitones). [`render`] turns one of its slots into mono samples at a device's rate, as loud
-//! as every other sound: a pure function of the sound, the rate, the slot, and the mix's
-//! loudness numbers, with the same bits on every platform. Under it is the streaming
-//! [`Voice`], which fills blocks and allocates nothing.
+//! semitones). [`render`] turns one of its slots into samples at a device's rate (one channel,
+//! or two for a stereo sound, and a feed for a subwoofer if it asks for one), as loud as every
+//! other sound: a pure function of the sound, the rate, the slot, and the mix's numbers, with
+//! the same bits on every platform. Under it is the streaming [`Voice`], which fills blocks and
+//! allocates nothing once it is made.
 //!
 //! The crate knows nothing of the game: no I/O, no clock, no threads, no `unsafe`.
 //!
@@ -17,7 +18,9 @@
 //! - `filter`: a layer's low-pass and high-pass, and the sound's two: the band's top and the
 //!   DC blocker.
 //! - `rough`: `crush_rate`, `crush_bits`, and `drive`.
-//! - [`voice`]: the streaming voice and [`render`].
+//! - `space`: the sound's echo and room, and the LFE feed's low-pass.
+//! - [`voice`]: the streaming voice, a layer's pan, and [`render`], which makes the rendering
+//!   equal and cuts a spaced sound's silent end.
 //! - [`loudness`]: ITU-R BS.1770's measure, and how a rendering is made equal by it.
 //! - [`stats`]: a rendering's hash and what its numbers say, for the tests and the reports.
 //!
@@ -92,6 +95,7 @@ mod osc;
 mod rough;
 pub mod slot;
 pub mod sound;
+mod space;
 pub mod stats;
 pub mod voice;
 
@@ -100,7 +104,7 @@ pub use check::{Error, Problem, validate};
 pub use form::File;
 pub use loudness::Loudness;
 pub use sound::{
-    Category, Curve, Jitter, Jump, Layer, Limits, Move, Sound, Tremolo, Vibrato, Wave,
+    Category, Curve, Echo, Jitter, Jump, Layer, Limits, Move, Reverb, Sound, Tremolo, Vibrato, Wave,
 };
 pub use voice::{Rendering, Voice, render};
 
@@ -126,5 +130,7 @@ mod rate_tests;
 mod rough_tests;
 #[cfg(test)]
 mod slot_tests;
+#[cfg(test)]
+mod space_tests;
 #[cfg(test)]
 mod test_support;

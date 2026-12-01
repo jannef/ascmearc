@@ -65,8 +65,10 @@ PR merges only after that approval. A design that needs approval first is a draf
   same PR.
 - **Never open a game window on the owner's desktop**: it steals their focus. `cargo dev` (or the
   game binary) runs only with `--capture`, which renders offscreen and exits; `cargo xtask clip`
-  and `cargo xtask golden` capture the same way. A check that needs a real window (closing it,
-  Ctrl+C, the app menu) goes in the PR as "owner to verify". Only the owner's explicit permission,
+  and `cargo xtask golden` capture the same way. CI's window smoke test (`cargo xtask
+  window-smoke`, Linux only, on an Xvfb of its own) covers a window's keys, a resize, the close
+  button, and SIGTERM; any other check that needs a real window (macOS's app menu and Dock, a
+  real GPU) goes in the PR as "owner to verify". Only the owner's explicit permission,
   given for that occasion, lifts this.
 - **The FX team** (eye-candy effects, #2258) uses the engine and never changes it: an FX agent
   edits the client (`crates/ascmearc/`, its render and UI code, data), never
@@ -97,7 +99,9 @@ CI compares every entry in `tests/golden/manifest/*.toml` with `tests/golden/<na
 
 ### Golden references from a CI run
 
-For an agent without lavapipe (macOS). Trigger the run once on the pushed branch (`gh workflow
+For an agent without lavapipe (macOS). `cargo xtask golden --from-ci` does the steps below but
+the looking and the choosing (`--no-wait` to start the run and stop; `--run RUN` to compare it
+later; `--accept NAME...` to copy in; `docs/dev/golden.md` "References from a CI run"). Trigger the run once on the pushed branch (`gh workflow
 run ci.yml --ref <BRANCH> -f update_golden=true`) unless GOLDEN_RUN gives one; don't wait on it:
 report its run id and stop if it isn't done. Then `gh run download <RUN> -n golden-references -D
 <scratch>/<SLUG>-golden` (never straight into `tests/golden`), and compare each image with the
@@ -191,11 +195,7 @@ agent that wrote it, reads the diff. **Required** for PRs that change code: anyt
 `crates/` or `xtask/src/`, the engine, and refactors. **Skipped** for PRs that change only docs,
 the wiki, design documents (they get "Reviewing a design" when the integrator asks), data and
 language files, golden references, or the version. The integrator decides a mixed PR by whether
-its code part can be wrong. **Pipeline PRs of the audio and music epic (#2304)** get two
-independent reviews, by default both on Opus (Fable only when the integrator judges a PR hard
-enough to benefit: the owner, 2026-12-01, "be considerate of fable usage"); each reviewer works
-alone, pushes nothing (with NOTES "independent review", a trivial fix is a finding too), and
-neither reads the other's review.
+its code part can be wrong.
 
 1. Read the PR's diff (`gh pr diff PR`) and only the code around it that you need; do **not**
    read the author's reasoning, the PR's comments, or another review first (the PR body after
@@ -214,8 +214,7 @@ neither reads the other's review.
    empty review is a valid result.
 4. Fix only trivial defects yourself: a wrong comment or number, a one-line bug whose fix is
    obvious (with its test). Commit them on the PR's branch as a normal push, and list them under
-   "Fixed in <sha>". Everything else is a finding for the integrator. Under NOTES "independent
-   review" push nothing: a trivial fix is a finding like any other.
+   "Fixed in <sha>". Everything else is a finding for the integrator.
 5. Post one comment headed `## Review` as soon as your checks are done, before anything else (a
    session that hits its budget first loses the whole review; `gh pr comment PR --body-file ...`;
    `merge-check.sh` looks for it): the findings, each with its file and line, the failure, and a suggested fix; what you

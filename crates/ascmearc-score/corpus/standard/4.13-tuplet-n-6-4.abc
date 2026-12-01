@@ -1,0 +1,7 @@
+%abc-2.1
+% 4.13: as 4.13-tuplet-n-3-8; 6/4 is not in the list either.
+X:1
+T:Tuplets of n in 6/4
+M:6/4
+K:C
+(5abcde|(7abcdefg|(9abcdefgab|

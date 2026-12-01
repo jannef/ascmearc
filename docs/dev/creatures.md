@@ -298,10 +298,10 @@ the open cells beside the player in row order (`is_walkable`, not `swim`, not a 
 actor; none: nothing more drawn), then the Dexterity check (`check::check`, two draws) with
 `knock_away::hold` (Dexterity modifier and talent checks, the weapon's skill rank, the grip:
 `[knock_away]`'s `two_handed` or `shield` (`data/rules/tuning.toml`), or the `OneWeapon` style's rank), then `index(n)` for the cell
-with two or more. The stack leaves the pack (`after_removal`) onto the cell's pile; a spirit
-stack is taken off and `fade_spirit` says it goes. No noise of its own (the fight's is heard).
+with two or more. A cursed weapon (`bound`) stays. The stack leaves the pack (`after_removal`)
+onto the cell's pile. No noise of its own (the fight's is heard).
 **Words**: "The ultroloth knocks your long sword from your hand!", "It lands beside you.".
-**Wiki**: `creature_disarmers` (`creature-disarmers.md`, "Disarmers" in `creature-numbers.md`).
+**Wiki**: `creature_disarmers` (`creature-disarmers.md`, "Disarmers" in `creature-tricks.md`).
 **Tests**: `world/combat/knock_away_tests.rs` (the roster pinned there). No talent (a gimmick).
 
 Casters (#1102). **Data**: `spells = [...]` on a

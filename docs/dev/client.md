@@ -174,6 +174,13 @@ from the one glyph into the other. The colour is the vertex's: the client blends
   slot widths, positive outside the ink: three quarters of a cell width outside and a quarter
   inside, in steps of 1/255, clamped. A slot is measured alone. The slots are as many a row as
   the atlas's, each `FreeGlyphParams::sdf_cell` texels, `sdf_scale` texels a pixel.
+- *The console binds it too* (#2293): the map and UI layers have the field at binding 11 and
+  the same two numbers in `ConsoleParams` (`sdf_cell`, `sdf_scale`; the client sends the
+  atlas's), and read it through the free glyphs' own function (`renderer/sdf.wgsl::sdf_outside`;
+  `console.wgsl::glyph_outside` for a cell's glyph), so outlines, shadows, and lit strokes on
+  map glyphs can come from it. Nothing the console draws reads it yet (the goldens are
+  unchanged); a GPU test reads it back through a probe stage (`renderer/console_probe.wgsl`)
+  and holds it to the field's bytes.
 - *How it is made* (`render/sdf.rs`): from the supersampled coverage, by an exact Euclidean
   distance transform (Felzenszwalb and Huttenlocher's, linear in the texels), a partly covered
   texel seeded with its coverage's distance from one half. A slot is at most 48 texels tall
@@ -222,7 +229,7 @@ Two calls, and nothing of the client runs anywhere else.
 command line that skips the menu; a failure there ends the process with a message and no
 window), in this order: the font, the effect switches, and the visual clock (`Rendering::new`); the screens the command line asks for (`Client::start`: the main menu,
 `--screen`), then `--fire`, `--look`, and `--keys` (the keys wait as the first
-frame's presses); then the warnings found before there was a log are logged
+frame's presses); then the warnings held since the start are logged
 (`logging::log_early_warnings`).
 
 **`Client::frame(input, dt)`**, in this order:
@@ -452,8 +459,8 @@ host").
   layers share one index buffer.
 - **The shaders are plain WGSL** (`renderer/console.wgsl` and the files beside it), embedded
   with `include_str!` and joined in Rust (`renderer/shaders.rs`): there is no import, a module
-  is its parts one after another (`frame.wgsl`, `fullscreen.wgsl`, `lighting.wgsl`, then
-  `console.wgsl`). The constants a shader shares with the client's Rust are held to it by the
+  is its parts one after another (`frame.wgsl`, `fullscreen.wgsl`, `lighting.wgsl`,
+  `sdf.wgsl`, then `console.wgsl`). The constants a shader shares with the client's Rust are held to it by the
   client's tests (`render::shader_source`, `docs/dev/rendering.md`).
 - **Two vertex shaders of our own**: `fullscreen` (one triangle over the screen, from the
   vertex index: the consoles, the tint, bloom's passes) and each quad layer's `vertex`, which
@@ -582,8 +589,9 @@ host").
     0.42 before).
 - **A lost device** loses the renderer and all it was given. `Gpu::lost` says so; the host
   makes a new `Gpu` and a new `Renderer`, sends the client `InputEvent::SurfaceLost`, and the
-  next frame carries everything again (tested: a new renderer given a whole frame draws the
-  same picture).
+  next frame carries everything again (tested in `host/headless.rs`: a device destroyed
+  mid-run is made anew, the client is told `SurfaceLost` once, and its whole frame draws the
+  same picture on the new device).
 
 ## The engine's host
 
@@ -751,8 +759,8 @@ no error in the console. CI's `web-smoke` job runs it on pushes to `main`, non-b
 
 - **`crates/ascmearc` is a library and the game's binary.** Its library
   (`crates/ascmearc/src/lib.rs`) is the client: every module but the binary's, private, with
-  a public face of what a binary needs and no more: `Args`, `file_command`, `prepare`,
-  `Prepared::start`, `Client` (its `frame`), `create_log_file`, and the seam (`frontend`). Its
+  a public face of what a binary needs and no more: `Args`, `file_command`, `locate`,
+  `prepare`, `Prepared::start`, `Client` (its `frame`), `create_log_file`, and the seam (`frontend`). Its
   binary `ascmearc` (`crates/ascmearc/src/main.rs`, the desktop's start in
   `crates/ascmearc/src/desktop.rs`, the page's in `crates/ascmearc/src/page.rs`) is the client
   on the engine's host: the package depends on `ascmearc-engine` with `host`.
@@ -760,13 +768,14 @@ no error in the console. CI's `web-smoke` job runs it on pushes to `main`, non-b
   --locked ascmearc`, the release build, and the web build are that binary.
 - **The start is the library's** (`crates/ascmearc/src/startup.rs`), so the desktop and the
   page cannot drift: `file_command` (the flags that print and exit: `--paths`, `--move-data`,
-  the keymap's two), `prepare` (the folders, the log file's name and the crash reports' hook,
-  the settings, the content, the language check, the run of a command line that skips the
-  menu; a failure is told on stderr and is `Failed`), and `Prepared::start` (the graveyard, the
-  UI's words, `Client::new`). The binary installs its host's log between the last two, since
-  the client's start logs.
-- **The desktop's `main`** (`desktop.rs`) is the start above,
-  `host::log::install(create_log_file())`, and then `host::run_headless` if the command line
+  the keymap's two), `locate` (the folders, the log file's name and the crash reports' hook),
+  `prepare` (the settings, the content, the language check, the run of a command line that
+  skips the menu; a failure is told on stderr and is `Failed`), and `Prepared::start` (the
+  graveyard, the UI's words, `Client::new`). The binary installs its host's log between
+  `locate` and `prepare`, since both `prepare` (a resumed run's turn, #2333) and the client's
+  start log.
+- **The desktop's `main`** (`desktop.rs`) is the start above, with
+  `host::log::install(create_log_file())` after `locate`, and then `host::run_headless` if the command line
   has `--capture`, else `host::run_window`; the host's `Exit` is its exit code.
 - **A capture never opens a window**: `run_headless` has no winit in it ("The engine's
   host"), and the binary chooses it whenever `--capture` is given (`Client::captures`), which
@@ -785,10 +794,10 @@ no error in the console. CI's `web-smoke` job runs it on pushes to `main`, non-b
   (`crates/ascmearc/src/page.rs`; wasm-bindgen calls a binary's `main` as the module
   is initialised, so there is no `cdylib` and no export of our own). Its start is
   `host::log::install()` (the console, and a panic's message there), `Args::from_env`
-  (no command line: the defaults), `prepare`, `Prepared::start`, and `host::run_web` with the
-  client boxed and the page's canvas (`ascmearc-canvas`), which returns once the loop is set
-  going. The log is installed before `prepare` here, not after it: there is no log file to
-  name first, and a panic of the start should reach the console. A start that fails panics,
+  (no command line: the defaults), `locate`, `prepare`, `Prepared::start`, and `host::run_web`
+  with the client boxed and the page's canvas (`ascmearc-canvas`), which returns once the loop
+  is set going. The log is installed before `locate` here: there is no log file to name
+  first, and a panic of the start should reach the console. A start that fails panics,
   so the module's `init()` rejects and the page tells the player
   that the game could not start. `file_command`, `create_log_file`, `run_headless`, and
   `run_window` are the desktop's (`desktop.rs` is not built for wasm32). Everything else of
@@ -893,7 +902,8 @@ record; this file describes what is there now.
   them; elsewhere, with no adapter at all, they pass and say so on stderr. Every engine test
   that draws (these and `host/headless.rs`'s) takes the one device in `renderer/test_gpu.rs`,
   made once and taken in turn: lavapipe crashed the test binary with devices made and dropped
-  on several threads at once. A console is drawn cell by cell from the top
+  on several threads at once. The lost-device test makes and destroys its own devices while it
+  holds that turn, so they too are made one test at a time. A console is drawn cell by cell from the top
   left; the layers lie in order (free glyphs over the map, the tint over both and clipped, the
   UI over the tint); tints are drawn in the frame's order, one renderer given new tints the
   next frame draws the new ones, and a frame with none after them shows none; a shaped tint is `Tint::opacity` on every pixel within one step, with bloom and

@@ -264,6 +264,8 @@ impl Rendering {
                 } else {
                     0.0
                 },
+                sdf_cell: atlas.sdf_cell.as_vec2().to_array(),
+                sdf_scale: atlas.sdf_scale,
             }
         };
         let screen = Rect::from_corners(Vec2::ZERO, layout.window.as_vec2());

@@ -398,6 +398,38 @@ fn a_state_too_small_to_hear_is_zero_not_a_subnormal() {
     assert_eq!(last, 0.0);
 }
 
+/// §8.2's ring-down: a low-pass at full resonance, struck and then fed silence, is exactly
+/// zero within a second, at the slowest common rate and the fastest, and nothing on its way
+/// out is subnormal; so is the DC blocker.
+#[test]
+fn a_ringing_filter_settles_to_zero_at_every_rate() {
+    for rate in [48000.0, 768_000.0] {
+        let mut filter = low(Move::fixed(5000.0), Some(8.0), rate);
+        filter.tick(1.0, 0.0, rate);
+        let mut ticks = 0;
+        while !filter.quiet() {
+            let out = filter.tick(0.0, 0.0, rate);
+            assert!(!out.is_subnormal(), "{out} at {rate} Hz");
+            ticks += 1;
+            assert!(
+                f64::from(ticks) < rate,
+                "the state never settles at {rate} Hz"
+            );
+        }
+        for _ in 0..1000 {
+            assert_eq!(filter.tick(0.0, 0.0, rate), 0.0);
+        }
+        let mut blocker = DcBlocker::new(rate);
+        blocker.tick(1.0);
+        let mut last = 1.0;
+        for _ in 0..rate as usize {
+            last = blocker.tick(0.0);
+            assert!(!last.is_subnormal(), "{last} at {rate} Hz");
+        }
+        assert_eq!(last, 0.0, "{rate} Hz");
+    }
+}
+
 #[test]
 fn the_bands_top_is_an_eighth_order_butterworth_at_twenty_kilohertz() {
     for rate in [48000.0, 88200.0, 96000.0, 192_000.0] {

@@ -55,6 +55,28 @@ pub mod range {
     pub const JITTER_TIME: Range = Range::new(0.0, 0.5);
     /// dB: `jitter.gain`.
     pub const JITTER_GAIN: Range = Range::new(0.0, 6.0);
+    /// Seconds: `echo.delay`.
+    pub const ECHO_DELAY: Range = Range::new(0.02, 0.5);
+    /// A share: `echo.feedback`.
+    pub const ECHO_FEEDBACK: Range = Range::new(0.0, 0.7);
+    /// A share: `echo.mix`.
+    pub const ECHO_MIX: Range = Range::new(0.0, 1.0);
+    /// Hz: `echo.lowpass`.
+    pub const ECHO_LOWPASS: Range = Range::new(400.0, 20000.0);
+    /// −1 left to 1 right: a layer's `pan` and `echo.spread`.
+    pub const SIDE: Range = Range::new(-1.0, 1.0);
+    /// A share of a small room's delays: `reverb.size`.
+    pub const REVERB_SIZE: Range = Range::new(0.5, 3.0);
+    /// Seconds: `reverb.decay`.
+    pub const REVERB_DECAY: Range = Range::new(0.1, 4.0);
+    /// Hz: `reverb.damp`.
+    pub const REVERB_DAMP: Range = Range::new(200.0, 20000.0);
+    /// A share of a click's energy: `reverb.mix`.
+    pub const REVERB_MIX: Range = Range::new(0.0, 2.0);
+    /// A share: `reverb.width`.
+    pub const REVERB_WIDTH: Range = Range::new(0.0, 1.0);
+    /// dB: a sound's `lfe`.
+    pub const LFE: Range = Range::new(-24.0, 6.0);
 
     /// Hz: a pitch, or a noise's clock, and what either may reach with jumps, vibrato, and
     /// jitter.
@@ -99,7 +121,7 @@ pub mod range {
     /// dB.
     pub const DRIVE: Range = Range::new(1.0, 24.0);
     /// Hz: the device rates every guarantee holds at.
-    pub const RATE: Range = Range::new(8000.0, 192_000.0);
+    pub const RATE: Range = Range::new(8000.0, 768_000.0);
 }
 
 /// The most jumps a layer may have.
@@ -256,6 +278,26 @@ fn check_sound(sound: &Sound, limits: &Limits) -> Result<(), Fault> {
         in_range("jitter.time", jitter.time, range::JITTER_TIME)?;
         in_range("jitter.filter", jitter.filter, range::JITTER_SEMITONES)?;
         in_range("jitter.gain", jitter.gain, range::JITTER_GAIN)?;
+    }
+    if sound.seed.as_deref() == Some("") {
+        return Err(("seed", Problem::Empty));
+    }
+    if let Some(echo) = &sound.echo {
+        in_range("echo.delay", echo.delay, range::ECHO_DELAY)?;
+        in_range("echo.feedback", echo.feedback, range::ECHO_FEEDBACK)?;
+        in_range("echo.mix", echo.mix, range::ECHO_MIX)?;
+        in_range("echo.lowpass", echo.lowpass, range::ECHO_LOWPASS)?;
+        in_range("echo.spread", echo.spread, range::SIDE)?;
+    }
+    if let Some(reverb) = &sound.reverb {
+        in_range("reverb.size", reverb.size, range::REVERB_SIZE)?;
+        in_range("reverb.decay", reverb.decay, range::REVERB_DECAY)?;
+        in_range("reverb.damp", reverb.damp, range::REVERB_DAMP)?;
+        in_range("reverb.mix", reverb.mix, range::REVERB_MIX)?;
+        in_range("reverb.width", reverb.width, range::REVERB_WIDTH)?;
+    }
+    if let Some(lfe) = sound.lfe {
+        in_range("lfe", lfe, range::LFE)?;
     }
     Ok(())
 }
@@ -539,5 +581,6 @@ fn check_stages(layer: &Layer) -> Result<(), Fault> {
     if let Some(drive) = layer.drive {
         in_range("drive", drive, range::DRIVE)?;
     }
+    in_range("pan", layer.pan, range::SIDE)?;
     Ok(())
 }

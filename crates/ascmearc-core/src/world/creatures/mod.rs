@@ -23,6 +23,7 @@ mod spin;
 pub(in crate::world) mod split;
 pub(in crate::world) mod statue;
 mod summon;
+pub(in crate::world) mod summon_dev;
 pub(in crate::world) mod unseen;
 cfg_if! {
     if #[cfg(test)] {
@@ -54,6 +55,7 @@ cfg_if! {
         mod spin_tests;
         mod split_tests;
         mod statue_tests;
+        mod summon_dev_tests;
         mod summon_tests;
         mod tag_tests;
         mod unique_tests;

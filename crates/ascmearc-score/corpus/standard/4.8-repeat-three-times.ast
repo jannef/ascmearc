@@ -1,0 +1,6 @@
+tune
+  X: 1
+  T: "A section three times"
+  K: C
+body
+  music: bar(|::) C D E F bar(::|)

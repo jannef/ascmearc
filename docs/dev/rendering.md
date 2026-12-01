@@ -81,6 +81,8 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
    coverage would only cross-fade. The caller moves it and blends its colour. How the field is
    made, what it costs, and how the shader draws from it: `docs/dev/client.md`, "Morphing".
    A seen death uses it ("A death that morphs", below); `--morph AB` (dev) shows one.
+   The console shader binds the same field (#2293), so map and UI glyphs can be read as
+   distances too; nothing draws with it there yet.
    **Colour bands** (#463): a glyph's `bands` draw it in up to four horizontal
    bands (`free_glyph::Bands`: the glyph's colour first, then `more`, a `count`, and a `drift`).
    The vertex's glyph data is `[slot, flags, count, drift bits]` and the other three colours are

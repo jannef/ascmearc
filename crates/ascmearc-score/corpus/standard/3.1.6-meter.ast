@@ -1,0 +1,12 @@
+tune
+  X: 1
+  T: "Meter"
+  K: C
+body
+  M: common
+  M: cut
+  M: none
+  M: [6] over 8
+  M: [2, 3, 2] over 8 parenthesised
+  M: [2, 3, 2] over 8
+  music: C

@@ -1,0 +1,6 @@
+tune
+  X: 1
+  T: "No meter"
+  K: C
+body
+  music: C D E F G bar(|) A B bar(|)
