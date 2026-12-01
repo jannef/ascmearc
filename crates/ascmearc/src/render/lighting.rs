@@ -989,6 +989,8 @@ mod tests {
             ("MARGIN", MARGIN as f32),
             ("LIT", f32::from(LIT)),
             ("OPAQUE", f32::from(OPAQUE)),
+            ("BLOCKS", f32::from(BLOCKS)),
+            ("MAX_STEPS", crate::render::light_sources::MAX_STEPS as f32),
             ("TERRAIN_FLOOR", TERRAIN_FLOOR),
             ("OVERBRIGHT", OVERBRIGHT),
             ("GLOW", GLOW),
