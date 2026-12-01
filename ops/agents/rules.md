@@ -191,8 +191,9 @@ the wiki, design documents (they get "Reviewing a design" when the integrator as
 language files, golden references, or the version. The integrator decides a mixed PR by whether
 its code part can be wrong. **Pipeline PRs of the audio and music epic (#2304)** get two
 independent reviews, by default both on Opus (Fable only when the integrator judges a PR hard
-enough to benefit: the owner, 2026-12-01, "be considerate of fable usage"); each reviewer works alone, pushes nothing (with NOTES
-"independent review", a trivial fix is a finding too), and neither reads the other's review.
+enough to benefit: the owner, 2026-12-01, "be considerate of fable usage"); each reviewer works
+alone, pushes nothing (with NOTES "independent review", a trivial fix is a finding too), and
+neither reads the other's review.
 
 1. Read the PR's diff (`gh pr diff PR`) and only the code around it that you need; do **not**
    read the author's reasoning, the PR's comments, or another review first (the PR body after

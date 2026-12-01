@@ -30,7 +30,7 @@ everywhere, the #2304 pipeline included; Fable only where it clearly pays.
 |---|---|---|---|---|
 | Feature agent | Opus (Fable for the cases above) | issues to one open PR; stops there | `local/feature.md` | `engineer.sh build` |
 | Reviewer | Opus | every code PR before it merges: one `## Review` comment | `local/reviewer.md` | `engineer.sh review` |
-| Second reviewer | Opus (Fable only when the PR clearly needs it) | pipeline PRs of #2304: a second, independent review | `local/reviewer.md`, NOTES "independent review" | `MODEL=claude-fable-5-2 engineer.sh review` |
+| Second reviewer | Opus (Fable only when the PR clearly needs it) | pipeline PRs of #2304: a second, independent review | `local/reviewer.md`, NOTES "independent review" | `engineer.sh review` with NOTES "independent review" |
 | Design reviewer | Opus (Fable for a foundation) | a draft design PR, read cold and checked against the code before approval | `local/design-reviewer.md` | `engineer.sh review` (a `docs/design/`-only PR) |
 | Finisher | Opus | a PR that is next: CI, accepted review findings, the merge of main, golden references; merges when told (local only) | `local/finisher.md` | `finish.sh` (makes golden references in its sandbox; never merges) |
 | Conflict resolver | Opus | a conflict the integrator judged simple: resolve, push, no checks | `local/conflict-resolver.md` | none (fast locally) |
