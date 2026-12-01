@@ -65,7 +65,7 @@ pub struct Client {
     args: Args,
     /// `--capture` or `--clip`: what is saved, and when; `None` once the last is asked for.
     capture: Option<Capture>,
-    /// Frames run, while a capture is still to be asked for.
+    /// Frames run (the capture's and `--keys-after-frames`' count).
     frames: u32,
     /// The surface the host draws on, once it has said (`InputEvent::Resized`).
     surface: Option<Surface>,
@@ -95,6 +95,8 @@ pub struct Client {
     language: Seen,
     /// The key events of the frame that the router has not read yet.
     keys: FrameInput,
+    /// `--keys`' presses, until the frame `--keys-after-frames` names takes them.
+    startup_keys: FrameInput,
     /// The physical keys held down.
     held: Held,
     /// What keys mean in play: plain play, a prompt, look mode, aiming, `--more--`.
@@ -158,6 +160,7 @@ impl Client {
             persisted: Persisted::default(),
             language: Seen::default(),
             keys: FrameInput::default(),
+            startup_keys: FrameInput::default(),
             held: Held::default(),
             mode: Tracked::default(),
             last_target: LastTarget::default(),
@@ -185,6 +188,10 @@ impl Client {
     /// quit.
     pub fn frame(&mut self, input: &[InputEvent], dt: f32) -> Frame {
         self.held.read(input);
+        if self.frames == self.args.keys_after_frames {
+            // `--keys`' presses, before the host's of the same frame.
+            self.keys.0.append(&mut self.startup_keys.0);
+        }
         let mut closing = false;
         for event in input {
             match event {
@@ -434,10 +441,36 @@ mod tests {
         assert_eq!(client.rendering.effects, off);
         // No run: the main menu is open, and the keys wait for the first frame's router.
         assert!(!client.screens.is_empty());
-        let keys = &client.keys.0;
+        let keys = &client.startup_keys.0;
         assert_eq!(keys.len(), 2);
         assert_eq!(keys[0].text.as_deref(), Some("x"));
         assert_eq!(keys[1].logical_key, Key::Enter);
+    }
+
+    // `--keys` are routed in the frame `--keys-after-frames` names (the first by default),
+    // before the host's presses of that frame: here Quit on the main menu, and Yes.
+    #[test]
+    fn the_startup_keys_wait_for_their_frame() {
+        let quits_in = |flags: &[&str]| {
+            let flags = [&["--keys", "Up Enter y"], flags].concat();
+            let mut client = Client::for_test(&args(&flags), content(), None);
+            client.open_startup_screens();
+            (0..5).position(|_| client.frame(&[], 0.0).quit)
+        };
+        assert_eq!(quits_in(&[]), Some(0));
+        assert_eq!(quits_in(&["--keys-after-frames", "0"]), Some(0));
+        assert_eq!(quits_in(&["--keys-after-frames", "2"]), Some(2));
+
+        // The host's presses of that frame come after them: its Yes answers their dialog.
+        let args = args(&["--keys", "Up Enter", "--keys-after-frames", "1"]);
+        let mut client = Client::for_test(&args, content(), None);
+        client.open_startup_screens();
+        let yes = press(KeyCode::KeyY, "y");
+        assert!(
+            !client.frame(std::slice::from_ref(&yes), 0.0).quit,
+            "no dialog yet"
+        );
+        assert!(client.frame(&[yes], 0.0).quit);
     }
 
     // `--fire` and `--look` start a run in their mode.

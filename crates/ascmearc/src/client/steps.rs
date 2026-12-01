@@ -44,13 +44,13 @@ macro_rules! screens {
 impl Client {
     /// The client's start (`Client::new`): the screens the command line asks for are open
     /// before the first frame, the main menu with `notice`; `--fire` and `--look` open their
-    /// mode, and `--keys` waits as the first frame's presses.
+    /// mode, and `--keys` waits as the presses of the frame `--keys-after-frames` names.
     pub(super) fn start(&mut self, notice: Option<&str>) {
         screens::open_startup_screens(&mut screens!(self), notice);
         if let Some(mode) = input::mode_at_startup(&self.args, self.run.as_deref()) {
             *self.mode = mode;
         }
-        input::press_keys_at_startup(&self.args, &mut self.keys);
+        input::press_keys_at_startup(&self.args, &mut self.startup_keys);
     }
 
     /// A frame's beginning: nothing is asked yet of its later steps.

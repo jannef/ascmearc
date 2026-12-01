@@ -16,6 +16,10 @@ use wgpu::{BindGroupLayout, BindGroupLayoutEntry, BindingType, RenderPipeline, T
 /// The scene's format when bloom is on: linear colour, with room past 1.
 pub(super) const HDR_FORMAT: TextureFormat = TextureFormat::Rgba16Float;
 
+/// The exposure's one-texel state (`exposure.rs`), in full floats: in half floats a slow step
+/// near 1 (a fraction of 0.0005) rounds to no step, and the exposure stuck short of 1.
+pub(super) const EXPOSURE_FORMAT: TextureFormat = TextureFormat::Rgba32Float;
+
 /// Samples a pixel of the scene's pass: 4, as the Bevy host's camera has by default. The
 /// layers' shaders run once a pixel either way; what it buys is the edge of a quad that lies
 /// off the pixel grid (a lightning bolt's turned segments, slanting rain): a pixel a quad partly
@@ -47,10 +51,17 @@ pub(super) struct Pipelines {
     pub glyphs: Scene,
     pub glow: Scene,
     pub tint: Scene,
-    /// Bloom's three passes: into the smaller targets, and the last into the output.
+    /// Bloom's passes: into the smaller targets, the exposure's two, the screen pass, and the
+    /// last into the output.
     pub bright: RenderPipeline,
     pub blur: RenderPipeline,
+    pub reduce: RenderPipeline,
+    pub adapt: RenderPipeline,
     pub composite: RenderPipeline,
+    pub present: RenderPipeline,
+    /// The UI console over the screen pass's result, at one sample a pixel (a triangle over the
+    /// screen gains nothing from more): nothing of bloom touches it.
+    pub ui: RenderPipeline,
 }
 
 fn entry(binding: u32, ty: BindingType) -> BindGroupLayoutEntry {
@@ -144,11 +155,18 @@ impl Pipelines {
         // `glow.wgsl`: the parameters, the map's light flags, the glowing glyphs' atlas.
         let glow_layout = layout("glow", &[uniform(0), uints(1), filtered(2), sampler(3)]);
         let tint_layout = layout("tint", &[uniform(0)]);
-        // `bloom.wgsl`: the parameters, the scene, the smaller target read, its sampler, and
-        // the wide halo (`composite`).
+        // `bloom.wgsl`: the parameters, the scene, the smaller target read, its sampler, the
+        // wide halo (`composite`), and the exposure (`adapt`, `composite`).
         let bloom_layout = layout(
             "bloom",
-            &[uniform(0), texels(1), filtered(2), sampler(3), filtered(4)],
+            &[
+                uniform(0),
+                texels(1),
+                filtered(2),
+                sampler(3),
+                filtered(4),
+                texels(5),
+            ],
         );
 
         let module = |label: &str, source: String| {
@@ -163,7 +181,7 @@ impl Pipelines {
                      entries: [&str; 2],
                      buffers: &[Option<wgpu::VertexBufferLayout<'_>>],
                      format: TextureFormat,
-                     blend: wgpu::BlendState,
+                     blend: Option<wgpu::BlendState>,
                      count: u32| {
             let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
                 label: Some(label),
@@ -192,7 +210,7 @@ impl Pipelines {
                     compilation_options: Default::default(),
                     targets: &[Some(wgpu::ColorTargetState {
                         format,
-                        blend: Some(blend),
+                        blend,
                         write_mask: wgpu::ColorWrites::ALL,
                     })],
                 }),
@@ -206,7 +224,7 @@ impl Pipelines {
                      module: &wgpu::ShaderModule,
                      entries: [&str; 2],
                      buffers: &[Option<wgpu::VertexBufferLayout<'_>>]| {
-            let over = wgpu::BlendState::ALPHA_BLENDING;
+            let over = Some(wgpu::BlendState::ALPHA_BLENDING);
             Scene {
                 plain: build(
                     label, layer, module, entries, buffers, output, over, SAMPLES,
@@ -241,7 +259,8 @@ impl Pipelines {
         let quads = ["vertex", "fragment"];
         let pass = |label: &str, fragment: &str, format: TextureFormat| {
             let entries = ["fullscreen", fragment];
-            let replace = wgpu::BlendState::REPLACE;
+            // No blending: each pass replaces its target (the exposure's full floats blend not).
+            let replace = None;
             build(
                 label,
                 &bloom_layout,
@@ -272,7 +291,20 @@ impl Pipelines {
             tint: scene("tint", &tint_layout, &tint_module, screen, &[]),
             bright: pass("bloom bright", "bright", HDR_FORMAT),
             blur: pass("bloom blur", "blur", HDR_FORMAT),
-            composite: pass("bloom composite", "composite", output),
+            reduce: pass("exposure reduce", "reduce", HDR_FORMAT),
+            adapt: pass("exposure adapt", "adapt", EXPOSURE_FORMAT),
+            composite: pass("bloom composite", "composite", HDR_FORMAT),
+            present: pass("bloom present", "present", output),
+            ui: build(
+                "ui console",
+                &console_layout,
+                &console_module,
+                screen,
+                &[],
+                HDR_FORMAT,
+                Some(wgpu::BlendState::ALPHA_BLENDING),
+                1,
+            ),
             frame_layout,
             console_layout,
             glyphs_layout,

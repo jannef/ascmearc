@@ -7,6 +7,13 @@
 //! every colour within display range stays exactly as it was drawn, and only what glows gains
 //! a halo.
 //!
+//! The halos are added in the **screen pass** (`composite`), one fixed pass from the scene to
+//! the screen: the scene times the exposure ([`exposure`](super::exposure)), then the halos.
+//! Each term is neutral when nothing glows (an exposure of exactly 1, halos of 0), so such a
+//! frame is the same picture as without bloom. The UI is not in the scene: it is drawn over
+//! the screen, in the same format the scene was, so neither term touches it, and the screen
+//! then goes to the output (`present`).
+//!
 //! Two halos and not one (#2255): a thin, very bright line (a lightning bolt) lights the wide
 //! one only a little, its light spread thin over a broad blur, so it keeps a crisp core with a
 //! close, faint glow; a broad glow (a fireball) fills the wide one and gets a soft surround.
@@ -24,7 +31,7 @@
 
 use super::bytes;
 use super::gpu::Gpu;
-use super::pipelines::{HDR_FORMAT, Pipelines};
+use super::pipelines::{EXPOSURE_FORMAT, HDR_FORMAT, Pipelines};
 use super::store::Uniform;
 
 /// Colours up to this bloom nothing: display white. Mirrored in `bloom.wgsl`.
@@ -75,7 +82,38 @@ struct Pass {
     group: wgpu::BindGroup,
 }
 
-/// The textures bloom draws through, for one size of output, and its eight passes.
+/// A texture bloom draws into and reads, in `format`.
+fn texture(
+    gpu: &Gpu,
+    label: &str,
+    [width, height]: [u32; 2],
+    format: wgpu::TextureFormat,
+    usage: wgpu::TextureUsages,
+) -> wgpu::Texture {
+    gpu.device.create_texture(&wgpu::TextureDescriptor {
+        label: Some(label),
+        size: wgpu::Extent3d {
+            width,
+            height,
+            depth_or_array_layers: 1,
+        },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format,
+        usage: usage
+            | wgpu::TextureUsages::RENDER_ATTACHMENT
+            | wgpu::TextureUsages::TEXTURE_BINDING,
+        view_formats: &[],
+    })
+}
+
+fn view(texture: &wgpu::Texture) -> wgpu::TextureView {
+    texture.create_view(&wgpu::TextureViewDescriptor::default())
+}
+
+/// The textures bloom draws through, for one size of output, and its passes: the halos', the
+/// exposure's ([`exposure`](super::exposure)), and the screen pass.
 #[derive(Debug)]
 pub(super) struct Bloom {
     size: [u32; 2],
@@ -83,6 +121,9 @@ pub(super) struct Bloom {
     quarter: [u32; 2],
     /// The scene, in [`HDR_FORMAT`].
     pub scene: wgpu::TextureView,
+    /// The screen pass's result, in [`HDR_FORMAT`], that the UI is then drawn over: blended
+    /// there as it was over the scene, the UI is the same to the byte with nothing glowing.
+    pub screen: wgpu::TextureView,
     /// The three half-size targets: the overbright part, the tight blur across, the tight halo.
     halves: [wgpu::TextureView; 3],
     /// The three quarter-size ones: the overbright part, the wide blur across, the wide halo.
@@ -91,7 +132,35 @@ pub(super) struct Bloom {
     /// The tight halo's blur across and down; the overbright part brought to a quarter (a blur
     /// of no reach); the wide halo's blur across and down.
     blurs: [Pass; 5],
+    /// The quarter-size overbright part averaged down, a sixteenth a pass, until it is at most
+    /// [`REDUCED`] a side: each target with its size, and the passes that draw them.
+    reduced: Vec<(wgpu::TextureView, [u32; 2])>,
+    reduces: Vec<Pass>,
+    /// The exposure, one texel each: the last frame's, and this frame's, which `adapt` draws
+    /// and the screen pass reads, copied over the last after it.
+    exposure: [wgpu::Texture; 2],
+    /// This frame's, as the adapt pass's target.
+    next: wgpu::TextureView,
+    adapt: Pass,
     composite: Pass,
+    /// The screen, the UI drawn over it, into the output.
+    present: Pass,
+}
+
+/// The exposure's measure is averaged down until it is at most this many texels a side, then
+/// read whole by `adapt`.
+pub const REDUCED: u32 = 16;
+
+/// The sizes the exposure's measure is averaged down through, from the quarter size `quarter`:
+/// none when it is small already.
+pub fn reduced_sizes(quarter: [u32; 2]) -> Vec<[u32; 2]> {
+    let mut sizes = Vec::new();
+    let mut at = quarter;
+    while at.iter().any(|&side| side > REDUCED) {
+        at = at.map(|side| side.div_ceil(4));
+        sizes.push(at);
+    }
+    sizes
 }
 
 impl Bloom {
@@ -102,27 +171,12 @@ impl Bloom {
         sampler: &wgpu::Sampler,
         size: [u32; 2],
     ) -> Self {
-        let target = |label: &str, [width, height]: [u32; 2]| {
-            let texture = gpu.device.create_texture(&wgpu::TextureDescriptor {
-                label: Some(label),
-                size: wgpu::Extent3d {
-                    width,
-                    height,
-                    depth_or_array_layers: 1,
-                },
-                mip_level_count: 1,
-                sample_count: 1,
-                dimension: wgpu::TextureDimension::D2,
-                format: HDR_FORMAT,
-                usage: wgpu::TextureUsages::RENDER_ATTACHMENT
-                    | wgpu::TextureUsages::TEXTURE_BINDING,
-                view_formats: &[],
-            });
-            texture.create_view(&wgpu::TextureViewDescriptor::default())
-        };
+        let none = wgpu::TextureUsages::empty();
+        let target = |label: &str, size| view(&texture(gpu, label, size, HDR_FORMAT, none));
         let half = size.map(|side| side.div_ceil(2).max(1));
         let quarter = half.map(|side| side.div_ceil(2).max(1));
         let scene = target("bloom scene", size);
+        let screen = target("bloom screen", size);
         let halves = [
             target("bloom bright", half),
             target("bloom tight across", half),
@@ -133,13 +187,23 @@ impl Bloom {
             target("bloom wide across", quarter),
             target("bloom wide", quarter),
         ];
-        // Each pass reads a smaller target it does not draw into (`read`), and the composite
-        // the wide halo besides (`wide`; the other passes have `read` there again).
-        let pass = |label: &str, read: &wgpu::TextureView, wide: &wgpu::TextureView| {
+        let copied = wgpu::TextureUsages::COPY_SRC | wgpu::TextureUsages::COPY_DST;
+        let exposure = ["exposure last", "exposure"]
+            .map(|label| texture(gpu, label, [1, 1], EXPOSURE_FORMAT, copied));
+        let [last, next] = exposure.each_ref().map(view);
+        // Each pass reads a smaller target it does not draw into (`read`), the composite the
+        // wide halo besides (`wide`; the other passes have `read` there again), and the adapt
+        // pass and the composite an exposure (`exposure`; the others have the last one). The
+        // scene is the scene's but for the present pass, whose is the screen.
+        let pass = |label: &str,
+                    scene: &wgpu::TextureView,
+                    read: &wgpu::TextureView,
+                    wide: &wgpu::TextureView,
+                    exposure: &wgpu::TextureView| {
             let params = Uniform::new(
                 &gpu.device,
                 label,
-                &bytes::bloom([0.0; 2], [0.0; 2], 1.0, 0, [0.0; 2]),
+                &bytes::bloom([0.0; 2], [0.0; 2], 1.0, 0, [0.0; 2], [1.0; 2]),
             );
             let group = gpu.device.create_bind_group(&wgpu::BindGroupDescriptor {
                 label: Some(label),
@@ -151,7 +215,7 @@ impl Bloom {
                     },
                     wgpu::BindGroupEntry {
                         binding: 1,
-                        resource: wgpu::BindingResource::TextureView(&scene),
+                        resource: wgpu::BindingResource::TextureView(scene),
                     },
                     wgpu::BindGroupEntry {
                         binding: 2,
@@ -165,26 +229,47 @@ impl Bloom {
                         binding: 4,
                         resource: wgpu::BindingResource::TextureView(wide),
                     },
+                    wgpu::BindGroupEntry {
+                        binding: 5,
+                        resource: wgpu::BindingResource::TextureView(exposure),
+                    },
                 ],
             });
             Pass { params, group }
         };
+        let blur = |label, read| pass(label, &scene, read, read, &last);
         let [bright, across, tight] = &halves;
         let [small, wide_across, wide] = &quarters;
+        let reduced: Vec<_> = (reduced_sizes(quarter).into_iter())
+            .map(|at| (target("exposure reduced", at), at))
+            .collect();
+        let sources = std::iter::once(small).chain(reduced.iter().map(|(target, _)| target));
+        let reduces = (sources.clone())
+            .take(reduced.len())
+            .map(|read| blur("exposure reduce", read))
+            .collect();
+        let measure = sources.last().expect("the quarter-size part at least");
         Self {
             size,
             half,
             quarter,
             // The bright pass reads only the scene.
-            bright: pass("bloom bright", across, across),
+            bright: blur("bloom bright", across),
             blurs: [
-                pass("bloom tight across", bright, bright),
-                pass("bloom tight down", across, across),
-                pass("bloom quarter", bright, bright),
-                pass("bloom wide across", small, small),
-                pass("bloom wide down", wide_across, wide_across),
+                blur("bloom tight across", bright),
+                blur("bloom tight down", across),
+                blur("bloom quarter", bright),
+                blur("bloom wide across", small),
+                blur("bloom wide down", wide_across),
             ],
-            composite: pass("bloom composite", tight, wide),
+            adapt: pass("exposure adapt", &scene, measure, measure, &last),
+            composite: pass("bloom composite", &scene, tight, wide, &next),
+            present: pass("bloom present", &screen, across, across, &last),
+            next,
+            screen,
+            reduces,
+            reduced,
+            exposure,
             scene,
             halves,
             quarters,
@@ -195,21 +280,23 @@ impl Bloom {
         self.size
     }
 
-    /// The passes after the scene was drawn into [`Bloom::scene`]: the result goes to `output`.
+    /// The passes after the scene was drawn into [`Bloom::scene`]: the result goes to
+    /// [`Bloom::screen`]. The exposure takes a step at `rates`
+    /// ([`exposure::rates`](super::exposure::rates)).
     pub(super) fn run(
         &self,
         gpu: &Gpu,
         pipelines: &Pipelines,
         encoder: &mut wgpu::CommandEncoder,
         frame: &wgpu::BindGroup,
-        output: &wgpu::TextureView,
         cell_height: f32,
+        rates: [f32; 2],
     ) {
         let texel = |size: [u32; 2]| size.map(|side| 1.0 / side as f32);
         let [u, v] = texel(self.half);
         let [s, t] = texel(self.quarter);
         let write = |pass: &Pass, texel, step, (sigma, reach), gain| {
-            let params = bytes::bloom(texel, step, sigma, reach, gain);
+            let params = bytes::bloom(texel, step, sigma, reach, gain, rates);
             pass.params.write(gpu, &params);
         };
         let tight = blur_size(BLOOM_SIGMA, cell_height, TIGHT_SCALE);
@@ -221,29 +308,73 @@ impl Bloom {
         write(&self.blurs[2], [s, t], none, (1.0, 0), none);
         write(&self.blurs[3], [s, t], [s, 0.0], wide, none);
         write(&self.blurs[4], [s, t], [0.0, t], wide, none);
+        let mut source = self.quarter;
+        for (pass, (_, size)) in self.reduces.iter().zip(&self.reduced) {
+            write(pass, texel(*size), texel(source), tight, none);
+            source = *size;
+        }
+        write(&self.adapt, [1.0; 2], none, tight, none);
         let gain = [BLOOM_GAIN, BLOOM_WIDE_GAIN];
         write(&self.composite, texel(self.size), none, tight, gain);
+
         let [bright, across, tight] = &self.halves;
         let [small, wide_across, wide] = &self.quarters;
-        for (pass, pipeline, target) in [
+
+        let reduces = (self.reduces.iter())
+            .zip(&self.reduced)
+            .map(|(pass, (target, _))| (pass, &pipelines.reduce, target));
+        let passes = [
             (&self.bright, &pipelines.bright, bright),
             (&self.blurs[0], &pipelines.blur, across),
             (&self.blurs[1], &pipelines.blur, tight),
             (&self.blurs[2], &pipelines.blur, small),
             (&self.blurs[3], &pipelines.blur, wide_across),
             (&self.blurs[4], &pipelines.blur, wide),
-            (&self.composite, &pipelines.composite, output),
-        ] {
-            let mut draw = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-                label: Some("bloom"),
-                color_attachments: &[Some(super::attachment(target))],
-                ..Default::default()
-            });
-            draw.set_pipeline(pipeline);
-            draw.set_bind_group(0, frame, &[]);
-            draw.set_bind_group(1, &pass.group, &[]);
-            draw.draw(0..3, 0..1);
+        ]
+        .into_iter()
+        .chain(reduces)
+        .chain([
+            (&self.adapt, &pipelines.adapt, &self.next),
+            (&self.composite, &pipelines.composite, &self.screen),
+        ]);
+        for (pass, pipeline, target) in passes {
+            pass.draw(encoder, pipeline, frame, target);
         }
+        // This frame's exposure is the next one's last.
+        let [last, next] = &self.exposure;
+        encoder.copy_texture_to_texture(next.as_image_copy(), last.as_image_copy(), next.size());
+    }
+
+    /// The screen, with the UI drawn over it after [`Bloom::run`], into `output`.
+    pub(super) fn present(
+        &self,
+        pipelines: &Pipelines,
+        encoder: &mut wgpu::CommandEncoder,
+        frame: &wgpu::BindGroup,
+        output: &wgpu::TextureView,
+    ) {
+        (self.present).draw(encoder, &pipelines.present, frame, output);
+    }
+}
+
+impl Pass {
+    /// One triangle over `target`.
+    fn draw(
+        &self,
+        encoder: &mut wgpu::CommandEncoder,
+        pipeline: &wgpu::RenderPipeline,
+        frame: &wgpu::BindGroup,
+        target: &wgpu::TextureView,
+    ) {
+        let mut draw = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+            label: Some("bloom"),
+            color_attachments: &[Some(super::attachment(target))],
+            ..Default::default()
+        });
+        draw.set_pipeline(pipeline);
+        draw.set_bind_group(0, frame, &[]);
+        draw.set_bind_group(1, &self.group, &[]);
+        draw.draw(0..3, 0..1);
     }
 }
 
@@ -285,5 +416,16 @@ mod tests {
     fn the_tight_halo_is_tighter_and_both_are_faint() {
         const { assert!(BLOOM_SIGMA < BLOOM_WIDE_SIGMA) };
         const { assert!(BLOOM_GAIN + BLOOM_WIDE_GAIN < 0.25) };
+    }
+
+    /// The exposure's measure is averaged down a sixteenth a pass until `adapt` can read it
+    /// whole; a small one is read as it is.
+    #[test]
+    fn the_exposure_is_measured_down_to_a_few_texels() {
+        // 2560x1440: a quarter is 640x360.
+        let sizes = reduced_sizes([640, 360]);
+        assert_eq!(sizes, [[160, 90], [40, 23], [10, 6]]);
+        assert!(reduced_sizes([16, 3]).is_empty());
+        assert_eq!(reduced_sizes([17, 1]), [[5, 1]]);
     }
 }

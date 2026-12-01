@@ -194,6 +194,102 @@ fn bloom_adds_a_halo_to_what_is_overbright_and_changes_nothing_else() {
     assert!(at(&glowing, 2, 3)[0] > 0, "{:?}", at(&glowing, 2, 3));
 }
 
+/// Eye adaptation (#2257): a frame much of whose screen is overbright dims the rest (the red
+/// cell), at once with no time since the last frame drawn; dark frames after it bring the
+/// exposure back, slowly, to exactly 1. The UI is drawn over all of it, never dimmed.
+#[test]
+fn a_bright_flash_dims_the_rest_and_dark_frames_bring_it_back() {
+    let Some(gpu) = gpu() else { return };
+    let mut dark = frame();
+    dark.post.bloom = true;
+    let plain = picture(&gpu, std::slice::from_ref(&dark));
+    assert_eq!(at(&plain, 0, 0), RED);
+    let mut bright = dark.clone();
+    bright.glyphs.vertices = Some(glyph([0.0, 2.0], [4.0, 4.0, 4.0, 1.0]));
+
+    let mut renderer = Renderer::new(&gpu, OFFSCREEN_FORMAT);
+    renderer.take(&mut bright.clone());
+    let red = |picture: &[[u8; 4]]| at(picture, 0, 0)[0];
+    let first = shown(&gpu, &mut renderer);
+    let flash = red(&first);
+    // A quarter of the screen four times white: the deepest dip, to `EXPOSURE_MIN` (0.3,
+    // about 150 in sRGB), though the halos add a little back.
+    assert!(flash < 200, "{flash}");
+    // The flash itself is not dimmed.
+    assert_eq!(at(&first, 0, 3), WHITE);
+
+    // Dark frames, a sixtieth of a second apart: the halos are gone at once, but the dip comes
+    // back slowly, frame by frame.
+    let mut step = |time: f32| {
+        let mut next = dark.clone();
+        next.map.params.time = time;
+        next.glyphs.vertices = Some(Vec::new());
+        renderer.take(&mut next);
+        shown(&gpu, &mut renderer)
+    };
+    let mut last = red(&step(1.0 / 60.0));
+    assert!(last < 200, "{last}");
+    for n in 2..90 {
+        let next = red(&step(n as f32 / 60.0));
+        assert!(next >= last, "frame {n}: {last} then {next}");
+        if n == 30 {
+            // Half a second on, still dimmed.
+            assert!(next < 252, "{next}");
+        }
+        last = next;
+    }
+    assert_eq!(last, 255);
+    assert_eq!(step(2.0), plain);
+}
+
+/// Bloom turned off in a dip and on again a frame later: the exposure is not the dip's, it is
+/// at its target at once (a dark frame: exactly the picture without the flash).
+#[test]
+fn bloom_turned_on_again_starts_from_no_dip() {
+    let Some(gpu) = gpu() else { return };
+    let mut dark = frame();
+    dark.post.bloom = true;
+    dark.glyphs.vertices = Some(Vec::new());
+    let plain = picture(&gpu, std::slice::from_ref(&dark));
+    let mut bright = dark.clone();
+    bright.glyphs.vertices = Some(glyph([0.0, 2.0], [4.0, 4.0, 4.0, 1.0]));
+
+    let mut renderer = Renderer::new(&gpu, OFFSCREEN_FORMAT);
+    renderer.take(&mut bright.clone());
+    assert!(at(&shown(&gpu, &mut renderer), 0, 0)[0] < 245);
+    for (n, bloom) in [(1, false), (2, true)] {
+        let mut next = dark.clone();
+        next.map.params.time = n as f32 / 60.0;
+        next.post.bloom = bloom;
+        renderer.take(&mut next);
+        let picture = shown(&gpu, &mut renderer);
+        if bloom {
+            assert_eq!(picture, plain);
+        }
+    }
+}
+
+/// With the UI out of the scene, nothing of bloom reaches it: a flash under it neither dims nor
+/// lights its ink, and with nothing overbright the picture is the one without bloom.
+#[test]
+fn the_ui_is_drawn_over_bloom_untouched() {
+    let Some(gpu) = gpu() else { return };
+    let mut first = frame();
+    // The map has no ink; the UI has the red ink and no background.
+    first.map.cells.as_mut().unwrap().glyphs = vec![0; 16];
+    first.ui = console();
+    first.ui.cells.as_mut().unwrap().bg = vec![0; 16];
+    let plain = picture(&gpu, std::slice::from_ref(&first));
+    assert_eq!(at(&plain, 0, 0), RED);
+    first.post.bloom = true;
+    assert_eq!(picture(&gpu, std::slice::from_ref(&first)), plain);
+    first.glyphs.vertices = Some(glyph([0.0, 2.0], [4.0, 4.0, 4.0, 1.0]));
+    let flash = picture(&gpu, &[first]);
+    assert_eq!(at(&flash, 0, 0), RED);
+    // The map's green background beside it is dimmed (and lit by the halos less than that).
+    assert!(at(&flash, 2, 0)[1] < 255, "{:?}", at(&flash, 2, 0));
+}
+
 /// A lost device loses the renderer with it: another one, given a whole frame (what the client
 /// sends after `InputEvent::SurfaceLost`), draws the same picture.
 #[test]
@@ -285,5 +381,65 @@ fn a_resize_reallocates() {
         let shown = drawn(&gpu, &mut renderer, [6, 4]);
         let third = shown[4];
         assert!(third[0] > 0 && third[0] < 255, "{third:?}");
+    }
+}
+
+/// The exposure's measure averaged down by `reduce` (#2257): a screen of white whose left part
+/// is a little overbright, at sizes whose quarter is past `bloom::REDUCED` a side (260x140: two
+/// reduce passes; 65x37, odd: one), dims the white by the target of the true overbright mean,
+/// within the 8-bit readback and the filtering.
+#[test]
+fn the_exposure_measures_the_mean_of_the_whole_screen() {
+    let Some(gpu) = gpu() else { return };
+    const OVER: f32 = 0.002;
+    for (size, glow) in [([260, 140], 130), ([65, 37], 32)] {
+        let quarter = size.map(|side: u32| side.div_ceil(4));
+        assert!(!bloom::reduced_sizes(quarter).is_empty(), "{size:?}");
+        let [width, height] = size;
+        // White cells of two pixels over the whole screen, and the left `glow` columns covered
+        // by glyphs of solid ink a little over white.
+        let cells = size.map(|side| side.div_ceil(2));
+        let count = (cells[0] * cells[1]) as usize;
+        let clip = size.map(|side| side as f32);
+        let mut white = frame();
+        white.map = Console {
+            params: ConsoleParams {
+                clip_max: clip,
+                grid_size: cells,
+                ..console().params
+            },
+            cells: Some(Cells {
+                size: cells,
+                glyphs: vec![0; count * 4],
+                fg: BLACK.repeat(count),
+                bg: WHITE.repeat(count),
+                anims: vec![0; count * 4],
+            }),
+        };
+        white.glyphs.params.clip_max = clip;
+        let ink = [1.0 + OVER, 1.0 + OVER, 1.0 + OVER, 1.0];
+        white.glyphs.vertices = Some(
+            (0..cells[1])
+                .flat_map(|y| (0..glow / 2).map(move |x| [x * 2, y * 2]))
+                .flat_map(|[x, y]| glyph([x as f32, y as f32], ink))
+                .collect(),
+        );
+        white.post.bloom = true;
+        let shown = fresh(&gpu, &white, size);
+
+        let mean = OVER * glow as f32 / width as f32;
+        let expected = exposure::target(mean);
+        assert!(expected > exposure::EXPOSURE_MIN + 0.05 && expected < 0.95);
+        // The white at the right edge, far from the glow, back in linear colour.
+        let pixel = shown[(height / 2 * width + width - 1) as usize];
+        let srgb = f32::from(pixel[0]) / 255.0;
+        let dim = ((srgb + 0.055) / 1.055).powf(2.4);
+        // The mean that dim stands for, within 4 % of the true one: a part of the screen left
+        // out of the measure would be far more.
+        let measured = exposure::EXPOSURE_FLOOR + (1.0 - dim) / exposure::EXPOSURE_STRENGTH;
+        assert!(
+            (measured - mean).abs() < 0.04 * mean,
+            "{size:?}: {dim} for {expected}, a mean of {measured} for {mean}"
+        );
     }
 }

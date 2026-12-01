@@ -13,14 +13,17 @@
 //! **The layers, bottom to top**, as the Bevy host draws them: the map console, the glow's
 //! halos, the free glyphs, the glow's glints (the same quads again, `top` set), the tint when
 //! there is one, the UI console. All in one pass, each over the last with straight alpha, into
-//! the output, or with bloom into an HDR texture that [`bloom`] then brings to the output. No
-//! tonemapping and no depth. The pass has four samples a pixel, as the Bevy host's has.
+//! the output. With bloom the pass, but for the UI, goes into an HDR texture, and [`bloom`]'s
+//! screen pass dims it a little about a bright flash ([`exposure`]) and adds the halos; the UI
+//! is drawn over that, untouched, and the whole goes to the output. No tonemapping and no
+//! depth. The scene's pass has four samples a pixel, as the Bevy host's has.
 //!
 //! **A lost device** loses everything here: the host makes both anew and asks the client for a
 //! whole frame ([`Gpu::lost`]).
 
 pub mod bloom;
 mod bytes;
+pub mod exposure;
 mod gpu;
 mod pipelines;
 mod shaders;
@@ -102,6 +105,9 @@ pub struct Renderer {
     post: Post,
     time: f32,
     cell_height: f32,
+    /// The visual time of the last frame drawn, for the exposure's step: `None` before
+    /// the first, after a frame drawn without bloom, and when bloom's targets were made anew.
+    drawn: Option<f32>,
     /// Bloom's targets, made when a frame first wants them and again when the size changes.
     bloom: Option<Bloom>,
     /// The output's format, and what the scene's pass draws into.
@@ -275,6 +281,7 @@ impl Renderer {
             post: Post::default(),
             time: 0.0,
             cell_height: 0.0,
+            drawn: None,
             bloom: None,
             output,
             samples: None,
@@ -427,7 +434,16 @@ impl Renderer {
         let bloom = self.post.bloom;
         if bloom && self.bloom.as_ref().is_none_or(|b| b.size() != size) {
             self.bloom = Some(Bloom::new(&self.gpu, &self.pipelines, &self.sampler, size));
+            // Its exposure is new: no step from an old one, its target at once.
+            self.drawn = None;
         }
+        // The exposure's step: the visual time since the last frame drawn (none the first time,
+        // and with a frozen clock: the target at once).
+        let dt = self.drawn.map_or(0.0, |drawn| self.time - drawn);
+        // A frame drawn without bloom leaves no time: the next with bloom is at its target at
+        // once, not a step from a dip a flash left before bloom was turned off.
+        self.drawn = bloom.then_some(self.time);
+        let rates = exposure::rates(dt);
         let bloom = self.bloom.as_ref().filter(|_| bloom);
         let format = if bloom.is_some() {
             pipelines::HDR_FORMAT
@@ -472,7 +488,9 @@ impl Renderer {
             if self.post.tint.is_some() {
                 cover(&mut pass, pipelines.tint.get(hdr), &self.tint_group);
             }
-            cover(&mut pass, pipelines.console.get(hdr), ui);
+            if !hdr {
+                cover(&mut pass, pipelines.console.get(hdr), ui);
+            }
         }
         if let Some(bloom) = bloom {
             bloom.run(
@@ -480,9 +498,27 @@ impl Renderer {
                 &self.pipelines,
                 &mut encoder,
                 &self.frame_group,
-                target,
                 self.cell_height,
+                rates,
             );
+            // The UI over the screen pass's result: the exposure dims none of it, and no halo
+            // is drawn from it.
+            {
+                let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                    label: Some("ui"),
+                    color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                        ops: wgpu::Operations {
+                            load: wgpu::LoadOp::Load,
+                            store: wgpu::StoreOp::Store,
+                        },
+                        ..attachment(&bloom.screen)
+                    })],
+                    ..Default::default()
+                });
+                pass.set_bind_group(0, &self.frame_group, &[]);
+                cover(&mut pass, &self.pipelines.ui, ui);
+            }
+            bloom.present(&self.pipelines, &mut encoder, &self.frame_group, target);
         }
         self.gpu.queue.submit([encoder.finish()]);
     }
