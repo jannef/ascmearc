@@ -366,10 +366,12 @@ fn a_jitter_that_takes_a_number_out_of_its_range_is_refused_with_both_named() {
     // The sound's length in its longest slot, against the limit.
     let mut sound = tone();
     sound.layers[0].at = 3.2;
+    sound.layers[0].hold = 3.3;
+    sound.layers[0].decay = 0.3;
     sound.jitter = jitter(0.0, 0.05, 0.0);
     assert_eq!(validate(&sound, &Limits::DEFAULT), Ok(()));
     sound.jitter = jitter(0.0, 0.2, 0.0);
-    let error = validate(&sound, &Limits::DEFAULT).expect_err("4.09 s");
+    let error = validate(&sound, &Limits::DEFAULT).expect_err("8.17 s");
     assert_eq!((error.layer, error.field), (None, "length"));
 
     // A jump that a longer slot would push past the repeat that starts it over.

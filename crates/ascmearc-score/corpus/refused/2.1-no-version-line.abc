@@ -1,0 +1,6 @@
+X:1
+T:t
+K:C
+C
+% 2.1: "if the version number is missing, the file will be treated under loose
+% interpretation". Design 4.1: only strict files are read.

@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc ad36cd585e8f4969a7d4b52ba67140626513e6885a30001efef1b8c5932476a0 # shrinks to sound = Sound { id: "a", category: Interface, priority: 0, instances: 1, cooldown: 0.0, spatial: false, gain: -24.0, duck: 0.0, variations: 1, jitter: None, layers: [Layer { wave: Sine, freq: Some(Move { from: 81.0, to: 81.0, over: None }), duty: None, pit: false, jumps: [], vibrato: None, repeat: None, at: 0.0, attack: 0.0005, hold: 0.0, decay: 0.002, curve: Exp, tremolo: None, level: -40.0, lowpass: Some(Move { from: 20.0, to: 20.0, over: None }), resonance: None, highpass: None, crush_rate: None, crush_bits: None, drive: None, pan: 1.0 }], seed: None, echo: None, reverb: None, lfe: None }, rate = 425923, slot = 0, cuts = [1]

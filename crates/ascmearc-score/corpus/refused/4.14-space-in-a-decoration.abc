@@ -1,0 +1,7 @@
+%abc-2.1
+X:1
+T:t
+K:C
+!da capo!C|
+% 4.14: "symbol names may not contain any spaces, [, ], | or : signs, e.g. while !dacapo! is
+% legal, !da capo! is not."

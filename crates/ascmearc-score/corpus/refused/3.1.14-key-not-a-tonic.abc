@@ -1,0 +1,8 @@
+%abc-2.1
+X:1
+T:t
+K:g minor
+C|[K:d] C|[K:Q] C|
+% 3.1.14: "The key signature should be specified with a capital letter (A-G) which may be
+% followed by a # or b"; an empty K:, K:none, K:HP, K:Hp, and a clef alone are the keys
+% without a tonic.

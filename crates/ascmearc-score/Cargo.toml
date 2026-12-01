@@ -1,0 +1,19 @@
+[package]
+name = "ascmearc-score"
+description = "Ascmearc's scores: ABC 2.1 text to the events a synthesiser plays. Plain Rust, no dependency, no I/O, no floating point (docs/design/music.md)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+
+[dev-dependencies]
+# The parser's fuzzing in CI: bytes, mutated corpus files, and generated ABC (design §15.5).
+proptest.workspace = true
+
+[lints]
+workspace = true

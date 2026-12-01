@@ -24,6 +24,10 @@ keep_eyes_from = { text = "Pidät katseesi poissa {who:gen} silmistä.", of = "f
 looks_better = { text = "{who:Nom} näyttää voivan paremmin.", of = "650cce" }
 no_cell_out_of_sight_dev = { text = "Mitään ei voinut tulla: ei ruutua näkyvistä poissa (dev).", of = "f798ca" }
 no_danger_dev = { text = "Tänne ei tule mitään: kerroksella ei ole vaaraa (dev).", of = "20e245" }
+# Dev actions' (`summon:`).
+no_room_dev = { text = "Siellä ei ole vapaata ruutua (dev).", of = "81363c" }
+no_summoning_here_dev = { text = "Maailmankartalle ei voi kutsua mitään (dev).", of = "f08d16" }
+off_the_level_dev = { text = "Ruutu on kerroksen ulkopuolella (dev).", of = "47eccf" }
 raise_eyes = { text = "Nostat katseesi taas.", of = "c3dbdc" }
 see_again = { text = "Näet {who:acc} taas.", of = "f273e5" }
 spins_web = { text = "{who:Nom} kutoo seitin.", of = "6d4992" }
@@ -69,3 +73,10 @@ many = "{from:Gen} ruumiista ryömii esiin {what:counted}!"
 [snatches]
 of = "86af41"
 text = "{who:Nom} sieppaa sinulta {what:counted_acc}!"
+
+# A dev action's (`summon:`): `what`, the creatures placed, counted.
+[summoned_dev]
+of = "9a7611"
+by = "what.number"
+one = "Paikalle ilmestyy {what:counted} (dev)."
+many = "Paikalle ilmestyy {what:counted} (dev)."

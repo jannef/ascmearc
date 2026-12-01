@@ -1,0 +1,12 @@
+%abc-2.1
+% 4.14: the shorthand symbols ". ~ H L M O P S T u v" and "!symbol!"; the standard's examples
+% "(3.a.b.c" and "vAuBvA" and "[!1!C!3!E!5!G] ... !p! !trill! C !fermata!|" (its !coda! is
+% left out: refused/4.14-da-capo-family). "If an unimplemented or unknown symbol is found, it
+% should be ignored": it is kept, to be listed.
+X:1
+T:Decorations
+K:C
+(3.a.b.c vAuBvA
+!trill!A4 ~G HA LA MA PA TA
+[!1!C!3!E!5!G]  !p! !trill! C   !fermata!|
+!nosuchsymbol!C !>!C !<(!C!<)! !trill(!C!trill)!

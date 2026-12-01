@@ -1,0 +1,5 @@
+tune
+  T: "A tune without X"
+  K: C
+body
+  music: C D E

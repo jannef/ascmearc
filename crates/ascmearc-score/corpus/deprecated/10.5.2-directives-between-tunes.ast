@@ -1,0 +1,16 @@
+tune
+  X: 1
+  T: "First"
+  K: C
+body
+  music: C
+defaults
+  %%: decoration '+'
+free-text
+  %%: text "Between the tunes"
+tune
+  X: 2
+  T: "Second"
+  K: C
+body
+  music: dec(trill) D

@@ -1,0 +1,8 @@
+tune
+  X: 1
+  T: "t"
+  %%: continueall true
+  K: C
+body
+  music: A B C bar(|) break(!) D E F bar(|)
+  music: dec(trill) G bar(|)

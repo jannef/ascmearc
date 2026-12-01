@@ -1,0 +1,15 @@
+tune
+  X: 1
+  T: "First"
+  K: C
+body
+  music: C
+defaults
+  M: [6] over 8
+  L: 1 over 8
+tune
+  X: 2
+  T: "Second"
+  K: C
+body
+  music: D

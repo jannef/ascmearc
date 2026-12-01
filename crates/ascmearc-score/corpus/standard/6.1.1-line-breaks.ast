@@ -1,0 +1,15 @@
+tune
+  X: 1
+  T: "Dollar"
+  I: linebreak [dollar]
+  K: G
+body
+  music: bar(|:) a b c _ d e f bar(|) break($) f e d _ c b a bar(:|)
+tune
+  X: 2
+  T: "None, then the default"
+  I: linebreak []
+  I: linebreak [eol dollar]
+  K: G
+body
+  music: a b c bar(|) break($) d e f bar(|)
