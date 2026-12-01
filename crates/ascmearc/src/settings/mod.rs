@@ -6,6 +6,7 @@
 //! Captures and replays use defaults and never touch the file unless `--config-dir` is given.
 //!
 //! ```toml
+//! game_version = "0.25.0" # the build that wrote the file; an older build never heals it
 //! font_px = 18            # logical pixels, 12 to 36
 //! reduced_effects = false # preset: forces every effect below off
 //! palette = "default"     # "default", "high-contrast", "colorblind"
@@ -294,6 +295,8 @@ pub struct Loaded {
     /// The file could not be read at all (not TOML, not UTF-8): it is set aside as
     /// `settings.toml.bad` so the defaults are never written over it (#1576).
     damaged: bool,
+    /// The file's `game_version`: the build that wrote it, if it says.
+    written_by: Option<String>,
 }
 
 impl Loaded {
@@ -303,6 +306,7 @@ impl Loaded {
             bindings: Bindings::default(),
             warnings,
             damaged: false,
+            written_by: None,
         }
     }
 
@@ -326,8 +330,9 @@ pub fn parse(text: &str) -> Loaded {
     };
     let mut warnings = Vec::new();
     let mut settings = Settings::default();
-    for key in table.keys() {
+    for (key, value) in &table {
         if ![
+            "game_version",
             "font_px",
             "reduced_effects",
             "effects",
@@ -340,9 +345,17 @@ pub fn parse(text: &str) -> Loaded {
         ]
         .contains(&key.as_str())
         {
-            warnings.push(format!("unknown setting `{key}` ignored"));
+            warnings.push(format!("unknown setting `{key}` = {value} ignored"));
         }
     }
+    let written_by = match table.get("game_version") {
+        Some(toml::Value::String(version)) => Some(version.clone()),
+        Some(value) => {
+            warnings.push(format!("game_version {value} is not a version; ignored"));
+            None
+        }
+        None => None,
+    };
     if let Some(value) = table.get("font_px") {
         match value
             .as_integer()
@@ -355,28 +368,35 @@ pub fn parse(text: &str) -> Loaded {
                 }
                 settings.font_px = clamped;
             }
-            None => warnings.push("font_px must be a number; using the default".into()),
+            None => warnings.push(format!(
+                "font_px must be a number, not {value}; using the default"
+            )),
         }
     }
     if let Some(value) = table.get("reduced_effects") {
         match value.as_bool() {
             Some(on) => settings.reduced_effects = on,
-            None => warnings.push("reduced_effects must be true or false".into()),
+            None => warnings.push(format!(
+                "reduced_effects must be true or false, not {value}"
+            )),
         }
     }
     match table.get("effects") {
         Some(toml::Value::Table(t)) => {
             for (key, value) in t {
                 match settings.effects.slot(key) {
-                    None => warnings.push(format!("unknown effect `{key}` ignored")),
+                    None => warnings.push(format!("unknown effect `{key}` = {value} ignored")),
                     Some(slot) => match value.as_bool() {
                         Some(on) => *slot = on,
-                        None => warnings.push(format!("effects.{key} must be true or false")),
+                        None => warnings
+                            .push(format!("effects.{key} must be true or false, not {value}")),
                     },
                 }
             }
         }
-        Some(_) => warnings.push("effects must be a table; using the defaults".into()),
+        Some(value) => warnings.push(format!(
+            "effects must be a table, not {value}; using the defaults"
+        )),
         None => {}
     }
     if let Some(value) = table.get("palette") {
@@ -413,13 +433,17 @@ pub fn parse(text: &str) -> Loaded {
         });
         match ids {
             Some(ids) => settings.mods = ids,
-            None => warnings.push("mods must be a list of folder names; no mods are on".into()),
+            None => warnings.push(format!(
+                "mods must be a list of folder names, not {value}; no mods are on"
+            )),
         }
     }
     let bindings = match table.get("bindings") {
         Some(toml::Value::Table(t)) => Bindings::from_table(t, &mut warnings),
-        Some(_) => {
-            warnings.push("bindings must be a table; using the default keys".into());
+        Some(value) => {
+            warnings.push(format!(
+                "bindings must be a table, not {value}; using the default keys"
+            ));
             Bindings::default()
         }
         None => Bindings::default(),
@@ -429,11 +453,25 @@ pub fn parse(text: &str) -> Loaded {
         bindings,
         warnings,
         damaged: false,
+        written_by,
     }
+}
+
+/// Whether `found` (a settings file's `game_version`) is a newer version than `this`: compared
+/// number by number (`0.25.10` after `0.25.9`), a pre-release or build suffix ignored.
+fn newer_version(found: &str, this: &str) -> bool {
+    let numbers = |version: &str| -> Vec<u64> {
+        let release = version.split(['-', '+']).next().unwrap_or_default();
+        (release.split('.'))
+            .map(|n| n.trim().parse().unwrap_or(0))
+            .collect()
+    };
+    numbers(found) > numbers(this)
 }
 
 #[derive(serde::Serialize)]
 struct FileOut<'a> {
+    game_version: &'a str,
     font_px: u32,
     reduced_effects: bool,
     palette: &'a str,
@@ -449,6 +487,7 @@ struct FileOut<'a> {
 /// The `settings.toml` text for these settings.
 pub fn to_toml(settings: &Settings, bindings: &Bindings) -> String {
     let out = FileOut {
+        game_version: ascmearc_core::GAME_VERSION,
         font_px: settings.font_px,
         reduced_effects: settings.reduced_effects,
         palette: settings.palette.id(),
@@ -490,9 +529,11 @@ impl SettingsStore {
     /// Reads the file. Missing means defaults, silently; unreadable or damaged means defaults
     /// with a warning, and a damaged file is renamed `settings.toml.bad` (as an unusable save
     /// is), so the first change in Settings does not write the defaults over the player's keys.
-    /// A file that read but had entries dropped or replaced (each a warning: an unknown setting,
-    /// effect, or command, a value out of range or of the wrong type) is written back at once
-    /// from what was loaded, so its warnings are logged on this start only.
+    /// A file that read but had entries dropped or replaced (each a warning, with the value: an
+    /// unknown setting, effect, or command, a value out of range or of the wrong type) is written
+    /// back at once from what was loaded, so its warnings are logged on this start only; unless a
+    /// newer build wrote it (its `game_version`): this build leaves it as it is, so the newer
+    /// build's entries are kept, and warns on every start.
     pub fn load(&self) -> Loaded {
         let Some(backend) = &self.backend else {
             return Loaded::defaults(Vec::new());
@@ -505,7 +546,9 @@ impl SettingsStore {
                     for w in &mut loaded.warnings {
                         *w = format!("{place}: {w}");
                     }
-                    if !loaded.damaged && !loaded.warnings.is_empty() {
+                    let newer = (loaded.written_by.as_deref())
+                        .is_some_and(|v| newer_version(v, ascmearc_core::GAME_VERSION));
+                    if !loaded.damaged && !newer && !loaded.warnings.is_empty() {
                         // Healed once: the file is rewritten without what it could not use.
                         if let Err(e) = self.save(&loaded.settings, &loaded.bindings) {
                             loaded.warnings.push(e);
@@ -915,6 +958,121 @@ mod tests {
             backend.read("settings.toml.bad").expect("bad"),
             b"font_px = \xff\n"
         );
+    }
+
+    /// A dropped entry's value is in its warning, so the log keeps what the player had typed
+    /// after the file is rewritten without it.
+    #[test]
+    fn a_dropped_entry_is_warned_with_its_value() {
+        let loaded = parse(
+            "fnt_px = 22\nreduced_effects = \"yes\"\n[effects]\ncircles = true\n\
+             [bindings]\nwiat = [\"x\", \"ctrl+y\"]\n",
+        );
+        assert_eq!(
+            loaded.warnings,
+            [
+                "unknown setting `fnt_px` = 22 ignored",
+                "reduced_effects must be true or false, not \"yes\"",
+                "unknown effect `circles` = true ignored",
+                "bindings: unknown command `wiat` = [\"x\", \"ctrl+y\"] ignored",
+            ]
+        );
+    }
+
+    #[test]
+    fn versions_compare_number_by_number() {
+        assert!(newer_version("0.25.10", "0.25.9"));
+        assert!(newer_version("1.0.0", "0.99.99"));
+        assert!(!newer_version("0.25.0", "0.25.0"));
+        assert!(!newer_version("0.24.3", "0.25.0"));
+        assert!(!newer_version("0.25.0-dev", "0.25.0"));
+        assert!(!newer_version("nonsense", "0.25.0"));
+    }
+
+    /// Every file written is stamped with the version of the build that wrote it.
+    #[test]
+    fn the_file_names_the_version_that_wrote_it() {
+        let text = to_toml(&Settings::default(), &Bindings::default());
+        let table: toml::Table = toml::from_str(&text).expect("TOML");
+        assert_eq!(
+            table["game_version"].as_str(),
+            Some(ascmearc_core::GAME_VERSION)
+        );
+        assert!(parse(&text).warnings.is_empty());
+        let loaded = parse("game_version = 25\n");
+        assert_eq!(loaded.warnings.len(), 1, "{:?}", loaded.warnings);
+        assert_eq!(loaded.written_by, None);
+    }
+
+    /// A newer build's file (an effect or a command this build lacks) is read as far as this
+    /// build knows it and left as it is: switching back to the newer build finds its entries.
+    #[test]
+    fn a_newer_builds_file_is_not_rewritten() {
+        let store = temp_store("heal-newer");
+        let backend = store.backend.clone().expect("backend");
+        let text = "game_version = \"999.0.0\"\nfont_px = 22\n\
+                    [effects]\nsparkles = false\n[bindings]\nwait = [\"w\"]\nfly = [\"F\"]\n";
+        backend.write(FILE_NAME, text.as_bytes()).expect("write");
+        for _ in 0..2 {
+            let loaded = store.load();
+            assert_eq!(loaded.warnings.len(), 2, "{:?}", loaded.warnings);
+            assert_eq!(loaded.settings.font_px, 22);
+            assert_eq!(
+                loaded.bindings.keys_of(KeyCommand::Wait)[0],
+                &KeyBinding::Char("w".into())
+            );
+            assert_eq!(file_text(&store), text, "left as the newer build wrote it");
+        }
+    }
+
+    /// An older build's file is healed and stamped with this version.
+    #[test]
+    fn an_older_builds_file_is_rewritten_with_this_version() {
+        let store = temp_store("heal-older");
+        let backend = store.backend.clone().expect("backend");
+        let text = "game_version = \"0.0.1\"\nfont_px = 22\n[effects]\ncircles = true\n";
+        backend.write(FILE_NAME, text.as_bytes()).expect("write");
+        assert_eq!(store.load().warnings.len(), 1);
+        let rewritten = file_text(&store);
+        assert!(!rewritten.contains("circles"), "{rewritten}");
+        let version = format!("game_version = \"{}\"", ascmearc_core::GAME_VERSION);
+        assert!(rewritten.contains(&version), "{rewritten}");
+        let again = store.load();
+        assert!(again.warnings.is_empty(), "{:?}", again.warnings);
+        assert_eq!(again.settings.font_px, 22);
+    }
+
+    /// A heal whose write fails is one more warning, and the file stays as it was.
+    #[test]
+    fn a_failed_rewrite_is_one_more_warning() {
+        let store = temp_store("heal-unwritable");
+        let Some(Backend::Dir(dir)) = store.backend.clone() else {
+            unreachable!()
+        };
+        let text = "[effects]\ncircles = true\n";
+        std::fs::create_dir_all(dir.join(format!("{FILE_NAME}.tmp"))).expect("dir");
+        std::fs::write(dir.join(FILE_NAME), text).expect("write");
+        let loaded = store.load();
+        assert_eq!(loaded.warnings.len(), 2, "{:?}", loaded.warnings);
+        assert!(loaded.warnings[0].contains("unknown effect `circles`"));
+        assert!(loaded.warnings[1].starts_with("cannot write"));
+        assert_eq!(file_text(&store), text);
+    }
+
+    /// A file that cannot be read (an I/O error) means defaults and a warning, and no write.
+    #[test]
+    fn an_unreadable_file_is_not_rewritten() {
+        let store = temp_store("heal-unreadable");
+        let Some(Backend::Dir(dir)) = store.backend.clone() else {
+            unreachable!()
+        };
+        std::fs::create_dir_all(dir.join(FILE_NAME)).expect("dir");
+        let loaded = store.load();
+        assert_eq!(loaded.settings, Settings::default());
+        assert_eq!(loaded.warnings.len(), 1, "{:?}", loaded.warnings);
+        assert!(loaded.warnings[0].starts_with("cannot read"));
+        assert!(dir.join(FILE_NAME).is_dir(), "nothing written in its place");
+        assert!(!dir.join(format!("{FILE_NAME}.tmp")).exists());
     }
 
     #[test]
