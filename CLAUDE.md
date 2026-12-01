@@ -16,15 +16,14 @@ Rust is pinned in `rust-toolchain.toml`; cargo is in `~/.cargo/bin` (in a fresh 
 | Task | Command |
 |---|---|
 | Build everything | `cargo build --workspace` |
-| Run the game | `cargo dev` (with the test world; plain `cargo run -p ascmearc` is the release build) |
-| Run the canary (the game with no Bevy, #2227) | `cargo dev-canary` (with the test world; **it opens a window unless `--capture` is given**; `docs/dev/client.md` "The crates and the canary") |
+| Run the game | `cargo dev` (with the test world; plain `cargo run -p ascmearc` is the release build). **It opens a window unless `--capture` is given** |
 | Run the headless CLI | `cargo dev-cli --help` (with the test world) |
 | Tests | `cargo test --workspace` |
 | Lint | `cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings` |
-| WASM check | `cargo check -p ascmearc -p ascmearc-core -p ascmearc-canary --target wasm32-unknown-unknown` |
+| WASM check | `cargo check -p ascmearc -p ascmearc-core --target wasm32-unknown-unknown` |
 | Dependency audit | `cargo deny --all-features check` |
 | Screenshot smoke test | `cargo xtask smoke` |
-| Web build | `cargo xtask web` (without the test world; "Releases, web build, logs"); `--canary` builds the canary's into `target/canary-web/` |
+| Web build | `cargo xtask web` (without the test world; "Releases, web build, logs") |
 | Release configuration | `cargo build -p ascmearc -p ascmearc-cli` (the plain build: the test world, the `showcase` feature, is opt-in) |
 | Regenerate the vast level | `cargo xtask gen-vast` (deterministic, never hand-edit; `--check` after touching `xtask/src/vast.rs`) |
 | Check the docs' code paths | `cargo xtask docs-check` |
@@ -54,9 +53,8 @@ crates/ascmearc-lang   plain Rust below core: the message model, templates, rend
 crates/ascmearc-core   plain Rust, no Bevy, deterministic simulation; takes its content as input
 crates/ascmearc-assets the content under assets/ embedded for the binaries (#1587)
 crates/ascmearc-cli    headless dev tool on top of core (no Bevy)
-crates/ascmearc-engine the engine replacing Bevy (#2227): the client's seam (std-only), and behind features its wgpu renderer and winit host (docs/dev/client.md)
-crates/ascmearc        the client as a library (input, UI, effects, saves, what to draw; no Bevy) and the Bevy app as its binary
-crates/ascmearc-canary the client on ascmearc-engine's host, no Bevy: binary `ascmearc-canary` (experimental, #2227)
+crates/ascmearc-engine the engine (#2227): the client's seam (std-only), and behind features its wgpu renderer and winit host (docs/dev/client.md)
+crates/ascmearc        the client as a library (input, UI, effects, saves, what to draw; no Bevy) and the game as its binary, on the engine's host (the old Bevy host, `bevy.rs`, is built by nothing and goes next)
 crates/workspace-hack no code: pins features so every member shares one ascmearc-core build (docs/dev/merging.md)
 xtask                 dev tasks: captures, goldens, web build, wiki, docs-check, generators, benchmarks
 assets                fonts, data definitions, vaults, campaigns (each a world: levels, scenarios, ...)
@@ -207,4 +205,4 @@ Cutting a release (tag `v*` on a green `main`; the `Release` workflow builds eve
 the web build, plain builds and so without the test world), the web build's setup and
 size tuning, GitHub Pages, and the desktop logs and crash reports are in `docs/dev/releases.md`.
 Nothing on the web build's startup path may touch `std::fs`; after changing the web build run
-`cargo xtask web-smoke` and read the screenshot (`--canary` for the canary's).
+`cargo xtask web-smoke` and read the screenshot.

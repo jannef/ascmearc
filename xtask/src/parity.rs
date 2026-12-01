@@ -1,17 +1,18 @@
-//! `cargo xtask parity [--canary] [NAME...]`: the engine's renderer against the Bevy host's, on
-//! the very frames the client gave (#2227; `docs/dev/client.md`, "The parity tool").
+//! `cargo xtask parity [--game] [NAME...]`: the engine's renderer against the old Bevy host's,
+//! on the very frames the client gave (#2227; `docs/dev/client.md`, "The parity tool").
 //!
-//! For every golden entry (`tests/golden/manifest/`; or only the ones named), the game captures
-//! it as `cargo xtask golden --local` does, in a build that also records every frame its host
-//! is given (the game's `record-frames` feature). The engine's renderer then draws that
+//! For every golden entry (`tests/golden/manifest/`; or only the ones named), the old Bevy
+//! host (`ascmearc-bevy`, which only this tool builds) captures it as `cargo xtask golden
+//! --local` does, in a build that also records every frame it is given (the package's
+//! `record-frames` feature). The engine's renderer then draws that
 //! recording with no window (`ascmearc-engine`'s `render-frames` example), and the two pictures
 //! are compared: the largest and the mean difference per colour channel, and the share of
 //! pixels further apart than the entry's golden tolerance.
 //!
-//! With `--canary` the second picture is not of a recording: `ascmearc-canary` captures the
-//! entry itself, with the same flags (`NAME.canary.png`), so the whole of it is compared with
-//! the whole of the game: its start, its host with no window, and the renderer. The canary is
-//! never run here without `--capture`, which is what keeps it from opening a window.
+//! With `--game` the second picture is not of a recording: the game captures the entry
+//! itself, with the same flags (`NAME.game.png`), so the whole of it is compared with the
+//! whole of the old host: its start, its host with no window, and the renderer. Neither is
+//! ever run here without `--capture`, which is what keeps them from opening a window.
 //!
 //! It is a report, not a check: it fails only when a picture could not be made. Both pictures
 //! are of the same machine's GPU, so unlike the goldens it means the same on any platform. The
@@ -84,14 +85,14 @@ fn render(size: &str, frames: &Path, out: &Path) -> Result<(), String> {
 }
 
 /// One entry: both pictures, their difference, and the line of the report. The second
-/// picture is the engine's renderer's of the game's recorded frames, or with `canary` the
-/// canary's own capture of the entry.
+/// picture is the engine's renderer's of the Bevy host's recorded frames, or with `game` the
+/// game's own capture of the entry.
 fn compare(
     entry: &Entry,
     defaults: &Defaults,
     content: &Arc<ascmearc_core::content::Content>,
     out_dir: &Path,
-    canary: bool,
+    game: bool,
 ) -> Result<String, String> {
     let name = &entry.name;
     let golden_dir = workspace_root().join("tests/golden");
@@ -108,10 +109,10 @@ fn compare(
         )
     };
     let bevy = file("bevy.png");
-    let engine = if canary {
-        let engine = file("canary.png");
-        capture(&bevy, Build::Game)?;
-        capture(&engine, Build::Canary)?;
+    let engine = if game {
+        let engine = file("game.png");
+        capture(&bevy, Build::Bevy)?;
+        capture(&engine, Build::Game)?;
         engine
     } else {
         let (engine, frames) = (file("engine.png"), file("frames"));
@@ -156,8 +157,8 @@ fn compare(
 }
 
 pub fn run(args: &[String]) -> Result<(), String> {
-    let canary = args.iter().any(|arg| arg == "--canary");
-    let names: Vec<String> = (args.iter().filter(|arg| *arg != "--canary").cloned()).collect();
+    let game = args.iter().any(|arg| arg == "--game");
+    let names: Vec<String> = (args.iter().filter(|arg| *arg != "--game").cloned()).collect();
     let manifest = golden::load_manifest(&workspace_root().join("tests/golden/manifest"))?;
     if let Some(unknown) = (names.iter()).find(|n| !manifest.entries.iter().any(|e| &e.name == *n))
     {
@@ -171,16 +172,12 @@ pub fn run(args: &[String]) -> Result<(), String> {
     println!(
         "{} picture against the Bevy host's, per channel (red green blue, 0-255), and the \
          pixels over the entry's tolerance",
-        if canary {
-            "the canary's"
-        } else {
-            "the engine's"
-        }
+        if game { "the game's" } else { "the engine's" }
     );
     let mut failures = Vec::new();
     let entries = (manifest.entries.iter()).filter(|e| names.is_empty() || names.contains(&e.name));
     for entry in entries {
-        match compare(entry, &defaults, &content, &out_dir, canary) {
+        match compare(entry, &defaults, &content, &out_dir, game) {
             Ok(line) => println!("{line}"),
             Err(message) => {
                 println!("FAIL     {message}");

@@ -65,7 +65,7 @@ pub struct Presented(pub Frame);
 pub struct HostPlugin;
 
 impl Plugin for HostPlugin {
-    /// Added after the client was started (`main.rs`, which gives it as [`Hosted`], with the
+    /// Added after the client was started (`bevy.rs`, which gives it as [`Hosted`], with the
     /// [`CommandLine`]).
     fn build(&self, app: &mut App) {
         let interrupt = Interrupt::default();
@@ -88,7 +88,7 @@ impl Plugin for HostPlugin {
 /// What happened at the window as the client's events: the surface's size if it is new (the
 /// first frame's always is), the frame's key events in order, then the loss of the keyboard if
 /// there was one (as Bevy's own key state reads them), then a request to close: the window's
-/// (`close_when_requested` is off, `main.rs`: the client answers it) or Ctrl+C's
+/// (`close_when_requested` is off, `bevy.rs`: the client answers it) or Ctrl+C's
 /// ([`interrupt`]), sent once. With the first size the
 /// camera wakes: from that frame on there is something laid out to draw.
 ///

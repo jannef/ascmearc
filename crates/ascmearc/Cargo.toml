@@ -1,6 +1,6 @@
 [package]
 name = "ascmearc"
-description = "Ascmearc: GPU-rendered ASCII roguelike. The library is the client (input, UI, effects, what to draw; no Bevy); the binary is its Bevy host."
+description = "Ascmearc: GPU-rendered ASCII roguelike. The library is the client (input, UI, effects, what to draw); the binary runs it on the project's own engine (ascmearc-engine: winit + wgpu)."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -8,15 +8,25 @@ publish.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
+# The game: `cargo run -p ascmearc` means it, not the old Bevy host below.
+default-run = "ascmearc"
 
+# The game: the client on the engine's host (`main.rs`, `desktop.rs`, `page.rs`). Built for
+# wasm32 it is the game's page (`cargo xtask web`).
 [[bin]]
 name = "ascmearc"
 path = "src/main.rs"
+
+# The old Bevy host (`bevy.rs`, `host.rs`, `host/`), which nothing builds any more: only
+# `--features bevy` does, for `cargo xtask parity`. It goes with Bevy (#2227).
+[[bin]]
+name = "ascmearc-bevy"
+path = "src/bevy.rs"
 required-features = ["bevy"]
 
 [dependencies]
-# The Bevy host's alone (`main.rs`, `host.rs`, `host/`): the library names nothing of Bevy, and
-# `ascmearc-canary` depends on it with no default features, so it builds none.
+# The old Bevy host's alone (`bevy.rs`, `host.rs`, `host/`): the library and the game's binary
+# name nothing of Bevy, and the feature is off by default, so no build of the game has any.
 bevy = { workspace = true, optional = true }
 clap.workspace = true
 fontdue.workspace = true
@@ -28,7 +38,8 @@ toml.workspace = true
 tracing.workspace = true
 ascmearc-assets.workspace = true
 ascmearc-core.workspace = true
-ascmearc-engine.workspace = true
+# The seam (`frontend`) for the library, and each target's host for the binary (`host`).
+ascmearc-engine = { workspace = true, features = ["host"] }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 bevy = { workspace = true, features = ["multi_threaded"], optional = true }
@@ -51,14 +62,11 @@ insta.workspace = true
 # The tests (the screen snapshots) read the test world: a dev-dependency's features reach only
 # the builds that compile the tests (docs/dev/campaign.md, "The test world in release builds").
 ascmearc-assets = { workspace = true, features = ["showcase"] }
-# The engine's host, for the test that holds its key table against the Bevy host's (`host.rs`).
-ascmearc-engine = { workspace = true, features = ["host"] }
 
 [features]
-default = ["bevy"]
-# The package's binary, the Bevy host of the client: on by default, so `cargo run -p ascmearc`
-# is the game. The library alone (`default-features = false`) is the client with no Bevy
-# (docs/dev/client.md, "The crates").
+default = []
+# The old Bevy host (the `ascmearc-bevy` binary): off by default, so the game builds no Bevy
+# (docs/dev/client.md, "The crates and the old host").
 bevy = ["dep:bevy", "dep:image"]
 # The test world (`assets/campaigns/showcase/`), embedded only with this feature: off by default,
 # so a plain build is a release build; `cargo dev`, the tests, and xtask turn it on

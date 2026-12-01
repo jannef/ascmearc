@@ -11,12 +11,23 @@ use crate::renderer::{Gpu, OFFSCREEN_FORMAT, Offscreen, Renderer};
 use std::path::Path;
 use std::time::Instant;
 
+/// Which of its frames a run with no window draws.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Draw {
+    /// Only the one that asks for a capture: nobody sees the others.
+    Captured,
+    /// Every one, as a window would: for measuring what a frame costs (`cargo xtask
+    /// bench-frames`). The picture is the same.
+    Every,
+}
+
 /// Runs the client with a surface of `size` framebuffer pixels at the scale factor `scale`,
 /// told once, until a frame asks for a capture (the picture is saved: [`Exit::Captured`]) or
-/// says quit. The frames come as fast as the client makes them, and none but the captured one
-/// is drawn.
-pub fn run(app: &mut dyn App, size: [u32; 2], scale: f32) -> Result<Exit, String> {
-    drive(app, Gpu::headless()?, size, scale, Interrupt::install())
+/// says quit. The frames come as fast as the client makes them, and `draw` says which are
+/// drawn.
+pub fn run(app: &mut dyn App, size: [u32; 2], scale: f32, draw: Draw) -> Result<Exit, String> {
+    let interrupt = Interrupt::install();
+    drive(app, Gpu::headless()?, size, scale, draw, interrupt)
 }
 
 /// [`run`], on `gpu`, with the signals' flags it reads.
@@ -25,10 +36,13 @@ fn drive(
     mut gpu: Gpu,
     size: [u32; 2],
     scale: f32,
+    draw: Draw,
     mut interrupt: Interrupt,
 ) -> Result<Exit, String> {
     let mut pump = Pump::default();
     let mut renderer = Renderer::new(&gpu, OFFSCREEN_FORMAT);
+    // What the frames nobody sees are drawn into, when they are drawn at all.
+    let mut unseen = (draw == Draw::Every).then(|| Offscreen::new(&gpu, size));
     pump.resized(size, scale);
     let mut last = Instant::now();
     loop {
@@ -39,6 +53,7 @@ fn drive(
             tracing::warn!("the graphics device was lost; starting it again");
             gpu = Gpu::headless()?;
             renderer = Renderer::new(&gpu, OFFSCREEN_FORMAT);
+            unseen = unseen.map(|_| Offscreen::new(&gpu, size));
             pump.surface_lost();
         }
         let now = Instant::now();
@@ -54,6 +69,12 @@ fn drive(
             save_png(&target.read(&gpu)?, target.size(), &capture.path)?;
             tracing::info!("saved {}", capture.path.display());
             return Ok(Exit::Captured);
+        }
+        if let Some(target) = &unseen {
+            renderer.draw(target.view(), target.size());
+            // Lets wgpu free what the finished frames held; it waits for nothing. An error is
+            // a lost device, which the loop's next turn sees.
+            let _ = gpu.device.poll(wgpu::PollType::Poll);
         }
     }
     Ok(Exit::ended(&interrupt))
@@ -121,7 +142,15 @@ mod tests {
         let path = dir.join("shot.png");
         let input = Vec::new();
         let mut app = Capturing { path, input };
-        let exit = drive(&mut app, gpu.clone(), [64, 32], 2.0, Interrupt::default());
+        let drawn = Draw::Captured;
+        let exit = drive(
+            &mut app,
+            gpu.clone(),
+            [64, 32],
+            2.0,
+            drawn,
+            Interrupt::default(),
+        );
         assert_eq!(exit, Ok(Exit::Captured));
         // The surface was told with the first frame, once; the capture's frame was the last.
         let (size, scale) = ([64, 32], 2.0);
@@ -129,6 +158,22 @@ mod tests {
         assert_eq!(app.input[1..], [vec![], vec![]]);
         let saved = image::open(&app.path).unwrap();
         assert_eq!((saved.width(), saved.height()), (64, 32));
+
+        // Drawing the frames nobody sees changes nothing of the run or of its picture.
+        let path = dir.join("every.png");
+        let input = Vec::new();
+        let mut every = Capturing { path, input };
+        let exit = drive(
+            &mut every,
+            gpu.clone(),
+            [64, 32],
+            2.0,
+            Draw::Every,
+            Interrupt::default(),
+        );
+        assert_eq!(exit, Ok(Exit::Captured));
+        assert_eq!(every.input, app.input);
+        assert_eq!(image::open(&every.path).unwrap(), saved);
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }

@@ -3,9 +3,6 @@ xtask = "run --package xtask --"
 # The game and the CLI with the test world (the `showcase` feature, off in a plain build:
 # docs/dev/campaign.md, "The test world in release builds").
 dev = "run --package ascmearc --features showcase --"
-# The same game on the engine's host, with no Bevy (docs/dev/client.md, "The canary"): it opens a
-# window unless `--capture` is given.
-dev-canary = "run --package ascmearc-canary --features showcase --"
 dev-cli = "run --package ascmearc-cli --features showcase --"
 
 # Bevy's wasm build needs getrandom's web backend.

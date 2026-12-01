@@ -329,16 +329,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "ascmearc-canary"
-version = "0.25.0"
-dependencies = [
- "ascmearc",
- "ascmearc-engine",
- "clap",
- "tracing",
-]
-
-[[package]]
 name = "ascmearc-cli"
 version = "0.25.0"
 dependencies = [
