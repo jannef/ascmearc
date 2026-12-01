@@ -179,9 +179,11 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   tables into `docs/balance.md`: the player against the monsters of their level, through the
   game's own code. Each table, with the line or bold title above it, is a block named by its
   section and place (`Players 2`) between `<!-- balance: NAME -->` and `<!-- /balance -->`; the
-  prose outside the markers is never touched. A block without a marker, or a marker without a
-  block, is an error (place the new table's marker by hand). `--check` changes nothing and fails
-  naming the blocks that differ. Run it after tuning combat data, and on `main` first to tell
+  prose outside the markers is never touched (a marker in a fenced code block does not count).
+  A block without a marker, or a marker without a block, is an error (place the new table's
+  marker by hand); so is a block whose title (its first line, digits aside) is not the one under
+  its marker: a table added or removed earlier in the section shifted the names, so renumber the
+  markers by hand. `--check` changes nothing and fails naming the blocks that differ. Run it after tuning combat data, and on `main` first to tell
   drift from your change. Not in CI: a release build of the core's tests per PR is too slow for
   a check most PRs cannot move, and every data PR would have to regenerate the tables (the
   weekly ignored-tests run keeps the probe from rotting). By hand, `cargo test --release -p

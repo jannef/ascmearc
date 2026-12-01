@@ -1395,11 +1395,12 @@ fn balance_probe() {
     tables::stats(&p, &mut out);
     tables::stat_sweep(&p, &mut out);
     // `cargo xtask balance` reads the tables from this file, so the test harness's own lines
-    // never mix in, and writes them into docs/balance.md.
-    if let Some(path) = std::env::var_os("ASCMEARC_BALANCE_OUT") {
-        std::fs::write(&path, &out).expect("write the probe's tables");
+    // never mix in, and writes them into docs/balance.md. It shows the harness's output (a
+    // panic's message included), so the tables are not printed there.
+    match std::env::var_os("ASCMEARC_BALANCE_OUT") {
+        Some(path) => std::fs::write(&path, &out).expect("write the probe's tables"),
+        None => println!("{out}"),
     }
-    println!("{out}");
 }
 
 /// What the probe measured: every monster, and every player at every level, gear, and seed.

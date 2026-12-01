@@ -124,8 +124,8 @@ docs), `balance_probe/training.rs` (the trained careers' days), `balance_probe/r
   reach, their caster style's rank, the talents' and items' hooks; nothing holds the roll
   (decision 16). Beside it the same roll with the style at rank 0, and the mean of a roll counts its rerolls exactly. No casts to kill: what a
   spell is worth against a monster is the content's question; the probe's is the roll and the
-  pool. The priest's prayer (#886; `docs/dev/prayer.md`) has no roll and no mana: its line a
-  level gives the name the menu shows and what one prayer answers of the uses reached.
+  pool. The priest's prayer (#886; `docs/dev/prayer.md`) is not in it: it has no roll and no
+  mana, and what it mends follows the standing, not the level (#2216).
 - **Caster style pace**: before each level, each of its days the caster spends one pool on the
   spell of their school (as a category) they cast most (of the most mean roll among those
   costing at most a fifth of the pool; none cast only under the open sky; the priest's a heal,
