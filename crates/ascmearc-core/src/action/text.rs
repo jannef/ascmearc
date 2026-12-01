@@ -888,7 +888,9 @@ fn wish(words: &Words) -> Result<Action, String> {
         }
         _ => (arg, None),
     };
-    if item.split(':').any(|part| !plain_id(part)) {
+    // A part all digits would be read back as the count (`wish:arrow:5:1` is no `wish:arrow:5`).
+    let digits = |part: &str| part.bytes().all(|b| b.is_ascii_digit());
+    if item.split(':').any(|part| !plain_id(part) || digits(part)) {
         return Err(usage());
     }
     let most = crate::world::MAX_DEV_WISH;
@@ -1548,6 +1550,10 @@ mod tests {
             assert!(parse_actions(bad).is_err(), "{bad}");
         }
         assert!(parse_actions("dance").is_err());
+        // A wish's item has no part all digits: its text would read back with another count.
+        for bad in ["wish:arrow:5:1", "wish:5", "wish:5:2"] {
+            assert!(parse_actions(bad).is_err(), "{bad}");
+        }
         assert_eq!(
             parse_actions("move:N*3 wait*0 wait"),
             Ok(vec![
