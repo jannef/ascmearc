@@ -28,19 +28,6 @@ pub(super) fn lands(events: &[Event], i: usize) -> f32 {
     }
 }
 
-/// When the death `events[i]` (an `Event::Died`) is struck, in seconds after the turn began:
-/// when the last blow that landed on the creature before it lands, or at once if none did (a
-/// trap's spell, bleeding).
-pub(super) fn death_lands(events: &[Event], i: usize) -> f32 {
-    let Event::Died { actor, .. } = events[i] else {
-        return 0.0;
-    };
-    let blow = events[..i].iter().rposition(|e| {
-        matches!(*e, Event::Attacked { target, strike: Some(s), .. } if target == actor && s.is_hit())
-    });
-    blow.map_or(0.0, |b| lands(events, b))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -86,8 +73,6 @@ mod tests {
     fn a_melee_blow_lands_at_the_lunges_contact() {
         let events = [attack(AttackKind::Melee, 2, 1), died(2, 1)];
         assert_eq!(lands(&events, 0), motion::LUNGE_CONTACT);
-        assert!(motion::LUNGE_CONTACT > 0.0 && motion::LUNGE_CONTACT < motion::LUNGE_SECONDS);
-        assert_eq!(death_lands(&events, 1), motion::LUNGE_CONTACT);
     }
 
     #[test]
@@ -105,7 +90,6 @@ mod tests {
             first > 0.2 && first < 0.3,
             "7.2 cells at 30 a second: {first}"
         );
-        assert_eq!(death_lands(&events, 2), first);
         let second = lands(&events, 4);
         assert!(
             second > first + 0.1,
@@ -121,7 +105,7 @@ mod tests {
     }
 
     #[test]
-    fn other_blows_and_deaths_without_one_land_at_once() {
+    fn other_blows_land_at_once() {
         let events = [
             attack(AttackKind::Spell, 2, 3),
             died(5, 1),
@@ -129,7 +113,6 @@ mod tests {
             attack(AttackKind::Ranged, 6, 3),
         ];
         assert_eq!(lands(&events, 0), 0.0);
-        assert_eq!(death_lands(&events, 1), 0.0);
         assert_eq!(lands(&events, 2), 0.0);
     }
 }
