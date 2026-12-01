@@ -708,7 +708,8 @@ wedge:DIR heal[:ID[:DIR]] feint:DIR intimidate:X,Y pray forage temper:LETTER whi
 salvage:LETTER rig:ID:DIR decipher:LETTER drink use:ID[:DIR|:X,Y] chat:DIR ask:DIR:TOPIC
 steal:DIR tame:DIR throw_voice:X,Y order:follow|stay|hunt:X,Y rest:GOAL encounter:CHOICE
 parting:CHOICE stance:NAME vision:PROFILE talent:ID[:CHOICE] advance:SKILL levelup:auto xp:N piety:N
-call:ID rank:SKILL:N skip:DURATION weather:KIND spawn ally:CREATURE[:N[:DURATION]] meet:ENTRY[:OUTCOME]
+call:ID rank:SKILL:N skip:DURATION weather:KIND spawn ally:CREATURE[:N[:DURATION]]
+summon:CREATURE[@X,Y][:N] wish:ITEM[:N] meet:ENTRY[:OUTCOME]
 effect:ID@X,Y[>X,Y] zone:KIND@X,Y,R identify[:LETTERS] afflict:STATUS drain:N resource:ID
 infect:DISEASE reveal:ID lure:ID quest_done:ID quest_given:ID travel:LEVEL gift:ID rescind:ID quest_roll:ID:TARGET freeze:X,Y,R
 thaw:X,Y,R web:X,Y,R`
@@ -1024,6 +1025,19 @@ None takes game time unless said.
   player, following, on their side, their stay ending after the duration if given (on the
   overworld they join the retinue at once); refused without `data/allies.toml`, at the cap
   (`[allies] most`), or with no free cell (docs/dev/allies.md).
+- `summon:kobold`, `summon:kobold:3`, `summon:kobold@12,5`, `summon:kobold@12,5:3`: N (1 to
+  12) creatures of the type placed as the level would make them (their type's own faction, so
+  a monster is hostile; awake; with the gear their type rolls), on level cell X,Y if it is free
+  and on the free cells nearest it, or beside the player without a cell (within 5 cells either
+  way); refused on the overworld, for an unknown type or the player's, a cell off the level, or
+  no free cell (`world/creatures/summon_dev.rs`). Sets up a fight without a scratch mod.
+- `wish:dagger`, `wish:arrow:40`: N (1 to 10,000) of an item put in the player's pack, named as a
+  level file places it: an object id, `dagger:bronze` (made of a material), `piece:iron:5`
+  (stock: five iron ingots; plain `piece` is steel, which `piece:steel` refuses), `gem:ruby:2`
+  (loose gems), `unique:widowmaker`, or `corpse:kobold` (the corpse a creature type leaves,
+  dying now); a last part that is all digits is the count. As found: magic stays unidentified
+  (`identify`). Refused, nothing given, for what no level file could place or a type that leaves
+  no corpse (`world/items/wish_dev.rs`).
 - `meet:kobolds:ambushed`: entry `ENTRY` of the run's campaign's encounter tables met now on the
   player's overworld cell, by the lookouts or with `OUTCOME` (`drop`, `met`, `ambushed`, `pass`)
   forced; refused off the overworld or a cell with a local area.

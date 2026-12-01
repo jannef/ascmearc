@@ -175,6 +175,22 @@ impl fmt::Display for Action {
                 count,
                 lasts: Some(lasts),
             } => write!(f, "ally:{creature}:{count}:{lasts}"),
+            Action::Summon {
+                creature,
+                at,
+                count,
+            } => {
+                write!(f, "summon:{creature}")?;
+                if let Some(at) = at {
+                    write!(f, "@{},{}", at.x, at.y)?;
+                }
+                match count {
+                    1 => Ok(()),
+                    n => write!(f, ":{n}"),
+                }
+            }
+            Action::Wish { item, count: 1 } => write!(f, "wish:{item}"),
+            Action::Wish { item, count } => write!(f, "wish:{item}:{count}"),
             Action::Meet { entry, outcome } => match outcome {
                 Some(o) => write!(f, "meet:{entry}:{}", o.id()),
                 None => write!(f, "meet:{entry}"),
@@ -309,9 +325,11 @@ static VERBS: &[(&str, Shape)] = &[
     ("weather", Shape::Own(weather)),
     ("spawn", Shape::Bare(|| Action::Spawn)),
     ("ally", Shape::Own(ally)),
+    ("summon", Shape::Own(summon)),
     ("meet", Shape::Own(meet)),
     ("effect", Shape::Own(effect)),
     ("identify", Shape::Positions(Action::Identify)),
+    ("wish", Shape::Own(wish)),
     ("afflict", Shape::Id(Action::Afflict, "a status id, e.g. `afflict:bleeding`")),
     ("drain", Shape::Own(drain)),
     ("resource", Shape::Id(Action::Resource, "a resource id, e.g. `resource:rage`")),
@@ -822,6 +840,70 @@ fn ally(words: &Words) -> Result<Action, String> {
     })
 }
 
+/// `summon:CREATURE`, `summon:CREATURE:N`, `summon:CREATURE@X,Y`, `summon:CREATURE@X,Y:N`.
+fn summon(words: &Words) -> Result<Action, String> {
+    let usage = || {
+        "`summon` needs a creature, e.g. `summon:kobold`, `summon:kobold:3`, or \
+         `summon:kobold@12,5:3`"
+            .to_string()
+    };
+    let arg = words.arg.ok_or_else(usage)?;
+    let (placed, count) = match arg.split_once(':') {
+        Some((placed, n)) => (placed, Some(n)),
+        None => (arg, None),
+    };
+    let (creature, at) = match placed.split_once('@') {
+        Some((creature, at)) => (creature, Some(parse_cell(at).map_err(|_| usage())?)),
+        None => (placed, None),
+    };
+    if !plain_id(creature) {
+        return Err(usage());
+    }
+    let most = crate::world::MAX_DEV_SUMMONS;
+    let count = match count {
+        None => 1,
+        Some(n) => (n.parse::<u8>().ok())
+            .filter(|n| (1..=most).contains(n))
+            .ok_or_else(|| format!("`summon`: the count is 1 to {most}"))?,
+    };
+    Ok(Action::Summon {
+        creature: creature.to_string(),
+        at,
+        count,
+    })
+}
+
+/// `wish:ITEM`, `wish:ITEM:N`: the item as a level file places it, its own colons kept
+/// (`wish:gem:ruby:3`, `wish:corpse:kobold`); a last part all digits is the count.
+fn wish(words: &Words) -> Result<Action, String> {
+    let usage = || {
+        "`wish` needs an item, e.g. `wish:dagger`, `wish:arrow:40`, `wish:piece:iron:5`, or \
+         `wish:corpse:kobold`"
+            .to_string()
+    };
+    let arg = words.arg.ok_or_else(usage)?;
+    let (item, count) = match arg.rsplit_once(':') {
+        Some((item, n)) if !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()) => {
+            (item, Some(n))
+        }
+        _ => (arg, None),
+    };
+    if item.split(':').any(|part| !plain_id(part)) {
+        return Err(usage());
+    }
+    let most = crate::world::MAX_DEV_WISH;
+    let count = match count {
+        None => 1,
+        Some(n) => (n.parse::<u32>().ok())
+            .filter(|n| (1..=most).contains(n))
+            .ok_or_else(|| format!("`wish`: the count is 1 to {most}"))?,
+    };
+    Ok(Action::Wish {
+        item: item.to_string(),
+        count,
+    })
+}
+
 /// `meet:ENTRY`, `meet:ENTRY:OUTCOME`.
 fn meet(words: &Words) -> Result<Action, String> {
     let usage = || {
@@ -1123,6 +1205,28 @@ mod tests {
                 creature: "bear".into(),
                 count: 2,
                 lasts: Some(Duration::minutes(10)),
+            },
+            Action::Summon {
+                creature: "kobold".into(),
+                at: None,
+                count: 1,
+            },
+            Action::Summon {
+                creature: "kobold".into(),
+                at: Some(Pos::new(12, 5)),
+                count: 3,
+            },
+            Action::Wish {
+                item: "dagger".into(),
+                count: 1,
+            },
+            Action::Wish {
+                item: "piece:iron".into(),
+                count: 5,
+            },
+            Action::Wish {
+                item: "corpse:kobold".into(),
+                count: 1,
             },
             Action::PickUp(Positions::default()),
             Action::PickUp(Positions::of([0])),
@@ -1737,7 +1841,9 @@ mod tests {
         //! from all the text may hold.
 
         use super::*;
-        use crate::world::{EncounterChoice, EncounterForced, MAX_DEV_ALLIES};
+        use crate::world::{
+            EncounterChoice, EncounterForced, MAX_DEV_ALLIES, MAX_DEV_SUMMONS, MAX_DEV_WISH,
+        };
         use proptest::prelude::*;
         use proptest::sample::select;
         use proptest::strategy::{BoxedStrategy, Union};
@@ -1986,6 +2092,19 @@ mod tests {
                         creature,
                         count,
                         lasts,
+                    })
+                    .boxed(),
+                (id(), proptest::option::of(cell()), 1..=MAX_DEV_SUMMONS)
+                    .prop_map(|(creature, at, count)| Action::Summon {
+                        creature,
+                        at,
+                        count,
+                    })
+                    .boxed(),
+                (id(), proptest::option::of(id()), 1..=MAX_DEV_WISH)
+                    .prop_map(|(item, made, count)| Action::Wish {
+                        item: made.map_or(item.clone(), |m| format!("{item}:{m}")),
+                        count,
                     })
                     .boxed(),
                 (

@@ -10,6 +10,7 @@ mod material_drops;
 mod quiver;
 mod siphon;
 mod stock;
+pub(in crate::world) mod wish_dev;
 
 use crate::lang::{Arg, Msg, Phrase};
 use crate::object::Stack;
@@ -70,5 +71,6 @@ cfg_if! {
         mod parts_tests;
         mod quiver_tests;
         mod siphon_tests;
+        mod wish_dev_tests;
     }
 }
