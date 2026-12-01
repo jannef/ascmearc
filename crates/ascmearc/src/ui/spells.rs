@@ -397,7 +397,8 @@ pub(super) fn track(
     let content = game.world.content();
     let view = game.world.perception();
     let (frozen, motion) = (visual.frozen, effects.motion);
-    let before = spells.flash;
+    // `start` times the flashes when the outcome has a spell on screen (left `None` otherwise).
+    let before = spells.flash.take();
     spells.start(
         content,
         events,
@@ -414,9 +415,12 @@ pub(super) fn track(
         .filter(|s| s.is_flash())
         .map(|s| s.key)
         .collect();
-    if spells.flash == before && keys != spells.flash_keys {
-        let at = if frozen { 0.0 } else { now };
-        spells.flash = Some(FlashTiming { on: at, full: at });
+    if spells.flash.is_none() {
+        spells.flash = before;
+        if keys != spells.flash_keys {
+            let at = if frozen { 0.0 } else { now };
+            spells.flash = Some(FlashTiming { on: at, full: at });
+        }
     }
     spells.flash_keys = keys;
 }
@@ -1095,5 +1099,27 @@ mod tests {
             ..Effects::ALL_ON
         };
         assert_eq!(spark_shares(&unglowing, &times).0[3], vec![0.0]);
+    }
+
+    /// Frozen time (captures): a second cast right after the first is timed by its own effect,
+    /// though its timing equals the first's, not taken for an unseen flash that strikes at once.
+    #[test]
+    fn a_frozen_second_cast_keeps_its_own_flash_timing() {
+        let mut game = druid();
+        let effects = Effects::ALL_ON;
+        let (mut spells, mut watch) = (Spells::default(), [Seen::default(); 2]);
+        let at = VisualTime {
+            seconds: 0.1,
+            frozen: true,
+        };
+        track(&game, &at, &effects, &mut spells, &mut watch);
+        game.apply(&"use:spark:25,18".parse().expect("parses"));
+        track(&game, &at, &effects, &mut spells, &mut watch);
+        let first = spells.flash.expect("timed by the spark");
+        assert!(first.full > first.on, "{first:?}");
+        // The same spell, as far, another way: the same timing, other flash keys.
+        game.apply(&"use:spark:20,13".parse().expect("parses"));
+        track(&game, &at, &effects, &mut spells, &mut watch);
+        assert_eq!(spells.flash, Some(first));
     }
 }
