@@ -61,7 +61,10 @@ impl World {
     pub(in crate::world) fn give_back_flashes(&mut self, taken: Flashes) {
         for (id, mut flashes) in taken {
             if let Some(level) = self.state.levels.get_mut(&id) {
-                flashes.append(&mut level.flashes);
+                // The taken ones came first: they keep their light (module docs).
+                for (p, light) in std::mem::take(&mut level.flashes) {
+                    flashes.entry(p).or_insert(light);
+                }
                 level.flashes = flashes;
             }
         }
