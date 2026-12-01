@@ -748,8 +748,9 @@ asking twice, or in perception and the rules alike, gives the same images; they 
 
 Perception (`Perception::compute`) adds an image of each actor it sees, on a cell it sees
 (`Sight::Seen`): a copy of the real `SeenActor` but for `id` (`image_id`: from
-2^31, by actor, turn parity, and index, so never a real id and new each turn) and `pos`, with the
-real one's gear and showing statuses under the image's id too; `actors` stays sorted by id.
+2^31, by actor, turn parity, and index, so never a real id and new each turn), `pos`, and
+`breathless` (set: `SeenActor::has_tag` drops `breathing`, so a reflection shows no breath in the
+cold, the one tell, #2346), with the real one's gear and showing statuses under the image's id too; `actors` stays sorted by id.
 `Perception::shows_image_at` (private `images` cells) is what the rules read of it. Anything that
 looks up a perceived id in `WorldState::actors` must expect images to be missing there
 (`World::creatures_in_view` leaves them out, so a rest is never disturbed by one).
