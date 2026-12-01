@@ -36,8 +36,9 @@ Two scripts in `ops/agents/` (bash, `gh`, `git`, `jq`) do what the integrator on
 Two quirks of `merge-check.sh`. Run right after a push, it fails with "no required checks
 reported yet" before GitHub has created the checks: wait about 45 s and run it again. Its scope
 check fails on a fix made only inside a merge commit's conflict resolution (a finisher's or a
-reviewer's merge of main): read the flagged files' diff, and when the resolution is right, merge
-by hand, pinned to the head it checked: `gh pr merge PR --squash --match-head-commit <SHA>`.
+conflict resolver's merge of main): read the flagged files' diff, and when the resolution is
+right, merge by hand, pinned to the head it checked: `gh pr merge PR --squash
+--match-head-commit <SHA>`.
 
 The revert checks exist because #1799 was squash-merged from a branch whose merge of main kept
 stale files: it silently reverted #1796 and #1797, which shipped lost in two releases until #1857
