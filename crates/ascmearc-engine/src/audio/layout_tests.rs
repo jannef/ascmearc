@@ -32,7 +32,10 @@ fn the_count_guesses_and_the_setting_overrides_what_fits() {
         (2, [Stereo, Mono, Stereo, Stereo, Stereo, Stereo, Stereo]),
         (3, [TwoOne, Mono, Stereo, TwoOne, TwoOne, TwoOne, TwoOne]),
         (4, [Quad, Mono, Stereo, TwoOne, Quad, Quad, Quad]),
-        (5, [FiveZero, Mono, Stereo, TwoOne, Quad, FiveZero, FiveZero]),
+        (
+            5,
+            [FiveZero, Mono, Stereo, TwoOne, Quad, FiveZero, FiveZero],
+        ),
         (6, [FiveOne, Mono, Stereo, TwoOne, Quad, FiveOne, FiveOne]),
         // Seven (6.1) and more than eight are no layout of the table: plain stereo.
         (7, [Stereo, Mono, Stereo, TwoOne, Quad, FiveOne, Stereo]),
@@ -96,7 +99,11 @@ fn check_device(channels: usize, mixer: &mut Mixer, want: &[f32], what: &str) {
     let out = run_device(mixer, 1200, 256);
     for (frame, device) in out.chunks_exact(channels).enumerate() {
         if frame < LATE {
-            assert_eq!(bits(device), bits(&vec![0.0; channels]), "{what}, frame {frame}");
+            assert_eq!(
+                bits(device),
+                bits(&vec![0.0; channels]),
+                "{what}, frame {frame}"
+            );
         } else {
             assert_eq!(bits(device), bits(want), "{what}, frame {frame}");
         }
@@ -136,13 +143,22 @@ fn one_layout(positions: &[Speaker], kind: Kind, slots: &[&str], guessed: bool) 
         .collect();
     let channels = positions.len();
     assert_eq!(want.len(), channels);
-    assert_eq!(Layout::from_positions(positions).kind, kind, "{positions:?}");
+    assert_eq!(
+        Layout::from_positions(positions).kind,
+        kind,
+        "{positions:?}"
+    );
     let what = format!("{kind:?} as the system says ({positions:?})");
     check_device(channels, &mut positioned(positions), &want, &what);
     if guessed {
         assert_eq!(Layout::guess(channels).kind, kind);
         let what = format!("{kind:?} from the count");
-        check_device(channels, &mut mixer_on(RATE, channels, params()), &want, &what);
+        check_device(
+            channels,
+            &mut mixer_on(RATE, channels, params()),
+            &want,
+            &what,
+        );
     }
 }
 

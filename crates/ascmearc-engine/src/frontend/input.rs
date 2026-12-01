@@ -32,6 +32,13 @@ pub enum InputEvent {
     /// nothing by itself: the client saves what it has to and answers in this frame with
     /// [`Frame::quit`](super::Frame::quit), and the host ends on that.
     CloseRequested,
+    /// A sound device is open, at `rate` frames a second: the client sends its sound set, if
+    /// it has not (docs/design/audio.md §2.4). News, not a request: the host renders, keeps,
+    /// and reopens everything itself, and the client sends nothing again when a device changes.
+    AudioOpened { rate: u32 },
+    /// There is no sound device (now): plays are dropped until the next
+    /// [`InputEvent::AudioOpened`].
+    AudioClosed,
 }
 
 /// A key going down or up.

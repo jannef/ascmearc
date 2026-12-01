@@ -9,8 +9,9 @@
 //! Linear gains and plain numbers cross. A host trusts none of them: a play that names no
 //! buffer it holds, or carries a number that is not finite, plays nothing.
 //!
-//! No [`Frame`](super::Frame) carries an [`Audio`] yet: the field is added in the change that
-//! makes a host read it (the frame's rule, `docs/dev/client.md` "The frame").
+//! A [`Frame`](super::Frame) carries one ([`Frame::audio`](super::Frame::audio)); the window
+//! host reads it when the client gave it a maker and the engine has the `audio-device` feature,
+//! and every other host ignores it.
 
 use std::sync::Arc;
 
@@ -110,6 +111,13 @@ pub struct MixParams {
     pub limiter_lookahead: f32,
     /// Seconds the limiter takes to let go of a full reduction.
     pub limiter_release: f32,
+    /// Seconds between two wakes of the host's set-up thread (the mix file's `[setup].wake`):
+    /// how soon it sees a changed default device, and the longest the host waits for it at
+    /// exit. The mixer does not read it.
+    pub wake: f32,
+    /// Megabytes of rendered buffers the host keeps (the limits' `cache_mb`), counted at
+    /// 48 000 Hz and scaled with the device's rate. The mixer does not read it.
+    pub cache_mb: f32,
 }
 
 /// Every sound, as bytes the host does not read. Immutable; handed over once.

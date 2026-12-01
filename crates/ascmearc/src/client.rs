@@ -197,7 +197,10 @@ impl Client {
         for event in input {
             match event {
                 InputEvent::Key(key) => self.keys.0.push(key.clone()),
-                InputEvent::FocusLost => {}
+                // The client makes no sound yet: it gives the host no maker, so no device opens.
+                InputEvent::FocusLost
+                | InputEvent::AudioOpened { .. }
+                | InputEvent::AudioClosed => {}
                 InputEvent::SurfaceLost => self.resend = true,
                 InputEvent::CloseRequested => closing = true,
                 &InputEvent::Resized { size, scale } => {
@@ -287,6 +290,7 @@ impl Client {
             },
             quit,
             capture: self.capture_due(),
+            audio: crate::frontend::Audio::default(),
         }
     }
 

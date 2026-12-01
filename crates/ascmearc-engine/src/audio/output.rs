@@ -1,0 +1,120 @@
+//! The host's handle on the desktop's output (docs/design/audio.md §2.3): what the game's
+//! thread does for a sound, and nothing more. Each frame it forwards the frame's
+//! [`Audio`](crate::frontend::Audio): the mixer's numbers and the sound set to the set-up
+//! thread's channel (which never blocks), and the levels and the plays to the audio thread's
+//! command ring through the [`Feed`]. It reads the set-up thread's news with `try_recv`: a
+//! device opened (a new mixer's ring, so the feed sends everything again) or closed, and lines
+//! for the log. It renders nothing, holds no buffer, and frees none.
+//!
+//! At exit it asks the set-up thread to stop and waits for it one wake at the most; a set-up
+//! thread that has not answered by then (a call into the system's audio that hangs) is left
+//! behind, and the process ends without it.
+
+use super::feed::Feed;
+use super::mix::Command;
+use super::setup::{Made, News, Setup, ToSetup, WAKE};
+use super::system::System;
+use crate::frontend::{Audio, BufferMaker, InputEvent};
+use rtrb::Producer;
+use std::sync::mpsc::{self, Receiver, Sender};
+use std::thread::JoinHandle;
+use std::time::{Duration, Instant};
+
+/// The desktop's output, as the host holds it.
+#[derive(Debug)]
+pub struct Output {
+    to_setup: Sender<ToSetup>,
+    news: Receiver<News>,
+    /// The open mixer's command ring; none while no device is open.
+    commands: Option<Producer<Command>>,
+    feed: Feed,
+    thread: Option<JoinHandle<Made>>,
+    /// How long the host waits for the set-up thread at exit: its wake.
+    wake: Duration,
+}
+
+impl Output {
+    /// Starts the set-up thread, `audio-setup`, on `system` with the game's `maker`. It opens
+    /// nothing until the first frame with the mixer's numbers.
+    pub fn start<S: System>(system: S, maker: Box<dyn BufferMaker>) -> Result<Output, String> {
+        let (to_setup, inbox) = mpsc::channel();
+        let (news_out, news) = mpsc::channel();
+        let me = to_setup.clone();
+        let thread = std::thread::Builder::new()
+            .name("audio-setup".into())
+            .spawn(move || Setup::new(system, maker, inbox, me, news_out).run())
+            .map_err(|error| format!("no audio set-up thread: {error}"))?;
+        Ok(Output {
+            to_setup,
+            news,
+            commands: None,
+            feed: Feed::new(),
+            thread: Some(thread),
+            wake: Duration::from_secs_f32(WAKE.1),
+        })
+    }
+
+    /// Forwards a frame's sound. `focused` is whether the host's window has the focus.
+    pub fn frame(&mut self, audio: &Audio, focused: bool) {
+        if let Some(mix) = audio.mix {
+            if mix.wake.is_finite() {
+                self.wake = Duration::from_secs_f32(mix.wake.clamp(WAKE.0, WAKE.1));
+            }
+            let _ = self.to_setup.send(ToSetup::Mix(mix));
+        }
+        if let Some(sounds) = &audio.sounds {
+            let _ = self.to_setup.send(ToSetup::Sounds(sounds.clone()));
+        }
+        match &mut self.commands {
+            Some(commands) => self
+                .feed
+                .frame(audio, focused, |command| commands.push(command).is_ok()),
+            // No mixer: the feed keeps the numbers for the next one, and the plays are dropped.
+            None => self.feed.frame(audio, focused, |_| false),
+        }
+    }
+
+    /// The set-up thread's news since the last call: a device opened or closed, as the
+    /// client's input events; `log` gets each line for the log.
+    pub fn news(&mut self, events: &mut Vec<InputEvent>, mut log: impl FnMut(String)) {
+        while let Ok(news) = self.news.try_recv() {
+            match news {
+                News::Opened { rate, commands, .. } => {
+                    self.commands = Some(commands);
+                    self.feed.reopened();
+                    events.push(InputEvent::AudioOpened { rate });
+                }
+                News::Closed => {
+                    self.commands = None;
+                    events.push(InputEvent::AudioClosed);
+                }
+                News::Log(line) => log(line),
+            }
+        }
+    }
+
+    /// Asks the set-up thread to stop and waits for it one wake at the most. `Some`: it
+    /// stopped, and what its maker was asked for; `None`: it was left behind.
+    pub fn stop(mut self) -> Option<Made> {
+        self.stop_now()
+    }
+
+    fn stop_now(&mut self) -> Option<Made> {
+        let thread = self.thread.take()?;
+        let _ = self.to_setup.send(ToSetup::Stop);
+        let until = Instant::now() + self.wake;
+        while !thread.is_finished() {
+            if Instant::now() >= until {
+                return None;
+            }
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        thread.join().ok()
+    }
+}
+
+impl Drop for Output {
+    fn drop(&mut self) {
+        self.stop_now();
+    }
+}

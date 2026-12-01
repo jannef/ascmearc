@@ -174,7 +174,11 @@ impl Layout {
         {
             return plain;
         }
-        let kind = match (count(Speaker::Centre), count(Speaker::Lfe), count(Speaker::Surround)) {
+        let kind = match (
+            count(Speaker::Centre),
+            count(Speaker::Lfe),
+            count(Speaker::Surround),
+        ) {
             (0, 0, 0) => Kind::Stereo,
             (0, 1, 0) => Kind::TwoOne,
             (0, 0, 2) => Kind::Quad,
