@@ -183,6 +183,27 @@ pub struct Args {
     /// Number of frames to render before taking the `--capture` screenshot.
     #[arg(long, default_value_t = 10)]
     pub capture_after_frames: u32,
+
+    /// Dev: record a clip into this directory, with no window: visual time steps exactly
+    /// 1/`--clip-fps` seconds a frame from 0, every frame is drawn, and the frames from
+    /// `--clip-from` to `--clip-to` are saved as `frame-0000.png`, `frame-0001.png`, ..., then
+    /// the game exits. The same clip every run (`cargo xtask clip` makes a GIF of it).
+    #[arg(long, value_name = "DIR", conflicts_with_all = ["capture", "freeze_time"])]
+    pub clip: Option<PathBuf>,
+
+    /// With `--clip`: the visual time, in seconds, of the first frame saved.
+    #[arg(long, value_name = "SECONDS", default_value_t = 0.0, requires = "clip")]
+    pub clip_from: f32,
+
+    /// With `--clip`: the visual time, in seconds, the clip ends at (its last frame is the one
+    /// before it; at least one frame is saved).
+    #[arg(long, value_name = "SECONDS", default_value_t = 2.0, requires = "clip")]
+    pub clip_to: f32,
+
+    /// With `--clip`: frames a second of visual time.
+    #[arg(long, value_name = "N", default_value_t = 30, requires = "clip",
+          value_parser = clap::value_parser!(u32).range(1..=240))]
+    pub clip_fps: u32,
 }
 
 impl Args {
@@ -220,8 +241,14 @@ impl Args {
             ) => true,
             Some(s) if s.needs_run() => false,
             Some(_) => !names_run,
-            None => !names_run && self.capture.is_none(),
+            None => !names_run && !self.headless(),
         }
+    }
+
+    /// Whether this run is a capture or a clip: no window, and, as for a replay, none of the
+    /// player's files read unless a folder is given, and none written.
+    pub fn headless(&self) -> bool {
+        self.capture.is_some() || self.clip.is_some()
     }
 
     /// Parses the process arguments; uses defaults where there is no command line.

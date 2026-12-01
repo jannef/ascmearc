@@ -27,6 +27,21 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
 - **Screenshot smoke test**, `cargo xtask smoke`: writes `target/xtask/smoke.png`; captures
   after 60 frames, retried once after 600 if the capture is a single flat color, which still
   fails: #669.
+- **Short GIF for review**, `cargo xtask clip [--scenario NAME | --replay FILE] [--actions TEXT]
+  [--from S] [--to S] [--fps N] [--size WxH] [--scale F] [--crop X,Y,W,H] [--width W] [-o
+  OUT.gif] [-- GAME FLAGS...]` (`xtask/src/clip.rs`, #2272): runs the game with `--clip` into a
+  temporary folder under `target/xtask/` (removed after) and encodes an animated GIF that loops
+  forever, then prints its frames, size, and bytes. Defaults: 0 to 1.5 s at 30 fps (at most 50:
+  a GIF frame shorter than 1/50 s plays slow), a `640x360` window at scale 1, out
+  `target/xtask/clip.gif` (relative paths are from the workspace root). `--actions` makes a
+  replay of them from `--scenario` first (`ascmearc-cli replay --create`); `--replay` takes one
+  made already. `--crop` cuts a rectangle of the window's pixels, then `--width` scales it
+  (keeping the aspect). Anything after `--` goes to the game as it is (`-- --character
+  dwarf,female,warrior`). One palette for every frame (255 colours by median cut, weighted so the
+  few bright glyphs keep theirs beside the dark floor's shades, no dithering), and each frame
+  stores only the rectangle that changed, its unchanged pixels transparent: a 1.5 s clip of a
+  spell at 640×360 is about 300 KiB. The same command makes the same bytes every time. Posting
+  one on a PR: docs/dev/golden.md "Clips and captures on a PR".
 - **Web build**, `cargo xtask web`: writes `target/web/`, without the test world (CLAUDE.md
   "Releases, web build, logs"), and prints the module's size (as built, after `wasm-opt`,
   gzipped). It is the client on the engine's web host (docs/dev/client.md "The crates").
@@ -148,9 +163,9 @@ release builds"). The aliases in `.cargo/config.toml` turn it on: `cargo dev ARG
 -p ascmearc --features showcase -- ARGS`, and `cargo dev-cli ARGS` the same for `ascmearc-cli`.
 Every example here uses them; the tests and the xtask commands turn the feature on themselves.
 
-**A window or none**: `--capture` runs the game with no window (and unpaced: as fast as the
-frames are drawn); anything else opens one, so scripts and agents give it `--capture` always,
-and xtask refuses to run it without (`docs/dev/client.md` "The crates").
+**A window or none**: `--capture` and `--clip` run the game with no window (and unpaced: as fast
+as the frames are drawn); anything else opens one, so scripts and agents give it one of them
+always, and xtask refuses to run it without (`docs/dev/client.md` "The crates").
 
 ### Scenarios: `--scenario NAME`
 
@@ -257,6 +272,15 @@ The test world (`assets/campaigns/showcase/`, the `showcase` feature):
 - `--capture out.png`: render **offscreen** (no window), save a screenshot, exit.
   `--capture-after-frames N` (default 10), `--freeze-time SECONDS` pins animation time (glyph
   animations show that moment; slides and camera moves complete instantly).
+- `--clip DIR` (dev; not with `--capture` or `--freeze-time`): record a clip **offscreen** (no
+  window). Visual time is not frozen but stepped: frame `n` is at exactly `n / --clip-fps`
+  seconds, whatever time really passed, and every frame is drawn (what the renderer carries from
+  frame to frame, the eyes' adaptation to a flash, steps with it). The frames from `--clip-from
+  S` (default 0) up to `--clip-to S` (default 2; at least one frame) are saved as
+  `DIR/frame-0000.png`, `frame-0001.png`, ..., `(to − from) × fps` of them, and the game exits
+  after the last. `--clip-fps N` (1 to 240, default 30). The same frames every run; it works with
+  `--scenario`, `--replay` (the replay is applied before frame 0, so its last turn's effects start
+  at 0 s), and the other dev flags (`client/capture.rs`). `cargo xtask clip` makes a GIF of it.
 - `--reduced-effects`: force reduced effects on (no glyph animation, light flicker, slides,
   camera easing, particles, bloom/glow, heat haze, fades, screen shake, or falling rain; a spell
   effect is a still flash); always wins over the settings

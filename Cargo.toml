@@ -41,6 +41,8 @@ clap = { version = "4.6", features = ["derive"] }
 # flate2 (#1572).
 flate2 = "1.1"
 fontdue = "0.9"
+# `cargo xtask clip`'s GIFs; the palette is xtask's own, so no quantizer.
+gif = { version = "0.14", default-features = false, features = ["std"] }
 # The client's vectors; no feature of its own beyond `std`.
 glam = "0.33"
 image = { version = "0.25", default-features = false, features = ["png"] }
