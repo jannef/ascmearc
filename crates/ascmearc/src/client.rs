@@ -271,6 +271,9 @@ impl Client {
             map: layers.map,
             light,
             glow,
+            // No emitter crosses yet: the particles are still free glyphs, evaluated here
+            // (docs/design/particles.md, 10: they move to the engine kind by kind).
+            particles: Default::default(),
             glyphs,
             ui: layers.ui,
             post: crate::frontend::Post {

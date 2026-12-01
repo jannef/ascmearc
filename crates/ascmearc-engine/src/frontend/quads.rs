@@ -19,6 +19,9 @@ pub struct FreeGlyphs {
     pub params: FreeGlyphParams,
     /// The glyphs' quads, when they changed.
     pub vertices: Option<Vec<GlyphVertex>>,
+    /// The quads of the first part: the particles of the layer `over` are drawn over these
+    /// and under the rest (docs/design/particles.md, 9.1). More than there are: every quad.
+    pub split: u32,
     /// The cells under the open sky, when they changed: one byte a cell, 255 open; the quads
     /// flagged [`GLYPH_SKY`] are drawn over those alone. Read by texel, never filtered; every
     /// cell outside it is closed. A host starts with one closed cell.

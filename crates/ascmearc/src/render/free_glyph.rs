@@ -80,6 +80,8 @@ pub struct SkyMask {
 pub struct FreeGlyphs {
     /// Each glyph with its bands and whether it is drawn only under the sky.
     glyphs: Vec<(FreeGlyph, Bands, bool)>,
+    /// How many glyphs are of the first part ([`FreeGlyphs::split`]); `None`: all of them.
+    first: Option<usize>,
     /// Framebuffer rectangle outside of which nothing is drawn.
     pub clip: Rect,
     /// Where glyphs pushed with [`FreeGlyphs::push_under_sky`] may appear (set by the rain).
@@ -90,6 +92,14 @@ impl FreeGlyphs {
     /// Empties the layer for a new frame's glyphs; the clip and the sky stay.
     pub fn clear(&mut self) {
         self.glyphs.clear();
+        self.first = None;
+    }
+
+    /// Ends the first part: the glyphs pushed so far are drawn under the particles of the
+    /// layer `over`, the ones pushed from here on over them (the standing flames and the spell
+    /// effects' own glyphs; docs/design/particles.md, 9.1).
+    pub fn split(&mut self) {
+        self.first = Some(self.glyphs.len());
     }
 
     pub fn push(&mut self, glyph: FreeGlyph) {
@@ -158,6 +168,7 @@ pub(crate) fn compose(
     frontend::FreeGlyphs {
         params,
         vertices,
+        split: free.first.unwrap_or(free.glyphs.len()) as u32,
         sky,
     }
 }
@@ -342,6 +353,20 @@ mod tests {
         assert_eq!(next.vertices, Some(Vec::new()), "an empty layer says so");
         let sky = next.sky.expect("the new mask");
         assert_eq!((sky.size, sky.pixels), ([2, 1], vec![255, 0]));
+    }
+
+    #[test]
+    fn the_split_is_where_the_first_part_ended() {
+        let mut world = world();
+        assert_eq!(packed(&mut world, false).split, 1, "unsplit: every glyph");
+        world.free.split();
+        world.free.push(glyph(Vec2::ONE, 1.0));
+        assert_eq!(packed(&mut world, false).split, 1);
+        // An idle frame says it again, and a new frame starts unsplit.
+        let idle = packed(&mut world, false);
+        assert_eq!((idle.vertices, idle.split), (None, 1));
+        world.free.clear();
+        assert_eq!(packed(&mut world, false).split, 0);
     }
 
     // #2237: an atlas built again may have every glyph in another slot, though its cells are

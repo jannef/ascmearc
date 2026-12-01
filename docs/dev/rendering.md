@@ -293,8 +293,13 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
   with a kind must have it). Nothing is clamped at draw time: a value out of its range is a load
   error naming the file. The kind `missile_puff` is one the game places itself
   (`content/required.rs`).
-  **What draws them is still the CPU** (`render/particles.rs`), until the engine's pipeline takes
-  over step by step (the design's §10): stateless, a pure function of visual time and a seed via
+  **The engine's pipeline is built and draws nothing yet**: the seam's kinds, emitters, and cell
+  mask (`Frame::particles`), the reference (`frontend/particles.rs::evaluate`), and the shader
+  that computes the same on the GPU are in `docs/dev/client.md` ("The frame", "The engine's
+  renderer"); the client sends no emitter, and the free glyphs are split where the layer `over`
+  will go (`FreeGlyphs::split`, before the standing flames and the spell effects' glyphs).
+  **What draws them is still the CPU** (`render/particles.rs`), until the kinds move to that
+  pipeline step by step (the design's §10): stateless, a pure function of visual time and a seed via
   a visual-only SplitMix RNG (continuous kinds: one particle per `1/rate` slot; bursts: `count`
   particles per event). It draws what the inline emitters these kinds replaced could say (the
   module's header lists the fields) and a placement's `tint`; the rest of the vocabulary
