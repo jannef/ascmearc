@@ -895,7 +895,8 @@ in the garbage ring), and their scratch block.
   page cannot drift: `file_command` (the flags that print and exit: `--paths`, `--move-data`,
   the keymap's two), `locate` (the folders, the log file's name and the crash reports' hook),
   `prepare` (the settings, the content, the language check, the run of a command line that
-  skips the menu; a failure is told on stderr and is `Failed`), and `Prepared::start` (the
+  skips the menu; a failure is logged as an error through the host's log, so it reaches the
+  log file and the page's console, and is `Failed`), and `Prepared::start` (the
   graveyard, the UI's words, `Client::new`). The binary installs its host's log between
   `locate` and `prepare`, since both `prepare` (a resumed run's turn, #2333) and the client's
   start log.
@@ -922,7 +923,7 @@ in the garbage ring), and their scratch block.
   (no command line: the defaults), `locate`, `prepare`, `Prepared::start`, and `host::run_web`
   with the client boxed and the page's canvas (`ascmearc-canvas`), which returns once the loop
   is set going. The log is installed before `locate` here: there is no log file to name
-  first, and a panic of the start should reach the console. A start that fails panics,
+  first, and a panic of the start should reach the console. A start that fails logs why to the console and panics,
   so the module's `init()` rejects and the page tells the player
   that the game could not start. `file_command`, `create_log_file`, `run_headless`, and
   `run_window` are the desktop's (`desktop.rs` is not built for wasm32). Everything else of
