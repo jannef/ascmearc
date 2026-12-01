@@ -41,7 +41,9 @@
 //! [`update`] skips a frame whose composite would repeat the last one: `Game` and `Shadows`
 //! unchanged, no transient or spell light live (now or then), the same origin, size, and flicker
 //! switch, and no flickering source lighting the grid or the same visual time
-//! ([`VisualLight::would_repeat`]). A new input of the composite must join these conditions.
+//! ([`VisualLight::would_repeat`]). The composite's visual-only inputs are one [`LightInputs`],
+//! which [`LightInputs::still`] destructures without `..`: a new input fails to compile until it
+//! joins the conditions there.
 //!
 //! The console shader (`lighting.wgsl`) lights terrain per pixel, interpolating between cell
 //! centers ([`interpolation_weights`]). A neighbor only contributes if it is lit and transparent,
@@ -213,6 +215,27 @@ impl SpellLights {
     }
 }
 
+/// The composite's visual-only inputs beyond the snapshot and the creature shadows. A new one is
+/// a field here, and [`LightInputs::still`] decides how it takes part in the frame skip.
+#[derive(Clone, Copy, Debug)]
+pub struct LightInputs<'a> {
+    /// Moving lights, and snapshot sources held back until what gives them arrives.
+    pub transients: &'a Transients,
+    /// Spell effects' lights, their darkening, and the flashes' fades.
+    pub spells: &'a SpellLights,
+}
+
+impl<'a> LightInputs<'a> {
+    /// What of these inputs a later composite must read the same to repeat this one: the flashes'
+    /// shares; `None` while an input is live (a composite with it is never repeated, nor the
+    /// next one).
+    fn still(self) -> Option<&'a [(LightId, f32)]> {
+        // No `..`: a new input fails to compile until it is decided here.
+        let LightInputs { transients, spells } = self;
+        (*transients == Transients::default() && spells.is_idle()).then_some(&spells.flash[..])
+    }
+}
+
 /// Visual light for the map grid, recomposited every frame something it reads changed.
 #[derive(Debug)]
 pub struct VisualLight {
@@ -227,8 +250,8 @@ pub struct VisualLight {
     keep: f32,
     /// Set when the light changed; cleared when the frame takes it.
     dirty: bool,
-    /// What the last composite read beyond `Game` and `Shadows`; `None` when a transient or
-    /// spell light took part (the next composite is never skipped).
+    /// What the last composite read beyond `Game` and `Shadows`; `None` when a live input took
+    /// part ([`LightInputs::still`]: the next composite is never skipped).
     last: Option<Inputs>,
 }
 
@@ -270,23 +293,26 @@ impl VisualLight {
         size: UVec2,
         time: Option<f32>,
     ) {
-        let none = Transients::default();
-        let spells = SpellLights::default();
-        self.composite_with(view, shadows, (&none, &spells), origin, size, time);
+        let inputs = LightInputs {
+            transients: &Transients::default(),
+            spells: &SpellLights::default(),
+        };
+        self.composite_with(view, shadows, inputs, origin, size, time);
     }
 
-    /// [`VisualLight::composite`] with this frame's transient lights (moving lights added, held
-    /// sources left out) and spell effects' lights (added, and everything else dimmed by their
-    /// darkening).
+    /// [`VisualLight::composite`] with this frame's visual-only `inputs`: transient lights (moving
+    /// lights added, held sources left out) and spell effects' lights (added, and everything else
+    /// dimmed by their darkening).
     pub fn composite_with(
         &mut self,
         view: &PerceptionView<'_>,
         shadows: &Shadows,
-        (transients, spells): (&Transients, &SpellLights),
+        inputs: LightInputs<'_>,
         origin: IVec2,
         size: UVec2,
         time: Option<f32>,
     ) {
+        let LightInputs { transients, spells } = inputs;
         let content = view.content();
         let n = (size.x * size.y) as usize;
         let index = |p: Pos| cell_index(origin, size, IVec2::new(p.x, p.y));
@@ -462,31 +488,32 @@ impl VisualLight {
             })
             .collect();
         self.store(origin, size, cells, flags, keep);
-        let idle = *transients == Transients::default() && spells.is_idle();
-        self.last = idle.then(|| Inputs {
+        self.last = inputs.still().map(|flash| Inputs {
             origin,
             size,
             time,
             unsteady,
-            flash: spells.flash.clone(),
+            flash: flash.to_vec(),
         });
     }
 
-    /// Whether compositing at `origin`, `size`, and `time` with `flash` shares would repeat the
-    /// last composite, given `Game` and `Shadows` unchanged and no transient or spell light live:
-    /// it had none either, read the same grid, flicker switch, and flash shares, and no
+    /// Whether compositing at `origin`, `size`, and `time` with `inputs` would repeat the last
+    /// composite, given `Game` and `Shadows` unchanged: no input is live now or was then
+    /// ([`LightInputs::still`]), it read the same grid, flicker switch, and still inputs, and no
     /// flickering source lit it or `time` is the same.
     fn would_repeat(
         &self,
         origin: IVec2,
         size: UVec2,
         time: Option<f32>,
-        flash: &[(LightId, f32)],
+        inputs: LightInputs<'_>,
     ) -> bool {
-        self.last.as_ref().is_some_and(|last| {
-            (last.origin, last.size, last.time.is_some()) == (origin, size, time.is_some())
-                && (!last.unsteady || last.time == time)
-                && last.flash == flash
+        inputs.still().is_some_and(|flash| {
+            self.last.as_ref().is_some_and(|last| {
+                (last.origin, last.size, last.time.is_some()) == (origin, size, time.is_some())
+                    && (!last.unsteady || last.time == time)
+                    && last.flash == flash
+            })
         })
     }
 
@@ -678,8 +705,7 @@ pub fn update(
     visual: &VisualTime,
     effects: &Effects,
     shadows: &Tracked<Shadows>,
-    transients: &Transients,
-    spells: &SpellLights,
+    inputs: LightInputs<'_>,
     light: &mut VisualLight,
     watch: &mut [Seen; 2],
 ) {
@@ -689,16 +715,10 @@ pub fn update(
     let size = UVec2::new(grid.console.cols(), grid.console.rows()) + 2 * MARGIN as u32;
     let time = effects.flicker.then_some(visual.seconds);
     let origin = grid.level_origin - MARGIN;
-    let idle = *transients == Transients::default() && spells.is_idle();
-    if idle
-        && !run_changed
-        && !shadows_changed
-        && light.would_repeat(origin, size, time, &spells.flash)
-    {
+    if !run_changed && !shadows_changed && light.would_repeat(origin, size, time, inputs) {
         return;
     }
-    let extra = (transients, spells);
-    light.composite_with(&view, shadows, extra, origin, size, time);
+    light.composite_with(&view, shadows, inputs, origin, size, time);
 }
 
 impl VisualLight {
@@ -1014,30 +1034,35 @@ mod tests {
         let shadows = Shadows::compute(&view);
         let mut light = whole_level(&world, Some(1.0));
         let (origin, size) = (IVec2::ZERO, light.size);
-        assert!(light.would_repeat(origin, size, Some(1.0), &[]));
+        let (none, calm) = (Transients::default(), SpellLights::default());
+        let idle = LightInputs {
+            transients: &none,
+            spells: &calm,
+        };
+        assert!(light.would_repeat(origin, size, Some(1.0), idle));
         assert!(
-            !light.would_repeat(origin, size, Some(1.5), &[]),
+            !light.would_repeat(origin, size, Some(1.5), idle),
             "flicker moves"
         );
         assert!(
-            !light.would_repeat(origin, size, None, &[]),
+            !light.would_repeat(origin, size, None, idle),
             "flicker switched off"
         );
         assert!(
-            !light.would_repeat(IVec2::ONE, size, Some(1.0), &[]),
+            !light.would_repeat(IVec2::ONE, size, Some(1.0), idle),
             "scrolled"
         );
         assert!(
-            !light.would_repeat(origin, size + UVec2::X, Some(1.0), &[]),
+            !light.would_repeat(origin, size + UVec2::X, Some(1.0), idle),
             "resized"
         );
         // Steady light repeats at any time until the flicker switch is turned on.
         light.composite(&view, &shadows, origin, size, None);
-        assert!(light.would_repeat(origin, size, None, &[]));
-        assert!(!light.would_repeat(origin, size, Some(1.0), &[]));
+        assert!(light.would_repeat(origin, size, None, idle));
+        assert!(!light.would_repeat(origin, size, Some(1.0), idle));
         // A grid no torch lights repeats at any time, flicker on.
         light.composite(&view, &shadows, origin, UVec2::ONE, Some(1.0));
-        assert!(light.would_repeat(origin, UVec2::ONE, Some(2.0), &[]));
+        assert!(light.would_repeat(origin, UVec2::ONE, Some(2.0), idle));
         // While a transient or spell light is live, and the frame after, nothing repeats.
         let missile = Transients {
             lights: vec![TransientLight {
@@ -1051,14 +1076,13 @@ mod tests {
             dim: 0.5,
             ..SpellLights::default()
         };
-        for extra in [
-            (&missile, &SpellLights::default()),
-            (&Transients::default(), &spell),
-        ] {
-            light.composite_with(&view, &shadows, extra, origin, size, None);
-            assert!(!light.would_repeat(origin, size, None, &[]));
+        for (transients, spells) in [(&missile, &calm), (&none, &spell)] {
+            let live = LightInputs { transients, spells };
+            assert!(!light.would_repeat(origin, size, None, live), "live now");
+            light.composite_with(&view, &shadows, live, origin, size, None);
+            assert!(!light.would_repeat(origin, size, None, idle));
             light.composite(&view, &shadows, origin, size, None);
-            assert!(light.would_repeat(origin, size, None, &[]));
+            assert!(light.would_repeat(origin, size, None, idle));
         }
     }
 
@@ -1160,7 +1184,10 @@ mod tests {
             "60 % darker on screen"
         );
         let mut lit = VisualLight::default();
-        let extra = (&Transients::default(), &spells);
+        let extra = LightInputs {
+            transients: &Transients::default(),
+            spells: &spells,
+        };
         lit.composite_with(&view, &Shadows::default(), extra, IVec2::ZERO, size, None);
         assert_eq!(lit.keep(), keep);
         let at = |l: &VisualLight, x: f32, y: f32| l.sample(Vec2::new(x, y)).expect("lit").rgb;
@@ -1176,7 +1203,10 @@ mod tests {
             dim: 0.0,
             ..spells.clone()
         };
-        let extra = (&Transients::default(), &calm);
+        let extra = LightInputs {
+            transients: &Transients::default(),
+            spells: &calm,
+        };
         undimmed.composite_with(&view, &Shadows::default(), extra, IVec2::ZERO, size, None);
         assert_eq!(at(&undimmed, 2.5, 18.5), at(&plain, 2.5, 18.5));
         assert_eq!(undimmed.keep(), 1.0);
@@ -1227,7 +1257,10 @@ mod tests {
                 ..SpellLights::default()
             };
             let mut light = VisualLight::default();
-            let extra = (&Transients::default(), &spells);
+            let extra = LightInputs {
+                transients: &Transients::default(),
+                spells: &spells,
+            };
             light.composite_with(&view, &Shadows::default(), extra, IVec2::ZERO, size, None);
             light
         };

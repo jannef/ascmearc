@@ -367,8 +367,10 @@ and folds in UV (violet tint) and the darkvision fade. It skips the frame (no co
 upload) when the composite would repeat the last one (#785): `Game` and `Shadows` unchanged
 (change detection), no transient or spell light live now or in the last composite, the same
 origin, size, and flicker switch, and either no flickering source lit the grid or the visual time
-is the same (`VisualLight::would_repeat`; `--freeze-time`, flicker off, idle frames). A new input
-of the composite must become one of these conditions, or the map keeps stale light. Gameplay light lives in
+is the same (`VisualLight::would_repeat`; `--freeze-time`, flicker off, idle frames). The
+composite's visual-only inputs are one `LightInputs` struct, and `LightInputs::still` destructures
+it with no `..`: a new input is a field there and fails to compile until it is decided in that
+function, so it cannot be left out of the skip and leave the map with stale light. Gameplay light lives in
 `ascmearc-core/src/light/` (`mod.rs`: falloff and the wall-face rule; `cache.rs`: per-source shadow
 masks, kept for every level visited, so a terrain change on any level calls `terrain_changed`
 (#1518; ice, transparent to transparent, writes directly), a `hollow` preset's leaving out its own cell, and the player's carried light from
