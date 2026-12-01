@@ -11,8 +11,8 @@ use crate::game::Game;
 use crate::render::color::LinearRgba;
 use crate::render::free_glyph::{FreeGlyph, FreeGlyphs};
 use crate::render::grid::MapGrid;
-use crate::render::particles;
 use crate::render::post::emissive;
+use crate::render::rng::{self, Rng};
 use crate::render::spells::shape_slot;
 use crate::render::{Effects, VisualTime};
 use crate::settings::{Role, Settings};
@@ -84,7 +84,7 @@ pub(super) fn emit(
         };
         let heat = if effects.motion {
             let slot = shape_slot(time, def.flicker);
-            let mut rng = particles::Rng::new(FLAME_KEY ^ particles::cell_key(p.x, p.y), slot);
+            let mut rng = Rng::new(FLAME_KEY ^ rng::cell_key(p.x, p.y), slot);
             (HEAT + FLICKER * rng.signed()).clamp(0.05, 1.0)
         } else {
             HEAT

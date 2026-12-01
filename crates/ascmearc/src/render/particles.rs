@@ -1,77 +1,32 @@
-//! Glyph particles: sparks, dust motes, splashes, drawn on the free-glyph layer.
+//! The particle layer's packing (docs/design/particles.md, #2268): the content's kinds as the
+//! engine's rows ([`kind_rows`]), a placement as an emitter row ([`Placer`]), and the layer as
+//! a frame carries it ([`compose`]): the kinds table when the content, the palette, or the
+//! atlas changed, the emitter list and the cell mask when they changed, and on an idle frame
+//! the shader's parameters alone.
 //!
-//! Particles are stateless: each one is a pure function of its kind, a seed, and visual time.
-//! A continuous kind emits one particle per time slot (`1 / rate` seconds); the slot number and
-//! the emitter's key seed a small visual-only RNG that picks the particle's glyph, offset,
-//! velocity, and lifetime. A burst is `count` particles seeded by the event. So particles never
+//! The particles themselves are the engine's: each is a pure function of its two rows, its
+//! place in its emitter, and the frame's visual time (`frontend::particles`, whose `evaluate`
+//! is the reference the shader is held to). Nothing here evaluates one. So particles never
 //! depend on frame rate, never touch gameplay randomness, and `--freeze-time` shows the same
 //! particles every run.
 //!
-//! The kinds are data (`assets/data/particles/`, `ascmearc_core::content::ParticleKind`; #2268).
-//! This is still the CPU evaluation with its old generator, and it draws what the inline emitters
-//! it replaced could say: a kind's `rate` or `count`, `life`, `offset`, `area`, `velocity`,
-//! `velocity_jitter`, `gravity`, the sideways `wander` and its rate, `glyphs`, `colors`, the
-//! alpha curve, the size at birth, and `glow`, and a placement's `tint`. The rest of the
-//! vocabulary is loaded and checked by the core and drawn once the engine's particle pipeline
-//! takes over (docs/design/particles.md §10).
+//! Every content colour goes through the palette here, a placement's `tint` by itself.
 
-use super::post::emissive;
+use super::particle_budget::{self, Budget};
+use crate::frontend::particles::{
+    self as seam, CellMask, EmitterRow, KindRow, ParticleParams, emitter_flags,
+};
 use crate::render::color::LinearRgba;
+use crate::settings::{Palette, Role};
 use ascmearc_core::color::Rgb;
-use ascmearc_core::content::{AlphaPoint, ParticleKind};
-use glam::Vec2;
-use std::f32::consts::TAU;
-
-/// Most particles one ambient emitter or burst shows at a time.
-pub const MAX_PER_EMITTER: usize = 48;
+use ascmearc_core::content::{
+    GlyphPick, Lean, ParticleKindId, ParticleLayer, Particles, Placement,
+};
+use glam::{IVec2, Vec2};
 
 /// Fraction of a missile's or a mark's life spent fading in ([`fade`]), so it never pops into
 /// view.
 const FADE_IN: f32 = 0.1;
-
-/// One particle at one moment.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Particle {
-    /// Top-left corner of the particle's glyph cell, in level cells (fractional).
-    pub pos: Vec2,
-    pub ch: char,
-    /// Linear color with fade as alpha; glowing particles exceed 1 (HDR).
-    pub color: LinearRgba,
-    pub scale: f32,
-    /// Whether the particle glows (it is a light, so scene lighting does not shade it).
-    pub emissive: bool,
-}
-
-/// SplitMix64: a tiny, well-mixed generator for visual randomness only.
-#[derive(Clone, Debug)]
-pub struct Rng(u64);
-
-impl Rng {
-    /// A generator for `stream` of `key`; equal inputs give equal sequences on every platform.
-    pub fn new(key: u64, stream: u64) -> Self {
-        let mut rng = Rng(key ^ stream.wrapping_mul(0xd1b5_4a32_d192_ed03));
-        rng.next_u64();
-        rng
-    }
-
-    pub fn next_u64(&mut self) -> u64 {
-        self.0 = self.0.wrapping_add(0x9e37_79b9_7f4a_7c15);
-        let mut z = self.0;
-        z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
-        z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
-        z ^ (z >> 31)
-    }
-
-    /// Uniform in `[0, 1)`.
-    pub fn unit(&mut self) -> f32 {
-        (self.next_u64() >> 40) as f32 / (1u64 << 24) as f32
-    }
-
-    /// Uniform in `[-1, 1)`.
-    pub fn signed(&mut self) -> f32 {
-        self.unit() * 2.0 - 1.0
-    }
-}
 
 /// An sRGB content color as linear RGB.
 pub fn linear(c: Rgb) -> LinearRgba {
@@ -98,29 +53,6 @@ pub fn gradient(stops: &[Rgb], x: f32, paint: impl Fn(Rgb) -> Rgb) -> LinearRgba
     }
 }
 
-/// A kind's opacity at the moment `x` of a particle's life (`x` in `[0, 1]`): its alpha curve,
-/// straight lines between the points, holding the first and the last values outside them.
-pub fn alpha_at(curve: &[AlphaPoint], x: f32) -> f32 {
-    let Some(first) = curve.first() else {
-        return 1.0;
-    };
-    if x <= first.t {
-        return first.a;
-    }
-    for pair in curve.windows(2) {
-        let (p, q) = (pair[0], pair[1]);
-        if x < q.t {
-            // From the fainter end, where the precision is.
-            return if q.a < p.a {
-                q.a + (p.a - q.a) * ((q.t - x) / (q.t - p.t))
-            } else {
-                p.a + (q.a - p.a) * ((x - p.t) / (q.t - p.t))
-            };
-        }
-    }
-    curve[curve.len() - 1].a
-}
-
 /// Opacity over a glyph's short life that is no particle kind (`x` in `[0, 1]`): a quick fade
 /// in, then a fade out over the last `fade` of its life.
 pub fn fade(x: f32, fade: f32) -> f32 {
@@ -133,417 +65,334 @@ pub fn fade(x: f32, fade: f32) -> f32 {
     (fade_in * fade_out).clamp(0.0, 1.0)
 }
 
-/// How particles are placed and colored: the emitter's origin (a cell's top-left, in level cells),
-/// which way its `y` points (a unit vector; [`Source::UPRIGHT`] as written, or downstream for
-/// `obstacle` emitters), the color palette applied to its colors, and its placement's `tint`,
-/// which multiplies them.
-#[derive(Clone, Copy, Debug)]
-pub struct Source<P> {
-    pub origin: Vec2,
-    pub down: Vec2,
-    pub paint: P,
-    pub tint: Option<Rgb>,
-}
-
-impl Source<()> {
-    /// An emitter as written: `y` points down the screen.
-    pub const UPRIGHT: Vec2 = Vec2::new(0.0, 1.0);
-}
-
-impl<P> Source<P> {
-    /// The source with a placement's `tint`.
-    pub fn tinted(self, tint: Option<Rgb>) -> Self {
-        Self { tint, ..self }
-    }
-}
-
-/// The particle drawn from `rng`, `age` seconds after it left its source, or `None` if it is not
-/// alive then. Draws the same random numbers in the same order whatever the age, so a particle
-/// keeps its identity over its life.
-fn particle(
-    e: &ParticleKind,
-    rng: &mut Rng,
-    source: Source<impl Fn(Rgb) -> Rgb>,
-    age: f32,
-) -> Option<Particle> {
-    let life = e.life[1] - (e.life[1] - e.life[0]) * rng.unit();
-    let n = e.glyphs.chars().count().max(1);
-    let ch = e
-        .glyphs
-        .chars()
-        .nth(((rng.unit() * n as f32) as usize).min(n - 1))
-        .unwrap_or('.');
-    let offset = Vec2::from(e.offset) + Vec2::new(rng.signed(), rng.signed()) * Vec2::from(e.area);
-    let velocity = Vec2::from(e.velocity)
-        + Vec2::new(rng.signed(), rng.signed()) * Vec2::from(e.velocity_jitter);
-    let sway_phase = rng.unit();
-    if !(0.0..life).contains(&age) {
-        return None;
-    }
-    let x = age / life;
-    let sway = e.wander[0] * (TAU * (age * e.wander_rate + sway_phase)).sin();
-    let moved = offset + velocity * age + Vec2::new(sway, 0.5 * e.gravity * age * age);
-    // Turn the emitter so its `y` points `down` (its `x` stays to the right of it).
-    let down = source.down;
-    let pos = source.origin + Vec2::new(down.y, -down.x) * moved.x + down * moved.y;
-    let mut color = gradient(&e.colors, x, &source.paint);
-    if let Some(tint) = source.tint.map(|tint| linear((source.paint)(tint))) {
-        color = LinearRgba::rgb(
-            color.red * tint.red,
-            color.green * tint.green,
-            color.blue * tint.blue,
-        );
-    }
-    let mut color = emissive(color, e.glow);
-    color.alpha = alpha_at(&e.alpha, x);
-    Some(Particle {
-        pos,
-        ch,
-        color,
-        scale: e.scale[0],
-        emissive: e.glow > 0.0,
-    })
-}
-
-/// The live particles of a continuous kind's emitter at `time`. `key` identifies the source (its cell or
-/// creature), so neighboring sources never emit in lockstep.
-pub fn ambient(
-    e: &ParticleKind,
-    key: u64,
-    source: Source<impl Fn(Rgb) -> Rgb + Copy>,
-    time: f32,
-    out: &mut Vec<Particle>,
-) {
-    if e.rate <= 0.0 {
-        return;
-    }
-    let period = 1.0 / e.rate;
-    // Slots born within one life (plus a slot of jitter) before `time` may still be alive.
-    let last = (time / period).floor() as i64;
-    let first = ((time - e.life[1]) / period).floor() as i64 - 1;
-    let first = first.max(last - MAX_PER_EMITTER as i64 + 1);
-    for slot in first..=last {
-        let mut rng = Rng::new(key, slot as u64);
-        let born = (slot as f32 + rng.unit()) * period;
-        // No particle outlives the emitter's life: skip the rest of its draws (sparse emitters
-        // over many cells, such as rain, mostly land here).
-        if !(0.0..e.life[1]).contains(&(time - born)) {
-            continue;
+/// The kinds table: every kind of `kinds` as the shader reads it, in the data's order (a
+/// kind's id is its row). `paint` is the palette, `slot` the atlas's slot of a glyph.
+pub fn kind_rows(
+    kinds: &Particles,
+    paint: impl Fn(Rgb) -> Rgb,
+    slot: impl Fn(char) -> u16,
+) -> Vec<KindRow> {
+    let row = |k: &ascmearc_core::content::ParticleKind| {
+        let mut glyphs = [0u32; 4];
+        let mut count = 0;
+        for (i, c) in k.glyphs.chars().take(8).enumerate() {
+            glyphs[i / 2] |= u32::from(slot(c)) << (16 * (i % 2));
+            count = i as u32 + 1;
         }
-        if let Some(p) = particle(e, &mut rng, source, time - born) {
-            out.push(p);
+        let mut colors = [[0.0; 4]; 4];
+        for (out, stop) in colors.iter_mut().zip(&k.colors) {
+            let c = linear(paint(*stop));
+            *out = [c.red, c.green, c.blue, 0.0];
         }
-    }
+        let stops = (k.colors.len() as u32).min(4);
+        let switches = [
+            (k.follow, seam::KIND_FOLLOW),
+            (k.pick == GlyphPick::Life, seam::KIND_PICK_LIFE),
+            (k.lean == Lean::Shear, seam::KIND_SHEAR),
+            (k.lean == Lean::Turn, seam::KIND_TURN),
+            (k.lit, seam::KIND_LIT),
+            (k.clip, seam::KIND_CLIP),
+            (k.ring.is_some(), seam::KIND_RING),
+        ];
+        let switches = (switches.iter())
+            .filter(|(on, _)| *on)
+            .fold(0, |bits, (_, bit)| bits | bit);
+        let ring = k.ring.unwrap_or_default();
+        KindRow {
+            emission: [k.rate, k.count as f32, k.life[0], k.life[1]],
+            spawn: [k.offset[0], k.offset[1], k.area[0], k.area[1]],
+            ring: [ring[0], ring[1], k.radial[0], k.radial[1]],
+            velocity: [
+                k.velocity[0],
+                k.velocity[1],
+                k.velocity_jitter[0],
+                k.velocity_jitter[1],
+            ],
+            forces: [k.gravity, k.drag, k.wander_rate, k.jitter],
+            shape: [k.wander[0], k.wander[1], k.scale[0], k.scale[1]],
+            look: [k.glow, k.orbit, k.shade, k.stagger],
+            alpha_t: k.alpha.map(|p| p.t),
+            alpha_a: k.alpha.map(|p| p.a),
+            colors,
+            glyphs,
+            flags: [
+                count | stops << seam::KIND_COLORS_SHIFT | switches,
+                u32::from(k.over.bits()),
+                k.then.map_or(0, |then| u32::from(then.0) + 1),
+                0,
+            ],
+        }
+    };
+    kinds.kinds().iter().map(row).collect()
 }
 
-/// The live particles at `time` of an emitter carried by a moving source (a burning missile's
-/// embers): it emits `rate` a second while the source moves, between visual times `span.0` and
-/// `span.1`, each particle from where the source was when it was born (`origin(born)`, a cell's
-/// top-left in level cells), so they stay behind as it flies on. `key` identifies the source.
-pub fn trail(
-    e: &ParticleKind,
-    key: u64,
-    span: (f32, f32),
-    origin: impl Fn(f32) -> Vec2,
-    source: Source<impl Fn(Rgb) -> Rgb + Copy>,
-    time: f32,
-    out: &mut Vec<Particle>,
-) {
-    if e.rate <= 0.0 || time < span.0 {
-        return;
-    }
-    let period = 1.0 / e.rate;
-    let first = (span.0 / period).floor() as i64;
-    let last = (time.min(span.1) / period).floor() as i64;
-    let first = first.max(last - MAX_PER_EMITTER as i64 + 1);
-    for slot in first..=last {
-        let mut rng = Rng::new(key, slot as u64);
-        let born = (slot as f32 + rng.unit()) * period;
-        if !(span.0..=span.1).contains(&born) || !(0.0..e.life[1]).contains(&(time - born)) {
-            continue;
+/// A 64-bit seed as a row's key, the low half first. `n` keeps apart the emitters one source
+/// has (its placements, in order): 0 leaves the seed as it is.
+pub fn key(seed: u64, n: usize) -> [u32; 2] {
+    let seed = seed ^ (n as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15);
+    [seed as u32, (seed >> 32) as u32]
+}
+
+/// Makes emitter rows of placements: the kinds they name, and the palette their tints go
+/// through.
+#[derive(Clone, Copy)]
+pub struct Placer<'a> {
+    pub kinds: &'a Particles,
+    pub palette: Palette,
+}
+
+impl Placer<'_> {
+    /// The row of `placement` at `origin` (a cell's top-left, in level cells), upright, its
+    /// source still: a continuous kind emits as if it always had (the warm start: the sconce
+    /// round the corner is already burning) and goes on; a burst needs its moment
+    /// ([`Row::burst`]).
+    pub fn row(&self, placement: &Placement, key: [u32; 2], origin: Vec2) -> EmitterRow {
+        let over = self.kinds.layer(placement) == ParticleLayer::Over;
+        let mut row = self.of_kind(placement.kind, over, key, origin);
+        if let Some(tint) = placement.tint {
+            let c = linear(self.palette.apply(tint, Role::Fg));
+            row.tint = [c.red, c.green, c.blue, 0.0];
         }
-        let source = Source {
-            origin: origin(born),
-            ..source
-        };
-        if let Some(p) = particle(e, &mut rng, source, time - born) {
-            out.push(p);
+        let bits = row.flags & (seam::EMITTER_OVER);
+        row.flags = emitter_flags(bits, 0, placement.density);
+        row
+    }
+
+    /// The row of a kind the game names itself (the missile's puff), untinted.
+    pub fn of_kind(
+        &self,
+        kind: ParticleKindId,
+        over: bool,
+        key: [u32; 2],
+        origin: Vec2,
+    ) -> EmitterRow {
+        let bits = if over { seam::EMITTER_OVER } else { 0 };
+        EmitterRow {
+            origin: origin.to_array(),
+            to: origin.to_array(),
+            span: [f32::NEG_INFINITY, f32::INFINITY],
+            down: [0.0, 1.0],
+            tint: [1.0, 1.0, 1.0, 0.0],
+            key,
+            kind: u32::from(kind.0),
+            flags: emitter_flags(bits, 0, 1.0),
+            // Its source has not moved.
+            field: [origin.x, origin.y, 0.0, 0.0],
         }
     }
 }
 
-/// The live particles of a burst `age` seconds after it went off.
-pub fn burst(
-    e: &ParticleKind,
-    seed: u64,
-    source: Source<impl Fn(Rgb) -> Rgb + Copy>,
-    age: f32,
-    out: &mut Vec<Particle>,
-) {
-    for i in 0..(e.count as usize).min(MAX_PER_EMITTER) {
-        let mut rng = Rng::new(seed, i as u64);
-        if let Some(p) = particle(e, &mut rng, source, age) {
-            out.push(p);
-        }
+/// How long after a burst of `kind` went off (or a continuous emitter of it stopped) its last
+/// particle may still be alive: every level of its `then` chain lived out, each with its
+/// `stagger`. An emitter's row is kept that long.
+pub fn lasts(kinds: &Particles, kind: ParticleKindId) -> f32 {
+    (kinds.chain(kind).into_iter())
+        .map(|id| kinds.kind(id))
+        .map(|k| k.life[1] + k.stagger)
+        .sum()
+}
+
+/// What the client says of an emitter row beyond its placement.
+pub trait Row: Sized {
+    /// A burst that goes off at `start`.
+    fn burst(self, start: f32) -> Self;
+    /// A trail: born along the line from its origin to `to` over `span`, the flight eased by
+    /// `ease` (0: even), each particle left where it was born.
+    fn trail(self, to: Vec2, span: (f32, f32), ease: f32) -> Self;
+    /// Turned so its `y` points `down` (a unit vector).
+    fn turned(self, down: Vec2) -> Self;
+    /// Its source came from `from`, sliding from `began` to `ended`.
+    fn slid(self, from: Vec2, began: f32, ended: f32) -> Self;
+    /// A field over the `size` cells from its origin that have the `spawn` mask bits, where
+    /// the light is within `light`.
+    fn field(self, size: IVec2, spawn: u16, light: [f32; 2]) -> Self;
+    /// With the `EMITTER_*` switches `bits` too.
+    fn with(self, bits: u32) -> Self;
+}
+
+impl Row for EmitterRow {
+    fn burst(mut self, start: f32) -> Self {
+        self.span = [start, start];
+        self
+    }
+
+    fn trail(mut self, to: Vec2, span: (f32, f32), ease: f32) -> Self {
+        self.to = to.to_array();
+        self.span = [span.0, span.1];
+        self.tint[3] = ease;
+        self.flags |= seam::EMITTER_TRAIL;
+        self
+    }
+
+    fn turned(mut self, down: Vec2) -> Self {
+        self.down = down.to_array();
+        self
+    }
+
+    fn slid(mut self, from: Vec2, began: f32, ended: f32) -> Self {
+        self.field = [from.x, from.y, began, ended];
+        self
+    }
+
+    fn field(mut self, size: IVec2, spawn: u16, light: [f32; 2]) -> Self {
+        self.field = [size.x as f32, size.y as f32, light[0], light[1]];
+        self.flags |= seam::EMITTER_FIELD | u32::from(spawn) << seam::EMITTER_WHERE_SHIFT;
+        self
+    }
+
+    fn with(mut self, bits: u32) -> Self {
+        self.flags |= bits;
+        self
     }
 }
 
-/// A stable 64-bit key for a level position, used to seed a source's particles.
-pub fn cell_key(x: i32, y: i32) -> u64 {
-    (u64::from(x as u32) << 32) | u64::from(y as u32)
+/// The emitters of a frame, as the map's presentation placed them, in the order it did.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Emitters {
+    pub(super) rows: Vec<EmitterRow>,
+    /// For each row: `None` if it is always drawn; for one that gives way when the frame is
+    /// over its budget (an ambient terrain emitter), how far its source is from the player, in
+    /// cells, squared.
+    pub(super) far: Vec<Option<u32>>,
+}
+
+impl Emitters {
+    pub fn clear(&mut self) {
+        self.rows.clear();
+        self.far.clear();
+    }
+
+    #[cfg(test)]
+    pub fn is_empty(&self) -> bool {
+        self.rows.is_empty()
+    }
+
+    /// A row that is always drawn: a burst, a trail, a creature's, a field.
+    pub fn push(&mut self, row: EmitterRow) {
+        self.rows.push(row);
+        self.far.push(None);
+    }
+
+    /// An ambient terrain emitter, `far` cells (squared) from the player: the farthest give
+    /// way first when the frame is over its budget.
+    pub fn push_ambient(&mut self, row: EmitterRow, far: u32) {
+        self.rows.push(row);
+        self.far.push(Some(far));
+    }
+
+    /// Every row of `other` after these.
+    pub fn extend(&mut self, other: &Emitters) {
+        self.rows.extend_from_slice(&other.rows);
+        self.far.extend_from_slice(&other.far);
+    }
+
+    #[cfg(test)]
+    pub fn rows(&self) -> &[EmitterRow] {
+        &self.rows
+    }
+
+    /// For each row, how far its source is from the player if it gives way under a budget.
+    #[cfg(test)]
+    pub fn far(&self) -> &[Option<u32>] {
+        &self.far
+    }
+}
+
+/// The particle layer as the map's presentation leaves it each frame.
+#[derive(Debug, Default)]
+pub struct Layer {
+    pub emitters: Emitters,
+    /// The cell mask, and the level position of its first cell.
+    pub mask: CellMask,
+    pub mask_origin: IVec2,
+}
+
+/// What [`compose`] last put in a frame, so the next carries only what differs.
+#[derive(Debug, Default)]
+pub(crate) struct Sent {
+    /// The emitters as they were placed when the list last crossed, before the budget.
+    placed: Option<Emitters>,
+    mask: Option<CellMask>,
+    /// A field was left out for not fitting the budget alone, and the log has said so.
+    logged: bool,
+}
+
+/// What the list is fitted to when it is made anew.
+#[derive(Clone, Copy)]
+pub(crate) struct Fit<'a> {
+    pub kinds: &'a Particles,
+    pub budget: Budget,
+}
+
+/// Packs the layer for the frame (`Frame::particles`): the parameters, the `kinds` table if
+/// the caller made one, and the emitter list and the mask when they changed or the host asked
+/// again (`resend`). The list is sorted by layer, then kind (each run of one kind is one
+/// draw), and fitted to the frame's budget, when it is made, never on an idle frame.
+pub(crate) fn compose(
+    resend: bool,
+    layer: &Layer,
+    params: ParticleParams,
+    kinds: Option<Vec<KindRow>>,
+    fit: Option<Fit>,
+    sent: &mut Sent,
+) -> seam::Particles {
+    let mask = (resend || sent.mask.as_ref() != Some(&layer.mask)).then(|| {
+        let mut mask = layer.mask.clone();
+        sent.mask = Some(mask.clone());
+        // The engine's texture has at least one cell.
+        if mask.bits.is_empty() {
+            mask = CellMask {
+                size: [1, 1],
+                bits: vec![0, 0],
+            };
+        }
+        mask
+    });
+    let same = sent.placed.as_ref() == Some(&layer.emitters);
+    // A field's fill is its cells that have its masks: a new mask is a new fit.
+    let refit = mask.is_some() && layer.emitters.rows.iter().any(is_field);
+    let emitters = (resend || !same || refit).then(|| {
+        sent.placed = Some(layer.emitters.clone());
+        let mut list = layer.emitters.clone();
+        if let Some(fit) = fit {
+            let cells = |spawn: u16| cells_with(&layer.mask, spawn);
+            let dropped = particle_budget::fit(&mut list, fit.kinds, fit.budget, cells);
+            if dropped.fields > 0 && !std::mem::replace(&mut sent.logged, true) {
+                tracing::warn!(
+                    "a particle field does not fit the frame's budget alone, and is not drawn"
+                );
+            }
+        }
+        let mut rows = list.rows;
+        rows.sort_by_key(|row| (row.flags & seam::EMITTER_OVER, row.kind));
+        rows
+    });
+    seam::Particles {
+        params,
+        kinds,
+        emitters,
+        mask,
+    }
+}
+
+fn is_field(row: &EmitterRow) -> bool {
+    row.flags & seam::EMITTER_FIELD != 0
+}
+
+/// How many cells of `mask` have every bit of `spawn`.
+fn cells_with(mask: &CellMask, spawn: u16) -> u64 {
+    (mask.bits.as_chunks::<2>().0.iter())
+        .filter(|cell| u16::from_le_bytes(**cell) & spawn == spawn)
+        .count() as u64
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ascmearc_core::content::{GlyphPick, Lean, MaskSet};
+    use ascmearc_core::content::MaskSet;
 
-    /// The alpha curve the loader makes of `fade_in = 0.1`, a `fade_out`, and an `opacity`.
-    fn curve(fade_out: f32, opacity: f32) -> [AlphaPoint; 4] {
-        let point = |t, a| AlphaPoint { t, a };
-        let end = if fade_out > 0.0 { 0.0 } else { opacity };
-        [
-            point(0.0, 0.0),
-            point(0.1, opacity),
-            point(1.0 - fade_out, opacity),
-            point(1.0, end),
-        ]
-    }
-
-    fn sparks() -> ParticleKind {
-        ParticleKind {
-            id: "sparks".into(),
-            rate: 8.0,
-            jitter: 1.0,
-            count: 0,
-            stagger: 0.0,
-            life: [0.7, 1.0],
-            offset: [0.0, 0.0],
-            area: [0.3, 0.1],
-            ring: None,
-            follow: true,
-            velocity: [0.0, -1.5],
-            velocity_jitter: [0.4, 0.3],
-            radial: [0.0, 0.0],
-            gravity: 0.6,
-            drag: 0.0,
-            wander: [0.1, 0.0],
-            wander_rate: 0.35,
-            orbit: 0.0,
-            glyphs: "'`.".into(),
-            pick: GlyphPick::Random,
-            colors: vec![Rgb::WHITE, Rgb::new(255, 128, 0)],
-            shade: 0.0,
-            alpha: curve(0.5, 1.0),
-            scale: [0.7, 0.7],
-            lean: Lean::None,
-            glow: 0.5,
-            lit: true,
-            over: MaskSet::SEEN,
-            clip: false,
-            layer: None,
-            then: None,
-        }
-    }
-
-    fn at(x: f32, y: f32) -> Source<fn(Rgb) -> Rgb> {
-        Source {
-            origin: Vec2::new(x, y),
-            down: Source::UPRIGHT,
-            paint: |c| c,
-            tint: None,
-        }
-    }
-
-    #[test]
-    fn turned_emitters_move_their_way() {
-        let mut e = sparks();
-        e.gravity = 0.0;
-        e.wander = [0.0, 0.0];
-        e.velocity = [0.0, 1.0];
-        e.velocity_jitter = [0.0, 0.0];
-        e.area = [0.0, 0.0];
-        e.offset = [0.2, 0.0];
-        let mut rng = Rng::new(1, 1);
-        let upright = particle(&e, &mut rng.clone(), at(0.0, 0.0), 0.5).expect("alive");
-        assert!((upright.pos - Vec2::new(0.2, 0.5)).length() < 1e-5);
-        // Turned to run east: `y` (downstream) is east, `x` is north.
-        let east = Source {
-            down: Vec2::new(1.0, 0.0),
-            ..at(0.0, 0.0)
-        };
-        let turned = particle(&e, &mut rng, east, 0.5).expect("alive");
-        assert!((turned.pos - Vec2::new(0.5, -0.2)).length() < 1e-5);
-    }
-
-    #[test]
-    fn rng_is_deterministic_and_uniform() {
-        let a: Vec<u64> = (0..4).map(|_| Rng::new(7, 3).next_u64()).collect();
-        assert!(a.windows(2).all(|w| w[0] == w[1]));
-        assert_ne!(Rng::new(7, 3).next_u64(), Rng::new(7, 4).next_u64());
-        assert_ne!(Rng::new(7, 3).next_u64(), Rng::new(8, 3).next_u64());
-        let mut rng = Rng::new(1, 2);
-        let mut buckets = [0u32; 4];
-        for _ in 0..4000 {
-            let u = rng.unit();
-            assert!((0.0..1.0).contains(&u));
-            buckets[(u * 4.0) as usize] += 1;
-        }
-        assert!(
-            buckets.iter().all(|&n| (850..1150).contains(&n)),
-            "{buckets:?}"
-        );
-    }
-
-    #[test]
-    fn ambient_particles_are_a_pure_function_of_time() {
-        let e = sparks();
-        let (mut a, mut b) = (Vec::new(), Vec::new());
-        ambient(&e, cell_key(3, 4), at(3.0, 4.0), 12.34, &mut a);
-        ambient(&e, cell_key(3, 4), at(3.0, 4.0), 12.34, &mut b);
-        assert_eq!(a, b);
-        // About rate × mean life particles are alive.
-        assert!((4..=10).contains(&a.len()), "{} particles", a.len());
-        let mut other = Vec::new();
-        ambient(&e, cell_key(4, 4), at(3.0, 4.0), 12.34, &mut other);
-        assert_ne!(a, other, "different sources emit differently");
-    }
-
-    #[test]
-    fn particles_rise_fade_and_stay_near_their_source() {
-        let e = sparks();
-        let mut all = Vec::new();
-        for i in 0..50 {
-            ambient(&e, 99, at(10.0, 10.0), i as f32 * 0.21, &mut all);
-        }
-        for p in &all {
-            // Rising sparks: at most 1.5 cells/s for a second, gravity slows them.
-            assert!(
-                p.pos.y <= 10.0 + e.area[1] + 0.05 && p.pos.y > 8.0,
-                "{:?}",
-                p.pos
-            );
-            assert!((p.pos.x - 10.0).abs() <= 0.3 + 0.4 + 0.1 + 1e-4);
-            assert!((0.0..=1.0).contains(&p.color.alpha));
-            assert!("'`.".contains(p.ch));
-            assert!(p.emissive);
-        }
-    }
-
-    #[test]
-    fn a_particle_keeps_its_identity_over_its_life() {
-        let e = sparks();
-        let mut rng = Rng::new(5, 5);
-        let young = particle(&e, &mut rng.clone(), at(0.0, 0.0), 0.1).expect("alive");
-        let old = particle(&e, &mut rng, at(0.0, 0.0), 0.5).expect("alive");
-        assert_eq!(young.ch, old.ch);
-        assert!(old.pos.y < young.pos.y, "it rises");
-        assert_eq!(particle(&e, &mut Rng::new(5, 5), at(0.0, 0.0), -0.1), None);
-        assert_eq!(particle(&e, &mut Rng::new(5, 5), at(0.0, 0.0), 1.0), None);
-    }
-
-    #[test]
-    fn bursts_show_count_particles_then_end() {
-        let mut e = sparks();
-        e.rate = 0.0;
-        e.count = 6;
-        let mut out = Vec::new();
-        burst(&e, 42, at(0.0, 0.0), 0.05, &mut out);
-        assert_eq!(out.len(), 6);
-        out.clear();
-        burst(&e, 42, at(0.0, 0.0), 1.0, &mut out);
-        assert!(out.is_empty());
-    }
-
-    #[test]
-    fn opacity_keeps_particles_faint() {
-        let mut e = sparks();
-        e.alpha = curve(0.5, 0.4);
-        let mut out = Vec::new();
-        for i in 0..40 {
-            ambient(&e, 7, at(0.0, 0.0), i as f32 * 0.13, &mut out);
-        }
-        assert!(!out.is_empty());
-        assert!(out.iter().all(|p| p.color.alpha <= 0.4 + 1e-6));
-        assert!(out.iter().any(|p| p.color.alpha > 0.3));
-    }
-
-    #[test]
-    fn a_life_written_as_a_range_is_the_old_hidden_rule() {
-        // Every particle lives between the range's ends, as it did between 70 % and 100 %.
-        let e = sparks();
-        for seed in 0..200 {
-            let alive = |age| particle(&e, &mut Rng::new(seed, 1), at(0.0, 0.0), age).is_some();
-            assert!(alive(0.69) && !alive(1.0), "seed {seed}");
-        }
-        // A single number is exactly that.
-        let exact = ParticleKind {
-            life: [0.5, 0.5],
-            ..sparks()
-        };
-        for seed in 0..50 {
-            let alive = |age| particle(&exact, &mut Rng::new(seed, 1), at(0.0, 0.0), age).is_some();
-            assert!(alive(0.499) && !alive(0.5));
-        }
-    }
-
-    #[test]
-    fn the_alpha_curve_is_the_fade_it_was_written_as() {
-        // The shorthand's curve draws what the old fade in, fade out, and opacity drew.
-        for (fade_out, opacity) in [(0.5, 1.0), (0.6, 0.45), (0.4, 0.35), (0.8, 0.4), (0.0, 0.7)] {
-            let points = curve(fade_out, opacity);
-            for i in 0..100 {
-                let x = i as f32 / 100.0;
-                let old = fade(x, fade_out) * opacity;
-                assert!(
-                    (alpha_at(&points, x) - old).abs() < 1e-6,
-                    "{fade_out} at {x}"
-                );
-            }
-        }
-        // A written curve: straight lines between its points, held outside them.
-        let point = |t, a| AlphaPoint { t, a };
-        let flicker = [
-            point(0.2, 1.0),
-            point(0.4, 0.2),
-            point(0.6, 1.0),
-            point(0.8, 0.0),
-        ];
-        assert_eq!(alpha_at(&flicker, 0.0), 1.0);
-        assert!((alpha_at(&flicker, 0.3) - 0.6).abs() < 1e-6);
-        assert!((alpha_at(&flicker, 0.5) - 0.6).abs() < 1e-6);
-        assert_eq!(alpha_at(&flicker, 0.9), 0.0);
-        // Points at one moment are a step.
-        let step = [
-            point(0.0, 0.5),
-            point(0.0, 0.5),
-            point(1.0, 0.5),
-            point(1.0, 0.5),
-        ];
-        assert_eq!((alpha_at(&step, 0.0), alpha_at(&step, 0.99)), (0.5, 0.5));
-    }
-
-    #[test]
-    fn a_tint_multiplies_the_colours() {
-        let e = ParticleKind {
-            glow: 0.0,
-            ..sparks()
-        };
-        let plain = particle(&e, &mut Rng::new(3, 3), at(0.0, 0.0), 0.3).expect("alive");
-        let red = Source {
-            tint: Some(Rgb::new(255, 0, 0)),
-            ..at(0.0, 0.0)
-        };
-        let tinted = particle(&e, &mut Rng::new(3, 3), red, 0.3).expect("alive");
-        assert_eq!((tinted.pos, tinted.ch), (plain.pos, plain.ch));
-        assert_eq!(tinted.color.red, plain.color.red);
-        assert_eq!((tinted.color.green, tinted.color.blue), (0.0, 0.0));
-        assert_eq!(tinted.color.alpha, plain.color.alpha);
-        let white = Source {
-            tint: Some(Rgb::WHITE),
-            ..at(0.0, 0.0)
-        };
-        assert_eq!(particle(&e, &mut Rng::new(3, 3), white, 0.3), Some(plain));
+    fn content() -> ascmearc_core::content::Content {
+        ascmearc_assets::content().expect("builtin content")
     }
 
     #[test]
@@ -577,5 +426,145 @@ mod tests {
             u32::from(MaskSet::MARKED.bits()),
             crate::frontend::particles::MASK_MARKED
         );
+    }
+
+    // Every built-in kind packs into a row that says what the kind does: a row for each kind,
+    // in the data's order, its glyphs the atlas's slots and its colours through the palette.
+    #[test]
+    fn every_kind_packs_into_its_row() {
+        let content = content();
+        let kinds = content.particles();
+        let invert = |c: Rgb| Rgb::new(255 - c.r, 255 - c.g, 255 - c.b);
+        let rows = kind_rows(kinds, invert, |c| c as u16);
+        assert_eq!(rows.len(), kinds.kinds().len());
+        for (kind, row) in kinds.kinds().iter().zip(&rows) {
+            let id = &kind.id;
+            assert_eq!(row.emission[1] > 0.0, kind.is_burst(), "{id}");
+            let glyphs: Vec<char> = kind.glyphs.chars().collect();
+            assert_eq!((row.flags[0] & seam::KIND_GLYPHS) as usize, glyphs.len());
+            for (i, c) in glyphs.iter().enumerate() {
+                let slot = (row.glyphs[i / 2] >> (16 * (i % 2))) & 0xffff;
+                assert_eq!(slot, *c as u32, "{id}: glyph {i}");
+            }
+            let stops = (row.flags[0] >> seam::KIND_COLORS_SHIFT) & seam::KIND_COLORS;
+            assert_eq!(stops as usize, kind.colors.len(), "{id}");
+            let first = linear(invert(kind.colors[0]));
+            assert_eq!(row.colors[0][..3], [first.red, first.green, first.blue]);
+            assert_eq!(row.flags[1], u32::from(kind.over.bits()), "{id}");
+            let then = kind.then.map_or(0, |k| u32::from(k.0) + 1);
+            assert_eq!(row.flags[2], then, "{id}");
+            assert_eq!(row.flags[0] & seam::KIND_LIT != 0, kind.lit, "{id}");
+            assert!(row.alpha_t.windows(2).all(|t| t[0] <= t[1]), "{id}");
+        }
+        // The rain's drop leans, is cut at a roof's edge, and shows only under the sky.
+        let drop = kinds.kind_id("rain_drop").expect("the rain's drop");
+        let row = rows[usize::from(drop.0)];
+        assert!(row.flags[0] & seam::KIND_SHEAR != 0 && row.flags[0] & seam::KIND_CLIP != 0);
+        assert_eq!(row.flags[1], u32::from(MaskSet::SKY.bits()));
+    }
+
+    // A placement's tint goes through the palette by itself, and multiplies the kind's stops
+    // in the engine (#2268's note).
+    #[test]
+    fn a_tint_goes_through_the_palette() {
+        let content = content();
+        let kinds = content.particles();
+        // No built-in placement has a tint: a brazier's first one, tinted here.
+        let brazier = content.terrain_id("brazier").expect("a brazier");
+        let mut placement = content.terrain(brazier).particles[0].clone();
+        let plain = Placer {
+            kinds,
+            palette: Palette::Default,
+        };
+        let untinted = plain.row(&placement, [1, 2], Vec2::new(3.0, 4.0));
+        assert_eq!(untinted.tint, [1.0, 1.0, 1.0, 0.0], "white: none");
+        let tint = Rgb::new(200, 144, 255);
+        placement.tint = Some(tint);
+        placement.density = 0.5;
+        for palette in Palette::ALL {
+            let placer = Placer { kinds, palette };
+            let row = placer.row(&placement, [1, 2], Vec2::new(3.0, 4.0));
+            let c = linear(palette.apply(tint, Role::Fg));
+            assert_eq!(row.tint, [c.red, c.green, c.blue, 0.0]);
+            assert_eq!(row.flags >> seam::EMITTER_DENSITY_SHIFT, 128);
+        }
+    }
+
+    #[test]
+    fn rows_say_what_the_client_placed() {
+        let content = content();
+        let kinds = content.particles();
+        let placer = Placer {
+            kinds,
+            palette: Palette::Default,
+        };
+        let kind = kinds.kind_id("rain_drop").expect("the rain's drop");
+        let at = Vec2::new(3.0, 4.0);
+        let row = placer.of_kind(kind, true, key(7 << 32 | 9, 0), at);
+        assert_eq!(row.key, [9, 7]);
+        assert_eq!(row.span, [f32::NEG_INFINITY, f32::INFINITY], "warm");
+        assert_eq!(row.tint, [1.0, 1.0, 1.0, 0.0]);
+        assert!(row.flags & seam::EMITTER_OVER != 0);
+        assert_eq!(row.flags >> seam::EMITTER_DENSITY_SHIFT, 255);
+        assert_eq!(row.field, [3.0, 4.0, 0.0, 0.0], "it has not moved");
+        assert_eq!(row.burst(2.0).span, [2.0, 2.0]);
+        let trail = row.trail(Vec2::new(9.0, 4.0), (1.0, 1.5), 0.25);
+        assert!(trail.flags & seam::EMITTER_TRAIL != 0);
+        assert_eq!(
+            (trail.to, trail.span, trail.tint[3]),
+            ([9.0, 4.0], [1.0, 1.5], 0.25)
+        );
+        let field = row.field(IVec2::new(10, 5), 0b110, [0.0, f32::MAX]);
+        assert!(field.flags & seam::EMITTER_FIELD != 0);
+        assert_eq!((field.flags >> seam::EMITTER_WHERE_SHIFT) & 0xffff, 0b110);
+        assert_ne!(key(1, 0), key(1, 1));
+    }
+
+    // The list crosses when it changed, and only then; so does the mask.
+    #[test]
+    fn the_lists_cross_only_when_they_change() {
+        let content = content();
+        let kinds = content.particles();
+        let placer = Placer {
+            kinds,
+            palette: Palette::Default,
+        };
+        let mut layer = Layer::default();
+        let mut sent = Sent::default();
+        let params = ParticleParams::default();
+        let first = compose(false, &layer, params, None, None, &mut sent);
+        assert_eq!(first.emitters, Some(Vec::new()));
+        assert_eq!(first.mask.expect("a mask").size, [1, 1]);
+        let idle = compose(false, &layer, params, None, None, &mut sent);
+        assert!(idle.emitters.is_none() && idle.mask.is_none() && idle.kinds.is_none());
+
+        let (under, over) = (ParticleKindId(3), ParticleKindId(1));
+        let at = Vec2::ZERO;
+        layer.emitters.push(placer.of_kind(under, true, [0, 0], at));
+        layer
+            .emitters
+            .push(placer.of_kind(under, false, [1, 0], at));
+        layer.emitters.push(placer.of_kind(over, false, [2, 0], at));
+        let next = compose(false, &layer, params, None, None, &mut sent);
+        let rows = next.emitters.expect("the new list");
+        // Sorted by layer, then kind.
+        assert_eq!(rows.iter().map(|r| r.key[0]).collect::<Vec<_>>(), [2, 1, 0]);
+        assert!(next.mask.is_none());
+        let idle = compose(false, &layer, params, None, None, &mut sent);
+        assert!(idle.emitters.is_none());
+
+        layer.mask = CellMask {
+            size: [2, 1],
+            bits: vec![1, 0, 0, 0],
+        };
+        let masked = compose(false, &layer, params, None, None, &mut sent);
+        assert_eq!(masked.mask.as_ref(), Some(&layer.mask));
+        assert!(
+            masked.emitters.is_none(),
+            "no field, nothing that gives way"
+        );
+
+        let again = compose(true, &layer, params, None, None, &mut sent);
+        assert!(again.emitters.is_some() && again.mask.is_some());
     }
 }

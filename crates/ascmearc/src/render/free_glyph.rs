@@ -61,7 +61,8 @@ impl Bands {
     };
 }
 
-/// The cells under the open sky, for glyphs pushed with [`FreeGlyphs::push_under_sky`]: a
+/// The cells under the open sky, for glyphs drawn only there (none since the rain is particles,
+/// #2268: the mask goes with the free-glyph layer's sky texture in the deletion that follows): a
 /// falling raindrop is cut off pixel by pixel where it crosses into a roofed cell or a wall.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct SkyMask {
@@ -84,7 +85,7 @@ pub struct FreeGlyphs {
     first: Option<usize>,
     /// Framebuffer rectangle outside of which nothing is drawn.
     pub clip: Rect,
-    /// Where glyphs pushed with [`FreeGlyphs::push_under_sky`] may appear (set by the rain).
+    /// Where glyphs drawn only under the sky may appear (nothing sets it since #2268).
     pub sky: SkyMask,
 }
 
@@ -109,11 +110,6 @@ impl FreeGlyphs {
     /// Pushes `glyph` drawn in `bands`.
     pub fn push_banded(&mut self, glyph: FreeGlyph, bands: Bands) {
         self.glyphs.push((glyph, bands, false));
-    }
-
-    /// Pushes `glyph` drawn only over the cells of [`FreeGlyphs::sky`] under the open sky.
-    pub fn push_under_sky(&mut self, glyph: FreeGlyph) {
-        self.glyphs.push((glyph, Bands::NONE, true));
     }
 }
 

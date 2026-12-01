@@ -9,7 +9,7 @@
 //! grows to its full size and burns, a bolt flashes), and **linger** (a burst cools from its edge
 //! in, a bolt's afterglow dies down).
 
-use super::particles::Rng;
+use super::rng::Rng;
 use ascmearc_core::Pos;
 use ascmearc_core::content::{EffectDef, EffectShape, Shake};
 use glam::Vec2;

@@ -102,5 +102,5 @@
 # A kind placed on a field must keep within the limits' `field_slots` (rate × life + 1) and
 # within `margin` cells of its cell at every moment of its longest life.
 #
-# Not everything is drawn yet (#2268 moves the drawing to the engine step by step): until then
-# the game draws what the inline emitters could say, and loads and checks the rest.
+# The engine draws every field of a kind. Of a placement, three things are loaded and checked
+# but not drawn yet (#2268): its `when`, the triggers `creatures` and `cast`, and a [[placement]].
