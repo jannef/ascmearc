@@ -7,8 +7,8 @@ runs and which quota pays for it.
 
 | Agent | Model | Replaces | Launcher |
 |---|---|---|---|
-| `finisher/agent.md` | Sonnet 5.5 | the local Sonnet finisher (`local/finisher.md`): CI fixes, the merge of main, golden references made in the sandbox, an early push once conflicts are fixed, then verification | `finish.sh <PR> <BRANCH> [GOLDEN_RUN] [NOTES]` |
-| `engineer/agent.md` | Opus 5.5 (Fable 5.1 with `MODEL=claude-fable-5-1`) | the local Opus feature agent (`local/feature.md`), the integrator's escalation helper, a design-doc agent, issue filing | `engineer.sh build\|fix\|design\|issues ...` |
+| `finisher/agent.md` | Opus 5.5 (`finish.sh` overrides the agent's Sonnet; `MODEL=` to change) | the local Sonnet finisher (`local/finisher.md`): CI fixes, the merge of main, golden references made in the sandbox, an early push once conflicts are fixed, then verification | `finish.sh <PR> <BRANCH> [GOLDEN_RUN] [NOTES]` |
+| `engineer/agent.md` | Opus 5.5 (Fable 5.2 with `MODEL=claude-fable-5-2`) | the local Opus feature agent (`local/feature.md`), the integrator's escalation helper, a design-doc agent, issue filing | `engineer.sh build\|fix\|design\|issues ...` |
 
 Both stop at a pushed branch or an open PR and never merge; the integrator merges as usual.
 
@@ -31,7 +31,7 @@ a local one.
   finishers, `build` from well-specified issues, `fix`, `design`, `issues`.
 - **Stay local** when the job needs macOS (a platform bug, the app bundle), the owner's machine,
   or an agent's existing worktree (the cloud starts from what is pushed).
-- Fable (`MODEL=claude-fable-5-1`) costs 2.5x Opus at list price: only for what the local rules
+- Fable (`MODEL=claude-fable-5-2`) costs 2.5x Opus at list price: only for what the local rules
   would give Fable (foundations, design docs, a `fix` Opus already failed).
 
 ## Jobs
@@ -39,14 +39,14 @@ a local one.
     ops/agents/finish.sh 224 wp-218-names "" "merge main now; #260 and #258 landed"
     ops/agents/engineer.sh build  wp-237-h1 "#237" "after #236 merged"
     ops/agents/engineer.sh fix    wp-237-h1 284 "clippy: ... (error text)" "finisher re-ran tests"
-    MODEL=claude-fable-5-1 ops/agents/engineer.sh design design-resources resources "issue #225"
+    MODEL=claude-fable-5-2 ops/agents/engineer.sh design design-resources resources "issue #225"
     ops/agents/engineer.sh issues docs/design/resources.md M9
 
 - `build`: issues → an open PR, verified on Linux (fmt, clippy, tests, wiki, replays, captures,
   and `cargo xtask golden`, which is meaningful here: the sandbox has the same lavapipe as CI). It
   names the golden entries its change alters; the finisher makes the references (below).
 - `fix`: the escalation path (memory: integrator-escalates-automatically). Pass the error and what
-  was tried. Opus first; `MODEL=claude-fable-5-1` if Opus fails.
+  was tried. Opus first; `MODEL=claude-fable-5-2` if Opus fails.
 - `design`: a draft PR adding only `docs/design/<topic>.md` (or a revision of one after review).
 - `issues`: splits a merged design into issues.
 

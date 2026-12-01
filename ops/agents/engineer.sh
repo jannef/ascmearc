@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Start an engineer session (Opus; MODEL=claude-fable-5-1 for a hard one) from the repo root:
+# Start an engineer session (Opus; MODEL=claude-fable-5-2 for a hard one) from the repo root:
 #   ops/agents/engineer.sh build  <BRANCH> <ISSUES> [NOTES]         issues -> an open PR
 #   ops/agents/engineer.sh fix    <BRANCH> <PR> <PROBLEM> [TRIED] [NOTES]
 #   ops/agents/engineer.sh design <BRANCH> <TOPIC> <ASK> [NOTES]    a draft docs/design PR
