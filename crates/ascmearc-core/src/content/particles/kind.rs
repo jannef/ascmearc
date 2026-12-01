@@ -346,6 +346,13 @@ impl KindSpec {
             }
         };
         let over = match &self.over {
+            // Every mask is set only on cells in sight, so any mask keeps a particle off the
+            // unseen; none would draw it everywhere.
+            Some(names) if names.is_empty() => {
+                return Err("`over` is empty: name at least one mask (`[\"seen\"]` \
+                            for every cell in sight)"
+                    .into());
+            }
             Some(names) => masks.set("over", names)?,
             None => MaskSet::SEEN,
         };
@@ -722,7 +729,10 @@ pub(super) mod tests {
             refused("rate = 1\nover = [\"marked\"]\n"),
             "`over`: the mask `marked` is set by the game, not written in data"
         );
-        assert_eq!(kind("rate = 1\nover = []\n").over, MaskSet::NONE);
+        assert_eq!(
+            refused("rate = 1\nover = []\n"),
+            "`over` is empty: name at least one mask (`[\"seen\"]` for every cell in sight)"
+        );
         assert!(refused("rate = 1\nlean = \"spin\"\n").contains("unknown variant `spin`"));
         assert!(refused("rate = 1\npick = \"first\"\n").contains("unknown variant `first`"));
         assert!(refused("rate = 1\nlayer = \"top\"\n").contains("unknown variant `top`"));

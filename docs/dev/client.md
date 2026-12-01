@@ -103,8 +103,8 @@ before. It has now:
 | `map`, `ui` | a `Console` each: the shader parameters (`ConsoleParams`, every frame: they hold the time), and the cells **when they changed** (`Cells`: the four per-cell textures' bytes) |
 | `light` | the map's visual light **when it changed** (`Light`: the light texture's and the flag texture's bytes) |
 | `glow` | the glow layer (`Glow`): the shader parameters every frame (`GlowParams`), and **when they changed** the quads (`GlowVertex`, four a glowing glyph: the instance as packed for the shader, its colour with it) and the glowing glyphs' atlas (`GlowAtlas`: `Rgba8Unorm` texels). Drawn twice from the same quads, the halos under the free glyphs and the glints over them |
-| `particles` | the particle layer (`Particles`, "Particles" below): the shader parameters every frame (`ParticleParams`), and **when they changed** the kinds table (`KindRow`), the emitter list (`EmitterRow`), and the cell mask (`CellMask`). The client sends none yet: its particles are still free glyphs (#2268) |
-| `glyphs` | the free-glyph layer (`FreeGlyphs`): the shader parameters every frame (`FreeGlyphParams`), `split` (how many quads are of the first part: the particles of the layer `over` are drawn after them), and **when they changed** the quads (`GlyphVertex`, four a glyph) and the sky mask (a `Bitmap`: the cells rain may fall in) |
+| `particles` | the particle layer (`Particles`, "Particles" below): the shader parameters every frame (`ParticleParams`), and **when they changed** the kinds table (`KindRow`), the emitter list (`EmitterRow`), and the cell mask (`CellMask`). The client packs them in `render/particles.rs` (`MapPresentation::pack_particles`; `docs/dev/rendering.md` "Particles") |
+| `glyphs` | the free-glyph layer (`FreeGlyphs`): the shader parameters every frame (`FreeGlyphParams`), `split` (how many quads are of the first part: the particles of the layer `over` are drawn after them), and **when they changed** the quads (`GlyphVertex`, four a glyph) and the sky mask (a `Bitmap`: the cells a glyph pushed under the sky may show in; nothing pushes one since the rain is particles, #2268) |
 | `post.bloom` | bloom: the scene is drawn into an HDR texture that bloom brings to the output (`renderer/bloom.rs`) |
 | `post.tint` | the tint overlay over the map: its clip and colour (the client composes it, `render/post.rs::compose`) |
 | `quit` | ends the host's loop, and so the process (`host::Exit`): the player quit (the main menu's Quit, `screens::Chosen::quit`; the pause menu's, `SaveCommand::SaveAndQuit`) or the host sent `CloseRequested`. The client has saved by then |
@@ -120,7 +120,8 @@ cross as lists of `#[repr(C)]` vertices, four a quad (corners clockwise from the
 host makes the indices), as one interleaved buffer the renderer uploads as it is. An empty
 list draws nothing. The client's producers
 keep what they last sent (`free_glyph::Sent`, the glow's instances) and send the quads again
-only when the glyphs or glows differ.
+only when the glyphs or glows differ. The particles are no quads: the client sends rows
+(`render/particles.rs`, "Particles" below), and the engine draws each particle from them.
 
 **Particles** (`crates/ascmearc-engine/src/frontend/particles.rs`; the design is
 `docs/design/particles.md`, #2268). Three things cross, none of them a particle: a table of

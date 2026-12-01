@@ -313,6 +313,15 @@ impl Particles {
                 p.on.name()
             )));
         }
+        // Every mask is set only on cells in sight, so any mask keeps a field off the unseen;
+        // none would spawn it everywhere.
+        if field && p.where_names.is_empty() {
+            return Err(err(
+                "a `field` needs a `where`: at least one mask (`[\"seen\"]` for every cell \
+                 in sight)"
+                    .into(),
+            ));
+        }
         p.spawn = self.names.set("where", &p.where_names).map_err(err)?;
         match (p.on == ParticleTrigger::Creatures, &p.tag) {
             (true, None) => return Err(err("`on = \"creatures\"` needs a `tag`".into())),

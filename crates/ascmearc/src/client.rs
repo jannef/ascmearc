@@ -254,6 +254,8 @@ impl Client {
         let glow = self.map.pack_glow(resend, shared);
         let glyphs = self.map.pack_glyphs(resend, shared);
         let dim = self.map.dim();
+        let (settings, content, run) = (&self.settings, &self.content, self.run.as_ref());
+        let particles = (self.map).pack_particles(resend, shared, settings, content, run, dim);
         let (console, grid) = (&mut self.console, &mut self.map.grid);
         let layers = (self.rendering).compose(resend, dim, console, grid, &self.settings);
 
@@ -272,9 +274,7 @@ impl Client {
             map: layers.map,
             light,
             glow,
-            // No emitter crosses yet: the particles are still free glyphs, evaluated here
-            // (docs/design/particles.md, 10: they move to the engine kind by kind).
-            particles: Default::default(),
+            particles,
             glyphs,
             ui: layers.ui,
             post: crate::frontend::Post {
@@ -664,6 +664,86 @@ mod tests {
         assert!(still.map.cells.is_none() && still.light.is_none());
         assert_eq!(still.glyphs.vertices, None);
         assert_eq!(still.map.params, first.map.params);
+    }
+
+    // The particles (#2268): a run's kinds, emitters, and cell mask cross in its first frame,
+    // and while only time passes nothing of them crosses again: the engine draws every
+    // particle from the rows and the frame's time. In heavy rain, the densest there is.
+    #[test]
+    fn the_particles_cross_once_and_time_alone_sends_none_again() {
+        use crate::frontend::particles::EMITTER_FIELD;
+        use ascmearc_core::content::MaskSet;
+        let mut world = ascmearc_core::World::new(content(), "forest", None).expect("a run");
+        let actions = ascmearc_core::action::parse_actions("skip:330m weather:heavy");
+        for action in actions.expect("actions") {
+            world.apply(&action);
+        }
+        let mut client = client();
+        client.run = Some(Tracked::new(Game::from_world(world, "maren-1".into())));
+        let resized = InputEvent::Resized {
+            size: [1280, 720],
+            scale: 1.0,
+        };
+        let first = client.frame(&[resized], 0.0);
+        let kinds = first.particles.kinds.expect("the kinds table");
+        assert_eq!(kinds.len(), content().particles().kinds().len());
+        let emitters = first.particles.emitters.expect("the emitters");
+        let fields = emitters.iter().filter(|e| e.flags & EMITTER_FIELD != 0);
+        assert_eq!(fields.count(), 3, "drops, splashes, and rings");
+        let mask = first.particles.mask.expect("the cell mask");
+        let grid = first.map.params.grid_size;
+        assert_eq!(
+            mask.size,
+            [grid[0] + 8, grid[1] + 8],
+            "the grid and its margin"
+        );
+        let sky = MaskSet::SKY.bits() as u8;
+        assert!(mask.bits.iter().step_by(2).any(|low| low & sky != 0));
+        let params = first.particles.params;
+        assert_eq!(params.cell_size, first.map.params.cell_size);
+        assert_eq!(params.mask_origin, params.level_origin.map(|v| v - 4));
+        assert!(params.clip_max[0] > params.clip_min[0]);
+
+        // A second of rain: the time moves, and no row and no mask crosses.
+        for _ in 0..60 {
+            let frame = client.frame(&[], 1.0 / 60.0);
+            let p = &frame.particles;
+            assert!(p.kinds.is_none() && p.emitters.is_none() && p.mask.is_none());
+        }
+
+        // A host that lost what it had gets all three again, once.
+        let again = client.frame(&[InputEvent::SurfaceLost], 0.0);
+        assert_eq!(again.particles.kinds, Some(kinds));
+        assert_eq!(again.particles.emitters, Some(emitters));
+        assert_eq!(again.particles.mask, Some(mask));
+        let idle = client.frame(&[], 0.0);
+        assert!(idle.particles.kinds.is_none() && idle.particles.emitters.is_none());
+
+        // With the weather switch off the fields go, in one list, once.
+        client.settings.effects.weather = false;
+        let off = client.frame(&[], 0.0);
+        let rows = off.particles.emitters.expect("the list without the rain");
+        assert!(rows.iter().all(|e| e.flags & EMITTER_FIELD == 0));
+        assert!(client.frame(&[], 0.0).particles.emitters.is_none());
+    }
+
+    // With no run nothing emits: an empty list, once.
+    #[test]
+    fn the_menu_has_no_emitters() {
+        let mut client = client();
+        let resized = InputEvent::Resized {
+            size: [800, 600],
+            scale: 1.0,
+        };
+        let first = client.frame(&[resized], 0.0);
+        assert_eq!(first.particles.emitters, Some(Vec::new()));
+        assert!(
+            first.particles.kinds.is_some(),
+            "the content's kinds, ready"
+        );
+        let idle = client.frame(&[], 0.5);
+        let p = &idle.particles;
+        assert!(p.kinds.is_none() && p.emitters.is_none() && p.mask.is_none());
     }
 
     #[test]
