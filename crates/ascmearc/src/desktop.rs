@@ -7,7 +7,8 @@
 
 use crate::Hosted;
 use ascmearc::{Args, Client};
-use ascmearc_engine::host::{self, Window, WindowSize};
+use ascmearc_engine::host::{self, Icon, Window, WindowSize};
+use ascmearc_icon::Shape;
 use std::process::ExitCode;
 
 /// The window `--window` and `--scale` ask for: `--window` in points of the display's own
@@ -22,7 +23,43 @@ fn window(args: &Args) -> Window {
             None => WindowSize::Logical([w, h]),
         },
         scale: args.scale,
+        icons: icons(),
+        app_id: Some(ascmearc::APP_ID.into()),
     }
+}
+
+/// The app's icon for the window to show (`docs/dev/icon.md`, "At run time"), drawn here from
+/// `assets/icon.toml`: on macOS the Dock's, in its margin, unless the game runs from an
+/// app bundle, whose own icon file the system shows; on Windows the title bar's and the
+/// taskbar's; elsewhere the window's. No icon if it cannot be drawn.
+fn icons() -> Vec<Icon> {
+    let (sizes, shape): (&[u32], Shape) = if cfg!(target_os = "macos") {
+        let bundled = std::env::current_exe()
+            .is_ok_and(|exe| exe.to_string_lossy().contains(".app/Contents/MacOS/"));
+        (if bundled { &[] } else { &[512] }, Shape::Mac)
+    } else if cfg!(windows) {
+        (&[32, 48], Shape::Rounded)
+    } else {
+        (&[256], Shape::Rounded)
+    };
+    if sizes.is_empty() {
+        return Vec::new();
+    }
+    let started = std::time::Instant::now();
+    let icons = match ascmearc_icon::Generator::built_in(ascmearc_assets::FONT) {
+        Ok(icon) => (icon.set(sizes, shape).into_iter())
+            .map(|image| Icon {
+                size: image.size,
+                rgba: image.rgba,
+            })
+            .collect(),
+        Err(err) => {
+            tracing::warn!("no app icon: {err}");
+            Vec::new()
+        }
+    };
+    tracing::debug!("the app icon took {:?}", started.elapsed());
+    icons
 }
 
 /// `side` points at `scale` in pixels, at least one.
@@ -90,5 +127,17 @@ mod tests {
         let opened = window(&Args::parse_from(flags));
         assert_eq!(opened.size, WindowSize::Physical([1200, 900]));
         assert_eq!(opened.scale, Some(1.5));
+        assert_eq!(opened.app_id.as_deref(), Some("ascmearc"));
+    }
+
+    #[test]
+    fn the_window_has_the_icon_its_platform_shows() {
+        let icons = icons();
+        assert!(!icons.is_empty());
+        for icon in &icons {
+            assert_eq!(icon.rgba.len(), (icon.size * icon.size * 4) as usize);
+            // Each shape's corner is clear.
+            assert_eq!(icon.rgba[3], 0);
+        }
     }
 }

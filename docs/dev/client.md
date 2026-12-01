@@ -459,7 +459,8 @@ host").
   (`FrameParams`: the screen's size and the visual time), group 1 the layer's, its parameters at
   binding 0 and its textures after them. The uniforms are packed by
   hand as WGSL lays them out (`renderer/bytes.rs`: the seam's types are plain `std`, and
-  `unsafe` is forbidden, so nothing is cast), and a test holds each one's size against its
+  the crate has no `unsafe` but the Dock icon's one AppKit call, `host/dock.rs`, so nothing is
+  cast), and a test holds each one's size against its
   struct in the shader.
 - **The pipelines are built once**, seventeen of them: the five layers' (console, glow,
   particles, free glyphs, tint), each for the output's format and for the HDR one; bloom's six (`bright`;
@@ -596,7 +597,11 @@ client on it ("The crates"). This section is the desktop's host; the same featur
   size in points or in framebuffer pixels, and, if the binary has one to give, the scale
   factor the client is told in place of the display's: the game's `--scale`) with a wgpu
   surface on it and runs until a frame
-  says `quit` (`crates/ascmearc-engine/src/host/window.rs`). `host::run_headless(app, size,
+  says `quit` (`crates/ascmearc-engine/src/host/window.rs`). The window also takes the app's
+  icon as pixels (`Window::icons`, `host::Icon`: the title bar's and the taskbar's on Windows,
+  the window's on X11, and on macOS the Dock's, `host/dock.rs`) and the name a Linux desktop
+  knows it by (`Window::app_id`: Wayland's app id, X11's `WM_CLASS`); the engine draws no icon
+  itself, the game hands it its own (`docs/dev/icon.md`). `host::run_headless(app, size,
   scale, draw)` has no window, no winit, and no surface: it tells the client the size and scale
   once, and the frame that asks for a capture is drawn into an `Offscreen` and saved as a PNG
   with no alpha, which ends the run (`crates/ascmearc-engine/src/host/headless.rs`). It draws no other frame (`Draw::Captured`) unless

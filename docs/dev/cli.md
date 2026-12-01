@@ -145,6 +145,14 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   `=======`/`|||||||` lines of a file that has one; a lone `=======` is a heading rule) and on a
   tracked backup file (`*.orig`, `*.rej`, `*.bak`, `*~`, macOS `sed -i -e`'s `*.rs-e`). CI runs
   it.
+- **The app icon**, `cargo xtask icon [--out DIR]` (`xtask/src/icon.rs`, `docs/dev/icon.md`):
+  draws the icon from `assets/icon.toml` into `target/icon/` (or DIR): `icon-<size>.png` for
+  1024 down to 16 px, `sheet.png` (all of them on one picture, to look at), `AppIcon.icns`,
+  `ascmearc.ico`, `web/` (the page's favicons and `apple-touch-icon.png`), and `linux/share/`
+  (the desktop entry and the `hicolor` icons). Nothing it writes is committed. `cargo xtask
+  mac-app [--version V] [--out DIR]` assembles `Ascmearc.app` (the binary, `Info.plist`,
+  `AppIcon.icns`) around `target/release/ascmearc` into `target/mac-app/` (or DIR), as the
+  Release workflow ships it; build the release binary first.
 - **Frame-time benchmark**, `cargo xtask bench-frames [WxH]`: release, offscreen; the hub, again
   with the Flicker switch off (`steady`), the vast level, and fifty glowing actors with the spell glow
   on and off (`glow`, `g-off`), `xtask/src/bench_glow.rs`; method and results in `docs/perf.md`.
@@ -406,6 +414,13 @@ logs are, over Settings), `controls`, and `dialog` (the quit dialog).
   `--export-keys FILE` writes the keymap (every command's keys by context, the format of
   Controls' Export keys, `ascmearc-keys.toml`) to FILE; `--import-keys FILE` reads one into the
   settings (the commands it lists only) and says what changed; both then exit.
+- `--install-desktop-entry` (Linux; `docs/dev/icon.md`, "Where it is shown") writes a desktop
+  entry for the game that ran it (`applications/ascmearc.desktop`) and the app icon
+  (`icons/hicolor/<size>x<size>/apps/ascmearc.png`, 16 to 512 px) into `$XDG_DATA_HOME`
+  (default `~/.local/share`), refreshes the desktop's caches if their tools are there, says
+  where it wrote, and exits; `--uninstall-desktop-entry` removes those files. On other systems
+  both say there is nothing to do. The lines are UI text (`ui/desktop_entry.toml`), in the
+  language of the settings or `--lang`.
 - `--save-dir DIR` keeps saves in DIR instead of the platform data dir (`DIR/saves/<id>.sav`, one
   per character; with `--capture` or `--replay` only read).
 

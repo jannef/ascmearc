@@ -6,6 +6,7 @@
   <key>CFBundleDisplayName</key><string>Ascmearc</string>
   <key>CFBundleIdentifier</key><string>com.jannef.ascmearc</string>
   <key>CFBundleExecutable</key><string>ascmearc</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>@VERSION@</string>
   <key>CFBundleVersion</key><string>@VERSION@</string>

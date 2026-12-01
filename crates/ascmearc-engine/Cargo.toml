@@ -25,6 +25,9 @@ host = [
   "dep:ctrlc",
   "dep:signal-hook",
   "dep:image",
+  "dep:objc2",
+  "dep:objc2-app-kit",
+  "dep:objc2-foundation",
   "dep:tracing-subscriber",
   "dep:console_error_panic_hook",
   "dep:tracing-wasm",
@@ -61,6 +64,21 @@ ctrlc = { version = "3.4.4", optional = true }
 # A capture's PNG (the host with no window, which a page has no use for).
 image = { workspace = true, optional = true }
 
+# The Dock's icon at run time (`host/dock.rs`): AppKit's application and image, on the objc2
+# the game's tree has already (wgpu's Metal backend).
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = { version = "0.6", optional = true }
+objc2-app-kit = { version = "0.3", default-features = false, features = [
+  "std",
+  "NSApplication",
+  "NSImage",
+  "NSResponder",
+], optional = true }
+objc2-foundation = { version = "0.3", default-features = false, features = [
+  "std",
+  "NSData",
+], optional = true }
+
 [target.'cfg(unix)'.dependencies]
 signal-hook = { version = "0.4", default-features = false, optional = true }
 
@@ -94,5 +112,16 @@ naga = { version = "=30.0.1", features = ["wgsl-in"] }
 name = "web-host"
 required-features = ["host"]
 
-[lints]
-workspace = true
+# The workspace lints (`[workspace.lints]` in the root Cargo.toml) restated, since
+# `workspace = true` can't be combined with an override; keep the two in step. The one
+# difference: `unsafe_code` is denied, not forbidden, so that the one AppKit call of
+# `host/dock.rs` (the Dock's icon on macOS) can allow it for itself. Nothing else may.
+[lints.rust]
+unsafe_code = "deny"
+missing_debug_implementations = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+dbg_macro = "warn"
+todo = "warn"
+unwrap_used = "warn"

@@ -1,0 +1,180 @@
+# The app icon, "the ember" (#2294, docs/dev/icon.md): Fyrbeorg's crater up close, as a mosaic of
+# JuliaMono glyphs. `crates/ascmearc-icon` draws it from these numbers for every size and
+# platform; no picture of it is committed. After a change, look at `cargo xtask icon`'s sheet.
+#
+# Places and lengths are shares of the square's side (x to the right, y down), in the full view:
+# what the sizes from `view.near_below` up show.
+
+# The glyph grid by output size: the first row whose `from` is at most the size, so keep the
+# rows largest first. A cell is twice as high as wide, so `across` is even.
+[[grid]]
+from = 512
+across = 64
+[[grid]]
+from = 256
+across = 40
+[[grid]]
+from = 128
+across = 28
+[[grid]]
+from = 64
+across = 20
+[[grid]]
+from = 48
+across = 16
+[[grid]]
+from = 32
+across = 12
+[[grid]]
+from = 24
+across = 10
+[[grid]]
+from = 0
+across = 8
+
+# What changes as the icon shrinks. Sizes below `near_below` stand closer to the crater, up to
+# `zoom` times at `nearest`, with the crater, the lava, and the plume up to `fatten` times as
+# wide; a cell's background keeps `background[0]` of its colour at `background_sizes[0]` px and
+# `background[1]` at `background_sizes[1]`. From `no_lava` px down the lava streams are left
+# out, grids of at most `coarse_across` draw the flanks as blocks and glow `glow.coarse` as
+# much, and grids under `stars_across` have no stars.
+[view]
+near_below = 128
+nearest = 16
+zoom = 1.75
+fatten = 1.7
+background = [0.3, 0.7]
+background_sizes = [1024, 16]
+no_lava = 32
+coarse_across = 20
+stars_across = 40
+
+# The shape (docs/dev/icon.md, "The shape, by platform"): a rounded square, its corner radius a
+# share of its side; on macOS the body is `mac_body` of the picture, centred in a transparent
+# margin. The rim is a faint light line inside the edge, `rim_width` of the side (a pixel at
+# least), so a dark square keeps its shape on a dark Dock or taskbar.
+[shape]
+radius = 0.224
+mac_body = 0.8047
+rim = "#a79ad0"
+rim_alpha = 0.2
+rim_width = 0.003
+
+# The bloom: what glows, blurred over `radius` of the side and added back `strength` times.
+[glow]
+radius = 0.028
+strength = 0.95
+coarse = 0.5
+
+# The night sky: `top` to `bottom`, and the fire's wash on the air about the crater (within
+# `wash_reach`), which also sets how dense the sky's dots are. `stars` is the share of the
+# 64-across lattice's cells that hold one, away from the fire.
+[sky]
+top = "#150d0d"
+bottom = "#10173a"
+wash = "#b8402a"
+wash_reach = 0.22
+wash_strength = 0.14
+dots = "#c8584a"
+stars = 0.012
+star = "#8088d8"
+
+# The cone: its rim at `rim` (the middle of the crater's lip), `rim_half` wide to each side, the
+# flanks falling away at `slope` (left, right: sideways per downwards) and steepening by `curve`.
+# The rock is `near` in the fire's light (within `light_reach` of the crater) and `far` beyond
+# it; `grain` is its speckle's frequency, `level` the ramp's floor and span, and `light_level`
+# what the fire's light adds to it. In that light a cell's background keeps up to
+# `1 + ground_light` times the usual share of its colour.
+[cone]
+rim = [0.525, 0.42]
+rim_half = 0.1
+slope = [0.79, 0.74]
+curve = 0.06
+near = "#e2553a"
+far = "#a87a68"
+light_reach = 0.27
+grain = 64.0
+level = [0.7, 0.55]
+light_level = 0.25
+ground_light = 4.0
+edge = "#ffc4a4"
+
+# The crater's mouth: a glowing wedge under the rim, `half[0]` wide at the lip and `half[1]` at
+# `depth` below it.
+[crater]
+depth = 0.1
+half = [0.1, 0.022]
+core = "#ffeeb0"
+edge = "#ffc050"
+glow = 0.95
+
+# The lava: streams from the lip down the face. `start` is where one leaves the lip (from the
+# crater's middle), `drift` how far sideways it has gone at its end, `length` how far down it
+# runs, `width` its half width at the lip, and it wavers `wobble` to each side `waves` times.
+# A glowing cell's background (the crater's too) keeps `ground` times the usual share.
+[lava]
+hot = "#ffd060"
+cool = "#ff7020"
+glow = 0.55
+ground = 3.0
+
+[[lava.stream]]
+start = 0.012
+drift = 0.035
+length = 0.52
+width = 0.02
+wobble = 0.006
+waves = 2.5
+
+[[lava.stream]]
+start = -0.05
+drift = -0.035
+length = 0.27
+width = 0.011
+wobble = 0.008
+waves = 1.5
+
+[[lava.stream]]
+start = 0.062
+drift = 0.035
+length = 0.22
+width = 0.011
+wobble = 0.008
+waves = 1.5
+
+# The plume: blobs along a path from the crater, each point `[x, y, radius]`. The first `hot` of
+# the path glows with the fire's colour; the rest is `grey`. `rough` is how ragged its edge is
+# and `grain` the raggedness's frequency; at its far end it is `thin` times as dense. Its cells'
+# backgrounds keep `ground` times the usual share of their colour.
+[plume]
+path = [
+  [0.52, 0.42, 0.06],
+  [0.515, 0.36, 0.066],
+  [0.49, 0.29, 0.072],
+  [0.43, 0.22, 0.11],
+  [0.33, 0.15, 0.125],
+  [0.2, 0.08, 0.11],
+  [0.05, 0.02, 0.075],
+  [-0.05, -0.02, 0.06],
+]
+hot = 0.5
+fire = "#ff9a34"
+grey = "#a9a39b"
+rough = 0.55
+grain = 14.0
+glow = 1.2
+ground = 2.2
+thin = 0.55
+
+# The glyphs, each ramp from the faintest to the densest; the flanks' strokes, and the blocks
+# that take their place in the coarse grids.
+[ramps]
+sky = " ..·:∴"
+rock = ".:-=+*#%"
+smoke = ".:°oO08@"
+lava = "+*≈≈##"
+crater = "#"
+left = "/"
+right = "\\"
+left_block = "◢"
+right_block = "◣"
