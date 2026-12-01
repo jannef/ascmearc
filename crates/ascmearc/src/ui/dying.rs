@@ -336,18 +336,11 @@ pub(super) fn emit(
         let floor = ACTOR_FLOOR + (TERRAIN_FLOOR - ACTOR_FLOOR) * look.t;
         let mut color = glyphs::lit(color, light, at + look.offset, at, floor);
         color.alpha *= look.alpha;
-        let glyph = FreeGlyph {
-            pos: grid.to_screen(at + look.offset),
-            ch: fade.glyph,
-            color,
-            scale: 1.0,
-            slant: 0.0,
+        free.push(FreeGlyph {
             turn: look.turn,
-        };
-        match fade.into {
-            Some((into, _)) => free.push_morph(glyph, Morph { into, t: look.t }),
-            None => free.push(glyph),
-        }
+            morph: fade.into.map(|(into, _)| Morph { into, t: look.t }),
+            ..FreeGlyph::upright(grid.to_screen(at + look.offset), fade.glyph, color)
+        });
     }
 }
 
