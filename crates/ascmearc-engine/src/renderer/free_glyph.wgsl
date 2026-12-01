@@ -1,5 +1,5 @@
-// Free-glyph layer: one quad per glyph, all in one vertex buffer and one draw. Ported from the
-// Bevy host's `free_glyph.wesl` (a test keeps the two alike); `frame.wgsl` is joined before it.
+// Free-glyph layer: one quad per glyph, all in one vertex buffer and one draw. `frame.wgsl` is
+// joined before it.
 //
 // Vertex positions are framebuffer pixels; the vertex shader maps them straight to clip space
 // (`clip_from_pixels`), so glyphs line up with the console grids pixel for pixel. A glyph at rest (whole-pixel position,
@@ -33,7 +33,8 @@ struct FreeGlyphParams {
 
 // Glyph flag: whole-pixel position at scale 1, so read the 1:1 atlas.
 const CRISP: u32 = 1u;
-// Glyph flag: drawn only over cells under the open sky (falling rain).
+// Glyph flag: drawn only over the cells `FreeGlyphs::sky` has open, pixel by pixel (the seam's
+// `GLYPH_SKY`).
 const SKY: u32 = 2u;
 
 // Glyph flag: a shape between the glyph and a second one, from the distance field.

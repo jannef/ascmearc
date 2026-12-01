@@ -318,6 +318,102 @@ fn a_turned_emitter_moves_its_way() {
 }
 
 #[test]
+fn downs_length_is_the_emitters_unit() {
+    // A plain kind with an offset, an area, a velocity, gravity, and wander; a ring with
+    // `radial` and `orbit`; a sheared and a turned one; and the firework's chain (rows 4 on).
+    let plain = KindRow {
+        emission: [6.0, 0.0, 0.5, 0.9],
+        spawn: [0.3, -0.4, 0.5, 0.25],
+        velocity: [0.7, -1.1, 0.4, 0.3],
+        forces: [2.0, 0.0, 0.6, 1.0],
+        shape: [0.1, 0.05, 0.8, 0.4],
+        ..kind()
+    };
+    let ring = KindRow {
+        emission: [0.0, 5.0, 0.8, 0.8],
+        ring: [0.4, 0.9, 1.0, 2.0],
+        look: [0.0, 0.3, 0.0, 0.2],
+        flags: [looks(1, 1) | KIND_FOLLOW | KIND_RING, 1, 0, 0],
+        ..kind()
+    };
+    let flags = |lean| [looks(1, 1) | lean, 1, 0, 0];
+    let sheared = KindRow {
+        flags: flags(KIND_SHEAR),
+        ..plain
+    };
+    let leaning = KindRow {
+        forces: [3.0, 0.8, 0.6, 1.0],
+        flags: flags(KIND_TURN),
+        ..plain
+    };
+    let mut kinds = vec![plain, ring, sheared, leaning];
+    kinds.extend(firework(4));
+    let p = params();
+    let rows = |down: [f32; 2], origin: [f32; 2]| -> Vec<EmitterRow> {
+        let rows = [
+            emitter(0, 1, origin),
+            burst_at(1, 2, origin, 0.0),
+            emitter(2, 3, origin),
+            emitter(3, 4, origin),
+            burst_at(4, 5, origin, 0.0),
+        ];
+        rows.map(|e| EmitterRow { down, ..e }).to_vec()
+    };
+    // Each particle of the scaled rows against the upright one's: `place − source` times `k`
+    // turned, and nothing else changed. A power of two scales a float exactly, so about the
+    // level's origin the places are equal to the bit; any other length, to rounding.
+    let check = |down: [f32; 2], k: f32, origin: [f32; 2], exact: bool| {
+        let mut seen = [0; 5];
+        for time in [0.1, 0.45, 0.8, 1.2, 1.6] {
+            let upright = alive(&p, &kinds, &rows([0.0, 1.0], origin), time);
+            let scaled = alive(&p, &kinds, &rows(down, origin), time);
+            // `down` is `k` times a unit vector `u`: y runs along `u`, x to its right.
+            let u = [down[0] / k, down[1] / k];
+            let unit = alive(&p, &kinds, &rows(u, origin), time);
+            assert_eq!(upright.len(), scaled.len(), "at {time}");
+            assert_eq!(unit.len(), scaled.len(), "at {time}");
+            for (((row, a), (_, b)), (_, c)) in upright.iter().zip(&scaled).zip(&unit) {
+                let m = [a.place[0] - a.source[0], a.place[1] - a.source[1]];
+                let want = [
+                    k * (u[1] * m[0] + u[0] * m[1]),
+                    k * (u[1] * m[1] - u[0] * m[0]),
+                ];
+                let got = [b.place[0] - b.source[0], b.place[1] - b.source[1]];
+                let what = format!("row {row} at {time}, down {down:?}: {got:?} for {want:?}");
+                let near = |a: f32, b: f32| (a - b).abs() <= 1e-5 * (1.0 + b.abs());
+                if exact {
+                    assert_eq!(got, want, "{what}");
+                } else {
+                    assert!(near(got[0], want[0]) && near(got[1], want[1]), "{what}");
+                }
+                assert_eq!(b.source, a.source);
+                assert_eq!((b.scale, b.birth, b.life), (a.scale, a.birth, a.life));
+                assert_eq!((b.glyph, b.color), (a.glyph, a.color));
+                // The lean is the unit `down`'s: only the length differs.
+                if exact {
+                    assert_eq!((b.slant, b.turn), (c.slant, c.turn), "{what}");
+                }
+                assert!(near(b.slant, c.slant), "{what}: slant");
+                assert!(
+                    near(b.turn[0], c.turn[0]) && near(b.turn[1], c.turn[1]),
+                    "{what}: turn"
+                );
+                seen[*row] += 1;
+            }
+        }
+        // Every row was seen, the chain at more than its shell.
+        assert!(seen.iter().all(|n| *n > 3) && seen[4] > 10, "{seen:?}");
+    };
+    for k in [0.5, 2.0, 4.0] {
+        check([0.0, k], k, [0.0; 2], true);
+        // Turned east: the unit vector `[1, 0]` times a power of two is still exact.
+        check([k, 0.0], k, [0.0; 2], true);
+    }
+    check([0.0, 3.0], 3.0, [5.0, 7.0], false);
+    check([1.2, 1.6], 2.0, [5.0, 7.0], false);
+}
+
+#[test]
 fn gravity_and_drag_have_their_closed_forms() {
     let p = params();
     let e = burst_at(0, 1, [0.0; 2], 0.0);
