@@ -23,6 +23,7 @@
 //! by [`draw`], the one step that writes the UI console.
 
 mod abilities_screen;
+mod afterimage;
 mod almanac;
 mod altar_halo;
 mod blood;

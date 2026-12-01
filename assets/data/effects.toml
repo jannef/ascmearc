@@ -31,6 +31,10 @@
 #   tail           bolts: seconds each stretch of the line takes to fade after the head (a ray's)
 #                  or the front (a jagged bolt's) passed it; a jagged bolt with one stays jagged
 #                  but no longer flashes its whole line, and gives its light from its front
+#   afterimage     jagged bolts (no `head` or `tail`): { color, opacity, seconds }: when it is
+#                  gone, a faint dark line of `color` lies where its last shape was, still, at
+#                  `opacity`, fading over `seconds`: a bright line's trace in the eye. Off with
+#                  the `screen_fades` switch.
 #   light          { color = [r, g, b], radius }: the light it gives at full strength (255 = fully
 #                  lit, more = overbright; as in lights.toml), from a burst's center
 #                  or along a bolt every other cell. It lights the scene like any light, but
@@ -261,6 +265,7 @@ colors = ["#ffffff", "#e4f0ff", "#a8c8ff", "#6a88ff", "#4a40c8", "#2a1870"]
 glow = 1.0
 branches = 0.08
 light = { color = [520, 620, 1000], radius = 5 }
+afterimage = { color = "#06030c", opacity = 0.2, seconds = 0.4 }
 darken = { amount = 0.7, seconds = 0.45 }
 shake = { pixels = 3, radius = 5, seconds = 0.22 }
 
@@ -352,6 +357,7 @@ colors = ["#ffffff", "#fff4c8", "#e8d880", "#b8a050", "#706030", "#302810"]
 glow = 0.6
 branches = 0.04
 light = { color = [620, 600, 420], radius = 2 }
+afterimage = { color = "#06030c", opacity = 0.14, seconds = 0.3 }
 
 # Acid arrow's (the spell types design §7 entry 5): a slow, sickly green dart, Blight's colours
 # on a line; no forks and no shake.
