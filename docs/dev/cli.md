@@ -57,7 +57,11 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   sharing one would leak the other commit's stale artifacts), makes its replay there from the
   same `--actions`, and writes `<OUT>.before.gif` beside `OUT` (its strip with `--strip`, its
   frames in `DIR/before` with `--keep-frames`). `--side-by-side` also writes
-  `<OUT>.compare.gif`, before on the left and after on the right. Posting one on a PR: `cargo
+  `<OUT>.compare.gif`, before on the left and after on the right. The path values of the game
+  flags (`--mod`, `--content-dir`, `--config-dir`, `--save-dir`) are taken from the directory
+  you run the command in, in both runs: a scratch mod in `target/` reaches the "before" too, and
+  `--content-dir assets` reads this checkout's `assets/` there (leave it out to compare content:
+  each build has its own built in). Posting one on a PR: `cargo
   xtask pr-assets` below.
 - **Pictures on a PR**, `cargo xtask pr-assets push <BRANCH | PR> FILE... [--table BEFORE
   AFTER]...` and `cargo xtask pr-assets prune [--merged] [--no-pr] [--yes]`

@@ -209,7 +209,7 @@ fn gh_api(args: &[&str], body: Option<&Value>) -> Result<Gh, String> {
     let mut retries = 0;
     loop {
         match gh_api_once(args, body) {
-            Err(e) if retries < GH_RETRIES && transient(&e) => {
+            Err(e) if retries < GH_RETRIES && e.transient() => {
                 retries += 1;
                 eprintln!(
                     "pr-assets: GitHub failed transiently ({e}); trying again in {}s \
@@ -219,13 +219,40 @@ fn gh_api(args: &[&str], body: Option<&Value>) -> Result<Gh, String> {
                 std::thread::sleep(wait);
                 wait *= 2;
             }
-            other => return other,
+            other => return other.map_err(|e| e.to_string()),
         }
     }
 }
 
-/// Whether a `gh api` error is worth trying again: a server error (5xx), or an answer that was
-/// empty or cut off ("unexpected end of JSON input" from gh, or ours parsing it).
+/// A failed `gh api` call: the call, and what went wrong (gh's error output, or ours).
+struct GhError {
+    call: String,
+    detail: String,
+}
+
+impl GhError {
+    fn new(args: &[&str], detail: impl std::fmt::Display) -> Self {
+        GhError {
+            call: format!("gh api {}", args.join(" ")),
+            detail: detail.to_string(),
+        }
+    }
+
+    /// Whether the call is worth trying again. Only `detail` is read: the call's path holds the
+    /// branch name, which may contain any word.
+    fn transient(&self) -> bool {
+        transient(&self.detail)
+    }
+}
+
+impl std::fmt::Display for GhError {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        write!(f, "{}: {}", self.call, self.detail)
+    }
+}
+
+/// Whether a `gh api` error's detail is worth trying again: a server error (5xx), or an answer
+/// that was empty or cut off ("unexpected end of JSON input" from gh, or ours parsing it).
 fn transient(error: &str) -> bool {
     let server = (500..600).any(|code| error.contains(&format!("HTTP {code}")));
     server
@@ -236,7 +263,7 @@ fn transient(error: &str) -> bool {
 }
 
 /// One `gh api` call (`gh_api` retries it).
-fn gh_api_once(args: &[&str], body: Option<&Value>) -> Result<Gh, String> {
+fn gh_api_once(args: &[&str], body: Option<&Value>) -> Result<Gh, GhError> {
     let mut command = Command::new("gh");
     command.arg("api").args(args);
     if body.is_some() {
@@ -247,35 +274,40 @@ fn gh_api_once(args: &[&str], body: Option<&Value>) -> Result<Gh, String> {
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .map_err(|e| format!("failed to run gh (is the GitHub CLI installed?): {e}"))?;
+        .map_err(|e| {
+            GhError::new(
+                args,
+                format!("failed to run gh (is the GitHub CLI installed?): {e}"),
+            )
+        })?;
     {
         let mut stdin = child.stdin.take().expect("stdin is piped");
         if let Some(body) = body {
             stdin
                 .write_all(body.to_string().as_bytes())
-                .map_err(|e| format!("gh api {}: {e}", args.join(" ")))?;
+                .map_err(|e| GhError::new(args, e))?;
         }
     }
     let output = child
         .wait_with_output()
-        .map_err(|e| format!("gh api {}: {e}", args.join(" ")))?;
+        .map_err(|e| GhError::new(args, e))?;
     let stderr = String::from_utf8_lossy(&output.stderr);
     if !output.status.success() {
         if stderr.contains("HTTP 404") {
             return Ok(Gh::NotFound);
         }
         if stderr.contains("HTTP 422") {
-            let e = format!("gh api {}: {}", args.join(" "), stderr.trim());
-            return Ok(Gh::Unprocessable(e));
+            let e = GhError::new(args, stderr.trim());
+            return Ok(Gh::Unprocessable(e.to_string()));
         }
-        return Err(format!("gh api {}: {}", args.join(" "), stderr.trim()));
+        return Err(GhError::new(args, stderr.trim()));
     }
     let text = String::from_utf8_lossy(&output.stdout);
     match text.trim() {
         "" => Ok(Gh::Ok(Value::Null)),
         t => serde_json::from_str(t)
             .map(Gh::Ok)
-            .map_err(|e| format!("gh api {}: {e}", args.join(" "))),
+            .map_err(|e| GhError::new(args, e)),
     }
 }
 
@@ -662,15 +694,29 @@ mod tests {
 
     #[test]
     fn transient_errors_are_tried_again() {
-        assert!(transient("gh api x: HTTP 502: Bad Gateway"));
-        assert!(transient("gh api x: HTTP 500"));
-        assert!(transient("gh api x: unexpected end of JSON input"));
-        assert!(transient(
-            "gh api x: EOF while parsing a value at line 1 column 0"
-        ));
-        assert!(!transient("gh api x: HTTP 401: Bad credentials"));
-        assert!(!transient("gh api x: HTTP 403: Forbidden"));
-        assert!(!transient("gh api x: HTTP 409: Git Repository is empty."));
+        let ref_path = ["repos/x/git/ref/heads/pr-assets/fx"];
+        let error = |detail: &str| GhError::new(&ref_path, detail);
+        assert!(error("HTTP 502: Bad Gateway").transient());
+        assert!(error("HTTP 500").transient());
+        assert!(error("unexpected end of JSON input").transient());
+        assert!(error("EOF while parsing a value at line 1 column 0").transient());
+        assert!(!error("HTTP 401: Bad credentials").transient());
+        assert!(!error("HTTP 403: Forbidden").transient());
+        assert!(!error("HTTP 409: Git Repository is empty.").transient());
+        assert_eq!(
+            error("HTTP 401: Bad credentials").to_string(),
+            "gh api repos/x/git/ref/heads/pr-assets/fx: HTTP 401: Bad credentials"
+        );
+    }
+
+    #[test]
+    fn only_the_error_is_read_not_the_call() {
+        // A branch whose name holds a transient word, or a 5xx status, in the call's path.
+        for branch in ["fix-timeout", "HTTP 503", "connection reset"] {
+            let path = format!("repos/x/git/ref/heads/pr-assets/{branch}");
+            let error = GhError::new(&[path.as_str()], "HTTP 401: Bad credentials");
+            assert!(!error.transient(), "{error}");
+        }
     }
 
     #[test]

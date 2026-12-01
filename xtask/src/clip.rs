@@ -26,6 +26,10 @@ const REPLAY_FLAGS: [&str; 6] = [
     "--content-dir",
 ];
 
+/// The game flags whose value is a path: made absolute from the caller's directory before any
+/// run, so both runs read the same files (`--before-ref` runs in another directory).
+const PATH_FLAGS: [&str; 4] = ["--mod", "--content-dir", "--config-dir", "--save-dir"];
+
 /// What `cargo xtask clip` was asked for.
 #[derive(Debug, PartialEq)]
 struct Options {
@@ -140,7 +144,9 @@ fn parse_crop(s: &str) -> Result<[u32; 4], String> {
 }
 
 pub(crate) fn run(args: &[String]) -> Result<(), String> {
-    let o = parse(args)?;
+    let mut o = parse(args)?;
+    let cwd = std::env::current_dir().map_err(|e| format!("the current directory: {e}"))?;
+    o.game = absolute_paths(&o.game, &cwd);
     let work = target_dir()?.join(format!("xtask/clip-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&work);
     std::fs::create_dir_all(&work).map_err(|e| format!("{}: {e}", work.display()))?;
@@ -451,6 +457,27 @@ fn replay_flags(game: &[String]) -> Vec<String> {
     out
 }
 
+/// `game` with the values of [`PATH_FLAGS`] (`--flag V` or `--flag=V`) taken from `cwd`.
+fn absolute_paths(game: &[String], cwd: &Path) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut it = game.iter();
+    while let Some(arg) = it.next() {
+        match arg.split_once('=') {
+            Some((name, value)) if PATH_FLAGS.contains(&name) => {
+                out.push(format!("{name}={}", cwd.join(value).display()));
+            }
+            _ if PATH_FLAGS.contains(&arg.as_str()) => {
+                out.push(arg.clone());
+                if let Some(value) = it.next() {
+                    out.push(cwd.join(value).display().to_string());
+                }
+            }
+            _ => out.push(arg.clone()),
+        }
+    }
+    out
+}
+
 /// A saved frame, cropped to `crop` and scaled to `width`.
 fn load_frame(path: &Path, crop: Option<[u32; 4]>, width: Option<u32>) -> Result<RgbImage, String> {
     let mut image = image::open(path)
@@ -752,6 +779,37 @@ mod tests {
                 "Ana",
                 "--mod",
                 "mods/x"
+            ])
+        );
+    }
+
+    #[test]
+    fn path_flags_are_taken_from_the_callers_directory() {
+        // `--before-ref` runs the game in its worktree: a relative `--mod` would read there.
+        let cwd = Path::new("/home/me/ascmearc");
+        let game = strings(&[
+            "--mod",
+            "target/scratch-mod",
+            "--mod=mods/x",
+            "--content-dir",
+            "/abs/assets",
+            "--name",
+            "target",
+            "--save-dir=saves",
+            "--config-dir",
+        ]);
+        assert_eq!(
+            absolute_paths(&game, cwd),
+            strings(&[
+                "--mod",
+                "/home/me/ascmearc/target/scratch-mod",
+                "--mod=/home/me/ascmearc/mods/x",
+                "--content-dir",
+                "/abs/assets",
+                "--name",
+                "target",
+                "--save-dir=/home/me/ascmearc/saves",
+                "--config-dir",
             ])
         );
     }
