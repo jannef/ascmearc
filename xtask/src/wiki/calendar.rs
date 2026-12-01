@@ -4,6 +4,9 @@ use ascmearc_core::content::Content;
 use ascmearc_core::time::GameTime;
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[("calendar.md", months)];
+
 pub(super) fn months(content: &Content) -> String {
     let mut out = String::from("| Month | Name | Season of |\n|---:|---|---|\n");
     for month in 1..=12 {

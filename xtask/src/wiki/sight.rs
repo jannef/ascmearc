@@ -11,6 +11,9 @@ use ascmearc_core::time::GameTime;
 use ascmearc_core::weather::{Clouds, Conditions, Weather};
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[("overworld-sight.md", overworld_sight_table)];
+
 /// A share of full light (255) in whole percent, rounded.
 pub(super) fn percent_of_full(luma: u16) -> u32 {
     (u32::from(luma) * 100 + 127) / 255

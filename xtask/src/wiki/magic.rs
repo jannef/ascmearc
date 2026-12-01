@@ -11,6 +11,17 @@ use ascmearc_core::magic::describe;
 use ascmearc_core::object::format_weight;
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("magic-rarity.md", magic_rarity),
+    ("magic-bases.md", magic_bases),
+    ("magic-prefixes.md", prefixes),
+    ("magic-suffixes.md", suffixes),
+    ("magic-banes.md", banes),
+    ("magic-names.md", rare_names),
+    ("magic-systems.md", systems),
+];
+
 /// The prefixes table.
 pub(super) fn prefixes(content: &Content) -> String {
     affix_table(content, AffixKind::Prefix)

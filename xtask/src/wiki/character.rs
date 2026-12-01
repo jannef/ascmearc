@@ -13,6 +13,21 @@ use ascmearc_core::stats::{self, AVERAGE, PerStat, SCORES, Stat};
 use ascmearc_core::{burden, combat};
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("stats.md", stats),
+    ("stat-modifiers.md", stat_modifiers),
+    ("stat-uses.md", stat_uses),
+    ("potentials.md", potentials),
+    ("race-growth.md", growth),
+    ("genders.md", genders),
+    ("races.md", races),
+    ("race-traits.md", race_traits),
+    ("classes.md", classes),
+    ("class-limits.md", class_limits),
+    ("horoscope.md", horoscope),
+];
+
 /// The stats in the order the character screen lists them, with their abbreviations.
 pub(super) fn stats(_content: &Content) -> String {
     let mut out = String::from("| Stat | Short |\n|---|:---:|\n");

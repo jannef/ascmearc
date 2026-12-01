@@ -11,6 +11,23 @@ use ascmearc_core::skills::{Effect, SkillId};
 use ascmearc_core::talent::CraftEffect;
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("fletching.md", fletching),
+    ("foraging.md", foraging),
+    ("skills.md", skills),
+    ("skill-benefits.md", skill_benefits),
+    ("skill-resist.md", skill_resist),
+    ("skill-grants.md", skill_grants),
+    ("skill-ladder.md", skill_ladder),
+    ("skill-rolls.md", skill_rolls),
+    ("slipping-past.md", slipping_past),
+    ("stealing.md", stealing),
+    ("feinting.md", feinting),
+    ("intimidating.md", intimidating),
+    ("heal-targets.md", heal_targets),
+];
+
 /// Every skill in the order the Skills screen lists them: what kind it is, what it is about,
 /// what it gives (the benefits table has the numbers), and when it earns a training mark (with
 /// the chance).

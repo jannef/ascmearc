@@ -7,6 +7,14 @@ use ascmearc_core::content::{Content, Hoard, Offer, StatusId};
 use ascmearc_core::world::rise_candidates;
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("special-rooms.md", special_rooms),
+    ("branch-odds.md", branch_odds),
+    ("teeming-dens.md", teeming_dens),
+    ("risings.md", risings),
+];
+
 /// How many times as much `percent` is, in words: "twice", "two fifths", "30% of".
 fn times(percent: u16) -> String {
     match percent {

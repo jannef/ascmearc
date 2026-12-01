@@ -6,6 +6,12 @@ use ascmearc_core::check;
 use ascmearc_core::content::{Content, Reading};
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("scrolls.md", scrolls),
+    ("decipher-chances.md", decipher_chances),
+];
+
 /// The bonuses the check's table shows a column for: Intelligence's modifier, talents, and
 /// Decipher script's points (at most 12 at 200, more with what raises the skill, for one trained in it).
 const DECIPHER_BONUSES: [i32; 7] = [-2, 0, 2, 4, 8, 12, 16];

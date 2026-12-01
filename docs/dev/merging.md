@@ -123,8 +123,8 @@ conflict every time; two that insert at different places merge cleanly. So:
   (`settings/keys.rs`: the controls screen shows that order, so a new command goes next to its
   group), the dump layers (`dump/layer.rs`, `dump/mod.rs::layer_rows`), the settings rows (`ui/settings_screen.rs`), the
   `Content` fields and `Content::load` steps, the `mod` lists (`world/<group>/mod.rs`: below),
-  the wiki's `generate()` list (`xtask/src/wiki/mod.rs`) and `wiki/src/SUMMARY.md` (pages by
-  topic), `tests/golden/manifest/*.toml` (the feature's own file), the content fingerprint
+  the wiki's `mod` and `TOPICS` lists (`xtask/src/wiki/mod.rs`), each wiki topic's `TABLES`,
+  and `wiki/src/SUMMARY.md` (pages by topic), `tests/golden/manifest/*.toml` (the feature's own file), the content fingerprint
   groups, and single-file data tables (`data/slots.toml`, `stats.rs`, `data/weapon_skills.toml`,
   `data/actions.toml`, ...), and the numbered table directories (`data/status/`,
   `data/terrain/`, `data/factions/`, `data/room_effects/`, `data/talents/trees/` and

@@ -14,6 +14,14 @@ use ascmearc_core::stats::Stat;
 use ascmearc_core::talent::{FaithEffect, MagicEffect, SongEffect, StealthEffect};
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("abilities.md", abilities),
+    ("songs.md", songs),
+    ("song-music.md", song_music),
+    ("song-odds.md", song_odds),
+];
+
 /// Every ability, grouped as the menu groups them (by where they come from) and by name within a
 /// group: who has it, what it asks for, what it does, how long it takes at a normal pace, and the
 /// section that explains it. A skill used as an action whose use is not in the game yet says so.

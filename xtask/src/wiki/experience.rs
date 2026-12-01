@@ -7,6 +7,17 @@ use super::util::{capital, thousands};
 use ascmearc_core::content::{Content, CreatureId, Factor, Pace, pace};
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("experience-levels.md", experience_levels),
+    ("experience-factors.md", experience_factors),
+    ("experience-discovery.md", experience_discovery),
+    ("experience-zd.md", experience_zero_difference),
+    ("experience-scaling.md", experience_scaling),
+    ("experience-example.md", experience_example),
+    ("experience-creatures.md", experience_creatures),
+];
+
 /// The slowest and the quickest race and class: the characters whose thresholds are the
 /// highest and the lowest, by name, with their factors.
 fn extremes(content: &Content) -> Option<[(String, Factor); 2]> {

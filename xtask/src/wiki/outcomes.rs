@@ -12,6 +12,15 @@ use ascmearc_core::content::{
 use ascmearc_core::magic::loot::LootGrade;
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("divine-wrath.md", divine_wrath),
+    ("altar-outcomes.md", altar_outcomes),
+    ("altar-shares.md", altar_shares),
+    ("spring-outcomes.md", spring_outcomes),
+    ("potion-gambles.md", gamble_outcomes),
+];
+
 /// The old altars' table, if the content has it.
 fn altar(content: &Content) -> Option<&OutcomeTable> {
     content.outcomes().get("dead_altar")
