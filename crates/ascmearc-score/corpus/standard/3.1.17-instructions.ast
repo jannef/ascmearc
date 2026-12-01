@@ -1,0 +1,9 @@
+file-header
+  I: abc-charset "utf-8"
+  I: abc-version "2.1"
+  I: abc-creator "xml2abc-2.7"
+  I: papersize unknown "A4"
+tune
+  X: 1
+  T: "Instructions"
+  K: C

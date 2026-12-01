@@ -1,0 +1,9 @@
+tune
+  X: 1
+  T: "Ties and slurs"
+  K: C
+body
+  music: a b c- bar(|) c b a _ c*4- c*4
+  music: slur( D E F G slur) _ slur( _ D _ E _ F _ G _ slur)
+  music: slur( c _ slur( d _ e _ f slur) _ g _ a slur) _ slur( c _ d _ slur( e slur) _ f _ g _ a slur)
+  music: dslur( c d e slur) _ dslur( c d e dslur) _ C.- C

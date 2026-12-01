@@ -985,11 +985,11 @@ layers, each at its pan ─▶ summed into L and R (or the one channel)
   both ears read what they read as one channel; the ceiling is the larger ear's peak, feed
   added. One scale is applied to every plane.
 - **The trim.** An echo's and a room's tails are counted in full, to 60 dB down, and much
-  of that is silence: the lightning is 6.0 s of buffer for about 2.7 s heard. So after the
+  of that is silence: the lightning is 6.0 s of buffer, and 3.2 s of it is above the trim. So after the
   loudness step the rendering is cut 5 ms after the last sample, in any plane, whose size is
   above the peak less `[loudness].trim` (66 dB), and those 5 ms are faded by the same raised
   cosine as the tail (§4.4): the last sample is still exactly zero. The lightning's buffer
-  falls from 3.45 MB to about 1.6 MB at 48 kHz. Only a sound with an echo or a room is
+  falls from 3.45 MB to 1.86 MB at 48 kHz (measured, PR 2b). Only a sound with an echo or a room is
   trimmed: every other sound's length is its layers' and is left exactly as it was.
 
 **The delay lines are made with the voice.** An echo's two lines and a room's combs and
@@ -1971,10 +1971,13 @@ highpass = { from = 1200, to = 4000 }
 level = -10
 ```
 
-It is 2.15 s of layers, 2.03 s of echo, and 1.8 s of room: 6.0 s counted, about 2.7 s heard,
-and a buffer of about 1.6 MB at 48 kHz after the trim (§4.9). Its loudest 400 ms read
-−21.84 LUFS over both ears, as the round's reference did. It has one slot: the prototype
-judged one rendering, and slots are a later tuning.
+It is 2.15 s of layers, 2.03 s of echo, and 1.8 s of room: 6.0 s counted, 3.23 s kept,
+and a buffer of 1.86 MB at 48 kHz after the trim (§4.9). In the prototype its loudest
+400 ms read −21.84 LUFS over both ears, as the round's reference did; built on the merged
+synthesiser it reads −21.72, because #2312's review band-limits a full-band noise before its
+`drive` (§4.5), which changes the crack and the boom from 0.2 s on (the charge before them is
+the prototype's to the bit, scaled by the 0.09 dB). It has one slot: the prototype judged one
+rendering, and slots are a later tuning.
 
 **8. `thunder_roll`** — thunder heard from out of sight (§9.3): a long low rumble that wavers, dulled as old hardware would dull it.
 (After Farnell's thunder, *Designing Sound*, practical 17: a crack, then a roll.)
@@ -2217,7 +2220,7 @@ set to render: 6 s of two channels, two rooms, and a feed, some tens of millisec
 48 kHz (PR 2b measures).
 
 **Memory.** A second of mono at 48 kHz is 192 kB, of stereo 384 kB, and of stereo with a
-feed 576 kB. The first set is about 4.5 MB, the trimmed lightning 1.6 MB of it; the cache's
+feed 576 kB. The first set is about 4.5 MB, the trimmed lightning 1.86 MB of it; the cache's
 cap is 32 MB. A buffer exists once: the set-up thread and the mixer share it by reference.
 Both scale with the device's rate (§6.5's table). On the web the worklet's memory is fixed
 when its node is made: the cap at the context's rate and a little, whatever the set uses.

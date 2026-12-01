@@ -9,9 +9,9 @@
     "./ops/agents/engineer/agent.md": {
       "kind": "agent",
       "id": "agent_01MkxiKNng1CYBurnjW1yF4N",
-      "version": "5",
-      "hash": "17cd41213216cb13baf5b80d009e5282",
-      "remote_hash": "f086da51e06bbb77d783494fa44f38eb"
+      "version": "6",
+      "hash": "91fb7485bc1b1e0382d4748a2613d80b",
+      "remote_hash": "aa0cbe062102e3c58db54fe0a717a2e6"
     },
     "./ops/agents/finisher/agent.md": {
       "kind": "agent",
@@ -23,8 +23,8 @@
     "./ops/agents/finisher/environment.yaml": {
       "kind": "environment",
       "id": "env_01WDCLwPALEcwz4m5FhzHPut",
-      "hash": "ba1afce917b181e4c015487308c1bae3",
-      "remote_hash": "ed6b214d5ef70c0cedf5d74a17e50d11"
+      "hash": "9cde1b4de7c985327e12865bce814b1c",
+      "remote_hash": "63e27585005180c39fa7dbc1a3802906"
     }
   }
 }

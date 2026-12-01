@@ -1,0 +1,12 @@
+%abc-2.1
+% 4.11: "abc-|cba or c4-c4 ... (DEFG) puts a slur over the four notes. Spaces within a slur
+% are OK, e.g. ( D E F G ). Slurs may be nested: (c (d e f) g a) and they may also start and
+% end on the same note: (c d (e) f g a). A dotted slur ... .(cde); it is optional to place a
+% dot immediately before the closing brace. Likewise, a dotted tie ... C.-C."
+X:1
+T:Ties and slurs
+K:C
+abc-|cba c4-c4
+(DEFG) ( D E F G )
+(c (d e f) g a) (c d (e) f g a)
+.(cde) .(cde.) C.-C

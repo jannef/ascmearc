@@ -1,0 +1,12 @@
+%abc-2.1
+% 4.17: "[CEGc] ... [d2f2][ce][df] ... When both inside and outside the chord length modifiers
+% are used, they should be multiplied. Example: [C2E2G2]3 has the same meaning as [CEG]6 ...
+% [DD]" (a unison). The second line is the standard's example; the third has a tie on one
+% note of a chord and on a whole chord (4.11: "Both ties and slurs may be used into, out of
+% and between chords").
+X:1
+T:Chords and unisons
+K:C
+[CEGc] [d2f2][ce][df] [C2E2G2]3 [DD]
+( "^I" !f! [CEG]- > [CEG] "^IV" [F=AC]3/2"^V"[GBD]/  H[CEG]2 )
+[C-E]2 [CE]- [CE] [C2E4]

@@ -1,0 +1,7 @@
+tune
+  X: 1
+  T: "Chord symbols and annotations"
+  K: C
+body
+  music: sym"Am7" A*2 D*2 _ sym"C/E" C _ sym"G(Em)" G
+  music: ann<"(" _ ann>")" _ C _ ann^"above" C _ ann_"below" C _ ann@"anywhere" C

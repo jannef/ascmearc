@@ -1,0 +1,9 @@
+tune
+  X: 1
+  T: "t"
+  Q: unit-lengths= bpm=120
+  K: C
+body
+  music: C
+  Q: unit-lengths=C bpm=120
+  Q: unit-lengths=C3 bpm=40

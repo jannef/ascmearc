@@ -1,0 +1,11 @@
+%abc-2.1
+% 8.2: mnemonics "are always in the format backslash-mnemonic-letter", and the umlaut is
+% written \"A \"a \"e \"o; "type \\ to get a backslash". A backslash takes the character
+% after it along, so \" ends no quoted text. Texts are kept as written.
+X:1
+T:M\"uller
+Q:"M\"a\ssig" 1/4=60
+U: W = "^\"uber"
+V:1 name="M\"uller" subname="\\"
+K:C
+"^M\"assig"C W D|

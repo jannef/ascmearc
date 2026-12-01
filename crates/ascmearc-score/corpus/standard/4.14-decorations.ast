@@ -1,0 +1,9 @@
+tune
+  X: 1
+  T: "Decorations"
+  K: C
+body
+  music: tuplet(3) staccato a staccato b staccato c _ dec(downbow)@v A dec(upbow)@u B dec(downbow)@v A
+  music: dec(trill) A*4 _ dec(roll)@~ G _ dec(fermata)@H A _ dec(accent)@L A _ dec(lowermordent)@M A _ dec(uppermordent)@P A _ dec(trill)@T A
+  music: chord[dec(1) C dec(3) E dec(5) G] _ dec(p) _ dec(trill) _ C _ dec(fermata) bar(|)
+  music: dec(nosuchsymbol) C _ dec(>) C _ dec(<() C dec(<)) _ dec(trill() C dec(trill))

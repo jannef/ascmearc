@@ -1,9 +1,11 @@
-//! `cargo xtask sfx [ID...] [--from PATH] [--out DIR] [--rate HZ] [--sheet] [--board] [--check]`:
-//! renders sounds with the synthesiser, for the ear and for review (docs/design/audio.md
-//! §8.4; docs/dev/cli.md "`cargo xtask sfx`").
+//! `cargo xtask sfx [ID...] [--from PATH] [--out DIR] [--rate HZ] [--layout 2.0|2.1] [--sheet]
+//! [--board] [--check]`: renders sounds with the synthesiser, for the ear and for review
+//! (docs/design/audio.md §8.4; docs/dev/cli.md "`cargo xtask sfx`").
 //!
 //! - no flag: every slot of the named sounds (or of all) to `<out>/<id>.<slot>.wav`, a line of
-//!   numbers for each;
+//!   numbers for each. A stereo sound is a two-channel file, a feed for a subwoofer folded in
+//!   as a device without one plays it; with `--layout 2.1` a sound with a feed is written as
+//!   left, right, and the feed, three channels;
 //! - `--sheet`: also `<out>/<id>.<slot>.png` for slot 0: the waveform, the spectrogram, the
 //!   numbers (`sheet.rs`);
 //! - `--board`: also `<out>/sounds.html`, one page that plays them all (`board.rs`);
@@ -25,12 +27,21 @@ use std::time::Instant;
 
 use ascmearc_synth::stats::{Stats, hash};
 use ascmearc_synth::voice::TAIL;
-use ascmearc_synth::{File, Limits, Loudness, Rendering, Sound, render, validate};
+use ascmearc_synth::{File, Limits, Loudness, Rendering, Sound, Voice, render, validate};
 
 /// The rate a rendering is made at unless `--rate` says: the golden renders' (§8.1).
 const RATE: u32 = 48000;
 /// The rates `--check` renders at: the two a device is opened at (§6.5).
 const CHECK_RATES: [u32; 2] = [44100, 48000];
+
+/// The speakers a WAV file is written for (`--layout`, §6.7).
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Layout {
+    /// One channel or two, a feed folded in: what every player plays.
+    Stereo,
+    /// Left, right, and the feed as a channel of its own, for a sound with a feed.
+    TwoOne,
+}
 
 #[derive(Debug, PartialEq)]
 struct Options {
@@ -38,6 +49,7 @@ struct Options {
     from: Option<PathBuf>,
     out: Option<PathBuf>,
     rate: u32,
+    layout: Layout,
     sheet: bool,
     board: bool,
     check: bool,
@@ -49,6 +61,7 @@ fn parse(args: &[String]) -> Result<Options, String> {
         from: None,
         out: None,
         rate: RATE,
+        layout: Layout::Stereo,
         sheet: false,
         board: false,
         check: false,
@@ -68,6 +81,15 @@ fn parse(args: &[String]) -> Result<Options, String> {
                 options.rate = text
                     .parse()
                     .map_err(|_| format!("--rate takes a rate in Hz, not {text:?}"))?;
+            }
+            "--layout" => {
+                options.layout = match value("--layout")?.as_str() {
+                    "2.0" | "stereo" => Layout::Stereo,
+                    "2.1" => Layout::TwoOne,
+                    other => {
+                        return Err(format!("--layout takes 2.0 or 2.1, not {other:?}"));
+                    }
+                };
             }
             "--sheet" => options.sheet = true,
             "--board" => options.board = true,
@@ -147,9 +169,38 @@ fn render_slot(sound: &Sound, slot: u32, rate: u32, mix: &Loudness) -> Result<Re
         render(sound, rate, slot, mix).map_err(|e| format!("sound `{}`: {e}", sound.id))?;
     let millis = started.elapsed().as_secs_f64() * 1000.0;
     // The window the rendering was made equal over: its own length's (a slot's draw of
-    // `jitter.time` stretches it), which is the buffer less its tail.
-    let seconds = rendering.samples.len() as f64 / f64::from(rate) - TAIL;
-    let stats = Stats::of(&rendering.samples, rate, mix.window_for(seconds));
+    // `jitter.time` stretches it). That is the buffer less its tail, or, for a sound whose
+    // silent end was cut, the sound's own length.
+    let seconds = if sound.spaced() {
+        Voice::slot(sound, rate, slot)
+            .map_err(|e| format!("sound `{}`: {e}", sound.id))?
+            .seconds()
+    } else {
+        rendering.frames() as f64 / f64::from(rate) - TAIL
+    };
+    let window = mix.window_for(seconds);
+    // A rendering's numbers are those of what a listener with no subwoofer hears: for a
+    // stereo one, the two ears' mean, but for the peak (the higher ear's) and the loudness
+    // (the pair's). Its hash is of every plane, one after the other.
+    let heard = rendering.heard();
+    let stats = match heard.as_slice() {
+        [left, right] => {
+            let mid: Vec<f32> = left
+                .iter()
+                .zip(right)
+                .map(|(&left, &right)| 0.5 * (left + right))
+                .collect();
+            let mut stats = Stats::of(&mid, rate, window);
+            stats.peak = left
+                .iter()
+                .chain(right)
+                .fold(0.0_f64, |peak, &sample| peak.max(f64::from(sample).abs()));
+            stats.loudness = ascmearc_synth::loudness::momentary_stereo(left, right, rate, window);
+            stats
+        }
+        [one, ..] => Stats::of(one, rate, window),
+        [] => return Err(format!("sound `{}` rendered no channel", sound.id)),
+    };
     let hash = hash(&rendering.samples);
     Ok(Rendered {
         rendering,
@@ -157,6 +208,73 @@ fn render_slot(sound: &Sound, slot: u32, rate: u32, mix: &Loudness) -> Result<Re
         hash,
         millis,
     })
+}
+
+/// The lines of numbers a stereo rendering or one with a feed has more than a mono one: how
+/// alike the two ears are, how much is to the sides, and which is louder (what is heard, the
+/// feed folded in); and the feed's levels.
+fn space_lines(rendering: &Rendering) -> Vec<String> {
+    stereo_line(rendering)
+        .into_iter()
+        .chain(rendering.feed_plane().map(feed_numbers))
+        .collect()
+}
+
+/// The two ears' line: `None` for one channel.
+fn stereo_line(rendering: &Rendering) -> Option<String> {
+    let heard = rendering.heard();
+    let [left, right] = heard.as_slice() else {
+        return None;
+    };
+    let (mut ll, mut rr, mut lr) = (0.0_f64, 0.0_f64, 0.0_f64);
+    for (&l, &r) in left.iter().zip(right) {
+        let (l, r) = (f64::from(l), f64::from(r));
+        ll += l * l;
+        rr += r * r;
+        lr += l * r;
+    }
+    let correlation = lr / (ll * rr).sqrt().max(1.0e-30);
+    let side = (ll + rr - 2.0 * lr).max(1.0e-30);
+    let mid = (ll + rr + 2.0 * lr).max(1.0e-30);
+    Some(format!(
+        "STEREO  L/R CORR {correlation:+.2}  SIDE {:+.1} DB  L-R {:+.2} DB",
+        10.0 * (side / mid).log10(),
+        10.0 * (ll / rr.max(1.0e-30)).log10()
+    ))
+}
+
+/// The LFE feed's peak and RMS, in dBFS.
+fn feed_numbers(feed: &[f32]) -> String {
+    let peak = feed.iter().fold(0.0_f32, |peak, &s| peak.max(s.abs()));
+    let rms = (feed
+        .iter()
+        .map(|&s| f64::from(s) * f64::from(s))
+        .sum::<f64>()
+        / feed.len().max(1) as f64)
+        .sqrt();
+    format!(
+        "LFE PEAK {:+.1} RMS {:+.1}",
+        decibels(f64::from(peak)),
+        decibels(rms)
+    )
+}
+
+/// A rendering's WAV file (§8.4): what a device with no subwoofer plays, one channel or two
+/// with the feed folded in; or, with `--layout 2.1` and a feed, left, right, and the feed as
+/// three channels (a one-channel sound in both ears).
+fn wav_file(rendering: &Rendering, rate: u32, layout: Layout) -> Vec<u8> {
+    match (layout, rendering.feed_plane()) {
+        (Layout::TwoOne, Some(feed)) => {
+            let left = rendering.plane(0);
+            let right = rendering.plane(rendering.channels - 1);
+            wav::encode_channels(&[left, right, feed], rate)
+        }
+        _ => {
+            let heard = rendering.heard();
+            let channels: Vec<&[f32]> = heard.iter().map(Vec::as_slice).collect();
+            wav::encode_channels(&channels, rate)
+        }
+    }
 }
 
 fn decibels(gain: f64) -> f64 {
@@ -197,6 +315,9 @@ fn sheet_lines(rendered: &Rendered, rate: u32) -> Vec<String> {
         ),
         made(&rendered.rendering),
     ]
+    .into_iter()
+    .chain(space_lines(&rendered.rendering))
+    .collect()
 }
 
 fn png(image: &image::RgbImage) -> Result<Vec<u8>, String> {
@@ -216,15 +337,18 @@ fn write(path: &Path, bytes: &[u8]) -> Result<(), String> {
 
 /// What a rendering promises (§4.8), checked on one: an error says which it broke.
 fn promises(sound: &Sound, rendered: &Rendered, mix: &Loudness) -> Result<(), String> {
-    let samples = &rendered.rendering.samples;
     if rendered.rendering.loudness.is_none() {
         return Err("is silent".into());
     }
-    if samples.iter().any(|sample| !sample.is_finite()) {
-        return Err("has a sample that is not a number".into());
-    }
-    if samples.first() != Some(&0.0) || samples.last() != Some(&0.0) {
-        return Err("does not start and end at zero".into());
+    let rendering = &rendered.rendering;
+    for plane in 0..rendering.planes() {
+        let samples = rendering.plane(plane);
+        if samples.iter().any(|sample| !sample.is_finite()) {
+            return Err("has a sample that is not a number".into());
+        }
+        if samples.first() != Some(&0.0) || samples.last() != Some(&0.0) {
+            return Err("does not start and end at zero".into());
+        }
     }
     let ceiling = 10.0_f64.powf((mix.ceiling + sound.gain) / 20.0);
     if rendered.stats.peak > ceiling * (1.0 + 1.0e-6) {
@@ -305,11 +429,19 @@ pub fn run(args: &[String]) -> Result<(), String> {
             let name = format!("{}.{slot}", sound.id);
             let numbers = format!("{} ({})", rendered.stats, made(&rendered.rendering));
             println!("{name}: {:016x}  {numbers}", rendered.hash);
-            let file = wav::encode(&rendered.rendering.samples, rate);
+            let file = wav_file(&rendered.rendering, rate, options.layout);
             write(&out.join(format!("{name}.wav")), &file)?;
+            for line in space_lines(&rendered.rendering) {
+                println!("    {}", line.to_lowercase());
+            }
             if slot == 0 && (options.sheet || options.board) {
                 let lines = sheet_lines(&rendered, rate);
-                let image = sheet::draw(&name, &rendered.rendering.samples, rate, &lines);
+                let heard = rendered.rendering.heard();
+                let image = match heard.as_slice() {
+                    [left, right] => sheet::draw_channels(&name, left, Some(right), rate, &lines),
+                    [one, ..] => sheet::draw(&name, one, rate, &lines),
+                    [] => return Err(format!("sound `{}` rendered no channel", sound.id)),
+                };
                 entry.sheet = png(&image)?;
                 if options.sheet {
                     write(&out.join(format!("{name}.png")), &entry.sheet)?;
@@ -366,13 +498,57 @@ mod tests {
         assert!(parse(&args("--wav")).is_err());
         assert!(parse(&args("--check --board")).is_err());
         assert!(parse(&args("--check beep")).unwrap().check);
+        assert_eq!(parse(&[]).unwrap().layout, Layout::Stereo);
+        assert_eq!(parse(&args("--layout 2.1")).unwrap().layout, Layout::TwoOne);
+        assert!(parse(&args("--layout 5.1")).is_err());
+    }
+
+    /// A stereo sound with a feed is a two-channel file with the feed folded into both ears,
+    /// or with `--layout 2.1` its two ears and the feed; a mono sound is one channel either way.
+    #[test]
+    fn a_files_channels_are_the_layouts() {
+        let sounds = load(&first_sounds()).unwrap();
+        let mix = Loudness::DEFAULT;
+        let channels = |file: &[u8]| u16::from_le_bytes([file[22], file[23]]);
+        let lightning = render_slot(&sounds[2], 0, RATE, &mix).unwrap();
+        assert_eq!(promises(&sounds[2], &lightning, &mix), Ok(()));
+        let frames = lightning.rendering.frames();
+        let stereo = wav_file(&lightning.rendering, RATE, Layout::Stereo);
+        assert_eq!(channels(&stereo), 2);
+        let two_one = wav_file(&lightning.rendering, RATE, Layout::TwoOne);
+        assert_eq!(channels(&two_one), 3);
+        assert!(two_one.len() > stereo.len() && stereo.len() > 8 * frames);
+        // A frame inside the sound: each ear with the feed added; in 2.1 the planes as made.
+        let sample = |file: &[u8], channels: usize, frame: usize, channel: usize| {
+            let data = file.windows(4).position(|w| w == b"data").unwrap() + 8;
+            let at = data + 4 * (frame * channels + channel);
+            f32::from_le_bytes(file[at..at + 4].try_into().unwrap())
+        };
+        let heard = lightning.rendering.heard();
+        let frame = 20_000;
+        assert_eq!(sample(&stereo, 2, frame, 0), heard[0][frame]);
+        assert_eq!(sample(&stereo, 2, frame, 1), heard[1][frame]);
+        for plane in 0..3 {
+            assert_eq!(
+                sample(&two_one, 3, frame, plane),
+                lightning.rendering.plane(plane)[frame]
+            );
+        }
+        let beep = render_slot(&sounds[0], 0, RATE, &mix).unwrap();
+        assert_eq!(
+            channels(&wav_file(&beep.rendering, RATE, Layout::TwoOne)),
+            1
+        );
+        let lines = space_lines(&lightning.rendering);
+        assert!(lines[0].starts_with("STEREO") && lines[1].starts_with("LFE"));
+        assert!(space_lines(&beep.rendering).is_empty());
     }
 
     #[test]
     fn the_designs_first_sounds_load_and_pass_the_check() {
         let sounds = load(&first_sounds()).expect("the folder loads");
         let ids: Vec<&str> = sounds.iter().map(|sound| sound.id.as_str()).collect();
-        assert_eq!(ids, ["beep", "lightning_crack"]);
+        assert_eq!(ids, ["beep", "lightning_crack", "lightning"]);
         assert_eq!(check(&sounds, &Loudness::DEFAULT), Ok(()));
         // One file is as good as its folder.
         let one = load(&first_sounds().join("first.toml")).expect("the file loads");

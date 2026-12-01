@@ -254,3 +254,59 @@ fn the_first_sounds_are_the_same_sounds_at_every_rate() {
 /// noise's and differs from rate to rate and slot to slot: by about 1 dB for this sound.
 const LOUDNESS_SLACK: f64 = 0.2;
 const CENTROID_SLACK: f64 = 0.04;
+
+const LIGHTNING: &str = include_str!("sounds/lightning.toml");
+
+fn lightning() -> Sound {
+    let mut sounds = toml::from_str::<File>(LIGHTNING)
+        .expect("the lightning reads")
+        .sounds;
+    assert_eq!(sounds.len(), 1);
+    sounds.remove(0)
+}
+
+#[test]
+fn the_lightning_reads_as_written() {
+    let sound = lightning();
+    assert_eq!(validate(&sound, &Limits::DEFAULT), Ok(()));
+    assert_eq!(sound.seed.as_deref(), Some("lightning_b_rolling"));
+    assert_eq!(sound.lfe, Some(-6.0));
+    let echo = sound.echo.expect("an echo");
+    assert_eq!((echo.delay, echo.spread), (0.29, -0.7));
+    let reverb = sound.reverb.expect("a room");
+    assert_eq!((reverb.size, reverb.width), (2.0, 1.0));
+    let pans: Vec<f64> = sound.layers.iter().map(|layer| layer.pan).collect();
+    assert_eq!(pans, [0.0, 0.0, -0.3, 0.3, 0.0]);
+    assert!(sound.stereo() && sound.spaced());
+    // 2.15 s of layers, 2.03 s of echo, and 1.8 s of room (§9.2).
+    assert!((sound.length() - 5.98).abs() < 1.0e-9, "{}", sound.length());
+    // What the space adds is refused outside its ranges, by name.
+    let lowered = LIGHTNING.replace("lowpass = 400,", "lowpass = 300,");
+    let sound = toml::from_str::<File>(&lowered)
+        .expect("it reads")
+        .sounds
+        .remove(0);
+    let error = validate(&sound, &Limits::DEFAULT).expect_err("refused");
+    assert_eq!(
+        error.to_string(),
+        "`echo.lowpass` is 300, outside 400 to 20000"
+    );
+    assert!(refusal(&LIGHTNING.replace("width = 1.0", "width = 1.0, wide = 2")).contains("wide"));
+}
+
+/// The lightning held plane by plane (§8.1): each ear and the feed, its hash and its numbers.
+#[test]
+fn the_lightning_renders_to_the_same_bits() {
+    let mix = Loudness::DEFAULT;
+    let sound = lightning();
+    let rendering = render(&sound, 48000, 0, &mix).expect("the sound renders");
+    assert_eq!((rendering.channels, rendering.feed), (2, true));
+    let window = mix.window_for(sound.length());
+    let mut report = String::new();
+    for (index, name) in ["left", "right", "feed"].into_iter().enumerate() {
+        let plane = rendering.plane(index);
+        let stats = Stats::of(plane, 48000, window);
+        writeln!(report, "{name}: {:016x}\n    {stats}", hash(plane)).expect("writing");
+    }
+    insta::assert_snapshot!(report);
+}

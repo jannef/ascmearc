@@ -1,0 +1,7 @@
+%abc-2.0
+X:1
+T:t
+K:C
+C
+% 12.2: "Any abc file ... with a version number of 2.0 or less ... should be interpreted
+% loosely." Design 4.1: refused.

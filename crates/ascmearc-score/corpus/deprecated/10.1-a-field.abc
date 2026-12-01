@@ -1,0 +1,10 @@
+%abc-2.1
+X:1
+T:t
+A:Donegal
+K:C
+C
+% 10: "Deprecated syntax must be supported by conforming abc software under strict
+% interpretation ... should issue a warning".
+% 
+% 10.1: "the A: field is deprecated - area information can be stored in the O: field".

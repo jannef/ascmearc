@@ -1,0 +1,21 @@
+%abc-2.1
+X:1
+T:t
+I:decoration +
+K:C
++trill+C +plus+D|
+
+X:2
+T:u
+I:decoration +
+I:decoration !
+K:C
+!trill!C|
+% 10: "Deprecated syntax must be supported by conforming abc software under strict
+% interpretation ... should issue a warning".
+% 
+% 12.1.2: "Users who wish to continue using the + symbol for decorations merely need to
+% include the I:decoration + directive ... All +...+ decorations will then be treated as if
+% they were the corresponding !...! decoration ... the !+! decoration has no + equivalent -
+% +plus+ should be used instead ... For completeness the I:decoration !, the default setting,
+% is also available".

@@ -1,0 +1,13 @@
+%abc-2.1
+% 4.16: "the letters H-W and h-w and the symbol ~ can be assigned with the U: field ...
+% U: T = !trill! ... U: p = "^+" ... you can de-assign a symbol by writing: U: T = !nil! or
+% U: T = !none!". A definition holds from where it stands, also inline.
+X:1
+T:Redefinable symbols
+U: T = !trill!
+U: p = "^+"
+U: W = !trill!
+U: H = !nil!
+U: L = !none!
+K:C
+TC pC WC [U:W = !tenuto!]WC

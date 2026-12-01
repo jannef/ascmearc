@@ -2,15 +2,33 @@
 //! (`docs/dev/cli.md`). The game records the frames with no window (`--clip`: a clock stepped
 //! 1/fps a frame, so the same clip every run); this crops and scales them, makes one palette
 //! for them all, and writes a GIF that loops forever, each frame only what changed.
+//! `--before-ref` records the same clip at another commit too, in a worktree of its own.
 
-use crate::{run_game, target_dir, workspace_root};
+use crate::{target_dir, workspace_root};
 use image::RgbImage;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
 const USAGE: &str = "usage: cargo xtask clip [--scenario NAME | --replay FILE] [--actions TEXT] \
 [--from S] [--to S] [--fps N] [--size WxH] [--scale F] [--crop X,Y,W,H] [--width W] \
-[-o OUT.gif] [--strip N] [--keep-frames DIR] [-- GAME FLAGS...]";
+[-o OUT.gif] [--strip N] [--keep-frames DIR] [--before-ref REF [--side-by-side]] \
+[-- GAME FLAGS...]";
+
+/// The game flags that shape the run a replay starts (`ascmearc-cli replay --create` takes
+/// them, and the game too): with `--actions` they go to the replay too, else it would start the
+/// scenario's own. Not `--fallen`: the game refuses it, and every game flag reaches the game.
+const REPLAY_FLAGS: [&str; 6] = [
+    "--seed",
+    "--character",
+    "--name",
+    "--talents",
+    "--mod",
+    "--content-dir",
+];
+
+/// The game flags whose value is a path: made absolute from the caller's directory before any
+/// run, so both runs read the same files (`--before-ref` runs in another directory).
+const PATH_FLAGS: [&str; 4] = ["--mod", "--content-dir", "--config-dir", "--save-dir"];
 
 /// What `cargo xtask clip` was asked for.
 #[derive(Debug, PartialEq)]
@@ -32,6 +50,10 @@ struct Options {
     strip: Option<u32>,
     /// Where the game's frames are kept (as it saved them: before the crop and the scaling).
     keep_frames: Option<PathBuf>,
+    /// Also record the clip at this commit (a branch, tag, or hash), as `<OUT>.before.gif`.
+    before_ref: Option<String>,
+    /// With `before_ref`, also both clips side by side, as `<OUT>.compare.gif`.
+    side_by_side: bool,
     /// Passed to the game as they are.
     game: Vec<String>,
 }
@@ -51,6 +73,8 @@ fn parse(args: &[String]) -> Result<Options, String> {
         out: PathBuf::from("target/xtask/clip.gif"),
         strip: None,
         keep_frames: None,
+        before_ref: None,
+        side_by_side: false,
         game: Vec::new(),
     };
     let mut it = args.iter();
@@ -78,6 +102,8 @@ fn parse(args: &[String]) -> Result<Options, String> {
             "--width" => o.width = Some(value()?.parse().map_err(|e| format!("--width: {e}"))?),
             "-o" | "--out" => o.out = value()?.into(),
             "--keep-frames" => o.keep_frames = Some(value()?.into()),
+            "--before-ref" => o.before_ref = Some(value()?),
+            "--side-by-side" => o.side_by_side = true,
             "--strip" => match value()?.parse() {
                 Ok(n) if n > 0 => o.strip = Some(n),
                 _ => return Err("--strip: a number of frames above 0".into()),
@@ -102,6 +128,9 @@ fn parse(args: &[String]) -> Result<Options, String> {
     if o.replay.is_some() && (o.actions.is_some() || o.scenario.is_some()) {
         return Err("--replay has its own scenario and actions".into());
     }
+    if o.side_by_side && o.before_ref.is_none() {
+        return Err("--side-by-side needs --before-ref".into());
+    }
     Ok(o)
 }
 
@@ -115,7 +144,9 @@ fn parse_crop(s: &str) -> Result<[u32; 4], String> {
 }
 
 pub(crate) fn run(args: &[String]) -> Result<(), String> {
-    let o = parse(args)?;
+    let mut o = parse(args)?;
+    let cwd = std::env::current_dir().map_err(|e| format!("the current directory: {e}"))?;
+    o.game = absolute_paths(&o.game, &cwd);
     let work = target_dir()?.join(format!("xtask/clip-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&work);
     std::fs::create_dir_all(&work).map_err(|e| format!("{}: {e}", work.display()))?;
@@ -124,11 +155,130 @@ pub(crate) fn run(args: &[String]) -> Result<(), String> {
     result
 }
 
+/// A checkout the clip is recorded in: this workspace, or `--before-ref`'s worktree with a
+/// target directory of its own (sharing one leaks the other commit's stale artifacts).
+struct Tree {
+    root: PathBuf,
+    target: Option<PathBuf>,
+}
+
+impl Tree {
+    /// `cargo run` of `package` (with the test world) in this checkout.
+    fn cargo_run(&self, package: &str) -> Command {
+        let mut command = Command::new(env!("CARGO"));
+        command.current_dir(&self.root);
+        if let Some(target) = &self.target {
+            command.env("CARGO_TARGET_DIR", target);
+        }
+        command
+            .args(["run", "--quiet", "--package", package])
+            .args(["--features", "showcase", "--"]);
+        command
+    }
+}
+
 fn record_and_encode(o: &Options, work: &Path) -> Result<(), String> {
+    let here = Tree {
+        root: workspace_root(),
+        target: None,
+    };
+    let after = record(o, &here, &work.join("after"), o.keep_frames.clone())?;
+    let out = workspace_root().join(&o.out);
+    write_clip(o, &out, &after)?;
+    let Some(reference) = &o.before_ref else {
+        return Ok(());
+    };
+    let before_tree = BeforeTree::add(reference)?;
+    let before = record(
+        o,
+        &before_tree.tree,
+        &work.join("before"),
+        o.keep_frames.as_ref().map(|k| k.join("before")),
+    );
+    drop(before_tree);
+    let before = before?;
+    write_clip(o, &tagged(&out, "before"), &before)?;
+    if o.side_by_side {
+        let pairs = side_by_side(&before, &after)?;
+        write_clip(o, &tagged(&out, "compare"), &pairs)?;
+    }
+    Ok(())
+}
+
+/// `out` with `tag` before its extension: `clip.gif` → `clip.before.gif`.
+fn tagged(out: &Path, tag: &str) -> PathBuf {
+    let stem = out.file_stem().map(|s| s.to_string_lossy().into_owned());
+    out.with_file_name(format!("{}.{tag}.gif", stem.unwrap_or_default()))
+}
+
+/// The worktree of `--before-ref`, at `<target>/xtask/clip-before/src` (always the same path,
+/// so its target directory, `<target>/xtask/clip-before/target`, builds incrementally); removed
+/// again when dropped.
+struct BeforeTree {
+    tree: Tree,
+}
+
+impl BeforeTree {
+    fn add(reference: &str) -> Result<Self, String> {
+        let dir = target_dir()?.join("xtask/clip-before");
+        let root = dir.join("src");
+        remove_worktree(&root);
+        std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+        let status = Command::new("git")
+            .current_dir(workspace_root())
+            .args(["worktree", "add", "--quiet", "--detach"])
+            .arg(&root)
+            .arg(reference)
+            .status()
+            .map_err(|e| format!("failed to run git: {e}"))?;
+        if !status.success() {
+            return Err(format!("git worktree add {reference} exited with {status}"));
+        }
+        println!("before: {reference} in {}", root.display());
+        Ok(BeforeTree {
+            tree: Tree {
+                root,
+                target: Some(dir.join("target")),
+            },
+        })
+    }
+}
+
+impl Drop for BeforeTree {
+    fn drop(&mut self) {
+        remove_worktree(&self.tree.root);
+    }
+}
+
+/// Removes the worktree at `root`, if there is one (left behind by an interrupted run).
+fn remove_worktree(root: &Path) {
+    if root.exists() {
+        let _ = Command::new("git")
+            .current_dir(workspace_root())
+            .args(["worktree", "remove", "--force"])
+            .arg(root)
+            .status();
+        let _ = std::fs::remove_dir_all(root);
+    }
+    let _ = Command::new("git")
+        .current_dir(workspace_root())
+        .args(["worktree", "prune"])
+        .status();
+}
+
+/// Records the clip in `tree` into `work`, keeps its frames in `keep` (relative to this
+/// workspace), and returns them cropped and scaled.
+fn record(
+    o: &Options,
+    tree: &Tree,
+    work: &Path,
+    keep: Option<PathBuf>,
+) -> Result<Vec<RgbImage>, String> {
+    std::fs::create_dir_all(work).map_err(|e| format!("{}: {e}", work.display()))?;
     let mut game: Vec<String> = Vec::new();
     let replay = match (&o.replay, &o.actions) {
         (Some(replay), _) => Some(workspace_root().join(replay)),
-        (None, Some(actions)) => Some(create_replay(o.scenario.as_deref(), actions, work)?),
+        (None, Some(actions)) => Some(create_replay(o, tree, actions, work)?),
         (None, None) => None,
     };
     match (replay, &o.scenario) {
@@ -155,7 +305,15 @@ fn record_and_encode(o: &Options, work: &Path) -> Result<(), String> {
         .map(String::from),
     );
     game.extend(o.game.iter().cloned());
-    run_game(&game.iter().map(String::as_str).collect::<Vec<_>>())?;
+    // Always with `--clip`: the game opens no window.
+    let status = tree
+        .cargo_run("ascmearc")
+        .args(&game)
+        .status()
+        .map_err(|e| format!("failed to run cargo: {e}"))?;
+    if !status.success() {
+        return Err(format!("game exited with {status}"));
+    }
 
     let mut paths: Vec<PathBuf> = std::fs::read_dir(&frames_dir)
         .map_err(|e| format!("{}: {e}", frames_dir.display()))?
@@ -166,7 +324,7 @@ fn record_and_encode(o: &Options, work: &Path) -> Result<(), String> {
     if paths.is_empty() {
         return Err("the game saved no frames".into());
     }
-    if let Some(keep) = &o.keep_frames {
+    if let Some(keep) = keep {
         let keep = workspace_root().join(keep);
         std::fs::create_dir_all(&keep).map_err(|e| format!("{}: {e}", keep.display()))?;
         for path in &paths {
@@ -175,16 +333,19 @@ fn record_and_encode(o: &Options, work: &Path) -> Result<(), String> {
         }
         println!("frames: {} ({} PNGs)", keep.display(), paths.len());
     }
-    let frames = paths
+    paths
         .iter()
         .map(|p| load_frame(p, o.crop, o.width))
-        .collect::<Result<Vec<_>, _>>()?;
-    let out = workspace_root().join(&o.out);
+        .collect()
+}
+
+/// Writes `frames` as the GIF `out`, and its strip next to it with `--strip`.
+fn write_clip(o: &Options, out: &Path, frames: &[RgbImage]) -> Result<(), String> {
     if let Some(dir) = out.parent() {
         std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     }
-    let bytes = encode(&frames, o.fps)?;
-    std::fs::write(&out, &bytes).map_err(|e| format!("{}: {e}", out.display()))?;
+    let bytes = encode(frames, o.fps)?;
+    std::fs::write(out, &bytes).map_err(|e| format!("{}: {e}", out.display()))?;
     let (w, h) = frames[0].dimensions();
     println!(
         "clip: {} ({} frames, {w}x{h}, {} fps, {:.1} KiB)",
@@ -195,7 +356,7 @@ fn record_and_encode(o: &Options, work: &Path) -> Result<(), String> {
     );
     if let Some(n) = o.strip {
         let path = out.with_extension("strip.png");
-        let strip = strip(&frames, n);
+        let strip = strip(frames, n);
         strip
             .save(&path)
             .map_err(|e| format!("{}: {e}", path.display()))?;
@@ -208,6 +369,27 @@ fn record_and_encode(o: &Options, work: &Path) -> Result<(), String> {
         );
     }
     Ok(())
+}
+
+/// Each frame of `before` beside the same frame of `after`, [`STRIP_GAP`] apart on black.
+fn side_by_side(before: &[RgbImage], after: &[RgbImage]) -> Result<Vec<RgbImage>, String> {
+    if before.len() != after.len() {
+        return Err(format!(
+            "--side-by-side: the clips have {} and {} frames",
+            before.len(),
+            after.len()
+        ));
+    }
+    let (bw, bh) = before[0].dimensions();
+    let (aw, ah) = after[0].dimensions();
+    Ok((before.iter().zip(after))
+        .map(|(b, a)| {
+            let mut out = RgbImage::new(bw + STRIP_GAP + aw, bh.max(ah));
+            image::imageops::replace(&mut out, b, 0, 0);
+            image::imageops::replace(&mut out, a, (bw + STRIP_GAP) as i64, 0);
+            out
+        })
+        .collect())
 }
 
 /// The gap between the frames of a strip, in pixels.
@@ -234,18 +416,17 @@ fn path_str(path: &Path) -> Result<&str, String> {
         .ok_or_else(|| format!("{}: not UTF-8", path.display()))
 }
 
-/// Records `actions` from the start of `scenario` into a replay in `work` (`ascmearc-cli
-/// replay --create`, with the test world).
-fn create_replay(scenario: Option<&str>, actions: &str, work: &Path) -> Result<PathBuf, String> {
+/// Records `actions` from the start of `--scenario` into a replay in `work` (`ascmearc-cli
+/// replay --create` in `tree`, with the test world), with the game flags that shape the run
+/// ([`REPLAY_FLAGS`]).
+fn create_replay(o: &Options, tree: &Tree, actions: &str, work: &Path) -> Result<PathBuf, String> {
     let replay = work.join("actions.json");
-    let mut command = Command::new(env!("CARGO"));
+    let mut command = tree.cargo_run("ascmearc-cli");
     command
-        .current_dir(workspace_root())
-        .args(["run", "--quiet", "--package", "ascmearc-cli"])
-        .args(["--features", "showcase", "--", "replay", "--create"])
-        .args(["--actions", actions, "-o"])
-        .arg(&replay);
-    if let Some(scenario) = scenario {
+        .args(["replay", "--create", "--actions", actions, "-o"])
+        .arg(&replay)
+        .args(replay_flags(&o.game));
+    if let Some(scenario) = &o.scenario {
         command.args(["--scenario", scenario]);
     }
     let status = command
@@ -255,6 +436,46 @@ fn create_replay(scenario: Option<&str>, actions: &str, work: &Path) -> Result<P
         return Err(format!("replay --create exited with {status}"));
     }
     Ok(replay)
+}
+
+/// The [`REPLAY_FLAGS`] among the game flags, with their values (`--flag V` or `--flag=V`).
+fn replay_flags(game: &[String]) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut it = game.iter();
+    while let Some(arg) = it.next() {
+        let name = arg.split('=').next().unwrap_or(arg);
+        if !REPLAY_FLAGS.contains(&name) {
+            continue;
+        }
+        out.push(arg.clone());
+        if !arg.contains('=')
+            && let Some(value) = it.next()
+        {
+            out.push(value.clone());
+        }
+    }
+    out
+}
+
+/// `game` with the values of [`PATH_FLAGS`] (`--flag V` or `--flag=V`) taken from `cwd`.
+fn absolute_paths(game: &[String], cwd: &Path) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut it = game.iter();
+    while let Some(arg) = it.next() {
+        match arg.split_once('=') {
+            Some((name, value)) if PATH_FLAGS.contains(&name) => {
+                out.push(format!("{name}={}", cwd.join(value).display()));
+            }
+            _ if PATH_FLAGS.contains(&arg.as_str()) => {
+                out.push(arg.clone());
+                if let Some(value) = it.next() {
+                    out.push(cwd.join(value).display().to_string());
+                }
+            }
+            _ => out.push(arg.clone()),
+        }
+    }
+    out
 }
 
 /// A saved frame, cropped to `crop` and scaled to `width`.
@@ -531,6 +752,87 @@ mod tests {
         assert!(parse(&strings(&["--from", "2", "--to", "1"])).is_err());
         assert!(parse(&strings(&["--fps", "60"])).is_err());
         assert!(parse(&strings(&["--replay", "r.json", "--actions", "wait"])).is_err());
+    }
+
+    #[test]
+    fn replay_shaping_flags_reach_the_replay() {
+        let game = strings(&[
+            "--keys",
+            "Esc",
+            "--character",
+            "human,female,druid",
+            "--seed=7",
+            "--name",
+            "Ana",
+            "--keys-after-frames",
+            "1",
+            "--mod",
+            "mods/x",
+        ]);
+        assert_eq!(
+            replay_flags(&game),
+            strings(&[
+                "--character",
+                "human,female,druid",
+                "--seed=7",
+                "--name",
+                "Ana",
+                "--mod",
+                "mods/x"
+            ])
+        );
+    }
+
+    #[test]
+    fn path_flags_are_taken_from_the_callers_directory() {
+        // `--before-ref` runs the game in its worktree: a relative `--mod` would read there.
+        let cwd = Path::new("/home/me/ascmearc");
+        let game = strings(&[
+            "--mod",
+            "target/scratch-mod",
+            "--mod=mods/x",
+            "--content-dir",
+            "/abs/assets",
+            "--name",
+            "target",
+            "--save-dir=saves",
+            "--config-dir",
+        ]);
+        assert_eq!(
+            absolute_paths(&game, cwd),
+            strings(&[
+                "--mod",
+                "/home/me/ascmearc/target/scratch-mod",
+                "--mod=/home/me/ascmearc/mods/x",
+                "--content-dir",
+                "/abs/assets",
+                "--name",
+                "target",
+                "--save-dir=/home/me/ascmearc/saves",
+                "--config-dir",
+            ])
+        );
+    }
+
+    #[test]
+    fn a_before_ref_writes_beside_the_clip() {
+        let o = parse(&strings(&["--before-ref", "origin/main", "--side-by-side"])).unwrap();
+        assert_eq!(o.before_ref.as_deref(), Some("origin/main"));
+        assert!(o.side_by_side);
+        assert!(parse(&strings(&["--side-by-side"])).is_err());
+        let out = Path::new("target/x/fire.gif");
+        assert_eq!(
+            tagged(out, "before"),
+            PathBuf::from("target/x/fire.before.gif")
+        );
+        let before = vec![RgbImage::from_pixel(2, 2, image::Rgb([1, 0, 0])); 3];
+        let after = vec![RgbImage::from_pixel(3, 2, image::Rgb([2, 0, 0])); 3];
+        let both = side_by_side(&before, &after).unwrap();
+        assert_eq!(both.len(), 3);
+        assert_eq!(both[0].dimensions(), (2 + STRIP_GAP + 3, 2));
+        assert_eq!(both[0].get_pixel(0, 0)[0], 1);
+        assert_eq!(both[0].get_pixel(2 + STRIP_GAP, 0)[0], 2);
+        assert!(side_by_side(&before, &after[..2]).is_err());
     }
 
     #[test]

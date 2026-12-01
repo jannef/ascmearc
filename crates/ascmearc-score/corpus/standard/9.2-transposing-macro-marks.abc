@@ -1,0 +1,10 @@
+%abc-2.1
+% 9.2: "the note symbols in the replacement string by other letters (h to z) which are
+% interpreted according to their position in the alphabet relative to n". A decoration, a
+% quoted text, and an inline field in the replacement hold letters that are not notes: they
+% are copied as written.
+X:1
+T:Transposing macro with marks
+m: ~n2 = !trill!n2 "^rit."o [I:setbarnb 10]n
+K:C
+~G2|

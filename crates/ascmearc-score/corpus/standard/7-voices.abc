@@ -1,0 +1,13 @@
+%abc-2.1
+% 7: "V: can appear both in the body and the header"; 7.1's properties; 7.3's inline [V:].
+% The lines are from the standard's Zocharti Loch.
+X:1
+T:Zocharti Loch
+M:C
+V:T1           clef=treble-8  name="Tenore I"   snm="T.I"
+V:B1  middle=d clef=bass      name="Basso I"    snm="B.I"  transpose=-24
+K:Gm
+[V:T1]  (B2c2 d2g2)  | f6e2      |
+[V:B1]       z8      | z2f2 g2a2 |
+V:T1
+d4 c2z2 |

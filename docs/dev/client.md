@@ -174,6 +174,13 @@ from the one glyph into the other. The colour is the vertex's: the client blends
   slot widths, positive outside the ink: three quarters of a cell width outside and a quarter
   inside, in steps of 1/255, clamped. A slot is measured alone. The slots are as many a row as
   the atlas's, each `FreeGlyphParams::sdf_cell` texels, `sdf_scale` texels a pixel.
+- *The console binds it too* (#2293): the map and UI layers have the field at binding 11 and
+  the same two numbers in `ConsoleParams` (`sdf_cell`, `sdf_scale`; the client sends the
+  atlas's), and read it through the free glyphs' own function (`renderer/sdf.wgsl::sdf_outside`;
+  `console.wgsl::glyph_outside` for a cell's glyph), so outlines, shadows, and lit strokes on
+  map glyphs can come from it. Nothing the console draws reads it yet (the goldens are
+  unchanged); a GPU test reads it back through a probe stage (`renderer/console_probe.wgsl`)
+  and holds it to the field's bytes.
 - *How it is made* (`render/sdf.rs`): from the supersampled coverage, by an exact Euclidean
   distance transform (Felzenszwalb and Huttenlocher's, linear in the texels), a partly covered
   texel seeded with its coverage's distance from one half. A slot is at most 48 texels tall
@@ -452,8 +459,8 @@ host").
   layers share one index buffer.
 - **The shaders are plain WGSL** (`renderer/console.wgsl` and the files beside it), embedded
   with `include_str!` and joined in Rust (`renderer/shaders.rs`): there is no import, a module
-  is its parts one after another (`frame.wgsl`, `fullscreen.wgsl`, `lighting.wgsl`, then
-  `console.wgsl`). The constants a shader shares with the client's Rust are held to it by the
+  is its parts one after another (`frame.wgsl`, `fullscreen.wgsl`, `lighting.wgsl`,
+  `sdf.wgsl`, then `console.wgsl`). The constants a shader shares with the client's Rust are held to it by the
   client's tests (`render::shader_source`, `docs/dev/rendering.md`).
 - **Two vertex shaders of our own**: `fullscreen` (one triangle over the screen, from the
   vertex index: the consoles, the tint, bloom's passes) and each quad layer's `vertex`, which
