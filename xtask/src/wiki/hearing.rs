@@ -9,6 +9,13 @@ use ascmearc_core::noise::{
 };
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("noises.md", noises),
+    ("sound-travel.md", sound_travel),
+    ("muffling.md", muffling),
+];
+
 /// What a sound of `kind` is heard as, in English: "footsteps", "a door open".
 pub(super) fn heard_as(content: &Content, kind: SoundKind) -> String {
     ascmearc_core::messages::english_msg(content, &kind.heard_as().into())

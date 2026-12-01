@@ -6,6 +6,9 @@ use ascmearc_core::light::Moon;
 use ascmearc_core::time::{DAY, GameTime};
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[("moons.md", moons)];
+
 pub(super) fn moons(content: &Content) -> String {
     if content.moons().is_empty() {
         return "There are no moons: nights are dark.\n".into();

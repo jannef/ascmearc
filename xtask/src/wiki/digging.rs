@@ -10,6 +10,12 @@ use ascmearc_core::time::Duration;
 use ascmearc_core::world::digs_to_break;
 use std::fmt::Write as _;
 
+/// This topic's generated files: name and table (`super::generate`).
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("digging.md", digging),
+    ("digging-strength.md", digging_strength),
+];
+
 /// How long digging through a wall of `hardness` takes with a tool of `power` at Strength
 /// `strength`, at a normal pace: to the second under ten minutes, else to the nearest minute.
 fn dig_time(content: &Content, hardness: u16, power: u16, strength: u8) -> String {
