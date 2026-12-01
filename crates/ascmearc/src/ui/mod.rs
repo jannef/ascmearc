@@ -91,6 +91,7 @@ mod talents_screen;
 mod target;
 pub(crate) mod text;
 mod text_field;
+mod title_scene;
 mod weapon_skills_screen;
 mod zone_tint;
 

@@ -640,6 +640,22 @@ pub fn update(
 }
 
 impl VisualLight {
+    /// Shows a light made elsewhere (the title scene's, `render/title.rs`): `cells`, row-major,
+    /// are the light of the `size` cells from level position `origin` on, every one of them
+    /// lit and open. The next composite of a run is never skipped after it.
+    pub fn show(&mut self, origin: IVec2, size: UVec2, cells: &[CellLight]) {
+        debug_assert_eq!(cells.len(), (size.x * size.y) as usize);
+        self.origin = origin;
+        self.size = size;
+        self.cells.clear();
+        self.cells.extend_from_slice(cells);
+        self.flags.clear();
+        self.flags.resize(cells.len(), LIT);
+        self.keep = 1.0;
+        self.dirty = true;
+        self.last = None;
+    }
+
     /// Whether the light changed since [`VisualLight::take_texels`] last packed it.
     pub fn is_dirty(&self) -> bool {
         self.dirty

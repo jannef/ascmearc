@@ -19,6 +19,7 @@ How far a design's slices have come is tracked in its issues, not here.
 - `piety.md` (#2181): a score per god, deeds by side, favour that waxes and wanes, anger,
   offerings; altars by side (amending `prayer.md`).
 - `profane-gifts.md` (#1471): the layer bosses' corpses and the gift table.
+- `title-scene.md`: the land behind the main menu, with its prototype.
 
 ## Built
 

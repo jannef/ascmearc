@@ -25,6 +25,7 @@ pub mod post;
 pub mod rect;
 pub mod shadows;
 pub mod spells;
+pub mod title;
 pub mod water;
 
 /// The value of `const NAME: T = VALUE;` in the shader source `src` (a `u` suffix dropped), for the

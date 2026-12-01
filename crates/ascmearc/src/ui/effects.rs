@@ -42,7 +42,7 @@ pub const FADE_SECONDS: f32 = 0.25;
 const FROZEN_BURST_AGE: f32 = 0.15;
 
 /// Heat haze rising from a hot cell: `(dx, dy, strength)` relative to the source (y down).
-const HAZE_PLUME: [(i32, i32, f32); 8] = [
+pub(super) const HAZE_PLUME: [(i32, i32, f32); 8] = [
     (0, 0, 0.5),
     (0, -1, 1.0),
     (-1, -1, 0.45),

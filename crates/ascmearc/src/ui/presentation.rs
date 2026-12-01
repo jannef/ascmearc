@@ -16,10 +16,12 @@ use super::missiles::{self, Missiles};
 use super::motion::{self, Motion};
 use super::sounds::{self, SoundMarkers};
 use super::spells::{self, Spells};
-use super::{DevOverlays, MapKey, altar_halo, flames, glyphs, rain, sensed, spell_glow, target};
+use super::{
+    DevOverlays, MapKey, altar_halo, flames, glyphs, rain, sensed, spell_glow, target, title_scene,
+};
 use crate::client::watch::{Seen, Tracked};
 use crate::frontend;
-use crate::game::Game;
+use crate::game::{Game, GameContent};
 use crate::input::InputMode;
 use crate::render::Rect;
 use crate::render::anim::AnimTable;
@@ -126,6 +128,8 @@ struct Memory {
     missiles_scratch: Vec<Particle>,
     burning: flames::Burning,
     spells_scratch: Vec<Particle>,
+    /// The title scene, drawn on the map's layers while there is no run.
+    title: title_scene::Memory,
 }
 
 impl MapPresentation {
@@ -141,6 +145,22 @@ impl MapPresentation {
         self.grid.free_terrain.clear();
         self.grid.clip = Rect::default();
         self.motion = Motion::default();
+    }
+
+    /// Shows the title scene (`title_scene.rs`) on the map's layers: the frame of a client
+    /// with no run, whatever screen is open over it.
+    pub(crate) fn present_title(
+        &mut self,
+        content: &Tracked<GameContent>,
+        settings: &Settings,
+        shared: Shared,
+    ) {
+        let (grid, light, free) = (&mut self.grid, &mut self.light, &mut self.free);
+        let m = &mut self.memory;
+        if title_scene::present(content, settings, shared, grid, light, free, &mut m.title) {
+            // The map grid is the scene's now: a run draws its own again.
+            m.drawn = None;
+        }
     }
 
     /// Shows `game` as the frame's actions left it: what moves is tracked, the map grid is
@@ -164,6 +184,8 @@ impl MapPresentation {
             effects,
         } = shared;
         let m = &mut self.memory;
+        // The layers are the run's: the title scene draws its own again after it.
+        m.title.forget();
         // What changed since the steps last ran, of what has no reader but them.
         let layout_changed = m.layout.replace(layout.generation) != Some(layout.generation);
         let anims_changed = m.anims.changed(anims.revision());

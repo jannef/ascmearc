@@ -1,0 +1,234 @@
+# The title scene (docs/dev/rendering.md "The title scene"; docs/design/title-scene.md): the land
+# behind the main menu. The Ascmearc by night, as the overworld map draws it: the western wall,
+# woods and rivers under the moon, and far to the east Fyrbeorg, the fire mountain, smoking.
+# Presentation only: no rule reads it, so it is not in the content fingerprint. Without this file
+# the menu stands on black. A mod may replace it.
+#
+# The scene fills a window of any size. Every place (`at`) is a share of the window, [across,
+# down], [0.5, 0.5] its middle, where the menu's window stands: keep what should be seen out of
+# the middle. The land between the places is noise, measured in cells about the window's
+# middle, so a larger window shows more land, not larger land.
+#
+#   seed       what the land's noise is drawn from: another number, another land
+#   grain      the size of the land's folds, in cell heights (2 to 200)
+#   ambient    the night's own light on every cell, "#rrggbb" (white is fully lit)
+#   saturation how much of its colours the land keeps under that light alone (0 grey, to 1);
+#              a [[light]] shows them whole
+#
+# [calm]       the light behind the menu's window, so the window stands clear of the land
+#   keep       the share of the light kept at the window's middle (0 to 1)
+#   reach      [columns, rows] from the middle at which nothing is dimmed any more
+#
+# [clouds]     cloud shadows drifting over the land; they dim `ambient`, never a [[light]]
+#   shade      the share of it the thickest cloud takes (0 to 1)
+#   size       a cloud's size, in cell heights (2 to 400)
+#   wind       [x, y], cell heights a second (still with the `motion` effect off)
+#
+# [[ground]]   what a cell is: the first rule whose ranges the cell's two numbers are both
+#              within. The last rule has no range.
+#   terrain    an id in data/terrain/: its glyph, colours, animation, glow, haze, and particles
+#   elevation  [min, max]: how high the land lies, 0 to 1: about 0.5, and seldom below 0.2
+#              or above 0.8 but where a [[rise]] sinks or lifts it
+#   wood       [min, max]: how wooded it is, 0 to 1
+#
+# [[rise]]     the land raised, or with a negative `by` sunk, about a place
+#   at         where
+#   reach      how far it reaches, [across, down], in cell heights: the land keeps its size
+#              whatever the window's (0.5 to 400)
+#   by         how much it adds to the elevation at its middle (-1 to 1)
+#
+# [[course]]   a river or a road: a line of one terrain drawn over the ground, in file order
+#   through    the places it runs through, in order (2 to 32)
+#   width      how wide it is, in cell heights (0.5 to 16; a cell is about half as wide as high)
+#   wander     how far the land's folds turn it from the straight line, in cell heights
+#
+# [[feature]]  a hand-made piece of the map laid over the ground and the courses, its middle
+#              at `at`
+#   rows       its cells; a space leaves the ground as it is
+#   legend     each other character's terrain
+#
+# [[light]]    a light over the land, drawn as the game draws a lit cell
+#   at, color  where, and its colour
+#   strength   its light at its middle, in the colour's own measure (at most 8)
+#   reach      how far it reaches: a share of the window's width (at most 2)
+#   least      and at least this many cell heights, however small the window
+#   wash       how much of its colour it lays on the cells' backgrounds at its middle, less
+#              farther out (0 to 1; default 0): the smoke and the air it lights, where the
+#              land's own dark backgrounds would show none of it
+#   breathe    { period, amount }: a slow swell, `amount` of the strength every `period`
+#              seconds (still with the `flicker` effect off)
+#
+# [[field]]    a particle kind (data/particles/, one with a `rate`) emitted on cells
+#   terrain    only on cells of these terrains (left out: every cell)
+#   density    the share of those cells that emit (default 1)
+#
+# [[emitter]]  a particle kind emitted at a place
+#   at         where
+#   offset     [x, y] cells from there
+#   copies     how many emitters stand there, each on its own beat (1 to 8)
+
+seed = 1444
+grain = 18.0
+ambient = "#121a30"
+saturation = 0.3
+
+[calm]
+keep = 0.55
+reach = [36.0, 14.0]
+
+[clouds]
+shade = 0.5
+size = 24.0
+wind = [-0.45, 0.1]
+
+# Grægsæ and the meres.
+[[ground]]
+terrain = "lake"
+elevation = [0.0, 0.18]
+
+[[ground]]
+terrain = "swamp"
+elevation = [0.18, 0.24]
+
+[[ground]]
+terrain = "mountains"
+elevation = [0.84, 1.0]
+
+[[ground]]
+terrain = "hills"
+elevation = [0.76, 0.84]
+
+[[ground]]
+terrain = "dense_forest"
+wood = [0.7, 1.0]
+
+[[ground]]
+terrain = "forest"
+wood = [0.56, 1.0]
+
+[[ground]]
+terrain = "grassland"
+wood = [0.4, 1.0]
+
+[[ground]]
+terrain = "plains"
+
+# Grægweall, the western wall the pass cuts through.
+[[rise]]
+at = [0.0, 0.5]
+reach = [10.0, 400.0]
+by = 0.65
+
+# Ascdūn, the ash downs Fyrbeorg stands on, and Rēcbeorgas, the smoking mountains, behind it.
+[[rise]]
+at = [0.87, 0.26]
+reach = [15.0, 13.0]
+by = 0.3
+
+[[rise]]
+at = [1.0, 0.0]
+reach = [15.0, 7.0]
+by = 0.6
+
+# The rise Cēaptūn stands on, clear of the fens.
+[[rise]]
+at = [0.15, 0.74]
+reach = [6.0, 6.0]
+by = 0.12
+
+# Grægsæ, the grey sea, in the south-east.
+[[rise]]
+at = [1.0, 1.0]
+reach = [18.0, 13.0]
+by = -0.5
+
+# Blæcwæter, the black water: from the foot of Rēcbeorgas south into Grægsæ.
+[[course]]
+terrain = "river"
+through = [[0.74, 0.0], [0.77, 0.3], [0.75, 0.55], [0.8, 0.8], [0.88, 1.0]]
+width = 1.9
+wander = 3.0
+
+# Beorhtburna, the bright burn: from the western wall east into Blæcwæter.
+[[course]]
+terrain = "river"
+through = [[0.08, 0.3], [0.25, 0.22], [0.5, 0.3], [0.76, 0.42]]
+width = 1.6
+wander = 3.0
+
+# The road from Beorggeat, the pass, to Cēaptūn, and on east along the south of the march; and
+# the north road out of the town.
+[[course]]
+terrain = "road"
+through = [[0.0, 0.74], [0.15, 0.74], [0.4, 0.88], [0.7, 0.86], [1.0, 0.7]]
+width = 1.15
+wander = 1.5
+
+[[course]]
+terrain = "road"
+through = [[0.15, 0.74], [0.2, 0.4], [0.3, 0.0]]
+width = 1.15
+wander = 1.5
+
+# Fyrbeorg, the fire mountain.
+[[feature]]
+at = [0.86, 0.28]
+rows = [
+  "      hhhhh      ",
+  "   hhhh^^^hhhh   ",
+  "  hhh^^^^^^^hhh  ",
+  " hhh^^^^L^^^^hhh ",
+  "hhhh^^^LL^^^^hhhh",
+  " hhhhh^^L^^hhhhh ",
+  "   hhhhhLLhhhh   ",
+  "     hhhhLhh     ",
+]
+legend = { "^" = "volcano", "L" = "lava", "h" = "hills" }
+
+# Cēaptūn, the market town at the crossroads below the pass.
+[[feature]]
+at = [0.15, 0.74]
+rows = ["T"]
+legend = { "T" = "town" }
+
+[[light]]
+at = [0.86, 0.28]
+color = "#ff6c2a"
+strength = 1.3
+reach = 0.11
+least = 9.0
+wash = 0.1
+breathe = { period = 9.0, amount = 0.07 }
+
+# Its glow on the smoke and the sky, far over the land.
+[[light]]
+at = [0.86, 0.28]
+color = "#d8502a"
+strength = 0.5
+reach = 0.62
+least = 30.0
+wash = 0.22
+breathe = { period = 13.0, amount = 0.06 }
+
+[[light]]
+at = [0.15, 0.74]
+color = "#ffb060"
+strength = 0.8
+reach = 0.04
+least = 5.0
+breathe = { period = 5.0, amount = 0.05 }
+
+# The ash falls on all of it.
+[[field]]
+kind = "title_ash"
+
+[[emitter]]
+kind = "title_plume"
+at = [0.86, 0.28]
+offset = [0.0, -1.0]
+copies = 5
+
+[[emitter]]
+kind = "title_sparks"
+at = [0.86, 0.28]
+offset = [0.0, -1.0]

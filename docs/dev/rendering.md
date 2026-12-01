@@ -211,6 +211,54 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
 3. **UI console**: the same console material over the whole window; unwritten cells are
    transparent.
 
+**The title scene** (`docs/design/title-scene.md`; `assets/data/title.toml`, whose header has
+every field): while there is no run, the map's layers are free, and the land behind the main
+menu and the screens opened from it is drawn on them: the Ascmearc by night as the overworld
+draws it, Fyrbeorg glowing in the east. `Client::frame` calls
+`MapPresentation::present_title` in place of `present`; nothing is new in the engine.
+- **The data** is loaded and checked by the core (`ascmearc-core/src/content/title.rs`,
+  `Content::title`, `TitleScene`: every terrain and particle kind exists, a placed kind has a
+  `rate`, the last `[[ground]]` takes every cell, a feature's rows and legend agree, every
+  number is in its range). Presentation only, not in the content fingerprint; without the file
+  there is no scene and the menu stands on black. Its particle kinds are in
+  `data/particles/title.toml`.
+- **The land and the light are pure functions** (`render/title.rs`) of the scene, the window
+  (`title::Frame`: the UI console's cells and one more on every side, so the leftover strips of
+  a window that is not a whole number of cells are covered), and for the light the time.
+  Places are shares of the window, sizes are cells: a larger window shows more land, never
+  larger land. `title::land` sorts two noises a cell (how high, how wooded; the `[[rise]]`s
+  added) into terrain by the `[[ground]]` rules, draws the `[[course]]`s (a river or a road: a
+  line through places, measured on land pushed about by its folds), and lays the
+  `[[feature]]`s over them. `title::washed` lays each light's colour on the cells' backgrounds
+  (`wash`: the land's own are too dark to show a light). `title::light` is the visual light:
+  `ambient`, less the `[clouds]`' shadows, plus the `[[light]]`s, all of it less the `[calm]`
+  behind the menu's window; the saturation is `saturation` under the night's light alone and
+  whole under a light's.
+- **The layers are written** by `ui/title_scene.rs::present`: the map grid (the terrain's
+  glyph and colours, its grid animation, its glow and haze, as `draw_map` and
+  `effects::draw_cell_fx` do for a run) when the layout, the animation table, the effect
+  switches, or the content changed; the light (`VisualLight::show`) then and, while it moves,
+  `LIGHT_RATE` (10) times a second of visual time, not every frame; and each frame the
+  particles as free glyphs: the `[[field]]`s' (every cell, or those of some terrains, and
+  `FIELD_MARGIN` cells beyond the grid so flecks drift in over the edge), the `[[emitter]]`s',
+  and the scene's terrains' own ambient ones (`volcano_smoke`), through `particles::ambient`,
+  lit by the scene's light as a run's are. A kind with `lit = false` keeps its own colours here
+  (the smoke; the map's CPU path does not read `lit` yet).
+- **A run takes the layers back**: `present` forgets the scene (`title_scene::Memory::forget`),
+  `present_title` forgets what the map last drew (`Memory::drawn`), and `VisualLight::show`
+  makes the next composite of a run run.
+- **Switches**: `glyph_animation` stills the water, `motion` the clouds, `flicker` the lights'
+  swell, `particles` the ash and smoke, `glow` and `distortion` the bloom and haze; reduced
+  effects leave a still, lit map. Everything that moves is a function of visual time, so
+  `--freeze-time` draws the same picture every run (the `main-menu` golden).
+- **The menu over it**: the menu's panel is opaque; the legal notice on the bottom row stands
+  on a plate of the panel's colour (`menu.rs`).
+- Tune with `--content-dir assets --screen main --capture` at several `--freeze-time`s and
+  window sizes (no rebuild for a data edit), and `cargo xtask clip` with no scenario, which
+  starts at the menu. Tests: `content/title.rs` (the shipped scene, refusals, the
+  fingerprint), `render/title.rs` (every size covered and filled, a feature at its share, the
+  light still without motion, the calm).
+
 **The font** (`render/atlas.rs`): JuliaMono Medium (`assets/fonts/JuliaMono-Medium.ttf`, 3.3 MB,
 about 11 000 glyphs), rasterized by fontdue into the atlases. The atlas holds printable ASCII,
 the content's glyphs, and the fixed `GLYPH_RANGES` (Latin-1 and Latin Extended-A and -B, so
