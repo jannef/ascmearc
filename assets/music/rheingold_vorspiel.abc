@@ -12,13 +12,14 @@
 %   Pages used: score pages 1-31 (PDF pages 9-39); the prelude ends with bar 136, at the foot of page 31.
 %   From score page 8 on, each system is printed across two facing landscape pages (upper and lower staves).
 %
-% STATUS: all 136 bars are transcribed and have been proofread once, bar by bar and voice by voice,
-% against the scan by independent readers; their corrections are in. Ties and slurs that run past
+% STATUS: all 136 bars are transcribed and have been proofread bar by bar and voice by voice against
+% the scan by four independent readers, then checked once more by a final verification; all their
+% corrections are in. Ties and slurs that run past
 % bar 136 into the first scene are closed at 136.
 %
 % HOW THE PRINT IS WRITTEN DOWN HERE:
 %   - slurs are the printed slurs. Where one slur ends on the note that starts the next, the
-%     note is written "(x)" (ABC 2.1, 4.11): horn 8 in bar 44, horn 6 in 45, flutes and bassoons 1-2
+%     note is written "(x)" (ABC 2.1, 4.11): horn 8 in bar 44, horn 6 in 45, horn 5 in 47, flutes and bassoons 1-2
 %     in 109. The horns' slurs are four notes long, except horn 8 (five notes from the second half of
 %     112, three from 121, five from 128) and horn 5 (three from 131): so the print has them.
 %   - hairpins (all crescendo; the first is in bar 129): "!<(!" stands before the first note under the
@@ -32,17 +33,18 @@
 %     part: the cellos have none from 97, the violas none from 113, the violins none from 129; from
 %     there the print has the bow slurs alone. A scale bar (from 129) has one slur over its twelve notes.
 %   - printed words ("immer p", "(sehr zart)", "(zusammen)", "d. 2. Pos. mit der CBP." and the stage
-%     directions at 126 and 131) are annotations above the staff, wherever the print puts them.
+%     directions at 1, 126 and 131) are annotations above the staff, wherever the print puts them; the
+%     stage direction printed over the first system stands on the first basses' first note.
 %   - player counts and who plays are annotations too: "4 erste Contrabässe." / "4 zweite
 %     Contrabässe." (the print brackets "4 erste" and "4 zweite" around one "Contrabässe.") and the
-%     note on the second basses' tuning in bar 1; "12 Violoncelle.", "12 Bratschen.", "16 erste." and
+%     note on the second basses' tuning in bar 1 (printed below the staff, so a "_" annotation); "12 Violoncelle.", "12 Bratschen.", "16 erste." and
 %     "16 zweite." (violins), which stand at the head of the system where the part first plays (bars
 %     45, 53 and 60) and are written here on the part's first note (49, 57, 65 and 61); "1. allein."
 %     and "3. allein." over the trombones in 47. The print has no divisi, solo or tutti in these 136
 %     bars. Staff names that only name the instrument ("3 Fag.", "8 Hörner in Es.", "3 Bass-Tenor
 %     Posaunen.", "1 Bassclarinette in B.", "1 Contrabass-Tuba.", "Hob. 1 u. 2." and the like) are
-%     the voice names below. The umlauts in these annotations are the file's only non-ASCII letters
-%     (UTF-8, the ABC 2.1 default).
+%     the voice names below. The umlauts in these annotations and the dash in the stage
+%     direction at bar 1 are the file's only non-ASCII characters (UTF-8, the ABC 2.1 default).
 %
 % READINGS STILL OPEN (best reading given; see assets/music/README.md):
 %   - trombone 1 in 130: the head is engraved low, its centre on the fourth line (F3), yet it is tied
@@ -214,7 +216,7 @@ g6 | (b2-b/e'/g'3) | (b6- | b2-b/e'/g'3) | % bar 113
 (B3-B2b | e'6) | (B3-B2b | e'6) | % bar 117
 (B6- | B3-B2b | e'6) | (B6- | % bar 121
 B2be'3) | (B3-B2b | e'6) | (b2-b/e'/g'3) | % bar 125
-z2z(E3- | E/D/!<(!E/F/G/A/ B/c/d/e/f/g/-!<)! | g)zz(E3- | E/!<(!D/E/F/G/A/ B/c/d/e/f/!<)!g/- | % bar 129
+z2z(E3- | E/!<(!D/E/F/G/A/ B/c/d/e/f/g/-!<)! | g)zz(E3- | E/!<(!D/E/F/G/A/ B/c/d/e/f/!<)!g/- | % bar 129
 g)zz(E3- | E/F/!<(!G/A/B/c/ d/e/f/g/a/!<)!b/- | b)zz(G3- | G/!<(!A/B/c/d/e/ f/g/a/b/!<)!(3c'/d'/e'/) |] % bar 133
 %
 [V:Fag1] % Bassoon 1
@@ -733,7 +735,7 @@ z6 | z6 | z6 | !p!(E,,3-E,,2B,, | % bar 29
 E,3-E,2G, | B,3-B,2E | G6) | (E,,3-E,,2B,, | % bar 33
 E,3-E,2G, | B,3-B,2E | G6) | (E,,3-E,,2B,, | % bar 37
 E,3-E,2G, | B,3-B,2E | G6) | (E,,3-E,,2B,, | % bar 41
-G,3-G,2B, | E3-E2G) | "^immer p"(B6- | B3G3- | % bar 45
+G,3-G,2B, | E3-E2G | "^immer p"(B6-) | B3G3- | % bar 45
 G3E3- | E3B,3- | B,3)(E,3- | E,3B3- | % bar 49
 B3G3- | G3E3- | E3)(B,3- | B,3E,3- | % bar 53
 E,3B3- | B3G3- | G3)(E3- | E3B,3- | % bar 57
@@ -1186,7 +1188,7 @@ G,3-G,2-G,/F,/ | E,2-E,/F,/G,3) | (G,,2-G,,/B,,/E,2-E,/F,/ | G,2-G,/B,/E3) | % b
 (G,,2-G,,/B,,/E,3- | E,2-E,/F,/G,3) | (G,,2-G,,/B,,/E,3- | E,2-E,/F,/G,3) | % bar 117
 (G,,2-G,,/B,,/E,2-E,/F,/ | G,2-G,/F,/E,3-) | (E,2-E,/F,/G,3- | G,2-G,/F,/E,2-E,/F,/) | % bar 121
 (G,3-G,2-G,/F,/ | E,2-E,/F,/G,3) | (G,,2-G,,/B,,/E,2-E,/F,/ | G,2-G,/B,/E3) | % bar 125
-(E,,/F,,/G,,/A,,/B,,/C,/ D,/E,/F,/!<(!G,/A,/B,/ | C/D/E/F/G/A/ B/!<)!)z/zz | (E,,/F,,/G,,/A,,/B,,/C,/ D,/E,/F,/!<(!G,/A,/B,/ | C/D/E/F/G/A/ B/!<)!)z/zz | % bar 129
+(E,,/F,,/G,,/A,,/B,,/C,/ D,/E,/F,/!<(!G,/A,/B,/ | C/D/E/F/G/A/!<)! B/)z/zz | (E,,/F,,/G,,/A,,/B,,/C,/ D,/E,/F,/!<(!G,/A,/B,/ | C/D/E/F/G/A/!<)! B/)z/zz | % bar 129
 (G,,/A,,/B,,/C,/D,/E,/ F,/!<(!G,/A,/B,/C/D/ | E/F/G/A/B/c/!<)! d/e/)zz | (B,,/C,/D,/E,/F,/G,/ A,/B,/!<(!C/D/E/F/ | G/A/B/c/d/e/!<)!)z2z |] % bar 133
 %
 [V:CBT] % Contrabass tuba
@@ -1367,10 +1369,10 @@ z6 | z6 | z6 | z6 | % bar 77
 (G,,/B,,/E,/B,,/G,,/B,,/) (E,/G,/B,/G,/E,/F,/) | (G,/B,/E/G/E/B,/) (E,/G,/B,/E/B,/G,/) | (E,/G,/B,/G,/E,/F,/) (G,/B,/E/B,/G,/E,/) | (B,,/E,/G,/B,/E/B,/) (E,/G,/B,/G,/E,/F,/) | % bar 121
 (G,/B,/E/B,/G,/E,/) (B,,/E,/G,/B,/E/B,/) | (E,/G,/B,/G,/E,/F,/) (G,/B,/E/G/E/B,/) | (G,/B,/E/B,/G,/F,/) (E,/G,/B,/G,/E,/F,/) | (G,/B,/E/B,/G,/E,/) (B,,/E,/G,/E,/B,,/G,,/) | % bar 125
 (E,,/!<(!F,,/G,,/A,,/B,,/C,/ D,/E,/F,/G,/A,/B,/-!<)!) | !p!(B,/E/G/B/e/B/) (G/E/B,/G,/E,/B,,/) | (E,,/F,,/!<(!G,,/A,,/B,,/C,/ D,/E,/F,/G,/A,/B,/!<)!) | !p!(B,/E/G/B/e/B/) (G/E/B,/G,/E,/B,,/) | % bar 129
-(G,,/A,,/!<(!B,,/C,/D,/E,/ F,/G,/A,/B,/C/!<)!D/) | !p!(B,/E/G/B/e/B/) (G/E/B,/G,/E,/B,,/) | (B,,/C,/!<(!D,/E,/F,/G,/ A,/B,/C/D/E/!<)!F/) | !p!(B,/E/G/B/e/B/) (G/E/B,/G,/E,/B,,/) |] % bar 133
+(G,,/!<(!A,,/B,,/C,/D,/E,/ F,/G,/A,/B,/C/D/!<)!) | !p!(B,/E/G/B/e/B/) (G/E/B,/G,/E,/B,,/) | (B,,/!<(!C,/D,/E,/F,/G,/ A,/B,/C/D/E/F/!<)!) | !p!(B,/E/G/B/e/B/) (G/E/B,/G,/E,/B,,/) |] % bar 133
 %
 [V:CB1] % Contrabasses 1 (4 players)
-!p!"^4 erste Contrabässe."E,,6- | E,,6- | E,,6- | E,,6- | % bar 1
+!p!"^(Auf dem Grunde des Rheines. Grünliche Dämmerung, nach oben zu lichter, nach unten zu dunkler. Die Höhe ist von wogendem Gewässer erfüllt; das rastlos von rechts nach links zu strömt. Nach der Tiefe zu lösen die Fluthen sich in einen immer feineren feuchten Nebel auf, so dass der Raum der Manneshöhe vom Boden auf gänzlich frei vom Wasser zu sein scheint, welches wie in Wolkenzügen über den nächtlichen Grund dahin fliesst. Ueberall ragen schroffe Felsenriffe aus der Tiefe auf, und gränzen den Raum der Bühne ab; der ganze Boden ist in wildes Zackengewirr zerspalten; so dass er nirgends vollkommen eben ist, und nach allen Seiten hin in dichtester Finsterniss tiefere Schlüffte annehmen lässt. — Das Orchester beginnt bei noch niedergezogenem Vorhange.)""^4 erste Contrabässe."E,,6- | E,,6- | E,,6- | E,,6- | % bar 1
 E,,6- | E,,6- | E,,6- | E,,6 | % bar 5
 E,,6- | E,,6- | E,,6- | E,,6 | % bar 9
 E,,6- | E,,6- | E,,6- | E,,6 | % bar 13
@@ -1406,7 +1408,7 @@ E,,6- | !<(!E,,6!<)! | !p!E,,6- | !<(!E,,6!<)! | % bar 129
 !p!E,,6- | !<(!E,,6!<)! | !p!E,,6- | !<(!E,,6!<)! |] % bar 133
 %
 [V:CB2] % Contrabasses 2 (4 players)
-!p!"^4 zweite Contrabässe.""^Die 4 zweiten Contrabässe haben die unterste Saite nach Es gestimmt."E,,,6- | E,,,6- | E,,,6- | E,,,6- | % bar 1
+!p!"^4 zweite Contrabässe.""_Die 4 zweiten Contrabässe haben die unterste Saite nach Es gestimmt."E,,,6- | E,,,6- | E,,,6- | E,,,6- | % bar 1
 E,,,6- | E,,,6- | E,,,6- | E,,,6 | % bar 5
 E,,,6- | E,,,6- | E,,,6- | E,,,6 | % bar 9
 E,,,6- | E,,,6- | E,,,6- | E,,,6 | % bar 13

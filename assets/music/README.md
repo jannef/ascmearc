@@ -33,7 +33,7 @@ The 1873 Schott first edition (plate 20800, IMSLP #33405) could not be fetched: 
 Bayerische Staatsbibliothek both turn automated downloads away. The study score is Schott's own
 later engraving of the same full score.
 
-**Status: a draft, proofread once.**
+**Status: proofread by four independent readers and a final verification.**
 
 - All 136 bars are transcribed. Ties and slurs that run past bar 136 into the first scene are
   closed at 136.
@@ -42,6 +42,11 @@ later engraving of the same full score.
   cellos, violas, clarinet 1 and English horn; the tie groups of the contrabass trombone and
   trombone 2, which follow the tuba and not trombones 1 and 3; the horns' phrase slurs, re-read arc
   by arc for all eight horns; the woodwind and trumpet slurs; the hairpins; the printed words.
+- A final verification re-read the strings' slurs from bar 80, every horn slur from bar 45, the
+  brass ties, every hairpin and dynamic in 129-136, the corrected notes and twenty random
+  bar-and-voice picks. Its findings are in: one horn 5 slur that joins on the long note of bar 47,
+  hairpin ends moved by a semiquaver in the third flute (130), the cellos (133, 135) and the bass
+  clarinet (130, 132), and the stage direction printed above bar 1.
 - The strings' slurs are nested as printed, read bar by bar from enlargements of the string staves:
   a bow slur over each group of notes (one a bar in the quavers of 49-80, two a bar of six
   semiquavers each from 81, one over a twelve-note scale) and, over the bow slurs, the longer slur
@@ -67,8 +72,9 @@ set against the parts that play the same notes.
 - `K:Eb`; the prelude uses no accidentals.
 - `% bar N` at the end of every line of four bars.
 - The score has no metronome mark, only "Ruhig heitere Bewegung"; the `Q:` value is ours.
-- Printed text ("immer p", "(sehr zart)", "(zusammen)", the stage directions at 126 and 131) is
-  an annotation above the staff (`"^immer p"`), wherever the print puts it.
+- Printed text ("immer p", "(sehr zart)", "(zusammen)", the stage directions at 1, 126 and 131) is
+  an annotation above the staff (`"^immer p"`), wherever the print puts it; the one text printed
+  below a staff, the second basses' tuning note in bar 1, is a below annotation (`"_..."`).
 - Player counts and who plays are annotations too: the contrabasses' "4 erste" and "4 zweite" and
   the note on the second basses' tuning (bar 1), "12 Violoncelle.", "12 Bratschen.", "16 erste." and
   "16 zweite." on each part's first note, and "1. allein." and "3. allein." over the trombones (47).
@@ -80,4 +86,4 @@ set against the parts that play the same notes.
   after the last (ABC 2.1, section 4.14). A wedge under one held note starts on the note and ends
   after it.
 - Where one slur ends on the note that starts the next, the note is written `(x)` (ABC 2.1,
-  section 4.11): three places, named in the header.
+  section 4.11): four places, named in the header.
