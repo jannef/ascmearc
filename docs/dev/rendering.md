@@ -438,7 +438,15 @@ the cap) and the point lights, which `lighting.wgsl`'s `sources_at` sums per pix
 gameplay falloff from each light's position (fractional for a moving light). A light lights only
 the lit cells its bit in the cell's reach names (the cells it reaches in the game), weighed
 between cells by `grid_light_at`'s bilinear weights, so a cell the game calls dark never looks
-lit and a light's reach ends as softly as basic light does. Each cell takes a share of the
+lit and a light's reach ends as softly as basic light does. **2D shadows**: a light adds to a
+pixel only if the straight way from the light to it crosses no wall the player knows (`BLOCKS`
+in the cell flags, seen or remembered; `shadowed` in `lighting.wgsl` and `light_sources.rs`, a
+walk over the cells the segment crosses, at most `MAX_STEPS`), so shadows have sharp edges
+along walls and pillars inside the cells the game lights, where basic light steps from cell to
+cell. A light set in a wall shines from its face (the walls the way leaves first stop nothing),
+and light passes between two walls touching at a corner only. The way is sharper than the
+game's line of sight, so a cell's centre may be in such a shadow though the game lights it:
+there dynamic light is darker than basic light, never brighter. Each cell takes a share of the
 lights' light per channel, what basic light draws there over the falloff at its centre, so the
 two modes agree at every open cell's centre (`light_sources_tests.rs`) and what scales a source's
 light per cell carries over: creature shadows, a shadowed room's keep, light easing in, the
@@ -534,7 +542,9 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
     read from the perception snapshot; its `light` tested by the engine cell by cell against
     the cell's field light; `within` not read: a field's sources are every cell) is one field row over what is in sight, as a
     weather's: the ash falling on the overworld (`data/particles/ash.toml`, `ash_fall` on `sky`
-    cells, by day and night in any weather). The field light (`render/lighting.rs`, the light
+    cells, by day and night in any weather), and the drips (`data/particles/drips.toml`, `drip`
+    on `still_water` cells of a dungeon level: a drop falls half a cell, and its `then`,
+    `drip_ring`, spreads where it lands; the one built-in chain). The field light (`render/lighting.rs`, the light
     flag texture's two last bytes) is the brightest channel of the snapshot's steady light, the
     same in basic and dynamic light: no spell flash or its bounce, spell light, burning missile,
     flicker, cloud or creature shadow, spell darkening, or eyes' adjustment, and taken before
@@ -551,6 +561,13 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
   sampled (backgrounds and light stay put); after lighting, colors are clamped to 1 (overbright
   light alone never blooms) and glowing glyphs are multiplied past 1. Free glyphs do the same
   through their HDR vertex color (`post::in_range`, `post::emissive`).
+- **Rooms you can feel** (`ui/room_fx.rs`, after `draw_cell_fx`): over the visible cells of a
+  special room the player knows (`PerceptionView::room`), an effect's `haze` (percent of the full
+  haze: a hot room's) goes into the cells' haze byte, under the `distortion` switch, and its
+  `glint` (a cold hall's frost) gives one bare floor cell in `anim::ROOM_GLINT_ONE_IN`, picked by
+  the level position, a table entry of its own (`AnimTable::room`: kind 0, still, with the
+  water's glint at that strength; none without glyph animation). A glint is the light on the
+  cell times its strength, so a cell in the dark never glints.
 - **Depth blur** (the wizards' towers, `docs/design/wizard-tower.md` §6): a cell drawn as seen
   from `storey` storeys up (a tower floor's window view of the ground; `ui/mod.rs::draw_map`
   for each cell it draws through `below_cell`) gets `Console::set_blur(x, y, storey)`, reset by `put` and `clear` as the effects are, clamped to
@@ -608,7 +625,17 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
   `ui/spells.rs` (`Spells`) starts casts (one after another; frozen time: all at visual time 0, so
   `--freeze-time T` shows T s after), writes `render::lighting::SpellLights` (lights, `dim`, and
   the cells seen, which spell light passes even when unknown), draws its glyphs last
-  (on top, unlit, undimmed), and places its particles' emitters (`emitters`: the layer under those glyphs, undimmed, `EMITTER_UNDIMMED`). **Standing flames**: a terrain with `flames` (a burning web) is drawn
+  (on top, unlit, undimmed), and places its particles' emitters (`emitters`: the layer under those glyphs, undimmed, `EMITTER_UNDIMMED`). **Embers** (`ui/embers.rs`, design `fx-eye-candy` 4.7):
+  an effect with an `afterglow` (Fireball's, Blaze's, Fire breath's, the Phoenix's) leaves, from
+  the start of its linger, the bare ground it was seen burning glowing: each such cell's ground
+  glyph drawn again in the afterglow's colour, unlit and a little emissive, under the effect's own
+  glyphs, covering it by `embers::heat` (1 at the linger's start, a smooth step down to 0 over `seconds`,
+  each cell up to 40 % sooner by a hash of the cell); and with its `light`, a spell light of that
+  colour at the average heat (`embers::light_share`, `ember_lights`: a burst's radius from its
+  center, a bolt's every other seen cell). Only visible, bare (no creature, object, trap, or
+  chest), stain-holding, unanimated ground glows, and the light lands only on visible cells, so a
+  dark cell never looks lit. Behind `glow`; with `motion` off the effect is a still flash and leaves
+  none. **Standing flames**: a terrain with `flames` (a burning web) is drawn
   each frame by `ui/flames.rs` as a burst's cell of that effect (`spells::burst_cell`) on every
   visible cell of it, its heat flickering with visual time (still with `motion` off), just
   before the spells. **Darkening** happens where the light is made: `VisualLight` scales
@@ -645,7 +672,7 @@ flinches, `ui/flinch.rs`; camera easing; new input completes running motion), `u
 fades), `ui/dying.rs` (a seen death's glyph morphing into its corpse), `ui/blows.rs` (when a turn's blow lands on
 screen: a melee blow at its lunge's contact, `motion::LUNGE_CONTACT`; a shot or a throw when its
 missile reaches the target, `missiles::reaches`; anything else at once; what an effect answering
-a blow starts from), `ui/rain.rs` (the weather's particle fields), `ui/particle_mask.rs` (the particles' cell mask), `ui/spells.rs` (spell effects), `ui/sounds.rs` (heard-sound markers), `ui/look.rs` (look mode), `ui/dev.rs` (dev overlays: reveal map, the one reader of
+a blow starts from), `ui/rain.rs` (the weather's particle fields), `ui/particle_mask.rs` (the particles' cell mask), `ui/spells.rs` (spell effects), `ui/settle.rs` (text that settles: the last step of the UI's draw, every frame; a new message line, or the status bar's hit points or mana when they change, start 15 percent brighter and settle to their colour over 0.3 s; `motion`), `ui/sounds.rs` (heard-sound markers), `ui/look.rs` (look mode), `ui/dev.rs` (dev overlays: reveal map, the one reader of
 ground truth, and light values).
 Animation curves live in `render/anim.rs` (water: `render/water.rs`, test-only mirrors of the
 shader) and are mirrored in `console.wgsl` — change both together. Everything animated is a function of `VisualTime`. Effects are deliberately subtle (the

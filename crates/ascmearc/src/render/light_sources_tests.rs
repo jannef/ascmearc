@@ -1,7 +1,8 @@
 //! Dynamic light against basic light (`light_sources.rs`): the same light at every open cell's
 //! centre, and never any on a cell the game calls dark.
 
-use super::share_byte;
+use super::{shadowed, share_byte};
+use crate::render::lighting::BLOCKS;
 use crate::render::lighting::{
     LightInputs, SpellLight, SpellLights, TransientLight, Transients, VisualLight,
 };
@@ -56,11 +57,17 @@ fn center(p: Pos) -> Vec2 {
 }
 
 /// Every cell's light at its centre in both modes: the same cells lit, and the same light within
-/// the share's rounding (half a step of 1/128 of the sources' light, a byte a channel).
-fn assert_agree(world: &World, inputs: LightInputs<'_>) -> usize {
+/// the share's rounding (half a step of 1/128 of the sources' light, a byte a channel), but where
+/// a light the game lets reach the cell has its way to the centre crossing a wall (the 2D
+/// shadows are sharper than the game's light): there no more than basic light. Gives the cells
+/// lit, and those of them in such a shadow.
+fn assert_agree(world: &World, inputs: LightInputs<'_>) -> (usize, usize) {
     let [basic, dynamic] = both(world, inputs);
     let view = world.perception();
-    let mut lit = 0;
+    let sources = dynamic.sources().expect("dynamic light");
+    let size = UVec2::new(view.width() as u32, view.height() as u32);
+    let blocks = |c: IVec2| dynamic.flags_of(c) & BLOCKS != 0;
+    let (mut lit, mut shaded) = (0, 0);
     for y in 0..view.height() {
         for x in 0..view.width() {
             let p = Pos::new(x, y);
@@ -71,17 +78,32 @@ fn assert_agree(world: &World, inputs: LightInputs<'_>) -> usize {
                 continue;
             };
             let tolerance = 1e-3 + a.rgb.max_element() * (0.5 / 128.0);
-            assert!(
-                (a.rgb - b.rgb).abs().max_element() <= tolerance,
-                "{p}: {} basic, {} dynamic",
-                a.rgb,
-                b.rgb
-            );
+            let i = (p.y as u32 * size.x + p.x as u32) as usize;
+            let in_shadow = (sources.lights.iter().enumerate()).any(|(bit, light)| {
+                sources.reach[i] & (1 << bit) != 0
+                    && shadowed(Vec2::from(light.at), center(p), blocks)
+            });
+            if in_shadow {
+                assert!(
+                    b.rgb.cmple(a.rgb + tolerance).all(),
+                    "{p}: {} > {}",
+                    b.rgb,
+                    a.rgb
+                );
+                shaded += 1;
+            } else {
+                assert!(
+                    (a.rgb - b.rgb).abs().max_element() <= tolerance,
+                    "{p}: {} basic, {} dynamic",
+                    a.rgb,
+                    b.rgb
+                );
+            }
             assert_eq!(a.saturation, b.saturation, "{p}");
             lit += 1;
         }
     }
-    lit
+    (lit, shaded)
 }
 
 #[test]
@@ -89,7 +111,11 @@ fn dynamic_light_is_basic_light_at_every_cell_centre() {
     let (transients, spells) = idle();
     for actions in PLACES {
         let world = showcase(actions);
-        assert!(assert_agree(&world, inputs(&transients, &spells)) > 100);
+        let (lit, shaded) = assert_agree(&world, inputs(&transients, &spells));
+        assert!(
+            lit > 100 && shaded * 4 < lit,
+            "{actions}: {shaded} of {lit} in a 2D shadow"
+        );
         let [_, dynamic] = both(&world, inputs(&transients, &spells));
         let sources = dynamic.sources().expect("dynamic light has sources");
         assert!(
@@ -122,7 +148,7 @@ fn moving_lights_and_spells_agree_too() {
         open: Vec::new(),
         flash: Vec::new(),
     };
-    assert!(assert_agree(&world, inputs(&transients, &spells)) > 100);
+    assert!(assert_agree(&world, inputs(&transients, &spells)).0 > 100);
 }
 
 /// Each cell's field light, the two bytes [`VisualLight::take_texels`] packs.
@@ -192,6 +218,46 @@ fn a_dark_cell_never_looks_lit_anywhere_in_it() {
             }
         }
     }
+}
+
+/// The 2D shadows' walk: stopped by a wall between, not by one beside the way, nor by the walls
+/// a light set in a wall leaves first, nor between two walls touching at a corner.
+#[test]
+fn a_wall_between_casts_a_shadow() {
+    // A wall at (3, 1); walls along the row y = 0, as about a sconce at (1, 0).
+    let walls = |c: IVec2| c == IVec2::new(3, 1) || c.y == 0;
+    let at = |x: f32, y: f32| Vec2::new(x, y);
+    assert!(
+        shadowed(at(1.5, 1.5), at(5.5, 1.5), walls),
+        "the wall between"
+    );
+    assert!(
+        shadowed(at(1.5, 1.5), at(5.2, 1.9), walls),
+        "and off the centre line"
+    );
+    assert!(
+        !shadowed(at(1.5, 1.5), at(2.9, 1.5), walls),
+        "before the wall"
+    );
+    assert!(
+        !shadowed(at(1.5, 1.5), at(5.5, 3.5), walls),
+        "past its corner"
+    );
+    assert!(!shadowed(at(1.5, 1.5), at(1.5, 1.5), walls), "its own cell");
+    // The sconce in the wall row shines from its face, along the wall too.
+    assert!(
+        !shadowed(at(1.5, 0.5), at(2.5, 1.5), walls),
+        "out of its wall"
+    );
+    assert!(!shadowed(at(1.5, 0.5), at(2.9, 1.2), walls));
+    assert!(
+        shadowed(at(1.5, 0.5), at(5.5, 1.9), walls),
+        "a wall past the open"
+    );
+    // Exactly through a corner: two walls touching at it let light between them.
+    let pair = |c: IVec2| c == IVec2::new(1, 1) || c == IVec2::new(2, 2);
+    assert!(!shadowed(at(1.5, 2.5), at(2.5, 1.5), pair));
+    assert!(!shadowed(at(1.5, 2.5), at(3.5, 0.5), |c| pair(c) && c.x < 3));
 }
 
 #[test]

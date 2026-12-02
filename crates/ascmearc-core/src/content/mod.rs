@@ -323,7 +323,9 @@ pub use dungeon::{
     ChestOdds, DungeonDef, Endless, LayerBoss, LevelPlan, Portal, RoomOdds, ShopOdds,
     parse_branch_level, parse_instance, sibling,
 };
-pub use effect::{Darken, EffectDef, EffectLight, EffectShape, FILL_GLYPH, MAX_DARKEN, Shake};
+pub use effect::{
+    Afterglow, Darken, EffectDef, EffectLight, EffectShape, FILL_GLYPH, MAX_DARKEN, Shake,
+};
 pub use encounter::{
     Checks, Draw as EncounterDraw, EncounterEntry, EncounterRules, EncounterTable, EntryStance,
     Evade, Meetings, PhaseRates, PlayerPlaces, Positions, When as EncounterWhen,

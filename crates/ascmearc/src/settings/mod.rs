@@ -176,12 +176,13 @@ pub struct EffectSwitches {
     /// Motion, the one home of its scope: whatever moves across the map or plays out over a
     /// turn's visual time is behind this switch. That is creatures sliding and lunging, the
     /// camera easing, missiles flying, spell effects playing out, flames' heat rising, the spell
-    /// glow's glints, a struck creature's flinch, a seen death's morph into its corpse, and light
-    /// that grows easing in (`render/rising_light.rs`); a
+    /// glow's glints, a struck creature's flinch, a seen death's morph into its corpse, light
+    /// that grows easing in (`render/rising_light.rs`), and new text settling from a touch
+    /// brighter (`ui/settle.rs`); a
     /// new effect of that kind reads it too. Off (and with reduced effects), each shows where it
     /// ends, still, or not at all. The settings file's comment and `docs/dev/settings.md` point here.
     pub motion: bool,
-    /// Bloom and glyph glow.
+    /// Bloom and glyph glow, and the embers a fire spell leaves (`ui/embers.rs`).
     pub glow: bool,
     /// Heat haze, and the depth blur of a tower window's view of the ground.
     pub distortion: bool,
