@@ -80,7 +80,7 @@ pub(crate) fn surround(
                 lufs(&left, &right)
             ),
             format!(
-                "rears {:+.1} dB rms by the front; alike: rear to rear {:.2}, to front {:.2} {:.2}",
+                "rears {:+.1} dB rms, alike: rear to rear {:.2}, to front {:.2} {:.2}",
                 db(rms(rl) + rms(rr)) - db(rms(fl) + rms(fr)),
                 correlation(rl, rr),
                 correlation(rl, fl),
