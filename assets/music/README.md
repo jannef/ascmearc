@@ -197,8 +197,10 @@ the file's header.
 - Three voices: `Hi` (the estampie's right hand, the saltarello's line, the rota's tune), `Lo`
   (the estampie's left hand, the pes's first voice) and `Pes` (the pes's second voice). A voice
   with nothing to play in a piece rests through it, with the piece's repeats.
-- Each print's own pitch: the saltarello lies between G3 and G4, as Wolf prints it in the alto
-  clef.
+- Each print's own pitch, written as printed: the saltarello lies between G3 and G4, as Wolf
+  prints it in the alto clef. It **sounds** an octave higher, G4 to G5, by `octave=1` in its
+  `K:` (ours, back to 0 at the rota): a portative is a small, high organ, and the one line is
+  brighter there, in the register of the other two tunes' melodies.
 - Wolf's ornament sign over a note in the estampie (a short zigzag, the tablature's sign) is
   `!pralltriller!`; abcjs plays it as notes, which is the oracle's one listed difference.
 - Wolf's editorial bar in each pars of the saltarello (his repetition of the bar before, under a

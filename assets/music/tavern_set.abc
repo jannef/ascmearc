@@ -54,7 +54,9 @@
 %     next singer's entry and repeats nothing: a plain bar line here. His bar 40 has the note his
 %     footnote defends against Burney and Hawkins (A, not G): A.
 %   - Ours: the bar of rest after the estampie (72) and after the saltarello (121), the joins
-%     between the tunes, and every tempo (none of the prints has a metronome mark).
+%     between the tunes, every tempo (none of the prints has a metronome mark), and the
+%     saltarello's octave: written as printed, it sounds an octave higher (octave=1 in its K:,
+%     back to 0 at the rota), G4 to G5, where a portative's small pipes speak.
 % MACHINE-READABLE ONLY: the words (Middle English and Latin) and the prints' remarks are not
 % transcribed; the file is plain ASCII.
 %
@@ -99,7 +101,7 @@ E2 D2 E2 C2 | D2 C2 D2 E2 | !pralltriller!F8- | F8- | % bar 64
 F8 | E4 D2 C2 | D2 C2 D2 E2 | !pralltriller!F8- | % bar 68
 F8- | F8 | [CF]8 || z8 || % bar 72
 % Saltarello (Add. 29987, No. 12): Prima pars
-[M:6/8][Q:3/8=96] |: CB,A, G,A,B, | CDB, C2 G, | A,B,C A,B,G, | CB,C D2 E | CGF E2 D | % bar 77
+[M:6/8][K:C octave=1][Q:3/8=96] |: CB,A, G,A,B, | CDB, C2 G, | A,B,C A,B,G, | CB,C D2 E | CGF E2 D | % bar 77
 CGF E2 D | CB,C A,2 E |1 A,EE A,3 :|2 CB,C A,B,C | D/C/DB, C3 || % bar 82
 % Secunda pars
 |: EDC B,2 A, | C2 D E2 D | CB,C A,2 B, | G,A,B, C2 G, | A,B,C A,B,G, | CB,C D2 E | % bar 88
@@ -111,7 +113,7 @@ CGF E2 D | CGF E2 D |1 CB,C A,2 E | A,EE A,3 :|2 CB,C A,B,C | D/C/DB, C3 || % ba
 |: EDE G2 C | GGC G G2 | EDE G2 E | FED E2 D | CB,C A,2 B, | G,A,B, C2 G, | A,B,C A,B,G, | % bar 113
 CB,C D2 E | CGF E2 D | CGF E2 D |1 CB,C A,2 E | A,EE A,3 :|2 CB,C A,B,C | D/C/DB, C3 || z6 || % bar 121
 % Sumer is icumen in: the rota's tune (Cantus I)
-[M:3/2][K:F][Q:1/2=112] f8 e4 | d8 e4 | f8 f4 | e6 d2 c4 | % bar 125
+[M:3/2][K:F octave=0][Q:1/2=112] f8 e4 | d8 e4 | f8 f4 | e6 d2 c4 | % bar 125
 A8 A4 | B8 G4 | A12 | z12 | % bar 129
 F8 A4 | G8 B4 | A8 A4 | G8 F4 | % bar 133
 A8 c4 | d8 d4 | c12 | z12 | % bar 137
