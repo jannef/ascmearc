@@ -26,7 +26,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 ## Technology
 
-- Rust stable, pinned. The game's own small engine on winit and wgpu (`ascmearc-engine`): a 2D cell and glyph renderer, no audio, no 3D. Upgrades of wgpu and winit are deliberate tasks.
+- Rust stable, pinned. The game's own small engine on winit and wgpu (`ascmearc-engine`): a 2D cell and glyph renderer and a sound mixer, no 3D. Upgrades of wgpu and winit are deliberate tasks.
 - Shaders are WGSL. Fonts are rasterized at load.
 - Random numbers: ChaCha8 with stable output. Serialization: serde with JSON and TOML.
 - Tests: cargo test, property tests, snapshot tests. CI and releases on GitHub Actions.

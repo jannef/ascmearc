@@ -18,6 +18,9 @@ toml.workspace = true
 # The wiki, the goldens, and the benchmarks read the test world.
 ascmearc-assets = { workspace = true, features = ["showcase"] }
 ascmearc-core.workspace = true
+# `cargo xtask sfx --play`: the engine's own output, on the desktop's device (cpal; on Linux it
+# needs ALSA's headers, `libasound2-dev`).
+ascmearc-engine = { workspace = true, features = ["audio-device"] }
 ascmearc-icon.workspace = true
 ascmearc-lang.workspace = true
 # `cargo xtask sfx` renders the sounds, read from their toml form.

@@ -807,6 +807,13 @@ fn no_device_is_silence_and_one_line() {
     // A device appears: it is opened at the next wake.
     fake.set_default(Some(device("speakers", 48000, 2)));
     host.until_opened(48000);
+    // And the opening is a line for the log too.
+    host.frame(Audio::default());
+    assert!(
+        (host.logs.iter()).any(|line| line == "audio device open: 48000 Hz, 2 channel(s)"),
+        "{:?}",
+        host.logs
+    );
 }
 
 #[test]

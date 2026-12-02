@@ -26,6 +26,10 @@ impl host::App for Hosted {
     fn captures(&self) -> bool {
         self.0.captures()
     }
+
+    fn sound(&mut self) -> Option<Box<dyn ascmearc::frontend::BufferMaker>> {
+        self.0.sound()
+    }
 }
 
 #[cfg(not(target_arch = "wasm32"))]

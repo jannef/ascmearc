@@ -6,7 +6,8 @@
 //! A test of its own binary, since the allocator is the whole program's.
 
 use ascmearc_synth::{
-    Category, Echo, Jitter, Jump, Layer, Move, Reverb, Sound, Tremolo, Vibrato, Voice, Wave,
+    Category, Echo, Finish, Jitter, Jump, Layer, Loudness, Move, Reverb, Sound, Tremolo, Vibrato,
+    Voice, Wave,
 };
 use assert_no_alloc::{AllocDisabler, assert_no_alloc};
 
@@ -168,4 +169,54 @@ fn a_refused_sound_allocates_nothing_either() {
     let sound = self::sound();
     let error = assert_no_alloc(|| Voice::slot(&sound, 48000, 9).expect_err("refused"));
     assert_eq!(error.field, "slot");
+}
+
+/// The finish in steps (`finish.rs`) works in the buffer it is given: neither beginning it nor
+/// any step allocates, the cut of a spaced sound's silent end included, in one channel and in
+/// two ears and a feed.
+#[test]
+fn the_finish_allocates_nothing() {
+    let mix = Loudness::DEFAULT;
+    let mut spaced = sound();
+    spaced.layers.truncate(5);
+    spaced.reverb = Some(Reverb {
+        size: 1.0,
+        decay: 0.5,
+        damp: 3000.0,
+        mix: 0.5,
+        width: 0.0,
+    });
+    let mut wide = spaced.clone();
+    wide.layers[2].pan = -0.6;
+    wide.lfe = Some(-6.0);
+    for sound in [sound(), spaced, wide] {
+        for rate in [8000, 48000, 768_000] {
+            let mut voice = Voice::slot(&sound, rate, 1)
+                .and_then(|voice| voice.fed(mix.crossover))
+                .expect("the sound is accepted");
+            let (frames, channels, feed) = (voice.samples(), voice.channels(), voice.has_feed());
+            let mut samples = vec![0.0_f32; frames * (channels + usize::from(feed))];
+            {
+                let (ears, low) = samples.split_at_mut(frames * channels);
+                let (left, right) = ears.split_at_mut(frames);
+                voice.render_planes(left, (channels == 2).then_some(right), feed.then_some(low));
+            }
+            let rendering = assert_no_alloc(|| {
+                let mut finish = Finish::new(&voice, samples, &sound, rate, &mix);
+                loop {
+                    if let Some(rendering) = finish.step() {
+                        break rendering;
+                    }
+                }
+            });
+            assert!(rendering.loudness.is_some(), "{} at {rate} Hz", sound.id);
+            if sound.spaced() {
+                assert!(
+                    rendering.frames() < frames,
+                    "{} at {rate} Hz is cut",
+                    sound.id
+                );
+            }
+        }
+    }
 }

@@ -334,6 +334,115 @@ fn weighted_sums(samples: &[f32], rate: u32) -> Vec<f64> {
     sums
 }
 
+/// One channel's K-weighted squares, added as its samples come: after `n` samples, the sum of
+/// the first `n` ([`weighted_sums`]' entry `n`, to the bit).
+#[derive(Clone, Copy, Debug)]
+struct Running {
+    weight: KWeight,
+    sum: f64,
+}
+
+impl Running {
+    fn add(&mut self, sample: f32) {
+        let weighted = self.weight.tick(f64::from(sample));
+        self.sum += weighted * weighted;
+    }
+}
+
+/// [`momentary`] (one channel) or [`momentary_stereo`] (two) measured a stretch of frames at a
+/// time, to the same bits, with nothing stored but its own few numbers.
+///
+/// A window's sum is the running sum at its end less the running sum at its start. In place of
+/// keeping every running sum, a second weighting runs a window behind the first, over the same
+/// samples: the same operations on the same numbers, so it reaches the same sums. The cost is
+/// each sample weighted twice.
+#[derive(Clone, Debug)]
+pub struct Momentary {
+    channels: usize,
+    frames: usize,
+    width: usize,
+    measured: usize,
+    lead: [Running; 2],
+    lag: [Running; 2],
+    loudest: f64,
+}
+
+impl Momentary {
+    /// A measure of `frames` frames of `channels` channels (1 or 2) at `rate`, over a window of
+    /// `window` seconds.
+    ///
+    /// # Panics
+    ///
+    /// If `channels` is neither 1 nor 2.
+    pub fn new(channels: usize, frames: usize, rate: u32, window: f64) -> Momentary {
+        assert!(
+            channels == 1 || channels == 2,
+            "a rendering has one channel or two"
+        );
+        let running = Running {
+            weight: KWeight::new(f64::from(rate)),
+            sum: 0.0,
+        };
+        Momentary {
+            channels,
+            frames,
+            width: (libm::round(window * f64::from(rate)) as usize).max(1),
+            measured: 0,
+            lead: [running; 2],
+            lag: [running; 2],
+            loudest: 0.0,
+        }
+    }
+
+    /// How many frames are measured.
+    pub fn measured(&self) -> usize {
+        self.measured
+    }
+
+    /// Measures the next `count` frames (at most those left). `heard(channel, frame)` gives a
+    /// sample of any frame: the weighting behind reads those a window back.
+    pub fn measure(&mut self, count: usize, heard: impl Fn(usize, usize) -> f32) {
+        let end = self.measured.saturating_add(count).min(self.frames);
+        let sliding = self.frames > self.width;
+        for frame in self.measured..end {
+            for channel in 0..self.channels {
+                self.lead[channel].add(heard(channel, frame));
+            }
+            let measured = frame + 1;
+            if sliding && measured >= self.width {
+                if measured > self.width {
+                    for channel in 0..self.channels {
+                        self.lag[channel].add(heard(channel, measured - self.width - 1));
+                    }
+                }
+                let window = self.sum(&self.lead) - self.sum(&self.lag);
+                self.loudest = self.loudest.max(window);
+            }
+        }
+        self.measured = end;
+    }
+
+    /// Running sums of the channels as one: the one channel's, or the two ears' mean.
+    fn sum(&self, running: &[Running; 2]) -> f64 {
+        match self.channels {
+            1 => running[0].sum,
+            _ => 0.5 * (running[0].sum + running[1].sum),
+        }
+    }
+
+    /// The loudest window's loudness once every frame is measured, in LKFS; `None` for
+    /// silence, as [`momentary`].
+    pub fn loudness(&self) -> Option<f64> {
+        let loudest = if self.frames <= self.width {
+            self.sum(&self.lead)
+        } else {
+            self.loudest
+        };
+        let mean = loudest / self.width as f64;
+        (mean >= SILENCE).then(|| lkfs(mean))
+    }
+}
+
 /// The loudest stretch of `window` seconds in `samples` (mono, at `rate`): the mean square of
 /// the K-weighted signal over a window that slides a sample at a time, at its largest. A
 /// buffer shorter than the window is one window, the rest of it silence.
@@ -541,10 +650,15 @@ pub fn folded(channel: &[f32], feed: Option<&[f32]>) -> Vec<f32> {
         Some(feed) => channel
             .iter()
             .zip(feed)
-            .map(|(&sample, &low)| (f64::from(sample) + f64::from(low)) as f32)
+            .map(|(&sample, &low)| fold(sample, low))
             .collect(),
         None => channel.to_vec(),
     }
+}
+
+/// A sample with the LFE feed's sample added: what [`folded`] makes of one.
+pub(crate) fn fold(sample: f32, low: f32) -> f32 {
+    (f64::from(sample) + f64::from(low)) as f32
 }
 
 /// [`level`] for a planar rendering of `channels` channels (1 or 2) and, when `feed`, the LFE
@@ -592,7 +706,7 @@ pub fn level_planes(
 }
 
 /// What a rendering of `loudness` LUFS and this `peak` is multiplied by (§4.6, steps 4 to 6).
-fn scale_for(loudness: f64, peak: f64, gain: f64, mix: &Loudness) -> f64 {
+pub(crate) fn scale_for(loudness: f64, peak: f64, gain: f64, mix: &Loudness) -> f64 {
     let mut scale = libm::pow(10.0, (mix.reference - loudness) / 20.0);
     let ceiling = libm::pow(10.0, mix.ceiling / 20.0);
     if peak * scale > ceiling {
@@ -604,11 +718,16 @@ fn scale_for(loudness: f64, peak: f64, gain: f64, mix: &Loudness) -> f64 {
 /// Multiplies every sample by `scale`. Nothing subnormal is handed to the mixer.
 fn apply(samples: &mut [f32], scale: f64) {
     for sample in samples.iter_mut() {
-        let scaled = (f64::from(*sample) * scale) as f32;
-        *sample = if scaled.abs() < f32::MIN_POSITIVE {
-            0.0
-        } else {
-            scaled
-        };
+        *sample = scaled(*sample, scale);
+    }
+}
+
+/// A sample multiplied by `scale`, a subnormal written as zero.
+pub(crate) fn scaled(sample: f32, scale: f64) -> f32 {
+    let scaled = (f64::from(sample) * scale) as f32;
+    if scaled.abs() < f32::MIN_POSITIVE {
+        0.0
+    } else {
+        scaled
     }
 }

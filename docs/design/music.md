@@ -131,7 +131,7 @@ in a capture, in a replay, and in `cargo dev-cli`, nothing changes.
 | 11 | The engine gets no synthesiser and no score. A piece crosses the seam once, as bytes; the host builds the stream from them with a maker the game registered, off both threads, and the mixer adds it to a bus (§11) | the engine stays ignorant of the game and the vocabulary, as audio §2.1 wants; the seam stays std-only; `Frame` keeps its derives |
 | 12 | Two new crates and two grown: `ascmearc-score` (text → events), `ascmearc-music` (events → the timed score, the cursor, the stream), `ascmearc-synth` grows note voices and the player, and `ascmearc-worklet`, the web's audio module, takes the last two in (§3) | each has one job and one kind of test |
 | 13 | A patch is a sound with a `root`. A note is that sound transposed and held (§9) | audio §15: there is no second vocabulary |
-| 14 | Voice limits are **checked at load**: a piece that would ever need more voices than the limit is refused, with the bar. The limit is a safety budget set from the shipped pieces' measured peak and a stated headroom; 52 is provisional until the *Vorspiel* is measured (§9.4) | a compiled piece never steals a voice, so what was written is what plays, and the audio thread's worst block is known |
+| 14 | Voice limits are **checked at load**: a piece that would ever need more voices than the limit is refused, with the bar. The limit is a safety budget set from the shipped pieces' measured peak and a stated headroom; 80 is provisional, from the *Vorspiel*'s peak at the sounds' default decay, until M4b's patches give the real one (§9.4) | a compiled piece never steals a voice, so what was written is what plays, and the audio thread's worst block is known |
 | 15 | The *Vorspiel* loops whole: its last bars sink back into the depths, a breath of silence, and bar 1 again (§12.2) | bar 1 is the drone rising out of nothing; the loop ends where the piece begins |
 | 16 | The music plays while there is no run. It starts when the device opens (on the web, the first key), and fades when a run begins (§12) | "without my input" |
 | 17 | A Music row joins the three volume rows; two buses (`music`, `ambience`) join the five (§11.3, §12.4) | audio §13, question 8 |
@@ -591,7 +591,7 @@ gm = 44                  # General MIDI program, for the export only (§13)
 id = "Hr1"
 patch = "horn"
 pan = 0.15
-gate = 1.0               # this voice's default gate, over [gate].default
+gate = 1                 # this voice's default gate, over [gate].default: exact, like every number that reaches time
 
 [[lane]]                 # automation, keyed by bar and beat
 voices = ["Hr1", "Hr2", "Vl1"]     # or "all"
@@ -606,7 +606,7 @@ word = "sehr zart"       # as printed: for the reader and the dump; never shown 
 at = "113"
 voices = ["Tr1", "Tr2", "Tr3", "BTr"]
 gain = -4.0              # dB on these voices' notes from `at`, until each voice's next dynamic
-gate = 1.0               # optional: their gate over the same notes
+gate = 1                 # optional: their gate over the same notes
 
 [loop]
 from = "1"
@@ -631,8 +631,11 @@ rest = 4                 # seconds of silence before the turn: an integer or a f
   it is a dynamic and a gate with a word beside it, kept so that the word and what it was
   turned into are read together. A word that needs something else (a tempo word, "rit.") is
   the `[tempo]` tables' already.
-- **Numbers that reach time are exact**: `bpm`, `rest`, and `[time].fermata` are integers or
-  fraction strings (`"7/2"`), and a decimal there is an error ("write 121/2, not 60.5").
+- **Numbers that reach time are exact**: `bpm`, `step`, `rest`, `[time].fermata`, `[gate].breath`,
+  and every gate (`[gate]`'s, a voice's, an expression's: a note sounds its length times its
+  gate) are integers or fraction strings (`"7/2"`, `"23/25"`), and a decimal there is an error
+  ("write 121/2, not 60.5"). A gate in fixed point would bring 2^16 into every sounding end's
+  denominator, and so into `D` (§7.3).
   Every other number (a gain, a pan) is a toml number turned into fixed point by the one
   function of §14.
 - **The loop** (§7.4) runs from `from` to the end of the piece, then `rest` seconds of
@@ -657,11 +660,11 @@ numbers, tuned by ear in M4b.
 | | `sfz` | +6 dB on its note, then back | |
 | | `accent` | +3 dB on its note | |
 | | `hairpin` | 6 dB | a hairpin with no mark at its far end moves this far. One between two marks joins them |
-| `[gate]` | `default` | 0.92 | the share of a note's written length that sounds |
-| | `slur` | 1.0 | a note that a slur goes on past. Slurs nest (the standard's §4.11; the *Vorspiel*'s strings have bow slurs under phrase slurs): a note takes `slur` when **any** slur that holds it goes on past it, so a bow slur's last note under a phrase slur is joined to the next, and a note that ends one slur and begins the next (`(x)`) is joined too. Only the last note under every slur that holds it takes its own gate |
-| | `tenuto` | 1.0 | |
-| | `staccato` | 0.5 | |
-| | `wedge` | 0.25 | |
+| `[gate]` | `default` | 23/25 | the share of a note's written length that sounds. Exact, as every gate is (§6.1) |
+| | `slur` | 1 | a note that a slur goes on past. Slurs nest (the standard's §4.11; the *Vorspiel*'s strings have bow slurs under phrase slurs): a note takes `slur` when **any** slur that holds it goes on past it, so a bow slur's last note under a phrase slur is joined to the next, and a note that ends one slur and begins the next (`(x)`) is joined too. Only the last note under every slur that holds it takes its own gate |
+| | `tenuto` | 1 | |
+| | `staccato` | 1/2 | |
+| | `wedge` | 1/4 | |
 | | `breath` | 1/16 | whole notes cut from the end of the note before the mark |
 | `[time]` | `fermata` | 2 | a note or rest under one lasts this many times its length, and so does that stretch of every voice (§6.3). An integer or a fraction |
 | `[grace]` | `length` | 1/32 | each grace note, in whole notes |
@@ -886,7 +889,7 @@ denominator past 2^48: use a rounder tempo or a coarser step"):
 
 | Quantity | Limit | Is |
 |---|---|---|
-| `D`, the grid | ≤ 2^32 | the lcm of the denominators of every onset, end, ramp end, lane point, and segment boundary. Tuplets of 3, 5, 7, 9, and 11 inside 1/1024 notes are 2^10 × 3465, under 2^22 |
+| `D`, the grid | ≤ 2^32 | the lcm of the denominators of every onset, end (after its gate, so a gate's denominator joins it), ramp end, lane point, and segment boundary. Tuplets of 3, 5, 7, 9, and 11 inside 1/1024 notes are 2^10 × 3465, under 2^22 |
 | `B`, the periods' base | ≤ 2^48 | the lcm of every segment's period denominator, ramp steps and fermatas included |
 | `T`, the piece's seconds (the lead, one pass, and its rest) | ≤ 2^17 s | 36 hours |
 | each segment's period, fermatas included | from 2^-14 s to 2^15 s a whole note | from a whole note every 61 µs to one every nine hours. It makes the two fields of a `Segment` fit: a period is under 2^15 × `B` ≤ 2^63 of its units, and a piece has at most `T` / 2^-14 = 2^31 whole notes, so a `from` is under 2^31 × `D` ≤ 2^63 of its own |
@@ -904,8 +907,9 @@ since `N(t) = S(t) × D × B ≤ T × D × B`. Its size is under 2^127 with eigh
 in the sense of hoping; and by the fifth limit every field of the tempo map fits its type as
 well. It is done in `i128` with checked operations all the same, and a property test builds
 pieces at all five limits at once and compares each sample number with a big-integer
-implementation that shares no code (§15.4). The *Vorspiel* at 96 kHz uses about 40 of the
-bits (`D` 4, `B` 9, `T` 9, the rate 17, and one).
+implementation that shares no code (§15.4). The *Vorspiel* at 96 kHz uses about 47 of the
+bits (`D` 11: 1200, 48 from its notes times 25 from the default gate, 23/25; `B` 9, `T` 9, the
+rate 17, and one).
 
 - **One tempo map a piece, one clock.** Every voice, ramp, and loop reads it. There is no
   second notion of time until the device's sample counter.
@@ -959,8 +963,9 @@ A looped piece is played as **the lead, then the body again and again**:
   begins before `from` and ends after it is refused, with the note. It would sound on the
   first pass and be missing from every other.
 - **Tails cross the turn.** A note's release may ring through the rest and under the next
-  pass's first notes. The voice check counts them there (§9.4). A pass shorter than the
-  longest tail of its piece is refused (a tail would ring under its own next pass's tail).
+  pass's first notes. The voice check counts them there (§9.4). A pass no longer than the
+  longest tail of its piece and twice the count's guard is refused (a tail would ring under
+  its own next pass's tail).
 - **A loop does not drift.** Pass `k` of the body begins at sample
   `O_k = samples(S(from) + k × L)` (§7.3's function), each from zero, never by adding a
   rounded length (§10.2 has how, without a number that grows).
@@ -975,12 +980,13 @@ a performance changes.
 score rheingold_vorspiel  tune 1  136 bars  length 102  loop from 0 rest 4 s  pass 10837/39 s
 tempo   0        3/8 = 60        period 8/3
 tempo   93       ramp 72 × 1/8   period 8/3 → 40/13
-channel 0 CB1    contrabass  pan -0.20  gain -3.00  voices 2  peak 1
+channel 0 CB1    contrabass  pan -0.20  gain -3.00  voices 2
 note    #0       0        +102     ch0  Eb1   27.0000  -21.00 dB   bar 1:1    @14:3
 note    #1       3        +99      ch1  Bb1   34.0000  -18.00 dB   bar 5:1    @21:3
 ramp    ch4 gain 93       ..99     0.00 → -60.00                   bar 125:1
 expr    "sehr zart"  bar 113  Tr1 Tr2 Tr3 BTr  gain -4.00  gate 1.00
-voices  peak 27 at bar 97:4 (limit 52)
+voices  peak 62 at bar 115:1 (limit 80)  most Vl1 4
+voices  ch0   CB1    peak 1 at bar 1:1 (voices 2)
 ignored none
 warning none
 ```
@@ -1177,7 +1183,7 @@ notes that begin in a block, then `render` for that block.
 ```toml
 # assets/music/limits.toml: each number required, each under a ceiling in the code
 [limits]
-voices = 52         # note voices sounding at once (128). Provisional: see below
+voices = 80         # note voices sounding at once (128). Provisional: see below
 channels = 48       # voices of one score (64). The *Vorspiel* has 37
 patch_layers = 2    # layers of a sound used as a patch (4)
 notes = 200000      # notes of one unrolled piece (1000000)
@@ -1188,18 +1194,22 @@ music_kib = 16384   # the timed scores of every piece a cue names, together (131
 a4 = 440.0          # Hz
 ```
 
-**The loader counts the voices.** For each piece, core computes the most notes that ever
-sound at once, in all and for each channel, and a piece that passes `voices`, or a channel
-that passes its own, **fails the load**: "bar 97, beat 4: 55 notes sound, the limit is 52
-(Vl1 holds 6)". So a piece that loads never steals, on any machine, and thinning the canon
-to fit is a transcriber's choice made in the score, not an accident of the mixer.
+**The loader counts the voices.** For each piece, core computes the most notes that ever sound
+at once, in all and for each channel, and a piece that passes `voices`, or a channel that
+passes its own, **fails the load**: "bar 97:4: 85 notes sound at once, the limit is 80 (Vl1
+holds 9)", at the note where the count first reaches its peak (and with "pass 2" when that
+is under the tails of the first pass). So a piece that loads never steals, on any machine, and thinning
+the canon to fit is a transcriber's choice made in the score, not an accident of the mixer.
 
 The count is exact about seconds and deliberately generous by a few samples, so that it holds
 at every rate:
 
 - **the loader's interval**: a note counts over `[S(onset) − g, S(end) + tail + g]`, closed,
   in exact seconds, where `tail` is its patch's longest `decay` plus the 5 ms, and the guard
-  `g` is 1/4000 s: two samples at the lowest rate there is (§11.5);
+  `g` is 1/4000 s: two samples at the lowest rate there is (§11.5). The loader gives each
+  channel's tail in whole microseconds, rounded up (a decay is a float in the sounds' toml,
+  and a longer tail only makes the count more generous), so every point is an integer over
+  `D × B × 10^6` and the count is comparisons, exact (`perform/voices.rs`);
 - **the player's interval is half-open in samples**: a voice occupies
   `[a, a + length + tail_samples)`, where `a` and `length` are §10.1's and `tail_samples` is
   `ceil(tail × rate)`, the tail **rounded up**. Its place is free for a note that starts on
@@ -1239,7 +1249,7 @@ There is **no spare voice above the limit**. A pool one larger than the count wo
 counting mistake into silence about it. The count's guard already covers the rounding, and
 the build-time check reports what the guard did not cover, loudly.
 
-**Why there is a limit, and why 52 for now.** The limit is a **safety budget**. It is not a
+**Why there is a limit, and why 80 for now.** The limit is a **safety budget**. It is not a
 style (the music is not asked to sound like a five-channel console), and it is not what a
 processor can do. It exists so that three things are known before a note plays:
 
@@ -1264,7 +1274,7 @@ cautious one. By it:
 |---|---|---|---|
 | 1 | 0.3% | 15 µs | 1.2% |
 | 32 | 9% | 0.5 ms | 37% |
-| 52 | 15% | 0.8 ms | 60% |
+| 80 | 23% | 1.2 ms | 92% |
 | 128 | 37% | 2.0 ms | 147%: more than a core |
 
 (By the measured figure each is a little over a quarter of that.) Memory is nothing: a voice
@@ -1279,32 +1289,46 @@ up to a multiple of 4**; the headroom is for a transcription's later corrections
 mods, not for stealing, which does not exist. The check fails when a built-in piece's peak
 leaves less than that headroom, so the number follows the music.
 
-**52 is a provisional starting value** until M4b compiles the whole *Vorspiel* and the rule
-gives the real one. The estimates made before the transcription (about thirty for a
-reduction, about forty by #2307) are overtaken by it: #2311 is the **full score**, 37 voices
-of one line each, and in the last eight bars every one of them plays. So the peak is at least
-37, and more by the release tails that ring under the next note of their own voice: the
-patches' `decay` against the semiquavers from bar 81 decides how many. 52 holds the 37 and
-fifteen tails; the rule may give more, up to the code's ceiling, and the budget below holds
-the cost at any rate. If the measured cost of the rule's number at 48 kHz is more than a
-quarter of a block on the slowest machine measured, the patches' decays are shortened, or a
-reduced score is transcribed beside the full one (a different arrangement is a different
-`.abc`, §6.3). That is the only way the number goes down.
+**80 is a provisional starting value**, from the *Vorspiel*'s measured peak, until M4b writes
+its patches and the rule gives the real one. M2c-3 counted the transcription (#2311: the
+**full score**, 37 voices of one line each) with a stand-in performance (every voice on one
+patch, the default gates, looped from bar 1 with 4 s of rest) and one tail for every voice
+(`perform/voices_tests.rs`):
+
+| Every patch's `decay` | Its tail | The peak | Where | The rule gives |
+|---|---|---|---|---|
+| 0.002 s, the least a sound may have | 7 ms | 56 | bar 116:4 | 72 |
+| 0.1 s, the sounds' default | 105 ms | **62** | bar 115:1 | **80** |
+| 0.25 s | 255 ms | 76 | bar 128:1 | 96 |
+| 0.5 s | 505 ms | 96 | bar 130:4 | 120 |
+| 1 s | 1.005 s | 129 | bar 132:3½ | past the ceiling |
+
+The written lines never sound more than 37 notes at once, but a tail of even 7 ms rings under
+the next note of a joined (slurred) line, so a voice that moves legato holds two voices at
+each of its joins: 56 is what the player itself reaches there, at 8 and at 48 kHz. So the peak
+is set by the patches' decays against the semiquavers from bar 81, and it is **short decays**
+that the *Vorspiel*'s patches must have: a decay of a second on every voice would pass the
+code's ceiling. M4b chooses them per voice (a drone may ring long; a string playing
+semiquavers may not), and `voices` follows the peak they give by the rule. If the measured
+cost of the rule's number at 48 kHz is more than a quarter of a block on the slowest machine
+measured, the patches' decays are shortened, or a reduced score is transcribed beside the full
+one (a different arrangement is a different `.abc`, §6.3). That is the only way the number
+goes down.
 
 **The budget: voices times the rate.** A voice's work is by the sample, so what a piece costs
 on a device is its peak times the device's rate, and at 768 kHz that is sixteen times what
 it is at 48. No pool size is right for both. So there is a second number, `[music].budget`
 (§10.5): the most **voice-samples a second** one stream may ask of the audio thread.
 
-- It starts at 10 000 000: 52 voices at 192 000 Hz, which is 0.6 of a core by the planning
-  figure and 0.16 by the measured one. M3a sets it from its measurement, to half a core on
-  the slowest machine it measures.
+- It starts at 12 000 000: the *Vorspiel*'s 62 voices at 192 000 Hz (11 904 000), which is
+  0.72 of a core by the planning figure and 0.19 by the measured one. M3a sets it from its
+  measurement, to half a core on the slowest machine it measures.
 - It is checked when the timed score is built for a device, against the piece's own peak
   (the loader's count) times the rate.
 - **A piece past it is not silenced and loses no voice.** It is made at the rate divided by
   a whole number, and each of its frames is written that many times (§11.5). With the
   starting numbers the *Vorspiel* is made at the device's own rate up to 192 kHz, and above
-  that at a half, a third, or a quarter of it: never under 176 400 Hz.
+  that at a half or a quarter of it: never under 176 400 Hz.
 - The budget is one stream's. One piece plays at a time today; when a second place brings a
   crossfade of two, that design says how they share it.
 
@@ -1506,7 +1530,7 @@ fade_in = 0.0       # seconds: a piece that begins from silence needs none
 fade_out = 2.0      # seconds when its place is left
 start_delay = 1.0   # seconds of the place before it begins
 resume_fade = 0.25  # seconds of fade in after a device change (§11.6)
-budget = 10000000   # voice-samples a second one stream may cost: its peak × its rate (§9.4)
+budget = 12000000   # voice-samples a second one stream may cost: its peak × its rate (§9.4)
 least_rate = 44100  # Hz: a piece is never made under this rate to fit the budget (§11.5)
 streams = 4         # stream slots in the mixer (8)
 ```
@@ -1857,16 +1881,16 @@ if somebody changes it mid-flight".)
   3. if there is no such `k` (a rate with no divisor that fits), the device gets the effects
      and no music, with a line in the log that names the piece, its peak, and the rate.
 
-  With the starting numbers (`budget` 10 000 000, `least_rate` 44 100):
+  With the starting numbers (`budget` 12 000 000, `least_rate` 44 100):
 
-  | Device | A peak of 40 | A peak of 52 | A peak of 128 (a mod at the ceiling) |
+  | Device | A peak of 40 | A peak of 62 (the *Vorspiel*, §9.4) | A peak of 128 (a mod at the ceiling) |
   |---|---|---|---|
   | 44 100, 48 000 | as it is | as it is | as it is |
   | 96 000 | as it is | as it is | 48 000 × 2 |
-  | 176 400, 192 000 | as it is | as it is | 58 800 × 3, 64 000 × 3 |
-  | 352 800, 384 000 | 176 400 × 2, 192 000 × 2 | 176 400 × 2, 192 000 × 2 | 70 560 × 5, 76 800 × 5 |
-  | 705 600 | 235 200 × 3 | 176 400 × 4 | 70 560 × 10 |
-  | 768 000 | 192 000 × 4 | 192 000 × 4 | 76 800 × 10 |
+  | 176 400, 192 000 | as it is | as it is | 88 200 × 2, 64 000 × 3 |
+  | 352 800, 384 000 | 176 400 × 2, 192 000 × 2 | 176 400 × 2, 192 000 × 2 | 88 200 × 4, 76 800 × 5 |
+  | 705 600 | 235 200 × 3 | 176 400 × 4 | 88 200 × 8 |
+  | 768 000 | 256 000 × 3 | 192 000 × 4 | 76 800 × 10 |
 
 - **The hold is repetition and nothing else**: no filter, no interpolation, no arithmetic
   on a sample. The device is given exactly what a device of the lower rate would have been
@@ -1879,7 +1903,7 @@ if somebody changes it mid-flight".)
 - **Why not silence, and why not fewer voices.** The owner's rule is that it plays at
   whatever rate the system gives. Silence above some rate would keep the audio thread safe
   and break that rule; a dropped voice would break §9.4's, that what was written is what
-  plays. Without the budget, 52 voices at 768 kHz are 2.4 cores by the planning figure: an
+  plays. Without the budget, 62 voices at 768 kHz are 2.9 cores by the planning figure: an
   overrun on every block, which would take the effects down with the music.
 - **The effects are not held.** A buffer is rendered once, off the audio thread, at the
   device's true rate, and playing it costs additions. What a high rate costs the effects is
@@ -2433,7 +2457,7 @@ document wins.
 | **M1** | **The ABC parser.** `crates/ascmearc-score` with `abc/`: lexer, parser, AST with spans, every construct of the standard, the deprecated forms read with their warnings and the obsolete ones refused (§4.1), macros expanded and `U:` letters resolved (§4.2), errors and warnings with line and column, recovery at bar lines. `corpus/standard/`, `corpus/deprecated/`, and `corpus/refused/` begun, with the refusals the text alone shows (§15.2). `docs/dev/music.md` begins: the modules, the dump's notation, the parser's decisions. Used by nothing (in flight: #2314) | nothing | the corpus's syntax cases; the printer round trip; byte and grammar fuzzing in CI; `cargo fuzz` ten minutes, **its output posted on the PR**; the float lint and its test |
 | **M2a** | **Expand.** AST → Timeline (§5), in §5.1's order; `time.rs`; `dump::timeline`; bars that add up; repeats and ties (§5.5, §5.6); the bounds; the refusals that need the notes and the `4.11-tie-*` cases (§15.2). `tools/abc-oracle/`, `cargo xtask abc-oracle`, the committed abcjs expectations, `differences.toml` | M1 | the hand-written expectations; the abcjs differential; §15.3's properties that speak of the Timeline; snapshots. The *Vorspiel*'s ABC, as far as it is transcribed, must compile to a Timeline |
 | **M2b** | **The tempo map and exact time.** In `time.rs`: `TempoMap`, its segments over one `D` and one `B`; the base, ramps as steps, and fermatas multiplied on top, built from plain values (marks, ramps, stretches), so that it needs no performance file; the five limits and their refusals; `S(t)`; `samples`. It stands alone, and it is the part of the old M2b with a proof in it | M2a | §7.3's worked example whole, by hand: `B` = 351, the ramp's 1009/39 s, the piece's 10681/39 s, the last sample at five rates; §15.4's "the bound", against big integers; §15.3's properties of the tempo map; a fermata's segments, a fermata inside a ramp, two fermatas over one stretch |
-| **M2c** | **Perform.** The performance file's types and validation (its `[tempo]` tables feed M2b's builder); `defaults.toml`'s meaning; Timeline → Score; the loop (§7.4); the voice count as a function of a Score and the patches' tails, with the guard of §9.4; the pattern query; `dump::score` | M2b | the forty hand fixtures; all of §15.3's properties; each validation error by a fixture that names its line; the voice count's hand fixtures; the *Vorspiel*'s compile time, measured and written in the PR (§17) |
+| **M2c** | **Perform.** The performance file's types and validation (its `[tempo]` tables feed M2b's builder); `defaults.toml`'s meaning; Timeline → Score; the loop (§7.4); the voice count as a function of a Score and the patches' tails, with the guard of §9.4; the pattern query; `dump::score`. **Cut in three PRs, in order**: M2c-1, all of it but graces, ornaments, and the voice count (graces and ornaments refused with their place meanwhile); M2c-2, graces and ornaments, with `[grace]` and `[ornament]` in `defaults.toml`; M2c-3, the voice count | M2b | the forty hand fixtures; all of §15.3's properties; each validation error by a fixture that names its line; the voice count's hand fixtures; the *Vorspiel*'s compile time, measured and written in the PR (§17) |
 | **M2d** | **Export.** `midi/`: the `.mid` writer and the Clip File writer, written from the specifications with the sections named; `cargo xtask music --midi --dump` | M2c | the `.mid` round trip through an independent reader; abcjs's MIDI against ours; the Clip File's regression test; exports fuzzed |
 | **M3a** | **Notes and the player.** `ascmearc-synth`: `root`, `validate_patch`, `note.rs`, `player.rs` with the `Tables` trait and voices that keep indices (§9.3), the control grid, starting a note at an age (§9.2), no subnormal sample; the allowlist extended and the per-crate `clippy.toml` with the root's keys | audio 2 (which lifts the synth's rates to 768 000 Hz) | §15.4's "a note is what was asked", blocks, finite and never subnormal; the stealing rule; golden hashes of single notes; **`assert_no_alloc`'s output posted on the PR**; the full pool's cost measured at 48, 192, 384, and 768 kHz and written in the PR, and **`budget` set from it** (§9.4) |
 | **M3b** | **The timed score, the cursor, the stream.** `crates/ascmearc-music`: `pack`, `timed_size`, `Timed::build` in steps with the lines cut at tempo boundaries and the hold chosen by the budget, the cursor with its starting values and its turn, `MusicStream` with `reset`, `at`, and its mark, `render`; `cargo xtask music` to WAV. No thread and no ring | M2c, M3a | sample-exact placement (by `O_k + at`, with a lead) and the bound; rates agree; blocks; a hold is repetition; the three loop tests and the turn's drift test; the voice check; `reset` under `assert_no_alloc`; golden hashes of short fixtures at three rates; `Timed::build` fuzzed |
@@ -2514,13 +2538,13 @@ no measurable difference.
 milliseconds, once a rate. It delays the first note by that much, inside `start_delay`.
 
 **The audio thread** (M3a measures). §9.4's table: by the planning figure of 60 ns a
-voice-sample, 52 voices at 48 kHz are 150 ms of work a second, 15% of one core, and 0.8 ms
+voice-sample, 80 voices at 48 kHz are 230 ms of work a second, 23% of one core, and 1.2 ms
 of a 256-frame block's 5.3. By the one measurement there is (#2307: 16 ns for the synth's
 voice of four layers, before the filter) it is a quarter of that. The cursor adds a
 comparison a note. If the note voice measures at twice the planning figure, it is still far
 inside the block; if at ten times, the number comes down as §9.4 says. At 192 kHz it is four times
-as much, and above that the budget holds it near there: the piece is made at a half, a
-third, or a quarter of the rate, never under 176.4 kHz, and held (§11.5).
+as much, and above that the budget holds it near there: the *Vorspiel*'s 62 are made at a
+half or a quarter of the rate, never under 176.4 kHz, and held (§11.5).
 
 **The worklet** (M6b measures). The same work in wasm, in blocks of 128 frames (2.7 ms at
 48 kHz; 0.67 ms where the browser's context is at 192 kHz): estimated at 0.4 to 0.8 ms a
@@ -2529,7 +2553,7 @@ block at the fullest bars at 48 kHz. The page's thread spends nothing.
 **Memory.** A piece's packed bytes and its timed score are a few megabytes each; the stream
 holds no audio. On the web the module's fixed memory gains `music_kib` for the pieces and
 the stream places: eight of them, each a pool of `voices` voices of about a kilobyte, so
-under half a megabyte at 52 voices and a megabyte at the ceiling.
+about two thirds of a megabyte at 80 voices and a megabyte at the ceiling.
 
 **The web build.** Audio's `audio.wasm` grows by the cursor, the timing, and the note
 voices: estimated at 50 to 100 kB before compression (no parser is reachable from its

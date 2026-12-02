@@ -205,7 +205,7 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   `AppIcon.icns`) around `target/release/ascmearc` into `target/mac-app/` (or DIR), as the
   Release workflow ships it; build the release binary first.
 - **Sounds**, `cargo xtask sfx [ID...] [--from PATH] [--out DIR] [--rate HZ] [--layout
-  2.0|2.1] [--sheet] [--board] [--check]` (`xtask/src/sfx/mod.rs`; the synthesiser is
+  2.0|2.1] [--sheet] [--board] [--check] [--play]` (`xtask/src/sfx/mod.rs`; the synthesiser is
   `crates/ascmearc-synth`, the design `docs/design/audio.md`): renders the named sounds (or
   all) with the synthesiser, every slot of each, into `target/sfx/` (or DIR) as
   `<id>.<slot>.wav` (32-bit float: the rendering's own bits; one channel, or two for a stereo
@@ -221,7 +221,10 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   `--board` adds `sounds.html`: one self-contained page with a play button for every slot,
   the sheets, and a button that plays the set in a row (`sfx/board.rs`). `--check` writes
   nothing: every sound renders in every slot at 44.1 and 48 kHz, none is silent, and each
-  rendering starts and ends at zero, is finite, and stays under its ceiling. (The game's sounds'
+  rendering starts and ends at zero, is finite, and stays under its ceiling. `--play` (with at
+  least one id) writes nothing and **plays** each slot of the named sounds through the engine's
+  own output on the default device, at its rate, with the mix file's numbers and the game's
+  default volume (`sfx/play.rs`): what a sound PR's reviewer runs to hear it. (The game's sounds'
   hashes are held by `crates/ascmearc-core/src/content/sound/render_tests.rs`, not here;
   docs/dev/audio.md.) The design's first two sounds, as it wrote them, are the synthesiser's
   test data: `cargo xtask sfx --from crates/ascmearc-synth/tests/sounds --sheet --board`. Nothing it writes is committed; a
@@ -246,6 +249,10 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   killed starts over, untimed), and rested on to dawn when rain wakes the player.
 - **Light stress benchmark**, `cargo test --release -p ascmearc-core turn_cost -- --ignored
   --nocapture`: 400×300, 825 lights; again outdoors at 06:15.
+- **Synth finish timing**, `cargo test --release -p ascmearc-core finish_step -- --ignored
+  --nocapture`: each built-in sound's finish in steps (the loudness, the scale, the trim) at 8
+  to 768 kHz; prints each sound's longest step and whole finish, and fails on a step of 1 ms or
+  more (docs/design/audio.md §2.3).
 - **Balance tables**, `cargo xtask balance [--check]` (`xtask/src/balance.rs`, #2274): runs the
   balance probe (the ignored test `balance_probe` in release: a few minutes to build, half a
   minute to run; it writes its Markdown to the file `ASCMEARC_BALANCE_OUT` names) and writes its
@@ -399,6 +406,10 @@ The test world (`assets/campaigns/showcase/`, the `showcase` feature):
   (`Settings::effective_effects(force)`). With `--freeze-time`, particle bursts from the last
   turn's events (a `--replay`'s last step) show a fixed moment of their life; fades complete
   instantly.
+- `--no-audio`: a launch without sound, whatever the settings say: the client gives the host no
+  maker, so no audio device is opened and no set-up thread started (`crates/ascmearc/src/audio/`;
+  docs/dev/audio.md "In the game"). A capture, a clip, and the headless host have no sound
+  either way.
 - `--lighting basic|dynamic`: light the map this way for this launch, as if chosen in the
   settings (`settings::load_for`; written to the file only if a setting is then changed);
   reduced effects draws basic light whatever it says (`docs/dev/rendering.md` "Dynamic light").
