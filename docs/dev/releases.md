@@ -31,8 +31,9 @@ one: `ascmearc-music`'s tests use `ascmearc-engine`, and the score and music tes
 game's scores under `assets/music/`). After editing a root file, copy it again (`cp NOTICE
 <crate>/`, `cp NOTICE-LIBRARIES <crate>/NOTICE`). The game shows the notices on its Credits
 screen (`docs/dev/screens.md`, `ui/credits_screen.rs`), with the font's license and the
-third-party notices; the release archives carry `LICENSE`, `THIRD_PARTY_LICENSES.html`, and
-`JuliaMono-OFL.txt`.
+third-party notices; the release archives carry `LICENSE`, `NOTICE`, `NOTICE-LIBRARIES`,
+`LICENSE-MIT`, `LICENSE-APACHE`, `THIRD_PARTY_LICENSES.html`, and `JuliaMono-OFL.txt`
+(`.github/workflows/release.yml`, "Package"; the Pages site carries the same five licence files).
 
 **The app icon in a release** (`docs/dev/icon.md`): no icon file is committed, each is drawn
 where it is needed. The Windows `.exe` embeds its `.ico` at build time (`crates/ascmearc/build.rs`,
@@ -78,7 +79,8 @@ with its sizes: 18.1 MB, 5.8 MB gzipped; the sizes above, up to v0.25, are of th
 engine the game used before, #2227).
 
 **GitHub Pages** (https://ascmearc.com/): the `web` job of the `Release` workflow also
-uploads `target/web` plus `LICENSE` as the Pages artifact, and the `pages` job (`environment:
+uploads `target/web` plus `LICENSE`, `NOTICE`, `NOTICE-LIBRARIES`, `LICENSE-MIT`, and
+`LICENSE-APACHE` as the Pages artifact, and the `pages` job (`environment:
 github-pages`) deploys it on every `v*` tag; a manual run deploys only with the `publish_pages`
 input ticked. The page is `web/index.html` (inline, no external requests, relative asset paths so
 it works under any path), and states the version it is for (header, tab title, loading message, footer); every `v*` tag redeploys it, so it always names the latest release: top bar with links, the canvas in `#stage` (the page's CSS sizes it to that container, and the engine's web host draws at the size it is given), fullscreen on `#stage`, a hint footer.
