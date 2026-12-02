@@ -111,6 +111,10 @@ pub(crate) fn scaled(layer: &Layer, shift: &Shift) -> Layer {
         crush_bits: layer.crush_bits,
         drive: layer.drive,
         pan: layer.pan,
+        unison: layer.unison,
+        // A string rings as long in every slot: its `ring` is the string's, not the sound's
+        // timing.
+        pluck: layer.pluck,
     }
 }
 

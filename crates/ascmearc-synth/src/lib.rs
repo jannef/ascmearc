@@ -18,6 +18,8 @@
 //! - [`slot`]: a sound's slots, their seeds, and their jitter.
 //! - `control`: every value that changes, as a closed formula of time.
 //! - `osc`, `noise`: the waves.
+//! - `unison`, `pluck`: a layer's oscillator as a section of copies, and the plucked string's
+//!   tuned delay line (docs/design/synth-orchestra/strings.md).
 //! - `filter`: a layer's low-pass and high-pass, and the sound's two: the band's top and the
 //!   DC blocker.
 //! - `rough`: `crush_rate`, `crush_bits`, and `drive`.
@@ -57,12 +59,12 @@
 //!
 //! | Function | Used for |
 //! |---|---|
-//! | `sin`, `cos` | the sine wave, vibrato, tremolo, the tail's fade, the reports' transform |
+//! | `sin`, `cos` | the sine wave, vibrato, tremolo, the tail's fade, the reports' transform, a pluck's tuning |
 //! | `tan` | the filters' and the K-weighting's corners, always under a quarter turn |
-//! | `atan` | the brown noise's power, once a layer |
-//! | `exp`, `exp2`, `pow` | the envelope's fall, moves and semitones, decibels to gains |
+//! | `atan` | the brown noise's power, once a layer; a pluck's low-pass's delay |
+//! | `exp`, `exp2`, `pow` | the envelope's fall, moves and semitones, decibels to gains, a pluck's loss, unison's cents |
 //! | `log2`, `log10` | a move's span in octaves, a loudness in decibels |
-//! | `sqrt` | levels |
+//! | `sqrt` | levels, a pluck's pole |
 //! | `floor`, `ceil`, `round` | phases, lengths, the crush's steps |
 //!
 //! `tests/libm_allowlist.rs` reads the crate's sources and fails on a call of any other `libm`
@@ -106,12 +108,14 @@ mod noise;
 mod note;
 mod osc;
 pub mod player;
+mod pluck;
 mod rough;
 pub mod set;
 pub mod slot;
 pub mod sound;
 mod space;
 pub mod stats;
+mod unison;
 pub mod voice;
 
 pub use check::{Error, Problem, validate, validate_patch};
@@ -122,8 +126,8 @@ pub use loudness::Loudness;
 pub use note::{tail_samples, tail_seconds};
 pub use player::{Param, Patch, Player, Ramp, Setup, Start, Tables};
 pub use sound::{
-    Category, Curve, Echo, Jitter, Jump, Layer, Limits, Move, PatchLimits, Reverb, Sound, Tremolo,
-    Vibrato, Wave,
+    Category, Curve, Echo, Jitter, Jump, Layer, Limits, Move, PatchLimits, Pluck, Reverb, Sound,
+    Tremolo, Unison, Vibrato, Wave,
 };
 pub use voice::{Rendering, Voice, render, render_muffled};
 
@@ -159,5 +163,7 @@ mod set_tests;
 mod slot_tests;
 #[cfg(test)]
 mod space_tests;
+#[cfg(test)]
+mod strings_tests;
 #[cfg(test)]
 mod test_support;

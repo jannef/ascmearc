@@ -161,8 +161,9 @@ impl Sound {
     /// Whether the sound renders two channels: a layer is panned, the echo is spread, or the
     /// room is wide (§4.9). Every other sound renders one, bit for bit as before stereo.
     pub fn stereo(&self) -> bool {
-        self.layers.iter().any(|layer| layer.pan != 0.0)
-            || self.echo.is_some_and(|echo| echo.spread != 0.0)
+        self.layers.iter().any(|layer| {
+            layer.pan != 0.0 || layer.unison.is_some_and(|unison| unison.spread != 0.0)
+        }) || self.echo.is_some_and(|echo| echo.spread != 0.0)
             || self.reverb.is_some_and(|reverb| reverb.width != 0.0)
     }
 
@@ -264,6 +265,93 @@ pub struct Layer {
     /// Where the layer sits in the sound's two ears, −1 left to 1 right, at constant power
     /// (§4.9). Not 0: the sound is stereo.
     pub pan: f64,
+    /// A pitched wave's oscillator as several copies a little apart in pitch: a section, not
+    /// a player (docs/design/synth-orchestra/strings.md). `None`: one.
+    pub unison: Option<Unison>,
+    /// A `Pluck` layer's string. `None` on a pluck: [`Pluck::DEFAULT`].
+    pub pluck: Option<Pluck>,
+}
+
+/// A layer's oscillator as `voices` copies (docs/design/synth-orchestra/strings.md): their
+/// pitches spread evenly over `detune` cents around the written one, their starts drawn from
+/// the seed, their sum as loud as one copy.
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
+pub struct Unison {
+    /// The copies, 2 to [`Unison::MOST`].
+    pub voices: u32,
+    /// Cents from the lowest copy to the highest.
+    pub detune: f64,
+    /// How far the copies are spread across the two ears, 0 to 1: the lowest to the left, the
+    /// highest to the right. Not 0: the sound is stereo; a patch's is 0.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub spread: f64,
+    /// The share of a cycle each copy's start is drawn from, 0 to 1 (1: anywhere; 0: every
+    /// copy starts at zero, together).
+    #[cfg_attr(feature = "serde", serde(default = "Unison::default_phase"))]
+    pub phase: f64,
+}
+
+impl Unison {
+    /// The most copies of one layer.
+    pub const MOST: usize = 8;
+
+    #[cfg(feature = "serde")]
+    fn default_phase() -> f64 {
+        1.0
+    }
+}
+
+/// A plucked string (docs/design/synth-orchestra/strings.md): a burst of noise, one period
+/// long, going round a delay line tuned to the pitch, losing a little each time round.
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
+pub struct Pluck {
+    /// Seconds the fundamental takes to fall 60 dB.
+    #[cfg_attr(feature = "serde", serde(default = "Pluck::default_ring"))]
+    pub ring: f64,
+    /// Hz: a partial this high dies twice as fast as the fundamental; higher ones faster still.
+    #[cfg_attr(feature = "serde", serde(default = "Pluck::default_damp"))]
+    pub damp: f64,
+    /// The burst's brightness, 0 to 1: its top from 200 Hz (a thumb) to 20 kHz (a quill).
+    #[cfg_attr(feature = "serde", serde(default = "Pluck::default_bright"))]
+    pub bright: f64,
+    /// Hz: the lowest pitch the string is played at. Its delay line is sized from it when the
+    /// voice is made; a note below it (a patch transposed down) sounds at it.
+    #[cfg_attr(feature = "serde", serde(default = "Pluck::default_lowest"))]
+    pub lowest: f64,
+}
+
+impl Pluck {
+    /// A pluck's numbers when the layer says none.
+    pub const DEFAULT: Pluck = Pluck {
+        ring: 1.5,
+        damp: 3000.0,
+        bright: 0.6,
+        lowest: 20.0,
+    };
+
+    #[cfg(feature = "serde")]
+    fn default_ring() -> f64 {
+        Pluck::DEFAULT.ring
+    }
+
+    #[cfg(feature = "serde")]
+    fn default_damp() -> f64 {
+        Pluck::DEFAULT.damp
+    }
+
+    #[cfg(feature = "serde")]
+    fn default_bright() -> f64 {
+        Pluck::DEFAULT.bright
+    }
+
+    #[cfg(feature = "serde")]
+    fn default_lowest() -> f64 {
+        Pluck::DEFAULT.lowest
+    }
 }
 
 impl Layer {
@@ -291,6 +379,8 @@ impl Layer {
             crush_bits: None,
             drive: None,
             pan: 0.0,
+            unison: None,
+            pluck: None,
         }
     }
 
@@ -306,7 +396,7 @@ impl Layer {
 }
 
 /// A waveform. Every one but a thin `Pulse` has the loudness of a full-scale sine (the same
-/// RMS), so changing a layer's wave does not change its weight in the sound.
+/// RMS; a `Pluck` at its start), so changing a layer's wave does not change its weight in the sound.
 ///
 /// The files' `"square"` is not here: it is a `Pulse` at half duty, and the loader makes it one
 /// before anything else sees it.
@@ -329,12 +419,23 @@ pub enum Wave {
     Lfsr,
     /// The same register in short mode, 93 steps long: a metallic, pitched buzz.
     LfsrShort,
+    /// A plucked string: a burst of noise round a tuned delay line ([`Pluck`]). Pitched, and
+    /// drawn from the seed as a noise is.
+    Pluck,
 }
 
 impl Wave {
     /// Whether the wave has a pitch, as opposed to a noise.
     pub fn pitched(self) -> bool {
-        matches!(self, Wave::Sine | Wave::Triangle | Wave::Saw | Wave::Pulse)
+        matches!(
+            self,
+            Wave::Sine | Wave::Triangle | Wave::Saw | Wave::Pulse | Wave::Pluck
+        )
+    }
+
+    /// Whether the wave is drawn from the seed: a noise, or a pluck's burst.
+    pub fn drawn(self) -> bool {
+        !self.pitched() || self == Wave::Pluck
     }
 
     /// Whether a layer of this wave must say its `freq`: a pitch, or a shift register's clock.

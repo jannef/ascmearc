@@ -2,8 +2,8 @@
 //! [`render`], which makes a whole rendering and brings it to the mix's loudness.
 //!
 //! Sample `n` is the moment `t = n / rate`. A voice is made once and then fills blocks; filling
-//! a block never allocates, and making one allocates only a sound's echo and room, whose delay
-//! lines are sized from its numbers (`tests/no_alloc.rs`), so the same voice can later run
+//! a block never allocates, and making one allocates only a sound's echo and room and its
+//! plucks' lines, whose delay lines are sized from its numbers (`tests/no_alloc.rs`), so the same voice can later run
 //! where the audio is made. [`render`] is a loop over it.
 //!
 //! **A layer** is its oscillator, shaped by its envelope, through its low-pass and its
@@ -39,6 +39,11 @@
 //! does arithmetic only. Its loudness is then made equal as any rendering's is; how much
 //! quieter it plays is the play's gain.
 //!
+//! **Unison and plucks** (docs/design/synth-orchestra/strings.md; `unison.rs`, `pluck.rs`). A
+//! layer in unison runs its oscillator's copies in place of the one; a spread one is rendered
+//! once for each ear, the right ear's by its twin. A pluck's delay line is the voice's, one
+//! vector of every pluck layer's lines, made with the voice and sized from each one's `lowest`.
+//!
 //! **The end.** A rendering is the sound's length and [`TAIL`] more, and that tail is faded by
 //! a raised cosine: the first and the last sample of every rendering are exactly zero.
 //!
@@ -60,10 +65,12 @@ use crate::filter::{self, BandTop, Coeffs, DcBlocker, Filter, Svf};
 use crate::loudness::{self, Loudness};
 use crate::noise::{Held, Noise, Rng, TURN};
 use crate::osc;
+use crate::pluck::{self, Loop};
 use crate::rough::{self, Crush, Drive};
 use crate::slot::{self, Shift};
-use crate::sound::{Layer, Limits, Sound, Wave};
+use crate::sound::{Layer, Limits, Pluck, Sound, Wave};
 use crate::space::{LowFeed, Space};
+use crate::unison::{self, Copies};
 
 /// Seconds a rendering runs past the sound's length: the room the filters' and the DC
 /// blocker's ringing is faded out in.
@@ -104,6 +111,10 @@ pub(crate) struct LayerVoice {
     /// `crush_bits`, as the number of steps on each side of zero.
     levels: Option<f64>,
     drive: Option<Drive>,
+    /// A pitched wave's copies, for a layer in unison.
+    copies: Option<Copies>,
+    /// A pluck's loop; its line is its owner's.
+    pluck: Option<Loop>,
 }
 
 impl LayerVoice {
@@ -179,7 +190,30 @@ impl LayerVoice {
                 .map(|clock| Crush::new(Sweep::new(layer, clock))),
             levels: layer.crush_bits.map(rough::levels),
             drive: layer.drive.map(|drive| Drive::new(drive, rate)),
+            copies: (layer.unison.as_ref())
+                .filter(|_| layer.wave != Wave::Pluck)
+                .map(|unison| Copies::new(unison, rng)),
+            pluck: (layer.wave == Wave::Pluck)
+                .then(|| Loop::new(&layer.pluck.unwrap_or(Pluck::DEFAULT), rate, rng)),
         }
+    }
+
+    /// The samples of line a pluck layer needs at `rate`; 0 for any other layer.
+    pub(crate) fn line_len(layer: &Layer, rate: f64) -> usize {
+        if layer.wave == Wave::Pluck {
+            pluck::line_len(layer.pluck.unwrap_or(Pluck::DEFAULT).lowest, rate)
+        } else {
+            0
+        }
+    }
+
+    /// A pluck's line starts at `offset` in the lines the layer is handed; how long it is (0
+    /// for any other layer).
+    pub(crate) fn place_line(&mut self, offset: usize) -> usize {
+        self.pluck.as_mut().map_or(0, |pluck| {
+            pluck.place(offset);
+            pluck.len()
+        })
     }
 
     /// The layer's first sample falls a little after its start, unless the start is on a
@@ -196,6 +230,9 @@ impl LayerVoice {
         let phase = ((turns - libm::floor(turns)) * TURN) as u32;
         if self.wave.pitched() {
             self.phase = phase;
+            if let Some(copies) = &mut self.copies {
+                copies.start(turns);
+            }
         } else {
             self.held = Held::new(self.noise.next(), phase);
         }
@@ -203,8 +240,8 @@ impl LayerVoice {
 
     /// The oscillator shaped by the envelope, `time` seconds after the layer started and before
     /// it ends, with the device at `rate`. A pitched wave's pitch is times `ratio` (1 for a
-    /// sound; a note's transposition); a noise's clock is not.
-    fn source(&mut self, time: f64, rate: f64, ratio: f64) -> f64 {
+    /// sound; a note's transposition); a noise's clock is not. `lines` holds a pluck's line.
+    fn source(&mut self, time: f64, rate: f64, ratio: f64, lines: &mut [f32]) -> f64 {
         let ratio = if self.wave.pitched() { ratio } else { 1.0 };
         if !self.started {
             self.start(time, ratio);
@@ -232,6 +269,17 @@ impl LayerVoice {
                 self.held.sample(step, reach, || noise.next())
             };
             return gain * value;
+        }
+        if let Some(pluck) = &mut self.pluck {
+            return gain * osc::fade(step) * pluck.tick(step, rate, lines);
+        }
+        if let Some(copies) = &mut self.copies {
+            let duty = if self.wave == Wave::Pulse {
+                self.duty.at(time)
+            } else {
+                0.5
+            };
+            return gain * copies.sample(self.wave, step, rate, duty);
         }
         let fade = osc::fade(step);
         let phase = f64::from(self.phase) / TURN;
@@ -278,10 +326,10 @@ impl LayerVoice {
     }
 
     /// The layer's sample `time` seconds after it started; past its end, what still rings.
-    /// `ratio` is [`LayerVoice::source`]'s.
-    pub(crate) fn sample(&mut self, time: f64, rate: f64, ratio: f64) -> f64 {
+    /// `ratio` and `lines` are [`LayerVoice::source`]'s.
+    pub(crate) fn sample(&mut self, time: f64, rate: f64, ratio: f64, lines: &mut [f32]) -> f64 {
         let source = if time < self.envelope.length() {
-            self.source(time, rate, ratio)
+            self.source(time, rate, ratio, lines)
         } else {
             0.0
         };
@@ -332,6 +380,11 @@ pub struct Voice {
     feed: Option<LowFeed>,
     /// The muffle's low-pass, once [`Voice::muffled`] gave it a corner.
     muffle: Option<Muffle>,
+    /// A layer whose copies are spread (`unison.spread`) is rendered for each ear: the layer
+    /// above for the left, and its twin here for the right.
+    twins: [Option<LayerVoice>; Limits::CEILING.layers],
+    /// The plucks' lines, one after another.
+    lines: Vec<f32>,
 }
 
 /// A muffled voice's low-pass (§5.4): one corner, a state for each channel.
@@ -351,7 +404,7 @@ struct Ear {
 
 /// A layer's gains in the two ears (§4.9): constant power, and both exactly 1 in the middle,
 /// so a centred layer is the same samples in both ears as it is in a mono sound.
-fn pan_gains(pan: f64) -> (f64, f64) {
+pub(crate) fn pan_gains(pan: f64) -> (f64, f64) {
     if pan == 0.0 {
         return (1.0, 1.0);
     }
@@ -400,13 +453,22 @@ impl Voice {
         check::validate(sound, &Limits::CEILING)?;
         let mut layers = [None; Limits::CEILING.layers];
         let mut gains = [(1.0, 1.0); Limits::CEILING.layers];
+        let mut twins = [None; Limits::CEILING.layers];
+        let mut lines = 0;
         for (index, (slot, layer)) in layers.iter_mut().zip(&sound.layers).enumerate() {
-            *slot = Some(LayerVoice::new(
-                layer,
-                f64::from(rate),
-                Rng::new(seed, index),
-                shift,
-            ));
+            let mut voice = LayerVoice::new(layer, f64::from(rate), Rng::new(seed, index), shift);
+            lines += voice.place_line(lines);
+            if layer.unison.is_some_and(|unison| unison.spread != 0.0) {
+                let mut twin = voice;
+                if let Some(copies) = &mut twin.copies {
+                    copies.weigh(unison::Ear::Right);
+                }
+                if let Some(copies) = &mut voice.copies {
+                    copies.weigh(unison::Ear::Left);
+                }
+                twins[index] = Some(twin);
+            }
+            *slot = Some(voice);
             gains[index] = pan_gains(layer.pan);
         }
         let end = slot::length(sound, shift);
@@ -433,6 +495,8 @@ impl Voice {
             lfe: sound.lfe,
             feed: None,
             muffle: None,
+            twins,
+            lines: vec![0.0; lines],
         })
     }
 
@@ -638,7 +702,8 @@ impl Voice {
         let count = left
             .len()
             .min(usize::try_from(remaining).unwrap_or(usize::MAX));
-        for (layer, &(to_left, to_right)) in self.layers.iter_mut().zip(&self.gains) {
+        let layers = self.layers.iter_mut().zip(&mut self.twins);
+        for ((layer, twin), &(to_left, to_right)) in layers.zip(&self.gains) {
             let Some(layer) = layer else { continue };
             let length = layer.envelope.length();
             for offset in 0..count {
@@ -646,14 +711,19 @@ impl Voice {
                 if time < 0.0 {
                     continue;
                 }
-                if time >= length && layer.settled() {
+                if time >= length && layer.settled() && twin.is_none_or(|twin| twin.settled()) {
                     break;
                 }
-                let value = layer.sample(time, self.rate, 1.0);
+                let value = layer.sample(time, self.rate, 1.0, &mut self.lines);
+                // A spread layer's right ear is its twin's.
+                let other = match twin {
+                    Some(twin) => twin.sample(time, self.rate, 1.0, &mut self.lines),
+                    None => value,
+                };
                 match &mut right {
                     Some(right) => {
                         left[offset] += (to_left * value) as f32;
-                        right[offset] += (to_right * value) as f32;
+                        right[offset] += (to_right * other) as f32;
                     }
                     None => left[offset] += value as f32,
                 }

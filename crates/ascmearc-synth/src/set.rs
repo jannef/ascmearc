@@ -30,13 +30,14 @@
 use crate::finish::Finish;
 use crate::loudness::Loudness;
 use crate::sound::{
-    Category, Curve, Echo, Jitter, Jump, Layer, Move, Reverb, Sound, Tremolo, Vibrato, Wave,
+    Category, Curve, Echo, Jitter, Jump, Layer, Move, Pluck, Reverb, Sound, Tremolo, Unison,
+    Vibrato, Wave,
 };
 use crate::voice::{self, Rendering, Voice};
 
 /// The format's number, which the seam's sound set carries for the maker to check. 2: the
-/// muffled renderings.
-pub const KIND: u16 = 2;
+/// muffled renderings; 3: a layer's `unison` and `pluck`.
+pub const KIND: u16 = 3;
 
 /// The most frames one step renders.
 pub const BLOCK: usize = 4096;
@@ -418,6 +419,17 @@ impl Out {
         self.option(layer.crush_bits, Self::u32);
         self.option(layer.drive, Self::f64);
         self.f64(layer.pan);
+        self.option(layer.unison, |out, unison| {
+            out.u32(unison.voices);
+            for value in [unison.detune, unison.spread, unison.phase] {
+                out.f64(value);
+            }
+        });
+        self.option(layer.pluck, |out, pluck| {
+            for value in [pluck.ring, pluck.damp, pluck.bright, pluck.lowest] {
+                out.f64(value);
+            }
+        });
     }
 
     fn loudness(&mut self, loudness: &Loudness) {
@@ -584,6 +596,7 @@ impl In<'_> {
             6 => Wave::Brown,
             7 => Wave::Lfsr,
             8 => Wave::LfsrShort,
+            9 => Wave::Pluck,
             other => return Err(format!("no wave {other}")),
         };
         let freq = self.option(Self::moving)?;
@@ -638,6 +651,22 @@ impl In<'_> {
             crush_bits: self.option(Self::u32)?,
             drive: self.option(Self::f64)?,
             pan: self.f64()?,
+            unison: self.option(|input| {
+                Ok(Unison {
+                    voices: input.u32()?,
+                    detune: input.f64()?,
+                    spread: input.f64()?,
+                    phase: input.f64()?,
+                })
+            })?,
+            pluck: self.option(|input| {
+                Ok(Pluck {
+                    ring: input.f64()?,
+                    damp: input.f64()?,
+                    bright: input.f64()?,
+                    lowest: input.f64()?,
+                })
+            })?,
         })
     }
 

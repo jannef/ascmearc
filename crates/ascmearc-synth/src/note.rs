@@ -23,7 +23,7 @@
 //!
 //! Everything inside is `f64`, and a sample under 10⁻²⁰ is written as zero, so a voice puts out
 //! zeros and numbers above 10⁻²⁰ and nothing between. Making one and running it allocate
-//! nothing.
+//! nothing: a pluck's delay line is handed to it by the player, which made it with the pool.
 
 use crate::filter::{self, BandTop, DcBlocker};
 use crate::noise::Rng;
@@ -59,6 +59,14 @@ pub fn tail_samples(patch: &Sound, rate: f64) -> u64 {
     libm::ceil(tail_seconds(patch) * rate) as u64
 }
 
+/// The samples of line a note of `patch` needs at `rate`: its pluck layers', one after
+/// another, each sized from its `lowest` (0 for a patch with no pluck).
+pub(crate) fn lines(patch: &Sound, rate: f64) -> usize {
+    (patch.layers.iter())
+        .map(|layer| LayerVoice::line_len(layer, rate))
+        .sum()
+}
+
 fn longest_decay(patch: &Sound) -> f64 {
     patch
         .layers
@@ -76,13 +84,11 @@ impl NoteVoice {
         let length = length.max(1);
         let seconds = length as f64 / rate;
         let mut layers = [None; PatchLimits::CEILING.layers];
+        let mut lines = 0;
         for (index, (place, layer)) in layers.iter_mut().zip(&patch.layers).enumerate() {
-            *place = Some(LayerVoice::note(
-                layer,
-                rate,
-                Rng::new(seed, index),
-                seconds,
-            ));
+            let mut voice = LayerVoice::note(layer, rate, Rng::new(seed, index), seconds);
+            lines += voice.place_line(lines);
+            *place = Some(voice);
         }
         let decay = longest_decay(patch);
         let tail = tail_samples(patch, rate);
@@ -132,8 +138,9 @@ impl NoteVoice {
             .fold(0.0, f64::max)
     }
 
-    /// The next sample, its pitched layers' pitch times `ratio`. Past its life, zero.
-    pub(crate) fn next(&mut self, ratio: f64) -> f64 {
+    /// The next sample, its pitched layers' pitch times `ratio`; `lines` holds its plucks'
+    /// lines ([`lines`]: the player's, so a note allocates nothing). Past its life, zero.
+    pub(crate) fn next(&mut self, ratio: f64, lines: &mut [f32]) -> f64 {
         if self.life >= self.span {
             return 0.0;
         }
@@ -145,7 +152,7 @@ impl NoteVoice {
             if local < 0.0 || (local >= layer.envelope().length() && layer.settled()) {
                 continue;
             }
-            sum += layer.sample(local, rate, ratio);
+            sum += layer.sample(local, rate, ratio, lines);
         }
         if let Some(top) = &mut self.top {
             sum = top.tick(sum);

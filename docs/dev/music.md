@@ -558,6 +558,13 @@ interrupted. On an Apple M5 Pro core (release, 2026-12-02):
 So design §10.5's `budget` (half a core) is 12 000 000 voice-samples a second, the starting
 number, confirmed: the *Vorspiel*'s 62 voices play as they are up to 192 kHz.
 
+The test measures two more patches after that one: the same with its saw a section of six
+copies in unison, and a plucked string (docs/design/synth-orchestra/strings.md). Measured back to
+back with the first under other builds (load 20 to 30, so read the ratios): a section costs 1.3
+to 1.6 times the two-layer patch, a plucked string 0.35 to 0.45 times. The budget holds for the
+patches it was measured with; a piece of sections costs more a voice, and M4b sets the budget
+from the patches it writes.
+
 ## The export
 
 `src/midi/` is design §13: `midi::smf(&Score)` and `midi::clip(&Score)` give the bytes of a

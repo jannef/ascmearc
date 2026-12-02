@@ -1266,6 +1266,8 @@ processor can do. It exists so that three things are known before a note plays:
 | the planning figure | 60 ns | an estimate: audio §11's "some tens of nanoseconds a sample" a layer, for a two-layer voice with its filter, its control grid, and its pan |
 | the one measurement | 16 ns | the mixer PR in flight, #2307 (release, an Apple M-series core, 48 kHz): 48 of the synth's `Voice`s of four layers took 3.8% of a core, and of one layer 1.5% (6.5 ns). Before the filter (audio PR 2), and without a note's control grid |
 | the note voice | 39 to 41 ns | M3a (release, an Apple M5 Pro core, at 48 to 768 kHz): 80 note voices of a two-layer patch, a saw through a moving resonant low-pass and a pulse, each with a gain ramp and its channel's gain and pan curves on the grid (`docs/dev/music.md`, "What the pool costs") |
+| a string section | 1.3 to 1.6 times the note voice | the strings (`synth-orchestra/strings.md`, measured back to back with the row above on a loaded machine): the same patch with its saw as six copies in unison. A copy of an oscillator is about 5 ns |
+| a plucked string | 0.35 to 0.45 times the note voice | the same measurement: one pluck layer |
 
 M3a measured the note voice itself, with its filter, natively, at two thirds of the
 planning figure; M6a measures it in the worklet. The planning figure is still the one the

@@ -14,7 +14,7 @@
 use std::fmt;
 
 use crate::slot::{self, Shift};
-use crate::sound::{Jitter, Jump, Layer, Limits, Move, PatchLimits, Sound, Wave};
+use crate::sound::{Jitter, Jump, Layer, Limits, Move, PatchLimits, Pluck, Sound, Wave};
 
 /// An inclusive range of a field.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -124,6 +124,15 @@ pub mod range {
     pub const DRIVE: Range = Range::new(1.0, 24.0);
     /// Hz: the device rates every guarantee holds at.
     pub const RATE: Range = Range::new(8000.0, 768_000.0);
+
+    /// Copies: `unison.voices`.
+    pub const UNISON_VOICES: Range = Range::new(2.0, crate::sound::Unison::MOST as f64);
+    /// Cents from the lowest copy to the highest: `unison.detune`.
+    pub const UNISON_DETUNE: Range = Range::new(0.0, 100.0);
+    /// A share: `unison.spread`, `unison.phase`, `pluck.bright`.
+    pub const SHARE: Range = Range::new(0.0, 1.0);
+    /// Seconds the fundamental takes to fall 60 dB: `pluck.ring`.
+    pub const PLUCK_RING: Range = Range::new(0.05, 20.0);
 }
 
 /// The most jumps a layer may have.
@@ -305,6 +314,9 @@ pub fn validate_patch(sound: &Sound, limits: &PatchLimits) -> Result<(), Error> 
         if written.pan != 0.0 {
             return Err(at(("pan", Problem::NotInPatch)));
         }
+        if written.unison.is_some_and(|unison| unison.spread != 0.0) {
+            return Err(at(("unison.spread", Problem::NotInPatch)));
+        }
         // `scaled` with no shift is the layer as written, its jumps left to `check_layer`.
         let mut layer = slot::scaled(written, &Shift::NONE);
         layer.hold = range::HOLD.max;
@@ -423,7 +435,7 @@ fn check_jitter(sound: &Sound, length: Range) -> Result<(), Error> {
         return Ok(());
     }
     // A noise is drawn from the slot's seed, so it differs between slots by itself.
-    let noisy = sound.layers.iter().any(|layer| !layer.wave.pitched());
+    let noisy = sound.layers.iter().any(|layer| layer.wave.drawn());
     if !varies && !noisy {
         return Err(of_sound(("variations", Problem::Same)));
     }
@@ -557,6 +569,7 @@ fn check_layer(layer: &Layer, jumps: &[Jump], time: f64) -> Result<(), Fault> {
         None => {}
     }
     check_stages(layer)?;
+    check_strings(layer)?;
 
     // What changes a pitch means nothing where there is none.
     let Some(freq) = &layer.freq else {
@@ -606,21 +619,61 @@ fn check_layer(layer: &Layer, jumps: &[Jump], time: f64) -> Result<(), Fault> {
         lowest -= vibrato.depth;
         highest += vibrato.depth;
     }
+    // The copies reach half the detune either side (`unison.rs`).
+    if let Some(unison) = &layer.unison {
+        lowest -= unison.detune / 200.0;
+        highest += unison.detune / 200.0;
+    }
+    // A pluck's line holds nothing lower than its `lowest`.
+    let floor = match layer.wave {
+        Wave::Pluck => layer.pluck.unwrap_or(Pluck::DEFAULT).lowest,
+        _ => range::FREQ.min,
+    };
+    let reach = Range::new(floor.max(range::FREQ.min), range::FREQ.max);
     // The extremes the pitch can reach. With no jump and no vibrato both factors are exactly 1.
     for (end, semitones) in [
         (freq.from.min(freq.to), lowest),
         (freq.from.max(freq.to), highest),
     ] {
         let value = end * libm::exp2(semitones / 12.0);
-        if !range::FREQ.holds(value) {
+        if !reach.holds(value) {
             return Err((
                 "freq",
                 Problem::Reaches {
                     value,
-                    range: range::FREQ,
+                    range: reach,
                 },
             ));
         }
+    }
+    Ok(())
+}
+
+/// A layer's unison and its pluck (docs/design/synth-orchestra/strings.md).
+fn check_strings(layer: &Layer) -> Result<(), Fault> {
+    if let Some(unison) = &layer.unison {
+        if !layer.wave.pitched() || layer.wave == Wave::Pluck {
+            let needs = "a sine, triangle, saw, or pulse wave";
+            return Err(("unison", Problem::Needs { needs }));
+        }
+        in_range(
+            "unison.voices",
+            f64::from(unison.voices),
+            range::UNISON_VOICES,
+        )?;
+        in_range("unison.detune", unison.detune, range::UNISON_DETUNE)?;
+        in_range("unison.spread", unison.spread, range::SHARE)?;
+        in_range("unison.phase", unison.phase, range::SHARE)?;
+    }
+    if let Some(pluck) = &layer.pluck {
+        if layer.wave != Wave::Pluck {
+            let needs = "a pluck wave";
+            return Err(("pluck", Problem::Needs { needs }));
+        }
+        in_range("pluck.ring", pluck.ring, range::PLUCK_RING)?;
+        in_range("pluck.damp", pluck.damp, range::CORNER)?;
+        in_range("pluck.bright", pluck.bright, range::SHARE)?;
+        in_range("pluck.lowest", pluck.lowest, range::FREQ)?;
     }
     Ok(())
 }

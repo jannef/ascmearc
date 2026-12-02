@@ -33,7 +33,7 @@ use std::ops::Range as Span;
 
 use crate::check::{self, Error, Problem, Range};
 use crate::filter;
-use crate::note::NoteVoice;
+use crate::note::{self, NoteVoice};
 use crate::sound::{PatchLimits, Sound};
 
 /// Samples between two control values, counted from a note's pass origin.
@@ -345,6 +345,10 @@ pub struct Player {
     /// The next sample's number: samples rendered since the player was made or reset.
     position: u64,
     mono: bool,
+    /// The plucks' delay lines: `stride` samples for each place, made with the pool.
+    lines: Vec<f32>,
+    /// The most line one note of any patch needs.
+    stride: usize,
 }
 
 impl Player {
@@ -371,6 +375,10 @@ impl Player {
             }
         }
         let places = 2 * setup.voices;
+        let stride = (setup.patches.iter())
+            .map(|patch| note::lines(&patch.sound, f64::from(rate)))
+            .max()
+            .unwrap_or(0);
         Ok(Player {
             rate,
             patches: setup.patches.clone(),
@@ -384,6 +392,8 @@ impl Player {
             steal: (libm::ceil(setup.steal_fade * f64::from(rate)) as u64).max(1),
             position: 0,
             mono: false,
+            lines: vec![0.0; places * stride],
+            stride,
         })
     }
 
@@ -560,11 +570,12 @@ impl Player {
         left: &mut [f64; CHUNK],
         right: &mut [f64; CHUNK],
     ) {
-        let (mono, steal) = (self.mono, self.steal);
+        let (mono, steal, stride) = (self.mono, self.steal, self.stride);
         for &index in &self.order {
             let Some(place) = &mut self.places[index] else {
                 continue;
             };
+            let lines = &mut self.lines[index * stride..(index + 1) * stride];
             let from = (place.begin.saturating_sub(first) as usize).max(span.start);
             for frame in from..span.end {
                 let sample = first + frame as u64;
@@ -585,7 +596,7 @@ impl Player {
                     // A straight fall that reaches zero on its last sample.
                     gain *= 1.0 - (sample - from + 1) as f64 / steal as f64;
                 }
-                let value = place.voice.next(values.ratio) * gain;
+                let value = place.voice.next(values.ratio, lines) * gain;
                 let (to_left, to_right) = if mono {
                     (FRAC_1_SQRT_2, FRAC_1_SQRT_2)
                 } else {

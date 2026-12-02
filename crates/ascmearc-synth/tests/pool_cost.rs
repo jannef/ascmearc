@@ -2,7 +2,9 @@
 //! of a two-layer patch with its filter, every one sounding, with a gain ramp and a channel's
 //! gain and pan curves on the grid, rendered in blocks of 256 frames at 48, 192, 384, and 768
 //! kHz. It prints nanoseconds a voice-sample, a core's share, and the budget that half a core
-//! allows (`[music].budget`, voice-samples a second).
+//! allows (`[music].budget`, voice-samples a second). Then the same for the strings' patches
+//! (docs/design/synth-orchestra/strings.md): that patch with its saw as a section of six
+//! copies, and a plucked string.
 //!
 //! A measurement, not a check: ignored by default, and run in release.
 //!
@@ -14,7 +16,7 @@ use std::hint::black_box;
 use std::time::Instant;
 
 use ascmearc_synth::player::{Param, Patch, Player, Ramp, Setup, Start, Tables};
-use ascmearc_synth::{Category, Layer, Move, Sound, Vibrato, Wave};
+use ascmearc_synth::{Category, Layer, Move, Pluck, Sound, Unison, Vibrato, Wave};
 
 struct Lists {
     ramps: Vec<Ramp>,
@@ -64,15 +66,52 @@ fn patch() -> Sound {
     sound
 }
 
+/// The planning figure's voice with its saw as a section: six copies 14 cents apart.
+fn section() -> Sound {
+    let mut sound = patch();
+    sound.layers[0].unison = Some(Unison {
+        voices: 6,
+        detune: 14.0,
+        spread: 0.0,
+        phase: 1.0,
+    });
+    sound
+}
+
+/// A harp's string, alone.
+fn harp() -> Sound {
+    let mut sound = Sound::new(
+        "harp",
+        Category::World,
+        vec![Layer {
+            freq: Some(Move::fixed(440.0)),
+            pluck: Some(Pluck {
+                ring: 3.0,
+                damp: 4000.0,
+                bright: 0.6,
+                lowest: 30.0,
+            }),
+            attack: 0.001,
+            decay: 0.3,
+            ..Layer::new(Wave::Pluck)
+        }],
+    );
+    sound.root = Some(69);
+    sound
+}
+
 #[test]
 #[ignore = "a measurement: run in release with --ignored --nocapture"]
 fn the_full_pool_costs() {
+    measure("a two-layer patch with its filter", patch());
+    measure("the same patch, its saw a section of six copies", section());
+    measure("a plucked string", harp());
+}
+
+fn measure(name: &str, sound: Sound) {
     let voices = 80;
     let setup = Setup {
-        patches: vec![Patch {
-            sound: patch(),
-            level: 0.0,
-        }],
+        patches: vec![Patch { sound, level: 0.0 }],
         voices,
         steal_fade: 0.008,
     };
@@ -102,7 +141,7 @@ fn the_full_pool_costs() {
         ],
     };
     let seconds = 2.0;
-    println!("{voices} voices of a two-layer patch with its filter, blocks of 256 frames:");
+    println!("{voices} voices of {name}, blocks of 256 frames:");
     println!("| Rate | ns a voice-sample | A core's share | Half a core's budget |");
     println!("|---|---|---|---|");
     for rate in [48000_u32, 192_000, 384_000, 768_000] {

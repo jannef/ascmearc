@@ -61,7 +61,7 @@
 # rough on purpose if asked. Every field but wave optional.
 #   wave         "sine", "triangle", "saw", "square" (a pulse at half duty, no `duty` beside
 #                it), "pulse", "white", "pink", "brown" (noises), "lfsr", "lfsr_short" (the
-#                NES's shift register, long and short)
+#                NES's shift register, long and short), "pluck" (a plucked string: `pluck`)
 #   freq         Hz, move (20 to 16000): the pitch, or a noise's clock. Required for a pitched
 #                wave and the two lfsr; a white, pink, or brown without it is full-band noise
 #   duty         share, move, pulse only (0.05 to 0.95; default 0.5)
@@ -85,3 +85,22 @@
 #   drive        dB pushed into a soft curve (1 to 24)
 #   pan          where the layer sits in the sound's two ears, -1 left to 1 right (default 0;
 #                not 0: the sound is stereo)
+#   unison       { voices, detune, spread, phase }: the oscillator as copies a little apart in
+#                pitch, a section rather than a player; sine, triangle, saw, or pulse
+#                (docs/design/synth-orchestra/strings.md)
+#                  voices   copies (2 to 8)
+#                  detune   cents from the lowest copy to the highest, evenly spaced around
+#                           freq (0 to 100)
+#                  spread   the copies across the ears, the lowest left (0 to 1; default 0; not
+#                           0: the sound is stereo; a patch's is 0)
+#                  phase    share of a cycle each copy's start is drawn from (0 to 1; default 1;
+#                           0: all start together)
+#                The copies together are as loud as one; half the detune either side must stay
+#                in freq's range
+#   pluck        { ring, damp, bright, lowest }, "pluck" only, each optional: the string
+#                  ring     seconds a partial far below damp takes to fall 60 dB (0.05 to 20;
+#                           default 1.5)
+#                  damp     Hz: a partial this high dies twice as fast (20 to 20000; default 3000)
+#                  bright   the burst's top, 200 Hz at 0 to 20 kHz at 1 (0 to 1; default 0.6)
+#                  lowest   Hz: the lowest pitch it is played at; a note under it sounds at it,
+#                           and a sound's freq may not reach under it (20 to 16000; default 20)
