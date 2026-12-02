@@ -59,10 +59,10 @@ gnome_letter = [
 greet = { text = "Iltaa. Istu alas, mä otan toiveita. Ei se tarkota, et mä soitan niitä.", of = "e9cdff" }
 greet_evil = [
     { text = "Mä soitan maksaville, en sun sorttisille.", of = "6bd997" },
-    { text = "Godgifu! Täällä on yks, jolle pitää näyttää ovee.", of = "8bbc20" },
+    { text = "Godgifu! Täällä on yks, jolle pitää näyttää ovea.", of = "8bbc20" },
 ]
 lines = [
-    { text = "Palkeet, koskettimet, ja pillit hoitaa loput. Helppoo, kato.", of = "6f3d1b" },
+    { text = "Palkeet, koskettimet, ja pillit hoitaa loput. Helppoa, kato.", of = "6f3d1b" },
     { text = "Godgifu maksaa mulle kaljassa ja punkassa. Reilu liksa, se.", of = "816512" },
     { text = "Hiiret meni palkeisiin viime talvena. Vinku kuukauden, se.", of = "809ce7" },
     { text = "Sisar Hildin mielestä mun rallit ei kelpaa Mynsteriin. Sopii mulle.", of = "574932" },
@@ -249,7 +249,7 @@ lines = [
     { text = "Messinki? Nätti. Vähän pehmee terään, mut käy heloihin.", of = "10d38d" },
     { text = "Kupari on pehmeetä ku voi, melkein. Taipuu ennen ku puree.", of = "50995c" },
     { text = "Tinasta ei oo miekaks. Sekota se kuparin kaa, ni saat pronssia.", of = "fd03a5" },
-    { text = "Tinaseos on pehmeetä ja helppoo käsitellä. Tuoppeja ja lautasia, ei teriä.", of = "fd83ed" },
+    { text = "Tinaseos on pehmeätä ja helppoa käsitellä. Tuoppeja ja lautasia, ei teriä.", of = "fd83ed" },
     { text = "Sinkki ja kadmium? Pehmeitä, ja ilkeitä työstää. Kukaan ei tao niistä.", of = "e3ee4e" },
     { text = "Lyijy on raskasta ku synti ja tylsää ku lusikka. Ei pidä loitsuakaan.", of = "70c37c" },
     { text = "Hopee on pehmeetä, mut se satuttaa kuolleita. Sylkee loitsut ulos, tosin.", of = "6d0cad" },
