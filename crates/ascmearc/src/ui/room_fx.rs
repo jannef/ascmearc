@@ -48,11 +48,9 @@ pub(super) fn draw(
                     },
                 );
             }
-            // Bare floor only: not a glyph that animates already, nor an object, a trap, a
-            // chest, or a feature.
-            let def = content.terrain(t);
-            let bare = def.walkable
-                && def.transparent
+            // Bare floor only: plain ground (no feature, door, or stairs), not a glyph that
+            // animates already, nor an object, a trap, or a chest.
+            let bare = content.terrain(t).is_ground()
                 && grid.console.anims()[i].entry == 0
                 && view.objects(p).is_empty()
                 && view.trap(p).is_none()
@@ -135,6 +133,40 @@ mod tests {
             ..Switches::ALL_ON
         };
         assert_eq!(glinting(&drawn(&world, still), 1..=7), 0);
+    }
+
+    #[test]
+    fn features_in_a_cold_hall_never_glint() {
+        // The cold hall's two bottom rows are open doors (a feature: walkable and open, but
+        // no bare floor), one of which the position picks for a glint were it floor.
+        let mut files = ascmearc_assets::files();
+        files.insert(
+            "levels/frost.toml",
+            "name = \"Frost\"\nambient = [255, 255, 255, 0]\nmap = '''\n\
+             #########\n#...@...#\n#DDDDDDD#\n#DDDDDDD#\n#########\n'''\n\
+             [[room]]\neffect = \"cold\"\narea = [1, 1, 7, 3]\n\
+             [legend]\n\"@\" = { terrain = \"floor\", spawn = \"player\" }\n\
+             \"D\" = \"door_open\"\n",
+        );
+        files.insert(
+            "scenarios/frost.toml",
+            "name = \"Frost\"\nstart_level = \"frost\"\n",
+        );
+        let content = Content::load(&files).expect("test content loads");
+        let world = World::new(Arc::new(content), "frost", None).expect("scenario starts");
+        let cold = world.content().room_effects().id("cold").expect("cold");
+        let anims = AnimTable::new(world.content(), |_| 0, true, Palette::Default);
+        let picked = (2..=3)
+            .flat_map(|y| (1..=7).map(move |x| Pos::new(x, y)))
+            .any(|p| anims.room(world.content().room_effect(cold), p).is_some());
+        assert!(picked, "some door would glint were it bare floor");
+        let grid = drawn(&world, Switches::ALL_ON);
+        let cols = grid.console.cols() as usize;
+        let lit = (2..=3)
+            .flat_map(|y| (1..=7).map(move |x| y * cols + x))
+            .filter(|&i| grid.console.anims()[i].entry != 0)
+            .count();
+        assert_eq!(lit, 0, "a door never glints");
     }
 
     #[test]
