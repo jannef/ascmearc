@@ -203,6 +203,8 @@ impl Client {
             level_origin: self.map.grid.level_origin,
             layout: self.rendering.layout.generation,
             dev: input::dev_keys(&self.args),
+            visual: &self.rendering.visual,
+            motion: self.rendering.effects.motion,
         };
         crate::ui::draw(&shown, &mut self.drawn, &mut self.console);
     }
