@@ -922,8 +922,8 @@ game's thread (the host)     set-up thread (audio/setup.rs)       audio thread (
   later. The seam's `Stream` (`render` stereo frames and say whether more is to come, `set` a
   control, `mark` where it has got to), `Mark`, `StreamMaker`, and the frame's
   `Audio::streams` (`StreamCommand`: `Load`, `Play`, `Gain`, `Set`, `Stop`, `Forget`, plain data,
-  so `Frame` keeps its derives) are `frontend/audio.rs`'s; no host acts on the commands yet
-  (the set-up thread's part is M3d's). The mixer has `STREAMS` (8) slots of **two places**
+  so `Frame` keeps its derives) are `frontend/audio.rs`'s; the desktop's set-up thread acts on
+  the commands ("The desktop's output", the streams). The mixer has `STREAMS` (8) slots of **two places**
   each, taken through the supply door in each slot's order: `Supply::Start { slot, serial,
   stream, bus, gain, fade }`, `Gain`, `Set`, `Stop`. A place is a stream, its serial, its bus,
   its own gain (a `Ramp`, so a fade of seconds is straight and per sample), and its state; the
@@ -935,7 +935,7 @@ game's thread (the host)     set-up thread (audio/setup.rs)       audio thread (
   again. Each stream leaves through the garbage door as `Garbage::Stream { slot, serial, left,
   stream }`, `left` being `Left::Leaving` (faded out after a replace or a stop), `Ended`,
   `Current` (sounding when `let_go` took it), or `Refused` (a slot or bus it has not, a gain or
-  fade that is no number; kept with the refused buffers, so `can_supply` covers it). Streams are
+  fade that is no number or is negative; kept with the refused buffers, so `can_supply` covers it). Streams are
   rendered a mixer's piece at a time into a stereo scratch made with the slots, onto their
   bus's left and right (a stream has no feed); a start before the mixer's numbers is kept and
   sounds once they come (they may come in the same block). Tests: `audio/stream_tests.rs`, the
@@ -966,9 +966,10 @@ golden)`, and the release configuration, and the release workflow's Linux build.
 this is what is built. **Nothing audio runs on the game's thread**: it forwards, and that is
 all.
 
-- **The host's handle** (`audio/output.rs`, `Output`): `Output::start(system, maker)` starts
-  the set-up thread, `audio-setup`, with the game's `BufferMaker`. Each frame
-  `Output::frame(&audio, focused)` sends the mixer's numbers and the sound set to the set-up
+- **The host's handle** (`audio/output.rs`, `Output`): `Output::start(system, maker,
+  streams)` starts the set-up thread, `audio-setup`, with the game's `BufferMaker` and its
+  stream makers (`(kind, Box<dyn StreamMaker>)`). Each frame `Output::frame(&audio, focused)`
+  sends the mixer's numbers, the sound set, and the frame's stream commands to the set-up
   thread's channel (unbounded: a send never blocks) and the rest to the open mixer's command
   ring through the `Feed` (with no device, the feed keeps the numbers and the plays are
   dropped). `Output::news` reads the set-up thread's news with `try_recv`: `News::Opened`
@@ -979,7 +980,8 @@ all.
   thread one wake at the most; one that has not answered (a system call that hangs) is left
   behind.
 - **The window host** (`host/sound.rs`): with `audio-device`, `host::App::sound` (default
-  `None`) is asked once for a maker; given one, the host starts an `Output` on
+  `None`) is asked once for a maker, and then `host::App::streams` (default none) for the
+  stream makers; given a maker, the host starts an `Output` on
   `audio::device::Cpal`. Each tick the news go into the next frame's input
   (`Pump::event`), `Frame::audio` is forwarded with whether the window has the keyboard (the
   hush of `mute_unfocused`), and the teardown stops it. The headless host and the web host
@@ -1020,6 +1022,32 @@ all.
   supply ring, and a reference to every buffer the mixer held are kept as a `Closing` until
   the audio side's end of the garbage ring is gone and empty; then they are dropped, here. At
   the thread's end a `Closing` whose audio side has not let go is leaked, never freed there.
+- **The streams** (`audio/streaming.rs`, `Streaming`; `docs/design/music.md` §11.2, §11.6).
+  `Load` gives a piece's bytes to the maker of its `kind`, `Forget` lets it go. A piece is
+  built for the open rate a `StreamMaker::build` step at a time, one piece to its end, before
+  any step of a buffer: first the piece a slot waits for, then every other loaded one. **Each
+  slot's order is kept**: a command waits only behind an earlier one for its slot (a `Play`
+  whose piece is not built, a slot to resume); a `Stop` takes what waits for its slot with it
+  and is passed on. A `Play` becomes `Supply::Start` with the next serial (the box from
+  `StreamMaker::play`); `Gain`, `Set`, and `Stop` go as they are; every supply goes onto the
+  supply ring before the buffers. Commands with a slot past `STREAMS`, a bus past `BUSES`, or
+  a number that is not finite, or a negative gain or time, do nothing. **The shadow** of each
+  slot (the piece, its current serial, bus, last gain, controls up to 64, whether it plays) is
+  updated when a supply is made. A stream back from the garbage ring is read for its name and
+  dropped here: `Ended` or `Refused` with the current serial silences the shadow, `Current`
+  (its device closed) gives the shadow its `Mark`. **Streams out and not back** are capped at
+  `streaming::OUT` (`REFUSALS + 2 × STREAMS + 1`), so the garbage ring always takes all the
+  audio side hands back; a start past it waits. **A device that closes**: the supplies not
+  yet on its ring are dropped, and each slot that plays is to resume; once a device is open
+  and the closed ones' garbage is all back, each is started again (`play(piece,
+  Some(mark))`, or from the start if its stream never reached the mixer) with its bus, gain,
+  and controls and a fade in of `RESUME_FADE` (0.25 s; the mix file's `[music].resume_fade`
+  with M5), its piece built first at a new rate, before any buffer. At the same rate the
+  makers keep their builds: nothing is built again. At the thread's end, the supply ring of a
+  `Closing` whose audio side has not let go is leaked with its references, so a start on it is
+  never freed by that side. Tests: `audio/streaming_tests.rs` (one thread) and
+  `tests/audio_streams.rs` (the fake device of `tests/support/audio_fake.rs`, shared with
+  `tests/audio_output.rs`).
 - **Noticing a change**: the error hook (a generation's error closes and reopens at once),
   and at each wake `System::default_output`: a different name, or a default configuration of
   another rate or channel count, reopens.
