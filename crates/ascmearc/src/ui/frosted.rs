@@ -1,12 +1,13 @@
 //! The menu's window as frosted glass over the title scene (#2299; `assets/data/title.toml`'s
-//! `[frost]`, docs/dev/rendering.md "The title scene"): the UI's glass panels
+//! `[frost]`, docs/dev/rendering.md "The title scene"), and the death screen's over the world
+//! where the run ended (#2391): the UI's glass panels
 //! ([`Console::glaze`]) are packed with clear backgrounds, and under each the engine blurs the
 //! painting and lays the frost's tint over it (`Post::frosts`). The panel's text and frame are
 //! the UI's, drawn over the frost unblurred.
 //!
-//! Only over the title scene, never over a run, and only with the `distortion` effect on (the
-//! blur shares it with the heat haze and the depth blur): reduced effects keep the opaque
-//! window.
+//! Only over the title scene or under the death screen, never over a run still being played,
+//! and only with the `distortion` effect on (the blur shares it with the heat haze and the depth
+//! blur): reduced effects keep the opaque window.
 
 use crate::frontend;
 use crate::game::GameContent;
@@ -16,11 +17,12 @@ use crate::render::{ConsoleLayout, Effects};
 use crate::settings::{Palette, Role};
 use ascmearc_core::content::TitleFrost;
 
-/// The frost of the title's menu window, if there is one this frame: the scene's `[frost]`,
-/// while there is no run and the `distortion` effect is on.
-pub(crate) fn frost(content: &GameContent, effects: &Effects, run: bool) -> Option<TitleFrost> {
+/// The frost of the glass panels, if there is one this frame: the title scene's `[frost]`,
+/// while no run is being played (`playing`: a run without the death screen over it) and the
+/// `distortion` effect is on.
+pub(crate) fn frost(content: &GameContent, effects: &Effects, playing: bool) -> Option<TitleFrost> {
     let frost = content.0.title()?.frost?;
-    (!run && effects.distortion).then_some(frost)
+    (!playing && effects.distortion).then_some(frost)
 }
 
 /// The frosts under `console`'s glass panels, in the order they were drawn: each over its
@@ -63,14 +65,14 @@ mod tests {
     }
 
     #[test]
-    fn the_title_has_a_frost_with_distortion_on_and_no_run() {
+    fn the_title_and_the_death_screen_have_a_frost_with_distortion_on() {
         let content = content();
         let on = Settings::default().effective_effects(false);
         let reduced = Settings::default().effective_effects(true);
         assert!(on.distortion && !reduced.distortion);
         let shipped = frost(&content, &on, false).expect("the shipped scene's frost");
         assert_eq!(Some(shipped), content.0.title().unwrap().frost);
-        assert_eq!(frost(&content, &on, true), None, "over a run");
+        assert_eq!(frost(&content, &on, true), None, "over a run being played");
         assert_eq!(frost(&content, &reduced, false), None, "reduced effects");
     }
 

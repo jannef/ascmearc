@@ -32,6 +32,7 @@ use super::App;
 use super::events::translate;
 use super::pump::Pump;
 use super::surface::{Drawn, Graphics};
+use super::web_sound::Sound;
 use crate::renderer::Gpu;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -49,14 +50,16 @@ use winit::window::{Window, WindowId};
 /// page is left. It returns as soon as the loop is set going (the browser calls it from then
 /// on), or with an error if there is no such canvas or no loop; what fails later (no WebGPU
 /// adapter, no device) is logged, and the client is given its last frame.
-pub fn run(app: Box<dyn App>, canvas: &str) -> Result<(), String> {
+pub fn run(mut app: Box<dyn App>, canvas: &str) -> Result<(), String> {
     let canvas = (web_sys::window().and_then(|window| window.document()))
         .and_then(|document| document.get_element_by_id(canvas))
         .and_then(|element| element.dyn_into::<HtmlCanvasElement>().ok())
         .ok_or_else(|| format!("the page has no canvas with the id `{canvas}`"))?;
     let event_loop = EventLoop::new().map_err(|e| format!("no event loop: {e}"))?;
+    let sound = Sound::start(app.as_mut(), &canvas);
     event_loop.spawn_app(Host {
         app,
+        sound,
         canvas,
         pump: Pump::default(),
         graphics: None,
@@ -72,6 +75,8 @@ pub fn run(app: Box<dyn App>, canvas: &str) -> Result<(), String> {
 /// The loop's state: the client, its canvas, and what draws on it.
 struct Host {
     app: Box<dyn App>,
+    /// The page's sound: forwarded, never made here.
+    sound: Sound,
     canvas: HtmlCanvasElement,
     pump: Pump,
     /// Before `window`, so that it is dropped first: the surface is on the canvas.
@@ -119,9 +124,11 @@ impl Host {
         let size = window.inner_size();
         let size = [size.width, size.height];
         self.pump.resized(size, window.scale_factor() as f32);
+        self.sound.news(&mut self.pump);
         let Some(mut frame) = self.pump.frame(self.app.as_mut(), elapsed) else {
             return;
         };
+        self.sound.frame(&frame);
         graphics.renderer.take(&mut frame);
         if frame.capture.is_some() {
             return self.fail(event_loop, "a capture needs the host with no window".into());

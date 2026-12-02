@@ -20,7 +20,9 @@
 //! a frame says [`Frame::quit`], and then everything is dropped in order, on the thread that
 //! made it: the renderer, the surface, the device, the window. The host starts no thread of
 //! its own but the sound's set-up thread (`sound`: only with the `audio-device` feature and a
-//! client that gives a maker, [`App::sound`]), which is waited for one wake at the most.
+//! client that gives a maker, [`App::sound`]), which is waited for one wake at the most. On a
+//! page the sound is the page's script's (`web_sound`, the `audio-web` feature): a worker and
+//! an AudioWorklet, no thread of the host's.
 
 #[cfg(target_os = "macos")]
 mod dock;
@@ -37,6 +39,8 @@ mod sound;
 mod surface;
 #[cfg(target_arch = "wasm32")]
 pub mod web;
+#[cfg(target_arch = "wasm32")]
+mod web_sound;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod window;
 
@@ -64,8 +68,9 @@ pub trait App {
 
     /// The maker of the client's sound buffers, asked for once when the window host starts
     /// (docs/design/audio.md §2.4). `None` (the default): the client makes no sound, and the
-    /// host opens no device and starts no thread. Only the window host asks, and only with the
-    /// engine's `audio-device` feature.
+    /// host opens no device and starts no thread. The window host asks with the engine's
+    /// `audio-device` feature; the web host asks with `audio-web`, and takes a maker only as
+    /// a yes: on a page the audio module renders with the same code (§6.6).
     fn sound(&mut self) -> Option<Box<dyn BufferMaker>> {
         None
     }

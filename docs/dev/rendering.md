@@ -326,13 +326,14 @@ of small glyphs as a painter lays dabs. `Client::frame` calls
   picture every run (the `main-menu` golden).
 - **The menu over it**: `[calm]` dims the painting behind the menu's panel, and the legal
   notice on the bottom row stands on a plate of the panel's colour (`menu.rs`). The panel is
-  frosted glass (#2299, `ui/frosted.rs`): the main menu's and the Settings screen's `Panel`s
-  are glass (`Panel::glaze`, `Console::glaze`); while there is no run and the `distortion`
-  effect is on, `Rendering::compose` packs their cells of the panel's background clear (a cell
+  frosted glass (#2299, `ui/frosted.rs`): the main menu's, the Settings screen's, and the death
+  screen's `Panel`s are glass (`Panel::glaze`, `Console::glaze`); while no run is being played
+  (there is none, or the death screen is open over it: #2391) and the `distortion` effect is
+  on, `Rendering::compose` packs their cells of the panel's background clear (a cell
   of another background, or under a later panel, stays opaque), and each becomes a
   `Post::frosts` entry over its cells with `[frost]`'s `sigma`, `tint` (through the palette, as
-  a background), and `opacity`. Over a run, with `distortion` off (reduced effects), or with no
-  `[frost]`, the panel is opaque as before. Its text and frame stay crisp over the blur.
+  a background), and `opacity`. Over a run being played (the pause menu), with `distortion` off (reduced
+  effects), or with no `[frost]`, the panel is opaque as before. Its text and frame stay crisp over the blur.
 - **Not there for free glyphs** (the engine's, so not used here): the heat haze and the
   animation table (`wave`, `flow`, `shimmer`) are the console shader's, on cells of the
   atlas's size; the scene's glitter and waver are computed on the CPU instead.

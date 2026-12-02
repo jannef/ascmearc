@@ -20,7 +20,7 @@ Rust is pinned in `rust-toolchain.toml`; cargo is in `~/.cargo/bin` (in a fresh 
 | Run the headless CLI | `cargo dev-cli --help` (with the test world) |
 | Tests | `cargo test --workspace` |
 | Lint | `cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings` |
-| WASM check | `cargo check -p ascmearc -p ascmearc-core --target wasm32-unknown-unknown` |
+| WASM check | `cargo check -p ascmearc -p ascmearc-core -p ascmearc-worklet --target wasm32-unknown-unknown` |
 | Dependency audit | `cargo deny --all-features check` |
 | Screenshot smoke test | `cargo xtask smoke` |
 | Short GIF for a PR | `cargo xtask clip --scenario arena --actions "effect:fireball@30,14" -o target/x.gif` (`--strip N`: a PNG of N frames too; `--keep-frames DIR`) |
@@ -64,6 +64,7 @@ crates/ascmearc-assets the content under assets/ embedded for the binaries (#158
 crates/ascmearc-cli    headless dev tool on top of core (no engine, no window)
 crates/ascmearc-icon   the app icon's one generator (docs/dev/icon.md): nothing of the game
 crates/ascmearc-engine the engine: the seam the client and a host share (std-only), and behind features its wgpu renderer (WGSL shaders) and winit host (docs/dev/client.md)
+crates/ascmearc-worklet the web's audio module, `audio.wasm`: the engine's mixer and the synth for the page's worker and AudioWorklet (docs/dev/client.md "The web's output")
 crates/ascmearc        the client as a library (input, UI, effects, saves, what to draw) and the game as its binary, on the engine's host
 crates/workspace-hack no code: pins features so every member shares one ascmearc-core build (docs/dev/merging.md)
 xtask                 dev tasks: captures, goldens, web build, wiki, docs-check, generators, benchmarks
@@ -157,7 +158,8 @@ A successful compile does not verify anything visual. Before opening a PR:
 - One branch and PR per issue (or a tight group of related issues); reference issues with
   `Closes #N`. CI must be green before a squash merge into `main`.
 - CI runs on Linux only (`.github/workflows/ci.yml`): Linux (fmt, clippy, test, orphan
-  snapshots); Linux (gen-vast `--check`, docs-check, hygiene, lang, wiki `--check-links`, smoke, the window smoke test, golden); wasm32;
+  snapshots; on a PR, clippy and tests only for the crates it changes and their dependents:
+  `docs/dev/merging.md` "CI on a pull request"); Linux (gen-vast `--check`, docs-check, hygiene, lang, wiki `--check-links`, smoke, the window smoke test, golden); wasm32;
   the release configuration; cargo-deny and the licences; the web build on pushes to `main`,
   then the web smoke test on it and on the engine's web host (non-blocking for now); the abcjs oracle's `--check` (non-blocking). macOS is not run in Actions: development happens on macOS, so run the full local check there
   before every PR (a PR built by a cloud agent, `ops/agents/`, runs it on Linux instead).
