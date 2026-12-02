@@ -1259,16 +1259,17 @@ processor can do. It exists so that three things are known before a note plays:
 3. a piece that asks for more (ours, or a mod's) is told so at load, with the bar, instead
    of dropping a horn on some player's machine.
 
-**What a voice costs.** Two numbers exist, and neither is the note voice's own:
+**What a voice costs.** Three numbers exist, and the last is the note voice's own:
 
 | | A voice-sample | From |
 |---|---|---|
 | the planning figure | 60 ns | an estimate: audio §11's "some tens of nanoseconds a sample" a layer, for a two-layer voice with its filter, its control grid, and its pan |
 | the one measurement | 16 ns | the mixer PR in flight, #2307 (release, an Apple M-series core, 48 kHz): 48 of the synth's `Voice`s of four layers took 3.8% of a core, and of one layer 1.5% (6.5 ns). Before the filter (audio PR 2), and without a note's control grid |
+| the note voice | 39 to 41 ns | M3a (release, an Apple M5 Pro core, at 48 to 768 kHz): 80 note voices of a two-layer patch, a saw through a moving resonant low-pass and a pulse, each with a gain ramp and its channel's gain and pan curves on the grid (`docs/dev/music.md`, "What the pool costs") |
 
-M3a measures the note voice itself, with its filter, natively, and M6a in the worklet; their
-numbers replace both. Until then the planning figure is the one used, because it is the
-cautious one. By it:
+M3a measured the note voice itself, with its filter, natively, at two thirds of the
+planning figure; M6a measures it in the worklet. The planning figure is still the one the
+table below uses, because it is the cautious one, and the worklet's is not known. By it:
 
 | Voices | A core's share at 48 kHz | Of a 256-frame block's 5.3 ms | At 192 kHz, a core's share |
 |---|---|---|---|
@@ -1321,8 +1322,9 @@ it is at 48. No pool size is right for both. So there is a second number, `[musi
 (§10.5): the most **voice-samples a second** one stream may ask of the audio thread.
 
 - It starts at 12 000 000: the *Vorspiel*'s 62 voices at 192 000 Hz (11 904 000), which is
-  0.72 of a core by the planning figure and 0.19 by the measured one. M3a sets it from its
-  measurement, to half a core on the slowest machine it measures.
+  0.72 of a core by the planning figure. M3a set it from its measurement, to half a core on
+  the slowest machine it measured: 40.5 ns a voice-sample at 48 kHz gives 12 340 000, so it
+  stays 12 000 000 (0.48 of that core for the *Vorspiel* at 192 kHz).
 - It is checked when the timed score is built for a device, against the piece's own peak
   (the loader's count) times the rate.
 - **A piece past it is not silenced and loses no voice.** It is made at the rate divided by
@@ -1908,7 +1910,8 @@ if somebody changes it mid-flight".)
 - **The effects are not held.** A buffer is rendered once, off the audio thread, at the
   device's true rate, and playing it costs additions. What a high rate costs the effects is
   time on the set-up thread and memory (audio §6.5).
-- M3a measures the full pool at 48, 192, 384, and 768 kHz, and sets `budget` from it.
+- M3a measured the full pool at 48, 192, 384, and 768 kHz (39 to 41 ns a voice-sample) and
+  kept `budget` at 12 000 000, half a core by it (§9.4).
 
 ### 11.6 A device, a rate, or a layout that changes while a piece plays
 
@@ -2537,7 +2540,7 @@ no measurable difference.
 **The set-up thread** (M3b measures). Building the *Vorspiel*'s timed score: some tens of
 milliseconds, once a rate. It delays the first note by that much, inside `start_delay`.
 
-**The audio thread** (M3a measures). §9.4's table: by the planning figure of 60 ns a
+**The audio thread** (M3a measured: 39 to 41 ns a voice-sample, §9.4). §9.4's table: by the planning figure of 60 ns a
 voice-sample, 80 voices at 48 kHz are 230 ms of work a second, 23% of one core, and 1.2 ms
 of a 256-frame block's 5.3. By the one measurement there is (#2307: 16 ns for the synth's
 voice of four layers, before the filter) it is a quarter of that. The cursor adds a

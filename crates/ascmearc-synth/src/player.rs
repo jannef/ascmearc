@@ -241,17 +241,18 @@ struct Control {
     pitch_ramp: Walk,
     gain_curve: Walk,
     pan_curve: Walk,
-    /// The player's sample of the grid point behind: `now` is its values, `next` the next's.
-    grid: u64,
+    /// The player's sample of the grid point behind (below zero for a note of the lead that
+    /// starts in the stream's first samples): `now` is its values, `next` the next's.
+    grid: i64,
     now: Values,
     next: Values,
 }
 
 impl Control {
     /// The values at the player's sample `point`, a grid point.
-    fn at(&mut self, tables: &impl Tables, point: u64) -> Values {
-        let life = point as i64 - self.onset;
-        let pass = point as i64 - self.origin as i64;
+    fn at(&mut self, tables: &impl Tables, point: i64) -> Values {
+        let life = point - self.onset;
+        let pass = point - self.origin as i64;
         let db =
             self.gain_db + self.gain_ramp.value(tables, life) + self.gain_curve.value(tables, pass);
         let semitones = self.semitones + self.pitch_ramp.value(tables, life);
@@ -266,26 +267,26 @@ impl Control {
     }
 
     /// The grid point at or before the player's sample `sample`, counted from the origin.
-    fn grid_before(&self, sample: u64) -> u64 {
+    fn grid_before(&self, sample: u64) -> i64 {
         let since = sample as i64 - self.origin as i64;
-        let back = since.rem_euclid(GRID as i64) as u64;
-        sample - back
+        sample as i64 - since.rem_euclid(GRID as i64)
     }
 
     /// Sets the grid around `sample`, the voice's first.
     fn begin(&mut self, tables: &impl Tables, sample: u64) {
         self.grid = self.grid_before(sample);
         self.now = self.at(tables, self.grid);
-        self.next = self.at(tables, self.grid + GRID);
+        self.next = self.at(tables, self.grid + GRID as i64);
     }
 
     /// The values at the player's sample `sample`, drawn straight between the grid points;
     /// `sample` only moves forward, one at a time.
     fn values(&mut self, tables: &impl Tables, sample: u64) -> Values {
-        if sample >= self.grid + GRID {
-            self.grid += GRID;
+        let (sample, grid) = (sample as i64, GRID as i64);
+        if sample >= self.grid + grid {
+            self.grid += grid;
             self.now = self.next;
-            self.next = self.at(tables, self.grid + GRID);
+            self.next = self.at(tables, self.grid + grid);
         }
         let share = (sample - self.grid) as f64 / GRID as f64;
         let line = |now: f64, next: f64| now + (next - now) * share;

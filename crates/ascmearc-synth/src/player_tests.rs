@@ -551,6 +551,39 @@ fn a_setup_out_of_its_ranges_is_refused() {
 }
 
 #[test]
+fn a_note_of_the_lead_reads_its_curves_before_the_origin() {
+    // A pickup three samples into the stream, its pass beginning 97 samples later: its grid
+    // counts from that origin, so its first grid point is before the stream's first sample.
+    let tables = Lists {
+        ramps: Vec::new(),
+        curves: vec![ramp(Param::Gain, -97, 0, -12.0, 0.0)],
+    };
+    let mut pickup = note(69.0, 2000);
+    (pickup.gain, pickup.origin) = (0..1, 100);
+    let notes = [(3, pickup)];
+    let whole = play(
+        &mut player(&[sine()], 2, 48000),
+        &tables,
+        &notes,
+        3000,
+        &[3000],
+    );
+    let cut = play(
+        &mut player(&[sine()], 2, 48000),
+        &tables,
+        &notes,
+        3000,
+        &[1, 5, 64],
+    );
+    assert!(whole == cut);
+    let left = left(&whole);
+    // It sounds from its first samples, and from the origin on the curve holds its end.
+    assert!(left[3..40].iter().any(|&x| x != 0.0));
+    let rise = level(&left, 1800, 109, 1.0) - level(&left, 600, 109, 1.0);
+    assert!(rise.abs() < 0.01, "{rise}");
+}
+
+#[test]
 fn a_note_of_no_patch_is_not_played() {
     let mut player = player(&[sine()], 2, 48000);
     let mut start = note(60.0, 1000);

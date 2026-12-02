@@ -491,6 +491,69 @@ placed on samples as design §10.1 places them, half-open, the tail rounded up),
 when a tail grows, and bounds each channel's. Its regression file holds a case that a zero
 guard fails at 8 000 Hz.
 
+## Notes and the player
+
+Design §9 is built in the synthesiser, `crates/ascmearc-synth` (whose own rules hold: `libm`
+only, no allocation once made, the same bits everywhere). Nothing uses it yet: the timed score
+and the cursor that drive it are M3b's.
+
+| Where | What |
+|---|---|
+| `sound.rs` | `Sound::root`, a key number (60 middle C, 0 to 127); `key("F#3")` reads the files' pitch names (`C-1` to `G9`, a `#` or a `b`); `PatchLimits` (`layers`: 2, ceiling 4) |
+| `check.rs` | `validate_patch(sound, limits)`: everything `validate` checks but the layers' `hold` and the whole length; a `root`, one variation, no `jitter`, `limits.layers` layers, and mono and dry (no layer `pan`, `echo`, `reverb`, `lfe`: `Problem::NotInPatch`). A jump may fall as late as a hold of 4 s would reach |
+| `note.rs` | `NoteVoice`: the streaming voice's layers (`voice.rs`'s `LayerVoice::note`), its band's top and DC blocker, and the tail's fade, all in `f64` |
+| `player.rs` | `Player`, `Setup` and `Patch` (the patch's level in dB is given, not measured), `Start`, the `Tables` trait and its `Ramp` records, the grid (`GRID`, 32) |
+| `control.rs` | `Pitch::scaled` (a ratio before the speaker's steps snap it), `Envelope::note` and `release_at` |
+
+### Decisions the design leaves open
+
+| What | As built |
+|---|---|
+| A note's envelope | the rise, held at full, until the note's end (`length / rate` seconds into the note, less the layer's `at`); then the fall from the gain the rise reached. A layer whose `at` is at or after the note's end is silent |
+| A move with no `over` | runs for the note's length; a layer with `repeat` keeps one repeat, as in a sound |
+| Transposition | a pitched layer's pitch times `2^((pitch − root + pitch ramp) / 12)`, the ratio on the grid; a noise's clock is not moved, and neither are the filters |
+| A ramp record | `from` and `to` in samples (a note ramp's of the note's life, a curve's from its pass's origin, below zero in the lead), `start`, `end`, and its `Param` (`Gain`, `Pitch`, `Pan`). The records of one param are one line over the note's life or the pass: before the first its `start`, between two the last begun, after the last its `end`. A note's ramps are one list, sorted by `from`, both params in it; a channel's gain and pan are two |
+| A ramp's units | gain in dB and pitch in semitones, added to the note's own; the channel's gain in dB added too; pan −1 to 1. The gain is `exp(dB × ln 10 / 20)` and the ratio `exp2(semitones / 12)` at each grid point, and both are drawn straight between |
+| The pan | constant power; 0 is `√½` in both ears, and −1 and 1 are exact silence in the other ear (`cos` of a quarter turn is not quite 0) |
+| When a note is let in | on its own sample, as the block renders: `start` holds it (up to `PENDING` times `voices` of them), and the block is rendered in spans between the notes' samples. Who is sounding and who gives way then do not depend on where blocks are cut |
+| Stealing | with `voices` sounding, the one whose level is least gives way (its grid gain times its loudest layer's envelope; a note not yet begun is never the least), the oldest of equals; it falls straight to zero over `steal_fade` from the newcomer's sample. The pool has `voices` places for voices sounding and as many for voices falling; a note that finds none free is not played |
+| A note started at an age | its oscillators' phases are the turns their opening pitch, at the ratio of its first sample, makes in that time; noise, filters, and the DC blocker start from rest |
+| `release_all` | every note's end is now: each layer falls from where it is, and notes not yet begun are let go |
+
+### Tests
+
+`patch_tests.rs` (the pitch names; `validate_patch`'s every refusal; a four-minute drone's
+hold); `note_tests.rs` (a note is its sound with the `hold` set to its length, within the
+`f32` the sound adds its layers in; a sweep with no `over`; a short note's fall; `release`; a
+note at an age against the uninterrupted one); `player_tests.rs` (every key's pitch within a
+cent at 48 kHz, by zero crossings, and four other rates; the length and the tail to the
+sample, zero at both ends, at eleven rates from 8 000 to 768 000 Hz; a four-minute note; a
+gain ramp's level at its ends and at a cut within 0.1 dB; a pitch ramp; a channel's curves
+read from each pass's origin, bit for bit; the pan; any cut into blocks gives the same bits,
+with voices giving way, at every rate; a reset; the sum's order; the stealing rule; a note of
+the lead before its origin; and golden hashes of single notes at 44 100, 48 000, and 96 000
+Hz, `snapshots/ascmearc_synth__player__tests__single_notes_render_to_the_same_bits.snap`).
+Every sample the player puts out in them is checked finite and never subnormal.
+`tests/no_alloc.rs` holds `start`, `render`, `set_mono`, `release_all`, and `reset` under
+`assert_no_alloc` at 8, 48, and 768 kHz.
+
+**What the pool costs** (`tests/pool_cost.rs`, ignored by default; `cargo test -p
+ascmearc-synth --release --test pool_cost -- --ignored --nocapture`): 80 voices of a two-layer
+patch (a saw through a moving resonant low-pass and a pulse), every one sounding with a gain
+ramp and a channel's gain and pan curves, in blocks of 256 frames. The fastest of many short
+slices is taken, so a machine busy with other work measures what it does when it is not
+interrupted. On an Apple M5 Pro core (release, 2026-12-02):
+
+| Rate | ns a voice-sample | 80 voices: a core's share | Half a core: voice-samples a second |
+|---|---|---|---|
+| 48 000 | 40.5 | 16% | 12 340 000 |
+| 192 000 | 38.7 | 59% | 12 920 000 |
+| 384 000 | 38.7 | 119% | 12 930 000 |
+| 768 000 | 38.7 | 237% | 12 940 000 |
+
+So design §10.5's `budget` (half a core) is 12 000 000 voice-samples a second, the starting
+number, confirmed: the *Vorspiel*'s 62 voices play as they are up to 192 kHz.
+
 ## Fuzzing
 
 `cargo xtask fuzz abc [--minutes N]` (`xtask/src/fuzz.rs`) runs libFuzzer on
