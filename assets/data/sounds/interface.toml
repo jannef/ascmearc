@@ -1,0 +1,40 @@
+# The interface's sounds (docs/design/audio.md §9.2): the terminal's own voice, a square from
+# the PC speaker's timer (`pit`), with hard, short edges.
+
+[[sound]]                       # a key that did nothing, an action refused
+id = "beep"
+category = "interface"
+spatial = false
+priority = 8
+instances = 1
+cooldown = 0.12
+gain = -2
+
+[[sound.layer]]
+wave = "square"
+freq = 880
+pit = true                      # divisor 1356: 879.9 Hz
+attack = 0.002
+hold = 0.07
+decay = 0.03
+curve = "linear"
+lowpass = 6000
+
+[[sound]]                       # a menu's cursor moving: the shortest thing that is still a tone
+id = "tick"
+category = "interface"
+spatial = false
+priority = 3
+instances = 1
+cooldown = 0.03
+gain = -6
+
+[[sound.layer]]
+wave = "square"
+freq = 1760
+pit = true
+attack = 0.001
+hold = 0.006
+decay = 0.012
+curve = "linear"
+lowpass = 5000

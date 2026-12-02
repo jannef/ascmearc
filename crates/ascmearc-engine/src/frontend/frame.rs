@@ -46,6 +46,10 @@ pub struct Frame {
     /// Asked in a frame to be saved: the host writes that frame's picture to the path, and
     /// ends the process after the last one (`--capture`'s one picture, `--clip`'s frames).
     pub capture: Option<CaptureRequest>,
+    /// The frame's sound: the levels, the mixer's numbers and the sound set when they change,
+    /// and the plays that start in it (docs/design/audio.md §2.4). A host with no sound
+    /// device (a capture, a run with none) ignores it.
+    pub audio: super::Audio,
     /// Asks the host to measure how fast its GPU blends particles. It answers in a later
     /// frame's input with [`InputEvent::FillMeasured`](super::InputEvent::FillMeasured),
     /// within a few seconds, having measured over several frames without holding any back; a

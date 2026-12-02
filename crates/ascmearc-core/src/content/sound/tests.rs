@@ -50,12 +50,33 @@ fn refused_with(path: &str, from: &str, to: &str) -> (String, String) {
 }
 
 #[test]
-fn the_shipped_files_hold_the_defaults_and_no_sound_yet() {
+fn the_shipped_files_hold_the_defaults_and_the_first_sounds() {
     let content = crate::test_support::builtin();
     let sounds = content.sounds();
     assert_eq!(sounds.limits(), &SoundLimits::default(), "limits.toml");
     assert_eq!(sounds.mix(), &SoundMix::default(), "mix.toml");
-    assert!(sounds.all().is_empty());
+    // The design's first twelve (docs/design/audio.md §9.2), by family.
+    let ids: Vec<&str> = sounds.all().iter().map(|sound| sound.id.as_str()).collect();
+    assert_eq!(
+        ids,
+        [
+            "descend",
+            "hit",
+            "miss",
+            "beep",
+            "tick",
+            "lightning",
+            "thunder_roll",
+            "fire",
+            "frost",
+            "step",
+            "door",
+            "pickup"
+        ]
+    );
+    assert_eq!(sounds.file_of("lightning"), Some("data/sounds/magic.toml"));
+    // Every rendering is a buffer, in every slot.
+    assert_eq!(sounds.buffers(), 28);
     assert_eq!(sounds.mix().duck.spares, vec![Category::Alerts]);
     assert_eq!(sounds.mix().heard.loud.lowpass, None);
 }
@@ -285,6 +306,18 @@ fn every_mix_number_is_in_its_range_and_the_refusal_names_the_mix_file() {
             "`heard.faint.gain` is 3: it goes from -48 to 0",
         ),
         (
+            "gain = -8.0",
+            "gain = -2.0",
+            "`heard`: the gains must fall from `loud` to `clear` to `faint`, and they are -3, \
+             -2, and -14",
+        ),
+        (
+            "gain = -14.0",
+            "gain = -8.0",
+            "`heard`: the gains must fall from `loud` to `clear` to `faint`, and they are -3, \
+             -8, and -8",
+        ),
+        (
             "lowpass = 3000.0",
             "lowpass = 30000.0",
             "`heard.clear.lowpass` is 30000: it goes from 20 to 20000",
@@ -346,10 +379,11 @@ fn the_numbers_files_belong_to_the_base_folder_alone() {
 
 #[test]
 fn the_rules_never_read_a_sound() {
-    // The same run with sounds added and the mix changed plays out the same, and a save stays
-    // valid: no rule reads the folder and it is not in the fingerprint.
+    // The same run with the sounds changed and the mix changed plays out the same, and a save
+    // stays valid: no rule reads the folder and it is not in the fingerprint.
     let mut files = ContentFiles::builtin();
     files.insert("data/sounds/interface.toml", BEEP);
+    files.insert("data/sounds/magic.toml", "");
     let mix = files.get_optional("data/sounds/mix.toml").expect("shipped");
     let changed = mix
         .replace("count = 24", "count = 4")
@@ -357,7 +391,7 @@ fn the_rules_never_read_a_sound() {
     assert_ne!(mix, changed);
     files.insert("data/sounds/mix.toml", &changed);
     let other = Content::load(&files).expect("changed sounds load");
-    assert_eq!(other.sounds().all().len(), 1);
+    assert_eq!(other.sounds().all().len(), 1 + 6);
     let builtin = crate::test_support::builtin();
     assert_eq!(
         other.fingerprint_for("showcase"),

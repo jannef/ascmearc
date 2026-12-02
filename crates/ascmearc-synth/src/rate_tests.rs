@@ -46,18 +46,23 @@ fn the_plain_waves_are_as_loud_and_as_bright_at_every_rate() {
             (power, Stats::of(&samples, rate, 0.4).centroid)
         };
         let (power, centroid) = measure(48000);
-        for rate in RATES {
+        for rate in [44100, 48000, 96000, 192_000] {
             let (other_power, other_centroid) = measure(rate);
-            // A wave with steps is a little duller on a slower device: the two-sample
-            // correction rolls the top of the band off as sinc²(f / rate), 6 dB at 20 kHz on
-            // a 44.1 kHz device and 1.3 dB on a 96 kHz one. A thin pulse, whose power is
-            // mostly up there, shows it most: half a decibel. Every other wave is held to
-            // 0.2 dB and 2 %.
+            // A step's correction spans one sample of a 48 kHz device at that rate and above
+            // (`osc.rs`), and a sample below it: a wave with steps is a little duller on a
+            // slower device, its top rolled off as sinc²(f / rate) rather than sinc²(f /
+            // 48 000), 1 dB more at 16 kHz on a 44.1 kHz one. A thin pulse, whose power is
+            // mostly up there, shows it most: half a decibel. Every other wave, and every wave
+            // on a faster device, is held to 0.2 dB and 2 %.
             let stepped = sound
                 .layers
                 .iter()
                 .any(|layer| matches!(layer.wave, Wave::Saw | Wave::Pulse));
-            let (level, slack) = if stepped { (0.6, 0.08) } else { (0.2, 0.02) };
+            let (level, slack) = if stepped && rate < 48000 {
+                (0.6, 0.08)
+            } else {
+                (0.2, 0.02)
+            };
             let off = decibels(other_power / power);
             assert!(
                 off.abs() < level,
@@ -67,6 +72,40 @@ fn the_plain_waves_are_as_loud_and_as_bright_at_every_rate() {
             assert!(
                 (ratio - 1.0).abs() < slack,
                 "{name} at {rate}: centroid {other_centroid:.0} Hz against {centroid:.0} Hz"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_clocked_noise_is_the_same_wave_at_every_faster_rate() {
+    // A clocked noise draws one value a tick, at the same moments at every rate, so it is one
+    // stepped wave; its steps are smoothed over the same time (`osc.rs`), so a faster device
+    // draws the same wave more finely. Under a high-pass, where its steps are most of what is
+    // left, it was 9 % brighter at 96 kHz than at 48 kHz when the smoothing spanned a sample.
+    // What is left is what a device folds back: a smoothed step is still 8 dB down at 24 kHz,
+    // which a 48 kHz device folds into the band and a faster one carries and cuts. The busy
+    // shift register at 3 kHz shows it most: 2.4 % brighter on every faster device.
+    for (wave, clock) in [(Wave::White, 220.0), (Wave::Lfsr, 3000.0)] {
+        let layer = Layer {
+            highpass: Some(Move::fixed(2500.0)),
+            ..steady(wave, Some(clock), 1.0)
+        };
+        let sound = sound([layer]);
+        let measure = |rate| {
+            let samples = render(&sound, rate, 5).expect("it renders");
+            let power =
+                band_power(&samples, rate, 0.0, HEARD) * samples.len() as f64 / f64::from(rate);
+            (power, Stats::of(&samples, rate, 0.4).centroid)
+        };
+        let (power, centroid) = measure(48000);
+        for rate in [44100, 88200, 96000, 192_000] {
+            let (other_power, other_centroid) = measure(rate);
+            let off = decibels(other_power / power);
+            assert!(off.abs() < 0.2, "{wave:?} at {rate}: {off:.3} dB");
+            assert!(
+                (other_centroid / centroid - 1.0).abs() < 0.03,
+                "{wave:?} at {rate}: centroid {other_centroid:.0} Hz against {centroid:.0} Hz"
             );
         }
     }
@@ -274,12 +313,11 @@ fn a_driven_full_band_noise_is_given_the_same_noise_at_every_rate() {
     // 2 kHz at 96 kHz against 48 kHz, and 5.6 dB at 192 kHz. With the band's top taken off
     // first, the curve is given the same noise at every rate.
     //
-    // What is left is the stage's own, and follows the rate (the notes of `rough.rs`). The
-    // mean over the line between two samples takes more of the top the slower the device: a
-    // faster one keeps 1 to 2 dB more between 8 and 16 kHz, and reads up to 1 dB louder for
-    // it. And that line is less like the noise the slower the device, which leaves a slower
-    // one 0.1 to 1.1 dB more under 2 kHz. Held to 1.5 dB as made and under 2 kHz; running
-    // the stage at twice the rate (planned: §4.5) is what will tighten this.
+    // And the stage itself is the same at every rate: its mean spans 1/48 000 s, not a sample
+    // (the notes of `rough.rs`). When it spanned a sample, a faster device kept 1 to 2 dB more
+    // between 8 and 16 kHz and read up to 1.2 dB louder for it, and a slower one 0.1 to 1.1 dB
+    // more under 2 kHz. Now each is within 0.3 dB of 48 kHz (a noise is another draw at
+    // another rate: what is left is mostly the draw's).
     let (low, top) = ((100.0, 2000.0), (8000.0, 16000.0));
     for (wave, drive) in [(Wave::White, 6.0), (Wave::White, 12.0), (Wave::Pink, 12.0)] {
         let layer = Layer {
@@ -292,17 +330,11 @@ fn a_driven_full_band_noise_is_given_the_same_noise_at_every_rate() {
             let (other_loudness, [other_lows, other_tops]) = made(&sound, rate, [low, top]);
             let off = other_loudness - loudness;
             let lows_off = other_lows - lows;
-            assert!(
-                off.abs() < 1.5 && lows_off.abs() < 1.5,
-                "{wave:?} driven {drive} dB at {rate}: {off:+.2} LU as made and \
-                 {lows_off:+.2} dB under 2 kHz against 48 kHz"
-            );
-            // The drive's own top: more of it the faster the device.
             let tops_off = other_tops - tops;
-            let wanted = if rate < 48000 { -1.0..0.0 } else { 0.5..2.5 };
             assert!(
-                wanted.contains(&tops_off),
-                "{wave:?} driven {drive} dB at {rate}: {tops_off:+.2} dB between 8 and 16 kHz"
+                off.abs() < 0.3 && lows_off.abs() < 0.3 && tops_off.abs() < 0.3,
+                "{wave:?} driven {drive} dB at {rate}: {off:+.2} LU as made, {lows_off:+.2} dB \
+                 under 2 kHz, and {tops_off:+.2} dB between 8 and 16 kHz against 48 kHz"
             );
         }
     }

@@ -1,7 +1,10 @@
 # Ascmearc — Particles as data, drawn by the engine
 
 Design for #2268, written against `origin/main` at 48b6d222c (the game on its own engine, Bevy
-gone). Nothing here is implemented; §10 cuts it into small PRs once the design is approved.
+gone). **Built through §10's PR 8** (2026-12-02): the old CPU path is gone and the current
+truth is `docs/dev/rendering.md` "Particles" and "Rain", `docs/dev/client.md` ("The frame",
+"The engine's renderer"), `docs/dev/content.md`, and `docs/dev/mods.md`. §10's row 9, the
+additions, continues under #2258 and #2268; §1 describes the game before PR 1.
 
 **Revised 2026-12-01**, with the owner's approval, after the comparison with cocos2d, libGDX,
 and Godot on PR #2269: continuous emitters start warm (§9.4), `follow` (§3.1, §9.4), one
@@ -1518,7 +1521,11 @@ field. Each of the five has a test of the CPU reference of its own, in the PR na
 | `density` | 2 | the slots kept at 0.4 are a subset of those kept at 0.7 for the same seeds, about 40 % of them; at 1 every slot is kept; a dropped parent has no children |
 | `then` up to 4, and chains | 9 (drips) | each of a parent's `count` children is born at the parent's death, in place and time; child 0 is the same particle at counts 1 and 4; the children differ from each other. **A depth-3 chain** (the firework of §6, counts 1, 4, 2, 1): for several seeds and times, every level-3 particle's birth equals, in place and time, the death of the level-2 particle of its path as `evaluate` computes it on its own, and that one's the level-1's, and that one's the root's; the number of live particles at each level never passes `slotsₙ × countsₙ`; the instance index decodes to the path and back. The loader's tests: a cycle of two and a kind naming itself are refused with the cycle named, a chain one past `chain_depth` is refused, one at it loads |
 
-**What is deleted at the end** (PR 8):
+**What is deleted at the end** (PR 8). Each item went with the PR whose step replaced it
+(4 to 7, and #2334 for `FreeGlyph::slant`); PR 8 found none of them left in the workspace.
+SplitMix's `Rng` stays, moved to `render/rng.rs`: the spell effects' shapes and the standing
+flames, which are no particles (§5.7), draw from it; `Wet` went too, its bits made by
+`ui/particle_mask.rs`.
 
 - `render/particles.rs`: `ambient`, `trail`, `burst`, `particle`, the SplitMix `Rng`, and
   `Particle`. What is left of the module is the packing of kinds and emitters into rows.

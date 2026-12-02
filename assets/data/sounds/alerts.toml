@@ -1,0 +1,27 @@
+# The alerts (docs/design/audio.md §9.2): what a duck never holds down.
+
+[[sound]]                       # a level change: a slow fall of three notes that closes up as it goes
+id = "descend"
+category = "alerts"
+spatial = false
+priority = 9
+instances = 1
+gain = -2
+
+[[sound.layer]]                 # the three notes, from the speaker
+wave = "square"
+freq = 330
+pit = true
+jumps = [{ at = 0.12, semitones = -5 }, { at = 0.24, semitones = -12 }]
+attack = 0.004
+hold = 0.3
+decay = 0.2
+lowpass = { from = 3000, to = 400 }
+
+[[sound.layer]]                 # the floor under them
+wave = "saw"
+freq = { from = 82, to = 55 }
+attack = 0.05
+decay = 0.45
+level = -10
+lowpass = 500

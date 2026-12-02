@@ -43,6 +43,11 @@ impl Pump {
         self.pending.push(InputEvent::Key(key));
     }
 
+    /// Another happening for the client: the sound's news (`AudioOpened`, `AudioClosed`).
+    pub fn event(&mut self, event: InputEvent) {
+        self.pending.push(event);
+    }
+
     /// The window lost the keyboard.
     pub fn focus_lost(&mut self) {
         self.pending.push(InputEvent::FocusLost);
