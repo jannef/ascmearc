@@ -115,6 +115,7 @@ impl<B: AsRef<[u8]>, C: Crew<Timed<B>>> MusicStream<B, C> {
         let hold = self.timed.hold();
         if hold == 1 {
             (self.cursor).block_with(&self.timed, &mut self.player, &mut self.crew, out);
+            self.crew.rest();
             self.placer.process(out);
             return self.more();
         }
@@ -141,6 +142,7 @@ impl<B: AsRef<[u8]>, C: Crew<Timed<B>>> MusicStream<B, C> {
                 }
             }
         }
+        self.crew.rest();
         self.placer.process(out);
         self.more()
     }

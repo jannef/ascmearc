@@ -111,6 +111,52 @@ fn a_band_plays_a_held_rate_and_shares_its_threads() {
     assert!(alone == out_a && alone == out_b);
 }
 
+#[test]
+fn a_limited_band_plays_a_single_threads_bits() {
+    let band = Band::<Arc<[u8]>>::new(8);
+    assert_eq!(band.limited(0).threads(), 1);
+    assert_eq!(band.limited(3).threads(), 3);
+    assert_eq!(band.limited(20).threads(), 8);
+    let packed = piece();
+    let timed = Timed::build(&packed, 48_000, Quality::MAX)
+        .expect("it times")
+        .shared();
+    let frames = 48_000;
+    let alone = stream(&timed, None, None, (frames, 240));
+    for threads in [1, 2, 5] {
+        let mut stream =
+            MusicStream::with_crew(timed.clone(), None, band.limited(threads)).expect("a stream");
+        let mut out = vec![0.0_f32; 2 * frames];
+        for piece in out.chunks_mut(2 * 240) {
+            assert!(stream.render(piece));
+        }
+        assert!(alone == out, "{threads} of the band's 8 threads");
+    }
+}
+
+#[test]
+fn a_build_counts_the_budgets_its_piece_costs() {
+    use crate::timed::{Build, Progress};
+    let packed = piece();
+    let cost = crate::pack::Piece::read(&packed).expect("it reads").costs;
+    let max = cost.len() - 1;
+    let unit = f64::from(ascmearc_synth::cost::UNIT);
+    // The default budget holds the little piece many times over; one that Max at 96 kHz is
+    // two and a half of needs three.
+    let tight = (cost[max] as f64 * 96_000.0 / unit / 2.5) as u64;
+    for (budget, want) in [(Music::DEFAULT.budget, 1), (tight, 3)] {
+        let music = Music {
+            budget,
+            ..Music::DEFAULT
+        };
+        let packed = packed_with_music(&music);
+        let mut build = Build::new(packed, 96_000, Quality::MAX).expect("a build");
+        assert_eq!(build.budgets(), None);
+        while let Progress::More = build.step() {}
+        assert_eq!(build.budgets(), Some(want), "a budget of {budget}");
+    }
+}
+
 /// #2468: each helper calls the band's `start` once, first (the host raises its priority).
 #[test]
 fn each_helper_calls_start_first() {

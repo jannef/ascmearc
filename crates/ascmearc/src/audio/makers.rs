@@ -4,7 +4,8 @@
 //! thread and nowhere else; the game's thread never does. When the host renders its streams
 //! ahead of the audio thread it gives the music more than one thread
 //! ([`StreamMaker::threads`]), and each stream's voices are rendered by a shared [`Band`] of
-//! them (docs/dev/music.md "Rendered ahead").
+//! them, on as many as its piece costs budgets ([`Build::budgets`]; docs/dev/music.md
+//! "Rendered ahead").
 
 use crate::frontend::{Buffer, BufferMaker, Mark, Step, Stream, StreamMaker};
 use ascmearc_music::{Band, Build, MusicStream, Progress, Quality, Timed};
@@ -49,6 +50,8 @@ struct Piece {
     quality: Quality,
     build: Option<Build<Arc<[u8]>>>,
     timed: Option<Timed<Arc<[u8]>>>,
+    /// The budgets the built piece costs: the threads its streams need.
+    budgets: u32,
 }
 
 /// The music's pieces: each timed for the device's rate in [`Build`]'s steps, and played as a
@@ -58,8 +61,12 @@ struct Piece {
 pub struct MusicMaker {
     rate: Option<u32>,
     pieces: BTreeMap<u32, Piece>,
-    /// The threads its streams' voices are rendered on, when the host gives it more than one.
+    /// The threads the host gives its streams' voices (0 until it says: one).
+    threads: usize,
+    /// Those threads, made once a piece needs more than one.
     band: Option<Band<Arc<[u8]>>>,
+    /// What the band's helpers call first (the host's priority for a render thread).
+    start: Option<fn()>,
 }
 
 impl StreamMaker for MusicMaker {
@@ -75,6 +82,7 @@ impl StreamMaker for MusicMaker {
                 quality,
                 build: None,
                 timed: None,
+                budgets: 1,
             },
         );
         Ok(())
@@ -106,6 +114,7 @@ impl StreamMaker for MusicMaker {
         match build.step() {
             Progress::More => Step::More,
             Progress::Done(timed) => {
+                held.budgets = build.budgets().unwrap_or(1);
                 (held.build, held.timed) = (None, Some(timed.shared()));
                 Step::Done(())
             }
@@ -116,31 +125,40 @@ impl StreamMaker for MusicMaker {
         }
     }
 
+    /// A stream on as many threads as its piece costs budgets, at most the host's: one renders
+    /// on the render thread alone, more on a handle of the band ([`Band::limited`]).
     fn play(&mut self, piece: u32, resume: Option<Mark>) -> Option<Box<dyn Stream>> {
-        let timed = self.pieces.get(&piece)?.timed.clone()?;
+        let held = self.pieces.get(&piece)?;
+        let timed = held.timed.clone()?;
+        let threads = (held.budgets as usize).min(self.threads);
         let mark = match resume {
             None => None,
             Some(mark) => Some(ascmearc_music::Mark::from_words(mark.0)?),
         };
-        Some(match &self.band {
-            None => Box::new(Playing(
-                MusicStream::with_crew(timed, mark, InTurn(1)).ok()?,
-            )),
-            Some(band) => Box::new(Playing(
-                MusicStream::with_crew(timed, mark, band.clone()).ok()?,
-            )),
-        })
+        if threads <= 1 {
+            let stream = MusicStream::with_crew(timed, mark, InTurn(1)).ok()?;
+            return Some(Box::new(Playing(stream)));
+        }
+        let (most, start) = (self.threads, self.start.unwrap_or(|| {}));
+        let band = self
+            .band
+            .get_or_insert_with(|| Band::with_start(most, start));
+        let stream = MusicStream::with_crew(timed, mark, band.limited(threads)).ok()?;
+        Some(Box::new(Playing(stream)))
     }
 
     fn forget(&mut self, piece: u32) {
         self.pieces.remove(&piece);
     }
 
-    /// A band of `threads` for the streams made from now on (those made before keep theirs);
-    /// none for one thread. Its helpers call `start` first.
+    /// The threads for the streams made from now on (those made before keep theirs): another
+    /// number lets the band go, and the next stream that needs one makes it anew, its helpers
+    /// calling `start` first.
     fn threads(&mut self, threads: usize, start: fn()) {
-        if self.band.as_ref().map_or(1, Band::threads) != threads {
-            self.band = (threads > 1).then(|| Band::with_start(threads, start));
+        self.start = Some(start);
+        if self.threads != threads {
+            self.threads = threads;
+            self.band = None;
         }
     }
 }

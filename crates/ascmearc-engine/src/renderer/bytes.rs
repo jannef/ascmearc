@@ -398,7 +398,9 @@ pub(super) const GLYPH_VERTEX: usize = 128;
 pub(super) const GLOW_VERTEX: usize = 60;
 
 fn floats(bytes: &mut Vec<u8>, values: &[f32]) {
-    values.iter().for_each(|v| bytes.extend(v.to_ne_bytes()));
+    values
+        .iter()
+        .for_each(|v| bytes.extend_from_slice(&v.to_ne_bytes()));
 }
 
 /// The free glyphs' vertices: position, local, colour, glyph, the three bands, the morph, and
@@ -409,9 +411,13 @@ pub(super) fn glyph_vertices(vertices: &[GlyphVertex]) -> Vec<u8> {
         floats(&mut bytes, &v.position);
         floats(&mut bytes, &v.local);
         floats(&mut bytes, &v.color);
-        v.glyph.iter().for_each(|g| bytes.extend(g.to_ne_bytes()));
+        v.glyph
+            .iter()
+            .for_each(|g| bytes.extend_from_slice(&g.to_ne_bytes()));
         v.bands.iter().for_each(|band| floats(&mut bytes, band));
-        v.morph.iter().for_each(|m| bytes.extend(m.to_ne_bytes()));
+        v.morph
+            .iter()
+            .for_each(|m| bytes.extend_from_slice(&m.to_ne_bytes()));
         floats(&mut bytes, &v.sides);
         floats(&mut bytes, &v.tilt);
     }
