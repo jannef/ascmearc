@@ -452,6 +452,7 @@ orc_war_chief = "örkki|sota|päällikkö/4*A"
 orc_warlord = "örkki|sota|herra/9"
 orc_warrior = "örkki|soturi/6"
 ordgar = { word = "mestari Ordgar", proper = true }
+organist = "urkuri/6"
 osrick = { word = "veli Osrick", proper = true }
 pale_drinker = "kalpea/15 juoja/10"
 panther = "pantteri/6"
