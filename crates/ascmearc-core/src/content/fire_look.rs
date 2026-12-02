@@ -29,8 +29,9 @@ pub struct FireLook {
     pub fray: f32,
     /// The noise's pieces, in cells.
     pub grain: f32,
-    /// How far the fire overhangs a cell beside it that is not burning (or only sooted), in
-    /// cells, a noise deciding where: its edge never follows the cells. At most 1.
+    /// How far, in cells, the fire's edge wanders either side of the line between a burning
+    /// cell and one beside it that is not burning (or only sooted), a noise deciding where. At
+    /// most 1.
     pub edge: f32,
     /// A cell beside the fire outside it counts as catching (and burning out) this long after
     /// its neighbour: a lone burning cell catches all over within it.

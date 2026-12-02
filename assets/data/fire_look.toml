@@ -19,8 +19,9 @@
 # scorch      how long before the front reaches a place it scorches toward the char
 # fray        the most the noise puts a place's moments off, either way
 # grain       the noise's pieces, in cells
-# edge        how far, in cells, the fire overhangs a cell beside it that does not burn, a noise
-#             deciding where, so its edge never follows the cells (at most 1)
+# edge        how far, in cells, the fire's edge wanders either side of the line between a
+#             burning cell and one beside it that does not burn, a noise deciding where, so the
+#             edge never follows the cells (at most 1)
 # fill        a cell beside the fire outside it counts as catching (and burning out) this long
 #             after its neighbour, so a lone burning cell catches all over within it and the fire
 #             never creeps into what does not burn

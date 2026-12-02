@@ -201,9 +201,11 @@ pub enum BurnMode {
     /// A look with `soot` above 0 is a cell that does not burn: it only scorches, stopping at
     /// `soot` of the way to the look's light char, with the front's heat passing over it.
     /// A cell with none counts, to the cells in the fire beside it, as the moments the client
-    /// gave its texel (later than theirs), so a lone burning cell still catches all over; the
-    /// fire overhangs it (and a soot cell) only by up to [`BurnParams::edge`], a noise deciding
-    /// where, so the fire's edge never follows the cells.
+    /// gave its texel (later than theirs), so a lone burning cell still catches all over.
+    /// Between it (or a soot cell) and a burning cell the fire's edge wanders either side of
+    /// the cells' line by up to [`BurnParams::edge`], a noise deciding where: the fire
+    /// overhangs it there, and gives the burning cell's pixels to it elsewhere (they show it,
+    /// until the burning cell's paint has gone), so the edge never follows the cells.
     Map,
 }
 
@@ -289,8 +291,8 @@ pub struct BurnParams {
     pub settle: f32,
     pub flare: f32,
     pub warmth: f32,
-    /// [`BurnMode::Map`]: how far, in texels, the fire overhangs a cell beside it (outside
-    /// the fire, or soot), by a noise, so its edge never follows the cells.
+    /// [`BurnMode::Map`]: how far, in texels, the fire's edge wanders either side of the line
+    /// between a burning cell and one beside it (outside the fire, or soot), by a noise.
     pub edge: f32,
     /// [`BurnMode::Map`]: how much of the paint (and its flame) stays over a cell between its
     /// hold and its release, the console's burning cell showing through the rest.

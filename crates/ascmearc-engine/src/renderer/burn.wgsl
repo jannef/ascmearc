@@ -57,8 +57,9 @@ struct BurnParams {
     warmth: f32,
     // Map: the level position of texel (0, 0), which the noise is fixed to.
     level: vec2<i32>,
-    // Map: how far the fire overhangs a cell beside it, in texels; how much of the paint
-    // stays over a cell between its hold and its release.
+    // Map: how far the fire's edge wanders either side of a cell beside it that does not
+    // burn, in texels; how much of the paint stays over a cell between its hold and its
+    // release.
     edge: f32,
     body: f32,
     // Map: the looks, five each (`burn_looks` in bytes.rs): the light char and the soot, the
@@ -235,6 +236,73 @@ fn burn_look(t: vec4<f32>) -> u32 {
     return 5u * min(u32(max(t.b, 1.0) - 0.5), 7u);
 }
 
+// How far the fire's edge moves the pixel whose noise piece is `piece`, in texels: up to
+// `edge` along each axis, either way. Where the stretched noise stops at its ends, a second,
+// smoother noise still takes up to most of it off, so no stretch of the edge lies at one depth
+// (a straight line again, only moved off the cells').
+fn burn_shift(piece: vec2<f32>) -> vec2<f32> {
+    let x = vec2(
+        burn_noise(piece + vec2(5.1, 63.7)),
+        burn_noise(piece + vec2(71.9, 33.3)),
+    );
+    // How much of the reach a place has, 0.2 to 1: never flat (eased, not clamped), so even
+    // where the stretched noise stops at its ends the edge's depth keeps changing.
+    let w = (2.0 * burn_value(piece * 1.7 + vec2(31.7, 47.9)) - 1.0) * BURN_STRETCH;
+    let reach = 0.6 + 0.4 * w / sqrt(1.0 + w * w);
+    return vec2(burn_spread(x.x), burn_spread(x.y)) * reach * burn.edge;
+}
+
+// A pixel of a burning cell (`own`, at `p` in texels) that the edge's noise gives to the cell
+// beside it that does not burn (`t`, at `there`). From its scorching until its own paint has
+// gone it shows that cell before the light: the background, and the glyph's ink as at that
+// cell's pixel nearest it (so a wall's ink runs on, a floor's dot does not), soot and all.
+// Then nothing: what the fire left shows, as on the rest of its cell.
+fn burn_given(
+    frag: vec2<f32>,
+    p: vec2<f32>,
+    piece: vec2<f32>,
+    own: vec4<f32>,
+    t: vec4<f32>,
+    there: vec2<f32>,
+) -> BurnStage {
+    let none = BurnStage(BURN_NONE, vec3(1.0), 1.0, 0.0, vec3(0.0));
+    let m = burn_moments(p);
+    let frayed = burn.fray * burn_spread(burn_noise(piece + vec2(57.3, 91.7)));
+    let since = burn.time - (m.x + frayed);
+    if since < -burn.scorch {
+        return none;
+    }
+    var k = smoothstep(0.0, 1.0, min(1.0 + since / burn.scorch, 1.0));
+    let out = m.y + burn.fray * burn_spread(burn_noise(piece + vec2(83.1, 12.7)));
+    if burn.time >= out {
+        let spans = u32(own.a);
+        let hold = own.r + f32(spans % 2048u) * 0.125;
+        let release = max(own.g - f32(spans / 2048u) * 0.125, hold);
+        k *= 1.0 - burn_fade(burn.time, release, burn_noise(piece + vec2(23.9, 7.1)));
+        if k <= 0.0 {
+            return none;
+        }
+    }
+    // The console's cell beside, and its pixel nearest this one.
+    let px = frag - params.origin;
+    let moved = px + (there - p) * burn.texel;
+    let last = vec2<i32>(params.grid_size) - vec2(1);
+    let beside = clamp(vec2<i32>(floor(moved / params.cell_size)), vec2(0), last);
+    let corner = vec2<f32>(beside) * params.cell_size;
+    let local = vec2<i32>(floor(clamp(px - corner, vec2(0.0), params.cell_size - vec2(1.0))));
+    let g = textureLoad(glyphs, beside, 0);
+    let ink = coverage_crisp(g.r | (g.g << 8u), local);
+    var color = mix(textureLoad(bg_colors, beside, 0).rgb, textureLoad(fg_colors, beside, 0).rgb, ink);
+    let look = burn.looks[burn_look(t)];
+    if look.w > 0.0 {
+        // Soot, as far on as at that cell's own place.
+        let s = burn.time - (burn_moments(there).x + frayed);
+        let sooted = smoothstep(0.0, 1.0, clamp(1.0 + s / burn.scorch, 0.0, 1.0));
+        color = mix(color, look.rgb, look.w * sooted);
+    }
+    return BurnStage(BURN_PAINT, color, 1.0 - k, k, vec3(0.0));
+}
+
 // The stage of the map's pixel at framebuffer position `frag` (`BurnMode::Map` in
 // `frontend/layers.rs`): none outside the fire, after one texture load.
 fn burn_map(frag: vec2<f32>) -> BurnStage {
@@ -249,24 +317,35 @@ fn burn_map(frag: vec2<f32>) -> BurnStage {
         return none;
     }
     let piece = (p + vec2<f32>(burn.level)) * burn.texel / max(burn.grain, 1.0);
-    // Beside the fire (-1), or soot: a burning neighbour's fire overhangs it, up to `edge`
-    // texels in, by a noise, so the fire's edge never follows the cells. An overhanging pixel
-    // burns as the place in the neighbour it is moved to.
+    // Where the fire meets a cell that does not burn (beside the fire, -1, or soot), each pixel
+    // within `edge` texels of the line is moved by a noise and belongs to the cell it is moved
+    // into: either way, so the edge wanders to both sides of the cells' line and the fire stays
+    // in its cells on average. A pixel moved into the fire burns as the place it is moved to; a
+    // pixel of the fire moved out shows the cell beside it (`burn_given`). Soot and the cells
+    // beside the fire meet the same way.
     var place = p;
+    let shift = burn_shift(piece);
+    let q = vec2<i32>(floor(p + shift));
     if own.b < 0.0 || burn.looks[burn_look(own)].w > 0.0 {
-        let a = burn_noise(piece + vec2(5.1, 63.7));
-        let b = burn_noise(piece + vec2(71.9, 33.3));
-        let w = vec2(burn_spread(a), burn_spread(b));
-        let q = vec2<i32>(floor(p + w * burn.edge));
         if any(q != cell) {
             let t = burn_texel(q);
-            if t.b > 0.5 && burn.looks[burn_look(t)].w <= 0.0 {
+            if t.b > 0.5 && (burn.looks[burn_look(t)].w <= 0.0 || own.b < 0.0) {
+                // Into the fire, or from beside it into soot: as the place moved to.
                 own = t;
-                place = p + w * burn.edge;
+                place = p + shift;
+            } else if t.b < 0.0 && own.b > 0.5 {
+                // Soot moved beside it: its cell as it is.
+                return none;
             }
         }
         if own.b < 0.5 {
             return none;
+        }
+    } else if any(q != cell) && all(q >= vec2(0))
+        && all(q < vec2<i32>(textureDimensions(burn_field))) {
+        let t = textureLoad(burn_field, q, 0);
+        if t.b < 0.0 || (t.b > 0.5 && burn.looks[burn_look(t)].w > 0.0) {
+            return burn_given(frag, p, piece, own, t, p + shift);
         }
     }
     let i = burn_look(own);
