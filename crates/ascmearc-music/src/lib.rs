@@ -33,6 +33,9 @@ pub mod render;
 pub mod stream;
 pub mod timed;
 
+#[cfg(test)]
+mod test_support;
+
 pub use clock::Origins;
 pub use cursor::{Cursor, Mark, Part};
 pub use pack::{Music, Piece, pack};

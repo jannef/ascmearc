@@ -1,0 +1,314 @@
+//! The timed score against design §10.1 and §15.4: sample-exact placement by `O_k + at` (a lead,
+//! the first pass, and the third; tempo changes, tuplets, a fermata, and §7.3's ramp), a
+//! note's length as a difference of the one column, rates that agree, the size's one home,
+//! the patches' levels, the gains' bound, and damaged bytes refused.
+
+use ascmearc_score::time::TempoMap;
+
+use super::*;
+use crate::pack::{GAIN, Music, Piece};
+use crate::render::render;
+use crate::test_support::{EVERY, ONE, THREE, clean, left, packed, packed_with, score};
+
+/// The pickup's fixture: a quarter at 60 a minute is a second; `G` is the lead, the loop is
+/// from bar 1 (1 s in) with half a second of rest, so a pass is 4.5 s.
+const LEAD: &str = "%abc-2.1\nX:1\nT:t\nM:2/4\nL:1/4\nQ:1/4=60\nK:C\nG|C D|E F|\n";
+
+fn lead_perf() -> String {
+    format!("{ONE}[loop]\nfrom = \"1\"\nrest = \"1/2\"\n")
+}
+
+/// The index of the first sample after `from` that is not zero.
+fn first_sound(left: &[f32], from: usize) -> usize {
+    from + left[from..]
+        .iter()
+        .position(|&x| x != 0.0)
+        .expect("a sound")
+}
+
+#[test]
+fn notes_play_on_their_pass_origin_and_their_at() {
+    let packed = packed(LEAD, &lead_perf());
+    for rate in [44_100, 48_000, 96_000, 384_000, 768_000] {
+        let r = i64::from(rate);
+        let timed = Timed::build(&packed, rate).expect("it times");
+        // By hand: the lead is a second, the pass 4.5 s; `at` is seconds from bar 1.
+        let o = timed.origins();
+        assert_eq!((o.origin, o.q, o.r), (rate as u64, 9 * rate as u64 / 2, 0));
+        let ats: Vec<i64> = (0..timed.notes()).map(|k| timed.at(k)).collect();
+        assert_eq!(ats, vec![-r, 0, r, 2 * r, 3 * r], "{rate}");
+        assert_eq!(timed.body(), 1);
+        // A note's length is `at(end) − at(onset)`: 23/25 of a second.
+        assert_eq!(timed.note(1).length, 23 * rate as u64 / 25);
+        if rate > 96_000 {
+            continue;
+        }
+        let pass = 9 * r / 2;
+        let frames = (r + 3 * pass) as u64;
+        let out = render(&packed, rate, &[4096], frames).expect("it renders");
+        clean(&out);
+        let left = left(&out);
+        // The lead's note, then each note of passes 0, 1, and 2: silent up to its sample, and
+        // sounding on the next (a note's first sample is zero).
+        let mut expected = vec![0];
+        for k in 0..3 {
+            for at in &ats[1..] {
+                expected.push((r + k * pass + at) as usize);
+            }
+        }
+        for begin in expected {
+            let from = begin.saturating_sub(100);
+            assert_eq!(first_sound(&left, from), begin + 1, "{rate}: {begin}");
+        }
+    }
+}
+
+/// `S(t)` of `t` (in `1/D`) on `tempo`, walked from the segments with nothing of the crate's,
+/// and rounded half up at `rate`: the second implementation.
+fn sample_by_hand(tempo: &TempoMap, t: u64, from: u64, rate: u32) -> i64 {
+    let n = |t: u64| -> i128 {
+        let mut sum = 0_i128;
+        for (k, s) in tempo.segments.iter().enumerate() {
+            let next = tempo.segments.get(k + 1).map_or(tempo.end, |n| n.from);
+            if s.from >= t {
+                break;
+            }
+            sum += i128::from(next.min(t) - s.from) * i128::from(s.period);
+        }
+        sum
+    };
+    let num = n(t) - n(from);
+    let den = i128::from(tempo.grid) * i128::from(tempo.base);
+    let twice = 2 * num * i128::from(rate) + den;
+    twice.div_euclid(2 * den) as i64
+}
+
+#[test]
+fn tempo_changes_tuplets_and_a_fermata_place_every_note_as_by_hand() {
+    let abc = "%abc-2.1\nX:1\nT:t\nM:3/4\nL:1/8\nQ:1/4=90\nK:C\n\
+               (3CDE F2 !fermata!G2|[Q:3/8=50] (3ABc d2 e2|(5cdecd z4|\n";
+    let perf = "[[voice]]\nid = \"1\"\npatch = \"short\"\n";
+    let s = score(abc, perf);
+    let packed = packed(abc, perf);
+    for rate in EVERY {
+        let timed = Timed::build(&packed, rate).expect("it times");
+        for (k, note) in s.notes.iter().enumerate() {
+            let onset = s.tempo.ticks(note.onset).expect("on the grid");
+            let end = s.tempo.ticks(note.end()).expect("on the grid");
+            let at = sample_by_hand(&s.tempo, onset, 0, rate);
+            let length = (sample_by_hand(&s.tempo, end, 0, rate) - at).max(1) as u64;
+            assert_eq!(timed.at(k as u32), at, "{rate}: note {k}");
+            assert_eq!(timed.note(k as u32).length, length, "{rate}: note {k}");
+        }
+        if THREE.contains(&rate) {
+            let out = render(&packed, rate, &[777], u64::MAX >> 40).expect("it renders");
+            clean(&out);
+            let left = left(&out);
+            for k in 0..timed.notes() {
+                let begin = timed.at(k) as usize;
+                assert_eq!(first_sound(&left, begin.saturating_sub(10)), begin + 1);
+            }
+        }
+    }
+}
+
+#[test]
+fn the_ritardando_of_the_worked_example_ends_on_its_sample() {
+    // Design §7.3: 136 bars of 6/8 at 3/8 = 60, slowing to 52 over bars 125 to the end.
+    let mut abc = String::from("%abc-2.1\nX:1\nT:t\nM:6/8\nL:1/8\nQ:3/8=60\nK:C\n");
+    for _ in 0..136 {
+        abc.push_str("C6|");
+    }
+    abc.push('\n');
+    let perf =
+        format!("{ONE}[[tempo.ramp]]\nfrom = \"125\"\nto = \"end\"\nbpm = 52\nstep = \"1/8\"\n");
+    let packed = packed(&abc, &perf);
+    for (rate, last) in [
+        (44_100, 12_077_746),
+        (48_000, 13_145_846),
+        (96_000, 26_291_692),
+        (384_000, 105_166_769),
+        (768_000, 210_333_538),
+    ] {
+        let timed = Timed::build(&packed, rate).expect("it times");
+        let k = timed.notes() - 1;
+        // The last note's end is the piece's: its `at` and its length.
+        let n = timed.note(k);
+        let gated = n.at + n.length as i64;
+        // Its written end is the piece's end; the gate cut 2/25 of a dotted half off it.
+        let tempo = score(&abc, &perf).tempo;
+        let whole = sample_by_hand(&tempo, tempo.end, 0, rate);
+        assert_eq!(whole, last, "{rate}");
+        assert!(gated < last && gated > last - i64::from(rate), "{rate}");
+    }
+}
+
+#[test]
+fn rates_agree_on_every_second() {
+    let packed = packed(LEAD, &lead_perf());
+    let s = score(LEAD, &lead_perf());
+    let from = s.tempo.ticks(s.looped.expect("a loop").from).expect("fits");
+    for rate in EVERY {
+        let timed = Timed::build(&packed, rate).expect("it times");
+        for (k, note) in s.notes.iter().enumerate() {
+            let onset = s.tempo.ticks(note.onset).expect("fits");
+            let exact = s.tempo.seconds(onset).expect("fits");
+            let start = s.tempo.seconds(from).expect("fits");
+            // |at / rate − (S(t) − S(from))| ≤ half a sample.
+            let at = i128::from(timed.at(k as u32));
+            let diff = 2 * (at * exact.den - (exact.num - start.num) * i128::from(rate));
+            assert!(diff.abs() <= exact.den, "{rate}: note {k}");
+        }
+    }
+}
+
+#[test]
+fn the_size_has_one_home_and_is_the_same_at_every_rate() {
+    let ramp = "%abc-2.1\nX:1\nT:t\nM:6/8\nL:1/8\nQ:3/8=60\nK:C\nC6|C6|C3 D3|E6|\n";
+    let perf = format!(
+        "{ONE}pan = 0.25\n[[tempo.ramp]]\nfrom = \"2\"\nto = \"end\"\nbpm = 52\nstep = \"1/8\"\n\
+         [[lane]]\nvoices = \"all\"\nparam = \"gain\"\npoints = [{{ at = \"1\", value = 0.0 }}, \
+         {{ at = \"end\", value = -12.0 }}]\n[loop]\nfrom = \"1\"\nrest = 1\n"
+    );
+    for (abc, perf) in [(LEAD, lead_perf()), (ramp, perf)] {
+        let packed = packed(abc, &perf);
+        let size = timed_size(&packed).expect("a size");
+        for rate in EVERY {
+            let timed = Timed::build(&packed, rate).expect("it times");
+            assert_eq!(timed.bytes().len(), size, "{rate}");
+        }
+    }
+    // The lane crosses the ramp's 18 steps: a record a step, and one before them.
+    let packed = packed(
+        ramp,
+        &format!(
+            "{ONE}[[tempo.ramp]]\nfrom = \"2\"\nto = \"end\"\nbpm = 52\nstep = \"1/8\"\n\
+         [[lane]]\nvoices = \"all\"\nparam = \"gain\"\npoints = [{{ at = \"1\", value = 0.0 }}, \
+         {{ at = \"end\", value = -12.0 }}]\n"
+        ),
+    );
+    let timed = Timed::build(&packed, 48_000).expect("it times");
+    let gain = timed.channel(0).gain;
+    assert_eq!(gain.len(), 19);
+    // Each cut's value is the line's against the position, exactly: where the ramp begins,
+    // after one bar of four, a quarter of the way down.
+    let cut = timed.curve(gain.start).end;
+    assert_eq!(cut, -3.0);
+    assert_eq!(timed.curve(gain.end - 1).end, -12.0);
+}
+
+#[test]
+fn a_patch_level_is_measured_at_one_rate_and_reaches_the_reference() {
+    let packed = packed(LEAD, &lead_perf());
+    let levels: Vec<Vec<f64>> = THREE
+        .iter()
+        .chain(&[8_000, 768_000])
+        .map(|&rate| {
+            Timed::build(&packed, rate)
+                .expect("it times")
+                .levels()
+                .collect()
+        })
+        .collect();
+    assert!(levels.iter().all(|l| *l == levels[0]));
+    // A sine at full scale reads −3.01 LKFS as one channel; centred it is √½ in each ear, which
+    // reads 3 dB less: so about −23 + 6 dB. The measure is the synth's; this is a sanity check.
+    let level = levels[0][0];
+    assert!((level - (-23.0 + 6.0)).abs() < 1.5, "{level}");
+}
+
+#[test]
+fn a_gain_past_its_bound_is_refused_at_load() {
+    let packed = packed(LEAD, &lead_perf());
+    let piece = Piece::read(&packed).expect("it reads");
+    let with = |gain: i64| {
+        let mut p = piece.clone();
+        p.notes[2].gain = gain as i32;
+        Piece::read(&p.write())
+    };
+    assert!(with(GAIN.0).is_ok());
+    assert!(with(GAIN.1).is_ok());
+    let low = with(GAIN.0 - 1).expect_err("refused");
+    assert!(low.0.contains("note 2: its gain"), "{low}");
+    // Far below −6000 dB, where a product of gains could be subnormal (M3a's review).
+    assert!(with(-6001 * 65536).is_err());
+    assert!(with(GAIN.1 + 1).is_err());
+    // A lane's value and a note ramp's too.
+    let mut p = piece.clone();
+    p.lanes.push(crate::pack::Line {
+        owner: 0,
+        param: 0,
+        from: 0,
+        to: 1,
+        start: 0,
+        end: (GAIN.0 - 1) as i32,
+    });
+    assert!(Piece::read(&p.write()).is_err());
+}
+
+#[test]
+fn damaged_bytes_are_refused_and_never_read_outside() {
+    let packed = packed(LEAD, &lead_perf());
+    for cut in [0, 1, 10, packed.len() / 2, packed.len() - 1] {
+        assert!(Piece::read(&packed[..cut]).is_err(), "{cut}");
+    }
+    let mut longer = packed.clone();
+    longer.push(0);
+    assert!(Piece::read(&longer).is_err());
+    let timed = Timed::build(&packed, 48_000).expect("it times");
+    let bytes = timed.bytes().to_vec();
+    for cut in [0, HEADER - 1, HEADER, bytes.len() - 1] {
+        assert!(Timed::new(&bytes[..cut]).is_err(), "{cut}");
+    }
+    // A note's ramp range past its table.
+    let mut bad = bytes.clone();
+    let at = HEADER + 48;
+    bad[at..at + 4].copy_from_slice(&1000_u32.to_le_bytes());
+    assert!(Timed::new(&bad[..]).is_err());
+    // A record asked for past its table is nothing.
+    let timed = Timed::new(&bytes[..]).expect("it reads");
+    assert_eq!(timed.ramp(1_000_000).end, 0.0);
+    assert_eq!(timed.curve(u32::MAX).start, 0.0);
+}
+
+#[test]
+fn the_choice_of_rate_is_the_designs_table() {
+    // Design §11.5, with the starting numbers.
+    let m = Music::DEFAULT;
+    let cases = [
+        (48_000, 40, (48_000, 1)),
+        (48_000, 62, (48_000, 1)),
+        (48_000, 128, (48_000, 1)),
+        (96_000, 62, (96_000, 1)),
+        (96_000, 128, (48_000, 2)),
+        (176_400, 62, (176_400, 1)),
+        (176_400, 128, (88_200, 2)),
+        (192_000, 62, (192_000, 1)),
+        (192_000, 128, (64_000, 3)),
+        (352_800, 40, (176_400, 2)),
+        (352_800, 128, (88_200, 4)),
+        (384_000, 62, (192_000, 2)),
+        (384_000, 128, (76_800, 5)),
+        (705_600, 40, (235_200, 3)),
+        (705_600, 62, (176_400, 4)),
+        (705_600, 128, (88_200, 8)),
+        (768_000, 40, (256_000, 3)),
+        (768_000, 62, (192_000, 4)),
+        (768_000, 128, (76_800, 10)),
+    ];
+    for (rate, peak, expected) in cases {
+        assert_eq!(
+            choose(rate, peak, m.budget, m.least_rate),
+            Some(expected),
+            "{rate} {peak}"
+        );
+    }
+    // A rate with no divisor that fits: 96 001 is prime, and 128 voices at it pass the budget.
+    assert_eq!(choose(96_001, 128, m.budget, m.least_rate), None);
+    let music = Music {
+        budget: 50_000,
+        ..Music::DEFAULT
+    };
+    let packed = packed_with(LEAD, &lead_perf(), &music);
+    assert!(Timed::build(&packed, 96_001).is_err());
+}

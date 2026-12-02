@@ -925,3 +925,7 @@ fn write_ramp(out: &mut Out, from: i64, to: i64, start: f64, end: f64, param: u8
     out.f64(end);
     out.u8(param);
 }
+
+#[cfg(test)]
+#[path = "timed_tests.rs"]
+mod tests;
