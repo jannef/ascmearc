@@ -77,6 +77,7 @@ use ascmearc_core::fov::radius2;
 use ascmearc_core::light::Light;
 use ascmearc_core::perception::{CellView, Emitter, PerceptionView};
 use glam::{IVec2, UVec2, Vec2, Vec3, Vec4};
+use std::cell::RefCell;
 
 /// Cells of light around the map grid on each side, so interpolation at the edges of the
 /// viewport sees the cells just outside it. Mirrored in `lighting.wgsl`.
@@ -731,28 +732,25 @@ impl VisualLight {
         Some(light)
     }
 
-    /// The way the light falls across a glyph whose centre is at level position `at`
-    /// (fractional), its cells `cell` pixels, leaning fully at `full` (`ShapeLight::lean`), for
-    /// shape light (#2293): toward where it is
-    /// brighter, in the screen's directions, at most 1 long (`frontend::light_lean_at`, which
-    /// mirrors the console shader's `light_lean`): at a cell's centre the lean the console
-    /// lights that cell's glyph with, between cells passing smoothly from one to the next. Zero
-    /// where nothing about it is lit.
-    pub fn lean(&self, at: Vec2, cell: Vec2, full: f32) -> Vec2 {
-        let luma = |[x, y]: [i32; 2]| {
-            let c = IVec2::new(x, y);
-            let i = cell_index(IVec2::ZERO, self.size, c)?;
-            let rgb = self.cells[i].rgb;
-            let [r, g, b] = frontend::LUMA;
-            (self.flags[i] & LIT != 0).then_some(r * rgb.x + g * rgb.y + b * rgb.z)
-        };
-        let p = at - self.origin.as_vec2();
-        Vec2::from(frontend::light_lean_at(
-            luma,
-            p.to_array(),
-            cell.to_array(),
+    /// The leans of this light for shape light (#2293), its cells `cell` pixels, leaning fully
+    /// at `full` (`ShapeLight::lean`): for one frame's glyphs, each cell's worked out once
+    /// ([`Leans::at`]).
+    pub fn leans(&self, cell: Vec2, full: f32) -> Leans<'_> {
+        Leans {
+            light: self,
+            cell: cell.to_array(),
             full,
-        ))
+            memo: RefCell::new(Vec::new()),
+        }
+    }
+
+    /// The brightness (`frontend::LUMA`) of the light in cell `[x, y]` (from the grid's first
+    /// cell), `None` where it is not lit or outside.
+    fn luma(&self, [x, y]: [i32; 2]) -> Option<f32> {
+        let i = cell_index(IVec2::ZERO, self.size, IVec2::new(x, y))?;
+        let rgb = self.cells[i].rgb;
+        let [r, g, b] = frontend::LUMA;
+        (self.flags[i] & LIT != 0).then_some(r * rgb.x + g * rgb.y + b * rgb.z)
     }
 
     /// The grid's light at level position `at`, interpolated like the console shader does
@@ -819,6 +817,42 @@ fn transient_cells(
         }
     }
     cells
+}
+
+/// A frame's leans of the visual light for shape light ([`VisualLight::leans`]): each cell's
+/// (`frontend::light_lean`, the console shader's `light_lean`) worked out the first time a glyph
+/// asks for it, so a scene of many glyphs (the title's dabs) reads each cell's light once
+/// (nothing is allocated before one asks: a scene whose tilt is 0 pays nothing).
+pub struct Leans<'a> {
+    light: &'a VisualLight,
+    cell: [f32; 2],
+    full: f32,
+    memo: RefCell<Vec<Option<[f32; 2]>>>,
+}
+
+impl Leans<'_> {
+    /// The way the light falls across a glyph whose centre is at level position `at`
+    /// (fractional): toward where it is brighter, in the screen's directions, at most 1 long
+    /// (`frontend::light_lean_at`): at a cell's centre the lean the console lights that cell's
+    /// glyph with, between cells passing smoothly from one to the next. Zero where nothing about
+    /// it is lit.
+    pub fn at(&self, at: Vec2) -> Vec2 {
+        let light = self.light;
+        let own = |t: [i32; 2]| {
+            let Some(i) = cell_index(IVec2::ZERO, light.size, IVec2::from(t)) else {
+                return [0.0; 2];
+            };
+            let mut memo = self.memo.borrow_mut();
+            if memo.is_empty() {
+                memo.resize(light.cells.len(), None);
+            }
+            *memo[i].get_or_insert_with(|| {
+                frontend::light_lean(|t| light.luma(t), t, self.cell, self.full)
+            })
+        };
+        let p = at - light.origin.as_vec2();
+        Vec2::from(frontend::light_lean_at(own, p.to_array()))
+    }
 }
 
 fn cell_index(origin: IVec2, size: UVec2, p: IVec2) -> Option<usize> {

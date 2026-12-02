@@ -609,17 +609,17 @@ one) is left as it is. Remembered (unlit) cells take none. In dynamic light the 
 grid's alone (the point lights are not in it): their own lean is the glyph normals above.
 **The same on the free glyphs**: `shape_gain` is joined into `free_glyph.wgsl` too, and a free
 glyph made with `FreeGlyph::shaped` carries the lean and the tilt in its vertex, the lean worked
-out by the client from the visual light at the glyph's centre (`VisualLight::lean`,
-`frontend::light_lean_at`: the cells' leans weighed bilinearly between their centres, so at a
-cell's centre exactly the lean the console gives that cell, and between cells a smooth
-passage), turned into the glyph's frame. The creatures and the player, the terrain that outgrows
+out by the client from the visual light at the glyph's centre (`VisualLight::leans`, a frame's
+`Leans` that works each cell's lean out once, and `frontend::light_lean_at`: the cells' leans
+weighed bilinearly between their centres, so at a cell's centre exactly the lean the console
+gives that cell, and between cells a smooth passage), turned into the glyph's frame. The creatures and the player, the terrain that outgrows
 its cell (`ui/glyphs.rs`), the dying glyphs and their morphs (`ui/dying.rs`) take the `[tilt]`
 table's `map`, so a creature's shading never switches as it moves; the title scene's painted
 glyphs (`ui/title_scene.rs`, the lean from its wash) its `title`; the death scene's dabs
 (`ui/death_scene.rs`) and its paper map in the console its `death` (`MapPresentation::shape_light`
 picks the console's by who draws on the map's layers). Particles, the UI, missiles, and the
 spell effects' glyphs take none. With a scene's tilt 0, nothing of it is computed: the console
-and the free glyphs draw exactly as without it. Tests: `renderer/shape_tests.rs` (the half
+and the free glyphs draw exactly as without it. The console reads the lean on ink pixels only. Tests: `renderer/shape_tests.rs` (the half
 toward the light, even light, a free glyph lit as its cell, the lean between cells).
 
 Effects, each off with its own switch (`particles`, `glow`, `distortion`,

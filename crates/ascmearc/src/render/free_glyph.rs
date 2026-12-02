@@ -18,11 +18,10 @@
 
 use super::atlas::{self, GlyphAtlas};
 use super::grid::MapGrid;
-use super::lighting::VisualLight;
+use super::lighting::Leans;
 use crate::frontend::{self, GLYPH_CRISP, GLYPH_MORPH, GLYPH_SHAPED, GLYPH_SKY, GlyphVertex};
 use crate::render::Rect;
 use crate::render::color::LinearRgba;
-use ascmearc_core::content::ShapeLight;
 use glam::{UVec2, Vec2};
 
 /// One glyph on the free-glyph layer. [`FreeGlyph::upright`] makes the plain one; a caller
@@ -67,21 +66,15 @@ impl FreeGlyph {
         }
     }
 
-    /// The glyph lit by its shape at its scene's tilt `tilt` (of `shape`), the way the light
-    /// falls across it read from `light` at its centre on `grid` ([`VisualLight::lean`]); as it
-    /// is when the scene's tilt is 0.
-    pub fn shaped(
-        self,
-        light: &VisualLight,
-        grid: &MapGrid,
-        (shape, tilt): (&ShapeLight, f32),
-    ) -> Self {
+    /// The glyph lit by its shape at its scene's tilt `tilt`, the way the light falls across it
+    /// read from `leans` at its centre on `grid` ([`Leans::at`]); as it is when the tilt is 0.
+    pub fn shaped(self, leans: &Leans, grid: &MapGrid, tilt: f32) -> Self {
         if tilt <= 0.0 {
             return self;
         }
         let centre = grid.to_level(self.pos + grid.cell * 0.5);
         let shape = GlyphShape {
-            lean: light.lean(centre, grid.cell, shape.lean),
+            lean: leans.at(centre),
             tilt,
         };
         Self {

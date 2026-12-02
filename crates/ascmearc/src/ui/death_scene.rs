@@ -247,9 +247,9 @@ pub(super) fn draw(
             sheet.marks(scene, moment, most, glyphs);
             // Shape light (#2293): the fire's and the paper's dabs lit by their shapes.
             let shape = content.0.shape_light();
-            let shape = (shape, shape.death);
+            let leans = light.leans(grid.cell, shape.lean);
             for glyph in glyphs.iter_mut() {
-                *glyph = glyph.shaped(light, grid, shape);
+                *glyph = glyph.shaped(&leans, grid, shape.death);
             }
         }
     }

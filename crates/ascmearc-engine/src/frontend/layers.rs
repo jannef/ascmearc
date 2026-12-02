@@ -336,31 +336,27 @@ pub fn light_lean(
     [d[0] / size * amount, d[1] / size * amount]
 }
 
-/// [`light_lean`] at `at` (cells of the light grid, fractional: cell `t` spans `t` to `t + 1`),
-/// between the four cells whose centres are nearest, weighed bilinearly: at a cell's centre it
-/// is that cell's, as the console lights a glyph standing there, and a glyph moving between
-/// cells passes smoothly from one cell's lean to the next.
-pub fn light_lean_at(
-    luma: impl Fn([i32; 2]) -> Option<f32>,
-    at: [f32; 2],
-    cell: [f32; 2],
-    full: f32,
-) -> [f32; 2] {
+/// The lean at `at` (cells of the light grid, fractional: cell `t` spans `t` to `t + 1`), from
+/// `lean`, each cell's ([`light_lean`]; a caller drawing many glyphs works each cell's out
+/// once), between the four cells whose centres are nearest, weighed bilinearly: at a cell's
+/// centre it is that cell's, as the console lights a glyph standing there, and a glyph moving
+/// between cells passes smoothly from one cell's lean to the next.
+pub fn light_lean_at(lean: impl Fn([i32; 2]) -> [f32; 2], at: [f32; 2]) -> [f32; 2] {
     let p = [at[0] - 0.5, at[1] - 0.5];
     let base = [p[0].floor(), p[1].floor()];
     let f = [p[0] - base[0], p[1] - base[1]];
-    let mut lean = [0.0; 2];
+    let mut sum = [0.0; 2];
     for (dx, dy) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
         let wx = if dx == 0 { 1.0 - f[0] } else { f[0] };
         let wy = if dy == 0 { 1.0 - f[1] } else { f[1] };
         let weight = wx * wy;
         if weight > 0.0 {
             let t = [base[0] as i32 + dx, base[1] as i32 + dy];
-            let l = light_lean(&luma, t, cell, full);
-            lean = [lean[0] + l[0] * weight, lean[1] + l[1] * weight];
+            let l = lean(t);
+            sum = [sum[0] + l[0] * weight, sum[1] + l[1] * weight];
         }
     }
-    lean
+    sum
 }
 
 /// The steps of a unit of [`LightGrid::flags`]'s field light: levels 0 to 64, about 0.001 apart.
