@@ -758,10 +758,12 @@ impl<S: System> Setup<S> {
             }
             if !closing.garbage.is_abandoned() {
                 // The audio side has not let go: its references may be the last, and what is
-                // still on the supply ring (a start never taken) would be freed with the ring
-                // by whichever end goes last. Both are left to the process's end.
+                // still on the supply ring (a start never taken), or what the mixer hands to
+                // the garbage ring when it lets go (a stream it holds), would be freed with
+                // its ring by whichever end goes last. All are left to the process's end.
                 std::mem::forget(closing.keep);
                 std::mem::forget(closing.supplies);
+                std::mem::forget(closing.garbage);
             }
         }
     }

@@ -1043,9 +1043,9 @@ all.
   Some(mark))`, or from the start if its stream never reached the mixer) with its bus, gain,
   and controls and a fade in of `RESUME_FADE` (0.25 s; the mix file's `[music].resume_fade`
   with M5), its piece built first at a new rate, before any buffer. At the same rate the
-  makers keep their builds: nothing is built again. At the thread's end, the supply ring of a
-  `Closing` whose audio side has not let go is leaked with its references, so a start on it is
-  never freed by that side. Tests: `audio/streaming_tests.rs` (one thread) and
+  makers keep their builds: nothing is built again. At the thread's end, the supply and garbage rings of a
+  `Closing` whose audio side has not let go are leaked with its references, so a start on the
+  one, or a stream the mixer hands to the other when it lets go, is never freed by that side. Tests: `audio/streaming_tests.rs` (one thread) and
   `tests/audio_streams.rs` (the fake device of `tests/support/audio_fake.rs`, shared with
   `tests/audio_output.rs`).
 - **Noticing a change**: the error hook (a generation's error closes and reopens at once),

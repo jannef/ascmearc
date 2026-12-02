@@ -13,8 +13,8 @@
 //! - a change of channels at the same rate resumes with no build;
 //! - a start the audio thread never took is dropped on the set-up thread, and its slot resumes
 //!   from the piece's start;
-//! - at the set-up thread's end, a start still on the ring of an audio side that has not let
-//!   go is never freed by that side.
+//! - at the set-up thread's end, a start still on the supply ring of an audio side that has
+//!   not let go, or a stream its mixer still holds, is never freed by that side.
 //!
 //! Every stream, and every timed score, is dropped on the set-up thread (a drop probe records
 //! the thread); a drop on the fake audio thread would allocate under `assert_no_alloc`.
@@ -584,6 +584,32 @@ fn at_the_end_a_start_the_audio_side_still_holds_is_never_freed_there() {
     host.streams(vec![load(1, false), play_in(0, 1, 1.0)]);
     eventually("the stream made", || record.count() == 1);
     std::thread::sleep(Duration::from_millis(50));
+    assert!(host.output.stop().is_some());
+    let kept = std::mem::take(&mut fake.world().kept);
+    assert_eq!(kept.len(), 1);
+    std::thread::Builder::new()
+        .name("late-audio".into())
+        .spawn(move || drop(kept))
+        .expect("a thread")
+        .join()
+        .expect("dropped");
+    let drops = record.drops();
+    assert!(
+        !drops.iter().any(|name| name == "late-audio"),
+        "freed by the audio side: {drops:?}"
+    );
+}
+
+/// The same with the stream taken: a stream the mixer holds when the set-up thread ends goes
+/// onto the garbage ring when the audio side lets go, and is never freed by that side either.
+#[test]
+fn at_the_end_a_stream_the_mixer_holds_is_never_freed_by_the_audio_side() {
+    let fake = Fake::new(Some(device("speakers", 48000, 2)));
+    let (mut host, record, _) = music_host(&fake, 48000, 0);
+    pulled(&fake, settling(48000), 256);
+    host.streams(vec![load(1, false), play_in(0, 1, 1.0)]);
+    until_sounding(&fake, &record, 0);
+    fake.world().keep = true;
     assert!(host.output.stop().is_some());
     let kept = std::mem::take(&mut fake.world().kept);
     assert_eq!(kept.len(), 1);
