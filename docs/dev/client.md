@@ -1129,7 +1129,9 @@ answers messages before an offline context renders. Safari and Firefox, and what
 reports and does when its output device changes its channel count under a running context, are
 the owner's to try by hand (the PR lists them).
 
-**What it weighs**: `audio.wasm` SIZE_AUDIO; the game's `ascmearc_bg.wasm` SIZE_GAME.
+**What it weighs** (2026-12-02, after `wasm-opt`): `audio.wasm` 147 kB, 61 kB gzipped (204 kB
+as built); the game's `ascmearc_bg.wasm` gains 2.9 kB for the host's side (19 197 552 to
+19 200 486 bytes; 1.1 kB gzipped).
 
 ## The crates
 

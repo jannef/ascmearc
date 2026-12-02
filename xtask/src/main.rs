@@ -473,7 +473,13 @@ fn web_smoke(args: &[String]) -> Result<(), String> {
     // The sound, on a site of its own: the module and scripts, the test's page and numbers.
     let site = target_dir()?.join("xtask/web-audio");
     web_audio::test_site(&web, &site)?;
-    drive_chromium("web-audio-smoke", "web-audio-smoke", args.first(), &site, None)?;
+    drive_chromium(
+        "web-audio-smoke",
+        "web-audio-smoke",
+        args.first(),
+        &site,
+        None,
+    )?;
     println!("web-audio-smoke ok");
     Ok(())
 }

@@ -243,9 +243,14 @@ mod tests {
     #[test]
     fn the_audio_module_imports_its_memory_alone() {
         // env.memory, min 32, no max.
-        let memory = [3, b'e', b'n', b'v', 6, b'm', b'e', b'm', b'o', b'r', b'y', 2, 0, 32];
+        let memory = [
+            3, b'e', b'n', b'v', 6, b'm', b'e', b'm', b'o', b'r', b'y', 2, 0, 32,
+        ];
         assert_eq!(only_memory(&importing(1, &memory), 32), Ok(()));
-        assert!(only_memory(&importing(1, &memory), 33).is_err(), "another size");
+        assert!(
+            only_memory(&importing(1, &memory), 33).is_err(),
+            "another size"
+        );
         let mut fixed = memory.to_vec();
         fixed[12] = 1;
         fixed.push(40);

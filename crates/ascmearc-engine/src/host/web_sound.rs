@@ -18,7 +18,7 @@
 
 use super::App;
 use super::pump::Pump;
-use crate::frontend::{Frame, InputEvent};
+use crate::frontend::Frame;
 
 #[cfg(feature = "audio-web")]
 mod page {
@@ -98,11 +98,11 @@ impl Sound {
             if rate > 0 {
                 on.opened = true;
                 tracing::info!("audio open: {rate} Hz");
-                pump.event(InputEvent::AudioOpened { rate });
+                pump.event(crate::frontend::InputEvent::AudioOpened { rate });
             }
         }
         #[cfg(not(feature = "audio-web"))]
-        let _ = (pump, InputEvent::AudioClosed);
+        let _ = pump;
     }
 
     /// The frame's sound, forwarded.

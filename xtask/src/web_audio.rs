@@ -218,7 +218,9 @@ fn desktop(
             lfe: rendering.feed,
             samples: rendering.samples.into(),
         };
-        mixer.supply(supply).map_err(|_| "the mixer refused a buffer")?;
+        mixer
+            .supply(supply)
+            .map_err(|_| "the mixer refused a buffer")?;
     }
     for &command in commands {
         mixer.command(command);

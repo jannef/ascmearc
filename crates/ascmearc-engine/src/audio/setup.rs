@@ -55,7 +55,6 @@ const GARBAGE: usize = TABLE + REFUSALS;
 /// Frames of `f32` scratch a callback converts through for a device of another sample format.
 const SCRATCH: usize = 4096;
 
-
 /// What the host's thread (and a stream's error callback) tells the set-up thread.
 #[derive(Debug)]
 pub enum ToSetup {

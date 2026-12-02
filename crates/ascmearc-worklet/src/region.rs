@@ -100,7 +100,8 @@ impl Region {
         // SAFETY: the place is inside the block (`take` keeps places within `len`), and it is
         // pending: no reference to any of it exists (one is made only by `adopt`), and no other
         // place overlaps it.
-        let target = unsafe { std::slice::from_raw_parts_mut(self.base.add(start + at), data.len()) };
+        let target =
+            unsafe { std::slice::from_raw_parts_mut(self.base.add(start + at), data.len()) };
         target.copy_from_slice(data);
         true
     }

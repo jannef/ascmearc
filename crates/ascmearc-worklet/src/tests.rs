@@ -206,11 +206,7 @@ fn the_web_mixes_what_the_desktop_mixes_to_the_bit() {
         let desktop = desktop(rate, channels, frames);
         let web = web(rate, channels, frames);
         assert!(desktop.iter().any(|&s| s != 0.0), "something sounds");
-        assert_eq!(
-            hash(&desktop),
-            hash(&web),
-            "{rate} Hz, {channels} channels"
-        );
+        assert_eq!(hash(&desktop), hash(&web), "{rate} Hz, {channels} channels");
     }
 }
 
@@ -222,7 +218,10 @@ fn six_channels_carry_the_ears_and_the_feed_and_nothing_else() {
     assert!(channel(1).iter().any(|&s| s != 0.0));
     assert!(channel(3).iter().any(|&s| s != 0.0), "the feed in slot 3");
     for silent in [2, 4, 5] {
-        assert!(channel(silent).iter().all(|&s| s.to_bits() == 0), "{silent}");
+        assert!(
+            channel(silent).iter().all(|&s| s.to_bits() == 0),
+            "{silent}"
+        );
     }
 }
 
@@ -265,7 +264,10 @@ fn a_play_of_a_buffer_not_there_is_reported_once() {
     worklet.command_inbox()[..words.len()].copy_from_slice(&words);
     worklet.commands(words.len());
     worklet.process(QUANTUM);
-    assert_eq!(worklet.news(), [Heard::Missed as u32, 0, Heard::Missed as u32, 1]);
+    assert_eq!(
+        worklet.news(),
+        [Heard::Missed as u32, 0, Heard::Missed as u32, 1]
+    );
 }
 
 #[test]
@@ -295,7 +297,10 @@ fn places_are_first_fit_and_freed_ones_are_taken_again() {
     assert!(region.write(30, 0, &[1.0; 30]));
     assert!(!region.write(30, 1, &[1.0; 30]), "past its end");
     let middle = region.adopt(30).expect("pending");
-    assert!(!region.write(30, 0, &[2.0]), "an adopted place is not written");
+    assert!(
+        !region.write(30, 0, &[2.0]),
+        "an adopted place is not written"
+    );
     assert_eq!(middle, &[1.0; 30]);
     assert!(region.cancel(0));
     assert!(!region.cancel(30), "adopted: given back by its handle only");
@@ -388,7 +393,11 @@ fn the_worklets_memory_holds_what_it_makes() {
         let worklet = Worklet::new(rate, channels, 32.0).expect("a worklet");
         let made = allocated().1 - before;
         assert!(made >= region);
-        assert!(made - region < SPARE_BYTES / 2, "{} bytes besides the region", made - region);
+        assert!(
+            made - region < SPARE_BYTES / 2,
+            "{} bytes besides the region",
+            made - region
+        );
         let pages = pages(rate, channels as u32, 32.0) as usize;
         assert!((pages - BASE_PAGES as usize) * 65536 >= made + SPARE_BYTES / 2);
         drop(worklet);
@@ -407,7 +416,12 @@ fn the_worklet_allocates_nothing_after_it_is_made() {
             Action::Idle => break,
             Action::Send => {
                 let ready = worker.ready().expect("ready");
-                readies.push((ready.number, ready.channels, ready.lfe, ready.samples.clone()));
+                readies.push((
+                    ready.number,
+                    ready.channels,
+                    ready.lfe,
+                    ready.samples.clone(),
+                ));
                 worker.sent();
             }
             _ => {}

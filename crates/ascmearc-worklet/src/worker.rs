@@ -141,7 +141,10 @@ impl Worker {
             }
             Heard::Missed => {
                 let rendering = self.work.is_some_and(|work| work.number == number)
-                    || self.ready.as_ref().is_some_and(|ready| ready.number == number);
+                    || self
+                        .ready
+                        .as_ref()
+                        .is_some_and(|ready| ready.number == number);
                 if number < self.count
                     && slot.held.is_none()
                     && !slot.absent
