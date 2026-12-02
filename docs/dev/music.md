@@ -682,6 +682,12 @@ loader's count is at least the exact peak, a pool of exactly the peak plays the 
 of 128, and one voice fewer makes somebody give way; arbitrary bytes, and packed pieces and timed
 scores with bytes changed, are refused or play clean. `tests/no_alloc.rs`: `render`, `set`, and
 `reset` under `assert_no_alloc` at 8, 48, and 192 kHz, and under a hold of 3.
+`mixed_tests.rs`: the mixed reference (design §15.4): the engine's mixer (a dev-dependency, its
+`audio` feature alone) with the mix file's numbers, every gain at 1 before the first block, and
+a piece's stream in a slot, wrapped in the seam's `Stream` as the client's maker will wrap it;
+from the limiter's look-ahead on its output is `render`'s samples as numbers at three rates,
+and the stream, which ends, comes back through the garbage door as ended. The slots themselves
+are the engine's (`docs/dev/client.md`, "The engine's mixer").
 
 `cargo xtask music --wav [--rate HZ] [--seconds S]` writes `target/music/<stem>.wav`
 (`docs/dev/cli.md`); it never plays a sound.

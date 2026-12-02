@@ -59,7 +59,7 @@ fn value(n: u64) -> f32 {
 impl Stream for Probe {
     fn render(&mut self, out: &mut [f32]) -> bool {
         assert!(!self.ended, "asked again after it ended");
-        for pair in out.chunks_exact_mut(2) {
+        for pair in out.as_chunks_mut::<2>().0 {
             let sounding = self.length.is_none_or(|length| self.made < length);
             let left = if sounding {
                 value(self.made) * self.scale

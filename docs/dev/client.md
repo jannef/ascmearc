@@ -811,8 +811,8 @@ what is built.
 ```
 game's thread (the host)     set-up thread (audio/setup.rs)       audio thread (the callback)
   frontend::Audio ─▶ Feed ─── Command: levels, hush, speakers, plays, stop ─▶ Mixer::command
-                             renders with the BufferMaker ─ Supply<B> ─▶ Mixer::supply
-                             frees ◀──────────────────────── Garbage<B> ── Mixer::garbage, let_go
+                             renders with the BufferMaker ─ Supply<B, S> ─▶ Mixer::supply
+                             frees ◀──────────────────────── Garbage<B, S> ── Mixer::garbage, let_go
                              renders the missed ◀─────────── u32 ───────── Mixer::misses
                                                                            Mixer::process(&mut [f32])
 ```
@@ -838,9 +838,10 @@ game's thread (the host)     set-up thread (audio/setup.rs)       audio thread (
   last numbers that came (the client sends them only when they change), and `Feed::reopened`,
   when the output makes a new mixer, sends them again with the levels, the hush, and the
   speakers. The sound set is not the feed's: the host moves it to the set-up thread.
-- **The mixer** (`audio/mix.rs`), `Mixer<B>` over any buffer handle `B: Deref<Target = [f32]>`
+- **The mixer** (`audio/mix.rs`), `Mixer<B, S>` over any buffer handle `B: Deref<Target = [f32]>`
   (the desktop's is `Arc<[f32]>`, whose other reference the set-up thread keeps; the web's
-  worklet will hold places of its fixed memory). `Mixer::new(rate, channels)` refuses a rate
+  worklet will hold places of its fixed memory) and any stream handle `S: Stream` (the
+  desktop's, and the default, is `Box<dyn Stream>`, `callback::Streamed`). `Mixer::new(rate, channels)` refuses a rate
   outside `RATES` (8 000 to 768 000 Hz, every rate hardware offers) or no channels, and makes
   all the memory it will ever use; after that nothing in it allocates, frees, locks, or logs.
   It plays nothing until it has its numbers (`Command::Mix`): no number of the mix is written
@@ -917,16 +918,41 @@ game's thread (the host)     set-up thread (audio/setup.rs)       audio thread (
   (`Mixer::misses`: a bit per place, cleared when a buffer comes, and when the output's ring
   refuses the report).
 
+- **The stream slots** (`audio/slots.rs`; `docs/design/music.md` §11.3): music now, ambience
+  later. The seam's `Stream` (`render` stereo frames and say whether more is to come, `set` a
+  control, `mark` where it has got to), `Mark`, `StreamMaker`, and the frame's
+  `Audio::streams` (`StreamCommand`: `Load`, `Play`, `Gain`, `Set`, `Stop`, `Forget`, plain data,
+  so `Frame` keeps its derives) are `frontend/audio.rs`'s; no host acts on the commands yet
+  (the set-up thread's part is M3d's). The mixer has `STREAMS` (8) slots of **two places**
+  each, taken through the supply door in each slot's order: `Supply::Start { slot, serial,
+  stream, bus, gain, fade }`, `Gain`, `Set`, `Stop`. A place is a stream, its serial, its bus,
+  its own gain (a `Ramp`, so a fade of seconds is straight and per sample), and its state; the
+  bus's level is the settings', on top. A start fades in over its `fade`, and the slot's
+  current stream fades out over the same `fade` in the other place. **A third start** for a
+  slot whose places are both taken sends the older over `steal_fade` at once and is given back
+  by `Mixer::supply`: the output keeps it and offers it first at each block, before anything
+  behind it, until a place is free. A stream whose `render` says it has ended is not asked
+  again. Each stream leaves through the garbage door as `Garbage::Stream { slot, serial, left,
+  stream }`, `left` being `Left::Leaving` (faded out after a replace or a stop), `Ended`,
+  `Current` (sounding when `let_go` took it), or `Refused` (a slot or bus it has not, a gain or
+  fade that is no number; kept with the refused buffers, so `can_supply` covers it). Streams are
+  rendered a mixer's piece at a time into a stereo scratch made with the slots, onto their
+  bus's left and right (a stream has no feed); a start before the mixer's numbers is kept and
+  sounds once they come (they may come in the same block). Tests: `audio/stream_tests.rs`, the
+  no-allocation test's stream script, and `ascmearc-music`'s `mixed_tests.rs`, which ties the
+  mixer with a piece's stream to `render` (design §15.4's mixed reference).
+
 **What an output must do** (the desktop's does it, "The desktop's output"; the web's worklet
 will): own a `Mixer` in its callback and one `Feed` on the host's thread for the output's
 whole life, calling `Feed::reopened` whenever it makes a new mixer; between blocks take
-supplies from the set-up thread's ring only while `Mixer::can_supply`, then every command from
-the host's ring (so a play whose buffer came in the same block finds it); call `process`; then
-`garbage` and `misses` into their rings to the set-up thread, the garbage ring sized from the
-constants, `TABLE + REFUSALS` (all the mixer can hold), not from a number of its own; and in
-the callback state's `Drop`, `let_go` until `None`. Music's stream slots
-(`docs/design/music.md` §11.3) are M3c's: they add a stream handle beside `B`, a `Garbage`
-variant (and two places a slot in the garbage ring), and their scratch block.
+supplies from the set-up thread's ring only while `Mixer::can_supply`, offering first the one
+`supply` last gave back and stopping at any it gives back, then every command from the host's
+ring (so a play whose buffer came in the same block finds it); call `process`; then `garbage`
+and `misses` into their rings to the set-up thread, the garbage ring sized from the constants,
+`TABLE + REFUSALS + 2 × STREAMS + 1` (all the mixer can hold, and the start the output keeps),
+not from a number of its own; and in the callback state's `Drop`, the kept start and then
+`let_go` until `None`, onto the garbage ring (a stream that did not fit would be forgotten,
+never freed there).
 
 ## The desktop's output
 
@@ -982,7 +1008,7 @@ all.
 - **Opening** (`Setup::open`): `System::config` gives the default output's name and
   configuration; the mixer is `Mixer::for_device` with the configuration's layout
   (`Config::layout`: the system's positions, else the count); four rings are made (commands
-  `COMMANDS`, supplies two a table place, garbage `TABLE + REFUSALS`, misses `MISSES`) with
+  `COMMANDS`, supplies two a table place, garbage `TABLE + REFUSALS + 2 × STREAMS + 1`, misses `MISSES`) with
   the `Callback` (`audio/callback.rs`) on the audio thread's ends; `System::open` starts the
   stream with an error hook that sends `ToSetup::Error(generation)`. **At the same rate the
   cache is kept** and every held buffer is handed to the new mixer in the set's order,

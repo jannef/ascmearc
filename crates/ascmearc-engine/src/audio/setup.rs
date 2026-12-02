@@ -388,7 +388,7 @@ impl<S: System> Setup<S> {
             let (number, refused) = match &item {
                 Garbage::Buffer { number, .. } => (*number, false),
                 Garbage::Refused { number, .. } => (*number, true),
-                // Freed here, on this thread (the streams' slots are M3d's to keep).
+                // A stream is freed here, on this thread (its slot's shadow is M3d's).
                 Garbage::Stream { .. } => {
                     drop(item);
                     continue;

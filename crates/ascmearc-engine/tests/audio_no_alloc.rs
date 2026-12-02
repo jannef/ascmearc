@@ -285,7 +285,7 @@ struct Saw {
 
 impl Stream for Saw {
     fn render(&mut self, out: &mut [f32]) -> bool {
-        for pair in out.chunks_exact_mut(2) {
+        for pair in out.as_chunks_mut::<2>().0 {
             let left = (self.made % 200) as f32 / 100.0 - 1.0;
             pair[0] = left;
             pair[1] = if self.mono { left } else { -left };

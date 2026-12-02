@@ -6,6 +6,11 @@
 //! feature). The engine knows no sound definition, no rule, no event of the game, no decibel,
 //! and no setting but [`Speakers`].
 //!
+//! **Streams** (music; docs/design/music.md §11.1) are the same in kind: a piece's bytes once,
+//! and [`StreamCommand`]s naming slots. A [`StreamMaker`] the game gave the host builds each
+//! [`Stream`] on the set-up thread, and the mixer holds it in a slot; no stream rides in a
+//! frame. (No host acts on the commands yet: the set-up thread's part is music's M3d.)
+//!
 //! Linear gains and plain numbers cross. A host trusts none of them: a play that names no
 //! buffer it holds, or carries a number that is not finite, plays nothing.
 //!
