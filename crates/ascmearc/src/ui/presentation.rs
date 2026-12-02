@@ -20,7 +20,7 @@ use super::sounds::{self, SoundMarkers};
 use super::spells::{self, Spells};
 use super::vignette::{self, Vignette};
 use super::{
-    DevOverlays, MapKey, altar_halo, death_scene, fields, flames, glyphs, morph_demo,
+    DevOverlays, MapKey, altar_halo, death_burn, death_scene, fields, flames, glyphs, morph_demo,
     particle_mask, rain, sensed, spell_glow, target, title_scene,
 };
 use crate::client::watch::{Seen, Tracked};
@@ -164,6 +164,8 @@ struct Memory {
     title: title_scene::Memory,
     /// The death scene, drawn on the map's layers behind the death screen.
     death: death_scene::Memory,
+    /// Its burn mask (`Frame::burn`).
+    burn: death_burn::Memory,
 }
 
 /// Who draws on the map's layers: a run, with none the title scene, and behind the death
@@ -209,6 +211,7 @@ impl MapPresentation {
         self.eyes = SlowEyes::default();
         self.vignette = Vignette::default();
         self.memory.death = death_scene::Memory::default();
+        self.memory.burn = death_burn::Memory::default();
     }
 
     /// Shows the title scene (`title_scene.rs`) on the map's layers: the frame of a client
@@ -284,6 +287,8 @@ impl MapPresentation {
             &mut m.title,
             cover,
         );
+        let under = (m.death.sheet(), &m.death.cover);
+        (m.burn).update(scene, under, m.title.wash(), effects, since);
         let layers = (&mut self.free, &mut self.particles);
         let at = (effects, layout);
         death_scene::draw(
@@ -511,6 +516,12 @@ impl MapPresentation {
         (self.light.is_dirty() || resend)
             .then(|| self.light.take_texels(resend))
             .flatten()
+    }
+
+    /// The burn mask for the frame (`Frame::burn`): the death scene's, off under anything else.
+    pub(crate) fn pack_burn(&mut self, resend: bool) -> frontend::Burn {
+        let on = self.memory.owner == Some(Layers::Death);
+        self.memory.burn.pack(on, resend)
     }
 
     /// The glow layer for the frame (`Frame::glow`).

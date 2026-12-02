@@ -117,6 +117,60 @@ pub struct ConsoleParams {
     pub sdf_scale: f32,
 }
 
+/// The map console's burn mask (#2400): the console burnt away pixel by pixel, in pieces finer
+/// than its cells, as paper burns. Off by default, and never on the UI console.
+///
+/// The client gives a field of texels over the framebuffer, each the moment its place burns
+/// and the colour shown there once it has. A pixel's moment is its texels' read between their
+/// centres (bilinear: the front moves smoothly from texel to texel), put off by up to
+/// [`BurnParams::ragged`] seconds by a noise whose pieces are about [`BurnParams::grain`]
+/// pixels across, so the edge is ragged within a texel; once [`BurnParams::time`] has reached
+/// it, the pixel shows the field's colour there (read between the centres too) in place of
+/// the cell, glyph and all, unlit. Outside the field the console is drawn whole.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Burn {
+    pub params: BurnParams,
+    /// The field, when it changed.
+    pub field: Option<BurnField>,
+}
+
+/// The burn mask's parameters (its uniform).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct BurnParams {
+    /// Whether the mask is drawn at all.
+    pub on: bool,
+    /// Framebuffer position of texel (0, 0)'s top-left corner, and a texel's size in pixels.
+    pub origin: [f32; 2],
+    pub texel: [f32; 2],
+    /// Now, on the field's clock.
+    pub time: f32,
+    /// The most a pixel's moment is put off by the noise, in seconds (0: a smooth edge).
+    pub ragged: f32,
+    /// How large the noise's pieces are, in pixels.
+    pub grain: f32,
+}
+
+/// The burn mask's field: one texture of `Rgba32Float` texels.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct BurnField {
+    /// Columns and rows, each at least 1.
+    pub size: [u32; 2],
+    /// As native-endian bytes (16 a texel), row-major: the linear red, green, and blue shown
+    /// once the place has burnt, and the moment it burns, in seconds.
+    pub texels: Vec<u8>,
+}
+
+impl BurnField {
+    /// A field of `size` texels from each one's colour once burnt and its moment, row-major.
+    pub fn new(size: [u32; 2], texels: impl IntoIterator<Item = ([f32; 3], f32)>) -> Self {
+        let texels = (texels.into_iter())
+            .flat_map(|([r, g, b], at)| [r, g, b, at])
+            .flat_map(|v| v.to_ne_bytes())
+            .collect();
+        Self { size, texels }
+    }
+}
+
 /// Entries in the console shader's animation table.
 pub const GRID_ANIMS: usize = 32;
 

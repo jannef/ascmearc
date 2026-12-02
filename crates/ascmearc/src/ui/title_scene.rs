@@ -83,6 +83,11 @@ impl Memory {
         self.covered = None;
     }
 
+    /// The wash as the light of each cell of the light's grid, and the moment it was made for.
+    pub(super) fn wash(&self) -> (Option<f32>, &[CellLight]) {
+        (self.washed, &self.cells)
+    }
+
     /// A dab's size against a cell: here a particle kind's size is against a dab.
     pub(super) fn dab(&self) -> f32 {
         self.painting.as_ref().map_or(1.0, |p| p.easel.scale)

@@ -1,6 +1,7 @@
 //! [`Frame`]: what the client asks its host to show and do after one frame.
 //!
-//! The layers, bottom to top: [`Frame::map`] (lit by [`Frame::light`]), the glow's halos
+//! The layers, bottom to top: [`Frame::map`] (lit by [`Frame::light`], burnt away by
+//! [`Frame::burn`]), the glow's halos
 //! ([`Frame::glow`]), the particles ([`Frame::particles`]) about the free glyphs
 //! ([`Frame::glyphs`]), the glow's glints, the
 //! tints ([`Post::tints`]), the frosts ([`Post::frosts`]), and [`Frame::ui`]; bloom over all
@@ -10,7 +11,7 @@
 //! plan"): a field is added in the change that makes the host read it from here, never before.
 //! Positions and sizes are in framebuffer pixels, colours linear RGBA, as the shaders take them.
 
-use super::layers::{Atlas, Console, GridAnims, Light};
+use super::layers::{Atlas, Burn, Console, GridAnims, Light};
 use super::particles::Particles;
 use super::quads::{FreeGlyphs, Glow};
 use std::path::PathBuf;
@@ -27,6 +28,8 @@ pub struct Frame {
     pub map: Console,
     /// The map's visual light, when it changed.
     pub light: Option<Light>,
+    /// The map console's burn mask: off unless the client turns it on.
+    pub burn: Burn,
     /// The glow: the glowing glyphs' halos over the map, and their glints over
     /// [`Frame::glyphs`].
     pub glow: Glow,

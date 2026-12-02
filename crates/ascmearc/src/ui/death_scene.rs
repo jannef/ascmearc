@@ -107,6 +107,11 @@ impl Memory {
     pub(super) fn keep(&mut self, sheet: Option<Sheet>) {
         self.sheet = Some(sheet);
     }
+
+    /// The sheet, once taken, if the map showed something to take.
+    pub(super) fn sheet(&self) -> Option<&Sheet> {
+        self.sheet.as_ref().and_then(Option::as_ref)
+    }
 }
 
 /// The moment of the scene shown `since` seconds after the death screen opened: the still

@@ -347,7 +347,8 @@ of small glyphs as a painter lays dabs. `Client::frame` calls
 whose header has every field): behind the death screen the world where the run ended drains of
 colour, turns to an old map drawn on parchment, and burns away, from where the player died
 outwards, into the title scene's night. `Client::frame` calls `MapPresentation::present_death` while the death screen is
-open; the UI draws no message line or status bar under it (`ui::draw`). No engine change.
+open; the UI draws no message line or status bar under it (`ui::draw`). Its one engine
+feature is the map console's burn mask (`Frame::burn`, below).
 - **The sheet** (`render/death.rs`, pure): for `settle` seconds the run is presented as it is;
   then its last frame is copied, `Sheet::take`: the map grid's cells in the viewport, the
   visual light at each (`VisualLight::sample`, the readability floor baked in, a cell the run
@@ -375,7 +376,9 @@ open; the UI draws no message line or status bar under it (`ui::draw`). No engin
   into it, and `heat` only at the very front); while the flame rim passes it is a flame glyph
   (`flame_glyphs` changing `flicker` times a second, `flame` hot to cooling) over char with the
   cell glow byte (`glow`, so bloom takes it) and `heat` as its light; then for `ash` seconds it
-  is a flake of ash (`ash_glyphs`, `ash_color`) fading to dark; then it is a hole. Off the sheet (the light's margin
+  is a flake of ash (`ash_glyphs`, `ash_color`) fading to dark, crumbling away into the night
+  pixel by pixel (the burn mask, below); once the last of its pixels has (the latest of it and
+  its neighbours, `Sheet::gone`) it is a hole. Off the sheet (the light's margin
   outside the window, or everywhere when the map showed nothing to take) the night comes up
   over `night`.
 - **On the layers** (`ui/death_scene.rs`): the title scene is drawn as behind the menu
@@ -391,6 +394,15 @@ open; the UI draws no message line or status bar under it (`ui::draw`). No engin
   their cell catches). `Layers::Death` owns the map's layers; `MapPresentation::dim` and the
   particle kinds table treat it as the title. Once all is burnt the picture is the title
   scene's, so leaving for the main menu changes nothing behind it.
+- **The burn mask** (#2400; `ui/death_burn.rs`; the engine's `Frame::burn`, `docs/dev/client.md`
+  "The frame"): the ash crumbles away finer than a cell. Its field is a texel a cell of the
+  sheet: the moment its flames have passed (`Sheet::crumbles`), and the night shown once a
+  pixel has crumbled, the wash there as the console shades a night cell (`shade` of white,
+  no floor; made again when the wash is). The map console reads the moment between the cells'
+  centres, so the front moves smoothly through each cell, and puts each pixel off by up to
+  `ash` seconds by a noise of pieces `pieces` cm across (`Sheet::piece`), so the ash goes in
+  ragged pieces; the time is the scene's, every frame. A cell's dabs and particles still show
+  cell by cell, once it is a hole. Off under a run and the title, and with `motion` off.
 - **Time**: the seconds since the death screen opened (from visual time 0 under
   `--freeze-time`, so a capture at `T` shows moment `T`). Switches: `motion` off takes the sheet
   at once and shows the still moment `still` (the paper map); `flicker` stills the flames;
@@ -399,7 +411,9 @@ open; the UI draws no message line or status bar under it (`ui::draw`). No engin
   xtask clip --replay <a death> --to 20 --fps 10` (a death: `cargo dev-cli replay --create
   --scenario ceaptun --actions "afflict:bleeding*16 afflict:poisoned*8 wait*40"`). Tests:
   `render/death.rs` (the sheet's place, the floor, drain and paper, the fire's order and its
-  end, determinism), `ui/death_scene.rs` (the moments, the cover), `content/title.rs`.
+  end, determinism, a cell crumbling until its latest neighbour has), `ui/death_scene.rs` (the
+  moments, the cover), `ui/death_burn.rs` (the field, when it is sent, off without motion),
+  `content/title.rs`; the mask itself on a GPU, the engine's `renderer/burn_tests.rs`.
 
 **The font** (`render/atlas.rs`): JuliaMono Medium (`assets/fonts/JuliaMono-Medium.ttf`, 3.3 MB,
 about 11 000 glyphs), rasterized by fontdue into the atlases. The atlas holds printable ASCII,

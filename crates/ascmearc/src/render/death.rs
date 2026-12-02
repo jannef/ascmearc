@@ -361,7 +361,7 @@ impl Sheet {
         };
         let t = m.t;
         let since = t - self.catches[i];
-        if since >= self.burning + scene.ash {
+        if t >= self.gone(scene, i) {
             return Look::Night(1.0);
         }
         let cell = self.cells[i];
@@ -380,7 +380,7 @@ impl Sheet {
         let char = lin(scene.char);
         if since >= self.burning {
             // Ash: a flake of it on the char, fading to dark before the night shows.
-            let k = (since - self.burning) / scene.ash.max(1e-3);
+            let k = ((since - self.burning) / scene.ash.max(1e-3)).min(1.0);
             let h = hash(self.seed ^ ASH, IVec2::new(i as i32, 0));
             ch = pick(&scene.ash_glyphs, h).unwrap_or(' ');
             fg = lin(scene.ash_color) * (1.0 - k);
@@ -465,6 +465,30 @@ impl Sheet {
             glyph.color.alpha *= fade;
             Some(glyph)
         })
+    }
+
+    /// The burn mask's field (#2400; `ui/death_scene.rs` gives it to the engine): each cell's
+    /// moment, row-major, when its flames have passed and its ash starts to crumble away. The
+    /// mask reads it between the cells' centres and crumbles each pixel over the `ash` seconds
+    /// after, in pieces of [`Sheet::piece`] pixels.
+    pub fn crumbles(&self) -> impl Iterator<Item = f32> + '_ {
+        self.catches.iter().map(|c| c + self.burning)
+    }
+
+    /// The size of the pieces the ash crumbles away in (`pieces` cm), in pixels.
+    pub fn piece(&self, scene: &DeathScene) -> f32 {
+        scene.pieces * self.size.x as f32 / scene.sheet_width * self.cell.x
+    }
+
+    /// When the last pixel of cell `i` has crumbled away: the mask reads its moment between
+    /// the cells' centres, so the latest of the cell and its neighbours, and all the ash's time.
+    fn gone(&self, scene: &DeathScene, i: usize) -> f32 {
+        let c = IVec2::new(i as i32 % self.size.x, i as i32 / self.size.x);
+        let latest = (-1..=1)
+            .flat_map(|dy| (-1..=1).map(move |dx| c + IVec2::new(dx, dy)))
+            .filter_map(|n| self.index(n))
+            .fold(f32::MIN, |a, j| a.max(self.catches[j]));
+        latest + self.burning + scene.ash
     }
 
     /// When the last cell is gone.
@@ -769,6 +793,39 @@ mod tests {
             .any(|(&both, &alone)| both < alone - 1e-3 && (both - first).abs() < 1e-3);
         assert!(lit);
         assert!(sheet.burnt(&scene) <= single.burnt(&scene));
+    }
+
+    /// The burn mask (#2400) reads a cell's moment between the cells' centres: a cell stays
+    /// (as ash gone dark) until the last of its neighbours has crumbled too, then is a hole.
+    #[test]
+    fn a_cell_crumbles_away_until_its_latest_neighbour_has() {
+        let scene = DeathScene {
+            ragged: 0.0,
+            edge_fires: 0,
+            ..scene()
+        };
+        let sheet = sheet(&scene);
+        let catches = |c: IVec2| sheet.catches[(c.y * sheet.size.x + c.x) as usize];
+        let death = IVec2::new(7, 7);
+        let latest = (-1..=1)
+            .flat_map(|dy| (-1..=1).map(move |dx| death + IVec2::new(dx, dy)))
+            .map(catches)
+            .fold(f32::MIN, f32::max);
+        assert!(latest > catches(death));
+        let gone = |caught: f32| caught + sheet.burning + scene.ash;
+        let between = at(&scene, (gone(catches(death)) + gone(latest)) / 2.0);
+        let (cell, _, light) = paper(sheet.look(&scene, death, between));
+        assert!(scene.ash_glyphs.contains(cell.ch), "{cell:?}");
+        assert_eq!(light.rgb, Vec3::ZERO);
+        let after = at(&scene, gone(latest) + 1e-3);
+        assert_eq!(sheet.look(&scene, death, after), Look::Night(1.0));
+        // The field: when each cell's flames have passed; its pieces, `pieces` cm of a sheet
+        // `sheet_width` cm over 14 cells of 10 pixels.
+        let field: Vec<f32> = sheet.crumbles().collect();
+        assert_eq!(field.len(), sheet.catches.len());
+        assert_eq!(field[0], sheet.catches[0] + sheet.burning);
+        let piece = scene.pieces * 14.0 / scene.sheet_width * 10.0;
+        assert!((sheet.piece(&scene) - piece).abs() < 1e-4);
     }
 
     #[test]

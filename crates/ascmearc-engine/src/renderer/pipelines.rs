@@ -170,7 +170,7 @@ impl Pipelines {
         // `console.wgsl` and `lighting.wgsl`: the parameters, the crisp atlas, the four per-cell
         // textures, the smooth atlas and its sampler, the animation table, the light, its flags,
         // the atlas's distance field (`sdf.wgsl`, read as the free glyphs read it), the point
-        // sources, and their reach.
+        // sources, and their reach; `burn.wgsl`: the burn mask's parameters and its field.
         let console_layout = layout(
             "console",
             &[
@@ -188,6 +188,8 @@ impl Pipelines {
                 filtered(11),
                 uniform(12),
                 uints(13),
+                uniform(14),
+                texels(15),
             ],
         );
         // `free_glyph.wgsl`: the parameters, the two atlases, the sampler, the sky mask, the

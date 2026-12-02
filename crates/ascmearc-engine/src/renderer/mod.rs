@@ -25,6 +25,8 @@
 //! whole frame ([`Gpu::lost`]).
 
 pub mod bloom;
+#[cfg(test)]
+mod burn_tests;
 mod bytes;
 pub mod exposure;
 mod fill_probe;
@@ -68,6 +70,9 @@ struct ConsoleLayer {
     light_flags: Texels,
     light_sources: Uniform,
     light_reach: Texels,
+    /// The burn mask's parameters and field (the map's: the UI's stays off).
+    burn: Uniform,
+    burn_field: Texels,
     /// `None` when a texture it names was made anew.
     group: Option<BindGroup>,
 }
@@ -89,6 +94,8 @@ impl ConsoleLayer {
                 &bytes::light_sources([0.0; 3], &[]),
             ),
             light_reach: Texels::new(device, "light reach", TextureFormat::Rg32Uint),
+            burn: Uniform::new(device, "burn", &bytes::burn(&Default::default())),
+            burn_field: Texels::new(device, "burn field", TextureFormat::Rgba32Float),
             group: None,
         }
     }
@@ -406,6 +413,14 @@ impl Renderer {
             }
         }
 
+        let burn = &mut frame.burn;
+        self.map.burn.write(gpu, &bytes::burn(&burn.params));
+        if let Some(field) = burn.field.take()
+            && self.map.burn_field.set(gpu, field.size, &field.texels)
+        {
+            self.map.group = None;
+        }
+
         let glow = &mut frame.glow;
         for (top, params) in (0..).zip(&self.glow_params) {
             params.write(gpu, &bytes::glow(&glow.params, top));
@@ -517,6 +532,8 @@ impl Renderer {
                         view(&self.sdf),
                         layer.light_sources.binding(),
                         view(&layer.light_reach),
+                        layer.burn.binding(),
+                        view(&layer.burn_field),
                     ],
                 )
             });

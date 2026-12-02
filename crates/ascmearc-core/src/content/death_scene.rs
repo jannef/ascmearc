@@ -57,6 +57,8 @@ pub struct DeathScene {
     pub flame_band: f32,
     /// How ragged the front is, in cm.
     pub ragged: f32,
+    /// How large the pieces are that the ash crumbles away in, in cm.
+    pub pieces: f32,
     /// How many more fires are lit on the window's edge, how many seconds after the first,
     /// and how far from the death at least (a share of the farthest distance).
     pub edge_fires: u32,
@@ -116,6 +118,7 @@ pub(super) fn check(
     c.colors("death.scorched", &death.scorched, 4)?;
     c.within("death.flame_band", death.flame_band, 0.05, 5.0)?;
     c.within("death.ragged", death.ragged, 0.0, 20.0)?;
+    c.within("death.pieces", death.pieces, 0.01, 5.0)?;
     c.within("death.edge_fires", death.edge_fires as f32, 0.0, 4.0)?;
     c.within("death.edge_fire", death.edge_fire, 0.0, 60.0)?;
     c.within("death.edge_far", death.edge_far, 0.0, 1.0)?;
