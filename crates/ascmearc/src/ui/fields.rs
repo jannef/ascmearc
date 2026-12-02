@@ -121,8 +121,38 @@ mod tests {
             assert_eq!(row.field[..2], [20.0, 10.0]);
         }
         // Not in a dungeon, nor in a local area of the overworld.
-        assert!(rows("showcase", "").is_empty());
+        let ids = |rows: Vec<seam::EmitterRow>| -> Vec<String> {
+            (rows.iter())
+                .map(|r| kinds.kinds()[r.kind as usize].id.clone())
+                .collect()
+        };
+        assert_eq!(ids(rows("showcase", "")), ["drip"]);
         assert!(rows("forest", "").is_empty());
+    }
+
+    #[test]
+    fn drips_fall_into_still_water_in_a_dungeon_only() {
+        let content = ascmearc_assets::content().expect("builtin content");
+        let kinds = content.particles();
+        let drips = |scenario: &str| -> Vec<seam::EmitterRow> {
+            (rows(scenario, "").into_iter())
+                .filter(|r| kinds.kinds()[r.kind as usize].id == "drip")
+                .collect()
+        };
+        let [row] = drips("showcase")[..] else {
+            panic!("one field of drips in the hub");
+        };
+        assert!(row.flags & seam::EMITTER_FIELD != 0);
+        let bits = (row.flags >> seam::EMITTER_WHERE_SHIFT) & 0xffff;
+        assert_eq!(bits, u32::from(MaskSet::STILL_WATER.bits()));
+        // Its ring follows each drop: the kind row names it.
+        let drip = kinds.kind_id("drip").expect("drip");
+        let ring = kinds.kind_id("drip_ring").expect("drip_ring");
+        assert_eq!(kinds.kind(drip).then, Some(ring));
+        // Not under the sky: the overworld, the forest, the courtyard.
+        for scenario in ["world", "forest", "courtyard"] {
+            assert!(drips(scenario).is_empty(), "{scenario}");
+        }
     }
 
     #[test]
