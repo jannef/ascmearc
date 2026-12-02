@@ -291,7 +291,7 @@ fn what_the_format_cannot_hold_is_refused_with_its_place() {
         }
         other => panic!("{other:?}"),
     }
-    // Sixteen voices: fifteen channels.
+    // A voice of sixteen lanes: one port's fifteen channels cannot hold it.
     let abc = format!(
         "%abc-2.1\nX:1\nT:t\nM:1/4\nL:1/4\nQ:1/4=60\n{}K:C\n{}",
         (1..=16).map(|v| format!("V:{v}\n")).collect::<String>(),
@@ -299,7 +299,10 @@ fn what_the_format_cannot_hold_is_refused_with_its_place() {
             .map(|v| format!("[V:{v}] C|\n"))
             .collect::<String>()
     );
-    let s = compile_with(&abc, None, "");
+    let mut s = compile_with(&abc, None, "");
+    for n in &mut s.notes {
+        n.channel = 0;
+    }
     assert_eq!(
         smf(&s),
         Err(Error::Channels {
@@ -319,6 +322,58 @@ fn what_the_format_cannot_hold_is_refused_with_its_place() {
     let mut channels: Vec<u16> = r.notes.iter().map(|n| n.channel).collect();
     channels.sort();
     assert_eq!(channels, (0..16).filter(|&c| c != 9).collect::<Vec<u16>>());
+}
+
+#[test]
+fn voices_past_one_ports_channels_take_the_next_port() {
+    // Sixteen voices, the first with a unison (two lanes): port 0 holds the first fourteen
+    // voices (fifteen channels), and the last two start port 1.
+    let abc = format!(
+        "%abc-2.1\nX:1\nT:t\nM:1/4\nL:1/4\nQ:1/4=60\n{}K:C\n[V:1] [CC]|\n{}",
+        (1..=16).map(|v| format!("V:{v}\n")).collect::<String>(),
+        (2..=16)
+            .map(|v| format!("[V:{v}] C|\n"))
+            .collect::<String>()
+    );
+    let s = compile_with(&abc, None, "");
+    let bytes = smf(&s).expect("exports");
+    // Each voice's track names its port, after its name.
+    let file = midi_msg::MidiFile::from_midi(&bytes).expect("reads");
+    let ports: Vec<u8> = file
+        .tracks
+        .iter()
+        .skip(1)
+        .map(|t| {
+            t.events()
+                .iter()
+                .find_map(|e| match &e.event {
+                    midi_msg::MidiMsg::Meta {
+                        msg:
+                            midi_msg::Meta::Unknown {
+                                meta_type: 0x21,
+                                data,
+                            },
+                    } => Some(data[0]),
+                    _ => None,
+                })
+                .expect("a MIDI Port event")
+        })
+        .collect();
+    let mut want = vec![0_u8; 14];
+    want.extend([1, 1]);
+    assert_eq!(ports, want);
+    let r = round_trip(&s);
+    // (voice, channel): port × 16 + channel, channel 10 skipped on each port, the spare lane
+    // after the port's first lanes.
+    let mut channels: Vec<(usize, u16)> = r.notes.iter().map(|n| (n.voice, n.channel)).collect();
+    channels.sort();
+    channels.dedup();
+    let mut want: Vec<(usize, u16)> = vec![(1, 0), (1, 15)];
+    let firsts = (0..16_u16).filter(|&c| c != 9);
+    want.extend((2..=14).zip(firsts.skip(1)));
+    want.extend([(15, 16), (16, 17)]);
+    want.sort();
+    assert_eq!(channels, want);
 }
 
 #[test]
@@ -384,4 +439,15 @@ fn notes_read_back_are_the_notes() {
     let r = round_trip(&s);
     assert_eq!(r.notes.len(), s.notes.len());
     assert!(r.notes.iter().all(|n: &ReadNote| n.voice == 1));
+}
+
+/// The game's *Vorspiel*, 37 voices, exports over three ports and reads back note for note.
+#[test]
+fn the_vorspiel_exports_over_ports() {
+    let abc = include_str!("../../../../assets/music/rheingold_vorspiel.abc");
+    let s = compile_with(abc, None, "");
+    let r = round_trip(&s);
+    let ports = r.notes.iter().map(|n| n.channel / 16).max().expect("notes") + 1;
+    assert_eq!((s.channels.len(), ports), (37, 3));
+    assert!(super::clip(&s).is_ok());
 }

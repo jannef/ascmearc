@@ -86,7 +86,9 @@ impl Pairing {
     }
 }
 
-/// A Standard MIDI File through `midi-msg`. Notes' voices are their tracks, counted from 0.
+/// A Standard MIDI File through `midi-msg`. Notes' voices are their tracks, counted from 0;
+/// a channel is its track's port (a MIDI Port event, `FF 21`; 0 without one) × 16 and the
+/// channel.
 pub(super) fn smf(bytes: &[u8]) -> Read {
     let file = MidiFile::from_midi(bytes).expect("midi-msg reads the file");
     let mut out = Read {
@@ -102,12 +104,13 @@ pub(super) fn smf(bytes: &[u8]) -> Read {
             panic!("track {k} is not MTrk");
         };
         let mut tick = 0_u64;
+        let mut port = 0_u16;
         for e in events {
             tick += u64::from(e.delta_time);
             match &e.event {
                 MidiMsg::ChannelVoice { channel, msg }
                 | MidiMsg::RunningChannelVoice { channel, msg } => {
-                    let ch = *channel as u16;
+                    let ch = port * 16 + *channel as u16;
                     match *msg {
                         ChannelVoiceMsg::NoteOn { note, velocity } if velocity > 0 => {
                             pairing.on(k, ch, note, tick, u32::from(note) << 9, velocity.into());
@@ -135,6 +138,13 @@ pub(super) fn smf(bytes: &[u8]) -> Read {
                     )),
                     Meta::TrackName(name) => out.names.push(name.clone()),
                     Meta::Text(text) => out.texts.push(text.clone()),
+                    Meta::Unknown {
+                        meta_type: 0x21,
+                        data,
+                    } => {
+                        assert_eq!(data.len(), 1, "a MIDI Port event holds one byte");
+                        port = u16::from(data[0]);
+                    }
                     _ => {}
                 },
                 _ => {}

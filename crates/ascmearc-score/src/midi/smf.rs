@@ -13,7 +13,14 @@
 //! of one pitch sounding at once), and a note with ramps of its own (its gain as the channel's
 //! volume, its pitch as the channel's pitch bend) while any other note of its voice sounds.
 //! Each extra lane is a spare channel, with the voice's program and controls, and each note
-//! moved to one says so in a text event (`FF 01`). More than 15 channels in all is refused.
+//! moved to one says so in a text event (`FF 01`).
+//!
+//! A port is 16 channels, so a piece of more than 15 channels in all spreads its voices over
+//! **ports**: each voice's track, with all its lanes, on one port, named by a MIDI Port meta
+//! event (`FF 21 01 pp`, RP-019) at its start; the voices fill port 0's 15 channels in order,
+//! then port 1's, and so on, a voice that does not fit in what is left of a port starting the
+//! next. A file of one port has no MIDI Port event. A voice of more than 15 lanes, or more than
+//! 128 ports, is refused.
 
 use crate::fixed::Fixed;
 use crate::score::{NoteId, NoteParam, Score};
@@ -31,8 +38,10 @@ const DIVISION_MAX: u64 = 0x7FFF;
 /// The most a variable-length quantity holds: four bytes of seven bits. A tick of the file is
 /// kept under it, so every delta fits.
 const TICK_MAX: u64 = 0x0FFF_FFFF;
-/// Channels a file has to give: 16, less General MIDI's drums.
+/// Channels a port has to give: 16, less General MIDI's drums.
 const CHANNELS: usize = 15;
+/// Ports a file names: a MIDI Port event's byte, kept to MIDI's 7-bit numbers.
+const PORTS: usize = 128;
 /// Channel 10, counted from 0.
 const DRUMS: u8 = 9;
 
@@ -52,7 +61,7 @@ pub fn smf(score: &Score) -> Result<Vec<u8>, Error> {
     let clock = Clock::new(score, times, DIVISION_MAX)?;
     let mut tracks = vec![conductor(score, &clock)?];
     for (k, v) in plan.voices.iter().enumerate() {
-        tracks.push(voice(score, &clock, k, v)?);
+        tracks.push(voice(score, &clock, k, v, plan.ports > 1)?);
     }
     let mut out = Vec::new();
     out.extend_from_slice(b"MThd");
@@ -84,10 +93,14 @@ pub fn smf(score: &Score) -> Result<Vec<u8>, Error> {
 #[derive(Debug)]
 struct Plan {
     voices: Vec<VoicePlan>,
+    /// How many ports the voices take: 1 if they fit in one.
+    ports: usize,
 }
 
 #[derive(Debug)]
 struct VoicePlan {
+    /// The port of the voice's track, and so of all its lanes.
+    port: u8,
     lanes: Vec<Lane>,
 }
 
@@ -174,24 +187,47 @@ impl Plan {
                 ));
             }
             voices.push(VoicePlan {
+                port: 0,
                 lanes: lanes.into_iter().map(|(l, _)| l).collect(),
             });
         }
-        // The first lane of each voice takes the channels in order; the spare lanes the rest.
-        let needed: usize = voices.iter().map(|v| v.lanes.len()).sum();
-        if needed > CHANNELS {
-            return Err(Error::Channels {
-                needed,
-                limit: CHANNELS,
-            });
-        }
-        let mut free = (0..16_u8).filter(|&c| c != DRUMS);
+        // The voices fill the ports in order, each whole on one.
+        let total: usize = voices.iter().map(|v| v.lanes.len()).sum();
+        let (mut port, mut used) = (0, 0);
         for v in &mut voices {
-            v.lanes[0].channel = free.next().expect("counted");
+            let n = v.lanes.len();
+            if n > CHANNELS {
+                return Err(Error::Channels {
+                    needed: n,
+                    limit: CHANNELS,
+                });
+            }
+            if used + n > CHANNELS {
+                port += 1;
+                used = 0;
+            }
+            if port >= PORTS {
+                return Err(Error::Channels {
+                    needed: total,
+                    limit: CHANNELS * PORTS,
+                });
+            }
+            v.port = u8::try_from(port).expect("under 128");
+            used += n;
         }
-        for v in &mut voices {
-            for lane in v.lanes.iter_mut().skip(1) {
-                lane.channel = free.next().expect("counted");
+        let ports = port + 1;
+        // On each port, the first lane of each voice takes the channels in order; the spare
+        // lanes the rest.
+        for p in 0..ports {
+            let mut free = (0..16_u8).filter(|&c| c != DRUMS);
+            let on_port = |v: &&mut VoicePlan| usize::from(v.port) == p;
+            for v in voices.iter_mut().filter(on_port) {
+                v.lanes[0].channel = free.next().expect("counted");
+            }
+            for v in voices.iter_mut().filter(on_port) {
+                for lane in v.lanes.iter_mut().skip(1) {
+                    lane.channel = free.next().expect("counted");
+                }
             }
         }
         for v in &mut voices {
@@ -199,7 +235,7 @@ impl Plan {
                 lane.bend_range = bend_range(score, &lane.ramped);
             }
         }
-        Ok(Plan { voices })
+        Ok(Plan { voices, ports })
     }
 }
 
@@ -318,10 +354,20 @@ fn conductor(score: &Score, clock: &Clock) -> Result<Vec<u8>, Error> {
     Ok(track(events, end))
 }
 
-fn voice(score: &Score, clock: &Clock, k: usize, v: &VoicePlan) -> Result<Vec<u8>, Error> {
+fn voice(
+    score: &Score,
+    clock: &Clock,
+    k: usize,
+    v: &VoicePlan,
+    ports: bool,
+) -> Result<Vec<u8>, Error> {
     let c = &score.channels[k];
     let mut events: Vec<Event> = Vec::new();
     events.push((0, SETUP, meta(0x03, c.name.as_bytes())));
+    if ports {
+        // MIDI Port (RP-019): the track's channels are this port's.
+        events.push((0, SETUP, meta(0x21, &[v.port])));
+    }
     let mut end = clock.at(score, score.length, TICK_MAX)?;
     for lane in &v.lanes {
         let ch = lane.channel;

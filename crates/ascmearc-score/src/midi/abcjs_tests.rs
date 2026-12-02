@@ -7,8 +7,9 @@
 //! at 1, so a note sounds its written length, as abcjs's do.
 //!
 //! abcjs also sums its rounded lengths, so after a seven- or nine-tuplet its later notes drift
-//! by a tick or two from the true time: the cases in [`DRIFT`] are held to the same notes and
-//! pitches in the same order only, and must still drift (so the list stays exact).
+//! by up to three ticks from the true time: the cases in [`DRIFT`] are held to the same notes
+//! and pitches in the same order, each time within less than [`DRIFT_TICKS`] of their ticks,
+//! and must still drift (so the list stays exact).
 //!
 //! The cases `corpus/differences.toml` lists are left out: abcjs plays them otherwise already,
 //! for the reason written there.
@@ -46,14 +47,15 @@ fn voices(r: &Read) -> Vec<Notes> {
 }
 
 /// Each note of `ours` is the note of `theirs` at its place, its onset and end within less
-/// than one of their ticks (`per_whole` a whole note), its pitch the same.
-fn agree(ours: &[Notes], theirs: &[Notes], per_whole: u64) -> bool {
+/// than `within` of their ticks (`per_whole` a whole note), its pitch the same.
+fn agree(ours: &[Notes], theirs: &[Notes], per_whole: u64, within: i128) -> bool {
     let per_whole = i128::from(per_whole);
-    // |exact × per_whole − tick| < 1, with exact = n / d: |n × per_whole − tick × d| < d.
+    // |exact × per_whole − tick| < within, with exact = n / d:
+    // |n × per_whole − tick × d| < within × d.
     let near = |exact: Time, tick: Time| {
         let tick = i128::from(tick.num()) * per_whole / i128::from(tick.den());
         let (n, d) = (i128::from(exact.num()), i128::from(exact.den()));
-        (n * per_whole - tick * d).abs() < d
+        (n * per_whole - tick * d).abs() < within * d
     };
     let end = |n: &(Time, Time, u32)| n.0.checked_add(n.1).expect("fits");
     ours.len() == theirs.len()
@@ -68,13 +70,8 @@ fn agree(ours: &[Notes], theirs: &[Notes], per_whole: u64) -> bool {
 /// The cases where abcjs's rounded lengths, summed, move later notes off the true time.
 const DRIFT: &[&str] = &["standard/4.13-tuplet-n-3-8", "standard/4.13-tuplet-n-6-4"];
 
-/// The same notes in the same order, by pitch, voice by voice.
-fn same_pitches(ours: &[Notes], theirs: &[Notes]) -> bool {
-    let pitches = |v: &[Notes]| -> Vec<Vec<u32>> {
-        v.iter().map(|n| n.iter().map(|x| x.2).collect()).collect()
-    };
-    pitches(ours) == pitches(theirs)
-}
+/// How far, in abcjs's ticks, a [`DRIFT`] case's times may be from ours: less than this.
+const DRIFT_TICKS: i128 = 4;
 
 /// No mark, no grace note: nothing a performance reads.
 fn unmarked(t: &Timeline) -> bool {
@@ -134,13 +131,14 @@ fn abcjs_midi_holds_our_notes() {
         };
         let theirs = read_smf(&theirs);
         let (a, b) = (voices(&read_smf(&ours)), voices(&theirs));
-        let agrees = agree(&a, &b, theirs.per_quarter * 4);
+        let per_whole = theirs.per_quarter * 4;
+        let agrees = agree(&a, &b, per_whole, 1);
         if DRIFT.contains(&name.as_str()) {
             if agrees {
                 failures.push(format!("{name}: no longer drifts: take it out of DRIFT"));
-            } else if !same_pitches(&a, &b) {
+            } else if !agree(&a, &b, per_whole, DRIFT_TICKS) {
                 failures.push(format!(
-                    "{name}: other notes\n--- ours\n{a:?}\n--- abcjs\n{b:?}"
+                    "{name}: other notes, or drifts further\n--- ours\n{a:?}\n--- abcjs\n{b:?}"
                 ));
             }
         } else if !agrees {

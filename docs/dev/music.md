@@ -523,7 +523,8 @@ nearest, halves up.
 | Pan | −1 to 1 as 0 to 127, 64 the centre (a `.mid`); 0 to 2^32 − 1, 2^31 the centre (a Clip File) |
 | Meters | a time signature where the bars as played change it: a bar's length as played (so a pickup is a short bar) over its meter's denominator, or the smallest power of two above it that makes the count whole, at most 2^7; free meter, none |
 | The loop | not exported: the file is one pass |
-| `.mid` channels | each voice its own, in order, channel 10 skipped; a voice takes a **spare channel** for a unison (two of its notes of one pitch at once) and for a note with ramps of its own while another of its notes sounds; the moved note says why in a text event. Over 15 in all is refused (the *Vorspiel*, of 37 voices, is) |
+| `.mid` channels | each voice its own, in order, channel 10 skipped; a voice takes a **spare channel** for a unison (two of its notes of one pitch at once) and for a note with ramps of its own while another of its notes sounds; the moved note says why in a text event |
+| `.mid` ports | a port is 16 channels (15, channel 10 skipped): past 15 in all, the voices fill port 0 in order, then port 1, and so on, each voice's track whole on one port and named by a MIDI Port meta event (`FF 21 01 pp`, RP-019); a file of one port has none. A voice of more than 15 channels, or more than 128 ports, is refused. The *Vorspiel*, of 37 voices, takes three |
 | `.mid` pitch ramps | the spare channel's pitch bend, its range (RPN 0) the ramps' most in whole semitones, at least 2 |
 | Clip File channels | a voice is a group and a channel, in order (256 in all) |
 | Clip File notes | a pitch off the grid, and a unison's second note, carry the attribute Pitch 7.9 (rounded to 1/512 semitone) on the lowest note number free on the channel |
@@ -540,13 +541,14 @@ open implementations that agree give it (AM_MIDI2.0Lib, cmidi2, ktmidi).
   not on `deny.toml`'s list) reads the `.mid` back: every note at its exact tick, of its length
   and pitch, on its voice's track; each tempo segment at its tick, its microseconds within
   half of one of the exact period's. By hand: a file's bytes; velocities; a unison's and a
-  ramped note's spare channel; a lane; a pickup and a meter change; each refusal with its place.
+  ramped note's spare channel; a lane; voices over two ports, and the *Vorspiel* over three; a pickup and a meter change; each refusal with its place.
 - `midi/abcjs_tests.rs`: abcjs's MIDI (kept in each case's `.abcjs.json`) against ours, both
   read by `midi-msg`, for every corpus case with no mark and no grace note and not in
   `differences.toml`, performed with every gate at 1: the same notes, voice by voice. abcjs
   counts 480 ticks a quarter note, so a time off that grid must be within less than one of its
   ticks, and every other equal; two tuplet cases where abcjs's summed rounding drifts are held
-  to the same pitches in order (`DRIFT`), and must still drift.
+  to the same pitches in order and every time within less than four of its ticks (`DRIFT`;
+  they drift by up to three), and must still drift.
 - `midi/clip_tests.rs`: a Clip File's words typed from the specifications; its content (read
   by `midi/read.rs`'s reader, written from the specifications apart from the writer) equal to
   the `.mid`'s; Pitch 7.9 for a unison and a quarter tone; the per-note controllers; a long gap;
