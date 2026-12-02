@@ -29,7 +29,7 @@ How far a design's slices have come is tracked in its issues, not here.
 `adventurers-guild.md`, `affixes-systems.md`, `animated-objects.md`, `background-story.md`,
 `bard-jack-of-all-trades.md`, `berserker.md`, `buff-circles.md`, `campaign.md`,
 `chests-and-treasure.md`, `combat-progression.md`, `craftsperson.md`, `druid-and-summons.md`,
-`enchanting.md`, `generic-vaults.md`, `horoscope.md`, `ki-tricks.md`, `localization.md`,
+`enchanting.md`, `fire-transitions.md`, `generic-vaults.md`, `horoscope.md`, `ki-tricks.md`, `localization.md`,
 `loot-pipeline.md`, `magic.md`, `miscasts-review.md`, `monster-dread.md`, `no-caster-level.md`,
 `overworld-encounters.md`, `paladin-smites.md`, `potions-wave-2.md`, `prayer.md` (partly
 superseded by `prayer-streamlined.md`), `priest.md`, `professions.md`, `progression.md`, `ranger-companion.md`, `recipes.md`, `skill-uses.md`, `special-rooms.md`,

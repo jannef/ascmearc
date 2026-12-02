@@ -2,7 +2,7 @@
 //! enchanting, rods, and spell effects.
 
 use super::{
-    Content, Crystals, DamageTypeId, DecipherRules, EffectDef, EnchantingRules, Miscast,
+    Content, Crystals, DamageTypeId, DecipherRules, EffectDef, EnchantingRules, FireLook, Miscast,
     MiscastRules, Mishap, RodEffect, ShapeLight, SpellData, SpellGlow, SpellId, SpellRules,
     SpellType, StatusId, StudyRules, TitleScene, ViewSway,
 };
@@ -133,6 +133,12 @@ impl Content {
     /// at all without the file). Presentation only.
     pub fn shape_light(&self) -> &ShapeLight {
         &self.shape_light
+    }
+
+    /// How fire on the ground is drawn finer than a cell (`data/fire_look.toml`; whole cells
+    /// at the turn's end without the file). Presentation only.
+    pub fn fire_look(&self) -> Option<&FireLook> {
+        self.fire_look.as_ref()
     }
 
     /// The spell effect with id `id`.

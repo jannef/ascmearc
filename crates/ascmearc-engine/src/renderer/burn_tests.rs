@@ -4,7 +4,9 @@
 
 use super::tests::frame;
 use super::*;
-use crate::frontend::{BURN_TINTS, Burn, BurnField, BurnParams};
+use crate::frontend::{
+    BURN_LOOKS, BURN_TINTS, Burn, BurnField, BurnLook, BurnMode, BurnParams, MapTexel,
+};
 
 const SIZE: [u32; 2] = [4, 4];
 const RED: [u8; 4] = [255, 0, 0, 255];
@@ -248,4 +250,245 @@ fn only_the_field_burns_and_never_the_ui() {
     let mut ui = burning([1, 1], [4.0; 2], &[0.0], 1.0, 0.0);
     ui.ui = ui.map.clone();
     assert_eq!(picture(&gpu, &[ui]), WHOLE);
+}
+
+// --- The map's fire (`BurnMode::Map`, #2463) ---------------------------------------------
+
+/// The map mode's look 0: it burns, painted blue, its char light grey to heavy black, its hot
+/// colour green; look 1 is soot, half of the way to the light grey.
+fn looks() -> [BurnLook; BURN_LOOKS] {
+    let mut looks = [BurnLook::default(); BURN_LOOKS];
+    looks[0] = BurnLook {
+        char_light: [0.5; 3],
+        paint: [0.0, 0.0, 1.0],
+        hot: [0.0, 1.0, 0.0],
+        ..BurnLook::default()
+    };
+    looks[1] = BurnLook {
+        char_light: [0.5; 3],
+        soot: 0.5,
+        ..BurnLook::default()
+    };
+    looks
+}
+
+/// A cell of the map's fire of `look`, catching at `catch` and burning out at `out`, caught
+/// all over `span` after catching and released `span` before burning out.
+fn fire(look: u8, catch: f32, out: f32, span: f32) -> MapTexel {
+    let (hold, release) = (span, span);
+    MapTexel {
+        catch,
+        out,
+        look: Some(look),
+        hold,
+        release,
+        beside: false,
+    }
+}
+
+/// A cell outside the fire whose moments the cells beside it read.
+fn beside(catch: f32, out: f32) -> MapTexel {
+    MapTexel {
+        catch,
+        out,
+        beside: true,
+        ..MapTexel::default()
+    }
+}
+
+/// The console's frame with the map's fire over it: a texel a cell (two by two cells of two
+/// pixels), `texels` row-major, at `time`; no noise, no scorching, the paint fading in a
+/// moment, no heat.
+fn on_fire(texels: [MapTexel; 4], time: f32) -> Frame {
+    let mut frame = frame();
+    frame.burn = Burn {
+        params: BurnParams {
+            on: true,
+            mode: BurnMode::Map,
+            texel: [2.0; 2],
+            time,
+            grain: 1.0,
+            scorch: 0.001,
+            settle: 0.001,
+            cooling: 1.0,
+            looks: looks(),
+            ..BurnParams::default()
+        },
+        field: Some(BurnField::map([2, 2], texels)),
+    };
+    frame
+}
+
+/// A picture's pixel as the target's bytes from linear `rgb`.
+fn lin([r, g, b]: [f32; 3]) -> [u8; 4] {
+    [srgb(r), srgb(g), srgb(b), 255]
+}
+
+#[test]
+fn outside_the_fire_or_before_its_scorching_the_map_is_drawn_whole() {
+    let Some(gpu) = super::test_gpu::shared() else {
+        return;
+    };
+    let none = beside(0.0, 10.0);
+    assert_eq!(picture(&gpu, &[on_fire([none; 4], 5.0)]), WHOLE);
+    // A cell in the fire long before it catches: its scorching has not begun.
+    let early = [fire(0, 9.0, 20.0, 1.0), none, none, none];
+    assert_eq!(picture(&gpu, &[on_fire(early, 5.0)]), WHOLE);
+}
+
+/// The top-right cell caught at 0; the others are outside the fire, their moments later than
+/// its own: by its hold it is painted all over, glyph and all, and the fire stays in it.
+#[test]
+fn a_caught_cell_is_painted_and_the_fire_stays_in_its_cell() {
+    let Some(gpu) = super::test_gpu::shared() else {
+        return;
+    };
+    let late = beside(10.0, 30.0);
+    let caught = [late, fire(0, 0.0, 20.0, 5.0), late, late];
+    let picture_ = picture(&gpu, &[on_fire(caught, 4.9)]);
+    for (y, row) in picture_.chunks(4).enumerate() {
+        let painted = if y < 2 { [BLUE; 2] } else { [BLACK; 2] };
+        assert_eq!(row[..2], WHOLE[y * 4..y * 4 + 2], "row {y}");
+        assert_eq!(row[2..], painted, "row {y}");
+    }
+    // Once it holds, the paint thins to its body and the console's cell shows through.
+    assert_eq!(picture(&gpu, &[on_fire(caught, 5.1)]), WHOLE);
+    let mut body = on_fire(caught, 5.1);
+    body.burn.params.body = 0.5;
+    let p = picture(&gpu, &[body]);
+    let cell = [p[2], p[3], p[6], p[7]];
+    assert!(near(&cell, &[lin([0.0, 0.5, 0.5]); 4]), "{p:?}");
+}
+
+/// The paint is drawn before the light: a map darkened by half (`dim`, its cells unlit)
+/// darkens it too.
+#[test]
+fn the_paint_is_lit_as_its_cell() {
+    let Some(gpu) = super::test_gpu::shared() else {
+        return;
+    };
+    let late = beside(10.0, 30.0);
+    let mut frame = on_fire([fire(0, 0.0, 20.0, 5.0), late, late, late], 4.9);
+    frame.map.params.dim = 0.5;
+    let p = picture(&gpu, &[frame]);
+    let cell = [p[0], p[1], p[4], p[5]];
+    assert!(near(&cell, &[lin([0.0, 0.0, 0.5]); 4]), "{p:?}");
+}
+
+/// Two cells side by side catching at 0 and 4: between their centres the moment runs from 0
+/// to 4, so at 0.5 the front has painted half of the left cell, pixel by pixel.
+#[test]
+fn the_front_moves_through_the_cells_finer_than_a_cell() {
+    let Some(gpu) = super::test_gpu::shared() else {
+        return;
+    };
+    let row = |time: f32| {
+        let (a, b) = (fire(0, 0.0, 20.0, 9.0), fire(0, 4.0, 24.0, 9.0));
+        let picture_ = picture(&gpu, &[on_fire([a, b, a, b], time)]);
+        picture_[..4].to_vec()
+    };
+    assert_eq!(row(0.5), [BLUE, RED, GREEN, GREEN]);
+    assert_eq!(row(3.5), [BLUE, BLUE, BLUE, GREEN]);
+}
+
+/// Burnt out, the console's cell shows (what the fire left), glowing with `embers` of the hot
+/// colour, which fades out over `cooling`; just before, from its release, it is painted again,
+/// its flame giving way to the embers.
+#[test]
+fn burnt_out_the_cell_shows_with_its_embers_cooling() {
+    let Some(gpu) = super::test_gpu::shared() else {
+        return;
+    };
+    // Outside the fire, burning out with it: each pixel's out is the cell's.
+    let late = beside(10.0, 10.0);
+    let at = |time: f32| {
+        let mut frame = on_fire([late, late, late, fire(0, 0.0, 10.0, 2.0)], time);
+        frame.burn.params.embers = 0.5;
+        picture(&gpu, &[frame])
+    };
+    let corner = |p: &[[u8; 4]]| [p[10], p[11], p[14], p[15]];
+    // Released (at 8), not yet out: painted, its flame (none here) giving way to the embers
+    // only in the `settle` before its burn-out.
+    assert!(near(&corner(&at(9.0)), &[lin([0.0, 0.0, 1.0]); 4]));
+    // Out at 10, half cooled at 10.5: a quarter of the glow over the black cell.
+    assert!(near(&corner(&at(10.5)), &[lin([0.0, 0.125, 0.0]); 4]));
+    assert_eq!(at(11.0), WHOLE);
+}
+
+/// A cell that does not burn scorches to its soot and no further: half of the way to the
+/// light char, the glyph kept.
+#[test]
+fn soot_stops_at_its_share_of_the_char() {
+    let Some(gpu) = super::test_gpu::shared() else {
+        return;
+    };
+    let late = beside(10.0, 30.0);
+    let sooted = picture(
+        &gpu,
+        &[on_fire([late, fire(1, 0.0, 0.0, 0.0), late, late], 50.0)],
+    );
+    let green = lin([0.25, 0.75, 0.25]);
+    assert!(near(&sooted[2..4], &[green; 2]), "{sooted:?}");
+    assert_eq!(sooted[..2], WHOLE[..2]);
+}
+
+/// The death scene's mode reads nothing of the map's: a map field in the scene's mode burns
+/// as the scene's field would (its blue is a look's index there).
+#[test]
+fn the_map_mode_is_its_own() {
+    let Some(gpu) = super::test_gpu::shared() else {
+        return;
+    };
+    let mut frame = on_fire([beside(0.0, 0.0); 4], 50.0);
+    frame.burn.params.mode = BurnMode::Scene;
+    // Each texel: shown as (0, 0, 0) once burnt, caught at 0.
+    assert_eq!(picture(&gpu, &[frame]), [BLACK; 16]);
+}
+
+/// While painted a burning pixel gives off its look's flame, as its cell's flames will,
+/// mottled (still) by up to `BURN_MOTTLE` (0.45) either way.
+#[test]
+fn a_caught_pixel_gives_off_its_flame() {
+    let Some(gpu) = super::test_gpu::shared() else {
+        return;
+    };
+    let late = beside(10.0, 30.0);
+    let mut frame = on_fire([fire(0, 0.0, 20.0, 5.0), late, late, late], 4.9);
+    frame.burn.params.looks[0].flame = [0.25, 0.0, 0.0];
+    let p = picture(&gpu, &[frame]);
+    for q in [p[0], p[1], p[4], p[5]] {
+        let (low, high) = (srgb(0.25 * 0.55), srgb(0.25 * 1.45));
+        assert!(
+            (low..=high).contains(&q[0]) && q[1..] == [0, 255, 255],
+            "{p:?}"
+        );
+    }
+}
+
+/// The fire overhangs a cell beside it by up to `edge` texels, by a noise: none of it without
+/// an edge, some of its pixels with one.
+#[test]
+fn the_fire_overhangs_the_cells_beside_it() {
+    let Some(gpu) = super::test_gpu::shared() else {
+        return;
+    };
+    let late = beside(10.0, 30.0);
+    // By 9 the right cell's pixels, outside the fire, would have caught (their moments
+    // between 0 and 10), and the left cell is not yet caught all over.
+    let left = fire(0, 0.0, 40.0, 15.0);
+    let caught = [left, late, left, late];
+    let right = |edge: f32| {
+        let mut frame = on_fire(caught, 9.0);
+        frame.burn.params.edge = edge;
+        let p = picture(&gpu, &[frame]);
+        (0..4)
+            .flat_map(|y| [p[y * 4 + 2], p[y * 4 + 3]])
+            .collect::<Vec<_>>()
+    };
+    let whole: Vec<_> = (0..4)
+        .flat_map(|y| [WHOLE[y * 4 + 2], WHOLE[y * 4 + 3]])
+        .collect();
+    assert_eq!(right(0.0), whole);
+    let over = right(1.0);
+    assert!(over.contains(&BLUE) && over != [BLUE; 8], "{over:?}");
 }

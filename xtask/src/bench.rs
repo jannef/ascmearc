@@ -347,6 +347,22 @@ fn rain_replay(path: &std::path::Path) -> Result<std::path::PathBuf, String> {
     Ok(path.to_path_buf())
 }
 
+/// A replay of a big grass fire in the courtyard (#2463): a fire zone of radius 8 in the
+/// meadow and three turns, every cell of it burning in view.
+fn fire_replay(path: &std::path::Path) -> Result<std::path::PathBuf, String> {
+    use ascmearc_core::action::parse_actions;
+    use ascmearc_core::replay::Replay;
+    let content = Arc::new(ascmearc_assets::content().map_err(|e| e.to_string())?);
+    let mut world = World::new(content, "courtyard", None).map_err(|e| e.to_string())?;
+    let mut replay = Replay::new(&world);
+    for action in parse_actions("zone:fire@22,9,8 wait wait wait")? {
+        world.apply(&action);
+        replay.push(&action, &world);
+    }
+    std::fs::write(path, replay.to_json()).map_err(|e| format!("{}: {e}", path.display()))?;
+    Ok(path.to_path_buf())
+}
+
 /// Frame-time measurement: runs the release game offscreen with `--capture-after-frames` N and
 /// M, and divides the wall-clock difference by M - N, which cancels startup and capture cost.
 /// A capture has no window and waits for no display (the engine's `run_headless` is unpaced),
@@ -415,13 +431,29 @@ pub fn frames(window: &str) -> Result<(), String> {
     // The forest in heavy rain (the golden `forest-heavy-rain`'s turn): the particle layer at
     // its densest, three fields over the whole view (#2268).
     let rain = rain_replay(&target.join("xtask/bench-rain.replay.json"))?;
-    let rows: [(&str, Vec<std::ffi::OsString>); 6] = [
+    // A big grass fire in view, with the fire's burn mask (`ui/fire_burn.rs`) and without it
+    // (`motion` off: cells change whole), whose difference is about the mask's cost.
+    let fire = fire_replay(&target.join("xtask/bench-fire.replay.json"))?;
+    let still = target.join("xtask/bench-fire-off");
+    std::fs::create_dir_all(&still).map_err(|e| e.to_string())?;
+    std::fs::write(still.join("settings.toml"), "[effects]\nmotion = false\n")
+        .map_err(|e| e.to_string())?;
+    let burning = |config: Option<&std::path::Path>| {
+        let mut args = vec!["--replay".into(), fire.clone().into_os_string()];
+        if let Some(dir) = config {
+            args.extend(["--config-dir".into(), dir.as_os_str().to_owned()]);
+        }
+        args
+    };
+    let rows: [(&str, Vec<std::ffi::OsString>); 8] = [
         ("hub", scenario("showcase")),
         ("steady", flat),
         ("vast", scenario("vast")),
         ("glow", glow(None)),
         ("g-off", glow(Some(&off))),
         ("rain", vec!["--replay".into(), rain.into_os_string()]),
+        ("fire", burning(None)),
+        ("f-off", burning(Some(&still))),
     ];
     let mut failed = false;
     let mut times = Vec::new();
@@ -463,6 +495,10 @@ pub fn frames(window: &str) -> Result<(), String> {
         "fifty glows cost {:.3} ms a frame at {window} (glow - g-off; budget {GLOW_BUDGET} ms \
          at 2560x1440)",
         times[3] - times[4]
+    );
+    println!(
+        "the fire's burn mask costs {:.3} ms a frame at {window} (fire - f-off)",
+        times[6] - times[7]
     );
     if failed {
         Err("frame time over budget".into())

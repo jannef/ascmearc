@@ -1,5 +1,6 @@
 // Console grid renderer (the grid layer and the UI layer). `frame.wgsl`, `fullscreen.wgsl`,
-// `lighting.wgsl`, `shape.wgsl`, and `burn.wgsl` (the map's burn mask) are joined before it.
+// `lighting.wgsl`, `shape.wgsl`, and `burn.wgsl` (the map's burn mask: the death scene's, and
+// fire on the ground's) are joined before it.
 //
 // A console is one triangle that covers the screen. Each fragment finds its cell from its framebuffer position, looks up the
 // cell's glyph, colors, and animation in small per-cell textures, and reads glyph coverage from the
@@ -368,6 +369,12 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
             coverage = coverage_at(index, glyph_local, hazed, blur);
         }
     }
+    // The map's fire (`burn_map`): the cell drawn toward the fire's colour, before the light.
+    if burning.mode == BURN_PAINT {
+        fg = mix(fg, burning.color, burning.amount);
+        bg = vec4(mix(bg.rgb, burning.color, burning.amount), bg.a);
+        coverage *= burning.ink;
+    }
     if blur > 0.0 {
         // Seen from far up, the glyph is also washed toward its background.
         fg = mix(fg, bg.rgb, min(f32(g.a), BLUR_MAX) * BLUR_PULL);
@@ -408,6 +415,11 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     if params.glow_gain > 0.0 {
         fg = min(fg, vec3(1.0)) * (1.0 + f32(a.b) / 255.0 * params.glow_gain);
         bg = vec4(min(bg.rgb, vec3(1.0)), bg.a);
+    }
+    // The fire's light, given off past the light (bloom takes what is over 1).
+    if burning.mode == BURN_PAINT {
+        fg += burning.emit;
+        bg = vec4(bg.rgb + burning.emit, bg.a);
     }
     // Shape light, last, as the free glyphs take it over their lit colour: on the ink only
     // (without ink the colour is not drawn); an object's from all four sides, a wall's from its

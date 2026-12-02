@@ -443,6 +443,61 @@ feature is the map console's burn mask (`Frame::burn`, below).
   field, when it is sent, off without motion), `content/title.rs`; the mask itself on a GPU,
   the engine's `renderer/burn_tests.rs`.
 
+**Fire transitions** (#2463; `docs/design/fire-transitions.md`; `assets/data/fire_look.toml`,
+whose header has every field, `content/fire_look.rs`): fire on the ground (docs/dev/fire.md)
+plays out finer than a cell, a little behind the game, by the burn mask's map mode
+(`BurnMode::Map`; `Frame::burn`, `docs/dev/client.md` "The frame"). Display only, from the
+perception only: core's fire is unchanged and no rule reads any of it.
+- **The field** (`ui/fire_burn.rs`, `Fire::update`, made again whenever a turn has been
+  applied): each burning cell in sight (`PerceptionView::blazes`) catches at core's `lit` and
+  burns out at `lit` plus its terrain's `burns`; a burnable cell in sight beside a fire that
+  has not spread is its next, caught at the spread (so its scorching shows ahead of the
+  front); a cell in sight beside a burning one that does not burn and has no char yet is soot
+  (a wall's face lighter: `soot`, `soot_wall`, about the soot a burn-out leaves, which takes
+  over); a cell whose fire went out in sight stays while its embers cool. The cells beside the
+  field hold moments `fill` later than their latest neighbour's. Each cell's span is worked out
+  as the mask reads the moments (between the centres, frayed): its hold, when every pixel of it
+  has caught, and its release, when the first burns out, never before the hold.
+- **The clock**: a turn's fire plays over `catch_up` real seconds from where the shown time
+  stood, then stands until the next turn; a turn more than `jump` behind (a rest, a level
+  entered) plays only its last `replay` seconds. A level entered, or first seen, starts with
+  the clock at the game's time. Under `--freeze-time` it never moves.
+- **The hand-off**: by the clock, a burning cell is drawn (`draw_map`'s `MapKey::fire`, the
+  glow and haze of `effects::draw_cell_fx`) as the terrain it was until its hold, as its
+  burning terrain until its release, then as what the fire leaves; the mask paints what lies
+  between. A cell whose hold and release are less than two `settle`s apart (grass and webs,
+  whose front is about as wide as they burn) stays painted throughout, so no burning look
+  comes and goes a cell at a time. Standing flames (`ui/flames.rs`) show only on burning
+  cells outside the field (`Fire::flames`). The fire's light and its embers' particles follow core
+  at once, as before.
+- **The mask, per pixel** (`renderer/burn.wgsl`'s `burn_map`): one texture load for a cell
+  far from the fire. In the fire the pixel's moments are read between the texels' centres and
+  frayed either way by up to `fray` (noise pieces `grain` cells across, fixed to the level);
+  `scorch` before it catches its colours are drawn toward the fire damage type's char (light,
+  then heavy) before the light, the glyph sinking in, the front giving off `warmth` of the
+  burning terrain's glyph colour (fading over `flare` behind it); caught, it is painted the
+  burning terrain's background, lit as its cell, giving off `flame` of its flames' colour (mottled
+  by a still noise, so a painted body reads as fire), until the hold, then thinning to `body` (the burning terrain shows through: no standing
+  flames on a cell in the field, whose glyphs would show the cells); painted again from
+  `settle` before the release, its flame giving way to `embers` of the glyph colour over the
+  `settle` before its own burn-out, then cooling over `cooling` (over the paint, dark, until
+  its cell's release, then over what the fire left). Soot scorches to its share and stops. The fire overhangs a cell beside it that
+  does not burn by up to `edge` cells, a noise deciding where, so no edge follows the cells.
+  The looks (`Fire::table`, through the palette): a table of eight, one per burning terrain
+  (six shipped) and soot's two.
+- **Switches**: `motion` off, or no file: no field and no clock, cells change whole at the
+  turn's end as before. `glow` off: no heat at the front and no embers (the colours stay).
+  `flicker` leaves it alone.
+- **Cost**: the field is made once a turn and laid on the grid's cells when it or the view
+  changes (a texel a console cell); the mask is off with no fire in the field, and a pixel far
+  from it costs one texture load.
+- Tune with `cargo xtask clip --scenario courtyard --actions "zone:fire@14,5,0" --to 5 --
+  --keys "s s s s s s s s" --keys-after-frames 15 --keys-every-frames 15` (a wait every half
+  second; no rebuild for a data edit with `--content-dir assets`). Tests: `ui/fire_burn_tests.rs`
+  (the field from a blaze, the hand-off, the clock and its jump, the texels, off without
+  motion, a burnt-out cell cooling, no standing flames in the field), `content/fire_look.rs`, and the mask on
+  a GPU in the engine's `renderer/burn_tests.rs`.
+
 **The font** (`render/atlas.rs`): JuliaMono Medium (`assets/fonts/JuliaMono-Medium.ttf`, 3.3 MB,
 about 11 000 glyphs), rasterized by fontdue into the atlases. The atlas holds printable ASCII,
 the content's glyphs, and the fixed `GLYPH_RANGES` (Latin-1 and Latin Extended-A and -B, so

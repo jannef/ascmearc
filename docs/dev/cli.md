@@ -278,7 +278,7 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   sound PR posts the sheets, the board, and the WAVs with `cargo xtask pr-assets push`.
 - **Frame-time benchmark**, `cargo xtask bench-frames [WxH]`: release, offscreen; the hub, again
   with the Flicker switch off (`steady`), the vast level, and fifty glowing actors with the spell glow
-  on and off (`glow`, `g-off`), `xtask/src/bench_glow.rs`, and the forest in heavy rain (`rain`: the particle layer at its densest, #2268); method and results in `docs/perf.md`.
+  on and off (`glow`, `g-off`), `xtask/src/bench_glow.rs`, and the forest in heavy rain (`rain`: the particle layer at its densest, #2268), and a big grass fire in the courtyard with its burn mask and with `motion` off (`fire`, `f-off`: their difference is about the mask's cost, #2463); method and results in `docs/perf.md`.
   It sets `ASCMEARC_DRAW_EVERY_FRAME=1` (dev only): a capture's run then draws every frame,
   where it otherwise draws only the one it saves.
 - **Turn-time benchmark**, `cargo xtask bench-turns [ROW...]`: re-runs itself in release (rows
@@ -542,7 +542,9 @@ logs are, over Settings), `controls`, and `dialog` (the quit dialog).
   them. An effect that needs the frame before its turn (a death's morph needs the creature drawn
   the turn before) shows only then; under `--clip` the keys act N / `--clip-fps` seconds in:
   `cargo xtask clip --scenario arena --actions "wait*6" --to 1 -- --keys "Esc s"
-  --keys-after-frames 1`.
+  --keys-after-frames 1`. `--keys-every-frames N` presses them one at a time instead, one every
+  N frames from that frame, so a clip shows turn after turn (`-- --keys "s s s s"
+  --keys-after-frames 10 --keys-every-frames 15`: a wait every half second at 30 fps).
 - `--replay FILE`: apply a replay at startup (its scenario, seed, character, and name win; a hash
   divergence is logged as a warning), so `--capture` can screenshot any state.
 - `--record FILE`: write every applied action (with state hashes) to a replay, rewritten after

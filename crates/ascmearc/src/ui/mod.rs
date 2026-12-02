@@ -51,6 +51,7 @@ pub(crate) mod encounter;
 mod equipment_screen;
 mod fields;
 mod files_screen;
+mod fire_burn;
 mod flames;
 mod flinch;
 pub(crate) mod frosted;
@@ -137,7 +138,7 @@ use ascmearc_core::Pos;
 use ascmearc_core::ability::Ability;
 use ascmearc_core::burden::Burden;
 use ascmearc_core::color::Rgb;
-use ascmearc_core::content::{Content, ObjectId, data_line};
+use ascmearc_core::content::{Content, ObjectId, TerrainId, data_line};
 use ascmearc_core::hunger::Hunger;
 use ascmearc_core::lang::{Arg, Entry};
 use ascmearc_core::object::Stack;
@@ -357,6 +358,9 @@ struct MapKey {
     dying: Vec<Pos>,
     /// The line of fire while aiming: cells whose glyph gives way to its dots.
     path: Vec<Pos>,
+    /// Burning cells drawn other than as the game has them now, by the fire's own clock
+    /// (`fire_burn.rs`): sorted, with the terrain each is drawn as.
+    fire: Vec<(Pos, TerrainId)>,
 }
 
 /// Places the map grid under the camera and redraws it when the view changed, or the layout,
@@ -374,6 +378,7 @@ fn draw_map_layer(
     anims: &AnimTable,
     overlays: &Tracked<DevOverlays>,
     effects: &Effects,
+    fire: &[(Pos, TerrainId)],
     grid: &mut MapGrid,
     drawn: &mut Option<MapKey>,
     others_changed: (bool, bool, bool),
@@ -408,6 +413,7 @@ fn draw_map_layer(
         left: dying.left(visual.seconds),
         dying: dying.cells(visual.seconds),
         path: target::path_cells(&view, **mode),
+        fire: fire.to_vec(),
     };
     let (layout_changed, anims_changed, effects_changed) = others_changed;
     let changed =
@@ -420,7 +426,7 @@ fn draw_map_layer(
     grid.console.clear();
     draw_map(grid, &view, anims, &key, effects.blood);
     if effects.glow || effects.distortion {
-        effects::draw_cell_fx(grid, &view, &key.arriving);
+        effects::draw_cell_fx(grid, &view, &key.arriving, &key.fire);
     }
     room_fx::draw(grid, &view, anims, effects);
     dev::draw_map_overlays(grid, &game.world, **overlays);
@@ -471,7 +477,11 @@ fn draw_map(
     for sy in 0..grid.console.rows() as i32 {
         for sx in 0..grid.console.cols() as i32 {
             let p = Pos::new(ox + sx, oy + sy);
-            let seen = view.cell(p);
+            // A burning cell by the fire's clock: what it was, burning, or what it left.
+            let seen = match view.cell(p) {
+                CellView::Visible(t) => CellView::Visible(shown_terrain(&key.fire, p).unwrap_or(t)),
+                seen => seen,
+            };
             let pile = match view.objects(p) {
                 [top, rest @ ..] if top.count == 1 && key.arriving.contains(&(p, top.object)) => {
                     rest
@@ -589,6 +599,11 @@ fn draw_map(
             grid.console.clear_glyph(at.x, at.y);
         }
     }
+}
+
+/// The terrain `fire` (`MapKey::fire`, sorted) draws the cell at `p` as, if any.
+fn shown_terrain(fire: &[(Pos, TerrainId)], p: Pos) -> Option<TerrainId> {
+    (fire.binary_search_by_key(&p, |&(q, _)| q).ok()).map(|i| fire[i].1)
 }
 
 /// The top of `pile` at `p` as the map draws it: one stack of each object `left` names at `p`
@@ -1704,6 +1719,7 @@ mod tests {
             left: Vec::new(),
             dying: Vec::new(),
             path: Vec::new(),
+            fire: Vec::new(),
         };
         draw_map(&mut grid, &view, &anims, &key, true);
 
@@ -1788,6 +1804,7 @@ mod tests {
             left: Vec::new(),
             dying: Vec::new(),
             path: Vec::new(),
+            fire: Vec::new(),
         };
         let running = MapKey {
             left: vec![(pile, dagger)],
@@ -1853,6 +1870,7 @@ mod tests {
             left: Vec::new(),
             dying: Vec::new(),
             path: Vec::new(),
+            fire: Vec::new(),
         };
         let mut grid = MapGrid::default();
         grid.console.resize(9, 3);

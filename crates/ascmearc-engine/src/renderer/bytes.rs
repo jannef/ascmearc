@@ -6,9 +6,9 @@
 //! has no `unsafe` but the Dock icon's one AppKit call (`host/dock.rs`), so nothing is cast.
 
 use crate::frontend::{
-    BurnParams, ConsoleParams, EmitterRow, Falloff, FreeGlyphParams, Frost, GlowParams, GlowVertex,
-    GlyphVertex, GridAnim, GridAnims, KindRow, MAX_LIGHTS, MAX_RINGS, ParticleDraw, ParticleParams,
-    PointLight, Tint, Warp,
+    BURN_LOOKS, BurnLook, BurnMode, BurnParams, ConsoleParams, EmitterRow, Falloff,
+    FreeGlyphParams, Frost, GlowParams, GlowVertex, GlyphVertex, GridAnim, GridAnims, KindRow,
+    MAX_LIGHTS, MAX_RINGS, ParticleDraw, ParticleParams, PointLight, Tint, Warp,
 };
 
 /// Bytes laid out by WGSL's rules: a scalar is aligned to 4 bytes, a vector of two to 8, of
@@ -147,7 +147,32 @@ pub(super) fn burn(p: &BurnParams) -> Packed {
         .vec4("charcoal", rgb(p.charcoal))
         .vec4("glow", rgb(p.glow))
         .vec4s("tints", p.tints.map(rgb))
+        .u32("mode", matches!(p.mode, BurnMode::Map).into())
+        .f32("settle", p.settle)
+        .f32("flare", p.flare)
+        .f32("warmth", p.warmth)
+        .ivec2("level", p.level)
+        .f32("edge", p.edge)
+        .f32("body", p.body)
+        .vec4s("looks", burn_looks(&p.looks))
         .end(16)
+}
+
+/// The map mode's looks as five `vec4`s each: the light char and the soot, the heavy char,
+/// the paint and the glow, the hot colour, the flame.
+fn burn_looks(looks: &[BurnLook; BURN_LOOKS]) -> [[f32; 4]; BURN_LOOKS * 5] {
+    let mut out = [[0.0; 4]; BURN_LOOKS * 5];
+    for (to, l) in out.as_chunks_mut::<5>().0.iter_mut().zip(looks) {
+        let with = |[r, g, b]: [f32; 3], w: f32| [r, g, b, w];
+        *to = [
+            with(l.char_light, l.soot),
+            with(l.char_heavy, 0.0),
+            with(l.paint, l.glow),
+            with(l.hot, 0.0),
+            with(l.flame, 0.0),
+        ];
+    }
+    out
 }
 
 /// A colour as a `vec4` (the last word unused).

@@ -10,6 +10,16 @@
 // about `grain` pixels a piece puts its moment off either way by up to `fray` seconds, so the
 // front is ragged within a texel. From the time since that moment each pixel picks its own
 // stage: scorching, burning, char, ash crumbling away (by a second noise), and what is left.
+//
+// That is the death scene's mode. The map's (`mode` 1, `BurnMode::Map`; #2463) burns fire on
+// the ground: the field is a texel a cell of the map console (`MapTexel`: when it catches, when
+// it burns out, its look plus 1 (0 for none, -1 for none beside the fire), and its hold and
+// release in eighths of a second, `hold + 2048 × release`), and
+// `burn_map` draws it. A pixel of a cell far from the fire returns at once, after one texture
+// load; one in the fire is drawn, before the
+// light, toward its look's char (scorching, or soot), toward its look's paint (caught, until its
+// cell holds and the console's burning cell shows; again from its release, when the console
+// shows what the fire left), and gives off its look's hot colour at the front and as it cools.
 
 struct BurnParams {
     // Framebuffer position of texel (0, 0)'s top-left corner, and a texel's size in pixels.
@@ -38,25 +48,58 @@ struct BurnParams {
     charcoal: vec4<f32>,
     glow: vec4<f32>,
     tints: array<vec4<f32>, 5>,
+    // 1: the map's fire (`burn_map`); 0: the death scene.
+    mode: u32,
+    // Map: the seconds the paint takes to fade at a cell's hold and its release, and the
+    // front's heat behind it; how much of a look's hot colour the front gives off.
+    settle: f32,
+    flare: f32,
+    warmth: f32,
+    // Map: the level position of texel (0, 0), which the noise is fixed to.
+    level: vec2<i32>,
+    // Map: how far the fire overhangs a cell beside it, in texels; how much of the paint
+    // stays over a cell between its hold and its release.
+    edge: f32,
+    body: f32,
+    // Map: the looks, five each (`burn_looks` in bytes.rs): the light char and the soot, the
+    // heavy char, the paint and its glow, the hot colour, the flame.
+    looks: array<vec4<f32>, 40>,
 }
 
 @group(1) @binding(14) var<uniform> burn: BurnParams;
 @group(1) @binding(15) var burn_field: texture_2d<f32>;
 
-// What a pixel of the map shows: the cell as it is, the cell tinted, or a colour in its place.
+// What a pixel of the map shows: the cell as it is, the cell tinted, a colour in its place, or
+// the cell drawn toward a colour before the light (the map's fire).
 const BURN_NONE: u32 = 0u;
 const BURN_TINT: u32 = 1u;
 const BURN_SHOW: u32 = 2u;
+const BURN_PAINT: u32 = 3u;
+
+// `BurnParams::mode` of the map's fire.
+const BURN_MAP: u32 = 1u;
+
+// How far the flame's light is mottled, either way (`burn_map`).
+const BURN_MOTTLE: f32 = 0.45;
+
+// How much the map's noises are stretched (`burn_spread`), to reach their whole `fray` and
+// `edge`.
+const BURN_STRETCH: f32 = 2.5;
 
 // How far the glyph has sunk into its background at the scorching's end.
 const BURN_SINK: f32 = 0.9;
 
 struct BurnStage {
     mode: u32,
-    // `BURN_TINT`: the cell's colours are multiplied by it; `BURN_SHOW`: the pixel's colour.
+    // `BURN_TINT`: the cell's colours are multiplied by it; `BURN_SHOW`: the pixel's colour;
+    // `BURN_PAINT`: the colour the cell's are drawn toward, before the light.
     color: vec3<f32>,
-    // `BURN_TINT`: what is left of the glyph's coverage.
+    // `BURN_TINT`, `BURN_PAINT`: what is left of the glyph's coverage.
     ink: f32,
+    // `BURN_PAINT`: how far toward `color` (0 to 1), and the light given off, added after the
+    // light (past 1, bloom takes it).
+    amount: f32,
+    emit: vec3<f32>,
 }
 
 // Texel `t` of the field, the nearest edge texel past its edge.
@@ -98,9 +141,12 @@ fn burn_tint(k: f32) -> vec3<f32> {
 // The stage of the pixel at framebuffer position `frag`: none where there is no mask, outside
 // the field, and before the scorching.
 fn burn_stage(frag: vec2<f32>) -> BurnStage {
-    let none = BurnStage(BURN_NONE, vec3(1.0), 1.0);
+    let none = BurnStage(BURN_NONE, vec3(1.0), 1.0, 0.0, vec3(0.0));
     if burn.on == 0u {
         return none;
+    }
+    if burn.mode == BURN_MAP {
+        return burn_map(frag);
     }
     let px = frag - burn.origin;
     let p = px / burn.texel;
@@ -124,7 +170,7 @@ fn burn_stage(frag: vec2<f32>) -> BurnStage {
         let k = 1.0 + since / burn.scorch;
         let front = max((k - 0.75) / 0.25, 0.0);
         let tint = burn_tint(k) + burn.heat.rgb * front * front;
-        return BurnStage(BURN_TINT, tint, 1.0 - BURN_SINK * k);
+        return BurnStage(BURN_TINT, tint, 1.0 - BURN_SINK * k, 0.0, vec3(0.0));
     }
     let charred = since - burn.flame;
     let cooled = charred - burn.cooling;
@@ -136,12 +182,158 @@ fn burn_stage(frag: vec2<f32>) -> BurnStage {
         } else {
             warm = burn.embers * (1.0 - charred / burn.cooling);
         }
-        return BurnStage(BURN_SHOW, burn.charcoal.rgb + burn.glow.rgb * warm, 1.0);
+        return BurnStage(BURN_SHOW, burn.charcoal.rgb + burn.glow.rgb * warm, 1.0, 0.0, vec3(0.0));
     }
     // Ash: easing into what is left, and crumbling away into it at its own moment.
     if cooled >= burn.ash * burn_noise(piece) {
-        return BurnStage(BURN_SHOW, v.rgb, 1.0);
+        return BurnStage(BURN_SHOW, v.rgb, 1.0, 0.0, vec3(0.0));
     }
     let gone = smoothstep(0.0, 1.0, cooled / burn.ash);
-    return BurnStage(BURN_SHOW, mix(burn.charcoal.rgb, v.rgb, gone), 1.0);
+    return BurnStage(BURN_SHOW, mix(burn.charcoal.rgb, v.rgb, gone), 1.0, 0.0, vec3(0.0));
+}
+
+// --- The map's fire (`BurnMode::Map`) ----------------------------------------------------
+
+// The map's moments at `p` (in texels): when it catches and when it burns out, read between
+// the four nearest texels' centres. A texel outside the fire holds the moments the client gave
+// it for the cells beside it (later than theirs), so the fire never leaks into it.
+fn burn_moments(p: vec2<f32>) -> vec2<f32> {
+    let c = p - vec2(0.5);
+    let base = vec2<i32>(floor(c));
+    let f = c - floor(c);
+    let top = mix(burn_texel(base).rg, burn_texel(base + vec2(1, 0)).rg, f.x);
+    let bottom = mix(burn_texel(base + vec2(0, 1)).rg, burn_texel(base + vec2(1, 1)).rg, f.x);
+    return mix(top, bottom, f.y);
+}
+
+// How hot the front is `since` seconds after a pixel caught, 0 to 1: rising over the
+// scorching's last quarter, then dying away over `flare`.
+fn burn_heat(since: f32) -> f32 {
+    var h: f32;
+    if since < 0.0 {
+        h = max(1.0 + since / max(0.25 * burn.scorch, 1e-3), 0.0);
+    } else {
+        h = max(1.0 - since / max(burn.flare, 1e-3), 0.0);
+    }
+    return h * h;
+}
+
+// How far a fade `settle` seconds long that starts at `start` is at `now`, 0 to 1, for a pixel
+// whose noise is `n`: each pixel fades over half of it, starting within its first half.
+fn burn_fade(now: f32, start: f32, n: f32) -> f32 {
+    let half = max(0.5 * burn.settle, 1e-3);
+    return smoothstep(0.0, 1.0, (now - start - half * n) / half);
+}
+
+// A noise `n` (0 to 1, mostly near its middle) as -1 to 1, stretched to reach both ends.
+fn burn_spread(n: f32) -> f32 {
+    return clamp((2.0 * n - 1.0) * BURN_STRETCH, -1.0, 1.0);
+}
+
+// The index in `looks` of texel `t`'s look (its blue: the look plus 1).
+fn burn_look(t: vec4<f32>) -> u32 {
+    return 5u * min(u32(max(t.b, 1.0) - 0.5), 7u);
+}
+
+// The stage of the map's pixel at framebuffer position `frag` (`BurnMode::Map` in
+// `frontend/layers.rs`): none outside the fire, after one texture load.
+fn burn_map(frag: vec2<f32>) -> BurnStage {
+    let none = BurnStage(BURN_NONE, vec3(1.0), 1.0, 0.0, vec3(0.0));
+    let p = (frag - burn.origin) / burn.texel;
+    if any(p < vec2(0.0)) || any(p >= vec2<f32>(textureDimensions(burn_field))) {
+        return none;
+    }
+    let cell = vec2<i32>(floor(p));
+    var own = textureLoad(burn_field, cell, 0);
+    if own.b == 0.0 {
+        return none;
+    }
+    let piece = (p + vec2<f32>(burn.level)) * burn.texel / max(burn.grain, 1.0);
+    // Beside the fire (-1), or soot: a burning neighbour's fire overhangs it, up to `edge`
+    // texels in, by a noise, so the fire's edge never follows the cells. An overhanging pixel
+    // burns as the place in the neighbour it is moved to.
+    var place = p;
+    if own.b < 0.0 || burn.looks[burn_look(own)].w > 0.0 {
+        let a = burn_noise(piece + vec2(5.1, 63.7));
+        let b = burn_noise(piece + vec2(71.9, 33.3));
+        let w = vec2(burn_spread(a), burn_spread(b));
+        let q = vec2<i32>(floor(p + w * burn.edge));
+        if any(q != cell) {
+            let t = burn_texel(q);
+            if t.b > 0.5 && burn.looks[burn_look(t)].w <= 0.0 {
+                own = t;
+                place = p + w * burn.edge;
+            }
+        }
+        if own.b < 0.5 {
+            return none;
+        }
+    }
+    let i = burn_look(own);
+    let light = burn.looks[i];
+    let heavy = burn.looks[i + 1u].rgb;
+    let paint = burn.looks[i + 2u];
+    // The light given off, brighter by the look's glow as a glowing glyph is.
+    let bright = 1.0 + paint.w * params.glow_gain;
+    let hot = burn.looks[i + 3u].rgb * bright;
+    // The flame's light, mottled (still: the mask never flickers) so a painted body reads
+    // as fire, not a flat colour.
+    let mottle = mix(1.0 - BURN_MOTTLE, 1.0 + BURN_MOTTLE, burn_noise(piece * 2.7 + vec2(13.3, 2.9)));
+    let flame = burn.looks[i + 4u].rgb * bright * mottle;
+    let m = burn_moments(place);
+    let at = m.x + burn.fray * burn_spread(burn_noise(piece + vec2(57.3, 91.7)));
+    let since = burn.time - at;
+    if light.w > 0.0 {
+        // Soot: scorching to `soot` of the way to the light char at most, the heat passing.
+        if since < -burn.scorch {
+            return none;
+        }
+        let k = smoothstep(0.0, 1.0, min(1.0 + since / burn.scorch, 1.0));
+        let warm = burn.warmth * burn_heat(since);
+        return BurnStage(BURN_PAINT, light.rgb, 1.0, light.w * k, hot * warm);
+    }
+    if since < -burn.scorch {
+        return none;
+    }
+    let warm = burn.warmth * burn_heat(since);
+    if since < 0.0 {
+        // Scorching toward the char, the glyph sinking in, the heat at the very front.
+        let k = 1.0 + since / burn.scorch;
+        return BurnStage(BURN_PAINT, mix(light.rgb, heavy, k), 1.0 - BURN_SINK * k, k, hot * warm);
+    }
+    // Caught. The cell holds once every pixel of it has; its release comes no sooner.
+    let spans = u32(own.a);
+    let hold = own.r + f32(spans % 2048u) * 0.125;
+    let release = max(own.g - f32(spans / 2048u) * 0.125, hold);
+    // When this pixel's paint fades and comes back, within `settle`.
+    let n = burn_noise(piece + vec2(23.9, 7.1));
+    // Its own burn-out, which may come before its cell's release (a front wider than a cell
+    // burns): it lies painted, dark, its embers cooling, until the release shows what the
+    // fire left, each pixel within `settle` of it.
+    let out = m.y + burn.fray * burn_spread(burn_noise(piece + vec2(83.1, 12.7)));
+    let cooled = burn.time - out;
+    if cooled >= 0.0 {
+        let f = max(1.0 - cooled / max(burn.cooling, 1e-3), 0.0);
+        let cover = 1.0 - burn_fade(burn.time, release, n);
+        if (f <= 0.0 || burn.embers <= 0.0) && cover <= 0.0 {
+            return none;
+        }
+        return BurnStage(BURN_PAINT, paint.rgb, 1.0 - cover, cover, hot * burn.embers * f * f);
+    }
+    // Its flame dying down to the embers over the `settle` before its burn-out.
+    let t = clamp(1.0 - (out - burn.time) / max(burn.settle, 1e-3), 0.0, 1.0);
+    let burning = mix(flame, hot * burn.embers, t);
+    if burn.time >= release {
+        // Released (the console shows what the fire left): painted until its burn-out.
+        return BurnStage(BURN_PAINT, paint.rgb, 0.0, 1.0, burning);
+    }
+    // Painted and aflame until the cell holds, then thinning to `body` as the console's
+    // burning cell shows through, and back before the release, over it.
+    let gone = burn_fade(burn.time, hold, n);
+    let back = burn_fade(burn.time, release - burn.settle, n);
+    let k = max(mix(1.0, burn.body, gone), back);
+    if k <= 0.0 && warm <= 0.0 {
+        return none;
+    }
+    return BurnStage(BURN_PAINT, paint.rgb, 1.0 - k, k, burning * k + hot * warm);
 }

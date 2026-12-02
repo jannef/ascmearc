@@ -457,11 +457,13 @@ fn byte(v: f32) -> u8 {
 
 /// Writes the glow and heat haze of visible terrain into the map grid (after the map is drawn),
 /// and the glow of a glowing object on top of a pile in sight (a burning arrow; not one still
-/// `arriving` on screen). Haze rises from hot cells into the visible cells above them.
+/// `arriving` on screen). Haze rises from hot cells into the visible cells above them. A
+/// burning cell is the terrain the fire's clock draws it as (`fire`, `MapKey::fire`).
 pub(super) fn draw_cell_fx(
     grid: &mut MapGrid,
     view: &PerceptionView<'_>,
     arriving: &[(Pos, ObjectId)],
+    fire: &[(Pos, TerrainId)],
 ) {
     let content = view.content();
     let (cols, rows) = (grid.console.cols() as i32, grid.console.rows() as i32);
@@ -473,6 +475,7 @@ pub(super) fn draw_cell_fx(
             let CellView::Visible(t) = view.cell(at(x, y)) else {
                 continue;
             };
+            let t = super::shown_terrain(fire, at(x, y)).unwrap_or(t);
             let def = content.terrain(t);
             // An object lying on glowing terrain hides its glyph; it glows if it glows itself.
             let top = view.objects(at(x, y)).first();
@@ -561,7 +564,7 @@ mod tests {
         let world = room();
         let view = world.perception();
         let mut grid = grid_for(&world);
-        draw_cell_fx(&mut grid, &view, &[]);
+        draw_cell_fx(&mut grid, &view, &[], &[]);
         let fx = |x: i32, y: i32| grid.console.fx()[(y * 9 + x) as usize];
         // The visible brazier at (2, 2) glows and heats the cells above it.
         assert!(fx(2, 2).glow > 0);
