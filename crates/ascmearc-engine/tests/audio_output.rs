@@ -19,13 +19,13 @@
 //!
 //! A test of its own binary, since the allocator is the whole program's.
 
-use ascmearc_engine::audio::callback::{Callback, Samples};
+use ascmearc_engine::audio::callback::{Callback, Samples, Streamed};
 use ascmearc_engine::audio::layout::Speaker;
 use ascmearc_engine::audio::system::{Config, Default, Listed, OnError, System, nearest};
-use ascmearc_engine::audio::{Command, Garbage, Mixer, Output, Supply};
+use ascmearc_engine::audio::{Command, Garbage, Left, Mixer, Output, Supply};
 use ascmearc_engine::frontend::{
-    Audio, AudioParams, BUS_WORLD, BUSES, Buffer, BufferMaker, InputEvent, MixParams, Play,
-    SoundSet, Speakers, Step,
+    Audio, AudioParams, BUS_MUSIC, BUS_WORLD, BUSES, Buffer, BufferMaker, InputEvent, Mark,
+    MixParams, Play, SoundSet, Speakers, Step,
 };
 use assert_no_alloc::{AllocDisabler, assert_no_alloc};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
@@ -905,6 +905,7 @@ fn the_callbacks_state_dropped_on_a_third_thread_hands_everything_back() {
         match item {
             Garbage::Buffer { number, samples } => back.push((number, samples)),
             Garbage::Refused { number, .. } => panic!("refused {number}"),
+            Garbage::Stream { .. } => panic!("no stream here"),
         }
     }
     back.sort_by_key(|(number, _)| *number);
@@ -912,4 +913,94 @@ fn the_callbacks_state_dropped_on_a_third_thread_hands_everything_back() {
     drop(back);
     // Every reference came back here: the kept ones are the last.
     assert!(kept.iter().all(|samples| Arc::strong_count(samples) == 1));
+}
+
+/// A steady stream, for the callback's own stream paths.
+struct Hum(u64);
+
+impl ascmearc_engine::frontend::Stream for Hum {
+    fn render(&mut self, out: &mut [f32]) -> bool {
+        out.fill(0.25);
+        self.0 += (out.len() / 2) as u64;
+        true
+    }
+
+    fn set(&mut self, _control: u16, _value: f32) {}
+
+    fn mark(&self) -> Mark {
+        Mark([self.0, 0])
+    }
+}
+
+/// docs/design/music.md §11.3: a third start for a slot waits in the callback, and nothing
+/// behind it in the ring is taken before it; the callback's `Drop` hands the waiting start
+/// back as refused, with the two streams the mixer holds, and frees none of them.
+#[test]
+fn a_start_waiting_for_its_slot_keeps_its_place_and_comes_back_when_the_callback_goes() {
+    let mixer: Mixer<Samples> = Mixer::new(48000, 2).expect("a mixer");
+    let (mut commands, commands_out) = rtrb::RingBuffer::new(64);
+    let (mut supplies, supplies_out) = rtrb::RingBuffer::new(64);
+    let (garbage_in, mut garbage) = rtrb::RingBuffer::<Garbage<Samples>>::new(64);
+    let (misses_in, _misses) = rtrb::RingBuffer::new(64);
+    let mut callback = Callback::new(mixer, commands_out, supplies_out, garbage_in, misses_in, 64);
+    let start = |serial, fade| Supply::Start {
+        slot: 0,
+        serial,
+        stream: Box::new(Hum(0)) as Streamed,
+        bus: BUS_MUSIC,
+        gain: 1.0,
+        fade,
+    };
+    assert!(commands.push(Command::Mix(params())).is_ok());
+    assert!(supplies.push(start(1, 0.0)).is_ok());
+    let mut out = vec![0.0; 128];
+    assert_no_alloc(|| callback.fill(&mut out));
+    // The second replaces the first over a second; the third finds both places taken.
+    assert!(supplies.push(start(2, 1.0)).is_ok());
+    assert!(supplies.push(start(3, 1.0)).is_ok());
+    let samples: Samples = vec![0.5; 480].into();
+    let buffer = Supply::Buffer {
+        number: 0,
+        channels: 1,
+        lfe: false,
+        samples: Arc::clone(&samples),
+    };
+    assert!(supplies.push(buffer).is_ok());
+    // 64 frames: the older stream is still going over the steal fade (384 frames).
+    assert_no_alloc(|| callback.fill(&mut out));
+    assert_eq!(callback.mixer().streams(), 2);
+    assert_eq!(
+        supplies.slots(),
+        63,
+        "the buffer behind the waiting start is not taken"
+    );
+    assert!(garbage.is_empty());
+
+    std::thread::spawn(move || drop(callback))
+        .join()
+        .expect("the third thread");
+    let mut back = Vec::new();
+    while let Ok(item) = garbage.pop() {
+        match item {
+            Garbage::Stream {
+                slot,
+                serial,
+                left,
+                stream,
+            } => back.push((slot, serial, left, stream.mark().0[0] > 0)),
+            other => panic!("not a stream: {other:?}"),
+        }
+    }
+    back.sort_by_key(|&(_, serial, ..)| serial);
+    assert_eq!(
+        back,
+        [
+            (0, 1, Left::Leaving, true),
+            (0, 2, Left::Current, true),
+            (0, 3, Left::Refused, false),
+        ]
+    );
+    // The buffer never taken goes with the ring, here.
+    drop(supplies);
+    assert_eq!(Arc::strong_count(&samples), 1);
 }

@@ -674,6 +674,7 @@ fn garbage_the_ring_cannot_take_stays_and_is_offered_again() {
         let name = match &item {
             Garbage::Buffer { number, .. } => format!("buffer {number}"),
             Garbage::Refused { number, .. } => format!("refused {number}"),
+            Garbage::Stream { .. } => panic!("no stream here"),
         };
         offered.push(name);
         if room == 0 {
@@ -701,6 +702,7 @@ fn garbage_the_ring_cannot_take_stays_and_is_offered_again() {
             .map(|item| match item {
                 Garbage::Buffer { number, .. } => (false, *number),
                 Garbage::Refused { number, .. } => (true, *number),
+                Garbage::Stream { .. } => panic!("no stream here"),
             })
             .collect::<Vec<_>>(),
         [(true, 1), (false, 1), (false, 3)]
@@ -730,6 +732,7 @@ fn a_whole_table_forgotten_comes_back_each_buffer_once() {
         .map(|item| match item {
             Garbage::Buffer { number, .. } => number,
             Garbage::Refused { .. } => panic!("none refused"),
+            Garbage::Stream { .. } => panic!("no stream here"),
         })
         .collect();
     numbers.sort_unstable();
@@ -768,6 +771,7 @@ fn a_buffer_the_mixer_does_not_take_comes_back_with_its_name() {
     let names: Vec<(u32, Vec<f32>)> = (back.into_iter())
         .map(|item| match item {
             Garbage::Refused { number, samples } => (number, samples.to_vec()),
+            Garbage::Stream { .. } => panic!("no stream here"),
             Garbage::Buffer { .. } => panic!("only refusals"),
         })
         .collect();
@@ -832,6 +836,7 @@ fn let_go_hands_back_everything_it_holds() {
         back.push(match item {
             Garbage::Buffer { number, .. } => (false, number),
             Garbage::Refused { number, .. } => (true, number),
+            Garbage::Stream { .. } => panic!("no stream here"),
         });
     }
     assert_eq!(

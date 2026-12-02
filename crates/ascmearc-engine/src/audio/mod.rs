@@ -8,11 +8,13 @@
 //! [`Feed`] on the host's, and rings between them and the set-up thread.
 //!
 //! - [`feed`]: a frame's `Audio` → commands, on the host's thread: forwarding, nothing else.
-//! - [`mix`]: the mixer: commands, buffers, and forgets in; the device's frames, garbage, and
+//! - [`mix`]: the mixer: commands, buffers, forgets, and streams in; the device's frames, garbage, and
 //!   misses out; nothing a real-time thread may not do.
 //! - [`layout`]: the device's channels: mono, stereo, 2.1, quad, 5.0, 5.1, 7.0, 7.1, what the
 //!   system says they are, and the Speakers setting.
 //! - [`pool`]: the voices' places and the rule of who gives way ([`pool::decide`]).
+//! - [`slots`]: the streams' slots (music, ambience): two places a slot, a gain of each
+//!   stream's own, and how each left (docs/design/music.md §11.3).
 //! - [`duck`], [`limiter`], [`ramp`]: ducking, the limiter, and the line every level moves in.
 //!
 //! The `audio-output` feature adds the desktop's output over any [`system::System`]:
@@ -40,6 +42,7 @@ pub mod pool;
 pub mod ramp;
 #[cfg(feature = "audio-output")]
 pub mod setup;
+pub mod slots;
 #[cfg(feature = "audio-output")]
 pub mod system;
 
@@ -51,6 +54,7 @@ pub use mix::{
 };
 #[cfg(feature = "audio-output")]
 pub use output::Output;
+pub use slots::{Left, STREAMS};
 
 #[cfg(test)]
 mod duck_tests;
@@ -68,6 +72,8 @@ mod mix_tests;
 mod pool_tests;
 #[cfg(test)]
 mod ramp_tests;
+#[cfg(test)]
+mod stream_tests;
 #[cfg(all(test, feature = "audio-output"))]
 mod system_tests;
 #[cfg(test)]

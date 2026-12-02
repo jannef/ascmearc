@@ -34,6 +34,8 @@ pub mod stream;
 pub mod timed;
 
 #[cfg(test)]
+mod mixed_tests;
+#[cfg(test)]
 mod proptests;
 #[cfg(test)]
 mod test_support;
