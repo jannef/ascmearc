@@ -183,7 +183,14 @@ impl World {
         };
         for event in events.iter_mut() {
             // A spell effect is light itself too (`spell.rs`).
-            if let Event::Spell { .. } = event {
+            if let Event::Spell { origin, cast, .. } = event {
+                // Who cast it is known only to one who sees them cast it.
+                let seen = |c: &crate::action::SpellCast| {
+                    c.by == player || (perception.shows(c.by) && perception.sees_actors_at(*origin))
+                };
+                if cast.as_ref().is_some_and(|c| !seen(c)) {
+                    *cast = None;
+                }
                 line_of_sight(&mut los);
                 let los = los.as_ref().expect("computed");
                 spell::perceive_spell(event, |p| perception.is_visible(p) || los.contains(p));

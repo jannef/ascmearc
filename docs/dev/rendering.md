@@ -635,6 +635,11 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
     trail (`Row::trail`, eased as the missile is) and the puff where a missile ends;
     `ui/spells.rs::emitters` a projectile's trail and an `impact` or `linger` burst for each
     cell, at the moment the effect reaches it, undimmed by the spell's own darkening;
+    `ui/gathering.rs` the `cast` placements (gathering mana, `data/particles/mana.toml`,
+    `docs/design/fx-eye-candy.md` 4.15: five half-opacity specks drawn into a caster the player
+    sees over a quarter second), a burst as the cast's effect begins, tinted by the spell's school
+    (`data/spell_glow.toml`), for each perceived `Event::Spell` whose `cast` the core filled (a
+    spell cast with the caster's own mana, the player's or a creature's, seen cast: below);
     `ui/rain.rs` the weather's fields; `ui/creature_particles.rs` the `creatures` placements
     (a `[[placement]]` of its own: on every creature in sight whose type has its `tag`, breath in
     the cold, `data/particles/breath.toml`, on the `breathing` tag), while its `when` holds
@@ -681,8 +686,8 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
     does.
   Lighting is the engine's: a lit particle is shaded once at its middle with the map's own
   functions and kept within display white, a glowing one is a light itself. Not drawn yet, though
-  loaded and checked: the `when` of a placement written on a host, `when.light` on a
-  `creatures` placement, and the `cast` trigger (the design's §10, PR 9, each with its effect).
+  loaded and checked: the `when` of a placement written on a host and `when.light` on a
+  `creatures` or `cast` placement (the design's §10, PR 9, each with its effect).
   The free-glyph layer's sky mask (`FreeGlyphs::sky`), which the rain no longer uses, clips the
   title scene's clouds ("The land hides the clouds pixel by pixel", above).
 - **Glow and heat haze** run in `console.wgsl` from two spare bytes of the per-cell animation
@@ -746,9 +751,12 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
   and faint (the kind's `opacity`). There is no cap of the rain's own: the density is the
   data's, the limits the budget's.
 - **Spell effects**: `Event::Spell { effect, origin, shape:
-  SpellShape::{Burst { center, radius }, Bolt { path }}, cells }` in `ascmearc-core/src/action.rs`
+  SpellShape::{Burst { center, radius }, Bolt { path }}, cells, cast }` in `ascmearc-core/src/action.rs`
   (traps emit it; `perceive_events` cuts it with `world/magic/spell.rs::perceive_spell` to the cells the
-  player sees or has in line of sight). Data: `data/effects.toml` (`content/effect.rs`,
+  player sees or has in line of sight). `cast` (`SpellCast { by, school }`) is set by
+  `spell.rs::mark_cast` on the first effect from the caster's cell of a cast with the caster's
+  own mana (`cast.rs::cast_spell`, `creature_cast.rs::creature_casts`), and kept only when the
+  caster is the player or one the player sees there; everything else is `None`. Data: `data/effects.toml` (`content/effect.rs`,
   `EffectDef`, `Content::effects()`/`effect(id)`; presentation only, not in the fingerprint; a
   test plays the same run with changed looks and checks the hashes). The dev action
   `effect:ID@X,Y[>X,Y]` (`World::show_effect`, `Spent::NoTime`) makes one for captures; because it

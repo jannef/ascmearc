@@ -126,6 +126,7 @@ fn the_moments_are_the_presentations_and_without_motion_the_turns_start() {
             radius: 1,
         },
         cells: vec![Pos::new(6, 1)],
+        cast: None,
     };
     let events = vec![
         hit(AttackKind::Melee, 1),

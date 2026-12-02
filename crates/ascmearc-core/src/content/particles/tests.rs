@@ -627,12 +627,13 @@ fn every_builtin_kind_and_placement_loads() {
         .collect();
     // Made after the migration, so not bound by its rules: the overworld's ash and Fyrbeorg
     // (#2290; `volcano_smoke` was an inline emitter, retuned there), the drips (#2268), the
-    // fireflies (#2258), and the motes in the light (#2258).
+    // fireflies (#2258), the motes in the light (#2258), and gathering mana (#2258).
     let since = [
         "ash_fall",
         "drip",
         "drip_ring",
         "firefly",
+        "gathering_mana",
         "light_motes",
         "volcano_glow",
         "volcano_smoke",
@@ -641,10 +642,10 @@ fn every_builtin_kind_and_placement_loads() {
     let new = |id: &str| since.contains(&id);
     assert_eq!(
         table.kinds().len(),
-        64,
+        65,
         "49 from the inline emitters, the missile's puff, the title scene's four, three of #2290, \
-         the breath, the drip with its ring, the fireflies, the motes, and the death scene's \
-         embers and ash"
+         the breath, the drip with its ring, the fireflies, the motes, gathering mana, and the \
+         death scene's embers and ash"
     );
     assert_eq!(
         *table.limits(),
@@ -658,10 +659,13 @@ fn every_builtin_kind_and_placement_loads() {
     assert_eq!(meadow.id, "meadow");
     // The placements of their own: the ash on the overworld, the breath in the cold on the
     // creatures that breathe, the drips into still water under a dungeon's ceiling, the
-    // fireflies on a mild night, and the motes in the light under a roof and in a dungeon.
-    let [ash, breath, drips, fireflies, roofed, dungeon] = table.placements() else {
-        panic!("six placements: {:?}", table.placements());
+    // fireflies on a mild night, the mana a seen caster gathers, and the motes in the light
+    // under a roof and in a dungeon.
+    let [ash, breath, drips, fireflies, mana, roofed, dungeon] = table.placements() else {
+        panic!("seven placements: {:?}", table.placements());
     };
+    assert_eq!(table.kind(mana.kind).id, "gathering_mana");
+    assert_eq!(mana.on, ParticleTrigger::Cast);
     assert_eq!(table.kind(fireflies.kind).id, "firefly");
     assert_eq!(fireflies.on, ParticleTrigger::Field);
     for motes in [roofed, dungeon] {
@@ -703,16 +707,18 @@ fn every_builtin_kind_and_placement_loads() {
             kind.id,
             kind.life
         );
-        // Fields no built-in kind sets yet, but `shade` on #2290's.
+        // Fields no built-in kind sets yet, but `shade` on #2290's and the spiral of gathering
+        // mana (`ring`, `orbit`, `stagger`).
+        let spiral = kind.id == "gathering_mana";
         let shade = if new(&kind.id) { 0.0 } else { kind.shade };
-        assert_eq!(
-            (kind.orbit, shade, kind.stagger),
-            (0.0, 0.0, 0.0),
-            "{}",
-            kind.id
-        );
+        let (orbit, stagger, ring) = if spiral {
+            (0.0, 0.0, None)
+        } else {
+            (kind.orbit, kind.stagger, kind.ring)
+        };
+        assert_eq!((orbit, shade, stagger), (0.0, 0.0, 0.0), "{}", kind.id);
         let then = if kind.id == "drip" { None } else { kind.then };
-        assert_eq!((then, kind.ring), (None, None), "{}", kind.id);
+        assert_eq!((then, ring), (None, None), "{}", kind.id);
         // Every kind's glyphs are in the atlas's set.
         let glyphs = content.glyphs();
         assert!(

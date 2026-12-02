@@ -72,6 +72,7 @@ impl World {
                 origin: from,
                 shape: SpellShape::Bolt { path: path.clone() },
                 cells: path,
+                cast: None,
             });
         }
         let forked = Shot {

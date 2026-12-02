@@ -276,7 +276,13 @@ impl World {
         let far = on != self.state.player && !self.near_player(id) && !self.near_player(on);
         let outer = far.then(|| self.held.replace(Vec::new()));
         self.say_cast(id, def, on);
+        let from = events.len();
         self.creature_spell_does((id, here), &cast, (on, at), events);
+        let by = crate::action::SpellCast {
+            by: id,
+            school: def.school,
+        };
+        crate::world::magic::spell::mark_cast(&mut events[from..], here, by);
         // Gone off in full: now its Spellcraft check, and perhaps a miscast (`miscast.rs`).
         self.after_cast(
             id,
@@ -411,6 +417,7 @@ impl World {
                     origin: here,
                     shape: SpellShape::Burst { center, radius },
                     cells: cells.clone(),
+                    cast: None,
                 });
             }
             (self.state.actors.values())

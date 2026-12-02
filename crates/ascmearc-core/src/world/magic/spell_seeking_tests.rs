@@ -77,19 +77,27 @@ fn its_flight_is_drawn_from_the_caster_to_the_one_aimed_at() {
         "magic_missile".into(),
         Some(far),
     ));
-    let path = (out.events.iter()).find_map(|e| match e {
-        Event::Spell {
-            shape: SpellShape::Bolt { path },
-            ..
-        } => Some(path.clone()),
-        _ => None,
-    });
+    let (path, by) = (out.events.iter())
+        .find_map(|e| match e {
+            Event::Spell {
+                shape: SpellShape::Bolt { path },
+                cast,
+                ..
+            } => Some((path.clone(), *cast)),
+            _ => None,
+        })
+        .expect("its flight");
     let cells: Vec<Pos> = (3..=7).map(|x| cell(x, 5)).collect();
     assert_eq!(
-        path,
-        Some(cells),
+        path, cells,
         "through the one in front, ending on the target"
     );
+    // The player's own cast, in its school: the client gathers mana at them by it.
+    let by_player = crate::action::SpellCast {
+        by: w.state.player,
+        school: crate::content::School::Evocation,
+    };
+    assert_eq!(by, Some(by_player));
 }
 
 #[test]

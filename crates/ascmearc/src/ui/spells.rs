@@ -28,6 +28,7 @@
 
 use super::afterimage;
 use super::embers;
+use super::gathering;
 use crate::client::watch::{Seen, Tracked};
 use crate::frontend::particles::{EMITTER_MARKED, EMITTER_UNDIMMED};
 use crate::game::Game;
@@ -46,7 +47,7 @@ use crate::render::spells::{
 use crate::render::{Effects, VisualTime};
 use crate::settings::{Role, Settings};
 use ascmearc_core::color::Rgb;
-use ascmearc_core::content::{Content, EffectDef, FILL_GLYPH, LightId, ParticleTrigger};
+use ascmearc_core::content::{Content, EffectDef, FILL_GLYPH, LightId, ParticleTrigger, School};
 use ascmearc_core::perception::CellView;
 use ascmearc_core::{Event, Pos, SpellShape};
 use glam::{Vec2, Vec3};
@@ -93,6 +94,8 @@ struct Cast {
     animated: bool,
     /// Its shake where the player is: amplitude in logical pixels and duration.
     shake: Option<(f32, f32)>,
+    /// The school a caster the player sees gathers mana in as it begins (`gathering.rs`).
+    gather: Option<School>,
 }
 
 impl Cast {
@@ -203,7 +206,9 @@ impl Spells {
             let shake = (def.shake)
                 .map(|s| (shake_amplitude(&s, near), s.seconds))
                 .filter(|(amplitude, _)| *amplitude > 0.0);
+            let gather = gathering::school(&events[i]);
             let lasts = [
+                gather.map_or(0.0, |_| gathering::life(content)),
                 timeline.end() + (def.afterimage.filter(|_| motion)).map_or(0.0, |a| a.seconds),
                 timeline.impact_start()
                     + def.grow
@@ -240,6 +245,7 @@ impl Spells {
                 key: SPELL_KEY | key.wrapping_mul(0x9e37_79b9_7f4a_7c15) ^ ((i as u64) << 40),
                 animated: motion,
                 shake,
+                gather,
             });
         }
         if flash.is_some() {
@@ -550,6 +556,9 @@ pub(super) fn emit(
         marks.extend(&c.cells);
         if effects.particles {
             emitters(placer, c, def, aspect, out);
+            if let Some(school) = c.gather {
+                gathering::emit(&view, placer, (school, c.origin), c.start, c.key, out);
+            }
         }
         // The embers it leaves, under its cooling flames (`embers.rs`).
         if effects.glow

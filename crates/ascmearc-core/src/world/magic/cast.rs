@@ -211,7 +211,14 @@ impl World {
         {
             return Spent::Turn(price);
         }
-        if self.perform(&cast, target, events) {
+        let (here, from) = (self.player_pos(), events.len());
+        let done = self.perform(&cast, target, events);
+        let by = crate::action::SpellCast {
+            by: player,
+            school: def.school,
+        };
+        super::spell::mark_cast(&mut events[from..], here, by);
+        if done {
             self.train_spell(def);
             self.practise_cast(&cast);
             // Gone off in full: now its Spellcraft check, and perhaps a miscast (`miscast.rs`).
@@ -687,6 +694,7 @@ impl World {
                     radius: cast.reach.radius.unwrap_or(1),
                 },
                 cells: cells.clone(),
+                cast: None,
             });
         }
         let level = self.state.current_level.clone();
@@ -987,6 +995,7 @@ impl World {
                 origin: here,
                 shape: SpellShape::Bolt { path: path.clone() },
                 cells: path.clone(),
+                cast: None,
             });
         }
         let last = path.last().copied();

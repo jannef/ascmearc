@@ -99,6 +99,42 @@ fn a_shaman_casts_spark_through_the_spell_code_and_pays_mana() {
     assert_eq!(w.state.actors[&shaman].pos, Pos::new(7, 2));
 }
 
+/// The casts of the perceived spell effects in `outs`.
+fn casts(outs: &[Outcome]) -> Vec<Option<crate::action::SpellCast>> {
+    (outs.iter().flat_map(|o| &o.events))
+        .filter_map(|e| match e {
+            Event::Spell { cast, .. } => Some(*cast),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn a_seen_casters_spark_is_told_as_its_cast_in_its_school() {
+    let mut w = world(HALL, "kobold_shaman", "kobold");
+    let shaman = of(&w, "kobold_shaman");
+    let outs = run(&mut w, "wait");
+    let spark = w.content.spell(w.content.spell_id("spark").expect("spark"));
+    let by = crate::action::SpellCast {
+        by: shaman,
+        school: spark.school,
+    };
+    assert_eq!(casts(&outs), [Some(by)]);
+}
+
+#[test]
+fn an_unseen_casters_spark_is_seen_but_not_who_cast_it() {
+    // An invisible shaman's spark is light itself and seen, but not the shaman casting it.
+    let mut w = world(HALL, "kobold_shaman", "kobold");
+    let shaman = of(&w, "kobold_shaman");
+    w.afflict(shaman, status(&w, "invisible"), 1, None, &mut Vec::new());
+    let mana = w.state.actors[&shaman].mana;
+    let outs = run(&mut w, "wait");
+    assert!(!w.perception.shows(shaman), "unseen");
+    assert!(w.state.actors[&shaman].mana < mana, "it cast");
+    assert_eq!(casts(&outs), [None]);
+}
+
 #[test]
 fn out_of_mana_a_caster_closes_in_and_fights_never_idle() {
     let mut w = world(HALL, "kobold_shaman", "kobold");

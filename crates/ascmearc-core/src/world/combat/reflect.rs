@@ -159,6 +159,7 @@ impl World {
                 origin: from,
                 shape: SpellShape::Bolt { path: path.clone() },
                 cells: path.clone(),
+                cast: None,
             });
         }
         // Cast as the caster cast it, but practised by no one (no marks, no triggers).

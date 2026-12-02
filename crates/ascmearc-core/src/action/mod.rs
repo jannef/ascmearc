@@ -2,7 +2,7 @@
 
 use crate::combat::Strike;
 use crate::content::{
-    ActionKind, ClassActive, CombatStance, DamageTypeId, DiseaseId, ObjectId, ResourceId,
+    ActionKind, ClassActive, CombatStance, DamageTypeId, DiseaseId, ObjectId, ResourceId, School,
     SignActive, StairsDir, StatusId, TalentActive, TrapId, ZoneKind,
 };
 use crate::geom::{Dir, Pos};
@@ -827,6 +827,12 @@ pub enum Event {
         shape: SpellShape,
         /// The affected cells the player can see; perception-filtered, never ground truth.
         cells: Vec<Pos>,
+        /// Who cast it and in which school, when it is a spell cast with the caster's own mana
+        /// (the player's or a creature's; not a trap, a scroll, a wand, a flask, an item's
+        /// power, a breath, or a spell's later bolts) and the player sees the caster cast it;
+        /// `None` otherwise. The client gathers mana at the caster by it (`ui/gathering.rs`).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        cast: Option<SpellCast>,
     },
     /// The player identified inventory stack `item` by the Identify spell (a cast or the scroll
     /// of identify) and learned something of it. The screen for that stack opens (the game's
@@ -898,6 +904,13 @@ pub enum DiseaseNews {
     Worse(u16),
     /// It is gone.
     Recovered,
+}
+
+/// Who cast a spell effect and in which school ([`Event::Spell`]'s `cast`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SpellCast {
+    pub by: ActorId,
+    pub school: School,
 }
 
 /// The shape of a spell effect ([`Event::Spell`]).
