@@ -4,8 +4,7 @@ expression: shown
 ---
  Welcome to Showcase. Press ? for controls.
           ┌─ Settings ───────────────────────────────────────────────┐
-          │   Blood                 On                             ↑ │
-          │   Color palette         Default                          │
+          │   Color palette         Default                        ↑ │
           │   Clock                 24-hour                          │
           │   Temperature           °C (Celsius)                     │
           │   Language              English                          │
@@ -15,6 +14,7 @@ expression: shown
           │   Interface             100 %                            │
           │   Game                  100 %                            │
           │   Alerts                100 %                            │
+          │   Music                 100 %                            │
           │   Mute in background    On                               │
           │   Mono                  Off                              │
           │   Speakers              Auto                             │

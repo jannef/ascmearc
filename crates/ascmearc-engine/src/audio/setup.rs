@@ -61,7 +61,8 @@ const SCRATCH: usize = 4096;
 /// What the host's thread (and a stream's error callback) tells the set-up thread.
 #[derive(Debug)]
 pub enum ToSetup {
-    /// The mixer's numbers: the set-up thread reads the wake and the cache's size.
+    /// The mixer's numbers: the set-up thread reads the wake, the cache's size, and the fade
+    /// a resumed stream takes.
     Mix(MixParams),
     /// A sound set: its buffers are rendered for the device, in order.
     Sounds(SoundSet),
@@ -315,6 +316,7 @@ impl<S: System> Setup<S> {
                 if mix.cache_mb.is_finite() {
                     self.cache_mb = mix.cache_mb;
                 }
+                self.streaming.mix(mix.resume_fade);
             }
             ToSetup::Sounds(set) => self.load(set),
             ToSetup::Streams(commands) => self.streaming.commands(commands),

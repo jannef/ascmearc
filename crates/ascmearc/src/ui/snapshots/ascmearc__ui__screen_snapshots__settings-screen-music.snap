@@ -1,0 +1,33 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+ Welcome to Showcase. Press ? for controls.
+                    ┌─ Settings ───────────────────────────────────────────────┐
+                    │   Reduced effects       Off                            ↑ │
+                    │     Glyph animation     On                               │
+                    │     Light flicker       On                               │
+                    │     Slides, camera      On                               │
+                    │     Bloom and glow      On                               │
+                    │     Heat haze           On                               │
+                    │     Particles           Max                              │
+                    │     Lighting            Basic                            │
+                    │     Screen fades        On                               │
+                    │     Screen shake        On                               │
+                    │     Weather             On                               │
+                    │   Spell glow            On                               │
+                    │   Blood                 On                               │
+                    │   Color palette         Default                          │
+                    │   Clock                 24-hour                          │
+                    │   Temperature           °C (Celsius)                     │
+                    │   Language              English                          │
+                    │ Sound                                                    │
+                    │   Sound effects         On                               │
+                    │   Volume                60 %                             │
+                    │   Interface             100 %                            │
+                    │   Game                  100 %                            │
+                    │   Alerts                100 %                            │
+                    │ > Music               < 90 % >                         ↓ │
+                    │ Music played by the game's own synthesiser.              │
+                    │ ↑↓ select   ←→ change   Esc back                         │
+                    └──────────────────────────────────────────────────────────┘

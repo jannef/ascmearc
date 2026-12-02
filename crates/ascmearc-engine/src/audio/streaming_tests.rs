@@ -6,7 +6,7 @@
 use super::callback::Streamed;
 use super::mix::{Garbage, Supply};
 use super::slots::{Left, STREAMS};
-use super::streaming::{OUT, RESUME_FADE, Streaming};
+use super::streaming::{OUT, Streaming};
 use crate::frontend::{BUS_MUSIC, Mark, Step, Stream, StreamCommand, StreamMaker};
 use std::sync::{Arc, Mutex};
 
@@ -91,6 +91,9 @@ impl StreamMaker for Maker {
 
 const KIND: u16 = 3;
 
+/// The mix file's `[music].resume_fade`, as the set-up thread is given it.
+const RESUME_FADE: f32 = 0.375;
+
 fn streaming(steps: u32) -> (Streaming, Arc<Mutex<Vec<Asked>>>) {
     let asked = Arc::new(Mutex::new(Vec::new()));
     let maker = Maker {
@@ -98,7 +101,9 @@ fn streaming(steps: u32) -> (Streaming, Arc<Mutex<Vec<Asked>>>) {
         steps,
         done: 0,
     };
-    (Streaming::new(vec![(KIND, Box::new(maker))]), asked)
+    let mut streaming = Streaming::new(vec![(KIND, Box::new(maker))]);
+    streaming.mix(RESUME_FADE);
+    (streaming, asked)
 }
 
 fn load(piece: u32) -> StreamCommand {
@@ -451,4 +456,35 @@ fn a_forgotten_piece_is_let_go_and_not_resumed() {
     streaming.opened(48000, true);
     assert!(drain(&mut streaming).is_empty());
     assert!(asked.lock().expect("asked").contains(&Asked::Forget(1)));
+}
+
+#[test]
+fn a_play_for_a_slot_waiting_to_be_resumed_takes_its_place() {
+    let (mut streaming, asked) = streaming(2);
+    streaming.opened(48000, true);
+    streaming.commands(vec![load(1), load(2), play(0, 1)]);
+    build_all(&mut streaming);
+    drain(&mut streaming);
+    streaming.closed();
+    asked.lock().expect("asked").clear();
+    // Another rate: nothing is built for it yet when the client asks for another piece.
+    streaming.opened(96000, true);
+    streaming.commands(vec![play(0, 2)]);
+    build_all(&mut streaming);
+    let started: Vec<_> = drain(&mut streaming).iter().map(shape).collect();
+    assert_eq!(started, [("start", 0, 2)]);
+    // Piece 2 is built first and played from its start; piece 1 is never played again, and
+    // built only after, as any loaded piece is.
+    let asked = asked.lock().expect("asked").clone();
+    assert_eq!(
+        asked,
+        [
+            Asked::Open(96000),
+            Asked::Build(2),
+            Asked::Build(2),
+            Asked::Play(2, None),
+            Asked::Build(1),
+            Asked::Build(1),
+        ]
+    );
 }

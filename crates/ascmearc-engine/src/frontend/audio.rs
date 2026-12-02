@@ -128,6 +128,9 @@ pub struct MixParams {
     /// Megabytes of rendered buffers the host keeps (the limits' `cache_mb`), counted at
     /// 48 000 Hz and scaled with the device's rate. The mixer does not read it.
     pub cache_mb: f32,
+    /// Seconds a stream resumed after a device change fades in over (the mix file's
+    /// `[music].resume_fade`; docs/design/music.md §11.6). The mixer does not read it.
+    pub resume_fade: f32,
 }
 
 /// Every sound, as bytes the host does not read. Immutable; handed over once.

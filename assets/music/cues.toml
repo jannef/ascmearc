@@ -1,0 +1,12 @@
+# Which piece plays where (docs/design/music.md §12.1; docs/dev/music.md "Cues"). Presentation
+# only: a place is a moment the client tells from what the player sees, never from the world.
+# Each place has at most one cue, and a cue's piece must be one of this folder's. A place with no
+# cue is silent. Unknown fields are errors. A mod replaces the file whole.
+#
+#   [[cue]]
+#     place   where: "title" (there is no run: the main menu and every screen over it)
+#     piece   the piece's id, the stem of its .abc and .toml
+
+[[cue]]
+place = "title"
+piece = "rheingold_vorspiel"

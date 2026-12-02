@@ -91,6 +91,7 @@ fn params() -> MixParams {
         limiter_release: n("limiter", "release"),
         wake: n("setup", "wake"),
         cache_mb: number(&limits, "limits", "cache_mb") as f32,
+        resume_fade: n("music", "resume_fade"),
     }
 }
 

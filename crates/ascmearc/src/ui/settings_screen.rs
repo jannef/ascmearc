@@ -102,6 +102,7 @@ enum Audio {
     Interface,
     Game,
     Alerts,
+    Music,
     MuteUnfocused,
     Mono,
     Speakers,
@@ -116,6 +117,7 @@ impl Audio {
             Audio::Interface => T::AUDIO_INTERFACE,
             Audio::Game => T::AUDIO_GAME,
             Audio::Alerts => T::AUDIO_ALERTS,
+            Audio::Music => T::AUDIO_MUSIC,
             Audio::MuteUnfocused => T::AUDIO_MUTE_UNFOCUSED,
             Audio::Mono => T::AUDIO_MONO,
             Audio::Speakers => T::AUDIO_SPEAKERS,
@@ -130,6 +132,7 @@ impl Audio {
             Audio::Interface => T::AUDIO_INTERFACE_HELP,
             Audio::Game => T::AUDIO_GAME_HELP,
             Audio::Alerts => T::AUDIO_ALERTS_HELP,
+            Audio::Music => T::AUDIO_MUSIC_HELP,
             Audio::MuteUnfocused => T::AUDIO_MUTE_UNFOCUSED_HELP,
             Audio::Mono => T::AUDIO_MONO_HELP,
             Audio::Speakers => T::AUDIO_SPEAKERS_HELP,
@@ -144,6 +147,7 @@ impl Audio {
             Audio::Interface => Some(&mut a.interface),
             Audio::Game => Some(&mut a.game),
             Audio::Alerts => Some(&mut a.alerts),
+            Audio::Music => Some(&mut a.music),
             _ => None,
         }
     }
@@ -240,6 +244,7 @@ const ROWS: &[Row] = &[
     Row::Audio(Audio::Interface),
     Row::Audio(Audio::Game),
     Row::Audio(Audio::Alerts),
+    Row::Audio(Audio::Music),
     Row::Audio(Audio::MuteUnfocused),
     Row::Audio(Audio::Mono),
     Row::Audio(Audio::Speakers),
@@ -648,7 +653,7 @@ mod tests {
         press(&mut screen, &mut s, Nav::Left);
         assert_eq!(s.language, "en");
         // Past the Sound rows to the files.
-        for _ in 0..10 {
+        for _ in 0..11 {
             press(&mut screen, &mut s, Nav::Down);
         }
         assert_eq!(
@@ -717,6 +722,12 @@ mod tests {
             (s.audio.interface, s.audio.game, s.audio.alerts),
             (90, 80, 0)
         );
+        // The Music row, under Alerts.
+        press(&mut screen, &mut s, Nav::Down);
+        press(&mut screen, &mut s, Nav::Left);
+        press(&mut screen, &mut s, Nav::Left);
+        press(&mut screen, &mut s, Nav::Left);
+        assert_eq!(s.audio.music, 70);
         // The switches, and the speakers both ways round.
         press(&mut screen, &mut s, Nav::Down);
         press(&mut screen, &mut s, Nav::Enter);

@@ -8,7 +8,8 @@ into samples (design §7.3); and the third performs a Timeline with its performa
 Score, the event list (design §6, §7); a Score exports to MIDI files (design §13). The
 synthesiser plays notes ("Notes and the player"), and `ascmearc-music` packs a Score, times it
 for a rate, and walks it into the player ("The timed score"). The content loads, checks, and
-packs every piece of `assets/music/` ("The loader"); no piece plays in the game yet.
+packs every piece of `assets/music/` ("The loader"), and the client plays the piece a cue names
+on the desktop: the *Vorspiel* on the title ("The title's music").
 
 "§" with no other name is a section of *The abc music standard 2.1*
 (https://abcnotation.com/wiki/abc:standard:v2.1); "design §" is the design's.
@@ -706,20 +707,21 @@ are the engine's (`docs/dev/client.md`, "The engine's mixer").
 content, right after the sounds, whose patches it plays. Presentation only: no rule reads it and
 it is not in the content fingerprint (`the_rules_never_read_a_piece`). Integers only: it makes
 no sample. `Content::music()` is `Pieces`: each `MusicPiece` (its id, its `packed` bytes as an
-`Arc<[u8]>`, its `timed_size`, its `peak`), the limits, and the scores' warnings.
+`Arc<[u8]>`, its `timed_size`, its `peak`), the limits, the scores' warnings, and the cues
+(`Pieces::cues`; `Pieces::cue(place)` is the piece a place plays and its index).
 
 | Module | What |
 |---|---|
 | `load.rs` | the folder: the files paired by stem, each piece compiled, its patches found and checked, its voices counted, packed, and its size held; every error naming its file, and its line where it has one |
+| `cues.rs` | `music/cues.toml` (design §12.1): `[[cue]]`s of a `place` (`Place`: `"title"`, there is no run) and a `piece`; a place at most once, and unknown fields and places refused. Optional: with no cue nothing plays |
 | `limits.rs` | `music/limits.toml`, `MusicLimits`: `voices`, `channels`, `patch_layers`, `notes`, `bars`, `piece_kib`, `music_kib`, each 1 or more and under its ceiling in the code (128, `pack::CHANNELS`, `PatchLimits::CEILING`, `pack::NOTES`, 20 000, 65 536, 131 072) |
 
 **The files.** The walk (`content/walk.rs`) takes `.toml` everywhere and `.abc` directly under
 `music/` alone (`content::is_content_file`, which a mod's folder is read by too). A piece is
 `music/<id>.abc` with `music/<id>.toml`; one without the other fails the load, naming the one
 that is alone. `limits.toml` and `defaults.toml` are the folder's own, required once there is a
-piece; `README.toml` is for authors; a score named `limits`, `defaults`, `cues`, or `README`, and
-any folder under `music/`, fail the load. `cues.toml` is not read yet (M5): one there fails the
-load as any file no loader reads.
+piece; `README.toml` is for authors; `cues.toml` says which piece plays where; a score named
+`limits`, `defaults`, `cues`, or `README`, and any folder under `music/`, fail the load.
 
 **The checks, in order**, each refusal a test in `content/music/tests.rs`:
 
@@ -735,12 +737,16 @@ load as any file no loader reads.
 5. `voices::check` with each channel's tail from `ascmearc_music::tail_us` (the rounding's one
    home, which `pack` takes too): "bar 1:2: 3 notes sound at once, the limit is 2", or a voice
    past its own `[[voice]].voices`, at the note in the `.abc`.
-6. `ascmearc_music::pack` with `Music { voices: limits.voices, ..Music::DEFAULT }`: the mix's
-   `[music]` numbers (`budget`, `least_rate`, `steal_fade`, `reference`, `window`) are the
-   design's starting ones until M5 adds the table to `mix.toml`.
-7. `timed_size` against `piece_kib` (at the `.abc`), and every piece's together against
-   `music_kib` (at `limits.toml`). With no cues yet, every loaded piece counts: M5 narrows it
-   to the pieces a cue names (design §10.1).
+6. `ascmearc_music::pack` with `Music`: `voices` from the limits; `budget`, `least_rate`, and
+   `reference` from the mix file's `[music]` (`data/sounds/mix.toml`, held to their ranges by
+   the sound loader, `content/sound/mix.rs`); `steal_fade` from its `[voices]`; `window`, the
+   longest of its `[loudness].window`. (`Music::DEFAULT` holds the same numbers for the music
+   crate's own tests and `cargo xtask music`.)
+7. `timed_size` against `piece_kib` (at the `.abc`).
+8. The cues: each names a piece of the folder (refused at `cues.toml`, naming the place and
+   the piece), and the pieces they name, each once, together against `music_kib` (at
+   `limits.toml`): those are what the audio side may hold at once (design §10.1). A piece no
+   cue names loads and is checked, and is never sent.
 
 **Warnings** (design §4.1) never stop a piece: `Pieces::warnings` holds each as
 `music/<id>.abc:line:column: ...`, and the game writes them to its log at start-up
@@ -757,6 +763,49 @@ without them (a test build, `opt-level` as the workspace's dev profile, on an Ap
 core under other builds; 98 ms without): almost all of it the Vorspiel's compile and its two
 voice counts (`voices::check`, and `pack`'s own). Design §17's fallback (compile on first use in
 test builds) is not needed at that.
+
+## The title's music
+
+The client's side (design §12.3, M5): `crates/ascmearc/src/audio/music.rs`, a small state
+machine `Sound::frame` reads once a frame, which **sends stream commands and holds nothing that
+sounds**. The game's thread does nothing else for music: no timing, building, rendering, or
+freeing (`docs/dev/client.md` "The desktop's output" has the set-up thread's side).
+
+- **The maker** (`audio/makers.rs`, `MusicMaker`, kind `MUSIC`): given to the host by
+  `App::streams` (`main.rs`'s `Hosted`, from `Client::streams` and `Sound::streams`), unless
+  `--no-audio`. It keeps each piece's packed bytes as an `Arc<[u8]>`; `open` drops what was
+  built for another rate; `build` is `ascmearc_music::Build`'s steps (`Timed::shared` then puts
+  the timed score in an `Arc` without reading it again); `play` is a `MusicStream` over the
+  shared bytes, from the start or `MusicStream::at` a `Mark`; `forget` lets a piece go. It
+  keeps a reference to each timed score while its piece is loaded, so a stream that leaves
+  never frees one.
+- **The place**: the title while there is no run (the main menu and every screen over it:
+  Settings, Controls, Characters, the new run's screens). A run has no cue yet; the death
+  screen's comes with its piece (#2407).
+- **The commands**, in slot 0 on the music bus at a gain of 1 (the level is the Music row's,
+  the bus gain, and `[music].reference`, the patches' level):
+
+  | When | Sent |
+  |---|---|
+  | a device has opened, once a content | `Load` of each piece a cue names (its index among the content's pieces is its number) |
+  | the place's cue has held for `[music].start_delay` (1 s), the row above 0, the sound on | `Play` with `fade_in`, then `Set` of `MONO` (0 or 1) |
+  | the place is left (a run begins or is continued) | `Stop` with `fade_out` (2 s) |
+  | the place is entered again | `Play` again after `start_delay`: from bar 1 |
+  | the Music row reaches 0, or the sound is switched off | `Stop` with `mute_fade` (0.1 s) |
+  | the Mono setting changes while it plays | `Set` |
+  | another content (the Mods screen's Apply), with a device open | `Stop`, `Forget` of the old pieces, then `Load` of the new |
+  | `AudioClosed`, then `AudioOpened` | nothing: the host resumes the piece at the same beat |
+
+  In a capture and with frozen visual time nothing plays (the pieces are still loaded); no
+  maker is given with `--no-audio`, so nothing is sent. The Music row plays no beep
+  (`Ui::volume`): it is heard in the music itself.
+- **The web** asks no `App::streams` and drops `Audio::streams` (M6): the page is silent for
+  music.
+
+Tested in `audio/music_tests.rs` (the commands at each step above; the maker builds the
+shipped *Vorspiel* in steps, plays the offline rendering's bits from bar 1, and resumes at
+another rate from a mark) and `client/sound_tests.rs` (the whole client from the main menu to a
+run and back).
 
 ## Fuzzing
 

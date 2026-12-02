@@ -1,14 +1,17 @@
 //! The interface's sounds through the whole client: keys pressed on the real screens and in
-//! play, and the plays the frame carries (docs/design/audio.md §10, PR 6b).
+//! play, and the plays the frame carries (docs/design/audio.md §10, PR 6b); and the music's
+//! stream commands from the title to a run and back (docs/design/music.md §12.3).
 
 use super::Client;
 use crate::audio::Packed;
 use crate::cli::Args;
+use crate::client::watch::Tracked;
 use crate::frontend::{
-    BUS_INTERFACE, ButtonState, Frame, InputEvent, Key, KeyCode, KeyInput, Play,
+    BUS_INTERFACE, ButtonState, Frame, InputEvent, Key, KeyCode, KeyInput, Play, StreamCommand,
 };
 use crate::game::Game;
 use ascmearc_core::content::Content;
+use ascmearc_core::content::music::Place;
 use clap::Parser;
 use std::sync::{Arc, LazyLock};
 
@@ -126,4 +129,53 @@ fn the_players_own_step_is_heard_once_on_the_worlds_bus() {
     // The turn is heard once.
     let again = client.frame(&[], DT);
     assert!(!played(&again).contains(&"step".to_string()));
+}
+
+/// The stream commands of `frames` frames, each with the frame's number.
+fn streamed(client: &mut Client, frames: usize) -> Vec<(usize, &'static str)> {
+    let mut out = Vec::new();
+    for frame in 0..frames {
+        for command in client.frame(&[], DT).audio.streams {
+            let name = match command {
+                StreamCommand::Load { .. } => "load",
+                StreamCommand::Play { .. } => "play",
+                StreamCommand::Gain { .. } => "gain",
+                StreamCommand::Set { .. } => "set",
+                StreamCommand::Stop { .. } => "stop",
+                StreamCommand::Forget { .. } => "forget",
+            };
+            out.push((frame, name));
+        }
+    }
+    out
+}
+
+#[test]
+fn the_title_plays_the_vorspiel_a_run_stops_it_and_the_title_plays_it_again() {
+    let args = Args::parse_from(["ascmearc"]);
+    let mut client = Client::for_test(&args, content(), None);
+    client.open_startup_screens();
+    // The device opens on the main menu: the cued piece's bytes, then, the title having held
+    // for `start_delay`, the piece from bar 1 on the music bus.
+    let opened = client.frame(&[InputEvent::AudioOpened { rate: 48000 }], DT);
+    let [StreamCommand::Load { piece, .. }] = opened.audio.streams.as_slice() else {
+        panic!("{:?}", opened.audio.streams);
+    };
+    let delay = content().sounds().mix().music.start_delay;
+    let at = (delay / f64::from(DT)).ceil() as usize - 1;
+    assert_eq!(streamed(&mut client, 8), [(at, "play"), (at, "set")]);
+    let content = content();
+    let (index, cued) = content.music().cue(Place::Title).expect("a cue");
+    assert_eq!(
+        (*piece, cued.id.as_str()),
+        (index as u32, "rheingold_vorspiel")
+    );
+    // A run begins: the piece fades out, and nothing more is said while it lasts.
+    let world = ascmearc_core::World::new(content.clone(), "arena", None).expect("a run");
+    client.run = Some(Tracked::new(Game::from_world(world, "pip-1".into())));
+    assert_eq!(streamed(&mut client, 12), [(0, "stop")]);
+    // Back to the title (save and quit, a death): from bar 1 again, after the delay.
+    client.run = None;
+    let at = (delay / f64::from(DT)).ceil() as usize;
+    assert_eq!(streamed(&mut client, 8), [(at, "play"), (at, "set")]);
 }

@@ -9,6 +9,7 @@
 //! interface = 100        # each row against the master
 //! game = 100
 //! alerts = 100
+//! music = 100            # the game's own music, as mixed at 100
 //! mute_unfocused = true  # desktop: silent while the window is not the active one
 //! mono = false           # the same in both ears: every pan and every width is 0
 //! speakers = "auto"      # "auto", "mono", "stereo", "2.1", "quad", "5.1", "7.1"
@@ -35,6 +36,8 @@ pub struct AudioSettings {
     pub game: u8,
     /// What the player should not miss.
     pub alerts: u8,
+    /// The music (docs/design/music.md §12.4): 100 is as mixed.
+    pub music: u8,
     /// Silent while another window is active (the host knows its focus).
     pub mute_unfocused: bool,
     /// The same in both ears.
@@ -53,6 +56,7 @@ impl Default for AudioSettings {
             interface: 100,
             game: 100,
             alerts: 100,
+            music: 100,
             mute_unfocused: true,
             mono: false,
             speakers: Speakers::Auto,
@@ -124,6 +128,7 @@ impl AudioSettings {
                 "interface" => percent(&mut audio.interface, warnings),
                 "game" => percent(&mut audio.game, warnings),
                 "alerts" => percent(&mut audio.alerts, warnings),
+                "music" => percent(&mut audio.music, warnings),
                 "mute_unfocused" => flag(&mut audio.mute_unfocused, warnings),
                 "mono" => flag(&mut audio.mono, warnings),
                 "reduced" => flag(&mut audio.reduced, warnings),
@@ -156,6 +161,7 @@ impl AudioSettings {
         put("interface", i64::from(self.interface).into());
         put("game", i64::from(self.game).into());
         put("alerts", i64::from(self.alerts).into());
+        put("music", i64::from(self.music).into());
         put("mute_unfocused", self.mute_unfocused.into());
         put("mono", self.mono.into());
         put("speakers", speakers_id(self.speakers).into());
@@ -183,6 +189,7 @@ mod tests {
             interface: 0,
             game: 70,
             alerts: 100,
+            music: 40,
             mute_unfocused: false,
             mono: true,
             speakers: Speakers::FiveOne,

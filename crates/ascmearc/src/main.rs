@@ -30,6 +30,10 @@ impl host::App for Hosted {
     fn sound(&mut self) -> Option<Box<dyn ascmearc::frontend::BufferMaker>> {
         self.0.sound()
     }
+
+    fn streams(&mut self) -> Vec<(u16, Box<dyn ascmearc::frontend::StreamMaker>)> {
+        self.0.streams()
+    }
 }
 
 #[cfg(not(target_arch = "wasm32"))]

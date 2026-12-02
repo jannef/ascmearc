@@ -10,6 +10,8 @@
 #   limits.toml     what a piece may ask for ([limits]); required once there is a piece
 #   defaults.toml   what a mark of the score means: the tables below with every field given;
 #                   required once there is a piece. A piece's file may restate any field
+#   cues.toml       which piece plays where (its own header says how); optional: with no cue
+#                   nothing plays
 #   README.md       for people: the sourcing rule and each piece's provenance. Not content
 # No folders. A mod replaces a file whole.
 #

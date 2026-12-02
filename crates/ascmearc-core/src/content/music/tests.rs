@@ -161,17 +161,73 @@ fn the_files_pair_by_stem() {
 }
 
 #[test]
-fn a_cues_file_is_not_read_yet() {
-    // `cues.toml` is M5's: until then it fails the load as any file no loader reads.
-    let mut files = ContentFiles::builtin();
-    files.insert("music/cues.toml", "[[cue]]\n");
-    let error = Content::load(&files).expect_err("an unread cues.toml fails the load");
-    assert_eq!(error.file, "music/cues.toml");
-    assert!(
-        error.message.contains("no loader reads"),
-        "{}",
-        error.message
+fn the_shipped_cues_name_the_vorspiel_for_the_title() {
+    let content = crate::test_support::builtin();
+    let music = content.music();
+    let (index, piece) = music.cue(Place::Title).expect("the title has a cue");
+    assert_eq!(piece.id, "rheingold_vorspiel");
+    assert_eq!(music.all()[index].id, piece.id);
+}
+
+#[test]
+fn a_cue_names_a_piece_of_the_folder_and_a_place_once() {
+    let cue =
+        |place: &str, piece: &str| format!("[[cue]]\nplace = \"{place}\"\npiece = \"{piece}\"\n");
+    let mut named = files(SCORE, PERFORMANCE);
+    named.insert("music/cues.toml", &cue("title", "t"));
+    let pieces = loaded(&named).expect("loads");
+    assert_eq!(
+        pieces.cue(Place::Title).map(|(i, p)| (i, p.id.as_str())),
+        Some((0, "t"))
     );
+    // With no cues file, nothing has a cue.
+    assert!(
+        loaded(&files(SCORE, PERFORMANCE))
+            .expect("loads")
+            .cue(Place::Title)
+            .is_none()
+    );
+
+    for (text, says) in [
+        (
+            cue("title", "u"),
+            "names the piece `u`, and there is no music/u.abc".to_string(),
+        ),
+        (
+            format!("{}{}", cue("title", "t"), cue("title", "t")),
+            "the place `title` has two cues".to_string(),
+        ),
+        (cue("dungeon", "t"), "unknown variant `dungeon`".to_string()),
+        (
+            format!("{}loud = true\n", cue("title", "t")),
+            "unknown field `loud`".to_string(),
+        ),
+    ] {
+        let mut files = files(SCORE, PERFORMANCE);
+        files.insert("music/cues.toml", &text);
+        let (file, message) = refusal(&files);
+        assert_eq!(file, "music/cues.toml", "{text}");
+        assert!(message.contains(&says), "{message}");
+    }
+    // A cue with no piece in the folder at all.
+    let mut none = ContentFiles::default();
+    none.insert("data/sounds/limits.toml", SOUND_LIMITS);
+    none.insert("data/sounds/mix.toml", SOUND_MIX);
+    none.insert("data/sounds/music.toml", PATCHES);
+    none.insert("music/cues.toml", &cue("title", "t"));
+    assert_eq!(refusal(&none).0, "music/cues.toml");
+}
+
+#[test]
+fn the_mix_numbers_are_packed_with_the_piece() {
+    let mix = SOUND_MIX.replace("least_rate = 44100", "least_rate = 48000");
+    let mut files = files(SCORE, PERFORMANCE);
+    files.insert("data/sounds/mix.toml", &mix);
+    let piece = loaded(&files).expect("loads").all()[0].clone();
+    let read = ascmearc_music::Piece::read(&piece.packed).expect("reads");
+    assert_eq!(read.music.least_rate, 48_000);
+    assert_eq!(read.music.budget, 12_000_000);
+    assert_eq!(read.music.reference, -23.0);
 }
 
 #[test]
@@ -335,6 +391,8 @@ fn the_channels_and_the_sizes_are_held_to_the_limits() {
         .replace("C,4 |", "C,4 | C,4 | C,4 |");
     let size = loaded(&files(&longer, PERFORMANCE)).expect("loads").all()[0].timed_size;
     assert!(size > 1024, "the piece's {size} bytes pass a KiB");
+    // Only the pieces a cue names count together.
+    let cued = "[[cue]]\nplace = \"title\"\npiece = \"t\"\n";
     for (from, to, file, says) in [
         (
             "piece_kib = 8192",
@@ -354,10 +412,20 @@ fn the_channels_and_the_sizes_are_held_to_the_limits() {
     ] {
         let mut files = files(&longer, PERFORMANCE);
         files.insert("music/limits.toml", &LIMITS.replace(from, to));
+        files.insert("music/cues.toml", cued);
         let (refused, message) = refusal(&files);
         assert_eq!(refused, file);
         assert!(message.contains(&says), "{message}");
     }
+    let mut uncued = files(&longer, PERFORMANCE);
+    uncued.insert(
+        "music/limits.toml",
+        &LIMITS.replace("music_kib = 16384", "music_kib = 1"),
+    );
+    assert!(
+        loaded(&uncued).is_ok(),
+        "a piece no cue names is not held by the audio side"
+    );
 }
 
 #[test]

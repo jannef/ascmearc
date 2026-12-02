@@ -80,6 +80,7 @@ fn mix_params(mix: &SoundMix, limits: &SoundLimits) -> MixParams {
         limiter_release: mix.limiter.release as f32,
         wake: mix.setup.wake as f32,
         cache_mb: limits.cache_mb as f32,
+        resume_fade: mix.music.resume_fade as f32,
     }
 }
 

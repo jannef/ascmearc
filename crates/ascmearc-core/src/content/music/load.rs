@@ -1,11 +1,13 @@
 //! Loading `music/` (docs/design/music.md §3.2, §9.4): the scores and their performance files,
 //! paired by stem, with `limits.toml` and `defaults.toml` beside them. Each piece is compiled
 //! (the score crate's `compile`), its patches found among the sounds and checked, its voices
-//! counted (`voices::check`), packed (`ascmearc_music::pack`), and its timed score's size held
-//! to the limits (`ascmearc_music::timed_size`). Every error names its file, and its line
-//! where it has one. A mod replaces a file whole.
+//! counted (`voices::check`), packed (`ascmearc_music::pack`) with the mix's `[music]` numbers,
+//! and its timed score's size held to the limits (`ascmearc_music::timed_size`); then the cues
+//! (`cues.toml`) are read and each piece they name found, and the pieces they name held to
+//! `music_kib` together. Every error names its file, and its line where it has one. A mod
+//! replaces a file whole.
 
-use super::{MusicLimits, MusicPiece, Pieces};
+use super::{MusicLimits, MusicPiece, Pieces, cues};
 use crate::content::sound::Sounds;
 use crate::content::{ContentError, ContentFiles};
 use ascmearc_music::{Music, pack, tail_us, timed_size};
@@ -20,9 +22,9 @@ use std::sync::Arc;
 const DIR: &str = "music/";
 pub(super) const LIMITS: &str = "music/limits.toml";
 pub(super) const DEFAULTS: &str = "music/defaults.toml";
+pub(super) const CUES: &str = "music/cues.toml";
 /// The stems that name the folder's own files, never a piece: `README.toml` (for authors,
-/// never read), `cues.toml` (which piece plays where, design §12.1: not read yet), and the two
-/// above.
+/// never read), `cues.toml` (which piece plays where, design §12.1), and the two above.
 const NOT_PIECES: [&str; 4] = ["README", "cues", "defaults", "limits"];
 
 /// A piece's two files, as found.
@@ -40,7 +42,7 @@ pub(in crate::content) fn load(
     files: &ContentFiles,
     sounds: &Sounds,
 ) -> Result<Pieces, ContentError> {
-    let (mut limits, mut defaults) = (None, None);
+    let (mut limits, mut defaults, mut cue_file) = (None, None, None);
     let mut pairs: BTreeMap<&str, Pair> = BTreeMap::new();
     for (path, text) in files.under(DIR) {
         let name = &path[DIR.len()..];
@@ -57,16 +59,13 @@ pub(in crate::content) fn load(
             // The walk takes no other file.
             (None, None) => continue,
         };
-        // Every file is the loader's but `cues.toml`, left unread (below).
-        if name != "cues.toml" {
-            files.mark([path]);
-        }
+        files.mark([path]);
         match (stem, abc) {
             ("limits", false) => limits = Some(MusicLimits::from_toml(text).map_err(blame(path))?),
             ("defaults", false) => defaults = Some((path, text)),
-            // Not read: `README.toml` is for authors, and an unread `cues.toml` fails the load
-            // as any file no loader reads.
-            ("README" | "cues", false) => {}
+            ("cues", false) => cue_file = Some(cues::read(text).map_err(blame(path))?),
+            // Not read: `README.toml` is for authors.
+            ("README", false) => {}
             (stem, true) if NOT_PIECES.contains(&stem) => {
                 return Err(ContentError::new(
                     path,
@@ -97,7 +96,11 @@ pub(in crate::content) fn load(
         limits,
         ..Pieces::default()
     };
+    let cue_list = cue_file.unwrap_or_default();
     if pairs.is_empty() {
+        if let Some(cue) = cue_list.first() {
+            return Err(no_piece(cue));
+        }
         return Ok(table);
     }
     let Some((defaults_path, defaults_text)) = defaults else {
@@ -108,7 +111,6 @@ pub(in crate::content) fn load(
         ));
     };
     let parsed: Defaults = toml::from_str(defaults_text).map_err(toml_error(defaults_path))?;
-    let mut total = 0usize;
     for (id, pair) in pairs {
         let piece = match (pair.score, pair.performance) {
             (Some(score), Some(performance)) => Piece {
@@ -132,22 +134,46 @@ pub(in crate::content) fn load(
             (None, None) => continue,
         };
         let (loaded, warnings) = piece.load(&parsed, sounds, &limits)?;
-        total += loaded.timed_size;
         table.warnings.extend(warnings);
         table.pieces.push(loaded);
     }
+    // Every cue's piece is there; the pieces cued are what the audio side may hold at once.
+    let mut cued: Vec<&MusicPiece> = Vec::new();
+    for cue in &cue_list {
+        let piece = (table.pieces.iter())
+            .find(|p| p.id == cue.piece)
+            .ok_or_else(|| no_piece(cue))?;
+        if !cued.iter().any(|p| p.id == piece.id) {
+            cued.push(piece);
+        }
+    }
+    let total: usize = cued.iter().map(|p| p.timed_size).sum();
     let most = u64::from(limits.music_kib) * 1024;
     if total as u64 > most {
         return Err(ContentError::new(
             LIMITS,
             format!(
-                "the pieces' timed scores are {} KiB together: the limit `music_kib` is {}",
+                "the cued pieces' timed scores are {} KiB together: the limit `music_kib` is {}",
                 kib(total),
                 limits.music_kib
             ),
         ));
     }
+    table.cues = cue_list;
     Ok(table)
+}
+
+/// A cue whose piece is not in the folder.
+fn no_piece(cue: &cues::Cue) -> ContentError {
+    ContentError::new(
+        CUES,
+        format!(
+            "the place `{}` names the piece `{}`, and there is no {DIR}{}.abc",
+            cues::name(cue.place),
+            cue.piece,
+            cue.piece
+        ),
+    )
 }
 
 /// One piece's files: each `(path, text)`.
@@ -220,9 +246,15 @@ impl Piece<'_> {
         }
         let count = voices::check(&score, &tails, limits.voices, &perf, &texts)
             .map_err(|e| self.placed(Some(e)))?;
+        let mix = sounds.mix();
         let music = Music {
             voices: limits.voices,
-            ..Music::DEFAULT
+            budget: mix.music.budget,
+            least_rate: mix.music.least_rate,
+            steal_fade: mix.voices.steal_fade,
+            reference: mix.music.reference,
+            // A patch's level is measured over the longest window a sound's loudness is.
+            window: mix.loudness.window[1],
         };
         let packed = pack(&score, &patches, &music)
             .map_err(|e| ContentError::new(score_path, format!("cannot be packed: {e}")))?;
