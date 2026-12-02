@@ -5,8 +5,8 @@
 use crate::loudness::Loudness;
 use crate::set::{BLOCK, KIND, Maker, Muffled, Set, Step, muffled_number, number, pack};
 use crate::sound::{
-    Category, Curve, Echo, Jitter, Jump, Layer, Move, Pluck, Reverb, Sound, Tremolo, Unison,
-    Vibrato, Wave,
+    Breath, Category, Curve, Echo, Formant, Jitter, Jump, Layer, Move, Onset, Pluck, Reverb, Scoop,
+    Sound, Tremolo, Unison, Vibrato, Wave,
 };
 use crate::test_support::patches;
 use crate::voice::{Rendering, render, render_muffled};
@@ -41,6 +41,33 @@ fn everything() -> Sound {
     tone.resonance = Some(1.2);
     tone.highpass = Some(Move::fixed(80.0));
     tone.pan = -0.4;
+    tone.bright = Some(0.05);
+    tone.scoop = Some(Scoop {
+        semitones: -1.0,
+        over: 0.03,
+    });
+    tone.breath = Some(Breath {
+        level: -30.0,
+        centre: 2500.0,
+        q: Some(0.8),
+        onset: Some(Onset {
+            level: -6.0,
+            fall: 0.02,
+        }),
+    });
+    tone.formants = [
+        Some(Formant {
+            freq: 1100.0,
+            gain: 9.0,
+            q: 4.0,
+        }),
+        Some(Formant {
+            freq: 2800.0,
+            gain: -4.0,
+            q: 2.0,
+        }),
+        None,
+    ];
     tone.unison = Some(Unison {
         voices: 3,
         detune: 12.0,
@@ -135,7 +162,7 @@ fn every_field_round_trips() {
     assert_eq!(set.sounds, sounds);
     assert_eq!(set.loudness, mix);
     assert_eq!(set.muffled, muffled);
-    assert_eq!(KIND, 3);
+    assert_eq!(KIND, 5);
 }
 
 #[test]

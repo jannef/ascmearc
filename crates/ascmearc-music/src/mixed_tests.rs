@@ -9,7 +9,10 @@
 use std::sync::Arc;
 
 use ascmearc_engine::audio::{Command, Garbage, Left, Mixer, Supply};
-use ascmearc_engine::frontend::{BUS_ALERTS, BUS_MUSIC, BUSES, Mark, MixParams, Stream};
+use ascmearc_engine::frontend::{
+    BUS_ALERTS, BUS_COMBAT, BUS_INTERFACE, BUS_MAGIC, BUS_MUSIC, BUS_WORLD, BUSES, Mark, MixParams,
+    Stream,
+};
 
 use crate::render::render;
 use crate::stream::MusicStream;
@@ -35,23 +38,59 @@ impl Stream for Music {
     }
 }
 
-/// `assets/data/sounds/mix.toml`'s numbers, as the client makes them.
+/// A file of `assets/data/sounds/`, as a table.
+fn sounds(file: &str) -> toml::Table {
+    let path = format!(
+        "{}/../../assets/data/sounds/{file}",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path}: {e}"));
+    text.parse().unwrap_or_else(|e| panic!("{path}: {e}"))
+}
+
+/// The number `[table].key` of `file`.
+fn number(file: &toml::Table, table: &str, key: &str) -> f64 {
+    let value = &file[table][key];
+    (value.as_float())
+        .or_else(|| value.as_integer().map(|n| n as f64))
+        .unwrap_or_else(|| panic!("[{table}].{key} is a number"))
+}
+
+/// `assets/data/sounds/mix.toml`'s numbers (and `limits.toml`'s cache), read from the files and
+/// made as the client makes them (`crates/ascmearc/src/audio/mod.rs`, `mix_params`).
 fn params() -> MixParams {
+    let mix = sounds("mix.toml");
+    let limits = sounds("limits.toml");
+    let buses = [
+        ("interface", BUS_INTERFACE),
+        ("world", BUS_WORLD),
+        ("combat", BUS_COMBAT),
+        ("magic", BUS_MAGIC),
+        ("alerts", BUS_ALERTS),
+        ("music", BUS_MUSIC),
+    ];
     let mut spares = [false; BUSES];
-    spares[usize::from(BUS_ALERTS)] = true;
+    for spare in mix["duck"]["spares"].as_array().expect("[duck].spares") {
+        let name = spare.as_str().expect("a bus's name");
+        let (_, bus) = (buses.iter().find(|(n, _)| *n == name)).expect("a bus");
+        spares[usize::from(*bus)] = true;
+    }
+    let n = |table, key| number(&mix, table, key) as f32;
+    // A level for the test to compare with, not a sample: the platform's last bits do not matter.
+    #[allow(clippy::disallowed_methods)]
+    let ceiling = 10_f64.powf(number(&mix, "limiter", "ceiling") / 20.0) as f32;
     MixParams {
-        voices: 24,
-        steal_fade: 0.008,
-        smooth: 0.02,
-        duck_attack: 0.01,
-        duck_release: 0.4,
+        voices: number(&mix, "voices", "count") as u32,
+        steal_fade: n("voices", "steal_fade"),
+        smooth: n("levels", "smooth"),
+        duck_attack: n("duck", "attack"),
+        duck_release: n("duck", "release"),
         spares,
-        // −1 dBFS.
-        limiter_ceiling: 0.891_250_9,
-        limiter_lookahead: 0.0015,
-        limiter_release: 0.08,
-        wake: 0.25,
-        cache_mb: 32.0,
+        limiter_ceiling: ceiling,
+        limiter_lookahead: n("limiter", "lookahead"),
+        limiter_release: n("limiter", "release"),
+        wake: n("setup", "wake"),
+        cache_mb: number(&limits, "limits", "cache_mb") as f32,
     }
 }
 

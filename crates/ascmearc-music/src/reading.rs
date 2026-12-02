@@ -1,0 +1,275 @@
+//! The one reader of a packed piece ([`Piece::read`]), a bounded step at a time, so that the
+//! set-up thread that times a piece (design §11.1: a step under a millisecond) never reads a
+//! million notes in one go. A step reads or checks at most [`STEP`] records; the order of the
+//! work, and so which error a damaged piece is refused with, is the plain reading's: every
+//! table parsed in the bytes' order, then the checks in [`Piece::check_head`]'s order.
+
+use ascmearc_score::time::{Segment, TempoMap};
+use ascmearc_synth::set;
+
+use crate::Error;
+use crate::bytes::In;
+use crate::pack::{
+    CHANNEL, Channel, KIND, LINE, Line, Looped, Music, NOTE, Note, Piece, SEGMENT, check_music,
+    check_segment, check_tempo_end, check_tempo_head,
+};
+use crate::timed::STEP;
+
+/// A table of records the reader takes a chunk at a time.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Table {
+    Segments,
+    Channels,
+    Notes,
+    Ramps,
+    Lanes,
+}
+
+/// Where the reading has got to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Phase {
+    /// The numbers, the voice count, and the tempo map's own.
+    Head,
+    /// A table: its count (`None` until read), then its records.
+    Table(Table, Option<usize>),
+    /// The loop's flag and its numbers.
+    Loop,
+    /// The tempo map's checks, from segment `k`.
+    Tempo(usize),
+    /// The patches, and the end of the bytes.
+    Set,
+    /// The counts and the patches checked.
+    Check,
+    CheckNotes(usize),
+    CheckRamps(usize),
+    CheckLanes(usize),
+    Done,
+}
+
+/// A piece being read. [`Reading::step`] is given the same bytes each time.
+#[derive(Debug)]
+pub(crate) struct Reading {
+    phase: Phase,
+    /// The next byte to read.
+    at: usize,
+    piece: Piece,
+    /// The tempo map's seconds so far, over `D × B`.
+    seconds: u128,
+    last_note: u64,
+    last_ramp: (u32, u64),
+    last_lane: (u32, u8, u64),
+}
+
+impl Reading {
+    pub(crate) fn new() -> Reading {
+        Reading {
+            phase: Phase::Head,
+            at: 0,
+            piece: Piece {
+                music: Music::DEFAULT,
+                peak: 0,
+                tempo: TempoMap {
+                    grid: 0,
+                    base: 0,
+                    segments: Vec::new(),
+                    end: 0,
+                },
+                looped: None,
+                channels: Vec::new(),
+                notes: Vec::new(),
+                ramps: Vec::new(),
+                lanes: Vec::new(),
+                patches: Vec::new(),
+            },
+            seconds: 0,
+            last_note: 0,
+            last_ramp: (0, 0),
+            last_lane: (0, 0, 0),
+        }
+    }
+
+    /// One bounded step over `bytes`: the piece once it is read and checked.
+    pub(crate) fn step(&mut self, bytes: &[u8]) -> Result<Option<Piece>, Error> {
+        let result = self.advance(bytes);
+        if result.is_err() {
+            self.phase = Phase::Done;
+        }
+        result
+    }
+
+    fn advance(&mut self, bytes: &[u8]) -> Result<Option<Piece>, Error> {
+        let mut input = In::at(bytes, self.at);
+        let p = &mut self.piece;
+        self.phase = match self.phase {
+            Phase::Head => {
+                let kind = input.u16()?;
+                if kind != KIND {
+                    return Err(Error::new(format!(
+                        "a packed piece of kind {kind}, not {KIND}"
+                    )));
+                }
+                p.music = Music {
+                    voices: input.u32()?,
+                    budget: input.u64()?,
+                    least_rate: input.u32()?,
+                    steal_fade: input.f64()?,
+                    reference: input.f64()?,
+                    window: input.f64()?,
+                };
+                check_music(&p.music)?;
+                p.peak = input.u32()?;
+                if p.peak > p.music.voices {
+                    return Err(Error::new(format!(
+                        "a voice count of {} past the pool's {}",
+                        p.peak, p.music.voices
+                    )));
+                }
+                p.tempo.grid = input.u64()?;
+                p.tempo.base = input.u64()?;
+                p.tempo.end = input.u64()?;
+                Phase::Table(Table::Segments, None)
+            }
+            Phase::Table(table, None) => {
+                let count = input.count(match table {
+                    Table::Segments => SEGMENT,
+                    Table::Channels => CHANNEL,
+                    Table::Notes => NOTE,
+                    Table::Ramps | Table::Lanes => LINE,
+                })?;
+                match table {
+                    Table::Segments => p.tempo.segments.reserve_exact(count),
+                    Table::Channels => p.channels.reserve_exact(count),
+                    Table::Notes => p.notes.reserve_exact(count),
+                    Table::Ramps => p.ramps.reserve_exact(count),
+                    Table::Lanes => p.lanes.reserve_exact(count),
+                }
+                Phase::Table(table, Some(count))
+            }
+            Phase::Table(table, Some(left)) => {
+                let n = left.min(STEP);
+                for _ in 0..n {
+                    read(&mut input, p, table)?;
+                }
+                match (left - n, table) {
+                    (0, Table::Segments) => Phase::Loop,
+                    (0, Table::Channels) => Phase::Table(Table::Notes, None),
+                    (0, Table::Notes) => Phase::Table(Table::Ramps, None),
+                    (0, Table::Ramps) => Phase::Table(Table::Lanes, None),
+                    (0, Table::Lanes) => Phase::Set,
+                    (left, _) => Phase::Table(table, Some(left)),
+                }
+            }
+            Phase::Loop => {
+                p.looped = match input.u8()? {
+                    0 => None,
+                    1 => Some(Looped {
+                        from: input.u64()?,
+                        rest: (input.i64()?, input.i64()?),
+                    }),
+                    other => return Err(Error::new(format!("a loop flag of {other}"))),
+                };
+                check_tempo_head(&p.tempo)?;
+                Phase::Tempo(0)
+            }
+            Phase::Tempo(first) => {
+                let last = (first + STEP).min(p.tempo.segments.len());
+                for k in first..last {
+                    check_segment(&p.tempo, k, &mut self.seconds)?;
+                }
+                if last == p.tempo.segments.len() {
+                    check_tempo_end(&p.tempo, p.looped, self.seconds)?;
+                    Phase::Table(Table::Channels, None)
+                } else {
+                    Phase::Tempo(last)
+                }
+            }
+            Phase::Set => {
+                let size = input.u32()? as usize;
+                p.patches = set::Set::read(input.slice(size)?)?.sounds;
+                input.done()?;
+                Phase::Check
+            }
+            Phase::Check => {
+                p.check_head()?;
+                Phase::CheckNotes(0)
+            }
+            Phase::CheckNotes(first) => {
+                let last = (first + STEP).min(p.notes.len());
+                for k in first..last {
+                    p.check_note(k, &mut self.last_note)?;
+                }
+                if last == p.notes.len() {
+                    Phase::CheckRamps(0)
+                } else {
+                    Phase::CheckNotes(last)
+                }
+            }
+            Phase::CheckRamps(first) => {
+                let last = (first + STEP).min(p.ramps.len());
+                for k in first..last {
+                    p.check_ramp(k, &mut self.last_ramp)?;
+                }
+                if last == p.ramps.len() {
+                    Phase::CheckLanes(0)
+                } else {
+                    Phase::CheckRamps(last)
+                }
+            }
+            Phase::CheckLanes(first) => {
+                let last = (first + STEP).min(p.lanes.len());
+                for k in first..last {
+                    p.check_lane(k, &mut self.last_lane)?;
+                }
+                if last == p.lanes.len() {
+                    self.phase = Phase::Done;
+                    return Ok(Some(std::mem::replace(
+                        &mut self.piece,
+                        Reading::new().piece,
+                    )));
+                }
+                Phase::CheckLanes(last)
+            }
+            Phase::Done => return Err(Error::new("the reading is over")),
+        };
+        self.at = input.at;
+        Ok(None)
+    }
+}
+
+/// One record of `table` onto the piece's.
+fn read(input: &mut In<'_>, p: &mut Piece, table: Table) -> Result<(), Error> {
+    match table {
+        Table::Segments => p.tempo.segments.push(Segment {
+            from: input.u64()?,
+            period: input.u64()?,
+        }),
+        Table::Channels => p.channels.push(Channel {
+            patch: input.u16()?,
+            pan: input.i32()?,
+        }),
+        Table::Notes => p.notes.push(Note {
+            onset: input.u64()?,
+            end: input.u64()?,
+            channel: input.u16()?,
+            pitch: input.i32()?,
+            gain: input.i32()?,
+            seed: input.u64()?,
+        }),
+        Table::Ramps | Table::Lanes => {
+            let line = Line {
+                owner: input.u32()?,
+                param: input.u8()?,
+                from: input.u64()?,
+                to: input.u64()?,
+                start: input.i32()?,
+                end: input.i32()?,
+            };
+            if table == Table::Ramps {
+                p.ramps.push(line);
+            } else {
+                p.lanes.push(line);
+            }
+        }
+    }
+    Ok(())
+}

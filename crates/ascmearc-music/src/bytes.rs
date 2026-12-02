@@ -58,8 +58,9 @@ pub(crate) struct In<'a> {
 }
 
 impl<'a> In<'a> {
-    pub(crate) fn new(bytes: &'a [u8]) -> In<'a> {
-        In { bytes, at: 0 }
+    /// A reader of `bytes` from byte `at`.
+    pub(crate) fn at(bytes: &'a [u8], at: usize) -> In<'a> {
+        In { bytes, at }
     }
 
     pub(crate) fn take<const N: usize>(&mut self) -> Result<[u8; N], Error> {

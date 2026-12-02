@@ -16,7 +16,9 @@ use std::hint::black_box;
 use std::time::Instant;
 
 use ascmearc_synth::player::{Param, Patch, Player, Ramp, Setup, Start, Tables};
-use ascmearc_synth::{Category, Layer, Move, Pluck, Sound, Unison, Vibrato, Wave};
+use ascmearc_synth::{
+    Breath, Category, Formant, Layer, Move, Onset, Pluck, Scoop, Sound, Unison, Vibrato, Wave,
+};
 
 struct Lists {
     ramps: Vec<Ramp>,
@@ -66,6 +68,41 @@ fn patch() -> Sound {
     sound
 }
 
+/// A brass and a woodwind in one voice (docs/design/synth-orchestra/brass-winds.md): the
+/// planning figure's two layers, the saw's low-pass following the note's dynamic, with a scoop,
+/// a breath with its onset, and three formants, and the pulse with a breath of its own.
+fn winds() -> Sound {
+    let mut sound = patch();
+    let formant = |freq, gain, q| Some(Formant { freq, gain, q });
+    let saw = &mut sound.layers[0];
+    saw.bright = Some(0.07);
+    saw.scoop = Some(Scoop {
+        semitones: -0.7,
+        over: 0.05,
+    });
+    saw.breath = Some(Breath {
+        level: -36.0,
+        centre: 1500.0,
+        q: Some(0.7),
+        onset: Some(Onset {
+            level: -12.0,
+            fall: 0.05,
+        }),
+    });
+    saw.formants = [
+        formant(450.0, 4.0, 1.5),
+        formant(1100.0, 10.0, 5.0),
+        formant(2900.0, 7.0, 6.0),
+    ];
+    sound.layers[1].breath = Some(Breath {
+        level: -30.0,
+        centre: 3000.0,
+        q: None,
+        onset: None,
+    });
+    sound
+}
+
 /// The planning figure's voice with its saw as a section: six copies 14 cents apart.
 fn section() -> Sound {
     let mut sound = patch();
@@ -108,7 +145,16 @@ fn the_full_pool_costs() {
     measure("a plucked string", harp());
 }
 
-fn measure(name: &str, sound: Sound) {
+#[test]
+#[ignore = "a measurement: run in release with --ignored --nocapture"]
+fn the_full_pool_of_brass_and_winds_costs() {
+    measure(
+        "the same patch with every brass and woodwind field",
+        winds(),
+    );
+}
+
+fn measure(what: &str, sound: Sound) {
     let voices = 80;
     let setup = Setup {
         patches: vec![Patch { sound, level: 0.0 }],
@@ -141,7 +187,7 @@ fn measure(name: &str, sound: Sound) {
         ],
     };
     let seconds = 2.0;
-    println!("{voices} voices of {name}, blocks of 256 frames:");
+    println!("{voices} voices of {what}, blocks of 256 frames:");
     println!("| Rate | ns a voice-sample | A core's share | Half a core's budget |");
     println!("|---|---|---|---|");
     for rate in [48000_u32, 192_000, 384_000, 768_000] {

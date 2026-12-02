@@ -12,7 +12,8 @@
 //!   wherever it was (`control.rs`, `Envelope::note`). A move with no `over` runs for the
 //!   note's length.
 //! - **Expressed.** Its gain, its pan, and the ratio are the player's: a note voice makes one
-//!   channel at the patch's own scale.
+//!   channel at the patch's own scale. So is its dynamic, the note's own gain in dB, which only
+//!   a layer's `bright` reads (`brass.rs`).
 //!
 //! Its life is the note's length and its **tail**: the longest layer's `decay` and the 5 ms of
 //! [`TAIL`] (audio §4.4), rounded up to a whole sample. The tail's fade is the sound's raised
@@ -138,9 +139,17 @@ impl NoteVoice {
             .fold(0.0, f64::max)
     }
 
-    /// The next sample, its pitched layers' pitch times `ratio`; `lines` holds its plucks'
-    /// lines ([`lines`]: the player's, so a note allocates nothing). Past its life, zero.
+    /// The next sample, its pitched layers' pitch times `ratio`, at the dynamic of 0 dB;
+    /// `lines` holds its plucks' lines. Past its life, zero.
+    #[cfg(test)]
     pub(crate) fn next(&mut self, ratio: f64, lines: &mut [f32]) -> f64 {
+        self.next_at(ratio, 0.0, lines)
+    }
+
+    /// The next sample, its pitched layers' pitch times `ratio` and the note at `dynamic` dB,
+    /// which a layer's `bright` follows (`brass.rs`); `lines` holds its plucks' lines
+    /// ([`lines`]: the player's, so a note allocates nothing). Past its life, zero.
+    pub(crate) fn next_at(&mut self, ratio: f64, dynamic: f64, lines: &mut [f32]) -> f64 {
         if self.life >= self.span {
             return 0.0;
         }
@@ -152,6 +161,7 @@ impl NoteVoice {
             if local < 0.0 || (local >= layer.envelope().length() && layer.settled()) {
                 continue;
             }
+            layer.set_dynamic(dynamic);
             sum += layer.sample(local, rate, ratio, lines);
         }
         if let Some(top) = &mut self.top {

@@ -224,6 +224,9 @@ struct Values {
     ratio: f64,
     left: f64,
     right: f64,
+    /// dB: the note's own gain and its gain ramps, without its patch's level or its channel's
+    /// curve: the dynamic a layer's `bright` follows (`brass.rs`).
+    dynamic: f64,
 }
 
 /// A note's controls: its own numbers, its walks, and the grid.
@@ -237,6 +240,8 @@ struct Control {
     gain_db: f64,
     /// Semitones from the patch's root.
     semitones: f64,
+    /// dB: the note's own gain.
+    dynamic_db: f64,
     gain_ramp: Walk,
     pitch_ramp: Walk,
     gain_curve: Walk,
@@ -253,8 +258,8 @@ impl Control {
     fn at(&mut self, tables: &impl Tables, point: i64) -> Values {
         let life = point - self.onset;
         let pass = point - self.origin as i64;
-        let db =
-            self.gain_db + self.gain_ramp.value(tables, life) + self.gain_curve.value(tables, pass);
+        let ramp = self.gain_ramp.value(tables, life);
+        let db = self.gain_db + ramp + self.gain_curve.value(tables, pass);
         let semitones = self.semitones + self.pitch_ramp.value(tables, life);
         let pan = self.pan_curve.value(tables, pass).clamp(-1.0, 1.0);
         let (left, right) = pan_gains(pan);
@@ -263,6 +268,7 @@ impl Control {
             ratio: libm::exp2(semitones / 12.0),
             left,
             right,
+            dynamic: self.dynamic_db + ramp,
         }
     }
 
@@ -295,6 +301,7 @@ impl Control {
             ratio: line(self.now.ratio, self.next.ratio),
             left: line(self.now.left, self.next.left),
             right: line(self.now.right, self.next.right),
+            dynamic: line(self.now.dynamic, self.next.dynamic),
         }
     }
 }
@@ -431,6 +438,7 @@ impl Player {
             onset: begin as i64 - note.age as i64,
             gain_db: note.gain_db + patch.level,
             semitones: note.pitch - self.roots[usize::from(note.patch)],
+            dynamic_db: note.gain_db,
             gain_ramp: walk(&note.ramps, Some(Param::Gain)),
             pitch_ramp: walk(&note.ramps, Some(Param::Pitch)),
             gain_curve: walk(&note.gain, None),
@@ -441,12 +449,14 @@ impl Player {
                 ratio: 1.0,
                 left: 0.0,
                 right: 0.0,
+                dynamic: 0.0,
             },
             next: Values {
                 gain: 0.0,
                 ratio: 1.0,
                 left: 0.0,
                 right: 0.0,
+                dynamic: 0.0,
             },
         };
         self.places[free] = Some(Place {
@@ -596,7 +606,7 @@ impl Player {
                     // A straight fall that reaches zero on its last sample.
                     gain *= 1.0 - (sample - from + 1) as f64 / steal as f64;
                 }
-                let value = place.voice.next(values.ratio, lines) * gain;
+                let value = place.voice.next_at(values.ratio, values.dynamic, lines) * gain;
                 let (to_left, to_right) = if mono {
                     (FRAC_1_SQRT_2, FRAC_1_SQRT_2)
                 } else {

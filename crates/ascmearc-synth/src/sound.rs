@@ -265,11 +265,89 @@ pub struct Layer {
     /// Where the layer sits in the sound's two ears, −1 left to 1 right, at constant power
     /// (§4.9). Not 0: the sound is stereo.
     pub pan: f64,
+    /// Octaves the low-pass's corner falls for each decibel a note is quieter than 0 dB (and
+    /// rises for each above): a brass tone darker when soft and brighter when loud
+    /// (docs/design/synth-orchestra/brass-winds.md). Needs `lowpass`. A sound's layer is
+    /// always at 0 dB, so this changes only a patch's notes.
+    pub bright: Option<f64>,
+    /// The pitch starts away from the note and slides onto it: a player's lip finding it.
+    pub scoop: Option<Scoop>,
+    /// A breath noise inside the layer, under its envelope and through its filters with the
+    /// tone, and its burst at the onset.
+    pub breath: Option<Breath>,
+    /// Resonant peaks (or dips) at fixed frequencies, after the low-pass and the high-pass:
+    /// a body's formants, the nasal colour of a double reed. Held inline, so a voice made
+    /// of the layer allocates nothing; the files write a list of up to [`MAX_FORMANTS`].
+    pub formants: [Option<Formant>; MAX_FORMANTS],
+    /// A pitched wave's bank of partials (docs/design/synth-orchestra/percussion.md): when not
+    /// empty, the oscillator is these, each the layer's `wave` at its own `ratio` of the pitch,
+    /// with its own level and fall, in place of the one wave. The struck metals: bells,
+    /// cymbals, gongs, anvils. Empty: the one wave, as before. At most [`MAX_PARTIALS`].
+    pub partials: Vec<Partial>,
     /// A pitched wave's oscillator as several copies a little apart in pitch: a section, not
     /// a player (docs/design/synth-orchestra/strings.md). `None`: one.
     pub unison: Option<Unison>,
     /// A `Pluck` layer's string. `None` on a pluck: [`Pluck::DEFAULT`].
     pub pluck: Option<Pluck>,
+}
+
+/// The most formants a layer may have: a voice holds them inline.
+pub const MAX_FORMANTS: usize = 3;
+
+/// The pitch starts `semitones` away from the note and arrives over `over` seconds, fast at
+/// first and settling: `semitones × (1 − t / over)²`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
+pub struct Scoop {
+    /// Where the pitch starts, in semitones from the note: below 0 from under it.
+    pub semitones: f64,
+    /// Seconds to arrive.
+    pub over: f64,
+}
+
+/// A breath noise: white noise through a band-pass at `centre` Hz, `level` dB against the
+/// tone's full scale, added to the layer's wave before its envelope and its filters.
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
+pub struct Breath {
+    /// dB: the noise's steady level, at the band-pass's peak.
+    pub level: f64,
+    /// Hz: the middle of the noise's band.
+    pub centre: f64,
+    /// The band's Q. `None` is 1.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub q: Option<f64>,
+    /// A burst at the onset, falling to `level`.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub onset: Option<Onset>,
+}
+
+/// A breath's burst: it starts at `level` dB and reaches the breath's own over `fall` seconds,
+/// fast at first: `(1 − t / fall)²` of the way.
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
+pub struct Onset {
+    /// dB: the noise's level at the layer's start.
+    pub level: f64,
+    /// Seconds to the breath's steady level.
+    pub fall: f64,
+}
+
+/// A peak at `freq` Hz, `gain` dB high (below 0: a dip), `q` sharp: a peaking (bell) filter
+/// that leaves everything far from it as it was.
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
+pub struct Formant {
+    /// Hz.
+    pub freq: f64,
+    /// dB at `freq`.
+    pub gain: f64,
+    /// How narrow: the peak's width is about `freq / q`.
+    pub q: f64,
 }
 
 /// A layer's oscillator as `voices` copies (docs/design/synth-orchestra/strings.md): their
@@ -379,6 +457,11 @@ impl Layer {
             crush_bits: None,
             drive: None,
             pan: 0.0,
+            bright: None,
+            scoop: None,
+            breath: None,
+            formants: [None; MAX_FORMANTS],
+            partials: Vec::new(),
             unison: None,
             pluck: None,
         }
@@ -564,4 +647,41 @@ impl PatchLimits {
     /// The most the code plays, whatever the data says: a note voice holds this many layers
     /// inline, so it never allocates.
     pub const CEILING: PatchLimits = PatchLimits { layers: 4 };
+}
+
+/// The most partials a layer's bank may have: a voice holds this many inline, so it never
+/// allocates.
+pub const MAX_PARTIALS: usize = 16;
+
+/// One partial of a layer's bank (docs/design/synth-orchestra/percussion.md): the layer's
+/// wave at `ratio` times its pitch, `level` dB against the bank's other partials, rising
+/// straight over `attack` seconds and falling 60 dB in every `decay` seconds from the layer's
+/// start. All of it under the layer's own envelope.
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
+pub struct Partial {
+    /// Times the layer's pitch: free, so the partials may be inharmonic.
+    pub ratio: f64,
+    /// dB against the bank's other partials. The bank as a whole has a sine's loudness.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub level: f64,
+    /// Seconds of a straight rise from silence, from the layer's start: 0 is struck at once.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub attack: f64,
+    /// Seconds to fall 60 dB, from the layer's start. `None`: it falls only with the layer.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub decay: Option<f64>,
+}
+
+impl Partial {
+    /// A partial at `ratio`, at full, struck at once, falling 60 dB in `decay` seconds.
+    pub fn new(ratio: f64, decay: f64) -> Partial {
+        Partial {
+            ratio,
+            level: 0.0,
+            attack: 0.0,
+            decay: Some(decay),
+        }
+    }
 }

@@ -1,7 +1,7 @@
 //! The host's handle on the desktop's output (docs/design/audio.md §2.3): what the game's
 //! thread does for a sound, and nothing more. Each frame it forwards the frame's
-//! [`Audio`](crate::frontend::Audio): the mixer's numbers and the sound set to the set-up
-//! thread's channel (which never blocks), and the levels and the plays to the audio thread's
+//! [`Audio`](crate::frontend::Audio): the mixer's numbers, the sound set, and the stream
+//! commands to the set-up thread's channel (which never blocks), and the levels and the plays to the audio thread's
 //! command ring through the [`Feed`]. It reads the set-up thread's news with `try_recv`: a
 //! device opened (a new mixer's ring, so the feed sends everything again) or closed, and lines
 //! for the log. It renders nothing, holds no buffer, and frees none.
@@ -14,7 +14,7 @@ use super::feed::Feed;
 use super::mix::Command;
 use super::setup::{Made, News, Setup, ToSetup, WAKE};
 use super::system::System;
-use crate::frontend::{Audio, BufferMaker, InputEvent};
+use crate::frontend::{Audio, BufferMaker, InputEvent, StreamMaker};
 use rtrb::Producer;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread::JoinHandle;
@@ -34,15 +34,20 @@ pub struct Output {
 }
 
 impl Output {
-    /// Starts the set-up thread, `audio-setup`, on `system` with the game's `maker`. It opens
-    /// nothing until the first frame with the mixer's numbers.
-    pub fn start<S: System>(system: S, maker: Box<dyn BufferMaker>) -> Result<Output, String> {
+    /// Starts the set-up thread, `audio-setup`, on `system` with the game's buffer `maker` and
+    /// its stream makers (each with the kind of piece it builds). It opens nothing until the
+    /// first frame with the mixer's numbers.
+    pub fn start<S: System>(
+        system: S,
+        maker: Box<dyn BufferMaker>,
+        streams: Vec<(u16, Box<dyn StreamMaker>)>,
+    ) -> Result<Output, String> {
         let (to_setup, inbox) = mpsc::channel();
         let (news_out, news) = mpsc::channel();
         let me = to_setup.clone();
         let thread = std::thread::Builder::new()
             .name("audio-setup".into())
-            .spawn(move || Setup::new(system, maker, inbox, me, news_out).run())
+            .spawn(move || Setup::new(system, maker, streams, inbox, me, news_out).run())
             .map_err(|error| format!("no audio set-up thread: {error}"))?;
         Ok(Output {
             to_setup,
@@ -64,6 +69,11 @@ impl Output {
         }
         if let Some(sounds) = &audio.sounds {
             let _ = self.to_setup.send(ToSetup::Sounds(sounds.clone()));
+        }
+        // The stream commands go by the set-up thread, in order (docs/design/music.md §11.2):
+        // forwarded, nothing more.
+        if !audio.streams.is_empty() {
+            let _ = self.to_setup.send(ToSetup::Streams(audio.streams.clone()));
         }
         match &mut self.commands {
             Some(commands) => self

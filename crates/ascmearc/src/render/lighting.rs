@@ -924,12 +924,22 @@ pub fn update(
 impl VisualLight {
     /// Shows a light made elsewhere (the title scene's wash, `render/title/`): `cells`, row-major,
     /// are the light of the `size` cells from level position `origin` on, every one of them
-    /// lit and open.
-    pub fn show(&mut self, origin: IVec2, size: UVec2, cells: &[CellLight]) {
+    /// lit, and open but where `walls` (row-major too, or empty) says: a wall takes its own
+    /// light flat, and its neighbours' light does not ease into it nor its into theirs (the
+    /// death scene's night against the paper, `ui/death_scene.rs`).
+    pub fn show(&mut self, origin: IVec2, size: UVec2, cells: &[CellLight], walls: &[bool]) {
         debug_assert_eq!(cells.len(), (size.x * size.y) as usize);
         let fields = cells.iter().map(|c| c.rgb.max_element()).collect();
-        let grid = (cells.to_vec(), vec![LIT; cells.len()], fields);
-        self.store(origin, size, grid, 1.0, None);
+        let flags = (0..cells.len())
+            .map(|i| {
+                if walls.get(i) == Some(&true) {
+                    LIT | OPAQUE
+                } else {
+                    LIT
+                }
+            })
+            .collect();
+        self.store(origin, size, (cells.to_vec(), flags, fields), 1.0, None);
     }
 
     /// Keeps the light of the `size` cells from `origin` on (their light, flags, and field light),
