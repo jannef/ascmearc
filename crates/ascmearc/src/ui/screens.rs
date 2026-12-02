@@ -870,7 +870,7 @@ impl ScreenStack {
     }
 
     /// Whether the death screen is open.
-    pub(super) fn shows_death(&self) -> bool {
+    pub(crate) fn shows_death(&self) -> bool {
         (self.screens.iter()).any(|s| matches!(s, Screen::Death(_)))
     }
 
