@@ -27,6 +27,7 @@
 //! - **Slowness** ([`Effects::slow`]): each status multiplies the price of every action by its
 //!   `cost` percent.
 //! - **Blocks** ([`Effects::blocking`]): the actions a status refuses while it lasts, by kind.
+//! - **Helpless** ([`Effects::helpless`]): asleep, flat-footed, or held where it stands.
 //! - **Follows**: as a status ends, the one it `follows` begins (`world/health/buff.rs`).
 //!
 //! Every effect is in the world state (saved, covered by the state hash). The player knows their
@@ -360,6 +361,17 @@ impl Effects {
     /// Stunned).
     pub fn flat_footed(&self, content: &Content) -> bool {
         !self.0.is_empty() && self.0.iter().any(|e| content.status(e.status).flat_footed)
+    }
+
+    /// Whether its statuses leave their bearer unable to act of its own will (#2489): asleep
+    /// (`sleeps`), flat-footed (`flat_footed`: Stunned, Surprised), or held where it stands (a
+    /// status that blocks a step: Held, Webbed, Pinned, Latched, Engulfed, Swallowed). An altar
+    /// takes the helpless (`world/faith/sacrifice.rs`); a performer so caught plays nothing
+    /// (`perception/played.rs`).
+    pub fn helpless(&self, content: &Content) -> bool {
+        self.any(content, |def| {
+            def.sleeps || def.flat_footed || def.blocks.contains(&ActionKind::Step)
+        })
     }
 
     /// The first (the most important) of its statuses that refuses actions of `kind` while it

@@ -62,6 +62,8 @@ winresource = { version = "0.1.20", default-features = false }
 [dev-dependencies]
 flate2.workspace = true
 insta.workspace = true
+# The tests' changes to a run, through its save (`src/audio/placed_tests.rs`).
+serde_json.workspace = true
 # The tests (the screen snapshots) read the test world: a dev-dependency's features reach only
 # the builds that compile the tests (docs/dev/campaign.md, "The test world in release builds").
 ascmearc-assets = { workspace = true, features = ["showcase"] }

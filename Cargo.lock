@@ -193,6 +193,7 @@ dependencies = [
  "glam",
  "insta",
  "serde",
+ "serde_json",
  "toml",
  "tracing",
  "wasm-bindgen",

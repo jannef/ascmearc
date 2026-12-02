@@ -8,8 +8,9 @@
 //!
 //! Presentation only: no rule reads it, it makes no noise anyone else hears, it wakes no one,
 //! and it is no news (no message, no rest stopped). A performer who is gone (killed, or on
-//! another level), who has left his routine (fighting, fleeing, looking for a noise), or who no
-//! longer stands beside an instrument plays nothing.
+//! another level), who has left his routine (fighting, fleeing, looking for a noise), who cannot
+//! act (asleep, flat-footed, held where he stands: [`crate::status::Effects::helpless`], #2489),
+//! or who no longer stands beside an instrument plays nothing.
 //!
 //! The piece's place in time is not here: the performance runs on its own clock, the client's
 //! (`crates/ascmearc/src/audio/music.rs`).
@@ -34,9 +35,9 @@ pub struct Played {
 }
 
 /// The instrument beside `actor` (its own cell, then the eight around it in their order), if
-/// the performer is playing: on the player's level, going about its routine.
+/// the performer on the player's level is playing: going about its routine, and able to act.
 fn instrument(v: &Viewing, actor: &Actor, terrain: crate::content::TerrainId) -> Option<Pos> {
-    if actor.level != v.level.id || actor.hp <= 0 || !actor.mind.is_calm() {
+    if actor.hp <= 0 || !actor.mind.is_calm() || actor.effects.helpless(v.content) {
         return None;
     }
     std::iter::once(actor.pos)
@@ -56,7 +57,7 @@ pub(super) fn played(v: &Viewing, seeing: &Seeing) -> Vec<Played> {
         return Vec::new();
     };
     let mut heard: Vec<(u16, Played)> = Vec::new();
-    for actor in state.actors.values() {
+    for actor in state.actors.on_level(&v.level.id) {
         let Some((performer, piece)) = music.performed_by(actor.creature) else {
             continue;
         };
