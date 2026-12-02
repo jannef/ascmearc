@@ -1,0 +1,291 @@
+//! The worker's side (docs/design/audio.md §2.6, §6.6): the web's set-up thread. It renders
+//! the sound set's buffers at the context's rate with the synthesiser's [`set::Maker`], the
+//! code the desktop's set-up thread runs through the game's maker, one bounded step at a time,
+//! and hands each to its script to send to the worklet, **keeping nothing**: the worklet holds
+//! the buffers in its region, and the worker keeps only their numbers and sizes.
+//!
+//! The cache's rules are the desktop's (`docs/dev/client.md`, "The desktop's output"): the set
+//! is rendered in its order until the cap (`cache_mb`, counted at 48 000 Hz and scaled with
+//! the rate) is reached; a buffer a play missed is rendered on the worklet's report, forgetting
+//! from the end of the order to make room; one larger than the whole cap is never kept. A
+//! buffer is sent under a number only when the one sent before under it has come back
+//! ([`Heard::Freed`]), and what the worklet holds is counted until it says it let it go, so
+//! that the worklet's region, the cap's size, always has the room the worker counts.
+
+use crate::worklet::Heard;
+use ascmearc_engine::audio::{TABLE, cache_bytes};
+use ascmearc_synth::set;
+use std::collections::VecDeque;
+
+/// What one call of [`Worker::step`] did, for the script.
+#[derive(Debug, PartialEq)]
+pub enum Action {
+    /// Nothing to do until the next message.
+    Idle,
+    /// A step of work; call again.
+    Worked,
+    /// A buffer to send: [`Worker::ready`] holds it until [`Worker::sent`].
+    Send,
+    /// Send the worklet a forget of this number.
+    Forget(u32),
+    /// The buffer could not be made, and why: a line for the log.
+    Failed(u32, String),
+}
+
+/// A buffer, made, for the script to send.
+#[derive(Debug)]
+pub struct Ready {
+    pub number: u32,
+    pub channels: u8,
+    pub lfe: bool,
+    pub samples: Vec<f32>,
+}
+
+/// One number of the set.
+#[derive(Clone, Copy, Debug, Default)]
+struct Slot {
+    /// The worklet holds a buffer under it, or one is on its way there or back: nothing is sent
+    /// under it until it has come back.
+    out: bool,
+    /// The buffer the worklet holds is this set's, and counted: its bytes.
+    held: Option<usize>,
+    /// It was forgotten, and its bytes are counted until the worklet frees it.
+    returning: Option<usize>,
+    /// The maker has no such buffer, or the worklet refused it: not tried again for this set.
+    absent: bool,
+}
+
+/// The rendering in progress.
+#[derive(Clone, Copy, Debug)]
+struct Work {
+    number: u32,
+    missed: bool,
+}
+
+/// The worker's state.
+#[derive(Debug)]
+pub struct Worker {
+    maker: set::Maker,
+    rate: u32,
+    /// The cap at the rate, in bytes: the worklet's region.
+    cap: usize,
+    /// Bytes the worklet holds or is sent, and forgotten ones not yet freed.
+    bytes: usize,
+    count: u32,
+    /// The next number of the in-order pass.
+    next: u32,
+    /// The in-order pass reached the cap.
+    full: bool,
+    slots: Vec<Slot>,
+    missed: VecDeque<u32>,
+    work: Option<Work>,
+    ready: Option<Ready>,
+    forgets: VecDeque<u32>,
+    /// Where the script puts a set's bytes.
+    inbox: Vec<u8>,
+}
+
+impl Worker {
+    /// A worker for a context at `rate` and the limits' `cache_mb`.
+    pub fn new(rate: u32, cache_mb: f32) -> Worker {
+        Worker {
+            maker: set::Maker::default(),
+            rate,
+            cap: cache_bytes(cache_mb, rate),
+            bytes: 0,
+            count: 0,
+            next: 0,
+            full: false,
+            slots: vec![Slot::default(); TABLE],
+            missed: VecDeque::new(),
+            work: None,
+            ready: None,
+            forgets: VecDeque::new(),
+            inbox: Vec::new(),
+        }
+    }
+
+    /// Room for a set of `len` bytes, for the script to write into.
+    pub fn inbox(&mut self, len: usize) -> &mut [u8] {
+        self.inbox.resize(len, 0);
+        &mut self.inbox
+    }
+
+    /// The set in the inbox, in place of the one before: everything the worklet holds is
+    /// forgotten, and the new set rendered in order. How many buffers, or why not.
+    pub fn load(&mut self) -> Result<u32, String> {
+        let loaded = self.maker.load(&self.inbox);
+        self.inbox = Vec::new();
+        let count = loaded.as_ref().map_or(0, |&count| count.min(TABLE as u32));
+        for number in 0..TABLE as u32 {
+            self.forget(number);
+            self.slots[number as usize].absent = false;
+        }
+        (self.count, self.next, self.full) = (count, 0, false);
+        self.missed.clear();
+        (self.work, self.ready) = (None, None);
+        loaded.map(|_| count)
+    }
+
+    /// What the worklet said ([`Heard`]) of a number.
+    pub fn heard(&mut self, heard: Heard, number: u32) {
+        let Some(slot) = self.slots.get_mut(number as usize) else {
+            return;
+        };
+        match heard {
+            Heard::Freed | Heard::Refused | Heard::NoRoom => {
+                let counted = slot.held.take().or(slot.returning.take());
+                self.bytes -= counted.unwrap_or(0);
+                slot.out = false;
+                slot.absent |= heard == Heard::Refused;
+            }
+            Heard::Missed => {
+                let rendering = self.work.is_some_and(|work| work.number == number)
+                    || self.ready.as_ref().is_some_and(|ready| ready.number == number);
+                if number < self.count
+                    && slot.held.is_none()
+                    && !slot.absent
+                    && !rendering
+                    && !self.missed.contains(&number)
+                {
+                    self.missed.push_back(number);
+                }
+            }
+        }
+    }
+
+    /// The next thing to do: a forget to send, a buffer made to send, or a step of rendering.
+    pub fn step(&mut self) -> Action {
+        if let Some(number) = self.forgets.pop_front() {
+            return Action::Forget(number);
+        }
+        if let Some(ready) = &self.ready {
+            let slot = &self.slots[ready.number as usize];
+            let size = ready.samples.len() * size_of::<f32>();
+            // It waits for its number to come back, and for the room the forgets will free.
+            return if slot.out || self.bytes + size > self.cap {
+                Action::Idle
+            } else {
+                Action::Send
+            };
+        }
+        let Some(work) = self.work.or_else(|| self.pick()) else {
+            return Action::Idle;
+        };
+        if self.work.is_none() {
+            self.work = Some(work);
+            if !self.maker.begin(work.number, self.rate) {
+                self.slots[work.number as usize].absent = true;
+                self.work = None;
+            }
+            return Action::Worked;
+        }
+        match self.maker.step() {
+            set::Step::More => Action::Worked,
+            set::Step::Failed(why) => {
+                self.slots[work.number as usize].absent = true;
+                self.work = None;
+                Action::Failed(work.number, why)
+            }
+            set::Step::Done(rendering) => {
+                self.work = None;
+                self.keep(work, rendering)
+            }
+        }
+    }
+
+    /// The buffer [`Action::Send`] said to send.
+    pub fn ready(&self) -> Option<&Ready> {
+        self.ready.as_ref()
+    }
+
+    /// The script has sent the ready buffer: it is counted as the worklet's, and dropped here.
+    pub fn sent(&mut self) {
+        let Some(ready) = self.ready.take() else {
+            return;
+        };
+        let size = ready.samples.len() * size_of::<f32>();
+        let slot = &mut self.slots[ready.number as usize];
+        (slot.out, slot.held) = (true, Some(size));
+        self.bytes += size;
+    }
+
+    /// Bytes the worklet holds, has been sent, or has yet to free.
+    pub fn bytes(&self) -> usize {
+        self.bytes
+    }
+
+    /// The next to render: a missed one first, then the set's order until the cap.
+    fn pick(&mut self) -> Option<Work> {
+        while let Some(number) = self.missed.pop_front() {
+            let slot = &self.slots[number as usize];
+            if slot.held.is_none() && !slot.absent {
+                return Some(Work {
+                    number,
+                    missed: true,
+                });
+            }
+        }
+        while !self.full && self.next < self.count {
+            let number = self.next;
+            self.next += 1;
+            let slot = &self.slots[number as usize];
+            if slot.held.is_none() && !slot.absent {
+                return Some(Work {
+                    number,
+                    missed: false,
+                });
+            }
+        }
+        None
+    }
+
+    /// A finished rendering, to send if it fits: a missed one makes room by forgetting from
+    /// the end of the order; one of the in-order pass that does not fit ends the pass. One
+    /// larger than the whole cap is never kept, and forgets nothing.
+    fn keep(&mut self, work: Work, rendering: ascmearc_synth::Rendering) -> Action {
+        let size = rendering.samples.len() * size_of::<f32>();
+        if size > self.cap {
+            self.slots[work.number as usize].absent = true;
+            return Action::Failed(
+                work.number,
+                "larger than the sound cache: not kept".to_string(),
+            );
+        }
+        if work.missed {
+            for number in (0..self.count).rev() {
+                if self.bytes - self.returning() + size <= self.cap {
+                    break;
+                }
+                if number != work.number {
+                    self.forget(number);
+                }
+            }
+        } else if self.bytes + size > self.cap {
+            self.full = true;
+            return Action::Worked;
+        }
+        self.ready = Some(Ready {
+            number: work.number,
+            channels: rendering.channels as u8,
+            lfe: rendering.feed,
+            samples: rendering.samples,
+        });
+        Action::Worked
+    }
+
+    /// Bytes forgotten and not yet freed.
+    fn returning(&self) -> usize {
+        self.slots.iter().filter_map(|slot| slot.returning).sum()
+    }
+
+    /// The number's buffer is forgotten: the worklet is told, and its bytes counted until it
+    /// is freed.
+    fn forget(&mut self, number: u32) {
+        let slot = &mut self.slots[number as usize];
+        if let Some(size) = slot.held.take() {
+            slot.returning = Some(size);
+            self.forgets.push_back(number);
+        }
+    }
+}

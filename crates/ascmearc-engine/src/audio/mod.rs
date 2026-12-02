@@ -14,6 +14,8 @@
 //!   system says they are, and the Speakers setting.
 //! - [`pool`]: the voices' places and the rule of who gives way ([`pool::decide`]).
 //! - [`duck`], [`limiter`], [`ramp`]: ducking, the limiter, and the line every level moves in.
+//! - [`wire`]: the commands as words, for the web's page to post to its worklet, where the same
+//!   mixer runs in wasm (`crates/ascmearc-worklet`).
 //!
 //! The `audio-output` feature adds the desktop's output over any [`system::System`]:
 //!
@@ -42,12 +44,13 @@ pub mod ramp;
 pub mod setup;
 #[cfg(feature = "audio-output")]
 pub mod system;
+pub mod wire;
 
 pub use feed::Feed;
 pub use layout::{Kind, Layout, Speaker};
 pub use mix::{
-    Command, Counts, DELAY_MAX, GAIN_MAX, Garbage, MISSES, Mixer, RATES, REFUSALS, Supply, TABLE,
-    VOICES_MAX,
+    CACHE_MB_MAX, Command, Counts, DELAY_MAX, GAIN_MAX, Garbage, MISSES, Mixer, RATES, REFUSALS,
+    Supply, TABLE, VOICES_MAX, cache_bytes,
 };
 #[cfg(feature = "audio-output")]
 pub use output::Output;
@@ -72,3 +75,5 @@ mod ramp_tests;
 mod system_tests;
 #[cfg(test)]
 mod test_support;
+#[cfg(test)]
+mod wire_tests;

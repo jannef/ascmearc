@@ -28,7 +28,7 @@
 //!   again.
 
 use super::callback::{Callback, Samples};
-use super::mix::{Command, Garbage, MISSES, Mixer, REFUSALS, Supply, TABLE};
+use super::mix::{Command, Garbage, MEGABYTE, MISSES, Mixer, REFUSALS, Supply, TABLE};
 use super::system::{Config, System};
 use crate::frontend::{BufferMaker, MixParams, SoundSet, Step};
 use rtrb::{Consumer, Producer, RingBuffer};
@@ -39,8 +39,7 @@ use std::time::{Duration, Instant};
 /// The shortest and longest wake, in seconds: the mix file's `[setup].wake` is held within.
 pub const WAKE: (f32, f32) = (0.01, 1.0);
 
-/// The largest cache, in megabytes at 48 000 Hz: the limits' ceiling for `cache_mb`.
-pub const CACHE_MB_MAX: f32 = 256.0;
+pub use super::mix::CACHE_MB_MAX;
 
 /// Commands one mixer's ring holds: the host's thread sends a frame's worth at a time.
 pub const COMMANDS: usize = 1024;
@@ -56,8 +55,6 @@ const GARBAGE: usize = TABLE + REFUSALS;
 /// Frames of `f32` scratch a callback converts through for a device of another sample format.
 const SCRATCH: usize = 4096;
 
-/// A megabyte, in bytes.
-const MEGABYTE: f64 = 1_048_576.0;
 
 /// What the host's thread (and a stream's error callback) tells the set-up thread.
 #[derive(Debug)]
