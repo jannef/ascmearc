@@ -62,7 +62,7 @@ Twenty ideas, after the owner's answers (§9):
 | 16 | Rooms you can feel | a cold room's floor glitters now and then; a hot room's air wavers | cell animation, cell fx | no | built (#2361) |
 | 17 | Shock ripple | a blast's pressure passes outward as a ring of wavering air | cell fx | the true ripple: the screen pass | struck |
 | 18 | Text that settles | a new message is a touch brighter for a third of a second | UI console | no | built (#2373) |
-| 19 | Vignette and the blow's side | the view's corners a shade darker; a hard blow darkens the side it came from | tint | **yes**: shaped tints (#2309) | by rank |
+| 19 | Vignette and the blow's side | the view's corners a shade darker; a hard blow darkens the side it came from | tint | **yes**: shaped tints (#2309) | built (#2376) |
 | 20 | The world sways | drunk, confused, or under water, the whole view wavers slowly | post | **yes**: the screen pass without bloom | by rank, with its engine PR |
 
 First batch (§6): 8 and 9 are built; 2 (rising only), 1, and 12 follow the engine PRs (§8).
@@ -492,7 +492,7 @@ The ranking as drafted; the last column is where each idea stands after the owne
 | 12 | 18 | Text that settles | 2 | S | low | no | built (#2373) |
 | 13 | 6 | Tunnel vision | 3 | S | medium: touches readability | no | struck |
 | 14 | 4 | Far lightning | 3 | S | medium: may read as an event | no | waits for thunder |
-| 15 | 19 | Vignette, the blow's side | 4 | S once the tint has a shape | low | **yes**: #2309 | after #2315 |
+| 15 | 19 | Vignette, the blow's side | 4 | S once the tint has a shape | low | **yes**: #2309 | built (#2376) |
 | 16 | 14 | Drips | 2 | S | low | no | |
 | 17 | 17 | Shock ripple | 3 | M | high as an approximation | the true one: the screen pass | struck |
 | 18 | 5 | Morning mist | 3 | M | high: may read as fog | no | waits for fog |

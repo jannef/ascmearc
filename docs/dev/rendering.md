@@ -603,7 +603,12 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
   glyphs bloom; with `glow` off the scene goes straight to the output,
   pixel-identical to no effects (`docs/dev/client.md` "The engine's renderer"). `ScreenTints` draws a fading color over the map viewport:
   the level-change fade, and `flash()` for hit-style events; the running ones are merged into
-  one flat tint. The engine takes several tints a frame, each flat or shaped (`Post::tints`,
+  one flat tint. Over a run, `ui/vignette.rs` sends two kinds of shaped black tint after it
+  (`docs/design/fx-eye-candy.md` 4.19): the **vignette**, the view's corners 7 percent darker,
+  clear inside half the ellipse through them; and a **hard blow's shadow** (a critical, or a hit
+  on a turn that took 15 percent of the player's hit points), centred past the view's edge on
+  the blow's side, 22 percent at its darkest, landing with the blow (`ui/blows.rs`) and fading
+  over 0.15 s. Both only darken, and both are behind `screen_fades`. The engine takes several tints a frame, each flat or shaped (`Post::tints`,
   `docs/dev/client.md` "The frame"), and frosted glass over rectangles (`Post::frosts`: what is
   under the UI console shown blurred, with a tint over the blur, the UI crisp over it;
   `docs/dev/client.md` "The engine's renderer"), which the title's menu uses ("The title
