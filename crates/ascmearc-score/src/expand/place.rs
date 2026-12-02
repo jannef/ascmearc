@@ -153,6 +153,18 @@ pub(crate) fn place(voice: &WVoice, played: &Played) -> R<Placed> {
                         ));
                     };
                     taken[k] = true;
+                    if let Some(g) = w.graces.first() {
+                        return Err(problem(
+                            g.span,
+                            "4.12",
+                            "grace notes",
+                            format!(
+                                "bar {}, pass {}: grace notes inside a tied note: the tie makes \
+                                 the two one note, and a grace has no place in the middle of one",
+                                tie.bar, tie.pass
+                            ),
+                        ));
+                    }
                     let n = &w.notes[k];
                     if n.letter != tie.letter {
                         enharmonic += 1;
@@ -178,6 +190,8 @@ pub(crate) fn place(voice: &WVoice, played: &Played) -> R<Placed> {
                         pitch: Pitch(n.pitch as i32),
                         length: n.length,
                         marks: n.marks.clone(),
+                        lower: Pitch(n.lower as i32),
+                        upper: Pitch(n.upper as i32),
                         span: n.span,
                     });
                     if !taken[k] && n.tie {

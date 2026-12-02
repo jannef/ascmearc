@@ -139,7 +139,9 @@ fn the_set_puts_the_interface_first_and_numbers_each_slot() {
 }
 
 /// The maker the host is given renders every buffer of the built-in set as the synthesiser's
-/// `render` does, in bounded steps.
+/// `render` does, in bounded steps: a block of frames a step in the fill and in the finish
+/// alike, so the finish (the measure, the scale) takes a step a block, never one step for the
+/// whole buffer.
 #[test]
 fn the_maker_renders_the_built_in_set() {
     let content = content();
@@ -152,7 +154,9 @@ fn the_maker_renders_the_built_in_set() {
         for slot in 0..sound.variations {
             let n = packed.number(&sound.id, slot).expect("a buffer");
             assert!(maker.begin(n, 48000));
+            let mut steps = 0_usize;
             let buffer = loop {
+                steps += 1;
                 match maker.step() {
                     Step::More => {}
                     Step::Done(buffer) => break buffer,
@@ -166,6 +170,16 @@ fn the_maker_renders_the_built_in_set() {
                 samples: rendering.samples,
             };
             assert!(buffer == expected, "{} slot {slot}", sound.id);
+            // The fill, the measure, and the scale: each a step per block at the least.
+            let frames = ascmearc_synth::Voice::slot(sound, 48000, slot)
+                .expect("a voice")
+                .samples();
+            let blocks = frames.div_ceil(ascmearc_synth::finish::BLOCK);
+            assert!(
+                steps >= 3 * blocks,
+                "{} slot {slot}: {steps} steps",
+                sound.id
+            );
         }
     }
     assert!(!maker.begin(buffers, 48000));

@@ -11,7 +11,8 @@
 //! **The same bits as [`render`](crate::render)**: a buffer is made by the voice `render` runs,
 //! filled in blocks of at most [`BLOCK`] frames (any cut into blocks gives the same samples),
 //! and finished as `render` finishes it. The finish (the loudness measured over the whole
-//! buffer, the scale, a spaced sound's trim) is one step of its own.
+//! buffer, the scale, a spaced sound's trim) is a [`Finish`] stepped in blocks of the same
+//! size, so that no step of the maker, the fill's or the finish's, works on more than a block.
 //!
 //! **The format** ([`KIND`]): little-endian; a `u32` count of sounds, then each sound's fields
 //! in the order of its type's declaration (a string as a `u32` byte length and UTF-8, an
@@ -19,6 +20,7 @@
 //! `f64` bits), then the loudness. The reader refuses bytes that end early, run on, or name a
 //! value no field has; the maker checks every sound again when it makes its voice.
 
+use crate::finish::Finish;
 use crate::loudness::Loudness;
 use crate::sound::{
     Category, Curve, Echo, Jitter, Jump, Layer, Move, Reverb, Sound, Tremolo, Vibrato, Wave,
@@ -126,7 +128,8 @@ pub struct Maker {
     failed: Option<String>,
 }
 
-/// The buffer begun: its voice, its samples, and how far they are made.
+/// The buffer begun: its voice, its samples, and how far they are made; once every frame is
+/// filled, the samples move into its finish.
 #[derive(Debug)]
 struct Job {
     buffer: u32,
@@ -134,6 +137,7 @@ struct Job {
     voice: Voice,
     samples: Vec<f32>,
     made: usize,
+    finish: Option<Finish>,
 }
 
 impl Maker {
@@ -162,6 +166,7 @@ impl Maker {
                 samples: vec![0.0; voice::planar_len(&voice)],
                 voice,
                 made: 0,
+                finish: None,
             },
             Err(error) => {
                 self.failed = Some(format!("sound `{}`: {error}", sound.id));
@@ -171,8 +176,9 @@ impl Maker {
         true
     }
 
-    /// The next step of the buffer begun: [`BLOCK`] frames, or the finish once every frame is
-    /// made. With nothing begun, it fails.
+    /// The next step of the buffer begun: [`BLOCK`] frames filled, then the finish's steps of
+    /// [`BLOCK`] frames each ([`Finish::step`]), the last of which gives the buffer. With
+    /// nothing begun, it fails.
     pub fn step(&mut self) -> Step {
         if let Some(why) = self.failed.take() {
             return Step::Failed(why);
@@ -187,19 +193,29 @@ impl Maker {
             job.made += count;
             return Step::More;
         }
-        let Some(job) = self.job.take() else {
-            return Step::Failed("no buffer begun".into());
+        let finish = match &mut job.finish {
+            Some(finish) => finish,
+            None => {
+                let Some((sound, _)) = set.buffer(job.buffer) else {
+                    return Step::Failed(format!("no buffer {}", job.buffer));
+                };
+                let samples = std::mem::take(&mut job.samples);
+                job.finish.insert(Finish::new(
+                    &job.voice,
+                    samples,
+                    sound,
+                    job.rate,
+                    &set.loudness,
+                ))
+            }
         };
-        let Some((sound, _)) = set.buffer(job.buffer) else {
-            return Step::Failed(format!("no buffer {}", job.buffer));
-        };
-        Step::Done(voice::finish(
-            &job.voice,
-            job.samples,
-            sound,
-            job.rate,
-            &set.loudness,
-        ))
+        match finish.step() {
+            None => Step::More,
+            Some(rendering) => {
+                self.job = None;
+                Step::Done(rendering)
+            }
+        }
     }
 }
 

@@ -249,6 +249,10 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   killed starts over, untimed), and rested on to dawn when rain wakes the player.
 - **Light stress benchmark**, `cargo test --release -p ascmearc-core turn_cost -- --ignored
   --nocapture`: 400×300, 825 lights; again outdoors at 06:15.
+- **Synth finish timing**, `cargo test --release -p ascmearc-core finish_step -- --ignored
+  --nocapture`: each built-in sound's finish in steps (the loudness, the scale, the trim) at 8
+  to 768 kHz; prints each sound's longest step and whole finish, and fails on a step of 1 ms or
+  more (docs/design/audio.md §2.3).
 - **Balance tables**, `cargo xtask balance [--check]` (`xtask/src/balance.rs`, #2274): runs the
   balance probe (the ignored test `balance_probe` in release: a few minutes to build, half a
   minute to run; it writes its Markdown to the file `ASCMEARC_BALANCE_OUT` names) and writes its

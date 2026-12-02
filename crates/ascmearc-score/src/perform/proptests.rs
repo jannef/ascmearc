@@ -1,5 +1,6 @@
 //! The performance's properties (design §15.3), over generated scores with marks (dynamics,
-//! articulations, slurs, hairpins, breaths, fermatas) and generated performances (pans, gains,
+//! articulations, slurs, hairpins, breaths, fermatas, ornaments, graces) and generated
+//! performances (pans, gains,
 //! gates, lanes, an expression, a tempo and a ramp, a loop), valid by construction.
 
 use proptest::prelude::*;
@@ -25,8 +26,29 @@ const BARS: &[&[u32]] = &[
 ];
 
 const MARKS: &[&str] = &[
-    "", "", "", "!p!", "!f!", "!mf!", "!pp!", ".", "!tenuto!", "!wedge!", "!accent!", "!sfz!",
+    "",
+    "",
+    "",
+    "!p!",
+    "!f!",
+    "!mf!",
+    "!pp!",
+    ".",
+    "!tenuto!",
+    "!wedge!",
+    "!accent!",
+    "!sfz!",
+    "T",
+    "M",
+    "P",
+    "~",
+    "!turn!",
+    "!invertedturn!",
+    "!slide!",
 ];
+
+/// Grace notes, written before a note.
+const GRACES: &[&str] = &["{g}", "{/a}", "{ef}", "{c2d}", "{/B,}"];
 
 #[derive(Clone, Debug)]
 struct Token {
@@ -34,6 +56,8 @@ struct Token {
     letter: Option<char>,
     eighths: u32,
     mark: &'static str,
+    /// Before a note only: graces before a rest are refused.
+    grace: Option<&'static str>,
 }
 
 #[derive(Clone, Debug)]
@@ -78,6 +102,10 @@ fn bar(first_voice: bool) -> impl Strategy<Value = Bar> {
                         1 => Just(None),
                     ],
                     proptest::sample::select(MARKS),
+                    prop_oneof![
+                        4 => Just(None),
+                        1 => proptest::sample::select(GRACES).prop_map(Some),
+                    ],
                 ),
                 n,
             ),
@@ -90,10 +118,11 @@ fn bar(first_voice: bool) -> impl Strategy<Value = Bar> {
                 let tokens: Vec<Token> = notes
                     .into_iter()
                     .zip(lengths.iter())
-                    .map(|((letter, mark), &eighths)| Token {
+                    .map(|((letter, mark, grace), &eighths)| Token {
                         letter: letter.map(char::from),
                         eighths,
                         mark,
+                        grace: grace.filter(|_| letter.is_some()),
                     })
                     .collect();
                 let order = |(a, b): (usize, usize)| (a.min(b), a.max(b));
@@ -183,6 +212,9 @@ impl Piece {
                     }
                     if bar.slur.is_some_and(|x| x.0 == k) {
                         s.push('(');
+                    }
+                    if let Some(g) = t.grace {
+                        s.push_str(g);
                     }
                     if bar.fermata == Some(k) {
                         s.push_str("!fermata!");

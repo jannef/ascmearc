@@ -125,6 +125,50 @@ fn moving_lights_and_spells_agree_too() {
     assert!(assert_agree(&world, inputs(&transients, &spells)) > 100);
 }
 
+/// Each cell's field light, the two bytes [`VisualLight::take_texels`] packs.
+fn fields(light: &mut VisualLight) -> Vec<[u8; 2]> {
+    let texels = light.take_texels(true).expect("asked again");
+    (texels.grid().flags.chunks(4))
+        .map(|f| [f[2], f[3]])
+        .collect()
+}
+
+#[test]
+fn the_field_light_is_the_steady_light_in_both_modes() {
+    // A field tests the same light in basic and in dynamic light, and neither a missile's light
+    // nor a spell's (nor its darkening) moves it.
+    for actions in PLACES {
+        let world = showcase(actions);
+        let (transients, spells) = idle();
+        let [mut basic, mut dynamic] = both(&world, inputs(&transients, &spells));
+        let steady = fields(&mut basic);
+        assert!(steady.iter().any(|&f| f != [0, 0]), "{actions}: lit");
+        assert_eq!(fields(&mut dynamic), steady, "{actions}");
+        let torch = world.content().light_id("torch").expect("a torch preset");
+        let transients = Transients {
+            lights: vec![TransientLight {
+                at: Vec2::new(9.3, 14.7),
+                preset: torch,
+                key: 7,
+            }],
+            held: Vec::new(),
+        };
+        let spells = SpellLights {
+            lights: vec![SpellLight {
+                at: Vec2::new(11.5, 13.5),
+                rgb: Vec3::new(4.0, 2.0, 0.5),
+                radius: 4,
+            }],
+            dim: 0.6,
+            open: Vec::new(),
+            flash: Vec::new(),
+        };
+        for mut light in both(&world, inputs(&transients, &spells)) {
+            assert_eq!(fields(&mut light), steady, "{actions}");
+        }
+    }
+}
+
 #[test]
 fn a_dark_cell_never_looks_lit_anywhere_in_it() {
     // Inside every cell, not only at its centre: no light where the game has none, and

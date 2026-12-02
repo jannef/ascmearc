@@ -33,3 +33,22 @@ breath = "1/16"   # whole notes cut from the end of the note before a breath mar
 
 [time]
 fermata = 2       # a note or rest under a fermata lasts this many times its length (1 to 8)
+
+[grace]
+# Grace notes. Their lengths reach time, so they are exact, as the gates are.
+length = "1/32"         # whole notes a grace note written {g} lasts; {g2} twice that (above 0, to 1)
+acciaccatura = "1/64"   # the same, for {/g} (above 0, to 1)
+takes = "before"        # "before": the time comes off the note before; "on": off the graced note
+most = "1/2"            # the largest share of a note graces may take from it (above 0, below 1)
+
+[ornament]
+# Ornaments to notes. Each step, spread, and slide length is in whole notes (1/256 to 1),
+# exact. A piece may restate one field of an ornament and keep the other.
+trill = { step = "1/32", from = "main" }  # with the scale degree above; "upper" starts there
+mordent = { step = "1/32" }               # !mordent! !lowermordent! M: main, lower, main
+pralltriller = { step = "1/32" }          # !pralltriller! !uppermordent! P: main, upper, main
+turn = { step = "1/16" }                  # !turn! !invertedturnx!: upper, main, lower, main
+invertedturn = { step = "1/16" }          # !invertedturn! !turnx!: lower, main, upper, main
+roll = { step = "1/16" }                  # !roll! ~: main, upper, main, lower, main
+arpeggio = { spread = "1/32" }            # a chord's notes enter this far apart, low to high
+slide = { from = -2, over = "1/32" }      # a pitch ramp into the note, from semitones (-24 to 24)

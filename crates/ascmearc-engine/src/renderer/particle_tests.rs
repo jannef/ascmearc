@@ -17,8 +17,9 @@ use crate::frontend::particles::{
     MASK_MARKED, Particle, emitter_flags, evaluate, instance,
 };
 use crate::frontend::{
-    Atlas, Bitmap, CellMask, Cells, Console, ConsoleParams, EmitterRow, FreeGlyphParams,
-    GLYPH_CRISP, GlyphVertex, KindRow, Light, LightGrid, ParticleParams, Particles,
+    Atlas, Bitmap, CellMask, Cells, Console, ConsoleParams, EmitterRow, FIELD_LIGHT_SCALE,
+    FreeGlyphParams, GLYPH_CRISP, GlyphVertex, KindRow, Light, LightGrid, ParticleParams,
+    Particles, field_light_bytes,
 };
 use crate::reference_tests::{burst_at, emitter, firework, kind, looks};
 
@@ -533,6 +534,7 @@ fn the_particle_constants_are_the_shaders() {
         ("DRAW_DENSITY", p::DRAW_DENSITY),
         ("DRAW_PHASE", p::DRAW_PHASE),
         ("PHASE_SLOT", p::PHASE_SLOT),
+        ("FIELD_LIGHT_SCALE", FIELD_LIGHT_SCALE),
     ] {
         assert_eq!(shader_u32(name), value, "{name}");
     }
@@ -759,22 +761,41 @@ fn the_particles_lie_about_the_free_glyphs_first_part() {
     }
 }
 
-/// Light of `level` on the map's cells but for (1, 2), which has `there`; every cell takes its
-/// own light flat (as walls do).
+/// Light of `level` on the map's cells but for (1, 2), which has `there`, drawn and as the field
+/// light alike; every cell takes its own light flat (as walls do).
 fn light(level: f32, there: f32) -> Light {
-    let mut light = Vec::new();
+    lights([level, there], [level, there])
+}
+
+/// [`light`] with the light drawn and the field light apart: each the first on the map's cells
+/// but for (1, 2), which has the second.
+fn lights(drawn: [f32; 2], field: [f32; 2]) -> Light {
+    let (mut light, mut flags) = (Vec::new(), Vec::new());
     for y in 0..6 {
         for x in 0..6 {
             // The light's margin is one cell: the map's (1, 2) is its (2, 3).
-            let level = if (x, y) == (2, 3) { there } else { level };
+            let i = usize::from((x, y) == (2, 3));
+            let level = drawn[i];
             light.extend([level, level, level, 1.0].map(f32::to_ne_bytes).concat());
+            let [low, high] = field_light_bytes(field[i]);
+            flags.extend([1 | 2, 128, low, high]);
         }
     }
     Light::Grid(LightGrid {
         size: [6, 6],
         light,
-        flags: [1 | 2, 128, 0, 0].repeat(36),
+        flags,
     })
+}
+
+#[test]
+fn the_field_light_takes_two_bytes() {
+    assert_eq!(field_light_bytes(0.0), [0, 0]);
+    assert_eq!(field_light_bytes(1.0), [0, 4]);
+    assert_eq!(field_light_bytes(0.9), [154, 3]);
+    assert_eq!(field_light_bytes(-1.0), [0, 0]);
+    assert_eq!(field_light_bytes(100.0), [255, 255]);
+    assert_eq!(field_light_bytes(f32::NAN), [0, 0]);
 }
 
 #[test]
@@ -863,6 +884,31 @@ fn a_field_spawns_on_the_cells_its_mask_and_its_light_allow() {
         cells(&picture(&gpu, &[with(steady, narrow)])),
         [(1, 3), (2, 3)]
     );
+}
+
+#[test]
+fn a_field_tests_the_field_light_not_the_drawn_light() {
+    let Some(gpu) = gpu() else { return };
+    let steady = KindRow {
+        emission: [4.0, 0.0, 2.0, 2.0],
+        ..still()
+    };
+    let field = EmitterRow {
+        flags: emitter_flags(EMITTER_FIELD, 1, 1.0),
+        field: [4.0, 4.0, 0.9, f32::MAX],
+        ..emitter(0, 3, [0.0, 0.0])
+    };
+    // Bright as drawn everywhere, but the field light is bright at (1, 2) alone.
+    // Fully lit, not overbright: overbright light leaves the test map's cells not black.
+    let mut frame = with(steady, field);
+    frame.light = Some(lights([1.0, 1.0], [0.5, 3.0]));
+    assert_eq!(
+        cells(&picture(&gpu, std::slice::from_ref(&frame))),
+        [(1, 2)]
+    );
+    // Dim as drawn, and a bright field light everywhere.
+    frame.light = Some(lights([0.2, 0.2], [3.0, 3.0]));
+    assert_eq!(cells(&picture(&gpu, &[frame])).len(), 16);
 }
 
 #[test]
