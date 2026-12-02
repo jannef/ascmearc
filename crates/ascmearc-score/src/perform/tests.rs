@@ -591,12 +591,12 @@ fn a_piece_restates_a_default() {
 #[test]
 fn channels_carry_their_voice_entries() {
     let perf = "[piece]\ngain = -1.5\n[[voice]]\nid = \"1\"\npatch = \"horn\"\npan = -0.2\n\
-                gain = -3.0\nvoices = 2\ngm = 60\n";
+                gain = -3.0\nvoices = 2\nplayers = 6\ngm = 60\n";
     let s = piece("%abc-2.1\nX:1\nT:t\nL:1/4\nQ:1/4=60\nK:C\nC|\n", perf);
     let c = &s.channels[0];
     assert_eq!(
-        (c.patch.as_str(), c.pan, c.gain, c.voices, c.gm),
-        ("horn", Fixed(-13107), db(-30), Some(2), Some(60))
+        (c.patch.as_str(), c.pan, c.gain, c.voices, c.players, c.gm),
+        ("horn", Fixed(-13107), db(-30), Some(2), 6, Some(60))
     );
     assert_eq!(s.gain, db(-15));
     assert_eq!(s.tune, 1);
@@ -623,7 +623,7 @@ fn the_query_answers_by_onset_half_open() {
 fn the_dump_reads_as_the_list() {
     let abc = "%abc-2.1\nX:1\nT:t\nM:2/4\nL:1/4\nQ:1/4=60\nK:C\nV:A\nG|!p!C !<(!D!<)!|!f!E F|\nV:B\nz|C, D,|E, F,|\n";
     let perf = "[[voice]]\nid = \"A\"\npatch = \"horn\"\npan = 0.15\n[[voice]]\nid = \"B\"\n\
-                patch = \"bass\"\ngain = -3.0\nvoices = 2\ngm = 44\n\
+                patch = \"bass\"\ngain = -3.0\nvoices = 2\nplayers = 4\ngm = 44\n\
                 [[lane]]\nvoices = [\"B\"]\nparam = \"gain\"\npoints = [{ at = \"2\", value = 0.0 }, { at = \"end\", value = -60.0 }]\n\
                 [[expression]]\nword = \"sehr zart\"\nat = \"2\"\nvoices = [\"B\"]\ngain = -4.0\n\
                 [loop]\nfrom = \"1\"\nrest = 4\n";

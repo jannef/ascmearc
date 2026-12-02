@@ -31,12 +31,14 @@ pub const BYTES: usize = 64 * 1024;
 /// The most streams the worklet holds at once, sounding, waiting for a place, and idle.
 pub const TUNES: usize = 3 * STREAMS;
 
-/// What the room keeps for streams: three of a piece at the voices' ceiling (a slot's two
-/// places and a third waiting for one), measured natively at about 3.3 MB for a piece of no
-/// plucked patch and 4.9 MB for the death music (its harps' delay lines, at the 96 kHz it is
-/// timed at most), less in wasm; a test holds the shipped pieces' streams under a third of it
-/// at every rate.
-pub const STREAM_ROOM: usize = 16 << 20;
+/// What the room keeps for streams: three of a piece (a slot's two places and a third waiting
+/// for one). A stream's pool is its piece's exact peak, every section player counted
+/// (docs/dev/music.md "Section players"): measured natively, the shipped pieces at the Music
+/// quality's Auto take at most about 3 MB at any rate, and at Max 5.5 MB (the *Vorspiel*) and
+/// 6.3 MB (the death music, its harps' delay lines) up to 96 kHz, less in wasm; a test holds
+/// them under a third of it. Max at a higher rate (the death music's 18.7 MB at 768 kHz) may
+/// find no room on the web and be silent, with a line for the log; Auto never does.
+pub const STREAM_ROOM: usize = 24 << 20;
 
 /// What is counted over a stream's measured need, for the allocator's own books.
 const SLACK: usize = 64 << 10;

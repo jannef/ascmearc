@@ -69,3 +69,17 @@ fade_out = 2.0          # seconds it fades out over when its place is left (0 to
 mute_fade = 0.1         # seconds it fades out over when the Music row reaches 0 or the sound is switched off (0.001 to 2)
 start_delay = 1.0       # seconds of a place before its piece begins (0 to 10)
 resume_fade = 0.25      # seconds a piece resumed after a device change fades in over (0 to 2)
+# The Music quality setting's tiers (docs/dev/music.md "Section players"): each plays this share
+# of a section's written players, in thousandths, rising; 0 is the unison form (one voice a
+# note, its patch's copies), and the last, Max, plays them all, past the budget if it must.
+quality = [0, 250, 500, 1000]
+
+[music.players]         # how a section's players differ, each drawn on both sides of nothing
+tuning = 4.0            # cents: each player's own tuning (0 to 25)
+drift = 3.0             # cents: a slow drift of it on top (0 to 25)
+period = 9.0            # seconds: the drift's period, each player's within a quarter of it (1 to 120)
+vibrato_rate = 0.12     # share: each player's vibrato rate, faster or slower (0 to 0.5)
+vibrato_depth = 0.3     # share: each player's vibrato depth, deeper or shallower (0 to 0.9)
+onset = 0.012           # seconds: how late a player may enter a note (0 to 0.05)
+level = 1.0             # dB: each player's level, louder or softer (0 to 6)
+bright = 3.0            # dB: each player's brightness, as a dynamic over or under the note's (0 to 12)

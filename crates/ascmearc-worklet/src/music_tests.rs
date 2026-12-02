@@ -14,6 +14,7 @@ use crate::worker::{Action, Worker};
 use crate::worklet::{Heard, QUANTUM, Worklet};
 use ascmearc_engine::audio::{Command, Mixer, Supply, wire};
 use ascmearc_engine::frontend::{BUS_MUSIC, BUSES, Mark, Stream, StreamCommand};
+use ascmearc_music::Quality;
 use ascmearc_music::{MusicStream, Timed};
 use std::sync::{Arc, LazyLock};
 
@@ -92,7 +93,8 @@ fn streams(worker: &mut Worker, commands: &[StreamCommand]) {
 
 /// A piece's packed bytes into the worker, as its script puts them.
 fn load(worker: &mut Worker, piece: u32, packed: &[u8]) {
-    worker.inbox(packed.len()).copy_from_slice(packed);
+    let request = ascmearc_music::request(Quality::Auto, packed);
+    worker.inbox(request.len()).copy_from_slice(&request);
     worker.piece(piece, MUSIC);
 }
 
@@ -164,7 +166,9 @@ fn desktop(packed: &[u8], rate: u32, channels: usize, quanta: usize) -> Vec<f32>
         buses: [1.0; BUSES],
     });
     mixer.command(Command::Mix(params()));
-    let timed = Timed::build(packed, rate).expect("it builds").shared();
+    let timed = Timed::build(packed, rate, Quality::Auto)
+        .expect("it builds")
+        .shared();
     let stream: Box<dyn Stream> = Box::new(Desk(MusicStream::new(timed).expect("a stream")));
     let start = Supply::Start {
         slot: 0,
@@ -396,7 +400,7 @@ fn idle_streams_and_pieces_let_go_of_are_dropped_when_their_room_is_wanted() {
     let packed = packed("fixture");
     let mut worker = Worker::new(48000, 32.0);
     // Room for two pieces and one stream.
-    let len = Timed::build(&packed, 48000)
+    let len = Timed::build(&packed, 48000, Quality::Auto)
         .expect("it builds")
         .bytes()
         .len();
@@ -435,7 +439,7 @@ fn idle_streams_and_pieces_let_go_of_are_dropped_when_their_room_is_wanted() {
 #[test]
 fn a_piece_or_a_stream_with_no_room_is_silence_and_a_line_not_a_trap() {
     let packed = packed("fixture");
-    let timed = Timed::build(&packed, 48000).expect("it builds");
+    let timed = Timed::build(&packed, 48000, Quality::Auto).expect("it builds");
     let len = timed.bytes().len();
     // Room for the piece and not for a stream of it.
     let mut worker = Worker::new(48000, 32.0);
@@ -466,14 +470,19 @@ fn a_piece_or_a_stream_with_no_room_is_silence_and_a_line_not_a_trap() {
 fn the_shipped_pieces_streams_fit_the_room_at_every_rate() {
     for id in ["fixture", "rheingold_vorspiel", "wagner_death"] {
         let packed = packed(id);
-        for rate in [8000, 44100, 48000, 96000, 192_000, 384_000, 768_000] {
-            let timed = Timed::build(&packed, rate).expect("it builds");
+        // Auto at every rate; Max, the largest pool (every section's players, #2451), up to
+        // 96 kHz (`STREAM_ROOM`).
+        let auto =
+            [8000, 44100, 48000, 96000, 192_000, 384_000, 768_000].map(|r| (r, Quality::Auto));
+        let max = [8000, 44100, 48000, 96000].map(|r| (r, Quality::MAX));
+        for (rate, quality) in auto.into_iter().chain(max) {
+            let timed = Timed::build(&packed, rate, quality).expect("it builds");
             let (stream, need) = counting::measure(|| MusicStream::new(timed).expect("a stream"));
             drop(stream);
             // Natively (pointers of 8 bytes) a stream is at least as large as in wasm.
             assert!(
                 need + (64 << 10) <= STREAM_ROOM / 3,
-                "{id} at {rate} Hz: {need} bytes"
+                "{id} at {rate} Hz, {quality:?}: {need} bytes"
             );
         }
     }

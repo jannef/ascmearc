@@ -50,6 +50,7 @@ fn player(patches: &[Sound], voices: usize, rate: u32) -> Player {
             .collect(),
         voices,
         steal_fade: 0.008,
+        players: crate::section::Players::DEFAULT,
     };
     Player::new(&setup, rate).expect("the setup is accepted")
 }
@@ -67,6 +68,8 @@ fn note(pitch: f64, length: u64) -> Start {
         gain: 0..0,
         pan: 0..0,
         origin: 0,
+        players: 1,
+        section: 0,
     }
 }
 
@@ -454,8 +457,10 @@ fn two_lanes_of_a_centred_section_are_its_one_lane_to_the_bit() {
     let patch = narrow();
     for rate in [44100, 48000, 96000] {
         let length = u64::from(rate) / 4;
-        let mut one = NoteVoice::<1>::new(&patch, rate, 7, length, 0);
-        let mut two = NoteVoice::<2>::new(&patch, rate, 7, length, 0);
+        let mut one =
+            NoteVoice::<1>::new(&patch, rate, 7, (length, 0), &crate::section::Vary::NONE);
+        let mut two =
+            NoteVoice::<2>::new(&patch, rate, 7, (length, 0), &crate::section::Vary::NONE);
         let mut lines = [];
         let mut heard = false;
         while !one.finished() {
@@ -667,10 +672,14 @@ fn a_setup_out_of_its_ranges_is_refused() {
         }],
         voices,
         steal_fade,
+        players: crate::section::Players::DEFAULT,
     };
     let field = |setup: &Setup, rate| Player::new(setup, rate).expect_err("refused").field;
     assert_eq!(field(&setup(0, 0.008, 0.0), 48000), "voices");
-    assert_eq!(field(&setup(129, 0.008, 0.0), 48000), "voices");
+    assert_eq!(field(&setup(VOICES + 1, 0.008, 0.0), 48000), "voices");
+    let mut drifting = setup(4, 0.008, 0.0);
+    drifting.players.drift = 100.0;
+    assert_eq!(field(&drifting, 48000), "drift");
     assert_eq!(field(&setup(4, 0.0, 0.0), 48000), "steal_fade");
     assert_eq!(field(&setup(4, 0.008, 200.0), 48000), "level");
     assert_eq!(field(&setup(4, 0.008, 0.0), 7999), "rate");
@@ -757,3 +766,6 @@ fn single_notes_render_to_the_same_bits() {
     }
     insta::assert_snapshot!(report);
 }
+
+#[path = "section_tests.rs"]
+mod section_tests;

@@ -20,6 +20,7 @@ use crate::settings::{
     Settings,
 };
 use ascmearc_core::lang::Arg;
+use ascmearc_music::Quality;
 
 /// One per-effect switch, listed under the reduced-effects preset.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -103,6 +104,7 @@ enum Audio {
     Game,
     Alerts,
     Music,
+    MusicQuality,
     MuteUnfocused,
     Mono,
     Speakers,
@@ -118,6 +120,7 @@ impl Audio {
             Audio::Game => T::AUDIO_GAME,
             Audio::Alerts => T::AUDIO_ALERTS,
             Audio::Music => T::AUDIO_MUSIC,
+            Audio::MusicQuality => T::AUDIO_MUSIC_QUALITY,
             Audio::MuteUnfocused => T::AUDIO_MUTE_UNFOCUSED,
             Audio::Mono => T::AUDIO_MONO,
             Audio::Speakers => T::AUDIO_SPEAKERS,
@@ -133,6 +136,7 @@ impl Audio {
             Audio::Game => T::AUDIO_GAME_HELP,
             Audio::Alerts => T::AUDIO_ALERTS_HELP,
             Audio::Music => T::AUDIO_MUSIC_HELP,
+            Audio::MusicQuality => T::AUDIO_MUSIC_QUALITY_HELP,
             Audio::MuteUnfocused => T::AUDIO_MUTE_UNFOCUSED_HELP,
             Audio::Mono => T::AUDIO_MONO_HELP,
             Audio::Speakers => T::AUDIO_SPEAKERS_HELP,
@@ -163,13 +167,15 @@ impl Audio {
         }
     }
 
-    /// Left and right (`step` −1 or 1): a volume moves a step, the speakers cycle, a switch
-    /// flips. Enter (`step` 0) flips a switch and steps the speakers on.
+    /// Left and right (`step` −1 or 1): a volume moves a step, the speakers and the music
+    /// quality cycle, a switch flips. Enter (`step` 0) flips a switch and steps a choice on.
     fn change(self, a: &mut AudioSettings, step: i32) {
         if let Some(percent) = self.percent(a) {
             *percent = audio::stepped(*percent, step);
         } else if let Some(on) = self.switch(a) {
             *on = !*on;
+        } else if self == Audio::MusicQuality {
+            a.music_quality = audio::next_quality(a.music_quality, step < 0);
         } else {
             a.speakers = audio::next_speakers(a.speakers, step < 0);
         }
@@ -184,8 +190,22 @@ impl Audio {
         if let Some(&mut on) = self.switch(&mut a) {
             return ui(if on { T::ON } else { T::OFF });
         }
+        if self == Audio::MusicQuality {
+            return quality_label(a.music_quality);
+        }
         speakers_label(a.speakers)
     }
+}
+
+/// The Music quality row's value.
+fn quality_label(quality: Quality) -> String {
+    ui(match quality {
+        Quality::Auto => T::AUDIO_QUALITY_AUTO,
+        Quality::Tier(0) => T::AUDIO_QUALITY_LOW,
+        Quality::Tier(1) => T::AUDIO_QUALITY_MEDIUM,
+        Quality::Tier(2) => T::AUDIO_QUALITY_HIGH,
+        Quality::Tier(_) => T::AUDIO_QUALITY_MAX,
+    })
 }
 
 /// The Speakers row's value: `Auto` and `Mono` are words; the layouts' names are the same in
@@ -249,6 +269,7 @@ const ROWS: &[Row] = &[
     Row::Audio(Audio::Game),
     Row::Audio(Audio::Alerts),
     Row::Audio(Audio::Music),
+    Row::Audio(Audio::MusicQuality),
     Row::Audio(Audio::MuteUnfocused),
     Row::Audio(Audio::Mono),
     Row::Audio(Audio::Speakers),
@@ -677,7 +698,7 @@ mod tests {
         press(&mut screen, &mut s, Nav::Left);
         assert_eq!(s.language, "en");
         // Past the Sound rows to the files.
-        for _ in 0..11 {
+        for _ in 0..12 {
             press(&mut screen, &mut s, Nav::Down);
         }
         assert_eq!(
@@ -752,6 +773,16 @@ mod tests {
         press(&mut screen, &mut s, Nav::Left);
         press(&mut screen, &mut s, Nav::Left);
         assert_eq!(s.audio.music, 70);
+        // The Music quality: from Auto to Low, back round to Max, and on to Auto.
+        press(&mut screen, &mut s, Nav::Down);
+        press(&mut screen, &mut s, Nav::Right);
+        assert_eq!(s.audio.music_quality, ascmearc_music::Quality::Tier(0));
+        press(&mut screen, &mut s, Nav::Left);
+        press(&mut screen, &mut s, Nav::Left);
+        assert_eq!(s.audio.music_quality, ascmearc_music::Quality::MAX);
+        press(&mut screen, &mut s, Nav::Enter);
+        assert_eq!(s.audio.music_quality, ascmearc_music::Quality::Auto);
+        press(&mut screen, &mut s, Nav::Left);
         // The switches, and the speakers both ways round.
         press(&mut screen, &mut s, Nav::Down);
         press(&mut screen, &mut s, Nav::Enter);

@@ -7,13 +7,18 @@
 
 use crate::Error;
 use crate::stream::MusicStream;
-use crate::timed::Timed;
+use crate::timed::{Quality, Timed};
 
-/// `packed` played on a device at `rate` Hz for `frames` frames, or to its end if it ends
+/// `packed` played on a device at `rate` Hz at `quality` for `frames` frames, or to its end if it ends
 /// first, in blocks of the sizes in `blocks` taken in turn (one of 512 frames when there are
 /// none; sizes of 0 are skipped): stereo, interleaved, at the device's rate.
-pub fn render(packed: &[u8], rate: u32, blocks: &[usize], frames: u64) -> Result<Vec<f32>, Error> {
-    let timed = Timed::build(packed, rate)?;
+pub fn render(
+    packed: &[u8],
+    (rate, quality): (u32, Quality),
+    blocks: &[usize],
+    frames: u64,
+) -> Result<Vec<f32>, Error> {
+    let timed = Timed::build(packed, rate, quality)?;
     let mut stream = MusicStream::new(timed)?;
     let sizes: Vec<usize> = match blocks
         .iter()

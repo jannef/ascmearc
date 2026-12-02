@@ -105,6 +105,7 @@ fn the_note_player_allocates_nothing_with_them() {
         }],
         voices: 3,
         steal_fade: 0.008,
+        players: ascmearc_synth::section::Players::DEFAULT,
     };
     // A swell from pp to ff over each note's first 2000 samples.
     let tables = Lists(vec![Ramp {
@@ -125,6 +126,8 @@ fn the_note_player_allocates_nothing_with_them() {
         gain: 0..0,
         pan: 0..0,
         origin: 0,
+        players: 1,
+        section: 0,
     };
     let mut block = vec![0.0_f32; 2 * 4096];
     let mut peak = 0.0_f32;

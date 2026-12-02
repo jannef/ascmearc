@@ -196,6 +196,9 @@ pub fn score(s: &Score, name: &str, abc: &str) -> String {
             "channel {k:<3} {:<6} {:<12} pan {}  gain {}",
             c.id, c.patch, c.pan, c.gain
         );
+        if c.players > 1 {
+            let _ = write!(line, "  players {}", c.players);
+        }
         if let Some(v) = c.voices {
             let _ = write!(line, "  voices {v}");
         }

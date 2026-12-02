@@ -49,6 +49,14 @@ text = "Musiikki"
 of = "f34c15"
 text = "Pelin oman syntetisaattorin soittama musiikki."
 
+[audio_music_quality]
+of = "e7c543"
+text = "Musiikin laatu"
+
+[audio_music_quality_help]
+of = "65c86f"
+text = "Kuinka monta soittajaa kussakin jousisektiossa on."
+
 [audio_mute_unfocused]
 of = "48f497"
 text = "Mykistä taustalla"
@@ -60,6 +68,26 @@ text = "Hiljaa, kun toinen ikkuna on aktiivinen."
 [audio_percent]
 of = "080524"
 text = "{percent:bare} %"
+
+[audio_quality_auto]
+of = "bf771c"
+text = "Automaattinen"
+
+[audio_quality_high]
+of = "c22bc8"
+text = "Korkea"
+
+[audio_quality_low]
+of = "3e0348"
+text = "Matala"
+
+[audio_quality_max]
+of = "1d922d"
+text = "Suurin"
+
+[audio_quality_medium]
+of = "027bb3"
+text = "Keskitaso"
 
 [audio_reduced]
 of = "f35335"

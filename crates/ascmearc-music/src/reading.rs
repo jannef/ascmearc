@@ -10,10 +10,11 @@ use ascmearc_synth::set;
 use crate::Error;
 use crate::bytes::In;
 use crate::pack::{
-    CHANNEL, Channel, KIND, LINE, Line, Looped, Music, NOTE, Note, Piece, SEGMENT, check_music,
-    check_segment, check_tempo_end, check_tempo_head,
+    CHANNEL, Channel, KIND, LINE, Line, Looped, Music, NOTE, Note, Piece, SEGMENT, TIERS,
+    check_music, check_segment, check_tempo_end, check_tempo_head,
 };
 use crate::timed::STEP;
+use ascmearc_synth::section::Players;
 
 /// A table of records the reader takes a chunk at a time.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -68,7 +69,7 @@ impl Reading {
             piece: Piece {
                 music: Music::DEFAULT,
                 peak: 0,
-                cost: 0,
+                costs: [0; TIERS],
                 tempo: TempoMap {
                     grid: 0,
                     base: 0,
@@ -116,6 +117,17 @@ impl Reading {
                     steal_fade: input.f64()?,
                     reference: input.f64()?,
                     window: input.f64()?,
+                    quality: [input.u16()?, input.u16()?, input.u16()?, input.u16()?],
+                    players: Players {
+                        tuning: input.f64()?,
+                        drift: input.f64()?,
+                        period: input.f64()?,
+                        vibrato_rate: input.f64()?,
+                        vibrato_depth: input.f64()?,
+                        onset: input.f64()?,
+                        level: input.f64()?,
+                        bright: input.f64()?,
+                    },
                 };
                 check_music(&p.music)?;
                 p.peak = input.u32()?;
@@ -125,7 +137,9 @@ impl Reading {
                         p.peak, p.music.voices
                     )));
                 }
-                p.cost = input.u64()?;
+                for cost in &mut p.costs {
+                    *cost = input.u64()?;
+                }
                 p.tempo.grid = input.u64()?;
                 p.tempo.base = input.u64()?;
                 p.tempo.end = input.u64()?;
@@ -248,6 +262,7 @@ fn read(input: &mut In<'_>, p: &mut Piece, table: Table) -> Result<(), Error> {
         Table::Channels => p.channels.push(Channel {
             patch: input.u16()?,
             pan: input.i32()?,
+            players: input.u16()?,
         }),
         Table::Notes => p.notes.push(Note {
             onset: input.u64()?,

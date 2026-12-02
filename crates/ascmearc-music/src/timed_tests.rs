@@ -4,6 +4,7 @@
 //! the patches' levels, the gains' bound, damaged bytes refused, and design §7.3's bound: a
 //! piece at every limit timed, one past each refused.
 
+use crate::Quality;
 use ascmearc_score::time::{Segment, TempoMap};
 
 use super::*;
@@ -32,7 +33,7 @@ fn notes_play_on_their_pass_origin_and_their_at() {
     let packed = packed(LEAD, &lead_perf());
     for rate in [44_100, 48_000, 96_000, 384_000, 768_000] {
         let r = i64::from(rate);
-        let timed = Timed::build(&packed, rate).expect("it times");
+        let timed = Timed::build(&packed, rate, Quality::Auto).expect("it times");
         // By hand: the lead is a second, the pass 4.5 s; `at` is seconds from bar 1.
         let o = timed.origins();
         assert_eq!((o.origin, o.q, o.r), (rate as u64, 9 * rate as u64 / 2, 0));
@@ -46,7 +47,7 @@ fn notes_play_on_their_pass_origin_and_their_at() {
         }
         let pass = 9 * r / 2;
         let frames = (r + 3 * pass) as u64;
-        let out = render(&packed, rate, &[4096], frames).expect("it renders");
+        let out = render(&packed, (rate, Quality::Auto), &[4096], frames).expect("it renders");
         clean(&out);
         let left = left(&out);
         // The lead's note, then each note of passes 0, 1, and 2: silent up to its sample, and
@@ -92,7 +93,7 @@ fn tempo_changes_tuplets_and_a_fermata_place_every_note_as_by_hand() {
     let s = score(abc, perf);
     let packed = packed(abc, perf);
     for rate in EVERY {
-        let timed = Timed::build(&packed, rate).expect("it times");
+        let timed = Timed::build(&packed, rate, Quality::Auto).expect("it times");
         for (k, note) in s.notes.iter().enumerate() {
             let onset = s.tempo.ticks(note.onset).expect("on the grid");
             let end = s.tempo.ticks(note.end()).expect("on the grid");
@@ -102,7 +103,8 @@ fn tempo_changes_tuplets_and_a_fermata_place_every_note_as_by_hand() {
             assert_eq!(timed.note(k as u32).length, length, "{rate}: note {k}");
         }
         if THREE.contains(&rate) {
-            let out = render(&packed, rate, &[777], u64::MAX >> 40).expect("it renders");
+            let out =
+                render(&packed, (rate, Quality::Auto), &[777], u64::MAX >> 40).expect("it renders");
             clean(&out);
             let left = left(&out);
             for k in 0..timed.notes() {
@@ -131,7 +133,7 @@ fn the_ritardando_of_the_worked_example_ends_on_its_sample() {
         (384_000, 105_166_769),
         (768_000, 210_333_538),
     ] {
-        let timed = Timed::build(&packed, rate).expect("it times");
+        let timed = Timed::build(&packed, rate, Quality::Auto).expect("it times");
         let k = timed.notes() - 1;
         // The last note's end is the piece's: its `at` and its length.
         let n = timed.note(k);
@@ -150,7 +152,7 @@ fn rates_agree_on_every_second() {
     let s = score(LEAD, &lead_perf());
     let from = s.tempo.ticks(s.looped.expect("a loop").from).expect("fits");
     for rate in EVERY {
-        let timed = Timed::build(&packed, rate).expect("it times");
+        let timed = Timed::build(&packed, rate, Quality::Auto).expect("it times");
         for (k, note) in s.notes.iter().enumerate() {
             let onset = s.tempo.ticks(note.onset).expect("fits");
             let exact = s.tempo.seconds(onset).expect("fits");
@@ -175,7 +177,7 @@ fn the_size_has_one_home_and_is_the_same_at_every_rate() {
         let packed = packed(abc, &perf);
         let size = timed_size(&packed).expect("a size");
         for rate in EVERY {
-            let timed = Timed::build(&packed, rate).expect("it times");
+            let timed = Timed::build(&packed, rate, Quality::Auto).expect("it times");
             assert_eq!(timed.bytes().len(), size, "{rate}");
         }
     }
@@ -188,7 +190,7 @@ fn the_size_has_one_home_and_is_the_same_at_every_rate() {
          {{ at = \"end\", value = -12.0 }}]\n"
         ),
     );
-    let timed = Timed::build(&packed, 48_000).expect("it times");
+    let timed = Timed::build(&packed, 48_000, Quality::Auto).expect("it times");
     let gain = timed.channel(0).gain;
     assert_eq!(gain.len(), 19);
     // Each cut's value is the line's against the position, exactly: where the ramp begins,
@@ -205,7 +207,7 @@ fn a_patch_level_is_measured_at_one_rate_and_reaches_the_reference() {
         .iter()
         .chain(&[8_000, 768_000])
         .map(|&rate| {
-            Timed::build(&packed, rate)
+            Timed::build(&packed, rate, Quality::Auto)
                 .expect("it times")
                 .levels()
                 .collect()
@@ -256,7 +258,7 @@ fn damaged_bytes_are_refused_and_never_read_outside() {
     let mut longer = packed.clone();
     longer.push(0);
     assert!(Piece::read(&longer).is_err());
-    let timed = Timed::build(&packed, 48_000).expect("it times");
+    let timed = Timed::build(&packed, 48_000, Quality::Auto).expect("it times");
     let bytes = timed.bytes().to_vec();
     for cut in [0, HEADER - 1, HEADER, bytes.len() - 1] {
         assert!(Timed::new(&bytes[..cut]).is_err(), "{cut}");
@@ -318,7 +320,7 @@ fn the_choice_of_rate_is_the_designs_table() {
         ..Music::DEFAULT
     };
     let packed = packed_with(LEAD, &lead_perf(), &music);
-    assert!(Timed::build(&packed, 96_001).is_err());
+    assert!(Timed::build(&packed, 96_001, Quality::Auto).is_err());
 }
 
 #[test]
@@ -329,7 +331,7 @@ fn what_the_fuzzer_found_is_refused() {
     let bytes = include_bytes!("../regressions/segments-out-of-order.bin");
     let packed = &bytes[1..];
     assert!(Piece::read(packed).is_err());
-    assert!(Timed::build(packed, 48_000).is_err());
+    assert!(Timed::build(packed, 48_000, Quality::Auto).is_err());
 }
 
 #[test]
@@ -342,7 +344,7 @@ fn a_piece_at_every_limit_times_and_one_past_each_is_refused() {
     let at_limits = || Piece {
         music: Music::DEFAULT,
         peak: 1,
-        cost: u64::from(ascmearc_synth::cost(&patches()[0])),
+        costs: [u64::from(ascmearc_synth::cost(&patches()[0])); crate::pack::TIERS],
         tempo: TempoMap {
             grid: 1 << 32,
             base: 1 << 48,
@@ -362,7 +364,11 @@ fn a_piece_at_every_limit_times_and_one_past_each_is_refused() {
             from: 0,
             rest: (1, 1 << 48),
         }),
-        channels: vec![Channel { patch: 0, pan: 0 }],
+        channels: vec![Channel {
+            patch: 0,
+            pan: 0,
+            players: 1,
+        }],
         notes: vec![Note {
             onset: 0,
             end: (a + 1) << 32,
@@ -378,7 +384,8 @@ fn a_piece_at_every_limit_times_and_one_past_each_is_refused() {
     let packed = at_limits().write();
     assert_eq!(Piece::read(&packed).as_ref(), Ok(&at_limits()));
     for rate in [8_000, 48_000, 768_000] {
-        let timed = Timed::build(&packed, rate).expect("a piece at every limit times");
+        let timed =
+            Timed::build(&packed, rate, Quality::Auto).expect("a piece at every limit times");
         let r = u64::from(timed.rate());
         // S(end) = 2^17 − 2^-48 s, which rounds up to 2^17 s of samples; the pass is 2^17 s.
         assert_eq!(timed.note(0).length, r << 17, "{rate}");
@@ -454,7 +461,7 @@ fn large(notes: u64, lanes: u64) -> Vec<u8> {
 fn a_large_piece_is_built_in_many_small_steps() {
     let notes = 40_000;
     let packed = large(notes, 9_000);
-    let mut build = Build::new(&packed[..], 48_000).expect("a rate it takes");
+    let mut build = Build::new(&packed[..], 48_000, Quality::Auto).expect("a rate it takes");
     let mut steps = 0;
     let timed = loop {
         steps += 1;
@@ -469,7 +476,9 @@ fn a_large_piece_is_built_in_many_small_steps() {
     assert_eq!(u64::from(timed.notes()), notes);
     assert_eq!(timed.bytes().len(), timed_size(&packed).expect("its size"));
     assert_eq!(
-        Timed::build(&packed, 48_000).expect("it times").bytes(),
+        Timed::build(&packed, 48_000, Quality::Auto)
+            .expect("it times")
+            .bytes(),
         timed.bytes()
     );
     assert!(Timed::new(timed.bytes()).is_ok());
@@ -484,7 +493,8 @@ fn the_longest_step_of_a_build_at_the_notes_limit() {
     let packed: std::sync::Arc<[u8]> = large(crate::pack::NOTES as u64, 100_000).into();
     for rate in [48_000, 768_000] {
         let begun = Instant::now();
-        let mut build = Build::new(std::sync::Arc::clone(&packed), rate).expect("a rate");
+        let mut build =
+            Build::new(std::sync::Arc::clone(&packed), rate, Quality::Auto).expect("a rate");
         let mut longest = begun.elapsed();
         let (mut steps, mut total) = (0, Duration::ZERO);
         loop {

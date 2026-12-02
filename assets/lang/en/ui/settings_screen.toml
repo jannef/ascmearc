@@ -41,6 +41,12 @@ text = "Music"
 [audio_music_help]
 text = "Music played by the game's own synthesiser."
 
+[audio_music_quality]
+text = "Music quality"
+
+[audio_music_quality_help]
+text = "How many players each string section has."
+
 [audio_mute_unfocused]
 text = "Mute in background"
 
@@ -49,6 +55,21 @@ text = "Silent while another window is active."
 
 [audio_percent]
 text = "{percent:bare} %"
+
+[audio_quality_auto]
+text = "Auto"
+
+[audio_quality_high]
+text = "High"
+
+[audio_quality_low]
+text = "Low"
+
+[audio_quality_max]
+text = "Max"
+
+[audio_quality_medium]
+text = "Medium"
 
 [audio_reduced]
 text = "Reduced audio"

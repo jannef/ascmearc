@@ -13,10 +13,13 @@
 //! |---|---|---|
 //! | notes | `at` (`i64`, samples from its pass's origin), `length` (`u64`, at least 1), pitch and gain (`f64`), seed (`u64`), channel and patch (`u16`), its ramps' range (two `u32`) | 52 |
 //! | note ramps | from, to (`i64`, samples of the note's life), start, end (`f64`), param (`u8`: 0 gain, 1 pitch, 2 pan) | 33 |
-//! | channels | its gain curve's range and its pan curve's (four `u32`), its notes' tail in samples (`u64`) | 24 |
+//! | channels | its gain curve's range and its pan curve's (four `u32`), its notes' tail in samples (`u64`), its section's players at the tier (`u16`) | 26 |
 //! | curves | as a note ramp, from and to in samples from the pass's origin | 33 |
 //! | levels | each patch's, dB (`f64`) | 8 |
 //! | patches | a sound set's bytes (`ascmearc_synth::set`) | |
+//!
+//! The header ends with the quality tier the piece was timed at (`u8`) and the numbers its
+//! section players differ by (eight `f64`, `section::Players`' fields in order).
 //!
 //! A reader given damaged bytes finds lengths that do not add up and refuses them
 //! ([`Timed::new`]); a record asked for by an index outside its table reads as nothing.
@@ -27,22 +30,124 @@ use std::ops::Range;
 
 use ascmearc_synth::cost::UNIT;
 use ascmearc_synth::player::{LEVEL, Param, Patch, Player, Ramp, Setup, Start, Tables};
+use ascmearc_synth::section::{self, Players};
 use ascmearc_synth::{Loudness, check::range, loudness::Momentary, set, tail_samples};
 
 use crate::Error;
 use crate::bytes::{Out, f64_at, i64_at, u16_at, u32_at, u64_at, u128_at};
 use crate::clock::{Clock, Origins, cut_count};
-use crate::pack::{BEND, GAIN, Line, PAN, PITCH, Piece};
+use crate::pack::{BEND, GAIN, Line, PAN, PITCH, Piece, TIERS, players_at};
 use crate::reading::Reading;
 
 /// The format's number.
-pub const KIND: u16 = 1;
+pub const KIND: u16 = 2;
+
+/// Where the tier and the players' numbers are in the header.
+const TIER_AT: usize = 127;
+const PLAYERS_AT: usize = 128;
 
 /// The header's size in bytes.
-pub const HEADER: usize = 127;
+pub const HEADER: usize = 192;
 const NOTE: usize = 52;
 const RAMP: usize = 33;
-const CHANNEL: usize = 24;
+const CHANNEL: usize = 26;
+
+/// The music quality a piece is timed at (#2451; docs/dev/music.md "Section players").
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Quality {
+    /// The highest tier whose cost fits the budget at the device's own rate (Max too); the
+    /// lowest, held to the budget, when none does.
+    #[default]
+    Auto,
+    /// Tier `k` of [`TIERS`]: the budget holds it as any piece (a lower rate when it is past
+    /// it), but the last, Max, which plays at the device's rate whatever it costs.
+    Tier(u8),
+}
+
+impl Quality {
+    /// Max: every section at its written size, past the budget if it must be.
+    pub const MAX: Quality = Quality::Tier(TIERS as u8 - 1);
+
+    /// The quality as one byte: 0 automatic, `1 + k` tier `k`.
+    pub fn byte(self) -> u8 {
+        match self {
+            Quality::Auto => 0,
+            Quality::Tier(k) => k.saturating_add(1),
+        }
+    }
+
+    /// Every quality: Auto, then the tiers.
+    pub const ALL: [Quality; TIERS + 1] = [
+        Quality::Auto,
+        Quality::Tier(0),
+        Quality::Tier(1),
+        Quality::Tier(2),
+        Quality::Tier(3),
+    ];
+
+    /// Its name in the settings file and on the command line.
+    pub fn id(self) -> &'static str {
+        match self {
+            Quality::Auto => "auto",
+            Quality::Tier(0) => "low",
+            Quality::Tier(1) => "medium",
+            Quality::Tier(2) => "high",
+            Quality::Tier(_) => "max",
+        }
+    }
+
+    /// The quality named `id` ([`Quality::id`]).
+    pub fn from_id(id: &str) -> Option<Quality> {
+        Quality::ALL.into_iter().find(|q| q.id() == id)
+    }
+
+    /// [`Quality::byte`] read back; `None` past the tiers.
+    pub fn from_byte(byte: u8) -> Option<Quality> {
+        match byte {
+            0 => Some(Quality::Auto),
+            k if usize::from(k) <= TIERS => Some(Quality::Tier(k - 1)),
+            _ => None,
+        }
+    }
+}
+
+/// A music maker's `Load` (#2451): the quality's byte ([`Quality::byte`]), then the packed
+/// piece. The client sends it; the desktop's maker and the web's worker read it ([`requested`]).
+pub fn request(quality: Quality, packed: &[u8]) -> Vec<u8> {
+    let mut bytes = Vec::with_capacity(1 + packed.len());
+    bytes.push(quality.byte());
+    bytes.extend_from_slice(packed);
+    bytes
+}
+
+/// A [`request`]'s quality and packed piece.
+pub fn requested(bytes: &[u8]) -> Result<(Quality, &[u8]), Error> {
+    let (&first, packed) = bytes
+        .split_first()
+        .ok_or_else(|| Error::new("an empty request"))?;
+    let quality =
+        Quality::from_byte(first).ok_or_else(|| Error::new(format!("a quality of {first}")))?;
+    Ok((quality, packed))
+}
+
+/// The tier `quality` asks of `piece` on a device at `device` Hz, and the rate and hold it is
+/// timed at: see [`Quality`]. `None`: no rate within the budget.
+pub fn tier(piece: &Piece, device: u32, quality: Quality) -> Option<(usize, u32, u32)> {
+    let m = &piece.music;
+    let held = |t: usize| choose(device, piece.costs[t], m.budget, m.least_rate);
+    let max = TIERS - 1;
+    match quality {
+        Quality::Tier(t) if usize::from(t) >= max => Some((max, device, 1)),
+        Quality::Tier(t) => held(usize::from(t)).map(|(rate, hold)| (usize::from(t), rate, hold)),
+        Quality::Auto => {
+            let fits = (0..TIERS)
+                .rev()
+                .find(|&t| held(t).is_some_and(|(_, hold)| hold == 1));
+            let t = fits.unwrap_or(0);
+            held(t).map(|(rate, hold)| (t, rate, hold))
+        }
+    }
+}
 const LEVEL_SIZE: usize = 8;
 
 /// The most samples a place or a length may count: a piece's 2^17 s at 2^20 Hz, with room.
@@ -173,6 +278,7 @@ pub(crate) struct ChannelRecord {
     pub(crate) gain: Range<u32>,
     pub(crate) pan: Range<u32>,
     pub(crate) tail: u64,
+    pub(crate) players: u16,
 }
 
 /// A timed score's layout, from its header: the tables' counts against the bytes' length.
@@ -246,8 +352,14 @@ impl<B: AsRef<[u8]>> Timed<B> {
         if !range::RATE.holds(f64::from(rate)) || self.hold() == 0 {
             return fail("its rate");
         }
-        if self.voices() == 0 || self.voices() as usize > ascmearc_synth::player::VOICES {
+        if self.voices() == 0 || self.voices() as usize > ascmearc_synth::player::NOTES {
             return fail("its voices");
+        }
+        if self.peak() as usize > ascmearc_synth::player::VOICES
+            || usize::from(self.bytes()[TIER_AT]) >= TIERS
+            || self.players().check().is_err()
+        {
+            return fail("its players");
         }
         let o = self.origins();
         // `Q` is `D × B`, at most 2^80: so `carry + 2r`, under `4Q`, fits.
@@ -267,7 +379,12 @@ impl<B: AsRef<[u8]>> Timed<B> {
         let within = |r: &Range<u32>, n: usize| r.start <= r.end && r.end as usize <= n;
         for k in 0..l.channels {
             let c = self.channel(k as u16);
-            if !within(&c.gain, l.curves) || !within(&c.pan, l.curves) || c.tail > SAMPLES {
+            if !within(&c.gain, l.curves)
+                || !within(&c.pan, l.curves)
+                || c.tail > SAMPLES
+                || c.players == 0
+                || c.players > section::MOST
+            {
                 return fail("a channel");
             }
         }
@@ -330,14 +447,36 @@ impl<B: AsRef<[u8]>> Timed<B> {
         u32_at(self.bytes(), 6)
     }
 
-    /// The pool's size.
+    /// The notes a piece may sound at once: `limits.toml`'s `voices`.
     pub fn voices(&self) -> u32 {
         u32_at(self.bytes(), 10)
     }
 
-    /// The most voices that sound at once, exactly, in samples (design §9.4).
+    /// The most voices that sound at once, exactly, in samples (design §9.4), each section's
+    /// players counted: the player's pool.
     pub fn peak(&self) -> u32 {
         u32_at(self.bytes(), 14)
+    }
+
+    /// The quality tier the piece was timed at (#2451): 0 to [`TIERS`] − 1.
+    pub fn tier(&self) -> usize {
+        usize::from(self.bytes()[TIER_AT])
+    }
+
+    /// How its sections' players differ.
+    pub fn players(&self) -> Players {
+        let b = self.bytes();
+        let f = |k: usize| f64_at(b, PLAYERS_AT + 8 * k);
+        Players {
+            tuning: f(0),
+            drift: f(1),
+            period: f(2),
+            vibrato_rate: f(3),
+            vibrato_depth: f(4),
+            onset: f(5),
+            level: f(6),
+            bright: f(7),
+        }
     }
 
     pub(crate) fn steal_fade(&self) -> f64 {
@@ -404,6 +543,7 @@ impl<B: AsRef<[u8]>> Timed<B> {
             gain: u32_at(b, at)..u32_at(b, at + 4),
             pan: u32_at(b, at + 8)..u32_at(b, at + 12),
             tail: u64_at(b, at + 16),
+            players: u16_at(b, at + 24),
         }
     }
 
@@ -422,6 +562,8 @@ impl<B: AsRef<[u8]>> Timed<B> {
             gain: c.gain,
             pan: c.pan,
             origin,
+            players: c.players,
+            section: u64::from(n.channel),
         }
     }
 
@@ -451,8 +593,9 @@ impl<B: AsRef<[u8]>> Timed<B> {
                 .zip(self.levels())
                 .map(|(sound, level)| Patch { sound, level })
                 .collect(),
-            voices: self.voices() as usize,
+            voices: self.peak().max(1) as usize,
             steal_fade: self.steal_fade(),
+            players: self.players(),
         })
     }
 
@@ -507,9 +650,10 @@ impl Timed<Vec<u8>> {
         }
     }
 
-    /// `packed` timed for a device at `rate` Hz, whole: [`Build`]'s steps run to the end.
-    pub fn build(packed: &[u8], rate: u32) -> Result<Timed<Vec<u8>>, Error> {
-        let mut build = Build::new(packed, rate)?;
+    /// `packed` timed for a device at `rate` Hz at `quality`, whole: [`Build`]'s steps run to
+    /// the end.
+    pub fn build(packed: &[u8], rate: u32, quality: Quality) -> Result<Timed<Vec<u8>>, Error> {
+        let mut build = Build::new(packed, rate, quality)?;
         loop {
             match build.step() {
                 Progress::More => {}
@@ -593,6 +737,9 @@ struct Work {
     origins: Origins,
     rate: u32,
     hold: u32,
+    /// The quality tier, and each channel's players at it.
+    tier: usize,
+    players: Vec<u16>,
     body: usize,
     /// Each channel's tail in samples at the rate.
     tails: Vec<u64>,
@@ -614,8 +761,8 @@ struct Work {
     gain: Range<u32>,
     /// The first curve of the current channel's current param.
     first: u32,
-    /// Each note's sample and its life, for the peak.
-    lives: Vec<(i64, u64)>,
+    /// Each note's sample, its life, and its players, for the peak.
+    lives: Vec<(i64, u64, u16)>,
     /// The sample after the last voice's last.
     end: u64,
     levels: Vec<f64>,
@@ -630,21 +777,24 @@ struct Work {
 pub struct Build<P: AsRef<[u8]>> {
     packed: P,
     device: u32,
+    quality: Quality,
     phase: Phase,
     work: Option<Box<Work>>,
 }
 
 impl<P: AsRef<[u8]>> Build<P> {
-    /// Begins timing `packed` for a device at `rate` Hz; a rate outside 8 000 to 768 000 Hz is
-    /// refused. The piece is read and checked, and the rate and the hold chosen, by the steps:
-    /// a piece with no rate that fits the budget is refused by one, with its peak and the rate.
-    pub fn new(packed: P, rate: u32) -> Result<Build<P>, Error> {
+    /// Begins timing `packed` for a device at `rate` Hz at `quality`; a rate outside 8 000 to
+    /// 768 000 Hz is refused. The piece is read and checked, and the tier, the rate, and the
+    /// hold chosen ([`tier`]), by the steps: a piece with no rate that fits the budget is
+    /// refused by one, with its peak and the rate.
+    pub fn new(packed: P, rate: u32, quality: Quality) -> Result<Build<P>, Error> {
         if !range::RATE.holds(f64::from(rate)) {
             return Err(Error::new(format!("a device at {rate} Hz")));
         }
         Ok(Build {
             packed,
             device: rate,
+            quality,
             phase: Phase::Read(Box::new(Reading::new())),
             work: None,
         })
@@ -673,7 +823,7 @@ impl<P: AsRef<[u8]>> Build<P> {
         if let Phase::Read(mut reading) = phase {
             self.phase = match reading.step(self.packed.as_ref())? {
                 Some(piece) => {
-                    self.work = Some(Box::new(Work::new(piece, self.device)?));
+                    self.work = Some(Box::new(Work::new(piece, self.device, self.quality)?));
                     Phase::Clock
                 }
                 None => Phase::Read(reading),
@@ -781,10 +931,11 @@ impl<P: AsRef<[u8]>> Build<P> {
             Phase::Peak(mut peak) => match peak.step(&w.lives) {
                 None => Phase::Peak(peak),
                 Some(peak) => {
-                    if peak > w.piece.music.voices {
+                    if peak as usize > ascmearc_synth::player::VOICES {
                         return Err(Error::new(format!(
                             "{peak} voices sound at once at {} Hz, the pool is {}",
-                            w.rate, w.piece.music.voices
+                            w.rate,
+                            ascmearc_synth::player::VOICES
                         )));
                     }
                     let work = self.work.take().expect("the build's work");
@@ -797,17 +948,21 @@ impl<P: AsRef<[u8]>> Build<P> {
 }
 
 impl Work {
-    /// The rate and the hold chosen for `piece` on a device at `device` Hz; the clock begun.
-    fn new(piece: Piece, device: u32) -> Result<Work, Error> {
-        let m = piece.music;
-        let Some((rate, hold)) = choose(device, piece.cost, m.budget, m.least_rate) else {
+    /// The tier, the rate, and the hold chosen for `piece` on a device at `device` Hz at
+    /// `quality`; the clock begun.
+    fn new(piece: Piece, device: u32, quality: Quality) -> Result<Work, Error> {
+        let Some((tier, rate, hold)) = tier(&piece, device, quality) else {
             return Err(Error::new(format!(
                 "a piece of {} voices costing {} planning voices has no rate within the budget \
                  at {device} Hz",
                 piece.peak,
-                piece.cost as f64 / f64::from(UNIT)
+                piece.costs[0] as f64 / f64::from(UNIT)
             )));
         };
+        let share = piece.music.quality[tier];
+        let players = (piece.channels.iter())
+            .map(|c| players_at(c.players, share))
+            .collect();
         let tails = (0..piece.channels.len())
             .map(|c| {
                 let patch = &piece.patches[usize::from(piece.channels[c].patch)];
@@ -819,6 +974,8 @@ impl Work {
             origins: Origins::ONCE,
             rate,
             hold,
+            tier,
+            players,
             body: piece.body(),
             tails,
             sizes: Sizes::begin(&piece),
@@ -896,7 +1053,8 @@ impl Work {
             .checked_add((length + tail) as i64)
             .ok_or_else(|| Error::new("a note past the arithmetic"))?;
         self.end = self.end.max(last.max(0) as u64);
-        self.lives.push((at, length + tail));
+        self.lives
+            .push((at, length + tail, self.players[usize::from(n.channel)]));
         let out = &mut self.notes;
         out.i64(at);
         out.u64(length);
@@ -950,6 +1108,7 @@ impl Work {
         out.u32(self.first);
         out.u32(self.curve_count);
         out.u64(self.tails[c]);
+        out.u16(self.players[c]);
         Ok(None)
     }
 
@@ -966,6 +1125,7 @@ impl Work {
                     }],
                     voices: 1,
                     steal_fade: self.piece.music.steal_fade,
+                    players: self.piece.music.players,
                 };
                 // Checked by the piece's reader.
                 let mut player = Player::new(&setup, LEVEL_RATE).expect("a checked patch");
@@ -985,6 +1145,8 @@ impl Work {
                         gain: 0..0,
                         pan: 0..0,
                         origin: 0,
+                        players: 1,
+                        section: 0,
                     },
                     0,
                 );
@@ -1056,6 +1218,10 @@ impl Work {
         out.len(self.curve_count as usize);
         out.len(self.piece.patches.len());
         out.len(self.sizes.set);
+        out.u8(u8::try_from(self.tier).unwrap_or(u8::MAX));
+        for (_, value, _) in self.piece.music.players.fields() {
+            out.f64(value);
+        }
         debug_assert_eq!(out.0.len(), HEADER);
         for &level in &self.levels {
             out.f64(level);
@@ -1100,7 +1266,7 @@ fn panned(lanes: &[Line], last: &mut Option<u32>) -> usize {
 /// loops, every pair of passes after, at each length a turn has (`q`, and `q + 1` when the
 /// pass is not whole). [`Peak`]'s steps run to the end: the build takes them one at a time.
 #[cfg(test)]
-pub(crate) fn most(lives: &[(i64, u64)], body: usize, o: Origins, looped: bool) -> u32 {
+pub(crate) fn most(lives: &[(i64, u64, u16)], body: usize, o: Origins, looped: bool) -> u32 {
     let mut peak = Peak::new(lives.len(), body, o, looped);
     loop {
         if let Some(most) = peak.step(lives) {
@@ -1121,7 +1287,8 @@ struct Pass {
 /// [`most`] a bounded number of voices at a time: each sweep merges two passes' starts (each
 /// already in order, since the notes are sorted by onset and a sample is a rising function of
 /// the position) and keeps the ends of the voices sounding in a heap, the soonest on top. An
-/// end frees its place before a start on the same sample takes one.
+/// end frees its place before a start on the same sample takes one. A note is as many voices
+/// as its players.
 #[derive(Debug)]
 pub(crate) struct Peak {
     sweeps: [[Pass; 2]; 3],
@@ -1129,7 +1296,10 @@ pub(crate) struct Peak {
     sweep: usize,
     /// The next voice of each of the sweep's two passes.
     next: [usize; 2],
-    ends: BinaryHeap<Reverse<i64>>,
+    /// The notes sounding: each one's end and its players, the soonest on top.
+    ends: BinaryHeap<Reverse<(i64, u16)>>,
+    /// Their players, together.
+    sounding: u32,
     most: u32,
 }
 
@@ -1164,19 +1334,20 @@ impl Peak {
             sweep: 0,
             next: [0, 0],
             ends: BinaryHeap::new(),
+            sounding: 0,
             most: 0,
         }
     }
 
     /// At most [`STEP`] voices swept; the peak once every sweep is done.
-    pub(crate) fn step(&mut self, lives: &[(i64, u64)]) -> Option<u32> {
+    pub(crate) fn step(&mut self, lives: &[(i64, u64, u16)]) -> Option<u32> {
         let mut swept = 0;
         while self.sweep < self.count {
             let passes = self.sweeps[self.sweep];
             let start = |k: usize, next: usize| {
                 let p = passes[k];
                 let i = p.from + next;
-                (i < p.to).then(|| (p.origin + lives[i].0, lives[i].1))
+                (i < p.to).then(|| (p.origin + lives[i].0, lives[i].1, lives[i].2))
             };
             loop {
                 if swept == STEP {
@@ -1184,7 +1355,7 @@ impl Peak {
                 }
                 let first = start(0, self.next[0]);
                 let second = start(1, self.next[1]);
-                let (a, life) = match (first, second) {
+                let (a, life, players) = match (first, second) {
                     (None, None) => break,
                     (Some(x), Some(y)) if y.0 < x.0 => {
                         self.next[1] += 1;
@@ -1199,16 +1370,21 @@ impl Peak {
                         y
                     }
                 };
-                while self.ends.peek().is_some_and(|&Reverse(end)| end <= a) {
+                while let Some(&Reverse((end, gone))) = self.ends.peek()
+                    && end <= a
+                {
                     self.ends.pop();
+                    self.sounding -= u32::from(gone);
                 }
-                self.ends.push(Reverse(a + life as i64));
-                self.most = self.most.max(self.ends.len() as u32);
+                self.ends.push(Reverse((a + life as i64, players)));
+                self.sounding += u32::from(players);
+                self.most = self.most.max(self.sounding);
                 swept += 1;
             }
             self.sweep += 1;
             self.next = [0, 0];
             self.ends.clear();
+            self.sounding = 0;
         }
         Some(self.most)
     }

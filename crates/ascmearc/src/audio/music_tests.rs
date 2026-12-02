@@ -6,6 +6,7 @@
 
 use super::*;
 use crate::frontend::{Mark, Step, StreamCommand};
+use ascmearc_music::Quality;
 use std::sync::LazyLock;
 
 fn content() -> Arc<Content> {
@@ -174,7 +175,8 @@ fn the_music_row_and_the_sound_switch_stop_it_and_mono_is_a_control() {
     let piece = vorspiel(&content);
     let mut sound = Sound::new(false);
     sound.event(&OPENED);
-    // The bytes are the pieces' as core packed them, for the music's maker.
+    // The bytes are the pieces' as core packed them, after the Music quality, for the music's
+    // maker.
     let first = sound.frame(&settings, &content, &[], FRAME, false).streams;
     let loaded = first.as_slice();
     assert_eq!(loaded.len(), 2, "{first:?}");
@@ -184,7 +186,10 @@ fn the_music_row_and_the_sound_switch_stop_it_and_mono_is_a_control() {
         };
         assert_eq!((*piece, *kind), (number, MUSIC));
         let packed = &content.music().all()[number as usize].packed;
-        assert!(Arc::ptr_eq(bytes, packed));
+        assert_eq!(
+            bytes[..],
+            ascmearc_music::request(Quality::Auto, packed)[..]
+        );
     }
     assert_eq!(frames(&mut sound, &settings, &content, TITLE, 20).len(), 2);
     // Mono: a control of the slot, while it plays.
@@ -271,6 +276,46 @@ fn a_capture_and_no_audio_play_nothing() {
 }
 
 #[test]
+fn another_music_quality_loads_the_pieces_again() {
+    let (content, settings) = (content(), AudioSettings::default());
+    let mix = content.sounds().mix().music;
+    let mut sound = Sound::new(false);
+    sound.event(&OPENED);
+    sound.frame(&settings, &content, &[], FRAME, false);
+    assert_eq!(frames(&mut sound, &settings, &content, TITLE, 20).len(), 2);
+    // Max while it plays: stopped, the pieces forgotten, and loaded again at Max; then, as the
+    // title has held long enough, played again from bar 1 at once.
+    let max = AudioSettings {
+        music_quality: Quality::MAX,
+        ..settings
+    };
+    let streams = sound.frame(&max, &content, &[], FRAME, false).streams;
+    assert!(matches!(streams[0], StreamCommand::Stop { fade, .. } if fade == mix.fade_out as f32));
+    let forgotten = (streams.iter())
+        .filter(|c| matches!(c, StreamCommand::Forget { .. }))
+        .count();
+    assert_eq!(forgotten, 2, "{streams:?}");
+    for command in &streams[3..5] {
+        let StreamCommand::Load { piece, bytes, .. } = command else {
+            panic!("{streams:?}");
+        };
+        let packed = &content.music().all()[*piece as usize].packed;
+        assert_eq!(bytes[..], ascmearc_music::request(Quality::MAX, packed)[..]);
+    }
+    assert!(
+        matches!(streams[5], StreamCommand::Play { .. }),
+        "{streams:?}"
+    );
+    assert!(
+        matches!(streams[6], StreamCommand::Set { .. }),
+        "{streams:?}"
+    );
+    assert_eq!(streams.len(), 7, "{streams:?}");
+    // The same quality again: nothing more.
+    assert!(frames(&mut sound, &max, &content, TITLE, 20).is_empty());
+}
+
+#[test]
 fn the_maker_builds_the_vorspiel_and_plays_it_from_its_start_and_from_a_mark() {
     let content = content();
     let piece = vorspiel(&content);
@@ -280,7 +325,8 @@ fn the_maker_builds_the_vorspiel_and_plays_it_from_its_start_and_from_a_mark() {
     assert_eq!(makers.len(), 1);
     let (kind, maker) = &mut makers[0];
     assert_eq!(*kind, MUSIC);
-    maker.load(piece, packed).expect("loads");
+    let request = ascmearc_music::request(Quality::Auto, packed);
+    maker.load(piece, &request).expect("loads");
     // Not built: no stream.
     maker.open(48000);
     assert!(maker.play(piece, None).is_none());
@@ -298,7 +344,8 @@ fn the_maker_builds_the_vorspiel_and_plays_it_from_its_start_and_from_a_mark() {
     let mut stream = maker.play(piece, None).expect("a stream");
     let mut out = vec![0.0f32; 2 * 4800];
     assert!(stream.render(&mut out));
-    let reference = ascmearc_music::render(packed, 48000, &[4800], 4800).expect("renders");
+    let reference =
+        ascmearc_music::render(packed, (48000, Quality::Auto), &[4800], 4800).expect("renders");
     assert_eq!(out, reference);
     let mark = stream.mark();
     assert_eq!(

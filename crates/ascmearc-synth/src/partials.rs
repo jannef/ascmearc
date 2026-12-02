@@ -130,6 +130,7 @@ impl Bank {
     /// The bank's sample `time` seconds into the layer, its pitch's phase advancing `step` a
     /// sample (`freq / rate`), each partial the layer's `wave` (a pulse at `duty`). Before the
     /// layer's envelope.
+    #[inline(always)]
     pub(crate) fn sample(&mut self, time: f64, step: f64, rate: f64, wave: Wave, duty: f64) -> f64 {
         let mut sum = 0.0;
         for mode in &mut self.modes[..self.count] {

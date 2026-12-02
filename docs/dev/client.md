@@ -1173,8 +1173,8 @@ page's thread (the host)          worker (audio.wasm, 1)            AudioWorklet
   is freed, until it is placed or nothing is left to forget.
 - **The worker's music** (`src/builds.rs`, `Builds`; docs/design/music.md §11.4) comes before
   the buffers: the desktop's set-up thread's part for streams (`audio/streaming.rs`) without the
-  shadow, since a page has no reopening. A `Load` of kind 1 (the client's `MUSIC`) keeps the
-  packed bytes; each piece is timed for the context's rate in `ascmearc_music::Build`'s steps
+  shadow, since a page has no reopening. A `Load` of kind 1 (the client's `MUSIC`) is a request (`ascmearc_music::requested`: the Music quality, then the
+  packed piece; docs/dev/music.md "Section players"), and keeps both; each piece is timed at that quality for the context's rate in `ascmearc_music::Build`'s steps
   (the piece a slot's `Play` waits for first), what a stream of it takes is measured by making
   one with the counted allocator, and its timed score is sent in pieces of 64 KiB and dropped.
   The stream commands keep each slot's order: a `Play` waits for its piece to be sent, and a
@@ -1209,7 +1209,7 @@ page's thread (the host)          worker (audio.wasm, 1)            AudioWorklet
   idle ones (a push within room made for `TUNES`), never dropped there; idle streams are dropped
   in a handler when their room is wanted. **The room is counted, not tried**: every piece's
   bytes and every stream's need are counted against `tunes::room` (`music_kib` and
-  `STREAM_ROOM`, 16 MiB: three streams of the most voices, the death music's harps' delay lines counted), and a piece or a stream past it is refused:
+  `STREAM_ROOM`, 24 MiB: three streams of a piece's exact peak, every section player and the death music's harps' delay lines counted), and a piece or a stream past it is refused:
   the worker hears `silent` and logs a line, and nothing traps. A piece forgotten (or built
   again) while it sounds is freed when its last stream is. The design's stricter form (every
   slot's two places with their pools made at start, and a new piece started in place) needs a
@@ -1229,7 +1229,7 @@ channels, and the *Vorspiel* at 96 kHz); a `Play` waits for its piece and a `Sto
 waits; no allocation in `process()` while streams start, are replaced, wait for a place, ramp,
 stop, and come back; a piece played again is started in place with no allocation, and a
 forgotten one is kept while its stream sounds; idle streams are dropped for room; no room is
-silence and a line; the shipped pieces' streams fit a third of `STREAM_ROOM` at 8 to 768 kHz.
+silence and a line; the shipped pieces' streams fit a third of `STREAM_ROOM` at 8 to 768 kHz at the Music quality's Auto, and up to 96 kHz at Max (past it Max may find no room and be silent: docs/dev/music.md "Section players").
 `crates/ascmearc-worklet/src/tests.rs`, natively: the web's path (the worker's
 renderings copied in pieces into the worklet's region, adopted, the commands as words, quanta of
 128 frames, planar) mixes the desktop's samples to the bit at 44.1, 48, and 96 kHz on two and

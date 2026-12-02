@@ -4,7 +4,6 @@ expression: shown
 ---
  Tervetuloa Showcaseen! Paina ? nähdäksesi ohjaimet.
 
-
                     ┌─ Asetukset ──────────────────────────────────────────────┐
                     │                                                          │
                     │   Kirjasinkoko              18 px                        │
@@ -33,6 +32,7 @@ expression: shown
                     │   Peli                      100 %                        │
                     │   Hälytykset                100 %                        │
                     │   Musiikki                  100 %                        │
+                    │   Musiikin laatu            Automaattinen                │
                     │   Mykistä taustalla         Päällä                       │
                     │   Mono                      Pois                         │
                     │ > Kaiuttimet              < 5.1 >                        │

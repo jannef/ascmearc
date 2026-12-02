@@ -1,4 +1,5 @@
-//! `cargo xtask music [PIECE.abc...] [--midi] [--dump] [--wav] [--rate HZ] [--seconds S]`:
+//! `cargo xtask music [PIECE.abc...] [--midi] [--dump] [--wav] [--rate HZ] [--quality Q]
+//! [--seconds S]`:
 //! compile the game's pieces (or the named `.abc` files) with the score crate, print each
 //! one's event list (`--dump`), export it as a Standard MIDI File and a MIDI 2.0 Clip File
 //! (`--midi`), and render it to a WAV file (`--wav`) into `target/music/` (docs/design/music.md
@@ -10,7 +11,8 @@
 //! `assets/music/`'s. Nothing here is read by the game or committed.
 //!
 //! `--wav` renders with `ascmearc_music::render`, the reference every golden holds, at `--rate`
-//! (48 000 Hz unless given) for `--seconds` (a piece with no loop to its end, a looped one for
+//! (48 000 Hz unless given) and `--quality` (`auto` unless given: `low`, `medium`, `high`, `max`,
+//! the Music quality setting's tiers; another than `auto` names the file `<stem>-<quality>.wav`) for `--seconds` (a piece with no loop to its end, a looped one for
 //! its lead and two passes, unless given). Its patches are the sounds of `assets/data/sounds/`
 //! that are patches, and a plain sine at A4 named `sine` when no sound has that name. It
 //! writes the WAV only: it never plays a sound.
@@ -18,7 +20,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use ascmearc_music::{Music, Timed};
+use ascmearc_music::{Music, Quality, Timed};
 use ascmearc_score::expand::{Limits, expand, tunes};
 use ascmearc_score::perform::file::{Defaults, Performance};
 use ascmearc_score::perform::{Texts, compile};
@@ -32,7 +34,8 @@ use ascmearc_synth::{Sound, validate_patch};
 use crate::{target_dir, workspace_root};
 
 const USAGE: &str = "usage: cargo xtask music [PIECE.abc...] [--midi] [--dump] [--wav] \
-                     [--rate HZ] [--seconds S] [--sheet] [--zoom S]... | --check [--bless]";
+                     [--rate HZ] [--quality auto|low|medium|high|max] [--seconds S] [--sheet] \
+                     [--zoom S]... | --check [--bless]";
 
 /// Seconds a `--zoom` sheet shows.
 const ZOOM: u32 = 20;
@@ -42,6 +45,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
     let mut dump_out = false;
     let mut wav = None;
     let mut rate = 48_000;
+    let mut quality = Quality::Auto;
     let mut seconds = None;
     let mut sheets = Sheets::default();
     let (mut check, mut bless) = (false, false);
@@ -59,6 +63,13 @@ pub fn run(args: &[String]) -> Result<(), String> {
             "--dump" => dump_out = true,
             "--wav" => wav = Some(patches()?),
             "--rate" => rate = number("--rate")?,
+            "--quality" => {
+                quality = (words.next())
+                    .and_then(|q| Quality::from_id(q))
+                    .ok_or_else(|| {
+                        format!("{USAGE}: --quality takes auto, low, medium, high, max")
+                    })?;
+            }
             "--seconds" => seconds = Some(number("--seconds")?),
             "--sheet" => sheets.whole = true,
             "--zoom" => sheets.zoom.push(number("--zoom")?),
@@ -131,8 +142,12 @@ pub fn run(args: &[String]) -> Result<(), String> {
             );
         }
         if let Some(patches) = &wav {
-            let path = out_dir.join(format!("{stem}.wav"));
-            match render_wav(&score, patches, rate, seconds, &path, &sheets) {
+            let name = match quality {
+                Quality::Auto => format!("{stem}.wav"),
+                other => format!("{stem}-{}.wav", other.id()),
+            };
+            let path = out_dir.join(name);
+            match render_wav(&score, patches, (rate, quality), seconds, &path, &sheets) {
                 Ok(line) => println!("{stem}: {line}; wrote {}", path.display()),
                 Err(e) => {
                     eprintln!("{stem}.wav: {e}");
@@ -210,13 +225,13 @@ struct Sheets {
 fn render_wav(
     score: &Score,
     patches: &[Sound],
-    rate: u32,
+    (rate, quality): (u32, Quality),
     seconds: Option<u32>,
     path: &Path,
     sheets: &Sheets,
 ) -> Result<String, String> {
     let packed = ascmearc_music::pack(score, patches, &Music::DEFAULT).map_err(|e| e.0)?;
-    let timed = Timed::build(&packed, rate).map_err(|e| e.0)?;
+    let timed = Timed::build(&packed, rate, quality).map_err(|e| e.0)?;
     let frames = match seconds {
         Some(s) => u64::from(s) * u64::from(rate),
         None if timed.looped() => {
@@ -225,7 +240,7 @@ fn render_wav(
         }
         None => timed.end() * u64::from(timed.hold()),
     };
-    let out = ascmearc_music::render(&packed, rate, &[512], frames).map_err(|e| e.0)?;
+    let out = ascmearc_music::render(&packed, (rate, quality), &[512], frames).map_err(|e| e.0)?;
     let left: Vec<f32> = out.iter().step_by(2).copied().collect();
     let right: Vec<f32> = out.iter().skip(1).step_by(2).copied().collect();
     if let Some(dir) = path.parent() {
@@ -240,11 +255,12 @@ fn render_wav(
     let loudness = integrated(&[&left, &right], rate)
         .map_or_else(|| "silent".to_string(), |l| format!("{l:.1} LUFS"));
     let line = format!(
-        "{:.1} s at {rate} Hz (timed at {} Hz, a hold of {}), {} voices at most, {loudness}, \
-         peak {:.1} dBFS",
+        "{:.1} s at {rate} Hz (timed at {} Hz, a hold of {}, the {} tier), {} voices at most, \
+         {loudness}, peak {:.1} dBFS",
         left.len() as f64 / f64::from(rate),
         timed.rate(),
         timed.hold(),
+        Quality::Tier(timed.tier() as u8).id(),
         timed.peak(),
         20.0 * f64::from(peak.max(1e-12)).log10()
     );

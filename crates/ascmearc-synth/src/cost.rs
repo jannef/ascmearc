@@ -118,3 +118,13 @@ fn layer(layer: &Layer, two: bool) -> u32 {
 fn count(n: usize) -> u32 {
     u32::try_from(n).unwrap_or(u32::MAX)
 }
+
+/// A section player's own work on top of its voice (`section.rs`): its drift worked at each
+/// grid point, its seat in the pan.
+const PLAYER: u32 = 20;
+
+/// What one of a section's players of `patch` costs ([`cost`] of [`crate::section::soloist`],
+/// one lane, and the player's own work), in thousandths of the planning voice.
+pub fn player(patch: &Sound) -> u32 {
+    cost(&crate::section::soloist(patch)) + PLAYER
+}

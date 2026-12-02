@@ -44,6 +44,8 @@ mod mixed_tests;
 #[cfg(test)]
 mod proptests;
 #[cfg(test)]
+mod quality_tests;
+#[cfg(test)]
 mod test_support;
 
 pub use clock::Origins;
@@ -51,7 +53,7 @@ pub use cursor::{Cursor, Mark, Part};
 pub use pack::{Music, Piece, pack, tail_us};
 pub use render::render;
 pub use stream::MusicStream;
-pub use timed::{Build, Progress, Timed, timed_size};
+pub use timed::{Build, Progress, Quality, Timed, request, requested, timed_size};
 
 /// Why a piece could not be packed, timed, or played: in words, for the log.
 #[derive(Clone, Debug, PartialEq, Eq)]

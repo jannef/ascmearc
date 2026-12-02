@@ -56,6 +56,9 @@ pub struct Channel {
     /// The most of its notes sounding at once that the performance allows, tails included
     /// (design §9.4); `None`: only the piece's limit.
     pub voices: Option<u32>,
+    /// The section's players (#2451): each note played by this many voices, 1 to 32; 1 is the
+    /// patch as written.
+    pub players: u16,
     /// A General MIDI program, for the export only (design §13).
     pub gm: Option<u8>,
 }

@@ -401,8 +401,9 @@ fn the_note_player_allocates_nothing() {
                 level: -3.0,
             },
         ],
-        voices: 3,
+        voices: 12,
         steal_fade: 0.008,
+        players: ascmearc_synth::section::Players::DEFAULT,
     };
     let tables = Lists {
         ramps: vec![
@@ -414,7 +415,8 @@ fn the_note_player_allocates_nothing() {
             ramp(Param::Pan, -100, 3000, -0.8, 1.0),
         ],
     };
-    // Note 7 has no patch; note 5 starts at an age; the odd notes pluck.
+    // Note 7 has no patch; note 5 starts at an age; the odd notes pluck; every third note is a
+    // section of five players (#2451).
     let start = |index: u64| Start {
         patch: if index == 7 {
             2
@@ -430,6 +432,8 @@ fn the_note_player_allocates_nothing() {
         gain: 0..1,
         pan: 1..2,
         origin: 64 * index,
+        players: if index.is_multiple_of(3) { 5 } else { 1 },
+        section: index % 2,
     };
     let mut block = vec![0.0_f32; 2 * 4096];
     let mut rendered = 0_u64;
@@ -441,7 +445,8 @@ fn the_note_player_allocates_nothing() {
                 let sizes = [1_usize, 37, 256, 4096, 300, 999, 64, 1, 2000, 128];
                 for (index, size) in sizes.into_iter().enumerate() {
                     let index = index as u64;
-                    // Two notes a block in a pool of three: some give way, some find no place.
+                    // Two notes a block in a pool of twelve, some of five players: some give way,
+                    // some find no place.
                     player.start(&start(index), (index % 3) as u32);
                     player.start(&start(index + 1), 0);
                     player.set_mono(index == 6);
@@ -526,6 +531,7 @@ fn a_bank_of_partials_allocates_nothing() {
         patches: vec![Patch { sound, level: 0.0 }],
         voices: 2,
         steal_fade: 0.008,
+        players: ascmearc_synth::section::Players::DEFAULT,
     };
     let tables = Lists {
         ramps: vec![ramp(Param::Pitch, 0, 400, -1.0, 0.0)],
@@ -542,6 +548,8 @@ fn a_bank_of_partials_allocates_nothing() {
         gain: 0..0,
         pan: 0..0,
         origin: 100 * index,
+        players: 1,
+        section: 0,
     };
     let mut block = vec![0.0_f32; 2 * 1024];
     let mut peak = 0.0_f32;

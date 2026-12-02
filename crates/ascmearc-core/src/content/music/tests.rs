@@ -229,6 +229,37 @@ fn a_cue_names_a_piece_of_the_folder_and_a_place_once() {
     assert_eq!(refusal(&none).0, "music/cues.toml");
 }
 
+/// Each quality tier of the shipped pieces (#2451, docs/dev/music.md "Section players"): its
+/// peak cost, in thousandths of a planning voice, and the tier Auto plays at each rate. Low is
+/// the unison form, the cost the pieces had before their sections had players.
+#[test]
+fn each_tier_of_the_shipped_pieces_costs_its_players() {
+    use ascmearc_music::Quality;
+    use ascmearc_music::timed::tier;
+    let content = crate::test_support::builtin();
+    let music = content.music();
+    let read = |id: &str| {
+        let piece = music.get(id).expect("loaded");
+        ascmearc_music::Piece::read(&piece.packed).expect("packed bytes read")
+    };
+    let vorspiel = read("rheingold_vorspiel");
+    assert_eq!(vorspiel.costs, [77_735, 106_185, 148_045, 239_105]);
+    let death = read("wagner_death");
+    assert_eq!(death.costs, [109_895, 124_500, 136_210, 180_515]);
+    for piece in [&vorspiel, &death] {
+        // Auto: Max up to 48 kHz, Medium at 96 kHz, Low held above; Max always as it is.
+        for (rate, auto) in [(44_100, 3), (48_000, 3), (96_000, 1)] {
+            assert_eq!(tier(piece, rate, Quality::Auto), Some((auto, rate, 1)));
+        }
+        assert_eq!(tier(piece, 192_000, Quality::Auto), Some((0, 96_000, 2)));
+        assert_eq!(tier(piece, 192_000, Quality::MAX), Some((3, 192_000, 1)));
+        // Within the budget, each tier where Auto plays it.
+        let budget = u128::from(piece.music.budget) * 1000;
+        assert!(u128::from(piece.costs[3]) * 48_000 <= budget);
+        assert!(u128::from(piece.costs[1]) * 96_000 <= budget);
+    }
+}
+
 #[test]
 fn the_mix_numbers_are_packed_with_the_piece() {
     let mix = SOUND_MIX.replace("least_rate = 44100", "least_rate = 48000");

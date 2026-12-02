@@ -49,6 +49,8 @@ pub(crate) struct Pitch {
     jumps: [Jump; MAX_JUMPS],
     jump_count: usize,
     vibrato: Option<Vibrato>,
+    /// Radians the vibrato starts at: 0 but for a section's player (`section.rs`).
+    phase: f64,
     repeat: Option<f64>,
     pit: bool,
     /// The pitch, when nothing moves it: no formula is worked each sample then.
@@ -85,10 +87,16 @@ impl Pitch {
             jumps,
             jump_count,
             vibrato: layer.vibrato,
+            phase: 0.0,
             repeat: layer.repeat,
             pit: layer.pit,
             fixed,
         }
+    }
+
+    /// Its vibrato started at `phase` radians.
+    pub(crate) fn set_phase(&mut self, phase: f64) {
+        self.phase = phase;
     }
 
     /// The pitch in Hz, `time` seconds into the layer.
@@ -119,7 +127,8 @@ impl Pitch {
         if let Some(vibrato) = &self.vibrato
             && time >= vibrato.after
         {
-            semitones += vibrato.depth * libm::sin(TAU * vibrato.rate * (time - vibrato.after));
+            let angle = TAU * vibrato.rate * (time - vibrato.after) + self.phase;
+            semitones += vibrato.depth * libm::sin(angle);
         }
         let freq = self.from * ratio * libm::exp2(share * self.octaves + semitones / 12.0);
         if self.pit { pit(freq) } else { freq }

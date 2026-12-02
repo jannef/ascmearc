@@ -6,7 +6,7 @@ score fixture  tune 1  3 bars  length 5/4  5 s  loop from 1:1 rest 4 s  pass 8 s
 grid 100  base 1
 tempo   0          period 4          bar 0:1
 channel 0   A      horn         pan 0.15  gain 0.00
-channel 1   B      bass         pan 0.00  gain -3.00  voices 2  gm 44
+channel 1   B      bass         pan 0.00  gain -3.00  players 4  voices 2  gm 44
 note    #0      0          +23/100     ch0   G4     67.0000    -6.00 dB  bar 0:1        @9:1
 note    #1      1/4        +23/100     ch0   C4     60.0000   -13.00 dB  bar 1:1        @9:6
 note    #2      1/4        +23/100     ch1   C3     48.0000    -6.00 dB  bar 1:1        @11:3

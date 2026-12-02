@@ -220,10 +220,23 @@ cases! {
         keys: Some(
             "Down Down Down Down Down Down Down Down Down Down \
              Down Down Down Down Down Down Down Down Down Down \
-             Down Down Down Down Down Down Down Left Left",
+             Down Down Down Down Down Down Down Down Left Left",
         ),
         size: (100, 48),
         lang: Some("fi"),
+        ..BASE
+    },
+    // The Music quality row (#2451): stepped from Auto to Medium, its help below.
+    settings_screen_music_quality: Case {
+        name: "settings-screen-music-quality",
+        actions: "wait",
+        screen: Some("settings"),
+        keys: Some(
+            "Down Down Down Down Down Down Down Down Down Down \
+             Down Down Down Down Down Down Down Down Down Down \
+             Down Down Down Down Down Right Right",
+        ),
+        size: (100, 48),
         ..BASE
     },
     // 24 rows (960x540 at the default font size): the rows scroll with the selection, here Up

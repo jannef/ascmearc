@@ -23,7 +23,7 @@
 use crate::counting;
 use ascmearc_engine::audio::{STREAMS, wire};
 use ascmearc_engine::frontend::StreamCommand;
-use ascmearc_music::{Build, MusicStream, Progress, Timed};
+use ascmearc_music::{Build, MusicStream, Progress, Quality, Timed};
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::Arc;
 
@@ -58,6 +58,7 @@ enum State {
 #[derive(Debug)]
 struct Piece {
     packed: Arc<[u8]>,
+    quality: Quality,
     state: State,
 }
 
@@ -87,18 +88,27 @@ impl Builds {
         }
     }
 
-    /// A piece's packed bytes, of `kind`: kept, to be built, in place of one under its number.
-    pub fn load(&mut self, piece: u32, kind: u16, packed: &[u8]) {
+    /// A piece's request (its quality and its packed bytes, `ascmearc_music::request`), of
+    /// `kind`: kept, to be built, in place of one under its number.
+    pub fn load(&mut self, piece: u32, kind: u16, bytes: &[u8]) {
         if kind != MUSIC {
             self.lines
                 .push_back(format!("piece {piece}: no maker of kind {kind}"));
             return;
         }
+        let (quality, packed) = match ascmearc_music::requested(bytes) {
+            Ok(request) => request,
+            Err(error) => {
+                self.lines.push_back(format!("piece {piece}: {}", error.0));
+                return;
+            }
+        };
         if self.building.as_ref().is_some_and(|(p, _)| *p == piece) {
             self.building = None;
         }
         let piece_state = Piece {
             packed: Arc::from(packed),
+            quality,
             state: State::Waiting,
         };
         self.pieces.insert(piece, piece_state);
@@ -205,8 +215,8 @@ impl Builds {
             let Some(piece) = self.to_build() else {
                 return false;
             };
-            let packed = Arc::clone(&self.pieces[&piece].packed);
-            match Build::new(packed, self.rate) {
+            let held = &self.pieces[&piece];
+            match Build::new(Arc::clone(&held.packed), self.rate, held.quality) {
                 Ok(build) => self.building = Some((piece, build)),
                 Err(error) => self.failed(piece, &error.0),
             }

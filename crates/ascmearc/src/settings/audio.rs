@@ -10,6 +10,7 @@
 //! game = 100
 //! alerts = 100
 //! music = 100            # the game's own music, as mixed at 100
+//! music_quality = "auto" # "auto", "low", "medium", "high", "max": its sections' players
 //! mute_unfocused = true  # desktop: silent while the window is not the active one
 //! mono = false           # the same in both ears: every pan and every width is 0
 //! speakers = "auto"      # "auto", "mono", "stereo", "2.1", "quad", "5.1", "7.1"
@@ -17,6 +18,7 @@
 //! ```
 
 use crate::frontend::Speakers;
+use ascmearc_music::Quality;
 
 /// The most a volume row says, in percent.
 pub const PERCENT_MAX: u8 = 100;
@@ -38,6 +40,9 @@ pub struct AudioSettings {
     pub alerts: u8,
     /// The music (docs/design/music.md §12.4): 100 is as mixed.
     pub music: u8,
+    /// How many of its sections' players the music plays (docs/dev/music.md "Section
+    /// players"): Auto, the most that fits the budget; Max, all, past it.
+    pub music_quality: Quality,
     /// Silent while another window is active (the host knows its focus).
     pub mute_unfocused: bool,
     /// The same in both ears.
@@ -57,6 +62,7 @@ impl Default for AudioSettings {
             game: 100,
             alerts: 100,
             music: 100,
+            music_quality: Quality::Auto,
             mute_unfocused: true,
             mono: false,
             speakers: Speakers::Auto,
@@ -97,6 +103,15 @@ pub fn next_speakers(speakers: Speakers, back: bool) -> Speakers {
     SPEAKERS[if back { (at + n - 1) % n } else { (at + 1) % n }]
 }
 
+/// The Music quality value after `quality` (before it, `back`), wrapping, in the screen's
+/// order: Auto, then the tiers.
+pub fn next_quality(quality: Quality, back: bool) -> Quality {
+    let all = Quality::ALL;
+    let at = all.iter().position(|q| *q == quality).unwrap_or(0);
+    let n = all.len();
+    all[if back { (at + n - 1) % n } else { (at + 1) % n }]
+}
+
 /// A volume row moved by `steps` presses, held from 0 to 100.
 pub fn stepped(percent: u8, steps: i32) -> u8 {
     let moved = i32::from(percent) + steps * i32::from(PERCENT_STEP);
@@ -129,6 +144,13 @@ impl AudioSettings {
                 "game" => percent(&mut audio.game, warnings),
                 "alerts" => percent(&mut audio.alerts, warnings),
                 "music" => percent(&mut audio.music, warnings),
+                "music_quality" => match value.as_str().and_then(Quality::from_id) {
+                    Some(quality) => audio.music_quality = quality,
+                    None => warnings.push(format!(
+                        "unknown music quality {value} (\"auto\", \"low\", \"medium\", \
+                             \"high\", \"max\"); using auto"
+                    )),
+                },
                 "mute_unfocused" => flag(&mut audio.mute_unfocused, warnings),
                 "mono" => flag(&mut audio.mono, warnings),
                 "reduced" => flag(&mut audio.reduced, warnings),
@@ -162,6 +184,7 @@ impl AudioSettings {
         put("game", i64::from(self.game).into());
         put("alerts", i64::from(self.alerts).into());
         put("music", i64::from(self.music).into());
+        put("music_quality", self.music_quality.id().into());
         put("mute_unfocused", self.mute_unfocused.into());
         put("mono", self.mono.into());
         put("speakers", speakers_id(self.speakers).into());
@@ -190,6 +213,7 @@ mod tests {
             game: 70,
             alerts: 100,
             music: 40,
+            music_quality: Quality::MAX,
             mute_unfocused: false,
             mono: true,
             speakers: Speakers::FiveOne,

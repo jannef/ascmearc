@@ -178,6 +178,42 @@ pub struct MusicMix {
     pub start_delay: f64,
     /// Seconds a piece resumed after a device change fades in over.
     pub resume_fade: f64,
+    /// Each music quality tier's share of a section's written players, in thousandths, rising
+    /// to 1000, Max (#2451; docs/dev/music.md "Section players").
+    pub quality: [u16; ascmearc_music::pack::TIERS],
+    /// How a section's players differ.
+    pub players: PlayersMix,
+}
+
+/// `[music.players]`: how a section's players differ (`ascmearc_synth::section::Players`, whose
+/// ranges hold them).
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PlayersMix {
+    pub tuning: f64,
+    pub drift: f64,
+    pub period: f64,
+    pub vibrato_rate: f64,
+    pub vibrato_depth: f64,
+    pub onset: f64,
+    pub level: f64,
+    pub bright: f64,
+}
+
+impl PlayersMix {
+    /// The synthesiser's numbers.
+    pub fn players(&self) -> ascmearc_synth::section::Players {
+        ascmearc_synth::section::Players {
+            tuning: self.tuning,
+            drift: self.drift,
+            period: self.period,
+            vibrato_rate: self.vibrato_rate,
+            vibrato_depth: self.vibrato_depth,
+            onset: self.onset,
+            level: self.level,
+            bright: self.bright,
+        }
+    }
 }
 
 /// `[loudness]` as the file writes it.
@@ -351,6 +387,18 @@ impl MixFile {
         within("music.mute_fade", music.mute_fade, range::MUTE_FADE)?;
         within("music.start_delay", music.start_delay, range::START_DELAY)?;
         within("music.resume_fade", music.resume_fade, range::RESUME_FADE)?;
+        let q = music.quality;
+        if !q.windows(2).all(|pair| pair[0] <= pair[1]) || q[q.len() - 1] != 1000 {
+            return Err(format!(
+                "music.quality is {q:?}: rising thousandths, the last 1000"
+            ));
+        }
+        if let Err((field, value, r)) = music.players.players().check() {
+            return Err(format!(
+                "music.players.{field} is {value}: outside {} to {}",
+                r.min, r.max
+            ));
+        }
         Ok(SoundMix {
             loudness,
             voices,
@@ -427,6 +475,17 @@ impl Default for SoundMix {
                 mute_fade: 0.1,
                 start_delay: 1.0,
                 resume_fade: 0.25,
+                quality: [0, 250, 500, 1000],
+                players: PlayersMix {
+                    tuning: 4.0,
+                    drift: 3.0,
+                    period: 9.0,
+                    vibrato_rate: 0.12,
+                    vibrato_depth: 0.3,
+                    onset: 0.012,
+                    level: 1.0,
+                    bright: 3.0,
+                },
             },
         }
     }
