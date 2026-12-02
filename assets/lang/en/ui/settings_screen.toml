@@ -87,7 +87,7 @@ text = "Speakers"
 text = "Auto"
 
 [audio_speakers_help]
-text = "What is plugged in. Mono is also for hearing in one ear."
+text = "Auto asks the device. Mono suits hearing in one ear."
 
 [audio_speakers_mono]
 text = "Mono"

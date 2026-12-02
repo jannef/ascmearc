@@ -110,8 +110,8 @@ of = "bf771c"
 text = "Automaattinen"
 
 [audio_speakers_help]
-of = "8e2e7a"
-text = "Mitä on kytketty. Mono myös yhdellä korvalla kuulevalle."
+of = "4bfa51"
+text = "Automaattinen kysyy koneelta. Mono sopii yhteen korvaan."
 
 [audio_speakers_mono]
 of = "87e54e"

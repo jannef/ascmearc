@@ -42,7 +42,7 @@ expression: shown
                     │   Palauta oletukset                                      │
                     │   Takaisin                                               │
                     │                                                          │
-                    │ Mitä on kytketty. Mono myös yhdellä korvalla kuulevalle. │
+                    │ Automaattinen kysyy koneelta. Mono sopii yhteen korvaan. │
                     │ Näyte: tekstiä,  [ merkitty ]  ja  * korostettu *        │
                     │ Korostusvärin näyte                                      │
                     │ ↑↓ valitse   ←→ muuta   Esc takaisin                     │
