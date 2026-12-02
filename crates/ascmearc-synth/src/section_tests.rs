@@ -201,3 +201,26 @@ fn a_player_is_the_patch_as_one_instrument() {
     assert_eq!(share_db(1), 0.0);
     assert!((share_db(16) + 12.041).abs() < 0.001);
 }
+
+#[test]
+fn a_player_late_for_a_short_note_still_ends_with_it() {
+    // A note shorter than a player's late entry: each player ends with the note all the same,
+    // so the note's life, which the pool's peak counts, holds every one of them.
+    let rate = 48000;
+    let end = |players: u16| {
+        let mut player = player(&[sine()], 32, rate);
+        player.start(&section(players, 40, 0), 0);
+        let mut frame = [0.0_f32; 2];
+        let mut frames = 0_u64;
+        loop {
+            player.render(&Lists::default(), &mut frame);
+            frames += 1;
+            if player.sounding() == 0 {
+                return frames;
+            }
+            assert!(frames < u64::from(rate), "{players} players still sound");
+        }
+    };
+    let alone = end(1);
+    assert!(end(16) <= alone, "{} frames past {alone}", end(16));
+}

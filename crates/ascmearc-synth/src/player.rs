@@ -495,11 +495,13 @@ impl Player {
                 (voice, note.gain_db + patch.level, note.gain_db, None, begin)
             }
             Some((k, musician, entry)) => {
-                // A player enters `delay` late and ends with the note.
-                let length = note.length.saturating_sub(entry.delay).max(1);
-                let (age, begin) = match note.age.checked_sub(entry.delay) {
+                // A player enters `delay` late and ends with the note: within it, so a note
+                // shorter than the delay ends no later than its life the pool's peak counts.
+                let delay = entry.delay.min(note.length.saturating_sub(1));
+                let length = note.length.saturating_sub(delay).max(1);
+                let (age, begin) = match note.age.checked_sub(delay) {
                     Some(age) => (age, begin),
-                    None => (0, begin + (entry.delay - note.age)),
+                    None => (0, begin + (delay - note.age)),
                 };
                 let vary = Vary {
                     vibrato_rate: musician.vibrato_rate,
