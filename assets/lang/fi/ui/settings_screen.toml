@@ -82,8 +82,8 @@ of = "07e72d"
 text = "Hiukkaset"
 
 [effect_particles_help]
-of = "b06a27"
-text = "Kipinät, kekäleet, roiskeet ja pöly."
+of = "ffc2f2"
+text = "Kipinät, roiskeet ja pöly; määrä näytönohjaimen mukaan."
 
 [effect_screen_fades]
 of = "562603"
@@ -176,6 +176,18 @@ text = "Päällä"
 [palette_help]
 of = "7f7883"
 text = "Värittää koko näytön; pelin tiedot eivät muutu."
+
+[particle_amount_low]
+of = "3e0348"
+text = "Pieni"
+
+[particle_amount_max]
+of = "1d922d"
+text = "Maksimi"
+
+[particle_amount_medium]
+of = "027bb3"
+text = "Keskitaso"
 
 [reduced_effects]
 of = "09eea6"

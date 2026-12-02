@@ -19,7 +19,7 @@ mod easel;
 mod features;
 mod heavens;
 mod land;
-mod noise;
+pub(crate) mod noise;
 mod paint;
 mod sky;
 mod water;

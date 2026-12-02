@@ -33,3 +33,10 @@ chain_depth = 2
 
 [limits.amount.max]
 scale = 4.0
+
+# The first launch's choice of the amount (docs/dev/settings.md): a GPU whose blending was
+# measured gets the highest amount whose `fill × scale` views it draws within `frame_ms ×
+# margin` at the window's size (`frame_ms` above 0 to 1000, `margin` above 0 to 1).
+[limits.detect]
+frame_ms = 4.0          # milliseconds of a frame the particles' whole fill may take
+margin = 0.85           # the share of it an amount plans for

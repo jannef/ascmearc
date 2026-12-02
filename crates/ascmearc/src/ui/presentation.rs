@@ -19,8 +19,8 @@ use super::slow_eyes::{self, SlowEyes};
 use super::sounds::{self, SoundMarkers};
 use super::spells::{self, Spells};
 use super::{
-    DevOverlays, MapKey, altar_halo, flames, glyphs, morph_demo, particle_mask, rain, sensed,
-    spell_glow, target, title_scene,
+    DevOverlays, MapKey, altar_halo, fields, flames, glyphs, morph_demo, particle_mask, rain,
+    sensed, spell_glow, target, title_scene,
 };
 use crate::client::watch::{Seen, Tracked};
 use crate::frontend;
@@ -42,7 +42,6 @@ use crate::render::shadows::{self, Shadows};
 use crate::render::{ConsoleLayout, Effects, Rendering, VisualTime};
 use crate::settings::{Lighting, Palette, Role, Settings};
 use ascmearc_core::Pos;
-use ascmearc_core::content::ParticleAmount;
 
 /// What the map's presentation reads of the rest of the client's rendering: the UI console
 /// (for its size), and what the rendering keeps (`render::Rendering`): where the console sits,
@@ -294,6 +293,7 @@ impl MapPresentation {
                 spells: &self.spell_lights,
                 eyes: self.eyes.factor(),
                 ease: effects.motion.then_some(visual),
+                clouds: crate::render::clouds::clock(&game.world.perception(), effects, visual),
             },
             lighting == Lighting::Dynamic,
             &mut self.light,
@@ -354,6 +354,7 @@ impl MapPresentation {
             &mut m.effects,
         );
         rain::emit(game, effects, placer, m.mask.sight(), emitters);
+        fields::emit(game, effects, placer, m.mask.sight(), emitters);
         sounds::emit(game, grid, visual, effects, settings, &self.sounds, free);
         sensed::emit(game, grid, settings, free);
         // The dead fading, under the living.
@@ -475,8 +476,7 @@ impl MapPresentation {
         });
         let grid = &self.grid;
         let cells = grid.console.cols() * grid.console.rows();
-        // The particle amount is Max until the settings have its row (the design's §4.4).
-        let budget = Budget::of(kinds.limits(), ParticleAmount::Max, cells);
+        let budget = Budget::of(kinds.limits(), settings.particle_amount, cells);
         let params = frontend::particles::ParticleParams {
             clip_min: grid.clip.min.to_array(),
             clip_max: grid.clip.max.to_array(),

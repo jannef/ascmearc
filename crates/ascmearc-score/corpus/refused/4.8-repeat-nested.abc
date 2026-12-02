@@ -1,0 +1,8 @@
+%abc-2.1
+% 4.8: the standard does not define a repeat inside a repeat (design §5.5).
+X:1
+T:Nested repeats
+M:4/4
+L:1/4
+K:C
+|: A4 |: B4 :| c4 :|

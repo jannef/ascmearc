@@ -203,6 +203,7 @@ name = "ascmearc-core"
 version = "0.25.0"
 dependencies = [
  "ascmearc-lang",
+ "ascmearc-synth",
  "flate2",
  "insta",
  "proptest",
@@ -264,7 +265,10 @@ dependencies = [
 name = "ascmearc-score"
 version = "0.25.0"
 dependencies = [
+ "insta",
  "proptest",
+ "serde_json",
+ "toml",
 ]
 
 [[package]]
@@ -3373,6 +3377,7 @@ name = "workspace-hack"
 version = "0.25.0"
 dependencies = [
  "crc32fast",
+ "libm",
  "simd-adler32",
  "syn 3.0.9",
  "zerocopy",

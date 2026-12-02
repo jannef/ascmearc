@@ -1,0 +1,33 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+ Welcome to Showcase┌─ Settings ───────────────────────────────────────────────┐
+                    │                                                          │
+                    │   Font size             18 px                            │
+                    │   Reduced effects       Off                              │
+                    │     Glyph animation     On                               │
+                    │     Light flicker       On                               │
+                    │     Slides, camera      On                               │
+                    │     Bloom and glow      On                               │
+                    │     Heat haze           On                               │
+                    │ >   Particles         < Medium >                         │
+                    │     Lighting            Basic                            │
+                    │     Screen fades        On                               │
+                    │     Screen shake        On                               │
+                    │     Weather             On                               │
+                    │   Spell glow            On                               │
+                    │   Blood                 On                               │
+                    │   Color palette         Default                          │
+                    │   Clock                 24-hour                          │
+                    │   Temperature           °C (Celsius)                     │
+                    │   Language              English                          │
+                    │                                                          │
+                    │   Where are my files?                                    │
+                    │   Reset to defaults                                      │
+                    │   Back                                                   │
+                    │ Sparks, splashes, dust. Amount first set for your GPU.   │
+                    │ Sample: legible text, then  [ marked ]  and  * flagged * │
+                    │ Sample accent text                                       │
+                    │ ↑↓ select   ←→ change   Esc back                         │
+                    └──────────────────────────────────────────────────────────┘

@@ -1,0 +1,204 @@
+# Where our notes differ from abcjs's (docs/design/music.md §15.2; docs/dev/music.md "The
+# abcjs oracle"). `expand/corpus_tests.rs` compares each case's notes (onset, length, pitch,
+# voice by voice) with its `.abcjs.json`, and allows exactly the cases listed here: an unlisted
+# case that differs fails, and so does a listed case that no longer differs.
+#
+# Each entry says what differs (`what`), which of the two the standard supports (`standard`:
+# "ours", "abcjs", or "silent" where it does not say and the design decides), and why
+# (`why`: the standard's sentence, or the design's section).
+#
+# Not compared: `refused/`. abcjs has no strict reading (§12.3 of the standard) and plays what
+# it can of every file, so each refusal would be a line here saying only that.
+#
+# Several entries are kinds of one difference:
+# - ornaments: abcjs plays trills, rolls, and grace notes as notes of their own, taking time
+#   from the note they ornament. Here they are marks the performance turns into notes
+#   (design §6.2), and the Timeline keeps the written notes whole.
+# - strictness: abcjs plays music the design refuses (bars that do not add up, voices that end
+#   apart, endings no pass reaches, nested repeats, a fermata on a bar line).
+
+[[difference]]
+case = "standard/3.1.8-tempo"
+what = "abcjs gives the C a length of 3/8 under the tempo marks; here it is 1/8"
+standard = "ours"
+why = "3.1.7: with no L: and no M:, the unit note length is an eighth; 3.1.8: a tempo says how many beats a minute, and changes no written length"
+
+[[difference]]
+case = "standard/3.1.9-parts"
+what = "the order plays parts C and D, which no P: marks: refused here; abcjs plays the marked parts once each"
+standard = "silent"
+why = "the standard does not say what a part the order names and the body lacks plays; design §4.3 refuses it"
+
+[[difference]]
+case = "standard/3.2-inline-fields"
+what = "the standard's example has a whole note of music in a bar of 9/8: refused here; abcjs plays it"
+standard = "silent"
+why = "design §5.3: a bar must add up to its meter"
+
+[[difference]]
+case = "standard/3.3-field-continuation"
+what = "abcjs plays the +: continuation of the w: line as two notes (the a's of 'aul' wan,')"
+standard = "ours"
+why = "3.3: '+:' continues the field before it; a lyrics line plays nothing"
+
+[[difference]]
+case = "standard/4.10-variant-endings"
+what = "here the section is played 8 times, its highest ending, each pass taking the ending that names it (C D C E C D C G C F C F C F C G); abcjs plays C F C G three times, never the [1,3 or [1-3 ending"
+standard = "ours"
+why = "4.10: '[1,3 <notes> :| plays on the 1st and 3rd endings and [1-3 <notes> :| plays on endings 1, 2 and 3'; 'The Nth ending starts with [N and ends with one of ||, :| |] or [|': a :| may close an ending, so the passes are as many as the endings name"
+
+[[difference]]
+case = "standard/4.11-tie-across-a-repeat"
+what = "abcjs joins ties in the written order (the c before :| to the c after it, on both passes); here on the played order (to the first c after |: on the pass that goes back)"
+standard = "silent"
+why = "4.11: 'Ties connect two successive notes of the same pitch, causing them to be played as a single note': design §5.6 reads 'successive' as played"
+
+[[difference]]
+case = "standard/4.11-tie-into-an-ending"
+what = "as 4.11-tie-across-a-repeat: abcjs joins in the written order, here on the played order"
+standard = "silent"
+why = "design §5.6"
+
+[[difference]]
+case = "standard/4.11-tie-enharmonic"
+what = "abcjs plays ^c-_d as two notes; here one"
+standard = "ours"
+why = "4.11: 'two notes of the same pitch'; pitch is what sounds, in equal temperament (design §5.6)"
+
+[[difference]]
+case = "standard/4.11-tie-in-an-overlay"
+what = "abcjs plays the overlay as a voice of its own; the notes are the same"
+standard = "silent"
+why = "7.4: the notes after & 'form a temporary voice in parallel with the preceding one'; here an overlay is a layer of its voice (design §5.2)"
+
+[[difference]]
+case = "standard/4.12-grace-notes"
+what = "ornaments: abcjs plays the grace notes, taking time from the note after them"
+standard = "silent"
+why = "4.12: 'The unit duration to use for gracenotes is not specified by the abc file, but by the software'; their timing is the performance's (design §6.2)"
+
+[[difference]]
+case = "standard/4.13-tuplet-p-over-9"
+what = "abcjs ignores (11:8:11 and (10:8 and plays the notes at their written lengths"
+standard = "ours"
+why = "4.13: '(p:q:r which means: put p notes into the time of q for the next r notes'"
+
+[[difference]]
+case = "standard/4.13-tuplets"
+what = "abcjs plays the first line twice and the lines after it late"
+standard = "ours"
+why = "4.13's forms, each read as the standard spells it out ((3::2 G4c2 is G at 1/3 and c at 1/6)"
+
+[[difference]]
+case = "standard/4.14-decorations"
+what = "strictness: the standard's example has a fermata on a bar line, refused here; abcjs plays the example, its trills as notes"
+standard = "silent"
+why = "design §4.4: a fermata on a bar line adds time where the score has none, and waits for a piece that needs one"
+
+[[difference]]
+case = "standard/4.16-redefinable-symbols"
+what = "ornaments: abcjs plays the trills (T, W) as notes"
+standard = "silent"
+why = "design §6.2"
+
+[[difference]]
+case = "standard/4.17-chord-unequal"
+what = "abcjs cuts every note of [C2E4G] to the first note's length; here each sounds its own"
+standard = "ours"
+why = "4.17: 'the chord duration is that of the first note' and 'playback programs should not have any difficulty with notes of different lengths'"
+
+[[difference]]
+case = "standard/4.17-chords-and-unisons"
+what = "as 4.17-chord-unequal, for the last chord [C2E4]"
+standard = "ours"
+why = "4.17, as above"
+
+[[difference]]
+case = "standard/4.5-rests"
+what = "strictness: bar rests in free meter (the case has no M:) are refused here; abcjs plays the example"
+standard = "silent"
+why = "4.5: Z is 'a pause of one measure', and in free meter there is no measure's length (design §4.2)"
+
+[[difference]]
+case = "standard/4.6-clefs-and-transposition"
+what = "abcjs ignores t=2 in the last K: and plays C5; here D5"
+standard = "ours"
+why = "4.6: 'transpose=<semitones> - for playback, transpose the current voice by the indicated amount of semitones', with t= its short form; 'octave=' raises the music code"
+
+[[difference]]
+case = "standard/4.8-bar-lines"
+what = "strictness: the standard's list of bar lines nests a repeat (:||: then |::), refused here; abcjs plays it"
+standard = "silent"
+why = "design §5.5: nested repeats are not defined"
+
+[[difference]]
+case = "standard/4.8-repeat-three-times"
+what = "abcjs plays |::CDEF::| twice; here three times"
+standard = "ours"
+why = "4.8: '|:: and ::| mean the start and end of a section that is to be repeated three times'"
+
+[[difference]]
+case = "standard/4.9-first-and-second-repeats"
+what = "abcjs plays the first of the three lines, and stops at its |]"
+standard = "ours"
+why = "4.9: each line is the same tune with its first and second endings; |] ends a section, not the tune"
+
+[[difference]]
+case = "standard/7-voices"
+what = "strictness: the standard's example has voices that end apart, refused here; abcjs plays it"
+standard = "silent"
+why = "design §5.3: all voices end together"
+
+[[difference]]
+case = "standard/7.4-voice-overlay"
+what = "abcjs plays each overlay as a voice of its own, and the && overlay two bars late"
+standard = "ours"
+why = "7.4: 'Each & operator sets the time point of the music back by one bar line'"
+
+[[difference]]
+case = "standard/9.1-static-macro"
+what = "abcjs does not expand m: macros, and plays ~G3 as one G"
+standard = "ours"
+why = "9.1: 'the macro ~G3 = G{A}G{F}G' is a search and replace"
+
+[[difference]]
+case = "standard/9.2-static-macro-for-an-accidental"
+what = "as 9.1-static-macro"
+standard = "ours"
+why = "9"
+
+[[difference]]
+case = "standard/9.2-transposing-macro-marks"
+what = "as 9.1-static-macro, for a transposing macro"
+standard = "ours"
+why = "9.2"
+
+[[difference]]
+case = "standard/9.2-transposing-macro"
+what = "as 9.1-static-macro, for a transposing macro"
+standard = "ours"
+why = "9.2"
+
+[[difference]]
+case = "deprecated/10.2.1-linebreak-bang"
+what = "ornaments: abcjs plays +trill+ as notes"
+standard = "silent"
+why = "design §6.2"
+
+[[difference]]
+case = "deprecated/10.2.2-decoration-plus"
+what = "ornaments: abcjs plays +trill+ as notes"
+standard = "silent"
+why = "design §6.2"
+
+[[difference]]
+case = "deprecated/10.4-continueall"
+what = "ornaments: abcjs plays +trill+ as notes"
+standard = "silent"
+why = "design §6.2"
+
+[[difference]]
+case = "deprecated/10.5.1-tune-without-x"
+what = "abcjs plays nothing of a tune without X:; here it is tune 1"
+standard = "ours"
+why = "10.5.1: a file of one tune without X: is deprecated, and deprecated forms 'must be supported by conforming abc software under strict interpretation'"

@@ -1,6 +1,7 @@
-//! The settings screen: font size, reduced effects and its per-effect switches, the lighting,
-//! blood, color palette, the clock, the temperature unit (°C or °F), and the language. Changes apply
-//! live, because the screen edits the [`Settings`] resource that rendering reads.
+//! The settings screen: font size, reduced effects and its per-effect switches (the particles'
+//! with their amount), the lighting, blood, color palette, the clock, the temperature unit (°C or
+//! °F), and the language. Changes apply live, because the screen edits the [`Settings`] resource
+//! that rendering reads.
 
 use super::cursor;
 use super::menu::{HINTS, Nav, Panel, Press};
@@ -8,7 +9,11 @@ use super::screens::{ScreenAction, ScreenName};
 use super::text::{self, UiText, settings_screen as T, ui, ui_with};
 use super::{ACCENT, TEXT, TEXT_DIM};
 use crate::render::console::Console;
-use crate::settings::{DEFAULT_LANGUAGE, EffectSwitches, MAX_FONT_PX, MIN_FONT_PX, Settings};
+use crate::settings::particle_amount;
+use crate::settings::{
+    AmountSource, DEFAULT_LANGUAGE, EffectSwitches, MAX_FONT_PX, MIN_FONT_PX, ParticleAmount,
+    Settings,
+};
 use ascmearc_core::lang::Arg;
 
 /// One per-effect switch, listed under the reduced-effects preset.
@@ -128,6 +133,32 @@ const ROWS: &[Row] = &[
 /// Index of the first action row (Files); a gap is drawn before it.
 const FIRST_ACTION: usize = 18;
 
+/// The particles' row steps through the particle amounts (`settings/particle_amount.rs`), the
+/// next or, `back`, the one before, and past either end to Off; Enter turns them off and on like
+/// the other effect rows. Off keeps the amount and whoever chose it, and the step from Off comes
+/// back to it; an amount stepped to is the player's, which the game never changes.
+fn step_particles(settings: &mut Settings, back: bool) {
+    if !settings.effects.particles {
+        settings.effects.particles = true;
+        return;
+    }
+    let all = ParticleAmount::ALL;
+    let at = all.iter().position(|a| *a == settings.particle_amount);
+    let at = at.unwrap_or_default();
+    let next = if back {
+        at.checked_sub(1)
+    } else {
+        Some(at + 1)
+    };
+    match next.and_then(|i| all.get(i)) {
+        None => settings.effects.particles = false,
+        Some(&amount) => {
+            settings.particle_amount = amount;
+            settings.particle_source = AmountSource::Player;
+        }
+    }
+}
+
 /// Selection state of the settings screen.
 #[derive(Debug, Default)]
 pub struct SettingsScreen {
@@ -153,6 +184,7 @@ impl SettingsScreen {
                     settings.font_px = px.clamp(MIN_FONT_PX as i32, MAX_FONT_PX as i32) as u32;
                 }
                 Row::ReducedEffects => settings.reduced_effects = !settings.reduced_effects,
+                Row::Effect(Effect::Particles) => step_particles(settings, step < 0),
                 Row::Effect(e) => {
                     let on = e.switch(&mut settings.effects);
                     *on = !*on;
@@ -216,6 +248,9 @@ impl SettingsScreen {
                     // The preset overrides every switch; say so rather than show a lie.
                     let value = if own && settings.reduced_effects && e.in_preset() {
                         ui(T::OFF_PRESET)
+                    } else if own && *e == Effect::Particles {
+                        // On, the particles show their amount.
+                        ui(particle_amount::label(settings.particle_amount))
                     } else {
                         on_off(own)
                     };
@@ -463,8 +498,25 @@ mod tests {
         for _ in 0..5 {
             press(&mut screen, &mut s, Nav::Down);
         }
+        // The particles step down through their amounts, the player's choice, to off, and
+        // Enter turns them on again at Low.
+        assert_eq!(s.particle_source, AmountSource::Unchosen);
+        press(&mut screen, &mut s, Nav::Left);
+        assert!(s.effects.particles && s.particle_amount == ParticleAmount::Medium);
+        assert_eq!(s.particle_source, AmountSource::Player);
+        press(&mut screen, &mut s, Nav::Left);
+        assert_eq!(s.particle_amount, ParticleAmount::Low);
         press(&mut screen, &mut s, Nav::Left);
         assert!(!s.effects.particles && s.effects.glow);
+        assert_eq!(
+            s.particle_amount,
+            ParticleAmount::Low,
+            "off keeps the amount"
+        );
+        press(&mut screen, &mut s, Nav::Enter);
+        assert!(s.effects.particles && s.particle_amount == ParticleAmount::Low);
+        press(&mut screen, &mut s, Nav::Left);
+        assert!(!s.effects.particles);
         // Past the lighting and the screen fades: the screen shake, then the weather.
         for _ in 0..3 {
             press(&mut screen, &mut s, Nav::Down);
@@ -483,5 +535,46 @@ mod tests {
         press(&mut screen, &mut s, Nav::Enter);
         assert!(!s.effects.blood && s.effects.flicker);
         assert!(!s.reduced_effects, "the preset is untouched");
+    }
+
+    #[test]
+    fn particles_off_and_on_again_keep_the_amount_and_who_chose_it() {
+        let picked = AmountSource::Detected(particle_amount::Detected {
+            adapter: "Apple M5".into(),
+            probe: 1,
+            ns_per_px: Some(0.04),
+        });
+        let starts = [
+            (ParticleAmount::Max, AmountSource::Unchosen),
+            (ParticleAmount::Max, picked.clone()),
+            (ParticleAmount::Medium, picked),
+        ];
+        for (amount, source) in starts {
+            for (off, on) in [(Nav::Enter, Nav::Enter), (Nav::Enter, Nav::Left)] {
+                let (mut screen, mut s) = (SettingsScreen::default(), Settings::default());
+                (s.particle_amount, s.particle_source) = (amount, source.clone());
+                for _ in 0..7 {
+                    press(&mut screen, &mut s, Nav::Down);
+                }
+                press(&mut screen, &mut s, off);
+                assert!(!s.effects.particles, "{amount:?} {source:?}");
+                press(&mut screen, &mut s, on);
+                assert!(s.effects.particles, "{amount:?} {source:?}");
+                assert_eq!((s.particle_amount, &s.particle_source), (amount, &source));
+            }
+        }
+        // Max steps up to Off and back to Max, still the game's; a step to another amount is
+        // the player's.
+        let (mut screen, mut s) = (SettingsScreen::default(), Settings::default());
+        for _ in 0..7 {
+            press(&mut screen, &mut s, Nav::Down);
+        }
+        press(&mut screen, &mut s, Nav::Right);
+        assert!(!s.effects.particles);
+        press(&mut screen, &mut s, Nav::Right);
+        assert_eq!(s.particle_source, AmountSource::Unchosen);
+        press(&mut screen, &mut s, Nav::Left);
+        assert_eq!(s.particle_amount, ParticleAmount::Medium);
+        assert_eq!(s.particle_source, AmountSource::Player);
     }
 }

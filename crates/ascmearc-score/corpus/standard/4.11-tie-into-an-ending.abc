@@ -1,0 +1,8 @@
+%abc-2.1
+% 4.11 and 4.10: a tie in each ending reaches the note its pass plays next (design §5.6).
+X:1
+T:A tie into an ending
+M:4/4
+L:1/4
+K:C
+|: c2 d2 |1 e2 c2- :|2 e2 c2- | c4 |]

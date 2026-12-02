@@ -1,0 +1,81 @@
+# Sounds (docs/design/audio.md §3, docs/dev/audio.md). Presentation only: no rule of the game
+# reads this folder. Every sound is made by the game's own synthesiser from the numbers here: no
+# recordings. One file a family (interface.toml, world.toml, combat.toml, magic.toml); a mod
+# replaces a file whole.
+#
+# The folder holds:
+#   [[sound]]       a sound, in a family's file; a campaign's data/sounds/ may add families
+#   limits.toml     what the content may ask for ([limits]); required once there is a sound
+#   mix.toml        how the sounds are put together; required once there is a sound
+#
+# Units: seconds, hertz, decibels, semitones. Nothing is in samples, so nothing depends on the
+# device's rate. A share is 0 to 1.
+#
+# One shape, one meaning. A number is exactly that number. A *move*, on the fields marked so:
+# `{ from, to }` or `{ from, to, over }`: the value goes from `from` to `to` in `over` seconds
+# (0.0005 to 4; left out, the layer's whole length) and then holds `to`; hertz move by equal
+# ratios, `duty` in a straight line. A table with names is an optional part (`vibrato`, `tremolo`,
+# `jitter`, `echo`, `reverb`); a list of tables is a short sequence (`jumps`).
+#
+# Nothing is clamped: every number has a range (in parentheses), and one outside it fails the
+# load. Where numbers combine (a pitch with its jumps, its vibrato, and the jitter), the extremes
+# they can reach are checked. Unknown fields are errors.
+#
+# [[sound]], every field but id, category, and one layer optional:
+#   id           its name in rules and reports
+#   category     "interface", "world", "combat", "magic", or "alerts": its bus and volume row
+#   priority     who gives way when voices or a turn's room run out (0 to 9; default 5)
+#   instances    the most of it sounding at once (1 to 8; default 2)
+#   cooldown     seconds between two starts of it (0 to 10; default 0.05)
+#   spatial      whether its place pans and quietens it (default true; false for the interface)
+#   gain         dB, a trim after the loudness is made equal, by ear (-24 to 6; default 0)
+#   duck         dB the other categories are turned down while it starts (0 to 12; default 0)
+#   variations   renderings of it kept, its slots (1 to the limits' `variations`; default 1).
+#                Above 1 it needs something to vary: a jitter of pitch, time, or filter, or a noise
+#   jitter       how the slots differ: { pitch, time, filter, gain }, each optional
+#                  pitch    semitones every layer's freq moves, up or down (0 to 12)
+#                  time     share every time of the sound is longer or shorter by (0 to 0.5)
+#                  filter   semitones every lowpass and highpass moves (0 to 12)
+#                  gain     dB each play is quieter by, at most (0 to 6)
+#                Checked at both ends: a number a slot could take out of its range is refused
+#   seed         the name its slots' seeds are hashed from, in place of the id
+#   echo         { delay, feedback, mix, lowpass, spread }: the sum repeats, each repeat duller
+#                  delay (0.02 to 0.5 s), feedback (0 to 0.7), mix (0 to 1), lowpass (400 to
+#                  20000 Hz), spread (-1 to 1; default 0; not 0: the sound is stereo)
+#   reverb       { size, decay, damp, mix, width }: the sum, and its echo, in a small room
+#                  size (0.5 to 3), decay (0.1 to 4 s), damp (200 to 20000 Hz), mix (0 to 2),
+#                  width (0 to 1; default 0; not 0: the sound is stereo)
+#   lfe          dB: a feed for the subwoofer, the sound's low end below mix.toml's
+#                [lfe].crossover, at this level against the sound (-24 to 6; default none)
+#   layer        1 to the limits' `layers` [[sound.layer]], added together
+# A sound's length (its longest layer's end, and its echo's and room's tails) is at most the
+# limits' `length`.
+#
+# [[sound.layer]]: one oscillator, shaped by one envelope, through one filter pair, then made
+# rough on purpose if asked. Every field but wave optional.
+#   wave         "sine", "triangle", "saw", "square" (a pulse at half duty, no `duty` beside
+#                it), "pulse", "white", "pink", "brown" (noises), "lfsr", "lfsr_short" (the
+#                NES's shift register, long and short)
+#   freq         Hz, move (20 to 16000): the pitch, or a noise's clock. Required for a pitched
+#                wave and the two lfsr; a white, pink, or brown without it is full-band noise
+#   duty         share, move, pulse only (0.05 to 0.95; default 0.5)
+#   pit          true: the pitch of a PC speaker, 1 193 182 Hz over the nearest whole divisor
+#   jumps        up to 4 { at, semitones }: from `at` seconds on, the pitch is `semitones` from
+#                freq (at rising, inside the layer; -48 to 48)
+#   vibrato      { depth, rate, after }: semitones (0 to 12), Hz (0.1 to 40), seconds (0 to 4)
+#   repeat       Hz: the moves and jumps start over this often (1 to 60)
+#   at           seconds after the sound the layer starts (0 to 4; default 0)
+#   attack       seconds of a straight rise from silence (0.0005 to 2; default 0.002)
+#   hold         seconds at full (0 to 4; default 0)
+#   decay        seconds of the fall to silence (0.002 to 4; default 0.1)
+#   curve        "exp" (default) or "linear": the fall's shape
+#   tremolo      { depth, rate }: share (0 to 1), Hz (0.5 to 60)
+#   level        dB, the layer against the others (-40 to 0; default 0)
+#   lowpass      Hz, move (20 to 20000)
+#   resonance    Q of the low-pass (0.5 to 8; default 0.707). Needs lowpass
+#   highpass     Hz, move (20 to 20000)
+#   crush_rate   Hz, move: sampled this often and held between (100 to 20000)
+#   crush_bits   rounded to this many bits (1 to 16)
+#   drive        dB pushed into a soft curve (1 to 24)
+#   pan          where the layer sits in the sound's two ears, -1 left to 1 right (default 0;
+#                not 0: the sound is stereo)

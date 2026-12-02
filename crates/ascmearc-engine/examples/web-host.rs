@@ -51,7 +51,10 @@ mod page {
                         self.turned += 1;
                         self.send_cells = true;
                     }
-                    InputEvent::Key(_) | InputEvent::FocusLost => {}
+                    InputEvent::Key(_)
+                    | InputEvent::FocusLost
+                    | InputEvent::Gpu(_)
+                    | InputEvent::FillMeasured(_) => {}
                     InputEvent::CloseRequested => quit = true,
                 }
             }

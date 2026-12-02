@@ -11,7 +11,7 @@ expression: shown
                     │     Slides, camera      On                               │
                     │     Bloom and glow      On                               │
                     │     Heat haze           On                               │
-                    │     Particles           On                               │
+                    │     Particles           Max                              │
                     │     Lighting            Basic                            │
                     │     Screen fades        On                               │
                     │     Screen shake        On                               │

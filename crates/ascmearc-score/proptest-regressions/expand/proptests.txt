@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 2d5e7ea0e608d29e9166e8c179ae9390025684208156501852149c49f57e3bf4 # shrinks to tune = Tune { meter: (2, 4), key: "C", voices: [[[Note { accidental: "", letter: 'C', length: 1 }, Chord([('C', 1), ('C', 8)]), Note { accidental: "", letter: 'G', length: 1 }, Note { accidental: "", letter: 'G', length: 1 }, Note { accidental: "", letter: 'G', length: 1 }, Note { accidental: "", letter: 'G', length: 1 }, Note { accidental: "", letter: 'G', length: 1 }, Note { accidental: "", letter: 'G', length: 1 }]]], repeat: None }

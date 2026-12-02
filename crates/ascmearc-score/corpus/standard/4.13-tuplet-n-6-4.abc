@@ -1,7 +1,8 @@
 %abc-2.1
-% 4.13: as 4.13-tuplet-n-3-8; 6/4 is not in the list either.
+% 4.13: as 4.13-tuplet-n-3-8; 6/4 is not in the list either. The rests fill each bar (an
+% eighth is the unit: §3.1.7).
 X:1
 T:Tuplets of n in 6/4
 M:6/4
 K:C
-(5abcde|(7abcdefg|(9abcdefgab|
+(5abcde z10|(7abcdefg z10|(9abcdefgab z10|
