@@ -284,9 +284,9 @@ fn everyone_in_town_is_at_peace_with_the_player() {
     let others: Vec<&Actor> = (w.state.actors.values())
         .filter(|a| a.level == "ceaptun" && a.id != player)
         .collect();
-    // Eight townsfolk, six people (the smith's apprentice among them), two keepers, four training
-    // dummies, two dogs, and two cats.
-    assert_eq!(others.len(), 24);
+    // Eight townsfolk, six people (the smith's apprentice among them), the Gæsthūs's organist, two
+    // keepers, four training dummies, two dogs, and two cats.
+    assert_eq!(others.len(), 25);
     for actor in others {
         assert_ne!(
             w.stance(actor.id, player),

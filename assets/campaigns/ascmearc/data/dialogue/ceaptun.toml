@@ -65,6 +65,30 @@ lines = [
     "Them deep gnomes drive a 'ard bargain, but their goods is lovely.",
 ]
 
+# The Gæsthūs's organist, at the portative organ in the inn's corner (#2394): one-liners and what
+# he sings over the keys, no topics.
+[[dialogue]]
+creature = "organist"
+greet = "Evenin'. Sit yerself down, I take requests. Don't mean I play 'em."
+greet_evil = [
+    "I play for payin' folk, not for the likes o' you.",
+    "Godgifu! There's one 'ere wants showin' the door.",
+]
+lines = [
+    "Pump, press, an' the pipes do the rest. Easy, innit.",
+    "Godgifu pays me in ale an' a bed. Fair wage, that.",
+    "Mice got in the bellows last winter. Squeaked for a month, it did.",
+    "Sister Hild says me tunes ain't fit for the Mynster. Suits me.",
+    "Folk dance to it on market nights. Tables an' all.",
+    "One o' the keys sticks. Nobody's noticed yet.",
+]
+mutter = { chance = 2, verb = "sings", lines = [
+    "Over the pass and down to the river...",
+    "Fill the cup, Godgifu, fill the cup...",
+    "...oh the miller's daughter, she...",
+    "Snow on the high road, ale in the low...",
+] }
+
 # Sister Hild of the Mynster, Cēaptūn's temple: she heals, for gold.
 [[dialogue]]
 npc = "hild"

@@ -1,9 +1,10 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+assertion_line: 212
+expression: shown
 ---
  You are burdened.
- Your squire says: "The rabble 'ere don't know quality, m'lord. I do."
+ Your squire says: "If yer don't mind me sayin', m'lord, yer look more 'andsome every time."
 
 
 ┌─ Messages ───────────────────────────────────────────────────────────────────────────────────────┐
@@ -24,7 +25,7 @@ expression: "render(case, content.clone())"
 │ You receive 990 gold coins, a scroll labelled QUAPRAXAM, a chain mail shirt (magic), a scroll    │
 │   labelled BEKXAM, and a scroll labelled VENFOOYO.                                               │
 │ You are burdened.                                                                                │
-│ Your squire says: "The rabble 'ere don't know quality, m'lord. I do."                            │
+│ Your squire says: "If yer don't mind me sayin', m'lord, yer look more 'andsome every time."      │
 │                                                                                                  │
 │ v or Esc close                                                                                   │
 └──────────────────────────────────────────────────────────────────────────────────────────────────┘
