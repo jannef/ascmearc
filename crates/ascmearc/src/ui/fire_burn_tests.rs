@@ -194,3 +194,26 @@ fn no_standing_flames_in_the_field() {
     assert_eq!(fire.flames(LIT), 0.0);
     assert_eq!(fire.flames(Pos::new(0, 0)), 1.0);
 }
+
+/// Only what the player sees is in the field: a big fire spreading over cells in sight and out
+/// of it (the courtyard's unseen corners) puts none of the unseen or remembered cells in it,
+/// nor draws any of them other than as the game has them.
+#[test]
+fn only_cells_in_sight_are_in_the_field() {
+    let mut game = courtyard();
+    let mut fire = Fire::default();
+    game.apply(&"zone:fire@22,9,8".parse().expect("an action"));
+    for k in 0..6 {
+        game.apply(&"wait".parse().expect("an action"));
+        fire.update(&game, &at(10.0 * k as f32), &effects());
+        fire.update(&game, &at(10.0 * k as f32 + 0.25), &effects());
+        let view = game.world.perception();
+        assert!(!view.blazes().is_empty(), "the fire is in sight");
+        for p in fire.cells.keys().chain(fire.shown().iter().map(|(p, _)| p)) {
+            assert!(
+                matches!(view.cell(*p), CellView::Visible(_)),
+                "{p:?} is in the field but not in sight"
+            );
+        }
+    }
+}
