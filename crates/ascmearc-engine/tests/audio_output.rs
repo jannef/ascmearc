@@ -905,6 +905,7 @@ fn the_callbacks_state_dropped_on_a_third_thread_hands_everything_back() {
         match item {
             Garbage::Buffer { number, samples } => back.push((number, samples)),
             Garbage::Refused { number, .. } => panic!("refused {number}"),
+            Garbage::Stream { .. } => panic!("no stream here"),
         }
     }
     back.sort_by_key(|(number, _)| *number);

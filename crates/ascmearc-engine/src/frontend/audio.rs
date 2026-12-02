@@ -49,6 +49,10 @@ pub struct Audio {
     pub plays: Vec<Play>,
     /// Fade every play out now (the run was left).
     pub stop: bool,
+    /// What the streams do (docs/design/audio.md, docs/design/music.md §11.1): pieces loaded,
+    /// played in slots, faded, stopped, forgotten. Plain values; the host passes them to its
+    /// set-up thread in order, which asks a [`StreamMaker`] for the streams themselves.
+    pub streams: Vec<StreamCommand>,
 }
 
 /// The levels: linear gains, each smoothed by the host over [`MixParams::smooth`].
@@ -164,6 +168,95 @@ pub trait BufferMaker: Send {
     /// The next step of the buffer begun: a bounded piece of work (at most 4096 frames of
     /// rendering, or of the measuring and scaling that follow it). `Done` is the whole buffer.
     fn step(&mut self) -> Step<Buffer>;
+}
+
+/// A thing that sounds for as long as it likes: music now, ambience later (docs/design/music.md
+/// §11.1). Made by a [`StreamMaker`] on the host's set-up thread and moved, whole, to where the
+/// audio is made; it never rides in a frame. The mixer holds it in a slot, under a gain of the
+/// slot's own, on a bus.
+pub trait Stream: Send {
+    /// The next frames, stereo and interleaved, at the device's rate: `out` is wholly written.
+    /// On the audio thread: it allocates nothing, frees nothing, locks nothing, and does no
+    /// I/O. Returns whether there is more to come; after `false` it is not asked again.
+    fn render(&mut self, out: &mut [f32]) -> bool;
+    /// A control of its maker's own (music: 0 is mono). On the audio thread, between blocks.
+    fn set(&mut self, control: u16, value: f32);
+    /// Where it has got to. Never called while `render` may be: on the desktop, only once the
+    /// stream has left the audio thread; in the worklet, between two blocks.
+    fn mark(&self) -> Mark;
+}
+
+impl<T: Stream + ?Sized> Stream for Box<T> {
+    fn render(&mut self, out: &mut [f32]) -> bool {
+        (**self).render(out)
+    }
+
+    fn set(&mut self, control: u16, value: f32) {
+        (**self).set(control, value);
+    }
+
+    fn mark(&self) -> Mark {
+        (**self).mark()
+    }
+}
+
+impl std::fmt::Debug for dyn Stream {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Stream")
+    }
+}
+
+/// A stream's place, in its maker's own terms. The engine carries it from [`Stream::mark`] to
+/// [`StreamMaker::play`] and does not read it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Mark(pub [u64; 2]);
+
+/// Builds streams from pieces. Given to the host by the game when the host starts; lives on the
+/// host's set-up thread and is called nowhere else.
+pub trait StreamMaker: Send {
+    /// Keeps a piece's bytes. Builds nothing yet.
+    fn load(&mut self, piece: u32, bytes: &[u8]) -> Result<(), String>;
+    /// The device's rate from now on. What was built for another rate is dropped; what was
+    /// built for this one is kept (a reopening for a new layout times nothing again).
+    fn open(&mut self, rate: u32);
+    /// One bounded step of building `piece` for the open rate. The set-up thread takes what is
+    /// waiting for it between two steps.
+    fn build(&mut self, piece: u32) -> Step<()>;
+    /// A stream of a built piece, from its start or from a mark.
+    fn play(&mut self, piece: u32, resume: Option<Mark>) -> Option<Box<dyn Stream>>;
+    /// The piece's bytes, and all built from them, are not needed again.
+    fn forget(&mut self, piece: u32);
+}
+
+/// What a frame asks of the streams, client to host. Plain data, so that a frame keeps its
+/// derives: no stream, box, or closure crosses, only numbers and one piece's bytes, once. A
+/// host trusts none of it: a command that names a slot, a piece, a bus, or a kind it does not
+/// have, or carries a number that is not finite, does nothing.
+#[derive(Clone, Debug, PartialEq)]
+pub enum StreamCommand {
+    /// A piece's bytes, once, when the content is ready; `kind` names its maker.
+    Load {
+        piece: u32,
+        kind: u16,
+        bytes: Arc<[u8]>,
+    },
+    /// The piece from its start in `slot`, on `bus`, at the linear `gain`, faded in over `fade`
+    /// seconds; what the slot played fades out over the same `fade`.
+    Play {
+        slot: u8,
+        piece: u32,
+        bus: u8,
+        gain: f32,
+        fade: f32,
+    },
+    /// The slot's gain moves to `gain` in a straight line over `over` seconds.
+    Gain { slot: u8, gain: f32, over: f32 },
+    /// A control of the slot's stream ([`Stream::set`]).
+    Set { slot: u8, control: u16, value: f32 },
+    /// The slot's stream fades out over `fade` seconds and leaves.
+    Stop { slot: u8, fade: f32 },
+    /// The piece is not played again: its maker lets it go.
+    Forget { piece: u32 },
 }
 
 /// What one step of a maker's work says.
