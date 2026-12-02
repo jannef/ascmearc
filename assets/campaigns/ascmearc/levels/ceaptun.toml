@@ -26,8 +26,9 @@
 #
 # South of the square: the Mynster (stone), the temple, a sanctuary (the [[room]] table: wounds
 # heal faster and nothing hostile steps in) where Sister Hild (H) cures and mends for gold; the
-# Gæsthūs (the inn), where Godgifu (G) has news of the march and bread on the table for
-# travellers; Reeve Leofric's house (L); Factor Wulfrun's office (F); and in the south-east corner
+# Gæsthūs (the inn), where Godgifu (G) has news of the march and bread by her counter for
+# travellers, her ale barrels behind her, a hearth, tables and stools for her guests, and in the
+# north-west corner the organist (o) at his portative organ (#2394); Reeve Leofric's house (L); Factor Wulfrun's office (F); and in the south-east corner
 # the Gildhalle, the hall of the Weyfarers' Gilde (docs/design/adventurers-guild.md §4), where
 # Wat One-Eye (M) gives the guild's work, its bounty board (N) beside the door; across the lane
 # its yard, where training dummies (Y) stand to be struck and shot at. A shrine stone
@@ -65,12 +66,12 @@ TTTTTT#TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
 ......#."""""""".:................:::::::::::::::::::::::................,,,,,,,,,,,,,↓↓..
 ..T...#."""""""".:::5:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::....↓↓..
 ......#.""T"""""...######t+t######....WWWWWWt+tWWWWWW...WWWW+WWWW...WWWW+WWWWWWWW+WNWW↓↓.T
-......#.""""""""...#ppppppppppppp#.O..WpppppppppppppW...WpppppppW...WpppppppWWpppppppW↓↓..
-......#.""""""""...#pplppppppplpp#....WpppppppppppppW...WpppppppW...WpppppppWWplpppplW↓↓..
-....T.#.""""""""T..#pppppppHppppp#.**.WpplppppppplppW.T.WplpppppW.T.WppppplpWWpppppppW↓↓..
+......#.""""""""...#ppppppppppppp#.O..W♫opppppppppppW...WpppppppW...WpppppppWWpppppppW↓↓..
+......#.""""""""...#pplppppppplpp#....WpsΠΠsppppsΠspW...WpppppppW...WpppppppWWplpppplW↓↓..
+....T.#.""""""""T..#pppppppHppppp#.**.WBplppppΠΠΠlppW.T.WplpppppW.T.WppppplpWWpppppppW↓↓..
 ......#.""""""""...#ppppppppppppp#.*..WpppppppGpppppW...WpppLpppW...WpppFpppWWpppppppW↓↓..
-......#.""""""""...#pplppp_ppplpp#....WpppppppppppppW...WpppppppW...WpppppppWWpppMpppW↓↓T.
-.T....#.""""""""T..#ppppppppppppp#....WpppppppppppppW...WWWWWWWWW...WWWWWWWWWWWWWWWWWW↓↓..
+......#.""""""""...#pplppp_ppplpp#....WpppppppppsΠspW...WpppppppW...WpppppppWWpppMpppW↓↓T.
+.T....#.""""""""T..#ppppppppppppp#....WpsΠspp○○○ppppW...WWWWWWWWW...WWWWWWWWWWWWWWWWWW↓↓..
 ......#.""""""""...###############..T.WWWWWWWWWWWWWWW..T..............................↓↓..
 ......#.................................c.............................................↓↓..
 TTTTTT#TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT↓↓TT
@@ -113,6 +114,10 @@ TTTTTT#TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
 "=" = "bed"
 "Π" = "table"
 "s" = "stool"
+# The Gæsthūs's ale barrels, behind Godgifu's counter (#2394).
+"○" = "barrel"
+# The Gæsthūs's portative organ in its north-west corner (#2394): the hook for the tavern's music.
+"♫" = "portative_organ"
 # The town's dogs and cats.
 "d" = { terrain = "grass", creature = "hound", route = "E10 W10" }
 "e" = { terrain = "grass", creature = "hound", route = "E40 W40" }
@@ -121,6 +126,8 @@ TTTTTT#TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
 # The town's people (campaigns/ascmearc/data/dialogue/ceaptun.toml).
 "H" = { terrain = "plank_floor", creature = "sister", npc = "hild", faction = "ceaptun" }
 "G" = { terrain = "plank_floor", creature = "innkeeper", npc = "godgifu", faction = "ceaptun" }
+# The Gæsthūs's organist, at his organ: no route, so he keeps to it (#2394).
+"o" = { terrain = "plank_floor", creature = "organist", faction = "ceaptun" }
 "L" = { terrain = "plank_floor", creature = "reeve", npc = "leofric", faction = "ceaptun" }
 "F" = { terrain = "plank_floor", creature = "mine_factor", npc = "wulfrun", faction = "ceaptun" }
 "M" = { terrain = "plank_floor", creature = "guildmaster", npc = "wat", faction = "ceaptun" }
@@ -138,7 +145,7 @@ TTTTTT#TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
 effect = "sanctuary"
 area = [19, 22, 33, 29]
 
-# Bread and apples on the Gæsthūs's table, free to travellers.
+# Bread and apples by the Gæsthūs's counter, free to travellers.
 [[pile]]
 at = [44, 26]
 objects = ["bread*2", "apple*3"]
