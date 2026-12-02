@@ -46,7 +46,7 @@ use crate::render::title::Easel;
 use crate::render::{ConsoleLayout, Effects, Rendering, VisualTime};
 use crate::settings::{Lighting, Palette, Role, Settings};
 use ascmearc_core::Pos;
-use ascmearc_core::content::{Content, ShapeLight, ShapeStrength};
+use ascmearc_core::content::{Content, ShapeLight};
 use glam::{IVec2, UVec2};
 
 /// What the map's presentation reads of the rest of the client's rendering: the UI console
@@ -525,17 +525,13 @@ impl MapPresentation {
     }
 
     /// Shape light of the scene on the map's layers (`data/shape_light.toml`, #2293): its
-    /// strength on the map, and the numbers it is of. A run's from its own content, the
+    /// tilt on the map, and the lean. A run's from its own content, the
     /// title scene's and the death scene's from the client's `content`, as their glyphs take
     /// it.
-    pub(crate) fn shape_light(
-        &self,
-        content: &Content,
-        run: Option<&Tracked<Game>>,
-    ) -> (ShapeStrength, ShapeLight) {
-        let of = |c: &Content, pick: fn(&ShapeLight) -> ShapeStrength| {
-            let shape = *c.shape_light();
-            (pick(&shape), shape)
+    pub(crate) fn shape_light(&self, content: &Content, run: Option<&Tracked<Game>>) -> (f32, f32) {
+        let of = |c: &Content, pick: fn(&ShapeLight) -> f32| {
+            let shape = c.shape_light();
+            (pick(shape), shape.lean)
         };
         match (self.memory.owner, run) {
             (Some(Layers::Title), _) => of(content, |s| s.title),
@@ -566,15 +562,9 @@ impl MapPresentation {
         glow::compose(resend, glows, glyphs, shared.font, shared.atlas, sent)
     }
 
-    /// The free-glyph layer for the frame (`Frame::glyphs`); `shape` is the shape light whose
-    /// bevel and tilt it takes.
-    pub(crate) fn pack_glyphs(
-        &mut self,
-        resend: bool,
-        shape: &ShapeLight,
-        shared: Shared,
-    ) -> frontend::FreeGlyphs {
-        free_glyph::compose(resend, shape, &self.free, shared.atlas, &mut self.free_sent)
+    /// The free-glyph layer for the frame (`Frame::glyphs`).
+    pub(crate) fn pack_glyphs(&mut self, resend: bool, shared: Shared) -> frontend::FreeGlyphs {
+        free_glyph::compose(resend, &self.free, shared.atlas, &mut self.free_sent)
     }
 
     /// The particle layer for the frame (`Frame::particles`): the parameters, and what changed

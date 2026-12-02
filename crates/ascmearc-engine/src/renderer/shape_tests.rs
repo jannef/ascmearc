@@ -11,11 +11,8 @@ use crate::frontend::{
 const SIZE: [u32; 2] = [16, 4];
 const WHITE: [u8; 4] = [255, 255, 255, 255];
 const BLACK: [u8; 4] = [0, 0, 0, 255];
-const STRENGTH: f32 = 0.3;
-const RIM: f32 = 0.1;
-const BEVEL: f32 = 1.0;
 const LEAN: f32 = 0.5;
-const TILT: f32 = 0.2;
+const TILT: f32 = 0.6;
 
 /// Slot 1: ink in its columns 1 and 2; its distance field a byte a column (outside 0.5, inside
 /// 0.875). Slot 0 far from any ink.
@@ -43,8 +40,8 @@ fn grid() -> LightGrid {
 }
 
 /// The four cells, black on black but for the bar in the second (`inked`), white; shape light
-/// at `strength` and `rim`.
-fn map(inked: bool, strength: f32, rim: f32) -> Frame {
+/// at `tilt`.
+fn map(inked: bool, tilt: f32) -> Frame {
     let mut frame = frame();
     frame.atlas = Some(Atlas {
         crisp: bar(255, 0),
@@ -57,11 +54,8 @@ fn map(inked: bool, strength: f32, rim: f32) -> Frame {
     p.clip_max = [16.0, 4.0];
     p.sdf_cell = [4.0; 2];
     p.sdf_scale = 1.0;
-    p.shape_strength = strength;
-    p.shape_rim = rim;
-    p.shape_bevel = BEVEL;
     p.shape_lean = LEAN;
-    p.shape_tilt = TILT;
+    p.shape_tilt = tilt;
     let mut cells = Cells {
         size: [4, 1],
         glyphs: vec![0; 16],
@@ -80,8 +74,6 @@ fn map(inked: bool, strength: f32, rim: f32) -> Frame {
     g.cell_size = [4.0; 2];
     g.sdf_cell = [4.0; 2];
     g.sdf_scale = 1.0;
-    g.shape_bevel = BEVEL;
-    g.shape_tilt = TILT;
     frame
 }
 
@@ -99,47 +91,27 @@ fn bar_red(picture: &[[u8; 4]]) -> [i32; 2] {
     [5, 6].map(|x| i32::from(picture[16 + x][0]))
 }
 
-/// The side of the bar facing the brighter cell is brighter, the far side darker; off, the two
-/// are alike.
-#[test]
-fn a_stroke_facing_the_light_is_brighter_in_basic_light() {
-    let Some(gpu) = super::test_gpu::shared() else {
-        return;
-    };
-    let [near, far] = bar_red(&drawn(&gpu, &map(true, STRENGTH, RIM)));
-    let [plain, other] = bar_red(&drawn(&gpu, &map(true, 0.0, 0.0)));
-    assert_eq!(plain, other, "off, the light leans nowhere");
-    assert!(near > plain && far < plain, "{near} {plain} {far}");
-}
-
-/// The tilt lights the glyph's half toward the light more and its far half less, on top of
-/// the bevel: the bar's far column darker with it than without, the near one no darker.
+/// The tilt lights the glyph's half toward the light more and its far half less: the bar's far
+/// column darker with it than without, the near one no darker; off, the two are alike.
 #[test]
 fn the_tilt_lights_the_half_toward_the_light() {
     let Some(gpu) = super::test_gpu::shared() else {
         return;
     };
-    let tilted = |tilt: f32| {
-        let mut frame = map(true, STRENGTH, RIM);
-        frame.map.params.shape_tilt = tilt;
-        bar_red(&drawn(&gpu, &frame))
-    };
-    let [near, far] = tilted(0.6);
-    let [flat_near, flat_far] = tilted(0.0);
-    assert!(
-        far < flat_far && near >= flat_near,
-        "{near} {flat_near} {far} {flat_far}"
-    );
+    let [near, far] = bar_red(&drawn(&gpu, &map(true, TILT)));
+    let [plain, other] = bar_red(&drawn(&gpu, &map(true, 0.0)));
+    assert_eq!(plain, other, "off, the light leans nowhere");
+    assert!(far < other && near >= plain, "{near} {plain} {far} {other}");
 }
 
-/// In even light nothing changes, whatever the strength.
+/// In even light nothing changes, whatever the tilt.
 #[test]
 fn in_even_light_shape_light_changes_nothing() {
     let Some(gpu) = super::test_gpu::shared() else {
         return;
     };
-    let even = |strength: f32| {
-        let mut frame = map(true, strength, RIM);
+    let even = |tilt: f32| {
+        let mut frame = map(true, tilt);
         let mut grid = grid();
         let level = 0.6f32.to_ne_bytes();
         for texel in grid.light.chunks_mut(16) {
@@ -150,7 +122,7 @@ fn in_even_light_shape_light_changes_nothing() {
         frame.light = Some(Light::Grid(grid));
         drawn(&gpu, &frame)
     };
-    assert_eq!(even(STRENGTH), even(0.0));
+    assert_eq!(even(TILT), even(0.0));
 }
 
 /// A glyph is lit by its shape the same as a free glyph (a creature on the move) as in its
@@ -162,12 +134,12 @@ fn a_free_glyph_is_lit_by_its_shape_as_its_cell_would_be() {
     let Some(gpu) = super::test_gpu::shared() else {
         return;
     };
-    let in_cell = drawn(&gpu, &map(true, STRENGTH, RIM));
-    let unshaped = drawn(&gpu, &map(true, 0.0, 0.0))[16 + 5];
+    let in_cell = drawn(&gpu, &map(true, TILT));
+    let unshaped = drawn(&gpu, &map(true, 0.0))[16 + 5];
     let grid = grid();
     let lean = light_lean_at(|t| grid.luma(t), [2.5, 1.5], [4.0; 2], LEAN);
     assert!(lean[0] < 0.0 && lean[1] == 0.0, "{lean:?}");
-    let mut free = map(false, STRENGTH, RIM);
+    let mut free = map(false, TILT);
     let color = [
         linear(unshaped[0]),
         linear(unshaped[1]),
@@ -180,7 +152,7 @@ fn a_free_glyph_is_lit_by_its_shape_as_its_cell_would_be() {
         local,
         color,
         glyph: [1, GLYPH_CRISP | GLYPH_SHAPED, 0, 0],
-        shape: [lean[0], lean[1], STRENGTH, RIM],
+        shape: [lean[0], lean[1], TILT],
         ..GlyphVertex::default()
     });
     free.glyphs.vertices = Some(vertices.to_vec());

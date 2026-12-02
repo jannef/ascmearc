@@ -123,9 +123,6 @@ pub(super) fn console(p: &ConsoleParams) -> Packed {
         .f32("blur_px", p.blur_px)
         .vec2("sdf_cell", p.sdf_cell)
         .f32("sdf_scale", p.sdf_scale)
-        .f32("shape_strength", p.shape_strength)
-        .f32("shape_rim", p.shape_rim)
-        .f32("shape_bevel", p.shape_bevel)
         .f32("shape_lean", p.shape_lean)
         .f32("shape_tilt", p.shape_tilt)
         .end(8)
@@ -208,8 +205,6 @@ pub(super) fn glyphs(p: &FreeGlyphParams) -> Packed {
         .vec2("sky_cell", p.sky_cell)
         .vec2("sdf_cell", p.sdf_cell)
         .f32("sdf_scale", p.sdf_scale)
-        .f32("shape_bevel", p.shape_bevel)
-        .f32("shape_tilt", p.shape_tilt)
         .end(8)
 }
 
@@ -397,7 +392,7 @@ pub(super) fn emitters(rows: &[EmitterRow]) -> Vec<u8> {
 }
 
 /// Bytes of one [`GlyphVertex`] in the free glyphs' vertex buffer.
-pub(super) const GLYPH_VERTEX: usize = 120;
+pub(super) const GLYPH_VERTEX: usize = 116;
 
 /// Bytes of one [`GlowVertex`] in the glow's vertex buffer.
 pub(super) const GLOW_VERTEX: usize = 60;
@@ -466,14 +461,14 @@ mod tests {
     fn a_vertex_ends_with_its_morph_and_shape() {
         let vertex = GlyphVertex {
             morph: [7, 0.25f32.to_bits()],
-            shape: [0.5, -0.5, 0.06, 0.03],
+            shape: [0.5, -0.5, 0.06],
             ..GlyphVertex::default()
         };
         let bytes = glyph_vertices(&[vertex]);
         assert_eq!(bytes[96..100], 7u32.to_ne_bytes());
         assert_eq!(bytes[100..104], 0.25f32.to_ne_bytes());
         assert_eq!(bytes[104..108], 0.5f32.to_ne_bytes());
-        assert_eq!(bytes[116..120], 0.03f32.to_ne_bytes());
+        assert_eq!(bytes[112..116], 0.06f32.to_ne_bytes());
     }
 
     #[test]
@@ -501,7 +496,7 @@ mod tests {
             ..ConsoleParams::default()
         };
         let bytes = console(&p);
-        assert_eq!(bytes.len(), 112);
+        assert_eq!(bytes.len(), 104);
         assert_eq!(bytes[64..68], (-2i32).to_ne_bytes());
         assert_eq!(bytes[68..72], 7i32.to_ne_bytes());
     }

@@ -25,8 +25,8 @@
 // Cells nothing was drawn into are transparent (background alpha 0), so layers below show through.
 //
 // Visual lighting lights the map grid's terrain per pixel; see `lighting.wgsl`. Shape light
-// (`shape.wgsl`) lights a lit glyph's ink a little by its shape, from the way the light falls
-// across its cell (`light_lean`); off (0) on the UI console.
+// (`shape.wgsl`) tilts a lit glyph's light toward the side its cell's light comes from
+// (`light_lean`); off (0) on the UI console.
 
 
 struct ConsoleParams {
@@ -59,13 +59,8 @@ struct ConsoleParams {
     // A slot of the atlas's distance field in texels, and its texels a pixel of a cell.
     sdf_cell: vec2<f32>,
     sdf_scale: f32,
-    // Shape light: how much a stroke's side facing the light gains, the rim's, the bevel's
-    // width in pixels of the cell (`shape_gain`), the share at which the light leans fully
-    // (`light_lean`), and how much the glyph's side toward the light gains; with the first two
-    // 0 it is off.
-    shape_strength: f32,
-    shape_rim: f32,
-    shape_bevel: f32,
+    // Shape light: the share at which the light leans fully across a cell (`light_lean`), and
+    // how much the glyph's half toward the light gains (`shape_gain`); with the tilt 0 it is off.
     shape_lean: f32,
     shape_tilt: f32,
 }
@@ -142,23 +137,22 @@ fn coverage_smooth(index: u32, local: vec2<f32>) -> f32 {
 }
 
 // How far `local` (pixels of the cell) is outside the ink of glyph `index`, in pixels of the
-// cell (negative inside): the atlas's distance field, read as the free glyphs read it.
+// cell (negative inside): the atlas's distance field, read as the free glyphs read it. Dynamic
+// light's glyph normals read it (`glyph_normal`).
 fn glyph_outside(index: u32, local: vec2<f32>) -> f32 {
     let slot = vec2<f32>(slot_of(index));
     return sdf_outside(sdf, smooth_sampler, slot, params.sdf_cell, params.sdf_scale, local);
 }
 
-// Glyph `index`'s distance field about `local` (pixels of the cell): `sdf_shape`.
-fn glyph_shape(index: u32, local: vec2<f32>) -> SdfShape {
-    let slot = vec2<f32>(slot_of(index));
-    return sdf_shape(sdf, smooth_sampler, slot, params.sdf_cell, params.sdf_scale, local);
-}
-
-// The outward normal of a stroke whose field is `shape`: the distance field's gradient, unit
-// long, pointing away from the ink; zero where the field is flat (a one-texel field, far from
-// any ink).
-fn stroke_normal(shape: SdfShape) -> vec2<f32> {
-    let g = shape.gradient;
+// The outward normal of glyph `index`'s stroke at `local` (pixels of the cell): the distance
+// field's gradient, unit long, pointing away from the ink; zero where the field is flat (a
+// one-texel field, far from any ink).
+fn glyph_normal(index: u32, local: vec2<f32>) -> vec2<f32> {
+    let h = 0.5;
+    let g = vec2(
+        glyph_outside(index, local + vec2(h, 0.0)) - glyph_outside(index, local - vec2(h, 0.0)),
+        glyph_outside(index, local + vec2(0.0, h)) - glyph_outside(index, local - vec2(0.0, h)),
+    );
     let size = length(g);
     return select(vec2(0.0), g / size, size > 1e-4);
 }
@@ -396,12 +390,9 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     }
     // Visual light, sampled where the pixel is (not where haze moved the glyph from); on the
     // glyph's stroke, with dynamic light, leaning toward the lights (`lit_at`).
-    let shaping = params.shape_strength > 0.0 || params.shape_rim > 0.0;
-    var stroke = SdfShape(0.0, vec2(0.0));
     var normal = vec2(0.0);
-    if (REAL_LIGHTS || shaping) && shaped && coverage > 0.0 {
-        stroke = glyph_shape(index, shape_local);
-        normal = stroke_normal(stroke);
+    if REAL_LIGHTS && shaped && coverage > 0.0 {
+        normal = glyph_normal(index, shape_local);
     }
     let lit = lit_at(cell, local / params.cell_size, normal, params.cell_size);
     let light = lit.plain;
@@ -430,20 +421,11 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         bg = vec4(min(bg.rgb, vec3(1.0)), bg.a);
     }
     // Shape light, last, as the free glyphs take it over their lit colour.
-    if shaping && light.lit {
+    if params.shape_tilt > 0.0 && light.lit {
         let lean = light_lean(cell, params.cell_size, params.shape_lean);
         let half = 0.5 * params.cell_size;
         let across = (shape_local - half) / half;
-        let gain = shape_gain(
-            stroke,
-            lean,
-            params.shape_strength,
-            params.shape_rim,
-            params.shape_bevel,
-            across,
-            params.shape_tilt,
-        );
-        fg = shape_lit(fg, gain);
+        fg = shape_lit(fg, shape_gain(lean, across, params.shape_tilt));
     }
     return compose(fg, coverage, bg);
 }

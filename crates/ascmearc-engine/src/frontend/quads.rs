@@ -43,7 +43,7 @@ pub const GLYPH_SKY: u32 = 2;
 pub const GLYPH_MORPH: u32 = 4;
 
 /// Glyph flag: lit by its shape as the map's glyphs are (`shape.wgsl`), with
-/// [`GlyphVertex::shape`]'s lean, strength, and rim and [`FreeGlyphParams::shape_bevel`].
+/// [`GlyphVertex::shape`]'s lean and tilt.
 /// Without it the glyph is drawn in its colour alone.
 pub const GLYPH_SHAPED: u32 = 8;
 
@@ -68,8 +68,8 @@ pub struct GlyphVertex {
     pub morph: [u32; 2],
     /// With [`GLYPH_SHAPED`]: the lean of the light across the glyph, in the glyph's own frame
     /// (turned with it: [`light_lean`](super::light_lean)'s, at most 1 long), then shape
-    /// light's strength and rim.
-    pub shape: [f32; 4],
+    /// light's tilt.
+    pub shape: [f32; 3],
 }
 
 /// The free-glyph shader's parameters (its uniform).
@@ -95,10 +95,6 @@ pub struct FreeGlyphParams {
     /// its texels a pixel of a cell.
     pub sdf_cell: [f32; 2],
     pub sdf_scale: f32,
-    /// Shape light's bevel, in pixels of the cell, and how much a glyph's side toward the light
-    /// gains across the whole glyph ([`GLYPH_SHAPED`]).
-    pub shape_bevel: f32,
-    pub shape_tilt: f32,
 }
 
 /// The glow layer, drawn twice from the same quads: under the free glyphs (the halos) and over

@@ -186,20 +186,18 @@ from the one glyph into the other. The colour is the vertex's: the client blends
 - *The console binds it too* (#2293): the map and UI layers have the field at binding 11 and
   the same two numbers in `ConsoleParams` (`sdf_cell`, `sdf_scale`; the client sends the
   atlas's), and read it through the free glyphs' own function (`renderer/sdf.wgsl::sdf_outside`;
-  `console.wgsl::glyph_outside` for a cell's glyph; `sdf.wgsl::sdf_shape` for the field about a
-  point, its distance and gradient). Dynamic light's glyph normals and shape light read it
-  (`docs/dev/rendering.md` "Dynamic light", "Shape light"); a GPU test reads it back through a
-  probe stage (`renderer/console_probe.wgsl`) and holds it to the field's bytes.
+  `console.wgsl::glyph_outside` for a cell's glyph). Dynamic light's glyph normals read it
+  (`docs/dev/rendering.md` "Dynamic light"); a GPU test reads it back through a probe stage
+  (`renderer/console_probe.wgsl`) and holds it to the field's bytes.
 - *Shape light on both layers* (#2293): one function, `renderer/shape.wgsl::shape_gain`, joined
-  into the console and the free glyphs, lights a glyph's ink by its shape. The console takes the
-  light's lean from its light textures per cell (`lighting.wgsl::light_lean`) and its numbers from
-  `ConsoleParams` (`shape_strength`, `shape_rim`, `shape_bevel`, `shape_lean`, `shape_tilt`; 0
-  on the UI); a free glyph
-  flagged `frontend::GLYPH_SHAPED` takes them from its vertex (`GlyphVertex::shape`: the lean in
-  the glyph's own frame, the strength, the rim) and `FreeGlyphParams` (`shape_bevel`,
-  `shape_tilt`), the lean
-  worked out by the client with `frontend::light_lean_at` (the Rust mirror of `light_lean`,
-  between cells bilinear). So the free-glyph pipeline binds no light texture.
+  into the console and the free glyphs, tilts a lit glyph's light toward the side it comes
+  from. The console takes the light's lean from its light textures per cell
+  (`lighting.wgsl::light_lean`) and its numbers from `ConsoleParams` (`shape_lean`,
+  `shape_tilt`; the tilt 0 on the UI); a free glyph flagged `frontend::GLYPH_SHAPED` takes them
+  from its vertex (`GlyphVertex::shape`: the lean in the glyph's own frame, and the tilt), the
+  lean worked out by the client with `frontend::light_lean_at` (the Rust mirror of
+  `light_lean`, between cells bilinear). So the free-glyph pipeline binds no light texture, and
+  shape light reads no distance field.
 - *How it is made* (`render/sdf.rs`): from the supersampled coverage, by an exact Euclidean
   distance transform (Felzenszwalb and Huttenlocher's, linear in the texels), a partly covered
   texel seeded with its coverage's distance from one half. A slot is at most 48 texels tall
