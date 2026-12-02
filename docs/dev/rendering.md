@@ -305,11 +305,13 @@ of small glyphs as a painter lays dabs. `Client::frame` calls
   the particles' cell mask (every cell `seen`) when the layout, the effect switches, or the
   content changed; the wash and the particles' emitters then and at `WASH_RATE`; the dabs then
   and at `DAB_RATE` (20 a second: between two the same dabs are pushed again, and the
-  free-glyph layer does not cross). So a window draws the scene at its moments only
-  (`title_scene::still_for`, `Frame::wait`: `docs/dev/client.md` "The frame"), behind the
-  menus and behind the death screen once its burn is over: only its particles move between
-  two, a pixel or two in a window 1280 pixels wide (the sparks, the quickest, cross about 2 of
-  their cells a second, a cell a 120th of the scene's span). **Particles** are the engine's, as a run's: the
+  free-glyph layer does not cross). So a window draws the scene `frames` times a second
+  (`title.toml`, 30 by default), not at the display's rate (`title_scene::still_for`,
+  `Frame::wait`: `docs/dev/client.md` "The frame"), behind the menus and behind the death
+  screen once its burn is over: rounded up to a whole number of frames a dab moment (30 draws
+  40), so the frames are evenly spaced and every dab moment is one of them. Only the
+  particles move between two (the sparks, the quickest, cross about 2 of their cells a second,
+  a cell a 120th of the scene's span). **Particles** are the engine's, as a run's: the
   `[[field]]`s are field rows over the grid and the mask's margin, in tiles of `TILE` cells,
   and the `[[emitter]]`s point rows, all of the layer `over` (over every dab). A lit kind is
   lit by its rows' tint, the scene's lights there (`Painting::light_at`), and the title's

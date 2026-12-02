@@ -24,6 +24,10 @@ use std::collections::{BTreeMap, BTreeSet};
 pub struct TitleScene {
     /// What every noise and every dab's own chance is drawn from.
     pub seed: u64,
+    /// At least how many times a second a window draws the scene while nothing else on the
+    /// screen moves (the client rounds it up to a whole number of frames a dab moment).
+    #[serde(default = "default_frames")]
+    pub frames: f32,
     pub canvas: Canvas,
     pub brush: Brush,
     pub calm: Calm,
@@ -57,6 +61,9 @@ pub struct TitleScene {
 }
 
 impl TitleScene {
+    /// [`TitleScene::frames`] when the file leaves it out, or there is no scene.
+    pub const FRAMES: f32 = 30.0;
+
     /// Every glyph the scene is painted with (the particle kinds bring their own).
     pub fn glyphs(&self) -> BTreeSet<char> {
         let mut all = String::new();
@@ -484,8 +491,14 @@ pub(super) fn parse(path: &str, text: &str, content: &Content) -> Result<TitleSc
     Ok(scene)
 }
 
+/// [`TitleScene::frames`] when the file leaves it out.
+fn default_frames() -> f32 {
+    TitleScene::FRAMES
+}
+
 /// Every number in its range, every glyph list and feature as it must be.
 fn check(c: &Check, scene: &TitleScene) -> Result<(), ContentError> {
+    c.within("frames", scene.frames, 20.0, 240.0)?;
     let canvas = scene.canvas;
     c.within("canvas.columns", canvas.columns, 40.0, 600.0)?;
     c.range("canvas.scale", canvas.scale, 0.1, 2.0)?;
@@ -704,6 +717,7 @@ mod tests {
                 shipped.replace("columns = ", "columns = 9"),
                 "canvas.columns is 9",
             ),
+            (shipped.replace("frames = 30", "frames = 9"), "frames is 9"),
             (shipped.replace("[water]", "[waters]"), "waters"),
             (
                 shipped.replace("opacity = ", "opacity = 9"),

@@ -38,7 +38,7 @@ use crate::save::{SaveCommand, SaveStore, Saving};
 use crate::settings::{Persisted, Settings, SettingsStore};
 use crate::ui::presentation::{MapPresentation, Shared};
 use crate::ui::{DevOverlays, LastTarget, MenuChoice, ScreenStack};
-use ascmearc_core::content::Content;
+use ascmearc_core::content::{Content, TitleScene};
 use capture::Capture;
 use queue::Queue;
 use std::sync::Arc;
@@ -347,12 +347,13 @@ impl Client {
 
     /// How long the host may wait for the next frame if nothing happens (`Frame::wait`): on a
     /// still screen (the title scene behind the menus, the death scene once its burn is over),
-    /// until the scene's next moment, so that the window draws it 20 times a second, not at
-    /// the display's rate. None while anything moves every frame: a run, the burn, a tint or
+    /// until the scene's next frame, so that the window draws it `TitleScene::frames` times a
+    /// second (rounded up to a whole number a dab moment), not at the display's rate. None while anything moves every frame: a run, the burn, a tint or
     /// a warp (`post_moves`), a sound that waits to start, the GPU's fill measure.
     fn wait(&self, post_moves: bool) -> std::time::Duration {
         let busy = post_moves || self.sound.waiting() || self.machine.measuring();
-        match self.map.still_for(self.rendering.visual.seconds) {
+        let frames = (self.content.0.title()).map_or(TitleScene::FRAMES, |t| t.frames);
+        match self.map.still_for(self.rendering.visual.seconds, frames) {
             Some(still) if !busy => std::time::Duration::from_secs_f32(still.max(0.0)),
             _ => std::time::Duration::ZERO,
         }
@@ -1084,8 +1085,8 @@ mod tests {
         assert!(back.light.is_some());
     }
 
-    // A still screen lets the host wait for the scene's next moment (20 a second): the title
-    // scene behind the menus, and the death scene once its burn is over; a run and the burn
+    // A still screen lets the host wait for the scene's next frame (the shipped `frames`, 30,
+    // rounded up to 40 a second, two a dab moment): the title scene behind the menus, and the death scene once its burn is over; a run and the burn
     // want every frame the display takes.
     #[test]
     fn a_still_screen_asks_the_host_to_wait_for_its_next_moment() {
@@ -1097,10 +1098,10 @@ mod tests {
         let near = |wait: Duration, seconds: f32| (wait.as_secs_f32() - seconds).abs() < 1e-3;
         let mut client = client();
         client.open_startup_screens();
-        client.rendering.visual.seconds = 1.23;
+        client.rendering.visual.seconds = 1.21;
         let title = client.frame(std::slice::from_ref(&resized), 0.0);
-        assert!(near(title.wait, 0.02), "{:?}", title.wait);
-        let later = client.frame(&[], 0.015);
+        assert!(near(title.wait, 0.015), "{:?}", title.wait);
+        let later = client.frame(&[], 0.01);
         assert!(near(later.wait, 0.005), "{:?}", later.wait);
         client.run = Some(run());
         assert_eq!(client.frame(&[], 0.016).wait, Duration::ZERO);
@@ -1131,7 +1132,9 @@ mod tests {
         assert!(
             waits[still..]
                 .iter()
-                .all(|&w| w > Duration::ZERO && w <= Duration::from_millis(50))
+                .all(|&w| w > Duration::ZERO && w <= Duration::from_millis(26)),
+            "{:?}",
+            &waits[still..]
         );
     }
 

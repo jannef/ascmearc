@@ -658,14 +658,16 @@ impl MapPresentation {
         particles::compose(resend, &self.particles, params, rows, Some(fit), sent)
     }
 
-    /// How long, in seconds from `time`, the map's layers show nothing new if nothing happens:
-    /// the title scene's (and the death scene's once its burn is over, when only the title
-    /// scene under it moves) until the scene's next moment (`title_scene::still_for`). None
-    /// while they move every frame: over a run, and while the death scene burns.
-    pub(crate) fn still_for(&self, time: f32) -> Option<f32> {
+    /// How long, in seconds from `time`, the map's layers may go without a frame if nothing
+    /// happens: the title scene's (and the death scene's once its burn is over, when only the
+    /// title scene under it moves) until its next frame, `frames` a second at least
+    /// (`title_scene::still_for`). None while they change every frame: over a run, and while
+    /// the death scene burns.
+    pub(crate) fn still_for(&self, time: f32, frames: f32) -> Option<f32> {
+        let still = || Some(title_scene::still_for(time, frames));
         match self.memory.owner? {
-            Layers::Title => Some(title_scene::still_for(time)),
-            Layers::Death if self.memory.death.over() => Some(title_scene::still_for(time)),
+            Layers::Title => still(),
+            Layers::Death if self.memory.death.over() => still(),
             Layers::Death | Layers::Run => None,
         }
     }

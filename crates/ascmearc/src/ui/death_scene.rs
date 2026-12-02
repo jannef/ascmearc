@@ -154,7 +154,8 @@ pub(super) fn cover(
 ) -> Moment {
     let sheet = m.sheet.as_ref().and_then(Option::as_ref);
     let t = moment(scene, sheet, since, effects);
-    m.over = !effects.motion || since >= end(scene, sheet);
+    // Once the last moment is drawn: `since` passes an end between two moments before it is.
+    m.over = !effects.motion || t >= end(scene, sheet);
     let moment = Moment::at(scene, t, effects.flicker);
     let key = Some((layout.generation, t.to_bits()));
     if m.cover.key == key {
