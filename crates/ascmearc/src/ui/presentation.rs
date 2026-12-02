@@ -31,7 +31,7 @@ use crate::render::Rect;
 use crate::render::anim::AnimTable;
 use crate::render::atlas::{self, Font, GlyphAtlas};
 use crate::render::console::Console;
-use crate::render::death::Sheet;
+use crate::render::death::{Brushwork, Sheet};
 use crate::render::free_glyph::{self, FreeGlyphs};
 use crate::render::glow::{self, Glows};
 use crate::render::glyph_glow::GlyphGlow;
@@ -41,6 +41,7 @@ use crate::render::particle_budget::Budget;
 use crate::render::particles::{self, Placer};
 use crate::render::post::{self, ScreenTints};
 use crate::render::shadows::{self, Shadows};
+use crate::render::title::Easel;
 use crate::render::{ConsoleLayout, Effects, Rendering, VisualTime};
 use crate::settings::{Lighting, Palette, Role, Settings};
 use ascmearc_core::Pos;
@@ -239,14 +240,14 @@ impl MapPresentation {
         overlays: &Tracked<DevOverlays>,
         shared: Shared,
     ) {
-        let Some((seed, scene)) =
-            (content.0.title()).and_then(|t| Some((t.seed, t.death.as_ref()?)))
+        let Some((title, scene)) = (content.0.title()).and_then(|t| Some((t, t.death.as_ref()?)))
         else {
             return self.present(game, settings, mode, overlays, shared);
         };
         let (layout, effects) = (shared.layout, shared.effects);
         let since = self.memory.death.since(shared.visual);
-        if !self.memory.death.taken() {
+        // Taken again when the window was resized, from the run drawn anew for it.
+        if !self.memory.death.taken(layout.generation) {
             self.present(game, settings, mode, overlays, shared);
             // Nothing is laid out before the host has said how large its surface is.
             if (effects.motion && since < scene.settle) || layout.cell.min_element() == 0 {
@@ -263,8 +264,13 @@ impl MapPresentation {
             let died = game.world.perception().viewer();
             let spot = IVec2::new(died.x, died.y);
             let (grid, light) = (&self.grid, &self.light);
-            let sheet = Sheet::take(scene, seed, grid, light, glyphs, on, spot);
-            self.memory.death.keep(sheet);
+            let window = layout.window.as_vec2();
+            let work = Brushwork {
+                easel: Easel::new(&title.canvas, window, layout.cell.as_vec2()),
+                brush: &title.brush,
+            };
+            let sheet = Sheet::take(scene, title.seed, grid, light, glyphs, on, spot, work);
+            self.memory.death.keep(sheet, layout.generation);
             self.begin();
         }
         self.take(Layers::Death);

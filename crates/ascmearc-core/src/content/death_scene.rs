@@ -49,14 +49,35 @@ pub struct DeathScene {
     pub faint: f32,
     /// How unevenly the cells turn to paper, a share of `paper`'s length.
     pub patchy: f32,
+    /// How much darker the sheet's very edge is than its browning.
+    pub edge_dark: f32,
+    /// How much the parchment's tone wanders from warm to cool.
+    pub warmth: f32,
+    /// The paper's fibres: the share of the dabs that are one, and their glyphs.
+    pub fibre: f32,
+    pub fibre_glyphs: String,
+    /// Foxing: how much of the paper is spotted, and the spots' glyphs.
+    pub foxing: f32,
+    pub fox_glyphs: String,
+    /// How many folds cross the sheet, their creases' glyphs (an across fold's, then a down
+    /// fold's), and how dark their creases are.
+    pub creases: u32,
+    pub crease_glyphs: String,
+    pub crease: f32,
+    /// How unevenly the ink lies, and how much of it bleeds into the paper about a glyph.
+    pub ink_vary: f32,
+    pub bleed: f32,
     /// The band of charring ahead of the flames, in cm.
     pub scorch: f32,
     /// What the paper chars through ahead of the flames: brown to scorched black.
     pub scorched: Vec<Rgb>,
     /// The flame rim behind the front, in cm.
     pub flame_band: f32,
-    /// How ragged the front is, in cm.
+    /// How ragged the front is, in cm; `fray`: how ragged within a cell, in cm.
     pub ragged: f32,
+    pub fray: f32,
+    /// The dabs of the charring, light to heavy.
+    pub scorch_glyphs: String,
     /// How many more fires are lit on the window's edge, how many seconds after the first,
     /// and how far from the death at least (a share of the farthest distance).
     pub edge_fires: u32,
@@ -65,6 +86,11 @@ pub struct DeathScene {
     /// How many times a second a flame changes its glyph.
     pub flicker: f32,
     pub char: Rgb,
+    /// The char behind the flame rim, in cm; its dabs' glyphs; the share of them still
+    /// smouldering.
+    pub char_band: f32,
+    pub char_glyphs: String,
+    pub smoulder: f32,
     /// A burning cell's glyph, hot to cooling.
     pub flame: Vec<Rgb>,
     pub flame_glyphs: String,
@@ -83,6 +109,8 @@ pub struct DeathScene {
     pub ash: f32,
     pub ash_glyphs: String,
     pub ash_color: Rgb,
+    /// The share of the dabs that lie as ash.
+    pub ash_dabs: f32,
     /// The particle kind that lifts off the ash.
     #[serde(rename = "ash_flakes")]
     pub ash_flakes_name: String,
@@ -112,14 +140,30 @@ pub(super) fn check(
     c.within("death.hue", death.hue, 0.0, 1.0)?;
     c.within("death.faint", death.faint, 0.0, 1.0)?;
     c.within("death.patchy", death.patchy, 0.0, 1.0)?;
+    c.within("death.edge_dark", death.edge_dark, 0.0, 1.0)?;
+    c.within("death.warmth", death.warmth, 0.0, 1.0)?;
+    c.within("death.fibre", death.fibre, 0.0, 1.0)?;
+    c.glyphs("death.fibre_glyphs", &death.fibre_glyphs, 16)?;
+    c.within("death.foxing", death.foxing, 0.0, 1.0)?;
+    c.glyphs("death.fox_glyphs", &death.fox_glyphs, 16)?;
+    c.within("death.creases", death.creases as f32, 0.0, 4.0)?;
+    c.glyphs("death.crease_glyphs", &death.crease_glyphs, 2)?;
+    c.within("death.crease", death.crease, 0.0, 1.0)?;
+    c.within("death.ink_vary", death.ink_vary, 0.0, 1.0)?;
+    c.within("death.bleed", death.bleed, 0.0, 1.0)?;
     c.within("death.scorch", death.scorch, 0.0, 10.0)?;
     c.colors("death.scorched", &death.scorched, 4)?;
     c.within("death.flame_band", death.flame_band, 0.05, 5.0)?;
     c.within("death.ragged", death.ragged, 0.0, 20.0)?;
+    c.within("death.fray", death.fray, 0.0, 5.0)?;
+    c.glyphs("death.scorch_glyphs", &death.scorch_glyphs, 16)?;
     c.within("death.edge_fires", death.edge_fires as f32, 0.0, 4.0)?;
     c.within("death.edge_fire", death.edge_fire, 0.0, 60.0)?;
     c.within("death.edge_far", death.edge_far, 0.0, 1.0)?;
     c.within("death.flicker", death.flicker, 0.0, 30.0)?;
+    c.within("death.char_band", death.char_band, 0.0, 5.0)?;
+    c.glyphs("death.char_glyphs", &death.char_glyphs, 16)?;
+    c.within("death.smoulder", death.smoulder, 0.0, 1.0)?;
     c.colors("death.flame", &death.flame, 4)?;
     c.glyphs("death.flame_glyphs", &death.flame_glyphs, 16)?;
     c.within("death.glow", death.glow, 0.0, 1.0)?;
@@ -128,6 +172,7 @@ pub(super) fn check(
     c.within("death.ash", death.ash, 0.0, 10.0)?;
     c.glyphs("death.ash_glyphs", &death.ash_glyphs, 16)?;
     c.within("death.ash_share", death.ash_share, 0.0, 1.0)?;
+    c.within("death.ash_dabs", death.ash_dabs, 0.0, 1.0)?;
     death.ash_flakes = c.kind(content, &death.ash_flakes_name)?;
     Ok(())
 }
