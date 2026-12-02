@@ -271,14 +271,13 @@ The PRs, in order:
    char (`scorch.rs`) on itself and on the faces of the walls beside it, so the soot stays after
    the cell leaves the field.
 
-## 4. Open questions for the owner
+## 4. The owner's answers (2026-12-02)
 
-1. **Should soot stay?** Today ground fire leaves no char; spells do. As designed, the soot on a
-   floor or wall beside a fire is the mask's alone and goes when the fire is out. *Recommended:*
-   yes, PR 4: core chars what a burn-out stood beside (a stain no rule reads, as a spell's char
-   already is), and the mask hands back to it like every other look.
-2. **How far behind?** `catch_up` 0.5 s (about a step's slide) and `jump` 30 game seconds. Longer
-   catch-up shows more of the creep; shorter keeps fire in step with fast play.
-3. **Light and embers ahead of the front?** As designed, a cell's fire light and ember particles
-   come on at the end of the turn while its front is still creeping in (the light eases in).
-   *Recommended:* keep it so, and change it only if the clips show it reads wrong.
+1. **Soot stays.** Ground fire should always have left soot and char around it; that only fire
+   spells do is a mistake in today's fire. PR 4 is therefore a fix, not an option: core chars
+   what a burn-out stood beside (a stain no rule reads, as a spell's char already is), and the
+   mask hands back to it like every other look.
+2. **`catch_up` 0.5 s and `jump` 30 game seconds**, to be tried as designed and tuned from the
+   clips.
+3. **The fire light and embers come on at the end of the turn** while the front still creeps in,
+   as designed, provided the clips show the approximation reads right.
