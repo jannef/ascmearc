@@ -1,6 +1,6 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+expression: shown
 ---
           ┌─ Graveyard ─────────────────────────────────────────────────────── Page 1/2 ─┐
           │                                                                              │
@@ -28,7 +28,8 @@ expression: "render(case, content.clone())"
           │ Eadgyth                                                  level 0        0 xp │
           │   Died.                                                                      │
           │                                                                              │
-          │                                                                              │
+          │ Osric                                                    level 0        0 xp │
+          │   Turned to stone.                                                           │
           │                                                                              │
           │ ↑↓ > < page   Esc back                                                       │
           └──────────────────────────────────────────────────────────────────────────────┘

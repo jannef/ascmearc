@@ -89,10 +89,13 @@ cases! {
         graveyard: Some(GRAVEYARD_XP),
         ..BASE
     },
+    // 31 rows leave the list 26: nine two-row entries and the eight gaps between them exactly
+    // fill the first page, with no gap after its last (#2475).
     graveyard_screen_paged: Case {
         name: "graveyard-screen-paged",
         screen: Some("graveyard"),
         graveyard: Some(GRAVEYARD),
+        size: (100, 31),
         ..BASE
     },
     graveyard_screen_empty: Case {
