@@ -36,11 +36,10 @@ Twenty ideas, after the owner's answers (§9):
 
 | Status | Ideas |
 |---|---|
-| Built | 8 (#2270); 9, which became a morph into the corpse (#2271); 2, rising light only (#2337); 1 (#2340); 12 (#2346); 7 (#2353); 3 on the overworld (#2338) and the other outdoor levels (#2366); 10 (#2358); 11 (#2369); 13 (#2360); 14 (#2268); 16 (#2361); 18 (#2373); 19 (#2376); 15 (#2455) |
+| Built | 8 (#2270); 9, which became a morph into the corpse (#2271); 2, rising light only (#2337); 1 (#2340); 12 (#2346); 7 (#2353); 3 on the overworld (#2338) and the other outdoor levels (#2366); 10 (#2358); 11 (#2369); 13 (#2360); 14 (#2268); 16 (#2361); 18 (#2373); 19 (#2376); 15 (#2455); 17 as the true ripple and 20, on the warp (`fx-sway-ripple`) |
 | Removed for good | 6 tunnel vision (the owner, 2026-12-02) |
 | Struck | 17 the shock ripple as an approximation |
 | Waits for the weather rules to have it (thunder, fog) | 4 far lightning; 5 morning mist |
-| To build on an engine change | 20 on the screen pass, built with it (§7) |
 
 | # | Idea | In one line | Carried by | Engine change | Status |
 |---|---|---|---|---|---|
@@ -60,10 +59,10 @@ Twenty ideas, after the owner's answers (§9):
 | 14 | Drips | in caves, a rare drop falls and leaves a tiny ring | free glyphs | no | built (#2268: `data/particles/drips.toml`) |
 | 15 | Gathering mana | at a cast, a few specks in the school's colour are drawn into the caster | particles | no | built (#2455) |
 | 16 | Rooms you can feel | a cold room's floor glitters now and then; a hot room's air wavers | cell animation, cell fx | no | built (#2361) |
-| 17 | Shock ripple | a blast's pressure passes outward as a ring of wavering air | cell fx | the true ripple: the screen pass | struck |
+| 17 | Shock ripple | a blast's pressure passes outward as a ring of wavering air | post | the true ripple: the warp's rings (#2453) | built as the true ripple (`fx-sway-ripple`) |
 | 18 | Text that settles | a new message is a touch brighter for a third of a second | UI console | no | built (#2373) |
 | 19 | Vignette and the blow's side | the view's corners a shade darker; a hard blow darkens the side it came from | tint | **yes**: shaped tints (#2309) | built (#2376) |
-| 20 | The world sways | drunk, confused, or under water, the whole view wavers slowly | post | **yes**: the screen pass without bloom | by rank, with its engine PR |
+| 20 | The world sways | reeling or under water, the whole view wavers slowly | post | **yes**: the warp's sway (#2453) | built (`fx-sway-ripple`), behind "Reduce motion sickness" too |
 
 First batch (§6): 8 and 9 are built; 2 (rising only), 1, and 12 follow the engine PRs (§8).
 
@@ -79,7 +78,8 @@ First batch (§6): 8 and 9 are built; 2 (rising only), 1, and 12 follow the engi
   starting points for captures, to be tuned down, not promises.
 - **Reduced effects turns each one off**, all but the still vignette of 4.19, and each sits
   behind an existing switch (`glyph_animation`, `motion`, `particles`, `glow`, `distortion`,
-  `screen_fades`, `flicker`, `weather`). No new settings.
+  `screen_fades`, `flicker`, `weather`). One new setting, by the owner (2026-12-02): "Reduce
+  motion sickness" turns off besides the effects that move the whole view (today 20 and the screen shake).
 - **A cell the game calls dark never looks lit** (#2243's rule; the owner kept it without
   exception, §9): no effect lights a dark cell, not even for a moment.
 - **Frozen time shows one fixed moment.** An effect the last turn started begins at visual
@@ -394,9 +394,10 @@ can feel". The proposal as written:
 
 ### 4.17 Shock ripple
 
-**Struck as an approximation** (the owner, §9). A true ripple waits for the screen pass
-(§7, gap 2); if it is ever approved, it adds four floats (centre, radius, width, amplitude)
-to that pass's `Screen` and nothing else (round 5). Kept below as the record of what was
+**Built as the true ripple** on the engine's warp (`Post::warp`'s rings, #2453); the
+approximation stays struck (the owner, §9). What it is now: `docs/dev/rendering.md` "Shock
+ripple". Behind `distortion`, and not one of the effects "Reduce motion sickness" turns off: it
+moves one spot, not the whole view (the owner, 2026-12-02). Kept below as the record of what was
 proposed.
 
 - **Sees.** A blast's pressure passes outward from its centre as a ring, one cell wide, of
@@ -447,6 +448,13 @@ proposed.
 
 ### 4.20 The world sways (needs the engine)
 
+**Built** on the engine's warp (`Post::warp`'s sway, #2453): `docs/dev/rendering.md` "The world
+sways". The game has no drunk or confused status; the reeling statuses are Stunned, Staggered,
+Drowsy, and Transfixed (`data/sway.toml`), and under water is standing in deep water. Besides
+`distortion` it is behind a setting of its own, "Reduce motion sickness" (the owner,
+2026-12-02: the effects that can cause nausea, those that move the whole view; `docs/dev/settings.md`).
+Kept below as the record of what was proposed.
+
 - **Sees.** While the player is drunk or confused, the whole map view wavers by a pixel or
   two on a slow beat (once in three to four seconds). Under water, a slower, wider waver.
 - **When.** The player's own statuses (`own_effects`) and the terrain they stand in.
@@ -487,9 +495,9 @@ The ranking as drafted; the last column is where each idea stands after the owne
 | 14 | 4 | Far lightning | 3 | S | medium: may read as an event | no | waits for thunder |
 | 15 | 19 | Vignette, the blow's side | 4 | S once the tint has a shape | low | **yes**: #2309 | built (#2376) |
 | 16 | 14 | Drips | 2 | S | low | no | |
-| 17 | 17 | Shock ripple | 3 | M | high as an approximation | the true one: the screen pass | struck |
+| 17 | 17 | Shock ripple | 3 | M | high as an approximation | the true one: the screen pass | built as the true one (`fx-sway-ripple`) |
 | 18 | 5 | Morning mist | 3 | M | high: may read as fog | no | waits for fog |
-| 19 | 20 | The world sways | 3 | M once there is a scene pass | medium | **yes**: E3, with it | |
+| 19 | 20 | The world sways | 3 | M once there is a scene pass | medium | **yes**: E3, with it | built (`fx-sway-ripple`) |
 | 20 | 15 | Gathering mana | 2 | S | high: close to the cut spell circles | no | built (#2455) |
 
 ## 6. The first batch
@@ -561,7 +569,7 @@ The owner's order (2026-12-01, "go with recommendation on 2260, once engine fixe
 | 2 | E2: `down`'s length is the emitter's unit; the comment sweep | engine | merged (#2313) |
 | 3 | The rest of the first batch: light that eases (rising only), slow eyes, breath in the cold | client and data | after step 1 |
 | 4 | The rest of the ranking, by rank: 7, 3, 10, 16, 13, 11, 18, 19 (on step 1's shapes), 14, then 20 | client and data | after step 3 |
-| 5 | E3: the screen pass without bloom, as `Post::warp` (a sway and rings, so 4.17's true ripple too; the owner, 2026-12-02: the engine part first) | engine | built (`engine-screen-pass`); its effects follow |
+| 5 | E3: the screen pass without bloom, as `Post::warp` (a sway and rings, so 4.17's true ripple too; the owner, 2026-12-02: the engine part first) | engine | built (#2453); its effects, 17 and 20, built (`fx-sway-ripple`) |
 
 One issue per effect, each linking its section here and #2258. Each PR:
 

@@ -9,6 +9,7 @@
 //! game_version = "0.25.0" # the build that wrote the file; an older build never heals it
 //! font_px = 18            # logical pixels, 12 to 36
 //! reduced_effects = false # preset: forces every effect below off, and basic lighting
+//! reduce_motion_sickness = false # effects that move the whole view off (`view_motion`)
 //! lighting = "basic"      # "basic" (per cell, smoothed) or "dynamic" (lights drawn per pixel)
 //! palette = "default"     # "default", "high-contrast", "colorblind"
 //! clock = "24h"           # "24h" (14:32) or "12h" (2:32 PM)
@@ -93,6 +94,9 @@ pub struct Settings {
     pub font_px: u32,
     /// Reduced effects (the `--reduced-effects` flag forces this on regardless).
     pub reduced_effects: bool,
+    /// Reduce motion sickness: the effects that move the whole view off
+    /// ([`EffectSwitches::view_motion`]).
+    pub reduce_motion_sickness: bool,
     /// Per-effect switches; an effect runs only when its switch is on and reduced effects is off.
     pub effects: EffectSwitches,
     /// How the map is lit; basic with reduced effects ([`Settings::effective_lighting`]).
@@ -207,6 +211,13 @@ pub struct EffectSwitches {
     /// Blood stains on floors and walls. A content preference rather than an
     /// effect: reduced effects leaves it as it is.
     pub blood: bool,
+    /// Whole-view motion, the class of effects that can cause motion sickness: each effect
+    /// declares whether it is one by reading this beside its own switch. Today that is the world
+    /// swaying (`ui/sway.rs`); any later effect that moves the whole view joins it, while local
+    /// ones (a blast's shock ripple, `ui/spells.rs`) do not. Not a switch of the file: it is on
+    /// in [`Settings::effects`], and [`Settings::effective_effects`] turns it off with
+    /// [`Settings::reduce_motion_sickness`] (and reduced effects, as every effect).
+    pub view_motion: bool,
 }
 
 impl EffectSwitches {
@@ -222,6 +233,7 @@ impl EffectSwitches {
         screen_shake: true,
         weather: true,
         blood: true,
+        view_motion: true,
     };
     pub const ALL_OFF: Self = Self {
         glyph_animation: false,
@@ -235,6 +247,7 @@ impl EffectSwitches {
         screen_shake: false,
         weather: false,
         blood: false,
+        view_motion: false,
     };
 
     /// The effective switches: each as set, and when `reduced` every effect off; blood stays
@@ -302,8 +315,9 @@ impl Default for EffectSwitches {
 impl Settings {
     /// The effects that actually run; `force_reduced` is the `--reduced-effects` flag.
     pub fn effective_effects(&self, force_reduced: bool) -> EffectSwitches {
-        self.effects
-            .effective(force_reduced || self.reduced_effects)
+        let mut effects = (self.effects).effective(force_reduced || self.reduced_effects);
+        effects.view_motion &= !self.reduce_motion_sickness;
+        effects
     }
 
     /// The lighting drawn: as set, basic with reduced effects (`force_reduced` as above).
@@ -318,6 +332,7 @@ impl Default for Settings {
         Self {
             font_px: DEFAULT_FONT_PX,
             reduced_effects: false,
+            reduce_motion_sickness: false,
             effects: EffectSwitches::ALL_ON,
             lighting: Lighting::Basic,
             palette: Palette::Default,
@@ -382,6 +397,7 @@ pub fn parse(text: &str) -> Loaded {
             "game_version",
             "font_px",
             "reduced_effects",
+            "reduce_motion_sickness",
             "effects",
             "audio",
             "lighting",
@@ -428,6 +444,14 @@ pub fn parse(text: &str) -> Loaded {
             Some(on) => settings.reduced_effects = on,
             None => warnings.push(format!(
                 "reduced_effects must be true or false, not {value}"
+            )),
+        }
+    }
+    if let Some(value) = table.get("reduce_motion_sickness") {
+        match value.as_bool() {
+            Some(on) => settings.reduce_motion_sickness = on,
+            None => warnings.push(format!(
+                "reduce_motion_sickness must be true or false, not {value}"
             )),
         }
     }
@@ -560,6 +584,7 @@ struct FileOut<'a> {
     game_version: &'a str,
     font_px: u32,
     reduced_effects: bool,
+    reduce_motion_sickness: bool,
     lighting: &'a str,
     palette: &'a str,
     clock: &'a str,
@@ -592,6 +617,7 @@ pub fn to_toml(settings: &Settings, bindings: &Bindings) -> String {
         game_version: ascmearc_core::GAME_VERSION,
         font_px: settings.font_px,
         reduced_effects: settings.reduced_effects,
+        reduce_motion_sickness: settings.reduce_motion_sickness,
         lighting: settings.lighting.id(),
         palette: settings.palette.id(),
         clock: settings.clock.id(),
@@ -821,6 +847,7 @@ mod tests {
         let settings = Settings {
             font_px: 24,
             reduced_effects: true,
+            reduce_motion_sickness: true,
             effects: EffectSwitches {
                 particles: false,
                 spell_glow: false,
@@ -1004,6 +1031,32 @@ mod tests {
         assert!(!s.effective_effects(true).blood && !s.effective_effects(false).blood);
         // Turning the preset off again restores the individual switches.
         assert!(s.effective_effects(false).glow);
+    }
+
+    /// Reduce motion sickness turns off only the effects that move the whole view; reduced
+    /// effects turns them off too.
+    #[test]
+    fn reduce_motion_sickness_turns_off_whole_view_motion_only() {
+        let mut s = Settings::default();
+        assert!(s.effective_effects(false).view_motion);
+        s.reduce_motion_sickness = true;
+        let e = s.effective_effects(false);
+        assert!(!e.view_motion);
+        assert_eq!(
+            EffectSwitches {
+                view_motion: true,
+                ..e
+            },
+            EffectSwitches::ALL_ON,
+            "every other effect stays as set"
+        );
+        s.reduce_motion_sickness = false;
+        assert!(!s.effective_effects(true).view_motion, "reduced effects");
+        let loaded = parse("reduce_motion_sickness = true\n");
+        assert!(loaded.settings.reduce_motion_sickness && loaded.warnings.is_empty());
+        let text = to_toml(&loaded.settings, &Bindings::default());
+        assert!(text.contains("reduce_motion_sickness = true"), "{text}");
+        assert!(!text.contains("view_motion"), "not a switch of the file");
     }
 
     #[test]

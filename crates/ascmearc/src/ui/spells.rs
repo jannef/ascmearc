@@ -17,8 +17,8 @@
 //! - Both are light themselves (drawn unlit, glowing, on top of everything else on the map), light
 //!   the scene ([`SpellLights`], visual only), and while they peak darken everything else
 //!   (`darken`, with the `screen_fades` effect). Landing near the player they shake the view
-//!   (`shake`, with the `screen_shake` effect; [`Spells::shake`] moves the map camera by whole
-//!   pixels).
+//!   (`shake`, with the `screen_shake` effect and `view_motion`, off with "Reduce motion
+//!   sickness"; [`Spells::shake`] moves the map camera by whole pixels).
 //!
 //! Everything is a function of [`VisualTime`] (`render::spells`). The effects of one turn play
 //! one after another. New input does not cut them short (they hold nothing back); a level change
@@ -30,6 +30,7 @@ use super::afterimage;
 use super::embers;
 use super::gathering;
 use crate::client::watch::{Seen, Tracked};
+use crate::frontend;
 use crate::frontend::particles::{EMITTER_MARKED, EMITTER_UNDIMMED};
 use crate::game::Game;
 use crate::render::color::LinearRgba;
@@ -216,6 +217,7 @@ impl Spells {
                 timeline.linger_start() + particle_life(content, def, ParticleTrigger::Linger),
                 timeline.impact_start() + def.darken.map_or(0.0, |d| d.seconds),
                 timeline.impact_start() + shake.map_or(0.0, |s| s.1),
+                timeline.impact_start() + def.ripple.map_or(0.0, |r| r.seconds),
                 timeline.linger_start()
                     + (def.afterglow.filter(|_| motion)).map_or(0.0, |a| a.seconds),
             ]
@@ -294,8 +296,12 @@ impl Spells {
 
     /// The view's shake at visual `time`, in whole physical pixels (`scale` of them to a logical
     /// pixel): every playing effect that landed near the player, added up, at most the largest
-    /// of them on each axis.
-    pub fn shake(&self, time: f32, scale: f32) -> Vec2 {
+    /// of them on each axis. It moves the whole view, so it is one of the effects that can cause
+    /// motion sickness: none with `screen_shake` or `view_motion` off.
+    pub fn shake(&self, effects: &Effects, time: f32, scale: f32) -> Vec2 {
+        if !(effects.screen_shake && effects.view_motion) {
+            return Vec2::ZERO;
+        }
         let mut sum = Vec2::ZERO;
         let mut most = 0.0f32;
         for c in self.casts.iter().filter(|c| c.animated) {
@@ -306,6 +312,43 @@ impl Spells {
             }
         }
         (sum.clamp(Vec2::splat(-most), Vec2::splat(most)) * scale).round()
+    }
+
+    /// The pressure rings of the blasts playing at visual `time` (their `ripple`), in
+    /// framebuffer pixels on `grid` (`scale` physical pixels to a logical one): each from its
+    /// burst's center out to `reach` cells past its edge over its `seconds` from the impact,
+    /// pushing outward its `pixels` as it sets out and fading to none. Only animated effects
+    /// (the `motion` switch) ripple; the caller asks only with `distortion` on.
+    pub fn rings(
+        &self,
+        content: &Content,
+        grid: &MapGrid,
+        time: f32,
+        scale: f32,
+    ) -> Vec<frontend::Ring> {
+        // A circle on a grid of tall cells: a cell's mean size is its unit.
+        let unit = (grid.cell.x + grid.cell.y) * 0.5;
+        let mut rings = Vec::new();
+        for c in self.casts.iter().filter(|c| c.animated) {
+            let (SpellShape::Burst { center, radius }, Some(ripple)) =
+                (&c.shape, c.def(content).ripple)
+            else {
+                continue;
+            };
+            let x = (time - c.start - c.timeline.impact_start()) / ripple.seconds;
+            if !(0.0..1.0).contains(&x) {
+                continue;
+            }
+            // The burst's edge is half a cell past its radius.
+            let reach = *radius as f32 + 0.5 + ripple.reach;
+            rings.push(frontend::Ring {
+                center: grid.to_screen(cell(*center) + 0.5).to_array(),
+                radius: x * reach * unit,
+                width: ripple.width * unit,
+                strength: ripple.pixels * scale * (1.0 - x),
+            });
+        }
+        rings
     }
 
     /// This frame's light of the playing effects and how much they darken the rest of the view
@@ -940,6 +983,47 @@ mod tests {
         spells
     }
 
+    /// A fireball's pressure ring sets out from its center at the impact, at its `pixels`, and
+    /// passes outward to its reach past the burst's edge, fading, then is gone; a still flash
+    /// (`motion` off) and a burst without a `ripple` make none.
+    #[test]
+    fn a_blast_sends_a_fading_ring_outward() {
+        let mut world = arena();
+        let player = world.player_pos();
+        let content = world.content().clone();
+        let ripple = (content.effect("fireball").and_then(|f| f.ripple)).expect("it ripples");
+        let at = format!("effect:fireball@{},{}", player.x + 3, player.y);
+        let spells = cast_of(&mut world, &at, 0.0, true, true);
+        let grid = MapGrid {
+            cell: Vec2::new(10.0, 20.0),
+            ..Default::default()
+        };
+        let impact = spells.casts[0].start + spells.casts[0].timeline.impact_start();
+        let center = grid.to_screen(cell(Pos::new(player.x + 3, player.y)) + 0.5);
+        let first = spells.rings(&content, &grid, impact, 2.0);
+        assert_eq!(first.len(), 1);
+        assert_eq!(first[0].center, center.to_array());
+        assert_eq!(
+            (first[0].radius, first[0].strength),
+            (0.0, ripple.pixels * 2.0)
+        );
+        assert_eq!(first[0].width, ripple.width * 15.0);
+        let mid = spells.rings(&content, &grid, impact + ripple.seconds * 0.5, 1.0)[0];
+        // Halfway out: half its reach (2 cells, the edge half a cell on, then `reach`), at half
+        // its push.
+        let reach = (2.5 + ripple.reach) * 15.0;
+        assert!((mid.radius - reach * 0.5).abs() < 1e-3, "{}", mid.radius);
+        assert!((mid.strength - ripple.pixels * 0.5).abs() < 1e-5);
+        assert!(spells.rings(&content, &grid, impact - 0.01, 1.0).is_empty());
+        assert!((spells.rings(&content, &grid, impact + ripple.seconds, 1.0)).is_empty());
+        let still = cast_of(&mut world, &at, 0.0, true, false);
+        assert!(still.rings(&content, &grid, 0.05, 1.0).is_empty());
+        let blight = format!("effect:blight@{},{}", player.x + 3, player.y);
+        let quiet = cast_of(&mut world, &blight, 0.0, true, true);
+        let impact = quiet.casts[0].timeline.impact_start();
+        assert!(quiet.rings(&content, &grid, impact + 0.05, 1.0).is_empty());
+    }
+
     #[test]
     fn a_fireball_at_the_feet_shakes_and_darkens_a_far_one_only_darkens() {
         let mut world = arena();
@@ -956,9 +1040,25 @@ mod tests {
         );
         let (amplitude, _) = c.shake.expect("it shakes the view");
         assert_eq!(amplitude, fireball.shake.expect("shake").pixels);
-        let shaken = (0..30).any(|i| spells.shake(10.0 + i as f32 * 0.01, 1.0) != Vec2::ZERO);
-        assert!(shaken);
-        assert_eq!(spells.shake(20.0, 1.0), Vec2::ZERO, "and stops");
+        let shaken = |effects: &Effects| {
+            (0..30).any(|i| spells.shake(effects, 10.0 + i as f32 * 0.01, 1.0) != Vec2::ZERO)
+        };
+        assert!(shaken(&Effects::ALL_ON));
+        // It moves the whole view: off with its own switch and with Reduce motion sickness.
+        for off in [
+            Effects {
+                screen_shake: false,
+                ..Effects::ALL_ON
+            },
+            Effects {
+                view_motion: false,
+                ..Effects::ALL_ON
+            },
+        ] {
+            assert!(!shaken(&off));
+        }
+        let all_on = Effects::ALL_ON;
+        assert_eq!(spells.shake(&all_on, 20.0, 1.0), Vec2::ZERO, "and stops");
         let peak = spells.lights(&content, 10.1, true, true);
         assert!(peak.dim > 0.5 && !peak.lights.is_empty());
         assert_eq!(
@@ -1062,7 +1162,7 @@ mod tests {
             (0.0, 0),
             "no light, no darkening"
         );
-        assert_eq!(spells.shake(0.1, 1.0), Vec2::ZERO);
+        assert_eq!(spells.shake(&Effects::ALL_ON, 0.1, 1.0), Vec2::ZERO);
     }
 
     #[test]

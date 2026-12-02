@@ -18,6 +18,7 @@ use super::motion::{self, Motion};
 use super::slow_eyes::{self, SlowEyes};
 use super::sounds::{self, SoundMarkers};
 use super::spells::{self, Spells};
+use super::sway::{self, WorldSway};
 use super::vignette::{self, Vignette};
 use super::{
     DevOverlays, MapKey, altar_halo, death_burn, death_scene, fields, flames, glyphs, morph_demo,
@@ -102,6 +103,8 @@ pub(crate) struct MapPresentation {
     eyes: SlowEyes,
     /// The vignette, and the shadows of hard blows on the player.
     vignette: Vignette,
+    /// The world swaying while the player reels or is under water.
+    sway: WorldSway,
     /// The free glyphs and the glows of this frame, pushed anew each frame.
     pub free: FreeGlyphs,
     pub glows: Glows,
@@ -137,6 +140,7 @@ struct Memory {
     sounds: Seen,
     eyes: Seen,
     vignette: Seen,
+    sway: Seen,
     /// What the map grid was last drawn for, and the run and the overlays then.
     drawn: Option<MapKey>,
     map: [Seen; 2],
@@ -211,6 +215,7 @@ impl MapPresentation {
         self.dying = Dying::default();
         self.eyes = SlowEyes::default();
         self.vignette = Vignette::default();
+        self.sway = WorldSway::default();
         self.memory.death = death_scene::Memory::default();
         self.memory.burn = death_burn::Memory::default();
     }
@@ -355,6 +360,7 @@ impl MapPresentation {
         sounds::track(game, visual, &mut self.sounds, &mut m.sounds);
         slow_eyes::track(game, visual, effects, &mut self.eyes, &mut m.eyes);
         vignette::track(game, visual, effects, &mut self.vignette, &mut m.vignette);
+        sway::track(game, visual, &mut self.sway, &mut m.sway);
 
         super::draw_map_layer(
             game,
@@ -616,5 +622,37 @@ impl MapPresentation {
             tints.extend(vignette::tints(&self.vignette, screen_fades, clip, time));
         }
         tints
+    }
+
+    /// The frame's warp of the map viewport at `time` (`Frame::post`), over a run only: the
+    /// world's sway (`sway.rs`) and the blasts' pressure rings (`spells.rs`, with
+    /// `distortion` on). None when nothing moves, so the engine adds no pass.
+    pub(crate) fn pack_warp(
+        &self,
+        run: Option<&Tracked<Game>>,
+        effects: &Effects,
+        time: f32,
+        scale: f32,
+    ) -> Option<frontend::Warp> {
+        let game = run.filter(|_| self.memory.owner == Some(Layers::Run))?;
+        let content = game.world.content();
+        let sway = sway::sway(&self.sway, content.view_sway(), effects, time, scale);
+        let rings = if effects.distortion {
+            self.spells.rings(content, &self.grid, time, scale)
+        } else {
+            Vec::new()
+        };
+        if sway.is_none() && rings.is_empty() {
+            return None;
+        }
+        let clip = self.grid.clip;
+        Some(frontend::Warp {
+            clip: frontend::Rect {
+                min: clip.min.to_array(),
+                max: clip.max.to_array(),
+            },
+            sway: sway.unwrap_or_default(),
+            rings,
+        })
     }
 }

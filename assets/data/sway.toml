@@ -1,0 +1,29 @@
+# The world sways (docs/dev/rendering.md "The world sways"): while the player reels or is in deep
+# water, the whole map view wavers slowly by a pixel or two, coming in and going out with the
+# state; the interface stays still. Presentation only: no rule reads it, so it is not in the
+# content fingerprint. Off with the `distortion` switch, with "Reduce motion sickness", and with
+# reduced effects.
+#
+# [reel]       a reeling head: the whole view moves as one around an ellipse
+#   statuses   the player's own statuses that make it (ids in data/status/)
+#   pixels     [across, down]: the ellipse's half axes, in logical pixels
+#   seconds    one turn of the ellipse
+#   ease       seconds it takes to come in as the state begins, and to go as it ends
+# [water]      in deep water (terrain with `swim`): a travelling wave, rows and columns apart
+#   pixels, seconds, ease   as above: the wave's height, one cycle, the easing
+#   wavelength the wave's length, in logical pixels
+#
+# When both apply, under water wins: the view passes from one into the other through stillness,
+# never with a jump.
+
+[reel]
+statuses = ["drowsy", "staggered", "stunned", "transfixed"]
+pixels = [1.5, 1.0]
+seconds = 3.5
+ease = 1.0
+
+[water]
+pixels = [1.0, 1.0]
+seconds = 5.0
+ease = 1.5
+wavelength = 240

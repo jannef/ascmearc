@@ -4,7 +4,7 @@
 use super::{
     Content, Crystals, DamageTypeId, DecipherRules, EffectDef, EnchantingRules, Miscast,
     MiscastRules, Mishap, RodEffect, SpellData, SpellGlow, SpellId, SpellRules, SpellType,
-    StatusId, StudyRules, TitleScene,
+    StatusId, StudyRules, TitleScene, ViewSway,
 };
 
 impl Content {
@@ -121,6 +121,12 @@ impl Content {
     /// only.
     pub fn title(&self) -> Option<&TitleScene> {
         self.title.as_ref()
+    }
+
+    /// How the whole map view sways while the player reels or is under water (`data/sway.toml`;
+    /// nothing sways without the file). Presentation only.
+    pub fn view_sway(&self) -> &ViewSway {
+        &self.view_sway
     }
 
     /// The spell effect with id `id`.

@@ -4,21 +4,21 @@ expression: shown
 ---
  Welcome to Showcase. Press ? for controls.
           ┌─ Settings ───────────────────────────────────────────────┐
-          │   Color palette         Default                        ↑ │
-          │   Clock                 24-hour                          │
-          │   Temperature           °C (Celsius)                     │
-          │   Language              English                          │
+          │   Color palette             Default                    ↑ │
+          │   Clock                     24-hour                      │
+          │   Temperature               °C (Celsius)                 │
+          │   Language                  English                      │
           │ Sound                                                    │
-          │   Sound effects         On                               │
-          │   Volume                60 %                             │
-          │   Interface             100 %                            │
-          │   Game                  100 %                            │
-          │   Alerts                100 %                            │
-          │   Music                 100 %                            │
-          │   Mute in background    On                               │
-          │   Mono                  Off                              │
-          │   Speakers              Auto                             │
-          │   Reduced audio         Off                              │
+          │   Sound effects             On                           │
+          │   Volume                    60 %                         │
+          │   Interface                 100 %                        │
+          │   Game                      100 %                        │
+          │   Alerts                    100 %                        │
+          │   Music                     100 %                        │
+          │   Mute in background        On                           │
+          │   Mono                      Off                          │
+          │   Speakers                  Auto                         │
+          │   Reduced audio             Off                          │
           │   Where are my files?                                    │
           │   Reset to defaults                                      │
           │ > Back                                                   │

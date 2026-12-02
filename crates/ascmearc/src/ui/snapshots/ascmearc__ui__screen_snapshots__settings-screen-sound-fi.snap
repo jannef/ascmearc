@@ -7,35 +7,36 @@ expression: shown
 
                     ┌─ Asetukset ──────────────────────────────────────────────┐
                     │                                                          │
-                    │   Kirjasinkoko          18 px                            │
-                    │   Kevyet tehosteet      Pois                             │
-                    │     Merkkianimaatio     Päällä                           │
-                    │     Valon lepatus       Päällä                           │
-                    │     Liike, kamera       Päällä                           │
-                    │     Hehku               Päällä                           │
-                    │     Kuumuusväreily      Päällä                           │
-                    │     Hiukkaset           Maksimi                          │
-                    │     Valaistus           Perus                            │
-                    │     Ruudun häivytys     Päällä                           │
-                    │     Ruudun tärinä       Päällä                           │
-                    │     Sää                 Päällä                           │
-                    │   Loitsuhehku           Päällä                           │
-                    │   Veri                  Päällä                           │
-                    │   Väripaletti           Oletus                           │
-                    │   Kello                 24 h                             │
-                    │   Lämpötila             °C (Celsius)                     │
-                    │   Kieli                 English                          │
+                    │   Kirjasinkoko              18 px                        │
+                    │   Kevyet tehosteet          Pois                         │
+                    │     Merkkianimaatio         Päällä                       │
+                    │     Valon lepatus           Päällä                       │
+                    │     Liike, kamera           Päällä                       │
+                    │     Hehku                   Päällä                       │
+                    │     Kuumuusväreily          Päällä                       │
+                    │     Hiukkaset               Maksimi                      │
+                    │     Valaistus               Perus                        │
+                    │     Ruudun häivytys         Päällä                       │
+                    │     Ruudun tärinä           Päällä                       │
+                    │     Sää                     Päällä                       │
+                    │   Liikepahoinvointisuoja    Pois                         │
+                    │   Loitsuhehku               Päällä                       │
+                    │   Veri                      Päällä                       │
+                    │   Väripaletti               Oletus                       │
+                    │   Kello                     24 h                         │
+                    │   Lämpötila                 °C (Celsius)                 │
+                    │   Kieli                     English                      │
                     │ Ääni                                                     │
-                    │   Äänitehosteet         Päällä                           │
-                    │   Äänenvoimakkuus       60 %                             │
-                    │   Käyttöliittymä        100 %                            │
-                    │   Peli                  100 %                            │
-                    │   Hälytykset            100 %                            │
-                    │   Musiikki              100 %                            │
-                    │   Mykistä taustalla     Päällä                           │
-                    │   Mono                  Pois                             │
-                    │ > Kaiuttimet          < 5.1 >                            │
-                    │   Kevyet äänet          Pois                             │
+                    │   Äänitehosteet             Päällä                       │
+                    │   Äänenvoimakkuus           60 %                         │
+                    │   Käyttöliittymä            100 %                        │
+                    │   Peli                      100 %                        │
+                    │   Hälytykset                100 %                        │
+                    │   Musiikki                  100 %                        │
+                    │   Mykistä taustalla         Päällä                       │
+                    │   Mono                      Pois                         │
+                    │ > Kaiuttimet              < 5.1 >                        │
+                    │   Kevyet äänet              Pois                         │
                     │                                                          │
                     │   Missä tiedostoni?                                      │
                     │   Palauta oletukset                                      │

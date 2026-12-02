@@ -91,6 +91,22 @@ pub struct Shake {
     pub seconds: f32,
 }
 
+/// A blast's pressure passing outward (`fx-eye-candy` 4.17): a thin ring of wavering air from a
+/// burst's center to a few cells past its edge, pushing the picture outward a pixel or two.
+/// Visual only.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Ripple {
+    /// The largest push, in logical pixels, as it sets out; it fades to none as it goes.
+    pub pixels: f32,
+    /// How many cells past the burst's edge it reaches.
+    pub reach: f32,
+    /// Half the ring's width, in cells.
+    pub width: f32,
+    /// How long it takes from the center to its reach, from the start of the impact.
+    pub seconds: f32,
+}
+
 /// One spell effect.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -153,6 +169,9 @@ pub struct EffectDef {
     pub darken: Option<Darken>,
     #[serde(default)]
     pub shake: Option<Shake>,
+    /// Bursts: the pressure ring of a blast.
+    #[serde(default)]
+    pub ripple: Option<Ripple>,
     #[serde(default)]
     pub afterglow: Option<Afterglow>,
     /// `flight` (from a burst's projectile), `impact`, and `linger` particle placements
@@ -192,6 +211,7 @@ impl EffectDef {
             self.tail,
             self.darken.map_or(0.0, |d| d.seconds),
             self.shake.map_or(0.0, |s| s.seconds),
+            self.ripple.map_or(0.0, |r| r.seconds),
             self.afterglow.map_or(0.0, |a| a.seconds),
         ];
         if times.iter().any(|v| !v.is_finite() || *v < 0.0) {
@@ -205,6 +225,17 @@ impl EffectDef {
         }
         if self.colors.is_empty() {
             return Err("an effect needs at least one color".into());
+        }
+        if let Some(r) = self.ripple {
+            let sizes = [r.pixels, r.reach, r.width];
+            if sizes.iter().any(|v| !v.is_finite() || *v < 0.0) || r.width == 0.0 {
+                return Err(
+                    "a ripple's `pixels` and `reach` are 0 or more, `width` above 0".into(),
+                );
+            }
+            if r.seconds == 0.0 || self.shape == EffectShape::Bolt {
+                return Err("a `ripple` is a burst's, and takes `seconds` above 0".into());
+            }
         }
         let glyphs = self.glyphs.chars().count();
         match self.shape {
@@ -324,6 +355,9 @@ colors = ["#ffffff", "#80a0ff"]
 branches = 0.3
 "##;
 
+    /// A ball's pressure ring (`ripple`), a line of it.
+    const RIPPLE: &str = "ripple = { pixels = 1.5, reach = 3, width = 0.5, seconds = 0.25 }";
+
     /// The trace a bolt may leave (`afterimage`), a line of it.
     const TRACE: &str = "afterimage = { color = \"#2a1040\", opacity = 0.1, seconds = 0.35 }";
 
@@ -354,6 +388,10 @@ branches = 0.3
             (afterglow.seconds, afterglow.light),
             (2.0, Some([90, 24, 6]))
         );
+        let rippled = BALL.replace("shake =", &format!("{RIPPLE}\nshake ="));
+        let ripple = parse("effects", &rippled).expect("a rippling ball")[0].ripple;
+        assert_eq!(ripple.map(|r| (r.reach, r.seconds)), Some((3.0, 0.25)));
+        assert_eq!(ball.ripple, None);
         // A jagged bolt may have a fading trail too, not only a ray.
         let trail = parse("effects", &format!("{BOLT}tail = 0.3\n")).expect("a trailing bolt");
         assert_eq!((trail[0].head, trail[0].tail), (None, 0.3));
@@ -386,6 +424,17 @@ branches = 0.3
                     .replace("2.0", "-2"),
                 "seconds",
             ),
+            (
+                BALL.replace("shake =", &format!("{RIPPLE}\nshake ="))
+                    .replace("width = 0.5", "width = 0"),
+                "`width` above 0",
+            ),
+            (
+                BALL.replace("shake =", &format!("{RIPPLE}\nshake ="))
+                    .replace("seconds = 0.25 }\nshake", "seconds = 0 }\nshake"),
+                "a burst's",
+            ),
+            (format!("{BOLT}{RIPPLE}\n"), "a burst's"),
             (BALL.replace("glyphs = \"▓▒░\"", "glyphs = \"\""), "glyph"),
             (
                 BALL.replace("colors = [\"#ffffff\", \"#ff8000\"]", "colors = []"),
