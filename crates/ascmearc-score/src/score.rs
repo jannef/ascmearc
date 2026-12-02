@@ -34,6 +34,10 @@ pub struct Score {
     pub replaced: Vec<TempoMark>,
     /// The Timeline's summary of what was read and not played.
     pub ignored: Vec<(String, u32)>,
+    /// The parser's warnings (design §4.1: deprecated forms, read and played), for the log and
+    /// the dump. [`crate::perform::compile`] fills it; [`crate::perform::perform`], which starts
+    /// from a Timeline, has none to give.
+    pub warnings: Vec<crate::abc::Diagnostic>,
 }
 
 /// A voice of the score, as the synthesiser plays it.
@@ -141,7 +145,8 @@ pub struct Expression {
     pub at: String,
     pub voices: Vec<String>,
     pub gain: Option<Fixed>,
-    pub gate: Option<Fixed>,
+    /// A share of each note's written length, exact.
+    pub gate: Option<Ratio>,
     /// How many notes it reached.
     pub notes: u32,
 }

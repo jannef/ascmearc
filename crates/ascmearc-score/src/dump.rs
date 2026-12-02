@@ -151,7 +151,8 @@ pub fn notes(t: &Timeline) -> String {
 }
 
 /// The event list (design §7.5): the piece's summary, the tempo map's segments, the channels,
-/// every note, every ramp, the expressions, the replaced tempos, and what was ignored. `abc` is
+/// every note, every ramp, the expressions, the replaced tempos, what was ignored, and the
+/// parser's warnings, one a line (`warning none` without). `abc` is
 /// the score's text, for each note's line and column; `name` the piece's.
 pub fn score(s: &Score, name: &str, abc: &str) -> String {
     let mut out = String::new();
@@ -274,6 +275,12 @@ pub fn score(s: &Score, name: &str, abc: &str) -> String {
     } else {
         let list: Vec<String> = s.ignored.iter().map(|(n, c)| format!("{n} {c}")).collect();
         let _ = writeln!(out, "ignored {}", list.join(", "));
+    }
+    if s.warnings.is_empty() {
+        out.push_str("warning none\n");
+    }
+    for w in &s.warnings {
+        let _ = writeln!(out, "warning {w}");
     }
     out
 }

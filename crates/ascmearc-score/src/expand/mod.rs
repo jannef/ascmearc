@@ -265,6 +265,7 @@ fn expand_tune(file: &AbcFile, number: Option<u32>, limits: &Limits) -> Result<T
         out.push(TimelineVoice {
             id: voice.id.clone(),
             name: voice.name.clone(),
+            span: voice.span,
             items: placed.items,
         });
     }

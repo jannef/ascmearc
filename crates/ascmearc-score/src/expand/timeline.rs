@@ -64,6 +64,9 @@ pub struct TimelineVoice {
     pub id: String,
     /// Its `name=`, or its id when it has none.
     pub name: String,
+    /// Where it is first named: its `V:` field, or its first bar for the voice of a score with
+    /// none.
+    pub span: Span,
     /// Sorted by layer, then by time: a voice's own music is layer 0, and each overlay (`&`)
     /// a layer above it.
     pub items: Vec<Item>,

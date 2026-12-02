@@ -1,13 +1,16 @@
 //! A voice's items to notes (design §6.2): each note's gain from the voice's dynamics, its
 //! hairpins, an accent, an sfz, and an expression; its sounding length from its gate; and a
-//! gain ramp for a note held under a hairpin.
+//! gain ramp for a note held across a hairpin.
 //!
 //! **A dynamic belongs to its voice**, whichever layer writes it. The voice's level is a
 //! function of the position: before any mark, `[dynamics].start`; from a mark, its level; under
 //! a hairpin, a straight line from the level where it starts to the first dynamic mark after its
 //! start and up to its end (and from there that mark's level), or, with no such mark, to
 //! `[dynamics].hairpin` dB louder or softer at its end, which then holds. A note takes the level
-//! at its onset; a note held across a hairpin gets a ramp of the difference.
+//! at its onset (design §6.2: "per-note gains for notes that start under it"). Only a note
+//! **held across** a hairpin, one that starts where the hairpin starts or before it and still
+//! sounds after, gets a ramp of the difference ("a note ramp for a note held across it": a
+//! horn's long note swells); a note that starts inside a hairpin keeps its onset's gain.
 //!
 //! **A note's gate** is, in this order: the shortest of its articulations (`staccato`, `wedge`,
 //! `tenuto`, on the note or its chord); `[gate].slur` when a slur that holds it goes on past it
@@ -21,9 +24,9 @@ use super::settings::{self, Settings};
 use super::{Fault, From, voice_list};
 use crate::abc::ast::Span;
 use crate::expand::{Item, Mark, Timeline};
-use crate::fixed::{Fixed, ONE};
+use crate::fixed::Fixed;
 use crate::score::{Note, NoteParam, NoteRamp};
-use crate::time::Time;
+use crate::time::{Ratio, Time};
 
 /// An expression, resolved against the score.
 #[derive(Clone, Debug)]
@@ -36,7 +39,7 @@ pub(crate) struct Expr {
     /// Where it starts: one a pass of its bar.
     pub times: Vec<Time>,
     pub gain: Option<Fixed>,
-    pub gate: Option<Fixed>,
+    pub gate: Option<Ratio>,
     /// How many notes it reached.
     pub reached: u32,
 }
@@ -57,7 +60,7 @@ pub(crate) fn expressions(timeline: &Timeline, perf: &Performance) -> Result<Vec
         let gate = x
             .gate
             .as_ref()
-            .map(|g| settings::GATE.check(g, From::Performance, "[[expression]].gate"))
+            .map(|g| settings::check_gate(g, From::Performance, "[[expression]].gate"))
             .transpose()?;
         if gain.is_none() && gate.is_none() {
             return Err(Fault::perf(
@@ -211,7 +214,7 @@ fn overflow(span: Span) -> Fault {
 pub(crate) fn build(
     timeline: &Timeline,
     s: &Settings,
-    voice_gates: &[Option<Fixed>],
+    voice_gates: &[Option<Ratio>],
     exprs: &mut [Expr],
 ) -> Result<Built, Fault> {
     let mut built = Built {
@@ -267,9 +270,7 @@ pub(crate) fn build(
                         .or(joined[last].then_some(s.slur))
                         .or(window.and_then(|e| exprs[e].gate))
                         .unwrap_or(gate);
-                    let mut length = written
-                        .checked_scale(i64::from(g.0), i64::from(ONE))
-                        .ok_or_else(|| overflow(n.span))?;
+                    let mut length = written.checked_mul(g).ok_or_else(|| overflow(n.span))?;
                     // The items of the layer that start where the note ends (the run is
                     // sorted by time).
                     let after = last + 1;
@@ -319,7 +320,7 @@ pub(crate) fn build(
                         gain,
                         span: n.span,
                     };
-                    held_under(&note, base, &level, &mut built.ramps);
+                    held_across(&note, base, &level, &mut built.ramps);
                     built.notes.push(note);
                 }
             }
@@ -566,12 +567,17 @@ fn fermatas(item: &Item, out: &mut Vec<(Time, Time, Span)>) -> Result<(), Fault>
     Ok(())
 }
 
-/// A ramp for a note held across a hairpin: the voice's level, less the note's own, over the
-/// part of the hairpin the note sounds through.
-fn held_under(note: &Note, base: Fixed, level: &Level, out: &mut Vec<NoteRamp>) {
+/// A ramp for a note held across a hairpin (it starts at the hairpin's start or before, and
+/// sounds into it): the voice's level, less the note's own, over the part of the hairpin the
+/// note sounds through. A note that starts inside a hairpin has its onset's gain and no ramp.
+fn held_across(note: &Note, base: Fixed, level: &Level, out: &mut Vec<NoteRamp>) {
     let end = note.end();
-    for p in level.pieces.iter().filter(|p| p.ramp) {
-        let from = p.from.max(note.onset);
+    for p in level
+        .pieces
+        .iter()
+        .filter(|p| p.ramp && note.onset <= p.from)
+    {
+        let from = p.from;
         let to = p.to.min(end);
         if from >= to {
             continue;

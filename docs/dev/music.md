@@ -364,7 +364,7 @@ which it refuses with their place until the second part plays them; the third co
 | Module | What |
 |---|---|
 | `perform/mod.rs` | `compile(texts, performance, defaults, limits)`: parse, expand, perform, every error a `PieceError` placed in its file (`Score` with the `.abc`'s `Diagnostic`, `Performance` or `Defaults` with a line and column); `perform` for a Timeline already made; `tune` |
-| `perform/file.rs` | the performance file's types and `defaults.toml`'s, `Deserialize` behind the crate's `serde` feature (on by default): every value a `Spanned` (re-exported from the `serde_spanned` crate), so an error names its line; unknown fields are errors. `Exact`: an integer or a fraction string, for every number that reaches time |
+| `perform/file.rs` | the performance file's types and `defaults.toml`'s, `Deserialize` behind the crate's `serde` feature (on by default): every value a `Spanned` (re-exported from the `serde_spanned` crate), so an error names its line; unknown fields are errors. `Exact`: an integer or a fraction string, for every number that reaches time (tempos, the rest, the fermata, the breath, and every gate) |
 | `perform/settings.rs` | the mark tables merged, each field from the piece's file or else `defaults.toml`, which must give every one; every number's range |
 | `perform/position.rs` | positions: `"17"`, `"17:4"`, `"17:2+1/2"`, `"12@2"`, `"end"` |
 | `perform/notes.rs` | each voice's notes: gains, gates, hairpins, expressions, fermata stretches; the order and the ids |
@@ -372,7 +372,7 @@ which it refuses with their place until the second part plays them; the third co
 | `perform/tempo.rs` | the tempo map's plan (M2b builds it) and the loop |
 | `score.rs` | `Score`, `Channel`, `Note`, `NoteRamp`, `ChannelRamp`, `Loop`; `Score::wire`, the NoteOn/NoteOff view; `Score::pass_seconds` |
 | `pattern.rs` | the query, `Pattern::query(from, to, out)`: events whose onset is in `[from, to)` (design §8); a `Score` answers it by two binary searches |
-| `fixed.rs` | `Fixed`, 16.16: gains in dB, pitches in semitones, pans, shares; `Fixed::from_toml`, the crate's one float, and `float_tests`'s one allowed file |
+| `fixed.rs` | `Fixed`, 16.16: gains in dB, pitches in semitones, pans (never a number that reaches time); `Fixed::from_toml`, the crate's one float, and `float_tests`'s one allowed file |
 
 `assets/music/defaults.toml` holds the starting numbers of design §6.2 (`[dynamics]`, `[gate]`,
 `[time]`); the tests read it, and M4a loads it with the content. `[grace]` and `[ornament]` join
@@ -387,13 +387,14 @@ it with the second part.
 | Two points at one position | a step: the curve takes the first on the left and the second from there |
 | A note's gate | the shortest of its articulations (staccato, wedge, tenuto, on the note or its chord); else `[gate].slur` when a slur that holds it goes on past the item where it ends (so a tie's second half decides); else an expression's gate; else its voice's `gate`; else `[gate].default` |
 | A breath | `!breath!` and the phrase marks cut `[gate].breath` from the end of each note that ends where the marked item starts, in its layer, unless the gate cut more; a cut that leaves no length is refused |
-| A hairpin | it runs from its first item's onset to the end of its last; its target is the voice's first dynamic mark after its start, up to its end; with none, it moves `[dynamics].hairpin` and that level holds. Every note sounding under it follows it: its gain at its onset, and a gain ramp over the part it sounds through (design §6.2 names the held note; a short note's ramp is the same line). A voice's hairpins may not overlap, across its layers either, and each must close in its layer |
+| A hairpin | it runs from its first item's onset to the end of its last; its target is the voice's first dynamic mark after its start, up to its end; with none, it moves `[dynamics].hairpin` and that level holds. As design §6.2 says: a note that starts under it takes the level at its onset as its gain, and only a note **held across** it gets a gain ramp, over the part of the hairpin it sounds through. A note is held across a hairpin when it starts where the hairpin starts or before it and still sounds after (the *Vorspiel*'s horns: the hairpin starts on the held note); a note that starts inside it has no ramp. A voice's hairpins may not overlap, across its layers either, and each must close in its layer |
 | A dynamic | is the voice's, from its item's onset, whichever layer writes it; `sfz` and an accent are on their note only |
 | An expression | holds from its position until the voice's next dynamic mark or its next expression, whichever is first; two may not start on one voice at one time |
 | A fermata | on a note, its own length, ties joined; on a rest, the rest's; on a chord, its first note's |
 | A chord's lengths | each note is gated on its own |
 | Note order | by onset, channel, pitch, then the place written and the length; the id is the index |
-| Ranges | gains −60 to 12 dB (the piece's trim −24 to 12); an accent's and an sfz's 0 to 24; a hairpin's above 0 to 24; pans −1 to 1, a pan with its lanes too; gates above 0 to 1; `breath` 0 to 1 whole note; `fermata` 1 to 8; the loop's rest 0 to 60 s; `voices` 1 to 128; `gm` 0 to 127. Nothing is clamped |
+| Where a refusal is placed | in the file and line that caused it: a voice with no `[[voice]]` at the score's `V:` field that first names it (its first bar when the score has none); a lane point that takes the grid past 2^32 at the point; the piece's length, grid, or rest at the `[loop]`, or with no loop at the tempo it starts in (the `[tempo]`'s `bpm`, else the score's first `Q:`) |
+| Ranges | gains −60 to 12 dB (the piece's trim −24 to 12); an accent's and an sfz's 0 to 24; a hairpin's above 0 to 24; pans −1 to 1, a pan with its lanes too; gates above 0 to 1, exact (`"23/25"`, never `0.92`: a gate reaches time, and 16.16 fixed point would add 2^16 to the grid); `breath` 0 to 1 whole note; `fermata` 1 to 8; the loop's rest 0 to 60 s; `voices` 1 to 128; `gm` 0 to 127. Nothing is clamped |
 
 ### The score's dump
 
@@ -401,16 +402,20 @@ it with the second part.
 
 ```
 score fixture  tune 1  3 bars  length 5/4  5 s  loop from 1:1 rest 4 s  pass 8 s  gain 0.00
-grid 262144  base 1                                          D and B
+grid 100  base 1                                             D and B
 tempo   0          period 4          bar 0:1                 each segment of the map
 channel 1   B      bass         pan 0.00  gain -3.00  voices 2  gm 44
-note    #1      1/4        +60293/262144 ch0   C4     60.0000   -13.00 dB  bar 1:1        @9:6
-ramp    #3      gain  1/2        ..191365/262144 0.00 → 8.92  a note ramp, added to its note
+note    #1      1/4        +23/100     ch0   C4     60.0000   -13.00 dB  bar 1:1        @9:6
+ramp    #3      gain  1/2        ..73/100     0.00 → 8.92     a note ramp, added to its note
 lane    ch1     gain  3/4        ..5/4        0.00 → -60.00  bar 2:1   a channel's lanes, summed
 expr    "sehr zart"  at 2  B  gain -4.00  notes 2            each expression, and how many notes it reached
 replaced 0 1/4=60                                            a Q: a [tempo] replaced
 ignored none
+warning none                                                 or the parser's warnings, one a line
 ```
+
+`Score::warnings` holds the parser's warnings (design §4.1); `compile` fills it, and `perform`,
+which starts from a Timeline, leaves it empty.
 
 A ramp's tempo is printed as its segments, one a step, rather than design §7.5's one line.
 
@@ -420,7 +425,7 @@ A ramp's tempo is printed as its segments, one a step, rather than design §7.5'
   (the values a line of a hairpin takes at a note's end computed apart, with Python's
   `fractions`): plain notes and the wire view; dynamics, an accent, an sfz; each gate, nested
   slurs, a tie under a slur's end, a breath; a hairpin between two marks, one with none at its
-  end, a held note under one; an expression; lanes summed with a step; a `[tempo]` over two
+  end, a held note under one, a note sounding into one from before; an expression; lanes summed with a step; a `[tempo]` over two
   `Q:`; a fermata over two voices; design §7.3's worked example from the files (`B` = 351,
   10681/39 s); the loop after a pickup; a chord of unequal notes; the order; a dynamic in an
   overlay; a piece restating a default; the query; the dump (an `insta` snapshot on top); the

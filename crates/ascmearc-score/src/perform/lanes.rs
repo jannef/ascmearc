@@ -37,11 +37,19 @@ fn value(knots: &Knots, t: Time, right: bool) -> Option<Time> {
     a.1.checked_add(b.1.checked_sub(a.1)?.checked_mul(share)?)
 }
 
+/// The channel ramps, and every lane point's time with its place in the file (for the grid's
+/// refusal: a ramp sums lanes, and has no one place).
+pub(crate) struct Lanes {
+    pub ramps: Vec<ChannelRamp>,
+    pub points: Vec<(Time, std::ops::Range<usize>)>,
+}
+
 pub(crate) fn build(
     timeline: &Timeline,
     perf: &Performance,
     channels: &[Channel],
-) -> Result<Vec<ChannelRamp>, Fault> {
+) -> Result<Lanes, Fault> {
+    let mut points = Vec::new();
     // (channel, param) → the lanes on it, each with its span.
     let mut on: Vec<((usize, ChanParam), Knots, std::ops::Range<usize>)> = Vec::new();
     for lane in &perf.lane {
@@ -80,6 +88,7 @@ pub(crate) fn build(
                 ));
             }
             first = Some(times[0]);
+            points.extend(times.iter().map(|&t| (t, point.at.span())));
             knots.extend(times.into_iter().map(|t| (t, v.ratio())));
         }
         // Stable: two points at one position keep their order, a step.
@@ -145,5 +154,5 @@ pub(crate) fn build(
         }
         k = end;
     }
-    Ok(out)
+    Ok(Lanes { ramps: out, points })
 }

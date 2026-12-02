@@ -13,7 +13,7 @@ pub(crate) struct Range {
     /// Raw fixed point, both ends inside.
     pub min: i32,
     pub max: i32,
-    /// The lower end is outside: a gate must be above 0.
+    /// The lower end is outside: a hairpin must move.
     pub above_min: bool,
     pub unit: &'static str,
 }
@@ -45,13 +45,19 @@ pub(crate) const PAN: Range = Range {
     above_min: false,
     unit: "",
 };
-/// A gate: a share above 0, at most 1.
-pub(crate) const GATE: Range = Range {
-    min: 0,
-    max: 1 << 16,
-    above_min: true,
-    unit: "",
-};
+/// A gate: a share above 0, at most 1, exact (it reaches time).
+pub(crate) fn check_gate(v: &Spanned<Exact>, from: From, what: &str) -> Result<Ratio, Fault> {
+    let x = v.get_ref().0;
+    if x.is_positive() && x <= Time::WHOLE {
+        Ok(x)
+    } else {
+        Err(Fault::at(
+            from,
+            v.span(),
+            format!("{what} is {x}, outside above 0 to 1"),
+        ))
+    }
+}
 /// `[gate].breath`: whole notes, 0 to 1.
 const BREATH: (Ratio, Ratio) = (Time::ZERO, Time::WHOLE);
 /// `[time].fermata`: 1 to 8 times.
@@ -144,11 +150,11 @@ pub(crate) struct Settings {
     pub sfz: Fixed,
     pub accent: Fixed,
     pub hairpin: Fixed,
-    pub gate: Fixed,
-    pub slur: Fixed,
-    pub tenuto: Fixed,
-    pub staccato: Fixed,
-    pub wedge: Fixed,
+    pub gate: Ratio,
+    pub slur: Ratio,
+    pub tenuto: Ratio,
+    pub staccato: Ratio,
+    pub wedge: Ratio,
     pub breath: Time,
     pub fermata: Ratio,
 }
@@ -219,9 +225,9 @@ impl Settings {
         let hairpin = dynamic(|t| t.hairpin.as_ref(), "hairpin", HAIRPIN)?;
 
         let (pg, dg) = (perf.gate.as_ref(), defaults.gate.as_ref());
-        let gate = |f: fn(&GateTable) -> Option<&Spanned<Fixed>>, name: &str| {
+        let gate = |f: fn(&GateTable) -> Option<&Spanned<Exact>>, name: &str| {
             let (v, from) = pick(pg, dg, f, "gate", name)?;
-            GATE.check(v, from, &format!("[gate].{name}"))
+            check_gate(v, from, &format!("[gate].{name}"))
         };
         let (breath, from) = pick(pg, dg, |t| t.breath.as_ref(), "gate", "breath")?;
         let breath = check_exact(breath, BREATH, from, "[gate].breath")?;

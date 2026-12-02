@@ -4,8 +4,9 @@
 //!
 //! A piece's file and `defaults.toml` share the mark tables (`[dynamics]`, `[gate]`, `[time]`):
 //! the defaults give every field, and a piece may restate any of them. Unknown fields are
-//! errors. Numbers that reach time are [`Exact`]: an integer or a fraction in a string, never a
-//! decimal. Every other number is a [`Fixed`].
+//! errors. Numbers that reach time (tempos, the rest, the fermata, the breath, and every gate)
+//! are [`Exact`]: an integer or a fraction in a string, never a decimal. Every other number is a
+//! [`Fixed`].
 
 use std::fmt;
 
@@ -90,7 +91,7 @@ pub struct VoiceEntry {
     pub pan: Option<Spanned<Fixed>>,
     pub gain: Option<Spanned<Fixed>>,
     /// This voice's gate, over `[gate].default`.
-    pub gate: Option<Spanned<Fixed>>,
+    pub gate: Option<Spanned<Exact>>,
     pub voices: Option<Spanned<u32>>,
     pub gm: Option<Spanned<u32>>,
 }
@@ -126,7 +127,7 @@ pub struct ExpressionEntry {
     /// dB on these voices' notes from `at`, until each voice's next dynamic.
     pub gain: Option<Spanned<Fixed>>,
     /// Their gate over the same notes.
-    pub gate: Option<Spanned<Fixed>>,
+    pub gate: Option<Spanned<Exact>>,
 }
 
 /// `[loop]` (design §7.4).
@@ -175,16 +176,17 @@ pub struct DynamicsTable {
     pub hairpin: Option<Spanned<Fixed>>,
 }
 
-/// `[gate]`: the share of a note's written length that sounds.
+/// `[gate]`: the share of a note's written length that sounds. A gate reaches time (every
+/// sounding end is its note's length times it), so it is [`Exact`].
 #[derive(Clone, Debug, Default)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 pub struct GateTable {
-    pub default: Option<Spanned<Fixed>>,
-    pub slur: Option<Spanned<Fixed>>,
-    pub tenuto: Option<Spanned<Fixed>>,
-    pub staccato: Option<Spanned<Fixed>>,
-    pub wedge: Option<Spanned<Fixed>>,
+    pub default: Option<Spanned<Exact>>,
+    pub slur: Option<Spanned<Exact>>,
+    pub tenuto: Option<Spanned<Exact>>,
+    pub staccato: Option<Spanned<Exact>>,
+    pub wedge: Option<Spanned<Exact>>,
     /// Whole notes cut from the end of the note before a breath mark.
     pub breath: Option<Spanned<Exact>>,
 }

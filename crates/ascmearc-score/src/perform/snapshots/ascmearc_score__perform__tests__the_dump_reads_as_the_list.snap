@@ -3,21 +3,22 @@ source: crates/ascmearc-score/src/perform/tests.rs
 expression: "crate::dump::score(&s, \"fixture\", abc)"
 ---
 score fixture  tune 1  3 bars  length 5/4  5 s  loop from 1:1 rest 4 s  pass 8 s  gain 0.00
-grid 262144  base 1
+grid 100  base 1
 tempo   0          period 4          bar 0:1
 channel 0   A      horn         pan 0.15  gain 0.00
 channel 1   B      bass         pan 0.00  gain -3.00  voices 2  gm 44
-note    #0      0          +60293/262144 ch0   G4     67.0000    -6.00 dB  bar 0:1        @9:1
-note    #1      1/4        +60293/262144 ch0   C4     60.0000   -13.00 dB  bar 1:1        @9:6
-note    #2      1/4        +60293/262144 ch1   C3     48.0000    -6.00 dB  bar 1:1        @11:3
-note    #3      1/2        +60293/262144 ch0   D4     62.0000   -13.00 dB  bar 1:2        @9:12
-note    #4      1/2        +60293/262144 ch1   D3     50.0000    -6.00 dB  bar 1:2        @11:6
-note    #5      3/4        +60293/262144 ch0   E4     64.0000    -3.30 dB  bar 2:1        @9:21
-note    #6      3/4        +60293/262144 ch1   E3     52.0000   -10.00 dB  bar 2:1        @11:9
-note    #7      1          +60293/262144 ch0   F4     65.0000    -3.30 dB  bar 2:2        @9:23
-note    #8      1          +60293/262144 ch1   F3     53.0000   -10.00 dB  bar 2:2        @11:12
-ramp    #3      gain  1/2        ..191365/262144 0.00 → 8.92
+note    #0      0          +23/100     ch0   G4     67.0000    -6.00 dB  bar 0:1        @9:1
+note    #1      1/4        +23/100     ch0   C4     60.0000   -13.00 dB  bar 1:1        @9:6
+note    #2      1/4        +23/100     ch1   C3     48.0000    -6.00 dB  bar 1:1        @11:3
+note    #3      1/2        +23/100     ch0   D4     62.0000   -13.00 dB  bar 1:2        @9:12
+note    #4      1/2        +23/100     ch1   D3     50.0000    -6.00 dB  bar 1:2        @11:6
+note    #5      3/4        +23/100     ch0   E4     64.0000    -3.30 dB  bar 2:1        @9:21
+note    #6      3/4        +23/100     ch1   E3     52.0000   -10.00 dB  bar 2:1        @11:9
+note    #7      1          +23/100     ch0   F4     65.0000    -3.30 dB  bar 2:2        @9:23
+note    #8      1          +23/100     ch1   F3     53.0000   -10.00 dB  bar 2:2        @11:12
+ramp    #3      gain  1/2        ..73/100     0.00 → 8.92
 lane    ch1     gain  0          ..3/4        0.00 → 0.00  bar 0:1
 lane    ch1     gain  3/4        ..5/4        0.00 → -60.00  bar 2:1
 expr    "sehr zart"  at 2  B  gain -4.00  notes 2
 ignored none
+warning none

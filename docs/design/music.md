@@ -591,7 +591,7 @@ gm = 44                  # General MIDI program, for the export only (§13)
 id = "Hr1"
 patch = "horn"
 pan = 0.15
-gate = 1.0               # this voice's default gate, over [gate].default
+gate = 1                 # this voice's default gate, over [gate].default: exact, like every number that reaches time
 
 [[lane]]                 # automation, keyed by bar and beat
 voices = ["Hr1", "Hr2", "Vl1"]     # or "all"
@@ -606,7 +606,7 @@ word = "sehr zart"       # as printed: for the reader and the dump; never shown 
 at = "113"
 voices = ["Tr1", "Tr2", "Tr3", "BTr"]
 gain = -4.0              # dB on these voices' notes from `at`, until each voice's next dynamic
-gate = 1.0               # optional: their gate over the same notes
+gate = 1                 # optional: their gate over the same notes
 
 [loop]
 from = "1"
@@ -631,8 +631,11 @@ rest = 4                 # seconds of silence before the turn: an integer or a f
   it is a dynamic and a gate with a word beside it, kept so that the word and what it was
   turned into are read together. A word that needs something else (a tempo word, "rit.") is
   the `[tempo]` tables' already.
-- **Numbers that reach time are exact**: `bpm`, `rest`, and `[time].fermata` are integers or
-  fraction strings (`"7/2"`), and a decimal there is an error ("write 121/2, not 60.5").
+- **Numbers that reach time are exact**: `bpm`, `step`, `rest`, `[time].fermata`, `[gate].breath`,
+  and every gate (`[gate]`'s, a voice's, an expression's: a note sounds its length times its
+  gate) are integers or fraction strings (`"7/2"`, `"23/25"`), and a decimal there is an error
+  ("write 121/2, not 60.5"). A gate in fixed point would bring 2^16 into every sounding end's
+  denominator, and so into `D` (§7.3).
   Every other number (a gain, a pan) is a toml number turned into fixed point by the one
   function of §14.
 - **The loop** (§7.4) runs from `from` to the end of the piece, then `rest` seconds of
@@ -657,11 +660,11 @@ numbers, tuned by ear in M4b.
 | | `sfz` | +6 dB on its note, then back | |
 | | `accent` | +3 dB on its note | |
 | | `hairpin` | 6 dB | a hairpin with no mark at its far end moves this far. One between two marks joins them |
-| `[gate]` | `default` | 0.92 | the share of a note's written length that sounds |
-| | `slur` | 1.0 | a note that a slur goes on past. Slurs nest (the standard's §4.11; the *Vorspiel*'s strings have bow slurs under phrase slurs): a note takes `slur` when **any** slur that holds it goes on past it, so a bow slur's last note under a phrase slur is joined to the next, and a note that ends one slur and begins the next (`(x)`) is joined too. Only the last note under every slur that holds it takes its own gate |
-| | `tenuto` | 1.0 | |
-| | `staccato` | 0.5 | |
-| | `wedge` | 0.25 | |
+| `[gate]` | `default` | 23/25 | the share of a note's written length that sounds. Exact, as every gate is (§6.1) |
+| | `slur` | 1 | a note that a slur goes on past. Slurs nest (the standard's §4.11; the *Vorspiel*'s strings have bow slurs under phrase slurs): a note takes `slur` when **any** slur that holds it goes on past it, so a bow slur's last note under a phrase slur is joined to the next, and a note that ends one slur and begins the next (`(x)`) is joined too. Only the last note under every slur that holds it takes its own gate |
+| | `tenuto` | 1 | |
+| | `staccato` | 1/2 | |
+| | `wedge` | 1/4 | |
 | | `breath` | 1/16 | whole notes cut from the end of the note before the mark |
 | `[time]` | `fermata` | 2 | a note or rest under one lasts this many times its length, and so does that stretch of every voice (§6.3). An integer or a fraction |
 | `[grace]` | `length` | 1/32 | each grace note, in whole notes |
@@ -886,7 +889,7 @@ denominator past 2^48: use a rounder tempo or a coarser step"):
 
 | Quantity | Limit | Is |
 |---|---|---|
-| `D`, the grid | ≤ 2^32 | the lcm of the denominators of every onset, end, ramp end, lane point, and segment boundary. Tuplets of 3, 5, 7, 9, and 11 inside 1/1024 notes are 2^10 × 3465, under 2^22 |
+| `D`, the grid | ≤ 2^32 | the lcm of the denominators of every onset, end (after its gate, so a gate's denominator joins it), ramp end, lane point, and segment boundary. Tuplets of 3, 5, 7, 9, and 11 inside 1/1024 notes are 2^10 × 3465, under 2^22 |
 | `B`, the periods' base | ≤ 2^48 | the lcm of every segment's period denominator, ramp steps and fermatas included |
 | `T`, the piece's seconds (the lead, one pass, and its rest) | ≤ 2^17 s | 36 hours |
 | each segment's period, fermatas included | from 2^-14 s to 2^15 s a whole note | from a whole note every 61 µs to one every nine hours. It makes the two fields of a `Segment` fit: a period is under 2^15 × `B` ≤ 2^63 of its units, and a piece has at most `T` / 2^-14 = 2^31 whole notes, so a `from` is under 2^31 × `D` ≤ 2^63 of its own |
@@ -904,8 +907,9 @@ since `N(t) = S(t) × D × B ≤ T × D × B`. Its size is under 2^127 with eigh
 in the sense of hoping; and by the fifth limit every field of the tempo map fits its type as
 well. It is done in `i128` with checked operations all the same, and a property test builds
 pieces at all five limits at once and compares each sample number with a big-integer
-implementation that shares no code (§15.4). The *Vorspiel* at 96 kHz uses about 40 of the
-bits (`D` 4, `B` 9, `T` 9, the rate 17, and one).
+implementation that shares no code (§15.4). The *Vorspiel* at 96 kHz uses about 47 of the
+bits (`D` 11: 1200, 48 from its notes times 25 from the default gate, 23/25; `B` 9, `T` 9, the
+rate 17, and one).
 
 - **One tempo map a piece, one clock.** Every voice, ramp, and loop reads it. There is no
   second notion of time until the device's sample counter.

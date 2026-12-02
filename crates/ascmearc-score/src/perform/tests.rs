@@ -45,12 +45,9 @@ pub(super) fn db(tenths: i32) -> Fixed {
     Fixed::nearest(t(i64::from(tenths), 10)).expect("fits")
 }
 
-/// `[gate].default`: 0.92 is 60293/65536 in fixed point.
-const G: i64 = 60293;
-
-/// A written length times the default gate.
+/// A written length times the default gate, `[gate].default = "23/25"`.
 fn gated(written: Time) -> Time {
-    written.checked_scale(G, 65536).expect("fits")
+    written.checked_scale(23, 25).expect("fits")
 }
 
 const ONE_VOICE: &str = "[[voice]]\nid = \"1\"\npatch = \"sine\"\n";
@@ -79,7 +76,7 @@ fn plain_notes_take_the_default_gate_and_the_start_dynamic() {
             (t(1, 2), gated(q), 64, mf),
         ]
     );
-    assert_eq!(gated(q), t(60293, 262_144));
+    assert_eq!(gated(q), t(23, 100));
     assert_eq!(
         s.notes
             .iter()
@@ -88,7 +85,7 @@ fn plain_notes_take_the_default_gate_and_the_start_dynamic() {
         vec![(0, 0), (1, 0), (2, 0)]
     );
     // Q:1/4=60: a whole note is 4 seconds; the grid holds the gated ends.
-    assert_eq!(s.tempo.grid, 262_144);
+    assert_eq!(s.tempo.grid, 100);
     assert_eq!(s.tempo.base, 1);
     assert_eq!(s.tempo.segments, vec![Segment { from: 0, period: 4 }]);
     assert_eq!(s.length, Time::WHOLE);
@@ -173,7 +170,7 @@ fn articulations_and_slurs_set_the_gates() {
 
 #[test]
 fn a_voice_gate_is_over_the_default_and_under_the_marks() {
-    let perf = "[[voice]]\nid = \"1\"\npatch = \"sine\"\ngate = 0.5\n";
+    let perf = "[[voice]]\nid = \"1\"\npatch = \"sine\"\ngate = \"1/2\"\n";
     let s = piece(
         "%abc-2.1\nX:1\nT:t\nM:3/4\nL:1/4\nQ:1/4=60\nK:C\nC (D E)|\n",
         perf,
@@ -219,7 +216,7 @@ fn a_breath_cuts_the_note_before_it() {
         "%abc-2.1\nX:1\nT:t\nM:4/4\nL:1/4\nQ:1/4=60\nK:C\nC !breath!D E2|\n",
         ONE_VOICE,
     );
-    // 1/4 − 1/16 is shorter than the gate's 1/4 × 0.92.
+    // 1/4 − 1/16 is shorter than the gate's 1/4 × 23/25.
     assert_eq!(s.notes[0].length, t(3, 16));
     assert_eq!(s.notes[1].length, gated(t(1, 4)));
     // Under a staccato the gate cut more, and stands.
@@ -240,25 +237,49 @@ fn a_hairpin_between_two_marks_joins_them() {
     let gains: Vec<Fixed> = s.notes.iter().map(|n| n.gain).collect();
     // E is half way from D's onset to the f.
     assert_eq!(gains, vec![p, p, Fixed(-534_118), f]);
-    let q = gated(t(1, 4));
+    // D, on which the hairpin starts, is held across it: a ramp to the line's value at its
+    // sounding end, 12/25 (23/50 of the way: -851968 + 635699 × 23/50 = -559546.46, half up
+    // -559546). E starts under it: its onset's gain, and no ramp (design §6.2).
+    assert_eq!(
+        s.note_ramps,
+        vec![NoteRamp {
+            note: 1,
+            param: NoteParam::Gain,
+            from: t(1, 4),
+            to: t(12, 25),
+            start: Fixed::ZERO,
+            end: Fixed(292_422),
+        }]
+    );
+}
+
+#[test]
+fn a_note_sounding_into_a_hairpin_from_before_follows_it() {
+    // A whole note in one layer, the hairpin in the other: the note started before the hairpin
+    // and is held across it, so it ramps over the hairpin (1/4 to the f at 3/4) by the line's
+    // whole rise, 635699. D, where it starts, ramps to 12/25 as above; E starts under it.
+    let s = piece(
+        "%abc-2.1\nX:1\nT:t\nM:4/4\nL:1/4\nQ:1/4=60\nK:C\n!p!C4 & z !<(!D E!<)! !f!F|\n",
+        ONE_VOICE,
+    );
     assert_eq!(
         s.note_ramps,
         vec![
             NoteRamp {
+                note: 0,
+                param: NoteParam::Gain,
+                from: t(1, 4),
+                to: t(3, 4),
+                start: Fixed::ZERO,
+                end: Fixed(635_699),
+            },
+            NoteRamp {
                 note: 1,
                 param: NoteParam::Gain,
                 from: t(1, 4),
-                to: t(1, 4).checked_add(q).expect("fits"),
+                to: t(12, 25),
                 start: Fixed::ZERO,
-                end: Fixed(292_421),
-            },
-            NoteRamp {
-                note: 2,
-                param: NoteParam::Gain,
-                from: t(1, 2),
-                to: t(1, 2).checked_add(q).expect("fits"),
-                start: Fixed::ZERO,
-                end: Fixed(292_420),
+                end: Fixed(292_422),
             },
         ]
     );
@@ -271,11 +292,14 @@ fn a_hairpin_with_no_mark_at_its_end_moves_by_the_default() {
         ONE_VOICE,
     );
     let gains: Vec<Fixed> = s.notes.iter().map(|n| n.gain).collect();
-    // From -6 at D's onset to -12 at E's end, which then holds.
+    // From -6 at D's onset to -12 at E's end, which then holds. Only D, where it starts, is
+    // held across it: -393216 × 23/50 = -180879.36, half up -180879.
     assert_eq!(gains, vec![db(-60), db(-60), db(-90), db(-120), db(-120)]);
-    assert_eq!(s.note_ramps[0].end, Fixed(-180_879));
-    assert_eq!(s.note_ramps[1].end, Fixed(-180_879));
-    assert_eq!(s.note_ramps.len(), 2);
+    assert_eq!(s.note_ramps.len(), 1);
+    assert_eq!(
+        (s.note_ramps[0].note, s.note_ramps[0].end),
+        (1, Fixed(-180_879))
+    );
 }
 
 #[test]
@@ -294,7 +318,8 @@ fn a_note_held_across_a_hairpin_swells() {
             from: Time::ZERO,
             to: gated(Time::WHOLE),
             start: Fixed::ZERO,
-            end: Fixed(361_758),
+            // 393216 × 23/25 = 361758.72 over -851968, half up: -490209.28 → -490209.
+            end: Fixed(361_759),
         }]
     );
 }
@@ -304,7 +329,7 @@ fn an_expression_holds_until_its_voice_marks_a_dynamic() {
     let abc = "%abc-2.1\nX:1\nT:t\nM:2/4\nL:1/4\nQ:1/4=60\nK:C\nV:A\n!p!C D|E F|!f!G A|\nV:B\nC, D,|E, F,|G, A,|\n";
     let perf = "[[voice]]\nid = \"A\"\npatch = \"x\"\n[[voice]]\nid = \"B\"\npatch = \"x\"\n\
                 [[expression]]\nword = \"sehr zart\"\nat = \"2\"\nvoices = [\"A\", \"B\"]\n\
-                gain = -4.0\ngate = 1.0\n";
+                gain = -4.0\ngate = 1\n";
     let s = piece(abc, perf);
     let by_voice = |c: u16| -> Vec<(Time, Fixed)> {
         s.notes
@@ -539,7 +564,8 @@ fn a_dynamic_in_an_overlay_is_its_voices() {
 
 #[test]
 fn a_piece_restates_a_default() {
-    let perf = format!("{ONE_VOICE}[dynamics]\nstart = \"p\"\nmf = -7.0\n[gate]\ndefault = 0.5\n");
+    let perf =
+        format!("{ONE_VOICE}[dynamics]\nstart = \"p\"\nmf = -7.0\n[gate]\ndefault = \"1/2\"\n");
     let s = piece(
         "%abc-2.1\nX:1\nT:t\nM:2/4\nL:1/4\nQ:1/4=60\nK:C\nC !mf!D|\n",
         &perf,
@@ -597,6 +623,18 @@ fn the_dump_reads_as_the_list() {
 }
 
 #[test]
+fn the_dump_names_the_parsers_warnings() {
+    // Q:120 is deprecated (the standard's §3.1.8): read and played, with a warning.
+    let abc = "%abc-2.1\nX:1\nT:t\nM:2/4\nL:1/4\nQ:120\nK:C\nC D|\n";
+    let s = piece(abc, ONE_VOICE);
+    assert_eq!(s.warnings.len(), 1);
+    let dump = crate::dump::score(&s, "fixture", abc);
+    let warnings: Vec<&str> = dump.lines().filter(|l| l.starts_with("warning")).collect();
+    assert_eq!(warnings.len(), 1, "{dump}");
+    assert!(warnings[0].starts_with("warning 6:"), "{dump}");
+}
+
+#[test]
 fn the_vorspiel_performs() {
     // The transcription with a stand-in performance: every voice on one patch, the loop from
     // the start (M4b writes the real one). Its compile time is measured in the PR (design §17).
@@ -614,6 +652,12 @@ fn the_vorspiel_performs() {
     assert_eq!(s.notes.len(), timeline.note_count());
     assert_eq!(s.length, Time::whole(102));
     assert!(s.notes.iter().all(|n| n.length.is_positive()));
+    // Exact gates keep the grid small (design §7.3): 2^4 × 3 from the score's tuplets and
+    // sixteenths, 25 from the default gate, 23/25. (A gate in 16.16 fixed point took it to
+    // 3 × 2^20.)
+    assert_eq!(s.tempo.grid, 1200);
+    // Only the notes held across a hairpin ramp (design §6.2); the rest take their onset's gain.
+    assert_eq!(s.note_ramps.len(), 39);
 }
 
 #[test]
@@ -633,7 +677,7 @@ fn the_vorspiels_sehr_zart_softens_and_joins_the_trumpets_from_bar_113() {
     let plain = piece(abc, &perf);
     perf.push_str(
         "[[expression]]\nword = \"sehr zart\"\nat = \"113\"\n\
-         voices = [\"Tr1\", \"Tr2\", \"Tr3\", \"BTr\"]\ngain = -4.0\ngate = 1.0\n",
+         voices = [\"Tr1\", \"Tr2\", \"Tr3\", \"BTr\"]\ngain = -4.0\ngate = 1\n",
     );
     let zart = piece(abc, &perf);
     let trumpets = ["Tr1", "Tr2", "Tr3", "BTr"];

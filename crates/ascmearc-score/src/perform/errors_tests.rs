@@ -57,10 +57,26 @@ fn every_voice_has_one_entry_and_every_entry_a_voice() {
         5,
         "second [[voice]]",
     );
-    in_performance(
+    // A voice with no entry is placed in the score: at its first bar when the score has no
+    // V:, else at the V: field that first names it, in the header or the body.
+    in_score(
+        ABC,
         "[piece]\ngain = 0.0\n",
-        1,
-        "voice \"1\" of the score has no [[voice]]",
+        8,
+        "voice \"1\" has no [[voice]]",
+    );
+    let only_a = "[[voice]]\nid = \"A\"\npatch = \"x\"\n";
+    in_score(
+        "%abc-2.1\nX:1\nT:t\nM:2/4\nL:1/4\nQ:1/4=60\nV:A\nV:B\nK:C\nV:A\nC D|\nV:B\nE F|\n",
+        only_a,
+        8,
+        "voice \"B\" has no [[voice]]",
+    );
+    in_score(
+        "%abc-2.1\nX:1\nT:t\nM:2/4\nL:1/4\nQ:1/4=60\nK:C\nV:A\nC D|\nV:B\nE F|\n",
+        only_a,
+        10,
+        "voice \"B\" has no [[voice]]",
     );
 }
 
@@ -72,7 +88,12 @@ fn voice_numbers_have_ranges() {
         4,
         "[[voice]].gain is 13.00",
     );
-    in_performance(&format!("{VOICE}gate = 0.0\n"), 4, "above 0.00");
+    in_performance(&format!("{VOICE}gate = 0\n"), 4, "outside above 0 to 1");
+    in_performance(
+        &format!("{VOICE}gate = \"5/4\"\n"),
+        4,
+        "outside above 0 to 1",
+    );
     in_performance(&format!("{VOICE}voices = 0\n"), 4, "outside 1 to 128");
     in_performance(&format!("{VOICE}gm = 128\n"), 4, "outside 0 to 127");
     in_performance(
@@ -162,6 +183,44 @@ fn lanes_rise_and_name_a_param() {
         ),
         5,
         "add up past -1 to 1",
+    );
+}
+
+#[test]
+fn a_lane_point_off_the_grid_is_refused_at_the_point() {
+    // 65521 and 65519 are primes: the points' times have denominators 4 × 65521 and
+    // 4 × 65519, whose lcm passes 2^32, so the second point is refused, on its own line.
+    in_performance(
+        &format!(
+            "{VOICE}[[lane]]\nvoices = \"all\"\nparam = \"gain\"\npoints = [\n\
+             {{ at = \"1:1+1/65521\", value = 0.0 }},\n\
+             {{ at = \"1:1+1/65519\", value = -1.0 }},\n]\n"
+        ),
+        9,
+        "this lane point takes the piece's times past",
+    );
+}
+
+#[test]
+fn a_piece_too_long_without_a_loop_is_refused_at_its_tempo() {
+    // Five whole notes at 30720 seconds each (a 1/512 beat once a minute) is 153600 s, past
+    // 2^17 = 131072. With no [loop], the place is the tempo that sets the length: the
+    // [tempo]'s bpm when it gives one, else the score's Q:.
+    let abc = "%abc-2.1\nX:1\nT:t\nM:4/4\nL:1/1\nK:C\nC|C|C|C|C|]\n";
+    in_performance_of(
+        abc,
+        &format!("{VOICE}[tempo]\nbeat = \"1/512\"\nbpm = 1\n"),
+        6,
+        "past 2^17 seconds",
+    );
+    let abc = "%abc-2.1\nX:1\nT:t\nM:4/4\nL:1/1\nQ:1/512=1\nK:C\nC|C|C|C|C|]\n";
+    in_score(abc, VOICE, 6, "past 2^17 seconds");
+    // With a loop, at the loop, whose rest counts too.
+    in_performance_of(
+        abc,
+        &format!("{VOICE}[loop]\nfrom = \"1\"\nrest = 0\n"),
+        4,
+        "past 2^17 seconds",
     );
 }
 
@@ -265,7 +324,7 @@ fn an_expression_says_something_to_voices_that_exist() {
     in_performance(
         &format!(
             "{VOICE}[[expression]]\nword = \"dolce\"\nat = \"1\"\nvoices = \"all\"\ngain = -2.0\n\
-             [[expression]]\nword = \"zart\"\nat = \"1\"\nvoices = \"all\"\ngate = 1.0\n"
+             [[expression]]\nword = \"zart\"\nat = \"1\"\nvoices = \"all\"\ngate = 1\n"
         ),
         11,
         "both start on voice 1",
@@ -274,7 +333,7 @@ fn an_expression_says_something_to_voices_that_exist() {
 
 #[test]
 fn defaults_give_every_field() {
-    let defaults = DEFAULTS.replace("wedge = 0.25\n", "");
+    let defaults = DEFAULTS.replace("wedge = \"1/4\"\n", "");
     match try_with(ABC, VOICE, &defaults) {
         Err(e) => match &e[0] {
             PieceError::Defaults(p) => {
@@ -287,7 +346,14 @@ fn defaults_give_every_field() {
         Ok(_) => panic!("accepted"),
     }
     // A piece's file may give what the defaults lack.
-    assert!(try_with(ABC, &format!("{VOICE}[gate]\nwedge = 0.3\n"), &defaults).is_ok());
+    assert!(
+        try_with(
+            ABC,
+            &format!("{VOICE}[gate]\nwedge = \"3/10\"\n"),
+            &defaults
+        )
+        .is_ok()
+    );
     in_performance(
         &format!("{VOICE}[dynamics]\nstart = \"loud\"\n"),
         5,

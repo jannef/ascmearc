@@ -108,6 +108,9 @@ impl WBar {
 pub(crate) struct WVoice {
     pub id: String,
     pub name: String,
+    /// Where it is first named: its `V:` field, or its first bar for the voice of a score with
+    /// none.
+    pub span: Span,
     pub bars: Vec<WBar>,
     /// Part marks (§3.1.9): the written time, the part, where.
     pub parts: Vec<(Time, char, Span)>,
@@ -142,6 +145,8 @@ struct Broken {
 struct VoiceWalk {
     id: String,
     name: String,
+    /// The `V:` field that first named it; `None` for the voice of a score with none.
+    named: Option<Span>,
     key: Signature,
     shift: Shift,
     unit: Time,
@@ -237,6 +242,7 @@ impl Walker {
         let base = VoiceWalk {
             id: String::new(),
             name: String::new(),
+            named: None,
             key: [0; 7],
             shift: Shift::default(),
             unit: Time::new(1, 8).expect("1/8"),
@@ -300,7 +306,7 @@ impl Walker {
                         walker.part_order = Some((order, field.span));
                     }
                     FieldValue::Instruction(d) => walker.directive(d),
-                    FieldValue::Voice(v) => voices.push(v.clone()),
+                    FieldValue::Voice(v) => voices.push((v.clone(), field.span)),
                     _ => {}
                 },
             }
@@ -325,8 +331,8 @@ impl Walker {
         if let Some((t, span)) = tempo {
             walker.header_tempo = walker.base_tempo(&t, span)?;
         }
-        for v in voices {
-            let index = walker.voice(&v.id);
+        for (v, span) in voices {
+            let index = walker.voice(&v.id, Some(span));
             walker.voices[index].shift.apply(&v.properties);
             walker.name(index, &v.properties);
         }
@@ -344,12 +350,13 @@ impl Walker {
     }
 
     /// The index of a voice, made on its first mention from the header's state.
-    fn voice(&mut self, id: &str) -> usize {
+    fn voice(&mut self, id: &str, named: Option<Span>) -> usize {
         if let Some(i) = self.voices.iter().position(|v| v.id == id) {
             return i;
         }
         let mut v = self.base.clone();
         v.id = id.to_string();
+        v.named = named;
         v.name = id.to_string();
         v.bars = vec![WBar::new(Time::ZERO, v.meter, v.beat)];
         self.voices.push(v);
@@ -371,7 +378,7 @@ impl Walker {
             return i;
         }
         let i = if self.voices.is_empty() {
-            self.voice("1")
+            self.voice("1", None)
         } else {
             0
         };
@@ -403,7 +410,7 @@ impl Walker {
     fn field(&mut self, field: &Field) -> R<()> {
         match &field.value {
             FieldValue::Voice(v) => {
-                let i = self.voice(&v.id);
+                let i = self.voice(&v.id, Some(field.span));
                 self.voices[i].shift.apply(&v.properties);
                 self.name(i, &v.properties);
                 self.current = Some(i);
@@ -569,6 +576,7 @@ impl Walker {
             out.push(WVoice {
                 id: std::mem::take(&mut v.id),
                 name: std::mem::take(&mut v.name),
+                span: v.named.unwrap_or(v.bars[0].span),
                 bars: std::mem::take(&mut v.bars),
                 parts: std::mem::take(&mut v.parts),
             });

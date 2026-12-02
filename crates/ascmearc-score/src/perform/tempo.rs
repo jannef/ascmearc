@@ -12,7 +12,7 @@ use super::position::Position;
 use super::settings::{self, Settings};
 use super::{Fault, From};
 use crate::expand::{GRID, TempoMark, Timeline, place_marker};
-use crate::score::{ChannelRamp, Loop, Note};
+use crate::score::{Loop, Note};
 use crate::time::{
     Fermata, Ramp, Source, Tempo, TempoError, TempoMap, TempoPlan, Time, lcm, period,
 };
@@ -75,7 +75,7 @@ pub(crate) fn map(
     perf: &Performance,
     s: &Settings,
     built: &Built,
-    lanes: &[ChannelRamp],
+    lanes: &[(Time, std::ops::Range<usize>)],
     looped: Option<&Loop>,
 ) -> Result<Map, Fault> {
     let table = perf.tempo.as_ref();
@@ -181,7 +181,7 @@ pub(crate) fn map(
         .collect();
     let plan = TempoPlan {
         length: timeline.length,
-        grid: grid(timeline, built, lanes, looped)?,
+        grid: grid(timeline, perf, built, lanes, looped)?,
         tempos,
         ramps,
         fermatas,
@@ -196,8 +196,9 @@ pub(crate) fn map(
 /// the first to take it past 2^32.
 fn grid(
     timeline: &Timeline,
+    perf: &Performance,
     built: &Built,
-    lanes: &[ChannelRamp],
+    lanes: &[(Time, std::ops::Range<usize>)],
     looped: Option<&Loop>,
 ) -> Result<u64, Fault> {
     let mut d: u64 = 1;
@@ -234,14 +235,22 @@ fn grid(
         join(r.from, &note_fault(n))?;
         join(r.to, &note_fault(n))?;
     }
-    for r in lanes {
-        let f = || Fault::perf(0..0, "a lane's points take the grid past 2^32".into());
-        join(r.from, &f)?;
-        join(r.to, &f)?;
+    for (t, span) in lanes {
+        join(*t, &|| {
+            Fault::perf(
+                span.clone(),
+                "this lane point takes the piece's times past a common denominator of 2^32: \
+                 use a rounder position"
+                    .into(),
+            )
+        })?;
     }
-    if let Some(l) = looped {
+    if let (Some(l), Some(entry)) = (looped, perf.looped.as_ref()) {
         join(l.from, &|| {
-            Fault::perf(0..0, "the loop's from is off the grid".into())
+            Fault::perf(
+                entry.get_ref().from.span(),
+                "the loop's from is off the grid".into(),
+            )
         })?;
     }
     Ok(d)
@@ -277,9 +286,20 @@ fn blame(
                 message,
             ),
         },
-        Source::Plan => match &perf.looped {
-            Some(l) => Fault::perf(l.span(), message),
-            None => Fault::perf(0..0, message),
+        // The piece's length, grid, or rest: at the loop, whose rest joins them, or else at
+        // the tempo the piece starts in, which sets how long it lasts.
+        Source::Plan => match (&perf.looped, own) {
+            (Some(l), _) => Fault::perf(l.span(), message),
+            (None, Some((_, _, span))) => Fault::perf(span.clone(), message),
+            (None, None) => Fault::score(
+                timeline
+                    .tempo
+                    .first()
+                    .map_or_else(Default::default, |m| m.span),
+                "3.1.8",
+                "Q: field",
+                message,
+            ),
         },
     };
     let what = |s: Source| match s {

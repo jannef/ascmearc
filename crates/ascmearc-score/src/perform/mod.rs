@@ -202,7 +202,9 @@ pub fn compile(
     let timeline = crate::expand::expand(texts.score, &parsed.file, wanted, limits)
         .map_err(|d| vec![PieceError::Score(d)])?;
     let number = wanted.unwrap_or_else(|| tunes.first().copied().unwrap_or(1));
-    perform(&timeline, number, perf, defaults, texts).map_err(|e| vec![e])
+    let mut score = perform(&timeline, number, perf, defaults, texts).map_err(|e| vec![e])?;
+    score.warnings = parsed.warnings;
+    Ok(score)
 }
 
 /// Performs a Timeline (tune `tune` of its file).
@@ -228,17 +230,17 @@ fn perform_faults(
         Some(g) => settings::PIECE_GAIN.check(g, From::Performance, "[piece].gain")?,
         None => Fixed::ZERO,
     };
-    let gates: Vec<Option<Fixed>> = perf
+    let gates: Vec<Option<crate::time::Ratio>> = perf
         .voice
         .iter()
         .map(|v| v.get_ref().gate.as_ref())
         .map(|g| {
-            g.map(|g| settings::GATE.check(g, From::Performance, "[[voice]].gate"))
+            g.map(|g| settings::check_gate(g, From::Performance, "[[voice]].gate"))
                 .transpose()
         })
         .collect::<Result<_, _>>()?;
     // The voice entries in the score's order.
-    let voice_gates: Vec<Option<Fixed>> = timeline
+    let voice_gates: Vec<Option<crate::time::Ratio>> = timeline
         .voices
         .iter()
         .map(|v| {
@@ -252,14 +254,14 @@ fn perform_faults(
         .collect();
     let mut expressions = notes::expressions(timeline, perf)?;
     let built = notes::build(timeline, &settings, &voice_gates, &mut expressions)?;
-    let channel_ramps = lanes::build(timeline, perf, &channels)?;
+    let lanes = lanes::build(timeline, perf, &channels)?;
     let looped = tempo::looped(timeline, perf, &built.notes)?;
     let tempo = tempo::map(
         timeline,
         perf,
         &settings,
         &built,
-        &channel_ramps,
+        &lanes.points,
         looped.as_ref(),
     )?;
     let (notes, note_ramps) = notes::order(built);
@@ -267,7 +269,7 @@ fn perform_faults(
         channels,
         notes,
         note_ramps,
-        channel_ramps,
+        channel_ramps: lanes.ramps,
         tempo: tempo.map,
         bars: timeline.bars.clone(),
         length: timeline.length,
@@ -287,6 +289,7 @@ fn perform_faults(
             .collect(),
         replaced: tempo.replaced,
         ignored: timeline.ignored.clone(),
+        warnings: Vec::new(),
     })
 }
 
@@ -314,8 +317,13 @@ fn channels(timeline: &Timeline, perf: &Performance) -> Result<Vec<Channel>, Fau
             ));
         }
     }
-    if timeline.voices.len() > usize::from(u16::MAX) {
-        return Err(Fault::perf(0..0, "the score has too many voices".into()));
+    if let Some(v) = timeline.voices.get(usize::from(u16::MAX)) {
+        return Err(Fault::score(
+            v.span,
+            "7",
+            "V: field",
+            format!("the score has more than {} voices", u16::MAX),
+        ));
     }
     let mut out = Vec::new();
     for v in &timeline.voices {
@@ -324,9 +332,14 @@ fn channels(timeline: &Timeline, perf: &Performance) -> Result<Vec<Channel>, Fau
             .iter()
             .find(|e| *e.get_ref().id.get_ref() == v.id)
         else {
-            return Err(Fault::perf(
-                0..0,
-                format!("voice \"{}\" of the score has no [[voice]]", v.id),
+            return Err(Fault::score(
+                v.span,
+                "7",
+                "V: field",
+                format!(
+                    "voice \"{}\" has no [[voice]] in the performance: give each voice one",
+                    v.id
+                ),
             ));
         };
         let e = entry.get_ref();

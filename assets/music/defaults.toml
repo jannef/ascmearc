@@ -22,12 +22,13 @@ accent = 3.0      # dB on its note (0 to 24)
 hairpin = 6.0     # dB a hairpin with no mark at its far end moves (above 0, to 24)
 
 [gate]
-# The share of a note's written length that sounds (above 0, to 1).
-default = 0.92
-slur = 1.0        # a note that a slur goes on past
-tenuto = 1.0
-staccato = 0.5
-wedge = 0.25
+# The share of a note's written length that sounds (above 0, to 1). A gate reaches time, so it
+# is exact: an integer or a fraction in a string, never a decimal (design §6.1).
+default = "23/25"
+slur = 1          # a note that a slur goes on past
+tenuto = 1
+staccato = "1/2"
+wedge = "1/4"
 breath = "1/16"   # whole notes cut from the end of the note before a breath mark (0 to 1)
 
 [time]

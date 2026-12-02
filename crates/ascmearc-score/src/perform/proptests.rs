@@ -267,9 +267,9 @@ impl Piece {
     }
 }
 
-/// A share in hundredths as a toml number: 100 is `1.0`, 5 is `0.05`.
+/// A share in hundredths as an exact gate: 100 is `"100/100"`, 5 is `"5/100"`.
 fn f_share(h: u32) -> String {
-    format!("{}.{:02}", h / 100, h % 100)
+    format!("\"{h}/100\"")
 }
 
 fn perform(text: &str, perf: &str) -> Result<Score, TestCaseError> {
