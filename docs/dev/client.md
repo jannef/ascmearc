@@ -1209,7 +1209,7 @@ page's thread (the host)          worker (audio.wasm, 1)            AudioWorklet
   idle ones (a push within room made for `TUNES`), never dropped there; idle streams are dropped
   in a handler when their room is wanted. **The room is counted, not tried**: every piece's
   bytes and every stream's need are counted against `tunes::room` (`music_kib` and
-  `STREAM_ROOM`, three streams of the most voices), and a piece or a stream past it is refused:
+  `STREAM_ROOM`, 16 MiB: three streams of the most voices, the death music's harps' delay lines counted), and a piece or a stream past it is refused:
   the worker hears `silent` and logs a line, and nothing traps. A piece forgotten (or built
   again) while it sounds is freed when its last stream is. The design's stricter form (every
   slot's two places with their pools made at start, and a new piece started in place) needs a
