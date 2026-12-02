@@ -608,7 +608,17 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
   `ui/spells.rs` (`Spells`) starts casts (one after another; frozen time: all at visual time 0, so
   `--freeze-time T` shows T s after), writes `render::lighting::SpellLights` (lights, `dim`, and
   the cells seen, which spell light passes even when unknown), draws its glyphs last
-  (on top, unlit, undimmed), and places its particles' emitters (`emitters`: the layer under those glyphs, undimmed, `EMITTER_UNDIMMED`). **Standing flames**: a terrain with `flames` (a burning web) is drawn
+  (on top, unlit, undimmed), and places its particles' emitters (`emitters`: the layer under those glyphs, undimmed, `EMITTER_UNDIMMED`). **Embers** (`ui/embers.rs`, design `fx-eye-candy` 4.7):
+  an effect with an `afterglow` (Fireball's, Blaze's, Fire breath's, the Phoenix's) leaves, from
+  the start of its linger, the bare ground it was seen burning glowing: each such cell's ground
+  glyph drawn again in the afterglow's colour, unlit and a little emissive, under the effect's own
+  glyphs, covering it by `embers::heat` (1 at the linger's start, a smooth step down to 0 over `seconds`,
+  each cell up to 40 % sooner by a hash of the cell); and with its `light`, a spell light of that
+  colour at the average heat (`embers::light_share`, `ember_lights`: a burst's radius from its
+  center, a bolt's every other seen cell). Only visible, bare (no creature, object, trap, or
+  chest), stain-holding, unanimated ground glows, and the light lands only on visible cells, so a
+  dark cell never looks lit. Behind `glow`; with `motion` off the effect is a still flash and leaves
+  none. **Standing flames**: a terrain with `flames` (a burning web) is drawn
   each frame by `ui/flames.rs` as a burst's cell of that effect (`spells::burst_cell`) on every
   visible cell of it, its heat flickering with visual time (still with `motion` off), just
   before the spells. **Darkening** happens where the light is made: `VisualLight` scales
