@@ -906,10 +906,33 @@ fn a_point_light_lights_each_pixel_by_its_distance() {
         .iter()
         .map(|p| p[0])
         .collect();
-    // Brightest about the light (pixels 2 and 3 straddle it), then falling off pixel by pixel,
-    // inside each cell too.
+    // Each pixel as the shader has it, worked out here: the light sits on pixel 2's left edge
+    // (pixels 1 and 2 are as far from it, but 1 leans toward the margin, which it does not
+    // reach), and the pixel row (frac 0.375 down) leans an eighth toward the margin row above.
+    // A software rasterizer's last bit can round a pixel whose exact value is at a half (pixel
+    // 3 is 241.53, pixel 11 181.54) the other way: one step either side.
+    let expected: Vec<u8> = (0..16)
+        .map(|x| {
+            let fx = ((x % 4) as f32 + 0.5) / 4.0;
+            let (g, a) = (x / 4 + 1, (fx - 0.5).abs());
+            let next = if fx < 0.5 { g - 1 } else { g + 1 };
+            let reached = |gx: usize| f32::from(u8::from((1..=3).contains(&gx)));
+            let weight = 0.875 * ((1.0 - a) * reached(g) + a * reached(next));
+            let d = [g as f32 + fx - 1.5, 1.375 - 1.5];
+            let falloff = (20.0 - d[0] * d[0] - d[1] * d[1]).max(0.0) / 20.0;
+            srgb(0.12 + 0.88 * falloff * weight)
+        })
+        .collect();
+    for (x, (&got, &want)) in row.iter().zip(&expected).enumerate() {
+        assert!(
+            got.abs_diff(want) <= 1,
+            "pixel {x}: {row:?}, not {expected:?}"
+        );
+    }
+    // Brightest by the light, then falling off pixel by pixel, inside each cell too.
+    // Pixels 2 and 3 are 0.6 of a step apart: equal or one apart.
     assert!(
-        row[0] < row[1] && row[1] < row[2] && row[2] == row[3],
+        row[0] < row[1] && row[1] < row[2] && row[2] >= row[3],
         "{row:?}"
     );
     for x in 3..14 {
