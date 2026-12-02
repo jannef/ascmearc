@@ -393,7 +393,8 @@ struct Host {
 
 impl Host {
     fn start(fake: &Fake, maker: Maker) -> Host {
-        let output = Output::start(fake.clone(), Box::new(maker)).expect("the set-up thread");
+        let output =
+            Output::start(fake.clone(), Box::new(maker), Vec::new()).expect("the set-up thread");
         Host {
             output,
             events: Vec::new(),

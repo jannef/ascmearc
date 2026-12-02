@@ -30,8 +30,9 @@
 use super::callback::{Callback, Samples};
 use super::mix::{Command, Garbage, MISSES, Mixer, REFUSALS, Supply, TABLE};
 use super::slots::STREAMS;
+use super::streaming::Streaming;
 use super::system::{Config, System};
-use crate::frontend::{BufferMaker, MixParams, SoundSet, Step};
+use crate::frontend::{BufferMaker, MixParams, SoundSet, Step, StreamCommand, StreamMaker};
 use rtrb::{Consumer, Producer, RingBuffer};
 use std::collections::VecDeque;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, TryRecvError};
@@ -68,6 +69,8 @@ pub enum ToSetup {
     Mix(MixParams),
     /// A sound set: its buffers are rendered for the device, in order.
     Sounds(SoundSet),
+    /// A frame's stream commands, in order (docs/design/music.md §11.2).
+    Streams(Vec<StreamCommand>),
     /// The stream opened as this generation reported an error: the device is reopened.
     Error(u64),
     /// The host is ending: close the device and stop.
@@ -128,9 +131,17 @@ struct Device<St> {
 /// held comes back on it, and the references kept here go only after.
 struct Closing {
     garbage: Consumer<Garbage<Samples>>,
-    /// Held so that what the mixer never took from it is dropped here, with the ring.
-    _supplies: Producer<Supply<Samples>>,
+    /// Held so that what the mixer never took from it (a start the audio thread never took
+    /// among it) is dropped here, with the ring.
+    supplies: Producer<Supply<Samples>>,
     keep: Vec<Samples>,
+}
+
+impl Closing {
+    /// The audio side's end is gone and everything it handed back is taken.
+    fn done(&self) -> bool {
+        self.garbage.is_abandoned() && self.garbage.is_empty()
+    }
 }
 
 /// The rendering in progress.
@@ -153,6 +164,8 @@ pub struct Made {
 pub struct Setup<S: System> {
     system: S,
     maker: Box<dyn BufferMaker>,
+    /// The streams: their makers, pieces, and each slot's shadow.
+    streaming: Streaming,
     inbox: Receiver<ToSetup>,
     me: Sender<ToSetup>,
     news: Sender<News>,
@@ -186,10 +199,12 @@ pub struct Setup<S: System> {
 
 impl<S: System> Setup<S> {
     /// The set-up thread's state: `inbox` is its channel and `me` a sender on it (for the
-    /// streams' error callbacks); `news` goes to the host.
+    /// streams' error callbacks); `news` goes to the host. `streams` are the game's stream
+    /// makers, each with the kind of piece it builds.
     pub fn new(
         system: S,
         maker: Box<dyn BufferMaker>,
+        streams: Vec<(u16, Box<dyn StreamMaker>)>,
         inbox: Receiver<ToSetup>,
         me: Sender<ToSetup>,
         news: Sender<News>,
@@ -197,6 +212,7 @@ impl<S: System> Setup<S> {
         Setup {
             system,
             maker,
+            streaming: Streaming::new(streams),
             inbox,
             me,
             news,
@@ -232,6 +248,7 @@ impl<S: System> Setup<S> {
             }
             self.tend();
             self.step();
+            self.stream_lines();
         }
         self.finish();
         self.made
@@ -245,8 +262,8 @@ impl<S: System> Setup<S> {
         let renders = self.work.is_some()
             || !self.missed.is_empty()
             || (!self.full && self.next < self.count && self.set.is_some());
-        let hands = !self.pending.is_empty() && !device.supplies.is_full();
-        renders || hands
+        let hands = (!self.pending.is_empty() || self.streaming.hands()) && !device.supplies.is_full();
+        renders || hands || self.streaming.builds()
     }
 
     fn take_messages(&mut self) {
@@ -303,6 +320,7 @@ impl<S: System> Setup<S> {
                 }
             }
             ToSetup::Sounds(set) => self.load(set),
+            ToSetup::Streams(commands) => self.streaming.commands(commands),
             ToSetup::Error(generation) => {
                 if self.device.as_ref().map(|device| device.generation) == Some(generation) {
                     self.report("the audio device reported an error; opening it again".into());
@@ -359,14 +377,20 @@ impl<S: System> Setup<S> {
     /// wake, and what waits handed over.
     fn tend(&mut self) {
         self.collect();
+        let streaming = &mut self.streaming;
+        let any = !self.closing.is_empty();
         self.closing.retain_mut(|closing| {
             while let Ok(item) = closing.garbage.pop() {
-                drop(item);
+                streaming.returned(item, false);
             }
             // Once the audio side's end is gone, nothing more comes, and what is kept here is
             // the last reference: it is freed here, on this thread.
-            !(closing.garbage.is_abandoned() && closing.garbage.is_empty())
+            !closing.done()
         });
+        if any && self.closing.is_empty() {
+            // Every stream of the closed devices is back, with its mark: the slots may resume.
+            self.streaming.settled(self.device.is_some());
+        }
         let due = match (self.wake, self.checked) {
             (Some(_), None) => true,
             (Some(wake), Some(checked)) => checked.elapsed() >= wake,
@@ -388,9 +412,9 @@ impl<S: System> Setup<S> {
             let (number, refused) = match &item {
                 Garbage::Buffer { number, .. } => (*number, false),
                 Garbage::Refused { number, .. } => (*number, true),
-                // A stream is freed here, on this thread (its slot's shadow is M3d's).
+                // A stream: its name read, and the stream freed here, on this thread.
                 Garbage::Stream { .. } => {
-                    drop(item);
+                    self.streaming.returned(item, true);
                     continue;
                 }
             };
@@ -511,6 +535,10 @@ impl<S: System> Setup<S> {
             channels: config.channels,
             commands,
         });
+        // The music first (docs/design/music.md §11.6): the makers are told the rate, and the
+        // slots that played resume once the closed devices' streams are back.
+        self.streaming
+            .opened(config.rate, self.closing.is_empty());
         self.device = Some(Device {
             stream,
             name,
@@ -543,6 +571,8 @@ impl<S: System> Setup<S> {
             ..
         } = device;
         drop(stream);
+        // What was not yet on the ring is dropped here; the slots that play are to resume.
+        self.streaming.closed();
         let mut keep = Vec::new();
         for slot in &mut self.slots {
             if slot.out {
@@ -552,13 +582,18 @@ impl<S: System> Setup<S> {
             }
         }
         while let Ok(item) = garbage.pop() {
-            drop(item);
+            self.streaming.returned(item, false);
         }
-        self.closing.push(Closing {
+        let closing = Closing {
             garbage,
-            _supplies: supplies,
+            supplies,
             keep,
-        });
+        };
+        // A system that dropped the callback with the stream has handed everything back: the
+        // rings go now, here. Else they wait for the audio side's end.
+        if !closing.done() {
+            self.closing.push(closing);
+        }
         self.pending.clear();
         self.news(News::Closed);
     }
@@ -568,6 +603,17 @@ impl<S: System> Setup<S> {
         let Some(device) = &mut self.device else {
             return;
         };
+        // The streams' supplies first, in each slot's order.
+        while let Some(supply) = self.streaming.next() {
+            let start = matches!(supply, Supply::Start { .. });
+            match device.supplies.push(supply) {
+                Ok(()) => self.streaming.sent(start),
+                Err(rtrb::PushError::Full(supply)) => {
+                    self.streaming.back(supply);
+                    break;
+                }
+            }
+        }
         while let Some(&hand) = self.pending.front() {
             let supply = match hand {
                 Hand::Buffer(number) => {
@@ -600,6 +646,10 @@ impl<S: System> Setup<S> {
 
     /// One step of rendering: a buffer begun, or a step of the one begun.
     fn step(&mut self) {
+        // A piece's build first: the music before the effects' buffers.
+        if self.streaming.step(self.device.is_some()) {
+            return;
+        }
         let Some(rate) = self.rate.filter(|_| self.device.is_some()) else {
             return;
         };
@@ -704,12 +754,23 @@ impl<S: System> Setup<S> {
         self.close();
         for mut closing in std::mem::take(&mut self.closing) {
             while let Ok(item) = closing.garbage.pop() {
-                drop(item);
+                self.streaming.returned(item, false);
             }
             if !closing.garbage.is_abandoned() {
-                // The audio side has not let go: its references may be the last.
+                // The audio side has not let go: its references may be the last, and what is
+                // still on the supply ring (a start never taken) would be freed with the ring
+                // by whichever end goes last. Both are left to the process's end.
                 std::mem::forget(closing.keep);
+                std::mem::forget(closing.supplies);
             }
+        }
+    }
+
+    /// The streams' lines, to the log.
+    fn stream_lines(&mut self) {
+        let lines: Vec<String> = self.streaming.lines().collect();
+        for line in lines {
+            self.report(line);
         }
     }
 

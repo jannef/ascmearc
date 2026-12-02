@@ -21,6 +21,8 @@
 //!
 //! - `output`: the host's handle, [`Output`]: forwarding and news, on the game's thread.
 //! - `setup`: the set-up thread: the device opened and reopened, the buffers made and kept.
+//! - `streaming`: the set-up thread's streams: the makers, the pieces built, each slot's
+//!   shadow, and the music resumed after a device change.
 //! - `callback`: the audio thread's state: the mixer and its ends of the rings.
 //! - `system`: what the set-up thread needs of a platform.
 //!
@@ -43,6 +45,8 @@ pub mod ramp;
 #[cfg(feature = "audio-output")]
 pub mod setup;
 pub mod slots;
+#[cfg(feature = "audio-output")]
+pub mod streaming;
 #[cfg(feature = "audio-output")]
 pub mod system;
 

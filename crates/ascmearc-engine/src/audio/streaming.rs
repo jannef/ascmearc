@@ -1,0 +1,610 @@
+//! The set-up thread's part for streams (docs/design/music.md §11.2, §11.6): the game's
+//! [`StreamMaker`]s, the pieces they were given, and **a shadow of each slot**. Every
+//! [`StreamCommand`] goes by here, in order: a `Play` is made into a [`Supply::Start`] (the
+//! maker asked for the box, which is numbered), and `Gain`, `Set`, and `Stop` are passed on as
+//! they are, all onto the supply ring to the mixer, of which the set-up thread is the only
+//! producer. Nothing here runs on the game's thread or on the audio thread.
+//!
+//! - **The order kept is each slot's.** A command is passed on as soon as it comes, unless an
+//!   earlier one for the same slot still waits (a `Play` for a piece not yet built for the
+//!   open rate, or a slot to be resumed); then it waits behind that one. A `Stop` takes every
+//!   command still waiting for its slot with it (a `Play` that never started is never heard)
+//!   and is passed on, for whatever the slot sounds.
+//! - **Building is in steps**, between two looks at the set-up thread's channel: the piece a
+//!   slot waits for first, then every other loaded piece, and only then the effects' buffers
+//!   (the set-up thread makes a [`Streaming::step`] before it renders one). One piece is built at a
+//!   time, to its end.
+//! - **The shadow** of a slot is its piece, the serial of its current stream, its bus, the gain
+//!   last asked for, its controls, and whether it plays (a stopped, ended, or refused stream's
+//!   slot does not). It is updated when a command is made into a supply, so it already holds
+//!   what the audio thread has not taken.
+//! - **What comes back**: each stream the garbage ring brings, with its slot, serial, and how it
+//!   left. A slot's current stream that *ended* (or was refused) leaves the shadow silent; one
+//!   that comes back *current* (its device closed under it) gives its [`Mark`]. Every stream is
+//!   dropped here, on the set-up thread.
+//! - **A device that closes** (§11.6): the supplies not yet on its ring are dropped, here, and
+//!   every slot whose shadow plays is to be resumed. **Once a device is open again**, and the
+//!   closed one's garbage is all back, each such slot is started again from its mark (or from
+//!   the piece's start, if its stream never reached the mixer) with the shadow's bus, gain, and
+//!   controls, faded in over [`RESUME_FADE`], before anything else is built or rendered. At the
+//!   same rate the makers keep what they built, so nothing is built again.
+//! - **Streams out and not back are capped** at [`OUT`], so that the garbage ring
+//!   (`TABLE + REFUSALS + 2 × STREAMS + 1`) can always take everything the audio side may hand
+//!   back with the buffers: a start past the cap waits here until one comes back.
+
+use super::callback::{Samples, Streamed};
+use super::mix::{Garbage, REFUSALS, Supply};
+use super::slots::{Left, STREAMS};
+use crate::frontend::{BUSES, Mark, Step, StreamCommand, StreamMaker};
+use std::collections::{BTreeMap, VecDeque};
+
+/// Seconds a resumed stream fades in over after a device change (design §11.6, the mix file's
+/// `[music].resume_fade` once the client sends it, M5).
+pub const RESUME_FADE: f32 = 0.25;
+
+/// The most streams on the supply ring, in the mixer, and on the garbage ring at once: what
+/// the garbage ring has room for besides one buffer a number of the table (all a mixer can
+/// refuse, two a slot, and the start a callback keeps).
+pub const OUT: usize = REFUSALS + 2 * STREAMS + 1;
+
+/// The most controls a slot's shadow remembers; a further control is passed on, not kept.
+const CONTROLS: usize = 64;
+
+/// A loaded piece.
+#[derive(Debug)]
+struct Piece {
+    /// Its maker, by index.
+    maker: usize,
+    built: Built,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Built {
+    /// Not for the open rate (yet).
+    No,
+    Yes,
+    /// Its maker could not build it at this rate: its plays are dropped.
+    Failed,
+}
+
+/// What a slot's shadow says it plays.
+#[derive(Debug)]
+struct Current {
+    piece: u32,
+    serial: u32,
+    bus: u8,
+    gain: f32,
+    controls: Vec<(u16, f32)>,
+    /// Where its stream had got to, when it came back from a closed device.
+    mark: Option<Mark>,
+}
+
+/// A command that waits for its slot.
+#[derive(Clone, Copy, Debug)]
+enum Waiting {
+    Play {
+        piece: u32,
+        bus: u8,
+        gain: f32,
+        fade: f32,
+    },
+    Gain {
+        gain: f32,
+        over: f32,
+    },
+    Set {
+        control: u16,
+        value: f32,
+    },
+}
+
+/// A slot as the set-up thread sees it.
+#[derive(Debug, Default)]
+struct Shadow {
+    current: Option<Current>,
+    /// The current is to be started again on the next device, from its mark.
+    resume: bool,
+    waiting: VecDeque<Waiting>,
+}
+
+impl Shadow {
+    /// Whether a command for the slot must wait behind an earlier one.
+    fn blocked(&self) -> bool {
+        self.resume || !self.waiting.is_empty()
+    }
+}
+
+/// The set-up thread's streams.
+pub struct Streaming {
+    makers: Vec<(u16, Box<dyn StreamMaker>)>,
+    pieces: BTreeMap<u32, Piece>,
+    slots: [Shadow; STREAMS],
+    /// The last serial given.
+    serial: u32,
+    /// The rate the makers are open at.
+    rate: Option<u32>,
+    /// Whether a device is open, and the closed ones' garbage all back: supplies may be made.
+    ready: bool,
+    /// The piece being built, to its end.
+    building: Option<u32>,
+    /// Supplies made and not yet on the ring, in order.
+    outbox: VecDeque<Supply<Samples, Streamed>>,
+    /// Streams on the open device's rings or in its mixer.
+    out: usize,
+    /// Lines for the log.
+    log: Vec<String>,
+}
+
+impl Streaming {
+    pub fn new(makers: Vec<(u16, Box<dyn StreamMaker>)>) -> Streaming {
+        Streaming {
+            makers,
+            pieces: BTreeMap::new(),
+            slots: Default::default(),
+            serial: 0,
+            rate: None,
+            ready: false,
+            building: None,
+            outbox: VecDeque::new(),
+            out: 0,
+            log: Vec::new(),
+        }
+    }
+
+    /// Lines for the log since the last call.
+    pub fn lines(&mut self) -> impl Iterator<Item = String> + '_ {
+        self.log.drain(..)
+    }
+
+    /// A frame's commands, in order.
+    pub fn commands(&mut self, commands: Vec<StreamCommand>) {
+        for command in commands {
+            self.command(command);
+        }
+        self.pump();
+    }
+
+    fn command(&mut self, command: StreamCommand) {
+        match command {
+            StreamCommand::Load { piece, kind, bytes } => {
+                let Some(maker) = self.makers.iter().position(|(k, _)| *k == kind) else {
+                    self.log
+                        .push(format!("piece {piece}: no maker of kind {kind}"));
+                    return;
+                };
+                if let Err(error) = self.makers[maker].1.load(piece, &bytes) {
+                    self.log.push(format!("piece {piece} was refused: {error}"));
+                    self.forget(piece);
+                    return;
+                }
+                if self.building == Some(piece) {
+                    self.building = None;
+                }
+                self.pieces.insert(
+                    piece,
+                    Piece {
+                        maker,
+                        built: Built::No,
+                    },
+                );
+            }
+            StreamCommand::Forget { piece } => self.forget(piece),
+            StreamCommand::Play {
+                slot,
+                piece,
+                bus,
+                gain,
+                fade,
+            } => {
+                let fits = usize::from(bus) < BUSES && level(gain) && time(fade);
+                if let Some(shadow) = self.slot(slot).filter(|_| fits) {
+                    shadow.waiting.push_back(Waiting::Play {
+                        piece,
+                        bus,
+                        gain,
+                        fade,
+                    });
+                }
+            }
+            StreamCommand::Gain { slot, gain, over } => {
+                if level(gain) && time(over) {
+                    self.or_wait(slot, Waiting::Gain { gain, over });
+                }
+            }
+            StreamCommand::Set {
+                slot,
+                control,
+                value,
+            } => {
+                if value.is_finite() {
+                    self.or_wait(slot, Waiting::Set { control, value });
+                }
+            }
+            StreamCommand::Stop { slot, fade } => {
+                if !time(fade) {
+                    return;
+                }
+                let ready = self.ready;
+                let Some(shadow) = self.slot(slot) else {
+                    return;
+                };
+                shadow.waiting.clear();
+                shadow.resume = false;
+                shadow.current = None;
+                if ready {
+                    self.outbox.push_back(Supply::Stop { slot, fade });
+                }
+            }
+        }
+    }
+
+    /// The slot's shadow, if the slot exists.
+    fn slot(&mut self, slot: u8) -> Option<&mut Shadow> {
+        self.slots.get_mut(usize::from(slot))
+    }
+
+    /// A gain or a control: passed on now, or behind what waits for its slot.
+    fn or_wait(&mut self, slot: u8, waiting: Waiting) {
+        let Some(shadow) = self.slot(slot) else {
+            return;
+        };
+        if shadow.blocked() {
+            shadow.waiting.push_back(waiting);
+        } else {
+            self.pass(slot, waiting);
+        }
+    }
+
+    /// A gain or a control into the shadow, and onto the ring if a device is open.
+    fn pass(&mut self, slot: u8, waiting: Waiting) {
+        let ready = self.ready;
+        let shadow = &mut self.slots[usize::from(slot)];
+        let supply = match waiting {
+            Waiting::Gain { gain, over } => {
+                if let Some(current) = &mut shadow.current {
+                    current.gain = gain;
+                }
+                Supply::Gain { slot, gain, over }
+            }
+            Waiting::Set { control, value } => {
+                if let Some(current) = &mut shadow.current {
+                    let controls = &mut current.controls;
+                    match controls.iter().position(|&(c, _)| c == control) {
+                        Some(k) => controls[k].1 = value,
+                        None if controls.len() < CONTROLS => controls.push((control, value)),
+                        None => {}
+                    }
+                }
+                Supply::Set {
+                    slot,
+                    control,
+                    value,
+                }
+            }
+            Waiting::Play { .. } => return,
+        };
+        if ready {
+            self.outbox.push_back(supply);
+        }
+    }
+
+    /// The piece is let go of: its maker forgets it, and nothing waits for it.
+    fn forget(&mut self, piece: u32) {
+        if let Some(known) = self.pieces.remove(&piece) {
+            self.makers[known.maker].1.forget(piece);
+        }
+        if self.building == Some(piece) {
+            self.building = None;
+        }
+    }
+
+    /// Passes on what can go, slot by slot, in each slot's order.
+    fn pump(&mut self) {
+        for slot in 0..STREAMS as u8 {
+            self.pump_slot(slot);
+        }
+    }
+
+    fn pump_slot(&mut self, slot: u8) {
+        let index = usize::from(slot);
+        if self.slots[index].resume {
+            if !self.ready {
+                return;
+            }
+            let piece = self.slots[index].current.as_ref().map(|c| c.piece);
+            match piece.and_then(|piece| self.pieces.get(&piece)).map(|p| p.built) {
+                Some(Built::No) => return,
+                Some(Built::Yes) => self.resume(slot),
+                Some(Built::Failed) | None => {
+                    let shadow = &mut self.slots[index];
+                    shadow.current = None;
+                    shadow.resume = false;
+                }
+            }
+        }
+        while let Some(&waiting) = self.slots[index].waiting.front() {
+            if let Waiting::Play {
+                piece,
+                bus,
+                gain,
+                fade,
+            } = waiting
+            {
+                if !self.ready {
+                    return;
+                }
+                match self.pieces.get(&piece).map(|p| p.built) {
+                    Some(Built::No) => return,
+                    Some(Built::Yes) => self.play(slot, piece, bus, gain, fade),
+                    Some(Built::Failed) | None => {
+                        self.log
+                            .push(format!("piece {piece} is not there to play: not played"));
+                    }
+                }
+            } else {
+                self.pass(slot, waiting);
+            }
+            self.slots[index].waiting.pop_front();
+        }
+    }
+
+    /// A play made into a start.
+    fn play(&mut self, slot: u8, piece: u32, bus: u8, gain: f32, fade: f32) {
+        let Some(stream) = self.stream(piece, None) else {
+            return;
+        };
+        self.serial = self.serial.wrapping_add(1);
+        let serial = self.serial;
+        self.outbox.push_back(Supply::Start {
+            slot,
+            serial,
+            stream,
+            bus,
+            gain,
+            fade,
+        });
+        self.slots[usize::from(slot)].current = Some(Current {
+            piece,
+            serial,
+            bus,
+            gain,
+            controls: Vec::new(),
+            mark: None,
+        });
+    }
+
+    /// The slot's current started again from its mark, with its bus, gain, and controls.
+    fn resume(&mut self, slot: u8) {
+        let shadow = &mut self.slots[usize::from(slot)];
+        shadow.resume = false;
+        let Some(current) = shadow.current.take() else {
+            return;
+        };
+        let Some(stream) = self.stream(current.piece, current.mark) else {
+            return;
+        };
+        self.serial = self.serial.wrapping_add(1);
+        let serial = self.serial;
+        self.outbox.push_back(Supply::Start {
+            slot,
+            serial,
+            stream,
+            bus: current.bus,
+            gain: current.gain,
+            fade: RESUME_FADE,
+        });
+        for &(control, value) in &current.controls {
+            self.outbox.push_back(Supply::Set {
+                slot,
+                control,
+                value,
+            });
+        }
+        self.slots[usize::from(slot)].current = Some(Current {
+            serial,
+            mark: None,
+            ..current
+        });
+    }
+
+    /// A stream of `piece` from its maker, or a line for the log.
+    fn stream(&mut self, piece: u32, resume: Option<Mark>) -> Option<Streamed> {
+        let maker = self.pieces.get(&piece)?.maker;
+        let stream = self.makers[maker].1.play(piece, resume);
+        if stream.is_none() {
+            self.log.push(format!("piece {piece} gave no stream"));
+        }
+        stream
+    }
+
+    /// A device is open at `rate`: the makers are told, and what is to be resumed may go once
+    /// the closed devices' garbage is back (`settled`).
+    pub fn opened(&mut self, rate: u32, settled: bool) {
+        if self.rate != Some(rate) {
+            for piece in self.pieces.values_mut() {
+                piece.built = Built::No;
+            }
+            self.building = None;
+            self.rate = Some(rate);
+        }
+        for (_, maker) in &mut self.makers {
+            maker.open(rate);
+        }
+        self.out = 0;
+        self.ready = settled;
+        self.pump();
+    }
+
+    /// The closed devices' garbage is all back: the slots to be resumed may start, if a device
+    /// is `open`.
+    pub fn settled(&mut self, open: bool) {
+        if open && !self.ready && self.rate.is_some() {
+            self.ready = true;
+            self.pump();
+        }
+    }
+
+    /// The device closed: what was not yet on its ring is dropped, here, and every slot that
+    /// plays is to be resumed on the next.
+    pub fn closed(&mut self) {
+        self.outbox.clear();
+        self.ready = false;
+        self.out = 0;
+        for shadow in &mut self.slots {
+            if shadow.current.is_some() {
+                shadow.resume = true;
+            }
+        }
+    }
+
+    /// A stream back from the garbage ring of the open device (`open`) or of a closed one: its
+    /// name read, and the stream dropped here.
+    pub fn returned(&mut self, item: Garbage<Samples, Streamed>, open: bool) {
+        let Garbage::Stream {
+            slot,
+            serial,
+            left,
+            stream,
+        } = item
+        else {
+            return;
+        };
+        if open {
+            self.out = self.out.saturating_sub(1);
+        }
+        let Some(shadow) = self.slots.get_mut(usize::from(slot)) else {
+            return;
+        };
+        let Some(current) = shadow.current.as_mut().filter(|c| c.serial == serial) else {
+            return;
+        };
+        match left {
+            Left::Current => current.mark = Some(stream.mark()),
+            Left::Ended | Left::Refused => {
+                shadow.current = None;
+                shadow.resume = false;
+            }
+            Left::Leaving => {}
+        }
+        drop(stream);
+        self.pump();
+    }
+
+    /// Whether there is a build to step.
+    pub fn builds(&self) -> bool {
+        self.building().is_some()
+    }
+
+    /// Whether a supply is ready for the ring (a start past the cap is not).
+    pub fn hands(&self) -> bool {
+        match self.outbox.front() {
+            Some(Supply::Start { .. }) => self.out < OUT,
+            Some(_) => true,
+            None => false,
+        }
+    }
+
+    /// The piece to build next: the one begun, else the first a slot waits for, else any loaded
+    /// one not built for the open rate.
+    fn building(&self) -> Option<u32> {
+        self.rate?;
+        if self.building.is_some() {
+            return self.building;
+        }
+        let unbuilt = |piece: u32| {
+            (self.pieces.get(&piece)).is_some_and(|p| p.built == Built::No)
+        };
+        let waited = self.slots.iter().find_map(|shadow| {
+            let wanted = if shadow.resume {
+                shadow.current.as_ref().map(|c| c.piece)
+            } else {
+                match shadow.waiting.front() {
+                    Some(Waiting::Play { piece, .. }) => Some(*piece),
+                    _ => None,
+                }
+            };
+            wanted.filter(|&piece| unbuilt(piece))
+        });
+        waited.or_else(|| {
+            (self.pieces.iter())
+                .find(|(_, p)| p.built == Built::No)
+                .map(|(&piece, _)| piece)
+        })
+    }
+
+    /// One step of building, if there is one to make (with a device open). `true`: a step was
+    /// made, so the effects' buffers wait.
+    pub fn step(&mut self, open: bool) -> bool {
+        if !open {
+            return false;
+        }
+        let Some(piece) = self.building() else {
+            return false;
+        };
+        self.building = Some(piece);
+        let Some(maker) = self.pieces.get(&piece).map(|p| p.maker) else {
+            self.building = None;
+            return true;
+        };
+        let built = match self.makers[maker].1.build(piece) {
+            Step::More => return true,
+            Step::Done(()) => Built::Yes,
+            Step::Failed(error) => {
+                self.log.push(format!("piece {piece} was not built: {error}"));
+                Built::Failed
+            }
+        };
+        self.building = None;
+        if let Some(known) = self.pieces.get_mut(&piece) {
+            known.built = built;
+        }
+        self.pump();
+        true
+    }
+
+    /// The next supply for the ring, while the cap allows: a start only while fewer than
+    /// [`OUT`] streams are out.
+    pub fn next(&mut self) -> Option<Supply<Samples, Streamed>> {
+        if !self.hands() {
+            return None;
+        }
+        self.outbox.pop_front()
+    }
+
+    /// A supply [`Streaming::next`] gave that the ring could not take: first again.
+    pub fn back(&mut self, supply: Supply<Samples, Streamed>) {
+        self.outbox.push_front(supply);
+    }
+
+    /// The supply went onto the ring.
+    pub fn sent(&mut self, start: bool) {
+        if start {
+            self.out += 1;
+        }
+    }
+}
+
+impl std::fmt::Debug for Streaming {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Streaming")
+            .field("makers", &self.makers.len())
+            .field("pieces", &self.pieces)
+            .field("slots", &self.slots)
+            .field("rate", &self.rate)
+            .field("ready", &self.ready)
+            .field("building", &self.building)
+            .field("outbox", &self.outbox.len())
+            .field("out", &self.out)
+            .finish_non_exhaustive()
+    }
+}
+
+/// A linear gain: finite and not negative.
+fn level(gain: f32) -> bool {
+    gain.is_finite() && gain >= 0.0
+}
+
+/// Seconds of a fade or a ramp: finite and not negative.
+fn time(seconds: f32) -> bool {
+    seconds.is_finite() && seconds >= 0.0
+}

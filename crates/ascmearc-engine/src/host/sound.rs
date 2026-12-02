@@ -1,6 +1,6 @@
 //! The window host's sound (docs/design/audio.md §2.3, §6.5): with the `audio-device` feature
-//! and a client that gives a maker ([`App::sound`]), the desktop's [`Output`] on cpal's
-//! devices; else nothing. Each tick the set-up thread's news reach the client's input
+//! and a client that gives a maker ([`App::sound`], with its stream makers, [`App::streams`]),
+//! the desktop's [`Output`] on cpal's devices; else nothing. Each tick the set-up thread's news reach the client's input
 //! (`AudioOpened`, `AudioClosed`), and the frame's [`Audio`](crate::frontend::Audio) is
 //! forwarded with whether the window has the focus. Nothing of the sound is made here: the
 //! game's thread only forwards.
@@ -25,7 +25,7 @@ impl Sound {
         {
             let output = app.sound().and_then(|maker| {
                 let system = crate::audio::device::Cpal::new();
-                crate::audio::Output::start(system, maker)
+                crate::audio::Output::start(system, maker, app.streams())
                     .inspect_err(|error| tracing::warn!("{error}"))
                     .ok()
             });
