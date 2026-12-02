@@ -1158,7 +1158,8 @@ the effects' own law, the Music row still scaling it. Presentation only: no rule
   places' pieces and counts against `music_kib` as they do.
 - **Heard** (`crates/ascmearc-core/src/perception/played.rs`, `PerceptionView::played`): each
   turn, every actor of a performer's creature type on the player's level who is **playing**
-  (alive, going about his routine, `Mind::is_calm`, and beside or on his instrument's terrain)
+  (alive, going about his routine, `Mind::is_calm`, able to act, not `Effects::helpless`:
+  asleep, flat-footed, or held where he stands, #2489, and beside or on his instrument's terrain)
   is a noise of the cue's `loudness` at the instrument, carried by `noise::propagate` as any
   noise (round corners, through doors' `muffle`, never through solid walls) and heard when it
   reaches the player's cell at their hearing (`Actor::hearing`, the listen skill and Keen ears
@@ -1166,8 +1167,9 @@ the effects' own law, the Music row still scaling it. Presentation only: no rule
   by how far it is above the hearing), and whether the player sees the instrument; the
   loudest first. It makes no noise anyone else hears, wakes no one, gives no message, and stops
   no rest (`the_organ_is_no_news_and_changes_nothing`: the same run with the cue removed plays
-  to the same state hash). Killed, gone off his post (no organ beside him), or out of his
-  routine (fighting, fleeing, looking for a noise), he plays nothing. In Cēaptūn the loudness
+  to the same state hash). Killed, gone off his post (no organ beside him), out of his
+  routine (fighting, fleeing, looking for a noise), or unable to act, he plays nothing. Only the
+  player's level's actors are walked (`Actors::on_level`). In Cēaptūn the loudness
   carries to every open cell of the inn and a few steps out onto the lane; the wall torches
   either side of the inn's door are transparent terrain, so sound passes them as an open
   cell, and the shut door muffles only when they are walled up
@@ -1216,9 +1218,9 @@ the effects' own law, the Music row still scaling it. Presentation only: no rule
 Tested in `audio/placed_tests.rs` (the commands: the `Play` at the clock, the place's gain,
 pan, and muffle, their changes, Mono, the stop, the death screen, the Music row, a capture; and
 a run in Cēaptūn whose slot 1 plays exactly while perception hears the organist, joined in the
-middle, muffled as its volume says), `world/campaigns/organist_tests.rs` (heard in the inn and
-not from far, as `propagate` carries it, a shut door against an open one, stopped by his death,
-his leaving the organ, and his leaving his routine, no news), `content/music/tests.rs` (the
+middle, muffled as its volume says; stopped when he falls asleep),
+`world/campaigns/organist_tests.rs` (heard in the inn and not from far, as `propagate` carries it, a shut door against an open one, stopped by his death,
+his leaving the organ, his level, and his routine, and while he cannot act, no news), `content/music/tests.rs` (the
 cue's refusals), `ascmearc-music`'s `placed_tests.rs` (a mark past the first part is its pass's
 mark, to the bit; `pass_of` against the cursor's turns; the balance, the muffle, and a stream
 never placed untouched), and `ascmearc-synth`'s `place_tests.rs` (the placer's law and glide).

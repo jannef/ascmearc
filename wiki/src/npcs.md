@@ -19,8 +19,10 @@ business, talk when you talk to them, and now and then mutter to themselves. In
   hear it as you hear any noise (see [How sound travels](hearing.md#how-sound-travels)), all
   through the inn and a few steps out of its door, from the organ's side, and muffled when you
   cannot see the organ. He plays all day whether anyone listens or not, so you come in partway
-  through a tune. He stops whenever he leaves his organ or is drawn off by trouble, and for good
-  if he dies;
+  through a tune. He stops whenever he leaves his organ or is drawn off by trouble, while he
+  cannot act ([asleep](status-list.md#status-asleep),
+  [stunned](status-list.md#status-stunned), [surprised](status-list.md#status-surprised), or
+  [held](held.md) where he stands), and for good if he dies;
 - **[Reeve Leofric](creatures.md#creature-reeve)**, who keeps the town's peace and its coin, at
   home south of the square;
 - **[Factor Wulfrun](creatures.md#creature-mine-factor)**, in her office. She bought and sold the

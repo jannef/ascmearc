@@ -2,7 +2,8 @@
 //! the shown turn's perception says the player hears him, from where his performance has got to
 //! on its own clock, placed by the effects' law and following the player; stopped when he is no
 //! longer heard, on the death screen, and by the Music row; never in a capture. And through a
-//! run in Cēaptūn: played exactly while perception hears the organist.
+//! run in Cēaptūn: played exactly while perception hears the organist, and stopped when he
+//! falls asleep at the organ.
 
 use super::music::Placed;
 use super::*;
@@ -299,4 +300,63 @@ fn in_ceaptun_the_organ_plays_while_perception_hears_it() {
     });
     let expected = content.sounds().mix().heard.of(played.volume).lowpass;
     assert_eq!(muffle, Some(expected.unwrap_or(0.0) as f32));
+}
+
+/// The run `world` with the player moved to `at` and the effects of actor `id` made
+/// `effects`, through its save (the client cannot change a world's state otherwise).
+fn altered(
+    world: &ascmearc_core::World,
+    at: ascmearc_core::Pos,
+    id: ascmearc_core::world::ActorId,
+    effects: &ascmearc_core::status::Effects,
+) -> Tracked<crate::game::Game> {
+    let bytes = ascmearc_core::save::try_encode(world).expect("a save");
+    let mut json = Vec::new();
+    std::io::Read::read_to_end(&mut flate2::read::GzDecoder::new(&bytes[..]), &mut json)
+        .expect("gunzip");
+    let mut save: serde_json::Value = serde_json::from_slice(&json).expect("json");
+    let actors = &mut save["state"]["actors"];
+    let player = world.player_id().0.to_string();
+    actors[player.as_str()]["pos"] = serde_json::to_value(at).expect("a position");
+    actors[id.0.to_string().as_str()]["effects"] = serde_json::to_value(effects).expect("effects");
+    let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+    std::io::Write::write_all(&mut gz, &serde_json::to_vec(&save).expect("json")).expect("gzip");
+    let bytes = gz.finish().expect("gzip");
+    let world = ascmearc_core::save::decode(&bytes, world.content().clone()).expect("restored");
+    Tracked::new(crate::game::Game::from_world(world, "pip-1".into()))
+}
+
+#[test]
+fn in_ceaptun_the_organ_stops_when_the_organist_falls_asleep() {
+    // In the inn, the set plays; the same run with the organist asleep on his stool (he
+    // cannot play, #2489) stops it over the fade.
+    let content = content();
+    let settings = AudioSettings::default();
+    let fade = content.sounds().mix().music.placed.fade as f32;
+    let world = ascmearc_core::World::new(content.clone(), "ceaptun", None).expect("a run");
+    let inside = ascmearc_core::Pos::new(48, 27);
+    let organist = content.creature_id("organist").expect("an organist");
+    let id = (world.ground_truth().1)
+        .find(|a| a.creature == organist)
+        .expect("the organist")
+        .id;
+    let mut sound = in_a_run(&content);
+    let awake = altered(&world, inside, id, &Default::default());
+    assert_eq!(awake.world.perception().played().len(), 1);
+    sound.turn(Some(&awake), false);
+    let streams = frame(&mut sound, &content, &settings);
+    assert!(
+        matches!(streams.first(), Some(StreamCommand::Play { slot: 1, .. })),
+        "{streams:?}"
+    );
+    let asleep = content.status_id("asleep").expect("a status");
+    let mut effects = ascmearc_core::status::Effects::default();
+    effects.add(asleep, content.status(asleep), 1, None);
+    let asleep = altered(&world, inside, id, &effects);
+    assert!(asleep.world.perception().played().is_empty());
+    sound.turn(Some(&asleep), false);
+    assert_eq!(
+        frame(&mut sound, &content, &settings),
+        [StreamCommand::Stop { slot: 1, fade }]
+    );
 }

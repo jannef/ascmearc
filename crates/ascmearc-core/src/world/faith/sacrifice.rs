@@ -194,14 +194,9 @@ impl World {
     }
 
     /// Whether actor `id` cannot act against what is done to it: asleep, flat-footed (Stunned,
-    /// Surprised: `surprise.rs`), or held where it stands (a status that blocks a step).
+    /// Surprised: `surprise.rs`), or held where it stands ([`crate::status::Effects::helpless`]).
     fn helpless(&self, id: ActorId) -> bool {
-        let held = (self.state.actors.get(&id)).is_some_and(|a| {
-            a.effects
-                .blocking(&self.content, ActionKind::Step)
-                .is_some()
-        });
-        held || self.asleep(id) || self.off_guard(id)
+        (self.state.actors.get(&id)).is_some_and(|a| a.effects.helpless(&self.content))
     }
 
     /// The player slays creature `id`, of type `creature`, on the altar on `at`: its line, then

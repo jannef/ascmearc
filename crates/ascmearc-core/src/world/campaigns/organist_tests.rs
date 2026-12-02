@@ -1,7 +1,7 @@
 //! The Gæsthūs's organist plays the tavern's set (#2457; `perception/played.rs`): the player
 //! hears it by the noise rules, from the organ, as perception says; never far off or through
 //! the walls of another house; louder through an open door than a shut one; and not at all
-//! once he is dead, off his post, or out of his routine.
+//! once he is dead, off his post or his level, out of his routine, or unable to act.
 
 use crate::world::*;
 
@@ -181,6 +181,50 @@ fn the_organ_stops_when_the_organist_leaves_his_post_or_his_routine() {
         .noise = Some(INSIDE);
     world.perceive(&mut Vec::new());
     assert_eq!(played(&world), []);
+}
+
+#[test]
+fn the_organ_stops_while_the_organist_cannot_act() {
+    // Asleep, flat-footed (Stunned, Surprised), or held where he stands (Held, Webbed,
+    // Pinned): he cannot play (#2489). Free of it, he plays again.
+    let mut world = town();
+    put_player(&mut world, INSIDE);
+    let id = organist(&world);
+    let content = world.content().clone();
+    for name in ["asleep", "stunned", "surprised", "held", "webbed", "pinned"] {
+        let status = content.status_id(name).expect("a status");
+        let actor = world.state.actors.get_mut(&id).expect("organist");
+        actor.effects.add(status, content.status(status), 1, None);
+        world.perceive(&mut Vec::new());
+        assert_eq!(played(&world), [], "{name}");
+        let actor = world.state.actors.get_mut(&id).expect("organist");
+        assert!(actor.effects.remove(status), "{name}");
+        world.perceive(&mut Vec::new());
+        assert_eq!(played(&world).len(), 1, "free of {name}");
+    }
+    // A status that leaves him able to act (Frightened only shakes his hands) keeps him playing.
+    let frightened = content.status_id("frightened").expect("a status");
+    let actor = world.state.actors.get_mut(&id).expect("organist");
+    actor
+        .effects
+        .add(frightened, content.status(frightened), 1, None);
+    world.perceive(&mut Vec::new());
+    assert_eq!(played(&world).len(), 1);
+}
+
+#[test]
+fn an_organist_on_another_level_plays_nothing_here() {
+    // Only the player's level's actors are walked: one moved off it (his cell and the organ
+    // beside it unchanged) is not heard.
+    let mut world = town();
+    put_player(&mut world, INSIDE);
+    let id = organist(&world);
+    world.state.actors.set_level(id, "elsewhere");
+    world.perceive(&mut Vec::new());
+    assert_eq!(played(&world), []);
+    world.state.actors.set_level(id, "ceaptun");
+    world.perceive(&mut Vec::new());
+    assert_eq!(played(&world).len(), 1);
 }
 
 #[test]
