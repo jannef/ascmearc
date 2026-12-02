@@ -288,6 +288,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "ascmearc-music"
+version = "0.25.0"
+dependencies = [
+ "ascmearc-score",
+ "ascmearc-synth",
+ "assert_no_alloc",
+ "insta",
+ "proptest",
+ "toml",
+]
+
+[[package]]
 name = "ascmearc-score"
 version = "0.25.0"
 dependencies = [

@@ -119,6 +119,7 @@ pub use finish::Finish;
 #[cfg(feature = "serde")]
 pub use form::File;
 pub use loudness::Loudness;
+pub use note::{tail_samples, tail_seconds};
 pub use player::{Param, Patch, Player, Ramp, Setup, Start, Tables};
 pub use sound::{
     Category, Curve, Echo, Jitter, Jump, Layer, Limits, Move, PatchLimits, Reverb, Sound, Tremolo,

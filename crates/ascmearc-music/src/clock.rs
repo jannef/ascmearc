@@ -1,0 +1,158 @@
+//! A piece's exact time at one rate (design §7.3, §10.1, §10.2): the sample of a position, and
+//! the loop's origins.
+//!
+//! `S(t) = N(t) / (D × B)`, with `N` summed once over the tempo map's segments ([`Clock::new`]:
+//! a running sum at each segment's start) so that a position costs a search and not a walk.
+//! **One definition of the sample an event is played on**: `at(t) = samples(S(t) − S(from))`,
+//! the score crate's one rounding, half up; zero or below in the lead. A pass's origin is
+//! [`Origins`]'s.
+
+use ascmearc_score::time::{Seconds, TempoMap, samples};
+
+use crate::Error;
+use crate::pack::Piece;
+
+/// `N` and `samples` for one piece at one rate.
+#[derive(Clone, Debug)]
+pub(crate) struct Clock {
+    /// Each segment's start, in `1/D`.
+    starts: Vec<u64>,
+    periods: Vec<u64>,
+    /// `N` at each segment's start.
+    sums: Vec<u128>,
+    /// `D × B`.
+    db: i128,
+    /// `N(from)`: 0 without a loop.
+    from: i128,
+    rate: u32,
+}
+
+impl Clock {
+    /// The clock of `piece` (checked by [`Piece::read`], so every sum fits) at `rate`.
+    pub(crate) fn new(piece: &Piece, rate: u32) -> Clock {
+        let tempo = &piece.tempo;
+        let mut sums = Vec::with_capacity(tempo.segments.len());
+        let mut sum: u128 = 0;
+        for (k, s) in tempo.segments.iter().enumerate() {
+            sums.push(sum);
+            let next = tempo.segments.get(k + 1).map_or(tempo.end, |n| n.from);
+            sum += u128::from(next - s.from) * u128::from(s.period);
+        }
+        let mut clock = Clock {
+            starts: tempo.segments.iter().map(|s| s.from).collect(),
+            periods: tempo.segments.iter().map(|s| s.period).collect(),
+            sums,
+            db: i128::from(tempo.grid) * i128::from(tempo.base),
+            from: 0,
+            rate,
+        };
+        if let Some(l) = piece.looped {
+            clock.from = clock.n(l.from);
+        }
+        clock
+    }
+
+    /// `N(t)`: `S(t) × D × B`. At most 2^17 × 2^80 (the piece's limits), so an `i128` holds it.
+    pub(crate) fn n(&self, t: u64) -> i128 {
+        let k = self.starts.partition_point(|&s| s <= t).saturating_sub(1);
+        let sum = self.sums[k] + u128::from(t - self.starts[k]) * u128::from(self.periods[k]);
+        sum as i128
+    }
+
+    /// The sample `t` is played on in its pass, counted from the pass's origin:
+    /// `samples(S(t) − S(from))`.
+    pub(crate) fn at(&self, t: u64) -> Result<i64, Error> {
+        let u = Seconds {
+            num: self.n(t) - self.from,
+            den: self.db,
+        };
+        samples(u, self.rate).ok_or_else(|| Error::new("a sample past the arithmetic"))
+    }
+
+    /// The tempo segments' starts strictly between `from` and `to`: where a straight line of the
+    /// score bends against samples (design §10.1).
+    pub(crate) fn cuts(&self, from: u64, to: u64) -> &[u64] {
+        let first = self.starts.partition_point(|&s| s <= from);
+        let last = self.starts.partition_point(|&s| s < to).max(first);
+        &self.starts[first..last]
+    }
+}
+
+/// How many cuts `[from, to]` has on `tempo`'s segments, without a clock: [`Clock::cuts`]'s
+/// count, for the size (design §10.1: the same at every rate).
+pub(crate) fn cut_count(tempo: &TempoMap, from: u64, to: u64) -> usize {
+    let first = tempo.segments.partition_point(|s| s.from <= from);
+    let last = tempo.segments.partition_point(|s| s.from < to).max(first);
+    last - first
+}
+
+/// The loop's arithmetic (design §10.2): with `Q` the common denominator, the lead is `A / Q`
+/// samples and a pass `P / Q`; a pass is `q = P div Q` samples and `r = P mod Q` over.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Origins {
+    /// `O_0`: `(2A + Q) div 2Q`.
+    pub origin: u64,
+    /// `(2A + Q) mod 2Q`.
+    pub carry: u128,
+    pub q: u64,
+    pub r: u128,
+    /// `Q`.
+    pub den: u128,
+}
+
+impl Origins {
+    /// A piece with no loop: one pass from 0, and nothing to turn.
+    pub const ONCE: Origins = Origins {
+        origin: 0,
+        carry: 1,
+        q: 0,
+        r: 0,
+        den: 1,
+    };
+
+    /// The origins of `piece` at `rate`. `Q` is `D × B` (the rest's denominator divides `B`,
+    /// [`Piece::read`]), `A = N(from) × rate`, and `P = (N(end) − N(from) + rest × D × B) ×
+    /// rate`: under 2^119 by design §7.3's bound.
+    pub(crate) fn new(piece: &Piece, clock: &Clock) -> Result<Origins, Error> {
+        let Some(l) = piece.looped else {
+            return Ok(Origins::ONCE);
+        };
+        let tempo = &piece.tempo;
+        let den = clock.db as u128;
+        let rate = u128::from(clock.rate);
+        let a = clock.from as u128 * rate;
+        let (num, rest_den) = l.rest;
+        let rest = num.unsigned_abs() as u128
+            * (u128::from(tempo.base) / rest_den.unsigned_abs() as u128)
+            * u128::from(tempo.grid);
+        let body = clock.n(tempo.end) as u128 - clock.from as u128;
+        let p = (body + rest)
+            .checked_mul(rate)
+            .ok_or_else(|| Error::new("a pass past the arithmetic"))?;
+        let q = u64::try_from(p / den).map_err(|_| Error::new("a pass past the arithmetic"))?;
+        if q == 0 {
+            return Err(Error::new("a pass shorter than a sample"));
+        }
+        let first = 2 * a + den;
+        Ok(Origins {
+            origin: u64::try_from(first / (2 * den))
+                .map_err(|_| Error::new("a lead past the arithmetic"))?,
+            carry: first % (2 * den),
+            q,
+            r: p % den,
+            den,
+        })
+    }
+
+    /// The origin after one turn from `origin` with `carry`: `origin + q`, and one more when
+    /// the carry comes round. Returns the new origin and carry.
+    pub fn turn(&self, origin: u64, carry: u128) -> (u64, u128) {
+        let mut origin = origin + self.q;
+        let mut carry = carry + 2 * self.r;
+        if carry >= 2 * self.den {
+            carry -= 2 * self.den;
+            origin += 1;
+        }
+        (origin, carry)
+    }
+}
