@@ -5,13 +5,16 @@
 //! or two for a stereo sound, and a feed for a subwoofer if it asks for one), as loud as every
 //! other sound: a pure function of the sound, the rate, the slot, and the mix's numbers, with
 //! the same bits on every platform. Under it is the streaming [`Voice`], which fills blocks and
-//! allocates nothing once it is made.
+//! allocates nothing once it is made. A sound with a `root` can be a **patch**, which the
+//! [`Player`] plays as notes: transposed, held for each note's length, and summed into two
+//! channels (docs/design/music.md §9).
 //!
 //! The crate knows nothing of the game: no I/O, no clock, no threads, no `unsafe`.
 //!
 //! - [`sound`]: the vocabulary's types; with the `serde` feature, `form` reads them from the
 //!   files' form.
-//! - [`check`]: its ranges; [`validate`] refuses a number outside one, naming the field.
+//! - [`check`]: its ranges; [`validate`] refuses a number outside one, naming the field, and
+//!   [`validate_patch`] holds a sound with a `root` to what a **patch** is (music §9.1).
 //! - [`slot`]: a sound's slots, their seeds, and their jitter.
 //! - `control`: every value that changes, as a closed formula of time.
 //! - `osc`, `noise`: the waves.
@@ -25,6 +28,10 @@
 //! - [`finish`]: [`render`]'s end in bounded steps, to the same bits: the measure, the scale,
 //!   and the trim, a block of frames at a time, for the maker that renders while it takes
 //!   messages.
+//! - `note`: a patch played at a pitch for a length: the streaming voice transposed, held,
+//!   and started at an age if asked (docs/design/music.md §9.2).
+//! - [`player`]: a fixed pool of note voices, the [`Tables`] they read their ramps and curves
+//!   from by index, the control grid, and the sum in two channels (music §9.3).
 //! - [`set`]: the sound set as bytes, and a [`set::Maker`] that renders its buffers in steps.
 //! - [`stats`]: a rendering's hash and what its numbers say, for the tests and the reports.
 //!
@@ -96,7 +103,9 @@ pub mod finish;
 mod form;
 pub mod loudness;
 mod noise;
+mod note;
 mod osc;
+pub mod player;
 mod rough;
 pub mod set;
 pub mod slot;
@@ -105,13 +114,15 @@ mod space;
 pub mod stats;
 pub mod voice;
 
-pub use check::{Error, Problem, validate};
+pub use check::{Error, Problem, validate, validate_patch};
 pub use finish::Finish;
 #[cfg(feature = "serde")]
 pub use form::File;
 pub use loudness::Loudness;
+pub use player::{Param, Patch, Player, Ramp, Setup, Start, Tables};
 pub use sound::{
-    Category, Curve, Echo, Jitter, Jump, Layer, Limits, Move, Reverb, Sound, Tremolo, Vibrato, Wave,
+    Category, Curve, Echo, Jitter, Jump, Layer, Limits, Move, PatchLimits, Reverb, Sound, Tremolo,
+    Vibrato, Wave,
 };
 pub use voice::{Rendering, Voice, render};
 
@@ -130,7 +141,11 @@ mod loudness_tests;
 #[cfg(test)]
 mod noise_tests;
 #[cfg(test)]
+mod note_tests;
+#[cfg(test)]
 mod osc_tests;
+#[cfg(test)]
+mod patch_tests;
 #[cfg(test)]
 mod proptests;
 #[cfg(test)]

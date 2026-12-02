@@ -73,9 +73,9 @@ pub fn samples(sound: &Sound, rate: u32) -> usize {
     count(sound.length(), rate)
 }
 
-/// One layer, sounding.
+/// One layer, sounding: a sound's, or a note's (`note.rs`).
 #[derive(Clone, Copy, Debug)]
-struct LayerVoice {
+pub(crate) struct LayerVoice {
     /// When the layer starts, in seconds.
     at: f64,
     envelope: Envelope,
@@ -102,14 +102,50 @@ struct LayerVoice {
 impl LayerVoice {
     fn new(written: &Layer, rate: f64, rng: Rng, shift: &Shift) -> LayerVoice {
         let layer = &slot::scaled(written, shift);
+        LayerVoice::made(layer, written, rate, rng, shift.time, Envelope::new(layer))
+    }
+
+    /// A patch's layer for a note `length` seconds long (docs/design/music.md §9.2): its
+    /// envelope holds until the note's end and falls from there, and a move with no `over`
+    /// runs for the note's length (for a layer with `repeat`, one repeat, as in a sound).
+    pub(crate) fn note(written: &Layer, rate: f64, rng: Rng, length: f64) -> LayerVoice {
+        let mut layer = slot::scaled(written, &Shift::NONE);
+        if layer.repeat.is_none() {
+            for value in [
+                &mut layer.freq,
+                &mut layer.duty,
+                &mut layer.lowpass,
+                &mut layer.highpass,
+                &mut layer.crush_rate,
+            ]
+            .into_iter()
+            .flatten()
+            {
+                value.over = value.over.or(Some(length));
+            }
+        }
+        let envelope = Envelope::note(&layer, length - layer.at);
+        LayerVoice::made(&layer, written, rate, rng, 1.0, envelope)
+    }
+
+    /// The layer as `layer` reads (a slot's numbers, or a note's), with the written one's
+    /// jumps stretched by `time`.
+    fn made(
+        layer: &Layer,
+        written: &Layer,
+        rate: f64,
+        rng: Rng,
+        time: f64,
+        envelope: Envelope,
+    ) -> LayerVoice {
         let pitch = layer
             .freq
             .as_ref()
-            .map(|freq| Pitch::stretched(layer, freq, &written.jumps, shift.time));
+            .map(|freq| Pitch::stretched(layer, freq, &written.jumps, time));
         let rough = layer.crush_rate.is_some() || layer.drive.is_some();
         LayerVoice {
             at: layer.at,
-            envelope: Envelope::new(layer),
+            envelope,
             wave: layer.wave,
             pitch,
             duty: Duty::new(layer),
@@ -142,10 +178,14 @@ impl LayerVoice {
     /// The layer's first sample falls a little after its start, unless the start is on a
     /// sample. The phase begins where it would be by then, so the wave is the same wave at
     /// every rate.
-    fn start(&mut self, time: f64) {
+    ///
+    /// A note started at an age (docs/design/music.md §9.2) begins the same way: its phase is
+    /// the turns its opening pitch (as `ratio` has it now) makes in `time`, one multiplication,
+    /// and never the accumulator run forward.
+    fn start(&mut self, time: f64, ratio: f64) {
         self.started = true;
         let Some(pitch) = &self.pitch else { return };
-        let turns = pitch.at(0.0) * time;
+        let turns = pitch.scaled(0.0, ratio) * time;
         let phase = ((turns - libm::floor(turns)) * TURN) as u32;
         if self.wave.pitched() {
             self.phase = phase;
@@ -155,10 +195,12 @@ impl LayerVoice {
     }
 
     /// The oscillator shaped by the envelope, `time` seconds after the layer started and before
-    /// it ends, with the device at `rate`.
-    fn source(&mut self, time: f64, rate: f64) -> f64 {
+    /// it ends, with the device at `rate`. A pitched wave's pitch is times `ratio` (1 for a
+    /// sound; a note's transposition); a noise's clock is not.
+    fn source(&mut self, time: f64, rate: f64, ratio: f64) -> f64 {
+        let ratio = if self.wave.pitched() { ratio } else { 1.0 };
         if !self.started {
-            self.start(time);
+            self.start(time, ratio);
         }
         let gain = self.envelope.gain(time);
         let Some(pitch) = &self.pitch else {
@@ -170,7 +212,7 @@ impl LayerVoice {
             }
             return gain * noise;
         };
-        let step = pitch.at(time) / rate;
+        let step = pitch.scaled(time, ratio) / rate;
         let reach = osc::reach(step, rate);
         if !self.wave.pitched() {
             let noise = &mut self.noise;
@@ -221,7 +263,7 @@ impl LayerVoice {
     }
 
     /// Whether nothing is left in the layer's stages: once it has ended, it stays silent.
-    fn settled(&self) -> bool {
+    pub(crate) fn settled(&self) -> bool {
         self.lowpass.is_none_or(|filter| filter.quiet())
             && self.highpass.is_none_or(|filter| filter.quiet())
             && self.crush.is_none_or(|crush| crush.quiet())
@@ -229,13 +271,30 @@ impl LayerVoice {
     }
 
     /// The layer's sample `time` seconds after it started; past its end, what still rings.
-    fn sample(&mut self, time: f64, rate: f64) -> f64 {
+    /// `ratio` is [`LayerVoice::source`]'s.
+    pub(crate) fn sample(&mut self, time: f64, rate: f64, ratio: f64) -> f64 {
         let source = if time < self.envelope.length() {
-            self.source(time, rate)
+            self.source(time, rate, ratio)
         } else {
             0.0
         };
         self.envelope.level() * self.stages(source, time, rate)
+    }
+
+    /// When the layer starts, in seconds after its sound or note does.
+    pub(crate) fn at(&self) -> f64 {
+        self.at
+    }
+
+    /// The layer's envelope.
+    pub(crate) fn envelope(&self) -> &Envelope {
+        &self.envelope
+    }
+
+    /// A note's layer let go early: its fall starts `release` seconds into the layer, if that
+    /// is sooner than its note's end.
+    pub(crate) fn release_at(&mut self, release: f64) {
+        self.envelope.release_at(release);
     }
 }
 
@@ -286,7 +345,7 @@ fn pan_gains(pan: f64) -> (f64, f64) {
 
 /// The tail's fade at sample `index` of a rendering `length` samples long whose sound ends at
 /// `end` seconds: 1 up to the end, then a raised cosine down to exactly 0 at the last sample.
-fn fade(index: u64, rate: f64, end: f64, length: u64) -> f64 {
+pub(crate) fn fade(index: u64, rate: f64, end: f64, length: u64) -> f64 {
     let time = index as f64 / rate;
     if time <= end {
         return 1.0;
@@ -542,7 +601,7 @@ impl Voice {
                 if time >= length && layer.settled() {
                     break;
                 }
-                let value = layer.sample(time, self.rate);
+                let value = layer.sample(time, self.rate, 1.0);
                 match &mut right {
                     Some(right) => {
                         left[offset] += (to_left * value) as f32;

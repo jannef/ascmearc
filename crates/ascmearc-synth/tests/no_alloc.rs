@@ -5,6 +5,7 @@
 //!
 //! A test of its own binary, since the allocator is the whole program's.
 
+use ascmearc_synth::player::{Param, Patch, Player, Ramp, Setup, Start, Tables};
 use ascmearc_synth::{
     Category, Echo, Finish, Jitter, Jump, Layer, Loudness, Move, Reverb, Sound, Tremolo, Vibrato,
     Voice, Wave,
@@ -219,4 +220,128 @@ fn the_finish_allocates_nothing() {
             }
         }
     }
+}
+
+/// The note player's tables, as plain lists.
+struct Lists {
+    ramps: Vec<Ramp>,
+    curves: Vec<Ramp>,
+}
+
+impl Tables for Lists {
+    fn ramp(&self, index: u32) -> Ramp {
+        self.ramps[index as usize]
+    }
+
+    fn curve(&self, index: u32) -> Ramp {
+        self.curves[index as usize]
+    }
+}
+
+fn ramp(param: Param, from: i64, to: i64, start: f64, end: f64) -> Ramp {
+    Ramp {
+        from,
+        to,
+        start,
+        end,
+        param,
+    }
+}
+
+/// The note player (docs/design/music.md §9.3, §15.4) allocates nothing after it is made:
+/// notes started inside blocks and ending inside them, every ramp and curve read on the grid,
+/// a note started at an age, voices giving way and notes that find no place, a note of no
+/// patch, `set_mono`, `release_all`, `reset`, and blocks of many sizes, at the rates' ends.
+#[test]
+fn the_note_player_allocates_nothing() {
+    let mut breath = Sound::new(
+        "breath",
+        Category::World,
+        vec![
+            Layer {
+                freq: Some(Move::new(220.0, 330.0)),
+                duty: Some(Move::new(0.2, 0.4)),
+                vibrato: Some(Vibrato {
+                    depth: 0.3,
+                    rate: 5.0,
+                    after: 0.02,
+                }),
+                jumps: vec![Jump {
+                    at: 0.03,
+                    semitones: 2.0,
+                }],
+                lowpass: Some(Move::new(6000.0, 700.0)),
+                resonance: Some(2.0),
+                ..Layer::new(Wave::Pulse)
+            },
+            Layer {
+                level: -18.0,
+                crush_rate: Some(Move::fixed(4000.0)),
+                ..Layer::new(Wave::White)
+            },
+        ],
+    );
+    breath.root = Some(57);
+    let setup = Setup {
+        patches: vec![Patch {
+            sound: breath,
+            level: -3.0,
+        }],
+        voices: 3,
+        steal_fade: 0.008,
+    };
+    let tables = Lists {
+        ramps: vec![
+            ramp(Param::Pitch, 0, 400, -1.0, 0.0),
+            ramp(Param::Gain, 200, 2000, 0.0, -9.0),
+        ],
+        curves: vec![
+            ramp(Param::Gain, -100, 3000, -6.0, 0.0),
+            ramp(Param::Pan, -100, 3000, -0.8, 1.0),
+        ],
+    };
+    // Note 7 has no patch; note 5 starts at an age.
+    let start = |index: u64| Start {
+        patch: u16::from(index == 7),
+        seed: index,
+        length: 300 + 700 * (index % 4),
+        pitch: 45.0 + 2.0 * index as f64,
+        gain_db: -3.0 * (index % 3) as f64,
+        age: if index == 5 { 1000 } else { 0 },
+        ramps: 0..2,
+        gain: 0..1,
+        pan: 1..2,
+        origin: 64 * index,
+    };
+    let mut block = vec![0.0_f32; 2 * 4096];
+    let mut rendered = 0_u64;
+    let mut peak = 0.0_f32;
+    for rate in [8000, 48000, 768_000] {
+        let mut player = Player::new(&setup, rate).expect("the setup is accepted");
+        assert_no_alloc(|| {
+            for round in 0..2 {
+                let sizes = [1_usize, 37, 256, 4096, 300, 999, 64, 1, 2000, 128];
+                for (index, size) in sizes.into_iter().enumerate() {
+                    let index = index as u64;
+                    // Two notes a block in a pool of three: some give way, some find no place.
+                    player.start(&start(index), (index % 3) as u32);
+                    player.start(&start(index + 1), 0);
+                    player.set_mono(index == 6);
+                    player.render(&tables, &mut block[..2 * size]);
+                    rendered += size as u64;
+                    peak = block.iter().fold(peak, |peak, x| peak.max(x.abs()));
+                }
+                player.release_all();
+                player.render(&tables, &mut block);
+                if round == 0 {
+                    player.reset();
+                }
+            }
+        });
+    }
+    println!(
+        "the note player: {rendered} frames at 8, 48, and 768 kHz under assert_no_alloc, \
+         peak {peak}: no allocation"
+    );
+    assert!(peak > 0.01, "the notes made a sound: {peak}");
 }

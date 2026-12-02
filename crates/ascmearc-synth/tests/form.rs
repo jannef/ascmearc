@@ -95,6 +95,7 @@ fn every_field_reads() {
         duck = 2
         variations = 2
         jitter = { pitch = 1, time = 0.1, filter = 2, gain = 3 }
+        root = "F#3"
 
         [[sound.layer]]
         wave = "pulse"
@@ -128,6 +129,7 @@ fn every_field_reads() {
     assert_eq!((sound.priority, sound.instances), (9, 3));
     assert_eq!((sound.cooldown, sound.gain, sound.duck), (1.0, -3.5, 2.0));
     assert!(!sound.spatial);
+    assert_eq!(sound.root, Some(54));
     let layer = &sound.layers[0];
     assert_eq!(layer.freq, Some(Move::over(400.0, 800.0, 0.05)));
     assert_eq!(layer.duty, Some(Move::new(0.2, 0.4)));
@@ -183,6 +185,9 @@ fn what_is_not_the_vocabulary_is_refused() {
         message.contains("layer 1: `duty` needs a pulse wave"),
         "{message}"
     );
+    // A root that is no pitch.
+    let message = refusal("[[sound]]\nid = \"x\"\ncategory = \"world\"\nroot = \"H4\"\n");
+    assert!(message.contains("`root` is not a pitch name"), "{message}");
     // Something else beside the sounds.
     assert!(refusal("[limits]\nlayers = 4\n").contains("unknown field"));
 }
