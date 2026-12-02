@@ -31,7 +31,7 @@ mod board;
 mod font;
 mod map;
 mod play;
-mod sheet;
+pub(crate) mod sheet;
 pub(crate) mod wav;
 
 use std::path::{Path, PathBuf};

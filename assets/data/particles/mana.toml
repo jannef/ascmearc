@@ -1,0 +1,27 @@
+# Gathering mana (docs/design/fx-eye-candy.md 4.15, #2258): as a creature the player sees casts a
+# spell, a few specks in its school's colour (data/spell_glow.toml, given by the code: the kind's
+# colour is white) start about a cell away and are drawn into the caster, one after another, in a
+# slight spiral. A brief flourish under the spell's own show, never a lasting mark. Off with the
+# `particles` switch (and so with reduced effects). README.toml has the fields.
+
+[[particle]]
+id = "gathering_mana"
+glyphs = "·"
+colors = ["#ffffff"]          # the school's colour comes as the tint
+count = 5
+life = 0.15                   # exactly, so each one arrives
+ring = [0.8, 1.1]
+radial = -6.5                 # drawn in: reaches the caster as it fades
+orbit = 0.5                   # half a turn a second round the caster: a slight spiral
+stagger = 0.1                 # born over a tenth of a second, so they arrive in turn
+scale = 0.5
+fade_in = 0.2
+fade_out = 0.3
+opacity = 0.5
+glow = 0.4
+lit = false                   # drawn as written, as a spell's own particles are
+
+# At a caster the player sees casting (the perceived spell event names the cast: ui/gathering.rs).
+[[placement]]
+kind = "gathering_mana"
+on = "cast"

@@ -84,7 +84,7 @@ pub mod world;
 
 pub use action::{
     Action, AttackKind, Breach, DiseaseNews, Event, Meal, MissileEnd, Outcome, Positions,
-    ReadTarget, Rest, SpellShape,
+    ReadTarget, Rest, SpellCast, SpellShape,
 };
 /// The languages crate (`docs/dev/localization.md`), for the app and xtask: the message model,
 /// the renderer, and the `en` helpers (`text`, `content::the`, ... re-export them).

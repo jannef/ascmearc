@@ -5,9 +5,11 @@
 use std::fmt::Write;
 
 use crate::brass::{self, Bright};
+use crate::breath::BreathVoice;
 use crate::check::{Problem, validate, validate_patch};
 use crate::formant::Formants;
 use crate::loudness::Loudness;
+use crate::noise::Rng;
 use crate::player::{Param, Patch, Player, Ramp, Setup, Start, Tables};
 use crate::sound::{
     Breath, Category, Formant, Layer, Limits, MAX_FORMANTS, Move, Onset, PatchLimits, Scoop, Sound,
@@ -372,6 +374,83 @@ fn a_formant_is_its_gain_at_its_frequency_and_nothing_far_from_it() {
                 let away = gain_at(far);
                 assert!(away.abs() < 0.25, "{far} Hz at {rate}: {away:.3} dB");
             }
+        }
+    }
+}
+
+/// The largest gain a row of formants gives any frequency the device carries, in dB: a sine at
+/// each of 200 frequencies up to 0.45 of the rate.
+fn loudest(formants: &[Option<Formant>; MAX_FORMANTS], rate: f64) -> f64 {
+    (1..=200)
+        .map(|k| {
+            let hz = 0.45 * rate * f64::from(k) / 200.0;
+            let mut stage = Formants::new(formants, rate).expect("a formant");
+            let count = (rate * 0.4) as usize;
+            let out: Vec<f64> = (0..count)
+                .map(|n| stage.tick((std::f64::consts::TAU * hz * n as f64 / rate).sin()))
+                .collect();
+            10.0 * power_at(&out[count / 2..], rate, hz).log10()
+        })
+        .fold(f64::NEG_INFINITY, f64::max)
+}
+
+#[test]
+fn a_formant_past_what_the_rate_carries_is_flat_and_one_near_it_is_faded() {
+    // #2404's review: 12 kHz at +24 dB was +12.6 dB at 3.5 kHz on an 8 kHz device.
+    for rate in [8000.0, 11025.0] {
+        let past = [formant(12000.0, 24.0, 4.0), None, None];
+        let at = loudest(&past, rate);
+        assert!(at.abs() < 0.05, "12 kHz at {rate}: {at:.3} dB somewhere");
+        // Halfway into the fade (0.4 of the rate): half the gain in dB, at its own frequency.
+        let halfway = 0.4 * rate;
+        let faded = [formant(halfway, 12.0, 4.0), None, None];
+        let mut stage = Formants::new(&faded, rate).expect("a formant");
+        let count = (rate * 0.5) as usize;
+        let out: Vec<f64> = (0..count)
+            .map(|n| stage.tick((std::f64::consts::TAU * halfway * n as f64 / rate).sin()))
+            .collect();
+        let gain = 10.0 * power_at(&out[count / 2..], rate, halfway).log10();
+        assert!(
+            (gain - 6.0).abs() < 0.1,
+            "{halfway} Hz at {rate}: {gain:.3} dB"
+        );
+        // One under the fade is its whole gain.
+        let low = [formant(0.3 * rate, 10.0, 4.0), None, None];
+        let full = loudest(&low, rate);
+        assert!(
+            (full - 10.0).abs() < 0.3,
+            "{} Hz at {rate}: {full:.3} dB",
+            0.3 * rate
+        );
+    }
+    // The patches' centres (under 15.4 kHz) are whole from 44.1 kHz up.
+    assert_eq!(crate::filter::near_top(15_400.0, 44_100.0), 1.0);
+}
+
+#[test]
+fn a_breath_past_what_the_rate_carries_is_silent_and_one_near_it_is_faded() {
+    let breath = |centre| Breath {
+        level: -6.0,
+        centre,
+        q: Some(1.0),
+        onset: Some(Onset {
+            level: 6.0,
+            fall: 0.05,
+        }),
+    };
+    for rate in [8000, 11025] {
+        let past = breathing(rate, breath(12000.0), 3);
+        assert!(past.iter().all(|&s| s == 0.0), "a 12 kHz breath at {rate}");
+        // Halfway into the fade (0.4 of the rate) the breath's level and its onset's are half.
+        let r = f64::from(rate);
+        let whole = BreathVoice::new(&breath(0.3 * r), r, Rng::new(1, 0));
+        let half = BreathVoice::new(&breath(0.4 * r), r, Rng::new(1, 0));
+        for t in [0.0, 0.02, 0.05, 1.0] {
+            let ratio = half.gain(t) / whole.gain(t);
+            assert!(
+                (ratio - 0.5).abs() < 1e-12,
+                "at {t} s and {rate} Hz: {ratio}"
+            );
         }
     }
 }

@@ -54,6 +54,7 @@ mod files_screen;
 mod flames;
 mod flinch;
 pub(crate) mod frosted;
+mod gathering;
 mod glow_fades;
 mod glyphs;
 pub(crate) mod graveyard_screen;

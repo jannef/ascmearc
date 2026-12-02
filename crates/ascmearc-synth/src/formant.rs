@@ -10,8 +10,12 @@
 //! which is `x` far from `freq` and `A²` (`gain` dB) at it, a dip for a gain below 0. A
 //! formant's frequency is written in hertz and stays there, whatever note plays: it is the
 //! instrument's body, not its pitch (music §9.2). Its coefficients are worked once.
+//!
+//! A formant whose frequency is near the top of what the device's rate carries is faded toward
+//! 0 dB, and one past it is flat ([`near_top`]): it is never moved down into the band at its
+//! full strength.
 
-use crate::filter::{Coeffs, Svf};
+use crate::filter::{Coeffs, Svf, near_top};
 use crate::sound::{Formant, MAX_FORMANTS};
 
 /// One peak: its coefficients, its `k (A² − 1)`, and its state.
@@ -24,7 +28,8 @@ struct Peak {
 
 impl Peak {
     fn new(formant: &Formant, rate: f64) -> Peak {
-        let a = libm::pow(10.0, formant.gain / 40.0);
+        let gain = formant.gain * near_top(formant.freq, rate);
+        let a = libm::pow(10.0, gain / 40.0);
         let q = formant.q * a;
         Peak {
             coeffs: Coeffs::new(formant.freq, q, rate),

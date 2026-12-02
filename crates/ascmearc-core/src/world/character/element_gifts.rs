@@ -66,6 +66,7 @@ impl World {
                 radius: blaze.radius,
             },
             cells: cells.clone(),
+            cast: None,
         }];
         let roll = blaze
             .damage

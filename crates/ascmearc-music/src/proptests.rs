@@ -220,7 +220,11 @@ proptest! {
         let frames = 3 * timed.origins().q.max(timed.end());
         let with = |voices: u32| {
             let mut p = piece.clone();
-            p.peak = p.peak.min(voices);
+            // A smaller pool: the peak it holds, and the cost scaled with it (still between the
+            // peak at the lightest weight and at the heaviest, as `Piece::read` holds it).
+            let peak = p.peak.min(voices);
+            p.cost = p.cost * u64::from(peak) / u64::from(p.peak.max(1));
+            p.peak = peak;
             p.music.voices = voices;
             render(&p.write(), rate, &[1024], frames).expect("it renders")
         };

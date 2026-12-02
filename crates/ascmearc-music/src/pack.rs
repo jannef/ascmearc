@@ -25,14 +25,14 @@ use ascmearc_synth::check::range;
 use ascmearc_synth::loudness;
 use ascmearc_synth::player::{STEAL_FADE, VOICES};
 use ascmearc_synth::sound::PatchLimits;
-use ascmearc_synth::{Loudness, Sound, set, slot, tail_seconds, validate_patch};
+use ascmearc_synth::{Loudness, Sound, cost, set, slot, tail_seconds, validate_patch};
 
 use crate::Error;
 use crate::bytes::Out;
 use crate::reading::Reading;
 
 /// The format's number.
-pub const KIND: u16 = 1;
+pub const KIND: u16 = 2;
 
 /// One, in 16.16 fixed point.
 const ONE: i64 = 1 << 16;
@@ -67,7 +67,8 @@ pub const NOTES: usize = 1_000_000;
 pub struct Music {
     /// Note voices sounding at once: the player's pool, 1 to 128.
     pub voices: u32,
-    /// Voice-samples a second one stream may cost: its peak times its rate.
+    /// Voice-samples a second one stream may cost, in planning voices
+    /// (`ascmearc_synth::cost`): its cost times its rate.
     pub budget: u64,
     /// Hz: a piece is never timed under this rate to fit the budget.
     pub least_rate: u32,
@@ -82,7 +83,7 @@ pub struct Music {
 impl Music {
     /// The design's starting numbers.
     pub const DEFAULT: Music = Music {
-        voices: 80,
+        voices: 120,
         budget: 12_000_000,
         least_rate: 44_100,
         steal_fade: 0.008,
@@ -147,6 +148,10 @@ pub struct Piece {
     pub music: Music,
     /// The loader's voice count (design §9.4): at most `music.voices`.
     pub peak: u32,
+    /// The most work its voices ask at once, each weighed by its patch's cost
+    /// (`ascmearc_synth::cost`), in thousandths of the planning voice ([`ascmearc_synth::cost::UNIT`]):
+    /// the voice count's sweep with weights (`perform::voices::cost`). What the budget holds.
+    pub cost: u64,
     pub tempo: TempoMap,
     pub looped: Option<Looped>,
     pub channels: Vec<Channel>,
@@ -221,6 +226,11 @@ pub fn pack(score: &Score, patches: &[Sound], music: &Music) -> Result<Vec<u8>, 
             music.voices
         )));
     }
+    let weights: Vec<u32> = channels
+        .iter()
+        .map(|c| cost(used[usize::from(c.patch)]))
+        .collect();
+    let cost = voices::cost(score, &tails, &weights).map_err(|e| Error::new(e.to_string()))?;
     let tempo = &score.tempo;
     let ticks = |t| {
         tempo
@@ -281,6 +291,7 @@ pub fn pack(score: &Score, patches: &[Sound], music: &Music) -> Result<Vec<u8>, 
     let piece = Piece {
         music: *music,
         peak,
+        cost,
         tempo: tempo.clone(),
         looped,
         channels,
@@ -308,6 +319,7 @@ impl Piece {
         out.f64(m.reference);
         out.f64(m.window);
         out.u32(self.peak);
+        out.u64(self.cost);
         let t = &self.tempo;
         out.u64(t.grid);
         out.u64(t.base);
@@ -390,6 +402,21 @@ impl Piece {
                 return fail(format!("channel {k}: patch {} of none", c.patch));
             }
             within(i64::from(c.pan), PAN, || format!("channel {k}: its pan"))?;
+        }
+        // The cost is the voices weighed by their patches': it lies between the peak at the
+        // lightest channel's weight and at the heaviest's. Bytes that claim less are refused, so
+        // a damaged piece cannot slip past the budget by more than its patches differ.
+        let weights = self
+            .channels
+            .iter()
+            .map(|c| u64::from(cost(&self.patches[usize::from(c.patch)])));
+        let (light, heavy) = weights.fold((u64::MAX, 0), |(l, h), w| (l.min(w), h.max(w)));
+        let peak = u64::from(self.peak);
+        if self.cost < peak * light || self.cost > peak * heavy {
+            return fail(format!(
+                "a cost of {} for {} voices of {light} to {heavy} each",
+                self.cost, self.peak
+            ));
         }
         if self.notes.len() > NOTES {
             return fail(format!("{} notes, past {NOTES}", self.notes.len()));

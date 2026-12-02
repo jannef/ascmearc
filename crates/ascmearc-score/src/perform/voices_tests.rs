@@ -3,7 +3,7 @@
 
 use super::file::{Defaults, Performance};
 use super::tests::{DEFAULTS, piece};
-use super::voices::{CountError, Moment, Peak, Voices, check, count, dump};
+use super::voices::{CountError, Moment, Peak, Voices, check, cost, count, dump};
 use super::{PieceError, Texts};
 use crate::expand::Limits;
 use crate::score::Score;
@@ -108,6 +108,48 @@ fn each_channel_is_counted_alone_with_its_own_tail() {
     assert_eq!(v.channels[1].voices, 1);
     // The same tail on B instead changes nothing: B has one note.
     assert_eq!(peak(&s, &[1, 200_000]), 2);
+}
+
+#[test]
+fn the_cost_weighs_each_note_by_its_channel() {
+    let s = piece(TWO, TWO_PERF);
+    // A: C [0, 1.84], E [2, 3.84]; B: C [1, 3.76]. With A's voices weighing 3 and B's 5, the
+    // most at once is 8 (A's C or E under B's C).
+    assert_eq!(cost(&s, &[1, 1], &[3, 5]), Ok(8));
+    // Every weight 1 is the count's peak, with and without a tail.
+    assert_eq!(cost(&s, &[1, 1], &[1, 1]), Ok(2));
+    assert_eq!(cost(&s, &[200_000, 1], &[1, 1]), Ok(3));
+    // A's tail rings under its E while B sounds: 3 + 3 + 5.
+    assert_eq!(cost(&s, &[200_000, 1], &[3, 5]), Ok(11));
+    // Light voices ringing beside a heavy one weigh what is sounding, not the peak times the
+    // heaviest: 3 voices, but 1 + 1 + 5, never 3 × 5.
+    assert_eq!(cost(&s, &[200_000, 1], &[1, 5]), Ok(7));
+    assert!(matches!(
+        cost(&s, &[1, 1], &[1]),
+        Err(CountError::Tails { .. })
+    ));
+}
+
+#[test]
+fn the_cost_with_every_weight_one_is_the_peak_of_both_pieces() {
+    for (abc, perf) in [
+        (
+            include_str!("../../../../assets/music/rheingold_vorspiel.abc"),
+            include_str!("../../../../assets/music/rheingold_vorspiel.toml"),
+        ),
+        (
+            include_str!("../../../../assets/music/wagner_death.abc"),
+            include_str!("../../../../assets/music/wagner_death.toml"),
+        ),
+    ] {
+        let s = piece(abc, perf);
+        for tail in [7_000, 105_000, 405_000] {
+            let tails = vec![tail; s.channels.len()];
+            let ones = vec![1; s.channels.len()];
+            let peak = count(&s, &tails).expect("counted").piece.voices;
+            assert_eq!(cost(&s, &tails, &ones), Ok(u64::from(peak)));
+        }
+    }
 }
 
 #[test]
@@ -324,14 +366,21 @@ fn the_vorspiels_peak_by_tail() {
     assert_eq!(player(&s, &tails(7_000), 8_000), 56);
 }
 
-/// The death music (#2392) with the stand-in beside it (every voice on one patch, looped from
-/// bar 16 with 3 s of rest), counted as the *Vorspiel*'s above: its peak at the sine's decay is
-/// what `limits.toml`'s `voices` is set from (design §9.4).
+/// The death music (#2392) with a stand-in performance (every voice on one patch, the defaults,
+/// looped from bar 16 with 3 s of rest), counted as the *Vorspiel*'s above: its peak at the
+/// sine's decay is what `limits.toml`'s `voices` was first set from (design §9.4).
 #[test]
 fn the_death_musics_peak_by_tail() {
     let abc = include_str!("../../../../assets/music/wagner_death.abc");
-    let perf = include_str!("../../../../assets/music/wagner_death.toml");
-    let s = piece(abc, perf);
+    let parsed = crate::abc::parse(abc).expect("the death music parses");
+    let timeline = crate::expand::expand(abc, &parsed.file, None, &Limits::DEFAULT)
+        .expect("the death music expands");
+    let mut perf = String::new();
+    for v in &timeline.voices {
+        perf.push_str(&format!("[[voice]]\nid = \"{}\"\npatch = \"x\"\n", v.id));
+    }
+    perf.push_str("[loop]\nfrom = \"16\"\nrest = 3\n");
+    let s = piece(abc, &perf);
     let tails = |us: u32| vec![us; s.channels.len()];
     let mut found = Vec::new();
     for tail in [7_000, 105_000, 255_000] {

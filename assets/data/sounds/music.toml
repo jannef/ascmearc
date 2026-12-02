@@ -2,8 +2,21 @@
 # pieces' notes play, each a sound of category "music" with a `root`, the note it is written at.
 # Mono and dry, one variation, no jitter, at most music/limits.toml's `patch_layers` layers. A
 # patch is never a sound of its own: the event map cannot name one and the sound set holds none.
+#
+# The orchestra of the two shipped pieces (#2304, M4b), on the synthesiser's sections
+# (docs/design/synth-orchestra/: the strings' unison and pluck, the brass and woodwinds' bright,
+# scoop, breath, and formants, the percussion's partials). Starting from those files' numbers,
+# judged by the pieces' renderings and their spectra. What they cost the audio thread is
+# `ascmearc_synth::cost`'s, and `[music].budget` counts it (docs/dev/music.md "The budget").
+#
+# Every `decay` is the note's release, and so its tail under the next note: a voice that moves
+# in quick joined notes rings under each, so the strings and the woodwinds keep theirs short,
+# and the voice count (music/limits.toml's `voices`) follows from them.
+#
+# A formant or a breath is fixed in hertz whatever note plays (the instrument's body). They are
+# all under 15.4 kHz, so they sound the same at every rate from 44.1 kHz up.
 
-[[sound]]                       # a plain sine: the fixture's, and the Vorspiel's stand-in (M4b)
+[[sound]]                       # a plain sine: the fixture's
 id = "sine"
 category = "music"
 root = "A4"
@@ -14,3 +27,428 @@ wave = "sine"
 freq = 440
 attack = 0.01
 decay = 0.1
+
+# --- Strings: each a section, its saw as copies a few cents apart. Mono: the section is placed
+# by its channel's pan (docs/dev/music.md "Mono sections"). The body's resonances are formants,
+# the bow's hiss a breath, and a section brightens as it plays louder.
+
+[[sound]]
+id = "violins"
+category = "music"
+root = "A4"
+spatial = false
+
+[[sound.layer]]
+wave = "saw"
+freq = 440
+unison = { voices = 5, detune = 16 }
+vibrato = { depth = 0.12, rate = 5.4, after = 0.25 }
+attack = 0.07
+decay = 0.14
+lowpass = 7000
+bright = 0.03
+breath = { level = -40, centre = 4500, q = 0.8 }
+formants = [
+    { freq = 290, gain = 3, q = 2 },
+    { freq = 520, gain = 2, q = 2.5 },
+    { freq = 2800, gain = 4, q = 1.2 },
+]
+
+[[sound]]
+id = "violas"
+category = "music"
+root = "D4"
+spatial = false
+
+[[sound.layer]]
+wave = "saw"
+freq = 293.665
+unison = { voices = 5, detune = 15 }
+vibrato = { depth = 0.12, rate = 5.2, after = 0.25 }
+attack = 0.08
+decay = 0.14
+lowpass = 5200
+bright = 0.03
+breath = { level = -42, centre = 3500, q = 0.8 }
+formants = [
+    { freq = 240, gain = 3, q = 2 },
+    { freq = 450, gain = 3, q = 2 },
+    { freq = 1900, gain = 4, q = 1.2 },
+]
+
+[[sound]]
+id = "cellos"
+category = "music"
+root = "A2"
+spatial = false
+
+[[sound.layer]]
+wave = "saw"
+freq = 110
+unison = { voices = 5, detune = 14 }
+vibrato = { depth = 0.12, rate = 5.0, after = 0.3 }
+attack = 0.09
+decay = 0.15
+lowpass = 3800
+bright = 0.03
+breath = { level = -44, centre = 2500, q = 0.8 }
+formants = [
+    { freq = 210, gain = 4, q = 2 },
+    { freq = 580, gain = 3, q = 2 },
+    { freq = 1500, gain = 3, q = 1.5 },
+]
+
+[[sound]]                       # the drone of the Vorspiel's first bars, and the death music's floor
+id = "basses"
+category = "music"
+root = "A1"
+spatial = false
+
+[[sound.layer]]
+wave = "saw"
+freq = 55
+unison = { voices = 4, detune = 10 }
+vibrato = { depth = 0.08, rate = 4.8, after = 0.4 }
+attack = 0.12
+decay = 0.4
+lowpass = 1800
+bright = 0.03
+formants = [
+    { freq = 100, gain = 3, q = 1.5 },
+    { freq = 380, gain = 2, q = 2 },
+]
+
+[[sound]]                       # a harp's string: rings past the note, damped by the hand at its end
+id = "harp"
+category = "music"
+root = "A3"
+spatial = false
+
+[[sound.layer]]
+wave = "pluck"
+freq = 220
+pluck = { ring = 3.5, damp = 3200, bright = 0.45, lowest = 60 }
+attack = 0.001
+decay = 0.45
+
+# --- Brass: a saw through a low-pass that follows the note's dynamic (soft is dark, loud is
+# brassy), the lip's scoop onto the note, a breathy onset, and the bell's warmth.
+
+[[sound]]
+id = "horn"
+category = "music"
+root = "F3"
+spatial = false
+
+[[sound.layer]]
+wave = "saw"
+freq = 174.614
+unison = { voices = 2, detune = 7 }     # two players' worth of drift: doubled horns beat, not fuse
+attack = 0.045
+decay = 0.18
+lowpass = 2800
+resonance = 1.1
+bright = 0.055
+scoop = { semitones = -0.7, over = 0.05 }
+breath = { level = -37, centre = 1500, onset = { level = -14, fall = 0.05 } }
+formants = [{ freq = 450, gain = 4, q = 1.5 }]
+
+[[sound]]
+id = "trumpet"
+category = "music"
+root = "A4"
+spatial = false
+
+[[sound.layer]]
+wave = "saw"
+freq = 440
+attack = 0.025
+decay = 0.12
+lowpass = 5000
+resonance = 1.2
+bright = 0.08
+scoop = { semitones = -0.4, over = 0.03 }
+breath = { level = -42, centre = 2500, onset = { level = -16, fall = 0.04 } }
+formants = [{ freq = 1250, gain = 5, q = 1.8 }]
+
+[[sound]]                       # the bass trumpet: a trumpet's bore an octave down, darker
+id = "bass_trumpet"
+category = "music"
+root = "A3"
+spatial = false
+
+[[sound.layer]]
+wave = "saw"
+freq = 220
+attack = 0.03
+decay = 0.14
+lowpass = 3400
+resonance = 1.1
+bright = 0.08
+scoop = { semitones = -0.5, over = 0.04 }
+breath = { level = -42, centre = 2000, onset = { level = -16, fall = 0.045 } }
+formants = [{ freq = 850, gain = 5, q = 1.8 }]
+
+[[sound]]
+id = "trombone"
+category = "music"
+root = "F3"
+spatial = false
+
+[[sound.layer]]
+wave = "saw"
+freq = 174.614
+attack = 0.04
+decay = 0.16
+lowpass = 3000
+resonance = 1.1
+bright = 0.08
+scoop = { semitones = -0.6, over = 0.06 }
+breath = { level = -42, centre = 1500, onset = { level = -15, fall = 0.05 } }
+formants = [{ freq = 600, gain = 4, q = 1.6 }]
+
+[[sound]]                       # the contrabass trombone, and the bass end of the trombones
+id = "contrabass_trombone"
+category = "music"
+root = "A1"
+spatial = false
+
+[[sound.layer]]
+wave = "saw"
+freq = 55
+attack = 0.05
+decay = 0.2
+lowpass = 1800
+resonance = 1.0
+bright = 0.08
+scoop = { semitones = -0.6, over = 0.07 }
+breath = { level = -44, centre = 900, onset = { level = -16, fall = 0.06 } }
+formants = [{ freq = 360, gain = 4, q = 1.5 }]
+
+[[sound]]                       # the tenor Wagner tubas: a horn's mouthpiece on a wider bore, rounder and darker
+id = "wagner_tuba"
+category = "music"
+root = "A3"
+spatial = false
+
+[[sound.layer]]
+wave = "saw"
+freq = 220
+attack = 0.05
+decay = 0.2
+lowpass = 1900
+resonance = 0.9
+bright = 0.06
+scoop = { semitones = -0.6, over = 0.06 }
+breath = { level = -42, centre = 1200, onset = { level = -16, fall = 0.06 } }
+formants = [{ freq = 500, gain = 5, q = 1.4 }]
+
+[[sound]]
+id = "bass_wagner_tuba"
+category = "music"
+root = "A2"
+spatial = false
+
+[[sound.layer]]
+wave = "saw"
+freq = 110
+attack = 0.055
+decay = 0.22
+lowpass = 1500
+resonance = 0.9
+bright = 0.06
+scoop = { semitones = -0.6, over = 0.07 }
+breath = { level = -44, centre = 900, onset = { level = -16, fall = 0.06 } }
+formants = [{ freq = 380, gain = 5, q = 1.4 }]
+
+[[sound]]
+id = "tuba"
+category = "music"
+root = "A1"
+spatial = false
+
+[[sound.layer]]
+wave = "saw"
+freq = 55
+attack = 0.06
+decay = 0.22
+lowpass = 1100
+resonance = 0.9
+bright = 0.06
+scoop = { semitones = -0.5, over = 0.08 }
+breath = { level = -46, centre = 700, onset = { level = -18, fall = 0.07 } }
+formants = [{ freq = 250, gain = 5, q = 1.4 }]
+
+# --- Woodwinds: the reed's or the air's tone through the body's fixed resonances, with its
+# breath.
+
+[[sound]]                       # the air's tone: a sine, a quiet triangle under it, and much breath
+id = "flute"
+category = "music"
+root = "A5"
+spatial = false
+
+[[sound.layer]]
+wave = "sine"
+freq = 880
+vibrato = { depth = 0.1, rate = 5.0, after = 0.2 }
+attack = 0.05
+decay = 0.1
+breath = { level = -24, centre = 2500, q = 0.6, onset = { level = -10, fall = 0.06 } }
+
+[[sound.layer]]
+wave = "triangle"
+freq = 880
+vibrato = { depth = 0.1, rate = 5.0, after = 0.2 }
+attack = 0.05
+decay = 0.1
+level = -14
+
+[[sound]]
+id = "piccolo"
+category = "music"
+root = "A6"
+spatial = false
+
+[[sound.layer]]
+wave = "sine"
+freq = 1760
+vibrato = { depth = 0.08, rate = 5.2, after = 0.2 }
+attack = 0.04
+decay = 0.1
+breath = { level = -26, centre = 5000, q = 0.6, onset = { level = -12, fall = 0.05 } }
+
+[[sound.layer]]
+wave = "triangle"
+freq = 1760
+vibrato = { depth = 0.08, rate = 5.2, after = 0.2 }
+attack = 0.04
+decay = 0.1
+level = -16
+
+[[sound]]                       # the double reed's nasal peaks near 1 and 3 kHz
+id = "oboe"
+category = "music"
+root = "A4"
+spatial = false
+
+[[sound.layer]]
+wave = "saw"
+freq = 440
+vibrato = { depth = 0.07, rate = 5.3, after = 0.25 }
+attack = 0.03
+decay = 0.08
+lowpass = 6000
+breath = { level = -38, centre = 3000 }
+formants = [
+    { freq = 1100, gain = 8, q = 4 },
+    { freq = 2900, gain = 6, q = 5 },
+    { freq = 350, gain = -6, q = 1 },
+]
+
+[[sound]]                       # the cor anglais: the oboe's peaks a little lower, its bulb's
+id = "cor_anglais"
+category = "music"
+root = "E4"
+spatial = false
+
+[[sound.layer]]
+wave = "saw"
+freq = 329.628
+vibrato = { depth = 0.07, rate = 5.0, after = 0.25 }
+attack = 0.035
+decay = 0.09
+lowpass = 5000
+breath = { level = -40, centre = 2500 }
+formants = [
+    { freq = 950, gain = 8, q = 3.5 },
+    { freq = 2300, gain = 5, q = 4 },
+    { freq = 300, gain = -5, q = 1 },
+]
+
+[[sound]]                       # odd partials: a pulse at half duty
+id = "clarinet"
+category = "music"
+root = "A4"
+spatial = false
+
+[[sound.layer]]
+wave = "pulse"
+freq = 440
+duty = 0.5
+attack = 0.03
+decay = 0.08
+lowpass = 3200
+breath = { level = -40, centre = 2000 }
+formants = [{ freq = 1500, gain = 4, q = 2 }]
+
+[[sound]]
+id = "bass_clarinet"
+category = "music"
+root = "A2"
+spatial = false
+
+[[sound.layer]]
+wave = "pulse"
+freq = 110
+duty = 0.5
+attack = 0.035
+decay = 0.1
+lowpass = 1900
+breath = { level = -42, centre = 1400 }
+formants = [{ freq = 600, gain = 4, q = 2 }]
+
+[[sound]]
+id = "bassoon"
+category = "music"
+root = "A2"
+spatial = false
+
+[[sound.layer]]
+wave = "saw"
+freq = 110
+unison = { voices = 2, detune = 8 }     # bassoons in unison beat like players, not one fused tone
+attack = 0.035
+decay = 0.1
+lowpass = 2600
+breath = { level = -36, centre = 1800 }
+formants = [
+    { freq = 500, gain = 5, q = 3 },
+    { freq = 1150, gain = 4, q = 4 },
+]
+
+# --- Percussion.
+
+[[sound]]                       # the death music's timpani: every note of theirs is a roll (the
+id = "timpani_roll"             # score's !trill!, held as one note: wagner_death.toml's [ornament])
+category = "music"
+root = "A2"
+spatial = false
+
+[[sound.layer]]                 # the first stroke: the kettledrum's near-harmonic modes, settling from sharp
+wave = "sine"
+freq = { from = 113.2, to = 110, over = 0.15 }
+attack = 0.002
+decay = 0.8
+partials = [
+    { ratio = 0.62, level = -6, decay = 0.25 },
+    { ratio = 1.0, decay = 3.0 },
+    { ratio = 1.5, level = -3, decay = 2.2 },
+    { ratio = 1.98, level = -6, decay = 1.6 },
+    { ratio = 2.44, level = -10, decay = 1.2 },
+    { ratio = 2.94, level = -14, decay = 0.9 },
+]
+
+[[sound.layer]]                 # the roll: the same modes held up by the sticks, fluttering
+wave = "sine"
+freq = 110
+attack = 0.25
+decay = 0.8
+tremolo = { depth = 0.35, rate = 13 }
+level = -3
+partials = [
+    { ratio = 1.0 },
+    { ratio = 1.5, level = -4 },
+    { ratio = 1.98, level = -8 },
+    { ratio = 2.44, level = -12 },
+]

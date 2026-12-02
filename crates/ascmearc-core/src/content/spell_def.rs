@@ -44,7 +44,7 @@ pub const EYELESS: &str = "eyeless";
 pub struct SpellId(pub u16);
 
 /// A spell's school (magic design §6): a theme, not a tree.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum School {
     Evocation,

@@ -389,14 +389,13 @@ feature is the map console's burn mask (`Frame::burn`, below).
   a little above its place); char (`char_glyphs`, `smoulder` of them still glowing); and, for
   `ash_dabs` of them, a flake of ash (`ash_glyphs`, `ash_color`) fading and drifting up.
 - **A moment** (`Sheet::look`): the light's saturation falls over `drain`; the cell eases to
-  its paper and its light to its tone over `paper`; while the charring band passes it chars
-  ahead of the flames (its light through `scorched`, brown to scorched black, the ink sinking
-  into it, and `heat` only at the very front); once caught it is burnt (`Look::Burnt`): the
-  night's white cell under the char's colour as light (with `heat` while it burns), walled
-  off from the paper beside it like the night, and under the ash the night comes up through
-  it (its light eases into the night's wash, and the night's dabs fade in over it), so the
-  light runs straight from the char into the night with no bright seam, the ash crumbling
-  away into the night pixel by pixel meanwhile (the burn mask, below); then it is a hole. Off the sheet (the light's margin
+  its paper and its light to its tone over `paper`. The fire on it is the burn mask's, pixel
+  by pixel (below), so the cell stays that paper until it has caught all over (`holds`: its
+  latest neighbour's moment, frayed late: the mask's front reaches a pixel between the cells'
+  middles); then it is burnt (`Look::Burnt`): the night's white cell under the char's colour
+  as light (with `heat` while it burns), walled off from the paper beside it like the night,
+  and under the ash the night comes up through it (its light eases into the night's wash, and
+  the night's dabs fade in over it); then it is a hole. Off the sheet (the light's margin
   outside the window, or everywhere when the map showed nothing to take) the night comes up
   over `night`.
 - **On the layers** (`ui/death_scene.rs`): the title scene is drawn as behind the menu
@@ -415,16 +414,22 @@ feature is the map console's burn mask (`Frame::burn`, below).
   scene's, so leaving for the main menu changes nothing behind it. When the window is resized
   (the layout's generation changes) the sheet is taken again: the run is presented once more
   for the new layout and copied onto the new grid, the scene's clock running on.
-- **The burn mask** (#2400; `ui/death_burn.rs`; the engine's `Frame::burn`, `docs/dev/client.md`
-  "The frame"): the ash crumbles away finer than a cell. Its field is a texel a cell of the
-  sheet: the moment its char has cooled and its ash begins (`Sheet::crumbles`), and the night
-  shown once a pixel has crumbled, the wash there as the console shades a night cell (`shade`
-  of white, no floor; made again when the wash is). The map console reads the moment between
-  the cells' centres, so the front moves smoothly through each cell, and puts each pixel off
-  by up to `ash` seconds by a noise of pieces `pieces` cm across (`Sheet::piece`): within the
-  `ash` seconds in which `Look::Burnt`'s night comes up, the ash goes in ragged pieces, and
-  the last pixel has by `Sheet::burnt`. The time is the scene's, every frame. Off under a run
-  and the title, and with `motion` off.
+- **The burn mask** (#2400, #2421; `ui/death_burn.rs`; the engine's `Frame::burn`,
+  `docs/dev/client.md` "The frame"): every stage of the fire is drawn finer than a cell, so
+  no edge follows the cells. Its field is a texel a cell of the sheet: the moment the cell
+  catches (`Sheet::catches`), and the night shown once a pixel has burnt away, the wash there
+  as the console shades a night cell (`shade` of white, no floor; made again when the wash
+  is). The map console reads the moment between the cells' centres, so the front moves
+  smoothly through each cell, and frays it either way by up to `fray` cm's worth
+  (`Sheet::fraying`) by a noise of pieces `pieces` cm across (`Sheet::piece`). From that
+  moment each pixel picks its stage (`Sheet::stages`, as `Sheet::look`'s burnt cells have
+  them): within `scorch` ahead of the front the paper under it chars (its lit colours
+  through `scorched` over the parchment, the ink sinking into it, `heat` only at the very
+  front); then the flames' `flame_band`, glowing with `heat` and dying to embers; the char's
+  `char_band`; and the ash, easing into the night and crumbling away into it within `ash`
+  seconds, each pixel at its own moment (a second noise of the same pieces); the last pixel
+  has by `Sheet::burnt`. The fire's dabs are drawn over it. The time is the scene's, every
+  frame. Off under a run and the title, and with `motion` off.
 - **Time**: the seconds since the death screen opened (from visual time 0 under
   `--freeze-time`, so a capture at `T` shows moment `T`). Switches: `motion` off takes the sheet
   at once and shows the still moment `still` (the paper map); `flicker` stills the flames;
@@ -434,7 +439,7 @@ feature is the map console's burn mask (`Frame::burn`, below).
   --scenario ceaptun --actions "afflict:bleeding*16 afflict:poisoned*8 wait*40"`). Tests:
   `render/death/tests.rs` (the sheet's place, the floor, drain and paper, the fire's order and
   its end, the char and the ash, the dabs finer than the cells, the grain, determinism, the
-  burn mask's field), `ui/death_scene.rs` (the moments, the cover), `ui/death_burn.rs` (the
+  burn mask's field and stages), `ui/death_scene.rs` (the moments, the cover), `ui/death_burn.rs` (the
   field, when it is sent, off without motion), `content/title.rs`; the mask itself on a GPU,
   the engine's `renderer/burn_tests.rs`.
 
@@ -630,6 +635,11 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
     trail (`Row::trail`, eased as the missile is) and the puff where a missile ends;
     `ui/spells.rs::emitters` a projectile's trail and an `impact` or `linger` burst for each
     cell, at the moment the effect reaches it, undimmed by the spell's own darkening;
+    `ui/gathering.rs` the `cast` placements (gathering mana, `data/particles/mana.toml`,
+    `docs/design/fx-eye-candy.md` 4.15: five half-opacity specks drawn into a caster the player
+    sees over a quarter second), a burst as the cast's effect begins, tinted by the spell's school
+    (`data/spell_glow.toml`), for each perceived `Event::Spell` whose `cast` the core filled (a
+    spell cast with the caster's own mana, the player's or a creature's, seen cast: below);
     `ui/rain.rs` the weather's fields; `ui/creature_particles.rs` the `creatures` placements
     (a `[[placement]]` of its own: on every creature in sight whose type has its `tag`, breath in
     the cold, `data/particles/breath.toml`, on the `breathing` tag), while its `when` holds
@@ -676,8 +686,8 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
     does.
   Lighting is the engine's: a lit particle is shaded once at its middle with the map's own
   functions and kept within display white, a glowing one is a light itself. Not drawn yet, though
-  loaded and checked: the `when` of a placement written on a host, `when.light` on a
-  `creatures` placement, and the `cast` trigger (the design's §10, PR 9, each with its effect).
+  loaded and checked: the `when` of a placement written on a host and `when.light` on a
+  `creatures` or `cast` placement (the design's §10, PR 9, each with its effect).
   The free-glyph layer's sky mask (`FreeGlyphs::sky`), which the rain no longer uses, clips the
   title scene's clouds ("The land hides the clouds pixel by pixel", above).
 - **Glow and heat haze** run in `console.wgsl` from two spare bytes of the per-cell animation
@@ -758,9 +768,12 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
   and faint (the kind's `opacity`). There is no cap of the rain's own: the density is the
   data's, the limits the budget's.
 - **Spell effects**: `Event::Spell { effect, origin, shape:
-  SpellShape::{Burst { center, radius }, Bolt { path }}, cells }` in `ascmearc-core/src/action.rs`
+  SpellShape::{Burst { center, radius }, Bolt { path }}, cells, cast }` in `ascmearc-core/src/action.rs`
   (traps emit it; `perceive_events` cuts it with `world/magic/spell.rs::perceive_spell` to the cells the
-  player sees or has in line of sight). Data: `data/effects.toml` (`content/effect.rs`,
+  player sees or has in line of sight). `cast` (`SpellCast { by, school }`) is set by
+  `spell.rs::mark_cast` on the first effect from the caster's cell of a cast with the caster's
+  own mana (`cast.rs::cast_spell`, `creature_cast.rs::creature_casts`), and kept only when the
+  caster is the player or one the player sees there; everything else is `None`. Data: `data/effects.toml` (`content/effect.rs`,
   `EffectDef`, `Content::effects()`/`effect(id)`; presentation only, not in the fingerprint; a
   test plays the same run with changed looks and checks the hashes). The dev action
   `effect:ID@X,Y[>X,Y]` (`World::show_effect`, `Spent::NoTime`) makes one for captures; because it

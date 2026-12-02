@@ -79,10 +79,10 @@ fn the_shipped_pieces_load_and_pack() {
     assert_eq!(music.limits(), &MusicLimits::default(), "limits.toml");
     let ids: Vec<&str> = music.all().iter().map(|p| p.id.as_str()).collect();
     assert_eq!(ids, ["fixture", "rheingold_vorspiel", "wagner_death"]);
-    // Design §9.4's table: the Vorspiel's stand-in at the sine's decay of 0.1 s.
-    assert_eq!(music.get("rheingold_vorspiel").expect("loaded").peak, 62);
-    // The death music's stand-in: bar 22's chord under the tails of bar 21's last eighths.
-    assert_eq!(music.get("wagner_death").expect("loaded").peak, 89);
+    // With their patches (M4b): the peaks `limits.toml`'s `voices` is set from (design §9.4).
+    assert_eq!(music.get("rheingold_vorspiel").expect("loaded").peak, 63);
+    // The death music: bar 22's chord under the tails of bar 21's last eighths.
+    assert_eq!(music.get("wagner_death").expect("loaded").peak, 94);
     assert!(music.warnings().is_empty(), "{:?}", music.warnings());
     let mut total = 0;
     for piece in music.all() {
@@ -90,6 +90,9 @@ fn the_shipped_pieces_load_and_pack() {
         let read = ascmearc_music::Piece::read(&piece.packed).expect("packed bytes read");
         assert_eq!(read.peak, piece.peak, "{}", piece.id);
         assert_eq!(read.music.voices, music.limits().voices, "{}", piece.id);
+        // `Music::DEFAULT` is what `cargo xtask music` and the music crate's tests pack with: the
+        // shipped numbers, so a piece the game loads renders there too (#2419's seam audit).
+        assert_eq!(read.music, ascmearc_music::Music::DEFAULT, "{}", piece.id);
         assert_eq!(
             ascmearc_music::timed_size(&piece.packed),
             Ok(piece.timed_size)
@@ -102,11 +105,14 @@ fn the_shipped_pieces_load_and_pack() {
     let patches: Vec<&str> = (content.sounds().patches().iter())
         .map(|p| p.id.as_str())
         .collect();
-    assert_eq!(patches, ["sine"]);
-    assert_eq!(
-        content.sounds().patch_file("sine"),
-        Some("data/sounds/music.toml")
-    );
+    assert!(patches.contains(&"sine") && patches.contains(&"violins") && patches.contains(&"harp"));
+    for id in patches {
+        assert!(content.sounds().get(id).is_none(), "{id} is a sound");
+        assert_eq!(
+            content.sounds().patch_file(id),
+            Some("data/sounds/music.toml")
+        );
+    }
 }
 
 #[test]
@@ -255,9 +261,9 @@ fn a_piece_needs_the_limits_and_the_defaults() {
 #[test]
 fn every_limit_is_held_to_its_range() {
     for (from, to, says) in [
-        ("voices = 112", "voices = 0", "`voices` is 0"),
+        ("voices = 120", "voices = 0", "`voices` is 0"),
         (
-            "voices = 112",
+            "voices = 120",
             "voices = 129",
             "`voices` is 129: its ceiling is 128",
         ),
@@ -324,10 +330,11 @@ fn a_compile_error_names_its_file_and_line() {
 #[test]
 fn a_voice_names_a_patch() {
     // No sound of that name: placed at the voice's `patch`.
-    let (file, message) = refused_with("music/t.toml", "patch = \"sine\"", "patch = \"oboe\"");
+    let (file, message) =
+        refused_with("music/t.toml", "patch = \"sine\"", "patch = \"ophicleide\"");
     assert_eq!(file, "music/t.toml");
     assert!(
-        message.starts_with("3:9: voice A: no patch is named `oboe`"),
+        message.starts_with("3:9: voice A: no patch is named `ophicleide`"),
         "{message}"
     );
     // A sound, but not a patch.
@@ -361,7 +368,7 @@ fn every_patch_is_checked_as_one() {
 
 #[test]
 fn the_voices_are_counted_against_the_limit() {
-    let (file, message) = refused_with("music/limits.toml", "voices = 112", "voices = 2");
+    let (file, message) = refused_with("music/limits.toml", "voices = 120", "voices = 2");
     assert_eq!(file, "music/t.abc");
     // The first note that reaches 3: the second of voice A, with A's first ringing and B's.
     assert!(
@@ -470,7 +477,7 @@ fn the_rules_never_read_a_piece() {
     let limits = files.get_optional("music/limits.toml").expect("shipped");
     files.insert(
         "music/limits.toml",
-        &limits.replace("voices = 112", "voices = 120"),
+        &limits.replace("voices = 120", "voices = 124"),
     );
     let other = Content::load(&files).expect("changed music loads");
     assert_eq!(other.music().all().len(), 4);

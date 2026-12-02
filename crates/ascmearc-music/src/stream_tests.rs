@@ -151,7 +151,7 @@ proptest! {
     ) {
         let piece = Piece::read(&packed(FADE, FADE_PERF)).expect("it reads");
         // A device at 144 kHz with a budget of 48 kHz's: a hold of 3.
-        let music = Music { budget: u64::from(piece.peak) * 48_000, ..Music::DEFAULT };
+        let music = Music { budget: piece.cost * 48, ..Music::DEFAULT };
         let (packed, rate) = if held {
             (packed_with(FADE, FADE_PERF, &music), 144_000)
         } else {
@@ -180,7 +180,7 @@ fn a_cut_on_the_turn_changes_nothing() {
 fn a_hold_is_repetition() {
     let piece = Piece::read(&packed(FADE, FADE_PERF)).expect("it reads");
     let music = Music {
-        budget: u64::from(piece.peak) * 48_000,
+        budget: piece.cost * 48,
         least_rate: 8_000,
         ..Music::DEFAULT
     };

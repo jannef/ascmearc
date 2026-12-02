@@ -1335,7 +1335,10 @@ it is at 48. No pool size is right for both. So there is a second number, `[musi
   the slowest machine it measured: 40.5 ns a voice-sample at 48 kHz gives 12 340 000, so it
   stays 12 000 000 (0.48 of that core for the *Vorspiel* at 192 kHz).
 - It is checked when the timed score is built for a device, against the piece's own peak
-  (the loader's count) times the rate.
+  (the loader's count) times the rate. **As built (M4b) it counts cost, not voices**: each note
+  is weighed by its patch's cost against the planning voice, so the budget is in planning
+  voices a second and the peak in it is the count's sweep with weights (`docs/dev/music.md`, "The
+  budget counts cost, not voices").
 - **A piece past it is not silenced and loses no voice.** It is made at the rate divided by
   a whole number, and each of its frames is written that many times (§11.5). With the
   starting numbers the *Vorspiel* is made at the device's own rate up to 192 kHz, and above

@@ -670,10 +670,9 @@ fn the_vorspiel_performs() {
 }
 
 #[test]
-fn the_death_music_performs_with_its_stand_in() {
-    // The death scene's score (#2392) with the stand-in performance that sits beside it: every
-    // voice on the sine, looped from bar 16 after the held close. The real one comes after the
-    // death screen's cue (#2304).
+fn the_death_music_performs_with_its_performance() {
+    // The death scene's score (#2392) with the performance that sits beside it (M4b): looped
+    // from bar 16 after the held close.
     let abc = include_str!("../../../../assets/music/wagner_death.abc");
     let perf = include_str!("../../../../assets/music/wagner_death.toml");
     let parsed = crate::abc::parse(abc).expect("the death music parses");
@@ -681,8 +680,9 @@ fn the_death_music_performs_with_its_stand_in() {
         .expect("the death music expands");
     let s = piece(abc, perf);
     assert_eq!(s.channels.len(), timeline.voices.len());
-    // The timpani's rolls (`!trill!`) become notes of their own here.
-    assert!(s.notes.len() > timeline.note_count());
+    // The timpani's rolls (`!trill!`, the only trills) are each one held note: the performance
+    // sets the trill's step to a whole note, and a trill's last step is the main note.
+    assert_eq!(s.notes.len(), timeline.note_count());
     // 15 bars of 4/4, 3 of 12/8 and 5 of 4/4: 20 + 3 × 3/2 whole notes.
     assert_eq!(s.length, Time::new(49, 2).expect("a time"));
     assert!(s.notes.iter().all(|n| n.length.is_positive()));

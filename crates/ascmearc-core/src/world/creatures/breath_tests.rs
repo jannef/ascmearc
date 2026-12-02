@@ -225,13 +225,15 @@ fn a_dragon_breathes_at_a_hostile_in_reach_whenever_its_breath_is_ready() {
     assert!(said.iter().any(|l| l == "The fire burns you."), "{said:?}");
     // 36 s of cooldown at 6 s a degree: six, a degree of which may have eased since.
     assert!((5..=6).contains(&spent(&w)), "{} degrees", spent(&w));
-    // The cone's effect, drawn as a burst around the dragon over its cells.
+    // The cone's effect, drawn as a burst around the dragon over its cells; a breath is no
+    // cast, so no mana gathers at the dragon.
     let wyrm = first_of(&w, "wyrm").pos;
     let cone = events.iter().find_map(|e| match e {
         Event::Spell {
             effect,
             origin,
             cells,
+            cast: None,
             ..
         } if effect == "dragon_fire" => Some((*origin, cells.clone())),
         _ => None,

@@ -272,6 +272,11 @@ fn damaged_bytes_are_refused_and_never_read_outside() {
     assert_eq!(timed.curve(u32::MAX).start, 0.0);
 }
 
+/// `voices` planning voices, as a cost.
+fn planning(voices: u32) -> u64 {
+    u64::from(voices) * u64::from(ascmearc_synth::cost::UNIT)
+}
+
 #[test]
 fn the_choice_of_rate_is_the_designs_table() {
     // Design §11.5, with the starting numbers.
@@ -299,15 +304,17 @@ fn the_choice_of_rate_is_the_designs_table() {
     ];
     for (rate, peak, expected) in cases {
         assert_eq!(
-            choose(rate, peak, m.budget, m.least_rate),
+            choose(rate, planning(peak), m.budget, m.least_rate),
             Some(expected),
             "{rate} {peak}"
         );
     }
     // A rate with no divisor that fits: 96 001 is prime, and 128 voices at it pass the budget.
-    assert_eq!(choose(96_001, 128, m.budget, m.least_rate), None);
+    assert_eq!(choose(96_001, planning(128), m.budget, m.least_rate), None);
+    // The budget counts cost: a piece of plain sines (0.42 of a planning voice each) at 96 001
+    // Hz needs more than 40 000 planning voice-samples a second for one voice.
     let music = Music {
-        budget: 50_000,
+        budget: 20_000,
         ..Music::DEFAULT
     };
     let packed = packed_with(LEAD, &lead_perf(), &music);
@@ -335,6 +342,7 @@ fn a_piece_at_every_limit_times_and_one_past_each_is_refused() {
     let at_limits = || Piece {
         music: Music::DEFAULT,
         peak: 1,
+        cost: u64::from(ascmearc_synth::cost(&patches()[0])),
         tempo: TempoMap {
             grid: 1 << 32,
             base: 1 << 48,

@@ -235,6 +235,41 @@ fn intervals(score: &Score, tails_us: &[u32]) -> Result<Vec<Interval>, CountErro
     Ok(out)
 }
 
+/// The most work the notes of `score` ever ask at once: the largest sum, over the notes sounding
+/// together, of their channels' `weights` (`weights[c]`, channel `c`'s cost a voice, in whatever
+/// unit the caller weighs in; the synthesiser's is a thousandth of its planning voice). Counted
+/// over the same closed intervals as [`count`], around the turn alike, so it is at least what
+/// the player's voices weigh on any sample at any rate, by [`count`]'s argument: voices that
+/// share a sample have intervals with a point in common, and there the sum counts each of them.
+/// With every weight 1 it is [`count`]'s peak.
+pub fn cost(score: &Score, tails_us: &[u32], weights: &[u32]) -> Result<u64, CountError> {
+    if tails_us.len() != score.channels.len() || weights.len() != score.channels.len() {
+        return Err(CountError::Tails {
+            channels: score.channels.len(),
+            tails: tails_us.len().min(weights.len()),
+        });
+    }
+    let intervals = intervals(score, tails_us)?;
+    // (point, 0 a start or 1 an end, weight): at one point every start before any end.
+    let mut events: Vec<(i128, u8, u64)> = Vec::with_capacity(intervals.len() * 2);
+    for i in &intervals {
+        let w = u64::from(weights[usize::from(i.channel)]);
+        events.push((i.start, 0, w));
+        events.push((i.end, 1, w));
+    }
+    events.sort_unstable();
+    let (mut total, mut most) = (0u64, 0u64);
+    for (_, kind, w) in events {
+        if kind == 0 {
+            total += w;
+            most = most.max(total);
+        } else {
+            total -= w;
+        }
+    }
+    Ok(most)
+}
+
 fn gcd(a: i128, b: i128) -> i128 {
     let (mut a, mut b) = (a.abs(), b.abs());
     while b != 0 {

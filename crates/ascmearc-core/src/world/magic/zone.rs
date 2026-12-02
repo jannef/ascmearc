@@ -300,6 +300,7 @@ impl World {
                 origin: here,
                 shape: SpellShape::Burst { center, radius },
                 cells: cells.clone(),
+                cast: None,
             });
         }
         self.lay_spell_zone(cast, cells, events);

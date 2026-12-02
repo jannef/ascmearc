@@ -293,6 +293,7 @@ impl World {
                 origin: here,
                 shape: SpellShape::Burst { center, radius },
                 cells: cells.clone(),
+                cast: None,
             });
         }
         let player = self.state.player;
@@ -327,6 +328,7 @@ impl World {
                 origin: here,
                 shape: SpellShape::Burst { center, radius },
                 cells: cells.clone(),
+                cast: None,
             });
         }
         self.lay_webs(&cells, Some(id), events);

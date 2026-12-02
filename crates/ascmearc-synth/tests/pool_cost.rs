@@ -6,6 +6,10 @@
 //! (docs/design/synth-orchestra/strings.md): that patch with its saw as a section of six
 //! copies, and a plucked string.
 //!
+//! Then the cost model's calibration (`ascmearc_synth::cost`, docs/dev/music.md "The budget"):
+//! each stage alone (`the_stages_cost`), and each shipped patch of `assets/data/sounds/music.toml`
+//! against what the model says (`the_shipped_patches_cost`).
+//!
 //! A measurement, not a check: ignored by default, and run in release.
 //!
 //! ```sh
@@ -15,9 +19,11 @@
 use std::hint::black_box;
 use std::time::Instant;
 
+use ascmearc_synth::cost::UNIT;
 use ascmearc_synth::player::{Param, Patch, Player, Ramp, Setup, Start, Tables};
 use ascmearc_synth::{
-    Breath, Category, Formant, Layer, Move, Onset, Pluck, Scoop, Sound, Unison, Vibrato, Wave,
+    Breath, Category, File, Formant, Layer, Move, Onset, Partial, Pluck, Scoop, Sound, Tremolo,
+    Unison, Vibrato, Wave, cost,
 };
 
 struct Lists {
@@ -154,7 +160,183 @@ fn the_full_pool_of_brass_and_winds_costs() {
     );
 }
 
+/// One layer of `wave` at A4 on its own, with `edit` made to it: a stage alone.
+fn alone(wave: Wave, edit: impl Fn(&mut Layer)) -> Sound {
+    let mut layer = Layer {
+        freq: Some(Move::fixed(440.0)),
+        attack: 0.05,
+        decay: 0.3,
+        ..Layer::new(wave)
+    };
+    edit(&mut layer);
+    let mut sound = Sound::new("stage", Category::World, vec![layer]);
+    sound.root = Some(69);
+    sound
+}
+
+#[test]
+#[ignore = "a measurement: run in release with --ignored --nocapture"]
+fn the_stages_cost() {
+    let partials = |n: usize| {
+        (0..n)
+            .map(|k| Partial {
+                ratio: 1.0 + k as f64 * 0.73,
+                level: 0.0,
+                attack: 0.0,
+                decay: None,
+            })
+            .collect::<Vec<_>>()
+    };
+    let formant = |freq| {
+        Some(Formant {
+            freq,
+            gain: 6.0,
+            q: 2.0,
+        })
+    };
+    let breath = Breath {
+        level: -30.0,
+        centre: 2000.0,
+        q: None,
+        onset: None,
+    };
+    let stages: Vec<(&str, Sound)> = vec![
+        ("the planning voice", patch()),
+        ("a sine", alone(Wave::Sine, |_| {})),
+        ("a saw", alone(Wave::Saw, |_| {})),
+        ("two sines", {
+            let mut s = alone(Wave::Sine, |_| {});
+            s.layers.push(s.layers[0].clone());
+            s
+        }),
+        (
+            "a saw of 8 copies",
+            alone(Wave::Saw, |l| {
+                l.unison = Some(Unison {
+                    voices: 8,
+                    detune: 14.0,
+                    spread: 0.0,
+                    phase: 1.0,
+                });
+            }),
+        ),
+        (
+            "a sine of 16 partials",
+            alone(Wave::Sine, |l| l.partials = partials(16)),
+        ),
+        (
+            "a saw through a low-pass",
+            alone(Wave::Saw, |l| l.lowpass = Some(Move::fixed(2000.0))),
+        ),
+        (
+            "a saw, low-pass and high-pass",
+            alone(Wave::Saw, |l| {
+                l.lowpass = Some(Move::fixed(2000.0));
+                l.highpass = Some(Move::fixed(100.0));
+            }),
+        ),
+        (
+            "a saw, three formants",
+            alone(Wave::Saw, |l| {
+                l.formants = [formant(500.0), formant(1500.0), formant(3000.0)];
+            }),
+        ),
+        (
+            "a saw, a breath",
+            alone(Wave::Saw, |l| l.breath = Some(breath)),
+        ),
+        (
+            "a saw, low-pass, bright",
+            alone(Wave::Saw, |l| {
+                l.lowpass = Some(Move::fixed(2000.0));
+                l.bright = Some(0.07);
+            }),
+        ),
+        (
+            "a saw, a tremolo",
+            alone(Wave::Saw, |l| {
+                l.tremolo = Some(Tremolo {
+                    depth: 0.3,
+                    rate: 6.0,
+                });
+            }),
+        ),
+        (
+            "a saw, a vibrato",
+            alone(Wave::Saw, |l| {
+                l.vibrato = Some(Vibrato {
+                    depth: 0.1,
+                    rate: 5.0,
+                    after: 0.0,
+                });
+            }),
+        ),
+        (
+            "a pluck",
+            alone(Wave::Pluck, |l| {
+                l.pluck = Some(Pluck {
+                    ring: 3.0,
+                    damp: 4000.0,
+                    bright: 0.6,
+                    lowest: 30.0,
+                })
+            }),
+        ),
+        ("white noise", alone(Wave::White, |l| l.freq = None)),
+    ];
+    let base = cost_at(&patch(), &[48_000])[0];
+    println!("| Stage | ns a voice-sample | Against the planning voice | The model |");
+    println!("|---|---|---|---|");
+    for (what, sound) in stages {
+        let ns = cost_at(&sound, &[48_000])[0];
+        println!(
+            "| {what} | {ns:.1} | {:.3} | {:.3} |",
+            ns / base,
+            f64::from(cost(&sound)) / f64::from(UNIT)
+        );
+    }
+}
+
+#[test]
+#[ignore = "a measurement: run in release with --ignored --nocapture"]
+fn the_shipped_patches_cost() {
+    let text = include_str!("../../../assets/data/sounds/music.toml");
+    let file: File = toml::from_str(text).expect("the patches read");
+    let base = cost_at(&patch(), &[48_000])[0];
+    println!("planning voice: {base:.1} ns a voice-sample");
+    println!("| Patch | ns a voice-sample | Against the planning voice | The model |");
+    println!("|---|---|---|---|");
+    for sound in file.sounds {
+        let ns = cost_at(&sound, &[48_000])[0];
+        let model = f64::from(cost(&sound)) / f64::from(UNIT);
+        let flag = if ns / base > model { "  UNDER" } else { "" };
+        println!(
+            "| {} | {ns:.1} | {:.3} | {model:.3}{flag} |",
+            sound.id,
+            ns / base
+        );
+    }
+}
+
 fn measure(what: &str, sound: Sound) {
+    println!("80 voices of {what}, blocks of 256 frames:");
+    println!("| Rate | ns a voice-sample | A core's share | Half a core's budget |");
+    println!("|---|---|---|---|");
+    let rates = [48000_u32, 192_000, 384_000, 768_000];
+    for (rate, ns) in rates.iter().zip(cost_at(&sound, &rates)) {
+        let share = ns * 1e-9 * f64::from(*rate) * 80.0;
+        let budget = 0.5 / (ns * 1e-9);
+        println!(
+            "| {rate} | {ns:.1} | {:.0}% | {:.0} |",
+            share * 100.0,
+            budget
+        );
+    }
+}
+
+/// Nanoseconds a voice-sample of 80 voices of `sound`, at each rate.
+fn cost_at(sound: &Sound, rates: &[u32]) -> Vec<f64> {
+    let sound = sound.clone();
     let voices = 80;
     let setup = Setup {
         patches: vec![Patch { sound, level: 0.0 }],
@@ -187,10 +369,8 @@ fn measure(what: &str, sound: Sound) {
         ],
     };
     let seconds = 2.0;
-    println!("{voices} voices of {what}, blocks of 256 frames:");
-    println!("| Rate | ns a voice-sample | A core's share | Half a core's budget |");
-    println!("|---|---|---|---|");
-    for rate in [48000_u32, 192_000, 384_000, 768_000] {
+    let mut out = Vec::new();
+    for &rate in rates {
         let mut player = Player::new(&setup, rate).expect("the setup is accepted");
         let frames = (seconds * f64::from(rate)) as u64;
         for index in 0..voices as u64 {
@@ -228,13 +408,7 @@ fn measure(what: &str, sound: Sound) {
         }
         assert_eq!(player.sounding(), voices);
         let voice_samples = (blocks * 256) as f64 * voices as f64;
-        let ns = fastest * 1e9 / voice_samples;
-        let share = ns * 1e-9 * f64::from(rate) * voices as f64;
-        let budget = 0.5 / (ns * 1e-9);
-        println!(
-            "| {rate} | {ns:.1} | {:.0}% | {:.0} |",
-            share * 100.0,
-            budget
-        );
+        out.push(fastest * 1e9 / voice_samples);
     }
+    out
 }

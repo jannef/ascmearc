@@ -81,7 +81,7 @@ trap's `difficulty` and `sign` are for finding it; messages come from
 `content/spell.rs`) go through the one shared spell code, `World::cast_burst` and
 `World::cast_bolt` in `world/magic/spell.rs`, with `Caster::Trap` (scrolls cast with `Caster::Actor`,
 `docs/dev/scrolls.md`); the noise is `World::sound_at`. They emit the full
-`Event::Spell { effect, origin, shape: SpellShape, cells }` (`spell::burst_cells`, so what is drawn
+`Event::Spell { effect, origin, shape: SpellShape, cells, cast: None }` (`spell::burst_cells`, so what is drawn
 is what is hit; a bolt's path starts after the trap's cell; the trap's `spell` must be an effect of
 its shape), which `spell::perceive_spell` cuts and `ui/spells.rs` draws; a burst with a `blast`
 then calls `World::blast` (walls, `docs/dev/digging.md`), and one with `ice`
