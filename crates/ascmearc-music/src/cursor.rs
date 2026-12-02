@@ -92,7 +92,12 @@ impl Cursor {
     /// At `mark`, on `player` (reset there): the stream's position is `samples(frames / rate)`
     /// of `timed`'s rate into the mark's part, and every note of the part that spans it is
     /// started at its true age. A later pass is counted from its own start, as a piece with no
-    /// lead: the lead is not played again.
+    /// lead: the lead is not played again. A mark in the first part past its end, on a looped
+    /// piece, is the time since the stream's first frame (a performance joined in the middle,
+    /// #2457): it names the pass that time falls in ([`Origins::pass_of`]), counted as a later
+    /// pass's mark is.
+    ///
+    /// [`Origins::pass_of`]: crate::Origins::pass_of
     pub fn at<B: AsRef<[u8]>>(
         timed: &Timed<B>,
         mark: Mark,
@@ -102,11 +107,18 @@ impl Cursor {
             num: i128::from(mark.frames),
             den: i128::from(mark.rate),
         };
-        let place = samples(since, timed.rate())
+        let mut place = samples(since, timed.rate())
             .and_then(|s| u64::try_from(s).ok())
             .ok_or_else(|| Error::new("a mark past the arithmetic"))?;
         let o = timed.origins();
-        let mut cursor = match mark.part {
+        let mut part = mark.part;
+        if part == Part::First && timed.looped() {
+            let (pass, origin) = o.pass_of(place);
+            if pass > 0 {
+                (part, place) = (Part::Later, place - origin);
+            }
+        }
+        let mut cursor = match part {
             Part::First => Cursor::new(timed),
             Part::Later if timed.looped() => Cursor {
                 position: 0,

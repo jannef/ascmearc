@@ -286,6 +286,8 @@ pub fn json_in(world: &World, layers: &[Layer], include_state: bool, code: &str)
     });
     // A second `json!`: one macro call this long passes the recursion limit.
     let Value::Object(rest) = json!({
+        // The music a performer plays that the player hears (#2457, perception/played.rs).
+        "heard_music": view.played(),
         "standing": view.own_standing().map(|s| s.id()),
         "hp": { "current": hp, "max": max_hp },
         "mana": { "current": mana, "max": max_mana },

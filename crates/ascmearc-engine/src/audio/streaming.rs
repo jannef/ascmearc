@@ -93,6 +93,7 @@ enum Waiting {
         bus: u8,
         gain: f32,
         fade: f32,
+        at: Option<Mark>,
     },
     Gain {
         gain: f32,
@@ -254,6 +255,7 @@ impl Streaming {
                 bus,
                 gain,
                 fade,
+                at,
             } => {
                 let fits = usize::from(bus) < BUSES && level(gain) && time(fade);
                 if let Some(shadow) = self.slot(slot).filter(|_| fits) {
@@ -268,6 +270,7 @@ impl Streaming {
                         bus,
                         gain,
                         fade,
+                        at,
                     });
                 }
             }
@@ -396,6 +399,7 @@ impl Streaming {
                 bus,
                 gain,
                 fade,
+                at,
             } = waiting
             {
                 if !self.ready {
@@ -412,7 +416,7 @@ impl Streaming {
                                 _ => None,
                             })
                             .collect();
-                        self.play(slot, piece, (bus, gain, fade), &sets);
+                        self.play(slot, (piece, at), (bus, gain, fade), &sets);
                     }
                     Some(Built::Failed) | None => {
                         self.log
@@ -426,15 +430,15 @@ impl Streaming {
         }
     }
 
-    /// A play made into a start.
+    /// A play made into a start, from the piece's start or from `at`.
     fn play(
         &mut self,
         slot: u8,
-        piece: u32,
+        (piece, at): (u32, Option<Mark>),
         (bus, gain, fade): (u8, f32, f32),
         sets: &[(u16, f32)],
     ) {
-        let Some(stream) = self.stream(piece, None, sets) else {
+        let Some(stream) = self.stream(piece, at, sets) else {
             return;
         };
         self.serial = self.serial.wrapping_add(1);
@@ -453,7 +457,8 @@ impl Streaming {
             bus,
             gain,
             controls: Vec::new(),
-            mark: None,
+            // A stream that never reaches the mixer is started again where it was to begin.
+            mark: at,
         });
     }
 

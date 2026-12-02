@@ -813,7 +813,7 @@ fight)` while an overworld encounter waits for an answer, the weather under the 
 ### JSON dumps
 
 `--format json` carries: turn, game time (seconds and calendar fields), level, viewer, recent
-messages, heard sounds, and, with `--state`, the full world state; and:
+messages, heard sounds, the music heard played (`heard_music`: each `{piece, at, volume, seen}`, docs/dev/music.md "A piece placed in the world"), and, with `--state`, the full world state; and:
 
 - `room`: the special room the player stands in, if they know it (its effect id; else null).
 - `shop`: the open shop they stand in, `{sign, keeper, owed}`, else null.

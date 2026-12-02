@@ -44,6 +44,8 @@
 //!   from by index, the control grid, and the sum in two channels (music §9.3).
 //! - [`crew`]: who renders a player's groups of voices; [`InTurn`], one after another. A
 //!   crew of threads is another crate's: this one has none.
+//! - [`place`]: a stream placed in the world: its balance and its muffle, moving smoothly
+//!   (docs/dev/music.md "A piece placed in the world").
 //! - [`set`]: the sound set as bytes, and a [`set::Maker`] that renders its buffers in steps.
 //! - [`stats`]: a rendering's hash and what its numbers say, for the tests and the reports.
 //!
@@ -124,6 +126,7 @@ mod noise;
 mod note;
 mod osc;
 mod partials;
+pub mod place;
 pub mod player;
 mod pluck;
 mod rough;
@@ -177,6 +180,8 @@ mod osc_tests;
 mod partials_tests;
 #[cfg(test)]
 mod patch_tests;
+#[cfg(test)]
+mod place_tests;
 #[cfg(test)]
 mod proptests;
 #[cfg(test)]

@@ -211,9 +211,11 @@ impl Tunes {
         }
     }
 
-    /// A stream of `piece` from its start, for a `Play`: an idle one of it started again in
-    /// place, or a new one. `None`: no such piece, no room, or as many streams as are held.
-    pub fn tune(&mut self, piece: u32) -> Option<Tune> {
+    /// A stream of `piece` for a `Play`, from its start or from `at` (a performance joined in
+    /// the middle; words no mark has are the start): an idle one of it started again in place,
+    /// or a new one. `None`: no such piece, no room, or as many streams as are held.
+    pub fn tune(&mut self, piece: u32, at: Option<Mark>) -> Option<Tune> {
+        let at = at.and_then(|mark| ascmearc_music::Mark::from_words(mark.0));
         let (bytes, need) = {
             let held = self.pieces.get(&piece)?;
             (held.bytes.as_ptr(), held.need)
@@ -221,7 +223,10 @@ impl Tunes {
         let of = |tune: &Tune| tune.stream.timed().bytes().as_ptr() == bytes;
         if let Some(index) = self.idle.iter().position(of) {
             let mut tune = self.idle.remove(index);
-            tune.stream.reset();
+            match at {
+                Some(mark) if tune.stream.reset_at(mark).is_ok() => {}
+                _ => tune.stream.reset(),
+            }
             tune.stream.set(MONO, 0.0);
             return Some(tune);
         }
@@ -232,7 +237,10 @@ impl Tunes {
             return None;
         }
         let timed = self.pieces.get(&piece)?.timed.clone();
-        let stream = Box::new(MusicStream::new(timed).ok()?);
+        let stream = match at.and_then(|mark| MusicStream::at(timed.clone(), mark).ok()) {
+            Some(stream) => Box::new(stream),
+            None => Box::new(MusicStream::new(timed).ok()?),
+        };
         self.made += 1;
         self.tunes_bytes += need;
         Some(Tune { stream, need })

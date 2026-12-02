@@ -7,7 +7,8 @@
 
 use ascmearc_music::Quality;
 use ascmearc_music::pack::{Music, Piece, pack};
-use ascmearc_music::stream::MONO;
+use ascmearc_music::stream::{MONO, MUFFLE, PAN};
+use ascmearc_music::{Mark, Part};
 use ascmearc_music::{MusicStream, Timed};
 use ascmearc_score::expand::Limits;
 use ascmearc_score::perform::file::{Defaults, Performance};
@@ -59,8 +60,9 @@ fn packed(music: &Music) -> Vec<u8> {
     pack(&score, &[sine("sine", 0.02), sine("long", 0.6)], music).expect("it packs")
 }
 
-/// Renders `seconds` of `stream` in blocks of awkward sizes, then mono, then a reset and more:
-/// every call under `assert_no_alloc`.
+/// Renders `seconds` of `stream` in blocks of awkward sizes, then mono, placed (a balance and a
+/// muffle, #2457), then a reset, a start at a mark, and more: every call under
+/// `assert_no_alloc`.
 fn play(stream: &mut MusicStream<Vec<u8>>, rate: u32, seconds: u32) -> usize {
     let width = if stream.rears() { 4 } else { 2 };
     let mut out = vec![0.0_f32; width * 4096];
@@ -79,9 +81,22 @@ fn play(stream: &mut MusicStream<Vec<u8>>, rate: u32, seconds: u32) -> usize {
             }
             if k == 80 {
                 stream.set(MONO, 0.0);
+                stream.set(PAN, -0.6);
+                stream.set(MUFFLE, 1200.0);
+            }
+            if k == 120 {
+                stream.set(PAN, 0.0);
+                stream.set(MUFFLE, 0.0);
             }
         }
         stream.reset();
+        stream.render(&mut out);
+        let joined = Mark {
+            part: Part::First,
+            frames: 9_000_000,
+            rate: 1_000_000,
+        };
+        stream.reset_at(joined).expect("it joins");
         stream.render(&mut out);
         done
     })

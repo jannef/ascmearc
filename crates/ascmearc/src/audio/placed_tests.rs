@@ -1,0 +1,302 @@
+//! A piece placed in the world (#2457; `music.rs`): the organist's set in slot 1, played while
+//! the shown turn's perception says the player hears him, from where his performance has got to
+//! on its own clock, placed by the effects' law and following the player; stopped when he is no
+//! longer heard, on the death screen, and by the Music row; never in a capture. And through a
+//! run in Cēaptūn: played exactly while perception hears the organist.
+
+use super::music::Placed;
+use super::*;
+use crate::client::watch::Tracked;
+use crate::frontend::StreamCommand;
+use ascmearc_core::noise::Volume;
+use ascmearc_core::{Action, Dir};
+use ascmearc_music::stream::{MONO, MUFFLE, PAN};
+use std::sync::LazyLock;
+
+fn content() -> Arc<Content> {
+    static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
+        ascmearc_assets::content()
+            .expect("built-in content loads")
+            .into()
+    });
+    CONTENT.clone()
+}
+
+/// An eighth of a second, exact in binary.
+const FRAME: f32 = 0.125;
+
+const OPENED: InputEvent = InputEvent::AudioOpened { rate: 48000 };
+
+/// The tavern's set's number.
+fn tavern(content: &Content) -> u32 {
+    (content.music().all().iter())
+        .position(|p| p.id == "tavern_set")
+        .expect("the set") as u32
+}
+
+/// A sound whose device is open and whose pieces are loaded, in a run.
+fn in_a_run(content: &Arc<Content>) -> Sound {
+    let mut sound = Sound::new(false);
+    sound.event(&OPENED);
+    sound.place = None;
+    sound.frame(&AudioSettings::default(), content, &[], FRAME, false);
+    sound
+}
+
+/// The organ three cells right of the player and one down, in sight, the level begun at 0.
+fn beside(content: &Content) -> Placed {
+    Placed {
+        piece: tavern(content),
+        offset: (3, 1),
+        volume: Volume::Loud,
+        seen: true,
+        since: 0.0,
+    }
+}
+
+fn frame(
+    sound: &mut Sound,
+    content: &Arc<Content>,
+    settings: &AudioSettings,
+) -> Vec<StreamCommand> {
+    sound.frame(settings, content, &[], FRAME, false).streams
+}
+
+#[test]
+fn a_heard_performance_plays_in_slot_1_where_it_has_got_to_and_follows_the_player() {
+    let content = content();
+    let settings = AudioSettings::default();
+    let mix = content.sounds().mix();
+    let placed = mix.music.placed;
+    let mut sound = in_a_run(&content);
+    // Nothing heard: nothing said.
+    assert!(frame(&mut sound, &content, &settings).is_empty());
+    sound.placed = Some(beside(&content));
+    let clock = sound.clock + f64::from(FRAME);
+    let streams = frame(&mut sound, &content, &settings);
+    // Seen three cells off: half a decibel quieter a cell, and to the right.
+    let gain = linear(-3.0 * mix.place.distance_db);
+    let pan = (3.0 / mix.place.pan_cells * mix.place.pan_width) as f32;
+    let [
+        StreamCommand::Play {
+            slot: 1,
+            piece,
+            bus: crate::frontend::BUS_MUSIC,
+            gain: played_gain,
+            fade,
+            at: Some(at),
+        },
+        StreamCommand::Set {
+            slot: 1,
+            control: MONO,
+            value: 0.0,
+        },
+        StreamCommand::Set {
+            slot: 1,
+            control: PAN,
+            value: played_pan,
+        },
+        StreamCommand::Set {
+            slot: 1,
+            control: MUFFLE,
+            value: 0.0,
+        },
+    ] = streams.as_slice()
+    else {
+        panic!("{streams:?}");
+    };
+    assert_eq!(*piece, tavern(&content));
+    assert_eq!((*played_gain, *played_pan), (gain, pan));
+    assert_eq!(*fade, placed.fade as f32);
+    // Where the performance has got to: the seconds since the level began, in microseconds.
+    let mark = ascmearc_music::Mark::from_words(at.0).expect("a mark");
+    assert_eq!(mark.part, ascmearc_music::Part::First);
+    assert_eq!((mark.frames, mark.rate), ((clock * 1e6) as u64, 1_000_000));
+    // The same place: nothing more.
+    assert!(frame(&mut sound, &content, &settings).is_empty());
+    // Out of sight behind the door, heard clearly: the volume's gain over the glide, and its
+    // muffle; the pan as it was.
+    sound.placed = Some(Placed {
+        volume: Volume::Clear,
+        seen: false,
+        ..beside(&content)
+    });
+    let clear = mix.heard.of(Volume::Clear);
+    assert_eq!(
+        frame(&mut sound, &content, &settings),
+        [
+            StreamCommand::Gain {
+                slot: 1,
+                gain: linear(clear.gain),
+                over: placed.glide as f32,
+            },
+            StreamCommand::Set {
+                slot: 1,
+                control: MUFFLE,
+                value: clear.lowpass.expect("a muffle") as f32,
+            },
+        ]
+    );
+    // Mono: the middle, and the stream told so.
+    let mono = AudioSettings {
+        speakers: crate::frontend::Speakers::Mono,
+        ..settings
+    };
+    assert_eq!(
+        frame(&mut sound, &content, &mono),
+        [
+            StreamCommand::Set {
+                slot: 1,
+                control: PAN,
+                value: 0.0,
+            },
+            StreamCommand::Set {
+                slot: 1,
+                control: MONO,
+                value: 1.0,
+            },
+        ]
+    );
+    // No longer heard: it fades out over the placed fade.
+    sound.placed = None;
+    assert_eq!(
+        frame(&mut sound, &content, &mono),
+        [StreamCommand::Stop {
+            slot: 1,
+            fade: placed.fade as f32,
+        }]
+    );
+    assert!(frame(&mut sound, &content, &mono).is_empty());
+}
+
+#[test]
+fn the_death_screen_the_music_row_and_a_capture_stop_it_and_the_title_never_plays_in_a_run() {
+    let content = content();
+    let settings = AudioSettings::default();
+    let music = content.sounds().mix().music;
+    let mut sound = in_a_run(&content);
+    sound.placed = Some(beside(&content));
+    // In a run, for long past the start delay: only the placed piece, in slot 1.
+    let mut streams = Vec::new();
+    for _ in 0..40 {
+        streams.extend(frame(&mut sound, &content, &settings));
+    }
+    assert!(
+        streams.iter().all(|c| match c {
+            StreamCommand::Play { slot, .. } | StreamCommand::Set { slot, .. } => *slot == 1,
+            _ => false,
+        }),
+        "{streams:?}"
+    );
+    // The Music row at 0: it stops over the mute fade.
+    let muted = AudioSettings {
+        music: 0,
+        ..settings
+    };
+    assert_eq!(
+        frame(&mut sound, &content, &muted),
+        [StreamCommand::Stop {
+            slot: 1,
+            fade: music.mute_fade as f32,
+        }]
+    );
+    // Back up: it plays again, at once (no start delay: it is heard).
+    let again = frame(&mut sound, &content, &settings);
+    assert!(
+        matches!(again.first(), Some(StreamCommand::Play { slot: 1, .. })),
+        "{again:?}"
+    );
+    // The death screen: the placed piece stops, and the death music follows in slot 0.
+    sound.place = Some(Place::Death);
+    let died = frame(&mut sound, &content, &settings);
+    assert_eq!(
+        died,
+        [StreamCommand::Stop {
+            slot: 1,
+            fade: music.placed.fade as f32,
+        }]
+    );
+    // A capture plays nothing, heard or not.
+    let mut quiet = in_a_run(&content);
+    quiet.placed = Some(beside(&content));
+    for _ in 0..20 {
+        let audio = quiet.frame(&settings, &content, &[], FRAME, true);
+        assert!(audio.streams.is_empty(), "{:?}", audio.streams);
+    }
+}
+
+#[test]
+fn in_ceaptun_the_organ_plays_while_perception_hears_it() {
+    let content = content();
+    let settings = AudioSettings::default();
+    let fade = content.sounds().mix().music.placed.fade as f32;
+    let world = ascmearc_core::World::new(content.clone(), "ceaptun", None).expect("a run");
+    let mut run = Tracked::new(crate::game::Game::from_world(world, "pip-1".into()));
+    let mut sound = in_a_run(&content);
+    let step = |sound: &mut Sound, run: &mut Tracked<crate::game::Game>, dir: Option<Dir>| {
+        if let Some(dir) = dir {
+            run.apply(&Action::Move(dir));
+        }
+        sound.turn(Some(run), false);
+        sound.frame(&settings, &content, &[], FRAME, false).streams
+    };
+    let starts = |streams: &[StreamCommand]| {
+        streams
+            .iter()
+            .any(|c| matches!(c, StreamCommand::Play { slot: 1, .. }))
+    };
+    let stops =
+        |streams: &[StreamCommand]| streams.contains(&StreamCommand::Stop { slot: 1, fade });
+    // On the square, a few steps from the inn, where the run begins: the set plays exactly when
+    // perception hears it.
+    let first = step(&mut sound, &mut run, None);
+    let heard = !run.world.perception().played().is_empty();
+    assert_eq!(starts(&first), heard, "{first:?}");
+    // North, out of earshot: it stops (if it played), and nothing sounds there.
+    for _ in 0..8 {
+        let streams = step(&mut sound, &mut run, Some(Dir::N));
+        assert!(!starts(&streams), "{streams:?}");
+        if run.world.perception().played().is_empty() {
+            assert_eq!(stops(&streams), heard, "{streams:?}");
+            break;
+        }
+    }
+    assert!(run.world.perception().played().is_empty(), "out of earshot");
+    assert!(step(&mut sound, &mut run, None).is_empty());
+    // South toward the inn's door: once perception hears it, slot 1 plays the set from where
+    // the performance has got to, muffled as its volume says.
+    let mut joined = None;
+    for _ in 0..12 {
+        let streams = step(&mut sound, &mut run, Some(Dir::S));
+        if !run.world.perception().played().is_empty() {
+            assert!(starts(&streams), "{streams:?}");
+            joined = Some(streams);
+            break;
+        }
+        assert!(streams.is_empty(), "{streams:?}");
+    }
+    let streams = joined.expect("heard near the inn");
+    let played = run.world.perception().played()[0];
+    assert!(!played.seen);
+    let Some(StreamCommand::Play {
+        piece,
+        at: Some(at),
+        ..
+    }) = streams.first()
+    else {
+        panic!("{streams:?}");
+    };
+    assert_eq!(*piece, tavern(&content));
+    let mark = ascmearc_music::Mark::from_words(at.0).expect("a mark");
+    assert!(mark.frames > 0, "joined in the middle: {mark:?}");
+    let muffle = streams.iter().find_map(|c| match c {
+        StreamCommand::Set {
+            control: MUFFLE,
+            value,
+            ..
+        } => Some(*value),
+        _ => None,
+    });
+    let expected = content.sounds().mix().heard.of(played.volume).lowpass;
+    assert_eq!(muffle, Some(expected.unwrap_or(0.0) as f32));
+}

@@ -167,7 +167,10 @@ and its audio thread mixes (docs/dev/client.md "The engine's mixer", "The deskto
   opened and nothing is rendered, and no play is sent; turned off later, the master is 0, the
   music is stopped, and nothing more is sent.
 - **The music** (`audio/music.rs`, `MusicMaker`): stream commands for the piece the place cues
-  (docs/dev/music.md "The title's music"). `--no-audio` gives no maker at all: no set-up thread starts.
+  (docs/dev/music.md "The title's music"), and for a performer's piece the player hears in the
+  world, placed at its instrument by the same law as a turn's sounds (`audio/world.rs`'s
+  `placing`; docs/dev/music.md "A piece placed in the world"). `--no-audio` gives no maker at
+  all: no set-up thread starts.
 - **The plays** (`Sound::frame`'s schedule): a play asked for waits until the frame its moment
   falls in (the next frame taken to be as far off as this one was), then goes with the rest as
   its delay, under a frame long. A sound that started less than its `cooldown` before is

@@ -99,3 +99,7 @@ width = 1.0             # 1: each rear its own room, so the two never agree; 0: 
 lead = 0.3              # seconds rendered ahead of what is heard: what a starved thread may miss before the music falls silent (a busy Mac stalled it some 215 ms, #2468); its ring is 117 kB a stream at 48 kHz, 234 kB at 96; 0 renders it on the audio thread (0 to 0.5)
 spare_cores = 2         # cores left to the rest of the game: the music's voices are rendered on the others, on at least one thread (0 to 64)
 most_threads = 8        # and on at most this many (1 to 64)
+
+[music.placed]          # a piece a performer plays in the world, heard where it is (#2457)
+fade = 0.5              # seconds it fades in over when the player begins to hear it, and out over when they stop (0.001 to 10)
+glide = 0.25            # seconds its level takes to follow a new place: a step, a door opened (0.001 to 2)

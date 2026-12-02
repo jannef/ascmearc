@@ -301,14 +301,16 @@ pub enum StreamCommand {
         kind: u16,
         bytes: Arc<[u8]>,
     },
-    /// The piece from its start in `slot`, on `bus`, at the linear `gain`, faded in over `fade`
-    /// seconds; what the slot played fades out over the same `fade`.
+    /// The piece in `slot`, on `bus`, at the linear `gain`, faded in over `fade` seconds; what
+    /// the slot played fades out over the same `fade`. From its start, or from `at`, a place
+    /// in its maker's terms (a performance joined in the middle).
     Play {
         slot: u8,
         piece: u32,
         bus: u8,
         gain: f32,
         fade: f32,
+        at: Option<Mark>,
     },
     /// The slot's gain moves to `gain` in a straight line over `over` seconds.
     Gain { slot: u8, gain: f32, over: f32 },

@@ -162,6 +162,7 @@ fn the_title_plays_the_vorspiel_a_run_stops_it_and_the_title_plays_it_again() {
     let [
         StreamCommand::Load { piece, .. },
         StreamCommand::Load { .. },
+        StreamCommand::Load { .. },
     ] = opened.audio.streams.as_slice()
     else {
         panic!("{:?}", opened.audio.streams);

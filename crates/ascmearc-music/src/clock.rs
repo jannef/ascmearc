@@ -181,4 +181,31 @@ impl Origins {
         }
         (origin, carry)
     }
+
+    /// The pass a sample falls in, and that pass's origin: the last `k` whose origin `O_k`
+    /// (`floor((2 × (A + k × P) + Q) / 2Q)`, the cursor's) is at or before `sample`; pass 0
+    /// for a sample before `O_1`, the lead's too. Exact: a search over `k`, each `O_k` in
+    /// closed form.
+    pub fn pass_of(&self, sample: u64) -> (u64, u64) {
+        let at = |k: u64| -> Option<u64> {
+            let twice = u128::from(k).checked_mul(self.r.checked_mul(2)?)?;
+            let over = self.carry.checked_add(twice)? / self.den.checked_mul(2)?;
+            (self.origin)
+                .checked_add(k.checked_mul(self.q)?)?
+                .checked_add(u64::try_from(over).ok()?)
+        };
+        if self.q == 0 || sample <= self.origin {
+            return (0, self.origin);
+        }
+        // `O_k` is at least `origin + k × q`, so no later pass begins by `sample`.
+        let (mut low, mut high) = (0, (sample - self.origin) / self.q);
+        while low < high {
+            let mid = low + (high - low).div_ceil(2);
+            match at(mid) {
+                Some(o) if o <= sample => low = mid,
+                _ => high = mid - 1,
+            }
+        }
+        (low, at(low).unwrap_or(self.origin))
+    }
 }

@@ -82,7 +82,9 @@
 //!
 //! **Hearing** ([`crate::noise`]): sounds the player heard during the last turn whose source cell
 //! is not visible are perceived with their kind, volume, and a rough place (a cell the player
-//! does not see, near the source); never with who made them.
+//! does not see, near the source); never with who made them. The music a performer plays is
+//! heard by the same loudness rules, but placed at its instrument's own cell, a fixed piece of
+//! scenery, seen or not (`played.rs`, #2457).
 //!
 //! **The below view** (`below.rs`, docs/dev/towers.md): on a floor above the ground, a seen cell
 //! of open air shows the cell of the level below at the same coordinates, and looking down
@@ -101,6 +103,7 @@ mod lighting;
 #[cfg(test)]
 pub(crate) use lighting::{FLASH_LAYER, STEADY_PASSES};
 mod own;
+mod played;
 mod seeing;
 mod seen;
 pub(crate) mod sensed;
@@ -114,6 +117,7 @@ pub use own::{
     Freshness, NeedView, OwnResource, OwnScribe, OwnSkill, OwnStudy, OwnTalent, Progress,
     TalentView,
 };
+pub use played::Played;
 pub use seen::{
     AllyView, CellView, Emitter, PerceivedLight, SeenActor, SeenBlaze, SeenGear, SeenLight, Shape,
 };
@@ -183,6 +187,8 @@ pub(crate) struct Perception {
     effects: Vec<(ActorId, StatusId)>,
     /// Sounds heard during the last turn from sources the player does not see.
     sounds: Vec<PerceivedSound>,
+    /// The music the player hears played in the world (`played.rs`), the loudest first.
+    played: Vec<Played>,
     /// Cells whose blood the player sees, in position order.
     blood: Vec<Pos>,
     /// Cells whose char the player sees, in position order (as blood).
@@ -369,6 +375,7 @@ impl Perception {
         let blood = stained(&v, &seeing, &level.blood);
         let scorch = stained(&v, &seeing, &level.scorch);
         let sounds = heard(&v, &seeing, &seen.concealed);
+        let played = played::played(&v, &seeing);
         let below = below::see(&v, &seeing);
         let sensed = sensed::sensed(&v, &seeing, &seen.disguises);
         // The player feels the air where they stand: fixed underground, the weather's under the
@@ -390,6 +397,7 @@ impl Perception {
             gear: seen.gear,
             effects: seen.effects,
             sounds,
+            played,
             blood,
             scorch,
             images: seen.images,

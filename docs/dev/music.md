@@ -1012,7 +1012,7 @@ no sample. `Content::music()` is `Pieces`: each `MusicPiece` (its id, its `packe
 | Module | What |
 |---|---|
 | `load.rs` | the folder: the files paired by stem, each piece compiled, its patches found and checked, its voices counted, packed, and its size held; every error naming its file, and its line where it has one |
-| `cues.rs` | `music/cues.toml` (design §12.1): `[[cue]]`s of a `place` (`Place`: `"title"`, there is no run; `"death"`, the death screen is open) and a `piece`; a place at most once, and unknown fields and places refused. Optional: with no cue nothing plays |
+| `cues.rs` | `music/cues.toml` (design §12.1): `[[cue]]`s of a `place` (`Place`: `"title"`, there is no run; `"death"`, the death screen is open) and a `piece`; a place at most once, and unknown fields and places refused; or of a `performer` (a creature type), its `instrument` (a terrain), its `loudness` (a noise's, 1 to 300), and a `piece` (`Performer`, #2457: "A piece placed in the world"), a creature type once, its creature and terrain found once they are loaded (`Pieces::resolve`, from `Content::load`); a content without them (the campaign left out, or a typo) loads, and the performer plays nowhere, with a warning (`Pieces::warnings`). Optional: with no cue nothing plays |
 | `limits.rs` | `music/limits.toml`, `MusicLimits`: `voices`, `channels`, `patch_layers`, `notes`, `bars`, `piece_kib`, `music_kib`, each 1 or more and under its ceiling in the code (128, `pack::CHANNELS`, `PatchLimits::CEILING`, `pack::NOTES`, 20 000, 65 536, 131 072) |
 
 **The files.** The walk (`content/walk.rs`) takes `.toml` everywhere and `.abc` directly under
@@ -1049,7 +1049,8 @@ piece; `README.toml` is for authors; `cues.toml` says which piece plays where; a
    cue names loads and is checked, and is never sent.
 
 **Warnings** (design §4.1) never stop a piece: `Pieces::warnings` holds each as
-`music/<id>.abc:line:column: ...`, and the game writes them to its log at start-up
+`music/<id>.abc:line:column: ...` (a performer whose creature or instrument is not found:
+`music/cues.toml: ...`), and the game writes them to its log at start-up
 (`startup::prepare`). `cargo xtask music --check` is where a built-in piece's warning fails.
 
 **What ships.** `fixture.abc` and `.toml`, a few bars of our own on two voices, looped; the
@@ -1063,8 +1064,8 @@ partials) and the fixture's `sine`. With them the Vorspiel's peak is 63 and the 
 94 (design §9.4). The tavern's set (#2457), `tavern_set`: three medieval pieces in one tune
 (the Robertsbridge estampie, a saltarello of Add. 29987, "Sumer is icumen in"; `assets/music/README.md`),
 looped from bar 1 on `data/sounds/organ.toml`'s `portative`, a patch in a file of its own (a
-patch may stand in any sounds file): peak 6, 11.28 planning voices. No cue names it yet: the
-organist's diegetic playing is #2457's second part.
+patch may stand in any sounds file): peak 6, 11.28 planning voices. The organist plays it
+("A piece placed in the world").
 
 ### The check
 
@@ -1111,8 +1112,9 @@ freeing (`docs/dev/client.md` "The desktop's output" has the set-up thread's sid
 - **The place** (`music::place`, from `Client::audio`): the title while there is no run (the
   main menu and every screen over it: Settings, Controls, Characters, the new run's screens);
   death while the death screen is open over the run that ended (`wagner_death`, from bar 1, then
-  its performance's loop from bar 16); none in a run, which has no cue yet. The death screen
-  leads to the main menu, where the title's piece takes over.
+  its performance's loop from bar 16); none in a run, which has no place cue yet (a piece
+  placed in the world plays there in a slot of its own: "A piece placed in the world"). The
+  death screen leads to the main menu, where the title's piece takes over.
 - **The commands**, in slot 0 on the music bus at a gain of 1 (the level is the Music row's,
   the bus gain, and `[music].reference`, the patches' level):
 
@@ -1142,6 +1144,84 @@ included; the maker builds the shipped *Vorspiel* in steps, plays the offline re
 from bar 1, and resumes at another rate from a mark) and `client/sound_tests.rs` (the whole
 client from the main menu to a run and back, and from a run through a death to the main
 menu).
+
+## A piece placed in the world
+
+The tavern's organist (#2457, the owner's rules; the organist and his `portative_organ` are
+#2394's): a performer plays a piece on a loop on its own clock from the level's start, whether
+or not anyone hears it, and the music sounds when the player **hears the performer through the
+perception system**, from the instrument, nearer louder and muffled through walls and doors by
+the effects' own law, the Music row still scaling it. Presentation only: no rule reads it.
+
+- **The cue** (`music/cues.toml`, "The loader"): `performer = "organist"`, `instrument =
+  "portative_organ"`, `loudness = 150`, `piece = "tavern_set"`. Its piece is loaded with the
+  places' pieces and counts against `music_kib` as they do.
+- **Heard** (`crates/ascmearc-core/src/perception/played.rs`, `PerceptionView::played`): each
+  turn, every actor of a performer's creature type on the player's level who is **playing**
+  (alive, going about his routine, `Mind::is_calm`, and beside or on his instrument's terrain)
+  is a noise of the cue's `loudness` at the instrument, carried by `noise::propagate` as any
+  noise (round corners, through doors' `muffle`, never through solid walls) and heard when it
+  reaches the player's cell at their hearing (`Actor::hearing`, the listen skill and Keen ears
+  counted). A `Played` is the piece, the instrument's cell, the `Volume` (as a heard sound's,
+  by how far it is above the hearing), and whether the player sees the instrument; the
+  loudest first. It makes no noise anyone else hears, wakes no one, gives no message, and stops
+  no rest (`the_organ_is_no_news_and_changes_nothing`: the same run with the cue removed plays
+  to the same state hash). Killed, gone off his post (no organ beside him), or out of his
+  routine (fighting, fleeing, looking for a noise), he plays nothing. In Cēaptūn the loudness
+  carries to every open cell of the inn and a few steps out onto the lane; the wall torches
+  either side of the inn's door are transparent terrain, so sound passes them as an open
+  cell, and the shut door muffles only when they are walled up
+  (`world/campaigns/organist_tests.rs`).
+- **The clock**: the client's, from the first frame it shows the level in this run (a new run,
+  a loaded save, or a level entered for the first time begins it; one left and entered again
+  keeps it). Nothing of the run's time: a turn is no fixed time, and the music is heard in
+  real time.
+- **Played** (`crates/ascmearc/src/audio/music.rs`, `Placed`; `Sound::turn` reads the shown
+  turn's `played`, the loudest): in **slot 1** on the music bus, while the shown turn's
+  perception has it, in a run and not on the death screen. Begun with a `Play` whose `at` is
+  the seconds since the level's start (a `Mark` of the first part at 1 000 000 frames a
+  second, which `Cursor::at` folds into the pass that time falls in: `Origins::pass_of`, the
+  cursor's own origins in closed form), so the player joins the performance where it has got
+  to; faded in over `[music.placed].fade` (0.5 s), then `Set` of `MONO`, `PAN`, and `MUFFLE`.
+  Stopped over `fade` when it is no longer heard, over `mute_fade` when the Music row reaches 0;
+  heard again, it is joined again at the clock. Captures and frozen visual time play nothing.
+- **Placed** by the effects' law (`audio/world.rs`'s `placing`, which the director's sounds
+  use): the pan `[place].pan_width` at `[place].pan_cells` to a side (none with Mono); seen,
+  `[place].distance_db` quieter a cell away, at most `distance_max`, unmuffled; heard and not
+  seen, its volume's `[heard.*].gain` and `lowpass`. The gain moves as the slot's `Gain` over
+  `[music.placed].glide` (0.25 s); the pan and the muffle are the stream's own controls (the
+  mixer is untouched: a stream on a bus has no pan there, and #2452 changes the mixer's
+  stream path): `ascmearc_music::stream::PAN` and `MUFFLE`, applied by
+  `ascmearc_synth::place::Placer` after the piece's frames, to their front only (the rears of a
+  piece with a hall, #2452, are left as they are: `Placer::process_frames`). The balance is a
+  layer's pan law
+  (constant power, 1 in both ears in the middle, a side exact silence in the other ear) gliding
+  per sample over 50 ms a swing; the muffle is the muffled sound's two-pole low-pass with no
+  peak (a heard sound's rendering, `Voice::muffled`), its corner moving an eighth of an octave
+  a millisecond, the filter coming on at its top (0.45 of the rate) and let go once it is back
+  there. A stream never placed (or placed in the middle, unmuffled, and settled) is not
+  touched: the same bits as before (every golden hash). A muffled sound effect is made as loud
+  again after its low-pass; the live muffle cannot be, so a muffled piece is that much quieter
+  than the heard gain alone (the highs it loses).
+- **Priority**: the title's cue never plays in a run (its place is the title, which is no
+  run); a place's cue and a placed piece play side by side in slots 0 and 1 (a run has no place
+  cue yet); the death screen stops the placed piece over its fade as the death music begins
+  in slot 0.
+- **The web** is the same commands: the `Play`'s mark crosses in its words
+  (`audio::wire`), and the worklet starts its stream there (`Tunes::tune`, an idle one by
+  `MusicStream::reset_at`). The set's stream fits a third of `STREAM_ROOM` at every tier
+  (`every_quality_asked_for_plays_on_the_web`); the placed piece and the death music are at
+  most two streams at once, three while one fades.
+
+Tested in `audio/placed_tests.rs` (the commands: the `Play` at the clock, the place's gain,
+pan, and muffle, their changes, Mono, the stop, the death screen, the Music row, a capture; and
+a run in Cēaptūn whose slot 1 plays exactly while perception hears the organist, joined in the
+middle, muffled as its volume says), `world/campaigns/organist_tests.rs` (heard in the inn and
+not from far, as `propagate` carries it, a shut door against an open one, stopped by his death,
+his leaving the organ, and his leaving his routine, no news), `content/music/tests.rs` (the
+cue's refusals), `ascmearc-music`'s `placed_tests.rs` (a mark past the first part is its pass's
+mark, to the bit; `pass_of` against the cursor's turns; the balance, the muffle, and a stream
+never placed untouched), and `ascmearc-synth`'s `place_tests.rs` (the placer's law and glide).
 
 ## Fuzzing
 

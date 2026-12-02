@@ -14,7 +14,7 @@
 //! command that cannot be read whole is not done.
 
 use super::mix::Command;
-use crate::frontend::{BUSES, MixParams, Play, RenderAhead, Speakers, StreamCommand};
+use crate::frontend::{BUSES, Mark, MixParams, Play, RenderAhead, Speakers, StreamCommand};
 
 const MIX: u32 = 1;
 const LEVELS: u32 = 2;
@@ -189,14 +189,26 @@ pub fn write_stream(command: &StreamCommand, words: &mut Vec<u32>) -> bool {
             bus,
             gain,
             fade,
-        } => words.extend([
-            STREAM_PLAY,
-            u32::from(slot),
-            piece,
-            u32::from(bus),
-            f(gain),
-            f(fade),
-        ]),
+            at,
+        } => {
+            // The mark, if any: a word that says so, then its two halves, low word first.
+            let [a, b] = at.map_or([0; 2], |mark| mark.0);
+            let half = |x: u64| [x as u32, (x >> 32) as u32];
+            let ([a0, a1], [b0, b1]) = (half(a), half(b));
+            words.extend([
+                STREAM_PLAY,
+                u32::from(slot),
+                piece,
+                u32::from(bus),
+                f(gain),
+                f(fade),
+                u32::from(at.is_some()),
+                a0,
+                a1,
+                b0,
+                b1,
+            ]);
+        }
         StreamCommand::Gain { slot, gain, over } => {
             words.extend([STREAM_GAIN, u32::from(slot), f(gain), f(over)]);
         }
@@ -217,16 +229,27 @@ pub fn read_stream(words: &[u32]) -> Option<(StreamCommand, usize)> {
     let u = |i: usize| words.get(i).copied();
     let byte = |i: usize| u(i).and_then(|word| u8::try_from(word).ok());
     Some(match *words.first()? {
-        STREAM_PLAY => (
-            StreamCommand::Play {
-                slot: byte(1)?,
-                piece: u(2)?,
-                bus: byte(3)?,
-                gain: f(4)?,
-                fade: f(5)?,
-            },
-            6,
-        ),
+        STREAM_PLAY => {
+            let long = |i: usize| Some(u64::from(u(i)?) | u64::from(u(i + 1)?) << 32);
+            // Every word is read, a mark or not: a command cut short is not done.
+            let mark = Mark([long(7)?, long(9)?]);
+            let at = match u(6)? {
+                0 => None,
+                1 => Some(mark),
+                _ => return None,
+            };
+            (
+                StreamCommand::Play {
+                    slot: byte(1)?,
+                    piece: u(2)?,
+                    bus: byte(3)?,
+                    gain: f(4)?,
+                    fade: f(5)?,
+                    at,
+                },
+                11,
+            )
+        }
         STREAM_GAIN => (
             StreamCommand::Gain {
                 slot: byte(1)?,
