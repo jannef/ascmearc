@@ -370,6 +370,7 @@ which it refuses with their place until the second part plays them; the third co
 | `perform/notes.rs` | each voice's notes: gains, gates, hairpins, expressions, fermata stretches; the order and the ids |
 | `perform/lanes.rs` | lanes to channel ramps |
 | `perform/tempo.rs` | the tempo map's plan (M2b builds it) and the loop |
+| `perform/voices.rs` | the voice count (design §9.4): `count(score, tails_us)`, the most notes that sound at once, for the piece and each channel, and where each is first reached; `check`, which refuses a piece past the limit or a channel past its `[[voice]].voices`; `dump` |
 | `score.rs` | `Score`, `Channel`, `Note`, `NoteRamp`, `ChannelRamp`, `Loop`; `Score::wire`, the NoteOn/NoteOff view; `Score::pass_seconds` |
 | `pattern.rs` | the query, `Pattern::query(from, to, out)`: events whose onset is in `[from, to)` (design §8); a `Score` answers it by two binary searches |
 | `fixed.rs` | `Fixed`, 16.16: gains in dB, pitches in semitones, pans (never a number that reaches time); `Fixed::from_toml`, the crate's one float, and `float_tests`'s one allowed file |
@@ -437,6 +438,37 @@ A ramp's tempo is printed as its segments, one a step, rather than design §7.5'
   channel's lanes cover the piece; the tempo map covers it and every time is on its grid; the
   queries over a cut of the piece, joined, are the list; transposing moves only pitches; doubling
   `L:` changes nothing; the printed tree performs the same.
+
+### The voice count
+
+`perform/voices.rs` is design §9.4's count: a function of a `Score` and its channels' tails,
+which the loader knows from the patches (M4a calls it after the compile). A tail is given in
+whole microseconds, rounded up from the patch's longest `decay` plus the 5 ms (a longer tail
+only makes the count more generous), so every point is an integer over `D × B × 10^6` and the
+count compares `i128`s.
+
+- A note counts over the closed interval `[S(onset) − g, S(end) + tail + g]`, `g` =
+  `GUARD_US` (250 µs, 1/4000 s). At one point every start is counted before any end: two notes
+  that only meet are two voices.
+- A looped piece is counted on the lead and passes 0 and 1 of the body. A pass no longer than
+  the longest tail and `2g` is refused at the `[loop]` (so a tail reaches at most the next
+  pass); then the stretch from pass 1's start to pass 2's holds every count the piece ever
+  reaches.
+- The refusal is placed at the note whose onset first reaches the peak: "bar 1:3: 3 notes
+  sound at once, the limit is 2 (A holds 2)", with ", pass 2" when that is under the first
+  pass's tails; a channel's: "bar 1:3: voice A sounds 2 notes at once, its [[voice]].voices
+  is 1".
+- `dump` writes `voices  peak N at bar B (limit L)  most ID n` and a line a channel.
+
+Tests: `perform/voices_tests.rs` by hand (closed intervals and the guard to the microsecond, a
+chord, a tail under the next note and across the turn, a lead, the short pass, each refusal
+with its line, the dump, the *Vorspiel*'s peak at seven tails, which is design §9.4's table);
+`perform/voices_proptests.rs` over generated pieces (gates near 1, loops with and without a
+lead, tails from nothing to longer than a bar): the count equals a brute force over six
+passes, is at least the player's peak at seven rates from 8 000 to 768 000 Hz (the notes
+placed on samples as design §10.1 places them, half-open, the tail rounded up), never falls
+when a tail grows, and bounds each channel's. Its regression file holds a case that a zero
+guard fails at 8 000 Hz.
 
 ## Fuzzing
 

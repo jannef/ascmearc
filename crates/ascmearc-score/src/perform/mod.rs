@@ -17,6 +17,7 @@ mod notes;
 mod position;
 mod settings;
 mod tempo;
+pub mod voices;
 
 #[cfg(test)]
 mod errors_tests;
@@ -24,6 +25,10 @@ mod errors_tests;
 mod proptests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod voices_proptests;
+#[cfg(test)]
+mod voices_tests;
 
 use std::fmt;
 use std::ops::Range;
