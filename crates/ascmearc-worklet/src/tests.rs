@@ -57,7 +57,7 @@ fn rumble() -> Sound {
 }
 
 fn set() -> Vec<u8> {
-    set::pack(&[beep(), rumble()], &loudness())
+    set::pack(&[beep(), rumble()], &loudness(), &[])
 }
 
 fn params() -> MixParams {
@@ -316,7 +316,7 @@ fn places_are_first_fit_and_freed_ones_are_taken_again() {
 
 #[test]
 fn the_cache_stops_at_the_cap_and_a_miss_makes_room_from_the_end() {
-    let set = set::pack(&[beep(), beep(), beep(), beep()], &loudness());
+    let set = set::pack(&[beep(), beep(), beep(), beep()], &loudness(), &[]);
     // Each beep is 0.1 s at 8 kHz: 801 samples, 3204 bytes. The cap holds two.
     let cap_mb = 7000.0 * 6.0 / 1_048_576.0;
     let mut worker = Worker::new(8000, cap_mb);

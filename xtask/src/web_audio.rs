@@ -146,7 +146,7 @@ fn spec() -> Result<serde_json::Value, String> {
     let from = workspace_root().join("assets/data/sounds");
     let (limits, loudness) = crate::sfx::numbers(&from)?;
     let sounds = crate::sfx::load(&from, &limits)?;
-    let bytes = set::pack(&sounds, &loudness);
+    let bytes = set::pack(&sounds, &loudness, &[]);
     let number = |id: &str| -> Result<u32, String> {
         let index = (sounds.iter().position(|sound| sound.id == id))
             .ok_or_else(|| format!("the game has no sound `{id}`"))?;

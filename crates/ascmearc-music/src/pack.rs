@@ -343,7 +343,7 @@ impl Piece {
                 out.i32(l.end);
             }
         }
-        let set = set::pack(&self.patches, &Loudness::DEFAULT);
+        let set = set::pack(&self.patches, &Loudness::DEFAULT, &[]);
         out.len(set.len());
         out.0.extend_from_slice(&set);
         out.0
