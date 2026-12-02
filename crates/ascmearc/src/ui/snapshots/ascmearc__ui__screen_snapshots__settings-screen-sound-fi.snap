@@ -4,6 +4,7 @@ expression: shown
 ---
  Tervetuloa Showcaseen! Paina ? nähdäksesi ohjaimet.
 
+
                     ┌─ Asetukset ──────────────────────────────────────────────┐
                     │                                                          │
                     │   Kirjasinkoko              18 px                        │
@@ -34,7 +35,6 @@ expression: shown
                     │   Musiikki                  100 %                        │
                     │   Musiikin laatu            Automaattinen                │
                     │   Mykistä taustalla         Päällä                       │
-                    │   Mono                      Pois                         │
                     │ > Kaiuttimet              < 5.1 >                        │
                     │   Kevyet äänet              Pois                         │
                     │                                                          │
@@ -42,7 +42,7 @@ expression: shown
                     │   Palauta oletukset                                      │
                     │   Takaisin                                               │
                     │                                                          │
-                    │ Mitä on kytketty. Automaattinen arvaa laitteesta.        │
+                    │ Automaattinen kysyy koneelta. Mono sopii yhteen korvaan. │
                     │ Näyte: tekstiä,  [ merkitty ]  ja  * korostettu *        │
                     │ Korostusvärin näyte                                      │
                     │ ↑↓ valitse   ←→ muuta   Esc takaisin                     │

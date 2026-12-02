@@ -15,7 +15,7 @@
 
 use super::{
     BelowView, CellView, Freshness, NeedView, OwnResource, OwnScribe, OwnSkill, OwnStudy,
-    OwnTalent, PerceivedLight, PerceptionView, Sale, SeenActor, ShopView, TalentView,
+    OwnTalent, PerceivedLight, PerceptionView, Sale, SeenActor, SeenBlaze, ShopView, TalentView,
 };
 use crate::ability::{Ability, OwnAbility};
 use crate::action::Positions;
@@ -319,6 +319,27 @@ impl<'a> PerceptionView<'a> {
         } else {
             self.level.scorch_memory.get(&p)
         }
+    }
+
+    /// The fire at `p` as the player sees it (`world/levels/fire.rs`): what the cell was and when
+    /// it caught, on a burning cell in sight; `None` elsewhere, a remembered burning cell too
+    /// (memory keeps its terrain only).
+    pub fn blaze(&self, p: Pos) -> Option<SeenBlaze> {
+        if !self.snapshot.is_visible(p) {
+            return None;
+        }
+        let blaze = self.level.burning.get(&p)?;
+        Some(SeenBlaze {
+            from: blaze.from,
+            lit: blaze.lit,
+        })
+    }
+
+    /// Every burning cell the player sees, as [`Self::blaze`] tells it, in position order.
+    pub fn blazes(&self) -> Vec<(Pos, SeenBlaze)> {
+        (self.level.burning.keys())
+            .filter_map(|&p| Some((p, self.blaze(p)?)))
+            .collect()
     }
 
     /// The altar at `p` as the player sees or remembers it, on the altar terrain or a spent

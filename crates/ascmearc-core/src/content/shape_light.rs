@@ -1,0 +1,148 @@
+//! Shape light (`assets/data/shape_light.toml`, #2293): how much a lit object is lit from its
+//! sides, each scene on its own.
+//!
+//! The client sends these to the console and the free glyphs (`render/free_glyph.rs`,
+//! docs/dev/rendering.md "Shape light"). Without the file nothing is. Presentation only: no
+//! rule reads it, so it is not in the content fingerprint.
+//!
+//! Load-time checks: the lean is finite and above 0, every tilt 0 to 1, a wall face's band at
+//! least 0 and its fall above 0, together at most 1.
+
+use super::ContentError;
+use serde::Deserialize;
+
+/// Shape light's numbers: how readily a side lights its half, and each scene's tilt (0: off).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct ShapeLight {
+    /// The share of a cell's light by which a side must be brighter (half the difference) to
+    /// light its half of the glyph there fully; less lights it less.
+    pub lean: f32,
+    /// How much more light an object's half takes at most from its brighter side (a far half as
+    /// much less): a run's map, its objects, the creatures and the player.
+    pub map: f32,
+    /// The same for the title scene's painted glyphs.
+    pub title: f32,
+    /// The same for the death scene's dabs.
+    pub death: f32,
+    /// The band of a wall's cell, in cells from a face to open space, that the open
+    /// neighbour's light lights fully in basic light.
+    pub face_band: f32,
+    /// The cells past the band over which that light falls off to none (an eased drop). The
+    /// band and the fall together are at most 1, so the next tile along a row starts where
+    /// this one ends.
+    pub face_fall: f32,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct File {
+    lean: f32,
+    #[serde(default)]
+    tilt: Tilt,
+    #[serde(default)]
+    face: Face,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Face {
+    band: f32,
+    fall: f32,
+}
+
+/// Without a `[face]` table: no band, and the fall over the whole cell.
+impl Default for Face {
+    fn default() -> Self {
+        Face {
+            band: 0.0,
+            fall: 1.0,
+        }
+    }
+}
+
+#[derive(Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Tilt {
+    #[serde(default)]
+    map: f32,
+    #[serde(default)]
+    title: f32,
+    #[serde(default)]
+    death: f32,
+}
+
+/// Parses and checks `data/shape_light.toml`.
+pub(super) fn parse(path: &str, text: &str) -> Result<ShapeLight, ContentError> {
+    let err = |m: String| ContentError::new(path, m);
+    let file: File = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+    if !(file.lean.is_finite() && file.lean > 0.0) {
+        return Err(err("`lean` is a share, above 0".into()));
+    }
+    let t = file.tilt;
+    for (scene, tilt) in [("map", t.map), ("title", t.title), ("death", t.death)] {
+        if !(0.0..=1.0).contains(&tilt) {
+            return Err(err(format!("[tilt] `{scene}` is 0 to 1")));
+        }
+    }
+    let face = file.face;
+    if !(face.band >= 0.0 && face.fall > 0.0 && face.band + face.fall <= 1.0) {
+        return Err(err(
+            "[face] `band` is at least 0, `fall` above 0, together at most 1 (cells)".into(),
+        ));
+    }
+    Ok(ShapeLight {
+        lean: file.lean,
+        map: t.map,
+        title: t.title,
+        death: t.death,
+        face_band: face.band,
+        face_fall: face.fall,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_support::builtin as content;
+
+    const SHAPE: &str = "lean = 0.2\n\n[tilt]\nmap = 0.3\n";
+
+    #[test]
+    fn reads_the_lean_and_each_scene() {
+        let shape = parse("shape_light.toml", SHAPE).expect("parses");
+        assert_eq!((shape.lean, shape.map), (0.2, 0.3));
+        assert_eq!(shape.title, 0.0, "a scene left out is off");
+        assert_eq!((shape.face_band, shape.face_fall), (0.0, 1.0));
+        let faced = parse("s", &format!("{SHAPE}\n[face]\nband = 0.25\nfall = 0.5\n"));
+        let faced = faced.expect("parses");
+        assert_eq!((faced.face_band, faced.face_fall), (0.25, 0.5));
+    }
+
+    #[test]
+    fn refuses_bad_numbers() {
+        for bad in [
+            SHAPE.replace("lean = 0.2", "lean = 0"),
+            SHAPE.replace("lean = 0.2\n", ""),
+            SHAPE.replace("map = 0.3", "map = 1.5"),
+            SHAPE.replace("map = 0.3", "map = -0.1"),
+            SHAPE.replace("map = 0.3", "map = 0.3\nbevel = 1"),
+            SHAPE.replace("lean = 0.2", "lean = 0.2\nbevel = 0.1"),
+            format!("{SHAPE}\n[face]\nband = 0.2\nfall = 0\n"),
+            format!("{SHAPE}\n[face]\nband = 0.5\nfall = 0.6\n"),
+            format!("{SHAPE}\n[face]\nband = -0.1\nfall = 0.5\n"),
+            format!("{SHAPE}\n[face]\nband = 0.5\n"),
+        ] {
+            assert!(parse("shape_light.toml", &bad).is_err(), "{bad}");
+        }
+    }
+
+    /// The shipped file loads with the built-in content and tilts every scene, visibly but
+    /// short of embossed.
+    #[test]
+    fn the_shipped_file_tilts_every_scene_short_of_embossed() {
+        let shape = *content().shape_light();
+        for tilt in [shape.map, shape.title, shape.death] {
+            assert!(tilt > 0.0 && tilt <= 0.8, "{shape:?}");
+        }
+    }
+}

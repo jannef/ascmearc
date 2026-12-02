@@ -10,9 +10,16 @@
 //! A glyph may **morph** into another ([`FreeGlyph::morph`], [`Morph`]): the host draws
 //! a shape between the two from the atlas's distance field (`render/sdf.rs`,
 //! `free_glyph.wgsl`), so one glyph's strokes flow into the other's.
+//!
+//! A glyph may be **lit by its shape** ([`FreeGlyph::shape`], [`FreeGlyph::shaped`]; #2293,
+//! docs/dev/rendering.md "Shape light"): the host tilts its light as the console tilts a map
+//! glyph's, with the way the light falls across it read from the map's light at its centre, so
+//! a creature on the move is lit as it is standing in its cell.
 
 use super::atlas::{self, GlyphAtlas};
-use crate::frontend::{self, GLYPH_CRISP, GLYPH_MORPH, GLYPH_SKY, GlyphVertex};
+use super::grid::MapGrid;
+use super::lighting::Leans;
+use crate::frontend::{self, GLYPH_CRISP, GLYPH_MORPH, GLYPH_SHAPED, GLYPH_SKY, GlyphVertex};
 use crate::render::Rect;
 use crate::render::color::LinearRgba;
 use glam::{UVec2, Vec2};
@@ -38,6 +45,8 @@ pub struct FreeGlyph {
     pub under_sky: bool,
     /// The glyph it is on its way to becoming, if any.
     pub morph: Option<Morph>,
+    /// Its shape light, if it is lit by its shape.
+    pub shape: Option<GlyphShape>,
 }
 
 impl FreeGlyph {
@@ -53,6 +62,24 @@ impl FreeGlyph {
             bands: Bands::NONE,
             under_sky: false,
             morph: None,
+            shape: None,
+        }
+    }
+
+    /// The glyph lit by its shape at its scene's tilt `tilt`, the way the light falls across it
+    /// read from `leans` at its centre on `grid` ([`Leans::at`]); as it is when the tilt is 0.
+    pub fn shaped(self, leans: &Leans, grid: &MapGrid, tilt: f32) -> Self {
+        if tilt <= 0.0 {
+            return self;
+        }
+        let centre = grid.to_level(self.pos + grid.cell * 0.5);
+        let shape = GlyphShape {
+            sides: leans.at(centre),
+            tilt,
+        };
+        Self {
+            shape: Some(shape),
+            ..self
         }
     }
 
@@ -82,6 +109,15 @@ impl Bands {
         count: 0,
         drift: 0.0,
     };
+}
+
+/// A free glyph's shape light: how much brighter the light is on its left, right, top, and
+/// bottom than on it (the screen's directions, each 0 to 1) and its scene's tilt
+/// (`data/shape_light.toml`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct GlyphShape {
+    pub sides: [f32; 4],
+    pub tilt: f32,
 }
 
 /// A glyph on its way to being another: the shape between [`FreeGlyph::ch`] and `into`.
@@ -226,7 +262,12 @@ fn glyph_vertices(
         };
         let flags = if g.is_crisp() { GLYPH_CRISP } else { 0 }
             | if g.under_sky { GLYPH_SKY } else { 0 }
-            | if morph.is_some() { GLYPH_MORPH } else { 0 };
+            | if morph.is_some() { GLYPH_MORPH } else { 0 }
+            | if g.shape.is_some() { GLYPH_SHAPED } else { 0 };
+        // The sides stay the screen's; the turn lets the shader find them in the glyph.
+        let (sides, tilt) = g
+            .shape
+            .map_or(([0.0; 4], [0.0; 2]), |s| (s.sides, [s.tilt, g.turn]));
         let count = u32::from(b.count.min(4));
         let glyph = [u32::from(slot(ch)), flags, count, b.drift.to_bits()];
         let morph = morph.map_or([0; 2], |m| [u32::from(slot(m.into)), m.t.to_bits()]);
@@ -244,6 +285,8 @@ fn glyph_vertices(
                 glyph,
                 bands: b.more.map(|color| color.to_f32_array()),
                 morph,
+                sides,
+                tilt,
             });
         }
     }
@@ -265,6 +308,10 @@ mod tests {
         assert_eq!(
             crate::render::shader_const(src, "MORPH"),
             GLYPH_MORPH as f32
+        );
+        assert_eq!(
+            crate::render::shader_const(src, "SHAPED"),
+            GLYPH_SHAPED as f32
         );
         // The distance field's encoding, as `render/sdf.rs` writes it (the engine's `sdf.wgsl`,
         // which the free glyphs and the console share).

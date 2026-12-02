@@ -122,6 +122,7 @@ impl Content {
                         burning: resolve(file, &Some(b.burning.clone()))?.expect("given"),
                     }),
                 },
+                remains: false,
                 step_noise: spec.step_noise,
                 toggle_noise: spec.toggle_noise,
                 // Solid terrain blocks sound unless it muffles it; everything else passes it.
@@ -160,6 +161,7 @@ impl Content {
         ground_features(&specs, &mut defs)?;
         check_chests(&defs).map_err(err)?;
         check_burning(&defs).map_err(err)?;
+        mark_remains(&mut defs);
         check_door_ground(&defs).map_err(err)?;
         super::burial::check_terrain(&defs).map_err(err)?;
         if let Some(def) = (defs.iter()).find(|d| {
@@ -602,6 +604,16 @@ fn check_burning(defs: &[TerrainDef]) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+/// Marks what a fire leaves ([`TerrainDef::remains`]).
+fn mark_remains(defs: &mut [TerrainDef]) {
+    let remains: Vec<TerrainId> = (defs.iter())
+        .filter_map(|d| d.burn.and_then(|b| b.leaves))
+        .collect();
+    for t in remains {
+        defs[usize::from(t.0)].remains = true;
+    }
 }
 
 /// A closed door that breaks or burns away leaves the ground it stood on, so it has one to

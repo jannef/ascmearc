@@ -18,6 +18,11 @@ pub struct FireRules {
     /// What a burning cell adds to a creature's path through it, in steps' worth: it goes
     /// round where it can.
     pub avoid: u32,
+    /// Presentation: the char a burnt-out cell leaves on each open cell beside it, before the
+    /// jitter ([`crate::scorch::burn_out`]).
+    pub soot: u32,
+    /// Presentation: the char a feature burnt away to its ground leaves on its own cell.
+    pub burnt: u32,
 }
 
 #[derive(Deserialize)]
@@ -26,16 +31,24 @@ struct FireFile {
     damage_type: String,
     harm: Dice,
     avoid: u32,
+    soot: u32,
+    burnt: u32,
 }
 
 impl FireRules {
-    /// Parses `data/rules/fire.toml`: the damage type must exist, and the harm never rolls
-    /// below 0.
+    /// Parses `data/rules/fire.toml`: the damage type must exist, the harm never rolls below 0,
+    /// and `soot` and `burnt` lie from 1 to a stain's cap.
     pub(super) fn parse(file: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
         let err = |m: String| ContentError::new(file, m);
         let f: FireFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
         if f.harm.min() < 0 {
             return Err(err("`harm` must never roll below 0".into()));
+        }
+        let cap = u32::from(crate::blood::CAP);
+        for (key, value) in [("soot", f.soot), ("burnt", f.burnt)] {
+            if !(1..=cap).contains(&value) {
+                return Err(err(format!("`{key}` must be from 1 to {cap}, not {value}")));
+            }
         }
         let damage_type = (content.damage_type_id(&f.damage_type))
             .ok_or_else(|| err(format!("unknown damage type `{}`", f.damage_type)))?;
@@ -43,6 +56,8 @@ impl FireRules {
             damage_type,
             harm: f.harm,
             avoid: f.avoid,
+            soot: f.soot,
+            burnt: f.burnt,
         })
     }
 }

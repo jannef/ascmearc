@@ -9,14 +9,14 @@
 //!   Mods screen's Apply), or another Music quality, stops what plays and forgets the old pieces
 //!   first.
 //! - **Play**: the place's cue in slot 0 on the music bus, once the place has held for
-//!   `[music].start_delay`, from bar 1, faded in over `fade_in`; then the Mono setting.
+//!   `[music].start_delay`, from bar 1, faded in over `fade_in`; then mono (the Speakers on Mono).
 //! - **Places** ([`place`]): the title with no run, death while the death screen is open, none
 //!   in a run.
 //! - **Stop**: when the place is left (a run begins or is continued, the death screen leads to
 //!   the title), over `fade_out`; when the Music row reaches 0 or the sound is switched off,
 //!   over `mute_fade`. A place entered again plays its piece again from bar 1, after
 //!   `start_delay`; so does the Music row raised from 0, or the sound switched on again.
-//! - **Mono**: a `Set` whenever the setting changes while a piece plays.
+//! - **Mono**: a `Set` whenever the Speakers go to or from Mono while a piece plays.
 //!
 //! In a capture and with frozen visual time nothing plays, as no effect does; `--no-audio` gives
 //! no maker and sends nothing.
@@ -132,9 +132,9 @@ impl Music {
             .map(|(index, _)| index as u32);
         match (self.playing, wanted) {
             (Some((piece, mono)), Some(wanted)) if piece == wanted => {
-                if mono != settings.mono {
-                    out.push(set_mono(settings.mono));
-                    self.playing = Some((piece, settings.mono));
+                if mono != settings.mono() {
+                    out.push(set_mono(settings.mono()));
+                    self.playing = Some((piece, settings.mono()));
                 }
             }
             (playing, wanted) => {
@@ -151,8 +151,8 @@ impl Music {
                         gain: 1.0,
                         fade: mix.fade_in as f32,
                     });
-                    out.push(set_mono(settings.mono));
-                    self.playing = Some((piece, settings.mono));
+                    out.push(set_mono(settings.mono()));
+                    self.playing = Some((piece, settings.mono()));
                 }
             }
         }
