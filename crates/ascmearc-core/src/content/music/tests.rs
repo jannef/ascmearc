@@ -231,7 +231,7 @@ fn a_compile_error_names_its_file_and_line() {
     let (file, message) = refused_with("music/t.toml", "id = \"B\"", "id = ");
     assert_eq!(file, "music/t.toml");
     assert!(message.contains("line 6"), "{message}");
-    // In the defaults: a gate written as a decimal.
+    // In the defaults: a gate written as a decimal, refused as the toml is read.
     let (file, message) = refused_with(
         "music/defaults.toml",
         "default = \"23/25\"",
@@ -243,7 +243,7 @@ fn a_compile_error_names_its_file_and_line() {
         .position(|l| l.starts_with("default = \"23/25\""))
         .expect("the gate's line")
         + 1;
-    assert!(message.starts_with(&format!("{line}:")), "{message}");
+    assert!(message.contains(&format!("line {line}")), "{message}");
 }
 
 #[test]
