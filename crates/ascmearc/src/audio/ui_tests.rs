@@ -63,7 +63,7 @@ fn a_refused_key_plays_the_beep_in_the_middle_on_the_interfaces_bus() {
     let packed = Packed::of(&content);
     let beep = content.sounds().get("beep").expect("the beep");
     let expected = Play {
-        buffer: packed.number("beep", 0).expect("a buffer"),
+        buffer: packed.number("beep", 0, None).expect("a buffer"),
         delay: 0.0,
         gain: 1.0,
         pan: 0.0,

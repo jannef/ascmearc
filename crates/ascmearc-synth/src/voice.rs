@@ -32,6 +32,13 @@
 //! 16 kHz. `crush_bits` needs no band limit first: its error is the same size whatever it
 //! rounds.
 //!
+//! **A muffled voice** ([`Voice::muffled`]; docs/design/audio.md §5.4) has one more filter on
+//! each channel, after the band's top and before the DC blocker: the layers' own state-variable
+//! low-pass, two poles at the muffle's corner with no peak. It is how a sound heard through a
+//! wall or round a corner is rendered: the same sound, duller, a buffer of its own, so the mixer
+//! does arithmetic only. Its loudness is then made equal as any rendering's is; how much
+//! quieter it plays is the play's gain.
+//!
 //! **The end.** A rendering is the sound's length and [`TAIL`] more, and that tail is faded by
 //! a raised cosine: the first and the last sample of every rendering are exactly zero.
 //!
@@ -45,11 +52,11 @@
 //! of a spaced sound's silent end (§4.9). `render` does both over the whole buffer at once and
 //! is their definition; [`Finish`](crate::Finish) does them in bounded steps, to the same bits.
 
-use std::f64::consts::PI;
+use std::f64::consts::{FRAC_1_SQRT_2, PI};
 
 use crate::check::{self, Error};
 use crate::control::{Duty, Envelope, Pitch, Sweep};
-use crate::filter::{self, BandTop, DcBlocker, Filter};
+use crate::filter::{self, BandTop, Coeffs, DcBlocker, Filter, Svf};
 use crate::loudness::{self, Loudness};
 use crate::noise::{Held, Noise, Rng, TURN};
 use crate::osc;
@@ -323,6 +330,16 @@ pub struct Voice {
     lfe: Option<f64>,
     /// The feed's low-pass and gain, once [`Voice::fed`] gave it a crossover.
     feed: Option<LowFeed>,
+    /// The muffle's low-pass, once [`Voice::muffled`] gave it a corner.
+    muffle: Option<Muffle>,
+}
+
+/// A muffled voice's low-pass (§5.4): one corner, a state for each channel.
+#[derive(Clone, Copy, Debug)]
+struct Muffle {
+    coeffs: Coeffs,
+    left: Svf,
+    right: Svf,
 }
 
 /// The filters a channel has of its own.
@@ -415,7 +432,31 @@ impl Voice {
             }),
             lfe: sound.lfe,
             feed: None,
+            muffle: None,
         })
+    }
+
+    /// The voice, muffled (§5.4): every channel through a two-pole low-pass at `corner` Hz,
+    /// with no peak, after the band's top. Made before its first block. A corner outside
+    /// [`check::range::MUFFLE`] is refused.
+    pub fn muffled(mut self, corner: f64) -> Result<Voice, Error> {
+        let range = check::range::MUFFLE;
+        if !range.holds(corner) {
+            return Err(Error {
+                layer: None,
+                field: "muffle",
+                problem: check::Problem::OutOfRange {
+                    value: corner,
+                    range,
+                },
+            });
+        }
+        self.muffle = Some(Muffle {
+            coeffs: Coeffs::new(corner, FRAC_1_SQRT_2, self.rate),
+            left: Svf::default(),
+            right: Svf::default(),
+        });
+        Ok(self)
     }
 
     /// The voice, with its sound's LFE feed made at `crossover` Hz (the mix's `[lfe]`, §4.9).
@@ -521,6 +562,10 @@ impl Voice {
                     if let Some(top) = &mut ear.top {
                         r = top.tick(r);
                     }
+                    if let Some(muffle) = &mut self.muffle {
+                        l = muffle.left.tick(&muffle.coeffs, l).0;
+                        r = muffle.right.tick(&muffle.coeffs, r).0;
+                    }
                     let (l, r) = (self.dc.tick(l), ear.dc.tick(r));
                     right[offset] = filter::flush(r * fade) as f32;
                     (l, Some(r))
@@ -532,6 +577,9 @@ impl Voice {
                     }
                     if let Some(top) = &mut self.top {
                         sum = top.tick(sum);
+                    }
+                    if let Some(muffle) = &mut self.muffle {
+                        sum = muffle.left.tick(&muffle.coeffs, sum).0;
                     }
                     (self.dc.tick(sum), None)
                 }
@@ -725,22 +773,52 @@ pub(crate) fn trim_fade(sample: f32, frame: usize, last_loud: usize, kept: usize
 /// numbers. A sound with no stereo field, no `lfe`, no echo, and no room renders exactly as it
 /// did before any of them existed.
 pub fn render(sound: &Sound, rate: u32, slot: u32, mix: &Loudness) -> Result<Rendering, Error> {
-    let mut voice = voice_for(sound, rate, slot, mix)?;
+    render_voice(voice_for(sound, rate, slot, mix, None)?, sound, rate, mix)
+}
+
+/// [`render`], muffled at `corner` Hz ([`Voice::muffled`], §5.4): the rendering a heard sound
+/// plays, brought to the mix's loudness as every rendering is.
+pub fn render_muffled(
+    sound: &Sound,
+    rate: u32,
+    slot: u32,
+    mix: &Loudness,
+    corner: f64,
+) -> Result<Rendering, Error> {
+    render_voice(
+        voice_for(sound, rate, slot, mix, Some(corner))?,
+        sound,
+        rate,
+        mix,
+    )
+}
+
+fn render_voice(
+    mut voice: Voice,
+    sound: &Sound,
+    rate: u32,
+    mix: &Loudness,
+) -> Result<Rendering, Error> {
     let mut samples = vec![0.0; planar_len(&voice)];
     voice.fill(&mut samples, 0, voice.samples());
     Ok(finish(&voice, samples, sound, rate, mix))
 }
 
-/// The voice [`render`] runs for `sound`'s slot `slot`, with the mix's feed: the mix's numbers
-/// and the sound checked first.
+/// The voice [`render`] runs for `sound`'s slot `slot`, with the mix's feed and, when given, the
+/// muffle's corner: the mix's numbers and the sound checked first.
 pub(crate) fn voice_for(
     sound: &Sound,
     rate: u32,
     slot: u32,
     mix: &Loudness,
+    muffle: Option<f64>,
 ) -> Result<Voice, Error> {
     mix.validate()?;
-    Voice::slot(sound, rate, slot)?.fed(mix.crossover)
+    let voice = Voice::slot(sound, rate, slot)?.fed(mix.crossover)?;
+    match muffle {
+        Some(corner) => voice.muffled(corner),
+        None => Ok(voice),
+    }
 }
 
 /// How many samples a planar rendering of `voice` holds: every plane's frames.

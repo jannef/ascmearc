@@ -1,13 +1,19 @@
-//! A shown turn as the sound hears it (docs/design/audio.md §5.2, §5.3; PR 7): the happenings
-//! the player perceived, each with its moment, for the event map to answer.
+//! A shown turn as the sound hears it (docs/design/audio.md §5.2, §5.3, §5.4; PRs 7 and 8): the
+//! happenings the player perceived, each with its moment and its place, for the event map to
+//! answer.
 //!
 //! **Perception only.** It reads the turn's perceived events (`Outcome::events`, which core
 //! keeps only when the player saw them), the lines new in the message log, and the perception
 //! snapshot: the player's own id, the creature tags the actors the player sees show (and showed
 //! last turn, for one that died or stepped out of sight; asked of `SeenActor::has_tag`, so a
-//! reflection draws no breath), and the terrain of a cell as the
-//! player sees or remembers it. There is no trigger that reads the world, so nothing hidden can
-//! sound.
+//! reflection draws no breath), the terrain of a cell as the player sees or remembers it, where
+//! the player looks from, and the sounds the player heard from sources they do not see
+//! (`PerceptionView::sounds`: a kind, a volume, and a rough place, never who made it). There is
+//! no trigger that reads the world, so nothing hidden can sound.
+//!
+//! **The places** are the cells the events name (where a step went, the door, where a blow
+//! landed, a spell's origin for its cast and its centre or its bolt's end after), and a heard
+//! sound's rough place, each as cells from where the player looks from.
 //!
 //! **The moments** are the presentation's (`ui/moments.rs`): a blow when it lands, a death with
 //! the blow that caused it, a launch when its missile leaves, a spell's phases at the starts of
@@ -29,6 +35,16 @@ use std::collections::BTreeMap;
 pub struct Perceived {
     pub at: f64,
     pub happening: Happening,
+    /// Where it happened, in cells right of and below where the player looks from; none for
+    /// what has no place (a status of the player's own, a level change, a line).
+    pub place: Option<(i32, i32)>,
+}
+
+impl Perceived {
+    /// How many cells away it happened (Chebyshev): 0 with no place.
+    pub fn cells(&self) -> i32 {
+        self.place.map_or(0, |(dx, dy)| dx.abs().max(dy.abs()))
+    }
 }
 
 /// What the actors the player sees show of the map's creature tags (a happening's `creature`,
@@ -53,23 +69,48 @@ pub fn happenings(game: &Game, motion: bool, known: &mut Known) -> Vec<Perceived
         CellView::Visible(t) | CellView::Remembered(t) => Some(u32::from(t.0)),
         CellView::Unknown => None,
     };
+    let viewer = view.viewer();
     let turn = Turn {
         content,
         events: &game.last_outcome.events,
         player: world.player_id(),
         creatures: &creatures,
         motion,
+        viewer,
     };
     let mut seen = turn.events(&terrain);
     if map.answers(Trigger::Message) {
         for entry in game.unread() {
             let happening =
                 Happening::new(Trigger::Message).id(Key::Id, map.message(entry.id.as_str()));
-            seen.push(Perceived { at: 0.0, happening });
+            seen.push(Perceived {
+                at: 0.0,
+                happening,
+                place: None,
+            });
+        }
+    }
+    if map.answers(Trigger::Heard) {
+        // What was heard from sources the player does not see: the kind, the volume, the rough
+        // place. When the turn is shown.
+        for sound in view.sounds() {
+            let happening = (Happening::new(Trigger::Heard))
+                .word(Key::Heard, sound.kind.name())
+                .word(Key::Volume, sound.volume.name());
+            seen.push(Perceived {
+                at: 0.0,
+                happening,
+                place: Some(offset(viewer, sound.pos)),
+            });
         }
     }
     *known = seen_now;
     seen
+}
+
+/// `to` as cells right of and below `from`.
+fn offset(from: Pos, to: Pos) -> (i32, i32) {
+    (to.x - from.x, to.y - from.y)
 }
 
 /// What a turn's events are read with.
@@ -79,6 +120,8 @@ struct Turn<'a> {
     player: ActorId,
     creatures: &'a Known,
     motion: bool,
+    /// Where the player looks from: the listener.
+    viewer: Pos,
 }
 
 impl Turn<'_> {
@@ -111,7 +154,14 @@ impl Turn<'_> {
         };
         let spells = moments::spells(self.content, events);
         let mut seen = Vec::new();
-        let mut at = |at: f64, happening: Happening| seen.push(Perceived { at, happening });
+        let viewer = self.viewer;
+        let mut at = |at: f64, happening: Happening, place: Option<Pos>| {
+            seen.push(Perceived {
+                at,
+                happening,
+                place: place.map(|p| offset(viewer, p)),
+            });
+        };
         for (i, event) in events.iter().enumerate() {
             let door = |act: &str, pos: Pos| {
                 (Happening::new(Trigger::Door).word(Key::DoorAct, act))
@@ -122,21 +172,23 @@ impl Turn<'_> {
                     let step = (Happening::new(Trigger::Step).word(Key::Who, self.who(*actor)))
                         .id(Key::Terrain, terrain(*to))
                         .id(Key::Creature, self.creature(*actor));
-                    at(0.0, step);
+                    at(0.0, step, Some(*to));
                 }
-                Event::DoorOpened { pos } => at(0.0, door("open", *pos)),
-                Event::DoorClosed { pos } => at(0.0, door("close", *pos)),
-                Event::DoorKicked { pos } => at(0.0, door("kick", *pos)),
-                Event::DoorBroken { door: was, .. } => {
+                Event::DoorOpened { pos } => at(0.0, door("open", *pos), Some(*pos)),
+                Event::DoorClosed { pos } => at(0.0, door("close", *pos), Some(*pos)),
+                Event::DoorKicked { pos } => at(0.0, door("kick", *pos), Some(*pos)),
+                Event::DoorBroken { pos, door: was } => {
                     let broken = (Happening::new(Trigger::Door).word(Key::DoorAct, "break"))
                         .id(Key::Terrain, Some(u32::from(was.0)));
-                    at(0.0, broken);
+                    at(0.0, broken, Some(*pos));
                 }
-                Event::ChestBroken { .. } => {
-                    at(0.0, Happening::new(Trigger::Break).word(Key::What, "chest"));
+                Event::ChestBroken { pos } => {
+                    let chest = Happening::new(Trigger::Break).word(Key::What, "chest");
+                    at(0.0, chest, Some(*pos));
                 }
-                Event::WallBroken { .. } => {
-                    at(0.0, Happening::new(Trigger::Break).word(Key::What, "wall"));
+                Event::WallBroken { pos, .. } => {
+                    let wall = Happening::new(Trigger::Break).word(Key::What, "wall");
+                    at(0.0, wall, Some(*pos));
                 }
                 Event::Attacked {
                     attacker,
@@ -144,6 +196,7 @@ impl Turn<'_> {
                     kind,
                     strike,
                     damage,
+                    to,
                     ..
                 } => {
                     let kind = match kind {
@@ -166,57 +219,70 @@ impl Turn<'_> {
                         };
                         attack = attack.word(Key::Strike, word);
                     }
-                    at(self.moment(|| moments::blow(events, i)), attack);
+                    at(self.moment(|| moments::blow(events, i)), attack, Some(*to));
                 }
-                Event::Missile { .. } => {
+                Event::Missile { from, path, .. } => {
                     let loosed = launches.iter().find(|(e, _)| *e == i).map(|(_, t)| *t);
                     at(
                         self.moment(|| loosed.unwrap_or(0.0)),
                         Happening::new(Trigger::Launch),
+                        from.or(path.first().copied()),
                     );
                 }
-                Event::Died { actor, .. } => {
+                Event::Died {
+                    actor, at: dead, ..
+                } => {
                     let death = (Happening::new(Trigger::Death).word(Key::Who, self.who(*actor)))
                         .id(Key::Creature, self.creature(*actor));
-                    at(self.moment(|| moments::death(events, i)), death);
+                    at(
+                        self.moment(|| moments::death(events, i)),
+                        death,
+                        Some(*dead),
+                    );
                 }
-                Event::Spell { shape, .. } => {
+                Event::Spell { shape, origin, .. } => {
                     let Some(&(_, effect, start, timeline)) = spells.iter().find(|(e, ..)| *e == i)
                     else {
                         continue;
                     };
-                    let shape = match shape {
-                        SpellShape::Burst { .. } => "burst",
-                        SpellShape::Bolt { .. } => "bolt",
+                    // Cast where it was cast from; it strikes at its centre or its bolt's end.
+                    let (shape, struck) = match shape {
+                        SpellShape::Burst { center, .. } => ("burst", *center),
+                        SpellShape::Bolt { path } => {
+                            ("bolt", path.last().copied().unwrap_or(*origin))
+                        }
                     };
                     let spell = (Happening::new(Trigger::Spell))
                         .id(Key::Effect, Some(effect as u32))
                         .word(Key::Shape, shape);
                     let phases = [
-                        ("cast", 0.0),
-                        ("impact", timeline.impact_start()),
-                        ("linger", timeline.linger_start()),
+                        ("cast", 0.0, *origin),
+                        ("impact", timeline.impact_start(), struck),
+                        ("linger", timeline.linger_start(), struck),
                     ];
-                    for (phase, from) in phases {
+                    for (phase, from, place) in phases {
                         let moment = self.moment(|| start + from);
-                        at(moment, spell.word(Key::Phase, phase));
+                        at(moment, spell.word(Key::Phase, phase), Some(place));
                     }
                 }
-                Event::TrapSprung { trap, .. } => {
-                    let sprung =
-                        Happening::new(Trigger::Trap).id(Key::Trap, Some(u32::from(trap.0)));
-                    at(0.0, sprung);
+                Event::TrapSprung {
+                    trap, at: sprung, ..
+                } => {
+                    let trap = Happening::new(Trigger::Trap).id(Key::Trap, Some(u32::from(trap.0)));
+                    at(0.0, trap, Some(*sprung));
                 }
                 Event::Status { status, began, .. } => {
                     let status = (Happening::new(Trigger::Status))
                         .id(Key::Status, Some(u32::from(status.0)))
                         .word(Key::Began, if *began { "true" } else { "false" });
-                    at(0.0, status);
+                    at(0.0, status, None);
                 }
                 // With its fade: the new level fades in from black from the turn's start
                 // (`ui/effects.rs`, `FADE_SECONDS`).
-                Event::LevelChanged { .. } => at(0.0, Happening::new(Trigger::Level)),
-                Event::FellThroughIce { .. } => at(0.0, Happening::new(Trigger::Fall)),
+                Event::LevelChanged { .. } => at(0.0, Happening::new(Trigger::Level), None),
+                Event::FellThroughIce { at: fell, .. } => {
+                    at(0.0, Happening::new(Trigger::Fall), Some(*fell));
+                }
                 _ => {}
             }
         }

@@ -85,7 +85,8 @@ pub(in crate::content) fn load(files: &ContentFiles) -> Result<Sounds, ContentEr
         return Err(ContentError::new(
             LIMITS,
             format!(
-                "the sounds' variations make {buffers} buffers: the limit `buffers` is {}",
+                "the sounds' variations and muffle classes make {buffers} buffers: the limit \
+                 `buffers` is {}",
                 table.limits.buffers
             ),
         ));
