@@ -28,13 +28,21 @@ jobs:
   # skipped, and a skipped job counts as passing. Anything else, or a failure here, builds.
   # `web` is false for a push to main that touches only prose (docs, the wiki, the spec, ops
   # notes, Markdown): the web build has nothing new to build then (#1602).
+  # `packages` and `crate_dirs` are what `linux` clippies and tests: on a pull request the crates
+  # its files touch and every workspace crate that depends on them (`affected-crates.sh`; `none`
+  # when no crate reads what changed), on a push or a manual run, or if this job fails, the whole
+  # workspace (docs/dev/merging.md "CI on a pull request").
   changes:
     name: What changed
     runs-on: ubuntu-latest
     outputs:
       code: ${{ steps.diff.outputs.code }}
       web: ${{ steps.diff.outputs.web }}
+      packages: ${{ steps.diff.outputs.packages }}
+      crate_dirs: ${{ steps.diff.outputs.crate_dirs }}
     steps:
+      - uses: actions/checkout@v5
+        if: github.event_name == 'pull_request'
       - id: diff
         env:
           GH_TOKEN: ${{ github.token }}
@@ -43,12 +51,26 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           BEFORE: ${{ github.event.before }}
           AFTER: ${{ github.sha }}
+          # `cargo metadata` only reads the manifests: the runner's stable cargo does, without
+          # installing the pinned toolchain.
+          RUSTUP_TOOLCHAIN: stable
         run: |
           code=true
           web=true
+          packages=--workspace
+          crate_dirs=
           if [ "$EVENT" = pull_request ]; then
             files=$(gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[].filename')
             if [ -n "$files" ] && ! grep -qv '^docs/design/' <<< "$files"; then code=false; fi
+            # The API lists at most 3000 files; a bigger PR runs everything.
+            if [ -n "$files" ] && [ "$(wc -l <<< "$files")" -lt 3000 ] \
+              && affected=$(.github/scripts/affected-crates.sh <<< "$files") \
+              && [ "$affected" != ALL ]; then
+              packages=$(awk 'NF {printf "-p %s ", $1}' <<< "$affected")
+              crate_dirs=$(awk 'NF {printf "%s ", $2}' <<< "$affected")
+              packages=${packages:-none}
+            fi
+            echo "Clippy and tests: $packages"
           elif [ "$EVENT" = push ]; then
             # The compare API lists at most 300 files; a bigger push builds.
             if files=$(gh api "repos/$REPO/compare/$BEFORE...$AFTER" --jq 'if (.files | length) < 300 then .files[].filename else "many" end'); then
@@ -56,8 +78,12 @@ jobs:
               if [ -n "$files" ] && ! grep -Eqv "$prose" <<< "$files"; then web=false; fi
             fi
           fi
-          echo "code=$code" >> "$GITHUB_OUTPUT"
-          echo "web=$web" >> "$GITHUB_OUTPUT"
+          {
+            echo "code=$code"
+            echo "web=$web"
+            echo "packages=$packages"
+            echo "crate_dirs=$crate_dirs"
+          } >> "$GITHUB_OUTPUT"
 
   # The job's name is a required check of main's branch protection: renaming it means updating
   # the protection in the same step.
@@ -79,13 +105,20 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Format
         run: cargo fmt --all --check
+      # Clippy and the tests cover `needs.changes.outputs.packages`: the whole workspace, or on a
+      # pull request the crates it can affect (`none`: both are skipped).
       - name: Clippy
-        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+        if: needs.changes.outputs.packages != 'none'
+        run: cargo clippy $PACKAGES --all-targets --locked -- -D warnings
+        env:
+          PACKAGES: ${{ needs.changes.outputs.packages || '--workspace' }}
       # Plain `cargo test`, not nextest: nextest runs every test in a process of its own, and each
       # re-parses the shared content, so the step took 21 min against about 13.5 (#1612).
       - name: Test
-        run: cargo test --workspace --locked
+        if: needs.changes.outputs.packages != 'none'
+        run: cargo test $PACKAGES --locked
         env:
+          PACKAGES: ${{ needs.changes.outputs.packages || '--workspace' }}
           # insta lists every snapshot file a test reads here, for the orphan check (#1537).
           INSTA_SNAPSHOT_REFERENCES_FILE: ${{ runner.temp }}/insta-references.txt
           # The engine's renderer tests draw on Mesa's software Vulkan (lavapipe), and fail
@@ -93,7 +126,10 @@ jobs:
           WGPU_BACKEND: vulkan
           ASCMEARC_GPU_TESTS: required
       - name: No orphan snapshot files
-        run: .github/scripts/orphan-snapshots.sh "$RUNNER_TEMP/insta-references.txt"
+        if: needs.changes.outputs.packages != 'none'
+        run: .github/scripts/orphan-snapshots.sh "$RUNNER_TEMP/insta-references.txt" $CRATE_DIRS
+        env:
+          CRATE_DIRS: ${{ needs.changes.outputs.crate_dirs }}
 
   # The steps that need the game and xtask built but not the tests: beside `linux`, not after it.
   screens:
