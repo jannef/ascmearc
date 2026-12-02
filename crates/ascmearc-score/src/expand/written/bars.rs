@@ -358,7 +358,7 @@ impl VoiceWalk {
 
     /// Closes the open bar, and opens the next.
     pub(super) fn close(&mut self, span: Span) -> R<()> {
-        let (meter, beat) = (self.meter, self.beat);
+        let meter = self.meter;
         let bar_rest = self.bar_rest.take();
         let first = self.bars.len() == 1;
         let open = self.bars.last_mut().expect("the open bar");
@@ -372,7 +372,7 @@ impl VoiceWalk {
             self.bars.pop();
             let mut start = template.start;
             for k in 0..count {
-                let mut bar = WBar::new(start, Some(m), beat);
+                let mut bar = WBar::new(start, Some(m));
                 bar.length = m;
                 bar.span = rspan;
                 if k == 0 {
@@ -418,7 +418,7 @@ impl VoiceWalk {
                 .checked_add(last.length)
                 .ok_or_else(|| overflow(span))?
         };
-        self.bars.push(WBar::new(start, meter, beat));
+        self.bars.push(WBar::new(start, meter));
         self.time = Time::ZERO;
         for a in &mut self.accidentals {
             a.clear();

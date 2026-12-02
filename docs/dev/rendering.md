@@ -394,13 +394,16 @@ light, spell light included; below 1 it also scales `VisualLight::keep()` and
 `ConsoleParams::dim` (the floor and the unlit cells, as the spells' darkening), above 1 never,
 so a dark cell never looks lit. Behind `screen_fades`; frozen, it began at visual time 0.
 **Cloud shadows** (`render/clouds.rs`, #2290; `docs/design/fx-eye-candy.md` 4.3,
-visual only): on the overworld, with the sun up, in clear weather, and with the `weather` switch
-on, `clouds::clock` gives the moment (visual time stepped at 10 a second, so the light is
-recomposited ten times a second while they show; 0 with `motion` off) and `clouds::shade` the
-share of the sun's light a cell keeps then: two octaves of value noise of the level position
-carried east-south-east by the wind (about a cell every three seconds), patches some twelve cells
-across over about half the map, at most 25 % of the sun's direct light taken at a patch's heart
-(the sky's and the lamps' light stays, so a cell darkens by less). Only the sun's contribution is scaled (`Emitter::Sun`), so a patch shows only where the
+visual only): under the open sky (the overworld and every outdoor level, never a dungeon), with
+the sun up, in clear weather, and with the `weather` switch on, `clouds::clock` gives the moment
+(visual time stepped at 10 a second, so the light is recomposited ten times a second while they
+show; 0 with `motion` off) and the level's scale, and `Clouds::shade` the share of the sun's
+light a cell keeps then: two octaves of value noise of the level position carried
+east-south-east by the wind, over about half the map, at most 25 % of the sun's direct light
+taken at a patch's heart (the sky's and the lamps' light stays, so a cell darkens by less). On
+the overworld, where a cell is a journey, patches are some twelve cells across and drift about a
+cell every three seconds; on an outdoor level, where a cell is a few paces, some thirty-six
+across at about 0.7 cells a second (#2258). Only the sun's contribution is scaled (`Emitter::Sun`), so a patch shows only where the
 sun lights a cell the player sees: never on remembered cells, in the shade, or by night. Gameplay light lives in
 `ascmearc-core/src/light/` (`mod.rs`: falloff and the wall-face rule; `cache.rs`: per-source shadow
 masks, kept for every level visited, so a terrain change on any level calls `terrain_changed`

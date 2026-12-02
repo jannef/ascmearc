@@ -293,9 +293,7 @@ version = "0.25.0"
 dependencies = [
  "insta",
  "proptest",
- "serde",
  "serde_json",
- "serde_spanned",
  "toml",
 ]
 

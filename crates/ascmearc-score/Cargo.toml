@@ -10,15 +10,6 @@ authors.workspace = true
 repository.workspace = true
 
 [dependencies]
-# The performance file's types (src/perform/file.rs), behind `serde`: whoever reads the toml.
-serde = { workspace = true, optional = true }
-# Each value of a performance file keeps its place, so that an error names its line. No
-# dependency of its own without its `serde` feature.
-serde_spanned = { workspace = true }
-
-[features]
-default = ["serde"]
-serde = ["dep:serde", "serde_spanned/serde"]
 
 [dev-dependencies]
 # The parser's fuzzing in CI: bytes, mutated corpus files, and generated ABC (design §15.5).

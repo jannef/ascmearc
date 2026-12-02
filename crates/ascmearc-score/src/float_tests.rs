@@ -1,15 +1,15 @@
 //! The crate does no floating-point arithmetic (design §14). `clippy::float_arithmetic` is
 //! denied for the crate; this test reads the sources for what the lint cannot see: a float
 //! type named at all, and a float literal (`0.5`, `1.`, `1e3`, `2_f32`) in the code, which
-//! can compare or call a method with no arithmetic. The one function that turns a toml number
-//! into fixed point (`Fixed::from_toml`, design §14) is in `fixed.rs`, the one file `ALLOWED`
-//! names, with the deserializer that calls it and its tests.
+//! can compare or call a method with no arithmetic. When the performance file's loader
+//! arrives it will have the one function that turns a toml number into fixed point, and that
+//! function's file joins `ALLOWED` here, where a reviewer sees it.
 
 use std::fs;
 use std::path::{Path, PathBuf};
 
-/// Files that may name a float type or write a float literal.
-const ALLOWED: &[&str] = &["fixed.rs"];
+/// Files that may name a float type or write a float literal: none yet.
+const ALLOWED: &[&str] = &[];
 
 fn sources(dir: &Path, out: &mut Vec<PathBuf>) {
     for entry in fs::read_dir(dir).expect("the source folder is readable") {
