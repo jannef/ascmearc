@@ -298,12 +298,13 @@ fn the_worklet_allocates_nothing_in_process_while_streams_come_and_go() {
     let mut worklet = Worklet::new(48000, 2, 32.0, room(16384)).expect("a worklet");
     levels(&mut worklet);
     load(&mut worker, 1, &packed);
-    let mut in_process = 0;
+    let (mut in_process, mut freed_in_process) = (0, 0);
     let mut run = |worker: &mut Worker, worklet: &mut Worklet, count: usize| {
         for _ in 0..count {
-            let before = counting::allocations();
+            let (before, frees) = (counting::allocations(), counting::frees());
             worklet.process(QUANTUM);
             in_process += counting::allocations() - before;
+            freed_in_process += counting::frees() - frees;
             news(worker, worklet);
         }
     };
@@ -327,6 +328,7 @@ fn the_worklet_allocates_nothing_in_process_while_streams_come_and_go() {
         run(&mut worker, &mut worklet, 200);
     }
     assert_eq!(in_process, 0, "allocations in process()");
+    assert_eq!(freed_in_process, 0, "frees in process()");
     assert_eq!(worklet.mixer().streams(), 0);
     // Three were made; the fourth play took one of them back.
     assert_eq!(worklet.tunes().streams(), 3);

@@ -16,10 +16,11 @@
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
 
-/// Calls, bytes held, and the most bytes held since [`measure`] began.
+/// Calls, frees, bytes held, and the most bytes held since [`measure`] began.
 #[derive(Clone, Copy, Debug, Default)]
 struct Counts {
     calls: usize,
+    frees: usize,
     held: usize,
     most: usize,
 }
@@ -28,6 +29,7 @@ thread_local! {
     static COUNTS: Cell<Counts> = const {
         Cell::new(Counts {
             calls: 0,
+            frees: 0,
             held: 0,
             most: 0,
         })
@@ -64,7 +66,7 @@ unsafe impl GlobalAlloc for Counting {
     }
 
     unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
-        count(|c| c.held = c.held.saturating_sub(layout.size()));
+        count(|c| (c.frees, c.held) = (c.frees + 1, c.held.saturating_sub(layout.size())));
         // SAFETY: as the caller's.
         unsafe { System.dealloc(ptr, layout) }
     }
@@ -86,6 +88,11 @@ static COUNTING: Counting = Counting;
 /// How many times the allocator has been called (an allocation or a reallocation).
 pub fn allocations() -> usize {
     COUNTS.with(|cell| cell.get().calls)
+}
+
+/// How many times memory has been given back to the allocator.
+pub fn frees() -> usize {
+    COUNTS.with(|cell| cell.get().frees)
 }
 
 /// Bytes the allocator holds for this thread.
