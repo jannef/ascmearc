@@ -333,6 +333,8 @@ impl Client {
     fn audio(&mut self, dt: f32) -> crate::frontend::Audio {
         let quiet = self.capture.is_some() || self.rendering.visual.frozen;
         let acts: Vec<crate::audio::Ui> = self.ui.read().copied().collect();
+        let death = self.screens.shows_death();
+        (self.sound).place(self.run.is_some(), death);
         (self.sound).turn(self.run.as_ref(), self.rendering.effects.motion);
         let (settings, content) = (&self.settings.audio, &self.content.0);
         (self.sound).frame(settings, content, &acts, dt, quiet)

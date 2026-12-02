@@ -1,6 +1,7 @@
 //! The interface's sounds through the whole client: keys pressed on the real screens and in
 //! play, and the plays the frame carries (docs/design/audio.md §10, PR 6b); and the music's
-//! stream commands from the title to a run and back (docs/design/music.md §12.3).
+//! stream commands from the title to a run and back, and through a death (docs/design/music.md
+//! §12.3).
 
 use super::Client;
 use crate::audio::Packed;
@@ -158,7 +159,11 @@ fn the_title_plays_the_vorspiel_a_run_stops_it_and_the_title_plays_it_again() {
     // The device opens on the main menu: the cued piece's bytes, then, the title having held
     // for `start_delay`, the piece from bar 1 on the music bus.
     let opened = client.frame(&[InputEvent::AudioOpened { rate: 48000 }], DT);
-    let [StreamCommand::Load { piece, .. }] = opened.audio.streams.as_slice() else {
+    let [
+        StreamCommand::Load { piece, .. },
+        StreamCommand::Load { .. },
+    ] = opened.audio.streams.as_slice()
+    else {
         panic!("{:?}", opened.audio.streams);
     };
     let delay = content().sounds().mix().music.start_delay;
@@ -178,4 +183,64 @@ fn the_title_plays_the_vorspiel_a_run_stops_it_and_the_title_plays_it_again() {
     client.run = None;
     let at = (delay / f64::from(DT)).ceil() as usize;
     assert_eq!(streamed(&mut client, 8), [(at, "play"), (at, "set")]);
+}
+
+/// The piece of each `Play` among `frames` frames' commands, with the frame's number.
+fn plays(client: &mut Client, events: &[InputEvent], frames: usize) -> Vec<(usize, &'static str)> {
+    let (content, mut out) = (content(), Vec::new());
+    for frame in 0..frames {
+        let events = if frame == 0 { events } else { &[] };
+        for command in client.frame(events, DT).audio.streams {
+            match command {
+                StreamCommand::Play { piece, .. } => {
+                    let id = &content.music().all()[piece as usize].id;
+                    out.push((
+                        frame,
+                        if id == "wagner_death" {
+                            "death"
+                        } else {
+                            "title"
+                        },
+                    ));
+                }
+                StreamCommand::Stop { .. } => out.push((frame, "stop")),
+                _ => {}
+            }
+        }
+    }
+    out
+}
+
+#[test]
+fn a_death_plays_the_death_music_and_leaving_it_brings_the_title_back() {
+    let content = content();
+    let dir = std::env::temp_dir().join(format!("ascmearc-deathcue-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let args = Args::parse_from(["ascmearc", "--save-dir", dir.to_str().expect("utf-8")]);
+    let mut client = Client::for_test(&args, content.clone(), None);
+    client.open_startup_screens();
+    let delay = content.sounds().mix().music.start_delay;
+    let at = (delay / f64::from(DT)).ceil() as usize;
+    let opened = [InputEvent::AudioOpened { rate: 48000 }];
+    assert_eq!(plays(&mut client, &opened, 8), [(at, "title")]);
+    // A run: the Vorspiel fades out.
+    let world = ascmearc_core::World::new(content.clone(), "arena", None).expect("a run");
+    client.run = Some(Tracked::new(Game::from_world(world, "pip-1".into())));
+    assert_eq!(plays(&mut client, &[], 8), [(0, "stop")]);
+    // The archer shoots the lit player down: the death screen opens, and after the delay the
+    // death music plays from bar 1.
+    let mut world = ascmearc_core::World::new(content.clone(), "arena", None).expect("a run");
+    world.apply(&ascmearc_core::Action::UseTool);
+    while world.death().is_none() {
+        world.apply(&ascmearc_core::Action::Wait);
+    }
+    client.run = Some(Tracked::new(Game::from_world(world, "pip-1".into())));
+    assert_eq!(plays(&mut client, &[], 8), [(at, "death")]);
+    assert!(client.screens.shows_death());
+    // Enter leaves the death screen for the main menu: the death music fades out at once, and
+    // the Vorspiel begins after the delay.
+    let enter = [press(KeyCode::Enter)];
+    assert_eq!(plays(&mut client, &enter, 8), [(0, "stop"), (at, "title")]);
+    assert!(client.run.is_none());
+    let _ = std::fs::remove_dir_all(&dir);
 }

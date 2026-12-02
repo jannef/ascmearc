@@ -166,11 +166,14 @@ fn the_files_pair_by_stem() {
 }
 
 #[test]
-fn the_shipped_cues_name_the_vorspiel_for_the_title() {
+fn the_shipped_cues_name_the_vorspiel_for_the_title_and_the_death_music_for_death() {
     let content = crate::test_support::builtin();
     let music = content.music();
     let (index, piece) = music.cue(Place::Title).expect("the title has a cue");
     assert_eq!(piece.id, "rheingold_vorspiel");
+    assert_eq!(music.all()[index].id, piece.id);
+    let (index, piece) = music.cue(Place::Death).expect("death has a cue");
+    assert_eq!(piece.id, "wagner_death");
     assert_eq!(music.all()[index].id, piece.id);
 }
 

@@ -1,7 +1,9 @@
 # The death scene: the world turns to a paper map and burns away into the night
 
 Design note for #2391, built with it. What is built is described in `docs/dev/rendering.md`
-"The death scene"; this file records what was asked, what was considered, and why.
+"The death scene"; this file records what was asked, what was considered, and why. Since built:
+the paper's grain and the fire are drawn in the title's sub-cell dabs, and the ash is shorter
+and lets the night through (#2399, #2408); the cells under the fire below are as first built.
 
 ## 1. What was asked
 

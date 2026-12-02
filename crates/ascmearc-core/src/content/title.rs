@@ -76,8 +76,17 @@ impl TitleScene {
         );
         all.push_str(&self.water.glyphs);
         if let Some(death) = &self.death {
-            all.push_str(&death.flame_glyphs);
-            all.push_str(&death.ash_glyphs);
+            for glyphs in [
+                &death.fibre_glyphs,
+                &death.fox_glyphs,
+                &death.crease_glyphs,
+                &death.scorch_glyphs,
+                &death.flame_glyphs,
+                &death.char_glyphs,
+                &death.ash_glyphs,
+            ] {
+                all.push_str(glyphs);
+            }
         }
         all.chars().filter(|c| *c != ' ').collect()
     }
