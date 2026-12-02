@@ -4,9 +4,10 @@
 //! dynamics share, `dB = 40 log10(v / max)`, which is also General MIDI's curve for channel
 //! volume: so `v = max × 10^(dB / 40)`, rounded to the nearest. [`share`] is `10^(dB / 40)` in
 //! 32-bit fixed point, computed as `2^(−dB × log2(10) / 40)` bit by bit from a table of
-//! `2^(−2^−i)`: integer arithmetic only, the same on every machine. Its error is under one part
-//! in 10^8, far below the step of a 16-bit velocity; the tests check it against values worked
-//! out apart, in 80-digit decimal arithmetic.
+//! `2^(−2^−i)`: integer arithmetic only, the same on every machine. Its error is under two of
+//! its 2^−32 steps (under one part in 10^9 of full scale), far below the step of a 16-bit
+//! velocity; the tests check it against values worked out apart, in 80-digit decimal
+//! arithmetic.
 
 use crate::fixed::Fixed;
 
