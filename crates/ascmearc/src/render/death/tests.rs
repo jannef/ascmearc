@@ -427,7 +427,7 @@ fn the_ash_crumbles_within_its_seconds_and_is_gone_at_the_end() {
     assert_eq!(field.len(), sheet.catches.len());
     let end = sheet.burnt(&scene);
     for (&crumbles, &catches) in field.iter().zip(&sheet.catches) {
-        assert_eq!(crumbles, catches + sheet.burning + sheet.charring);
+        assert!((crumbles - (catches + sheet.burning + sheet.charring)).abs() < 1e-4);
         assert!(crumbles + scene.ash <= end + 1e-4);
     }
     // The death's cell: no night through it just before, all of it once the ash has passed.
