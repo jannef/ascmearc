@@ -101,6 +101,7 @@ mod target;
 pub(crate) mod text;
 mod text_field;
 mod title_scene;
+mod vignette;
 mod weapon_skills_screen;
 mod zone_tint;
 

@@ -18,6 +18,7 @@ use super::motion::{self, Motion};
 use super::slow_eyes::{self, SlowEyes};
 use super::sounds::{self, SoundMarkers};
 use super::spells::{self, Spells};
+use super::vignette::{self, Vignette};
 use super::{
     DevOverlays, MapKey, altar_halo, fields, flames, glyphs, morph_demo, particle_mask, rain,
     sensed, spell_glow, target, title_scene,
@@ -96,6 +97,8 @@ pub(crate) struct MapPresentation {
     spell_lights: SpellLights,
     /// The eyes getting used to a sharp change of light.
     eyes: SlowEyes,
+    /// The vignette, and the shadows of hard blows on the player.
+    vignette: Vignette,
     /// The free glyphs and the glows of this frame, pushed anew each frame.
     pub free: FreeGlyphs,
     pub glows: Glows,
@@ -130,6 +133,7 @@ struct Memory {
     spells: [Seen; 2],
     sounds: Seen,
     eyes: Seen,
+    vignette: Seen,
     /// What the map grid was last drawn for, and the run and the overlays then.
     drawn: Option<MapKey>,
     map: [Seen; 2],
@@ -196,6 +200,7 @@ impl MapPresentation {
         self.motion = Motion::default();
         self.dying = Dying::default();
         self.eyes = SlowEyes::default();
+        self.vignette = Vignette::default();
     }
 
     /// Shows the title scene (`title_scene.rs`) on the map's layers: the frame of a client
@@ -258,6 +263,7 @@ impl MapPresentation {
         spells::track(game, visual, effects, &mut self.spells, &mut m.spells);
         sounds::track(game, visual, &mut self.sounds, &mut m.sounds);
         slow_eyes::track(game, visual, effects, &mut self.eyes, &mut m.eyes);
+        vignette::track(game, visual, effects, &mut self.vignette, &mut m.vignette);
 
         super::draw_map_layer(
             game,
@@ -500,8 +506,14 @@ impl MapPresentation {
         particles::compose(resend, &self.particles, params, rows, Some(fit), sent)
     }
 
-    /// The frame's tints over the map viewport at `time` (`Frame::post`).
+    /// The frame's tints over the map viewport at `time` (`Frame::post`): the merged fades,
+    /// then over a run the vignette and the blows' shadows (`vignette.rs`).
     pub(crate) fn pack_tints(&mut self, screen_fades: bool, time: f32) -> Vec<frontend::Tint> {
-        post::compose(&mut self.tints, screen_fades, self.grid.clip, time)
+        let clip = self.grid.clip;
+        let mut tints = post::compose(&mut self.tints, screen_fades, clip, time);
+        if self.memory.owner == Some(Layers::Run) {
+            tints.extend(vignette::tints(&self.vignette, screen_fades, clip, time));
+        }
+        tints
     }
 }
