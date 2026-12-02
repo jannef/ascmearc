@@ -1,0 +1,46 @@
+# The portative organ (#2457): the patch the tavern's organist plays, a sound of category "music"
+# like music.toml's (docs/dev/music.md "The loader"; the fields: README.toml). A file of its own,
+# so the organ is added beside the orchestra and changes none of it.
+#
+# A portative's pipes are small open flue pipes: a nearly pure tone with a few harmonics, which
+# speaks with a short breathy "chiff" before it settles, over the hiss of the wind the bellows
+# push through the pipe's mouth. Here:
+#   - the pipe: a bank of four harmonic partials, the octave and the twelfth clearly there, the
+#     fourth faint (a small principal, not a reed);
+#   - the wind: a steady breath, quiet, around the mouth's hiss, which is louder for an instant as
+#     the pipe speaks (the breath's onset);
+#   - the chiff: the octave and the twelfth sounding first and fading within a tenth of a second,
+#     a second layer of two partials that die away on their own while the pipe holds.
+# A pipe has no vibrato and no swell: it is on or off, and stops as the key is let go.
+# What it costs the audio thread is ascmearc_synth::cost's: 1.88 planning voices a note
+# (measured 1.14 by tests/pool_cost.rs's method, 2026-12-02); the set never sounds more than six.
+
+[[sound]]
+id = "portative"
+category = "music"
+root = "C5"
+spatial = false
+
+[[sound.layer]]                 # the pipe's steady tone and the wind
+wave = "sine"
+freq = 523.251
+attack = 0.03
+decay = 0.07
+partials = [
+    { ratio = 1.0 },
+    { ratio = 2.0, level = -8 },
+    { ratio = 3.0, level = -15 },
+    { ratio = 4.0, level = -24 },
+]
+breath = { level = -36, centre = 3500, q = 0.7, onset = { level = -16, fall = 0.05 } }
+
+[[sound.layer]]                 # the chiff: the octave and twelfth speak first, then fade
+wave = "sine"
+freq = 523.251
+attack = 0.004
+decay = 0.05
+level = -14
+partials = [
+    { ratio = 2.0, decay = 0.12 },
+    { ratio = 3.0, level = -5, decay = 0.08 },
+]

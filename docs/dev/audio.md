@@ -84,7 +84,7 @@ numbers file missing names the first family that holds a sound. Each refusal has
 `Sounds::all`), checks it as a patch with the music's limits (`validate_patch`, docs/dev/music.md
 "The loader"), and counts it in neither `sounds` nor `buffers`. The map cannot name one, the
 sound set holds none, and `cargo xtask sfx` leaves them to `cargo xtask music`. Its bus is the
-music's (`BUS_MUSIC`). The patches are `data/sounds/music.toml`.
+music's (`BUS_MUSIC`). The patches are `data/sounds/music.toml` (the orchestra) and `organ.toml` (the portative).
 
 **Content with no sound in it loads**, with or without the folder: `SoundLimits::default()` and
 `SoundMix::default()` are the shipped files' numbers (a test holds them equal), used only where

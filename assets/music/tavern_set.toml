@@ -1,0 +1,46 @@
+# The tavern's set (#2457): the organist at the portative in Godgifu's Gaesthus. Every voice of the
+# score on the one patch, `portative` (data/sounds/organ.toml): one small organ, both hands. The
+# score's tempos (the transcriber's: the prints have none) and no dynamics: a pipe organ's pipes
+# have one loudness, so the whole set plays at the default level and the hands are balanced by
+# gain alone.
+#
+# THE SET: the estampie, the saltarello, and "Sumer is icumen in" (its tune over the two voices
+# of the pes), a bar of rest between each; after the rota's last bar, 2 s of silence and the
+# estampie again, so the organist plays the set round and round.
+#
+# THE HANDS: an organ is heard from one place, so the voices sit close together, the upper a
+# little left and the lower a little right, as at a keyboard seen from the room. The low voices
+# are a few dB under the tune, as a player leans on the melody.
+#
+# THE ORNAMENTS: the estampie's ornament sign (written !pralltriller!: main, upper, main) is
+# played quick and light, a thirty-second each, the default.
+#
+# NO PERFORMANCE NOTES: the score's header lists no printed word for this file to read.
+
+[piece]
+gain = 1.5            # a small organ, a little under the orchestra's pieces (about -24 LUFS against their -22)
+
+[loop]
+from = "1@1"
+rest = 2
+
+[[voice]]
+id = "Hi"
+patch = "portative"
+pan = -0.08
+gain = 0.0
+gm = 20
+
+[[voice]]
+id = "Lo"
+patch = "portative"
+pan = 0.06
+gain = -4.0
+gm = 20
+
+[[voice]]
+id = "Pes"
+patch = "portative"
+pan = 0.1
+gain = -4.0
+gm = 20
