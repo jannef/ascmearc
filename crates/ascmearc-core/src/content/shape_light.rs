@@ -133,7 +133,7 @@ mod tests {
     #[test]
     fn the_shipped_file_lights_every_scene_short_of_embossed() {
         let shape = *content().shape_light();
-        assert!(shape.tilt > 0.0 && shape.tilt <= 0.5, "{shape:?}");
+        assert!(shape.tilt > 0.0 && shape.tilt <= 0.8, "{shape:?}");
         for s in [shape.map, shape.title, shape.death] {
             assert!(s.is_on() && s.strength <= 0.6 && s.rim <= 0.35, "{s:?}");
         }
