@@ -825,7 +825,8 @@ hall. Music only; the effects never write the rears.
 - **What it costs**: `the_hall_costs` in `tests/pool_cost.rs` (ignored; run as the pool's
   measurement is): 16 to 17 ns a sample at 48 and 192 kHz on the Apple M5 Pro (release,
   2026-12-02, load about 15), under half the planning voice, once a stream; the budget does
-  not price it.
+  not price it: against `budget`'s 12 000 000 voice-samples a second that is under 0.2% at a
+  timed rate of 48 kHz and under 1% at 192 kHz, far less than a tier's step.
 - **The speakers** (docs/dev/client.md "The engine's mixer", `audio/layout.rs`' table): the
   rear plane goes to the surrounds on quad and 5.x, to both pairs × √½ on 7.x, and where there
   are none (stereo, 2.1, mono) it is folded into the ear of its side × √½ (−3 dB). So **on
