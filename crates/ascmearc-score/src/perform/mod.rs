@@ -25,7 +25,7 @@ mod errors_tests;
 #[cfg(test)]
 mod ornament_tests;
 #[cfg(test)]
-mod proptests;
+pub(crate) mod proptests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]

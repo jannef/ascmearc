@@ -5,7 +5,8 @@ what is built of it: the `ascmearc-score` crate, whose first stage reads ABC 2.1
 syntax tree and whose second expands a tune into its Timeline, the notes in the order they are
 played (design §5); beside them, the tempo map turns positions into exact seconds and seconds
 into samples (design §7.3); and the third performs a Timeline with its performance file into a
-Score, the event list (design §6, §7). Nothing uses the crate yet.
+Score, the event list (design §6, §7); a Score exports to MIDI files (design §13). Only
+`cargo xtask music` uses the crate yet.
 
 "§" with no other name is a section of *The abc music standard 2.1*
 (https://abcnotation.com/wiki/abc:standard:v2.1); "design §" is the design's.
@@ -16,7 +17,8 @@ Score, the event list (design §6, §7). Nothing uses the crate yet.
 `serde_spanned` (the place of each value of a performance file; nothing of its own without its
 `serde` feature), and `serde` behind the crate's `serde` feature, on by default, for the
 performance file's types (for its tests `proptest`, `insta`, and, to read the corpus's abcjs
-files, its list of differences, and the performance files, `serde_json` and `toml`), no I/O, no
+files, its list of differences, and the performance files, `serde_json` and `toml`; to read
+its MIDI export back, `midi-msg`), no I/O, no
 clock, no threads, no `unsafe`, and **no floating-point arithmetic**
 (design §14): clippy's float-arithmetic lint is denied for the crate in `src/lib.rs`, and
 `src/float_tests.rs` reads the sources, tests included, and fails on a float type named
@@ -490,6 +492,73 @@ passes, is at least the player's peak at seven rates from 8 000 to 768 000 Hz (t
 placed on samples as design §10.1 places them, half-open, the tail rounded up), never falls
 when a tail grows, and bounds each channel's. Its regression file holds a case that a zero
 guard fails at 8 000 Hz.
+
+## The export
+
+`src/midi/` is design §13: `midi::smf(&Score)` and `midi::clip(&Score)` give the bytes of a
+Standard MIDI File (format 1) and of a MIDI 2.0 Clip File (`.midi2`), or an `Error` that names
+its place as the dump does. Pure functions; `cargo xtask music --midi` writes the files to
+`target/music/` (`docs/dev/cli.md`). Never read by the game, never committed.
+
+| Module (`src/midi/`) | What |
+|---|---|
+| `mod.rs` | `Error`; the clock; the conductor's tempos and meters; a channel's controls and a note's ramps, stepped each 1/32 note; a ramped note's peak |
+| `level.rs` | dB to velocities and volumes by `v = max × 10^(dB / 40)`, the standard's §4.14 velocities' curve and General MIDI's volume curve, in integers (a table of `2^(−2^−i)`); pans |
+| `smf.rs` | the `.mid`: a conductor's track and a track a voice; lanes (spare channels) |
+| `clip.rs` | the Clip File, each message's layout with its section of M2-116-U and M2-104-UM |
+
+**Exact time.** Ticks a quarter note are the least common multiple of the denominator of every
+time in the file (notes, ramp steps, tempo segments, bars, the end), in quarter notes. Past
+what the header holds (a `.mid`'s 15 bits, a Clip File's 16) the export is refused, naming
+the note or the place: a time is never rounded. Only a tempo is: a Set Tempo is whole
+microseconds (a `.mid`) or tens of nanoseconds (a Clip File) a quarter note, rounded to the
+nearest, halves up.
+
+**What each format holds**, beyond design §13.1's table:
+
+| Question | Answer |
+|---|---|
+| Levels | a note's velocity from its gain; a channel's volume (controller 7) from its gain, the piece's trim, and its gain lane; both by the curve above. A level above 0 dB is held at the format's top |
+| A note's gain ramp that rises | the volume cannot rise past its full value, so the note's velocity carries the ramps' peak and the ramp is told as a volume falling from it: the sum is the note's level at every step |
+| Pan | −1 to 1 as 0 to 127, 64 the centre (a `.mid`); 0 to 2^32 − 1, 2^31 the centre (a Clip File) |
+| Meters | a time signature where the bars as played change it: a bar's length as played (so a pickup is a short bar) over its meter's denominator, or the smallest power of two above it that makes the count whole, at most 2^7; free meter, none |
+| The loop | not exported: the file is one pass |
+| `.mid` channels | each voice its own, in order, channel 10 skipped; a voice takes a **spare channel** for a unison (two of its notes of one pitch at once) and for a note with ramps of its own while another of its notes sounds; the moved note says why in a text event |
+| `.mid` ports | a port is 16 channels (15, channel 10 skipped): past 15 in all, the voices fill port 0 in order, then port 1, and so on, each voice's track whole on one port and named by a MIDI Port meta event (`FF 21 01 pp`, RP-019); a file of one port has none. A voice of more than 15 channels, or more than 128 ports, is refused. The *Vorspiel*, of 37 voices, takes three |
+| `.mid` pitch ramps | the spare channel's pitch bend, its range (RPN 0) the ramps' most in whole semitones, at least 2 |
+| Clip File channels | a voice is a group and a channel, in order (256 in all) |
+| Clip File notes | a pitch off the grid, and a unison's second note, carry the attribute Pitch 7.9 (rounded to 1/512 semitone) on the lowest note number free on the channel |
+| Clip File ramps | Registered Per-Note Controllers: Volume (#7) and Pitch 7.25 (#3, the absolute pitch, exact: 16.16 shifted by 9), each set back at the note's end, as both persist on the note number. Not per-note pitch bend, whose range would need setting |
+| Clip File layout | the header's Delta Clockstamp and DCTPQ; the tempo and time signature after Start of Clip (M2-116-U §7.1.1, §7.1.2), not in the header; a Delta Clockstamp before every message, of 0 for simultaneous ones; a gap past 2^20 ticks as full Delta Clockstamps each with a NOOP |
+
+The specifications' text (M2-116-U v1.0, M2-104-UM v1.1.2) was read; their bit figures did
+not extract as text, so each message's bit layout is as the specification's prose and three
+open implementations that agree give it (AM_MIDI2.0Lib, cmidi2, ktmidi).
+
+### The export's tests
+
+- `midi/smf_tests.rs`: the round trip of design §15.3. `midi-msg` (MIT; `midly`'s Unlicense is
+  not on `deny.toml`'s list) reads the `.mid` back: every note at its exact tick, of its length
+  and pitch, on its voice's track; each tempo segment at its tick, its microseconds within
+  half of one of the exact period's. By hand: a file's bytes; velocities; a unison's and a
+  ramped note's spare channel; a lane; voices over two ports, and the *Vorspiel* over three; a pickup and a meter change; each refusal with its place.
+- `midi/abcjs_tests.rs`: abcjs's MIDI (kept in each case's `.abcjs.json`) against ours, both
+  read by `midi-msg`, for every corpus case with no mark and no grace note and not in
+  `differences.toml`, performed with every gate at 1: the same notes, voice by voice. abcjs
+  counts 480 ticks a quarter note, so a time off that grid must be within less than one of its
+  ticks, and every other equal; two tuplet cases where abcjs's summed rounding drifts are held
+  to the same pitches in order and every time within less than four of its ticks (`DRIFT`;
+  they drift by up to three), and must still drift.
+- `midi/clip_tests.rs`: a Clip File's words typed from the specifications; its content (read
+  by `midi/read.rs`'s reader, written from the specifications apart from the writer) equal to
+  the `.mid`'s; Pitch 7.9 for a unison and a quarter tone; the per-note controllers; a long gap;
+  a regression snapshot of a two-voice piece. Our code reading our code: not an oracle until
+  another reader of Clip Files exists (design §13.2).
+- `midi/proptests.rs`: the generated pieces of the performance's properties (graces and
+  ornaments among them) export to both, read back, and agree, with pitch ramps added too; or are
+  refused for the clock, which is checked apart from the writer (the lcm of a subset of the
+  file's times passes the limit). At least nine in ten of a fixed run export to each format.
+- `midi/level.rs`: the curve against values worked out in 80-digit decimal arithmetic.
 
 ## Fuzzing
 
