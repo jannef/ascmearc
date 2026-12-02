@@ -537,7 +537,7 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
     cells, by day and night in any weather), and motes in the light (`data/particles/motes.toml`,
     `docs/design/fx-eye-candy.md` 4.11: faint specks of dust drifting for three or four seconds
     over `roofed` `ground` cells whose field light is at least 1.1, and on a dungeon's `ground`
-    only at 2.0, the pool about a brazier, above a carried light's). The field light
+    only at 2.1, the pool about a brazier, above a carried light's). The field light
     (`render/lighting.rs`, the light flag texture's two last bytes) is the brightest channel of
     the snapshot's steady light, the same in basic and dynamic light: no spell flash or its
     bounce, spell light, burning missile, flicker, cloud or creature shadow, spell darkening, or

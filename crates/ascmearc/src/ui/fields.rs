@@ -149,7 +149,7 @@ mod tests {
         // A dungeon has no roof of its own, so its floor's motes ask for a brazier's light.
         assert_eq!(
             motes("showcase"),
-            [(roofed, [1.1, f32::MAX]), (ground, [2.0, f32::MAX])]
+            [(roofed, [1.1, f32::MAX]), (ground, [2.1, f32::MAX])]
         );
         // The overworld has no roofed cell, so the row spawns nowhere there.
         assert_eq!(motes("world"), [(roofed, [1.1, f32::MAX])]);

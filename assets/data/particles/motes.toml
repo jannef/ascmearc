@@ -1,9 +1,10 @@
 # Motes in the light (docs/design/fx-eye-candy.md 4.11, #2258): in strongly lit air under a
 # roof, a few specks of dust drift slowly, each for three or four seconds, faint. Fields over
-# the cells in sight whose light (tested by the engine, cell by cell) is strong: a building's
-# floor lit by the sun through its door or window or by its lamps, and in a dungeon only the
-# pool about a brazier or a hearth, which is brighter than a carried light. README.toml has the
-# fields.
+# the cells in sight whose steady light (the field light, tested by the engine cell by cell: no
+# flash, flicker, or eyes) is strong: a building's floor lit by the sun through its door or
+# window (1.1 to 1.2) or by its lamps, and in a dungeon only the pool about a brazier or a
+# sconce (2.1 and up), above a carried light and a lit level's floor (up to 2.0). README.toml
+# has the fields.
 
 [[particle]]
 id = "light_motes"
@@ -28,9 +29,9 @@ on = "field"
 where = ["roofed", "ground"]
 when = { light = { min = 1.1 } }
 
-# A dungeon's floor: only the pool about a brazier or a hearth.
+# A dungeon's floor: only the pool about a brazier or a sconce.
 [[placement]]
 kind = "light_motes"
 on = "field"
 where = ["ground"]
-when = { level = ["dungeon"], light = { min = 2.0 } }
+when = { level = ["dungeon"], light = { min = 2.1 } }
