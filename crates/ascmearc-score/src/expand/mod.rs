@@ -16,7 +16,7 @@ mod unroll;
 mod written;
 
 #[cfg(test)]
-mod corpus_tests;
+pub(crate) mod corpus_tests;
 #[cfg(test)]
 pub(crate) mod proptests;
 #[cfg(test)]

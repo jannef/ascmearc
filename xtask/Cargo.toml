@@ -23,6 +23,8 @@ ascmearc-core.workspace = true
 ascmearc-engine = { workspace = true, features = ["audio-device"] }
 ascmearc-icon.workspace = true
 ascmearc-lang.workspace = true
+# `cargo xtask music`: pieces compiled, dumped, and exported to MIDI.
+ascmearc-score.workspace = true
 # `cargo xtask sfx` renders the sounds, read from their toml form.
 ascmearc-synth = { workspace = true, features = ["serde"] }
 workspace-hack.workspace = true
