@@ -220,23 +220,23 @@ impl GraveyardScreen {
         ScreenAction::Stay
     }
 
-    /// Each entry's rows for an inner width of `width`, a gap after each but the last.
+    /// Each entry's rows for an inner width of `width`, without the gap between entries.
     fn blocks(&self, width: i32, clock: Clock) -> Vec<usize> {
-        let n = self.entries.len();
-        (self.entries.iter().enumerate())
-            .map(|(i, e)| 1 + e.more(width, clock).len() + usize::from(i + 1 < n))
+        (self.entries.iter())
+            .map(|e| 1 + e.more(width, clock).len())
             .collect()
     }
 
-    /// The pages, each the range of entries it shows, for `room` rows: as many entries as fit,
-    /// at least one each. One empty page for no entries.
+    /// The pages, each the range of entries it shows, for `room` rows: as many entries as fit
+    /// with a gap row between two entries on the same page (none after a page's last), at least
+    /// one each. One empty page for no entries.
     fn pages(blocks: &[usize], room: usize) -> Vec<std::ops::Range<usize>> {
         let mut pages = Vec::new();
         let mut start = 0;
         while start < blocks.len() {
-            let (mut end, mut rows) = (start, 0);
-            while end < blocks.len() && (end == start || rows + blocks[end] <= room) {
-                rows += blocks[end];
+            let (mut end, mut rows) = (start + 1, blocks[start]);
+            while end < blocks.len() && rows + 1 + blocks[end] <= room {
+                rows += 1 + blocks[end];
                 end += 1;
             }
             pages.push(start..end);
@@ -251,7 +251,8 @@ impl GraveyardScreen {
     pub fn draw(&self, console: &mut Console, clock: Clock) {
         let width = WIDTH.min(console.cols() as i32) - 4;
         let blocks = self.blocks(width, clock);
-        let total = (blocks.iter().sum::<usize>() as i32).max(1);
+        let gaps = blocks.len().saturating_sub(1);
+        let total = ((blocks.iter().sum::<usize>() + gaps) as i32).max(1);
         let rows = (total + EXTRA).min(console.rows() as i32);
         let room = (rows - EXTRA).max(1) as usize;
         let pages = Self::pages(&blocks, room);
@@ -414,6 +415,28 @@ cause = "bleeding"
         s.handle(&Press::nav(Nav::PrevPage));
         assert!(drawn(&s, 100, 9).contains("Wynn"));
         assert_eq!(s.handle(&Press::nav(Nav::Back)), ScreenAction::Close);
+    }
+
+    #[test]
+    fn a_page_holds_entries_that_exactly_fill_it() {
+        // Seven entries of three rows need 7 * 3 + 6 gaps = 27 rows: no gap after the last.
+        let pages = GraveyardScreen::pages(&[3; 14], 27);
+        assert_eq!(pages, vec![0..7, 7..14]);
+    }
+
+    #[test]
+    fn a_page_one_row_short_holds_one_entry_fewer() {
+        let pages = GraveyardScreen::pages(&[3; 14], 26);
+        assert_eq!(pages, vec![0..6, 6..12, 12..14]);
+    }
+
+    #[test]
+    fn an_entry_taller_than_the_room_gets_a_page_of_its_own() {
+        assert_eq!(
+            GraveyardScreen::pages(&[2, 9, 2], 5),
+            vec![0..1, 1..2, 2..3]
+        );
+        assert_eq!(GraveyardScreen::pages(&[], 5), vec![0..0]);
     }
 
     #[test]
