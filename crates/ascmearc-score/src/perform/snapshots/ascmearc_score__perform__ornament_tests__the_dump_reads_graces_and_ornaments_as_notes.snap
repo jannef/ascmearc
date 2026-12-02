@@ -1,0 +1,20 @@
+---
+source: crates/ascmearc-score/src/perform/ornament_tests.rs
+expression: "crate::dump::score(&s, \"ornaments\", &abc)"
+---
+score ornaments  tune 1  1 bars  length 1  4 s  no loop  gain 0.00
+grid 32  base 1
+tempo   0          period 4          bar 1:1
+channel 0   1      sine         pan 0.00  gain 0.00
+note    #0      0          +7/32       ch0   C4     60.0000   -13.00 dB  bar 1:1        @8:4
+note    #1      7/32       +1/32       ch0   D5     74.0000   -13.00 dB  bar 1:1+7/8    @8:10
+note    #2      1/4        +1/32       ch0   D4     62.0000   -13.00 dB  bar 1:2        @8:10
+note    #3      9/32       +1/32       ch0   C4     60.0000   -13.00 dB  bar 1:2+1/8    @8:10
+note    #4      5/16       +3/16       ch0   D4     62.0000   -13.00 dB  bar 1:2+1/4    @8:10
+note    #5      1/2        +1/4        ch0   D#4    63.0000   -13.00 dB  bar 1:3        @8:19
+note    #6      3/4        +1/4        ch0   C4     60.0000   -13.00 dB  bar 1:4        @8:32
+note    #7      25/32      +7/32       ch0   D#4    63.0000   -13.00 dB  bar 1:4+1/8    @8:33
+note    #8      13/16      +3/16       ch0   G4     67.0000   -13.00 dB  bar 1:4+1/4    @8:34
+ramp    #5      pitch 1/2        ..17/32      -2.00 → 0.00
+ignored none
+warning none

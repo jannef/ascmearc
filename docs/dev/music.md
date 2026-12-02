@@ -356,18 +356,18 @@ accepted one, at every rate up to 2^20 and below zero, equals one computed in bi
 ## The performance
 
 `src/perform/` is design §6, the third stage: a Timeline and its performance file to a `Score`
-(`src/score.rs`, design §7.1). It is built in three parts (design §16, M2c): this first one
+(`src/score.rs`, design §7.1). It is built in three parts (design §16, M2c): the first
 performs everything a score's marks and a performance file say but grace notes and ornaments,
-which it refuses with their place until the second part plays them; the third counts the voices
-(design §9.4).
+the second plays those, and the third counts the voices (design §9.4).
 
 | Module | What |
 |---|---|
-| `perform/mod.rs` | `compile(texts, performance, defaults, limits)`: parse, expand, perform, every error a `PieceError` placed in its file (`Score` with the `.abc`'s `Diagnostic`, `Performance` or `Defaults` with a line and column); `perform` for a Timeline already made; `tune` |
-| `perform/file.rs` | the performance file's types and `defaults.toml`'s, `Deserialize` behind the crate's `serde` feature (on by default): every value a `Spanned` (re-exported from the `serde_spanned` crate), so an error names its line; unknown fields are errors. `Exact`: an integer or a fraction string, for every number that reaches time (tempos, the rest, the fermata, the breath, and every gate) |
-| `perform/settings.rs` | the mark tables merged, each field from the piece's file or else `defaults.toml`, which must give every one; every number's range |
+| `perform/mod.rs` | `compile(texts, performance, defaults, limits)`: parse, expand, perform, every error a `PieceError` placed in its file (`Score` with the `.abc`'s `Diagnostic`, `Performance` or `Defaults` with a line and column); `perform(timeline, tune, performance, defaults, texts, limits)` for a Timeline already made; `tune` |
+| `perform/file.rs` | the performance file's types and `defaults.toml`'s, `Deserialize` behind the crate's `serde` feature (on by default): every value a `Spanned` (re-exported from the `serde_spanned` crate), so an error names its line; unknown fields are errors. `Exact`: an integer or a fraction string, for every number that reaches time (tempos, the rest, the fermata, the breath, every gate, and every length of `[grace]` and `[ornament]`) |
+| `perform/settings.rs` | the mark tables merged, each field from the piece's file or else `defaults.toml`, which must give every one (an ornament's fields one by one); every number's range |
 | `perform/position.rs` | positions: `"17"`, `"17:4"`, `"17:2+1/2"`, `"12@2"`, `"end"` |
 | `perform/notes.rs` | each voice's notes: gains, gates, hairpins, expressions, fermata stretches; the order and the ids |
+| `perform/ornaments.rs` | grace notes placed (design §6.2's table), ornaments to steps, the arpeggio's delays, the extended trill's reach: what `notes.rs` turns into notes |
 | `perform/lanes.rs` | lanes to channel ramps |
 | `perform/tempo.rs` | the tempo map's plan (M2b builds it) and the loop |
 | `perform/voices.rs` | the voice count (design §9.4): `count(score, tails_us)`, the most notes that sound at once, for the piece and each channel, and where each is first reached; `check`, which refuses a piece past the limit or a channel past its `[[voice]].voices`; `dump` |
@@ -376,8 +376,7 @@ which it refuses with their place until the second part plays them; the third co
 | `fixed.rs` | `Fixed`, 16.16: gains in dB, pitches in semitones, pans (never a number that reaches time); `Fixed::from_toml`, the crate's one float, and `float_tests`'s one allowed file |
 
 `assets/music/defaults.toml` holds the starting numbers of design §6.2 (`[dynamics]`, `[gate]`,
-`[time]`); the tests read it, and M4a loads it with the content. `[grace]` and `[ornament]` join
-it with the second part.
+`[time]`, `[grace]`, `[ornament]`); the tests read it, and M4a loads it with the content.
 
 ### Decisions the design leaves open
 
@@ -393,9 +392,22 @@ it with the second part.
 | An expression | holds from its position until the voice's next dynamic mark or its next expression, whichever is first; two may not start on one voice at one time |
 | A fermata | on a note, its own length, ties joined; on a rest, the rest's; on a chord, its first note's |
 | A chord's lengths | each note is gated on its own |
+| A grace's length | its written length (`{g2}` is 2) times `[grace].length`, or `[grace].acciaccatura` for `{/...}`; a grace chord is one grace note of several pitches. Each grace note sounds its whole length (no gate), at the voice's level where it sounds, with the graced note's expression and no accent |
+| Where graces take their time | design §6.2's table. "The note before" is every note of the layer that ends where the graced item starts (a tie's joined note too); its room is its written length less what its own graces took and less the breath when the graced item has one, so that the graces and the breath never together leave it without length; "most of" it is of the shortest such note. With `"on"`, the graced item's notes start after the graces and are that much shorter; "most of" their own note is of the item's shortest, less a breath after it. A note's gate applies to what the graces left it. `[grace].most` is above 0 and **below** 1, so no note is left with no length |
+| Graces with nothing to grace | before a rest: refused at the grace. Inside a tied note (`c-{d}c`): refused by the expander, at the grace (§4.12: the two are one note) |
+| Notes past the limit | `Limits::notes` (design §5.4) holds for the notes **performed**, graces and ornament steps counted, not only the expander's written ones: past it, the piece is refused at the written note whose ornament or grace crosses it |
+| An extended trill on a rest | `!trill(!` or `!trill)!` on a rest is refused by the expander, at the mark (a rest has no ornament; other decorations on a rest are ignored, §4.4) |
+| An ornament's neighbours | the scale degrees below and above the note, in the key in force with the bar's accidentals as they stand at the note, transposed with it: the expander keeps them on each `ChordNote` (`lower`, `upper`), and the performance refuses one outside MIDI's 0 to 127 when an ornament sounds it |
+| Which ornament | `!trill!` `T`; `!mordent!` `!lowermordent!` `M` (main, lower, main: `[ornament].mordent`); `!pralltriller!` `!uppermordent!` `P` (main, upper, main); `!turn!` and `!invertedturnx!` (upper, main, lower, main: `turn`); `!invertedturn!` and `!turnx!` (lower, main, upper, main: `invertedturn`: a stroke through a turn inverts it, in common practice; ABC 2.1 states no equivalence for the two); `!roll!` `~` (main, upper, main, lower, main). On a chord, each note is ornamented with its own neighbours. Two different ones on one note are refused |
+| An ornament's length | it fills the note's **sounding** length, its gate applied, so a staccato trill is a short trill. Its steps are legato, each sounding its whole step; a trill's count is the most whole steps that fit and end on the main note (from `"upper"`, an even count), the rest joining the last; a fixed ornament plays at its step and its last main note holds the rest; a note shorter than the ornament's steps (two for a trill from the upper note) has them shortened alike |
+| An ornament's gain | each step takes the voice's level at its own onset (a trill under a hairpin swells with it), with the note's expression; an accent or an sfz is on its first step only |
+| An extended trill | `!trill(!` to `!trill)!`, both marks on notes: every note from the first to the last, both included, trills as if marked `T`. It opens and closes in its layer; one inside another is refused |
+| An arpeggio | on a chord (on the item or any of its notes): the notes enter `spread` apart, lowest first (unisons as written), each ending where it would have; the spread is shortened so the highest enters before the shortest note ends (at most the shortest's length over the number of notes). On a single note it does nothing |
+| A slide | a pitch ramp on the note's first step, from `[ornament].slide.from` semitones to 0 over `over` whole notes, or the step's length if shorter. A `from` of 0 makes no ramp |
+| An expression's note count | the written notes it reached: not the graces or an ornament's extra steps |
 | Note order | by onset, channel, pitch, then the place written and the length; the id is the index |
 | Where a refusal is placed | in the file and line that caused it: a voice with no `[[voice]]` at the score's `V:` field that first names it (its first bar when the score has none); a lane point that takes the grid past 2^32 at the point; the piece's length, grid, or rest at the `[loop]`, or with no loop at the tempo it starts in (the `[tempo]`'s `bpm`, else the score's first `Q:`) |
-| Ranges | gains −60 to 12 dB (the piece's trim −24 to 12); an accent's and an sfz's 0 to 24; a hairpin's above 0 to 24; pans −1 to 1, a pan with its lanes too; gates above 0 to 1, exact (`"23/25"`, never `0.92`: a gate reaches time, and 16.16 fixed point would add 2^16 to the grid); `breath` 0 to 1 whole note; `fermata` 1 to 8; the loop's rest 0 to 60 s; `voices` 1 to 128; `gm` 0 to 127. Nothing is clamped |
+| Ranges | gains −60 to 12 dB (the piece's trim −24 to 12); an accent's and an sfz's 0 to 24; a hairpin's above 0 to 24; pans −1 to 1, a pan with its lanes too; gates above 0 to 1, exact (`"23/25"`, never `0.92`: a gate reaches time, and 16.16 fixed point would add 2^16 to the grid); `breath` 0 to 1 whole note; `fermata` 1 to 8; `[grace]`'s lengths above 0 to 1 whole note and its `most` above 0 and below 1; `[ornament]`'s steps, spread, and slide length 1/256 to 1 whole note, exact (the floor bounds the notes one ornament makes); `slide.from` −24 to 24 semitones; the loop's rest 0 to 60 s; `voices` 1 to 128; `gm` 0 to 127. Nothing is clamped |
 
 ### The score's dump
 
@@ -431,9 +443,18 @@ A ramp's tempo is printed as its segments, one a step, rather than design §7.5'
   10681/39 s); the loop after a pickup; a chord of unequal notes; the order; a dynamic in an
   overlay; a piece restating a default; the query; the dump (an `insta` snapshot on top); the
   *Vorspiel* with a stand-in performance.
+- `perform/ornament_tests.rs`, by hand, the same way: a grace in each row of design §6.2's
+  table (before, first of its voice, after a rest, longer than `most` of the note before,
+  shortened alike on its own note), `takes = "on"`, an acciaccatura, grace lengths and a grace
+  chord, the gate on what the graces left, a grace after a tie, graces beside a breath, a grace's
+  level; a trill, its neighbour in a flat key and after a bar's accidental, one from the upper
+  note, one that does not fill its note, one over a gated length; a mordent, a pralltriller, a
+  turn, an inverted turn, a roll, a turn on a note shorter than its steps; an extended trill; an
+  arpeggio; a slide; an accent on an ornament; graces and a trill together. `ornaments.rs`'s own
+  tests check the steps and the arpeggio's delays alone.
 - `perform/errors_tests.rs`: every refusal by a fixture that names its file and line.
-- `perform/proptests.rs` (design §15.3), over generated scores with marks and generated
-  performances: every NoteOn has one NoteOff, later; nothing falls off either end and every
+- `perform/proptests.rs` (design §15.3), over generated scores with marks, ornaments, and
+  graces and generated performances: every NoteOn has one NoteOff, later; nothing falls off either end and every
   length is above zero; the lists are sorted and the ids dense; every ramp inside its note; each
   channel's lanes cover the piece; the tempo map covers it and every time is on its grid; the
   queries over a cut of the piece, joined, are the list; transposing moves only pitches; doubling

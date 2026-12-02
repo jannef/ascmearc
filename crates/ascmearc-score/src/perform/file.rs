@@ -2,11 +2,12 @@
 //! says, before anything is checked against the score. Every value keeps its place in its
 //! file, so that an error names the line.
 //!
-//! A piece's file and `defaults.toml` share the mark tables (`[dynamics]`, `[gate]`, `[time]`):
-//! the defaults give every field, and a piece may restate any of them. Unknown fields are
-//! errors. Numbers that reach time (tempos, the rest, the fermata, the breath, and every gate)
-//! are [`Exact`]: an integer or a fraction in a string, never a decimal. Every other number is a
-//! [`Fixed`].
+//! A piece's file and `defaults.toml` share the mark tables (`[dynamics]`, `[gate]`, `[time]`,
+//! `[grace]`, `[ornament]`): the defaults give every field, and a piece may restate any of them,
+//! an ornament's fields one by one. Unknown fields are errors. Numbers that reach time (tempos,
+//! the rest, the fermata, the breath, every gate, and every length of `[grace]` and
+//! `[ornament]`) are [`Exact`]: an integer or a fraction in a string, never a decimal. Every
+//! other number is a [`Fixed`].
 
 use std::fmt;
 
@@ -33,6 +34,8 @@ pub struct Performance {
     pub dynamics: Option<Spanned<DynamicsTable>>,
     pub gate: Option<Spanned<GateTable>>,
     pub time: Option<Spanned<TimeTable>>,
+    pub grace: Option<Spanned<GraceTable>>,
+    pub ornament: Option<Spanned<OrnamentTable>>,
 }
 
 /// `assets/music/defaults.toml`: the performance every piece starts from (design §6.2).
@@ -43,6 +46,8 @@ pub struct Defaults {
     pub dynamics: Option<Spanned<DynamicsTable>>,
     pub gate: Option<Spanned<GateTable>>,
     pub time: Option<Spanned<TimeTable>>,
+    pub grace: Option<Spanned<GraceTable>>,
+    pub ornament: Option<Spanned<OrnamentTable>>,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -198,6 +203,79 @@ pub struct GateTable {
 pub struct TimeTable {
     /// How many times its length a note or rest under a fermata lasts.
     pub fermata: Option<Spanned<Exact>>,
+}
+
+/// `[grace]`: how grace notes take their time (design §6.2).
+#[derive(Clone, Debug, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
+pub struct GraceTable {
+    /// Whole notes each grace note of `{...}` lasts, a written `{g}` once; `{g2}` twice that.
+    pub length: Option<Spanned<Exact>>,
+    /// The same, for an acciaccatura, `{/...}`.
+    pub acciaccatura: Option<Spanned<Exact>>,
+    /// `"before"`: the time comes off the note before; `"on"`: off the graced note.
+    pub takes: Option<Spanned<String>>,
+    /// The largest share of a note that graces may take from it.
+    pub most: Option<Spanned<Exact>>,
+}
+
+/// `[ornament]`: what each ornament plays (design §6.2).
+#[derive(Clone, Debug, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
+pub struct OrnamentTable {
+    pub trill: Option<Spanned<TrillTable>>,
+    /// `!mordent!`, `!lowermordent!`, `M`: main, lower, main.
+    pub mordent: Option<Spanned<StepTable>>,
+    /// `!pralltriller!`, `!uppermordent!`, `P`: main, upper, main.
+    pub pralltriller: Option<Spanned<StepTable>>,
+    /// `!turn!`, `!invertedturnx!`: upper, main, lower, main.
+    pub turn: Option<Spanned<StepTable>>,
+    /// `!invertedturn!`, `!turnx!` (a stroke inverts a turn): lower, main, upper, main.
+    pub invertedturn: Option<Spanned<StepTable>>,
+    /// `!roll!`, `~`: main, upper, main, lower, main.
+    pub roll: Option<Spanned<StepTable>>,
+    pub arpeggio: Option<Spanned<ArpeggioTable>>,
+    pub slide: Option<Spanned<SlideTable>>,
+}
+
+/// A trill: its step, and the note it starts on.
+#[derive(Clone, Debug, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
+pub struct TrillTable {
+    /// Whole notes each note of the trill lasts.
+    pub step: Option<Spanned<Exact>>,
+    /// `"main"` or `"upper"`.
+    pub from: Option<Spanned<String>>,
+}
+
+/// An ornament of fixed length: whole notes each of its notes lasts.
+#[derive(Clone, Debug, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
+pub struct StepTable {
+    pub step: Option<Spanned<Exact>>,
+}
+
+/// `!arpeggio!`: how far apart a chord's notes enter, low to high, in whole notes.
+#[derive(Clone, Debug, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
+pub struct ArpeggioTable {
+    pub spread: Option<Spanned<Exact>>,
+}
+
+/// `!slide!`: a pitch ramp into the note.
+#[derive(Clone, Debug, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
+pub struct SlideTable {
+    /// Semitones from the note's pitch where the ramp starts.
+    pub from: Option<Spanned<Fixed>>,
+    /// Whole notes the ramp lasts.
+    pub over: Option<Spanned<Exact>>,
 }
 
 /// A number that reaches time: an integer, or a fraction in a string (`"121/2"`); never a

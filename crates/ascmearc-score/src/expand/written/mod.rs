@@ -38,6 +38,10 @@ pub(crate) struct WNote {
     pub length: Time,
     pub tie: bool,
     pub marks: Vec<Mark>,
+    /// The sounding pitches of the scale degrees below and above it (see
+    /// [`crate::expand::ChordNote::lower`]).
+    pub lower: i64,
+    pub upper: i64,
     pub span: Span,
 }
 

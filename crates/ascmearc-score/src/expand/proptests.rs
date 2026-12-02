@@ -242,6 +242,8 @@ proptest! {
             for item in &mut v.items {
                 for note in &mut item.notes {
                     note.pitch.0 += n;
+                    note.lower.0 += n;
+                    note.upper.0 += n;
                 }
                 for g in &mut item.graces {
                     for gn in &mut g.notes {
