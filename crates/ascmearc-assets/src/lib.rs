@@ -1,3 +1,6 @@
+// Copyright © 2026 Janne Lê Forsell. Part of Ascmearc: https://github.com/jannef/ascmearc
+// Licensed under the GNU General Public License, version 3 only, with additional terms under
+// its section 7(b): see LICENSE and NOTICE in this crate's directory.
 //! The content under `assets/` for the binaries (#1587): `build.rs` embeds it here, and
 //! ascmearc-core takes it as input, [`ContentFiles`], so a data edit rebuilds this crate and the
 //! binaries above it, never the core. The game, the CLI, and xtask load the built-in copy with
@@ -20,6 +23,10 @@ pub const SHOWCASE: bool = cfg!(feature = "showcase");
 
 /// The game's font, JuliaMono Medium, whole (3.3 MB).
 pub const FULL_FONT: &[u8] = include_bytes!("../../../assets/fonts/JuliaMono-Medium.ttf");
+
+/// The font's license, the SIL Open Font License 1.1 with JuliaMono's copyright notice: the
+/// Credits screen shows it, as the license asks of a program that carries the font.
+pub const FONT_LICENSE: &str = include_str!("../../../assets/fonts/JuliaMono-OFL.txt");
 
 /// The font the game draws with: with the `font-subset` feature (the web build) the build
 /// script's subset of [`FULL_FONT`], holding the characters the sources and assets use and a

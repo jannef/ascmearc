@@ -468,7 +468,8 @@ On the main menu:
   `tests/golden/saved-characters`, whose summaries say `@VERSION@` (#1649: the screen snapshots
   write it as this version), so read straight from there they all list as another version's;
   docs/dev/saves.md), `graveyard` (the fallen, most experienced first; a
-  capture reads `graveyard.toml` from `--config-dir`), and `mods` (the Mods screen; a capture
+  capture reads `graveyard.toml` from `--config-dir`), `credits` (the license and the
+  third-party notices), and `mods` (the Mods screen; a capture
   lists the mods in `--config-dir`'s `mods/`, none without it: `--config-dir .` shows the
   repository's).
 - Character creation over New run and the steps before them, each on its preselection (the

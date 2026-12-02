@@ -22,6 +22,9 @@ text = "Continue"
 [item_controls]
 text = "Controls"
 
+[item_credits]
+text = "Credits"
+
 [item_graveyard]
 text = "Graveyard"
 

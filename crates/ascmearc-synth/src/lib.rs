@@ -1,3 +1,6 @@
+// Copyright © 2026 Janne Lê Forsell. Part of Ascmearc: https://github.com/jannef/ascmearc
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// See LICENSE-MIT, LICENSE-APACHE, and NOTICE in this crate's directory.
 //! Ascmearc's synthesiser: numbers in, samples out (docs/design/audio.md).
 //!
 //! A [`Sound`] is up to a few [`Layer`]s of numbers in real units (seconds, hertz, decibels,

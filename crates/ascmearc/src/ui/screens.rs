@@ -35,6 +35,7 @@ use super::chargen_screen::{ChoiceScreen, Draft, Picks, Step, SummaryScreen};
 use super::chargen_talents_screen::ChargenTalentsScreen;
 use super::controls_screen::ControlsScreen;
 use super::craft_pick_screen::{CraftPickScreen, craft_dialog};
+use super::credits_screen::CreditsScreen;
 use super::death_screen::DeathScreen;
 use super::describe_screen::DescribeScreen;
 use super::dialog_screen::{Dialog, DialogScreen};
@@ -93,6 +94,8 @@ pub enum ScreenName {
     Characters,
     /// The fallen, from the main menu once anyone has died: the most experienced first.
     Graveyard,
+    /// The game's license and the notices of what it ships, from the main menu.
+    Credits,
     NewRun,
     /// Character creation, over New run: choose a race.
     Race,
@@ -244,6 +247,7 @@ impl ScreenName {
             ScreenName::Main
                 | ScreenName::Characters
                 | ScreenName::Graveyard
+                | ScreenName::Credits
                 | ScreenName::NewRun
                 | ScreenName::Race
                 | ScreenName::Sign
@@ -360,6 +364,7 @@ enum Screen {
     Characters(CharactersScreen),
     /// The fallen.
     Graveyard(GraveyardScreen),
+    Credits(CreditsScreen),
     NewRun(NewRunScreen),
     /// A step of character creation.
     Choice(ChoiceScreen),
@@ -455,6 +460,7 @@ impl Screen {
             ScreenName::Graveyard => {
                 Screen::Graveyard(GraveyardScreen::new(&launch.fallen, content))
             }
+            ScreenName::Credits => Screen::Credits(CreditsScreen::new()),
             ScreenName::Pause => Screen::Menu(MainMenu::pause(run.map(Almanac::of))),
             // A release build's new run gets a seed no one chooses; a developer may type one.
             ScreenName::NewRun => {
@@ -553,6 +559,7 @@ dispatch!(
     Menu,
     Characters,
     Graveyard,
+    Credits,
     NewRun,
     Choice,
     ChargenTalents,
@@ -1117,7 +1124,10 @@ fn startup_screens(screen: Option<ScreenName>, in_run: bool) -> Vec<ScreenName> 
         }
         (
             false,
-            Some(s @ (Characters | Graveyard | NewRun | Settings | Controls | Mods | Dialog)),
+            Some(
+                s @ (Characters | Graveyard | Credits | NewRun | Settings | Controls | Mods
+                | Dialog),
+            ),
         ) => {
             vec![Main, s]
         }

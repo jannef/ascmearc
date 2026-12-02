@@ -1,3 +1,6 @@
+// Copyright © 2026 Janne Lê Forsell. Part of Ascmearc: https://github.com/jannef/ascmearc
+// Licensed under the GNU General Public License, version 3 only, with additional terms under
+// its section 7(b): see LICENSE and NOTICE in this crate's directory.
 //! Ascmearc's app icon, "the ember" (`docs/dev/icon.md`, #2294): Fyrbeorg's crater up close,
 //! drawn as a dense mosaic of the game's own glyphs. This crate is the one generator of it:
 //! the window's icon and the Dock's at run time, the Windows resource at build time, and

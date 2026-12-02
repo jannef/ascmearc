@@ -10,6 +10,8 @@
 //!
 //! Only the files git tracks are read (`git ls-files`), so build output and scratch files in the
 //! working tree never count; a binary file (one with a NUL byte or not UTF-8) is not searched.
+//!
+//! It also checks that every workspace member carries its license files (`licence_files.rs`).
 
 use crate::workspace_root;
 use std::process::Command;
@@ -45,8 +47,11 @@ pub fn run() -> Result<(), String> {
             problems.push(format!("{path}:{line}: a merge-conflict marker"));
         }
     }
+    problems.extend(crate::licence_files::check(&root)?);
     if problems.is_empty() {
-        println!("hygiene ok: no conflict markers or backup files in the tracked files");
+        println!(
+            "hygiene ok: no conflict markers or backup files in the tracked files, and every crate carries its license files"
+        );
         return Ok(());
     }
     Err(format!(

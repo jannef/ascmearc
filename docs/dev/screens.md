@@ -340,6 +340,17 @@ to open, read keys for, or draw one:
   folders of the mods folder, `Launch::mods`, read as it opens; its Apply is
   `MenuChoice::ApplyMods`, applied by `crate::mods::apply`, which answers through
   `ScreenStack::mods_applied`; docs/dev/mods.md),
+  `ui/credits_screen.rs` (`CreditsScreen`, `ScreenName::Credits`, `--screen credits`: the
+  Credits screen, on the main menu after Controls; the game's Appropriate Legal Notices, GPL-3.0
+  §5(d): its version, a UI text on the license, the crate's `NOTICE` and the root's `NOTICE-LIBRARIES`
+  (the MIT OR Apache-2.0 libraries; generated as `LIBRARIES_NOTICE`) as written; then
+  JuliaMono's license, `ascmearc_assets::FONT_LICENSE`; the music's printed sources; and the
+  shipped Rust crates by license with their copyright lines. The last two are generated at build
+  time, never committed: `crates/ascmearc/credits_notices.rs`, from the build script, reads every
+  `assets/music/*.abc` that names a source (`T:`, `C:`, `S:`) and the committed
+  `THIRD_PARTY_LICENSES.html`, so `cargo xtask licenses` updates it too; `docs/dev/releases.md`
+  "Licensing". Read-only; scrolled as the message history is, a line by Up/Down, a panel's height
+  by the list page keys; Enter and Esc close it; nothing on it is translated but its UI text),
   `ui/quest_screen.rs`
   (the quest log from `PerceptionView::quests`: active then done, the selected one's objective,
   status, and the giver's offer; read-only), `ui/messages_screen.rs` (`MessagesScreen`,

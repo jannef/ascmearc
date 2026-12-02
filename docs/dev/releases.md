@@ -16,6 +16,24 @@ artifact is a plain build: the test world (the `showcase` feature, off by defaul
 in a release, and the workflow checks it (docs/dev/campaign.md, "The test world in release
 builds").
 
+**Licensing.** The project is GPL-3.0-only (`LICENSE`) with additional terms under the
+license's section 7(b) (`NOTICE`: the author attribution kept in the material, and in the
+Appropriate Legal Notices of works based on the game; a work that only uses a crate need not
+show it), but for four libraries under `MIT OR Apache-2.0` (`ascmearc-lang`, `-music`, `-score`,
+`-synth`: their own `license` in `Cargo.toml`, `LICENSE-MIT`, `LICENSE-APACHE`, and
+`NOTICE-LIBRARIES`; README "Two licenses"). Every workspace member carries exact copies of its
+license files and a `README.md` with its copyright, so a crate copied out of the repository
+keeps them, and its root source file starts with a comment pointing at them. `cargo xtask
+hygiene` checks it (`xtask/src/licence_files.rs`): a copy that differs from the root's or is
+missing, a permissive crate with the GPL's `LICENSE` or missing from `NOTICE-LIBRARIES`, and a
+permissive crate with a dependency or build dependency on a GPL member (a dev-dependency may be
+one: `ascmearc-music`'s tests use `ascmearc-engine`, and the score and music tests read the
+game's scores under `assets/music/`). After editing a root file, copy it again (`cp NOTICE
+<crate>/`, `cp NOTICE-LIBRARIES <crate>/NOTICE`). The game shows the notices on its Credits
+screen (`docs/dev/screens.md`, `ui/credits_screen.rs`), with the font's license and the
+third-party notices; the release archives carry `LICENSE`, `THIRD_PARTY_LICENSES.html`, and
+`JuliaMono-OFL.txt`.
+
 **The app icon in a release** (`docs/dev/icon.md`): no icon file is committed, each is drawn
 where it is needed. The Windows `.exe` embeds its `.ico` at build time (`crates/ascmearc/build.rs`,
 on the Windows runner). The macOS job runs `cargo xtask mac-app --version V --out DIR`, which

@@ -26,8 +26,9 @@ allow = [
 ]
 
 [licenses.private]
-# Our own crates (GPL-3.0-only, see LICENSE) are unpublished; the allow list is for dependencies,
-# which must all be GPL-3.0-compatible.
+# Our own crates are unpublished: GPL-3.0-only (LICENSE, NOTICE), but for four libraries under
+# MIT OR Apache-2.0 (NOTICE-LIBRARIES; `cargo xtask hygiene` checks that none of them depends on a
+# GPL crate). The allow list is for dependencies, which must all be GPL-3.0-compatible.
 ignore = true
 
 [bans]

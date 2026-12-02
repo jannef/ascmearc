@@ -1,3 +1,6 @@
+// Copyright © 2026 Janne Lê Forsell. Part of Ascmearc: https://github.com/jannef/ascmearc
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// See LICENSE-MIT, LICENSE-APACHE, and NOTICE in this crate's directory.
 //! Ascmearc's music between the score and the synthesiser (docs/design/music.md §10): plain
 //! data and plain functions, with no thread, no ring, and no clock.
 //!

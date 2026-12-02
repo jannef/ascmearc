@@ -1,0 +1,45 @@
+# The Credits screen (`crates/ascmearc/src/ui/credits_screen.rs`).
+
+[close]
+of = "12c352"
+text = "Esc sulje"
+
+[font]
+of = "28776c"
+text = "Kirjaimet piirretään cormullionin JuliaMono-fontilla, jonka lisenssi on SIL Open Font License 1.1. Sen teksti on alla. Selainversiossa on fontista karsittu kopio, jossa on vain pelin käyttämät merkit ja joka on nimetty uudelleen, kuten lisenssi vaatii."
+
+[font_heading]
+of = "058cfa"
+text = "Fontti"
+
+[game]
+of = "b035b3"
+text = "Ascmearc on Janne Lê Forsellin tekemä vapaa ohjelma. Sitä saa jakaa ja muuttaa GNU General Public Licensen version 3 ja alla olevien lisäehtojen mukaisesti. Pelillä ei ole minkäänlaista takuuta. Lähdekoodi on osoitteessa https://github.com/jannef/ascmearc, ja lisenssin koko teksti on pelin mukana tulevassa tiedostossa LICENSE."
+
+[libraries]
+of = "2b39e3"
+text = "Peli on rakennettu näiden avoimen lähdekoodin Rust-kirjastojen varaan. Ne on lueteltu lisensseittäin tekijänoikeusmerkintöineen. Lisenssien kokonaiset tekstit ovat pelin mukana tulevassa tiedostossa THIRD_PARTY_LICENSES.html."
+
+[libraries_heading]
+of = "8970fc"
+text = "Rust-kirjastot"
+
+[music]
+of = "57ed4e"
+text = "Musiikki on tekijänoikeudesta vapaita teoksia, jotka on kirjoitettu peliin käsin säveltäjiensä aikana painetuista partituureista:"
+
+[music_heading]
+of = "40b683"
+text = "Musiikki"
+
+[page]
+of = "8c5e65"
+text = "{next:bare} {prev:bare} sivu"
+
+[scroll]
+of = "4401ee"
+text = "{up_down:bare} vieritä"
+
+[title]
+of = "30c6e8"
+text = "Tekijät"

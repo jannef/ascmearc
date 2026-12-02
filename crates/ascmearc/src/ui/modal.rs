@@ -10,6 +10,7 @@ use super::chargen_screen::{ChoiceScreen, SummaryScreen};
 use super::chargen_talents_screen::ChargenTalentsScreen;
 use super::controls_screen::ControlsScreen;
 use super::craft_pick_screen::CraftPickScreen;
+use super::credits_screen::CreditsScreen;
 use super::death_screen::DeathScreen;
 use super::describe_screen::DescribeScreen;
 use super::dialog_screen::DialogScreen;
@@ -121,6 +122,7 @@ macro_rules! modal {
 
 modal!(CharactersScreen => Characters, handle(), draw(clock));
 modal!(GraveyardScreen => Graveyard, handle(), draw(clock));
+modal!(CreditsScreen => Credits, handle(), draw(), fit);
 modal!(NewRunScreen => NewRun, handle(), draw());
 modal!(ChargenTalentsScreen => ChargenTalents, handle(), draw(), fit);
 modal!(SignScreen => Sign, handle(), draw());

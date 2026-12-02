@@ -35,6 +35,7 @@ mod chargen_talents_screen;
 pub(crate) mod controls_screen;
 mod craft_pick_screen;
 mod creature_particles;
+mod credits_screen;
 mod cursor;
 mod death_scene;
 mod death_screen;

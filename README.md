@@ -127,7 +127,48 @@ It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; 
 implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the license for
 details.
 
+Additional terms under section 7(b) of the license, in [`NOTICE`](NOTICE), require the author
+attribution ("Ascmearc, Copyright © 2026 Janne Lê Forsell, https://github.com/jannef/ascmearc")
+to be preserved:
+
+- **In the material.** Copies and modified versions of the code keep the attribution and the
+  notices in their files, together with `NOTICE` and `LICENSE`.
+- **In a modified version of the game.** The game's Credits screen is its Appropriate Legal
+  Notices: a modified version keeps displaying them, attribution included.
+- **Not in other programs' interfaces.** A program that is not based on the game, but uses one
+  of its crates (as a library, say), need not display the attribution in its user interface;
+  keeping it in the crate's files is enough.
+
+Each GPL crate under `crates/` (and `xtask/`) may be used on its own under these terms, and
+carries its own copy of `LICENSE` and `NOTICE`. Four libraries are under other terms: see "Two
+licenses" below.
+
+### Two licenses
+
+Most of Ascmearc is under the GPL as above: the game and its client, the simulation core, the
+CLI, the content, the engine, the icon generator, and the developer tools. Four libraries that
+are useful outside the game are instead licensed under either of the
+[Apache License, Version 2.0](LICENSE-APACHE) or the [MIT License](LICENSE-MIT), at your option
+(`MIT OR Apache-2.0`, the usual terms for Rust libraries):
+
+| Crate | What it is |
+|---|---|
+| `ascmearc-lang` | the message model, templates, and morphology |
+| `ascmearc-music` | a score timed and walked into the synthesiser |
+| `ascmearc-score` | ABC 2.1 text to the events a synthesiser plays |
+| `ascmearc-synth` | the synthesiser: a sound as numbers in, samples out |
+
+Each carries `LICENSE-MIT`, `LICENSE-APACHE`, and a `NOTICE` (a copy of
+[`NOTICE-LIBRARIES`](NOTICE-LIBRARIES)) with its copyright, which the Apache License asks
+redistributions to keep. None of them depends on a GPL crate (only some of their tests use the
+engine and the game's scores). Contributions to them are taken under the same two licenses.
+
 ## Credits
+
+The game's Credits screen, on the main menu, shows the notices below.
+
+Music: works in the public domain by Richard Wagner, transcribed by hand from old printed scores
+(the editions are named in [`assets/music/README.md`](assets/music/README.md)).
 
 Font: [JuliaMono](https://github.com/cormullion/juliamono) by cormullion, SIL Open Font License 1.1
 (`assets/fonts/JuliaMono-OFL.txt`).
