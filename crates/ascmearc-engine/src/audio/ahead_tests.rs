@@ -5,6 +5,7 @@
 //! thread; and the render thread ends with its handle.
 
 use super::{Ahead, Reader};
+use crate::audio::priority::{self, Qos};
 use crate::frontend::{Mark, Stream};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -289,4 +290,30 @@ fn a_stream_with_rears_is_carried_four_samples_a_frame_to_the_bit() {
         .expect("a reader");
     assert!(!stereo.rears());
     assert_eq!(ahead.dry(), (0, 0));
+}
+
+/// #2468: the render thread is raised before it renders anything (macOS's user-interactive
+/// class; nothing elsewhere), so that a busy machine or a window in the background does not
+/// starve it.
+#[test]
+fn the_render_thread_is_raised_before_it_renders() {
+    type Seen = Arc<std::sync::Mutex<Option<Option<Qos>>>>;
+    struct Class(Seen);
+    impl Stream for Class {
+        fn render(&mut self, out: &mut [f32]) -> bool {
+            (self.0.lock().expect("class")).get_or_insert(priority::current());
+            out.fill(0.0);
+            true
+        }
+        fn set(&mut self, _: u16, _: f32) {}
+        fn mark(&self) -> Mark {
+            Mark([0, 0])
+        }
+    }
+    let seen = Seen::default();
+    let mut ahead = Ahead::start().expect("a thread");
+    let _reader = (ahead.reader(Box::new(Class(Arc::clone(&seen))), RATE, 0.05)).expect("a reader");
+    let class = *seen.lock().expect("class");
+    let raised = cfg!(target_os = "macos").then_some(Qos::Interactive);
+    assert_eq!(class, Some(raised));
 }

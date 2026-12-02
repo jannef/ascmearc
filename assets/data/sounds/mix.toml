@@ -96,6 +96,6 @@ mix = 0.5               # the share of a click's energy its answer carries: the 
 width = 1.0             # 1: each rear its own room, so the two never agree; 0: one room in both (0 to 1)
 
 [music.ahead]           # the desktop renders the music ahead of the audio thread (the web on it, whatever these say)
-lead = 0.075            # seconds rendered ahead of what is heard: what a starved thread may miss before the music falls silent; 0 renders it on the audio thread (0 to 0.5)
+lead = 0.3              # seconds rendered ahead of what is heard: what a starved thread may miss before the music falls silent (a busy Mac stalled it some 215 ms, #2468); its ring is 117 kB a stream at 48 kHz, 234 kB at 96; 0 renders it on the audio thread (0 to 0.5)
 spare_cores = 2         # cores left to the rest of the game: the music's voices are rendered on the others, on at least one thread (0 to 64)
 most_threads = 8        # and on at most this many (1 to 64)

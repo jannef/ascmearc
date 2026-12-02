@@ -226,7 +226,10 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   `cargo xtask music --bench-ahead [--seconds S] [--threads N] [--rate HZ] [--quality Q]`
   (`xtask/src/music_bench.rs`) times the audio thread's block with the *Vorspiel* rendered on
   it and read from a ring rendered ahead, the blocks begun on the audio clock, and counts the
-  blocks that ran dry; nothing is played. `cargo xtask music --surround [--seconds S] [--rate HZ]
+  blocks that ran dry; nothing is played. With `--lead MS` (the mix file's lead without it)
+  or `--qos interactive|default|background` (the render threads' class on macOS; interactive,
+  as the game sets them, without it) it runs the ring alone and counts what runs dry: run it
+  on a busy machine (#2468). `cargo xtask music --surround [--seconds S] [--rate HZ]
   [--quality Q] [--sheet]` (`xtask/src/music_surround.rs`) renders each built-in piece with a
   hall, as the game loads it, through the engine's mixer on a 5.1 device and on a stereo one
   for `--seconds` (60): `target/music/<stem>.5.1.wav` (six float channels in the WAVE order)

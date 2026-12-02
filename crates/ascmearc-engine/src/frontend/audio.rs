@@ -281,9 +281,11 @@ pub trait StreamMaker: Send {
     /// The piece's bytes, and all built from them, are not needed again.
     fn forget(&mut self, piece: u32);
     /// How many threads a stream made from now on may render on: 1 unless the host renders
-    /// its streams ahead of the audio thread, never on it. Nothing by default.
-    fn threads(&mut self, threads: usize) {
-        let _ = threads;
+    /// its streams ahead of the audio thread, never on it. A thread the maker starts for its
+    /// streams calls `start` first (the host's priority for a render thread). Nothing by
+    /// default.
+    fn threads(&mut self, threads: usize, start: fn()) {
+        let _ = (threads, start);
     }
 }
 

@@ -90,6 +90,12 @@ impl<B: AsRef<[u8]> + Clone + Send + 'static> Band<B> {
     /// A band of `threads` threads (at least 1): `threads − 1` helpers started, as many as the
     /// system starts.
     pub fn new(threads: usize) -> Band<B> {
+        Band::with_start(threads, || {})
+    }
+
+    /// [`Band::new`], each helper calling `start` first (the host's priority for a render
+    /// thread: the engine's `audio/priority.rs`).
+    pub fn with_start(threads: usize, start: fn()) -> Band<B> {
         let (home, back) = sync_channel(threads);
         let mut helpers = Vec::new();
         for k in 1..threads.max(1) {
@@ -97,7 +103,10 @@ impl<B: AsRef<[u8]> + Clone + Send + 'static> Band<B> {
             let home = home.clone();
             let started = std::thread::Builder::new()
                 .name(format!("music-{k}"))
-                .spawn(move || help(&inbox, &home));
+                .spawn(move || {
+                    start();
+                    help(&inbox, &home);
+                });
             let Ok(thread) = started else {
                 break;
             };

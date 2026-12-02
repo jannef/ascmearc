@@ -1106,7 +1106,7 @@ all.
 
 The music is rendered ahead of the audio clock (#2451, the owner's design of 2026-12-02), so the
 audio thread only reads it. With the mix file's `[music.ahead].lead` above 0 (`MixParams::ahead`,
-`RenderAhead`; 75 ms), `Streaming::stream` wraps every stream a maker gives in a
+`RenderAhead`; 300 ms, raised from 75 ms when a busy Mac left the ring dry for up to 140 ms at a time, #2468), `Streaming::stream` wraps every stream a maker gives in a
 `Reader` (`Ahead::wrap`), and a thread of the set-up thread's, **`audio-ahead`**, renders the
 stream into a lock-free ring (`rtrb`, as the other rings). A lead of 0 renders on the audio
 thread as before; the web always does (its worklet has no threads).
@@ -1152,6 +1152,13 @@ set-up thread                 audio-ahead (+ the maker's band)          audio th
   (`StreamMaker::threads`: the cores less `spare_cores` (2), at most `most_threads` (8), at least
   1; 1 with no lead, so a stream on the audio thread never waits for one); the music's maker
   renders each stream's voices on a band of them (docs/dev/music.md "Rendered ahead").
+- **Their priority** (#2468, `audio/priority.rs`): the render thread and the band's helpers
+  (`StreamMaker::threads`' `start`, `Band::with_start`) call `priority::raise` first, which on
+  macOS puts them in the user-interactive QoS class: a thread left at the default class runs
+  late and on the efficiency cores when the machine is busy, and later still when the app is
+  not the active one (its window lost the focus; App Nap's timer coalescing), and the ring ran
+  dry. Elsewhere it does nothing. `cargo xtask music --bench-ahead --lead MS --qos CLASS`
+  counts the dry blocks at a lead and class (docs/dev/cli.md).
 - `Ahead`'s drop ends the render thread and waits for it. A render thread that cannot be
   started, or is gone, leaves the streams on the audio thread, with a line: the makers are told
   1 thread first and the stream is made (again) for it, so the audio thread never holds one
@@ -1160,7 +1167,9 @@ set-up thread                 audio-ahead (+ the maker's band)          audio th
 Tests: `audio/ahead_tests.rs` (a reader plays its stream to the bit in any cut into blocks and
 at three leads, primed; a dry ring is silence, counted exactly, and nothing is skipped; the end;
 a control a lead later, on a batch; the mark of the batch heard; a stream whose reader is gone
-is dropped on the render thread, which ends with its handle); `audio/streaming_tests.rs` (the
+is dropped on the render thread, which ends with its handle; the render thread is raised before
+it renders); `audio/priority.rs` (the class set and read back on macOS, nothing elsewhere);
+`audio/streaming_tests.rs` (the
 makers told their threads, only when rendering ahead, on each change); `tests/audio_streams.rs`
 (on the fake device, through the real set-up thread and callback under `assert_no_alloc`: a
 piece rendered ahead mixes the very samples the audio thread would have, and a device change

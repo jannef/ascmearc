@@ -735,7 +735,7 @@ at 768 kHz.
 
 On the desktop the music is not rendered on the audio thread (#2451, the owner's design of
 2026-12-02): the engine's set-up thread wraps each stream in a reader of a lock-free ring that
-a render thread keeps the mix's `[music.ahead].lead` (75 ms) ahead of what is heard
+a render thread keeps the mix's `[music.ahead].lead` (300 ms) ahead of what is heard
 (docs/dev/client.md "Rendered ahead" has the ring, its priming, a dry ring, the mark, and the
 controls), and the stream's voices are rendered there on several threads. The web renders on
 its worklet as before, one thread, with the same code.

@@ -556,7 +556,7 @@ impl Default for SoundMix {
                     bright: 3.0,
                 },
                 ahead: AheadMix {
-                    lead: 0.075,
+                    lead: 0.3,
                     spare_cores: 2,
                     most_threads: 8,
                 },
