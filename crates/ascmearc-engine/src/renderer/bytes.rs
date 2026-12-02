@@ -63,6 +63,11 @@ impl Block {
         self.field(name, 16, v.map(f32::to_ne_bytes))
     }
 
+    /// An array of `vec4`s, one field.
+    fn vec4s<const N: usize>(self, name: &'static str, v: [[f32; 4]; N]) -> Self {
+        self.field(name, 16, v.into_iter().flatten().map(f32::to_ne_bytes))
+    }
+
     fn uvec4(self, name: &'static str, v: [u32; 4]) -> Self {
         self.field(name, 16, v.map(u32::to_ne_bytes))
     }
@@ -127,10 +132,25 @@ pub(super) fn burn(p: &BurnParams) -> Packed {
         .vec2("origin", p.origin)
         .vec2("texel", p.texel)
         .f32("time", p.time)
-        .f32("ragged", p.ragged)
+        .f32("fray", p.fray)
         .f32("grain", p.grain)
         .u32("on", u32::from(p.on))
-        .end(8)
+        .f32("scorch", p.scorch)
+        .f32("flame", p.flame)
+        .f32("cooling", p.cooling)
+        .f32("ash", p.ash)
+        .u32("tint_count", p.tint_count)
+        .f32("embers", p.embers)
+        .vec4("heat", rgb(p.heat))
+        .vec4("charcoal", rgb(p.charcoal))
+        .vec4("glow", rgb(p.glow))
+        .vec4s("tints", p.tints.map(rgb))
+        .end(16)
+}
+
+/// A colour as a `vec4` (the last word unused).
+fn rgb([r, g, b]: [f32; 3]) -> [f32; 4] {
+    [r, g, b, 0.0]
 }
 
 /// `LightSources` in `lighting.wgsl`: the lights given (at most [`MAX_LIGHTS`]), the rest of

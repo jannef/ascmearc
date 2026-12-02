@@ -24,9 +24,9 @@ pub use audio::{
 pub use frame::{CaptureRequest, Falloff, Frame, Frost, Post, Rect, Tint};
 pub use input::{ButtonState, FILL_PROBE, GpuInfo, GpuKind, InputEvent, Key, KeyCode, KeyInput};
 pub use layers::{
-    Atlas, Bitmap, Burn, BurnField, BurnParams, Cells, Console, ConsoleParams, FIELD_LIGHT_SCALE,
-    GRID_ANIMS, GridAnim, GridAnims, Light, LightGrid, LightSources, MAX_LIGHTS, PointLight,
-    SDF_EDGE, SDF_RANGE, field_light_bytes,
+    Atlas, BURN_TINTS, Bitmap, Burn, BurnField, BurnParams, Cells, Console, ConsoleParams,
+    FIELD_LIGHT_SCALE, GRID_ANIMS, GridAnim, GridAnims, Light, LightGrid, LightSources, MAX_LIGHTS,
+    PointLight, SDF_EDGE, SDF_RANGE, field_light_bytes,
 };
 pub use particles::{CellMask, EmitterRow, KindRow, ParticleDraw, ParticleParams, Particles};
 pub use quads::{
