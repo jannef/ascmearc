@@ -7,13 +7,18 @@
 //! it chars and in what colours. Where and how much comes from [`crate::scorch::seed`], never the
 //! gameplay random stream, and no rule reads char. Not on the overworld, a map of the land.
 //!
+//! Ground fire chars too: a cell burnt out soots what it stood beside ([`World::sear_burn_out`],
+//! from `world/levels/fire.rs`, [`crate::scorch::burn_out`]), in the colours of the fire rules'
+//! damage type.
+//!
 //! The area hook also sets the burnable terrain a fire area reaches alight ([`World::ignite`],
 //! `world/levels/fire.rs`): a rule, which reads the cells, never the char.
 
 use crate::content::{CharColors, DamageTypeId, LevelKind};
 use crate::fov::radius2;
-use crate::geom::Pos;
-use crate::scorch::{self, AREA};
+use crate::geom::{Dir, Pos};
+use crate::scorch::{self, AREA, Beside};
+use crate::time::GameTime;
 use crate::world::World;
 
 impl World {
@@ -71,6 +76,48 @@ impl World {
         }
         for burn in scorch::area(shares, |p| level.is_opaque(content, p), seed) {
             level.char(content, burn, colors, now);
+        }
+    }
+
+    /// Ground fire burnt out on `p` of the current level at `when` ([`scorch::burn_out`]): the
+    /// cells beside it that neither burn nor are char already take soot, the walls on their face
+    /// toward it, and its own cell chars when `own` (a feature burnt away to its ground).
+    pub(in crate::world) fn sear_burn_out(&mut self, p: Pos, own: bool, when: GameTime) {
+        let Some(rules) = self.content.fire() else {
+            return;
+        };
+        let Some(colors) = self.chars(Some(rules.damage_type)) else {
+            return;
+        };
+        let seed = scorch::seed(self.state.turn, when, p);
+        let content = &self.content;
+        let level = self.state.current_mut();
+        if level.kind == LevelKind::Overworld {
+            return;
+        }
+        let beside = |q: Pos, d: Dir| {
+            let Some(t) = level.terrain_at(q) else {
+                return Beside::Nothing;
+            };
+            let def = content.terrain(t);
+            if level.is_burning(q) || def.burn.is_some() || def.remains || !def.stains {
+                return Beside::Nothing;
+            }
+            let char = level.scorch.get(&q);
+            if !def.transparent {
+                match char {
+                    Some(stain) if stain.on_face(d.opposite()) => Beside::Nothing,
+                    _ => Beside::Wall,
+                }
+            } else if char.is_some() {
+                Beside::Nothing
+            } else {
+                Beside::Open
+            }
+        };
+        let burns = scorch::burn_out(p, own, beside, seed);
+        for burn in burns {
+            level.char(content, burn, colors, when);
         }
     }
 

@@ -707,6 +707,10 @@ and are **dev-only**.
   `docs/dev/rendering.md` "Features and their ground"), one a line with the ground each stands
   on as they know it, by terrain id: `(26, 28) altar on plank_floor`, `(remembered)` when out
   of sight; `no known features`.
+- `fire`: the burning cells the player sees (docs/dev/fire.md "What the player sees"), one a line
+  by position with the terrain each was by id, how long ago it caught, and how long it burns on
+  by that terrain's `burn`: `(12, 5) tall_grass caught 6 s ago, out in 12 s`; never a fire out
+  of sight or remembered; `no fire in sight`.
 - `locations`: the overworld locations the player knows, one a line, `(45, 23) The Hall`, a
   hidden one only once revealed; `no known locations`, also on any other level.
 - `quests`: the quest log, active first: name, stage, giver, objective, and status, `Rats in the

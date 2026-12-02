@@ -82,7 +82,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 ## Blood and char
 
-- Big hits and kills stain floors and the faces of nearby walls with the victim's blood; fire leaves char the same way.
+- Big hits and kills stain floors and the faces of nearby walls with the victim's blood; fire leaves char the same way, and a fire on the ground soots the floors and walls around it as it burns out.
 - Presentation only: no rule reads blood or char. A fight goes exactly the same with or without them, and their placement never draws from a gameplay stream.
 - Only damage that wounds draws blood. Bloodless creatures bleed nothing.
 - Stains accumulate to a cap and mix colours; one kill is subtle, a room of a dozen deaths is soaked. Char darkens the same way.

@@ -32,7 +32,11 @@ to the cap, faces joined, colour from the type's `char.light` to `char.heavy` by
 draw**). It reuses `blood::Stain` for storage. `world/combat/sear.rs` applies it: `sear_burst` (from
 `spell.rs::cast_burst_reaching`, every caster: spell, scroll, wand, flask, trap, place),
 `sear_area` (from `cast_cone`, and `zone.rs::lay_cells` for a fire zone), `sear_blow` (from
-`bleed.rs::spill`, before the blood check); all write `LevelState::scorch` via
+`bleed.rs::spill`, before the blood check), `sear_burn_out` (from `world/levels/fire.rs::fire_out`,
+ground fire burnt out: `scorch::burn_out`'s `SOOT` on the open cells beside it and `WALL`
+percent of that on the walls' faces toward it, each cell or face only while it has none, never on
+what burns or on a fire's remains, `TerrainDef::remains`; `BURNT` on its own cell when a feature
+burnt away to its ground; docs/dev/fire.md); all write `LevelState::scorch` via
 `LevelState::char` (terrain `stains`; never on the overworld). A damage type chars when it has a
 `char = { light, heavy }` (fire). Perception: `PerceptionView::scorch` by blood's exact rules (one
 `stained` in `perception/mod.rs` computes both lists), `scorch_memory` in `remember`; the

@@ -43,7 +43,13 @@ refuses the overworld besides.
   first: a spread marks the cell spread, schedules its burn-out, and sets its neighbours alight at
   the spread's own moment (`Dir::ALL` order); a burn-out (`fire_out`) removes the cell, turns it
   `leaves` or its ground (or, for a laid web, the ground it covered, `World::web_burnt`, which may then catch in
-  turn) and frees whoever a web held. A chain keeps its own game time however long a turn or a
+  turn) and frees whoever a web held.
+- **Soot**: a burn-out chars what it stood beside (`World::sear_burn_out` in
+  `world/combat/sear.rs`, the pattern `scorch::burn_out`; docs/dev/blood.md "Char"): the open
+  cells beside it that neither burn nor carry char yet, and the faces of the walls toward it; its
+  own cell only when it burnt away to its ground (a web, furniture, a door), since what a fire
+  leaves (`TerrainDef::remains`, derived from the `leaves` of every `burn`) shows the burn itself.
+  A stain no rule reads, keyed by the burn-out's turn, moment, and cell. A chain keeps its own game time however long a turn or a
   rest was; a level the player left catches up on return. A turn costs the events due in it and
   nothing more: no scan of the level, no scan of the burning cells.
 - **Harm**: a creature that starts its turn in a burning cell (`World::fire_turn_start`, from
@@ -55,6 +61,17 @@ refuses the overworld besides.
 - **Douse**: a spell that douses fire (`spell_type.rs::douse`, Gale's line in `spell_rule.rs`)
   calls `World::douse_fires`: the cell is the terrain it was before it caught, and its event is
   dropped.
+
+## What the player sees
+
+A burning cell in sight is its burning terrain (`PerceptionView::cell`), and
+`PerceptionView::blaze(p)` adds its `SeenBlaze` (`perception/seen.rs`): the terrain that caught
+(`from`, whose `burn` gives its spread and burn-out times) and when it caught (`lit`, exact);
+`PerceptionView::blazes()` lists every one in sight in position order. Nothing for a cell out of
+sight, and a remembered burning cell is only its burning terrain in memory. Derived each turn,
+never saved. Presentation plays the fire's front by it (#2463); the
+`fire` dump layer prints it (docs/dev/cli.md). Tests: `fire_tests.rs`
+(`the_player_sees_a_blaze_in_sight_and_nothing_of_one_out_of_it`).
 
 ## Creatures
 
@@ -70,7 +87,7 @@ that blocks steps, Webbed) does not flee.
 `LevelState::burning` (`BTreeMap<Pos, Blaze>`) and `LevelState::burn_due` are saved and hashed,
 left out while empty. The burning is game time only; one roll per burn, keyed as above; nothing
 else draws. Tests: `world/levels/fire_tests.rs` (what burns, the spread per terrain, the remains,
-a chain across mixed terrain, wet ground, the harm, a douse, creatures, the overworld, saves, a
+a chain across mixed terrain, wet ground, the harm, a douse, creatures, the overworld, saves, the soot, a
 rest), `world/levels/web_tests.rs` (a web's fire).
 
 **Cost**: `cargo test --release -p ascmearc-core wildfire_cost -- --ignored --nocapture` burns a

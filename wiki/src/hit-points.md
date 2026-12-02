@@ -97,6 +97,12 @@ brown soot, then blackened, then charred through.
   would have spilled.
 - Walls beside a burning cell take 75 % of that cell's char on the side facing it (half that
   across a corner).
+- A [fire on the ground](fire.md) leaves soot as each cell burns out: 8 on every floor cell
+  beside it that does not burn itself (half that across a corner), and 75 % of that on the side
+  of a wall facing it. A spot that already has char, or a wall side that does, takes no more, so
+  a long fire beside a floor soots it once. Scorched earth and charred trees take none: they
+  show the burn already. A web, a piece of furniture, or a door that burns away chars the floor
+  it leaves: 24.
 
 Each share is 60 to 140 % of the number above, at random. A cell holds at most 100: under 30 it
 is scorched, under 65 blackened, then charred. Water, lava, and fire take no char.

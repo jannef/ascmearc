@@ -12,6 +12,12 @@
 //!   the faces toward them ([`Stain::faces`], as blood's stained faces), a little less
 //!   ([`WALL`] percent, half again on a diagonal). A creature struck by it chars its own cell
 //!   ([`blow`]): a little for any blow, more for a big hit or a kill, as blood would have flowed.
+//! - **Ground fire** ([`burn_out`], `world/levels/fire.rs`): a cell burnt out soots what it stood
+//!   beside: each open cell around it that does not burn ([`SOOT`], half across a corner) and the
+//!   faces of the walls toward it ([`WALL`] percent of that), each only once; and a feature that
+//!   burnt away to its ground (a web, a table, a door) chars its own cell ([`BURNT`]). What a
+//!   fire leaves of its own (scorched earth, a charred tree) shows the burn already, so it takes
+//!   none.
 //! - **How much**: each cell's share jittered from 60 to 140 % by the hash; amounts add up to
 //!   [`crate::blood::CAP`] per cell ([`Stain::add`]), and the colour follows the amount from the
 //!   type's light colour (soot) to its heavy one (charred), [`color`].
@@ -34,6 +40,12 @@ pub const ZONE: u32 = 24;
 pub const WALL: u32 = 75;
 /// Char any blow of a charring type leaves on its target's cell.
 pub const BLOW: u32 = 3;
+
+/// Char a feature burnt away to its ground (a web, furniture, a door) leaves on its own cell.
+pub const BURNT: u32 = 24;
+/// Soot a burnt-out cell leaves on an open cell beside it (half across a corner), before the
+/// jitter; a wall's face beside it takes [`WALL`] percent of that.
+pub const SOOT: u32 = 8;
 
 /// Keeps char's hashes apart from blood's, should a fire and a blow share a moment.
 const SALT: u64 = 0x5c07_c4a2_f12e_0001;
@@ -84,6 +96,53 @@ pub fn area(cells: &[(Pos, u32)], is_opaque: impl Fn(Pos) -> bool, seed: u64) ->
     out.into_iter()
         .filter(|(_, (amount, _))| *amount > 0)
         .map(|(at, (amount, faces))| Burn {
+            at,
+            amount: amount.min(u32::from(CAP)) as u8,
+            faces,
+        })
+        .collect()
+}
+
+/// What stands beside a burnt-out cell, for its soot ([`burn_out`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Beside {
+    /// Nothing takes soot there: it burns (or burnt) itself, it holds no stain, or it already
+    /// has char (on that face, for a wall).
+    Nothing,
+    /// An open cell.
+    Open,
+    /// A wall, sooted on its face toward the fire.
+    Wall,
+}
+
+/// The char of ground fire burnt out at `at` (module docs), with `seed`: its own cell [`BURNT`]
+/// when `own` (a feature burnt away to its ground), and each cell beside it ([`Dir::ALL`] order)
+/// as `beside` tells it from its position and the direction from `at`: an open one [`SOOT`],
+/// a wall [`WALL`] percent of that on its face toward `at`, each half across a corner. In
+/// position order.
+pub fn burn_out(at: Pos, own: bool, beside: impl Fn(Pos, Dir) -> Beside, seed: u64) -> Vec<Burn> {
+    let jitter = |p: Pos, share: u32| {
+        let roll = mix(seed ^ mix(cell_key(p)));
+        share * (60 + (roll % 81) as u32) / 100
+    };
+    let mut out = Vec::new();
+    if own {
+        out.push((at, jitter(at, BURNT), 0));
+    }
+    for d in Dir::ALL {
+        let p = at.step(d);
+        let diagonal = d.delta().0 != 0 && d.delta().1 != 0;
+        let share = if diagonal { SOOT / 2 } else { SOOT };
+        match beside(p, d) {
+            Beside::Nothing => {}
+            Beside::Open => out.push((p, jitter(p, share), 0)),
+            Beside::Wall => out.push((p, jitter(p, share) * WALL / 100, face_bit(d.opposite()))),
+        }
+    }
+    out.sort_by_key(|&(p, ..)| p);
+    out.into_iter()
+        .filter(|&(_, amount, _)| amount > 0)
+        .map(|(at, amount, faces)| Burn {
             at,
             amount: amount.min(u32::from(CAP)) as u8,
             faces,
@@ -221,6 +280,35 @@ mod tests {
             ..burn(5)
         };
         assert!(add(Some(charred), face, FIRE, t).on_face(Dir::E));
+    }
+
+    #[test]
+    fn a_burn_out_soots_what_it_stood_beside_and_chars_a_feature_burnt_away() {
+        let at = Pos::new(10, 10);
+        // A wall all along x = 11; the cell north of it burns (or burnt) itself.
+        let beside = |p: Pos, _: Dir| match (p.x, p.y) {
+            (11, _) => Beside::Wall,
+            (10, 9) => Beside::Nothing,
+            _ => Beside::Open,
+        };
+        let burns = burn_out(at, false, beside, 5);
+        let find = |burns: &[Burn], p: Pos| burns.iter().find(|b| b.at == p).copied();
+        assert!(find(&burns, at).is_none(), "its own remains show the burn");
+        assert!(find(&burns, Pos::new(10, 9)).is_none());
+        let side = find(&burns, Pos::new(9, 10)).expect("soot beside it");
+        assert!((SOOT * 6 / 10..=SOOT * 14 / 10).contains(&u32::from(side.amount)));
+        let corner = find(&burns, Pos::new(9, 9)).expect("soot across a corner");
+        assert!(u32::from(corner.amount) <= SOOT * 14 / 20);
+        let wall = find(&burns, Pos::new(11, 10)).expect("the wall's face");
+        assert_eq!(wall.faces, face_bit(Dir::W));
+        assert!(
+            burns.windows(2).all(|w| w[0].at < w[1].at),
+            "position order"
+        );
+        let feature = burn_out(at, true, beside, 5);
+        let own = find(&feature, at).expect("a feature burnt away chars its cell");
+        assert!((BURNT * 6 / 10..=BURNT * 14 / 10).contains(&u32::from(own.amount)));
+        assert_eq!(burn_out(at, true, beside, 5), feature, "a pure function");
     }
 
     #[test]

@@ -372,6 +372,118 @@ fn a_fire_burns_on_through_a_rest() {
     }
 }
 
+/// The player sees a burning cell's blaze, what it was and exactly when it caught, for
+/// presentation to play the front by (docs/dev/fire.md "What the player sees"); a fire out of
+/// sight shows nothing, and a remembered one only its burning terrain.
+#[test]
+fn the_player_sees_a_blaze_in_sight_and_nothing_of_one_out_of_it() {
+    let mut w = hall();
+    // (20, 1) is the kobold's walled-up closet.
+    let (seen, hidden) = (cell(10, 1), cell(20, 1));
+    lay(&mut w, seen, "tall_grass");
+    lay(&mut w, hidden, "grass");
+    let start = w.time();
+    w.ignite(fire(&w), &[seen, hidden]);
+    w.perceive(&mut Vec::new());
+    let tall = w.content().terrain_id("tall_grass");
+    let view = w.perception();
+    let blaze = view.blaze(seen).expect("in sight");
+    assert_eq!((Some(blaze.from), blaze.lit), (tall, start));
+    assert!(
+        w.state.current().is_burning(hidden),
+        "it burns in the closet"
+    );
+    assert_eq!(view.blaze(hidden), None, "walled up: unseen");
+    assert_eq!(view.blazes(), vec![(seen, blaze)]);
+    assert_eq!(
+        crate::dump::layer_rows(&w, crate::dump::Layer::Fire),
+        ["(10, 1) tall_grass caught 0 s ago, out in 18 s"]
+    );
+    // Walled in: the fire in the hall is remembered, as its burning terrain only.
+    for (dx, dy) in [
+        (-1, -1),
+        (0, -1),
+        (1, -1),
+        (-1, 0),
+        (1, 0),
+        (-1, 1),
+        (0, 1),
+        (1, 1),
+    ] {
+        lay(&mut w, cell(2 + dx, 3 + dy), "wall");
+    }
+    w.perceive(&mut Vec::new());
+    let view = w.perception();
+    let burning = w
+        .content()
+        .terrain_id("burning_grass")
+        .expect("burning grass");
+    assert_eq!(
+        view.cell(seen),
+        crate::perception::CellView::Remembered(burning)
+    );
+    assert_eq!(view.blaze(seen), None, "remembered: no blaze");
+    assert!(view.blazes().is_empty());
+    assert_eq!(
+        crate::dump::layer_rows(&w, crate::dump::Layer::Fire),
+        ["no fire in sight"]
+    );
+}
+
+/// Ground fire soots what it stood beside (`scorch::burn_out`): the open floor around it and the
+/// wall's face toward it, each once however many cells burn beside it; nothing on water, on
+/// what burnt itself, or on what a fire leaves (it shows the burn already); a feature burnt away
+/// to its ground chars its own cell.
+#[test]
+fn a_burn_out_soots_what_it_stood_beside() {
+    let mut w = hall();
+    // Two grass cells under the north wall; the pond (x 5 to 7, y 2 to 4) beside the first.
+    let (a, b) = (cell(8, 1), cell(9, 1));
+    lay(&mut w, a, "grass");
+    lay(&mut w, b, "grass");
+    let start = w.time();
+    w.ignite(fire(&w), &[a]);
+    at(&mut w, start, 12);
+    assert_eq!(terrain(&w, b), "burning_grass", "caught at the spread");
+    assert!(w.state.current().scorch.is_empty(), "nothing yet");
+    at(&mut w, start, 24);
+    let char_at = |w: &World, p: Pos| w.state.current().scorch.get(&p).copied();
+    assert_eq!(terrain(&w, a), "scorched_earth");
+    assert_eq!(char_at(&w, a), None, "scorched earth shows the burn itself");
+    assert_eq!(char_at(&w, b), None, "still burning: no stain");
+    assert_eq!(char_at(&w, cell(7, 2)), None, "water takes none");
+    let floor = char_at(&w, cell(8, 2)).expect("the floor beside it");
+    assert!(u32::from(floor.amount) <= crate::scorch::SOOT * 14 / 10);
+    let wall = char_at(&w, cell(8, 0)).expect("the wall above it");
+    assert!(wall.on_face(crate::geom::Dir::S) && !wall.on_face(crate::geom::Dir::N));
+    at(&mut w, start, 36);
+    assert_eq!(terrain(&w, b), "scorched_earth");
+    assert_eq!(char_at(&w, a), None, "what burnt takes no soot");
+    assert_eq!(char_at(&w, cell(8, 2)), Some(floor), "sooted once");
+    let wall_after = char_at(&w, cell(8, 0)).expect("still sooted");
+    assert!(
+        wall_after.on_face(crate::geom::Dir::SE),
+        "its other face, toward the second, sooted too"
+    );
+    let above = char_at(&w, cell(9, 0)).expect("the wall above the second");
+    assert!(above.on_face(crate::geom::Dir::S));
+    assert!(
+        char_at(&w, cell(10, 1)).is_some(),
+        "the floor past the second"
+    );
+    assert!(char_at(&w, cell(11, 1)).is_none(), "nothing two cells off");
+
+    // A table burns away to the floor and chars it.
+    let t = cell(14, 3);
+    lay(&mut w, t, "table");
+    let then = w.time();
+    w.ignite(fire(&w), &[t]);
+    at(&mut w, then, 72);
+    assert_eq!(terrain(&w, t), "floor");
+    let own = char_at(&w, t).expect("its own cell charred");
+    assert!(u32::from(own.amount) >= crate::scorch::BURNT * 6 / 10);
+}
+
 /// A whole field burning, timed: a 200×120 outdoor level of dry grass at night, set alight in
 /// its middle and waited out turn by turn. Run in release:
 /// `cargo test --release -p ascmearc-core wildfire_cost -- --ignored --nocapture`.

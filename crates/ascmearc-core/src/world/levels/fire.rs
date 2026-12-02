@@ -14,6 +14,8 @@
 //!   with none, a web or furniture, the ground its cell keeps, `crate::ground`). Events are taken
 //!   earliest first, so a chain keeps its own game time however long a turn or a rest was, and
 //!   a turn costs only the events due in it: nothing scans the level.
+//! - **Soot**: a burn-out chars what it stood beside, and a feature burnt away to its ground its
+//!   own cell (`world/combat/sear.rs`, [`crate::scorch::burn_out`]): a stain no rule reads.
 //! - **Harm** ([`World::fire_turn_start`], [`World::fire_tread`]): whoever starts a turn in a
 //!   burning cell or steps into one takes the rules' `harm`, less resistance, as `Harm::Fire`:
 //!   a kill is no one's.
@@ -178,6 +180,10 @@ impl World {
             return;
         };
         self.set_terrain(p, left);
+        // Its soot on what it stood beside, and char on its own cell where it burnt away to the
+        // ground (`sear.rs`); a laid web's ground that catches in turn chars as it burns out.
+        let own = under.is_none() && !self.content.terrain(left).remains;
+        self.sear_burn_out(p, own, when);
         if under.is_some() {
             self.set_alight(p, when);
         }

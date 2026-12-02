@@ -359,6 +359,10 @@ pub struct TerrainDef {
     pub plants: bool,
     /// Gameplay: how fire takes it ([`Burn`]); `None`: it never burns.
     pub burn: Option<Burn>,
+    /// Derived, presentation: what a fire leaves (another terrain's `burn.leaves`: scorched
+    /// earth, a charred tree), which shows the burn itself, so ground fire chars it no further
+    /// ([`crate::scorch::burn_out`]).
+    pub remains: bool,
     /// Gameplay: how loud steps onto it are, in percent of the walker's footsteps
     /// ([`crate::noise::noise`]): water splashes (200), grass is soft (70).
     pub step_noise: u16,
