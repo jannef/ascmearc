@@ -95,6 +95,17 @@ impl Svf {
         self.s1 == 0.0 && self.s2 == 0.0
     }
 
+    /// One sample in; the band output, Simper's `v1`: `s / (s² + k s + 1)`, whose peak at
+    /// the corner is `1 / k`, the Q. The same lines as [`Svf::tick`].
+    pub(crate) fn band(&mut self, c: &Coeffs, x: f64) -> f64 {
+        let v3 = x - self.s2;
+        let v1 = c.a1 * self.s1 + c.a2 * v3;
+        let v2 = self.s2 + c.a2 * self.s1 + c.a3 * v3;
+        self.s1 = flush(2.0 * v1 - self.s1);
+        self.s2 = flush(2.0 * v2 - self.s2);
+        v1
+    }
+
     #[cfg(test)]
     pub(crate) fn with_state(s1: f64, s2: f64) -> Svf {
         Svf { s1, s2 }

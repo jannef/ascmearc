@@ -52,6 +52,11 @@ audio-output = ["audio", "dep:rtrb"]
 # where each channel's speaker is (`audio/device/`). The game turns it on; on Linux it needs
 # ALSA's headers (`libasound2-dev`).
 audio-device = ["audio-output", "dep:cpal", "dep:objc2-core-audio"]
+# The page's sound (`host/web_sound.rs`, wasm32): the web host forwards a frame's sound to the
+# page's script `audio.js` (crates/ascmearc-worklet/js/), which makes the context, the worker,
+# and the AudioWorklet that runs this mixer compiled into `audio.wasm`. The game's web build
+# turns it on; with it the page must serve `audio.js` beside the module (`cargo xtask web`).
+audio-web = ["audio", "host"]
 
 [dependencies]
 libm = { workspace = true, optional = true }

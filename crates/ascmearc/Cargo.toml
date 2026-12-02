@@ -39,6 +39,9 @@ directories.workspace = true
 ascmearc-engine = { workspace = true, features = ["audio-device"] }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
+# The page's sound: the web host forwards it to the page's AudioWorklet (docs/design/audio.md
+# §6.6; `cargo xtask web` serves the audio module and its scripts beside the page).
+ascmearc-engine = { workspace = true, features = ["audio-web"] }
 wasm-bindgen = "0.2"
 # Only what browser storage and the page-hide hook need (see `storage.rs`), and the keymap's
 # download and file picker (`settings/keymap.rs`: Blob to File).

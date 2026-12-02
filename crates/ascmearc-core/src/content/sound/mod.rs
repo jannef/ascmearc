@@ -2,6 +2,11 @@
 //! made, in the synthesiser's own types, with the limits the content may ask for and the mix's
 //! numbers. Presentation only: no rule reads it and it is not in the content fingerprint.
 //!
+//! A sound of category `music` is a **patch** (docs/design/music.md §9.1): an instrument the
+//! pieces' notes play (`content/music/`), never a sound of its own. The patches are kept apart
+//! from the sounds: the map cannot name one, the sound set holds none, and the limits' `sounds`
+//! and `buffers` do not count them.
+//!
 //! - `load.rs`: the files, which is which, the synthesiser's checks with the file blamed.
 //! - `limits.rs`: `limits.toml`, every number under a ceiling in the code.
 //! - `mix.rs`: `mix.toml`, every number in a range in the code.
@@ -42,6 +47,9 @@ pub struct Sounds {
     /// The file each sound came from, for errors that name one later (the rules that play them).
     files: Vec<String>,
     ids: BTreeMap<String, usize>,
+    /// The patches (category `music`), in the table's order, with their files.
+    patches: Vec<Sound>,
+    patch_files: Vec<String>,
     limits: SoundLimits,
     mix: SoundMix,
     map: SoundMap,
@@ -61,6 +69,17 @@ impl Sounds {
     /// The file the sound `id` came from.
     pub fn file_of(&self, id: &str) -> Option<&str> {
         self.ids.get(id).map(|&index| self.files[index].as_str())
+    }
+
+    /// The patches, category `music`, in the table's order: not among [`Sounds::all`].
+    pub fn patches(&self) -> &[Sound] {
+        &self.patches
+    }
+
+    /// The file the patch `id` came from.
+    pub fn patch_file(&self, id: &str) -> Option<&str> {
+        let index = self.patches.iter().position(|p| p.id == id)?;
+        Some(self.patch_files[index].as_str())
     }
 
     /// What the content may ask for (`limits.toml`).

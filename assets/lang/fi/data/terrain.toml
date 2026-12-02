@@ -6,6 +6,9 @@ description = { text = "Kivi on syöpynyt täyteen pieniä kuoppia, ja se haisee
 [anvil]
 description = { text = "Vanha alasin, pinta kuoppainen ja tumma, vasara kahlittuna sen viereen. Ahjo sen takana on ollut kylmänä vuosia, mutta rauta soi yhä lyötäessä.", of = "13aa87" }
 
+[barrel]
+description = { text = "Rautavanteinen tammitynnyri, hana päädyssä ja kaljalätäkkö sen alla.", of = "312a00" }
+
 [bed]
 description = { text = "Olkipatja puisella kehikolla, peitto taiteltuna jalkopäähän.", of = "09c91b" }
 
@@ -62,6 +65,9 @@ description = { text = "Matala muuri hakatusta kivestä, noin vyötärön korkui
 
 [picked_fungus]
 description = { text = "Paljaita sienenvarsia, joista hehkuvat lakit on poimittu. Täältä ei ole enää mitään kerättävää.", of = "3f0fb2" }
+
+[portative_organ]
+description = { text = "Pienet urut, tinapillit tammiarkun päällä, palkeet takana ja rivi kuluneita koskettimia edessä.", of = "016fd3" }
 
 [shelves]
 description = { text = "Hyllyjä täynnä lahoavia kääröjä, notkollaan vanhan kirjoituksen painosta. Suurin osa on murentunut tomuksi; jotain voi vielä lukea.", of = "3f0fc3" }

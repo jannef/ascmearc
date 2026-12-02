@@ -291,6 +291,12 @@ pub(crate) struct Noise {
     lfsr: Lfsr,
 }
 
+/// What a uniform draw ([`Rng::unit`]) is multiplied by for white of power one half over the
+/// reference band, whatever the rate: the same power in every hertz on every device.
+pub(crate) fn white_scale(rate: f64) -> f64 {
+    UNIT_VARIANCE * libm::sqrt(0.5 * rate / REFERENCE_RATE)
+}
+
 /// Seconds a shaped noise runs before its first value is used: its slowest corner is 10 Hz, and
 /// a filter started from nothing would be short of its lows for the first tens of milliseconds
 /// of every sound.
@@ -300,8 +306,7 @@ impl Noise {
     /// `wave`'s noise on a device at `rate`. `clocked` is whether the layer has a `freq`: a
     /// clocked `white` is drawn at a sine's RMS, since its band is its clock's, not the device's.
     pub(crate) fn new(wave: Wave, rate: f64, clocked: bool, mut rng: Rng) -> Noise {
-        // White of power one half over the reference band, whatever the rate.
-        let white = UNIT_VARIANCE * libm::sqrt(0.5 * rate / REFERENCE_RATE);
+        let white = white_scale(rate);
         let through = Shaper {
             sections: [Section::THROUGH; Shaper::SECTIONS],
         };

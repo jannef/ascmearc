@@ -54,6 +54,29 @@ gnome_letter = [
     { text = "Ne syvämaahiset on kovia tinkaamaan, mut niiden kamat on tosi fiinejä.", of = "4681bb" },
 ]
 
+# The Gæsthūs's organist.
+[ascmearc.organist]
+greet = { text = "Iltaa. Istu alas, mä otan toiveita. Ei se tarkota, et mä soitan niitä.", of = "e9cdff" }
+greet_evil = [
+    { text = "Mä soitan maksaville, en sun sorttisille.", of = "6bd997" },
+    { text = "Godgifu! Täällä on yks, jolle pitää näyttää ovee.", of = "8bbc20" },
+]
+lines = [
+    { text = "Palkeet, koskettimet, ja pillit hoitaa loput. Helppoo, kato.", of = "6f3d1b" },
+    { text = "Godgifu maksaa mulle kaljassa ja punkassa. Reilu liksa, se.", of = "816512" },
+    { text = "Hiiret meni palkeisiin viime talvena. Vinku kuukauden, se.", of = "809ce7" },
+    { text = "Sisar Hildin mielestä mun rallit ei kelpaa Mynsteriin. Sopii mulle.", of = "574932" },
+    { text = "Markkinailtoina porukka tanssii tän tahtiin. Pöydillä kans.", of = "624856" },
+    { text = "Yks koskettimista jää kiinni. Kukaan ei oo vielä huomannu.", of = "37006a" },
+]
+mutter_verb = { text = "laulaa", of = "2dcb50" }
+mutter = [
+    { text = "Yli solan ja alas joelle...", of = "1c2c4b" },
+    { text = "Täytä tuoppi, Godgifu, täytä tuoppi...", of = "636527" },
+    { text = "...voi myllärin tytär, se...", of = "07d786" },
+    { text = "Lunta ylätiellä, kaljaa alhaalla...", of = "7ab9e1" },
+]
+
 # Sister Hild of the Mynster.
 [ascmearc.hild]
 greet = { text = "Rauha sulle. Mynsterin ovi on auki kaikille, jotka tulee rauhassa.", of = "5c159c" }

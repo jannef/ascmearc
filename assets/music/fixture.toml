@@ -1,0 +1,17 @@
+# The fixture's performance (docs/design/music.md §6.1; the fields: README.toml): both voices on
+# the plain sine, looped from its first bar with a second of rest.
+
+[[voice]]
+id = "Hi"
+patch = "sine"
+pan = 0.25
+
+[[voice]]
+id = "Lo"
+patch = "sine"
+pan = -0.25
+gain = -3.0
+
+[loop]
+from = "1"
+rest = 1

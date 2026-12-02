@@ -11,6 +11,7 @@
 // and the save changes only when the turn did. (Not a `pagehide` event: winit takes one that is
 // not from the back-forward cache as the page unloading and stops the game.) A creation step or
 // a screen Enter does not pass fails with a message after a bounded number of tries.
+// The page's sound must be running after those keys (its context runs on the first gesture).
 // Then wait four more turns (turn 5), reload the page (its pagehide hook must write the run to
 // that save), choose Continue and check the run resumed at turn 5 (the game logs `resumed <id>
 // at turn N`); then pause, Quit and confirm: the page must reload to the main menu (a web page
@@ -61,6 +62,9 @@ while ((await saves())[0].length === 0) {
   await enter();
 }
 console.log(`the run started after ${steps} Enters`);
+// The page's sound (docs/design/audio.md §6.6): its context runs after the player's first keys,
+// and the host told the game (it logs the rate). The muted browser plays nothing aloud.
+const audio = await evaluate('document.documentElement.dataset.audio');
 // Into the run: the story is up. `s` until a turn passes, Enter (closing the story) while none does.
 // Software rendering draws a frame a second or slower, so each key is given a few seconds to
 // pass its turn, and the next is pressed only once it has: one `s`, one turn.
@@ -83,6 +87,8 @@ for (let i = 1; i < 5; i++) {   // four more: turn 5
   if (!(await turn())) fail(`Wait/search (\`s\`) passed no turn after turn ${i}`);
 }
 const failures = [];
+if (audio !== 'running') failures.push(`the page's sound is ${audio} after the first keys, not running`);
+if (!logs.some((l) => /audio open: \d+ Hz/.test(l))) failures.push('the host never said the sound opened');
 await send('Page.reload');
 await sleep(LOAD_MS);
 const after = await saves();

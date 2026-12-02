@@ -30,13 +30,14 @@
 use crate::finish::Finish;
 use crate::loudness::Loudness;
 use crate::sound::{
-    Category, Curve, Echo, Jitter, Jump, Layer, Move, Reverb, Sound, Tremolo, Vibrato, Wave,
+    Breath, Category, Curve, Echo, Formant, Jitter, Jump, Layer, MAX_FORMANTS, Move, Onset, Reverb,
+    Scoop, Sound, Tremolo, Vibrato, Wave,
 };
 use crate::voice::{self, Rendering, Voice};
 
 /// The format's number, which the seam's sound set carries for the maker to check. 2: the
-/// muffled renderings.
-pub const KIND: u16 = 2;
+/// muffled renderings. 3: a layer's `bright`, `scoop`, `breath`, and `formants`.
+pub const KIND: u16 = 3;
 
 /// The most frames one step renders.
 pub const BLOCK: usize = 4096;
@@ -418,6 +419,27 @@ impl Out {
         self.option(layer.crush_bits, Self::u32);
         self.option(layer.drive, Self::f64);
         self.f64(layer.pan);
+        self.option(layer.bright, Self::f64);
+        self.option(layer.scoop, |out, scoop| {
+            out.f64(scoop.semitones);
+            out.f64(scoop.over);
+        });
+        self.option(layer.breath, |out, breath| {
+            out.f64(breath.level);
+            out.f64(breath.centre);
+            out.option(breath.q, Self::f64);
+            out.option(breath.onset, |out, onset| {
+                out.f64(onset.level);
+                out.f64(onset.fall);
+            });
+        });
+        let formants = layer.formants.iter().flatten();
+        self.len(formants.clone().count());
+        for formant in formants {
+            for value in [formant.freq, formant.gain, formant.q] {
+                self.f64(value);
+            }
+        }
     }
 
     fn loudness(&mut self, loudness: &Loudness) {
@@ -514,6 +536,7 @@ impl In<'_> {
             2 => Category::Combat,
             3 => Category::Magic,
             4 => Category::Alerts,
+            5 => Category::Music,
             other => return Err(format!("sound `{id}`: no category {other}")),
         };
         let (priority, instances) = (self.u32()?, self.u32()?);
@@ -637,7 +660,44 @@ impl In<'_> {
             crush_bits: self.option(Self::u32)?,
             drive: self.option(Self::f64)?,
             pan: self.f64()?,
+            bright: self.option(Self::f64)?,
+            scoop: self.option(|input| {
+                Ok(Scoop {
+                    semitones: input.f64()?,
+                    over: input.f64()?,
+                })
+            })?,
+            breath: self.option(|input| {
+                Ok(Breath {
+                    level: input.f64()?,
+                    centre: input.f64()?,
+                    q: input.option(Self::f64)?,
+                    onset: input.option(|input| {
+                        Ok(Onset {
+                            level: input.f64()?,
+                            fall: input.f64()?,
+                        })
+                    })?,
+                })
+            })?,
+            formants: self.formants()?,
         })
+    }
+
+    fn formants(&mut self) -> Result<[Option<Formant>; MAX_FORMANTS], String> {
+        let count = self.len()?;
+        if count > MAX_FORMANTS {
+            return Err(format!("{count} formants, more than {MAX_FORMANTS}"));
+        }
+        let mut formants = [None; MAX_FORMANTS];
+        for place in &mut formants[..count] {
+            *place = Some(Formant {
+                freq: self.f64()?,
+                gain: self.f64()?,
+                q: self.f64()?,
+            });
+        }
+        Ok(formants)
     }
 
     fn loudness(&mut self) -> Result<Loudness, String> {

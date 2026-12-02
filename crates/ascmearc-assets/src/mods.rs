@@ -7,7 +7,9 @@
 //! one under it by id instead, and a mod whose files all lie under `lang/` is a text mod, which
 //! saves and replays never record (#1892). Not in the web build.
 
-use ascmearc_core::content::{Content, ContentFiles, ModStamp, is_text_path, merges_by_id};
+use ascmearc_core::content::{
+    Content, ContentFiles, ModStamp, is_content_file, is_text_path, merges_by_id,
+};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -44,8 +46,9 @@ struct Manifest {
 }
 
 impl Mod {
-    /// Reads the mod in `dir`: its `mod.toml`, and every other `.toml` file under it as
-    /// content at its path (other files, a README or a picture, are left alone). The error is a
+    /// Reads the mod in `dir`: its `mod.toml`, and every other `.toml` file under it, and every
+    /// score in its `music/`, as content at its path (other files, a README or a picture, are
+    /// left alone). The error is a
     /// message for the player.
     pub fn read(dir: &Path) -> Result<Self, String> {
         let id = (dir.file_name())
@@ -85,7 +88,8 @@ impl Mod {
     }
 }
 
-/// Every `.toml` file under `dir`, as (path under the mod with `/` separators, text).
+/// Every content file under `dir` (a `.toml`, or a score in `music/`:
+/// [`is_content_file`]), as (path under the mod with `/` separators, text).
 fn collect(dir: &Path, rel: &str, files: &mut Vec<(String, String)>) -> std::io::Result<()> {
     for entry in std::fs::read_dir(dir)? {
         let path = entry?.path();
@@ -97,7 +101,7 @@ fn collect(dir: &Path, rel: &str, files: &mut Vec<(String, String)>) -> std::io:
         };
         if path.is_dir() {
             collect(&path, &rel, files)?;
-        } else if path.extension().is_some_and(|e| e == "toml") {
+        } else if is_content_file(&rel) {
             files.push((rel, std::fs::read_to_string(&path)?));
         }
     }

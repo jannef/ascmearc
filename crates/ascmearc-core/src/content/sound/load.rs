@@ -1,11 +1,12 @@
 //! Loading `data/sounds/` (docs/design/audio.md §3): a table of files, each a family of sounds
 //! (`[[sound]]`, in the synthesiser's form), two files of numbers, `limits.toml` and `mix.toml`,
 //! and the event map, `map.toml`, the three in the base folder alone. A mod replaces whole
-//! files. Every error names its file.
+//! files. Every error names its file. The patches (category `music`) are kept apart, and checked
+//! as patches by the music's loader (`content/music/`).
 
 use super::{SoundLimits, SoundMap, SoundMix, Sounds};
 use crate::content::{ContentError, ContentFiles, duplicate_id};
-use ascmearc_synth::{File, validate};
+use ascmearc_synth::{Category, File, validate};
 use std::collections::BTreeMap;
 
 /// The name of the table: `data/sounds/**/*.toml`, then each campaign's `data/sounds/`.
@@ -58,6 +59,13 @@ pub(in crate::content) fn load(files: &ContentFiles) -> Result<Sounds, ContentEr
         for sound in family.sounds {
             if let Some(first) = seen.insert(sound.id.clone(), path) {
                 return Err(duplicate_id("sound", &sound.id, path, first));
+            }
+            if sound.category == Category::Music {
+                // A patch: checked as one (`validate_patch`) by the music's loader, against its
+                // limits.
+                table.patches.push(sound);
+                table.patch_files.push(path.to_string());
+                continue;
             }
             validate(&sound, &table.limits.sound)
                 .map_err(|e| ContentError::new(path, format!("sound `{}`: {e}", sound.id)))?;

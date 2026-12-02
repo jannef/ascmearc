@@ -1,8 +1,10 @@
 # Music
 
-Scores for the game's own synthesiser, as text (ABC notation 2.1). The game does not read this
-directory yet: the content loader and the performance layer are the music work of #2304. The ABC
-parser (`crates/ascmearc-score`) reads each score in its tests (`docs/dev/music.md`).
+Scores for the game's own synthesiser, as text (ABC notation 2.1), each beside its performance
+file (the same stem, `.toml`; its fields are in `README.toml`). The game loads them with its
+content and checks every one (`docs/dev/music.md` "The loader"); no piece plays in the game yet
+(#2304). `fixture.abc` is our own, a few bars that keep the loader honest; the Vorspiel's
+performance is a stand-in until its real one (#2304, M4b).
 
 ## The rule: public domain only, our own transcription
 

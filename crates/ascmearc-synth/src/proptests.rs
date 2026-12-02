@@ -259,6 +259,7 @@ prop_compose! {
             Category::Combat,
             Category::Magic,
             Category::Alerts,
+            Category::Music,
         ]),
         (priority, instances, variations) in (0_u32..=9, 1_u32..=8, 1_u32..=8),
         (cooldown, gain, duck) in (share(), share(), share()),

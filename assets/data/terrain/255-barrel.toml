@@ -1,0 +1,14 @@
+# An inn's ale barrel (#2394, Cēaptūn's Gæsthūs): scenery the player cannot pass but sees over.
+[[terrain]]
+id = "barrel"
+name = "barrel"
+description = "An oak barrel bound in iron hoops, a spigot in its head and a puddle of ale under it."
+walkable = false
+glyph = "○"
+fg = "#a87a4c"
+ground = "plank_floor"
+
+[terrain.burn]
+burns = 60
+spreads = 20
+burning = "burning_wood"

@@ -8,6 +8,7 @@
 #   limits.toml     what the content may ask for ([limits]); required once there is a sound
 #   mix.toml        how the sounds are put together; required once there is a sound
 #   map.toml        the event map: which happening plays which sound (its own comments say how)
+#   music.toml      the patches, sounds of category "music": the instruments of music/'s pieces
 #
 # Units: seconds, hertz, decibels, semitones. Nothing is in samples, so nothing depends on the
 # device's rate. A share is 0 to 1.
@@ -24,7 +25,11 @@
 #
 # [[sound]], every field but id, category, and one layer optional:
 #   id           its name in rules and reports
-#   category     "interface", "world", "combat", "magic", or "alerts": its bus and volume row
+#   category     "interface", "world", "combat", "magic", or "alerts": its bus and volume row;
+#                or "music": a patch, an instrument the pieces' notes play, never a sound of its
+#                own (music.toml; docs/design/music.md §9.1). A patch has a `root`, is mono and
+#                dry, and has one variation and no jitter; its hold and length are its notes'
+#   root         a patch's: the note it is written at, a pitch name ("A4", "F#3", "Bb-1")
 #   priority     who gives way when voices or a turn's room run out (0 to 9; default 5)
 #   instances    the most of it sounding at once (1 to 8; default 2)
 #   cooldown     seconds between two starts of it (0 to 10; default 0.05)
@@ -80,3 +85,16 @@
 #   drive        dB pushed into a soft curve (1 to 24)
 #   pan          where the layer sits in the sound's two ears, -1 left to 1 right (default 0;
 #                not 0: the sound is stereo)
+# The brass and woodwinds' (docs/design/synth-orchestra/brass-winds.md), each off when left out:
+#   bright       octaves the low-pass's corner falls for each dB a note is quieter than 0 dB
+#                (0 to 0.5): soft brass is dark, loud brass bright. Needs lowpass; a patch's
+#                notes only (a sound is always at 0 dB)
+#   scoop        { semitones, over }: the pitch starts this far from the note (-12 to 12) and
+#                slides onto it in `over` seconds (0.0005 to 1). A pitched wave
+#   breath       { level, centre, q, onset }: white noise through a band-pass at `centre` Hz
+#                (20 to 20000; q 0.5 to 16, default 1), `level` dB at its peak (-60 to 0), added
+#                to the wave under the envelope and through the filters. `onset` = { level,
+#                fall }: it starts at this level (-60 to 12) and falls to the breath's in `fall`
+#                seconds (0.0005 to 1). A pitched wave
+#   formants     up to 3 { freq, gain, q }: peaks (or dips) at freq Hz (20 to 20000), gain dB
+#                (-24 to 24), q (0.5 to 16), after the low-pass and high-pass

@@ -79,6 +79,13 @@ base folder's alone (a campaign's is refused, naming its path). A mod replaces a
 numbers file missing names the first family that holds a sound. Each refusal has a test in
 `content/sound/tests.rs`.
 
+**A patch is not a sound.** A sound of category `music` is an instrument a piece's notes play
+(docs/design/music.md §9.1): the loader keeps it apart (`Sounds::patches`, not among
+`Sounds::all`), checks it as a patch with the music's limits (`validate_patch`, docs/dev/music.md
+"The loader"), and counts it in neither `sounds` nor `buffers`. The map cannot name one, the
+sound set holds none, and `cargo xtask sfx` leaves them to `cargo xtask music`. Its bus is the
+music's (`BUS_MUSIC`). The patches are `data/sounds/music.toml`.
+
 **Content with no sound in it loads**, with or without the folder: `SoundLimits::default()` and
 `SoundMix::default()` are the shipped files' numbers (a test holds them equal), used only where
 the files are absent; content with a sound must have both files.
@@ -258,3 +265,8 @@ reduced audio; and an `insta` snapshot of the director over twelve turns of the 
 
 `cargo xtask sfx ID... --play` plays sounds through the same output on the default device, as
 the game would (`xtask/src/sfx/play.rs`; docs/dev/cli.md).
+
+**On the web** the client does the same and nothing more: the page's host forwards its frames
+to a worker that renders the set with the same maker's code and an AudioWorklet that mixes with
+the same mixer, compiled to wasm (docs/dev/client.md "The web's output"). The sound starts
+with the player's first key or click (the browser's rule), and the main menu takes one.
