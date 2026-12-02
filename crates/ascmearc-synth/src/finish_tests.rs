@@ -1,6 +1,6 @@
 //! The finish in steps against [`render`], which does it over the whole buffer at once: the
 //! same bits, for every kind of rendering, at every rate (docs/design/audio.md §2.4). The
-//! game's own sounds are held the same way in core (`content/sound/render_tests.rs`).
+//! game's own sounds are held the same way in core (`content/sound/finish_tests.rs`).
 
 use crate::finish::{BLOCK, Finish};
 use crate::loudness::{Loudness, Momentary, momentary, momentary_stereo};

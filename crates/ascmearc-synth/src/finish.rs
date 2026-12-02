@@ -4,7 +4,7 @@
 //!
 //! **The same bits as `render`**, which does each stage over the whole buffer at once and stays
 //! the definition: [`Finish`] is held to it for every built-in sound at every rate
-//! (`crates/ascmearc-core/src/content/sound/render_tests.rs`) and for generated sounds
+//! (`crates/ascmearc-core/src/content/sound/finish_tests.rs`) and for generated sounds
 //! (`proptests.rs`). The stages, each [`BLOCK`] frames a step:
 //!
 //! 1. **Measure**: the loudest window ([`Momentary`], which keeps no running sums but runs a
