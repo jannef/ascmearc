@@ -621,8 +621,8 @@ budget` (`timed::choose`), so the budget stays honest at every rate.
   and the planning voice itself is priced at 1.410 (#2451 re-based the unit: its moving
   low-pass had been priced as a fixed one, and the planning voice at exactly `UNIT`;
   `cost_tests.rs`).
-- **Packed with the piece**: `pack` writes the cost beside the peak (`Piece::cost`, the format's
-  kind 2); `Piece::read` refuses a cost outside the peak times its lightest and its heaviest
+- **Packed with the piece**: `pack` writes the cost beside the peak (`Piece::costs`);
+  `Piece::read` refuses a cost outside the peak times its lightest and its heaviest
   channel's weight, so damaged bytes cannot slip past the budget by more than the patches differ.
 - **Calibrated** by `tests/pool_cost.rs` (`--test-threads=1`): `the_stages_cost` measures each
   stage alone, `the_shipped_patches_cost` each patch of `data/sounds/music.toml` beside the
@@ -806,6 +806,59 @@ its worklet as before, one thread, with the same code.
   at every tier, over the loop's turn, from a mark, at a held rate, and two streams sharing a
   band); the synthesiser's no-allocation test renders three groups in turn; and
   `cargo xtask music --check --threads N` renders every golden with a band.
+
+### The hall
+
+Music on surround speakers as a multichannel classical recording has it (#2452): the
+orchestra stays in front, the stereo stream it always was, and the rear speakers carry the
+hall. Music only; the effects never write the rears.
+
+- **Opt-in through data**: a piece's performance says `hall = true` in its `[piece]`, and the
+  mix's `[music.hall]` (`data/sounds/mix.toml`) gives the room, in a sound's room's numbers and
+  ranges (`size`, `decay`, `damp`, `mix`, `width`; `Hall::check`, and the sound loader holds
+  the mix to them). A piece that asks for a hall the mix has not is a load error at its `hall`
+  line. The hall travels with the piece (`Music::hall`: packed after the players' numbers, a
+  byte and five `f64`) and in the timed score's header. The *Vorspiel* and the death music have
+  it; the tavern set has none (its organ is placed in the world, #2457).
+- **The hall** (`ascmearc_synth::Hall`, `space.rs`) is a sound's wide room: two
+  Schroeder/Moorer rooms of the room's two sets of lengths, fed the front's mid, each rear
+  taking its own room's answer (and, under `width` 1, some of the other's), the answer alone
+  with nothing of the dry sound, flushed under the filters' `TINY`. So the rears are the late
+  answer of the hall, decorrelated from each other and not a copy of the front. At the shipped
+  `size` 2.5 its first answer comes 63 ms after the sound, and `damp` 5 kHz darkens it.
+- **The stream** (`MusicStream`): a piece with a hall has **rears**, four samples a frame (the
+  front's left and right, then the hall's), the hall run at the timed rate before a hold repeats
+  the frame. **The front is the bits of the piece without a hall** (`render` is the front; the
+  music check's front lines did not move). A piece with no loop ends after the hall's tail
+  (`Hall::tail`: its longest path and its `decay`); a reset clears the hall; a stream resumed
+  from a mark starts its hall from silence, which fills within its first answer.
+- **Where it runs, and why there**: in the stream, on whatever thread renders the stream, not
+  in the mixer. The engine never knows a sound (its maths is `cos` and `sin` alone, and its
+  mixer holds no delay line), and the hall is the synthesiser's room. Rendered ahead, the hall is
+  rendered with its notes on the render thread and the ring carries the rear pair, four
+  samples a frame, its memory twice a stereo ring's (docs/dev/client.md "Rendered ahead"); the
+  audio thread only copies it out. On the web it renders on the worklet with the rest of the
+  stream, its lines in the stream's own room.
+- **What it costs**: `the_hall_costs` in `tests/pool_cost.rs` (ignored; run as the pool's
+  measurement is): 16 to 17 ns a sample at 48 and 192 kHz on the Apple M5 Pro (release,
+  2026-12-02, load about 15), under half the planning voice, once a stream; the budget does
+  not price it: against `budget`'s 12 000 000 voice-samples a second that is under 0.2% at a
+  timed rate of 48 kHz and under 1% at 192 kHz, far less than a tier's step.
+- **The speakers** (docs/dev/client.md "The engine's mixer", `audio/layout.rs`' table): the
+  rear plane goes to the surrounds on quad and 5.x, to both pairs × √½ on 7.x, and where there
+  are none (stereo, 2.1, mono) it is folded into the ear of its side × √½ (−3 dB). So **on
+  stereo a piece with a hall is its front and the hall folded in**, the one stereo change, and
+  intended; a piece without a hall, and every effect, is the bits it was. The first 60 s of the
+  *Vorspiel* (`cargo xtask music --surround`, 48 kHz, Max): the front −28.3 LUFS, the rears
+  −36.3 LUFS (8.1 dB under it), the stereo fold −27.9 LUFS (0.4 LU up); the rears correlate
+  −0.03 with each other and −0.05 and 0.13 with their side's front.
+- **Tests**: `hall_tests.rs` (the front is the piece without a hall to the bit at three rates;
+  the rears the same in any cut into blocks and repeated under a hold; a reset; a piece with no
+  loop ending after the hall's tail; the hall packed and timed, a damaged one refused; golden
+  hashes of the front and the rears at three rates); `space_tests.rs` (the hall is the wide
+  room's answer to the bit, its rears apart and falling in their decay, quiet by its tail,
+  cleared to new, its numbers' ranges); the no-allocation tests with a hall, held too; the
+  engine's layout and ring tests (docs/dev/client.md); and the music check's `hall` lines.
 
 ## The export
 
@@ -1025,7 +1078,9 @@ that moved (`--threads N`: each golden rendered by a band of `N` threads, "Rende
 which must give the same hashes). The golden hashes are in `tests/music/hashes.txt`: each looped piece's stream
 (`ascmearc_music::render`: its lead, a pass, and 5 s of the next) at its lowest tier, the
 unison form, at 44.1, 48, and 96 kHz, and at each tier above it 30 s of a stream resumed in the
-middle of its first pass at 48 kHz ("Section players"),
+middle of its first pass at 48 kHz ("Section players"); a piece with a hall adds a `hall` line
+of its rears beside each lowest-tier one, its front's lines being what they are without a hall
+("The hall"),
 with its loudness and peak beside each hash (the peak the loudest sample, written as the exact `f32`: no platform's logarithm, #2451), so a changed hash comes with a readable reason.
 `--bless` writes them, deliberately: a PR that moves one says why and posts the WAV. A
 release build; about a minute. CI runs it in its second Linux job (`Linux (wiki, smoke,

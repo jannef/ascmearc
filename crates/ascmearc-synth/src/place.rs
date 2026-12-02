@@ -125,11 +125,23 @@ impl Placer {
     ///
     /// If `out`'s length is odd.
     pub fn process(&mut self, out: &mut [f32]) {
-        assert!(out.len().is_multiple_of(2), "two channels, interleaved");
+        self.process_frames(out, 2);
+    }
+
+    /// Places the front of `out`, interleaved frames of `width` samples (2, or 4 with a hall's
+    /// rears after the front's left and right), in place: each frame's first two samples. The
+    /// rears, a room's diffuse answer, are left as they are.
+    ///
+    /// # Panics
+    ///
+    /// If `width` is below 2, or `out`'s length is not a whole number of frames.
+    pub fn process_frames(&mut self, out: &mut [f32], width: usize) {
+        assert!(width >= 2, "a front of two channels");
+        assert!(out.len().is_multiple_of(width), "whole frames, interleaved");
         if self.neutral() {
             return;
         }
-        for frame in out.as_chunks_mut::<2>().0 {
+        for frame in out.chunks_exact_mut(width) {
             if self.corner.is_some() {
                 if self.left_in_block == 0 {
                     self.move_corner();

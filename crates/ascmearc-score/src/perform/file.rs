@@ -58,6 +58,9 @@ pub struct PieceTable {
     pub tune: Option<Spanned<u32>>,
     /// dB, a trim after the loudness reference.
     pub gain: Option<Spanned<Fixed>>,
+    /// Whether the piece plays with the hall in the rear speakers, the mix's `[music.hall]`
+    /// (#2452). Read by the loader, not by the performance.
+    pub hall: Option<Spanned<bool>>,
 }
 
 /// `[tempo]`: replaces every `Q:` of the score when it has a `beat` and a `bpm`. Its ramps

@@ -126,3 +126,38 @@ fn a_number_that_is_not_finite_is_neutral() {
     let out = settled(&mut placer, 1000.0, 4800);
     assert!(out.iter().all(|x| x.is_finite()));
 }
+
+#[test]
+fn with_a_halls_rears_only_the_front_is_placed_and_neutral_touches_nothing() {
+    // Four samples a frame (a piece with a hall, #2452): the front is placed as two-wide
+    // frames are, to the bit, and the rears are left as they are.
+    let front = sine(440.0, 0, 4800);
+    let wide: Vec<f32> = (front.as_chunks::<2>().0.iter())
+        .enumerate()
+        .flat_map(|(n, &[l, r])| [l, r, n as f32 * 1e-4, -(n as f32) * 1e-4])
+        .collect();
+    let mut neutral = wide.clone();
+    Placer::new(RATE).process_frames(&mut neutral, 4);
+    assert_eq!(neutral, wide);
+    let placed = || {
+        let mut placer = Placer::new(RATE);
+        placer.pan(-0.6);
+        placer.muffle(1200.0);
+        placer
+    };
+    let mut two = front.clone();
+    placed().process(&mut two);
+    let mut four = wide.clone();
+    placed().process_frames(&mut four, 4);
+    for (n, (&[l, r], &[a, b, c, d])) in (two.as_chunks::<2>().0.iter())
+        .zip(four.as_chunks::<4>().0)
+        .enumerate()
+    {
+        assert_eq!(
+            (l.to_bits(), r.to_bits()),
+            (a.to_bits(), b.to_bits()),
+            "{n}"
+        );
+        assert_eq!([c, d], [wide[4 * n + 2], wide[4 * n + 3]], "{n}");
+    }
+}

@@ -46,6 +46,8 @@ pub mod timed;
 #[cfg(test)]
 mod band_tests;
 #[cfg(test)]
+mod hall_tests;
+#[cfg(test)]
 mod mixed_tests;
 #[cfg(test)]
 mod placed_tests;
@@ -60,7 +62,7 @@ pub use band::Band;
 pub use clock::Origins;
 pub use cursor::{Cursor, Mark, Part};
 pub use pack::{Music, Piece, pack, tail_us};
-pub use render::render;
+pub use render::{render, render_rears};
 pub use stream::MusicStream;
 pub use timed::{Build, Progress, Quality, Timed, request, requested, timed_size};
 

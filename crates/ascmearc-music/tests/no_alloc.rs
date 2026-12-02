@@ -1,7 +1,7 @@
 //! The stream allocates nothing and frees nothing once it is made (design §10.3, §15.4): its
 //! `render` (notes starting and ending inside a block, the turn inside a block, a hold of 3,
-//! every ramp and lane), `set`, and `reset`, under `assert_no_alloc`, whose allocator aborts
-//! the test on an allocation or a free inside it.
+//! every ramp and lane; a hall's rears, #2452), `set`, and `reset`, under `assert_no_alloc`,
+//! whose allocator aborts the test on an allocation or a free inside it.
 //!
 //! A test of its own binary, since the allocator is the whole program's.
 
@@ -64,7 +64,8 @@ fn packed(music: &Music) -> Vec<u8> {
 /// muffle, #2457), then a reset, a start at a mark, and more: every call under
 /// `assert_no_alloc`.
 fn play(stream: &mut MusicStream<Vec<u8>>, rate: u32, seconds: u32) -> usize {
-    let mut out = vec![0.0_f32; 2 * 4096];
+    let width = if stream.rears() { 4 } else { 2 };
+    let mut out = vec![0.0_f32; width * 4096];
     let sizes = [1_usize, 63, 64, 65, 256, 1000, 4096, 17];
     let total = (rate * seconds) as usize;
     assert_no_alloc(|| {
@@ -72,7 +73,7 @@ fn play(stream: &mut MusicStream<Vec<u8>>, rate: u32, seconds: u32) -> usize {
         let mut k = 0;
         while done < total {
             let n = sizes[k % sizes.len()].min(total - done);
-            stream.render(&mut out[..2 * n]);
+            stream.render(&mut out[..width * n]);
             done += n;
             k += 1;
             if k == 40 {
@@ -123,6 +124,37 @@ fn a_held_stream_allocates_nothing() {
         ..Music::DEFAULT
     };
     let timed = Timed::build(&packed(&music), 144_000, Quality::Auto).expect("it times");
+    assert_eq!(timed.hold(), 3);
+    let mut stream = MusicStream::new(timed).expect("it plays");
+    play(&mut stream, 144_000, 8);
+}
+
+#[test]
+fn a_stream_with_a_hall_allocates_nothing() {
+    let hall = ascmearc_synth::Reverb {
+        size: 2.5,
+        decay: 2.2,
+        damp: 5000.0,
+        mix: 0.5,
+        width: 1.0,
+    };
+    let music = Music {
+        hall: Some(hall),
+        ..Music::DEFAULT
+    };
+    for rate in [8_000, 48_000, 192_000] {
+        let timed = Timed::build(&packed(&music), rate, Quality::Auto).expect("it times");
+        let mut stream = MusicStream::new(timed).expect("it plays");
+        assert!(stream.rears());
+        assert_eq!(play(&mut stream, rate, 8), (rate * 8) as usize);
+    }
+    // And under a hold of 3.
+    let cost = Piece::read(&packed(&music)).expect("it reads").costs[0];
+    let held = Music {
+        budget: cost * 48,
+        ..music
+    };
+    let timed = Timed::build(&packed(&held), 144_000, Quality::Auto).expect("it times");
     assert_eq!(timed.hold(), 3);
     let mut stream = MusicStream::new(timed).expect("it plays");
     play(&mut stream, 144_000, 8);

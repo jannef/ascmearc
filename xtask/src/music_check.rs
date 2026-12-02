@@ -17,8 +17,10 @@
 //!   sections' players, #2451) for [`TIER_SECONDS`] from the middle of its first pass (a stream
 //!   resumed there, as after a device change), at 48 kHz; against
 //!   `tests/music/hashes.txt`, with its loudness and peak beside each hash so a changed hash
-//!   comes with a readable reason. `--bless` writes the file instead: a change to it is made
-//!   deliberately, and its PR says why and posts the WAV. `--threads N` renders every golden
+//!   comes with a readable reason; a piece with a hall (#2452) adds a `hall` line of its rears
+//!   beside each lowest-tier one (its front's lines are what they are without a hall).
+//!   `--bless` writes the file instead: a change to it is made deliberately, and its PR says
+//!   why and posts the WAV. `--threads N` renders every golden
 //!   with a band of `N` threads (`ascmearc_music::Band`, the desktop's render-ahead crew) in
 //!   place of one: the file must hold, to the bit.
 //!
@@ -123,11 +125,16 @@ pub(crate) fn check(bless: bool, threads: Option<usize>) -> Result<(), String> {
         }
         println!("  Auto times it at {}", rates.join(", "));
         if read.looped.is_some() {
+            let mut halls = String::new();
             for rate in GOLDEN_RATES {
-                let line = golden(&piece.packed, (rate, 0), threads)
+                let (line, hall) = golden(&piece.packed, (rate, 0), threads)
                     .map_err(|e| format!("{} at {rate} Hz: {e}", piece.id))?;
                 writeln!(hashes, "{} low {line}", piece.id).expect("a string takes it");
+                if let Some(hall) = hall {
+                    writeln!(halls, "{} hall {hall}", piece.id).expect("a string takes it");
+                }
             }
+            hashes.push_str(&halls);
             for t in 1..TIERS as u8 {
                 let line = golden_middle(&piece.packed, (48_000, t), threads)
                     .map_err(|e| format!("{} at tier {t}: {e}", piece.id))?;
@@ -150,7 +157,7 @@ pub(crate) fn check(bless: bool, threads: Option<usize>) -> Result<(), String> {
     let golden_path = workspace_root().join("tests/music/hashes.txt");
     let header = "# cargo xtask music --check: each looped piece's stream at its lowest quality \
                   tier (its lead, a pass, and 5 s\n# of the next) hashed at three rates, and at \
-                  each tier above it, 30 s from the middle of its pass at 48 kHz.\n# Written by --bless, \
+                  each tier above it, 30 s from the middle of its pass at 48 kHz; a piece with a hall, its\n# rears at the lowest tier (`hall`, the front's lines unchanged by it). Written by --bless, \
                   deliberately (docs/dev/music.md \"The check\").\n# piece tier rate frames hash \
                   loudness peak (the loudest sample, of full scale 1)\n";
     let hashes = format!("{header}{hashes}");
@@ -191,37 +198,61 @@ fn difference(kept: &str, now: &str) -> String {
 }
 
 /// One golden line of a piece at `rate` and tier `tier`: its lead, a pass, and [`INTO_NEXT`]
-/// seconds; with `threads`, rendered by a band of them.
+/// seconds; with `threads`, rendered by a band of them. The front's line, and the hall's of its
+/// rears if it has a hall (#2452).
 fn golden(
     packed: &[u8],
     (rate, tier): (u32, u8),
     threads: Option<usize>,
-) -> Result<String, String> {
+) -> Result<(String, Option<String>), String> {
     let quality = Quality::Tier(tier);
     let timed = Timed::build(packed, rate, quality).map_err(|e| e.0)?;
     let o = timed.origins();
     let frames = (o.origin + o.q + INTO_NEXT * u64::from(timed.rate())) * u64::from(timed.hold());
-    let out = match threads {
-        None => ascmearc_music::render(packed, (rate, quality), &[512], frames).map_err(|e| e.0)?,
+    let (out, rears) = match threads {
+        None => ascmearc_music::render_rears(packed, (rate, quality), &[512], frames)
+            .map_err(|e| e.0)?,
         Some(n) => banded(timed.shared(), None, n, frames)?,
     };
-    Ok(line(&out, rate, frames))
+    let (front, rears) = apart(&out, rears);
+    let hall = rears.map(|rears| line(&rears, rate, frames));
+    Ok((line(&front, rate, frames), hall))
+}
+
+/// A stream's frames as its front and, with `rears`, its rears: each stereo, interleaved.
+fn apart(out: &[f32], rears: bool) -> (Vec<f32>, Option<Vec<f32>>) {
+    if !rears {
+        return (out.to_vec(), None);
+    }
+    let fours = out.as_chunks::<4>().0;
+    let front = fours.iter().flat_map(|f| [f[0], f[1]]).collect();
+    let back = fours.iter().flat_map(|f| [f[2], f[3]]).collect();
+    (front, Some(back))
 }
 
 /// `frames` of a stream of `timed` (from `mark`) whose voices a band of `threads` renders, in
-/// blocks of 512 as the goldens are.
+/// blocks of 512 as the goldens are; and whether it has rears (four samples a frame).
 fn banded(
     timed: Timed<std::sync::Arc<[u8]>>,
     mark: Option<ascmearc_music::Mark>,
     threads: usize,
     frames: u64,
-) -> Result<Vec<f32>, String> {
-    let mut stream = MusicStream::with_crew(timed, mark, Band::new(threads)).map_err(|e| e.0)?;
-    let mut out = vec![0.0_f32; 2 * frames as usize];
-    for block in out.chunks_mut(2 * 512) {
+) -> Result<(Vec<f32>, bool), String> {
+    let stream = MusicStream::with_crew(timed, mark, Band::new(threads)).map_err(|e| e.0)?;
+    Ok(blocks(stream, frames))
+}
+
+/// `frames` of `stream` in blocks of 512, and whether it has rears.
+fn blocks<B: AsRef<[u8]>, C: ascmearc_synth::Crew<Timed<B>>>(
+    mut stream: MusicStream<B, C>,
+    frames: u64,
+) -> (Vec<f32>, bool) {
+    let width = if stream.rears() { 4 } else { 2 };
+    let mut out = vec![0.0_f32; width * frames as usize];
+    for block in out.chunks_mut(width * 512) {
         stream.render(block);
     }
-    Ok(out)
+    (out, width == 4)
 }
 
 /// One golden line of a piece at `rate` and tier `tier`: [`TIER_SECONDS`] of a stream resumed
@@ -239,19 +270,11 @@ fn golden_middle(
         rate: timed.rate(),
     };
     let frames = TIER_SECONDS * u64::from(rate);
-    if let Some(n) = threads {
-        return Ok(line(
-            &banded(timed.shared(), Some(mark), n, frames)?,
-            rate,
-            frames,
-        ));
-    }
-    let mut stream = MusicStream::at(timed, mark).map_err(|e| e.0)?;
-    let mut out = vec![0.0_f32; 2 * frames as usize];
-    for block in out.chunks_mut(2 * 512) {
-        stream.render(block);
-    }
-    Ok(line(&out, rate, frames))
+    let (out, rears) = match threads {
+        Some(n) => banded(timed.shared(), Some(mark), n, frames)?,
+        None => blocks(MusicStream::at(timed, mark).map_err(|e| e.0)?, frames),
+    };
+    Ok(line(&apart(&out, rears).0, rate, frames))
 }
 
 /// A golden line's numbers of `out`: frames, hash, loudness, peak.

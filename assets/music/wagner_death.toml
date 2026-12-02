@@ -37,6 +37,7 @@
 
 [piece]
 gain = -6.0           # the close is fortissimo and the whole orchestra: brought to the Vorspiel's level
+hall = true           # the hall in the rear speakers (data/sounds/mix.toml [music.hall])
 
 [ornament]
 trill = { step = 1, from = "main" }

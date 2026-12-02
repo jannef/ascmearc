@@ -30,8 +30,10 @@ pub fn speaker(label: u32) -> Speaker {
         3 | 42 => Speaker::Centre,
         // LFEScreen, LFE2, LFE3.
         4 | 37 | 62 => Speaker::Lfe,
-        // Left and right surround; their direct, rear, side, and back forms.
-        5 | 6 | 10 | 11 | 33 | 34 | 55 | 56 | 63 | 64 => Speaker::Surround,
+        // Left surround; its direct, rear, side, and back forms.
+        5 | 10 | 33 | 55 | 63 => Speaker::SurroundLeft,
+        // And the right's.
+        6 | 11 | 34 | 56 | 64 => Speaker::SurroundRight,
         // TopCenterSurround, the vertical heights, the top backs; the top front, middle, and
         // rear rows; the top surrounds.
         12..=18 | 46..=54 | 60 | 61 => Speaker::Top,

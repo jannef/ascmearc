@@ -33,6 +33,7 @@
 
 [piece]
 gain = 2.5             # the horns and bassoons came down (the seating above): the whole back to the death music's loudness
+hall = true            # the hall in the rear speakers (data/sounds/mix.toml [music.hall])
 
 [dynamics]
 hairpin = 2.5           # the swells from bar 129 are waves, not a staircase: each climbs a little
