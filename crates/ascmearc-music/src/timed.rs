@@ -86,7 +86,7 @@ impl Sizes {
             channels: piece.channels.len(),
             curves: lines(&piece.lanes) + unpanned,
             patches: piece.patches.len(),
-            set: set::pack(&piece.patches, &Loudness::DEFAULT).len(),
+            set: set::pack(&piece.patches, &Loudness::DEFAULT, &[]).len(),
         }
     }
 
@@ -829,7 +829,7 @@ impl Build {
     }
 
     fn finish(&mut self, peak: u32) -> Result<Timed<Vec<u8>>, Error> {
-        let set = set::pack(&self.piece.patches, &Loudness::DEFAULT);
+        let set = set::pack(&self.piece.patches, &Loudness::DEFAULT, &[]);
         let sizes = Sizes::of(&self.piece);
         let mut out = Out::with_capacity(sizes.total());
         out.u16(KIND);
