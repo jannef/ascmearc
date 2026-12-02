@@ -1066,7 +1066,7 @@ hidden: there is no trigger that reads the world.
 | `fall` | `Event::FellThroughIce` | none |
 | `message` | a line new in the message log this turn, by its message id | `id` |
 | `heard` | `PerceptionView::sounds()` | `kind` (a `SoundKind`'s name), `volume` (faint, clear, loud) |
-| `ui` | the client's own interface | `act`: `"refused"` (a key that did nothing, an action the game refused), `"move"` (a list's cursor), `"choose"`, `"back"`, `"open"` (a screen), `"more"` |
+| `ui` | the client's own interface | `act`: `"refused"` (a key that did nothing, an action the game refused), `"move"` (a list's cursor), `"choose"`, `"back"`, `"open"` (a screen), `"more"`, `"volume"` (a volume row changed, §7; added in PR 6b) |
 
 - `message` is the catch-all the classic roguelikes use (NetHack, Angband, and Crawl map
   messages to sounds): what has no event of its own but is told, such as picking something
@@ -2163,6 +2163,7 @@ lowpass = 500
 |---|---|
 | `ui`, `act = "refused"` | `beep` |
 | `ui`, `act = "move"` | `tick` |
+| `ui`, `act = "volume"` | `beep`, on the changed row's bus |
 | `step`, `who = "other"` | `step` |
 | `step`, `who = "player"` | `step` at −6 dB (question 2) |
 | `door`, `act = "open"` and `"close"` | `door` |

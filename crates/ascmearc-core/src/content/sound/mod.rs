@@ -5,6 +5,7 @@
 //! - `load.rs`: the files, which is which, the synthesiser's checks with the file blamed.
 //! - `limits.rs`: `limits.toml`, every number under a ceiling in the code.
 //! - `mix.rs`: `mix.toml`, every number in a range in the code.
+//! - `map.rs`: `map.toml`, the event map: which happening plays which sound.
 //! - `render_tests.rs`: the game's sounds rendered, held by their hashes and the same at every
 //!   rate.
 //! - `finish_tests.rs`: the game's sounds finished in steps, as the maker will, the same bits as
@@ -14,6 +15,7 @@
 mod finish_tests;
 mod limits;
 mod load;
+mod map;
 mod mix;
 #[cfg(test)]
 mod render_tests;
@@ -25,6 +27,7 @@ use std::collections::BTreeMap;
 
 pub use limits::SoundLimits;
 pub(in crate::content) use load::load;
+pub use map::{Entry, On, Rule, SoundMap, UiAct};
 pub use mix::{
     Duck, Heard, HeardVolume, Levels, Limiter, Place, Reduced, Setup, SoundMix, Turn, Voices,
 };
@@ -39,6 +42,7 @@ pub struct Sounds {
     ids: BTreeMap<String, usize>,
     limits: SoundLimits,
     mix: SoundMix,
+    map: SoundMap,
 }
 
 impl Sounds {
@@ -65,6 +69,11 @@ impl Sounds {
     /// How the sounds are put together (`mix.toml`).
     pub fn mix(&self) -> &SoundMix {
         &self.mix
+    }
+
+    /// Which happening plays which sound (`map.toml`); content with no map plays nothing.
+    pub fn map(&self) -> &SoundMap {
+        &self.map
     }
 
     /// The renderings the set holds: each sound's slots. (The muffle classes join them with the

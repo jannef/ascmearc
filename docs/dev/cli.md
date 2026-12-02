@@ -187,6 +187,12 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   `target/abc-oracle-check` and fails on a stale, missing, or left-over file. Needs Node.js;
   run by hand when the corpus or the pin changes (`--check` also runs in CI, non-blocking). The Rust test that compares them needs no
   Node: `docs/dev/music.md` "The abcjs oracle".
+- **The game's music**, `cargo xtask music [PIECE.abc...] [--midi] [--dump]`
+  (`xtask/src/music.rs`): compiles `assets/music/`'s pieces (or the named `.abc` files) with
+  their performance, the `.toml` of the same stem beside them (without one: each voice on
+  `sine`, a quarter at 120 where the score has no `Q:` at its start). `--dump` prints each
+  event list (`dump::score`); `--midi` writes `target/music/<stem>.mid` and `.midi2`, and fails
+  on a piece a format cannot hold, naming why. `docs/dev/music.md` "The export".
 - **Fuzzing the ABC parser**, `cargo xtask fuzz abc [--minutes N]` (`xtask/src/fuzz.rs`): libFuzzer on
   `crates/ascmearc-score/fuzz` for N minutes (10), seeded with the corpus; needs a nightly
   toolchain and `cargo-fuzz`, and says so when they are missing. Not in CI: `docs/dev/music.md`

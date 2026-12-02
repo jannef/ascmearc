@@ -7,6 +7,7 @@
 #   [[sound]]       a sound, in a family's file; a campaign's data/sounds/ may add families
 #   limits.toml     what the content may ask for ([limits]); required once there is a sound
 #   mix.toml        how the sounds are put together; required once there is a sound
+#   map.toml        the event map: which happening plays which sound (its own comments say how)
 #
 # Units: seconds, hertz, decibels, semitones. Nothing is in samples, so nothing depends on the
 # device's rate. A share is 0 to 1.

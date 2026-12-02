@@ -78,6 +78,7 @@ The game is played from the keyboard, ADOM-style. Every screen tells the player 
 
 - Every sound is synthesised from numbers in data; there are no recordings. Nothing is told by sound alone: whatever is heard is also shown or said, so a player with the sound off misses nothing.
 - Settings has a Sound group: sound on or off, a master volume and three rows under it (interface, game, alerts), mute in the background, mono, the speakers plugged in, and reduced audio. `--no-audio` launches without sound.
+- The interface beeps at a key that does nothing in play, as a terminal does, ticks as a list's cursor moves, and beeps at the new level when a volume row changes. Which happening plays which sound is data (the event map).
 - No sound is made on the game's thread: it says what should be heard, and the engine's own threads make and mix it. A capture, a replay, and a dump have no sound.
 - How it is built: `docs/dev/audio.md`; the design and what is still to come: `docs/design/audio.md`.
 
