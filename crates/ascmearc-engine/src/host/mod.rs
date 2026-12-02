@@ -44,7 +44,7 @@ mod web_sound;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod window;
 
-use crate::frontend::{BufferMaker, Frame, InputEvent};
+use crate::frontend::{BufferMaker, Frame, InputEvent, StreamMaker};
 
 #[cfg(not(target_arch = "wasm32"))]
 pub use headless::{Draw, run as run_headless};
@@ -73,6 +73,13 @@ pub trait App {
     /// a yes: on a page the audio module renders with the same code (§6.6).
     fn sound(&mut self) -> Option<Box<dyn BufferMaker>> {
         None
+    }
+
+    /// The client's stream makers, each with the kind of piece it builds (docs/design/music.md
+    /// §11.1), asked for once, after [`App::sound`] gave a maker. Empty (the default): no
+    /// stream is ever made, and the frames' stream commands do nothing.
+    fn streams(&mut self) -> Vec<(u16, Box<dyn StreamMaker>)> {
+        Vec::new()
     }
 }
 

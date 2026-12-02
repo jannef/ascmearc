@@ -10,7 +10,9 @@
 //! - [`pack`]: a piece ⇄ bytes, and the one reader that checks what a piece may hold.
 //! - `clock`: a piece's exact time at a rate, the only rounding being the score crate's
 //!   `samples`; the loop's origins ([`Origins`]).
-//! - [`timed`]: the timed score's layout, its build in steps, [`timed_size`], and the player's
+//! - `reading`: [`Piece::read`] in bounded steps, which the build takes one at a time.
+//! - [`timed`]: the timed score's layout, its build in steps (each under a millisecond for a
+//!   piece at the notes' limit), [`timed_size`], and the player's
 //!   [`Tables`](ascmearc_synth::Tables) over its bytes.
 //! - [`cursor`]: the walk, the turn, and the [`Mark`] of a place.
 //! - [`stream`]: the cursor and the player together, with the hold and mono.
@@ -29,6 +31,7 @@ mod bytes;
 mod clock;
 pub mod cursor;
 pub mod pack;
+mod reading;
 pub mod render;
 pub mod stream;
 pub mod timed;

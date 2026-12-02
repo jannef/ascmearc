@@ -15,6 +15,9 @@
 //!   (the web's "mute when unfocused"), so the hush is never sent.
 //! - Until it runs, the feed is refused: the numbers and the levels wait, and plays are dropped
 //!   (a late sound is never played late).
+//! - No streams yet: [`App::streams`] is not asked here and the frame's stream commands
+//!   (`Audio::streams`) are dropped, since the worklet's slots take none (music on the web is
+//!   M6, docs/design/music.md).
 
 use super::App;
 use super::pump::Pump;

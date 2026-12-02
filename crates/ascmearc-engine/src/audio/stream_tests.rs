@@ -440,6 +440,11 @@ fn what_makes_no_sense_is_refused_and_a_refused_stream_comes_back_with_its_name(
             gain: 1.0,
             over: f32::NAN,
         },
+        Supply::Gain {
+            slot: 0,
+            gain: 1.0,
+            over: -1.0,
+        },
         Supply::Set {
             slot: 0,
             control: 0,
@@ -450,13 +455,17 @@ fn what_makes_no_sense_is_refused_and_a_refused_stream_comes_back_with_its_name(
             fade: f32::NAN,
         },
         Supply::Stop {
+            slot: 0,
+            fade: -1.0,
+        },
+        Supply::Stop {
             slot: 200,
             fade: 0.0,
         },
     ] {
         assert!(mixer.supply(supply).is_ok());
     }
-    assert_eq!(mixer.counts().refused, 12);
+    assert_eq!(mixer.counts().refused, 14);
     assert_eq!(run(&mut mixer, 200, 256)[LATE + 10][0], value(10));
 }
 

@@ -94,7 +94,7 @@ fn levels() -> AudioParams {
 
 /// Plays every slot of `sounds`, one after another, on the default output device.
 pub fn play(sounds: &[Sound], mix: &SoundMix, limits: &SoundLimits) -> Result<(), String> {
-    let mut output = Output::start(Cpal::new(), Box::new(Maker::default()))?;
+    let mut output = Output::start(Cpal::new(), Box::new(Maker::default()), Vec::new())?;
     let mut news = Vec::new();
     let mut log = |line: String| println!("audio: {line}");
     output.frame(

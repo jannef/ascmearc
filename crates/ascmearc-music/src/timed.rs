@@ -21,6 +21,8 @@
 //! A reader given damaged bytes finds lengths that do not add up and refuses them
 //! ([`Timed::new`]); a record asked for by an index outside its table reads as nothing.
 
+use std::cmp::Reverse;
+use std::collections::BinaryHeap;
 use std::ops::Range;
 
 use ascmearc_synth::player::{LEVEL, Param, Patch, Player, Ramp, Setup, Start, Tables};
@@ -30,6 +32,7 @@ use crate::Error;
 use crate::bytes::{Out, f64_at, i64_at, u16_at, u32_at, u64_at, u128_at};
 use crate::clock::{Clock, Origins, cut_count};
 use crate::pack::{BEND, GAIN, Line, PAN, PITCH, Piece};
+use crate::reading::Reading;
 
 /// The format's number.
 pub const KIND: u16 = 1;
@@ -46,6 +49,9 @@ const SAMPLES: u64 = 1 << 40;
 
 /// Records a build's step makes at most, or frames of a patch's measuring.
 pub const STEP: usize = 4096;
+
+/// Bytes of the timed score a build's step zeroes at most: a megabyte.
+const ZERO: usize = 1 << 20;
 
 /// The rate a patch's level is measured at, whatever the device's (design §9.3).
 pub const LEVEL_RATE: u32 = 48_000;
@@ -64,40 +70,55 @@ struct Sizes {
     ramps: usize,
     channels: usize,
     curves: usize,
+    /// Channels with no pan lane: each has one flat pan curve.
+    unpanned: usize,
     patches: usize,
     set: usize,
 }
 
 impl Sizes {
     fn of(piece: &Piece) -> Sizes {
-        let lines =
-            |lines: &[Line]| -> usize { lines.iter().map(|l| pieces(piece, l)).sum::<usize>() };
-        let unpanned = (0..piece.channels.len())
-            .filter(|&c| {
-                !piece
-                    .lanes
-                    .iter()
-                    .any(|l| l.owner as usize == c && l.param == 1)
-            })
-            .count();
+        let mut sizes = Sizes::begin(piece);
+        sizes.ramps = lines(piece, &piece.ramps);
+        sizes.curves = lines(piece, &piece.lanes);
+        sizes.unpanned -= panned(&piece.lanes, &mut None);
+        sizes
+    }
+
+    /// The sizes that need no walk over the lines: theirs are counted onto these
+    /// ([`lines`], [`panned`]).
+    fn begin(piece: &Piece) -> Sizes {
         Sizes {
             notes: piece.notes.len(),
-            ramps: lines(&piece.ramps),
+            ramps: 0,
             channels: piece.channels.len(),
-            curves: lines(&piece.lanes) + unpanned,
+            curves: 0,
+            unpanned: piece.channels.len(),
             patches: piece.patches.len(),
             set: set::pack(&piece.patches, &Loudness::DEFAULT, &[]).len(),
         }
     }
 
+    /// Where each table begins (notes, ramps, channels, curves, levels, the patches), and the
+    /// end.
+    fn starts(&self) -> [usize; 7] {
+        let mut starts = [HEADER; 7];
+        let sizes = [
+            self.notes * NOTE,
+            self.ramps * RAMP,
+            self.channels * CHANNEL,
+            (self.curves + self.unpanned) * RAMP,
+            self.patches * LEVEL_SIZE,
+            self.set,
+        ];
+        for (k, size) in sizes.into_iter().enumerate() {
+            starts[k + 1] = starts[k] + size;
+        }
+        starts
+    }
+
     fn total(&self) -> usize {
-        HEADER
-            + self.notes * NOTE
-            + self.ramps * RAMP
-            + self.channels * CHANNEL
-            + self.curves * RAMP
-            + self.patches * LEVEL_SIZE
-            + self.set
+        self.starts()[6]
     }
 }
 
@@ -153,56 +174,61 @@ pub(crate) struct ChannelRecord {
     pub(crate) tail: u64,
 }
 
+/// A timed score's layout, from its header: the tables' counts against the bytes' length.
+fn layout(b: &[u8]) -> Result<Layout, Error> {
+    if b.len() < HEADER {
+        return Err(Error::new("a timed score shorter than its header"));
+    }
+    if u16_at(b, 0) != KIND {
+        return Err(Error::new("not a timed score"));
+    }
+    let count = |at| u32_at(b, at) as usize;
+    let mut layout = Layout {
+        notes: count(99),
+        body: count(103),
+        ramps: count(107),
+        channels: count(111),
+        curves: count(115),
+        patches: count(119),
+        set: count(123),
+        ..Layout::default()
+    };
+    let sizes = [
+        (layout.notes, NOTE),
+        (layout.ramps, RAMP),
+        (layout.channels, CHANNEL),
+        (layout.curves, RAMP),
+        (layout.patches, LEVEL_SIZE),
+        (layout.set, 1),
+    ];
+    let mut at = HEADER;
+    let mut starts = [0; 6];
+    for (k, (n, size)) in sizes.into_iter().enumerate() {
+        starts[k] = at;
+        at = n
+            .checked_mul(size)
+            .and_then(|s| at.checked_add(s))
+            .ok_or_else(|| Error::new("a timed score's tables do not add up"))?;
+    }
+    if at != b.len() {
+        return Err(Error::new("a timed score's tables do not add up"));
+    }
+    [
+        layout.notes_at,
+        layout.ramps_at,
+        layout.channels_at,
+        layout.curves_at,
+        layout.levels_at,
+        layout.set_at,
+    ] = starts;
+    Ok(layout)
+}
+
 impl<B: AsRef<[u8]>> Timed<B> {
     /// The timed score in `bytes`, checked: its kind, its tables' sizes against the bytes, and
     /// every index a record holds against its table. A damaged one is refused.
     pub fn new(bytes: B) -> Result<Timed<B>, Error> {
-        let b = bytes.as_ref();
-        if b.len() < HEADER {
-            return Err(Error::new("a timed score shorter than its header"));
-        }
-        if u16_at(b, 0) != KIND {
-            return Err(Error::new("not a timed score"));
-        }
-        let count = |at| u32_at(b, at) as usize;
-        let mut layout = Layout {
-            notes: count(99),
-            body: count(103),
-            ramps: count(107),
-            channels: count(111),
-            curves: count(115),
-            patches: count(119),
-            set: count(123),
-            ..Layout::default()
-        };
-        let sizes = [
-            (layout.notes, NOTE),
-            (layout.ramps, RAMP),
-            (layout.channels, CHANNEL),
-            (layout.curves, RAMP),
-            (layout.patches, LEVEL_SIZE),
-            (layout.set, 1),
-        ];
-        let mut at = HEADER;
-        let mut starts = [0; 6];
-        for (k, (n, size)) in sizes.into_iter().enumerate() {
-            starts[k] = at;
-            at = n
-                .checked_mul(size)
-                .and_then(|s| at.checked_add(s))
-                .ok_or_else(|| Error::new("a timed score's tables do not add up"))?;
-        }
-        if at != b.len() {
-            return Err(Error::new("a timed score's tables do not add up"));
-        }
-        [
-            layout.notes_at,
-            layout.ramps_at,
-            layout.channels_at,
-            layout.curves_at,
-            layout.levels_at,
-            layout.set_at,
-        ] = starts;
+        let layout = layout(bytes.as_ref())?;
         let timed = Timed { bytes, layout };
         timed.check()?;
         Ok(timed)
@@ -512,10 +538,26 @@ pub fn choose(rate: u32, peak: u32, budget: u64, least_rate: u32) -> Option<(u32
 /// Where a build has got to.
 #[derive(Debug)]
 enum Phase {
+    /// The packed piece read and checked ([`Reading`]).
+    Read(Box<Reading>),
+    /// The tempo map's sums.
+    Clock,
+    /// The tables' sizes: the note ramps' records from ramp `k`, then the lanes'.
+    SizeRamps(usize),
+    SizeLanes(usize),
+    /// The timed score's bytes zeroed, a piece at a time.
+    Zero,
+    /// The notes and their ramps, from note `k`.
     Notes(usize),
-    Curves(usize),
+    /// Channel `c`'s curves, `param` 0 (gain) then 1 (pan), from lane `lane` (`None`: the
+    /// param's lanes not begun).
+    Curves {
+        c: usize,
+        param: u8,
+        lane: Option<usize>,
+    },
     Levels(usize, Option<Box<Measure>>),
-    Peak,
+    Peak(Box<Peak>),
     Done,
 }
 
@@ -530,27 +572,36 @@ struct Measure {
     momentary: Momentary,
 }
 
-/// A timed score being made, a step at a time (design §10.1: a few thousand records, or a block
-/// of a patch's measuring, a step), so that the thread that makes it can take a message between
-/// two. The unpacking and the peak are one step each.
+/// What a build knows once the piece is read: the piece, its rate, and the tables being
+/// written, each straight into its place in the timed score's bytes.
 #[derive(Debug)]
-pub struct Build {
+struct Work {
     piece: Piece,
     clock: Clock,
     origins: Origins,
-    device: u32,
     rate: u32,
     hold: u32,
-    phase: Phase,
     body: usize,
     /// Each channel's tail in samples at the rate.
     tails: Vec<u64>,
+    sizes: Sizes,
+    /// The last channel counted as having a pan lane, for [`Sizes`]' unpanned channels.
+    panned: Option<u32>,
+    /// The timed score's bytes, made at their full size once the sizes are known.
+    bytes: Vec<u8>,
+    /// Where the next record of each table goes: notes, ramps, channels, curves.
+    cursors: [usize; 4],
+    /// A step's records, before they are copied into their place.
     notes: Out,
     ramps: Out,
-    ramp_count: u32,
     channels: Out,
     curves: Out,
+    ramp_count: u32,
     curve_count: u32,
+    /// The current channel's gain curves, while its pan curves are written.
+    gain: Range<u32>,
+    /// The first curve of the current channel's current param.
+    first: u32,
     /// Each note's sample and its life, for the peak.
     lives: Vec<(i64, u64)>,
     /// The sample after the last voice's last.
@@ -558,50 +609,32 @@ pub struct Build {
     levels: Vec<f64>,
 }
 
-impl Build {
-    /// Begins timing `packed` for a device at `rate` Hz: the piece read and checked, the rate
-    /// and the hold chosen. A rate outside 8 000 to 768 000 Hz, or one with no divisor that
-    /// fits the budget, is refused with the piece's peak and the rate.
-    pub fn new(packed: &[u8], rate: u32) -> Result<Build, Error> {
+/// A timed score being made, a step at a time (design §10.1, §11.1), so that the thread that
+/// makes it can take a message between two: each step is a bounded piece of work (at most
+/// about [`STEP`] records read, checked, counted, written, or swept, or a block of a patch's
+/// measuring), so a step stays under a millisecond for a piece at [`NOTES`](crate::pack::NOTES).
+/// It holds the packed bytes as given (`Arc<[u8]>` on the set-up thread: nothing is copied).
+#[derive(Debug)]
+pub struct Build<P: AsRef<[u8]>> {
+    packed: P,
+    device: u32,
+    phase: Phase,
+    work: Option<Box<Work>>,
+}
+
+impl<P: AsRef<[u8]>> Build<P> {
+    /// Begins timing `packed` for a device at `rate` Hz; a rate outside 8 000 to 768 000 Hz is
+    /// refused. The piece is read and checked, and the rate and the hold chosen, by the steps:
+    /// a piece with no rate that fits the budget is refused by one, with its peak and the rate.
+    pub fn new(packed: P, rate: u32) -> Result<Build<P>, Error> {
         if !range::RATE.holds(f64::from(rate)) {
             return Err(Error::new(format!("a device at {rate} Hz")));
         }
-        let piece = Piece::read(packed)?;
-        let m = piece.music;
-        let Some((timed, hold)) = choose(rate, piece.peak, m.budget, m.least_rate) else {
-            return Err(Error::new(format!(
-                "a piece of {} voices has no rate within the budget at {rate} Hz",
-                piece.peak
-            )));
-        };
-        let clock = Clock::new(&piece, timed);
-        let origins = Origins::new(&piece, &clock)?;
-        let sizes = Sizes::of(&piece);
-        let tails = (0..piece.channels.len())
-            .map(|c| {
-                let patch = &piece.patches[usize::from(piece.channels[c].patch)];
-                tail_samples(patch, f64::from(timed))
-            })
-            .collect();
         Ok(Build {
-            body: piece.body(),
-            clock,
-            origins,
+            packed,
             device: rate,
-            rate: timed,
-            hold,
-            phase: Phase::Notes(0),
-            tails,
-            notes: Out::with_capacity(sizes.notes * NOTE),
-            ramps: Out::with_capacity(sizes.ramps * RAMP),
-            ramp_count: 0,
-            channels: Out::with_capacity(sizes.channels * CHANNEL),
-            curves: Out::with_capacity(sizes.curves * RAMP),
-            curve_count: 0,
-            lives: Vec::with_capacity(sizes.notes),
-            end: 0,
-            levels: Vec::with_capacity(sizes.patches),
-            piece,
+            phase: Phase::Read(Box::new(Reading::new())),
+            work: None,
         })
     }
 
@@ -617,56 +650,219 @@ impl Build {
             Ok(None) => Progress::More,
             Err(e) => {
                 self.phase = Phase::Done;
+                self.work = None;
                 Progress::Failed(e)
             }
         }
     }
 
     fn advance(&mut self) -> Result<Option<Timed<Vec<u8>>>, Error> {
-        match std::mem::replace(&mut self.phase, Phase::Done) {
-            Phase::Notes(first) => {
-                let last = (first + STEP).min(self.piece.notes.len());
-                let mut ramp = self
-                    .piece
-                    .ramps
-                    .partition_point(|r| (r.owner as usize) < first);
-                for k in first..last {
-                    ramp = self.note(k, ramp)?;
+        let phase = std::mem::replace(&mut self.phase, Phase::Done);
+        if let Phase::Read(mut reading) = phase {
+            self.phase = match reading.step(self.packed.as_ref())? {
+                Some(piece) => {
+                    self.work = Some(Box::new(Work::new(piece, self.device)?));
+                    Phase::Clock
                 }
-                self.phase = if last == self.piece.notes.len() {
-                    Phase::Curves(0)
-                } else {
-                    Phase::Notes(last)
-                };
-            }
-            Phase::Curves(c) => {
-                self.channel(c)?;
-                self.phase = if c + 1 == self.piece.channels.len() {
-                    Phase::Levels(0, None)
-                } else {
-                    Phase::Curves(c + 1)
-                };
-            }
-            Phase::Levels(k, measure) => {
-                self.phase = match self.measure(k, measure) {
-                    Some(m) => Phase::Levels(k, Some(m)),
-                    None if k + 1 == self.piece.patches.len() => Phase::Peak,
-                    None => Phase::Levels(k + 1, None),
-                };
-            }
-            Phase::Peak => {
-                let peak = self.peak();
-                if peak > self.piece.music.voices {
-                    return Err(Error::new(format!(
-                        "{peak} voices sound at once at {} Hz, the pool is {}",
-                        self.rate, self.piece.music.voices
-                    )));
-                }
-                return Ok(Some(self.finish(peak)?));
-            }
-            Phase::Done => return Err(Error::new("the build is over")),
+                None => Phase::Read(reading),
+            };
+            return Ok(None);
         }
+        let Some(w) = self.work.as_deref_mut() else {
+            return Err(Error::new("the build is over"));
+        };
+        self.phase = match phase {
+            Phase::Read(_) | Phase::Done => return Err(Error::new("the build is over")),
+            Phase::Clock => {
+                if w.clock.extend(&w.piece.tempo, STEP) {
+                    w.clock.finish(&w.piece);
+                    w.origins = Origins::new(&w.piece, &w.clock)?;
+                    Phase::SizeRamps(0)
+                } else {
+                    Phase::Clock
+                }
+            }
+            Phase::SizeRamps(first) => {
+                let last = (first + STEP).min(w.piece.ramps.len());
+                w.sizes.ramps += lines(&w.piece, &w.piece.ramps[first..last]);
+                if last == w.piece.ramps.len() {
+                    Phase::SizeLanes(0)
+                } else {
+                    Phase::SizeRamps(last)
+                }
+            }
+            Phase::SizeLanes(first) => {
+                let last = (first + STEP).min(w.piece.lanes.len());
+                let lanes = &w.piece.lanes[first..last];
+                w.sizes.curves += lines(&w.piece, lanes);
+                w.sizes.unpanned -= panned(lanes, &mut w.panned);
+                if last == w.piece.lanes.len() {
+                    w.allocate();
+                    Phase::Zero
+                } else {
+                    Phase::SizeLanes(last)
+                }
+            }
+            Phase::Zero => {
+                if w.zero() {
+                    Phase::Notes(0)
+                } else {
+                    Phase::Zero
+                }
+            }
+            Phase::Notes(first) => {
+                let count = w.piece.notes.len();
+                let mut ramp = (w.piece.ramps).partition_point(|r| (r.owner as usize) < first);
+                let (mut k, mut records) = (first, 0);
+                while k < count && records < STEP {
+                    let before = w.ramp_count;
+                    ramp = w.note(k, ramp)?;
+                    records += 1 + (w.ramp_count - before) as usize;
+                    k += 1;
+                }
+                w.flush()?;
+                if k == count {
+                    Phase::Curves {
+                        c: 0,
+                        param: 0,
+                        lane: None,
+                    }
+                } else {
+                    Phase::Notes(k)
+                }
+            }
+            Phase::Curves { c, param, lane } => {
+                let next = w.curves(c, param, lane)?;
+                w.flush()?;
+                match next {
+                    Some(lane) => Phase::Curves {
+                        c,
+                        param,
+                        lane: Some(lane),
+                    },
+                    None if param == 0 => Phase::Curves {
+                        c,
+                        param: 1,
+                        lane: None,
+                    },
+                    None if c + 1 < w.piece.channels.len() => Phase::Curves {
+                        c: c + 1,
+                        param: 0,
+                        lane: None,
+                    },
+                    None => Phase::Levels(0, None),
+                }
+            }
+            Phase::Levels(k, measure) => match w.measure(k, measure) {
+                Some(m) => Phase::Levels(k, Some(m)),
+                None if k + 1 == w.piece.patches.len() => {
+                    let looped = w.piece.looped.is_some();
+                    Phase::Peak(Box::new(Peak::new(
+                        w.lives.len(),
+                        w.body,
+                        w.origins,
+                        looped,
+                    )))
+                }
+                None => Phase::Levels(k + 1, None),
+            },
+            Phase::Peak(mut peak) => match peak.step(&w.lives) {
+                None => Phase::Peak(peak),
+                Some(peak) => {
+                    if peak > w.piece.music.voices {
+                        return Err(Error::new(format!(
+                            "{peak} voices sound at once at {} Hz, the pool is {}",
+                            w.rate, w.piece.music.voices
+                        )));
+                    }
+                    let work = self.work.take().expect("the build's work");
+                    return Ok(Some(work.finish(peak)?));
+                }
+            },
+        };
         Ok(None)
+    }
+}
+
+impl Work {
+    /// The rate and the hold chosen for `piece` on a device at `device` Hz; the clock begun.
+    fn new(piece: Piece, device: u32) -> Result<Work, Error> {
+        let m = piece.music;
+        let Some((rate, hold)) = choose(device, piece.peak, m.budget, m.least_rate) else {
+            return Err(Error::new(format!(
+                "a piece of {} voices has no rate within the budget at {device} Hz",
+                piece.peak
+            )));
+        };
+        let tails = (0..piece.channels.len())
+            .map(|c| {
+                let patch = &piece.patches[usize::from(piece.channels[c].patch)];
+                tail_samples(patch, f64::from(rate))
+            })
+            .collect();
+        Ok(Work {
+            clock: Clock::begin(&piece, rate),
+            origins: Origins::ONCE,
+            rate,
+            hold,
+            body: piece.body(),
+            tails,
+            sizes: Sizes::begin(&piece),
+            panned: None,
+            bytes: Vec::new(),
+            cursors: [0; 4],
+            notes: Out::default(),
+            ramps: Out::default(),
+            channels: Out::default(),
+            curves: Out::default(),
+            ramp_count: 0,
+            curve_count: 0,
+            gain: 0..0,
+            first: 0,
+            lives: Vec::with_capacity(piece.notes.len()),
+            end: 0,
+            levels: Vec::with_capacity(piece.patches.len()),
+            piece,
+        })
+    }
+
+    /// Room for the timed score's bytes, and each table's first place. The bytes are zeroed
+    /// [`ZERO`] at a time ([`Work::zero`]): an allocator that hands back memory it had may
+    /// clear tens of megabytes in one go otherwise.
+    fn allocate(&mut self) {
+        let starts = self.sizes.starts();
+        self.bytes = Vec::with_capacity(self.sizes.total());
+        self.cursors = [starts[0], starts[1], starts[2], starts[3]];
+    }
+
+    /// At most [`ZERO`] more of the bytes zeroed; whether they are all there.
+    fn zero(&mut self) -> bool {
+        let total = self.sizes.total();
+        self.bytes.resize((self.bytes.len() + ZERO).min(total), 0);
+        self.bytes.len() == total
+    }
+
+    /// The step's records copied into their tables' places: a table that would run past its
+    /// size is refused, never written outside it.
+    fn flush(&mut self) -> Result<(), Error> {
+        let starts = self.sizes.starts();
+        let outs = [
+            &mut self.notes,
+            &mut self.ramps,
+            &mut self.channels,
+            &mut self.curves,
+        ];
+        for (k, out) in outs.into_iter().enumerate() {
+            let at = self.cursors[k];
+            let end = at + out.0.len();
+            if end > starts[k + 1] {
+                return Err(Error::new("a timed score of another size than its count"));
+            }
+            self.bytes[at..end].copy_from_slice(&out.0);
+            self.cursors[k] = end;
+            out.0.clear();
+        }
+        Ok(())
     }
 
     /// Note `k`'s record and its ramps', from ramp `ramp`; the next note's first ramp.
@@ -700,36 +896,47 @@ impl Build {
         Ok(ramp)
     }
 
-    /// Channel `c`'s record and its curves.
-    fn channel(&mut self, c: usize) -> Result<(), Error> {
+    /// At most [`STEP`] of channel `c`'s curves of `param` (0 gain, 1 pan), from lane `lane`
+    /// (`None`: the first of them); the next lane, or `None` once the param is done (and, after
+    /// the pan's, the channel's record written).
+    fn curves(&mut self, c: usize, param: u8, lane: Option<usize>) -> Result<Option<usize>, Error> {
+        let lanes = &self.piece.lanes;
+        let key = (c as u32, param);
+        let start = lanes.partition_point(|l| (l.owner, l.param) < key);
+        let stop = lanes.partition_point(|l| (l.owner, l.param) <= key);
         let pan = f64::from(self.piece.channels[c].pan) / 65536.0;
-        let mut ranges = [0..0, 0..0];
-        for (param, range) in ranges.iter_mut().enumerate() {
-            let first = self.curve_count;
-            let lanes = (self.piece.lanes.iter())
-                .filter(|l| l.owner as usize == c && usize::from(l.param) == param);
-            let offset = if param == 1 { pan } else { 0.0 };
-            let mut any = false;
-            for l in lanes {
-                any = true;
-                // A lane's pan is param 2 among the records.
-                let kind = if param == 1 { 2 } else { 0 };
-                self.curve_count += line(&mut self.curves, &self.clock, l, kind, 0, offset)?;
+        let from = match lane {
+            Some(lane) => lane,
+            None => {
+                self.first = self.curve_count;
+                start
             }
-            if !any && param == 1 {
-                // No pan lane: the channel's pan, flat over everything.
-                write_ramp(&mut self.curves, 0, 0, pan, pan, 2);
-                self.curve_count += 1;
-            }
-            *range = first..self.curve_count;
+        };
+        let last = (from + STEP).min(stop);
+        // A lane's pan is param 2 among the records, its channel's pan added.
+        let (kind, offset) = if param == 1 { (2, pan) } else { (0, 0.0) };
+        for l in &lanes[from..last] {
+            self.curve_count += line(&mut self.curves, &self.clock, l, kind, 0, offset)?;
+        }
+        if last < stop {
+            return Ok(Some(last));
+        }
+        if param == 0 {
+            self.gain = self.first..self.curve_count;
+            return Ok(None);
+        }
+        if start == stop {
+            // No pan lane: the channel's pan, flat over everything.
+            write_ramp(&mut self.curves, 0, 0, pan, pan, 2);
+            self.curve_count += 1;
         }
         let out = &mut self.channels;
-        out.u32(ranges[0].start);
-        out.u32(ranges[0].end);
-        out.u32(ranges[1].start);
-        out.u32(ranges[1].end);
+        out.u32(self.gain.start);
+        out.u32(self.gain.end);
+        out.u32(self.first);
+        out.u32(self.curve_count);
         out.u64(self.tails[c]);
-        Ok(())
+        Ok(None)
     }
 
     /// One step of measuring patch `k`; `None` once its level is known.
@@ -801,20 +1008,15 @@ impl Build {
         None
     }
 
-    /// The most voices that sound at once, in samples (design §9.4): see [`most`].
-    fn peak(&self) -> u32 {
-        most(
-            &self.lives,
-            self.body,
-            self.origins,
-            self.piece.looped.is_some(),
-        )
-    }
-
-    fn finish(&mut self, peak: u32) -> Result<Timed<Vec<u8>>, Error> {
-        let set = set::pack(&self.piece.patches, &Loudness::DEFAULT, &[]);
-        let sizes = Sizes::of(&self.piece);
-        let mut out = Out::with_capacity(sizes.total());
+    /// The header, the levels, and the patches written; every table checked to have filled its
+    /// place exactly. The timed score is built, so only its layout is read back: the full
+    /// check of [`Timed::new`] is for bytes from elsewhere.
+    fn finish(mut self, peak: u32) -> Result<Timed<Vec<u8>>, Error> {
+        let starts = self.sizes.starts();
+        if self.cursors != [starts[1], starts[2], starts[3], starts[4]] {
+            return Err(Error::new("a timed score of another size than its count"));
+        }
+        let mut out = Out::with_capacity(HEADER);
         out.u16(KIND);
         out.u32(self.rate);
         out.u32(self.hold);
@@ -839,68 +1041,163 @@ impl Build {
         out.len(self.piece.channels.len());
         out.len(self.curve_count as usize);
         out.len(self.piece.patches.len());
-        out.len(set.len());
+        out.len(self.sizes.set);
         debug_assert_eq!(out.0.len(), HEADER);
-        for table in [&self.notes, &self.ramps, &self.channels, &self.curves] {
-            out.0.extend_from_slice(&table.0);
-        }
         for &level in &self.levels {
             out.f64(level);
         }
-        out.0.extend_from_slice(&set);
-        if out.0.len() != sizes.total() {
+        let set = set::pack(&self.piece.patches, &Loudness::DEFAULT, &[]);
+        let levels = starts[4];
+        if out.0.len() - HEADER != starts[5] - levels || set.len() != self.sizes.set {
             return Err(Error::new("a timed score of another size than its count"));
         }
-        Timed::new(out.0)
+        self.bytes[..HEADER].copy_from_slice(&out.0[..HEADER]);
+        self.bytes[levels..starts[5]].copy_from_slice(&out.0[HEADER..]);
+        self.bytes[starts[5]..].copy_from_slice(&set);
+        let layout = layout(&self.bytes)?;
+        Ok(Timed {
+            bytes: self.bytes,
+            layout,
+        })
     }
+}
+
+/// The records `lines` become (see [`pieces`]).
+fn lines(piece: &Piece, lines: &[Line]) -> usize {
+    lines.iter().map(|l| pieces(piece, l)).sum()
+}
+
+/// The channels among `lanes` (sorted by channel, then param) that have a pan lane and are not
+/// `last`, the one counted before: each counted once, `last` moved on.
+fn panned(lanes: &[Line], last: &mut Option<u32>) -> usize {
+    let mut count = 0;
+    for l in lanes.iter().filter(|l| l.param == 1) {
+        if *last != Some(l.owner) {
+            *last = Some(l.owner);
+            count += 1;
+        }
+    }
+    count
 }
 
 /// The most of the voices `lives` (each note's sample from its pass's origin, and its life)
 /// that sound at once, in samples: a voice occupies `[a, a + life)` (design §9.4). The lead
 /// (the notes before `body`) and the first two passes as they are placed; and, when the piece
 /// loops, every pair of passes after, at each length a turn has (`q`, and `q + 1` when the
-/// pass is not whole).
+/// pass is not whole). [`Peak`]'s steps run to the end: the build takes them one at a time.
+#[cfg(test)]
 pub(crate) fn most(lives: &[(i64, u64)], body: usize, o: Origins, looped: bool) -> u32 {
-    let body = &lives[body..];
-    let mut most = 0;
-    let mut events = Vec::with_capacity(4 * lives.len());
-    place(&mut events, lives, o.origin as i64);
-    if looped {
-        let (o1, _) = o.turn(o.origin, o.carry);
-        place(&mut events, body, o1 as i64);
-        most = most.max(sweep(&mut events));
-        let turns = if o.r == 0 { 1 } else { 2 };
-        for extra in 0..turns {
-            events.clear();
-            place(&mut events, body, 0);
-            place(&mut events, body, (o.q + extra) as i64);
-            most = most.max(sweep(&mut events));
+    let mut peak = Peak::new(lives.len(), body, o, looped);
+    loop {
+        if let Some(most) = peak.step(lives) {
+            return most;
         }
-    } else {
-        most = sweep(&mut events);
-    }
-    most
-}
-
-/// Each voice of `lives` placed on its pass's `origin`: a start and an end.
-fn place(events: &mut Vec<(i64, i32)>, lives: &[(i64, u64)], origin: i64) {
-    for &(at, life) in lives {
-        let a = origin + at;
-        events.push((a, 1));
-        events.push((a + life as i64, -1));
     }
 }
 
-/// The most of the voices in `events` that sound on one sample: an end frees its place before
-/// a start on the same sample takes one.
-fn sweep(events: &mut [(i64, i32)]) -> u32 {
-    events.sort_unstable();
-    let (mut now, mut most) = (0_i32, 0_i32);
-    for &(_, step) in events.iter() {
-        now += step;
-        most = most.max(now);
+/// Some of the voices placed on one pass's origin: `lives[from..to]`, each start at
+/// `origin + at`.
+#[derive(Clone, Copy, Debug, Default)]
+struct Pass {
+    from: usize,
+    to: usize,
+    origin: i64,
+}
+
+/// [`most`] a bounded number of voices at a time: each sweep merges two passes' starts (each
+/// already in order, since the notes are sorted by onset and a sample is a rising function of
+/// the position) and keeps the ends of the voices sounding in a heap, the soonest on top. An
+/// end frees its place before a start on the same sample takes one.
+#[derive(Debug)]
+pub(crate) struct Peak {
+    sweeps: [[Pass; 2]; 3],
+    count: usize,
+    sweep: usize,
+    /// The next voice of each of the sweep's two passes.
+    next: [usize; 2],
+    ends: BinaryHeap<Reverse<i64>>,
+    most: u32,
+}
+
+impl Peak {
+    pub(crate) fn new(len: usize, body: usize, o: Origins, looped: bool) -> Peak {
+        let all = Pass {
+            from: 0,
+            to: len,
+            origin: o.origin as i64,
+        };
+        let pass = |origin: u64| Pass {
+            from: body,
+            to: len,
+            origin: origin as i64,
+        };
+        let mut sweeps = [[Pass::default(); 2]; 3];
+        let count = if looped {
+            let (o1, _) = o.turn(o.origin, o.carry);
+            sweeps[0] = [all, pass(o1)];
+            let turns = if o.r == 0 { 1 } else { 2 };
+            for extra in 0..turns {
+                sweeps[1 + extra] = [pass(0), pass(o.q + extra as u64)];
+            }
+            1 + turns
+        } else {
+            sweeps[0][0] = all;
+            1
+        };
+        Peak {
+            sweeps,
+            count,
+            sweep: 0,
+            next: [0, 0],
+            ends: BinaryHeap::new(),
+            most: 0,
+        }
     }
-    most as u32
+
+    /// At most [`STEP`] voices swept; the peak once every sweep is done.
+    pub(crate) fn step(&mut self, lives: &[(i64, u64)]) -> Option<u32> {
+        let mut swept = 0;
+        while self.sweep < self.count {
+            let passes = self.sweeps[self.sweep];
+            let start = |k: usize, next: usize| {
+                let p = passes[k];
+                let i = p.from + next;
+                (i < p.to).then(|| (p.origin + lives[i].0, lives[i].1))
+            };
+            loop {
+                if swept == STEP {
+                    return None;
+                }
+                let first = start(0, self.next[0]);
+                let second = start(1, self.next[1]);
+                let (a, life) = match (first, second) {
+                    (None, None) => break,
+                    (Some(x), Some(y)) if y.0 < x.0 => {
+                        self.next[1] += 1;
+                        y
+                    }
+                    (Some(x), _) => {
+                        self.next[0] += 1;
+                        x
+                    }
+                    (None, Some(y)) => {
+                        self.next[1] += 1;
+                        y
+                    }
+                };
+                while self.ends.peek().is_some_and(|&Reverse(end)| end <= a) {
+                    self.ends.pop();
+                }
+                self.ends.push(Reverse(a + life as i64));
+                self.most = self.most.max(self.ends.len() as u32);
+                swept += 1;
+            }
+            self.sweep += 1;
+            self.next = [0, 0];
+            self.ends.clear();
+        }
+        Some(self.most)
+    }
 }
 
 /// The tables of a lone note: none.

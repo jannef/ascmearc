@@ -510,7 +510,7 @@ impl<B: Deref<Target = [f32]>, S: Stream> Mixer<B, S> {
                 fade,
             } => return self.start(slot, serial, stream, bus, gain, fade),
             Supply::Gain { slot, gain, over } => match self.slot(slot) {
-                Some(slot) if gain_ok(gain) && over.is_finite() => {
+                Some(slot) if gain_ok(gain) && time_ok(over) => {
                     let over = self.time(over);
                     self.slots.gain(slot, gain.min(GAIN_MAX), over);
                 }
@@ -525,7 +525,7 @@ impl<B: Deref<Target = [f32]>, S: Stream> Mixer<B, S> {
                 _ => self.refuse(),
             },
             Supply::Stop { slot, fade } => match self.slot(slot) {
-                Some(slot) if fade.is_finite() => {
+                Some(slot) if time_ok(fade) => {
                     let fade = self.time(fade);
                     self.slots.stop(slot, fade);
                 }
@@ -556,7 +556,7 @@ impl<B: Deref<Target = [f32]>, S: Stream> Mixer<B, S> {
         gain: f32,
         fade: f32,
     ) -> Result<(), Supply<B, S>> {
-        let fits = usize::from(bus) < BUSES && gain_ok(gain) && fade.is_finite() && fade >= 0.0;
+        let fits = usize::from(bus) < BUSES && gain_ok(gain) && time_ok(fade);
         let Some(index) = self.slot(slot).filter(|_| fits) else {
             let Some(place) = self.refusals.iter_mut().find(|place| place.is_none()) else {
                 return Err(Supply::Start {
@@ -1005,6 +1005,12 @@ impl<B: Deref<Target = [f32]>, S: Stream> Mixer<B, S> {
 /// Whether `gain` is a gain a voice or a level can have.
 fn gain_ok(gain: f32) -> bool {
     gain.is_finite() && gain >= 0.0
+}
+
+/// A stream's fade or ramp time, in seconds: finite and not negative (a start's, a gain's, and
+/// a stop's alike).
+fn time_ok(seconds: f32) -> bool {
+    seconds.is_finite() && seconds >= 0.0
 }
 
 /// A pan's two gains, constant-power (§6.2): with `θ = (pan + 1) π / 4`, the left is `cos θ`
