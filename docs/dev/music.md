@@ -169,8 +169,9 @@ lines, which the standard does not define and the design refuses
 ## Tests
 
 - `builtin_tests.rs`: the game's own scores (`assets/music/`) parse with no error and no
-  warning; the *Vorspiel* has its 37 voices of 136 bars, its provenance fields (`C:`, `S:`,
-  `Z:`, design §3.3), and `I:propagate-accidentals` (design §4.3). It stands in for `cargo
+  warning; the *Vorspiel* has its 37 voices of 136 bars and the death music (#2392) its 30 of
+  23, each with its provenance fields (`C:`, `S:`, `Z:`, design §3.3) and
+  `I:propagate-accidentals` (design §4.3). It stands in for `cargo
   xtask music --check` until that exists (design §16, M4b).
 - `corpus_tests.rs`: each case against its hand-written tree, warnings, or errors (a refused
   case by the parser or the expander), and the printer's round trip of every case that
@@ -296,7 +297,8 @@ the played order, design §5.6); it plays music the design refuses (bars that do
 voices that end apart, nested repeats); and a handful of its own departures from the
 standard (no macros, `|::` played twice, a chord's notes cut to its first's length).
 `refused/` is not compared: abcjs has no strict reading and plays what it can of any file.
-The *Vorspiel* plays as abcjs plays it, note for note.
+The *Vorspiel* plays as abcjs plays it, note for note; the death music too, but for its timpani
+rolls (`!trill!`), which abcjs plays as notes.
 
 ### The expander's tests
 
@@ -446,7 +448,7 @@ A ramp's tempo is printed as its segments, one a step, rather than design §7.5'
   `Q:`; a fermata over two voices; design §7.3's worked example from the files (`B` = 351,
   10681/39 s); the loop after a pickup; a chord of unequal notes; the order; a dynamic in an
   overlay; a piece restating a default; the query; the dump (an `insta` snapshot on top); the
-  *Vorspiel* with a stand-in performance.
+  *Vorspiel* with a stand-in performance; the death music with the stand-in beside it.
 - `perform/ornament_tests.rs`, by hand, the same way: a grace in each row of design §6.2's
   table (before, first of its voice, after a rest, longer than `most` of the note before,
   shortened alike on its own note), `takes = "on"`, an acciaccatura, grace lengths and a grace
@@ -749,8 +751,10 @@ load as any file no loader reads.
 **What ships.** `fixture.abc` and `.toml`, a few bars of our own on two voices, looped; and the
 Vorspiel with a **stand-in** performance (every voice on the plain `sine`, the defaults, looped
 from bar 1 with 4 s of rest), so that its score loads: M4b replaces it with the real one and
-its patches. `data/sounds/music.toml` holds the one patch, `sine` (A4, attack 0.01 s, decay
-0.1 s). With it the Vorspiel's peak is 62 (design §9.4's table), under `voices = 80`.
+its patches. The death music (#2392) has a stand-in of the same kind; the death-scene cue
+replaces it. `data/sounds/music.toml` holds the one patch, `sine` (A4, attack 0.01 s, decay
+0.1 s). With it the Vorspiel's peak is 62 (design §9.4's table) and the death music's 89
+(`wagner_death.toml`, looped from bar 16), under `voices = 112`, the rule's number for 89.
 
 **What it costs.** Loading the built-in content with the two pieces took 7 to 40 ms more than
 without them (a test build, `opt-level` as the workspace's dev profile, on an Apple M-series

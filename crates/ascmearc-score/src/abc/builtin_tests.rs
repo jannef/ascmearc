@@ -9,6 +9,7 @@ use super::ast::{BodyLine, DirectiveArgs, Element, FieldValue, HeaderLine, Secti
 use super::parse;
 
 const VORSPIEL: &str = include_str!("../../../../assets/music/rheingold_vorspiel.abc");
+const DEATH: &str = include_str!("../../../../assets/music/wagner_death.abc");
 
 fn the_tune(text: &str) -> Tune {
     let parsed = match parse(text) {
@@ -125,14 +126,48 @@ fn the_vorspiel_states_its_provenance() {
 /// Design §4.3: a built-in piece states how far an accidental reaches.
 #[test]
 fn the_vorspiel_states_propagate_accidentals() {
-    let tune = the_tune(VORSPIEL);
-    let stated = tune.header.iter().any(|line| match line {
+    assert!(states_propagate_accidentals(&the_tune(VORSPIEL)));
+}
+
+fn states_propagate_accidentals(tune: &Tune) -> bool {
+    tune.header.iter().any(|line| match line {
         HeaderLine::Field(field) => matches!(
             &field.value,
             FieldValue::Instruction(value)
                 if matches!(value.args, DirectiveArgs::PropagateAccidentals(_))
         ),
         HeaderLine::Directive(_) => false,
-    });
-    assert!(stated, "the header has `I:propagate-accidentals`");
+    })
+}
+
+/// The death scene's music (#2392): the opening of the Walkuere's Todesverkuendigung, our
+/// bridge, and the close of Goetterdaemmerung, in one tune.
+#[test]
+fn the_death_music_parses_with_30_voices_of_23_bars() {
+    let tune = the_tune(DEATH);
+    let voices = declared_voices(&tune);
+    assert_eq!(voices.len(), 30, "voices: {voices:?}");
+    let bars = bars_per_voice(&tune);
+    let mut sorted = voices.clone();
+    sorted.sort();
+    assert_eq!(
+        bars.keys().cloned().collect::<Vec<_>>(),
+        sorted,
+        "every declared voice has music, and no other voice does"
+    );
+    for (voice, count) in &bars {
+        assert_eq!(*count, 23, "voice {voice} has {count} bars");
+    }
+}
+
+/// Design §3.3 and §4.3, as for the *Vorspiel*.
+#[test]
+fn the_death_music_states_its_provenance_and_accidentals() {
+    let tune = the_tune(DEATH);
+    for letter in ['C', 'S', 'Z'] {
+        let texts = header_texts(&tune, letter);
+        assert_eq!(texts.len(), 1, "one {letter}: field, got {texts:?}");
+    }
+    assert!(header_texts(&tune, 'C')[0].contains("1883"));
+    assert!(states_propagate_accidentals(&tune));
 }

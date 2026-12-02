@@ -670,6 +670,25 @@ fn the_vorspiel_performs() {
 }
 
 #[test]
+fn the_death_music_performs_with_its_stand_in() {
+    // The death scene's score (#2392) with the stand-in performance that sits beside it: every
+    // voice on the sine, looped from bar 16 after the held close. The real one comes with the
+    // death-scene cue.
+    let abc = include_str!("../../../../assets/music/wagner_death.abc");
+    let perf = include_str!("../../../../assets/music/wagner_death.toml");
+    let parsed = crate::abc::parse(abc).expect("the death music parses");
+    let timeline = crate::expand::expand(abc, &parsed.file, None, &Limits::DEFAULT)
+        .expect("the death music expands");
+    let s = piece(abc, perf);
+    assert_eq!(s.channels.len(), timeline.voices.len());
+    // The timpani's rolls (`!trill!`) become notes of their own here.
+    assert!(s.notes.len() > timeline.note_count());
+    // 15 bars of 4/4, 3 of 12/8 and 5 of 4/4: 20 + 3 × 3/2 whole notes.
+    assert_eq!(s.length, Time::new(49, 2).expect("a time"));
+    assert!(s.notes.iter().all(|n| n.length.is_positive()));
+}
+
+#[test]
 fn the_vorspiels_sehr_zart_softens_and_joins_the_trumpets_from_bar_113() {
     // The score's PERFORMANCE NOTES: "113 Tr1 Tr2 Tr3 BTr "sehr zart"". The trumpets write no
     // dynamic, so it holds to the end (design §6.1): every note of theirs from bar 113 is 4 dB

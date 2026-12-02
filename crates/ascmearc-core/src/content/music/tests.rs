@@ -78,9 +78,11 @@ fn the_shipped_pieces_load_and_pack() {
     let music = content.music();
     assert_eq!(music.limits(), &MusicLimits::default(), "limits.toml");
     let ids: Vec<&str> = music.all().iter().map(|p| p.id.as_str()).collect();
-    assert_eq!(ids, ["fixture", "rheingold_vorspiel"]);
+    assert_eq!(ids, ["fixture", "rheingold_vorspiel", "wagner_death"]);
     // Design §9.4's table: the Vorspiel's stand-in at the sine's decay of 0.1 s.
     assert_eq!(music.get("rheingold_vorspiel").expect("loaded").peak, 62);
+    // The death music's stand-in: bar 22's chord under the tails of bar 21's last eighths.
+    assert_eq!(music.get("wagner_death").expect("loaded").peak, 89);
     assert!(music.warnings().is_empty(), "{:?}", music.warnings());
     let mut total = 0;
     for piece in music.all() {
@@ -194,9 +196,9 @@ fn a_piece_needs_the_limits_and_the_defaults() {
 #[test]
 fn every_limit_is_held_to_its_range() {
     for (from, to, says) in [
-        ("voices = 80", "voices = 0", "`voices` is 0"),
+        ("voices = 112", "voices = 0", "`voices` is 0"),
         (
-            "voices = 80",
+            "voices = 112",
             "voices = 129",
             "`voices` is 129: its ceiling is 128",
         ),
@@ -300,7 +302,7 @@ fn every_patch_is_checked_as_one() {
 
 #[test]
 fn the_voices_are_counted_against_the_limit() {
-    let (file, message) = refused_with("music/limits.toml", "voices = 80", "voices = 2");
+    let (file, message) = refused_with("music/limits.toml", "voices = 112", "voices = 2");
     assert_eq!(file, "music/t.abc");
     // The first note that reaches 3: the second of voice A, with A's first ringing and B's.
     assert!(
@@ -397,10 +399,10 @@ fn the_rules_never_read_a_piece() {
     let limits = files.get_optional("music/limits.toml").expect("shipped");
     files.insert(
         "music/limits.toml",
-        &limits.replace("voices = 80", "voices = 96"),
+        &limits.replace("voices = 112", "voices = 120"),
     );
     let other = Content::load(&files).expect("changed music loads");
-    assert_eq!(other.music().all().len(), 3);
+    assert_eq!(other.music().all().len(), 4);
     let builtin = crate::test_support::builtin();
     assert_ne!(
         other.music().get("fixture").map(|p| &p.packed),

@@ -131,7 +131,7 @@ in a capture, in a replay, and in `cargo dev-cli`, nothing changes.
 | 11 | The engine gets no synthesiser and no score. A piece crosses the seam once, as bytes; the host builds the stream from them with a maker the game registered, off both threads, and the mixer adds it to a bus (§11) | the engine stays ignorant of the game and the vocabulary, as audio §2.1 wants; the seam stays std-only; `Frame` keeps its derives |
 | 12 | Two new crates and two grown: `ascmearc-score` (text → events), `ascmearc-music` (events → the timed score, the cursor, the stream), `ascmearc-synth` grows note voices and the player, and `ascmearc-worklet`, the web's audio module, takes the last two in (§3) | each has one job and one kind of test |
 | 13 | A patch is a sound with a `root`. A note is that sound transposed and held (§9) | audio §15: there is no second vocabulary |
-| 14 | Voice limits are **checked at load**: a piece that would ever need more voices than the limit is refused, with the bar. The limit is a safety budget set from the shipped pieces' measured peak and a stated headroom; 80 is provisional, from the *Vorspiel*'s peak at the sounds' default decay, until M4b's patches give the real one (§9.4) | a compiled piece never steals a voice, so what was written is what plays, and the audio thread's worst block is known |
+| 14 | Voice limits are **checked at load**: a piece that would ever need more voices than the limit is refused, with the bar. The limit is a safety budget set from the shipped pieces' measured peak and a stated headroom; 112 is provisional, from the death music's peak at the sounds' default decay (the *Vorspiel*'s gave 80), until the pieces' patches give the real one (§9.4) | a compiled piece never steals a voice, so what was written is what plays, and the audio thread's worst block is known |
 | 15 | The *Vorspiel* loops whole: its last bars sink back into the depths, a breath of silence, and bar 1 again (§12.2) | bar 1 is the drone rising out of nothing; the loop ends where the piece begins |
 | 16 | The music plays while there is no run. It starts when the device opens (on the web, the first key), and fades when a run begins (§12) | "without my input" |
 | 17 | A Music row joins the three volume rows; two buses (`music`, `ambience`) join the five (§11.3, §12.4) | audio §13, question 8 |
@@ -1183,7 +1183,7 @@ notes that begin in a block, then `render` for that block.
 ```toml
 # assets/music/limits.toml: each number required, each under a ceiling in the code
 [limits]
-voices = 80         # note voices sounding at once (128). Provisional: see below
+voices = 112        # note voices sounding at once (128). Provisional: see below
 channels = 48       # voices of one score (64). The *Vorspiel* has 37
 patch_layers = 2    # layers of a sound used as a patch (4)
 notes = 200000      # notes of one unrolled piece (1000000)
@@ -1315,6 +1315,13 @@ cost of the rule's number at 48 kHz is more than a quarter of a block on the slo
 measured, the patches' decays are shortened, or a reduced score is transcribed beside the full
 one (a different arrangement is a different `.abc`, §6.3). That is the only way the number
 goes down.
+
+**The death music raised it to 112** (#2392): its stand-in (every voice on one patch, looped
+from bar 16 with 3 s of rest) peaks at 89 at the default decay (57 at 7 ms, 91 at 255 ms), at
+bar 22:1, the closing chord's 55 written notes under the tails of bar 21's last eighths. 112
+voices at 48 kHz are 22% of a core by the measured figure, under the quarter above. Its peak
+at 192 kHz (17 088 000 voice-samples a second) passes the budget below, so there it is made at
+96 kHz.
 
 **The budget: voices times the rate.** A voice's work is by the sample, so what a piece costs
 on a device is its peak times the device's rate, and at 768 kHz that is sixteen times what
