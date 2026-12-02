@@ -722,9 +722,26 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
   scene"). It also takes a warp (`Post::warp`, `docs/dev/client.md` "The frame"): the picture
   under the UI read displaced inside a clip, by a sway of the whole clip (as one, or as a
   travelling wave) and up to four rings pushing along their radius, in a screen pass that runs
-  with `glow` on or off while a warp is set. The client sends none yet; the sway (the world
-  sways, `docs/design/fx-eye-candy.md` 4.20) and a blast's pressure ring (4.17) will write it,
-  behind `distortion`.
+  with `glow` on or off while a warp is set. The client writes it over the map viewport,
+  over a run only, when something moves (`MapPresentation::pack_warp`; else `None`, and no
+  pass): the world's sway and the blasts' pressure rings, below.
+- **The world sways** (`ui/sway.rs`, `docs/design/fx-eye-candy.md` 4.20; numbers in
+  `data/sway.toml`, `content::ViewSway`): while the player has one of the `[reel]` statuses
+  (`own_effects`) the whole view moves as one around a slow ellipse (`Sway` with no
+  wavelength); while the cell under them, as they see it, is `swim` terrain (deep water) a
+  travelling wave moves rows and columns apart (`[water]`'s wavelength). A pixel or two. Each
+  state eases in and out (a smoothstep over its `ease`, from wherever it was, `Fade`); under
+  water wins over the reel, which counts only as far as the water is not in, and the stronger
+  shows weakened by the other, so one passes into the other through stillness. Read from the
+  perception snapshot when the run changes; visual time for the rest (frozen: a state the last
+  turn began starts at 0). It moves the whole view, so it can cause motion sickness: behind
+  `distortion` **and** `view_motion` (off with Reduce motion sickness, `docs/dev/settings.md`).
+- **Shock ripple** (`Spells::rings`, `docs/design/fx-eye-candy.md` 4.17): a burst effect with a
+  `ripple` (`data/effects.toml`: fireball, shatter) sends a ring (`Ring`) out from its center at
+  its impact, to `reach` cells past its edge over `seconds`, its push `pixels` as it sets out
+  and fading linearly to none; a cell's mean size is the unit, so the ring is round on screen.
+  Only perceived casts that play animated (`motion`); behind `distortion`. A local effect, not
+  in `view_motion`.
 - **Rain** (`ui/rain.rs`, the `weather` switch): the weather's placements (`[[rain.particles]]`
   in `data/weather.toml`, each `on = "field"` with the masks of the cells it spawns on in
   `where`: drops on `sky`, splashes on `sky` and `ground`, rings on `sky` and `still_water`; the

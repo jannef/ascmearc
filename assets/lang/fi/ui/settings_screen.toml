@@ -130,8 +130,8 @@ of = "a7224a"
 text = "Kuumuusväreily"
 
 [effect_distortion_help]
-of = "12a9a8"
-text = "Väreily laavan ja tulen yllä; syvyys tornista sumeana."
+of = "8e4189"
+text = "Väreily, räjähdysten aallot, näkymän huojunta; syvyys sumeana."
 
 [effect_flicker]
 of = "ede9f2"
@@ -276,6 +276,14 @@ text = "Maksimi"
 [particle_amount_medium]
 of = "027bb3"
 text = "Keskitaso"
+
+[reduce_motion_sickness]
+of = "1aa831"
+text = "Vähennä pahoinvointia"
+
+[reduce_motion_sickness_help]
+of = "baaac1"
+text = "Koko näkymä pysyy paikallaan horjuessa ja veden alla."
 
 [reduced_effects]
 of = "09eea6"

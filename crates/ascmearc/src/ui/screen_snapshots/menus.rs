@@ -178,6 +178,14 @@ cases! {
         keys: Some("Down Down Down Down Down Down Down Left"),
         ..BASE
     },
+    // Reduce motion sickness (#2258), after Weather, turned on: its help below.
+    settings_screen_motion_sickness: Case {
+        name: "settings-screen-motion-sickness",
+        actions: "wait",
+        screen: Some("settings"),
+        keys: Some("Down Down Down Down Down Down Down Down Down Down Down Down Enter"),
+        ..BASE
+    },
     // The Sound rows (docs/design/audio.md §7): the options down to the Interface volume,
     // turned down a step, its help below.
     settings_screen_sound: Case {
@@ -186,7 +194,7 @@ cases! {
         screen: Some("settings"),
         keys: Some(
             "Down Down Down Down Down Down Down Down Down Down \
-             Down Down Down Down Down Down Down Down Down Down Left",
+             Down Down Down Down Down Down Down Down Down Down Down Left",
         ),
         ..BASE
     },
@@ -199,7 +207,7 @@ cases! {
         keys: Some(
             "Down Down Down Down Down Down Down Down Down Down \
              Down Down Down Down Down Down Down Down Down Down \
-             Down Down Down Left",
+             Down Down Down Down Left",
         ),
         ..BASE
     },
@@ -212,7 +220,7 @@ cases! {
         keys: Some(
             "Down Down Down Down Down Down Down Down Down Down \
              Down Down Down Down Down Down Down Down Down Down \
-             Down Down Down Down Down Down Left Left",
+             Down Down Down Down Down Down Down Left Left",
         ),
         size: (100, 48),
         lang: Some("fi"),

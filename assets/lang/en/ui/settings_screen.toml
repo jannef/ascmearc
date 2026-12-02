@@ -103,7 +103,7 @@ text = "The buffed and hexed glow (still with the preset)."
 text = "Heat haze"
 
 [effect_distortion_help]
-text = "Heat haze over lava and fires; the ground far below a tower window out of focus."
+text = "Heat haze, blasts' ripples, the view swaying; far ground blurred."
 
 [effect_flicker]
 text = "Light flicker"
@@ -219,6 +219,12 @@ text = "Max"
 
 [particle_amount_medium]
 text = "Medium"
+
+[reduce_motion_sickness]
+text = "Reduce motion sickness"
+
+[reduce_motion_sickness_help]
+text = "The whole view stays still, reeling or under water."
 
 [reduced_effects]
 text = "Reduced effects"

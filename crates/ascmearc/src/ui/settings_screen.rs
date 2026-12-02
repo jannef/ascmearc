@@ -207,6 +207,9 @@ enum Row {
     FontSize,
     ReducedEffects,
     Effect(Effect),
+    /// Reduce motion sickness: the effects that move the whole view off
+    /// (`EffectSwitches::view_motion`). A setting of its own, not under the preset.
+    MotionSickness,
     /// Basic or dynamic light: under the preset, which forces basic.
     Lighting,
     Palette,
@@ -233,6 +236,7 @@ const ROWS: &[Row] = &[
     Row::Effect(Effect::ScreenFades),
     Row::Effect(Effect::ScreenShake),
     Row::Effect(Effect::Weather),
+    Row::MotionSickness,
     Row::Effect(Effect::SpellGlow),
     Row::Effect(Effect::Blood),
     Row::Palette,
@@ -314,6 +318,10 @@ fn step_particles(settings: &mut Settings, back: bool) {
     }
 }
 
+fn toggle_motion_sickness(settings: &mut Settings) {
+    settings.reduce_motion_sickness = !settings.reduce_motion_sickness;
+}
+
 /// Selection state of the settings screen.
 #[derive(Debug, Default)]
 pub struct SettingsScreen {
@@ -339,6 +347,7 @@ impl SettingsScreen {
                     settings.font_px = px.clamp(MIN_FONT_PX as i32, MAX_FONT_PX as i32) as u32;
                 }
                 Row::ReducedEffects => settings.reduced_effects = !settings.reduced_effects,
+                Row::MotionSickness => toggle_motion_sickness(settings),
                 Row::Effect(Effect::Particles) => step_particles(settings, step < 0),
                 Row::Effect(e) => {
                     let on = e.switch(&mut settings.effects);
@@ -355,6 +364,7 @@ impl SettingsScreen {
             Nav::Enter if !press.repeat => match row {
                 Row::FontSize => {}
                 Row::ReducedEffects => settings.reduced_effects = !settings.reduced_effects,
+                Row::MotionSickness => toggle_motion_sickness(settings),
                 Row::Effect(e) => {
                     let on = e.switch(&mut settings.effects);
                     *on = !*on;
@@ -385,7 +395,7 @@ impl SettingsScreen {
         let height = (lines.len() as i32 + 8).min(console.rows() as i32 - 2);
         let panel = Panel::new(console, &format!(" {} ", ui(T::TITLE)), 60, height);
         panel.glaze(console);
-        let label_w = 18;
+        let label_w = 22;
         let mut switches = settings.effects;
         // The lines start 2 down, or 1 when the panel is cut too short for them and the help
         // line below; past that they scroll. The gap before the actions goes first when cut short.
@@ -416,6 +426,10 @@ impl SettingsScreen {
                     ui_with(T::FONT_PX, &[("px", Arg::Number(settings.font_px as i64))]),
                 ),
                 Row::ReducedEffects => (ui(T::REDUCED_EFFECTS), on_off(settings.reduced_effects)),
+                Row::MotionSickness => (
+                    ui(T::REDUCE_MOTION_SICKNESS),
+                    on_off(settings.reduce_motion_sickness),
+                ),
                 Row::Effect(e) => {
                     let own = *e.switch(&mut switches);
                     // The preset overrides every switch; say so rather than show a lie.
@@ -471,6 +485,7 @@ impl SettingsScreen {
         let help = match ROWS[self.selected] {
             Row::FontSize => ui(T::FONT_SIZE_HELP),
             Row::ReducedEffects => ui(T::REDUCED_EFFECTS_HELP),
+            Row::MotionSickness => ui(T::REDUCE_MOTION_SICKNESS_HELP),
             Row::Effect(e) => ui(e.help()),
             Row::Lighting => ui(T::LIGHTING_HELP),
             Row::Palette => ui(T::PALETTE_HELP),
@@ -631,7 +646,16 @@ mod tests {
         press(&mut screen, &mut s, Nav::Enter);
         assert_eq!(s.lighting, crate::settings::Lighting::Basic);
         press(&mut screen, &mut s, Nav::Right);
-        for _ in 0..6 {
+        // Reduce motion sickness, after Weather: on and off again.
+        for _ in 0..4 {
+            press(&mut screen, &mut s, Nav::Down);
+        }
+        press(&mut screen, &mut s, Nav::Enter);
+        assert!(s.reduce_motion_sickness);
+        press(&mut screen, &mut s, Nav::Left);
+        assert!(!s.reduce_motion_sickness);
+        press(&mut screen, &mut s, Nav::Right);
+        for _ in 0..3 {
             press(&mut screen, &mut s, Nav::Down);
         }
         press(&mut screen, &mut s, Nav::Right);
@@ -855,7 +879,8 @@ mod tests {
         press(&mut screen, &mut s, Nav::Down);
         press(&mut screen, &mut s, Nav::Enter);
         assert!(!s.effects.weather);
-        // Then the spell glow.
+        // Past Reduce motion sickness, a setting of its own, to the spell glow.
+        press(&mut screen, &mut s, Nav::Down);
         press(&mut screen, &mut s, Nav::Down);
         press(&mut screen, &mut s, Nav::Enter);
         assert!(!s.effects.spell_glow && s.effects.blood);

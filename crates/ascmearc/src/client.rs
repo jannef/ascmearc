@@ -306,6 +306,8 @@ impl Client {
 
         let (time, effects) = (self.rendering.visual.seconds, self.rendering.effects);
         let tints = self.map.pack_tints(effects.screen_fades, time);
+        let scale = self.rendering.layout.scale;
+        let warp = (self.map).pack_warp(self.run.as_ref(), &effects, time, scale);
         // Before the capture is asked for: the last capture's frame is quiet too.
         let audio = self.audio(dt);
         Frame {
@@ -322,7 +324,7 @@ impl Client {
                 bloom: effects.glow,
                 tints,
                 frosts,
-                warp: None,
+                warp,
             },
             quit,
             capture: self.capture_due(),

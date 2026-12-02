@@ -237,6 +237,7 @@ mod summon;
 #[cfg(test)]
 mod summoner_roster_tests;
 mod surprise;
+mod sway;
 mod swim;
 mod tag;
 mod talent;
@@ -329,7 +330,7 @@ pub use dungeon::{
 };
 pub use effect::{
     Afterglow, Afterimage, Darken, EffectDef, EffectLight, EffectShape, FILL_GLYPH, MAX_DARKEN,
-    Shake,
+    Ripple, Shake,
 };
 pub use encounter::{
     Checks, Draw as EncounterDraw, EncounterEntry, EncounterRules, EncounterTable, EntryStance,
@@ -492,6 +493,7 @@ pub use stipend::StipendRules;
 pub use stock::{Profession, Stock, StockGroup, StockMaterial};
 pub use summon::Summon;
 pub use surprise::SurpriseRules;
+pub use sway::{Reel, SwayMotion, ViewSway, Waver};
 pub use swim::SwimRules;
 pub use tag::{TAG_TARGET, spoken};
 pub use talent::{
@@ -864,6 +866,8 @@ pub struct Content {
     spell_glow: SpellGlow,
     /// The scene behind the main menu (`data/title.toml`): presentation only.
     title: Option<TitleScene>,
+    /// The whole view's sway (`data/sway.toml`): presentation only.
+    view_sway: ViewSway,
     hunger: Option<HungerDef>,
     /// The corpse object of each creature type, by creature id (`None`: it leaves none).
     corpses: Vec<Option<ObjectId>>,
@@ -1211,6 +1215,11 @@ impl Content {
         let path = "data/title.toml";
         if let Some(text) = files.get_optional(path) {
             content.title = Some(title::parse(path, text, &content)?);
+        }
+        // The world's sway names statuses.
+        let path = "data/sway.toml";
+        if let Some(text) = files.get_optional(path) {
+            content.view_sway = sway::parse(path, text, &content)?;
         }
         scroll::check_spells(&content).map_err(|m| ContentError::new("data/objects", m))?;
         talent::check_heirlooms(&content).map_err(|m| ContentError::new("data/talents", m))?;

@@ -45,6 +45,11 @@
 #   shake          { pixels, radius, seconds }: when it lands within `radius` cells of the player
 #                  the view shakes, at most `pixels` (logical pixels; less the farther), dying
 #                  down over `seconds`. Off with the `screen_shake` switch.
+#   ripple         bursts: { pixels, reach, width, seconds }: the blast's pressure, a ring of
+#                  wavering air (`width` cells each side of its middle) passing out from the
+#                  center to `reach` cells past the burst's edge over `seconds` from the start of
+#                  the impact, pushing the picture outward up to `pixels` (logical pixels) as it
+#                  sets out and fading to none. Off with the `distortion` switch.
 #   afterglow      { color, seconds, light = [r, g, b] }: embers. When its flames are gone, the
 #                  bare ground it was seen burning keeps a dull glow of `color` in its glyphs and,
 #                  with `light`, a faint light (as `light`'s color, over a burst's radius or every
@@ -84,7 +89,7 @@ kind = "blaze_embers"
 on = "impact"
 
 # Shatter's and Thunderclap's: a clap of force, white and brief, gone at once (the spell types
-# design §7 entry 4); no projectile, no particles, no shake.
+# design §7 entry 4); no projectile, no particles, no shake; its pressure ripples out.
 [[effect]]
 id = "shatter"
 shape = "burst"
@@ -96,6 +101,7 @@ linger = 0.2
 flicker = 0.04
 glyphs = "*+·"
 colors = ["#ffffff", "#e8ecff", "#b8c0e0", "#707890", "#383c48"]
+ripple = { pixels = 1.0, reach = 2, width = 0.5, seconds = 0.2 }
 
 [[effect]]
 id = "fireball"
@@ -114,6 +120,7 @@ glow = 1.0
 light = { color = [1100, 560, 160], radius = 7 }
 darken = { amount = 0.65, seconds = 0.4 }
 shake = { pixels = 4, radius = 6, seconds = 0.3 }
+ripple = { pixels = 1.5, reach = 3, width = 0.6, seconds = 0.25 }
 afterglow = { color = "#c03a12", seconds = 2.0, light = [150, 44, 10] }
 
 # Embers thrown out of the ball.
