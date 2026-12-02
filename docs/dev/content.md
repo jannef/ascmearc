@@ -203,9 +203,9 @@ shipped table (`files.insert_builtin_table("particles")`), which has the limits 
 engine names. What is checked: docs/dev/rendering.md "Particles".
 
 **Sounds** (`data/sounds/`, #2297) are a table of family files of `[[sound]]` entries, beside
-two files of numbers, `limits.toml` and `mix.toml`, in the base folder alone.
-`content/sound/load.rs` reads it after the particles; nothing else in the content names a sound
-yet. Presentation only: no rule reads it and it is not in the content fingerprint. What is
+two files of numbers, `limits.toml` and `mix.toml`, and the event map, `map.toml`, the three in
+the base folder alone. `content/sound/load.rs` reads it after the particles; only the map names a
+sound. Presentation only: no rule reads it and it is not in the content fingerprint. What is
 checked: docs/dev/audio.md.
 
 ## The loader's whole-set checks

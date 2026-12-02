@@ -18,10 +18,11 @@ same run with sounds added and the mix changed and compares the state hash after
 | `README.toml` | the vocabulary, every field with its range and default, for authors: comments only, so it loads as a family with no sound |
 | `limits.toml` | `[limits]`: what the content may ask for (sounds, a sound's layers, length, and variations, the set's buffers, the cache's megabytes), each under a ceiling in the code |
 | `mix.toml` | how the sounds are put together: `[loudness]` and `[lfe]` (the synthesiser's `Loudness`), `[voices]`, `[turn]`, `[place]`, `[heard.loud]`, `[heard.clear]`, `[heard.faint]`, `[levels]`, `[duck]`, `[limiter]`, `[reduced]`, `[setup]`. Every table and number required, each number in a range in the code |
+| `map.toml` | the event map (docs/design/audio.md §5.1): `[[on]]` rules, each a trigger (`event`), its selectors, and `sound` or `play`. Optional: content with no map plays nothing |
 | any other `.toml` | a family of `[[sound]]` entries (`interface.toml`, `world.toml`, ...), in the synthesiser's form |
 
-A campaign's `data/sounds/` may add families; `limits.toml` and `mix.toml` are the base
-folder's alone (a campaign's is refused, naming its path). A mod replaces any file whole
+A campaign's `data/sounds/` may add families; `limits.toml`, `mix.toml`, and `map.toml` are the
+base folder's alone (a campaign's is refused, naming its path). A mod replaces any file whole
 (docs/dev/mods.md).
 
 **The loader** is `crates/ascmearc-core/src/content/sound/`:
@@ -40,9 +41,17 @@ folder's alone (a campaign's is refused, naming its path). A mod replaces any fi
   `Loudness::validate`; the rest by the ranges in `mix.rs`'s `range` module, written beside each
   number in `mix.toml`. `[reduced].plays` is at most `[turn].plays`, and the `[heard]` gains fall
   from `loud` to `clear` to `faint`.
+- `map.rs`: `SoundMap`, the event map, read after the sounds (it names them). Its triggers are
+  built one at a time (docs/design/audio.md §10); so far only `ui`, with the selector `act`
+  (`UiAct`: `refused`, `move`, `choose`, `back`, `open`, `more`, and `volume`, which the
+  design's list gained here: a changed volume row). A trigger not built yet, or a selector its
+  trigger does not have, is refused as the file's shape. Each value is checked: an act's name, a
+  sound that exists, `delay` 0 to 2 s, `delay_per_cell` 0 to 0.1 s, `gain` −24 to 0 dB. The rule
+  with the most selectors wins (`SoundMap::ui`); two that could answer one happening with as
+  many selectors fail the load, both named by their place in the file.
 - `mod.rs`: `Sounds`, what `Content::sounds()` gives: the sounds in the table's order
   (`all`, `get`), the file each came from (`file_of`, for errors of the rules that will name
-  sounds), `limits`, `mix`, and `buffers`.
+  sounds), `limits`, `mix`, `map`, and `buffers`.
 
 **Every error names its file**: a sound the synthesiser refuses gives the family's file and
 "sound `beep`: layer 1: `decay` is 0.001, outside 0.002 to 4"; a toml shape error (an unknown field, a square with a
@@ -58,8 +67,9 @@ the files are absent; content with a sound must have both files.
 
 The first twelve (docs/design/audio.md §9.2), one family file a category: `interface.toml`
 (`beep`, `tick`), `world.toml` (`step`, `door`, `pickup`), `combat.toml` (`hit`, `miss`),
-`magic.toml` (`lightning`, `thunder_roll`, `fire`, `frost`), `alerts.toml` (`descend`). No rule
-plays them yet (the event map is PR 7). The lightning is the owner's pick by ear (#2312, "B5
+`magic.toml` (`lightning`, `thunder_roll`, `fire`, `frost`), `alerts.toml` (`descend`). The map
+plays two so far: `beep` at a refused key and a changed volume, `tick` at a list's cursor
+("The interface's sounds" below); the rest wait for the triggers of PR 7 on. The lightning is the owner's pick by ear (#2312, "B5
 storm"), its `seed` the noise heard; the others are the design's starting numbers with their
 `gain` trims set by measure so the set sits together (§9.1: the steps the quietest, nothing
 louder than the beep, the alert, and the lightning), for the owner's ear to settle.
@@ -121,9 +131,43 @@ and its audio thread mixes (docs/dev/client.md "The engine's mixer", "The deskto
   a new content (the Mods screen's Apply); a device that closes and opens again needs nothing
   from the client.
 - **Sound off** (`[audio].sound = false`): the mixer's numbers are never sent, so no device is
-  opened and nothing is rendered; turned off later, the master is 0 and nothing more is sent.
-  `--no-audio` gives no maker at all: no set-up thread starts. Mono and reduced audio are the
-  director's (PR 6b on): no play is sent yet, so nothing is heard.
+  opened and nothing is rendered, and no play is sent; turned off later, the master is 0 and
+  nothing more is sent. `--no-audio` gives no maker at all: no set-up thread starts.
+- **The plays** (`Sound::frame`'s schedule): a play asked for waits until the frame its moment
+  falls in (the next frame taken to be as far off as this one was), then goes with the rest as
+  its delay, under a frame long. A sound that started less than its `cooldown` before is
+  dropped at its start. No play is sent before the set has gone to an open device (a play then
+  could only miss its buffer: the mixer drops one whose buffer is not ready, and it never sounds
+  late, `a_play_before_its_buffer_is_ready_is_dropped`), in a capture, or with frozen visual
+  time (`--freeze-time`); none waits through them either.
+
+### The interface's sounds
+
+The `ui` trigger (docs/design/audio.md §5.2, PR 6b; `audio/ui.rs`). The interface says what it
+did as a `Ui` (an act, and for a volume the bus of the row) on the client's `ui` queue, raised at
+its choke points and never by a screen:
+
+| Act | Where it is raised |
+|---|---|
+| `refused` | play's key router (`input.rs`, `Gameplay::press`): a press no command of the input mode and no developer key took; a held key's repeats are silent |
+| `move` | the screens' router: a moving key (Up, Down, a page) the top screen answered by staying |
+| `open`, `back`, `choose` | the router, from the screen's answer (`act_of`): a screen or dialog opened; closed or returned to; a row chosen or an action taken |
+| `more` | play's router: a command at the message line's `--more--` |
+| `volume` | the screens' router, from the settings' copy a press changed: the first row changed of Volume, Interface, Game, and Alerts. Its play goes on that row's bus (the master's on the interface's), so it is heard at the new level |
+
+The shipped map plays `beep` for `refused` and `volume`, `tick` for `move`, and nothing for the
+rest (§9.3). `ui::requests` turns a frame's acts into plays, a pure function of the acts, the
+content, and the settings (nothing of the run, so nothing hidden can sound): each rule's entry is
+the sound's buffer (its variation slot by a count of plays), `gain` in linear, no pan, a width of
+1 (0 with Mono), its category's bus, its priority, instances, and duck. Two plays of one sound at
+one moment in a frame are one, the louder. Reduced audio keeps only sounds of `[reduced].priority`
+and up. The frame is the interface's turn: at most `[turn].plays` (`[reduced].plays`) a frame, the
+highest priorities first, then the earliest. Tested in `audio/ui_tests.rs`, and through the
+whole client (keys on the main menu, the settings, and in play) in `client/sound_tests.rs`.
+
+A key a screen ignores is not `refused`: a screen answers a key it did nothing with as one it
+used (`ScreenAction::Stay`), and telling them apart would be each screen's work. The rules' own
+refusals (walking into a wall) are told by a message, and sound with the `message` trigger (PR 7).
 
 `cargo xtask sfx ID... --play` plays sounds through the same output on the default device, as
 the game would (`xtask/src/sfx/play.rs`; docs/dev/cli.md).

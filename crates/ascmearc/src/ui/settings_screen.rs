@@ -539,6 +539,14 @@ fn language_name(code: &str) -> String {
     (named(code).or_else(|| named(DEFAULT_LANGUAGE))).unwrap_or_default()
 }
 
+/// The master volume row's place in [`ROWS`]: how many Downs from the top reach it, for tests
+/// that drive the real screen through the client.
+#[cfg(test)]
+pub(crate) fn master_row() -> usize {
+    let at = ROWS.iter().position(|r| *r == Row::Audio(Audio::Master));
+    at.expect("a master volume row")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

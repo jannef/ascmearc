@@ -84,6 +84,8 @@ pub(crate) mod screens;
 mod scribe_screen;
 mod sensed;
 mod settings_screen;
+#[cfg(test)]
+pub(crate) use settings_screen::master_row;
 mod sign_screen;
 mod skills_screen;
 mod slow_eyes;

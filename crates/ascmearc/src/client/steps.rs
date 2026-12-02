@@ -58,6 +58,7 @@ impl Client {
         self.actions.clear();
         self.save_commands.clear();
         self.choices.clear();
+        self.ui.clear();
     }
 
     /// The frame's input: a keymap the browser's file picker delivered is taken, the keys are
@@ -93,6 +94,7 @@ impl Client {
             overlays: &mut self.overlays,
             actions: &mut self.actions,
             saves: &mut self.save_commands,
+            ui: &mut self.ui,
             console,
         };
         input::route_keys(

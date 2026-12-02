@@ -2088,12 +2088,12 @@ A dev tool and a test oracle. Never read by the game; nothing it writes is commi
 
 ### 13.1 The writers
 
-`ascmearc_score::midi::clip(&Score) -> Vec<u8>` and `::smf(&Score) -> Result<Vec<u8>, Error>`:
+`ascmearc_score::midi::clip(&Score)` and `::smf(&Score)`, each `-> Result<Vec<u8>, Error>`:
 pure functions, no I/O. `cargo xtask music --midi` writes both to `target/music/`.
 
 | Ours | In the Clip File (MIDI 2.0) | In the `.mid` (SMF 1.0, format 1) |
 |---|---|---|
-| a channel | a group and channel (256 in all) | a track and channel, skipping channel 10; more than 15 fails with the count |
+| a channel | a group and channel (256 in all) | a track and channel, skipping channel 10; past a port's 15 channels the tracks go on to the next port, each named by a MIDI Port meta event (`FF 21 01 pp`); a voice of more than 15 channels fails with the count |
 | a note | Note On and Note Off, 16-bit velocity from its gain; a pitch off the twelve-tone grid as the note's pitch attribute | Note On and Note Off, 7-bit velocity; a pitch off the grid fails with the note |
 | a unison on one channel | two notes kept apart as the specification provides for per-note control | the second is moved to a spare channel, and the fact is in the file's text |
 | a note's gain ramp, pitch ramp | per-note controllers, per-note pitch bend | channel volume and channel pitch bend, on a channel of its own if the channel has other notes then |

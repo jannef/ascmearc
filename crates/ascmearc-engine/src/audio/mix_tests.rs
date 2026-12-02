@@ -847,6 +847,22 @@ fn let_go_hands_back_everything_it_holds() {
     assert_eq!(mixer.sounding(), 1);
 }
 
+/// docs/design/audio.md §10, PR 6b: a play that comes before its buffer is ready is dropped, not
+/// kept: the buffer that arrives after it sounds at the next play, and never late.
+#[test]
+fn a_play_before_its_buffer_is_ready_is_dropped() {
+    let mut mixer = mixer(RATE);
+    mixer.command(Command::Play(play(3)));
+    assert_eq!((mixer.counts().missed, mixer.sounding()), (1, 0));
+    buffer(&mut mixer, 3, &flat(0.5, 0.05, RATE));
+    let heard = left(&run(&mut mixer, 2400, 64));
+    assert!(heard.iter().all(|&sample| sample == 0.0), "nothing late");
+    assert_eq!(mixer.sounding(), 0);
+    mixer.command(Command::Play(play(3)));
+    assert_eq!(mixer.sounding(), 1);
+    assert!(left(&run(&mut mixer, 2400, 64)).contains(&0.5));
+}
+
 /// §2.6: a missing buffer is reported once, not once a play; a report the ring cannot take is
 /// dropped, and the next play reports it again.
 #[test]
