@@ -27,7 +27,7 @@ use ascmearc_engine::audio::system::{Config, Default, Listed, OnError, System, n
 use ascmearc_engine::audio::{Command, Garbage, Left, Mixer, Output, Supply};
 use ascmearc_engine::frontend::{
     Audio, AudioParams, BUS_MUSIC, BUS_WORLD, BUSES, Buffer, BufferMaker, InputEvent, Mark,
-    MixParams, Play, SoundSet, Speakers, Step, StreamCommand, StreamMaker,
+    MixParams, Play, RenderAhead, SoundSet, Speakers, Step, StreamCommand, StreamMaker,
 };
 use assert_no_alloc::{AllocDisabler, assert_no_alloc};
 use std::collections::BTreeMap;
@@ -622,5 +622,117 @@ fn at_the_end_a_stream_the_mixer_holds_is_never_freed_by_the_audio_side() {
     assert!(
         !drops.iter().any(|name| name == "late-audio"),
         "freed by the audio side: {drops:?}"
+    );
+}
+
+/// Rendered ahead (#2451; `audio/ahead.rs`): with a lead, a piece plays the samples the audio
+/// thread would have made itself, bit for bit through the mixer, while its stream renders on
+/// the render thread; the audio thread, which pulls under `assert_no_alloc`, only reads; and a
+/// device change resumes the slot from the batch it was heard in, behind where the render had
+/// got to. Every stream is dropped on the set-up thread or the render thread.
+#[test]
+fn rendered_ahead_a_piece_plays_the_same_samples_and_resumes_from_where_it_was_heard() {
+    let fake = Fake::new(Some(device("speakers", 48000, 2)));
+    let asked = Arc::new(Asked::default());
+    let record = Arc::new(Record::default());
+    let music = Music::new(&record, &asked);
+    let mut host = Host::with_streams(&fake, Maker::new(&asked), music.boxed());
+    let ahead = RenderAhead {
+        lead: 0.05,
+        spare_cores: 0,
+        most_threads: 2,
+    };
+    host.frame(Audio {
+        params: levels(),
+        mix: Some(MixParams { ahead, ..params() }),
+        sounds: Some(set(0)),
+        ..Audio::default()
+    });
+    host.until_opened(48000);
+    pulled(&fake, settling(48000), 256);
+    host.streams(vec![load(1, false), play_in(0, 1, 1.0)]);
+    // The first block it sounds in: primed before it was handed over, it sounds from the
+    // block its start is taken in.
+    let mut all = Vec::new();
+    eventually("the start taken", || {
+        let block = fake.pull(256).expect("open");
+        let sounds = block.iter().any(|&x| x != 0.0);
+        if sounds {
+            all = block;
+        }
+        sounds
+    });
+    let live = record.stream(0);
+    // A second, each block pulled once the render has made it: no ring runs dry.
+    let mut heard = 256;
+    while heard < 48000 {
+        eventually("the render ahead of the pull", || {
+            live.rendered.load(Ordering::SeqCst) >= heard + 256
+        });
+        all.extend(fake.pull(256).expect("open"));
+        heard += 256;
+    }
+    // The same mixer on one thread, the stream in it.
+    let mut mixer: Mixer<Samples, Streamed> = Mixer::new(48000, 2).expect("a mixer");
+    mixer.command(Command::Mix(params()));
+    mixer.command(Command::Levels {
+        master: 1.0,
+        buses: [1.0; BUSES],
+    });
+    mixer.process(&mut vec![0.0; 2048 * 2]);
+    let tone = Tone {
+        live: Arc::new(Live {
+            rate: 48000,
+            ..Live::default()
+        }),
+        at: 0,
+        end: None,
+        _score: Arc::new(Probe(Arc::new(Record::default()))),
+        _probe: Probe(Arc::new(Record::default())),
+    };
+    let start = Supply::Start {
+        slot: 0,
+        serial: 1,
+        stream: Box::new(tone) as Streamed,
+        bus: BUS_MUSIC,
+        gain: 1.0,
+        fade: 0.0,
+    };
+    assert!(mixer.supply(start).is_ok());
+    let mut want = vec![0.0; all.len()];
+    for block in want.chunks_mut(2 * 256) {
+        mixer.process(block);
+    }
+    assert!(peak(&all) > 0.05);
+    let unequal = all.iter().zip(&want).position(|(a, b)| a != b);
+    assert_eq!(unequal, None, "the mixed reference, bit for bit");
+    while let Some(item) = mixer.let_go() {
+        drop(item);
+    }
+
+    // A device of other channels: the slot resumes from the batch (5 ms) the last frame heard
+    // was in, though the render was a lead past it.
+    eventually("the render a lead ahead", || {
+        live.rendered.load(Ordering::SeqCst) > heard + 2000
+    });
+    fake.set_default(Some(device("speakers", 48000, 6)));
+    fake.fail();
+    host.until_opened(48000);
+    eventually("the slot resumed", || {
+        fake.pull(256);
+        record.plays().len() == 2
+    });
+    let (_, _, mark, _) = record.plays()[1];
+    let Some(Mark([at, 48000])) = mark else {
+        panic!("a mark at 48 kHz: {mark:?}");
+    };
+    assert_eq!(at % 240, 0);
+    assert!(at <= heard && heard - at < 240, "{at} of {heard}");
+    assert!(host.output.stop().is_some());
+    let drops = record.drops();
+    assert!(!drops.is_empty());
+    assert!(
+        (drops.iter()).all(|name| name == "audio-setup" || name == "audio-ahead"),
+        "dropped on {drops:?}"
     );
 }

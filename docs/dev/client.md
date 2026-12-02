@@ -1064,6 +1064,7 @@ all.
   one, or a stream the mixer hands to the other when it lets go, is never freed by that side. Tests: `audio/streaming_tests.rs` (one thread) and
   `tests/audio_streams.rs` (the fake device of `tests/support/audio_fake.rs`, shared with
   `tests/audio_output.rs`).
+- **Rendered ahead** (`audio/ahead.rs`, #2451; below).
 - **Noticing a change**: the error hook (a generation's error closes and reopens at once),
   and at each wake `System::default_output`: a different name, or a default configuration of
   another rate or channel count, reopens.
@@ -1081,6 +1082,70 @@ all.
   channel descriptions, a bitmap, or the mono and stereo tags; another named tag says
   nothing). WASAPI's channel mask and ALSA's channel maps are not read yet: there the count
   guesses.
+
+### Rendered ahead
+
+The music is rendered ahead of the audio clock (#2451, the owner's design of 2026-12-02), so the
+audio thread only reads it. With the mix file's `[music.ahead].lead` above 0 (`MixParams::ahead`,
+`RenderAhead`; 75 ms), `Streaming::stream` wraps every stream a maker gives in a
+`Reader` (`Ahead::wrap`), and a thread of the set-up thread's, **`audio-ahead`**, renders the
+stream into a lock-free ring (`rtrb`, as the other rings). A lead of 0 renders on the audio
+thread as before; the web always does (its worklet has no threads).
+
+```
+set-up thread                 audio-ahead (+ the maker's band)          audio thread
+  maker.play ─▶ Ahead::wrap ─ the stream ─▶ renders 5 ms batches ─ ring ─▶ Reader::render
+             ◀── primed ────┘               marks, end ◀─────────────────── controls ring ◀─ set
+  Reader dropped (garbage) ─▶ ring abandoned: the stream dropped here
+```
+
+- **The audio thread only reads**: `Reader::render` copies frames out of the ring; it never
+  waits, locks, allocates, or frees. Everything the mixer does to a stream is unchanged and on
+  the audio thread, over what comes out of the ring: the slot's gain and fades, a stop, the bus
+  and master levels, so they are heard at once.
+- **Filled `lead` deep** (at least the mixer's piece and a batch, at most 0.5 s), a batch (5 ms
+  of frames) at a time, the stream least ahead first; the thread naps until the first wants a
+  batch again (1 to 5 ms), and with no stream at all sleeps till one comes. **A start is primed**: `wrap` waits until the ring holds the lead
+  (at most a second), so a stream is handed to the mixer with its lead already made.
+- **A `Play` is a new stream** with a ring of its own; the one it replaces fades out of what it
+  had rendered. A ring goes with its reader, which leaves by the garbage ring and is dropped on
+  the set-up thread; the render thread then sees the ring abandoned and drops the stream. So
+  nothing of a stream is ever discarded half-heard, re-rendered, or freed on the audio thread.
+- **A control** (`Stream::set`: music's mono) goes into a small ring (64) to the render thread
+  and is the stream's from its next batch, a lead after it was set. The controls a `Play` or a
+  resume comes with are given to the stream before it is wrapped, so they hold from its first
+  frame.
+- **A dry ring** (the render thread starved of a core): the reader plays that block silent and
+  takes nothing, so the music goes on from where it was; the blocks and their frames are
+  counted (`Ahead::dry`), and the set-up thread logs the totals ("music rendered ahead ran
+  dry: ...") at most once a second.
+- **The end**: once the stream says it has no more, the render thread records the frames it
+  had made, and the reader says so too once it has read them.
+- **The mark** is the audio's, not the render's: each batch's mark is kept while it is in the
+  ring, and `Reader::mark` is the one of the batch the last frame heard was in, so a resume
+  after a device change begins at most a batch (5 ms) earlier than it was heard.
+- **Threads for the voices**: the makers are told how many a stream may use
+  (`StreamMaker::threads`: the cores less `spare_cores` (2), at most `most_threads` (8), at least
+  1; 1 with no lead, so a stream on the audio thread never waits for one); the music's maker
+  renders each stream's voices on a band of them (docs/dev/music.md "Rendered ahead").
+- `Ahead`'s drop ends the render thread and waits for it. A render thread that cannot be
+  started, or is gone, leaves the streams on the audio thread, with a line: the makers are told
+  1 thread first and the stream is made (again) for it, so the audio thread never holds one
+  made for a band (until the mixer's numbers come again and a render thread is tried anew).
+
+Tests: `audio/ahead_tests.rs` (a reader plays its stream to the bit in any cut into blocks and
+at three leads, primed; a dry ring is silence, counted exactly, and nothing is skipped; the end;
+a control a lead later, on a batch; the mark of the batch heard; a stream whose reader is gone
+is dropped on the render thread, which ends with its handle); `audio/streaming_tests.rs` (the
+makers told their threads, only when rendering ahead, on each change); `tests/audio_streams.rs`
+(on the fake device, through the real set-up thread and callback under `assert_no_alloc`: a
+piece rendered ahead mixes the very samples the audio thread would have, and a device change
+resumes it from the batch heard, behind the render; every stream dropped on the set-up or the
+render thread); `tests/audio_no_alloc.rs` (the callback with readers starting, given a control,
+running dry, ending, and stopped allocates and frees nothing).
+
+**What it saves the audio thread**: docs/dev/music.md "Rendered ahead" has the measurement
+(`cargo xtask music --bench-ahead`).
 
 **What each backend does when the device changes** (§6.5 asks it written down; from cpal
 0.18's own documentation and changelog, and on macOS by the run below):
@@ -1177,6 +1242,10 @@ page's thread (the host)          worker (audio.wasm, 1)            AudioWorklet
   packed piece; docs/dev/music.md "Section players"), and keeps both; each piece is timed at that quality for the context's rate in `ascmearc_music::Build`'s steps
   (the piece a slot's `Play` waits for first), what a stream of it takes is measured by making
   one with the counted allocator, and its timed score is sent in pieces of 64 KiB and dropped.
+  **A stream past a third of `STREAM_ROOM`** has its piece built again a tier lower, down to
+  Low, which every shipped piece fits at every rate: a page plays the highest tier that fits
+  whatever Music quality was asked (a line says so), never silence for want of room (the
+  owner, 2026-12-02).
   The stream commands keep each slot's order: a `Play` waits for its piece to be sent, and a
   `Gain` or `Set` behind it waits too; a `Stop` takes what waits for its slot with it and goes
   at once; a `Play` of a piece not loaded (or not built) is dropped with a line. They go on the
@@ -1229,7 +1298,7 @@ channels, and the *Vorspiel* at 96 kHz); a `Play` waits for its piece and a `Sto
 waits; no allocation in `process()` while streams start, are replaced, wait for a place, ramp,
 stop, and come back; a piece played again is started in place with no allocation, and a
 forgotten one is kept while its stream sounds; idle streams are dropped for room; no room is
-silence and a line; the shipped pieces' streams fit a third of `STREAM_ROOM` at 8 to 768 kHz at the Music quality's Auto, and up to 96 kHz at Max (past it Max may find no room and be silent: docs/dev/music.md "Section players").
+silence and a line; the shipped pieces' streams fit a third of `STREAM_ROOM` at 8 to 768 kHz at the Music quality's Auto, and up to 96 kHz at Max; every quality asked for (Auto, each tier, Max) plays, never silent, for the *Vorspiel*, the death music, and the tavern set at 44.1, 48, 96, and 192 kHz, and Max at 768 kHz comes down a tier and plays (`every_quality_asked_for_plays_on_the_web`).
 `crates/ascmearc-worklet/src/tests.rs`, natively: the web's path (the worker's
 renderings copied in pieces into the worklet's region, adopted, the commands as words, quanta of
 128 frames, planar) mixes the desktop's samples to the bit at 44.1, 48, and 96 kHz on two and

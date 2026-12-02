@@ -42,6 +42,8 @@
 //!   and started at an age if asked (docs/design/music.md §9.2).
 //! - [`player`]: a fixed pool of note voices, the [`Tables`] they read their ramps and curves
 //!   from by index, the control grid, and the sum in two channels (music §9.3).
+//! - [`crew`]: who renders a player's groups of voices; [`InTurn`], one after another. A
+//!   crew of threads is another crate's: this one has none.
 //! - [`set`]: the sound set as bytes, and a [`set::Maker`] that renders its buffers in steps.
 //! - [`stats`]: a rendering's hash and what its numbers say, for the tests and the reports.
 //!
@@ -110,6 +112,7 @@ mod breath;
 pub mod check;
 mod control;
 pub mod cost;
+pub mod crew;
 mod filter;
 pub mod finish;
 #[cfg(feature = "serde")]
@@ -136,12 +139,13 @@ pub mod winds;
 
 pub use check::{Error, Problem, validate, validate_patch};
 pub use cost::cost;
+pub use crew::{Crew, InTurn, Job};
 pub use finish::Finish;
 #[cfg(feature = "serde")]
 pub use form::File;
 pub use loudness::Loudness;
 pub use note::{tail_samples, tail_seconds};
-pub use player::{Param, Patch, Player, Ramp, Setup, Start, Tables};
+pub use player::{Group, Param, Patch, Player, Ramp, Setup, Start, Tables};
 pub use sound::{
     Breath, Category, Curve, Echo, Formant, Jitter, Jump, Layer, Limits, MAX_PARTIALS, Move, Onset,
     Partial, PatchLimits, Pluck, Reverb, Scoop, Sound, Tremolo, Unison, Vibrato, Wave,

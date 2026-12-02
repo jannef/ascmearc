@@ -135,6 +135,17 @@ fn the_mixer_numbers_are_the_mix_files() {
     assert_eq!(params.cache_mb, limits.cache_mb as f32);
     assert_eq!(params.resume_fade, mix.music.resume_fade as f32);
     assert_eq!(params.music_kib, content.music().limits().music_kib);
+    let ahead = mix.music.ahead;
+    assert_eq!(params.ahead.lead, ahead.lead as f32);
+    assert!(
+        params.ahead.lead > 0.0,
+        "the desktop renders the music ahead"
+    );
+    let threads = (ahead.spare_cores, ahead.most_threads);
+    assert_eq!(
+        (params.ahead.spare_cores, params.ahead.most_threads),
+        threads
+    );
     // −1 dBFS.
     assert!((params.limiter_ceiling - 0.891_250_9).abs() < 1e-6);
     // The shipped file spares the alerts, and nothing else.

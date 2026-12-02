@@ -83,3 +83,8 @@ vibrato_depth = 0.3     # share: each player's vibrato depth, deeper or shallowe
 onset = 0.012           # seconds: how late a player may enter a note (0 to 0.05)
 level = 1.0             # dB: each player's level, louder or softer (0 to 6)
 bright = 3.0            # dB: each player's brightness, as a dynamic over or under the note's (0 to 12)
+
+[music.ahead]           # the desktop renders the music ahead of the audio thread (the web on it, whatever these say)
+lead = 0.075            # seconds rendered ahead of what is heard: what a starved thread may miss before the music falls silent; 0 renders it on the audio thread (0 to 0.5)
+spare_cores = 2         # cores left to the rest of the game: the music's voices are rendered on the others, on at least one thread (0 to 64)
+most_threads = 8        # and on at most this many (1 to 64)

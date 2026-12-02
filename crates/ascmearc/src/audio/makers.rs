@@ -1,11 +1,14 @@
 //! The makers the game gives the host (docs/design/audio.md §2.4, docs/design/music.md §11.1):
 //! the synthesiser's [`set::Maker`] behind the seam's [`BufferMaker`], and `ascmearc-music`'s
 //! timed scores and streams behind its [`StreamMaker`]. The host calls them on its set-up
-//! thread and nowhere else; the game's thread never does.
+//! thread and nowhere else; the game's thread never does. When the host renders its streams
+//! ahead of the audio thread it gives the music more than one thread
+//! ([`StreamMaker::threads`]), and each stream's voices are rendered by a shared [`Band`] of
+//! them (docs/dev/music.md "Rendered ahead").
 
 use crate::frontend::{Buffer, BufferMaker, Mark, Step, Stream, StreamMaker};
-use ascmearc_music::{Build, MusicStream, Progress, Quality, Timed};
-use ascmearc_synth::set;
+use ascmearc_music::{Band, Build, MusicStream, Progress, Quality, Timed};
+use ascmearc_synth::{Crew, InTurn, set};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -55,6 +58,8 @@ struct Piece {
 pub struct MusicMaker {
     rate: Option<u32>,
     pieces: BTreeMap<u32, Piece>,
+    /// The threads its streams' voices are rendered on, when the host gives it more than one.
+    band: Option<Band<Arc<[u8]>>>,
 }
 
 impl StreamMaker for MusicMaker {
@@ -113,22 +118,37 @@ impl StreamMaker for MusicMaker {
 
     fn play(&mut self, piece: u32, resume: Option<Mark>) -> Option<Box<dyn Stream>> {
         let timed = self.pieces.get(&piece)?.timed.clone()?;
-        let stream = match resume {
-            None => MusicStream::new(timed),
-            Some(mark) => MusicStream::at(timed, ascmearc_music::Mark::from_words(mark.0)?),
+        let mark = match resume {
+            None => None,
+            Some(mark) => Some(ascmearc_music::Mark::from_words(mark.0)?),
         };
-        Some(Box::new(Playing(stream.ok()?)))
+        Some(match &self.band {
+            None => Box::new(Playing(
+                MusicStream::with_crew(timed, mark, InTurn(1)).ok()?,
+            )),
+            Some(band) => Box::new(Playing(
+                MusicStream::with_crew(timed, mark, band.clone()).ok()?,
+            )),
+        })
     }
 
     fn forget(&mut self, piece: u32) {
         self.pieces.remove(&piece);
     }
+
+    /// A band of `threads` for the streams made from now on (those made before keep theirs);
+    /// none for one thread.
+    fn threads(&mut self, threads: usize) {
+        if self.band.as_ref().map_or(1, Band::threads) != threads {
+            self.band = (threads > 1).then(|| Band::new(threads));
+        }
+    }
 }
 
 /// A piece sounding, as the seam's stream.
-struct Playing(MusicStream<Arc<[u8]>>);
+struct Playing<C>(MusicStream<Arc<[u8]>, C>);
 
-impl Stream for Playing {
+impl<C: Crew<Timed<Arc<[u8]>>> + Send> Stream for Playing<C> {
     fn render(&mut self, out: &mut [f32]) -> bool {
         self.0.render(out)
     }

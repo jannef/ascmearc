@@ -47,6 +47,9 @@ text = "Music quality"
 [audio_music_quality_help]
 text = "How many players each string section has."
 
+[audio_music_quality_web_help]
+text = "How many players each string section has. In a browser, at most what fits its memory."
+
 [audio_mute_unfocused]
 text = "Mute in background"
 

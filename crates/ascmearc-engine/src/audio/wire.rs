@@ -14,7 +14,7 @@
 //! command that cannot be read whole is not done.
 
 use super::mix::Command;
-use crate::frontend::{BUSES, MixParams, Play, Speakers, StreamCommand};
+use crate::frontend::{BUSES, MixParams, Play, RenderAhead, Speakers, StreamCommand};
 
 const MIX: u32 = 1;
 const LEVELS: u32 = 2;
@@ -29,7 +29,7 @@ const STREAM_STOP: u32 = 19;
 const STREAM_FORGET: u32 = 20;
 
 /// The most words one command takes.
-pub const LONGEST: usize = 14;
+pub const LONGEST: usize = 17;
 
 const SPEAKER_KINDS: [Speakers; 7] = [
     Speakers::Auto,
@@ -63,6 +63,9 @@ pub fn write(command: Command, words: &mut Vec<u32>) {
                 f(mix.cache_mb),
                 f(mix.resume_fade),
                 mix.music_kib,
+                f(mix.ahead.lead),
+                mix.ahead.spare_cores,
+                mix.ahead.most_threads,
             ]);
         }
         Command::Levels { master, buses } => {
@@ -115,6 +118,11 @@ pub fn read(words: &[u32]) -> Option<(Command, usize)> {
                 cache_mb: f(11)?,
                 resume_fade: f(12)?,
                 music_kib: u(13)?,
+                ahead: RenderAhead {
+                    lead: f(14)?,
+                    spare_cores: u(15)?,
+                    most_threads: u(16)?,
+                },
             })
         }
         LEVELS => {
@@ -149,7 +157,7 @@ pub fn read(words: &[u32]) -> Option<(Command, usize)> {
         _ => return None,
     };
     let length = match command {
-        Command::Mix(_) => 14,
+        Command::Mix(_) => 17,
         Command::Levels { .. } => 2 + BUSES,
         Command::Hush(_) | Command::Speakers(_) => 2,
         Command::Play(_) => 11,

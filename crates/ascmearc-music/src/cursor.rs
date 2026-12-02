@@ -11,7 +11,7 @@
 //! moves forward, and a comparison for each note that begins.
 
 use ascmearc_score::time::{Seconds, samples};
-use ascmearc_synth::Player;
+use ascmearc_synth::{Crew, InTurn, Player};
 
 use crate::Error;
 use crate::timed::Timed;
@@ -147,10 +147,21 @@ impl Cursor {
         player: &mut Player,
         out: &mut [f32],
     ) {
+        self.block_with(timed, player, &mut InTurn(1), out);
+    }
+
+    /// [`Cursor::block`], the player's groups rendered by `crew` (`ascmearc_synth::crew`).
+    pub fn block_with<B: AsRef<[u8]>, C: Crew<Timed<B>>>(
+        &mut self,
+        timed: &Timed<B>,
+        player: &mut Player,
+        crew: &mut C,
+        out: &mut [f32],
+    ) {
         for piece in out.chunks_mut(2 * SUB) {
             let frames = (piece.len() / 2) as u64;
             self.start(timed, player, frames);
-            player.render(timed, piece);
+            player.render_with(timed, crew, piece);
             self.position += frames;
         }
     }

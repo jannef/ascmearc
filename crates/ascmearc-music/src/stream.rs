@@ -11,8 +11,12 @@
 //! - **Made whole off the audio thread** ([`MusicStream::new`], [`MusicStream::at`]: the pool
 //!   allocated); **started again in place** by [`MusicStream::reset`], which allocates nothing.
 //!   `render`, `set`, and `reset` allocate nothing, free nothing, and lock nothing.
+//! - **Its voices are rendered by a crew** (`ascmearc_synth::crew`): [`InTurn`], one group on
+//!   the caller's thread, unless it is made [`MusicStream::with_crew`] (the desktop's
+//!   [`Band`](crate::band::Band) of threads, when the stream is rendered ahead of the audio
+//!   thread). The same bits either way.
 
-use ascmearc_synth::Player;
+use ascmearc_synth::{Crew, InTurn, Player};
 
 use crate::Error;
 use crate::cursor::{Cursor, Mark};
@@ -26,10 +30,11 @@ pub const MONO: u16 = 0;
 
 /// A piece sounding: see the module's documentation.
 #[derive(Debug)]
-pub struct MusicStream<B: AsRef<[u8]>> {
+pub struct MusicStream<B: AsRef<[u8]>, C = InTurn> {
     timed: Timed<B>,
     cursor: Cursor,
     player: Player,
+    crew: C,
     /// The frame being held, and the copies of it still to write.
     frame: [f32; 2],
     copies: u32,
@@ -38,26 +43,31 @@ pub struct MusicStream<B: AsRef<[u8]>> {
 impl<B: AsRef<[u8]>> MusicStream<B> {
     /// A stream of `timed` from its start: its player made.
     pub fn new(timed: Timed<B>) -> Result<MusicStream<B>, Error> {
-        let player = Player::new(&timed.setup()?, timed.rate())?;
-        Ok(MusicStream {
-            cursor: Cursor::new(&timed),
-            timed,
-            player,
-            frame: [0.0; 2],
-            copies: 0,
-        })
+        MusicStream::with_crew(timed, None, InTurn(1))
     }
 
     /// A stream of `timed` from `mark` (design §11.6): the same beat, at `timed`'s rate, with
     /// the notes that span it sounding at their true age. A scan of the notes, made where the
     /// stream is made.
     pub fn at(timed: Timed<B>, mark: Mark) -> Result<MusicStream<B>, Error> {
-        let mut player = Player::new(&timed.setup()?, timed.rate())?;
-        let cursor = Cursor::at(&timed, mark, &mut player)?;
+        MusicStream::with_crew(timed, Some(mark), InTurn(1))
+    }
+}
+
+impl<B: AsRef<[u8]>, C: Crew<Timed<B>>> MusicStream<B, C> {
+    /// A stream of `timed` from its start, or from `mark` ([`MusicStream::at`]), whose
+    /// player's groups `crew` renders: as many groups as it renders at once.
+    pub fn with_crew(timed: Timed<B>, mark: Option<Mark>, crew: C) -> Result<Self, Error> {
+        let mut player = Player::new_in(&timed.setup()?, timed.rate(), crew.groups())?;
+        let cursor = match mark {
+            None => Cursor::new(&timed),
+            Some(mark) => Cursor::at(&timed, mark, &mut player)?,
+        };
         Ok(MusicStream {
             cursor,
             timed,
             player,
+            crew,
             frame: [0.0; 2],
             copies: 0,
         })
@@ -80,7 +90,7 @@ impl<B: AsRef<[u8]>> MusicStream<B> {
         assert!(out.len().is_multiple_of(2), "two channels, interleaved");
         let hold = self.timed.hold();
         if hold == 1 {
-            self.cursor.block(&self.timed, &mut self.player, out);
+            (self.cursor).block_with(&self.timed, &mut self.player, &mut self.crew, out);
             return self.more();
         }
         let frames = out.len() / 2;
@@ -95,7 +105,7 @@ impl<B: AsRef<[u8]>> MusicStream<B> {
             let want = (frames - done).div_ceil(hold as usize).min(HELD);
             let mut scratch = [0.0_f32; 2 * HELD];
             let made = &mut scratch[..2 * want];
-            self.cursor.block(&self.timed, &mut self.player, made);
+            (self.cursor).block_with(&self.timed, &mut self.player, &mut self.crew, made);
             for pair in made.as_chunks::<2>().0 {
                 self.frame = *pair;
                 self.copies = hold;

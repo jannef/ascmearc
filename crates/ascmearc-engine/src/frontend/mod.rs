@@ -18,8 +18,8 @@ pub mod quads;
 
 pub use audio::{
     Audio, AudioParams, BUS_ALERTS, BUS_AMBIENCE, BUS_COMBAT, BUS_INTERFACE, BUS_MAGIC, BUS_MUSIC,
-    BUS_WORLD, BUSES, Buffer, BufferMaker, Mark, MixParams, Play, SoundSet, Speakers, Step, Stream,
-    StreamCommand, StreamMaker,
+    BUS_WORLD, BUSES, Buffer, BufferMaker, Mark, MixParams, Play, RenderAhead, SoundSet, Speakers,
+    Step, Stream, StreamCommand, StreamMaker,
 };
 pub use frame::{
     CaptureRequest, Falloff, Frame, Frost, MAX_RINGS, Post, Rect, Ring, Sway, Tint, Warp,

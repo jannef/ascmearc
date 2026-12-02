@@ -1718,6 +1718,17 @@ game's thread ──StreamCommands in the frame──▶ host ──a channel─
   set-up thread stalls, the music plays on too, and only a *change* (a fade, a new piece)
   waits. Nothing can make the audio thread wait.
 
+**As built (#2451), where it differs**: on the desktop the music now has threads of its own.
+The audio thread no longer walks the cursor: a render thread of the set-up thread's renders
+each stream some 75 ms ahead (`[music.ahead].lead`) into a lock-free ring that the audio thread
+only reads, and a stream's voices are rendered there on a band of threads (the cores less two,
+at most eight), each a fixed group of the player's voices whose samples the player adds in the
+voices' order, so the bits are one thread's. Gains, fades, stops, and mute stay the mixer's on
+the audio thread; a control (mono) is heard a lead later; a ring that runs dry is a silent
+block, counted. The web keeps the shape above (its worklet walks the cursor, one thread), and
+holds the Music quality to the tier its memory fits. `docs/dev/client.md` "Rendered ahead" and
+`docs/dev/music.md` "Rendered ahead" are current.
+
 ### 11.3 What the mixer needs (for audio PR 4, and M3c)
 
 | Need | Why | Who builds it |

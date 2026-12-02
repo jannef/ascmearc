@@ -57,6 +57,10 @@ text = "Musiikin laatu"
 of = "65c86f"
 text = "Kuinka monta soittajaa kussakin jousisektiossa on."
 
+[audio_music_quality_web_help]
+of = "a44376"
+text = "Kuinka monta soittajaa kussakin jousisektiossa on. Selaimessa enintään sen verran kuin sen muistiin mahtuu."
+
 [audio_mute_unfocused]
 of = "48f497"
 text = "Mykistä taustalla"

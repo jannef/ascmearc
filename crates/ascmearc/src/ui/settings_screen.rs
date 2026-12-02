@@ -136,6 +136,8 @@ impl Audio {
             Audio::Game => T::AUDIO_GAME_HELP,
             Audio::Alerts => T::AUDIO_ALERTS_HELP,
             Audio::Music => T::AUDIO_MUSIC_HELP,
+            // On a page the worker plays the highest tier that fits its memory (#2451).
+            Audio::MusicQuality if cfg!(target_arch = "wasm32") => T::AUDIO_MUSIC_QUALITY_WEB_HELP,
             Audio::MusicQuality => T::AUDIO_MUSIC_QUALITY_HELP,
             Audio::MuteUnfocused => T::AUDIO_MUTE_UNFOCUSED_HELP,
             Audio::Mono => T::AUDIO_MONO_HELP,

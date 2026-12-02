@@ -18,6 +18,11 @@ fn mix() -> MixParams {
         cache_mb: 32.0,
         resume_fade: 0.375,
         music_kib: 70_000,
+        ahead: crate::frontend::RenderAhead {
+            lead: 0.075,
+            spare_cores: 2,
+            most_threads: 8,
+        },
     }
 }
 

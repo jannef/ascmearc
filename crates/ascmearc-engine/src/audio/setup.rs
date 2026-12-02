@@ -316,7 +316,7 @@ impl<S: System> Setup<S> {
                 if mix.cache_mb.is_finite() {
                     self.cache_mb = mix.cache_mb;
                 }
-                self.streaming.mix(mix.resume_fade);
+                self.streaming.mix(&mix);
             }
             ToSetup::Sounds(set) => self.load(set),
             ToSetup::Streams(commands) => self.streaming.commands(commands),

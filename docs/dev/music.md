@@ -712,7 +712,7 @@ timed score keeps the tier and each channel's players at it; its exact peak coun
 The quality travels with each piece's `Load`: the client sends `ascmearc_music::request`
 (the quality's byte, then the packed piece), which the desktop's maker and the web's worker
 read back (`requested`); another Music quality stops the music, forgets the pieces, and loads
-them again, as another content does ("The title's music"). On the web a stream must fit the worklet's `STREAM_ROOM` (24 MiB for three): Auto always does, Max up to 96 kHz (docs/dev/client.md "The web's output").
+them again, as another content does ("The title's music"). On the web a stream must fit a third of the worklet's `STREAM_ROOM` (24 MiB for three): the worker builds a piece whose stream would not a tier lower, down to Low, which always fits (the owner, 2026-12-02: the music is never silent for want of room), so a page plays the highest tier that fits at its rate and says so in the Settings help line (docs/dev/client.md "The web's output"). The desktop plays what was asked.
 
 Written sizes (Wagner's orchestra, 16/16/12/12/8): the *Vorspiel* plays its string voices
 single (no divisi in the transcription), so Vl1 16, Vl2 16, Br 12, Vc 12, and the basses' two
@@ -730,6 +730,65 @@ player holds the longest any patch needs for each of its places (twice its voice
 `lowest` is 60 Hz (its lowest note is 69 Hz): at the 192 kHz a piece is timed at most, 3 204
 samples a line, 3 MB for 240 places; at the 20 Hz default it would be three times that, and 37 MB
 at 768 kHz.
+
+### Rendered ahead
+
+On the desktop the music is not rendered on the audio thread (#2451, the owner's design of
+2026-12-02): the engine's set-up thread wraps each stream in a reader of a lock-free ring that
+a render thread keeps the mix's `[music.ahead].lead` (75 ms) ahead of what is heard
+(docs/dev/client.md "Rendered ahead" has the ring, its priming, a dry ring, the mark, and the
+controls), and the stream's voices are rendered there on several threads. The web renders on
+its worklet as before, one thread, with the same code.
+
+- **Groups** (`crates/ascmearc-synth/src/crew.rs`, `player.rs`): a player's places are kept in a
+  fixed number of groups, place `p` in group `p % groups` (the places a pool fills first are
+  the low ones, so every group gets its share). Between two notes' samples the player lets
+  notes in and voices go, as ever, and hands a `Crew` the span to render in every group; then it
+  adds each place's samples of the span into its sums **in the order the voices started**. A
+  player of one group renders straight into the sums (the code as it was); one of more writes
+  each place's samples apart (`Group`'s `sums`, 4 KiB a place) and the player adds them: the
+  very additions, a silent frame adding a zero, which changes no sum (a sum begun at `+0` is
+  never `−0`). So a piece is the same bits for any number of groups and whoever renders them.
+- **Crews**: `InTurn(n)` renders the groups one after another on the caller's thread (`InTurn(1)`
+  is every player's unless it is given another: the offline rendering, the web, and a stream
+  on the audio thread). `ascmearc_music::Band` (`crates/ascmearc-music/src/band.rs`) is the
+  desktop's: `threads − 1` helper threads, each sent its fixed group (group `k`, helper `k`)
+  over a channel at each span and waited for, the first group rendered by the caller; an idle
+  group is not sent. A band is a handle shared by every stream made with it, so the helpers are
+  a fixed number. A helper, and the caller waiting for the groups, spins 50 µs for its next
+  message before it sleeps (a span's groups follow each other within microseconds while a
+  stream renders; a sleeping thread takes tens of them to wake). It waits on its helpers, so it
+  is only for a stream rendered ahead: the engine tells the makers their threads
+  (`StreamMaker::threads`) only when it renders ahead.
+- **How many threads**: the cores less `[music.ahead].spare_cores` (2), at most
+  `most_threads` (8), at least 1 (`audio/streaming.rs`); the render thread renders the first
+  group itself, so `threads` counts it.
+- **The maker** (`crates/ascmearc/src/audio/makers.rs`) makes a band when told more than one
+  thread, and each stream with it (`MusicStream::with_crew`).
+- **The budget is unchanged**: `[music].budget` is still half a core of the planning voice, and
+  Auto still chooses by it at the device's rate, so the tiers a device plays are what they
+  were; the threads are headroom under it (Max at 96 kHz, past the budget by about twice, is
+  spread over them).
+- **Measured** (`cargo xtask music --bench-ahead`, 2026-12-02, the owner's Apple M5 Pro, 18
+  cores): the *Vorspiel* at Max (173 voices at its peak) from the middle of its first pass at
+  48 kHz, blocks of 256 frames (5.3 ms) begun on the audio clock for 20 to 30 s. **The audio
+  thread's block**: 880 to 1 035 µs on average (1.3 to 1.7 ms at the 99th percentile, 3.7 ms at
+  most) rendered on it, against 3.8 to 4.8 µs (6 to 12 µs at the 99th percentile) read from the
+  ring: about 220 times less. **How fast a band renders it**, as fast as it can: 5.8× real time
+  on 1 thread, 11.1× on 2, 20.5× on 4, 24.7× on 8. **Starved**: with twenty busy loops on the 18
+  cores (load 42), 30 s on 1, 4, and 8 threads each ran dry **0** blocks. The music check's
+  goldens rendered by bands of 1, 2, and 8 threads are the hash file's, to the bit
+  (`--threads`), in 116, 94, and 68 s against 206 s for the first run (with its build).
+  **One group costs what it did**: `tests/pool_cost.rs` at 48 kHz, main and this code
+  alternated twice, ns a voice-sample: the planning voice 40.0, 40.8 against 40.3, 40.1; six
+  copies 50.4, 50.1 against 48.9, 49.1; a pluck 15.0, 15.0 against 15.2, 15.3.
+- **Tests**: `player_tests.rs` `groups_do_not_matter` (the busy piece, its notes giving way and
+  as sections of five, some finding no place, at 8 to 96 kHz in 2, 3, 8 groups, a group a
+  place, and more groups than places, in any cut into blocks: one group's bits);
+  `band_tests.rs` (a band of 1, 2, 3, and 8 threads plays a single thread's stream to the bit
+  at every tier, over the loop's turn, from a mark, at a held rate, and two streams sharing a
+  band); the synthesiser's no-allocation test renders three groups in turn; and
+  `cargo xtask music --check --threads N` renders every golden with a band.
 
 ## The export
 
@@ -944,7 +1003,8 @@ pieces as the game does and fails on a construct a built-in score may not hold (
 annotations, chord symbols, lyrics, free text, the formatting and application directives, the
 fields that are not played, symbol lines, the decorations for the hand or unknown), a score's
 warning, `voices` under the rule, a device rate with no rate within the budget, or a golden hash
-that moved. The golden hashes are in `tests/music/hashes.txt`: each looped piece's stream
+that moved (`--threads N`: each golden rendered by a band of `N` threads, "Rendered ahead",
+which must give the same hashes). The golden hashes are in `tests/music/hashes.txt`: each looped piece's stream
 (`ascmearc_music::render`: its lead, a pass, and 5 s of the next) at its lowest tier, the
 unison form, at 44.1, 48, and 96 kHz, and at each tier above it 30 s of a stream resumed in the
 middle of its first pass at 48 kHz ("Section players"),
@@ -972,7 +1032,8 @@ freeing (`docs/dev/client.md` "The desktop's output" has the set-up thread's sid
   `--no-audio`. It reads each `Load` as a request (`ascmearc_music::requested`: the Music quality and the packed piece, "Section players") and keeps the packed bytes as an `Arc<[u8]>`; `open` drops what was
   built for another rate; `build` is `ascmearc_music::Build`'s steps (`Timed::shared` then puts
   the timed score in an `Arc` without reading it again); `play` is a `MusicStream` over the
-  shared bytes, from the start or `MusicStream::at` a `Mark`; `forget` lets a piece go. It
+  shared bytes, from the start or at a `Mark`, its voices rendered by the maker's band when the
+  host gave it threads ("Rendered ahead"); `forget` lets a piece go. It
   keeps a reference to each timed score while its piece is loaded, so a stream that leaves
   never frees one.
 - **The place** (`music::place`, from `Client::audio`): the title while there is no run (the

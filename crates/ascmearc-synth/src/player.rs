@@ -28,6 +28,11 @@
 //!   each its patch as one instrument (`section::soloist`) at its own seat, tuning, vibrato,
 //!   level, brightness, and entry, each `1 / √players` in power. A note of one player is the
 //!   patch as written, its unison copies and all, to the bit.
+//! - **Groups** (`crew.rs`): the places are kept in a fixed number of groups, place `p` in
+//!   group `p % groups`, and a [`Crew`] renders each span's groups (one after another, or each
+//!   on a thread of its own). One group is rendered straight into the sums; more write each
+//!   place's samples apart, which the player then adds in the voices' order: the same
+//!   additions, so the same bits, for any number of groups.
 //! - **Nothing is allocated, freed, or locked** after [`Player::new`]; the work in a block is
 //!   bounded by the pool. The internals are `f64`, and each sample of the sum under 10⁻²⁰ is
 //!   written as zero, so the output holds zeros and numbers above 10⁻²⁰ and nothing between.
@@ -36,6 +41,7 @@ use std::f64::consts::{FRAC_1_SQRT_2, LN_10, PI};
 use std::ops::Range as Span;
 
 use crate::check::{self, Error, Problem, Range};
+use crate::crew::{Crew, InTurn, Job};
 use crate::filter;
 use crate::lanes;
 use crate::note::{self, Note, NoteVoice};
@@ -67,7 +73,7 @@ pub const LEVEL: Range = Range {
 const PLAYER_SEED: u64 = 0xD1B5_4A32_D192_ED03;
 
 /// Frames summed at once: the accumulators live on the stack.
-const CHUNK: usize = 256;
+pub const CHUNK: usize = 256;
 
 /// Notes not yet begun a player holds, as a multiple of its voices: what one block may start.
 pub const PENDING: usize = 4;
@@ -361,6 +367,92 @@ struct Place {
     begun: bool,
 }
 
+/// What a group must be: home, between two of a crew's renders.
+const HOME: &str = "a crew gives every group back";
+
+/// A fixed share of a player's places, rendered by one thread (`crew.rs`): with `g` groups,
+/// place `p` is group `p % g`'s `p / g`th, so the places a pool fills first are spread over
+/// every group. It holds its places' voices and their delay lines, and, in a player of more
+/// than one group, each place's samples of the span it rendered last, for the player to sum.
+#[derive(Clone, Debug)]
+pub struct Group {
+    places: Vec<Option<Place>>,
+    /// The plucks' delay lines: `stride` samples for each place, made with the pool.
+    lines: Vec<f32>,
+    /// The most line one note of any patch needs.
+    stride: usize,
+    /// Each place's left and right of a span (`2k` and `2k + 1`); none in a player of one
+    /// group, which sums as it renders.
+    sums: Vec<[f64; CHUNK]>,
+}
+
+impl Group {
+    fn new(places: usize, stride: usize, apart: bool) -> Group {
+        Group {
+            places: vec![None; places],
+            lines: vec![0.0; places * stride],
+            stride,
+            sums: if apart {
+                vec![[0.0; CHUNK]; 2 * places]
+            } else {
+                Vec::new()
+            },
+        }
+    }
+
+    /// Renders `job`'s span of every voice it holds into the voice's own sums (zero where it
+    /// is silent). A group of a player of one group holds no sums, and renders nothing here.
+    pub fn render<T: Tables>(&mut self, tables: &T, job: &Job) {
+        let stride = self.stride;
+        let places = self.places.iter_mut().zip(self.sums.as_chunks_mut::<2>().0);
+        for (k, (place, [left, right])) in places.enumerate() {
+            let Some(place) = place else {
+                continue;
+            };
+            left[job.span.clone()].fill(0.0);
+            right[job.span.clone()].fill(0.0);
+            let lines = &mut self.lines[k * stride..(k + 1) * stride];
+            play(place, lines, tables, job, (left, right));
+        }
+    }
+
+    /// Whether it holds no voice.
+    pub fn idle(&self) -> bool {
+        self.places.iter().all(Option::is_none)
+    }
+}
+
+/// Renders `place`'s frames of `job`'s span into `sums`, from its first sample.
+#[inline(always)]
+fn play<T: Tables>(
+    place: &mut Place,
+    lines: &mut [f32],
+    tables: &T,
+    job: &Job,
+    (left, right): (&mut [f64; CHUNK], &mut [f64; CHUNK]),
+) {
+    let from = (place.begin.saturating_sub(job.first) as usize).max(job.span.start);
+    let Place {
+        voice,
+        control,
+        leaving,
+        begun,
+        ..
+    } = place;
+    let run = Run {
+        tables,
+        first: job.first,
+        frames: from..job.span.end,
+        steal: job.steal,
+        mono: job.mono,
+        leaving: *leaving,
+    };
+    match voice {
+        Note::Mono(voice) => run.play(voice, control, begun, lines, left, right),
+        Note::Stereo(voice) => run.play(voice, control, begun, lines, left, right),
+    }
+}
+
 /// The player: see the module's documentation.
 #[derive(Clone, Debug)]
 pub struct Player {
@@ -373,7 +465,10 @@ pub struct Player {
     numbers: Players,
     /// Each patch's root, as a key number.
     roots: Vec<f64>,
-    places: Vec<Option<Place>>,
+    /// The places, in their groups: at least one.
+    groups: Vec<Option<Box<Group>>>,
+    /// How many places: twice the voices.
+    places: usize,
     /// The places holding a voice, in the order their notes started.
     order: Vec<usize>,
     /// Notes started for a sample not yet reached, in the order they were started.
@@ -384,16 +479,18 @@ pub struct Player {
     /// The next sample's number: samples rendered since the player was made or reset.
     position: u64,
     mono: bool,
-    /// The plucks' delay lines: `stride` samples for each place, made with the pool.
-    lines: Vec<f32>,
-    /// The most line one note of any patch needs.
-    stride: usize,
 }
 
 impl Player {
     /// A player for `setup` on a device at `rate` Hz: its pool made, every patch checked
     /// against [`PatchLimits::CEILING`] (the loader checks them against the data's limits).
     pub fn new(setup: &Setup, rate: u32) -> Result<Player, Error> {
+        Player::new_in(setup, rate, 1)
+    }
+
+    /// [`Player::new`] with its places in `groups` groups (held within 1 and its places), for
+    /// a crew that renders that many at once ([`Crew::groups`]).
+    pub fn new_in(setup: &Setup, rate: u32, groups: usize) -> Result<Player, Error> {
         check::validate_rate(rate)?;
         let error = |field, value: f64, range| Error {
             layer: None,
@@ -421,6 +518,16 @@ impl Player {
             .map(|patch| note::lines(&patch.sound, f64::from(rate)))
             .max()
             .unwrap_or(0);
+        let count = groups.clamp(1, places);
+        let groups = (0..count)
+            .map(|k| {
+                Some(Box::new(Group::new(
+                    (places - k).div_ceil(count),
+                    stride,
+                    count > 1,
+                )))
+            })
+            .collect();
         Ok(Player {
             rate,
             patches: setup.patches.clone(),
@@ -431,16 +538,29 @@ impl Player {
             roots: (setup.patches.iter())
                 .map(|patch| f64::from(patch.sound.root.unwrap_or(69)))
                 .collect(),
-            places: vec![None; places],
+            groups,
+            places,
             order: Vec::with_capacity(places),
             pending: Vec::with_capacity(PENDING * setup.voices),
             voices: setup.voices,
             steal: (libm::ceil(setup.steal_fade * f64::from(rate)) as u64).max(1),
             position: 0,
             mono: false,
-            lines: vec![0.0; places * stride],
-            stride,
         })
+    }
+
+    /// Place `index`.
+    fn place(&self, index: usize) -> &Option<Place> {
+        let count = self.groups.len();
+        let group = self.groups[index % count].as_ref().expect(HOME);
+        &group.places[index / count]
+    }
+
+    /// Place `index`, to change.
+    fn place_mut(&mut self, index: usize) -> &mut Option<Place> {
+        let count = self.groups.len();
+        let group = self.groups[index % count].as_mut().expect(HOME);
+        &mut group.places[index / count]
     }
 
     /// Starts `note` `offset` frames into the next block rendered. It is let in on its own
@@ -480,7 +600,7 @@ impl Player {
     fn admit_voice(&mut self, note: &Start, begin: u64, player: Option<(u16, Musician, Entry)>) {
         // A note that finds no free place is dropped before it makes anyone give way, as the
         // engine's pool drops it: no voice falls for a note that is not played.
-        let Some(free) = self.places.iter().position(Option::is_none) else {
+        let Some(free) = (0..self.places).find(|&index| self.place(index).is_none()) else {
             return;
         };
         if self.sounding() >= self.voices {
@@ -546,7 +666,7 @@ impl Player {
                 dynamic: 0.0,
             },
         };
-        self.places[free] = Some(Place {
+        *self.place_mut(free) = Some(Place {
             voice,
             control,
             begin,
@@ -561,7 +681,7 @@ impl Player {
     fn give_way(&mut self, from: u64) {
         let mut quietest: Option<(f64, usize)> = None;
         for &index in &self.order {
-            let Some(place) = &self.places[index] else {
+            let Some(place) = self.place(index) else {
                 continue;
             };
             if place.leaving.is_some() {
@@ -578,7 +698,7 @@ impl Player {
             }
         }
         if let Some((_, index)) = quietest
-            && let Some(place) = &mut self.places[index]
+            && let Some(place) = self.place_mut(index)
         {
             place.leaving = Some(from);
         }
@@ -591,13 +711,28 @@ impl Player {
     ///
     /// If `out`'s length is odd.
     pub fn render(&mut self, tables: &impl Tables, out: &mut [f32]) {
+        self.render_with(tables, &mut InTurn(1), out);
+    }
+
+    /// [`Player::render`], its groups rendered by `crew` (`crew.rs`): the same bits whoever
+    /// renders them.
+    ///
+    /// # Panics
+    ///
+    /// If `out`'s length is odd, or the crew does not give a group back.
+    pub fn render_with<T: Tables, C: Crew<T>>(
+        &mut self,
+        tables: &T,
+        crew: &mut C,
+        out: &mut [f32],
+    ) {
         assert!(out.len().is_multiple_of(2), "two channels, interleaved");
         for chunk in out.chunks_mut(2 * CHUNK) {
-            self.render_chunk(tables, chunk);
+            self.render_chunk(tables, crew, chunk);
         }
     }
 
-    fn render_chunk(&mut self, tables: &impl Tables, out: &mut [f32]) {
+    fn render_chunk<T: Tables, C: Crew<T>>(&mut self, tables: &T, crew: &mut C, out: &mut [f32]) {
         let frames = out.len() / 2;
         let mut left = [0.0_f64; CHUNK];
         let mut right = [0.0_f64; CHUNK];
@@ -613,7 +748,18 @@ impl Player {
                 .filter(|&begin| begin < first + frames as u64)
                 .min()
                 .map_or(frames, |begin| (begin - first) as usize);
-            self.render_span(tables, first, done..until, &mut left, &mut right);
+            let job = Job {
+                first,
+                span: done..until,
+                steal: self.steal,
+                mono: self.mono,
+            };
+            if self.groups.len() == 1 {
+                self.render_span(tables, &job, &mut left, &mut right);
+            } else {
+                crew.render(tables, &mut self.groups, &job);
+                self.sum(&job, &mut left, &mut right);
+            }
             done = until;
             if done == frames {
                 break;
@@ -643,55 +789,56 @@ impl Player {
     /// Frees the places whose voices have ended by the player's sample `now`: every sample of
     /// their life, or of their fall, made.
     fn let_go(&mut self, now: u64) {
-        let (places, steal) = (&mut self.places, self.steal);
+        let (groups, steal) = (&mut self.groups, self.steal);
+        let count = groups.len();
         self.order.retain(|&index| {
-            let ended = places[index].as_ref().is_none_or(|place| {
+            let group = groups[index % count].as_mut().expect(HOME);
+            let place = &mut group.places[index / count];
+            let ended = place.as_ref().is_none_or(|place| {
                 place.begin < now
                     && (place.voice.finished()
                         || place.leaving.is_some_and(|from| now >= from + steal))
             });
             if ended {
-                places[index] = None;
+                *place = None;
             }
             !ended
         });
     }
 
-    /// Adds every voice's frames `span` of the chunk that starts on the player's sample
-    /// `first` into the two sums, in the order the voices started.
+    /// A player of one group: adds every voice's frames of `job`'s span into the two sums, in
+    /// the order the voices started.
     fn render_span(
         &mut self,
         tables: &impl Tables,
-        first: u64,
-        span: Span<usize>,
+        job: &Job,
         left: &mut [f64; CHUNK],
         right: &mut [f64; CHUNK],
     ) {
-        let (mono, steal, stride) = (self.mono, self.steal, self.stride);
+        let group = self.groups[0].as_deref_mut().expect(HOME);
+        let stride = group.stride;
         for &index in &self.order {
-            let Some(place) = &mut self.places[index] else {
+            let Some(place) = &mut group.places[index] else {
                 continue;
             };
-            let lines = &mut self.lines[index * stride..(index + 1) * stride];
-            let from = (place.begin.saturating_sub(first) as usize).max(span.start);
-            let Place {
-                voice,
-                control,
-                leaving,
-                begun,
-                ..
-            } = place;
-            let run = Run {
-                tables,
-                first,
-                frames: from..span.end,
-                steal,
-                mono,
-                leaving: *leaving,
-            };
-            match voice {
-                Note::Mono(voice) => run.play(voice, control, begun, lines, left, right),
-                Note::Stereo(voice) => run.play(voice, control, begun, lines, left, right),
+            let lines = &mut group.lines[index * stride..(index + 1) * stride];
+            play(place, lines, tables, job, (left, right));
+        }
+    }
+
+    /// A player of groups, once its crew has rendered `job`: adds each voice's samples of the
+    /// span into the two sums, in the order the voices started. These are the very additions
+    /// [`Player::render_span`] makes (a voice silent on a frame adds a zero there, which
+    /// changes no sum: a sum that starts at `+0` is never `−0`).
+    fn sum(&self, job: &Job, left: &mut [f64; CHUNK], right: &mut [f64; CHUNK]) {
+        let count = self.groups.len();
+        for &index in &self.order {
+            let group = self.groups[index % count].as_deref().expect(HOME);
+            let k = index / count;
+            let (from, to) = (&group.sums[2 * k], &group.sums[2 * k + 1]);
+            for frame in job.span.clone() {
+                left[frame] += from[frame];
+                right[frame] += to[frame];
             }
         }
     }
@@ -701,8 +848,10 @@ impl Player {
     /// Notes started for a sample not yet reached are let go too, unheard.
     pub fn release_all(&mut self) {
         self.pending.clear();
-        for place in self.places.iter_mut().flatten() {
-            place.voice.release();
+        for group in self.groups.iter_mut().flatten() {
+            for place in group.places.iter_mut().flatten() {
+                place.voice.release();
+            }
         }
     }
 
@@ -716,7 +865,9 @@ impl Player {
     /// middle of its piece (a resume, music §11.6) counts its samples as the piece does, so its
     /// notes' origins are the piece's. No allocation; the work is bounded by the pool.
     pub fn reset_at(&mut self, position: u64) {
-        self.places.fill(None);
+        for group in self.groups.iter_mut().flatten() {
+            group.places.fill(None);
+        }
         self.order.clear();
         self.pending.clear();
         self.position = position;
@@ -731,7 +882,7 @@ impl Player {
     pub fn sounding(&self) -> usize {
         (self.order.iter())
             .filter(|&&index| {
-                self.places[index]
+                self.place(index)
                     .as_ref()
                     .is_some_and(|place| place.leaving.is_none() && !place.voice.finished())
             })

@@ -93,7 +93,12 @@ fn streams(worker: &mut Worker, commands: &[StreamCommand]) {
 
 /// A piece's packed bytes into the worker, as its script puts them.
 fn load(worker: &mut Worker, piece: u32, packed: &[u8]) {
-    let request = ascmearc_music::request(Quality::Auto, packed);
+    load_at(worker, piece, packed, Quality::Auto);
+}
+
+/// [`load`] at `quality`.
+fn load_at(worker: &mut Worker, piece: u32, packed: &[u8], quality: Quality) {
+    let request = ascmearc_music::request(quality, packed);
     worker.inbox(request.len()).copy_from_slice(&request);
     worker.piece(piece, MUSIC);
 }
@@ -491,4 +496,52 @@ fn the_shipped_pieces_streams_fit_the_room_at_every_rate() {
             );
         }
     }
+}
+
+/// The owner, 2026-12-02: on a page the music is never silent for want of room. Every tier
+/// asked for (Max too) plays the highest tier whose stream fits a third of the room, at the
+/// usual rates, for the shipped pieces; one that had to come down says so in a line.
+#[test]
+fn every_quality_asked_for_plays_on_the_web() {
+    let qualities = [
+        Quality::Auto,
+        Quality::Tier(0),
+        Quality::Tier(1),
+        Quality::Tier(2),
+        Quality::MAX,
+    ];
+    for id in ["rheingold_vorspiel", "wagner_death", "tavern_set"] {
+        let packed = packed(id);
+        for rate in [44100, 48000, 96000, 192_000] {
+            for quality in qualities {
+                let mut worker = Worker::new(rate, 32.0);
+                let mut worklet = Worklet::new(rate, 2, 32.0, room(16384)).expect("a worklet");
+                levels(&mut worklet);
+                load_at(&mut worker, 7, &packed, quality);
+                streams(&mut worker, &[play(0, 7, 0.0)]);
+                let lines = deliver(&mut worker, &mut worklet);
+                assert!(
+                    lines
+                        .iter()
+                        .all(|line| line.contains("to fit the page's memory")),
+                    "{id} at {rate} Hz, {quality:?}: {lines:?}"
+                );
+                quanta(&mut worker, &mut worklet, 4);
+                let what = format!("{id} at {rate} Hz, {quality:?}");
+                assert_eq!(worklet.tunes().streams(), 1, "{what}: silent");
+            }
+        }
+    }
+    // Max at the highest rate is more than the room holds: it comes down a tier or more, and
+    // plays.
+    let packed = packed("wagner_death");
+    let mut worker = Worker::new(768_000, 32.0);
+    let mut worklet = Worklet::new(768_000, 2, 32.0, room(16384)).expect("a worklet");
+    levels(&mut worklet);
+    load_at(&mut worker, 7, &packed, Quality::MAX);
+    streams(&mut worker, &[play(0, 7, 0.0)]);
+    let lines = deliver(&mut worker, &mut worklet);
+    assert!(!lines.is_empty(), "it came down");
+    quanta(&mut worker, &mut worklet, 4);
+    assert_eq!(worklet.tunes().streams(), 1);
 }

@@ -95,7 +95,8 @@ calibrating `[limits.detect]` reads.
 The `[audio]` table (`settings/audio.rs`, `AudioSettings`; docs/design/audio.md §7): `sound`,
 `master`, `interface`, `game`, `alerts`, `music` (percent, 0 to 100), `music_quality`
 (`"auto"`, `"low"`, `"medium"`, `"high"`, `"max"`: `ascmearc_music::Quality`, docs/dev/music.md
-"Section players"), `mute_unfocused`, `mono`,
+"Section players"; on a page at most the highest tier whose stream fits the worklet's memory,
+which its help line says), `mute_unfocused`, `mono`,
 `speakers` (`"auto"`, `"mono"`, `"stereo"`, `"2.1"`, `"quad"`, `"5.1"`, `"7.1"`: the engine's
 `frontend::Speakers`), and `reduced`; each read on its own, as the rest. The settings screen
 shows them under a Sound heading after Language: a volume steps by 10 with Left and Right

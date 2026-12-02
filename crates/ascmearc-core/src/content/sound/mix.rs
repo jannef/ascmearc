@@ -183,6 +183,23 @@ pub struct MusicMix {
     pub quality: [u16; ascmearc_music::pack::TIERS],
     /// How a section's players differ.
     pub players: PlayersMix,
+    /// How the desktop renders the music ahead of the audio thread.
+    pub ahead: AheadMix,
+}
+
+/// `[music.ahead]` (#2451; docs/dev/client.md "Rendered ahead"): how far ahead of the audio
+/// thread the desktop renders the music, and on how many threads. The web renders it on its
+/// audio thread whatever these say.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AheadMix {
+    /// Seconds rendered ahead of what is heard; 0 renders it on the audio thread.
+    pub lead: f64,
+    /// Cores left to the rest of the game: the music's voices are rendered on the others, on
+    /// at least one thread.
+    pub spare_cores: u32,
+    /// And on at most this many.
+    pub most_threads: u32,
 }
 
 /// `[music.players]`: how a section's players differ (`ascmearc_synth::section::Players`, whose
@@ -291,6 +308,9 @@ mod range {
     pub(super) const MUTE_FADE: (f64, f64) = (0.001, 2.0);
     pub(super) const START_DELAY: (f64, f64) = (0.0, 10.0);
     pub(super) const RESUME_FADE: (f64, f64) = (0.0, 2.0);
+    pub(super) const LEAD: (f64, f64) = (0.0, 0.5);
+    pub(super) const SPARE_CORES: (f64, f64) = (0.0, 64.0);
+    pub(super) const MOST_THREADS: (f64, f64) = (1.0, 64.0);
 }
 
 /// `value` of the field `name`, if it is in `(min, max)`. A NaN is in no range.
@@ -387,6 +407,18 @@ impl MixFile {
         within("music.mute_fade", music.mute_fade, range::MUTE_FADE)?;
         within("music.start_delay", music.start_delay, range::START_DELAY)?;
         within("music.resume_fade", music.resume_fade, range::RESUME_FADE)?;
+        let ahead = music.ahead;
+        within("music.ahead.lead", ahead.lead, range::LEAD)?;
+        within(
+            "music.ahead.spare_cores",
+            f64::from(ahead.spare_cores),
+            range::SPARE_CORES,
+        )?;
+        within(
+            "music.ahead.most_threads",
+            f64::from(ahead.most_threads),
+            range::MOST_THREADS,
+        )?;
         let q = music.quality;
         if !q.windows(2).all(|pair| pair[0] <= pair[1]) || q[q.len() - 1] != 1000 {
             return Err(format!(
@@ -485,6 +517,11 @@ impl Default for SoundMix {
                     onset: 0.012,
                     level: 1.0,
                     bright: 3.0,
+                },
+                ahead: AheadMix {
+                    lead: 0.075,
+                    spare_cores: 2,
+                    most_threads: 8,
                 },
             },
         }

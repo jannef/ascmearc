@@ -11,6 +11,7 @@
 //!
 //! A test of its own binary, since the allocator is the whole program's.
 
+use ascmearc_engine::audio::ahead::Ahead;
 use ascmearc_engine::audio::{Command, Garbage, Left, Mixer, Supply, TABLE, VOICES_MAX};
 use ascmearc_engine::frontend::{
     BUS_MAGIC, BUS_MUSIC, BUS_WORLD, BUSES, Mark, MixParams, Play, Speakers, Stream,
@@ -38,6 +39,7 @@ fn params() -> MixParams {
         cache_mb: 32.0,
         resume_fade: 0.25,
         music_kib: 16384,
+        ahead: ascmearc_engine::frontend::RenderAhead::OFF,
     }
 }
 
@@ -457,4 +459,71 @@ fn streams(channels: usize) {
         "{channels} channels"
     );
     assert_eq!(mixer.streams(), 0);
+}
+
+/// #2451: streams rendered ahead (`audio/ahead.rs`), read by the callback from their rings
+/// while their render thread fills them: a start, a control, a ring that runs dry (blocks
+/// read faster than the render), a stream that ends, a stop, and everything let go. The audio
+/// thread allocates nothing and frees nothing; the render thread does what it likes.
+#[test]
+fn the_callback_allocates_and_frees_nothing_with_streams_rendered_ahead() {
+    let mut ahead = Ahead::start().expect("a render thread");
+    let mut mixer: Mixer<Arc<[f32]>> = Mixer::new(RATE, 2).expect("a mixer");
+    let mut supplies = [
+        Some(begin(0, 1, ahead.wrap(saw(None), RATE, 0.05), 0.5, 0.0)),
+        Some(begin(
+            1,
+            2,
+            ahead.wrap(saw(Some(9000)), RATE, 0.05),
+            0.5,
+            0.0,
+        )),
+        Some(Supply::Set {
+            slot: 0,
+            control: 0,
+            value: 1.0,
+        }),
+        Some(Supply::Stop {
+            slot: 0,
+            fade: 0.05,
+        }),
+    ];
+    let mut garbage: Vec<Garbage<Arc<[f32]>>> = Vec::with_capacity(16);
+    let mut out = vec![0.0_f32; 2 * 4096];
+    assert_no_alloc(|| {
+        mixer.command(Command::Levels {
+            master: 1.0,
+            buses: [1.0; BUSES],
+        });
+        mixer.command(Command::Mix(params()));
+        for (round, place) in supplies.iter_mut().enumerate() {
+            if let Some(supply) = place.take() {
+                assert!(mixer.supply(supply).is_ok());
+            }
+            // Faster than the render (the rings run dry), then at its pace: the second ends.
+            for block in 0..40 {
+                mixer.process(&mut out);
+                mixer.garbage(|item| {
+                    garbage.push(item);
+                    Ok(())
+                });
+                if round > 0 || block > 4 {
+                    std::thread::sleep(std::time::Duration::from_millis(3));
+                }
+            }
+        }
+        while let Some(item) = mixer.let_go() {
+            garbage.push(item);
+        }
+    });
+    assert!(ahead.dry().0 > 0, "a ring ran dry");
+    let names: Vec<(u32, Left)> = (garbage.iter())
+        .filter_map(|item| match item {
+            Garbage::Stream { serial, left, .. } => Some((*serial, *left)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(names, [(2, Left::Ended), (1, Left::Leaving)]);
+    drop(garbage);
+    drop(ahead);
 }
