@@ -91,8 +91,7 @@ fn a_column_counts_characters_and_a_span_counts_bytes() {
 
 #[test]
 fn the_three_line_ends_are_one() {
-    // §8: "Applications must be able to interpret end-of-line markers in Unix (<LF>),
-    // Windows/DOS (<CR><LF>), and Macintosh style (<CR>) correctly."
+    // §8: a line may end in LF, CR LF, or CR alone, and each must be read as a line end.
     let unix = "%abc-2.1\nX:1\nT:t\nK:C\nCD|\nEF|\n\nX:2\nT:u\nK:G\nG|\n";
     let expected = dump(&ok(unix).file);
     assert_eq!(dump(&ok(&unix.replace('\n', "\r\n")).file), expected);
@@ -107,7 +106,7 @@ fn the_three_line_ends_are_one() {
 
 #[test]
 fn a_byte_order_mark_is_ignored() {
-    // §2.1: "Software should ignore the byte order mark (BOM)".
+    // §2.1: a byte order mark at the start is ignored.
     let text = format!("\u{feff}{HEAD}C\n");
     assert_eq!(dump(&ok(&text).file), dump(&ok(&format!("{HEAD}C\n")).file));
     let errors = refused("\u{feff}%abc-2.1\nX:1\nT:t\nK:C\n]\n");
@@ -179,8 +178,8 @@ fn bytes_that_are_not_utf8_are_refused_with_their_place() {
 
 #[test]
 fn a_comment_ends_no_tune_and_an_escaped_percent_is_text() {
-    // §2.2.5: "lines which just contain a comment are processed as if the entire line were
-    // removed, even if the comment is preceded by white-space".
+    // §2.2.5: a line that holds only a comment, white-space before it or not, counts as no
+    // line at all.
     let parsed = ok("%abc-2.1\nX:1\nT:50\\% off\nK:C\nC|\n   % a comment\nD|\n");
     assert_eq!(
         dump(&parsed.file),
@@ -233,8 +232,8 @@ fn a_macro_expansion_is_bounded() {
 
 #[test]
 fn the_file_headers_definitions_reach_every_tune_and_a_tunes_do_not_leave_it() {
-    // §2.2.2: "when the end of a tune is reached the defaults set by the file header are
-    // reinstated"; §4.16: definitions in a tune header "apply only to that tune".
+    // §2.2.2: at a tune's end the file header's defaults apply again; §4.16: what a tune
+    // header defines holds for that tune alone.
     let text = "%abc-2.1\nU: W = !tenuto!\n\nX:1\nT:t\nU: W = !trill!\nU: J = !wedge!\nK:C\nWC JC\n\n\
                 X:2\nT:u\nK:C\nWC\n";
     let dumped = dump(&ok(text).file);

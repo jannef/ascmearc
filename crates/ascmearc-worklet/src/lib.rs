@@ -1,3 +1,6 @@
+// Copyright © 2026 Janne Lê Forsell. Part of Ascmearc: https://github.com/jannef/ascmearc
+// Licensed under the GNU General Public License, version 3 only, with additional terms under
+// its section 7(b): see LICENSE and NOTICE in this crate's directory.
 //! The web's audio module (docs/design/audio.md §6.6; `docs/dev/client.md`, "The web's
 //! output"): the engine's mixer and the synthesiser as one wasm module, `audio.wasm`, which the
 //! page's sound loads twice: once in a dedicated **worker**, the web's set-up thread, which

@@ -15,7 +15,7 @@ pub(crate) enum Place {
 }
 
 /// The file header's settings are the defaults; each tune starts from a copy and, at its end,
-/// "the defaults set by the file header are reinstated" (§2.2.2). The definitions are shared
+/// the file header's defaults apply again (ABC 2.1 §2.2.2). The definitions are shared
 /// until a tune changes them, so a tunebook of many tunes under a long file header copies
 /// nothing.
 #[derive(Clone, Debug)]

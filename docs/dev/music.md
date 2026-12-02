@@ -161,10 +161,11 @@ the `.abc` with its sentence, write the expectation, then run the test; where th
 read the standard again before touching either. Warnings and errors are compared whole
 (text, line, column), so a reworded message moves its cases in the same PR.
 
-**The standard's four sample tunes (§13) are not in the corpus whole.** The standard's page
-states no licence or terms for its text, so "their terms allow" (design §15.2) could not be
-shown; the cases quote the lines that carry a rule, with their section, as the standard is
-quoted everywhere else. Canzonetta.abc would also not parse whole: it has `%%MIDI program`
+**The standard's four sample tunes (§13) are not in the corpus whole.** The standard's
+text is not ours and not under the crate's licences (`corpus/README.md`: the wiki's CC BY-NC-SA
+3.0), so the cases quote only the lines that carry a rule, with their section. The corpus is
+test data, left out of the crate's package (`exclude` in its `Cargo.toml`), and the code
+cites the standard by section in its own words, never by quotation. Canzonetta.abc would also not parse whole: it has `%%MIDI program`
 lines, which the standard does not define and the design refuses
 (`refused/11.2-midi-program.abc`).
 

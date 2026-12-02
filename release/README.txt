@@ -47,8 +47,12 @@ Please attach the crash report when reporting a bug.
 License
 -------
 Copyright (C) 2026 Janne Lê Forsell. Ascmearc is free software under the GNU General Public License,
-version 3; see LICENSE. It comes with ABSOLUTELY NO WARRANTY. Source code:
-https://github.com/jannef/ascmearc
+version 3; see LICENSE, with additional terms under its section 7(b) in NOTICE. It comes with
+ABSOLUTELY NO WARRANTY. Source code: https://github.com/jannef/ascmearc
+
+Four of its libraries (ascmearc-lang, -music, -score, -synth) are licensed under either of the
+Apache License, Version 2.0, or the MIT License, at your option; see NOTICE-LIBRARIES,
+LICENSE-APACHE, and LICENSE-MIT. The game's Credits screen, on the main menu, shows these notices.
 
 The game embeds the JuliaMono font, licensed under the SIL Open Font License 1.1; see
 JuliaMono-OFL.txt.

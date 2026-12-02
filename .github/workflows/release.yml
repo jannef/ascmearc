@@ -84,7 +84,7 @@ jobs:
           if [ "$RUNNER_OS" = "Windows" ]; then exe=".exe"; fi
           mkdir -p "dist/$name"
           cp "target/release/ascmearc$exe" "target/release/ascmearc-cli$exe" "dist/$name/"
-          cp release/README.txt LICENSE THIRD_PARTY_LICENSES.html assets/fonts/JuliaMono-OFL.txt "dist/$name/"
+          cp release/README.txt LICENSE NOTICE NOTICE-LIBRARIES LICENSE-MIT LICENSE-APACHE THIRD_PARTY_LICENSES.html assets/fonts/JuliaMono-OFL.txt "dist/$name/"
           if [ "$RUNNER_OS" = "macOS" ]; then
             # Ascmearc.app: the binary, Info.plist, and AppIcon.icns, which is drawn here
             # (docs/dev/icon.md; no icon file is committed).
@@ -155,7 +155,7 @@ jobs:
           mkdir -p dist
           name="ascmearc-${REF_NAME}-web"
           cp -r target/web "dist/$name"
-          cp release/README.txt LICENSE assets/fonts/JuliaMono-OFL.txt "dist/$name/"
+          cp release/README.txt LICENSE NOTICE NOTICE-LIBRARIES LICENSE-MIT LICENSE-APACHE assets/fonts/JuliaMono-OFL.txt "dist/$name/"
           # target/web already holds THIRD_PARTY_LICENSES.html (copied by `cargo xtask web`).
           (cd dist && zip -r -q "$name.zip" "$name")
           rm -rf "dist/$name"
@@ -170,7 +170,7 @@ jobs:
         run: |
           mkdir -p pages
           cp -r target/web/. pages/
-          cp LICENSE pages/
+          cp LICENSE NOTICE NOTICE-LIBRARIES LICENSE-MIT LICENSE-APACHE pages/
           # The player wiki, at https://ascmearc.com/wiki/ (its tables are generated
           # from the game data; they are not committed).
           cargo xtask wiki

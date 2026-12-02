@@ -40,7 +40,7 @@ The game is played from the keyboard, ADOM-style. Every screen tells the player 
 
 ## Menus and runs
 
-- The main menu offers Continue (the last character played), Characters, Graveyard (once anyone has died), New run, Settings, Controls, and Quit.
+- The main menu offers Continue (the last character played), Characters, Graveyard (once anyone has died), New run, Settings, Controls, Credits, Mods (on the desktop), and Quit.
 - The pause menu offers Resume, Settings, Controls, Save and quit to menu, and Quit (which saves). It carries one line of prose on the world: the date, the moon, the weather under the open sky, and the temperature.
 - A new run's seed is drawn fresh. Only developer builds show it or let it be typed.
 - Character creation goes race, birth-sign reveal, gender, class, talents, name, summary. Every step has a Random row, and Esc steps back with earlier choices kept.

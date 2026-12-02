@@ -180,8 +180,8 @@ impl Playing {
     const ONCE: Playing = Playing { nth: 1, of: 1 };
 }
 
-/// A section's variant endings in groups, the endings of one repeat (§4.10: "The Nth ending
-/// starts with `[N` and ends with one of `||`, `:|` `|]` or `[|`"): a group runs from an
+/// A section's variant endings in groups, the endings of one repeat (§4.10: ending N opens
+/// with `[N` and closes at `||`, `:|`, `|]`, or `[|`): a group runs from an
 /// ending through the bars after it, until a bar line closes an ending and the next bar starts
 /// none, or a `|:` starts a repeat.
 struct Endings {

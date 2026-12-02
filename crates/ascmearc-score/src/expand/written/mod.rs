@@ -120,9 +120,8 @@ pub(crate) struct WVoice {
     pub parts: Vec<(Time, char, Span)>,
 }
 
-/// An overlay in progress (§7.4: "Each & operator sets the time point of the music back by
-/// one bar line ... This may only be used to add one complete bar's worth of music for each
-/// &").
+/// An overlay in progress (§7.4: each `&` returns to the start of the bar and adds exactly one
+/// whole bar of music).
 #[derive(Clone, Debug)]
 struct Overlay {
     layer: u32,

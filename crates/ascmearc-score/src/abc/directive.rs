@@ -2,8 +2,7 @@
 //!
 //! The directives the standard lists are read whole, so a wrong value is an error even where
 //! the directive only typesets. One the standard does not list is kept as written and ignored
-//! (§11.0.2: "If a program doesn't recognise a stylesheet directive, it should just ignore
-//! it").
+//! (§11.0.2: a program ignores a stylesheet directive it does not know).
 
 use super::ast::{DirectiveArgs, DirectiveValue, LinebreakSymbol, Propagate, ScoreToken, Writeout};
 use super::source::{Ch, Cursor, Sink, text_of};
@@ -22,8 +21,8 @@ enum Kind {
     Text,
 }
 
-/// §11.4's directives, sorted by name. `sep`, `vskip`, and `newpage` take "additional
-/// parameters" the standard leaves to the programs (§11.4.7), so they are text.
+/// §11.4's directives, sorted by name. `sep`, `vskip`, and `newpage` take further
+/// parameters whose form the standard leaves to the programs (§11.4.7), so they are text.
 const FORMATTING: &[(&str, Kind)] = &[
     ("annotationfont", Kind::Font),
     ("barnumbers", Kind::Integer),
@@ -115,8 +114,8 @@ pub(crate) fn parse(
     }
     let args = match name.as_str() {
         "abc-charset" => match text.to_ascii_lowercase().as_str() {
-            // §3.1.17: "All conforming abc software must be able to handle text strings
-            // coded in utf-8 and us-ascii"; us-ascii is a subset of the utf-8 we are given,
+            // §3.1.17: a conforming program reads text in UTF-8 and in US-ASCII; US-ASCII is
+            // a subset of the UTF-8 we are given,
             // and a file that says it must keep to it.
             "utf-8" => DirectiveArgs::Text(text.to_string()),
             "us-ascii" => {
@@ -218,8 +217,7 @@ pub(crate) fn parse(
             st.dollar_breaks = symbols.contains(&LinebreakSymbol::Dollar);
             st.bang_breaks = symbols.contains(&LinebreakSymbol::Bang);
             if st.bang_breaks {
-                // §6.1.1: "I:linebreak ! also automatically invokes the I:decoration +
-                // instruction".
+                // §6.1.1: `I:linebreak !` turns on `I:decoration +` as well.
                 st.plus_decorations = true;
                 sink.warning(
                     span,
@@ -251,8 +249,8 @@ pub(crate) fn parse(
                     DirectiveArgs::DecorationDialect('+')
                 }
                 "!" if st.bang_breaks => {
-                    // §12: "Dialects not available under strict interpretation are those
-                    // where one symbol is used for two different purposes".
+                    // §12: strict reading refuses a dialect that gives one symbol two
+                    // meanings.
                     fail!(
                         "12.1.2",
                         "`!` already typesets line-breaks here (`linebreak !`): it cannot \

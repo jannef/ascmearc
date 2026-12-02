@@ -1,3 +1,6 @@
+// Copyright © 2026 Janne Lê Forsell. Part of Ascmearc: https://github.com/jannef/ascmearc
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// See LICENSE-MIT, LICENSE-APACHE, and NOTICE in this crate's directory.
 //! Ascmearc's scores: ABC 2.1 text to the events a synthesiser plays (docs/design/music.md).
 //!
 //! The design's stages are text → syntax tree → timeline → score (§5.1). The first

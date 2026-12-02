@@ -30,8 +30,8 @@ Part of the design document; the index is [`specification.md`](../specification.
 - Shaders are WGSL. Fonts are rasterized at load.
 - Random numbers: ChaCha8 with stable output. Serialization: serde with JSON and TOML.
 - Tests: cargo test, property tests, snapshot tests. CI and releases on GitHub Actions.
-- Licence: GPL-3.0-only, © Janne Lê Forsell. Dependencies must be GPL-compatible. The font is OFL-1.1.
-- Every release archive and the web build carry the licence and the third-party notices. The main menu shows the copyright.
+- Licence: GPL-3.0-only, © Janne Lê Forsell, with additional terms under the licence's section 7(b) that keep the author attribution. Every crate is usable on its own under the same terms, but for four reusable libraries (the languages, the score, the music, the synthesiser) licensed under MIT OR Apache-2.0. Dependencies must be GPL-compatible. The font is OFL-1.1.
+- Every release archive and the web build carry the licence and the third-party notices. The main menu shows the copyright, and its Credits screen shows the licence notice, its additional terms, the font's licence, the music's sources, and the third-party notices.
 
 ## Workflow
 

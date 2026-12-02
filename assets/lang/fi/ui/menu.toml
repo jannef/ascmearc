@@ -20,6 +20,10 @@ text = "Jatka"
 of = "985795"
 text = "Näppäimet"
 
+[item_credits]
+of = "30c6e8"
+text = "Tekijät"
+
 [item_graveyard]
 of = "88d921"
 text = "Hautausmaa"

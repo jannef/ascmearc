@@ -1,0 +1,17 @@
+Ascmearc libraries
+Copyright 2026 Janne Lê Forsell
+https://github.com/jannef/ascmearc
+
+This product includes the following crates of Ascmearc:
+
+    ascmearc-lang
+    ascmearc-music
+    ascmearc-score
+    ascmearc-synth
+
+Each of them is licensed under either of the Apache License, Version 2.0
+(LICENSE-APACHE, or <https://www.apache.org/licenses/LICENSE-2.0>) or the MIT
+License (LICENSE-MIT, or <https://opensource.org/licenses/MIT>), at your
+option (SPDX: MIT OR Apache-2.0). The rest of Ascmearc is licensed under the
+GNU General Public License, version 3 only, with additional terms (see the
+project's LICENSE and NOTICE).
