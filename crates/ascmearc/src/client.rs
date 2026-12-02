@@ -16,6 +16,7 @@
 //! begins and ends each frame, and what it does before the process ends are steps of those
 //! two, in the order written there, and no schedule of the host's runs any of it.
 
+mod amount;
 mod capture;
 pub mod queue;
 mod steps;
@@ -74,6 +75,8 @@ pub struct Client {
     resend: bool,
     /// `--reduced-effects`: every effect off, whatever the settings say.
     reduced_effects: bool,
+    /// The host's GPU, for the particle amount the game picks (`amount.rs`).
+    machine: amount::Machine,
     /// The content every run is made of; the Mods screen's Apply swaps it.
     content: Tracked<GameContent>,
     /// The run in progress; `None` on the main menu.
@@ -148,6 +151,7 @@ impl Client {
             surface: None,
             resend: false,
             reduced_effects: args.reduced_effects,
+            machine: amount::Machine::default(),
             content: GameContent(start.content).into(),
             run: start.run.map(Tracked::new),
             saving: Saving::new(&saves),
@@ -194,18 +198,25 @@ impl Client {
             self.keys.0.append(&mut self.startup_keys.0);
         }
         let mut closing = false;
+        let (mut gpu, mut measured) = (None, None);
         for event in input {
             match event {
                 InputEvent::Key(key) => self.keys.0.push(key.clone()),
-                InputEvent::FocusLost => {}
+                // The client makes no sound yet: it gives the host no maker, so no device opens.
+                InputEvent::FocusLost
+                | InputEvent::AudioOpened { .. }
+                | InputEvent::AudioClosed => {}
                 InputEvent::SurfaceLost => self.resend = true,
                 InputEvent::CloseRequested => closing = true,
                 &InputEvent::Resized { size, scale } => {
                     let size = size.into();
                     self.surface = Some(Surface { size, scale });
                 }
+                InputEvent::Gpu(info) => gpu = Some(info),
+                &InputEvent::FillMeasured(ns) => measured = Some(ns),
             }
         }
+        self.pick_amount(gpu, measured);
         let dt = match &self.capture {
             Some(capture) => capture.step(self.frames, self.rendering.visual.seconds, dt),
             None => dt,
@@ -296,6 +307,8 @@ impl Client {
             },
             quit,
             capture: self.capture_due(),
+            audio: crate::frontend::Audio::default(),
+            measure_fill: std::mem::take(&mut self.machine.ask),
         }
     }
 
@@ -739,6 +752,114 @@ mod tests {
         let rows = off.particles.emitters.expect("the list without the rain");
         assert!(rows.iter().all(|e| e.flags & EMITTER_FIELD == 0));
         assert!(client.frame(&[], 0.0).particles.emitters.is_none());
+    }
+
+    // The amount the frame's chains are cut at, and reduced effects over every amount.
+    #[test]
+    fn the_particle_amount_cuts_chains_and_reduced_effects_sends_no_emitters_at_any() {
+        use crate::settings::ParticleAmount;
+        let mut world = ascmearc_core::World::new(content(), "forest", None).expect("a run");
+        let actions = ascmearc_core::action::parse_actions("skip:330m weather:heavy");
+        for action in actions.expect("actions") {
+            world.apply(&action);
+        }
+        let mut client = client();
+        client.run = Some(Tracked::new(Game::from_world(world, "maren-1".into())));
+        let resized = InputEvent::Resized {
+            size: [1280, 720],
+            scale: 1.0,
+        };
+        let first = client.frame(&[resized], 0.0);
+        assert!(!first.particles.emitters.expect("the emitters").is_empty());
+        assert_eq!(first.particles.params.chain_depth, 3, "Max: the content's");
+        let limits = *content().particles().limits();
+        for amount in [ParticleAmount::Medium, ParticleAmount::Low] {
+            client.settings.particle_amount = amount;
+            let frame = client.frame(&[], 0.0);
+            let depth = limits.chain_depth_at(amount);
+            assert_eq!(frame.particles.params.chain_depth, depth, "{amount:?}");
+        }
+        assert_eq!(client.frame(&[], 0.0).particles.params.chain_depth, 1);
+
+        client.settings.reduced_effects = true;
+        let off = client.frame(&[], 0.0);
+        assert_eq!(off.particles.emitters, Some(Vec::new()), "none, once");
+        for amount in ParticleAmount::ALL {
+            client.settings.particle_amount = amount;
+            let frame = client.frame(&[], 0.0);
+            assert_eq!(frame.particles.emitters, None, "still none at {amount:?}");
+        }
+    }
+
+    // The game picks the amount for the GPU the host names, measures where its kind says too
+    // little, and never changes the player's choice; nothing of it in a capture.
+    #[test]
+    fn the_particle_amount_is_picked_for_the_gpu_and_kept() {
+        use crate::frontend::{GpuInfo, GpuKind};
+        use crate::settings::{AmountSource, ParticleAmount};
+        let gpu = |name: &str, kind| {
+            InputEvent::Gpu(GpuInfo {
+                name: name.into(),
+                kind,
+            })
+        };
+        let mac = gpu("Apple M5", GpuKind::Integrated);
+        let resized = InputEvent::Resized {
+            size: [1280, 720],
+            scale: 1.0,
+        };
+
+        // A capture's settings are the file's: Max, and nothing asked of the host.
+        let mut capture = client();
+        let frame = capture.frame(&[mac.clone(), resized.clone()], 0.0);
+        assert!(!frame.measure_fill);
+        assert_eq!(capture.settings.particle_amount, ParticleAmount::Max);
+
+        let (mut client, dir) = client_in("particle-amount");
+        client.args = Args::parse_from(["ascmearc"]);
+        client.capture = None;
+        let file = || std::fs::read_to_string(dir.join("settings.toml")).unwrap_or_default();
+
+        // An integrated GPU is measured, once, with Medium meanwhile.
+        let frame = client.frame(&[mac.clone(), resized], 0.0);
+        assert!(frame.measure_fill);
+        assert_eq!(client.settings.particle_amount, ParticleAmount::Medium);
+        assert!(!client.frame(&[], 0.0).measure_fill, "asked once");
+        assert!(!file().contains("particle_amount"), "nobody's choice yet");
+
+        // The measure picks it, and it is kept with what it was picked for.
+        client.frame(&[InputEvent::FillMeasured(Some(0.02))], 0.0);
+        assert_eq!(client.settings.particle_amount, ParticleAmount::Max);
+        let text = file();
+        assert!(text.contains("particle_amount = \"max\""), "{text}");
+        assert!(text.contains("adapter = \"Apple M5\""), "{text}");
+        // The same GPU next time: nothing to do.
+        assert!(!client.frame(std::slice::from_ref(&mac), 0.0).measure_fill);
+
+        // A new GPU of its own: Max with no measure.
+        let card = gpu("Radeon", GpuKind::Discrete);
+        client.settings.particle_amount = ParticleAmount::Low;
+        assert!(!client.frame(&[card], 0.0).measure_fill);
+        assert_eq!(client.settings.particle_amount, ParticleAmount::Max);
+
+        // A measure that failed is Medium, written as nobody's choice: measured again next time.
+        let laptop = gpu("Intel UHD", GpuKind::Integrated);
+        assert!(client.frame(&[laptop], 0.0).measure_fill);
+        client.frame(&[InputEvent::FillMeasured(None)], 0.0);
+        assert_eq!(client.settings.particle_amount, ParticleAmount::Medium);
+        assert_eq!(client.settings.particle_source, AmountSource::Unchosen);
+        assert!(!file().contains("particle_amount"));
+
+        // The player's choice stands, whatever GPU comes, and a late measure changes nothing.
+        assert!(client.frame(std::slice::from_ref(&mac), 0.0).measure_fill);
+        client.settings.particle_amount = ParticleAmount::Low;
+        client.settings.particle_source = AmountSource::Player;
+        client.frame(&[InputEvent::FillMeasured(Some(0.02))], 0.0);
+        let other = gpu("Apple M6", GpuKind::Integrated);
+        assert!(!client.frame(&[other], 0.0).measure_fill);
+        assert_eq!(client.settings.particle_amount, ParticleAmount::Low);
+        assert!(file().contains("particle_amount = \"low\""));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

@@ -1,0 +1,73 @@
+//! The sounds (`data/sounds/`; docs/design/audio.md §3, docs/dev/audio.md): how each sound is
+//! made, in the synthesiser's own types, with the limits the content may ask for and the mix's
+//! numbers. Presentation only: no rule reads it and it is not in the content fingerprint.
+//!
+//! - `load.rs`: the files, which is which, the synthesiser's checks with the file blamed.
+//! - `limits.rs`: `limits.toml`, every number under a ceiling in the code.
+//! - `mix.rs`: `mix.toml`, every number in a range in the code.
+//! - `render_tests.rs`: the game's sounds rendered, held by their hashes and the same at every
+//!   rate.
+
+mod limits;
+mod load;
+mod mix;
+#[cfg(test)]
+mod render_tests;
+#[cfg(test)]
+mod tests;
+
+use ascmearc_synth::Sound;
+use std::collections::BTreeMap;
+
+pub use limits::SoundLimits;
+pub(in crate::content) use load::load;
+pub use mix::{
+    Duck, Heard, HeardVolume, Levels, Limiter, Place, Reduced, Setup, SoundMix, Turn, Voices,
+};
+
+/// The content's sounds, in the table's order, with the limits and the mix's numbers. Content
+/// with no sound in it has the numbers the shipped files hold.
+#[derive(Clone, Debug, Default)]
+pub struct Sounds {
+    sounds: Vec<Sound>,
+    /// The file each sound came from, for errors that name one later (the rules that play them).
+    files: Vec<String>,
+    ids: BTreeMap<String, usize>,
+    limits: SoundLimits,
+    mix: SoundMix,
+}
+
+impl Sounds {
+    /// Every sound, in the table's order: `data/sounds/` in path order, then each campaign's.
+    pub fn all(&self) -> &[Sound] {
+        &self.sounds
+    }
+
+    /// The sound `id`, if the content has one.
+    pub fn get(&self, id: &str) -> Option<&Sound> {
+        self.ids.get(id).map(|&index| &self.sounds[index])
+    }
+
+    /// The file the sound `id` came from.
+    pub fn file_of(&self, id: &str) -> Option<&str> {
+        self.ids.get(id).map(|&index| self.files[index].as_str())
+    }
+
+    /// What the content may ask for (`limits.toml`).
+    pub fn limits(&self) -> &SoundLimits {
+        &self.limits
+    }
+
+    /// How the sounds are put together (`mix.toml`).
+    pub fn mix(&self) -> &SoundMix {
+        &self.mix
+    }
+
+    /// The renderings the set holds: each sound's slots. (The muffle classes join them with the
+    /// rules that name a heard sound, docs/design/audio.md §5.4.)
+    pub fn buffers(&self) -> u64 {
+        (self.sounds.iter())
+            .map(|sound| u64::from(sound.variations))
+            .sum()
+    }
+}

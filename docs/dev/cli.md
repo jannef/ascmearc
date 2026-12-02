@@ -180,6 +180,13 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   Linux update run on a branch (or takes one), waits, downloads its references, and lists each
   entry as the same or how it differs from the branch's; `--accept` copies the named ones in.
   In full: docs/dev/golden.md "References from a CI run".
+- **The abcjs oracle**, `cargo xtask abc-oracle [--check]` (`xtask/src/abc_oracle.rs`): asks
+  abcjs (`tools/abc-oracle/`, pinned; `npm ci` on the first run) for the notes of each case of
+  the ABC corpus and of the game's pieces, and writes them beside the cases as
+  `<case>.abcjs.json` (the pieces' in `corpus/ours/`); `--check` writes to
+  `target/abc-oracle-check` and fails on a stale, missing, or left-over file. Needs Node.js;
+  run by hand when the corpus or the pin changes (`--check` also runs in CI, non-blocking). The Rust test that compares them needs no
+  Node: `docs/dev/music.md` "The abcjs oracle".
 - **Fuzzing the ABC parser**, `cargo xtask fuzz abc [--minutes N]` (`xtask/src/fuzz.rs`): libFuzzer on
   `crates/ascmearc-score/fuzz` for N minutes (10), seeded with the corpus; needs a nightly
   toolchain and `cargo-fuzz`, and says so when they are missing. Not in CI: `docs/dev/music.md`
@@ -207,16 +214,17 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   a stereo one's balance and its feed's levels. `--layout 2.1` writes a sound with a feed as
   three channels: left, right, and the feed. The sounds are the `[[sound]]` entries of the toml files under `--from` (a folder,
   or one file; `assets/data/sounds` unless said; a file with no `[[sound]]` is passed over),
-  and each is checked as the loader checks it: an error names the file, the sound, the layer,
-  and the field. `--sheet` adds `<id>.0.png` for each sound's slot 0: its waveform against
+  and each is checked as the loader checks it, against `limits.toml`, and made equal by
+  `mix.toml`'s loudness numbers (the `--from` folder's own pair when it has both, the game's
+  otherwise): an error names the file, the sound, the layer, and the field. `--sheet` adds `<id>.0.png` for each sound's slot 0: its waveform against
   full scale, its spectrogram (0 to 20 kHz, 90 dB), and its numbers (`sfx/sheet.rs`).
   `--board` adds `sounds.html`: one self-contained page with a play button for every slot,
   the sheets, and a button that plays the set in a row (`sfx/board.rs`). `--check` writes
   nothing: every sound renders in every slot at 44.1 and 48 kHz, none is silent, and each
-  rendering starts and ends at zero, is finite, and stays under its ceiling. (The renderings'
-  hashes are held by the synthesiser's own snapshot tests, not here.) The design's first two
-  sounds, as it wrote them, and the lightning (its §9.2) are the synthesiser's test data:
-  `cargo xtask sfx --from crates/ascmearc-synth/tests/sounds --sheet --board`. Nothing it writes is committed; a
+  rendering starts and ends at zero, is finite, and stays under its ceiling. (The game's sounds'
+  hashes are held by `crates/ascmearc-core/src/content/sound/render_tests.rs`, not here;
+  docs/dev/audio.md.) The design's first two sounds, as it wrote them, are the synthesiser's
+  test data: `cargo xtask sfx --from crates/ascmearc-synth/tests/sounds --sheet --board`. Nothing it writes is committed; a
   sound PR posts the sheets, the board, and the WAVs with `cargo xtask pr-assets push`.
 - **Frame-time benchmark**, `cargo xtask bench-frames [WxH]`: release, offscreen; the hub, again
   with the Flicker switch off (`steady`), the vast level, and fifty glowing actors with the spell glow
@@ -391,6 +399,9 @@ The test world (`assets/campaigns/showcase/`, the `showcase` feature):
   (`Settings::effective_effects(force)`). With `--freeze-time`, particle bursts from the last
   turn's events (a `--replay`'s last step) show a fixed moment of their life; fades complete
   instantly.
+- `--lighting basic|dynamic`: light the map this way for this launch, as if chosen in the
+  settings (`settings::load_for`; written to the file only if a setting is then changed);
+  reduced effects draws basic light whatever it says (`docs/dev/rendering.md` "Dynamic light").
 - `--config-dir DIR` keeps `settings.toml` in DIR; captures and replays otherwise use default
   settings and never write the file.
 - `--lang CODE`: show the game in the language `CODE` (a folder under `assets/lang/` with a

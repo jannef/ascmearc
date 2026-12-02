@@ -1,0 +1,28 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+ Welcome t┌─ Settings ───────────────────────────────────────────────┐
+          │   Reduced effects       Off                              │
+          │     Glyph animation     On                               │
+          │     Light flicker       On                               │
+          │     Slides, camera      On                               │
+          │     Bloom and glow      On                               │
+          │     Heat haze           On                               │
+          │     Particles           Max                              │
+          │     Lighting            Basic                            │
+          │     Screen fades        On                               │
+          │     Screen shake        On                               │
+          │     Weather             On                               │
+          │   Spell glow            On                               │
+          │   Blood                 On                               │
+          │   Color palette         Default                          │
+          │   Clock                 24-hour                          │
+          │   Temperature           °C (Celsius)                     │
+          │   Language              English                          │
+          │   Where are my files?                                    │
+          │   Reset to defaults                                      │
+          │ > Back                                                   │
+          │ Settings are saved as you change them.                   │
+          │ ↑↓ select   ←→ change   Esc back                         │
+ The Hub  └──────────────────────────────────────────────────────────┘ controls

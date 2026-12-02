@@ -8,7 +8,8 @@
 //! give. `refused/` holds files that must not parse, each with the errors it must give in
 //! `.err`. Warnings and errors are compared whole: text, line, and column.
 //!
-//! The stage after this one adds each case's notes (`.expect`) beside these files.
+//! The expander's stage adds each case's notes (`.expect`, `expand/corpus_tests.rs`) beside
+//! these files, and abcjs's (`.abcjs.json`); a refused case may be refused by either stage.
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -16,8 +17,9 @@ use std::path::{Path, PathBuf};
 
 use super::ast::{AbcFile, FieldValue, HeaderLine, Section};
 use super::{dump, parse, print};
+use crate::expand::{Limits, expand};
 
-fn corpus(folder: &str) -> PathBuf {
+pub(crate) fn corpus(folder: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("corpus")
         .join(folder)
@@ -25,7 +27,7 @@ fn corpus(folder: &str) -> PathBuf {
 
 /// A case's companion file: `4.13-tuplets.abc` to `4.13-tuplets.ast`. (The names have dots,
 /// so this is not `Path::with_extension`.)
-fn beside(case: &Path, extension: &str) -> PathBuf {
+pub(crate) fn beside(case: &Path, extension: &str) -> PathBuf {
     let path = case.to_string_lossy();
     let stem = path.strip_suffix(".abc").expect("a case is an .abc file");
     PathBuf::from(format!("{stem}.{extension}"))
@@ -55,11 +57,11 @@ pub(crate) fn cases(folder: &str, companions: &[&str]) -> Vec<PathBuf> {
     stems.into_iter().collect()
 }
 
-fn read(path: &Path) -> String {
+pub(crate) fn read(path: &Path) -> String {
     fs::read_to_string(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
 }
 
-fn lines(diagnostics: &[super::Diagnostic]) -> String {
+pub(crate) fn lines(diagnostics: &[super::Diagnostic]) -> String {
     diagnostics.iter().map(|d| format!("{d}\n")).collect()
 }
 
@@ -77,8 +79,11 @@ fn has_macros(file: &AbcFile) -> bool {
 
 /// The cases that parse: the standard's, and the deprecated forms.
 pub(crate) fn parsing_cases() -> Vec<PathBuf> {
-    let mut all = cases("standard", &["ast"]);
-    all.extend(cases("deprecated", &["ast", "warn"]));
+    let mut all = cases("standard", &["ast", "expect", "abcjs.json"]);
+    all.extend(cases(
+        "deprecated",
+        &["ast", "warn", "expect", "abcjs.json"],
+    ));
     all
 }
 
@@ -147,8 +152,20 @@ fn every_refused_case_gives_its_errors() {
             .to_string_lossy()
             .to_string();
         let expected = read(&beside(case, "err"));
-        match parse(&read(case)) {
-            Ok(_) => failures.push(format!("{name}: parsed, and must not")),
+        let text = read(case);
+        // The refusals that need the notes are the expander's (design §15.2).
+        let refused =
+            parse(&text).map(|parsed| expand(&text, &parsed.file, None, &Limits::DEFAULT));
+        match refused {
+            Ok(Ok(_)) => failures.push(format!("{name}: parsed and expanded, and must not")),
+            Ok(Err(error)) => {
+                let got = lines(&[error]);
+                if got != expected {
+                    failures.push(format!(
+                        "{name}: the errors differ\n--- expected\n{expected}--- got\n{got}"
+                    ));
+                }
+            }
             Err(errors) => {
                 let got = lines(&errors.errors);
                 if got != expected {

@@ -376,8 +376,8 @@ cells plus a one-cell margin, from `PerceptionView::base_light` (ambient plus ga
 steady, never shadowed by creatures) and `light_sources()` contributions, less creature shadows,
 and folds in UV (violet tint) and the darkvision fade. It skips the frame (no composite, no
 upload) when the composite would repeat the last one (#785): `Game` and `Shadows` unchanged
-(change detection), no transient or spell light live now or in the last composite, the same
-origin, size, and flicker switch, and either no flickering source lit the grid or the visual time
+(change detection), no transient or spell light live now or in the last composite, eyes at rest, the same
+origin, size, flicker switch, and cloud shadows' clock, and either no flickering source lit the grid or the visual time
 is the same (`VisualLight::would_repeat`; `--freeze-time`, flicker off, idle frames). The
 composite's visual-only inputs are one `LightInputs` struct, and `LightInputs::still` destructures
 it with no `..`: a new input is a field there and fails to compile until it is decided in that
@@ -399,7 +399,16 @@ dark) or 8 % brighter (`BRIGHT`, into the light) and eases back over 1.5 s or 0.
 strength from a sixteenfold change. It is `LightInputs::eyes`, a linear factor on every drawn
 light, spell light included; below 1 it also scales `VisualLight::keep()` and
 `ConsoleParams::dim` (the floor and the unlit cells, as the spells' darkening), above 1 never,
-so a dark cell never looks lit. Behind `screen_fades`; frozen, it began at visual time 0. Gameplay light lives in
+so a dark cell never looks lit. Behind `screen_fades`; frozen, it began at visual time 0.
+**Cloud shadows** (`render/clouds.rs`, #2290; `docs/design/fx-eye-candy.md` 4.3,
+visual only): on the overworld, with the sun up, in clear weather, and with the `weather` switch
+on, `clouds::clock` gives the moment (visual time stepped at 10 a second, so the light is
+recomposited ten times a second while they show; 0 with `motion` off) and `clouds::shade` the
+share of the sun's light a cell keeps then: two octaves of value noise of the level position
+carried east-south-east by the wind (about a cell every three seconds), patches some twelve cells
+across over about half the map, at most 25 % of the sun's direct light taken at a patch's heart
+(the sky's and the lamps' light stays, so a cell darkens by less). Only the sun's contribution is scaled (`Emitter::Sun`), so a patch shows only where the
+sun lights a cell the player sees: never on remembered cells, in the shade, or by night. Gameplay light lives in
 `ascmearc-core/src/light/` (`mod.rs`: falloff and the wall-face rule; `cache.rs`: per-source shadow
 masks, kept for every level visited, so a terrain change on any level calls `terrain_changed`
 (#1518; ice, transparent to transparent, writes directly), a `hollow` preset's leaving out its own cell, and the player's carried light from
@@ -424,7 +433,26 @@ light); its intensity `gain` becomes the per-cell brightness gain (drawn-light-w
 base light = 1) applied after shading. Subtle by design, felt more than noticed, never a strobe:
 the shipped presets keep `amount` and `depth` at most 0.25 each and `degrees` at most 30 (the
 loader asks only finite numbers and a dip no longer than its slot). Tune with captures at several
-`--freeze-time` values; the crystals, fungus, runes, and altar must stay constant. Two textures on the map material:
+`--freeze-time` values; the crystals, fungus, runes, and altar must stay constant.
+
+**Dynamic light** (#2243; the `lighting` setting, `settings/lighting.rs`, basic by default and
+with reduced effects; `--lighting`): the composite is the same, but each point light (a snapshot
+source with a position but a spell's flash, a missile's light, a spell effect's light; the first
+`MAX_LIGHTS`, 32, in that order) goes to `render/light_sources.rs`'s `Collector` instead of its
+cells: the frame carries `Light::Sources`, the grid of the rest (base light, sun and moons,
+flashes, darkvision's glow, every light's light on walls, which stay flat, and the lights past
+the cap) and the point lights, which `lighting.wgsl`'s `sources_at` sums per pixel with the
+gameplay falloff from each light's position (fractional for a moving light). A light lights only
+the lit cells its bit in the cell's reach names (the cells it reaches in the game), weighed
+between cells by `grid_light_at`'s bilinear weights, so a cell the game calls dark never looks
+lit and a light's reach ends as softly as basic light does. Each cell takes a share of the
+lights' light per channel, what basic light draws there over the falloff at its centre, so the
+two modes agree at every open cell's centre (`light_sources_tests.rs`) and what scales a source's
+light per cell carries over: creature shadows, a shadowed room's keep, light easing in, the
+game's integer falloff. What scales a light everywhere is in its colour: the flicker's hue and its
+intensity (folded into the light, not a gain after shading), the spells' darkening (but for their
+own light), and slow eyes. `VisualLight::sample` (the free glyphs) mirrors the shader. Basic
+light is untouched, pixel for pixel: its frame and its pipeline are as before. Two textures on the map material:
 `light` (`Rgba32Float`: rgb light, 1.0 = fully lit, and saturation) and `light_flags`
 (`Rgba8Uint`: lit/opaque/occupied flags, intensity gain byte; the glow layer reads the flags
 too). The shader
@@ -459,7 +487,8 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
   kind's chain is at most `chain_depth` steps and its whole tree within `emitter`), a field
   kind's slots and reach (`reach.rs`, against `field_slots` and `margin`), and the limits file
   (`limits.rs`: `[limits]` in `data/particles/limits.toml`, every number required and under its
-  ceiling; kinds are checked against the file, never against a number in the code, and content
+  ceiling, `[limits.detect]` too (the first launch's pick of the particle amount, `docs/dev/settings.md`);
+  kinds are checked against the file, never against a number in the code, and content
   with a kind must have it). Nothing is clamped at draw time: a value out of its range is a load
   error naming the file. The kind `missile_puff` is one the game places itself
   (`content/required.rs`).
@@ -502,17 +531,23 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
     spell effect or a burning missile was seen over (their particles show there). A kind shows
     only `over` cells with its masks, so nothing shows where the player does not see.
   - **The budget** (`render/particle_budget.rs`, the design's §4.4): the limits file's frame
-    numbers scaled by the particle amount (Max until the setting's row lands), a row's
+    numbers scaled by the player's particle amount (`settings.particle_amount`;
+    `docs/dev/settings.md` "The particle amount") and `then` chains cut at its depth, a row's
     instances and fill estimated when the list is made; over it, the ambient terrain emitters
     give way, the farthest from the player first, and a field that alone does not fit is not
     drawn (logged once).
+  - **The content's own fields** (`ui/fields.rs`, the `particles` switch): each `[[placement]]`
+    with `on = "field"` whose `when` holds (its `level`, `sun`, `weather`, and `temperature`
+    read from the perception snapshot; its `light` tested by the engine cell by cell; `within`
+    not read: a field's sources are every cell) is one field row over what is in sight, as a
+    weather's: the ash falling on the overworld (`data/particles/ash.toml`, `ash_fall` on `sky`
+    cells, by day and night in any weather).
   Lighting is the engine's: a lit particle is shaded once at its middle with the map's own
   functions and kept within display white, a glowing one is a light itself. Not drawn yet, though
-  loaded and checked: the `cast` trigger, a `when` on any placement but a `creatures` one (and
-  `when.light` but on a field), and a `field` `[[placement]]` of its own (the design's §10,
-  PR 9, each with its effect). The free-glyph layer's sky mask
-  (`FreeGlyphs::sky`), which the rain no longer uses, clips the title scene's clouds ("The land
-  hides the clouds pixel by pixel", above).
+  loaded and checked: the `when` of a placement written on a host, `when.light` on a
+  `creatures` placement, and the `cast` trigger (the design's §10, PR 9, each with its effect).
+  The free-glyph layer's sky mask (`FreeGlyphs::sky`), which the rain no longer uses, clips the
+  title scene's clouds ("The land hides the clouds pixel by pixel", above).
 - **Glow and heat haze** run in `console.wgsl` from two spare bytes of the per-cell animation
   texture (`CellFx`, written by `ui/effects.rs::draw_cell_fx`): haze moves where glyph coverage is
   sampled (backgrounds and light stay put); after lighting, colors are clamped to 1 (overbright

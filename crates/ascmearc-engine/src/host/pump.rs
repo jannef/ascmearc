@@ -3,7 +3,7 @@
 //! window's, the one with no window, and the page's, `super::web`) is this and its platform.
 
 use super::App;
-use crate::frontend::{Frame, InputEvent, KeyInput};
+use crate::frontend::{Frame, GpuInfo, InputEvent, KeyInput};
 use std::time::Duration;
 
 /// The longest time one frame is given, in seconds: a stall (a debugger, a dragged window, a
@@ -43,6 +43,11 @@ impl Pump {
         self.pending.push(InputEvent::Key(key));
     }
 
+    /// Another happening for the client: the sound's news (`AudioOpened`, `AudioClosed`).
+    pub fn event(&mut self, event: InputEvent) {
+        self.pending.push(event);
+    }
+
     /// The window lost the keyboard.
     pub fn focus_lost(&mut self) {
         self.pending.push(InputEvent::FocusLost);
@@ -51,6 +56,19 @@ impl Pump {
     /// The renderer lost what the frames gave it: the next frame carries everything again.
     pub fn surface_lost(&mut self) {
         self.pending.push(InputEvent::SurfaceLost);
+    }
+
+    /// The host has its graphics (anew, after a loss): the adapter they are on.
+    pub fn gpu(&mut self, info: GpuInfo) {
+        self.pending.push(InputEvent::Gpu(info));
+    }
+
+    /// The renderer's answer to a frame's [`Frame::measure_fill`], if it has one now
+    /// (`Renderer::fill_measured`).
+    pub fn fill_measured(&mut self, answer: Option<Option<f32>>) {
+        if let Some(answer) = answer {
+            self.pending.push(InputEvent::FillMeasured(answer));
+        }
     }
 
     /// Someone asked the host to close (the window's button, the system's quit, a signal).

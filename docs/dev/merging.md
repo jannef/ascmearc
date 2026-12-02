@@ -101,7 +101,7 @@ features of its own: the test world's `showcase` feature is `ascmearc-assets`', 
 - the workspace's `flate2` (default features) carries what the game's tree adds;
 - `crates/workspace-hack` (no code; a dependency of `ascmearc-cli` and xtask) pins the rest the
   game's tree and the tests' dev-dependencies add below ascmearc-core, the proc macros' host
-  crate (`syn` 3) as a build dependency;
+  crates (`syn` 3, and `syn` 2 with `extra-traits` and `visit-mut`) as build dependencies;
 - `[profile.dev.build-override] debug = false`: without it, Cargo builds a host crate the game
   also uses at runtime (`unicode-ident`) with debug info, and without it in a tree that does not.
 

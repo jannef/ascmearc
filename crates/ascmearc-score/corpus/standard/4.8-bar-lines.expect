@@ -1,0 +1,1 @@
+error: 8:31: repeat: a repeat starts inside the repeat that starts at line 8, column 26: nested repeats are not defined (ABC 2.1 §4.8)

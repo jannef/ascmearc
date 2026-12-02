@@ -4,4 +4,4 @@ tune
   M: [6] over 4
   K: C
 body
-  music: tuplet(5) a b c d e bar(|) tuplet(7) a b c d e f g bar(|) tuplet(9) a b c d e f g a b bar(|)
+  music: tuplet(5) a b c d e _ rest*10 bar(|) tuplet(7) a b c d e f g _ rest*10 bar(|) tuplet(9) a b c d e f g a b _ rest*10 bar(|)

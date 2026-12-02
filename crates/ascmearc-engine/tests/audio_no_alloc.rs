@@ -32,6 +32,8 @@ fn params() -> MixParams {
         limiter_ceiling: 0.89,
         limiter_lookahead: 0.0015,
         limiter_release: 0.08,
+        wake: 0.25,
+        cache_mb: 32.0,
     }
 }
 

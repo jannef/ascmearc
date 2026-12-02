@@ -248,7 +248,7 @@ pub struct AudioParams {
     pub master: f32, pub buses: [f32; BUSES], pub mute_unfocused: bool,
     pub speakers: Speakers,  // the Speakers setting (§6.7, §7)
 }
-pub enum Speakers { Auto, Mono, Stereo, TwoOne, FiveOne }
+pub enum Speakers { Auto, Mono, Stereo, TwoOne, Quad, FiveOne, SevenOne }
 /// Every sound, as bytes the host does not read. Immutable; handed over once.
 pub struct SoundSet { pub kind: u16, pub bytes: Arc<[u8]> }
 pub struct Play {
@@ -696,8 +696,9 @@ fold back as tones that were never written (aliasing). All the pitched waves are
 band-limited:
 
 - **`saw`, `pulse`**: PolyBLEP (Välimäki and Huovilainen, 2007): the naive wave with a
-  two-sample polynomial correction at each step, placed by where in the sample the step
-  falls. A pulse is two corrections a cycle, one at each edge; its mean, `2 × duty − 1`, is
+  polynomial correction at each step, reaching 1/48 000 s either side of it (one sample on a
+  48 kHz device, at least one on any, at most half a cycle: §4.5), placed by where between
+  two samples the step falls. A pulse is two corrections a cycle, one at each edge; its mean, `2 × duty − 1`, is
   taken off so a thin pulse carries no DC.
 - **`triangle`**: the same idea one integral up (PolyBLAMP: the correction of a corner). Not
   an integrated square, which would need a leak that depends on the rate.
@@ -774,21 +775,25 @@ rate can carry. `Q` is at least 0.5 by the vocabulary. `g` is computed with `lib
   smoothly at ±1; unlike one it is a polynomial, and so is its antiderivative. That lets the
   stage be made **with less aliasing than the curve alone has**, and without one more
   transcendental function to keep bit-exact: each sample is the curve's mean over the
-  straight line from the sample before (first-order antiderivative anti-aliasing: Parker,
+  straight line from the input 1/48 000 s before (first-order antiderivative anti-aliasing: Parker,
   Zavalishin, and Le Bivic, DAFx-16). A curve applied sample by sample folds its new
-  harmonics back, the one kind of dirt nothing asked for. The mean is a low-pass one sample
-  wide, so each harmonic is smaller when it folds, by `sinc(F / rate)` for one at `F`.
-  **The aliasing is reduced, not removed: 6 to 15 dB less folds back in all, by the note.**
+  harmonics back, the one kind of dirt nothing asked for. The mean is a low-pass 1/48 000 s
+  wide, so each harmonic is smaller when it folds, by `sinc(F / 48 000)` for one at `F`.
+  **The aliasing is reduced, not removed: 5 to 13 dB less folds back in all, by the note.**
   A sine pushed 24 dB at 44.1 kHz has all that folds back 15 dB under its fundamental
-  through the curve alone and 25 dB through the drive at 3.1 kHz; 11 and 25 dB at 7 kHz; 24
-  and 30 dB at 1245 Hz (`rough.rs` has the table; tested).
-  **The price**: where the curve is straight that mean is the mean of two samples, so a
-  driven layer is half a sample late and loses its top by `cos(π f / rate)`, at any setting:
-  1 dB at 7 kHz, 3 dB at 12 kHz, 12 dB at 20 kHz on a 48 kHz device. **The loss follows the
-  rate**: a 96 kHz device has the same loss an octave up (1 dB at 14 kHz, 3 dB at 24 kHz,
-  so 2 dB at 20 kHz), and a 44.1 kHz one has 17 dB at 20 kHz (tested). Thicker and duller
-  is what a drive is for, but how much duller is not the same at every rate. No layer and no
-  sound is ever hard-clipped.
+  through the curve alone and 24 dB through the drive at 3.1 kHz; 11 and 23 dB at 7 kHz; 24
+  and 29 dB at 1245 Hz (`rough.rs` has the table; tested).
+  **The price**: where the curve is straight that mean is the mean of the line's two ends,
+  so a driven layer is late by half the line and loses its top by `cos(π f / 48 000)`, at
+  any setting: 1 dB at 7 kHz, 3 dB at 12 kHz, 12 dB at 20 kHz. **The line spans a fixed
+  time, 1/48 000 s, at every rate** (#2297 PR 3b): the sample before on a 48 kHz device, two
+  back on a 96 kHz one, and read between two samples by a cubic elsewhere, so the loss is
+  the same on every device (tested: exact where the span is whole samples, within 0.5 dB to
+  16 kHz between them). When the line was one sample at every rate, the loss followed the
+  rate, and the lightning's driven crack was 26 % brighter and 1 dB louder at 96 kHz. A
+  step's PolyBLEP correction (§4.2) spans the same 1/48 000 s, at least one sample, for the
+  same reason. Thicker and duller is what a drive is for. No layer and no sound is ever
+  hard-clipped.
 
 **What the rough stages are given.** A full-band noise is the one wave whose size follows
 the device's rate: the same power in every hertz (§4.2) is twice the power at 96 kHz, all
@@ -809,7 +814,6 @@ it rounds.
 
 | What | How much | Why |
 |---|---|---|
-| A driven layer's top | the loss above. A layer driven after a low-pass (§9.2's two uses) has nothing there to lose. A driven full-band noise, which fills the top, shows it most: it keeps 1 to 2 dB more between 8 and 16 kHz on a 96 kHz device than on a 48 kHz one, and reads 0.5 to 1.2 dB louder as its layer makes it (tested: held to 1.5 dB) | the two samples of the mean are the device's |
 | What a rough stage folds back | a hold and a rounding make new sound above half the rate. A slower device folds it back; a faster one carries it, and §4.6's low-pass takes it off. A noise crushed at 9 kHz has up to 1 dB less between 8 and 16 kHz, and 3 to 6 dB less between 16 and 20 kHz (some 20 dB under the layer), at 96 or 192 kHz than at 48 kHz. A white noise rounded to 1 bit is 0.8 dB quieter at 192 kHz than at 48 kHz, and within 0.2 dB at 4 bits (both tested) | "deliberately naive": the fold-over is the device's |
 
 **Planned: `drive` at twice the rate.** First-order antiderivative anti-aliasing is usually
@@ -822,8 +826,7 @@ nothing that is heard, so it waits for the first bright driven layer.
 - On a 48 kHz device the top's loss falls from 12 dB to 2 dB at 20 kHz and from 3 dB to
   0.7 dB at 12 kHz, and less folds back (a 5 kHz sine pushed 24 dB: 26 dB under its
   fundamental now, 42 dB then).
-- The difference between two rates narrows to a quarter: 2.0 dB against 0.5 dB at 20 kHz
-  between a 48 and a 96 kHz device. Narrower, not none.
+- (The difference between two rates is gone already: the mean spans a fixed time, above.)
 - It costs an up-sampling and a down-sampling half-band filter for each driven layer: a
   fixed state, so the voice still allocates nothing, with a delay of their own and
   coefficients to keep bit-exact.
@@ -1287,7 +1290,7 @@ that never acts, and a test holds that it does not.
   | the open device is lost, or its configuration (its rate or its channels) changes under the stream | cpal's error callback. It does one thing: posts a message on the set-up thread's channel |
   | the system's *default* output changes while the old device still works | nothing is reported, and the old stream would play on to the old device. On each wake (`[setup].wake`) the set-up thread asks the system for its default output device and that device's default configuration (its rate and its channel count), and compares them with what is open |
 
-  PR 5 verifies both on each backend and writes what it found: CoreAudio, WASAPI, and ALSA
+  PR 5 verifies both on each backend and writes what it found (`docs/dev/client.md`, "The desktop's output"): CoreAudio, WASAPI, and ALSA
   under PipeWire and PulseAudio. On ALSA only the default device's name is compared: asking
   ALSA for a configuration opens the device, and there the sound server follows a changed
   default by itself, under the stream, as a browser does.
@@ -1438,17 +1441,25 @@ page's thread (the game)        a dedicated worker             the worklet (audi
 
 ### 6.7 Channels: stereo inside, the device's layout outside
 
-The owner's targets are **mono, stereo, and 2.1** (a subwoofer), **working when the layout
-changes mid-game**. The device is opened with the channel count the system gives, as the rate
-is (§6.5): none is asked for. The mixer's three channels (§6.2: left, right, the feed) are
-then written to it by its **layout**, the one place that knows speakers:
+The owner's targets are **mono, stereo, 2.1, quad, 5.1, and 7.1, each explicitly**, **working
+when the layout changes mid-game** (the owner, 2026-12-01). The device is opened with the
+channel count the system gives, as the rate is (§6.5): none is asked for. The mixer's three
+channels (§6.2: left, right, the feed) are then written to it by its **layout**, the one place
+that knows speakers. The slots are the standard WAVE/SMPTE order (front left, front right,
+centre, LFE, the rears, …) unless the system says where its speakers are (below):
 
 | Layout | Channels written | The feed |
 |---|---|---|
 | **mono** | `(L + R) / 2` in slot 0, and in slot 1 if the device has one | folded in: added |
 | **stereo** | `L`, `R` in slots 0 and 1 | folded in: added to each |
-| **2.1** | `L`, `R`, `F` in slots 0, 1, 2 | its own channel |
-| **5.1** | `L`, `R` in slots 0 and 1, `F` in slot 3 (the standard order: front left, front right, centre, LFE, …) | its own channel |
+| **2.1** | `L`, `R`, `F` in slots 0, 1, 2 | its own channel: the subwoofer is slot 2 |
+| **quad** | `L`, `R` in slots 0 and 1; the rears silent | no subwoofer: folded into `L` and `R` |
+| **5.0** | as 5.1 with no subwoofer: `L`, `R` in slots 0 and 1; the centre and the rears silent | folded into `L` and `R` |
+| **5.1** | `L`, `R` in slots 0 and 1, `F` in slot 3; the centre (2) and the rears silent | its own channel: the subwoofer is slot 3 |
+| **7.0** | as 5.0, two more rears silent | folded into `L` and `R` |
+| **7.1** | as 5.1, two more rears silent | its own channel, slot 3 |
+| **heights** (7.1.4, 5.1.2, …) | the base layout; the heights silent | as the base layout |
+| **no positions, or any other** | plain stereo on the first two channels; every other channel silent | folded in |
 
 Every slot the layout does not name is written with **exact zeros**, never left as it was.
 The mono fold is the mean, so it never passes the louder ear's peak and a centred sound keeps
@@ -1457,21 +1468,31 @@ folded in by addition because the ears kept their lows (§4.9): a listener witho
 subwoofer hears what the loudness was measured on.
 
 **Which layout.** A channel count does not name a layout (three channels may be 2.1 or left,
-right, centre; four may be quadraphonic), and cpal reports only the count. So the count
-guesses, and the **Speakers** setting (§7) overrides the guess:
+right, centre; eight may be 7.1 or a studio interface's outputs), and cpal reports only the
+count. So **the system's own word comes first**: where the platform says where each channel's
+speaker is (macOS: CoreAudio's preferred channel layout of the device, what Audio MIDI Setup's
+"Configure Speakers" sets), the layout is read from those positions, and its slots are where
+the system puts the speakers, in whatever order. A device whose channels have no positions (a
+pro interface's numbered outputs) and any layout not in the table (3.0, 4.1, 6.1, …) are plain
+stereo on the first two channels. Where the system says nothing (WASAPI's channel mask and
+ALSA's channel maps are not read yet), the count guesses, in the standard order:
 
-| Device channels | Auto's guess |
+| Device channels | The count's guess |
 |---|---|
 | 1 | mono |
 | 2 | stereo |
 | 3 | 2.1 |
-| 4 or 5 | stereo: quad and 5.0 have no LFE slot, so the feed is folded into the front pair |
-| 6 or more | 5.1 |
+| 4 | quad |
+| 5 | 5.0 |
+| 6 | 5.1 |
+| 8 | 7.1 |
+| 7, or more than 8 | plain stereo on the first two |
 
-A setting that asks for more channels than the device has falls back to auto's guess for its
-count (2.1 on a two-channel device is stereo). The limiter (§6.4) runs on the layout's one,
-two, or three channels, before the zeros are placed, so its state does not grow with the
-device's count.
+The **Speakers** setting (§7) overrides the device's layout with one of the table's, in the
+standard order. A setting that asks for more channels than the device has falls back to the
+device's own layout (2.1 on a two-channel device is stereo). The limiter (§6.4) runs on the
+layout's one, two, or three channels, before the zeros are placed, so its state does not grow
+with the device's count.
 
 **When the layout changes mid-game.**
 
@@ -1499,7 +1520,7 @@ game = 100
 alerts = 100
 mute_unfocused = true  # desktop: silent while the window is not the active one
 mono = false           # the same in both ears: every pan and every width is 0
-speakers = "auto"      # "auto", "mono", "stereo", "2.1", "5.1": what is plugged in (§6.7)
+speakers = "auto"      # "auto", "mono", "stereo", "2.1", "quad", "5.1", "7.1": what is plugged in (§6.7)
 reduced = false        # reduced audio (below)
 ```
 
@@ -1556,8 +1577,8 @@ cuts a help line longer than its panel; the screen snapshots check both language
 | `audio_reduced` | Reduced audio | Kevyet äänet |
 | `audio_reduced_help` | Only the most important sounds, and no bursts of them. | Vain tärkeimmät äänet, ei äänirypäitä. |
 
-The Speakers row's other values (`Mono`, `Stereo`, `2.1`, `5.1`) are the same in both
-languages: `Mono` is the Mono row's word, and the three others are names of layouts, not
+The Speakers row's other values (`Mono`, `Stereo`, `2.1`, `Quad`, `5.1`, `7.1`) are the same in both
+languages: `Mono` is the Mono row's word, and the others are names of layouts, not
 words, marked language-neutral in the code. Three volume rows, as the owner chose (question 8); a "Music" row joins them if music is made
 (§15). ("Kevyet äänet" follows "Kevyet tehosteet", the reduced-effects row.) The sound ids, the
 category ids, and the file's keys are not words and are not translated.

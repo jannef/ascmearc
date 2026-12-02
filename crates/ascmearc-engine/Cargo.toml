@@ -13,8 +13,8 @@ repository.workspace = true
 default = []
 # The wgpu renderer. Off by default: a crate that depends on this one for the seam alone
 # compiles no renderer; the tests turn it on (the dev-dependency below). It logs (once) what a
-# device forced it to cut.
-renderer = ["dep:wgpu", "dep:tracing"]
+# device forced it to cut. In a browser its clock (the fill probe's) is web-time's.
+renderer = ["dep:wgpu", "dep:tracing", "dep:web-time"]
 # The host: a winit window and its loop (or no window, for a capture) that drive an `App` and
 # draw its frames with the renderer; for wasm32 a canvas of the page and the browser's frames
 # (`host::web`). Off by default, as the renderer is; the game turns it on. Each
@@ -43,9 +43,23 @@ host = [
 # platform. The engine gets no synthesiser (docs/design/audio.md §2.1). Off by default, as the
 # renderer is.
 audio = ["dep:libm"]
+# The desktop's output without its platform (`audio/output.rs`, `setup.rs`, `callback.rs`,
+# `system.rs`): the set-up thread, its cache, the rings between the threads (`rtrb`), and the
+# callback's state, over any `System` that opens a device. Plain Rust: the tests run it on a
+# fake device.
+audio-output = ["audio", "dep:rtrb"]
+# The desktop's devices: cpal (CoreAudio, WASAPI, ALSA), and on macOS CoreAudio's own word on
+# where each channel's speaker is (`audio/device/`). The game turns it on; on Linux it needs
+# ALSA's headers (`libasound2-dev`).
+audio-device = ["audio-output", "dep:cpal", "dep:objc2-core-audio"]
 
 [dependencies]
 libm = { workspace = true, optional = true }
+# The rings between the host's thread, the set-up thread, and the audio thread: lock-free,
+# single-producer, nothing allocated after they are made.
+rtrb = { version = "0.4.1", optional = true }
+# The desktop's audio devices, with no feature: the system's default host on each platform.
+cpal = { version = "0.18.2", optional = true }
 # An exact version: the renderer's pictures are the goldens, so an upgrade is a deliberate task
 # (docs/dev/client.md, "The engine's renderer"). The backends are named; no WebGL.
 wgpu = { version = "=30.0.1", default-features = false, features = [
@@ -86,6 +100,12 @@ objc2-foundation = { version = "0.3", default-features = false, features = [
   "std",
   "NSData",
 ], optional = true }
+# Where each of the default output's channels is (`audio/device/positions.rs`): CoreAudio's
+# preferred channel layout, which cpal does not report. cpal's tree has the crate already.
+objc2-core-audio = { version = "0.3", default-features = false, features = [
+  "std",
+  "AudioHardware",
+], optional = true }
 
 [target.'cfg(unix)'.dependencies]
 signal-hook = { version = "0.4", default-features = false, optional = true }
@@ -106,16 +126,17 @@ web-sys = { version = "0.3", default-features = false, features = [
   "HtmlCanvasElement",
   "Window",
 ], optional = true }
-# The clock: `std::time::Instant` panics in a browser. winit's own.
+# The clock (the host's, the fill probe's): `std::time::Instant` panics in a browser. winit's own.
 web-time = { version = "1", optional = true }
 
 [dev-dependencies]
 # The crate's own features for its tests, examples, and `clippy --all-targets`: Cargo adds a
 # dev-dependency's features only to the builds that compile them.
-ascmearc-engine = { path = ".", features = ["audio", "host", "renderer"] }
+ascmearc-engine = { path = ".", features = ["audio-output", "host", "renderer"] }
 # The shaders are parsed and validated in `cargo test`, with no GPU: the naga that wgpu builds.
 naga = { version = "=30.0.1", features = ["wgsl-in"] }
-# tests/audio_no_alloc.rs: the mixer's callback allocates and frees nothing.
+# tests/audio_no_alloc.rs and tests/audio_output.rs: the mixer's callback allocates and frees
+# nothing, also on a fake device driven by the real set-up thread.
 assert_no_alloc.workspace = true
 proptest.workspace = true
 
@@ -126,7 +147,9 @@ required-features = ["host"]
 # The workspace lints (`[workspace.lints]` in the root Cargo.toml) restated, since
 # `workspace = true` can't be combined with an override; keep the two in step. The one
 # difference: `unsafe_code` is denied, not forbidden, so that the one AppKit call of
-# `host/dock.rs` (the Dock's icon on macOS) can allow it for itself. Nothing else may.
+# `host/dock.rs` (the Dock's icon on macOS) and the CoreAudio property reads of
+# `audio/device/positions.rs` (where the speakers are, on macOS) can allow it for themselves.
+# Nothing else may.
 [lints.rust]
 unsafe_code = "deny"
 missing_debug_implementations = "warn"

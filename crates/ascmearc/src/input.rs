@@ -110,7 +110,11 @@ impl Held {
                 InputEvent::FocusLost => lost = true,
                 InputEvent::Resized { .. }
                 | InputEvent::SurfaceLost
-                | InputEvent::CloseRequested => {}
+                | InputEvent::CloseRequested
+                | InputEvent::AudioOpened { .. }
+                | InputEvent::AudioClosed
+                | InputEvent::Gpu(_)
+                | InputEvent::FillMeasured(_) => {}
             }
         }
         if lost {

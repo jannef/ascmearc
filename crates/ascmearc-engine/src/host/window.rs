@@ -24,6 +24,7 @@
 use super::events::translate;
 use super::interrupt::Interrupt;
 use super::pump::Pump;
+use super::sound::Sound;
 use super::surface::{Drawn, Graphics};
 use super::{App, Exit};
 use crate::renderer::Gpu;
@@ -96,7 +97,9 @@ pub fn run(app: &mut dyn App, window: Window) -> Result<Exit, String> {
         return Err(CAPTURE_REFUSED.into());
     }
     let event_loop = EventLoop::new().map_err(|e| format!("no event loop: {e}"))?;
+    let sound = Sound::start(app);
     let mut host = Host {
+        sound,
         app,
         opening: window,
         pump: Pump::default(),
@@ -119,6 +122,8 @@ pub fn run(app: &mut dyn App, window: Window) -> Result<Exit, String> {
 /// The loop's state: the client, its window, and what draws on it.
 struct Host<'a> {
     app: &'a mut dyn App,
+    /// The sound's output, if the client makes sound ([`App::sound`]).
+    sound: Sound,
     opening: Window,
     pump: Pump,
     interrupt: Interrupt,
@@ -154,9 +159,11 @@ impl Host<'_> {
             self.pump.resized([size.width, size.height], scale);
             [size.width, size.height]
         });
+        self.sound.news(&mut self.pump);
         let Some(mut frame) = self.pump.frame(self.app, elapsed) else {
             return;
         };
+        self.sound.frame(&frame);
         if let Some(graphics) = &mut self.graphics {
             graphics.renderer.take(&mut frame);
         }
@@ -173,6 +180,9 @@ impl Host<'_> {
             && !size.contains(&0)
         {
             drawn = graphics.draw(size);
+        }
+        if let Some(graphics) = &mut self.graphics {
+            (self.pump).fill_measured(graphics.renderer.fill_measured(elapsed));
         }
         if drawn == Drawn::Lost {
             tracing::warn!("the surface was lost; starting the graphics again");
@@ -193,6 +203,7 @@ impl Host<'_> {
         };
         match graphics(window, event_loop) {
             Ok(graphics) => {
+                self.pump.gpu(graphics.gpu.info.clone());
                 self.graphics = Some(graphics);
                 self.pump.surface_lost();
             }
@@ -213,6 +224,7 @@ impl Host<'_> {
     fn teardown(&mut self) {
         self.graphics = None;
         self.window = None;
+        self.sound.stop();
     }
 }
 
@@ -262,7 +274,10 @@ impl ApplicationHandler for Host<'_> {
             super::dock::set_icon(icon);
         }
         match graphics(window, event_loop) {
-            Ok(graphics) => self.graphics = Some(graphics),
+            Ok(graphics) => {
+                self.pump.gpu(graphics.gpu.info.clone());
+                self.graphics = Some(graphics);
+            }
             Err(err) => self.fail(event_loop, err),
         }
     }
@@ -271,6 +286,7 @@ impl ApplicationHandler for Host<'_> {
         translate(&mut self.pump, &event);
         match event {
             WindowEvent::Occluded(hidden) => self.hidden = hidden,
+            WindowEvent::Focused(focused) => self.sound.focus(focused),
             // The system wants the window drawn now (it was uncovered; it is being resized,
             // which on some systems holds the loop's own ticks back).
             WindowEvent::RedrawRequested => self.tick(event_loop),

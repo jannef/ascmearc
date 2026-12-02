@@ -1,0 +1,9 @@
+%abc-2.1
+% 7.4 and 4.11: a tie in an overlay runs on into the same overlay of the next bar (design
+% §5.6).
+X:1
+T:A tie in an overlay
+M:2/4
+L:1/4
+K:C
+c d & e2- | f g & e2 |

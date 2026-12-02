@@ -157,6 +157,25 @@ cases! {
         screen: Some("settings"),
         ..BASE
     },
+    // The particles' row, which says their amount, turned from Max down to Medium: its help
+    // line below.
+    settings_screen_particle_amount: Case {
+        name: "settings-screen-particle-amount",
+        actions: "wait",
+        screen: Some("settings"),
+        keys: Some("Down Down Down Down Down Down Down Left"),
+        ..BASE
+    },
+    // 24 rows (960x540 at the default font size): the rows scroll with the selection, here Up
+    // to the last (#2243).
+    settings_screen_short: Case {
+        name: "settings-screen-short",
+        actions: "wait",
+        screen: Some("settings"),
+        keys: Some("Up"),
+        size: (80, 24),
+        ..BASE
+    },
     controls_screen: Case {
         name: "controls-screen",
         actions: "wait",

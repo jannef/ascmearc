@@ -1,0 +1,8 @@
+tune
+  X: 1
+  T: "A tie and a chain"
+  M: [4] over 4
+  L: 1 over 4
+  K: C
+body
+  music: c*2- c*2 bar(|) c- c- c- c bar(|)

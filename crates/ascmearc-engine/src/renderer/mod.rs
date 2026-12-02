@@ -27,6 +27,7 @@
 pub mod bloom;
 mod bytes;
 pub mod exposure;
+mod fill_probe;
 mod frost;
 mod gpu;
 #[cfg(test)]
@@ -43,8 +44,9 @@ pub(crate) mod tests;
 
 pub use gpu::{Gpu, OFFSCREEN_FORMAT, Offscreen};
 
-use crate::frontend::{Frame, GRID_ANIMS, GridAnim, Post};
+use crate::frontend::{Frame, GRID_ANIMS, GridAnim, Light, ParticleParams, Post};
 use bloom::Bloom;
+use fill_probe::FillProbe;
 use frost::Frosts;
 use particles::ParticleLayer;
 use pipelines::Pipelines;
@@ -53,7 +55,8 @@ use store::{Growing, Texels, Uniform};
 use wgpu::{BindGroup, TextureFormat};
 
 /// A console: its parameters, its four per-cell textures, and its light (one unlit texel each
-/// on the UI, which has none).
+/// on the UI, which has none): the grid, its flags, and dynamic light's point sources and their
+/// reach (no sources and one texel in basic light).
 #[derive(Debug)]
 struct ConsoleLayer {
     params: Uniform,
@@ -63,6 +66,8 @@ struct ConsoleLayer {
     anims: Texels,
     light: Texels,
     light_flags: Texels,
+    light_sources: Uniform,
+    light_reach: Texels,
     /// `None` when a texture it names was made anew.
     group: Option<BindGroup>,
 }
@@ -78,6 +83,12 @@ impl ConsoleLayer {
             anims: Texels::new(device, "console anims", TextureFormat::Rgba8Uint),
             light: Texels::new(device, "light", TextureFormat::Rgba32Float),
             light_flags: Texels::new(device, "light flags", TextureFormat::Rgba8Uint),
+            light_sources: Uniform::new(
+                device,
+                "light sources",
+                &bytes::light_sources([0.0; 3], &[]),
+            ),
+            light_reach: Texels::new(device, "light reach", TextureFormat::Rg32Uint),
             group: None,
         }
     }
@@ -100,6 +111,9 @@ pub struct Renderer {
     anim_table: Uniform,
     map: ConsoleLayer,
     ui: ConsoleLayer,
+    /// The map's last light was dynamic ([`Light::Sources`](crate::frontend::Light)): the map
+    /// and the particles are drawn with the pipelines that sum its point sources.
+    dynamic: bool,
     glyph_params: Uniform,
     glyph_quads: Quads,
     sky: Texels,
@@ -108,6 +122,10 @@ pub struct Renderer {
     /// after them.
     glyph_split: u32,
     particles: ParticleLayer,
+    /// The last frame's particle parameters (the fill probe reads its atlas's).
+    particle_params: ParticleParams,
+    /// The fill probe while it runs ([`Frame::measure_fill`]).
+    probe: Option<FillProbe>,
     /// The glow's two draws: the halos under the free glyphs, the glints over them.
     glow_params: [Uniform; 2],
     glow_quads: Quads,
@@ -299,12 +317,15 @@ impl Renderer {
             anim_table: Uniform::new(device, "animations", &anims),
             map: ConsoleLayer::new(device),
             ui: ConsoleLayer::new(device),
+            dynamic: false,
             glyph_params: Uniform::new(device, "glyphs", &bytes::glyphs(&Default::default())),
             glyph_quads: Quads::new("glyph quads", bytes::GLYPH_VERTEX),
             sky: Texels::new(device, "sky", TextureFormat::R8Unorm),
             glyph_group: None,
             glyph_split: 0,
             particles: ParticleLayer::new(gpu),
+            particle_params: ParticleParams::default(),
+            probe: None,
             glow_params,
             glow_quads: Quads::new("glow quads", bytes::GLOW_VERTEX),
             glow_atlas: Texels::new(device, "glow atlas", TextureFormat::Rgba8Unorm),
@@ -362,9 +383,23 @@ impl Renderer {
             }
         }
         if let Some(light) = frame.light.take() {
-            let values = self.map.light.set(gpu, light.size, &light.light);
-            let flags = (self.map.light_flags).set(gpu, light.size, &light.flags);
-            if values || flags {
+            let grid = light.grid();
+            let values = self.map.light.set(gpu, grid.size, &grid.light);
+            let flags = (self.map.light_flags).set(gpu, grid.size, &grid.flags);
+            let reach = match &light {
+                Light::Grid(_) => {
+                    let none = bytes::light_sources([0.0; 3], &[]);
+                    self.map.light_sources.write(gpu, &none);
+                    (self.map.light_reach).set(gpu, [1, 1], &[0; 8])
+                }
+                Light::Sources(sources) => {
+                    let lights = bytes::light_sources(sources.uv_tint, &sources.lights);
+                    self.map.light_sources.write(gpu, &lights);
+                    (self.map.light_reach).set(gpu, grid.size, &sources.reach)
+                }
+            };
+            self.dynamic = matches!(light, Light::Sources(_));
+            if values || flags || reach {
                 // The glow reads the map's flags too, and the particles its light.
                 (self.map.group, self.glow_groups) = (None, None);
                 self.particles.group = None;
@@ -384,6 +419,7 @@ impl Renderer {
             (self.glow_quads.buffer).set(gpu, &bytes::glow_vertices(&vertices));
         }
 
+        self.particle_params = frame.particles.params;
         self.particles.take(gpu, &mut frame.particles);
 
         let glyphs = &mut frame.glyphs;
@@ -421,6 +457,39 @@ impl Renderer {
         }
         self.time = frame.map.params.time;
         self.cell_height = frame.map.params.cell_size[1];
+        if frame.measure_fill {
+            self.measure_fill();
+        }
+    }
+
+    /// Starts the fill probe (`fill_probe.rs`), anew if it was running: the host steps it with
+    /// [`Renderer::fill_measured`].
+    fn measure_fill(&mut self) {
+        let inputs = fill_probe::Inputs {
+            frame_layout: &self.pipelines.frame_layout,
+            particles_layout: &self.pipelines.particles_layout,
+            smooth: &self.smooth,
+            sampler: &self.sampler,
+            light: [&self.map.light, &self.map.light_flags],
+            sources: (&self.map.light_sources, &self.map.light_reach),
+            params: self.particle_params,
+            hdr: self.post.bloom,
+            output: self.output,
+        };
+        self.probe = Some(FillProbe::new(&self.gpu, inputs));
+    }
+
+    /// Steps the fill probe a frame's `dt` after the last step, if it runs: a host calls it
+    /// once a tick, drawn or not. Its answer when it has one, for the client's input
+    /// ([`InputEvent::FillMeasured`](crate::frontend::InputEvent::FillMeasured)).
+    pub fn fill_measured(&mut self, dt: std::time::Duration) -> Option<Option<f32>> {
+        let probe = self.probe.as_mut()?;
+        let pipeline = self.pipelines.particles.get(probe.hdr());
+        let answer = probe.step(&self.gpu, pipeline, dt);
+        if answer.is_some() {
+            self.probe = None;
+        }
+        answer
     }
 
     /// The bind groups that were dropped because a texture they named was made anew.
@@ -446,6 +515,8 @@ impl Renderer {
                         view(&layer.light),
                         view(&layer.light_flags),
                         view(&self.sdf),
+                        layer.light_sources.binding(),
+                        view(&layer.light_reach),
                     ],
                 )
             });
@@ -470,6 +541,7 @@ impl Renderer {
             smooth,
             &self.sampler,
             [&self.map.light, &self.map.light_flags],
+            (&self.map.light_sources, &self.map.light_reach),
         );
         self.glow_groups.get_or_insert_with(|| {
             [0, 1].map(|top: usize| {
@@ -561,11 +633,16 @@ impl Renderer {
             let pipelines = &self.pipelines;
             let glow = pipelines.glow.get(hdr);
             let (glow_quads, indices) = (&self.glow_quads, &self.indices);
-            cover(&mut pass, pipelines.console.get(hdr), map);
+            let (map_console, particles) = if self.dynamic {
+                (&pipelines.console_dynamic, &pipelines.particles_dynamic)
+            } else {
+                (&pipelines.console, &pipelines.particles)
+            };
+            cover(&mut pass, map_console.get(hdr), map);
             quads(&mut pass, glow, &glows[0], glow_quads, indices);
             // The particles about the free glyphs' first part: the layer `under` beneath it
             // (and so beneath the creatures), the layer `over` above it and under the rest.
-            let (glyph, particle) = (pipelines.glyphs.get(hdr), pipelines.particles.get(hdr));
+            let (glyph, particle) = (pipelines.glyphs.get(hdr), particles.get(hdr));
             let (glyph_quads, split) = (&self.glyph_quads, self.glyph_split);
             self.particles.draw(&mut pass, particle, false);
             some_quads(&mut pass, glyph, glyphs, glyph_quads, indices, 0..split);

@@ -183,7 +183,8 @@ impl ParticleLayer {
     }
 
     /// Makes the bind group if it was dropped: the layer's own, the smooth atlas and its
-    /// sampler, and the map's light and its flags (at `lighting.wgsl`'s numbers).
+    /// sampler, and the map's light and its flags, its point sources and their reach (at
+    /// `lighting.wgsl`'s numbers).
     pub(super) fn bind(
         &mut self,
         device: &wgpu::Device,
@@ -191,6 +192,7 @@ impl ParticleLayer {
         smooth: &Texels,
         sampler: &wgpu::Sampler,
         light: [&Texels; 2],
+        (sources, reach): (&Uniform, &Texels),
     ) {
         if self.group.is_some() {
             return;
@@ -213,6 +215,8 @@ impl ParticleLayer {
             (7, wgpu::BindingResource::Sampler(sampler)),
             (9, view(light[0])),
             (10, view(light[1])),
+            (12, sources.binding()),
+            (13, view(reach)),
         ]
         .map(|(binding, resource)| wgpu::BindGroupEntry { binding, resource });
         self.group = Some(device.create_bind_group(&wgpu::BindGroupDescriptor {

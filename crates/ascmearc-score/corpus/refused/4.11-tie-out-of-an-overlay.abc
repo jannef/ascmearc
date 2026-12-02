@@ -1,0 +1,9 @@
+%abc-2.1
+% 7.4 and 4.11: a tie never crosses from one layer to another, and the next bar has no
+% overlay for this one to reach (design §5.6).
+X:1
+T:A tie out of an overlay
+M:2/4
+L:1/4
+K:C
+c d & e2- | f g |

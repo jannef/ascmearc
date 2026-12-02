@@ -12,12 +12,14 @@
 
 pub mod anim;
 pub mod atlas;
+pub mod clouds;
 pub mod color;
 pub mod console;
 pub mod free_glyph;
 pub mod glow;
 pub mod glyph_glow;
 pub mod grid;
+pub mod light_sources;
 pub mod lighting;
 pub mod modulation;
 pub mod particle_budget;
@@ -69,7 +71,7 @@ use crate::cli::Args;
 use crate::client::watch::{Seen, Tracked};
 use crate::frontend;
 use crate::game::GameContent;
-use crate::settings::{Palette, Role, Settings};
+use crate::settings::{Lighting, Palette, Role, Settings};
 use anim::AnimTable;
 use atlas::{Font, GlyphAtlas, glyph_set};
 use console::Console;
@@ -127,6 +129,8 @@ pub(crate) struct Rendering {
     pub font: Font,
     pub visual: VisualTime,
     pub effects: Effects,
+    /// The lighting drawn (`Settings::effective_lighting`), made with the effects.
+    pub lighting: Lighting,
     /// What the layout last laid out for: glyph animation and the palette, and the content.
     animated: Option<(bool, Palette)>,
     content: Seen,
@@ -153,6 +157,7 @@ impl Rendering {
                 frozen: args.freeze_time.is_some(),
             },
             effects: settings.effective_effects(args.reduced_effects),
+            lighting: settings.effective_lighting(args.reduced_effects),
             animated: None,
             content: Seen::default(),
             settings: Seen::default(),
@@ -170,6 +175,7 @@ impl Rendering {
             self.visual.seconds += dt;
         }
         self.effects = settings.effective_effects(reduced);
+        self.lighting = settings.effective_lighting(reduced);
     }
 
     /// Fits `console` to the surface; rebuilds the atlas when the font size or display scale

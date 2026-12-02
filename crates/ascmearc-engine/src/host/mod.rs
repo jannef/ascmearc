@@ -19,7 +19,8 @@
 //! SIGTERM, and a page being left are each an `InputEvent::CloseRequested`; the loop ends when
 //! a frame says [`Frame::quit`], and then everything is dropped in order, on the thread that
 //! made it: the renderer, the surface, the device, the window. The host starts no thread of
-//! its own, so nothing is waited for on the way out.
+//! its own but the sound's set-up thread (`sound`: only with the `audio-device` feature and a
+//! client that gives a maker, [`App::sound`]), which is waited for one wake at the most.
 
 #[cfg(target_os = "macos")]
 mod dock;
@@ -31,13 +32,15 @@ pub mod interrupt;
 pub mod keys;
 pub mod log;
 pub mod pump;
+#[cfg(not(target_arch = "wasm32"))]
+mod sound;
 mod surface;
 #[cfg(target_arch = "wasm32")]
 pub mod web;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod window;
 
-use crate::frontend::{Frame, InputEvent};
+use crate::frontend::{BufferMaker, Frame, InputEvent};
 
 #[cfg(not(target_arch = "wasm32"))]
 pub use headless::{Draw, run as run_headless};
@@ -57,6 +60,14 @@ pub trait App {
     /// client is [`run_headless`]'s, and [`run_window`] refuses it before it opens anything.
     fn captures(&self) -> bool {
         false
+    }
+
+    /// The maker of the client's sound buffers, asked for once when the window host starts
+    /// (docs/design/audio.md §2.4). `None` (the default): the client makes no sound, and the
+    /// host opens no device and starts no thread. Only the window host asks, and only with the
+    /// engine's `audio-device` feature.
+    fn sound(&mut self) -> Option<Box<dyn BufferMaker>> {
+        None
     }
 }
 

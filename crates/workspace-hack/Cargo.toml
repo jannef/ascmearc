@@ -20,12 +20,17 @@ repository.workspace = true
 # flate2 -> crc32fast, miniz_oxide -> simd-adler32: default features, as png has them.
 crc32fast = "1"
 simd-adler32 = "0.3"
+# ascmearc-synth -> libm: `arch` and `default`, as fontdue and naga turn them on in the game's
+# tree (the synthesiser's bits do not depend on them: its crate docs, "Bit-exact everywhere").
+libm = { version = "0.2", features = ["arch", "default"] }
 # rand_chacha -> ppv-lite86 -> zerocopy.
 zerocopy = { version = "0.8", features = ["derive"] }
 
 # Proc macros (serde_derive and thiserror-impl on syn 3) build on this on the host.
 [build-dependencies]
 syn = { version = "3", features = ["full"] }
+# And the proc macros on syn 2: the tests' tree turns on these two.
+syn2 = { package = "syn", version = "2", features = ["extra-traits", "visit-mut"] }
 
 # The workspace lints (`[workspace.lints]` in the root Cargo.toml) restated, since
 # `workspace = true` can't be combined with an override; keep the two in step.

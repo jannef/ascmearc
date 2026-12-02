@@ -2,15 +2,18 @@
 
 The design is `docs/design/music.md` (the plan, §16; the whole pipeline, §1). This file is
 what is built of it: the `ascmearc-score` crate, whose first stage reads ABC 2.1 text into a
-syntax tree. Nothing uses the crate yet.
+syntax tree and whose second expands a tune into its Timeline, the notes in the order they are
+played (design §5); beside them, the tempo map turns positions into exact seconds and seconds
+into samples (design §7.3). Nothing uses the crate yet.
 
 "§" with no other name is a section of *The abc music standard 2.1*
 (https://abcnotation.com/wiki/abc:standard:v2.1); "design §" is the design's.
 
 ## The crate
 
-`crates/ascmearc-score`: plain Rust below `ascmearc-core`, no dependency (`proptest` for its
-tests), no I/O, no clock, no threads, no `unsafe`, and **no floating-point arithmetic**
+`crates/ascmearc-score`: plain Rust below `ascmearc-core`, no dependency (for its tests
+`proptest`, `insta`, and, to read the corpus's abcjs files and its list of differences,
+`serde_json` and `toml`), no I/O, no clock, no threads, no `unsafe`, and **no floating-point arithmetic**
 (design §14): clippy's float-arithmetic lint is denied for the crate in `src/lib.rs`, and
 `src/float_tests.rs` reads the sources, tests included, and fails on a float type named
 anywhere or a float literal in the code (`0.5`, `1e3`, `2_f32`: they compare and call methods
@@ -53,7 +56,8 @@ construct gets one of three answers (design §4.1, §4.2):
   it: `I:abc-include`, a charset other than `utf-8` and `us-ascii`, an `I:abc-version` under
   2.1, the `!D.C.!` family (also as `S` and `O`), `%%MIDI voice ... mute`, and any `%%MIDI`
   line but `voice` and `chordprog`. The refusals that need the notes (broken rhythm between
-  unequal notes, nested repeats, a fermata on a bar line) are the next stage's.
+  unequal notes, nested repeats, a fermata on a bar line) are the expander's ("The
+  expander", below).
 
 After an error in a line of music the parser goes on from the next bar line; it reports at
 most `MAX_ERRORS` (20) errors and as many warnings, and `ParseErrors::truncated` says it
@@ -133,14 +137,17 @@ body                                          a tune's header ends here
 |---|---|---|
 | `standard/` | `<section>-<rule>.abc`: the standard's own example of a rule, or a minimal one where it gives none, with the sentence it tests in a comment. It parses without a warning | `.ast`: the tree, in the dump's notation |
 | `deprecated/` | one file for each deprecated form (design §4.1) | `.ast`, and `.warn`: its warnings |
-| `refused/` | a file that must not parse | `.err`: its errors |
+| `refused/` | a file that must not parse, or (the expander's refusals) must not expand | `.err`: its errors |
+| `ours/` | the game's pieces' abcjs notes (`<stem>.abcjs.json`; the pieces stay in `assets/music/`), and regressions | |
+
+Beside each case of `standard/` and `deprecated/` the expander adds `.expect`, its notes, and
+`.abcjs.json`, abcjs's ("The expander's corpus", below).
 
 **Every expectation is typed by hand from the standard's text**, never pasted from the
 parser's output: that is what makes it an oracle and not a snapshot. To add a case, write
 the `.abc` with its sentence, write the expectation, then run the test; where they differ,
 read the standard again before touching either. Warnings and errors are compared whole
-(text, line, column), so a reworded message moves its cases in the same PR. The next stage
-adds each case's notes (`.expect`) beside these files.
+(text, line, column), so a reworded message moves its cases in the same PR.
 
 **The standard's four sample tunes (§13) are not in the corpus whole.** The standard's page
 states no licence or terms for its text, so "their terms allow" (design §15.2) could not be
@@ -155,8 +162,9 @@ lines, which the standard does not define and the design refuses
   warning; the *Vorspiel* has its 37 voices of 136 bars, its provenance fields (`C:`, `S:`,
   `Z:`, design §3.3), and `I:propagate-accidentals` (design §4.3). It stands in for `cargo
   xtask music --check` until that exists (design §16, M4b).
-- `corpus_tests.rs`: each case against its hand-written tree, warnings, or errors, and the
-  printer's round trip of every case that parses.
+- `corpus_tests.rs`: each case against its hand-written tree, warnings, or errors (a refused
+  case by the parser or the expander), and the printer's round trip of every case that
+  parses.
 - `tests.rs`: spans of every kind of element; columns in characters; errors at their own
   character; the three line ends; the byte order mark; recovery at bar lines; the error limit;
   bytes that are not UTF-8; the bounds; the file header's definitions against a tune's.
@@ -169,6 +177,175 @@ lines, which the standard does not define and the design refuses
   quarter of a megabyte built to be slow if anything rescans.
 - The modules' own tests: the tables are sorted and complete against §4.14's list, the
   macros' rules, the clefs.
+
+## The expander
+
+`src/expand/` turns a parsed tune into a `Timeline` (design §5.2): its voices, each a list of
+items (a note, a chord, a rest) with their times as exact fractions of a whole note
+(`src/time.rs`: `Time`, reduced `i64` over `i64`, checked arithmetic, never rounded), the bar
+map as played, the score's tempo marks, and what was read and not played. `expand(text, file,
+tune, limits)` takes the tree and its text (for the lines and columns of an error);
+`compile(text, tune, limits)` parses and expands in one. The expander stops at its first error.
+
+| Module (`src/expand/`) | What |
+|---|---|
+| `mod.rs` | the entry points, the tune chosen by its `X:` (or the file's only one), `Limits`, the voices put together, the bounds (design §5.4) |
+| `timeline.rs` | the Timeline's types: `Timeline`, `Bar`, `TempoMark`, `TimelineVoice`, `Item`, `ChordNote`, `Grace`, `Mark`, `Pitch` (a MIDI number: ABC's `C` is 60) |
+| `key.rs` | key signatures, accidentals and how far they reach (§11.3), transposition |
+| `written/` | stage 1: each voice's written music in written bars: `mod.rs` the state, the header, and the fields; `notes.rs` lengths, broken rhythm, tuplets, chords, graces, decorations to marks, and every note's pitch; `bars.rs` bar lines, bar rests, endings, and overlays |
+| `unroll.rs` | stage 2: repeats, endings, and parts to the played order of the bars (design §5.5) |
+| `place.rs` | stage 3: the played bars laid end to end, ties joined on the played order (design §5.6), and every bar checked to add up (design §5.3) |
+
+Keys and accidentals are read in stage 1, in the written order, not in stage 3 as design §5.1
+lists them: a key signature is in force where it is written, an accidental only to its bar's
+end, and stage 2 unrolls whole bars. The orders differ only for a field written inside a repeated
+section: a `K:` in a first ending does not reach back to the repeat's start on the next pass,
+as a printed key change does not (`expand/tests.rs`). The one thing that needs the played order
+is a tie's second note, which `place.rs` reads there.
+
+### Decisions where the standard leaves room
+
+Each is held by a corpus case or a test in `src/expand/tests.rs`.
+
+| Question | Decision |
+|---|---|
+| Which tune plays | the one the caller names by its `X:`; with none named, the file's only tune. A file of several needs a name |
+| Music before any `V:` | the first voice the header declares, else a voice `1`. A declared voice with no music is left out |
+| Fields in the body | `K:`, `L:`, and `M:` are the current voice's; `Q:` and `P:` are at the voice's time and hold for every voice. `M:` and `P:` stand at a bar line; `K:` and `L:` anywhere. A body `M:` does not change the default `L:`, which the header's meter set |
+| A `K:` with no key (`K:clef=bass`) | keeps the key in force. `transpose=`, `octave=`, and a clef's `+8`/`-8` add (design §4.3), each in force until written again; a clef without `+8`/`-8` sets that part back to 0 |
+| Accidentals in an overlay | each layer has its own; a bar line clears them all. A grace note reads them and the key, and its own accidental reaches no other note |
+| A pitch | sounding pitch, MIDI 0 to 127; a note outside is an error |
+| Decorations | on the next note, chord, or rest, but `!crescendo)!` and `!diminuendo)!`, which stand **after** their last note (§4.14: "placed after the last note"). Before a bar line: a dynamic or a hairpin's end goes on to the next note; a fermata is refused (design §4.4); any other is ignored. On a rest only a dynamic, a hairpin's end, and a fermata are kept. What is ignored is counted in the Timeline's `ignored` |
+| Broken rhythm | between notes, chords, or rests of one length, tuplets applied; a note in two broken rhythms, and one across a bar line, are refused |
+| Tuplets | count notes, chords, and rests, not grace notes; may run over a bar line; must be complete before the music ends |
+| Bar rests | `Z4` stands alone in its bar and is four bars, each numbered; refused in free meter (there is no bar's length) |
+| An overlay (§7.4) | `&` sets the time back to the `n`th bar line before the time point (`&&`: the second); the overlay must fill its bars exactly and ends at the `n`th bar line after it, which is also the main music's bar line when that bar was still open. A repeat sign inside an overlay is refused |
+| A short bar (design §5.3) | allowed as the first bar of the tune or of a part (a pickup), and where a repeat sign, a section line, or a jump cuts a bar in two whose halves, in the played order, make one bar; the last bar may be the other half of the first |
+| Bar numbers | the written bars of a voice from 1, a pickup bar 0. The bar map is the first voice's; a bar's pass is how many times that written bar has been played |
+| Endings | the ending in force runs until the next ending, a section line, a `\|:`, or the first bar after its repeat is over. A section with endings plays as many passes as its highest ending names when that is more than its `:\|` counts: a `:\|` may simply close an ending (§4.10), so `\|: C \|1 D :\|2 E :\|3 F \|]` plays C D C E C F, as abcjs does (`4.10-three-endings`). An ending under no repeat is chosen by its part's playing (§4.10), and so are the endings of a part the order plays more than once that no `\|:` of the part governs, whose `:\|` then goes back nowhere: §4.10's `P:A4` example plays C D C E C F C G, as abcjs does (`4.10-variant-endings-parts`). An ending no pass or playing reaches under that count is refused. A `\|:` with no music after it repeats nothing and is ignored (§4.8's list of bar lines ends with one) |
+| Ties | a chord's tie (`[CE]-`) is on every note. A tie reaches a note of the same sounding pitch in the next item of its voice and layer; across a bar line also the same letter and octave written without an accidental, which keeps the first note's pitch. An item whose every note was tied into the one before stays as a `held` item, for its marks |
+| Tempo | a later `Q:` at the same place replaces the earlier, and the body's at the start the header's; two voices with different tempos at one time are refused; a `Q:` of text alone sets none |
+| Parts | a mark in any voice holds at its written time for every voice, which must have a bar line there. With a header `P:`, the music before the first mark plays once, then the parts in its order (at most `Limits::bars` of them); without one, the parts play as written, and a mark is still where a `:\|` with no `\|:` goes back to |
+| A chord note longer than its chord | sounds its own length (§4.17), and may ring on past the piece's `length`, which is where the advances end |
+
+### The timeline's dump
+
+`dump::timeline` (`src/dump.rs`) writes a Timeline for the snapshots and for reading:
+
+```
+timeline  1 voices  2 bars  length 2  notes 5   the counts
+bar     1    pass 1   at 0          meter 1     each bar as played: number, pass, start, meter (or free)
+tempo   0          1/4=100                     a tempo mark: time, beat = beats a minute
+voice 1 "Name"                                 a voice: its id and name
+  0          +1/4      C4 !p! (                an item: time, +advance, notes, marks
+  1/4        +1/4      [C4+1/2 E4]             a chord; a note's own length after + when it is not the advance
+  1/2        +1/4 &1   grace{G4*1/2} D4        a layer (overlay); grace notes with their written lengths
+  3/4        +1/4      held )                  every note tied into the item before
+  1          +1        rest                    a rest
+ignored !upbow! 1, chord symbol 1              what was read and not played, or `none`
+```
+
+`dump::notes` is the corpus's `.expect` notation: `voice ID`, then one line a sounding note,
+`onset length pitch`, in the voice's order (a file of several tunes gives each under `tune N`;
+a case that must not expand holds its one line `error: ...`).
+
+### The expander's corpus
+
+Beside each case of `corpus/standard/` and `corpus/deprecated/`, `.expect` holds its notes, and
+`refused/` holds the refusals only the notes show (`.err`): broken rhythm between unequal notes,
+nested repeats and repeats across a part, counts that disagree, an ending no pass reaches, a
+fermata on a bar line, a bar that does not add up, and each tie that cannot be joined. The
+standard's `4.11-tie-*` cases hold each row of design §5.6. A case of the standard's that
+does not play (its example breaks a rule of design §5, as `7-voices.abc`'s voices end apart)
+expects its error. The tuplet cases of `4.13-tuplet-n-*` and `-p-over-9` fill their bars with
+rests or a meter, so they play and their defaults are held by notes.
+
+Every `.expect` is checked by hand against the standard: the new cases were written first and
+the expander run after; for the parser's cases the expander's notes were read note by note
+against the standard's text and abcjs before they were kept.
+
+### The abcjs oracle
+
+`tools/abc-oracle/` holds `oracle.mjs` and abcjs (MIT, a dev tool, never shipped), pinned to
+an exact version in `package-lock.json`; `node_modules` is not committed. `cargo xtask
+abc-oracle` (docs/dev/cli.md) runs it over the corpus and the game's pieces and writes each
+file's notes as `.abcjs.json`: abcjs's playback sequence (`setUpAudio`, which runs under plain
+Node: no DOM shim is needed), each note's onset and length as exact fractions and its MIDI
+pitch, voice by voice, and its MIDI file as hex (for design §15.3's MIDI comparison, M2d).
+abcjs's times are floats rounded to six decimals; the script turns each into the simplest
+fraction within 3e-6. The files are committed, so the Rust test needs no Node; `--check`
+fails when one is stale, and runs in CI as the non-blocking job `abc-oracle` (its `npm ci`
+needs the network, which must not hold `main` red).
+
+`expand/corpus_tests.rs` compares our notes with abcjs's, voice by voice, and allows exactly
+the cases `corpus/differences.toml` lists: each says what differs, which of the two the
+standard supports (`ours`, `abcjs`, or `silent`), and why. A listed case that stops differing
+fails too. The kinds of difference so far: abcjs plays ornaments and grace notes as notes
+(here they are the performance's, design §6.2); it joins ties in the written order (here on
+the played order, design §5.6); it plays music the design refuses (bars that do not add up,
+voices that end apart, nested repeats); and a handful of its own departures from the
+standard (no macros, `|::` played twice, a chord's notes cut to its first's length).
+`refused/` is not compared: abcjs has no strict reading and plays what it can of any file.
+The *Vorspiel* plays as abcjs plays it, note for note.
+
+### The expander's tests
+
+- `expand/corpus_tests.rs`: each case's notes against its `.expect`; ours against abcjs's
+  but for the listed differences; and two `insta` snapshots on top, the dump of every corpus
+  case's Timeline and of the *Vorspiel*'s (`src/expand/snapshots/`).
+- `expand/tests.rs`: the *Vorspiel* (37 voices, 136 bars of 6/8, 102 whole notes, its one
+  tempo, its tied pedal), and the decisions above, each with its notes or error by hand.
+- `expand/proptests.rs` (design §15.3), over tunes generated valid by construction (1 to 3
+  voices, bars filled with notes, rests, chords, tied notes, and triplets, a repeat): every
+  bar of every voice adds up to its meter and every item lies inside the piece; transposing
+  by `n` moves every pitch by `n` and nothing else; doubling `L:` and halving every length
+  changes nothing; the printed tree expands the same (and the corpus's cases too). Over the
+  parser's generated files: the expander returns, with a Timeline or an error placed in the
+  text.
+- `time.rs`'s own tests: reduction, exact arithmetic, overflow as `None`, the order.
+
+## The tempo map
+
+`src/time/tempo.rs` (re-exported from `crate::time`) is design §7.3: `TempoMap::build` takes
+a `TempoPlan` of plain values and gives the map, or a `TempoError` naming what in the plan
+caused it (`Source`: tempo, ramp, or fermata by index; the next stage turns that into a file
+and a line). The plan is the piece's length; its base `tempos` (each a place and a **period**,
+seconds a whole note: `period(beat, bpm)`, or `TempoMark::period` for a `Q:`); its `ramps`
+(from, to, the period they end on, the step); its fermata stretches and their factor; the
+rest after it (the loop's, design §7.4, counted in `T`); and a `grid` that every other time to
+be asked (onsets, ends, lane points) sits on. It needs no performance file: where the plan
+comes from (the score's `Q:`, a performance's `[tempo]` tables) is the next step's (design §16,
+M2c).
+
+The layers, in design §6.3's order: the base tempos, each to the next; each ramp replacing them
+over its span with steps `p_0 + (p_1 − p_0)(k + 1)/N`, where `p_0` is the period in force at the
+ramp's start without it (a base tempo there, or an earlier ramp's held end), its last step's
+tempo holding until the next base tempo (one written at the ramp's very end takes over there)
+or ramp; the fermatas multiplying whatever is under their stretches, whose two ends become
+boundaries. Two equal stretches are one fermata; others that overlap are refused. Neighbours
+with one period are then one segment, so the map is canonical.
+
+The map is `grid` (`D`), `base` (`B`, the lcm of the periods' denominators and the rest's, so a
+pass's length is over `D × B` too: design §7.4), the `segments` (each a `from` in `1/D` whole notes and a
+`period` in `1/B` seconds), and the `end`. `seconds(t)` is `S(t)`, an integer over `D × B` (a
+`Seconds`); `samples(u, rate)` is the one rounding, half up, a floor below zero. The five limits
+of §7.3 are constants: `GRID` (2^32, the expander's), `BASE_MAX` (2^48), `SECONDS_MAX` (2^17),
+`PERIOD_MIN` and `PERIOD_MAX` (2^-14 and 2^15 s a whole note), and `RATE_MAX` (2^20 Hz, which
+`samples` refuses past). They are the bounds of the proof that the `i128` arithmetic cannot
+overflow, not tuning, so they are not data. A sixth, `SEGMENTS_MAX` (2^20), guards memory: a
+ramp's steps are counted before any is made.
+
+Its tests: `time/tempo_tests.rs` by hand (design §7.3's worked example whole, built from the
+*Vorspiel*'s own `Q:` and length: `D` = 8, `B` = 351, the ramp's 1009/39 s, the piece's 10681/39
+s, the last sample at five rates; a fermata's segments; a fermata inside a ramp; two fermatas
+over one stretch; base tempos and ramps; a piece at all five limits at once and one past each,
+refused with its cause); `time/tempo_proptests.rs` (design §15.3, §15.4): over small generated
+plans, the segments cover the piece, `D` is the grid and `B` exactly the lcm of the periods'
+denominators, and every period and `S(t)` equal design §6.3's layers evaluated directly with no
+segment list; over plans at the limits, a plan is refused for its length exactly when its
+seconds (summed from the plan in big integers) pass 2^17, and every sample number of an
+accepted one, at every rate up to 2^20 and below zero, equals one computed in big integers
+(`time/big.rs`, a test-only schoolbook implementation sharing no code with `tempo.rs`).
 
 ## Fuzzing
 
