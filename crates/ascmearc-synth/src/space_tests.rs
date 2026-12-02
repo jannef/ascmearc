@@ -1,9 +1,12 @@
 //! Space and stereo against their definitions (docs/design/audio.md §4.9, §8.2): the echo and
-//! its spread, the room and its width, a layer's pan, the LFE feed, and the trim.
+//! its spread, the room and its width, a layer's pan, the LFE feed, and the trim; music's hall
+//! (#2452): its rears the wide room's answer, apart, falling in its decay, quiet by its tail, and
+//! cleared to silence.
 
+use crate::filter::flush;
 use crate::loudness::{self, Loudness};
 use crate::sound::{Category, Echo, Layer, Reverb, Sound, Wave};
-use crate::space::{LowFeed, Space};
+use crate::space::{Hall, LowFeed, Space};
 use crate::test_support::rms;
 use crate::voice::{Rendering, Voice, render};
 
@@ -486,4 +489,129 @@ fn the_seed_names_the_noise() {
         render(&named, 48000, 0, &mix).expect("a rendering"),
         original
     );
+}
+
+/// A hall of the shipped kind's shape: wide, so each rear its own room.
+fn hall_reverb(width: f64) -> Reverb {
+    Reverb {
+        size: 2.5,
+        decay: 1.8,
+        damp: 20000.0,
+        mix: 0.5,
+        width,
+    }
+}
+
+/// The hall's rears to a click and `count - 1` samples of silence.
+fn hall_answer(hall: &mut Hall, count: usize) -> (Vec<f64>, Vec<f64>) {
+    (0..count)
+        .map(|n| hall.tick(if n == 0 { 1.0 } else { 0.0 }))
+        .unzip()
+}
+
+/// At width 1 the hall's rears are apart (each its own room), and each falls 60 dB in its
+/// decay, at every rate.
+#[test]
+fn the_halls_rears_are_apart_and_fall_in_their_decay() {
+    for rate in RATES {
+        let rate = f64::from(rate);
+        let reverb = hall_reverb(1.0);
+        let mut hall = Hall::new(&reverb, rate);
+        let count = (2.0 * reverb.decay * rate) as usize;
+        let (left, right) = hall_answer(&mut hall, count);
+        // The two rears never agree, and how alike they are is small.
+        assert_ne!(left, right);
+        let dot: f64 = left.iter().zip(&right).map(|(a, b)| a * b).sum();
+        let norm = (left.iter().map(|a| a * a).sum::<f64>()
+            * right.iter().map(|b| b * b).sum::<f64>())
+        .sqrt();
+        assert!(
+            (dot / norm).abs() < 0.2,
+            "{rate} Hz: alike by {}",
+            dot / norm
+        );
+        for (name, answer) in [("left", &left), ("right", &right)] {
+            let measured = decay_time(answer, rate);
+            assert!(
+                (measured - reverb.decay).abs() < 0.1 * reverb.decay,
+                "{name} at {rate} Hz: {measured} s"
+            );
+            assert!(answer.iter().all(|x| x.is_finite()));
+        }
+    }
+}
+
+/// The hall is the wide room's answer: fed the same, the room's ears where there is no dry
+/// signal are the hall's rears, to the bit.
+#[test]
+fn the_hall_is_the_rooms_answer_without_the_dry_sound() {
+    let rate = 48000.0;
+    for width in [0.0, 0.5, 1.0] {
+        let reverb = hall_reverb(width);
+        let mut hall = Hall::new(&reverb, rate);
+        // At width 0 a sound's room is one room in both ears; the hall's two rooms are then
+        // shared alike, so its rears are one answer too.
+        if width == 0.0 {
+            let (left, right) = hall_answer(&mut hall, 4800);
+            assert_eq!(left, right, "width 0: one answer in both rears");
+            continue;
+        }
+        let mut room = Space::new(None, Some(&reverb), rate, true).expect("a room");
+        for n in 0..9600 {
+            let x = if n % 977 == 0 { 0.5 } else { 0.0 };
+            let (a, b) = hall.tick(x);
+            let (l, r) = room.tick_stereo(x, x);
+            if x == 0.0 {
+                let (l, r) = (flush(l), flush(r));
+                assert_eq!(
+                    (a.to_bits(), b.to_bits()),
+                    (l.to_bits(), r.to_bits()),
+                    "{n}"
+                );
+            }
+        }
+    }
+}
+
+/// By its tail the hall's answer is 60 dB under its loudest; cleared, it answers as a new one.
+#[test]
+fn the_hall_is_quiet_by_its_tail_and_clears_to_new() {
+    for rate in RATES {
+        let rate = f64::from(rate);
+        let reverb = Reverb {
+            damp: 5000.0,
+            ..hall_reverb(1.0)
+        };
+        let tail = Hall::tail(&reverb, rate) as usize;
+        let mut hall = Hall::new(&reverb, rate);
+        let (left, right) = hall_answer(&mut hall, tail + 1);
+        let peak = left
+            .iter()
+            .chain(&right)
+            .fold(0.0_f64, |m, x| m.max(x.abs()));
+        let end = left[tail].abs().max(right[tail].abs());
+        assert!(end < peak * 1e-3, "{rate} Hz: {end} of {peak}");
+        hall.clear();
+        let mut new = Hall::new(&reverb, rate);
+        assert_eq!(hall_answer(&mut hall, 4000), hall_answer(&mut new, 4000));
+    }
+}
+
+/// Every hall number out of its range is refused by name; the shipped shape is taken.
+#[test]
+fn a_hall_out_of_range_is_named() {
+    assert!(Hall::check(&hall_reverb(1.0)).is_ok());
+    let wrong = |reverb: Reverb| Hall::check(&reverb).map_err(|(field, _, _)| field);
+    let good = hall_reverb(1.0);
+    assert_eq!(wrong(Reverb { size: 9.0, ..good }), Err("size"));
+    assert_eq!(wrong(Reverb { decay: 0.0, ..good }), Err("decay"));
+    assert_eq!(wrong(Reverb { damp: 10.0, ..good }), Err("damp"));
+    assert_eq!(
+        wrong(Reverb {
+            mix: f64::NAN,
+            ..good
+        }),
+        Err("mix")
+    );
+    assert_eq!(wrong(Reverb { width: 2.0, ..good }), Err("width"));
 }

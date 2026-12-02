@@ -10,8 +10,8 @@
 //! a piece and reads it back through it, so a piece that packs is one that times, and damaged
 //! bytes are refused with a reason before a sample is made.
 //!
-//! **The format** ([`KIND`]): little-endian; the numbers ([`Music`]), the loader's voice count,
-//! the cost at each quality tier ([`TIERS`]), the tempo map, the loop, then the channels, the notes, the note ramps, and the lanes, each
+//! **The format** ([`KIND`]): little-endian; the numbers ([`Music`], the hall last: a byte and
+//! five `f64`), the loader's voice count, the cost at each quality tier ([`TIERS`]), the tempo map, the loop, then the channels, the notes, the note ramps, and the lanes, each
 //! a `u32` count and fixed-size records, then the patches as a sound set's bytes
 //! (`ascmearc_synth::set`). Times are in the tempo map's `1/D` whole notes, values in 16.16
 //! fixed point, as the score has them: nothing is rounded here.
@@ -26,14 +26,16 @@ use ascmearc_synth::loudness;
 use ascmearc_synth::player::{NOTES as NOTE_VOICES, STEAL_FADE};
 use ascmearc_synth::section::{self, Players};
 use ascmearc_synth::sound::PatchLimits;
-use ascmearc_synth::{Loudness, Sound, cost, set, slot, tail_seconds, validate_patch};
+use ascmearc_synth::{
+    Hall, Loudness, Reverb, Sound, cost, set, slot, tail_seconds, validate_patch,
+};
 
 use crate::Error;
 use crate::bytes::Out;
 use crate::reading::Reading;
 
 /// The format's number.
-pub const KIND: u16 = 3;
+pub const KIND: u16 = 4;
 
 /// The music quality tiers (#2451): each plays a section's written players at a share of
 /// [`Music::quality`]. The last is Max, which plays them all and is never held to the budget.
@@ -109,6 +111,9 @@ pub struct Music {
     pub quality: [u16; TIERS],
     /// How a section's players differ: the mix's `[music.players]`.
     pub players: Players,
+    /// The hall in the rear speakers (#2452): the mix's `[music.hall]`, for a piece whose
+    /// performance asks for it (`[piece].hall`); `None`, a stereo stream as ever.
+    pub hall: Option<Reverb>,
 }
 
 impl Music {
@@ -122,6 +127,7 @@ impl Music {
         window: 0.4,
         quality: [0, 250, 500, 1000],
         players: Players::DEFAULT,
+        hall: None,
     };
 }
 
@@ -366,6 +372,7 @@ impl Piece {
         for (_, value, _) in m.players.fields() {
             out.f64(value);
         }
+        write_hall(&mut out, m.hall);
         out.u32(self.peak);
         for cost in self.costs {
             out.u64(cost);
@@ -573,8 +580,48 @@ fn within(value: i64, range: (i64, i64), what: impl Fn() -> String) -> Result<()
     Ok(())
 }
 
+/// The hall as the packed piece and the timed score both hold it: a byte, 1 with a hall, and
+/// its five numbers (zeros without), so the place of what follows does not depend on it.
+pub(crate) fn write_hall(out: &mut Out, hall: Option<Reverb>) {
+    out.u8(u8::from(hall.is_some()));
+    let r = hall.unwrap_or(Reverb {
+        size: 0.0,
+        decay: 0.0,
+        damp: 0.0,
+        mix: 0.0,
+        width: 0.0,
+    });
+    for value in [r.size, r.decay, r.damp, r.mix, r.width] {
+        out.f64(value);
+    }
+}
+
+/// The hall from its byte and its five numbers ([`write_hall`]): `None` for the byte 0, an
+/// error for another than 0 or 1.
+pub(crate) fn hall_of(
+    flag: u8,
+    [size, decay, damp, mix, width]: [f64; 5],
+) -> Result<Option<Reverb>, Error> {
+    match flag {
+        0 => Ok(None),
+        1 => Ok(Some(Reverb {
+            size,
+            decay,
+            damp,
+            mix,
+            width,
+        })),
+        _ => Err(Error::new(format!("a hall's byte of {flag}"))),
+    }
+}
+
 pub(crate) fn check_music(m: &Music) -> Result<(), Error> {
     let fail = |what: &str, value: f64| Err(Error::new(format!("{what}: {value} is out of range")));
+    if let Some(hall) = &m.hall
+        && let Err((field, value, _)) = Hall::check(hall)
+    {
+        return fail(&format!("hall.{field}"), value);
+    }
     if m.voices == 0 || m.voices as usize > NOTE_VOICES {
         return fail("voices", f64::from(m.voices));
     }

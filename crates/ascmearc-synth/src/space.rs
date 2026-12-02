@@ -14,6 +14,7 @@
 
 use std::f64::consts::PI;
 
+use crate::check::{Range, range};
 use crate::filter::flush;
 use crate::sound::{Echo, Reverb};
 
@@ -153,6 +154,19 @@ impl Room {
             wet = allpass.tick(wet);
         }
         self.wet * wet
+    }
+
+    /// Silent again, as it was made: every line and state zero. No allocation.
+    fn clear(&mut self) {
+        for comb in &mut self.combs {
+            comb.line.fill(0.0);
+            comb.at = 0;
+            comb.low = 0.0;
+        }
+        for allpass in &mut self.allpasses {
+            allpass.line.fill(0.0);
+            allpass.at = 0;
+        }
     }
 }
 
@@ -294,6 +308,77 @@ impl Space {
             }
         }
         (left, right)
+    }
+}
+
+/// Music's hall (#2452; docs/dev/music.md "The hall"): the late answer of the sound's room,
+/// for the rear speakers, while the orchestra stays dry in front. Two rooms of the room's two
+/// sets of lengths (the wide room's), fed the same signal, each rear taking `own` of its room
+/// and `other` of the other's by the reverb's `width` (1: each its own, so the rears never
+/// agree), as the wide room's ears do. Its answer alone: nothing of what went in.
+///
+/// Made once (its lines are allocated with it); [`Hall::tick`] allocates nothing.
+#[derive(Clone, Debug)]
+pub struct Hall {
+    left: Room,
+    right: Room,
+    own: f64,
+    other: f64,
+}
+
+impl Hall {
+    /// The hall of `reverb`'s numbers at `rate` Hz.
+    pub fn new(reverb: &Reverb, rate: f64) -> Hall {
+        let (own, other) = pair(reverb.width);
+        let root = libm::sqrt(0.5);
+        Hall {
+            left: Room::new(reverb, rate, &COMBS, &ALLPASSES),
+            right: Room::new(reverb, rate, &COMBS_RIGHT, &ALLPASSES_RIGHT),
+            own: own * root,
+            other: other * root,
+        }
+    }
+
+    /// The hall's numbers against a sound's room's ranges (`check::range::REVERB_*`): the
+    /// first out of its range, with its name, its value, and the range.
+    pub fn check(reverb: &Reverb) -> Result<(), (&'static str, f64, Range)> {
+        [
+            ("size", reverb.size, range::REVERB_SIZE),
+            ("decay", reverb.decay, range::REVERB_DECAY),
+            ("damp", reverb.damp, range::REVERB_DAMP),
+            ("mix", reverb.mix, range::REVERB_MIX),
+            ("width", reverb.width, range::REVERB_WIDTH),
+        ]
+        .into_iter()
+        .find(|(_, value, range)| !range.holds(*value))
+        .map_or(Ok(()), Err)
+    }
+
+    /// Samples at `rate` the hall rings on after its last sound: its longest path through the
+    /// lines, and `decay` (60 dB down) after it, rounded up.
+    pub fn tail(reverb: &Reverb, rate: f64) -> u64 {
+        let longest = |combs: &[f64; 6], allpasses: &[f64; 3]| {
+            combs.iter().fold(0.0, |a: f64, &b| a.max(b)) + allpasses.iter().sum::<f64>()
+        };
+        let lines = longest(&COMBS, &ALLPASSES).max(longest(&COMBS_RIGHT, &ALLPASSES_RIGHT));
+        libm::ceil((lines * reverb.size + reverb.decay) * rate) as u64
+    }
+
+    /// Silent again, as it was made. No allocation.
+    pub fn clear(&mut self) {
+        self.left.clear();
+        self.right.clear();
+    }
+
+    /// The rears' answer to `x`, the front's mid: left and right, each flushed to zero under
+    /// the filters' `TINY`, as a state is, so that no slow subnormal leaves it.
+    pub fn tick(&mut self, x: f64) -> (f64, f64) {
+        let first = self.left.wet(x);
+        let second = self.right.wet(x);
+        (
+            flush(self.own * first + self.other * second),
+            flush(self.own * second + self.other * first),
+        )
     }
 }
 

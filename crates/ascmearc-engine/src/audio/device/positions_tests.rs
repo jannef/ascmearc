@@ -27,10 +27,16 @@ fn the_labels_are_the_speakers() {
         (42, Centre),
         (4, Lfe),
         (37, Lfe),
-        (5, Surround),
-        (6, Surround),
-        (33, Surround),
-        (34, Surround),
+        (5, SurroundLeft),
+        (6, SurroundRight),
+        (33, SurroundLeft),
+        (34, SurroundRight),
+        (10, SurroundLeft),
+        (11, SurroundRight),
+        (55, SurroundLeft),
+        (56, SurroundRight),
+        (63, SurroundLeft),
+        (64, SurroundRight),
         (12, Top),
         (13, Top),
         (52, Top),
@@ -58,6 +64,13 @@ fn described_layouts_make_their_kinds() {
         (layout.kind, layout.left, layout.right, layout.lfe),
         (Kind::FiveOne, 0, 2, Some(5))
     );
+    assert_eq!(layout.surrounds, [Some([3, 4]), None]);
+    // The rears' sides as the labels say, the right one first.
+    let swapped =
+        Layout::from_positions(&parse(&described(&[1, 2, 3, 4, 6, 5])).expect("a layout"));
+    assert_eq!(swapped.surrounds, [Some([5, 4]), None]);
+    // Two left surrounds and no right one are no layout of the table.
+    assert_eq!(kind(&described(&[1, 2, 5, 5])), Some(Kind::Stereo));
     assert_eq!(
         kind(&described(&[1, 2, 3, 4, 5, 6, 33, 34])),
         Some(Kind::SevenOne)

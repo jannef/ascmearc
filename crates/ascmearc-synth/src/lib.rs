@@ -31,7 +31,7 @@
 //! - `brass`, `breath`, `formant`, and [`winds`] (their ranges and checks): the orchestra's
 //!   brass and woodwinds, a low-pass that follows a note's dynamic, a scoop onto the pitch, a
 //!   breath noise inside a layer, and formant peaks (docs/design/synth-orchestra/brass-winds.md).
-//! - `space`: the sound's echo and room, and the LFE feed's low-pass.
+//! - `space`: the sound's echo and room, music's hall ([`Hall`]), and the LFE feed's low-pass.
 //! - [`voice`]: the streaming voice, a layer's pan, and [`render`], which makes the rendering
 //!   equal and cuts a spaced sound's silent end.
 //! - [`loudness`]: ITU-R BS.1770's measure, and how a rendering is made equal by it.
@@ -150,6 +150,7 @@ pub use sound::{
     Breath, Category, Curve, Echo, Formant, Jitter, Jump, Layer, Limits, MAX_PARTIALS, Move, Onset,
     Partial, PatchLimits, Pluck, Reverb, Scoop, Sound, Tremolo, Unison, Vibrato, Wave,
 };
+pub use space::Hall;
 pub use voice::{Rendering, Voice, render, render_muffled};
 
 #[cfg(test)]

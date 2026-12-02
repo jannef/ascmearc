@@ -149,6 +149,10 @@ fn quanta(worker: &mut Worker, worklet: &mut Worklet, quanta: usize) -> Vec<f32>
 struct Desk(MusicStream<Arc<[u8]>>);
 
 impl Stream for Desk {
+    fn rears(&self) -> bool {
+        self.0.rears()
+    }
+
     fn render(&mut self, out: &mut [f32]) -> bool {
         self.0.render(out)
     }

@@ -36,7 +36,7 @@ use crate::{target_dir, workspace_root};
 const USAGE: &str = "usage: cargo xtask music [PIECE.abc...] [--midi] [--dump] [--wav] \
                      [--rate HZ] [--quality auto|low|medium|high|max] [--seconds S] [--sheet] \
                      [--zoom S]... | --check [--bless | --threads N] | --bench-ahead [--seconds S] [--threads N] \
-                     [--rate HZ] [--quality Q] [--lead MS] [--qos interactive|default|background]";
+                     [--rate HZ] [--quality Q] [--lead MS] [--qos interactive|default|background] | --surround [--seconds S] [--rate HZ] [--quality Q] [--sheet]";
 
 /// Seconds a `--zoom` sheet shows.
 const ZOOM: u32 = 20;
@@ -52,6 +52,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
     let (mut check, mut bless) = (false, false);
     let mut threads = None;
     let mut bench = false;
+    let mut surround = false;
     let mut ring = crate::music_bench::Ring::default();
     let mut pieces = Vec::new();
     let mut words = args.iter();
@@ -81,6 +82,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
             "--bless" => bless = true,
             "--threads" => threads = Some(number("--threads")?),
             "--bench-ahead" => bench = true,
+            "--surround" => surround = true,
             "--lead" => ring.lead = Some(number("--lead")?),
             "--qos" => {
                 ring.qos = Some(
@@ -95,6 +97,9 @@ pub fn run(args: &[String]) -> Result<(), String> {
             flag if flag.starts_with("--") => return Err(format!("{USAGE}: unknown {flag}")),
             path => pieces.push(PathBuf::from(path)),
         }
+    }
+    if surround {
+        return crate::music_surround::surround(seconds, rate, quality, sheets.whole);
     }
     if bench {
         let cores = std::thread::available_parallelism().map_or(1, std::num::NonZero::get);

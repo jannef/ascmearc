@@ -213,7 +213,15 @@ pub trait BufferMaker: Send {
 /// audio is made; it never rides in a frame. The mixer holds it in a slot, under a gain of the
 /// slot's own, on a bus.
 pub trait Stream: Send {
-    /// The next frames, stereo and interleaved, at the device's rate: `out` is wholly written.
+    /// Whether its frames carry a rear pair (#2452: music's hall): four samples a frame, the
+    /// front's left and right and then the rear's, for the mixer's rear plane (the surrounds,
+    /// or folded into the ears: `audio/layout.rs`). Else two, the front's. The same for the
+    /// stream's whole life; none by default.
+    fn rears(&self) -> bool {
+        false
+    }
+    /// The next frames, interleaved ([`Stream::rears`] says how many samples a frame), at the
+    /// device's rate: `out` is wholly written.
     /// It allocates nothing, frees nothing, locks nothing, and does no I/O when it is on the
     /// audio thread (the web's, and the desktop's with nothing rendered ahead); a stream the
     /// desktop renders ahead (`audio/ahead.rs`) is rendered on a thread of the set-up thread's,
@@ -229,6 +237,10 @@ pub trait Stream: Send {
 }
 
 impl<T: Stream + ?Sized> Stream for Box<T> {
+    fn rears(&self) -> bool {
+        (**self).rears()
+    }
+
     fn render(&mut self, out: &mut [f32]) -> bool {
         (**self).render(out)
     }

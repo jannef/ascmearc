@@ -4,25 +4,30 @@
 //! one control music has, mono.
 //!
 //! - **It says when it has ended**: a looped piece never does; one with no loop once its last
-//!   voice's tail is over.
+//!   voice's tail is over, and its hall's.
 //! - **A hold above 1 writes each frame that many times** (design §11.5), counted from the
 //!   stream's first frame and not from a block's, so a block's edge anywhere changes nothing:
 //!   the output is the piece at the lower rate with each frame repeated, bit for bit.
+//! - **A piece with a hall** (#2452; docs/dev/music.md "The hall") has **rears**: four samples
+//!   a frame, the front as ever and then the hall's left and right, the synthesiser's
+//!   [`Hall`] fed the front's mid at the timed rate (under a hold, before the frame is
+//!   repeated). The front is the same bits as the piece's without a hall.
 //! - **Made whole off the audio thread** ([`MusicStream::new`], [`MusicStream::at`]: the pool
-//!   allocated); **started again in place** by [`MusicStream::reset`], which allocates nothing.
-//!   `render`, `set`, and `reset` allocate nothing, free nothing, and lock nothing.
+//!   allocated, and the hall's lines); **started again in place** by [`MusicStream::reset`],
+//!   which allocates nothing. `render`, `set`, and `reset` allocate nothing, free nothing, and
+//!   lock nothing.
 //! - **Its voices are rendered by a crew** (`ascmearc_synth::crew`): [`InTurn`], one group on
 //!   the caller's thread, unless it is made [`MusicStream::with_crew`] (the desktop's
 //!   [`Band`](crate::band::Band) of threads, when the stream is rendered ahead of the audio
 //!   thread). The same bits either way.
 
-use ascmearc_synth::{Crew, InTurn, Player};
+use ascmearc_synth::{Crew, Hall, InTurn, Player};
 
 use crate::Error;
 use crate::cursor::{Cursor, Mark};
 use crate::timed::Timed;
 
-/// Frames of the lower rate made at once under a hold: the stack's scratch.
+/// Frames of the lower rate made at once under a hold or for a hall: the stack's scratch.
 const HELD: usize = 256;
 
 /// The control that reads every pan as 0: any value but 0 is on.
@@ -35,8 +40,10 @@ pub struct MusicStream<B: AsRef<[u8]>, C = InTurn> {
     cursor: Cursor,
     player: Player,
     crew: C,
-    /// The frame being held, and the copies of it still to write.
-    frame: [f32; 2],
+    /// The hall, and the samples it rings on for after the piece's end.
+    hall: Option<(Hall, u64)>,
+    /// The frame being held (its rears too, with a hall), and the copies of it still to write.
+    frame: [f32; 4],
     copies: u32,
 }
 
@@ -48,7 +55,7 @@ impl<B: AsRef<[u8]>> MusicStream<B> {
 
     /// A stream of `timed` from `mark` (design §11.6): the same beat, at `timed`'s rate, with
     /// the notes that span it sounding at their true age. A scan of the notes, made where the
-    /// stream is made.
+    /// stream is made. Its hall starts from silence.
     pub fn at(timed: Timed<B>, mark: Mark) -> Result<MusicStream<B>, Error> {
         MusicStream::with_crew(timed, Some(mark), InTurn(1))
     }
@@ -63,42 +70,57 @@ impl<B: AsRef<[u8]>, C: Crew<Timed<B>>> MusicStream<B, C> {
             None => Cursor::new(&timed),
             Some(mark) => Cursor::at(&timed, mark, &mut player)?,
         };
+        let rate = f64::from(timed.rate());
+        let hall =
+            (timed.hall()).map(|reverb| (Hall::new(&reverb, rate), Hall::tail(&reverb, rate)));
         Ok(MusicStream {
             cursor,
             timed,
             player,
             crew,
-            frame: [0.0; 2],
+            hall,
+            frame: [0.0; 4],
             copies: 0,
         })
     }
 
-    /// From the start again, every voice free. No allocation; the work is bounded by the pool.
+    /// From the start again, every voice free and the hall silent. No allocation; the work is
+    /// bounded by the pool and the hall's lines.
     pub fn reset(&mut self) {
         self.cursor = Cursor::new(&self.timed);
         self.player.reset();
+        if let Some((hall, _)) = &mut self.hall {
+            hall.clear();
+        }
         self.copies = 0;
     }
 
-    /// The next frames at the device's rate, stereo and interleaved. Returns whether more is to
-    /// come; once it says no, the rest of the piece is silence.
+    /// Whether its frames carry the hall's rears: four samples a frame, else two.
+    pub fn rears(&self) -> bool {
+        self.hall.is_some()
+    }
+
+    /// The next frames at the device's rate, interleaved: stereo, or four samples a frame with
+    /// [`MusicStream::rears`]. Returns whether more is to come; once it says no, the rest of
+    /// the piece is silence.
     ///
     /// # Panics
     ///
-    /// If `out`'s length is odd.
+    /// If `out`'s length is not a whole number of frames.
     pub fn render(&mut self, out: &mut [f32]) -> bool {
-        assert!(out.len().is_multiple_of(2), "two channels, interleaved");
+        let width = if self.rears() { 4 } else { 2 };
+        assert!(out.len().is_multiple_of(width), "whole frames, interleaved");
         let hold = self.timed.hold();
-        if hold == 1 {
+        if hold == 1 && self.hall.is_none() {
             (self.cursor).block_with(&self.timed, &mut self.player, &mut self.crew, out);
             self.crew.rest();
             return self.more();
         }
-        let frames = out.len() / 2;
+        let frames = out.len() / width;
         let mut done = 0;
         while done < frames {
             if self.copies > 0 {
-                out[2 * done..2 * done + 2].copy_from_slice(&self.frame);
+                out[width * done..width * (done + 1)].copy_from_slice(&self.frame[..width]);
                 self.copies -= 1;
                 done += 1;
                 continue;
@@ -107,11 +129,18 @@ impl<B: AsRef<[u8]>, C: Crew<Timed<B>>> MusicStream<B, C> {
             let mut scratch = [0.0_f32; 2 * HELD];
             let made = &mut scratch[..2 * want];
             (self.cursor).block_with(&self.timed, &mut self.player, &mut self.crew, made);
-            for pair in made.as_chunks::<2>().0 {
-                self.frame = *pair;
+            for &[left, right] in made.as_chunks::<2>().0 {
+                let [rear_left, rear_right] = match &mut self.hall {
+                    Some((hall, _)) => {
+                        let (a, b) = hall.tick(0.5 * (f64::from(left) + f64::from(right)));
+                        [a as f32, b as f32]
+                    }
+                    None => [0.0; 2],
+                };
+                self.frame = [left, right, rear_left, rear_right];
                 self.copies = hold;
                 while self.copies > 0 && done < frames {
-                    out[2 * done..2 * done + 2].copy_from_slice(&self.frame);
+                    out[width * done..width * (done + 1)].copy_from_slice(&self.frame[..width]);
                     self.copies -= 1;
                     done += 1;
                 }
@@ -122,7 +151,8 @@ impl<B: AsRef<[u8]>, C: Crew<Timed<B>>> MusicStream<B, C> {
     }
 
     fn more(&self) -> bool {
-        self.timed.looped() || self.cursor.position() < self.timed.end()
+        let tail = self.hall.as_ref().map_or(0, |&(_, tail)| tail);
+        self.timed.looped() || self.cursor.position() < self.timed.end().saturating_add(tail)
     }
 
     /// A control: [`MONO`] (every pan read as 0, from the next block). Others do nothing.
