@@ -82,9 +82,18 @@ pub(super) struct Memory {
     pub cover: Cover,
     embers: Vec<EmitterRow>,
     glyphs: Vec<FreeGlyph>,
+    /// The last cover was worked out at the scene's last moment, or with `motion` off: the
+    /// scene stands still from then on, the burn mask with it.
+    over: bool,
 }
 
 impl Memory {
+    /// Whether the scene stands still now (the burn over, or `motion` off): only the title
+    /// scene under it moves.
+    pub(super) fn over(&self) -> bool {
+        self.over
+    }
+
     /// Forgets what was drawn: the layers were another's meanwhile.
     pub(super) fn forget(&mut self) {
         self.drawn = None;
@@ -124,8 +133,12 @@ fn moment(scene: &DeathScene, sheet: Option<&Sheet>, since: f32, effects: &Effec
     if !effects.motion {
         return scene.still;
     }
-    let end = sheet.map_or(scene.night[1], |s| s.burnt(scene).max(scene.night[1]));
-    ((since * RATE).floor() / RATE).min(end)
+    ((since * RATE).floor() / RATE).min(end(scene, sheet))
+}
+
+/// The scene's last moment, once all is night: the night is all down and the sheet burnt.
+fn end(scene: &DeathScene, sheet: Option<&Sheet>) -> f32 {
+    sheet.map_or(scene.night[1], |s| s.burnt(scene).max(scene.night[1]))
 }
 
 /// Works out the cover for the moment `since` seconds after the death screen opened, if the
@@ -141,6 +154,7 @@ pub(super) fn cover(
 ) -> Moment {
     let sheet = m.sheet.as_ref().and_then(Option::as_ref);
     let t = moment(scene, sheet, since, effects);
+    m.over = !effects.motion || since >= end(scene, sheet);
     let moment = Moment::at(scene, t, effects.flicker);
     let key = Some((layout.generation, t.to_bits()));
     if m.cover.key == key {

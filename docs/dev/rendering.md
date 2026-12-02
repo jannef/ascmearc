@@ -305,7 +305,11 @@ of small glyphs as a painter lays dabs. `Client::frame` calls
   the particles' cell mask (every cell `seen`) when the layout, the effect switches, or the
   content changed; the wash and the particles' emitters then and at `WASH_RATE`; the dabs then
   and at `DAB_RATE` (20 a second: between two the same dabs are pushed again, and the
-  free-glyph layer does not cross). **Particles** are the engine's, as a run's: the
+  free-glyph layer does not cross). So a window draws the scene at its moments only
+  (`title_scene::still_for`, `Frame::wait`: `docs/dev/client.md` "The frame"), behind the
+  menus and behind the death screen once its burn is over: only its particles move between
+  two, a pixel or two in a window 1280 pixels wide (the sparks, the quickest, cross about 2 of
+  their cells a second, a cell a 120th of the scene's span). **Particles** are the engine's, as a run's: the
   `[[field]]`s are field rows over the grid and the mask's margin, in tiles of `TILE` cells,
   and the `[[emitter]]`s point rows, all of the layer `over` (over every dab). A lit kind is
   lit by its rows' tint, the scene's lights there (`Painting::light_at`), and the title's
@@ -779,7 +783,9 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
   - **The budget** (`render/particle_budget.rs`, the design's §4.4): the limits file's frame
     numbers scaled by the player's particle amount (`settings.particle_amount`;
     `docs/dev/settings.md` "The particle amount") and `then` chains cut at its depth, a row's
-    instances and fill estimated when the list is made; over it, the ambient terrain emitters
+    instances and fill estimated when the list is made (a kind's share and a `where`'s cells
+    once a list, `Costs`, however many rows share them: the title's ash is a thousand field
+    rows); over it, the ambient terrain emitters
     give way, the farthest from the player first, and a field that alone does not fit is not
     drawn (logged once).
   - **The content's own fields** (`ui/fields.rs`, the `particles` switch): each `[[placement]]`

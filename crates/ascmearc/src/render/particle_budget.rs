@@ -2,7 +2,8 @@
 //! instances, and how much particle area a frame may hold, from the content's limits file
 //! and the player's particle amount, and what gives way when a list is over it.
 //!
-//! The cost of an emitter is estimated when the list is made, never each frame.
+//! The cost of an emitter is estimated when the list is made, never each frame; what many
+//! rows share (a kind's, a `where`'s cells) once a list.
 
 use super::particles::Emitters;
 use crate::frontend::particles::{
@@ -50,45 +51,95 @@ fn area(scale: [f32; 2]) -> f32 {
     (a * a + a * b + b * b) / 3.0
 }
 
-/// The cost of `row`: its instances at every level of its chain down to `depth` (a field's
-/// for each cell of its rectangle), and the area of the particles it is expected to have
-/// alive (`rate ×` the mean life, a burst its `count`, each follow-up level's times the counts
-/// along the chain to it; a field's times its cells that have its masks, `cells`), times its
-/// density.
-fn cost(kinds: &Particles, row: &EmitterRow, depth: u32, cells: impl Fn(u16) -> u64) -> Cost {
-    let id = match u16::try_from(row.kind) {
-        Ok(id) if usize::from(id) < kinds.kinds().len() => ParticleKindId(id),
-        _ => return Cost::default(),
-    };
-    let root = kinds.kind(id);
-    let levels = depth as usize + 1;
-    let instances: u64 = kinds.chain_instances(id).iter().take(levels).sum();
-    let (mut counts, mut fill) = (1.0, 0.0);
-    for (level, id) in kinds.chain(id).into_iter().take(levels).enumerate() {
-        let kind = kinds.kind(id);
-        if level > 0 {
-            counts *= kind.count as f32;
+/// The costs of a list's rows, each share worked out once however many rows have it: a
+/// kind's cost for one emitter (its chain walked once) and the cells of each `where` (the
+/// mask counted once). The title's list has a thousand field rows of one kind and one
+/// `where`, and a list is fitted again whenever it changes.
+struct Costs<'a, F> {
+    kinds: &'a Particles,
+    depth: u32,
+    cells: F,
+    /// By kind: one emitter's cost at full density, once worked out.
+    of_kind: Vec<Option<Cost>>,
+    /// The cells of each `where` asked for so far.
+    of_where: Vec<(u16, u64)>,
+}
+
+impl<'a, F: Fn(u16) -> u64> Costs<'a, F> {
+    fn new(kinds: &'a Particles, depth: u32, cells: F) -> Self {
+        Self {
+            kinds,
+            depth,
+            cells,
+            of_kind: vec![None; kinds.kinds().len()],
+            of_where: Vec::new(),
         }
-        let alive = if root.is_burst() {
-            root.count as f32 * counts
-        } else {
-            root.rate * (kind.life[0] + kind.life[1]) * 0.5 * counts
+    }
+
+    /// The cost of `row`: its instances at every level of its chain down to `depth` (a
+    /// field's for each cell of its rectangle), and the area of the particles it is expected
+    /// to have alive (`rate ×` the mean life, a burst its `count`, each follow-up level's
+    /// times the counts along the chain to it; a field's times its cells that have its masks,
+    /// `cells`), times its density.
+    fn of(&mut self, row: &EmitterRow) -> Cost {
+        let Some(base) = (u16::try_from(row.kind).ok())
+            .filter(|&id| usize::from(id) < self.of_kind.len())
+            .map(|id| self.kind(ParticleKindId(id)))
+        else {
+            return Cost::default();
         };
-        fill += alive * area(kind.scale);
-    }
-    let density = ((row.flags >> EMITTER_DENSITY_SHIFT) & 0xff) as f32 / 255.0;
-    if row.flags & EMITTER_FIELD == 0 {
-        return Cost {
-            instances,
-            fill: fill * density,
+        let density = ((row.flags >> EMITTER_DENSITY_SHIFT) & 0xff) as f32 / 255.0;
+        if row.flags & EMITTER_FIELD == 0 {
+            return Cost {
+                instances: base.instances,
+                fill: base.fill * density,
+            };
+        }
+        let rectangle = (row.field[0].max(0.0) as u64) * (row.field[1].max(0.0) as u64);
+        let spawn = ((row.flags >> EMITTER_WHERE_SHIFT) & 0xffff) as u16;
+        let cells = match self.of_where.iter().find(|(at, _)| *at == spawn) {
+            Some(&(_, cells)) => cells,
+            None => {
+                let cells = (self.cells)(spawn);
+                self.of_where.push((spawn, cells));
+                cells
+            }
         };
+        Cost {
+            instances: base.instances.saturating_mul(rectangle),
+            fill: base.fill * density * cells as f32,
+        }
     }
-    let rectangle = (row.field[0].max(0.0) as u64) * (row.field[1].max(0.0) as u64);
-    let spawn = ((row.flags >> EMITTER_WHERE_SHIFT) & 0xffff) as u16;
-    Cost {
-        instances: instances.saturating_mul(rectangle),
-        fill: fill * density * cells(spawn) as f32,
+
+    /// One emitter of the kind `id` at full density (a field's: one cell of it).
+    fn kind(&mut self, id: ParticleKindId) -> Cost {
+        let (kinds, depth) = (self.kinds, self.depth);
+        *self.of_kind[usize::from(id.0)].get_or_insert_with(|| {
+            let root = kinds.kind(id);
+            let levels = depth as usize + 1;
+            let instances: u64 = kinds.chain_instances(id).iter().take(levels).sum();
+            let (mut counts, mut fill) = (1.0, 0.0);
+            for (level, id) in kinds.chain(id).into_iter().take(levels).enumerate() {
+                let kind = kinds.kind(id);
+                if level > 0 {
+                    counts *= kind.count as f32;
+                }
+                let alive = if root.is_burst() {
+                    root.count as f32 * counts
+                } else {
+                    root.rate * (kind.life[0] + kind.life[1]) * 0.5 * counts
+                };
+                fill += alive * area(kind.scale);
+            }
+            Cost { instances, fill }
+        })
     }
+}
+
+/// The cost of `row` alone ([`Costs::of`]).
+#[cfg(test)]
+fn cost(kinds: &Particles, row: &EmitterRow, depth: u32, cells: impl Fn(u16) -> u64) -> Cost {
+    Costs::new(kinds, depth, cells).of(row)
 }
 
 /// What [`fit`] left out.
@@ -111,9 +162,8 @@ pub fn fit(
     cells: impl Fn(u16) -> u64,
 ) -> Dropped {
     let mut dropped = Dropped::default();
-    let costs: Vec<Cost> = (list.rows.iter())
-        .map(|row| cost(kinds, row, budget.chain_depth, &cells))
-        .collect();
+    let mut each = Costs::new(kinds, budget.chain_depth, cells);
+    let costs: Vec<Cost> = list.rows.iter().map(|row| each.of(row)).collect();
     let mut keep = vec![true; costs.len()];
     for (i, row) in list.rows.iter().enumerate() {
         let over = costs[i].instances > budget.instances || costs[i].fill > budget.fill;
@@ -276,5 +326,38 @@ mod tests {
         };
         assert_eq!(fit(&mut list, kinds, tight, wet).fields, 1);
         assert!(list.is_empty());
+    }
+
+    // A list of many rows of one kind and one `where` (the title's ash in tiles) counts the
+    // mask once for each `where`, and each row costs what it costs alone.
+    #[test]
+    fn the_mask_is_counted_once_a_where_however_many_rows_share_it() {
+        let content = content();
+        let kinds = content.particles();
+        let placer = Placer {
+            kinds,
+            palette: Palette::Default,
+        };
+        let drop = kinds.kind_id("heavy_rain_drop").expect("heavy rain's drop");
+        let tile = |n: u32, spawn: u16| {
+            (placer.of_kind(drop, false, [n, 0], Vec2::ZERO)).field(
+                IVec2::new(4, 2),
+                spawn,
+                [0.0, f32::MAX],
+            )
+        };
+        let asked = std::cell::Cell::new(0);
+        let cells = |spawn: u16| {
+            asked.set(asked.get() + 1);
+            u64::from(spawn) * 100
+        };
+        let depth = Budget::of(kinds.limits(), ParticleAmount::Max, 4000).chain_depth;
+        let mut each = Costs::new(kinds, depth, cells);
+        for n in 0..1000 {
+            let row = tile(n, 1 + (n % 2) as u16);
+            let alone = cost(kinds, &row, depth, |spawn| u64::from(spawn) * 100);
+            assert_eq!(each.of(&row), alone, "row {n}");
+        }
+        assert_eq!(asked.get(), 2, "once for each of the two `where`s");
     }
 }

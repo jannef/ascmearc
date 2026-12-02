@@ -21,6 +21,13 @@ pub(super) struct Machine {
     measuring: bool,
 }
 
+impl Machine {
+    /// A measure was asked for and has not come back: the host steps it once a tick.
+    pub(super) fn measuring(&self) -> bool {
+        self.measuring
+    }
+}
+
 impl Client {
     /// Picks the particle amount for the GPU the host `named` this frame, or by the fill it
     /// `measured`. Only where the settings are kept, and never in a capture or a replay: their

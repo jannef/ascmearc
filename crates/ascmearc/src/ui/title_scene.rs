@@ -105,6 +105,15 @@ pub(super) fn kinds(rows: &mut [KindRow], dab: f32) {
     }
 }
 
+/// The seconds of visual time from `time` to the scene's next moment, when the dabs are painted
+/// again (the wash's moments are among theirs): what the scene shows does not change before
+/// then but for its particles, which move a pixel or two in that time. The client's frames
+/// need come no oftener (`Frame::wait`).
+pub(super) fn still_for(time: f32) -> f32 {
+    const _: () = assert!(DAB_RATE % WASH_RATE == 0.0, "a wash's moment is a dab's");
+    ((time * DAB_RATE).floor() + 1.0) / DAB_RATE - time
+}
+
 /// The moment of `time` at `rate` moments a second; 0 when nothing `moves`.
 fn moment(time: f32, rate: f32, moves: bool) -> f32 {
     if moves {

@@ -118,6 +118,7 @@ before. It has now:
 | `capture` | `--capture`: asked once, in the frame to save; the host draws that frame, writes the PNG, and exits (`host/headless.rs`). The client counts the frames to it |
 | `audio` | not the renderer's: the window host forwards it to its sound output, if it has one ("The desktop's output"); the client sends the default (silence) until it makes sound |
 | `measure_fill` | asks the host to measure how fast its GPU blends particles (the renderer's fill probe, "The engine's renderer"); it answers in a later frame's input with `InputEvent::FillMeasured`. Asked once, when the game picks the particle amount (`client/amount.rs`) |
+| `wait` | not the renderer's: how long the window's and the page's hosts may let pass before the next frame if nothing happens (`host/pump.rs::Pump::rest`, at most `MAX_WAIT`, 100 ms); input, a resize, or the system's redraw brings it at once, and the host with no window ignores it. Zero, the default, is a frame as soon as the display takes one. The client asks for one on a still screen, until the scene's next moment (`Client::wait`, `MapPresentation::still_for`): the title scene behind the menus, and the death scene once its burn is over, which change 20 times a second (`docs/dev/rendering.md` "The title scene"); never over a run, during the burn, under a tint or a warp, while a sound waits to start, or while a fill measure is out (#2479) |
 
 That is everything the renderer needs: nothing is read past the frame. The rule for what
 crosses: **the frame carries data ready for the GPU, as the shaders take it** (per-cell byte
@@ -699,7 +700,10 @@ client on it ("The crates"). This section is the desktop's host; the same featur
   renderer takes it, and it is drawn. The surface waits for the display (wgpu's Fifo present mode),
   which paces the loop; a tick that drew nothing (a hidden or minimized window, a surface with
   no texture to give) waits `IDLE` (33 ms) for the next, so the client of a hidden window
-  still runs, and no CPU is burnt.
+  still runs, and no CPU is burnt. After a frame that asks to wait (`Frame::wait`, a still
+  screen) the loop waits until then (winit's `WaitUntil`), and a tick before it with
+  nothing for the client makes no frame (`Pump::rest`); a key, a resize, the window uncovered,
+  or the system's redraw (`Pump::wake`) brings the next at once.
 - **The surface's size is read, not listened for**: each tick reads the window's inner size
   (framebuffer pixels) and scale factor, the pump tells the client when either is new
   (`Resized`), and the surface is configured for that size when it draws. A size with a zero
@@ -718,7 +722,7 @@ client on it ("The crates"). This section is the desktop's host; the same featur
   would otherwise skip animations); the first frame's is 0.
 - **Closing.** The window's close button, Ctrl+C in a terminal, and SIGTERM (Unix) are each a
   `CloseRequested`, and the loop ends only on `Frame::quit`. The signals' handlers raise a flag
-  that the next tick reads (the loop never sleeps longer than `IDLE`); the run then ends with
+  that the next tick reads (the loop never sleeps longer than `MAX_WAIT`); the run then ends with
   the signal's exit code (130, 143), and a second signal of the same kind ends the process at
   once with it. **macOS's Quit menu item (Cmd+Q) saves here**: it ends winit's loop with no
   tick to come and the process inside it, but winit still calls the handler's `exiting`, where
@@ -768,6 +772,8 @@ on a `<canvas>` of the page with WebGPU. The web build runs the client on it
   when the frame is drawn (the surface's configuration).
 - **A tick is an animation frame.** Each tick asks winit for a redraw, which is the browser's
   `requestAnimationFrame`: the display's pace, and no frame at all while the page is hidden.
+  After a frame that asks to wait (`Frame::wait`) the animation frames make none until then
+  or until something comes for the client (`Pump::rest`); the canvas keeps the last picture.
   A hidden page's client does not run; what it must save, it saves on
   its own page-hide hook ("The client's life"). Time is `web-time`'s clock between two ticks,
   clamped as everywhere (`pump.rs::MAX_DT`), so the first frame after a hidden hour is 0.25 s.
