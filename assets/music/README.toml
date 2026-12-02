@@ -1,0 +1,77 @@
+# Music (docs/design/music.md, docs/dev/music.md "The loader"). Presentation only: no rule of
+# the game reads this folder. Every note is played by the game's own synthesiser on the patches
+# of data/sounds/music.toml: no recordings. README.md says where each score came from (public
+# domain only, our own transcriptions).
+#
+# The folder holds:
+#   <id>.abc        a piece's score, ABC 2.1, as printed (README.md; docs/design/music.md §4)
+#   <id>.toml       its performance: how our synthesiser plays it (below). The two pair by stem,
+#                   which is the piece's id; one without the other fails the load
+#   limits.toml     what a piece may ask for ([limits]); required once there is a piece
+#   defaults.toml   what a mark of the score means: the tables below with every field given;
+#                   required once there is a piece. A piece's file may restate any field
+#   README.md       for people: the sourcing rule and each piece's provenance. Not content
+# No folders. A mod replaces a file whole.
+#
+# Positions: "bar", "bar:beat", or "bar:beat+fraction" ("17", "17:4", "17:2+1/2"), and "end".
+# Bars are numbered as the score is written: the first whole bar is 1, a pickup is 0. A bar
+# played more than once takes "@pass" ("12@2"); where one time is meant (a ramp's ends, the
+# loop's `from`) it must. A beat is the meter's denominator; the fraction is a share of a beat.
+#
+# Exact numbers: everything that reaches time (a tempo, a step, the rest, every gate, every
+# length of [time], [gate], [grace], and [ornament]) is an integer or a fraction in a string
+# ("7/2", "23/25"), never a decimal. Every other number (a gain, a pan) is a plain number.
+#
+# Nothing is clamped: every number has a range (in parentheses), and one outside it fails the
+# load with its line. Unknown fields are errors.
+#
+# A piece's file:
+#   [piece]          optional
+#     tune           the X: number in the .abc; may be left out when there is one tune
+#     gain           dB, a trim of the whole piece (-24 to 12; default 0)
+#   [tempo]          optional: with `beat` and `bpm`, replaces every Q: of the score
+#     beat           the beat's length in whole notes, exact ("3/8")
+#     bpm            beats a minute, exact
+#   [[tempo.ramp]]   a ritardando or accelerando, compiled into steps
+#     from, to       positions; `from` before `to`, no two ramps overlap
+#     bpm            the tempo it ends on, and holds after, exact
+#     step           whole notes, exact; must divide the ramp's span
+#   [[voice]]        one for each voice (V:) of the score, by its id, and every voice has one
+#     id             the score's voice id
+#     patch          a sound of category "music" (data/sounds/), with a root
+#     pan            -1 left to 1 right (default 0)
+#     gain           dB (-60 to 12; default 0)
+#     gate           this voice's gate over [gate].default, exact (above 0, to 1)
+#     voices         the most of its notes sounding at once, tails included (1 to 128)
+#     gm             a General MIDI program, for the export only (0 to 127)
+#   [[lane]]         automation of the voices' channels, summed with the rest
+#     voices         a list of voice ids, or "all"
+#     param          "gain" (dB, -60 to 12) or "pan" (-1 to 1, with the voice's pan)
+#     points         [{ at = position, value }, ...], rising in time
+#   [[expression]]   a printed word ABC has no decoration for: a dynamic and a gate beside it
+#     word           as printed: for the reader and the dump, never shown to the player
+#     at             a position; it holds until each voice's next dynamic mark or expression
+#     voices         a list of voice ids
+#     gain           dB added to those voices' notes (-60 to 12); optional
+#     gate           their gate, exact (above 0, to 1); optional, but one of the two is given
+#   [loop]           optional: without it the piece plays once
+#     from           a bar line: the loop runs from here to the end of the piece
+#     rest           seconds of silence before the turn, exact (0 to 60)
+#
+# The mark tables (defaults.toml gives every field; a piece may restate any):
+#   [dynamics]       dB of each mark, pppp to ffff (-60 to 12); `start`, the level before any
+#                    mark (a mark's name); `sfz` and `accent`, dB on their note (0 to 24);
+#                    `hairpin`, dB a hairpin with no mark at its far end moves (above 0, to 24)
+#   [gate]           the share of a note's written length that sounds, exact (above 0, to 1):
+#                    `default`, `slur`, `tenuto`, `staccato`, `wedge`; `breath`, whole notes cut
+#                    before a breath mark (0 to 1)
+#   [time]           `fermata`: a note or rest under one lasts this many times its length (1 to 8)
+#   [grace]          `length` and `acciaccatura`, whole notes (above 0, to 1); `takes`, "before"
+#                    or "on"; `most`, the largest share of a note graces may take (above 0, below 1)
+#   [ornament]       `trill` ({ step, from = "main" or "upper" }), `mordent`, `pralltriller`,
+#                    `turn`, `invertedturn`, `roll` ({ step }), `arpeggio` ({ spread }), `slide`
+#                    ({ from, over }: semitones -24 to 24, whole notes); every length 1/256 to 1
+#
+# The loader compiles each piece, finds its patches, counts its voices against limits.toml's
+# `voices` (tails and the loop's turn included: a piece that loads never steals a voice), and
+# packs it; each refusal names its file and line.

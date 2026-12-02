@@ -38,10 +38,12 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use ascmearc_core::content::{SoundLimits, SoundMix};
+use ascmearc_synth::sound::PatchLimits;
 use ascmearc_synth::stats::{Stats, hash};
 use ascmearc_synth::voice::TAIL;
 use ascmearc_synth::{
-    File, Limits, Loudness, Rendering, Sound, Voice, render, render_muffled, validate,
+    Category, File, Limits, Loudness, Rendering, Sound, Voice, render, render_muffled, validate,
+    validate_patch,
 };
 
 /// The rate a rendering is made at unless `--rate` says: the golden renders' (§8.1).
@@ -157,7 +159,7 @@ fn parse(args: &[String]) -> Result<Options, String> {
 }
 
 /// The sounds of the toml files at `from` (a folder's files in name order, or one file), each
-/// accepted by the loader's checks. An error names the file and the sound.
+/// accepted by the loader's checks: a patch (category `music`) by a patch's. An error names the file and the sound.
 pub(crate) fn load(from: &Path, limits: &Limits) -> Result<Vec<Sound>, String> {
     let mut files = Vec::new();
     if from.is_dir() {
@@ -192,7 +194,13 @@ pub(crate) fn load(from: &Path, limits: &Limits) -> Result<Vec<Sound>, String> {
         }
         let file: File = toml::from_str(&text).map_err(|e| format!("{name}: {e}"))?;
         for sound in file.sounds {
-            validate(&sound, limits).map_err(|e| format!("{name}: sound `{}`: {e}", sound.id))?;
+            // A patch (category `music`) is checked as one, and is `cargo xtask music`'s.
+            if sound.category == Category::Music {
+                validate_patch(&sound, &PatchLimits::CEILING)
+            } else {
+                validate(&sound, limits)
+            }
+            .map_err(|e| format!("{name}: sound `{}`: {e}", sound.id))?;
             if sounds.iter().any(|other| other.id == sound.id) {
                 return Err(format!("{name}: a second sound `{}`", sound.id));
             }
@@ -488,6 +496,8 @@ pub fn run(args: &[String]) -> Result<(), String> {
     };
     let (limits, mix) = numbers(&from)?;
     let mut sounds = load(&from, &limits)?;
+    // The patches are the music's: no sound of their own (`cargo xtask music` plays them).
+    sounds.retain(|sound| sound.category != Category::Music);
     for id in &options.ids {
         if !sounds.iter().any(|sound| &sound.id == id) {
             return Err(format!("no sound `{id}` in {}", from.display()));
@@ -587,7 +597,9 @@ mod tests {
     fn builtin() -> (Vec<Sound>, Loudness) {
         let from = crate::workspace_root().join("assets/data/sounds");
         let (limits, mix) = numbers(&from).expect("the game's numbers read");
-        (load(&from, &limits).expect("the game's sounds load"), mix)
+        let mut sounds = load(&from, &limits).expect("the game's sounds load");
+        sounds.retain(|sound| sound.category != Category::Music);
+        (sounds, mix)
     }
 
     fn named<'a>(sounds: &'a [Sound], id: &str) -> &'a Sound {

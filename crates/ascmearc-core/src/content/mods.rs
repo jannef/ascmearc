@@ -199,10 +199,10 @@ fn read_mod_dir(root: &std::path::Path) -> Vec<(String, String)> {
             let path = entry.expect("entry").path();
             if path.is_dir() {
                 dirs.push(path);
-            } else if path.extension().is_some_and(|e| e == "toml") {
+            } else {
                 let rel = path.strip_prefix(&root).expect("under the mod");
                 let rel = rel.to_string_lossy().replace('\\', "/");
-                if rel != "mod.toml" {
+                if rel != "mod.toml" && super::is_content_file(&rel) {
                     files.push((rel, std::fs::read_to_string(&path).expect("read")));
                 }
             }

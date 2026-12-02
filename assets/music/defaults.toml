@@ -1,7 +1,7 @@
 # The performance every piece starts from: what a mark of the score means on our synthesiser
 # (docs/design/music.md §6.2; docs/dev/music.md "The performance"). A piece's own .toml may
 # restate any field of these tables. Starting numbers, tuned by ear with the Vorspiel (M4b).
-# Not loaded with the content yet (M4a): the score crate's tests read it.
+# Loaded with the content (docs/dev/music.md "The loader"); the score crate's tests read it too.
 
 [dynamics]
 # dB of each mark: the standard's §4.14 velocities (30, 30, 45, 60, 75, 90, 105, 120, 127,
