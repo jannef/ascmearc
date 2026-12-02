@@ -1,0 +1,619 @@
+//! A voice's items to notes (design §6.2): each note's gain from the voice's dynamics, its
+//! hairpins, an accent, an sfz, and an expression; its sounding length from its gate; and a
+//! gain ramp for a note held across a hairpin.
+//!
+//! **A dynamic belongs to its voice**, whichever layer writes it. The voice's level is a
+//! function of the position: before any mark, `[dynamics].start`; from a mark, its level; under
+//! a hairpin, a straight line from the level where it starts to the first dynamic mark after its
+//! start and up to its end (and from there that mark's level), or, with no such mark, to
+//! `[dynamics].hairpin` dB louder or softer at its end, which then holds. A note takes the level
+//! at its onset (design §6.2: "per-note gains for notes that start under it"). Only a note
+//! **held across** a hairpin, one that starts where the hairpin starts or before it and still
+//! sounds after, gets a ramp of the difference ("a note ramp for a note held across it": a
+//! horn's long note swells); a note that starts inside a hairpin keeps its onset's gain.
+//!
+//! **A note's gate** is, in this order: the shortest of its articulations (`staccato`, `wedge`,
+//! `tenuto`, on the note or its chord); `[gate].slur` when a slur that holds it goes on past it
+//! (slurs nest: design §6.2); an expression's gate; its voice's `gate`; `[gate].default`. A
+//! breath mark (`!breath!`, and the phrase marks) cuts `[gate].breath` from the end of each note
+//! that ends where the marked item starts, in its layer, unless the gate cut more.
+
+use super::file::Performance;
+use super::position::Position;
+use super::settings::{self, Settings};
+use super::{Fault, From, voice_list};
+use crate::abc::ast::Span;
+use crate::expand::{Item, Mark, Timeline};
+use crate::fixed::Fixed;
+use crate::score::{Note, NoteParam, NoteRamp};
+use crate::time::{Ratio, Time};
+
+/// An expression, resolved against the score.
+#[derive(Clone, Debug)]
+pub(crate) struct Expr {
+    pub word: String,
+    pub at_text: String,
+    pub names: Vec<String>,
+    /// Channels, in the score's order.
+    pub voices: Vec<usize>,
+    /// Where it starts: one a pass of its bar.
+    pub times: Vec<Time>,
+    pub gain: Option<Fixed>,
+    pub gate: Option<Ratio>,
+    /// How many notes it reached.
+    pub reached: u32,
+}
+
+pub(crate) fn expressions(timeline: &Timeline, perf: &Performance) -> Result<Vec<Expr>, Fault> {
+    let mut out: Vec<Expr> = Vec::new();
+    for e in &perf.expression {
+        let x = e.get_ref();
+        let voices = voice_list(timeline, &x.voices)?;
+        let at = Position::parse(x.at.get_ref())
+            .and_then(|p| p.times(&timeline.bars, timeline.length))
+            .map_err(|m| Fault::perf(x.at.span(), m))?;
+        let gain = x
+            .gain
+            .as_ref()
+            .map(|g| settings::GAIN.check(g, From::Performance, "[[expression]].gain"))
+            .transpose()?;
+        let gate = x
+            .gate
+            .as_ref()
+            .map(|g| settings::check_gate(g, From::Performance, "[[expression]].gate"))
+            .transpose()?;
+        if gain.is_none() && gate.is_none() {
+            return Err(Fault::perf(
+                e.span(),
+                format!(
+                    "the expression \"{}\" says nothing: give it a gain, a gate, or both",
+                    x.word.get_ref()
+                ),
+            ));
+        }
+        for other in &out {
+            if let Some(v) = voices.iter().find(|v| other.voices.contains(v))
+                && let Some(t) = at.iter().find(|t| other.times.contains(t))
+            {
+                return Err(Fault::perf(
+                    x.at.span(),
+                    format!(
+                        "the expressions \"{}\" and \"{}\" both start on voice {} at {}: one at a time",
+                        other.word,
+                        x.word.get_ref(),
+                        timeline.voices[*v].id,
+                        super::position_name(*t, &timeline.bars, timeline.length)
+                    ),
+                ));
+            }
+        }
+        out.push(Expr {
+            word: x.word.get_ref().clone(),
+            at_text: x.at.get_ref().clone(),
+            names: voices
+                .iter()
+                .map(|&k| timeline.voices[k].id.clone())
+                .collect(),
+            voices,
+            times: at,
+            gain,
+            gate,
+            reached: 0,
+        });
+    }
+    Ok(out)
+}
+
+/// The notes of every voice, before they are ordered: ids are provisional indices.
+#[derive(Clone, Debug)]
+pub(crate) struct Built {
+    pub notes: Vec<Note>,
+    pub ramps: Vec<NoteRamp>,
+    /// The stretches under fermatas, with the written mark's place.
+    pub fermatas: Vec<(Time, Time, Span)>,
+}
+
+/// The decorations the performance plays as notes, which come with M2c's second part.
+const ORNAMENTS: &[&str] = &[
+    "arpeggio",
+    "invertedturn",
+    "invertedturnx",
+    "lowermordent",
+    "mordent",
+    "pralltriller",
+    "roll",
+    "slide",
+    "trill",
+    "trill(",
+    "trill)",
+    "turn",
+    "turnx",
+    "uppermordent",
+];
+
+/// The marks that cut a breath before their item.
+const BREATHS: &[&str] = &["breath", "longphrase", "mediumphrase", "shortphrase"];
+
+fn names(marks: &[Mark]) -> impl Iterator<Item = &str> {
+    marks.iter().filter_map(|m| match m {
+        Mark::Decoration(n) => Some(n.as_str()),
+        _ => None,
+    })
+}
+
+/// A stretch of a voice's level: a mark's constant (`from == to`) or a hairpin's line.
+#[derive(Clone, Copy, Debug)]
+struct Piece {
+    from: Time,
+    to: Time,
+    start: Fixed,
+    end: Fixed,
+    ramp: bool,
+}
+
+impl Piece {
+    fn value(&self, t: Time) -> Fixed {
+        if !self.ramp || t >= self.to {
+            return self.end;
+        }
+        if t <= self.from {
+            return self.start;
+        }
+        let share = t
+            .checked_sub(self.from)
+            .and_then(|x| x.checked_div(self.to.checked_sub(self.from)?))
+            .expect("inside the piece");
+        self.start
+            .lerp(self.end, share)
+            .expect("between two fixed values")
+    }
+}
+
+/// A voice's level as a function of the position.
+struct Level {
+    start: Fixed,
+    /// Sorted by (from, marks before ramps).
+    pieces: Vec<Piece>,
+}
+
+impl Level {
+    fn at(&self, t: Time) -> Fixed {
+        let k = self.pieces.partition_point(|p| p.from <= t);
+        match k.checked_sub(1) {
+            None => self.start,
+            Some(k) => self.pieces[k].value(t),
+        }
+    }
+
+    fn insert(&mut self, p: Piece) {
+        let k = self
+            .pieces
+            .partition_point(|q| (q.from, q.ramp) <= (p.from, p.ramp));
+        self.pieces.insert(k, p);
+    }
+}
+
+/// A hairpin of a voice: `[from, to)`, louder or softer.
+#[derive(Clone, Copy, Debug)]
+struct Hairpin {
+    from: Time,
+    to: Time,
+    up: bool,
+    span: Span,
+}
+
+fn overflow(span: Span) -> Fault {
+    Fault::score(
+        span,
+        "4.14",
+        "note",
+        "the performance of this note runs past the exact arithmetic".into(),
+    )
+}
+
+pub(crate) fn build(
+    timeline: &Timeline,
+    s: &Settings,
+    voice_gates: &[Option<Ratio>],
+    exprs: &mut [Expr],
+) -> Result<Built, Fault> {
+    let mut built = Built {
+        notes: Vec::new(),
+        ramps: Vec::new(),
+        fermatas: Vec::new(),
+    };
+    for (c, voice) in timeline.voices.iter().enumerate() {
+        let items = &voice.items;
+        refuse_ornaments(items)?;
+        // The voice's dynamic marks, in time order (then by layer, then as written).
+        let mut marks: Vec<(Time, u32, usize, Fixed)> = Vec::new();
+        for (k, item) in items.iter().enumerate() {
+            let all = names(&item.marks).chain(item.notes.iter().flat_map(|n| names(&n.marks)));
+            for name in all {
+                if let Some(level) = s.level(name) {
+                    marks.push((item.at, item.layer, k, level));
+                }
+            }
+        }
+        marks.sort_by_key(|m| (m.0, m.1, m.2));
+        let hairpins = hairpins(items)?;
+        let level = level(s, &marks, &hairpins)?;
+        let windows = expression_windows(c, exprs, &marks, timeline.length);
+        let gate = voice_gates[c].unwrap_or(s.gate);
+        // Each layer in turn: the items are sorted by layer, then by time.
+        let mut start = 0;
+        while start < items.len() {
+            let layer = items[start].layer;
+            let end = start + items[start..].partition_point(|i| i.layer == layer);
+            let run = &items[start..end];
+            let joined = slurs(run);
+            for (k, item) in run.iter().enumerate() {
+                fermatas(item, &mut built.fermatas)?;
+                for n in &item.notes {
+                    let on = item.at;
+                    let written = n.length;
+                    let wend = on.checked_add(written).ok_or_else(|| overflow(n.span))?;
+                    let all: Vec<&str> = names(&item.marks).chain(names(&n.marks)).collect();
+                    let window = windows.iter().find(|w| w.0 <= on && on < w.1).map(|w| w.2);
+                    // The item where the note ends: its last that starts before the end.
+                    let last = k + run[k..].partition_point(|i| i.at < wend) - 1;
+                    let articulation = [
+                        ("staccato", s.staccato),
+                        ("wedge", s.wedge),
+                        ("tenuto", s.tenuto),
+                    ]
+                    .into_iter()
+                    .filter(|(m, _)| all.contains(m))
+                    .map(|(_, g)| g)
+                    .min();
+                    let g = articulation
+                        .or(joined[last].then_some(s.slur))
+                        .or(window.and_then(|e| exprs[e].gate))
+                        .unwrap_or(gate);
+                    let mut length = written.checked_mul(g).ok_or_else(|| overflow(n.span))?;
+                    // The items of the layer that start where the note ends (the run is
+                    // sorted by time).
+                    let after = last + 1;
+                    let breath = run[after..]
+                        .iter()
+                        .take_while(|i| i.at == wend)
+                        .any(|i| names(&i.marks).any(|m| BREATHS.contains(&m)));
+                    if breath {
+                        let cut = written
+                            .checked_sub(s.breath)
+                            .ok_or_else(|| overflow(n.span))?;
+                        if !cut.is_positive() {
+                            return Err(Fault::score(
+                                n.span,
+                                "4.14",
+                                "!breath!",
+                                format!(
+                                    "the breath after this note ([gate].breath, {}) leaves it no \
+                                     length",
+                                    s.breath
+                                ),
+                            ));
+                        }
+                        length = length.min(cut);
+                    }
+                    let base = level.at(on);
+                    let mut gain = base;
+                    if let Some(e) = window {
+                        exprs[e].reached += 1;
+                        if let Some(x) = exprs[e].gain {
+                            gain = gain.checked_add(x).ok_or_else(|| overflow(n.span))?;
+                        }
+                    }
+                    if all.contains(&"accent") {
+                        gain = gain.checked_add(s.accent).ok_or_else(|| overflow(n.span))?;
+                    }
+                    if all.contains(&"sfz") {
+                        gain = gain.checked_add(s.sfz).ok_or_else(|| overflow(n.span))?;
+                    }
+                    let id = u32::try_from(built.notes.len()).map_err(|_| overflow(n.span))?;
+                    let note = Note {
+                        id,
+                        channel: u16::try_from(c).expect("checked: at most u16::MAX voices"),
+                        onset: on,
+                        length,
+                        pitch: Fixed::int(n.pitch.0).ok_or_else(|| overflow(n.span))?,
+                        gain,
+                        span: n.span,
+                    };
+                    held_across(&note, base, &level, &mut built.ramps);
+                    built.notes.push(note);
+                }
+            }
+            start = end;
+        }
+    }
+    Ok(built)
+}
+
+/// Graces and ornaments are notes the performance adds: M2c's second part.
+fn refuse_ornaments(items: &[Item]) -> Result<(), Fault> {
+    for item in items {
+        if let Some(g) = item.graces.first() {
+            return Err(Fault::score(
+                g.span,
+                "4.12",
+                "grace notes",
+                "grace notes are not performed yet (design §16, M2c's second part)".into(),
+            ));
+        }
+        let all = names(&item.marks).chain(item.notes.iter().flat_map(|n| names(&n.marks)));
+        for name in all {
+            if ORNAMENTS.contains(&name) {
+                return Err(Fault::score(
+                    item.span,
+                    "4.14",
+                    "decoration",
+                    format!("!{name}! is not performed yet (design §16, M2c's second part)"),
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Pairs each layer's hairpin marks; the hairpins of a voice may not overlap.
+fn hairpins(items: &[Item]) -> Result<Vec<Hairpin>, Fault> {
+    let mut out: Vec<Hairpin> = Vec::new();
+    let mut open: Option<(u32, Time, bool, Span)> = None;
+    for item in items {
+        if let Some((layer, _, up, span)) = open
+            && layer != item.layer
+        {
+            return Err(unclosed(span, up));
+        }
+        for name in names(&item.marks) {
+            let (up, starts) = match name {
+                "crescendo(" => (true, true),
+                "diminuendo(" => (false, true),
+                "crescendo)" => (true, false),
+                "diminuendo)" => (false, false),
+                _ => continue,
+            };
+            if starts {
+                if let Some((_, _, _, s)) = open {
+                    return Err(Fault::score(
+                        item.span,
+                        "4.14",
+                        "decoration",
+                        format!(
+                            "a hairpin starts inside the one that starts at {}: end that one first",
+                            crate::expand::place_marker(s)
+                        ),
+                    ));
+                }
+                open = Some((item.layer, item.at, up, item.span));
+            } else {
+                let Some((_, from, was_up, span)) = open.take() else {
+                    return Err(Fault::score(
+                        item.span,
+                        "4.14",
+                        "decoration",
+                        format!("!{name}! ends a hairpin, and none is open in this voice"),
+                    ));
+                };
+                if was_up != up {
+                    return Err(Fault::score(
+                        item.span,
+                        "4.14",
+                        "decoration",
+                        format!("!{name}! ends a hairpin of the other kind"),
+                    ));
+                }
+                let to = item
+                    .at
+                    .checked_add(item.length)
+                    .ok_or_else(|| overflow(item.span))?;
+                out.push(Hairpin { from, to, up, span });
+            }
+        }
+    }
+    if let Some((_, _, up, span)) = open {
+        return Err(unclosed(span, up));
+    }
+    out.sort_by_key(|h| h.from);
+    for pair in out.windows(2) {
+        if pair[1].from < pair[0].to {
+            return Err(Fault::score(
+                pair[1].span,
+                "4.14",
+                "decoration",
+                format!(
+                    "this hairpin starts under the one at {}, in another layer of the voice: a \
+                     voice has one dynamic",
+                    crate::expand::place_marker(pair[0].span)
+                ),
+            ));
+        }
+    }
+    Ok(out)
+}
+
+fn unclosed(span: Span, up: bool) -> Fault {
+    let end = if up { "!crescendo)!" } else { "!diminuendo)!" };
+    Fault::score(
+        span,
+        "4.14",
+        "decoration",
+        format!("this hairpin is never ended: write {end} after its last note, in its layer"),
+    )
+}
+
+/// The voice's level: its marks, then its hairpins in order.
+fn level(
+    s: &Settings,
+    marks: &[(Time, u32, usize, Fixed)],
+    hairpins: &[Hairpin],
+) -> Result<Level, Fault> {
+    let mut level = Level {
+        start: s.start,
+        pieces: Vec::new(),
+    };
+    for &(t, _, _, l) in marks {
+        level.insert(Piece {
+            from: t,
+            to: t,
+            start: l,
+            end: l,
+            ramp: false,
+        });
+    }
+    for h in hairpins {
+        let l0 = level.at(h.from);
+        let target = marks
+            .iter()
+            .find(|m| m.0 > h.from && m.0 <= h.to)
+            .map(|m| (m.0, m.3));
+        let (to, l1) = match target {
+            Some(t) => t,
+            None => {
+                let l1 = if h.up {
+                    l0.checked_add(s.hairpin)
+                } else {
+                    l0.checked_sub(s.hairpin)
+                };
+                (h.to, l1.ok_or_else(|| overflow(h.span))?)
+            }
+        };
+        level.insert(Piece {
+            from: h.from,
+            to,
+            start: l0,
+            end: l1,
+            ramp: true,
+        });
+    }
+    Ok(level)
+}
+
+/// Where each expression on channel `c` holds: from its start to the voice's next dynamic mark
+/// or the next expression on the voice, whichever is first. `(from, to, expression)`.
+fn expression_windows(
+    c: usize,
+    exprs: &[Expr],
+    marks: &[(Time, u32, usize, Fixed)],
+    length: Time,
+) -> Vec<(Time, Time, usize)> {
+    let mut starts: Vec<(Time, usize)> = exprs
+        .iter()
+        .enumerate()
+        .filter(|(_, e)| e.voices.contains(&c))
+        .flat_map(|(k, e)| e.times.iter().map(move |&t| (t, k)))
+        .collect();
+    starts.sort();
+    starts
+        .iter()
+        .enumerate()
+        .map(|(i, &(from, e))| {
+            let mark = marks.iter().map(|m| m.0).find(|&t| t > from);
+            let next = starts.get(i + 1).map(|s| s.0);
+            let to = [mark, next, Some(length)]
+                .into_iter()
+                .flatten()
+                .min()
+                .unwrap_or(length);
+            (from, to, e)
+        })
+        .collect()
+}
+
+/// Whether a slur goes on past each item of a layer: the slurs that hold it, less those that
+/// end on it, are more than none.
+fn slurs(run: &[Item]) -> Vec<bool> {
+    let mut depth: u32 = 0;
+    run.iter()
+        .map(|item| {
+            for m in &item.marks {
+                if matches!(m, Mark::SlurStart { .. }) {
+                    depth += 1;
+                }
+            }
+            for m in &item.marks {
+                if matches!(m, Mark::SlurEnd { .. }) {
+                    depth = depth.saturating_sub(1);
+                }
+            }
+            depth > 0
+        })
+        .collect()
+}
+
+/// The stretches an item's fermatas hold: a note's own length (ties joined), or the item's for a
+/// rest.
+fn fermatas(item: &Item, out: &mut Vec<(Time, Time, Span)>) -> Result<(), Fault> {
+    let is = |m: &str| matches!(m, "fermata" | "invertedfermata");
+    let stretch = |len: Time| -> Result<(Time, Time, Span), Fault> {
+        Ok((
+            item.at,
+            item.at
+                .checked_add(len)
+                .ok_or_else(|| overflow(item.span))?,
+            item.span,
+        ))
+    };
+    if names(&item.marks).any(is) {
+        let len = item.notes.first().map_or(item.length, |n| n.length);
+        out.push(stretch(len)?);
+    }
+    for n in &item.notes {
+        if names(&n.marks).any(is) {
+            out.push(stretch(n.length)?);
+        }
+    }
+    Ok(())
+}
+
+/// A ramp for a note held across a hairpin (it starts at the hairpin's start or before, and
+/// sounds into it): the voice's level, less the note's own, over the part of the hairpin the
+/// note sounds through. A note that starts inside a hairpin has its onset's gain and no ramp.
+fn held_across(note: &Note, base: Fixed, level: &Level, out: &mut Vec<NoteRamp>) {
+    let end = note.end();
+    for p in level
+        .pieces
+        .iter()
+        .filter(|p| p.ramp && note.onset <= p.from)
+    {
+        let from = p.from;
+        let to = p.to.min(end);
+        if from >= to {
+            continue;
+        }
+        let (a, b) = (p.value(from), p.value(to));
+        let start = a.checked_sub(base).expect("two gains apart fit");
+        let finish = b.checked_sub(base).expect("two gains apart fit");
+        if start == finish {
+            continue;
+        }
+        out.push(NoteRamp {
+            note: note.id,
+            param: NoteParam::Gain,
+            from,
+            to,
+            start,
+            end: finish,
+        });
+    }
+}
+
+/// Sorts the notes by (onset, channel, pitch, the place written, length) and gives each its
+/// index as its id; the ramps follow their notes and are sorted by (note, from).
+pub(crate) fn order(built: Built) -> (Vec<Note>, Vec<NoteRamp>) {
+    let mut notes = built.notes;
+    notes.sort_by_key(|n| (n.onset, n.channel, n.pitch, n.span.start, n.length));
+    let mut new_id = vec![0; notes.len()];
+    for (k, n) in notes.iter_mut().enumerate() {
+        let k = u32::try_from(k).expect("ids fit: checked when made");
+        new_id[n.id as usize] = k;
+        n.id = k;
+    }
+    let mut ramps = built.ramps;
+    for r in &mut ramps {
+        r.note = new_id[r.note as usize];
+    }
+    ramps.sort_by_key(|r| (r.note, r.from, r.param));
+    (notes, ramps)
+}
