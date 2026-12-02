@@ -74,6 +74,12 @@ louder than the beep, the alert, and the lightning), for the owner's ear to sett
   noise drawn every sample is another draw at another rate, so a sound with one is held by its
   means over twelve draws, to the slack or three standard errors, whichever is more.
 
+**Finished in steps** (`crates/ascmearc-core/src/content/sound/finish_tests.rs`): every slot of
+every sound at 8, 44.1, 48, 96, and 768 kHz, the voice filled in blocks and the synthesiser's
+`Finish` (its `finish.rs`: the loudness measured, the scale, the trim, a block of frames a step)
+stepped to the end, is `render`'s rendering to the bit. The steps' timing is an ignored test,
+the "Synth finish timing" in docs/dev/cli.md.
+
 **The same sound at every rate** is the synthesiser's (its `osc.rs` and `rough.rs` notes): a
 step's smoothing (the pulse, the saw, a clocked noise, the shift register) and the drive's
 mean span one sample of a 48 kHz device at every rate, not one of the device's, so a faster

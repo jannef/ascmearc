@@ -22,6 +22,9 @@
 //! - [`voice`]: the streaming voice, a layer's pan, and [`render`], which makes the rendering
 //!   equal and cuts a spaced sound's silent end.
 //! - [`loudness`]: ITU-R BS.1770's measure, and how a rendering is made equal by it.
+//! - [`finish`]: [`render`]'s end in bounded steps, to the same bits: the measure, the scale,
+//!   and the trim, a block of frames at a time, for the maker that renders while it takes
+//!   messages.
 //! - [`stats`]: a rendering's hash and what its numbers say, for the tests and the reports.
 //!
 //! # Bit-exact everywhere: the float allowlist
@@ -87,6 +90,7 @@
 pub mod check;
 mod control;
 mod filter;
+pub mod finish;
 #[cfg(feature = "serde")]
 mod form;
 pub mod loudness;
@@ -100,6 +104,7 @@ pub mod stats;
 pub mod voice;
 
 pub use check::{Error, Problem, validate};
+pub use finish::Finish;
 #[cfg(feature = "serde")]
 pub use form::File;
 pub use loudness::Loudness;
@@ -114,6 +119,8 @@ mod check_tests;
 mod control_tests;
 #[cfg(test)]
 mod filter_tests;
+#[cfg(test)]
+mod finish_tests;
 #[cfg(test)]
 mod golden_tests;
 #[cfg(test)]
