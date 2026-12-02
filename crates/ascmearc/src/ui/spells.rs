@@ -17,8 +17,8 @@
 //! - Both are light themselves (drawn unlit, glowing, on top of everything else on the map), light
 //!   the scene ([`SpellLights`], visual only), and while they peak darken everything else
 //!   (`darken`, with the `screen_fades` effect). Landing near the player they shake the view
-//!   (`shake`, with the `screen_shake` effect; [`Spells::shake`] moves the map camera by whole
-//!   pixels).
+//!   (`shake`, with the `screen_shake` effect and `view_motion`, off with "Reduce motion
+//!   sickness"; [`Spells::shake`] moves the map camera by whole pixels).
 //!
 //! Everything is a function of [`VisualTime`] (`render::spells`). The effects of one turn play
 //! one after another. New input does not cut them short (they hold nothing back); a level change
@@ -290,8 +290,12 @@ impl Spells {
 
     /// The view's shake at visual `time`, in whole physical pixels (`scale` of them to a logical
     /// pixel): every playing effect that landed near the player, added up, at most the largest
-    /// of them on each axis.
-    pub fn shake(&self, time: f32, scale: f32) -> Vec2 {
+    /// of them on each axis. It moves the whole view, so it is one of the effects that can cause
+    /// motion sickness: none with `screen_shake` or `view_motion` off.
+    pub fn shake(&self, effects: &Effects, time: f32, scale: f32) -> Vec2 {
+        if !(effects.screen_shake && effects.view_motion) {
+            return Vec2::ZERO;
+        }
         let mut sum = Vec2::ZERO;
         let mut most = 0.0f32;
         for c in self.casts.iter().filter(|c| c.animated) {
@@ -1027,9 +1031,25 @@ mod tests {
         );
         let (amplitude, _) = c.shake.expect("it shakes the view");
         assert_eq!(amplitude, fireball.shake.expect("shake").pixels);
-        let shaken = (0..30).any(|i| spells.shake(10.0 + i as f32 * 0.01, 1.0) != Vec2::ZERO);
-        assert!(shaken);
-        assert_eq!(spells.shake(20.0, 1.0), Vec2::ZERO, "and stops");
+        let shaken = |effects: &Effects| {
+            (0..30).any(|i| spells.shake(effects, 10.0 + i as f32 * 0.01, 1.0) != Vec2::ZERO)
+        };
+        assert!(shaken(&Effects::ALL_ON));
+        // It moves the whole view: off with its own switch and with Reduce motion sickness.
+        for off in [
+            Effects {
+                screen_shake: false,
+                ..Effects::ALL_ON
+            },
+            Effects {
+                view_motion: false,
+                ..Effects::ALL_ON
+            },
+        ] {
+            assert!(!shaken(&off));
+        }
+        let all_on = Effects::ALL_ON;
+        assert_eq!(spells.shake(&all_on, 20.0, 1.0), Vec2::ZERO, "and stops");
         let peak = spells.lights(&content, 10.1, true, true);
         assert!(peak.dim > 0.5 && !peak.lights.is_empty());
         assert_eq!(
@@ -1133,7 +1153,7 @@ mod tests {
             (0.0, 0),
             "no light, no darkening"
         );
-        assert_eq!(spells.shake(0.1, 1.0), Vec2::ZERO);
+        assert_eq!(spells.shake(&Effects::ALL_ON, 0.1, 1.0), Vec2::ZERO);
     }
 
     #[test]

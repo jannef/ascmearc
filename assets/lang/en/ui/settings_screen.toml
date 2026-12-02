@@ -224,7 +224,7 @@ text = "Medium"
 text = "Reduce motion sickness"
 
 [reduce_motion_sickness_help]
-text = "The whole view stays still, reeling or under water."
+text = "The whole view stays still: no shake, no sway."
 
 [reduced_effects]
 text = "Reduced effects"

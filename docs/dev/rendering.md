@@ -798,7 +798,7 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
   `Spells::shake` (whole physical pixels) is added to the camera in `draw_map_layer` before
   `camera_split`, so the grid, free glyphs, and light move together and the viewport edges never
   gap. `motion` off: a still flash (`Timeline::still`); `screen_fades` off: no darkening;
-  `screen_shake` off: no shake. **Flash fade** (#2281): a spell's flash (`SeenLight::is_flash`,
+  `screen_shake` or `view_motion` off (Reduce motion sickness): no shake. **Flash fade** (#2281): a spell's flash (`SeenLight::is_flash`,
 the rules' light until the player's next action, docs/dev/spells.md "Flash") is drawn by its
 visual fade: `Spells` keeps a `FlashTiming` per outcome (on as the first effect of the turn
 strikes, as `darken` does: a bolt from its start, a burst at its impact; full until the last is

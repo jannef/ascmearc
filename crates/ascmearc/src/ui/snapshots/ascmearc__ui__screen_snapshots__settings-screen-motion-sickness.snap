@@ -28,6 +28,6 @@ expression: shown
                     │   Volume                    60 %                         │
                     │   Interface                 100 %                        │
                     │   Game                      100 %                      ↓ │
-                    │ The whole view stays still, reeling or under water.      │
+                    │ The whole view stays still: no shake, no sway.           │
                     │ ↑↓ select   ←→ change   Esc back                         │
                     └──────────────────────────────────────────────────────────┘

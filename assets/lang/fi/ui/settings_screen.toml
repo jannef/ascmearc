@@ -279,11 +279,11 @@ text = "Keskitaso"
 
 [reduce_motion_sickness]
 of = "1aa831"
-text = "Vähennä pahoinvointia"
+text = "Liikepahoinvointisuoja"
 
 [reduce_motion_sickness_help]
-of = "baaac1"
-text = "Koko näkymä pysyy paikallaan horjuessa ja veden alla."
+of = "b121ab"
+text = "Koko näkymä pysyy paikallaan: ei tärinää, ei huojuntaa."
 
 [reduced_effects]
 of = "09eea6"

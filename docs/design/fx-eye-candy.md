@@ -78,7 +78,7 @@ First batch (§6): 8 and 9 are built; 2 (rising only), 1, and 12 follow the engi
 - **Reduced effects turns each one off**, all but the still vignette of 4.19, and each sits
   behind an existing switch (`glyph_animation`, `motion`, `particles`, `glow`, `distortion`,
   `screen_fades`, `flicker`, `weather`). One new setting, by the owner (2026-12-02): "Reduce
-  motion sickness" turns off besides the effects that move the whole view (today 20).
+  motion sickness" turns off besides the effects that move the whole view (today 20 and the screen shake).
 - **A cell the game calls dark never looks lit** (#2243's rule; the owner kept it without
   exception, §9): no effect lights a dark cell, not even for a moment.
 - **Frozen time shows one fixed moment.** An effect the last turn started begins at visual

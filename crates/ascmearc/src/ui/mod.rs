@@ -386,11 +386,7 @@ fn draw_map_layer(
     };
     let cell = layout.cell.as_vec2();
     // A spell effect landing near the player shakes the camera by whole pixels.
-    let shake = if effects.screen_shake {
-        spells.shake(visual.seconds, layout.scale)
-    } else {
-        Vec2::ZERO
-    };
+    let shake = spells.shake(effects, visual.seconds, layout.scale);
     let camera = motion.camera(visual.seconds) + shake / cell;
     let (level_origin, offset) = motion::camera_split(camera, cell);
     let top_left = layout.origin + Vec2::new(area.x as f32, area.y as f32) * cell;

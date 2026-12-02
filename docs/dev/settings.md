@@ -47,8 +47,8 @@ its own switch from `render::Effects` (`Rendering::effects`: the effective value
 by default; its row, not indented, after Weather) turns off the effects that can cause motion
 sickness, those that move the whole view: `EffectSwitches::view_motion`, a switch of no file key
 that `Settings::effective_effects` turns off with it and with the preset. An effect declares
-itself one of them by reading `view_motion` beside its own switch (the world swaying,
-`docs/dev/rendering.md` "The world sways"); a local one, such as a blast's shock ripple, does not. `clock` (`settings/clock.rs`, `"24h"`/`"12h"`) is the one way a time of day is written
+itself one of them by reading `view_motion` beside its own switch (the screen shake,
+`Spells::shake`, and the world swaying, `docs/dev/rendering.md` "The world sways"); a local one, such as a blast's shock ripple, does not. `clock` (`settings/clock.rs`, `"24h"`/`"12h"`) is the one way a time of day is written
 in the UI (`Clock::format`: status bar, death screen); dumps stay 24-hour. `language` (a code,
 `"en"` by default, `settings::DEFAULT_LANGUAGE`; no guess from the system's locale) is the language
 the game is shown in, one of the content's (`Content::languages`), chosen in the settings
