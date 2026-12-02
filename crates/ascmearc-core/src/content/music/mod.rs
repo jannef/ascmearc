@@ -88,16 +88,34 @@ impl Pieces {
 
     /// Each performer's creature type and instrument found among the content's (`creature`
     /// and `terrain` look an id up), once they are loaded. A performer whose creature or
-    /// instrument the content does not have (its campaign left out, or a mod's world without
-    /// it) is left unfound, and plays nowhere: the cues file is the whole game's, and a world
-    /// without the organist loads.
+    /// instrument the content does not have (its campaign left out, a mod's world without it,
+    /// or a typo) is left unfound, and plays nowhere, with a warning ([`Pieces::warnings`]:
+    /// the game logs it, `cargo xtask music --check` fails on it): the cues file is the whole
+    /// game's, and a world without the organist loads.
     pub(in crate::content) fn resolve(
         &mut self,
         creature: impl Fn(&str) -> Option<CreatureId>,
         terrain: impl Fn(&str) -> Option<TerrainId>,
     ) {
         for performer in &mut self.performers {
-            performer.ids = creature(&performer.creature).zip(terrain(&performer.instrument));
+            let (c, t) = (
+                creature(&performer.creature),
+                terrain(&performer.instrument),
+            );
+            let who = &performer.creature;
+            if c.is_none() {
+                self.warnings.push(format!(
+                    "music/cues.toml: the performer `{who}` is no creature's id: it plays nowhere"
+                ));
+            }
+            if t.is_none() {
+                self.warnings.push(format!(
+                    "music/cues.toml: the performer `{who}`'s instrument `{}` is no terrain's \
+                     id: it plays nowhere",
+                    performer.instrument
+                ));
+            }
+            performer.ids = c.zip(t);
         }
     }
 

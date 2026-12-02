@@ -310,6 +310,11 @@ fn a_performers_cue_names_a_creature_an_instrument_and_a_loudness() {
         files.insert("music/cues.toml", &cues.replacen(from, to, 1));
         let content = Content::load(&files).expect("loads");
         assert_eq!(content.music().performers()[0].ids, None, "{to}");
+        // A warning, which the game logs and `cargo xtask music --check` fails on (a typo).
+        let warnings = content.music().warnings();
+        assert_eq!(warnings.len(), 1, "{warnings:?}");
+        assert!(warnings[0].starts_with("music/cues.toml: the performer `"));
+        assert!(warnings[0].ends_with("it plays nowhere"), "{warnings:?}");
         let organist = content.creature_id("organist").expect("an organist");
         assert!(content.music().performed_by(organist).is_none());
     }

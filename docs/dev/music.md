@@ -942,7 +942,7 @@ no sample. `Content::music()` is `Pieces`: each `MusicPiece` (its id, its `packe
 | Module | What |
 |---|---|
 | `load.rs` | the folder: the files paired by stem, each piece compiled, its patches found and checked, its voices counted, packed, and its size held; every error naming its file, and its line where it has one |
-| `cues.rs` | `music/cues.toml` (design §12.1): `[[cue]]`s of a `place` (`Place`: `"title"`, there is no run; `"death"`, the death screen is open) and a `piece`; a place at most once, and unknown fields and places refused; or of a `performer` (a creature type), its `instrument` (a terrain), its `loudness` (a noise's, 1 to 300), and a `piece` (`Performer`, #2457: "A piece placed in the world"), a creature type once, its creature and terrain found once they are loaded (`Pieces::resolve`, from `Content::load`); a content without them (the campaign left out) loads, and the performer plays nowhere. Optional: with no cue nothing plays |
+| `cues.rs` | `music/cues.toml` (design §12.1): `[[cue]]`s of a `place` (`Place`: `"title"`, there is no run; `"death"`, the death screen is open) and a `piece`; a place at most once, and unknown fields and places refused; or of a `performer` (a creature type), its `instrument` (a terrain), its `loudness` (a noise's, 1 to 300), and a `piece` (`Performer`, #2457: "A piece placed in the world"), a creature type once, its creature and terrain found once they are loaded (`Pieces::resolve`, from `Content::load`); a content without them (the campaign left out, or a typo) loads, and the performer plays nowhere, with a warning (`Pieces::warnings`). Optional: with no cue nothing plays |
 | `limits.rs` | `music/limits.toml`, `MusicLimits`: `voices`, `channels`, `patch_layers`, `notes`, `bars`, `piece_kib`, `music_kib`, each 1 or more and under its ceiling in the code (128, `pack::CHANNELS`, `PatchLimits::CEILING`, `pack::NOTES`, 20 000, 65 536, 131 072) |
 
 **The files.** The walk (`content/walk.rs`) takes `.toml` everywhere and `.abc` directly under
@@ -979,7 +979,8 @@ piece; `README.toml` is for authors; `cues.toml` says which piece plays where; a
    cue names loads and is checked, and is never sent.
 
 **Warnings** (design §4.1) never stop a piece: `Pieces::warnings` holds each as
-`music/<id>.abc:line:column: ...`, and the game writes them to its log at start-up
+`music/<id>.abc:line:column: ...` (a performer whose creature or instrument is not found:
+`music/cues.toml: ...`), and the game writes them to its log at start-up
 (`startup::prepare`). `cargo xtask music --check` is where a built-in piece's warning fails.
 
 **What ships.** `fixture.abc` and `.toml`, a few bars of our own on two voices, looped; the

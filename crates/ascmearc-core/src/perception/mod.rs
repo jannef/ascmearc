@@ -80,7 +80,8 @@
 //! **Hearing** ([`crate::noise`]): sounds the player heard during the last turn whose source cell
 //! is not visible are perceived with their kind, volume, and a rough place (a cell the player
 //! does not see, near the source); never with who made them. The music a performer plays is
-//! heard by the same rules, at its instrument (`played.rs`, #2457).
+//! heard by the same loudness rules, but placed at its instrument's own cell, a fixed piece of
+//! scenery, seen or not (`played.rs`, #2457).
 //!
 //! **The below view** (`below.rs`, docs/dev/towers.md): on a floor above the ground, a seen cell
 //! of open air shows the cell of the level below at the same coordinates, and looking down
