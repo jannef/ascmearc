@@ -380,13 +380,16 @@ fn rooms(rat: bool) -> Game {
 
 #[test]
 fn a_creature_the_player_cannot_perceive_changes_no_play() {
-    // The same turns with the rat walking behind the closed door and without it: the same plays.
+    // The same turns with the rat walking behind the closed door and without it: the same
+    // happenings (every fact of them, also those no rule of today's map reads, such as a
+    // `creature`), and so the same plays.
     let settings = AudioSettings::default();
     let plays = |rat: bool| {
         let mut game = rooms(rat);
         let content = game.world.content().clone();
         let packed = Packed::of(&content);
-        let (mut known, mut count, mut all) = (Known::new(), 0, Vec::new());
+        let (mut known, mut count) = (Known::new(), 0);
+        let (mut perceived, mut all) = (Vec::new(), Vec::new());
         let actions = [
             Action::Wait,
             Action::Move(Dir::SE),
@@ -398,15 +401,17 @@ fn a_creature_the_player_cannot_perceive_changes_no_play() {
             let seen = happenings(&game, true, &mut known);
             let asked = world::requests(&seen, &content, &packed, &settings, &mut count);
             all.push(asked.iter().map(|r| (r.play, r.delay)).collect::<Vec<_>>());
+            perceived.push(seen);
         }
-        all
+        (perceived, all)
     };
     let (with, without) = (plays(true), plays(false));
     assert!(
-        with.iter().any(|turn| !turn.is_empty()),
+        with.1.iter().any(|turn| !turn.is_empty()),
         "the player's steps are heard"
     );
-    assert_eq!(with, without);
+    assert_eq!(with.0, without.0, "the happenings");
+    assert_eq!(with.1, without.1, "the plays");
 }
 
 #[test]
