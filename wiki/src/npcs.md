@@ -10,10 +10,12 @@ business, talk when you talk to them, and now and then mutter to themselves. In
   mends for [gold](shops.md#money) (see "[Services](#services)" below), and anyone may
   [rest](resting.md#how-resting-works) on the Mynster's floor, which is a sanctuary;
 - **[Godgifu](creatures.md#creature-innkeeper)**, who keeps the Gæsthūs, the inn. She hears every
-  rumour in the march, and the bread on her table is free to travellers. Ask her about a place
+  rumour in the march, and the bread by her counter is free to travellers. Ask her about a place
   (the barrows, the marsh, the mines, the volcano, the pass) and she tells you the way. You mark
   it on your map ("You mark the way on your map."), as much of the country as you would have seen
   walking that way by day (see [The overworld](overworld.md#rumoured-ways));
+- the Gæsthūs's **[organist](creatures.md#creature-organist)**, who plays the portative organ in
+  the inn's corner for Godgifu's guests and stays by it;
 - **[Reeve Leofric](creatures.md#creature-reeve)**, who keeps the town's peace and its coin, at
   home south of the square;
 - **[Factor Wulfrun](creatures.md#creature-mine-factor)**, in her office. She bought and sold the

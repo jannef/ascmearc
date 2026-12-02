@@ -67,6 +67,21 @@ pub const MISSES: usize = 64;
 /// How many refused buffers the mixer can keep for [`Mixer::garbage`] at once.
 pub const REFUSALS: usize = 16;
 
+/// The largest cache of buffers, in megabytes at 48 000 Hz: the limits' ceiling for `cache_mb`.
+pub const CACHE_MB_MAX: f32 = 256.0;
+
+/// A megabyte, in bytes.
+pub const MEGABYTE: f64 = 1_048_576.0;
+
+/// The bytes of buffers an output holds at `rate` for the limits' `cache_mb` (counted at
+/// 48 000 Hz, every plane counted, and scaled with the rate, so that the same seconds of sound
+/// are held at every rate; docs/design/audio.md §2.6). The desktop's set-up thread holds this
+/// much, and the web's worklet has a region of this size.
+pub fn cache_bytes(cache_mb: f32, rate: u32) -> usize {
+    let cache = f64::from(cache_mb.clamp(0.0, CACHE_MB_MAX)) * MEGABYTE;
+    (cache * f64::from(rate) / 48000.0) as usize
+}
+
 /// The longest any time of the mix file may be, in seconds.
 const TIME_MAX: f32 = 10.0;
 

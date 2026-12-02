@@ -1,0 +1,36 @@
+[package]
+name = "ascmearc-worklet"
+description = "Ascmearc's web audio module (docs/design/audio.md §6.6): the engine's mixer and the synthesiser as one wasm module, `audio.wasm`, loaded twice by the page's sound: in a worker that renders the buffers, and in an AudioWorklet that mixes them. Plain exports; it imports only its memory."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+# A cdylib for the page (built for wasm32 by `cargo xtask web`), and a library for its tests.
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# The mixer alone: plain Rust, no platform, no device, no thread (cpal's wasm backend would bring
+# imports the worklet's scope may not have).
+ascmearc-engine = { workspace = true, features = ["audio"] }
+# The buffers' renderer: the sound set's `Maker`, the same code the desktop's set-up thread runs.
+ascmearc-synth.workspace = true
+
+# The workspace lints (`[workspace.lints]` in the root Cargo.toml) restated, since
+# `workspace = true` can't be combined with an override; keep the two in step. The one
+# difference: `unsafe_code` is denied, not forbidden, so that the module's exports (`lib.rs`,
+# `#[unsafe(no_mangle)]`) and the region's two raw views (`region.rs`) can allow it for
+# themselves. Nothing else may.
+[lints.rust]
+unsafe_code = "deny"
+missing_debug_implementations = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+dbg_macro = "warn"
+todo = "warn"
+unwrap_used = "warn"

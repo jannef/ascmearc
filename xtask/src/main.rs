@@ -79,6 +79,7 @@ mod pr_assets;
 mod sfx;
 mod vast;
 mod wasm_check;
+mod web_audio;
 mod wiki;
 mod window_smoke;
 
@@ -338,6 +339,7 @@ fn web() -> Result<(), String> {
     if !status.success() {
         return Err(format!("wasm build failed: {status}"));
     }
+    web_audio::compile()?;
 
     let target = target_dir()?;
     let out = target.join("web");
@@ -362,8 +364,10 @@ fn web() -> Result<(), String> {
         .map_err(|e| format!("cannot copy {}: {e}", licenses::FILE))?;
     // The page's icons (`web/index.html` links them), drawn here: none is committed.
     icon::write_web(&out)?;
+    // The sound's module and scripts (the game's module imports `audio.js`).
+    let audio = web_audio::install(&out)?;
     println!(
-        "web ok: {}\n{}\nserve it with: python3 -m http.server --directory {} 8080",
+        "web ok: {}\n{}\n{audio}\nserve it with: python3 -m http.server --directory {} 8080",
         out.display(),
         sizes(&wasm, raw),
         out.display()
@@ -466,6 +470,17 @@ fn web_smoke(args: &[String]) -> Result<(), String> {
     // The script serves the site itself, as in CI's `web-smoke` job: the same one command.
     let out = drive_chromium("web-smoke", name, args.first(), &web, lang.as_deref())?;
     println!("{name} ok: look at {}", out.display());
+    // The sound, on a site of its own: the module and scripts, the test's page and numbers.
+    let site = target_dir()?.join("xtask/web-audio");
+    web_audio::test_site(&web, &site)?;
+    drive_chromium(
+        "web-audio-smoke",
+        "web-audio-smoke",
+        args.first(),
+        &site,
+        None,
+    )?;
+    println!("web-audio-smoke ok");
     Ok(())
 }
 

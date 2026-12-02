@@ -123,7 +123,7 @@ core, `tests/pool_cost.rs`'s 80 voices with both layers made banks of 16 partial
 voice check and `[music].budget` (`docs/design/music.md` §9.4) count voices, not partials, so
 M4b's patches with banks are measured against that budget when they are written. Every
 `LayerVoice` grows by the bank's 16 × 56 bytes, inline, whether it uses one or not (no
-allocation, `tests/no_alloc.rs`): a note voice of four layers is 9.6 kB.
+allocation, `tests/no_alloc.rs`): 3.6 kB more in a note voice of four layers.
 
 ## 4. The section
 

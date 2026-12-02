@@ -1,9 +1,10 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+assertion_line: 212
+expression: shown
 ---
- Your business partner says: "I have been through the ledgers twice this morning. They balance,
- which is always a relief. Your stake stands at 98 gold this week." Your 2 loaves of bread --more--
+ Your business partner says: "Ah, partner. Wool is up, tin is down, and the pass is open. One
+ cannot ask for more. Your stake stands at 98 gold this week." Your 2 loaves of bread have --more--
 
 
 
@@ -13,9 +14,9 @@ expression: "render(case, content.clone())"
 
                   ┌─ The business partner ───────────────────────────────────────┐
                   │                                                              │
-                  │ "I have been through the ledgers twice this morning. They    │
-                  │ balance, which is always a relief. Your stake stands at 98   │
-                  │ gold this week."                                             │
+                  │ "Ah, partner. Wool is up, tin is down, and the pass is open. │
+                  │ One cannot ask for more. Your stake stands at 98 gold this   │
+                  │ week."                                                       │
                   │                                                              │
                   │ > 1  Invest all your gold (24)                               │
                   │   2  Withdraw everything (98 gold)                           │

@@ -22,8 +22,8 @@ use serde::de::{self, Deserializer, MapAccess, Visitor};
 
 use crate::check::{Error, Problem};
 use crate::sound::{
-    Category, Curve, Echo, Jitter, Jump, Layer, Move, Partial, Reverb, Sound, Tremolo, Vibrato,
-    Wave,
+    Breath, Category, Curve, Echo, Formant, Jitter, Jump, Layer, MAX_FORMANTS, Move, Partial,
+    Reverb, Scoop, Sound, Tremolo, Vibrato, Wave,
 };
 
 /// A sound file: its `[[sound]]` entries, in the file's order.
@@ -109,6 +109,11 @@ struct LayerForm {
     crush_bits: Option<u32>,
     drive: Option<f64>,
     pan: Option<f64>,
+    bright: Option<f64>,
+    scoop: Option<Scoop>,
+    breath: Option<Breath>,
+    #[serde(default)]
+    formants: Vec<Formant>,
     #[serde(default)]
     partials: Vec<Partial>,
 }
@@ -158,6 +163,21 @@ impl LayerForm {
             });
         }
         let default = Layer::new(wave);
+        if self.formants.len() > MAX_FORMANTS {
+            return Err(Error {
+                layer: Some(number),
+                field: "formants",
+                problem: Problem::Count {
+                    count: self.formants.len(),
+                    min: 0,
+                    max: MAX_FORMANTS,
+                },
+            });
+        }
+        let mut formants = default.formants;
+        for (place, formant) in formants.iter_mut().zip(self.formants) {
+            *place = Some(formant);
+        }
         Ok(Layer {
             wave,
             freq: self.freq,
@@ -194,6 +214,10 @@ impl LayerForm {
             crush_bits: self.crush_bits,
             drive: self.drive,
             pan: self.pan.unwrap_or(default.pan),
+            bright: self.bright,
+            scoop: self.scoop,
+            breath: self.breath,
+            formants,
             partials: self.partials,
         })
     }

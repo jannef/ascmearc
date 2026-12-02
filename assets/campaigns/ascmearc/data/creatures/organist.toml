@@ -1,0 +1,19 @@
+# The organist of Cēaptūn's Gæsthūs (#2394): plays the portative organ in the inn's north-west
+# corner for Godgifu's guests (levels/ceaptun.toml), and keeps to his stool beside it. Peaceful;
+# he talks, and mutters over the keys (campaigns/ascmearc/data/dialogue/ceaptun.toml).
+[[creature]]
+id = "organist"
+name = "organist"
+tags = ["sapient", "breathing"]
+glyph = "@"
+fg = "#c0a0b8"
+faction = "peaceful"
+# One of the people: never greater or lesser than their kind.
+grades = false
+alignment = "good"
+race = "human"
+footsteps = 50
+hearing = 12
+weight = 66000
+budge = "off_post"
+stats = { dexterity = 13, presence = 12 }

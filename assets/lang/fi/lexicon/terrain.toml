@@ -4,6 +4,7 @@
 # (`{station:loc}`; `docs/dev/localization.md` "Forms").
 altar = "alttari/6"
 anvil = "alasin/33"
+barrel = "tynnyri/6"
 bed = { word = "vuode/48*F", forms = { loc = "ine" } }
 brazier = "hiili|pannu/1"
 burning_doorway = "palava/10 oviaukko/1*A"
@@ -29,6 +30,7 @@ granite = "graniitti/5*C"
 grass = "ruoho/1"
 packed_earth = "tallattu/1*C maa/18"
 plank_floor = "lauta|lattia/12"
+portative_organ = "portatiivi/5"
 rocky_ground = { word = "kivikko/4*A", forms = { loc = "ine" } }
 rubble = { word = "kivi|murska/10", forms = { loc = "ine" } }
 running_water = { word = "virtaava/10 vesi/27", forms = { loc = "ine" } }

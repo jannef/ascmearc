@@ -23,6 +23,9 @@
 //! - `filter`: a layer's low-pass and high-pass, and the sound's two: the band's top and the
 //!   DC blocker.
 //! - `rough`: `crush_rate`, `crush_bits`, and `drive`.
+//! - `brass`, `breath`, `formant`, and [`winds`] (their ranges and checks): the orchestra's
+//!   brass and woodwinds, a low-pass that follows a note's dynamic, a scoop onto the pitch, a
+//!   breath noise inside a layer, and formant peaks (docs/design/synth-orchestra/brass-winds.md).
 //! - `space`: the sound's echo and room, and the LFE feed's low-pass.
 //! - [`voice`]: the streaming voice, a layer's pan, and [`render`], which makes the rendering
 //!   equal and cuts a spaced sound's silent end.
@@ -97,12 +100,15 @@
 // The tests' second opinion is the platform's own maths, within tolerances.
 #![cfg_attr(test, allow(clippy::disallowed_methods))]
 
+mod brass;
+mod breath;
 pub mod check;
 mod control;
 mod filter;
 pub mod finish;
 #[cfg(feature = "serde")]
 mod form;
+mod formant;
 pub mod loudness;
 mod noise;
 mod note;
@@ -116,6 +122,7 @@ pub mod sound;
 mod space;
 pub mod stats;
 pub mod voice;
+pub mod winds;
 
 pub use check::{Error, Problem, validate, validate_patch};
 pub use finish::Finish;
@@ -125,8 +132,8 @@ pub use loudness::Loudness;
 pub use note::{tail_samples, tail_seconds};
 pub use player::{Param, Patch, Player, Ramp, Setup, Start, Tables};
 pub use sound::{
-    Category, Curve, Echo, Jitter, Jump, Layer, Limits, MAX_PARTIALS, Move, Partial, PatchLimits,
-    Reverb, Sound, Tremolo, Vibrato, Wave,
+    Breath, Category, Curve, Echo, Formant, Jitter, Jump, Layer, Limits, MAX_PARTIALS, Move, Onset,
+    Partial, PatchLimits, Reverb, Scoop, Sound, Tremolo, Vibrato, Wave,
 };
 pub use voice::{Rendering, Voice, render, render_muffled};
 
@@ -166,3 +173,5 @@ mod slot_tests;
 mod space_tests;
 #[cfg(test)]
 mod test_support;
+#[cfg(test)]
+mod winds_tests;

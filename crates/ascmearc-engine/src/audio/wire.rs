@@ -1,0 +1,157 @@
+//! The mixer's commands as words (docs/design/audio.md §6.6): how the web's page hands a
+//! frame's [`Command`]s to the worklet, where the same [`Mixer`](super::Mixer) runs in wasm.
+//! The page's [`Feed`](super::Feed) says what to send, as on the desktop; each command is
+//! written here as a few `u32` words (a number's bits, as they are), posted on the node's port,
+//! and read back in the worklet's module. Plain values only: no sample is ever written.
+//!
+//! A command is a tag word and its fields in a fixed order. A batch that ends in the middle of
+//! one, or holds a tag that is not one of these, is read up to there and no further: a
+//! command that cannot be read whole is not done.
+
+use super::mix::Command;
+use crate::frontend::{BUSES, MixParams, Play, Speakers};
+
+const MIX: u32 = 1;
+const LEVELS: u32 = 2;
+const HUSH: u32 = 3;
+const SPEAKERS: u32 = 4;
+const PLAY: u32 = 5;
+const STOP: u32 = 6;
+
+/// The most words one command takes.
+pub const LONGEST: usize = 12;
+
+const SPEAKER_KINDS: [Speakers; 7] = [
+    Speakers::Auto,
+    Speakers::Mono,
+    Speakers::Stereo,
+    Speakers::TwoOne,
+    Speakers::Quad,
+    Speakers::FiveOne,
+    Speakers::SevenOne,
+];
+
+/// Writes `command` at the end of `words`.
+pub fn write(command: Command, words: &mut Vec<u32>) {
+    let f = f32::to_bits;
+    match command {
+        Command::Mix(mix) => {
+            let spares = (mix.spares.iter().enumerate())
+                .fold(0, |bits, (bus, &spared)| bits | (u32::from(spared) << bus));
+            words.extend([
+                MIX,
+                mix.voices,
+                f(mix.steal_fade),
+                f(mix.smooth),
+                f(mix.duck_attack),
+                f(mix.duck_release),
+                spares,
+                f(mix.limiter_ceiling),
+                f(mix.limiter_lookahead),
+                f(mix.limiter_release),
+                f(mix.wake),
+                f(mix.cache_mb),
+            ]);
+        }
+        Command::Levels { master, buses } => {
+            words.extend([LEVELS, f(master)]);
+            words.extend(buses.map(f));
+        }
+        Command::Hush(hushed) => words.extend([HUSH, u32::from(hushed)]),
+        Command::Speakers(speakers) => {
+            let index = SPEAKER_KINDS.iter().position(|&kind| kind == speakers);
+            words.extend([SPEAKERS, index.unwrap_or(0) as u32]);
+        }
+        Command::Play(play) => words.extend([
+            PLAY,
+            play.buffer,
+            f(play.delay),
+            f(play.gain),
+            f(play.pan),
+            f(play.width),
+            u32::from(play.bus),
+            u32::from(play.priority),
+            play.group,
+            u32::from(play.instances),
+            f(play.duck),
+        ]),
+        Command::Stop => words.push(STOP),
+    }
+}
+
+/// Reads the first command of `words`, and how many words it took; `None` if they do not
+/// begin with a whole command. A byte field written wider than a byte is refused, so that a
+/// word cannot become a smaller number than it says.
+pub fn read(words: &[u32]) -> Option<(Command, usize)> {
+    let f = |i: usize| words.get(i).copied().map(f32::from_bits);
+    let u = |i: usize| words.get(i).copied();
+    let byte = |i: usize| u(i).and_then(|word| u8::try_from(word).ok());
+    let command = match *words.first()? {
+        MIX => {
+            let spares = u(6)?;
+            Command::Mix(MixParams {
+                voices: u(1)?,
+                steal_fade: f(2)?,
+                smooth: f(3)?,
+                duck_attack: f(4)?,
+                duck_release: f(5)?,
+                spares: std::array::from_fn(|bus| spares >> bus & 1 == 1),
+                limiter_ceiling: f(7)?,
+                limiter_lookahead: f(8)?,
+                limiter_release: f(9)?,
+                wake: f(10)?,
+                cache_mb: f(11)?,
+            })
+        }
+        LEVELS => {
+            let mut buses = [0.0; BUSES];
+            for (bus, level) in buses.iter_mut().enumerate() {
+                *level = f(2 + bus)?;
+            }
+            Command::Levels {
+                master: f(1)?,
+                buses,
+            }
+        }
+        HUSH => Command::Hush(match u(1)? {
+            0 => false,
+            1 => true,
+            _ => return None,
+        }),
+        SPEAKERS => Command::Speakers(*SPEAKER_KINDS.get(u(1)? as usize)?),
+        PLAY => Command::Play(Play {
+            buffer: u(1)?,
+            delay: f(2)?,
+            gain: f(3)?,
+            pan: f(4)?,
+            width: f(5)?,
+            bus: byte(6)?,
+            priority: byte(7)?,
+            group: u(8)?,
+            instances: byte(9)?,
+            duck: f(10)?,
+        }),
+        STOP => Command::Stop,
+        _ => return None,
+    };
+    let length = match command {
+        Command::Mix(_) => 12,
+        Command::Levels { .. } => 2 + BUSES,
+        Command::Hush(_) | Command::Speakers(_) => 2,
+        Command::Play(_) => 11,
+        Command::Stop => 1,
+    };
+    Some((command, length))
+}
+
+/// Every whole command of `words`, in order, to `apply`; reading stops at the first that is
+/// not one. How many were read.
+pub fn read_all(mut words: &[u32], mut apply: impl FnMut(Command)) -> usize {
+    let mut count = 0;
+    while let Some((command, length)) = read(words) {
+        apply(command);
+        words = &words[length..];
+        count += 1;
+    }
+    count
+}

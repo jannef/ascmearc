@@ -4,14 +4,18 @@
 //! - **The voice check**: generated pieces (pickups, legato lines whose tails ring under the
 //!   next note, loops whose tails cross the turn, three patches' tails) at every rate. The
 //!   loader's count is at least the build's exact peak; and a pool of exactly that peak plays
-//!   the very bits a pool of 128 does, so no voice gives way and none is dropped; and one of
-//!   a voice fewer is heard to differ wherever the peak is more than a voice's silent last
-//!   sample.
+//!   the very bits a pool of 128 does; the player of that pool holds, after each note is let
+//!   in, every voice the timed score places there, so no voice gives way and none is dropped;
+//!   and one of a voice fewer holds fewer wherever the peak is more than a voice's last sample,
+//!   so somebody gives way (counted, not listened for: #2384, #2389).
 //! - **Damaged bytes**: arbitrary bytes, and a packed piece and a timed score with bytes
 //!   changed, are read, timed, and played without a panic; whatever is accepted plays finite
 //!   samples and no subnormal one.
 
+use ascmearc_synth::Player;
 use proptest::prelude::*;
+
+use crate::cursor::Cursor;
 
 use crate::pack::{Music, Piece, pack};
 use crate::render::render;
@@ -100,6 +104,66 @@ fn generated(seed: u64) -> (String, String) {
     (abc, perf)
 }
 
+/// Every note of `timed` that begins before `frames`, as the cursor places it: its sample and
+/// its life a sample shorter (the samples after which the player still holds it); and whether
+/// those frames hold a turn of every length the piece has (`q`, and `q + 1` when the pass is
+/// not whole), so that every pair of passes the build counts is among them.
+fn placed<B: AsRef<[u8]>>(timed: &Timed<B>, frames: u64) -> (Vec<(u64, u64)>, bool) {
+    let o = timed.origins();
+    let mut out = Vec::new();
+    let mut lengths = [false; 2];
+    let mut put = |origin: u64, notes: std::ops::Range<u32>| {
+        for k in notes {
+            let t = origin as i64 + timed.at(k);
+            if t >= 0 && (t as u64) < frames {
+                out.push((t as u64, timed.life(k) - 1));
+            }
+        }
+    };
+    put(o.origin, 0..timed.notes());
+    if timed.looped() {
+        let (mut before, mut carry) = (o.origin, o.carry);
+        let (mut origin, mut next) = o.turn(before, carry);
+        while origin < frames {
+            put(origin, timed.body()..timed.notes());
+            lengths[(origin - before - o.q) as usize] = true;
+            (before, carry) = (origin, next);
+            (origin, next) = o.turn(before, carry);
+        }
+    }
+    out.sort_unstable();
+    let every = !timed.looped() || lengths[0] && (o.r == 0 || lengths[1]);
+    (out, every)
+}
+
+/// How many of `marks` the player holds just after sample `t`.
+fn covering(marks: &[(u64, u64)], t: u64) -> u32 {
+    marks.iter().filter(|&&(a, l)| a <= t && t < a + l).count() as u32
+}
+
+/// The voices a player of `voices` sounding `timed` holds just after each of `marks` begins:
+/// the cursor and the player at the timed rate, cut there (blocks change nothing).
+fn sounding<B: AsRef<[u8]>>(timed: &Timed<B>, voices: u32, marks: &[(u64, u64)]) -> Vec<u32> {
+    let mut setup = timed.setup().expect("a setup");
+    setup.voices = voices as usize;
+    let mut player = Player::new(&setup, timed.rate()).expect("a player");
+    let mut cursor = Cursor::new(timed);
+    let mut out = vec![0.0; 2 * 4096];
+    let mut to = |cursor: &mut Cursor, player: &mut Player, end: u64| {
+        while cursor.position() < end {
+            let n = (end - cursor.position()).min(4096) as usize;
+            cursor.block(timed, player, &mut out[..2 * n]);
+        }
+    };
+    marks
+        .iter()
+        .map(|&(t, _)| {
+            to(&mut cursor, &mut player, t + 1);
+            player.sounding() as u32
+        })
+        .collect()
+}
+
 proptest! {
     #![proptest_config(ProptestConfig { cases: 48, ..ProptestConfig::default() })]
 
@@ -126,27 +190,35 @@ proptest! {
         clean(&exact);
         let all = with(128);
         prop_assert!(exact == all);
-        // And the peak is exact: a pool of one voice fewer (which the build refuses: the
-        // header changed by hand) makes somebody give way. That is heard unless the peak is
-        // reached only on a voice's last sample, which is exactly zero (the tail's fade): one
-        // that gives way there loses nothing (#2384, a note's last sample under the next one's
-        // first). So the check listens where the peak holds with every life a sample shorter.
-        let audible = {
-            let lives: Vec<(i64, u64)> = (0..timed.notes())
-                .map(|k| (timed.at(k), timed.life(k) - 1))
-                .collect();
-            most(&lives, timed.body() as usize, timed.origins(), timed.looped())
-        };
-        prop_assert!(audible <= timed.peak());        if timed.peak() > 1 && audible == timed.peak() {
-            let mut bytes = timed.bytes().to_vec();
-            bytes[10..14].copy_from_slice(&(timed.peak() - 1).to_le_bytes());
-            let fewer = Timed::new(bytes).expect("it reads");
-            let mut stream = MusicStream::new(fewer).expect("it plays");
-            let mut out = vec![0.0; all.len()];
-            for block in out.chunks_mut(2048) {
-                stream.render(block);
-            }
-            prop_assert!(out != all);
+        // And the peak is exact, as the pool counts it: no ear can be the judge, since a voice
+        // that gives way may have nothing left to hear (its tail's last sample, exactly zero,
+        // #2384; or a tail whose envelope has ended and whose residue, a few 10⁻⁸ under the
+        // steal's fall, changes no bit of the sum, #2389). The player is asked instead, just
+        // after each note is let in: a pool of the exact peak holds every voice the timed score
+        // places there (nobody gives way, nobody is dropped), and a pool of one voice fewer
+        // holds fewer wherever the count reaches the peak (somebody gave way). A voice is let go
+        // once its last sample is made, so the count there is of lives a sample shorter.
+        // Their most is the build's count of those lives, exactly, when the three passes hold
+        // a turn of each length (a pass that is not whole turns at q or q + 1, the q one
+        // maybe only many passes in: #2389's second seed); never more.
+        let shorter: Vec<(i64, u64)> = (0..timed.notes())
+            .map(|k| (timed.at(k), timed.life(k) - 1))
+            .collect();
+        let counted = most(&shorter, timed.body() as usize, timed.origins(), timed.looped());
+        prop_assert!(counted <= timed.peak());
+        let (marks, every) = placed(&timed, frames);
+        let expected: Vec<u32> = marks.iter().map(|&(t, _)| covering(&marks, t)).collect();
+        let most_placed = expected.iter().copied().max().unwrap_or(0);
+        prop_assert!(most_placed <= counted);
+        if every {
+            prop_assert_eq!(most_placed, counted);
+        }
+        let held = sounding(&timed, timed.voices(), &marks);
+        prop_assert_eq!(&held, &expected);
+        if timed.peak() > 1 && most_placed == timed.peak() {
+            let fewer = sounding(&timed, timed.peak() - 1, &marks);
+            prop_assert!(fewer.iter().all(|&n| n < timed.peak()));
+            prop_assert!(fewer.iter().zip(&expected).any(|(n, e)| n < e));
         }
     }
 
