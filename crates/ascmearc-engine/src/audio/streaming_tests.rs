@@ -92,7 +92,7 @@ impl StreamMaker for Maker {
         self.asked.lock().expect("asked").push(Asked::Forget(piece));
     }
 
-    fn threads(&mut self, threads: usize) {
+    fn threads(&mut self, threads: usize, _: fn()) {
         (self.asked.lock().expect("asked")).push(Asked::Threads(threads));
     }
 }

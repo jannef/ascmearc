@@ -735,7 +735,7 @@ at 768 kHz.
 
 On the desktop the music is not rendered on the audio thread (#2451, the owner's design of
 2026-12-02): the engine's set-up thread wraps each stream in a reader of a lock-free ring that
-a render thread keeps the mix's `[music.ahead].lead` (75 ms) ahead of what is heard
+a render thread keeps the mix's `[music.ahead].lead` (300 ms) ahead of what is heard
 (docs/dev/client.md "Rendered ahead" has the ring, its priming, a dry ring, the mark, and the
 controls), and the stream's voices are rendered there on several threads. The web renders on
 its worklet as before, one thread, with the same code.
@@ -774,7 +774,9 @@ its worklet as before, one thread, with the same code.
 - **The maker** (`crates/ascmearc/src/audio/makers.rs`) renders a stream of one thread in turn
   (`InTurn(1)`), and makes the band of the host's threads when a stream first needs more than
   one, each such stream on a handle of it limited to its piece's budgets (`Band::limited`; the
-  helpers it does not use sleep).
+  helpers it does not use sleep). The band is made with the host's `start`
+  (`Band::with_start`), so its helpers run at the render thread's priority (docs/dev/client.md
+  "Their priority").
 - **The budget is unchanged**: `[music].budget` is still half a core of the planning voice, and
   Auto still chooses by it at the device's rate, so the tiers a device plays are what they
   were; the threads are headroom under it (Max at 96 kHz, past the budget by about twice, is
@@ -1067,7 +1069,7 @@ freeing (`docs/dev/client.md` "The desktop's output" has the set-up thread's sid
   | the place is entered again | `Play` again after `start_delay`: from bar 1 |
   | the Music row reaches 0, or the sound is switched off | `Stop` with `mute_fade` (0.1 s) |
   | the row is raised from 0, or the sound switched on again | `Play` after `start_delay`, counted from the last muted frame: from bar 1 |
-  | the Mono setting changes while it plays | `Set` |
+  | the Speakers go to or from Mono while it plays | `Set` |
   | another content (the Mods screen's Apply), with a device open | `Stop`, `Forget` of the old pieces, then `Load` of the new |
   | another Music quality ("Section players"), with a device open | the same: `Stop`, `Forget`, and `Load` of each piece at the new quality; its place's piece plays again from bar 1 once the place has held `start_delay` |
   | `AudioClosed`, then `AudioOpened` | nothing: the host resumes the piece at the same beat |

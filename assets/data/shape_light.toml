@@ -1,0 +1,42 @@
+# Shape light (docs/dev/rendering.md "Shape light"): a lit object lit from its sides. Where the
+# light beside an object's cell is brighter than on it, the glyph's half toward that side is a
+# touch brighter; by one light its far half a touch darker, between two both outer halves
+# brighter: creatures, items, traps, chests, and features (terrain with `ground`). A wall in
+# basic light is lit by the open floor beside it instead, each face with its own neighbour's
+# light, its middle and its faces to walls or the unknown as dim as terrain in the dark (on with
+# `map` above 0; the shader's `wall_light`). Never a floor's glyphs (floors, water), whose tiles
+# would each be lit apart, seams and all. In even light objects change nothing. Presentation only: no rule reads it, so it is not in the
+# content fingerprint. It is part of the lighting (both modes), not an effect: reduced effects
+# leave it on. Without the file, or with a scene's tilt 0, that scene is drawn exactly as without
+# shape light.
+#
+# lean         how much brighter a side must be than the cell for it to light its half fully:
+#              half the difference as a share of the cell's own light (0.05: 5 %); less lights
+#              as much less
+# [tilt]       how much more light a half takes at most from its side (a far half as much less),
+#              0 to 1, in each scene:
+#   map        a run's map: its objects, and the creatures and the player as they move
+#   title      the title scene's painted glyphs
+#   death      the death scene's fire and paper dabs
+#
+# [face]       a wall's face in basic light (on with `map` above 0): its open neighbour's light
+#              lights a band of the wall fully, then falls off to none with an eased curve
+#              (smoothstep: flat where it starts and ends, so nothing shows a kink)
+#   band       cells from the face lit fully
+#   fall       cells past the band over which it drops into the dim body (band + fall at
+#              most 1)
+#
+# Visible but not embossed: beside a light an object's near half plainly brighter than its far
+# half (the owner, 2026-12-02: a few percent showed nothing); nothing in even light. Past about
+# 0.8 the far edge of a bright glyph beside a light goes nearly black.
+
+lean = 0.05
+
+[tilt]
+map = 0.6
+title = 0.6
+death = 0.6
+
+[face]
+band = 0.2
+fall = 0.4

@@ -22,6 +22,9 @@
 //! - **Its mark** is where the audio has got to, not the render: the mark of the batch the
 //!   last frame heard was in (each batch's is kept while it is in the ring), so a resume after
 //!   a device change begins at most a batch earlier than it was heard.
+//! - **Its priority**: the thread, and the music's helpers ([`StreamMaker::threads`](crate::frontend::StreamMaker::threads)'s
+//!   `start`), are raised to macOS's user-interactive class at their start (`priority.rs`), so
+//!   that a busy machine or a window in the background does not starve them (#2468).
 //! - **Leaving**: a reader is dropped where every stream is, on the set-up thread; its ring's
 //!   end with it. The render thread drops a stream whose ring has no reader left, so a stream
 //!   is freed there or here, never on the audio thread. [`Ahead`]'s drop ends the thread and
@@ -29,6 +32,7 @@
 
 use super::callback::Streamed;
 use super::mix::BLOCK;
+use super::priority;
 use crate::frontend::{Mark, Stream};
 use rtrb::{Consumer, Producer, RingBuffer};
 use std::collections::VecDeque;
@@ -165,12 +169,21 @@ impl std::fmt::Debug for Ahead {
 }
 
 impl Ahead {
-    /// The render thread started; `None` if the system starts none.
+    /// The render thread started, its priority raised ([`priority::raise`]); `None` if the
+    /// system starts none.
     pub fn start() -> Option<Ahead> {
+        Ahead::start_with(priority::raise)
+    }
+
+    /// [`Ahead::start`], the thread calling `start` first instead (the measurements' classes).
+    pub fn start_with(start: fn()) -> Option<Ahead> {
         let (to, inbox) = mpsc::channel();
         let thread = std::thread::Builder::new()
             .name("audio-ahead".into())
-            .spawn(move || run(&inbox))
+            .spawn(move || {
+                start();
+                run(&inbox);
+            })
             .ok()?;
         Some(Ahead {
             to: Some(to),

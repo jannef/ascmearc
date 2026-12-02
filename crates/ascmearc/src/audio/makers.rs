@@ -65,6 +65,8 @@ pub struct MusicMaker {
     threads: usize,
     /// Those threads, made once a piece needs more than one.
     band: Option<Band<Arc<[u8]>>>,
+    /// What the band's helpers call first (the host's priority for a render thread).
+    start: Option<fn()>,
 }
 
 impl StreamMaker for MusicMaker {
@@ -137,8 +139,10 @@ impl StreamMaker for MusicMaker {
             let stream = MusicStream::with_crew(timed, mark, InTurn(1)).ok()?;
             return Some(Box::new(Playing(stream)));
         }
-        let most = self.threads;
-        let band = self.band.get_or_insert_with(|| Band::new(most));
+        let (most, start) = (self.threads, self.start.unwrap_or(|| {}));
+        let band = self
+            .band
+            .get_or_insert_with(|| Band::with_start(most, start));
         let stream = MusicStream::with_crew(timed, mark, band.limited(threads)).ok()?;
         Some(Box::new(Playing(stream)))
     }
@@ -148,8 +152,10 @@ impl StreamMaker for MusicMaker {
     }
 
     /// The threads for the streams made from now on (those made before keep theirs): another
-    /// number lets the band go, and the next stream that needs one makes it anew.
-    fn threads(&mut self, threads: usize) {
+    /// number lets the band go, and the next stream that needs one makes it anew, its helpers
+    /// calling `start` first.
+    fn threads(&mut self, threads: usize, start: fn()) {
+        self.start = Some(start);
         if self.threads != threads {
             self.threads = threads;
             self.band = None;

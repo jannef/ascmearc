@@ -178,7 +178,7 @@ fn a_changed_volume_beeps_on_the_rows_own_bus() {
     }
     // A change that is no volume beeps nothing.
     let mono = AudioSettings {
-        mono: true,
+        speakers: crate::frontend::Speakers::Mono,
         ..settings
     };
     assert_eq!(Ui::volume(&settings, &mono), None);
@@ -195,7 +195,7 @@ fn a_changed_volume_beeps_on_the_rows_own_bus() {
 fn mono_sends_no_width_and_reduced_audio_only_the_important() {
     let content = content();
     let mono = AudioSettings {
-        mono: true,
+        speakers: crate::frontend::Speakers::Mono,
         ..AudioSettings::default()
     };
     let mut sound = ready(&content, &mono);

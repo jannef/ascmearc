@@ -4,6 +4,7 @@ expression: shown
 ---
  Welcome to Showcase. Press ? for controls.
 
+
                     ┌─ Settings ───────────────────────────────────────────────┐
                     │                                                          │
                     │   Font size                 18 px                        │
@@ -34,7 +35,6 @@ expression: shown
                     │   Music                     100 %                        │
                     │ > Music quality           < Medium >                     │
                     │   Mute in background        On                           │
-                    │   Mono                      Off                          │
                     │   Speakers                  Auto                         │
                     │   Reduced audio             Off                          │
                     │                                                          │

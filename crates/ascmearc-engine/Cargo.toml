@@ -152,8 +152,9 @@ required-features = ["host"]
 # The workspace lints (`[workspace.lints]` in the root Cargo.toml) restated, since
 # `workspace = true` can't be combined with an override; keep the two in step. The one
 # difference: `unsafe_code` is denied, not forbidden, so that the one AppKit call of
-# `host/dock.rs` (the Dock's icon on macOS) and the CoreAudio property reads of
-# `audio/device/positions.rs` (where the speakers are, on macOS) can allow it for themselves.
+# `host/dock.rs` (the Dock's icon on macOS), the CoreAudio property reads of
+# `audio/device/positions.rs` (where the speakers are, on macOS), and the thread class of
+# `audio/priority.rs` (the render threads' QoS on macOS) can allow it for themselves.
 # Nothing else may.
 [lints.rust]
 unsafe_code = "deny"

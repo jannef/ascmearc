@@ -183,13 +183,23 @@ from the one glyph into the other. The colour is the vertex's: the client blends
   slot widths, positive outside the ink: three quarters of a cell width outside and a quarter
   inside, in steps of 1/255, clamped. A slot is measured alone. The slots are as many a row as
   the atlas's, each `FreeGlyphParams::sdf_cell` texels, `sdf_scale` texels a pixel.
-- *The console binds it too* (#2293): the map and UI layers have the field at binding 11 and
-  the same two numbers in `ConsoleParams` (`sdf_cell`, `sdf_scale`; the client sends the
-  atlas's), and read it through the free glyphs' own function (`renderer/sdf.wgsl::sdf_outside`;
-  `console.wgsl::glyph_outside` for a cell's glyph), so outlines, shadows, and lit strokes on
-  map glyphs can come from it. Nothing the console draws reads it yet (the goldens are
-  unchanged); a GPU test reads it back through a probe stage (`renderer/console_probe.wgsl`)
-  and holds it to the field's bytes.
+- *Only the free glyphs bind it* (`renderer/sdf.wgsl::sdf_outside`, joined before
+  `free_glyph.wgsl`): the console layers read no distance field (the glyph normals that did
+  were removed, the owner, 2026-12-02; binding 11 of the console layout is left empty).
+- *Shape light on both layers* (#2293): one function, `renderer/shape.wgsl::shape_gain`, joined
+  into the console and the free glyphs, lights a lit object's glyph from its sides, and a
+  wall's from its open sides (in basic light a wall's faces take their open neighbours' light
+  instead, `lighting.wgsl::wall_light`). The console takes the sides from its light textures per cell
+  (`lighting.wgsl::light_sides`), its numbers from `ConsoleParams` (`shape_lean`,
+  `shape_tilt`; the tilt 0 on the UI), which cells are objects from the fg texel's alpha
+  (`frontend::TILTED_ALPHA`, else 255), and which are walls, and which neighbours solid, from
+  the light flags it already binds (`is_wall`: `LIT`, `OPAQUE`, and `BLOCKS`; a neighbour with
+  `BLOCKS` is solid): no new data. A free glyph flagged
+  `frontend::GLYPH_SHAPED` takes them from its vertex (`GlyphVertex::sides`, the screen's
+  directions, and `GlyphVertex::tilt`: the tilt and the glyph's turn), the sides worked out by
+  the client with `frontend::light_sides_at` (the Rust mirror of `light_sides`, between cells
+  bilinear). So the free-glyph pipeline binds no light texture, and shape light reads no
+  distance field.
 - *How it is made* (`render/sdf.rs`): from the supersampled coverage, by an exact Euclidean
   distance transform (Felzenszwalb and Huttenlocher's, linear in the texels), a partly covered
   texel seeded with its coverage's distance from one half. A slot is at most 48 texels tall
@@ -469,7 +479,7 @@ host").
 - **The shaders are plain WGSL** (`renderer/console.wgsl` and the files beside it), embedded
   with `include_str!` and joined in Rust (`renderer/shaders.rs`): there is no import, a module
   is its parts one after another (`frame.wgsl`, `fullscreen.wgsl`, `lighting.wgsl`,
-  `sdf.wgsl`, then `console.wgsl`). The constants a shader shares with the client's Rust are held to it by the
+  `shape.wgsl`, `burn.wgsl`, then `console.wgsl`). The constants a shader shares with the client's Rust are held to it by the
   client's tests (`render::shader_source`, `docs/dev/rendering.md`).
 - **Two vertex shaders of our own**: `fullscreen` (one triangle over the screen, from the
   vertex index: the consoles, the tint, bloom's passes) and each quad layer's `vertex`, which
@@ -1087,7 +1097,7 @@ all.
 
 The music is rendered ahead of the audio clock (#2451, the owner's design of 2026-12-02), so the
 audio thread only reads it. With the mix file's `[music.ahead].lead` above 0 (`MixParams::ahead`,
-`RenderAhead`; 75 ms), `Streaming::stream` wraps every stream a maker gives in a
+`RenderAhead`; 300 ms, raised from 75 ms when a busy Mac left the ring dry for up to 140 ms at a time, #2468), `Streaming::stream` wraps every stream a maker gives in a
 `Reader` (`Ahead::wrap`), and a thread of the set-up thread's, **`audio-ahead`**, renders the
 stream into a lock-free ring (`rtrb`, as the other rings). A lead of 0 renders on the audio
 thread as before; the web always does (its worklet has no threads).
@@ -1129,6 +1139,13 @@ set-up thread                 audio-ahead (+ the maker's band)          audio th
   1; 1 with no lead, so a stream on the audio thread never waits for one); the music's maker
   renders each stream's voices on as many of them as its piece costs budgets, on a band when
   that is more than one (docs/dev/music.md "Rendered ahead").
+- **Their priority** (#2468, `audio/priority.rs`): the render thread and the band's helpers
+  (`StreamMaker::threads`' `start`, `Band::with_start`) call `priority::raise` first, which on
+  macOS puts them in the user-interactive QoS class: a thread left at the default class runs
+  late and on the efficiency cores when the machine is busy, and later still when the app is
+  not the active one (its window lost the focus; App Nap's timer coalescing), and the ring ran
+  dry. Elsewhere it does nothing. `cargo xtask music --bench-ahead --lead MS --qos CLASS`
+  counts the dry blocks at a lead and class (docs/dev/cli.md).
 - `Ahead`'s drop ends the render thread and waits for it. A render thread that cannot be
   started, or is gone, leaves the streams on the audio thread, with a line: the makers are told
   1 thread first and the stream is made (again) for it, so the audio thread never holds one
@@ -1137,7 +1154,9 @@ set-up thread                 audio-ahead (+ the maker's band)          audio th
 Tests: `audio/ahead_tests.rs` (a reader plays its stream to the bit in any cut into blocks and
 at three leads, primed; a dry ring is silence, counted exactly, and nothing is skipped; the end;
 a control a lead later, on a batch; the mark of the batch heard; a stream whose reader is gone
-is dropped on the render thread, which ends with its handle); `audio/streaming_tests.rs` (the
+is dropped on the render thread, which ends with its handle; the render thread is raised before
+it renders); `audio/priority.rs` (the class set and read back on macOS, nothing elsewhere);
+`audio/streaming_tests.rs` (the
 makers told their threads, only when rendering ahead, on each change); `tests/audio_streams.rs`
 (on the fake device, through the real set-up thread and callback under `assert_no_alloc`: a
 piece rendered ahead mixes the very samples the audio thread would have, and a device change

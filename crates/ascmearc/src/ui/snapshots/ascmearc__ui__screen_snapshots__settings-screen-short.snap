@@ -4,7 +4,8 @@ expression: shown
 ---
  Welcome to Showcase. Press ? for controls.
           ┌─ Settings ───────────────────────────────────────────────┐
-          │   Clock                     24-hour                    ↑ │
+          │   Color palette             Default                    ↑ │
+          │   Clock                     24-hour                      │
           │   Temperature               °C (Celsius)                 │
           │   Language                  English                      │
           │ Sound                                                    │
@@ -16,7 +17,6 @@ expression: shown
           │   Music                     100 %                        │
           │   Music quality             Auto                         │
           │   Mute in background        On                           │
-          │   Mono                      Off                          │
           │   Speakers                  Auto                         │
           │   Reduced audio             Off                          │
           │   Where are my files?                                    │

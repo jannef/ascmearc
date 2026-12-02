@@ -22,6 +22,17 @@ pub enum CellView {
     Visible(TerrainId),
 }
 
+/// A burning cell the player sees (`world/levels/fire.rs`, docs/dev/fire.md): what it was, whose
+/// `burn` table says when it spreads and burns out, and when it caught. Presentation plays the
+/// fire's front by these; no rule reads them from here.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+pub struct SeenBlaze {
+    /// The terrain that caught fire.
+    pub from: TerrainId,
+    /// When it caught, exactly.
+    pub lit: crate::time::GameTime,
+}
+
 /// A creature the player currently sees.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct SeenActor {

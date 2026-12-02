@@ -95,6 +95,12 @@ impl<B: AsRef<[u8]> + Clone + Send + 'static> Band<B> {
     /// A band of `threads` threads (at least 1): `threads − 1` helpers started, as many as the
     /// system starts.
     pub fn new(threads: usize) -> Band<B> {
+        Band::with_start(threads, || {})
+    }
+
+    /// [`Band::new`], each helper calling `start` first (the host's priority for a render
+    /// thread: the engine's `audio/priority.rs`).
+    pub fn with_start(threads: usize, start: fn()) -> Band<B> {
         let (home, back) = sync_channel(threads);
         let resting = Arc::new(AtomicBool::new(true));
         let mut helpers = Vec::new();
@@ -104,7 +110,10 @@ impl<B: AsRef<[u8]> + Clone + Send + 'static> Band<B> {
             let resting = Arc::clone(&resting);
             let started = std::thread::Builder::new()
                 .name(format!("music-{k}"))
-                .spawn(move || help(&inbox, &home, &resting));
+                .spawn(move || {
+                    start();
+                    help(&inbox, &home, &resting);
+                });
             let Ok(thread) = started else {
                 break;
             };

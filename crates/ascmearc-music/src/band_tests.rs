@@ -157,6 +157,19 @@ fn a_build_counts_the_budgets_its_piece_costs() {
     }
 }
 
+/// #2468: each helper calls the band's `start` once, first (the host raises its priority).
+#[test]
+fn each_helper_calls_start_first() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    static STARTED: AtomicUsize = AtomicUsize::new(0);
+    let band = Band::<Vec<u8>>::with_start(4, || {
+        STARTED.fetch_add(1, Ordering::SeqCst);
+    });
+    let helpers = band.threads() - 1;
+    drop(band);
+    assert_eq!(STARTED.load(Ordering::SeqCst), helpers);
+}
+
 /// [`piece`] packed with `music`'s numbers.
 fn packed_with_music(music: &Music) -> Vec<u8> {
     let abc = "%abc-2.1\nX:1\nT:t\nM:4/4\nL:1/8\nQ:1/4=150\nK:C\nV:S\n[CEG]2 [DFA]2 [EGB]2 [CEG]2|\

@@ -27,6 +27,8 @@
 //!   shadow, and the music resumed after a device change.
 //! - `ahead`: the streams rendered ahead of the audio clock, on a thread of their own, into
 //!   rings the audio thread only reads.
+//! - `priority`: the render threads' priority (macOS's quality-of-service class), so that a
+//!   busy machine or a window in the background does not starve them.
 //! - `callback`: the audio thread's state: the mixer and its ends of the rings.
 //! - `system`: what the set-up thread needs of a platform.
 //!
@@ -47,6 +49,8 @@ pub mod mix;
 #[cfg(feature = "audio-output")]
 pub mod output;
 pub mod pool;
+#[cfg(feature = "audio-output")]
+pub mod priority;
 pub mod ramp;
 #[cfg(feature = "audio-output")]
 pub mod setup;

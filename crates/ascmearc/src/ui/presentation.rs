@@ -46,6 +46,7 @@ use crate::render::title::Easel;
 use crate::render::{ConsoleLayout, Effects, Rendering, VisualTime};
 use crate::settings::{Lighting, Palette, Role, Settings};
 use ascmearc_core::Pos;
+use ascmearc_core::content::{Content, ShapeLight};
 use glam::{IVec2, UVec2};
 
 /// What the map's presentation reads of the rest of the client's rendering: the UI console
@@ -308,7 +309,7 @@ impl MapPresentation {
             settings,
             at,
             moment,
-            grid,
+            (grid, &*light),
             layers,
             &mut m.death,
         );
@@ -461,7 +462,8 @@ impl MapPresentation {
         sounds::emit(game, grid, visual, effects, settings, &self.sounds, free);
         sensed::emit(game, grid, settings, free);
         // The dead fading, under the living.
-        dying::emit(grid, visual, settings, light, &self.dying, free);
+        let shape = game.world.content().shape_light();
+        dying::emit(grid, visual, settings, (light, shape), &self.dying, free);
         glyphs::emit(
             game,
             grid,
@@ -520,6 +522,28 @@ impl MapPresentation {
             return 1.0;
         }
         1.0 - self.spell_lights.keep() * self.eyes.factor().min(1.0)
+    }
+
+    /// Shape light of the scene on the map's layers (`data/shape_light.toml`, #2293): its
+    /// tilt on the map, and the rest of the file (the lean, the walls' faces). A run's from its
+    /// own content, the
+    /// title scene's and the death scene's from the client's `content`, as their glyphs take
+    /// it.
+    pub(crate) fn shape_light(
+        &self,
+        content: &Content,
+        run: Option<&Tracked<Game>>,
+    ) -> (f32, ShapeLight) {
+        let of = |c: &Content, pick: fn(&ShapeLight) -> f32| {
+            let shape = c.shape_light();
+            (pick(shape), *shape)
+        };
+        match (self.memory.owner, run) {
+            (Some(Layers::Title), _) => of(content, |s| s.title),
+            (Some(Layers::Death), _) => of(content, |s| s.death),
+            (_, Some(run)) => of(run.world.content(), |s| s.map),
+            (_, None) => of(content, |s| s.map),
+        }
     }
 
     /// The visual light for the frame (`Frame::light`), when it changed or the host asked

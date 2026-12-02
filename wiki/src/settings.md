@@ -33,8 +33,7 @@ changed in the Controls screen instead; see [Controls](controls-rebinding.md).
 | Music | The music, played by the game's own synthesiser: on the title screen, the prelude to Wagner's *Das Rheingold* (100 % to start with, which is the music as it was mixed). At 0 % no music plays. |
 | Music quality | How many players each string section has. **Low** plays each section as one blended voice. **Medium** plays a quarter of the players the composer wrote for and **High** half (at least two either way). **Max** plays them all: in the *Rheingold* prelude 16 first violins, 16 second violins, 12 violas, 12 cellos, and 8 double basses. Each player has a seat of their own across the section and plays a little differently: their tuning, vibrato, loudness, and a few milliseconds late. **Auto** (to start with) picks the richest of these your computer can keep up with at your sound device's rate, allowing the music a fixed share of work (about half of one processor core of a recent computer). Max always plays every player, even when that is more; on a slow computer the music may then stutter. Every setting is equally loud. |
 | Mute in background | Silent while another window is active (on to start with). |
-| Mono | The same sound in both ears: nothing is placed left or right. For hearing in one ear. |
-| Speakers | What is plugged in: Auto (the game guesses from your sound device, right for nearly everyone), Mono, Stereo, 2.1, Quad, 5.1, or 7.1. A layout with more speakers than the device has falls back to the device's own. |
+| Speakers | What is plugged in: Auto (the game guesses from your sound device, right for nearly everyone), Mono, Stereo, 2.1, Quad, 5.1, or 7.1. A layout with more speakers than the device has falls back to the device's own. **Mono** plays the same sound in every speaker: nothing is placed left or right, the music included. Pick it too if you hear in one ear only. |
 | Reduced audio | Only the most important sounds, and no bursts of them. For players whom bursts of sound tire or startle. |
 | Where are my files? | Opens a screen showing where your settings, save, and logs are, and why, with **Open folder** for each. See [Saving](saving.md#portable-mode). |
 | Reset to defaults | Puts every setting above back to its default. Your [keys](controls-rebinding.md) stay as they are. |
@@ -45,8 +44,8 @@ closing, blows that hit or miss, the fire, frost, and lightning spells, picking 
 going to another level. Only what you see happen, or are told, makes a sound. Out of sight you
 hear footsteps, doors, fighting, and thunder: only what you [hear](hearing.md#what-you-hear), from
 roughly where it came. A faint sound is quieter and duller than a loud one. Sounds come from
-the left or the right of where they happened, and what you see far away is quieter; **Mono** puts
-them all in the middle. `--no-audio` on the command line starts the game without sound, whatever
+the left or the right of where they happened, and what you see far away is quieter; with the
+**Speakers** on **Mono** they are all in the middle. `--no-audio` on the command line starts the game without sound, whatever
 the rows say.
 
 ## Effects never hide anything

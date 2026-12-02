@@ -96,9 +96,11 @@ The `[audio]` table (`settings/audio.rs`, `AudioSettings`; docs/design/audio.md 
 `master`, `interface`, `game`, `alerts`, `music` (percent, 0 to 100), `music_quality`
 (`"auto"`, `"low"`, `"medium"`, `"high"`, `"max"`: `ascmearc_music::Quality`, docs/dev/music.md
 "Section players"; on a page at most the highest tier whose stream fits the worklet's memory,
-which its help line says), `mute_unfocused`, `mono`,
+which its help line says), `mute_unfocused`,
 `speakers` (`"auto"`, `"mono"`, `"stereo"`, `"2.1"`, `"quad"`, `"5.1"`, `"7.1"`: the engine's
-`frontend::Speakers`), and `reduced`; each read on its own, as the rest. The settings screen
+`frontend::Speakers`; `"mono"` is also the one mono setting, `AudioSettings::mono`: every pan and
+width 0 and the music told mono, besides the mixer's fold; the separate `mono` switch is cut, and
+an old file's `mono` is an unknown setting, warned and dropped), and `reduced`; each read on its own, as the rest. The settings screen
 shows them under a Sound heading after Language: a volume steps by 10 with Left and Right
 (Enter does nothing to it), a switch flips, the music quality and the speakers cycle; fixed
 keys, no command. What
