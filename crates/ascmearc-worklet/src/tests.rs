@@ -395,8 +395,8 @@ fn exchange(worker: &mut Worker, worklet: &mut Worklet) -> (Vec<u32>, Vec<u32>) 
                 if news.is_empty() {
                     return (placed, forgot);
                 }
-                for pair in news.chunks_exact(2) {
-                    worker.heard(Heard::of(pair[0]).expect("a kind"), pair[1]);
+                for &[heard, number] in news.as_chunks::<2>().0 {
+                    worker.heard(Heard::of(heard).expect("a kind"), number);
                 }
             }
         }
