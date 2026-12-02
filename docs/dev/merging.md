@@ -13,6 +13,25 @@ and again when the integrator says your PR is next.
 - **The full check list** (CLAUDE.md "Verification") runs once, before the PR opens.
 - **Keep PRs small**: one feature per PR. Small PRs merge in minutes and conflict less.
 
+## CI on a pull request
+
+On a pull request, the `Linux (fmt, clippy, test)` job runs clippy and the tests only for the
+crates the PR can affect: the crates whose files it changes, and every workspace crate that
+depends on them (`.github/scripts/affected-crates.sh`, from `cargo metadata`; CI's `What changed`
+job computes the set and logs it). `cargo fmt` stays workspace-wide, and the orphan-snapshot check
+looks only under the crates tested. The rest of the set:
+
+- A change to `Cargo.lock`, the root `Cargo.toml`, `rust-toolchain.toml`, `clippy.toml`,
+  `.cargo/`, `.github/`, or `crates/workspace-hack/` runs everything.
+- `docs/dev/cli.md` counts as `ascmearc-core` (its tests read it), `wiki/` as `xtask` (the worked
+  examples).
+- Other prose (`docs/`, `spec/`, `ops/`, Markdown at the root) runs no clippy or tests; any other
+  file outside the crates (`assets/`, `mods/`, `tests/`, ...) runs everything.
+
+A push to `main` and a manual run (`workflow_dispatch`) run the whole workspace, so a break the
+filter missed shows on `main`'s CI after the merge. When a crate starts reading a file outside its
+directory, add it to the script's `read_by` list.
+
 ## The integrator's merge
 
 Two scripts in `ops/agents/` (bash, `gh`, `git`, `jq`) do what the integrator once did by hand:
