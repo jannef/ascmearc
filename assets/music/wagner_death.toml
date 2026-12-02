@@ -1,7 +1,7 @@
 # The death music's STAND-IN performance (#2392): every voice on the plain sine, at the defaults,
 # looped from bar 16 (the Goetterdaemmerung close) after the held pianissimo of bar 23, with 3 s of
-# rest. It exists so that the score loads with the content once the loader requires a performance
-# for every score (M4a). The real performance, with its patches, pans, tempo and the printed
+# rest. It exists so that the score loads with the content (a score with no performance file fails
+# the load). The real performance, with its patches, pans, tempo and the printed
 # words the score's header lists, comes with the death-scene music cue (#2391, after M5).
 
 [loop]

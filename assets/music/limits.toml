@@ -3,11 +3,12 @@
 # may replace it. The loader refuses a number past its ceiling (in parentheses), so a typing
 # mistake cannot ask for gigabytes. Each is 1 or more.
 #
-# `voices` is provisional: the Vorspiel's measured peak at the sounds' default decay (62), plus a
-# quarter, rounded up to a multiple of 4, until its patches give the real one (M4b).
+# `voices` is provisional: the shipped pieces' highest measured peak at the sounds' default decay
+# (the death music's 89; the Vorspiel's is 62), plus a quarter, rounded up to a multiple of 4,
+# until their patches give the real one (M4b, the death-scene cue).
 
 [limits]
-voices = 80             # note voices sounding at once, tails and the loop's turn counted (128)
+voices = 112            # note voices sounding at once, tails and the loop's turn counted (128)
 channels = 48           # voices of one score (64). The Vorspiel has 37
 patch_layers = 2        # layers of a sound used as a patch (4)
 notes = 200000          # notes of one unrolled piece, graces and ornaments' steps counted (1000000)

@@ -156,5 +156,5 @@ modern edition was consulted.
   performance notes.
 
 **Performance.** `wagner_death.toml` is a stand-in, like the *Vorspiel*'s in M4a: every voice on
-the sine, looped from bar 16 with 3 s of rest, so that the score loads once the loader requires a
-performance for every score. The real one comes with the death-scene music cue.
+the sine, looped from bar 16 with 3 s of rest, so that the score loads with the content (a score
+with no performance file fails the load). The real one comes with the death-scene music cue.

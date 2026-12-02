@@ -323,3 +323,33 @@ fn the_vorspiels_peak_by_tail() {
     assert_eq!(player(&s, &tails(7_000), 48_000), 56);
     assert_eq!(player(&s, &tails(7_000), 8_000), 56);
 }
+
+/// The death music (#2392) with the stand-in beside it (every voice on one patch, looped from
+/// bar 16 with 3 s of rest), counted as the *Vorspiel*'s above: its peak at the sine's decay is
+/// what `limits.toml`'s `voices` is set from (design §9.4).
+#[test]
+fn the_death_musics_peak_by_tail() {
+    let abc = include_str!("../../../../assets/music/wagner_death.abc");
+    let perf = include_str!("../../../../assets/music/wagner_death.toml");
+    let s = piece(abc, perf);
+    let tails = |us: u32| vec![us; s.channels.len()];
+    let mut found = Vec::new();
+    for tail in [7_000, 105_000, 255_000] {
+        let v = count(&s, &tails(tail)).expect("counted");
+        let at = v.piece.at.expect("notes sound");
+        let n = &s.notes[at.note as usize];
+        let bar = super::position_name(n.onset, &s.bars, s.length);
+        found.push((tail, v.piece.voices, bar, at.pass));
+    }
+    let expected = [
+        (7_000, 57, "22:1+1/8", 0),
+        (105_000, 89, "22:1", 0),
+        (255_000, 91, "22:1", 0),
+    ]
+    .map(|(t, n, bar, pass)| (t, n, bar.to_string(), pass));
+    assert_eq!(found, expected);
+    // The closing chord alone is 55 written notes; the rest of the 89 is bar 21's last eighths
+    // ringing under it.
+    let player = super::voices_proptests::player;
+    assert_eq!(player(&s, &tails(0), 48_000), 55);
+}

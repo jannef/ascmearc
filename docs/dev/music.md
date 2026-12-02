@@ -751,8 +751,10 @@ load as any file no loader reads.
 **What ships.** `fixture.abc` and `.toml`, a few bars of our own on two voices, looped; and the
 Vorspiel with a **stand-in** performance (every voice on the plain `sine`, the defaults, looped
 from bar 1 with 4 s of rest), so that its score loads: M4b replaces it with the real one and
-its patches. `data/sounds/music.toml` holds the one patch, `sine` (A4, attack 0.01 s, decay
-0.1 s). With it the Vorspiel's peak is 62 (design §9.4's table), under `voices = 80`.
+its patches. The death music (#2392) has a stand-in of the same kind; the death-scene cue
+replaces it. `data/sounds/music.toml` holds the one patch, `sine` (A4, attack 0.01 s, decay
+0.1 s). With it the Vorspiel's peak is 62 (design §9.4's table) and the death music's 89
+(`wagner_death.toml`, looped from bar 16), under `voices = 112`, the rule's number for 89.
 
 **What it costs.** Loading the built-in content with the two pieces took 7 to 40 ms more than
 without them (a test build, `opt-level` as the workspace's dev profile, on an Apple M-series
