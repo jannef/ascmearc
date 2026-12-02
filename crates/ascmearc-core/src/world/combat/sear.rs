@@ -17,7 +17,7 @@
 use crate::content::{CharColors, DamageTypeId, LevelKind};
 use crate::fov::radius2;
 use crate::geom::{Dir, Pos};
-use crate::scorch::{self, AREA, Beside};
+use crate::scorch::{self, Beside};
 use crate::time::GameTime;
 use crate::world::World;
 
@@ -28,7 +28,7 @@ impl World {
     }
 
     /// A burst of `kind` of `radius` around `center` reached `cells` of the current level: each
-    /// takes [`AREA`] char, half beyond radius − 1, as its damage falls.
+    /// takes the char rules' `area`, half beyond radius − 1, as its damage falls.
     pub(in crate::world) fn sear_burst(
         &mut self,
         kind: Option<DamageTypeId>,
@@ -36,11 +36,12 @@ impl World {
         cells: &[Pos],
     ) {
         let inner = radius2(radius - 1);
+        let area = self.content.scorch().map_or(0, |r| r.area);
         let share = |p: Pos| {
             if p.dist2(center) > inner {
-                AREA / 2
+                area / 2
             } else {
-                AREA
+                area
             }
         };
         let shares: Vec<(Pos, u32)> = cells.iter().map(|&p| (p, share(p))).collect();
@@ -64,9 +65,10 @@ impl World {
         // rule of its own (`world/levels/fire.rs`).
         let cells: Vec<Pos> = shares.iter().map(|&(p, _)| p).collect();
         self.ignite(kind, &cells);
-        let Some(colors) = self.chars(kind) else {
+        let (Some(colors), Some(rules)) = (self.chars(kind), self.content.scorch()) else {
             return;
         };
+        let wall = rules.wall;
         let seed = scorch::seed(self.state.turn, self.state.time, center);
         let now = self.state.time;
         let content = &self.content;
@@ -74,7 +76,7 @@ impl World {
         if level.kind == LevelKind::Overworld {
             return;
         }
-        for burn in scorch::area(shares, |p| level.is_opaque(content, p), seed) {
+        for burn in scorch::area(shares, wall, |p| level.is_opaque(content, p), seed) {
             level.char(content, burn, colors, now);
         }
     }
@@ -83,12 +85,13 @@ impl World {
     /// cells beside it that neither burn nor are char already take soot, the walls on their face
     /// toward it, and its own cell chars when `own` (a feature burnt away to its ground).
     pub(in crate::world) fn sear_burn_out(&mut self, p: Pos, own: bool, when: GameTime) {
-        let Some(rules) = self.content.fire() else {
+        let (Some(rules), Some(char)) = (self.content.fire(), self.content.scorch()) else {
             return;
         };
         let Some(colors) = self.chars(Some(rules.damage_type)) else {
             return;
         };
+        let amounts = (rules.soot, rules.burnt, char.wall);
         let seed = scorch::seed(self.state.turn, when, p);
         let content = &self.content;
         let level = self.state.current_mut();
@@ -115,7 +118,7 @@ impl World {
                 Beside::Open
             }
         };
-        let burns = scorch::burn_out(p, own, beside, (rules.soot, rules.burnt), seed);
+        let burns = scorch::burn_out(p, own, beside, amounts, seed);
         for burn in burns {
             level.char(content, burn, colors, when);
         }
@@ -129,11 +132,11 @@ impl World {
         (level, at): (&str, Pos),
         volume: u32,
     ) {
-        let Some(colors) = self.chars(kind) else {
+        let (Some(colors), Some(rules)) = (self.chars(kind), self.content.scorch()) else {
             return;
         };
         let seed = scorch::seed(self.state.turn, self.state.time, at);
-        let burn = scorch::blow(at, volume, seed);
+        let burn = scorch::blow(at, (rules.blow, volume), seed);
         let now = self.state.time;
         let content = &self.content;
         let Some(level) = self.state.levels.get_mut(level) else {

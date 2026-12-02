@@ -32,7 +32,7 @@ impl World {
     /// blood is spattered as a kill's, presentation data as all blood is.
     pub(in crate::world) fn spill_corpse(&mut self, creature: CreatureId, at: Pos, from: Pos) {
         let def = self.content.creature(creature);
-        let Some(color) = def.blood else {
+        let (Some(color), Some(&amounts)) = (def.blood, self.content.blood()) else {
             return;
         };
         let wound = Wound {
@@ -45,6 +45,7 @@ impl World {
             critical: false,
             size: self.content.size(def.size).blood,
             seed: blood::seed(self.state.turn, self.state.time, 0, u32::from(creature.0)),
+            amounts,
         };
         let now = self.state.time;
         let content = &self.content;
@@ -70,6 +71,13 @@ impl World {
         let Some(victim) = self.state.actors.get(&target) else {
             return;
         };
+        // Without the blood rules (`data/rules/blood.toml`) nothing bleeds, and a blow chars only
+        // its own share.
+        let Some(&amounts) = self.content.blood() else {
+            let (level, at) = (victim.level.clone(), victim.pos);
+            self.sear_blow(blow.kind, (&level, at), 0);
+            return;
+        };
         let size = self.state.size_of(&self.content, victim);
         let wound = Wound {
             from,
@@ -81,6 +89,7 @@ impl World {
             critical: blow.strike == Strike::Hit { critical: true },
             size: self.content.size(size).blood,
             seed: blood::seed(self.state.turn, self.state.time, source, target.0),
+            amounts,
         };
         let color = self.content.creature(victim.creature).blood;
         let level = victim.level.clone();

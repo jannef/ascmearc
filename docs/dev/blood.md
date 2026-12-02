@@ -4,7 +4,7 @@ Developer notes for working on this part of Ascmearc (moved from CLAUDE.md, #185
 rules it implements are in spec/11-magic.md. Keep it current with the code, as CLAUDE.md says.
 
 Blood (M17): the pure pattern is `ascmearc-core/src/blood.rs` (`Wound`:
-`volume` by kill or big hit (a third of the maximum, or a critical), size `blood` percent,
+`volume` by kill or big hit (a `big_share`th of the maximum, or a critical), size `blood` percent,
 overkill, critical, missile; `spatter`: pool, fan away from the attacker (±45° melee, ±30°
 missiles), kill flecks, stopped by opaque cells, walls next to the victim stained on their face;
 `Stain`: amount to `CAP` 100, colour and spill time mixed by amount, `faces` bits; `seed` hashes
@@ -13,7 +13,9 @@ turn, time, and actor ids with SplitMix: **no keyed draw**). `world/combat/bleed
 `LevelState::stain` (terrain `stains`, data; never on the overworld). No rule reads blood;
 `blood_tests.rs` checks a fight is identical with and without it. Perception: `PerceptionView::blood`
 (open cells in sight; walls only from a stained face; else `blood_memory` as last seen, updated
-in `Perception::remember`). Data: creature `blood` (`"#rrggbb"` or `"none"`, default
+in `Perception::remember`). Data: `data/rules/blood.toml` (`content/blood.rs`, `BloodRules`,
+`Content::blood()`, carried on `Wound::amounts`: `kill`, `big_hit`, `big_share`, range-checked at
+load; optional: without it nothing bleeds), creature `blood` (`"#rrggbb"` or `"none"`, default
 `blood::RED`), size `blood`, terrain `stains`. App: `ui/blood.rs::stained` shifts a cell's fg/bg
 toward the blood (dried by age) in `draw_map` before the shader lights it, so darkvision, memory
 dimming, and palettes apply as for terrain; look mode prefixes the terrain with `Stain::word`.
@@ -26,19 +28,24 @@ electricity, poison, necrotic.
 
 **Char** (#1255): fire's sibling of blood. The pure pattern is
 `ascmearc-core/src/scorch.rs` (`area`: each open cell its jittered share, walls beside on the face
-toward it at `WALL` percent, half across a corner; `blow`: a struck creature's cell; `add`: amount
+toward it at `wall` percent, half across a corner; `blow`: a struck creature's cell; `add`: amount
 to the cap, faces joined, colour from the type's `char.light` to `char.heavy` by amount; `word`;
 `seed` hashes turn, time, and the centre cell with a salt apart from blood's: **no keyed
 draw**). It reuses `blood::Stain` for storage. `world/combat/sear.rs` applies it: `sear_burst` (from
 `spell.rs::cast_burst_reaching`, every caster: spell, scroll, wand, flask, trap, place),
 `sear_area` (from `cast_cone`, and `zone.rs::lay_cells` for a fire zone), `sear_blow` (from
 `bleed.rs::spill`, before the blood check), `sear_burn_out` (from `world/levels/fire.rs::fire_out`,
-ground fire burnt out: `scorch::burn_out`: the fire rules' `soot`, `data/rules/fire.toml`, on the open cells beside it and `WALL`
+ground fire burnt out: `scorch::burn_out`: the fire rules' `soot`, `data/rules/fire.toml`, on the open cells beside it and `wall`
 percent of that on the walls' faces toward it, each cell or face only while it has none, never on
 what burns or on a fire's remains, `TerrainDef::remains`; their `burnt` on its own cell when a feature
 burnt away to its ground; docs/dev/fire.md); all write `LevelState::scorch` via
 `LevelState::char` (terrain `stains`; never on the overworld). A damage type chars when it has a
-`char = { light, heavy }` (fire). Perception: `PerceptionView::scorch` by blood's exact rules (one
+`char = { light, heavy }` (fire). The amounts are `data/rules/char.toml` (`content/scorch.rs`,
+`CharRules`, `Content::scorch()`: `area` for a burst (half at its edge) or a cone, `zone` for a
+fire zone, `wall` percent on the walls, `blow` on a struck creature's cell; range-checked at load;
+optional: without it nothing chars, though fire areas still ignite). The wiki's numbers are
+generated from both files (`xtask/src/wiki/stains.rs`: `blood-amounts.md`, `blood-sizes.md`,
+`char-amounts.md`). Perception: `PerceptionView::scorch` by blood's exact rules (one
 `stained` in `perception/mod.rs` computes both lists), `scorch_memory` in `remember`; the
 `scorch` dump layer. App: `ui/scorch.rs::charred` shifts fg toward the char and the ground toward
 a darker shade of it (`GROUND`: never lighter than the floor) before `blood::stained`, so blood

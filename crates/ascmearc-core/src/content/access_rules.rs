@@ -1,12 +1,12 @@
 //! Content's accessors for the rules files: the numbers of one system each, most of them optional.
 
 use super::{
-    AllyRules, CompanionRules, Content, CravingRules, EncounterRules, FamiliarRules, FeintRules,
-    FireRules, FletchRules, ForageRules, GearConditions, HerbRules, HungerDef, IntimidateRules,
-    InvestRules, LawRules, MagicWorth, MiningRules, OathRules, OutcomeTable, PatronRules,
-    PrayerRules, RangedRules, RequiredIds, RestockRules, RigRules, RuinRules, SalvageRules,
-    SearchRules, SmiteRules, StatTraining, StealRules, StipendRules, SurpriseRules, SwimRules,
-    TagDrops, TemperRules, Tuning, WebRules,
+    AllyRules, BloodRules, CharRules, CompanionRules, Content, CravingRules, EncounterRules,
+    FamiliarRules, FeintRules, FireRules, FletchRules, ForageRules, GearConditions, HerbRules,
+    HungerDef, IntimidateRules, InvestRules, LawRules, MagicWorth, MiningRules, OathRules,
+    OutcomeTable, PatronRules, PrayerRules, RangedRules, RequiredIds, RestockRules, RigRules,
+    RuinRules, SalvageRules, SearchRules, SmiteRules, StatTraining, StealRules, StipendRules,
+    SurpriseRules, SwimRules, TagDrops, TemperRules, Tuning, WebRules,
 };
 
 impl Content {
@@ -108,6 +108,18 @@ impl Content {
     /// catches fire.
     pub fn fire(&self) -> Option<&FireRules> {
         self.fire.as_ref()
+    }
+
+    /// How much blood a big hit and a kill spill (`data/rules/blood.toml`); `None` without the
+    /// file, when nothing bleeds.
+    pub fn blood(&self) -> Option<&BloodRules> {
+        self.blood.as_ref()
+    }
+
+    /// How much char fire leaves where it burns (`data/rules/char.toml`); `None` without the
+    /// file, when nothing chars.
+    pub fn scorch(&self) -> Option<&CharRules> {
+        self.scorch.as_ref()
     }
 
     /// What an aristocrat's stipend grows by (Stipend;

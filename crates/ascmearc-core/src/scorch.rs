@@ -7,14 +7,18 @@
 //! the gameplay random stream, so char never shifts a later roll.
 //!
 //! - **Who chars**: a damage type with a `char` in `data/damage_types.toml` (fire's).
-//! - **Where** ([`area`]): every open cell an area of it reaches (a burst's, [`AREA`], half at its
-//!   edge; a cone's; a fire zone's, [`ZONE`], as it is laid), and the walls beside those cells on
+//! - **How much before the jitter**: `data/rules/char.toml` ([`crate::content::CharRules`]:
+//!   `area`, `zone`, `wall`, `blow`), and ground fire's `soot` and `burnt` in
+//!   `data/rules/fire.toml`. Without the char file nothing chars.
+//! - **Where** ([`area`]): every open cell an area of it reaches (a burst's, `area`, half at its
+//!   edge; a cone's; a fire zone's, `zone`, as it is laid), and the walls beside those cells on
 //!   the faces toward them ([`Stain::faces`], as blood's stained faces), a little less
-//!   ([`WALL`] percent, half again on a diagonal). A creature struck by it chars its own cell
-//!   ([`blow`]): a little for any blow, more for a big hit or a kill, as blood would have flowed.
+//!   (`wall` percent, half again on a diagonal). A creature struck by it chars its own cell
+//!   ([`blow`]): a little for any blow (`blow`), more for a big hit or a kill, as blood would
+//!   have flowed.
 //! - **Ground fire** ([`burn_out`], `world/levels/fire.rs`): a cell burnt out soots what it stood
 //!   beside: each open cell around it that does not burn (the fire rules' `soot`, half across a corner) and the
-//!   faces of the walls toward it ([`WALL`] percent of that), each only once; and a feature that
+//!   faces of the walls toward it (`wall` percent of that), each only once; and a feature that
 //!   burnt away to its ground (a web, a table, a door) chars its own cell (`burnt`; both in `data/rules/fire.toml`). What a
 //!   fire leaves of its own (scorched earth, a charred tree) shows the burn already, so it takes
 //!   none.
@@ -29,17 +33,6 @@ use crate::content::CharColors;
 use crate::geom::{Dir, Pos};
 use crate::time::GameTime;
 use std::collections::BTreeMap;
-
-/// Char a burst leaves on each cell it fully reaches (half at its edge) and a cone on each of
-/// its cells, before the jitter.
-pub const AREA: u32 = 20;
-/// Char a fire zone leaves on each cell it is laid on: it burns there for turns.
-pub const ZONE: u32 = 24;
-/// What a wall beside a burning cell takes on its face, in percent of the cell's share (half
-/// again across a corner).
-pub const WALL: u32 = 75;
-/// Char any blow of a charring type leaves on its target's cell.
-pub const BLOW: u32 = 3;
 
 /// Keeps char's hashes apart from blood's, should a fire and a blow share a moment.
 const SALT: u64 = 0x5c07_c4a2_f12e_0001;
@@ -59,11 +52,16 @@ pub struct Burn {
 }
 
 /// The char of a fire over `cells` (each with its share before the jitter), with `seed`:
-/// every open cell its jittered share, then the walls beside them ([`WALL`] percent, half across
+/// every open cell its jittered share, then the walls beside them (`wall` percent, half across
 /// a corner, the most any neighbour gives) on the faces toward them; `is_opaque` tells walls
 /// (and the level's edge) from open cells. In position order. Whether a cell takes a stain
 /// (water and lava do not) is the caller's to decide.
-pub fn area(cells: &[(Pos, u32)], is_opaque: impl Fn(Pos) -> bool, seed: u64) -> Vec<Burn> {
+pub fn area(
+    cells: &[(Pos, u32)],
+    wall: u32,
+    is_opaque: impl Fn(Pos) -> bool,
+    seed: u64,
+) -> Vec<Burn> {
     let jitter = |p: Pos, share: u32| {
         let roll = mix(seed ^ mix(cell_key(p)));
         share * (60 + (roll % 81) as u32) / 100
@@ -81,7 +79,7 @@ pub fn area(cells: &[(Pos, u32)], is_opaque: impl Fn(Pos) -> bool, seed: u64) ->
                 continue;
             }
             let diagonal = d.delta().0 != 0 && d.delta().1 != 0;
-            let percent = if diagonal { WALL / 2 } else { WALL };
+            let percent = if diagonal { wall / 2 } else { wall };
             let wall = out.entry(w).or_default();
             wall.0 = wall.0.max(jitter(w, share) * percent / 100);
             wall.1 |= face_bit(d.opposite());
@@ -112,13 +110,13 @@ pub enum Beside {
 /// The char of ground fire burnt out at `at` (module docs), with `seed`: its own cell `burnt`
 /// when `own` (a feature burnt away to its ground), and each cell beside it ([`Dir::ALL`] order)
 /// as `beside` tells it from its position and the direction from `at`: an open one `soot`,
-/// a wall [`WALL`] percent of that on its face toward `at`, each half across a corner. In
+/// a wall `wall` percent of that on its face toward `at`, each half across a corner. In
 /// position order.
 pub fn burn_out(
     at: Pos,
     own: bool,
     beside: impl Fn(Pos, Dir) -> Beside,
-    (soot, burnt): (u32, u32),
+    (soot, burnt, wall): (u32, u32, u32),
     seed: u64,
 ) -> Vec<Burn> {
     let jitter = |p: Pos, share: u32| {
@@ -136,7 +134,7 @@ pub fn burn_out(
         match beside(p, d) {
             Beside::Nothing => {}
             Beside::Open => out.push((p, jitter(p, share), 0)),
-            Beside::Wall => out.push((p, jitter(p, share) * WALL / 100, face_bit(d.opposite()))),
+            Beside::Wall => out.push((p, jitter(p, share) * wall / 100, face_bit(d.opposite()))),
         }
     }
     out.sort_by_key(|&(p, ..)| p);
@@ -150,11 +148,11 @@ pub fn burn_out(
         .collect()
 }
 
-/// The char a blow of a charring type leaves on its target's cell `at`: [`BLOW`], and a third of
-/// the blood `volume` it would have spilled ([`crate::blood::Wound::volume`]: a big hit or a
-/// kill), jittered by `seed`.
-pub fn blow(at: Pos, volume: u32, seed: u64) -> Burn {
-    let share = BLOW + volume / 3;
+/// The char a blow of a charring type leaves on its target's cell `at`: `base` (the char rules'
+/// `blow`), and a third of the blood `volume` it would have spilled
+/// ([`crate::blood::Wound::volume`]: a big hit or a kill), jittered by `seed`.
+pub fn blow(at: Pos, (base, volume): (u32, u32), seed: u64) -> Burn {
+    let share = base + volume / 3;
     let roll = mix(seed ^ mix(cell_key(at)));
     let amount = (share * (60 + (roll % 81) as u32) / 100).max(1);
     Burn {
@@ -211,6 +209,11 @@ mod tests {
         light: Rgb::new(0x3a, 0x2a, 0x1e),
         heavy: Rgb::new(0x0c, 0x0a, 0x08),
     };
+    /// The amounts these tests assume: `data/rules/char.toml`'s (`content/scorch.rs` checks
+    /// they load).
+    const AREA: u32 = 20;
+    const WALL: u32 = 75;
+    const BLOW: u32 = 3;
 
     fn ring(center: Pos, share: u32) -> Vec<(Pos, u32)> {
         (-1..=1)
@@ -223,7 +226,7 @@ mod tests {
     fn an_area_chars_its_cells_and_the_faces_of_the_walls_beside_them() {
         // A wall all along x = 12, east of a burst around (10, 10).
         let walls = |p: Pos| p.x >= 12;
-        let burns = area(&ring(Pos::new(10, 10), AREA), walls, 7);
+        let burns = area(&ring(Pos::new(10, 10), AREA), WALL, walls, 7);
         let at = |p: Pos| burns.iter().find(|b| b.at == p).copied();
         for p in [Pos::new(9, 9), Pos::new(10, 10), Pos::new(11, 11)] {
             let b = at(p).expect("an open cell it reached");
@@ -244,8 +247,8 @@ mod tests {
     fn the_pattern_is_a_pure_function_of_the_fire() {
         let cells = ring(Pos::new(5, 5), AREA);
         let open = |_: Pos| false;
-        assert_eq!(area(&cells, open, 1), area(&cells, open, 1));
-        assert_ne!(area(&cells, open, 1), area(&cells, open, 2));
+        assert_eq!(area(&cells, WALL, open, 1), area(&cells, WALL, open, 1));
+        assert_ne!(area(&cells, WALL, open, 1), area(&cells, WALL, open, 2));
         assert_ne!(
             seed(3, GameTime::from_seconds(9), Pos::new(1, 1)),
             crate::blood::seed(3, GameTime::from_seconds(9), 0, 0)
@@ -293,7 +296,7 @@ mod tests {
         };
         const SOOT: u32 = 8;
         const BURNT: u32 = 24;
-        let burns = burn_out(at, false, beside, (SOOT, BURNT), 5);
+        let burns = burn_out(at, false, beside, (SOOT, BURNT, WALL), 5);
         let find = |burns: &[Burn], p: Pos| burns.iter().find(|b| b.at == p).copied();
         assert!(find(&burns, at).is_none(), "its own remains show the burn");
         assert!(find(&burns, Pos::new(10, 9)).is_none());
@@ -307,11 +310,11 @@ mod tests {
             burns.windows(2).all(|w| w[0].at < w[1].at),
             "position order"
         );
-        let feature = burn_out(at, true, beside, (SOOT, BURNT), 5);
+        let feature = burn_out(at, true, beside, (SOOT, BURNT, WALL), 5);
         let own = find(&feature, at).expect("a feature burnt away chars its cell");
         assert!((BURNT * 6 / 10..=BURNT * 14 / 10).contains(&u32::from(own.amount)));
         assert_eq!(
-            burn_out(at, true, beside, (SOOT, BURNT), 5),
+            burn_out(at, true, beside, (SOOT, BURNT, WALL), 5),
             feature,
             "a pure function"
         );
@@ -319,8 +322,8 @@ mod tests {
 
     #[test]
     fn a_blow_chars_its_target_s_cell_more_for_a_big_one() {
-        let small = blow(Pos::new(3, 3), 0, 11);
-        let kill = blow(Pos::new(3, 3), 30, 11);
+        let small = blow(Pos::new(3, 3), (BLOW, 0), 11);
+        let kill = blow(Pos::new(3, 3), (BLOW, 30), 11);
         assert!(small.amount >= 1 && small.amount < kill.amount);
     }
 }

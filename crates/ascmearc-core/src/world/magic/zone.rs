@@ -256,7 +256,8 @@ impl World {
             let fire = content.damage_type_id("fire");
             let laid: Vec<Pos> = cells.iter().copied().collect();
             let center = laid[laid.len() / 2];
-            self.sear_area(fire, center, (&laid, crate::scorch::ZONE));
+            let share = content.scorch().map_or(0, |r| r.zone);
+            self.sear_area(fire, center, (&laid, share));
         }
         let until = self.state.time + Duration::seconds(seconds);
         self.state.current_mut().lay_zone(Zone {

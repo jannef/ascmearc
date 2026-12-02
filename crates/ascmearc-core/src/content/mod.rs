@@ -26,6 +26,7 @@ mod aura;
 #[cfg(test)]
 mod aura_roster_tests;
 mod background;
+mod blood;
 mod breath;
 mod burial;
 #[cfg(test)]
@@ -206,6 +207,7 @@ mod room_warp_tests;
 mod ruin;
 mod salvage;
 mod scenario;
+mod scorch;
 mod scroll;
 mod scroll_label;
 mod search;
@@ -290,6 +292,7 @@ pub use background::{
     AgeRange, Background, Chapter, ChapterWhen, Effect as StoryEffect, Line as StoryLine, Marks,
     Points, SET_SLOTS, Tier as StoryTier, Tiers, When, story_template,
 };
+pub use blood::BloodRules;
 pub use breath::Breath;
 pub use burial::{Burial, BurialStairs, EPITAPH_ROLES};
 pub use burst::{BurstWhen, CreatureBurst};
@@ -460,6 +463,7 @@ pub use room_treasury::{Sealed, SecretDoors, Treasury};
 pub use ruin::{RuinOf, RuinRow, RuinRules};
 pub use salvage::SalvageRules;
 pub use scenario::ScenarioDef;
+pub use scorch::CharRules;
 pub use scroll::{Cleansing, Reading, SpellScroll};
 pub use scroll_label::ScrollLabelDef;
 pub use search::{PassiveSearch, SEARCH_TURNS, SearchRules, Secret, secret_look};
@@ -750,6 +754,12 @@ pub struct Content {
     /// Fire on the ground (`data/rules/fire.toml`): its harm and the damage type that lights it;
     /// none without the file, when nothing catches fire.
     fire: Option<FireRules>,
+    /// How much blood a big hit and a kill spill (`data/rules/blood.toml`); none without the
+    /// file, when nothing bleeds.
+    blood: Option<BloodRules>,
+    /// How much char fire leaves where it burns (`data/rules/char.toml`); none without the
+    /// file, when nothing chars.
+    scorch: Option<CharRules>,
     /// What an aristocrat's stipend grows by with each level (`data/rules/stipend.toml`: Stipend);
     /// none without the file, when it never grows.
     stipend: Option<StipendRules>,
@@ -1283,6 +1293,8 @@ impl Content {
         content.feint = content.load_optional(files)?;
         content.pipe = content.load_optional(files)?;
         content.fire = content.load_optional(files)?;
+        content.blood = content.load_optional(files)?;
+        content.scorch = content.load_optional(files)?;
         content.stipend = content.load_optional(files)?;
         content.invest = content.load_optional(files)?;
         content.patron = content.load_optional(files)?;

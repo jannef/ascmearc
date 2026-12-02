@@ -7,10 +7,10 @@
 //! later roll.
 //!
 //! - **When** ([`Wound::volume`]): a blow that kills leaves a pool on the victim's cell and
-//!   spray around it; a big hit (damage of at least a third of the target's maximum hit points,
-//!   or any confirmed critical) a little spatter. Lesser blows leave nothing.
-//! - **How much**: [`KILL`] or [`BIG_HIT`] scaled by the victim's size (`blood` in
-//!   `data/sizes.toml`, percent of a medium one's), then overkill (damage past 0 hit points, up
+//!   spray around it; a big hit (damage of at least a `big_share`th of the target's maximum hit
+//!   points, or any confirmed critical) a little spatter. Lesser blows leave nothing.
+//! - **How much**: `kill` or `big_hit` (`data/rules/blood.toml`, [`BloodRules`]) scaled by the
+//!   victim's size (`blood` in `data/sizes.toml`, percent of a medium one's), then overkill (damage past 0 hit points, up
 //!   to twice as much for a whole second life's worth), a confirmed critical (half again), and a
 //!   missile (half: it pierces rather than cleaves).
 //! - **Where** ([`Wound::spatter`]): a share on the victim's cell; the rest sprays away from
@@ -25,21 +25,15 @@
 //!   each was spilled.
 
 use crate::color::Rgb;
+use crate::content::BloodRules;
 use crate::geom::{Dir, Pos};
 use crate::time::GameTime;
 use serde::{Deserialize, Serialize};
 
 /// The most blood a cell holds: soaked.
 pub const CAP: u8 = 100;
-/// Blood a kill spills (before size, overkill, a critical, and a missile), in stain amounts.
-pub const KILL: u32 = 30;
-/// Blood a big hit spills.
-pub const BIG_HIT: u32 = 10;
 /// The colour of blood unless a creature type says otherwise: dark red.
 pub const RED: Rgb = Rgb::new(0x6e, 0x0e, 0x0c);
-/// What a blow must take of its target's maximum hit points, at least, to be a big hit: a
-/// third.
-pub const BIG_SHARE: i32 = 3;
 
 /// Blood on one cell.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -161,6 +155,8 @@ pub struct Wound {
     pub size: u16,
     /// [`seed`].
     pub seed: u64,
+    /// How much a kill and a big hit spill, and what a big hit is (`data/rules/blood.toml`).
+    pub amounts: BloodRules,
 }
 
 /// Blood landing on one cell: `amount`, on face `face` of a wall.
@@ -177,17 +173,17 @@ impl Wound {
         self.damage >= self.hp
     }
 
-    /// Whether the blow is a big hit: a critical, or at least a third of the maximum.
+    /// Whether the blow is a big hit: a critical, or at least a `big_share`th of the maximum.
     pub fn is_big(&self) -> bool {
-        self.critical || self.damage * BIG_SHARE >= self.max_hp
+        self.critical || self.damage * self.amounts.big_share >= self.max_hp
     }
 
     /// How much blood the blow spills (module docs); 0 for a lesser blow.
     pub fn volume(&self) -> u32 {
         let base = if self.kills() {
-            KILL
+            self.amounts.kill
         } else if self.is_big() {
-            BIG_HIT
+            self.amounts.big_hit
         } else {
             return 0;
         };
@@ -304,6 +300,16 @@ mod tests {
     use super::*;
     use std::collections::BTreeMap;
 
+    /// The amounts these tests assume: `data/rules/blood.toml`'s (`content/blood.rs` checks they
+    /// load).
+    const KILL: u32 = 30;
+    const BIG_HIT: u32 = 10;
+    const AMOUNTS: BloodRules = BloodRules {
+        kill: KILL,
+        big_hit: BIG_HIT,
+        big_share: 3,
+    };
+
     /// A blow from the west on (10, 10) of `damage` on a victim with `hp` of `max`.
     fn wound(damage: i32, hp: i32, max: i32) -> Wound {
         Wound {
@@ -316,6 +322,7 @@ mod tests {
             critical: false,
             size: 100,
             seed: seed(7, GameTime::from_seconds(1000), 1, 2),
+            amounts: AMOUNTS,
         }
     }
 

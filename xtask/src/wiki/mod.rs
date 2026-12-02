@@ -86,6 +86,7 @@ mod services;
 mod sight;
 mod skills;
 mod spells;
+mod stains;
 mod stats;
 mod surprise;
 mod swimming;
@@ -240,6 +241,7 @@ const TOPICS: &[&[(&str, Table)]] = &[
     sight::TABLES,
     skills::TABLES,
     spells::TABLES,
+    stains::TABLES,
     stats::TABLES,
     surprise::TABLES,
     swimming::TABLES,
