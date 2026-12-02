@@ -46,7 +46,7 @@ Twenty ideas, after the owner's answers (§9):
 |---|---|---|---|---|---|
 | 1 | Slow eyes | walking from bright into dark, the view starts a little too dark and comes up over a second or two | light | no | first batch |
 | 2 | Light that eases | a door opens or a lamp is lit, and the light arrives over a tenth of a second instead of at once | light | no | first batch, rising only |
-| 3 | Cloud shadows | on a sunny day, wide soft patches of slightly dimmer light drift over the ground | light | no | built on the overworld (#2338); on outdoor levels in review |
+| 3 | Cloud shadows | on a sunny day, wide soft patches of slightly dimmer light drift over the ground | light | no | built on the overworld (#2338); on outdoor levels in #2366 |
 | 4 | Far lightning | in heavy rain the open sky flickers once, faintly, now and then | light | no | waits for thunder |
 | 5 | Morning mist | at dawn near water the ground looks a little paler and greyer, slowly drifting | light | no | waits for fog |
 | 6 | Tunnel vision | badly hurt, the far edge of the view loses some colour | light | no | struck |
@@ -465,7 +465,7 @@ The ranking as drafted; the last column is where each idea stands after the owne
 | 4 | 1 | Slow eyes | 4 | S | low | no | first batch |
 | 5 | 12 | Breath in the cold | 3 | S | low | no | first batch |
 | 6 | 7 | Embers | 4 | M | low | no | next |
-| 7 | 3 | Cloud shadows | 4 | M | medium: frame cost outdoors | no | built on the overworld (#2338); on outdoor levels in review |
+| 7 | 3 | Cloud shadows | 4 | M | medium: frame cost outdoors | no | built on the overworld (#2338); on outdoor levels in #2366 |
 | 8 | 10 | The bolt's afterimage | 3 | S | low | no | |
 | 9 | 16 | Rooms you can feel | 3 | S | low | no | |
 | 10 | 13 | Fireflies | 3 | M | low; tuned against #2256's bloom, now merged | no | |
