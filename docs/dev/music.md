@@ -9,7 +9,8 @@ Score, the event list (design §6, §7); a Score exports to MIDI files (design �
 synthesiser plays notes ("Notes and the player"), and `ascmearc-music` packs a Score, times it
 for a rate, and walks it into the player ("The timed score"). The content loads, checks, and
 packs every piece of `assets/music/` ("The loader"), and the client plays the piece a cue names
-on the desktop: the *Vorspiel* on the title ("The title's music").
+on the desktop: the *Vorspiel* on the title, the death music on the death screen ("The title's
+music").
 
 "§" with no other name is a section of *The abc music standard 2.1*
 (https://abcnotation.com/wiki/abc:standard:v2.1); "design §" is the design's.
@@ -715,7 +716,7 @@ no sample. `Content::music()` is `Pieces`: each `MusicPiece` (its id, its `packe
 | Module | What |
 |---|---|
 | `load.rs` | the folder: the files paired by stem, each piece compiled, its patches found and checked, its voices counted, packed, and its size held; every error naming its file, and its line where it has one |
-| `cues.rs` | `music/cues.toml` (design §12.1): `[[cue]]`s of a `place` (`Place`: `"title"`, there is no run) and a `piece`; a place at most once, and unknown fields and places refused. Optional: with no cue nothing plays |
+| `cues.rs` | `music/cues.toml` (design §12.1): `[[cue]]`s of a `place` (`Place`: `"title"`, there is no run; `"death"`, the death screen is open) and a `piece`; a place at most once, and unknown fields and places refused. Optional: with no cue nothing plays |
 | `limits.rs` | `music/limits.toml`, `MusicLimits`: `voices`, `channels`, `patch_layers`, `notes`, `bars`, `piece_kib`, `music_kib`, each 1 or more and under its ceiling in the code (128, `pack::CHANNELS`, `PatchLimits::CEILING`, `pack::NOTES`, 20 000, 65 536, 131 072) |
 
 **The files.** The walk (`content/walk.rs`) takes `.toml` everywhere and `.abc` directly under
@@ -757,8 +758,8 @@ piece; `README.toml` is for authors; `cues.toml` says which piece plays where; a
 **What ships.** `fixture.abc` and `.toml`, a few bars of our own on two voices, looped; and the
 Vorspiel with a **stand-in** performance (every voice on the plain `sine`, the defaults, looped
 from bar 1 with 4 s of rest), so that its score loads: M4b replaces it with the real one and
-its patches. The death music (#2392) has a stand-in of the same kind; the death-scene cue
-replaces it. `data/sounds/music.toml` holds the one patch, `sine` (A4, attack 0.01 s, decay
+its patches. The death music (#2392) has a stand-in of the same kind, which the death screen
+plays until its real performance replaces it (#2304). `data/sounds/music.toml` holds the one patch, `sine` (A4, attack 0.01 s, decay
 0.1 s). With it the Vorspiel's peak is 62 (design §9.4's table) and the death music's 89
 (`wagner_death.toml`, looped from bar 16), under `voices = 112`, the rule's number for 89.
 
@@ -783,9 +784,11 @@ freeing (`docs/dev/client.md` "The desktop's output" has the set-up thread's sid
   shared bytes, from the start or `MusicStream::at` a `Mark`; `forget` lets a piece go. It
   keeps a reference to each timed score while its piece is loaded, so a stream that leaves
   never frees one.
-- **The place**: the title while there is no run (the main menu and every screen over it:
-  Settings, Controls, Characters, the new run's screens). A run has no cue yet; the death
-  screen's comes with its piece (#2407).
+- **The place** (`music::place`, from `Client::audio`): the title while there is no run (the
+  main menu and every screen over it: Settings, Controls, Characters, the new run's screens);
+  death while the death screen is open over the run that ended (`wagner_death`, from bar 1, then
+  its performance's loop from bar 16); none in a run, which has no cue yet. The death screen
+  leads to the main menu, where the title's piece takes over.
 - **The commands**, in slot 0 on the music bus at a gain of 1 (the level is the Music row's,
   the bus gain, and `[music].reference`, the patches' level):
 
@@ -793,9 +796,10 @@ freeing (`docs/dev/client.md` "The desktop's output" has the set-up thread's sid
   |---|---|
   | a device has opened, once a content | `Load` of each piece a cue names (its index among the content's pieces is its number) |
   | the place's cue has held for `[music].start_delay` (1 s), the row above 0, the sound on | `Play` with `fade_in`, then `Set` of `MONO` (0 or 1) |
-  | the place is left (a run begins or is continued) | `Stop` with `fade_out` (2 s) |
+  | the place is left (a run begins or is continued, the player dies, the death screen is left) | `Stop` with `fade_out` (2 s); the new place's piece after `start_delay` |
   | the place is entered again | `Play` again after `start_delay`: from bar 1 |
   | the Music row reaches 0, or the sound is switched off | `Stop` with `mute_fade` (0.1 s) |
+  | the row is raised from 0, or the sound switched on again | `Play` after `start_delay`, counted from the last muted frame: from bar 1 |
   | the Mono setting changes while it plays | `Set` |
   | another content (the Mods screen's Apply), with a device open | `Stop`, `Forget` of the old pieces, then `Load` of the new |
   | `AudioClosed`, then `AudioOpened` | nothing: the host resumes the piece at the same beat |
@@ -806,10 +810,11 @@ freeing (`docs/dev/client.md` "The desktop's output" has the set-up thread's sid
 - **The web** asks no `App::streams` and drops `Audio::streams` (M6): the page is silent for
   music.
 
-Tested in `audio/music_tests.rs` (the commands at each step above; the maker builds the
-shipped *Vorspiel* in steps, plays the offline rendering's bits from bar 1, and resumes at
-another rate from a mark) and `client/sound_tests.rs` (the whole client from the main menu to a
-run and back).
+Tested in `audio/music_tests.rs` (the commands at each step above, the death screen's
+included; the maker builds the shipped *Vorspiel* in steps, plays the offline rendering's bits
+from bar 1, and resumes at another rate from a mark) and `client/sound_tests.rs` (the whole
+client from the main menu to a run and back, and from a run through a death to the main
+menu).
 
 ## Fuzzing
 

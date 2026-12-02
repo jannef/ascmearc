@@ -17,6 +17,8 @@ pub enum Place {
     /// There is no run: the main menu and every screen over it (Settings, Controls, the new
     /// run's screens).
     Title,
+    /// The death screen is open: the run has ended, and its epitaph is shown.
+    Death,
 }
 
 /// One cue: the piece that plays in a place.
@@ -60,5 +62,6 @@ pub(super) fn read(text: &str) -> Result<Vec<Cue>, String> {
 pub fn name(place: Place) -> &'static str {
     match place {
         Place::Title => "title",
+        Place::Death => "death",
     }
 }
