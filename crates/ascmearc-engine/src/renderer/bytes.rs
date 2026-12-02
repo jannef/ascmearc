@@ -121,8 +121,10 @@ pub(super) fn console(p: &ConsoleParams) -> Packed {
         .ivec2("level_origin", p.level_origin)
         .f32("dim", p.dim)
         .f32("blur_px", p.blur_px)
-        .vec2("sdf_cell", p.sdf_cell)
-        .f32("sdf_scale", p.sdf_scale)
+        .f32("shape_lean", p.shape_lean)
+        .f32("shape_tilt", p.shape_tilt)
+        .f32("shape_face_band", p.shape_face_band)
+        .f32("shape_face_fall", p.shape_face_fall)
         .end(8)
 }
 
@@ -390,7 +392,7 @@ pub(super) fn emitters(rows: &[EmitterRow]) -> Vec<u8> {
 }
 
 /// Bytes of one [`GlyphVertex`] in the free glyphs' vertex buffer.
-pub(super) const GLYPH_VERTEX: usize = 104;
+pub(super) const GLYPH_VERTEX: usize = 128;
 
 /// Bytes of one [`GlowVertex`] in the glow's vertex buffer.
 pub(super) const GLOW_VERTEX: usize = 60;
@@ -399,7 +401,8 @@ fn floats(bytes: &mut Vec<u8>, values: &[f32]) {
     values.iter().for_each(|v| bytes.extend(v.to_ne_bytes()));
 }
 
-/// The free glyphs' vertices: position, local, colour, glyph, the three bands, and the morph.
+/// The free glyphs' vertices: position, local, colour, glyph, the three bands, the morph, and
+/// the shape.
 pub(super) fn glyph_vertices(vertices: &[GlyphVertex]) -> Vec<u8> {
     let mut bytes = Vec::with_capacity(vertices.len() * GLYPH_VERTEX);
     for v in vertices {
@@ -409,6 +412,8 @@ pub(super) fn glyph_vertices(vertices: &[GlyphVertex]) -> Vec<u8> {
         v.glyph.iter().for_each(|g| bytes.extend(g.to_ne_bytes()));
         v.bands.iter().for_each(|band| floats(&mut bytes, band));
         v.morph.iter().for_each(|m| bytes.extend(m.to_ne_bytes()));
+        floats(&mut bytes, &v.sides);
+        floats(&mut bytes, &v.tilt);
     }
     bytes
 }
@@ -451,16 +456,23 @@ mod tests {
         );
     }
 
-    /// The morph is the last attribute (`pipelines.rs`: location 7, after the bands).
+    /// The morph follows the bands, and shape light's sides and tilt end the vertex
+    /// (`pipelines.rs`: locations 7, 8, and 9).
     #[test]
-    fn a_vertex_ends_with_its_morph() {
+    fn a_vertex_ends_with_its_morph_and_shape() {
         let vertex = GlyphVertex {
             morph: [7, 0.25f32.to_bits()],
+            sides: [0.5, 0.0, 0.25, 0.0],
+            tilt: [0.6, 1.5],
             ..GlyphVertex::default()
         };
         let bytes = glyph_vertices(&[vertex]);
         assert_eq!(bytes[96..100], 7u32.to_ne_bytes());
         assert_eq!(bytes[100..104], 0.25f32.to_ne_bytes());
+        assert_eq!(bytes[104..108], 0.5f32.to_ne_bytes());
+        assert_eq!(bytes[116..120], 0.0f32.to_ne_bytes());
+        assert_eq!(bytes[120..124], 0.6f32.to_ne_bytes());
+        assert_eq!(bytes[124..128], 1.5f32.to_ne_bytes());
     }
 
     #[test]

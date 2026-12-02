@@ -89,6 +89,8 @@ pub struct Console {
     anims: Vec<CellAnim>,
     fx: Vec<CellFx>,
     blur: Vec<u8>,
+    /// Per cell, whether its glyph is an object that shape light lights ([`Console::tilt`]).
+    tilted: Vec<bool>,
     /// The panels drawn since the last clear, `(x, y, w, h)` with their frame, in order: a line
     /// printed inside the last one that holds it must stop before its right frame.
     panels: Vec<(i32, i32, i32, i32)>,
@@ -130,6 +132,12 @@ impl Console {
         &self.blur
     }
 
+    /// Per cell, whether shape light lights its glyph ([`Console::tilt`]), parallel to
+    /// [`Console::cells`].
+    pub fn tilted(&self) -> &[bool] {
+        &self.tilted
+    }
+
     pub fn resize(&mut self, cols: u32, rows: u32) {
         if (cols, rows) != (self.cols, self.rows) {
             self.cols = cols;
@@ -138,6 +146,7 @@ impl Console {
             self.anims = vec![CellAnim::STILL; (cols * rows) as usize];
             self.fx = vec![CellFx::NONE; (cols * rows) as usize];
             self.blur = vec![0; (cols * rows) as usize];
+            self.tilted = vec![false; (cols * rows) as usize];
             self.dirty = true;
         }
     }
@@ -148,6 +157,7 @@ impl Console {
         self.anims.fill(CellAnim::STILL);
         self.fx.fill(CellFx::NONE);
         self.blur.fill(0);
+        self.tilted.fill(false);
         self.panels.clear();
         self.glass.clear();
         self.overflows.clear();
@@ -241,6 +251,7 @@ impl Console {
             self.anims[i] = CellAnim::STILL;
             self.fx[i] = CellFx::NONE;
             self.blur[i] = 0;
+            self.tilted[i] = false;
             self.dirty = true;
         }
     }
@@ -272,6 +283,19 @@ impl Console {
             && self.blur[i] != blur
         {
             self.blur[i] = blur;
+            self.dirty = true;
+        }
+    }
+
+    /// Marks the glyph at `(x, y)` an object, one thing in its cell (an item, a feature): shape
+    /// light lights it from its sides (`frontend::TILTED_ALPHA`). A surface's glyphs (walls,
+    /// floors, water) are never marked, or each tile would be lit apart, seams and all. A new
+    /// cell ([`Console::put`]) is unmarked.
+    pub fn tilt(&mut self, x: i32, y: i32) {
+        if let Some(i) = self.index(x, y)
+            && !self.tilted[i]
+        {
+            self.tilted[i] = true;
             self.dirty = true;
         }
     }
@@ -483,6 +507,24 @@ mod tests {
         assert_eq!(c.blur()[1], BLUR_MAX, "effects leave the blur alone");
         c.clear();
         assert!(c.blur().iter().all(|b| *b == 0));
+    }
+
+    /// An object's mark for shape light belongs to the cell: a new cell is a surface's again.
+    #[test]
+    fn the_tilt_mark_follows_the_cell() {
+        let mut c = Console::default();
+        c.resize(2, 1);
+        c.put(0, 0, Cell::BLANK);
+        c.dirty = false;
+        c.tilt(0, 0);
+        c.tilt(5, 0);
+        assert_eq!(c.tilted(), &[true, false], "out of range ignored");
+        assert!(c.dirty, "a mark is sent");
+        c.put(0, 0, Cell::BLANK);
+        assert_eq!(c.tilted(), &[false, false], "a new cell is unmarked");
+        c.tilt(1, 0);
+        c.clear();
+        assert!(c.tilted().iter().all(|t| !t));
     }
 
     /// The shader clamps the blur byte as `set_blur` does, and at the clamp the glyph still

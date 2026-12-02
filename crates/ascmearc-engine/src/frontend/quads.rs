@@ -42,6 +42,11 @@ pub const GLYPH_SKY: u32 = 2;
 /// second glyph is.
 pub const GLYPH_MORPH: u32 = 4;
 
+/// Glyph flag: lit by its shape as the map's glyphs are (`shape.wgsl`), with
+/// [`GlyphVertex::sides`] and [`GlyphVertex::tilt`].
+/// Without it the glyph is drawn in its colour alone.
+pub const GLYPH_SHAPED: u32 = 8;
+
 /// One corner of a free glyph's quad.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -52,7 +57,7 @@ pub struct GlyphVertex {
     pub local: [f32; 2],
     /// Linear RGBA; alpha fades the glyph. With bands, the first band's colour.
     pub color: [f32; 4],
-    /// The atlas slot, the flags ([`GLYPH_CRISP`], [`GLYPH_SKY`], [`GLYPH_MORPH`]), the number of colour bands
+    /// The atlas slot, the flags ([`GLYPH_CRISP`], [`GLYPH_SKY`], [`GLYPH_MORPH`], [`GLYPH_SHAPED`]), the number of colour bands
     /// (fewer than 2: one colour), and the bands' drift in band heights (an `f32`'s bits).
     pub glyph: [u32; 4],
     /// The second, third, and fourth bands' colours (linear RGB; alpha unused).
@@ -61,6 +66,12 @@ pub struct GlyphVertex {
     /// to it (1), an `f32`'s bits. The colour is [`GlyphVertex::color`] throughout: the client
     /// blends it.
     pub morph: [u32; 2],
+    /// With [`GLYPH_SHAPED`]: how much brighter the light is on the glyph's left, right, top,
+    /// and bottom than on it, in the screen's directions ([`light_sides`](super::light_sides)).
+    pub sides: [f32; 4],
+    /// With [`GLYPH_SHAPED`]: shape light's tilt, and the glyph's turn (radians, as its quad
+    /// is turned), so the shader finds the screen's directions in the glyph.
+    pub tilt: [f32; 2],
 }
 
 /// The free-glyph shader's parameters (its uniform).
