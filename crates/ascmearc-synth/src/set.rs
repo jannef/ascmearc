@@ -30,13 +30,14 @@
 use crate::finish::Finish;
 use crate::loudness::Loudness;
 use crate::sound::{
-    Category, Curve, Echo, Jitter, Jump, Layer, Move, Reverb, Sound, Tremolo, Vibrato, Wave,
+    Category, Curve, Echo, Jitter, Jump, Layer, Move, Partial, Reverb, Sound, Tremolo, Vibrato,
+    Wave,
 };
 use crate::voice::{self, Rendering, Voice};
 
 /// The format's number, which the seam's sound set carries for the maker to check. 2: the
-/// muffled renderings.
-pub const KIND: u16 = 2;
+/// muffled renderings. 3: a layer's partials.
+pub const KIND: u16 = 3;
 
 /// The most frames one step renders.
 pub const BLOCK: usize = 4096;
@@ -418,6 +419,13 @@ impl Out {
         self.option(layer.crush_bits, Self::u32);
         self.option(layer.drive, Self::f64);
         self.f64(layer.pan);
+        self.len(layer.partials.len());
+        for partial in &layer.partials {
+            self.f64(partial.ratio);
+            self.f64(partial.level);
+            self.f64(partial.attack);
+            self.option(partial.decay, Self::f64);
+        }
     }
 
     fn loudness(&mut self, loudness: &Loudness) {
@@ -638,7 +646,21 @@ impl In<'_> {
             crush_bits: self.option(Self::u32)?,
             drive: self.option(Self::f64)?,
             pan: self.f64()?,
+            partials: self.partials()?,
         })
+    }
+
+    fn partials(&mut self) -> Result<Vec<Partial>, String> {
+        let mut partials = Vec::new();
+        for _ in 0..self.len()? {
+            partials.push(Partial {
+                ratio: self.f64()?,
+                level: self.f64()?,
+                attack: self.f64()?,
+                decay: self.option(Self::f64)?,
+            });
+        }
+        Ok(partials)
     }
 
     fn loudness(&mut self) -> Result<Loudness, String> {

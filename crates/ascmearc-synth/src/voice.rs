@@ -60,6 +60,7 @@ use crate::filter::{self, BandTop, Coeffs, DcBlocker, Filter, Svf};
 use crate::loudness::{self, Loudness};
 use crate::noise::{Held, Noise, Rng, TURN};
 use crate::osc;
+use crate::partials::Bank;
 use crate::rough::{self, Crush, Drive};
 use crate::slot::{self, Shift};
 use crate::sound::{Layer, Limits, Sound, Wave};
@@ -104,6 +105,8 @@ pub(crate) struct LayerVoice {
     /// `crush_bits`, as the number of steps on each side of zero.
     levels: Option<f64>,
     drive: Option<Drive>,
+    /// The bank of partials in place of the one wave (`partials.rs`); `None`: the one wave.
+    bank: Option<Bank>,
 }
 
 impl LayerVoice {
@@ -179,6 +182,7 @@ impl LayerVoice {
                 .map(|clock| Crush::new(Sweep::new(layer, clock))),
             levels: layer.crush_bits.map(rough::levels),
             drive: layer.drive.map(|drive| Drive::new(drive, rate)),
+            bank: Bank::new(&written.partials, time, rate),
         }
     }
 
@@ -194,6 +198,9 @@ impl LayerVoice {
         let Some(pitch) = &self.pitch else { return };
         let turns = pitch.scaled(0.0, ratio) * time;
         let phase = ((turns - libm::floor(turns)) * TURN) as u32;
+        if let Some(bank) = &mut self.bank {
+            bank.start(time, turns);
+        }
         if self.wave.pitched() {
             self.phase = phase;
         } else {
@@ -232,6 +239,14 @@ impl LayerVoice {
                 self.held.sample(step, reach, || noise.next())
             };
             return gain * value;
+        }
+        if let Some(bank) = &mut self.bank {
+            let duty = if self.wave == Wave::Pulse {
+                self.duty.at(time)
+            } else {
+                0.5
+            };
+            return gain * bank.sample(time, step, rate, self.wave, duty);
         }
         let fade = osc::fade(step);
         let phase = f64::from(self.phase) / TURN;

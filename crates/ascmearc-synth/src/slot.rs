@@ -76,7 +76,8 @@ impl Shift {
 /// `after`); a `freq` moves by the pitch's ratio and a filter's corner by the filter's.
 ///
 /// **The jumps are left out**: they are a `Vec`, and this runs where nothing may allocate.
-/// Whoever reads them takes the written ones and multiplies each `at` by `shift.time`.
+/// Whoever reads them takes the written ones and multiplies each `at` by `shift.time`. So are
+/// the partials, whose `attack` and `decay` are stretched the same way where they are read.
 pub(crate) fn scaled(layer: &Layer, shift: &Shift) -> Layer {
     let scale = |value: &Move, ratio: f64| Move {
         from: value.from * ratio,
@@ -111,6 +112,8 @@ pub(crate) fn scaled(layer: &Layer, shift: &Shift) -> Layer {
         crush_bits: layer.crush_bits,
         drive: layer.drive,
         pan: layer.pan,
+        // Left out as the jumps are: the voice reads the written ones, times `shift.time`.
+        partials: Vec::new(),
     }
 }
 

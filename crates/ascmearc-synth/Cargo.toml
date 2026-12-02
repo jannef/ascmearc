@@ -31,5 +31,9 @@ toml.workspace = true
 name = "form"
 required-features = ["serde"]
 
+[[test]]
+name = "percussion"
+required-features = ["serde"]
+
 [lints]
 workspace = true

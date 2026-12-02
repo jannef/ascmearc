@@ -18,6 +18,8 @@
 //! - [`slot`]: a sound's slots, their seeds, and their jitter.
 //! - `control`: every value that changes, as a closed formula of time.
 //! - `osc`, `noise`: the waves.
+//! - `partials`: a layer's bank of partials at free ratios, each with its own fall: the struck
+//!   metals (docs/design/synth-orchestra/percussion.md).
 //! - `filter`: a layer's low-pass and high-pass, and the sound's two: the band's top and the
 //!   DC blocker.
 //! - `rough`: `crush_rate`, `crush_bits`, and `drive`.
@@ -105,6 +107,7 @@ pub mod loudness;
 mod noise;
 mod note;
 mod osc;
+mod partials;
 pub mod player;
 mod rough;
 pub mod set;
@@ -122,8 +125,8 @@ pub use loudness::Loudness;
 pub use note::{tail_samples, tail_seconds};
 pub use player::{Param, Patch, Player, Ramp, Setup, Start, Tables};
 pub use sound::{
-    Category, Curve, Echo, Jitter, Jump, Layer, Limits, Move, PatchLimits, Reverb, Sound, Tremolo,
-    Vibrato, Wave,
+    Category, Curve, Echo, Jitter, Jump, Layer, Limits, MAX_PARTIALS, Move, Partial, PatchLimits,
+    Reverb, Sound, Tremolo, Vibrato, Wave,
 };
 pub use voice::{Rendering, Voice, render, render_muffled};
 
@@ -145,6 +148,8 @@ mod noise_tests;
 mod note_tests;
 #[cfg(test)]
 mod osc_tests;
+#[cfg(test)]
+mod partials_tests;
 #[cfg(test)]
 mod patch_tests;
 #[cfg(test)]

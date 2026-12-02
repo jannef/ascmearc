@@ -264,6 +264,11 @@ pub struct Layer {
     /// Where the layer sits in the sound's two ears, −1 left to 1 right, at constant power
     /// (§4.9). Not 0: the sound is stereo.
     pub pan: f64,
+    /// A pitched wave's bank of partials (docs/design/synth-orchestra/percussion.md): when not
+    /// empty, the oscillator is these, each the layer's `wave` at its own `ratio` of the pitch,
+    /// with its own level and fall, in place of the one wave. The struck metals: bells,
+    /// cymbals, gongs, anvils. Empty: the one wave, as before. At most [`MAX_PARTIALS`].
+    pub partials: Vec<Partial>,
 }
 
 impl Layer {
@@ -291,6 +296,7 @@ impl Layer {
             crush_bits: None,
             drive: None,
             pan: 0.0,
+            partials: Vec::new(),
         }
     }
 
@@ -463,4 +469,41 @@ impl PatchLimits {
     /// The most the code plays, whatever the data says: a note voice holds this many layers
     /// inline, so it never allocates.
     pub const CEILING: PatchLimits = PatchLimits { layers: 4 };
+}
+
+/// The most partials a layer's bank may have: a voice holds this many inline, so it never
+/// allocates.
+pub const MAX_PARTIALS: usize = 16;
+
+/// One partial of a layer's bank (docs/design/synth-orchestra/percussion.md): the layer's
+/// wave at `ratio` times its pitch, `level` dB against the bank's other partials, rising
+/// straight over `attack` seconds and falling 60 dB in every `decay` seconds from the layer's
+/// start. All of it under the layer's own envelope.
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
+pub struct Partial {
+    /// Times the layer's pitch: free, so the partials may be inharmonic.
+    pub ratio: f64,
+    /// dB against the bank's other partials. The bank as a whole has a sine's loudness.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub level: f64,
+    /// Seconds of a straight rise from silence, from the layer's start: 0 is struck at once.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub attack: f64,
+    /// Seconds to fall 60 dB, from the layer's start. `None`: it falls only with the layer.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub decay: Option<f64>,
+}
+
+impl Partial {
+    /// A partial at `ratio`, at full, struck at once, falling 60 dB in `decay` seconds.
+    pub fn new(ratio: f64, decay: f64) -> Partial {
+        Partial {
+            ratio,
+            level: 0.0,
+            attack: 0.0,
+            decay: Some(decay),
+        }
+    }
 }

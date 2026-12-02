@@ -85,3 +85,10 @@
 #   drive        dB pushed into a soft curve (1 to 24)
 #   pan          where the layer sits in the sound's two ears, -1 left to 1 right (default 0;
 #                not 0: the sound is stereo)
+#   partials     up to 16 { ratio, level, attack, decay }, a pitched wave only: the struck
+#                metals (bells, cymbals, gongs, anvils; docs/design/synth-orchestra/
+#                percussion.md). In place of the one wave, the wave at each `ratio` of the pitch
+#                (0.1 to 32), `level` dB against the others (-60 to 0; default 0), rising
+#                straight over `attack` seconds (0 to 4; default 0), falling 60 dB in `decay`
+#                seconds from the layer's start (0.01 to 30; default none: only with the
+#                layer). Together as loud as one sine; what is above 16 kHz is dropped
