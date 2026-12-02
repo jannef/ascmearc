@@ -22,6 +22,7 @@ use super::settings::{Grace, Ornaments};
 use crate::abc::ast::Span;
 use crate::expand::{ChordNote, Item, Mark, Pitch};
 use crate::time::Time;
+use std::collections::{BTreeMap, BTreeSet};
 
 fn names(marks: &[Mark]) -> impl Iterator<Item = &str> {
     marks.iter().filter_map(|m| match m {
@@ -71,10 +72,21 @@ pub(crate) fn graces(run: &[Item], s: &Grace, breath: Time) -> Result<Graces, Fa
             .collect(),
         sounds: vec![Vec::new(); run.len()],
     };
+    // Where each note ends, and where a breath is: looked up, never scanned, so that a layer
+    // of many graces stays linear.
+    let mut ends: BTreeMap<Time, Vec<(usize, usize)>> = BTreeMap::new();
+    for (j, item) in run.iter().enumerate() {
+        for (m, n) in item.notes.iter().enumerate() {
+            if let Some(end) = item.at.checked_add(n.length) {
+                ends.entry(end).or_default().push((j, m));
+            }
+        }
+    }
+    let breaths: BTreeSet<Time> = run.iter().filter(|i| breathes(i)).map(|i| i.at).collect();
     // A note's written length less the breath after it, if that leaves some.
     let room = |at: Time, length: Time| -> Option<Time> {
         let end = at.checked_add(length)?;
-        let cut = if run.iter().any(|i| i.at == end && breathes(i)) {
+        let cut = if breaths.contains(&end) {
             breath
         } else {
             Time::ZERO
@@ -118,16 +130,14 @@ pub(crate) fn graces(run: &[Item], s: &Grace, breath: Time) -> Result<Graces, Fa
         let mut shortest: Option<Time> = None;
         let previous = k.checked_sub(1).map(|j| &run[j]);
         if previous.is_some_and(|p| !p.rest) {
-            for (j, other) in run[..k].iter().enumerate() {
-                for (m, n) in other.notes.iter().enumerate() {
-                    if other.at.checked_add(n.length) == Some(item.at) {
-                        before.push((j, m));
-                        let own = room(other.at, n.length)
-                            .and_then(|x| x.checked_sub(out.shift[j]))
-                            .ok_or_else(|| overflow(span))?;
-                        shortest = Some(shortest.map_or(own, |x: Time| x.min(own)));
-                    }
-                }
+            for &(j, m) in ends.get(&item.at).into_iter().flatten() {
+                let other = &run[j];
+                let n = &other.notes[m];
+                before.push((j, m));
+                let own = room(other.at, n.length)
+                    .and_then(|x| x.checked_sub(out.shift[j]))
+                    .ok_or_else(|| overflow(span))?;
+                shortest = Some(shortest.map_or(own, |x: Time| x.min(own)));
             }
         }
         let space = shortest
