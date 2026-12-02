@@ -544,15 +544,19 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
     weather's: the ash falling on the overworld (`data/particles/ash.toml`, `ash_fall` on `sky`
     cells, by day and night in any weather), the drips (`data/particles/drips.toml`, `drip`
     on `still_water` cells of a dungeon level: a drop falls half a cell, and its `then`,
-    `drip_ring`, spreads where it lands; the one built-in chain), and fireflies on outdoor levels
+    `drip_ring`, spreads where it lands; the one built-in chain), fireflies on outdoor levels
     (`data/particles/fireflies.toml`, `firefly` on `sky` cells of the content's `meadow` mask,
     grass and bushes, on a clear night at 10 °C or more, and only over cells with some light:
-    they glow, so they bloom, but light nothing). The field light (`render/lighting.rs`, the light
-    flag texture's two last bytes) is the brightest channel of the snapshot's steady light, the
-    same in basic and dynamic light: no spell flash or its bounce, spell light, burning missile,
-    flicker, cloud or creature shadow, spell darkening, or eyes' adjustment, and taken before
-    rising light eases. So a field's specks never pop in or out with a flash or a flicker; they
-    change only when the turn's light does.
+    they glow, so they bloom, but light nothing), and motes in the light
+    (`data/particles/motes.toml`, `docs/design/fx-eye-candy.md` 4.11: faint specks of dust
+    drifting for three or four seconds over `roofed` `ground` cells whose field light is at least
+    1.1, and on a dungeon's `ground` only at 2.1, the pool about a brazier, above a carried
+    light's). The field light (`render/lighting.rs`, the light flag texture's two last bytes) is
+    the brightest channel of the snapshot's steady light, the same in basic and dynamic light: no
+    spell flash or its bounce, spell light, burning missile, flicker, cloud or creature shadow,
+    spell darkening, or eyes' adjustment, and taken before rising light eases. So a field's
+    specks never pop in or out with a flash or a flicker; they change only when the turn's light
+    does.
   Lighting is the engine's: a lit particle is shaded once at its middle with the map's own
   functions and kept within display white, a glowing one is a light itself. Not drawn yet, though
   loaded and checked: the `when` of a placement written on a host, `when.light` on a

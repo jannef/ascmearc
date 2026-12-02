@@ -624,13 +624,14 @@ fn every_builtin_kind_and_placement_loads() {
         .chain(scene.emitters.iter().map(|e| e.kind))
         .collect();
     // Made after the migration, so not bound by its rules: the overworld's ash and Fyrbeorg
-    // (#2290; `volcano_smoke` was an inline emitter, retuned there), the drips (#2268), and the
-    // fireflies (#2258).
+    // (#2290; `volcano_smoke` was an inline emitter, retuned there), the drips (#2268), the
+    // fireflies (#2258), and the motes in the light (#2258).
     let since = [
         "ash_fall",
         "drip",
         "drip_ring",
         "firefly",
+        "light_motes",
         "volcano_glow",
         "volcano_smoke",
         "volcano_sparks",
@@ -638,9 +639,9 @@ fn every_builtin_kind_and_placement_loads() {
     let new = |id: &str| since.contains(&id);
     assert_eq!(
         table.kinds().len(),
-        61,
+        62,
         "49 from the inline emitters, the missile's puff, the title scene's four, three of #2290, \
-         the breath, the drip with its ring, and the fireflies"
+         the breath, the drip with its ring, the fireflies, and the motes"
     );
     assert_eq!(
         *table.limits(),
@@ -653,13 +654,26 @@ fn every_builtin_kind_and_placement_loads() {
     };
     assert_eq!(meadow.id, "meadow");
     // The placements of their own: the ash on the overworld, the breath in the cold on the
-    // creatures that breathe, the drips into still water under a dungeon's ceiling, and the
-    // fireflies on a mild night.
-    let [ash, breath, drips, fireflies] = table.placements() else {
-        panic!("four placements: {:?}", table.placements());
+    // creatures that breathe, the drips into still water under a dungeon's ceiling, the
+    // fireflies on a mild night, and the motes in the light under a roof and in a dungeon.
+    let [ash, breath, drips, fireflies, roofed, dungeon] = table.placements() else {
+        panic!("six placements: {:?}", table.placements());
     };
     assert_eq!(table.kind(fireflies.kind).id, "firefly");
     assert_eq!(fireflies.on, ParticleTrigger::Field);
+    for motes in [roofed, dungeon] {
+        assert_eq!(motes.name, "light_motes");
+        assert_eq!(motes.on, ParticleTrigger::Field);
+        assert!(motes.spawn.contains(MaskSet::GROUND));
+        assert!(
+            motes
+                .when
+                .light
+                .and_then(|l| l.min)
+                .is_some_and(|min| min >= 1.0)
+        );
+    }
+    assert!(roofed.spawn.contains(MaskSet::ROOFED));
     assert_eq!(ash.name, "ash_fall");
     assert_eq!(ash.on, ParticleTrigger::Field);
     assert_eq!(
