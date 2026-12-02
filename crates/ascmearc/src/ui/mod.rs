@@ -79,6 +79,7 @@ mod profession_screen;
 mod quest_screen;
 mod rain;
 mod rig_screen;
+mod room_fx;
 mod scorch;
 #[cfg(test)]
 mod screen_snapshots;
@@ -398,6 +399,7 @@ fn draw_map_layer(
     if effects.glow || effects.distortion {
         effects::draw_cell_fx(grid, &view, &key.arriving);
     }
+    room_fx::draw(grid, &view, anims, effects);
     dev::draw_map_overlays(grid, &game.world, **overlays);
     *drawn = Some(key);
 }
