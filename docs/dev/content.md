@@ -129,7 +129,7 @@ value, so they cannot drift. What stays in Rust is structural: units and scales 
 (`ai.rs`), the engine's coarse-turn stride (`stride.rs::STRIDE`), sentinels
 (`weapon_active.rs::ALL_PROTECTION`), caps that are invariants of a format or a rule
 (`seal.rs::MOST_SEALS`, `enchant.rs::RARE_LEAST`, a rare's three affixes),
-the dev actions' own numbers, and the balance probe's sample sizes. A rules file's `Default`
+and the dev actions' own numbers. A rules file's `Default`
 (for bare test content without the file) repeats the numbers the file held when it was made;
 the file is what the game plays by.
 

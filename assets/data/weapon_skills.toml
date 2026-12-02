@@ -20,11 +20,10 @@ per_level = 20
 
 # The marks each rank asks for, ranks 1 to 10 (#1095): the weapons' curves steepen sharply from
 # rank 7, so that for a fighter who fights the monsters of their level rank 6 comes about level
-# 10, rank 8 about 25, and rank 10 about 45 (docs/balance.md "Weapon pace"). Missile weapons ask
+# 10, rank 8 about 25, and rank 10 about 45. Missile weapons ask
 # two thirds of the melee marks. The caster styles, trained by far fewer casts than blows, keep a
 # gentle curve, doubling to rank 7 and flatter after it, at three times the marks it first asked
-# (#1251: ranks came too fast), so that rank 10 is the end of a long career (docs/balance.md
-# "Caster style pace").
+# (#1251: ranks came too fast), so that rank 10 is the end of a long career.
 [curves]
 melee = [15, 45, 190, 500, 1750, 4000, 17500, 38000, 68000, 88000]
 missile = [10, 30, 125, 330, 1170, 2670, 11700, 25300, 45300, 58700]

@@ -853,16 +853,7 @@ cast path shares.
      Scorching ray (2d6 then, at most 12) for 6 mana, about 17 casts from the
      pool, and an area (Fireball, 26 mana) four. Passes: spells cost real mana. No spell
      above tier 3 exists yet, so a caster past level 18 reached no higher ceiling.
-  5. **The probe** (the spell scaling design §12.4, S7, #754; `docs/balance.md` "Spells" and
-     "Caster style pace"; `world/combat/balance_probe.rs`, `balance_probe/caster_pace.rs`): the trained
-     wizard's, priest's, and witch's roll of every spell that rolls, `Actor::spell_roll` in
-     plain gear (`| Spell (level, res) | L | rung | style rank | roll | hexed | mana / pool |`,
-     the roll beside its style-rank-0 roll, a reroll's mean exact), at the caster-style rank
-     their casting reaches: each day of a level, one pool on the pace spell (of the school the
-     build casts, as a category), every cast through `World::practise` as `practise_cast` does.
-     The pool check by level: the pool over a single-target spell of the caster's own level
-     (base mana = the level). No casts-to-kill column.
-  6. **Tests**: `the_shipped_cost_table_reads_as_the_design_has_it` and
+  5. **Tests**: `the_shipped_cost_table_reads_as_the_design_has_it` and
      `the_shipped_table_makes_areas_dearer_and_touches_cheaper`; there is no cap check at load
      (decision 16).
 - **Wiki**: `xtask/src/wiki/spells.rs` (`spell-shapes.md`, `spell-resolutions.md` (resolution,

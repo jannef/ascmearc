@@ -1,6 +1,5 @@
 # The `#[ignore]`d tests of ascmearc-core, weekly (#1537): the long seed sweeps the default run
-# shortens (#1514), and the tools run by hand (the balance probe, the light stress benchmark, the
-# tuning printouts). They are not run on pull requests; here they run so they cannot rot: each
+# shortens (#1514), and the tools run by hand (the light stress benchmark, the tuning printouts). They are not run on pull requests; here they run so they cannot rot: each
 # must finish without a panic. Run it by hand from Actions > Ignored tests > Run workflow, or
 # locally with `cargo test -p ascmearc-core -- --ignored`.
 name: Ignored tests
@@ -21,18 +20,8 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
-      # xtask builds the engine's audio output for `sfx --play`: cpal needs ALSA's headers.
-      - name: Install system dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends pkg-config libasound2-dev
       - name: Install pinned toolchain
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
       - name: Ignored tests
         run: cargo test --package ascmearc-core --locked -- --ignored
-      # docs/balance.md against the probe (#2274): fails when combat tuning moved the tables
-      # without `cargo xtask balance` regenerating them. Runs even when a test above failed.
-      - name: Balance tables up to date
-        if: ${{ !cancelled() }}
-        run: cargo xtask balance --check

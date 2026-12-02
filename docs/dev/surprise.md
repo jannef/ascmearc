@@ -95,10 +95,6 @@ Keep it current with the code, as CLAUDE.md says.
   `surprise-check.md` (`check::ways` by edge and craft), `surprise-vitals.md` (every type
   `Content::has_vitals` refuses, and why). The page
   also includes `slipping-past.md` (`skills.rs`) and `creature-surprise.md` (`creatures.rs`).
-- `world/combat/balance_probe.rs`, `balance_probe/tables.rs::sneak_attacks` (#688; `docs/balance.md`
-  "Sneak attacks"): the thief's first blow on an unaware monster with vitals against its plain
-  blow, by level; Sneak attack set by `sneak_value(level)`, the dice `World::sneak_dice`, the
-  side `Side::flat` (`World::flat_footed`), Master thief's `ambush_threat`.
 
 ## The hooks (one line each)
 

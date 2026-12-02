@@ -48,7 +48,6 @@ cfg_if! {
         mod approach_tests;
         mod attacks_tests;
         mod bane_tests;
-        mod balance_probe;
         mod blood_tests;
         mod corrode_tests;
         mod damage_tests;

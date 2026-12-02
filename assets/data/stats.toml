@@ -8,8 +8,7 @@
 #   Marks never decay and have no cap: the pile is the whole state.
 # - A point has a price in marks: price_base + price_per_point × the stat's score. Past the
 #   stat's potential it ramps: the `over`-th point past it (1 for the first) costs
-#   (ramp_divisor + over × (over + 1)) / ramp_divisor times that (×2, ×4, ×7, ×11, ... at 2;
-#   the balance probe's measured careers put 2 inside the design's pace, docs/balance.md).
+#   (ramp_divisor + over × (over + 1)) / ramp_divisor times that (×2, ×4, ×7, ×11, ... at 2).
 #   A trained rise never lifts the potential (elixirs do).
 # - At a check (a level's: the levels stream; the day's at 06:00: the training stream; six
 #   draws each whatever the marks), a pile of m marks moves its stat with chance

@@ -186,9 +186,7 @@ each is `World::attack_with`, and its `Event::Attacked` gets `natural: Some(inde
 blow's profile (`Actor::melee_with` sets `Profile::on_hit` first, before the affixes'), so
 `status.rs::on_hit_of` reads only throws. **Wiki**: `creature_attacks` lists a row per natural
 attack, `creature_breaths` (`creature-breaths.md`, "Breath" in `creature-numbers.md`); the
-roar in the hearing table. **Probe**: the monsters' sides sum every natural attack's damage
-(`balance_probe.rs::Side::more`), and `balance_probe/dragon.rs` measures the fire drake against
-the players of its level (docs/balance.md "Dragons"). **Tests**: `world/creatures/breath_tests.rs`.
+roar in the hearing table. **Tests**: `world/creatures/breath_tests.rs`.
 Adding a dragon: `combat = "dragon"`, a `[creature.breath]` of its element with a burst effect
 of that element in `data/effects.toml`, `[[creature.attack]]`s, and the tag `dragon`.
 
@@ -327,8 +325,7 @@ and `cast.rs::cast_single`, which now takes its caster's id, then `spell_type_sp
 (`Pay::Creature`: nothing paid there, nothing practised);
 `World::creature_aim` adds the level's quarter to an `attack` spell's to-hit. Spell reflection
 (`reflect.rs`) turns a caster's rays and bolts back at it. **Wiki**: `creature_spells`
-(`creature-spells.md`, "Spells" in `creature-numbers.md`). **Probe**:
-`balance_probe/casters.rs` (docs/balance.md "Casters"). **Tests**:
+(`creature-spells.md`, "Spells" in `creature-numbers.md`). **Tests**:
 `world/creatures/creature_cast_tests.rs`, the silent vault's in `silent_tests.rs`. Adding a caster:
 `combat = "caster"`, a `range`, `spells` (up to level 10 only level-1 harm and level ≤ 3 hexes,
 heals, and buffs, and `rarity = "very_rare"`), and `mana` for a
@@ -567,7 +564,7 @@ test holds the data to them (the data author decides):
   (#1169): the weapon's
   skill (and Duelist, for a one-handed weapon fought with no shield in the gear) is raised to
   the fewest ranks whose to-hit reaches `L/4` (a caster, a type with spells, `L/4 − L/8`), no
-  rank past what a trained warrior of the level holds (the balance probe's `rank`: 2 at level
+  rank past what a trained warrior of the level holds (2 at level
   1, 7 at 15–22, 10 from 42); a heavy weapon (great blades, axes, polearms: their ranks give
   damage first) may stay below and holds the most the cap gives. A new armed type takes its
   ranks by the same rule.
@@ -592,9 +589,6 @@ test holds the data to them (the data author decides):
   (the slow and awful) or 1400 and up (the quick dread), no tribe with every type at 1000, and a
   people's rank-and-file (the orcs', hobgoblins', drow's, and duergar's standards and archers)
   at 950 to 1050.
-
-The probe's "Spread" table (`balance_probe/spread.rs`, `docs/balance.md`) measures what it does:
-rounds to kill and to die over a level's monsters as a distribution.
 
 ## Creature waves
 
