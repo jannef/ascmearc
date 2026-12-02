@@ -101,14 +101,15 @@ sound = "miss"
     .expect("the map loads");
     let map = content.sounds().map();
     let floor = content.terrain_id("floor").map(|t| u32::from(t.0));
-    for creature in content.tagged("skeleton") {
-        let happening = (Happening::new(Trigger::Step).id(Key::Terrain, floor))
-            .id(Key::Creature, Some(u32::from(creature.0)));
-        assert_eq!(map.plays(&happening)[0].sound, "step");
-        // Another terrain: the rule does not answer.
-        let other = happening.id(Key::Terrain, Some(floor.unwrap() + 1));
-        assert!(map.plays(&other).is_empty());
-    }
+    // A happening's `creature` is the map's tags the actor shows: `skeleton`, the only one, is
+    // the first bit.
+    let happening =
+        (Happening::new(Trigger::Step).id(Key::Terrain, floor)).id(Key::Creature, Some(1));
+    assert_eq!(map.plays(&happening)[0].sound, "step");
+    // Another terrain, or no tag of the map's shown: the rule does not answer.
+    let other = happening.id(Key::Terrain, Some(floor.unwrap() + 1));
+    assert!(map.plays(&other).is_empty());
+    assert!(map.plays(&happening.id(Key::Creature, Some(0))).is_empty());
     let bleeding = content.status_id("bleeding").map(|s| u32::from(s.0));
     let status = Happening::new(Trigger::Status).id(Key::Status, bleeding);
     assert_eq!(map.plays(&status.word(Key::Began, "true"))[0].sound, "hit");
@@ -120,6 +121,41 @@ sound = "miss"
     assert_eq!(
         map.plays(&Happening::new(Trigger::Trap).id(Key::Trap, arrow))[0].sound,
         "miss"
+    );
+}
+
+#[test]
+fn a_creature_selector_asks_what_the_actor_shows_so_a_reflection_never_breathes() {
+    // #2346: a reflection in a hall of mirrors looks like what it reflects but draws no breath
+    // (`SeenActor::has_tag`); a `creature = "breathing"` rule must not answer it.
+    let content = with_map(
+        r#"
+[[on]]
+event = "step"
+creature = "breathing"
+sound = "step"
+"#,
+    )
+    .expect("the map loads");
+    let content = std::sync::Arc::new(content);
+    let world = crate::World::new(content.clone(), "arena", None).expect("the arena");
+    let map = content.sounds().map();
+    let view = world.perception();
+    let breathes = (view.actors().iter())
+        .find(|a| content.has_tag(a.creature, "breathing"))
+        .copied()
+        .expect("someone in the arena breathes");
+    let step = |actor| {
+        Happening::new(Trigger::Step).id(Key::Creature, Some(map.creature(&content, &actor)))
+    };
+    assert_eq!(map.plays(&step(breathes))[0].sound, "step");
+    let reflection = crate::perception::SeenActor {
+        breathless: true,
+        ..breathes
+    };
+    assert!(
+        map.plays(&step(reflection)).is_empty(),
+        "a reflection breathes not"
     );
 }
 

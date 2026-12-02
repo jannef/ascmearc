@@ -50,7 +50,8 @@ base folder's alone (a campaign's is refused, naming its path). A mod replaces a
   is refused as the file's shape. A selector its trigger does not have is refused by name, with
   the trigger's list. A selector's values are a fixed list of words (`Key::words`: `who`,
   `strike`, `phase`, ...; `began` is a boolean) or ids of the content (`terrain`, a terrain's id;
-  `creature`, a creature tag, which means every type that carries it; `damage`, `effect`,
+  `creature`, a creature tag, which means every actor that shows it, `SeenActor::has_tag`: a
+  happening's `creature` is a bit for each tag the rules name, `SoundMap::creature`; `damage`, `effect`,
   `trap`, `status`, and `id`, a message id such as `items.pick_up`). Both are numbers once read
   (a word's place, an id's index): a `Happening`, what the client perceived, is a trigger and a
   number for each key it says. The words, the sounds, `delay` 0 to 2 s, `delay_per_cell` 0 to
@@ -193,8 +194,10 @@ by its `Tracked::made`), and the next frame plays it:
 - **What was perceived** (`audio/turn.rs`, `happenings`): the outcome's events, which core keeps
   only when the player perceived them, and the lines new in the message log (`Game::unread`),
   by their ids. The rest is read from the perception snapshot: the player's id (`who`,
-  `target`), the creature type of each actor the player sees, kept from the last turn for one
-  that died or stepped out of sight (`Known`), and a cell's terrain as the player sees or
+  `target`), the event map's creature tags each actor the player sees shows
+  (`SoundMap::creature`, asked of `SeenActor::has_tag`, so a reflection in a hall of mirrors
+  never shows `breathing`), kept from the last turn for one that died or stepped out of sight
+  (`Known`), and a cell's terrain as the player sees or
   remembers it. No trigger reads the world. Only the last action a frame applied is heard: a
   frame that applies several sounds the turn the map ends on.
 - **When** (`ui/moments.rs`): the director computes no time of its own. A blow when it lands
@@ -202,7 +205,8 @@ by its `Tracked::made`), and the next frame plays it:
   caused it, a launch when its missile leaves (`ui/missiles.rs`: a turn's missiles one after
   another), a spell's `cast`, `impact`, and `linger` at the starts of its timeline's phases
   (`ui/spells.rs`'s `schedule`, which the spells' drawing uses too: a turn's casts one after
-  another); everything else when the turn is shown. With the `motion` effect off, all at the
+  another); a level change with its fade, which starts when the turn is shown (`ui/effects.rs`:
+  the new level fades in from black); everything else when the turn is shown. With the `motion` effect off, all at the
   turn's start.
 - **The director** (`audio/world.rs`, `requests`): a pure function of the happenings, the
   content, and the settings. Each happening's entries at its moment plus their `delay`; reduced

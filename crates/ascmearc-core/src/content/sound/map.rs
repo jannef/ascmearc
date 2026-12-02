@@ -15,6 +15,7 @@
 //! is silent, and that is not an error.
 
 use super::super::Content;
+use crate::perception::SeenActor;
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
@@ -157,7 +158,8 @@ impl Trigger {
 /// A selector: what a happening of a trigger says of itself. Its values are a fixed list of
 /// words ([`Key::words`]) or ids of the content, both held as numbers: a word's place in its
 /// list, an id's index in its table (a creature tag is the creature types that carry it; a
-/// message id is its place in the map's own list, [`SoundMap::message`]).
+/// message id is its place in the map's own list, [`SoundMap::message`]). A happening's
+/// `creature` is not a type but the map's creature tags the actor shows ([`SoundMap::creature`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Key {
     /// `ui`'s `act`: a [`UiAct`].
@@ -169,7 +171,7 @@ pub enum Key {
     /// The cell stepped onto, or the door's: a terrain id.
     Terrain,
     /// The mover's, the attacker's, or the dead one's type, as the player sees it: a creature
-    /// tag.
+    /// tag. A happening says the tags it shows ([`SoundMap::creature`]).
     Creature,
     /// What broke: `chest`, `wall`.
     What,
@@ -299,11 +301,17 @@ pub struct Selector {
     pub names: Vec<String>,
     /// The values as numbers ([`Key`]); empty until resolved, for a key of the content's ids.
     values: Vec<u32>,
+    /// A `creature` selector's tags as bits of the map's list ([`SoundMap::creature`]): what it
+    /// matches by. Its `values`, the types that carry them, tell only the clashes.
+    tags: u32,
 }
 
 impl Selector {
     fn matches(&self, happening: &Happening) -> bool {
-        (happening.fact(self.key)).is_some_and(|value| self.values.contains(&value))
+        (happening.fact(self.key)).is_some_and(|value| match self.key {
+            Key::Creature => value & self.tags != 0,
+            _ => self.values.contains(&value),
+        })
     }
 }
 
@@ -362,6 +370,9 @@ pub struct SoundMap {
     rules: Vec<Rule>,
     /// The message ids the rules name, sorted: a message's value is its place here.
     messages: Vec<String>,
+    /// The creature tags the rules name, sorted: a tag's bit in a happening's `creature` is its
+    /// place here (at most 32).
+    tags: Vec<String>,
 }
 
 /// The ranges of an entry's numbers, inclusive (§5.1).
@@ -470,7 +481,12 @@ impl RuleForm {
                     values.push(place as u32);
                 }
             }
-            selectors.push(Selector { key, names, values });
+            selectors.push(Selector {
+                key,
+                names,
+                values,
+                tags: 0,
+            });
         }
         selectors.sort_by_key(|s| s.key);
         let plays = match (self.sound, self.play) {
@@ -580,7 +596,33 @@ impl SoundMap {
             .collect();
         messages.sort();
         messages.dedup();
-        let map = SoundMap { rules, messages };
+        let mut tags: Vec<String> = (rules.iter())
+            .flat_map(|rule| &rule.selectors)
+            .filter(|s| s.key == Key::Creature)
+            .flat_map(|s| s.names.iter().cloned())
+            .collect();
+        tags.sort();
+        tags.dedup();
+        if tags.len() > u32::BITS as usize {
+            return Err(format!(
+                "the rules name {} creature tags: at most {}",
+                tags.len(),
+                u32::BITS
+            ));
+        }
+        for selector in (rules.iter_mut()).flat_map(|rule| &mut rule.selectors) {
+            if selector.key == Key::Creature {
+                for name in &selector.names {
+                    let place = tags.binary_search(name).unwrap_or_default();
+                    selector.tags |= 1 << place;
+                }
+            }
+        }
+        let map = SoundMap {
+            rules,
+            messages,
+            tags,
+        };
         map.check_clashes()?;
         Ok(map)
     }
@@ -646,6 +688,15 @@ impl SoundMap {
     /// names it, so that no rule can answer it.
     pub fn message(&self, id: &str) -> Option<u32> {
         (self.messages.binary_search_by(|m| m.as_str().cmp(id)).ok()).map(|i| i as u32)
+    }
+
+    /// The value of a happening's [`Key::Creature`] for `actor`: the map's creature tags it
+    /// shows, a bit each, asked of [`SeenActor::has_tag`] (so a reflection in a hall of mirrors
+    /// never shows `breathing`, #2346).
+    pub fn creature(&self, content: &Content, actor: &SeenActor) -> u32 {
+        (self.tags.iter().enumerate())
+            .filter(|(_, tag)| actor.has_tag(content, tag))
+            .fold(0, |bits, (place, _)| bits | 1 << place)
     }
 
     /// Whether any rule answers `trigger`: the client reads nothing for a trigger no rule

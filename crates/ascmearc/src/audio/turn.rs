@@ -3,8 +3,9 @@
 //!
 //! **Perception only.** It reads the turn's perceived events (`Outcome::events`, which core
 //! keeps only when the player saw them), the lines new in the message log, and the perception
-//! snapshot: the player's own id, the creature types of the actors the player sees (and saw
-//! last turn, for one that died or stepped out of sight), and the terrain of a cell as the
+//! snapshot: the player's own id, the creature tags the actors the player sees show (and showed
+//! last turn, for one that died or stepped out of sight; asked of `SeenActor::has_tag`, so a
+//! reflection draws no breath), and the terrain of a cell as the
 //! player sees or remembers it. There is no trigger that reads the world, so nothing hidden can
 //! sound.
 //!
@@ -16,8 +17,8 @@
 use crate::game::Game;
 use crate::ui::moments;
 use ascmearc_core::combat::Strike;
+use ascmearc_core::content::Content;
 use ascmearc_core::content::sound::{Happening, Key, Trigger};
-use ascmearc_core::content::{Content, CreatureId};
 use ascmearc_core::perception::CellView;
 use ascmearc_core::world::ActorId;
 use ascmearc_core::{AttackKind, Event, Pos, SpellShape};
@@ -30,9 +31,10 @@ pub struct Perceived {
     pub happening: Happening,
 }
 
-/// The creature types of the actors the player sees, by their ids: kept from one turn to the
-/// next, so that a death or a step out of sight still knows what the player saw.
-pub type Known = BTreeMap<ActorId, CreatureId>;
+/// What the actors the player sees show of the map's creature tags (a happening's `creature`,
+/// `SoundMap::creature`), by their ids: kept from one turn to the next, so that a death or a
+/// step out of sight still knows what the player saw.
+pub type Known = BTreeMap<ActorId, u32>;
 
 /// The happenings of `game`'s last shown turn, in the order of its events and then its new
 /// lines; `motion` is the effect's switch. `known` is what the last turn's snapshot showed, and
@@ -40,12 +42,13 @@ pub type Known = BTreeMap<ActorId, CreatureId>;
 pub fn happenings(game: &Game, motion: bool, known: &mut Known) -> Vec<Perceived> {
     let world = &game.world;
     let (content, view) = (world.content(), world.perception());
+    let map = content.sounds().map();
     let mut seen_now: Known = BTreeMap::new();
     for actor in view.actors() {
-        seen_now.insert(actor.id, actor.creature);
+        seen_now.insert(actor.id, map.creature(content, actor));
     }
     let mut creatures = std::mem::take(known);
-    creatures.extend(seen_now.iter().map(|(&id, &creature)| (id, creature)));
+    creatures.extend(seen_now.iter().map(|(&id, &tags)| (id, tags)));
     let terrain = |p: Pos| match view.cell(p) {
         CellView::Visible(t) | CellView::Remembered(t) => Some(u32::from(t.0)),
         CellView::Unknown => None,
@@ -58,7 +61,6 @@ pub fn happenings(game: &Game, motion: bool, known: &mut Known) -> Vec<Perceived
         motion,
     };
     let mut seen = turn.events(&terrain);
-    let map = content.sounds().map();
     if map.answers(Trigger::Message) {
         for entry in game.unread() {
             let happening =
@@ -89,9 +91,9 @@ impl Turn<'_> {
         }
     }
 
-    /// The creature type the player saw `actor` as, if they did.
+    /// The map's creature tags the player saw `actor` show, if they saw it.
     fn creature(&self, actor: ActorId) -> Option<u32> {
-        (self.creatures.get(&actor)).map(|creature| u32::from(creature.0))
+        self.creatures.get(&actor).copied()
     }
 
     /// A moment the presentation gives, or the turn's start without `motion`.
@@ -211,6 +213,8 @@ impl Turn<'_> {
                         .word(Key::Began, if *began { "true" } else { "false" });
                     at(0.0, status);
                 }
+                // With its fade: the new level fades in from black from the turn's start
+                // (`ui/effects.rs`, `FADE_SECONDS`).
                 Event::LevelChanged { .. } => at(0.0, Happening::new(Trigger::Level)),
                 Event::FellThroughIce { .. } => at(0.0, Happening::new(Trigger::Fall)),
                 _ => {}

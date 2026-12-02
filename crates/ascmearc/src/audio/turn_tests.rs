@@ -70,12 +70,8 @@ fn a_step_behind_a_closed_door_is_not_heard_and_one_seen_is() {
         .terrain_id("door_open")
         .map(|t| u32::from(t.0));
     assert_eq!(opened[0].happening, door.id(Key::Terrain, door_terrain));
-    // Its steps from now on are heard, as another's, with the rat's type.
-    let rat = game
-        .world
-        .content()
-        .creature_id("rat")
-        .map(|c| u32::from(c.0));
+    // Its steps from now on are heard, as another's, with the map's tags the rat shows (the
+    // shipped map names none: a creature seen, no tag).
     let mut heard = Vec::new();
     for _ in 0..4 {
         game.apply(&Action::Wait);
@@ -84,7 +80,7 @@ fn a_step_behind_a_closed_door_is_not_heard_and_one_seen_is() {
     let step = heard.iter().find(|s| s.happening.trigger == Trigger::Step);
     let step = step.expect("the rat's step is heard").happening;
     assert_eq!(step.fact(Key::Who), Some(1), "other");
-    assert_eq!(step.fact(Key::Creature), rat);
+    assert_eq!(step.fact(Key::Creature), Some(0));
     // The player's own step: `player`, on the floor.
     game.apply(&Action::Move(Dir::W));
     let own = happenings(&game, true, &mut known);

@@ -1140,17 +1140,19 @@ For a `spatial` sound, from its cell and the player's:
 
 A turn can hold forty events. Left alone that is a machine gun, then a wall of noise.
 
-1. **Cooldown.** A sound that started less than its `cooldown` ago does not start again.
-2. **Merging.** Plays of one sound that fall within `stagger` of each other in one turn are
+1. **Merging.** Plays of one sound that fall within `stagger` of each other in one turn are
    one play, at the loudest one's gain and place.
+2. **The turn's cap.** At most `plays` (8) starts a turn: the highest priorities, then the
+   earliest.
 3. **Stagger.** Different sounds that fall on the same moment are spread `stagger` (30 ms)
    apart, in the order of their events: the ear hears a quick sequence where it would
-   otherwise hear a smear.
-4. **The turn's cap.** At most `plays` (8) starts a turn: the highest priorities, then the
-   earliest.
+   otherwise hear a smear. Only the plays the cap kept are spread.
+4. **Cooldown.** A sound that started less than its `cooldown` ago does not start again:
+   asked by the schedule when a play starts.
 5. **Instances and voices** are the mixer's (§6.1).
 
-All five are in the director, a pure function, so a test gives it a turn and reads the list.
+The first three are in the director, a pure function, so a test gives it a turn and reads the
+list.
 
 ## 6. The mixer and the two outputs
 
