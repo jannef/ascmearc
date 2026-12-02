@@ -65,6 +65,9 @@ insta = "1.49"
 # per-architecture routines: they swap exactly rounded operations only, so the synthesiser's
 # bits do not depend on it (the crate's docs, "Bit-exact everywhere").
 libm = { version = "0.2", default-features = false }
+# The score crate's tests: the independent reader its `.mid` export is checked by (design
+# §15.3; `midly`'s Unlicense is not on deny.toml's list, this is MIT).
+midi-msg = "0.9"
 proptest = "1.12"
 rand_chacha = { version = "0.10", features = ["serde"] }
 rand_core = "0.10"
