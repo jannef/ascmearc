@@ -20,7 +20,7 @@ pub(super) fn blood(content: &Content) -> String {
         ("A kill".to_string(), rules.kill),
         (
             format!(
-                "A big hit: at least 1/{} of the victim's hit points, or any critical",
+                "A big hit: at least 1/{} of the victim's maximum hit points, or any critical",
                 rules.big_share
             ),
             rules.big_hit,

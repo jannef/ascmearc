@@ -208,3 +208,29 @@ fn char_never_changes_what_happens() {
     };
     assert_eq!(without(a), without(b));
 }
+
+#[test]
+fn without_the_blood_or_char_file_nothing_bleeds_or_chars() {
+    let world_without = |path: &str| {
+        let mut files = files();
+        files.remove(path);
+        let content = Arc::new(Content::load(&files).expect("the file is optional"));
+        World::new(content, "seartest", None).expect("world")
+    };
+    // No blood.toml: a blade spills nothing; fire still chars the cell, by its own share.
+    let mut w = world_without("data/rules/blood.toml");
+    kill_rat(&mut w, kind("slashing"));
+    assert!(level(&w).blood.is_empty(), "nothing bleeds");
+    let mut w = world_without("data/rules/blood.toml");
+    let at = w.state().actors[&rat(&w)].pos;
+    kill_rat(&mut w, kind("fire"));
+    assert!(level(&w).scorch.contains_key(&at), "fire still chars");
+    // No char.toml: neither a fire blow nor a burst chars; a blade still bleeds.
+    let mut w = world_without("data/rules/char.toml");
+    kill_rat(&mut w, kind("fire"));
+    burst(&mut w, Pos::new(12, 2), kind("fire"));
+    assert!(level(&w).scorch.is_empty(), "nothing chars");
+    let mut w = world_without("data/rules/char.toml");
+    kill_rat(&mut w, kind("slashing"));
+    assert!(!level(&w).blood.is_empty(), "blood is its own file");
+}
