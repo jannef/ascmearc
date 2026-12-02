@@ -6,3 +6,4 @@
 # everyone who runs the test benefits from these saved cases.
 cc b227cf7604edd3840d3cdd28f33603613720446647770c895d5a92740b27f2ab # shrinks to seed = 9484773790956700712, changes = [(Index(926972064005505107), 128)]
 cc 593a021c032d71c696b18f4be8ac6d55a13c97bcbe6aefe2a76370ff11a6d530 # shrinks to seed = 8472080836626, rate = 8000
+cc 06649adb8b3e5db5d5716d80cfeea677aaa39f3e06bdade6e4ecfbb61b74eaa6 # shrinks to seed = 13745068797342026632, rate = 11025
