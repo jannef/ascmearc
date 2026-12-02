@@ -61,7 +61,7 @@ Twenty ideas, after the owner's answers (§9):
 | 15 | Gathering mana | at a cast, a few specks in the school's colour are drawn into the caster | free glyphs | no | struck |
 | 16 | Rooms you can feel | a cold room's floor glitters now and then; a hot room's air wavers | cell animation, cell fx | no | by rank |
 | 17 | Shock ripple | a blast's pressure passes outward as a ring of wavering air | cell fx | the true ripple: the screen pass | struck |
-| 18 | Text that settles | a new message is a touch brighter for a third of a second | UI console | no | by rank |
+| 18 | Text that settles | a new message is a touch brighter for a third of a second | UI console | no | in PR (fx-idea-settle) |
 | 19 | Vignette and the blow's side | the view's corners a shade darker; a hard blow darkens the side it came from | tint | **yes**: shaped tints (#2309) | by rank |
 | 20 | The world sways | drunk, confused, or under water, the whole view wavers slowly | post | **yes**: the screen pass without bloom | by rank, with its engine PR |
 
@@ -470,7 +470,7 @@ The ranking as drafted; the last column is where each idea stands after the owne
 | 9 | 16 | Rooms you can feel | 3 | S | low | no | |
 | 10 | 13 | Fireflies | 3 | M | low; tuned against #2256's bloom, now merged | no | |
 | 11 | 11 | Motes in the light | 3 | M | low | no | |
-| 12 | 18 | Text that settles | 2 | S | low | no | |
+| 12 | 18 | Text that settles | 2 | S | low | no | in PR (fx-idea-settle) |
 | 13 | 6 | Tunnel vision | 3 | S | medium: touches readability | no | struck |
 | 14 | 4 | Far lightning | 3 | S | medium: may read as an event | no | waits for thunder |
 | 15 | 19 | Vignette, the blow's side | 4 | S once the tint has a shape | low | **yes**: #2309 | after #2315 |

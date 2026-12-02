@@ -86,6 +86,7 @@ mod sensed;
 mod settings_screen;
 #[cfg(test)]
 pub(crate) use settings_screen::master_row;
+mod settle;
 mod sign_screen;
 mod skills_screen;
 mod slow_eyes;
@@ -176,7 +177,8 @@ const STARVING: Rgb = Rgb::new(0xff, 0x48, 0x38);
 
 /// The one draw pass of the UI console: clears it, draws the gameplay UI when a run exists, then
 /// the top screen of the stack over it. It redraws only when something it draws changed, and
-/// nothing else writes the console, so nothing drawn here can be wiped by another step. A step
+/// nothing else writes the console, so nothing drawn here can be wiped by another step. Every
+/// frame, its last step eases the colour of new text settling (`settle.rs`). A step
 /// of `Client::frame` (`Client::draw`), after the map's presentation, which places the map.
 pub(crate) fn draw(shown: &Shown, drawn: &mut Drawn, console: &mut Console) {
     let Shown {
@@ -208,23 +210,34 @@ pub(crate) fn draw(shown: &Shown, drawn: &mut Drawn, console: &mut Console) {
         || settings_changed
         || bindings_changed
         || overlays_changed;
-    if !changed {
-        return;
+    if changed {
+        console.clear();
+        if let Some(game) = game {
+            draw_game(
+                console,
+                game,
+                **mode,
+                shown.level_origin,
+                **overlays,
+                bindings,
+                settings,
+                shown.dev,
+            );
+        }
+        stack.draw(console, settings, bindings);
     }
-    console.clear();
-    if let Some(game) = game {
-        draw_game(
-            console,
-            game,
-            **mode,
-            shown.level_origin,
-            **overlays,
-            bindings,
-            settings,
-            shown.dev,
-        );
-    }
-    stack.draw(console, settings, bindings);
+    // New text settles from a touch brighter (`settle.rs`), every frame it runs.
+    let covered = !stack.is_empty();
+    let settling = settle::Shown {
+        game: game.map(|g| &**g),
+        messages: !covered && matches!(**mode, InputMode::Normal | InputMode::More(_)),
+        covered,
+        redrew: changed,
+        now: shown.visual.seconds,
+        frozen: shown.visual.frozen,
+        motion: shown.motion,
+    };
+    settle::track(&settling, &mut drawn.settle, console);
 }
 
 /// What the UI's draw reads: the client's state, and what it needs of the frame's layout and
@@ -242,6 +255,9 @@ pub(crate) struct Shown<'a> {
     pub layout: u32,
     /// Whether the developer keys are on (`input::dev_keys`).
     pub dev: bool,
+    /// Visual time, and the `motion` switch as in effect (new text settling, `settle.rs`).
+    pub visual: &'a VisualTime,
+    pub motion: bool,
 }
 
 /// What the UI's draw remembers between frames: what it last drew for (whether a run exists,
@@ -251,6 +267,8 @@ pub(crate) struct Shown<'a> {
 pub(crate) struct Drawn {
     key: Option<(bool, Option<IVec2>, u32)>,
     watch: [Seen; 6],
+    /// The text settling from a touch brighter (`settle.rs`).
+    settle: settle::Settle,
 }
 
 /// The gameplay UI: message line (or the current prompt), status bar (the time on the
@@ -847,8 +865,6 @@ fn status_segments(view: &PerceptionView, clock: Clock, dev: bool) -> Vec<Segmen
     // way before mana: they outlast the time, and so do the conditions on the character
     // ([`conditions`]). The character level (`Lv 3`) comes after them and goes before them, but
     // after the time.
-    let (hp, max_hp) = view.own_hp();
-    let (mp, max_mp) = view.own_mana();
     let resources = (view.own_resources().into_iter()).map(|r| {
         let def = content.resource(r.resource);
         let (name, value) = (
@@ -877,14 +893,8 @@ fn status_segments(view: &PerceptionView, clock: Clock, dev: bool) -> Vec<Segmen
     let stance = view.own_stance();
     let head = [
         Segment::new(1, label_in(content, view.level_name().clone())),
-        Segment::new(
-            1,
-            ui_with(T::HP, &[("hp", number(hp)), ("max", number(max_hp))]),
-        ),
-        Segment::new(
-            1,
-            ui_with(T::MP, &[("mp", number(mp)), ("max", number(max_mp))]),
-        ),
+        Segment::new(1, hp_text(view)),
+        Segment::new(1, mp_text(view)),
     ];
     let level = number(view.own_experience().level);
     let rest = [
@@ -915,6 +925,18 @@ fn status_segments(view: &PerceptionView, clock: Clock, dev: bool) -> Vec<Segmen
         .chain(tail.into_iter().flatten())
         .chain(dev_tail.into_iter().flatten())
         .collect()
+}
+
+/// The status bar's hit points (`HP 9/12`).
+fn hp_text(view: &PerceptionView) -> String {
+    let (hp, max) = view.own_hp();
+    ui_with(T::HP, &[("hp", number(hp)), ("max", number(max))])
+}
+
+/// The status bar's mana (`MP 3/5`).
+fn mp_text(view: &PerceptionView) -> String {
+    let (mp, max) = view.own_mana();
+    ui_with(T::MP, &[("mp", number(mp)), ("max", number(max))])
 }
 
 /// A number for a UI text's slot (`{hp:bare}`).
