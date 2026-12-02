@@ -124,6 +124,9 @@ impl Sound {
         {
             self.content = Some(Arc::clone(content));
             (self.packed, self.sent) = (None, false);
+            // A play waiting, and a cooldown, are numbered in the old set.
+            self.waiting.clear();
+            self.started.clear();
             let mix = mix_params(content);
             if self.mix != Some(mix) {
                 self.mix = Some(mix);

@@ -491,6 +491,10 @@ fn each_refusal_of_the_map_names_the_map_file() {
             "rule 1: `act` `refsed` is not one of refused, move, choose, back, open, more, volume",
         ),
         (
+            rule("act = []\nsound = \"beep\""),
+            "rule 1: `act` is empty: leave it out to match every act",
+        ),
+        (
             rule("act = [\"move\", \"move\"]\nsound = \"beep\""),
             "rule 1: `act` names `move` twice",
         ),

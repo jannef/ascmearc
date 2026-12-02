@@ -271,3 +271,27 @@ play = [{ sound = "beep" }, { sound = "tick", delay = 0.05, gain = -6 }]
     );
     assert!((due.plays[0].gain - 0.501_187_2).abs() < 1e-6);
 }
+
+#[test]
+fn a_new_content_drops_the_plays_that_wait_in_the_old_set() {
+    let map = r#"
+[[on]]
+event = "ui"
+act = "refused"
+play = [{ sound = "beep", delay = 0.05 }]
+"#;
+    let (old, new) = (content_with(&[("data/sounds/map.toml", map)]), content());
+    let settings = AudioSettings::default();
+    let mut sound = ready(&old, &settings);
+    let asked = sound.frame(&settings, &old, &[refused()], 0.02, false);
+    assert!(asked.plays.is_empty(), "the beep waits");
+    // The Mods screen's Apply: a new set, whose numbers the waiting play is not in.
+    let swapped = sound.frame(&settings, &new, &[], 0.1, false);
+    assert!(swapped.sounds.is_some() && swapped.plays.is_empty());
+    assert!(
+        sound
+            .frame(&settings, &new, &[], 0.1, false)
+            .plays
+            .is_empty()
+    );
+}

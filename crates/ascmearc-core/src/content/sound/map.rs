@@ -185,6 +185,9 @@ impl RuleForm {
     fn check(self, known: &dyn Fn(&str) -> bool) -> Result<Rule, String> {
         let on = match self.event {
             Event::Ui => {
+                if self.act.as_ref().is_some_and(Vec::is_empty) {
+                    return Err("`act` is empty: leave it out to match every act".into());
+                }
                 let mut act = Vec::new();
                 for name in self.act.unwrap_or_default().iter() {
                     let Some(value) = UiAct::named(name) else {

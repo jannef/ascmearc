@@ -89,21 +89,13 @@ fn a_key_play_has_no_use_for_beeps() {
 #[test]
 fn a_changed_volume_beeps_at_the_new_level() {
     let mut client = client(&["--screen", "settings"], None);
-    // Down the settings' rows to the first whose Left changes a volume (the rows above it each
-    // stepped back by Right).
-    let mut found = None;
-    for _ in 0..80 {
-        let before = (*client.settings).clone();
-        let frame = client.frame(&[press(KeyCode::ArrowLeft)], DT);
-        if client.settings.audio.master != before.audio.master {
-            found = Some(frame);
-            break;
-        }
-        client.frame(&[press(KeyCode::ArrowRight)], DT);
+    // Down the settings' rows to the master volume's, by its place in the screen's rows.
+    for _ in 0..crate::ui::master_row() {
         client.frame(&[press(KeyCode::ArrowDown)], DT);
     }
-    let frame = found.expect("a volume row");
-    assert_eq!(client.settings.audio.master, 50);
+    let before = client.settings.audio.master;
+    let frame = client.frame(&[press(KeyCode::ArrowLeft)], DT);
+    assert_eq!((before, client.settings.audio.master), (60, 50));
     assert_eq!(played(&frame), ["beep"]);
     let play = frame.audio.plays[0];
     assert_eq!(play.bus, BUS_INTERFACE);
