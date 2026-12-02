@@ -375,6 +375,19 @@ fn the_vocabulary_holds_unison_and_pluck_to_their_waves() {
     let mut saw = steady(Wave::Saw, Some(220.0), 0.1);
     saw.pluck = Some(Pluck::DEFAULT);
     assert_eq!(refused(saw), "pluck");
+    // A bank of partials is in the one wave's place, as a pluck's loop and a section are.
+    let partial = crate::sound::Partial {
+        ratio: 2.0,
+        level: 0.0,
+        attack: 0.0,
+        decay: None,
+    };
+    let mut plucked = pluck(220.0, 0.1, Pluck::DEFAULT);
+    plucked.partials = vec![partial];
+    assert_eq!(refused(plucked), "partials");
+    let mut banked = section(Wave::Saw, 220.0, 0.1, unison(2, 10.0, 0.0));
+    banked.partials = vec![partial];
+    assert_eq!(refused(banked), "partials");
     assert_eq!(
         refused(section(Wave::Saw, 220.0, 0.1, unison(9, 10.0, 0.0))),
         "unison.voices"
