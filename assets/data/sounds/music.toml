@@ -143,13 +143,14 @@ spatial = false
 [[sound.layer]]
 wave = "saw"
 freq = 174.614
+unison = { voices = 2, detune = 7 }     # two players' worth of drift: doubled horns beat, not fuse
 attack = 0.045
 decay = 0.18
-lowpass = 2400
+lowpass = 2800
 resonance = 1.1
-bright = 0.07
+bright = 0.055
 scoop = { semitones = -0.7, over = 0.05 }
-breath = { level = -40, centre = 1500, onset = { level = -14, fall = 0.05 } }
+breath = { level = -37, centre = 1500, onset = { level = -14, fall = 0.05 } }
 formants = [{ freq = 450, gain = 4, q = 1.5 }]
 
 [[sound]]
@@ -406,13 +407,14 @@ spatial = false
 [[sound.layer]]
 wave = "saw"
 freq = 110
+unison = { voices = 2, detune = 8 }     # bassoons in unison beat like players, not one fused tone
 attack = 0.035
 decay = 0.1
-lowpass = 2000
-breath = { level = -42, centre = 1800 }
+lowpass = 2600
+breath = { level = -36, centre = 1800 }
 formants = [
-    { freq = 500, gain = 7, q = 3 },
-    { freq = 1150, gain = 5, q = 4 },
+    { freq = 500, gain = 5, q = 3 },
+    { freq = 1150, gain = 4, q = 4 },
 ]
 
 # --- Percussion.

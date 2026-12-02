@@ -4,10 +4,12 @@
 # mark) and its dynamics as defaults.toml reads them. It loops from bar 16, the Goetterdaemmerung
 # close, after the held pianissimo of bar 23, with 3 s of rest.
 #
-# THE ORCHESTRA sits as the Vorspiel's does (rheingold_vorspiel.toml): the strings from the
-# violins far left to the basses right, the winds in the middle, the horns and the Wagner tubas
-# left, the trumpets, trombones, and contrabass tuba right, the harps far left, the timpani in the
-# middle at the back.
+# THE ORCHESTRA is seated as the Vorspiel's is (rheingold_vorspiel.toml, which says why):
+# first violins -0.65, seconds -0.35, violas 0.2, cellos 0.42, basses 0.65; the harps far left
+# (-0.72, -0.66); the woodwinds near the centre (piccolo and flutes, clarinets left; oboe, cor
+# anglais, bassoon right); behind, the horns (-0.55, -0.4) and the Wagner tubas (-0.3 to -0.18)
+# left-centre, the trumpets (0.18, 0.26), bass trumpet, trombones, contrabass trombone, and
+# contrabass tuba (0.66) right-centre; the timpani at the back in the middle (-0.04, 0.04).
 #
 # THE PERFORMANCE NOTES of the score's header, each read here (design §3.4):
 #    1  Vc               the note held over from the scene before: nothing to play differently
@@ -66,21 +68,21 @@ points = [
 [[voice]]
 id = "Pic"
 patch = "piccolo"
-pan = 0.0
+pan = -0.02
 gain = -6.0
 gm = 72
 
 [[voice]]
 id = "Fl1"
 patch = "flute"
-pan = -0.1
+pan = -0.08
 gain = -3.0
 gm = 73
 
 [[voice]]
 id = "Fl23"
 patch = "flute"
-pan = -0.12
+pan = -0.14
 gain = -4.0
 gm = 73
 
@@ -94,21 +96,21 @@ gm = 68
 [[voice]]
 id = "EH"
 patch = "cor_anglais"
-pan = 0.12
+pan = 0.16
 gain = -5.0
 gm = 69
 
 [[voice]]
 id = "Cl"
 patch = "clarinet"
-pan = -0.08
+pan = -0.1
 gain = -4.0
 gm = 71
 
 [[voice]]
 id = "BCl"
 patch = "bass_clarinet"
-pan = -0.18
+pan = -0.2
 gain = -3.0
 gm = 71
 
@@ -122,28 +124,28 @@ gm = 70
 [[voice]]
 id = "HrA"
 patch = "horn"
-pan = -0.45
+pan = -0.55
 gain = -1.0
 gm = 60
 
 [[voice]]
 id = "HrB"
 patch = "horn"
-pan = -0.3
+pan = -0.4
 gain = -1.0
 gm = 60
 
 [[voice]]
 id = "TrA"
 patch = "trumpet"
-pan = 0.25
+pan = 0.18
 gain = -3.0
 gm = 56
 
 [[voice]]
 id = "TrB"
 patch = "trumpet"
-pan = 0.3
+pan = 0.26
 gain = -3.0
 gm = 56
 
@@ -157,114 +159,114 @@ gm = 56
 [[voice]]
 id = "TTb1"
 patch = "wagner_tuba"
-pan = -0.2
+pan = -0.3
 gain = -2.0
 gm = 60
 
 [[voice]]
 id = "TTb2"
 patch = "wagner_tuba"
-pan = -0.15
+pan = -0.24
 gain = -2.0
 gm = 60
 
 [[voice]]
 id = "BTb"
 patch = "bass_wagner_tuba"
-pan = -0.1
+pan = -0.18
 gain = -2.0
 gm = 58
 
 [[voice]]
 id = "CBT"
 patch = "tuba"
-pan = 0.56
+pan = 0.66
 gain = -3.0
 gm = 58
 
 [[voice]]
 id = "Pos1"
 patch = "trombone"
-pan = 0.4
+pan = 0.42
 gain = -3.0
 gm = 57
 
 [[voice]]
 id = "Pos2"
 patch = "trombone"
-pan = 0.44
+pan = 0.48
 gain = -3.0
 gm = 57
 
 [[voice]]
 id = "Pos3"
 patch = "trombone"
-pan = 0.48
+pan = 0.54
 gain = -3.0
 gm = 57
 
 [[voice]]
 id = "CBP"
 patch = "contrabass_trombone"
-pan = 0.52
+pan = 0.6
 gain = -3.0
 gm = 57
 
 [[voice]]
 id = "Pk1"
 patch = "timpani_roll"
-pan = 0.05
+pan = -0.04
 gain = -4.0
 gm = 47
 
 [[voice]]
 id = "Pk2"
 patch = "timpani_roll"
-pan = 0.1
+pan = 0.04
 gain = -4.0
 gm = 47
 
 [[voice]]
 id = "Hf1"
 patch = "harp"
-pan = -0.65
+pan = -0.72
 gain = -2.0
 gm = 46
 
 [[voice]]
 id = "Hf2"
 patch = "harp"
-pan = -0.6
+pan = -0.66
 gain = -2.0
 gm = 46
 
 [[voice]]
 id = "Vl1"
 patch = "violins"
-pan = -0.55
+pan = -0.65
 gain = 1.0
 gm = 40
 
 [[voice]]
 id = "Vl2"
 patch = "violins"
-pan = -0.3
+pan = -0.35
 gm = 40
 
 [[voice]]
 id = "Br"
 patch = "violas"
-pan = 0.15
+pan = 0.2
 gm = 41
 
 [[voice]]
 id = "Vc"
 patch = "cellos"
-pan = 0.35
+pan = 0.42
 gm = 42
 
 [[voice]]
 id = "CB"
 patch = "basses"
-pan = 0.5
+pan = 0.65
 gm = 43

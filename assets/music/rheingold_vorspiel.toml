@@ -3,11 +3,21 @@
 # others, and how the prelude turns: the score's tempo (Q: 3/8 = 60), its dynamics as
 # defaults.toml reads them, and these tables on top.
 #
-# THE ORCHESTRA is placed as it sits, seen from the hall: the first violins far left and the
-# seconds beside them, the violas and cellos right of centre, the basses right; the woodwinds in
-# the middle, the horns left behind the violins, the trumpets, trombones, and tuba right. Each
-# string voice is a section (a patch of five copies in unison); every other voice is one player.
-# The gains balance a section against a single wind, the patches being level at their root.
+# THE ORCHESTRA is seated as on a concert stage, seen from the hall (pans from -1, left, to 1):
+#   front, strings: first violins -0.65, seconds -0.35, violas 0.2, cellos 0.42, the basses
+#   0.6 and 0.7 behind them;
+#   middle, woodwinds near the centre: flutes -0.08 to -0.2 and clarinets -0.06 to -0.24 left,
+#   oboes 0.06 to 0.18, the cor anglais 0.22, and the bassoons 0.08 to 0.2 right;
+#   back: the eight horns left-centre, -0.62 to -0.27; trumpets 0.18 to 0.3, the bass trumpet
+#   0.36, trombones 0.42 to 0.54, the contrabass trombone 0.6, the tuba 0.66, right-centre.
+# Each doubled or divided voice of a section sits a step from its neighbour, so a section has
+# width and a unison is heard from several places. The back rows sit back only by level: the
+# horns 5 dB under the winds' reference (the brass patches are already darker when soft), as
+# the room has no send of its own per voice. A string voice is a section (five copies in
+# unison, mono: a section's own spread would need stereo note voices, docs/dev/music.md "Mono
+# sections"); every other voice is one player. Players in unison beat rather than fuse: the
+# horn's and the bassoon's patches are two copies a few cents apart from drawn starts, so the
+# bassoons' unison B-flat from bar 5 and the horns' held notes are not one thick, pure tone.
 #
 # THE TURN (design §12.2): the prelude has no ending of its own, so its last bars sink back into
 # the depths. From bar 125 the tempo slows to 52, the upper voices fade out over the last bars,
@@ -19,7 +29,7 @@
 #   113  Tr1 Tr2 Tr3 BTr  "sehr zart"  the [[expression]] below: 5 dB softer and fully joined
 
 [piece]
-gain = 0.0
+gain = 2.5             # the horns and bassoons came down (the seating above): the whole back to the death music's loudness
 
 [dynamics]
 hairpin = 2.5           # the swells from bar 129 are waves, not a staircase: each climbs a little
@@ -76,43 +86,43 @@ points = [
 [[voice]]
 id = "Fl1"
 patch = "flute"
-pan = -0.1
+pan = -0.08
 gain = -3.0
 gm = 73
 
 [[voice]]
 id = "Fl2"
 patch = "flute"
-pan = -0.12
+pan = -0.14
 gain = -4.0
 gm = 73
 
 [[voice]]
 id = "Fl3"
 patch = "flute"
-pan = -0.14
+pan = -0.2
 gain = -4.0
 gm = 73
 
 [[voice]]
 id = "Fag1"
 patch = "bassoon"
-pan = 0.12
-gain = -2.0
+pan = 0.08
+gain = -6.0
 gm = 70
 
 [[voice]]
 id = "Fag2"
 patch = "bassoon"
 pan = 0.14
-gain = -2.0
+gain = -6.0
 gm = 70
 
 [[voice]]
 id = "Fag3"
 patch = "bassoon"
-pan = 0.16
-gain = -2.0
+pan = 0.2
+gain = -5.0
 gm = 70
 
 [[voice]]
@@ -125,21 +135,21 @@ gm = 68
 [[voice]]
 id = "Ob2"
 patch = "oboe"
-pan = 0.08
+pan = 0.12
 gain = -6.0
 gm = 68
 
 [[voice]]
 id = "Ob3"
 patch = "oboe"
-pan = 0.1
+pan = 0.18
 gain = -6.0
 gm = 68
 
 [[voice]]
 id = "EH"
 patch = "cor_anglais"
-pan = 0.12
+pan = 0.22
 gain = -5.0
 gm = 69
 
@@ -153,176 +163,178 @@ gm = 71
 [[voice]]
 id = "Cl2"
 patch = "clarinet"
-pan = -0.08
+pan = -0.12
 gain = -5.0
 gm = 71
 
 [[voice]]
 id = "Cl3"
 patch = "clarinet"
-pan = -0.1
+pan = -0.18
 gain = -5.0
 gm = 71
 
 [[voice]]
 id = "Hr1"
 patch = "horn"
-pan = -0.5
-gain = -1.0
+pan = -0.62
+gain = -5.0
 gm = 60
 
 [[voice]]
 id = "Hr2"
 patch = "horn"
-pan = -0.45
-gain = -1.0
+pan = -0.57
+gain = -5.0
 gm = 60
 
 [[voice]]
 id = "Hr3"
 patch = "horn"
-pan = -0.4
-gain = -1.0
+pan = -0.52
+gain = -5.0
 gm = 60
 
 [[voice]]
 id = "Hr4"
 patch = "horn"
-pan = -0.35
-gain = -1.0
+pan = -0.47
+gain = -5.0
 gm = 60
 
 [[voice]]
 id = "Hr5"
 patch = "horn"
-pan = -0.3
-gain = -1.0
+pan = -0.42
+gain = -5.0
 gm = 60
 
 [[voice]]
 id = "Hr6"
 patch = "horn"
-pan = -0.25
-gain = -1.0
+pan = -0.37
+gain = -5.0
 gm = 60
 
 [[voice]]
 id = "Hr7"
 patch = "horn"
-pan = -0.2
-gain = -1.0
+pan = -0.32
+gain = -5.0
 gm = 60
 
 [[voice]]
 id = "Hr8"
 patch = "horn"
-pan = -0.15
-gain = -1.0
+pan = -0.27
+gain = -5.0
 gm = 60
 
 [[voice]]
 id = "Tr1"
 patch = "trumpet"
-pan = 0.25
+pan = 0.18
 gain = -3.0
 gm = 56
 
 [[voice]]
 id = "Tr2"
 patch = "trumpet"
-pan = 0.28
+pan = 0.24
 gain = -3.0
 gm = 56
 
 [[voice]]
 id = "Tr3"
 patch = "trumpet"
-pan = 0.31
+pan = 0.3
 gain = -3.0
 gm = 56
 
 [[voice]]
 id = "BTr"
 patch = "bass_trumpet"
-pan = 0.34
+pan = 0.36
 gain = -3.0
 gm = 56
 
 [[voice]]
 id = "Pos1"
 patch = "trombone"
-pan = 0.4
+pan = 0.42
 gain = -3.0
 gm = 57
 
 [[voice]]
 id = "Pos2"
 patch = "trombone"
-pan = 0.44
+pan = 0.48
 gain = -3.0
 gm = 57
 
 [[voice]]
 id = "Pos3"
 patch = "trombone"
-pan = 0.48
+pan = 0.54
 gain = -3.0
 gm = 57
 
 [[voice]]
 id = "CBP"
 patch = "contrabass_trombone"
-pan = 0.52
+pan = 0.6
 gain = -3.0
 gm = 57
 
 [[voice]]
 id = "BCl"
 patch = "bass_clarinet"
-pan = -0.18
+pan = -0.24
 gain = -3.0
 gm = 71
 
 [[voice]]
 id = "CBT"
 patch = "tuba"
-pan = 0.56
+pan = 0.66
 gain = -3.0
 gm = 58
 
 [[voice]]
 id = "Vl1"
 patch = "violins"
-pan = -0.55
+pan = -0.65
 gain = 1.0
 gm = 40
 
 [[voice]]
 id = "Vl2"
 patch = "violins"
-pan = -0.3
+pan = -0.35
 gm = 40
 
 [[voice]]
 id = "Br"
 patch = "violas"
-pan = 0.15
+pan = 0.2
 gm = 41
 
 [[voice]]
 id = "Vc"
 patch = "cellos"
-pan = 0.35
+pan = 0.42
 gm = 42
 
 [[voice]]
 id = "CB1"
 patch = "basses"
-pan = 0.5
+pan = 0.6
+gain = -2.0
 gm = 43
 
 [[voice]]
 id = "CB2"
 patch = "basses"
-pan = 0.55
+pan = 0.7
+gain = -2.0
 gm = 43

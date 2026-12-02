@@ -598,14 +598,16 @@ budget` (`timed::choose`), so the budget stays honest at every rate.
   |---|---|---|
   | violins, violas, cellos (five copies, a vibrato, three formants, a breath, `bright`) | 1.30 to 1.34 | 1.505 |
   | basses | 1.13 | 1.35 |
-  | the brass (`bright`, a scoop, a breath, a formant) | 0.86 to 0.87 | 1.195 (the scoop's pitch priced as moving all the time) |
+  | the other brass (`bright`, a scoop, a breath, a formant) | 0.86 to 0.87 | 1.195 (the scoop's pitch priced as moving all the time) |
+  | horn (the brass's stages, its saw two copies) | 1.01 (measured on a busy machine, the least of four runs) | 1.245 |
   | flute, piccolo | 0.72 | 0.80 |
   | oboe, cor anglais | 0.67 to 0.71 | 1.005 |
-  | clarinet, bass clarinet, bassoon | 0.53 to 0.57 | 0.585 to 0.64 |
+  | clarinet, bass clarinet | 0.53 to 0.57 | 0.585 |
+  | bassoon (its saw two copies) | 0.59 (as the horn's) | 0.69 |
   | harp (a pluck) | 0.38 | 0.42 |
   | timpani (two banks, ten partials) | 2.46 | 2.85 |
 
-  The shipped pieces cost 65.975 (the *Vorspiel*, 63 voices) and 95.26 (the death music, 94)
+  The shipped pieces cost 66.875 (the *Vorspiel*, 63 voices) and 95.96 (the death music, 94)
   planning voices: with the budget at 12 000 000 both play as they are up to 96 kHz, and are held
   above (`cargo xtask music --check` prints the table).
 
@@ -839,8 +841,9 @@ that moved. The golden hashes are in `tests/music/hashes.txt`: each looped piece
 (`ascmearc_music::render`: its lead, a pass, and 5 s of the next) at 44.1, 48, and 96 kHz,
 with its loudness and peak beside each hash, so a changed hash comes with a readable reason.
 `--bless` writes them, deliberately: a PR that moves one says why and posts the WAV. A
-release build; about a minute. CI does not run it yet: the integrator wires it into the second
-Linux job beside `sfx --check` (design §15.6).
+release build; about a minute. CI runs it in its second Linux job (`Linux (wiki, smoke,
+golden)`, design §15.6) whenever xtask is among the crates a pull request reaches, and on every
+push: the hashes made on macOS must come out the same there.
 
 **What it costs.** Loading the built-in content with the two pieces took 7 to 40 ms more than
 without them (a test build, `opt-level` as the workspace's dev profile, on an Apple M-series

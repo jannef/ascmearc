@@ -161,6 +161,13 @@ jobs:
       # (`--strict fi`; docs/dev/localization.md "The checker").
       - name: The language files are sound
         run: cargo xtask lang --check --strict fi
+      # The built-in pieces as the game loads them, and their golden hashes made on macOS: the
+      # same bits here (docs/design/music.md §15.6, docs/dev/music.md "The check"). In release:
+      # the renders take about a minute. Run when xtask's crates may have changed (every music,
+      # synth, score, core, and assets change reaches xtask; an assets or tests change runs all).
+      - name: The music check (golden hashes)
+        if: needs.changes.outputs.packages == '' || contains(needs.changes.outputs.packages, '--workspace') || contains(needs.changes.outputs.packages, '-p xtask ')
+        run: cargo run --release --package xtask -- music --check
       # The player wiki (wiki/, mdBook): its tables are generated here from the game data (they are
       # not committed), the book must build, and every link in it must lead to a page and anchor.
       - name: Install mdBook
