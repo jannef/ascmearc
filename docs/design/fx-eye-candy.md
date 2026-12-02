@@ -54,7 +54,7 @@ Twenty ideas, after the owner's answers (§9):
 | 8 | A struck glyph flinches | a creature that is hit blinks pale and leans a pixel or two away | free glyphs | no | built (#2270) |
 | 9 | A death that fades | a dying creature's glyph sinks and fades over a quarter second instead of vanishing | free glyphs | no (the morph, #2288) | built as the morph (#2271) |
 | 10 | The bolt's afterimage | after lightning, a faint dark ghost of the bolt stays for a third of a second | free glyphs | no | by rank |
-| 11 | Motes in the light | a few dust specks drift in strongly lit indoor air | free glyphs | no | by rank |
+| 11 | Motes in the light | a few dust specks drift in strongly lit indoor air | free glyphs | no | in review |
 | 12 | Breath in the cold | in freezing air, living things puff a faint mist now and then | free glyphs | no | first batch |
 | 13 | Fireflies | on warm clear nights, a few small lights wander over grass | free glyphs | no | by rank |
 | 14 | Drips | in caves, a rare drop falls and leaves a tiny ring | free glyphs | no | by rank |
@@ -469,7 +469,7 @@ The ranking as drafted; the last column is where each idea stands after the owne
 | 8 | 10 | The bolt's afterimage | 3 | S | low | no | |
 | 9 | 16 | Rooms you can feel | 3 | S | low | no | |
 | 10 | 13 | Fireflies | 3 | M | low; tuned against #2256's bloom, now merged | no | |
-| 11 | 11 | Motes in the light | 3 | M | low | no | |
+| 11 | 11 | Motes in the light | 3 | M | low | no | in review |
 | 12 | 18 | Text that settles | 2 | S | low | no | |
 | 13 | 6 | Tunnel vision | 3 | S | medium: touches readability | no | struck |
 | 14 | 4 | Far lightning | 3 | S | medium: may read as an event | no | waits for thunder |

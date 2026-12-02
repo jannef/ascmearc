@@ -121,8 +121,38 @@ mod tests {
             assert_eq!(row.field[..2], [20.0, 10.0]);
         }
         // Not in a dungeon, nor in a local area of the overworld.
-        assert!(rows("showcase", "").is_empty());
-        assert!(rows("forest", "").is_empty());
+        let ash = |scenario| {
+            (rows(scenario, "").iter()).any(|r| kinds.kinds()[r.kind as usize].id == "ash_fall")
+        };
+        assert!(!ash("showcase"));
+        assert!(!ash("forest"));
+    }
+
+    #[test]
+    fn motes_drift_only_in_strong_light_under_a_roof() {
+        // fx-eye-candy 4.11: each field row's spawn masks and light range.
+        let content = ascmearc_assets::content().expect("builtin content");
+        let kinds = content.particles();
+        let motes = |scenario: &str| -> Vec<(u32, [f32; 2])> {
+            (rows(scenario, "").iter())
+                .filter(|r| kinds.kinds()[r.kind as usize].id == "light_motes")
+                .map(|r| {
+                    let bits = (r.flags >> seam::EMITTER_WHERE_SHIFT) & 0xffff;
+                    (bits, [r.field[2], r.field[3]])
+                })
+                .collect()
+        };
+        let roofed = u32::from(MaskSet::ROOFED.union(MaskSet::GROUND).bits());
+        let ground = u32::from(MaskSet::GROUND.bits());
+        // A town: only its buildings' floors, where lamps or the sun through a door light them.
+        assert_eq!(motes("ceaptun"), [(roofed, [1.1, f32::MAX])]);
+        // A dungeon has no roof of its own, so its floor's motes ask for a brazier's light.
+        assert_eq!(
+            motes("showcase"),
+            [(roofed, [1.1, f32::MAX]), (ground, [2.0, f32::MAX])]
+        );
+        // The overworld has no roofed cell, so the row spawns nowhere there.
+        assert_eq!(motes("world"), [(roofed, [1.1, f32::MAX])]);
     }
 
     #[test]

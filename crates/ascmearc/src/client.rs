@@ -716,7 +716,9 @@ mod tests {
         assert_eq!(kinds.len(), content().particles().kinds().len());
         let emitters = first.particles.emitters.expect("the emitters");
         let fields = emitters.iter().filter(|e| e.flags & EMITTER_FIELD != 0);
-        assert_eq!(fields.count(), 3, "drops, splashes, and rings");
+        // The motes in the light's row too: it spawns only on roofed cells, of which there are
+        // none here.
+        assert_eq!(fields.count(), 4, "drops, splashes, rings, and motes");
         let mask = first.particles.mask.expect("the cell mask");
         let grid = first.map.params.grid_size;
         assert_eq!(
@@ -746,11 +748,12 @@ mod tests {
         let idle = client.frame(&[], 0.0);
         assert!(idle.particles.kinds.is_none() && idle.particles.emitters.is_none());
 
-        // With the weather switch off the fields go, in one list, once.
+        // With the weather switch off the rain's fields go, in one list, once; the motes' stays.
         client.settings.effects.weather = false;
         let off = client.frame(&[], 0.0);
         let rows = off.particles.emitters.expect("the list without the rain");
-        assert!(rows.iter().all(|e| e.flags & EMITTER_FIELD == 0));
+        let fields = rows.iter().filter(|e| e.flags & EMITTER_FIELD != 0);
+        assert_eq!(fields.count(), 1, "the motes");
         assert!(client.frame(&[], 0.0).particles.emitters.is_none());
     }
 

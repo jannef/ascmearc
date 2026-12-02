@@ -534,7 +534,10 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
     read from the perception snapshot; its `light` tested by the engine cell by cell; `within`
     not read: a field's sources are every cell) is one field row over what is in sight, as a
     weather's: the ash falling on the overworld (`data/particles/ash.toml`, `ash_fall` on `sky`
-    cells, by day and night in any weather).
+    cells, by day and night in any weather), and motes in the light (`data/particles/motes.toml`,
+    `docs/design/fx-eye-candy.md` 4.11: faint specks of dust drifting for three or four seconds
+    over `roofed` `ground` cells whose light is at least 1.1, and on a dungeon's `ground` only at
+    2.0, the pool about a brazier, above a carried light's).
   Lighting is the engine's: a lit particle is shaded once at its middle with the map's own
   functions and kept within display white, a glowing one is a light itself. Not drawn yet, though
   loaded and checked: the `when` of a placement written on a host, `when.light` on a

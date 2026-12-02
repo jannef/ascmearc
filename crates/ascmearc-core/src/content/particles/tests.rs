@@ -623,9 +623,11 @@ fn every_builtin_kind_and_placement_loads() {
         .chain(scene.emitters.iter().map(|e| e.kind))
         .collect();
     // Made after the migration, so not bound by its rules: the overworld's ash and Fyrbeorg
-    // (#2290; `volcano_smoke` was an inline emitter, retuned there).
+    // (#2290; `volcano_smoke` was an inline emitter, retuned there), and the motes in the light
+    // (#2258).
     let since = [
         "ash_fall",
+        "light_motes",
         "volcano_glow",
         "volcano_smoke",
         "volcano_sparks",
@@ -633,9 +635,9 @@ fn every_builtin_kind_and_placement_loads() {
     let new = |id: &str| since.contains(&id);
     assert_eq!(
         table.kinds().len(),
-        58,
+        59,
         "49 from the inline emitters, the missile's puff, the title scene's four, three of #2290, \
-         and the breath"
+         the breath, and the motes"
     );
     assert_eq!(
         *table.limits(),
@@ -643,11 +645,24 @@ fn every_builtin_kind_and_placement_loads() {
         "the shipped limits"
     );
     assert!(table.masks().is_empty());
-    // The placements of their own: the ash on the overworld, and the breath in the cold on the
-    // creatures that breathe.
-    let [ash, breath] = table.placements() else {
-        panic!("two placements: {:?}", table.placements());
+    // The placements of their own: the ash on the overworld, the breath in the cold on the
+    // creatures that breathe, and the motes in the light under a roof and in a dungeon.
+    let [ash, breath, roofed, dungeon] = table.placements() else {
+        panic!("four placements: {:?}", table.placements());
     };
+    for motes in [roofed, dungeon] {
+        assert_eq!(motes.name, "light_motes");
+        assert_eq!(motes.on, ParticleTrigger::Field);
+        assert!(motes.spawn.contains(MaskSet::GROUND));
+        assert!(
+            motes
+                .when
+                .light
+                .and_then(|l| l.min)
+                .is_some_and(|min| min >= 1.0)
+        );
+    }
+    assert!(roofed.spawn.contains(MaskSet::ROOFED));
     assert_eq!(ash.name, "ash_fall");
     assert_eq!(ash.on, ParticleTrigger::Field);
     assert_eq!(breath.on, ParticleTrigger::Creatures);
