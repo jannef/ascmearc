@@ -139,10 +139,15 @@ pub(super) fn track(
         if target != player || way == Vec2::ZERO || !is_hard(critical, lost, max) {
             continue;
         }
-        vignette.shadows.push(Shadow {
+        // Blows from one side landing together (a drake's claws and bite) cast one shadow:
+        // stacked, three would darken the edge by half.
+        let shadow = Shadow {
             from: way.normalize(),
             start: begun + blows::lands(events, i),
-        });
+        };
+        if !vignette.shadows.contains(&shadow) {
+            vignette.shadows.push(shadow);
+        }
     }
 }
 
@@ -260,8 +265,9 @@ mod tests {
     }
 
     /// The tints of a client's first frame over a showcase run whose last turn was a shot that
-    /// hit the player from three cells west (`critical` or not), with the command line `flags`.
-    fn frame_tints(critical: bool, flags: &[&str]) -> Vec<frontend::Tint> {
+    /// hit the player from three cells west (`critical` or not; `blows` times), with the command
+    /// line `flags`.
+    fn frame_tints(critical: bool, blows: usize, flags: &[&str]) -> Vec<frontend::Tint> {
         use crate::client::Client;
         use crate::frontend::InputEvent;
         use ascmearc_core::AttackKind;
@@ -270,7 +276,7 @@ mod tests {
         let world = ascmearc_core::World::new(content.clone(), "showcase", None).expect("a run");
         let mut game = Game::from_world(world, "vignette".into());
         let at = game.world.perception().viewer();
-        game.last_outcome.events = vec![Event::Attacked {
+        let blow = Event::Attacked {
             attacker: game.world.player_id(),
             target: game.world.player_id(),
             kind: AttackKind::Ranged,
@@ -281,7 +287,8 @@ mod tests {
             damage: None,
             natural: None,
             caught: None,
-        }];
+        };
+        game.last_outcome.events = vec![blow; blows];
         let args =
             crate::cli::Args::parse_from(["ascmearc", "--capture", "shot.png"].iter().chain(flags));
         let mut client = Client::for_test(&args, content, Some(game));
@@ -296,17 +303,19 @@ mod tests {
     // on the view's west side; a blow that is not hard adds none; reduced effects sends neither.
     #[test]
     fn the_client_sends_the_vignette_and_a_hard_blows_shadow() {
-        let hard = frame_tints(true, &[]);
+        let hard = frame_tints(true, 1, &[]);
         assert_eq!(hard.len(), 2, "{hard:?}");
         let (view, shadow) = (&hard[0], &hard[1]);
         let falloff = shadow.falloff.expect("shaped");
         assert!(falloff.center[0] < view.clip.min[0], "west of the view");
         assert_eq!(
-            frame_tints(false, &[]).len(),
+            frame_tints(false, 1, &[]).len(),
             1,
             "a light blow: the vignette alone"
         );
-        assert!(frame_tints(true, &["--reduced-effects"]).is_empty());
+        assert!(frame_tints(true, 1, &["--reduced-effects"]).is_empty());
+        // Three blows from one side landing together cast one shadow, not three stacked.
+        assert_eq!(frame_tints(true, 3, &[]).len(), 2);
     }
 
     #[test]
