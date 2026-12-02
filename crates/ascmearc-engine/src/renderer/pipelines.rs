@@ -8,7 +8,10 @@
 //! Every scene pipeline (the console, the glow, the particles, the free glyphs, the tint) is
 //! built twice: for
 //! the output's format, and for [`HDR_FORMAT`], which the scene is drawn into when bloom is on;
-//! both with [`SAMPLES`] samples a pixel.
+//! both with [`SAMPLES`] samples a pixel. The lit ones (the map's console, the particles) are
+//! built again for dynamic light, with `lighting.wgsl`'s `REAL_LIGHTS` set
+//! ([`Pipelines::console_dynamic`], [`Pipelines::particles_dynamic`]): either mode of light is
+//! a pipeline ready when the renderer is made.
 
 use super::bytes::{GLOW_VERTEX, GLYPH_VERTEX};
 use super::shaders;
@@ -50,10 +53,15 @@ pub(super) struct Pipelines {
     pub tint_layout: BindGroupLayout,
     pub bloom_layout: BindGroupLayout,
     pub frost_layout: BindGroupLayout,
+    /// The console with basic light: the map in basic light, and the UI.
     pub console: Scene,
+    /// The map's console with dynamic light.
+    pub console_dynamic: Scene,
     pub glyphs: Scene,
     pub glow: Scene,
     pub particles: Scene,
+    /// The particles with dynamic light.
+    pub particles_dynamic: Scene,
     pub tint: Scene,
     /// Bloom's passes: into the smaller targets, the exposure's two, the screen pass, and the
     /// last into the output.
@@ -161,7 +169,8 @@ impl Pipelines {
         let frame_layout = layout("frame", &[uniform(0)]);
         // `console.wgsl` and `lighting.wgsl`: the parameters, the crisp atlas, the four per-cell
         // textures, the smooth atlas and its sampler, the animation table, the light, its flags,
-        // the atlas's distance field (`sdf.wgsl`, read as the free glyphs read it).
+        // the atlas's distance field (`sdf.wgsl`, read as the free glyphs read it), the point
+        // sources, and their reach.
         let console_layout = layout(
             "console",
             &[
@@ -177,6 +186,8 @@ impl Pipelines {
                 texels(9),
                 uints(10),
                 filtered(11),
+                uniform(12),
+                uints(13),
             ],
         );
         // `free_glyph.wgsl`: the parameters, the two atlases, the sampler, the sky mask, the
@@ -195,7 +206,8 @@ impl Pipelines {
         // `glow.wgsl`: the parameters, the map's light flags, the glowing glyphs' atlas.
         let glow_layout = layout("glow", &[uniform(0), uints(1), filtered(2), sampler(3)]);
         // `particles.wgsl` and `lighting.wgsl`: the parameters, the draw's own, the kinds, the
-        // emitters, the cell mask, the smooth atlas and its sampler, the light, its flags.
+        // emitters, the cell mask, the smooth atlas and its sampler, the light, its flags, the
+        // point sources, and their reach.
         let particles_layout = layout(
             "particles",
             &[
@@ -208,6 +220,8 @@ impl Pipelines {
                 sampler(7),
                 texels(9),
                 uints(10),
+                uniform(12),
+                uints(13),
             ],
         );
         let tint_layout = layout("tint", &[uniform(0)]);
@@ -233,15 +247,20 @@ impl Pipelines {
                 source: wgpu::ShaderSource::Wgsl(source.into()),
             })
         };
-        let build = |label: &str,
-                     layer: &BindGroupLayout,
-                     module: &wgpu::ShaderModule,
-                     entries: [&str; 2],
-                     buffers: &[Option<wgpu::VertexBufferLayout<'_>>],
-                     format: TextureFormat,
-                     blend: Option<wgpu::BlendState>,
-                     count: u32,
-                     topology: wgpu::PrimitiveTopology| {
+        let build_with = |label: &str,
+                          layer: &BindGroupLayout,
+                          module: &wgpu::ShaderModule,
+                          entries: [&str; 2],
+                          buffers: &[Option<wgpu::VertexBufferLayout<'_>>],
+                          format: TextureFormat,
+                          blend: Option<wgpu::BlendState>,
+                          count: u32,
+                          topology: wgpu::PrimitiveTopology,
+                          constants: &[(&str, f64)]| {
+            let options = || wgpu::PipelineCompilationOptions {
+                constants,
+                ..Default::default()
+            };
             let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
                 label: Some(label),
                 bind_group_layouts: &[Some(&frame_layout), Some(layer)],
@@ -253,7 +272,7 @@ impl Pipelines {
                 vertex: wgpu::VertexState {
                     module,
                     entry_point: Some(entries[0]),
-                    compilation_options: Default::default(),
+                    compilation_options: options(),
                     buffers,
                 },
                 // The layers are flat and drawn in order: no culling, no depth.
@@ -269,7 +288,7 @@ impl Pipelines {
                 fragment: Some(wgpu::FragmentState {
                     module,
                     entry_point: Some(entries[1]),
-                    compilation_options: Default::default(),
+                    compilation_options: options(),
                     targets: &[Some(wgpu::ColorTargetState {
                         format,
                         blend,
@@ -280,22 +299,60 @@ impl Pipelines {
                 cache: None,
             })
         };
-        // A layer over what is below it: straight alpha.
+        let build = |label: &str,
+                     layer: &BindGroupLayout,
+                     module: &wgpu::ShaderModule,
+                     entries: [&str; 2],
+                     buffers: &[Option<wgpu::VertexBufferLayout<'_>>],
+                     format: TextureFormat,
+                     blend: Option<wgpu::BlendState>,
+                     count: u32,
+                     topology: wgpu::PrimitiveTopology| {
+            build_with(
+                label,
+                layer,
+                module,
+                entries,
+                buffers,
+                format,
+                blend,
+                count,
+                topology,
+                &[],
+            )
+        };
+        // A layer over what is below it: straight alpha; `dynamic` sets `REAL_LIGHTS`.
+        let scene_with = |label: &str,
+                          layer: &BindGroupLayout,
+                          module: &wgpu::ShaderModule,
+                          entries: [&str; 2],
+                          buffers: &[Option<wgpu::VertexBufferLayout<'_>>],
+                          topology: wgpu::PrimitiveTopology,
+                          dynamic: bool| {
+            let over = Some(wgpu::BlendState::ALPHA_BLENDING);
+            let constants: &[(&str, f64)] = if dynamic {
+                &[("REAL_LIGHTS", 1.0)]
+            } else {
+                &[]
+            };
+            let one = |format| {
+                build_with(
+                    label, layer, module, entries, buffers, format, over, SAMPLES, topology,
+                    constants,
+                )
+            };
+            Scene {
+                plain: one(output),
+                hdr: one(HDR_FORMAT),
+            }
+        };
         let scene = |label: &str,
                      layer: &BindGroupLayout,
                      module: &wgpu::ShaderModule,
                      entries: [&str; 2],
                      buffers: &[Option<wgpu::VertexBufferLayout<'_>>],
                      topology: wgpu::PrimitiveTopology| {
-            let over = Some(wgpu::BlendState::ALPHA_BLENDING);
-            Scene {
-                plain: build(
-                    label, layer, module, entries, buffers, output, over, SAMPLES, topology,
-                ),
-                hdr: build(
-                    label, layer, module, entries, buffers, HDR_FORMAT, over, SAMPLES, topology,
-                ),
-            }
+            scene_with(label, layer, module, entries, buffers, topology, false)
         };
 
         let glyph_attributes = wgpu::vertex_attr_array![
@@ -348,6 +405,15 @@ impl Pipelines {
                 &[],
                 LIST,
             ),
+            console_dynamic: scene_with(
+                "console, dynamic light",
+                &console_layout,
+                &console_module,
+                screen,
+                &[],
+                LIST,
+                true,
+            ),
             glyphs: scene(
                 "free glyphs",
                 &glyphs_layout,
@@ -374,6 +440,15 @@ impl Pipelines {
                 quads,
                 &[],
                 wgpu::PrimitiveTopology::TriangleStrip,
+            ),
+            particles_dynamic: scene_with(
+                "particles, dynamic light",
+                &particles_layout,
+                &particles_module,
+                quads,
+                &[],
+                wgpu::PrimitiveTopology::TriangleStrip,
+                true,
             ),
             tint: scene("tint", &tint_layout, &tint_module, screen, &[], LIST),
             bright: pass("bloom bright", "bright", HDR_FORMAT),

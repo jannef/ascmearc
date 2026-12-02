@@ -1,6 +1,6 @@
 //! The settings screen: font size, reduced effects and its per-effect switches (the particles'
-//! with their amount), blood, color palette, the clock, the temperature unit (°C or °F), the
-//! language, and under a Sound heading the `[audio]` rows (docs/design/audio.md §7).
+//! with their amount), the lighting, blood, color palette, the clock, the temperature unit (°C or
+//! °F), the language, and under a Sound heading the `[audio]` rows (docs/design/audio.md §7).
 //! Changes apply live, because the screen edits the [`Settings`] resource that rendering reads.
 //!
 //! The options scroll when the panel is too short for them all: the selected row is always
@@ -203,6 +203,8 @@ enum Row {
     FontSize,
     ReducedEffects,
     Effect(Effect),
+    /// Basic or dynamic light: under the preset, which forces basic.
+    Lighting,
     Palette,
     Clock,
     Temperature,
@@ -223,6 +225,7 @@ const ROWS: &[Row] = &[
     Row::Effect(Effect::Glow),
     Row::Effect(Effect::Distortion),
     Row::Effect(Effect::Particles),
+    Row::Lighting,
     Row::Effect(Effect::ScreenFades),
     Row::Effect(Effect::ScreenShake),
     Row::Effect(Effect::Weather),
@@ -336,6 +339,7 @@ impl SettingsScreen {
                     let on = e.switch(&mut settings.effects);
                     *on = !*on;
                 }
+                Row::Lighting => settings.lighting = settings.lighting.toggled(),
                 Row::Palette => settings.palette = settings.palette.cycle(step < 0),
                 Row::Clock => settings.clock = settings.clock.toggle(),
                 Row::Temperature => settings.temperature = settings.temperature.toggled(),
@@ -350,6 +354,7 @@ impl SettingsScreen {
                     let on = e.switch(&mut settings.effects);
                     *on = !*on;
                 }
+                Row::Lighting => settings.lighting = settings.lighting.toggled(),
                 Row::Palette => settings.palette = settings.palette.cycle(false),
                 Row::Clock => settings.clock = settings.clock.toggle(),
                 Row::Temperature => settings.temperature = settings.temperature.toggled(),
@@ -421,6 +426,14 @@ impl SettingsScreen {
                     let indent = if e.in_preset() { "  " } else { "" };
                     (format!("{indent}{}", ui(e.label())), value)
                 }
+                Row::Lighting => {
+                    let value = if settings.reduced_effects {
+                        ui(T::LIGHTING_BASIC_PRESET)
+                    } else {
+                        ui(settings.lighting.label())
+                    };
+                    (format!("  {}", ui(T::LIGHTING)), value)
+                }
                 Row::Palette => (ui(T::COLOR_PALETTE), ui(settings.palette.label())),
                 Row::Clock => (ui(T::CLOCK), ui(settings.clock.label())),
                 Row::Temperature => (ui(T::TEMPERATURE), ui(settings.temperature.label())),
@@ -453,6 +466,7 @@ impl SettingsScreen {
             Row::FontSize => ui(T::FONT_SIZE_HELP),
             Row::ReducedEffects => ui(T::REDUCED_EFFECTS_HELP),
             Row::Effect(e) => ui(e.help()),
+            Row::Lighting => ui(T::LIGHTING_HELP),
             Row::Palette => ui(T::PALETTE_HELP),
             Row::Clock => ui(T::CLOCK_HELP),
             Row::Temperature => ui(T::TEMPERATURE_HELP),
@@ -549,7 +563,7 @@ mod tests {
     fn the_help_fits_above_the_footer() {
         let settings = Settings::default();
         let mut console = Console::default();
-        for (rows, samples) in [(24, false), (40, true)] {
+        for (rows, samples) in [(24, false), (44, true)] {
             console.resize(80, rows);
             SettingsScreen::default().draw(&mut console, &settings);
             let lines = text(&console);
@@ -590,6 +604,20 @@ mod tests {
         press(&mut screen, &mut s, Nav::Enter);
         assert!(s.reduced_effects);
         for _ in 0..12 {
+            press(&mut screen, &mut s, Nav::Down);
+        }
+        // The lighting, under the preset: basic or dynamic.
+        press(&mut screen, &mut s, Nav::Up);
+        press(&mut screen, &mut s, Nav::Up);
+        press(&mut screen, &mut s, Nav::Up);
+        press(&mut screen, &mut s, Nav::Up);
+        press(&mut screen, &mut s, Nav::Up);
+        press(&mut screen, &mut s, Nav::Right);
+        assert_eq!(s.lighting, crate::settings::Lighting::Dynamic);
+        press(&mut screen, &mut s, Nav::Enter);
+        assert_eq!(s.lighting, crate::settings::Lighting::Basic);
+        press(&mut screen, &mut s, Nav::Right);
+        for _ in 0..6 {
             press(&mut screen, &mut s, Nav::Down);
         }
         press(&mut screen, &mut s, Nav::Right);
@@ -798,8 +826,8 @@ mod tests {
         assert!(s.effects.particles && s.particle_amount == ParticleAmount::Low);
         press(&mut screen, &mut s, Nav::Left);
         assert!(!s.effects.particles);
-        // Past the screen fades: the screen shake, then the weather.
-        for _ in 0..2 {
+        // Past the lighting and the screen fades: the screen shake, then the weather.
+        for _ in 0..3 {
             press(&mut screen, &mut s, Nav::Down);
         }
         press(&mut screen, &mut s, Nav::Enter);

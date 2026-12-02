@@ -12,6 +12,7 @@ expression: shown
                     │     Bloom and glow      On                               │
                     │     Heat haze           On                               │
                     │     Particles           Max                              │
+                    │     Lighting            Basic                            │
                     │     Screen fades        On                               │
                     │     Screen shake        On                               │
                     │     Weather             On                               │
@@ -26,8 +27,7 @@ expression: shown
                     │   Volume                60 %                             │
                     │   Interface             100 %                            │
                     │   Game                  100 %                            │
-                    │   Alerts                100 %                            │
-                    │   Mute in background    On                             ↓ │
+                    │   Alerts                100 %                          ↓ │
                     │ Size of the glyphs, in logical pixels.                   │
                     │ ↑↓ select   ←→ change   Esc back                         │
                     └──────────────────────────────────────────────────────────┘

@@ -1,0 +1,27 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+ Welcome to Showcase. Press ? for controls.
+          ┌─ Settings ───────────────────────────────────────────────┐
+          │   Blood                 On                             ↑ │
+          │   Color palette         Default                          │
+          │   Clock                 24-hour                          │
+          │   Temperature           °C (Celsius)                     │
+          │   Language              English                          │
+          │ Sound                                                    │
+          │   Sound effects         On                               │
+          │   Volume                60 %                             │
+          │   Interface             100 %                            │
+          │   Game                  100 %                            │
+          │   Alerts                100 %                            │
+          │   Mute in background    On                               │
+          │   Mono                  Off                              │
+          │   Speakers              Auto                             │
+          │   Reduced audio         Off                              │
+          │   Where are my files?                                    │
+          │   Reset to defaults                                      │
+          │ > Back                                                   │
+          │ Settings are saved as you change them.                   │
+          │ ↑↓ select   ←→ change   Esc back                         │
+          └──────────────────────────────────────────────────────────┘

@@ -49,6 +49,13 @@ pub struct TempoMark {
     pub span: Span,
 }
 
+impl TempoMark {
+    /// Seconds a whole note (design §7.3): `Q:3/8=60` is 8/3.
+    pub fn period(&self) -> Option<crate::time::Ratio> {
+        crate::time::period(self.beat, Time::whole(i64::from(self.bpm)))
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TimelineVoice {
     pub id: String,

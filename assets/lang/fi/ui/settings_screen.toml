@@ -221,6 +221,26 @@ text = "Kieli"
 of = "fb33bc"
 text = "Kieli, jolla peli näytetään."
 
+[lighting]
+of = "d07ee9"
+text = "Valaistus"
+
+[lighting_basic]
+of = "a4a135"
+text = "Perus"
+
+[lighting_basic_preset]
+of = "be7cd1"
+text = "Perus (esiasetus)"
+
+[lighting_dynamic]
+of = "ba544c"
+text = "Dynaaminen"
+
+[lighting_help]
+of = "ac6a61"
+text = "Perus: valo ruuduittain, pehmennettynä. Dynaaminen: valot pikseleittäin."
+
 [off]
 of = "b07ab6"
 text = "Pois"

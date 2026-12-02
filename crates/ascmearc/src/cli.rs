@@ -87,6 +87,12 @@ pub struct Args {
     #[arg(long, value_name = "CODE")]
     pub lang: Option<String>,
 
+    /// Light the map this way for this launch, as if chosen in the settings: `basic` (one light
+    /// a cell, smoothed) or `dynamic` (lights drawn per pixel). Reduced effects draws basic
+    /// light whatever this says.
+    #[arg(long, value_enum)]
+    pub lighting: Option<crate::settings::Lighting>,
+
     /// Window size in physical pixels, e.g. `1280x720`.
     #[arg(long, value_parser = parse_size, default_value = "1280x720")]
     pub window: UVec2,

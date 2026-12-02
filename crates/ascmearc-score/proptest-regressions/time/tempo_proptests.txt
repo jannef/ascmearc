@@ -1,0 +1,8 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc d4684701cd152b1a92b3cfcc9c871529ef7774f4a446da1ad67346f909c79759 # shrinks to plan = TempoPlan { length: Time { num: 1, den: 4 }, grid: 1, tempos: [Tempo { at: Time { num: 0, den: 1 }, period: Time { num: 1, den: 1 } }], ramps: [], fermatas: [], fermata: Time { num: 2, den: 1 }, rest: Time { num: 0, den: 1 } }
+cc bab73c63e08c86730cb4d71feb34a905d15d9f1aa5368517a9e980496f72828f # shrinks to plan = TempoPlan { length: Time { num: 42505405121, den: 2147483648 }, grid: 4294967296, tempos: [Tempo { at: Time { num: 0, den: 1 }, period: Time { num: 433985843, den: 65536 } }, Tempo { at: Time { num: 42505405121, den: 17179869184 }, period: Time { num: 1, den: 1 } }], ramps: [], fermatas: [], fermata: Time { num: 2, den: 1 }, rest: Time { num: 0, den: 1 } }, picks = [0, 0, 0, 0], rate = 1

@@ -40,12 +40,13 @@ use crate::render::particles::{self, Placer};
 use crate::render::post::{self, ScreenTints};
 use crate::render::shadows::{self, Shadows};
 use crate::render::{ConsoleLayout, Effects, Rendering, VisualTime};
-use crate::settings::{Palette, Role, Settings};
+use crate::settings::{Lighting, Palette, Role, Settings};
 use ascmearc_core::Pos;
 
 /// What the map's presentation reads of the rest of the client's rendering: the UI console
 /// (for its size), and what the rendering keeps (`render::Rendering`): where the console sits,
-/// the atlas and its font, the animation table, the visual clock, and the effect switches.
+/// the atlas and its font, the animation table, the visual clock, the effect switches, and the
+/// lighting.
 #[derive(Clone, Copy)]
 pub(crate) struct Shared<'a> {
     pub console: &'a Console,
@@ -55,6 +56,7 @@ pub(crate) struct Shared<'a> {
     pub font: &'a Font,
     pub visual: &'a VisualTime,
     pub effects: &'a Effects,
+    pub lighting: Lighting,
 }
 
 impl<'a> Shared<'a> {
@@ -67,6 +69,7 @@ impl<'a> Shared<'a> {
             font: &rendering.font,
             visual: &rendering.visual,
             effects: &rendering.effects,
+            lighting: rendering.lighting,
         }
     }
 }
@@ -229,6 +232,7 @@ impl MapPresentation {
             font,
             visual,
             effects,
+            lighting,
         } = shared;
         self.take(Layers::Run);
         let m = &mut self.memory;
@@ -291,6 +295,7 @@ impl MapPresentation {
                 ease: effects.motion.then_some(visual),
                 clouds: crate::render::clouds::clock(&game.world.perception(), effects, visual),
             },
+            lighting == Lighting::Dynamic,
             &mut self.light,
             &mut m.light,
         );

@@ -406,6 +406,9 @@ The test world (`assets/campaigns/showcase/`, the `showcase` feature):
   maker, so no audio device is opened and no set-up thread started (`crates/ascmearc/src/audio/`;
   docs/dev/audio.md "In the game"). A capture, a clip, and the headless host have no sound
   either way.
+- `--lighting basic|dynamic`: light the map this way for this launch, as if chosen in the
+  settings (`settings::load_for`; written to the file only if a setting is then changed);
+  reduced effects draws basic light whatever it says (`docs/dev/rendering.md` "Dynamic light").
 - `--config-dir DIR` keeps `settings.toml` in DIR; captures and replays otherwise use default
   settings and never write the file.
 - `--lang CODE`: show the game in the language `CODE` (a folder under `assets/lang/` with a

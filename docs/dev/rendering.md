@@ -426,7 +426,26 @@ light); its intensity `gain` becomes the per-cell brightness gain (drawn-light-w
 base light = 1) applied after shading. Subtle by design, felt more than noticed, never a strobe:
 the shipped presets keep `amount` and `depth` at most 0.25 each and `degrees` at most 30 (the
 loader asks only finite numbers and a dip no longer than its slot). Tune with captures at several
-`--freeze-time` values; the crystals, fungus, runes, and altar must stay constant. Two textures on the map material:
+`--freeze-time` values; the crystals, fungus, runes, and altar must stay constant.
+
+**Dynamic light** (#2243; the `lighting` setting, `settings/lighting.rs`, basic by default and
+with reduced effects; `--lighting`): the composite is the same, but each point light (a snapshot
+source with a position but a spell's flash, a missile's light, a spell effect's light; the first
+`MAX_LIGHTS`, 32, in that order) goes to `render/light_sources.rs`'s `Collector` instead of its
+cells: the frame carries `Light::Sources`, the grid of the rest (base light, sun and moons,
+flashes, darkvision's glow, every light's light on walls, which stay flat, and the lights past
+the cap) and the point lights, which `lighting.wgsl`'s `sources_at` sums per pixel with the
+gameplay falloff from each light's position (fractional for a moving light). A light lights only
+the lit cells its bit in the cell's reach names (the cells it reaches in the game), weighed
+between cells by `grid_light_at`'s bilinear weights, so a cell the game calls dark never looks
+lit and a light's reach ends as softly as basic light does. Each cell takes a share of the
+lights' light per channel, what basic light draws there over the falloff at its centre, so the
+two modes agree at every open cell's centre (`light_sources_tests.rs`) and what scales a source's
+light per cell carries over: creature shadows, a shadowed room's keep, light easing in, the
+game's integer falloff. What scales a light everywhere is in its colour: the flicker's hue and its
+intensity (folded into the light, not a gain after shading), the spells' darkening (but for their
+own light), and slow eyes. `VisualLight::sample` (the free glyphs) mirrors the shader. Basic
+light is untouched, pixel for pixel: its frame and its pipeline are as before. Two textures on the map material:
 `light` (`Rgba32Float`: rgb light, 1.0 = fully lit, and saturation) and `light_flags`
 (`Rgba8Uint`: lit/opaque/occupied flags, intensity gain byte; the glow layer reads the flags
 too). The shader

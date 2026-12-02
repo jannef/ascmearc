@@ -7,7 +7,8 @@
 
 use crate::frontend::{
     ConsoleParams, EmitterRow, Falloff, FreeGlyphParams, Frost, GlowParams, GlowVertex,
-    GlyphVertex, GridAnim, GridAnims, KindRow, ParticleDraw, ParticleParams, Tint,
+    GlyphVertex, GridAnim, GridAnims, KindRow, MAX_LIGHTS, ParticleDraw, ParticleParams,
+    PointLight, Tint,
 };
 
 /// Bytes laid out by WGSL's rules: a scalar is aligned to 4 bytes, a vector of two to 8, of
@@ -118,6 +119,25 @@ pub(super) fn console(p: &ConsoleParams) -> Packed {
         .vec2("sdf_cell", p.sdf_cell)
         .f32("sdf_scale", p.sdf_scale)
         .end(8)
+}
+
+/// `LightSources` in `lighting.wgsl`: the lights given (at most [`MAX_LIGHTS`]), the rest of
+/// the table zeros. Basic light's is all zeros.
+pub(super) fn light_sources(uv_tint: [f32; 3], lights: &[PointLight]) -> Packed {
+    let lights = &lights[..lights.len().min(MAX_LIGHTS)];
+    let mut table = Vec::with_capacity(MAX_LIGHTS * 8);
+    for l in lights {
+        let soft = if l.soft { 1.0 } else { 0.0 };
+        table.extend([l.at[0], l.at[1], l.reach2, soft]);
+        table.extend([l.rgb[0], l.rgb[1], l.rgb[2], l.uv]);
+    }
+    table.resize(MAX_LIGHTS * 8, 0.0);
+    let [r, g, b] = uv_tint;
+    Block::default()
+        .u32("count", lights.len() as u32)
+        .vec4("uv_tint", [r, g, b, 0.0])
+        .field("lights", 16, table.into_iter().map(f32::to_ne_bytes))
+        .end(16)
 }
 
 /// `GridAnimTable` in `console.wgsl`: its one field, an array of [`anim`]s.

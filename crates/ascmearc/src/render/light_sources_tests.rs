@@ -1,0 +1,180 @@
+//! Dynamic light against basic light (`light_sources.rs`): the same light at every open cell's
+//! centre, and never any on a cell the game calls dark.
+
+use super::share_byte;
+use crate::render::lighting::{
+    LightInputs, SpellLight, SpellLights, TransientLight, Transients, VisualLight,
+};
+use crate::render::shadows::Shadows;
+use ascmearc_core::action::parse_actions;
+use ascmearc_core::{Pos, World};
+use glam::{IVec2, UVec2, Vec2, Vec3};
+use std::sync::Arc;
+
+fn showcase(actions: &str) -> World {
+    let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
+    let mut world = World::new(content, "showcase", None).expect("world");
+    for action in parse_actions(actions).expect("actions parse") {
+        world.apply(&action);
+    }
+    world
+}
+
+/// The start room, and the hall of lights from its doorway (`tests/golden/manifest/showcase.toml`).
+const PLACES: [&str; 2] = ["wait", "move:N*3 open:N move:N*2 move:E*6 open:N move:N*2"];
+
+/// `world`'s whole level composited in basic and in dynamic light, with creature shadows and
+/// `inputs`, steady (no flicker: its intensity is a gain after shading in basic light, folded
+/// into the light in dynamic light).
+fn both(world: &World, inputs: LightInputs<'_>) -> [VisualLight; 2] {
+    let view = world.perception();
+    let shadows = Shadows::compute(&view);
+    let size = UVec2::new(view.width() as u32, view.height() as u32);
+    [false, true].map(|dynamic| {
+        let mut light = VisualLight::default();
+        light.composite_with(&view, &shadows, inputs, IVec2::ZERO, size, None, dynamic);
+        light
+    })
+}
+
+fn idle() -> (Transients, SpellLights) {
+    (Transients::default(), SpellLights::default())
+}
+
+fn inputs<'a>(transients: &'a Transients, spells: &'a SpellLights) -> LightInputs<'a> {
+    LightInputs {
+        transients,
+        spells,
+        eyes: 1.0,
+        ease: None,
+        clouds: None,
+    }
+}
+
+fn center(p: Pos) -> Vec2 {
+    Vec2::new(p.x as f32 + 0.5, p.y as f32 + 0.5)
+}
+
+/// Every cell's light at its centre in both modes: the same cells lit, and the same light within
+/// the share's rounding (half a step of 1/128 of the sources' light, a byte a channel).
+fn assert_agree(world: &World, inputs: LightInputs<'_>) -> usize {
+    let [basic, dynamic] = both(world, inputs);
+    let view = world.perception();
+    let mut lit = 0;
+    for y in 0..view.height() {
+        for x in 0..view.width() {
+            let p = Pos::new(x, y);
+            let (a, b) = (basic.sample(center(p)), dynamic.sample(center(p)));
+            assert_eq!(a.is_some(), b.is_some(), "{p}");
+            assert_eq!(a.is_some(), view.light(p).is_some(), "{p}: the game's");
+            let (Some(a), Some(b)) = (a, b) else {
+                continue;
+            };
+            let tolerance = 1e-3 + a.rgb.max_element() * (0.5 / 128.0);
+            assert!(
+                (a.rgb - b.rgb).abs().max_element() <= tolerance,
+                "{p}: {} basic, {} dynamic",
+                a.rgb,
+                b.rgb
+            );
+            assert_eq!(a.saturation, b.saturation, "{p}");
+            lit += 1;
+        }
+    }
+    lit
+}
+
+#[test]
+fn dynamic_light_is_basic_light_at_every_cell_centre() {
+    let (transients, spells) = idle();
+    for actions in PLACES {
+        let world = showcase(actions);
+        assert!(assert_agree(&world, inputs(&transients, &spells)) > 100);
+        let [_, dynamic] = both(&world, inputs(&transients, &spells));
+        let sources = dynamic.sources().expect("dynamic light has sources");
+        assert!(
+            !sources.lights.is_empty(),
+            "{actions}: point lights drawn per pixel"
+        );
+    }
+}
+
+#[test]
+fn moving_lights_and_spells_agree_too() {
+    // A flaming missile between cells and a spell's light, which darkens the rest of the view.
+    let world = showcase("wait");
+    let torch = world.content().light_id("torch").expect("a torch preset");
+    let transients = Transients {
+        lights: vec![TransientLight {
+            at: Vec2::new(9.3, 14.7),
+            preset: torch,
+            key: 7,
+        }],
+        held: Vec::new(),
+    };
+    let spells = SpellLights {
+        lights: vec![SpellLight {
+            at: Vec2::new(11.5, 13.5),
+            rgb: Vec3::new(4.0, 2.0, 0.5),
+            radius: 4,
+        }],
+        dim: 0.6,
+        open: Vec::new(),
+        flash: Vec::new(),
+    };
+    assert!(assert_agree(&world, inputs(&transients, &spells)) > 100);
+}
+
+#[test]
+fn a_dark_cell_never_looks_lit_anywhere_in_it() {
+    // Inside every cell, not only at its centre: no light where the game has none, and
+    // between two lit cells nothing past the brighter of what basic light draws about them.
+    let (transients, spells) = idle();
+    for actions in PLACES {
+        let world = showcase(actions);
+        let [basic, dynamic] = both(&world, inputs(&transients, &spells));
+        let view = world.perception();
+        for y in 0..view.height() {
+            for x in 0..view.width() {
+                let p = Pos::new(x, y);
+                for (fx, fy) in [(0.05, 0.05), (0.5, 0.9), (0.95, 0.3), (0.25, 0.75)] {
+                    let at = Vec2::new(x as f32 + fx, y as f32 + fy);
+                    let (a, b) = (basic.sample(at), dynamic.sample(at));
+                    assert_eq!(a.is_some(), b.is_some(), "{p} at {at}");
+                    if view.light(p).is_none() {
+                        assert_eq!(b, None, "{p} is dark");
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn shares_round_trip_through_a_byte() {
+    assert_eq!(share_byte(1.0), 128);
+    assert_eq!(share_byte(0.0), 0);
+    assert_eq!(share_byte(9.0), 255);
+    for share in [0.3, 0.77, 1.0, 1.5] {
+        let back = f32::from(share_byte(share)) / 128.0;
+        assert!((back - share).abs() <= 0.5 / 128.0);
+    }
+}
+
+#[test]
+fn a_light_that_lights_nothing_on_the_grid_takes_no_slot() {
+    // A window on the level's corner, which no light reaches: the lights in view all light
+    // cells elsewhere, so none of them takes one of the shader's `MAX_LIGHTS` slots, which go to
+    // the lights on screen.
+    let (transients, spells) = idle();
+    let world = showcase("wait");
+    let view = world.perception();
+    assert!(view.light_sources().iter().any(|s| s.pos().is_some()));
+    let shadows = Shadows::compute(&view);
+    let mut light = VisualLight::default();
+    let inputs = inputs(&transients, &spells);
+    let size = UVec2::splat(2);
+    light.composite_with(&view, &shadows, inputs, IVec2::ZERO, size, None, true);
+    let sources = light.sources().expect("dynamic light has sources");
+    assert_eq!(sources.lights, Vec::new());
+}

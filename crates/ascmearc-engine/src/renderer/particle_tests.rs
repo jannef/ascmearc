@@ -18,7 +18,7 @@ use crate::frontend::particles::{
 };
 use crate::frontend::{
     Atlas, Bitmap, CellMask, Cells, Console, ConsoleParams, EmitterRow, FreeGlyphParams,
-    GLYPH_CRISP, GlyphVertex, KindRow, Light, ParticleParams, Particles,
+    GLYPH_CRISP, GlyphVertex, KindRow, Light, LightGrid, ParticleParams, Particles,
 };
 use crate::reference_tests::{burst_at, emitter, firework, kind, looks};
 
@@ -770,11 +770,11 @@ fn light(level: f32, there: f32) -> Light {
             light.extend([level, level, level, 1.0].map(f32::to_ne_bytes).concat());
         }
     }
-    Light {
+    Light::Grid(LightGrid {
         size: [6, 6],
         light,
         flags: [1 | 2, 128, 0, 0].repeat(36),
-    }
+    })
 }
 
 #[test]
@@ -1197,10 +1197,12 @@ fn particle_demo() {
                     anims: vec![0; cells * 4],
                 }),
             },
-            light: (step == 0).then(|| Light {
-                size: [VIEW[0] + 2, VIEW[1] + 2],
-                light: light.clone(),
-                flags: [1, 128, 0, 0].repeat(light.len() / 16),
+            light: (step == 0).then(|| {
+                Light::Grid(LightGrid {
+                    size: [VIEW[0] + 2, VIEW[1] + 2],
+                    light: light.clone(),
+                    flags: [1, 128, 0, 0].repeat(light.len() / 16),
+                })
             }),
             ..Frame::default()
         };
