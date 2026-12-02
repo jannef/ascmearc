@@ -181,8 +181,21 @@ pub struct LightGrid {
     /// `Rgba32Float`, as native-endian bytes (16 a cell): red, green, and blue light (1 is
     /// fully lit, more is overbright) and the colour saturation.
     pub light: Vec<u8>,
-    /// `Rgba8Uint`: the cell's flags, its intensity gain, and two spare bytes.
+    /// `Rgba8Uint`: the cell's flags, its intensity gain, and its field light: the level a
+    /// field's light range is tested against ([`EmitterRow::field`](super::EmitterRow::field)),
+    /// a `u16` over [`FIELD_LIGHT_SCALE`] in blue (low byte) and alpha ([`field_light_bytes`]).
+    /// What light that is, is the client's choice; a cell not lit has none.
     pub flags: Vec<u8>,
+}
+
+/// The steps of a unit of [`LightGrid::flags`]'s field light: levels 0 to 64, about 0.001 apart.
+pub const FIELD_LIGHT_SCALE: u32 = 1024;
+
+/// A field light `level` as [`LightGrid::flags`]'s blue and alpha bytes, clamped to what they
+/// hold (0 to 64).
+pub fn field_light_bytes(level: f32) -> [u8; 2] {
+    let steps = (level * FIELD_LIGHT_SCALE as f32).round();
+    (steps.clamp(0.0, 65535.0) as u16).to_le_bytes()
 }
 
 /// The most point sources the shader sums per pixel: one bit each in [`LightSources::reach`].
