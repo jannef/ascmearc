@@ -358,10 +358,11 @@ mark.
   about a cell away, are drawn into it in a slight spiral, one after another, each over
   150 ms, while the spell's own effect begins. Under the creatures: the last of each vanishes
   behind the caster's glyph.
-- **When.** A perceived `Event::Spell` whose origin a creature the player sees stands on, not
-  among its own cells (a trap's blast, a flask's splash, and an origin the player did not see
-  are), and no trap went off there. The colour is the school (`data/spell_glow.toml`) of the
-  first spell that looks like the effect; an effect no spell has gathers nothing.
+- **When.** A perceived `Event::Spell` whose `cast` the core filled: a spell cast with the
+  caster's own mana (the player's or a creature's), its first effect from the caster's cell,
+  kept only when the player sees the caster (`world/magic/spell.rs::mark_cast`,
+  `world/turn/perceive.rs`). A trap's, a scroll's, a wand's, a flask's, an item power's, and a
+  breath's effects gather nothing. The colour is the cast's school (`data/spell_glow.toml`).
 - **Why subtle.** A handful of half-opacity specks for a quarter second, under the spell's own
   show. It delays nothing.
 - **Reduced effects.** Off. Behind `particles`.

@@ -633,10 +633,8 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
     `ui/gathering.rs` the `cast` placements (gathering mana, `data/particles/mana.toml`,
     `docs/design/fx-eye-candy.md` 4.15: five half-opacity specks drawn into a caster the player
     sees over a quarter second), a burst as the cast's effect begins, tinted by the spell's school
-    (`data/spell_glow.toml`). An event is a cast when a creature in the snapshot stands on its
-    origin, the origin is not among its cells (a trap's blast, a flask's splash, an origin
-    perception moved into the cells), and no trap went off there; its school is the first spell's
-    that looks like the effect, and an effect no spell has gathers nothing;
+    (`data/spell_glow.toml`), for each perceived `Event::Spell` whose `cast` the core filled (a
+    spell cast with the caster's own mana, the player's or a creature's, seen cast: below);
     `ui/rain.rs` the weather's fields; `ui/creature_particles.rs` the `creatures` placements
     (a `[[placement]]` of its own: on every creature in sight whose type has its `tag`, breath in
     the cold, `data/particles/breath.toml`, on the `breathing` tag), while its `when` holds
@@ -743,9 +741,12 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
   and faint (the kind's `opacity`). There is no cap of the rain's own: the density is the
   data's, the limits the budget's.
 - **Spell effects**: `Event::Spell { effect, origin, shape:
-  SpellShape::{Burst { center, radius }, Bolt { path }}, cells }` in `ascmearc-core/src/action.rs`
+  SpellShape::{Burst { center, radius }, Bolt { path }}, cells, cast }` in `ascmearc-core/src/action.rs`
   (traps emit it; `perceive_events` cuts it with `world/magic/spell.rs::perceive_spell` to the cells the
-  player sees or has in line of sight). Data: `data/effects.toml` (`content/effect.rs`,
+  player sees or has in line of sight). `cast` (`SpellCast { by, school }`) is set by
+  `spell.rs::mark_cast` on the first effect from the caster's cell of a cast with the caster's
+  own mana (`cast.rs::cast_spell`, `creature_cast.rs::creature_casts`), and kept only when the
+  caster is the player or one the player sees there; everything else is `None`. Data: `data/effects.toml` (`content/effect.rs`,
   `EffectDef`, `Content::effects()`/`effect(id)`; presentation only, not in the fingerprint; a
   test plays the same run with changed looks and checks the hashes). The dev action
   `effect:ID@X,Y[>X,Y]` (`World::show_effect`, `Spent::NoTime`) makes one for captures; because it

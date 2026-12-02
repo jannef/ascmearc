@@ -159,6 +159,7 @@ impl World {
                 origin: here,
                 shape: SpellShape::Bolt { path: path.clone() },
                 cells: path.clone(),
+                cast: None,
             });
         }
         let level = self.state.current().id.clone();

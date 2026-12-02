@@ -23,8 +23,13 @@
 //! reading a scroll) are theirs, and so are its kills, which earn them experience. A type that
 //! flashes lights the cells it reached and its origin until the player's next action
 //! (`flash.rs`).
+//!
+//! **A cast** with the caster's own mana (the player's, `cast.rs`; a creature's,
+//! `creature_cast.rs`) marks its first effect from the caster's cell with who cast it and the
+//! spell's school ([`mark_cast`]); the player perceives that only when they see the caster
+//! (`perceive.rs`), and the client gathers mana at them by it.
 
-use crate::action::{AttackKind, Event, SpellShape};
+use crate::action::{AttackKind, Event, SpellCast, SpellShape};
 use crate::combat::{Blow, Strike};
 use crate::content::{Bolt, Burst, BurstIce, DamageTypeId, EffectShape, TrapId, TrapNoise};
 use crate::content::{SpellData, data_line};
@@ -150,6 +155,20 @@ pub(crate) fn bolt_path(from: Pos, to: Pos, opaque: impl Fn(Pos) -> bool) -> Vec
         .collect()
 }
 
+/// Marks the first spell effect among `events` that comes from `at`, the caster's cell, as
+/// `cast` (module docs): the cast's own effect, not a later bolt it forks or turns back.
+pub(in crate::world) fn mark_cast(events: &mut [Event], at: Pos, cast: SpellCast) {
+    let first = events.iter_mut().find_map(|e| match e {
+        Event::Spell {
+            origin, cast: c, ..
+        } if *origin == at => Some(c),
+        _ => None,
+    });
+    if let Some(c) = first {
+        *c = Some(cast);
+    }
+}
+
 /// Cuts a spell event to what the player perceives of it (see the module docs): `seen` tells
 /// whether the player sees a cell or has it in line of sight. Returns whether anything of it is
 /// left to show.
@@ -234,6 +253,7 @@ impl World {
             origin: at,
             shape,
             cells,
+            cast: None,
         });
         Spent::NoTime
     }
@@ -318,6 +338,7 @@ impl World {
                 origin,
                 shape: SpellShape::Burst { center, radius },
                 cells: cells.clone(),
+                cast: None,
             });
         }
         let mut rng = draw!(self, "spell/burst/{}", self.caster_key(caster));
@@ -403,6 +424,7 @@ impl World {
                 origin,
                 shape: SpellShape::Bolt { path: drawn },
                 cells: path.to_vec(),
+                cast: None,
             });
         }
         let mut rng = draw!(self, "spell/bolt/{}", self.caster_key(caster));
@@ -447,6 +469,7 @@ impl World {
                     radius: length,
                 },
                 cells: cells.clone(),
+                cast: None,
             });
         }
         let mut rng = draw!(self, "spell/cone/{}", self.caster_key(caster));
@@ -622,6 +645,7 @@ mod tests {
                     origin,
                     shape,
                     cells,
+                    cast: None,
                 },
             ] => (effect.as_str(), *origin, shape, cells.as_slice()),
             other => panic!("one spell event, not {other:?}"),
@@ -753,6 +777,7 @@ mod tests {
                 path: (1..=6).map(|x| Pos::new(x, 0)).collect(),
             },
             cells: (1..=6).map(|x| Pos::new(x, 0)).collect(),
+            cast: None,
         };
         let seen = |p: Pos| (3..=4).contains(&p.x);
         assert!(perceive_spell(&mut event, seen));

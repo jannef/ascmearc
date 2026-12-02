@@ -173,12 +173,11 @@ impl Spells {
     /// Casts for the perceived spell `events` of one outcome, the first beginning at `now`, each
     /// after the one before has struck; with frozen visual time all at visual time 0, so the
     /// frozen moment is how long after they began; without `motion`, still flashes. `viewer`
-    /// decides how hard each shakes the view. `gather` is each event's caster's school, if it
-    /// gathers mana (`gathering::schools`; shorter: none).
+    /// decides how hard each shakes the view.
     fn start(
         &mut self,
         content: &Content,
-        (events, gather): (&[Event], &[Option<School>]),
+        events: &[Event],
         now: f32,
         frozen: bool,
         motion: bool,
@@ -207,7 +206,7 @@ impl Spells {
             let shake = (def.shake)
                 .map(|s| (shake_amplitude(&s, near), s.seconds))
                 .filter(|(amplitude, _)| *amplitude > 0.0);
-            let gather = gather.get(i).copied().flatten();
+            let gather = gathering::school(&events[i]);
             let lasts = [
                 gather.map_or(0.0, |_| gathering::life(content)),
                 timeline.end() + (def.afterimage.filter(|_| motion)).map_or(0.0, |a| a.seconds),
@@ -467,10 +466,9 @@ pub(super) fn track(
     let (frozen, motion) = (visual.frozen, effects.motion);
     // `start` times the flashes when the outcome has a spell on screen (left `None` otherwise).
     let before = spells.flash.take();
-    let gather = gathering::schools(&view, events);
     spells.start(
         content,
-        (events, &gather),
+        events,
         now,
         frozen,
         motion,
@@ -938,15 +936,7 @@ mod tests {
         let out = world.apply(&action.parse().expect("parses"));
         let mut spells = Spells::default();
         let viewer = world.perception().viewer();
-        spells.start(
-            world.content(),
-            (&out.events, &[]),
-            now,
-            frozen,
-            motion,
-            viewer,
-            1,
-        );
+        spells.start(world.content(), &out.events, now, frozen, motion, viewer, 1);
         spells
     }
 
@@ -1090,12 +1080,12 @@ mod tests {
         let content = world.content().clone();
         let viewer = world.perception().viewer();
         let mut spells = Spells::default();
-        spells.start(&content, (&events, &[]), 5.0, false, true, viewer, 1);
+        spells.start(&content, &events, 5.0, false, true, viewer, 1);
         let (a, b) = (&spells.casts[0], &spells.casts[1]);
         assert!((b.start - (a.start + a.timeline.linger_start() + GAP)).abs() < 1e-6);
         assert_ne!(a.key, b.key);
         let mut frozen = Spells::default();
-        frozen.start(&content, (&events, &[]), 0.12, true, true, viewer, 1);
+        frozen.start(&content, &events, 0.12, true, true, viewer, 1);
         assert!(frozen.casts.iter().all(|c| c.start == 0.0));
         // The bolt draws out along its path, then lights it every other cell.
         let bolt = &frozen.casts[1];

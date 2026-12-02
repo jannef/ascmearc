@@ -479,6 +479,7 @@ fn a_fireball_burns_everyone_its_blast_reaches_less_at_the_edge() {
                 origin,
                 shape,
                 cells,
+                cast: None,
             } => Some((effect.clone(), *origin, shape.clone(), cells.clone())),
             _ => None,
         })

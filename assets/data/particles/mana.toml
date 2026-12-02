@@ -21,7 +21,7 @@ opacity = 0.5
 glow = 0.4
 lit = false                   # drawn as written, as a spell's own particles are
 
-# At a caster the player sees casting (ui/gathering.rs says which events are casts).
+# At a caster the player sees casting (the perceived spell event names the cast: ui/gathering.rs).
 [[placement]]
 kind = "gathering_mana"
 on = "cast"

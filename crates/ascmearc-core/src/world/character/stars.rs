@@ -143,6 +143,7 @@ impl World {
                 radius: burst.radius,
             },
             cells: cells.clone(),
+            cast: None,
         });
         let roll = burst
             .damage

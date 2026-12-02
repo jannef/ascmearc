@@ -198,6 +198,7 @@ impl World {
                         origin: center,
                         shape: SpellShape::Burst { center, radius },
                         cells: cells.clone(),
+                        cast: None,
                     });
                 }
                 match (def.effect.zone, def.effect.status, cast.degrees) {

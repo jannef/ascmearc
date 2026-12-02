@@ -542,6 +542,7 @@ impl World {
                 origin: center,
                 shape: SpellShape::Burst { center, radius },
                 cells,
+                cast: None,
             });
         }
     }
