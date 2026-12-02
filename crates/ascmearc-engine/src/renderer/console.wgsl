@@ -420,8 +420,9 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         fg = min(fg, vec3(1.0)) * (1.0 + f32(a.b) / 255.0 * params.glow_gain);
         bg = vec4(min(bg.rgb, vec3(1.0)), bg.a);
     }
-    // Shape light, last, as the free glyphs take it over their lit colour.
-    if params.shape_tilt > 0.0 && light.lit {
+    // Shape light, last, as the free glyphs take it over their lit colour: on the ink only
+    // (without ink the colour is not drawn).
+    if params.shape_tilt > 0.0 && light.lit && coverage > 0.0 {
         let lean = light_lean(cell, params.cell_size, params.shape_lean);
         let half = 0.5 * params.cell_size;
         let across = (shape_local - half) / half;
