@@ -144,7 +144,7 @@
 #   pieces     the size of the pieces the ash crumbles away in, finer than a cell, in cm
 #              (0.01 to 5): over the `ash` seconds after the flames have passed, the night
 #              shows through it piece by piece
-#   flicker   how many times a second a flame changes its glyph (0 to 30)
+#   flicker    how many times a second a flame changes its glyph (0 to 30)
 #   ash        seconds a burnt cell lies as ash (0 to 10), its glyphs `ash_glyphs` in
 #              `ash_color` fading to dark, before the night shows; ash_flakes: a particle kind
 #              (one with a `rate`, whose `over` is `sky`) lifting off `ash_share` of them
