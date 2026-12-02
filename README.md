@@ -108,6 +108,8 @@ cargo install --git https://github.com/jannef/ascmearc --tag v0.25.0 --locked as
   headless tool too.
 - It needs a Rust toolchain of at least 1.100 (`rust-version`); outside the repository,
   `rust-toolchain.toml` does not apply.
+- On Linux the game's sound needs ALSA's development files to build (`libasound2-dev` on
+  Debian and Ubuntu, `alsa-lib-devel` on Fedora).
 - The result is a bare binary in `~/.cargo/bin`, not a macOS `.app`; a local build has no
   quarantine flag, so Gatekeeper does not block it.
 - It shares settings and saves with the downloaded game, which use the same data folder. Saves are

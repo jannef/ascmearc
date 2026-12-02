@@ -158,6 +158,18 @@ fn damaged_bytes_are_refused_not_read() {
     let mut huge = bytes.clone();
     huge[..4].copy_from_slice(&u32::MAX.to_le_bytes());
     assert!(Set::read(&huge).unwrap_err().contains("past its end"));
+    // Four billion variations of a sound ask for no memory either: the buffers are counted.
+    let mut many = sounds();
+    many[0].variations = u32::MAX;
+    let set = Set::read(&pack(&many, &Loudness::DEFAULT)).expect("reads");
+    assert_eq!(set.buffers(), u32::MAX);
+    let (last, slot) = set
+        .buffer(u32::MAX - 1)
+        .expect("the first sound's last slot");
+    assert_eq!(
+        (last.id.as_str(), slot),
+        (many[0].id.as_str(), u32::MAX - 1)
+    );
     // The first sound's category, after its id.
     let mut category = bytes;
     let at = 4 + 4 + sounds()[0].id.len();

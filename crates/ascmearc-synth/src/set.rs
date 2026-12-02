@@ -56,13 +56,12 @@ pub fn number(sounds: &[Sound], index: usize, slot: u32) -> Option<u32> {
     u32::try_from(before + u64::from(slot)).ok()
 }
 
-/// A set read back: its sounds, its loudness, and each buffer's sound and slot.
+/// A set read back: its sounds and its loudness. Its buffers are counted from the sounds, not
+/// listed, so a damaged variation count asks for no memory.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Set {
     pub sounds: Vec<Sound>,
     pub loudness: Loudness,
-    /// Buffer `n` is `(sound index, slot)`.
-    buffers: Vec<(usize, u32)>,
 }
 
 impl Set {
@@ -81,25 +80,28 @@ impl Set {
                 bytes.len() - input.at
             ));
         }
-        let buffers = (sounds.iter().enumerate())
-            .flat_map(|(index, sound)| (0..sound.variations.max(1)).map(move |slot| (index, slot)))
-            .collect();
-        Ok(Set {
-            sounds,
-            loudness,
-            buffers,
-        })
+        Ok(Set { sounds, loudness })
     }
 
-    /// How many buffers the set has.
+    /// How many buffers the set has (`u32::MAX` at the most).
     pub fn buffers(&self) -> u32 {
-        u32::try_from(self.buffers.len()).unwrap_or(u32::MAX)
+        let all: u64 = (self.sounds.iter())
+            .map(|sound| u64::from(sound.variations.max(1)))
+            .sum();
+        u32::try_from(all).unwrap_or(u32::MAX)
     }
 
     /// Buffer `n`'s sound and slot.
     pub fn buffer(&self, n: u32) -> Option<(&Sound, u32)> {
-        let &(index, slot) = self.buffers.get(usize::try_from(n).ok()?)?;
-        Some((&self.sounds[index], slot))
+        let mut n = n;
+        for sound in &self.sounds {
+            let slots = sound.variations.max(1);
+            if n < slots {
+                return Some((sound, n));
+            }
+            n -= slots;
+        }
+        None
     }
 }
 
