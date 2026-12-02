@@ -1053,7 +1053,7 @@ hidden: there is no trigger that reads the world.
 
 | `event` | What the director reads | Selectors |
 |---|---|---|
-| `step` | `Event::ActorMoved` | `who` (`"player"`, `"other"`), `terrain` (the cell stepped onto: an id or a tag), `creature` (a tag of the mover as the player perceives it) |
+| `step` | `Event::ActorMoved` | `who` (`"player"`, `"other"`), `terrain` (the cell stepped onto: an id; terrain has no tags, PR 7), `creature` (a tag of the mover as the player perceives it) |
 | `door` | `DoorOpened`, `DoorClosed`, `DoorKicked`, `DoorBroken` | `act` (`"open"`, `"close"`, `"kick"`, `"break"`), `terrain` |
 | `break` | `ChestBroken`, `WallBroken` | `what` (`"chest"`, `"wall"`) |
 | `attack` | `Event::Attacked` | `kind` (melee, ranged, thrown, spell), `strike` (`"hit"`, `"critical"`, `"missed"`, `"soaked"`, `"resisted"`: core's `Strike`), `damage` (a damage type), `target` (`"player"`, `"other"`), `creature` (the attacker's tag) |
@@ -2180,7 +2180,7 @@ lowpass = 500
 | `heard`, `kind = "thunder"` | `thunder_roll` |
 
 The effect ids and the strikes above are the content's and core's as of this commit; the
-pick-up line's id is looked up by the PR that writes the rule. Everything else is silent at first. The set grows by
+pick-up line's id is `items.pick_up` (PR 7). Everything else is silent at first. The set grows by
 content PRs, each a few sounds and their rules, each reviewed by ear.
 
 ## 10. The plan, in small PRs

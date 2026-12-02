@@ -42,13 +42,27 @@ base folder's alone (a campaign's is refused, naming its path). A mod replaces a
   number in `mix.toml`. `[reduced].plays` is at most `[turn].plays`, and the `[heard]` gains fall
   from `loud` to `clear` to `faint`.
 - `map.rs`: `SoundMap`, the event map, read after the sounds (it names them). Its triggers are
-  built one at a time (docs/design/audio.md §10); so far only `ui`, with the selector `act`
-  (`UiAct`: `refused`, `move`, `choose`, `back`, `open`, `more`, and `volume`, which the
-  design's list gained here: a changed volume row). A trigger not built yet, or a selector its
-  trigger does not have, is refused as the file's shape. Each value is checked: an act's name, a
-  sound that exists, `delay` 0 to 2 s, `delay_per_cell` 0 to 0.1 s, `gain` −24 to 0 dB. The rule
-  with the most selectors wins (`SoundMap::ui`); two that could answer one happening with as
-  many selectors fail the load, both named by their place in the file.
+  built one at a time (docs/design/audio.md §10): `ui`, with the selector `act` (`UiAct`:
+  `refused`, `move`, `choose`, `back`, `open`, `more`, and `volume`, which the design's list
+  gained in PR 6b: a changed volume row), and since PR 7 the seen ones of §5.2 (`step`, `door`,
+  `break`, `attack`, `launch`, `death`, `spell`, `trap`, `status`, `level`, `fall`, `message`;
+  `Trigger`, each with its selectors, `Trigger::keys`). `heard` is PR 8's: a trigger not built yet
+  is refused as the file's shape. A selector its trigger does not have is refused by name, with
+  the trigger's list. A selector's values are a fixed list of words (`Key::words`: `who`,
+  `strike`, `phase`, ...; `began` is a boolean) or ids of the content (`terrain`, a terrain's id;
+  `creature`, a creature tag, which means every type that carries it; `damage`, `effect`,
+  `trap`, `status`, and `id`, a message id such as `items.pick_up`). Both are numbers once read
+  (a word's place, an id's index): a `Happening`, what the client perceived, is a trigger and a
+  number for each key it says. The words, the sounds, `delay` 0 to 2 s, `delay_per_cell` 0 to
+  0.1 s, and `gain` −24 to 0 dB are checked as the file is read; the ids once the rest of the
+  content is (`SoundMap::resolve`, called from `Content::load` after the particles' own
+  `check_world`), each refusal naming `map.toml`. The rule with the most selectors wins
+  (`SoundMap::plays`, `SoundMap::ui`); two of one trigger with as many selectors that could
+  answer one happening fail the load, both named by their place in the file: checked again after
+  the ids are known, so two creature tags one type carries clash. Tested in
+  `content/sound/tests.rs` (the `ui` rules and the file's shape) and `content/sound/map_tests.rs`
+  (the seen triggers, the ids, their refusals). `cargo xtask sfx --map` lists the rules and what
+  no rule answers (docs/dev/cli.md).
 - `mod.rs`: `Sounds`, what `Content::sounds()` gives: the sounds in the table's order
   (`all`, `get`), the file each came from (`file_of`, for errors of the rules that will name
   sounds), `limits`, `mix`, `map`, and `buffers`.
@@ -68,8 +82,9 @@ the files are absent; content with a sound must have both files.
 The first twelve (docs/design/audio.md §9.2), one family file a category: `interface.toml`
 (`beep`, `tick`), `world.toml` (`step`, `door`, `pickup`), `combat.toml` (`hit`, `miss`),
 `magic.toml` (`lightning`, `thunder_roll`, `fire`, `frost`), `alerts.toml` (`descend`). The map
-plays two so far: `beep` at a refused key and a changed volume, `tick` at a list's cursor
-("The interface's sounds" below); the rest wait for the triggers of PR 7 on. The lightning is the owner's pick by ear (#2312, "B5
+plays all but `thunder_roll` (heard thunder, PR 8): `beep` and `tick` for the interface ("The
+interface's sounds" below), and the rules of docs/design/audio.md §9.3 for a shown turn ("A
+turn's sounds" below). The lightning is the owner's pick by ear (#2312, "B5
 storm"), its `seed` the noise heard; the others are the design's starting numbers with their
 `gain` trims set by measure so the set sits together (§9.1: the steps the quietest, nothing
 louder than the beep, the alert, and the lightning), for the owner's ear to settle.
@@ -168,6 +183,44 @@ whole client (keys on the main menu, the settings, and in play) in `client/sound
 A key a screen ignores is not `refused`: a screen answers a key it did nothing with as one it
 used (`ScreenAction::Stay`), and telling them apart would be each screen's work. The rules' own
 refusals (walking into a wall) are told by a message, and sound with the `message` trigger (PR 7).
+
+### A turn's sounds
+
+The seen triggers (docs/design/audio.md §5.2, §5.3, §5.5; PR 7). Each frame the client asks
+`Sound::turn` to read the run's last shown turn, once (by `Game::applied`; a new run is watched
+by its `Tracked::made`), and the next frame plays it:
+
+- **What was perceived** (`audio/turn.rs`, `happenings`): the outcome's events, which core keeps
+  only when the player perceived them, and the lines new in the message log (`Game::unread`),
+  by their ids. The rest is read from the perception snapshot: the player's id (`who`,
+  `target`), the creature type of each actor the player sees, kept from the last turn for one
+  that died or stepped out of sight (`Known`), and a cell's terrain as the player sees or
+  remembers it. No trigger reads the world. Only the last action a frame applied is heard: a
+  frame that applies several sounds the turn the map ends on.
+- **When** (`ui/moments.rs`): the director computes no time of its own. A blow when it lands
+  (`ui/blows.rs`: a lunge's contact, a missile reaching the cell), a death with the blow that
+  caused it, a launch when its missile leaves (`ui/missiles.rs`: a turn's missiles one after
+  another), a spell's `cast`, `impact`, and `linger` at the starts of its timeline's phases
+  (`ui/spells.rs`'s `schedule`, which the spells' drawing uses too: a turn's casts one after
+  another); everything else when the turn is shown. With the `motion` effect off, all at the
+  turn's start.
+- **The director** (`audio/world.rs`, `requests`): a pure function of the happenings, the
+  content, and the settings. Each happening's entries at its moment plus their `delay`; reduced
+  audio keeps `[reduced].priority` and up; plays of one sound within `[turn].stagger` are one,
+  the earliest moment at the loudest gain; at most `[turn].plays` (`[reduced].plays`), the
+  highest priorities, then the earliest; then each that falls within `stagger` of the one before
+  is put `stagger` after it, in the order of the moments and the events. Every play is in the
+  middle until PR 8's places (pan and distance; `delay_per_cell` too waits for them), on its
+  category's bus.
+- **The schedule** (`audio/mod.rs`): as for the interface. When the next turn is shown, what of
+  the last still waits is dropped, but an alert: new input completes a running turn, as it
+  completes its motion.
+
+Tested in `audio/turn_tests.rs`: a rat behind a closed door is not heard and is once the door is
+open; the moments are the presentation's, and the turn's start without motion; the merging, the
+stagger, the cap, and reduced audio; a turn heard once, and the next one dropping what waits
+but the alert; the same plays with a creature the player cannot perceive and without it (the
+no-leak test); and an `insta` snapshot of the director over twelve turns of the arena's brawl.
 
 `cargo xtask sfx ID... --play` plays sounds through the same output on the default device, as
 the game would (`xtask/src/sfx/play.rs`; docs/dev/cli.md).

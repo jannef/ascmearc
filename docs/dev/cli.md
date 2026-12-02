@@ -205,7 +205,7 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   `AppIcon.icns`) around `target/release/ascmearc` into `target/mac-app/` (or DIR), as the
   Release workflow ships it; build the release binary first.
 - **Sounds**, `cargo xtask sfx [ID...] [--from PATH] [--out DIR] [--rate HZ] [--layout
-  2.0|2.1] [--sheet] [--board] [--check] [--play]` (`xtask/src/sfx/mod.rs`; the synthesiser is
+  2.0|2.1] [--sheet] [--board] [--check] [--play] [--map]` (`xtask/src/sfx/mod.rs`; the synthesiser is
   `crates/ascmearc-synth`, the design `docs/design/audio.md`): renders the named sounds (or
   all) with the synthesiser, every slot of each, into `target/sfx/` (or DIR) as
   `<id>.<slot>.wav` (32-bit float: the rendering's own bits; one channel, or two for a stereo
@@ -224,7 +224,10 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   rendering starts and ends at zero, is finite, and stays under its ceiling. `--play` (with at
   least one id) writes nothing and **plays** each slot of the named sounds through the engine's
   own output on the default device, at its rate, with the mix file's numbers and the game's
-  default volume (`sfx/play.rs`): what a sound PR's reviewer runs to hear it. (The game's sounds'
+  default volume (`sfx/play.rs`): what a sound PR's reviewer runs to hear it. `--map` (alone)
+  renders nothing and lists the event map as the game loads it: each trigger's rules, and the
+  values of its main selector (an act, a strike, an effect, a trap, a status) no rule answers,
+  so a sound PR sees what is left (`sfx/map.rs`). (The game's sounds'
   hashes are held by `crates/ascmearc-core/src/content/sound/render_tests.rs`, not here;
   docs/dev/audio.md.) The design's first two sounds, as it wrote them, are the synthesiser's
   test data: `cargo xtask sfx --from crates/ascmearc-synth/tests/sounds --sheet --board`. Nothing it writes is committed; a
