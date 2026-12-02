@@ -134,6 +134,7 @@ fn the_mixer_numbers_are_the_mix_files() {
     assert_eq!(params.wake, mix.setup.wake as f32);
     assert_eq!(params.cache_mb, limits.cache_mb as f32);
     assert_eq!(params.resume_fade, mix.music.resume_fade as f32);
+    assert_eq!(params.music_kib, content.music().limits().music_kib);
     // −1 dBFS.
     assert!((params.limiter_ceiling - 0.891_250_9).abs() < 1e-6);
     // The shipped file spares the alerts, and nothing else.

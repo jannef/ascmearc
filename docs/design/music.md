@@ -1820,6 +1820,25 @@ What music adds:
 | `stream_mark(slot) → position` | the worklet, in its message handler: between two blocks, never during `process()` | where the cursor is, for the smoke test |
 | `allocations() → count` (audio's) | the worklet | how many times the allocator has been called: the smoke test reads it before and after (§15.6) |
 
+**As built (M6), where it differs** (`docs/dev/client.md` "The web's output" is current):
+
+- **A stream is made in the worklet's message handler, never in `process()`**, not started in
+  a fixed place. Putting another piece into a place would replace its player's patches, which
+  allocates (`docs/dev/music.md`, "`reset`"). So a `Play` of a piece makes a new stream in the
+  handler, between two quanta; a stream the mixer hands back in `process()` is kept idle there
+  (moved, not freed) and dropped in a later handler, or started again in place by `reset` (no
+  allocation) when the same piece is played again. `process()` allocates nothing (tested
+  natively, and over a render in the smoke test by `allocations()`); the handlers may.
+- **The music's memory is one room in the allocator, counted**, not two laid-out regions: the
+  worklet makes `music_kib` and three streams' worth (`STREAM_ROOM`) in its allocator at
+  start and gives it back, and counts every piece's bytes and every stream's need (measured by
+  the worker on the same code) against it. A piece or a stream past it is refused, and the
+  worker logs it: silence, never a trap. `music_kib` reaches the page in `MixParams`.
+- The exports are `worker_piece`, `worker_words`, `worker_streams`, and `worker_music_sent` in
+  the worker (the build in steps is the worker's own `worker_step`), and `worklet_tune`,
+  `worklet_tune_bytes`, `worklet_tuned`, and `worklet_streams` in the worklet. There is no
+  `stream_mark`: a page has no reopening, so no mark is asked for.
+
 **The first gesture** is audio's (audio §6.6, PR 9), and music adds nothing to it:
 
 1. at start, with the context still suspended, the host makes the worker, the module, and

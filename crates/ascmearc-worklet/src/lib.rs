@@ -5,8 +5,14 @@
 //! audio thread, which mixes them with the very mixer the desktop's callback runs
 //! ([`worklet`]). No sample is made or mixed on the page's thread.
 //!
+//! **The music** (docs/design/music.md §11.4) is in both: the worker builds each piece's timed
+//! score for the context's rate in steps and passes the stream commands on behind it
+//! ([`builds`]), and the worklet keeps the scores and plays their streams in the mixer's stream
+//! slots ([`tunes`]).
+//!
 //! **Plain exports, and one import.** The module is not run through wasm-bindgen: it exports
-//! the C functions below (`worker_*`, `worklet_*`, and [`layout`]) and **imports only its
+//! the C functions below (`worker_*`, `worklet_*`, [`layout`], and [`allocations`]) and
+//! **imports only its
 //! memory** (`build.rs`: `--import-memory`, with a fixed first size, [`BASE_PAGES`]), which
 //! `cargo xtask web` checks in the built file. So it needs nothing a worklet's scope may lack.
 //! Pointers cross as numbers: where the scripts read and write, made once (the worklet's) or
@@ -14,17 +20,23 @@
 //!
 //! **The worklet's memory is fixed.** Its script makes the memory with the module's first
 //! size and a maximum of [`layout`] pages, calls `worklet_init`, which makes everything the
-//! worklet will use, and then grows the memory to its maximum: from there no allocation can
-//! grow it, and an allocation the module's allocator cannot serve is a trap, not a pause of the
-//! audio thread. The worker's memory grows as it renders.
+//! worklet will use (the music's room made in the allocator and given back to it), and then
+//! grows the memory to its maximum: from there no allocation can grow it, and an allocation the
+//! module's allocator cannot serve is a trap, not a pause of the audio thread, so the music
+//! counts what it holds against its room ([`tunes`]). The worker's memory grows as it renders.
+//! The allocator is counted ([`counting`]).
 //!
 //! Each instance has its own state: a worker's instance only ever makes a [`worker::Worker`],
 //! a worklet's a [`worklet::Worklet`].
 
+pub mod builds;
+pub mod counting;
 pub mod region;
+pub mod tunes;
 pub mod worker;
 pub mod worklet;
 
+use builds::Out;
 use std::cell::RefCell;
 use worker::{Action, Worker};
 use worklet::{Heard, Worklet};
@@ -39,11 +51,12 @@ pub const BASE_PAGES: u32 = 32;
 pub const SPARE_BYTES: usize = 4 << 20;
 
 /// The pages the worklet's memory needs at `rate`, with `channels` channels, for the limits'
-/// `cache_mb`: the module's first size, the region (the cap at the rate), and the spare.
-pub fn pages(rate: u32, channels: u32, cache_mb: f32) -> u32 {
+/// `cache_mb` and `music_kib`: the module's first size, the region (the cap at the rate), the
+/// music's room ([`tunes::room`]), and the spare.
+pub fn pages(rate: u32, channels: u32, cache_mb: f32, music_kib: u32) -> u32 {
     let region = ascmearc_engine::audio::cache_bytes(cache_mb, rate);
     let tables = worklet::QUANTUM * channels as usize * 2 * size_of::<f32>();
-    let bytes = region + tables + SPARE_BYTES;
+    let bytes = region + tables + tunes::room(music_kib) + SPARE_BYTES;
     BASE_PAGES + bytes.div_ceil(65536) as u32
 }
 
@@ -72,8 +85,15 @@ fn address<T>(pointer: *const T) -> usize {
 /// The pages of the worklet's memory: [`pages`].
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub extern "C" fn layout(rate: u32, channels: u32, cache_mb: f32) -> u32 {
-    pages(rate, channels, cache_mb)
+pub extern "C" fn layout(rate: u32, channels: u32, cache_mb: f32, music_kib: u32) -> u32 {
+    pages(rate, channels, cache_mb, music_kib)
+}
+
+/// How many times the module's allocator has been called ([`counting::allocations`]).
+#[allow(unsafe_code)]
+#[unsafe(no_mangle)]
+pub extern "C" fn allocations() -> u32 {
+    counting::allocations() as u32
 }
 
 // The worker's exports.
@@ -111,7 +131,10 @@ pub extern "C" fn worker_heard(heard: u32, number: u32) {
 
 /// The next thing to do: 0 nothing until the next message, 1 a step was worked (call again),
 /// 2 a buffer to send (the record), 3 a forget to send (the record's number), 4 a buffer that
-/// could not be made (the record's number; [`worker_why`] says why).
+/// could not be made (the record's number; [`worker_why`] says why), 5 a piece's timed score to
+/// send (the record: its number, where, its length, and what a stream of it takes), 6 stream
+/// commands to send (the record: where, and how many words), 7 a line of the music's for the
+/// log ([`worker_why`]). After 5 and 6, [`worker_music_sent`].
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
 pub extern "C" fn worker_step() -> u32 {
@@ -136,6 +159,27 @@ pub extern "C" fn worker_step() -> u32 {
                 WHY.with_borrow_mut(|line| *line = why);
                 (4, Some([number, 0, 0, 0, 0]))
             }
+            Action::Line(line) => {
+                WHY.with_borrow_mut(|why| *why = line);
+                (7, None)
+            }
+            Action::Music => match worker.music().next() {
+                Some(Out::Piece { piece, bytes, need }) => (
+                    5,
+                    Some([
+                        *piece,
+                        address(bytes.as_ptr()) as u32,
+                        bytes.len() as u32,
+                        *need as u32,
+                        0,
+                    ]),
+                ),
+                Some(Out::Words(words)) => (
+                    6,
+                    Some([address(words.as_ptr()) as u32, words.len() as u32, 0, 0, 0]),
+                ),
+                None => (1, None),
+            },
         };
         if let Some(record) = record {
             RECORD.set(record);
@@ -172,14 +216,45 @@ pub extern "C" fn worker_sent() {
     with_worker((), Worker::sent);
 }
 
-// The worklet's exports.
-
-/// Makes the worklet for a context at `rate` with `channels` output channels. 1: made; 0: a
-/// rate or a count the mixer does not take.
+/// The music's message (a piece, or words) has been sent: it is dropped here.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub extern "C" fn worklet_init(rate: u32, channels: u32, cache_mb: f32) -> u32 {
-    let worklet = Worklet::new(rate, channels as usize, cache_mb);
+pub extern "C" fn worker_music_sent() {
+    with_worker((), Worker::music_sent);
+}
+
+/// The inbox's bytes ([`worker_inbox`]) are piece `piece` of `kind`, packed: kept, to be built.
+#[allow(unsafe_code)]
+#[unsafe(no_mangle)]
+pub extern "C" fn worker_piece(piece: u32, kind: u32) {
+    let Ok(kind) = u16::try_from(kind) else {
+        return;
+    };
+    with_worker((), |worker| worker.piece(piece, kind));
+}
+
+/// Where to write `len` words of stream commands.
+#[allow(unsafe_code)]
+#[unsafe(no_mangle)]
+pub extern "C" fn worker_words(len: usize) -> usize {
+    with_worker(0, |worker| address(worker.words(len).as_ptr()))
+}
+
+/// The stream commands written there, done in order: how many.
+#[allow(unsafe_code)]
+#[unsafe(no_mangle)]
+pub extern "C" fn worker_streams() -> u32 {
+    with_worker(0, |worker| worker.streams() as u32)
+}
+
+// The worklet's exports.
+
+/// Makes the worklet for a context at `rate` with `channels` output channels and the music's
+/// room for `music_kib`. 1: made; 0: a rate or a count the mixer does not take.
+#[allow(unsafe_code)]
+#[unsafe(no_mangle)]
+pub extern "C" fn worklet_init(rate: u32, channels: u32, cache_mb: f32, music_kib: u32) -> u32 {
+    let worklet = Worklet::new(rate, channels as usize, cache_mb, tunes::room(music_kib));
     let made = worklet.is_some();
     WORKLET.set(worklet);
     u32::from(made)
@@ -249,6 +324,50 @@ pub extern "C" fn worklet_forget(number: u32) {
     with_worklet((), |worklet| worklet.forget(number));
 }
 
+/// Where the script writes a piece of a timed score.
+#[allow(unsafe_code)]
+#[unsafe(no_mangle)]
+pub extern "C" fn worklet_tune_at() -> usize {
+    with_worklet(0, |worklet| address(worklet.tune_inbox().as_ptr()))
+}
+
+/// How many bytes a piece of it holds.
+#[allow(unsafe_code)]
+#[unsafe(no_mangle)]
+pub extern "C" fn worklet_tune_room() -> usize {
+    tunes::BYTES
+}
+
+/// Piece `piece`'s timed score of `len` bytes begins, a stream of it taking `need`. 1: it has
+/// room.
+#[allow(unsafe_code)]
+#[unsafe(no_mangle)]
+pub extern "C" fn worklet_tune(piece: u32, len: usize, need: usize) -> u32 {
+    with_worklet(0, |worklet| u32::from(worklet.tune_begin(piece, len, need)))
+}
+
+/// The next `count` bytes of it, written at [`worklet_tune_at`]. 1: taken.
+#[allow(unsafe_code)]
+#[unsafe(no_mangle)]
+pub extern "C" fn worklet_tune_bytes(count: usize) -> u32 {
+    with_worklet(0, |worklet| u32::from(worklet.tune_bytes(count)))
+}
+
+/// The timed score is whole. 1: kept.
+#[allow(unsafe_code)]
+#[unsafe(no_mangle)]
+pub extern "C" fn worklet_tuned() -> u32 {
+    with_worklet(0, |worklet| u32::from(worklet.tune_end()))
+}
+
+/// The first `len` words at [`worklet_commands_at`] are stream commands from the worker: done
+/// in order. How many.
+#[allow(unsafe_code)]
+#[unsafe(no_mangle)]
+pub extern "C" fn worklet_streams(len: usize) -> u32 {
+    with_worklet(0, |worklet| worklet.streams(len) as u32)
+}
+
 /// Makes the next `frames` (a quantum) at [`worklet_out`]. The words of news for the worker.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
@@ -286,5 +405,7 @@ pub extern "C" fn worklet_news_taken() {
 
 #[cfg(test)]
 mod maths_tests;
+#[cfg(test)]
+mod music_tests;
 #[cfg(test)]
 mod tests;

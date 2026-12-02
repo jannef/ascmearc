@@ -16,7 +16,11 @@
 //! fit): a missed buffer the worklet has no place for ([`Heard::NoRoom`]) forgets the next
 //! buffer from the end of the order and is rendered and sent again once that one is freed,
 //! until it is placed or nothing is left to forget.
+//!
+//! **The music comes first** ([`Builds`]): its timed scores and stream commands to send, then a
+//! step of its building, and only then the effects' buffers, as on the desktop's set-up thread.
 
+use crate::builds::Builds;
 use crate::worklet::Heard;
 use ascmearc_engine::audio::{TABLE, cache_bytes};
 use ascmearc_synth::set;
@@ -35,6 +39,11 @@ pub enum Action {
     Forget(u32),
     /// The buffer could not be made, and why: a line for the log.
     Failed(u32, String),
+    /// The music's next message for the worklet: [`Builds::next`] holds it until
+    /// [`Worker::music_sent`].
+    Music,
+    /// A line for the log, of the music's.
+    Line(String),
 }
 
 /// A buffer, made, for the script to send.
@@ -94,8 +103,12 @@ pub struct Worker {
     /// A missed buffer the worklet had no place for, and the number forgotten to make it one:
     /// it is sent again only once that one is freed.
     after: Option<(u32, u32)>,
-    /// Where the script puts a set's bytes.
+    /// Where the script puts a set's bytes, or a piece's.
     inbox: Vec<u8>,
+    /// The music's pieces and commands.
+    music: Builds,
+    /// Where the script puts a batch of stream commands.
+    words: Vec<u32>,
 }
 
 impl Worker {
@@ -116,7 +129,38 @@ impl Worker {
             forgets: VecDeque::new(),
             after: None,
             inbox: Vec::new(),
+            music: Builds::new(rate),
+            words: Vec::new(),
         }
+    }
+
+    /// The music's pieces and commands.
+    pub fn music(&self) -> &Builds {
+        &self.music
+    }
+
+    /// The music's next message has been sent.
+    pub fn music_sent(&mut self) {
+        self.music.sent();
+    }
+
+    /// The inbox's bytes, a piece of `kind`, packed: kept, to be built (in place of the set's
+    /// bytes: the inbox is for one or the other at a time).
+    pub fn piece(&mut self, piece: u32, kind: u16) {
+        let packed = std::mem::take(&mut self.inbox);
+        self.music.load(piece, kind, &packed);
+    }
+
+    /// Room for `len` words of stream commands, for the script to write into.
+    pub fn words(&mut self, len: usize) -> &mut [u32] {
+        self.words.resize(len, 0);
+        &mut self.words
+    }
+
+    /// The stream commands in the words' inbox, done in order. How many.
+    pub fn streams(&mut self) -> usize {
+        let words = std::mem::take(&mut self.words);
+        self.music.commands(&words)
     }
 
     /// Room for a set of `len` bytes, for the script to write into.
@@ -143,6 +187,10 @@ impl Worker {
 
     /// What the worklet said ([`Heard`]) of a number.
     pub fn heard(&mut self, heard: Heard, number: u32) {
+        if heard == Heard::Silent {
+            self.music.silent(number);
+            return;
+        }
         let Some(slot) = self.slots.get_mut(number as usize) else {
             return;
         };
@@ -156,6 +204,7 @@ impl Worker {
                     self.no_room(number);
                 }
             }
+            Heard::Silent => {}
             Heard::Missed => {
                 let rendering = self.work.is_some_and(|work| work.number == number)
                     || self
@@ -178,6 +227,15 @@ impl Worker {
     pub fn step(&mut self) -> Action {
         if let Some(number) = self.forgets.pop_front() {
             return Action::Forget(number);
+        }
+        if let Some(line) = self.music.line() {
+            return Action::Line(line);
+        }
+        if self.music.next().is_some() {
+            return Action::Music;
+        }
+        if self.music.step() {
+            return Action::Worked;
         }
         if let Some(ready) = &self.ready {
             let slot = &self.slots[ready.number as usize];

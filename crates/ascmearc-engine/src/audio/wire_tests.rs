@@ -1,6 +1,7 @@
 use super::mix::Command;
-use super::wire::{LONGEST, read, read_all, write};
-use crate::frontend::{BUSES, MixParams, Play, Speakers};
+use super::wire::{LONGEST, read, read_all, read_stream, read_streams, write, write_stream};
+use crate::frontend::{BUSES, MixParams, Play, Speakers, StreamCommand};
+use std::sync::Arc;
 
 fn mix() -> MixParams {
     MixParams {
@@ -16,6 +17,7 @@ fn mix() -> MixParams {
         wake: 0.25,
         cache_mb: 32.0,
         resume_fade: 0.375,
+        music_kib: 70_000,
     }
 }
 
@@ -121,4 +123,58 @@ fn what_is_not_a_whole_command_is_not_done() {
     assert_eq!(read(&wide), None);
     assert_eq!(read(&[4, 7]), None);
     assert_eq!(read(&[3, 2]), None);
+}
+
+fn every_stream_command() -> Vec<StreamCommand> {
+    vec![
+        StreamCommand::Play {
+            slot: 0,
+            piece: 70_000,
+            bus: 5,
+            gain: 1.0,
+            fade: 0.25,
+        },
+        StreamCommand::Gain {
+            slot: 7,
+            gain: 0.5,
+            over: 2.0,
+        },
+        StreamCommand::Set {
+            slot: 1,
+            control: 65535,
+            value: -1.5,
+        },
+        StreamCommand::Stop { slot: 2, fade: 0.1 },
+        StreamCommand::Forget { piece: 3 },
+    ]
+}
+
+#[test]
+fn every_stream_command_reads_back_as_it_was_written_and_a_load_is_not_written() {
+    let commands = every_stream_command();
+    let mut words = Vec::new();
+    for command in &commands {
+        let mut one = Vec::new();
+        assert!(write_stream(command, &mut one));
+        assert_eq!(read_stream(&one), Some((command.clone(), one.len())));
+        for cut in 0..one.len() {
+            assert_eq!(read_stream(&one[..cut]), None, "{command:?} cut at {cut}");
+        }
+        words.extend(one);
+    }
+    let mut read_back = Vec::new();
+    assert_eq!(read_streams(&words, |c| read_back.push(c)), commands.len());
+    assert_eq!(read_back, commands);
+    let load = StreamCommand::Load {
+        piece: 1,
+        kind: 1,
+        bytes: Arc::from(&[1_u8, 2][..]),
+    };
+    let mut none = Vec::new();
+    assert!(!write_stream(&load, &mut none));
+    assert!(none.is_empty());
+    // A slot wider than a byte, a control wider than 16 bits, and a mixer command's tag.
+    assert_eq!(read_stream(&[17, 256, 0, 0]), None);
+    assert_eq!(read_stream(&[18, 0, 65536, 0]), None);
+    assert_eq!(read_stream(&[6]), None);
 }

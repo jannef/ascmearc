@@ -77,7 +77,8 @@ pub trait App {
 
     /// The client's stream makers, each with the kind of piece it builds (docs/design/music.md
     /// §11.1), asked for once, after [`App::sound`] gave a maker. Empty (the default): no
-    /// stream is ever made, and the frames' stream commands do nothing.
+    /// stream is ever made, and the frames' stream commands do nothing. The web host keeps only
+    /// their kinds: on a page the audio module builds the streams (docs/design/music.md §11.4).
     fn streams(&mut self) -> Vec<(u16, Box<dyn StreamMaker>)> {
         Vec::new()
     }

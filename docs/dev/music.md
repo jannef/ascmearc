@@ -669,7 +669,7 @@ own).
 | How the cursor hands the player notes | in pieces of 64 frames, within which a compiled piece starts at most twice its pool (a voice lives at least its 7 ms tail, 56 samples at 8 kHz), well within what the player holds of notes not yet begun |
 | A note whose sample rounds past the next origin | started before the turn, in order: the turn waits for the pass's last note |
 | A resume (`MusicStream::at`) | the place is `samples(frames / rate)` at the new rate into the mark's part; the notes of that part whose life (length and tail) spans it are started at their age, on a player reset to that sample (`Player::reset_at`). A later pass starts as a piece with no lead (origin 0, carry `Q`); the tails of the pass before are not restarted |
-| `reset` | the same piece again from its start. Putting another piece into the same place (design §10.3's `reset(timed)`, for the worklet) would replace the player's patches, which allocates: M6a's, with the worklet's fixed memory |
+| `reset` | the same piece again from its start. Putting another piece into the same place (design §10.3's `reset(timed)`, for the worklet) would replace the player's patches, which allocates. The worklet (M6) starts an idle stream of the same piece again with `reset` and makes a new stream for another piece in its message handler, never in `process()` (`docs/dev/client.md` "The web's output") |
 | Damaged timed bytes | `Timed::new` checks the counts against the length, every index against its table, and every value against its range; a record asked for by an index past its table reads as a flat zero |
 
 ### The timed score's tests
@@ -810,8 +810,10 @@ freeing (`docs/dev/client.md` "The desktop's output" has the set-up thread's sid
   In a capture and with frozen visual time nothing plays (the pieces are still loaded); no
   maker is given with `--no-audio`, so nothing is sent. The Music row plays no beep
   (`Ui::volume`): it is heard in the music itself.
-- **The web** asks no `App::streams` and drops `Audio::streams` (M6): the page is silent for
-  music.
+- **The web** (M6) plays the same commands: its host keeps the makers' kinds and forwards each
+  `Load` and the other stream commands to the audio module's worker, which builds each piece in
+  steps and passes the commands on to the worklet behind it, where the mixer's stream slots play
+  it (`docs/dev/client.md` "The web's output").
 
 Tested in `audio/music_tests.rs` (the commands at each step above; the maker builds the
 shipped *Vorspiel* in steps, plays the offline rendering's bits from bar 1, and resumes at
