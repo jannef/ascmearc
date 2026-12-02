@@ -40,7 +40,10 @@ impl Stream for Music {
 
 /// A file of `assets/data/sounds/`, as a table.
 fn sounds(file: &str) -> toml::Table {
-    let path = format!("{}/../../assets/data/sounds/{file}", env!("CARGO_MANIFEST_DIR"));
+    let path = format!(
+        "{}/../../assets/data/sounds/{file}",
+        env!("CARGO_MANIFEST_DIR")
+    );
     let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path}: {e}"));
     text.parse().unwrap_or_else(|e| panic!("{path}: {e}"))
 }

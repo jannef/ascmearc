@@ -13,11 +13,48 @@
 
 use proptest::prelude::*;
 
+use crate::clock::Origins;
 use crate::pack::{Music, Piece, pack};
 use crate::render::render;
 use crate::stream::MusicStream;
 use crate::test_support::{EVERY, clean, patches, score};
 use crate::timed::{Timed, most, timed_size};
+
+/// The peak as the build found it before it was made in steps: each voice a start and an end,
+/// placed on its pass's origin, sorted (an end before a start on the same sample), and summed.
+fn sorted(lives: &[(i64, u64)], body: usize, o: Origins, looped: bool) -> u32 {
+    let place = |events: &mut Vec<(i64, i32)>, lives: &[(i64, u64)], origin: i64| {
+        for &(at, life) in lives {
+            events.push((origin + at, 1));
+            events.push((origin + at + life as i64, -1));
+        }
+    };
+    let sweep = |events: &mut Vec<(i64, i32)>| {
+        events.sort_unstable();
+        let (mut now, mut most) = (0_i32, 0_i32);
+        for &(_, step) in events.iter() {
+            now += step;
+            most = most.max(now);
+        }
+        events.clear();
+        most as u32
+    };
+    let mut events = Vec::new();
+    place(&mut events, lives, o.origin as i64);
+    if !looped {
+        return sweep(&mut events);
+    }
+    let rest = &lives[body..];
+    let (o1, _) = o.turn(o.origin, o.carry);
+    place(&mut events, rest, o1 as i64);
+    let mut most = sweep(&mut events);
+    for extra in 0..if o.r == 0 { 1 } else { 2 } {
+        place(&mut events, rest, 0);
+        place(&mut events, rest, (o.q + extra) as i64);
+        most = most.max(sweep(&mut events));
+    }
+    most
+}
 
 /// A small generator of numbers, so that one seed makes one piece.
 struct Rng(u64);
@@ -113,6 +150,8 @@ proptest! {
             .expect("the piece packs");
         let piece = Piece::read(&packed).expect("it reads");
         let timed = Timed::build(&packed, rate).expect("it times");
+        // The build reads back only its layout: the full check passes what it made.
+        prop_assert!(Timed::new(timed.bytes()).is_ok());
         prop_assert!(timed.peak() <= piece.peak, "{} > {}", timed.peak(), piece.peak);
         // Three passes (or the whole piece): a pool of the exact peak, and one of 128.
         let frames = 3 * timed.origins().q.max(timed.end());
@@ -182,6 +221,31 @@ proptest! {
             stream.render(&mut out);
             clean(&out);
         }
+    }
+
+    /// The build's peak, a sweep of starts in order with a heap of ends taken a step at a
+    /// time, is the plain one: every start and end as an event, sorted and summed.
+    #[test]
+    fn the_stepwise_peak_is_the_sorted_sweeps(
+        gaps in prop::collection::vec((0_i64..40, 1_u64..120), 0..9000),
+        lead in 0_usize..50,
+        a in 0_u128..5000,
+        p in 1_u128..400_000,
+        den in 1_u128..1000,
+        looped in any::<bool>(),
+    ) {
+        let mut at = -30;
+        let lives: Vec<(i64, u64)> = gaps.iter().map(|&(gap, life)| {
+            at += gap;
+            (at, life)
+        }).collect();
+        let body = lead.min(lives.len());
+        let o = match Origins::of(a, p.max(den), den) {
+            Ok(o) if looped => o,
+            _ => Origins::ONCE,
+        };
+        let looped = looped && o != Origins::ONCE;
+        prop_assert_eq!(most(&lives, body, o, looped), sorted(&lives, body, o, looped));
     }
 
     #[test]

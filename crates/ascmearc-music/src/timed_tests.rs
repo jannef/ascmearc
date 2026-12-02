@@ -393,3 +393,105 @@ fn a_piece_at_every_limit_times_and_one_past_each_is_refused() {
     assert!(refused(&|p| p.tempo.segments[0].period = (1 << 34) - 1));
     assert!(refused(&|p| p.tempo.segments[1].period = (1 << 63) + 1));
 }
+
+/// A piece of `notes` notes of 50 ms one after another (every fourth with a gain ramp) and a
+/// gain lane of `lanes` segments across it: the size the build's steps are measured at.
+fn large(notes: u64, lanes: u64) -> Vec<u8> {
+    let abc = "%abc-2.1\nX:1\nT:t\nM:2/4\nL:1/4\nQ:1/4=120\nK:C\nC E|G c|\n";
+    let mut p = Piece::read(&packed(abc, ONE)).expect("it reads");
+    let first = p.notes[0];
+    p.tempo.segments.truncate(1);
+    let period = u128::from(p.tempo.segments[0].period);
+    // 50 ms in ticks: a tick is `period / (B × D)` seconds.
+    let step = (u128::from(p.tempo.base) * u128::from(p.tempo.grid) / 20 / period).max(1) as u64;
+    p.tempo.end = notes * step;
+    p.looped = None;
+    p.notes = (0..notes)
+        .map(|k| Note {
+            onset: k * step,
+            end: (k + 1) * step,
+            ..first
+        })
+        .collect();
+    p.ramps = (0..notes)
+        .step_by(4)
+        .map(|k| crate::pack::Line {
+            owner: k as u32,
+            param: 0,
+            from: k * step,
+            to: (k + 1) * step,
+            start: 0,
+            end: -6 * 65536,
+        })
+        .collect();
+    let span = p.tempo.end / lanes;
+    p.lanes = (0..lanes)
+        .map(|k| crate::pack::Line {
+            owner: 0,
+            param: 0,
+            from: k * span,
+            to: (k + 1) * span,
+            start: 0,
+            end: -3 * 65536,
+        })
+        .collect();
+    let bytes = p.write();
+    Piece::read(&bytes).expect("the large piece reads");
+    bytes
+}
+
+/// Design §11.1: the build is many bounded steps, not a few long ones; what they make is the
+/// whole build's, and the full check passes it.
+#[test]
+fn a_large_piece_is_built_in_many_small_steps() {
+    let notes = 40_000;
+    let packed = large(notes, 9_000);
+    let mut build = Build::new(&packed[..], 48_000).expect("a rate it takes");
+    let mut steps = 0;
+    let timed = loop {
+        steps += 1;
+        match build.step() {
+            Progress::More => {}
+            Progress::Done(timed) => break timed,
+            Progress::Failed(e) => panic!("{e}"),
+        }
+    };
+    // Read, checked, the notes written, and the peak swept: each a step per STEP records.
+    assert!(steps >= 4 * notes as usize / STEP, "{steps} steps");
+    assert_eq!(u64::from(timed.notes()), notes);
+    assert_eq!(timed.bytes().len(), timed_size(&packed).expect("its size"));
+    assert_eq!(
+        Timed::build(&packed, 48_000).expect("it times").bytes(),
+        timed.bytes()
+    );
+    assert!(Timed::new(timed.bytes()).is_ok());
+}
+
+/// The longest step of a build of a piece at the notes' limit (`--release`, by hand:
+/// `cargo test -p ascmearc-music --release -- --ignored --nocapture the_longest_step`).
+#[test]
+#[ignore = "a measurement: run by hand with --release"]
+fn the_longest_step_of_a_build_at_the_notes_limit() {
+    use std::time::{Duration, Instant};
+    let packed: std::sync::Arc<[u8]> = large(crate::pack::NOTES as u64, 100_000).into();
+    for rate in [48_000, 768_000] {
+        let begun = Instant::now();
+        let mut build = Build::new(std::sync::Arc::clone(&packed), rate).expect("a rate");
+        let mut longest = begun.elapsed();
+        let (mut steps, mut total) = (0, Duration::ZERO);
+        loop {
+            let started = Instant::now();
+            let progress = build.step();
+            let took = started.elapsed();
+            longest = longest.max(took);
+            total += took;
+            steps += 1;
+            match progress {
+                Progress::More => {}
+                Progress::Done(_) => break,
+                Progress::Failed(e) => panic!("{e}"),
+            }
+        }
+        println!("{rate} Hz: {steps} steps, {total:?} in all, the longest {longest:?}");
+    }
+}

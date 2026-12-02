@@ -1,7 +1,7 @@
 //! A piece's exact time at one rate (design §7.3, §10.1, §10.2): the sample of a position, and
 //! the loop's origins.
 //!
-//! `S(t) = N(t) / (D × B)`, with `N` summed once over the tempo map's segments ([`Clock::new`]:
+//! `S(t) = N(t) / (D × B)`, with `N` summed once over the tempo map's segments ([`Clock::extend`]:
 //! a running sum at each segment's start) so that a position costs a search and not a walk.
 //! **One definition of the sample an event is played on**: `at(t) = samples(S(t) − S(from))`,
 //! the score crate's one rounding, half up; zero or below in the lead. A pass's origin is
@@ -20,6 +20,8 @@ pub(crate) struct Clock {
     periods: Vec<u64>,
     /// `N` at each segment's start.
     sums: Vec<u128>,
+    /// `N` at the end of the segments summed so far.
+    sum: u128,
     /// `D × B`.
     db: i128,
     /// `N(from)`: 0 without a loop.
@@ -28,28 +30,43 @@ pub(crate) struct Clock {
 }
 
 impl Clock {
-    /// The clock of `piece` (checked by [`Piece::read`], so every sum fits) at `rate`.
-    pub(crate) fn new(piece: &Piece, rate: u32) -> Clock {
+    /// The clock of `piece` (checked by [`Piece::read`], so every sum fits) at `rate`, begun:
+    /// [`Clock::extend`] sums its segments a bounded number at a time (a tempo map may have a
+    /// million), and [`Clock::finish`] places the loop.
+    pub(crate) fn begin(piece: &Piece, rate: u32) -> Clock {
         let tempo = &piece.tempo;
-        let mut sums = Vec::with_capacity(tempo.segments.len());
-        let mut sum: u128 = 0;
-        for (k, s) in tempo.segments.iter().enumerate() {
-            sums.push(sum);
-            let next = tempo.segments.get(k + 1).map_or(tempo.end, |n| n.from);
-            sum += u128::from(next - s.from) * u128::from(s.period);
-        }
-        let mut clock = Clock {
-            starts: tempo.segments.iter().map(|s| s.from).collect(),
-            periods: tempo.segments.iter().map(|s| s.period).collect(),
-            sums,
+        let count = tempo.segments.len();
+        Clock {
+            starts: Vec::with_capacity(count),
+            periods: Vec::with_capacity(count),
+            sums: Vec::with_capacity(count),
+            sum: 0,
             db: i128::from(tempo.grid) * i128::from(tempo.base),
             from: 0,
             rate,
-        };
-        if let Some(l) = piece.looped {
-            clock.from = clock.n(l.from);
         }
-        clock
+    }
+
+    /// Sums at most `n` more of `tempo`'s segments; whether all of them are summed.
+    pub(crate) fn extend(&mut self, tempo: &TempoMap, n: usize) -> bool {
+        let first = self.sums.len();
+        let last = (first + n).min(tempo.segments.len());
+        for k in first..last {
+            let s = tempo.segments[k];
+            self.sums.push(self.sum);
+            self.starts.push(s.from);
+            self.periods.push(s.period);
+            let next = tempo.segments.get(k + 1).map_or(tempo.end, |n| n.from);
+            self.sum += u128::from(next - s.from) * u128::from(s.period);
+        }
+        last == tempo.segments.len()
+    }
+
+    /// `N(from)` once every segment is summed.
+    pub(crate) fn finish(&mut self, piece: &Piece) {
+        if let Some(l) = piece.looped {
+            self.from = self.n(l.from);
+        }
     }
 
     /// `N(t)`: `S(t) × D × B`. At most 2^17 × 2^80 (the piece's limits), so an `i128` holds it.

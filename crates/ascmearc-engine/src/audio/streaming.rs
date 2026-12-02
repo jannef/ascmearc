@@ -312,7 +312,10 @@ impl Streaming {
                 return;
             }
             let piece = self.slots[index].current.as_ref().map(|c| c.piece);
-            match piece.and_then(|piece| self.pieces.get(&piece)).map(|p| p.built) {
+            match piece
+                .and_then(|piece| self.pieces.get(&piece))
+                .map(|p| p.built)
+            {
                 Some(Built::No) => return,
                 Some(Built::Yes) => self.resume(slot),
                 Some(Built::Failed) | None => {
@@ -511,9 +514,7 @@ impl Streaming {
         if self.building.is_some() {
             return self.building;
         }
-        let unbuilt = |piece: u32| {
-            (self.pieces.get(&piece)).is_some_and(|p| p.built == Built::No)
-        };
+        let unbuilt = |piece: u32| (self.pieces.get(&piece)).is_some_and(|p| p.built == Built::No);
         let waited = self.slots.iter().find_map(|shadow| {
             let wanted = if shadow.resume {
                 shadow.current.as_ref().map(|c| c.piece)
@@ -550,7 +551,8 @@ impl Streaming {
             Step::More => return true,
             Step::Done(()) => Built::Yes,
             Step::Failed(error) => {
-                self.log.push(format!("piece {piece} was not built: {error}"));
+                self.log
+                    .push(format!("piece {piece} was not built: {error}"));
                 Built::Failed
             }
         };
@@ -564,14 +566,14 @@ impl Streaming {
 
     /// The next supply for the ring, while the cap allows: a start only while fewer than
     /// [`OUT`] streams are out.
-    pub fn next(&mut self) -> Option<Supply<Samples, Streamed>> {
+    pub fn take(&mut self) -> Option<Supply<Samples, Streamed>> {
         if !self.hands() {
             return None;
         }
         self.outbox.pop_front()
     }
 
-    /// A supply [`Streaming::next`] gave that the ring could not take: first again.
+    /// A supply [`Streaming::take`] gave that the ring could not take: first again.
     pub fn back(&mut self, supply: Supply<Samples, Streamed>) {
         self.outbox.push_front(supply);
     }

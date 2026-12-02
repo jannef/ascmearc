@@ -79,6 +79,8 @@ mod ramp_tests;
 #[cfg(test)]
 mod stream_tests;
 #[cfg(all(test, feature = "audio-output"))]
+mod streaming_tests;
+#[cfg(all(test, feature = "audio-output"))]
 mod system_tests;
 #[cfg(test)]
 mod test_support;

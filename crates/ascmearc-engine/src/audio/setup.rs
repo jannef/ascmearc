@@ -262,7 +262,8 @@ impl<S: System> Setup<S> {
         let renders = self.work.is_some()
             || !self.missed.is_empty()
             || (!self.full && self.next < self.count && self.set.is_some());
-        let hands = (!self.pending.is_empty() || self.streaming.hands()) && !device.supplies.is_full();
+        let hands =
+            (!self.pending.is_empty() || self.streaming.hands()) && !device.supplies.is_full();
         renders || hands || self.streaming.builds()
     }
 
@@ -537,8 +538,7 @@ impl<S: System> Setup<S> {
         });
         // The music first (docs/design/music.md §11.6): the makers are told the rate, and the
         // slots that played resume once the closed devices' streams are back.
-        self.streaming
-            .opened(config.rate, self.closing.is_empty());
+        self.streaming.opened(config.rate, self.closing.is_empty());
         self.device = Some(Device {
             stream,
             name,
@@ -604,7 +604,7 @@ impl<S: System> Setup<S> {
             return;
         };
         // The streams' supplies first, in each slot's order.
-        while let Some(supply) = self.streaming.next() {
+        while let Some(supply) = self.streaming.take() {
             let start = matches!(supply, Supply::Start { .. });
             match device.supplies.push(supply) {
                 Ok(()) => self.streaming.sent(start),
