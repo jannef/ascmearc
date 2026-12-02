@@ -39,8 +39,12 @@ changed in the Controls screen instead; see [Controls](controls-rebinding.md).
 So far the sounds are few: a beep when a key does nothing in play, a tick when a list's cursor
 moves, a beep at the new level when you change a volume row, and in play steps, doors opening and
 closing, blows that hit or miss, the fire, frost, and lightning spells, picking something up, and
-going to another level. Only what you see happen, or are told, makes a sound. `--no-audio` on the
-command line starts the game without sound, whatever the rows say.
+going to another level. Only what you see happen, or are told, makes a sound. Out of sight you
+hear footsteps, doors, fighting, and thunder: only what you [hear](hearing.md#what-you-hear), from
+roughly where it came. A faint sound is quieter and duller than a loud one. Sounds come from
+the left or the right of where they happened, and what you see far away is quieter; **Mono** puts
+them all in the middle. `--no-audio` on the command line starts the game without sound, whatever
+the rows say.
 
 ## Effects never hide anything
 

@@ -32,24 +32,29 @@ base folder's alone (a campaign's is refused, naming its path). A mod replaces a
   synthesiser's own `validate` against the limits file's numbers. A family file reads straight
   into `ascmearc_synth::File` (the synthesiser's `serde` feature): there is one copy of the
   vocabulary. Then the whole set: no id twice (across files and campaigns), at most `sounds`
-  sounds, and at most `buffers` renderings (each sound's `variations`; the muffle classes join
-  the count with the rules that name a heard sound).
+  sounds, and at most `buffers` renderings (each sound's `variations`, and each slot of a sound
+  a `heard` rule plays again at each muffle class: `Sounds::buffers`).
 - `limits.rs`: `SoundLimits`. The three a single sound is checked against are the
   synthesiser's `Limits`, and their ceilings its `Limits::CEILING`, what its voice is made to
   hold; `sounds`, `buffers`, and `cache_mb` have ceilings of their own, written beside each in `limits.toml`.
 - `mix.rs`: `SoundMix` and its tables. `[loudness]` and `[lfe].crossover` are checked by
   `Loudness::validate`; the rest by the ranges in `mix.rs`'s `range` module, written beside each
   number in `mix.toml`. `[reduced].plays` is at most `[turn].plays`, and the `[heard]` gains fall
-  from `loud` to `clear` to `faint`.
+  from `loud` to `clear` to `faint`. A `[heard.*].lowpass` is in the synthesiser's own range for
+  a muffled rendering (`ascmearc_synth::check::range::MUFFLE`); the **muffle classes** are the
+  distinct low-passes, from `loud` to `faint` (`Heard::muffles`: 3000 and 1200 Hz shipped).
 - `map.rs`: `SoundMap`, the event map, read after the sounds (it names them). Its triggers are
   built one at a time (docs/design/audio.md §10): `ui`, with the selector `act` (`UiAct`:
   `refused`, `move`, `choose`, `back`, `open`, `more`, and `volume`, which the design's list
   gained in PR 6b: a changed volume row), and since PR 7 the seen ones of §5.2 (`step`, `door`,
   `break`, `attack`, `launch`, `death`, `spell`, `trap`, `status`, `level`, `fall`, `message`;
-  `Trigger`, each with its selectors, `Trigger::keys`). `heard` is PR 8's: a trigger not built yet
-  is refused as the file's shape. A selector its trigger does not have is refused by name, with
-  the trigger's list. A selector's values are a fixed list of words (`Key::words`: `who`,
-  `strike`, `phase`, ...; `began` is a boolean) or ids of the content (`terrain`, a terrain's id;
+  `Trigger`, each with its selectors, `Trigger::keys`), and since PR 8 `heard`, a sound heard
+  from a source the player does not see, with `kind` (a `SoundKind`'s name, `SoundKind::NAMES`)
+  and `volume` (`faint`, `clear`, `loud`, `Volume::NAMES`). `SoundMap::heard_sounds` is what the
+  `heard` rules play: the sounds that have muffled renderings. A trigger no one knows is refused
+  as the file's shape. A selector its trigger does not have is refused by name, with the
+  trigger's list. A selector's values are a fixed list of words (`Key::words`: `who`,
+  `strike`, `phase`, `kind` of `heard`, `volume`, ...; `began` is a boolean) or ids of the content (`terrain`, a terrain's id;
   `creature`, a creature tag, which means every actor that shows it, `SeenActor::has_tag`: a
   happening's `creature` is a bit for each tag the rules name, `SoundMap::creature`; `damage`, `effect`,
   `trap`, `status`, and `id`, a message id such as `items.pick_up`). Both are numbers once read
@@ -66,7 +71,7 @@ base folder's alone (a campaign's is refused, naming its path). A mod replaces a
   no rule answers (docs/dev/cli.md).
 - `mod.rs`: `Sounds`, what `Content::sounds()` gives: the sounds in the table's order
   (`all`, `get`), the file each came from (`file_of`, for errors of the rules that will name
-  sounds), `limits`, `mix`, `map`, and `buffers`.
+  sounds), `limits`, `mix`, `map`, and `buffers` (the set's renderings, muffled ones counted).
 
 **Every error names its file**: a sound the synthesiser refuses gives the family's file and
 "sound `beep`: layer 1: `decay` is 0.001, outside 0.002 to 4"; a toml shape error (an unknown field, a square with a
@@ -83,9 +88,9 @@ the files are absent; content with a sound must have both files.
 The first twelve (docs/design/audio.md §9.2), one family file a category: `interface.toml`
 (`beep`, `tick`), `world.toml` (`step`, `door`, `pickup`), `combat.toml` (`hit`, `miss`),
 `magic.toml` (`lightning`, `thunder_roll`, `fire`, `frost`), `alerts.toml` (`descend`). The map
-plays all but `thunder_roll` (heard thunder, PR 8): `beep` and `tick` for the interface ("The
-interface's sounds" below), and the rules of docs/design/audio.md §9.3 for a shown turn ("A
-turn's sounds" below). The lightning is the owner's pick by ear (#2312, "B5
+plays them all: `beep` and `tick` for the interface ("The interface's sounds" below), and the
+rules of docs/design/audio.md §9.3 for a shown turn ("A turn's sounds" below): `thunder_roll` is
+heard thunder only (a lightning trap's clap out of sight; the seen lightning has its own roll). The lightning is the owner's pick by ear (#2312, "B5
 storm"), its `seed` the noise heard; the others are the design's starting numbers with their
 `gain` trims set by measure so the set sits together (§9.1: the steps the quietest, nothing
 louder than the beep, the alert, and the lightning), for the owner's ear to settle.
@@ -132,7 +137,12 @@ and its audio thread mixes (docs/dev/client.md "The engine's mixer", "The deskto
   (`ascmearc_synth::set::pack`: every field of every sound, and the mix's `[loudness]` and
   `[lfe]`), the interface's sounds first so that they are rendered first, then the rest in the
   content's order. A buffer is a sound's variation slot, numbered by each sound's slots in turn
-  (`Packed::number`); the muffle classes join the order with the heard rules (PR 8). The
+  (`Packed::number`). After them come the **muffled renderings**: each sound a `heard` rule plays,
+  in the set's order, at each muffle class, every slot (`ascmearc_synth::set::Muffled`, the set's
+  format 2; `Packed::number` with the class's corner). A muffled rendering is the synthesiser's
+  `Voice::muffled`: the same sound through a two-pole low-pass at the corner after the band's
+  top, then made as loud as every rendering is, so how much quieter it plays is the play's gain
+  alone (`render_muffled`; `filter_tests.rs` holds the response). The
   synthesiser's `set` module documents the bytes; its `Maker` renders a buffer in steps of
   4096 frames at most, then steps its `Finish`, which brings it to the loudness and trims a
   spaced sound's end in steps of the same size: the same bits as `render` (`set_tests.rs`;
@@ -193,13 +203,21 @@ by its `Tracked::made`), and the next frame plays it:
 
 - **What was perceived** (`audio/turn.rs`, `happenings`): the outcome's events, which core keeps
   only when the player perceived them, and the lines new in the message log (`Game::unread`),
-  by their ids. The rest is read from the perception snapshot: the player's id (`who`,
-  `target`), the event map's creature tags each actor the player sees shows
+  by their ids, and the sounds the player heard from sources they do not see
+  (`PerceptionView::sounds`: a `heard` happening of its kind and its volume at its rough place,
+  never who made it, when the turn is shown). The rest is read from the perception snapshot:
+  where the player looks from (the listener), the player's id (`who`, `target`), the event
+  map's creature tags each actor the player sees shows
   (`SoundMap::creature`, asked of `SeenActor::has_tag`, so a reflection in a hall of mirrors
   never shows `breathing`), kept from the last turn for one that died or stepped out of sight
   (`Known`), and a cell's terrain as the player sees or
   remembers it. No trigger reads the world. Only the last action a frame applied is heard: a
   frame that applies several sounds the turn the map ends on.
+- **Where** (`Perceived::place`): the cell the event names, as cells from the listener: where a
+  step went, the door, the chest or the wall, where a blow landed (the attack's `to`), where a
+  missile was loosed (or the first cell of it the player saw), where one died, a spell's origin
+  for its `cast` and its centre or its bolt's last cell for `impact` and `linger`, the trap, the
+  ice; a heard sound's rough place. A status, a level change, and a line have none.
 - **When** (`ui/moments.rs`): the director computes no time of its own. A blow when it lands
   (`ui/blows.rs`: a lunge's contact, a missile reaching the cell), a death with the blow that
   caused it, a launch when its missile leaves (`ui/missiles.rs`: a turn's missiles one after
@@ -209,13 +227,20 @@ by its `Tracked::made`), and the next frame plays it:
   the new level fades in from black); everything else when the turn is shown. With the `motion` effect off, all at the
   turn's start.
 - **The director** (`audio/world.rs`, `requests`): a pure function of the happenings, the
-  content, and the settings. Each happening's entries at its moment plus their `delay`; reduced
-  audio keeps `[reduced].priority` and up; plays of one sound within `[turn].stagger` are one,
-  the earliest moment at the loudest gain; at most `[turn].plays` (`[reduced].plays`), the
-  highest priorities, then the earliest; then each that falls within `stagger` of the one before
-  is put `stagger` after it, in the order of the moments and the events. Every play is in the
-  middle until PR 8's places (pan and distance; `delay_per_cell` too waits for them), on its
-  category's bus.
+  content, and the settings. Each happening's entries at its moment plus their `delay` and
+  `delay_per_cell` for each cell away (Chebyshev; none without a place); reduced audio keeps
+  `[reduced].priority` and up. **The place** (docs/design/audio.md §5.4): a `spatial` sound's pan
+  is `clamp(dx / [place].pan_cells, −1, 1) × [place].pan_width`, `dx` the cells right of the
+  listener, and a seen one is `[place].distance_db` quieter a cell away, at most
+  `[place].distance_max`; a heard one takes its volume's `[heard.*].gain` and muffle class and
+  nothing of the distance (core has already carried the noise round corners and through doors).
+  A sound that is not `spatial` is in the middle at its own gain (a heard one still at its
+  volume's gain and muffle). With the Mono setting no pan and a width of 0. Then plays of one
+  sound within `[turn].stagger` are one, the earliest moment at the loudest one's gain, pan, and
+  rendering; at most `[turn].plays` (`[reduced].plays`), the highest priorities, then the
+  earliest; then each that falls within `stagger` of the one before is put `stagger` after it,
+  in the order of the moments and the events. Each on its category's bus; with reduced audio
+  no play ducks (§6.3; the interface's too).
 - **The schedule** (`audio/mod.rs`): as for the interface. When the next turn is shown, what of
   the last still waits is dropped, but an alert: new input completes a running turn, as it
   completes its motion.
@@ -223,8 +248,13 @@ by its `Tracked::made`), and the next frame plays it:
 Tested in `audio/turn_tests.rs`: a rat behind a closed door is not heard and is once the door is
 open; the moments are the presentation's, and the turn's start without motion; the merging, the
 stagger, the cap, and reduced audio; a turn heard once, and the next one dropping what waits
-but the alert; the same plays with a creature the player cannot perceive and without it (the
-no-leak test); and an `insta` snapshot of the director over twelve turns of the arena's brawl.
+but the alert; the same plays with a creature the player can neither see nor hear and without
+it (the no-leak test: core tells of no sound, and the happenings and the plays are the same);
+a storm giant patrolling a hall behind a closed door, heard as exactly what the perception
+snapshot says (kind, volume, rough place) at all three volumes, each at its volume's gain and
+muffled rendering (an `insta` snapshot); the lightning at 3 and 20 cells, a pick-up, and
+footsteps at each volume, in stereo and Mono (a snapshot); `delay_per_cell`, and no duck with
+reduced audio; and an `insta` snapshot of the director over twelve turns of the arena's brawl.
 
 `cargo xtask sfx ID... --play` plays sounds through the same output on the default device, as
 the game would (`xtask/src/sfx/play.rs`; docs/dev/cli.md).

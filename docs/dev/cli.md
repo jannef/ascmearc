@@ -211,14 +211,16 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   `AppIcon.icns`) around `target/release/ascmearc` into `target/mac-app/` (or DIR), as the
   Release workflow ships it; build the release binary first.
 - **Sounds**, `cargo xtask sfx [ID...] [--from PATH] [--out DIR] [--rate HZ] [--layout
-  2.0|2.1] [--sheet] [--board] [--check] [--play] [--map]` (`xtask/src/sfx/mod.rs`; the synthesiser is
+  2.0|2.1] [--muffle HZ] [--sheet] [--board] [--check] [--play] [--map]` (`xtask/src/sfx/mod.rs`; the synthesiser is
   `crates/ascmearc-synth`, the design `docs/design/audio.md`): renders the named sounds (or
   all) with the synthesiser, every slot of each, into `target/sfx/` (or DIR) as
   `<id>.<slot>.wav` (32-bit float: the rendering's own bits; one channel, or two for a stereo
   sound, with a feed for a subwoofer folded in as a device without one plays it), at 48 kHz
   unless `--rate` says, and prints each rendering's hash (of all its planes) and numbers, and
   a stereo one's balance and its feed's levels. `--layout 2.1` writes a sound with a feed as
-  three channels: left, right, and the feed. The sounds are the `[[sound]]` entries of the toml files under `--from` (a folder,
+  three channels: left, right, and the feed. `--muffle HZ` renders each muffled at HZ, as a
+  sound heard out of sight plays (`mix.toml`'s `[heard.*].lowpass`, docs/dev/audio.md), under
+  the same names: give it an `--out` of its own. The sounds are the `[[sound]]` entries of the toml files under `--from` (a folder,
   or one file; `assets/data/sounds` unless said; a file with no `[[sound]]` is passed over),
   and each is checked as the loader checks it, against `limits.toml`, and made equal by
   `mix.toml`'s loudness numbers (the `--from` folder's own pair when it has both, the game's
@@ -232,7 +234,7 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   own output on the default device, at its rate, with the mix file's numbers and the game's
   default volume (`sfx/play.rs`): what a sound PR's reviewer runs to hear it. `--map` (alone)
   renders nothing and lists the event map as the game loads it: each trigger's rules, and the
-  values of its main selector (an act, a strike, an effect, a trap, a status) no rule answers,
+  values of its main selector (an act, a strike, an effect, a trap, a status, a heard kind) no rule answers,
   so a sound PR sees what is left (`sfx/map.rs`). (The game's sounds'
   hashes are held by `crates/ascmearc-core/src/content/sound/render_tests.rs`, not here;
   docs/dev/audio.md.) The design's first two sounds, as it wrote them, are the synthesiser's

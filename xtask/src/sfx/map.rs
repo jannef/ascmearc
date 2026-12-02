@@ -3,7 +3,7 @@
 //! see what is left. Writes nothing.
 //!
 //! "Not answered" is read off a trigger's main selector (an act, a strike, an effect, a trap, a
-//! status): a value is answered when some rule of the trigger names it or leaves the selector
+//! status, a heard sound's kind): a value is answered when some rule of the trigger names it or leaves the selector
 //! out. A rule's other selectors may still narrow it (a spell's `phase`): the rules above say so.
 
 use ascmearc_core::content::Content;

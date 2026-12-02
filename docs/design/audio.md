@@ -1133,7 +1133,9 @@ For a `spatial` sound, from its cell and the player's:
   sound with the synth's own filter over the whole of it (the **muffle class**: none, clear,
   faint). So the mixer does arithmetic only (§6), the desktop and the browser give the same
   samples, and no second filter exists to be kept equal to the first. It costs two more
-  buffers for each sound a `heard` rule names.
+  buffers for each slot of each sound a `heard` rule names. (Built in PR 8: a two-pole
+  low-pass after the band's top; the muffled rendering is made as loud as any other, so the
+  volume's `gain` is the whole of how much quieter it plays.)
 - A `spatial = false` sound has no pan and no distance.
 
 ### 5.5 Bursts
@@ -1220,7 +1222,8 @@ and a stream (`music.md` §11.3, which fills left and right) are those three.
 
 A play with a `duck` holds the other buses at that gain: down over `attack` (10 ms), back
 over `release` (0.4 s) after it starts. A thunderclap makes room for itself and the mix does
-not have to be loud to make it big. Off with reduced audio.
+not have to be loud to make it big. Off with reduced audio (the client sends no duck then,
+PR 8).
 
 ### 6.4 The limiter
 
