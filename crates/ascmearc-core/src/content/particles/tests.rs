@@ -593,7 +593,8 @@ fn masks_and_tags_are_checked_against_the_world() {
             )
     };
     let content = builtin_with(&extra("tall_grass", "kobold")).expect("they exist");
-    let mask = &content.particles().masks()[0];
+    let masks = content.particles().masks();
+    let mask = (masks.iter().find(|m| m.id == "grass")).expect("the test's mask");
     assert_eq!(
         mask.terrain,
         [
@@ -623,9 +624,10 @@ fn every_builtin_kind_and_placement_loads() {
         .chain(scene.emitters.iter().map(|e| e.kind))
         .collect();
     // Made after the migration, so not bound by its rules: the overworld's ash and Fyrbeorg
-    // (#2290; `volcano_smoke` was an inline emitter, retuned there).
+    // (#2290; `volcano_smoke` was an inline emitter, retuned there), and the fireflies (#2258).
     let since = [
         "ash_fall",
+        "firefly",
         "volcano_glow",
         "volcano_smoke",
         "volcano_sparks",
@@ -633,21 +635,27 @@ fn every_builtin_kind_and_placement_loads() {
     let new = |id: &str| since.contains(&id);
     assert_eq!(
         table.kinds().len(),
-        58,
+        59,
         "49 from the inline emitters, the missile's puff, the title scene's four, three of #2290, \
-         and the breath"
+         the breath, and the fireflies"
     );
     assert_eq!(
         *table.limits(),
         ParticleLimits::default(),
         "the shipped limits"
     );
-    assert!(table.masks().is_empty());
-    // The placements of their own: the ash on the overworld, and the breath in the cold on the
-    // creatures that breathe.
-    let [ash, breath] = table.placements() else {
-        panic!("two placements: {:?}", table.placements());
+    // The fireflies' grass and bushes.
+    let [meadow] = table.masks() else {
+        panic!("one mask: {:?}", table.masks());
     };
+    assert_eq!(meadow.id, "meadow");
+    // The placements of their own: the ash on the overworld, the breath in the cold on the
+    // creatures that breathe, and the fireflies on a mild night.
+    let [ash, breath, fireflies] = table.placements() else {
+        panic!("three placements: {:?}", table.placements());
+    };
+    assert_eq!(table.kind(fireflies.kind).id, "firefly");
+    assert_eq!(fireflies.on, ParticleTrigger::Field);
     assert_eq!(ash.name, "ash_fall");
     assert_eq!(ash.on, ParticleTrigger::Field);
     assert_eq!(breath.on, ParticleTrigger::Creatures);

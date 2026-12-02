@@ -515,7 +515,10 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
     read from the perception snapshot; its `light` tested by the engine cell by cell; `within`
     not read: a field's sources are every cell) is one field row over what is in sight, as a
     weather's: the ash falling on the overworld (`data/particles/ash.toml`, `ash_fall` on `sky`
-    cells, by day and night in any weather).
+    cells, by day and night in any weather), and fireflies on outdoor levels
+    (`data/particles/fireflies.toml`, `firefly` on `sky` cells of the content's `meadow` mask,
+    grass and bushes, on a clear night at 10 °C or more, and only over cells with some light:
+    they glow, so they bloom, but light nothing).
   Lighting is the engine's: a lit particle is shaded once at its middle with the map's own
   functions and kept within display white, a glowing one is a light itself. Not drawn yet, though
   loaded and checked: the `when` of a placement written on a host, `when.light` on a
