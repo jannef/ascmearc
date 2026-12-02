@@ -497,6 +497,15 @@ impl<B: AsRef<[u8]>> Tables for Timed<B> {
 }
 
 impl Timed<Vec<u8>> {
+    /// The same timed score with its bytes shared, as the desktop's streams hold them: moved
+    /// into an `Arc`, not read or checked again.
+    pub fn shared(self) -> Timed<std::sync::Arc<[u8]>> {
+        Timed {
+            bytes: std::sync::Arc::from(self.bytes),
+            layout: self.layout,
+        }
+    }
+
     /// `packed` timed for a device at `rate` Hz, whole: [`Build`]'s steps run to the end.
     pub fn build(packed: &[u8], rate: u32) -> Result<Timed<Vec<u8>>, Error> {
         let mut build = Build::new(packed, rate)?;

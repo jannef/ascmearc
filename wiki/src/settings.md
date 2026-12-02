@@ -25,10 +25,11 @@ changed in the Controls screen instead; see [Controls](controls-rebinding.md).
 | Temperature | The unit the [pause menu](the-screen.md#menus) tells the [temperature](temperature.md) in: °C (Celsius, to start with) or °F (Fahrenheit). See [Temperature and ice](temperature.md). |
 | Language | The language the game's words are shown in, named in that language. It changes at once, the messages already shown included. English (the default) and Finnish so far. |
 | Sound effects | Under **Sound**: the game's sounds on or off. Off, nothing is played and no sound device is used. |
-| Volume | How loud everything is, from 0 % to 100 % in steps of 10 (60 % to start with). The three rows below are each a share of it. |
+| Volume | How loud everything is, from 0 % to 100 % in steps of 10 (60 % to start with). The four rows below are each a share of it. |
 | Interface | The beeps of menus and of keys that do nothing (100 % to start with). |
 | Game | Steps, doors, blows, spells, and what you hear from out of sight (100 % to start with). |
 | Alerts | What you should not miss (100 % to start with). These still play with Reduced audio. |
+| Music | The music, played by the game's own synthesiser: on the title screen, the prelude to Wagner's *Das Rheingold* (100 % to start with, which is the music as it was mixed). At 0 % no music plays. |
 | Mute in background | Silent while another window is active (on to start with). |
 | Mono | The same sound in both ears: nothing is placed left or right. For hearing in one ear. |
 | Speakers | What is plugged in: Auto (the game guesses from your sound device, right for nearly everyone), Mono, Stereo, 2.1, Quad, 5.1, or 7.1. A layout with more speakers than the device has falls back to the device's own. |

@@ -1,14 +1,15 @@
 //! The streaming voice allocates nothing, neither when it is made nor when it fills a block
 //! (docs/design/audio.md §2.5), but for an echo's and a room's delay lines, which are made
-//! with it (§4.9): the test's own allocator aborts the test on an allocation inside
+//! with it (§4.9), and a pluck's (docs/design/synth-orchestra/strings.md), made with the voice
+//! or, for a note, with the player: the test's own allocator aborts the test on an allocation inside
 //! `assert_no_alloc`.
 //!
 //! A test of its own binary, since the allocator is the whole program's.
 
 use ascmearc_synth::player::{Param, Patch, Player, Ramp, Setup, Start, Tables};
 use ascmearc_synth::{
-    Category, Echo, Finish, Jitter, Jump, Layer, Loudness, Move, Reverb, Sound, Tremolo, Vibrato,
-    Voice, Wave,
+    Category, Echo, Finish, Jitter, Jump, Layer, Loudness, MAX_PARTIALS, Move, Partial, Pluck,
+    Reverb, Sound, Tremolo, Unison, Vibrato, Voice, Wave,
 };
 use assert_no_alloc::{AllocDisabler, assert_no_alloc};
 
@@ -156,6 +157,83 @@ fn a_voice_with_a_space_allocates_nothing_after_it_is_made() {
     assert!(heard > 0.0, "the feed made a sound: {heard}");
 }
 
+/// A layer in unison (spread across the ears, and not) and a plucked string, whose delay line
+/// is made with the voice from its `lowest` (docs/design/synth-orchestra/strings.md): nothing
+/// after that, at the rates' ends.
+#[test]
+fn a_voice_with_strings_allocates_nothing_after_it_is_made() {
+    let sound = Sound::new(
+        "strings",
+        Category::World,
+        vec![
+            Layer {
+                freq: Some(Move::new(220.0, 330.0)),
+                vibrato: Some(Vibrato {
+                    depth: 0.2,
+                    rate: 5.0,
+                    after: 0.02,
+                }),
+                unison: Some(Unison {
+                    voices: 8,
+                    detune: 30.0,
+                    spread: 0.8,
+                    phase: 1.0,
+                }),
+                lowpass: Some(Move::new(5000.0, 800.0)),
+                hold: 0.1,
+                ..Layer::new(Wave::Saw)
+            },
+            Layer {
+                freq: Some(Move::fixed(440.0)),
+                duty: Some(Move::new(0.2, 0.4)),
+                unison: Some(Unison {
+                    voices: 3,
+                    detune: 12.0,
+                    spread: 0.0,
+                    phase: 0.5,
+                }),
+                ..Layer::new(Wave::Pulse)
+            },
+            Layer {
+                freq: Some(Move::new(110.0, 55.0)),
+                jumps: vec![Jump {
+                    at: 0.05,
+                    semitones: 7.0,
+                }],
+                pluck: Some(Pluck {
+                    ring: 1.0,
+                    damp: 2000.0,
+                    bright: 0.8,
+                    lowest: 40.0,
+                }),
+                hold: 0.1,
+                ..Layer::new(Wave::Pluck)
+            },
+            Layer {
+                freq: Some(Move::fixed(1500.0)),
+                drive: Some(6.0),
+                ..Layer::new(Wave::Pluck)
+            },
+        ],
+    );
+    let (mut left, mut right) = ([0.0_f32; 256], [0.0_f32; 256]);
+    let mut heard = 0.0_f32;
+    for rate in [8000, 48000, 768_000] {
+        let mut voice = Voice::new(&sound, rate, 3).expect("the sound is accepted");
+        assert_eq!(voice.channels(), 2);
+        assert_no_alloc(|| {
+            while !voice.finished() {
+                voice.render_planes(&mut left, Some(&mut right), None);
+                heard = right
+                    .iter()
+                    .fold(heard, |peak, sample| peak.max(sample.abs()));
+            }
+            voice.render_planes(&mut left, Some(&mut right), None);
+        });
+    }
+    assert!(heard > 0.1, "the voice made a sound: {heard}");
+}
+
 #[test]
 fn a_refused_sound_allocates_nothing_either() {
     let mut sound = sound();
@@ -282,11 +360,46 @@ fn the_note_player_allocates_nothing() {
         ],
     );
     breath.root = Some(57);
+    // A plucked string and a narrow section: their lines are the player's, made with it.
+    let mut lute = Sound::new(
+        "lute",
+        Category::World,
+        vec![
+            Layer {
+                freq: Some(Move::fixed(196.0)),
+                pluck: Some(Pluck {
+                    ring: 1.5,
+                    damp: 1500.0,
+                    bright: 0.5,
+                    lowest: 30.0,
+                }),
+                ..Layer::new(Wave::Pluck)
+            },
+            Layer {
+                freq: Some(Move::fixed(196.0)),
+                unison: Some(Unison {
+                    voices: 5,
+                    detune: 15.0,
+                    spread: 0.0,
+                    phase: 1.0,
+                }),
+                level: -12.0,
+                ..Layer::new(Wave::Saw)
+            },
+        ],
+    );
+    lute.root = Some(55);
     let setup = Setup {
-        patches: vec![Patch {
-            sound: breath,
-            level: -3.0,
-        }],
+        patches: vec![
+            Patch {
+                sound: breath,
+                level: -3.0,
+            },
+            Patch {
+                sound: lute,
+                level: -3.0,
+            },
+        ],
         voices: 3,
         steal_fade: 0.008,
     };
@@ -300,9 +413,13 @@ fn the_note_player_allocates_nothing() {
             ramp(Param::Pan, -100, 3000, -0.8, 1.0),
         ],
     };
-    // Note 7 has no patch; note 5 starts at an age.
+    // Note 7 has no patch; note 5 starts at an age; the odd notes pluck.
     let start = |index: u64| Start {
-        patch: u16::from(index == 7),
+        patch: if index == 7 {
+            2
+        } else {
+            u16::from(index % 2 == 1)
+        },
         seed: index,
         length: 300 + 700 * (index % 4),
         pitch: 45.0 + 2.0 * index as f64,
@@ -344,4 +461,100 @@ fn the_note_player_allocates_nothing() {
          peak {peak}: no allocation"
     );
     assert!(peak > 0.01, "the notes made a sound: {peak}");
+}
+
+/// A layer's bank of partials (docs/design/synth-orchestra/percussion.md) is held inline: a
+/// voice of every pitched wave as a bank, moving, stretched by a slot's jitter, and a note
+/// player of a bank patch, allocate nothing, at the rates' ends.
+#[test]
+fn a_bank_of_partials_allocates_nothing() {
+    let partials: Vec<Partial> = (0..MAX_PARTIALS)
+        .map(|index| Partial {
+            ratio: 1.0 + 1.37 * index as f64,
+            level: -(index as f64),
+            attack: 0.002 * (index % 3) as f64,
+            decay: (index % 4 != 3).then_some(0.05 + 0.01 * index as f64),
+        })
+        .collect();
+    let layers = [Wave::Sine, Wave::Triangle, Wave::Saw, Wave::Pulse]
+        .into_iter()
+        .map(|wave| Layer {
+            freq: Some(Move::new(900.0, 300.0)),
+            vibrato: Some(Vibrato {
+                depth: 0.5,
+                rate: 6.0,
+                after: 0.01,
+            }),
+            hold: 0.05,
+            partials: partials.clone(),
+            ..Layer::new(wave)
+        })
+        .collect();
+    let mut sound = Sound {
+        variations: 3,
+        jitter: Some(Jitter {
+            pitch: 1.0,
+            time: 0.2,
+            filter: 0.0,
+            gain: 0.0,
+        }),
+        ..Sound::new("metal", Category::World, layers)
+    };
+    let mut block = [0.0_f32; 256];
+    let mut heard = 0.0_f32;
+    for rate in [8000, 48000, 768_000] {
+        for slot in 0..sound.variations {
+            assert_no_alloc(|| {
+                let mut voice = Voice::slot(&sound, rate, slot).expect("the slot is accepted");
+                while !voice.finished() {
+                    voice.render(&mut block);
+                    heard = block
+                        .iter()
+                        .fold(heard, |peak, sample| peak.max(sample.abs()));
+                }
+            });
+        }
+    }
+    assert!(heard > 0.1, "the banks made a sound: {heard}");
+
+    sound.layers.truncate(2);
+    sound.variations = 1;
+    sound.jitter = None;
+    sound.root = Some(69);
+    let setup = Setup {
+        patches: vec![Patch { sound, level: 0.0 }],
+        voices: 2,
+        steal_fade: 0.008,
+    };
+    let tables = Lists {
+        ramps: vec![ramp(Param::Pitch, 0, 400, -1.0, 0.0)],
+        curves: Vec::new(),
+    };
+    let start = |index: u64| Start {
+        patch: 0,
+        seed: index,
+        length: 500 + 300 * index,
+        pitch: 60.0 + index as f64,
+        gain_db: 0.0,
+        age: if index == 2 { 700 } else { 0 },
+        ramps: 0..1,
+        gain: 0..0,
+        pan: 0..0,
+        origin: 100 * index,
+    };
+    let mut block = vec![0.0_f32; 2 * 1024];
+    let mut peak = 0.0_f32;
+    for rate in [8000, 48000, 768_000] {
+        let mut player = Player::new(&setup, rate).expect("the setup is accepted");
+        assert_no_alloc(|| {
+            for index in 0..6 {
+                player.start(&start(index), 0);
+                player.render(&tables, &mut block);
+                peak = block.iter().fold(peak, |peak, x| peak.max(x.abs()));
+            }
+            player.release_all();
+            player.render(&tables, &mut block);
+        });
+    }
+    assert!(peak > 0.01, "the bank's notes made a sound: {peak}");
 }

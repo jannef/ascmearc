@@ -17,7 +17,7 @@ same run with sounds added and the mix changed and compares the state hash after
 |---|---|
 | `README.toml` | the vocabulary, every field with its range and default, for authors: comments only, so it loads as a family with no sound |
 | `limits.toml` | `[limits]`: what the content may ask for (sounds, a sound's layers, length, and variations, the set's buffers, the cache's megabytes), each under a ceiling in the code |
-| `mix.toml` | how the sounds are put together: `[loudness]` and `[lfe]` (the synthesiser's `Loudness`), `[voices]`, `[turn]`, `[place]`, `[heard.loud]`, `[heard.clear]`, `[heard.faint]`, `[levels]`, `[duck]`, `[limiter]`, `[reduced]`, `[setup]`. Every table and number required, each number in a range in the code |
+| `mix.toml` | how the sounds are put together: `[loudness]` and `[lfe]` (the synthesiser's `Loudness`), `[voices]`, `[turn]`, `[place]`, `[heard.loud]`, `[heard.clear]`, `[heard.faint]`, `[levels]`, `[duck]`, `[limiter]`, `[reduced]`, `[setup]`, `[music]` (the music's level, budget, and fades: docs/dev/music.md "The loader", "The title's music"). Every table and number required, each number in a range in the code |
 | `map.toml` | the event map (docs/design/audio.md §5.1): `[[on]]` rules, each a trigger (`event`), its selectors, and `sound` or `play`. Optional: content with no map plays nothing |
 | any other `.toml` | a family of `[[sound]]` entries (`interface.toml`, `world.toml`, ...), in the synthesiser's form |
 
@@ -155,17 +155,19 @@ and its audio thread mixes (docs/dev/client.md "The engine's mixer", "The deskto
   spaced sound's end in steps of the same size: the same bits as `render` (`set_tests.rs`;
   the client's `audio/tests.rs` holds the built-in set to it, and to a step a block).
 - **A frame** (`audio/mod.rs`, `Sound::frame`): the levels every frame, from the `[audio]`
-  settings (`settings/audio.rs`): the master and the three rows as `(percent / 100)²`, the Game
-  row on the world, combat, and magic buses (music and ambience have no row yet and play at the
-  master), `mute_unfocused`, and the speakers. The mixer's numbers (`MixParams`, from
-  `mix.toml`: `[voices]`, `[levels]`, `[duck]`, `[limiter]` in linear gain, `[setup].wake`, and
-  `limits.toml`'s `cache_mb`) whenever they change, the first frame among them: the host opens
+  settings (`settings/audio.rs`): the master and the four rows as `(percent / 100)²`, the Game
+  row on the world, combat, and magic buses, the Music row on the music bus (ambience has no row
+  yet and plays at the master), `mute_unfocused`, and the speakers. The mixer's numbers
+  (`MixParams`, from `mix.toml`: `[voices]`, `[levels]`, `[duck]`, `[limiter]` in linear gain,
+  `[setup].wake`, `[music].resume_fade`, and `limits.toml`'s `cache_mb`) whenever they change, the first frame among them: the host opens
   no device before it has them. The set once the host has said `AudioOpened`, and again only for
   a new content (the Mods screen's Apply); a device that closes and opens again needs nothing
   from the client.
 - **Sound off** (`[audio].sound = false`): the mixer's numbers are never sent, so no device is
-  opened and nothing is rendered, and no play is sent; turned off later, the master is 0 and
-  nothing more is sent. `--no-audio` gives no maker at all: no set-up thread starts.
+  opened and nothing is rendered, and no play is sent; turned off later, the master is 0, the
+  music is stopped, and nothing more is sent.
+- **The music** (`audio/music.rs`, `MusicMaker`): stream commands for the piece the place cues
+  (docs/dev/music.md "The title's music"). `--no-audio` gives no maker at all: no set-up thread starts.
 - **The plays** (`Sound::frame`'s schedule): a play asked for waits until the frame its moment
   falls in (the next frame taken to be as far off as this one was), then goes with the rest as
   its delay, under a frame long. A sound that started less than its `cooldown` before is

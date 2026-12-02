@@ -10,13 +10,15 @@
 //!   it.
 //! - `world.rs`: the director: a shown turn's happenings as plays, by the event map and the
 //!   burst rules.
+//! - `music.rs`: the music: which piece the place cues, as stream commands (docs/design/music.md
+//!   §12.3).
 //!
 //! Each frame [`Sound::frame`] says the levels (from the `[audio]` settings), the mixer's
 //! numbers when they changed (from the content's mix and limits files: the first of them is
 //! what lets the host open a device), the sound set once a device is open, and the plays that
-//! start within the frame. With the sound off the mixer's numbers are never sent, so no device
-//! opens and nothing is rendered; turned off later, the master is 0. `--no-audio` gives the
-//! host no maker at all.
+//! start within the frame, and the music's stream commands. With the sound off the mixer's
+//! numbers are never sent, so no device opens and nothing is rendered; turned off later, the
+//! master is 0 and the music stops. `--no-audio` gives the host no maker at all.
 //!
 //! **The schedule**: a play asked for with a delay waits here until the frame its moment falls
 //! in, and is sent with the remainder as its delay, under one frame long, so the mixer starts it
@@ -27,6 +29,7 @@
 //! turn a frame ends on is heard: a frame that applies several actions sounds the last.
 
 mod makers;
+mod music;
 mod set;
 mod turn;
 mod ui;
@@ -35,13 +38,14 @@ mod world;
 use crate::client::watch::{Seen, Tracked};
 use crate::frontend::{
     Audio, AudioParams, BUS_ALERTS, BUS_COMBAT, BUS_INTERFACE, BUS_MAGIC, BUS_MUSIC, BUS_WORLD,
-    BUSES, BufferMaker, InputEvent, MixParams, Play,
+    BUSES, BufferMaker, InputEvent, MixParams, Play, StreamMaker,
 };
 use crate::game::Game;
 use crate::settings::AudioSettings;
 use ascmearc_core::content::Content;
+use ascmearc_core::content::music::Place;
 use ascmearc_synth::Category;
-pub use makers::SetMaker;
+pub use makers::{MUSIC, MusicMaker, SetMaker};
 pub use set::Packed;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -79,6 +83,10 @@ pub struct Sound {
     known: turn::Known,
     /// The happenings of a turn shown since the last frame, for it to play.
     shown: Option<Vec<turn::Perceived>>,
+    /// Where the player is, for the music: the title until a run is read.
+    place: Option<Place>,
+    /// What the music has been told.
+    music: music::Music,
 }
 
 impl Sound {
@@ -99,6 +107,8 @@ impl Sound {
             applied: None,
             known: turn::Known::new(),
             shown: None,
+            place: Some(Place::Title),
+            music: music::Music::default(),
         }
     }
 
@@ -106,6 +116,8 @@ impl Sound {
     /// frame to play. `motion` is the effect's switch: without it every moment is the turn's
     /// start. Nothing of it reaches the simulation.
     pub fn turn(&mut self, run: Option<&Tracked<Game>>, motion: bool) {
+        // The music's place: no run is the title. A run has no cue yet.
+        self.place = run.is_none().then_some(Place::Title);
         let Some(run) = run else {
             (self.applied, self.shown) = (None, None);
             self.known.clear();
@@ -126,6 +138,18 @@ impl Sound {
     /// with `--no-audio`.
     pub fn maker(&self) -> Option<Box<dyn BufferMaker>> {
         (!self.off).then(|| Box::new(SetMaker::default()) as Box<dyn BufferMaker>)
+    }
+
+    /// The stream makers, each with the kind of piece it builds, asked for once when the host
+    /// starts, after [`Sound::maker`]; none with `--no-audio`.
+    pub fn streams(&self) -> Vec<(u16, Box<dyn StreamMaker>)> {
+        if self.off {
+            return Vec::new();
+        }
+        vec![(
+            MUSIC,
+            Box::new(MusicMaker::default()) as Box<dyn StreamMaker>,
+        )]
     }
 
     /// The host's news: a device opened or closed.
@@ -154,6 +178,16 @@ impl Sound {
         };
         let dt = f64::from(dt.max(0.0));
         self.clock += dt;
+        if !self.off {
+            audio.streams = self.music.frame(&music::Now {
+                settings,
+                content,
+                place: self.place,
+                open: self.open,
+                quiet,
+                clock: self.clock,
+            });
+        }
         if self.off || !settings.sound {
             self.waiting.clear();
             self.shown = None;
@@ -253,8 +287,8 @@ pub fn bus(category: Category) -> u8 {
     }
 }
 
-/// The levels and the speakers: the master, and the three rows on the five buses (§6.2). Music
-/// and ambience have no row yet and play at the master.
+/// The levels and the speakers: the master, and the four rows on the six buses (§6.2; the
+/// Music row, docs/design/music.md §12.4). Ambience has no row yet and plays at the master.
 fn params(settings: &AudioSettings) -> AudioParams {
     let mut buses = [1.0; BUSES];
     buses[usize::from(BUS_INTERFACE)] = gain(settings.interface);
@@ -262,6 +296,7 @@ fn params(settings: &AudioSettings) -> AudioParams {
         buses[usize::from(bus)] = gain(settings.game);
     }
     buses[usize::from(BUS_ALERTS)] = gain(settings.alerts);
+    buses[usize::from(BUS_MUSIC)] = gain(settings.music);
     AudioParams {
         master: if settings.sound {
             gain(settings.master)
@@ -308,9 +343,12 @@ fn mix_params(content: &Content) -> MixParams {
         limiter_release: mix.limiter.release as f32,
         wake: mix.setup.wake as f32,
         cache_mb: sounds.limits().cache_mb as f32,
+        resume_fade: mix.music.resume_fade as f32,
     }
 }
 
+#[cfg(test)]
+mod music_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]

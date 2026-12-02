@@ -211,9 +211,10 @@ checked: docs/dev/audio.md. A sound of category `music` is a **patch**, kept apa
 (`Sounds::patches`): the map cannot name one and the sound set holds none.
 
 **Music** (`music/`, #2304) is each piece's score (`<id>.abc`) and performance (`<id>.toml`),
-paired by stem, beside `limits.toml` and `defaults.toml`. `content/music/load.rs` reads it right
-after the sounds, whose patches it plays: each piece is compiled, checked, and packed at load, so
-a wrong note fails the load with its file and line. Presentation only, and not in the content
+paired by stem, beside `limits.toml`, `defaults.toml`, and `cues.toml` (which piece plays
+where). `content/music/load.rs` reads it right after the sounds, whose patches it plays: each
+piece is compiled, checked, and packed at load, so a wrong note fails the load with its file
+and line. Presentation only, and not in the content
 fingerprint. What is checked: docs/dev/music.md "The loader".
 
 ## The loader's whole-set checks

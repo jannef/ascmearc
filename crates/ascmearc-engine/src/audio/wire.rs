@@ -19,7 +19,7 @@ const PLAY: u32 = 5;
 const STOP: u32 = 6;
 
 /// The most words one command takes.
-pub const LONGEST: usize = 12;
+pub const LONGEST: usize = 13;
 
 const SPEAKER_KINDS: [Speakers; 7] = [
     Speakers::Auto,
@@ -51,6 +51,7 @@ pub fn write(command: Command, words: &mut Vec<u32>) {
                 f(mix.limiter_release),
                 f(mix.wake),
                 f(mix.cache_mb),
+                f(mix.resume_fade),
             ]);
         }
         Command::Levels { master, buses } => {
@@ -101,6 +102,7 @@ pub fn read(words: &[u32]) -> Option<(Command, usize)> {
                 limiter_release: f(9)?,
                 wake: f(10)?,
                 cache_mb: f(11)?,
+                resume_fade: f(12)?,
             })
         }
         LEVELS => {
@@ -135,7 +137,7 @@ pub fn read(words: &[u32]) -> Option<(Command, usize)> {
         _ => return None,
     };
     let length = match command {
-        Command::Mix(_) => 12,
+        Command::Mix(_) => 13,
         Command::Levels { .. } => 2 + BUSES,
         Command::Hush(_) | Command::Speakers(_) => 2,
         Command::Play(_) => 11,

@@ -183,6 +183,12 @@ fn a_changed_volume_beeps_on_the_rows_own_bus() {
     };
     assert_eq!(Ui::volume(&settings, &mono), None);
     assert_eq!(Ui::volume(&settings, &settings), None);
+    // Nor does the Music row: it is heard in the music itself.
+    let music = AudioSettings {
+        music: 50,
+        ..settings
+    };
+    assert_eq!(Ui::volume(&settings, &music), None);
 }
 
 #[test]

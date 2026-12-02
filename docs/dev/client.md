@@ -991,11 +991,13 @@ all.
   hush of `mute_unfocused`), and the teardown stops it. The headless host ignores
   `Frame::audio`; the web host forwards it to the page's sound ("The web's output") but for its stream
   commands: it asks no `App::streams`, and `Audio::streams` is dropped there (music on the web
-  is M6, `docs/design/music.md`). The game gives a maker unless `--no-audio` (docs/dev/audio.md "In the
-  game").
+  is M6, `docs/design/music.md`). The game gives a maker, and the music's stream maker
+  (`audio/makers.rs`'s `MusicMaker`, kind `MUSIC`), unless `--no-audio` (docs/dev/audio.md "In
+  the game", docs/dev/music.md "The title's music").
 - **The set-up thread** (`audio/setup.rs`, `Setup::run`). It opens nothing until the first
-  `MixParams`, whose `wake` (the mix file's `[setup].wake`, held within `WAKE`, 0.01 to 1 s)
-  and `cache_mb` (the limits', at most `CACHE_MB_MAX`) it reads; the mixer reads neither. Then
+  `MixParams`, whose `wake` (the mix file's `[setup].wake`, held within `WAKE`, 0.01 to 1 s),
+  `cache_mb` (the limits', at most `CACHE_MB_MAX`), and `resume_fade` (the mix file's
+  `[music].resume_fade`) it reads; the mixer reads none of them. Then
   it sleeps on its channel until a message or the wake, and at each wake empties the current
   mixer's garbage and misses rings and the closed mixers' garbage rings, and asks the system for
   its default output. While it has work it takes its messages between two `BufferMaker::step`s
@@ -1047,9 +1049,11 @@ all.
   yet on its ring are dropped, and each slot that plays is to resume; once a device is open
   and the closed ones' garbage is all back, each is started again (`play(piece,
   Some(mark))`, or from the start if its stream never reached the mixer) with its bus, gain,
-  and controls and a fade in of `RESUME_FADE` (0.25 s; the mix file's `[music].resume_fade`
-  with M5), its piece built first at a new rate, before any buffer. At the same rate the
-  makers keep their builds: nothing is built again. At the thread's end, the supply and garbage rings of a
+  and controls and a fade in of the mix file's `[music].resume_fade` (0.25 s, in
+  `MixParams`, given to `Streaming::mix`), its piece built first at a new rate, before any
+  buffer. At the same rate the makers keep their builds: nothing is built again. **A `Play`
+  for a slot still to resume** takes the resume's place: the old piece is not started again,
+  nor built first for it (#2398's review). At the thread's end, the supply and garbage rings of a
   `Closing` whose audio side has not let go are leaked with its references, so a start on the
   one, or a stream the mixer hands to the other when it lets go, is never freed by that side. Tests: `audio/streaming_tests.rs` (one thread) and
   `tests/audio_streams.rs` (the fake device of `tests/support/audio_fake.rs`, shared with

@@ -16,7 +16,7 @@ are the same (`data/sounds/`, docs/dev/audio.md): a mod replaces a family of sou
 replaces `limits.toml`, `mix.toml`, or the event map `map.toml`; like any content file they make it a content mod. Music
 is the same (`music/`, docs/dev/music.md "The loader"): a mod replaces a piece's score
 (`music/<id>.abc`) or its performance (`.toml`), each whole, adds a piece (both files), or
-replaces `limits.toml` or `defaults.toml`; a patch is a sound (`data/sounds/`, category `music`).
+replaces `limits.toml`, `defaults.toml`, or `cues.toml` (which piece plays where); a patch is a sound (`data/sounds/`, category `music`).
 Mods are data, never code. Every other `.toml` file under the folder is content, and so is a
 score directly under its `music/` (`content::is_content_file`); other files (a README, a
 picture) are left alone. **A language file merges by id** instead (#1892): a mod's file under `lang/` at a

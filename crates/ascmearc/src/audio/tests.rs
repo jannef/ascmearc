@@ -108,6 +108,7 @@ fn the_rows_set_the_buses_by_the_square_of_their_share() {
         interface: 50,
         game: 100,
         alerts: 0,
+        music: 30,
         mute_unfocused: false,
         speakers: Speakers::TwoOne,
         ..AudioSettings::default()
@@ -119,6 +120,7 @@ fn the_rows_set_the_buses_by_the_square_of_their_share() {
         assert_eq!(params.buses[usize::from(bus)], 1.0);
     }
     assert_eq!(params.buses[usize::from(BUS_ALERTS)], 0.0);
+    assert!((params.buses[usize::from(BUS_MUSIC)] - 0.09).abs() < 1e-6);
     assert!(!params.mute_unfocused);
     assert_eq!(params.speakers, Speakers::TwoOne);
 }
@@ -131,6 +133,7 @@ fn the_mixer_numbers_are_the_mix_files() {
     assert_eq!(params.voices, mix.voices.count);
     assert_eq!(params.wake, mix.setup.wake as f32);
     assert_eq!(params.cache_mb, limits.cache_mb as f32);
+    assert_eq!(params.resume_fade, mix.music.resume_fade as f32);
     // −1 dBFS.
     assert!((params.limiter_ceiling - 0.891_250_9).abs() < 1e-6);
     // The shipped file spares the alerts, and nothing else.

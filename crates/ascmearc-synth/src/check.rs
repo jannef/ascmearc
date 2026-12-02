@@ -14,7 +14,9 @@
 use std::fmt;
 
 use crate::slot::{self, Shift};
-use crate::sound::{Jitter, Jump, Layer, Limits, Move, PatchLimits, Sound, Wave};
+use crate::sound::{
+    Jitter, Jump, Layer, Limits, MAX_PARTIALS, Move, PatchLimits, Pluck, Sound, Wave,
+};
 
 /// An inclusive range of a field.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -124,6 +126,23 @@ pub mod range {
     pub const DRIVE: Range = Range::new(1.0, 24.0);
     /// Hz: the device rates every guarantee holds at.
     pub const RATE: Range = Range::new(8000.0, 768_000.0);
+
+    /// Times the layer's pitch: a partial's `ratio`.
+    pub const PARTIAL_RATIO: Range = Range::new(0.1, 32.0);
+    /// dB: a partial's `level` against the bank's others.
+    pub const PARTIAL_LEVEL: Range = Range::new(-60.0, 0.0);
+    /// Seconds: a partial's `attack`.
+    pub const PARTIAL_ATTACK: Range = Range::new(0.0, 4.0);
+    /// Seconds to fall 60 dB: a partial's `decay`.
+    pub const PARTIAL_DECAY: Range = Range::new(0.01, 30.0);
+    /// Copies: `unison.voices`.
+    pub const UNISON_VOICES: Range = Range::new(2.0, crate::sound::Unison::MOST as f64);
+    /// Cents from the lowest copy to the highest: `unison.detune`.
+    pub const UNISON_DETUNE: Range = Range::new(0.0, 100.0);
+    /// A share: `unison.spread`, `unison.phase`, `pluck.bright`.
+    pub const SHARE: Range = Range::new(0.0, 1.0);
+    /// Seconds the fundamental takes to fall 60 dB: `pluck.ring`.
+    pub const PLUCK_RING: Range = Range::new(0.05, 20.0);
 }
 
 /// The most jumps a layer may have.
@@ -305,10 +324,14 @@ pub fn validate_patch(sound: &Sound, limits: &PatchLimits) -> Result<(), Error> 
         if written.pan != 0.0 {
             return Err(at(("pan", Problem::NotInPatch)));
         }
+        if written.unison.is_some_and(|unison| unison.spread != 0.0) {
+            return Err(at(("unison.spread", Problem::NotInPatch)));
+        }
         // `scaled` with no shift is the layer as written, its jumps left to `check_layer`.
         let mut layer = slot::scaled(written, &Shift::NONE);
         layer.hold = range::HOLD.max;
         check_layer(&layer, &written.jumps, 1.0).map_err(at)?;
+        check_partials(written, 1.0).map_err(at)?;
     }
     Ok(())
 }
@@ -376,13 +399,13 @@ fn check_sound(sound: &Sound, limits: &Limits) -> Result<(), Fault> {
 /// Every layer and the sound's length, with the numbers as `shift` makes them.
 fn check_at(sound: &Sound, shift: &Shift, length: Range) -> Result<(), Error> {
     for (index, layer) in sound.layers.iter().enumerate() {
-        check_layer(&slot::scaled(layer, shift), &layer.jumps, shift.time).map_err(
-            |(field, problem)| Error {
+        check_layer(&slot::scaled(layer, shift), &layer.jumps, shift.time)
+            .and_then(|()| check_partials(layer, shift.time))
+            .map_err(|(field, problem)| Error {
                 layer: Some(index + 1),
                 field,
                 problem,
-            },
-        )?;
+            })?;
     }
     in_range("length", slot::length(sound, shift), length).map_err(of_sound)
 }
@@ -423,7 +446,7 @@ fn check_jitter(sound: &Sound, length: Range) -> Result<(), Error> {
         return Ok(());
     }
     // A noise is drawn from the slot's seed, so it differs between slots by itself.
-    let noisy = sound.layers.iter().any(|layer| !layer.wave.pitched());
+    let noisy = sound.layers.iter().any(|layer| layer.wave.drawn());
     if !varies && !noisy {
         return Err(of_sound(("variations", Problem::Same)));
     }
@@ -558,6 +581,7 @@ fn check_layer(layer: &Layer, jumps: &[Jump], time: f64) -> Result<(), Fault> {
     }
     check_stages(layer)?;
     crate::winds::check(layer)?;
+    check_strings(layer)?;
 
     // What changes a pitch means nothing where there is none.
     let Some(freq) = &layer.freq else {
@@ -610,21 +634,61 @@ fn check_layer(layer: &Layer, jumps: &[Jump], time: f64) -> Result<(), Fault> {
     let (below, above) = crate::winds::scoop_reach(layer);
     lowest += below;
     highest += above;
+    // The copies reach half the detune either side (`unison.rs`).
+    if let Some(unison) = &layer.unison {
+        lowest -= unison.detune / 200.0;
+        highest += unison.detune / 200.0;
+    }
+    // A pluck's line holds nothing lower than its `lowest`.
+    let floor = match layer.wave {
+        Wave::Pluck => layer.pluck.unwrap_or(Pluck::DEFAULT).lowest,
+        _ => range::FREQ.min,
+    };
+    let reach = Range::new(floor.max(range::FREQ.min), range::FREQ.max);
     // The extremes the pitch can reach. With no jump and no vibrato both factors are exactly 1.
     for (end, semitones) in [
         (freq.from.min(freq.to), lowest),
         (freq.from.max(freq.to), highest),
     ] {
         let value = end * libm::exp2(semitones / 12.0);
-        if !range::FREQ.holds(value) {
+        if !reach.holds(value) {
             return Err((
                 "freq",
                 Problem::Reaches {
                     value,
-                    range: range::FREQ,
+                    range: reach,
                 },
             ));
         }
+    }
+    Ok(())
+}
+
+/// A layer's unison and its pluck (docs/design/synth-orchestra/strings.md).
+fn check_strings(layer: &Layer) -> Result<(), Fault> {
+    if let Some(unison) = &layer.unison {
+        if !layer.wave.pitched() || layer.wave == Wave::Pluck {
+            let needs = "a sine, triangle, saw, or pulse wave";
+            return Err(("unison", Problem::Needs { needs }));
+        }
+        in_range(
+            "unison.voices",
+            f64::from(unison.voices),
+            range::UNISON_VOICES,
+        )?;
+        in_range("unison.detune", unison.detune, range::UNISON_DETUNE)?;
+        in_range("unison.spread", unison.spread, range::SHARE)?;
+        in_range("unison.phase", unison.phase, range::SHARE)?;
+    }
+    if let Some(pluck) = &layer.pluck {
+        if layer.wave != Wave::Pluck {
+            let needs = "a pluck wave";
+            return Err(("pluck", Problem::Needs { needs }));
+        }
+        in_range("pluck.ring", pluck.ring, range::PLUCK_RING)?;
+        in_range("pluck.damp", pluck.damp, range::CORNER)?;
+        in_range("pluck.bright", pluck.bright, range::SHARE)?;
+        in_range("pluck.lowest", pluck.lowest, range::FREQ)?;
     }
     Ok(())
 }
@@ -657,5 +721,44 @@ fn check_stages(layer: &Layer) -> Result<(), Fault> {
         in_range("drive", drive, range::DRIVE)?;
     }
     in_range("pan", layer.pan, range::SIDE)?;
+    Ok(())
+}
+
+/// A layer's bank of partials (docs/design/synth-orchestra/percussion.md): a pitched wave's, at
+/// most [`MAX_PARTIALS`], each number in its range with its times stretched by `time` (a
+/// slot's `jitter.time`). `layer` is the written one.
+fn check_partials(layer: &Layer, time: f64) -> Result<(), Fault> {
+    if layer.partials.is_empty() {
+        return Ok(());
+    }
+    if !layer.wave.pitched() {
+        let needs = "a pitched wave";
+        return Err(("partials", Problem::Needs { needs }));
+    }
+    // A pluck's loop and a section's copies are each in the one wave's place, as a bank is.
+    if layer.wave == Wave::Pluck || layer.unison.is_some() {
+        let needs = "a sine, triangle, saw, or pulse wave with no `unison`";
+        return Err(("partials", Problem::Needs { needs }));
+    }
+    if layer.partials.len() > MAX_PARTIALS {
+        let problem = Problem::Count {
+            count: layer.partials.len(),
+            min: 0,
+            max: MAX_PARTIALS,
+        };
+        return Err(("partials", problem));
+    }
+    for partial in &layer.partials {
+        in_range("partials.ratio", partial.ratio, range::PARTIAL_RATIO)?;
+        in_range("partials.level", partial.level, range::PARTIAL_LEVEL)?;
+        in_range(
+            "partials.attack",
+            partial.attack * time,
+            range::PARTIAL_ATTACK,
+        )?;
+        if let Some(decay) = partial.decay {
+            in_range("partials.decay", decay * time, range::PARTIAL_DECAY)?;
+        }
+    }
     Ok(())
 }

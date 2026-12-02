@@ -1,0 +1,258 @@
+//! The music's commands (docs/design/music.md §12.3): the cued pieces loaded once a device is
+//! open, the title's piece played after `start_delay` and stopped when it is left, muted by the
+//! Music row and the sound switch, Mono, another content, a capture, and `--no-audio`. And the
+//! maker the host is given builds the shipped Vorspiel and plays it, from its start and from a
+//! mark.
+
+use super::*;
+use crate::frontend::{Mark, Step, StreamCommand};
+use std::sync::LazyLock;
+
+fn content() -> Arc<Content> {
+    static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
+        ascmearc_assets::content()
+            .expect("built-in content loads")
+            .into()
+    });
+    CONTENT.clone()
+}
+
+/// An eighth of a second, exact in binary: the start delay is eight frames of it.
+const FRAME: f32 = 0.125;
+
+/// The frames the title holds before its piece begins.
+fn delay(content: &Content) -> usize {
+    (content.sounds().mix().music.start_delay / f64::from(FRAME)).ceil() as usize
+}
+
+const OPENED: InputEvent = InputEvent::AudioOpened { rate: 48000 };
+
+/// The Vorspiel's number: its index among the content's pieces.
+fn vorspiel(content: &Content) -> u32 {
+    let (index, piece) = content.music().cue(Place::Title).expect("a title cue");
+    assert_eq!(piece.id, "rheingold_vorspiel");
+    index as u32
+}
+
+/// A command's shape, for comparing: its name, and the piece, fade, or value it carries.
+fn shape(command: &StreamCommand) -> (&'static str, u32, f32) {
+    match command {
+        StreamCommand::Load { piece, .. } => ("load", *piece, 0.0),
+        StreamCommand::Play { piece, fade, .. } => ("play", *piece, *fade),
+        StreamCommand::Gain { gain, .. } => ("gain", 0, *gain),
+        StreamCommand::Set { value, .. } => ("set", 0, *value),
+        StreamCommand::Stop { fade, .. } => ("stop", 0, *fade),
+        StreamCommand::Forget { piece } => ("forget", *piece, 0.0),
+    }
+}
+
+/// The frames' commands, `frames` frames of `settings` at the title (`run` false) or in a run.
+fn frames(
+    sound: &mut Sound,
+    settings: &AudioSettings,
+    content: &Arc<Content>,
+    run: bool,
+    frames: usize,
+) -> Vec<(usize, (&'static str, u32, f32))> {
+    let mut out = Vec::new();
+    for frame in 0..frames {
+        sound.place = (!run).then_some(Place::Title);
+        let audio = sound.frame(settings, content, &[], FRAME, false);
+        out.extend(audio.streams.iter().map(|c| (frame, shape(c))));
+    }
+    out
+}
+
+#[test]
+fn the_title_plays_its_cue_after_the_delay_and_stops_when_left() {
+    let (content, settings) = (content(), AudioSettings::default());
+    let mix = content.sounds().mix().music;
+    let piece = vorspiel(&content);
+    let mut sound = Sound::new(false);
+    // No device yet: nothing is said of the music.
+    assert!(frames(&mut sound, &settings, &content, false, 3).is_empty());
+    // A device: the cued piece's bytes, once; the title has held for three frames already.
+    sound.event(&OPENED);
+    let opened = frames(&mut sound, &settings, &content, false, 10);
+    let at = delay(&content) - 3;
+    assert_eq!(
+        opened,
+        [
+            (0, ("load", piece, 0.0)),
+            (at, ("play", piece, mix.fade_in as f32)),
+            (at, ("set", 0, 0.0)),
+        ]
+    );
+    // A run: the piece fades out; nothing more while it lasts.
+    let run = frames(&mut sound, &settings, &content, true, 30);
+    assert_eq!(run, [(0, ("stop", 0, mix.fade_out as f32))]);
+    // Back to the title: from bar 1 again, after the delay, and the bytes are not sent again.
+    let back = frames(&mut sound, &settings, &content, false, 20);
+    let at = delay(&content);
+    assert_eq!(
+        back,
+        [
+            (at, ("play", piece, mix.fade_in as f32)),
+            (at, ("set", 0, 0.0))
+        ]
+    );
+    // A device that closes and opens again: the host resumes the piece; the client says nothing.
+    sound.event(&InputEvent::AudioClosed);
+    sound.event(&OPENED);
+    assert!(frames(&mut sound, &settings, &content, false, 20).is_empty());
+}
+
+#[test]
+fn the_music_row_and_the_sound_switch_stop_it_and_mono_is_a_control() {
+    let (content, settings) = (content(), AudioSettings::default());
+    let mix = content.sounds().mix().music;
+    let piece = vorspiel(&content);
+    let mut sound = Sound::new(false);
+    sound.event(&OPENED);
+    // The bytes are the piece's as core packed them, for the music's maker.
+    let first = sound.frame(&settings, &content, &[], FRAME, false).streams;
+    let [StreamCommand::Load { kind, bytes, .. }] = first.as_slice() else {
+        panic!("{first:?}");
+    };
+    assert_eq!(*kind, MUSIC);
+    assert!(Arc::ptr_eq(
+        bytes,
+        &content.music().all()[piece as usize].packed
+    ));
+    assert_eq!(frames(&mut sound, &settings, &content, false, 20).len(), 2);
+    // Mono: a control of the slot, while it plays.
+    let mono = AudioSettings {
+        mono: true,
+        ..settings
+    };
+    assert_eq!(
+        frames(&mut sound, &mono, &content, false, 3),
+        [(0, ("set", 0, 1.0))]
+    );
+    // The row to 0: stopped over the short fade, and nothing more.
+    let silent = AudioSettings { music: 0, ..mono };
+    assert_eq!(
+        frames(&mut sound, &silent, &content, false, 20),
+        [(0, ("stop", 0, mix.mute_fade as f32))]
+    );
+    // Up again: the title has held long since, so it begins at once, in mono.
+    assert_eq!(
+        frames(&mut sound, &mono, &content, false, 2),
+        [
+            (0, ("play", piece, mix.fade_in as f32)),
+            (0, ("set", 0, 1.0))
+        ]
+    );
+    // The sound switched off: the same.
+    let off = AudioSettings {
+        sound: false,
+        ..mono
+    };
+    assert_eq!(
+        frames(&mut sound, &off, &content, false, 5),
+        [(0, ("stop", 0, mix.mute_fade as f32))]
+    );
+}
+
+#[test]
+fn another_content_stops_and_forgets_the_old_pieces_first() {
+    let (content, settings) = (content(), AudioSettings::default());
+    let piece = vorspiel(&content);
+    let mut sound = Sound::new(false);
+    sound.event(&OPENED);
+    frames(&mut sound, &settings, &content, false, 20);
+    let other: Arc<Content> = ascmearc_assets::content().expect("loads").into();
+    let fade = content.sounds().mix().music.fade_out as f32;
+    let swapped = frames(&mut sound, &settings, &other, false, 1);
+    assert_eq!(
+        swapped,
+        [
+            (0, ("stop", 0, fade)),
+            (0, ("forget", piece, 0.0)),
+            (0, ("load", piece, 0.0)),
+            (0, ("play", piece, 0.0)),
+            (0, ("set", 0, 0.0)),
+        ]
+    );
+}
+
+#[test]
+fn a_capture_and_no_audio_play_nothing() {
+    let (content, settings) = (content(), AudioSettings::default());
+    let mut quiet = Sound::new(false);
+    quiet.event(&OPENED);
+    for _ in 0..30 {
+        let audio = quiet.frame(&settings, &content, &[], FRAME, true);
+        assert!(
+            audio
+                .streams
+                .iter()
+                .all(|c| matches!(c, StreamCommand::Load { .. }))
+        );
+    }
+    let mut none = Sound::new(true);
+    assert!(none.streams().is_empty());
+    none.event(&OPENED);
+    for _ in 0..30 {
+        let audio = none.frame(&settings, &content, &[], FRAME, false);
+        assert!(audio.streams.is_empty());
+    }
+}
+
+#[test]
+fn the_maker_builds_the_vorspiel_and_plays_it_from_its_start_and_from_a_mark() {
+    let content = content();
+    let piece = vorspiel(&content);
+    let packed = &content.music().all()[piece as usize].packed;
+    let sound = Sound::new(false);
+    let mut makers = sound.streams();
+    assert_eq!(makers.len(), 1);
+    let (kind, maker) = &mut makers[0];
+    assert_eq!(*kind, MUSIC);
+    maker.load(piece, packed).expect("loads");
+    // Not built: no stream.
+    maker.open(48000);
+    assert!(maker.play(piece, None).is_none());
+    let mut steps = 0;
+    loop {
+        steps += 1;
+        match maker.build(piece) {
+            Step::More => {}
+            Step::Done(()) => break,
+            Step::Failed(why) => panic!("{why}"),
+        }
+    }
+    assert!(steps > 1, "built in steps");
+    // Built: the same bits as the offline rendering, from bar 1.
+    let mut stream = maker.play(piece, None).expect("a stream");
+    let mut out = vec![0.0f32; 2 * 4800];
+    assert!(stream.render(&mut out));
+    let reference = ascmearc_music::render(packed, 48000, &[4800], 4800).expect("renders");
+    assert_eq!(out, reference);
+    let mark = stream.mark();
+    assert_eq!(
+        mark,
+        Mark(
+            ascmearc_music::Mark {
+                part: ascmearc_music::Part::First,
+                frames: 4800,
+                rate: 48000,
+            }
+            .words()
+        )
+    );
+    // Another rate: built again, and resumed from the mark.
+    maker.open(96000);
+    assert!(
+        maker.play(piece, None).is_none(),
+        "nothing built at 96 kHz yet"
+    );
+    while let Step::More = maker.build(piece) {}
+    assert!(maker.play(piece, Some(mark)).is_some());
+    assert!(
+        maker.play(piece, Some(Mark([0, u64::MAX]))).is_none(),
+        "no such mark"
+    );
+    maker.forget(piece);
+    assert!(maker.play(piece, None).is_none());
+}

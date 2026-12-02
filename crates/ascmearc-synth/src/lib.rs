@@ -18,6 +18,10 @@
 //! - [`slot`]: a sound's slots, their seeds, and their jitter.
 //! - `control`: every value that changes, as a closed formula of time.
 //! - `osc`, `noise`: the waves.
+//! - `partials`: a layer's bank of partials at free ratios, each with its own fall: the struck
+//!   metals (docs/design/synth-orchestra/percussion.md).
+//! - `unison`, `pluck`: a layer's oscillator as a section of copies, and the plucked string's
+//!   tuned delay line (docs/design/synth-orchestra/strings.md).
 //! - `filter`: a layer's low-pass and high-pass, and the sound's two: the band's top and the
 //!   DC blocker.
 //! - `rough`: `crush_rate`, `crush_bits`, and `drive`.
@@ -60,12 +64,12 @@
 //!
 //! | Function | Used for |
 //! |---|---|
-//! | `sin`, `cos` | the sine wave, vibrato, tremolo, the tail's fade, the reports' transform |
+//! | `sin`, `cos` | the sine wave, vibrato, tremolo, the tail's fade, the reports' transform, a pluck's tuning |
 //! | `tan` | the filters' and the K-weighting's corners, always under a quarter turn |
-//! | `atan` | the brown noise's power, once a layer |
-//! | `exp`, `exp2`, `pow` | the envelope's fall, moves and semitones, decibels to gains |
+//! | `atan` | the brown noise's power, once a layer; a pluck's low-pass's delay |
+//! | `exp`, `exp2`, `pow` | the envelope's fall, moves and semitones, decibels to gains, a pluck's loss, unison's cents |
 //! | `log2`, `log10` | a move's span in octaves, a loudness in decibels |
-//! | `sqrt` | levels |
+//! | `sqrt` | levels, a pluck's pole |
 //! | `floor`, `ceil`, `round` | phases, lengths, the crush's steps |
 //!
 //! `tests/libm_allowlist.rs` reads the crate's sources and fails on a call of any other `libm`
@@ -111,13 +115,16 @@ pub mod loudness;
 mod noise;
 mod note;
 mod osc;
+mod partials;
 pub mod player;
+mod pluck;
 mod rough;
 pub mod set;
 pub mod slot;
 pub mod sound;
 mod space;
 pub mod stats;
+mod unison;
 pub mod voice;
 pub mod winds;
 
@@ -129,8 +136,8 @@ pub use loudness::Loudness;
 pub use note::{tail_samples, tail_seconds};
 pub use player::{Param, Patch, Player, Ramp, Setup, Start, Tables};
 pub use sound::{
-    Breath, Category, Curve, Echo, Formant, Jitter, Jump, Layer, Limits, Move, Onset, PatchLimits,
-    Reverb, Scoop, Sound, Tremolo, Vibrato, Wave,
+    Breath, Category, Curve, Echo, Formant, Jitter, Jump, Layer, Limits, MAX_PARTIALS, Move, Onset,
+    Partial, PatchLimits, Pluck, Reverb, Scoop, Sound, Tremolo, Unison, Vibrato, Wave,
 };
 pub use voice::{Rendering, Voice, render, render_muffled};
 
@@ -153,6 +160,8 @@ mod note_tests;
 #[cfg(test)]
 mod osc_tests;
 #[cfg(test)]
+mod partials_tests;
+#[cfg(test)]
 mod patch_tests;
 #[cfg(test)]
 mod proptests;
@@ -166,6 +175,8 @@ mod set_tests;
 mod slot_tests;
 #[cfg(test)]
 mod space_tests;
+#[cfg(test)]
+mod strings_tests;
 #[cfg(test)]
 mod test_support;
 #[cfg(test)]

@@ -133,23 +133,39 @@
 #   faint      the dimmest glyph's ink, a share of the darkest's (0 to 1): what was only
 #              remembered is drawn fainter
 #   patchy     how unevenly the cells turn to paper, a share of `paper`'s length (0 to 1)
+#   edge_dark  how much darker the sheet's very edge is than its browning (0 to 1); warmth:
+#              how much the parchment's tone wanders between warm and cool (0 to 1)
+#              The paper's grain and the fire are dabs, free glyphs smaller than a cell on the
+#              title's lattice (`[canvas]`, `[brush]`), as the night is painted:
+#   fibre      the share of the dabs that are a fibre of the paper (0 to 1), `fibre_glyphs`
+#   foxing     how much of the paper is foxed (0 to 1, more of it towards the rim), in
+#              `fox_glyphs`; creases: how many folds cross the sheet (0 to 4: down, across,
+#              down, across), their glyphs `crease_glyphs` (an across fold's, then a down
+#              fold's), how dark: `crease` (0 to 1)
+#   ink_vary   how unevenly the ink lies (0 to 1); bleed: how much of it bleeds into the paper
+#              about a glyph (0 to 1)
 #   scorch     the band of charring ahead of the flames, in cm (0 to 10): the paper browns,
-#              then darkens to scorched black through `scorched` (1 to 4 colours), and only
-#              then catches; flame_band: the flame rim behind the front, in cm (0.05 to 5)
-#   ragged     how ragged the front is, in cm (0 to 20): it starts where the player died and
-#              spreads outwards from there; edge_fires: how many more fires are lit on the
+#              then darkens to scorched black through `scorched` (1 to 4 colours), its dabs
+#              `scorch_glyphs` (light to heavy) coming in as the flames near, and only then
+#              catches; flame_band: the flame rim behind the front, in cm (0.05 to 5)
+#   ragged     how ragged the front is, in cm (0 to 20), and `fray` within a cell (0 to 5): it
+#              starts where the player died and spreads outwards from there; edge_fires: how
+#              many more fires are lit on the
 #              window's edge (0 to 4), `edge_fire` seconds after the first (0 to 60), each at
 #              a place of the edge at least `edge_far` (0 to 1) of the farthest distance from
 #              the death (chosen anew for each death)
 #   pieces     the size of the pieces the ash crumbles away in, finer than a cell, in cm
-#              (0.01 to 5): over the `ash` seconds after the flames have passed, the night
+#              (0.01 to 5): over the `ash` seconds after the char, the night
 #              shows through it piece by piece
 #   flicker    how many times a second a flame changes its glyph (0 to 30)
-#   ash        seconds a burnt cell lies as ash (0 to 10), its glyphs `ash_glyphs` in
-#              `ash_color` fading to dark, before the night shows; ash_flakes: a particle kind
-#              (one with a `rate`, whose `over` is `sky`) lifting off `ash_share` of them
-#   char       a burnt cell's colour; flame: a burning cell's glyph, hot to cooling (1 to 4
-#              colours); flame_glyphs; glow: how much it glows (0 to 1, blooms)
+#   char       the burnt paper's colour; char_band: how far behind the flames it lies as char,
+#              in cm (0 to 5), its dabs `char_glyphs`, `smoulder` of them still glowing (0 to 1)
+#   ash        seconds a place lies as ash after the char (0 to 10), the night coming up
+#              through it; `ash_dabs` of the dabs (0 to 1) a flake in `ash_glyphs` and
+#              `ash_color`, fading and drifting up; ash_flakes: a particle kind (one with a
+#              `rate`, whose `over` is `sky`) lifting off `ash_share` of the cells
+#   flame      a flame's dab, hot to cooling (1 to 4 colours); flame_glyphs; glow: how much
+#              brighter than its colour a flame is (0 to 1, blooms)
 #   heat       the light a burning cell throws on the paper about it
 #   embers     a particle kind (one with a `rate`, whose `over` is `sky`) rising from
 #              `embers_share` of the burning cells (0 to 1)
@@ -431,24 +447,41 @@ grain = 0.12
 hue = 0.3
 faint = 0.3
 patchy = 0.2
+edge_dark = 0.4
+warmth = 0.25
+fibre = 0.4
+fibre_glyphs = "-~'`,"
+foxing = 0.35
+fox_glyphs = ".·,:"
+creases = 3
+crease_glyphs = "-|"
+crease = 0.5
+ink_vary = 0.35
+bleed = 0.3
 scorch = 0.8
 scorched = ["#9a6630", "#4a2810", "#140a04"]
 flame_band = 0.4
 ragged = 1.5
+fray = 0.3
+scorch_glyphs = ".:;+%#"
 pieces = 0.25
 edge_fires = 1
 edge_fire = 2.5
 edge_far = 0.6
 flicker = 9.0
 char = "#160b05"
+char_band = 0.3
+char_glyphs = "%&#@"
+smoulder = 0.25
 flame = ["#fff0b0", "#ff9a3a", "#c23a10", "#3a1408"]
 flame_glyphs = "^*\"'"
 glow = 0.9
 heat = "#ff8a3a"
 embers = "death_embers"
 embers_share = 0.15
-ash = 2.5
+ash = 1.2
 ash_glyphs = "~,'`"
-ash_color = "#b8b0a4"
+ash_color = "#c4bcb0"
+ash_dabs = 0.35
 ash_flakes = "death_ash"
 ash_share = 0.04

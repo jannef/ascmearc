@@ -30,14 +30,15 @@
 use crate::finish::Finish;
 use crate::loudness::Loudness;
 use crate::sound::{
-    Breath, Category, Curve, Echo, Formant, Jitter, Jump, Layer, MAX_FORMANTS, Move, Onset, Reverb,
-    Scoop, Sound, Tremolo, Vibrato, Wave,
+    Breath, Category, Curve, Echo, Formant, Jitter, Jump, Layer, MAX_FORMANTS, Move, Onset,
+    Partial, Pluck, Reverb, Scoop, Sound, Tremolo, Unison, Vibrato, Wave,
 };
 use crate::voice::{self, Rendering, Voice};
 
 /// The format's number, which the seam's sound set carries for the maker to check. 2: the
-/// muffled renderings. 3: a layer's `bright`, `scoop`, `breath`, and `formants`.
-pub const KIND: u16 = 3;
+/// muffled renderings. 3: a layer's `bright`, `scoop`, `breath`, and `formants`. 4: a layer's
+/// partials. 5: a layer's `unison` and `pluck`.
+pub const KIND: u16 = 5;
 
 /// The most frames one step renders.
 pub const BLOCK: usize = 4096;
@@ -440,6 +441,24 @@ impl Out {
                 self.f64(value);
             }
         }
+        self.len(layer.partials.len());
+        for partial in &layer.partials {
+            self.f64(partial.ratio);
+            self.f64(partial.level);
+            self.f64(partial.attack);
+            self.option(partial.decay, Self::f64);
+        }
+        self.option(layer.unison, |out, unison| {
+            out.u32(unison.voices);
+            for value in [unison.detune, unison.spread, unison.phase] {
+                out.f64(value);
+            }
+        });
+        self.option(layer.pluck, |out, pluck| {
+            for value in [pluck.ring, pluck.damp, pluck.bright, pluck.lowest] {
+                out.f64(value);
+            }
+        });
     }
 
     fn loudness(&mut self, loudness: &Loudness) {
@@ -606,6 +625,7 @@ impl In<'_> {
             6 => Wave::Brown,
             7 => Wave::Lfsr,
             8 => Wave::LfsrShort,
+            9 => Wave::Pluck,
             other => return Err(format!("no wave {other}")),
         };
         let freq = self.option(Self::moving)?;
@@ -681,6 +701,23 @@ impl In<'_> {
                 })
             })?,
             formants: self.formants()?,
+            partials: self.partials()?,
+            unison: self.option(|input| {
+                Ok(Unison {
+                    voices: input.u32()?,
+                    detune: input.f64()?,
+                    spread: input.f64()?,
+                    phase: input.f64()?,
+                })
+            })?,
+            pluck: self.option(|input| {
+                Ok(Pluck {
+                    ring: input.f64()?,
+                    damp: input.f64()?,
+                    bright: input.f64()?,
+                    lowest: input.f64()?,
+                })
+            })?,
         })
     }
 
@@ -698,6 +735,19 @@ impl In<'_> {
             });
         }
         Ok(formants)
+    }
+
+    fn partials(&mut self) -> Result<Vec<Partial>, String> {
+        let mut partials = Vec::new();
+        for _ in 0..self.len()? {
+            partials.push(Partial {
+                ratio: self.f64()?,
+                level: self.f64()?,
+                attack: self.f64()?,
+                decay: self.option(Self::f64)?,
+            });
+        }
+        Ok(partials)
     }
 
     fn loudness(&mut self) -> Result<Loudness, String> {

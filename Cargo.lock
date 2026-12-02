@@ -184,6 +184,7 @@ dependencies = [
  "ascmearc-core",
  "ascmearc-engine",
  "ascmearc-icon",
+ "ascmearc-music",
  "ascmearc-synth",
  "clap",
  "directories",

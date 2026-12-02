@@ -357,28 +357,46 @@ feature is the map console's burn mask (`Frame::burn`, below).
   viewport (where the message line and the status bar were) are blank, so they turn to bare
   parchment and only the fire shows the night. Only what the map showed, so only the
   perception snapshot's (the fire's start is the perception's viewer). Each
-  cell gets its paper (ink by its glyph's brightness with `hue` of its colour, the parchment a
-  little browner under a bright background), its light's tone (the mottling `grain` and the
-  browned edges and blotches, in the light so the shader eases them from cell to cell), when it
-  turns (low noise, `patchy`), and when it catches. The burn runs as real paper burns: the
+  cell gets its paper (ink by its glyph's brightness with `hue` of its colour, uneven by
+  `ink_vary`, the parchment a little browner under a bright background), its light's tone (the
+  mottling `grain`, the browned edges and blotches darkest at the very edge, `edge_dark`, and a
+  tone wandering between warm and cool, `warmth`: in the light so the shader eases them from
+  cell to cell), when it turns (low noise, `patchy`), and when it catches. The burn runs as real paper burns: the
   window is a sheet `sheet_width` cm wide (42, A3), and the flame front spreads over it at
   `spread` cm a second (1.5, flat paper's speed) from the cell where the player died, lit at
   `burn`, and from `edge_fires` fires lit on the window's edge `edge_fire` seconds later (at
   places at least `edge_far` of the farthest distance from the death, chosen by where in the
-  level it was); a cell catches when the nearest front reaches it, made ragged by noise of
-  `ragged` cm. If that would take longer than `burn_most` seconds, the fronts are sped up to
-  end within it. The bands are in cm too: the charring `scorch` ahead of the front and the
-  flame rim `flame_band` behind it, so in seconds they are the band over the front's speed
-  (`Sheet::scorching`, `Sheet::burning`).
+  level it was); a place catches when the nearest front reaches it, made ragged by noise of
+  `ragged` cm and, within a cell, `fray` cm (`Front`: a cell at its middle, a dab at its own
+  place). If that would take longer than `burn_most` seconds, the fronts are sped up to
+  end within it. The bands are in cm too: the charring `scorch` ahead of the front, the
+  flame rim `flame_band` behind it, and the char `char_band` behind that, so in seconds they
+  are the band over the front's speed (`Sheet::scorching`, `Sheet::burning`,
+  `Sheet::charring`); then the ash lies `ash` seconds.
+- **The dabs** (`render/death/dabs.rs`, #2399, #2408): the paper's grain and the fire are drawn
+  as the title paints, in free glyphs smaller than a cell on the title's loose lattice (its
+  `Easel` and `[brush]`, so the same size and stray as the night's dabs), each with its own
+  moment on the front, sorted by it. Before the fire a dab may be a mark of the grain: a
+  crease along one of `creases` folds (`crease_glyphs`, a dark side and a light one), a spot
+  of foxing where its noise is high (`fox_glyphs`, more towards the rim), or a fibre
+  (`fibre_glyphs`, `fibre` of them, turned any way), its colour the paper's under it shaded;
+  and each inked cell's glyph is drawn again a little larger and faint, the ink `bleed`ing
+  into the paper. All of it comes in as its cell turns and goes as the charring darkens it.
+  On the fire every dab is, in turn: a mark of scorching (`scorch_glyphs`, light to heavy,
+  coming in at its own share of the band, browner and denser as the flames near, `heat` at
+  the very front); a flame (`flame_glyphs` changing `flicker` times a second, each at its own
+  beat, `flame` hot to cooling, brighter than its colour by `glow` so bloom takes it, leaping
+  a little above its place); char (`char_glyphs`, `smoulder` of them still glowing); and, for
+  `ash_dabs` of them, a flake of ash (`ash_glyphs`, `ash_color`) fading and drifting up.
 - **A moment** (`Sheet::look`): the light's saturation falls over `drain`; the cell eases to
   its paper and its light to its tone over `paper`; while the charring band passes it chars
   ahead of the flames (its light through `scorched`, brown to scorched black, the ink sinking
-  into it, and `heat` only at the very front); while the flame rim passes it is a flame glyph
-  (`flame_glyphs` changing `flicker` times a second, `flame` hot to cooling) over char with the
-  cell glow byte (`glow`, so bloom takes it) and `heat` as its light; then for `ash` seconds it
-  is a flake of ash (`ash_glyphs`, `ash_color`) fading to dark, crumbling away into the night
-  pixel by pixel (the burn mask, below); once the last of its pixels has (the latest of it and
-  its neighbours, `Sheet::gone`) it is a hole. Off the sheet (the light's margin
+  into it, and `heat` only at the very front); once caught it is burnt (`Look::Burnt`): the
+  night's white cell under the char's colour as light (with `heat` while it burns), walled
+  off from the paper beside it like the night, and under the ash the night comes up through
+  it (its light eases into the night's wash, and the night's dabs fade in over it), so the
+  light runs straight from the char into the night with no bright seam, the ash crumbling
+  away into the night pixel by pixel meanwhile (the burn mask, below); then it is a hole. Off the sheet (the light's margin
   outside the window, or everywhere when the map showed nothing to take) the night comes up
   over `night`.
 - **On the layers** (`ui/death_scene.rs`): the title scene is drawn as behind the menu
@@ -390,19 +408,23 @@ feature is the map console's burn mask (`Frame::burn`, below).
   particles only over holes, the embers anywhere), the embers' and the ash's rows (`embers` and
   `ash_flakes`, kinds of `data/particles/death.toml` whose `over` is `sky`, from `embers_share`
   of the burning cells while each burns and `ash_share` of the ash cells while each lies as
-  ash), and the sheet's free glyphs (drained, inked, gone when
-  their cell catches). `Layers::Death` owns the map's layers; `MapPresentation::dim` and the
+  ash), and the sheet's free glyphs (`Sheet::marks`: the bled ink, the grain, the creatures
+  drained, inked, and gone when their cell catches, and the fire's dabs; none brighter than
+  white with `glow` off). `Layers::Death` owns the map's layers; `MapPresentation::dim` and the
   particle kinds table treat it as the title. Once all is burnt the picture is the title
-  scene's, so leaving for the main menu changes nothing behind it.
+  scene's, so leaving for the main menu changes nothing behind it. When the window is resized
+  (the layout's generation changes) the sheet is taken again: the run is presented once more
+  for the new layout and copied onto the new grid, the scene's clock running on.
 - **The burn mask** (#2400; `ui/death_burn.rs`; the engine's `Frame::burn`, `docs/dev/client.md`
   "The frame"): the ash crumbles away finer than a cell. Its field is a texel a cell of the
-  sheet: the moment its flames have passed (`Sheet::crumbles`), and the night shown once a
-  pixel has crumbled, the wash there as the console shades a night cell (`shade` of white,
-  no floor; made again when the wash is). The map console reads the moment between the cells'
-  centres, so the front moves smoothly through each cell, and puts each pixel off by up to
-  `ash` seconds by a noise of pieces `pieces` cm across (`Sheet::piece`), so the ash goes in
-  ragged pieces; the time is the scene's, every frame. A cell's dabs and particles still show
-  cell by cell, once it is a hole. Off under a run and the title, and with `motion` off.
+  sheet: the moment its char has cooled and its ash begins (`Sheet::crumbles`), and the night
+  shown once a pixel has crumbled, the wash there as the console shades a night cell (`shade`
+  of white, no floor; made again when the wash is). The map console reads the moment between
+  the cells' centres, so the front moves smoothly through each cell, and puts each pixel off
+  by up to `ash` seconds by a noise of pieces `pieces` cm across (`Sheet::piece`): within the
+  `ash` seconds in which `Look::Burnt`'s night comes up, the ash goes in ragged pieces, and
+  the last pixel has by `Sheet::burnt`. The time is the scene's, every frame. Off under a run
+  and the title, and with `motion` off.
 - **Time**: the seconds since the death screen opened (from visual time 0 under
   `--freeze-time`, so a capture at `T` shows moment `T`). Switches: `motion` off takes the sheet
   at once and shows the still moment `still` (the paper map); `flicker` stills the flames;
@@ -410,10 +432,11 @@ feature is the map console's burn mask (`Frame::burn`, below).
 - Tune with `--content-dir assets --replay <a death> --freeze-time T --capture` and `cargo
   xtask clip --replay <a death> --to 20 --fps 10` (a death: `cargo dev-cli replay --create
   --scenario ceaptun --actions "afflict:bleeding*16 afflict:poisoned*8 wait*40"`). Tests:
-  `render/death.rs` (the sheet's place, the floor, drain and paper, the fire's order and its
-  end, determinism, a cell crumbling until its latest neighbour has), `ui/death_scene.rs` (the
-  moments, the cover), `ui/death_burn.rs` (the field, when it is sent, off without motion),
-  `content/title.rs`; the mask itself on a GPU, the engine's `renderer/burn_tests.rs`.
+  `render/death/tests.rs` (the sheet's place, the floor, drain and paper, the fire's order and
+  its end, the char and the ash, the dabs finer than the cells, the grain, determinism, the
+  burn mask's field), `ui/death_scene.rs` (the moments, the cover), `ui/death_burn.rs` (the
+  field, when it is sent, off without motion), `content/title.rs`; the mask itself on a GPU,
+  the engine's `renderer/burn_tests.rs`.
 
 **The font** (`render/atlas.rs`): JuliaMono Medium (`assets/fonts/JuliaMono-Medium.ttf`, 3.3 MB,
 about 11 000 glyphs), rasterized by fontdue into the atlases. The atlas holds printable ASCII,

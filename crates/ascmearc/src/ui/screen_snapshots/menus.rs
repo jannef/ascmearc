@@ -178,6 +178,19 @@ cases! {
         ),
         ..BASE
     },
+    // The Music row (docs/design/music.md §12.4), under Alerts, turned down a step: its help
+    // below.
+    settings_screen_music: Case {
+        name: "settings-screen-music",
+        actions: "wait",
+        screen: Some("settings"),
+        keys: Some(
+            "Down Down Down Down Down Down Down Down Down Down \
+             Down Down Down Down Down Down Down Down Down Down \
+             Down Down Down Left",
+        ),
+        ..BASE
+    },
     // The whole panel in Finnish, tall enough not to scroll: the Speakers row on 5.1, a name
     // the same in every language.
     settings_screen_sound_fi: Case {
@@ -187,9 +200,9 @@ cases! {
         keys: Some(
             "Down Down Down Down Down Down Down Down Down Down \
              Down Down Down Down Down Down Down Down Down Down \
-             Down Down Down Down Down Left Left",
+             Down Down Down Down Down Down Left Left",
         ),
-        size: (100, 47),
+        size: (100, 48),
         lang: Some("fi"),
         ..BASE
     },

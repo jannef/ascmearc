@@ -1,5 +1,5 @@
 //! The death scene's burn mask (#2400; `Frame::burn`, docs/dev/rendering.md "The death scene"):
-//! once its flames have passed, the sheet's ash crumbles away into the night pixel by pixel, in
+//! once its char has cooled, the sheet's ash crumbles away into the night pixel by pixel, in
 //! pieces finer than a cell. The engine's map console draws it (`burn.wgsl`); this module gives
 //! it the field: for each cell of the sheet, the moment its ash starts to crumble
 //! (`Sheet::crumbles`) and the night shown once it has (the title scene's wash there, as the
@@ -93,8 +93,10 @@ impl Memory {
 mod tests {
     use super::super::death_scene::{self, cover};
     use super::*;
+    use crate::render::death::Brushwork;
     use crate::render::grid::MapGrid;
     use crate::render::lighting::VisualLight;
+    use crate::render::title::Easel;
     use crate::render::{ConsoleLayout, Rect};
     use crate::settings::Settings;
     use glam::{UVec2, Vec2};
@@ -123,9 +125,15 @@ mod tests {
         grid.console.resize(4, 3);
         let on = (layout.origin - cell, IVec2::new(6, 5));
         let light = VisualLight::default();
-        let sheet = Sheet::take(scene, 7, &grid, &light, &[], on, IVec2::new(1, 1));
+        let content = ascmearc_assets::content().expect("the content");
+        let title = content.title().expect("the title scene");
+        let work = Brushwork {
+            easel: Easel::new(&title.canvas, cell * Vec2::new(4.0, 3.0), cell),
+            brush: &title.brush,
+        };
+        let sheet = Sheet::take(scene, 7, &grid, &light, &[], on, IVec2::new(1, 1), work);
         let mut m = death_scene::Memory::default();
-        m.keep(sheet);
+        m.keep(sheet, layout.generation);
         let effects = Settings::default().effective_effects(false);
         cover(scene, &layout, UVec2::new(4, 3), 12.0, &effects, &mut m);
         let wash = CellLight {
@@ -159,7 +167,7 @@ mod tests {
             }
         );
         // A texel a cell of the sheet: the night under it (the wash, as a white cell under
-        // it is shaded), and when its flames have passed.
+        // it is shaded), and when its char has cooled.
         let field = burn.field.expect("the field");
         let first = sheet.crumbles().next().expect("a cell");
         let expected = BurnField::new([1, 1], [([0.1, 0.2, 0.3], first)]);

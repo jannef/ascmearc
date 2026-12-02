@@ -64,10 +64,7 @@ impl Cover {
         if c.cmplt(IVec2::ZERO).any() || c.cmpge(self.size).any() {
             return 0.0;
         }
-        match self.cells[(c.y * self.size.x + c.x) as usize] {
-            Look::Night(a) => a,
-            Look::Paper(..) => 0.0,
-        }
+        self.cells[(c.y * self.size.x + c.x) as usize].night()
     }
 }
 
@@ -76,8 +73,10 @@ impl Cover {
 pub(super) struct Memory {
     /// The visual time the death screen opened at (0 under frozen time).
     start: Option<f32>,
-    /// The sheet, once it was taken (`None` within: the map showed nothing to take).
+    /// The sheet, once it was taken (`None` within: the map showed nothing to take), and the
+    /// layout it was taken for.
     sheet: Option<Option<Sheet>>,
+    taken: Option<u32>,
     /// What the layers were last written for.
     drawn: Option<(u32, Effects, Revision, u32)>,
     pub cover: Cover,
@@ -99,13 +98,17 @@ impl Memory {
             .get_or_insert(if visual.frozen { 0.0 } else { now })
     }
 
-    /// Whether the sheet was taken.
-    pub(super) fn taken(&self) -> bool {
-        self.sheet.is_some()
+    /// Whether the sheet was taken for the layout `generation`: a window resized since needs
+    /// it taken again, on the new grid.
+    pub(super) fn taken(&self, generation: u32) -> bool {
+        self.sheet.is_some() && self.taken == Some(generation)
     }
 
-    pub(super) fn keep(&mut self, sheet: Option<Sheet>) {
+    pub(super) fn keep(&mut self, sheet: Option<Sheet>, generation: u32) {
         self.sheet = Some(sheet);
+        self.taken = Some(generation);
+        self.forget();
+        self.cover.key = None;
     }
 
     /// The sheet, once taken, if the map showed something to take.
@@ -221,10 +224,10 @@ pub(super) fn draw(
                 };
                 let start = start.unwrap_or(0.0);
                 // Embers rise while a cell burns, ash lifts off while it lies as ash.
-                let burning = sheet.burning;
+                let (burning, burnt) = (sheet.burning, sheet.burning + sheet.charring);
                 let streams = [
                     (scene.embers, EMBERS, scene.embers_share, 0.0, burning),
-                    (scene.ash_flakes, ASH, scene.ash_share, burning, scene.ash),
+                    (scene.ash_flakes, ASH, scene.ash_share, burnt, scene.ash),
                 ];
                 for (kind, salt, share, after, lasting) in streams {
                     let linger = kinds.kind(kind).life[1];
@@ -239,7 +242,9 @@ pub(super) fn draw(
                     }
                 }
             }
-            glyphs.extend(sheet.glyphs(scene, moment));
+            // Without bloom nothing is brighter than white.
+            let most = if effects.glow { f32::MAX } else { 1.0 };
+            sheet.marks(scene, moment, most, glyphs);
         }
     }
     for &glyph in &m.glyphs {
@@ -272,7 +277,7 @@ fn cells(cover: &Cover, grid: &mut MapGrid) {
                         grid.console.set_fx(x, y, CellFx { glow, haze: 0 });
                     }
                 }
-                Look::Night(_) => grid.console.put(x, y, night),
+                Look::Burnt(..) | Look::Night(_) => grid.console.put(x, y, night),
             }
         }
     }
@@ -294,10 +299,7 @@ fn mask(cover: &Cover, moment: Moment, margin: i32, particles: &mut Layer) {
             let night = if c.cmplt(IVec2::ZERO).any() || c.cmpge(cover.size).any() {
                 moment.night
             } else {
-                match cover.cells[(c.y * cover.size.x + c.x) as usize] {
-                    Look::Night(a) => a,
-                    Look::Paper(..) => 0.0,
-                }
+                cover.cells[(c.y * cover.size.x + c.x) as usize].night()
             };
             if night >= 0.5 { open.0 } else { open.1 }
         })
@@ -336,7 +338,7 @@ mod tests {
             ..ConsoleLayout::default()
         };
         let mut m = Memory::default();
-        m.keep(None);
+        m.keep(None, layout.generation);
         let t = (scene.night[0] + scene.night[1]) / 2.0;
         cover(&scene, &layout, UVec2::new(8, 5), t, &on, &mut m);
         let c = &m.cover;

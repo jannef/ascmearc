@@ -26,8 +26,10 @@
 //!   every slot whose shadow plays is to be resumed. **Once a device is open again**, and the
 //!   closed one's garbage is all back, each such slot is started again from its mark (or from
 //!   the piece's start, if its stream never reached the mixer) with the shadow's bus, gain, and
-//!   controls, faded in over [`RESUME_FADE`], before anything else is built or rendered. At the
-//!   same rate the makers keep what they built, so nothing is built again.
+//!   controls, faded in over the mix file's `[music].resume_fade` ([`Streaming::mix`]), before
+//!   anything else is built or rendered. At the same rate the makers keep what they built, so
+//!   nothing is built again. **A `Play` for a slot still waiting to be resumed** takes the
+//!   resume's place: the old piece is not started again, nor built first for it.
 //! - **Streams out and not back are capped** at [`OUT`], so that the garbage ring
 //!   (`TABLE + REFUSALS + 2 × STREAMS + 1`) can always take everything the audio side may hand
 //!   back with the buffers: a start past the cap waits here until one comes back.
@@ -37,10 +39,6 @@ use super::mix::{Garbage, REFUSALS, Supply};
 use super::slots::{Left, STREAMS};
 use crate::frontend::{BUSES, Mark, Step, StreamCommand, StreamMaker};
 use std::collections::{BTreeMap, VecDeque};
-
-/// Seconds a resumed stream fades in over after a device change (design §11.6, the mix file's
-/// `[music].resume_fade` once the client sends it, M5).
-pub const RESUME_FADE: f32 = 0.25;
 
 /// The most streams on the supply ring, in the mixer, and on the garbage ring at once: what
 /// the garbage ring has room for besides one buffer a number of the table (all a mixer can
@@ -133,6 +131,9 @@ pub struct Streaming {
     out: usize,
     /// Lines for the log.
     log: Vec<String>,
+    /// Seconds a resumed stream fades in over (the mix file's `[music].resume_fade`): none
+    /// before the first numbers, which come before any device is opened.
+    resume_fade: f32,
 }
 
 impl Streaming {
@@ -148,6 +149,15 @@ impl Streaming {
             outbox: VecDeque::new(),
             out: 0,
             log: Vec::new(),
+            resume_fade: 0.0,
+        }
+    }
+
+    /// The mixer's numbers came: the resumes' fade. One that is not finite, or below 0, is
+    /// ignored.
+    pub fn mix(&mut self, resume_fade: f32) {
+        if time(resume_fade) {
+            self.resume_fade = resume_fade;
         }
     }
 
@@ -198,6 +208,12 @@ impl Streaming {
             } => {
                 let fits = usize::from(bus) < BUSES && level(gain) && time(fade);
                 if let Some(shadow) = self.slot(slot).filter(|_| fits) {
+                    // A slot waiting to be resumed plays this instead: what it played is gone
+                    // with its device, and is not started again, nor built for it first.
+                    if shadow.resume {
+                        shadow.resume = false;
+                        shadow.current = None;
+                    }
                     shadow.waiting.push_back(Waiting::Play {
                         piece,
                         bus,
@@ -394,7 +410,7 @@ impl Streaming {
             stream,
             bus: current.bus,
             gain: current.gain,
-            fade: RESUME_FADE,
+            fade: self.resume_fade,
         });
         for &(control, value) in &current.controls {
             self.outbox.push_back(Supply::Set {
