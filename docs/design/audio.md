@@ -696,8 +696,9 @@ fold back as tones that were never written (aliasing). All the pitched waves are
 band-limited:
 
 - **`saw`, `pulse`**: PolyBLEP (Välimäki and Huovilainen, 2007): the naive wave with a
-  two-sample polynomial correction at each step, placed by where in the sample the step
-  falls. A pulse is two corrections a cycle, one at each edge; its mean, `2 × duty − 1`, is
+  polynomial correction at each step, reaching 1/48 000 s either side of it (one sample on a
+  48 kHz device, at least one on any, at most half a cycle: §4.5), placed by where between
+  two samples the step falls. A pulse is two corrections a cycle, one at each edge; its mean, `2 × duty − 1`, is
   taken off so a thin pulse carries no DC.
 - **`triangle`**: the same idea one integral up (PolyBLAMP: the correction of a corner). Not
   an integrated square, which would need a leak that depends on the rate.
@@ -774,21 +775,25 @@ rate can carry. `Q` is at least 0.5 by the vocabulary. `g` is computed with `lib
   smoothly at ±1; unlike one it is a polynomial, and so is its antiderivative. That lets the
   stage be made **with less aliasing than the curve alone has**, and without one more
   transcendental function to keep bit-exact: each sample is the curve's mean over the
-  straight line from the sample before (first-order antiderivative anti-aliasing: Parker,
+  straight line from the input 1/48 000 s before (first-order antiderivative anti-aliasing: Parker,
   Zavalishin, and Le Bivic, DAFx-16). A curve applied sample by sample folds its new
-  harmonics back, the one kind of dirt nothing asked for. The mean is a low-pass one sample
-  wide, so each harmonic is smaller when it folds, by `sinc(F / rate)` for one at `F`.
-  **The aliasing is reduced, not removed: 6 to 15 dB less folds back in all, by the note.**
+  harmonics back, the one kind of dirt nothing asked for. The mean is a low-pass 1/48 000 s
+  wide, so each harmonic is smaller when it folds, by `sinc(F / 48 000)` for one at `F`.
+  **The aliasing is reduced, not removed: 5 to 13 dB less folds back in all, by the note.**
   A sine pushed 24 dB at 44.1 kHz has all that folds back 15 dB under its fundamental
-  through the curve alone and 25 dB through the drive at 3.1 kHz; 11 and 25 dB at 7 kHz; 24
-  and 30 dB at 1245 Hz (`rough.rs` has the table; tested).
-  **The price**: where the curve is straight that mean is the mean of two samples, so a
-  driven layer is half a sample late and loses its top by `cos(π f / rate)`, at any setting:
-  1 dB at 7 kHz, 3 dB at 12 kHz, 12 dB at 20 kHz on a 48 kHz device. **The loss follows the
-  rate**: a 96 kHz device has the same loss an octave up (1 dB at 14 kHz, 3 dB at 24 kHz,
-  so 2 dB at 20 kHz), and a 44.1 kHz one has 17 dB at 20 kHz (tested). Thicker and duller
-  is what a drive is for, but how much duller is not the same at every rate. No layer and no
-  sound is ever hard-clipped.
+  through the curve alone and 24 dB through the drive at 3.1 kHz; 11 and 23 dB at 7 kHz; 24
+  and 29 dB at 1245 Hz (`rough.rs` has the table; tested).
+  **The price**: where the curve is straight that mean is the mean of the line's two ends,
+  so a driven layer is late by half the line and loses its top by `cos(π f / 48 000)`, at
+  any setting: 1 dB at 7 kHz, 3 dB at 12 kHz, 12 dB at 20 kHz. **The line spans a fixed
+  time, 1/48 000 s, at every rate** (#2297 PR 3b): the sample before on a 48 kHz device, two
+  back on a 96 kHz one, and read between two samples by a cubic elsewhere, so the loss is
+  the same on every device (tested: exact where the span is whole samples, within 0.5 dB to
+  16 kHz between them). When the line was one sample at every rate, the loss followed the
+  rate, and the lightning's driven crack was 26 % brighter and 1 dB louder at 96 kHz. A
+  step's PolyBLEP correction (§4.2) spans the same 1/48 000 s, at least one sample, for the
+  same reason. Thicker and duller is what a drive is for. No layer and no sound is ever
+  hard-clipped.
 
 **What the rough stages are given.** A full-band noise is the one wave whose size follows
 the device's rate: the same power in every hertz (§4.2) is twice the power at 96 kHz, all
@@ -809,7 +814,6 @@ it rounds.
 
 | What | How much | Why |
 |---|---|---|
-| A driven layer's top | the loss above. A layer driven after a low-pass (§9.2's two uses) has nothing there to lose. A driven full-band noise, which fills the top, shows it most: it keeps 1 to 2 dB more between 8 and 16 kHz on a 96 kHz device than on a 48 kHz one, and reads 0.5 to 1.2 dB louder as its layer makes it (tested: held to 1.5 dB) | the two samples of the mean are the device's |
 | What a rough stage folds back | a hold and a rounding make new sound above half the rate. A slower device folds it back; a faster one carries it, and §4.6's low-pass takes it off. A noise crushed at 9 kHz has up to 1 dB less between 8 and 16 kHz, and 3 to 6 dB less between 16 and 20 kHz (some 20 dB under the layer), at 96 or 192 kHz than at 48 kHz. A white noise rounded to 1 bit is 0.8 dB quieter at 192 kHz than at 48 kHz, and within 0.2 dB at 4 bits (both tested) | "deliberately naive": the fold-over is the device's |
 
 **Planned: `drive` at twice the rate.** First-order antiderivative anti-aliasing is usually
@@ -822,8 +826,7 @@ nothing that is heard, so it waits for the first bright driven layer.
 - On a 48 kHz device the top's loss falls from 12 dB to 2 dB at 20 kHz and from 3 dB to
   0.7 dB at 12 kHz, and less folds back (a 5 kHz sine pushed 24 dB: 26 dB under its
   fundamental now, 42 dB then).
-- The difference between two rates narrows to a quarter: 2.0 dB against 0.5 dB at 20 kHz
-  between a 48 and a 96 kHz device. Narrower, not none.
+- (The difference between two rates is gone already: the mean spans a fixed time, above.)
 - It costs an up-sampling and a down-sampling half-band filter for each driven layer: a
   fixed state, so the voice still allocates nothing, with a delay of their own and
   coefficients to keep bit-exact.

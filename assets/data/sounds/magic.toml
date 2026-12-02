@@ -1,0 +1,166 @@
+# The sounds of magic (docs/design/audio.md §9.2): the spells' impacts, and thunder heard from
+# out of sight.
+
+# The lightning: the owner's pick of #2312's second round, "B5 storm", by ear. A fifth of a
+# second of rising static, the crack, its crackle, a boom a little to the left and a second,
+# lower roll leaving to the right, an echo whose dull repeats go right, left, right, a room
+# with a different reflection for each ear, and a feed for a subwoofer. Its own roll is in it:
+# nothing follows it. No speaker in it: its chirp sounded "like lazer" (§9.1).
+[[sound]]
+id = "lightning"
+seed = "lightning_b_rolling"    # the noise the owner heard (§3.4)
+category = "magic"
+priority = 8
+instances = 2
+duck = 4
+gain = -0.69
+echo = { delay = 0.29, feedback = 0.33, mix = 0.55, lowpass = 400, spread = -0.7 }
+reverb = { size = 2.0, decay = 1.8, damp = 1800, mix = 0.8, width = 1.0 }
+lfe = -6
+
+[[sound.layer]]                 # the crack
+wave = "white"
+at = 0.2
+attack = 0.0005
+decay = 0.09
+drive = 9
+
+[[sound.layer]]                 # the crackle
+wave = "white"
+freq = { from = 220, to = 40 }
+at = 0.21
+attack = 0.001
+decay = 0.45
+highpass = 2500
+drive = 18
+level = -6
+
+[[sound.layer]]                 # the boom
+wave = "brown"
+at = 0.23
+attack = 0.01
+hold = 0.15
+decay = 1.4
+lowpass = { from = 700, to = 80 }
+drive = 6
+level = -1
+pan = -0.3
+
+[[sound.layer]]                 # the roll: a second, lower wave of it
+wave = "brown"
+at = 0.6
+attack = 0.2
+hold = 0.35
+decay = 1.0
+lowpass = { from = 300, to = 60 }
+tremolo = { depth = 0.6, rate = 4.3 }
+level = -4
+pan = 0.3
+
+[[sound.layer]]                 # the charge: static rising for a fifth of a second
+wave = "lfsr"
+freq = { from = 700, to = 10000 }
+attack = 0.19
+decay = 0.01
+curve = "linear"
+tremolo = { depth = 0.9, rate = 47 }
+highpass = { from = 1200, to = 4000 }
+level = -10
+
+# Thunder heard from out of sight: a long low rumble that wavers, dulled as old hardware would
+# dull it. (After Farnell's thunder, Designing Sound, practical 17: a crack, then a roll.)
+[[sound]]
+id = "thunder_roll"
+category = "magic"
+priority = 5
+instances = 1
+cooldown = 0.5
+gain = -2.5
+variations = 3
+jitter = { filter = 3, time = 0.2 }
+
+[[sound.layer]]                 # the rumble
+wave = "brown"
+attack = 0.05
+hold = 0.2
+decay = 1.1
+lowpass = { from = 320, to = 80 }
+tremolo = { depth = 0.5, rate = 7 }
+crush_rate = 4000
+
+[[sound.layer]]                 # the speaker's low hum under it
+wave = "triangle"
+freq = { from = 62, to = 41 }
+attack = 0.08
+decay = 0.9
+level = -8
+
+# A fire spell landing: a whoomp that opens, and a crackle that lingers.
+[[sound]]
+id = "fire"
+category = "magic"
+priority = 7
+duck = 3
+variations = 3
+jitter = { filter = 3, time = 0.15 }
+
+[[sound.layer]]                 # the whoomp
+wave = "brown"
+attack = 0.02
+hold = 0.05
+decay = 0.3
+lowpass = { from = 200, to = 1400, over = 0.08 }
+drive = 4
+
+[[sound.layer]]                 # the speaker's rising growl
+wave = "square"
+freq = { from = 70, to = 140, over = 0.1 }
+pit = true
+attack = 0.01
+decay = 0.18
+level = -8
+lowpass = 900
+
+[[sound.layer]]                 # the crackle
+wave = "lfsr"
+freq = 3000
+at = 0.05
+decay = 0.45
+tremolo = { depth = 0.9, rate = 23 }
+level = -12
+highpass = 1200
+
+# A frost spell: thin, glassy, climbing in steps, with a breath of hiss.
+[[sound]]
+id = "frost"
+category = "magic"
+priority = 7
+gain = -4
+variations = 3
+jitter = { pitch = 1, time = 0.1 }
+
+[[sound.layer]]                 # the tinkle
+wave = "pulse"
+duty = 0.12
+freq = 2637
+pit = true
+jumps = [{ at = 0.04, semitones = 7 }, { at = 0.08, semitones = 12 }, { at = 0.12, semitones = 19 }]
+attack = 0.001
+hold = 0.12
+decay = 0.2
+highpass = 1500
+crush_bits = 5
+
+[[sound.layer]]                 # the glass
+wave = "sine"
+freq = { from = 3200, to = 4800 }
+vibrato = { depth = 0.3, rate = 9, after = 0.05 }
+decay = 0.25
+level = -10
+
+[[sound.layer]]                 # the breath
+wave = "white"
+attack = 0.03
+decay = 0.15
+level = -14
+highpass = 6000

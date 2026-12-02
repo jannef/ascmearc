@@ -3530,6 +3530,7 @@ dependencies = [
  "crc32fast",
  "libm",
  "simd-adler32",
+ "syn 2.0.119",
  "syn 3.0.9",
  "zerocopy",
 ]

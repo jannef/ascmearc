@@ -241,7 +241,7 @@ fn a_held_values_steps_are_band_limited_as_a_pulses_edges() {
     let mut high = true;
     let mut phase = 0_u32;
     for index in 0..2000 {
-        let value = held.sample(tick, || {
+        let value = held.sample(tick, 1.0, || {
             high = !high;
             if high { 1.0 } else { -1.0 }
         });
@@ -262,7 +262,7 @@ fn a_clock_faster_than_the_device_ticks_once_a_sample() {
     let mut held = Held::new(0.0, 0);
     let mut ticks = 0;
     for _ in 0..1000 {
-        held.sample(3.7, || {
+        held.sample(3.7, 1.0, || {
             ticks += 1;
             1.0
         });

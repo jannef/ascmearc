@@ -38,7 +38,8 @@ folder's alone (a campaign's is refused, naming its path). A mod replaces any fi
   hold; `sounds`, `buffers`, and `cache_mb` have ceilings of their own, written beside each in `limits.toml`.
 - `mix.rs`: `SoundMix` and its tables. `[loudness]` and `[lfe].crossover` are checked by
   `Loudness::validate`; the rest by the ranges in `mix.rs`'s `range` module, written beside each
-  number in `mix.toml`. `[reduced].plays` is at most `[turn].plays`.
+  number in `mix.toml`. `[reduced].plays` is at most `[turn].plays`, and the `[heard]` gains fall
+  from `loud` to `clear` to `faint`.
 - `mod.rs`: `Sounds`, what `Content::sounds()` gives: the sounds in the table's order
   (`all`, `get`), the file each came from (`file_of`, for errors of the rules that will name
   sounds), `limits`, `mix`, and `buffers`.
@@ -52,3 +53,34 @@ numbers file missing names the first family that holds a sound. Each refusal has
 **Content with no sound in it loads**, with or without the folder: `SoundLimits::default()` and
 `SoundMix::default()` are the shipped files' numbers (a test holds them equal), used only where
 the files are absent; content with a sound must have both files.
+
+## The game's sounds
+
+The first twelve (docs/design/audio.md §9.2), one family file a category: `interface.toml`
+(`beep`, `tick`), `world.toml` (`step`, `door`, `pickup`), `combat.toml` (`hit`, `miss`),
+`magic.toml` (`lightning`, `thunder_roll`, `fire`, `frost`), `alerts.toml` (`descend`). No rule
+plays them yet (the event map is PR 7). The lightning is the owner's pick by ear (#2312, "B5
+storm"), its `seed` the noise heard; the others are the design's starting numbers with their
+`gain` trims set by measure so the set sits together (§9.1: the steps the quietest, nothing
+louder than the beep, the alert, and the lightning), for the owner's ear to settle.
+
+**Held** by `crates/ascmearc-core/src/content/sound/render_tests.rs`, with the shipped mix:
+
+- each sound's slot 0 at 48 kHz, a hash of each plane's bits and what its numbers say, in one
+  `insta` snapshot (§8.1). A changed hash is a changed sound: name it in the PR, and read the
+  numbers' diff;
+- each sound the same at 44.1 and 96 kHz as at 48 (§8.2): the length to a sample-period, and
+  in every plane the loudness the layers made within 0.2 dB and the centroid within 2 %. A
+  noise drawn every sample is another draw at another rate, so a sound with one is held by its
+  means over twelve draws, to the slack or three standard errors, whichever is more.
+
+**The same sound at every rate** is the synthesiser's (its `osc.rs` and `rough.rs` notes): a
+step's smoothing (the pulse, the saw, a clocked noise, the shift register) and the drive's
+mean span one sample of a 48 kHz device at every rate, not one of the device's, so a faster
+device draws the same wave more finely. When they spanned a sample, the lightning's driven
+crack was 26 % brighter and 1 dB louder at 96 kHz, and its clocked crackle and charge 8 to 9 %
+brighter. At 48 kHz the change is none, to the bit.
+
+`cargo xtask sfx` renders them as the game does: checked against `limits.toml` and made
+equal by `mix.toml`'s loudness, read with core's own `SoundLimits::from_toml` and
+`SoundMix::from_toml` (a `--from` folder's own pair when it has both).

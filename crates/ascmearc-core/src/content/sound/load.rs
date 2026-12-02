@@ -2,9 +2,7 @@
 //! (`[[sound]]`, in the synthesiser's form), and two files of numbers, `limits.toml` and
 //! `mix.toml`, in the base folder alone. A mod replaces whole files. Every error names its file.
 
-use super::Sounds;
-use super::limits::LimitsFile;
-use super::mix::MixFile;
+use super::{SoundLimits, SoundMix, Sounds};
 use crate::content::{ContentError, ContentFiles, duplicate_id};
 use ascmearc_synth::{File, validate};
 use std::collections::BTreeMap;
@@ -24,12 +22,9 @@ pub(in crate::content) fn load(files: &ContentFiles) -> Result<Sounds, ContentEr
         let blame = |message: String| ContentError::new(path, message);
         let toml = |e: toml::de::Error| ContentError::new(path, e.to_string());
         if path == LIMITS {
-            let file: LimitsFile = toml::from_str(text).map_err(toml)?;
-            let own = file.limits.check();
-            limits = Some(own.map_err(|m| blame(format!("`[limits]`: {m}")))?);
+            limits = Some(SoundLimits::from_toml(text).map_err(blame)?);
         } else if path == MIX {
-            let file: MixFile = toml::from_str(text).map_err(toml)?;
-            mix = Some(file.check().map_err(blame)?);
+            mix = Some(SoundMix::from_toml(text).map_err(blame)?);
         } else if path.ends_with("/limits.toml") || path.ends_with("/mix.toml") {
             return Err(blame(format!(
                 "the sound limits and the mix are {LIMITS} and {MIX} alone: a campaign's \

@@ -1,0 +1,69 @@
+# The world's sounds (docs/design/audio.md §9.2): steps, doors, and what is picked up.
+
+[[sound]]                       # a footfall: a soft thud of filtered noise with a speck of grain
+id = "step"
+category = "world"
+priority = 2
+cooldown = 0.08
+gain = -4
+variations = 4                  # so a walk is not one sound repeated
+jitter = { filter = 4, time = 0.15, gain = 2 }
+
+[[sound.layer]]                 # the thud
+wave = "pink"
+attack = 0.002
+decay = 0.04
+lowpass = { from = 900, to = 250 }
+
+[[sound.layer]]                 # the grain
+wave = "lfsr_short"
+freq = 700
+decay = 0.015
+level = -14
+lowpass = 2000
+
+[[sound]]                       # a door opening or closing: a low knock and a short creak
+id = "door"
+category = "world"
+priority = 4
+gain = -1.5
+variations = 3
+jitter = { pitch = 2, time = 0.1 }
+
+[[sound.layer]]                 # the knock, from the speaker
+wave = "square"
+freq = { from = 110, to = 70 }
+pit = true
+decay = 0.06
+lowpass = 600
+
+[[sound.layer]]                 # the creak
+wave = "pulse"
+duty = { from = 0.2, to = 0.4 }
+freq = { from = 180, to = 240 }
+vibrato = { depth = 0.6, rate = 18, after = 0 }
+at = 0.03
+attack = 0.02
+decay = 0.09
+level = -10
+lowpass = 1800
+crush_rate = 6000
+
+[[sound]]                       # picking something up: two notes a fourth apart
+id = "pickup"
+category = "world"
+spatial = false
+priority = 4
+instances = 1
+gain = -4
+
+[[sound.layer]]
+wave = "pulse"
+duty = 0.25
+freq = 988
+pit = true
+jumps = [{ at = 0.045, semitones = 5 }]
+attack = 0.001
+hold = 0.05
+decay = 0.1
+lowpass = 6000
