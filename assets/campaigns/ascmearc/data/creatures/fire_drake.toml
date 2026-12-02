@@ -35,7 +35,7 @@ resist = { cold = -25 }
 immune = ["fire"]
 on_eat = { message = "The drake's flesh burns going down, and leaves you stronger.", vomit = 20, train = { strength = 150, toughness = 150 } }
 blood = "#a0200a"
-# Its breath (docs/balance.md "Dragons"): about a third of a level-19 fighter's hit points, more
+# Its breath: about a third of a level-19 fighter's hit points, more
 # than half a wizard's, to everyone in a cone nine cells long; then six actions of claws and
 # bite before the next.
 [creature.breath]

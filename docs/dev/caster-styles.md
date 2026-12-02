@@ -77,8 +77,7 @@ nothing.
   three times the marks it first asked (`[30, 60, 120, 240, 480, 960, 1920, 3600, 6000, 9000]`;
   450 marks to rank 4 and 22,410 to rank 10). A cast that lands on a foe whose level is at least
   the rank earns 3 marks (`[marks]`: an attempt and a hit), so rank 1 takes 10 such casts, rank 4
-  150, and rank 10 7,470. Weapon skills keep their own curves. The balance probe measures it
-  (`balance_probe/caster_pace.rs`, docs/balance.md "Caster style pace").
+  150, and rank 10 7,470. Weapon skills keep their own curves.
 
 ## The Magic page
 

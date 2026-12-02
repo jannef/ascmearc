@@ -243,8 +243,7 @@ bites the kobold."; unseen it is "something" as ever.
 
 Tests: `world/magic/caster_tests.rs` (the table to 60 by `levelup:auto`, the calls one of each and
 the raises, the fight words and the departure), `content/spell_def.rs`'s shipped-spell table, `world/magic/spell_list_tests.rs` (the calls counted
-apart from a full caster's four to six spells). The balance probe's "Summons" table
-(`balance_probe/summons.rs`, `docs/balance.md`).
+apart from a full caster's four to six spells).
 
 ## Experience, quests, resources
 

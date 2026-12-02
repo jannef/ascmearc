@@ -51,7 +51,7 @@ after its material, ornament, wand rung, and (for creature gear) its condition:
   whole pack from the gear stream (`gear/<level id>` or `gear/<actor id>`) after
   `gear::condition::apply` (its own `condition/<key>` stream), all three in `gear::equip`, the one
   place gear's last steps are written (#1494), which `gear::arm` and
-  `world/levels/travel.rs::placed_gear` call; the balance probe writes them out itself. So a Fine piece keeps a second affix and
+  `world/levels/travel.rs::placed_gear` call. So a Fine piece keeps a second affix and
   a damaged one is trimmed to its plain capacity.
 - An item that fits draws nothing, so its stream is as before; a trimmed one shifts what follows
   on that stream (the next find of a hoard, the next piece of a creature's gear).

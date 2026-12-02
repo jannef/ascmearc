@@ -49,8 +49,6 @@
 //!   all; or check that every sound renders (`sfx/mod.rs`).
 //! - `wiki [--build | --check-links]`: write the player wiki's generated tables (`--build`: run
 //!   mdBook; `--check-links`: also check every link and anchor in the built book).
-//! - `balance [--check]`: run the balance probe in release and write its tables into
-//!   `docs/balance.md` (`--check`: fail where they differ; `balance.rs`).
 //! - `bench-frames`: release-mode frame-time measurement of offscreen captures (the hub, with
 //!   flicker on and off, the vast level, fifty glowing actors, `bench_glow.rs`, heavy rain, and
 //!   a big grass fire with and without its burn mask).
@@ -65,7 +63,6 @@
 use workspace_hack as _;
 
 mod abc_oracle;
-mod balance;
 mod bench;
 mod bench_glow;
 mod clip;
@@ -122,12 +119,11 @@ fn main() -> ExitCode {
         Some("lang") => lang::parse_mode(&args[1..]).and_then(lang::run),
         Some("sfx") => sfx::run(&args[1..]),
         Some("wiki") => wiki::parse_mode(&args[1..]).and_then(wiki::run),
-        Some("balance") => balance::run(&args[1..]),
         Some("bench-turns") => bench_turns(&args[1..]),
         Some("bench-frames") => bench::frames(args.get(1).map_or("2560x1440", String::as_str)),
         _ => {
             eprintln!(
-                "usage: cargo xtask <docs-check | smoke | clip [FLAGS] | pr-assets <push BRANCH|PR FILE... | prune> | web | web-smoke [--lang CODE] [CHROME] | window-smoke | engine-web | engine-web-smoke [CHROME] | abc-oracle [--check] | music [PIECE.abc...] [--midi] [--dump] [--wav] [--rate HZ] [--seconds S] | fuzz <abc | timed> [--minutes N] | gen-vast [--check] | licenses [--check] | golden [--update | --local | --from-ci [--pr N | --ref BRANCH | --run ID] [--no-wait] [--accept NAME...]] | hygiene | icon [--out DIR] | mac-app [--version V] [--out DIR] | lang [--check] [--strict CODE] [--stamp CODE [--restamp]] [--forms fi [WORD...]] [--suggest fi <KOTUS_XML> [WORD...]] | sfx [ID...] [--from PATH] [--out DIR] [--rate HZ] [--sheet] [--board] [--check] | wiki [--build | --check-links] | balance [--check] | bench-turns [ROW...] | bench-frames [WxH]>"
+                "usage: cargo xtask <docs-check | smoke | clip [FLAGS] | pr-assets <push BRANCH|PR FILE... | prune> | web | web-smoke [--lang CODE] [CHROME] | window-smoke | engine-web | engine-web-smoke [CHROME] | abc-oracle [--check] | music [PIECE.abc...] [--midi] [--dump] [--wav] [--rate HZ] [--seconds S] | fuzz <abc | timed> [--minutes N] | gen-vast [--check] | licenses [--check] | golden [--update | --local | --from-ci [--pr N | --ref BRANCH | --run ID] [--no-wait] [--accept NAME...]] | hygiene | icon [--out DIR] | mac-app [--version V] [--out DIR] | lang [--check] [--strict CODE] [--stamp CODE [--restamp]] [--forms fi [WORD...]] [--suggest fi <KOTUS_XML> [WORD...]] | sfx [ID...] [--from PATH] [--out DIR] [--rate HZ] [--sheet] [--board] [--check] | wiki [--build | --check-links] | bench-turns [ROW...] | bench-frames [WxH]>"
             );
             return ExitCode::from(2);
         }

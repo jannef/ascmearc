@@ -367,4 +367,4 @@ A blow at the player that comes back `Strike::Missed { by: None }` becomes a dod
 four (`World::plain_miss_dodged`, `world/character/train.rs`, called in `fight.rs` after `caught_shot`):
 one `chance(25)` on the training stream, so no keyed draw is made. Misses by a
 category stay as they are; blows between creatures or from the player draw nothing
-(`docs/design/skill-uses.md` Tu1). `balance_probe/training.rs` uses the same function.
+(`docs/design/skill-uses.md` Tu1).

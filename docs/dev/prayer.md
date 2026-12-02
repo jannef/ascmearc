@@ -287,8 +287,7 @@ example "a warrior who worships" `examples.rs::piety_a_warrior_who_worships`. Th
 `wiki/src/altars-forges-springs.md`'s `offerings` (every god's merged rows by share), `offences`
 (every god's merged offences, strain and least wrath), and
 `offerings-rates` (`[sacrifice]`), from `xtask/src/wiki/offerings.rs`, its example "a dwarf's
-offering" `examples.rs::altars_a_dwarfs_offering`. The balance probe
-leaves the prayer out: it has no roll, and it follows the standing, not the level.
+offering" `examples.rs::altars_a_dwarfs_offering`.
 
 ## Tests
 
