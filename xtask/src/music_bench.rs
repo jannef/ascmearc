@@ -6,12 +6,19 @@
 //! begun on the audio clock (slept to), for `S` seconds each way; it prints each way's time a
 //! block (mean, 99th percentile, most) and, rendered ahead, the blocks that ran dry. Nothing
 //! is played. A release build.
+//!
+//! `--lead MS` and `--qos CLASS` measure the ring alone (#2468): the *Vorspiel* rendered `MS`
+//! milliseconds ahead (the mix file's lead without it), its render thread and helpers at the
+//! class named (`interactive`, as the game raises them; `default`, a thread no one set;
+//! `background`, a starved app's), the clock thread interactive in each, as CoreAudio's is
+//! real-time. Run it under load to count what runs dry.
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use ascmearc_core::content::Content;
 use ascmearc_engine::audio::ahead::Ahead;
+use ascmearc_engine::audio::priority::{self, Qos};
 use ascmearc_engine::audio::{Command, Mixer, Supply};
 use ascmearc_engine::frontend::{BUS_MUSIC, BUSES, Mark, MixParams, RenderAhead, Stream};
 use ascmearc_music::{Band, MusicStream, Part, Quality, Timed};
@@ -37,12 +44,45 @@ impl<C: Crew<Timed<Arc<[u8]>>> + Send> Stream for Playing<C> {
     }
 }
 
+/// `--lead` and `--qos`: the ring alone, at this lead and class.
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct Ring {
+    pub lead: Option<u32>,
+    pub qos: Option<Qos>,
+}
+
+/// A class by its flag's name.
+pub(crate) fn qos(name: &str) -> Option<Qos> {
+    match name {
+        "interactive" => Some(Qos::Interactive),
+        "default" => Some(Qos::Default),
+        "background" => Some(Qos::Background),
+        _ => None,
+    }
+}
+
+/// What a render thread calls first, for each class.
+fn starter(qos: Qos) -> fn() {
+    match qos {
+        Qos::Interactive => priority::raise,
+        Qos::Default => || {
+            priority::set(Qos::Default);
+        },
+        Qos::Background => || {
+            priority::set(Qos::Background);
+        },
+    }
+}
+
 pub(crate) fn bench(
     seconds: u32,
     threads: usize,
     rate: u32,
     quality: Quality,
+    ring: Ring,
 ) -> Result<(), String> {
+    // The clock stands in for CoreAudio's real-time thread.
+    priority::raise();
     let files = ascmearc_assets::files();
     let content = Content::load(&files).map_err(|e| format!("the content does not load: {e}"))?;
     let piece = (content.music().all().iter())
@@ -65,11 +105,14 @@ pub(crate) fn bench(
         frames: o.origin + o.q / 2,
         rate: timed.rate(),
     };
-    let jit = MusicStream::at(timed.clone(), mark).map_err(|e| e.0)?;
-    let times = run(Box::new(Playing(jit)), rate, seconds);
-    report("on the audio thread", &times, rate, None);
+    let alone = ring.lead.is_some() || ring.qos.is_some();
+    if !alone {
+        let jit = MusicStream::at(timed.clone(), mark).map_err(|e| e.0)?;
+        let (times, _) = run(Box::new(Playing(jit)), rate, seconds, &|| 0);
+        report("on the audio thread", &times, rate, None);
+    }
     // How fast each crew renders it, as fast as it can: 10 s of the piece.
-    for n in [1, 2, 4, threads] {
+    for n in [1, 2, 4, threads].into_iter().filter(|_| !alone) {
         let mut stream =
             MusicStream::with_crew(timed.clone(), Some(mark), Band::new(n)).map_err(|e| e.0)?;
         let mut out = vec![0.0_f32; 2 * BLOCK];
@@ -83,23 +126,32 @@ pub(crate) fn bench(
             10.0 / spent
         );
     }
-    let lead = content.sounds().mix().music.ahead.lead as f32;
-    let mut ahead = Ahead::start().ok_or("no render thread")?;
-    let band = Band::new(threads);
+    let lead = (ring.lead).map_or(content.sounds().mix().music.ahead.lead as f32, |ms| {
+        ms as f32 / 1000.0
+    });
+    let qos = ring.qos.unwrap_or(Qos::Interactive);
+    let mut ahead = Ahead::start_with(starter(qos)).ok_or("no render thread")?;
+    let band = Band::with_start(threads, starter(qos));
     let banded = MusicStream::with_crew(timed, Some(mark), band).map_err(|e| e.0)?;
     let reader = ahead.wrap(Box::new(Playing(banded)), rate, lead);
-    let times = run(reader, rate, seconds);
+    let (times, longest) = run(reader, rate, seconds, &|| ahead.dry().0);
     let (blocks, frames) = ahead.dry();
     let label = format!(
-        "rendered {:.0} ms ahead on {threads} thread(s)",
+        "rendered {:.0} ms ahead on {threads} thread(s), {qos:?} class",
         lead * 1000.0
     );
-    report(&label, &times, rate, Some((blocks, frames)));
+    report(&label, &times, rate, Some((blocks, frames, longest)));
     Ok(())
 }
 
-/// Each block's time in `mixer.process`, the blocks begun on the audio clock.
-fn run(stream: Box<dyn Stream>, rate: u32, seconds: u32) -> Vec<Duration> {
+/// Each block's time in `mixer.process`, the blocks begun on the audio clock; and the most
+/// blocks in a row in which `dry` (the blocks run dry so far) rose.
+fn run(
+    stream: Box<dyn Stream>,
+    rate: u32,
+    seconds: u32,
+    dry: &dyn Fn() -> u64,
+) -> (Vec<Duration>, usize) {
     let mut mixer: Mixer<Arc<[f32]>> = Mixer::new(rate, 2).expect("a mixer");
     mixer.command(Command::Mix(MixParams {
         voices: 24,
@@ -134,6 +186,7 @@ fn run(stream: Box<dyn Stream>, rate: u32, seconds: u32) -> Vec<Duration> {
     let period = Duration::from_secs_f64(BLOCK as f64 / f64::from(rate));
     let mut out = vec![0.0_f32; 2 * BLOCK];
     let mut times = Vec::with_capacity(blocks);
+    let (mut was, mut streak, mut longest) = (dry(), 0, 0);
     let begun = Instant::now();
     for k in 0..blocks {
         let due = begun + period * k as u32;
@@ -143,14 +196,17 @@ fn run(stream: Box<dyn Stream>, rate: u32, seconds: u32) -> Vec<Duration> {
         let at = Instant::now();
         mixer.process(&mut out);
         times.push(at.elapsed());
+        let now = dry();
+        streak = if now > was { streak + 1 } else { 0 };
+        (was, longest) = (now, longest.max(streak));
     }
     while let Some(item) = mixer.let_go() {
         drop(item);
     }
-    times
+    (times, longest)
 }
 
-fn report(label: &str, times: &[Duration], rate: u32, dry: Option<(u64, u64)>) {
+fn report(label: &str, times: &[Duration], rate: u32, dry: Option<(u64, u64, usize)>) {
     let mut sorted = times.to_vec();
     sorted.sort_unstable();
     let micros = |d: Duration| d.as_secs_f64() * 1e6;
@@ -167,7 +223,11 @@ fn report(label: &str, times: &[Duration], rate: u32, dry: Option<(u64, u64)>) {
         times.len()
     );
     match dry {
-        Some((blocks, frames)) => println!("; ran dry {blocks} block(s), {frames} frames"),
+        Some((blocks, frames, longest)) => println!(
+            "; ran dry {blocks} block(s), {frames} frames; at most {longest} block(s) in a row \
+             ({:.0} ms)",
+            longest as f64 * BLOCK as f64 / f64::from(rate) * 1e3
+        ),
         None => println!(),
     }
 }

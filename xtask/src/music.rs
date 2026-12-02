@@ -36,7 +36,7 @@ use crate::{target_dir, workspace_root};
 const USAGE: &str = "usage: cargo xtask music [PIECE.abc...] [--midi] [--dump] [--wav] \
                      [--rate HZ] [--quality auto|low|medium|high|max] [--seconds S] [--sheet] \
                      [--zoom S]... | --check [--bless | --threads N] | --bench-ahead [--seconds S] [--threads N] \
-                     [--rate HZ] [--quality Q]";
+                     [--rate HZ] [--quality Q] [--lead MS] [--qos interactive|default|background]";
 
 /// Seconds a `--zoom` sheet shows.
 const ZOOM: u32 = 20;
@@ -52,6 +52,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
     let (mut check, mut bless) = (false, false);
     let mut threads = None;
     let mut bench = false;
+    let mut ring = crate::music_bench::Ring::default();
     let mut pieces = Vec::new();
     let mut words = args.iter();
     while let Some(a) = words.next() {
@@ -80,6 +81,17 @@ pub fn run(args: &[String]) -> Result<(), String> {
             "--bless" => bless = true,
             "--threads" => threads = Some(number("--threads")?),
             "--bench-ahead" => bench = true,
+            "--lead" => ring.lead = Some(number("--lead")?),
+            "--qos" => {
+                ring.qos = Some(
+                    words
+                        .next()
+                        .and_then(|q| crate::music_bench::qos(q))
+                        .ok_or_else(|| {
+                            format!("{USAGE}: --qos takes interactive, default, background")
+                        })?,
+                );
+            }
             flag if flag.starts_with("--") => return Err(format!("{USAGE}: unknown {flag}")),
             path => pieces.push(PathBuf::from(path)),
         }
@@ -87,7 +99,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
     if bench {
         let cores = std::thread::available_parallelism().map_or(1, std::num::NonZero::get);
         let threads = threads.map_or(cores.saturating_sub(2).clamp(1, 8), |n| n.max(1) as usize);
-        return crate::music_bench::bench(seconds.unwrap_or(20), threads, rate, quality);
+        return crate::music_bench::bench(seconds.unwrap_or(20), threads, rate, quality, ring);
     }
     if check || bless || threads.is_some() {
         if !pieces.is_empty() || wav.is_some() || midi_out || dump_out {

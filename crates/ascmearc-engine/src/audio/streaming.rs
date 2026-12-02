@@ -42,6 +42,7 @@
 use super::ahead::{Ahead, LEAD_MAX};
 use super::callback::{Samples, Streamed};
 use super::mix::{Garbage, REFUSALS, Supply};
+use super::priority;
 use super::slots::{Left, STREAMS};
 use crate::frontend::{BUSES, Mark, MixParams, RenderAhead, Step, StreamCommand, StreamMaker};
 use std::collections::{BTreeMap, VecDeque};
@@ -188,7 +189,7 @@ impl Streaming {
         if threads != self.threads {
             self.threads = threads;
             for (_, maker) in &mut self.makers {
-                maker.threads(threads);
+                maker.threads(threads, priority::raise);
             }
         }
     }
@@ -543,7 +544,7 @@ impl Streaming {
         if self.threads != 1 {
             self.threads = 1;
             for (_, maker) in &mut self.makers {
-                maker.threads(1);
+                maker.threads(1, priority::raise);
             }
         }
     }

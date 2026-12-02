@@ -137,10 +137,10 @@ impl StreamMaker for MusicMaker {
     }
 
     /// A band of `threads` for the streams made from now on (those made before keep theirs);
-    /// none for one thread.
-    fn threads(&mut self, threads: usize) {
+    /// none for one thread. Its helpers call `start` first.
+    fn threads(&mut self, threads: usize, start: fn()) {
         if self.band.as_ref().map_or(1, Band::threads) != threads {
-            self.band = (threads > 1).then(|| Band::new(threads));
+            self.band = (threads > 1).then(|| Band::with_start(threads, start));
         }
     }
 }
