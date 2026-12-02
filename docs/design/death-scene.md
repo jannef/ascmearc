@@ -12,8 +12,9 @@ from our arbitrary screen where we die to something similar to title screen over
 ask, but you can do it"*
 
 So: the death screen's panel is frosted glass, as the main menu's is (#2299); and behind it the
-place where the run ended loses its colour, becomes an old drawn map, and burns away from its
-edges, and what is left behind it is a night like the title's (#2289).
+place where the run ended loses its colour, becomes an old drawn map, and burns away (later
+asks: from where the player died outwards, charring ahead of the flames, over the whole
+window), and what is left behind it is a night like the title's (#2289).
 
 ## 2. What the player sees
 
@@ -26,9 +27,8 @@ From the moment the death screen opens (times are the shipped data's, `[death]` 
 | 0.6 | The world stands still: the water stops, the rain stops, nothing moves any more |
 | 0.6 to 3.5 | Its colour drains away to grey, the light's colour with it |
 | 3 to 7.5 | It turns into a map drawn on parchment: the glyphs become ink, faint where they were dim (what is only remembered), with a touch of their own colour left as on a hand-coloured map; the floor becomes parchment, mottled and browned towards the sheet's edges; what was never seen is bare parchment. The parchment is mottled and browned at the edges and in blotches. The change comes up in large soft patches, a little earlier in some than others |
-| 5 to 9 | Where the status bar and the message line were, the night comes up from black |
-| 8 to 18 | The map burns: the fire eats in from the sheet's edges and from a few places inside it. Ahead of the fire the paper browns and the ink fades into it; on the fire's edge each cell is a flickering flame glyph, glowing (it blooms), that cools to char and is gone, and its light is thrown on the paper about it. Embers rise from the edge. Where the paper is gone, the night shows: the sky, the moon, the mountains, the fire mountain, the town's lights, the clouds, the ash |
-| 18 on | The title's night, behind the epitaph. Leaving for the main menu changes nothing behind the menu: it is the same painting |
+| 8 on | The map burns as real paper burns: the fire starts where the player died and spreads outwards from there, a ragged ring, and a second fire is lit on the window's edge 2.5 s later and runs inwards to meet it, until the whole window has burned. A band of charring runs ahead of the flames: the paper browns, then darkens to scorched black, the ink sinking into it, and only then catches; on the fire's edge each cell is a flame glyph flickering 9 times a second, glowing (it blooms), that cools to char, then lies as ash for 2.5 s, fading, while flakes of it lift off; then the night shows. Embers rise from the edge. Where the paper is gone, the night shows: the sky, the moon, the mountains, the fire mountain, the town's lights, the clouds, the ash |
+| when all has burned | The title's night, behind the epitaph. Leaving for the main menu changes nothing behind the menu: it is the same painting |
 
 ## 3. How it is drawn
 
@@ -47,10 +47,24 @@ whole cells). So the death scene is one more owner of the map's layers (`MapPres
 `Layers::Death`), and at its end the picture is exactly the title's: leaving to the main menu
 changes nothing behind the menu.
 
-**Every cell has a moment.** Each cell of the sheet has a time it catches fire: its distance from
-the sheet's nearest edge, against the deepest, mixed with value noise (`ragged`), and the
-nearest of `holes` fires lit inside the sheet; the whole spread over `burn`. Before it catches
-it browns for `scorch` seconds; then it burns for `burning`; then it is a hole. The turn to paper
+**Every cell has a moment.** Each cell of the sheet has a time it catches fire, as real paper
+burns (the owner: "make the animation speed match the speed of real paper burning"). The window
+is a sheet of A3 paper, 42 cm wide (`sheet_width`), and a flame front spreads over flat paper at
+about 1 to 2 cm a second: `spread` is 1.5 cm/s. The front starts at the cell where the player
+died (the perception's viewer; the owner: the burn starts at the @ and spreads outwards) at
+`burn` (8 s), and a second front from a place on the window's edge (`edge_fires` 1, lit
+`edge_fire` 2.5 s later, at least `edge_far` 0.6 of the farthest distance from the death, chosen
+by where in the level the death was); a cell catches when the nearer front reaches it, made
+ragged by value noise of `ragged` 1.5 cm. Ahead of the front is a band of charring `scorch`
+0.8 cm wide (a few mm to a cm on real paper; 0.53 s at 1.5 cm/s), brown to scorched black
+through `scorched`; behind it the flame rim, `flame_band` 0.4 cm (0.27 s); then ash for `ash`
+2.5 s, flakes of it lifting off (`ash_flakes`); then a hole. The total follows from the
+geometry: with the death in the middle of a 16:9 window the farthest corner is about 24 cm
+away, some 16 s at 1.5 cm/s, less where the edge's front meets it; `burn_most` (40 s) bounds
+it, speeding the fronts up if a window's shape would take longer. Flames change their glyph
+`flicker` 9 times a second, as real flames flicker at several hertz. The sheet is the whole
+window (the title's grid): the rows the message line and the status bar had are blank paper, so
+no night shows before the fire (the owner saw strips of it there in the first build). The turn to paper
 is offset by low noise (`patchy`): a strong, fine-grained offset made the turn a mosaic of
 cells, so it is kept small and coarse.
 

@@ -623,7 +623,7 @@ fn every_builtin_kind_and_placement_loads() {
     let scene = content.title().expect("the title scene");
     let title: Vec<ParticleKindId> = (scene.fields.iter().map(|f| f.kind))
         .chain(scene.emitters.iter().map(|e| e.kind))
-        .chain(scene.death.iter().map(|d| d.embers))
+        .chain(scene.death.iter().flat_map(|d| [d.embers, d.ash_flakes]))
         .collect();
     // Made after the migration, so not bound by its rules: the overworld's ash and Fyrbeorg
     // (#2290; `volcano_smoke` was an inline emitter, retuned there), the drips (#2268), the
@@ -641,10 +641,10 @@ fn every_builtin_kind_and_placement_loads() {
     let new = |id: &str| since.contains(&id);
     assert_eq!(
         table.kinds().len(),
-        63,
+        64,
         "49 from the inline emitters, the missile's puff, the title scene's four, three of #2290, \
          the breath, the drip with its ring, the fireflies, the motes, and the death scene's \
-         embers"
+         embers and ash"
     );
     assert_eq!(
         *table.limits(),

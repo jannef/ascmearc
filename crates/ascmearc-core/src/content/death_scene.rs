@@ -25,8 +25,14 @@ pub struct DeathScene {
     pub paper: [f32; 2],
     /// [from, to]: the night comes up where there is no paper.
     pub night: [f32; 2],
-    /// [from, to]: the first cell catches fire, and the last is gone.
-    pub burn: [f32; 2],
+    /// When the first cell catches fire.
+    pub burn: f32,
+    /// The window as a sheet of paper this wide, in cm.
+    pub sheet_width: f32,
+    /// How fast the flame front spreads, in cm a second.
+    pub spread: f32,
+    /// The seconds the burn may take at most: the fronts are sped up to end within it.
+    pub burn_most: f32,
     /// The moment shown, still, with the `motion` effect off.
     pub still: f32,
     pub ink: Rgb,
@@ -43,14 +49,21 @@ pub struct DeathScene {
     pub faint: f32,
     /// How unevenly the cells turn to paper, a share of `paper`'s length.
     pub patchy: f32,
-    /// Seconds a cell browns before it catches.
+    /// The band of charring ahead of the flames, in cm.
     pub scorch: f32,
-    /// Seconds a cell burns before it is gone.
-    pub burning: f32,
-    /// The noise's share in where the fire runs.
+    /// What the paper chars through ahead of the flames: brown to scorched black.
+    pub scorched: Vec<Rgb>,
+    /// The flame rim behind the front, in cm.
+    pub flame_band: f32,
+    /// How ragged the front is, in cm.
     pub ragged: f32,
-    /// How many fires start inside the sheet.
-    pub holes: u32,
+    /// How many more fires are lit on the window's edge, how many seconds after the first,
+    /// and how far from the death at least (a share of the farthest distance).
+    pub edge_fires: u32,
+    pub edge_fire: f32,
+    pub edge_far: f32,
+    /// How many times a second a flame changes its glyph.
+    pub flicker: f32,
     pub char: Rgb,
     /// A burning cell's glyph, hot to cooling.
     pub flame: Vec<Rgb>,
@@ -66,6 +79,17 @@ pub struct DeathScene {
     pub embers: ParticleKindId,
     /// The share of the burning cells embers rise from.
     pub embers_share: f32,
+    /// Seconds a burnt cell lies as ash, its glyphs, and their colour.
+    pub ash: f32,
+    pub ash_glyphs: String,
+    pub ash_color: Rgb,
+    /// The particle kind that lifts off the ash.
+    #[serde(rename = "ash_flakes")]
+    pub ash_flakes_name: String,
+    #[serde(skip)]
+    pub ash_flakes: ParticleKindId,
+    /// The share of the ash cells flakes lift off.
+    pub ash_share: f32,
 }
 
 /// Every number in its range, and the particle kind as it must be.
@@ -78,7 +102,10 @@ pub(super) fn check(
     c.range("death.drain", death.drain, 0.0, 120.0)?;
     c.range("death.paper", death.paper, 0.0, 120.0)?;
     c.range("death.night", death.night, 0.0, 120.0)?;
-    c.range("death.burn", death.burn, 0.0, 120.0)?;
+    c.within("death.burn", death.burn, 0.0, 60.0)?;
+    c.within("death.sheet_width", death.sheet_width, 1.0, 200.0)?;
+    c.within("death.spread", death.spread, 0.1, 20.0)?;
+    c.within("death.burn_most", death.burn_most, 10.0, 300.0)?;
     c.within("death.still", death.still, 0.0, 120.0)?;
     c.within("death.stain_reach", death.stain_reach, 0.0, 64.0)?;
     c.within("death.grain", death.grain, 0.0, 1.0)?;
@@ -86,13 +113,21 @@ pub(super) fn check(
     c.within("death.faint", death.faint, 0.0, 1.0)?;
     c.within("death.patchy", death.patchy, 0.0, 1.0)?;
     c.within("death.scorch", death.scorch, 0.0, 10.0)?;
-    c.within("death.burning", death.burning, 0.05, 10.0)?;
-    c.within("death.ragged", death.ragged, 0.0, 1.0)?;
-    c.within("death.holes", death.holes as f32, 0.0, 16.0)?;
+    c.colors("death.scorched", &death.scorched, 4)?;
+    c.within("death.flame_band", death.flame_band, 0.05, 5.0)?;
+    c.within("death.ragged", death.ragged, 0.0, 20.0)?;
+    c.within("death.edge_fires", death.edge_fires as f32, 0.0, 4.0)?;
+    c.within("death.edge_fire", death.edge_fire, 0.0, 60.0)?;
+    c.within("death.edge_far", death.edge_far, 0.0, 1.0)?;
+    c.within("death.flicker", death.flicker, 0.0, 30.0)?;
     c.colors("death.flame", &death.flame, 4)?;
     c.glyphs("death.flame_glyphs", &death.flame_glyphs, 16)?;
     c.within("death.glow", death.glow, 0.0, 1.0)?;
     c.within("death.embers_share", death.embers_share, 0.0, 1.0)?;
     death.embers = c.kind(content, &death.embers_name)?;
+    c.within("death.ash", death.ash, 0.0, 10.0)?;
+    c.glyphs("death.ash_glyphs", &death.ash_glyphs, 16)?;
+    c.within("death.ash_share", death.ash_share, 0.0, 1.0)?;
+    death.ash_flakes = c.kind(content, &death.ash_flakes_name)?;
     Ok(())
 }

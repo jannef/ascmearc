@@ -36,8 +36,9 @@ use glam::{IVec2, UVec2, Vec2};
 /// How often the scene is worked out again while it changes, a second of visual time.
 const RATE: f32 = 20.0;
 
-/// Salt that keeps the embers' streams apart from the title's.
+/// Salts that keep the embers' and the ash's streams apart from the title's.
 const EMBERS: u64 = 0x6d1e_a5e5_0000_0000;
+const ASH: u64 = 0x6d1e_a5e5_0001_0000;
 
 /// What covers the title scene: for each cell of its light's grid (the grid and its margin,
 /// row-major), the light laid there in place of the night's wash, or how much of the night
@@ -214,15 +215,23 @@ pub(super) fn draw(
                     palette: settings.palette,
                 };
                 let start = start.unwrap_or(0.0);
-                let linger = kinds.kind(scene.embers).life[1];
-                for (i, caught, at) in sheet.burning(scene, moment.t, linger) {
-                    if unit(hash(EMBERS, IVec2::new(i as i32, 0))) >= scene.embers_share {
-                        continue;
+                // Embers rise while a cell burns, ash lifts off while it lies as ash.
+                let burning = sheet.burning;
+                let streams = [
+                    (scene.embers, EMBERS, scene.embers_share, 0.0, burning),
+                    (scene.ash_flakes, ASH, scene.ash_share, burning, scene.ash),
+                ];
+                for (kind, salt, share, after, lasting) in streams {
+                    let linger = kinds.kind(kind).life[1];
+                    for (i, caught, at) in sheet.alight(moment.t, after, lasting + linger) {
+                        if unit(hash(salt, IVec2::new(i as i32, 0))) >= share {
+                            continue;
+                        }
+                        let mut row = placer.of_kind(kind, true, key(salt, i), at.as_vec2());
+                        let from = start + caught + after;
+                        row.span = [from, from + lasting];
+                        embers.push(row);
                     }
-                    let mut row = placer.of_kind(scene.embers, true, key(EMBERS, i), at.as_vec2());
-                    let from = start + caught;
-                    row.span = [from, from + scene.burning];
-                    embers.push(row);
                 }
             }
             glyphs.extend(sheet.glyphs(scene, moment));

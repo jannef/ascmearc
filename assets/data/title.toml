@@ -121,8 +121,11 @@
 #   settle     how long the world is shown as it was (the last blow lands) before it stands
 #              still (0 to 10)
 #   drain      its colour drains away; paper: it turns to ink on parchment; night: the night
-#              comes up where there is no paper (where the status bar and the messages were)
-#   burn       the first cell catches fire, and the last is gone
+#              comes up where there is no sheet (only when the map showed nothing to take)
+#   burn       when the first cell catches fire (0 to 60). The burn then runs as real paper
+#              burns: the window is a sheet `sheet_width` cm wide (1 to 200), and the flame
+#              front spreads over it at `spread` cm a second (0.1 to 20); `burn_most`: the
+#              seconds it may take at most (10 to 300), the fronts sped up to end within it
 #   still      the moment shown, standing still, with the `motion` effect off
 #   ink, parchment   the map's colours; stain: its browned edges and blotches, `stain_reach`
 #              cells in from the edge (0 to 64); grain: how mottled the parchment is (0 to 1)
@@ -130,9 +133,18 @@
 #   faint      the dimmest glyph's ink, a share of the darkest's (0 to 1): what was only
 #              remembered is drawn fainter
 #   patchy     how unevenly the cells turn to paper, a share of `paper`'s length (0 to 1)
-#   scorch     seconds a cell browns before it catches; burning: seconds it burns
-#   ragged     how much noise there is in where the fire runs (0 to 1); holes: how many fires
-#              start inside the sheet besides its edges (0 to 16)
+#   scorch     the band of charring ahead of the flames, in cm (0 to 10): the paper browns,
+#              then darkens to scorched black through `scorched` (1 to 4 colours), and only
+#              then catches; flame_band: the flame rim behind the front, in cm (0.05 to 5)
+#   ragged     how ragged the front is, in cm (0 to 20): it starts where the player died and
+#              spreads outwards from there; edge_fires: how many more fires are lit on the
+#              window's edge (0 to 4), `edge_fire` seconds after the first (0 to 60), each at
+#              a place of the edge at least `edge_far` (0 to 1) of the farthest distance from
+#              the death (chosen anew for each death)
+#   flicker    how many times a second a flame changes its glyph (0 to 30)
+#   ash        seconds a burnt cell lies as ash (0 to 10), its glyphs `ash_glyphs` in
+#              `ash_color` fading to dark, before the night shows; ash_flakes: a particle kind
+#              (one with a `rate`, whose `over` is `sky`) lifting off `ash_share` of them
 #   char       a burnt cell's colour; flame: a burning cell's glyph, hot to cooling (1 to 4
 #              colours); flame_glyphs; glow: how much it glows (0 to 1, blooms)
 #   heat       the light a burning cell throws on the paper about it
@@ -403,7 +415,10 @@ settle = 0.6
 drain = [0.6, 3.5]
 paper = [3.0, 7.5]
 night = [5.0, 9.0]
-burn = [8.0, 18.0]
+burn = 8.0
+sheet_width = 42.0
+spread = 1.5
+burn_most = 40.0
 still = 7.5
 ink = "#2a1c10"
 parchment = "#cbb68c"
@@ -413,14 +428,23 @@ grain = 0.12
 hue = 0.3
 faint = 0.3
 patchy = 0.2
-scorch = 1.4
-burning = 0.7
-ragged = 0.35
-holes = 3
+scorch = 0.8
+scorched = ["#9a6630", "#4a2810", "#140a04"]
+flame_band = 0.4
+ragged = 1.5
+edge_fires = 1
+edge_fire = 2.5
+edge_far = 0.6
+flicker = 9.0
 char = "#160b05"
 flame = ["#fff0b0", "#ff9a3a", "#c23a10", "#3a1408"]
 flame_glyphs = "^*\"'"
 glow = 0.9
 heat = "#ff8a3a"
 embers = "death_embers"
-embers_share = 0.2
+embers_share = 0.15
+ash = 2.5
+ash_glyphs = "~,'`"
+ash_color = "#b8b0a4"
+ash_flakes = "death_ash"
+ash_share = 0.04

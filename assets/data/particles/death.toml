@@ -1,5 +1,6 @@
 # The death scene's particles (`[death]` in data/title.toml; docs/dev/rendering.md "The death
-# scene"): embers rising from the edge where the paper map burns. Its `over` is `sky`: the
+# scene"): embers rising from the edge where the paper map burns, and flakes of ash lifting off
+# behind it. Its `over` is `sky`: the
 # death scene's mask has it on paper and holes alike, where the night's own particles show
 # only over the holes (`seen`). Under the scene a kind's `scale` is against a dab of the title
 # scene, as the title's kinds are, and its motion is in the UI's cells.
@@ -22,3 +23,21 @@ scale = 1.3
 glow = 0.7
 fade_in = 0.05
 fade_out = 0.5
+
+[[particle]]
+id = "death_ash"
+glyphs = "~,'`"
+colors = ["#d8d2c8", "#a8a096", "#6e6860"]
+lit = false
+over = ["sky"]
+rate = 1.0
+life = [1.5, 3.0]
+velocity = [0.1, -0.6]
+velocity_jitter = [0.4, 0.25]
+gravity = -0.05
+area = [0.9, 0.5]
+wander = [0.8, 0.0]
+wander_rate = 0.8
+scale = 1.1
+fade_in = 0.1
+fade_out = 0.8

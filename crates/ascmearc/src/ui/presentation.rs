@@ -44,7 +44,7 @@ use crate::render::shadows::{self, Shadows};
 use crate::render::{ConsoleLayout, Effects, Rendering, VisualTime};
 use crate::settings::{Lighting, Palette, Role, Settings};
 use ascmearc_core::Pos;
-use glam::UVec2;
+use glam::{IVec2, UVec2};
 
 /// What the map's presentation reads of the rest of the client's rendering: the UI console
 /// (for its size), and what the rendering keeps (`render::Rendering`): where the console sits,
@@ -255,7 +255,15 @@ impl MapPresentation {
             // The run's last frame: what the map shows is copied, and the layers emptied.
             let origin = layout.origin - layout.cell.as_vec2();
             let glyphs = self.free.glyphs();
-            let sheet = Sheet::take(scene, seed, &self.grid, &self.light, glyphs, origin);
+            // The title's grid: the UI console's cells and one more on every side.
+            let (cols, rows) = (shared.console.cols(), shared.console.rows());
+            let extent = IVec2::new(cols as i32, rows as i32) + 2;
+            let on = (origin, extent);
+            // The fire starts where the player died (the perception's viewer).
+            let died = game.world.perception().viewer();
+            let spot = IVec2::new(died.x, died.y);
+            let (grid, light) = (&self.grid, &self.light);
+            let sheet = Sheet::take(scene, seed, grid, light, glyphs, on, spot);
             self.memory.death.keep(sheet);
             self.begin();
         }

@@ -75,7 +75,10 @@ impl TitleScene {
                 .flat_map(|f| f.rows.iter().map(String::as_str)),
         );
         all.push_str(&self.water.glyphs);
-        all.extend(self.death.iter().map(|d| d.flame_glyphs.as_str()));
+        if let Some(death) = &self.death {
+            all.push_str(&death.flame_glyphs);
+            all.push_str(&death.ash_glyphs);
+        }
         all.chars().filter(|c| *c != ' ').collect()
     }
 }
@@ -642,6 +645,7 @@ mod tests {
         assert!(scene.frost.is_some());
         let death = scene.death.as_ref().expect("the death scene");
         assert_eq!(content.particles().kind(death.embers).id, "death_embers");
+        assert_eq!(content.particles().kind(death.ash_flakes).id, "death_ash");
     }
 
     #[test]
@@ -701,12 +705,13 @@ mod tests {
                 "is a burst",
             ),
             (
-                shipped.replace("burning = ", "burning = 9"),
-                "death.burning is 9",
+                shipped.replace("flame_band = ", "flame_band = 9"),
+                "death.flame_band is 9",
             ),
+            (shipped.replace("burn = ", "burn = 9"), "death.burn is 9"),
             (
-                shipped.replace("burn = [8.0, ", "burn = [80.0, "),
-                "death.burn is",
+                shipped.replace("ash_flakes = \"death_ash\"", "ash_flakes = \"nothing\""),
+                "unknown particle kind `nothing`",
             ),
         ];
         for (text, why) in cases {
