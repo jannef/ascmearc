@@ -7,6 +7,8 @@ glyph = "¡"
 fg = "#ffb860"
 ground = "floor"
 walkable = false
+# Set in a wall: its light shines out of it, but sound stops at it as at the wall (#2480).
+blocks_sound = true
 light = "sconce"
 glow = 0.4
 stains = false

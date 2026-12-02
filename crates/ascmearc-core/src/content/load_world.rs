@@ -125,10 +125,11 @@ impl Content {
                 remains: false,
                 step_noise: spec.step_noise,
                 toggle_noise: spec.toggle_noise,
-                // Solid terrain blocks sound unless it muffles it; everything else passes it.
+                // Solid terrain, and a fitting in a wall, block sound unless it muffles it;
+                // everything else passes it.
                 muffle: spec
                     .muffle
-                    .or((spec.walkable || spec.transparent).then_some(0)),
+                    .or(((spec.walkable || spec.transparent) && !spec.blocks_sound).then_some(0)),
                 swim: spec.swim,
                 freeze: match &spec.freeze {
                     None => None,
@@ -562,6 +563,9 @@ fn check_terrain_noise(spec: &terrain::TerrainSpec) -> Result<(), String> {
         return Err(format!(
             "`toggle_noise` and `muffle` must be at most {MAX_LOUDNESS}"
         ));
+    }
+    if spec.blocks_sound && spec.muffle.is_some() {
+        return Err("`blocks_sound` and `muffle` do not go together".into());
     }
     let shut_chest = spec.chest == Some(crate::chest::ChestState::Shut);
     if spec.toggle_noise > 0 && spec.opens_to.is_none() && spec.closes_to.is_none() && !shut_chest {
