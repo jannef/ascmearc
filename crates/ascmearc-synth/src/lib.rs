@@ -124,6 +124,7 @@ mod partials;
 pub mod player;
 mod pluck;
 mod rough;
+pub mod section;
 pub mod set;
 pub mod slot;
 pub mod sound;

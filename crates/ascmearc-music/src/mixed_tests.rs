@@ -6,6 +6,7 @@
 //! seam's `Stream` is wrapped here as `crates/ascmearc`'s maker will wrap it (M5): this crate
 //! does not know the seam.
 
+use crate::Quality;
 use std::sync::Arc;
 
 use ascmearc_engine::audio::{Command, Garbage, Left, Mixer, Supply};
@@ -100,7 +101,8 @@ fn params() -> MixParams {
 fn the_mixed_reference_is_render_delayed_by_the_look_ahead() {
     let packed = packed(ABC, ONE);
     for rate in THREE {
-        let reference = render(&packed, rate, &[512], 10 * u64::from(rate)).expect("it renders");
+        let reference = render(&packed, (rate, Quality::Auto), &[512], 10 * u64::from(rate))
+            .expect("it renders");
         let frames = reference.len() / 2;
         let peak = reference.iter().fold(0.0_f32, |m, &x| m.max(x.abs()));
         assert!(peak > 0.05 && peak < params().limiter_ceiling, "{peak}");
@@ -112,7 +114,7 @@ fn the_mixed_reference_is_render_delayed_by_the_look_ahead() {
             buses: [1.0; BUSES],
         });
         mixer.command(Command::Mix(params()));
-        let timed = Timed::build(&packed, rate).expect("it builds");
+        let timed = Timed::build(&packed, rate, Quality::Auto).expect("it builds");
         let stream: Box<dyn Stream> = Box::new(Music(MusicStream::new(timed).expect("a stream")));
         let start = Supply::Start {
             slot: 0,

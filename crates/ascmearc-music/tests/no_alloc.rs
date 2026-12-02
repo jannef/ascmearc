@@ -5,6 +5,7 @@
 //!
 //! A test of its own binary, since the allocator is the whole program's.
 
+use ascmearc_music::Quality;
 use ascmearc_music::pack::{Music, Piece, pack};
 use ascmearc_music::stream::MONO;
 use ascmearc_music::{MusicStream, Timed};
@@ -89,7 +90,7 @@ fn play(stream: &mut MusicStream<Vec<u8>>, rate: u32, seconds: u32) -> usize {
 fn render_set_and_reset_allocate_nothing() {
     let packed = packed(&Music::DEFAULT);
     for rate in [8_000, 48_000, 192_000] {
-        let timed = Timed::build(&packed, rate).expect("it times");
+        let timed = Timed::build(&packed, rate, Quality::Auto).expect("it times");
         // The pass is about 3.6 s: two passes, and the turn in the middle of a block.
         assert!(timed.looped());
         let mut stream = MusicStream::new(timed).expect("it plays");
@@ -101,12 +102,12 @@ fn render_set_and_reset_allocate_nothing() {
 fn a_held_stream_allocates_nothing() {
     let cost = Piece::read(&packed(&Music::DEFAULT))
         .expect("it reads")
-        .cost;
+        .costs[0];
     let music = Music {
         budget: cost * 48,
         ..Music::DEFAULT
     };
-    let timed = Timed::build(&packed(&music), 144_000).expect("it times");
+    let timed = Timed::build(&packed(&music), 144_000, Quality::Auto).expect("it times");
     assert_eq!(timed.hold(), 3);
     let mut stream = MusicStream::new(timed).expect("it plays");
     play(&mut stream, 144_000, 8);

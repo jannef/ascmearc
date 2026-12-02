@@ -206,16 +206,17 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   `target/abc-oracle-check` and fails on a stale, missing, or left-over file. Needs Node.js;
   run by hand when the corpus or the pin changes (`--check` also runs in CI, non-blocking). The Rust test that compares them needs no
   Node: `docs/dev/music.md` "The abcjs oracle".
-- **The game's music**, `cargo xtask music [PIECE.abc...] [--midi] [--dump] [--wav] [--rate HZ] [--seconds S] [--sheet] [--zoom S]...`
+- **The game's music**, `cargo xtask music [PIECE.abc...] [--midi] [--dump] [--wav] [--rate HZ] [--quality Q] [--seconds S] [--sheet] [--zoom S]...`
   (`xtask/src/music.rs`): compiles `assets/music/`'s pieces (or the named `.abc` files) with
   their performance, the `.toml` of the same stem beside them (without one: each voice on
   `sine`, a quarter at 120 where the score has no `Q:` at its start). `--dump` prints each
   event list (`dump::score`); `--midi` writes `target/music/<stem>.mid` and `.midi2`, and fails
   on a piece a format cannot hold, naming why. `--wav` renders each to
   `target/music/<stem>.wav` (two float channels) with `ascmearc_music::render`, at `--rate`
-  (48 000) for `--seconds` (a piece with no loop to its end, a looped one its lead and two
+  (48 000) and `--quality` (`auto`; `low`, `medium`, `high`, or `max`, the Music quality
+  setting's tiers, write `<stem>-<quality>.wav`) for `--seconds` (a piece with no loop to its end, a looped one its lead and two
   passes), on the sounds of `assets/data/sounds/` that are patches and a sine named `sine`;
-  it prints the rate it was timed at, the hold, the voices, the loudness, and the peak, and
+  it prints the rate it was timed at, the hold, the tier, the voices, the loudness, and the peak, and
   plays nothing. `--sheet` draws the WAV's sheet beside it (`<stem>.png`: the two ears'
   waveforms, the spectrogram, the numbers, as `sfx --sheet` draws a sound's), and each `--zoom
   S` one of the 20 seconds from second S (`<stem>.<S>s.png`). `cargo xtask music --check

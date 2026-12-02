@@ -9,21 +9,26 @@
 //! - any warning of a score (§4.1: a mod's warning is logged; ours fails here);
 //! - `limits.toml`'s `voices` under the rule of §9.4: the largest peak, plus a quarter,
 //!   rounded up to a multiple of 4;
-//! - a piece with no rate within `[music].budget` at a rate a device offers (§11.5);
+//! - a piece with no rate within `[music].budget` at a rate a device offers (§11.5), at the
+//!   Music quality's Auto (its lowest tier, held, when no other fits);
 //! - the golden hashes (§15.6): each looped piece rendered (`ascmearc_music::render`, the
-//!   stream's samples) for its lead, one pass, and five seconds into the next, at 44.1, 48, and
-//!   96 kHz, against `tests/music/hashes.txt`, with its loudness and peak beside each hash so a
-//!   changed hash comes with a readable reason. `--bless` writes the file instead: a change to
-//!   it is made deliberately, and its PR says why and posts the WAV.
+//!   stream's samples) at its lowest quality tier (the unison form) for its lead, one pass, and
+//!   five seconds into the next, at 44.1, 48, and 96 kHz; and at each tier above it (its
+//!   sections' players, #2451) for [`TIER_SECONDS`] from the middle of its first pass (a stream
+//!   resumed there, as after a device change), at 48 kHz; against
+//!   `tests/music/hashes.txt`, with its loudness and peak beside each hash so a changed hash
+//!   comes with a readable reason. `--bless` writes the file instead: a change to it is made
+//!   deliberately, and its PR says why and posts the WAV.
 //!
-//! It prints each piece's voice peak and cost, and the rate and hold it is timed at on each
-//! device rate. A release build: the renders take some tens of seconds.
+//! It prints each piece's voice peak and its cost at each tier, and the tier, rate, and hold
+//! Auto times it at on each device rate. A release build: the renders take a minute or two.
 
 use std::fmt::Write as _;
 use std::fs;
 
 use ascmearc_core::content::Content;
-use ascmearc_music::{Piece, Timed};
+use ascmearc_music::pack::TIERS;
+use ascmearc_music::{MusicStream, Part, Piece, Quality, Timed};
 use ascmearc_score::abc::ast::{
     BodyLine, Decoration, DirectiveArgs, DirectiveValue, Element, Field, FieldValue, HeaderLine,
     Mark, Section,
@@ -45,6 +50,11 @@ const DEVICE_RATES: [u32; 8] = [
 
 /// Seconds of the second pass the golden renders.
 const INTO_NEXT: u64 = 5;
+
+/// Seconds the golden renders of the tiers above the lowest hold, from the middle of the first
+/// pass, where the sections play (Max plays every section's players: a whole pass would take
+/// minutes).
+const TIER_SECONDS: u64 = 30;
 
 /// The information fields a built-in score may not hold (§3.4): not played.
 const REFUSED_FIELDS: &str = "ABDFGHNORW";
@@ -73,22 +83,29 @@ pub(crate) fn check(bless: bool) -> Result<(), String> {
         }
         let read = Piece::read(&piece.packed).map_err(|e| format!("{}: {}", piece.id, e.0))?;
         most = most.max(read.peak);
+        let costs: Vec<String> = (read.costs.iter().enumerate())
+            .map(|(t, &cost)| {
+                let name = Quality::Tier(t as u8).id();
+                format!("{name} {:.3}", cost as f64 / f64::from(UNIT))
+            })
+            .collect();
         println!(
-            "{}: {} voices at most, costing {:.3} planning voices",
+            "{}: {} notes at most, costing {} planning voices",
             piece.id,
             read.peak,
-            read.cost as f64 / f64::from(UNIT)
+            costs.join(", ")
         );
         let mut rates = Vec::new();
         for device in DEVICE_RATES {
-            match ascmearc_music::timed::choose(
-                device,
-                read.cost,
-                read.music.budget,
-                read.music.least_rate,
-            ) {
-                Some((rate, 1)) => rates.push(format!("{device}: as it is ({rate})")),
-                Some((rate, hold)) => rates.push(format!("{device}: {rate} × {hold}")),
+            match ascmearc_music::timed::tier(&read, device, Quality::Auto) {
+                Some((t, rate, 1)) => {
+                    let name = Quality::Tier(t as u8).id();
+                    rates.push(format!("{device}: {name} as it is ({rate})"));
+                }
+                Some((t, rate, hold)) => {
+                    let name = Quality::Tier(t as u8).id();
+                    rates.push(format!("{device}: {name} {rate} × {hold}"));
+                }
                 None if device < read.music.least_rate => {
                     rates.push(format!("{device}: none (under the least rate)"));
                     failures.push(format!(
@@ -102,12 +119,18 @@ pub(crate) fn check(bless: bool) -> Result<(), String> {
                 )),
             }
         }
-        println!("  timed at {}", rates.join(", "));
+        println!("  Auto times it at {}", rates.join(", "));
         if read.looped.is_some() {
             for rate in GOLDEN_RATES {
-                let line = golden(&piece.packed, rate)
+                let line = golden(&piece.packed, (rate, 0))
                     .map_err(|e| format!("{} at {rate} Hz: {e}", piece.id))?;
-                writeln!(hashes, "{} {line}", piece.id).expect("a string takes it");
+                writeln!(hashes, "{} low {line}", piece.id).expect("a string takes it");
+            }
+            for t in 1..TIERS as u8 {
+                let line = golden_middle(&piece.packed, (48_000, t))
+                    .map_err(|e| format!("{} at tier {t}: {e}", piece.id))?;
+                let name = Quality::Tier(t).id();
+                writeln!(hashes, "{} {name} {line}", piece.id).expect("a string takes it");
             }
         }
     }
@@ -123,10 +146,11 @@ pub(crate) fn check(bless: bool) -> Result<(), String> {
         ));
     }
     let golden_path = workspace_root().join("tests/music/hashes.txt");
-    let header = "# cargo xtask music --check: each looped piece's stream (its lead, a pass, and 5 s \
-                  of the next),\n# hashed at three rates. Written by --bless, deliberately \
-                  (docs/dev/music.md \"The check\").\n# piece rate frames hash loudness peak \
-                  (the loudest sample, of full scale 1)\n";
+    let header = "# cargo xtask music --check: each looped piece's stream at its lowest quality \
+                  tier (its lead, a pass, and 5 s\n# of the next) hashed at three rates, and at \
+                  each tier above it, 30 s from the middle of its pass at 48 kHz.\n# Written by --bless, \
+                  deliberately (docs/dev/music.md \"The check\").\n# piece tier rate frames hash \
+                  loudness peak (the loudest sample, of full scale 1)\n";
     let hashes = format!("{header}{hashes}");
     if bless {
         if let Some(dir) = golden_path.parent() {
@@ -164,12 +188,38 @@ fn difference(kept: &str, now: &str) -> String {
     out
 }
 
-/// One golden line of a piece at `rate`: frames, hash, loudness, peak.
-fn golden(packed: &[u8], rate: u32) -> Result<String, String> {
-    let timed = Timed::build(packed, rate).map_err(|e| e.0)?;
+/// One golden line of a piece at `rate` and tier `tier`: its lead, a pass, and [`INTO_NEXT`]
+/// seconds.
+fn golden(packed: &[u8], (rate, tier): (u32, u8)) -> Result<String, String> {
+    let quality = Quality::Tier(tier);
+    let timed = Timed::build(packed, rate, quality).map_err(|e| e.0)?;
     let o = timed.origins();
     let frames = (o.origin + o.q + INTO_NEXT * u64::from(timed.rate())) * u64::from(timed.hold());
-    let out = ascmearc_music::render(packed, rate, &[512], frames).map_err(|e| e.0)?;
+    let out = ascmearc_music::render(packed, (rate, quality), &[512], frames).map_err(|e| e.0)?;
+    Ok(line(&out, rate, frames))
+}
+
+/// One golden line of a piece at `rate` and tier `tier`: [`TIER_SECONDS`] of a stream resumed
+/// in the middle of its first pass.
+fn golden_middle(packed: &[u8], (rate, tier): (u32, u8)) -> Result<String, String> {
+    let timed = Timed::build(packed, rate, Quality::Tier(tier)).map_err(|e| e.0)?;
+    let o = timed.origins();
+    let mark = ascmearc_music::Mark {
+        part: Part::First,
+        frames: o.origin + o.q / 2,
+        rate: timed.rate(),
+    };
+    let mut stream = MusicStream::at(timed, mark).map_err(|e| e.0)?;
+    let frames = TIER_SECONDS * u64::from(rate);
+    let mut out = vec![0.0_f32; 2 * frames as usize];
+    for block in out.chunks_mut(2 * 512) {
+        stream.render(block);
+    }
+    Ok(line(&out, rate, frames))
+}
+
+/// A golden line's numbers of `out`: frames, hash, loudness, peak.
+fn line(out: &[f32], rate: u32, frames: u64) -> String {
     let left: Vec<f32> = out.iter().step_by(2).copied().collect();
     let right: Vec<f32> = out.iter().skip(1).step_by(2).copied().collect();
     let loudness = integrated(&[&left, &right], rate)
@@ -177,10 +227,7 @@ fn golden(packed: &[u8], rate: u32) -> Result<String, String> {
     // The peak as the sample it is, written exactly (the shortest decimal that reads back as
     // that `f32`): no platform's logarithm in a file that must read the same everywhere.
     let peak = out.iter().fold(0.0_f32, |m, &x| m.max(x.abs()));
-    Ok(format!(
-        "{rate} {frames} {:016x} {loudness} {peak}",
-        hash(&out)
-    ))
+    format!("{rate} {frames} {:016x} {loudness} {peak}", hash(out))
 }
 
 /// What `abc` holds that a built-in score may not (§3.4), each `line: what, and where it

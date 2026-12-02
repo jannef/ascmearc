@@ -5,8 +5,9 @@
 //! by itself, and the client sends nothing.
 //!
 //! - **Load**: once a device has opened, each piece a cue names, once a content (the bytes core
-//!   packed). Another content (the Mods screen's Apply) stops what plays and forgets the old
-//!   pieces first.
+//!   packed, with the Music quality setting: `ascmearc_music::request`). Another content (the
+//!   Mods screen's Apply), or another Music quality, stops what plays and forgets the old pieces
+//!   first.
 //! - **Play**: the place's cue in slot 0 on the music bus, once the place has held for
 //!   `[music].start_delay`, from bar 1, faded in over `fade_in`; then the Mono setting.
 //! - **Places** ([`place`]): the title with no run, death while the death screen is open, none
@@ -27,6 +28,7 @@ use crate::frontend::{BUS_MUSIC, StreamCommand};
 use crate::settings::AudioSettings;
 use ascmearc_core::content::Content;
 use ascmearc_core::content::music::Place;
+use ascmearc_music::Quality;
 use ascmearc_music::stream::MONO;
 use std::sync::Arc;
 
@@ -36,9 +38,9 @@ const SLOT: u8 = 0;
 /// What the client has told the host of the music.
 #[derive(Debug, Default)]
 pub struct Music {
-    /// The content whose cued pieces were loaded, and their numbers (each its index among the
-    /// content's pieces).
-    loaded: Option<(Arc<Content>, Vec<u32>)>,
+    /// The content whose cued pieces were loaded, their numbers (each its index among the
+    /// content's pieces), and the quality they were loaded at.
+    loaded: Option<(Arc<Content>, Vec<u32>, Quality)>,
     /// The place the player is in, and the clock when it began.
     place: Option<(Option<Place>, f64)>,
     /// The piece slot 0 was told to play, and the mono it was last told.
@@ -78,10 +80,13 @@ impl Music {
             Some((place, _)) if place == now.place => {}
             _ => self.place = Some((now.place, now.clock)),
         }
-        let new_content =
-            !(self.loaded.as_ref()).is_some_and(|(of, _)| Arc::ptr_eq(of, now.content));
-        if new_content && now.open {
-            if let Some((_, pieces)) = self.loaded.take() {
+        let quality = now.settings.music_quality;
+        let current = |loaded: &Option<(Arc<Content>, Vec<u32>, Quality)>| {
+            (loaded.as_ref())
+                .is_some_and(|(of, _, q)| Arc::ptr_eq(of, now.content) && *q == quality)
+        };
+        if !current(&self.loaded) && now.open {
+            if let Some((_, pieces, _)) = self.loaded.take() {
                 if self.playing.take().is_some() {
                     out.push(stop(mix.fade_out));
                 }
@@ -100,18 +105,19 @@ impl Music {
                 let piece = index as u32;
                 if !numbers.contains(&piece) {
                     numbers.push(piece);
+                    let request = ascmearc_music::request(quality, &music.all()[index].packed);
                     out.push(StreamCommand::Load {
                         piece,
                         kind: MUSIC,
-                        bytes: Arc::clone(&music.all()[index].packed),
+                        bytes: Arc::from(request),
                     });
                 }
             }
-            self.loaded = Some((Arc::clone(now.content), numbers));
+            self.loaded = Some((Arc::clone(now.content), numbers, quality));
         }
         // Nothing is said of a content whose pieces the host has not been given: before the
-        // first device, and while none is open for a new content.
-        if !(self.loaded.as_ref()).is_some_and(|(of, _)| Arc::ptr_eq(of, now.content)) {
+        // first device, and while none is open for a new content or quality.
+        if !current(&self.loaded) {
             return out;
         }
         let settings = now.settings;

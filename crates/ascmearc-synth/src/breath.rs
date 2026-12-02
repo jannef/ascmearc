@@ -72,6 +72,7 @@ impl BreathVoice {
     }
 
     /// The next sample of the breath, `time` seconds into the layer, before the envelope.
+    #[inline(always)]
     pub(crate) fn tick(&mut self, time: f64) -> f64 {
         let noise = self.rng.unit() * self.white;
         let band = self.k * self.svf.band(&self.coeffs, noise);

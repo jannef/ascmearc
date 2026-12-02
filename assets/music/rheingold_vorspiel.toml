@@ -13,9 +13,12 @@
 # Each doubled or divided voice of a section sits a step from its neighbour, so a section has
 # width and a unison is heard from several places. The back rows sit back only by level: the
 # horns 5 dB under the winds' reference (the brass patches are already darker when soft), as
-# the room has no send of its own per voice. A string voice is a section (five copies in
-# unison, spread a little across the section's own width around its seat: docs/dev/music.md
-# "Stereo sections"); every other voice is one player. Players in unison beat rather than fuse: the
+# the room has no send of its own per voice. A string voice is a section, of the players
+# Wagner wrote for (`players`: 16 first and 16 second violins, 12 violas, 12 cellos, and the
+# eight basses as two lines of 4; the transcription plays each section as one line), each a
+# player at their own seat across the section's width; the Music quality setting plays a share
+# of them, its lowest the patch's five copies in unison (docs/dev/music.md "Section players",
+# "Stereo sections"). Every other voice is one player. Players in unison beat rather than fuse: the
 # horn's and the bassoon's patches are two copies a few cents apart from drawn starts, so the
 # bassoons' unison B-flat from bar 5 and the horns' held notes are not one thick, pure tone.
 #
@@ -303,6 +306,7 @@ gm = 58
 [[voice]]
 id = "Vl1"
 patch = "violins"
+players = 16
 pan = -0.65
 gain = 1.0
 gm = 40
@@ -310,24 +314,28 @@ gm = 40
 [[voice]]
 id = "Vl2"
 patch = "violins"
+players = 16
 pan = -0.35
 gm = 40
 
 [[voice]]
 id = "Br"
 patch = "violas"
+players = 12
 pan = 0.2
 gm = 41
 
 [[voice]]
 id = "Vc"
 patch = "cellos"
+players = 12
 pan = 0.42
 gm = 42
 
 [[voice]]
 id = "CB1"
 patch = "basses"
+players = 4
 pan = 0.6
 gain = -2.0
 gm = 43
@@ -335,6 +343,7 @@ gm = 43
 [[voice]]
 id = "CB2"
 patch = "basses"
+players = 4
 pan = 0.7
 gain = -2.0
 gm = 43

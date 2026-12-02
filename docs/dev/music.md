@@ -416,7 +416,7 @@ the second plays those, and the third counts the voices (design §9.4).
 | An expression's note count | the written notes it reached: not the graces or an ornament's extra steps |
 | Note order | by onset, channel, pitch, then the place written and the length; the id is the index |
 | Where a refusal is placed | in the file and line that caused it: a voice with no `[[voice]]` at the score's `V:` field that first names it (its first bar when the score has none); a lane point that takes the grid past 2^32 at the point; the piece's length, grid, or rest at the `[loop]`, or with no loop at the tempo it starts in (the `[tempo]`'s `bpm`, else the score's first `Q:`) |
-| Ranges | gains −60 to 12 dB (the piece's trim −24 to 12); an accent's and an sfz's 0 to 24; a hairpin's above 0 to 24; pans −1 to 1, a pan with its lanes too; gates above 0 to 1, exact (`"23/25"`, never `0.92`: a gate reaches time, and 16.16 fixed point would add 2^16 to the grid); `breath` 0 to 1 whole note; `fermata` 1 to 8; `[grace]`'s lengths above 0 to 1 whole note and its `most` above 0 and below 1; `[ornament]`'s steps, spread, and slide length 1/256 to 1 whole note, exact (the floor bounds the notes one ornament makes); `slide.from` −24 to 24 semitones; the loop's rest 0 to 60 s; `voices` 1 to 128; `gm` 0 to 127. Nothing is clamped |
+| Ranges | gains −60 to 12 dB (the piece's trim −24 to 12); an accent's and an sfz's 0 to 24; a hairpin's above 0 to 24; pans −1 to 1, a pan with its lanes too; gates above 0 to 1, exact (`"23/25"`, never `0.92`: a gate reaches time, and 16.16 fixed point would add 2^16 to the grid); `breath` 0 to 1 whole note; `fermata` 1 to 8; `[grace]`'s lengths above 0 to 1 whole note and its `most` above 0 and below 1; `[ornament]`'s steps, spread, and slide length 1/256 to 1 whole note, exact (the floor bounds the notes one ornament makes); `slide.from` −24 to 24 semitones; the loop's rest 0 to 60 s; `voices` 1 to 128; `players` 1 to 32 ("Section players"); `gm` 0 to 127. Nothing is clamped |
 
 ### The score's dump
 
@@ -513,7 +513,8 @@ drive it ("The timed score").
 | `check.rs` | `validate_patch(sound, limits)`: everything `validate` checks but the layers' `hold` and the whole length; a `root`, one variation, no `jitter`, `limits.layers` layers, and dry and unplaced (no layer `pan`, `echo`, `reverb`, `lfe`: `Problem::NotInPatch`; a `unison.spread` is the patch's own image, "Stereo sections"). A jump may fall as late as a hold of 4 s would reach |
 | `note.rs` | `NoteVoice<N>`: the streaming voice's layers (`voice.rs`'s `LayerVoice::note`) over `N` lanes, each lane's band's top and DC blocker, and the tail's fade, all in `f64`; `Note`, a note of one lane or two, chosen when it is made (`note::stereo`) |
 | `lanes.rs` | the frame of `N` lanes, and `place`: a note's lanes onto the player's two channels |
-| `player.rs` | `Player`, `Setup` and `Patch` (the patch's level in dB is given, not measured), `Start`, the `Tables` trait and its `Ramp` records, the grid (`GRID`, 32) |
+| `section.rs` | section players ("Section players"): `Players` (the mix's numbers), `soloist` (a patch as one instrument), `width`, `share_db`; who a player is (`Musician`) and how it enters a note (`Entry`) |
+| `player.rs` | `Player`, `Setup` and `Patch` (the patch's level in dB is given, not measured), `Start` (its `players` and its `section`'s seed), the `Tables` trait and its `Ramp` records, the grid (`GRID`, 32); `NOTES` (128) and `VOICES`, the pool's ceiling (every note a full section: 4 096) |
 | `control.rs` | `Pitch::scaled` (a ratio before the speaker's steps snap it), `Envelope::note` and `release_at` |
 
 ### Decisions the design leaves open
@@ -547,10 +548,16 @@ through every stage at three rates; a spread section's ears differ and are toget
 the centred one's, a hard-left channel silences its right lane, and Mono hears its mid; and
 golden hashes of single notes, one of them two lanes, at 44 100, 48 000, and 96 000 Hz,
 `snapshots/ascmearc_synth__player__tests__single_notes_render_to_the_same_bits.snap`; the busy
-piece every cut into blocks is held to has a two-lane patch). Every sample the player puts out
+piece every cut into blocks is held to has a two-lane patch); `section_tests.rs` (a note of
+16 players is 16 voices, and a smaller pool plays as many as it has places for; any cut into
+blocks gives the same bits with sections, one of them resumed at an age, at three rates; a pass
+later is the same bits; a section at 4, 8, and 16 players is as loud as its unison form within
+2 dB; a section with no width is the same in both ears, a wide one is not and leans neither
+way; each player its own musician, seats even, tunings in range and apart; a player is the
+patch with no copies). Every sample the player puts out
 in them is checked finite and never subnormal. `tests/no_alloc.rs` holds `start`, `render`,
 `set_mono`, `release_all`, and `reset` under `assert_no_alloc` at 8, 48, and 768 kHz, with a
-two-lane patch among them.
+two-lane patch and sections of five players among them.
 
 **What the pool costs** (`tests/pool_cost.rs`, ignored by default; `cargo test -p
 ascmearc-synth --release --test pool_cost -- --ignored --nocapture`): 80 voices of a two-layer
@@ -577,6 +584,21 @@ copies in unison, and a plucked string (docs/design/synth-orchestra/strings.md).
 back with the first under other builds (load 20 to 30, so read the ratios): a section costs 1.3
 to 1.6 times the two-layer patch, a plucked string 0.35 to 0.45 times.
 
+**One lane's speed** (#2459). A frame of lanes, `[f64; N]`, passed by value through a call that
+is not inlined goes in integer registers (Rust's ABI for a small array), so every sample paid
+moves between the two register files, and the two widths' code changed what the compiler
+inlined (a pluck's `tick`, a section's copies, a bank's partials, a breath: each now with two
+callers). So the stages filter their lanes in place (`Filter::lanes`, `Bright::lanes`,
+`Formants::lanes` take `&mut [f64; N]`), a layer's work is one call that writes its lanes
+through memory (`LayerVoice::sample_into`, never inlined; `settled` likewise), and the leaves
+are inlined by force (`Loop::tick`, `Copies::lanes`, `Bank::sample`, `BreathVoice::tick`). The
+size of a place (the two-lane note's) was not it: boxing the two-lane variant changed nothing.
+Measured as #2459 asks, the code before #2451 and this alternated three times on the Apple M5
+Pro (release, 48 kHz, ns a voice-sample, load 4 to 10): the planning voice 40.0 to 43.1 before
+and 41.2 to 41.6 after, its saw six copies 49.3 to 54.4 and 50.0 to 52.0, a plucked string
+14.7 to 15.4 and 15.5 to 16.4 (a pluck, the cheapest voice, still about 5 % over, 0.7 ns). The
+bits are unchanged: every golden hash.
+
 ### The budget counts cost, not voices
 
 A voice of two 16-partial banks costs nearly four times the planning voice, a string section a
@@ -593,7 +615,8 @@ budget` (`timed::choose`), so the budget stays honest at every rate.
   (every partial sounding, every unison copy, a moving corner and `bright` working their
   coefficients every sample, a saw's or pulse's pitch moving every sample, as a vibrato or a
   scoop makes it), and for a note of two lanes ("Stereo sections") its second lane and each
-  stage's second state. Integers: a fact of the data, the same on every machine. Each price is
+  stage's second state; a section's player is `cost::player` (its soloist and `PLAYER`, its
+  drift and seat). Integers: a fact of the data, the same on every machine. Each price is
   its stage measured alone; stages overlap in the processor, so their sum is an upper bound,
   and the planning voice itself is priced at 1.410 (#2451 re-based the unit: its moving
   low-pass had been priced as a fixed one, and the planning voice at exactly `UNIT`;
@@ -646,6 +669,59 @@ held: the synthesiser's, the single notes', and the music check's fixture); a so
 layer is the same mechanism, its two lanes its two ears (it used to be rendered twice, once an
 ear). The shipped strings spread a little (violins 0.35, violas and cellos 0.3, basses 0.25),
 narrow enough that a section does not reach into the seats beside it.
+
+### Section players
+
+A section of the orchestra (#2451) is written in the performance file as `players = N` on its
+`[[voice]]` (1 to 32; the score's `Channel::players`, packed with the channel): each of its
+notes is played by `N` voices, each a player of its own (`section.rs`), rather than one voice of
+unison copies.
+
+- **A player** is the patch as one instrument, `section::soloist`: every layer's copies folded
+  into one, so one lane, with its own filters and envelope. It sits at its own **seat**, player
+  `k` of `n` at `width × (2k / (n − 1) − 1)` from its channel's pan, `width` the patch's widest
+  `unison.spread` (the section's width its copies would have had); the seat is added to the pan
+  at each grid point.
+- **Who a player is** (`Musician`), drawn from its section's seed (the channel's index) and its
+  seat, so the same player plays every note alike: a tuning and a slow drift of it, both cents
+  on the pitch at each grid point (the drift a sine of the time since the pass's origin, so a
+  pass is the pass before it), its vibrato's rate and depth (the patch's, scaled, `Vary`), a
+  level, and a brightness (a dynamic offset, which a layer's `bright` follows). **How it enters
+  a note** (`Entry`), drawn from the note's seed and the seat: a few milliseconds late (it ends
+  with the note; its ramps keep the note's time) and its vibrato's phase. Its noise is its own:
+  the note's seed and the seat.
+- **As loud as one voice**: each player is `1 / √n` in power (`share_db`), as unison copies are,
+  so every tier plays at one level (the music check's tiers are within 0.2 LUFS of each other).
+- The numbers are the mix's `[music.players]` (`data/sounds/mix.toml`, held to
+  `section::Players`' ranges by the sound loader), packed with the piece and the timed score.
+
+**The Music quality setting** (`docs/dev/settings.md` "Sound") picks how many of a section's
+players play: the mix's `[music].quality` gives each **tier** a share of the written players in
+thousandths, rising (`[0, 250, 500, 1000]`: Low, Medium, High, Max). A share of 0 is the
+**unison form**, one voice a note with its patch's copies, the bits of a piece with no
+sections; another is that share of the written players, rounded, at least 2
+(`pack::players_at`). `pack` prices each tier (`Piece::costs`: the cost sweep with each note
+weighed by `pack::weight`, its players times `cost::player`, the soloist's cost and a player's
+own work), and `timed::tier` chooses: **Auto** (the default) the highest tier whose cost fits
+the budget at the device's own rate (Max too, when it fits), else the lowest held to the
+budget; an explicit tier is held to the budget like any piece (a lower rate when it is past
+it), but **Max**, which plays every written player at the device's rate whatever it costs. The
+timed score keeps the tier and each channel's players at it; its exact peak counts every player
+(`Peak`, each note as many voices as its players), and that peak is the player's pool.
+
+The quality travels with each piece's `Load`: the client sends `ascmearc_music::request`
+(the quality's byte, then the packed piece), which the desktop's maker and the web's worker
+read back (`requested`); another Music quality stops the music, forgets the pieces, and loads
+them again, as another content does ("The title's music"). On the web a stream must fit the worklet's `STREAM_ROOM` (24 MiB for three): Auto always does, Max up to 96 kHz (docs/dev/client.md "The web's output").
+
+Written sizes (Wagner's orchestra, 16/16/12/12/8): the *Vorspiel* plays its string voices
+single (no divisi in the transcription), so Vl1 16, Vl2 16, Br 12, Vc 12, and the basses' two
+lines 4 each; the death music divides its seconds (two notes), violas, and cellos (up to four),
+so Vl1 16, Vl2 8, Br 3, Vc 3, CB 8 a note. At 48 kHz the *Vorspiel* costs 77.7 (Low), 106.2,
+148.0, and 239.1 (Max) planning voices, the death music 109.9, 124.5, 136.2, and 180.5: both
+fit the budget at every tier up to 48 kHz, so Auto plays Max there, Medium at 96 kHz, and Low,
+held, above (`cargo xtask music --check` prints the table). Max at 96 kHz is past the budget
+by about twice; on the measured core that is still under a core ("What the pool costs").
 
 ### A plucked patch's memory
 
@@ -732,12 +808,12 @@ own).
 
 | Module | What |
 |---|---|
-| `pack.rs` | `pack(score, patches, music)`: a `Score`, the sounds its channels name, and the numbers (`Music`: `voices`, `budget`, `least_rate`, `steal_fade`, the patches' `reference` and `window`) to bytes, as plain integers (times in `1/D`, values in 16.16); `Piece::read`, the one reader, which checks everything the timing and the player rely on (made of `reading.rs`'s bounded steps, which the build takes one at a time) |
+| `pack.rs` | `pack(score, patches, music)`: a `Score`, the sounds its channels name, and the numbers (`Music`: `voices`, `budget`, `least_rate`, `steal_fade`, the patches' `reference` and `window`, the tiers' `quality` and the `players` numbers) to bytes, each tier's cost with them (`players_at`, `weight`), as plain integers (times in `1/D`, values in 16.16); `Piece::read`, the one reader, which checks everything the timing and the player rely on (made of `reading.rs`'s bounded steps, which the build takes one at a time) |
 | `clock.rs` | a piece's exact time at a rate: `N(t)` summed once at each segment's start, `at(t) = samples(S(t) − S(from))` (the score crate's one rounding), the tempo cuts inside a line; `Origins`, the loop's `O_0`, carry, `q`, `r`, `Q`, and the turn |
-| `timed.rs` | `Timed<B: AsRef<[u8]>>`, the timed score's bytes (the layout is in the module's documentation), its reader `Timed::new` and the player's `Tables` over it; `Build`, which makes it in steps (`Progress`), and `Timed::build`; `timed_size`, the one home of its size; `choose`, the rate and the hold |
+| `timed.rs` | `Timed<B: AsRef<[u8]>>`, the timed score's bytes (the layout is in the module's documentation), its reader `Timed::new` and the player's `Tables` over it; `Build`, which makes it in steps (`Progress`), and `Timed::build`; `timed_size`, the one home of its size; `choose`, the rate and the hold; `Quality` and `tier`, the tier, rate, and hold a quality asks; `request` and `requested`, a `Load`'s bytes ("Section players") |
 | `cursor.rs` | `Cursor`, the walk and the turn; `Mark` (`Part`, frames, rate) and its two words for the seam |
 | `stream.rs` | `MusicStream`: the cursor and a `Player`; `new`, `at` (a mark), `reset`, `render` (with the hold), `set` (`MONO`), `mark` |
-| `render.rs` | `render(packed, rate, blocks, frames)`: the whole chain on one thread, what `cargo xtask music --wav` writes and every golden hash holds |
+| `render.rs` | `render(packed, (rate, quality), blocks, frames)`: the whole chain on one thread, what `cargo xtask music --wav` writes and every golden hash holds |
 
 ### Decisions the design leaves open
 
@@ -833,7 +909,8 @@ piece; `README.toml` is for authors; `cues.toml` says which piece plays where; a
    past its own `[[voice]].voices`, at the note in the `.abc`.
 6. `ascmearc_music::pack` with `Music`: `voices` from the limits; `budget`, `least_rate`, and
    `reference` from the mix file's `[music]` (`data/sounds/mix.toml`, held to their ranges by
-   the sound loader, `content/sound/mix.rs`); `steal_fade` from its `[voices]`; `window`, the
+   the sound loader, `content/sound/mix.rs`); `quality` and `players` from `[music]` and
+   `[music.players]` ("Section players"); `steal_fade` from its `[voices]`; `window`, the
    longest of its `[loudness].window`. (`Music::DEFAULT` holds the same numbers for the music
    crate's own tests and `cargo xtask music`.)
 7. `timed_size` against `piece_kib` (at the `.abc`).
@@ -868,7 +945,9 @@ annotations, chord symbols, lyrics, free text, the formatting and application di
 fields that are not played, symbol lines, the decorations for the hand or unknown), a score's
 warning, `voices` under the rule, a device rate with no rate within the budget, or a golden hash
 that moved. The golden hashes are in `tests/music/hashes.txt`: each looped piece's stream
-(`ascmearc_music::render`: its lead, a pass, and 5 s of the next) at 44.1, 48, and 96 kHz,
+(`ascmearc_music::render`: its lead, a pass, and 5 s of the next) at its lowest tier, the
+unison form, at 44.1, 48, and 96 kHz, and at each tier above it 30 s of a stream resumed in the
+middle of its first pass at 48 kHz ("Section players"),
 with its loudness and peak beside each hash (the peak the loudest sample, written as the exact `f32`: no platform's logarithm, #2451), so a changed hash comes with a readable reason.
 `--bless` writes them, deliberately: a PR that moves one says why and posts the WAV. A
 release build; about a minute. CI runs it in its second Linux job (`Linux (wiki, smoke,
@@ -890,7 +969,7 @@ freeing (`docs/dev/client.md` "The desktop's output" has the set-up thread's sid
 
 - **The maker** (`audio/makers.rs`, `MusicMaker`, kind `MUSIC`): given to the host by
   `App::streams` (`main.rs`'s `Hosted`, from `Client::streams` and `Sound::streams`), unless
-  `--no-audio`. It keeps each piece's packed bytes as an `Arc<[u8]>`; `open` drops what was
+  `--no-audio`. It reads each `Load` as a request (`ascmearc_music::requested`: the Music quality and the packed piece, "Section players") and keeps the packed bytes as an `Arc<[u8]>`; `open` drops what was
   built for another rate; `build` is `ascmearc_music::Build`'s steps (`Timed::shared` then puts
   the timed score in an `Arc` without reading it again); `play` is a `MusicStream` over the
   shared bytes, from the start or `MusicStream::at` a `Mark`; `forget` lets a piece go. It
@@ -906,7 +985,7 @@ freeing (`docs/dev/client.md` "The desktop's output" has the set-up thread's sid
 
   | When | Sent |
   |---|---|
-  | a device has opened, once a content | `Load` of each piece a cue names (its index among the content's pieces is its number) |
+  | a device has opened, once a content | `Load` of each piece a cue names (its index among the content's pieces is its number), at the Music quality |
   | the place's cue has held for `[music].start_delay` (1 s), the row above 0, the sound on | `Play` with `fade_in`, then `Set` of `MONO` (0 or 1) |
   | the place is left (a run begins or is continued, the player dies, the death screen is left) | `Stop` with `fade_out` (2 s); the new place's piece after `start_delay` |
   | the place is entered again | `Play` again after `start_delay`: from bar 1 |
@@ -914,6 +993,7 @@ freeing (`docs/dev/client.md` "The desktop's output" has the set-up thread's sid
   | the row is raised from 0, or the sound switched on again | `Play` after `start_delay`, counted from the last muted frame: from bar 1 |
   | the Mono setting changes while it plays | `Set` |
   | another content (the Mods screen's Apply), with a device open | `Stop`, `Forget` of the old pieces, then `Load` of the new |
+  | another Music quality ("Section players"), with a device open | the same: `Stop`, `Forget`, and `Load` of each piece at the new quality; its place's piece plays again from bar 1 once the place has held `start_delay` |
   | `AudioClosed`, then `AudioOpened` | nothing: the host resumes the piece at the same beat |
 
   In a capture and with frozen visual time nothing plays (the pieces are still loaded); no

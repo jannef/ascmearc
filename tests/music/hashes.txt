@@ -1,15 +1,28 @@
-# cargo xtask music --check: each looped piece's stream (its lead, a pass, and 5 s of the next),
-# hashed at three rates. Written by --bless, deliberately (docs/dev/music.md "The check").
-# piece rate frames hash loudness peak (the loudest sample, of full scale 1)
-fixture 44100 705600 e112306e5b888908 -26.32LUFS 0.115079805
-fixture 48000 768000 4edce7ef4c899077 -26.32LUFS 0.115089536
-fixture 96000 1536000 34517de5e8a2b7aa -26.32LUFS 0.11509158
-rheingold_vorspiel 44100 12476907 898bad3c1db27c69 -21.83LUFS 0.60903245
-rheingold_vorspiel 48000 13580307 378dc0fbbca51dc9 -21.83LUFS 0.6104684
-rheingold_vorspiel 96000 27160615 1f6051b9875c4b55 -21.83LUFS 0.61122555
-tavern_set 44100 15018515 1b45dd429724cf80 -23.90LUFS 0.1722679
-tavern_set 48000 16346683 e34f5457115db2f9 -23.90LUFS 0.169951
-tavern_set 96000 32693366 cea8495521ab94fc -23.90LUFS 0.1702527
-wagner_death 44100 6277619 a6996a28c2467eff -23.77LUFS 0.77460086
-wagner_death 48000 6832783 8cd16296784472ce -23.77LUFS 0.774985
-wagner_death 96000 13665566 db70c5faeac821f9 -23.76LUFS 0.77519304
+# cargo xtask music --check: each looped piece's stream at its lowest quality tier (its lead, a pass, and 5 s
+# of the next) hashed at three rates, and at each tier above it, 30 s from the middle of its pass at 48 kHz.
+# Written by --bless, deliberately (docs/dev/music.md "The check").
+# piece tier rate frames hash loudness peak (the loudest sample, of full scale 1)
+fixture low 44100 705600 e112306e5b888908 -26.32LUFS 0.115079805
+fixture low 48000 768000 4edce7ef4c899077 -26.32LUFS 0.115089536
+fixture low 96000 1536000 34517de5e8a2b7aa -26.32LUFS 0.11509158
+fixture medium 48000 1440000 490cf9b27e6445f2 -26.04LUFS 0.115089536
+fixture high 48000 1440000 490cf9b27e6445f2 -26.04LUFS 0.115089536
+fixture max 48000 1440000 490cf9b27e6445f2 -26.04LUFS 0.115089536
+rheingold_vorspiel low 44100 12476907 898bad3c1db27c69 -21.83LUFS 0.60903245
+rheingold_vorspiel low 48000 13580307 378dc0fbbca51dc9 -21.83LUFS 0.6104684
+rheingold_vorspiel low 96000 27160615 1f6051b9875c4b55 -21.83LUFS 0.61122555
+rheingold_vorspiel medium 48000 1440000 ae13b1b3c0a533d1 -21.60LUFS 0.36461076
+rheingold_vorspiel high 48000 1440000 a3b68a3085a5a683 -21.65LUFS 0.35324854
+rheingold_vorspiel max 48000 1440000 adde522ab234249a -21.54LUFS 0.3020674
+tavern_set low 44100 15018515 1b45dd429724cf80 -23.90LUFS 0.1722679
+tavern_set low 48000 16346683 e34f5457115db2f9 -23.90LUFS 0.169951
+tavern_set low 96000 32693366 cea8495521ab94fc -23.90LUFS 0.1702527
+tavern_set medium 48000 1440000 abc4d0b082aa3490 -25.06LUFS 0.09054588
+tavern_set high 48000 1440000 abc4d0b082aa3490 -25.06LUFS 0.09054588
+tavern_set max 48000 1440000 abc4d0b082aa3490 -25.06LUFS 0.09054588
+wagner_death low 44100 6277619 a6996a28c2467eff -23.77LUFS 0.77460086
+wagner_death low 48000 6832783 8cd16296784472ce -23.77LUFS 0.774985
+wagner_death low 96000 13665566 db70c5faeac821f9 -23.76LUFS 0.77519304
+wagner_death medium 48000 1440000 2e78ec8a4b1f9339 -18.58LUFS 0.79394966
+wagner_death high 48000 1440000 84b7c667b9754992 -18.58LUFS 0.7420869
+wagner_death max 48000 1440000 6b1dbf4dc799cd31 -18.40LUFS 0.7627606

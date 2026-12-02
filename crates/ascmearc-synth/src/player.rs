@@ -24,6 +24,10 @@
 //!   quietest) give way over `steal_fade`, a straight fall to zero; a note that finds no
 //!   place at all (more than `voices` gave way within one fade) is not played. A compiled
 //!   piece never steals (§9.4): the rule is for generative patterns, and is tested alone.
+//! - **Section players** (`section.rs`): a note of `players` above 1 is that many voices,
+//!   each its patch as one instrument (`section::soloist`) at its own seat, tuning, vibrato,
+//!   level, brightness, and entry, each `1 / √players` in power. A note of one player is the
+//!   patch as written, its unison copies and all, to the bit.
 //! - **Nothing is allocated, freed, or locked** after [`Player::new`]; the work in a block is
 //!   bounded by the pool. The internals are `f64`, and each sample of the sum under 10⁻²⁰ is
 //!   written as zero, so the output holds zeros and numbers above 10⁻²⁰ and nothing between.
@@ -35,13 +39,17 @@ use crate::check::{self, Error, Problem, Range};
 use crate::filter;
 use crate::lanes;
 use crate::note::{self, Note, NoteVoice};
+use crate::section::{self, Entry, Musician, Players, Vary};
 use crate::sound::{PatchLimits, Sound};
 
 /// Samples between two control values, counted from a note's pass origin.
 pub const GRID: u64 = 32;
 
-/// The most note voices a player may have (docs/design/music.md §9.4: `voices`' ceiling).
-pub const VOICES: usize = 128;
+/// The most notes a piece may sound at once (docs/design/music.md §9.4: `voices`' ceiling).
+pub const NOTES: usize = 128;
+
+/// The most note voices a player may have: every note at once played by a full section.
+pub const VOICES: usize = NOTES * section::MOST as usize;
 
 /// Seconds a voice that gives way takes to go: audio's `steal_fade` range.
 pub const STEAL_FADE: Range = Range {
@@ -54,6 +62,9 @@ pub const LEVEL: Range = Range {
     min: -96.0,
     max: 96.0,
 };
+
+/// What a section player's noise seed is apart from the next one's (an odd 64-bit constant).
+const PLAYER_SEED: u64 = 0xD1B5_4A32_D192_ED03;
 
 /// Frames summed at once: the accumulators live on the stack.
 const CHUNK: usize = 256;
@@ -132,6 +143,11 @@ pub struct Start {
     /// Its pass's first sample, in the player's samples: where its curves and its grid count
     /// from.
     pub origin: u64,
+    /// The voices that play it: 1, the patch as written; more, its section's players
+    /// (`section.rs`), at most [`section::MOST`].
+    pub players: u16,
+    /// Its section's seed: who its players are.
+    pub section: u64,
 }
 
 /// A patch: a sound that passes [`crate::validate_patch`], and its level.
@@ -150,6 +166,8 @@ pub struct Setup {
     pub voices: usize,
     /// Seconds a voice that gives way takes to go: the mix's `steal_fade`.
     pub steal_fade: f64,
+    /// How a section's players differ: the mix's `[music.players]`.
+    pub players: Players,
 }
 
 /// A walk through one param's records, forward only.
@@ -241,8 +259,10 @@ struct Control {
     gain_db: f64,
     /// Semitones from the patch's root.
     semitones: f64,
-    /// dB: the note's own gain.
+    /// dB: the note's own gain (and a player's brightness).
     dynamic_db: f64,
+    /// A section's player: its seat on the pan, its tuning on the pitch.
+    musician: Option<Musician>,
     gain_ramp: Walk,
     pitch_ramp: Walk,
     gain_curve: Walk,
@@ -261,8 +281,13 @@ impl Control {
         let pass = point - self.origin as i64;
         let ramp = self.gain_ramp.value(tables, life);
         let db = self.gain_db + ramp + self.gain_curve.value(tables, pass);
-        let semitones = self.semitones + self.pitch_ramp.value(tables, life);
-        let pan = self.pan_curve.value(tables, pass).clamp(-1.0, 1.0);
+        let mut semitones = self.semitones + self.pitch_ramp.value(tables, life);
+        let mut pan = self.pan_curve.value(tables, pass);
+        if let Some(musician) = &self.musician {
+            semitones += musician.detune(pass);
+            pan += musician.seat;
+        }
+        let pan = pan.clamp(-1.0, 1.0);
         let (left, right) = pan_gains(pan);
         Values {
             gain: libm::exp(db * (LN_10 / 20.0)),
@@ -341,6 +366,11 @@ struct Place {
 pub struct Player {
     rate: u32,
     patches: Vec<Patch>,
+    /// Each patch as one of its section's players plays it (`section::soloist`), and its
+    /// section's width.
+    soloists: Vec<(Sound, f64)>,
+    /// How a section's players differ.
+    numbers: Players,
     /// Each patch's root, as a key number.
     roots: Vec<f64>,
     places: Vec<Option<Place>>,
@@ -377,6 +407,9 @@ impl Player {
         if !STEAL_FADE.holds(setup.steal_fade) {
             return Err(error("steal_fade", setup.steal_fade, STEAL_FADE));
         }
+        if let Err((field, value, range)) = setup.players.check() {
+            return Err(error(field, value, range));
+        }
         for patch in &setup.patches {
             check::validate_patch(&patch.sound, &PatchLimits::CEILING)?;
             if !LEVEL.holds(patch.level) {
@@ -391,6 +424,10 @@ impl Player {
         Ok(Player {
             rate,
             patches: setup.patches.clone(),
+            soloists: (setup.patches.iter())
+                .map(|patch| (section::soloist(&patch.sound), section::width(&patch.sound)))
+                .collect(),
+            numbers: setup.players,
             roots: (setup.patches.iter())
                 .map(|patch| f64::from(patch.sound.root.unwrap_or(69)))
                 .collect(),
@@ -422,8 +459,25 @@ impl Player {
     }
 
     /// Lets `note` in on the player's sample `begin`, every voice having been rendered up to it
-    /// and those that have ended let go.
+    /// and those that have ended let go: its one voice, or its section's players, in turn.
     fn admit(&mut self, note: &Start, begin: u64) {
+        let players = note.players.clamp(1, section::MOST);
+        if players == 1 {
+            self.admit_voice(note, begin, None);
+            return;
+        }
+        let rate = f64::from(self.rate);
+        let (_, width) = self.soloists[usize::from(note.patch)];
+        for k in 0..players {
+            let musician = Musician::new(&self.numbers, note.section, (k, players), width, rate);
+            let entry = Entry::new(&self.numbers, note.seed, k, rate);
+            self.admit_voice(note, begin, Some((k, musician, entry)));
+        }
+    }
+
+    /// Lets in one voice of `note` on the player's sample `begin`: the note as written, or
+    /// player `k` of its section, who is `musician` and enters as `entry` says.
+    fn admit_voice(&mut self, note: &Start, begin: u64, player: Option<(u16, Musician, Entry)>) {
         // A note that finds no free place is dropped before it makes anyone give way, as the
         // engine's pool drops it: no voice falls for a note that is not played.
         let Some(free) = self.places.iter().position(Option::is_none) else {
@@ -433,14 +487,45 @@ impl Player {
             self.give_way(begin);
         }
         let patch = &self.patches[usize::from(note.patch)];
-        let voice = Note::new(&patch.sound, self.rate, note.seed, note.length, note.age);
+        let onset = begin as i64 - note.age as i64;
+        let (voice, gain_db, dynamic_db, musician, begin) = match player {
+            None => {
+                let life = (note.length, note.age);
+                let voice = Note::new(&patch.sound, self.rate, note.seed, life, &Vary::NONE);
+                (voice, note.gain_db + patch.level, note.gain_db, None, begin)
+            }
+            Some((k, musician, entry)) => {
+                // A player enters `delay` late and ends with the note: within it, so a note
+                // shorter than the delay ends no later than its life the pool's peak counts.
+                let delay = entry.delay.min(note.length.saturating_sub(1));
+                let length = note.length.saturating_sub(delay).max(1);
+                let (age, begin) = match note.age.checked_sub(delay) {
+                    Some(age) => (age, begin),
+                    None => (0, begin + (delay - note.age)),
+                };
+                let vary = Vary {
+                    vibrato_rate: musician.vibrato_rate,
+                    vibrato_depth: musician.vibrato_depth,
+                    vibrato_phase: entry.vibrato,
+                };
+                // Each player its own noise: a stream past the note's.
+                let seed = (note.seed).wrapping_add(u64::from(k + 1).wrapping_mul(PLAYER_SEED));
+                let sound = &self.soloists[usize::from(note.patch)].0;
+                let voice = Note::new(sound, self.rate, seed, (length, age), &vary);
+                let share = section::share_db(note.players.clamp(1, section::MOST));
+                let gain_db = note.gain_db + patch.level + share + musician.level;
+                let dynamic_db = note.gain_db + musician.bright;
+                (voice, gain_db, dynamic_db, Some(musician), begin)
+            }
+        };
         let walk = Walk::new;
         let control = Control {
             origin: note.origin,
-            onset: begin as i64 - note.age as i64,
-            gain_db: note.gain_db + patch.level,
+            onset,
+            gain_db,
             semitones: note.pitch - self.roots[usize::from(note.patch)],
-            dynamic_db: note.gain_db,
+            dynamic_db,
+            musician,
             gain_ramp: walk(&note.ramps, Some(Param::Gain)),
             pitch_ramp: walk(&note.ramps, Some(Param::Pitch)),
             gain_curve: walk(&note.gain, None),

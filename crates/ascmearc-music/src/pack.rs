@@ -11,7 +11,7 @@
 //! bytes are refused with a reason before a sample is made.
 //!
 //! **The format** ([`KIND`]): little-endian; the numbers ([`Music`]), the loader's voice count,
-//! the tempo map, the loop, then the channels, the notes, the note ramps, and the lanes, each
+//! the cost at each quality tier ([`TIERS`]), the tempo map, the loop, then the channels, the notes, the note ramps, and the lanes, each
 //! a `u32` count and fixed-size records, then the patches as a sound set's bytes
 //! (`ascmearc_synth::set`). Times are in the tempo map's `1/D` whole notes, values in 16.16
 //! fixed point, as the score has them: nothing is rounded here.
@@ -23,7 +23,8 @@ use ascmearc_score::time::TempoMap;
 use ascmearc_score::time::tempo::{BASE_MAX, SECONDS_MAX, SEGMENTS_MAX};
 use ascmearc_synth::check::range;
 use ascmearc_synth::loudness;
-use ascmearc_synth::player::{STEAL_FADE, VOICES};
+use ascmearc_synth::player::{NOTES as NOTE_VOICES, STEAL_FADE};
+use ascmearc_synth::section::{self, Players};
 use ascmearc_synth::sound::PatchLimits;
 use ascmearc_synth::{Loudness, Sound, cost, set, slot, tail_seconds, validate_patch};
 
@@ -32,7 +33,32 @@ use crate::bytes::Out;
 use crate::reading::Reading;
 
 /// The format's number.
-pub const KIND: u16 = 2;
+pub const KIND: u16 = 3;
+
+/// The music quality tiers (#2451): each plays a section's written players at a share of
+/// [`Music::quality`]. The last is Max, which plays them all and is never held to the budget.
+pub const TIERS: usize = 4;
+
+/// The players a section of `written` plays at a tier's `share` (thousandths of them): one, its
+/// patch as written with its unison copies, when the share is 0 or the section is one player;
+/// else the share rounded, at least two and at most all.
+pub fn players_at(written: u16, share: u16) -> u16 {
+    if share == 0 || written <= 1 {
+        return 1;
+    }
+    let n = (u32::from(written) * u32::from(share) + 500) / 1000;
+    u16::try_from(n.clamp(2, u32::from(written))).unwrap_or(written)
+}
+
+/// What a note of `patch` played by `players` weighs against the budget, in thousandths of the
+/// planning voice: its one voice's [`cost`], or each player's (`cost::player`).
+pub fn weight(patch: &Sound, players: u16) -> u64 {
+    if players <= 1 {
+        u64::from(cost(patch))
+    } else {
+        u64::from(players) * u64::from(cost::player(patch))
+    }
+}
 
 /// One, in 16.16 fixed point.
 const ONE: i64 = 1 << 16;
@@ -78,6 +104,11 @@ pub struct Music {
     pub reference: f64,
     /// Seconds: the window a patch's loudness is measured over.
     pub window: f64,
+    /// Each quality tier's share of a section's written players, in thousandths, rising; 0 is
+    /// the unison form, and the last, Max, is all of them (1000).
+    pub quality: [u16; TIERS],
+    /// How a section's players differ: the mix's `[music.players]`.
+    pub players: Players,
 }
 
 impl Music {
@@ -89,6 +120,8 @@ impl Music {
         steal_fade: 0.008,
         reference: -23.0,
         window: 0.4,
+        quality: [0, 250, 500, 1000],
+        players: Players::DEFAULT,
     };
 }
 
@@ -102,13 +135,15 @@ pub struct Looped {
     pub rest: (i64, i64),
 }
 
-/// A channel: its patch and its pan.
+/// A channel: its patch, its pan, and its section's players.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Channel {
     /// An index into [`Piece::patches`].
     pub patch: u16,
     /// 16.16.
     pub pan: i32,
+    /// The players its notes are written for, 1 to `section::MOST` (#2451).
+    pub players: u16,
 }
 
 /// A note.
@@ -148,10 +183,11 @@ pub struct Piece {
     pub music: Music,
     /// The loader's voice count (design §9.4): at most `music.voices`.
     pub peak: u32,
-    /// The most work its voices ask at once, each weighed by its patch's cost
-    /// (`ascmearc_synth::cost`), in thousandths of the planning voice ([`ascmearc_synth::cost::UNIT`]):
-    /// the voice count's sweep with weights (`perform::voices::cost`). What the budget holds.
-    pub cost: u64,
+    /// The most work its voices ask at once at each quality tier, each note weighed by its
+    /// patch's cost and its players ([`weight`]), in thousandths of the planning voice
+    /// ([`ascmearc_synth::cost::UNIT`]): the voice count's sweep with weights
+    /// (`perform::voices::cost`). What the budget holds.
+    pub costs: [u64; TIERS],
     pub tempo: TempoMap,
     pub looped: Option<Looped>,
     pub channels: Vec<Channel>,
@@ -164,7 +200,7 @@ pub struct Piece {
     pub patches: Vec<Sound>,
 }
 
-pub(crate) const CHANNEL: usize = 2 + 4;
+pub(crate) const CHANNEL: usize = 2 + 4 + 2;
 pub(crate) const NOTE: usize = 8 + 8 + 2 + 4 + 4 + 8;
 pub(crate) const LINE: usize = 4 + 1 + 8 + 8 + 4 + 4;
 pub(crate) const SEGMENT: usize = 8 + 8;
@@ -215,6 +251,7 @@ pub fn pack(score: &Score, patches: &[Sound], music: &Music) -> Result<Vec<u8>, 
         channels.push(Channel {
             patch: u16::try_from(index).map_err(|_| Error::new("too many patches"))?,
             pan: channel.pan.0,
+            players: channel.players,
         });
         tails.push(tail_us(sound));
     }
@@ -226,11 +263,16 @@ pub fn pack(score: &Score, patches: &[Sound], music: &Music) -> Result<Vec<u8>, 
             music.voices
         )));
     }
-    let weights: Vec<u32> = channels
-        .iter()
-        .map(|c| cost(used[usize::from(c.patch)]))
-        .collect();
-    let cost = voices::cost(score, &tails, &weights).map_err(|e| Error::new(e.to_string()))?;
+    let mut costs = [0; TIERS];
+    for (cost, share) in costs.iter_mut().zip(music.quality) {
+        let weights: Vec<u32> = (channels.iter())
+            .map(|c| {
+                let w = weight(used[usize::from(c.patch)], players_at(c.players, share));
+                u32::try_from(w).unwrap_or(u32::MAX)
+            })
+            .collect();
+        *cost = voices::cost(score, &tails, &weights).map_err(|e| Error::new(e.to_string()))?;
+    }
     let tempo = &score.tempo;
     let ticks = |t| {
         tempo
@@ -291,7 +333,7 @@ pub fn pack(score: &Score, patches: &[Sound], music: &Music) -> Result<Vec<u8>, 
     let piece = Piece {
         music: *music,
         peak,
-        cost,
+        costs,
         tempo: tempo.clone(),
         looped,
         channels,
@@ -318,8 +360,16 @@ impl Piece {
         out.f64(m.steal_fade);
         out.f64(m.reference);
         out.f64(m.window);
+        for share in m.quality {
+            out.u16(share);
+        }
+        for (_, value, _) in m.players.fields() {
+            out.f64(value);
+        }
         out.u32(self.peak);
-        out.u64(self.cost);
+        for cost in self.costs {
+            out.u64(cost);
+        }
         let t = &self.tempo;
         out.u64(t.grid);
         out.u64(t.base);
@@ -342,6 +392,7 @@ impl Piece {
         for c in &self.channels {
             out.u16(c.patch);
             out.i32(c.pan);
+            out.u16(c.players);
         }
         out.len(self.notes.len());
         for n in &self.notes {
@@ -402,21 +453,29 @@ impl Piece {
                 return fail(format!("channel {k}: patch {} of none", c.patch));
             }
             within(i64::from(c.pan), PAN, || format!("channel {k}: its pan"))?;
+            if c.players == 0 || c.players > section::MOST {
+                return fail(format!("channel {k}: {} players", c.players));
+            }
         }
-        // The cost is the voices weighed by their patches': it lies between the peak at the
-        // lightest channel's weight and at the heaviest's. Bytes that claim less are refused, so
-        // a damaged piece cannot slip past the budget by more than its patches differ.
-        let weights = self
-            .channels
-            .iter()
-            .map(|c| u64::from(cost(&self.patches[usize::from(c.patch)])));
-        let (light, heavy) = weights.fold((u64::MAX, 0), |(l, h), w| (l.min(w), h.max(w)));
-        let peak = u64::from(self.peak);
-        if self.cost < peak * light || self.cost > peak * heavy {
-            return fail(format!(
-                "a cost of {} for {} voices of {light} to {heavy} each",
-                self.cost, self.peak
-            ));
+        // A tier's cost is the voices weighed by their patches' and their players': it lies
+        // between the peak at the lightest channel's weight and at the heaviest's. Bytes that
+        // claim less are refused, so a damaged piece cannot slip past the budget by more than
+        // its channels differ.
+        for (cost, share) in self.costs.into_iter().zip(self.music.quality) {
+            let weights = (self.channels.iter()).map(|c| {
+                weight(
+                    &self.patches[usize::from(c.patch)],
+                    players_at(c.players, share),
+                )
+            });
+            let (light, heavy) = weights.fold((u64::MAX, 0), |(l, h), w| (l.min(w), h.max(w)));
+            let peak = u64::from(self.peak);
+            if cost < peak * light || cost > peak * heavy {
+                return fail(format!(
+                    "a cost of {cost} for {} voices of {light} to {heavy} each",
+                    self.peak
+                ));
+            }
         }
         if self.notes.len() > NOTES {
             return fail(format!("{} notes, past {NOTES}", self.notes.len()));
@@ -516,8 +575,15 @@ fn within(value: i64, range: (i64, i64), what: impl Fn() -> String) -> Result<()
 
 pub(crate) fn check_music(m: &Music) -> Result<(), Error> {
     let fail = |what: &str, value: f64| Err(Error::new(format!("{what}: {value} is out of range")));
-    if m.voices == 0 || m.voices as usize > VOICES {
+    if m.voices == 0 || m.voices as usize > NOTE_VOICES {
         return fail("voices", f64::from(m.voices));
+    }
+    let rising = m.quality.windows(2).all(|pair| pair[0] <= pair[1]);
+    if !rising || m.quality[TIERS - 1] != 1000 {
+        return fail("quality", f64::from(m.quality[0]));
+    }
+    if let Err((field, value, _)) = m.players.check() {
+        return fail(field, value);
     }
     if m.budget == 0 {
         return fail("budget", 0.0);

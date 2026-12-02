@@ -8,7 +8,7 @@ use ascmearc_engine::audio::{Command as Mix, Mixer, Supply, wire};
 use ascmearc_engine::frontend::{
     BUS_INTERFACE, BUS_MAGIC, BUS_MUSIC, BUSES, Mark, MixParams, Play, Stream, StreamCommand,
 };
-use ascmearc_music::{MusicStream, Timed};
+use ascmearc_music::{MusicStream, Quality, Timed};
 use ascmearc_synth::Sound;
 use ascmearc_synth::set::{self, Maker, Step};
 use serde_json::json;
@@ -220,7 +220,7 @@ fn music_spec(rate: u32, frames: usize) -> Result<serde_json::Value, String> {
         Mix::Mix(params()),
     ];
     let channels = 2;
-    let timed = Timed::build(&piece.packed, rate).map_err(|e| e.to_string())?;
+    let timed = Timed::build(&piece.packed, rate, Quality::Auto).map_err(|e| e.to_string())?;
     let stream = MusicStream::new(timed.shared()).map_err(|e| e.to_string())?;
     let mut mixer: Mixer<Arc<[f32]>, Box<dyn Stream>> =
         Mixer::new(rate, channels).ok_or("no mixer")?;
@@ -244,7 +244,7 @@ fn music_spec(rate: u32, frames: usize) -> Result<serde_json::Value, String> {
         mixer.process(block);
     }
     Ok(json!({
-        "piece": crate::pr_assets::base64(&piece.packed),
+        "piece": crate::pr_assets::base64(&ascmearc_music::request(Quality::Auto, &piece.packed)),
         "kind": 1,
         "musicKib": content.music().limits().music_kib,
         "play": play_words,

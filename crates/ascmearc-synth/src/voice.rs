@@ -72,6 +72,7 @@ use crate::osc;
 use crate::partials::Bank;
 use crate::pluck::{self, Loop};
 use crate::rough::{self, Crush, Drive};
+use crate::section::Vary;
 use crate::slot::{self, Shift};
 use crate::sound::{Layer, Limits, Pluck, Scoop, Sound, Wave};
 use crate::space::{LowFeed, Space};
@@ -155,8 +156,22 @@ impl<const N: usize> LayerVoice<N> {
     /// A patch's layer for a note `length` seconds long (docs/design/music.md §9.2): its
     /// envelope holds until the note's end and falls from there, and a move with no `over`
     /// runs for the note's length (for a layer with `repeat`, one repeat, as in a sound).
-    pub(crate) fn note(written: &Layer, rate: f64, rng: Rng, length: f64) -> LayerVoice<N> {
+    ///
+    /// `vary` is a section player's vibrato (`section.rs`); [`Vary::NONE`] plays it as written.
+    pub(crate) fn note(
+        written: &Layer,
+        rate: f64,
+        rng: Rng,
+        length: f64,
+        vary: &Vary,
+    ) -> LayerVoice<N> {
         let mut layer = slot::scaled(written, &Shift::NONE);
+        if *vary != Vary::NONE
+            && let Some(vibrato) = &mut layer.vibrato
+        {
+            vibrato.rate *= vary.vibrato_rate;
+            vibrato.depth *= vary.vibrato_depth;
+        }
         if layer.repeat.is_none() {
             for value in [
                 &mut layer.freq,
@@ -172,7 +187,11 @@ impl<const N: usize> LayerVoice<N> {
             }
         }
         let envelope = Envelope::note(&layer, length - layer.at);
-        LayerVoice::made(&layer, written, rate, rng, 1.0, envelope)
+        let mut voice = LayerVoice::made(&layer, written, rate, rng, 1.0, envelope);
+        if let Some(pitch) = &mut voice.pitch {
+            pitch.set_phase(vary.vibrato_phase);
+        }
+        voice
     }
 
     /// The layer as `layer` reads (a slot's numbers, or a note's), with the written one's
@@ -359,16 +378,16 @@ impl<const N: usize> LayerVoice<N> {
     /// a stage's coefficients worked once, its state a lane's own.
     fn stages(&mut self, mut x: [f64; N], time: f64, rate: f64) -> [f64; N] {
         if let Some(lowpass) = &mut self.lowpass {
-            x = lowpass.lanes(x, time, rate);
+            lowpass.lanes(&mut x, time, rate);
         }
         if let Some(bright) = &mut self.bright {
-            x = bright.lanes(x, time, rate, self.dynamic);
+            bright.lanes(&mut x, time, rate, self.dynamic);
         }
         if let Some(highpass) = &mut self.highpass {
-            x = highpass.lanes(x, time, rate);
+            highpass.lanes(&mut x, time, rate);
         }
         if let Some(formants) = &mut self.formants {
-            x = formants.lanes(x);
+            formants.lanes(&mut x);
         }
         if let Some(crush) = &mut self.crush {
             for (lane, crush) in x.iter_mut().zip(crush) {
@@ -387,6 +406,7 @@ impl<const N: usize> LayerVoice<N> {
     }
 
     /// Whether nothing is left in the layer's stages: once it has ended, it stays silent.
+    #[inline(never)]
     pub(crate) fn settled(&self) -> bool {
         self.lowpass.is_none_or(|filter| filter.quiet())
             && self.highpass.is_none_or(|filter| filter.quiet())
@@ -398,6 +418,7 @@ impl<const N: usize> LayerVoice<N> {
 
     /// The layer's sample in each lane `time` seconds after it started; past its end, what
     /// still rings. `ratio` and `lines` are [`LayerVoice::source`]'s.
+    #[inline(always)]
     pub(crate) fn sample(
         &mut self,
         time: f64,
@@ -405,13 +426,30 @@ impl<const N: usize> LayerVoice<N> {
         ratio: f64,
         lines: &mut [f32],
     ) -> [f64; N] {
+        let mut out = [0.0; N];
+        self.sample_into(time, rate, ratio, lines, &mut out);
+        out
+    }
+
+    /// [`LayerVoice::sample`] written into `out`: the layer's work is one call, and its lanes
+    /// come back through memory, not by value, which would carry a small array in integer
+    /// registers and cost a move into and out of them every sample (#2459).
+    #[inline(never)]
+    fn sample_into(
+        &mut self,
+        time: f64,
+        rate: f64,
+        ratio: f64,
+        lines: &mut [f32],
+        out: &mut [f64; N],
+    ) {
         let source = if time < self.envelope.length() {
             self.source(time, rate, ratio, lines)
         } else {
             [0.0; N]
         };
         let level = self.envelope.level();
-        self.stages(source, time, rate).map(|lane| level * lane)
+        *out = self.stages(source, time, rate).map(|lane| level * lane);
     }
 
     /// When the layer starts, in seconds after its sound or note does.

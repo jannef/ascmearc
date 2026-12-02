@@ -255,6 +255,8 @@ impl Piece<'_> {
             reference: mix.music.reference,
             // A patch's level is measured over the longest window a sound's loudness is.
             window: mix.loudness.window[1],
+            quality: mix.music.quality,
+            players: mix.music.players.players(),
         };
         let packed = pack(&score, &patches, &music)
             .map_err(|e| ContentError::new(score_path, format!("cannot be packed: {e}")))?;

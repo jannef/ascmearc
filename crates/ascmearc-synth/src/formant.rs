@@ -56,14 +56,13 @@ impl<const N: usize> Formants<N> {
         })
     }
 
-    /// Each lane through every peak, in the written order.
-    pub(crate) fn lanes(&mut self, mut x: [f64; N]) -> [f64; N] {
+    /// Each lane through every peak in place (`Filter::lanes`), in the written order.
+    pub(crate) fn lanes(&mut self, x: &mut [f64; N]) {
         for peak in self.peaks.iter_mut().flatten() {
             for (lane, svf) in x.iter_mut().zip(&mut peak.svf) {
                 *lane += peak.m1 * svf.band(&peak.coeffs, *lane);
             }
         }
-        x
     }
 
     pub(crate) fn quiet(&self) -> bool {
@@ -75,6 +74,8 @@ impl<const N: usize> Formants<N> {
 impl Formants {
     /// `x` through every peak: the one lane's [`Formants::lanes`].
     pub(crate) fn tick(&mut self, x: f64) -> f64 {
-        self.lanes([x])[0]
+        let mut lanes = [x];
+        self.lanes(&mut lanes);
+        lanes[0]
     }
 }

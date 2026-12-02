@@ -3,7 +3,7 @@
 //! most the code holds.
 
 use ascmearc_music::pack::{CHANNELS, NOTES};
-use ascmearc_synth::player::VOICES;
+use ascmearc_synth::player::NOTES as VOICES;
 use ascmearc_synth::sound::PatchLimits;
 use serde::Deserialize;
 

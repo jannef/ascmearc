@@ -12,6 +12,7 @@
 //!   changed, are read, timed, and played without a panic; whatever is accepted plays finite
 //!   samples and no subnormal one.
 
+use crate::Quality;
 use ascmearc_synth::Player;
 use proptest::prelude::*;
 
@@ -25,11 +26,11 @@ use crate::timed::{Timed, most, timed_size};
 
 /// The peak as the build found it before it was made in steps: each voice a start and an end,
 /// placed on its pass's origin, sorted (an end before a start on the same sample), and summed.
-fn sorted(lives: &[(i64, u64)], body: usize, o: Origins, looped: bool) -> u32 {
-    let place = |events: &mut Vec<(i64, i32)>, lives: &[(i64, u64)], origin: i64| {
-        for &(at, life) in lives {
-            events.push((origin + at, 1));
-            events.push((origin + at + life as i64, -1));
+fn sorted(lives: &[(i64, u64, u16)], body: usize, o: Origins, looped: bool) -> u32 {
+    let place = |events: &mut Vec<(i64, i32)>, lives: &[(i64, u64, u16)], origin: i64| {
+        for &(at, life, players) in lives {
+            events.push((origin + at, i32::from(players)));
+            events.push((origin + at + life as i64, -i32::from(players)));
         }
     };
     let sweep = |events: &mut Vec<(i64, i32)>| {
@@ -212,7 +213,7 @@ proptest! {
         let packed = pack(&score(&abc, &perf), &patches(), &Music::DEFAULT)
             .expect("the piece packs");
         let piece = Piece::read(&packed).expect("it reads");
-        let timed = Timed::build(&packed, rate).expect("it times");
+        let timed = Timed::build(&packed, rate, Quality::Auto).expect("it times");
         // The build reads back only its layout: the full check passes what it made.
         prop_assert!(Timed::new(timed.bytes()).is_ok());
         prop_assert!(timed.peak() <= piece.peak, "{} > {}", timed.peak(), piece.peak);
@@ -223,10 +224,12 @@ proptest! {
             // A smaller pool: the peak it holds, and the cost scaled with it (still between the
             // peak at the lightest weight and at the heaviest, as `Piece::read` holds it).
             let peak = p.peak.min(voices);
-            p.cost = p.cost * u64::from(peak) / u64::from(p.peak.max(1));
+            for cost in &mut p.costs {
+                *cost = *cost * u64::from(peak) / u64::from(p.peak.max(1));
+            }
             p.peak = peak;
             p.music.voices = voices;
-            render(&p.write(), rate, &[1024], frames).expect("it renders")
+            render(&p.write(), (rate, Quality::Auto), &[1024], frames).expect("it renders")
         };
         let exact = with(timed.peak().max(1));
         clean(&exact);
@@ -243,8 +246,8 @@ proptest! {
         // Their most is the build's count of those lives, exactly, when the three passes hold
         // a turn of each length (a pass that is not whole turns at q or q + 1, the q one
         // maybe only many passes in: #2389's second seed); never more.
-        let shorter: Vec<(i64, u64)> = (0..timed.notes())
-            .map(|k| (timed.at(k), timed.life(k) - 1))
+        let shorter: Vec<(i64, u64, u16)> = (0..timed.notes())
+            .map(|k| (timed.at(k), timed.life(k) - 1, 1))
             .collect();
         let counted = most(&shorter, timed.body() as usize, timed.origins(), timed.looped());
         prop_assert!(counted <= timed.peak());
@@ -270,7 +273,7 @@ proptest! {
     ) {
         let _ = Piece::read(&bytes);
         let _ = timed_size(&bytes);
-        let _ = Timed::build(&bytes, 48_000);
+        let _ = Timed::build(&bytes, 48_000, Quality::Auto);
         if let Ok(timed) = Timed::new(&bytes[..]) {
             let _ = MusicStream::new(timed);
         }
@@ -289,7 +292,7 @@ proptest! {
             let at = at.index(packed.len());
             packed[at] = *value;
         }
-        if let Ok(timed) = Timed::build(&packed, rate) {
+        if let Ok(timed) = Timed::build(&packed, rate, Quality::Auto) {
             prop_assert_eq!(timed.bytes().len(), timed_size(&packed).expect("a size"));
             let mut stream = MusicStream::new(timed).expect("it plays");
             let mut out = vec![0.0; 2 * 4096];
@@ -299,10 +302,11 @@ proptest! {
     }
 
     /// The build's peak, a sweep of starts in order with a heap of ends taken a step at a
-    /// time, is the plain one: every start and end as an event, sorted and summed.
+    /// time, is the plain one: every start and end as an event, sorted and summed, each note
+    /// as many voices as its players.
     #[test]
     fn the_stepwise_peak_is_the_sorted_sweeps(
-        gaps in prop::collection::vec((0_i64..40, 1_u64..120), 0..9000),
+        gaps in prop::collection::vec((0_i64..40, 1_u64..120, 1_u16..5), 0..9000),
         lead in 0_usize..50,
         a in 0_u128..5000,
         p in 1_u128..400_000,
@@ -310,9 +314,9 @@ proptest! {
         looped in any::<bool>(),
     ) {
         let mut at = -30;
-        let lives: Vec<(i64, u64)> = gaps.iter().map(|&(gap, life)| {
+        let lives: Vec<(i64, u64, u16)> = gaps.iter().map(|&(gap, life, players)| {
             at += gap;
-            (at, life)
+            (at, life, players)
         }).collect();
         let body = lead.min(lives.len());
         let o = match Origins::of(a, p.max(den), den) {
@@ -331,7 +335,7 @@ proptest! {
         let (abc, perf) = generated(seed);
         let packed = pack(&score(&abc, &perf), &patches(), &Music::DEFAULT)
             .expect("the piece packs");
-        let mut bytes = Timed::build(&packed, 44_100).expect("it times").bytes().to_vec();
+        let mut bytes = Timed::build(&packed, 44_100, Quality::Auto).expect("it times").bytes().to_vec();
         for (at, value) in &changes {
             let at = at.index(bytes.len());
             bytes[at] = *value;

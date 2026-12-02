@@ -4,7 +4,7 @@
 //! thread and nowhere else; the game's thread never does.
 
 use crate::frontend::{Buffer, BufferMaker, Mark, Step, Stream, StreamMaker};
-use ascmearc_music::{Build, MusicStream, Progress, Timed};
+use ascmearc_music::{Build, MusicStream, Progress, Quality, Timed};
 use ascmearc_synth::set;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -38,10 +38,12 @@ impl BufferMaker for SetMaker {
     }
 }
 
-/// A piece the maker holds: its packed bytes, and what is built of them for the open rate.
+/// A piece the maker holds: its packed bytes and the quality it is played at, and what is built
+/// of them for the open rate.
 #[derive(Debug)]
 struct Piece {
     packed: Arc<[u8]>,
+    quality: Quality,
     build: Option<Build<Arc<[u8]>>>,
     timed: Option<Timed<Arc<[u8]>>>,
 }
@@ -56,12 +58,16 @@ pub struct MusicMaker {
 }
 
 impl StreamMaker for MusicMaker {
+    /// `bytes` is the client's request (`ascmearc_music::request`): the quality, then the
+    /// packed piece.
     fn load(&mut self, piece: u32, bytes: &[u8]) -> Result<(), String> {
-        let packed: Arc<[u8]> = Arc::from(bytes);
+        let (quality, packed) = ascmearc_music::requested(bytes).map_err(|e| e.0)?;
+        let packed: Arc<[u8]> = Arc::from(packed);
         self.pieces.insert(
             piece,
             Piece {
                 packed,
+                quality,
                 build: None,
                 timed: None,
             },
@@ -87,7 +93,7 @@ impl StreamMaker for MusicMaker {
         }
         let build = match &mut held.build {
             Some(build) => build,
-            None => match Build::new(Arc::clone(&held.packed), rate) {
+            None => match Build::new(Arc::clone(&held.packed), rate, held.quality) {
                 Ok(build) => held.build.insert(build),
                 Err(e) => return Step::Failed(e.0),
             },

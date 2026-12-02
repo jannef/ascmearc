@@ -378,6 +378,19 @@ fn channels(timeline: &Timeline, perf: &Performance) -> Result<Vec<Channel>, Fau
                     )
                 })
                 .transpose()?,
+            players: e
+                .players
+                .as_ref()
+                .map(|n| {
+                    settings::check_count(
+                        n,
+                        settings::PLAYERS,
+                        From::Performance,
+                        "[[voice]].players",
+                    )
+                })
+                .transpose()?
+                .map_or(1, |n| u16::try_from(n).expect("at most 32")),
             gm: e
                 .gm
                 .as_ref()

@@ -8,7 +8,9 @@
 //!
 //! Then the cost model's calibration (`ascmearc_synth::cost`, docs/dev/music.md "The budget"):
 //! each stage alone (`the_stages_cost`), and each shipped patch of `assets/data/sounds/music.toml`
-//! against what the model says (`the_shipped_patches_cost`).
+//! against what the model says (`the_shipped_patches_cost`), and each one with unison copies as a
+//! section's players (`section.rs`: 80 voices as five notes of 16 players) against
+//! `cost::player`.
 //!
 //! A measurement, not a check: ignored by default, and run in release.
 //!
@@ -372,6 +374,16 @@ fn the_shipped_patches_cost() {
             sound.id,
             ns / base
         );
+        if sound.layers.iter().any(|layer| layer.unison.is_some()) {
+            let ns = cost_of(&sound, &[48_000], 16)[0];
+            let model = f64::from(ascmearc_synth::cost::player(&sound)) / f64::from(UNIT);
+            let flag = if ns / base > model { "  UNDER" } else { "" };
+            println!(
+                "| {} as a player | {ns:.1} | {:.3} | {model:.3}{flag} |",
+                sound.id,
+                ns / base
+            );
+        }
     }
 }
 
@@ -393,12 +405,19 @@ fn measure(what: &str, sound: Sound) {
 
 /// Nanoseconds a voice-sample of 80 voices of `sound`, at each rate.
 fn cost_at(sound: &Sound, rates: &[u32]) -> Vec<f64> {
+    cost_of(sound, rates, 1)
+}
+
+/// Nanoseconds a voice-sample of 80 voices of `sound`, at each rate: 80 notes, or as many notes
+/// of a section of `players` (which divides 80).
+fn cost_of(sound: &Sound, rates: &[u32], players: u16) -> Vec<f64> {
     let sound = sound.clone();
     let voices = 80;
     let setup = Setup {
         patches: vec![Patch { sound, level: 0.0 }],
         voices,
         steal_fade: 0.008,
+        players: ascmearc_synth::section::Players::DEFAULT,
     };
     let tables = Lists {
         ramps: vec![Ramp {
@@ -430,7 +449,7 @@ fn cost_at(sound: &Sound, rates: &[u32]) -> Vec<f64> {
     for &rate in rates {
         let mut player = Player::new(&setup, rate).expect("the setup is accepted");
         let frames = (seconds * f64::from(rate)) as u64;
-        for index in 0..voices as u64 {
+        for index in 0..(voices / usize::from(players)) as u64 {
             let start = Start {
                 patch: 0,
                 seed: index,
@@ -442,6 +461,8 @@ fn cost_at(sound: &Sound, rates: &[u32]) -> Vec<f64> {
                 gain: 0..1,
                 pan: 1..2,
                 origin: 0,
+                players,
+                section: index,
             };
             player.start(&start, 0);
         }

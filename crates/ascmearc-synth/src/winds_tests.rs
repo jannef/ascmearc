@@ -165,6 +165,7 @@ fn player(patches: &[Sound], rate: u32) -> Player {
             .collect(),
         voices: 4,
         steal_fade: 0.008,
+        players: crate::section::Players::DEFAULT,
     };
     Player::new(&setup, rate).expect("the setup is accepted")
 }
@@ -182,6 +183,8 @@ fn note(pitch: f64, seconds: f64, gain_db: f64, rate: u32, ramps: std::ops::Rang
         gain: 0..0,
         pan: 0..0,
         origin: 0,
+        players: 1,
+        section: 0,
     }
 }
 

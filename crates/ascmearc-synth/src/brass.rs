@@ -61,8 +61,9 @@ impl<const N: usize> Bright<N> {
         }
     }
 
-    /// Each lane's filtered sample, `time` seconds into the layer, for a note at `dynamic` dB.
-    pub(crate) fn lanes(&mut self, x: [f64; N], time: f64, rate: f64, dynamic: f64) -> [f64; N] {
+    /// Each lane filtered in place (`Filter::lanes`), `time` seconds into the layer, for a note
+    /// at `dynamic` dB.
+    pub(crate) fn lanes(&mut self, x: &mut [f64; N], time: f64, rate: f64, dynamic: f64) {
         if dynamic != self.dynamic {
             self.dynamic = dynamic;
             self.scale = libm::exp2(self.octaves * dynamic);
@@ -73,11 +74,9 @@ impl<const N: usize> Bright<N> {
             self.worked = corner;
             self.coeffs = Coeffs::new(corner, self.q, rate);
         }
-        let mut out = x;
-        for (lane, svf) in out.iter_mut().zip(&mut self.svf) {
+        for (lane, svf) in x.iter_mut().zip(&mut self.svf) {
             *lane = svf.tick(&self.coeffs, *lane).0;
         }
-        out
     }
 
     pub(crate) fn quiet(&self) -> bool {
@@ -95,7 +94,9 @@ impl<const N: usize> Bright<N> {
 impl Bright {
     /// The one lane's filtered sample: [`Bright::lanes`].
     pub(crate) fn tick(&mut self, x: f64, time: f64, rate: f64, dynamic: f64) -> f64 {
-        self.lanes([x], time, rate, dynamic)[0]
+        let mut lanes = [x];
+        self.lanes(&mut lanes, time, rate, dynamic);
+        lanes[0]
     }
 }
 

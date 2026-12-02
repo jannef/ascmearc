@@ -29,6 +29,7 @@
 
 use crate::filter::{self, BandTop, DcBlocker};
 use crate::noise::Rng;
+use crate::section::Vary;
 use crate::sound::{PatchLimits, Sound};
 use crate::unison;
 use crate::voice::{LayerVoice, TAIL, fade};
@@ -98,11 +99,17 @@ pub(crate) enum Note {
 
 impl Note {
     /// [`NoteVoice::new`], in two lanes when the patch is [`stereo`].
-    pub(crate) fn new(patch: &Sound, rate: u32, seed: u64, length: u64, age: u64) -> Note {
+    pub(crate) fn new(
+        patch: &Sound,
+        rate: u32,
+        seed: u64,
+        (length, age): (u64, u64),
+        vary: &Vary,
+    ) -> Note {
         if stereo(patch) {
-            Note::Stereo(NoteVoice::new(patch, rate, seed, length, age))
+            Note::Stereo(NoteVoice::new(patch, rate, seed, (length, age), vary))
         } else {
-            Note::Mono(NoteVoice::new(patch, rate, seed, length, age))
+            Note::Mono(NoteVoice::new(patch, rate, seed, (length, age), vary))
         }
     }
 
@@ -131,15 +138,22 @@ impl Note {
 impl<const N: usize> NoteVoice<N> {
     /// A note of `patch` (which passed `validate_patch`; this does not check it again) on a
     /// device at `rate` Hz, `length` samples long (at least 1), its noise from `seed`, started
-    /// `age` samples into its life.
-    pub(crate) fn new(patch: &Sound, rate: u32, seed: u64, length: u64, age: u64) -> NoteVoice<N> {
+    /// `age` samples into its life; `vary` is a section player's vibrato ([`Vary::NONE`]: as
+    /// written).
+    pub(crate) fn new(
+        patch: &Sound,
+        rate: u32,
+        seed: u64,
+        (length, age): (u64, u64),
+        vary: &Vary,
+    ) -> NoteVoice<N> {
         let rate = f64::from(rate);
         let length = length.max(1);
         let seconds = length as f64 / rate;
         let mut layers = [None; PatchLimits::CEILING.layers];
         let mut lines = 0;
         for (index, (place, layer)) in layers.iter_mut().zip(&patch.layers).enumerate() {
-            let mut voice = LayerVoice::note(layer, rate, Rng::new(seed, index), seconds);
+            let mut voice = LayerVoice::note(layer, rate, Rng::new(seed, index), seconds, vary);
             lines += voice.place_line(lines);
             *place = Some(voice);
         }

@@ -10,6 +10,9 @@
 # anglais, bassoon right); behind, the horns (-0.55, -0.4) and the Wagner tubas (-0.3 to -0.18)
 # left-centre, the trumpets (0.18, 0.26), bass trumpet, trombones, contrabass trombone, and
 # contrabass tuba (0.66) right-centre; the timpani at the back in the middle (-0.04, 0.04).
+# The strings' `players` are a note's share of Wagner's 16/16/12/12/8: the seconds divide into
+# two notes (8 each), the violas and cellos into up to four (3 each; docs/dev/music.md "Section
+# players").
 #
 # THE PERFORMANCE NOTES of the score's header, each read here (design §3.4):
 #    1  Vc               the note held over from the scene before: nothing to play differently
@@ -243,6 +246,7 @@ gm = 46
 [[voice]]
 id = "Vl1"
 patch = "violins"
+players = 16
 pan = -0.65
 gain = 1.0
 gm = 40
@@ -250,23 +254,27 @@ gm = 40
 [[voice]]
 id = "Vl2"
 patch = "violins"
+players = 8
 pan = -0.35
 gm = 40
 
 [[voice]]
 id = "Br"
 patch = "violas"
+players = 3
 pan = 0.2
 gm = 41
 
 [[voice]]
 id = "Vc"
 patch = "cellos"
+players = 3
 pan = 0.42
 gm = 42
 
 [[voice]]
 id = "CB"
 patch = "basses"
+players = 8
 pan = 0.65
 gm = 43

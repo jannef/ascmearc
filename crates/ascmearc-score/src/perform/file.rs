@@ -98,6 +98,8 @@ pub struct VoiceEntry {
     /// This voice's gate, over `[gate].default`.
     pub gate: Option<Spanned<Exact>>,
     pub voices: Option<Spanned<u32>>,
+    /// The section's players: each written note played by this many voices (#2451).
+    pub players: Option<Spanned<u32>>,
     pub gm: Option<Spanned<u32>>,
 }
 

@@ -109,7 +109,13 @@ fn a_pluck_below_its_lowest_is_refused_and_a_note_below_it_sounds_at_it() {
     assert!(matches!(error.problem, Problem::Reaches { .. }), "{error}");
     // Its loop holds the pitch at `lowest`: what a note transposed below it plays.
     let written = pluck(100.0, 0.5, string);
-    let mut layer = LayerVoice::<1>::note(&written, 48000.0, Rng::new(1, 0), 0.5);
+    let mut layer = LayerVoice::<1>::note(
+        &written,
+        48000.0,
+        Rng::new(1, 0),
+        0.5,
+        &crate::section::Vary::NONE,
+    );
     let mut lines = vec![0.0_f32; LayerVoice::line_len(&written, 48000.0)];
     layer.place_line(0);
     let samples: Vec<f32> = (0..24000)
@@ -546,6 +552,7 @@ fn a_plucked_patch_plays_in_tune_and_a_place_used_again_starts_clean() {
         }],
         voices: 1,
         steal_fade: 0.008,
+        players: crate::section::Players::DEFAULT,
     };
     let note = |pitch: f64, origin: u64| Start {
         patch: 0,
@@ -558,6 +565,8 @@ fn a_plucked_patch_plays_in_tune_and_a_place_used_again_starts_clean() {
         gain: 0..0,
         pan: 0..0,
         origin,
+        players: 1,
+        section: 0,
     };
     // A high note, then a low one in the same place once it has ended.
     let mut used = Player::new(&setup, rate).expect("the setup is accepted");

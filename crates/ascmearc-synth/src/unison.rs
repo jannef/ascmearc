@@ -95,6 +95,7 @@ impl Copies {
 
     /// The copies' sum in each of `N` lanes (one, or left and right) at the layer's step `step`
     /// (its pitch over `rate`), a pulse at `duty`.
+    #[inline(always)]
     pub(crate) fn lanes<const N: usize>(
         &mut self,
         wave: Wave,
