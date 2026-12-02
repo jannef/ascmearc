@@ -1192,7 +1192,9 @@ the effects' own law, the Music row still scaling it. Presentation only: no rule
   `[music.placed].glide` (0.25 s); the pan and the muffle are the stream's own controls (the
   mixer is untouched: a stream on a bus has no pan there, and #2452 changes the mixer's
   stream path): `ascmearc_music::stream::PAN` and `MUFFLE`, applied by
-  `ascmearc_synth::place::Placer` after the piece's frames. The balance is a layer's pan law
+  `ascmearc_synth::place::Placer` after the piece's frames, to their front only (the rears of a
+  piece with a hall, #2452, are left as they are: `Placer::process_frames`). The balance is a
+  layer's pan law
   (constant power, 1 in both ears in the middle, a side exact silence in the other ear) gliding
   per sample over 50 ms a swing; the muffle is the muffled sound's two-pole low-pass with no
   peak (a heard sound's rendering, `Voice::muffled`), its corner moving an eighth of an octave
