@@ -484,7 +484,8 @@ impl World {
             self.spell_hurts(caster, id, (here, false), damage, events);
         }
         self.ruin_items(caster, kind, &cells);
-        self.sear_area(kind, here, (&cells, crate::scorch::AREA));
+        let share = self.content.scorch().map_or(0, |r| r.area);
+        self.sear_area(kind, here, (&cells, share));
         roll
     }
 

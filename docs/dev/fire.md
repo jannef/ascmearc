@@ -8,7 +8,8 @@ The rule is `world/levels/fire.rs`; the numbers each terrain burns by are its ow
 without the file nothing catches fire). Webs burn by the same rule, as one burnable terrain among
 others (docs/dev/webs.md). The spec's bullet: `spec/11-magic.md` "Spells". Wiki: `fire.md`
 (tables `fire-burnable.md` and `fire-harm.md`, made by `xtask/src/wiki/fire.rs`, which also makes
-`hit-points.md`'s `fire-soot.md` from the file's `soot` and `burnt`).
+`hit-points.md`'s `fire-soot.md` from the file's `soot` and `burnt` and `data/rules/char.toml`'s
+`wall`).
 
 ## The data
 
@@ -47,7 +48,8 @@ refuses the overworld besides.
   turn) and frees whoever a web held.
 - **Soot**: a burn-out chars what it stood beside (`World::sear_burn_out` in
   `world/combat/sear.rs`, the pattern `scorch::burn_out`; docs/dev/blood.md "Char"): the open
-  cells beside it that neither burn nor carry char yet, and the faces of the walls toward it; its
+  cells beside it that neither burn nor carry char yet, and the faces of the walls toward it
+  (`data/rules/char.toml`'s `wall` percent; no soot without that file); its
   own cell only when it burnt away to its ground (a web, furniture, a door), since what a fire
   leaves (`TerrainDef::remains`, derived from the `leaves` of every `burn`) shows the burn itself.
   A stain no rule reads, keyed by the burn-out's turn, moment, and cell. A chain keeps its own game time however long a turn or a

@@ -100,7 +100,10 @@ pub(super) fn soot(content: &Content) -> String {
         ),
         (
             "The side of a wall beside it",
-            format!("{} % of the floor's share", ascmearc_core::scorch::WALL),
+            content.scorch().map_or_else(
+                || "none".into(),
+                |c| format!("{} % of the floor's share", c.wall),
+            ),
         ),
         (
             "The floor a web, furniture, or a door burns away to",

@@ -1,0 +1,19 @@
+# Blood (`blood.rs`, `content/blood.rs`; docs/dev/blood.md): how much big hits and kills spill.
+# Presentation: blood is kept, saved, and seen, but no rule reads it. Without the file nothing
+# bleeds.
+#
+# A blow that kills spills `kill`; one that does not but is a big hit spills `big_hit`. Each is
+# scaled by the victim's size (`blood` in sizes.toml, percent of a medium one's), then by overkill
+# (up to twice as much for a whole second life's worth), half again for a confirmed critical, and
+# halved for a missile. Lesser blows spill nothing. Whether a kind of damage draws blood at all is
+# its `blood` in damage_types.toml; a creature's colour is its `blood`.
+#
+# A stain holds at most 100: `kill` and `big_hit` are 1 to 100 each.
+
+# Blood a kill spills.
+kill = 30
+# Blood a big hit spills.
+big_hit = 10
+# A blow is a big hit when it takes at least 1/big_share of its target's maximum hit points
+# (3: a third), or is a confirmed critical. 1 to 100.
+big_share = 3

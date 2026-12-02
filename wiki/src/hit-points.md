@@ -58,8 +58,8 @@ with what killed them. Press `Enter` or `Esc` to return to the main menu and sta
 
 Big hits and kills leave blood where they land:
 
-- A blow that takes at least a third of its target's [hit points](#hit-points), or any [critical](combat.md#criticals) ("hits you
-  hard!"), leaves a little spatter.
+- A big hit leaves a little spatter: a blow that takes a large share of its target's
+  [hit points](#hit-points) (the table below), or any [critical](combat.md#criticals) ("hits you hard!").
 - A kill leaves a pool where the victim fell, and a spray behind it, away from whoever struck the
   blow.
 
@@ -69,10 +69,17 @@ Only some [kinds of damage](damage-types.md) spill blood. Blades, blunt blows, [
 blood, only [char](#char). A sword that cuts or stabs spills blood either way. The table on
 Damage types lists every kind.
 
-How much blood depends on how big the victim was and how it died. A blow far beyond what was needed
-to kill, or a critical, spills more. An arrow or a thrown weapon spills less, sprayed along its
-flight. Blood that sprays into a wall right beside the victim stains that wall on the side facing
-it.
+How much blood depends on how big the victim was and how it died. For a victim of medium size:
+
+{{#include generated/blood-amounts.md}}
+
+A smaller victim spills less and a bigger one more, in percent of a medium one's:
+
+{{#include generated/blood-sizes.md}}
+
+A blow far beyond what was needed to kill spills up to twice as much, and a critical half again.
+An arrow or a thrown weapon spills half, sprayed along its flight. Blood that sprays into a wall
+right beside the victim stains that wall on the side facing it. A cell holds at most 100.
 
 Blood adds up. One kill is easy to miss, but where many died the floor is soaked. Fresh blood is
 red and dries darker and browner over a few hours. The cave beetle bleeds a greenish-black ichor.
@@ -89,23 +96,27 @@ Blood is only for show. It never changes a fight, and the Blood switch in the
 [Fire](damage-types.md#damage-fire) leaves scorch marks where it burns. The more a spot burns, the darker it gets: first a little
 brown soot, then blackened, then charred through.
 
-- A [fireball](magic.md#spell-fireball) or a fire flask chars every floor cell its blast reaches: 20, half that at the
-  blast's edge.
-- A cone of fire, such as [Burning hands](magic.md#spell-burning-hands) or a dragon's breath, chars every cell it covers: 20.
-- A [fire zone](spell-rules.md#zones) chars the cells it burns on: 24 as it is laid.
-- A creature burned by fire chars the cell it stands on: 3, plus a third of the blood the blow
-  would have spilled.
-- Walls beside a burning cell take 75 % of that cell's char on the side facing it (half that
-  across a corner).
-- A [fire on the ground](fire.md) leaves soot as each cell burns out, on the floor cells
-  beside it that do not burn themselves and on the side of a wall facing it (the table below).
-  A spot that already has char, or a wall side that does, takes no more, so a long fire beside
-  a floor soots it once. Scorched earth and charred trees take none: they show the burn
-  already. A web, a piece of furniture, or a door that burns away chars the floor it leaves.
+- A [fireball](magic.md#spell-fireball) or a fire flask chars every floor cell its blast reaches, less at the blast's
+  edge.
+- A cone of fire, such as [Burning hands](magic.md#spell-burning-hands) or a dragon's breath, chars every cell it covers.
+- A [fire zone](spell-rules.md#zones) chars the cells it burns on as it is laid.
+- A creature burned by fire chars the cell it stands on, more for a blow that would have spilled
+  much blood.
+- Walls beside a burning cell take a part of that cell's char on the side facing it.
+
+How much each one leaves:
+
+{{#include generated/char-amounts.md}}
+
+A [fire on the ground](fire.md) leaves soot as each cell burns out, on the floor cells beside it
+that do not burn themselves and on the side of a wall facing it. A spot that already has char, or
+a wall side that does, takes no more, so a long fire beside a floor soots it once. Scorched earth
+and charred trees take none: they show the burn already. A web, a piece of furniture, or a door
+that burns away chars the floor it leaves:
 
 {{#include generated/fire-soot.md}}
 
-Each share is 60 to 140 % of the number above, at random. A cell holds at most 100: under 30 it
+Each share is 60 to 140 % of the numbers above, at random. A cell holds at most 100: under 30 it
 is scorched, under 65 blackened, then charred. Water, lava, and fire take no char.
 
 You see and remember char the way you see and remember blood, and look mode names it first:
