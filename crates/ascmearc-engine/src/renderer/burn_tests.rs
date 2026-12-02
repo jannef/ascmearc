@@ -1,10 +1,10 @@
-//! The map console's burn mask (`burn.wgsl`, `Frame::burn`; #2400) on a real device: the
+//! The map console's burn mask (`burn.wgsl`, `Frame::burn`; #2400, #2421) on a real device: the
 //! console of `tests.rs` (two by two cells of two pixels: red ink top left, a green background
-//! top right, black below) burnt away pixel by pixel to blue.
+//! top right, black below) burnt away pixel by pixel to blue, each pixel at its own stage.
 
 use super::tests::frame;
 use super::*;
-use crate::frontend::{Burn, BurnField, BurnParams};
+use crate::frontend::{BURN_TINTS, Burn, BurnField, BurnParams};
 
 const SIZE: [u32; 2] = [4, 4];
 const RED: [u8; 4] = [255, 0, 0, 255];
@@ -13,8 +13,9 @@ const BLUE: [u8; 4] = [0, 0, 255, 255];
 const BLACK: [u8; 4] = [0, 0, 0, 255];
 
 /// The console's frame burnt by a field of `size` texels of `texel` pixels from the window's
-/// corner, each burning at its moment in `at` (row-major) to blue, at `time`.
-fn burning(size: [u32; 2], texel: [f32; 2], at: &[f32], time: f32, ragged: f32) -> Frame {
+/// corner, each catching at its moment in `at` (row-major) and crumbling away to blue over
+/// `ash` seconds from it, at `time`; no other stage.
+fn burning(size: [u32; 2], texel: [f32; 2], at: &[f32], time: f32, ash: f32) -> Frame {
     let mut frame = frame();
     frame.burn = Burn {
         params: BurnParams {
@@ -22,8 +23,9 @@ fn burning(size: [u32; 2], texel: [f32; 2], at: &[f32], time: f32, ragged: f32) 
             origin: [0.0; 2],
             texel,
             time,
-            ragged,
+            ash,
             grain: 1.0,
+            ..BurnParams::default()
         },
         field: Some(BurnField::new(
             size,
@@ -100,32 +102,133 @@ fn the_front_moves_between_the_texels_finer_than_a_cell() {
     assert_eq!(row(4.0), [BLUE; 4]);
 }
 
-/// The noise puts each pixel off by up to `ragged`: none has burnt before the field's moment,
-/// all have once `ragged` has passed, and in between some have and some have not, the burnt
-/// ones only more as the time goes on.
+/// Whether each pixel shows blue at `time` and its moment `at`, with the ash or the front's
+/// noise of `ash` and `fray` seconds.
+fn blue(gpu: &Gpu, time: f32, ash: f32, fray: f32) -> Vec<bool> {
+    let mut frame = burning([1, 1], [4.0; 2], &[1.0], time, ash);
+    frame.burn.params.fray = fray;
+    picture(gpu, &[frame]).iter().map(|&p| p == BLUE).collect()
+}
+
+/// The ash crumbles each pixel at its own moment within `ash` seconds, the front's noise puts
+/// each pixel's moment off by up to `fray` either way: none has gone before the first, all
+/// have after the last, and in between some have and some have not, those gone only more as
+/// the time goes on.
 #[test]
 fn the_edge_is_ragged_within_the_time_it_is_given() {
     let Some(gpu) = super::test_gpu::shared() else {
         return;
     };
-    let burnt = |time: f32| -> Vec<bool> {
-        let frame = burning([1, 1], [4.0; 2], &[1.0], time, 2.0);
-        picture(&gpu, &[frame]).iter().map(|&p| p == BLUE).collect()
-    };
-    assert!(!burnt(0.99).contains(&true));
-    assert!(!burnt(3.0).contains(&false));
-    let mut last = burnt(1.0);
-    let mut mixed = false;
-    for step in 1..=10 {
-        let now = burnt(1.0 + 0.2 * step as f32);
-        assert!(
-            last.iter().zip(&now).all(|(&was, &is)| !was || is),
-            "{step}"
-        );
-        mixed |= now.contains(&true) && now.contains(&false);
-        last = now;
+    for (ash, fray, from, to) in [(2.0, 0.0, 1.0, 3.0), (0.0, 1.0, 0.0, 2.0)] {
+        let burnt = |time: f32| blue(&gpu, time, ash, fray);
+        assert!(!burnt(from - 0.01).contains(&true), "{ash} {fray}");
+        assert!(!burnt(to).contains(&false), "{ash} {fray}");
+        let mut last = burnt(from);
+        let mut mixed = false;
+        for step in 1..=10 {
+            let now = burnt(from + (to - from) * step as f32 / 10.0);
+            assert!(
+                last.iter().zip(&now).all(|(&was, &is)| !was || is),
+                "{ash} {fray}: {step}"
+            );
+            mixed |= now.contains(&true) && now.contains(&false);
+            last = now;
+        }
+        assert!(mixed, "{ash} {fray}: every pixel burnt at once");
     }
-    assert!(mixed, "every pixel burnt at once");
+}
+
+/// A linear value as the target's sRGB byte.
+fn srgb(v: f32) -> u8 {
+    let s = if v <= 0.003_130_8 {
+        v * 12.92
+    } else {
+        1.055 * v.powf(1.0 / 2.4) - 0.055
+    };
+    (s.clamp(0.0, 1.0) * 255.0).round() as u8
+}
+
+/// Whether two pictures are the same within one step of each channel.
+fn near(a: &[[u8; 4]], b: &[[u8; 4]]) -> bool {
+    a.len() == b.len()
+        && (a.iter().zip(b)).all(|(p, q)| p.iter().zip(q).all(|(&x, &y)| x.abs_diff(y) <= 1))
+}
+
+/// The console burnt by one texel over it, catching at 10, through every stage: two seconds
+/// of scorching (from white to half grey, the heat green), a second of flames, a second of
+/// char, and then blue.
+fn staged(time: f32) -> Frame {
+    let mut frame = burning([1, 1], [4.0; 2], &[10.0], time, 0.0);
+    let mut tints = [[0.0; 3]; BURN_TINTS];
+    tints[0] = [1.0; 3];
+    tints[1] = [0.5; 3];
+    frame.burn.params = BurnParams {
+        scorch: 2.0,
+        flame: 1.0,
+        cooling: 1.0,
+        tints,
+        tint_count: 2,
+        heat: [0.0, 0.5, 0.0],
+        charcoal: [0.2, 0.0, 0.0],
+        glow: [0.0, 0.2, 0.0],
+        embers: 0.5,
+        ..frame.burn.params
+    };
+    frame
+}
+
+#[test]
+fn each_stage_in_turn_scorching_flames_char_and_what_is_left() {
+    let Some(gpu) = super::test_gpu::shared() else {
+        return;
+    };
+    let at = |time: f32| picture(&gpu, &[staged(time)]);
+    assert_eq!(at(7.9), WHOLE);
+    // Half way through the scorching: the cells' colours at 0.75, the glyph's coverage 0.55.
+    let tinted = |t: f32, heat: f32, ink: f32| -> Vec<[u8; 4]> {
+        let red = [srgb(t * ink), 0, 0, 255];
+        let green = [0, srgb(t + heat), 0, 255];
+        [red, red, green, green, red, red, green, green]
+            .into_iter()
+            .chain([BLACK; 8])
+            .collect()
+    };
+    let half = at(9.0);
+    assert!(near(&half, &tinted(0.75, 0.0, 0.55)), "{half:?}");
+    // Near the front (0.95 through): the heat in the last quarter, (0.8)² of it.
+    let front = at(9.9);
+    assert!(near(&front, &tinted(0.525, 0.32, 0.145)), "{front:?}");
+    // Burning, half way: the char and three quarters of the glow; charring, half way: a
+    // quarter of it; then blue.
+    let flat = |rgb: [f32; 3]| [[srgb(rgb[0]), srgb(rgb[1]), srgb(rgb[2]), 255]; 16];
+    assert!(near(&at(10.5), &flat([0.2, 0.15, 0.0])));
+    assert!(near(&at(11.5), &flat([0.2, 0.05, 0.0])));
+    assert_eq!(at(12.0), [BLUE; 16]);
+}
+
+/// Two texels a cell wide catching at 0 and 4, a second of scorching and two of flames: at 2.5
+/// the pixels' moments of 0, 1, 3, and 4 put them at four stages (gone, burning, scorching, and
+/// not yet), two within the right-hand cell.
+#[test]
+fn each_pixel_picks_its_own_stage_finer_than_a_cell() {
+    let Some(gpu) = super::test_gpu::shared() else {
+        return;
+    };
+    let mut frame = burning([2, 1], [2.0, 4.0], &[0.0, 4.0], 2.5, 0.0);
+    let mut tints = [[0.0; 3]; BURN_TINTS];
+    tints[0] = [0.5; 3];
+    frame.burn.params = BurnParams {
+        scorch: 1.0,
+        flame: 2.0,
+        tints,
+        tint_count: 1,
+        charcoal: [0.2, 0.0, 0.0],
+        ..frame.burn.params
+    };
+    let row = picture(&gpu, &[frame])[..4].to_vec();
+    let half = [0, srgb(0.5), 0, 255];
+    let char = [srgb(0.2), 0, 0, 255];
+    assert!(near(&row, &[BLUE, char, half, GREEN]), "{row:?}");
 }
 
 #[test]

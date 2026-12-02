@@ -321,10 +321,11 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     if any(px < vec2(0.0)) || any(px >= grid_px) {
         return vec4(0.0);
     }
-    // Where the map has burnt away (`burn.wgsl`; never on the UI), what shows there instead.
-    let hole = burnt(frag);
-    if hole.a > 0.0 {
-        return hole;
+    // Where the map burns (`burn.wgsl`; never on the UI): what shows there instead, or how the
+    // cell scorches.
+    let burning = burn_stage(frag);
+    if burning.mode == BURN_SHOW {
+        return vec4(burning.color, 1.0);
     }
     let cell = vec2<i32>(floor(px / params.cell_size));
     let local = px - vec2<f32>(cell) * params.cell_size;
@@ -400,6 +401,11 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         // Remembered terrain darkens with the rest of the view.
         fg *= keep;
         bg = vec4(bg.rgb * keep, bg.a);
+    }
+    if burning.mode == BURN_TINT {
+        fg *= burning.color;
+        bg = vec4(bg.rgb * burning.color, bg.a);
+        coverage *= burning.ink;
     }
     // Effects: lit colors stay within display range, so bright light alone never blooms; then
     // glowing glyphs (not their backgrounds) go past 1, and bloom puts a halo around them.

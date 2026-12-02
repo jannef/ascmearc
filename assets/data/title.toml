@@ -156,7 +156,7 @@
 #              the death (chosen anew for each death)
 #   pieces     the size of the pieces the ash crumbles away in, finer than a cell, in cm
 #              (0.01 to 5): over the `ash` seconds after the char, the night
-#              shows through it piece by piece
+#              shows through it piece by piece; the front frays by `fray` in pieces as large
 #   flicker    how many times a second a flame changes its glyph (0 to 30)
 #   char       the burnt paper's colour; char_band: how far behind the flames it lies as char,
 #              in cm (0 to 5), its dabs `char_glyphs`, `smoulder` of them still glowing (0 to 1)
