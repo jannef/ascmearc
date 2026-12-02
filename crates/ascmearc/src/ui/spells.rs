@@ -26,6 +26,7 @@
 //! cells: no travel, light, darkening, or shake. With frozen visual time (`--freeze-time T`) each
 //! effect of the last turn shows its moment `T` seconds after it began.
 
+use super::afterimage;
 use super::embers;
 use crate::client::watch::{Seen, Tracked};
 use crate::frontend::particles::{EMITTER_MARKED, EMITTER_UNDIMMED};
@@ -203,7 +204,7 @@ impl Spells {
                 .map(|s| (shake_amplitude(&s, near), s.seconds))
                 .filter(|(amplitude, _)| *amplitude > 0.0);
             let lasts = [
-                timeline.end(),
+                timeline.end() + (def.afterimage.filter(|_| motion)).map_or(0.0, |a| a.seconds),
                 timeline.impact_start()
                     + def.grow
                     + particle_life(content, def, ParticleTrigger::Impact),
@@ -591,6 +592,18 @@ pub(super) fn emit(
                 );
             }
             (SpellShape::Bolt { path }, true) => {
+                // Gone: the trace of its last shape in the eye (`afterimage.rs`).
+                if phase == Phase::Done
+                    && effects.screen_fades
+                    && let Some(a) = &def.afterimage
+                {
+                    let since = age - c.timeline.end();
+                    let strokes = trace(c, def, path, aspect);
+                    // Painted as a shade, not a glyph: High contrast lifts a dark foreground
+                    // colour, which would light the dark cells the bolt crossed.
+                    let shade = |c: Rgb| settings.palette.apply(c, Role::Bg);
+                    afterimage::draw(&mut put, &strokes, glyphs_of[0], since, a, aspect, shade);
+                }
                 let k = strength(def, phase);
                 if k <= 0.0 {
                     continue;
@@ -805,6 +818,17 @@ fn ray(
     }
 }
 
+/// The strokes of jagged bolt `c` (effect `def`) along `path` in its last shape, as it was drawn
+/// last (its linger has no forks), on the cells the player saw it on: what its afterimage traces.
+fn trace(c: &Cast, def: &EffectDef, path: &[Pos], aspect: f32) -> Vec<Stroke> {
+    let last = shape_slot(c.timeline.end() - 1e-3, def.flicker);
+    let never = |_: Pos| false;
+    let strokes = bolt_strokes(c.origin, path, aspect, JAG, 0.0, c.key, last, never);
+    (strokes.into_iter())
+        .filter(|s| c.shows(path[s.index]))
+        .collect()
+}
+
 /// How much of a fading line (a ray's, a trailing bolt's) is left at `phase`: whatever is left
 /// of it is gone by the end of the linger.
 fn linger_fade(phase: Phase) -> f32 {
@@ -939,6 +963,44 @@ mod tests {
         // Across the pit: lit and darkening, no shake.
         let far = cast_of(&mut world, "effect:fireball@40,10", 0.0, false, true);
         assert_eq!(far.casts[0].shake, None);
+    }
+
+    #[test]
+    fn a_lightning_bolt_leaves_a_trace_of_its_last_shape() {
+        let mut world = arena();
+        let spells = cast_of(
+            &mut world,
+            "effect:lightning_bolt@21,17>40,17",
+            0.0,
+            false,
+            true,
+        );
+        let content = world.content().clone();
+        let c = &spells.casts[0];
+        let def = c.def(&content);
+        let a = def.afterimage.expect("lightning leaves an afterimage");
+        assert!(
+            c.lasts >= c.timeline.end() + a.seconds,
+            "kept until it fades"
+        );
+        let SpellShape::Bolt { path } = &c.shape else {
+            panic!("a bolt");
+        };
+        // The last shape the bolt was drawn in, along the cells seen.
+        let strokes = trace(c, def, path, 2.0);
+        assert!(!strokes.is_empty() && strokes.iter().all(|s| !s.fork));
+        let last = shape_slot(c.timeline.end() - 1e-3, def.flicker);
+        let drawn = bolt_strokes(c.origin, path, 2.0, JAG, 0.0, c.key, last, |_| false);
+        assert!(strokes.iter().all(|s| drawn.contains(s)));
+        // Without motion an effect is a still flash and leaves none to keep.
+        let still = cast_of(
+            &mut world,
+            "effect:lightning_bolt@21,17>40,17",
+            0.0,
+            false,
+            false,
+        );
+        assert!(still.casts[0].lasts < c.timeline.end() + a.seconds);
     }
 
     #[test]

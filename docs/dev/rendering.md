@@ -324,8 +324,15 @@ of small glyphs as a painter lays dabs. `Client::frame` calls
   smoke, sparks, and embers, `glow` the bloom; reduced effects leave a still painting.
   Everything that moves is a function of visual time, so `--freeze-time` draws the same
   picture every run (the `main-menu` golden).
-- **The menu over it**: the menu's panel is opaque, `[calm]` dims the painting behind it, and
-  the legal notice on the bottom row stands on a plate of the panel's colour (`menu.rs`).
+- **The menu over it**: `[calm]` dims the painting behind the menu's panel, and the legal
+  notice on the bottom row stands on a plate of the panel's colour (`menu.rs`). The panel is
+  frosted glass (#2299, `ui/frosted.rs`): the main menu's and the Settings screen's `Panel`s
+  are glass (`Panel::glaze`, `Console::glaze`); while there is no run and the `distortion`
+  effect is on, `Rendering::compose` packs their cells of the panel's background clear (a cell
+  of another background, or under a later panel, stays opaque), and each becomes a
+  `Post::frosts` entry over its cells with `[frost]`'s `sigma`, `tint` (through the palette, as
+  a background), and `opacity`. Over a run, with `distortion` off (reduced effects), or with no
+  `[frost]`, the panel is opaque as before. Its text and frame stay crisp over the blur.
 - **Not there for free glyphs** (the engine's, so not used here): the heat haze and the
   animation table (`wave`, `flow`, `shimmer`) are the console shader's, on cells of the
   atlas's size; the scene's glitter and waver are computed on the CPU instead.
@@ -394,13 +401,16 @@ light, spell light included; below 1 it also scales `VisualLight::keep()` and
 `ConsoleParams::dim` (the floor and the unlit cells, as the spells' darkening), above 1 never,
 so a dark cell never looks lit. Behind `screen_fades`; frozen, it began at visual time 0.
 **Cloud shadows** (`render/clouds.rs`, #2290; `docs/design/fx-eye-candy.md` 4.3,
-visual only): on the overworld, with the sun up, in clear weather, and with the `weather` switch
-on, `clouds::clock` gives the moment (visual time stepped at 10 a second, so the light is
-recomposited ten times a second while they show; 0 with `motion` off) and `clouds::shade` the
-share of the sun's light a cell keeps then: two octaves of value noise of the level position
-carried east-south-east by the wind (about a cell every three seconds), patches some twelve cells
-across over about half the map, at most 25 % of the sun's direct light taken at a patch's heart
-(the sky's and the lamps' light stays, so a cell darkens by less). Only the sun's contribution is scaled (`Emitter::Sun`), so a patch shows only where the
+visual only): under the open sky (the overworld and every outdoor level, never a dungeon), with
+the sun up, in clear weather, and with the `weather` switch on, `clouds::clock` gives the moment
+(visual time stepped at 10 a second, so the light is recomposited ten times a second while they
+show; 0 with `motion` off) and the level's scale, and `Clouds::shade` the share of the sun's
+light a cell keeps then: two octaves of value noise of the level position carried
+east-south-east by the wind, over about half the map, at most 25 % of the sun's direct light
+taken at a patch's heart (the sky's and the lamps' light stays, so a cell darkens by less). On
+the overworld, where a cell is a journey, patches are some twelve cells across and drift about a
+cell every three seconds; on an outdoor level, where a cell is a few paces, some thirty-six
+across at about 0.7 cells a second (#2258). Only the sun's contribution is scaled (`Emitter::Sun`), so a patch shows only where the
 sun lights a cell the player sees: never on remembered cells, in the shade, or by night. Gameplay light lives in
 `ascmearc-core/src/light/` (`mod.rs`: falloff and the wall-face rule; `cache.rs`: per-source shadow
 masks, kept for every level visited, so a terrain change on any level calls `terrain_changed`
@@ -446,7 +456,18 @@ along walls and pillars inside the cells the game lights, where basic light step
 cell. A light set in a wall shines from its face (the walls the way leaves first stop nothing),
 and light passes between two walls touching at a corner only. The way is sharper than the
 game's line of sight, so a cell's centre may be in such a shadow though the game lights it:
-there dynamic light is darker than basic light, never brighter. Each cell takes a share of the
+there dynamic light is darker than basic light, never brighter. **Glyph normals**: on a glyph's
+ink the console shader reads the stroke's outward normal from the atlas's distance field
+(`console.wgsl`'s `glyph_normal`, the field's gradient; none on running water or a blurred
+glyph), and `lit_at` gives the light on the stroke beside the light on the ground: each point
+light's part leans by `NORMAL_GAIN` (0.5) times how squarely the stroke faces it, so the side
+of a stroke toward a light is brighter and the far side darker; a wall, whose light is the
+grid's, leans so toward the lights about it, weighed by what each gives there (`wall_lean`),
+and only toward those the game lights its face with: the open cell the light's way crosses
+just before the wall is in its reach (or the light is set in that wall or the next), so a wall
+lit from one side never leans toward a light behind it.
+The background, the glints, the particles, and the free glyphs (lit on the CPU at their centre)
+take the plain light. Each cell takes a share of the
 lights' light per channel, what basic light draws there over the falloff at its centre, so the
 two modes agree at every open cell's centre (`light_sources_tests.rs`) and what scales a source's
 light per cell carries over: creature shadows, a shadowed room's keep, light easing in, the
@@ -542,14 +563,21 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
     read from the perception snapshot; its `light` tested by the engine cell by cell against
     the cell's field light; `within` not read: a field's sources are every cell) is one field row over what is in sight, as a
     weather's: the ash falling on the overworld (`data/particles/ash.toml`, `ash_fall` on `sky`
-    cells, by day and night in any weather), and the drips (`data/particles/drips.toml`, `drip`
+    cells, by day and night in any weather), the drips (`data/particles/drips.toml`, `drip`
     on `still_water` cells of a dungeon level: a drop falls half a cell, and its `then`,
-    `drip_ring`, spreads where it lands; the one built-in chain). The field light (`render/lighting.rs`, the light
-    flag texture's two last bytes) is the brightest channel of the snapshot's steady light, the
-    same in basic and dynamic light: no spell flash or its bounce, spell light, burning missile,
-    flicker, cloud or creature shadow, spell darkening, or eyes' adjustment, and taken before
-    rising light eases. So a field's specks never pop in or out with a flash or a flicker; they
-    change only when the turn's light does.
+    `drip_ring`, spreads where it lands; the one built-in chain), fireflies on outdoor levels
+    (`data/particles/fireflies.toml`, `firefly` on `sky` cells of the content's `meadow` mask,
+    grass and bushes, on a clear night at 10 °C or more, and only over cells with some light:
+    they glow, so they bloom, but light nothing), and motes in the light
+    (`data/particles/motes.toml`, `docs/design/fx-eye-candy.md` 4.11: faint specks of dust
+    drifting for three or four seconds over `roofed` `ground` cells whose field light is at least
+    1.1, and on a dungeon's `ground` only at 2.1, the pool about a brazier, above a carried
+    light's). The field light (`render/lighting.rs`, the light flag texture's two last bytes) is
+    the brightest channel of the snapshot's steady light, the same in basic and dynamic light: no
+    spell flash or its bounce, spell light, burning missile, flicker, cloud or creature shadow,
+    spell darkening, or eyes' adjustment, and taken before rising light eases. So a field's
+    specks never pop in or out with a flash or a flicker; they change only when the turn's light
+    does.
   Lighting is the engine's: a lit particle is shaded once at its middle with the map's own
   functions and kept within display white, a glowing one is a light itself. Not drawn yet, though
   loaded and checked: the `when` of a placement written on a host, `when.light` on a
@@ -586,10 +614,16 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
   glyphs bloom; with `glow` off the scene goes straight to the output,
   pixel-identical to no effects (`docs/dev/client.md` "The engine's renderer"). `ScreenTints` draws a fading color over the map viewport:
   the level-change fade, and `flash()` for hit-style events; the running ones are merged into
-  one flat tint. The engine takes several tints a frame, each flat or shaped (`Post::tints`,
+  one flat tint. Over a run, `ui/vignette.rs` sends two kinds of shaped black tint after it
+  (`docs/design/fx-eye-candy.md` 4.19): the **vignette**, the view's corners 7 percent darker,
+  clear inside half the ellipse through them; and a **hard blow's shadow** (a critical, or a hit
+  on a turn that took 15 percent of the player's hit points), centred past the view's edge on
+  the blow's side, 22 percent at its darkest, landing with the blow (`ui/blows.rs`) and fading
+  over 0.15 s. Both only darken, and both are behind `screen_fades`. The engine takes several tints a frame, each flat or shaped (`Post::tints`,
   `docs/dev/client.md` "The frame"), and frosted glass over rectangles (`Post::frosts`: what is
   under the UI console shown blurred, with a tint over the blur, the UI crisp over it;
-  `docs/dev/client.md` "The engine's renderer"), which the client sends none of yet (#2299).
+  `docs/dev/client.md` "The engine's renderer"), which the title's menu uses ("The title
+  scene").
 - **Rain** (`ui/rain.rs`, the `weather` switch): the weather's placements (`[[rain.particles]]`
   in `data/weather.toml`, each `on = "field"` with the masks of the cells it spawns on in
   `where`: drops on `sky`, splashes on `sky` and `ground`, rings on `sky` and `still_water`; the
@@ -662,7 +696,12 @@ of the snapshot's base light (the rules see by all of it), fades with it: on a t
 lights a cell in line of sight, `perception/lighting.rs` also finds the bounce without the flashes, and
 `PerceptionView::flash_bounce` carries the difference per visible cell; `VisualLight` takes
 `1 − share` of it out of the base light, by the share of the slowest-fading flash preset (in full
-while none fades), so no glow lingers until the player acts. `motion` off: no fade, the rules' light steady. Tune with `--content-dir` and captures across freeze times (e.g.
+while none fades), so no glow lingers until the player acts. `motion` off: no fade, the rules' light steady. **Afterimage** (`ui/afterimage.rs`, design
+`fx-eye-candy` 4.10): a jagged bolt with an `afterimage` (Lightning bolt's, Spark's) leaves, from
+its end, the strokes of its last shape (`spells::trace`: its last flicker slot, no forks, on the
+cells seen) drawn still in the afterimage's dark colour at its `opacity`, fading out over its
+`seconds` (`afterimage::fade`, a smooth step); it only darkens. Behind `screen_fades`; with
+`motion` off the bolt is a still flash and leaves none. Tune with `--content-dir` and captures across freeze times (e.g.
   `effect:fireball@30,14` and `effect:lightning_bolt@21,17>58,17` in the arena, 0.03 to 0.6 s; a ray, `effect:frost_ray@21,17>35,11`; a trailing bolt, `effect:magic_missile@21,17>32,15`, 0.08 to 0.4 s).
 
 `ui/` decides what is drawn from the perception snapshot: `ui/mod.rs` (UI console, map grid in

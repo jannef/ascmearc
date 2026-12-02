@@ -278,8 +278,16 @@ impl Client {
         let dim = self.map.dim();
         let (settings, content, run) = (&self.settings, &self.content, self.run.as_ref());
         let particles = (self.map).pack_particles(resend, shared, settings, content, run, dim);
+        // The menu's window as frosted glass over the title scene (#2299).
+        let effects = &self.rendering.effects;
+        let frost = crate::ui::frosted::frost(&self.content, effects, self.run.is_some());
         let (console, grid) = (&mut self.console, &mut self.map.grid);
-        let layers = (self.rendering).compose(resend, dim, console, grid, &self.settings);
+        let glass = frost.is_some();
+        let layers = (self.rendering).compose(resend, dim, glass, console, grid, &self.settings);
+        let frosts = frost.map_or_else(Vec::new, |frost| {
+            let (layout, palette) = (&self.rendering.layout, self.settings.palette);
+            crate::ui::frosted::frosts(frost, &self.console, layout, palette)
+        });
 
         // The frame's end: if it is the last one, the run is saved before the host is told to
         // go, and what the frame changed in the settings is written.
@@ -304,7 +312,7 @@ impl Client {
             post: crate::frontend::Post {
                 bloom: effects.glow,
                 tints,
-                frosts: Vec::new(),
+                frosts,
             },
             quit,
             capture: self.capture_due(),
@@ -733,7 +741,9 @@ mod tests {
         assert_eq!(kinds.len(), content().particles().kinds().len());
         let emitters = first.particles.emitters.expect("the emitters");
         let fields = emitters.iter().filter(|e| e.flags & EMITTER_FIELD != 0);
-        assert_eq!(fields.count(), 3, "drops, splashes, and rings");
+        // The motes in the light's row too: it spawns only on roofed cells, of which there are
+        // none here.
+        assert_eq!(fields.count(), 4, "drops, splashes, rings, and motes");
         let mask = first.particles.mask.expect("the cell mask");
         let grid = first.map.params.grid_size;
         assert_eq!(
@@ -763,11 +773,12 @@ mod tests {
         let idle = client.frame(&[], 0.0);
         assert!(idle.particles.kinds.is_none() && idle.particles.emitters.is_none());
 
-        // With the weather switch off the fields go, in one list, once.
+        // With the weather switch off the rain's fields go, in one list, once; the motes' stays.
         client.settings.effects.weather = false;
         let off = client.frame(&[], 0.0);
         let rows = off.particles.emitters.expect("the list without the rain");
-        assert!(rows.iter().all(|e| e.flags & EMITTER_FIELD == 0));
+        let fields = rows.iter().filter(|e| e.flags & EMITTER_FIELD != 0);
+        assert_eq!(fields.count(), 1, "the motes");
         assert!(client.frame(&[], 0.0).particles.emitters.is_none());
     }
 

@@ -416,6 +416,7 @@ impl MainMenu {
         // The pause menu is wider, for its line on the world.
         let w = if self.pause { 58 } else { 52 };
         let panel = Panel::new(console, "", w, h);
+        panel.glaze(console);
         let cx = |text: &str| panel.x + (panel.w - text.chars().count() as i32) / 2;
         let title = if self.pause {
             ui(T::PAUSE_TITLE)
@@ -518,6 +519,11 @@ impl Panel {
         // On the top frame, clear of its corners and a stroke of it.
         console.print_in(panel.x + 2, panel.y, title, ACCENT, w - 4);
         panel
+    }
+
+    /// Makes the panel glass: over the title scene, frosted glass ([`super::frosted`]).
+    pub fn glaze(&self, console: &mut Console) {
+        console.glaze(PANEL_BG);
     }
 
     pub fn inner_x(&self) -> i32 {

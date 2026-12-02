@@ -324,7 +324,8 @@ pub use dungeon::{
     parse_branch_level, parse_instance, sibling,
 };
 pub use effect::{
-    Afterglow, Darken, EffectDef, EffectLight, EffectShape, FILL_GLYPH, MAX_DARKEN, Shake,
+    Afterglow, Afterimage, Darken, EffectDef, EffectLight, EffectShape, FILL_GLYPH, MAX_DARKEN,
+    Shake,
 };
 pub use encounter::{
     Checks, Draw as EncounterDraw, EncounterEntry, EncounterRules, EncounterTable, EntryStance,
@@ -500,8 +501,8 @@ pub use terrain::{
 pub use theft::{Blinks, SMALL as SMALL_LOOT, Steals, Takes};
 pub use throw::Throw;
 pub use title::{
-    Canvas as TitleCanvas, CloudLayer, Flash as TitleFlash, Lava as TitleLava, Ridge as TitleRidge,
-    TitleLight, TitleScene,
+    Canvas as TitleCanvas, CloudLayer, Flash as TitleFlash, Frost as TitleFrost, Lava as TitleLava,
+    Ridge as TitleRidge, TitleLight, TitleScene,
 };
 pub use tower::Tower;
 pub use town::{InvestShare, TownDef, TownRestock, TownServant};

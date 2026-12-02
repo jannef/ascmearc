@@ -23,6 +23,7 @@
 //! by [`draw`], the one step that writes the UI console.
 
 mod abilities_screen;
+mod afterimage;
 mod almanac;
 mod altar_halo;
 mod blood;
@@ -49,6 +50,7 @@ mod fields;
 mod files_screen;
 mod flames;
 mod flinch;
+pub(crate) mod frosted;
 mod glow_fades;
 mod glyphs;
 pub(crate) mod graveyard_screen;
@@ -105,6 +107,7 @@ mod target;
 pub(crate) mod text;
 mod text_field;
 mod title_scene;
+mod vignette;
 mod weapon_skills_screen;
 mod zone_tint;
 

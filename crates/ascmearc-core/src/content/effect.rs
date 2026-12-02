@@ -38,6 +38,19 @@ pub struct EffectLight {
     pub radius: i32,
 }
 
+/// The trace a bright bolt leaves in the eye (`fx-eye-candy` 4.10): when it is gone, a faint dark
+/// line lies where its last shape was, still, and fades. Visual only.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Afterimage {
+    /// The line's color.
+    pub color: Rgb,
+    /// How opaque the line is at first, 0 to 1.
+    pub opacity: f32,
+    /// How long it takes to fade, from the end of the bolt.
+    pub seconds: f32,
+}
+
 /// How much everything but the effect's own light dims while it peaks, and for how long.
 #[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -131,6 +144,9 @@ pub struct EffectDef {
     /// trail fades behind its front as a ray's does (Magic missile's).
     #[serde(default)]
     pub tail: f32,
+    /// Jagged bolts (no `head` or `tail`): the dark trace its last shape leaves.
+    #[serde(default)]
+    pub afterimage: Option<Afterimage>,
     #[serde(default)]
     pub light: Option<EffectLight>,
     #[serde(default)]
@@ -168,6 +184,7 @@ impl EffectDef {
             return Err("an effect id is a word without `:`, `@`, `>`, or spaces".into());
         }
         let times = [
+            self.afterimage.map_or(0.0, |a| a.seconds),
             self.impact,
             self.linger,
             self.flicker,
@@ -183,6 +200,9 @@ impl EffectDef {
         if !(self.speed.is_finite() && self.speed > 0.0) {
             return Err("`speed` must be above 0 cells a second".into());
         }
+        if (self.afterimage).is_some_and(|a| !(0.0..=1.0).contains(&a.opacity)) {
+            return Err("an afterimage's `opacity` is 0 to 1".into());
+        }
         if self.colors.is_empty() {
             return Err("an effect needs at least one color".into());
         }
@@ -192,8 +212,8 @@ impl EffectDef {
                 if glyphs == 0 {
                     return Err("a burst needs at least one glyph".into());
                 }
-                if self.head.is_some() || self.tail > 0.0 {
-                    return Err("a burst has no `head` or `tail`".into());
+                if self.head.is_some() || self.tail > 0.0 || self.afterimage.is_some() {
+                    return Err("a burst has no `head`, `tail`, or `afterimage`".into());
                 }
             }
             EffectShape::Bolt => {
@@ -205,6 +225,9 @@ impl EffectDef {
                 }
                 if self.head.is_some() && self.branches > 0.0 {
                     return Err("a ray (a bolt with a `head`) is straight: no `branches`".into());
+                }
+                if self.afterimage.is_some() && (self.head.is_some() || self.tail > 0.0) {
+                    return Err("an `afterimage` is a jagged bolt's: no `head` or `tail`".into());
                 }
             }
         }
@@ -301,6 +324,9 @@ colors = ["#ffffff", "#80a0ff"]
 branches = 0.3
 "##;
 
+    /// The trace a bolt may leave (`afterimage`), a line of it.
+    const TRACE: &str = "afterimage = { color = \"#2a1040\", opacity = 0.1, seconds = 0.35 }";
+
     #[test]
     fn parses_bursts_and_bolts_with_defaults() {
         let effects = parse("effects", &format!("{BALL}{BOLT}")).expect("valid");
@@ -317,6 +343,10 @@ branches = 0.3
         assert_eq!((bolt.light, bolt.darken, bolt.shake), (None, None, None));
         assert_eq!(ball.afterglow, None);
         assert!(parse("effects", "").expect("no effects").is_empty());
+        assert_eq!(bolt.afterimage, None);
+        let traced = parse("effects", &format!("{BOLT}{TRACE}\n")).expect("a traced bolt");
+        let trace = traced[0].afterimage.expect("an afterimage");
+        assert_eq!((trace.opacity, trace.seconds), (0.1, 0.35));
         let embers = BALL.replace("shake =", &format!("{EMBERS}\nshake ="));
         let embers = parse("effects", &embers).expect("a ball that leaves embers");
         let afterglow = embers[0].afterglow.expect("embers");
@@ -338,6 +368,19 @@ branches = 0.3
             (BALL.replace("speed = 20", "speed = 0"), "speed"),
             (BALL.replace("linger = 0.4", "linger = -1"), "seconds"),
             (BALL.replace("seconds = 0.25", "seconds = nan"), "seconds"),
+            (
+                format!("{BOLT}{}\n", TRACE.replace("0.35", "-1")),
+                "seconds",
+            ),
+            (
+                format!("{BOLT}{}\n", TRACE.replace("0.1", "1.5")),
+                "opacity",
+            ),
+            (format!("{BOLT}{TRACE}\ntail = 0.2\n"), "jagged bolt's"),
+            (
+                BALL.replace("shake =", &format!("{TRACE}\nshake =")),
+                "`afterimage`",
+            ),
             (
                 BALL.replace("shake =", &format!("{EMBERS}\nshake ="))
                     .replace("2.0", "-2"),
