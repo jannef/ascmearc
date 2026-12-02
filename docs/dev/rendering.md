@@ -546,6 +546,13 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
   sampled (backgrounds and light stay put); after lighting, colors are clamped to 1 (overbright
   light alone never blooms) and glowing glyphs are multiplied past 1. Free glyphs do the same
   through their HDR vertex color (`post::in_range`, `post::emissive`).
+- **Rooms you can feel** (`ui/room_fx.rs`, after `draw_cell_fx`): over the visible cells of a
+  special room the player knows (`PerceptionView::room`), an effect's `haze` (percent of the full
+  haze: a hot room's) goes into the cells' haze byte, under the `distortion` switch, and its
+  `glint` (a cold hall's frost) gives one bare floor cell in `anim::ROOM_GLINT_ONE_IN`, picked by
+  the level position, a table entry of its own (`AnimTable::room`: kind 0, still, with the
+  water's glint at that strength; none without glyph animation). A glint is the light on the
+  cell times its strength, so a cell in the dark never glints.
 - **Depth blur** (the wizards' towers, `docs/design/wizard-tower.md` §6): a cell drawn as seen
   from `storey` storeys up (a tower floor's window view of the ground; `ui/mod.rs::draw_map`
   for each cell it draws through `below_cell`) gets `Console::set_blur(x, y, storey)`, reset by `put` and `clear` as the effects are, clamped to

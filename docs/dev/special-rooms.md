@@ -24,7 +24,9 @@ kind, faction }` (percents), `factions` (faction ids, checked once the factions 
 `Hoard::Corpses`), `population` (creature ids, resolved into `Swarm::kinds` once the creatures
 load, `RoomEffects::resolve_populations`: known; never with `factions`),
 `danger` (default 0); it can never pervade), `temperature` (degrees Celsius added to
-the level's, default 0), `burden` (percent of the carrying limit, default 100), `mirrors` (`{
+the level's, default 0), `glint` and `haze` (presentation only, percents, default 0, at most
+100: no rule reads them; `docs/dev/rendering.md` "Rooms you can feel"), `burden` (percent of the
+carrying limit, default 100), `mirrors` (`{
 images = N }`, `content::Mirrors`), `warp` (percent a step inside warps the stepper, default 0),
 `collapse` (`{ chance, damage }`, `content::Collapse`: chance, damage dice; needs
 `needs_below`), `rise` (`{ faction, after }`, `content::Rise`: `after` a duration; the faction checked in `RoomEffects::check_factions`), `haunt` (`{ faction,

@@ -58,6 +58,12 @@
 #   temperature  degrees Celsius added to the level's temperature inside; default 0.
 #            The room sets its cells' temperature and nothing else: what the temperature does
 #            (ice today) is the environment's; the status bar shows it
+#   glint    presentation only: percent strength of a glint now and then on some of its bare
+#            floor cells the player sees, in the light on them (frost; none in the dark);
+#            default 0. Off without glyph animation
+#   haze     presentation only: how strongly its air wavers on the cells the player sees, in
+#            percent of the full heat haze (lava's plume is 60 at its strongest); default 0.
+#            Off without distortion
 #   burden   percent of everyone's carrying limit inside; default 100 (a heavy
 #            hall's 50 halves it: what is carried weighs on one as if it were twice as heavy)
 #   mirrors  a hall of mirrors: `{ images = N }` reflections of everyone inside the player

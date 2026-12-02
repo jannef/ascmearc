@@ -127,6 +127,10 @@ struct RoomEffectSpec {
     temperature: i8,
     #[serde(default = "hundred")]
     burden: u16,
+    #[serde(default)]
+    glint: u8,
+    #[serde(default)]
+    haze: u8,
     mirrors: Option<MirrorsSpec>,
     #[serde(default)]
     warp: u8,
@@ -456,6 +460,12 @@ pub struct RoomEffectDef {
     /// Percent of everyone's carrying limit inside (a heavy hall's 50 halves it);
     /// `WorldState::load` is the one place it is read.
     pub burden: u16,
+    /// Presentation only: how strongly its bare floor glints now and then in the light on it,
+    /// in percent (a cold hall's frost; 0: never). No rule reads it.
+    pub glint: u8,
+    /// Presentation only: how strongly its air wavers, in percent of the full heat haze (a hot
+    /// room's; 0: still). No rule reads it.
+    pub haze: u8,
     /// The reflections a hall of mirrors shows of everyone inside (`World::images`).
     pub mirrors: Option<Mirrors>,
     /// Percent chance, every step onto a cell inside, that the stepper is moved to a free cell
@@ -981,6 +991,9 @@ impl RoomEffects {
                 swarm.check().map_err(bad)?;
             }
             let lore = LoreNames::check(spec.loot, spec.train).map_err(bad)?;
+            if spec.glint > 100 || spec.haze > 100 {
+                return Err(bad("`glint` and `haze` are percents, at most 100".into()));
+            }
             if let Some(hoard) = &spec.hoard {
                 hoard.check().map_err(bad)?;
             }
@@ -1007,6 +1020,8 @@ impl RoomEffects {
                 swarm: spec.swarm,
                 temperature: spec.temperature,
                 burden: spec.burden,
+                glint: spec.glint,
+                haze: spec.haze,
                 mirrors,
                 warp: spec.warp,
                 hoard: spec.hoard,
@@ -1195,6 +1210,7 @@ mod tests {
         let e = effects.get(RoomEffectId(0));
         assert_eq!((e.light, e.noise, e.regen), (30, 100, 100));
         assert_eq!((e.glow, e.shunned, e.floor), (Light::DARK, false, None));
+        assert_eq!((e.glint, e.haze), (0, 0), "still unless it says otherwise");
         assert_eq!(effects.id("shadowed"), Some(RoomEffectId(0)));
         assert_eq!(e.with_article(), "a shadowed room");
         assert_eq!(
@@ -1227,6 +1243,14 @@ mod tests {
             (
                 format!("{SHADOWED}min_cells = 20\nmax_cells = 10\n"),
                 "max_cells is below min_cells",
+            ),
+            (
+                format!("{SHADOWED}glint = 101\n"),
+                "`glint` and `haze` are percents",
+            ),
+            (
+                format!("{SHADOWED}haze = 120\n"),
+                "`glint` and `haze` are percents",
             ),
         ] {
             let terrain = |name: &str| match name {
