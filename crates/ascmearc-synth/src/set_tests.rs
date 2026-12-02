@@ -191,14 +191,28 @@ fn a_buffer_made_in_steps_is_the_rendering_bit_for_bit() {
                 let (made, steps) = made(&mut maker, n, rate);
                 let whole = render(sound, rate, slot, &mix).expect("renders");
                 assert_eq!(made, whole, "{} slot {slot} at {rate} Hz", sound.id);
-                // A step is a block at the most, and the finish one step more.
-                let frames = crate::Voice::slot(sound, rate, slot)
-                    .expect("a voice")
-                    .samples();
-                assert_eq!(steps, frames.div_ceil(BLOCK) + 1);
+                // A step is a block at the most: the fill's steps, then the finish's, which
+                // measures and scales a block a step (and a spaced sound's trim after).
+                let voice = crate::Voice::slot(sound, rate, slot).expect("a voice");
+                let blocks = voice.samples().div_ceil(BLOCK);
+                assert_eq!(steps, blocks + finish_steps(sound, rate, slot, &mix));
+                assert!(steps >= 3 * blocks, "{} at {rate} Hz: {steps}", sound.id);
             }
         }
     }
+}
+
+/// How many steps a [`Finish`](crate::Finish) of slot `slot` alone takes.
+fn finish_steps(sound: &Sound, rate: u32, slot: u32, mix: &Loudness) -> usize {
+    let mut voice = crate::voice::voice_for(sound, rate, slot, mix).expect("a voice");
+    let mut samples = vec![0.0; crate::voice::planar_len(&voice)];
+    voice.fill(&mut samples, 0, voice.samples());
+    let mut finish = crate::Finish::new(&voice, samples, sound, rate, mix);
+    let mut steps = 1;
+    while finish.step().is_none() {
+        steps += 1;
+    }
+    steps
 }
 
 #[test]

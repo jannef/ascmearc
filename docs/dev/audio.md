@@ -108,8 +108,9 @@ and its audio thread mixes (docs/dev/client.md "The engine's mixer", "The deskto
   content's order. A buffer is a sound's variation slot, numbered by each sound's slots in turn
   (`Packed::number`); the muffle classes join the order with the heard rules (PR 8). The
   synthesiser's `set` module documents the bytes; its `Maker` renders a buffer in steps of
-  4096 frames at most, then one step that brings it to the loudness (the measure needs the whole
-  buffer) and trims a spaced sound's end: the same bits as `render` (`set_tests.rs`).
+  4096 frames at most, then steps its `Finish`, which brings it to the loudness and trims a
+  spaced sound's end in steps of the same size: the same bits as `render` (`set_tests.rs`;
+  the client's `audio/tests.rs` holds the built-in set to it, and to a step a block).
 - **A frame** (`audio/mod.rs`, `Sound::frame`): the levels every frame, from the `[audio]`
   settings (`settings/audio.rs`): the master and the three rows as `(percent / 100)²`, the Game
   row on the world, combat, and magic buses (music and ambience have no row yet and play at the
