@@ -4,7 +4,9 @@
 //! - **The voice check**: generated pieces (pickups, legato lines whose tails ring under the
 //!   next note, loops whose tails cross the turn, three patches' tails) at every rate. The
 //!   loader's count is at least the build's exact peak; and a pool of exactly that peak plays
-//!   the very bits a pool of 128 does, so no voice gives way and none is dropped.
+//!   the very bits a pool of 128 does, so no voice gives way and none is dropped; and one of
+//!   a voice fewer is heard to differ wherever the peak is more than a voice's silent last
+//!   sample.
 //! - **Damaged bytes**: arbitrary bytes, and a packed piece and a timed score with bytes
 //!   changed, are read, timed, and played without a panic; whatever is accepted plays finite
 //!   samples and no subnormal one.
@@ -15,7 +17,7 @@ use crate::pack::{Music, Piece, pack};
 use crate::render::render;
 use crate::stream::MusicStream;
 use crate::test_support::{EVERY, clean, patches, score};
-use crate::timed::{Timed, timed_size};
+use crate::timed::{Timed, most, timed_size};
 
 /// A small generator of numbers, so that one seed makes one piece.
 struct Rng(u64);
@@ -125,8 +127,17 @@ proptest! {
         let all = with(128);
         prop_assert!(exact == all);
         // And the peak is exact: a pool of one voice fewer (which the build refuses: the
-        // header changed by hand) makes somebody give way.
-        if timed.peak() > 1 {
+        // header changed by hand) makes somebody give way. That is heard unless the peak is
+        // reached only on a voice's last sample, which is exactly zero (the tail's fade): one
+        // that gives way there loses nothing (#2384, a note's last sample under the next one's
+        // first). So the check listens where the peak holds with every life a sample shorter.
+        let audible = {
+            let lives: Vec<(i64, u64)> = (0..timed.notes())
+                .map(|k| (timed.at(k), timed.life(k) - 1))
+                .collect();
+            most(&lives, timed.body() as usize, timed.origins(), timed.looped())
+        };
+        prop_assert!(audible <= timed.peak());        if timed.peak() > 1 && audible == timed.peak() {
             let mut bytes = timed.bytes().to_vec();
             bytes[10..14].copy_from_slice(&(timed.peak() - 1).to_le_bytes());
             let fewer = Timed::new(bytes).expect("it reads");

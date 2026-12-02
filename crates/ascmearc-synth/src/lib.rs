@@ -125,7 +125,7 @@ pub use sound::{
     Category, Curve, Echo, Jitter, Jump, Layer, Limits, Move, PatchLimits, Reverb, Sound, Tremolo,
     Vibrato, Wave,
 };
-pub use voice::{Rendering, Voice, render};
+pub use voice::{Rendering, Voice, render, render_muffled};
 
 #[cfg(test)]
 mod check_tests;

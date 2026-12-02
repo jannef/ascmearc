@@ -27,8 +27,10 @@ pan_cells = 20.0        # cells to the side at which it is that far (1 to 100)
 distance_db = 0.5       # dB quieter for each cell away (0 to 6)
 distance_max = 12.0     # and at most this much (0 to 48)
 
-# §5.4: the three volumes core gives an unseen sound. `gain` in dB (-48 to 0); `lowpass` in Hz
-# (20 to 20000), optional: the muffle class, rendered into a buffer of its own.
+# §5.4: the three volumes core gives an unseen sound. `gain` in dB (-48 to 0): how much quieter
+# than a seen one it plays, the whole of it (a muffled rendering is as loud as the sound's own);
+# `lowpass` in Hz (20 to 20000), optional: the muffle class, the sound through a two-pole
+# low-pass there, rendered into a buffer of its own for each sound a `heard` rule plays.
 [heard.loud]
 gain = -3.0
 [heard.clear]

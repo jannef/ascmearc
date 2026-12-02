@@ -272,6 +272,15 @@ fn params(settings: &AudioSettings) -> AudioParams {
     }
 }
 
+/// The gain a play of `sound` holds the other buses at (§6.3): none with reduced audio.
+fn duck(sound: &ascmearc_synth::Sound, settings: &AudioSettings) -> f32 {
+    if settings.reduced {
+        1.0
+    } else {
+        linear(-sound.duck)
+    }
+}
+
 /// Decibels as a linear gain.
 fn linear(db: f64) -> f32 {
     10f64.powf(db / 20.0) as f32

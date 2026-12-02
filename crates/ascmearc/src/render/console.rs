@@ -184,9 +184,19 @@ impl Console {
     }
 
     /// The cell at `(x, y)`; `None` if it is out of range or transparent.
-    #[cfg(test)]
     pub fn get(&self, x: i32, y: i32) -> Option<Cell> {
         self.index(x, y).and_then(|i| self.cells[i])
+    }
+
+    /// Recolours the glyph of the cell at `(x, y)`, keeping everything else of it; nothing for
+    /// a transparent cell or one out of range.
+    pub fn set_fg(&mut self, x: i32, y: i32, fg: Rgb) {
+        if let Some(cell) = self.index(x, y).and_then(|i| self.cells[i].as_mut())
+            && cell.fg != fg
+        {
+            cell.fg = fg;
+            self.dirty = true;
+        }
     }
 
     /// Writes a still cell without effects; out-of-range positions are ignored.

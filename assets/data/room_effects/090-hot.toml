@@ -6,3 +6,4 @@ enter = "A wave of heat meets you."
 weight = 5
 glow = [30, 10, 0, 0]
 temperature = 25
+haze = 15                     # its air wavers, about a quarter of the haze over lava

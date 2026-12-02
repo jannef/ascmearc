@@ -4,7 +4,7 @@ Design for #2268, written against `origin/main` at 48b6d222c (the game on its ow
 gone). **Built through §10's PR 8** (2026-12-02): the old CPU path is gone and the current
 truth is `docs/dev/rendering.md` "Particles" and "Rain", `docs/dev/client.md` ("The frame",
 "The engine's renderer"), `docs/dev/content.md`, and `docs/dev/mods.md`. §10's row 9, the
-additions, continues under #2258 and #2268; §1 describes the game before PR 1.
+additions, continues under #2258 and #2268 (`then` is built with drips); §1 describes the game before PR 1.
 
 **Revised 2026-12-01**, with the owner's approval, after the comparison with cocos2d, libGDX,
 and Godot on PR #2269: continuous emitters start warm (§9.4), `follow` (§3.1, §9.4), one

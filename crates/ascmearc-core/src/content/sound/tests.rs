@@ -75,8 +75,15 @@ fn the_shipped_files_hold_the_defaults_and_the_first_sounds() {
         ]
     );
     assert_eq!(sounds.file_of("lightning"), Some("data/sounds/magic.toml"));
-    // Every rendering is a buffer, in every slot.
-    assert_eq!(sounds.buffers(), 28);
+    // Every rendering is a buffer, in every slot: 28 of the sounds' own, and the 14 slots of
+    // the four the heard rules play (`step`, `door`, `hit`, `thunder_roll`) at the two muffle
+    // classes.
+    assert_eq!(sounds.buffers(), 28 + 14 * 2);
+    assert_eq!(sounds.mix().heard.muffles(), [3000.0, 1200.0]);
+    assert_eq!(
+        sounds.map().heard_sounds(),
+        ["step", "door", "hit", "thunder_roll"]
+    );
     assert_eq!(sounds.mix().duck.spares, vec![Category::Alerts]);
     assert_eq!(sounds.mix().heard.loud.lowpass, None);
 }
@@ -200,7 +207,21 @@ fn the_counts_past_the_limits_name_the_limits_file() {
     assert_eq!(file, "data/sounds/limits.toml");
     assert_eq!(
         message,
-        "the sounds' variations make 3 buffers: the limit `buffers` is 2"
+        "the sounds' variations and muffle classes make 3 buffers: the limit `buffers` is 2"
+    );
+    // A sound a `heard` rule plays has its slots again at each muffle class (two in the shipped
+    // mix): the beep's one slot is three buffers.
+    let mut files = self::files(&[("data/sounds/interface.toml", BEEP)]);
+    files.insert(
+        "data/sounds/map.toml",
+        "[[on]]\nevent = \"heard\"\nkind = \"bell\"\nsound = \"beep\"\n",
+    );
+    files.insert("data/sounds/limits.toml", &two);
+    let (file, message) = refusal(&files);
+    assert_eq!(file, "data/sounds/limits.toml");
+    assert_eq!(
+        message,
+        "the sounds' variations and muffle classes make 3 buffers: the limit `buffers` is 2"
     );
 }
 
@@ -538,12 +559,12 @@ fn each_refusal_of_the_map_names_the_map_file() {
         assert_eq!(file, "data/sounds/map.toml", "{text}");
         assert!(message.starts_with(expected), "{text}: {message}");
     }
-    // A trigger not built yet: the file's shape.
-    let text = "[[on]]\nevent = \"heard\"\nsound = \"beep\"\n";
+    // A trigger no one knows: the file's shape.
+    let text = "[[on]]\nevent = \"smelled\"\nsound = \"beep\"\n";
     let (file, message) = refusal(&with_map(text));
     assert_eq!(file, "data/sounds/map.toml", "{text}");
     assert!(
-        message.contains("unknown variant `heard`"),
+        message.contains("unknown variant `smelled`"),
         "{text}: {message}"
     );
     // Rules that never meet are no clash.

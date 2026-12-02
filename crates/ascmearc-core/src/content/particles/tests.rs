@@ -5,7 +5,7 @@
 use super::limits::tests::SHIPPED;
 use super::placement::Host;
 use super::*;
-use crate::content::{Content, ContentError, ContentFiles};
+use crate::content::{Content, ContentError, ContentFiles, LevelKind};
 use crate::weather::Weather;
 
 /// A limits file holding the `[limits]` table `limits` (as `limits.rs`'s tests write it).
@@ -623,9 +623,11 @@ fn every_builtin_kind_and_placement_loads() {
         .chain(scene.emitters.iter().map(|e| e.kind))
         .collect();
     // Made after the migration, so not bound by its rules: the overworld's ash and Fyrbeorg
-    // (#2290; `volcano_smoke` was an inline emitter, retuned there).
+    // (#2290; `volcano_smoke` was an inline emitter, retuned there), and the drips (#2268).
     let since = [
         "ash_fall",
+        "drip",
+        "drip_ring",
         "volcano_glow",
         "volcano_smoke",
         "volcano_sparks",
@@ -633,9 +635,9 @@ fn every_builtin_kind_and_placement_loads() {
     let new = |id: &str| since.contains(&id);
     assert_eq!(
         table.kinds().len(),
-        58,
+        60,
         "49 from the inline emitters, the missile's puff, the title scene's four, three of #2290, \
-         and the breath"
+         the breath, and the drip with its ring"
     );
     assert_eq!(
         *table.limits(),
@@ -643,13 +645,23 @@ fn every_builtin_kind_and_placement_loads() {
         "the shipped limits"
     );
     assert!(table.masks().is_empty());
-    // The placements of their own: the ash on the overworld, and the breath in the cold on the
-    // creatures that breathe.
-    let [ash, breath] = table.placements() else {
-        panic!("two placements: {:?}", table.placements());
+    // The placements of their own: the ash on the overworld, the breath in the cold on the
+    // creatures that breathe, and the drips into still water under a dungeon's ceiling.
+    let [ash, breath, drips] = table.placements() else {
+        panic!("three placements: {:?}", table.placements());
     };
     assert_eq!(ash.name, "ash_fall");
     assert_eq!(ash.on, ParticleTrigger::Field);
+    assert_eq!(
+        (drips.on, drips.spawn),
+        (ParticleTrigger::Field, MaskSet::STILL_WATER)
+    );
+    assert_eq!(drips.when.level, Some(vec![LevelKind::Dungeon]));
+    // The one built-in chain: a drop, then its ring.
+    let chain: Vec<&str> = (table.chain(drips.kind).into_iter())
+        .map(|k| table.kind(k).id.as_str())
+        .collect();
+    assert_eq!(chain, ["drip", "drip_ring"]);
     assert_eq!(breath.on, ParticleTrigger::Creatures);
     assert_eq!(table.kind(breath.kind).id, "breath");
     assert_eq!(breath.tag.as_deref(), Some("breathing"));
@@ -672,7 +684,8 @@ fn every_builtin_kind_and_placement_loads() {
             "{}",
             kind.id
         );
-        assert_eq!((kind.then, kind.ring), (None, None), "{}", kind.id);
+        let then = if kind.id == "drip" { None } else { kind.then };
+        assert_eq!((then, kind.ring), (None, None), "{}", kind.id);
         // Every kind's glyphs are in the atlas's set.
         let glyphs = content.glyphs();
         assert!(
@@ -682,7 +695,7 @@ fn every_builtin_kind_and_placement_loads() {
         );
     }
     // Every placement resolved to the kind it names, at full density, and every kind but the
-    // puff is placed.
+    // puff is placed, or follows one that is.
     let terrain = content.terrain_defs().iter().flat_map(|t| &t.particles);
     let creatures = content.creature_defs().iter().flat_map(|c| &c.particles);
     let objects = content.object_defs().iter().flat_map(|o| &o.particles);
@@ -709,7 +722,8 @@ fn every_builtin_kind_and_placement_loads() {
             id == puff
                 || title.contains(&id)
                 || placed.iter().any(|p| p.kind == id)
-                || table.placements().iter().any(|p| p.kind == id),
+                || table.placements().iter().any(|p| p.kind == id)
+                || table.kinds().iter().any(|k| k.then == Some(id)),
             "{} is placed",
             kind.id
         );

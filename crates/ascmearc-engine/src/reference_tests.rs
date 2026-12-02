@@ -1023,3 +1023,151 @@ fn a_steady_beat_has_each_emitter_on_its_own_phase() {
         "their own phases"
     );
 }
+
+/// The index in `draw` of the instance `at` of the emitter in row `row` at `time`: the
+/// inverse of `instance` (emitters that are not fields).
+fn index_of(
+    kinds: &[KindRow],
+    emitters: &[EmitterRow],
+    draw: &ParticleDraw,
+    (row, at): (usize, Instance),
+    time: f32,
+) -> u32 {
+    let e = &emitters[row];
+    let root = &kinds[e.kind as usize];
+    let back = if root.emission[1] > 0.0 {
+        at.slot
+    } else {
+        newest_slot(root, e.key, time) - at.slot
+    };
+    let (mut kind, mut digits) = (root, 0);
+    for level in 1..=at.level {
+        kind = &kinds[kind.flags[2] as usize - 1];
+        digits = digits * kind.emission[1] as u32 + ((at.path >> (2 * (level - 1))) & 3);
+    }
+    (row as u32 - draw.first) * draw.slots * draw.counts + back as u32 * draw.counts + digits
+}
+
+#[test]
+fn a_depth_three_chain_is_born_down_its_path_to_the_root() {
+    // The firework of the design's section 6 (counts 1, 4, 2, 1), as bursts and as a stream
+    // of two shells a second, three emitters each.
+    let fire = firework(0);
+    let stream = [
+        KindRow {
+            emission: [2.0, 0.0, 0.6, 0.6],
+            ..fire[0]
+        },
+        fire[1],
+        fire[2],
+        fire[3],
+    ];
+    let keys = [3, 40, 977];
+    let bursts: Vec<EmitterRow> = (keys.iter().enumerate())
+        .map(|(i, k)| burst_at(0, *k, [i as f32 * 7.0, 4.0], 0.0))
+        .collect();
+    let streams: Vec<EmitterRow> = (keys.iter().enumerate())
+        .map(|(i, k)| emitter(0, *k, [i as f32 * 7.0, 4.0]))
+        .collect();
+    let p = params();
+    let mut found = [0u32; 4];
+    for (kinds, rows, times) in [
+        (fire, bursts, vec![0.3, 0.7, 0.9, 1.2, 1.5, 1.8, 2.1, 2.6]),
+        (stream, streams, vec![10.0, 10.37, 11.2, 12.9, 13.05]),
+    ] {
+        let all = draws(&kinds, &rows, 3);
+        let shape: Vec<_> = all.iter().map(|d| (d.level, d.counts)).collect();
+        assert_eq!(shape, [(0, 1), (1, 4), (2, 8), (3, 8)]);
+        for time in times {
+            for draw in &all {
+                let mut paths = std::collections::BTreeSet::new();
+                let mut live = vec![0u32; rows.len()];
+                for index in 0..draw.instances {
+                    let named = instance(&kinds, &rows, draw, index, time).unwrap();
+                    // The index decodes to the emitter, the root slot, and the path, and back.
+                    assert_eq!(index_of(&kinds, &rows, draw, named, time), index);
+                    assert!(paths.insert((named.0, named.1.slot, named.1.path)));
+                    let (row, at) = named;
+                    let Some(q) = evaluate(&p, &kinds, &rows[row], at, time) else {
+                        continue;
+                    };
+                    live[row] += 1;
+                    found[at.level as usize] += 1;
+                    born_of_its_parents(&p, &kinds, &rows[row], at, q);
+                }
+                // No more alive at a level than its root slots times its counts, and the draw
+                // holds every one: none of any other root slot or path is alive.
+                for (row, e) in rows.iter().enumerate() {
+                    assert!(live[row] <= draw.slots * draw.counts);
+                    let newest = if kinds[0].emission[1] > 0.0 {
+                        0
+                    } else {
+                        newest_slot(&kinds[0], e.key, time)
+                    };
+                    let level = draw.level;
+                    let every = (newest - 12..newest + 12)
+                        .flat_map(|slot| (0..1u32 << (2 * level)).map(move |path| (slot, path)))
+                        .filter(|(slot, path)| {
+                            let at = Instance {
+                                slot: *slot,
+                                level,
+                                path: *path,
+                                cell: 0,
+                            };
+                            evaluate(&p, &kinds, e, at, time).is_some()
+                        })
+                        .count();
+                    assert_eq!(every as u32, live[row], "level {level} at {time}");
+                }
+            }
+        }
+    }
+    assert!(
+        found.iter().all(|n| *n > 10),
+        "every level is seen: {found:?}"
+    );
+}
+
+/// Checks that the particle `q`, the instance `at`, was born where and when its parent died,
+/// and its parent where and when its own did, up to the root, each as `evaluate` computes it
+/// on its own: in time exactly (a staggered burst: within its `stagger` after), in place but
+/// for the child's own start (the spark's ring, the wisp's wander).
+fn born_of_its_parents(
+    p: &ParticleParams,
+    kinds: &[KindRow],
+    e: &EmitterRow,
+    mut at: Instance,
+    mut q: Particle,
+) {
+    let mut chain = vec![&kinds[e.kind as usize]];
+    for _ in 0..at.level {
+        chain.push(&kinds[chain[chain.len() - 1].flags[2] as usize - 1]);
+    }
+    while at.level > 0 {
+        let stagger = chain[at.level as usize].look[3];
+        let parent = Instance {
+            level: at.level - 1,
+            path: at.path & ((1 << (2 * (at.level - 1))) - 1),
+            ..at
+        };
+        // Alive just before the child's earliest birth, which is its death.
+        let up = evaluate(p, kinds, e, parent, q.birth - stagger - 1e-3).expect("its parent");
+        let death = up.birth + up.life;
+        if stagger == 0.0 {
+            assert_eq!(q.birth, death, "{at:?}");
+        } else {
+            assert!(death <= q.birth && q.birth <= death + stagger, "{at:?}");
+        }
+        let last = evaluate(p, kinds, e, parent, death - 1e-4).unwrap().place;
+        let first = evaluate(p, kinds, e, at, q.birth).unwrap().place;
+        let d = [first[0] - last[0], first[1] - last[1]];
+        match at.level {
+            1 => assert!((arm(d)[0].hypot(arm(d)[1]) - 0.1).abs() < 2e-3, "{d:?}"),
+            2 => assert!(d[0].abs() < 2e-3 && d[1].abs() < 2e-3, "{d:?}"),
+            _ => assert!(d[0].abs() < 0.1 + 2e-3 && d[1].abs() < 2e-3, "{d:?}"),
+        }
+        (at, q) = (parent, up);
+    }
+    // The root was born in its emitter's span.
+    assert!(e.span[0] <= q.birth && q.birth <= e.span[1]);
+}

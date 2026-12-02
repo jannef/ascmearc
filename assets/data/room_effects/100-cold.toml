@@ -6,3 +6,4 @@ enter = "Your breath mists in the bitter cold."
 weight = 5
 glow = [0, 8, 22, 0]
 temperature = -25
+glint = 60                    # the frost on its floor catches the light now and then

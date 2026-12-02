@@ -119,7 +119,7 @@ pub fn play(sounds: &[Sound], mix: &SoundMix, limits: &SoundLimits) -> Result<()
     };
     let set = SoundSet {
         kind: set::KIND,
-        bytes: Arc::from(set::pack(sounds, &mix.loudness)),
+        bytes: Arc::from(set::pack(sounds, &mix.loudness, &[])),
     };
     let audio = |plays: Vec<Play>, sounds: Option<SoundSet>| Audio {
         params: levels(),

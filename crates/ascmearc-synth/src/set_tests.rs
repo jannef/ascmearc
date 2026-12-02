@@ -3,12 +3,12 @@
 //! [`render`]'s, bit for bit, at every rate.
 
 use crate::loudness::Loudness;
-use crate::set::{BLOCK, KIND, Maker, Set, Step, number, pack};
+use crate::set::{BLOCK, KIND, Maker, Muffled, Set, Step, muffled_number, number, pack};
 use crate::sound::{
     Category, Curve, Echo, Jitter, Jump, Layer, Move, Reverb, Sound, Tremolo, Vibrato, Wave,
 };
 use crate::test_support::patches;
-use crate::voice::{Rendering, render};
+use crate::voice::{Rendering, render, render_muffled};
 
 /// A stereo sound with every optional field of a sound and of a layer given, an echo, a room,
 /// and a feed: what the codec must carry whole.
@@ -112,16 +112,21 @@ fn every_field_round_trips() {
         trim: -70.0,
         crossover: 90.0,
     };
-    let set = Set::read(&pack(&sounds, &mix)).expect("the set reads back");
+    let muffled = [Muffled {
+        sound: 1,
+        corner: 1200.0,
+    }];
+    let set = Set::read(&pack(&sounds, &mix, &muffled)).expect("the set reads back");
     assert_eq!(set.sounds, sounds);
     assert_eq!(set.loudness, mix);
-    assert_eq!(KIND, 1);
+    assert_eq!(set.muffled, muffled);
+    assert_eq!(KIND, 2);
 }
 
 #[test]
 fn a_set_with_no_sound_is_a_set_of_no_buffers() {
     let mut maker = Maker::default();
-    let bytes = pack(&[], &Loudness::DEFAULT);
+    let bytes = pack(&[], &Loudness::DEFAULT, &[]);
     assert_eq!(maker.load(&bytes), Ok(0));
     assert!(!maker.begin(0, 48000));
 }
@@ -129,15 +134,16 @@ fn a_set_with_no_sound_is_a_set_of_no_buffers() {
 #[test]
 fn the_buffers_are_each_sounds_slots_in_turn() {
     let sounds = sounds();
-    let set = Set::read(&pack(&sounds, &Loudness::DEFAULT)).expect("reads");
+    let set = Set::read(&pack(&sounds, &Loudness::DEFAULT, &[])).expect("reads");
     let patches = sounds.len() as u32 - 1;
     // Every patch has one slot; the last sound three.
     assert_eq!(set.buffers(), patches + 3);
     for (index, sound) in sounds.iter().enumerate() {
         for slot in 0..sound.variations {
             let n = number(&sounds, index, slot).expect("a buffer");
-            let (found, found_slot) = set.buffer(n).expect("in the set");
+            let (found, found_slot, muffle) = set.buffer(n).expect("in the set");
             assert_eq!((found.id.as_str(), found_slot), (sound.id.as_str(), slot));
+            assert_eq!(muffle, None);
         }
         assert_eq!(number(&sounds, index, sound.variations), None);
     }
@@ -147,7 +153,7 @@ fn the_buffers_are_each_sounds_slots_in_turn() {
 
 #[test]
 fn damaged_bytes_are_refused_not_read() {
-    let bytes = pack(&sounds(), &Loudness::DEFAULT);
+    let bytes = pack(&sounds(), &Loudness::DEFAULT, &[]);
     for cut in [0, 3, 4, bytes.len() / 2, bytes.len() - 1] {
         assert!(Set::read(&bytes[..cut]).is_err(), "cut at {cut}");
     }
@@ -161,9 +167,9 @@ fn damaged_bytes_are_refused_not_read() {
     // Four billion variations of a sound ask for no memory either: the buffers are counted.
     let mut many = sounds();
     many[0].variations = u32::MAX;
-    let set = Set::read(&pack(&many, &Loudness::DEFAULT)).expect("reads");
+    let set = Set::read(&pack(&many, &Loudness::DEFAULT, &[])).expect("reads");
     assert_eq!(set.buffers(), u32::MAX);
-    let (last, slot) = set
+    let (last, slot, _) = set
         .buffer(u32::MAX - 1)
         .expect("the first sound's last slot");
     assert_eq!(
@@ -182,7 +188,7 @@ fn a_buffer_made_in_steps_is_the_rendering_bit_for_bit() {
     let sounds = sounds();
     let mix = Loudness::DEFAULT;
     let mut maker = Maker::default();
-    let buffers = maker.load(&pack(&sounds, &mix)).expect("loads");
+    let buffers = maker.load(&pack(&sounds, &mix, &[])).expect("loads");
     for rate in [8000, 44100, 48000, 96000, 768_000] {
         for (index, sound) in sounds.iter().enumerate() {
             for slot in 0..sound.variations {
@@ -204,7 +210,7 @@ fn a_buffer_made_in_steps_is_the_rendering_bit_for_bit() {
 
 /// How many steps a [`Finish`](crate::Finish) of slot `slot` alone takes.
 fn finish_steps(sound: &Sound, rate: u32, slot: u32, mix: &Loudness) -> usize {
-    let mut voice = crate::voice::voice_for(sound, rate, slot, mix).expect("a voice");
+    let mut voice = crate::voice::voice_for(sound, rate, slot, mix, None).expect("a voice");
     let mut samples = vec![0.0; crate::voice::planar_len(&voice)];
     voice.fill(&mut samples, 0, voice.samples());
     let mut finish = crate::Finish::new(&voice, samples, sound, rate, mix);
@@ -221,7 +227,7 @@ fn a_buffer_the_renderer_refuses_fails_in_its_first_step() {
     sound.layers[0].attack = -1.0;
     let mut maker = Maker::default();
     maker
-        .load(&pack(&[sound], &Loudness::DEFAULT))
+        .load(&pack(&[sound], &Loudness::DEFAULT, &[]))
         .expect("the bytes read: the maker checks the sound itself");
     assert!(maker.begin(0, 48000));
     match maker.step() {
@@ -231,10 +237,74 @@ fn a_buffer_the_renderer_refuses_fails_in_its_first_step() {
     // A rate the renderer is not defined for: the same.
     let mut maker = Maker::default();
     maker
-        .load(&pack(&[everything()], &Loudness::DEFAULT))
+        .load(&pack(&[everything()], &Loudness::DEFAULT, &[]))
         .expect("loads");
     assert!(maker.begin(0, 1000));
     assert!(matches!(maker.step(), Step::Failed(_)));
     // Nothing begun.
     assert!(matches!(Maker::default().step(), Step::Failed(_)));
+}
+
+#[test]
+fn the_muffled_renderings_follow_the_sounds_own() {
+    let sounds = sounds();
+    let last = sounds.len() - 1;
+    let muffled = [
+        Muffled {
+            sound: last as u32,
+            corner: 3000.0,
+        },
+        Muffled {
+            sound: 0,
+            corner: 1200.0,
+        },
+        Muffled {
+            sound: last as u32,
+            corner: 1200.0,
+        },
+    ];
+    let set = Set::read(&pack(&sounds, &Loudness::DEFAULT, &muffled)).expect("reads");
+    let own: u32 = sounds.iter().map(|s| s.variations.max(1)).sum();
+    let slots = |m: &Muffled| sounds[m.sound as usize].variations.max(1);
+    assert_eq!(set.buffers(), own + muffled.iter().map(slots).sum::<u32>());
+    let mut next = own;
+    for (entry, m) in muffled.iter().enumerate() {
+        for slot in 0..slots(m) {
+            let n = muffled_number(&sounds, &muffled, entry, slot).expect("a buffer");
+            assert_eq!(n, next, "entry {entry} slot {slot}");
+            next += 1;
+            let (found, found_slot, corner) = set.buffer(n).expect("in the set");
+            assert_eq!(found.id, sounds[m.sound as usize].id);
+            assert_eq!((found_slot, corner), (slot, Some(m.corner)));
+        }
+        assert_eq!(muffled_number(&sounds, &muffled, entry, slots(m)), None);
+    }
+    assert_eq!(muffled_number(&sounds, &muffled, muffled.len(), 0), None);
+    assert!(set.buffer(set.buffers()).is_none());
+    // A muffled rendering of a sound the set has not is refused.
+    let wrong = [Muffled {
+        sound: sounds.len() as u32,
+        corner: 1200.0,
+    }];
+    let refused = Set::read(&pack(&sounds, &Loudness::DEFAULT, &wrong)).unwrap_err();
+    assert!(refused.contains("names sound"), "{refused}");
+}
+
+#[test]
+fn a_muffled_buffer_made_in_steps_is_the_muffled_rendering_bit_for_bit() {
+    let sounds = vec![everything()];
+    let mix = Loudness::DEFAULT;
+    let muffled = [Muffled {
+        sound: 0,
+        corner: 1200.0,
+    }];
+    let mut maker = Maker::default();
+    maker.load(&pack(&sounds, &mix, &muffled)).expect("loads");
+    for rate in [8000, 48000, 96000] {
+        let n = muffled_number(&sounds, &muffled, 0, 0).expect("a buffer");
+        let (made, _) = made(&mut maker, n, rate);
+        let whole = render_muffled(&sounds[0], rate, 0, &mix, 1200.0).expect("renders");
+        assert_eq!(made, whole, "at {rate} Hz");
+        assert_ne!(made, render(&sounds[0], rate, 0, &mix).expect("renders"));
+    }
 }

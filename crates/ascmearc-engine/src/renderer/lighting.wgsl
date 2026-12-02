@@ -10,8 +10,9 @@
 // Two modes (`Light` in `frontend/layers.rs`), a pipeline each, built from this one source with
 // the pipeline constant `REAL_LIGHTS`: basic light is the grid alone; dynamic light adds the point
 // sources of `light_sources` per pixel, each only in the lit cells its bit of `light_reach`'s red
-// names, times the cell's share of them (its green, a byte a channel over 128). Basic light binds
-// those two but never reads them.
+// names, times the cell's share of them (its green, a byte a channel over 128), and only where
+// its way to the pixel crosses no wall the player knows (`shadowed`: 2D shadows). Basic light
+// binds those two but never reads them.
 
 override REAL_LIGHTS: bool = false;
 
@@ -37,6 +38,9 @@ struct LightSources {
 const MARGIN: i32 = 1;
 const LIT: u32 = 1u;
 const OPAQUE: u32 = 2u;
+const BLOCKS: u32 = 8u;
+// The most cells a shadow's walk crosses (`MAX_STEPS` in light_sources.rs).
+const MAX_STEPS: i32 = 64;
 const TERRAIN_FLOOR: f32 = 0.12;
 const OVERBRIGHT: f32 = 0.6;
 const GLOW: f32 = 0.03;
@@ -130,6 +134,9 @@ fn sources_at(t: vec2<i32>, frac: vec2<f32>) -> vec3<f32> {
             continue;
         }
         let light = light_sources.lights[i];
+        if shadowed(light.place.xy, p) {
+            continue;
+        }
         let d = p - light.place.xy;
         let r2 = light.place.z;
         var share = max(r2 - dot(d, d), 0.0) / max(r2, 1e-6);
@@ -139,6 +146,51 @@ fn sources_at(t: vec2<i32>, frac: vec2<f32>) -> vec3<f32> {
         sum += light.color * share * weight;
     }
     return sum.rgb + light_sources.uv_tint.rgb * sum.a;
+}
+
+// Whether a cell stops light: a wall the player knows (`BLOCKS`).
+fn blocks(t: vec2<i32>) -> bool {
+    return (flags_at(t).r & BLOCKS) != 0u;
+}
+
+// Whether the way from a light at `start` to `stop` (cells of the light grid) is stopped by a cell
+// that blocks, past the light's own cell and before `stop`'s: the cells the segment crosses, in
+// order. A light in a wall shines from its face: the walls the way leaves first stop nothing.
+// Through a corner exactly, the cells beside it stop nothing. `shadowed` in light_sources.rs.
+fn shadowed(start: vec2<f32>, stop: vec2<f32>) -> bool {
+    let d = stop - start;
+    var cell = vec2<i32>(floor(start));
+    let end = vec2<i32>(floor(stop));
+    let step = vec2<i32>(sign(d));
+    let edge = select(floor(start), floor(start) + 1.0, d > vec2(0.0));
+    let none = d == vec2(0.0);
+    var t = select((edge - start) / d, vec2(1e30), none);
+    let delta = select(1.0 / abs(d), vec2(1e30), none);
+    var leaving = blocks(cell);
+    for (var i = 0; i < MAX_STEPS; i++) {
+        if all(cell == end) {
+            return false;
+        }
+        if abs(t.x - t.y) < 1e-5 {
+            cell += step;
+            t += delta;
+        } else if t.x < t.y {
+            cell.x += step.x;
+            t.x += delta.x;
+        } else {
+            cell.y += step.y;
+            t.y += delta.y;
+        }
+        if all(cell == end) {
+            return false;
+        }
+        if !blocks(cell) {
+            leaving = false;
+        } else if !leaving {
+            return true;
+        }
+    }
+    return false;
 }
 
 // The grid's light at a point of console cell `cell`, `frac` its position inside the cell. Walls

@@ -679,7 +679,9 @@ another rate and one in the lead; mono; a reset; and golden hashes at three rate
 (`snapshots/ascmearc_music__stream__tests__short_fixtures_render_to_the_same_bits.snap`).
 `proptests.rs`: over generated pieces (pickups, slurs, three tails, loops) at every rate the
 loader's count is at least the exact peak, a pool of exactly the peak plays the bits of a pool
-of 128, and one voice fewer makes somebody give way; arbitrary bytes, and packed pieces and timed
+of 128, and one voice fewer makes somebody give way, heard wherever the peak holds with every
+life a sample shorter (a voice's last sample is exactly zero, so one that gives way on it is
+not heard; #2384); arbitrary bytes, and packed pieces and timed
 scores with bytes changed, are refused or play clean. `tests/no_alloc.rs`: `render`, `set`, and
 `reset` under `assert_no_alloc` at 8, 48, and 192 kHz, and under a hold of 3.
 `mixed_tests.rs`: the mixed reference (design §15.4): the engine's mixer (a dev-dependency, its

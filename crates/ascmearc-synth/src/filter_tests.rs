@@ -535,3 +535,43 @@ fn a_full_band_noise_is_as_loud_at_every_rate_that_carries_the_band() {
         );
     }
 }
+
+/// A steady sine of `freq` Hz through a voice muffled at `corner` (none: not muffled): its
+/// held part's power.
+fn muffled_power(freq: f64, corner: Option<f64>) -> f64 {
+    let sound = sound([steady(Wave::Sine, Some(freq), 0.5)]);
+    let mut voice = crate::Voice::new(&sound, 48000, 0).expect("a voice");
+    if let Some(corner) = corner {
+        voice = voice.muffled(corner).expect("a corner in range");
+    }
+    let mut out = vec![0.0; voice.samples()];
+    voice.render(&mut out);
+    let held: Vec<f64> = out[4800..24000].iter().map(|&s| f64::from(s)).collect();
+    power_at(&held, 48000.0, freq)
+}
+
+#[test]
+fn a_muffle_is_a_two_pole_low_pass_at_its_corner() {
+    // The bilinear transform of the two-pole Butterworth: `1 / (1 + w⁴)` in power, `w` the
+    // warped ratio to the corner. As it was well below the corner, 3 dB down at it, and 12 dB an
+    // octave above (more near half the rate, where the transform bends the axis).
+    let corner = 1200.0;
+    let loss = |freq: f64| decibels(muffled_power(freq, Some(corner)) / muffled_power(freq, None));
+    let warped = |freq: f64| (PI * freq / 48000.0).tan();
+    for freq in [150.0, 600.0, 1200.0, 2400.0, 4800.0, 9600.0] {
+        let w = warped(freq) / warped(corner);
+        let expected = -decibels(1.0 + w.powi(4));
+        assert!(
+            (loss(freq) - expected).abs() < 0.1,
+            "{freq} Hz: {} for {expected}",
+            loss(freq)
+        );
+    }
+    assert!(loss(150.0).abs() < 0.01, "{}", loss(150.0));
+    assert!((loss(1200.0) + 3.01).abs() < 0.05, "{}", loss(1200.0));
+    // A corner outside the range is refused, naming the field.
+    let sound = sound([steady(Wave::Sine, Some(440.0), 0.1)]);
+    let voice = crate::Voice::new(&sound, 48000, 0).expect("a voice");
+    let refused = voice.muffled(10.0).expect_err("under 20 Hz");
+    assert_eq!(refused.field, "muffle");
+}

@@ -41,6 +41,11 @@
 #   shake          { pixels, radius, seconds }: when it lands within `radius` cells of the player
 #                  the view shakes, at most `pixels` (logical pixels; less the farther), dying
 #                  down over `seconds`. Off with the `screen_shake` switch.
+#   afterglow      { color, seconds, light = [r, g, b] }: embers. When its flames are gone, the
+#                  bare ground it was seen burning keeps a dull glow of `color` in its glyphs and,
+#                  with `light`, a faint light (as `light`'s color, over a burst's radius or every
+#                  other cell of a bolt), cooling to nothing over about `seconds` from the start of
+#                  the linger, each cell a little sooner or later. Off with the `glow` switch.
 #   [[effect.particles]]  placements of a particle kind (`kind`, an id in particles/, whose
 #                  README.toml has the fields): `impact` and `linger` bursts (a kind with a
 #                  `count`) from each affected cell as the effect reaches it and as it starts
@@ -67,6 +72,7 @@ projectile = "●"
 colors = ["#fffff0", "#fff0a0", "#ffc040", "#ff7a18", "#d83c10", "#901808", "#400c06"]
 glow = 0.9
 light = { color = [800, 420, 130], radius = 4 }
+afterglow = { color = "#c03a12", seconds = 1.6, light = [110, 32, 8] }
 
 # Embers thrown out of the flames.
 [[effect.particles]]
@@ -104,6 +110,7 @@ glow = 1.0
 light = { color = [1100, 560, 160], radius = 7 }
 darken = { amount = 0.65, seconds = 0.4 }
 shake = { pixels = 4, radius = 6, seconds = 0.3 }
+afterglow = { color = "#c03a12", seconds = 2.0, light = [150, 44, 10] }
 
 # Embers thrown out of the ball.
 [[effect.particles]]
@@ -139,6 +146,7 @@ colors = ["#fffff0", "#ffe890", "#ffb040", "#ff7018", "#d03810", "#801808", "#3a
 glow = 1.0
 light = { color = [900, 520, 180], radius = 5 }
 shake = { pixels = 2, radius = 4, seconds = 0.25 }
+afterglow = { color = "#c03a12", seconds = 1.6, light = [110, 32, 8] }
 
 # Sparks rising from the ashes.
 [[effect.particles]]
@@ -160,6 +168,7 @@ colors = ["#fff0a0", "#ffc040", "#ff7a18", "#d83c10", "#901808", "#400c06"]
 glow = 0.8
 branches = 0.0
 light = { color = [800, 420, 130], radius = 3 }
+afterglow = { color = "#c03a12", seconds = 1.4, light = [90, 26, 6] }
 
 # The profane gifts' breaths (#1828): Fire breath's gout in other colours, dimmer. Frost breath
 # (Frost-breathed): a white-blue blast of rime.

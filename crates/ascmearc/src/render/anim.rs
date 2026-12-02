@@ -18,11 +18,13 @@ use crate::render::color::LinearRgba;
 use crate::settings::{Palette, Role};
 use ascmearc_core::Pos;
 use ascmearc_core::color::Rgb;
-use ascmearc_core::content::{Content, Flow, GlyphAnim, TerrainId};
+use ascmearc_core::content::{Content, Flow, GlyphAnim, RoomEffectDef, TerrainId};
 use glam::Vec2;
 use std::f32::consts::{PI, TAU};
 
-/// Shader kind of a grid animation (`GridAnim::kind`); 0 means static.
+/// Shader kind of a grid animation (`GridAnim::kind`); 0 means static: the glyph stays as it
+/// is, though it may still glint (a room's frost, [`AnimTable::room`]).
+const KIND_STILL: u32 = 0;
 const KIND_WAVE: u32 = 1;
 const KIND_SHIMMER: u32 = 2;
 const KIND_CYCLE: u32 = 3;
@@ -30,6 +32,14 @@ const KIND_FLOW: u32 = 4;
 
 /// Most animated terrain types the grid shader can tell apart.
 pub const MAX_GRID_ANIMS: usize = crate::frontend::GRID_ANIMS;
+
+/// One floor cell in this many of a glinting room glints (`AnimTable::room`): with the glint's
+/// own pace (a chance in each cycle of about nine seconds), about the design's "one floor glyph
+/// in twelve, once in five to eight seconds" (docs/design/fx-eye-candy.md 4.16).
+pub const ROOM_GLINT_ONE_IN: u32 = 4;
+
+/// Keeps the choice of a room's glinting cells apart from the glint's own hash of the cell.
+const ROOM_GLINT_SALT: u32 = 0x5f6c_7a31;
 
 /// Most frames a grid `cycle` may have (two 16-bit atlas slots per `u32`).
 pub const MAX_CYCLE_FRAMES: usize = 8;
@@ -206,6 +216,9 @@ pub struct AnimTable {
     /// from the last one knows to draw again.
     revision: Revision,
     terrain: Vec<Option<TerrainAnim>>,
+    /// The special rooms whose bare floor glints (`RoomEffectDef::glint`): the effect's id and
+    /// its table entry plus one.
+    rooms: Vec<(String, u8)>,
     /// The grid shader's table, as the frame carries it (`Frame::anims`).
     pub gpu: GridAnims,
 }
@@ -247,7 +260,39 @@ impl AnimTable {
             };
             table.terrain.push(entry);
         }
+        for def in content.room_effects().defs() {
+            if !enabled || def.glint == 0 {
+                continue;
+            }
+            if next >= MAX_GRID_ANIMS {
+                tracing::warn!(
+                    "too many grid animations; the room `{}` does not glint",
+                    def.id
+                );
+                continue;
+            }
+            table.gpu[next] = GridAnim {
+                kind: KIND_STILL,
+                glint: f32::from(def.glint) / 100.0,
+                ..Default::default()
+            };
+            next += 1;
+            table.rooms.push((def.id.clone(), next as u8));
+        }
         table
+    }
+
+    /// Per-cell animation data for a bare floor cell of the special room `room` at level
+    /// position `p` that glints (one in [`ROOM_GLINT_ONE_IN`], picked by the position), or `None`.
+    /// The shader's glint is the water's (`water::glint`): now and then, brief, in the light on
+    /// the cell, so a cell in the dark never glints.
+    pub fn room(&self, room: &RoomEffectDef, p: Pos) -> Option<CellAnim> {
+        let (_, entry) = self.rooms.iter().find(|(id, _)| *id == room.id)?;
+        let picked = scramble(cell_hash(p) ^ ROOM_GLINT_SALT).is_multiple_of(ROOM_GLINT_ONE_IN);
+        picked.then_some(CellAnim {
+            entry: *entry,
+            ..CellAnim::STILL
+        })
     }
 
     /// How terrain `t` animates, if at all.
@@ -387,6 +432,30 @@ mod tests {
         // The front advances by WAVE_TRAVEL.x, jitter moves it by less than WAVE_JITTER.
         assert!((ahead - WAVE_TRAVEL.x).abs() < WAVE_JITTER || ahead > 1.0 - WAVE_JITTER);
         assert!((0.0..1.0).contains(&wave_phase(Pos::new(-5, 300))));
+    }
+
+    #[test]
+    fn a_frosty_room_glints_still_on_a_share_of_its_cells() {
+        let content = ascmearc_assets::content().expect("builtin content");
+        let effects = content.room_effects();
+        let cold = effects.get(effects.id("cold").expect("cold"));
+        let hot = effects.get(effects.id("hot").expect("hot"));
+        let table = AnimTable::new(&content, |_| 0, true, Palette::Default);
+        let cells: Vec<CellAnim> = (0..40)
+            .flat_map(|y| (0..40).map(move |x| Pos::new(x, y)))
+            .filter_map(|p| table.room(cold, p))
+            .collect();
+        // One in `ROOM_GLINT_ONE_IN` of 1600, give or take.
+        let want = 1600 / ROOM_GLINT_ONE_IN as usize;
+        assert!(cells.len().abs_diff(want) < want / 5, "{}", cells.len());
+        let entry = table.gpu[usize::from(cells[0].entry) - 1];
+        assert_eq!(entry.kind, KIND_STILL, "the glyph stays as it is");
+        assert!((entry.glint - f32::from(cold.glint) / 100.0).abs() < 1e-6);
+        assert!(entry.glint > 0.0);
+        // A room without a glint has no entry, and without glyph animation none has.
+        assert_eq!(table.room(hot, Pos::new(0, 0)), None);
+        let off = AnimTable::new(&content, |_| 0, false, Palette::Default);
+        assert!((0..40).all(|x| off.room(cold, Pos::new(x, 0)).is_none()));
     }
 
     #[test]
