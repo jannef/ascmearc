@@ -32,6 +32,13 @@
 //! 16 kHz. `crush_bits` needs no band limit first: its error is the same size whatever it
 //! rounds.
 //!
+//! **A muffled voice** ([`Voice::muffled`]; docs/design/audio.md §5.4) has one more filter on
+//! each channel, after the band's top and before the DC blocker: the layers' own state-variable
+//! low-pass, two poles at the muffle's corner with no peak. It is how a sound heard through a
+//! wall or round a corner is rendered: the same sound, duller, a buffer of its own, so the mixer
+//! does arithmetic only. Its loudness is then made equal as any rendering's is; how much
+//! quieter it plays is the play's gain.
+//!
 //! **The end.** A rendering is the sound's length and [`TAIL`] more, and that tail is faded by
 //! a raised cosine: the first and the last sample of every rendering are exactly zero.
 //!
@@ -42,13 +49,14 @@
 //!
 //! What a voice makes is the sound before its loudness is made equal: that takes the whole
 //! buffer (§4.6, over both ears with the feed folded in), and is [`render`]'s, as is the trim
-//! of a spaced sound's silent end (§4.9).
+//! of a spaced sound's silent end (§4.9). `render` does both over the whole buffer at once and
+//! is their definition; [`Finish`](crate::Finish) does them in bounded steps, to the same bits.
 
-use std::f64::consts::PI;
+use std::f64::consts::{FRAC_1_SQRT_2, PI};
 
 use crate::check::{self, Error};
 use crate::control::{Duty, Envelope, Pitch, Sweep};
-use crate::filter::{self, BandTop, DcBlocker, Filter};
+use crate::filter::{self, BandTop, Coeffs, DcBlocker, Filter, Svf};
 use crate::loudness::{self, Loudness};
 use crate::noise::{Held, Noise, Rng, TURN};
 use crate::osc;
@@ -72,9 +80,9 @@ pub fn samples(sound: &Sound, rate: u32) -> usize {
     count(sound.length(), rate)
 }
 
-/// One layer, sounding.
+/// One layer, sounding: a sound's, or a note's (`note.rs`).
 #[derive(Clone, Copy, Debug)]
-struct LayerVoice {
+pub(crate) struct LayerVoice {
     /// When the layer starts, in seconds.
     at: f64,
     envelope: Envelope,
@@ -101,14 +109,50 @@ struct LayerVoice {
 impl LayerVoice {
     fn new(written: &Layer, rate: f64, rng: Rng, shift: &Shift) -> LayerVoice {
         let layer = &slot::scaled(written, shift);
+        LayerVoice::made(layer, written, rate, rng, shift.time, Envelope::new(layer))
+    }
+
+    /// A patch's layer for a note `length` seconds long (docs/design/music.md §9.2): its
+    /// envelope holds until the note's end and falls from there, and a move with no `over`
+    /// runs for the note's length (for a layer with `repeat`, one repeat, as in a sound).
+    pub(crate) fn note(written: &Layer, rate: f64, rng: Rng, length: f64) -> LayerVoice {
+        let mut layer = slot::scaled(written, &Shift::NONE);
+        if layer.repeat.is_none() {
+            for value in [
+                &mut layer.freq,
+                &mut layer.duty,
+                &mut layer.lowpass,
+                &mut layer.highpass,
+                &mut layer.crush_rate,
+            ]
+            .into_iter()
+            .flatten()
+            {
+                value.over = value.over.or(Some(length));
+            }
+        }
+        let envelope = Envelope::note(&layer, length - layer.at);
+        LayerVoice::made(&layer, written, rate, rng, 1.0, envelope)
+    }
+
+    /// The layer as `layer` reads (a slot's numbers, or a note's), with the written one's
+    /// jumps stretched by `time`.
+    fn made(
+        layer: &Layer,
+        written: &Layer,
+        rate: f64,
+        rng: Rng,
+        time: f64,
+        envelope: Envelope,
+    ) -> LayerVoice {
         let pitch = layer
             .freq
             .as_ref()
-            .map(|freq| Pitch::stretched(layer, freq, &written.jumps, shift.time));
+            .map(|freq| Pitch::stretched(layer, freq, &written.jumps, time));
         let rough = layer.crush_rate.is_some() || layer.drive.is_some();
         LayerVoice {
             at: layer.at,
-            envelope: Envelope::new(layer),
+            envelope,
             wave: layer.wave,
             pitch,
             duty: Duty::new(layer),
@@ -134,17 +178,21 @@ impl LayerVoice {
                 .as_ref()
                 .map(|clock| Crush::new(Sweep::new(layer, clock))),
             levels: layer.crush_bits.map(rough::levels),
-            drive: layer.drive.map(Drive::new),
+            drive: layer.drive.map(|drive| Drive::new(drive, rate)),
         }
     }
 
     /// The layer's first sample falls a little after its start, unless the start is on a
     /// sample. The phase begins where it would be by then, so the wave is the same wave at
     /// every rate.
-    fn start(&mut self, time: f64) {
+    ///
+    /// A note started at an age (docs/design/music.md §9.2) begins the same way: its phase is
+    /// the turns its opening pitch (as `ratio` has it now) makes in `time`, one multiplication,
+    /// and never the accumulator run forward.
+    fn start(&mut self, time: f64, ratio: f64) {
         self.started = true;
         let Some(pitch) = &self.pitch else { return };
-        let turns = pitch.at(0.0) * time;
+        let turns = pitch.scaled(0.0, ratio) * time;
         let phase = ((turns - libm::floor(turns)) * TURN) as u32;
         if self.wave.pitched() {
             self.phase = phase;
@@ -154,10 +202,12 @@ impl LayerVoice {
     }
 
     /// The oscillator shaped by the envelope, `time` seconds after the layer started and before
-    /// it ends, with the device at `rate`.
-    fn source(&mut self, time: f64, rate: f64) -> f64 {
+    /// it ends, with the device at `rate`. A pitched wave's pitch is times `ratio` (1 for a
+    /// sound; a note's transposition); a noise's clock is not.
+    fn source(&mut self, time: f64, rate: f64, ratio: f64) -> f64 {
+        let ratio = if self.wave.pitched() { ratio } else { 1.0 };
         if !self.started {
-            self.start(time);
+            self.start(time, ratio);
         }
         let gain = self.envelope.gain(time);
         let Some(pitch) = &self.pitch else {
@@ -169,15 +219,17 @@ impl LayerVoice {
             }
             return gain * noise;
         };
-        let step = pitch.at(time) / rate;
+        let step = pitch.scaled(time, ratio) / rate;
+        let reach = osc::reach(step, rate);
         if !self.wave.pitched() {
             let noise = &mut self.noise;
-            // A shaped noise runs every sample, and the clock takes its value at each tick.
+            // A shaped noise runs every sample, and the clock takes its value as a tick's
+            // smoothing begins.
             let value = if noise.runs() {
                 let latest = noise.next();
-                self.held.sample(step, || latest)
+                self.held.sample(step, reach, || latest)
             } else {
-                self.held.sample(step, || noise.next())
+                self.held.sample(step, reach, || noise.next())
             };
             return gain * value;
         }
@@ -187,11 +239,12 @@ impl LayerVoice {
         if fade == 0.0 {
             return 0.0;
         }
+        let width = reach * step;
         let value = match self.wave {
             Wave::Sine => osc::sine(phase),
-            Wave::Triangle => osc::triangle(phase, step),
-            Wave::Saw => osc::saw(phase, step),
-            _ => osc::pulse(phase, step, self.duty.at(time)),
+            Wave::Triangle => osc::triangle(phase, width),
+            Wave::Saw => osc::saw(phase, width),
+            _ => osc::pulse(phase, width, self.duty.at(time)),
         };
         gain * fade * value
     }
@@ -217,7 +270,7 @@ impl LayerVoice {
     }
 
     /// Whether nothing is left in the layer's stages: once it has ended, it stays silent.
-    fn settled(&self) -> bool {
+    pub(crate) fn settled(&self) -> bool {
         self.lowpass.is_none_or(|filter| filter.quiet())
             && self.highpass.is_none_or(|filter| filter.quiet())
             && self.crush.is_none_or(|crush| crush.quiet())
@@ -225,13 +278,30 @@ impl LayerVoice {
     }
 
     /// The layer's sample `time` seconds after it started; past its end, what still rings.
-    fn sample(&mut self, time: f64, rate: f64) -> f64 {
+    /// `ratio` is [`LayerVoice::source`]'s.
+    pub(crate) fn sample(&mut self, time: f64, rate: f64, ratio: f64) -> f64 {
         let source = if time < self.envelope.length() {
-            self.source(time, rate)
+            self.source(time, rate, ratio)
         } else {
             0.0
         };
         self.envelope.level() * self.stages(source, time, rate)
+    }
+
+    /// When the layer starts, in seconds after its sound or note does.
+    pub(crate) fn at(&self) -> f64 {
+        self.at
+    }
+
+    /// The layer's envelope.
+    pub(crate) fn envelope(&self) -> &Envelope {
+        &self.envelope
+    }
+
+    /// A note's layer let go early: its fall starts `release` seconds into the layer, if that
+    /// is sooner than its note's end.
+    pub(crate) fn release_at(&mut self, release: f64) {
+        self.envelope.release_at(release);
     }
 }
 
@@ -260,6 +330,16 @@ pub struct Voice {
     lfe: Option<f64>,
     /// The feed's low-pass and gain, once [`Voice::fed`] gave it a crossover.
     feed: Option<LowFeed>,
+    /// The muffle's low-pass, once [`Voice::muffled`] gave it a corner.
+    muffle: Option<Muffle>,
+}
+
+/// A muffled voice's low-pass (§5.4): one corner, a state for each channel.
+#[derive(Clone, Copy, Debug)]
+struct Muffle {
+    coeffs: Coeffs,
+    left: Svf,
+    right: Svf,
 }
 
 /// The filters a channel has of its own.
@@ -282,7 +362,7 @@ fn pan_gains(pan: f64) -> (f64, f64) {
 
 /// The tail's fade at sample `index` of a rendering `length` samples long whose sound ends at
 /// `end` seconds: 1 up to the end, then a raised cosine down to exactly 0 at the last sample.
-fn fade(index: u64, rate: f64, end: f64, length: u64) -> f64 {
+pub(crate) fn fade(index: u64, rate: f64, end: f64, length: u64) -> f64 {
     let time = index as f64 / rate;
     if time <= end {
         return 1.0;
@@ -352,7 +432,31 @@ impl Voice {
             }),
             lfe: sound.lfe,
             feed: None,
+            muffle: None,
         })
+    }
+
+    /// The voice, muffled (§5.4): every channel through a two-pole low-pass at `corner` Hz,
+    /// with no peak, after the band's top. Made before its first block. A corner outside
+    /// [`check::range::MUFFLE`] is refused.
+    pub fn muffled(mut self, corner: f64) -> Result<Voice, Error> {
+        let range = check::range::MUFFLE;
+        if !range.holds(corner) {
+            return Err(Error {
+                layer: None,
+                field: "muffle",
+                problem: check::Problem::OutOfRange {
+                    value: corner,
+                    range,
+                },
+            });
+        }
+        self.muffle = Some(Muffle {
+            coeffs: Coeffs::new(corner, FRAC_1_SQRT_2, self.rate),
+            left: Svf::default(),
+            right: Svf::default(),
+        });
+        Ok(self)
     }
 
     /// The voice, with its sound's LFE feed made at `crossover` Hz (the mix's `[lfe]`, §4.9).
@@ -458,6 +562,10 @@ impl Voice {
                     if let Some(top) = &mut ear.top {
                         r = top.tick(r);
                     }
+                    if let Some(muffle) = &mut self.muffle {
+                        l = muffle.left.tick(&muffle.coeffs, l).0;
+                        r = muffle.right.tick(&muffle.coeffs, r).0;
+                    }
                     let (l, r) = (self.dc.tick(l), ear.dc.tick(r));
                     right[offset] = filter::flush(r * fade) as f32;
                     (l, Some(r))
@@ -469,6 +577,9 @@ impl Voice {
                     }
                     if let Some(top) = &mut self.top {
                         sum = top.tick(sum);
+                    }
+                    if let Some(muffle) = &mut self.muffle {
+                        sum = muffle.left.tick(&muffle.coeffs, sum).0;
                     }
                     (self.dc.tick(sum), None)
                 }
@@ -538,7 +649,7 @@ impl Voice {
                 if time >= length && layer.settled() {
                     break;
                 }
-                let value = layer.sample(time, self.rate);
+                let value = layer.sample(time, self.rate, 1.0);
                 match &mut right {
                     Some(right) => {
                         left[offset] += (to_left * value) as f32;
@@ -608,7 +719,7 @@ impl Rendering {
             .samples
             .iter()
             .fold(0.0_f64, |peak, &sample| peak.max(f64::from(sample).abs()));
-        let floor = peak * libm::pow(10.0, trim / 20.0);
+        let floor = trim_floor(peak, trim);
         let loud = (0..self.planes())
             .filter_map(|plane| {
                 self.plane(plane)
@@ -617,27 +728,44 @@ impl Rendering {
             })
             .max();
         let Some(last_loud) = loud else { return };
-        let kept = (last_loud + 1 + count(0.0, rate)).min(frames);
-        if kept >= frames {
+        let Some(kept) = trim_kept(last_loud, frames, rate) else {
             return;
-        }
+        };
         let mut samples = Vec::with_capacity(kept * self.planes());
         for plane in 0..self.planes() {
             let source = self.plane(plane);
             samples.extend_from_slice(&source[..=last_loud]);
-            let span = (kept - 1 - last_loud) as f64;
-            for (step, &sample) in source[last_loud + 1..kept].iter().enumerate() {
-                let share = (step + 1) as f64 / span;
-                let gain = if share >= 1.0 {
-                    0.0
-                } else {
-                    0.5 * (1.0 + libm::cos(PI * share))
-                };
-                samples.push((f64::from(sample) * gain) as f32);
+            for (frame, &sample) in source.iter().enumerate().take(kept).skip(last_loud + 1) {
+                samples.push(trim_fade(sample, frame, last_loud, kept));
             }
         }
         self.samples = samples;
     }
+}
+
+/// The trim's floor (§4.9): `trim` dB under the rendering's `peak`.
+pub(crate) fn trim_floor(peak: f64, trim: f64) -> f64 {
+    peak * libm::pow(10.0, trim / 20.0)
+}
+
+/// How many frames of `frames` the trim keeps when the last loud one is `last_loud`: 5 ms
+/// more. `None` when that is all of them, and nothing is cut.
+pub(crate) fn trim_kept(last_loud: usize, frames: usize, rate: u32) -> Option<usize> {
+    let kept = (last_loud + 1 + count(0.0, rate)).min(frames);
+    (kept < frames).then_some(kept)
+}
+
+/// Frame `frame`'s sample after the last loud one, faded by the raised cosine to zero at the
+/// last kept frame, `kept − 1`.
+pub(crate) fn trim_fade(sample: f32, frame: usize, last_loud: usize, kept: usize) -> f32 {
+    let span = (kept - 1 - last_loud) as f64;
+    let share = (frame - last_loud) as f64 / span;
+    let gain = if share >= 1.0 {
+        0.0
+    } else {
+        0.5 * (1.0 + libm::cos(PI * share))
+    };
+    (f64::from(sample) * gain) as f32
 }
 
 /// Renders the whole of `sound`'s slot `slot` at `rate` Hz and brings it to the loudness `mix`
@@ -645,15 +773,84 @@ impl Rendering {
 /// numbers. A sound with no stereo field, no `lfe`, no echo, and no room renders exactly as it
 /// did before any of them existed.
 pub fn render(sound: &Sound, rate: u32, slot: u32, mix: &Loudness) -> Result<Rendering, Error> {
+    render_voice(voice_for(sound, rate, slot, mix, None)?, sound, rate, mix)
+}
+
+/// [`render`], muffled at `corner` Hz ([`Voice::muffled`], §5.4): the rendering a heard sound
+/// plays, brought to the mix's loudness as every rendering is.
+pub fn render_muffled(
+    sound: &Sound,
+    rate: u32,
+    slot: u32,
+    mix: &Loudness,
+    corner: f64,
+) -> Result<Rendering, Error> {
+    render_voice(
+        voice_for(sound, rate, slot, mix, Some(corner))?,
+        sound,
+        rate,
+        mix,
+    )
+}
+
+fn render_voice(
+    mut voice: Voice,
+    sound: &Sound,
+    rate: u32,
+    mix: &Loudness,
+) -> Result<Rendering, Error> {
+    let mut samples = vec![0.0; planar_len(&voice)];
+    voice.fill(&mut samples, 0, voice.samples());
+    Ok(finish(&voice, samples, sound, rate, mix))
+}
+
+/// The voice [`render`] runs for `sound`'s slot `slot`, with the mix's feed and, when given, the
+/// muffle's corner: the mix's numbers and the sound checked first.
+pub(crate) fn voice_for(
+    sound: &Sound,
+    rate: u32,
+    slot: u32,
+    mix: &Loudness,
+    muffle: Option<f64>,
+) -> Result<Voice, Error> {
     mix.validate()?;
-    let mut voice = Voice::slot(sound, rate, slot)?.fed(mix.crossover)?;
-    let (frames, channels, feed) = (voice.samples(), voice.channels(), voice.has_feed());
-    let mut samples = vec![0.0; frames * (channels + usize::from(feed))];
-    {
+    let voice = Voice::slot(sound, rate, slot)?.fed(mix.crossover)?;
+    match muffle {
+        Some(corner) => voice.muffled(corner),
+        None => Ok(voice),
+    }
+}
+
+/// How many samples a planar rendering of `voice` holds: every plane's frames.
+pub(crate) fn planar_len(voice: &Voice) -> usize {
+    voice.samples() * (voice.channels() + usize::from(voice.has_feed()))
+}
+
+impl Voice {
+    /// Renders frames `from` to `from + count` of the voice into `samples`, a planar buffer of
+    /// [`planar_len`] (each plane's frames in turn). Called with consecutive spans, from 0, it
+    /// fills what one call over the whole would: any cut into blocks gives the same samples.
+    pub(crate) fn fill(&mut self, samples: &mut [f32], from: usize, count: usize) {
+        let (frames, channels, feed) = (self.samples(), self.channels(), self.has_feed());
         let (ears, low) = samples.split_at_mut(frames * channels);
         let (left, right) = ears.split_at_mut(frames);
-        voice.render_planes(left, (channels == 2).then_some(right), feed.then_some(low));
+        let span = from..from + count;
+        let right = (channels == 2).then(|| &mut right[span.clone()]);
+        let low = feed.then(|| &mut low[span.clone()]);
+        self.render_planes(&mut left[span], right, low);
     }
+}
+
+/// The end of [`render`], after its voice filled `samples`: the rendering brought to the
+/// mix's loudness (§4.6, §4.9), and a spaced sound's silent end cut.
+pub(crate) fn finish(
+    voice: &Voice,
+    mut samples: Vec<f32>,
+    sound: &Sound,
+    rate: u32,
+    mix: &Loudness,
+) -> Rendering {
+    let (channels, feed) = (voice.channels(), voice.has_feed());
     let levelled = if channels == 1 && !feed {
         loudness::level(&mut samples, rate, voice.seconds(), sound.gain, mix)
     } else {
@@ -677,5 +874,5 @@ pub fn render(sound: &Sound, rate: u32, slot: u32, mix: &Loudness) -> Result<Ren
     if sound.spaced() && levelled.loudness.is_some() {
         rendering.trim(rate, mix.trim);
     }
-    Ok(rendering)
+    rendering
 }

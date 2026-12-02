@@ -74,6 +74,16 @@ The game is played from the keyboard, ADOM-style. Every screen tells the player 
 - When a turn's messages overflow, `--more--` pages them; what was only noted during a long action, without stopping it (chatter, footsteps), is passed over, kept in the log. It is presentation only: the rules, replays, and dumps never see pages.
 - Long actions (rest, dig, run, a meal, a long search) stop for whatever would stop a rest.
 
+## Sound
+
+- Every sound is synthesised from numbers in data; there are no recordings. Nothing is told by sound alone: whatever is heard is also shown or said, so a player with the sound off misses nothing.
+- Settings has a Sound group: sound on or off, a master volume and three rows under it (interface, game, alerts), mute in the background, mono, the speakers plugged in, and reduced audio. `--no-audio` launches without sound.
+- The interface beeps at a key that does nothing in play, as a terminal does, ticks as a list's cursor moves, and beeps at the new level when a volume row changes. Which happening plays which sound is data (the event map).
+- What the player sees happen in a turn, or is told of it, sounds: steps, doors, blows, spells, deaths, traps, the player's statuses, a level change, and lines of the message log by their ids. Nothing the player does not perceive sounds. Each sound falls when its animation shows it (a blow when the lunge lands, a spell's impact when it strikes); sounds that fall together are spread apart, a sound repeated within a turn is heard once, and a turn starts only so many. The next action completes a turn's sounds as it completes its motion.
+- What the player hears but does not see sounds too, from what the game already tells them: footsteps, doors, fighting, and thunder heard out of sight, from roughly where they came, fainter and duller the fainter they were heard. A sound is put left or right of the player by where it happened (never all the way into one ear), and what is seen far off is quieter; the Mono setting puts everything in the middle.
+- No sound is made on the game's thread: it says what should be heard, and the engine's own threads make and mix it. A capture, a replay, and a dump have no sound.
+- How it is built: `docs/dev/audio.md`; the design and what is still to come: `docs/design/audio.md`.
+
 ## Language
 
 - The game is shown in the language the player chooses in Settings, English by default, never guessed from the system. Switching takes effect at once, mid-run included: what was already said reads in the new language too.

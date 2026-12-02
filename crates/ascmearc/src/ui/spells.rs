@@ -27,6 +27,7 @@
 //! effect of the last turn shows its moment `T` seconds after it began.
 
 use super::afterimage;
+use super::embers;
 use crate::client::watch::{Seen, Tracked};
 use crate::frontend::particles::{EMITTER_MARKED, EMITTER_UNDIMMED};
 use crate::game::Game;
@@ -180,29 +181,19 @@ impl Spells {
         viewer: Pos,
         key: u64,
     ) {
-        let mut next = now;
         let mut flash: Option<FlashTiming> = None;
-        for (i, event) in events.iter().enumerate() {
+        for (i, index, begins, timeline) in schedule(content, events, motion) {
             let Event::Spell {
-                effect,
                 origin,
                 shape,
                 cells,
-            } = event
+                ..
+            } = &events[i]
             else {
                 continue;
             };
-            let Some(index) = content.effects().iter().position(|e| e.id == *effect) else {
-                continue;
-            };
             let def = &content.effects()[index];
-            let timeline = if motion {
-                Timeline::new(def, travel_distance(*origin, shape))
-            } else {
-                Timeline::still()
-            };
-            let start = if frozen { 0.0 } else { next };
-            next = start + timeline.linger_start() + GAP;
+            let start = if frozen { 0.0 } else { now + begins };
             let mut sorted = cells.clone();
             sorted.sort();
             sorted.dedup();
@@ -214,13 +205,14 @@ impl Spells {
                 .filter(|(amplitude, _)| *amplitude > 0.0);
             let lasts = [
                 timeline.end() + (def.afterimage.filter(|_| motion)).map_or(0.0, |a| a.seconds),
-                timeline.end(),
                 timeline.impact_start()
                     + def.grow
                     + particle_life(content, def, ParticleTrigger::Impact),
                 timeline.linger_start() + particle_life(content, def, ParticleTrigger::Linger),
                 timeline.impact_start() + def.darken.map_or(0.0, |d| d.seconds),
                 timeline.impact_start() + shake.map_or(0.0, |s| s.1),
+                timeline.linger_start()
+                    + (def.afterglow.filter(|_| motion)).map_or(0.0, |a| a.seconds),
             ]
             .into_iter()
             .fold(0.0, f32::max);
@@ -311,8 +303,9 @@ impl Spells {
     }
 
     /// This frame's light of the playing effects and how much they darken the rest of the view
-    /// (with `darken` on: the `screen_fades` effect).
-    fn lights(&self, content: &Content, time: f32, darken: bool) -> SpellLights {
+    /// (with `darken` on: the `screen_fades` effect), and of their embers (with `embers` on: the
+    /// `glow` effect).
+    fn lights(&self, content: &Content, time: f32, darken: bool, embers: bool) -> SpellLights {
         let mut out = SpellLights::default();
         for c in self.casts.iter().filter(|c| c.animated) {
             let def = c.def(content);
@@ -329,6 +322,20 @@ impl Spells {
                 out.dim = out
                     .dim
                     .max(d.amount * model::darken_curve(since, d.seconds));
+            }
+            if embers
+                && let Some(a) = def.afterglow
+                && let Some(color) = a.light
+            {
+                let since = age - c.timeline.linger_start();
+                let k = embers::light_share(since, a.seconds);
+                if k > 0.0 {
+                    ember_lights(
+                        c,
+                        Vec3::from_array(color.map(f32::from)) / 255.0 * k,
+                        &mut out,
+                    );
+                }
             }
             let Some(light) = def.light else {
                 continue;
@@ -383,6 +390,39 @@ impl Spells {
         out.open.dedup();
         out
     }
+}
+
+/// An outcome's perceived spell `events` as they play when the turn begins at visual time 0:
+/// each one's event index, its effect's index in `data/effects.toml`, when it begins, and its
+/// timeline, one after another as each has struck (with `motion`; without it, still flashes).
+/// The moments a spell's sounds are asked of (`audio/turn.rs`).
+pub(super) fn schedule<'a>(
+    content: &'a Content,
+    events: &'a [Event],
+    motion: bool,
+) -> impl Iterator<Item = (usize, usize, f32, Timeline)> + 'a {
+    let mut next = 0.0;
+    events.iter().enumerate().filter_map(move |(i, event)| {
+        let Event::Spell {
+            effect,
+            origin,
+            shape,
+            ..
+        } = event
+        else {
+            return None;
+        };
+        let index = content.effects().iter().position(|e| e.id == *effect)?;
+        let def = &content.effects()[index];
+        let timeline = if motion {
+            Timeline::new(def, travel_distance(*origin, shape))
+        } else {
+            Timeline::still()
+        };
+        let start = next;
+        next = start + timeline.linger_start() + GAP;
+        Some((i, index, start, timeline))
+    })
 }
 
 /// Reads the spell events of each new outcome (once, even one that took no turn: the dev
@@ -447,7 +487,7 @@ pub(super) fn lights(
     out: &mut SpellLights,
 ) {
     let content = game.world.content();
-    let mut now = spells.lights(content, visual.seconds, effects.screen_fades);
+    let mut now = spells.lights(content, visual.seconds, effects.screen_fades, effects.glow);
     // With the `motion` effect off a flash does not fade: it is the rules' light, on until the
     // player acts.
     if effects.motion {
@@ -510,6 +550,14 @@ pub(super) fn emit(
         marks.extend(&c.cells);
         if effects.particles {
             emitters(placer, c, def, aspect, out);
+        }
+        // The embers it leaves, under its cooling flames (`embers.rs`).
+        if effects.glow
+            && c.animated
+            && let Some(a) = &def.afterglow
+        {
+            let since = age - c.timeline.linger_start();
+            embers::draw(&mut put, &view, &c.cells, c.key, since, a, def.glow, paint);
         }
         let phase = c.timeline.phase(age);
         let glyphs_of: Vec<char> = def.glyphs.chars().collect();
@@ -634,6 +682,27 @@ pub(super) fn emit(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+/// Adds the light of cast `c`'s embers, `rgb` now: over a burst's radius from its center, along a
+/// bolt every other cell it was seen on, one cell each.
+fn ember_lights(c: &Cast, rgb: Vec3, out: &mut SpellLights) {
+    out.open.extend(&c.cells);
+    let mut add = |at: Pos, radius: i32| {
+        out.lights.push(SpellLight {
+            at: cell(at) + Vec2::splat(0.5),
+            rgb,
+            radius,
+        })
+    };
+    match &c.shape {
+        SpellShape::Burst { center, radius } => add(*center, (*radius).max(1)),
+        SpellShape::Bolt { path } => {
+            for &p in path.iter().step_by(2).filter(|&&p| c.shows(p)) {
+                add(p, 1);
             }
         }
     }
@@ -881,14 +950,14 @@ mod tests {
         let shaken = (0..30).any(|i| spells.shake(10.0 + i as f32 * 0.01, 1.0) != Vec2::ZERO);
         assert!(shaken);
         assert_eq!(spells.shake(20.0, 1.0), Vec2::ZERO, "and stops");
-        let peak = spells.lights(&content, 10.1, true);
+        let peak = spells.lights(&content, 10.1, true, true);
         assert!(peak.dim > 0.5 && !peak.lights.is_empty());
         assert_eq!(
-            spells.lights(&content, 10.1, false).dim,
+            spells.lights(&content, 10.1, false, true).dim,
             0.0,
             "screen fades off"
         );
-        let after = spells.lights(&content, 10.0 + c.lasts, true);
+        let after = spells.lights(&content, 10.0 + c.lasts, true, true);
         assert_eq!((after.dim, after.lights.len()), (0.0, 0));
 
         // Across the pit: lit and darkening, no shake.
@@ -935,6 +1004,41 @@ mod tests {
     }
 
     #[test]
+    fn a_fireball_leaves_embers_that_light_the_floor_and_cool() {
+        let mut world = arena();
+        let spells = cast_of(&mut world, "effect:fireball@40,10", 0.0, false, true);
+        let content = world.content().clone();
+        let c = &spells.casts[0];
+        let afterglow = c.def(&content).afterglow.expect("Fireball leaves embers");
+        let cooled = c.timeline.linger_start() + afterglow.seconds;
+        assert!(c.lasts >= cooled, "kept until its embers cool");
+        // Past its own end, the embers' light alone, faint, at its center.
+        let after = c.timeline.end() + 0.05;
+        let lit = spells.lights(&content, after, true, true);
+        assert_eq!(lit.lights.len(), 1);
+        assert_eq!(lit.lights[0].at, Vec2::new(40.5, 10.5));
+        let light = afterglow.light.expect("a light");
+        assert!(lit.lights[0].rgb.x < f32::from(light[0]) / 255.0);
+        assert!(!lit.open.is_empty());
+        // Cooled, or with `glow` off: none.
+        assert!(
+            spells
+                .lights(&content, cooled, true, true)
+                .lights
+                .is_empty()
+        );
+        assert!(
+            spells
+                .lights(&content, after, true, false)
+                .lights
+                .is_empty()
+        );
+        // Without motion an effect is a still flash and leaves none.
+        let still = cast_of(&mut world, "effect:fireball@40,10", 0.0, false, false);
+        assert!(still.lights(&content, 0.5, true, true).lights.is_empty());
+    }
+
+    #[test]
     fn without_motion_an_effect_is_a_still_flash() {
         let mut world = arena();
         let player = world.player_pos();
@@ -943,7 +1047,7 @@ mod tests {
         let content = world.content().clone();
         assert_eq!(spells.casts[0].timeline, Timeline::still());
         assert!(!spells.casts[0].animated);
-        let lights = spells.lights(&content, 0.1, true);
+        let lights = spells.lights(&content, 0.1, true, true);
         assert_eq!(
             (lights.dim, lights.lights.len()),
             (0.0, 0),
@@ -985,7 +1089,7 @@ mod tests {
         );
         let mut alone = Spells::default();
         alone.casts.push(bolt.clone());
-        let lit = alone.lights(&content, bolt.timeline.impact_start() + 0.01, true);
+        let lit = alone.lights(&content, bolt.timeline.impact_start() + 0.01, true, true);
         assert_eq!(lit.lights.len(), path.len() / 2 + path.len() % 2);
     }
 
@@ -1005,8 +1109,8 @@ mod tests {
             "its head flies at a speed the eye can follow"
         );
         // One light, at its head: near the caster early, near the end late.
-        let early = spells.lights(&content, c.timeline.travel * 0.1, true);
-        let late = spells.lights(&content, c.timeline.travel * 0.9, true);
+        let early = spells.lights(&content, c.timeline.travel * 0.1, true, true);
+        let late = spells.lights(&content, c.timeline.travel * 0.9, true, true);
         assert_eq!((early.lights.len(), late.lights.len()), (1, 1));
         assert!(early.lights[0].at.x < 24.0 && late.lights[0].at.x > 33.0);
         // Rime only where the head has been: each cell's burst goes off as the head passes it.
@@ -1054,8 +1158,8 @@ mod tests {
             "its front draws out at a speed the eye can follow"
         );
         // One light, at its front, not along the faded trail.
-        let early = spells.lights(&content, c.timeline.travel * 0.1, true);
-        let late = spells.lights(&content, c.timeline.travel * 0.9, true);
+        let early = spells.lights(&content, c.timeline.travel * 0.1, true, true);
+        let late = spells.lights(&content, c.timeline.travel * 0.9, true, true);
         assert_eq!((early.lights.len(), late.lights.len()), (1, 1));
         assert!(early.lights[0].at.x < 24.0 && late.lights[0].at.x > 33.0);
     }
@@ -1067,10 +1171,10 @@ mod tests {
         let content = world.content().clone();
         let c = &spells.casts[0];
         assert!(c.timeline.travel > 0.5, "twenty cells at its speed");
-        let early = spells.lights(&content, 0.01, true);
+        let early = spells.lights(&content, 0.01, true, true);
         assert_eq!(early.dim, 0.0, "no darkening before the impact");
         assert!(early.lights[0].at.x < 22.0, "near the origin");
-        let late = spells.lights(&content, c.timeline.travel * 0.9, true);
+        let late = spells.lights(&content, c.timeline.travel * 0.9, true, true);
         assert!(late.lights[0].at.x > 37.0, "near the center");
     }
 

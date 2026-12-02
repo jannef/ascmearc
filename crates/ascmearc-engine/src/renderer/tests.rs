@@ -6,7 +6,8 @@ use super::test_gpu::SharedGpu;
 use super::*;
 use crate::frontend::{
     Atlas, Bitmap, Cells, Console, ConsoleParams, Falloff, FreeGlyphParams, Frost, GLYPH_CRISP,
-    GLYPH_MORPH, GlyphVertex, Light, Rect, SDF_EDGE, SDF_RANGE, Tint,
+    GLYPH_MORPH, GlyphVertex, Light, LightGrid, LightSources, PointLight, Rect, SDF_EDGE,
+    SDF_RANGE, Tint,
 };
 
 const SIZE: [u32; 2] = [4, 4];
@@ -655,14 +656,140 @@ fn a_new_renderer_draws_a_whole_frame_as_the_old_one_did() {
 fn light(cells: [u32; 2], level: f32) -> Light {
     let size = cells.map(|side| side + 2);
     let texels = (size[0] * size[1]) as usize;
-    Light {
+    Light::Grid(LightGrid {
         size,
         light: [level, level, level, 1.0]
             .map(f32::to_ne_bytes)
             .concat()
             .repeat(texels),
         flags: [1 | 2, 128, 0, 0].repeat(texels),
+    })
+}
+
+/// A row of four open cells of four pixels, white backgrounds with no ink, lit but in no light
+/// of the grid's: what dynamic light's point sources light alone (`lighting.wgsl`).
+fn open_row(light: Light) -> Frame {
+    let mut frame = frame();
+    let empty = Bitmap {
+        size: [8, 4],
+        pixels: vec![0; 32],
+    };
+    frame.atlas = Some(Atlas {
+        crisp: empty.clone(),
+        smooth: empty.clone(),
+        sdf: empty,
+    });
+    frame.map.params.cell_size = [4.0; 2];
+    frame.map.params.grid_size = [4, 1];
+    frame.map.params.clip_max = [16.0, 4.0];
+    frame.map.cells = Some(Cells {
+        size: [4, 1],
+        glyphs: vec![0; 16],
+        fg: BLACK.repeat(4),
+        bg: WHITE.repeat(4),
+        anims: vec![0; 16],
+    });
+    frame.light = Some(light);
+    frame
+}
+
+/// The grid's part for [`open_row`]: dark, every cell lit and open, with the margin.
+fn dark_open_grid() -> LightGrid {
+    let texels = 6 * 3;
+    LightGrid {
+        size: [6, 3],
+        light: [0.0, 0.0, 0.0, 1.0f32]
+            .map(f32::to_ne_bytes)
+            .concat()
+            .repeat(texels),
+        flags: [1, 128, 0, 0].repeat(texels),
     }
+}
+
+/// Dynamic light with no point source draws what basic light draws, pixel for pixel.
+#[test]
+fn dynamic_light_without_sources_is_basic_light() {
+    let Some(gpu) = gpu() else { return };
+    let grid = dark_open_grid();
+    let sources = LightSources {
+        grid: grid.clone(),
+        reach: vec![0; 6 * 3 * 8],
+        ..LightSources::default()
+    };
+    let size = [16, 4];
+    let basic = fresh(&gpu, &open_row(Light::Grid(grid)), size);
+    assert_eq!(fresh(&gpu, &open_row(Light::Sources(sources)), size), basic);
+}
+
+/// A point light in the first cell lights the row per pixel, brighter toward it inside each
+/// cell, and nothing on a cell its reach leaves out.
+#[test]
+fn a_point_light_lights_each_pixel_by_its_distance() {
+    let Some(gpu) = gpu() else { return };
+    // Bit 0 and a share of 1 (128) in every channel on the map's first three cells; none on the
+    // fourth. The light grid has a margin of one cell: the map's cell x is its x + 1.
+    let mut reach = vec![0u8; 6 * 3 * 8];
+    for x in 1..=3 {
+        let i = (6 + x) * 8;
+        reach[i..i + 4].copy_from_slice(&1u32.to_ne_bytes());
+        reach[i + 4..i + 8].copy_from_slice(&u32::from_le_bytes([128; 4]).to_ne_bytes());
+    }
+    let light = PointLight {
+        at: [1.5, 1.5],
+        reach2: 20.0,
+        soft: false,
+        rgb: [1.0; 3],
+        uv: 0.0,
+    };
+    let sources = LightSources {
+        grid: dark_open_grid(),
+        reach,
+        uv_tint: [0.0; 3],
+        lights: vec![light],
+    };
+    let mut renderer = Renderer::new(&gpu, OFFSCREEN_FORMAT);
+    renderer.take(&mut open_row(Light::Sources(sources)));
+    let size = [16, 4];
+    let row: Vec<u8> = drawn(&gpu, &mut renderer, size)[16..32]
+        .iter()
+        .map(|p| p[0])
+        .collect();
+    // Each pixel as the shader has it, worked out here: the light sits on pixel 2's left edge
+    // (pixels 1 and 2 are as far from it, but 1 leans toward the margin, which it does not
+    // reach), and the pixel row (frac 0.375 down) leans an eighth toward the margin row above.
+    // A software rasterizer's last bit can round a pixel whose exact value is at a half (pixel
+    // 3 is 241.53, pixel 11 181.54) the other way: one step either side.
+    let expected: Vec<u8> = (0..16)
+        .map(|x| {
+            let fx = ((x % 4) as f32 + 0.5) / 4.0;
+            let (g, a) = (x / 4 + 1, (fx - 0.5).abs());
+            let next = if fx < 0.5 { g - 1 } else { g + 1 };
+            let reached = |gx: usize| f32::from(u8::from((1..=3).contains(&gx)));
+            let weight = 0.875 * ((1.0 - a) * reached(g) + a * reached(next));
+            let d = [g as f32 + fx - 1.5, 1.375 - 1.5];
+            let falloff = (20.0 - d[0] * d[0] - d[1] * d[1]).max(0.0) / 20.0;
+            srgb(0.12 + 0.88 * falloff * weight)
+        })
+        .collect();
+    for (x, (&got, &want)) in row.iter().zip(&expected).enumerate() {
+        assert!(
+            got.abs_diff(want) <= 1,
+            "pixel {x}: {row:?}, not {expected:?}"
+        );
+    }
+    // Brightest by the light, then falling off pixel by pixel, inside each cell too.
+    // Pixels 2 and 3 are 0.6 of a step apart: equal or one apart.
+    assert!(
+        row[0] < row[1] && row[1] < row[2] && row[2] >= row[3],
+        "{row:?}"
+    );
+    for x in 3..14 {
+        assert!(row[x] > row[x + 1], "pixel {x}: {row:?}");
+    }
+    // The fourth cell is left out of its reach: the light fades out over its near half, as the
+    // grid's light does between cells, and its far half is dark (the readability floor alone:
+    // 0.12 of white, 97 in sRGB).
+    assert_eq!(row[14..], [97, 97], "{row:?}");
 }
 
 /// A frame of three by two cells (the first's two by two, and a third column of red ink) in

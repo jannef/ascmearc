@@ -16,7 +16,7 @@ const TWO_ONE: u32 = 0x0B;
 /// float file; three are left, right, and the LFE feed, in the extensible form, which names
 /// its speakers. A format that is not integer PCM takes the long `fmt ` chunk and a `fact`
 /// chunk saying how many frames there are.
-pub(super) fn encode_channels(channels: &[&[f32]], rate: u32) -> Vec<u8> {
+pub(crate) fn encode_channels(channels: &[&[f32]], rate: u32) -> Vec<u8> {
     assert!((1..=3).contains(&channels.len()), "one to three channels");
     let count = channels.len() as u16;
     let frames = channels[0].len();

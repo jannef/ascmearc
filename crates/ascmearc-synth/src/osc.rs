@@ -7,11 +7,32 @@
 //! 2007), or at each corner for the triangle (PolyBLAMP, the same residual one integral up:
 //! Esqueda, Välimäki, and Bilbao, "Rounding Corners with BLAMP", DAFx-16, 2016).
 //!
-//! Each is a pure function of the phase (a share of the cycle, 0 to 1) and of `step`, the phase
-//! one sample advances by (`freq / rate`, under one half). All start at zero, rising, but the
-//! pulse, whose first edge is its start.
+//! Each is a pure function of the phase (a share of the cycle, 0 to 1) and of `width`, the
+//! share of the cycle each correction reaches either side of its step: `reach` samples of the
+//! phase's `step` (`freq / rate`, under one half). All start at zero, rising, but the pulse,
+//! whose first edge is its start.
+//!
+//! **The correction spans a fixed time, not a sample** (§4.2): one sample of a 48 kHz device,
+//! [`SMOOTHING_RATE`], either side of a step, on every device that fast or faster, so a step
+//! is smoothed by the same triangle at every such rate and a stepped wave is the same wave,
+//! sampled more or less finely. (Spanning a sample, a faster device smoothed each step less:
+//! a stepped wave was brighter on it, a clocked noise under a high-pass 9 % so at 96 kHz.) A
+//! slower device keeps one sample, the least the correction band-limits with; and no
+//! correction reaches past half a cycle, so a high pitch on a fast device is smoothed as at
+//! that limit.
 
 use std::f64::consts::{FRAC_1_SQRT_2, TAU};
+
+/// The rate whose one sample a step's correction and the drive's mean (`rough.rs`) span, at
+/// every rate: the rate the owner judges sounds at.
+pub(crate) const SMOOTHING_RATE: f64 = 48000.0;
+
+/// How many samples a step's correction reaches either side of it on a device at `rate`, for
+/// a wave whose phase advances `step` a sample: one sample at [`SMOOTHING_RATE`] in time, at
+/// least one, and at most half a cycle.
+pub(crate) fn reach(step: f64, rate: f64) -> f64 {
+    (rate / SMOOTHING_RATE).min(0.5 / step).max(1.0)
+}
 
 /// A triangle's or a saw's peak for the RMS of a full-scale sine: `sqrt(3 / 2)`.
 const SINE_RMS_PEAK: f64 = 1.224_744_871_391_589;
@@ -40,27 +61,27 @@ fn wrap(phase: f64) -> f64 {
 }
 
 /// The PolyBLEP residual of a step up by 2 at phase 0: what is added to the naive wave on the
-/// sample before the step (`phase` within `step` of 1) and the sample after (within `step` of
-/// 0), so the two samples sit where a band-limited step would put them.
-fn blep(phase: f64, step: f64) -> f64 {
-    if phase < step {
-        let x = phase / step;
+/// samples before the step (`phase` within `width` of 1) and after it (within `width` of 0),
+/// so they sit where a step smoothed by a triangle `width` either side would put them.
+fn blep(phase: f64, width: f64) -> f64 {
+    if phase < width {
+        let x = phase / width;
         x + x - x * x - 1.0
-    } else if phase > 1.0 - step {
-        let x = (phase - 1.0) / step;
+    } else if phase > 1.0 - width {
+        let x = (phase - 1.0) / width;
         x * x + x + x + 1.0
     } else {
         0.0
     }
 }
 
-/// The PolyBLAMP residual of a corner at phase 0 where the slope rises by one a sample: the
-/// integral of the step's residual, `(1 − |x|)³ / 6` over the two samples around the corner.
-fn blamp(phase: f64, step: f64) -> f64 {
-    let x = if phase < step {
-        1.0 - phase / step
-    } else if phase > 1.0 - step {
-        1.0 + (phase - 1.0) / step
+/// The PolyBLAMP residual of a corner at phase 0 where the slope rises by one over `width`: the
+/// integral of the step's residual, `(1 − |x|)³ / 6` either side of the corner.
+fn blamp(phase: f64, width: f64) -> f64 {
+    let x = if phase < width {
+        1.0 - phase / width
+    } else if phase > 1.0 - width {
+        1.0 + (phase - 1.0) / width
     } else {
         return 0.0;
     };
@@ -72,22 +93,22 @@ pub(crate) fn sine(phase: f64) -> f64 {
 }
 
 /// A rising sawtooth with a sine's RMS. Its fall is half a cycle in, so it starts at zero.
-pub(crate) fn saw(phase: f64, step: f64) -> f64 {
+pub(crate) fn saw(phase: f64, width: f64) -> f64 {
     let phase = wrap(phase + 0.5);
-    SINE_RMS_PEAK * (2.0 * phase - 1.0 - blep(phase, step))
+    SINE_RMS_PEAK * (2.0 * phase - 1.0 - blep(phase, width))
 }
 
 /// A pulse high for the share `duty` of its cycle, its mean (`2 duty − 1`) taken off, at the
 /// height that gives a square a sine's RMS. Two corrections a cycle, one at each edge.
-pub(crate) fn pulse(phase: f64, step: f64, duty: f64) -> f64 {
+pub(crate) fn pulse(phase: f64, width: f64, duty: f64) -> f64 {
     let naive = if phase < duty { 1.0 } else { -1.0 };
-    let edges = blep(phase, step) - blep(wrap(phase - duty), step);
+    let edges = blep(phase, width) - blep(wrap(phase - duty), width);
     FRAC_1_SQRT_2 * (naive + edges - (2.0 * duty - 1.0))
 }
 
 /// A triangle with a sine's RMS: up to its peak a quarter of a cycle in, down to its trough at
-/// three quarters. The slope turns by 8 a cycle at each, which is `8 step` a sample.
-pub(crate) fn triangle(phase: f64, step: f64) -> f64 {
+/// three quarters. The slope turns by 8 a cycle at each, which is `8 width` over the correction's width.
+pub(crate) fn triangle(phase: f64, width: f64) -> f64 {
     let naive = if phase < 0.25 {
         4.0 * phase
     } else if phase < 0.75 {
@@ -95,6 +116,6 @@ pub(crate) fn triangle(phase: f64, step: f64) -> f64 {
     } else {
         4.0 * phase - 4.0
     };
-    let corners = blamp(wrap(phase - 0.75), step) - blamp(wrap(phase - 0.25), step);
-    SINE_RMS_PEAK * (naive + 8.0 * step * corners)
+    let corners = blamp(wrap(phase - 0.75), width) - blamp(wrap(phase - 0.25), width);
+    SINE_RMS_PEAK * (naive + 8.0 * width * corners)
 }

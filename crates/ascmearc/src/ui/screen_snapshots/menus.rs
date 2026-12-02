@@ -166,6 +166,43 @@ cases! {
         keys: Some("Down Down Down Down Down Down Down Left"),
         ..BASE
     },
+    // The Sound rows (docs/design/audio.md §7): the options down to the Interface volume,
+    // turned down a step, its help below.
+    settings_screen_sound: Case {
+        name: "settings-screen-sound",
+        actions: "wait",
+        screen: Some("settings"),
+        keys: Some(
+            "Down Down Down Down Down Down Down Down Down Down \
+             Down Down Down Down Down Down Down Down Down Down Left",
+        ),
+        ..BASE
+    },
+    // The whole panel in Finnish, tall enough not to scroll: the Speakers row on 5.1, a name
+    // the same in every language.
+    settings_screen_sound_fi: Case {
+        name: "settings-screen-sound-fi",
+        actions: "wait",
+        screen: Some("settings"),
+        keys: Some(
+            "Down Down Down Down Down Down Down Down Down Down \
+             Down Down Down Down Down Down Down Down Down Down \
+             Down Down Down Down Down Left Left",
+        ),
+        size: (100, 47),
+        lang: Some("fi"),
+        ..BASE
+    },
+    // 24 rows (960x540 at the default font size): the rows scroll with the selection, here Up
+    // to the last (#2243).
+    settings_screen_short: Case {
+        name: "settings-screen-short",
+        actions: "wait",
+        screen: Some("settings"),
+        keys: Some("Up"),
+        size: (80, 24),
+        ..BASE
+    },
     controls_screen: Case {
         name: "controls-screen",
         actions: "wait",

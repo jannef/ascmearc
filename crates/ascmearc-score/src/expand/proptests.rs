@@ -12,7 +12,7 @@ use crate::time::Time;
 /// One thing in a bar, as written: its sixteenths, and its text for a given scale of
 /// lengths.
 #[derive(Clone, Debug)]
-enum Token {
+pub(crate) enum Token {
     /// A note (or a rest when `pitch` is `None`): accidental, letter, length in sixteenths.
     Note {
         accidental: &'static str,
@@ -122,17 +122,17 @@ fn bar(size: u32) -> impl Strategy<Value = Vec<Token>> {
 }
 
 #[derive(Clone, Debug)]
-struct Tune {
+pub(crate) struct Tune {
     meter: (u32, u32),
     key: &'static str,
     /// Each voice's bars.
-    voices: Vec<Vec<Vec<Token>>>,
+    pub(crate) voices: Vec<Vec<Vec<Token>>>,
     /// A repeated section: the bars from..to (exclusive), the same in every voice.
     repeat: Option<(usize, usize)>,
 }
 
 impl Tune {
-    fn text(&self, unit: u32, transpose: i32) -> String {
+    pub(crate) fn text(&self, unit: u32, transpose: i32) -> String {
         let mut s = format!(
             "%abc-2.1\nX:1\nT:generated\nM:{}/{}\nL:1/{unit}\nK:{}",
             self.meter.0, self.meter.1, self.key
@@ -161,7 +161,7 @@ impl Tune {
     }
 }
 
-fn tune() -> impl Strategy<Value = Tune> {
+pub(crate) fn tune() -> impl Strategy<Value = Tune> {
     let meters = proptest::sample::select(vec![(2_u32, 4_u32), (3, 4), (4, 4), (6, 8), (3, 8)]);
     let keys = proptest::sample::select(vec!["C", "G", "Eb", "F#m", "Bb", "Ddor"]);
     (meters, keys, 1_usize..4, 1_usize..6).prop_flat_map(|(meter, key, voices, bars)| {
@@ -242,6 +242,8 @@ proptest! {
             for item in &mut v.items {
                 for note in &mut item.notes {
                     note.pitch.0 += n;
+                    note.lower.0 += n;
+                    note.upper.0 += n;
                 }
                 for g in &mut item.graces {
                     for gn in &mut g.notes {

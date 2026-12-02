@@ -9,6 +9,7 @@
 // The frame's steps take what they read and write as parameters, and so take many.
 #![allow(clippy::too_many_arguments, clippy::type_complexity)]
 
+mod audio;
 mod cli;
 mod client;
 #[cfg(not(target_arch = "wasm32"))]

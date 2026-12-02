@@ -26,6 +26,7 @@ mod dev;
 mod play;
 mod prompts;
 
+use crate::audio::Ui;
 use crate::cli::Args;
 use crate::client::queue::Queue;
 use crate::client::watch::Tracked;
@@ -40,12 +41,12 @@ use crate::ui::step_dialogs::{
     burst_dialog, rite_dialog, sale_dialog, step_dialog, step_screen, treat_dialog,
 };
 use crate::ui::{
-    Aim, AimKind, DevOverlays, Dialog, IdentifyBy, LastTarget, MenuChoice, ObjectList, Press,
+    Aim, AimKind, DevOverlays, Dialog, IdentifyBy, LastTarget, MenuChoice, Nav, ObjectList, Press,
     ScreenAction, ScreenName, Screens,
 };
 use ascmearc_core::ability::{self, Ability};
 use ascmearc_core::beside::{Beside, Way};
-use ascmearc_core::content::RigId;
+use ascmearc_core::content::{RigId, UiAct};
 use ascmearc_core::item_list::ItemList;
 use ascmearc_core::perception::PerceptionView;
 use ascmearc_core::{Action, Dir, Pos};
@@ -111,6 +112,8 @@ impl Held {
                 InputEvent::Resized { .. }
                 | InputEvent::SurfaceLost
                 | InputEvent::CloseRequested
+                | InputEvent::AudioOpened { .. }
+                | InputEvent::AudioClosed
                 | InputEvent::Gpu(_)
                 | InputEvent::FillMeasured(_) => {}
             }
@@ -190,11 +193,18 @@ pub fn route_keys(
             // Screens edit copies, so the settings and the keys only change (and are saved) when
             // a press changed them.
             let (mut new_settings, mut new_bindings) = (settings.clone(), bindings.clone());
-            let action = screens.stack.handle(
-                &Press::from_input(key, play.mods(), bindings),
-                &mut new_settings,
-                &mut new_bindings,
-            );
+            let press = Press::from_input(key, play.mods(), bindings);
+            let action = screens
+                .stack
+                .handle(&press, &mut new_settings, &mut new_bindings);
+            // A list's cursor: the moving keys, where the screen stayed.
+            let moving = [Nav::Up, Nav::Down, Nav::PrevPage, Nav::NextPage].contains(&press.nav);
+            if action == ScreenAction::Stay && moving {
+                play.ui.write(Ui::act(UiAct::Move));
+            }
+            if let Some(volume) = Ui::volume(&settings.audio, &new_settings.audio) {
+                play.ui.write(volume);
+            }
             // A pick in the forging wizard narrows its later steps: read before the next press.
             if let Some(game) = play.game.as_ref().filter(|_| screens.stack.is_stale()) {
                 screens.stack.reread(&game.world.perception());
@@ -207,6 +217,9 @@ pub fn route_keys(
             }
             action
         };
+        if let Some(act) = act_of(&action) {
+            play.ui.write(Ui::act(act));
+        }
         match action {
             ScreenAction::Stay => {}
             ScreenAction::Close => screens.stack.close(),
@@ -251,6 +264,22 @@ pub fn route_keys(
     }
 }
 
+/// What a screen's answer to a key did, as the interface's sounds know it: a screen opened, a
+/// screen left, or a row chosen.
+fn act_of(action: &ScreenAction) -> Option<UiAct> {
+    match action {
+        ScreenAction::Stay => None,
+        ScreenAction::Close | ScreenAction::Return(_) => Some(UiAct::Back),
+        ScreenAction::Open(_) | ScreenAction::Replace(_) | ScreenAction::Dialog(_) => {
+            Some(UiAct::Open)
+        }
+        ScreenAction::Act(_)
+        | ScreenAction::Aim(_)
+        | ScreenAction::UseAbility(_)
+        | ScreenAction::Choose(_) => Some(UiAct::Choose),
+    }
+}
+
 /// What gameplay input reads and writes: fields of the client, borrowed for the frame's keys.
 pub struct Gameplay<'a> {
     pub args: &'a Args,
@@ -261,6 +290,8 @@ pub struct Gameplay<'a> {
     pub overlays: &'a mut Tracked<DevOverlays>,
     pub actions: &'a mut Queue<PlayerAction>,
     pub saves: &'a mut Queue<SaveCommand>,
+    /// What the interface did, for its sounds.
+    pub ui: &'a mut Queue<Ui>,
     /// The UI console's size (columns, rows), whose width lays out the message line's pages
     /// (`--more--`); none before there is a console.
     pub console: Option<(u32, u32)>,
@@ -295,7 +326,10 @@ impl Gameplay<'_> {
         }
         let mods = self.mods();
         let Some(command) = command_in(**self.mode, key, mods, bindings) else {
-            self.dev_key(key, mods);
+            // A key nothing took: the system beep (a held one beeps once).
+            if !self.dev_key(key, mods) && !key.repeat {
+                self.ui.write(Ui::act(UiAct::Refused));
+            }
             return None;
         };
         // Held keys repeat only for movement and waiting (searching), and the aiming cursor's
@@ -306,7 +340,10 @@ impl Gameplay<'_> {
         }
         let (next, open) = match **self.mode {
             InputMode::Normal => self.play(command, key.repeat, last)?,
-            InputMode::More(page) => (self.more(page, command, bindings)?, None),
+            InputMode::More(page) => {
+                self.ui.write(Ui::act(UiAct::More));
+                (self.more(page, command, bindings)?, None)
+            }
             InputMode::Aim(aim) => self.aiming(aim, command)?,
             InputMode::Look(at) => (self.looking(at, command)?, None),
             InputMode::Ability(ability) => self.ability_way(ability, command)?,

@@ -68,6 +68,31 @@ pub struct Heard {
     pub faint: HeardVolume,
 }
 
+impl Heard {
+    /// The numbers of `volume`.
+    pub fn of(&self, volume: crate::noise::Volume) -> HeardVolume {
+        match volume {
+            crate::noise::Volume::Faint => self.faint,
+            crate::noise::Volume::Clear => self.clear,
+            crate::noise::Volume::Loud => self.loud,
+        }
+    }
+
+    /// The muffle classes (§5.4): the low-passes the volumes give, each once, from `loud` to
+    /// `faint`. Each sound a `heard` rule plays has a rendering at each.
+    pub fn muffles(&self) -> Vec<f64> {
+        let mut corners: Vec<f64> = Vec::new();
+        for volume in [self.loud, self.clear, self.faint] {
+            if let Some(corner) = volume.lowpass
+                && !corners.contains(&corner)
+            {
+                corners.push(corner);
+            }
+        }
+        corners
+    }
+}
+
 /// One volume of a heard sound.
 #[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -149,7 +174,7 @@ struct LfeForm {
 /// The mix file as it is written. Every table is required.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(super) struct MixFile {
+struct MixFile {
     loudness: LoudnessForm,
     lfe: LfeForm,
     voices: Voices,
@@ -175,7 +200,11 @@ mod range {
     pub(super) const DISTANCE_DB: (f64, f64) = (0.0, 6.0);
     pub(super) const DISTANCE_MAX: (f64, f64) = (0.0, 48.0);
     pub(super) const HEARD_GAIN: (f64, f64) = (-48.0, 0.0);
-    pub(super) const HEARD_LOWPASS: (f64, f64) = (20.0, 20000.0);
+    /// The synthesiser's own: what a muffled rendering takes.
+    pub(super) const HEARD_LOWPASS: (f64, f64) = (
+        ascmearc_synth::check::range::MUFFLE.min,
+        ascmearc_synth::check::range::MUFFLE.max,
+    );
     pub(super) const SMOOTH: (f64, f64) = (0.001, 0.5);
     pub(super) const DUCK_ATTACK: (f64, f64) = (0.001, 0.5);
     pub(super) const DUCK_RELEASE: (f64, f64) = (0.01, 4.0);
@@ -197,7 +226,7 @@ fn within(name: &str, value: f64, (min, max): (f64, f64)) -> Result<(), String> 
 
 impl MixFile {
     /// The mix's numbers, if each is in its range.
-    pub(super) fn check(self) -> Result<SoundMix, String> {
+    fn check(self) -> Result<SoundMix, String> {
         let loudness = Loudness {
             reference: self.loudness.reference,
             ceiling: self.loudness.ceiling,
@@ -233,6 +262,15 @@ impl MixFile {
                 let field = format!("heard.{name}.lowpass");
                 within(&field, lowpass, range::HEARD_LOWPASS)?;
             }
+        }
+        // A louder volume is louder: core's three are in that order.
+        let heard = &self.heard;
+        if !(heard.loud.gain > heard.clear.gain && heard.clear.gain > heard.faint.gain) {
+            return Err(format!(
+                "`heard`: the gains must fall from `loud` to `clear` to `faint`, and they are \
+                 {}, {}, and {}",
+                heard.loud.gain, heard.clear.gain, heard.faint.gain
+            ));
         }
         within("levels.smooth", self.levels.smooth, range::SMOOTH)?;
         let duck = &self.duck;
@@ -270,6 +308,15 @@ impl MixFile {
             reduced,
             setup: self.setup,
         })
+    }
+}
+
+impl SoundMix {
+    /// The numbers of a mix file's text, if it reads and each is in its range: for the loader,
+    /// and for the tools that render the sounds with the game's own numbers.
+    pub fn from_toml(text: &str) -> Result<SoundMix, String> {
+        let file: MixFile = toml::from_str(text).map_err(|e| e.to_string())?;
+        file.check()
     }
 }
 

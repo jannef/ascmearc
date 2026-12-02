@@ -91,7 +91,9 @@
 #   when      conditions, all of which must hold: sun = "up" or "down"; weather = [weather ids];
 #             temperature = { min, max } in °C (either may be left out); level = ["dungeon",
 #             "outdoor", "overworld"]; within = cells from the player; light = { min, max }
-#             (1 is fully lit)
+#             (1 is fully lit), tested against the cell's steady light: the turn's light, its
+#             brightest channel, without spell flashes, spell or missile light, flicker,
+#             shadows, the spells' darkening, or the eyes' adjustment
 #   tint      "#rrggbb": multiplies the kind's colours
 #   density   the share of the kind's particles shown (above 0, at most 1; default 1)
 #   tag       creatures only: the creature tag

@@ -38,6 +38,10 @@ pub(crate) struct WNote {
     pub length: Time,
     pub tie: bool,
     pub marks: Vec<Mark>,
+    /// The sounding pitches of the scale degrees below and above it (see
+    /// [`crate::expand::ChordNote::lower`]).
+    pub lower: i64,
+    pub upper: i64,
     pub span: Span,
 }
 
@@ -62,6 +66,8 @@ pub(crate) struct WBar {
     /// The music of layer 0: the bar's length.
     pub length: Time,
     pub meter: Option<Time>,
+    /// The meter's beat, one over its denominator (`M:6/8`: 1/8); `None` in free meter.
+    pub beat: Option<Time>,
     pub number: u32,
     pub items: Vec<WItem>,
     /// `|:` (1), `|::` (2) before it.
@@ -79,11 +85,12 @@ pub(crate) struct WBar {
 }
 
 impl WBar {
-    fn new(start: Time, meter: Option<Time>) -> WBar {
+    fn new(start: Time, meter: Option<Time>, beat: Option<Time>) -> WBar {
         WBar {
             start,
             length: Time::ZERO,
             meter,
+            beat,
             number: 0,
             items: Vec::new(),
             start_repeat: None,
@@ -105,6 +112,9 @@ impl WBar {
 pub(crate) struct WVoice {
     pub id: String,
     pub name: String,
+    /// Where it is first named: its `V:` field, or its first bar for the voice of a score with
+    /// none.
+    pub span: Span,
     pub bars: Vec<WBar>,
     /// Part marks (§3.1.9): the written time, the part, where.
     pub parts: Vec<(Time, char, Span)>,
@@ -139,10 +149,14 @@ struct Broken {
 struct VoiceWalk {
     id: String,
     name: String,
+    /// The `V:` field that first named it; `None` for the voice of a score with none.
+    named: Option<Span>,
     key: Signature,
     shift: Shift,
     unit: Time,
     meter: Option<Time>,
+    /// The meter's beat (design §6.1's positions count in it).
+    beat: Option<Time>,
     /// 6/8, 9/8, 12/8: the meters §4.13 calls compound.
     compound: bool,
     /// The last is the open bar.
@@ -202,12 +216,13 @@ fn overflow(span: Span) -> Problem {
     )
 }
 
-/// The length a meter gives a bar, and whether it is compound; `None` in free meter.
-fn meter_length(meter: &Meter) -> Option<(Time, bool)> {
+/// The length a meter gives a bar, whether it is compound, and its beat (one over its
+/// denominator: `C` is 4/4, `C|` 2/2); `None` in free meter.
+fn meter_length(meter: &Meter) -> Option<(Time, bool, Time)> {
     match meter {
         Meter::None => None,
-        Meter::Common => Some((Time::WHOLE, false)),
-        Meter::Cut => Some((Time::WHOLE, false)),
+        Meter::Common => Some((Time::WHOLE, false, Time::new(1, 4)?)),
+        Meter::Cut => Some((Time::WHOLE, false, Time::new(1, 2)?)),
         Meter::Fraction {
             numerator,
             denominator,
@@ -215,7 +230,11 @@ fn meter_length(meter: &Meter) -> Option<(Time, bool)> {
         } => {
             let sum: i64 = numerator.iter().map(|n| i64::from(*n)).sum();
             let compound = *denominator == 8 && numerator.len() == 1 && [6, 9, 12].contains(&sum);
-            Some((Time::new(sum, i64::from(*denominator))?, compound))
+            Some((
+                Time::new(sum, i64::from(*denominator))?,
+                compound,
+                Time::new(1, i64::from(*denominator))?,
+            ))
         }
     }
 }
@@ -227,10 +246,12 @@ impl Walker {
         let base = VoiceWalk {
             id: String::new(),
             name: String::new(),
+            named: None,
             key: [0; 7],
             shift: Shift::default(),
             unit: Time::new(1, 8).expect("1/8"),
             meter: None,
+            beat: None,
             compound: false,
             bars: Vec::new(),
             time: Time::ZERO,
@@ -289,7 +310,7 @@ impl Walker {
                         walker.part_order = Some((order, field.span));
                     }
                     FieldValue::Instruction(d) => walker.directive(d),
-                    FieldValue::Voice(v) => voices.push(v.clone()),
+                    FieldValue::Voice(v) => voices.push((v.clone(), field.span)),
                     _ => {}
                 },
             }
@@ -297,12 +318,13 @@ impl Walker {
         // §3.1.7: with no L:, the meter decides: under 3/4, a sixteenth; else an eighth.
         // M:C, M:C|, M:none, and no M: at all give an eighth.
         let measured = meter.as_ref().and_then(meter_length);
-        walker.base.meter = measured.map(|(m, _)| m);
-        walker.base.compound = measured.is_some_and(|(_, c)| c);
+        walker.base.meter = measured.map(|(m, _, _)| m);
+        walker.base.beat = measured.map(|(_, _, b)| b);
+        walker.base.compound = measured.is_some_and(|(_, c, _)| c);
         walker.base.unit = match unit {
             Some(u) => u,
             None => match (&meter, measured) {
-                (Some(Meter::Fraction { .. }), Some((m, _)))
+                (Some(Meter::Fraction { .. }), Some((m, _, _)))
                     if m < Time::new(3, 4).expect("3/4") =>
                 {
                     Time::new(1, 16).expect("1/16")
@@ -313,8 +335,8 @@ impl Walker {
         if let Some((t, span)) = tempo {
             walker.header_tempo = walker.base_tempo(&t, span)?;
         }
-        for v in voices {
-            let index = walker.voice(&v.id);
+        for (v, span) in voices {
+            let index = walker.voice(&v.id, Some(span));
             walker.voices[index].shift.apply(&v.properties);
             walker.name(index, &v.properties);
         }
@@ -332,14 +354,15 @@ impl Walker {
     }
 
     /// The index of a voice, made on its first mention from the header's state.
-    fn voice(&mut self, id: &str) -> usize {
+    fn voice(&mut self, id: &str, named: Option<Span>) -> usize {
         if let Some(i) = self.voices.iter().position(|v| v.id == id) {
             return i;
         }
         let mut v = self.base.clone();
         v.id = id.to_string();
+        v.named = named;
         v.name = id.to_string();
-        v.bars = vec![WBar::new(Time::ZERO, v.meter)];
+        v.bars = vec![WBar::new(Time::ZERO, v.meter, v.beat)];
         self.voices.push(v);
         self.voices.len() - 1
     }
@@ -359,7 +382,7 @@ impl Walker {
             return i;
         }
         let i = if self.voices.is_empty() {
-            self.voice("1")
+            self.voice("1", None)
         } else {
             0
         };
@@ -391,7 +414,7 @@ impl Walker {
     fn field(&mut self, field: &Field) -> R<()> {
         match &field.value {
             FieldValue::Voice(v) => {
-                let i = self.voice(&v.id);
+                let i = self.voice(&v.id, Some(field.span));
                 self.voices[i].shift.apply(&v.properties);
                 self.name(i, &v.properties);
                 self.current = Some(i);
@@ -421,10 +444,12 @@ impl Walker {
                     ));
                 }
                 let measured = meter_length(m);
-                v.meter = measured.map(|(m, _)| m);
-                v.compound = measured.is_some_and(|(_, c)| c);
-                let meter = v.meter;
+                v.meter = measured.map(|(m, _, _)| m);
+                v.beat = measured.map(|(_, _, b)| b);
+                v.compound = measured.is_some_and(|(_, c, _)| c);
+                let (meter, beat) = (v.meter, v.beat);
                 v.open_mut().meter = meter;
+                v.open_mut().beat = beat;
             }
             FieldValue::Tempo(t) => {
                 let i = self.current();
@@ -555,6 +580,7 @@ impl Walker {
             out.push(WVoice {
                 id: std::mem::take(&mut v.id),
                 name: std::mem::take(&mut v.name),
+                span: v.named.unwrap_or(v.bars[0].span),
                 bars: std::mem::take(&mut v.bars),
                 parts: std::mem::take(&mut v.parts),
             });

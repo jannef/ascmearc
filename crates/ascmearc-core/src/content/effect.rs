@@ -62,6 +62,23 @@ pub struct Darken {
     pub seconds: f32,
 }
 
+/// The embers a fire effect leaves (`fx-eye-candy` 4.7): when its flames are gone, the cells it
+/// was seen burning keep a dull glow in their glyphs and a faint light on the floor, cooling to
+/// nothing cell by cell. Visual only.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Afterglow {
+    /// The glow's color at its hottest.
+    pub color: Rgb,
+    /// About how long a cell takes to cool, from the start of the linger (each cell a little
+    /// sooner or later).
+    pub seconds: f32,
+    /// The light the embers give at their hottest, `[r, g, b]` as [`EffectLight::color`], over
+    /// a burst's radius (along a bolt every other cell, one cell): none when left out.
+    #[serde(default)]
+    pub light: Option<[u16; 3]>,
+}
+
 /// The screen shake when the effect lands near the player.
 #[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -136,6 +153,8 @@ pub struct EffectDef {
     pub darken: Option<Darken>,
     #[serde(default)]
     pub shake: Option<Shake>,
+    #[serde(default)]
+    pub afterglow: Option<Afterglow>,
     /// `flight` (from a burst's projectile), `impact`, and `linger` particle placements
     /// (`data/particles/`).
     #[serde(default)]
@@ -173,6 +192,7 @@ impl EffectDef {
             self.tail,
             self.darken.map_or(0.0, |d| d.seconds),
             self.shake.map_or(0.0, |s| s.seconds),
+            self.afterglow.map_or(0.0, |a| a.seconds),
         ];
         if times.iter().any(|v| !v.is_finite() || *v < 0.0) {
             return Err("times are seconds, 0 or more".into());
@@ -279,6 +299,9 @@ on = "impact"
     const EMBER: &str = "[[particle]]\nid = \"ember\"\nglyphs = \"'\"\n\
                          colors = [\"#ffc040\"]\ncount = 2\nlife = 0.5\n";
 
+    /// Embers a ball may leave (`afterglow`), a line of it.
+    const EMBERS: &str = "afterglow = { color = \"#a02808\", seconds = 2.0, light = [90, 24, 6] }";
+
     fn parse(file: &str, text: &str) -> Result<Vec<EffectDef>, ContentError> {
         super::parse(
             file,
@@ -318,11 +341,19 @@ branches = 0.3
             (EffectShape::Bolt, 1, 0.0)
         );
         assert_eq!((bolt.light, bolt.darken, bolt.shake), (None, None, None));
+        assert_eq!(ball.afterglow, None);
         assert!(parse("effects", "").expect("no effects").is_empty());
         assert_eq!(bolt.afterimage, None);
         let traced = parse("effects", &format!("{BOLT}{TRACE}\n")).expect("a traced bolt");
         let trace = traced[0].afterimage.expect("an afterimage");
         assert_eq!((trace.opacity, trace.seconds), (0.1, 0.35));
+        let embers = BALL.replace("shake =", &format!("{EMBERS}\nshake ="));
+        let embers = parse("effects", &embers).expect("a ball that leaves embers");
+        let afterglow = embers[0].afterglow.expect("embers");
+        assert_eq!(
+            (afterglow.seconds, afterglow.light),
+            (2.0, Some([90, 24, 6]))
+        );
         // A jagged bolt may have a fading trail too, not only a ray.
         let trail = parse("effects", &format!("{BOLT}tail = 0.3\n")).expect("a trailing bolt");
         assert_eq!((trail[0].head, trail[0].tail), (None, 0.3));
@@ -349,6 +380,11 @@ branches = 0.3
             (
                 BALL.replace("shake =", &format!("{TRACE}\nshake =")),
                 "`afterimage`",
+            ),
+            (
+                BALL.replace("shake =", &format!("{EMBERS}\nshake ="))
+                    .replace("2.0", "-2"),
+                "seconds",
             ),
             (BALL.replace("glyphs = \"▓▒░\"", "glyphs = \"\""), "glyph"),
             (

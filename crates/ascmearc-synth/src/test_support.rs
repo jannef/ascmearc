@@ -3,8 +3,10 @@
 use std::f64::consts::TAU;
 
 use crate::check::Error;
+use crate::finish::{BLOCK, Finish};
+use crate::loudness::Loudness;
 use crate::sound::{Category, Curve, Layer, Move, Sound, Wave};
-use crate::voice::Voice;
+use crate::voice::{Rendering, Voice};
 
 /// A sound of these layers, every other field at its default.
 pub(crate) fn sound(layers: impl IntoIterator<Item = Layer>) -> Sound {
@@ -18,6 +20,52 @@ pub(crate) fn dry(sound: &Sound, rate: u32, seed: u64) -> Result<Vec<f32>, Error
     let mut out = vec![0.0; voice.samples()];
     voice.render_layers(&mut out);
     Ok(out)
+}
+
+/// [`render`](crate::render) as the maker makes it: the voice in blocks of
+/// [`BLOCK`](crate::finish::BLOCK) frames, then the [`Finish`] step by step. The rendering, and
+/// how many steps the finish took.
+pub(crate) fn stepped(sound: &Sound, rate: u32, slot: u32, mix: &Loudness) -> (Rendering, usize) {
+    let mut voice = Voice::slot(sound, rate, slot)
+        .and_then(|voice| voice.fed(mix.crossover))
+        .expect("the sound is accepted");
+    let (frames, channels, feed) = (voice.samples(), voice.channels(), voice.has_feed());
+    let mut samples = vec![0.0; frames * (channels + usize::from(feed))];
+    {
+        let (ears, low) = samples.split_at_mut(frames * channels);
+        let (left, right) = ears.split_at_mut(frames);
+        let mut from = 0;
+        while from < frames {
+            let span = from..(from + BLOCK).min(frames);
+            let right = (channels == 2).then(|| &mut right[span.clone()]);
+            let low = feed.then(|| &mut low[span.clone()]);
+            voice.render_planes(&mut left[span.clone()], right, low);
+            from = span.end;
+        }
+    }
+    let mut finish = Finish::new(&voice, samples, sound, rate, mix);
+    let mut steps = 1;
+    loop {
+        if let Some(rendering) = finish.step() {
+            return (rendering, steps);
+        }
+        steps += 1;
+    }
+}
+
+/// The bits of a rendering's samples, loudness, and scale: what "the same rendering" means.
+pub(crate) fn bits(rendering: &Rendering) -> (Vec<u32>, usize, bool, Option<u64>, u64) {
+    (
+        rendering
+            .samples
+            .iter()
+            .map(|sample| sample.to_bits())
+            .collect(),
+        rendering.channels,
+        rendering.feed,
+        rendering.loudness.map(f64::to_bits),
+        rendering.scale.to_bits(),
+    )
 }
 
 /// What a voice makes of `sound`: everything but the loudness stage.

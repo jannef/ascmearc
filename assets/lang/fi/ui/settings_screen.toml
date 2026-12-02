@@ -1,6 +1,86 @@
 # The settings screen (`crates/ascmearc/src/ui/settings_screen.rs`). Labels fit 18 columns
 # (16 for an indented effect), the help lines one row of the panel.
 
+[audio_alerts]
+of = "afd57a"
+text = "Hälytykset"
+
+[audio_alerts_help]
+of = "eecbe7"
+text = "Äänet, joita ei pidä ohittaa; kuuluvat myös kevyissä äänissä."
+
+[audio_game]
+of = "2f4a2b"
+text = "Peli"
+
+[audio_game_help]
+of = "488555"
+text = "Askeleet, ovet, iskut, loitsut ja näkymättömistä kuuluvat äänet."
+
+[audio_interface]
+of = "e6c0a9"
+text = "Käyttöliittymä"
+
+[audio_interface_help]
+of = "ebc38c"
+text = "Valikoiden ja turhien näppäinten piippaukset."
+
+[audio_master]
+of = "9f7945"
+text = "Äänenvoimakkuus"
+
+[audio_master_help]
+of = "bd15b6"
+text = "Kaikkien äänten voimakkuus."
+
+[audio_mono]
+of = "87e54e"
+text = "Mono"
+
+[audio_mono_help]
+of = "9ccd9a"
+text = "Sama ääni molemmissa korvissa; mitään ei sijoiteta sivuille."
+
+[audio_mute_unfocused]
+of = "48f497"
+text = "Mykistä taustalla"
+
+[audio_mute_unfocused_help]
+of = "36fd95"
+text = "Hiljaa, kun toinen ikkuna on aktiivinen."
+
+[audio_percent]
+of = "080524"
+text = "{percent:bare} %"
+
+[audio_reduced]
+of = "f35335"
+text = "Kevyet äänet"
+
+[audio_reduced_help]
+of = "63e3bf"
+text = "Vain tärkeimmät äänet, ei äänirypäitä."
+
+[audio_sound]
+of = "77e431"
+text = "Äänitehosteet"
+
+[audio_sound_help]
+of = "6c3db2"
+text = "Syntetisoidut äänet sille, mitä näet ja kuulet."
+
+[audio_speakers]
+of = "b8cb04"
+text = "Kaiuttimet"
+
+[audio_speakers_auto]
+of = "bf771c"
+text = "Automaattinen"
+
+[audio_speakers_help]
+of = "3fc50f"
+text = "Mitä on kytketty. Automaattinen arvaa laitteesta."
+
 [back]
 of = "15e766"
 text = "Takaisin"
@@ -141,6 +221,26 @@ text = "Kieli"
 of = "fb33bc"
 text = "Kieli, jolla peli näytetään."
 
+[lighting]
+of = "d07ee9"
+text = "Valaistus"
+
+[lighting_basic]
+of = "a4a135"
+text = "Perus"
+
+[lighting_basic_preset]
+of = "be7cd1"
+text = "Perus (esiasetus)"
+
+[lighting_dynamic]
+of = "ba544c"
+text = "Dynaaminen"
+
+[lighting_help]
+of = "ac6a61"
+text = "Perus: valo ruuduittain, pehmennettynä. Dynaaminen: valot pikseleittäin."
+
 [off]
 of = "b07ab6"
 text = "Pois"
@@ -192,6 +292,10 @@ text = "Näyte: tekstiä,  [ merkitty ]  ja  * korostettu *"
 [sample_accent]
 of = "531a45"
 text = "Korostusvärin näyte"
+
+[sound_heading]
+of = "a36712"
+text = "Ääni"
 
 [temperature]
 of = "334bb9"

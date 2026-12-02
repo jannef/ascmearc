@@ -1,0 +1,27 @@
+[package]
+name = "ascmearc-music"
+description = "Ascmearc's music between the score and the synthesiser: a piece packed as bytes, timed for a rate, and walked into the player. Plain data and plain functions; no thread, no ring, no clock (docs/design/music.md §10)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+# The Score, its tempo map, and the voice count; without the performance file's `serde`.
+ascmearc-score = { workspace = true, default-features = false }
+ascmearc-synth.workspace = true
+
+[dev-dependencies]
+# tests/no_alloc.rs: the stream's render and reset allocate nothing (design §15.4).
+assert_no_alloc.workspace = true
+# The fixtures are compiled from ABC and a performance file, as the loader will compile them.
+ascmearc-score = { workspace = true, features = ["serde"] }
+insta.workspace = true
+proptest.workspace = true
+toml.workspace = true
+
+[lints]
+workspace = true

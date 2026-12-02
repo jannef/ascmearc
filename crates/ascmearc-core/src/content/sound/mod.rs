@@ -5,10 +5,22 @@
 //! - `load.rs`: the files, which is which, the synthesiser's checks with the file blamed.
 //! - `limits.rs`: `limits.toml`, every number under a ceiling in the code.
 //! - `mix.rs`: `mix.toml`, every number in a range in the code.
+//! - `map.rs`: `map.toml`, the event map: which happening plays which sound.
+//! - `render_tests.rs`: the game's sounds rendered, held by their hashes and the same at every
+//!   rate.
+//! - `finish_tests.rs`: the game's sounds finished in steps, as the maker will, the same bits as
+//!   `render`, each step timed.
 
+#[cfg(test)]
+mod finish_tests;
 mod limits;
 mod load;
+mod map;
+#[cfg(test)]
+mod map_tests;
 mod mix;
+#[cfg(test)]
+mod render_tests;
 #[cfg(test)]
 mod tests;
 
@@ -17,6 +29,7 @@ use std::collections::BTreeMap;
 
 pub use limits::SoundLimits;
 pub(in crate::content) use load::load;
+pub use map::{Entry, Happening, Key, Rule, Selector, SoundMap, Trigger, UiAct};
 pub use mix::{
     Duck, Heard, HeardVolume, Levels, Limiter, Place, Reduced, Setup, SoundMix, Turn, Voices,
 };
@@ -31,6 +44,7 @@ pub struct Sounds {
     ids: BTreeMap<String, usize>,
     limits: SoundLimits,
     mix: SoundMix,
+    map: SoundMap,
 }
 
 impl Sounds {
@@ -59,11 +73,30 @@ impl Sounds {
         &self.mix
     }
 
-    /// The renderings the set holds: each sound's slots. (The muffle classes join them with the
-    /// rules that name a heard sound, docs/design/audio.md §5.4.)
+    /// Which happening plays which sound (`map.toml`); content with no map plays nothing.
+    pub fn map(&self) -> &SoundMap {
+        &self.map
+    }
+
+    /// The renderings the set holds: each sound's slots, and each slot of a sound a `heard`
+    /// rule plays again at each muffle class (docs/design/audio.md §5.4).
     pub fn buffers(&self) -> u64 {
-        (self.sounds.iter())
-            .map(|sound| u64::from(sound.variations))
-            .sum()
+        let slots = |sound: &Sound| u64::from(sound.variations.max(1));
+        let own: u64 = self.sounds.iter().map(slots).sum();
+        let heard: u64 = (self.map.heard_sounds().into_iter())
+            .filter_map(|id| self.get(id))
+            .map(slots)
+            .sum();
+        own + heard * self.mix.heard.muffles().len() as u64
+    }
+
+    /// Checks what the map names of the rest of the content, once it is loaded (terrain,
+    /// creature tags, damage types, effects, traps, statuses, message ids), the error naming
+    /// `map.toml`.
+    pub(in crate::content) fn check_world(
+        &mut self,
+        content: &super::Content,
+    ) -> Result<(), super::ContentError> {
+        (self.map.resolve(content)).map_err(|e| super::ContentError::new(load::MAP, e))
     }
 }

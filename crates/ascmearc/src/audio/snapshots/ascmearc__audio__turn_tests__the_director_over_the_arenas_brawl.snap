@@ -1,0 +1,45 @@
+---
+source: crates/ascmearc/src/audio/turn_tests.rs
+expression: "lines.join(\"\\n\")"
+---
+turn 0: 12 happenings
+  step     at 0.000 s  gain 0.596  pan 0.24  width 1  bus 1
+turn 1: 11 happenings
+  step     at 0.000 s  gain 0.562  pan 0.27  width 1  bus 1
+turn 2: 11 happenings
+  step     at 0.000 s  gain 0.531  pan 0.3  width 1  bus 1
+turn 3: 12 happenings
+  step     at 0.000 s  gain 0.501  pan 0.33  width 1  bus 1
+  hit      at 0.056 s  gain 0.422  pan 0.45  width 1  bus 2
+turn 4: 14 happenings
+  step     at 0.000 s  gain 0.473  pan 0.36  width 1  bus 1
+  miss     at 0.056 s  gain 0.422  pan 0.45  width 1  bus 2
+  hit      at 0.086 s  gain 0.398  pan 0.48  width 1  bus 2
+turn 5: 28 happenings
+  step     at 0.000 s  gain 0.422  pan 0.39  width 1  bus 1
+  miss     at 0.056 s  gain 0.422  pan 0.45  width 1  bus 2
+  hit      at 0.086 s  gain 0.422  pan 0.45  width 1  bus 2
+  hit      at 0.140 s  gain 0.398  pan 0.48  width 1  bus 2
+turn 6: 16 happenings
+  step     at 0.000 s  gain 0.596  pan 0.27  width 1  bus 1
+  hit      at 0.214 s  gain 0.398  pan 0.48  width 1  bus 2
+turn 7: 16 happenings
+  step     at 0.000 s  gain 0.562  pan 0.3  width 1  bus 1
+  hit      at 0.056 s  gain 0.398  pan 0.48  width 1  bus 2
+  miss     at 0.086 s  gain 0.422  pan 0.45  width 1  bus 2
+turn 8: 15 happenings
+  step     at 0.000 s  gain 0.562  pan 0.3  width 1  bus 1
+  miss     at 0.056 s  gain 0.376  pan 0.51  width 1  bus 2
+  hit      at 0.086 s  gain 0.376  pan 0.51  width 1  bus 2
+  hit      at 0.187 s  gain 0.355  pan 0.54  width 1  bus 2
+turn 9: 8 happenings
+  step     at 0.000 s  gain 0.447  pan 0.42  width 1  bus 1
+  hit      at 0.056 s  gain 0.376  pan 0.51  width 1  bus 2
+turn 10: 12 happenings
+  step     at 0.000 s  gain 0.501  pan 0.36  width 1  bus 1
+  hit      at 0.056 s  gain 0.376  pan 0.51  width 1  bus 2
+  hit      at 0.187 s  gain 0.355  pan 0.54  width 1  bus 2
+turn 11: 14 happenings
+  step     at 0.000 s  gain 0.251  pan 0.6  width 1  bus 1
+  hit      at 0.030 s  gain 0.355  pan 0.54  width 1  bus 2
+  miss     at 0.167 s  gain 0.355  pan 0.54  width 1  bus 2

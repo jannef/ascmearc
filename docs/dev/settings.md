@@ -26,7 +26,11 @@ command) reads what it knows and warns on every start, so the newer build finds 
 Branches of the same version heal each other's files; a change in Settings writes the file in any
 build. Startup warnings (the settings', the paths') are held: `logging::warn_early` holds
 them and the client's start logs them (`Client::new`; to the log file too), or, for a launch that exits first (a
-file command, content that does not load), `logging::print_early_warnings` prints them (#1591). The
+file command, content that does not load), `logging::print_early_warnings` prints them (#1591). `lighting`
+(`"basic"`/`"dynamic"`, `settings::Lighting`; basic by default) is how the map is lit, an
+effect the preset forces to basic (`Settings::effective_lighting`, `Rendering::lighting`; its row
+sits under the preset, indented, among the switches; `docs/dev/rendering.md` "Dynamic light").
+The
 temperature unit (`temperature = "celsius"`/`"fahrenheit"`, `settings::TemperatureUnit`) is
 applied only where the pause menu tells the temperature (`TemperatureUnit::show`, `ui/almanac.rs`). Effects:
 `reduced_effects` is a preset over the `[effects]` switches (`EffectSwitches`: glyph_animation,
@@ -80,6 +84,19 @@ highest amount whose `fill × scale` views the GPU draws within `[limits.detect]
 failed, or gave up after 3 s) is Medium, written as nobody's choice, so the next launch
 measures again. Each pick logs one line with its reason; the measure in it is what
 calibrating `[limits.detect]` reads.
+
+## Sound
+
+The `[audio]` table (`settings/audio.rs`, `AudioSettings`; docs/design/audio.md §7): `sound`,
+`master`, `interface`, `game`, `alerts` (percent, 0 to 100), `mute_unfocused`, `mono`,
+`speakers` (`"auto"`, `"mono"`, `"stereo"`, `"2.1"`, `"quad"`, `"5.1"`, `"7.1"`: the engine's
+`frontend::Speakers`), and `reduced`; each read on its own, as the rest. The settings screen
+shows them under a Sound heading after Language: a volume steps by 10 with Left and Right
+(Enter does nothing to it), a switch flips, the speakers cycle; fixed keys, no command. What
+the client makes of them is docs/dev/audio.md "In the game". With the Sound rows the options
+are taller than a 24-row window: the screen's options scroll (`settings_screen.rs::scrolled`),
+the selected row on the last line shown and an arrow at the right edge for more above or below;
+the gap before the actions goes first, then the blank line above the help, then the samples.
 
 ## Key bindings
 

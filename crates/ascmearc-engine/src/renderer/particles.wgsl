@@ -114,6 +114,8 @@ const WANDER_Y: f32 = 0.73;
 const NO_DRAG: f32 = 0.001;
 // A field's light range above this has no upper end.
 const NO_LIGHT_MAX: f32 = 1e30;
+// The steps of a unit of the field light (`FIELD_LIGHT_SCALE` in `frontend/layers.rs`).
+const FIELD_LIGHT_SCALE: u32 = 1024u;
 
 // In a pass's vertex output's `over`: cut pixel by pixel, and the emitter shows over marked cells.
 const OVER_CLIP: u32 = 0x10000u;
@@ -283,19 +285,29 @@ struct Mote {
     emitter_flags: u32,
 }
 
-// A field's cell spawns only where the mask has its `where` bits and the light is in its range.
+// The field light of the light grid's texel `t` (`LightGrid::flags`' blue and alpha): 0 where
+// the cell is not lit or off the grid.
+fn field_light_at(t: vec2<i32>) -> f32 {
+    let size = vec2<i32>(textureDimensions(light_flags));
+    if any(t < vec2(0)) || any(t >= size) {
+        return 0.0;
+    }
+    let flags = textureLoad(light_flags, t, 0);
+    if (flags.r & LIT) == 0u {
+        return 0.0;
+    }
+    return f32(flags.b | (flags.a << 8u)) / f32(FIELD_LIGHT_SCALE);
+}
+
+// A field's cell spawns only where the mask has its `where` bits and its field light is in its
+// range.
 fn field_spawns(e: Emitter, cell: vec2<i32>) -> bool {
     let wanted = (e.flags >> E_WHERE_SHIFT) & 0xffffu;
     if (mask_at(cell) & wanted) != wanted {
         return false;
     }
     if e.field.z > 0.0 || e.field.w < NO_LIGHT_MAX {
-        let t = cell - params.level_origin + vec2(MARGIN);
-        var level = 0.0;
-        if (flags_at(t).r & LIT) != 0u {
-            let rgb = textureLoad(light_values, t, 0).rgb;
-            level = max(rgb.r, max(rgb.g, rgb.b));
-        }
+        let level = field_light_at(cell - params.level_origin + vec2(MARGIN));
         if level < e.field.z || level > e.field.w {
             return false;
         }

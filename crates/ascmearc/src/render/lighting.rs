@@ -16,7 +16,11 @@
 //!   and color saturation;
 //! - `light_flags` (`Rgba8Uint`): [`LIT`] on visible cells, [`OPAQUE`] on walls, and
 //!   [`OCCUPIED`] on cells with a glyph of their own (red, [`cell_flags`]; the glow layer's
-//!   shader reads it too), and the intensity gain (green, see [`gain_byte`]).
+//!   shader reads it too), the intensity gain (green, see [`gain_byte`]), and the field light
+//!   (blue and alpha, [`frontend::field_light_bytes`]): the level a particle field's light range
+//!   is tested against, the brightest channel of the snapshot's steady light (below) before it
+//!   eases, so a field never pops with a flash, a spell's or a missile's light, flicker, a
+//!   shadow, the spells' darkening, or the eyes.
 //!
 //! Transient lights ([`Transients`], visual only too) add light that is in no snapshot: a burning
 //! missile lights its surroundings as it flies (point light falloff from its fractional
@@ -59,6 +63,7 @@
 //! shader: change both together.
 
 use super::grid::MapGrid;
+use super::light_sources::{Collector, SourceLight};
 use super::modulation::{Modulation, modulation};
 use super::rising_light::Easing;
 use super::shadows::Shadows;
@@ -270,6 +275,8 @@ pub struct VisualLight {
     /// Row-major; [`CellLight::DARK`] where not [`LIT`].
     cells: Vec<CellLight>,
     flags: Vec<u8>,
+    /// Each cell's field light (0 where not [`LIT`]).
+    fields: Vec<f32>,
     /// The share of light other than spell effects' kept while they or slow eyes darken the view.
     keep: f32,
     /// Set when the light changed; cleared when the frame takes it.
@@ -280,10 +287,12 @@ pub struct VisualLight {
     last: Option<Inputs>,
     /// Light that grows, eased in ([`super::rising_light`]).
     easing: Easing,
+    /// Dynamic light's point sources ([`super::light_sources`]); `None` in basic light.
+    sources: Option<SourceLight>,
 }
 
 /// A composite's grid, visual time, whether a flickering source lit the grid, the flashes'
-/// shares, and the cloud shadows' clock.
+/// shares, the cloud shadows' clock, and whether the light was dynamic.
 #[derive(Clone, Debug, PartialEq)]
 struct Inputs {
     origin: IVec2,
@@ -292,6 +301,7 @@ struct Inputs {
     unsteady: bool,
     flash: Vec<(LightId, f32)>,
     clouds: Option<f32>,
+    dynamic: bool,
 }
 
 impl Default for VisualLight {
@@ -301,10 +311,12 @@ impl Default for VisualLight {
             size: UVec2::ZERO,
             cells: Vec::new(),
             flags: Vec::new(),
+            fields: Vec::new(),
             keep: 1.0,
             dirty: false,
             last: None,
             easing: Easing::default(),
+            sources: None,
         }
     }
 }
@@ -329,13 +341,19 @@ impl VisualLight {
             ease: None,
             clouds: None,
         };
-        self.composite_with(view, shadows, inputs, origin, size, time);
+        self.composite_with(view, shadows, inputs, origin, size, time, false);
     }
 
     /// [`VisualLight::composite`] with this frame's visual-only `inputs`: transient lights (moving
     /// lights added, held sources left out), spell effects' lights (added, and everything else
     /// dimmed by their darkening), the snapshot's light that grew, eased in, the sun's light
     /// under the cloud shadows ([`super::clouds`]), and slow eyes (all of it scaled).
+    /// `dynamic`: dynamic light, whose point lights are drawn per pixel
+    /// ([`super::light_sources`]).
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "the composite's inputs, each its own"
+    )]
     pub fn composite_with(
         &mut self,
         view: &PerceptionView<'_>,
@@ -344,6 +362,7 @@ impl VisualLight {
         origin: IVec2,
         size: UVec2,
         time: Option<f32>,
+        dynamic: bool,
     ) {
         let LightInputs {
             transients,
@@ -411,6 +430,10 @@ impl VisualLight {
         // Spell effects' light (and their flashes): never dimmed by their darkening.
         let mut bright = vec![Vec3::ZERO; n];
         let mut unsteady = false;
+        // Dynamic light: the point lights, drawn per pixel. Their colours carry what scales all
+        // of their light alike.
+        let keep = spells.keep();
+        let mut points = dynamic.then(|| Collector::new(origin, size));
         for source in view.light_sources() {
             if let (Some(pos), Some(preset)) = (source.pos(), source.preset())
                 && transients.held.contains(&(pos, preset))
@@ -441,6 +464,25 @@ impl VisualLight {
                 }
                 continue;
             }
+            // Only a light on an open cell of the grid takes one of the shader's slots: one that
+            // lights nothing on screen (or only walls, lit flat) would crowd out one that does.
+            let on_grid = || {
+                (source.contributions.iter())
+                    .any(|&(p, _)| index(p).is_some_and(|i| flags[i] & (LIT | OPAQUE) == LIT))
+            };
+            let point = match (&mut points, source.pos(), source.preset()) {
+                (Some(points), Some(pos), Some(preset)) if on_grid() => {
+                    let preset = content.light(preset);
+                    points.light(
+                        Vec2::new(pos.x as f32, pos.y as f32) + 0.5,
+                        radius2(preset.radius) as f32,
+                        false,
+                        modulation.color(light_vec(preset.color)),
+                        modulation.gain * keep * eyes,
+                    )
+                }
+                _ => None,
+            };
             for &(p, light) in &source.contributions {
                 if let Some(i) = index(p)
                     && flags[i] & LIT != 0
@@ -452,6 +494,11 @@ impl VisualLight {
                     unsteady |= flickers;
                     steady[i] += light;
                     sums[i] += light;
+                    if let (Some(points), Some(point)) = (&mut points, &point)
+                        && points.cell(point, i, flags[i], draw)
+                    {
+                        continue;
+                    }
                     drawn[i] += draw;
                     gains[i] += Vec2::new(modulation.gain, 1.0) * draw.element_sum();
                 }
@@ -461,6 +508,9 @@ impl VisualLight {
         // Light that grew is drawn (and measured by darkvision) at the share it has eased to.
         let steady = (0..n).map(|i| (flags[i] & LIT != 0).then_some(steady[i]));
         let steady: Vec<_> = steady.collect();
+        let fields = (steady.iter())
+            .map(|s| s.map_or(0.0, |s| (s.truncate() + UV_TINT * s.w).max_element()));
+        let fields: Vec<_> = fields.collect();
         let shares = self
             .easing
             .update(view.level_id(), view.turn(), origin, size, &steady, ease);
@@ -470,6 +520,9 @@ impl VisualLight {
             };
             let before = drawn[i].element_sum();
             drawn[i] *= *share;
+            if let Some(points) = &mut points {
+                points.scale(i, *share);
+            }
             sums[i] = (sums[i] - light * (Vec4::ONE - *share)).max(Vec4::ZERO);
             if before > 0.0 {
                 gains[i] *= drawn[i].element_sum() / before;
@@ -483,6 +536,11 @@ impl VisualLight {
                 None => Modulation::STEADY,
             };
             let color = light_vec(preset.color);
+            let point = points.as_mut().and_then(|points| {
+                let reach2 = radius2(preset.radius) as f32;
+                let factor = modulation.gain * keep * eyes;
+                points.light(light.at, reach2, false, modulation.color(color), factor)
+            });
             for (p, share) in transient_cells(view, light.at, preset.radius, &[]) {
                 if let Some(i) = index(p)
                     && flags[i] & LIT != 0
@@ -492,6 +550,11 @@ impl VisualLight {
                     let light = color * share * kept;
                     let draw = modulation.color(light);
                     sums[i] += light;
+                    if let (Some(points), Some(point)) = (&mut points, &point)
+                        && points.cell(point, i, flags[i], draw)
+                    {
+                        continue;
+                    }
                     drawn[i] += draw;
                     gains[i] += Vec2::new(modulation.gain, 1.0) * draw.element_sum();
                 }
@@ -502,17 +565,30 @@ impl VisualLight {
         // than any lamp, so it falls off more softly (the square of the gameplay falloff), or its
         // reach would show as an edge.
         for light in &spells.lights {
+            let point = points.as_mut().and_then(|points| {
+                let reach2 = radius2(light.radius) as f32;
+                points.light(light.at, reach2, true, light.rgb.extend(0.0), eyes)
+            });
             for (p, share) in transient_cells(view, light.at, light.radius, &spells.open) {
                 if let Some(i) = index(p)
                     && flags[i] & LIT != 0
                 {
                     let light = light.rgb * share * share;
                     sums[i] += light.extend(0.0);
+                    if let (Some(points), Some(point)) = (&mut points, &point)
+                        && points.cell(point, i, flags[i], light.extend(0.0))
+                    {
+                        continue;
+                    }
                     bright[i] += light;
                 }
             }
         }
-        let keep = spells.keep();
+        // What the point lights leave to the cells after all ([`Collector::finish`]).
+        let (sources, back) = match points.map(Collector::finish) {
+            Some((sources, back)) => (Some(sources), back),
+            None => (None, Vec::new()),
+        };
 
         let vision = view.vision();
         let reach2 = radius2(vision.darkvision).max(1) as f32;
@@ -546,15 +622,19 @@ impl VisualLight {
                         ..CellLight::DARK
                     },
                 };
+                let back = back
+                    .get(i)
+                    .map_or(Vec3::ZERO, |b| b.truncate() + UV_TINT * b.w);
                 CellLight {
-                    rgb: (light.rgb * keep + bright[i]) * eyes,
+                    rgb: (light.rgb * keep + bright[i]) * eyes + back,
                     gain,
                     ..light
                 }
             })
             .collect();
         // Eyes getting used to the light never lift the floor: a dark cell never looks lit.
-        self.store(origin, size, cells, flags, keep * eyes.min(1.0));
+        let keep = keep * eyes.min(1.0);
+        self.store(origin, size, (cells, flags, fields), keep, sources);
         let easing = ease.is_some_and(|clock| self.easing.runs(clock.seconds));
         self.last = (inputs.still())
             .filter(|_| !easing)
@@ -565,6 +645,7 @@ impl VisualLight {
                 unsteady,
                 flash: flash.to_vec(),
                 clouds,
+                dynamic,
             });
     }
 
@@ -578,6 +659,7 @@ impl VisualLight {
         size: UVec2,
         time: Option<f32>,
         inputs: LightInputs<'_>,
+        dynamic: bool,
     ) -> bool {
         inputs.still().is_some_and(|(flash, clouds)| {
             self.last.as_ref().is_some_and(|last| {
@@ -585,8 +667,15 @@ impl VisualLight {
                     && (!last.unsteady || last.time == time)
                     && last.flash == flash
                     && last.clouds == clouds
+                    && last.dynamic == dynamic
             })
         })
+    }
+
+    /// Dynamic light's point sources, as last composited; `None` in basic light.
+    #[cfg(test)]
+    pub fn sources(&self) -> Option<&SourceLight> {
+        self.sources.as_ref()
     }
 
     /// The share of light (and of the readability floor) kept while spell effects or slow eyes
@@ -604,9 +693,34 @@ impl VisualLight {
         self.flags_at(cell) & (LIT | OPAQUE) == LIT
     }
 
-    /// The light at level position `at` (fractional; cell `p` spans `p` to `p + 1`), interpolated
-    /// like the console shader does; `None` if that cell is not lit.
+    /// The light at level position `at` (fractional; cell `p` spans `p` to `p + 1`) as the
+    /// console shader computes it: the grid's, interpolated, and dynamic light's point sources;
+    /// `None` if that cell is not lit.
     pub fn sample(&self, at: Vec2) -> Option<CellLight> {
+        let mut light = self.grid_sample(at)?;
+        let pos = at - self.origin.as_vec2();
+        let cell = pos.floor().as_ivec2();
+        if let Some(sources) = &self.sources
+            && self.flags_at(cell) & OPAQUE == 0
+        {
+            let mut sum = Vec4::ZERO;
+            for (offset, weight) in
+                interpolation_weights(pos - cell.as_vec2(), |d| self.is_open(cell + d))
+            {
+                if weight > 0.0
+                    && let Some(i) = cell_index(IVec2::ZERO, self.size, cell + offset)
+                {
+                    sum += sources.of_cell(i, pos) * weight;
+                }
+            }
+            light.rgb += sum.truncate() + UV_TINT * sum.w;
+        }
+        Some(light)
+    }
+
+    /// The grid's light at level position `at`, interpolated like the console shader does
+    /// (`grid_light_at`); `None` if that cell is not lit.
+    fn grid_sample(&self, at: Vec2) -> Option<CellLight> {
         let pos = at - self.origin.as_vec2();
         let cell = pos.floor().as_ivec2();
         let flags = self.flags_at(cell);
@@ -778,6 +892,7 @@ pub fn update(
     effects: &Effects,
     shadows: &Tracked<Shadows>,
     inputs: LightInputs<'_>,
+    dynamic: bool,
     light: &mut VisualLight,
     watch: &mut [Seen; 2],
 ) {
@@ -787,10 +902,10 @@ pub fn update(
     let size = UVec2::new(grid.console.cols(), grid.console.rows()) + 2 * MARGIN as u32;
     let time = effects.flicker.then_some(visual.seconds);
     let origin = grid.level_origin - MARGIN;
-    if !run_changed && !shadows_changed && light.would_repeat(origin, size, time, inputs) {
+    if !run_changed && !shadows_changed && light.would_repeat(origin, size, time, inputs, dynamic) {
         return;
     }
-    light.composite_with(&view, shadows, inputs, origin, size, time);
+    light.composite_with(&view, shadows, inputs, origin, size, time, dynamic);
 }
 
 impl VisualLight {
@@ -799,22 +914,31 @@ impl VisualLight {
     /// lit and open.
     pub fn show(&mut self, origin: IVec2, size: UVec2, cells: &[CellLight]) {
         debug_assert_eq!(cells.len(), (size.x * size.y) as usize);
-        self.store(origin, size, cells.to_vec(), vec![LIT; cells.len()], 1.0);
+        let fields = cells.iter().map(|c| c.rgb.max_element()).collect();
+        let grid = (cells.to_vec(), vec![LIT; cells.len()], fields);
+        self.store(origin, size, grid, 1.0, None);
     }
 
-    /// Keeps the light of the `size` cells from `origin` on, marked changed only if it is.
+    /// Keeps the light of the `size` cells from `origin` on (their light, flags, and field light),
+    /// marked changed only if it is.
     fn store(
         &mut self,
         origin: IVec2,
         size: UVec2,
-        cells: Vec<CellLight>,
-        flags: Vec<u8>,
+        (cells, flags, fields): (Vec<CellLight>, Vec<u8>, Vec<f32>),
         keep: f32,
+        sources: Option<SourceLight>,
     ) {
         self.keep = keep;
-        if (origin, size) != (self.origin, self.size) || cells != self.cells || flags != self.flags
+        if (origin, size) != (self.origin, self.size)
+            || cells != self.cells
+            || flags != self.flags
+            || fields != self.fields
+            || sources != self.sources
         {
-            (self.origin, self.size, self.cells, self.flags) = (origin, size, cells, flags);
+            (self.origin, self.size, self.cells) = (origin, size, cells);
+            (self.flags, self.fields) = (flags, fields);
+            self.sources = sources;
             self.dirty = true;
             self.last = None;
         }
@@ -845,11 +969,28 @@ impl VisualLight {
             .flat_map(f32::to_ne_bytes)
             .collect();
         light.resize(texels * 16, 0);
-        let mut flags: Vec<u8> = (self.flags.iter().zip(&self.cells))
-            .flat_map(|(&f, c)| [f, gain_byte(c.gain), 0, 0])
+        let mut flags: Vec<u8> = (self.flags.iter().zip(&self.cells).zip(&self.fields))
+            .flat_map(|((&f, c), &field)| {
+                let [low, high] = frontend::field_light_bytes(field);
+                [f, gain_byte(c.gain), low, high]
+            })
             .collect();
         flags.resize(texels * 4, 0);
-        Some(frontend::Light { size, light, flags })
+        let grid = frontend::LightGrid { size, light, flags };
+        let Some(sources) = &self.sources else {
+            return Some(frontend::Light::Grid(grid));
+        };
+        let mut reach: Vec<u8> = (sources.reach.iter().zip(&sources.share))
+            .flat_map(|(r, share)| [r.to_ne_bytes(), u32::from_le_bytes(*share).to_ne_bytes()])
+            .flatten()
+            .collect();
+        reach.resize(texels * 8, 0);
+        Some(frontend::Light::Sources(frontend::LightSources {
+            grid,
+            reach,
+            uv_tint: UV_TINT.to_array(),
+            lights: sources.lights.clone(),
+        }))
     }
 }
 
@@ -1105,7 +1246,7 @@ mod tests {
                 clouds,
             };
             let shadows = Shadows::default();
-            light.composite_with(&view, &shadows, extra, IVec2::ZERO, size, None);
+            light.composite_with(&view, &shadows, extra, IVec2::ZERO, size, None, false);
             light
         };
         let (clear, shaded) = (composite(None), composite(Some(4.0)));
@@ -1136,10 +1277,10 @@ mod tests {
             ease: None,
             clouds,
         };
-        assert!(light.would_repeat(origin, size, None, at(Some(4.0))));
-        assert!(!light.would_repeat(origin, size, None, at(Some(4.1))));
+        assert!(light.would_repeat(origin, size, None, at(Some(4.0)), false));
+        assert!(!light.would_repeat(origin, size, None, at(Some(4.1)), false));
         light.invalidate();
-        assert!(!light.would_repeat(origin, size, None, at(Some(4.0))));
+        assert!(!light.would_repeat(origin, size, None, at(Some(4.0)), false));
     }
 
     #[test]
@@ -1157,6 +1298,16 @@ mod tests {
         for frame in &frames {
             assert!(frame.cells.iter().all(|c| (0.75..=1.25).contains(&c.gain)));
         }
+        // A field tests the steady light, the same at every moment and with flicker off.
+        let mut frames = frames;
+        let fields = field_bytes(&mut whole_level(&world, None));
+        assert!(
+            fields.iter().any(|&f| u16::from_le_bytes(f) > 512),
+            "lit rooms"
+        );
+        for frame in &mut frames {
+            assert_eq!(field_bytes(frame), fields);
+        }
         let mut steady = whole_level(&world, None);
         assert!(steady.cells.iter().all(|c| c.gain == 1.0));
         steady.dirty = false;
@@ -1164,6 +1315,14 @@ mod tests {
         let size = steady.size;
         steady.composite(&view, &Shadows::compute(&view), IVec2::ZERO, size, None);
         assert!(!steady.dirty, "unchanged light is not uploaded again");
+    }
+
+    /// The field light of each cell as [`VisualLight::take_texels`] packs it.
+    fn field_bytes(light: &mut VisualLight) -> Vec<[u8; 2]> {
+        let texels = light.take_texels(true).expect("asked again");
+        (texels.grid().flags.chunks(4))
+            .map(|f| [f[2], f[3]])
+            .collect()
     }
 
     #[test]
@@ -1182,30 +1341,30 @@ mod tests {
             ease: None,
             clouds: None,
         };
-        assert!(light.would_repeat(origin, size, Some(1.0), idle));
+        assert!(light.would_repeat(origin, size, Some(1.0), idle, false));
         assert!(
-            !light.would_repeat(origin, size, Some(1.5), idle),
+            !light.would_repeat(origin, size, Some(1.5), idle, false),
             "flicker moves"
         );
         assert!(
-            !light.would_repeat(origin, size, None, idle),
+            !light.would_repeat(origin, size, None, idle, false),
             "flicker switched off"
         );
         assert!(
-            !light.would_repeat(IVec2::ONE, size, Some(1.0), idle),
+            !light.would_repeat(IVec2::ONE, size, Some(1.0), idle, false),
             "scrolled"
         );
         assert!(
-            !light.would_repeat(origin, size + UVec2::X, Some(1.0), idle),
+            !light.would_repeat(origin, size + UVec2::X, Some(1.0), idle, false),
             "resized"
         );
         // Steady light repeats at any time until the flicker switch is turned on.
         light.composite(&view, &shadows, origin, size, None);
-        assert!(light.would_repeat(origin, size, None, idle));
-        assert!(!light.would_repeat(origin, size, Some(1.0), idle));
+        assert!(light.would_repeat(origin, size, None, idle, false));
+        assert!(!light.would_repeat(origin, size, Some(1.0), idle, false));
         // A grid no torch lights repeats at any time, flicker on.
         light.composite(&view, &shadows, origin, UVec2::ONE, Some(1.0));
-        assert!(light.would_repeat(origin, UVec2::ONE, Some(2.0), idle));
+        assert!(light.would_repeat(origin, UVec2::ONE, Some(2.0), idle, false));
         // While a transient or spell light is live, and the frame after, nothing repeats.
         let missile = Transients {
             lights: vec![TransientLight {
@@ -1233,11 +1392,14 @@ mod tests {
                 ease: None,
                 clouds: None,
             };
-            assert!(!light.would_repeat(origin, size, None, live), "live now");
-            light.composite_with(&view, &shadows, live, origin, size, None);
-            assert!(!light.would_repeat(origin, size, None, idle));
+            assert!(
+                !light.would_repeat(origin, size, None, live, false),
+                "live now"
+            );
+            light.composite_with(&view, &shadows, live, origin, size, None, false);
+            assert!(!light.would_repeat(origin, size, None, idle, false));
             light.composite(&view, &shadows, origin, size, None);
-            assert!(light.would_repeat(origin, size, None, idle));
+            assert!(light.would_repeat(origin, size, None, idle, false));
         }
     }
 
@@ -1346,7 +1508,15 @@ mod tests {
             ease: None,
             clouds: None,
         };
-        lit.composite_with(&view, &Shadows::default(), extra, IVec2::ZERO, size, None);
+        lit.composite_with(
+            &view,
+            &Shadows::default(),
+            extra,
+            IVec2::ZERO,
+            size,
+            None,
+            false,
+        );
         assert_eq!(lit.keep(), keep);
         let at = |l: &VisualLight, x: f32, y: f32| l.sample(Vec2::new(x, y)).expect("lit").rgb;
         // Out of its reach, everything is darkened; at it, its own light dominates.
@@ -1368,7 +1538,15 @@ mod tests {
             ease: None,
             clouds: None,
         };
-        undimmed.composite_with(&view, &Shadows::default(), extra, IVec2::ZERO, size, None);
+        undimmed.composite_with(
+            &view,
+            &Shadows::default(),
+            extra,
+            IVec2::ZERO,
+            size,
+            None,
+            false,
+        );
         assert_eq!(at(&undimmed, 2.5, 18.5), at(&plain, 2.5, 18.5));
         assert_eq!(undimmed.keep(), 1.0);
     }
@@ -1385,7 +1563,15 @@ mod tests {
             ease: at.as_ref(),
             clouds: None,
         };
-        light.composite_with(&view, &Shadows::default(), inputs, IVec2::ZERO, size, None);
+        light.composite_with(
+            &view,
+            &Shadows::default(),
+            inputs,
+            IVec2::ZERO,
+            size,
+            None,
+            false,
+        );
     }
 
     fn running(seconds: f32) -> Option<VisualTime> {
@@ -1441,7 +1627,7 @@ mod tests {
             clouds: None,
         };
         let halfway = running(5.06);
-        assert!(!light.would_repeat(IVec2::ZERO, size, None, inputs(halfway.as_ref())));
+        assert!(!light.would_repeat(IVec2::ZERO, size, None, inputs(halfway.as_ref()), false));
         ease_level(&mut light, &open, running(5.06));
         assert!(
             grew.iter()
@@ -1457,7 +1643,7 @@ mod tests {
             "eased in, the light is the rules' light"
         );
         let later = running(6.0);
-        assert!(light.would_repeat(IVec2::ZERO, size, None, inputs(later.as_ref())));
+        assert!(light.would_repeat(IVec2::ZERO, size, None, inputs(later.as_ref()), false));
         // Light that falls is at once: the door shut again (the door's own cell, lit as a wall
         // face when shut, grows and eases).
         ease_level(&mut light, &closed, running(7.0));
@@ -1543,7 +1729,15 @@ mod tests {
                 ease: None,
                 clouds: None,
             };
-            light.composite_with(&view, &Shadows::default(), inputs, IVec2::ZERO, size, None);
+            light.composite_with(
+                &view,
+                &Shadows::default(),
+                inputs,
+                IVec2::ZERO,
+                size,
+                None,
+                false,
+            );
             light
         };
         let at = |l: &VisualLight, x: f32, y: f32| l.sample(Vec2::new(x, y)).expect("lit").rgb;
@@ -1612,7 +1806,15 @@ mod tests {
                 ease: None,
                 clouds: None,
             };
-            light.composite_with(&view, &Shadows::default(), extra, IVec2::ZERO, size, None);
+            light.composite_with(
+                &view,
+                &Shadows::default(),
+                extra,
+                IVec2::ZERO,
+                size,
+                None,
+                false,
+            );
             light
         };
         let (full, half, out) = (at(1.0, 0.0), at(0.5, 0.0), at(0.0, 0.0));
@@ -1674,6 +1876,19 @@ mod tests {
         assert!(
             full.flags.iter().any(|f| f & LIT == 0),
             "the arena has dark cells"
+        );
+
+        // A field tests the same light under the flash and after it: the steady light.
+        let (mut full, mut out) = (full, out);
+        assert_ne!(rgb(&full), rgb(&out));
+        assert_eq!(field_bytes(&mut full), field_bytes(&mut out));
+        // The caster's is its base light without the flash's bounce, as faded out.
+        let i = cell_index(IVec2::ZERO, size, IVec2::new(me.x, me.y)).expect("on the level");
+        let unflashed = (base - bounce(me)).max(Vec3::ZERO).max_element();
+        assert!(
+            (full.fields[i] - unflashed).abs() < 1e-6,
+            "{}",
+            full.fields[i]
         );
 
         // The flash is the spell's own light: its darkening leaves it be.

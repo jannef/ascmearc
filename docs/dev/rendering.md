@@ -426,7 +426,26 @@ light); its intensity `gain` becomes the per-cell brightness gain (drawn-light-w
 base light = 1) applied after shading. Subtle by design, felt more than noticed, never a strobe:
 the shipped presets keep `amount` and `depth` at most 0.25 each and `degrees` at most 30 (the
 loader asks only finite numbers and a dip no longer than its slot). Tune with captures at several
-`--freeze-time` values; the crystals, fungus, runes, and altar must stay constant. Two textures on the map material:
+`--freeze-time` values; the crystals, fungus, runes, and altar must stay constant.
+
+**Dynamic light** (#2243; the `lighting` setting, `settings/lighting.rs`, basic by default and
+with reduced effects; `--lighting`): the composite is the same, but each point light (a snapshot
+source with a position but a spell's flash, a missile's light, a spell effect's light; the first
+`MAX_LIGHTS`, 32, in that order) goes to `render/light_sources.rs`'s `Collector` instead of its
+cells: the frame carries `Light::Sources`, the grid of the rest (base light, sun and moons,
+flashes, darkvision's glow, every light's light on walls, which stay flat, and the lights past
+the cap) and the point lights, which `lighting.wgsl`'s `sources_at` sums per pixel with the
+gameplay falloff from each light's position (fractional for a moving light). A light lights only
+the lit cells its bit in the cell's reach names (the cells it reaches in the game), weighed
+between cells by `grid_light_at`'s bilinear weights, so a cell the game calls dark never looks
+lit and a light's reach ends as softly as basic light does. Each cell takes a share of the
+lights' light per channel, what basic light draws there over the falloff at its centre, so the
+two modes agree at every open cell's centre (`light_sources_tests.rs`) and what scales a source's
+light per cell carries over: creature shadows, a shadowed room's keep, light easing in, the
+game's integer falloff. What scales a light everywhere is in its colour: the flicker's hue and its
+intensity (folded into the light, not a gain after shading), the spells' darkening (but for their
+own light), and slow eyes. `VisualLight::sample` (the free glyphs) mirrors the shader. Basic
+light is untouched, pixel for pixel: its frame and its pipeline are as before. Two textures on the map material:
 `light` (`Rgba32Float`: rgb light, 1.0 = fully lit, and saturation) and `light_flags`
 (`Rgba8Uint`: lit/opaque/occupied flags, intensity gain byte; the glow layer reads the flags
 too). The shader
@@ -512,10 +531,15 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
     drawn (logged once).
   - **The content's own fields** (`ui/fields.rs`, the `particles` switch): each `[[placement]]`
     with `on = "field"` whose `when` holds (its `level`, `sun`, `weather`, and `temperature`
-    read from the perception snapshot; its `light` tested by the engine cell by cell; `within`
-    not read: a field's sources are every cell) is one field row over what is in sight, as a
+    read from the perception snapshot; its `light` tested by the engine cell by cell against
+    the cell's field light; `within` not read: a field's sources are every cell) is one field row over what is in sight, as a
     weather's: the ash falling on the overworld (`data/particles/ash.toml`, `ash_fall` on `sky`
-    cells, by day and night in any weather).
+    cells, by day and night in any weather). The field light (`render/lighting.rs`, the light
+    flag texture's two last bytes) is the brightest channel of the snapshot's steady light, the
+    same in basic and dynamic light: no spell flash or its bounce, spell light, burning missile,
+    flicker, cloud or creature shadow, spell darkening, or eyes' adjustment, and taken before
+    rising light eases. So a field's specks never pop in or out with a flash or a flicker; they
+    change only when the turn's light does.
   Lighting is the engine's: a lit particle is shaded once at its middle with the map's own
   functions and kept within display white, a glowing one is a light itself. Not drawn yet, though
   loaded and checked: the `when` of a placement written on a host, `when.light` on a
@@ -584,7 +608,17 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
   `ui/spells.rs` (`Spells`) starts casts (one after another; frozen time: all at visual time 0, so
   `--freeze-time T` shows T s after), writes `render::lighting::SpellLights` (lights, `dim`, and
   the cells seen, which spell light passes even when unknown), draws its glyphs last
-  (on top, unlit, undimmed), and places its particles' emitters (`emitters`: the layer under those glyphs, undimmed, `EMITTER_UNDIMMED`). **Standing flames**: a terrain with `flames` (a burning web) is drawn
+  (on top, unlit, undimmed), and places its particles' emitters (`emitters`: the layer under those glyphs, undimmed, `EMITTER_UNDIMMED`). **Embers** (`ui/embers.rs`, design `fx-eye-candy` 4.7):
+  an effect with an `afterglow` (Fireball's, Blaze's, Fire breath's, the Phoenix's) leaves, from
+  the start of its linger, the bare ground it was seen burning glowing: each such cell's ground
+  glyph drawn again in the afterglow's colour, unlit and a little emissive, under the effect's own
+  glyphs, covering it by `embers::heat` (1 at the linger's start, a smooth step down to 0 over `seconds`,
+  each cell up to 40 % sooner by a hash of the cell); and with its `light`, a spell light of that
+  colour at the average heat (`embers::light_share`, `ember_lights`: a burst's radius from its
+  center, a bolt's every other seen cell). Only visible, bare (no creature, object, trap, or
+  chest), stain-holding, unanimated ground glows, and the light lands only on visible cells, so a
+  dark cell never looks lit. Behind `glow`; with `motion` off the effect is a still flash and leaves
+  none. **Standing flames**: a terrain with `flames` (a burning web) is drawn
   each frame by `ui/flames.rs` as a burst's cell of that effect (`spells::burst_cell`) on every
   visible cell of it, its heat flickering with visual time (still with `motion` off), just
   before the spells. **Darkening** happens where the light is made: `VisualLight` scales

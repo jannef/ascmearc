@@ -1,10 +1,9 @@
 //! Loading `data/sounds/` (docs/design/audio.md §3): a table of files, each a family of sounds
-//! (`[[sound]]`, in the synthesiser's form), and two files of numbers, `limits.toml` and
-//! `mix.toml`, in the base folder alone. A mod replaces whole files. Every error names its file.
+//! (`[[sound]]`, in the synthesiser's form), two files of numbers, `limits.toml` and `mix.toml`,
+//! and the event map, `map.toml`, the three in the base folder alone. A mod replaces whole
+//! files. Every error names its file.
 
-use super::Sounds;
-use super::limits::LimitsFile;
-use super::mix::MixFile;
+use super::{SoundLimits, SoundMap, SoundMix, Sounds};
 use crate::content::{ContentError, ContentFiles, duplicate_id};
 use ascmearc_synth::{File, validate};
 use std::collections::BTreeMap;
@@ -13,27 +12,30 @@ use std::collections::BTreeMap;
 const TABLE: &str = "sounds";
 const LIMITS: &str = "data/sounds/limits.toml";
 const MIX: &str = "data/sounds/mix.toml";
+pub(super) const MAP: &str = "data/sounds/map.toml";
 
 /// Loads and checks the sounds. Content with no sound file loads with the numbers of the shipped
 /// limits and mix files; content with a sound must have both files.
 pub(in crate::content) fn load(files: &ContentFiles) -> Result<Sounds, ContentError> {
     let mut table = Sounds::default();
-    let (mut limits, mut mix) = (None, None);
+    let (mut limits, mut mix, mut map) = (None, None, None);
     let mut families: Vec<(&str, File)> = Vec::new();
     for (path, text) in files.table(TABLE) {
         let blame = |message: String| ContentError::new(path, message);
         let toml = |e: toml::de::Error| ContentError::new(path, e.to_string());
         if path == LIMITS {
-            let file: LimitsFile = toml::from_str(text).map_err(toml)?;
-            let own = file.limits.check();
-            limits = Some(own.map_err(|m| blame(format!("`[limits]`: {m}")))?);
+            limits = Some(SoundLimits::from_toml(text).map_err(blame)?);
         } else if path == MIX {
-            let file: MixFile = toml::from_str(text).map_err(toml)?;
-            mix = Some(file.check().map_err(blame)?);
-        } else if path.ends_with("/limits.toml") || path.ends_with("/mix.toml") {
+            mix = Some(SoundMix::from_toml(text).map_err(blame)?);
+        } else if path == MAP {
+            map = Some(text);
+        } else if ["/limits.toml", "/mix.toml", "/map.toml"]
+            .iter()
+            .any(|name| path.ends_with(name))
+        {
             return Err(blame(format!(
-                "the sound limits and the mix are {LIMITS} and {MIX} alone: a campaign's \
-                 sounds folder holds sounds"
+                "the sound limits, the mix, and the map are {LIMITS}, {MIX}, and {MAP} alone: \
+                 a campaign's sounds folder holds sounds"
             )));
         } else {
             families.push((path, toml::from_str(text).map_err(toml)?));
@@ -74,12 +76,17 @@ pub(in crate::content) fn load(files: &ContentFiles) -> Result<Sounds, ContentEr
             ),
         ));
     }
+    if let Some(text) = map {
+        let known = |id: &str| table.ids.contains_key(id);
+        table.map = SoundMap::from_toml(text, &known).map_err(|e| ContentError::new(MAP, e))?;
+    }
     let buffers = table.buffers();
     if buffers > u64::from(table.limits.buffers) {
         return Err(ContentError::new(
             LIMITS,
             format!(
-                "the sounds' variations make {buffers} buffers: the limit `buffers` is {}",
+                "the sounds' variations and muffle classes make {buffers} buffers: the limit \
+                 `buffers` is {}",
                 table.limits.buffers
             ),
         ));

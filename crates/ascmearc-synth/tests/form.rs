@@ -95,6 +95,7 @@ fn every_field_reads() {
         duck = 2
         variations = 2
         jitter = { pitch = 1, time = 0.1, filter = 2, gain = 3 }
+        root = "F#3"
 
         [[sound.layer]]
         wave = "pulse"
@@ -128,6 +129,7 @@ fn every_field_reads() {
     assert_eq!((sound.priority, sound.instances), (9, 3));
     assert_eq!((sound.cooldown, sound.gain, sound.duck), (1.0, -3.5, 2.0));
     assert!(!sound.spatial);
+    assert_eq!(sound.root, Some(54));
     let layer = &sound.layers[0];
     assert_eq!(layer.freq, Some(Move::over(400.0, 800.0, 0.05)));
     assert_eq!(layer.duty, Some(Move::new(0.2, 0.4)));
@@ -183,6 +185,9 @@ fn what_is_not_the_vocabulary_is_refused() {
         message.contains("layer 1: `duty` needs a pulse wave"),
         "{message}"
     );
+    // A root that is no pitch.
+    let message = refusal("[[sound]]\nid = \"x\"\ncategory = \"world\"\nroot = \"H4\"\n");
+    assert!(message.contains("`root` is not a pitch name"), "{message}");
     // Something else beside the sounds.
     assert!(refusal("[limits]\nlayers = 4\n").contains("unknown field"));
 }
@@ -255,19 +260,38 @@ fn the_first_sounds_are_the_same_sounds_at_every_rate() {
 const LOUDNESS_SLACK: f64 = 0.2;
 const CENTROID_SLACK: f64 = 0.04;
 
-const LIGHTNING: &str = include_str!("sounds/lightning.toml");
+/// A sound with every field of the space and the place (§3.1, §3.2): the lightning's, with two
+/// of its layers. (The lightning itself is the game's, `assets/data/sounds/magic.toml`, held
+/// with the game's other sounds by `ascmearc-core`'s `content/sound/render_tests.rs`.)
+const SPACED: &str = "\
+[[sound]]
+id = \"storm\"
+seed = \"lightning_b_rolling\"
+category = \"magic\"
+echo = { delay = 0.29, feedback = 0.33, mix = 0.55, lowpass = 400, spread = -0.7 }
+reverb = { size = 2.0, decay = 1.8, damp = 1800, mix = 0.8, width = 1.0 }
+lfe = -6
 
-fn lightning() -> Sound {
-    let mut sounds = toml::from_str::<File>(LIGHTNING)
-        .expect("the lightning reads")
-        .sounds;
-    assert_eq!(sounds.len(), 1);
-    sounds.remove(0)
-}
+[[sound.layer]]
+wave = \"white\"
+attack = 0.0005
+decay = 0.09
+drive = 9
+
+[[sound.layer]]
+wave = \"brown\"
+at = 0.03
+decay = 1.4
+lowpass = { from = 700, to = 80 }
+pan = -0.3
+";
 
 #[test]
-fn the_lightning_reads_as_written() {
-    let sound = lightning();
+fn the_space_and_the_place_read_as_written() {
+    let sound = toml::from_str::<File>(SPACED)
+        .expect("it reads")
+        .sounds
+        .remove(0);
     assert_eq!(validate(&sound, &Limits::DEFAULT), Ok(()));
     assert_eq!(sound.seed.as_deref(), Some("lightning_b_rolling"));
     assert_eq!(sound.lfe, Some(-6.0));
@@ -276,12 +300,12 @@ fn the_lightning_reads_as_written() {
     let reverb = sound.reverb.expect("a room");
     assert_eq!((reverb.size, reverb.width), (2.0, 1.0));
     let pans: Vec<f64> = sound.layers.iter().map(|layer| layer.pan).collect();
-    assert_eq!(pans, [0.0, 0.0, -0.3, 0.3, 0.0]);
+    assert_eq!(pans, [0.0, -0.3]);
     assert!(sound.stereo() && sound.spaced());
-    // 2.15 s of layers, 2.03 s of echo, and 1.8 s of room (§9.2).
-    assert!((sound.length() - 5.98).abs() < 1.0e-9, "{}", sound.length());
+    let rendering = render(&sound, 48000, 0, &Loudness::DEFAULT).expect("it renders");
+    assert_eq!((rendering.channels, rendering.feed), (2, true));
     // What the space adds is refused outside its ranges, by name.
-    let lowered = LIGHTNING.replace("lowpass = 400,", "lowpass = 300,");
+    let lowered = SPACED.replace("lowpass = 400,", "lowpass = 300,");
     let sound = toml::from_str::<File>(&lowered)
         .expect("it reads")
         .sounds
@@ -291,22 +315,5 @@ fn the_lightning_reads_as_written() {
         error.to_string(),
         "`echo.lowpass` is 300, outside 400 to 20000"
     );
-    assert!(refusal(&LIGHTNING.replace("width = 1.0", "width = 1.0, wide = 2")).contains("wide"));
-}
-
-/// The lightning held plane by plane (§8.1): each ear and the feed, its hash and its numbers.
-#[test]
-fn the_lightning_renders_to_the_same_bits() {
-    let mix = Loudness::DEFAULT;
-    let sound = lightning();
-    let rendering = render(&sound, 48000, 0, &mix).expect("the sound renders");
-    assert_eq!((rendering.channels, rendering.feed), (2, true));
-    let window = mix.window_for(sound.length());
-    let mut report = String::new();
-    for (index, name) in ["left", "right", "feed"].into_iter().enumerate() {
-        let plane = rendering.plane(index);
-        let stats = Stats::of(plane, 48000, window);
-        writeln!(report, "{name}: {:016x}\n    {stats}", hash(plane)).expect("writing");
-    }
-    insta::assert_snapshot!(report);
+    assert!(refusal(&SPACED.replace("width = 1.0", "width = 1.0, wide = 2")).contains("wide"));
 }

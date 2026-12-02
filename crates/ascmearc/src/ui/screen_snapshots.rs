@@ -359,12 +359,16 @@ pub(super) fn start(case: &Case, content: Arc<Content>) -> App {
 }
 
 /// The graveyard of `case`: its text in a fresh folder of its own (deaths append to it there).
+/// Each start gets a folder of its own, not one per case: `languages.rs` starts every case again
+/// while its own test runs, and a shared folder was removed under the other's reads (#2377).
 fn graveyard(case: &Case) -> crate::graveyard::GraveyardStore {
+    static STARTS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let Some(text) = case.graveyard else {
         return crate::graveyard::GraveyardStore::default();
     };
+    let start = STARTS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "ascmearc-snapshot-graveyard-{}-{}",
+        "ascmearc-snapshot-graveyard-{}-{}-{start}",
         std::process::id(),
         case.name
     ));

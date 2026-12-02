@@ -1,0 +1,650 @@
+//! The player: a fixed pool of note voices, started on their samples and summed into two
+//! channels (docs/design/music.md §9.3).
+//!
+//! The player has no queue and no clock of events. Whoever walks a score (the cursor, in
+//! `ascmearc-music`) calls [`Player::start`] for the notes that begin in the next block, at
+//! their offsets in it, then [`Player::render`] for that block.
+//!
+//! - **A voice keeps indices, not borrows.** A note's ramps and its channel's curves are
+//!   records it reads by index from the [`Tables`] it is given at each block, a few integers
+//!   that only move forward. So a voice is the same size whatever its note holds, and holds no
+//!   reference into the score.
+//! - **Control values on a fixed grid.** The gain (dB, then `libm::exp`), the pitch's ratio
+//!   (semitones, then `libm::exp2`), and the pan's two gains are computed at every
+//!   [`GRID`]th sample **counted from the note's pass origin**, and drawn straight between.
+//!   The grid is anchored to a sample number, not to a block, so any cut into blocks gives the
+//!   same samples; and to the pass, so every pass of a loop computes the very same numbers.
+//! - **A note reads its channel as a function of the time since its pass began**, to the end
+//!   of its life: a tail that rings past the turn keeps the value its pass ended with.
+//! - **Voices are summed in the order they started**, the score's order, never the pool's.
+//! - **Pan** is constant-power, and at pan 0 both gains are `√½`, one number, so a centred
+//!   channel is the same in both ears to the bit. `set_mono` reads every pan as 0.
+//! - **The pool** is `voices` places that sound and as many again for voices giving way. A
+//!   note that finds `voices` sounding makes the quietest of them (the oldest of the
+//!   quietest) give way over `steal_fade`, a straight fall to zero; a note that finds no
+//!   place at all (more than `voices` gave way within one fade) is not played. A compiled
+//!   piece never steals (§9.4): the rule is for generative patterns, and is tested alone.
+//! - **Nothing is allocated, freed, or locked** after [`Player::new`]; the work in a block is
+//!   bounded by the pool. The internals are `f64`, and each sample of the sum under 10⁻²⁰ is
+//!   written as zero, so the output holds zeros and numbers above 10⁻²⁰ and nothing between.
+
+use std::f64::consts::{FRAC_1_SQRT_2, LN_10, PI};
+use std::ops::Range as Span;
+
+use crate::check::{self, Error, Problem, Range};
+use crate::filter;
+use crate::note::NoteVoice;
+use crate::sound::{PatchLimits, Sound};
+
+/// Samples between two control values, counted from a note's pass origin.
+pub const GRID: u64 = 32;
+
+/// The most note voices a player may have (docs/design/music.md §9.4: `voices`' ceiling).
+pub const VOICES: usize = 128;
+
+/// Seconds a voice that gives way takes to go: audio's `steal_fade` range.
+pub const STEAL_FADE: Range = Range {
+    min: 0.001,
+    max: 0.1,
+};
+
+/// dB: a patch's level, which brings it to the reference.
+pub const LEVEL: Range = Range {
+    min: -96.0,
+    max: 96.0,
+};
+
+/// Frames summed at once: the accumulators live on the stack.
+const CHUNK: usize = 256;
+
+/// Notes not yet begun a player holds, as a multiple of its voices: what one block may start.
+pub const PENDING: usize = 4;
+
+/// A record a sounding note reads: a straight line of one param from `start` to `end`. A
+/// note ramp's `from` and `to` are samples of the note's life; a channel curve's are samples
+/// from its pass's origin, below zero in the lead. Before `from` the value is `start`, after
+/// `to` it is `end`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Ramp {
+    pub from: i64,
+    pub to: i64,
+    pub start: f64,
+    pub end: f64,
+    pub param: Param,
+}
+
+/// What a ramp moves: added to the note's or the channel's own value.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Param {
+    /// dB.
+    Gain,
+    /// Semitones: a note's only.
+    Pitch,
+    /// −1 left to 1 right: a channel's only.
+    Pan,
+}
+
+impl Ramp {
+    /// The line's value at `x`.
+    fn value(&self, x: i64) -> f64 {
+        if x <= self.from {
+            self.start
+        } else if x >= self.to {
+            self.end
+        } else {
+            let share = (x - self.from) as f64 / (self.to - self.from) as f64;
+            self.start + (self.end - self.start) * share
+        }
+    }
+}
+
+/// What a sounding note reads. The synth defines it and knows no byte format; the timed score
+/// implements it over its bytes. An index outside the tables is the caller's error.
+pub trait Tables {
+    /// A note ramp, by value.
+    fn ramp(&self, index: u32) -> Ramp;
+    /// A segment of a channel's curve, by value.
+    fn curve(&self, index: u32) -> Ramp;
+}
+
+/// A note to start: plain numbers. A note borrows nothing and copies no list.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Start {
+    /// Its patch: an index into [`Setup::patches`].
+    pub patch: u16,
+    /// Its noise's seed.
+    pub seed: u64,
+    /// Samples it sounds, before its tail: at least 1.
+    pub length: u64,
+    /// Semitones, 60 = middle C.
+    pub pitch: f64,
+    /// dB: its own gain and its channel's.
+    pub gain_db: f64,
+    /// Samples of its life already past: 0, but on a resume.
+    pub age: u64,
+    /// Its own ramps: indices into [`Tables::ramp`], sorted by `from`.
+    pub ramps: Span<u32>,
+    /// Its channel's gain segments over its pass: indices into [`Tables::curve`].
+    pub gain: Span<u32>,
+    /// Its channel's pan segments: the same.
+    pub pan: Span<u32>,
+    /// Its pass's first sample, in the player's samples: where its curves and its grid count
+    /// from.
+    pub origin: u64,
+}
+
+/// A patch: a sound that passes [`crate::validate_patch`], and its level.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Patch {
+    pub sound: Sound,
+    /// dB: what brings it to the music's reference, measured once when the piece is built.
+    pub level: f64,
+}
+
+/// What a player is made from.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Setup {
+    pub patches: Vec<Patch>,
+    /// Note voices sounding at once: `limits.toml`'s `voices`, 1 to [`VOICES`].
+    pub voices: usize,
+    /// Seconds a voice that gives way takes to go: the mix's `steal_fade`.
+    pub steal_fade: f64,
+}
+
+/// A walk through one param's records, forward only.
+#[derive(Clone, Copy, Debug)]
+struct Walk {
+    /// The record in force: the last of its param whose `from` has come, or the first.
+    /// `end` when there is none of its param.
+    at: u32,
+    /// The next record of its param after `at`, or `end`.
+    next: u32,
+    end: u32,
+    /// `Some`: a note ramp of this param; `None`: a curve segment.
+    param: Option<Param>,
+    /// Whether `at` and `next` have been found: on the first value asked, where the tables
+    /// are at hand.
+    ready: bool,
+}
+
+impl Walk {
+    fn new(span: &Span<u32>, param: Option<Param>) -> Walk {
+        Walk {
+            at: span.start,
+            next: span.end,
+            end: span.end.max(span.start),
+            param,
+            ready: false,
+        }
+    }
+
+    fn record(&self, tables: &impl Tables, index: u32) -> Ramp {
+        match self.param {
+            Some(_) => tables.ramp(index),
+            None => tables.curve(index),
+        }
+    }
+
+    /// The first record of the walk's param at `index` or after it, or `end`.
+    fn following(&self, tables: &impl Tables, mut index: u32) -> u32 {
+        while index < self.end {
+            if self
+                .param
+                .is_none_or(|param| tables.ramp(index).param == param)
+            {
+                return index;
+            }
+            index += 1;
+        }
+        self.end
+    }
+
+    /// The value at `x`, which never goes back; 0 with no record.
+    fn value(&mut self, tables: &impl Tables, x: i64) -> f64 {
+        if !self.ready {
+            self.ready = true;
+            self.at = self.following(tables, self.at);
+            self.next = self.following(tables, self.at.saturating_add(1));
+        }
+        if self.at >= self.end {
+            return 0.0;
+        }
+        while self.next < self.end && self.record(tables, self.next).from <= x {
+            self.at = self.next;
+            self.next = self.following(tables, self.at + 1);
+        }
+        self.record(tables, self.at).value(x)
+    }
+}
+
+/// The control values at one grid point.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Values {
+    gain: f64,
+    ratio: f64,
+    left: f64,
+    right: f64,
+}
+
+/// A note's controls: its own numbers, its walks, and the grid.
+#[derive(Clone, Copy, Debug)]
+struct Control {
+    /// The pass's first sample.
+    origin: u64,
+    /// The player's sample of the note's life's first: its first sample less its age.
+    onset: i64,
+    /// dB: the note's gain and its patch's level.
+    gain_db: f64,
+    /// Semitones from the patch's root.
+    semitones: f64,
+    gain_ramp: Walk,
+    pitch_ramp: Walk,
+    gain_curve: Walk,
+    pan_curve: Walk,
+    /// The player's sample of the grid point behind (below zero for a note of the lead that
+    /// starts in the stream's first samples): `now` is its values, `next` the next's.
+    grid: i64,
+    now: Values,
+    next: Values,
+}
+
+impl Control {
+    /// The values at the player's sample `point`, a grid point.
+    fn at(&mut self, tables: &impl Tables, point: i64) -> Values {
+        let life = point - self.onset;
+        let pass = point - self.origin as i64;
+        let db =
+            self.gain_db + self.gain_ramp.value(tables, life) + self.gain_curve.value(tables, pass);
+        let semitones = self.semitones + self.pitch_ramp.value(tables, life);
+        let pan = self.pan_curve.value(tables, pass).clamp(-1.0, 1.0);
+        let (left, right) = pan_gains(pan);
+        Values {
+            gain: libm::exp(db * (LN_10 / 20.0)),
+            ratio: libm::exp2(semitones / 12.0),
+            left,
+            right,
+        }
+    }
+
+    /// The grid point at or before the player's sample `sample`, counted from the origin.
+    fn grid_before(&self, sample: u64) -> i64 {
+        let since = sample as i64 - self.origin as i64;
+        sample as i64 - since.rem_euclid(GRID as i64)
+    }
+
+    /// Sets the grid around `sample`, the voice's first.
+    fn begin(&mut self, tables: &impl Tables, sample: u64) {
+        self.grid = self.grid_before(sample);
+        self.now = self.at(tables, self.grid);
+        self.next = self.at(tables, self.grid + GRID as i64);
+    }
+
+    /// The values at the player's sample `sample`, drawn straight between the grid points;
+    /// `sample` only moves forward, one at a time.
+    fn values(&mut self, tables: &impl Tables, sample: u64) -> Values {
+        let (sample, grid) = (sample as i64, GRID as i64);
+        if sample >= self.grid + grid {
+            self.grid += grid;
+            self.now = self.next;
+            self.next = self.at(tables, self.grid + grid);
+        }
+        let share = (sample - self.grid) as f64 / GRID as f64;
+        let line = |now: f64, next: f64| now + (next - now) * share;
+        Values {
+            gain: line(self.now.gain, self.next.gain),
+            ratio: line(self.now.ratio, self.next.ratio),
+            left: line(self.now.left, self.next.left),
+            right: line(self.now.right, self.next.right),
+        }
+    }
+}
+
+/// A pan's two gains (audio §6.2): constant power, and at 0 both exactly `√½`.
+fn pan_gains(pan: f64) -> (f64, f64) {
+    if pan == 0.0 {
+        return (FRAC_1_SQRT_2, FRAC_1_SQRT_2);
+    }
+    // Hard right is silence in the left ear, as hard left is in the right (`sin(0)`): the
+    // cosine of a quarter turn is not quite zero.
+    if pan >= 1.0 {
+        return (0.0, 1.0);
+    }
+    let angle = (pan + 1.0) * PI / 4.0;
+    (libm::cos(angle), libm::sin(angle))
+}
+
+/// A place in the pool, holding a voice.
+#[derive(Clone, Debug)]
+struct Place {
+    voice: NoteVoice,
+    control: Control,
+    /// The player's sample of its first sample.
+    begin: u64,
+    /// Giving way: the player's sample its fall starts on, the note's that took its place.
+    /// `None`: sounding.
+    leaving: Option<u64>,
+    /// Whether its controls have been set: on its first sample.
+    begun: bool,
+}
+
+/// The player: see the module's documentation.
+#[derive(Clone, Debug)]
+pub struct Player {
+    rate: u32,
+    patches: Vec<Patch>,
+    /// Each patch's root, as a key number.
+    roots: Vec<f64>,
+    places: Vec<Option<Place>>,
+    /// The places holding a voice, in the order their notes started.
+    order: Vec<usize>,
+    /// Notes started for a sample not yet reached, in the order they were started.
+    pending: Vec<(u64, Start)>,
+    voices: usize,
+    /// The steal's fall, in samples.
+    steal: u64,
+    /// The next sample's number: samples rendered since the player was made or reset.
+    position: u64,
+    mono: bool,
+}
+
+impl Player {
+    /// A player for `setup` on a device at `rate` Hz: its pool made, every patch checked
+    /// against [`PatchLimits::CEILING`] (the loader checks them against the data's limits).
+    pub fn new(setup: &Setup, rate: u32) -> Result<Player, Error> {
+        check::validate_rate(rate)?;
+        let error = |field, value: f64, range| Error {
+            layer: None,
+            field,
+            problem: Problem::OutOfRange { value, range },
+        };
+        let voices = Range::new(1.0, VOICES as f64);
+        if !voices.holds(setup.voices as f64) {
+            return Err(error("voices", setup.voices as f64, voices));
+        }
+        if !STEAL_FADE.holds(setup.steal_fade) {
+            return Err(error("steal_fade", setup.steal_fade, STEAL_FADE));
+        }
+        for patch in &setup.patches {
+            check::validate_patch(&patch.sound, &PatchLimits::CEILING)?;
+            if !LEVEL.holds(patch.level) {
+                return Err(error("level", patch.level, LEVEL));
+            }
+        }
+        let places = 2 * setup.voices;
+        Ok(Player {
+            rate,
+            patches: setup.patches.clone(),
+            roots: (setup.patches.iter())
+                .map(|patch| f64::from(patch.sound.root.unwrap_or(69)))
+                .collect(),
+            places: vec![None; places],
+            order: Vec::with_capacity(places),
+            pending: Vec::with_capacity(PENDING * setup.voices),
+            voices: setup.voices,
+            steal: (libm::ceil(setup.steal_fade * f64::from(rate)) as u64).max(1),
+            position: 0,
+            mono: false,
+        })
+    }
+
+    /// Starts `note` `offset` frames into the next block rendered. It is let in on its own
+    /// sample, as the block is rendered, so what it finds there (who is sounding, who gives
+    /// way) does not depend on where blocks are cut. A note of no patch is not played, nor one
+    /// that finds no place, nor one past what a player holds of notes not yet begun ([`PENDING`]
+    /// times its voices: more than a block of a compiled piece starts).
+    pub fn start(&mut self, note: &Start, offset: u32) {
+        if usize::from(note.patch) >= self.patches.len()
+            || self.pending.len() >= PENDING * self.voices
+        {
+            return;
+        }
+        let begin = self.position + u64::from(offset);
+        self.pending.push((begin, note.clone()));
+    }
+
+    /// Lets `note` in on the player's sample `begin`, every voice having been rendered up to it
+    /// and those that have ended let go.
+    fn admit(&mut self, note: &Start, begin: u64) {
+        // A note that finds no free place is dropped before it makes anyone give way, as the
+        // engine's pool drops it: no voice falls for a note that is not played.
+        let Some(free) = self.places.iter().position(Option::is_none) else {
+            return;
+        };
+        if self.sounding() >= self.voices {
+            self.give_way(begin);
+        }
+        let patch = &self.patches[usize::from(note.patch)];
+        let voice = NoteVoice::new(&patch.sound, self.rate, note.seed, note.length, note.age);
+        let walk = Walk::new;
+        let control = Control {
+            origin: note.origin,
+            onset: begin as i64 - note.age as i64,
+            gain_db: note.gain_db + patch.level,
+            semitones: note.pitch - self.roots[usize::from(note.patch)],
+            gain_ramp: walk(&note.ramps, Some(Param::Gain)),
+            pitch_ramp: walk(&note.ramps, Some(Param::Pitch)),
+            gain_curve: walk(&note.gain, None),
+            pan_curve: walk(&note.pan, None),
+            grid: 0,
+            now: Values {
+                gain: 0.0,
+                ratio: 1.0,
+                left: 0.0,
+                right: 0.0,
+            },
+            next: Values {
+                gain: 0.0,
+                ratio: 1.0,
+                left: 0.0,
+                right: 0.0,
+            },
+        };
+        self.places[free] = Some(Place {
+            voice,
+            control,
+            begin,
+            leaving: None,
+            begun: false,
+        });
+        self.order.push(free);
+    }
+
+    /// The quietest sounding voice (the oldest of them) gives way, its fall starting on the
+    /// player's sample `from`.
+    fn give_way(&mut self, from: u64) {
+        let mut quietest: Option<(f64, usize)> = None;
+        for &index in &self.order {
+            let Some(place) = &self.places[index] else {
+                continue;
+            };
+            if place.leaving.is_some() {
+                continue;
+            }
+            // A note that has not begun is the newest, and its envelope's zero is not quiet.
+            let level = if place.begun {
+                place.control.now.gain * place.voice.level()
+            } else {
+                f64::INFINITY
+            };
+            if quietest.is_none_or(|(least, _)| level < least) {
+                quietest = Some((level, index));
+            }
+        }
+        if let Some((_, index)) = quietest
+            && let Some(place) = &mut self.places[index]
+        {
+            place.leaving = Some(from);
+        }
+    }
+
+    /// The next block, stereo and interleaved: `out.len() / 2` frames. The voices read their
+    /// ramps and their channels' curves from `tables`, by index.
+    ///
+    /// # Panics
+    ///
+    /// If `out`'s length is odd.
+    pub fn render(&mut self, tables: &impl Tables, out: &mut [f32]) {
+        assert!(out.len().is_multiple_of(2), "two channels, interleaved");
+        for chunk in out.chunks_mut(2 * CHUNK) {
+            self.render_chunk(tables, chunk);
+        }
+    }
+
+    fn render_chunk(&mut self, tables: &impl Tables, out: &mut [f32]) {
+        let frames = out.len() / 2;
+        let mut left = [0.0_f64; CHUNK];
+        let mut right = [0.0_f64; CHUNK];
+        let first = self.position;
+        let mut done = 0;
+        loop {
+            let now = first + done as u64;
+            self.let_go(now);
+            self.admit_until(now);
+            // Up to the next note's sample, or the chunk's end.
+            let until = (self.pending.iter())
+                .map(|&(begin, _)| begin)
+                .filter(|&begin| begin < first + frames as u64)
+                .min()
+                .map_or(frames, |begin| (begin - first) as usize);
+            self.render_span(tables, first, done..until, &mut left, &mut right);
+            done = until;
+            if done == frames {
+                break;
+            }
+        }
+        for (frame, pair) in out.as_chunks_mut::<2>().0.iter_mut().enumerate() {
+            pair[0] = filter::flush(left[frame]) as f32;
+            pair[1] = filter::flush(right[frame]) as f32;
+        }
+        self.position += frames as u64;
+        self.let_go(self.position);
+    }
+
+    /// Lets in, in the order they were started, the notes whose sample is `now` or before.
+    fn admit_until(&mut self, now: u64) {
+        let mut index = 0;
+        while index < self.pending.len() {
+            if self.pending[index].0 <= now {
+                let (begin, note) = self.pending.remove(index);
+                self.admit(&note, begin.max(now));
+            } else {
+                index += 1;
+            }
+        }
+    }
+
+    /// Frees the places whose voices have ended by the player's sample `now`: every sample of
+    /// their life, or of their fall, made.
+    fn let_go(&mut self, now: u64) {
+        let (places, steal) = (&mut self.places, self.steal);
+        self.order.retain(|&index| {
+            let ended = places[index].as_ref().is_none_or(|place| {
+                place.begin < now
+                    && (place.voice.finished()
+                        || place.leaving.is_some_and(|from| now >= from + steal))
+            });
+            if ended {
+                places[index] = None;
+            }
+            !ended
+        });
+    }
+
+    /// Adds every voice's frames `span` of the chunk that starts on the player's sample
+    /// `first` into the two sums, in the order the voices started.
+    fn render_span(
+        &mut self,
+        tables: &impl Tables,
+        first: u64,
+        span: Span<usize>,
+        left: &mut [f64; CHUNK],
+        right: &mut [f64; CHUNK],
+    ) {
+        let (mono, steal) = (self.mono, self.steal);
+        for &index in &self.order {
+            let Some(place) = &mut self.places[index] else {
+                continue;
+            };
+            let from = (place.begin.saturating_sub(first) as usize).max(span.start);
+            for frame in from..span.end {
+                let sample = first + frame as u64;
+                if place.voice.finished()
+                    || place.leaving.is_some_and(|from| sample >= from + steal)
+                {
+                    break;
+                }
+                if !place.begun {
+                    place.control.begin(tables, sample);
+                    place.begun = true;
+                }
+                let values = place.control.values(tables, sample);
+                let mut gain = values.gain;
+                if let Some(from) = place.leaving
+                    && sample >= from
+                {
+                    // A straight fall that reaches zero on its last sample.
+                    gain *= 1.0 - (sample - from + 1) as f64 / steal as f64;
+                }
+                let value = place.voice.next(values.ratio) * gain;
+                let (to_left, to_right) = if mono {
+                    (FRAC_1_SQRT_2, FRAC_1_SQRT_2)
+                } else {
+                    (values.left, values.right)
+                };
+                left[frame] += value * to_left;
+                right[frame] += value * to_right;
+            }
+        }
+    }
+
+    /// Every note into its tail: each falls from where it is.
+    ///
+    /// Notes started for a sample not yet reached are let go too, unheard.
+    pub fn release_all(&mut self) {
+        self.pending.clear();
+        for place in self.places.iter_mut().flatten() {
+            place.voice.release();
+        }
+    }
+
+    /// Every voice free, and the samples counted from 0 again. No allocation; the work is
+    /// bounded by the pool.
+    pub fn reset(&mut self) {
+        self.reset_at(0);
+    }
+
+    /// Every voice free, and the next sample's number `position`: a stream that begins in the
+    /// middle of its piece (a resume, music §11.6) counts its samples as the piece does, so its
+    /// notes' origins are the piece's. No allocation; the work is bounded by the pool.
+    pub fn reset_at(&mut self, position: u64) {
+        self.places.fill(None);
+        self.order.clear();
+        self.pending.clear();
+        self.position = position;
+    }
+
+    /// Reads every pan as 0 (`true`), or as written: from the next block on.
+    pub fn set_mono(&mut self, mono: bool) {
+        self.mono = mono;
+    }
+
+    /// The voices sounding now: those giving way and those that have ended not counted.
+    pub fn sounding(&self) -> usize {
+        (self.order.iter())
+            .filter(|&&index| {
+                self.places[index]
+                    .as_ref()
+                    .is_some_and(|place| place.leaving.is_none() && !place.voice.finished())
+            })
+            .count()
+    }
+
+    /// The next sample's number: samples rendered since the player was made or reset.
+    pub fn position(&self) -> u64 {
+        self.position
+    }
+}
+
+#[cfg(test)]
+#[path = "player_tests.rs"]
+mod tests;

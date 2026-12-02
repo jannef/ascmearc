@@ -37,6 +37,9 @@ pub struct Bar {
     pub start: Time,
     /// The meter's length; `None` in free meter.
     pub meter: Option<Time>,
+    /// The meter's beat, one over its denominator (`M:6/8`: 1/8; `M:C` 1/4, `M:C|` 1/2): the
+    /// unit a performance file's positions count in (design §6.1). `None` in free meter.
+    pub beat: Option<Time>,
 }
 
 /// A tempo the score writes (§3.1.8): `beat` (the sum of the beats written) `bpm` times a
@@ -49,11 +52,21 @@ pub struct TempoMark {
     pub span: Span,
 }
 
+impl TempoMark {
+    /// Seconds a whole note (design §7.3): `Q:3/8=60` is 8/3.
+    pub fn period(&self) -> Option<crate::time::Ratio> {
+        crate::time::period(self.beat, Time::whole(i64::from(self.bpm)))
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TimelineVoice {
     pub id: String,
     /// Its `name=`, or its id when it has none.
     pub name: String,
+    /// Where it is first named: its `V:` field, or its first bar for the voice of a score with
+    /// none.
+    pub span: Span,
     /// Sorted by layer, then by time: a voice's own music is layer 0, and each overlay (`&`)
     /// a layer above it.
     pub items: Vec<Item>,
@@ -87,6 +100,12 @@ pub struct ChordNote {
     pub length: Time,
     /// On this note alone: `[!accent!CE]`.
     pub marks: Vec<Mark>,
+    /// The scale degree below it and the one above, sounding (design §6.2: an ornament's
+    /// neighbours): the key in force with the bar's accidentals as they stand at this note. A
+    /// trill on G in E-flat major reaches A-flat. Not checked against MIDI's
+    /// range here: only an ornament sounds them, and the performance checks it then.
+    pub lower: Pitch,
+    pub upper: Pitch,
     pub span: Span,
 }
 

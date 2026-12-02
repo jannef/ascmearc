@@ -252,6 +252,8 @@ pub struct Mixer<B> {
     rate: u32,
     /// The device's channels.
     channels: usize,
+    /// The device's own layout: what the Speakers setting `Auto` writes in.
+    device: Layout,
     layout: Layout,
     /// A layout asked for, taken once the output has faded out.
     next: Option<Layout>,
@@ -292,9 +294,21 @@ impl<B: Deref<Target = [f32]>> Mixer<B> {
     /// mix is written in code. Its layout is the channel count's guess until it is told the
     /// Speakers setting.
     pub fn new(rate: u32, channels: usize) -> Option<Mixer<B>> {
+        Mixer::for_device(rate, channels, Layout::guess(channels))
+    }
+
+    /// A mixer as [`Mixer::new`] makes it, on a device whose own layout is `device` (what its
+    /// system says its channels are: [`Layout::from_positions`]). A layout that names a slot
+    /// the device does not have is the count's guess.
+    pub fn for_device(rate: u32, channels: usize, device: Layout) -> Option<Mixer<B>> {
         if !(RATES.0..=RATES.1).contains(&rate) || channels == 0 {
             return None;
         }
+        let device = if device.fits(channels) {
+            device
+        } else {
+            Layout::guess(channels)
+        };
         let open = Limits {
             ceiling: 1.0,
             lookahead: 0,
@@ -303,7 +317,8 @@ impl<B: Deref<Target = [f32]>> Mixer<B> {
         Some(Mixer {
             rate,
             channels,
-            layout: Layout::guess(channels),
+            device,
+            layout: device,
             next: None,
             switch: Ramp::at(1.0),
             quiet: 0,
@@ -589,7 +604,7 @@ impl<B: Deref<Target = [f32]>> Mixer<B> {
     }
 
     fn set_speakers(&mut self, speakers: Speakers) {
-        let layout = Layout::choose(speakers, self.channels);
+        let layout = Layout::choose(speakers, self.channels, self.device);
         let Some(numbers) = self.numbers else {
             // Nothing sounds yet: nothing to fade.
             self.layout = layout;

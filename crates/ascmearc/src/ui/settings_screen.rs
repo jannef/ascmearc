@@ -1,13 +1,19 @@
 //! The settings screen: font size, reduced effects and its per-effect switches (the particles'
-//! with their amount), blood, color palette, the clock, the temperature unit (°C or °F), and the language.
+//! with their amount), the lighting, blood, color palette, the clock, the temperature unit (°C or
+//! °F), the language, and under a Sound heading the `[audio]` rows (docs/design/audio.md §7).
 //! Changes apply live, because the screen edits the [`Settings`] resource that rendering reads.
+//!
+//! The options scroll when the panel is too short for them all: the selected row is always
+//! shown, and an arrow at the right edge says there is more above or below.
 
 use super::cursor;
 use super::menu::{HINTS, Nav, Panel, Press};
 use super::screens::{ScreenAction, ScreenName};
 use super::text::{self, UiText, settings_screen as T, ui, ui_with};
 use super::{ACCENT, TEXT, TEXT_DIM};
+use crate::frontend::Speakers;
 use crate::render::console::Console;
+use crate::settings::audio::{self, AudioSettings};
 use crate::settings::particle_amount;
 use crate::settings::{
     AmountSource, DEFAULT_LANGUAGE, EffectSwitches, MAX_FONT_PX, MIN_FONT_PX, ParticleAmount,
@@ -88,15 +94,122 @@ impl Effect {
     }
 }
 
+/// One row of the Sound group (`settings/audio.rs`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Audio {
+    Sound,
+    Master,
+    Interface,
+    Game,
+    Alerts,
+    MuteUnfocused,
+    Mono,
+    Speakers,
+    Reduced,
+}
+
+impl Audio {
+    fn label(self) -> UiText {
+        match self {
+            Audio::Sound => T::AUDIO_SOUND,
+            Audio::Master => T::AUDIO_MASTER,
+            Audio::Interface => T::AUDIO_INTERFACE,
+            Audio::Game => T::AUDIO_GAME,
+            Audio::Alerts => T::AUDIO_ALERTS,
+            Audio::MuteUnfocused => T::AUDIO_MUTE_UNFOCUSED,
+            Audio::Mono => T::AUDIO_MONO,
+            Audio::Speakers => T::AUDIO_SPEAKERS,
+            Audio::Reduced => T::AUDIO_REDUCED,
+        }
+    }
+
+    fn help(self) -> UiText {
+        match self {
+            Audio::Sound => T::AUDIO_SOUND_HELP,
+            Audio::Master => T::AUDIO_MASTER_HELP,
+            Audio::Interface => T::AUDIO_INTERFACE_HELP,
+            Audio::Game => T::AUDIO_GAME_HELP,
+            Audio::Alerts => T::AUDIO_ALERTS_HELP,
+            Audio::MuteUnfocused => T::AUDIO_MUTE_UNFOCUSED_HELP,
+            Audio::Mono => T::AUDIO_MONO_HELP,
+            Audio::Speakers => T::AUDIO_SPEAKERS_HELP,
+            Audio::Reduced => T::AUDIO_REDUCED_HELP,
+        }
+    }
+
+    /// A volume row's percent.
+    fn percent(self, a: &mut AudioSettings) -> Option<&mut u8> {
+        match self {
+            Audio::Master => Some(&mut a.master),
+            Audio::Interface => Some(&mut a.interface),
+            Audio::Game => Some(&mut a.game),
+            Audio::Alerts => Some(&mut a.alerts),
+            _ => None,
+        }
+    }
+
+    /// A switch row's switch.
+    fn switch(self, a: &mut AudioSettings) -> Option<&mut bool> {
+        match self {
+            Audio::Sound => Some(&mut a.sound),
+            Audio::MuteUnfocused => Some(&mut a.mute_unfocused),
+            Audio::Mono => Some(&mut a.mono),
+            Audio::Reduced => Some(&mut a.reduced),
+            _ => None,
+        }
+    }
+
+    /// Left and right (`step` −1 or 1): a volume moves a step, the speakers cycle, a switch
+    /// flips. Enter (`step` 0) flips a switch and steps the speakers on.
+    fn change(self, a: &mut AudioSettings, step: i32) {
+        if let Some(percent) = self.percent(a) {
+            *percent = audio::stepped(*percent, step);
+        } else if let Some(on) = self.switch(a) {
+            *on = !*on;
+        } else {
+            a.speakers = audio::next_speakers(a.speakers, step < 0);
+        }
+    }
+
+    fn value(self, a: &AudioSettings) -> String {
+        let mut a = *a;
+        if let Some(&mut percent) = self.percent(&mut a) {
+            let percent = Arg::Number(i64::from(percent));
+            return ui_with(T::AUDIO_PERCENT, &[("percent", percent)]);
+        }
+        if let Some(&mut on) = self.switch(&mut a) {
+            return ui(if on { T::ON } else { T::OFF });
+        }
+        speakers_label(a.speakers)
+    }
+}
+
+/// The Speakers row's value: `Auto` and `Mono` are words; the layouts' names are the same in
+/// every language.
+fn speakers_label(speakers: Speakers) -> String {
+    match speakers {
+        Speakers::Auto => ui(T::AUDIO_SPEAKERS_AUTO),
+        Speakers::Mono => ui(T::AUDIO_MONO),
+        // lang: label a layout's name, written alike in every language
+        Speakers::Stereo => "Stereo".into(),
+        // lang: label a layout's name, written alike in every language
+        Speakers::Quad => "Quad".into(),
+        other => audio::speakers_id(other).into(),
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Row {
     FontSize,
     ReducedEffects,
     Effect(Effect),
+    /// Basic or dynamic light: under the preset, which forces basic.
+    Lighting,
     Palette,
     Clock,
     Temperature,
     Language,
+    Audio(Audio),
     Files,
     Reset,
     Back,
@@ -112,6 +225,7 @@ const ROWS: &[Row] = &[
     Row::Effect(Effect::Glow),
     Row::Effect(Effect::Distortion),
     Row::Effect(Effect::Particles),
+    Row::Lighting,
     Row::Effect(Effect::ScreenFades),
     Row::Effect(Effect::ScreenShake),
     Row::Effect(Effect::Weather),
@@ -121,13 +235,53 @@ const ROWS: &[Row] = &[
     Row::Clock,
     Row::Temperature,
     Row::Language,
+    Row::Audio(Audio::Sound),
+    Row::Audio(Audio::Master),
+    Row::Audio(Audio::Interface),
+    Row::Audio(Audio::Game),
+    Row::Audio(Audio::Alerts),
+    Row::Audio(Audio::MuteUnfocused),
+    Row::Audio(Audio::Mono),
+    Row::Audio(Audio::Speakers),
+    Row::Audio(Audio::Reduced),
     Row::Files,
     Row::Reset,
     Row::Back,
 ];
 
-/// Index of the first action row (Files); a gap is drawn before it.
-const FIRST_ACTION: usize = 17;
+/// One line of the rows' part of the panel.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Line {
+    /// The row at this index of [`ROWS`].
+    Row(usize),
+    /// A group's heading.
+    Heading(UiText),
+    /// The blank line before the actions.
+    Gap,
+}
+
+/// The rows' lines: the Sound heading over its group, and a gap before the actions.
+fn lines() -> Vec<Line> {
+    let mut lines = Vec::new();
+    for (i, row) in ROWS.iter().enumerate() {
+        match row {
+            Row::Audio(Audio::Sound) => lines.push(Line::Heading(T::SOUND_HEADING)),
+            Row::Files => lines.push(Line::Gap),
+            _ => {}
+        }
+        lines.push(Line::Row(i));
+    }
+    lines
+}
+
+/// The first of `count` lines shown out of `lines`: the top, or as little further down as
+/// shows the row `selected` on the last line.
+fn scrolled(lines: &[Line], selected: usize, count: usize) -> usize {
+    let at = (lines.iter())
+        .position(|line| *line == Line::Row(selected))
+        .unwrap_or(0);
+    (at + 1).saturating_sub(count.max(1))
+}
 
 /// The particles' row steps through the particle amounts (`settings/particle_amount.rs`), the
 /// next or, `back`, the one before, and past either end to Off; Enter turns them off and on like
@@ -185,10 +339,12 @@ impl SettingsScreen {
                     let on = e.switch(&mut settings.effects);
                     *on = !*on;
                 }
+                Row::Lighting => settings.lighting = settings.lighting.toggled(),
                 Row::Palette => settings.palette = settings.palette.cycle(step < 0),
                 Row::Clock => settings.clock = settings.clock.toggle(),
                 Row::Temperature => settings.temperature = settings.temperature.toggled(),
                 Row::Language => settings.language = next_language(&settings.language, step < 0),
+                Row::Audio(a) => a.change(&mut settings.audio, step),
                 Row::Files | Row::Reset | Row::Back => {}
             },
             Nav::Enter if !press.repeat => match row {
@@ -198,10 +354,15 @@ impl SettingsScreen {
                     let on = e.switch(&mut settings.effects);
                     *on = !*on;
                 }
+                Row::Lighting => settings.lighting = settings.lighting.toggled(),
                 Row::Palette => settings.palette = settings.palette.cycle(false),
                 Row::Clock => settings.clock = settings.clock.toggle(),
                 Row::Temperature => settings.temperature = settings.temperature.toggled(),
                 Row::Language => settings.language = next_language(&settings.language, false),
+                Row::Audio(a) if a.percent(&mut settings.audio).is_none() => {
+                    a.change(&mut settings.audio, 0)
+                }
+                Row::Audio(_) => {}
                 Row::Files => return ScreenAction::Open(ScreenName::Files),
                 Row::Reset => *settings = Settings::default(),
                 Row::Back => return ScreenAction::Close,
@@ -212,17 +373,36 @@ impl SettingsScreen {
     }
 
     pub fn draw(&self, console: &mut Console, settings: &Settings) {
-        let panel = Panel::new(console, &format!(" {} ", ui(T::TITLE)), 60, 28);
+        let lines = lines();
+        // Room for every line, the blank lines around them, the help and samples below them,
+        // and the footer: as much as the console has but its top and bottom rows (the message
+        // line and the status bar).
+        let height = (lines.len() as i32 + 8).min(console.rows() as i32 - 2);
+        let panel = Panel::new(console, &format!(" {} ", ui(T::TITLE)), 60, height);
         let label_w = 18;
         let mut switches = settings.effects;
-        // The rows start 2 down, or 1 when the panel is cut too short for the help line below
-        // them. A gap before the actions separates them from the options, when there is room for
-        // it and the help line; a panel cut short loses it first.
+        // The lines start 2 down, or 1 when the panel is cut too short for them and the help
+        // line below; past that they scroll. The gap before the actions goes first when cut short.
         let footer_y = panel.y + panel.h - 2;
-        let top = 2 - i32::from(panel.y + 2 + ROWS.len() as i32 + 1 > footer_y);
-        let rows_end = panel.y + top + ROWS.len() as i32;
-        let gap = i32::from(rows_end + 2 <= footer_y);
-        for (i, row) in ROWS.iter().enumerate() {
+        let room = |top: i32| (footer_y - 1 - (panel.y + top)).max(1) as usize;
+        let top = 2 - i32::from(lines.len() > room(2));
+        let mut lines = lines;
+        if lines.len() > room(top) {
+            lines.retain(|line| *line != Line::Gap);
+        }
+        let count = lines.len().min(room(top));
+        let first = scrolled(&lines, self.selected, count);
+        for (shown, line) in lines[first..first + count].iter().enumerate() {
+            let y = panel.y + top + shown as i32;
+            let i = match *line {
+                Line::Row(i) => i,
+                Line::Heading(heading) => {
+                    console.print_in(panel.inner_x(), y, &ui(heading), ACCENT, panel.inner_w());
+                    continue;
+                }
+                Line::Gap => continue,
+            };
+            let row = &ROWS[i];
             let on_off = |on: bool| ui(if on { T::ON } else { T::OFF });
             let (label, value) = match row {
                 Row::FontSize => (
@@ -246,15 +426,23 @@ impl SettingsScreen {
                     let indent = if e.in_preset() { "  " } else { "" };
                     (format!("{indent}{}", ui(e.label())), value)
                 }
+                Row::Lighting => {
+                    let value = if settings.reduced_effects {
+                        ui(T::LIGHTING_BASIC_PRESET)
+                    } else {
+                        ui(settings.lighting.label())
+                    };
+                    (format!("  {}", ui(T::LIGHTING)), value)
+                }
                 Row::Palette => (ui(T::COLOR_PALETTE), ui(settings.palette.label())),
                 Row::Clock => (ui(T::CLOCK), ui(settings.clock.label())),
                 Row::Temperature => (ui(T::TEMPERATURE), ui(settings.temperature.label())),
                 Row::Language => (ui(T::LANGUAGE), language_name(&settings.language)),
+                Row::Audio(a) => (ui(a.label()), a.value(&settings.audio)),
                 Row::Files => (ui(T::FILES), String::new()),
                 Row::Reset => (ui(T::RESET), String::new()),
                 Row::Back => (ui(T::BACK), String::new()),
             };
-            let y = panel.y + top + i as i32 + gap * i32::from(i >= FIRST_ACTION);
             panel.row_with(
                 console,
                 y,
@@ -265,14 +453,25 @@ impl SettingsScreen {
                 true,
             );
         }
+        // More above or below: an arrow at the right edge of the first or last line shown.
+        let edge = panel.inner_x() + panel.inner_w() - 1;
+        if first > 0 {
+            console.print(edge, panel.y + top, "↑", TEXT_DIM);
+        }
+        if first + count < lines.len() {
+            console.print(edge, panel.y + top + count as i32 - 1, "↓", TEXT_DIM);
+        }
+        let rows_end = panel.y + top + count as i32;
         let help = match ROWS[self.selected] {
             Row::FontSize => ui(T::FONT_SIZE_HELP),
             Row::ReducedEffects => ui(T::REDUCED_EFFECTS_HELP),
             Row::Effect(e) => ui(e.help()),
+            Row::Lighting => ui(T::LIGHTING_HELP),
             Row::Palette => ui(T::PALETTE_HELP),
             Row::Clock => ui(T::CLOCK_HELP),
             Row::Temperature => ui(T::TEMPERATURE_HELP),
             Row::Language => ui(T::LANGUAGE_HELP),
+            Row::Audio(a) => ui(a.help()),
             Row::Files => ui(T::FILES_HELP),
             Row::Reset => ui(T::RESET_HELP),
             Row::Back => ui(T::BACK_HELP),
@@ -285,7 +484,7 @@ impl SettingsScreen {
             (ui(T::SAMPLE), TEXT),
             (ui(T::SAMPLE_ACCENT), ACCENT),
         ];
-        let mut y = rows_end + gap + 1;
+        let mut y = rows_end + 1;
         if y + below.len() as i32 > footer_y {
             y -= 1;
         }
@@ -340,9 +539,18 @@ fn language_name(code: &str) -> String {
     (named(code).or_else(|| named(DEFAULT_LANGUAGE))).unwrap_or_default()
 }
 
+/// The master volume row's place in [`ROWS`]: how many Downs from the top reach it, for tests
+/// that drive the real screen through the client.
+#[cfg(test)]
+pub(crate) fn master_row() -> usize {
+    let at = ROWS.iter().position(|r| *r == Row::Audio(Audio::Master));
+    at.expect("a master volume row")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::frontend::Speakers;
     use crate::settings::{Palette, TemperatureUnit};
 
     /// The console's rows as text.
@@ -363,7 +571,7 @@ mod tests {
     fn the_help_fits_above_the_footer() {
         let settings = Settings::default();
         let mut console = Console::default();
-        for (rows, samples) in [(24, false), (40, true)] {
+        for (rows, samples) in [(24, false), (44, true)] {
             console.resize(80, rows);
             SettingsScreen::default().draw(&mut console, &settings);
             let lines = text(&console);
@@ -406,6 +614,20 @@ mod tests {
         for _ in 0..12 {
             press(&mut screen, &mut s, Nav::Down);
         }
+        // The lighting, under the preset: basic or dynamic.
+        press(&mut screen, &mut s, Nav::Up);
+        press(&mut screen, &mut s, Nav::Up);
+        press(&mut screen, &mut s, Nav::Up);
+        press(&mut screen, &mut s, Nav::Up);
+        press(&mut screen, &mut s, Nav::Up);
+        press(&mut screen, &mut s, Nav::Right);
+        assert_eq!(s.lighting, crate::settings::Lighting::Dynamic);
+        press(&mut screen, &mut s, Nav::Enter);
+        assert_eq!(s.lighting, crate::settings::Lighting::Basic);
+        press(&mut screen, &mut s, Nav::Right);
+        for _ in 0..6 {
+            press(&mut screen, &mut s, Nav::Down);
+        }
         press(&mut screen, &mut s, Nav::Right);
         assert_eq!(s.palette, Palette::HighContrast);
         press(&mut screen, &mut s, Nav::Down);
@@ -424,7 +646,10 @@ mod tests {
         assert_eq!(s.language, "fi");
         press(&mut screen, &mut s, Nav::Left);
         assert_eq!(s.language, "en");
-        press(&mut screen, &mut s, Nav::Down);
+        // Past the Sound rows to the files.
+        for _ in 0..10 {
+            press(&mut screen, &mut s, Nav::Down);
+        }
         assert_eq!(
             screen.handle(&Press::nav(Nav::Enter), &mut s),
             ScreenAction::Open(ScreenName::Files)
@@ -448,6 +673,134 @@ mod tests {
         assert_eq!(cycle(&codes, "zz", false), "en");
         assert_eq!(language_name("en"), "English");
         assert_eq!(language_name("zz"), "English");
+    }
+
+    /// The cursor on the Sound group's first row: its index in [`ROWS`].
+    fn to_sound(screen: &mut SettingsScreen, s: &mut Settings) {
+        let at = ROWS.iter().position(|r| *r == Row::Audio(Audio::Sound));
+        for _ in 0..at.expect("a Sound row") {
+            press(screen, s, Nav::Down);
+        }
+    }
+
+    #[test]
+    fn the_sound_rows_change_their_own_setting() {
+        let (mut screen, mut s) = (SettingsScreen::default(), Settings::default());
+        to_sound(&mut screen, &mut s);
+        // Sound effects: on and off.
+        press(&mut screen, &mut s, Nav::Enter);
+        assert!(!s.audio.sound);
+        press(&mut screen, &mut s, Nav::Right);
+        assert!(s.audio.sound);
+        // The volume: steps of ten, held at 0 and 100; Enter does nothing to it.
+        press(&mut screen, &mut s, Nav::Down);
+        press(&mut screen, &mut s, Nav::Left);
+        assert_eq!(s.audio.master, 50);
+        press(&mut screen, &mut s, Nav::Enter);
+        assert_eq!(s.audio.master, 50);
+        for _ in 0..8 {
+            press(&mut screen, &mut s, Nav::Right);
+        }
+        assert_eq!(s.audio.master, 100);
+        // The three rows, each its own.
+        press(&mut screen, &mut s, Nav::Down);
+        press(&mut screen, &mut s, Nav::Left);
+        press(&mut screen, &mut s, Nav::Down);
+        press(&mut screen, &mut s, Nav::Left);
+        press(&mut screen, &mut s, Nav::Left);
+        press(&mut screen, &mut s, Nav::Down);
+        for _ in 0..12 {
+            press(&mut screen, &mut s, Nav::Left);
+        }
+        assert_eq!(
+            (s.audio.interface, s.audio.game, s.audio.alerts),
+            (90, 80, 0)
+        );
+        // The switches, and the speakers both ways round.
+        press(&mut screen, &mut s, Nav::Down);
+        press(&mut screen, &mut s, Nav::Enter);
+        press(&mut screen, &mut s, Nav::Down);
+        press(&mut screen, &mut s, Nav::Enter);
+        assert!(!s.audio.mute_unfocused && s.audio.mono);
+        press(&mut screen, &mut s, Nav::Down);
+        press(&mut screen, &mut s, Nav::Left);
+        assert_eq!(s.audio.speakers, Speakers::SevenOne);
+        press(&mut screen, &mut s, Nav::Enter);
+        press(&mut screen, &mut s, Nav::Right);
+        assert_eq!(s.audio.speakers, Speakers::Mono);
+        press(&mut screen, &mut s, Nav::Down);
+        press(&mut screen, &mut s, Nav::Enter);
+        assert!(s.audio.reduced);
+        // Nothing else moved; Reset puts the sound back too.
+        let others = Settings {
+            audio: AudioSettings::default(),
+            ..s.clone()
+        };
+        assert_eq!(others, Settings::default());
+    }
+
+    /// The layouts' names are the same in every language; Auto and Mono are words.
+    #[test]
+    fn the_speakers_say_their_layout() {
+        let names: Vec<String> = audio::SPEAKERS.into_iter().map(speakers_label).collect();
+        assert_eq!(
+            names,
+            ["Auto", "Mono", "Stereo", "2.1", "Quad", "5.1", "7.1"]
+        );
+    }
+
+    /// In a panel too short for every row the options scroll: the selected row is shown, with
+    /// the Sound heading over the group's first, arrows say what is above and below, and the
+    /// help and the footer keep their places.
+    #[test]
+    fn the_rows_scroll_in_a_short_panel() {
+        let (settings, mut moved) = (Settings::default(), Settings::default());
+        let mut console = Console::default();
+        console.resize(80, 24);
+        let mut screen = SettingsScreen::default();
+        let shown = |screen: &SettingsScreen, console: &mut Console| {
+            SettingsScreen::draw(screen, console, &settings);
+            text(console)
+        };
+        // The arrows at the rows' right edge, top to bottom (the footer's are its keys).
+        let arrows = |lines: &[String]| -> String {
+            (lines.iter())
+                .filter(|l| !l.contains("select"))
+                .flat_map(|l| l.chars().filter(|c| matches!(c, '↑' | '↓')))
+                .collect()
+        };
+        let lines = shown(&screen, &mut console);
+        let all = lines.join("\n");
+        assert!(
+            all.contains("> Font size") && !all.contains("Back"),
+            "{all}"
+        );
+        assert_eq!(arrows(&lines), "↓", "{all}");
+        to_sound(&mut screen, &mut moved);
+        let lines = shown(&screen, &mut console);
+        let all = lines.join("\n");
+        let at = |s: &str| lines.iter().position(|l| l.contains(s));
+        let heading = at(" Sound ").expect(&all);
+        assert_eq!(at("> Sound effects"), Some(heading + 1), "{all}");
+        assert_eq!(arrows(&lines), "↑↓", "{all}");
+        assert!(
+            at("Synthesised sounds for what you see and hear.").is_some(),
+            "{all}"
+        );
+        // Further down the options scroll, the selected row on the last line.
+        screen.selected = ROWS.len() - 4;
+        let lines = shown(&screen, &mut console);
+        let all = lines.join("\n");
+        assert_eq!(arrows(&lines), "↑↓", "{all}");
+        let at = |s: &str| lines.iter().position(|l| l.contains(s));
+        let reduced = at("> Reduced audio").expect(&all);
+        assert_eq!(at("Only the most important sounds"), Some(reduced + 1));
+        // At the end: Back shown, nothing below.
+        screen.selected = ROWS.len() - 1;
+        let lines = shown(&screen, &mut console);
+        let all = lines.join("\n");
+        assert!(all.contains("> Back") && all.contains("Esc back"), "{all}");
+        assert_eq!(arrows(&lines), "↑", "{all}");
     }
 
     #[test]
@@ -481,8 +834,8 @@ mod tests {
         assert!(s.effects.particles && s.particle_amount == ParticleAmount::Low);
         press(&mut screen, &mut s, Nav::Left);
         assert!(!s.effects.particles);
-        // Past the screen fades: the screen shake, then the weather.
-        for _ in 0..2 {
+        // Past the lighting and the screen fades: the screen shake, then the weather.
+        for _ in 0..3 {
             press(&mut screen, &mut s, Nav::Down);
         }
         press(&mut screen, &mut s, Nav::Enter);

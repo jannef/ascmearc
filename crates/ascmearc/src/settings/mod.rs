@@ -1,4 +1,4 @@
-//! Player settings: font size, reduced effects, color palette, key bindings.
+//! Player settings: font size, reduced effects, color palette, sound, key bindings.
 //!
 //! They live in `settings.toml` in the platform config directory, or under the key
 //! `ascmearc/settings.toml` in the browser's local storage on the web (`storage.rs`). A missing or damaged file means defaults
@@ -8,7 +8,8 @@
 //! ```toml
 //! game_version = "0.25.0" # the build that wrote the file; an older build never heals it
 //! font_px = 18            # logical pixels, 12 to 36
-//! reduced_effects = false # preset: forces every effect below off
+//! reduced_effects = false # preset: forces every effect below off, and basic lighting
+//! lighting = "basic"      # "basic" (per cell, smoothed) or "dynamic" (lights drawn per pixel)
 //! palette = "default"     # "default", "high-contrast", "colorblind"
 //! clock = "24h"           # "24h" (14:32) or "12h" (2:32 PM)
 //! temperature = "celsius" # the status bar's unit: "celsius" (°C) or "fahrenheit" (°F)
@@ -29,6 +30,17 @@
 //! weather = true          # rain falling, splashing, and rings on water
 //! blood = true            # blood stains; not part of reduced effects
 //!
+//! [audio]                 # sound (`audio.rs`; docs/design/audio.md §7)
+//! sound = true            # off: nothing is rendered and nothing plays
+//! master = 60             # percent, 0 to 100; the rows below are each against it
+//! interface = 100
+//! game = 100
+//! alerts = 100
+//! mute_unfocused = true   # desktop: silent while another window is active
+//! mono = false            # the same in both ears
+//! speakers = "auto"       # "auto", "mono", "stereo", "2.1", "quad", "5.1", "7.1"
+//! reduced = false         # reduced audio
+//!
 //! [particle_detect]       # what the game picked `particle_amount` for; gone once the player picks
 //! adapter = "Apple M5"    # the GPU's name, as the host said it
 //! probe = 1               # the version of the host's fill measure
@@ -38,11 +50,13 @@
 //! move_n = ["k", "Numpad8", "ArrowUp"]
 //! ```
 
+pub mod audio;
 pub mod bindings;
 pub mod clock;
 pub mod fixed;
 pub mod keymap;
 pub mod keys;
+pub mod lighting;
 pub mod mods;
 pub mod palette;
 pub mod particle_amount;
@@ -54,7 +68,9 @@ use crate::storage::{self, Backend, Folder};
 use crate::ui::text::{UiText, settings as T, ui_with};
 use ascmearc_core::lang::Arg;
 use ascmearc_core::temperature::Temperature;
+pub use audio::AudioSettings;
 pub use clock::Clock;
+pub use lighting::Lighting;
 pub use palette::{Palette, Role};
 pub use particle_amount::{AmountSource, ParticleAmount};
 
@@ -78,6 +94,8 @@ pub struct Settings {
     pub reduced_effects: bool,
     /// Per-effect switches; an effect runs only when its switch is on and reduced effects is off.
     pub effects: EffectSwitches,
+    /// How the map is lit; basic with reduced effects ([`Settings::effective_lighting`]).
+    pub lighting: Lighting,
     pub palette: Palette,
     /// How times of day are written (status bar, death screen).
     pub clock: Clock,
@@ -92,6 +110,8 @@ pub struct Settings {
     /// How many particles a frame may hold, and where that came from (`particle_amount.rs`).
     pub particle_amount: ParticleAmount,
     pub particle_source: AmountSource,
+    /// The `[audio]` table: sound on or off, the volume rows, the speakers.
+    pub audio: AudioSettings,
 }
 
 /// How temperatures are shown: degrees Celsius (the default) or
@@ -161,7 +181,7 @@ pub struct EffectSwitches {
     /// new effect of that kind reads it too. Off (and with reduced effects), each shows where it
     /// ends, still, or not at all. The settings file's comment and `docs/dev/settings.md` point here.
     pub motion: bool,
-    /// Bloom and glyph glow.
+    /// Bloom and glyph glow, and the embers a fire spell leaves (`ui/embers.rs`).
     pub glow: bool,
     /// Heat haze, and the depth blur of a tower window's view of the ground.
     pub distortion: bool,
@@ -282,6 +302,12 @@ impl Settings {
         self.effects
             .effective(force_reduced || self.reduced_effects)
     }
+
+    /// The lighting drawn: as set, basic with reduced effects (`force_reduced` as above).
+    pub fn effective_lighting(&self, force_reduced: bool) -> Lighting {
+        self.lighting
+            .effective(force_reduced || self.reduced_effects)
+    }
 }
 
 impl Default for Settings {
@@ -290,6 +316,7 @@ impl Default for Settings {
             font_px: DEFAULT_FONT_PX,
             reduced_effects: false,
             effects: EffectSwitches::ALL_ON,
+            lighting: Lighting::Basic,
             palette: Palette::Default,
             clock: Clock::H24,
             temperature: TemperatureUnit::Celsius,
@@ -297,6 +324,7 @@ impl Default for Settings {
             mods: Vec::new(),
             particle_amount: ParticleAmount::Max,
             particle_source: AmountSource::Unchosen,
+            audio: AudioSettings::default(),
         }
     }
 }
@@ -352,6 +380,8 @@ pub fn parse(text: &str) -> Loaded {
             "font_px",
             "reduced_effects",
             "effects",
+            "audio",
+            "lighting",
             "palette",
             "clock",
             "temperature",
@@ -427,6 +457,21 @@ pub fn parse(text: &str) -> Loaded {
             "effects must be a table, not {value}; using the defaults"
         )),
         None => {}
+    }
+    match table.get("audio") {
+        Some(toml::Value::Table(t)) => settings.audio = AudioSettings::read(t, &mut warnings),
+        Some(value) => warnings.push(format!(
+            "audio must be a table, not {value}; using the defaults"
+        )),
+        None => {}
+    }
+    if let Some(value) = table.get("lighting") {
+        match value.as_str().and_then(Lighting::from_id) {
+            Some(lighting) => settings.lighting = lighting,
+            None => warnings.push(format!(
+                "unknown lighting {value} (\"basic\" or \"dynamic\"); using basic"
+            )),
+        }
     }
     if let Some(value) = table.get("palette") {
         match value.as_str().and_then(Palette::from_id) {
@@ -512,6 +557,7 @@ struct FileOut<'a> {
     game_version: &'a str,
     font_px: u32,
     reduced_effects: bool,
+    lighting: &'a str,
     palette: &'a str,
     clock: &'a str,
     temperature: &'a str,
@@ -519,6 +565,7 @@ struct FileOut<'a> {
     #[serde(skip_serializing_if = "<[String]>::is_empty")]
     mods: &'a [String],
     effects: std::collections::BTreeMap<&'static str, toml::Value>,
+    audio: toml::Table,
     #[serde(skip_serializing_if = "Option::is_none")]
     particle_detect: Option<particle_amount::DetectedOut<'a>>,
     bindings: std::collections::BTreeMap<String, Vec<String>>,
@@ -542,12 +589,14 @@ pub fn to_toml(settings: &Settings, bindings: &Bindings) -> String {
         game_version: ascmearc_core::GAME_VERSION,
         font_px: settings.font_px,
         reduced_effects: settings.reduced_effects,
+        lighting: settings.lighting.id(),
         palette: settings.palette.id(),
         clock: settings.clock.id(),
         temperature: settings.temperature.id(),
         language: &settings.language,
         mods: &settings.mods,
         effects: effects_out(settings),
+        audio: settings.audio.table(),
         particle_detect: particle_amount::DetectedOut::of(&settings.particle_source),
         bindings: bindings.to_map(),
     };
@@ -680,6 +729,10 @@ pub fn load_for(args: &Args) -> (SettingsStore, Settings, Bindings) {
     if let Some(code) = &args.lang {
         loaded.settings.language = code.clone();
     }
+    // `--lighting` chooses the lighting for this launch, as the settings screen would.
+    if let Some(lighting) = args.lighting {
+        loaded.settings.lighting = lighting;
+    }
     (store, loaded.settings, loaded.bindings)
 }
 
@@ -774,6 +827,7 @@ mod tests {
                 blood: false,
                 ..EffectSwitches::ALL_ON
             },
+            lighting: Lighting::Dynamic,
             palette: Palette::Colorblind,
             clock: Clock::H12,
             temperature: TemperatureUnit::Fahrenheit,
@@ -781,6 +835,12 @@ mod tests {
             mods: vec!["pride_month".into(), "other".into()],
             particle_amount: ParticleAmount::Low,
             particle_source: AmountSource::Player,
+            audio: AudioSettings {
+                master: 40,
+                speakers: crate::frontend::Speakers::TwoOne,
+                mono: true,
+                ..AudioSettings::default()
+            },
         };
         let mut bindings = Bindings::default();
         bindings

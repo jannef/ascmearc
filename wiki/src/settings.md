@@ -23,9 +23,28 @@ changed in the Controls screen instead; see [Controls](controls-rebinding.md).
 | Color palette | The colors: Default, High contrast, or Colorblind (red-green). See below. |
 | Clock | How the [time of day](time.md#days) is written: 24-hour (`14:32`, the default) or 12-hour (`2:32 PM`). It changes the [status bar](the-screen.md#the-screen) and the death screen; the game itself keeps one clock. |
 | Temperature | The unit the [pause menu](the-screen.md#menus) tells the [temperature](temperature.md) in: °C (Celsius, to start with) or °F (Fahrenheit). See [Temperature and ice](temperature.md). |
-| Language | The language the game's words are shown in, named in that language. It changes at once, the messages already shown included. English is the only one so far, and is the default. |
+| Language | The language the game's words are shown in, named in that language. It changes at once, the messages already shown included. English (the default) and Finnish so far. |
+| Sound effects | Under **Sound**: the game's sounds on or off. Off, nothing is played and no sound device is used. |
+| Volume | How loud everything is, from 0 % to 100 % in steps of 10 (60 % to start with). The three rows below are each a share of it. |
+| Interface | The beeps of menus and of keys that do nothing (100 % to start with). |
+| Game | Steps, doors, blows, spells, and what you hear from out of sight (100 % to start with). |
+| Alerts | What you should not miss (100 % to start with). These still play with Reduced audio. |
+| Mute in background | Silent while another window is active (on to start with). |
+| Mono | The same sound in both ears: nothing is placed left or right. For hearing in one ear. |
+| Speakers | What is plugged in: Auto (the game guesses from your sound device, right for nearly everyone), Mono, Stereo, 2.1, Quad, 5.1, or 7.1. A layout with more speakers than the device has falls back to the device's own. |
+| Reduced audio | Only the most important sounds, and no bursts of them. For players whom bursts of sound tire or startle. |
 | Where are my files? | Opens a screen showing where your settings, save, and logs are, and why, with **Open folder** for each. See [Saving](saving.md#portable-mode). |
 | Reset to defaults | Puts every setting above back to its default. Your [keys](controls-rebinding.md) stay as they are. |
+
+So far the sounds are few: a beep when a key does nothing in play, a tick when a list's cursor
+moves, a beep at the new level when you change a volume row, and in play steps, doors opening and
+closing, blows that hit or miss, the fire, frost, and lightning spells, picking something up, and
+going to another level. Only what you see happen, or are told, makes a sound. Out of sight you
+hear footsteps, doors, fighting, and thunder: only what you [hear](hearing.md#what-you-hear), from
+roughly where it came. A faint sound is quieter and duller than a loud one. Sounds come from
+the left or the right of where they happened, and what you see far away is quieter; **Mono** puts
+them all in the middle. `--no-audio` on the command line starts the game without sound, whatever
+the rows say.
 
 ## Effects never hide anything
 
@@ -43,6 +62,8 @@ Every effect is only for show, and no information depends on one:
   [status bar](the-screen.md#the-screen) shows yours and [look mode](controls-prompts.md#look-mode) names a creature's.
 - Blood is only for show: with the Blood switch off, nothing about a fight changes, and [look
   mode](controls-prompts.md#look-mode) stops mentioning it.
+- Sound tells you nothing the screen does not: every sound is of something you are shown or
+  told, and a sound you hear out of sight is marked on the map either way.
 
 ## Palettes
 

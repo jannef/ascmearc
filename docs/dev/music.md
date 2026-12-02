@@ -3,20 +3,31 @@
 The design is `docs/design/music.md` (the plan, §16; the whole pipeline, §1). This file is
 what is built of it: the `ascmearc-score` crate, whose first stage reads ABC 2.1 text into a
 syntax tree and whose second expands a tune into its Timeline, the notes in the order they are
-played (design §5). Nothing uses the crate yet.
+played (design §5); beside them, the tempo map turns positions into exact seconds and seconds
+into samples (design §7.3); and the third performs a Timeline with its performance file into a
+Score, the event list (design §6, §7); a Score exports to MIDI files (design §13). The
+synthesiser plays notes ("Notes and the player"), and `ascmearc-music` packs a Score, times it
+for a rate, and walks it into the player ("The timed score"). Only `cargo xtask music` uses
+them yet.
 
 "§" with no other name is a section of *The abc music standard 2.1*
 (https://abcnotation.com/wiki/abc:standard:v2.1); "design §" is the design's.
 
 ## The crate
 
-`crates/ascmearc-score`: plain Rust below `ascmearc-core`, no dependency (for its tests
-`proptest`, `insta`, and, to read the corpus's abcjs files and its list of differences,
-`serde_json` and `toml`), no I/O, no clock, no threads, no `unsafe`, and **no floating-point arithmetic**
+`crates/ascmearc-score`: plain Rust below `ascmearc-core`, with one small dependency,
+`serde_spanned` (the place of each value of a performance file; nothing of its own without its
+`serde` feature), and `serde` behind the crate's `serde` feature, on by default, for the
+performance file's types (for its tests `proptest`, `insta`, and, to read the corpus's abcjs
+files, its list of differences, and the performance files, `serde_json` and `toml`; to read
+its MIDI export back, `midi-msg`), no I/O, no
+clock, no threads, no `unsafe`, and **no floating-point arithmetic**
 (design §14): clippy's float-arithmetic lint is denied for the crate in `src/lib.rs`, and
 `src/float_tests.rs` reads the sources, tests included, and fails on a float type named
 anywhere or a float literal in the code (`0.5`, `1e3`, `2_f32`: they compare and call methods
-with no arithmetic). It builds for `wasm32-unknown-unknown`.
+with no arithmetic), but in `src/fixed.rs`, whose `Fixed::from_toml` turns a toml number into
+16.16 fixed point by one multiply by 65536 and one round, both exact. It builds for
+`wasm32-unknown-unknown`.
 
 | Module (`src/abc/`) | What |
 |---|---|
@@ -303,11 +314,386 @@ The *Vorspiel* plays as abcjs plays it, note for note.
   text.
 - `time.rs`'s own tests: reduction, exact arithmetic, overflow as `None`, the order.
 
+## The tempo map
+
+`src/time/tempo.rs` (re-exported from `crate::time`) is design §7.3: `TempoMap::build` takes
+a `TempoPlan` of plain values and gives the map, or a `TempoError` naming what in the plan
+caused it (`Source`: tempo, ramp, or fermata by index; the next stage turns that into a file
+and a line). The plan is the piece's length; its base `tempos` (each a place and a **period**,
+seconds a whole note: `period(beat, bpm)`, or `TempoMark::period` for a `Q:`); its `ramps`
+(from, to, the period they end on, the step); its fermata stretches and their factor; the
+rest after it (the loop's, design §7.4, counted in `T`); and a `grid` that every other time to
+be asked (onsets, ends, lane points) sits on. It needs no performance file: the plan is made
+from the score's `Q:` and a performance's `[tempo]` tables by `perform/tempo.rs` ("The
+performance", below).
+
+The layers, in design §6.3's order: the base tempos, each to the next; each ramp replacing them
+over its span with steps `p_0 + (p_1 − p_0)(k + 1)/N`, where `p_0` is the period in force at the
+ramp's start without it (a base tempo there, or an earlier ramp's held end), its last step's
+tempo holding until the next base tempo (one written at the ramp's very end takes over there)
+or ramp; the fermatas multiplying whatever is under their stretches, whose two ends become
+boundaries. Two equal stretches are one fermata; others that overlap are refused. Neighbours
+with one period are then one segment, so the map is canonical.
+
+The map is `grid` (`D`), `base` (`B`, the lcm of the periods' denominators and the rest's, so a
+pass's length is over `D × B` too: design §7.4), the `segments` (each a `from` in `1/D` whole notes and a
+`period` in `1/B` seconds), and the `end`. `seconds(t)` is `S(t)`, an integer over `D × B` (a
+`Seconds`); `samples(u, rate)` is the one rounding, half up, a floor below zero. The five limits
+of §7.3 are constants: `GRID` (2^32, the expander's), `BASE_MAX` (2^48), `SECONDS_MAX` (2^17),
+`PERIOD_MIN` and `PERIOD_MAX` (2^-14 and 2^15 s a whole note), and `RATE_MAX` (2^20 Hz, which
+`samples` refuses past). They are the bounds of the proof that the `i128` arithmetic cannot
+overflow, not tuning, so they are not data. A sixth, `SEGMENTS_MAX` (2^20), guards memory: a
+ramp's steps are counted before any is made.
+
+Its tests: `time/tempo_tests.rs` by hand (design §7.3's worked example whole, built from the
+*Vorspiel*'s own `Q:` and length: `D` = 8, `B` = 351, the ramp's 1009/39 s, the piece's 10681/39
+s, the last sample at five rates; a fermata's segments; a fermata inside a ramp; two fermatas
+over one stretch; base tempos and ramps; a piece at all five limits at once and one past each,
+refused with its cause); `time/tempo_proptests.rs` (design §15.3, §15.4): over small generated
+plans, the segments cover the piece, `D` is the grid and `B` exactly the lcm of the periods'
+denominators, and every period and `S(t)` equal design §6.3's layers evaluated directly with no
+segment list; over plans at the limits, a plan is refused for its length exactly when its
+seconds (summed from the plan in big integers) pass 2^17, and every sample number of an
+accepted one, at every rate up to 2^20 and below zero, equals one computed in big integers
+(`time/big.rs`, a test-only schoolbook implementation sharing no code with `tempo.rs`).
+
+## The performance
+
+`src/perform/` is design §6, the third stage: a Timeline and its performance file to a `Score`
+(`src/score.rs`, design §7.1). It is built in three parts (design §16, M2c): the first
+performs everything a score's marks and a performance file say but grace notes and ornaments,
+the second plays those, and the third counts the voices (design §9.4).
+
+| Module | What |
+|---|---|
+| `perform/mod.rs` | `compile(texts, performance, defaults, limits)`: parse, expand, perform, every error a `PieceError` placed in its file (`Score` with the `.abc`'s `Diagnostic`, `Performance` or `Defaults` with a line and column); `perform(timeline, tune, performance, defaults, texts, limits)` for a Timeline already made; `tune` |
+| `perform/file.rs` | the performance file's types and `defaults.toml`'s, `Deserialize` behind the crate's `serde` feature (on by default): every value a `Spanned` (re-exported from the `serde_spanned` crate), so an error names its line; unknown fields are errors. `Exact`: an integer or a fraction string, for every number that reaches time (tempos, the rest, the fermata, the breath, every gate, and every length of `[grace]` and `[ornament]`) |
+| `perform/settings.rs` | the mark tables merged, each field from the piece's file or else `defaults.toml`, which must give every one (an ornament's fields one by one); every number's range |
+| `perform/position.rs` | positions: `"17"`, `"17:4"`, `"17:2+1/2"`, `"12@2"`, `"end"` |
+| `perform/notes.rs` | each voice's notes: gains, gates, hairpins, expressions, fermata stretches; the order and the ids |
+| `perform/ornaments.rs` | grace notes placed (design §6.2's table), ornaments to steps, the arpeggio's delays, the extended trill's reach: what `notes.rs` turns into notes |
+| `perform/lanes.rs` | lanes to channel ramps |
+| `perform/tempo.rs` | the tempo map's plan (M2b builds it) and the loop |
+| `perform/voices.rs` | the voice count (design §9.4): `count(score, tails_us)`, the most notes that sound at once, for the piece and each channel, and where each is first reached; `check`, which refuses a piece past the limit or a channel past its `[[voice]].voices`; `dump` |
+| `score.rs` | `Score`, `Channel`, `Note`, `NoteRamp`, `ChannelRamp`, `Loop`; `Score::wire`, the NoteOn/NoteOff view; `Score::pass_seconds` |
+| `pattern.rs` | the query, `Pattern::query(from, to, out)`: events whose onset is in `[from, to)` (design §8); a `Score` answers it by two binary searches |
+| `fixed.rs` | `Fixed`, 16.16: gains in dB, pitches in semitones, pans (never a number that reaches time); `Fixed::from_toml`, the crate's one float, and `float_tests`'s one allowed file |
+
+`assets/music/defaults.toml` holds the starting numbers of design §6.2 (`[dynamics]`, `[gate]`,
+`[time]`, `[grace]`, `[ornament]`); the tests read it, and M4a loads it with the content.
+
+### Decisions the design leaves open
+
+| Question | Answer |
+|---|---|
+| Positions | a pass follows the bar (`"12@2:3"`); the fraction after `+` is a share of a beat, above 0 and below 1. A beat counts from the bar's start, a pickup's too, and must fall inside the bar. Where one time is meant (a ramp's ends, the loop's `from`), a bar played more than once must name its pass; a lane point or an expression in such a bar is on every pass |
+| A lane in a repeated bar | its points rise in the order written, on their first passes; each pass of the repeat gets them all, so `"1" → 0, "1:2" → -6` over a repeated bar 1 falls on each pass |
+| Two points at one position | a step: the curve takes the first on the left and the second from there |
+| A note's gate | the shortest of its articulations (staccato, wedge, tenuto, on the note or its chord); else `[gate].slur` when a slur that holds it goes on past the item where it ends (so a tie's second half decides); else an expression's gate; else its voice's `gate`; else `[gate].default` |
+| A breath | `!breath!` and the phrase marks cut `[gate].breath` from the end of each note that ends where the marked item starts, in its layer, unless the gate cut more; a cut that leaves no length is refused |
+| A hairpin | it runs from its first item's onset to the end of its last; its target is the voice's first dynamic mark after its start, up to its end; with none, it moves `[dynamics].hairpin` and that level holds. As design §6.2 says: a note that starts under it takes the level at its onset as its gain, and only a note **held across** it gets a gain ramp, over the part of the hairpin it sounds through. A note is held across a hairpin when it starts where the hairpin starts or before it and still sounds after (the *Vorspiel*'s horns: the hairpin starts on the held note); a note that starts inside it has no ramp. A voice's hairpins may not overlap, across its layers either, and each must close in its layer |
+| A dynamic | is the voice's, from its item's onset, whichever layer writes it; `sfz` and an accent are on their note only |
+| An expression | holds from its position until the voice's next dynamic mark or its next expression, whichever is first; two may not start on one voice at one time |
+| A fermata | on a note, its own length, ties joined; on a rest, the rest's; on a chord, its first note's |
+| A chord's lengths | each note is gated on its own |
+| A grace's length | its written length (`{g2}` is 2) times `[grace].length`, or `[grace].acciaccatura` for `{/...}`; a grace chord is one grace note of several pitches. Each grace note sounds its whole length (no gate), at the voice's level where it sounds, with the graced note's expression and no accent |
+| Where graces take their time | design §6.2's table. "The note before" is every note of the layer that ends where the graced item starts (a tie's joined note too); its room is its written length less what its own graces took and less the breath when the graced item has one, so that the graces and the breath never together leave it without length; "most of" it is of the shortest such note. With `"on"`, the graced item's notes start after the graces and are that much shorter; "most of" their own note is of the item's shortest, less a breath after it. A note's gate applies to what the graces left it. `[grace].most` is above 0 and **below** 1, so no note is left with no length |
+| Graces with nothing to grace | before a rest: refused at the grace. Inside a tied note (`c-{d}c`): refused by the expander, at the grace (§4.12: the two are one note) |
+| Notes past the limit | `Limits::notes` (design §5.4) holds for the notes **performed**, graces and ornament steps counted, not only the expander's written ones: past it, the piece is refused at the written note whose ornament or grace crosses it |
+| An extended trill on a rest | `!trill(!` or `!trill)!` on a rest is refused by the expander, at the mark (a rest has no ornament; other decorations on a rest are ignored, §4.4) |
+| An ornament's neighbours | the scale degrees below and above the note, in the key in force with the bar's accidentals as they stand at the note, transposed with it: the expander keeps them on each `ChordNote` (`lower`, `upper`), and the performance refuses one outside MIDI's 0 to 127 when an ornament sounds it |
+| Which ornament | `!trill!` `T`; `!mordent!` `!lowermordent!` `M` (main, lower, main: `[ornament].mordent`); `!pralltriller!` `!uppermordent!` `P` (main, upper, main); `!turn!` and `!invertedturnx!` (upper, main, lower, main: `turn`); `!invertedturn!` and `!turnx!` (lower, main, upper, main: `invertedturn`: a stroke through a turn inverts it, in common practice; ABC 2.1 states no equivalence for the two); `!roll!` `~` (main, upper, main, lower, main). On a chord, each note is ornamented with its own neighbours. Two different ones on one note are refused |
+| An ornament's length | it fills the note's **sounding** length, its gate applied, so a staccato trill is a short trill. Its steps are legato, each sounding its whole step; a trill's count is the most whole steps that fit and end on the main note (from `"upper"`, an even count), the rest joining the last; a fixed ornament plays at its step and its last main note holds the rest; a note shorter than the ornament's steps (two for a trill from the upper note) has them shortened alike |
+| An ornament's gain | each step takes the voice's level at its own onset (a trill under a hairpin swells with it), with the note's expression; an accent or an sfz is on its first step only |
+| An extended trill | `!trill(!` to `!trill)!`, both marks on notes: every note from the first to the last, both included, trills as if marked `T`. It opens and closes in its layer; one inside another is refused |
+| An arpeggio | on a chord (on the item or any of its notes): the notes enter `spread` apart, lowest first (unisons as written), each ending where it would have; the spread is shortened so the highest enters before the shortest note ends (at most the shortest's length over the number of notes). On a single note it does nothing |
+| A slide | a pitch ramp on the note's first step, from `[ornament].slide.from` semitones to 0 over `over` whole notes, or the step's length if shorter. A `from` of 0 makes no ramp |
+| An expression's note count | the written notes it reached: not the graces or an ornament's extra steps |
+| Note order | by onset, channel, pitch, then the place written and the length; the id is the index |
+| Where a refusal is placed | in the file and line that caused it: a voice with no `[[voice]]` at the score's `V:` field that first names it (its first bar when the score has none); a lane point that takes the grid past 2^32 at the point; the piece's length, grid, or rest at the `[loop]`, or with no loop at the tempo it starts in (the `[tempo]`'s `bpm`, else the score's first `Q:`) |
+| Ranges | gains −60 to 12 dB (the piece's trim −24 to 12); an accent's and an sfz's 0 to 24; a hairpin's above 0 to 24; pans −1 to 1, a pan with its lanes too; gates above 0 to 1, exact (`"23/25"`, never `0.92`: a gate reaches time, and 16.16 fixed point would add 2^16 to the grid); `breath` 0 to 1 whole note; `fermata` 1 to 8; `[grace]`'s lengths above 0 to 1 whole note and its `most` above 0 and below 1; `[ornament]`'s steps, spread, and slide length 1/256 to 1 whole note, exact (the floor bounds the notes one ornament makes); `slide.from` −24 to 24 semitones; the loop's rest 0 to 60 s; `voices` 1 to 128; `gm` 0 to 127. Nothing is clamped |
+
+### The score's dump
+
+`dump::score(score, name, abc)` (`src/dump.rs`), design §7.5:
+
+```
+score fixture  tune 1  3 bars  length 5/4  5 s  loop from 1:1 rest 4 s  pass 8 s  gain 0.00
+grid 100  base 1                                             D and B
+tempo   0          period 4          bar 0:1                 each segment of the map
+channel 1   B      bass         pan 0.00  gain -3.00  voices 2  gm 44
+note    #1      1/4        +23/100     ch0   C4     60.0000   -13.00 dB  bar 1:1        @9:6
+ramp    #3      gain  1/2        ..73/100     0.00 → 8.92     a note ramp, added to its note
+lane    ch1     gain  3/4        ..5/4        0.00 → -60.00  bar 2:1   a channel's lanes, summed
+expr    "sehr zart"  at 2  B  gain -4.00  notes 2            each expression, and how many notes it reached
+replaced 0 1/4=60                                            a Q: a [tempo] replaced
+ignored none
+warning none                                                 or the parser's warnings, one a line
+```
+
+`Score::warnings` holds the parser's warnings (design §4.1); `compile` fills it, and `perform`,
+which starts from a Timeline, leaves it empty.
+
+A ramp's tempo is printed as its segments, one a step, rather than design §7.5's one line.
+
+### The performance's tests
+
+- `perform/tests.rs`, by hand: each with its events typed in as fractions and fixed point
+  (the values a line of a hairpin takes at a note's end computed apart, with Python's
+  `fractions`): plain notes and the wire view; dynamics, an accent, an sfz; each gate, nested
+  slurs, a tie under a slur's end, a breath; a hairpin between two marks, one with none at its
+  end, a held note under one, a note sounding into one from before; an expression; lanes summed with a step; a `[tempo]` over two
+  `Q:`; a fermata over two voices; design §7.3's worked example from the files (`B` = 351,
+  10681/39 s); the loop after a pickup; a chord of unequal notes; the order; a dynamic in an
+  overlay; a piece restating a default; the query; the dump (an `insta` snapshot on top); the
+  *Vorspiel* with a stand-in performance.
+- `perform/ornament_tests.rs`, by hand, the same way: a grace in each row of design §6.2's
+  table (before, first of its voice, after a rest, longer than `most` of the note before,
+  shortened alike on its own note), `takes = "on"`, an acciaccatura, grace lengths and a grace
+  chord, the gate on what the graces left, a grace after a tie, graces beside a breath, a grace's
+  level; a trill, its neighbour in a flat key and after a bar's accidental, one from the upper
+  note, one that does not fill its note, one over a gated length; a mordent, a pralltriller, a
+  turn, an inverted turn, a roll, a turn on a note shorter than its steps; an extended trill; an
+  arpeggio; a slide; an accent on an ornament; graces and a trill together. `ornaments.rs`'s own
+  tests check the steps and the arpeggio's delays alone.
+- `perform/errors_tests.rs`: every refusal by a fixture that names its file and line.
+- `perform/proptests.rs` (design §15.3), over generated scores with marks, ornaments, and
+  graces and generated performances: every NoteOn has one NoteOff, later; nothing falls off either end and every
+  length is above zero; the lists are sorted and the ids dense; every ramp inside its note; each
+  channel's lanes cover the piece; the tempo map covers it and every time is on its grid; the
+  queries over a cut of the piece, joined, are the list; transposing moves only pitches; doubling
+  `L:` changes nothing; the printed tree performs the same.
+
+### The voice count
+
+`perform/voices.rs` is design §9.4's count: a function of a `Score` and its channels' tails,
+which the loader knows from the patches (M4a calls it after the compile). A tail is given in
+whole microseconds, rounded up from the patch's longest `decay` plus the 5 ms (a longer tail
+only makes the count more generous), so every point is an integer over `D × B × 10^6` and the
+count compares `i128`s.
+
+- A note counts over the closed interval `[S(onset) − g, S(end) + tail + g]`, `g` =
+  `GUARD_US` (250 µs, 1/4000 s). At one point every start is counted before any end: two notes
+  that only meet are two voices.
+- A looped piece is counted on the lead and passes 0 and 1 of the body. A pass no longer than
+  the longest tail and `2g` is refused at the `[loop]` (so a tail reaches at most the next
+  pass); then the stretch from pass 1's start to pass 2's holds every count the piece ever
+  reaches.
+- The refusal is placed at the note whose onset first reaches the peak: "bar 1:3: 3 notes
+  sound at once, the limit is 2 (A holds 2)", with ", pass 2" when that is under the first
+  pass's tails; a channel's: "bar 1:3: voice A sounds 2 notes at once, its [[voice]].voices
+  is 1".
+- `dump` writes `voices  peak N at bar B (limit L)  most ID n` and a line a channel.
+
+Tests: `perform/voices_tests.rs` by hand (closed intervals and the guard to the microsecond, a
+chord, a tail under the next note and across the turn, a lead, the short pass, each refusal
+with its line, the dump, the *Vorspiel*'s peak at seven tails, which is design §9.4's table);
+`perform/voices_proptests.rs` over generated pieces (gates near 1, loops with and without a
+lead, tails from nothing to longer than a bar): the count equals a brute force over six
+passes, is at least the player's peak at seven rates from 8 000 to 768 000 Hz (the notes
+placed on samples as design §10.1 places them, half-open, the tail rounded up), never falls
+when a tail grows, and bounds each channel's. Its regression file holds a case that a zero
+guard fails at 8 000 Hz.
+
+## Notes and the player
+
+Design §9 is built in the synthesiser, `crates/ascmearc-synth` (whose own rules hold: `libm`
+only, no allocation once made, the same bits everywhere). The timed score and the cursor
+drive it ("The timed score").
+
+| Where | What |
+|---|---|
+| `sound.rs` | `Sound::root`, a key number (60 middle C, 0 to 127); `key("F#3")` reads the files' pitch names (`C-1` to `G9`, a `#` or a `b`); `PatchLimits` (`layers`: 2, ceiling 4) |
+| `check.rs` | `validate_patch(sound, limits)`: everything `validate` checks but the layers' `hold` and the whole length; a `root`, one variation, no `jitter`, `limits.layers` layers, and mono and dry (no layer `pan`, `echo`, `reverb`, `lfe`: `Problem::NotInPatch`). A jump may fall as late as a hold of 4 s would reach |
+| `note.rs` | `NoteVoice`: the streaming voice's layers (`voice.rs`'s `LayerVoice::note`), its band's top and DC blocker, and the tail's fade, all in `f64` |
+| `player.rs` | `Player`, `Setup` and `Patch` (the patch's level in dB is given, not measured), `Start`, the `Tables` trait and its `Ramp` records, the grid (`GRID`, 32) |
+| `control.rs` | `Pitch::scaled` (a ratio before the speaker's steps snap it), `Envelope::note` and `release_at` |
+
+### Decisions the design leaves open
+
+| What | As built |
+|---|---|
+| A note's envelope | the rise, held at full, until the note's end (`length / rate` seconds into the note, less the layer's `at`); then the fall from the gain the rise reached. A layer whose `at` is at or after the note's end is silent |
+| A move with no `over` | runs for the note's length; a layer with `repeat` keeps one repeat, as in a sound |
+| Transposition | a pitched layer's pitch times `2^((pitch − root + pitch ramp) / 12)`, the ratio on the grid; a noise's clock is not moved, and neither are the filters |
+| A ramp record | `from` and `to` in samples (a note ramp's of the note's life, a curve's from its pass's origin, below zero in the lead), `start`, `end`, and its `Param` (`Gain`, `Pitch`, `Pan`). The records of one param are one line over the note's life or the pass: before the first its `start`, between two the last begun, after the last its `end`. A note's ramps are one list, sorted by `from`, both params in it; a channel's gain and pan are two |
+| A ramp's units | gain in dB and pitch in semitones, added to the note's own; the channel's gain in dB added too; pan −1 to 1. The gain is `exp(dB × ln 10 / 20)` and the ratio `exp2(semitones / 12)` at each grid point, and both are drawn straight between |
+| The pan | constant power; 0 is `√½` in both ears, and −1 and 1 are exact silence in the other ear (`cos` of a quarter turn is not quite 0) |
+| When a note is let in | on its own sample, as the block renders: `start` holds it (up to `PENDING` times `voices` of them), and the block is rendered in spans between the notes' samples. Who is sounding and who gives way then do not depend on where blocks are cut |
+| Stealing | with `voices` sounding, the one whose level is least gives way (its grid gain times its loudest layer's envelope; a note not yet begun is never the least), the oldest of equals; it falls straight to zero over `steal_fade` from the newcomer's sample. The pool has `voices` places for voices sounding and as many for voices falling; a note that finds none free is not played |
+| A note started at an age | its oscillators' phases are the turns their opening pitch, at the ratio of its first sample, makes in that time; noise, filters, and the DC blocker start from rest |
+| `release_all` | every note's end is now: each layer falls from where it is, and notes not yet begun are let go |
+
+### Tests
+
+`patch_tests.rs` (the pitch names; `validate_patch`'s every refusal; a four-minute drone's
+hold); `note_tests.rs` (a note is its sound with the `hold` set to its length, within the
+`f32` the sound adds its layers in; a sweep with no `over`; a short note's fall; `release`; a
+note at an age against the uninterrupted one); `player_tests.rs` (every key's pitch within a
+cent at 48 kHz, by zero crossings, and four other rates; the length and the tail to the
+sample, zero at both ends, at eleven rates from 8 000 to 768 000 Hz; a four-minute note; a
+gain ramp's level at its ends and at a cut within 0.1 dB; a pitch ramp; a channel's curves
+read from each pass's origin, bit for bit; the pan; any cut into blocks gives the same bits,
+with voices giving way, at every rate; a reset; the sum's order; the stealing rule; a note of
+the lead before its origin; and golden hashes of single notes at 44 100, 48 000, and 96 000
+Hz, `snapshots/ascmearc_synth__player__tests__single_notes_render_to_the_same_bits.snap`).
+Every sample the player puts out in them is checked finite and never subnormal.
+`tests/no_alloc.rs` holds `start`, `render`, `set_mono`, `release_all`, and `reset` under
+`assert_no_alloc` at 8, 48, and 768 kHz.
+
+**What the pool costs** (`tests/pool_cost.rs`, ignored by default; `cargo test -p
+ascmearc-synth --release --test pool_cost -- --ignored --nocapture`): 80 voices of a two-layer
+patch (a saw through a moving resonant low-pass and a pulse), every one sounding with a gain
+ramp and a channel's gain and pan curves, in blocks of 256 frames. The fastest of many short
+slices is taken, so a machine busy with other work measures what it does when it is not
+interrupted. On an Apple M5 Pro core (release, 2026-12-02):
+
+| Rate | ns a voice-sample | 80 voices: a core's share | Half a core: voice-samples a second |
+|---|---|---|---|
+| 48 000 | 40.5 | 16% | 12 340 000 |
+| 192 000 | 38.7 | 59% | 12 920 000 |
+| 384 000 | 38.7 | 119% | 12 930 000 |
+| 768 000 | 38.7 | 237% | 12 940 000 |
+
+So design §10.5's `budget` (half a core) is 12 000 000 voice-samples a second, the starting
+number, confirmed: the *Vorspiel*'s 62 voices play as they are up to 192 kHz.
+
+## The export
+
+`src/midi/` is design §13: `midi::smf(&Score)` and `midi::clip(&Score)` give the bytes of a
+Standard MIDI File (format 1) and of a MIDI 2.0 Clip File (`.midi2`), or an `Error` that names
+its place as the dump does. Pure functions; `cargo xtask music --midi` writes the files to
+`target/music/` (`docs/dev/cli.md`). Never read by the game, never committed.
+
+| Module (`src/midi/`) | What |
+|---|---|
+| `mod.rs` | `Error`; the clock; the conductor's tempos and meters; a channel's controls and a note's ramps, stepped each 1/32 note; a ramped note's peak |
+| `level.rs` | dB to velocities and volumes by `v = max × 10^(dB / 40)`, the standard's §4.14 velocities' curve and General MIDI's volume curve, in integers (a table of `2^(−2^−i)`); pans |
+| `smf.rs` | the `.mid`: a conductor's track and a track a voice; lanes (spare channels) |
+| `clip.rs` | the Clip File, each message's layout with its section of M2-116-U and M2-104-UM |
+
+**Exact time.** Ticks a quarter note are the least common multiple of the denominator of every
+time in the file (notes, ramp steps, tempo segments, bars, the end), in quarter notes. Past
+what the header holds (a `.mid`'s 15 bits, a Clip File's 16) the export is refused, naming
+the note or the place: a time is never rounded. Only a tempo is: a Set Tempo is whole
+microseconds (a `.mid`) or tens of nanoseconds (a Clip File) a quarter note, rounded to the
+nearest, halves up.
+
+**What each format holds**, beyond design §13.1's table:
+
+| Question | Answer |
+|---|---|
+| Levels | a note's velocity from its gain; a channel's volume (controller 7) from its gain, the piece's trim, and its gain lane; both by the curve above. A level above 0 dB is held at the format's top |
+| A note's gain ramp that rises | the volume cannot rise past its full value, so the note's velocity carries the ramps' peak and the ramp is told as a volume falling from it: the sum is the note's level at every step |
+| Pan | −1 to 1 as 0 to 127, 64 the centre (a `.mid`); 0 to 2^32 − 1, 2^31 the centre (a Clip File) |
+| Meters | a time signature where the bars as played change it: a bar's length as played (so a pickup is a short bar) over its meter's denominator, or the smallest power of two above it that makes the count whole, at most 2^7; free meter, none |
+| The loop | not exported: the file is one pass |
+| `.mid` channels | each voice its own, in order, channel 10 skipped; a voice takes a **spare channel** for a unison (two of its notes of one pitch at once) and for a note with ramps of its own while another of its notes sounds; the moved note says why in a text event |
+| `.mid` ports | a port is 16 channels (15, channel 10 skipped): past 15 in all, the voices fill port 0 in order, then port 1, and so on, each voice's track whole on one port and named by a MIDI Port meta event (`FF 21 01 pp`, RP-019); a file of one port has none. A voice of more than 15 channels, or more than 128 ports, is refused. The *Vorspiel*, of 37 voices, takes three |
+| `.mid` pitch ramps | the spare channel's pitch bend, its range (RPN 0) the ramps' most in whole semitones, at least 2 |
+| Clip File channels | a voice is a group and a channel, in order (256 in all) |
+| Clip File notes | a pitch off the grid, and a unison's second note, carry the attribute Pitch 7.9 (rounded to 1/512 semitone) on the lowest note number free on the channel |
+| Clip File ramps | Registered Per-Note Controllers: Volume (#7) and Pitch 7.25 (#3, the absolute pitch, exact: 16.16 shifted by 9), each set back at the note's end, as both persist on the note number. Not per-note pitch bend, whose range would need setting |
+| Clip File layout | the header's Delta Clockstamp and DCTPQ; the tempo and time signature after Start of Clip (M2-116-U §7.1.1, §7.1.2), not in the header; a Delta Clockstamp before every message, of 0 for simultaneous ones; a gap past 2^20 ticks as full Delta Clockstamps each with a NOOP |
+
+The specifications' text (M2-116-U v1.0, M2-104-UM v1.1.2) was read; their bit figures did
+not extract as text, so each message's bit layout is as the specification's prose and three
+open implementations that agree give it (AM_MIDI2.0Lib, cmidi2, ktmidi).
+
+### The export's tests
+
+- `midi/smf_tests.rs`: the round trip of design §15.3. `midi-msg` (MIT; `midly`'s Unlicense is
+  not on `deny.toml`'s list) reads the `.mid` back: every note at its exact tick, of its length
+  and pitch, on its voice's track; each tempo segment at its tick, its microseconds within
+  half of one of the exact period's. By hand: a file's bytes; velocities; a unison's and a
+  ramped note's spare channel; a lane; voices over two ports, and the *Vorspiel* over three; a pickup and a meter change; each refusal with its place.
+- `midi/abcjs_tests.rs`: abcjs's MIDI (kept in each case's `.abcjs.json`) against ours, both
+  read by `midi-msg`, for every corpus case with no mark and no grace note and not in
+  `differences.toml`, performed with every gate at 1: the same notes, voice by voice. abcjs
+  counts 480 ticks a quarter note, so a time off that grid must be within less than one of its
+  ticks, and every other equal; two tuplet cases where abcjs's summed rounding drifts are held
+  to the same pitches in order and every time within less than four of its ticks (`DRIFT`;
+  they drift by up to three), and must still drift.
+- `midi/clip_tests.rs`: a Clip File's words typed from the specifications; its content (read
+  by `midi/read.rs`'s reader, written from the specifications apart from the writer) equal to
+  the `.mid`'s; Pitch 7.9 for a unison and a quarter tone; the per-note controllers; a long gap;
+  a regression snapshot of a two-voice piece. Our code reading our code: not an oracle until
+  another reader of Clip Files exists (design §13.2).
+- `midi/proptests.rs`: the generated pieces of the performance's properties (graces and
+  ornaments among them) export to both, read back, and agree, with pitch ramps added too; or are
+  refused for the clock, which is checked apart from the writer (the lcm of a subset of the
+  file's times passes the limit). At least nine in ten of a fixed run export to each format.
+- `midi/level.rs`: the curve against values worked out in 80-digit decimal arithmetic.
+
+## The timed score
+
+`crates/ascmearc-music` is design §10: between the score crate and the synthesiser, plain data
+and plain functions with no thread, no ring, and no clock (M3b). It depends on the two and on
+nothing else, forbids `unsafe`, and holds to the synthesiser's float rule (its `clippy.toml`
+is the synth's list; it calls no `libm` function: the only float operations are IEEE 754's
+own).
+
+| Module | What |
+|---|---|
+| `pack.rs` | `pack(score, patches, music)`: a `Score`, the sounds its channels name, and the numbers (`Music`: `voices`, `budget`, `least_rate`, `steal_fade`, the patches' `reference` and `window`) to bytes, as plain integers (times in `1/D`, values in 16.16); `Piece::read`, the one reader, which checks everything the timing and the player rely on |
+| `clock.rs` | a piece's exact time at a rate: `N(t)` summed once at each segment's start, `at(t) = samples(S(t) − S(from))` (the score crate's one rounding), the tempo cuts inside a line; `Origins`, the loop's `O_0`, carry, `q`, `r`, `Q`, and the turn |
+| `timed.rs` | `Timed<B: AsRef<[u8]>>`, the timed score's bytes (the layout is in the module's documentation), its reader `Timed::new` and the player's `Tables` over it; `Build`, which makes it in steps (`Progress`), and `Timed::build`; `timed_size`, the one home of its size; `choose`, the rate and the hold |
+| `cursor.rs` | `Cursor`, the walk and the turn; `Mark` (`Part`, frames, rate) and its two words for the seam |
+| `stream.rs` | `MusicStream`: the cursor and a `Player`; `new`, `at` (a mark), `reset`, `render` (with the hold), `set` (`MONO`), `mark` |
+| `render.rs` | `render(packed, rate, blocks, frames)`: the whole chain on one thread, what `cargo xtask music --wav` writes and every golden hash holds |
+
+### Decisions the design leaves open
+
+| What | As built |
+|---|---|
+| What the packed bytes hold | everything the build needs: the Score's tempo map, loop, channels, notes, ramps, and lanes; the patches (as a sound set's bytes); the loader's voice count; and `Music`, the numbers of `limits.toml` and the mix's `[music]` that timing and playing take. So `Timed::build(packed, rate)` takes nothing else |
+| The voice check at pack | `pack` counts the voices (`perform::voices::count`, each channel's tail in whole microseconds, rounded up) and refuses a piece past `voices`; the loader (M4a) still calls `voices::check` first for its message with the bar |
+| A note's gain | its own, its channel's, and the piece's trim, added in fixed point. A channel's pan is in its pan curve (its value plus the lane's; a channel with no pan lane gets one flat record) |
+| **The bounds of a value** (M3a's review) | `Piece::read` refuses a note whose gain, a note ramp's gain, or a gain lane's value is outside −240 to 60 dB (`pack::GAIN`); a pitch outside 0 to 127, a pitch ramp's outside ±48 semitones, a pan outside ±1. At the floor the gains a voice multiplies are 10⁻⁴¹, so no product is near a subnormal (an `f64` is normal to 10⁻³⁰⁸). `Timed::new` holds a timed score's records to the same ranges |
+| A note's seed | the synth's slot seed of its patch's `seed` (or `id`) and the note's id |
+| The patches' level | the root note, one second, rendered by a `Player` at 48 000 Hz, measured by the synth's `Momentary` over the two ears (`window`), and `reference − loudness` (held to the player's ±96 dB; 0 for silence). A centred note is √½ in each ear, which reads 3 dB under one channel |
+| The exact peak | the voices on samples, half-open, `[O + at, O + at + length + tail)`: the lead and the first two passes as placed, and two passes at each turn's length (`q`, and `q + 1`); an end frees its place before a start on the same sample takes it. A build past the pool fails |
+| The steps | the unpacking is one step; then the notes and their ramps 4 096 at a time, a channel's curves a step, a patch's measuring 4 096 frames a step (rendering, then measuring), the peak one step |
+| How the cursor hands the player notes | in pieces of 64 frames, within which a compiled piece starts at most twice its pool (a voice lives at least its 7 ms tail, 56 samples at 8 kHz), well within what the player holds of notes not yet begun |
+| A note whose sample rounds past the next origin | started before the turn, in order: the turn waits for the pass's last note |
+| A resume (`MusicStream::at`) | the place is `samples(frames / rate)` at the new rate into the mark's part; the notes of that part whose life (length and tail) spans it are started at their age, on a player reset to that sample (`Player::reset_at`). A later pass starts as a piece with no lead (origin 0, carry `Q`); the tails of the pass before are not restarted |
+| `reset` | the same piece again from its start. Putting another piece into the same place (design §10.3's `reset(timed)`, for the worklet) would replace the player's patches, which allocates: M6a's, with the worklet's fixed memory |
+| Damaged timed bytes | `Timed::new` checks the counts against the length, every index against its table, and every value against its range; a record asked for by an index past its table reads as a flat zero |
+
+### The timed score's tests
+
+`timed_tests.rs`: sample-exact placement by `O_k + at` (the pickup's lead, passes 0 to 2, the
+first sound on the sample after the note's, at five rates to 768 kHz); tempo changes, tuplets,
+and a fermata against a second implementation of `S(t)` at eleven rates; design §7.3's
+ritardando's last sample at five rates; rates agree within half a sample; `timed_size` equal to
+every build; a lane cut at the ritardando's steps; patch levels the same at every rate; the gain
+bound; damaged bytes; design §7.3's bound (a piece at every limit times at 8, 48, and 768 kHz,
+and one past each limit is refused by `Piece::read`); and `choose` against design §11.5's table.
+`stream_tests.rs`: the first pass is the second and the third (a lane to −60 dB, a pan lane, a hairpin to the end); the lead
+played once; a tail across a whole turn is the only difference between pass 0 and 1, and across
+a turn that is not whole each voice of pass 1 is pass 2's; blocks do not matter (generated cuts,
+a hold of 1 and 3, cuts on the turn); a hold is repetition (2, 3, 4, 10); the turn does not drift
+(a million passes against the closed form, and a carry of 0 that would); each pass of a piece
+begins on `samples(S(from) + k × L)`; a piece with no loop ends after its last tail; a resume at
+another rate and one in the lead; mono; a reset; and golden hashes at three rates
+(`snapshots/ascmearc_music__stream__tests__short_fixtures_render_to_the_same_bits.snap`).
+`proptests.rs`: over generated pieces (pickups, slurs, three tails, loops) at every rate the
+loader's count is at least the exact peak, a pool of exactly the peak plays the bits of a pool
+of 128, and one voice fewer makes somebody give way; arbitrary bytes, and packed pieces and timed
+scores with bytes changed, are refused or play clean. `tests/no_alloc.rs`: `render`, `set`, and
+`reset` under `assert_no_alloc` at 8, 48, and 192 kHz, and under a hold of 3.
+
+`cargo xtask music --wav [--rate HZ] [--seconds S]` writes `target/music/<stem>.wav`
+(`docs/dev/cli.md`); it never plays a sound.
+
 ## Fuzzing
 
 `cargo xtask fuzz abc [--minutes N]` (`xtask/src/fuzz.rs`) runs libFuzzer on
 `crates/ascmearc-score/fuzz` (`fuzz_targets/parse.rs`: the parser returns, its diagnostics
-are placed, and what parses survives the printer), seeded with the corpus. It needs a
+are placed, and what parses survives the printer), seeded with the corpus. `cargo xtask fuzz
+timed` runs it on `crates/ascmearc-music/fuzz` (`fuzz_targets/timed.rs`: `Timed::build` over
+arbitrary bytes, a first byte picking the rate, returns; what it accepts has `timed_size`'s
+size, reads back, and plays clean), seeded with three small pieces packed. It needs a
 nightly toolchain and `cargo-fuzz`, so CI does not run it: a PR that touches the crate runs
 it for ten minutes and posts its output on the PR (design §15.5). A crash it finds becomes a
 case in `corpus/ours/` with its fix. The fuzz package is its own workspace: nothing of it

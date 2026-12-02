@@ -16,9 +16,9 @@ mod unroll;
 mod written;
 
 #[cfg(test)]
-mod corpus_tests;
+pub(crate) mod corpus_tests;
 #[cfg(test)]
-mod proptests;
+pub(crate) mod proptests;
 #[cfg(test)]
 mod tests;
 
@@ -91,21 +91,26 @@ pub fn expand(
     limits: &Limits,
 ) -> Result<Timeline, Diagnostic> {
     expand_tune(file, tune, limits).map_err(|p| {
-        // A second place in the message becomes its line and column.
-        let mut message = String::new();
-        let mut parts = p.message.split('\u{1}');
-        message.push_str(parts.next().unwrap_or(""));
-        while let (Some(offset), Some(rest)) = (parts.next(), parts.next()) {
-            let span = Span {
-                start: offset.parse().unwrap_or(0),
-                end: offset.parse().unwrap_or(0),
-            };
-            let d = diagnostic(text, span, "", "", String::new());
-            message.push_str(&format!("line {}, column {}", d.line, d.column));
-            message.push_str(rest);
-        }
+        let message = resolve_markers(text, &p.message);
         diagnostic(text, p.span, p.section, p.construct, message)
     })
+}
+
+/// A message with each [`place_marker`] in it made into "line L, column C" of `text`.
+pub(crate) fn resolve_markers(text: &str, message: &str) -> String {
+    let mut out = String::new();
+    let mut parts = message.split('\u{1}');
+    out.push_str(parts.next().unwrap_or(""));
+    while let (Some(offset), Some(rest)) = (parts.next(), parts.next()) {
+        let span = Span {
+            start: offset.parse().unwrap_or(0),
+            end: offset.parse().unwrap_or(0),
+        };
+        let d = diagnostic(text, span, "", "", String::new());
+        out.push_str(&format!("line {}, column {}", d.line, d.column));
+        out.push_str(rest);
+    }
+    out
 }
 
 /// Parses and expands in one: the parser's errors, or the expander's one.
@@ -227,6 +232,7 @@ fn expand_tune(file: &AbcFile, number: Option<u32>, limits: &Limits) -> Result<T
                     pass,
                     start,
                     meter: voice.bars[b].meter,
+                    beat: voice.bars[b].beat,
                 })
                 .collect();
         }
@@ -259,6 +265,7 @@ fn expand_tune(file: &AbcFile, number: Option<u32>, limits: &Limits) -> Result<T
         out.push(TimelineVoice {
             id: voice.id.clone(),
             name: voice.name.clone(),
+            span: voice.span,
             items: placed.items,
         });
     }

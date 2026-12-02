@@ -204,6 +204,9 @@ pub(super) struct Inputs<'a> {
     pub smooth: &'a Texels,
     pub sampler: &'a wgpu::Sampler,
     pub light: [&'a Texels; 2],
+    /// Dynamic light's point sources and their reach (`lighting.wgsl`; the probe draws in basic
+    /// light, which binds them but never reads them).
+    pub sources: (&'a Uniform, &'a Texels),
     pub params: ParticleParams,
     pub hdr: bool,
     pub output: TextureFormat,
@@ -252,6 +255,7 @@ impl FillProbe {
             smooth,
             sampler,
             inputs.light,
+            inputs.sources,
         );
         let screen = SIZE.map(|side| side as f32);
         let frame_params = Uniform::new(device, "fill probe", &bytes::frame(screen, TIME));

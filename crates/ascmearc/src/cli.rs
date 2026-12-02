@@ -76,11 +76,22 @@ pub struct Args {
     #[arg(long)]
     pub reduced_effects: bool,
 
+    /// Launch without sound, whatever the settings say: no audio device is opened and no sound
+    /// is made. Captures, clips, and the headless host never have sound.
+    #[arg(long)]
+    pub no_audio: bool,
+
     /// Show the game in this language, by code (a folder under `assets/lang/`: `en`), for this
     /// launch, as if chosen in the settings; a code the content lacks stops the game. Captures
     /// and replays are English without it.
     #[arg(long, value_name = "CODE")]
     pub lang: Option<String>,
+
+    /// Light the map this way for this launch, as if chosen in the settings: `basic` (one light
+    /// a cell, smoothed) or `dynamic` (lights drawn per pixel). Reduced effects draws basic
+    /// light whatever this says.
+    #[arg(long, value_enum)]
+    pub lighting: Option<crate::settings::Lighting>,
 
     /// Window size in physical pixels, e.g. `1280x720`.
     #[arg(long, value_parser = parse_size, default_value = "1280x720")]
