@@ -117,8 +117,13 @@ first sample, so a note started at an age has every partial where it would be.
 
 **Cost.** A sounding partial is one wave and three multiplications a sample; a dead one is a
 comparison. A bank of 16 sines is about 16 sine layers' work while all ring, and falls as they
-die; a voice without partials pays one `Option` check. A `LayerVoice` grows by the bank's
-16 × 48 bytes, inline (no allocation, `tests/no_alloc.rs`).
+die; a voice without partials pays one `Option` check. Measured (release, an Apple M-series
+core, `tests/pool_cost.rs`'s 80 voices with both layers made banks of 16 partials falling over
+30 s): 174 ns a voice-sample at 48 kHz against the plain patch's 46, nearly four times. The
+voice check and `[music].budget` (`docs/design/music.md` §9.4) count voices, not partials, so
+M4b's patches with banks are measured against that budget when they are written. Every
+`LayerVoice` grows by the bank's 16 × 56 bytes, inline, whether it uses one or not (no
+allocation, `tests/no_alloc.rs`): a note voice of four layers is 9.6 kB.
 
 ## 4. The section
 
