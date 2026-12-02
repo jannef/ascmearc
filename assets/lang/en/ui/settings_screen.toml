@@ -4,6 +4,67 @@
 # each text to its panel: a translation longer than the room is cut with `…`, which the screen
 # snapshots check (docs/dev/localization.md "UI text").
 
+# The Sound rows (docs/design/audio.md §7): sound on or off, the volumes, and how it is placed.
+[audio_alerts]
+text = "Alerts"
+
+[audio_alerts_help]
+text = "What you should not miss; these also play in reduced audio."
+
+[audio_game]
+text = "Game"
+
+[audio_game_help]
+text = "Steps, doors, blows, spells, and what you hear from out of sight."
+
+[audio_interface]
+text = "Interface"
+
+[audio_interface_help]
+text = "Beeps of menus and of keys that do nothing."
+
+[audio_master]
+text = "Volume"
+
+[audio_master_help]
+text = "How loud everything is."
+
+[audio_mono]
+text = "Mono"
+
+[audio_mono_help]
+text = "The same sound in both ears; nothing is placed left or right."
+
+[audio_mute_unfocused]
+text = "Mute in background"
+
+[audio_mute_unfocused_help]
+text = "Silent while another window is active."
+
+[audio_percent]
+text = "{percent:bare} %"
+
+[audio_reduced]
+text = "Reduced audio"
+
+[audio_reduced_help]
+text = "Only the most important sounds, and no bursts of them."
+
+[audio_sound]
+text = "Sound effects"
+
+[audio_sound_help]
+text = "Synthesised sounds for what you see and hear."
+
+[audio_speakers]
+text = "Speakers"
+
+[audio_speakers_auto]
+text = "Auto"
+
+[audio_speakers_help]
+text = "What is plugged in. Auto guesses from the device."
+
 # The row after the last option, and the help under each row.
 [back]
 text = "Back"
@@ -171,6 +232,10 @@ text = "Sample: legible text, then  [ marked ]  and  * flagged *"
 
 [sample_accent]
 text = "Sample accent text"
+
+# The heading above the Sound rows.
+[sound_heading]
+text = "Sound"
 
 [temperature]
 text = "Temperature"

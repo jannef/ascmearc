@@ -74,6 +74,13 @@ The game is played from the keyboard, ADOM-style. Every screen tells the player 
 - When a turn's messages overflow, `--more--` pages them; what was only noted during a long action, without stopping it (chatter, footsteps), is passed over, kept in the log. It is presentation only: the rules, replays, and dumps never see pages.
 - Long actions (rest, dig, run, a meal, a long search) stop for whatever would stop a rest.
 
+## Sound
+
+- Every sound is synthesised from numbers in data; there are no recordings. Nothing is told by sound alone: whatever is heard is also shown or said, so a player with the sound off misses nothing.
+- Settings has a Sound group: sound on or off, a master volume and three rows under it (interface, game, alerts), mute in the background, mono, the speakers plugged in, and reduced audio. `--no-audio` launches without sound.
+- No sound is made on the game's thread: it says what should be heard, and the engine's own threads make and mix it. A capture, a replay, and a dump have no sound.
+- How it is built: `docs/dev/audio.md`; the design and what is still to come: `docs/design/audio.md`.
+
 ## Language
 
 - The game is shown in the language the player chooses in Settings, English by default, never guessed from the system. Switching takes effect at once, mid-run included: what was already said reads in the new language too.

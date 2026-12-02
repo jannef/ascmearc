@@ -24,6 +24,8 @@ toml.workspace = true
 tracing.workspace = true
 ascmearc-assets.workspace = true
 ascmearc-core.workspace = true
+# The sound set as bytes, and the maker the host renders it with (`src/audio/`).
+ascmearc-synth.workspace = true
 # The seam (`frontend`) for the library, and each target's host for the binary (`host`).
 ascmearc-engine = { workspace = true, features = ["host"] }
 
@@ -32,6 +34,9 @@ ascmearc-engine = { workspace = true, features = ["host"] }
 # `--install-desktop-entry` (docs/dev/icon.md).
 ascmearc-icon.workspace = true
 directories.workspace = true
+# The desktop's sound: the set-up thread and cpal's devices (docs/design/audio.md §2.3). On
+# Linux cpal needs ALSA's headers (`libasound2-dev`).
+ascmearc-engine = { workspace = true, features = ["audio-device"] }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 wasm-bindgen = "0.2"

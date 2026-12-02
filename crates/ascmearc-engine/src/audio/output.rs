@@ -79,13 +79,21 @@ impl Output {
     pub fn news(&mut self, events: &mut Vec<InputEvent>, mut log: impl FnMut(String)) {
         while let Ok(news) = self.news.try_recv() {
             match news {
-                News::Opened { rate, commands, .. } => {
+                News::Opened {
+                    rate,
+                    channels,
+                    commands,
+                } => {
                     self.commands = Some(commands);
                     self.feed.reopened();
+                    log(format!(
+                        "audio device open: {rate} Hz, {channels} channel(s)"
+                    ));
                     events.push(InputEvent::AudioOpened { rate });
                 }
                 News::Closed => {
                     self.commands = None;
+                    log("audio device closed".into());
                     events.push(InputEvent::AudioClosed);
                 }
                 News::Log(line) => log(line),

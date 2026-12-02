@@ -84,3 +84,39 @@ brighter. At 48 kHz the change is none, to the bit.
 `cargo xtask sfx` renders them as the game does: checked against `limits.toml` and made
 equal by `mix.toml`'s loudness, read with core's own `SoundLimits::from_toml` and
 `SoundMix::from_toml` (a `--from` folder's own pair when it has both).
+
+## In the game
+
+The client's side is `crates/ascmearc/src/audio/` (docs/design/audio.md §2): what the game's
+thread does for a sound, which is to **say what should be heard and nothing more**. It renders
+nothing, holds no buffer, and frees none (the owner's rule); the engine's set-up thread renders
+and its audio thread mixes (docs/dev/client.md "The engine's mixer", "The desktop's output").
+
+- **The maker** (`audio/makers.rs`, `SetMaker`): `ascmearc_synth::set::Maker` behind the seam's
+  `BufferMaker`. `Client::sound` gives one to the host when it starts (`main.rs`'s
+  `host::App::sound`), unless `--no-audio`; the host calls it on its set-up thread only. The
+  game's desktop build turns the engine's `audio-device` feature on (`crates/ascmearc/Cargo.toml`).
+- **The set** (`audio/set.rs`, `Packed`): the content's sounds packed once a content
+  (`ascmearc_synth::set::pack`: every field of every sound, and the mix's `[loudness]` and
+  `[lfe]`), the interface's sounds first so that they are rendered first, then the rest in the
+  content's order. A buffer is a sound's variation slot, numbered by each sound's slots in turn
+  (`Packed::number`); the muffle classes join the order with the heard rules (PR 8). The
+  synthesiser's `set` module documents the bytes; its `Maker` renders a buffer in steps of
+  4096 frames at most, then one step that brings it to the loudness (the measure needs the whole
+  buffer) and trims a spaced sound's end: the same bits as `render` (`set_tests.rs`).
+- **A frame** (`audio/mod.rs`, `Sound::frame`): the levels every frame, from the `[audio]`
+  settings (`settings/audio.rs`): the master and the three rows as `(percent / 100)²`, the Game
+  row on the world, combat, and magic buses (music and ambience have no row yet and play at the
+  master), `mute_unfocused`, and the speakers. The mixer's numbers (`MixParams`, from
+  `mix.toml`: `[voices]`, `[levels]`, `[duck]`, `[limiter]` in linear gain, `[setup].wake`, and
+  `limits.toml`'s `cache_mb`) whenever they change, the first frame among them: the host opens
+  no device before it has them. The set once the host has said `AudioOpened`, and again only for
+  a new content (the Mods screen's Apply); a device that closes and opens again needs nothing
+  from the client.
+- **Sound off** (`[audio].sound = false`): the mixer's numbers are never sent, so no device is
+  opened and nothing is rendered; turned off later, the master is 0 and nothing more is sent.
+  `--no-audio` gives no maker at all: no set-up thread starts. Mono and reduced audio are the
+  director's (PR 6b on): no play is sent yet, so nothing is heard.
+
+`cargo xtask sfx ID... --play` plays sounds through the same output on the default device, as
+the game would (`xtask/src/sfx/play.rs`; docs/dev/cli.md).

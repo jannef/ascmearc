@@ -85,6 +85,19 @@ failed, or gave up after 3 s) is Medium, written as nobody's choice, so the next
 measures again. Each pick logs one line with its reason; the measure in it is what
 calibrating `[limits.detect]` reads.
 
+## Sound
+
+The `[audio]` table (`settings/audio.rs`, `AudioSettings`; docs/design/audio.md §7): `sound`,
+`master`, `interface`, `game`, `alerts` (percent, 0 to 100), `mute_unfocused`, `mono`,
+`speakers` (`"auto"`, `"mono"`, `"stereo"`, `"2.1"`, `"quad"`, `"5.1"`, `"7.1"`: the engine's
+`frontend::Speakers`), and `reduced`; each read on its own, as the rest. The settings screen
+shows them under a Sound heading after Language: a volume steps by 10 with Left and Right
+(Enter does nothing to it), a switch flips, the speakers cycle; fixed keys, no command. What
+the client makes of them is docs/dev/audio.md "In the game". With the Sound rows the options
+are taller than a 24-row window: the screen's options scroll (`settings_screen.rs::scrolled`),
+the selected row on the last line shown and an arrow at the right edge for more above or below;
+the gap before the actions goes first, then the blank line above the help, then the samples.
+
 ## Key bindings
 
 Key bindings (#159) are `Bindings` (`Client::bindings`; `settings/bindings.rs`; text forms,

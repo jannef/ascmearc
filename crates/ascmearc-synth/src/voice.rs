@@ -648,15 +648,54 @@ impl Rendering {
 /// numbers. A sound with no stereo field, no `lfe`, no echo, and no room renders exactly as it
 /// did before any of them existed.
 pub fn render(sound: &Sound, rate: u32, slot: u32, mix: &Loudness) -> Result<Rendering, Error> {
+    let mut voice = voice_for(sound, rate, slot, mix)?;
+    let mut samples = vec![0.0; planar_len(&voice)];
+    voice.fill(&mut samples, 0, voice.samples());
+    Ok(finish(&voice, samples, sound, rate, mix))
+}
+
+/// The voice [`render`] runs for `sound`'s slot `slot`, with the mix's feed: the mix's numbers
+/// and the sound checked first.
+pub(crate) fn voice_for(
+    sound: &Sound,
+    rate: u32,
+    slot: u32,
+    mix: &Loudness,
+) -> Result<Voice, Error> {
     mix.validate()?;
-    let mut voice = Voice::slot(sound, rate, slot)?.fed(mix.crossover)?;
-    let (frames, channels, feed) = (voice.samples(), voice.channels(), voice.has_feed());
-    let mut samples = vec![0.0; frames * (channels + usize::from(feed))];
-    {
+    Voice::slot(sound, rate, slot)?.fed(mix.crossover)
+}
+
+/// How many samples a planar rendering of `voice` holds: every plane's frames.
+pub(crate) fn planar_len(voice: &Voice) -> usize {
+    voice.samples() * (voice.channels() + usize::from(voice.has_feed()))
+}
+
+impl Voice {
+    /// Renders frames `from` to `from + count` of the voice into `samples`, a planar buffer of
+    /// [`planar_len`] (each plane's frames in turn). Called with consecutive spans, from 0, it
+    /// fills what one call over the whole would: any cut into blocks gives the same samples.
+    pub(crate) fn fill(&mut self, samples: &mut [f32], from: usize, count: usize) {
+        let (frames, channels, feed) = (self.samples(), self.channels(), self.has_feed());
         let (ears, low) = samples.split_at_mut(frames * channels);
         let (left, right) = ears.split_at_mut(frames);
-        voice.render_planes(left, (channels == 2).then_some(right), feed.then_some(low));
+        let span = from..from + count;
+        let right = (channels == 2).then(|| &mut right[span.clone()]);
+        let low = feed.then(|| &mut low[span.clone()]);
+        self.render_planes(&mut left[span], right, low);
     }
+}
+
+/// The end of [`render`], after its voice filled `samples`: the rendering brought to the
+/// mix's loudness (§4.6, §4.9), and a spaced sound's silent end cut.
+pub(crate) fn finish(
+    voice: &Voice,
+    mut samples: Vec<f32>,
+    sound: &Sound,
+    rate: u32,
+    mix: &Loudness,
+) -> Rendering {
+    let (channels, feed) = (voice.channels(), voice.has_feed());
     let levelled = if channels == 1 && !feed {
         loudness::level(&mut samples, rate, voice.seconds(), sound.gain, mix)
     } else {
@@ -680,5 +719,5 @@ pub fn render(sound: &Sound, rate: u32, slot: u32, mix: &Loudness) -> Result<Ren
     if sound.spaced() && levelled.loudness.is_some() {
         rendering.trim(rate, mix.trim);
     }
-    Ok(rendering)
+    rendering
 }
