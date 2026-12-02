@@ -9,9 +9,12 @@
 //!   pieces first.
 //! - **Play**: the place's cue in slot 0 on the music bus, once the place has held for
 //!   `[music].start_delay`, from bar 1, faded in over `fade_in`; then the Mono setting.
-//! - **Stop**: when the place is left (a run begins or is continued), over `fade_out`; when the
-//!   Music row reaches 0 or the sound is switched off, over `mute_fade`. A place entered again
-//!   plays its piece again from bar 1, after `start_delay`.
+//! - **Places** ([`place`]): the title with no run, death while the death screen is open, none
+//!   in a run.
+//! - **Stop**: when the place is left (a run begins or is continued, the death screen leads to
+//!   the title), over `fade_out`; when the Music row reaches 0 or the sound is switched off,
+//!   over `mute_fade`. A place entered again plays its piece again from bar 1, after
+//!   `start_delay`; so does the Music row raised from 0, or the sound switched on again.
 //! - **Mono**: a `Set` whenever the setting changes while a piece plays.
 //!
 //! In a capture and with frozen visual time nothing plays, as no effect does; `--no-audio` gives
@@ -46,7 +49,7 @@ pub struct Music {
 pub struct Now<'a> {
     pub settings: &'a AudioSettings,
     pub content: &'a Arc<Content>,
-    /// Where the player is: a place with a cue, or none (a run, for now).
+    /// Where the player is: a place with a cue, or none (a run, for now): [`place`].
     pub place: Option<Place>,
     /// Whether a device is open (the host said `AudioOpened`).
     pub open: bool,
@@ -54,6 +57,16 @@ pub struct Now<'a> {
     pub quiet: bool,
     /// The schedule's clock, in seconds.
     pub clock: f64,
+}
+
+/// The place the client shows: the title with no run, death while the death screen is open
+/// (over the run that ended), and none in a run.
+pub fn place(run: bool, death: bool) -> Option<Place> {
+    match (run, death) {
+        (false, _) => Some(Place::Title),
+        (true, true) => Some(Place::Death),
+        (true, false) => None,
+    }
 }
 
 impl Music {
@@ -103,6 +116,10 @@ impl Music {
         }
         let settings = now.settings;
         let muted = !settings.sound || settings.music == 0;
+        if muted || now.quiet {
+            // Nothing may play: the place's hold begins again, so the piece waits `start_delay`.
+            self.place = Some((now.place, now.clock));
+        }
         let wanted = (now.place)
             .filter(|_| !muted && !now.quiet)
             .and_then(|place| now.content.music().cue(place))

@@ -4,9 +4,14 @@
 # cue is silent. Unknown fields are errors. A mod replaces the file whole.
 #
 #   [[cue]]
-#     place   where: "title" (there is no run: the main menu and every screen over it)
+#     place   where: "title" (there is no run: the main menu and every screen over it), or
+#             "death" (the death screen is open)
 #     piece   the piece's id, the stem of its .abc and .toml
 
 [[cue]]
 place = "title"
 piece = "rheingold_vorspiel"
+
+[[cue]]
+place = "death"
+piece = "wagner_death"

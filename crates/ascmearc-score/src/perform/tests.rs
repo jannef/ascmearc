@@ -672,8 +672,8 @@ fn the_vorspiel_performs() {
 #[test]
 fn the_death_music_performs_with_its_stand_in() {
     // The death scene's score (#2392) with the stand-in performance that sits beside it: every
-    // voice on the sine, looped from bar 16 after the held close. The real one comes with the
-    // death-scene cue.
+    // voice on the sine, looped from bar 16 after the held close. The real one comes after the
+    // death screen's cue (#2304).
     let abc = include_str!("../../../../assets/music/wagner_death.abc");
     let perf = include_str!("../../../../assets/music/wagner_death.toml");
     let parsed = crate::abc::parse(abc).expect("the death music parses");

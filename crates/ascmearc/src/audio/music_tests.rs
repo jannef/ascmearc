@@ -1,6 +1,6 @@
 //! The music's commands (docs/design/music.md §12.3): the cued pieces loaded once a device is
-//! open, the title's piece played after `start_delay` and stopped when it is left, muted by the
-//! Music row and the sound switch, Mono, another content, a capture, and `--no-audio`. And the
+//! open, the title's piece played after `start_delay` and stopped when it is left, the death
+//! screen's from a run and back to the title, muted by the Music row and the sound switch, Mono, another content, a capture, and `--no-audio`. And the
 //! maker the host is given builds the shipped Vorspiel and plays it, from its start and from a
 //! mark.
 
@@ -34,6 +34,18 @@ fn vorspiel(content: &Content) -> u32 {
     index as u32
 }
 
+/// The death music's number.
+fn death(content: &Content) -> u32 {
+    let (index, piece) = content.music().cue(Place::Death).expect("a death cue");
+    assert_eq!(piece.id, "wagner_death");
+    index as u32
+}
+
+/// The places [`frames`] holds.
+const TITLE: Option<Place> = Some(Place::Title);
+const RUN: Option<Place> = None;
+const DEATH: Option<Place> = Some(Place::Death);
+
 /// A command's shape, for comparing: its name, and the piece, fade, or value it carries.
 fn shape(command: &StreamCommand) -> (&'static str, u32, f32) {
     match command {
@@ -46,17 +58,17 @@ fn shape(command: &StreamCommand) -> (&'static str, u32, f32) {
     }
 }
 
-/// The frames' commands, `frames` frames of `settings` at the title (`run` false) or in a run.
+/// The frames' commands, `frames` frames of `settings` in `place`.
 fn frames(
     sound: &mut Sound,
     settings: &AudioSettings,
     content: &Arc<Content>,
-    run: bool,
+    place: Option<Place>,
     frames: usize,
 ) -> Vec<(usize, (&'static str, u32, f32))> {
     let mut out = Vec::new();
     for frame in 0..frames {
-        sound.place = (!run).then_some(Place::Title);
+        sound.place = place;
         let audio = sound.frame(settings, content, &[], FRAME, false);
         out.extend(audio.streams.iter().map(|c| (frame, shape(c))));
     }
@@ -67,27 +79,29 @@ fn frames(
 fn the_title_plays_its_cue_after_the_delay_and_stops_when_left() {
     let (content, settings) = (content(), AudioSettings::default());
     let mix = content.sounds().mix().music;
-    let piece = vorspiel(&content);
+    let (piece, dying) = (vorspiel(&content), death(&content));
     let mut sound = Sound::new(false);
     // No device yet: nothing is said of the music.
-    assert!(frames(&mut sound, &settings, &content, false, 3).is_empty());
-    // A device: the cued piece's bytes, once; the title has held for three frames already.
+    assert!(frames(&mut sound, &settings, &content, TITLE, 3).is_empty());
+    // A device: the cued pieces' bytes, once, in the cues' order; the title has held for three
+    // frames already.
     sound.event(&OPENED);
-    let opened = frames(&mut sound, &settings, &content, false, 10);
+    let opened = frames(&mut sound, &settings, &content, TITLE, 10);
     let at = delay(&content) - 3;
     assert_eq!(
         opened,
         [
             (0, ("load", piece, 0.0)),
+            (0, ("load", dying, 0.0)),
             (at, ("play", piece, mix.fade_in as f32)),
             (at, ("set", 0, 0.0)),
         ]
     );
     // A run: the piece fades out; nothing more while it lasts.
-    let run = frames(&mut sound, &settings, &content, true, 30);
+    let run = frames(&mut sound, &settings, &content, RUN, 30);
     assert_eq!(run, [(0, ("stop", 0, mix.fade_out as f32))]);
     // Back to the title: from bar 1 again, after the delay, and the bytes are not sent again.
-    let back = frames(&mut sound, &settings, &content, false, 20);
+    let back = frames(&mut sound, &settings, &content, TITLE, 20);
     let at = delay(&content);
     assert_eq!(
         back,
@@ -99,7 +113,58 @@ fn the_title_plays_its_cue_after_the_delay_and_stops_when_left() {
     // A device that closes and opens again: the host resumes the piece; the client says nothing.
     sound.event(&InputEvent::AudioClosed);
     sound.event(&OPENED);
-    assert!(frames(&mut sound, &settings, &content, false, 20).is_empty());
+    assert!(frames(&mut sound, &settings, &content, TITLE, 20).is_empty());
+}
+
+#[test]
+fn the_death_screen_plays_its_cue_from_bar_1_and_the_title_takes_over_when_it_is_left() {
+    let (content, settings) = (content(), AudioSettings::default());
+    let mix = content.sounds().mix().music;
+    let (piece, dying) = (vorspiel(&content), death(&content));
+    let mut sound = Sound::new(false);
+    sound.event(&OPENED);
+    assert_eq!(frames(&mut sound, &settings, &content, TITLE, 20).len(), 4);
+    // A run: the Vorspiel fades out.
+    let run = frames(&mut sound, &settings, &content, RUN, 10);
+    assert_eq!(run, [(0, ("stop", 0, mix.fade_out as f32))]);
+    // The player dies: the death screen's piece from bar 1, after the delay.
+    let at = delay(&content);
+    assert_eq!(
+        frames(&mut sound, &settings, &content, DEATH, at + 10),
+        [
+            (at, ("play", dying, mix.fade_in as f32)),
+            (at, ("set", 0, 0.0))
+        ]
+    );
+    // The death screen leads to the title: the death music fades out at once, and the Vorspiel
+    // begins after the delay.
+    assert_eq!(
+        frames(&mut sound, &settings, &content, TITLE, at + 10),
+        [
+            (0, ("stop", 0, mix.fade_out as f32)),
+            (at, ("play", piece, mix.fade_in as f32)),
+            (at, ("set", 0, 0.0))
+        ]
+    );
+    // The title straight to death (a piece playing when the place changes): stopped with its
+    // fade, then the other piece after the delay.
+    assert_eq!(
+        frames(&mut sound, &settings, &content, DEATH, at + 1),
+        [
+            (0, ("stop", 0, mix.fade_out as f32)),
+            (at, ("play", dying, mix.fade_in as f32)),
+            (at, ("set", 0, 0.0))
+        ]
+    );
+    // The Music row at 0 mutes it as it does the title's.
+    let silent = AudioSettings {
+        music: 0,
+        ..settings
+    };
+    assert_eq!(
+        frames(&mut sound, &silent, &content, DEATH, 20),
+        [(0, ("stop", 0, mix.mute_fade as f32))]
+    );
 }
 
 #[test]
@@ -109,38 +174,42 @@ fn the_music_row_and_the_sound_switch_stop_it_and_mono_is_a_control() {
     let piece = vorspiel(&content);
     let mut sound = Sound::new(false);
     sound.event(&OPENED);
-    // The bytes are the piece's as core packed them, for the music's maker.
+    // The bytes are the pieces' as core packed them, for the music's maker.
     let first = sound.frame(&settings, &content, &[], FRAME, false).streams;
-    let [StreamCommand::Load { kind, bytes, .. }] = first.as_slice() else {
-        panic!("{first:?}");
-    };
-    assert_eq!(*kind, MUSIC);
-    assert!(Arc::ptr_eq(
-        bytes,
-        &content.music().all()[piece as usize].packed
-    ));
-    assert_eq!(frames(&mut sound, &settings, &content, false, 20).len(), 2);
+    let loaded = first.as_slice();
+    assert_eq!(loaded.len(), 2, "{first:?}");
+    for (command, number) in loaded.iter().zip([piece, death(&content)]) {
+        let StreamCommand::Load { piece, kind, bytes } = command else {
+            panic!("{first:?}");
+        };
+        assert_eq!((*piece, *kind), (number, MUSIC));
+        let packed = &content.music().all()[number as usize].packed;
+        assert!(Arc::ptr_eq(bytes, packed));
+    }
+    assert_eq!(frames(&mut sound, &settings, &content, TITLE, 20).len(), 2);
     // Mono: a control of the slot, while it plays.
     let mono = AudioSettings {
         mono: true,
         ..settings
     };
     assert_eq!(
-        frames(&mut sound, &mono, &content, false, 3),
+        frames(&mut sound, &mono, &content, TITLE, 3),
         [(0, ("set", 0, 1.0))]
     );
     // The row to 0: stopped over the short fade, and nothing more.
     let silent = AudioSettings { music: 0, ..mono };
     assert_eq!(
-        frames(&mut sound, &silent, &content, false, 20),
+        frames(&mut sound, &silent, &content, TITLE, 20),
         [(0, ("stop", 0, mix.mute_fade as f32))]
     );
-    // Up again: the title has held long since, so it begins at once, in mono.
+    // Up again: from bar 1 after `start_delay`, counted from the last muted frame, as on
+    // entering the place; in mono.
+    let at = delay(&content) - 1;
     assert_eq!(
-        frames(&mut sound, &mono, &content, false, 2),
+        frames(&mut sound, &mono, &content, TITLE, at + 2),
         [
-            (0, ("play", piece, mix.fade_in as f32)),
-            (0, ("set", 0, 1.0))
+            (at, ("play", piece, mix.fade_in as f32)),
+            (at, ("set", 0, 1.0))
         ]
     );
     // The sound switched off: the same.
@@ -149,7 +218,7 @@ fn the_music_row_and_the_sound_switch_stop_it_and_mono_is_a_control() {
         ..mono
     };
     assert_eq!(
-        frames(&mut sound, &off, &content, false, 5),
+        frames(&mut sound, &off, &content, TITLE, 5),
         [(0, ("stop", 0, mix.mute_fade as f32))]
     );
 }
@@ -157,19 +226,21 @@ fn the_music_row_and_the_sound_switch_stop_it_and_mono_is_a_control() {
 #[test]
 fn another_content_stops_and_forgets_the_old_pieces_first() {
     let (content, settings) = (content(), AudioSettings::default());
-    let piece = vorspiel(&content);
+    let (piece, dying) = (vorspiel(&content), death(&content));
     let mut sound = Sound::new(false);
     sound.event(&OPENED);
-    frames(&mut sound, &settings, &content, false, 20);
+    frames(&mut sound, &settings, &content, TITLE, 20);
     let other: Arc<Content> = ascmearc_assets::content().expect("loads").into();
     let fade = content.sounds().mix().music.fade_out as f32;
-    let swapped = frames(&mut sound, &settings, &other, false, 1);
+    let swapped = frames(&mut sound, &settings, &other, TITLE, 1);
     assert_eq!(
         swapped,
         [
             (0, ("stop", 0, fade)),
             (0, ("forget", piece, 0.0)),
+            (0, ("forget", dying, 0.0)),
             (0, ("load", piece, 0.0)),
+            (0, ("load", dying, 0.0)),
             (0, ("play", piece, 0.0)),
             (0, ("set", 0, 0.0)),
         ]

@@ -83,7 +83,7 @@ pub struct Sound {
     known: turn::Known,
     /// The happenings of a turn shown since the last frame, for it to play.
     shown: Option<Vec<turn::Perceived>>,
-    /// Where the player is, for the music: the title until a run is read.
+    /// Where the player is, for the music: the title until the client says otherwise.
     place: Option<Place>,
     /// What the music has been told.
     music: music::Music,
@@ -112,12 +112,16 @@ impl Sound {
         }
     }
 
+    /// Where the player is, for the music: in a run or not, and whether the death screen is
+    /// open ([`music::place`]).
+    pub fn place(&mut self, run: bool, death: bool) {
+        self.place = music::place(run, death);
+    }
+
     /// Reads the run's last shown turn, once: what the player perceived happen in it, for the
     /// frame to play. `motion` is the effect's switch: without it every moment is the turn's
     /// start. Nothing of it reaches the simulation.
     pub fn turn(&mut self, run: Option<&Tracked<Game>>, motion: bool) {
-        // The music's place: no run is the title. A run has no cue yet.
-        self.place = run.is_none().then_some(Place::Title);
         let Some(run) = run else {
             (self.applied, self.shown) = (None, None);
             self.known.clear();
