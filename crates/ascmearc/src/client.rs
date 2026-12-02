@@ -264,6 +264,11 @@ impl Client {
         // as this frame placed it; and the layers are packed.
         let shared = Shared::of(&self.rendering, &self.console);
         match &self.run {
+            // Behind the death screen: the world turns to a paper map and burns away.
+            Some(run) if self.screens.shows_death() => {
+                let (content, settings) = (&self.content, &self.settings);
+                (self.map).present_death(run, content, settings, &self.mode, &self.overlays, shared)
+            }
             Some(run) => {
                 (self.map).present(run, &self.settings, &self.mode, &self.overlays, shared)
             }

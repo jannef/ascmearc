@@ -12,6 +12,7 @@
 //! stands on a ridge there is, glyph lists are not empty, and every number is in its range
 //! (the ranges are here, in [`check`]). Nothing is clamped when it is drawn.
 
+use super::death_scene::{self, DeathScene};
 use super::{Content, ContentError, ParticleKindId};
 use crate::color::Rgb;
 use serde::Deserialize;
@@ -49,6 +50,10 @@ pub struct TitleScene {
     pub fields: Vec<Field>,
     #[serde(default, rename = "emitter")]
     pub emitters: Vec<Emitter>,
+    /// The world behind the death screen turning to a paper map and burning away into this
+    /// night (`death_scene.rs`); without it the death screen stands over the run as it ended.
+    #[serde(default)]
+    pub death: Option<DeathScene>,
 }
 
 impl TitleScene {
@@ -70,6 +75,7 @@ impl TitleScene {
                 .flat_map(|f| f.rows.iter().map(String::as_str)),
         );
         all.push_str(&self.water.glyphs);
+        all.extend(self.death.iter().map(|d| d.flame_glyphs.as_str()));
         all.chars().filter(|c| *c != ' ').collect()
     }
 }
@@ -359,16 +365,22 @@ pub struct Emitter {
 }
 
 /// Checks numbers and glyph lists, naming what is wrong.
-struct Check<'a> {
+pub(super) struct Check<'a> {
     path: &'a str,
 }
 
 impl Check<'_> {
-    fn err(&self, message: String) -> ContentError {
+    pub(super) fn err(&self, message: String) -> ContentError {
         ContentError::new(self.path, message)
     }
 
-    fn within(&self, what: &str, v: f32, min: f32, max: f32) -> Result<(), ContentError> {
+    pub(super) fn within(
+        &self,
+        what: &str,
+        v: f32,
+        min: f32,
+        max: f32,
+    ) -> Result<(), ContentError> {
         if v.is_finite() && (min..=max).contains(&v) {
             Ok(())
         } else {
@@ -384,7 +396,13 @@ impl Check<'_> {
     }
 
     /// A least and a most, each within `min` to `max`.
-    fn range(&self, what: &str, r: [f32; 2], min: f32, max: f32) -> Result<(), ContentError> {
+    pub(super) fn range(
+        &self,
+        what: &str,
+        r: [f32; 2],
+        min: f32,
+        max: f32,
+    ) -> Result<(), ContentError> {
         self.within(what, r[0], min, max)?;
         self.within(what, r[1], r[0], max)
     }
@@ -395,7 +413,7 @@ impl Check<'_> {
         self.within(what, at[1], -1.0, 4.0)
     }
 
-    fn glyphs(&self, what: &str, glyphs: &str, max: usize) -> Result<(), ContentError> {
+    pub(super) fn glyphs(&self, what: &str, glyphs: &str, max: usize) -> Result<(), ContentError> {
         let n = glyphs.chars().count();
         if n == 0 || n > max || glyphs.chars().any(char::is_whitespace) {
             return Err(self.err(format!("{what} is 1 to {max} glyphs, none of them a blank")));
@@ -404,7 +422,12 @@ impl Check<'_> {
     }
 
     /// 1 to `max` colours.
-    fn colors(&self, what: &str, colors: &[Rgb], max: usize) -> Result<(), ContentError> {
+    pub(super) fn colors(
+        &self,
+        what: &str,
+        colors: &[Rgb],
+        max: usize,
+    ) -> Result<(), ContentError> {
         if colors.is_empty() || colors.len() > max {
             return Err(self.err(format!("{what} is 1 to {max} colours")));
         }
@@ -413,7 +436,11 @@ impl Check<'_> {
 
     /// The particle kind named `name`, which runs for as long as the menu stands: one with a
     /// `rate`.
-    fn kind(&self, content: &Content, name: &str) -> Result<ParticleKindId, ContentError> {
+    pub(super) fn kind(
+        &self,
+        content: &Content,
+        name: &str,
+    ) -> Result<ParticleKindId, ContentError> {
         let particles = content.particles();
         let id = (particles.kind_id(name))
             .ok_or_else(|| self.err(format!("unknown particle kind `{name}`")))?;
@@ -438,6 +465,9 @@ pub(super) fn parse(path: &str, text: &str, content: &Content) -> Result<TitleSc
     for emitter in &mut scene.emitters {
         c.place("emitter.at", emitter.at)?;
         emitter.kind = c.kind(content, &emitter.name)?;
+    }
+    if let Some(death) = &mut scene.death {
+        death_scene::check(&c, death, content)?;
     }
     Ok(scene)
 }
@@ -610,6 +640,8 @@ mod tests {
         // Its glyphs are in the content's, so the atlas has them.
         assert!(scene.glyphs().is_subset(&content.glyphs()));
         assert!(scene.frost.is_some());
+        let death = scene.death.as_ref().expect("the death scene");
+        assert_eq!(content.particles().kind(death.embers).id, "death_embers");
     }
 
     #[test]
@@ -664,11 +696,31 @@ mod tests {
                 shipped.replace("opacity = ", "opacity = 9"),
                 "frost.opacity is 9",
             ),
+            (
+                shipped.replace("embers = \"death_embers\"", "embers = \"door_dust\""),
+                "is a burst",
+            ),
+            (
+                shipped.replace("burning = ", "burning = 9"),
+                "death.burning is 9",
+            ),
+            (
+                shipped.replace("burn = [8.0, ", "burn = [80.0, "),
+                "death.burn is",
+            ),
         ];
         for (text, why) in cases {
             let err = load_with(&text).unwrap_err();
             assert!(err.message.contains(why), "{why}: {}", err.message);
         }
+    }
+
+    #[test]
+    fn without_a_death_table_there_is_no_death_scene() {
+        let shipped = shipped();
+        let cut = &shipped[..shipped.find("\n[death]").expect("a [death] table")];
+        let content = load_with(cut).unwrap();
+        assert!(content.title().unwrap().death.is_none());
     }
 
     #[test]

@@ -45,6 +45,7 @@ mod damage_type;
 pub mod danger;
 pub mod data_line;
 pub mod data_word;
+mod death_scene;
 mod decipher;
 #[cfg(test)]
 mod demon_roster_tests;
@@ -310,6 +311,7 @@ pub use creature_spells::{DEFAULT_AREA_COOLDOWN, harms_an_area};
 pub use crystal::{CrystalColour, Crystals, EnchantingRules, RareMaterials};
 pub use damage_type::{CharColors, DamageTypeDef, DamageTypeId, MAX_DAMAGE_TYPES};
 pub use danger::{Count, DangerRule, PlayerScale, Spawning};
+pub use death_scene::DeathScene;
 pub use decipher::DecipherRules;
 pub use dialogue::{
     AfterLines, Dialogue, DialogueId, EconomyLines, GenderWords, Mutter, PartnerWords, PatronWords,

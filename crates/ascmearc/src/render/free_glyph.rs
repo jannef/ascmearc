@@ -139,6 +139,11 @@ impl FreeGlyphs {
     pub fn push(&mut self, glyph: FreeGlyph) {
         self.glyphs.push(glyph);
     }
+
+    /// The glyphs pushed this frame, in order.
+    pub fn glyphs(&self) -> &[FreeGlyph] {
+        &self.glyphs
+    }
 }
 
 /// What [`compose`] last put in a frame, so the next carries only what differs.

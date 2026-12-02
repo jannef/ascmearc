@@ -7,12 +7,17 @@
 //! emitter rows the engine draws. The menu's window is the UI console over it, as over a run.
 //! The painting is made by `render/title/`; this module puts it on the layers.
 //!
+//! Behind the death screen the scene is drawn covered (`death_scene.rs`): where the paper still
+//! is, its light in place of the wash and none of the dabs; elsewhere the night, as much of it
+//! as has come up.
+//!
 //! What moves is a function of visual time only, so a frozen time (`--freeze-time`) draws the
 //! same picture every run. Each switch stills its part: `motion` the clouds and the storm,
 //! `flicker` the stars, the windows, the lava, and the fire's breath, `glyph_animation` the
 //! water's glitter, `particles` the ash, the smoke, and the sparks, `glow` the bloom; reduced
 //! effects leave a still painting.
 
+use super::death_scene::Cover;
 use super::particle_mask;
 use super::presentation::Shared;
 use crate::client::watch::{Revision, Tracked};
@@ -67,12 +72,15 @@ pub(super) struct Memory {
     /// The moment the dabs were last painted for, and they.
     painted: Option<f32>,
     dabs: Vec<FreeGlyph>,
+    /// The cover the light was last laid under (`Cover::key`), if any.
+    covered: Option<(u32, u32)>,
 }
 
 impl Memory {
     /// Forgets what was drawn: the map's layers were another's meanwhile (a run's).
     pub(super) fn forget(&mut self) {
         self.key = None;
+        self.covered = None;
     }
 
     /// A dab's size against a cell: here a particle kind's size is against a dab.
@@ -103,7 +111,10 @@ fn moment(time: f32, rate: f32, moves: bool) -> f32 {
 
 /// Draws the scene on the map's layers: the painting is made when what it is made for
 /// changed, the wash and the particles' emitters when it was or their moment passed, and the
-/// dabs at theirs. Nothing without a scene in the content. Returns whether it drew.
+/// dabs at theirs; under a `cover` (the death scene's), the light is laid under it whenever it
+/// changed too, and the dabs show only as much as the night does where they are. Nothing
+/// without a scene in the content. Returns whether it drew.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn present(
     content: &Tracked<GameContent>,
     settings: &Settings,
@@ -112,6 +123,7 @@ pub(super) fn present(
     light: &mut VisualLight,
     (free, particles): (&mut FreeGlyphs, &mut Layer),
     m: &mut Memory,
+    cover: Option<&Cover>,
 ) -> bool {
     let (layout, effects, visual) = (shared.layout, shared.effects, shared.visual);
     let Some(scene) = content.0.title() else {
@@ -163,6 +175,7 @@ pub(super) fn present(
         emitters,
         painted,
         dabs,
+        covered,
         ..
     } = m
     else {
@@ -176,7 +189,8 @@ pub(super) fn present(
     let time = visual.seconds;
 
     let now = moment(time, WASH_RATE, moves.drift || moves.flicker);
-    if washed.replace(now) != Some(now) {
+    let washing = washed.replace(now) != Some(now);
+    if washing {
         painting.wash(scene, now, moves, wash);
         cells.clear();
         cells.extend(wash.iter().map(|&rgb| CellLight {
@@ -184,7 +198,20 @@ pub(super) fn present(
             saturation: 1.0,
             gain: 1.0,
         }));
-        light.show(IVec2::splat(-MARGIN), lit, cells);
+    }
+    let under = cover.and_then(|c| c.key);
+    if washing || std::mem::replace(covered, under) != under {
+        match cover {
+            Some(cover) if cover.cells.len() == cells.len() => {
+                let laid: Vec<CellLight> = (cells.iter().zip(&cover.cells))
+                    .map(|(&wash, look)| look.light(wash))
+                    .collect();
+                light.show(IVec2::splat(-MARGIN), lit, &laid, &cover.walls);
+            }
+            _ => light.show(IVec2::splat(-MARGIN), lit, cells, &[]),
+        }
+    }
+    if washing {
         emitters.clear();
         if effects.particles {
             let placer = Placer {
@@ -221,8 +248,18 @@ pub(super) fn present(
             });
         });
     }
-    for &glyph in dabs.iter() {
-        free.push(glyph);
+    match cover {
+        None => dabs.iter().for_each(|&glyph| free.push(glyph)),
+        Some(cover) => {
+            for &glyph in dabs.iter() {
+                let shows = cover.night_at(glyph.pos + cell / 2.0);
+                if shows > 0.0 {
+                    let mut glyph = glyph;
+                    glyph.color.alpha *= shows;
+                    free.push(glyph);
+                }
+            }
+        }
     }
     for &row in emitters.iter() {
         particles.emitters.push(row);

@@ -15,6 +15,7 @@ pub mod atlas;
 pub mod clouds;
 pub mod color;
 pub mod console;
+pub mod death;
 pub mod free_glyph;
 pub mod glow;
 pub mod glyph_glow;

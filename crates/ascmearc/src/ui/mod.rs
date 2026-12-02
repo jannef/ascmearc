@@ -36,6 +36,7 @@ pub(crate) mod controls_screen;
 mod craft_pick_screen;
 mod creature_particles;
 mod cursor;
+mod death_scene;
 mod death_screen;
 mod describe_screen;
 mod dev;
@@ -218,7 +219,8 @@ pub(crate) fn draw(shown: &Shown, drawn: &mut Drawn, console: &mut Console) {
         || overlays_changed;
     if changed {
         console.clear();
-        if let Some(game) = game {
+        // Behind the death screen the world is the death scene's: no message line, no status.
+        if let Some(game) = game.filter(|_| !stack.shows_death()) {
             draw_game(
                 console,
                 game,

@@ -112,6 +112,32 @@
 #              Here a kind's `scale` is against a dab, and its cell (what its motion is measured
 #              in) is 1/120 of a span wide and twice as high. A lit kind is lit by the
 #              `[[light]]`s and the night (its own colours under them), not by the wash.
+#
+# [death]      behind the death screen (#2391; docs/dev/rendering.md "The death scene"): the
+#              world where the run ended drains of colour, turns to an old map drawn on
+#              parchment, and burns away from its edges into this night. Without it the death
+#              screen stands over the run as it ended. Times are seconds after the death screen
+#              opened; a [from, to] is when a change begins and when it is done.
+#   settle     how long the world is shown as it was (the last blow lands) before it stands
+#              still (0 to 10)
+#   drain      its colour drains away; paper: it turns to ink on parchment; night: the night
+#              comes up where there is no paper (where the status bar and the messages were)
+#   burn       the first cell catches fire, and the last is gone
+#   still      the moment shown, standing still, with the `motion` effect off
+#   ink, parchment   the map's colours; stain: its browned edges and blotches, `stain_reach`
+#              cells in from the edge (0 to 64); grain: how mottled the parchment is (0 to 1)
+#   hue        how much of a glyph's own colour its ink keeps, as on a hand-coloured map (0 to 1)
+#   faint      the dimmest glyph's ink, a share of the darkest's (0 to 1): what was only
+#              remembered is drawn fainter
+#   patchy     how unevenly the cells turn to paper, a share of `paper`'s length (0 to 1)
+#   scorch     seconds a cell browns before it catches; burning: seconds it burns
+#   ragged     how much noise there is in where the fire runs (0 to 1); holes: how many fires
+#              start inside the sheet besides its edges (0 to 16)
+#   char       a burnt cell's colour; flame: a burning cell's glyph, hot to cooling (1 to 4
+#              colours); flame_glyphs; glow: how much it glows (0 to 1, blooms)
+#   heat       the light a burning cell throws on the paper about it
+#   embers     a particle kind (one with a `rate`, whose `over` is `sky`) rising from
+#              `embers_share` of the burning cells (0 to 1)
 
 seed = 1444
 
@@ -371,3 +397,30 @@ at = [0.8, 0.28]
 [[emitter]]
 kind = "title_embers"
 at = [0.8, 0.26]
+
+[death]
+settle = 0.6
+drain = [0.6, 3.5]
+paper = [3.0, 7.5]
+night = [5.0, 9.0]
+burn = [8.0, 18.0]
+still = 7.5
+ink = "#2a1c10"
+parchment = "#cbb68c"
+stain = "#8c6a3e"
+stain_reach = 5.0
+grain = 0.12
+hue = 0.3
+faint = 0.3
+patchy = 0.2
+scorch = 1.4
+burning = 0.7
+ragged = 0.35
+holes = 3
+char = "#160b05"
+flame = ["#fff0b0", "#ff9a3a", "#c23a10", "#3a1408"]
+flame_glyphs = "^*\"'"
+glow = 0.9
+heat = "#ff8a3a"
+embers = "death_embers"
+embers_share = 0.2

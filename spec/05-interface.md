@@ -36,6 +36,7 @@ The game is played from the keyboard, ADOM-style. Every screen tells the player 
 - The level-up screen opens by itself and cannot be left until its choices are made.
 - The quest log is read-only. Quests are never abandoned.
 - The death screen replaces every other screen. The save is deleted at once.
+- Behind the death screen the place where the character died, as the player saw it, loses its colour, becomes an old map drawn on parchment, and burns away from its edges into the night of the title screen. With reduced effects it is a still paper map.
 
 ## Menus and runs
 

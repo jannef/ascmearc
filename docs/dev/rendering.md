@@ -343,6 +343,49 @@ of small glyphs as a painter lays dabs. `Client::frame` calls
   fingerprint), `render/title/tests.rs` (any size painted and the same every time, the grain
   at small windows, still without motion, the skyline at the bottom, the flashes).
 
+**The death scene** (#2391; `docs/design/death-scene.md`; `[death]` in `assets/data/title.toml`,
+whose header has every field): behind the death screen the world where the run ended drains of
+colour, turns to an old map drawn on parchment, and burns away from its edges into the title
+scene's night. `Client::frame` calls `MapPresentation::present_death` while the death screen is
+open; the UI draws no message line or status bar under it (`ui::draw`). No engine change.
+- **The sheet** (`render/death.rs`, pure): for `settle` seconds the run is presented as it is;
+  then its last frame is copied, `Sheet::take`: the map grid's cells in the viewport, the
+  visual light at each (`VisualLight::sample`, the readability floor baked in, a cell the run
+  did not light fully lit), and the free glyphs over them, placed on the title's grid (the run's
+  map cells are the UI's). Only what the map showed, so only the perception snapshot's. Each
+  cell gets its paper (ink by its glyph's brightness with `hue` of its colour, the parchment a
+  little browner under a bright background), its light's tone (the mottling `grain` and the
+  browned edges and blotches, in the light so the shader eases them from cell to cell), when it
+  turns (low noise, `patchy`), and when it catches (its distance from the sheet's edge and from
+  `holes` fires inside, mixed with noise by `ragged`, spread over `burn`).
+- **A moment** (`Sheet::look`): the light's saturation falls over `drain`; the cell eases to
+  its paper and its light to its tone over `paper`; `scorch` seconds before it catches its light
+  darkens toward `char` and takes `heat`; for `burning` seconds it is a flame glyph
+  (`flame_glyphs`, `flame` hot to cooling) over char with the cell glow byte (`glow`, so bloom
+  takes it) and `heat` as its light; then it is a hole. Off the sheet (where the message line
+  and the status bar were) the night comes up over `night`.
+- **On the layers** (`ui/death_scene.rs`): the title scene is drawn as behind the menu
+  (`title_scene::present`) under a `Cover` worked out at `RATE` (20) moments a second: its light
+  is the paper's where the sheet is and the night's wash times how much of it shows elsewhere,
+  and the night's cells beside the paper are walls (`VisualLight::show`'s `walls`), so neither
+  light eases into the other; its dabs show only over holes. Then the paper's cells are written
+  on the grid, the particle mask is set (holes `seen` and `sky`, paper `sky`: the night's
+  particles only over holes, the embers anywhere), the embers' rows (`embers`, a kind of
+  `data/particles/death.toml` whose `over` is `sky`, from `embers_share` of the burning cells,
+  each emitting while its cell burns), and the sheet's free glyphs (drained, inked, gone when
+  their cell catches). `Layers::Death` owns the map's layers; `MapPresentation::dim` and the
+  particle kinds table treat it as the title. Once all is burnt the picture is the title
+  scene's, so leaving for the main menu changes nothing behind it.
+- **Time**: the seconds since the death screen opened (from visual time 0 under
+  `--freeze-time`, so a capture at `T` shows moment `T`). Switches: `motion` off takes the sheet
+  at once and shows the still moment `still` (the paper map); `flicker` stills the flames;
+  `particles` drops the embers; `distortion` off keeps the panel opaque (`ui/frosted.rs`).
+- Tune with `--content-dir assets --replay <a death> --freeze-time T --capture` and `cargo
+  xtask clip --replay <a death> --to 20 --fps 10` (a death: `cargo dev-cli replay --create
+  --scenario ceaptun --actions "afflict:bleeding*16 afflict:poisoned*8 wait*40"`). Tests:
+  `render/death.rs` (the sheet's place, the floor, drain and paper, the fire's order and its
+  end, determinism), `ui/death_scene.rs` (the moments, the cover), `content/title.rs`.
+
 **The font** (`render/atlas.rs`): JuliaMono Medium (`assets/fonts/JuliaMono-Medium.ttf`, 3.3 MB,
 about 11 000 glyphs), rasterized by fontdue into the atlases. The atlas holds printable ASCII,
 the content's glyphs, and the fixed `GLYPH_RANGES` (Latin-1 and Latin Extended-A and -B, so
