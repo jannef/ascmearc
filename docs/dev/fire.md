@@ -7,7 +7,8 @@ The rule is `world/levels/fire.rs`; the numbers each terrain burns by are its ow
 `assets/data/rules/fire.toml` (`content/fire.rs`, `FireRules`, `Content::fire()`; optional:
 without the file nothing catches fire). Webs burn by the same rule, as one burnable terrain among
 others (docs/dev/webs.md). The spec's bullet: `spec/11-magic.md` "Spells". Wiki: `fire.md`
-(tables `fire-burnable.md` and `fire-harm.md`, made by `xtask/src/wiki/fire.rs`).
+(tables `fire-burnable.md` and `fire-harm.md`, made by `xtask/src/wiki/fire.rs`, which also makes
+`hit-points.md`'s `fire-soot.md` from the file's `soot` and `burnt`).
 
 ## The data
 

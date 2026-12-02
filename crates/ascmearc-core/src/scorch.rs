@@ -13,9 +13,9 @@
 //!   ([`WALL`] percent, half again on a diagonal). A creature struck by it chars its own cell
 //!   ([`blow`]): a little for any blow, more for a big hit or a kill, as blood would have flowed.
 //! - **Ground fire** ([`burn_out`], `world/levels/fire.rs`): a cell burnt out soots what it stood
-//!   beside: each open cell around it that does not burn ([`SOOT`], half across a corner) and the
+//!   beside: each open cell around it that does not burn (the fire rules' `soot`, half across a corner) and the
 //!   faces of the walls toward it ([`WALL`] percent of that), each only once; and a feature that
-//!   burnt away to its ground (a web, a table, a door) chars its own cell ([`BURNT`]). What a
+//!   burnt away to its ground (a web, a table, a door) chars its own cell (`burnt`; both in `data/rules/fire.toml`). What a
 //!   fire leaves of its own (scorched earth, a charred tree) shows the burn already, so it takes
 //!   none.
 //! - **How much**: each cell's share jittered from 60 to 140 % by the hash; amounts add up to
@@ -40,12 +40,6 @@ pub const ZONE: u32 = 24;
 pub const WALL: u32 = 75;
 /// Char any blow of a charring type leaves on its target's cell.
 pub const BLOW: u32 = 3;
-
-/// Char a feature burnt away to its ground (a web, furniture, a door) leaves on its own cell.
-pub const BURNT: u32 = 24;
-/// Soot a burnt-out cell leaves on an open cell beside it (half across a corner), before the
-/// jitter; a wall's face beside it takes [`WALL`] percent of that.
-pub const SOOT: u32 = 8;
 
 /// Keeps char's hashes apart from blood's, should a fire and a blow share a moment.
 const SALT: u64 = 0x5c07_c4a2_f12e_0001;
@@ -115,24 +109,30 @@ pub enum Beside {
     Wall,
 }
 
-/// The char of ground fire burnt out at `at` (module docs), with `seed`: its own cell [`BURNT`]
+/// The char of ground fire burnt out at `at` (module docs), with `seed`: its own cell `burnt`
 /// when `own` (a feature burnt away to its ground), and each cell beside it ([`Dir::ALL`] order)
-/// as `beside` tells it from its position and the direction from `at`: an open one [`SOOT`],
+/// as `beside` tells it from its position and the direction from `at`: an open one `soot`,
 /// a wall [`WALL`] percent of that on its face toward `at`, each half across a corner. In
 /// position order.
-pub fn burn_out(at: Pos, own: bool, beside: impl Fn(Pos, Dir) -> Beside, seed: u64) -> Vec<Burn> {
+pub fn burn_out(
+    at: Pos,
+    own: bool,
+    beside: impl Fn(Pos, Dir) -> Beside,
+    (soot, burnt): (u32, u32),
+    seed: u64,
+) -> Vec<Burn> {
     let jitter = |p: Pos, share: u32| {
         let roll = mix(seed ^ mix(cell_key(p)));
         share * (60 + (roll % 81) as u32) / 100
     };
     let mut out = Vec::new();
     if own {
-        out.push((at, jitter(at, BURNT), 0));
+        out.push((at, jitter(at, burnt), 0));
     }
     for d in Dir::ALL {
         let p = at.step(d);
         let diagonal = d.delta().0 != 0 && d.delta().1 != 0;
-        let share = if diagonal { SOOT / 2 } else { SOOT };
+        let share = if diagonal { soot / 2 } else { soot };
         match beside(p, d) {
             Beside::Nothing => {}
             Beside::Open => out.push((p, jitter(p, share), 0)),
@@ -291,7 +291,9 @@ mod tests {
             (10, 9) => Beside::Nothing,
             _ => Beside::Open,
         };
-        let burns = burn_out(at, false, beside, 5);
+        const SOOT: u32 = 8;
+        const BURNT: u32 = 24;
+        let burns = burn_out(at, false, beside, (SOOT, BURNT), 5);
         let find = |burns: &[Burn], p: Pos| burns.iter().find(|b| b.at == p).copied();
         assert!(find(&burns, at).is_none(), "its own remains show the burn");
         assert!(find(&burns, Pos::new(10, 9)).is_none());
@@ -305,10 +307,14 @@ mod tests {
             burns.windows(2).all(|w| w[0].at < w[1].at),
             "position order"
         );
-        let feature = burn_out(at, true, beside, 5);
+        let feature = burn_out(at, true, beside, (SOOT, BURNT), 5);
         let own = find(&feature, at).expect("a feature burnt away chars its cell");
         assert!((BURNT * 6 / 10..=BURNT * 14 / 10).contains(&u32::from(own.amount)));
-        assert_eq!(burn_out(at, true, beside, 5), feature, "a pure function");
+        assert_eq!(
+            burn_out(at, true, beside, (SOOT, BURNT), 5),
+            feature,
+            "a pure function"
+        );
     }
 
     #[test]

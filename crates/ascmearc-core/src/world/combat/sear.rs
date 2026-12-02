@@ -115,7 +115,7 @@ impl World {
                 Beside::Open
             }
         };
-        let burns = scorch::burn_out(p, own, beside, seed);
+        let burns = scorch::burn_out(p, own, beside, (rules.soot, rules.burnt), seed);
         for burn in burns {
             level.char(content, burn, colors, when);
         }

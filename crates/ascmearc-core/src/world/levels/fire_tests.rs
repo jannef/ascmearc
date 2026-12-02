@@ -437,6 +437,8 @@ fn the_player_sees_a_blaze_in_sight_and_nothing_of_one_out_of_it() {
 #[test]
 fn a_burn_out_soots_what_it_stood_beside() {
     let mut w = hall();
+    let rules = w.content().fire().expect("fire rules");
+    let (soot, burnt) = (rules.soot, rules.burnt);
     // Two grass cells under the north wall; the pond (x 5 to 7, y 2 to 4) beside the first.
     let (a, b) = (cell(8, 1), cell(9, 1));
     lay(&mut w, a, "grass");
@@ -453,7 +455,7 @@ fn a_burn_out_soots_what_it_stood_beside() {
     assert_eq!(char_at(&w, b), None, "still burning: no stain");
     assert_eq!(char_at(&w, cell(7, 2)), None, "water takes none");
     let floor = char_at(&w, cell(8, 2)).expect("the floor beside it");
-    assert!(u32::from(floor.amount) <= crate::scorch::SOOT * 14 / 10);
+    assert!(u32::from(floor.amount) <= soot * 14 / 10);
     let wall = char_at(&w, cell(8, 0)).expect("the wall above it");
     assert!(wall.on_face(crate::geom::Dir::S) && !wall.on_face(crate::geom::Dir::N));
     at(&mut w, start, 36);
@@ -481,7 +483,7 @@ fn a_burn_out_soots_what_it_stood_beside() {
     at(&mut w, then, 72);
     assert_eq!(terrain(&w, t), "floor");
     let own = char_at(&w, t).expect("its own cell charred");
-    assert!(u32::from(own.amount) >= crate::scorch::BURNT * 6 / 10);
+    assert!(u32::from(own.amount) >= burnt * 6 / 10);
 }
 
 /// A whole field burning, timed: a 200×120 outdoor level of dry grass at night, set alight in
