@@ -27,6 +27,7 @@
 pub mod bloom;
 mod bytes;
 pub mod exposure;
+mod fill_probe;
 mod frost;
 mod gpu;
 #[cfg(test)]
@@ -43,8 +44,9 @@ pub(crate) mod tests;
 
 pub use gpu::{Gpu, OFFSCREEN_FORMAT, Offscreen};
 
-use crate::frontend::{Frame, GRID_ANIMS, GridAnim, Light, Post};
+use crate::frontend::{Frame, GRID_ANIMS, GridAnim, Light, ParticleParams, Post};
 use bloom::Bloom;
+use fill_probe::FillProbe;
 use frost::Frosts;
 use particles::ParticleLayer;
 use pipelines::Pipelines;
@@ -120,6 +122,10 @@ pub struct Renderer {
     /// after them.
     glyph_split: u32,
     particles: ParticleLayer,
+    /// The last frame's particle parameters (the fill probe reads its atlas's).
+    particle_params: ParticleParams,
+    /// The fill probe while it runs ([`Frame::measure_fill`]).
+    probe: Option<FillProbe>,
     /// The glow's two draws: the halos under the free glyphs, the glints over them.
     glow_params: [Uniform; 2],
     glow_quads: Quads,
@@ -318,6 +324,8 @@ impl Renderer {
             glyph_group: None,
             glyph_split: 0,
             particles: ParticleLayer::new(gpu),
+            particle_params: ParticleParams::default(),
+            probe: None,
             glow_params,
             glow_quads: Quads::new("glow quads", bytes::GLOW_VERTEX),
             glow_atlas: Texels::new(device, "glow atlas", TextureFormat::Rgba8Unorm),
@@ -411,6 +419,7 @@ impl Renderer {
             (self.glow_quads.buffer).set(gpu, &bytes::glow_vertices(&vertices));
         }
 
+        self.particle_params = frame.particles.params;
         self.particles.take(gpu, &mut frame.particles);
 
         let glyphs = &mut frame.glyphs;
@@ -448,6 +457,39 @@ impl Renderer {
         }
         self.time = frame.map.params.time;
         self.cell_height = frame.map.params.cell_size[1];
+        if frame.measure_fill {
+            self.measure_fill();
+        }
+    }
+
+    /// Starts the fill probe (`fill_probe.rs`), anew if it was running: the host steps it with
+    /// [`Renderer::fill_measured`].
+    fn measure_fill(&mut self) {
+        let inputs = fill_probe::Inputs {
+            frame_layout: &self.pipelines.frame_layout,
+            particles_layout: &self.pipelines.particles_layout,
+            smooth: &self.smooth,
+            sampler: &self.sampler,
+            light: [&self.map.light, &self.map.light_flags],
+            sources: (&self.map.light_sources, &self.map.light_reach),
+            params: self.particle_params,
+            hdr: self.post.bloom,
+            output: self.output,
+        };
+        self.probe = Some(FillProbe::new(&self.gpu, inputs));
+    }
+
+    /// Steps the fill probe a frame's `dt` after the last step, if it runs: a host calls it
+    /// once a tick, drawn or not. Its answer when it has one, for the client's input
+    /// ([`InputEvent::FillMeasured`](crate::frontend::InputEvent::FillMeasured)).
+    pub fn fill_measured(&mut self, dt: std::time::Duration) -> Option<Option<f32>> {
+        let probe = self.probe.as_mut()?;
+        let pipeline = self.pipelines.particles.get(probe.hdr());
+        let answer = probe.step(&self.gpu, pipeline, dt);
+        if answer.is_some() {
+            self.probe = None;
+        }
+        answer
     }
 
     /// The bind groups that were dropped because a texture they named was made anew.

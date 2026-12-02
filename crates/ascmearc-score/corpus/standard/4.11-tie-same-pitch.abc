@@ -1,0 +1,9 @@
+%abc-2.1
+% 4.11: "You can tie two notes of the same pitch together, within or between bars, with a
+% - symbol". A chain of ties is one note (design §5.6).
+X:1
+T:A tie and a chain
+M:4/4
+L:1/4
+K:C
+c2-c2|c-c-c-c|

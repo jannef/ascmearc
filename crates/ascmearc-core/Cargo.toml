@@ -11,6 +11,8 @@ repository.workspace = true
 
 [dependencies]
 ascmearc-lang.workspace = true
+# The sound files read straight into the synthesiser's types (content/sound/).
+ascmearc-synth = { workspace = true, features = ["serde"] }
 flate2.workspace = true
 rand_chacha.workspace = true
 rand_core.workspace = true

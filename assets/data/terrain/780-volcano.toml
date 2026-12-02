@@ -1,4 +1,5 @@
-# A fire mountain standing in a range: impassable, glowing faintly, a thin plume of smoke.
+# A fire mountain standing in a range: impassable, glowing faintly; its fire breathes, it throws
+# sparks, and a plume of smoke is carried east from it (data/particles/fire.toml).
 [[terrain]]
 id = "volcano"
 name = "volcano"
@@ -9,6 +10,11 @@ walkable = false
 transparent = false
 glow = 0.35
 
-# Smoke rising slowly from the crater, now and then.
+[[terrain.particles]]
+kind = "volcano_glow"
+
 [[terrain.particles]]
 kind = "volcano_smoke"
+
+[[terrain.particles]]
+kind = "volcano_sparks"

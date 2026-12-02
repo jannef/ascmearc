@@ -98,6 +98,7 @@ impl Host {
         let arrived = self.arriving.borrow_mut().take();
         match arrived {
             Some(Ok(graphics)) => {
+                self.pump.gpu(graphics.gpu.info.clone());
                 self.graphics = Some(graphics);
                 if std::mem::replace(&mut self.made_before, true) {
                     self.pump.surface_lost();
@@ -128,6 +129,8 @@ impl Host {
         if frame.quit {
             return event_loop.exit();
         }
+        // The page runs no frames while it is hidden, and so measures nothing then.
+        (self.pump).fill_measured(graphics.renderer.fill_measured(elapsed));
         if self.pump.may_draw() && !size.contains(&0) && graphics.draw(size) == Drawn::Lost {
             tracing::warn!("the surface was lost; starting the graphics again");
             return self.start_graphics();

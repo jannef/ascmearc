@@ -1,0 +1,10 @@
+%abc-2.1
+% 4.5: "Multi-measure rests are notated using Z (upper case) followed by the number of
+% measures ... When the number of measures is not given, Z is equivalent to a pause of one
+% measure. By extension ... X". Each Z or X is a bar's length of the meter in force.
+X:1
+T:Bar rests
+M:4/4
+L:1/8
+K:C
+Z2|C8|X|C4 z4|

@@ -1,0 +1,13 @@
+%abc-2.1
+% 4.10: "In combination with P: part notation, it is possible to notate more than two variant
+% endings for a section that is to be repeated a number of times. For example, if the header
+% of the tune contains P:A4.B4 then parts A and B will each be played 4 times. To play a
+% different ending each time, you could write in the tune:
+% P:A
+% <notes> | [1 <notes> :| [2 <notes> :| [3 <notes> :| [4 <notes> |]"
+X:1
+T:Four endings over four playings
+P:A4
+K:C
+P:A
+C | [1 D :| [2 E :| [3 F :| [4 G |]

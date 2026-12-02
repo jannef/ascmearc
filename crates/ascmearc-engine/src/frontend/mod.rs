@@ -21,7 +21,7 @@ pub use audio::{
     BUS_WORLD, BUSES, Buffer, BufferMaker, MixParams, Play, SoundSet, Speakers, Step,
 };
 pub use frame::{CaptureRequest, Falloff, Frame, Frost, Post, Rect, Tint};
-pub use input::{ButtonState, InputEvent, Key, KeyCode, KeyInput};
+pub use input::{ButtonState, FILL_PROBE, GpuInfo, GpuKind, InputEvent, Key, KeyCode, KeyInput};
 pub use layers::{
     Atlas, Bitmap, Cells, Console, ConsoleParams, GRID_ANIMS, GridAnim, GridAnims, Light,
     LightGrid, LightSources, MAX_LIGHTS, PointLight, SDF_EDGE, SDF_RANGE,

@@ -13,8 +13,8 @@ repository.workspace = true
 default = []
 # The wgpu renderer. Off by default: a crate that depends on this one for the seam alone
 # compiles no renderer; the tests turn it on (the dev-dependency below). It logs (once) what a
-# device forced it to cut.
-renderer = ["dep:wgpu", "dep:tracing"]
+# device forced it to cut. In a browser its clock (the fill probe's) is web-time's.
+renderer = ["dep:wgpu", "dep:tracing", "dep:web-time"]
 # The host: a winit window and its loop (or no window, for a capture) that drive an `App` and
 # draw its frames with the renderer; for wasm32 a canvas of the page and the browser's frames
 # (`host::web`). Off by default, as the renderer is; the game turns it on. Each
@@ -106,7 +106,7 @@ web-sys = { version = "0.3", default-features = false, features = [
   "HtmlCanvasElement",
   "Window",
 ], optional = true }
-# The clock: `std::time::Instant` panics in a browser. winit's own.
+# The clock (the host's, the fill probe's): `std::time::Instant` panics in a browser. winit's own.
 web-time = { version = "1", optional = true }
 
 [dev-dependencies]

@@ -48,6 +48,7 @@ fn inputs<'a>(transients: &'a Transients, spells: &'a SpellLights) -> LightInput
         spells,
         eyes: 1.0,
         ease: None,
+        clouds: None,
     }
 }
 
@@ -224,4 +225,22 @@ fn shares_round_trip_through_a_byte() {
         let back = f32::from(share_byte(share)) / 128.0;
         assert!((back - share).abs() <= 0.5 / 128.0);
     }
+}
+
+#[test]
+fn a_light_that_lights_nothing_on_the_grid_takes_no_slot() {
+    // A window on the level's corner, which no light reaches: the lights in view all light
+    // cells elsewhere, so none of them takes one of the shader's `MAX_LIGHTS` slots, which go to
+    // the lights on screen.
+    let (transients, spells) = idle();
+    let world = showcase("wait");
+    let view = world.perception();
+    assert!(view.light_sources().iter().any(|s| s.pos().is_some()));
+    let shadows = Shadows::compute(&view);
+    let mut light = VisualLight::default();
+    let inputs = inputs(&transients, &spells);
+    let size = UVec2::splat(2);
+    light.composite_with(&view, &shadows, inputs, IVec2::ZERO, size, None, true);
+    let sources = light.sources().expect("dynamic light has sources");
+    assert_eq!(sources.lights, Vec::new());
 }

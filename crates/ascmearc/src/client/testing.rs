@@ -35,6 +35,7 @@ impl Client {
             surface: None,
             resend: false,
             reduced_effects: args.reduced_effects,
+            machine: super::amount::Machine::default(),
             content: GameContent(content).into(),
             run: run.map(Tracked::new),
             saves: SaveStore::from_args(args),
