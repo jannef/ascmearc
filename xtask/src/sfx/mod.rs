@@ -29,7 +29,7 @@ mod font;
 mod map;
 mod play;
 mod sheet;
-mod wav;
+pub(crate) mod wav;
 
 use std::path::{Path, PathBuf};
 use std::time::Instant;
@@ -139,7 +139,7 @@ fn parse(args: &[String]) -> Result<Options, String> {
 
 /// The sounds of the toml files at `from` (a folder's files in name order, or one file), each
 /// accepted by the loader's checks. An error names the file and the sound.
-fn load(from: &Path, limits: &Limits) -> Result<Vec<Sound>, String> {
+pub(crate) fn load(from: &Path, limits: &Limits) -> Result<Vec<Sound>, String> {
     let mut files = Vec::new();
     if from.is_dir() {
         let entries =
@@ -188,7 +188,7 @@ fn load(from: &Path, limits: &Limits) -> Result<Vec<Sound>, String> {
 
 /// The limits the sounds at `from` are checked against and the loudness they are rendered at:
 /// `limits.toml` and `mix.toml` of the folder `from`, when it has them, or of the game's.
-fn numbers(from: &Path) -> Result<(Limits, Loudness), String> {
+pub(crate) fn numbers(from: &Path) -> Result<(Limits, Loudness), String> {
     files(from).map(|(limits, mix)| (limits.sound, mix.loudness))
 }
 

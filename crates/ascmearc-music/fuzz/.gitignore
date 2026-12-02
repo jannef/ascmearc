@@ -1,0 +1,6 @@
+# cargo-fuzz's working folders: what it builds, what it finds, and its lock file.
+target
+corpus
+artifacts
+coverage
+Cargo.lock

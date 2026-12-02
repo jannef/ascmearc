@@ -57,6 +57,7 @@ screen, a scenario, a dump layer, or an action. For example:
 ```
 crates/ascmearc-lang   plain Rust below core: the message model, templates, renderer, morphology (docs/dev/localization.md)
 crates/ascmearc-score  plain Rust, no dependency, no floats: scores, ABC 2.1 text to an event list, and its MIDI export (docs/dev/music.md; used only by xtask yet)
+crates/ascmearc-music  plain Rust between score and synth: a piece packed, timed for a rate, and walked into the player (docs/dev/music.md; used only by xtask yet)
 crates/ascmearc-synth  plain Rust, only `libm`: the synthesiser, a sound as numbers in and samples out, the same bits everywhere (docs/design/audio.md; core loads the sound files into its types, xtask renders them)
 crates/ascmearc-core   plain Rust, no engine, deterministic simulation; takes its content as input
 crates/ascmearc-assets the content under assets/ embedded for the binaries (#1587)

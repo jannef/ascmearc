@@ -610,10 +610,17 @@ impl Player {
     /// Every voice free, and the samples counted from 0 again. No allocation; the work is
     /// bounded by the pool.
     pub fn reset(&mut self) {
+        self.reset_at(0);
+    }
+
+    /// Every voice free, and the next sample's number `position`: a stream that begins in the
+    /// middle of its piece (a resume, music §11.6) counts its samples as the piece does, so its
+    /// notes' origins are the piece's. No allocation; the work is bounded by the pool.
+    pub fn reset_at(&mut self, position: u64) {
         self.places.fill(None);
         self.order.clear();
         self.pending.clear();
-        self.position = 0;
+        self.position = position;
     }
 
     /// Reads every pan as 0 (`true`), or as written: from the next block on.

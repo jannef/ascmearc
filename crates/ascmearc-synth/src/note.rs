@@ -50,12 +50,12 @@ pub(crate) struct NoteVoice {
 }
 
 /// The tail of a note of `patch` in seconds: its longest layer's `decay` and [`TAIL`].
-pub(crate) fn tail_seconds(patch: &Sound) -> f64 {
+pub fn tail_seconds(patch: &Sound) -> f64 {
     longest_decay(patch) + TAIL
 }
 
 /// The tail of a note of `patch` in samples at `rate`: [`tail_seconds`] rounded up.
-pub(crate) fn tail_samples(patch: &Sound, rate: f64) -> u64 {
+pub fn tail_samples(patch: &Sound, rate: f64) -> u64 {
     libm::ceil(tail_seconds(patch) * rate) as u64
 }
 
