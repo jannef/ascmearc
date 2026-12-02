@@ -641,6 +641,7 @@ budget` (`timed::choose`), so the budget stays honest at every rate.
   | bassoon (its saw two copies) | 0.80 | 0.830 |
   | harp (a pluck) | 0.41 | 0.490 |
   | timpani (two banks, ten partials) | 2.41 | 2.920 |
+  | portative (`organ.toml`: two banks, six partials, a breath; measured alone, load about 14) | 1.14 | 1.880 |
 
   The stages alone (`the_stages_cost`, the same machine): a sine voice 0.42 of the planning
   voice, each copy 0.055, a partial 0.20, a fixed corner 0.073, a moving one 0.39 and `bright`
@@ -930,7 +931,11 @@ its file's header). `data/sounds/music.toml` holds the orchestra's patches (the 
 sections, the harp a pluck, the brass and woodwinds with their stages, the timpani two banks of
 partials) and the fixture's `sine`. With them the Vorspiel's peak is 63 and the death music's
 94 (its closing chord under the tails of bar 21), under `voices = 120`, the rule's number for
-94 (design §9.4).
+94 (design §9.4). The tavern's set (#2457), `tavern_set`: three medieval pieces in one tune
+(the Robertsbridge estampie, a saltarello of Add. 29987, "Sumer is icumen in"; `assets/music/README.md`),
+looped from bar 1 on `data/sounds/organ.toml`'s `portative`, a patch in a file of its own (a
+patch may stand in any sounds file): peak 6, 11.28 planning voices. No cue names it yet: the
+organist's diegetic playing is #2457's second part.
 
 ### The check
 

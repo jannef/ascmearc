@@ -352,13 +352,20 @@ fn the_stages_cost() {
 #[test]
 #[ignore = "a measurement: run in release with --ignored --nocapture"]
 fn the_shipped_patches_cost() {
-    let text = include_str!("../../../assets/data/sounds/music.toml");
-    let file: File = toml::from_str(text).expect("the patches read");
+    // The orchestra's file and the portative's own (`organ.toml`).
+    let texts = [
+        include_str!("../../../assets/data/sounds/music.toml"),
+        include_str!("../../../assets/data/sounds/organ.toml"),
+    ];
+    let sounds = texts.into_iter().flat_map(|text| {
+        let file: File = toml::from_str(text).expect("the patches read");
+        file.sounds
+    });
     let base = cost_at(&patch(), &[48_000])[0];
     println!("planning voice: {base:.1} ns a voice-sample");
     println!("| Patch | ns a voice-sample | Against the planning voice | The model |");
     println!("|---|---|---|---|");
-    for sound in file.sounds {
+    for sound in sounds {
         let ns = cost_at(&sound, &[48_000])[0];
         let model = f64::from(cost(&sound)) / f64::from(UNIT);
         let flag = if ns / base > model { "  UNDER" } else { "" };

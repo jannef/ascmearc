@@ -468,7 +468,12 @@ fn a_piece_or_a_stream_with_no_room_is_silence_and_a_line_not_a_trap() {
 
 #[test]
 fn the_shipped_pieces_streams_fit_the_room_at_every_rate() {
-    for id in ["fixture", "rheingold_vorspiel", "wagner_death"] {
+    for id in [
+        "fixture",
+        "rheingold_vorspiel",
+        "tavern_set",
+        "wagner_death",
+    ] {
         let packed = packed(id);
         // Auto at every rate; Max, the largest pool (every section's players, #2451), up to
         // 96 kHz (`STREAM_ROOM`).

@@ -78,11 +78,21 @@ fn the_shipped_pieces_load_and_pack() {
     let music = content.music();
     assert_eq!(music.limits(), &MusicLimits::default(), "limits.toml");
     let ids: Vec<&str> = music.all().iter().map(|p| p.id.as_str()).collect();
-    assert_eq!(ids, ["fixture", "rheingold_vorspiel", "wagner_death"]);
+    assert_eq!(
+        ids,
+        [
+            "fixture",
+            "rheingold_vorspiel",
+            "tavern_set",
+            "wagner_death"
+        ]
+    );
     // With their patches (M4b): the peaks `limits.toml`'s `voices` is set from (design §9.4).
     assert_eq!(music.get("rheingold_vorspiel").expect("loaded").peak, 63);
     // The death music: bar 22's chord under the tails of bar 21's last eighths.
     assert_eq!(music.get("wagner_death").expect("loaded").peak, 94);
+    // The tavern's set (#2457): the estampie's chords in both hands under their tails.
+    assert_eq!(music.get("tavern_set").expect("loaded").peak, 6);
     assert!(music.warnings().is_empty(), "{:?}", music.warnings());
     let mut total = 0;
     for piece in music.all() {
@@ -108,10 +118,10 @@ fn the_shipped_pieces_load_and_pack() {
     assert!(patches.contains(&"sine") && patches.contains(&"violins") && patches.contains(&"harp"));
     for id in patches {
         assert!(content.sounds().get(id).is_none(), "{id} is a sound");
-        assert_eq!(
-            content.sounds().patch_file(id),
-            Some("data/sounds/music.toml")
-        );
+        // The orchestra's file, and the portative's own (a patch may stand in any sounds file).
+        let file = if id == "portative" { "organ" } else { "music" };
+        let file = format!("data/sounds/{file}.toml");
+        assert_eq!(content.sounds().patch_file(id), Some(file.as_str()));
     }
 }
 
@@ -511,7 +521,7 @@ fn the_rules_never_read_a_piece() {
         &limits.replace("voices = 120", "voices = 124"),
     );
     let other = Content::load(&files).expect("changed music loads");
-    assert_eq!(other.music().all().len(), 4);
+    assert_eq!(other.music().all().len(), 5);
     let builtin = crate::test_support::builtin();
     assert_ne!(
         other.music().get("fixture").map(|p| &p.packed),

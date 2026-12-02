@@ -689,6 +689,45 @@ fn the_death_music_performs_with_its_performance() {
 }
 
 #[test]
+fn the_tavern_set_plays_its_three_tunes_in_turn_and_loops_to_the_first() {
+    // The tavern's set (#2457): the estampie with its two endings (bars 1-46 twice, then each
+    // ending, and our bar of rest: 118 bars of 4/4), the saltarello's four partes each
+    // repeated (82 bars of 6/8), and the rota's 48 bars of 3/2; then round to bar 1.
+    let abc = include_str!("../../../../assets/music/tavern_set.abc");
+    let perf = include_str!("../../../../assets/music/tavern_set.toml");
+    let parsed = crate::abc::parse(abc).expect("the set parses");
+    let timeline =
+        crate::expand::expand(abc, &parsed.file, None, &Limits::DEFAULT).expect("the set expands");
+    let s = piece(abc, perf);
+    assert_eq!(s.channels.len(), 3);
+    // The estampie's ornament signs (!pralltriller!) are three notes each.
+    let ornaments: usize = abc
+        .lines()
+        .filter(|line| !line.starts_with('%'))
+        .map(|line| line.matches("!pralltriller!").count())
+        .sum();
+    assert_eq!(ornaments, 10);
+    assert!(s.notes.len() > timeline.note_count());
+    let estampie = Time::whole(118);
+    let saltarello = Time::new(82 * 3, 4).expect("a time");
+    let rota = Time::new(48 * 3, 2).expect("a time");
+    let at_salt = estampie.checked_add(saltarello).expect("a time");
+    assert_eq!(s.length, at_salt.checked_add(rota).expect("a time"));
+    // Each tune starts on its own tempo.
+    let grid = i64::try_from(s.tempo.grid).expect("a grid");
+    let starts: Vec<Time> = s
+        .tempo
+        .segments
+        .iter()
+        .map(|seg| Time::new(i64::try_from(seg.from).expect("a time"), grid).expect("a time"))
+        .collect();
+    assert_eq!(starts, [Time::ZERO, estampie, at_salt]);
+    let turn = s.looped.as_ref().expect("the set loops");
+    assert_eq!(turn.from, Time::ZERO);
+    assert!(s.notes.iter().all(|n| n.length.is_positive()));
+}
+
+#[test]
 fn the_vorspiels_sehr_zart_softens_and_joins_the_trumpets_from_bar_113() {
     // The score's PERFORMANCE NOTES: "113 Tr1 Tr2 Tr3 BTr "sehr zart"". The trumpets write no
     // dynamic, so it holds to the end (design §6.1): every note of theirs from bar 113 is 4 dB
