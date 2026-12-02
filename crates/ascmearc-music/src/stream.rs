@@ -1,7 +1,8 @@
 //! The stream (design §10.3): a timed score, its cursor, and a player, together. It is what
 //! the seam's `Stream` wraps (in the client's maker, M5; in `mixed_tests.rs`, the engine's
-//! mixer): [`MusicStream::render`] is the cursor's block, and [`MusicStream::set`] takes the
-//! one control music has, mono.
+//! mixer): [`MusicStream::render`] is the cursor's block, and [`MusicStream::set`] takes its
+//! controls: mono, and a piece placed in the world's balance and muffle ([`PAN`], [`MUFFLE`]:
+//! `ascmearc_synth::place`, #2457), which a stream never placed leaves untouched, bit for bit.
 //!
 //! - **It says when it has ended**: a looped piece never does; one with no loop once its last
 //!   voice's tail is over.
@@ -16,6 +17,7 @@
 //!   [`Band`](crate::band::Band) of threads, when the stream is rendered ahead of the audio
 //!   thread). The same bits either way.
 
+use ascmearc_synth::place::Placer;
 use ascmearc_synth::{Crew, InTurn, Player};
 
 use crate::Error;
@@ -28,6 +30,14 @@ const HELD: usize = 256;
 /// The control that reads every pan as 0: any value but 0 is on.
 pub const MONO: u16 = 0;
 
+/// The control that places the stream left or right: −1 to 1, a balance (a piece placed in the
+/// world, #2457). 0, the middle, is where every stream starts.
+pub const PAN: u16 = 1;
+
+/// The control that muffles the stream: a low-pass's corner in Hz, as a muffled sound's
+/// (a piece heard through a door, #2457); 0, where every stream starts, is none.
+pub const MUFFLE: u16 = 2;
+
 /// A piece sounding: see the module's documentation.
 #[derive(Debug)]
 pub struct MusicStream<B: AsRef<[u8]>, C = InTurn> {
@@ -38,6 +48,8 @@ pub struct MusicStream<B: AsRef<[u8]>, C = InTurn> {
     /// The frame being held, and the copies of it still to write.
     frame: [f32; 2],
     copies: u32,
+    /// Its balance and muffle ([`PAN`], [`MUFFLE`]), at the device's rate.
+    placer: Placer,
 }
 
 impl<B: AsRef<[u8]>> MusicStream<B> {
@@ -63,7 +75,9 @@ impl<B: AsRef<[u8]>, C: Crew<Timed<B>>> MusicStream<B, C> {
             None => Cursor::new(&timed),
             Some(mark) => Cursor::at(&timed, mark, &mut player)?,
         };
+        let placer = Placer::new(timed.rate().saturating_mul(timed.hold()));
         Ok(MusicStream {
+            placer,
             cursor,
             timed,
             player,
@@ -78,6 +92,16 @@ impl<B: AsRef<[u8]>, C: Crew<Timed<B>>> MusicStream<B, C> {
         self.cursor = Cursor::new(&self.timed);
         self.player.reset();
         self.copies = 0;
+        self.placer.reset();
+    }
+
+    /// From `mark` again ([`MusicStream::at`]), every voice free, in the middle and unmuffled:
+    /// what [`MusicStream::reset`] is for a start. No allocation; the scan of the notes is as
+    /// long as the part the mark is in.
+    pub fn reset_at(&mut self, mark: Mark) -> Result<(), Error> {
+        self.reset();
+        self.cursor = Cursor::at(&self.timed, mark, &mut self.player)?;
+        Ok(())
     }
 
     /// The next frames at the device's rate, stereo and interleaved. Returns whether more is to
@@ -91,6 +115,7 @@ impl<B: AsRef<[u8]>, C: Crew<Timed<B>>> MusicStream<B, C> {
         let hold = self.timed.hold();
         if hold == 1 {
             (self.cursor).block_with(&self.timed, &mut self.player, &mut self.crew, out);
+            self.placer.process(out);
             return self.more();
         }
         let frames = out.len() / 2;
@@ -116,6 +141,7 @@ impl<B: AsRef<[u8]>, C: Crew<Timed<B>>> MusicStream<B, C> {
                 }
             }
         }
+        self.placer.process(out);
         self.more()
     }
 
@@ -123,10 +149,14 @@ impl<B: AsRef<[u8]>, C: Crew<Timed<B>>> MusicStream<B, C> {
         self.timed.looped() || self.cursor.position() < self.timed.end()
     }
 
-    /// A control: [`MONO`] (every pan read as 0, from the next block). Others do nothing.
+    /// A control, from the next block: [`MONO`] (every pan read as 0), [`PAN`], [`MUFFLE`].
+    /// Others do nothing.
     pub fn set(&mut self, control: u16, value: f32) {
-        if control == MONO {
-            self.player.set_mono(value != 0.0);
+        match control {
+            MONO => self.player.set_mono(value != 0.0),
+            PAN => self.placer.pan(f64::from(value)),
+            MUFFLE => self.placer.muffle(f64::from(value)),
+            _ => {}
         }
     }
 

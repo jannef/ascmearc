@@ -132,6 +132,7 @@ fn play(slot: u8, piece: u32) -> StreamCommand {
         bus: BUS_MUSIC,
         gain: 1.0,
         fade: 0.5,
+        at: None,
     }
 }
 
@@ -204,6 +205,33 @@ fn a_play_waits_for_its_build_and_what_follows_for_its_slot_waits_behind_it() {
 }
 
 #[test]
+fn a_play_with_a_mark_starts_its_stream_there() {
+    // A performance joined in the middle (#2457): the maker is asked for the piece at the
+    // `Play`'s mark.
+    let (mut streaming, asked) = streaming(1);
+    streaming.opened(48000, true);
+    let at = Mark([2_500_000, 1_000_000]);
+    streaming.commands(vec![
+        load(7),
+        StreamCommand::Play {
+            slot: 0,
+            piece: 7,
+            bus: BUS_MUSIC,
+            gain: 1.0,
+            fade: 0.5,
+            at: Some(at),
+        },
+    ]);
+    build_all(&mut streaming);
+    assert_eq!(
+        drain(&mut streaming).iter().map(shape).collect::<Vec<_>>(),
+        [("start", 0, 1)]
+    );
+    let asked = asked.lock().expect("asked").clone();
+    assert_eq!(asked.last(), Some(&Asked::Play(7, Some(at))));
+}
+
+#[test]
 fn a_stop_behind_a_play_not_yet_started_takes_it_with_it() {
     let (mut streaming, asked) = streaming(3);
     streaming.opened(48000, true);
@@ -241,6 +269,7 @@ fn what_makes_no_sense_does_nothing() {
             bus: 200,
             gain: 1.0,
             fade: 0.0,
+            at: None,
         },
         StreamCommand::Play {
             slot: 0,
@@ -248,6 +277,7 @@ fn what_makes_no_sense_does_nothing() {
             bus: BUS_MUSIC,
             gain: f32::NAN,
             fade: 0.0,
+            at: None,
         },
         StreamCommand::Play {
             slot: 0,
@@ -255,6 +285,7 @@ fn what_makes_no_sense_does_nothing() {
             bus: BUS_MUSIC,
             gain: 1.0,
             fade: -1.0,
+            at: None,
         },
         StreamCommand::Gain {
             slot: 0,

@@ -15,7 +15,12 @@ business, talk when you talk to them, and now and then mutter to themselves. In
   it on your map ("You mark the way on your map."), as much of the country as you would have seen
   walking that way by day (see [The overworld](overworld.md#rumoured-ways));
 - the Gæsthūs's **[organist](creatures.md#creature-organist)**, who plays the portative organ in
-  the inn's corner for Godgifu's guests and stays by it;
+  the inn's corner for Godgifu's guests and stays by it. His music is in the game's sound: you
+  hear it as you hear any noise (see [How sound travels](hearing.md#how-sound-travels)), all
+  through the inn and a few steps out of its door, from the organ's side, and muffled when you
+  cannot see the organ. He plays all day whether anyone listens or not, so you come in partway
+  through a tune. He stops whenever he leaves his organ or is drawn off by trouble, and for good
+  if he dies;
 - **[Reeve Leofric](creatures.md#creature-reeve)**, who keeps the town's peace and its coin, at
   home south of the square;
 - **[Factor Wulfrun](creatures.md#creature-mine-factor)**, in her office. She bought and sold the

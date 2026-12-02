@@ -17,6 +17,20 @@
 //!   over `mute_fade`. A place entered again plays its piece again from bar 1, after
 //!   `start_delay`; so does the Music row raised from 0, or the sound switched on again.
 //! - **Mono**: a `Set` whenever the setting changes while a piece plays.
+//! - **A piece placed in the world** (#2457, docs/dev/music.md "A piece placed in the world"):
+//!   a performer's, in slot 1 on the music bus, while the player hears it ([`Placed`], from the
+//!   shown turn's perception: `PerceptionView::played`), in a run and not on the death screen.
+//!   It is started where the performance has got to on its own clock, the seconds since the
+//!   client first showed the level (a mark in the first part past its end names the pass, in
+//!   `ascmearc_music::Cursor::at`), faded in over `[music.placed].fade`; placed by the
+//!   effects' law (`world.rs`'s `placing`: the pan, the gain by distance when the instrument
+//!   is seen, the heard volume's gain and muffle when it is not), its gain gliding over
+//!   `[music.placed].glide` and its balance and muffle the stream's own controls
+//!   (`ascmearc_music::stream::{PAN, MUFFLE}`); and stopped over `fade` when the player no
+//!   longer hears it (the performer gone or not playing, the player out of earshot), over
+//!   `mute_fade` when the row reaches 0. **Priority**: the title's cue never plays in a run;
+//!   the placed piece and a place's cue play side by side in their two slots (a run has no
+//!   place cue yet), and the death screen stops the placed piece as its own begins.
 //!
 //! In a capture and with frozen visual time nothing plays, as no effect does; `--no-audio` gives
 //! no maker and sends nothing.
@@ -24,16 +38,46 @@
 //! [`MusicMaker`]: super::makers::MusicMaker
 
 use super::makers::MUSIC;
-use crate::frontend::{BUS_MUSIC, StreamCommand};
+use super::{linear, world};
+use crate::frontend::{BUS_MUSIC, Mark, StreamCommand};
 use crate::settings::AudioSettings;
 use ascmearc_core::content::Content;
 use ascmearc_core::content::music::Place;
-use ascmearc_music::Quality;
-use ascmearc_music::stream::MONO;
+use ascmearc_core::noise::Volume;
+use ascmearc_music::stream::{MONO, MUFFLE, PAN};
+use ascmearc_music::{Part, Quality};
 use std::sync::Arc;
 
-/// The one slot music plays in.
+/// The slot a place's piece plays in.
 const SLOT: u8 = 0;
+
+/// The slot a piece placed in the world plays in.
+const PLACED: u8 = 1;
+
+/// A performance the player hears this turn, as the client places it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Placed {
+    /// The piece, by its index among the content's.
+    pub piece: u32,
+    /// The instrument, in cells right of and below where the player looks from.
+    pub offset: (i32, i32),
+    /// How loud it is to the player.
+    pub volume: Volume,
+    /// Whether the player sees the instrument.
+    pub seen: bool,
+    /// The schedule's clock when the client first showed the level: the performance's start.
+    pub since: f64,
+}
+
+/// What slot 1 was told: its piece, and the gain, balance, muffle, and mono last sent.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Sent {
+    piece: u32,
+    gain: f32,
+    pan: f32,
+    muffle: f32,
+    mono: bool,
+}
 
 /// What the client has told the host of the music.
 #[derive(Debug, Default)]
@@ -45,6 +89,8 @@ pub struct Music {
     place: Option<(Option<Place>, f64)>,
     /// The piece slot 0 was told to play, and the mono it was last told.
     playing: Option<(u32, bool)>,
+    /// What slot 1, the placed piece's, was told.
+    placed: Option<Sent>,
 }
 
 /// One frame's view of the client, for the music.
@@ -53,12 +99,30 @@ pub struct Now<'a> {
     pub content: &'a Arc<Content>,
     /// Where the player is: a place with a cue, or none (a run, for now): [`place`].
     pub place: Option<Place>,
+    /// The performance the player hears, in a run: [`Placed`].
+    pub placed: Option<Placed>,
     /// Whether a device is open (the host said `AudioOpened`).
     pub open: bool,
     /// A capture's or frozen visual time's: nothing plays.
     pub quiet: bool,
     /// The schedule's clock, in seconds.
     pub clock: f64,
+}
+
+/// The performance `game`'s last shown turn let the player hear, the loudest, placed from where
+/// the player looks from (`PerceptionView::played`: perception only); `since` is when the
+/// client first showed the level.
+pub fn heard(game: &crate::game::Game, since: f64) -> Option<Placed> {
+    let view = game.world.perception();
+    let played = view.played().first()?;
+    let viewer = view.viewer();
+    Some(Placed {
+        piece: u32::try_from(played.piece).ok()?,
+        offset: (played.at.x - viewer.x, played.at.y - viewer.y),
+        volume: played.volume,
+        seen: played.seen,
+        since,
+    })
 }
 
 /// The place the client shows: the title with no run, death while the death screen is open
@@ -90,6 +154,9 @@ impl Music {
                 if self.playing.take().is_some() {
                     out.push(stop(mix.fade_out));
                 }
+                if self.placed.take().is_some() {
+                    out.push(stop_placed(mix.fade_out));
+                }
                 out.extend(
                     pieces
                         .into_iter()
@@ -98,8 +165,10 @@ impl Music {
             }
             let music = now.content.music();
             let mut numbers: Vec<u32> = Vec::new();
-            for cue in music.cues() {
-                let Some(index) = music.all().iter().position(|p| p.id == cue.piece) else {
+            let cued = (music.cues().iter().map(|cue| &cue.piece))
+                .chain(music.performers().iter().map(|p| &p.piece));
+            for id in cued {
+                let Some(index) = music.all().iter().position(|p| &p.id == id) else {
                     continue;
                 };
                 let piece = index as u32;
@@ -150,13 +219,108 @@ impl Music {
                         bus: BUS_MUSIC,
                         gain: 1.0,
                         fade: mix.fade_in as f32,
+                        at: None,
                     });
                     out.push(set_mono(settings.mono));
                     self.playing = Some((piece, settings.mono));
                 }
             }
         }
+        let placed = (now.placed).filter(|_| now.place.is_none() && !muted && !now.quiet);
+        out.extend(self.placed_frame(now, placed, muted));
         out
+    }
+
+    /// Slot 1's commands: the placed piece started, moved, or stopped.
+    fn placed_frame(
+        &mut self,
+        now: &Now,
+        wanted: Option<Placed>,
+        muted: bool,
+    ) -> Vec<StreamCommand> {
+        let mut out = Vec::new();
+        let content = now.content.sounds();
+        let mix = content.mix();
+        let placed = mix.music.placed;
+        let settings = now.settings;
+        let Some(wanted) = wanted else {
+            if self.placed.take().is_some() {
+                out.push(stop_placed(if muted {
+                    mix.music.mute_fade
+                } else {
+                    placed.fade
+                }));
+            }
+            return out;
+        };
+        let heard = (!wanted.seen).then_some(wanted.volume);
+        let (pan, db, lowpass) =
+            world::placing(Some(wanted.offset), heard, mix, true, settings.mono);
+        let next = Sent {
+            piece: wanted.piece,
+            gain: linear(db),
+            pan,
+            muffle: lowpass.unwrap_or(0.0) as f32,
+            mono: settings.mono,
+        };
+        let set = |control: u16, value: f32| StreamCommand::Set {
+            slot: PLACED,
+            control,
+            value,
+        };
+        match self.placed {
+            Some(sent) if sent.piece == next.piece => {
+                if sent.gain != next.gain {
+                    out.push(StreamCommand::Gain {
+                        slot: PLACED,
+                        gain: next.gain,
+                        over: placed.glide as f32,
+                    });
+                }
+                if sent.pan != next.pan {
+                    out.push(set(PAN, next.pan));
+                }
+                if sent.muffle != next.muffle {
+                    out.push(set(MUFFLE, next.muffle));
+                }
+                if sent.mono != next.mono {
+                    out.push(set(MONO, f32::from(u8::from(next.mono))));
+                }
+            }
+            sent => {
+                if sent.is_some() {
+                    out.push(stop_placed(placed.fade));
+                }
+                // Where the performance has got to on its own clock: the seconds since the
+                // level's start, a mark the piece's maker folds into the pass they fall in.
+                let micros = ((now.clock - wanted.since).max(0.0) * 1e6) as u64;
+                let at = ascmearc_music::Mark {
+                    part: Part::First,
+                    frames: micros,
+                    rate: 1_000_000,
+                };
+                out.push(StreamCommand::Play {
+                    slot: PLACED,
+                    piece: next.piece,
+                    bus: BUS_MUSIC,
+                    gain: next.gain,
+                    fade: placed.fade as f32,
+                    at: Some(Mark(at.words())),
+                });
+                out.push(set(MONO, f32::from(u8::from(next.mono))));
+                out.push(set(PAN, next.pan));
+                out.push(set(MUFFLE, next.muffle));
+            }
+        }
+        self.placed = Some(next);
+        out
+    }
+}
+
+fn stop_placed(fade: f64) -> StreamCommand {
+    StreamCommand::Stop {
+        slot: PLACED,
+        fade: fade as f32,
     }
 }
 

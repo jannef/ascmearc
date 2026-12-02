@@ -185,6 +185,20 @@ pub struct MusicMix {
     pub players: PlayersMix,
     /// How the desktop renders the music ahead of the audio thread.
     pub ahead: AheadMix,
+    /// A piece placed in the world, a performer's (#2457).
+    pub placed: PlacedMix,
+}
+
+/// `[music.placed]` (#2457; docs/dev/music.md "A piece placed in the world"): how a performer's
+/// piece comes and goes as the player hears it, and how it follows them.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PlacedMix {
+    /// Seconds it fades in over when the player begins to hear it, and out over when they no
+    /// longer do (or the performer stops).
+    pub fade: f64,
+    /// Seconds its gain takes to move to a new place's (a step, a door opened).
+    pub glide: f64,
 }
 
 /// `[music.ahead]` (#2451; docs/dev/client.md "Rendered ahead"): how far ahead of the audio
@@ -311,6 +325,8 @@ mod range {
     pub(super) const LEAD: (f64, f64) = (0.0, 0.5);
     pub(super) const SPARE_CORES: (f64, f64) = (0.0, 64.0);
     pub(super) const MOST_THREADS: (f64, f64) = (1.0, 64.0);
+    pub(super) const PLACED_FADE: (f64, f64) = (0.001, 10.0);
+    pub(super) const PLACED_GLIDE: (f64, f64) = (0.001, 2.0);
 }
 
 /// `value` of the field `name`, if it is in `(min, max)`. A NaN is in no range.
@@ -419,6 +435,12 @@ impl MixFile {
             f64::from(ahead.most_threads),
             range::MOST_THREADS,
         )?;
+        within("music.placed.fade", music.placed.fade, range::PLACED_FADE)?;
+        within(
+            "music.placed.glide",
+            music.placed.glide,
+            range::PLACED_GLIDE,
+        )?;
         let q = music.quality;
         if !q.windows(2).all(|pair| pair[0] <= pair[1]) || q[q.len() - 1] != 1000 {
             return Err(format!(
@@ -522,6 +544,10 @@ impl Default for SoundMix {
                     lead: 0.075,
                     spare_cores: 2,
                     most_threads: 8,
+                },
+                placed: PlacedMix {
+                    fade: 0.5,
+                    glide: 0.25,
                 },
             },
         }

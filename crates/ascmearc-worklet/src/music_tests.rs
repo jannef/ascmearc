@@ -110,6 +110,7 @@ fn play(slot: u8, piece: u32, fade: f32) -> StreamCommand {
         bus: BUS_MUSIC,
         gain: 1.0,
         fade,
+        at: None,
     }
 }
 

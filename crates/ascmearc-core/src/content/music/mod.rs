@@ -7,7 +7,7 @@
 //! - `load.rs`: the files paired by stem, each piece compiled, checked, and packed, every error
 //!   naming its file and line.
 //! - `limits.rs`: `limits.toml`, every number under a ceiling in the code.
-//! - `cues.rs`: `cues.toml`, which piece plays where.
+//! - `cues.rs`: `cues.toml`, which piece plays where, and which a performer plays (#2457).
 
 pub mod cues;
 mod limits;
@@ -17,7 +17,8 @@ mod tests;
 
 use std::sync::Arc;
 
-pub use cues::{Cue, Place};
+use crate::content::{CreatureId, TerrainId};
+pub use cues::{Cue, Performer, Place};
 pub use limits::MusicLimits;
 pub(in crate::content) use load::load;
 
@@ -44,6 +45,7 @@ pub struct Pieces {
     limits: MusicLimits,
     warnings: Vec<String>,
     cues: Vec<Cue>,
+    performers: Vec<Performer>,
 }
 
 impl Pieces {
@@ -67,6 +69,36 @@ impl Pieces {
         let cue = self.cues.iter().find(|cue| cue.place == place)?;
         let index = self.pieces.iter().position(|p| p.id == cue.piece)?;
         Some((index, &self.pieces[index]))
+    }
+
+    /// The performers' cues (`cues.toml`), in the file's order: each names a piece of
+    /// [`Pieces::all`], and once the content is loaded, a creature type and an instrument.
+    pub fn performers(&self) -> &[Performer] {
+        &self.performers
+    }
+
+    /// The cue `creature` performs, and its piece's index in [`Pieces::all`], if it is a
+    /// performer's.
+    pub fn performed_by(&self, creature: CreatureId) -> Option<(&Performer, usize)> {
+        let performer =
+            (self.performers.iter()).find(|p| p.ids.is_some_and(|(c, _)| c == creature))?;
+        let index = self.pieces.iter().position(|p| p.id == performer.piece)?;
+        Some((performer, index))
+    }
+
+    /// Each performer's creature type and instrument found among the content's (`creature`
+    /// and `terrain` look an id up), once they are loaded. A performer whose creature or
+    /// instrument the content does not have (its campaign left out, or a mod's world without
+    /// it) is left unfound, and plays nowhere: the cues file is the whole game's, and a world
+    /// without the organist loads.
+    pub(in crate::content) fn resolve(
+        &mut self,
+        creature: impl Fn(&str) -> Option<CreatureId>,
+        terrain: impl Fn(&str) -> Option<TerrainId>,
+    ) {
+        for performer in &mut self.performers {
+            performer.ids = creature(&performer.creature).zip(terrain(&performer.instrument));
+        }
     }
 
     /// What a piece may ask for (`limits.toml`).

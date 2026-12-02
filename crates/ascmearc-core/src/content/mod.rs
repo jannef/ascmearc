@@ -1175,6 +1175,10 @@ impl Content {
             |name: &str| (content.creature_id(name)).map(|c| (c, content.creature(c).unique));
         room_effects.resolve_populations(creature)?;
         content.room_effects = room_effects;
+        // The music's performers name creatures and terrain (music/cues.toml, #2457).
+        let mut music = std::mem::take(&mut content.music);
+        music.resolve(|id| content.creature_id(id), |id| content.terrain_id(id));
+        content.music = music;
         content.load_gems(files)?;
         // Recipes after stock, terrain, and gems: a stock part's materials must be the
         // profession's, and an ornament needs the result's ornament part.

@@ -55,29 +55,44 @@ struct Asked<'a> {
 }
 
 /// Where `seen` puts a play of a sound under `mix` (§5.4): its pan, its gain in dB, and its
-/// muffle class. A `spatial` sound of a seen happening is panned and is quieter the farther away
-/// it is; a heard one is panned and takes its volume's gain and muffle, and nothing of the
-/// distance. A sound that is not `spatial` is in the middle at its own gain, but a heard one is
-/// still as loud and as muffled as its volume.
+/// muffle class ([`placing`]).
 fn place(seen: &Perceived, mix: &SoundMix, spatial: bool, mono: bool) -> (f32, f64, Option<f64>) {
+    let heard = (seen.happening.trigger == Trigger::Heard)
+        .then(|| seen.happening.fact(Key::Volume))
+        .flatten()
+        .and_then(|volume| Volume::ALL.get(volume as usize).copied());
+    placing(seen.place, heard, mix, spatial, mono)
+}
+
+/// Where a sound at `offset` (cells right of and below the listener; none for one with no
+/// place) is put under `mix` (§5.4), `heard` its volume when the player hears it and does not
+/// see it: its pan, its gain in dB, and its muffle class. A `spatial` sound seen is panned and
+/// is quieter the farther away it is; a heard one is panned and takes its volume's gain and
+/// muffle, and nothing of the distance. A sound that is not `spatial` is in the middle at its
+/// own gain, but a heard one is still as loud and as muffled as its volume. The one law for
+/// the effects and for a piece placed in the world (`music.rs`).
+pub(super) fn placing(
+    offset: Option<(i32, i32)>,
+    heard: Option<Volume>,
+    mix: &SoundMix,
+    spatial: bool,
+    mono: bool,
+) -> (f32, f64, Option<f64>) {
     let place = &mix.place;
-    let pan = match seen.place {
+    let pan = match offset {
         Some((dx, _)) if spatial && !mono => {
             (f64::from(dx) / place.pan_cells).clamp(-1.0, 1.0) * place.pan_width
         }
         _ => 0.0,
     } as f32;
-    let heard = (seen.happening.trigger == Trigger::Heard)
-        .then(|| seen.happening.fact(Key::Volume))
-        .flatten()
-        .and_then(|volume| Volume::ALL.get(volume as usize));
     match heard {
-        Some(&volume) => {
+        Some(volume) => {
             let heard = mix.heard.of(volume);
             (pan, heard.gain, heard.lowpass)
         }
         None if spatial => {
-            let away = f64::from(seen.cells()) * place.distance_db;
+            let cells = offset.map_or(0, |(dx, dy)| dx.abs().max(dy.abs()));
+            let away = f64::from(cells) * place.distance_db;
             (pan, -away.min(place.distance_max), None)
         }
         None => (pan, 0.0, None),

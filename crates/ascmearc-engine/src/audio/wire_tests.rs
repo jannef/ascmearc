@@ -138,6 +138,19 @@ fn every_stream_command() -> Vec<StreamCommand> {
             bus: 5,
             gain: 1.0,
             fade: 0.25,
+            at: None,
+        },
+        // A performance joined in the middle: both halves of each word of its mark.
+        StreamCommand::Play {
+            slot: 1,
+            piece: 3,
+            bus: 5,
+            gain: 0.5,
+            fade: 0.5,
+            at: Some(crate::frontend::Mark([
+                0x1234_5678_9abc_def0,
+                1 << 32 | 1_000_000,
+            ])),
         },
         StreamCommand::Gain {
             slot: 7,

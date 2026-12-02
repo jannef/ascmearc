@@ -85,6 +85,11 @@ pub struct Sound {
     shown: Option<Vec<turn::Perceived>>,
     /// Where the player is, for the music: the title until the client says otherwise.
     place: Option<Place>,
+    /// The performance the player heard in the last shown turn, placed (`music.rs`).
+    placed: Option<music::Placed>,
+    /// When the client first showed each level of the run, by its id, on the schedule's
+    /// clock: where a performance there began (`music.rs`).
+    levels: BTreeMap<String, f64>,
     /// What the music has been told.
     music: music::Music,
 }
@@ -108,6 +113,8 @@ impl Sound {
             known: turn::Known::new(),
             shown: None,
             place: Some(Place::Title),
+            placed: None,
+            levels: BTreeMap::new(),
             music: music::Music::default(),
         }
     }
@@ -123,18 +130,30 @@ impl Sound {
     /// start. Nothing of it reaches the simulation.
     pub fn turn(&mut self, run: Option<&Tracked<Game>>, motion: bool) {
         let Some(run) = run else {
-            (self.applied, self.shown) = (None, None);
+            (self.applied, self.shown, self.placed) = (None, None, None);
             self.known.clear();
+            self.levels.clear();
             return;
         };
         if self.run.changed(run.made()) {
-            // A new run: its actions count from the start, and its actors are others.
+            // A new run: its actions count from the start, its actors are others, and its
+            // levels begin when they are shown.
             self.applied = None;
             self.known.clear();
+            self.levels.clear();
         }
-        if self.off || self.applied.replace(run.applied) == Some(run.applied) {
+        if self.off {
             return;
         }
+        let level = run.world.perception().level_id();
+        if !self.levels.contains_key(level) {
+            self.levels.insert(level.to_owned(), self.clock);
+        }
+        if self.applied.replace(run.applied) == Some(run.applied) {
+            return;
+        }
+        let since = self.levels.get(level).copied().unwrap_or(self.clock);
+        self.placed = music::heard(run, since);
         self.shown = Some(turn::happenings(run, motion, &mut self.known));
     }
 
@@ -187,6 +206,7 @@ impl Sound {
                 settings,
                 content,
                 place: self.place,
+                placed: self.placed,
                 open: self.open,
                 quiet,
                 clock: self.clock,
@@ -359,6 +379,8 @@ fn mix_params(content: &Content) -> MixParams {
 
 #[cfg(test)]
 mod music_tests;
+#[cfg(test)]
+mod placed_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]

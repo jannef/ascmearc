@@ -96,10 +96,15 @@ pub(in crate::content) fn load(
         limits,
         ..Pieces::default()
     };
-    let cue_list = cue_file.unwrap_or_default();
+    let (cue_list, performers) = cue_file.unwrap_or_default();
+    // Each cue's piece, as the place or the performer that names it.
+    let named = (cue_list.iter())
+        .map(|cue| (format!("the place `{}`", cues::name(cue.place)), &cue.piece))
+        .chain((performers.iter()).map(|p| (format!("the performer `{}`", p.creature), &p.piece)));
+    let named: Vec<(String, &String)> = named.collect();
     if pairs.is_empty() {
-        if let Some(cue) = cue_list.first() {
-            return Err(no_piece(cue));
+        if let Some((who, piece)) = named.first() {
+            return Err(no_piece(who, piece));
         }
         return Ok(table);
     }
@@ -139,10 +144,10 @@ pub(in crate::content) fn load(
     }
     // Every cue's piece is there; the pieces cued are what the audio side may hold at once.
     let mut cued: Vec<&MusicPiece> = Vec::new();
-    for cue in &cue_list {
+    for (who, id) in &named {
         let piece = (table.pieces.iter())
-            .find(|p| p.id == cue.piece)
-            .ok_or_else(|| no_piece(cue))?;
+            .find(|p| &&p.id == id)
+            .ok_or_else(|| no_piece(who, id))?;
         if !cued.iter().any(|p| p.id == piece.id) {
             cued.push(piece);
         }
@@ -160,19 +165,15 @@ pub(in crate::content) fn load(
         ));
     }
     table.cues = cue_list;
+    table.performers = performers;
     Ok(table)
 }
 
-/// A cue whose piece is not in the folder.
-fn no_piece(cue: &cues::Cue) -> ContentError {
+/// A cue whose piece is not in the folder: `who` is its place or its performer.
+fn no_piece(who: &str, piece: &str) -> ContentError {
     ContentError::new(
         CUES,
-        format!(
-            "the place `{}` names the piece `{}`, and there is no {DIR}{}.abc",
-            cues::name(cue.place),
-            cue.piece,
-            cue.piece
-        ),
+        format!("{who} names the piece `{piece}`, and there is no {DIR}{piece}.abc"),
     )
 }
 

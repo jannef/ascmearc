@@ -206,6 +206,7 @@ mod tests {
                 bus: super::BUS_MUSIC,
                 gain: 1.0,
                 fade: 0.0,
+                at: None,
             },
         ];
         let copy = frame.clone();

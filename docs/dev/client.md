@@ -1043,7 +1043,10 @@ all.
   slot's order is kept**: a command waits only behind an earlier one for its slot (a `Play`
   whose piece is not built, a slot to resume); a `Stop` takes what waits for its slot with it
   and is passed on. A `Play` becomes `Supply::Start` with the next serial (the box from
-  `StreamMaker::play`); `Gain`, `Set`, and `Stop` go as they are; every supply goes onto the
+  `StreamMaker::play`, from the piece's start or from the `Play`'s own `at`, a `Mark` in the
+  maker's terms: a performance joined in the middle, docs/dev/music.md "A piece placed in the
+  world", which is also where a stream that never reached a closed device resumes); `Gain`,
+  `Set`, and `Stop` go as they are; every supply goes onto the
   supply ring before the buffers. Commands with a slot past `STREAMS`, a bus past `BUSES`, or
   a number that is not finite, or a negative gain or time, do nothing. **The shadow** of each
   slot (the piece, its current serial, bus, last gain, controls up to 64, whether it plays) is
@@ -1271,7 +1274,8 @@ page's thread (the host)          worker (audio.wasm, 1)            AudioWorklet
   does (begun with its length and a stream's measured need, its bytes, then checked whole by
   `Timed::new` and kept as an `Arc<[u8]>`, in place of one under its number). A `Play` is made
   into a stream **in the message handler**: an idle stream of the same piece is started again
-  in place (`MusicStream::reset`, no allocation), else a new one is made (its player allocated
+  in place (`MusicStream::reset`, or `reset_at` for a `Play` with a mark: no allocation, a scan
+  of the notes of the part the mark is in), else a new one is made (its player allocated
   there); it then joins `Gain`, `Set`, and `Stop` as the mixer's supplies, in order, offered
   before each quantum, and one the mixer gives back (a start whose slot's two places are taken)
   waits and is offered first. A stream the mixer hands back in `process()` is put among the

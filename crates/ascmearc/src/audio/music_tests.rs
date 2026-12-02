@@ -42,6 +42,15 @@ fn death(content: &Content) -> u32 {
     index as u32
 }
 
+/// The tavern's set's number: the organist's cue (#2457), loaded after the places' pieces.
+fn tavern(content: &Content) -> u32 {
+    let performer = &content.music().performers()[0];
+    assert_eq!(performer.piece, "tavern_set");
+    (content.music().all().iter())
+        .position(|p| p.id == "tavern_set")
+        .expect("the set") as u32
+}
+
 /// The places [`frames`] holds.
 const TITLE: Option<Place> = Some(Place::Title);
 const RUN: Option<Place> = None;
@@ -94,6 +103,7 @@ fn the_title_plays_its_cue_after_the_delay_and_stops_when_left() {
         [
             (0, ("load", piece, 0.0)),
             (0, ("load", dying, 0.0)),
+            (0, ("load", tavern(&content), 0.0)),
             (at, ("play", piece, mix.fade_in as f32)),
             (at, ("set", 0, 0.0)),
         ]
@@ -124,7 +134,7 @@ fn the_death_screen_plays_its_cue_from_bar_1_and_the_title_takes_over_when_it_is
     let (piece, dying) = (vorspiel(&content), death(&content));
     let mut sound = Sound::new(false);
     sound.event(&OPENED);
-    assert_eq!(frames(&mut sound, &settings, &content, TITLE, 20).len(), 4);
+    assert_eq!(frames(&mut sound, &settings, &content, TITLE, 20).len(), 5);
     // A run: the Vorspiel fades out.
     let run = frames(&mut sound, &settings, &content, RUN, 10);
     assert_eq!(run, [(0, ("stop", 0, mix.fade_out as f32))]);
@@ -179,8 +189,11 @@ fn the_music_row_and_the_sound_switch_stop_it_and_mono_is_a_control() {
     // maker.
     let first = sound.frame(&settings, &content, &[], FRAME, false).streams;
     let loaded = first.as_slice();
-    assert_eq!(loaded.len(), 2, "{first:?}");
-    for (command, number) in loaded.iter().zip([piece, death(&content)]) {
+    assert_eq!(loaded.len(), 3, "{first:?}");
+    for (command, number) in loaded
+        .iter()
+        .zip([piece, death(&content), tavern(&content)])
+    {
         let StreamCommand::Load { piece, kind, bytes } = command else {
             panic!("{first:?}");
         };
@@ -244,8 +257,10 @@ fn another_content_stops_and_forgets_the_old_pieces_first() {
             (0, ("stop", 0, fade)),
             (0, ("forget", piece, 0.0)),
             (0, ("forget", dying, 0.0)),
+            (0, ("forget", tavern(&content), 0.0)),
             (0, ("load", piece, 0.0)),
             (0, ("load", dying, 0.0)),
+            (0, ("load", tavern(&content), 0.0)),
             (0, ("play", piece, 0.0)),
             (0, ("set", 0, 0.0)),
         ]
@@ -294,8 +309,8 @@ fn another_music_quality_loads_the_pieces_again() {
     let forgotten = (streams.iter())
         .filter(|c| matches!(c, StreamCommand::Forget { .. }))
         .count();
-    assert_eq!(forgotten, 2, "{streams:?}");
-    for command in &streams[3..5] {
+    assert_eq!(forgotten, 3, "{streams:?}");
+    for command in &streams[4..7] {
         let StreamCommand::Load { piece, bytes, .. } = command else {
             panic!("{streams:?}");
         };
@@ -303,14 +318,14 @@ fn another_music_quality_loads_the_pieces_again() {
         assert_eq!(bytes[..], ascmearc_music::request(Quality::MAX, packed)[..]);
     }
     assert!(
-        matches!(streams[5], StreamCommand::Play { .. }),
+        matches!(streams[7], StreamCommand::Play { .. }),
         "{streams:?}"
     );
     assert!(
-        matches!(streams[6], StreamCommand::Set { .. }),
+        matches!(streams[8], StreamCommand::Set { .. }),
         "{streams:?}"
     );
-    assert_eq!(streams.len(), 7, "{streams:?}");
+    assert_eq!(streams.len(), 9, "{streams:?}");
     // The same quality again: nothing more.
     assert!(frames(&mut sound, &max, &content, TITLE, 20).is_empty());
 }

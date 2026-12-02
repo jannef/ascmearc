@@ -210,6 +210,7 @@ fn music_spec(rate: u32, frames: usize) -> Result<serde_json::Value, String> {
         bus: BUS_MUSIC,
         gain: 1.0,
         fade: 0.0,
+        at: None,
     };
     let mut play_words = Vec::new();
     wire::write_stream(&play, &mut play_words);

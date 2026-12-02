@@ -376,8 +376,9 @@ impl Worklet {
                 bus,
                 gain,
                 fade,
+                at,
             } => {
-                let Some(stream) = self.tunes.tune(piece) else {
+                let Some(stream) = self.tunes.tune(piece, at) else {
                     self.tell(Heard::Silent, piece);
                     return;
                 };
