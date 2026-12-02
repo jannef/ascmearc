@@ -7,7 +7,11 @@
 //! - `mix.rs`: `mix.toml`, every number in a range in the code.
 //! - `render_tests.rs`: the game's sounds rendered, held by their hashes and the same at every
 //!   rate.
+//! - `finish_tests.rs`: the game's sounds finished in steps, as the maker will, the same bits as
+//!   `render`, each step timed.
 
+#[cfg(test)]
+mod finish_tests;
 mod limits;
 mod load;
 mod mix;

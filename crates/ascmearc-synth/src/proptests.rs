@@ -11,6 +11,7 @@ use crate::sound::{
     Category, Curve, Echo, Jitter, Jump, Layer, Limits, Move, Reverb, Sound, Tremolo, Vibrato, Wave,
 };
 use crate::stats::hash;
+use crate::test_support::{bits, stepped};
 use crate::voice::{TAIL, Voice, render};
 
 const WAVES: [Wave; 9] = [
@@ -421,6 +422,11 @@ proptest! {
         // The same inputs give the same bits.
         let again = render(&sound, rate, slot, &mix).expect("again");
         prop_assert_eq!(hash(&again.samples), hash(&rendering.samples));
+
+        // And the maker's way, the voice in blocks and the finish in steps, gives the same
+        // rendering to the bit.
+        let (steps, _) = stepped(&sound, rate, slot, &mix);
+        prop_assert!(bits(&steps) == bits(&rendering), "the finish in steps differs");
     }
 
     /// The streaming voice: what it makes before the loudness stage.
