@@ -202,9 +202,17 @@ impl Client {
     /// quit.
     pub fn frame(&mut self, input: &[InputEvent], dt: f32) -> Frame {
         self.held.read(input);
-        if self.frames == self.args.keys_after_frames {
+        let (after, every) = (self.args.keys_after_frames, self.args.keys_every_frames);
+        if every == 0 && self.frames == after {
             // `--keys`' presses, before the host's of the same frame.
             self.keys.0.append(&mut self.startup_keys.0);
+        } else if every > 0
+            && self.frames >= after
+            && (self.frames - after).is_multiple_of(every)
+            && !self.startup_keys.0.is_empty()
+        {
+            // `--keys-every-frames`: one press at a time.
+            self.keys.0.push(self.startup_keys.0.remove(0));
         }
         let mut closing = false;
         let (mut gpu, mut measured) = (None, None);
@@ -544,6 +552,15 @@ mod tests {
         assert_eq!(quits_in(&[]), Some(0));
         assert_eq!(quits_in(&["--keys-after-frames", "0"]), Some(0));
         assert_eq!(quits_in(&["--keys-after-frames", "2"]), Some(2));
+        // One at a time: Up at frame 1, Enter at 3, and Yes at 5 (`--keys-every-frames`).
+        let spaced = ["--keys-after-frames", "1", "--keys-every-frames", "2"];
+        let mut client = Client::for_test(
+            &args(&[&["--keys", "Up Enter y"], &spaced[..]].concat()),
+            content(),
+            None,
+        );
+        client.open_startup_screens();
+        assert_eq!((0..9).position(|_| client.frame(&[], 0.0).quit), Some(5));
 
         // The host's presses of that frame come after them: its Yes answers their dialog.
         let args = args(&["--keys", "Up Enter", "--keys-after-frames", "1"]);

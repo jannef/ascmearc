@@ -70,7 +70,8 @@ A burning cell in sight is its burning terrain (`PerceptionView::cell`), and
 (`from`, whose `burn` gives its spread and burn-out times) and when it caught (`lit`, exact);
 `PerceptionView::blazes()` lists every one in sight in position order. Nothing for a cell out of
 sight, and a remembered burning cell is only its burning terrain in memory. Derived each turn,
-never saved. Presentation plays the fire's front by it (#2463); the
+never saved. Presentation plays the fire's front by it, finer than a cell and a little behind
+the game (docs/dev/rendering.md "Fire transitions"); the
 `fire` dump layer prints it (docs/dev/cli.md). Tests: `fire_tests.rs`
 (`the_player_sees_a_blaze_in_sight_and_nothing_of_one_out_of_it`).
 

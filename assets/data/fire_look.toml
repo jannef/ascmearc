@@ -1,0 +1,58 @@
+# How fire on the ground is drawn, finer than a cell (docs/dev/rendering.md "Fire transitions";
+# `content/fire_look.rs`). Presentation only: no rule reads it, and the fire itself is the game's
+# (rules/fire.toml, each terrain's `burn`). Without the file a cell's fire changes whole at the
+# turn's end.
+#
+# The shown fire runs on a clock of its own, a little behind the game: when a turn ends it plays
+# that turn's fire, then stands still until the next. Each burning cell catches, burns, and burns
+# out at the game's own moments; between the cells' middles the front moves smoothly, made ragged
+# by a noise, so no edge follows the cells. The colours are the data's: the burning terrain's
+# (its background as the flames' paint, its glyph colour as their heat), the fire damage type's
+# char (the scorching ahead of the front, and soot), and what the fire leaves.
+#
+# Times are game seconds (a normal turn is 6) unless named otherwise.
+#
+# catch_up    real seconds the shown fire takes to play a turn's
+# jump        a turn longer than this (a rest, a long action, a level entered) is not played
+#             whole: the shown fire jumps to `replay` seconds before the game's and plays those
+# replay
+# scorch      how long before the front reaches a place it scorches toward the char
+# fray        the most the noise puts a place's moments off, either way
+# grain       the noise's pieces, in cells
+# edge        how far, in cells, the fire overhangs a cell beside it that does not burn, a noise
+#             deciding where, so its edge never follows the cells (at most 1)
+# fill        a cell beside the fire outside it counts as catching (and burning out) this long
+#             after its neighbour, so a lone burning cell catches all over within it and the fire
+#             never creeps into what does not burn
+# settle      how long the flames' paint takes to thin once a cell has caught all over (its
+#             burning look shows through), and to come back as it burns out
+# flare       how long the front's heat lasts behind it
+# flame       how much of the flames' colour (the burning terrain's `flames` effect, as its cell's
+#             flames draw it) a caught place gives off until its cell's flames show, and again as
+#             it burns out, giving way to the embers
+# body        how much of that paint and its flame stays over a cell while it burns all over (its
+#             burning look shows through the rest; 0 to 1)
+# cooling     how long a burnt-out place's embers glow
+# warmth      how much of the burning terrain's glyph colour the front gives off (bloom takes it)
+# embers      the same for a cell burning out, fading over `cooling`
+# soot        how far toward the char's light colour a cell beside the fire that does not burn
+#             goes (a floor; a wall's face, `soot_wall`): about as far as the soot a burn-out
+#             leaves there (rules/fire.toml's `soot`), which takes over once the fire is out
+
+catch_up = 0.5
+jump = 30
+replay = 6
+scorch = 6
+fray = 4
+grain = 1.2
+edge = 0.5
+fill = 4
+settle = 3
+flare = 3
+flame = 0.65
+body = 0.75
+cooling = 12
+warmth = 1.2
+embers = 0.12
+soot = 0.22
+soot_wall = 0.16

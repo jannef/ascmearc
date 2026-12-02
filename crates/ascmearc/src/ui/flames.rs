@@ -5,6 +5,7 @@
 //! visual time; glyphs under it are covered while it burns. Read from the perception only, and
 //! visual only: no rule reads it. With the `motion` effect off the flames stand still.
 
+use super::fire_burn::Fire;
 use super::spells::burst_cell;
 use crate::client::watch::Tracked;
 use crate::game::Game;
@@ -18,23 +19,26 @@ use crate::render::{Effects, VisualTime};
 use crate::settings::{Role, Settings};
 use ascmearc_core::Pos;
 use ascmearc_core::color::Rgb;
+use ascmearc_core::content::TerrainId;
 use ascmearc_core::perception::CellView;
 use glam::{IVec2, UVec2, Vec2};
 
 /// Seed bit that keeps the flames' randomness apart from other sources'.
 const FLAME_KEY: u64 = 1 << 59;
 /// The flames' heat: around this, flickering by [`FLICKER`] either way.
-const HEAT: f32 = 0.62;
+pub(super) const HEAT: f32 = 0.62;
 const FLICKER: f32 = 0.3;
 
 /// The visible cells with flames, as last read: an index into `Content::effects` each.
 #[derive(Default)]
 pub(super) struct Burning {
-    key: Option<(u64, IVec2, UVec2)>,
+    key: Option<(u64, IVec2, UVec2, Vec<(Pos, TerrainId)>)>,
     cells: Vec<(Pos, usize)>,
 }
 
-/// Draws the flames of the burning cells in sight.
+/// Draws the flames of the burning cells in sight: a cell in the fire's field (`fire_burn.rs`)
+/// by its clock, from when it has caught all over until it burns out, coming in and going.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn emit(
     game: &Tracked<Game>,
     grid: &MapGrid,
@@ -42,20 +46,28 @@ pub(super) fn emit(
     effects: &Effects,
     settings: &Tracked<Settings>,
     free: &mut FreeGlyphs,
+    fire: &Fire,
     burning: &mut Burning,
 ) {
     let view = game.world.perception();
     let content = view.content();
     let size = UVec2::new(grid.console.cols(), grid.console.rows());
-    let key = (game.applied, grid.level_origin, size);
-    if burning.key != Some(key) {
-        burning.key = Some(key);
+    let shown = fire.shown();
+    let fresh = burning
+        .key
+        .as_ref()
+        .is_some_and(|(applied, origin, at, was)| {
+            (*applied, *origin, *at) == (game.applied, grid.level_origin, size) && was == shown
+        });
+    if !fresh {
+        burning.key = Some((game.applied, grid.level_origin, size, shown.to_vec()));
         burning.cells.clear();
         let origin = grid.level_origin;
         for y in origin.y..origin.y + size.y as i32 {
             for x in origin.x..origin.x + size.x as i32 {
                 let p = Pos::new(x, y);
                 if let CellView::Visible(t) = view.cell(p)
+                    && let t = super::shown_terrain(shown, p).unwrap_or(t)
                     && let Some(id) = &content.terrain(t).flames
                     && let Some(i) = content.effects().iter().position(|e| &e.id == id)
                 {
@@ -70,6 +82,10 @@ pub(super) fn emit(
     let paint = |c: Rgb| settings.palette.apply(c, Role::Fg);
     let time = visual.seconds;
     for &(p, i) in &burning.cells {
+        let shown = fire.flames(p);
+        if shown <= 0.0 {
+            continue;
+        }
         let def = &content.effects()[i];
         let glyphs: Vec<char> = def.glyphs.chars().collect();
         if glyphs.is_empty() {
@@ -96,6 +112,6 @@ pub(super) fn emit(
                 ..FreeGlyph::upright(grid.to_screen(at), ch, color)
             });
         };
-        burst_cell(&mut put, p, heat, 1.0, def, &glyphs, &glow, paint);
+        burst_cell(&mut put, p, heat * shown, shown, def, &glyphs, &glow, paint);
     }
 }

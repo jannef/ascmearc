@@ -83,6 +83,7 @@ mod fiend_roster_tests;
 mod files;
 mod fingerprint;
 mod fire;
+mod fire_look;
 mod fletch;
 mod flow;
 mod foes;
@@ -346,6 +347,7 @@ pub use familiar::FamiliarRules;
 pub use feint::FeintRules;
 pub use files::ContentFiles;
 pub use fire::FireRules;
+pub use fire_look::FireLook;
 pub use fletch::{FletchMakes, FletchRules};
 pub use flow::{FLOW_SPEEDS, Flow};
 pub use foes::FoeRules;
@@ -872,6 +874,8 @@ pub struct Content {
     view_sway: ViewSway,
     /// Shape light (`data/shape_light.toml`): presentation only.
     shape_light: ShapeLight,
+    /// How fire on the ground is drawn (`data/fire_look.toml`): presentation only.
+    fire_look: Option<FireLook>,
     hunger: Option<HungerDef>,
     /// The corpse object of each creature type, by creature id (`None`: it leaves none).
     corpses: Vec<Option<ObjectId>>,
@@ -1232,6 +1236,10 @@ impl Content {
         let path = "data/shape_light.toml";
         if let Some(text) = files.get_optional(path) {
             content.shape_light = shape_light::parse(path, text)?;
+        }
+        let path = "data/fire_look.toml";
+        if let Some(text) = files.get_optional(path) {
+            content.fire_look = Some(fire_look::parse(path, text)?);
         }
         scroll::check_spells(&content).map_err(|m| ContentError::new("data/objects", m))?;
         talent::check_heirlooms(&content).map_err(|m| ContentError::new("data/talents", m))?;

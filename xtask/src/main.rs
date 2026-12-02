@@ -52,7 +52,8 @@
 //! - `balance [--check]`: run the balance probe in release and write its tables into
 //!   `docs/balance.md` (`--check`: fail where they differ; `balance.rs`).
 //! - `bench-frames`: release-mode frame-time measurement of offscreen captures (the hub, with
-//!   flicker on and off, the vast level, and fifty glowing actors, `bench_glow.rs`).
+//!   flicker on and off, the vast level, fifty glowing actors, `bench_glow.rs`, heavy rain, and
+//!   a big grass fire with and without its burn mask).
 //! - `bench-turns [ROW...]`: release-mode turn-time table for the hub, the vast level, and the
 //!   rest (`bench.rs`); rows named by label run alone.
 //!

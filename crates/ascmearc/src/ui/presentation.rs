@@ -21,8 +21,8 @@ use super::spells::{self, Spells};
 use super::sway::{self, WorldSway};
 use super::vignette::{self, Vignette};
 use super::{
-    DevOverlays, MapKey, altar_halo, death_burn, death_scene, fields, flames, glyphs, morph_demo,
-    particle_mask, rain, sensed, spell_glow, target, title_scene,
+    DevOverlays, MapKey, altar_halo, death_burn, death_scene, fields, fire_burn, flames, glyphs,
+    morph_demo, particle_mask, rain, sensed, spell_glow, target, title_scene,
 };
 use crate::client::watch::{Seen, Tracked};
 use crate::frontend;
@@ -155,6 +155,8 @@ struct Memory {
     sources: effects::Sources,
     effects: Seen,
     burning: flames::Burning,
+    /// Fire on the ground by its own clock, and its burn mask (`Frame::burn` in a run).
+    fire: fire_burn::Fire,
     /// The cells running spell effects and burning missiles were seen over, this frame.
     marks: Vec<Pos>,
     mask: particle_mask::Mask,
@@ -219,6 +221,7 @@ impl MapPresentation {
         self.sway = WorldSway::default();
         self.memory.death = death_scene::Memory::default();
         self.memory.burn = death_burn::Memory::default();
+        self.memory.fire = fire_burn::Fire::default();
     }
 
     /// Shows the title scene (`title_scene.rs`) on the map's layers: the frame of a client
@@ -362,6 +365,7 @@ impl MapPresentation {
         slow_eyes::track(game, visual, effects, &mut self.eyes, &mut m.eyes);
         vignette::track(game, visual, effects, &mut self.vignette, &mut m.vignette);
         sway::track(game, visual, &mut self.sway, &mut m.sway);
+        m.fire.update(game, visual, effects);
 
         super::draw_map_layer(
             game,
@@ -376,12 +380,14 @@ impl MapPresentation {
             anims,
             overlays,
             effects,
+            m.fire.shown(),
             &mut self.grid,
             &mut m.drawn,
             (layout_changed, anims_changed, effects_changed),
             &mut m.map,
         );
         let grid = &self.grid;
+        (m.fire).place(grid, game.world.content(), settings.palette, effects);
 
         missiles::lights(game, visual, &self.missiles, &mut self.transients);
         spells::lights(game, visual, effects, &self.spells, &mut self.spell_lights);
@@ -491,7 +497,16 @@ impl MapPresentation {
         // The particles of the layer `over` go between what is pushed above and below here.
         free.split();
         // Burning terrain's standing flames (`flames.rs`), under the spells.
-        flames::emit(game, grid, visual, effects, settings, free, &mut m.burning);
+        flames::emit(
+            game,
+            grid,
+            visual,
+            effects,
+            settings,
+            free,
+            &m.fire,
+            &mut m.burning,
+        );
         // Spell effects are light themselves: on top of everything on the map.
         spells::emit(
             game,
@@ -554,10 +569,16 @@ impl MapPresentation {
             .flatten()
     }
 
-    /// The burn mask for the frame (`Frame::burn`): the death scene's, off under anything else.
+    /// The burn mask for the frame (`Frame::burn`): the death scene's, or a run's fire on the
+    /// ground (`fire_burn.rs`); off under the title scene.
     pub(crate) fn pack_burn(&mut self, resend: bool) -> frontend::Burn {
-        let on = self.memory.owner == Some(Layers::Death);
-        self.memory.burn.pack(on, resend)
+        let m = &mut self.memory;
+        let run = m.owner == Some(Layers::Run);
+        if run {
+            return m.fire.pack(true, resend);
+        }
+        m.fire.pack(false, resend);
+        m.burn.pack(m.owner == Some(Layers::Death), resend)
     }
 
     /// The glow layer for the frame (`Frame::glow`).

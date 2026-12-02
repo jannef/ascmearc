@@ -1,5 +1,8 @@
 # Fire transitions: the death scene's burn, finer than a cell, on fire in the game
 
+**Built; this file is history.** Current behaviour is in `docs/dev/rendering.md` "Fire
+transitions", `docs/dev/fire.md` "What the player sees", and `docs/dev/client.md` "The frame".
+
 Design for #2463. Draft: merging the PR approves it.
 
 ## 0. What was asked, and what already exists

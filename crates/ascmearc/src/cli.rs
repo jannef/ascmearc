@@ -213,6 +213,12 @@ pub struct Args {
     #[arg(long, value_name = "N", default_value_t = 0, requires = "keys")]
     pub keys_after_frames: u32,
 
+    /// Dev: press the `--keys` one at a time, one every N frames from `--keys-after-frames`'
+    /// frame (under `--clip`, N / `--clip-fps` seconds apart), so a clip shows turn after
+    /// turn. 0 presses them all in that one frame.
+    #[arg(long, value_name = "N", default_value_t = 0, requires = "keys")]
+    pub keys_every_frames: u32,
+
     /// Number of frames to render before taking the `--capture` screenshot.
     #[arg(long, default_value_t = 10)]
     pub capture_after_frames: u32,
