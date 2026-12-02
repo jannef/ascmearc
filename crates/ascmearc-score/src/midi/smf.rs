@@ -21,8 +21,8 @@ use crate::time::Time;
 
 use super::level::{pan7, velocity7, volume7};
 use super::{
-    Clock, Error, Meter, below_peak, channel_gain, channel_pan, conductor_times, lane_steps, meters,
-    note_offset, note_ramps, note_steps, onset_gain, per_quarter, place, tempos,
+    Clock, Error, Meter, below_peak, channel_gain, channel_pan, conductor_times, lane_steps,
+    meters, note_offset, note_ramps, note_steps, onset_gain, per_quarter, place, tempos,
 };
 use crate::score::ChanParam;
 
@@ -119,15 +119,18 @@ impl Plan {
             let c16 = u16::try_from(c).expect("a score's channels fit u16");
             let mut lanes: Vec<(Lane, Vec<Sounding>)> = Vec::new();
             for n in score.notes.iter().filter(|n| n.channel == c16) {
-                let ramped = score.note_ramps.binary_search_by_key(&n.id, |r| r.note).is_ok();
+                let ramped = score
+                    .note_ramps
+                    .binary_search_by_key(&n.id, |r| r.note)
+                    .is_ok();
                 let free = |sounding: &Vec<Sounding>| {
                     sounding.iter().all(|&(end, pitch, other_ramped)| {
                         end <= n.onset || (!ramped && !other_ramped && pitch != n.pitch)
                     })
                 };
-                let unison = lanes.iter().any(|(_, s)| {
-                    s.iter().any(|&(end, p, _)| end > n.onset && p == n.pitch)
-                });
+                let unison = lanes
+                    .iter()
+                    .any(|(_, s)| s.iter().any(|&(end, p, _)| end > n.onset && p == n.pitch));
                 let why = if unison { "a unison" } else { "its own ramps" };
                 let k = match lanes.iter().position(|(_, s)| free(s)) {
                     Some(k) => k,
@@ -249,14 +252,13 @@ impl Lane {
 
     /// The 14-bit pitch bend: 8192 is none.
     fn bend(&self, score: &Score, t: Time, range: u8) -> u16 {
-        let off = self
-            .ramped_at(score, t)
-            .map_or(Fixed::ZERO, |n| {
-                note_offset(&note_ramps(score, n, NoteParam::Pitch), t)
-            });
+        let off = self.ramped_at(score, t).map_or(Fixed::ZERO, |n| {
+            note_offset(&note_ramps(score, n, NoteParam::Pitch), t)
+        });
         // off / range × 8192, rounded, from the centre.
-        let v = 8192 + (i64::from(off.0) * 8192 * 2 + i64::from(range) * 65536)
-            .div_euclid(i64::from(range) * 65536 * 2);
+        let v = 8192
+            + (i64::from(off.0) * 8192 * 2 + i64::from(range) * 65536)
+                .div_euclid(i64::from(range) * 65536 * 2);
         u16::try_from(v.clamp(0, 16383)).expect("clamped")
     }
 }
@@ -289,10 +291,13 @@ const ON: u8 = 4;
 
 fn conductor(score: &Score, clock: &Clock) -> Result<Vec<u8>, Error> {
     let mut events: Vec<Event> = Vec::new();
-    for (t, Meter {
-        numerator,
-        exponent,
-    }) in meters(score)
+    for (
+        t,
+        Meter {
+            numerator,
+            exponent,
+        },
+    ) in meters(score)
     {
         let tick = clock.at(score, t, TICK_MAX)?;
         // nn dd cc bb: the numerator, the denominator as a power of two, MIDI clocks a
@@ -326,8 +331,14 @@ fn voice(score: &Score, clock: &Clock, k: usize, v: &VoicePlan) -> Result<Vec<u8
         if let Some(range) = lane.bend_range {
             // Registered parameter 0, pitch bend sensitivity: its semitones, 0 cents; then
             // the null parameter, so no later Data Entry reaches it.
-            for (cc, value) in [(101, 0), (100, 0), (6, range), (38, 0), (101, 127), (100, 127)]
-            {
+            for (cc, value) in [
+                (101, 0),
+                (100, 0),
+                (6, range),
+                (38, 0),
+                (101, 127),
+                (100, 127),
+            ] {
                 events.push((0, SETUP, vec![0xB0 | ch, cc, value]));
             }
         }
@@ -376,7 +387,12 @@ fn voice(score: &Score, clock: &Clock, k: usize, v: &VoicePlan) -> Result<Vec<u8
 
 fn meta(kind: u8, data: &[u8]) -> Vec<u8> {
     let mut out = vec![0xFF, kind];
-    vlq(&mut out, u32::try_from(data.len()).unwrap_or(u32::MAX).min(0x0FFF_FFFF));
+    vlq(
+        &mut out,
+        u32::try_from(data.len())
+            .unwrap_or(u32::MAX)
+            .min(0x0FFF_FFFF),
+    );
     out.extend_from_slice(&data[..data.len().min(0x0FFF_FFFF)]);
     out
 }
@@ -388,7 +404,10 @@ fn track(mut events: Vec<Event>, end: u64) -> Vec<u8> {
     let mut out = Vec::new();
     let mut last = 0;
     for (tick, _, bytes) in events {
-        vlq(&mut out, u32::try_from(tick - last).expect("ticks are under 2^28"));
+        vlq(
+            &mut out,
+            u32::try_from(tick - last).expect("ticks are under 2^28"),
+        );
         out.extend_from_slice(&bytes);
         last = tick;
     }

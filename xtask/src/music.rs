@@ -1,0 +1,139 @@
+//! `cargo xtask music [PIECE.abc...] [--midi] [--dump]`: compile the game's pieces (or the
+//! named `.abc` files) with the score crate, print each one's event list (`--dump`), and
+//! export it as a Standard MIDI File and a MIDI 2.0 Clip File (`--midi`) into
+//! `target/music/` (docs/design/music.md §13; docs/dev/music.md "The export").
+//!
+//! A piece's performance is the `.toml` of its stem beside it. Without one, each voice is
+//! played on the patch `sine`, and a score with no `Q:` at its start at a quarter to 120 a
+//! minute: enough to proofread a transcription in a sequencer. `defaults.toml` is
+//! `assets/music/`'s. Nothing here is read by the game or committed.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use ascmearc_score::expand::{Limits, expand, tunes};
+use ascmearc_score::perform::file::{Defaults, Performance};
+use ascmearc_score::perform::{Texts, compile};
+use ascmearc_score::time::Time;
+use ascmearc_score::{dump, midi};
+
+use crate::{target_dir, workspace_root};
+
+const USAGE: &str = "usage: cargo xtask music [PIECE.abc...] [--midi] [--dump]";
+
+pub fn run(args: &[String]) -> Result<(), String> {
+    let mut midi_out = false;
+    let mut dump_out = false;
+    let mut pieces = Vec::new();
+    for a in args {
+        match a.as_str() {
+            "--midi" => midi_out = true,
+            "--dump" => dump_out = true,
+            flag if flag.starts_with("--") => return Err(format!("{USAGE}: unknown {flag}")),
+            path => pieces.push(PathBuf::from(path)),
+        }
+    }
+    let music = workspace_root().join("assets/music");
+    if pieces.is_empty() {
+        pieces = fs::read_dir(&music)
+            .map_err(|e| format!("{}: {e}", music.display()))?
+            .filter_map(|e| e.ok().map(|e| e.path()))
+            .filter(|p| p.extension().is_some_and(|x| x == "abc"))
+            .collect();
+        pieces.sort();
+    }
+    let defaults_text = read(&music.join("defaults.toml"))?;
+    let defaults: Defaults =
+        toml::from_str(&defaults_text).map_err(|e| format!("defaults.toml: {e}"))?;
+    let out_dir = target_dir()?.join("music");
+    let mut failed = Vec::new();
+    for piece in &pieces {
+        let stem = piece
+            .file_stem()
+            .ok_or_else(|| format!("{}: no file name", piece.display()))?
+            .to_string_lossy()
+            .to_string();
+        let abc = read(piece)?;
+        let perf_path = piece.with_extension("toml");
+        let perf_text = if perf_path.exists() {
+            read(&perf_path)?
+        } else {
+            plain(&abc).map_err(|e| format!("{}: {e}", piece.display()))?
+        };
+        let perf: Performance =
+            toml::from_str(&perf_text).map_err(|e| format!("{}: {e}", perf_path.display()))?;
+        let texts = Texts {
+            score: &abc,
+            performance: &perf_text,
+            defaults: &defaults_text,
+        };
+        let score = match compile(&texts, &perf, &defaults, &Limits::DEFAULT) {
+            Ok(s) => s,
+            Err(errors) => {
+                for e in &errors {
+                    eprintln!("{}: {e}", piece.display());
+                }
+                failed.push(stem);
+                continue;
+            }
+        };
+        if dump_out {
+            print!("{}", dump::score(&score, &stem, &abc));
+        } else {
+            println!(
+                "{stem}: {} notes, {} channels, {} bars",
+                score.notes.len(),
+                score.channels.len(),
+                score.bars.len()
+            );
+        }
+        if midi_out {
+            fs::create_dir_all(&out_dir).map_err(|e| format!("{}: {e}", out_dir.display()))?;
+            for (ext, bytes) in [("mid", midi::smf(&score)), ("midi2", midi::clip(&score))] {
+                let path = out_dir.join(format!("{stem}.{ext}"));
+                match bytes {
+                    Ok(b) => {
+                        fs::write(&path, b).map_err(|e| format!("{}: {e}", path.display()))?;
+                        println!("wrote {}", path.display());
+                    }
+                    Err(e) => {
+                        eprintln!("{stem}.{ext}: {e}");
+                        failed.push(format!("{stem}.{ext}"));
+                    }
+                }
+            }
+        }
+    }
+    if failed.is_empty() {
+        Ok(())
+    } else {
+        Err(format!(
+            "music: {} failed: {}",
+            failed.len(),
+            failed.join(", ")
+        ))
+    }
+}
+
+fn read(path: &Path) -> Result<String, String> {
+    fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))
+}
+
+/// A performance for a score that has none: each voice of its first tune on `sine`.
+fn plain(abc: &str) -> Result<String, String> {
+    let parsed = ascmearc_score::abc::parse(abc).map_err(|e| e.errors[0].to_string())?;
+    let first = tunes(&parsed.file).first().copied();
+    let t = expand(abc, &parsed.file, first, &Limits::DEFAULT).map_err(|e| e.to_string())?;
+    let mut out: String = t
+        .voices
+        .iter()
+        .map(|v| format!("[[voice]]\nid = {:?}\npatch = \"sine\"\n", v.id))
+        .collect();
+    if let Some(n) = first {
+        out.push_str(&format!("[piece]\ntune = {n}\n"));
+    }
+    if t.tempo.first().is_none_or(|m| m.at != Time::ZERO) {
+        out.push_str("[tempo]\nbeat = \"1/4\"\nbpm = 120\n");
+    }
+    Ok(out)
+}

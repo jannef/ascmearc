@@ -38,17 +38,25 @@ pub(super) fn try_compile(abc: &str, perf: Option<&str>, extra: &str) -> Result<
     compile(&texts, &p, &d, &Limits::DEFAULT).map_err(|e| e[0].to_string())
 }
 
-/// A performance naming each voice of the score's first tune.
+/// A performance naming each voice of the score's first tune, which it chooses; with a
+/// quarter at 120 a minute when the score has no `Q:` at its start.
 pub(super) fn plain(abc: &str, extra: &str) -> Result<String, String> {
     let parsed = crate::abc::parse(abc).map_err(|e| e.errors[0].to_string())?;
     let first = crate::expand::tunes(&parsed.file).first().copied();
     let t = crate::expand::expand(abc, &parsed.file, first, &Limits::DEFAULT)
         .map_err(|e| e.to_string())?;
-    Ok(t
+    let mut out: String = t
         .voices
         .iter()
         .map(|v| format!("[[voice]]\nid = {:?}\npatch = \"sine\"\n{extra}", v.id))
-        .collect())
+        .collect();
+    if let Some(n) = first {
+        out.push_str(&format!("[piece]\ntune = {n}\n"));
+    }
+    if t.tempo.first().is_none_or(|m| m.at != Time::ZERO) {
+        out.push_str("[tempo]\nbeat = \"1/4\"\nbpm = 120\n");
+    }
+    Ok(out)
 }
 
 /// `t` in ticks of `q` a quarter note.
@@ -60,7 +68,11 @@ pub(super) fn ticks(t: Time, q: u64) -> u64 {
 }
 
 /// The score's notes as a reader should find them, with `voice` from the channel.
-pub(super) fn expected(s: &Score, q: u64, voice: impl Fn(u16) -> usize) -> Vec<(usize, u64, u64, u32)> {
+pub(super) fn expected(
+    s: &Score,
+    q: u64,
+    voice: impl Fn(u16) -> usize,
+) -> Vec<(usize, u64, u64, u32)> {
     let mut out: Vec<_> = s
         .notes
         .iter()
@@ -94,18 +106,30 @@ pub(super) fn round_trip(s: &Score) -> Read {
     let bytes = smf(s).unwrap_or_else(|e| panic!("{e}"));
     let r = read::smf(&bytes);
     let q = r.per_quarter;
-    assert_eq!(found(&r), expected(s, q, |c| usize::from(c) + 1), "the notes");
+    assert_eq!(
+        found(&r),
+        expected(s, q, |c| usize::from(c) + 1),
+        "the notes"
+    );
     let d = i64::try_from(s.tempo.grid).expect("fits");
     let b = i128::from(s.tempo.base);
     let tempos: Vec<(u64, u64)> = r.tempos.clone();
-    assert_eq!(tempos.len(), s.tempo.segments.len(), "a Set Tempo a segment");
+    assert_eq!(
+        tempos.len(),
+        s.tempo.segments.len(),
+        "a Set Tempo a segment"
+    );
     for (seg, (tick, us)) in s.tempo.segments.iter().zip(&tempos) {
         let at = Time::new(i64::try_from(seg.from).expect("fits"), d).expect("D");
         assert_eq!(*tick, ticks(at, q));
         // |us − period × 250 000| ≤ 1/2, period = seg.period / B: in integers, ×2B.
         let exact2 = i128::from(seg.period) * 500_000;
         let ours2 = i128::from(*us) * 2 * b;
-        assert!((ours2 - exact2).abs() <= b, "{us} µs for {}/{b} s", seg.period);
+        assert!(
+            (ours2 - exact2).abs() <= b,
+            "{us} µs for {}/{b} s",
+            seg.period
+        );
     }
     // The tracks are named after the voices.
     let names: Vec<&str> = s.channels.iter().map(|c| c.name.as_str()).collect();
@@ -203,7 +227,11 @@ fn a_note_with_its_own_ramp_takes_a_channel_while_others_sound() {
     );
     assert_eq!(s.note_ramps.len(), 1);
     let r = round_trip(&s);
-    assert!(r.texts.is_empty(), "alone on its voice's channel: {:?}", r.texts);
+    assert!(
+        r.texts.is_empty(),
+        "alone on its voice's channel: {:?}",
+        r.texts
+    );
     // Its ramp rises 4.46 dB: its velocity carries the peak, and its volume steps up each
     // 1/32 note from 1/4 to 12/25 by the curve to the channel's 127, where it stays.
     let volumes: Vec<(u64, u32)> = r
@@ -217,7 +245,10 @@ fn a_note_with_its_own_ramp_takes_a_channel_while_others_sound() {
     assert_eq!(volumes.last().map(|v| v.1), Some(127));
     assert!(volumes.len() > 3, "{volumes:?}");
     assert!(volumes.windows(2).all(|w| w[0].0 < w[1].0));
-    assert!(volumes[1..].windows(2).all(|w| w[0].1 < w[1].1), "{volumes:?}");
+    assert!(
+        volumes[1..].windows(2).all(|w| w[0].1 < w[1].1),
+        "{volumes:?}"
+    );
     assert!(volumes.iter().all(|v| v.0 <= ticks(t(12, 25), q)));
     // p is -13 dB, the peak 4.46 dB more: 127 × 10^(-8.54/40), velocity 78.
     assert_eq!(r.notes[1].velocity, 78);
@@ -264,7 +295,9 @@ fn what_the_format_cannot_hold_is_refused_with_its_place() {
     let abc = format!(
         "%abc-2.1\nX:1\nT:t\nM:1/4\nL:1/4\nQ:1/4=60\n{}K:C\n{}",
         (1..=16).map(|v| format!("V:{v}\n")).collect::<String>(),
-        (1..=16).map(|v| format!("[V:{v}] C|\n")).collect::<String>()
+        (1..=16)
+            .map(|v| format!("[V:{v}] C|\n"))
+            .collect::<String>()
     );
     let s = compile_with(&abc, None, "");
     assert_eq!(
@@ -278,7 +311,9 @@ fn what_the_format_cannot_hold_is_refused_with_its_place() {
     let abc = format!(
         "%abc-2.1\nX:1\nT:t\nM:1/4\nL:1/4\nQ:1/4=60\n{}K:C\n{}",
         (1..=15).map(|v| format!("V:{v}\n")).collect::<String>(),
-        (1..=15).map(|v| format!("[V:{v}] C|\n")).collect::<String>()
+        (1..=15)
+            .map(|v| format!("[V:{v}] C|\n"))
+            .collect::<String>()
     );
     let r = round_trip(&compile_with(&abc, None, ""));
     let mut channels: Vec<u16> = r.notes.iter().map(|n| n.channel).collect();
@@ -315,13 +350,30 @@ fn a_tempo_change_and_a_lane_read_back() {
         "",
     );
     let r = round_trip(&s);
-    assert_eq!(r.tempos, vec![(0, 1_000_000), (ticks(t(1, 2), r.per_quarter), 750_000)]);
-    let pans: Vec<u32> = r.controls.iter().filter(|c| c.2 == 10).map(|c| c.3).collect();
+    assert_eq!(
+        r.tempos,
+        vec![(0, 1_000_000), (ticks(t(1, 2), r.per_quarter), 750_000)]
+    );
+    let pans: Vec<u32> = r
+        .controls
+        .iter()
+        .filter(|c| c.2 == 10)
+        .map(|c| c.3)
+        .collect();
     assert_eq!(pans, vec![32]);
     // The lane falls by the curve over bar 1, a step each 1/32 note: 16 steps and its end.
-    let volumes: Vec<u32> = r.controls.iter().filter(|c| c.2 == 7).map(|c| c.3).collect();
+    let volumes: Vec<u32> = r
+        .controls
+        .iter()
+        .filter(|c| c.2 == 7)
+        .map(|c| c.3)
+        .collect();
     assert_eq!(volumes.first(), Some(&127));
-    assert_eq!(volumes.last(), Some(&64), "-12 dB: 127 × 10^(-0.3), rounded");
+    assert_eq!(
+        volumes.last(),
+        Some(&64),
+        "-12 dB: 127 × 10^(-0.3), rounded"
+    );
     assert!(volumes.windows(2).all(|w| w[0] > w[1]), "{volumes:?}");
 }
 

@@ -41,6 +41,7 @@ ascmearc-core = { path = "crates/ascmearc-core" }
 ascmearc-engine = { path = "crates/ascmearc-engine" }
 ascmearc-icon = { path = "crates/ascmearc-icon" }
 ascmearc-lang = { path = "crates/ascmearc-lang" }
+ascmearc-score = { path = "crates/ascmearc-score" }
 ascmearc-synth = { path = "crates/ascmearc-synth" }
 workspace-hack = { path = "crates/workspace-hack" }
 # The synthesiser's tests: its streaming voice allocates nothing (docs/design/audio.md §8).

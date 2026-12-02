@@ -37,8 +37,8 @@ use crate::time::Time;
 
 use super::level::{pan32, velocity16, volume32};
 use super::{
-    Clock, Error, below_peak, channel_gain, channel_pan, conductor_times, lane_steps, meters, note_offset,
-    note_ramps, note_steps, onset_gain, per_quarter, place, tempos,
+    Clock, Error, below_peak, channel_gain, channel_pan, conductor_times, lane_steps, meters,
+    note_offset, note_ramps, note_steps, onset_gain, per_quarter, place, tempos,
 };
 
 /// The most ticks a quarter note the DCTPQ holds: 16 bits.
@@ -66,8 +66,16 @@ pub fn clip(score: &Score) -> Result<Vec<u8>, Error> {
     let mut times = conductor_times(score);
     for c in 0..score.channels.len() {
         let c = u16::try_from(c).expect("at most 256");
-        times.extend(lane_steps(score, c, ChanParam::Gain).into_iter().map(|t| (t, None)));
-        times.extend(lane_steps(score, c, ChanParam::Pan).into_iter().map(|t| (t, None)));
+        times.extend(
+            lane_steps(score, c, ChanParam::Gain)
+                .into_iter()
+                .map(|t| (t, None)),
+        );
+        times.extend(
+            lane_steps(score, c, ChanParam::Pan)
+                .into_iter()
+                .map(|t| (t, None)),
+        );
     }
     for n in &score.notes {
         times.push((n.onset, Some(n.id)));
@@ -87,7 +95,13 @@ pub fn clip(score: &Score) -> Result<Vec<u8>, Error> {
 
     let mut out = Vec::new();
     out.extend_from_slice(b"SMF2CLIP");
-    words(&mut out, &[delta(0), DCTPQ | u32::try_from(clock.per_quarter).expect("16 bits")]);
+    words(
+        &mut out,
+        &[
+            delta(0),
+            DCTPQ | u32::try_from(clock.per_quarter).expect("16 bits"),
+        ],
+    );
     words(&mut out, &[delta(0)]);
     words(&mut out, &START_OF_CLIP);
     events.sort_by_key(|(tick, rank, _)| (*tick, *rank));
@@ -215,17 +229,14 @@ fn notes(score: &Score, clock: &Clock, events: &mut Vec<Event>) -> Result<(), Er
             return Err(place_of());
         }
         let numbers = &mut busy[usize::from(n.channel)];
-        let free = |k: usize, numbers: &[Option<Time>; 128]| {
-            numbers[k].is_none_or(|end| end <= n.onset)
-        };
+        let free =
+            |k: usize, numbers: &[Option<Time>; 128]| numbers[k].is_none_or(|end| end <= n.onset);
         let own = usize::try_from(semitone).expect("0 to 127");
         let on_grid = n.pitch.0 & 0xFFFF == 0;
         let number = if free(own, numbers) {
             own
         } else {
-            (0..128)
-                .find(|&k| free(k, numbers))
-                .ok_or_else(place_of)?
+            (0..128).find(|&k| free(k, numbers)).ok_or_else(place_of)?
         };
         numbers[number] = Some(n.end());
         let index = u8::try_from(number).expect("0 to 127");
@@ -247,11 +258,7 @@ fn notes(score: &Score, clock: &Clock, events: &mut Vec<Event>) -> Result<(), Er
                 (u32::from(velocity16(onset_gain(score, n.id))) << 16) | data,
             ],
         ));
-        events.push((
-            off,
-            OFF,
-            vec![voice_word(ch, 0x8, index, 0), 0x8000 << 16],
-        ));
+        events.push((off, OFF, vec![voice_word(ch, 0x8, index, 0), 0x8000 << 16]));
         // The note's own ramps, as Registered Per-Note Controllers, each set back at its end.
         let gains = note_ramps(score, n.id, NoteParam::Gain);
         if !gains.is_empty() {
@@ -275,7 +282,10 @@ fn notes(score: &Score, clock: &Clock, events: &mut Vec<Event>) -> Result<(), Er
         if !pitches.is_empty() {
             let mut last = None;
             for t in note_steps(&pitches) {
-                let p = n.pitch.checked_add(note_offset(&pitches, t)).unwrap_or(n.pitch);
+                let p = n
+                    .pitch
+                    .checked_add(note_offset(&pitches, t))
+                    .unwrap_or(n.pitch);
                 let v = pitch_7_25(p);
                 if last != Some(v) {
                     let tick = clock.at(score, t, TICK_MAX)?;
@@ -288,7 +298,10 @@ fn notes(score: &Score, clock: &Clock, events: &mut Vec<Event>) -> Result<(), Er
             events.push((
                 off,
                 OFF,
-                vec![voice_word(ch, 0x0, index, PITCH_7_25), pitch_7_25(own_pitch)],
+                vec![
+                    voice_word(ch, 0x0, index, PITCH_7_25),
+                    pitch_7_25(own_pitch),
+                ],
             ));
         }
     }

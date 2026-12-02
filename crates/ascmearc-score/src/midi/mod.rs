@@ -17,6 +17,8 @@ pub mod level;
 mod smf;
 
 #[cfg(test)]
+mod abcjs_tests;
+#[cfg(test)]
 mod clip_tests;
 #[cfg(test)]
 mod proptests;

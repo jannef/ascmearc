@@ -40,10 +40,13 @@ pub(super) struct Read {
     pub texts: Vec<String>,
 }
 
+/// A note sounding: its on's tick, pitch, velocity, and voice.
+type Open = (u64, u32, u32, usize);
+
 /// Pairs each on with the first off after it of its key, per channel.
 #[derive(Default)]
 struct Pairing {
-    open: BTreeMap<(u16, u8), Vec<(u64, u32, u32, usize)>>,
+    open: BTreeMap<(u16, u8), Vec<Open>>,
     notes: Vec<ReadNote>,
 }
 
@@ -57,7 +60,10 @@ impl Pairing {
 
     fn off(&mut self, channel: u16, key: u8, tick: u64) {
         let list = self.open.entry((channel, key)).or_default();
-        assert!(!list.is_empty(), "an off with no on: ch {channel} key {key}");
+        assert!(
+            !list.is_empty(),
+            "an off with no on: ch {channel} key {key}"
+        );
         let (on, pitch, velocity, voice) = list.remove(0);
         self.notes.push(ReadNote {
             voice,
@@ -157,7 +163,7 @@ pub(super) fn clip(bytes: &[u8]) -> Read {
         assert!(!ended, "nothing after End of Clip (M2-116-U §7.3)");
         let w = words[i];
         let size = match w >> 28 {
-            0x0 | 0x1 | 0x2 => 1,
+            0x0..=0x2 => 1,
             0x3 | 0x4 => 2,
             0xD | 0xF => 4,
             other => panic!("message type {other:x} at word {i}"),

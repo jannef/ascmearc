@@ -89,11 +89,15 @@ fn the_words_are_the_specifications() {
 
 /// The Clip File's content, as our reader reads it, against the `.mid`'s through `midi-msg`:
 /// the same clock, notes, tempos (to the rounding of each unit), meters, and programs.
-fn same_content(s: &Score) -> (Read, Read) {
+pub(super) fn same_content(s: &Score) -> (Read, Read) {
     let c = read::clip(&clip(s).expect("a Clip File"));
     let m = read::smf(&smf(s).expect("a .mid"));
     assert_eq!(c.per_quarter, m.per_quarter, "one clock");
-    assert_eq!(found(&c), expected(s, c.per_quarter, usize::from), "the notes");
+    assert_eq!(
+        found(&c),
+        expected(s, c.per_quarter, usize::from),
+        "the notes"
+    );
     let mid_notes: Vec<_> = found(&m)
         .into_iter()
         .map(|(v, on, len, p)| (v - 1, on, len, p))
@@ -106,7 +110,10 @@ fn same_content(s: &Score) -> (Read, Read) {
         assert!(ten_ns.abs_diff(us * 100) <= 50, "{ten_ns} and {us}");
     }
     let programs = |r: &Read| r.programs.iter().map(|p| (p.1, p.2)).collect::<Vec<_>>();
-    assert_eq!(programs(&c).len(), s.channels.iter().filter(|c| c.gm.is_some()).count());
+    assert_eq!(
+        programs(&c).len(),
+        s.channels.iter().filter(|c| c.gm.is_some()).count()
+    );
     assert!(programs(&c).iter().all(|p| programs(&m).contains(p)));
     (c, m)
 }
@@ -208,11 +215,19 @@ fn a_notes_ramps_are_its_own_controllers() {
         .map(|p| (p.1, p.4))
         .collect();
     assert_eq!(pitch.first(), Some(&(ticks(f.onset, q), 65 << 25)));
-    assert!(pitch.contains(&(ticks(f.onset.checked_add(t(1, 16)).expect("fits"), q), 66 << 25)));
+    assert!(pitch.contains(&(
+        ticks(f.onset.checked_add(t(1, 16)).expect("fits"), q),
+        66 << 25
+    )));
     assert_eq!(pitch.last(), Some(&(ticks(f.end(), q), 65 << 25)));
     // The .mid bends instead, with its range set to 2 semitones.
     let m = read::smf(&smf(&s).expect("exports"));
-    let bends: Vec<u32> = m.controls.iter().filter(|c| c.2 == 0xE0).map(|c| c.3).collect();
+    let bends: Vec<u32> = m
+        .controls
+        .iter()
+        .filter(|c| c.2 == 0xE0)
+        .map(|c| c.3)
+        .collect();
     assert_eq!(bends.first(), Some(&8192));
     assert!(bends.contains(&12288), "a semitone of two: {bends:?}");
 }
