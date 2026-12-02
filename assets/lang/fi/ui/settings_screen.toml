@@ -33,14 +33,6 @@ text = "Äänenvoimakkuus"
 of = "bd15b6"
 text = "Kaikkien äänten voimakkuus."
 
-[audio_mono]
-of = "87e54e"
-text = "Mono"
-
-[audio_mono_help]
-of = "9ccd9a"
-text = "Sama ääni molemmissa korvissa; mitään ei sijoiteta sivuille."
-
 [audio_music]
 of = "40b683"
 text = "Musiikki"
@@ -118,8 +110,12 @@ of = "bf771c"
 text = "Automaattinen"
 
 [audio_speakers_help]
-of = "3fc50f"
-text = "Mitä on kytketty. Automaattinen arvaa laitteesta."
+of = "8e2e7a"
+text = "Mitä on kytketty. Mono myös yhdellä korvalla kuulevalle."
+
+[audio_speakers_mono]
+of = "87e54e"
+text = "Mono"
 
 [back]
 of = "15e766"

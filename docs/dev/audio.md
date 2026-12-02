@@ -194,7 +194,7 @@ The shipped map plays `beep` for `refused` and `volume`, `tick` for `move`, and 
 rest (§9.3). `ui::requests` turns a frame's acts into plays, a pure function of the acts, the
 content, and the settings (nothing of the run, so nothing hidden can sound): each rule's entry is
 the sound's buffer (its variation slot by a count of plays), `gain` in linear, no pan, a width of
-1 (0 with Mono), its category's bus, its priority, instances, and duck. Two plays of one sound at
+1 (0 with the Speakers on Mono, `AudioSettings::mono`), its category's bus, its priority, instances, and duck. Two plays of one sound at
 one moment in a frame are one, the louder. Reduced audio keeps only sounds of `[reduced].priority`
 and up. The frame is the interface's turn: at most `[turn].plays` (`[reduced].plays`) a frame, the
 highest priorities first, then the earliest. Tested in `audio/ui_tests.rs`, and through the
@@ -244,7 +244,7 @@ by its `Tracked::made`), and the next frame plays it:
   `[place].distance_max`; a heard one takes its volume's `[heard.*].gain` and muffle class and
   nothing of the distance (core has already carried the noise round corners and through doors).
   A sound that is not `spatial` is in the middle at its own gain (a heard one still at its
-  volume's gain and muffle). With the Mono setting no pan and a width of 0. Then plays of one
+  volume's gain and muffle). With the Speakers on Mono no pan and a width of 0. Then plays of one
   sound within `[turn].stagger` are one, the earliest moment at the loudest one's gain, pan, and
   rendering; at most `[turn].plays` (`[reduced].plays`), the highest priorities, then the
   earliest; then each that falls within `stagger` of the one before is put `stagger` after it,
@@ -262,7 +262,7 @@ it (the no-leak test: core tells of no sound, and the happenings and the plays a
 a storm giant patrolling a hall behind a closed door, heard as exactly what the perception
 snapshot says (kind, volume, rough place) at all three volumes, each at its volume's gain and
 muffled rendering (an `insta` snapshot); the lightning at 3 and 20 cells, a pick-up, and
-footsteps at each volume, in stereo and Mono (a snapshot); `delay_per_cell`, and no duck with
+footsteps at each volume, in stereo and with the Speakers on Mono (a snapshot); `delay_per_cell`, and no duck with
 reduced audio; and an `insta` snapshot of the director over twelve turns of the arena's brawl.
 
 `cargo xtask sfx ID... --play` plays sounds through the same output on the default device, as

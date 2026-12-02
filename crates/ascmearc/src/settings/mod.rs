@@ -39,8 +39,8 @@
 //! alerts = 100
 //! music = 100
 //! mute_unfocused = true   # desktop: silent while another window is active
-//! mono = false            # the same in both ears
-//! speakers = "auto"       # "auto", "mono", "stereo", "2.1", "quad", "5.1", "7.1"
+//! speakers = "auto"       # "auto", "mono", "stereo", "2.1", "quad", "5.1", "7.1"; mono: the same
+//!                         # in both ears
 //! reduced = false         # reduced audio
 //!
 //! [particle_detect]       # what the game picked `particle_amount` for; gone once the player picks
@@ -868,7 +868,6 @@ mod tests {
             audio: AudioSettings {
                 master: 40,
                 speakers: crate::frontend::Speakers::TwoOne,
-                mono: true,
                 ..AudioSettings::default()
             },
         };

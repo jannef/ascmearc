@@ -92,7 +92,7 @@ pub fn requests(
                 gain: linear(entry.gain),
                 // The interface's sounds have no place (§5.4): in the middle, as wide as made.
                 pan: 0.0,
-                width: if settings.mono { 0.0 } else { 1.0 },
+                width: if settings.mono() { 0.0 } else { 1.0 },
                 bus: ui.bus.unwrap_or(bus(sound.category)),
                 priority: sound.priority.min(u32::from(u8::MAX)) as u8,
                 group,

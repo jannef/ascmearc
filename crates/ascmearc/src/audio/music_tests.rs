@@ -1,6 +1,6 @@
 //! The music's commands (docs/design/music.md §12.3): the cued pieces loaded once a device is
 //! open, the title's piece played after `start_delay` and stopped when it is left, the death
-//! screen's from a run and back to the title, muted by the Music row and the sound switch, Mono, another content, a capture, and `--no-audio`. And the
+//! screen's from a run and back to the title, muted by the Music row and the sound switch, the Speakers row's Mono, another content, a capture, and `--no-audio`. And the
 //! maker the host is given builds the shipped Vorspiel and plays it, from its start and from a
 //! mark.
 
@@ -194,7 +194,7 @@ fn the_music_row_and_the_sound_switch_stop_it_and_mono_is_a_control() {
     assert_eq!(frames(&mut sound, &settings, &content, TITLE, 20).len(), 2);
     // Mono: a control of the slot, while it plays.
     let mono = AudioSettings {
-        mono: true,
+        speakers: crate::frontend::Speakers::Mono,
         ..settings
     };
     assert_eq!(

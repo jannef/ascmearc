@@ -1052,7 +1052,7 @@ freeing (`docs/dev/client.md` "The desktop's output" has the set-up thread's sid
   | the place is entered again | `Play` again after `start_delay`: from bar 1 |
   | the Music row reaches 0, or the sound is switched off | `Stop` with `mute_fade` (0.1 s) |
   | the row is raised from 0, or the sound switched on again | `Play` after `start_delay`, counted from the last muted frame: from bar 1 |
-  | the Mono setting changes while it plays | `Set` |
+  | the Speakers go to or from Mono while it plays | `Set` |
   | another content (the Mods screen's Apply), with a device open | `Stop`, `Forget` of the old pieces, then `Load` of the new |
   | another Music quality ("Section players"), with a device open | the same: `Stop`, `Forget`, and `Load` of each piece at the new quality; its place's piece plays again from bar 1 once the place has held `start_delay` |
   | `AudioClosed`, then `AudioOpened` | nothing: the host resumes the piece at the same beat |

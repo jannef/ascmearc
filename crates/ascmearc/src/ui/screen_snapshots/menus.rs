@@ -220,7 +220,7 @@ cases! {
         keys: Some(
             "Down Down Down Down Down Down Down Down Down Down \
              Down Down Down Down Down Down Down Down Down Down \
-             Down Down Down Down Down Down Down Down Left Left",
+             Down Down Down Down Down Down Down Left Left",
         ),
         size: (100, 48),
         lang: Some("fi"),

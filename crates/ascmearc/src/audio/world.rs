@@ -14,7 +14,7 @@
 //!    cell away, at most `[place].distance_max`. A **heard** sound takes its volume's gain
 //!    (`[heard.*]`) and nothing finer, and its muffle class's rendering where the volume has a
 //!    low-pass: core has already carried the noise round corners and through doors. With the
-//!    Mono setting nothing is placed left or right.
+//!    Speakers on Mono nothing is placed left or right.
 //! 3. **Merging**: plays of one sound that fall within `[turn].stagger` of each other are one
 //!    play, at the earliest one's moment and the loudest one's gain, place, and rendering.
 //! 4. **The turn's cap**: at most `[turn].plays` (`[reduced].plays`), the highest priorities,
@@ -106,7 +106,7 @@ pub fn requests(
             if settings.reduced && sound.priority < mix.reduced.priority {
                 continue;
             }
-            let (pan, gain, muffle) = place(seen, mix, sound.spatial, settings.mono);
+            let (pan, gain, muffle) = place(seen, mix, sound.spatial, settings.mono());
             let play = Asked {
                 sound,
                 group,
@@ -165,7 +165,7 @@ pub fn requests(
                 delay: 0.0,
                 gain: linear(play.gain),
                 pan: play.pan,
-                width: if settings.mono { 0.0 } else { 1.0 },
+                width: if settings.mono() { 0.0 } else { 1.0 },
                 bus: bus(play.sound.category),
                 priority: play.sound.priority.min(u32::from(u8::MAX)) as u8,
                 group: play.group,

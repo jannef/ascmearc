@@ -29,12 +29,6 @@ text = "Volume"
 [audio_master_help]
 text = "How loud everything is."
 
-[audio_mono]
-text = "Mono"
-
-[audio_mono_help]
-text = "The same sound in both ears; nothing is placed left or right."
-
 [audio_music]
 text = "Music"
 
@@ -93,7 +87,10 @@ text = "Speakers"
 text = "Auto"
 
 [audio_speakers_help]
-text = "What is plugged in. Auto guesses from the device."
+text = "What is plugged in. Mono is also for hearing in one ear."
+
+[audio_speakers_mono]
+text = "Mono"
 
 # The row after the last option, and the help under each row.
 [back]

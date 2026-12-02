@@ -574,7 +574,7 @@ fn a_seen_happening_is_placed_and_quieter_away_and_a_heard_one_is_its_volume() {
         (
             "mono",
             AudioSettings {
-                mono: true,
+                speakers: crate::frontend::Speakers::Mono,
                 ..AudioSettings::default()
             },
         ),
