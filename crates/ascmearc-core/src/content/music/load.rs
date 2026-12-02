@@ -57,6 +57,10 @@ pub(in crate::content) fn load(
             // The walk takes no other file.
             (None, None) => continue,
         };
+        // Every file is the loader's but `cues.toml`, left unread (below).
+        if name != "cues.toml" {
+            files.mark([path]);
+        }
         match (stem, abc) {
             ("limits", false) => limits = Some(MusicLimits::from_toml(text).map_err(blame(path))?),
             ("defaults", false) => defaults = Some((path, text)),

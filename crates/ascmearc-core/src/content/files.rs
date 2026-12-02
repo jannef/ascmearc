@@ -224,14 +224,12 @@ impl ContentFiles {
     }
 
     /// Every file under `dir` (with its slash: `music/`), subfolders included, in path order,
-    /// each `(path, text)`, counted as read.
+    /// each `(path, text)`. Not counted as read: the caller marks what it reads ([`Self::mark`]).
     pub(super) fn under<'a>(&'a self, dir: &str) -> Vec<(&'a str, &'a str)> {
-        let all: Vec<(&str, &str)> = (self.files.range(dir.to_string()..))
+        (self.files.range(dir.to_string()..))
             .take_while(|(p, _)| p.starts_with(dir))
             .map(|(p, t)| (p.as_str(), t.as_str()))
-            .collect();
-        self.mark(all.iter().map(|(p, _)| *p));
-        all
+            .collect()
     }
 
     /// Files directly under `dir/` with their stem (`levels/hub.toml` → `hub`), then those

@@ -161,6 +161,20 @@ fn the_files_pair_by_stem() {
 }
 
 #[test]
+fn a_cues_file_is_not_read_yet() {
+    // `cues.toml` is M5's: until then it fails the load as any file no loader reads.
+    let mut files = ContentFiles::builtin();
+    files.insert("music/cues.toml", "[[cue]]\n");
+    let error = Content::load(&files).expect_err("an unread cues.toml fails the load");
+    assert_eq!(error.file, "music/cues.toml");
+    assert!(
+        error.message.contains("no loader reads"),
+        "{}",
+        error.message
+    );
+}
+
+#[test]
 fn a_piece_needs_the_limits_and_the_defaults() {
     for (missing, named) in [
         ("music/limits.toml", "music/limits.toml"),
