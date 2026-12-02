@@ -56,7 +56,7 @@ Twenty ideas, after the owner's answers (§9):
 | 10 | The bolt's afterimage | after lightning, a faint dark ghost of the bolt stays for a third of a second | free glyphs | no | by rank |
 | 11 | Motes in the light | a few dust specks drift in strongly lit indoor air | free glyphs | no | by rank |
 | 12 | Breath in the cold | in freezing air, living things puff a faint mist now and then | free glyphs | no | first batch |
-| 13 | Fireflies | on warm clear nights, a few small lights wander over grass | free glyphs | no | built (#PRNUM) |
+| 13 | Fireflies | on warm clear nights, a few small lights wander over grass | free glyphs | no | built (#2360) |
 | 14 | Drips | in caves, a rare drop falls and leaves a tiny ring | free glyphs | no | by rank |
 | 15 | Gathering mana | at a cast, a few specks in the school's colour are drawn into the caster | free glyphs | no | struck |
 | 16 | Rooms you can feel | a cold room's floor glitters now and then; a hot room's air wavers | cell animation, cell fx | no | by rank |
@@ -321,7 +321,7 @@ Current behaviour: `docs/dev/rendering.md` "A death that morphs". The proposal a
 
 ### 4.13 Fireflies
 
-**Built** (#PRNUM) as data alone: a field of the content's own (`data/particles/fireflies.toml`)
+**Built** (#2360) as data alone: a field of the content's own (`data/particles/fireflies.toml`)
 over grass and bushes under the sky on outdoor levels, only over cells with some light. Current
 behaviour: `docs/dev/rendering.md` "Particles" (the content's own fields). The proposal as
 written:
@@ -473,7 +473,7 @@ The ranking as drafted; the last column is where each idea stands after the owne
 | 7 | 3 | Cloud shadows | 4 | M | medium: frame cost outdoors | no | |
 | 8 | 10 | The bolt's afterimage | 3 | S | low | no | |
 | 9 | 16 | Rooms you can feel | 3 | S | low | no | |
-| 10 | 13 | Fireflies | 3 | M | low; tuned against #2256's bloom, now merged | no | built (#PRNUM) |
+| 10 | 13 | Fireflies | 3 | M | low; tuned against #2256's bloom, now merged | no | built (#2360) |
 | 11 | 11 | Motes in the light | 3 | M | low | no | |
 | 12 | 18 | Text that settles | 2 | S | low | no | |
 | 13 | 6 | Tunnel vision | 3 | S | medium: touches readability | no | struck |
