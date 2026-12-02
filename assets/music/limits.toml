@@ -1,0 +1,17 @@
+# The music limits (docs/design/music.md §9.4, docs/dev/music.md "The loader"). Every number is
+# required: the pieces are checked against this file, never against numbers in the code. A mod
+# may replace it. The loader refuses a number past its ceiling (in parentheses), so a typing
+# mistake cannot ask for gigabytes. Each is 1 or more.
+#
+# `voices` is provisional: the Vorspiel's measured peak at the sounds' default decay (62), plus a
+# quarter, rounded up to a multiple of 4, until its patches give the real one (M4b).
+
+[limits]
+voices = 80             # note voices sounding at once, tails and the loop's turn counted (128)
+channels = 48           # voices of one score (64). The Vorspiel has 37
+patch_layers = 2        # layers of a sound used as a patch (4)
+notes = 200000          # notes of one unrolled piece, graces and ornaments' steps counted (1000000)
+bars = 4000             # bars of one unrolled piece (20000)
+piece_kib = 8192        # KiB of one piece's timed score (65536)
+music_kib = 16384       # KiB of every piece's timed score together (131072): what the web
+                        # module's music region holds

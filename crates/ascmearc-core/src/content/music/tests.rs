@@ -1,0 +1,408 @@
+//! The music loader's tests: the shipped pieces, the pairing, each refusal naming its file and
+//! line, the warnings, and that no rule reads a piece. The compile's own refusals are the score
+//! crate's to test (`perform/errors_tests.rs`); here only that each reaches its file.
+
+use super::*;
+use crate::World;
+use crate::content::sound;
+use crate::content::{Content, ContentError, ContentFiles, is_content_file};
+
+const SOUND_LIMITS: &str = include_str!("../../../../../assets/data/sounds/limits.toml");
+const SOUND_MIX: &str = include_str!("../../../../../assets/data/sounds/mix.toml");
+const PATCHES: &str = include_str!("../../../../../assets/data/sounds/music.toml");
+const LIMITS: &str = include_str!("../../../../../assets/music/limits.toml");
+const DEFAULTS: &str = include_str!("../../../../../assets/music/defaults.toml");
+
+/// Four notes and a held one, two voices: `A` on the sine, `B` on the sine.
+const SCORE: &str = "\
+%abc-2.1
+X:1
+T:Test
+M:4/4
+L:1/4
+Q:1/4=120
+K:C
+V:A
+C D E F | G4 |]
+V:B
+C,4 | G,,4 |]
+";
+
+const PERFORMANCE: &str = "\
+[[voice]]
+id = \"A\"
+patch = \"sine\"
+
+[[voice]]
+id = \"B\"
+patch = \"sine\"
+";
+
+/// The shipped sound and music numbers and patches, with the piece `t` (`music/t.abc` and
+/// `.toml`).
+fn files(score: &str, performance: &str) -> ContentFiles {
+    let mut files = ContentFiles::default();
+    files.insert("data/sounds/limits.toml", SOUND_LIMITS);
+    files.insert("data/sounds/mix.toml", SOUND_MIX);
+    files.insert("data/sounds/music.toml", PATCHES);
+    files.insert("music/limits.toml", LIMITS);
+    files.insert("music/defaults.toml", DEFAULTS);
+    files.insert("music/t.abc", score);
+    files.insert("music/t.toml", performance);
+    files
+}
+
+fn loaded(files: &ContentFiles) -> Result<Pieces, ContentError> {
+    let sounds = sound::load(files)?;
+    load(files, &sounds)
+}
+
+/// The refusal of `files`, as `(file, message)`.
+fn refusal(files: &ContentFiles) -> (String, String) {
+    let ContentError { file, message } = loaded(files).expect_err("refused");
+    (file, message)
+}
+
+/// The refusal of the test piece with `from` replaced by `to` in the file `path`.
+fn refused_with(path: &str, from: &str, to: &str) -> (String, String) {
+    let mut files = files(SCORE, PERFORMANCE);
+    let text = files.get_optional(path).expect("given").to_string();
+    assert!(text.contains(from), "{path}: {from}");
+    files.insert(path, &text.replacen(from, to, 1));
+    refusal(&files)
+}
+
+#[test]
+fn the_shipped_pieces_load_and_pack() {
+    let content = crate::test_support::builtin();
+    let music = content.music();
+    assert_eq!(music.limits(), &MusicLimits::default(), "limits.toml");
+    let ids: Vec<&str> = music.all().iter().map(|p| p.id.as_str()).collect();
+    assert_eq!(ids, ["fixture", "rheingold_vorspiel"]);
+    // Design §9.4's table: the Vorspiel's stand-in at the sine's decay of 0.1 s.
+    assert_eq!(music.get("rheingold_vorspiel").expect("loaded").peak, 62);
+    assert!(music.warnings().is_empty(), "{:?}", music.warnings());
+    let mut total = 0;
+    for piece in music.all() {
+        // The bytes read back, and their size is the one formula's.
+        let read = ascmearc_music::Piece::read(&piece.packed).expect("packed bytes read");
+        assert_eq!(read.peak, piece.peak, "{}", piece.id);
+        assert_eq!(read.music.voices, music.limits().voices, "{}", piece.id);
+        assert_eq!(
+            ascmearc_music::timed_size(&piece.packed),
+            Ok(piece.timed_size)
+        );
+        total += piece.timed_size;
+    }
+    assert!(total <= music.limits().music_kib as usize * 1024);
+    // The patches are not sounds: the map cannot name one, and the set holds none.
+    assert!(content.sounds().get("sine").is_none());
+    let patches: Vec<&str> = (content.sounds().patches().iter())
+        .map(|p| p.id.as_str())
+        .collect();
+    assert_eq!(patches, ["sine"]);
+    assert_eq!(
+        content.sounds().patch_file("sine"),
+        Some("data/sounds/music.toml")
+    );
+}
+
+#[test]
+fn the_shipped_limits_file_holds_the_defaults() {
+    assert_eq!(MusicLimits::from_toml(LIMITS), Ok(MusicLimits::default()));
+}
+
+#[test]
+fn a_piece_loads_with_its_bytes_and_size() {
+    let pieces = loaded(&files(SCORE, PERFORMANCE)).expect("loads");
+    let piece = pieces.get("t").expect("the piece");
+    // Each written line holds one note and the tail of the one before.
+    assert_eq!(piece.peak, 3);
+    assert_eq!(
+        ascmearc_music::timed_size(&piece.packed),
+        Ok(piece.timed_size)
+    );
+}
+
+#[test]
+fn content_with_no_music_loads_without_its_files() {
+    let mut files = files(SCORE, PERFORMANCE);
+    files.remove("music/");
+    let pieces = loaded(&files).expect("loads");
+    assert!(pieces.all().is_empty());
+    assert_eq!(pieces.limits(), &MusicLimits::default());
+}
+
+#[test]
+fn the_files_pair_by_stem() {
+    let mut alone = files(SCORE, PERFORMANCE);
+    alone.remove("music/t.toml");
+    let (file, message) = refusal(&alone);
+    assert_eq!(file, "music/t.abc");
+    assert!(message.contains("music/t.toml"), "{message}");
+
+    let mut alone = files(SCORE, PERFORMANCE);
+    alone.remove("music/t.abc");
+    let (file, message) = refusal(&alone);
+    assert_eq!(file, "music/t.toml");
+    assert!(message.contains("music/t.abc is missing"), "{message}");
+
+    let mut own = files(SCORE, PERFORMANCE);
+    own.insert("music/limits.abc", SCORE);
+    let (file, message) = refusal(&own);
+    assert_eq!(file, "music/limits.abc");
+    assert!(message.contains("not a piece"), "{message}");
+
+    let mut nested = files(SCORE, PERFORMANCE);
+    nested.insert("music/more/u.toml", PERFORMANCE);
+    let (file, message) = refusal(&nested);
+    assert_eq!(file, "music/more/u.toml");
+    assert!(message.contains("no folders"), "{message}");
+}
+
+#[test]
+fn a_piece_needs_the_limits_and_the_defaults() {
+    for (missing, named) in [
+        ("music/limits.toml", "music/limits.toml"),
+        ("music/defaults.toml", "music/defaults.toml"),
+    ] {
+        let mut files = files(SCORE, PERFORMANCE);
+        files.remove(missing);
+        let (file, message) = refusal(&files);
+        assert_eq!(file, "music/t.abc", "{missing}");
+        assert!(
+            message.contains(named) && message.ends_with("missing"),
+            "{message}"
+        );
+    }
+}
+
+#[test]
+fn every_limit_is_held_to_its_range() {
+    for (from, to, says) in [
+        ("voices = 80", "voices = 0", "`voices` is 0"),
+        (
+            "voices = 80",
+            "voices = 129",
+            "`voices` is 129: its ceiling is 128",
+        ),
+        ("channels = 48", "channels = 65", "its ceiling is 64"),
+        ("patch_layers = 2", "patch_layers = 5", "its ceiling is 4"),
+        (
+            "notes = 200000",
+            "notes = 1000001",
+            "its ceiling is 1000000",
+        ),
+        ("bars = 4000", "bars = 20001", "its ceiling is 20000"),
+        (
+            "piece_kib = 8192",
+            "piece_kib = 65537",
+            "its ceiling is 65536",
+        ),
+        (
+            "music_kib = 16384",
+            "music_kib = 131073",
+            "its ceiling is 131072",
+        ),
+        (
+            "music_kib = 16384",
+            "music_kib = 16384\ntempo = 1",
+            "unknown field",
+        ),
+        ("music_kib = 16384", "", "missing field `music_kib`"),
+    ] {
+        let (file, message) = refused_with("music/limits.toml", from, to);
+        assert_eq!(file, "music/limits.toml", "{to}");
+        assert!(message.contains(says), "{to}: {message}");
+    }
+}
+
+#[test]
+fn a_compile_error_names_its_file_and_line() {
+    // In the score: a bar that does not add up, on line 9.
+    let (file, message) = refused_with("music/t.abc", "C D E F", "C D E F G");
+    assert_eq!(file, "music/t.abc");
+    assert!(message.starts_with("9:"), "{message}");
+    // In the performance: a voice the score does not have, at its line.
+    let (file, message) = refused_with("music/t.toml", "id = \"B\"", "id = \"Q\"");
+    assert_eq!(file, "music/t.toml");
+    assert!(message.starts_with("6:"), "{message}");
+    // A performance that is not toml.
+    let (file, message) = refused_with("music/t.toml", "id = \"B\"", "id = ");
+    assert_eq!(file, "music/t.toml");
+    assert!(message.contains("line 6"), "{message}");
+    // In the defaults: a gate written as a decimal.
+    let (file, message) = refused_with(
+        "music/defaults.toml",
+        "default = \"23/25\"",
+        "default = 0.92",
+    );
+    assert_eq!(file, "music/defaults.toml");
+    let line = DEFAULTS
+        .lines()
+        .position(|l| l.starts_with("default = \"23/25\""))
+        .expect("the gate's line")
+        + 1;
+    assert!(message.starts_with(&format!("{line}:")), "{message}");
+}
+
+#[test]
+fn a_voice_names_a_patch() {
+    // No sound of that name: placed at the voice's `patch`.
+    let (file, message) = refused_with("music/t.toml", "patch = \"sine\"", "patch = \"oboe\"");
+    assert_eq!(file, "music/t.toml");
+    assert!(
+        message.starts_with("3:9: voice A: no patch is named `oboe`"),
+        "{message}"
+    );
+    // A sound, but not a patch.
+    let beep = "[[sound]]\nid = \"beep\"\ncategory = \"interface\"\n\n[[sound.layer]]\n\
+                wave = \"square\"\nfreq = 880\ndecay = 0.03\n";
+    let mut files = files(SCORE, &PERFORMANCE.replacen("\"sine\"", "\"beep\"", 1));
+    files.insert("data/sounds/interface.toml", beep);
+    let (file, message) = refusal(&files);
+    assert_eq!(file, "music/t.toml");
+    assert!(message.contains("`beep` is not a patch"), "{message}");
+}
+
+#[test]
+fn every_patch_is_checked_as_one() {
+    // No root: named or not, a sound of category "music" must be a patch.
+    let (file, message) = refused_with("data/sounds/music.toml", "root = \"A4\"\n", "");
+    assert_eq!(file, "data/sounds/music.toml");
+    assert!(message.starts_with("patch `sine`:"), "{message}");
+    assert!(message.contains("root"), "{message}");
+    // More layers than `patch_layers`.
+    let mut files = files(SCORE, PERFORMANCE);
+    let three = format!(
+        "{PATCHES}\n[[sound.layer]]\nwave = \"sine\"\nfreq = 880\ndecay = 0.1\n\n\
+         [[sound.layer]]\nwave = \"sine\"\nfreq = 1320\ndecay = 0.1\n"
+    );
+    files.insert("data/sounds/music.toml", &three);
+    let (file, message) = refusal(&files);
+    assert_eq!(file, "data/sounds/music.toml");
+    assert!(message.contains("layer"), "{message}");
+}
+
+#[test]
+fn the_voices_are_counted_against_the_limit() {
+    let (file, message) = refused_with("music/limits.toml", "voices = 80", "voices = 2");
+    assert_eq!(file, "music/t.abc");
+    // The first note that reaches 3: the second of voice A, with A's first ringing and B's.
+    assert!(
+        message.contains("bar 1:2: 3 notes sound at once, the limit is 2"),
+        "{message}"
+    );
+    assert!(message.starts_with("9:"), "{message}");
+    // A voice's own limit, from its `[[voice]].voices`.
+    let (file, message) = refused_with(
+        "music/t.toml",
+        "patch = \"sine\"\n",
+        "patch = \"sine\"\nvoices = 1\n",
+    );
+    assert_eq!(file, "music/t.abc");
+    assert!(
+        message.contains("voice A sounds 2 notes at once"),
+        "{message}"
+    );
+}
+
+#[test]
+fn the_channels_and_the_sizes_are_held_to_the_limits() {
+    let (file, message) = refused_with("music/limits.toml", "channels = 48", "channels = 1");
+    assert_eq!(file, "music/t.abc");
+    assert!(
+        message.contains("2 voices: the limit `channels` is 1"),
+        "{message}"
+    );
+    // The piece three times as long: a timed score over a KiB.
+    let longer = SCORE
+        .replace("C D E F |", "C D E F | C D E F | C D E F |")
+        .replace("C,4 |", "C,4 | C,4 | C,4 |");
+    let size = loaded(&files(&longer, PERFORMANCE)).expect("loads").all()[0].timed_size;
+    assert!(size > 1024, "the piece's {size} bytes pass a KiB");
+    for (from, to, file, says) in [
+        (
+            "piece_kib = 8192",
+            "piece_kib = 1",
+            "music/t.abc",
+            format!(
+                "its timed score is {} KiB: the limit `piece_kib` is 1",
+                size.div_ceil(1024)
+            ),
+        ),
+        (
+            "music_kib = 16384",
+            "music_kib = 1",
+            "music/limits.toml",
+            "the limit `music_kib` is 1".to_string(),
+        ),
+    ] {
+        let mut files = files(&longer, PERFORMANCE);
+        files.insert("music/limits.toml", &LIMITS.replace(from, to));
+        let (refused, message) = refusal(&files);
+        assert_eq!(refused, file);
+        assert!(message.contains(&says), "{message}");
+    }
+}
+
+#[test]
+fn a_warning_is_kept_with_its_file_and_line() {
+    // `Q:120`, deprecated (ABC 2.1 §10): read, with a warning, and the piece plays.
+    let score = SCORE.replace("Q:1/4=120", "Q:120");
+    let pieces = loaded(&files(&score, PERFORMANCE)).expect("a warning stops nothing");
+    assert_eq!(pieces.all().len(), 1);
+    let warnings = pieces.warnings();
+    assert_eq!(warnings.len(), 1, "{warnings:?}");
+    assert!(warnings[0].starts_with("music/t.abc:6:"), "{warnings:?}");
+}
+
+#[test]
+fn only_toml_and_the_scores_are_content() {
+    assert!(is_content_file("data/creatures/rat.toml"));
+    assert!(is_content_file("music/t.toml"));
+    assert!(is_content_file("music/t.abc"));
+    assert!(!is_content_file("music/README.md"));
+    assert!(!is_content_file("music/more/t.abc"));
+    assert!(!is_content_file("data/t.abc"));
+    assert!(!is_content_file("campaigns/showcase/music/t.abc"));
+}
+
+#[test]
+fn the_rules_never_read_a_piece() {
+    // The same run with the pieces changed, one added, and the limits changed plays out the
+    // same, and a save stays valid: no rule reads the folder and it is not in the fingerprint.
+    let mut files = ContentFiles::builtin();
+    files.insert("music/t.abc", SCORE);
+    files.insert("music/t.toml", PERFORMANCE);
+    let fixture = files.get_optional("music/fixture.toml").expect("shipped");
+    files.insert(
+        "music/fixture.toml",
+        &fixture.replace("rest = 1", "rest = 3"),
+    );
+    let limits = files.get_optional("music/limits.toml").expect("shipped");
+    files.insert(
+        "music/limits.toml",
+        &limits.replace("voices = 80", "voices = 96"),
+    );
+    let other = Content::load(&files).expect("changed music loads");
+    assert_eq!(other.music().all().len(), 3);
+    let builtin = crate::test_support::builtin();
+    assert_ne!(
+        other.music().get("fixture").map(|p| &p.packed),
+        builtin.music().get("fixture").map(|p| &p.packed)
+    );
+    assert_eq!(
+        other.fingerprint_for("showcase"),
+        builtin.fingerprint_for("showcase"),
+        "saves stay valid"
+    );
+    let actions = crate::action::parse_actions("effect:fireball@20,18 wait move:N wait*3 move:S")
+        .expect("actions parse");
+    let mut a = World::new(builtin, "arena", None).expect("arena");
+    let mut b = World::new(std::sync::Arc::new(other), "arena", None).expect("arena");
+    for action in &actions {
+        assert_eq!(a.apply(action), b.apply(action), "{action}");
+        assert_eq!(a.state_hash(), b.state_hash(), "{action}");
+    }
+}

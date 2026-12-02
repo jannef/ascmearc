@@ -193,6 +193,9 @@ pub enum Category {
     Combat,
     Magic,
     Alerts,
+    /// A patch: an instrument a piece's notes play (docs/design/music.md §9.1), never a sound
+    /// of its own. It sounds on the music's bus, in a stream.
+    Music,
 }
 
 /// How a sound's slots differ (§3.4). Slot 0 is the sound as written; every other slot draws

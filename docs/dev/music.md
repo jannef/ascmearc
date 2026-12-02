@@ -7,8 +7,8 @@ played (design §5); beside them, the tempo map turns positions into exact secon
 into samples (design §7.3); and the third performs a Timeline with its performance file into a
 Score, the event list (design §6, §7); a Score exports to MIDI files (design §13). The
 synthesiser plays notes ("Notes and the player"), and `ascmearc-music` packs a Score, times it
-for a rate, and walks it into the player ("The timed score"). Only `cargo xtask music` uses
-them yet.
+for a rate, and walks it into the player ("The timed score"). The content loads, checks, and
+packs every piece of `assets/music/` ("The loader"); no piece plays in the game yet.
 
 "§" with no other name is a section of *The abc music standard 2.1*
 (https://abcnotation.com/wiki/abc:standard:v2.1); "design §" is the design's.
@@ -380,7 +380,7 @@ the second plays those, and the third counts the voices (design §9.4).
 | `fixed.rs` | `Fixed`, 16.16: gains in dB, pitches in semitones, pans (never a number that reaches time); `Fixed::from_toml`, the crate's one float, and `float_tests`'s one allowed file |
 
 `assets/music/defaults.toml` holds the starting numbers of design §6.2 (`[dynamics]`, `[gate]`,
-`[time]`, `[grace]`, `[ornament]`); the tests read it, and M4a loads it with the content.
+`[time]`, `[grace]`, `[ornament]`); the tests read it, and the content loads it ("The loader").
 
 ### Decisions the design leaves open
 
@@ -467,7 +467,7 @@ A ramp's tempo is printed as its segments, one a step, rather than design §7.5'
 ### The voice count
 
 `perform/voices.rs` is design §9.4's count: a function of a `Score` and its channels' tails,
-which the loader knows from the patches (M4a calls it after the compile). A tail is given in
+which the loader knows from the patches ("The loader" calls `check` after the compile). A tail is given in
 whole microseconds, rounded up from the patch's longest `decay` plus the 5 ms (a longer tail
 only makes the count more generous), so every point is an integer over `D × B × 10^6` and the
 count compares `i128`s.
@@ -647,7 +647,7 @@ own).
 | What | As built |
 |---|---|
 | What the packed bytes hold | everything the build needs: the Score's tempo map, loop, channels, notes, ramps, and lanes; the patches (as a sound set's bytes); the loader's voice count; and `Music`, the numbers of `limits.toml` and the mix's `[music]` that timing and playing take. So `Timed::build(packed, rate)` takes nothing else |
-| The voice check at pack | `pack` counts the voices (`perform::voices::count`, each channel's tail in whole microseconds, rounded up) and refuses a piece past `voices`; the loader (M4a) still calls `voices::check` first for its message with the bar |
+| The voice check at pack | `pack` counts the voices (`perform::voices::count`, each channel's tail in whole microseconds, rounded up) and refuses a piece past `voices`; the loader still calls `voices::check` first for its message with the bar. Both take each tail from `tail_us`, the rounding's one home |
 | A note's gain | its own, its channel's, and the piece's trim, added in fixed point. A channel's pan is in its pan curve (its value plus the lane's; a channel with no pan lane gets one flat record) |
 | **The bounds of a value** (M3a's review) | `Piece::read` refuses a note whose gain, a note ramp's gain, or a gain lane's value is outside −240 to 60 dB (`pack::GAIN`); a pitch outside 0 to 127, a pitch ramp's outside ±48 semitones, a pan outside ±1. At the floor the gains a voice multiplies are 10⁻⁴¹, so no product is near a subnormal (an `f64` is normal to 10⁻³⁰⁸). `Timed::new` holds a timed score's records to the same ranges |
 | A note's seed | the synth's slot seed of its patch's `seed` (or `id`) and the note's id |
@@ -687,6 +687,64 @@ scores with bytes changed, are refused or play clean. `tests/no_alloc.rs`: `rend
 
 `cargo xtask music --wav [--rate HZ] [--seconds S]` writes `target/music/<stem>.wav`
 (`docs/dev/cli.md`); it never plays a sound.
+
+## The loader
+
+`crates/ascmearc-core/src/content/music/` (design §3.2, §9.4; M4a) loads `music/` with the
+content, right after the sounds, whose patches it plays. Presentation only: no rule reads it and
+it is not in the content fingerprint (`the_rules_never_read_a_piece`). Integers only: it makes
+no sample. `Content::music()` is `Pieces`: each `MusicPiece` (its id, its `packed` bytes as an
+`Arc<[u8]>`, its `timed_size`, its `peak`), the limits, and the scores' warnings.
+
+| Module | What |
+|---|---|
+| `load.rs` | the folder: the files paired by stem, each piece compiled, its patches found and checked, its voices counted, packed, and its size held; every error naming its file, and its line where it has one |
+| `limits.rs` | `music/limits.toml`, `MusicLimits`: `voices`, `channels`, `patch_layers`, `notes`, `bars`, `piece_kib`, `music_kib`, each 1 or more and under its ceiling in the code (128, `pack::CHANNELS`, `PatchLimits::CEILING`, `pack::NOTES`, 20 000, 65 536, 131 072) |
+
+**The files.** The walk (`content/walk.rs`) takes `.toml` everywhere and `.abc` directly under
+`music/` alone (`content::is_content_file`, which a mod's folder is read by too). A piece is
+`music/<id>.abc` with `music/<id>.toml`; one without the other fails the load, naming the one
+that is alone. `limits.toml` and `defaults.toml` are the folder's own, required once there is a
+piece; `README.toml` is for authors; a score named `limits`, `defaults`, `cues`, or `README`, and
+any folder under `music/`, fail the load. `cues.toml` is not read yet (M5): one there fails the
+load as any file no loader reads.
+
+**The checks, in order**, each refusal a test in `content/music/tests.rs`:
+
+1. Every patch (`Sounds::patches`: the sounds of category `music`, which the sound loader keeps
+   apart; docs/dev/audio.md) is checked by `validate_patch` with `patch_layers`, whether a piece
+   names it or not: the error names its sound file.
+2. The performance file is read with the score crate's own types (`toml` errors with their
+   line), then `compile(texts, performance, defaults, Limits { bars, notes })`: its first error
+   is placed in the file it names (`.abc`, `.toml`, or `defaults.toml`) with its line and column.
+3. The score's voices against `channels`, at the `.abc`.
+4. Each channel's patch: a voice whose `patch` is no patch is refused at that `patch = ` (line
+   and column), saying whether it names a sound that is not of category `music` or nothing.
+5. `voices::check` with each channel's tail from `ascmearc_music::tail_us` (the rounding's one
+   home, which `pack` takes too): "bar 1:2: 3 notes sound at once, the limit is 2", or a voice
+   past its own `[[voice]].voices`, at the note in the `.abc`.
+6. `ascmearc_music::pack` with `Music { voices: limits.voices, ..Music::DEFAULT }`: the mix's
+   `[music]` numbers (`budget`, `least_rate`, `steal_fade`, `reference`, `window`) are the
+   design's starting ones until M5 adds the table to `mix.toml`.
+7. `timed_size` against `piece_kib` (at the `.abc`), and every piece's together against
+   `music_kib` (at `limits.toml`). With no cues yet, every loaded piece counts: M5 narrows it
+   to the pieces a cue names (design §10.1).
+
+**Warnings** (design §4.1) never stop a piece: `Pieces::warnings` holds each as
+`music/<id>.abc:line:column: ...`, and the game writes them to its log at start-up
+(`startup::prepare`). `cargo xtask music --check` (M4b) is where a built-in piece's warning fails.
+
+**What ships.** `fixture.abc` and `.toml`, a few bars of our own on two voices, looped; and the
+Vorspiel with a **stand-in** performance (every voice on the plain `sine`, the defaults, looped
+from bar 1 with 4 s of rest), so that its score loads: M4b replaces it with the real one and
+its patches. `data/sounds/music.toml` holds the one patch, `sine` (A4, attack 0.01 s, decay
+0.1 s). With it the Vorspiel's peak is 62 (design §9.4's table), under `voices = 80`.
+
+**What it costs.** Loading the built-in content with the two pieces took 7 to 40 ms more than
+without them (a test build, `opt-level` as the workspace's dev profile, on an Apple M-series
+core under other builds; 98 ms without): almost all of it the Vorspiel's compile and its two
+voice counts (`voices::check`, and `pack`'s own). Design §17's fallback (compile on first use in
+test builds) is not needed at that.
 
 ## Fuzzing
 

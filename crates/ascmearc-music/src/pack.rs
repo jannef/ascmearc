@@ -163,6 +163,20 @@ const NOTE: usize = 8 + 8 + 2 + 4 + 4 + 8;
 const LINE: usize = 4 + 1 + 8 + 8 + 4 + 4;
 const SEGMENT: usize = 8 + 8;
 
+/// A patch's tail as the voice count takes it (design §9.4): its longest `decay` and the 5 ms,
+/// in whole microseconds, rounded up (a longer tail only makes the count more generous). A
+/// patch's tail is under a few seconds. The one home of the rounding: [`pack`] and the
+/// loader's count (`perform::voices::check`) both take it from here.
+pub fn tail_us(patch: &Sound) -> u32 {
+    let us = tail_seconds(patch) * 1.0e6;
+    let whole = us as u32;
+    if f64::from(whole) < us {
+        whole + 1
+    } else {
+        whole
+    }
+}
+
 /// Packs `score` with its patches (each channel's `patch` is a sound's `id` among `patches`)
 /// and the numbers it is played with. Refused, naming why: a patch that is missing or is not
 /// one, a voice count past `music.voices`, a value out of its range, or a piece the timing's
@@ -196,14 +210,7 @@ pub fn pack(score: &Score, patches: &[Sound], music: &Music) -> Result<Vec<u8>, 
             patch: u16::try_from(index).map_err(|_| Error::new("too many patches"))?,
             pan: channel.pan.0,
         });
-        // In whole microseconds, rounded up (design §9.4): a tail is under a few seconds.
-        let us = tail_seconds(sound) * 1.0e6;
-        let whole = us as u32;
-        tails.push(if f64::from(whole) < us {
-            whole + 1
-        } else {
-            whole
-        });
+        tails.push(tail_us(sound));
     }
     let count = voices::count(score, &tails).map_err(|e| Error::new(e.to_string()))?;
     let peak = count.piece.voices;

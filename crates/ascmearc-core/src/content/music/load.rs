@@ -1,0 +1,282 @@
+//! Loading `music/` (docs/design/music.md §3.2, §9.4): the scores and their performance files,
+//! paired by stem, with `limits.toml` and `defaults.toml` beside them. Each piece is compiled
+//! (the score crate's `compile`), its patches found among the sounds and checked, its voices
+//! counted (`voices::check`), packed (`ascmearc_music::pack`), and its timed score's size held
+//! to the limits (`ascmearc_music::timed_size`). Every error names its file, and its line
+//! where it has one. A mod replaces a file whole.
+
+use super::{MusicLimits, MusicPiece, Pieces};
+use crate::content::sound::Sounds;
+use crate::content::{ContentError, ContentFiles};
+use ascmearc_music::{Music, pack, tail_us, timed_size};
+use ascmearc_score::expand::Limits;
+use ascmearc_score::perform::file::{Defaults, Performance};
+use ascmearc_score::perform::{PieceError, Texts, compile, voices};
+use ascmearc_synth::{Sound, validate_patch};
+use std::collections::BTreeMap;
+use std::sync::Arc;
+
+/// The folder, with its slash.
+const DIR: &str = "music/";
+pub(super) const LIMITS: &str = "music/limits.toml";
+pub(super) const DEFAULTS: &str = "music/defaults.toml";
+/// The stems that name the folder's own files, never a piece: `README.toml` (for authors,
+/// never read), `cues.toml` (which piece plays where, design §12.1: not read yet), and the two
+/// above.
+const NOT_PIECES: [&str; 4] = ["README", "cues", "defaults", "limits"];
+
+/// A piece's two files, as found.
+#[derive(Default)]
+struct Pair<'a> {
+    score: Option<(&'a str, &'a str)>,
+    performance: Option<(&'a str, &'a str)>,
+}
+
+/// Loads, compiles, checks, and packs the pieces against `sounds`' patches. Content with no
+/// piece loads with the numbers of the shipped limits; content with a piece must have both
+/// `limits.toml` and `defaults.toml`. Every patch is checked as one, whether a piece names it
+/// or not.
+pub(in crate::content) fn load(
+    files: &ContentFiles,
+    sounds: &Sounds,
+) -> Result<Pieces, ContentError> {
+    let (mut limits, mut defaults) = (None, None);
+    let mut pairs: BTreeMap<&str, Pair> = BTreeMap::new();
+    for (path, text) in files.under(DIR) {
+        let name = &path[DIR.len()..];
+        if name.contains('/') {
+            return Err(ContentError::new(
+                path,
+                "the music folder holds no folders: a piece is `music/<id>.abc` and \
+                 `music/<id>.toml`",
+            ));
+        }
+        let (stem, abc) = match (name.strip_suffix(".toml"), name.strip_suffix(".abc")) {
+            (Some(stem), _) => (stem, false),
+            (None, Some(stem)) => (stem, true),
+            // The walk takes no other file.
+            (None, None) => continue,
+        };
+        match (stem, abc) {
+            ("limits", false) => limits = Some(MusicLimits::from_toml(text).map_err(blame(path))?),
+            ("defaults", false) => defaults = Some((path, text)),
+            // Not read: `README.toml` is for authors, and an unread `cues.toml` fails the load
+            // as any file no loader reads.
+            ("README" | "cues", false) => {}
+            (stem, true) if NOT_PIECES.contains(&stem) => {
+                return Err(ContentError::new(
+                    path,
+                    format!("`{stem}` names one of the music folder's own files, not a piece"),
+                ));
+            }
+            (stem, true) => pairs.entry(stem).or_default().score = Some((path, text)),
+            (stem, false) => pairs.entry(stem).or_default().performance = Some((path, text)),
+        }
+    }
+    let limits = match (limits, pairs.values().find_map(|p| p.score)) {
+        (Some(limits), _) => limits,
+        (None, Some((path, _))) => {
+            return Err(ContentError::new(
+                path,
+                format!("pieces are checked against {LIMITS}, and it is missing"),
+            ));
+        }
+        (None, None) => MusicLimits::default(),
+    };
+    for patch in sounds.patches() {
+        validate_patch(patch, &limits.patch()).map_err(|e| {
+            let file = sounds.patch_file(&patch.id).unwrap_or("data/sounds/");
+            ContentError::new(file, format!("patch `{}`: {e}", patch.id))
+        })?;
+    }
+    let mut table = Pieces {
+        limits,
+        ..Pieces::default()
+    };
+    if pairs.is_empty() {
+        return Ok(table);
+    }
+    let Some((defaults_path, defaults_text)) = defaults else {
+        let path = pairs.values().find_map(|p| p.score.or(p.performance));
+        return Err(ContentError::new(
+            path.map_or(DIR, |(p, _)| p),
+            format!("pieces are performed from {DEFAULTS}, and it is missing"),
+        ));
+    };
+    let parsed: Defaults = toml::from_str(defaults_text).map_err(toml_error(defaults_path))?;
+    let mut total = 0usize;
+    for (id, pair) in pairs {
+        let piece = match (pair.score, pair.performance) {
+            (Some(score), Some(performance)) => Piece {
+                id,
+                score,
+                performance,
+                defaults: (defaults_path, defaults_text),
+            },
+            (Some((path, _)), None) => {
+                return Err(ContentError::new(
+                    path,
+                    format!("the score has no performance file: write {DIR}{id}.toml beside it"),
+                ));
+            }
+            (None, Some((path, _))) => {
+                return Err(ContentError::new(
+                    path,
+                    format!("the performance has no score: {DIR}{id}.abc is missing"),
+                ));
+            }
+            (None, None) => continue,
+        };
+        let (loaded, warnings) = piece.load(&parsed, sounds, &limits)?;
+        total += loaded.timed_size;
+        table.warnings.extend(warnings);
+        table.pieces.push(loaded);
+    }
+    let most = u64::from(limits.music_kib) * 1024;
+    if total as u64 > most {
+        return Err(ContentError::new(
+            LIMITS,
+            format!(
+                "the pieces' timed scores are {} KiB together: the limit `music_kib` is {}",
+                kib(total),
+                limits.music_kib
+            ),
+        ));
+    }
+    Ok(table)
+}
+
+/// One piece's files: each `(path, text)`.
+struct Piece<'a> {
+    id: &'a str,
+    score: (&'a str, &'a str),
+    performance: (&'a str, &'a str),
+    defaults: (&'a str, &'a str),
+}
+
+impl Piece<'_> {
+    /// Compiles, checks, and packs the piece; with its score's warnings, each with its file.
+    fn load(
+        &self,
+        defaults: &Defaults,
+        sounds: &Sounds,
+        limits: &MusicLimits,
+    ) -> Result<(MusicPiece, Vec<String>), ContentError> {
+        let (score_path, score_text) = self.score;
+        let (perf_path, perf_text) = self.performance;
+        let perf: Performance = toml::from_str(perf_text).map_err(toml_error(perf_path))?;
+        let texts = Texts {
+            score: score_text,
+            performance: perf_text,
+            defaults: self.defaults.1,
+        };
+        let bounds = Limits {
+            bars: limits.bars,
+            notes: limits.notes,
+        };
+        let score = compile(&texts, &perf, defaults, &bounds)
+            .map_err(|errors| self.placed(errors.into_iter().next()))?;
+        if score.channels.len() > limits.channels as usize {
+            return Err(ContentError::new(
+                score_path,
+                format!(
+                    "the score has {} voices: the limit `channels` is {}",
+                    score.channels.len(),
+                    limits.channels
+                ),
+            ));
+        }
+        // Each channel's patch, found among the patches and placed at its `patch = ` when not.
+        let mut patches: Vec<Sound> = Vec::new();
+        let mut tails = Vec::with_capacity(score.channels.len());
+        for channel in &score.channels {
+            let Some(patch) = sounds.patches().iter().find(|p| p.id == channel.patch) else {
+                let why = if sounds.get(&channel.patch).is_some() {
+                    format!(
+                        "voice {}: the sound `{}` is not a patch: a patch is a sound of \
+                         category \"music\"",
+                        channel.id, channel.patch
+                    )
+                } else {
+                    format!(
+                        "voice {}: no patch is named `{}` (a sound of category \"music\" in \
+                         data/sounds/)",
+                        channel.id, channel.patch
+                    )
+                };
+                let at = (perf.voice.iter())
+                    .find(|v| v.get_ref().id.get_ref() == &channel.id)
+                    .map_or(0, |v| v.get_ref().patch.span().start);
+                return Err(at_offset(perf_path, perf_text, at, why));
+            };
+            tails.push(tail_us(patch));
+            if !patches.iter().any(|p| p.id == patch.id) {
+                patches.push(patch.clone());
+            }
+        }
+        let count = voices::check(&score, &tails, limits.voices, &perf, &texts)
+            .map_err(|e| self.placed(Some(e)))?;
+        let music = Music {
+            voices: limits.voices,
+            ..Music::DEFAULT
+        };
+        let packed = pack(&score, &patches, &music)
+            .map_err(|e| ContentError::new(score_path, format!("cannot be packed: {e}")))?;
+        let size = timed_size(&packed)
+            .map_err(|e| ContentError::new(score_path, format!("cannot be timed: {e}")))?;
+        if size as u64 > u64::from(limits.piece_kib) * 1024 {
+            return Err(ContentError::new(
+                score_path,
+                format!(
+                    "its timed score is {} KiB: the limit `piece_kib` is {}",
+                    kib(size),
+                    limits.piece_kib
+                ),
+            ));
+        }
+        let warnings = (score.warnings.iter())
+            .map(|w| format!("{score_path}:{w}"))
+            .collect();
+        let piece = MusicPiece {
+            id: self.id.to_string(),
+            packed: Arc::from(packed),
+            timed_size: size,
+            peak: count.piece.voices,
+        };
+        Ok((piece, warnings))
+    }
+
+    /// The compile's first error, in the file it names.
+    fn placed(&self, error: Option<PieceError>) -> ContentError {
+        let Some(error) = error else {
+            return ContentError::new(self.score.0, "does not compile");
+        };
+        let file = match &error {
+            PieceError::Score(_) => self.score.0,
+            PieceError::Performance(_) => self.performance.0,
+            PieceError::Defaults(_) => self.defaults.0,
+        };
+        ContentError::new(file, error.to_string())
+    }
+}
+
+/// An error at byte `offset` of `text`, as `line:column: message` (columns in characters).
+fn at_offset(path: &str, text: &str, offset: usize, message: String) -> ContentError {
+    let before = text.get(..offset).unwrap_or(text);
+    let line = before.matches('\n').count() + 1;
+    let column = before.rsplit('\n').next().unwrap_or("").chars().count() + 1;
+    ContentError::new(path, format!("{line}:{column}: {message}"))
+}
+
+fn blame(path: &str) -> impl Fn(String) -> ContentError + '_ {
+    move |message| ContentError::new(path, message)
+}
+
+fn toml_error(path: &str) -> impl Fn(toml::de::Error) -> ContentError + '_ {
+    move |e| ContentError::new(path, e.to_string())
+}
+
+/// Bytes as KiB, rounded up.
+fn kib(bytes: usize) -> usize {
+    bytes.div_ceil(1024)
+}

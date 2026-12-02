@@ -40,7 +40,7 @@ mod test_support;
 
 pub use clock::Origins;
 pub use cursor::{Cursor, Mark, Part};
-pub use pack::{Music, Piece, pack};
+pub use pack::{Music, Piece, pack, tail_us};
 pub use render::render;
 pub use stream::MusicStream;
 pub use timed::{Build, Progress, Timed, timed_size};

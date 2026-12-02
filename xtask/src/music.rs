@@ -163,7 +163,7 @@ fn patches() -> Result<Vec<Sound>, String> {
     if !patches.iter().any(|s| s.id == "sine") {
         let mut sine = Sound::new(
             "sine",
-            Category::Interface,
+            Category::Music,
             vec![Layer {
                 freq: Some(Move::fixed(440.0)),
                 attack: 0.01,

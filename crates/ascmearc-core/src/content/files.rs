@@ -42,8 +42,9 @@ impl ContentFiles {
         }
     }
 
-    /// Reads the `campaigns/`, `data/`, `lang/`, and `vaults/` TOML files under `root`,
-    /// subdirectories included (`data/creatures/kobold.toml`): the same set, under the same paths, as
+    /// Reads the `campaigns/`, `data/`, `lang/`, `music/`, and `vaults/` TOML files under
+    /// `root`, subdirectories included (`data/creatures/kobold.toml`), and the scores
+    /// (`music/*.abc`): the same set, under the same paths, as
     /// `ascmearc-assets` embeds from `assets/` (one walk, `content/walk.rs`), the test world,
     /// `campaigns/showcase/`, left out unless `showcase`.
     pub fn from_dir(root: &Path, showcase: bool) -> std::io::Result<Self> {
@@ -220,6 +221,17 @@ impl ContentFiles {
             )),
             None => Ok(()),
         }
+    }
+
+    /// Every file under `dir` (with its slash: `music/`), subfolders included, in path order,
+    /// each `(path, text)`, counted as read.
+    pub(super) fn under<'a>(&'a self, dir: &str) -> Vec<(&'a str, &'a str)> {
+        let all: Vec<(&str, &str)> = (self.files.range(dir.to_string()..))
+            .take_while(|(p, _)| p.starts_with(dir))
+            .map(|(p, t)| (p.as_str(), t.as_str()))
+            .collect();
+        self.mark(all.iter().map(|(p, _)| *p));
+        all
     }
 
     /// Files directly under `dir/` with their stem (`levels/hub.toml` → `hub`), then those
