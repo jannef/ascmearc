@@ -54,15 +54,18 @@
 
 use std::f64::consts::{FRAC_1_SQRT_2, PI};
 
+use crate::brass::{self, Bright};
+use crate::breath::BreathVoice;
 use crate::check::{self, Error};
 use crate::control::{Duty, Envelope, Pitch, Sweep};
 use crate::filter::{self, BandTop, Coeffs, DcBlocker, Filter, Svf};
+use crate::formant::Formants;
 use crate::loudness::{self, Loudness};
 use crate::noise::{Held, Noise, Rng, TURN};
 use crate::osc;
 use crate::rough::{self, Crush, Drive};
 use crate::slot::{self, Shift};
-use crate::sound::{Layer, Limits, Sound, Wave};
+use crate::sound::{Layer, Limits, Scoop, Sound, Wave};
 use crate::space::{LowFeed, Space};
 
 /// Seconds a rendering runs past the sound's length: the room the filters' and the DC
@@ -104,6 +107,13 @@ pub(crate) struct LayerVoice {
     /// `crush_bits`, as the number of steps on each side of zero.
     levels: Option<f64>,
     drive: Option<Drive>,
+    /// The low-pass that follows the note's dynamic, in the low-pass's place (`brass.rs`).
+    bright: Option<Bright>,
+    scoop: Option<Scoop>,
+    breath: Option<BreathVoice>,
+    formants: Option<Formants>,
+    /// The note's dynamic in dB, which `bright` follows: 0 in a sound.
+    dynamic: f64,
 }
 
 impl LayerVoice {
@@ -168,6 +178,7 @@ impl LayerVoice {
             lowpass: layer
                 .lowpass
                 .as_ref()
+                .filter(|_| layer.bright.is_none())
                 .map(|corner| Filter::low(layer, corner, rate)),
             highpass: layer
                 .highpass
@@ -179,6 +190,19 @@ impl LayerVoice {
                 .map(|clock| Crush::new(Sweep::new(layer, clock))),
             levels: layer.crush_bits.map(rough::levels),
             drive: layer.drive.map(|drive| Drive::new(drive, rate)),
+            bright: layer
+                .lowpass
+                .as_ref()
+                .zip(layer.bright)
+                .map(|(corner, octaves)| Bright::new(layer, corner, octaves, rate)),
+            scoop: layer.scoop,
+            // A pitched layer's own noise is never drawn, so the breath takes its stream.
+            breath: layer
+                .breath
+                .as_ref()
+                .map(|breath| BreathVoice::new(breath, rate, rng)),
+            formants: Formants::new(&layer.formants, rate),
+            dynamic: 0.0,
         }
     }
 
@@ -205,7 +229,11 @@ impl LayerVoice {
     /// it ends, with the device at `rate`. A pitched wave's pitch is times `ratio` (1 for a
     /// sound; a note's transposition); a noise's clock is not.
     fn source(&mut self, time: f64, rate: f64, ratio: f64) -> f64 {
-        let ratio = if self.wave.pitched() { ratio } else { 1.0 };
+        let ratio = match &self.scoop {
+            _ if !self.wave.pitched() => 1.0,
+            Some(scoop) if time < scoop.over => ratio * brass::scoop(scoop, time),
+            _ => ratio,
+        };
         if !self.started {
             self.start(time, ratio);
         }
@@ -236,17 +264,22 @@ impl LayerVoice {
         let fade = osc::fade(step);
         let phase = f64::from(self.phase) / TURN;
         self.phase = self.phase.wrapping_add((step * TURN) as u32);
-        if fade == 0.0 {
-            return 0.0;
-        }
-        let width = reach * step;
-        let value = match self.wave {
-            Wave::Sine => osc::sine(phase),
-            Wave::Triangle => osc::triangle(phase, width),
-            Wave::Saw => osc::saw(phase, width),
-            _ => osc::pulse(phase, width, self.duty.at(time)),
+        let tone = if fade == 0.0 {
+            0.0
+        } else {
+            let width = reach * step;
+            let value = match self.wave {
+                Wave::Sine => osc::sine(phase),
+                Wave::Triangle => osc::triangle(phase, width),
+                Wave::Saw => osc::saw(phase, width),
+                _ => osc::pulse(phase, width, self.duty.at(time)),
+            };
+            gain * fade * value
         };
-        gain * fade * value
+        match &mut self.breath {
+            Some(breath) => tone + gain * breath.tick(time),
+            None => tone,
+        }
     }
 
     /// `x` through the layer's filters and its rough stages, in the vocabulary's order.
@@ -254,8 +287,14 @@ impl LayerVoice {
         if let Some(lowpass) = &mut self.lowpass {
             x = lowpass.tick(x, time, rate);
         }
+        if let Some(bright) = &mut self.bright {
+            x = bright.tick(x, time, rate, self.dynamic);
+        }
         if let Some(highpass) = &mut self.highpass {
             x = highpass.tick(x, time, rate);
+        }
+        if let Some(formants) = &mut self.formants {
+            x = formants.tick(x);
         }
         if let Some(crush) = &mut self.crush {
             x = crush.tick(x, time, rate);
@@ -275,6 +314,8 @@ impl LayerVoice {
             && self.highpass.is_none_or(|filter| filter.quiet())
             && self.crush.is_none_or(|crush| crush.quiet())
             && self.drive.is_none_or(|drive| drive.quiet())
+            && self.bright.is_none_or(|bright| bright.quiet())
+            && self.formants.is_none_or(|formants| formants.quiet())
     }
 
     /// The layer's sample `time` seconds after it started; past its end, what still rings.
@@ -296,6 +337,11 @@ impl LayerVoice {
     /// The layer's envelope.
     pub(crate) fn envelope(&self) -> &Envelope {
         &self.envelope
+    }
+
+    /// The note's dynamic from this sample on, in dB: what `bright` follows.
+    pub(crate) fn set_dynamic(&mut self, dynamic: f64) {
+        self.dynamic = dynamic;
     }
 
     /// A note's layer let go early: its fall starts `release` seconds into the layer, if that
