@@ -91,16 +91,22 @@ pub const OPAQUE: u8 = 2;
 /// or a chest, a known trap, or terrain that stands in the way (a wall torch). Lighting ignores
 /// it; a glow's halo fades over it (`glow.wgsl`), so it never lies over another glyph.
 pub const OCCUPIED: u8 = 4;
+/// Cell flag: terrain the player knows to stop light (seen or remembered): dynamic light's
+/// shadows stop at it (`lighting.wgsl`'s `shadowed`, [`super::light_sources::shadowed`]).
+pub const BLOCKS: u8 = 8;
 
 /// The flags of level cell `p` as the player perceives it: [`LIT`] if visible, with [`OPAQUE`]
-/// for a wall and [`OCCUPIED`] for another glyph on it; nothing if unseen or remembered.
+/// for a wall and [`OCCUPIED`] for another glyph on it; [`BLOCKS`] on a wall seen or
+/// remembered; nothing else if unseen or remembered.
 pub fn cell_flags(view: &PerceptionView<'_>, p: Pos) -> u8 {
-    let CellView::Visible(t) = view.cell(p) else {
-        return 0;
+    let t = match view.cell(p) {
+        CellView::Visible(t) => t,
+        CellView::Remembered(t) if !view.content().terrain(t).transparent => return BLOCKS,
+        _ => return 0,
     };
     let terrain = view.content().terrain(t);
     if !terrain.transparent {
-        return LIT | OPAQUE;
+        return LIT | OPAQUE | BLOCKS;
     }
     let occupied = !terrain.walkable
         || view.actor_at(p).is_some()
@@ -678,6 +684,12 @@ impl VisualLight {
         self.sources.as_ref()
     }
 
+    /// The flags of cell `cell` of the grid, 0 outside it.
+    #[cfg(test)]
+    pub fn flags_of(&self, cell: IVec2) -> u8 {
+        self.flags_at(cell)
+    }
+
     /// The share of light (and of the readability floor) kept while spell effects or slow eyes
     /// darken the view; 1 when they do not. Free glyphs are lit with their floor scaled by it, as
     /// the map shader does.
@@ -703,6 +715,7 @@ impl VisualLight {
         if let Some(sources) = &self.sources
             && self.flags_at(cell) & OPAQUE == 0
         {
+            let blocks = |c: IVec2| self.flags_at(c) & BLOCKS != 0;
             let mut sum = Vec4::ZERO;
             for (offset, weight) in
                 interpolation_weights(pos - cell.as_vec2(), |d| self.is_open(cell + d))
@@ -710,7 +723,7 @@ impl VisualLight {
                 if weight > 0.0
                     && let Some(i) = cell_index(IVec2::ZERO, self.size, cell + offset)
                 {
-                    sum += sources.of_cell(i, pos) * weight;
+                    sum += sources.of_cell(i, pos, blocks) * weight;
                 }
             }
             light.rgb += sum.truncate() + UV_TINT * sum.w;
@@ -1009,6 +1022,8 @@ mod tests {
             ("MARGIN", MARGIN as f32),
             ("LIT", f32::from(LIT)),
             ("OPAQUE", f32::from(OPAQUE)),
+            ("BLOCKS", f32::from(BLOCKS)),
+            ("MAX_STEPS", crate::render::light_sources::MAX_STEPS as f32),
             ("TERRAIN_FLOOR", TERRAIN_FLOOR),
             ("OVERBRIGHT", OVERBRIGHT),
             ("GLOW", GLOW),
@@ -1913,7 +1928,7 @@ mod tests {
             ((17, 6), LIT | OCCUPIED, "the player"),
             ((11, 4), LIT | OCCUPIED, "a kobold"),
             ((13, 4), LIT | OCCUPIED, "a wall torch"),
-            ((17, 0), LIT | OPAQUE, "a wall"),
+            ((17, 0), LIT | OPAQUE | BLOCKS, "a wall"),
             ((3, 6), 0, "the alcove's kobold, unseen in the dark"),
             ((5, 6), 0, "the dark corridor to it"),
             ((2, 2), 0, "the room behind the wall"),

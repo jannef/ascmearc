@@ -49,19 +49,74 @@ pub struct SourceLight {
 
 impl SourceLight {
     /// The sources' light at `p` (cells of the light grid) that cell `i`'s reach and share give,
-    /// red, green, blue, and UV: `lighting.wgsl`'s `sources_at` weighs these over the cells about
-    /// `p` as the grid's light is weighed ([`super::lighting::VisualLight::sample`]).
-    pub fn of_cell(&self, i: usize, p: Vec2) -> Vec4 {
+    /// red, green, blue, and UV, but a light's whose way to `p` a cell that `blocks` stops
+    /// ([`shadowed`]): `lighting.wgsl`'s `sources_at` weighs these over the cells about `p` as
+    /// the grid's light is weighed ([`super::lighting::VisualLight::sample`]).
+    pub fn of_cell(&self, i: usize, p: Vec2, blocks: impl Fn(IVec2) -> bool + Copy) -> Vec4 {
         let reach = self.reach[i];
         let mut sum = Vec4::ZERO;
         for (bit, light) in self.lights.iter().enumerate() {
-            if reach & (1 << bit) != 0 {
+            if reach & (1 << bit) != 0 && !shadowed(Vec2::from(light.at), p, blocks) {
                 let [r, g, b] = light.rgb;
                 sum += Vec4::new(r, g, b, light.uv) * light.falloff(p.to_array());
             }
         }
         sum * Vec4::from_array(self.share[i].map(f32::from)) / 128.0
     }
+}
+
+/// The most cells a shadow's walk crosses (`MAX_STEPS` in `lighting.wgsl`): more than any light's
+/// reach.
+pub const MAX_STEPS: i32 = 64;
+
+/// Whether the way from a light at `from` to `to` (cells of the light grid) is stopped by a cell
+/// that `blocks`, past the light's own cell and before `to`'s: the cells the segment crosses, in
+/// order (a grid walk). A light in a wall (a sconce) shines from its face: the walls the way
+/// leaves first stop nothing. Where it passes exactly through a corner, the cells beside it stop
+/// nothing: light passes between two walls that touch at a corner only (the cells it reaches
+/// are the game's to say, by their reach). Mirrored in `lighting.wgsl`.
+pub fn shadowed(from: Vec2, to: Vec2, blocks: impl Fn(IVec2) -> bool) -> bool {
+    let d = to - from;
+    let mut cell = from.floor().as_ivec2();
+    let end = to.floor().as_ivec2();
+    let step = IVec2::new(d.x.signum() as i32, d.y.signum() as i32);
+    let next = |axis: usize| -> f32 {
+        let (f, d) = (from[axis], d[axis]);
+        if d == 0.0 {
+            f32::INFINITY
+        } else {
+            let edge = if d > 0.0 { f.floor() + 1.0 } else { f.floor() };
+            (edge - f) / d
+        }
+    };
+    let delta = Vec2::new(1.0 / d.x.abs(), 1.0 / d.y.abs());
+    let mut t = Vec2::new(next(0), next(1));
+    let mut leaving = blocks(cell);
+    for _ in 0..MAX_STEPS {
+        if cell == end {
+            return false;
+        }
+        if (t.x - t.y).abs() < 1e-5 {
+            // Through a corner, to the cell across it.
+            cell += step;
+            t += delta;
+        } else if t.x < t.y {
+            cell.x += step.x;
+            t.x += delta.x;
+        } else {
+            cell.y += step.y;
+            t.y += delta.y;
+        }
+        if cell == end {
+            return false;
+        }
+        if !blocks(cell) {
+            leaving = false;
+        } else if !leaving {
+            return true;
+        }
+    }
+    false
 }
 
 /// Collects the point lights of one composite (dynamic light) and what basic light would have

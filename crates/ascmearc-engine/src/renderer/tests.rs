@@ -721,6 +721,46 @@ fn dynamic_light_without_sources_is_basic_light() {
     assert_eq!(fresh(&gpu, &open_row(Light::Sources(sources)), size), basic);
 }
 
+/// Dynamic light's 2D shadows: a wall the player knows between a point light and a pixel keeps
+/// its light off the pixel, though the game lets it reach the cell.
+#[test]
+fn a_wall_between_shadows_a_point_light() {
+    let Some(gpu) = gpu() else { return };
+    // The light in the map's first cell reaches all four in the game, but the second is a wall
+    // the player knows (lit, opaque, and blocking: 1 | 2 | 8), taking no light of its own.
+    let mut reach = vec![0u8; 6 * 3 * 8];
+    for x in 1..=4 {
+        let i = (6 + x) * 8;
+        reach[i..i + 4].copy_from_slice(&1u32.to_ne_bytes());
+        reach[i + 4..i + 8].copy_from_slice(&u32::from_le_bytes([128; 4]).to_ne_bytes());
+    }
+    let mut grid = dark_open_grid();
+    grid.flags[(6 + 2) * 4] = 1 | 2 | 8;
+    let light = PointLight {
+        at: [1.5, 1.5],
+        reach2: 30.0,
+        soft: false,
+        rgb: [1.0; 3],
+        uv: 0.0,
+    };
+    let sources = LightSources {
+        grid,
+        reach,
+        uv_tint: [0.0; 3],
+        lights: vec![light],
+    };
+    let mut renderer = Renderer::new(&gpu, OFFSCREEN_FORMAT);
+    renderer.take(&mut open_row(Light::Sources(sources)));
+    let row: Vec<u8> = drawn(&gpu, &mut renderer, [16, 4])[16..32]
+        .iter()
+        .map(|p| p[0])
+        .collect();
+    // Lit before the wall; the wall flat in the grid's (no) light; dark behind it: the
+    // readability floor, 97 in sRGB.
+    assert!(row[..4].iter().all(|&p| p > 200), "{row:?}");
+    assert!(row[4..].iter().all(|&p| p == 97), "{row:?}");
+}
+
 /// A point light in the first cell lights the row per pixel, brighter toward it inside each
 /// cell, and nothing on a cell its reach leaves out.
 #[test]

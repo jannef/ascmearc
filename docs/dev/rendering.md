@@ -438,7 +438,15 @@ the cap) and the point lights, which `lighting.wgsl`'s `sources_at` sums per pix
 gameplay falloff from each light's position (fractional for a moving light). A light lights only
 the lit cells its bit in the cell's reach names (the cells it reaches in the game), weighed
 between cells by `grid_light_at`'s bilinear weights, so a cell the game calls dark never looks
-lit and a light's reach ends as softly as basic light does. Each cell takes a share of the
+lit and a light's reach ends as softly as basic light does. **2D shadows**: a light adds to a
+pixel only if the straight way from the light to it crosses no wall the player knows (`BLOCKS`
+in the cell flags, seen or remembered; `shadowed` in `lighting.wgsl` and `light_sources.rs`, a
+walk over the cells the segment crosses, at most `MAX_STEPS`), so shadows have sharp edges
+along walls and pillars inside the cells the game lights, where basic light steps from cell to
+cell. A light set in a wall shines from its face (the walls the way leaves first stop nothing),
+and light passes between two walls touching at a corner only. The way is sharper than the
+game's line of sight, so a cell's centre may be in such a shadow though the game lights it:
+there dynamic light is darker than basic light, never brighter. Each cell takes a share of the
 lights' light per channel, what basic light draws there over the falloff at its centre, so the
 two modes agree at every open cell's centre (`light_sources_tests.rs`) and what scales a source's
 light per cell carries over: creature shadows, a shadowed room's keep, light easing in, the
