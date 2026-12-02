@@ -47,6 +47,7 @@ fn inputs<'a>(transients: &'a Transients, spells: &'a SpellLights) -> LightInput
         spells,
         eyes: 1.0,
         ease: None,
+        clouds: None,
     }
 }
 

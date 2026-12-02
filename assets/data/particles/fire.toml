@@ -160,17 +160,55 @@ wander = [0.15, 0.0]
 scale = 0.55
 glow = 0.6
 
+# Fyrbeorg on the overworld (#2290; the title scene's `title_plume`, `title_sparks`, and its fire
+# glow at map scale): a cell is a mile, so the smoke is a plume carried east on the wind over
+# the land below, lying wider and thinner as it goes; the sparks are thrown up from the crater
+# and fall back; under them the fire breathes, a slow glow that waxes and wanes.
+
 [[particle]]
 id = "volcano_smoke"
-glyphs = "°·."
-colors = ["#8a6a60", "#5a4c48", "#2e2826"]
-rate = 0.4
-life = [2.1, 3.0]
-velocity = [0.15, -0.5]
-velocity_jitter = [0.1, 0.15]
-gravity = -0.05
-offset = [0.0, -0.4]
-area = [0.2, 0.05]
-wander = [0.25, 0.0]
-scale = 0.6
-fade_out = 0.7
+glyphs = "°~≈"
+colors = ["#9a7a6c", "#6e605a", "#4a4240", "#2e2826"]
+rate = 2.2
+life = [5.0, 8.0]
+velocity = [0.42, 0.06]
+velocity_jitter = [0.1, 0.1]
+gravity = 0.006
+offset = [0.0, -0.3]
+area = [0.3, 0.2]
+wander = [0.35, 0.2]
+wander_rate = 0.08
+scale = { from = 0.5, to = 1.3 }
+shade = 0.15
+fade_in = 0.1
+fade_out = 0.45
+opacity = 0.6
+
+[[particle]]
+id = "volcano_sparks"
+glyphs = "·'`*"
+colors = ["#fff0a0", "#ff8a30", "#7a2410"]
+rate = 1.2
+life = [0.6, 1.1]
+velocity = [0.0, -1.3]
+velocity_jitter = [0.6, 0.4]
+gravity = 2.2
+offset = [0.0, -0.2]
+area = [0.35, 0.15]
+scale = 0.5
+glow = 0.8
+fade_out = 0.5
+
+[[particle]]
+id = "volcano_glow"
+glyphs = "●"
+colors = ["#ff7a30", "#c83a14"]
+lit = false
+rate = 0.8
+life = [3.0, 4.5]
+area = [0.2, 0.15]
+scale = 1.9
+glow = 0.3
+fade_in = 0.45
+fade_out = 0.55
+opacity = 0.035

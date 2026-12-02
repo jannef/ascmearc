@@ -1,0 +1,9 @@
+%abc-2.1
+% 4.10: an ending [N is played on pass N. A section played twice never reaches [3: a
+% typing mistake (design §5.5).
+X:1
+T:An ending no pass reaches
+M:4/4
+L:1/4
+K:C
+|: A4 |1 B4 :|3 c4 |]

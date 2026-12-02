@@ -1,0 +1,8 @@
+tune
+  X: 1
+  T: "A tie in an overlay"
+  M: [2] over 4
+  L: 1 over 4
+  K: C
+body
+  music: c _ d _ overlay(1) _ e*2- _ bar(|) _ f _ g _ overlay(1) _ e*2 _ bar(|)

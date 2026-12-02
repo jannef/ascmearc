@@ -15,6 +15,9 @@
 #![deny(clippy::float_arithmetic)]
 
 pub mod abc;
+pub mod dump;
+pub mod expand;
+pub mod time;
 
 #[cfg(test)]
 mod float_tests;

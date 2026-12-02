@@ -4,7 +4,7 @@
 use super::{
     Calendar, Climate, Content, DangerRule, DungeonDef, EffectDef, LevelTemplate, LightId,
     LightPreset, MoonDef, Offer, OutcomeTable, OutcomeTables, Particles, RoomEffectDef,
-    RoomEffectId, RoomEffects, ScenarioDef, Shops, Spawning, TerrainDef, TerrainId, Vault,
+    RoomEffectId, RoomEffects, ScenarioDef, Shops, Sounds, Spawning, TerrainDef, TerrainId, Vault,
     VisionProfile, danger, parse_branch_level, parse_instance,
 };
 use std::collections::BTreeSet;
@@ -328,6 +328,11 @@ impl Content {
     /// The particle kinds, masks, placements, and limits (`data/particles/`): presentation only.
     pub fn particles(&self) -> &Particles {
         &self.particles
+    }
+
+    /// The sounds, their limits, and the mix's numbers (`data/sounds/`): presentation only.
+    pub fn sounds(&self) -> &Sounds {
+        &self.sounds
     }
 
     /// The effects of special rooms and how often generated levels get them

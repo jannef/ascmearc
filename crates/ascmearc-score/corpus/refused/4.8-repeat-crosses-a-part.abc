@@ -1,0 +1,12 @@
+%abc-2.1
+% 3.1.9 and 4.8: a repeat that runs over a part's mark is not defined (design §5.5).
+X:1
+T:A repeat across a part
+M:4/4
+L:1/4
+P:AB
+K:C
+P:A
+|: A4 | B4 |
+P:B
+c4 :|

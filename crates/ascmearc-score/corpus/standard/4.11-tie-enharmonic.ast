@@ -1,0 +1,8 @@
+tune
+  X: 1
+  T: "An enharmonic tie"
+  M: [4] over 4
+  L: 1 over 4
+  K: C
+body
+  music: s.c*2- f.d*2 bar(|)

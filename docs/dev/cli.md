@@ -180,6 +180,13 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   Linux update run on a branch (or takes one), waits, downloads its references, and lists each
   entry as the same or how it differs from the branch's; `--accept` copies the named ones in.
   In full: docs/dev/golden.md "References from a CI run".
+- **The abcjs oracle**, `cargo xtask abc-oracle [--check]` (`xtask/src/abc_oracle.rs`): asks
+  abcjs (`tools/abc-oracle/`, pinned; `npm ci` on the first run) for the notes of each case of
+  the ABC corpus and of the game's pieces, and writes them beside the cases as
+  `<case>.abcjs.json` (the pieces' in `corpus/ours/`); `--check` writes to
+  `target/abc-oracle-check` and fails on a stale, missing, or left-over file. Needs Node.js;
+  run by hand when the corpus or the pin changes (`--check` also runs in CI, non-blocking). The Rust test that compares them needs no
+  Node: `docs/dev/music.md` "The abcjs oracle".
 - **Fuzzing the ABC parser**, `cargo xtask fuzz abc [--minutes N]` (`xtask/src/fuzz.rs`): libFuzzer on
   `crates/ascmearc-score/fuzz` for N minutes (10), seeded with the corpus; needs a nightly
   toolchain and `cargo-fuzz`, and says so when they are missing. Not in CI: `docs/dev/music.md`

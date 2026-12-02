@@ -1,0 +1,10 @@
+{
+  "name": "abc-oracle",
+  "private": true,
+  "description": "The abcjs differential oracle for crates/ascmearc-score (docs/design/music.md §15.2). A dev tool, never shipped.",
+  "license": "GPL-3.0-only",
+  "type": "module",
+  "dependencies": {
+    "abcjs": "6.7.2"
+  }
+}

@@ -14,6 +14,11 @@ repository.workspace = true
 [dev-dependencies]
 # The parser's fuzzing in CI: bytes, mutated corpus files, and generated ABC (design §15.5).
 proptest.workspace = true
+# The expander's corpus: abcjs's notes (`.abcjs.json`), the listed differences
+# (`corpus/differences.toml`), and the Timeline's snapshots (design §15.2, §15.3).
+insta.workspace = true
+serde_json.workspace = true
+toml.workspace = true
 
 [lints]
 workspace = true

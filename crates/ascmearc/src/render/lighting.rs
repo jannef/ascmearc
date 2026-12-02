@@ -34,6 +34,8 @@
 //!
 //! [`SeenLight::is_flash`]: ascmearc_core::perception::SeenLight::is_flash
 //!
+//! Cloud shadows ([`super::clouds`], visual only) scale the sun's contribution on the overworld.
+//!
 //! Creature shadows ([`super::shadows`], visual only as well) take part of each source's
 //! contribution away behind the creatures it lights. The shaded light is left out of what is
 //! drawn but not out of what darkvision measures, so darkvision's glow never brightens a shadow.
@@ -44,8 +46,8 @@
 //!
 //! [`update`] skips a frame whose composite would repeat the last one: `Game` and `Shadows`
 //! unchanged, no transient or spell light live (now or then), the same origin, size, and flicker
-//! switch, and no flickering source lighting the grid or the same visual time
-//! ([`VisualLight::would_repeat`]). The composite's visual-only inputs are one [`LightInputs`],
+//! switch, the same cloud shadows' clock, and no flickering source lighting the grid or the same
+//! visual time ([`VisualLight::would_repeat`]). The composite's visual-only inputs are one [`LightInputs`],
 //! which [`LightInputs::still`] destructures without `..`: a new input fails to compile until it
 //! joins the conditions there.
 //!
@@ -69,7 +71,7 @@ use ascmearc_core::Pos;
 use ascmearc_core::content::{LightId, MAX_DARKEN};
 use ascmearc_core::fov::radius2;
 use ascmearc_core::light::Light;
-use ascmearc_core::perception::{CellView, PerceptionView};
+use ascmearc_core::perception::{CellView, Emitter, PerceptionView};
 use glam::{IVec2, UVec2, Vec2, Vec3, Vec4};
 
 /// Cells of light around the map grid on each side, so interpolation at the edges of the
@@ -235,13 +237,15 @@ pub struct LightInputs<'a> {
     /// The visual time light that grows eases by ([`super::rising_light`]); `None` with the
     /// `motion` effect off (light takes its value at once).
     pub ease: Option<&'a VisualTime>,
+    /// The cloud shadows' moment ([`super::clouds::clock`]); `None` where they don't show.
+    pub clouds: Option<f32>,
 }
 
 impl<'a> LightInputs<'a> {
     /// What of these inputs a later composite must read the same to repeat this one: the flashes'
-    /// shares; `None` while an input is live (a composite with it is never repeated, nor the
-    /// next one).
-    fn still(self) -> Option<&'a [(LightId, f32)]> {
+    /// shares and the cloud shadows' clock; `None` while an input is live (a composite with it is
+    /// never repeated, nor the next one).
+    fn still(self) -> Option<(&'a [(LightId, f32)], Option<f32>)> {
         // No `..`: a new input fails to compile until it is decided here.
         // `ease` takes part through the composite: while light eases, it records nothing to
         // repeat (`VisualLight::easing`), and once it has eased the switch changes nothing.
@@ -250,9 +254,10 @@ impl<'a> LightInputs<'a> {
             spells,
             eyes,
             ease: _,
+            clouds,
         } = self;
         (*transients == Transients::default() && spells.is_idle() && eyes == 1.0)
-            .then_some(&spells.flash[..])
+            .then_some((&spells.flash[..], clouds))
     }
 }
 
@@ -281,7 +286,7 @@ pub struct VisualLight {
 }
 
 /// A composite's grid, visual time, whether a flickering source lit the grid, the flashes'
-/// shares, and whether the light was dynamic.
+/// shares, the cloud shadows' clock, and whether the light was dynamic.
 #[derive(Clone, Debug, PartialEq)]
 struct Inputs {
     origin: IVec2,
@@ -289,6 +294,7 @@ struct Inputs {
     time: Option<f32>,
     unsteady: bool,
     flash: Vec<(LightId, f32)>,
+    clouds: Option<f32>,
     dynamic: bool,
 }
 
@@ -326,14 +332,16 @@ impl VisualLight {
             spells: &SpellLights::default(),
             eyes: 1.0,
             ease: None,
+            clouds: None,
         };
         self.composite_with(view, shadows, inputs, origin, size, time, false);
     }
 
     /// [`VisualLight::composite`] with this frame's visual-only `inputs`: transient lights (moving
     /// lights added, held sources left out), spell effects' lights (added, and everything else
-    /// dimmed by their darkening), the snapshot's light that grew, eased in, and slow eyes (all
-    /// of it scaled). `dynamic`: dynamic light, whose point lights are drawn per pixel
+    /// dimmed by their darkening), the snapshot's light that grew, eased in, the sun's light
+    /// under the cloud shadows ([`super::clouds`]), and slow eyes (all of it scaled).
+    /// `dynamic`: dynamic light, whose point lights are drawn per pixel
     /// ([`super::light_sources`]).
     #[expect(
         clippy::too_many_arguments,
@@ -354,6 +362,7 @@ impl VisualLight {
             spells,
             eyes,
             ease,
+            clouds,
         } = inputs;
         let content = view.content();
         let n = (size.x * size.y) as usize;
@@ -432,6 +441,7 @@ impl VisualLight {
                 _ => Modulation::STEADY,
             };
             let shadows = shadows.of(source.key);
+            let clouds = clouds.filter(|_| matches!(source.emitter, Emitter::Sun(_)));
             if source.is_flash() {
                 // A spell's flash is the spell's light: drawn by its visual fade, and measured so
                 // by darkvision, so a faded flash looks as the cell did before it.
@@ -465,7 +475,9 @@ impl VisualLight {
                     && flags[i] & LIT != 0
                 {
                     let light = light_vec(light);
-                    let draw = modulation.color(light) * shadows.keep(p);
+                    let at = Vec2::new(p.x as f32, p.y as f32) + 0.5;
+                    let cloud = clouds.map_or(1.0, |t| super::clouds::shade(at, t));
+                    let draw = modulation.color(light) * shadows.keep(p) * cloud;
                     unsteady |= flickers;
                     steady[i] += light;
                     sums[i] += light;
@@ -607,14 +619,17 @@ impl VisualLight {
         // Eyes getting used to the light never lift the floor: a dark cell never looks lit.
         self.store(origin, size, cells, flags, keep * eyes.min(1.0), sources);
         let easing = ease.is_some_and(|clock| self.easing.runs(clock.seconds));
-        self.last = (inputs.still()).filter(|_| !easing).map(|flash| Inputs {
-            origin,
-            size,
-            time,
-            unsteady,
-            flash: flash.to_vec(),
-            dynamic,
-        });
+        self.last = (inputs.still())
+            .filter(|_| !easing)
+            .map(|(flash, clouds)| Inputs {
+                origin,
+                size,
+                time,
+                unsteady,
+                flash: flash.to_vec(),
+                clouds,
+                dynamic,
+            });
     }
 
     /// Whether compositing at `origin`, `size`, and `time` with `inputs` would repeat the last
@@ -629,11 +644,12 @@ impl VisualLight {
         inputs: LightInputs<'_>,
         dynamic: bool,
     ) -> bool {
-        inputs.still().is_some_and(|flash| {
+        inputs.still().is_some_and(|(flash, clouds)| {
             self.last.as_ref().is_some_and(|last| {
                 (last.origin, last.size, last.time.is_some()) == (origin, size, time.is_some())
                     && (!last.unsteady || last.time == time)
                     && last.flash == flash
+                    && last.clouds == clouds
                     && last.dynamic == dynamic
             })
         })
@@ -1184,6 +1200,73 @@ mod tests {
     }
 
     #[test]
+    fn cloud_shadows_only_take_the_suns_light_away() {
+        // The showcase's overworld at 08:00 in clear weather: the sun is up.
+        let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
+        let mut world = World::new(content, "world", None).expect("world");
+        for action in ascmearc_core::action::parse_actions("weather:clear").expect("actions") {
+            world.apply(&action);
+        }
+        let view = world.perception();
+        let (effects, visual) = (Effects::ALL_ON, VisualTime::default());
+        let clouds = crate::render::clouds::clock(&view, &effects, &visual);
+        assert_eq!(clouds, Some(0.0));
+        let off = Effects {
+            weather: false,
+            ..Effects::ALL_ON
+        };
+        assert_eq!(crate::render::clouds::clock(&view, &off, &visual), None);
+
+        let size = UVec2::new(view.width() as u32, view.height() as u32);
+        let (none, spells) = (Transients::default(), SpellLights::default());
+        let composite = |clouds: Option<f32>| {
+            let mut light = VisualLight::default();
+            let extra = LightInputs {
+                transients: &none,
+                spells: &spells,
+                eyes: 1.0,
+                ease: None,
+                clouds,
+            };
+            let shadows = Shadows::default();
+            light.composite_with(&view, &shadows, extra, IVec2::ZERO, size, None, false);
+            light
+        };
+        let (clear, shaded) = (composite(None), composite(Some(4.0)));
+        let mut darker = 0;
+        for y in 0..view.height() {
+            for x in 0..view.width() {
+                let at = center(Pos::new(x, y));
+                match (clear.sample(at), shaded.sample(at)) {
+                    (Some(a), Some(b)) => {
+                        assert!(b.rgb.cmple(a.rgb + 1e-6).all(), "{at}: never lighter");
+                        // The patch's depth of the sun's share at most: the rest stays.
+                        let floor = a.rgb * (1.0 - crate::render::clouds::DEPTH) - 1e-6;
+                        assert!(b.rgb.cmpge(floor).all(), "{at}: never darker than a patch");
+                        darker += usize::from(b.rgb.x < a.rgb.x - 1e-4);
+                    }
+                    (a, b) => assert_eq!(a, b, "{at}: nothing unseen is lit"),
+                }
+            }
+        }
+        assert!(darker > 0, "some cell is under a cloud");
+        // While the clock stands still the light is not recomposited; when it steps, it is.
+        let mut light = composite(Some(4.0));
+        let origin = IVec2::ZERO;
+        let at = |clouds| LightInputs {
+            transients: &none,
+            spells: &spells,
+            eyes: 1.0,
+            ease: None,
+            clouds,
+        };
+        assert!(light.would_repeat(origin, size, None, at(Some(4.0)), false));
+        assert!(!light.would_repeat(origin, size, None, at(Some(4.1)), false));
+        light.invalidate();
+        assert!(!light.would_repeat(origin, size, None, at(Some(4.0)), false));
+    }
+
+    #[test]
     fn firelight_drifts_in_hue_and_intensity_but_not_reduced() {
         // The start room is lit by its sconces.
         let world = showcase(&[]);
@@ -1221,6 +1304,7 @@ mod tests {
             spells: &calm,
             eyes: 1.0,
             ease: None,
+            clouds: None,
         };
         assert!(light.would_repeat(origin, size, Some(1.0), idle, false));
         assert!(
@@ -1271,6 +1355,7 @@ mod tests {
                 spells,
                 eyes,
                 ease: None,
+                clouds: None,
             };
             assert!(
                 !light.would_repeat(origin, size, None, live, false),
@@ -1386,6 +1471,7 @@ mod tests {
             spells: &spells,
             eyes: 1.0,
             ease: None,
+            clouds: None,
         };
         lit.composite_with(
             &view,
@@ -1415,6 +1501,7 @@ mod tests {
             spells: &calm,
             eyes: 1.0,
             ease: None,
+            clouds: None,
         };
         undimmed.composite_with(
             &view,
@@ -1439,6 +1526,7 @@ mod tests {
             spells: &SpellLights::default(),
             eyes: 1.0,
             ease: at.as_ref(),
+            clouds: None,
         };
         light.composite_with(
             &view,
@@ -1501,6 +1589,7 @@ mod tests {
             spells: &calm,
             eyes: 1.0,
             ease: at,
+            clouds: None,
         };
         let halfway = running(5.06);
         assert!(!light.would_repeat(IVec2::ZERO, size, None, inputs(halfway.as_ref()), false));
@@ -1603,6 +1692,7 @@ mod tests {
                 spells,
                 eyes,
                 ease: None,
+                clouds: None,
             };
             light.composite_with(
                 &view,
@@ -1679,6 +1769,7 @@ mod tests {
                 spells: &spells,
                 eyes: 1.0,
                 ease: None,
+                clouds: None,
             };
             light.composite_with(
                 &view,

@@ -174,6 +174,9 @@ impl Host<'_> {
         {
             drawn = graphics.draw(size);
         }
+        if let Some(graphics) = &mut self.graphics {
+            (self.pump).fill_measured(graphics.renderer.fill_measured(elapsed));
+        }
         if drawn == Drawn::Lost {
             tracing::warn!("the surface was lost; starting the graphics again");
             self.restart_graphics(event_loop);
@@ -193,6 +196,7 @@ impl Host<'_> {
         };
         match graphics(window, event_loop) {
             Ok(graphics) => {
+                self.pump.gpu(graphics.gpu.info.clone());
                 self.graphics = Some(graphics);
                 self.pump.surface_lost();
             }
@@ -262,7 +266,10 @@ impl ApplicationHandler for Host<'_> {
             super::dock::set_icon(icon);
         }
         match graphics(window, event_loop) {
-            Ok(graphics) => self.graphics = Some(graphics),
+            Ok(graphics) => {
+                self.pump.gpu(graphics.gpu.info.clone());
+                self.graphics = Some(graphics);
+            }
             Err(err) => self.fail(event_loop, err),
         }
     }

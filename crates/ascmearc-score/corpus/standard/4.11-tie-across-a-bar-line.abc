@@ -1,0 +1,9 @@
+%abc-2.1
+% 4.11: ties join notes "within or between bars". The tied note keeps its pitch, and the
+% accidental does not carry to the next bar's other notes (design §4.3).
+X:1
+T:A tie across a bar line
+M:4/4
+L:1/4
+K:C
+A B C ^c-|c d e c|

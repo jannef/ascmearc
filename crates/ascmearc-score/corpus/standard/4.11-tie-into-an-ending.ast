@@ -1,0 +1,8 @@
+tune
+  X: 1
+  T: "A tie into an ending"
+  M: [4] over 4
+  L: 1 over 4
+  K: C
+body
+  music: bar(|:) _ c*2 _ d*2 _ bar(|) ending(1) _ e*2 _ c*2- _ bar(:|) ending(2) _ e*2 _ c*2- _ bar(|) _ c*4 _ bar(|])
