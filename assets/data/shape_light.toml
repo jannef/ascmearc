@@ -19,6 +19,13 @@
 #   title      the title scene's painted glyphs
 #   death      the death scene's fire and paper dabs
 #
+# [face]       a wall's face in basic light (on with `map` above 0): its open neighbour's light
+#              lights a band of the wall fully, then falls off to none with an eased curve
+#              (smoothstep: flat where it starts and ends, so nothing shows a kink)
+#   band       cells from the face lit fully
+#   fall       cells past the band over which it drops into the dim body (band + fall at
+#              most 1)
+#
 # Visible but not embossed: beside a light an object's near half plainly brighter than its far
 # half (the owner, 2026-12-02: a few percent showed nothing); nothing in even light. Past about
 # 0.8 the far edge of a bright glyph beside a light goes nearly black.
@@ -29,3 +36,7 @@ lean = 0.05
 map = 0.6
 title = 0.6
 death = 0.6
+
+[face]
+band = 0.2
+fall = 0.4

@@ -74,6 +74,7 @@ use crate::frontend;
 use crate::game::GameContent;
 use crate::settings::{Lighting, Palette, Role, Settings};
 use anim::AnimTable;
+use ascmearc_core::content::ShapeLight;
 use atlas::{Font, GlyphAtlas, glyph_set};
 use console::Console;
 use glam::{UVec2, Vec2};
@@ -239,7 +240,7 @@ impl Rendering {
         &mut self,
         resend: bool,
         dim: f32,
-        (tilt, lean): (f32, f32),
+        (tilt, shape): (f32, ShapeLight),
         glass: bool,
         console: &mut Console,
         grid: &mut MapGrid,
@@ -284,6 +285,8 @@ impl Rendering {
                 },
                 shape_lean: 0.0,
                 shape_tilt: 0.0,
+                shape_face_band: 0.0,
+                shape_face_fall: 0.0,
             }
         };
         let screen = Rect::from_corners(Vec2::ZERO, layout.window.as_vec2());
@@ -291,8 +294,10 @@ impl Rendering {
         let map = frontend::ConsoleParams {
             level_origin: grid.level_origin.to_array(),
             dim,
-            shape_lean: lean,
+            shape_lean: shape.lean,
             shape_tilt: tilt,
+            shape_face_band: shape.face_band,
+            shape_face_fall: shape.face_fall,
             ..params(
                 &grid.console,
                 grid.origin,

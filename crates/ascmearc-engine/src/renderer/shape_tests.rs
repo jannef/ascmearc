@@ -56,6 +56,8 @@ fn map(inked: bool, object: bool, tilt: f32) -> Frame {
     p.clip_max = [16.0, 4.0];
     p.shape_lean = LEAN;
     p.shape_tilt = tilt;
+    p.shape_face_band = 0.0;
+    p.shape_face_fall = 1.0;
     let mut cells = Cells {
         size: [4, 1],
         glyphs: vec![0; 16],
@@ -149,7 +151,8 @@ fn wall(gpu: &Gpu, left: u8, tilt: f32) -> Vec<[u8; 4]> {
 
 /// In basic light a wall's body is dim: beside walls only (along a wall row, or into the
 /// unknown) its ink is drawn as in the dark, darker than its own light draws it, the same on
-/// both halves; beside lit open floor, the half toward it takes the floor's light.
+/// both halves; beside lit open floor, the floor's light falls off from that face, so the ink
+/// nearer it is the brighter and both are brighter than the body alone.
 #[test]
 fn a_wall_is_lit_on_its_faces_to_open_space_only() {
     let Some(gpu) = super::test_gpu::shared() else {
@@ -160,7 +163,7 @@ fn a_wall_is_lit_on_its_faces_to_open_space_only() {
     assert_eq!(shut_left, shut_right, "no open side, no face");
     assert!(shut_left < plain && plain == other, "{shut_left} {plain}");
     let [near, far] = bar_red(&wall(&gpu, 1, TILT));
-    assert!(near > far && far == shut_right, "{near} {far} {shut_right}");
+    assert!(near > far && far > shut_right, "{near} {far} {shut_right}");
     // An open cell out of sight (not lit) is no face.
     assert_eq!(wall(&gpu, 0, TILT), wall(&gpu, WALL, TILT));
 }

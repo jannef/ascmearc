@@ -525,13 +525,18 @@ impl MapPresentation {
     }
 
     /// Shape light of the scene on the map's layers (`data/shape_light.toml`, #2293): its
-    /// tilt on the map, and the lean. A run's from its own content, the
+    /// tilt on the map, and the rest of the file (the lean, the walls' faces). A run's from its
+    /// own content, the
     /// title scene's and the death scene's from the client's `content`, as their glyphs take
     /// it.
-    pub(crate) fn shape_light(&self, content: &Content, run: Option<&Tracked<Game>>) -> (f32, f32) {
+    pub(crate) fn shape_light(
+        &self,
+        content: &Content,
+        run: Option<&Tracked<Game>>,
+    ) -> (f32, ShapeLight) {
         let of = |c: &Content, pick: fn(&ShapeLight) -> f32| {
             let shape = c.shape_light();
-            (pick(shape), shape.lean)
+            (pick(shape), *shape)
         };
         match (self.memory.owner, run) {
             (Some(Layers::Title), _) => of(content, |s| s.title),

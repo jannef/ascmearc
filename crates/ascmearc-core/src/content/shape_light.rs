@@ -5,7 +5,8 @@
 //! docs/dev/rendering.md "Shape light"). Without the file nothing is. Presentation only: no
 //! rule reads it, so it is not in the content fingerprint.
 //!
-//! Load-time checks: the lean is finite and above 0, every tilt 0 to 1.
+//! Load-time checks: the lean is finite and above 0, every tilt 0 to 1, a wall face's band at
+//! least 0 and its fall above 0, together at most 1.
 
 use super::ContentError;
 use serde::Deserialize;
@@ -23,6 +24,13 @@ pub struct ShapeLight {
     pub title: f32,
     /// The same for the death scene's dabs.
     pub death: f32,
+    /// The band of a wall's cell, in cells from a face to open space, that the open
+    /// neighbour's light lights fully in basic light.
+    pub face_band: f32,
+    /// The cells past the band over which that light falls off to none (an eased drop). The
+    /// band and the fall together are at most 1, so the next tile along a row starts where
+    /// this one ends.
+    pub face_fall: f32,
 }
 
 #[derive(Deserialize)]
@@ -31,6 +39,25 @@ struct File {
     lean: f32,
     #[serde(default)]
     tilt: Tilt,
+    #[serde(default)]
+    face: Face,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Face {
+    band: f32,
+    fall: f32,
+}
+
+/// Without a `[face]` table: no band, and the fall over the whole cell.
+impl Default for Face {
+    fn default() -> Self {
+        Face {
+            band: 0.0,
+            fall: 1.0,
+        }
+    }
 }
 
 #[derive(Default, Deserialize)]
@@ -57,11 +84,19 @@ pub(super) fn parse(path: &str, text: &str) -> Result<ShapeLight, ContentError> 
             return Err(err(format!("[tilt] `{scene}` is 0 to 1")));
         }
     }
+    let face = file.face;
+    if !(face.band >= 0.0 && face.fall > 0.0 && face.band + face.fall <= 1.0) {
+        return Err(err(
+            "[face] `band` is at least 0, `fall` above 0, together at most 1 (cells)".into(),
+        ));
+    }
     Ok(ShapeLight {
         lean: file.lean,
         map: t.map,
         title: t.title,
         death: t.death,
+        face_band: face.band,
+        face_fall: face.fall,
     })
 }
 
@@ -77,6 +112,10 @@ mod tests {
         let shape = parse("shape_light.toml", SHAPE).expect("parses");
         assert_eq!((shape.lean, shape.map), (0.2, 0.3));
         assert_eq!(shape.title, 0.0, "a scene left out is off");
+        assert_eq!((shape.face_band, shape.face_fall), (0.0, 1.0));
+        let faced = parse("s", &format!("{SHAPE}\n[face]\nband = 0.25\nfall = 0.5\n"));
+        let faced = faced.expect("parses");
+        assert_eq!((faced.face_band, faced.face_fall), (0.25, 0.5));
     }
 
     #[test]
@@ -88,6 +127,10 @@ mod tests {
             SHAPE.replace("map = 0.3", "map = -0.1"),
             SHAPE.replace("map = 0.3", "map = 0.3\nbevel = 1"),
             SHAPE.replace("lean = 0.2", "lean = 0.2\nbevel = 0.1"),
+            format!("{SHAPE}\n[face]\nband = 0.2\nfall = 0\n"),
+            format!("{SHAPE}\n[face]\nband = 0.5\nfall = 0.6\n"),
+            format!("{SHAPE}\n[face]\nband = -0.1\nfall = 0.5\n"),
+            format!("{SHAPE}\n[face]\nband = 0.5\n"),
         ] {
             assert!(parse("shape_light.toml", &bad).is_err(), "{bad}");
         }

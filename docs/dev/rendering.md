@@ -592,13 +592,20 @@ alpha `frontend::TILTED_ALPHA`, which the shader reads as `TILTED_ALPHA`). **Wal
 unmarked cell in sight whose terrain stops light: `lighting.wgsl::is_wall`, the light flags
 `LIT`, `OPAQUE`, and `BLOCKS`; walls, closed doors, trees, boulders, mountains) are lit by the
 open space beside them. **In basic light** each face takes its own neighbour's light
-(`lighting.wgsl::wall_light`, the owner, 2026-12-02: "make walls read as 3D"): the half of the
-cell toward a lit open neighbour (`is_open`: in sight, not opaque) takes that neighbour's light,
-colour and all, from none at the middle to all of it from `WALL_FACE_RAMP` (a quarter of the
-half) out to the edge; the body (the middle, and the faces toward walls, toward the unknown, and
-toward floor out of sight) takes no light, so it is drawn at the readability floor
-(`TERRAIN_FLOOR`), about as dim as a remembered wall (`ui::remembered`); where two lit faces
-meet the brighter wins. The glyph and its background both. So a wall between a bright hall and
+(`lighting.wgsl::wall_light`, the owner, 2026-12-02: "make walls read as 3D"): a face toward
+a lit open neighbour (`is_open`: in sight, not opaque) takes that neighbour's light, colour and
+all, as the neighbour has it at the shared edge right there (`grid_light_at`, read between the
+cells along the edge, so a row's band runs on from tile to tile and into the floor beside it).
+Into the wall it lights a `[face] band` of the cell fully, then falls off to none over `fall`
+cells with an eased curve (`wall_face`: smoothstep, flat at both ends, so no kink or step shows;
+band + fall at most 1, so a tile's face has ended where the next tile's begins). The body (where
+no face reaches, and the faces toward walls, the unknown, and floor out of sight) takes no
+light, so it is drawn at the readability floor (`TERRAIN_FLOOR`), about as dim as a remembered
+wall (`ui::remembered`). A wall with no open side beside a diagonal open cell (a room's inner
+corner) takes that cell's light at their shared corner, falling off along both axes, so the
+bands of the two walls beside it meet without a step. Faces join softly: their weights as a
+union, `1 − (1 − a)(1 − b)`, their light weighed by them. The glyph and its background both.
+So a wall between a bright hall and
 a dark corridor shows the hall's colour on the hall's side only, the corridor's dim light on the
 other, and nothing of the hall through the wall; a straight wall by a room is lit on its one
 face to the room, the same from tile to tile (no seams); an outer corner on its two open faces,

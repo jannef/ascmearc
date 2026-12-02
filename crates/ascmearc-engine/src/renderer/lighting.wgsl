@@ -229,35 +229,72 @@ fn is_wall(cell: vec2<i32>) -> bool {
     return (flags_at(cell + vec2(MARGIN)).r & wall) == wall;
 }
 
-// How far into a wall's half its face's light reaches: the share of the half (from the middle)
-// over which the light goes from the body's (none) to the face's, which it keeps to the edge.
-const WALL_FACE_RAMP: f32 = 0.25;
-
-// Basic light's walls (#2293): the light at a point of wall cell `cell` (`is_wall`), `across`
-// where the pixel is in the cell (-1 to 1 from the middle to either edge). A wall is lit by the
-// open cells beside it, each on its own face: the half toward a lit open neighbour (`is_open`)
-// takes that neighbour's light, colour and all, from none in the middle to all of it from
-// `WALL_FACE_RAMP` out. Its body (the middle, and the faces toward walls, the unknown, and what
-// is out of sight) takes none, so it is drawn at the readability floor (`TERRAIN_FLOOR`), as dim
-// as terrain in the dark, a touch above a remembered wall (`remembered` in the client's ui). So
-// a wall between a bright hall and a dark corridor shows the hall's light on the hall's side
-// only, and nothing of it through to the corridor. Along a straight wall every tile has the
-// same faces: no seams. Where two lit faces meet (an outer corner), the brighter wins.
-fn wall_light(cell: vec2<i32>, across: vec2<f32>) -> vec3<f32> {
+// Basic light's walls (#2293): the light at a point of wall cell `cell` (`is_wall`), `frac` its
+// place in the cell (0 to 1 on each axis). A wall is lit by the open cells beside it, each on its
+// own face: a face toward a lit open neighbour (`is_open`) takes that neighbour's light, colour
+// and all, as the neighbour has it at the shared edge right there (`grid_light_at`: read between
+// the cells along the edge, so a row's band is continuous from tile to tile and with the floor
+// beside it). Into the cell it falls off by `wall_face` with the distance from the face. Its body
+// (where no face reaches, and the faces toward walls, the unknown, and what is out of sight)
+// takes none, so it is drawn at the readability floor (`TERRAIN_FLOOR`), about as dim as a
+// remembered wall. A wall with no open side beside a diagonal open cell (a room's inner corner)
+// takes that cell's light at their shared corner, falling off along both axes, so the bands of
+// the two walls beside it meet without a step. The faces join softly: their weights as a union
+// (`1 - (1 - a)(1 - b)`), their light weighed by them. So a wall between a bright hall and a dark
+// corridor shows the hall's light on the hall's side only, and nothing of it on the other.
+fn wall_light(cell: vec2<i32>, frac: vec2<f32>, band: f32, fall: f32) -> vec3<f32> {
     let t = cell + vec2(MARGIN);
-    let a = clamp(across, vec2(-1.0), vec2(1.0));
-    // The face each half looks to: left or right, up or down.
-    let nx = t + vec2(select(-1, 1, a.x > 0.0), 0);
-    let ny = t + vec2(0, select(-1, 1, a.y > 0.0));
-    let w = smoothstep(vec2(0.0), vec2(WALL_FACE_RAMP), abs(a));
-    var light = vec3(0.0);
-    if is_open(nx) {
-        light = textureLoad(light_values, nx, 0).rgb * w.x;
+    let f = clamp(frac, vec2(0.0), vec2(1.0));
+    // Left, right, up, down: whether that side is open, and its face's weight here.
+    let open = vec4<bool>(
+        is_open(t - vec2(1, 0)),
+        is_open(t + vec2(1, 0)),
+        is_open(t - vec2(0, 1)),
+        is_open(t + vec2(0, 1)),
+    );
+    let w = wall_face(vec4(f.x, 1.0 - f.x, f.y, 1.0 - f.y), band, fall);
+    let faces = select(vec4(0.0), w, open);
+    var sum = vec4(0.0);
+    var dark = 1.0;
+    sum += face_light(cell, vec2(-1, 0), vec2(1.0, f.y), faces.x);
+    sum += face_light(cell, vec2(1, 0), vec2(0.0, f.y), faces.y);
+    sum += face_light(cell, vec2(0, -1), vec2(f.x, 1.0), faces.z);
+    sum += face_light(cell, vec2(0, 1), vec2(f.x, 0.0), faces.w);
+    dark *= (1.0 - faces.x) * (1.0 - faces.y) * (1.0 - faces.z) * (1.0 - faces.w);
+    // The inner corners: a diagonal open cell where neither side beside it is.
+    for (var k = 0; k < 4; k++) {
+        let right = (k & 1) == 1;
+        let down = (k & 2) == 2;
+        let side_x = select(open.x, open.y, right);
+        let side_y = select(open.z, open.w, down);
+        let d = vec2(select(-1, 1, right), select(-1, 1, down));
+        let weight = select(w.x, w.y, right) * select(w.z, w.w, down);
+        if !side_x && !side_y && weight > 0.0 && is_open(t + d) {
+            let at = vec2(select(1.0, 0.0, right), select(1.0, 0.0, down));
+            sum += face_light(cell, d, at, weight);
+            dark *= 1.0 - weight;
+        }
     }
-    if is_open(ny) {
-        light = max(light, textureLoad(light_values, ny, 0).rgb * w.y);
+    if sum.w <= 0.0 {
+        return vec3(0.0);
     }
-    return light;
+    return sum.rgb / sum.w * (1.0 - dark);
+}
+
+// How much a wall's face lights a point `near` cells from it (each of four at once): all of it
+// over a `band` of cells at the face, then an eased drop (smoothstep: flat where it starts and
+// where it ends, so no kink shows) over `fall` cells to none.
+fn wall_face(near: vec4<f32>, band: f32, fall: f32) -> vec4<f32> {
+    return vec4(1.0) - smoothstep(vec4(band), vec4(band + max(fall, 1e-3)), near);
+}
+
+// One face of a wall: the light of its open neighbour at `d` (console cells from the wall) where
+// the face is, `at` in that neighbour's cell, times `weight`, and the weight; nothing at weight 0.
+fn face_light(cell: vec2<i32>, d: vec2<i32>, at: vec2<f32>, weight: f32) -> vec4<f32> {
+    if weight <= 0.0 {
+        return vec4(0.0);
+    }
+    return vec4(grid_light_at(cell + d, at).rgb * weight, weight);
 }
 
 // The brightness (luma) of light grid cell `t`'s light, or `none` where it is not lit, or with

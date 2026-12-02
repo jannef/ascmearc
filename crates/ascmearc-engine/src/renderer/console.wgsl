@@ -64,6 +64,10 @@ struct ConsoleParams {
     // much a half gains at most (`shape_gain`); with the tilt 0 it is off.
     shape_lean: f32,
     shape_tilt: f32,
+    // A wall's face in basic light (`wall_face`): the band of cells it lights fully, and the
+    // cells over which it then falls off to none.
+    shape_face_band: f32,
+    shape_face_fall: f32,
 }
 
 // A cell whose foreground alpha is below this is an object, lit by shape light: the client
@@ -374,8 +378,12 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     // (`wall_light`). Dynamic light keeps the tilt toward the open sides below.
     if !REAL_LIGHTS && params.shape_tilt > 0.0 && light.lit && fg_texel.a >= TILTED_ALPHA
         && is_wall(cell) {
-        let half = 0.5 * params.cell_size;
-        light.rgb = wall_light(cell, (local - half) / half);
+        light.rgb = wall_light(
+            cell,
+            local / params.cell_size,
+            params.shape_face_band,
+            params.shape_face_fall,
+        );
     }
     let keep = 1.0 - params.dim;
     if light.lit {

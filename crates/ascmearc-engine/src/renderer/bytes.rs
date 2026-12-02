@@ -123,6 +123,8 @@ pub(super) fn console(p: &ConsoleParams) -> Packed {
         .f32("blur_px", p.blur_px)
         .f32("shape_lean", p.shape_lean)
         .f32("shape_tilt", p.shape_tilt)
+        .f32("shape_face_band", p.shape_face_band)
+        .f32("shape_face_fall", p.shape_face_fall)
         .end(8)
 }
 
