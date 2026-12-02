@@ -1127,7 +1127,8 @@ set-up thread                 audio-ahead (+ the maker's band)          audio th
 - **Threads for the voices**: the makers are told how many a stream may use
   (`StreamMaker::threads`: the cores less `spare_cores` (2), at most `most_threads` (8), at least
   1; 1 with no lead, so a stream on the audio thread never waits for one); the music's maker
-  renders each stream's voices on a band of them (docs/dev/music.md "Rendered ahead").
+  renders each stream's voices on as many of them as its piece costs budgets, on a band when
+  that is more than one (docs/dev/music.md "Rendered ahead").
 - `Ahead`'s drop ends the render thread and waits for it. A render thread that cannot be
   started, or is gone, leaves the streams on the audio thread, with a line: the makers are told
   1 thread first and the stream is made (again) for it, so the audio thread never holds one

@@ -18,6 +18,7 @@
 
 use std::fmt;
 use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, SendError, SyncSender, TryRecvError, sync_channel};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::JoinHandle;
@@ -66,6 +67,9 @@ impl<B: AsRef<[u8]>> Drop for Helpers<B> {
 /// A crew of threads: see the module's documentation.
 pub struct Band<B: AsRef<[u8]>> {
     helpers: Arc<Mutex<Helpers<B>>>,
+    /// Set while the streams rest between two blocks: a helper then sleeps for its next
+    /// message at once instead of spinning for it.
+    resting: Arc<AtomicBool>,
     groups: usize,
 }
 
@@ -73,6 +77,7 @@ impl<B: AsRef<[u8]>> Clone for Band<B> {
     fn clone(&self) -> Band<B> {
         Band {
             helpers: Arc::clone(&self.helpers),
+            resting: Arc::clone(&self.resting),
             groups: self.groups,
         }
     }
@@ -91,13 +96,15 @@ impl<B: AsRef<[u8]> + Clone + Send + 'static> Band<B> {
     /// system starts.
     pub fn new(threads: usize) -> Band<B> {
         let (home, back) = sync_channel(threads);
+        let resting = Arc::new(AtomicBool::new(true));
         let mut helpers = Vec::new();
         for k in 1..threads.max(1) {
             let (work, inbox) = sync_channel::<Work<B>>(1);
             let home = home.clone();
+            let resting = Arc::clone(&resting);
             let started = std::thread::Builder::new()
                 .name(format!("music-{k}"))
-                .spawn(move || help(&inbox, &home));
+                .spawn(move || help(&inbox, &home, &resting));
             let Ok(thread) = started else {
                 break;
             };
@@ -109,6 +116,7 @@ impl<B: AsRef<[u8]> + Clone + Send + 'static> Band<B> {
         Band {
             groups: helpers.len() + 1,
             helpers: Arc::new(Mutex::new(Helpers { helpers, back })),
+            resting,
         }
     }
 
@@ -116,26 +124,44 @@ impl<B: AsRef<[u8]> + Clone + Send + 'static> Band<B> {
     pub fn threads(&self) -> usize {
         self.groups
     }
+
+    /// A handle of the same band that renders on at most `threads` of its threads (at least
+    /// the caller's): its streams' players have that many groups, and the other helpers sleep.
+    pub fn limited(&self, threads: usize) -> Band<B> {
+        Band {
+            groups: threads.clamp(1, self.groups),
+            ..self.clone()
+        }
+    }
 }
 
 /// The next message of `inbox`, `None` once it is closed: waited for spinning for [`SPIN`]
 /// first, since the next span's groups come within a few microseconds while a stream renders,
-/// and a thread put to sleep takes tens of them to wake.
-fn take<T>(inbox: &Receiver<T>) -> Option<T> {
+/// and a thread put to sleep takes tens of them to wake; but not while `resting` (the block is
+/// done, and the next is a millisecond or more off), when it sleeps at once.
+fn take<T>(inbox: &Receiver<T>, resting: &AtomicBool) -> Option<T> {
     let start = Instant::now();
     loop {
         match inbox.try_recv() {
             Ok(message) => return Some(message),
             Err(TryRecvError::Disconnected) => return None,
-            Err(TryRecvError::Empty) if start.elapsed() < SPIN => std::hint::spin_loop(),
+            Err(TryRecvError::Empty)
+                if start.elapsed() < SPIN && !resting.load(Ordering::Relaxed) =>
+            {
+                std::hint::spin_loop();
+            }
             Err(TryRecvError::Empty) => return inbox.recv().ok(),
         }
     }
 }
 
 /// A helper's life: each group it is sent, rendered and sent back, until its inbox closes.
-fn help<B: AsRef<[u8]>>(inbox: &Receiver<Work<B>>, home: &SyncSender<(usize, Box<Group>)>) {
-    while let Some(work) = take(inbox) {
+fn help<B: AsRef<[u8]>>(
+    inbox: &Receiver<Work<B>>,
+    home: &SyncSender<(usize, Box<Group>)>,
+    resting: &AtomicBool,
+) {
+    while let Some(work) = take(inbox, resting) {
         let Work {
             index,
             mut group,
@@ -157,6 +183,7 @@ impl<B: AsRef<[u8]> + Clone + Send + 'static> Crew<Timed<B>> for Band<B> {
 
     fn render(&mut self, tables: &Timed<B>, groups: &mut [Option<Box<Group>>], job: &Job) {
         let helpers = self.helpers.lock().unwrap_or_else(PoisonError::into_inner);
+        self.resting.store(false, Ordering::Relaxed);
         let mut sent = 0;
         for (index, place) in groups.iter_mut().enumerate().skip(1) {
             let Some(inbox) = helpers.helpers.get(index - 1).and_then(|h| h.work.as_ref()) else {
@@ -184,10 +211,14 @@ impl<B: AsRef<[u8]> + Clone + Send + 'static> Crew<Timed<B>> for Band<B> {
             group.render(tables, job);
         }
         for _ in 0..sent {
-            let Some((index, group)) = take(&helpers.back) else {
+            let Some((index, group)) = take(&helpers.back, &AtomicBool::new(false)) else {
                 break;
             };
             groups[index] = Some(group);
         }
+    }
+
+    fn rest(&mut self) {
+        self.resting.store(true, Ordering::Relaxed);
     }
 }

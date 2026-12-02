@@ -36,6 +36,10 @@ pub trait Crew<T> {
     /// rendered and back in its place in `groups`: a group that is not back is a broken
     /// player.
     fn render(&mut self, tables: &T, groups: &mut [Option<Box<Group>>], job: &Job);
+    /// The caller has rendered what it was asked for and the next span is a while off (a
+    /// stream's block is done): a crew of threads lets them sleep rather than wait busily for
+    /// it. Nothing for a crew with no thread.
+    fn rest(&mut self) {}
 }
 
 /// The groups rendered one after another on the caller's thread: `InTurn(n)` makes a player

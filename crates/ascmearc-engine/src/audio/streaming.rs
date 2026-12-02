@@ -729,7 +729,6 @@ impl std::fmt::Debug for Streaming {
     }
 }
 
-/// A linear gain: finite and not negative.
 /// The threads a stream may render on: the cores less `spare_cores`, at most `most_threads`, at
 /// least 1; 1 when nothing is rendered ahead.
 fn threads(render: &RenderAhead) -> usize {
@@ -744,6 +743,7 @@ fn threads(render: &RenderAhead) -> usize {
     cores.saturating_sub(spare).clamp(1, most)
 }
 
+/// A linear gain: finite and not negative.
 fn level(gain: f32) -> bool {
     gain.is_finite() && gain >= 0.0
 }

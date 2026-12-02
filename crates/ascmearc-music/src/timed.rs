@@ -780,6 +780,8 @@ pub struct Build<P: AsRef<[u8]>> {
     quality: Quality,
     phase: Phase,
     work: Option<Box<Work>>,
+    /// The budgets the piece costs at its tier and rate, once it is read ([`Build::budgets`]).
+    budgets: Option<u32>,
 }
 
 impl<P: AsRef<[u8]>> Build<P> {
@@ -797,7 +799,16 @@ impl<P: AsRef<[u8]>> Build<P> {
             quality,
             phase: Phase::Read(Box::new(Reading::new())),
             work: None,
+            budgets: None,
         })
+    }
+
+    /// How many budgets (`[music].budget`, half a core of the planning voice) the piece costs
+    /// at the tier and the rate chosen, rounded up and at least 1: the threads its voices are
+    /// rendered on need be no more (docs/dev/music.md "Rendered ahead"). `None` until a step
+    /// has read the piece.
+    pub fn budgets(&self) -> Option<u32> {
+        self.budgets
     }
 
     /// The device's rate the build is for.
@@ -823,7 +834,9 @@ impl<P: AsRef<[u8]>> Build<P> {
         if let Phase::Read(mut reading) = phase {
             self.phase = match reading.step(self.packed.as_ref())? {
                 Some(piece) => {
-                    self.work = Some(Box::new(Work::new(piece, self.device, self.quality)?));
+                    let work = Work::new(piece, self.device, self.quality)?;
+                    self.budgets = Some(work.budgets());
+                    self.work = Some(Box::new(work));
                     Phase::Clock
                 }
                 None => Phase::Read(reading),
@@ -995,6 +1008,16 @@ impl Work {
             levels: Vec::with_capacity(piece.patches.len()),
             piece,
         })
+    }
+
+    /// The budgets the piece costs at its tier and its rate (as [`choose`] counts them),
+    /// rounded up, at least 1.
+    fn budgets(&self) -> u32 {
+        let cost = u128::from(self.piece.costs[self.tier]) * u128::from(self.rate);
+        let budget = u128::from(self.piece.music.budget) * u128::from(UNIT);
+        u32::try_from(cost.div_ceil(budget.max(1)))
+            .unwrap_or(u32::MAX)
+            .max(1)
     }
 
     /// Room for the timed score's bytes, and each table's first place. The bytes are zeroed
