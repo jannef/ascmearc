@@ -3,7 +3,8 @@
 
 use super::PieceError;
 use super::file::Performance;
-use super::tests::{DEFAULTS, try_piece, try_with};
+use super::tests::{DEFAULTS, try_limited, try_piece, try_with};
+use crate::expand::Limits;
 
 const ABC: &str = "%abc-2.1\nX:1\nT:t\nM:2/4\nL:1/4\nQ:1/4=60\nK:C\nG|C D|E F|]\n";
 
@@ -429,6 +430,14 @@ fn ornaments_are_one_to_a_note_inside_midis_range() {
     // An extended trill opens and closes in its layer.
     in_score(&abc("!trill(!C D|E F|]"), VOICE, 8, "never ended");
     in_score(&abc("C D|\nE !trill)!F|]"), VOICE, 9, "none is open");
+    // A rest has no ornament: a trill's end marks on one are refused at the mark.
+    in_score(&abc("C D|\n!trill(!z F|]"), VOICE, 9, "is on a rest");
+    in_score(
+        &abc("!trill(!C D|\nE !trill)!z|]"),
+        VOICE,
+        9,
+        "is on a rest",
+    );
     in_score(
         &abc("!trill(!C !trill(!D|E !trill)!F|]"),
         VOICE,
@@ -518,4 +527,49 @@ fn a_piece_needs_a_tempo() {
 #[test]
 fn the_tune_must_be_in_the_score() {
     in_performance(&format!("[piece]\ntune = 2\n{VOICE}"), 2, "no tune X:2");
+}
+
+#[test]
+fn graces_and_ornament_steps_count_toward_the_note_limit() {
+    // Design §5.4: the limit is on the notes performed, not only the ones written.
+    let abc = |music: &str| format!("%abc-2.1\nX:1\nT:t\nM:2/4\nL:1/4\nQ:1/4=60\nK:C\n{music}\n");
+    let limited = |music: &str, notes: u32| {
+        let limits = Limits {
+            notes,
+            ..Limits::DEFAULT
+        };
+        try_limited(&abc(music), VOICE, DEFAULTS, &limits)
+    };
+    let refused = |music: &str, notes: u32| match limited(music, notes) {
+        Ok(_) => panic!("accepted: {music}"),
+        Err(mut e) => match e.remove(0) {
+            PieceError::Score(d) => {
+                assert_eq!(d.line, 9, "{d}");
+                assert!(
+                    d.message
+                        .contains(&format!("performs more than {notes} notes")),
+                    "{d}"
+                );
+            }
+            other => panic!("not the score's: {other}"),
+        },
+    };
+    // Four written notes; the trill on a quarter plays seven: ten in all, at the trilled note.
+    assert_eq!(
+        limited("C D|\nE TF|]", 10)
+            .expect("at the limit")
+            .notes
+            .len(),
+        10
+    );
+    refused("C D|\nE TF|]", 9);
+    // Six grace notes before the last: ten in all, at the graced note.
+    assert_eq!(
+        limited("C D|\nE {abcdef}F|]", 10)
+            .expect("at the limit")
+            .notes
+            .len(),
+        10
+    );
+    refused("C D|\nE {abcdef}F|]", 9);
 }

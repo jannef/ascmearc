@@ -47,8 +47,8 @@ most = "1/2"            # the largest share of a note graces may take from it (a
 trill = { step = "1/32", from = "main" }  # with the scale degree above; "upper" starts there
 mordent = { step = "1/32" }               # !mordent! !lowermordent! M: main, lower, main
 pralltriller = { step = "1/32" }          # !pralltriller! !uppermordent! P: main, upper, main
-turn = { step = "1/16" }                  # !turn! !turnx!: upper, main, lower, main
-invertedturn = { step = "1/16" }          # !invertedturn! !invertedturnx!: lower, main, upper, main
+turn = { step = "1/16" }                  # !turn! !invertedturnx!: upper, main, lower, main
+invertedturn = { step = "1/16" }          # !invertedturn! !turnx!: lower, main, upper, main
 roll = { step = "1/16" }                  # !roll! ~: main, upper, main, lower, main
 arpeggio = { spread = "1/32" }            # a chord's notes enter this far apart, low to high
 slide = { from = -2, over = "1/32" }      # a pitch ramp into the note, from semitones (-24 to 24)

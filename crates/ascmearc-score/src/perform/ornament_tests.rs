@@ -435,3 +435,16 @@ fn graces_and_a_trill_on_one_note() {
     want.extend(trill_on_a_quarter(t(1, 4), 62, 64));
     assert_eq!(events(&s), want);
 }
+
+#[test]
+fn a_stroke_through_a_turn_inverts_it() {
+    let plain = |deco: &str| {
+        events(&piece(
+            &abc("2/4", "1/4", "C", &format!("{deco}C2|")),
+            WHOLE,
+        ))
+    };
+    assert_eq!(plain("!turnx!"), plain("!invertedturn!"));
+    assert_eq!(plain("!invertedturnx!"), plain("!turn!"));
+    assert_ne!(plain("!turn!"), plain("!invertedturn!"));
+}

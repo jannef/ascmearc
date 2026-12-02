@@ -230,9 +230,9 @@ pub struct OrnamentTable {
     pub mordent: Option<Spanned<StepTable>>,
     /// `!pralltriller!`, `!uppermordent!`, `P`: main, upper, main.
     pub pralltriller: Option<Spanned<StepTable>>,
-    /// `!turn!`, `!turnx!`: upper, main, lower, main.
+    /// `!turn!`, `!invertedturnx!`: upper, main, lower, main.
     pub turn: Option<Spanned<StepTable>>,
-    /// `!invertedturn!`, `!invertedturnx!`: lower, main, upper, main.
+    /// `!invertedturn!`, `!turnx!` (a stroke inverts a turn): lower, main, upper, main.
     pub invertedturn: Option<Spanned<StepTable>>,
     /// `!roll!`, `~`: main, upper, main, lower, main.
     pub roll: Option<Spanned<StepTable>>,

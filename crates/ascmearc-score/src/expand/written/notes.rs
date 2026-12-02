@@ -342,7 +342,18 @@ impl Walker {
         let pending = std::mem::take(&mut v.marks);
         let is_rest = rest.is_some();
         let mut dropped = Vec::new();
-        for (m, _) in pending {
+        for (m, at) in pending {
+            if let Mark::Decoration(name) = &m
+                && is_rest
+                && matches!(name.as_str(), "trill(" | "trill)")
+            {
+                return Err(problem(
+                    at,
+                    "4.14",
+                    "decoration",
+                    format!("!{name}! is on a rest: an extended trill starts and ends on a note"),
+                ));
+            }
             let keep = match &m {
                 Mark::Decoration(name) if is_rest => {
                     is_dynamic(name) || is_hairpin(name) || is_fermata(name)

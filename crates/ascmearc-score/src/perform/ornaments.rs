@@ -247,8 +247,10 @@ impl Ornament {
             "trill" => Ornament::Trill,
             "mordent" | "lowermordent" => Ornament::Mordent,
             "pralltriller" | "uppermordent" => Ornament::Pralltriller,
-            "turn" | "turnx" => Ornament::Turn,
-            "invertedturn" | "invertedturnx" => Ornament::InvertedTurn,
+            // A stroke through a turn inverts it (common practice; ABC 2.1 states no
+            // equivalence for these two).
+            "turn" | "invertedturnx" => Ornament::Turn,
+            "invertedturn" | "turnx" => Ornament::InvertedTurn,
             "roll" => Ornament::Roll,
             _ => return None,
         })

@@ -24,7 +24,7 @@ use super::position::Position;
 use super::settings::{self, Settings};
 use super::{Fault, From, voice_list};
 use crate::abc::ast::Span;
-use crate::expand::{ChordNote, Item, Mark, Pitch, Timeline};
+use crate::expand::{ChordNote, Item, Limits, Mark, Pitch, Timeline};
 use crate::fixed::Fixed;
 use crate::score::{Note, NoteParam, NoteRamp};
 use crate::time::{Ratio, Time};
@@ -109,6 +109,9 @@ pub(crate) fn expressions(timeline: &Timeline, perf: &Performance) -> Result<Vec
 #[derive(Clone, Debug)]
 pub(crate) struct Built {
     pub notes: Vec<Note>,
+    /// The most notes the piece may perform, graces and ornament steps included
+    /// ([`Limits::notes`]).
+    pub limit: u32,
     pub ramps: Vec<NoteRamp>,
     /// The stretches under fermatas, with the written mark's place.
     pub fermatas: Vec<(Time, Time, Span)>,
@@ -204,9 +207,11 @@ pub(crate) fn build(
     s: &Settings,
     voice_gates: &[Option<Ratio>],
     exprs: &mut [Expr],
+    limits: &Limits,
 ) -> Result<Built, Fault> {
     let mut built = Built {
         notes: Vec::new(),
+        limit: limits.notes,
         ramps: Vec::new(),
         fermatas: Vec::new(),
     };
@@ -421,6 +426,17 @@ fn sound(
         .and_then(|g| g.checked_add(bump))
         .ok_or_else(|| overflow(span))?;
     let id = u32::try_from(built.notes.len()).map_err(|_| overflow(span))?;
+    if id >= built.limit {
+        return Err(Fault::score(
+            span,
+            "4.1",
+            "note",
+            format!(
+                "the piece performs more than {} notes, its graces and ornaments counted",
+                built.limit
+            ),
+        ));
+    }
     let note = Note {
         id,
         channel: u16::try_from(c).expect("checked: at most u16::MAX voices"),
