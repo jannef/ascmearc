@@ -1,0 +1,16 @@
+# The patches (docs/design/music.md §9.1, docs/dev/music.md "The loader"): the instruments the
+# pieces' notes play, each a sound of category "music" with a `root`, the note it is written at.
+# Mono and dry, one variation, no jitter, at most music/limits.toml's `patch_layers` layers. A
+# patch is never a sound of its own: the event map cannot name one and the sound set holds none.
+
+[[sound]]                       # a plain sine: the fixture's, and the Vorspiel's stand-in (M4b)
+id = "sine"
+category = "music"
+root = "A4"
+spatial = false
+
+[[sound.layer]]
+wave = "sine"
+freq = 440
+attack = 0.01
+decay = 0.1

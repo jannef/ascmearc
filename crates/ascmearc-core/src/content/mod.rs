@@ -136,6 +136,7 @@ mod mining;
 mod miscast;
 mod mods;
 mod monster_pool;
+pub mod music;
 mod names;
 mod oath;
 mod object;
@@ -264,6 +265,7 @@ mod vault;
 mod vault_turn;
 mod vision;
 mod walk;
+pub use walk::is_content_file;
 mod wand;
 mod weapon_ability;
 mod weapon_skill;
@@ -391,6 +393,7 @@ pub use mods::{ModStamp, describe as describe_mods, is_text_path, merges_by_id};
 #[cfg(test)]
 pub(crate) use mods::{pride_month, test_mod};
 pub use monster_pool::{MonsterPool, VaultMonsters};
+pub use music::{MusicLimits, MusicPiece, Pieces};
 pub use names::{NameLists, Names};
 pub use oath::{OathBand, OathRules, TREE as OATH_TREE};
 pub use object::{MAX_VALUE, ObjectDef, ObjectId, counted, weapon_noun, weapon_noun_phrase};
@@ -837,6 +840,8 @@ pub struct Content {
     particles: Particles,
     /// The sounds, their limits, and the mix's numbers (`data/sounds/`): presentation only.
     sounds: Sounds,
+    /// The pieces, compiled and packed (`music/`): presentation only.
+    music: Pieces,
     actions: ActionCosts,
     skills: SkillBook,
     /// The faiths (`data/faiths/`): none without the files.
@@ -989,6 +994,7 @@ impl Content {
         // The particle kinds: terrain, creatures, objects, effects, and weathers place them.
         content.particles = particles::load(files)?;
         content.sounds = sound::load(files)?;
+        content.music = music::load(files, &content.sounds)?;
         content.climate = content.load_or_default(files)?;
         content.actions = content.load_or_default(files)?;
         content.weapon_skills = content.load_or_default(files)?;

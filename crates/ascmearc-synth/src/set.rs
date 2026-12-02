@@ -514,6 +514,7 @@ impl In<'_> {
             2 => Category::Combat,
             3 => Category::Magic,
             4 => Category::Alerts,
+            5 => Category::Music,
             other => return Err(format!("sound `{id}`: no category {other}")),
         };
         let (priority, instances) = (self.u32()?, self.u32()?);

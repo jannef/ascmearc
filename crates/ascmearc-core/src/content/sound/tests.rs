@@ -383,8 +383,8 @@ fn every_mix_number_is_in_its_range_and_the_refusal_names_the_mix_file() {
     let (file, message) = refused_with(mix, "[setup]", "[sleep]");
     assert_eq!(file, mix);
     assert!(message.contains("unknown field `sleep`"), "{message}");
-    let (_, message) = refused_with(mix, "spares = [\"alerts\"]", "spares = [\"music\"]");
-    assert!(message.contains("unknown variant `music`"), "{message}");
+    let (_, message) = refused_with(mix, "spares = [\"alerts\"]", "spares = [\"ambience\"]");
+    assert!(message.contains("unknown variant `ambience`"), "{message}");
 }
 
 #[test]

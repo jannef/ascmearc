@@ -1,0 +1,17 @@
+%abc-2.1
+% The music loader's fixture (docs/design/music.md §16, M4a; docs/dev/music.md "The loader"): a
+% few bars of our own, so that a built-in piece is compiled, checked, and packed with the content
+% from the first. No cue names it: the game never plays it.
+%%propagate-accidentals pitch
+X:1
+T:Fixture
+C:Ascmearc's own composition, 2026
+Z:Written for Ascmearc (#2304), 2026-12-02; GPL-3.0-only, as the repository
+M:4/4
+L:1/4
+Q:1/4=96
+K:C
+V:Hi
+!mp! (C E G c) | (B G D B,) | (A, C E A) | !<(! G3 !<)! z |]
+V:Lo
+C,4 | G,,4 | A,,4 | !f! C,3 z |]

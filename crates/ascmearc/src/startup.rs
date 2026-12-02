@@ -120,6 +120,10 @@ pub fn prepare(args: &Args) -> Result<Prepared, Failed> {
     logging::maybe_crash_test();
     let (settings_store, settings, bindings) = settings::load_for(args);
     let (content, notice) = game::load_content(args, &settings).map_err(failed)?;
+    // A score's warnings never stop it (docs/design/music.md §4.1): they go to the log.
+    for warning in content.music().warnings() {
+        logging::warn_early(warning.clone());
+    }
     settings::check_language(args, &settings, &content).map_err(failed)?;
     // Flags that name what to run skip the menu; otherwise the game starts when the player picks.
     // The main menu and `--screen` are opened at startup (`ui::screens`).

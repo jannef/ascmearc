@@ -3,7 +3,7 @@
 
 use super::{
     Calendar, Climate, Content, DangerRule, DungeonDef, EffectDef, LevelTemplate, LightId,
-    LightPreset, MoonDef, Offer, OutcomeTable, OutcomeTables, Particles, RoomEffectDef,
+    LightPreset, MoonDef, Offer, OutcomeTable, OutcomeTables, Particles, Pieces, RoomEffectDef,
     RoomEffectId, RoomEffects, ScenarioDef, Shops, Sounds, Spawning, TerrainDef, TerrainId, Vault,
     VisionProfile, danger, parse_branch_level, parse_instance,
 };
@@ -333,6 +333,12 @@ impl Content {
     /// The sounds, their limits, and the mix's numbers (`data/sounds/`): presentation only.
     pub fn sounds(&self) -> &Sounds {
         &self.sounds
+    }
+
+    /// The pieces, compiled and packed, with their limits and warnings (`music/`):
+    /// presentation only.
+    pub fn music(&self) -> &Pieces {
+        &self.music
     }
 
     /// The effects of special rooms and how often generated levels get them
