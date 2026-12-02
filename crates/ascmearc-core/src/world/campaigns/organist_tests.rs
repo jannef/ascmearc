@@ -126,25 +126,43 @@ fn outside_it_is_heard_unseen_as_the_noise_rules_carry_it() {
 
 #[test]
 fn a_shut_door_muffles_it() {
-    // The wall torches either side of the inn's door pass sound as any open cell does (they
-    // are transparent): walled up here, the door is the only way out of the inn.
+    // The wall torches either side of the inn's door block sound as the wall they hang in
+    // (#2480): the door is the only way out of the inn.
     let mut world = town();
-    let content = world.content();
-    let (wall, open) = (
-        content.terrain_id("timber_wall"),
-        content.terrain_id("door_open"),
-    );
-    let (wall, open) = (wall.expect("a wall"), open.expect("an open door"));
-    for x in [44, 46] {
-        world.state.current_mut().terrain.set(Pos::new(x, 22), wall);
-    }
     put_player(&mut world, OUTSIDE);
     let shut = played(&world);
+    let open = world
+        .content()
+        .terrain_id("door_open")
+        .expect("an open door");
     world.state.current_mut().terrain.set(DOOR, open);
     world.perceive(&mut Vec::new());
     let opened = played(&world);
     assert_eq!((shut.len(), opened.len()), (1, 1), "{shut:?} {opened:?}");
     assert!(opened[0].volume > shut[0].volume, "{opened:?} {shut:?}");
+}
+
+#[test]
+fn the_torches_by_the_door_shine_both_ways_but_carry_no_sound() {
+    let world = town();
+    let content = world.content();
+    let level = world.state.current();
+    let sconce = content.terrain_id("sconce").expect("a wall torch");
+    let id = content.terrain(sconce).light.expect("a torch sheds light");
+    let opaque = |p: Pos| (level.terrain.get(p)).is_none_or(|t| !content.terrain(*t).transparent);
+    for x in [44, 46] {
+        let torch = Pos::new(x, 22);
+        assert_eq!(level.terrain.get(torch), Some(&sconce));
+        // Light: its own light reaches the lane outside and the inn inside.
+        let mask = crate::light::Mask::compute(torch, id, content.light(id), opaque);
+        assert!(mask.at(Pos::new(x, 21)).is_some(), "the lane by {torch}");
+        assert!(mask.at(Pos::new(x, 23)).is_some(), "the inn by {torch}");
+        // Sound: a noise just inside, beside the torch, reaches the lane only round by the shut
+        // door, not straight through the torch.
+        let field = crate::noise::propagate(level, content, Pos::new(x, 23), 100, 1);
+        let through = 100 - 2 * crate::noise::STEP_LOSS;
+        assert!(field.at(Pos::new(x, 21)) < through, "{torch}");
+    }
 }
 
 #[test]

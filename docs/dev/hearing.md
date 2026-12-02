@@ -30,7 +30,9 @@ hearers), the talent's `noise` (60) for `Act::Cackle` (the witch's Cackle, `worl
 a new noisy action gets an `Act` variant there, and its call site in the feature's module (the makers are `world/turn/hearing.rs`) is one
 `self.make_noise(actor, Act::…)` where the action happens. `World::make_noise_at` delivers it at once (`World::spread_noise`) to
 every other actor on the level whose `hearing` threshold it reaches (`propagate`: integer Dijkstra,
-10 a step, 14 diagonally, plus terrain `muffle`; solid terrain blocks unless it has a muffle),
+10 a step, 14 diagonally, plus terrain `muffle`; solid terrain blocks unless it has a muffle, and
+so does terrain with `blocks_sound`, a fitting in a wall that light and sight pass: the wall
+torch, #2480; `TerrainDef::muffle` is `None` for all of them),
 pushing a `Heard { kind, at, loudness }` onto `Actor::heard`. A creature's list is what it heard
 since it last acted and is cleared as it acts in `World::creature_turn` (the AI reads it there
 before clearing: a noise from the cell of an actor invisible to it is looked into though the cell

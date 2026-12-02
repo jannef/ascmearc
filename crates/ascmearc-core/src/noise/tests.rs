@@ -50,6 +50,14 @@ glyph = "'"
 fg = "#a06030"
 closes_to = "door_closed"
 toggle_noise = 70
+
+[[terrain]]
+id = "sconce"
+name = "wall torch"
+glyph = "!"
+fg = "#ffb860"
+walkable = false
+blocks_sound = true
 "##;
 
 const CREATURES: &str = r##"
@@ -78,6 +86,7 @@ const LEGEND: &str = r##"
 "~" = "water"
 "+" = "door_closed"
 "'" = "door_open"
+"!" = "sconce"
 "##;
 
 /// Content with one level `t` drawn by `map` (rows of the legend above; it needs no `@`).
@@ -200,6 +209,32 @@ fn closed_doors_muffle_and_open_doors_do_not() {
     // A door's own noise is made on it, so it carries both ways unmuffled.
     assert_eq!(heard_at(closed, (3, 1), 60, (1, 1)), 40);
     assert_eq!(heard_at(closed, (3, 1), 60, (5, 1)), 40);
+}
+
+#[test]
+fn a_wall_torch_blocks_sound_as_its_wall_does() {
+    // Two rooms whose wall has a torch in it (#2480): it lets light through, never sound.
+    let torch = "#######\n#..!..#\n#######\n";
+    let wall = "#######\n#..#..#\n#######\n";
+    assert_eq!(heard_at(torch, (1, 1), 200, (5, 1)), 0);
+    assert_eq!(heard_at(wall, (1, 1), 200, (5, 1)), 0);
+    // Nor does it let sound past its corner: a diagonal step beside it needs the other cell open.
+    let corner = "####\n#.!#\n#!.#\n####\n";
+    assert_eq!(heard_at(corner, (1, 1), 200, (2, 2)), 0);
+    let content = content(torch);
+    let def = content.terrain(content.terrain_id("sconce").expect("a torch"));
+    assert!(def.transparent && def.muffle.is_none());
+}
+
+#[test]
+fn blocks_sound_and_a_muffle_do_not_go_together() {
+    let terrain = TERRAIN.replace("blocks_sound = true", "blocks_sound = true\nmuffle = 30");
+    let mut files = ContentFiles::default();
+    files.replace_table("terrain", &terrain);
+    files.insert("data/creatures.toml", CREATURES);
+    files.insert("data/legend.toml", LEGEND);
+    let err = Content::load(&files).unwrap_err().to_string();
+    assert!(err.contains("`blocks_sound` and `muffle`"), "{err}");
 }
 
 #[test]
