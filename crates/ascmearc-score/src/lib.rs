@@ -18,6 +18,10 @@
 pub mod abc;
 pub mod dump;
 pub mod expand;
+pub mod fixed;
+pub mod pattern;
+pub mod perform;
+pub mod score;
 pub mod time;
 
 #[cfg(test)]

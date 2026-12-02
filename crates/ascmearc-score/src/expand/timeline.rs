@@ -37,6 +37,9 @@ pub struct Bar {
     pub start: Time,
     /// The meter's length; `None` in free meter.
     pub meter: Option<Time>,
+    /// The meter's beat, one over its denominator (`M:6/8`: 1/8; `M:C` 1/4, `M:C|` 1/2): the
+    /// unit a performance file's positions count in (design §6.1). `None` in free meter.
+    pub beat: Option<Time>,
 }
 
 /// A tempo the score writes (§3.1.8): `beat` (the sum of the beats written) `bpm` times a

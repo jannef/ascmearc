@@ -3,7 +3,10 @@
 
 use std::fmt::Write;
 
-use crate::expand::{Grace, Item, Mark, Timeline};
+use crate::expand::{Grace, Item, Mark, Pitch, Timeline};
+use crate::perform;
+use crate::score::{ChanParam, NoteParam, Score};
+use crate::time::Time;
 
 /// The whole Timeline: its bars, tempos, every item of every voice with its marks and
 /// graces, and what was ignored.
@@ -145,4 +148,171 @@ pub fn notes(t: &Timeline) -> String {
         }
     }
     out
+}
+
+/// The event list (design §7.5): the piece's summary, the tempo map's segments, the channels,
+/// every note, every ramp, the expressions, the replaced tempos, and what was ignored. `abc` is
+/// the score's text, for each note's line and column; `name` the piece's.
+pub fn score(s: &Score, name: &str, abc: &str) -> String {
+    let mut out = String::new();
+    let looped = match (s.looped, s.pass_seconds()) {
+        (Some(l), Some(pass)) => format!(
+            "loop from {} rest {} s  pass {} s",
+            perform::position_name(l.from, &s.bars, s.length),
+            l.rest,
+            fraction(pass.num, pass.den)
+        ),
+        _ => "no loop".to_string(),
+    };
+    let end = s.tempo.seconds(s.tempo.end);
+    let _ = writeln!(
+        out,
+        "score {name}  tune {}  {} bars  length {}  {}  {looped}  gain {}",
+        s.tune,
+        s.bars.len(),
+        s.length,
+        end.map_or("?".to_string(), |e| format!("{} s", fraction(e.num, e.den))),
+        s.gain
+    );
+    let _ = writeln!(out, "grid {}  base {}", s.tempo.grid, s.tempo.base);
+    let (grid, base) = (
+        i64::try_from(s.tempo.grid).unwrap_or(1),
+        i64::try_from(s.tempo.base).unwrap_or(1),
+    );
+    for seg in &s.tempo.segments {
+        let at = Time::new(i64::try_from(seg.from).unwrap_or(0), grid).unwrap_or(Time::ZERO);
+        let period = Time::new(i64::try_from(seg.period).unwrap_or(0), base).unwrap_or(Time::ZERO);
+        let _ = writeln!(
+            out,
+            "tempo   {:<10} period {:<10} bar {}",
+            at.to_string(),
+            period.to_string(),
+            perform::position_name(at, &s.bars, s.length)
+        );
+    }
+    for (k, c) in s.channels.iter().enumerate() {
+        let mut line = format!(
+            "channel {k:<3} {:<6} {:<12} pan {}  gain {}",
+            c.id, c.patch, c.pan, c.gain
+        );
+        if let Some(v) = c.voices {
+            let _ = write!(line, "  voices {v}");
+        }
+        if let Some(g) = c.gm {
+            let _ = write!(line, "  gm {g}");
+        }
+        let _ = writeln!(out, "{line}");
+    }
+    let lines = LineTable::new(abc);
+    for n in &s.notes {
+        let (l, c) = lines.place(n.span.start as usize);
+        let pitch = Pitch(n.pitch.0 >> 16);
+        let _ = writeln!(
+            out,
+            "note    #{:<6} {:<10} +{:<10} ch{:<3} {:<5} {:>8}  {:>7} dB  bar {:<10} @{l}:{c}",
+            n.id,
+            n.onset.to_string(),
+            n.length.to_string(),
+            n.channel,
+            pitch.to_string(),
+            n.pitch.decimal(4),
+            n.gain.to_string(),
+            perform::position_name(n.onset, &s.bars, s.length)
+        );
+    }
+    for r in &s.note_ramps {
+        let param = match r.param {
+            NoteParam::Gain => "gain",
+            NoteParam::Pitch => "pitch",
+        };
+        let _ = writeln!(
+            out,
+            "ramp    #{:<6} {param:<5} {:<10} ..{:<10} {} → {}",
+            r.note,
+            r.from.to_string(),
+            r.to.to_string(),
+            r.start,
+            r.end
+        );
+    }
+    for r in &s.channel_ramps {
+        let param = match r.param {
+            ChanParam::Gain => "gain",
+            ChanParam::Pan => "pan",
+        };
+        let _ = writeln!(
+            out,
+            "lane    ch{:<5} {param:<5} {:<10} ..{:<10} {} → {}  bar {}",
+            r.channel,
+            r.from.to_string(),
+            r.to.to_string(),
+            r.start,
+            r.end,
+            perform::position_name(r.from, &s.bars, s.length)
+        );
+    }
+    for e in &s.expressions {
+        let mut line = format!(
+            "expr    \"{}\"  at {}  {}",
+            e.word,
+            e.at,
+            e.voices.join(" ")
+        );
+        if let Some(g) = e.gain {
+            let _ = write!(line, "  gain {g}");
+        }
+        if let Some(g) = e.gate {
+            let _ = write!(line, "  gate {g}");
+        }
+        let _ = writeln!(out, "{line}  notes {}", e.notes);
+    }
+    for q in &s.replaced {
+        let _ = writeln!(out, "replaced {} {}={}", q.at, q.beat, q.bpm);
+    }
+    if s.ignored.is_empty() {
+        out.push_str("ignored none\n");
+    } else {
+        let list: Vec<String> = s.ignored.iter().map(|(n, c)| format!("{n} {c}")).collect();
+        let _ = writeln!(out, "ignored {}", list.join(", "));
+    }
+    out
+}
+
+/// `num/den` reduced, or the integer.
+fn fraction(num: i128, den: i128) -> String {
+    let (mut a, mut b) = (num.unsigned_abs(), den.unsigned_abs());
+    while b != 0 {
+        (a, b) = (b, a % b);
+    }
+    let g = i128::try_from(a.max(1)).unwrap_or(1);
+    let (n, d) = (num / g, den / g);
+    if d == 1 {
+        n.to_string()
+    } else {
+        format!("{n}/{d}")
+    }
+}
+
+/// Where each line of a text starts, to place a byte offset by line and column (in characters).
+struct LineTable<'a> {
+    text: &'a str,
+    starts: Vec<usize>,
+}
+
+impl<'a> LineTable<'a> {
+    fn new(text: &'a str) -> LineTable<'a> {
+        let mut starts = vec![0];
+        starts.extend(text.match_indices('\n').map(|(i, _)| i + 1));
+        LineTable { text, starts }
+    }
+
+    fn place(&self, offset: usize) -> (usize, usize) {
+        let line = self.starts.partition_point(|&s| s <= offset);
+        let start = self.starts[line - 1];
+        let column = self
+            .text
+            .get(start..offset)
+            .map_or(0, |s| s.chars().count());
+        (line, column + 1)
+    }
 }

@@ -62,6 +62,8 @@ pub(crate) struct WBar {
     /// The music of layer 0: the bar's length.
     pub length: Time,
     pub meter: Option<Time>,
+    /// The meter's beat, one over its denominator (`M:6/8`: 1/8); `None` in free meter.
+    pub beat: Option<Time>,
     pub number: u32,
     pub items: Vec<WItem>,
     /// `|:` (1), `|::` (2) before it.
@@ -79,11 +81,12 @@ pub(crate) struct WBar {
 }
 
 impl WBar {
-    fn new(start: Time, meter: Option<Time>) -> WBar {
+    fn new(start: Time, meter: Option<Time>, beat: Option<Time>) -> WBar {
         WBar {
             start,
             length: Time::ZERO,
             meter,
+            beat,
             number: 0,
             items: Vec::new(),
             start_repeat: None,
@@ -143,6 +146,8 @@ struct VoiceWalk {
     shift: Shift,
     unit: Time,
     meter: Option<Time>,
+    /// The meter's beat (design §6.1's positions count in it).
+    beat: Option<Time>,
     /// 6/8, 9/8, 12/8: the meters §4.13 calls compound.
     compound: bool,
     /// The last is the open bar.
@@ -202,12 +207,13 @@ fn overflow(span: Span) -> Problem {
     )
 }
 
-/// The length a meter gives a bar, and whether it is compound; `None` in free meter.
-fn meter_length(meter: &Meter) -> Option<(Time, bool)> {
+/// The length a meter gives a bar, whether it is compound, and its beat (one over its
+/// denominator: `C` is 4/4, `C|` 2/2); `None` in free meter.
+fn meter_length(meter: &Meter) -> Option<(Time, bool, Time)> {
     match meter {
         Meter::None => None,
-        Meter::Common => Some((Time::WHOLE, false)),
-        Meter::Cut => Some((Time::WHOLE, false)),
+        Meter::Common => Some((Time::WHOLE, false, Time::new(1, 4)?)),
+        Meter::Cut => Some((Time::WHOLE, false, Time::new(1, 2)?)),
         Meter::Fraction {
             numerator,
             denominator,
@@ -215,7 +221,11 @@ fn meter_length(meter: &Meter) -> Option<(Time, bool)> {
         } => {
             let sum: i64 = numerator.iter().map(|n| i64::from(*n)).sum();
             let compound = *denominator == 8 && numerator.len() == 1 && [6, 9, 12].contains(&sum);
-            Some((Time::new(sum, i64::from(*denominator))?, compound))
+            Some((
+                Time::new(sum, i64::from(*denominator))?,
+                compound,
+                Time::new(1, i64::from(*denominator))?,
+            ))
         }
     }
 }
@@ -231,6 +241,7 @@ impl Walker {
             shift: Shift::default(),
             unit: Time::new(1, 8).expect("1/8"),
             meter: None,
+            beat: None,
             compound: false,
             bars: Vec::new(),
             time: Time::ZERO,
@@ -297,12 +308,13 @@ impl Walker {
         // §3.1.7: with no L:, the meter decides: under 3/4, a sixteenth; else an eighth.
         // M:C, M:C|, M:none, and no M: at all give an eighth.
         let measured = meter.as_ref().and_then(meter_length);
-        walker.base.meter = measured.map(|(m, _)| m);
-        walker.base.compound = measured.is_some_and(|(_, c)| c);
+        walker.base.meter = measured.map(|(m, _, _)| m);
+        walker.base.beat = measured.map(|(_, _, b)| b);
+        walker.base.compound = measured.is_some_and(|(_, c, _)| c);
         walker.base.unit = match unit {
             Some(u) => u,
             None => match (&meter, measured) {
-                (Some(Meter::Fraction { .. }), Some((m, _)))
+                (Some(Meter::Fraction { .. }), Some((m, _, _)))
                     if m < Time::new(3, 4).expect("3/4") =>
                 {
                     Time::new(1, 16).expect("1/16")
@@ -339,7 +351,7 @@ impl Walker {
         let mut v = self.base.clone();
         v.id = id.to_string();
         v.name = id.to_string();
-        v.bars = vec![WBar::new(Time::ZERO, v.meter)];
+        v.bars = vec![WBar::new(Time::ZERO, v.meter, v.beat)];
         self.voices.push(v);
         self.voices.len() - 1
     }
@@ -421,10 +433,12 @@ impl Walker {
                     ));
                 }
                 let measured = meter_length(m);
-                v.meter = measured.map(|(m, _)| m);
-                v.compound = measured.is_some_and(|(_, c)| c);
-                let meter = v.meter;
+                v.meter = measured.map(|(m, _, _)| m);
+                v.beat = measured.map(|(_, _, b)| b);
+                v.compound = measured.is_some_and(|(_, c, _)| c);
+                let (meter, beat) = (v.meter, v.beat);
                 v.open_mut().meter = meter;
+                v.open_mut().beat = beat;
             }
             FieldValue::Tempo(t) => {
                 let i = self.current();
