@@ -77,7 +77,12 @@ impl NoteVoice {
         let seconds = length as f64 / rate;
         let mut layers = [None; PatchLimits::CEILING.layers];
         for (index, (place, layer)) in layers.iter_mut().zip(&patch.layers).enumerate() {
-            *place = Some(LayerVoice::note(layer, rate, Rng::new(seed, index), seconds));
+            *place = Some(LayerVoice::note(
+                layer,
+                rate,
+                Rng::new(seed, index),
+                seconds,
+            ));
         }
         let decay = longest_decay(patch);
         let tail = tail_samples(patch, rate);

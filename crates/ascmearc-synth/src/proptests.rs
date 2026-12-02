@@ -265,6 +265,7 @@ prop_compose! {
         spatial in any::<bool>(),
         jitter in prop::option::of((share(), share(), share(), share())),
         id in "[a-z_]{1,12}",
+        root in prop::option::of(0_u8..=127),
     ) -> Sound {
         let mut sound = Sound {
             priority,
@@ -284,6 +285,7 @@ prop_compose! {
             reverb,
             lfe,
             seed,
+            root,
             ..Sound::new(&id, category, layers)
         };
         for (layer, pan) in sound.layers.iter_mut().zip(pans) {

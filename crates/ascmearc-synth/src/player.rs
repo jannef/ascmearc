@@ -57,6 +57,9 @@ pub const LEVEL: Range = Range {
 /// Frames summed at once: the accumulators live on the stack.
 const CHUNK: usize = 256;
 
+/// Notes not yet begun a player holds, as a multiple of its voices: what one block may start.
+pub const PENDING: usize = 4;
+
 /// A record a sounding note reads: a straight line of one param from `start` to `end`. A
 /// note ramp's `from` and `to` are samples of the note's life; a channel curve's are samples
 /// from its pass's origin, below zero in the lead. Before `from` the value is `start`, after
@@ -249,9 +252,8 @@ impl Control {
     fn at(&mut self, tables: &impl Tables, point: u64) -> Values {
         let life = point as i64 - self.onset;
         let pass = point as i64 - self.origin as i64;
-        let db = self.gain_db
-            + self.gain_ramp.value(tables, life)
-            + self.gain_curve.value(tables, pass);
+        let db =
+            self.gain_db + self.gain_ramp.value(tables, life) + self.gain_curve.value(tables, pass);
         let semitones = self.semitones + self.pitch_ramp.value(tables, life);
         let pan = self.pan_curve.value(tables, pass).clamp(-1.0, 1.0);
         let (left, right) = pan_gains(pan);
@@ -301,6 +303,11 @@ fn pan_gains(pan: f64) -> (f64, f64) {
     if pan == 0.0 {
         return (FRAC_1_SQRT_2, FRAC_1_SQRT_2);
     }
+    // Hard right is silence in the left ear, as hard left is in the right (`sin(0)`): the
+    // cosine of a quarter turn is not quite zero.
+    if pan >= 1.0 {
+        return (0.0, 1.0);
+    }
     let angle = (pan + 1.0) * PI / 4.0;
     (libm::cos(angle), libm::sin(angle))
 }
@@ -312,7 +319,8 @@ struct Place {
     control: Control,
     /// The player's sample of its first sample.
     begin: u64,
-    /// Giving way: samples of its fall made so far. `None`: sounding.
+    /// Giving way: the player's sample its fall starts on, the note's that took its place.
+    /// `None`: sounding.
     leaving: Option<u64>,
     /// Whether its controls have been set: on its first sample.
     begun: bool,
@@ -328,6 +336,8 @@ pub struct Player {
     places: Vec<Option<Place>>,
     /// The places holding a voice, in the order their notes started.
     order: Vec<usize>,
+    /// Notes started for a sample not yet reached, in the order they were started.
+    pending: Vec<(u64, Start)>,
     voices: usize,
     /// The steal's fall, in samples.
     steal: u64,
@@ -368,6 +378,7 @@ impl Player {
                 .collect(),
             places: vec![None; places],
             order: Vec::with_capacity(places),
+            pending: Vec::with_capacity(PENDING * setup.voices),
             voices: setup.voices,
             steal: (libm::ceil(setup.steal_fade * f64::from(rate)) as u64).max(1),
             position: 0,
@@ -375,20 +386,31 @@ impl Player {
         })
     }
 
-    /// Starts `note` `offset` frames into the next block rendered. A note of no patch is not
-    /// played, nor one that finds no place (see the module's documentation).
+    /// Starts `note` `offset` frames into the next block rendered. It is let in on its own
+    /// sample, as the block is rendered, so what it finds there (who is sounding, who gives
+    /// way) does not depend on where blocks are cut. A note of no patch is not played, nor one
+    /// that finds no place, nor one past what a player holds of notes not yet begun ([`PENDING`]
+    /// times its voices: more than a block of a compiled piece starts).
     pub fn start(&mut self, note: &Start, offset: u32) {
-        if usize::from(note.patch) >= self.patches.len() {
+        if usize::from(note.patch) >= self.patches.len()
+            || self.pending.len() == self.pending.capacity()
+        {
             return;
         }
+        let begin = self.position + u64::from(offset);
+        self.pending.push((begin, note.clone()));
+    }
+
+    /// Lets `note` in on the player's sample `begin`, every voice having been rendered up to it
+    /// and those that have ended let go.
+    fn admit(&mut self, note: &Start, begin: u64) {
         if self.sounding() >= self.voices {
-            self.give_way();
+            self.give_way(begin);
         }
         let Some(free) = self.places.iter().position(Option::is_none) else {
             return;
         };
         let patch = &self.patches[usize::from(note.patch)];
-        let begin = self.position + u64::from(offset);
         let voice = NoteVoice::new(&patch.sound, self.rate, note.seed, note.length, note.age);
         let walk = Walk::new;
         let control = Control {
@@ -424,8 +446,9 @@ impl Player {
         self.order.push(free);
     }
 
-    /// The quietest sounding voice (the oldest of them) begins to give way.
-    fn give_way(&mut self) {
+    /// The quietest sounding voice (the oldest of them) gives way, its fall starting on the
+    /// player's sample `from`.
+    fn give_way(&mut self, from: u64) {
         let mut quietest: Option<(f64, usize)> = None;
         for &index in &self.order {
             let Some(place) = &self.places[index] else {
@@ -434,12 +457,12 @@ impl Player {
             if place.leaving.is_some() {
                 continue;
             }
-            let gain = if place.begun {
-                place.control.now.gain
+            // A note that has not begun is the newest, and its envelope's zero is not quiet.
+            let level = if place.begun {
+                place.control.now.gain * place.voice.level()
             } else {
-                1.0
+                f64::INFINITY
             };
-            let level = gain * place.voice.level();
             if quietest.is_none_or(|(least, _)| level < least) {
                 quietest = Some((level, index));
             }
@@ -447,7 +470,7 @@ impl Player {
         if let Some((_, index)) = quietest
             && let Some(place) = &mut self.places[index]
         {
-            place.leaving = Some(0);
+            place.leaving = Some(from);
         }
     }
 
@@ -469,28 +492,95 @@ impl Player {
         let mut left = [0.0_f64; CHUNK];
         let mut right = [0.0_f64; CHUNK];
         let first = self.position;
-        let mono = self.mono;
-        let steal = self.steal;
+        let mut done = 0;
+        loop {
+            let now = first + done as u64;
+            self.let_go(now);
+            self.admit_until(now);
+            // Up to the next note's sample, or the chunk's end.
+            let until = (self.pending.iter())
+                .map(|&(begin, _)| begin)
+                .filter(|&begin| begin < first + frames as u64)
+                .min()
+                .map_or(frames, |begin| (begin - first) as usize);
+            self.render_span(tables, first, done..until, &mut left, &mut right);
+            done = until;
+            if done == frames {
+                break;
+            }
+        }
+        for (frame, pair) in out.as_chunks_mut::<2>().0.iter_mut().enumerate() {
+            pair[0] = filter::flush(left[frame]) as f32;
+            pair[1] = filter::flush(right[frame]) as f32;
+        }
+        self.position += frames as u64;
+        self.let_go(self.position);
+    }
+
+    /// Lets in, in the order they were started, the notes whose sample is `now` or before.
+    fn admit_until(&mut self, now: u64) {
+        let mut index = 0;
+        while index < self.pending.len() {
+            if self.pending[index].0 <= now {
+                let (begin, note) = self.pending.remove(index);
+                self.admit(&note, begin.max(now));
+            } else {
+                index += 1;
+            }
+        }
+    }
+
+    /// Frees the places whose voices have ended by the player's sample `now`: every sample of
+    /// their life, or of their fall, made.
+    fn let_go(&mut self, now: u64) {
+        let (places, steal) = (&mut self.places, self.steal);
+        self.order.retain(|&index| {
+            let ended = places[index].as_ref().is_none_or(|place| {
+                place.begin < now
+                    && (place.voice.finished()
+                        || place.leaving.is_some_and(|from| now >= from + steal))
+            });
+            if ended {
+                places[index] = None;
+            }
+            !ended
+        });
+    }
+
+    /// Adds every voice's frames `span` of the chunk that starts on the player's sample
+    /// `first` into the two sums, in the order the voices started.
+    fn render_span(
+        &mut self,
+        tables: &impl Tables,
+        first: u64,
+        span: Span<usize>,
+        left: &mut [f64; CHUNK],
+        right: &mut [f64; CHUNK],
+    ) {
+        let (mono, steal) = (self.mono, self.steal);
         for &index in &self.order {
             let Some(place) = &mut self.places[index] else {
                 continue;
             };
-            let from = place.begin.saturating_sub(first);
-            for frame in from as usize..frames {
-                if place.voice.finished() || place.leaving.is_some_and(|made| made >= steal) {
+            let from = (place.begin.saturating_sub(first) as usize).max(span.start);
+            for frame in from..span.end {
+                let sample = first + frame as u64;
+                if place.voice.finished()
+                    || place.leaving.is_some_and(|from| sample >= from + steal)
+                {
                     break;
                 }
-                let sample = first + frame as u64;
                 if !place.begun {
                     place.control.begin(tables, sample);
                     place.begun = true;
                 }
                 let values = place.control.values(tables, sample);
                 let mut gain = values.gain;
-                if let Some(made) = &mut place.leaving {
+                if let Some(from) = place.leaving
+                    && sample >= from
+                {
                     // A straight fall that reaches zero on its last sample.
-                    *made += 1;
-                    gain *= 1.0 - *made as f64 / steal as f64;
+                    gain *= 1.0 - (sample - from + 1) as f64 / steal as f64;
                 }
                 let value = place.voice.next(values.ratio) * gain;
                 let (to_left, to_right) = if mono {
@@ -502,26 +592,13 @@ impl Player {
                 right[frame] += value * to_right;
             }
         }
-        for (frame, pair) in out.as_chunks_mut::<2>().0.iter_mut().enumerate() {
-            pair[0] = filter::flush(left[frame]) as f32;
-            pair[1] = filter::flush(right[frame]) as f32;
-        }
-        self.position += frames as u64;
-        let (places, end) = (&mut self.places, self.position);
-        self.order.retain(|&index| {
-            let done = places[index].as_ref().is_none_or(|place| {
-                place.begin < end
-                    && (place.voice.finished() || place.leaving.is_some_and(|made| made >= steal))
-            });
-            if done {
-                places[index] = None;
-            }
-            !done
-        });
     }
 
     /// Every note into its tail: each falls from where it is.
+    ///
+    /// Notes started for a sample not yet reached are let go too, unheard.
     pub fn release_all(&mut self) {
+        self.pending.clear();
         for place in self.places.iter_mut().flatten() {
             place.voice.release();
         }
@@ -532,6 +609,7 @@ impl Player {
     pub fn reset(&mut self) {
         self.places.fill(None);
         self.order.clear();
+        self.pending.clear();
         self.position = 0;
     }
 
@@ -540,13 +618,13 @@ impl Player {
         self.mono = mono;
     }
 
-    /// The voices sounding now, those giving way not counted.
+    /// The voices sounding now: those giving way and those that have ended not counted.
     pub fn sounding(&self) -> usize {
         (self.order.iter())
             .filter(|&&index| {
                 self.places[index]
                     .as_ref()
-                    .is_some_and(|place| place.leaving.is_none())
+                    .is_some_and(|place| place.leaving.is_none() && !place.voice.finished())
             })
             .count()
     }
@@ -556,3 +634,7 @@ impl Player {
         self.position
     }
 }
+
+#[cfg(test)]
+#[path = "player_tests.rs"]
+mod tests;

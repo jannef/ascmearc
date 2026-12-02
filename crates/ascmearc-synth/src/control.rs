@@ -252,7 +252,6 @@ impl Envelope {
         }
     }
 
-
     /// The layer's length in seconds. The gain is zero from here on.
     pub(crate) fn length(&self) -> f64 {
         self.length
