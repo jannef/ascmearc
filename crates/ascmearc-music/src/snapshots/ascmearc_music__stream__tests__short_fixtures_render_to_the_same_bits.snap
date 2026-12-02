@@ -1,0 +1,10 @@
+---
+source: crates/ascmearc-music/src/stream_tests.rs
+expression: text
+---
+fade 44100: f1ce21251fc7ebb0
+fade 48000: e72346f05522008a
+fade 96000: da72331d98f33373
+lead 44100: 59754b9bbdb5384d
+lead 48000: 08d1736417cb2bf9
+lead 96000: 33af2d1c61c21c21

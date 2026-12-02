@@ -129,15 +129,24 @@ impl Origins {
         let p = (body + rest)
             .checked_mul(rate)
             .ok_or_else(|| Error::new("a pass past the arithmetic"))?;
-        let q = u64::try_from(p / den).map_err(|_| Error::new("a pass past the arithmetic"))?;
+        Origins::of(a, p, den)
+    }
+
+    /// The origins of a lead of `a / den` samples and a pass of `p / den`.
+    pub fn of(a: u128, p: u128, den: u128) -> Result<Origins, Error> {
+        let fault = || Error::new("a loop past the arithmetic");
+        let q = u64::try_from(p / den).map_err(|_| fault())?;
         if q == 0 {
             return Err(Error::new("a pass shorter than a sample"));
         }
-        let first = 2 * a + den;
+        let first = a
+            .checked_mul(2)
+            .and_then(|x| x.checked_add(den))
+            .ok_or_else(fault)?;
+        let twice = den.checked_mul(2).ok_or_else(fault)?;
         Ok(Origins {
-            origin: u64::try_from(first / (2 * den))
-                .map_err(|_| Error::new("a lead past the arithmetic"))?,
-            carry: first % (2 * den),
+            origin: u64::try_from(first / twice).map_err(|_| fault())?,
+            carry: first % twice,
             q,
             r: p % den,
             den,

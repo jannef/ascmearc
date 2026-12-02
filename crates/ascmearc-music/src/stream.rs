@@ -139,3 +139,7 @@ impl<B: AsRef<[u8]>> MusicStream<B> {
         self.player.sounding()
     }
 }
+
+#[cfg(test)]
+#[path = "stream_tests.rs"]
+mod tests;

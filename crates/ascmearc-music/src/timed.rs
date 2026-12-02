@@ -29,7 +29,7 @@ use ascmearc_synth::{Loudness, check::range, loudness::Momentary, set, tail_samp
 use crate::Error;
 use crate::bytes::{Out, f64_at, i64_at, u16_at, u32_at, u64_at, u128_at};
 use crate::clock::{Clock, Origins, cut_count};
-use crate::pack::{Line, Piece};
+use crate::pack::{BEND, GAIN, Line, PAN, PITCH, Piece};
 
 /// The format's number.
 pub const KIND: u16 = 1;
@@ -40,6 +40,9 @@ const NOTE: usize = 52;
 const RAMP: usize = 33;
 const CHANNEL: usize = 24;
 const LEVEL_SIZE: usize = 8;
+
+/// The most samples a place or a length may count: a piece's 2^17 s at 2^20 Hz, with room.
+const SAMPLES: u64 = 1 << 40;
 
 /// Records a build's step makes at most, or frames of a patch's measuring.
 pub const STEP: usize = 4096;
@@ -219,19 +222,30 @@ impl<B: AsRef<[u8]>> Timed<B> {
         if self.voices() == 0 || self.voices() as usize > ascmearc_synth::player::VOICES {
             return fail("its voices");
         }
-        if self.looped() {
-            let o = self.origins();
-            if o.q == 0 || o.den == 0 || o.r >= o.den || o.carry >= 2 * o.den {
-                return fail("its loop");
-            }
+        let o = self.origins();
+        // `Q` is `D × B`, at most 2^80: so `carry + 2r`, under `4Q`, fits.
+        if self.looped()
+            && (o.q == 0
+                || o.q > SAMPLES
+                || o.den == 0
+                || o.den > 1 << 80
+                || o.r >= o.den
+                || o.carry >= 2 * o.den)
+        {
+            return fail("its loop");
+        }
+        if o.origin > SAMPLES || self.end() > SAMPLES {
+            return fail("its length");
         }
         let within = |r: &Range<u32>, n: usize| r.start <= r.end && r.end as usize <= n;
         for k in 0..l.channels {
             let c = self.channel(k as u16);
-            if !within(&c.gain, l.curves) || !within(&c.pan, l.curves) {
-                return fail("a channel's curves");
+            if !within(&c.gain, l.curves) || !within(&c.pan, l.curves) || c.tail > SAMPLES {
+                return fail("a channel");
             }
         }
+        let db = |x: f64| x * 65536.0;
+        let holds = |x: f64, (low, high): (i64, i64)| x >= low as f64 && x <= high as f64;
         let mut last = i64::MIN;
         for k in 0..l.notes {
             let n = self.note(k as u32);
@@ -239,8 +253,10 @@ impl<B: AsRef<[u8]>> Timed<B> {
                 || usize::from(n.channel) >= l.channels
                 || usize::from(n.patch) >= l.patches
                 || n.length == 0
-                || !n.pitch.is_finite()
-                || !n.gain.is_finite()
+                || n.length > SAMPLES
+                || n.at.unsigned_abs() > SAMPLES
+                || !holds(db(n.pitch), PITCH)
+                || !holds(db(n.gain), GAIN)
                 || n.at < last
             {
                 return fail("a note");
@@ -253,7 +269,19 @@ impl<B: AsRef<[u8]>> Timed<B> {
             } else {
                 self.curve((k - l.ramps) as u32)
             };
-            if !r.start.is_finite() || !r.end.is_finite() || r.from > r.to {
+            let range = match r.param {
+                Param::Gain => GAIN,
+                Param::Pitch => BEND,
+                // A channel's pan and its lane's, added.
+                Param::Pan => (2 * PAN.0, 2 * PAN.1),
+            };
+            let place = |x: i64| x.unsigned_abs() <= 2 * SAMPLES;
+            if !holds(db(r.start), range)
+                || !holds(db(r.end), range)
+                || r.from > r.to
+                || !place(r.from)
+                || !place(r.to)
+            {
                 return fail("a ramp");
             }
         }

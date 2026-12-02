@@ -1,0 +1,199 @@
+//! Generated pieces and damaged bytes (design §15.4, "The voice check"; §15.5, the build
+//! fuzzed in CI).
+//!
+//! - **The voice check**: generated pieces (pickups, legato lines whose tails ring under the
+//!   next note, loops whose tails cross the turn, three patches' tails) at every rate. The
+//!   loader's count is at least the build's exact peak; and a pool of exactly that peak plays
+//!   the very bits a pool of 128 does, so no voice gives way and none is dropped.
+//! - **Damaged bytes**: arbitrary bytes, and a packed piece and a timed score with bytes
+//!   changed, are read, timed, and played without a panic; whatever is accepted plays finite
+//!   samples and no subnormal one.
+
+use proptest::prelude::*;
+
+use crate::pack::{Music, Piece, pack};
+use crate::render::render;
+use crate::stream::MusicStream;
+use crate::test_support::{EVERY, clean, patches, score};
+use crate::timed::{Timed, timed_size};
+
+/// A small generator of numbers, so that one seed makes one piece.
+struct Rng(u64);
+
+impl Rng {
+    fn below(&mut self, n: u64) -> u64 {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        self.0 % n
+    }
+}
+
+/// `n` sixteenths split into notes and rests: the first and the last a note.
+fn split(rng: &mut Rng, n: u64, out: &mut Vec<(bool, u64)>) {
+    let mut left = n;
+    while left > 0 {
+        let part = (1 + rng.below(4)).min(left);
+        out.push((rng.below(4) != 0, part));
+        left -= part;
+    }
+}
+
+/// A piece of 2/4 in sixteenths: a pickup of `pickup` sixteenths (0: none), `bars` bars, and
+/// one to three voices, each maybe slurred from its first note to its last, on a patch each.
+fn generated(seed: u64) -> (String, String) {
+    let mut rng = Rng(seed | 1);
+    let bpm = 120 + 10 * rng.below(13);
+    let pickup = rng.below(4) * 2;
+    let bars = 1 + rng.below(2);
+    let voices = 1 + rng.below(3);
+    let mut abc = format!("%abc-2.1\nX:1\nT:t\nM:2/4\nL:1/16\nQ:1/4={bpm}\nK:C\n");
+    let mut perf = String::new();
+    for v in 0..voices {
+        let mut parts = Vec::new();
+        if pickup > 0 {
+            split(&mut rng, pickup, &mut parts);
+        }
+        let first_bar = parts.len();
+        let mut bar_starts = vec![first_bar];
+        for _ in 0..bars {
+            split(&mut rng, 8, &mut parts);
+            bar_starts.push(parts.len());
+        }
+        let first = 0;
+        let last = parts.len() - 1;
+        parts[first].0 = true;
+        parts[last].0 = true;
+        let legato = rng.below(2) == 0;
+        let mut line = String::new();
+        for (k, &(note, length)) in parts.iter().enumerate() {
+            if k > 0 && bar_starts.contains(&k) {
+                line.push('|');
+            }
+            if legato && k == first {
+                line.push('(');
+            }
+            let letter = if note {
+                ["C", "D", "E", "F", "G", "A", "B", "c"][rng.below(8) as usize]
+            } else {
+                "z"
+            };
+            line.push_str(letter);
+            if length > 1 {
+                line.push_str(&length.to_string());
+            }
+            if legato && k == last {
+                line.push(')');
+            }
+        }
+        abc.push_str(&format!("V:{v}\n{line}|\n"));
+        let patch = ["sine", "short", "long"][rng.below(3) as usize];
+        perf.push_str(&format!("[[voice]]\nid = \"{v}\"\npatch = \"{patch}\"\n"));
+    }
+    match rng.below(3) {
+        0 => {}
+        1 => perf.push_str("[loop]\nfrom = \"1\"\nrest = 0\n"),
+        _ => perf.push_str("[loop]\nfrom = \"1\"\nrest = \"1/8\"\n"),
+    }
+    (abc, perf)
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig { cases: 48, ..ProptestConfig::default() })]
+
+    #[test]
+    fn the_loaders_count_holds_the_exact_peak_and_nothing_gives_way(
+        seed in any::<u64>(),
+        rate in prop::sample::select(EVERY.to_vec()),
+    ) {
+        let (abc, perf) = generated(seed);
+        let packed = pack(&score(&abc, &perf), &patches(), &Music::DEFAULT)
+            .expect("the piece packs");
+        let piece = Piece::read(&packed).expect("it reads");
+        let timed = Timed::build(&packed, rate).expect("it times");
+        prop_assert!(timed.peak() <= piece.peak, "{} > {}", timed.peak(), piece.peak);
+        // Three passes (or the whole piece): a pool of the exact peak, and one of 128.
+        let frames = 3 * timed.origins().q.max(timed.end());
+        let with = |voices: u32| {
+            let mut p = piece.clone();
+            p.peak = p.peak.min(voices);
+            p.music.voices = voices;
+            render(&p.write(), rate, &[1024], frames).expect("it renders")
+        };
+        let exact = with(timed.peak().max(1));
+        clean(&exact);
+        let all = with(128);
+        prop_assert!(exact == all);
+        // And the peak is exact: a pool of one voice fewer (which the build refuses: the
+        // header changed by hand) makes somebody give way.
+        if timed.peak() > 1 {
+            let mut bytes = timed.bytes().to_vec();
+            bytes[10..14].copy_from_slice(&(timed.peak() - 1).to_le_bytes());
+            let fewer = Timed::new(bytes).expect("it reads");
+            let mut stream = MusicStream::new(fewer).expect("it plays");
+            let mut out = vec![0.0; all.len()];
+            for block in out.chunks_mut(2048) {
+                stream.render(block);
+            }
+            prop_assert!(out != all);
+        }
+    }
+
+    #[test]
+    fn arbitrary_bytes_are_refused_without_a_panic(
+        bytes in prop::collection::vec(any::<u8>(), 0..600),
+    ) {
+        let _ = Piece::read(&bytes);
+        let _ = timed_size(&bytes);
+        let _ = Timed::build(&bytes, 48_000);
+        if let Ok(timed) = Timed::new(&bytes[..]) {
+            let _ = MusicStream::new(timed);
+        }
+    }
+
+    #[test]
+    fn a_damaged_piece_is_refused_or_plays_clean(
+        seed in any::<u64>(),
+        changes in prop::collection::vec((any::<prop::sample::Index>(), any::<u8>()), 1..6),
+        rate in prop::sample::select(EVERY.to_vec()),
+    ) {
+        let (abc, perf) = generated(seed);
+        let mut packed = pack(&score(&abc, &perf), &patches(), &Music::DEFAULT)
+            .expect("the piece packs");
+        for (at, value) in &changes {
+            let at = at.index(packed.len());
+            packed[at] = *value;
+        }
+        if let Ok(timed) = Timed::build(&packed, rate) {
+            prop_assert_eq!(timed.bytes().len(), timed_size(&packed).expect("a size"));
+            let mut stream = MusicStream::new(timed).expect("it plays");
+            let mut out = vec![0.0; 2 * 4096];
+            stream.render(&mut out);
+            clean(&out);
+        }
+    }
+
+    #[test]
+    fn a_damaged_timed_score_is_refused_or_plays_clean(
+        seed in any::<u64>(),
+        changes in prop::collection::vec((any::<prop::sample::Index>(), any::<u8>()), 1..6),
+    ) {
+        let (abc, perf) = generated(seed);
+        let packed = pack(&score(&abc, &perf), &patches(), &Music::DEFAULT)
+            .expect("the piece packs");
+        let mut bytes = Timed::build(&packed, 44_100).expect("it times").bytes().to_vec();
+        for (at, value) in &changes {
+            let at = at.index(bytes.len());
+            bytes[at] = *value;
+        }
+        if let Ok(timed) = Timed::new(&bytes[..]) {
+            if let Ok(mut stream) = MusicStream::new(timed) {
+                let mut out = vec![0.0; 2 * 4096];
+                for _ in 0..8 {
+                    stream.render(&mut out);
+                    clean(&out);
+                }
+            }
+        }
+    }
+}
