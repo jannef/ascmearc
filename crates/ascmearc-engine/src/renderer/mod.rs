@@ -40,6 +40,8 @@ mod particles;
 mod pipelines;
 mod screen;
 mod shaders;
+#[cfg(test)]
+mod shape_tests;
 mod store;
 #[cfg(test)]
 pub(crate) mod test_gpu;

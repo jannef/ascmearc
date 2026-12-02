@@ -359,7 +359,7 @@ impl Pipelines {
 
         let glyph_attributes = wgpu::vertex_attr_array![
             0 => Float32x2, 1 => Float32x2, 2 => Float32x4, 3 => Uint32x4,
-            4 => Float32x4, 5 => Float32x4, 6 => Float32x4, 7 => Uint32x2,
+            4 => Float32x4, 5 => Float32x4, 6 => Float32x4, 7 => Uint32x2, 8 => Float32x4,
         ];
         let glow_attributes = wgpu::vertex_attr_array![
             0 => Float32x2, 1 => Float32x2, 2 => Float32x4, 3 => Float32x4, 4 => Float32x3,

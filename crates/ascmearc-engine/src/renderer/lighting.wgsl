@@ -297,6 +297,38 @@ fn walk(start: vec2<f32>, stop: vec2<f32>) -> Way {
     return Way(false, before);
 }
 
+// The way the grid's light falls across console cell `cell`, for shape light (`shape_gain` in
+// `shape.wgsl`): toward where it is brighter, in pixels' directions (`cell_size` a cell), a unit
+// direction times how strongly, at most 1: the difference of the cells on either side (a side
+// that is not lit counts as the cell itself) over the cell's own brightness. Zero on a cell that
+// is not lit, or where the light is even. One value a cell, so a glyph is lit by one lean
+// whole; `frontend::light_lean` mirrors it for the free glyphs, which take it between cells.
+fn light_lean(cell: vec2<i32>, cell_size: vec2<f32>) -> vec2<f32> {
+    let t = cell + vec2(MARGIN);
+    if (flags_at(t).r & LIT) == 0u {
+        return vec2(0.0);
+    }
+    let own = lean_luma(t, 0.0);
+    let g = 0.5 * vec2(
+        lean_luma(t + vec2(1, 0), own) - lean_luma(t - vec2(1, 0), own),
+        lean_luma(t + vec2(0, 1), own) - lean_luma(t - vec2(0, 1), own),
+    );
+    let d = g / cell_size;
+    let size = length(d);
+    if size <= 0.0 {
+        return vec2(0.0);
+    }
+    return d / size * min(length(g) / max(own, 1e-4), 1.0);
+}
+
+// The brightness (luma) of light grid cell `t`'s light, or `none` where it is not lit.
+fn lean_luma(t: vec2<i32>, none: f32) -> f32 {
+    if (flags_at(t).r & LIT) == 0u {
+        return none;
+    }
+    return dot(textureLoad(light_values, t, 0).rgb, LUMA);
+}
+
 // The grid's light at a point of console cell `cell`, `frac` its position inside the cell. Walls
 // take their own light flat; open cells interpolate bilinearly between the centers of their cell
 // and the three nearest neighbors, leaving out neighbors that are not open (and the diagonal

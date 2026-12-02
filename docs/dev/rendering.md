@@ -590,6 +590,37 @@ depth blur's `BLUR_MAX`) are
 checked by a `shader_constants_match` test in each Rust module, which reads the shader with
 `include_str!` (`render::shader_source`) and `render::shader_const` (#1561): a one-sided edit fails `cargo test`.
 
+**Shape light** (#2293; `assets/data/shape_light.toml`, `content/shape_light.rs`): a lit
+glyph's ink is lit a little by its shape, as if each stroke had a soft bevel, in both lighting
+modes and with reduced effects too (it is lighting, not an effect). The way the light falls
+across a glyph is its cell's **lean** (`lighting.wgsl::light_lean`): the difference of the grid
+light's brightness (luma) in the cells either side, across and down (a side not lit counts as
+the cell itself), as a direction in pixels times how strongly, the difference over the cell's
+own brightness, at most 1; one lean a cell, so a glyph is lit by one lean whole, and none in even
+light. The stroke's shape is the atlas's distance field about the pixel
+(`sdf.wgsl::sdf_shape`: the distance and the gradient, the outward normal). `shape.wgsl::shape_gain`
+then scales the lit ink: `1 + strength · bevel · (n · lean) + rim · edge · max(n · lean, 0)`,
+where `bevel` falls from 1 at the ink's edge to 0 `bevel` cell widths inside it (a stroke's
+middle stays as its light makes it) and `edge` over its outer half: the side facing the light a
+touch brighter, the far side darker, a faint rim on the lit edge. It applies last, over the lit
+(and glowing) colour, and never takes a channel across 1 that was not (`shape_lit`: shape light
+alone blooms nothing). Remembered (unlit) cells take none. In dynamic light the lean is the
+grid's alone (the point lights are not in it): their own lean is the glyph normals above.
+**The same on the free glyphs**: `shape_gain` is joined into `free_glyph.wgsl` too, and a free
+glyph made with `FreeGlyph::shaped` carries the lean in its vertex, worked out by the client from
+the visual light at the glyph's centre (`VisualLight::lean`, `frontend::light_lean_at`: the
+cells' leans weighed bilinearly between their centres, so at a cell's centre exactly the lean
+the console gives that cell, and between cells a smooth passage), turned into the glyph's frame.
+The creatures and the player, the terrain that outgrows its cell (`ui/glyphs.rs`), the dying
+glyphs and their morphs (`ui/dying.rs`) take the `[map]` strength, so a creature's shading
+never switches as it moves; the title scene's painted glyphs (`ui/title_scene.rs`, the lean
+from its wash) the `[title]` strength; the death scene's dabs (`ui/death_scene.rs`) and its
+paper map in the console the `[death]` strength (`MapPresentation::shape_light` picks the
+console's by who draws on the map's layers). Particles, the UI, missiles, and the spell effects'
+glyphs take none. With a scene's `strength` and `rim` 0, nothing of it is computed: the
+console and the free glyphs draw exactly as without it. Tests: `renderer/shape_tests.rs` (the
+side facing the light, even light, a free glyph lit as its cell).
+
 Effects, each off with its own switch (`particles`, `glow`, `distortion`,
 `screen_fades`, `screen_shake`, `weather`) and all off with reduced effects (but `blood` and
 `spell_glow`, which reduced effects leaves as set):

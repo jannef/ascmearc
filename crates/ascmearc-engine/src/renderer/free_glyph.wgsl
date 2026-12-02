@@ -1,5 +1,5 @@
-// Free-glyph layer: one quad per glyph, all in one vertex buffer and one draw. `frame.wgsl` and
-// `sdf.wgsl` are joined before it.
+// Free-glyph layer: one quad per glyph, all in one vertex buffer and one draw. `frame.wgsl`,
+// `sdf.wgsl`, and `shape.wgsl` are joined before it.
 //
 // Vertex positions are framebuffer pixels; the vertex shader maps them straight to clip space
 // (`clip_from_pixels`), so glyphs line up with the console grids pixel for pixel. A glyph at rest (whole-pixel position,
@@ -11,6 +11,10 @@
 // distances to their ink's edge are blended, and there is ink where the blend is inside, so
 // the strokes of one flow into the other's. At the ends of the blend the glyph's own coverage
 // is drawn, as without the flag.
+//
+// A glyph flagged `SHAPED` takes shape light (`shape.wgsl`) over its colour, as the map's
+// glyphs take it in the console: its lean, strength, and rim come with it (the client works the
+// lean out of the light where the glyph is, turned into the glyph's own frame).
 
 
 struct FreeGlyphParams {
@@ -29,6 +33,8 @@ struct FreeGlyphParams {
     // A slot of the distance field in texels, and its texels a pixel of a cell.
     sdf_cell: vec2<f32>,
     sdf_scale: f32,
+    // Shape light's bevel, in pixels of the cell (`shape_gain`).
+    shape_bevel: f32,
 }
 
 // Glyph flag: whole-pixel position at scale 1, so read the 1:1 atlas.
@@ -39,6 +45,8 @@ const SKY: u32 = 2u;
 
 // Glyph flag: a shape between the glyph and a second one, from the distance field.
 const MORPH: u32 = 4u;
+// Glyph flag: lit by its shape (`shape`), the seam's `GLYPH_SHAPED`.
+const SHAPED: u32 = 8u;
 
 // How much thicker a morph is drawn halfway, in cell widths (none at its ends): strokes a
 // stroke's width apart would otherwise thin away to nothing between two glyphs.
@@ -74,6 +82,8 @@ struct Vertex {
     @location(6) band3: vec4<f32>,
     // A morph's second atlas slot and its blend (f32 bits).
     @location(7) morph: vec2<u32>,
+    // Shape light: the lean (the glyph's own pixels), the strength, and the rim.
+    @location(8) shape: vec4<f32>,
 };
 
 struct VertexOutput {
@@ -85,6 +95,7 @@ struct VertexOutput {
     @location(4) @interpolate(flat) band2: vec3<f32>,
     @location(5) @interpolate(flat) band3: vec3<f32>,
     @location(6) @interpolate(flat) morph: vec2<u32>,
+    @location(7) @interpolate(flat) shape: vec4<f32>,
 };
 
 @vertex
@@ -98,6 +109,7 @@ fn vertex(vertex: Vertex) -> VertexOutput {
     out.band2 = vertex.band2.rgb;
     out.band3 = vertex.band3.rgb;
     out.morph = vertex.morph;
+    out.shape = vertex.shape;
     return out;
 }
 
@@ -153,6 +165,24 @@ fn outside(index: u32, local: vec2<f32>) -> f32 {
     return sdf_outside(sdf, smooth_sampler, slot, params.sdf_cell, params.sdf_scale, local);
 }
 
+// The distance field of the glyph in atlas slot `index` about `local` (`sdf_shape`).
+fn slot_shape(index: u32, local: vec2<f32>) -> SdfShape {
+    let slot = vec2<f32>(f32(index % params.atlas_columns), f32(index / params.atlas_columns));
+    return sdf_shape(sdf, smooth_sampler, slot, params.sdf_cell, params.sdf_scale, local);
+}
+
+// The glyph's distance field at this pixel, for shape light: a morph's the blend of its two
+// glyphs' (as its shape is).
+fn glyph_field(in: VertexOutput) -> SdfShape {
+    let own = slot_shape(in.glyph.x, in.local);
+    if (in.glyph.y & MORPH) == 0u {
+        return own;
+    }
+    let t = clamp(bitcast<f32>(in.morph.y), 0.0, 1.0);
+    let other = slot_shape(in.morph.x, in.local);
+    return SdfShape(mix(own.outside, other.outside, t), mix(own.gradient, other.gradient, t));
+}
+
 // A morph's coverage: ink where the blend of the two glyphs' distances is inside, the edge
 // one framebuffer pixel wide (`pixel`: the pixels of the cell a framebuffer pixel spans).
 fn morphed(in: VertexOutput, crisp: bool, pixel: f32) -> f32 {
@@ -192,5 +222,10 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     } else {
         coverage = ink(in.glyph.x, crisp, in.local);
     }
-    return vec4(banded(in), in.color.a * coverage);
+    var color = banded(in);
+    if (in.glyph.y & SHAPED) != 0u && coverage > 0.0 {
+        let gain = shape_gain(glyph_field(in), in.shape.xy, in.shape.z, in.shape.w, params.shape_bevel);
+        color = shape_lit(color, gain);
+    }
+    return vec4(color, in.color.a * coverage);
 }

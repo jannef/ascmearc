@@ -186,10 +186,18 @@ from the one glyph into the other. The colour is the vertex's: the client blends
 - *The console binds it too* (#2293): the map and UI layers have the field at binding 11 and
   the same two numbers in `ConsoleParams` (`sdf_cell`, `sdf_scale`; the client sends the
   atlas's), and read it through the free glyphs' own function (`renderer/sdf.wgsl::sdf_outside`;
-  `console.wgsl::glyph_outside` for a cell's glyph), so outlines, shadows, and lit strokes on
-  map glyphs can come from it. Nothing the console draws reads it yet (the goldens are
-  unchanged); a GPU test reads it back through a probe stage (`renderer/console_probe.wgsl`)
-  and holds it to the field's bytes.
+  `console.wgsl::glyph_outside` for a cell's glyph; `sdf.wgsl::sdf_shape` for the field about a
+  point, its distance and gradient). Dynamic light's glyph normals and shape light read it
+  (`docs/dev/rendering.md` "Dynamic light", "Shape light"); a GPU test reads it back through a
+  probe stage (`renderer/console_probe.wgsl`) and holds it to the field's bytes.
+- *Shape light on both layers* (#2293): one function, `renderer/shape.wgsl::shape_gain`, joined
+  into the console and the free glyphs, lights a glyph's ink by its shape. The console takes the
+  light's lean from its light textures per cell (`lighting.wgsl::light_lean`) and its numbers from
+  `ConsoleParams` (`shape_strength`, `shape_rim`, `shape_bevel`; 0 on the UI); a free glyph
+  flagged `frontend::GLYPH_SHAPED` takes them from its vertex (`GlyphVertex::shape`: the lean in
+  the glyph's own frame, the strength, the rim) and `FreeGlyphParams::shape_bevel`, the lean
+  worked out by the client with `frontend::light_lean_at` (the Rust mirror of `light_lean`,
+  between cells bilinear). So the free-glyph pipeline binds no light texture.
 - *How it is made* (`render/sdf.rs`): from the supersampled coverage, by an exact Euclidean
   distance transform (Felzenszwalb and Huttenlocher's, linear in the texels), a partly covered
   texel seeded with its coverage's distance from one half. A slot is at most 48 texels tall
@@ -469,7 +477,7 @@ host").
 - **The shaders are plain WGSL** (`renderer/console.wgsl` and the files beside it), embedded
   with `include_str!` and joined in Rust (`renderer/shaders.rs`): there is no import, a module
   is its parts one after another (`frame.wgsl`, `fullscreen.wgsl`, `lighting.wgsl`,
-  `sdf.wgsl`, then `console.wgsl`). The constants a shader shares with the client's Rust are held to it by the
+  `sdf.wgsl`, `shape.wgsl`, `burn.wgsl`, then `console.wgsl`). The constants a shader shares with the client's Rust are held to it by the
   client's tests (`render::shader_source`, `docs/dev/rendering.md`).
 - **Two vertex shaders of our own**: `fullscreen` (one triangle over the screen, from the
   vertex index: the consoles, the tint, bloom's passes) and each quad layer's `vertex`, which

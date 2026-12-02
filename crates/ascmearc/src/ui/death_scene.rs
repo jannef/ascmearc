@@ -24,7 +24,7 @@ use crate::render::console::{Cell, CellFx};
 use crate::render::death::{Look, Moment, Sheet};
 use crate::render::free_glyph::{FreeGlyph, FreeGlyphs};
 use crate::render::grid::MapGrid;
-use crate::render::lighting::MARGIN;
+use crate::render::lighting::{MARGIN, VisualLight};
 use crate::render::particles::{Layer, Placer, key};
 use crate::render::title::noise::{hash, unit};
 use crate::render::{ConsoleLayout, Effects, VisualTime};
@@ -191,7 +191,7 @@ pub(super) fn draw(
     settings: &Settings,
     (effects, layout): (&Effects, &ConsoleLayout),
     moment: Moment,
-    grid: &mut MapGrid,
+    (grid, light): (&mut MapGrid, &VisualLight),
     (free, particles): (&mut FreeGlyphs, &mut Layer),
     m: &mut Memory,
 ) {
@@ -245,6 +245,11 @@ pub(super) fn draw(
             // Without bloom nothing is brighter than white.
             let most = if effects.glow { f32::MAX } else { 1.0 };
             sheet.marks(scene, moment, most, glyphs);
+            // Shape light (#2293): the fire's and the paper's dabs lit by their shapes.
+            let shape = content.0.shape_light().death;
+            for glyph in glyphs.iter_mut() {
+                *glyph = glyph.shaped(light, grid, shape);
+            }
         }
     }
     for &glyph in &m.glyphs {

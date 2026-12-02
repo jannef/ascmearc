@@ -33,6 +33,12 @@ impl MapGrid {
         self.origin + (p - self.level_origin.as_vec2()) * self.cell
     }
 
+    /// Level position (fractional) at framebuffer position `px`: [`MapGrid::to_screen`]'s
+    /// inverse.
+    pub fn to_level(&self, px: Vec2) -> Vec2 {
+        (px - self.origin) / self.cell + self.level_origin.as_vec2()
+    }
+
     /// Console coordinates of level position `p`.
     pub fn to_console(&self, p: Pos) -> IVec2 {
         IVec2::new(p.x, p.y) - self.level_origin

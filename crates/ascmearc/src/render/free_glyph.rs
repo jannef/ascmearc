@@ -10,11 +10,19 @@
 //! A glyph may **morph** into another ([`FreeGlyph::morph`], [`Morph`]): the host draws
 //! a shape between the two from the atlas's distance field (`render/sdf.rs`,
 //! `free_glyph.wgsl`), so one glyph's strokes flow into the other's.
+//!
+//! A glyph may be **lit by its shape** ([`FreeGlyph::shape`], [`FreeGlyph::shaped`]; #2293,
+//! docs/dev/rendering.md "Shape light"): the host lights its ink as the console lights a map
+//! glyph's, with the way the light falls across it read from the map's light at its centre, so
+//! a creature on the move is lit as it is standing in its cell.
 
 use super::atlas::{self, GlyphAtlas};
-use crate::frontend::{self, GLYPH_CRISP, GLYPH_MORPH, GLYPH_SKY, GlyphVertex};
+use super::grid::MapGrid;
+use super::lighting::VisualLight;
+use crate::frontend::{self, GLYPH_CRISP, GLYPH_MORPH, GLYPH_SHAPED, GLYPH_SKY, GlyphVertex};
 use crate::render::Rect;
 use crate::render::color::LinearRgba;
+use ascmearc_core::content::ShapeStrength;
 use glam::{UVec2, Vec2};
 
 /// One glyph on the free-glyph layer. [`FreeGlyph::upright`] makes the plain one; a caller
@@ -38,6 +46,8 @@ pub struct FreeGlyph {
     pub under_sky: bool,
     /// The glyph it is on its way to becoming, if any.
     pub morph: Option<Morph>,
+    /// Its shape light, if it is lit by its shape.
+    pub shape: Option<GlyphShape>,
 }
 
 impl FreeGlyph {
@@ -53,6 +63,26 @@ impl FreeGlyph {
             bands: Bands::NONE,
             under_sky: false,
             morph: None,
+            shape: None,
+        }
+    }
+
+    /// The glyph lit by its shape at its scene's strength `strength`, the way the light falls
+    /// across it read from `light` at its centre on `grid` ([`VisualLight::lean`]); as it is
+    /// when the scene's shape light is off.
+    pub fn shaped(self, light: &VisualLight, grid: &MapGrid, strength: ShapeStrength) -> Self {
+        if !strength.is_on() {
+            return self;
+        }
+        let centre = grid.to_level(self.pos + grid.cell * 0.5);
+        let shape = GlyphShape {
+            lean: light.lean(centre, grid.cell),
+            strength: strength.strength,
+            rim: strength.rim,
+        };
+        Self {
+            shape: Some(shape),
+            ..self
         }
     }
 
@@ -82,6 +112,16 @@ impl Bands {
         count: 0,
         drift: 0.0,
     };
+}
+
+/// A free glyph's shape light: the way the light falls across it (toward where it is brighter,
+/// in the screen's directions, at most 1 long) and its scene's strength and rim
+/// (`data/shape_light.toml`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct GlyphShape {
+    pub lean: Vec2,
+    pub strength: f32,
+    pub rim: f32,
 }
 
 /// A glyph on its way to being another: the shape between [`FreeGlyph::ch`] and `into`.
@@ -159,9 +199,11 @@ pub(crate) struct Sent {
 /// Packs the layer for the frame (`Frame::glyphs`): the shader parameters, and the quads and
 /// the sky mask when they changed, or all of it when the host asked again (`resend`). The
 /// quads cross again when the atlas was rebuilt too, whatever its cell size: they name its
-/// slots (#2237). A step of `Client::frame`, after the map's presentation has pushed its glyphs.
+/// slots (#2237). `bevel` is shape light's, in cell widths (`ShapeLight::bevel`). A step of
+/// `Client::frame`, after the map's presentation has pushed its glyphs.
 pub(crate) fn compose(
     resend: bool,
+    bevel: f32,
     free: &FreeGlyphs,
     atlas: &GlyphAtlas,
     sent: &mut Sent,
@@ -177,6 +219,7 @@ pub(crate) fn compose(
         sky_cell: free.sky.cell.max(Vec2::ONE).to_array(),
         sdf_cell: atlas.sdf_cell.as_vec2().to_array(),
         sdf_scale: atlas.sdf_scale,
+        shape_bevel: bevel * atlas.cell.x as f32,
     };
     let sky = (resend || sent.sky.0 != free.sky.size || sent.sky.1 != free.sky.open).then(|| {
         sent.sky.0 = free.sky.size;
@@ -226,7 +269,13 @@ fn glyph_vertices(
         };
         let flags = if g.is_crisp() { GLYPH_CRISP } else { 0 }
             | if g.under_sky { GLYPH_SKY } else { 0 }
-            | if morph.is_some() { GLYPH_MORPH } else { 0 };
+            | if morph.is_some() { GLYPH_MORPH } else { 0 }
+            | if g.shape.is_some() { GLYPH_SHAPED } else { 0 };
+        // The lean in the glyph's own frame: turned back by its turn.
+        let shape = g.shape.map_or([0.0; 4], |s| {
+            let lean = Vec2::from_angle(-g.turn).rotate(s.lean);
+            [lean.x, lean.y, s.strength, s.rim]
+        });
         let count = u32::from(b.count.min(4));
         let glyph = [u32::from(slot(ch)), flags, count, b.drift.to_bits()];
         let morph = morph.map_or([0; 2], |m| [u32::from(slot(m.into)), m.t.to_bits()]);
@@ -244,6 +293,7 @@ fn glyph_vertices(
                 glyph,
                 bands: b.more.map(|color| color.to_f32_array()),
                 morph,
+                shape,
             });
         }
     }
@@ -265,6 +315,10 @@ mod tests {
         assert_eq!(
             crate::render::shader_const(src, "MORPH"),
             GLYPH_MORPH as f32
+        );
+        assert_eq!(
+            crate::render::shader_const(src, "SHAPED"),
+            GLYPH_SHAPED as f32
         );
         // The distance field's encoding, as `render/sdf.rs` writes it (the engine's `sdf.wgsl`,
         // which the free glyphs and the console share).
@@ -397,7 +451,7 @@ mod tests {
     }
 
     fn packed(layer: &mut Layer, resend: bool) -> frontend::FreeGlyphs {
-        compose(resend, &layer.free, &layer.atlas, &mut layer.sent)
+        compose(resend, 0.0, &layer.free, &layer.atlas, &mut layer.sent)
     }
 
     #[test]

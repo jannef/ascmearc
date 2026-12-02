@@ -115,6 +115,14 @@ pub struct ConsoleParams {
     /// The console shader binds the field too, so a cell's glyph can be read as distances.
     pub sdf_cell: [f32; 2],
     pub sdf_scale: f32,
+    /// Shape light (`shape.wgsl`, [`light_lean`](super::light_lean)): how much the side of a
+    /// lit glyph's stroke facing the light gains (and the far side loses) on its bevel, how
+    /// much more its rim on the lit side, and the bevel's width in pixels of the cell. With
+    /// `shape_strength` and `shape_rim` both 0 (the UI console's) it is off, and the console
+    /// draws exactly as without it.
+    pub shape_strength: f32,
+    pub shape_rim: f32,
+    pub shape_bevel: f32,
 }
 
 /// The map console's burn mask (#2400, #2421): the console burnt away pixel by pixel, in pieces
@@ -273,6 +281,81 @@ pub struct LightGrid {
     /// a `u16` over [`FIELD_LIGHT_SCALE`] in blue (low byte) and alpha ([`field_light_bytes`]).
     /// What light that is, is the client's choice; a cell not lit has none.
     pub flags: Vec<u8>,
+}
+
+impl LightGrid {
+    /// The brightness ([`LUMA`]) of cell `t`'s light where the cell is lit (its flags' first
+    /// bit), `None` where it is not or `t` is outside: what [`light_lean`] reads.
+    pub fn luma(&self, [x, y]: [i32; 2]) -> Option<f32> {
+        let [w, h] = self.size.map(|s| s as i32);
+        if x < 0 || y < 0 || x >= w || y >= h {
+            return None;
+        }
+        let i = (y * w + x) as usize;
+        if self.flags.get(i * 4).is_none_or(|f| f & 1 == 0) {
+            return None;
+        }
+        let channel = |c: usize| {
+            let at = i * 16 + c * 4;
+            let bytes: [u8; 4] = self.light[at..at + 4].try_into().expect("four bytes");
+            <f32>::from_ne_bytes(bytes)
+        };
+        Some(LUMA[0] * channel(0) + LUMA[1] * channel(1) + LUMA[2] * channel(2))
+    }
+}
+
+/// How bright a light's red, green, and blue are taken to be together (`LUMA` in
+/// `lighting.wgsl`).
+pub const LUMA: [f32; 3] = [0.2126, 0.7152, 0.0722];
+
+/// The way the light falls across cell `t` of a light grid (margin included), for shape light:
+/// `light_lean` in `lighting.wgsl`, for the free glyphs, which the shader cannot light by their
+/// cell. `luma` is a cell's brightness where it is lit ([`LightGrid::luma`]), `cell` a cell's
+/// size in pixels. Toward where the light is brighter, in pixels' directions: a unit direction
+/// times how strongly, at most 1, the difference of the cells either side (one not lit counts
+/// as `t` itself) over `t`'s own brightness; zero on a cell not lit or in even light.
+pub fn light_lean(luma: impl Fn([i32; 2]) -> Option<f32>, t: [i32; 2], cell: [f32; 2]) -> [f32; 2] {
+    let Some(own) = luma(t) else {
+        return [0.0; 2];
+    };
+    let side = |dx: i32, dy: i32| luma([t[0] + dx, t[1] + dy]).unwrap_or(own);
+    let g = [
+        0.5 * (side(1, 0) - side(-1, 0)),
+        0.5 * (side(0, 1) - side(0, -1)),
+    ];
+    let d = [g[0] / cell[0], g[1] / cell[1]];
+    let size = d[0].hypot(d[1]);
+    if size <= 0.0 {
+        return [0.0; 2];
+    }
+    let amount = (g[0].hypot(g[1]) / own.max(1e-4)).min(1.0);
+    [d[0] / size * amount, d[1] / size * amount]
+}
+
+/// [`light_lean`] at `at` (cells of the light grid, fractional: cell `t` spans `t` to `t + 1`),
+/// between the four cells whose centres are nearest, weighed bilinearly: at a cell's centre it
+/// is that cell's, as the console lights a glyph standing there, and a glyph moving between
+/// cells passes smoothly from one cell's lean to the next.
+pub fn light_lean_at(
+    luma: impl Fn([i32; 2]) -> Option<f32>,
+    at: [f32; 2],
+    cell: [f32; 2],
+) -> [f32; 2] {
+    let p = [at[0] - 0.5, at[1] - 0.5];
+    let base = [p[0].floor(), p[1].floor()];
+    let f = [p[0] - base[0], p[1] - base[1]];
+    let mut lean = [0.0; 2];
+    for (dx, dy) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
+        let wx = if dx == 0 { 1.0 - f[0] } else { f[0] };
+        let wy = if dy == 0 { 1.0 - f[1] } else { f[1] };
+        let weight = wx * wy;
+        if weight > 0.0 {
+            let t = [base[0] as i32 + dx, base[1] as i32 + dy];
+            let l = light_lean(&luma, t, cell);
+            lean = [lean[0] + l[0] * weight, lean[1] + l[1] * weight];
+        }
+    }
+    lean
 }
 
 /// The steps of a unit of [`LightGrid::flags`]'s field light: levels 0 to 64, about 0.001 apart.

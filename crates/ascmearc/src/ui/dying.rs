@@ -32,7 +32,7 @@ use crate::render::lighting::{ACTOR_FLOOR, TERRAIN_FLOOR, VisualLight};
 use crate::render::{Effects, VisualTime};
 use crate::settings::{Role, Settings};
 use ascmearc_core::color::Rgb;
-use ascmearc_core::content::ObjectId;
+use ascmearc_core::content::{ObjectId, ShapeStrength};
 use ascmearc_core::perception::CellView;
 use ascmearc_core::world::ActorId;
 use ascmearc_core::{Event, Pos};
@@ -313,7 +313,7 @@ pub(super) fn emit(
     grid: &MapGrid,
     visual: &VisualTime,
     settings: &Settings,
-    light: &VisualLight,
+    (light, shape): (&VisualLight, ShapeStrength),
     dying: &Dying,
     free: &mut FreeGlyphs,
 ) {
@@ -336,11 +336,12 @@ pub(super) fn emit(
         let floor = ACTOR_FLOOR + (TERRAIN_FLOOR - ACTOR_FLOOR) * look.t;
         let mut color = glyphs::lit(color, light, at + look.offset, at, floor);
         color.alpha *= look.alpha;
-        free.push(FreeGlyph {
+        let glyph = FreeGlyph {
             turn: look.turn,
             morph: fade.into.map(|(into, _)| Morph { into, t: look.t }),
             ..FreeGlyph::upright(grid.to_screen(at + look.offset), fade.glyph, color)
-        });
+        };
+        free.push(glyph.shaped(light, grid, shape));
     }
 }
 

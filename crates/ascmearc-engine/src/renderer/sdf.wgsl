@@ -24,3 +24,29 @@ fn sdf_outside(
     let level = textureSampleLevel(field, field_sampler, (slot * cell + p) / size, 0.0).r;
     return (SDF_EDGE - level) * SDF_RANGE * cell.x / max(scale, 1e-6);
 }
+
+// A glyph's distance field about a point: how far it is outside the ink (pixels of the cell,
+// negative inside), and the field's gradient there (unnormalised, pointing away from the ink;
+// zero where the field is flat).
+struct SdfShape {
+    outside: f32,
+    gradient: vec2<f32>,
+}
+
+// `sdf_outside`'s field about `local`, from four reads half a pixel either side: their mean and
+// their differences.
+fn sdf_shape(
+    field: texture_2d<f32>,
+    field_sampler: sampler,
+    slot: vec2<f32>,
+    cell: vec2<f32>,
+    scale: f32,
+    local: vec2<f32>,
+) -> SdfShape {
+    let h = 0.5;
+    let right = sdf_outside(field, field_sampler, slot, cell, scale, local + vec2(h, 0.0));
+    let left = sdf_outside(field, field_sampler, slot, cell, scale, local - vec2(h, 0.0));
+    let down = sdf_outside(field, field_sampler, slot, cell, scale, local + vec2(0.0, h));
+    let up = sdf_outside(field, field_sampler, slot, cell, scale, local - vec2(0.0, h));
+    return SdfShape(0.25 * (right + left + down + up), vec2(right - left, down - up));
+}

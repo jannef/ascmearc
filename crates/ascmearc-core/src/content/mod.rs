@@ -210,6 +210,7 @@ mod scroll_label;
 mod search;
 #[cfg(test)]
 mod second_wave_roster_tests;
+mod shape_light;
 mod shop;
 mod size;
 mod skill;
@@ -460,6 +461,7 @@ pub use scenario::ScenarioDef;
 pub use scroll::{Cleansing, Reading, SpellScroll};
 pub use scroll_label::ScrollLabelDef;
 pub use search::{PassiveSearch, SEARCH_TURNS, SearchRules, Secret, secret_look};
+pub use shape_light::{ShapeLight, ShapeStrength};
 pub use shop::{Keeper, MAX_FAVOUR, MAX_SHOPS, MOST_FAVOUR, ShopDef, ShopId, ShopPlan, Shops};
 pub use size::{MEDIUM, SizeDef};
 pub use skill::{OptionalSkill, SkillBook, SkillDef};
@@ -868,6 +870,8 @@ pub struct Content {
     title: Option<TitleScene>,
     /// The whole view's sway (`data/sway.toml`): presentation only.
     view_sway: ViewSway,
+    /// Shape light (`data/shape_light.toml`): presentation only.
+    shape_light: ShapeLight,
     hunger: Option<HungerDef>,
     /// The corpse object of each creature type, by creature id (`None`: it leaves none).
     corpses: Vec<Option<ObjectId>>,
@@ -1220,6 +1224,10 @@ impl Content {
         let path = "data/sway.toml";
         if let Some(text) = files.get_optional(path) {
             content.view_sway = sway::parse(path, text, &content)?;
+        }
+        let path = "data/shape_light.toml";
+        if let Some(text) = files.get_optional(path) {
+            content.shape_light = shape_light::parse(path, text)?;
         }
         scroll::check_spells(&content).map_err(|m| ContentError::new("data/objects", m))?;
         talent::check_heirlooms(&content).map_err(|m| ContentError::new("data/talents", m))?;

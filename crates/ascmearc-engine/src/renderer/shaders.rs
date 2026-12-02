@@ -12,6 +12,8 @@ const FULLSCREEN: &str = include_str!("fullscreen.wgsl");
 const LIGHTING: &str = include_str!("lighting.wgsl");
 /// The atlas's distance field, read by the console and the free glyphs.
 const SDF: &str = include_str!("sdf.wgsl");
+/// Shape light, read by the console and the free glyphs alike.
+const SHAPE: &str = include_str!("shape.wgsl");
 /// The map console's burn mask, read by the console.
 const BURN: &str = include_str!("burn.wgsl");
 const CONSOLE: &str = include_str!("console.wgsl");
@@ -35,12 +37,12 @@ fn join(parts: &[&str]) -> String {
 
 /// The console (the map grid and the UI): `fullscreen` and `fragment`.
 pub(super) fn console() -> String {
-    join(&[FRAME, FULLSCREEN, LIGHTING, SDF, BURN, CONSOLE])
+    join(&[FRAME, FULLSCREEN, LIGHTING, SDF, SHAPE, BURN, CONSOLE])
 }
 
 /// The free glyphs: `vertex` and `fragment`.
 pub(super) fn free_glyph() -> String {
-    join(&[FRAME, SDF, FREE_GLYPH])
+    join(&[FRAME, SDF, SHAPE, FREE_GLYPH])
 }
 
 /// The glow: `vertex` and `fragment`.
@@ -82,6 +84,7 @@ pub(super) fn console_probe() -> String {
         FULLSCREEN,
         LIGHTING,
         SDF,
+        SHAPE,
         BURN,
         CONSOLE,
         CONSOLE_PROBE,

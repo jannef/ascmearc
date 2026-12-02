@@ -42,6 +42,11 @@ pub const GLYPH_SKY: u32 = 2;
 /// second glyph is.
 pub const GLYPH_MORPH: u32 = 4;
 
+/// Glyph flag: lit by its shape as the map's glyphs are (`shape.wgsl`), with
+/// [`GlyphVertex::shape`]'s lean, strength, and rim and [`FreeGlyphParams::shape_bevel`].
+/// Without it the glyph is drawn in its colour alone.
+pub const GLYPH_SHAPED: u32 = 8;
+
 /// One corner of a free glyph's quad.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -52,7 +57,7 @@ pub struct GlyphVertex {
     pub local: [f32; 2],
     /// Linear RGBA; alpha fades the glyph. With bands, the first band's colour.
     pub color: [f32; 4],
-    /// The atlas slot, the flags ([`GLYPH_CRISP`], [`GLYPH_SKY`], [`GLYPH_MORPH`]), the number of colour bands
+    /// The atlas slot, the flags ([`GLYPH_CRISP`], [`GLYPH_SKY`], [`GLYPH_MORPH`], [`GLYPH_SHAPED`]), the number of colour bands
     /// (fewer than 2: one colour), and the bands' drift in band heights (an `f32`'s bits).
     pub glyph: [u32; 4],
     /// The second, third, and fourth bands' colours (linear RGB; alpha unused).
@@ -61,6 +66,10 @@ pub struct GlyphVertex {
     /// to it (1), an `f32`'s bits. The colour is [`GlyphVertex::color`] throughout: the client
     /// blends it.
     pub morph: [u32; 2],
+    /// With [`GLYPH_SHAPED`]: the lean of the light across the glyph, in the glyph's own frame
+    /// (turned with it: [`light_lean`](super::light_lean)'s, at most 1 long), then shape
+    /// light's strength and rim.
+    pub shape: [f32; 4],
 }
 
 /// The free-glyph shader's parameters (its uniform).
@@ -86,6 +95,8 @@ pub struct FreeGlyphParams {
     /// its texels a pixel of a cell.
     pub sdf_cell: [f32; 2],
     pub sdf_scale: f32,
+    /// Shape light's bevel, in pixels of the cell ([`GLYPH_SHAPED`]).
+    pub shape_bevel: f32,
 }
 
 /// The glow layer, drawn twice from the same quads: under the free glyphs (the halos) and over

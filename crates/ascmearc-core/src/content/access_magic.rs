@@ -3,8 +3,8 @@
 
 use super::{
     Content, Crystals, DamageTypeId, DecipherRules, EffectDef, EnchantingRules, Miscast,
-    MiscastRules, Mishap, RodEffect, SpellData, SpellGlow, SpellId, SpellRules, SpellType,
-    StatusId, StudyRules, TitleScene, ViewSway,
+    MiscastRules, Mishap, RodEffect, ShapeLight, SpellData, SpellGlow, SpellId, SpellRules,
+    SpellType, StatusId, StudyRules, TitleScene, ViewSway,
 };
 
 impl Content {
@@ -127,6 +127,12 @@ impl Content {
     /// nothing sways without the file). Presentation only.
     pub fn view_sway(&self) -> &ViewSway {
         &self.view_sway
+    }
+
+    /// How much each scene's lit glyphs are lit by their shape (`data/shape_light.toml`; not
+    /// at all without the file). Presentation only.
+    pub fn shape_light(&self) -> &ShapeLight {
+        &self.shape_light
     }
 
     /// The spell effect with id `id`.
