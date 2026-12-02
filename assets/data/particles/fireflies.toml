@@ -1,0 +1,33 @@
+# Fireflies (docs/design/fx-eye-candy.md 4.13, #2258): on a clear, mild night, over grass and
+# bushes under the open sky, a few yellow-green points fade in, wander a cell or so, and fade
+# out. At most about one for every sixty such cells in sight. They shed no light: a glowing
+# particle is a light only to itself, so a cell the game calls dark stays dark, and they show
+# only over cells with some light on them (`light`). README.toml has the fields.
+
+[[particle]]
+id = "firefly"
+glyphs = "·"
+colors = ["#e4f48a", "#c8e860"]
+rate = 0.004                  # a second for each cell: rate × life, about one in sixty cells
+life = [2.5, 4.0]
+area = [0.4, 0.4]
+velocity_jitter = [0.12, 0.08]
+drag = 0.6
+wander = [0.6, 0.35]
+wander_rate = 0.2
+scale = 0.75
+fade_in = 0.18                # about half a second
+fade_out = 0.3
+opacity = 0.75
+glow = 0.45
+
+[[mask]]
+id = "meadow"
+terrain = ["grass", "flowers", "dry_grass", "tall_grass", "bush", "reeds"]
+
+# Outdoor levels only: on the overworld a cell is a mile.
+[[placement]]
+kind = "firefly"
+on = "field"
+where = ["sky", "meadow"]
+when = { sun = "down", weather = ["clear"], temperature = { min = 10 }, level = ["outdoor"], light = { min = 0.02 } }

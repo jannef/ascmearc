@@ -211,7 +211,9 @@ mod tests {
         let view = world.perception();
         let at = |x, y| masks(view.content(), &|p| view.cell(p), Pos::new(x, y));
         let sky = MaskSet::SEEN.union(MaskSet::SKY);
-        assert_eq!(at(1, 1), sky.union(MaskSet::GROUND), "grass");
+        // Grass is in the fireflies' `meadow`, a mask of the content's.
+        let meadow = meadow(view.content());
+        assert_eq!(at(1, 1), sky.union(MaskSet::GROUND).union(meadow), "grass");
         assert_eq!(at(3, 1), sky.union(MaskSet::STILL_WATER), "the pond");
         assert_eq!(at(7, 1), sky, "the tree");
         assert_eq!(at(0, 0), sky, "the wall");
@@ -242,7 +244,13 @@ mod tests {
         };
         fill(content, IVec2::new(0, 5), UVec2::new(3, 1), cell, &mut bits);
         let open = MaskSet::SEEN.union(MaskSet::SKY).union(MaskSet::GROUND);
-        assert_eq!(bits, [open.bits(), 0, 0]);
+        assert_eq!(bits, [open.union(meadow(content)).bits(), 0, 0]);
+    }
+
+    /// The bit of the content's `meadow` mask (`data/particles/fireflies.toml`).
+    fn meadow(content: &Content) -> MaskSet {
+        let masks = content.particles().masks();
+        MaskSet::content((masks.iter().position(|m| m.id == "meadow")).expect("meadow"))
     }
 
     #[test]

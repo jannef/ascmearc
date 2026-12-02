@@ -542,9 +542,12 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
     read from the perception snapshot; its `light` tested by the engine cell by cell against
     the cell's field light; `within` not read: a field's sources are every cell) is one field row over what is in sight, as a
     weather's: the ash falling on the overworld (`data/particles/ash.toml`, `ash_fall` on `sky`
-    cells, by day and night in any weather), and the drips (`data/particles/drips.toml`, `drip`
+    cells, by day and night in any weather), the drips (`data/particles/drips.toml`, `drip`
     on `still_water` cells of a dungeon level: a drop falls half a cell, and its `then`,
-    `drip_ring`, spreads where it lands; the one built-in chain). The field light (`render/lighting.rs`, the light
+    `drip_ring`, spreads where it lands; the one built-in chain), and fireflies on outdoor levels
+    (`data/particles/fireflies.toml`, `firefly` on `sky` cells of the content's `meadow` mask,
+    grass and bushes, on a clear night at 10 °C or more, and only over cells with some light:
+    they glow, so they bloom, but light nothing). The field light (`render/lighting.rs`, the light
     flag texture's two last bytes) is the brightest channel of the snapshot's steady light, the
     same in basic and dynamic light: no spell flash or its bounce, spell light, burning missile,
     flicker, cloud or creature shadow, spell darkening, or eyes' adjustment, and taken before

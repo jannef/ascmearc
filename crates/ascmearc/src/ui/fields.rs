@@ -156,6 +156,45 @@ mod tests {
     }
 
     #[test]
+    fn fireflies_need_a_clear_mild_night_outdoors() {
+        let content = ascmearc_assets::content().expect("builtin content");
+        let kinds = content.particles();
+        let fireflies = |actions: &str| {
+            (rows("forest", actions).iter())
+                .filter(|r| kinds.kinds()[r.kind as usize].id == "firefly")
+                .count()
+        };
+        // 1445-07-12 22:30 in the forest: a clear summer night at about 21 °C.
+        let night = "skip:5800h weather:clear";
+        assert_eq!(fireflies(night), 1);
+        // Not by day, nor under rain, nor on a cold night (November, about 2 °C).
+        assert_eq!(fireflies("skip:5792h weather:clear"), 0);
+        assert_eq!(fireflies("skip:5800h weather:rain"), 0);
+        assert_eq!(fireflies("weather:clear skip:15h"), 0);
+        // Not in a dungeon or on the overworld.
+        assert_eq!(fireflies_in("showcase"), 0);
+        assert_eq!(fireflies_in("world"), 0);
+        // Over grass and bushes under the sky, and only where there is some light.
+        let row = rows("forest", night)
+            .into_iter()
+            .find(|r| kinds.kinds()[r.kind as usize].id == "firefly")
+            .expect("a firefly field");
+        let bits = (row.flags >> seam::EMITTER_WHERE_SHIFT) & 0xffff;
+        let meadow = (kinds.masks().iter().position(|m| m.id == "meadow")).expect("meadow");
+        let want = MaskSet::SKY.union(MaskSet::content(meadow));
+        assert_eq!(bits, u32::from(want.bits()));
+        assert!(row.field[2] > 0.0, "a light floor: {:?}", row.field);
+    }
+
+    fn fireflies_in(scenario: &str) -> usize {
+        let content = ascmearc_assets::content().expect("builtin content");
+        let kinds = content.particles();
+        (rows(scenario, "skip:5800h weather:clear").iter())
+            .filter(|r| kinds.kinds()[r.kind as usize].id == "firefly")
+            .count()
+    }
+
+    #[test]
     fn conditions_are_read_from_perception() {
         let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
         let mut world = World::new(content, "world", None).expect("world");

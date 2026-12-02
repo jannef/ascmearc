@@ -56,7 +56,7 @@ Twenty ideas, after the owner's answers (§9):
 | 10 | The bolt's afterimage | after lightning, a faint dark ghost of the bolt stays for a third of a second | free glyphs | no | built (#2358) |
 | 11 | Motes in the light | a few dust specks drift in strongly lit indoor air | free glyphs | no | by rank |
 | 12 | Breath in the cold | in freezing air, living things puff a faint mist now and then | free glyphs | no | built (#2346) |
-| 13 | Fireflies | on warm clear nights, a few small lights wander over grass | free glyphs | no | by rank |
+| 13 | Fireflies | on warm clear nights, a few small lights wander over grass | free glyphs | no | built (#2360) |
 | 14 | Drips | in caves, a rare drop falls and leaves a tiny ring | free glyphs | no | built (#2268: `data/particles/drips.toml`) |
 | 15 | Gathering mana | at a cast, a few specks in the school's colour are drawn into the caster | free glyphs | no | struck |
 | 16 | Rooms you can feel | a cold room's floor glitters now and then; a hot room's air wavers | cell animation, cell fx | no | built (#2361) |
@@ -330,6 +330,11 @@ proposal as written:
 
 ### 4.13 Fireflies
 
+**Built** (#2360) as data alone: a field of the content's own (`data/particles/fireflies.toml`)
+over grass and bushes under the sky on outdoor levels, only over cells with some light. Current
+behaviour: `docs/dev/rendering.md` "Particles" (the content's own fields). The proposal as
+written:
+
 - **Sees.** On a clear, warm night, over grass and bushes under the open sky, a few
   yellow-green points fade in over half a second, wander a cell or so, and fade out. At most
   one for every sixty such cells in view. With `glow` on each has a small halo from bloom.
@@ -482,7 +487,7 @@ The ranking as drafted; the last column is where each idea stands after the owne
 | 7 | 3 | Cloud shadows | 4 | M | medium: frame cost outdoors | no | built on the overworld (#2338) |
 | 8 | 10 | The bolt's afterimage | 3 | S | low | no | built (#2358) |
 | 9 | 16 | Rooms you can feel | 3 | S | low | no | built (#2361) |
-| 10 | 13 | Fireflies | 3 | M | low; tuned against #2256's bloom, now merged | no | |
+| 10 | 13 | Fireflies | 3 | M | low; tuned against #2256's bloom, now merged | no | built (#2360) |
 | 11 | 11 | Motes in the light | 3 | M | low | no | |
 | 12 | 18 | Text that settles | 2 | S | low | no | in #2373 |
 | 13 | 6 | Tunnel vision | 3 | S | medium: touches readability | no | struck |
