@@ -312,3 +312,14 @@ fn the_choice_of_rate_is_the_designs_table() {
     let packed = packed_with(LEAD, &lead_perf(), &music);
     assert!(Timed::build(&packed, 96_001).is_err());
 }
+
+#[test]
+fn what_the_fuzzer_found_is_refused() {
+    // `cargo xtask fuzz timed`: a tempo segment that starts before the one ahead of it, whose
+    // seconds were summed before its order was checked (a subtraction that overflowed). The
+    // first byte picks the rate (`fuzz/fuzz_targets/timed.rs`).
+    let bytes = include_bytes!("../regressions/segments-out-of-order.bin");
+    let packed = &bytes[1..];
+    assert!(Piece::read(packed).is_err());
+    assert!(Timed::build(packed, 48_000).is_err());
+}

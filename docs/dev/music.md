@@ -5,8 +5,10 @@ what is built of it: the `ascmearc-score` crate, whose first stage reads ABC 2.1
 syntax tree and whose second expands a tune into its Timeline, the notes in the order they are
 played (design §5); beside them, the tempo map turns positions into exact seconds and seconds
 into samples (design §7.3); and the third performs a Timeline with its performance file into a
-Score, the event list (design §6, §7); a Score exports to MIDI files (design §13). Only
-`cargo xtask music` uses the crate yet.
+Score, the event list (design §6, §7); a Score exports to MIDI files (design §13). The
+synthesiser plays notes ("Notes and the player"), and `ascmearc-music` packs a Score, times it
+for a rate, and walks it into the player ("The timed score"). Only `cargo xtask music` uses
+them yet.
 
 "§" with no other name is a section of *The abc music standard 2.1*
 (https://abcnotation.com/wiki/abc:standard:v2.1); "design §" is the design's.
@@ -496,8 +498,8 @@ guard fails at 8 000 Hz.
 ## Notes and the player
 
 Design §9 is built in the synthesiser, `crates/ascmearc-synth` (whose own rules hold: `libm`
-only, no allocation once made, the same bits everywhere). Nothing uses it yet: the timed score
-and the cursor that drive it are M3b's.
+only, no allocation once made, the same bits everywhere). The timed score and the cursor
+drive it ("The timed score").
 
 | Where | What |
 |---|---|
@@ -623,11 +625,74 @@ open implementations that agree give it (AM_MIDI2.0Lib, cmidi2, ktmidi).
   file's times passes the limit). At least nine in ten of a fixed run export to each format.
 - `midi/level.rs`: the curve against values worked out in 80-digit decimal arithmetic.
 
+## The timed score
+
+`crates/ascmearc-music` is design §10: between the score crate and the synthesiser, plain data
+and plain functions with no thread, no ring, and no clock (M3b). It depends on the two and on
+nothing else, forbids `unsafe`, and holds to the synthesiser's float rule (its `clippy.toml`
+is the synth's list; it calls no `libm` function: the only float operations are IEEE 754's
+own).
+
+| Module | What |
+|---|---|
+| `pack.rs` | `pack(score, patches, music)`: a `Score`, the sounds its channels name, and the numbers (`Music`: `voices`, `budget`, `least_rate`, `steal_fade`, the patches' `reference` and `window`) to bytes, as plain integers (times in `1/D`, values in 16.16); `Piece::read`, the one reader, which checks everything the timing and the player rely on |
+| `clock.rs` | a piece's exact time at a rate: `N(t)` summed once at each segment's start, `at(t) = samples(S(t) − S(from))` (the score crate's one rounding), the tempo cuts inside a line; `Origins`, the loop's `O_0`, carry, `q`, `r`, `Q`, and the turn |
+| `timed.rs` | `Timed<B: AsRef<[u8]>>`, the timed score's bytes (the layout is in the module's documentation), its reader `Timed::new` and the player's `Tables` over it; `Build`, which makes it in steps (`Progress`), and `Timed::build`; `timed_size`, the one home of its size; `choose`, the rate and the hold |
+| `cursor.rs` | `Cursor`, the walk and the turn; `Mark` (`Part`, frames, rate) and its two words for the seam |
+| `stream.rs` | `MusicStream`: the cursor and a `Player`; `new`, `at` (a mark), `reset`, `render` (with the hold), `set` (`MONO`), `mark` |
+| `render.rs` | `render(packed, rate, blocks, frames)`: the whole chain on one thread, what `cargo xtask music --wav` writes and every golden hash holds |
+
+### Decisions the design leaves open
+
+| What | As built |
+|---|---|
+| What the packed bytes hold | everything the build needs: the Score's tempo map, loop, channels, notes, ramps, and lanes; the patches (as a sound set's bytes); the loader's voice count; and `Music`, the numbers of `limits.toml` and the mix's `[music]` that timing and playing take. So `Timed::build(packed, rate)` takes nothing else |
+| The voice check at pack | `pack` counts the voices (`perform::voices::count`, each channel's tail in whole microseconds, rounded up) and refuses a piece past `voices`; the loader (M4a) still calls `voices::check` first for its message with the bar |
+| A note's gain | its own, its channel's, and the piece's trim, added in fixed point. A channel's pan is in its pan curve (its value plus the lane's; a channel with no pan lane gets one flat record) |
+| **The bounds of a value** (M3a's review) | `Piece::read` refuses a note whose gain, a note ramp's gain, or a gain lane's value is outside −240 to 60 dB (`pack::GAIN`); a pitch outside 0 to 127, a pitch ramp's outside ±48 semitones, a pan outside ±1. At the floor the gains a voice multiplies are 10⁻⁴¹, so no product is near a subnormal (an `f64` is normal to 10⁻³⁰⁸). `Timed::new` holds a timed score's records to the same ranges |
+| A note's seed | the synth's slot seed of its patch's `seed` (or `id`) and the note's id |
+| The patches' level | the root note, one second, rendered by a `Player` at 48 000 Hz, measured by the synth's `Momentary` over the two ears (`window`), and `reference − loudness` (held to the player's ±96 dB; 0 for silence). A centred note is √½ in each ear, which reads 3 dB under one channel |
+| The exact peak | the voices on samples, half-open, `[O + at, O + at + length + tail)`: the lead and the first two passes as placed, and two passes at each turn's length (`q`, and `q + 1`); an end frees its place before a start on the same sample takes it. A build past the pool fails |
+| The steps | the unpacking is one step; then the notes and their ramps 4 096 at a time, a channel's curves a step, a patch's measuring 4 096 frames a step (rendering, then measuring), the peak one step |
+| How the cursor hands the player notes | in pieces of 64 frames, within which a compiled piece starts at most twice its pool (a voice lives at least its 7 ms tail, 56 samples at 8 kHz), well within what the player holds of notes not yet begun |
+| A note whose sample rounds past the next origin | started before the turn, in order: the turn waits for the pass's last note |
+| A resume (`MusicStream::at`) | the place is `samples(frames / rate)` at the new rate into the mark's part; the notes of that part whose life (length and tail) spans it are started at their age, on a player reset to that sample (`Player::reset_at`). A later pass starts as a piece with no lead (origin 0, carry `Q`); the tails of the pass before are not restarted |
+| `reset` | the same piece again from its start. Putting another piece into the same place (design §10.3's `reset(timed)`, for the worklet) would replace the player's patches, which allocates: M6a's, with the worklet's fixed memory |
+| Damaged timed bytes | `Timed::new` checks the counts against the length, every index against its table, and every value against its range; a record asked for by an index past its table reads as a flat zero |
+
+### The timed score's tests
+
+`timed_tests.rs`: sample-exact placement by `O_k + at` (the pickup's lead, passes 0 to 2, the
+first sound on the sample after the note's, at five rates to 768 kHz); tempo changes, tuplets,
+and a fermata against a second implementation of `S(t)` at eleven rates; design §7.3's
+ritardando's last sample at five rates; rates agree within half a sample; `timed_size` equal to
+every build; a lane cut at the ritardando's steps; patch levels the same at every rate; the gain
+bound; damaged bytes; and `choose` against design §11.5's table. `stream_tests.rs`: the first
+pass is the second and the third (a lane to −60 dB, a pan lane, a hairpin to the end); the lead
+played once; a tail across a whole turn is the only difference between pass 0 and 1, and across
+a turn that is not whole each voice of pass 1 is pass 2's; blocks do not matter (generated cuts,
+a hold of 1 and 3, cuts on the turn); a hold is repetition (2, 3, 4, 10); the turn does not drift
+(a million passes against the closed form, and a carry of 0 that would); each pass of a piece
+begins on `samples(S(from) + k × L)`; a piece with no loop ends after its last tail; a resume at
+another rate and one in the lead; mono; a reset; and golden hashes at three rates
+(`snapshots/ascmearc_music__stream__tests__short_fixtures_render_to_the_same_bits.snap`).
+`proptests.rs`: over generated pieces (pickups, slurs, three tails, loops) at every rate the
+loader's count is at least the exact peak, a pool of exactly the peak plays the bits of a pool
+of 128, and one voice fewer makes somebody give way; arbitrary bytes, and packed pieces and timed
+scores with bytes changed, are refused or play clean. `tests/no_alloc.rs`: `render`, `set`, and
+`reset` under `assert_no_alloc` at 8, 48, and 192 kHz, and under a hold of 3.
+
+`cargo xtask music --wav [--rate HZ] [--seconds S]` writes `target/music/<stem>.wav`
+(`docs/dev/cli.md`); it never plays a sound.
+
 ## Fuzzing
 
 `cargo xtask fuzz abc [--minutes N]` (`xtask/src/fuzz.rs`) runs libFuzzer on
 `crates/ascmearc-score/fuzz` (`fuzz_targets/parse.rs`: the parser returns, its diagnostics
-are placed, and what parses survives the printer), seeded with the corpus. It needs a
+are placed, and what parses survives the printer), seeded with the corpus. `cargo xtask fuzz
+timed` runs it on `crates/ascmearc-music/fuzz` (`fuzz_targets/timed.rs`: `Timed::build` over
+arbitrary bytes, a first byte picking the rate, returns; what it accepts has `timed_size`'s
+size, reads back, and plays clean), seeded with three small pieces packed. It needs a
 nightly toolchain and `cargo-fuzz`, so CI does not run it: a PR that touches the crate runs
 it for ten minutes and posts its output on the PR (design §15.5). A crash it finds becomes a
 case in `corpus/ours/` with its fix. The fuzz package is its own workspace: nothing of it

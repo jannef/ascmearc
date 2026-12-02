@@ -3695,6 +3695,7 @@ dependencies = [
  "ascmearc-engine",
  "ascmearc-icon",
  "ascmearc-lang",
+ "ascmearc-music",
  "ascmearc-score",
  "ascmearc-synth",
  "gif",

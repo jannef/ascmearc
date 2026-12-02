@@ -615,8 +615,16 @@ fn check_tempo(t: &TempoMap, looped: Option<Looped>) -> Result<(), Error> {
         if p << 14 < base || p > base << 15 {
             return fail(format!("tempo segment {k}: a period out of range"));
         }
+        // The next segment's order is checked on its own turn; here only its distance.
         let next = t.segments.get(k + 1).map_or(t.end, |n| n.from);
-        seconds += u128::from(next - s.from) * p;
+        let Some(sum) = next
+            .checked_sub(s.from)
+            .and_then(|ticks| u128::from(ticks).checked_mul(p))
+            .and_then(|n| seconds.checked_add(n))
+        else {
+            return fail(format!("tempo segment {k} is out of order or too long"));
+        };
+        seconds = sum;
     }
     // Seconds over D × B, then with the rest's.
     let db = u128::from(t.grid) * base;

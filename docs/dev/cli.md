@@ -187,14 +187,20 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   `target/abc-oracle-check` and fails on a stale, missing, or left-over file. Needs Node.js;
   run by hand when the corpus or the pin changes (`--check` also runs in CI, non-blocking). The Rust test that compares them needs no
   Node: `docs/dev/music.md` "The abcjs oracle".
-- **The game's music**, `cargo xtask music [PIECE.abc...] [--midi] [--dump]`
+- **The game's music**, `cargo xtask music [PIECE.abc...] [--midi] [--dump] [--wav] [--rate HZ] [--seconds S]`
   (`xtask/src/music.rs`): compiles `assets/music/`'s pieces (or the named `.abc` files) with
   their performance, the `.toml` of the same stem beside them (without one: each voice on
   `sine`, a quarter at 120 where the score has no `Q:` at its start). `--dump` prints each
   event list (`dump::score`); `--midi` writes `target/music/<stem>.mid` and `.midi2`, and fails
-  on a piece a format cannot hold, naming why. `docs/dev/music.md` "The export".
-- **Fuzzing the ABC parser**, `cargo xtask fuzz abc [--minutes N]` (`xtask/src/fuzz.rs`): libFuzzer on
-  `crates/ascmearc-score/fuzz` for N minutes (10), seeded with the corpus; needs a nightly
+  on a piece a format cannot hold, naming why. `--wav` renders each to
+  `target/music/<stem>.wav` (two float channels) with `ascmearc_music::render`, at `--rate`
+  (48 000) for `--seconds` (a piece with no loop to its end, a looped one its lead and two
+  passes), on the sounds of `assets/data/sounds/` that are patches and a sine named `sine`;
+  it prints the rate it was timed at, the hold, the voices, the loudness, and the peak, and
+  plays nothing. `docs/dev/music.md` "The export", "The timed score".
+- **Fuzzing the ABC parser and the timed score**, `cargo xtask fuzz <abc | timed> [--minutes N]`
+  (`xtask/src/fuzz.rs`): libFuzzer on `crates/ascmearc-score/fuzz` (seeded with the corpus) or
+  `crates/ascmearc-music/fuzz` (seeded with small pieces packed) for N minutes (10); needs a nightly
   toolchain and `cargo-fuzz`, and says so when they are missing. Not in CI: `docs/dev/music.md`
   "Fuzzing".
 - **Repository hygiene**, `cargo xtask hygiene` (`xtask/src/hygiene.rs`, #2274): fails on a

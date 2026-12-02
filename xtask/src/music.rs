@@ -18,10 +18,10 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use ascmearc_music::{Music, Timed};
 use ascmearc_score::expand::{Limits, expand, tunes};
 use ascmearc_score::perform::file::{Defaults, Performance};
 use ascmearc_score::perform::{Texts, compile};
-use ascmearc_music::{Music, Timed};
 use ascmearc_score::score::Score;
 use ascmearc_score::time::Time;
 use ascmearc_score::{dump, midi};
@@ -204,8 +204,11 @@ fn render_wav(
     if let Some(dir) = path.parent() {
         fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     }
-    fs::write(path, crate::sfx::wav::encode_channels(&[&left, &right], rate))
-        .map_err(|e| format!("{}: {e}", path.display()))?;
+    fs::write(
+        path,
+        crate::sfx::wav::encode_channels(&[&left, &right], rate),
+    )
+    .map_err(|e| format!("{}: {e}", path.display()))?;
     let peak = out.iter().fold(0.0_f32, |m, &x| m.max(x.abs()));
     let loudness = integrated(&[&left, &right], rate)
         .map_or_else(|| "silent".to_string(), |l| format!("{l:.1} LUFS"));
@@ -218,6 +221,52 @@ fn render_wav(
         timed.peak(),
         20.0 * f64::from(peak.max(1e-12)).log10()
     ))
+}
+
+/// Small pieces packed, for `cargo xtask fuzz timed` to begin from: a lead and a loop, lanes
+/// and a hairpin over a ritardando, and two voices.
+pub(crate) fn seed_pieces() -> Result<Vec<Vec<u8>>, String> {
+    let defaults_text = read(&workspace_root().join("assets/music/defaults.toml"))?;
+    let defaults: Defaults =
+        toml::from_str(&defaults_text).map_err(|e| format!("defaults.toml: {e}"))?;
+    let one = "[[voice]]\nid = \"1\"\npatch = \"sine\"\n";
+    let pieces = [
+        (
+            "%abc-2.1\nX:1\nT:t\nM:2/4\nL:1/4\nQ:1/4=60\nK:C\nG|C D|E F|\n".to_string(),
+            format!("{one}[loop]\nfrom = \"1\"\nrest = \"1/2\"\n"),
+        ),
+        (
+            "%abc-2.1\nX:1\nT:t\nM:6/8\nL:1/8\nQ:3/8=60\nK:C\n!p!C3 !<(!D3|E6!<)!|C6|\n"
+                .to_string(),
+            format!(
+                "{one}pan = -0.25\n[[tempo.ramp]]\nfrom = \"2\"\nto = \"end\"\nbpm = 52\n\
+                 step = \"1/8\"\n[[lane]]\nvoices = \"all\"\nparam = \"gain\"\npoints = \
+                 [{{ at = \"1\", value = 0.0 }}, {{ at = \"end\", value = -30.0 }}]\n"
+            ),
+        ),
+        (
+            "%abc-2.1\nX:1\nT:t\nM:3/4\nL:1/8\nQ:1/4=90\nK:C\nV:A\n(CDEF) !fermata!G2|\n\
+             V:B\nC,4 E,2|\n"
+                .to_string(),
+            "[[voice]]\nid = \"A\"\npatch = \"sine\"\n[[voice]]\nid = \"B\"\npatch = \"sine\"\n\
+             [loop]\nfrom = \"1\"\nrest = 0\n"
+                .to_string(),
+        ),
+    ];
+    let patches = patches()?;
+    let mut out = Vec::new();
+    for (abc, perf_text) in pieces {
+        let perf: Performance = toml::from_str(&perf_text).map_err(|e| e.to_string())?;
+        let texts = Texts {
+            score: &abc,
+            performance: &perf_text,
+            defaults: &defaults_text,
+        };
+        let score =
+            compile(&texts, &perf, &defaults, &Limits::DEFAULT).map_err(|e| e[0].to_string())?;
+        out.push(ascmearc_music::pack(&score, &patches, &Music::DEFAULT).map_err(|e| e.0)?);
+    }
+    Ok(out)
 }
 
 fn read(path: &Path) -> Result<String, String> {
