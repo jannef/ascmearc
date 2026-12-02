@@ -3,7 +3,8 @@
 The design is `docs/design/music.md` (the plan, §16; the whole pipeline, §1). This file is
 what is built of it: the `ascmearc-score` crate, whose first stage reads ABC 2.1 text into a
 syntax tree and whose second expands a tune into its Timeline, the notes in the order they are
-played (design §5). Nothing uses the crate yet.
+played (design §5); beside them, the tempo map turns positions into exact seconds and seconds
+into samples (design §7.3). Nothing uses the crate yet.
 
 "§" with no other name is a section of *The abc music standard 2.1*
 (https://abcnotation.com/wiki/abc:standard:v2.1); "design §" is the design's.
@@ -302,6 +303,48 @@ The *Vorspiel* plays as abcjs plays it, note for note.
   parser's generated files: the expander returns, with a Timeline or an error placed in the
   text.
 - `time.rs`'s own tests: reduction, exact arithmetic, overflow as `None`, the order.
+
+## The tempo map
+
+`src/time/tempo.rs` (re-exported from `crate::time`) is design §7.3: `TempoMap::build` takes
+a `TempoPlan` of plain values and gives the map, or a `TempoError` naming what in the plan
+caused it (`Source`: tempo, ramp, or fermata by index; the next stage turns that into a file
+and a line). The plan is the piece's length; its base `tempos` (each a place and a **period**,
+seconds a whole note: `period(beat, bpm)`, or `TempoMark::period` for a `Q:`); its `ramps`
+(from, to, the period they end on, the step); its fermata stretches and their factor; the
+rest after it (the loop's, design §7.4, counted in `T`); and a `grid` that every other time to
+be asked (onsets, ends, lane points) sits on. It needs no performance file: where the plan
+comes from (the score's `Q:`, a performance's `[tempo]` tables) is the next step's (design §16,
+M2c).
+
+The layers, in design §6.3's order: the base tempos, each to the next; each ramp replacing them
+over its span with steps `p_0 + (p_1 − p_0)(k + 1)/N`, where `p_0` is the period in force at the
+ramp's start without it (a base tempo there, or an earlier ramp's held end), its last step's
+tempo holding until the next base tempo (one written at the ramp's very end takes over there)
+or ramp; the fermatas multiplying whatever is under their stretches, whose two ends become
+boundaries. Two equal stretches are one fermata; others that overlap are refused. Neighbours
+with one period are then one segment, so the map is canonical.
+
+The map is `grid` (`D`), `base` (`B`), the `segments` (each a `from` in `1/D` whole notes and a
+`period` in `1/B` seconds), and the `end`. `seconds(t)` is `S(t)`, an integer over `D × B` (a
+`Seconds`); `samples(u, rate)` is the one rounding, half up, a floor below zero. The five limits
+of §7.3 are constants: `GRID` (2^32, the expander's), `BASE_MAX` (2^48), `SECONDS_MAX` (2^17),
+`PERIOD_MIN` and `PERIOD_MAX` (2^-14 and 2^15 s a whole note), and `RATE_MAX` (2^20 Hz, which
+`samples` refuses past). They are the bounds of the proof that the `i128` arithmetic cannot
+overflow, not tuning, so they are not data. A sixth, `SEGMENTS_MAX` (2^20), guards memory: a
+ramp's steps are counted before any is made.
+
+Its tests: `time/tempo_tests.rs` by hand (design §7.3's worked example whole, built from the
+*Vorspiel*'s own `Q:` and length: `D` = 8, `B` = 351, the ramp's 1009/39 s, the piece's 10681/39
+s, the last sample at five rates; a fermata's segments; a fermata inside a ramp; two fermatas
+over one stretch; base tempos and ramps; a piece at all five limits at once and one past each,
+refused with its cause); `time/tempo_proptests.rs` (design §15.3, §15.4): over small generated
+plans, the segments cover the piece, `D` is the grid and `B` exactly the lcm of the periods'
+denominators, and every period and `S(t)` equal design §6.3's layers evaluated directly with no
+segment list; over plans at the limits, a plan is refused for its length exactly when its
+seconds (summed from the plan in big integers) pass 2^17, and every sample number of an
+accepted one, at every rate up to 2^20 and below zero, equals one computed in big integers
+(`time/big.rs`, a test-only schoolbook implementation sharing no code with `tempo.rs`).
 
 ## Fuzzing
 

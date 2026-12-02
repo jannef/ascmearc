@@ -2,10 +2,27 @@
 //! checked arithmetic. Nothing is ever rounded: ABC's lengths are fractions of a whole note
 //! already, and tuplets bring 3, 5, 7, and 9 into the denominator.
 //!
-//! The tempo map and seconds (design §7.3) are the next stage's (§16, M2b).
+//! The tempo map, seconds, and samples (design §7.3) are in [`tempo`].
 
 use std::cmp::Ordering;
 use std::fmt;
+
+#[cfg(test)]
+mod big;
+pub mod tempo;
+#[cfg(test)]
+mod tempo_proptests;
+#[cfg(test)]
+mod tempo_tests;
+
+pub use tempo::{
+    Fermata, Ramp, Seconds, Segment, Source, Tempo, TempoError, TempoMap, TempoPlan, period,
+    samples,
+};
+
+/// A fraction that is not a position in the music: seconds, a period (seconds a whole note), a
+/// factor, a tempo's beats a minute. The same exact arithmetic as [`Time`].
+pub type Ratio = Time;
 
 /// A point or a length in whole notes. Always reduced, with a positive denominator, so two
 /// equal times have equal fields and `==` is exact.
