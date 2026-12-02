@@ -188,6 +188,32 @@ fn a_grace_after_a_tie_shortens_the_tied_note() {
 }
 
 #[test]
+fn graces_after_a_breath_share_the_note_with_it() {
+    // The breath cuts 1/16 from the eighth before it, leaving 1/16, half of which is 1/32: one
+    // grace of 1/32 still comes off the C, before the breath's gap…
+    let s = piece(&abc("2/8", "1/8", "C", "C !breath!{e}D|"), WHOLE);
+    assert_eq!(
+        events(&s),
+        vec![
+            e((0, 1), (1, 32), 60),
+            e((3, 32), (1, 32), 76),
+            e((1, 8), (1, 8), 62),
+        ]
+    );
+    // …and two of them, 1/16, are too long for it: they come off the D.
+    let s = piece(&abc("2/8", "1/8", "C", "C !breath!{ef}D|"), WHOLE);
+    assert_eq!(
+        events(&s),
+        vec![
+            e((0, 1), (1, 16), 60),
+            e((1, 8), (1, 32), 76),
+            e((5, 32), (1, 32), 77),
+            e((3, 16), (1, 16), 62),
+        ]
+    );
+}
+
+#[test]
 fn a_grace_takes_the_level_where_it_sounds() {
     // The grace sounds under the p of the note before; the f is on the graced note.
     let s = piece(&abc("2/4", "1/4", "C", "!p!C {d}!f!E|"), WHOLE);
@@ -392,6 +418,13 @@ fn an_accent_on_an_ornament_is_on_its_first_note() {
         gains,
         vec![mf.checked_add(Fixed(3 << 16)).expect("fits"), mf, mf]
     );
+}
+
+#[test]
+fn the_dump_reads_graces_and_ornaments_as_notes() {
+    let abc = abc("4/4", "1/4", "Eb", "!p!C {d}MD !slide!E !arpeggio![CEG]|");
+    let s = piece(&abc, WHOLE);
+    insta::assert_snapshot!(crate::dump::score(&s, "ornaments", &abc));
 }
 
 #[test]

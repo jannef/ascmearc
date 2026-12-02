@@ -17,6 +17,7 @@
 //! arpeggio delays a chord's notes, low to high; a slide is a pitch ramp into the note.
 
 use super::Fault;
+use super::notes::breathes;
 use super::settings::{Grace, Ornaments};
 use crate::abc::ast::Span;
 use crate::expand::{ChordNote, Item, Mark, Pitch};
@@ -58,8 +59,10 @@ pub(crate) struct Graces {
     pub sounds: Vec<Vec<GraceSound>>,
 }
 
-/// Places the graces of a layer's items, which are sorted by time.
-pub(crate) fn graces(run: &[Item], s: &Grace) -> Result<Graces, Fault> {
+/// Places the graces of a layer's items, which are sorted by time. A note's room for graces
+/// is its written length less what a breath after it cuts (`breath`, `[gate].breath`), so that
+/// the two together never leave it without length.
+pub(crate) fn graces(run: &[Item], s: &Grace, breath: Time) -> Result<Graces, Fault> {
     let mut out = Graces {
         shift: vec![Time::ZERO; run.len()],
         cut: run
@@ -67,6 +70,16 @@ pub(crate) fn graces(run: &[Item], s: &Grace) -> Result<Graces, Fault> {
             .map(|i| vec![Time::ZERO; i.notes.len()])
             .collect(),
         sounds: vec![Vec::new(); run.len()],
+    };
+    // A note's written length less the breath after it, if that leaves some.
+    let room = |at: Time, length: Time| -> Option<Time> {
+        let end = at.checked_add(length)?;
+        let cut = if run.iter().any(|i| i.at == end && breathes(i)) {
+            breath
+        } else {
+            Time::ZERO
+        };
+        length.checked_sub(cut)
     };
     for (k, item) in run.iter().enumerate() {
         let Some(first) = item.graces.first() else {
@@ -99,8 +112,8 @@ pub(crate) fn graces(run: &[Item], s: &Grace) -> Result<Graces, Fault> {
             .iter()
             .try_fold(Time::ZERO, |a, w| a.checked_add(w.0))
             .ok_or_else(|| overflow(span))?;
-        // The notes before that end where this item starts, and how long each sounds as
-        // written (less what graces of its own took).
+        // The notes before that end where this item starts, and the room in the shortest (less
+        // what graces of its own took, and the breath before this item).
         let mut before: Vec<(usize, usize)> = Vec::new();
         let mut shortest: Option<Time> = None;
         let previous = k.checked_sub(1).map(|j| &run[j]);
@@ -109,19 +122,18 @@ pub(crate) fn graces(run: &[Item], s: &Grace) -> Result<Graces, Fault> {
                 for (m, n) in other.notes.iter().enumerate() {
                     if other.at.checked_add(n.length) == Some(item.at) {
                         before.push((j, m));
-                        let own = n
-                            .length
-                            .checked_sub(out.shift[j])
+                        let own = room(other.at, n.length)
+                            .and_then(|x| x.checked_sub(out.shift[j]))
                             .ok_or_else(|| overflow(span))?;
                         shortest = Some(shortest.map_or(own, |x: Time| x.min(own)));
                     }
                 }
             }
         }
-        let room = shortest
+        let space = shortest
             .map(|x| x.checked_mul(s.most).ok_or_else(|| overflow(span)))
             .transpose()?;
-        let takes_before = !s.on && room.is_some_and(|r| total <= r);
+        let takes_before = !s.on && space.is_some_and(|r| r.is_positive() && total <= r);
         let (start, scale) = if takes_before {
             for &(j, m) in &before {
                 out.cut[j][m] = total;
@@ -129,10 +141,15 @@ pub(crate) fn graces(run: &[Item], s: &Grace) -> Result<Graces, Fault> {
             let start = item.at.checked_sub(total).ok_or_else(|| overflow(span))?;
             (start, Time::WHOLE)
         } else {
+            // A note the breath after it leaves no room is refused for the breath, later.
             let own = item
                 .notes
                 .iter()
-                .map(|n| n.length)
+                .map(|n| {
+                    room(item.at, n.length)
+                        .filter(|r| r.is_positive())
+                        .unwrap_or(n.length)
+                })
                 .min()
                 .expect("a note: checked above");
             let most = own.checked_mul(s.most).ok_or_else(|| overflow(span))?;
@@ -276,6 +293,10 @@ pub(crate) fn has(item: &Item, mark: &str) -> bool {
         .any(|m| m == mark)
 }
 
+/// The most steps one trill may make (a note of 4096 whole notes at the shortest step, 1/256):
+/// more is refused as past the arithmetic, before anything is made of it.
+const MOST_STEPS: i64 = 1 << 20;
+
 /// Which pitch a step plays.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Degree {
@@ -298,6 +319,9 @@ pub(crate) fn steps(
             // Whole steps that fit, the count chosen so that the last is the main note.
             let q = length.checked_div(s.trill)?;
             let fit = q.num().div_euclid(q.den());
+            if fit > MOST_STEPS {
+                return None;
+            }
             let first = if s.trill_upper { U } else { M };
             let least = if s.trill_upper { 2 } else { 1 };
             let count = if (fit - least) % 2 == 0 { fit } else { fit - 1 };

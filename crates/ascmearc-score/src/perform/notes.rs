@@ -117,6 +117,11 @@ pub(crate) struct Built {
 /// The marks that cut a breath before their item.
 const BREATHS: &[&str] = &["breath", "longphrase", "mediumphrase", "shortphrase"];
 
+/// Whether an item cuts a breath from the notes that end where it starts.
+pub(crate) fn breathes(item: &Item) -> bool {
+    names(&item.marks).any(|m| BREATHS.contains(&m))
+}
+
 fn names(marks: &[Mark]) -> impl Iterator<Item = &str> {
     marks.iter().filter_map(|m| match m {
         Mark::Decoration(n) => Some(n.as_str()),
@@ -230,7 +235,7 @@ pub(crate) fn build(
             let run = &items[start..end];
             let joined = slurs(run);
             let trilled = ornaments::extended_trills(run)?;
-            let graces = ornaments::graces(run, &s.grace)?;
+            let graces = ornaments::graces(run, &s.grace, s.breath)?;
             for (k, item) in run.iter().enumerate() {
                 fermatas(item, &mut built.fermatas)?;
                 let window = windows
@@ -275,7 +280,7 @@ pub(crate) fn build(
                     let breath = run[after..]
                         .iter()
                         .take_while(|i| i.at == wend)
-                        .any(|i| names(&i.marks).any(|m| BREATHS.contains(&m)));
+                        .any(breathes);
                     if breath {
                         let cut = written
                             .checked_sub(s.breath)

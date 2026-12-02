@@ -55,8 +55,13 @@ const SLIDE: Range = Range {
     above_min: false,
     unit: "semitones",
 };
-/// A gate: a share above 0, at most 1, exact (it reaches time). So are a grace's length, its
-/// `most`, and an ornament's step, spread, and slide (whole notes above 0, to 1).
+/// An ornament's step, an arpeggio's spread, a slide's length: 1/256 to 1 whole note. The
+/// floor bounds how many notes an ornament makes of one (design §5.4: bounded).
+fn ornament_step() -> (Ratio, Ratio) {
+    (Time::new(1, 256).expect("a fraction"), Time::WHOLE)
+}
+/// A gate: a share above 0, at most 1, exact (it reaches time). So is a grace's length (whole
+/// notes above 0, to 1).
 pub(crate) fn check_gate(v: &Spanned<Exact>, from: From, what: &str) -> Result<Ratio, Fault> {
     let x = v.get_ref().0;
     if x.is_positive() && x <= Time::WHOLE {
@@ -369,7 +374,7 @@ fn ornaments(perf: &Performance, defaults: &Defaults) -> Result<Ornaments, Fault
         defaults.ornament.as_ref().map(Spanned::get_ref),
     );
     let length = |v: &Spanned<Exact>, from: From, name: &str| {
-        check_gate(v, from, &format!("[ornament].{name}"))
+        check_exact(v, ornament_step(), from, &format!("[ornament].{name}"))
     };
     let step = |f: fn(&OrnamentTable) -> Option<&Spanned<StepTable>>, name: &str| {
         let (ps, ds) = sub(p, d, f);

@@ -460,6 +460,11 @@ fn the_grace_and_ornament_tables_are_checked_where_they_are_written() {
         "[ornament].trill.from is \"lower\"",
     );
     in_performance(
+        &format!("{VOICE}[ornament]\nturn = {{ step = \"1/512\" }}\n"),
+        5,
+        "[ornament].turn.step is 1/512, outside 1/256 to 1",
+    );
+    in_performance(
         &format!("{VOICE}[ornament]\nturn = {{ step = \"2\" }}\n"),
         5,
         "[ornament].turn.step is 2",
