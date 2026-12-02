@@ -2,8 +2,8 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- Something shoots you. (×3)
- You die...
+
+
 
 
 

@@ -24,11 +24,10 @@ mod paint;
 mod sky;
 mod water;
 
-pub use easel::Easel;
+pub use easel::{Easel, lin};
 
 use crate::render::free_glyph::SkyMask;
 use ascmearc_core::content::TitleScene;
-use easel::lin;
 use glam::{IVec2, UVec2, Vec2, Vec3};
 use land::{Land, glare, lights};
 use noise::smooth;

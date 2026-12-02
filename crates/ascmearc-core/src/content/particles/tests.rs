@@ -617,11 +617,13 @@ fn masks_and_tags_are_checked_against_the_world() {
 fn every_builtin_kind_and_placement_loads() {
     let content = crate::test_support::CONTENT.clone();
     let table = content.particles();
-    // The title scene's kinds (`data/particles/title.toml`) are placed by its own file
-    // (`data/title.toml`) and were never inline emitters.
+    // The title scene's kinds (`data/particles/title.toml`) and the death scene's embers
+    // (`data/particles/death.toml`) are placed by their own file (`data/title.toml`) and were
+    // never inline emitters.
     let scene = content.title().expect("the title scene");
     let title: Vec<ParticleKindId> = (scene.fields.iter().map(|f| f.kind))
         .chain(scene.emitters.iter().map(|e| e.kind))
+        .chain(scene.death.iter().flat_map(|d| [d.embers, d.ash_flakes]))
         .collect();
     // Made after the migration, so not bound by its rules: the overworld's ash and Fyrbeorg
     // (#2290; `volcano_smoke` was an inline emitter, retuned there), the drips (#2268), the
@@ -639,9 +641,10 @@ fn every_builtin_kind_and_placement_loads() {
     let new = |id: &str| since.contains(&id);
     assert_eq!(
         table.kinds().len(),
-        62,
+        64,
         "49 from the inline emitters, the missile's puff, the title scene's four, three of #2290, \
-         the breath, the drip with its ring, the fireflies, and the motes"
+         the breath, the drip with its ring, the fireflies, the motes, and the death scene's \
+         embers and ash"
     );
     assert_eq!(
         *table.limits(),

@@ -20,8 +20,8 @@ use super::sounds::{self, SoundMarkers};
 use super::spells::{self, Spells};
 use super::vignette::{self, Vignette};
 use super::{
-    DevOverlays, MapKey, altar_halo, fields, flames, glyphs, morph_demo, particle_mask, rain,
-    sensed, spell_glow, target, title_scene,
+    DevOverlays, MapKey, altar_halo, death_scene, fields, flames, glyphs, morph_demo,
+    particle_mask, rain, sensed, spell_glow, target, title_scene,
 };
 use crate::client::watch::{Seen, Tracked};
 use crate::frontend;
@@ -31,6 +31,7 @@ use crate::render::Rect;
 use crate::render::anim::AnimTable;
 use crate::render::atlas::{self, Font, GlyphAtlas};
 use crate::render::console::Console;
+use crate::render::death::Sheet;
 use crate::render::free_glyph::{self, FreeGlyphs};
 use crate::render::glow::{self, Glows};
 use crate::render::glyph_glow::GlyphGlow;
@@ -43,6 +44,7 @@ use crate::render::shadows::{self, Shadows};
 use crate::render::{ConsoleLayout, Effects, Rendering, VisualTime};
 use crate::settings::{Lighting, Palette, Role, Settings};
 use ascmearc_core::Pos;
+use glam::{IVec2, UVec2};
 
 /// What the map's presentation reads of the rest of the client's rendering: the UI console
 /// (for its size), and what the rendering keeps (`render::Rendering`): where the console sits,
@@ -160,13 +162,17 @@ struct Memory {
     kinds_title: Option<f32>,
     /// The title scene, drawn on the map's layers while there is no run.
     title: title_scene::Memory,
+    /// The death scene, drawn on the map's layers behind the death screen.
+    death: death_scene::Memory,
 }
 
-/// Who draws on the map's layers: a run, or with none the title scene.
+/// Who draws on the map's layers: a run, with none the title scene, and behind the death
+/// screen the death scene (the title scene under its cover).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Layers {
     Run,
     Title,
+    Death,
 }
 
 impl MapPresentation {
@@ -178,6 +184,7 @@ impl MapPresentation {
         if m.owner.replace(owner) != Some(owner) {
             m.drawn = None;
             m.title.forget();
+            m.death.forget();
             m.mask = particle_mask::Mask::default();
             self.light.invalidate();
             self.free.sky = Default::default();
@@ -201,6 +208,7 @@ impl MapPresentation {
         self.dying = Dying::default();
         self.eyes = SlowEyes::default();
         self.vignette = Vignette::default();
+        self.memory.death = death_scene::Memory::default();
     }
 
     /// Shows the title scene (`title_scene.rs`) on the map's layers: the frame of a client
@@ -215,7 +223,79 @@ impl MapPresentation {
         let (grid, light) = (&mut self.grid, &mut self.light);
         let layers = (&mut self.free, &mut self.particles);
         let title = &mut self.memory.title;
-        title_scene::present(content, settings, shared, grid, light, layers, title);
+        title_scene::present(content, settings, shared, grid, light, layers, title, None);
+    }
+
+    /// Shows the death scene behind the death screen (`death_scene.rs`): `game` as it ended for
+    /// the scene's `settle` seconds, then the sheet taken from its last frame, drained, turned to
+    /// paper, and burnt away over the title scene. Without a death scene in the content, the run
+    /// as it ended.
+    pub(crate) fn present_death(
+        &mut self,
+        game: &Tracked<Game>,
+        content: &Tracked<GameContent>,
+        settings: &Tracked<Settings>,
+        mode: &Tracked<InputMode>,
+        overlays: &Tracked<DevOverlays>,
+        shared: Shared,
+    ) {
+        let Some((seed, scene)) =
+            (content.0.title()).and_then(|t| Some((t.seed, t.death.as_ref()?)))
+        else {
+            return self.present(game, settings, mode, overlays, shared);
+        };
+        let (layout, effects) = (shared.layout, shared.effects);
+        let since = self.memory.death.since(shared.visual);
+        if !self.memory.death.taken() {
+            self.present(game, settings, mode, overlays, shared);
+            // Nothing is laid out before the host has said how large its surface is.
+            if (effects.motion && since < scene.settle) || layout.cell.min_element() == 0 {
+                return;
+            }
+            // The run's last frame: what the map shows is copied, and the layers emptied.
+            let origin = layout.origin - layout.cell.as_vec2();
+            let glyphs = self.free.glyphs();
+            // The title's grid: the UI console's cells and one more on every side.
+            let (cols, rows) = (shared.console.cols(), shared.console.rows());
+            let extent = IVec2::new(cols as i32, rows as i32) + 2;
+            let on = (origin, extent);
+            // The fire starts where the player died (the perception's viewer).
+            let died = game.world.perception().viewer();
+            let spot = IVec2::new(died.x, died.y);
+            let (grid, light) = (&self.grid, &self.light);
+            let sheet = Sheet::take(scene, seed, grid, light, glyphs, on, spot);
+            self.memory.death.keep(sheet);
+            self.begin();
+        }
+        self.take(Layers::Death);
+        let size = UVec2::new(shared.console.cols(), shared.console.rows());
+        let m = &mut self.memory;
+        let moment = death_scene::cover(scene, layout, size, since, effects, &mut m.death);
+        let (grid, light) = (&mut self.grid, &mut self.light);
+        let layers = (&mut self.free, &mut self.particles);
+        let cover = Some(&m.death.cover);
+        title_scene::present(
+            content,
+            settings,
+            shared,
+            grid,
+            light,
+            layers,
+            &mut m.title,
+            cover,
+        );
+        let layers = (&mut self.free, &mut self.particles);
+        let at = (effects, layout);
+        death_scene::draw(
+            scene,
+            content,
+            settings,
+            at,
+            moment,
+            grid,
+            layers,
+            &mut m.death,
+        );
     }
 
     /// Shows `game` as the frame's actions left it: what moves is tracked, the map grid is
@@ -417,8 +497,9 @@ impl MapPresentation {
     /// all (`ConsoleParams::dim`); all of it under the title scene. Eyes getting used to the light
     /// never lift it (a dark cell never looks lit).
     pub(crate) fn dim(&self) -> f32 {
-        // The title scene's light is its wash, to the last of it: it has no readability floor.
-        if self.memory.owner == Some(Layers::Title) {
+        // The title scene's light is its wash, to the last of it: it has no readability floor
+        // (the death scene's paper has the run's floor in its light).
+        if matches!(self.memory.owner, Some(Layers::Title | Layers::Death)) {
             return 1.0;
         }
         1.0 - self.spell_lights.keep() * self.eyes.factor().min(1.0)
@@ -465,11 +546,14 @@ impl MapPresentation {
         let built = Some(atlas.revision());
         let atlas_changed = std::mem::replace(&mut m.kinds_atlas, built) != built;
         let stale = resend || content_changed || run_changed || palette_changed || atlas_changed;
-        let of = run.map_or(&*content.0, |run| run.world.content());
+        // Under the title scene and the death scene, the client's content: the scenes' own.
+        let played = run.filter(|_| m.owner == Some(Layers::Run));
+        let of = played.map_or(&*content.0, |run| run.world.content());
         let kinds = of.particles();
         let palette = settings.palette;
         // Under the title scene a kind's size is against a dab and its light is the scene's.
-        let title = (m.owner == Some(Layers::Title)).then(|| m.title.dab());
+        let scene = matches!(m.owner, Some(Layers::Title | Layers::Death));
+        let title = scene.then(|| m.title.dab());
         let title_changed = std::mem::replace(&mut m.kinds_title, title) != title;
         let stale = stale || title_changed;
         let rows = stale.then(|| {
