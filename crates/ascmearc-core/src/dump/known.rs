@@ -1,4 +1,4 @@
-//! The `locations`, `traps`, and `ground` layers: what the player knows of the world.
+//! The `locations`, `traps`, `ground`, and `fire` layers: what the player knows of the world.
 
 use super::*;
 
@@ -63,6 +63,28 @@ pub(super) fn trap_rows(view: &PerceptionView<'_>) -> Vec<String> {
         .collect();
     if rows.is_empty() {
         vec!["no known traps".into()]
+    } else {
+        rows
+    }
+}
+
+/// The `fire` layer: every burning cell the player sees (`PerceptionView::blazes`), in position
+/// order, with the terrain it was by id, how long ago it caught, and how long it burns on by that
+/// terrain's `burn`: `(12, 5) tall_grass caught 6 s ago, out in 12 s`; `no fire in sight`.
+pub(super) fn fire_rows(view: &PerceptionView<'_>) -> Vec<String> {
+    let content = view.content();
+    let now = view.time().seconds();
+    let rows: Vec<String> = (view.blazes().into_iter())
+        .map(|(p, blaze)| {
+            let from = content.terrain(blaze.from);
+            let ago = now.saturating_sub(blaze.lit.seconds());
+            let burns = from.burn.map_or(0, |b| u64::from(b.burns));
+            let left = burns.saturating_sub(ago);
+            format!("{p} {} caught {ago} s ago, out in {left} s", from.id)
+        })
+        .collect();
+    if rows.is_empty() {
+        vec!["no fire in sight".into()]
     } else {
         rows
     }

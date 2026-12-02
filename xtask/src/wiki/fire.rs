@@ -1,13 +1,16 @@
 //! Fire: what burns, how long, how soon it spreads, and what it leaves (each terrain's `burn`
-//! table), and the harm of a burning cell (`data/rules/fire.toml`).
+//! table), the harm of a burning cell, and the soot of a burnt-out one (`data/rules/fire.toml`).
 
 use super::util::{Term, capital, damage_link, link};
 use ascmearc_core::content::{Burn, Content, TerrainId};
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
-pub(super) const TABLES: &[(&str, super::Table)] =
-    &[("fire-burnable.md", burnable), ("fire-harm.md", harm)];
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("fire-burnable.md", burnable),
+    ("fire-harm.md", harm),
+    ("fire-soot.md", soot),
+];
 
 /// The terrain that burns, fastest spread first; terrain that burns alike shares a row.
 pub(super) fn burnable(content: &Content) -> String {
@@ -80,6 +83,33 @@ pub(super) fn harm(content: &Content) -> String {
     let mut out = String::from("| Rule | Value |\n|---|---|\n");
     for (rule, value) in rows {
         let _ = writeln!(out, "| {rule} | {value} |");
+    }
+    out
+}
+
+/// The char a burnt-out cell leaves around it and on its own cell (`scorch.rs::burn_out`).
+pub(super) fn soot(content: &Content) -> String {
+    let Some(rules) = content.fire() else {
+        return "Fire leaves no soot in this content.\n".into();
+    };
+    let rows = [
+        ("Each floor cell beside it", rules.soot.to_string()),
+        (
+            "Each floor cell across a corner",
+            (rules.soot / 2).to_string(),
+        ),
+        (
+            "The side of a wall beside it",
+            format!("{} % of the floor's share", ascmearc_core::scorch::WALL),
+        ),
+        (
+            "The floor a web, furniture, or a door burns away to",
+            rules.burnt.to_string(),
+        ),
+    ];
+    let mut out = String::from("| Where | Char |\n|---|---|\n");
+    for (place, value) in rows {
+        let _ = writeln!(out, "| {place} | {value} |");
     }
     out
 }

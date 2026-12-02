@@ -22,6 +22,9 @@
 //! that side), so blood on the far side of a wall stays hidden. Blood is remembered like piles.
 //! Char ([`crate::scorch`]) is seen and remembered by the same rules.
 //!
+//! **Fire** (`world/levels/fire.rs`): a burning cell in sight shows what it was and when it
+//! caught ([`PerceptionView::blaze`]); a remembered one is only its burning terrain, as last seen.
+//!
 //! A cell is **visible** iff it is in line of sight within [`VIEW_RADIUS`] **and** its perceived
 //! light is at least the vision profile's threshold or it lies within the darkvision radius. The
 //! player's own cell is always visible. The profile is the player's **eyes**: their vision
@@ -112,7 +115,7 @@ pub use own::{
     TalentView,
 };
 pub use seen::{
-    AllyView, CellView, Emitter, PerceivedLight, SeenActor, SeenGear, SeenLight, Shape,
+    AllyView, CellView, Emitter, PerceivedLight, SeenActor, SeenBlaze, SeenGear, SeenLight, Shape,
 };
 pub use sensed::Sensed;
 pub use shop::{Sale, ShopView};
