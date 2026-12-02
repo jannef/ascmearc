@@ -9,6 +9,9 @@
 #
 # bevel        the bevel's width inside the ink's edge, in cell widths (a stroke's middle,
 #              further in, is lit as without shape light); the rim is its outer half
+# lean         how much the light must differ across a cell for its glyph to lean fully toward
+#              the brighter side: the difference of the cells on its two sides as a share of its
+#              own light (0.15: 15 %); a smaller difference leans as much less
 # [map]        a run's map: its glyphs, and the creatures and the player as they move
 # [title]      the title scene's painted glyphs
 # [death]      the death scene: the map turned to paper, and the fire's and the paper's dabs
@@ -19,15 +22,16 @@
 # Keep it subtle: a few percent where the light falls across a glyph, nothing in even light.
 
 bevel = 0.12
+lean = 0.15
 
 [map]
-strength = 0.10
-rim = 0.06
+strength = 0.15
+rim = 0.10
 
 [title]
-strength = 0.10
-rim = 0.06
+strength = 0.15
+rim = 0.10
 
 [death]
-strength = 0.10
-rim = 0.06
+strength = 0.15
+rim = 0.10

@@ -117,12 +117,14 @@ pub struct ConsoleParams {
     pub sdf_scale: f32,
     /// Shape light (`shape.wgsl`, [`light_lean`](super::light_lean)): how much the side of a
     /// lit glyph's stroke facing the light gains (and the far side loses) on its bevel, how
-    /// much more its rim on the lit side, and the bevel's width in pixels of the cell. With
+    /// much more its rim on the lit side, the bevel's width in pixels of the cell, and the share
+    /// of a cell's light by which it must differ across the cell to lean fully. With
     /// `shape_strength` and `shape_rim` both 0 (the UI console's) it is off, and the console
     /// draws exactly as without it.
     pub shape_strength: f32,
     pub shape_rim: f32,
     pub shape_bevel: f32,
+    pub shape_lean: f32,
 }
 
 /// The map console's burn mask (#2400, #2421): the console burnt away pixel by pixel, in pieces
@@ -313,8 +315,14 @@ pub const LUMA: [f32; 3] = [0.2126, 0.7152, 0.0722];
 /// cell. `luma` is a cell's brightness where it is lit ([`LightGrid::luma`]), `cell` a cell's
 /// size in pixels. Toward where the light is brighter, in pixels' directions: a unit direction
 /// times how strongly, at most 1, the difference of the cells either side (one not lit counts
-/// as `t` itself) over `t`'s own brightness; zero on a cell not lit or in even light.
-pub fn light_lean(luma: impl Fn([i32; 2]) -> Option<f32>, t: [i32; 2], cell: [f32; 2]) -> [f32; 2] {
+/// as `t` itself) over `t`'s own brightness, over `full` (the share at which it leans fully);
+/// zero on a cell not lit or in even light.
+pub fn light_lean(
+    luma: impl Fn([i32; 2]) -> Option<f32>,
+    t: [i32; 2],
+    cell: [f32; 2],
+    full: f32,
+) -> [f32; 2] {
     let Some(own) = luma(t) else {
         return [0.0; 2];
     };
@@ -328,7 +336,7 @@ pub fn light_lean(luma: impl Fn([i32; 2]) -> Option<f32>, t: [i32; 2], cell: [f3
     if size <= 0.0 {
         return [0.0; 2];
     }
-    let amount = (g[0].hypot(g[1]) / own.max(1e-4)).min(1.0);
+    let amount = (g[0].hypot(g[1]) / own.max(1e-4) / full.max(1e-6)).min(1.0);
     [d[0] / size * amount, d[1] / size * amount]
 }
 
@@ -340,6 +348,7 @@ pub fn light_lean_at(
     luma: impl Fn([i32; 2]) -> Option<f32>,
     at: [f32; 2],
     cell: [f32; 2],
+    full: f32,
 ) -> [f32; 2] {
     let p = [at[0] - 0.5, at[1] - 0.5];
     let base = [p[0].floor(), p[1].floor()];
@@ -351,7 +360,7 @@ pub fn light_lean_at(
         let weight = wx * wy;
         if weight > 0.0 {
             let t = [base[0] as i32 + dx, base[1] as i32 + dy];
-            let l = light_lean(&luma, t, cell);
+            let l = light_lean(&luma, t, cell, full);
             lean = [lean[0] + l[0] * weight, lean[1] + l[1] * weight];
         }
     }

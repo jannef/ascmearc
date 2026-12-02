@@ -246,7 +246,8 @@ pub(super) fn draw(
             let most = if effects.glow { f32::MAX } else { 1.0 };
             sheet.marks(scene, moment, most, glyphs);
             // Shape light (#2293): the fire's and the paper's dabs lit by their shapes.
-            let shape = content.0.shape_light().death;
+            let shape = content.0.shape_light();
+            let shape = (shape, shape.death);
             for glyph in glyphs.iter_mut() {
                 *glyph = glyph.shaped(light, grid, shape);
             }

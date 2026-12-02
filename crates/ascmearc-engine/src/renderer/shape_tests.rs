@@ -14,6 +14,7 @@ const BLACK: [u8; 4] = [0, 0, 0, 255];
 const STRENGTH: f32 = 0.3;
 const RIM: f32 = 0.1;
 const BEVEL: f32 = 1.0;
+const LEAN: f32 = 0.5;
 
 /// Slot 1: ink in its columns 1 and 2; its distance field a byte a column (outside 0.5, inside
 /// 0.875). Slot 0 far from any ink.
@@ -58,6 +59,7 @@ fn map(inked: bool, strength: f32, rim: f32) -> Frame {
     p.shape_strength = strength;
     p.shape_rim = rim;
     p.shape_bevel = BEVEL;
+    p.shape_lean = LEAN;
     let mut cells = Cells {
         size: [4, 1],
         glyphs: vec![0; 16],
@@ -140,7 +142,7 @@ fn a_free_glyph_is_lit_by_its_shape_as_its_cell_would_be() {
     let in_cell = drawn(&gpu, &map(true, STRENGTH, RIM));
     let unshaped = drawn(&gpu, &map(true, 0.0, 0.0))[16 + 5];
     let grid = grid();
-    let lean = light_lean_at(|t| grid.luma(t), [2.5, 1.5], [4.0; 2]);
+    let lean = light_lean_at(|t| grid.luma(t), [2.5, 1.5], [4.0; 2], LEAN);
     assert!(lean[0] < 0.0 && lean[1] == 0.0, "{lean:?}");
     let mut free = map(false, STRENGTH, RIM);
     let color = [
@@ -181,9 +183,9 @@ fn the_lean_between_cells_is_their_leans_weighed() {
     let grid = grid();
     let luma = |t| grid.luma(t);
     let cell = [4.0; 2];
-    let own = |t| crate::frontend::light_lean(luma, t, cell);
-    assert_eq!(light_lean_at(luma, [2.5, 1.5], cell), own([2, 1]));
-    let half = light_lean_at(luma, [3.0, 1.5], cell);
+    let own = |t| crate::frontend::light_lean(luma, t, cell, LEAN);
+    assert_eq!(light_lean_at(luma, [2.5, 1.5], cell, LEAN), own([2, 1]));
+    let half = light_lean_at(luma, [3.0, 1.5], cell, LEAN);
     let [a, b] = [own([2, 1]), own([3, 1])];
     assert!(
         (half[0] - 0.5 * (a[0] + b[0])).abs() < 1e-6,

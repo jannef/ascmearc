@@ -300,10 +300,10 @@ fn walk(start: vec2<f32>, stop: vec2<f32>) -> Way {
 // The way the grid's light falls across console cell `cell`, for shape light (`shape_gain` in
 // `shape.wgsl`): toward where it is brighter, in pixels' directions (`cell_size` a cell), a unit
 // direction times how strongly, at most 1: the difference of the cells on either side (a side
-// that is not lit counts as the cell itself) over the cell's own brightness. Zero on a cell that
-// is not lit, or where the light is even. One value a cell, so a glyph is lit by one lean
+// that is not lit counts as the cell itself) over the cell's own brightness, over `full`, the
+// share at which it leans fully. Zero on a cell that is not lit, or where the light is even. One value a cell, so a glyph is lit by one lean
 // whole; `frontend::light_lean` mirrors it for the free glyphs, which take it between cells.
-fn light_lean(cell: vec2<i32>, cell_size: vec2<f32>) -> vec2<f32> {
+fn light_lean(cell: vec2<i32>, cell_size: vec2<f32>, full: f32) -> vec2<f32> {
     let t = cell + vec2(MARGIN);
     if (flags_at(t).r & LIT) == 0u {
         return vec2(0.0);
@@ -318,7 +318,7 @@ fn light_lean(cell: vec2<i32>, cell_size: vec2<f32>) -> vec2<f32> {
     if size <= 0.0 {
         return vec2(0.0);
     }
-    return d / size * min(length(g) / max(own, 1e-4), 1.0);
+    return d / size * min(length(g) / max(own, 1e-4) / max(full, 1e-6), 1.0);
 }
 
 // The brightness (luma) of light grid cell `t`'s light, or `none` where it is not lit.

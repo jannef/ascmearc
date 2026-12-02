@@ -126,6 +126,7 @@ pub(super) fn console(p: &ConsoleParams) -> Packed {
         .f32("shape_strength", p.shape_strength)
         .f32("shape_rim", p.shape_rim)
         .f32("shape_bevel", p.shape_bevel)
+        .f32("shape_lean", p.shape_lean)
         .end(8)
 }
 
@@ -498,7 +499,7 @@ mod tests {
             ..ConsoleParams::default()
         };
         let bytes = console(&p);
-        assert_eq!(bytes.len(), 104);
+        assert_eq!(bytes.len(), 112);
         assert_eq!(bytes[64..68], (-2i32).to_ne_bytes());
         assert_eq!(bytes[68..72], 7i32.to_ne_bytes());
     }

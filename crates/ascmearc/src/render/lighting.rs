@@ -732,21 +732,27 @@ impl VisualLight {
     }
 
     /// The way the light falls across a glyph whose centre is at level position `at`
-    /// (fractional), its cells `cell` pixels, for shape light (#2293): toward where it is
+    /// (fractional), its cells `cell` pixels, leaning fully at `full` (`ShapeLight::lean`), for
+    /// shape light (#2293): toward where it is
     /// brighter, in the screen's directions, at most 1 long (`frontend::light_lean_at`, which
     /// mirrors the console shader's `light_lean`): at a cell's centre the lean the console
     /// lights that cell's glyph with, between cells passing smoothly from one to the next. Zero
     /// where nothing about it is lit.
-    pub fn lean(&self, at: Vec2, cell: Vec2) -> Vec2 {
+    pub fn lean(&self, at: Vec2, cell: Vec2, full: f32) -> Vec2 {
         let luma = |[x, y]: [i32; 2]| {
             let c = IVec2::new(x, y);
             let i = cell_index(IVec2::ZERO, self.size, c)?;
             let rgb = self.cells[i].rgb;
             let [r, g, b] = frontend::LUMA;
-            (self.flags[i] & LIT != 0).then(|| r * rgb.x + g * rgb.y + b * rgb.z)
+            (self.flags[i] & LIT != 0).then_some(r * rgb.x + g * rgb.y + b * rgb.z)
         };
         let p = at - self.origin.as_vec2();
-        Vec2::from(frontend::light_lean_at(luma, p.to_array(), cell.to_array()))
+        Vec2::from(frontend::light_lean_at(
+            luma,
+            p.to_array(),
+            cell.to_array(),
+            full,
+        ))
     }
 
     /// The grid's light at level position `at`, interpolated like the console shader does

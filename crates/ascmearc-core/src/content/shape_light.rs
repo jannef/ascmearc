@@ -10,11 +10,15 @@
 use super::ContentError;
 use serde::Deserialize;
 
-/// Shape light's numbers: the bevel's width, and each scene's strength.
+/// Shape light's numbers: the bevel's width, how readily the light leans, and each scene's
+/// strength.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct ShapeLight {
     /// The bevel's width inside the ink's edge, in cell widths.
     pub bevel: f32,
+    /// The share of a cell's light by which the light on its two sides must differ for a glyph
+    /// there to lean fully toward the brighter side; less leans less.
+    pub lean: f32,
     /// A run's map, its creatures and the player.
     pub map: ShapeStrength,
     /// The title scene's painted glyphs.
@@ -45,6 +49,7 @@ impl ShapeStrength {
 #[serde(deny_unknown_fields)]
 struct File {
     bevel: f32,
+    lean: f32,
     #[serde(default)]
     map: ShapeStrength,
     #[serde(default)]
@@ -60,6 +65,9 @@ pub(super) fn parse(path: &str, text: &str) -> Result<ShapeLight, ContentError> 
     if !(file.bevel.is_finite() && file.bevel > 0.0) {
         return Err(err("`bevel` is cell widths, above 0".into()));
     }
+    if !(file.lean.is_finite() && file.lean > 0.0) {
+        return Err(err("`lean` is a share, above 0".into()));
+    }
     let scenes = [
         ("map", file.map),
         ("title", file.title),
@@ -72,6 +80,7 @@ pub(super) fn parse(path: &str, text: &str) -> Result<ShapeLight, ContentError> 
     }
     Ok(ShapeLight {
         bevel: file.bevel,
+        lean: file.lean,
         map: file.map,
         title: file.title,
         death: file.death,
@@ -83,12 +92,12 @@ mod tests {
     use super::*;
     use crate::test_support::builtin as content;
 
-    const SHAPE: &str = "bevel = 0.1\n\n[map]\nstrength = 0.1\nrim = 0.05\n";
+    const SHAPE: &str = "bevel = 0.1\nlean = 0.2\n\n[map]\nstrength = 0.1\nrim = 0.05\n";
 
     #[test]
     fn reads_the_bevel_and_each_scene() {
         let shape = parse("shape_light.toml", SHAPE).expect("parses");
-        assert_eq!(shape.bevel, 0.1);
+        assert_eq!((shape.bevel, shape.lean), (0.1, 0.2));
         assert_eq!((shape.map.strength, shape.map.rim), (0.1, 0.05));
         assert!(shape.map.is_on());
         assert!(!shape.title.is_on(), "a scene left out is off");
@@ -99,6 +108,7 @@ mod tests {
         for bad in [
             SHAPE.replace("bevel = 0.1", "bevel = 0"),
             SHAPE.replace("bevel = 0.1\n", ""),
+            SHAPE.replace("lean = 0.2", "lean = 0"),
             SHAPE.replace("strength = 0.1", "strength = -0.1"),
             SHAPE.replace("rim = 0.05", "rim = 2"),
             SHAPE.replace("rim = 0.05", "rim = 0.05\nglow = 1"),

@@ -596,15 +596,15 @@ modes and with reduced effects too (it is lighting, not an effect). The way the 
 across a glyph is its cell's **lean** (`lighting.wgsl::light_lean`): the difference of the grid
 light's brightness (luma) in the cells either side, across and down (a side not lit counts as
 the cell itself), as a direction in pixels times how strongly, the difference over the cell's
-own brightness, at most 1; one lean a cell, so a glyph is lit by one lean whole, and none in even
+own brightness over `lean` (the share at which it leans fully), at most 1; one lean a cell, so a glyph is lit by one lean whole, and none in even
 light. The stroke's shape is the atlas's distance field about the pixel
 (`sdf.wgsl::sdf_shape`: the distance and the gradient, the outward normal). `shape.wgsl::shape_gain`
 then scales the lit ink: `1 + strength · bevel · (n · lean) + rim · edge · max(n · lean, 0)`,
 where `bevel` falls from 1 at the ink's edge to 0 `bevel` cell widths inside it (a stroke's
 middle stays as its light makes it) and `edge` over its outer half: the side facing the light a
-touch brighter, the far side darker, a faint rim on the lit edge. It applies last, over the lit
-(and glowing) colour, and never takes a channel across 1 that was not (`shape_lit`: shape light
-alone blooms nothing). Remembered (unlit) cells take none. In dynamic light the lean is the
+touch brighter, the far side darker, a faint rim on the lit edge. It applies last, over the lit colour,
+its hue kept and its brightest channel held at 1 (`shape_lit`: shape light alone blooms
+nothing); a glyph already past 1 (a glowing one) is left as it is. Remembered (unlit) cells take none. In dynamic light the lean is the
 grid's alone (the point lights are not in it): their own lean is the glyph normals above.
 **The same on the free glyphs**: `shape_gain` is joined into `free_glyph.wgsl` too, and a free
 glyph made with `FreeGlyph::shaped` carries the lean in its vertex, worked out by the client from

@@ -12,11 +12,10 @@
 // and the outer half of the bevel on the lit side up to `rim` more again, a faint rim where the
 // light grazes the edge. Exactly 1 where the field is flat or nothing leans.
 fn shape_gain(shape: SdfShape, lean: vec2<f32>, strength: f32, rim: f32, bevel: f32) -> f32 {
-    let size = length(shape.gradient);
-    if size <= 1e-4 {
-        return 1.0;
-    }
-    let facing = dot(shape.gradient / size, lean);
+    // The outward normal, shorter where the field is flatter than a distance field's (a
+    // stroke's middle, as thin as the reads are apart): there the stroke faces no way.
+    let normal = shape.gradient / max(length(shape.gradient), 1.0);
+    let facing = dot(normal, lean);
     let depth = max(-shape.outside, 0.0);
     let width = max(bevel, 1e-3);
     let slope = 1.0 - smoothstep(0.0, width, depth);
@@ -24,9 +23,14 @@ fn shape_gain(shape: SdfShape, lean: vec2<f32>, strength: f32, rim: f32, bevel: 
     return 1.0 + strength * slope * facing + rim * edge * max(facing, 0.0);
 }
 
-// `color` (linear, lit) times `gain` (`shape_gain`), never across 1 where it was not past it:
-// shape light alone makes nothing bloom.
+// `color` (linear, lit) times `gain` (`shape_gain`), its hue kept and its brightest channel
+// never past 1, so shape light alone makes nothing bloom; a glyph already past 1 (a glowing
+// one, a light of its own) is left as it is.
 fn shape_lit(color: vec3<f32>, gain: f32) -> vec3<f32> {
+    let peak = max(color.r, max(color.g, color.b));
+    if peak > 1.0 {
+        return color;
+    }
     let shaped = color * gain;
-    return select(shaped, min(shaped, vec3(1.0)), color <= vec3(1.0));
+    return shaped / max(max(shaped.r, max(shaped.g, shaped.b)), 1.0);
 }

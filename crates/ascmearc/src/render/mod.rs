@@ -74,7 +74,7 @@ use crate::frontend;
 use crate::game::GameContent;
 use crate::settings::{Lighting, Palette, Role, Settings};
 use anim::AnimTable;
-use ascmearc_core::content::ShapeStrength;
+use ascmearc_core::content::{ShapeLight, ShapeStrength};
 use atlas::{Font, GlyphAtlas, glyph_set};
 use console::Console;
 use glam::{UVec2, Vec2};
@@ -233,14 +233,14 @@ impl Rendering {
     /// what changed since the last frame of their cells, the atlas, and the animation table,
     /// or all of them when the host asked again (`resend`). `dim` is how much the spell
     /// effects darken the map (`MapPresentation::dim`); `shape` is shape light's strength on the
-    /// map and its bevel in cell widths (`MapPresentation::shape_light`). With `glass`, the UI's glass panels'
+    /// map and its numbers (`MapPresentation::shape_light`). With `glass`, the UI's glass panels'
     /// backgrounds are packed clear ([`Console::glaze`]), for a frost under them. A step of
     /// `Client::frame`, after the presentation.
     pub(crate) fn compose(
         &mut self,
         resend: bool,
         dim: f32,
-        shape: (ShapeStrength, f32),
+        shape: (ShapeStrength, ShapeLight),
         glass: bool,
         console: &mut Console,
         grid: &mut MapGrid,
@@ -288,6 +288,7 @@ impl Rendering {
                 shape_strength: 0.0,
                 shape_rim: 0.0,
                 shape_bevel: 0.0,
+                shape_lean: 0.0,
             }
         };
         let screen = Rect::from_corners(Vec2::ZERO, layout.window.as_vec2());
@@ -297,7 +298,8 @@ impl Rendering {
             dim,
             shape_strength: shape.0.strength,
             shape_rim: shape.0.rim,
-            shape_bevel: shape.1 * layout.cell.x as f32,
+            shape_bevel: shape.1.bevel * layout.cell.x as f32,
+            shape_lean: shape.1.lean,
             ..params(
                 &grid.console,
                 grid.origin,

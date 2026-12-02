@@ -22,7 +22,7 @@ use super::lighting::VisualLight;
 use crate::frontend::{self, GLYPH_CRISP, GLYPH_MORPH, GLYPH_SHAPED, GLYPH_SKY, GlyphVertex};
 use crate::render::Rect;
 use crate::render::color::LinearRgba;
-use ascmearc_core::content::ShapeStrength;
+use ascmearc_core::content::{ShapeLight, ShapeStrength};
 use glam::{UVec2, Vec2};
 
 /// One glyph on the free-glyph layer. [`FreeGlyph::upright`] makes the plain one; a caller
@@ -67,16 +67,21 @@ impl FreeGlyph {
         }
     }
 
-    /// The glyph lit by its shape at its scene's strength `strength`, the way the light falls
-    /// across it read from `light` at its centre on `grid` ([`VisualLight::lean`]); as it is
-    /// when the scene's shape light is off.
-    pub fn shaped(self, light: &VisualLight, grid: &MapGrid, strength: ShapeStrength) -> Self {
+    /// The glyph lit by its shape at its scene's strength `strength` (of `shape`), the way the
+    /// light falls across it read from `light` at its centre on `grid` ([`VisualLight::lean`]);
+    /// as it is when the scene's shape light is off.
+    pub fn shaped(
+        self,
+        light: &VisualLight,
+        grid: &MapGrid,
+        (shape, strength): (&ShapeLight, ShapeStrength),
+    ) -> Self {
         if !strength.is_on() {
             return self;
         }
         let centre = grid.to_level(self.pos + grid.cell * 0.5);
         let shape = GlyphShape {
-            lean: light.lean(centre, grid.cell),
+            lean: light.lean(centre, grid.cell, shape.lean),
             strength: strength.strength,
             rim: strength.rim,
         };

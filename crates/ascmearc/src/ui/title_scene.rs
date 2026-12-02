@@ -243,7 +243,8 @@ pub(super) fn present(
         let most = if effects.glow { f32::MAX } else { 1.0 };
         dabs.clear();
         // Shape light (#2293): the painted glyphs lit by their shapes, by the wash's light.
-        let shape = content.0.shape_light().title;
+        let shape = content.0.shape_light();
+        let shape = (shape, shape.title);
         let (grid, light) = (&*grid, &*light);
         painting.draw(scene, now, moves, |mark| {
             let rgb = mark.rgb.min(Vec3::splat(most));

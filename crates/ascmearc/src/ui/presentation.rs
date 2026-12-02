@@ -462,7 +462,7 @@ impl MapPresentation {
         sounds::emit(game, grid, visual, effects, settings, &self.sounds, free);
         sensed::emit(game, grid, settings, free);
         // The dead fading, under the living.
-        let shape = game.world.content().shape_light().map;
+        let shape = game.world.content().shape_light();
         dying::emit(grid, visual, settings, (light, shape), &self.dying, free);
         glyphs::emit(
             game,
@@ -525,17 +525,17 @@ impl MapPresentation {
     }
 
     /// Shape light of the scene on the map's layers (`data/shape_light.toml`, #2293): its
-    /// strength on the map, and the bevel in cell widths. A run's from its own content, the
+    /// strength on the map, and the numbers it is of. A run's from its own content, the
     /// title scene's and the death scene's from the client's `content`, as their glyphs take
     /// it.
     pub(crate) fn shape_light(
         &self,
         content: &Content,
         run: Option<&Tracked<Game>>,
-    ) -> (ShapeStrength, f32) {
+    ) -> (ShapeStrength, ShapeLight) {
         let of = |c: &Content, pick: fn(&ShapeLight) -> ShapeStrength| {
-            let shape = c.shape_light();
-            (pick(shape), shape.bevel)
+            let shape = *c.shape_light();
+            (pick(&shape), shape)
         };
         match (self.memory.owner, run) {
             (Some(Layers::Title), _) => of(content, |s| s.title),
