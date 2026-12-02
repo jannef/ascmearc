@@ -454,7 +454,7 @@ count compares `i128`s.
   the longest tail and `2g` is refused at the `[loop]` (so a tail reaches at most the next
   pass); then the stretch from pass 1's start to pass 2's holds every count the piece ever
   reaches.
-- The refusal is placed at the note whose onset first passes the count: "bar 1:3: 3 notes
+- The refusal is placed at the note whose onset first reaches the peak: "bar 1:3: 3 notes
   sound at once, the limit is 2 (A holds 2)", with ", pass 2" when that is under the first
   pass's tails; a channel's: "bar 1:3: voice A sounds 2 notes at once, its [[voice]].voices
   is 1".

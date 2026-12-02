@@ -319,7 +319,7 @@ fn sweep(intervals: &[Interval], channels: usize) -> Voices {
 }
 
 /// Counts the voices and refuses a piece past `limit` (`limits.toml`'s `voices`), or a channel
-/// past its `[[voice]].voices`, at the note where the count is first passed: "bar 97:4: 55
+/// past its `[[voice]].voices`, at the note where its peak is first reached: "bar 97:4: 55
 /// notes sound at once, the limit is 52 (Vl1 holds 6)". A looped piece whose pass is too short
 /// for its tails is refused at its `[loop]`.
 ///

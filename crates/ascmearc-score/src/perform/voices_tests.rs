@@ -190,7 +190,7 @@ fn a_pass_no_longer_than_its_tail_and_two_guards_is_refused_at_the_loop() {
 }
 
 #[test]
-fn a_piece_past_the_limit_is_refused_at_the_note_that_passes_it() {
+fn a_piece_past_the_limit_is_refused_at_its_peak() {
     let perf = TWO_PERF;
     // A's C rings under its E (0.2 s): three sound at E, line 9 column 4.
     let tails = [200_000, 1];
@@ -246,6 +246,22 @@ fn a_refusal_on_a_later_pass_names_the_pass() {
 #[should_panic(expected = "1 tails for 2 channels")]
 fn tails_not_one_a_channel_are_the_callers_mistake() {
     let _ = checked(TWO, TWO_PERF, &[1], 52);
+}
+
+#[test]
+fn a_refusal_names_the_peak_not_the_first_note_past_the_limit() {
+    // A limit of 1 is first passed where B starts (bar 1:2, 2 sound), but the refusal names
+    // the peak, 3 at A's E.
+    match checked(TWO, TWO_PERF, &[200_000, 1], 1) {
+        Err(PieceError::Score(d)) => {
+            assert_eq!((d.line, d.column), (9, 4), "{}", d.message);
+            assert_eq!(
+                d.message,
+                "bar 1:3: 3 notes sound at once, the limit is 1 (A holds 2)"
+            );
+        }
+        other => panic!("{other:?}"),
+    }
 }
 
 #[test]

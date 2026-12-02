@@ -1197,8 +1197,8 @@ a4 = 440.0          # Hz
 **The loader counts the voices.** For each piece, core computes the most notes that ever sound
 at once, in all and for each channel, and a piece that passes `voices`, or a channel that
 passes its own, **fails the load**: "bar 97:4: 85 notes sound at once, the limit is 80 (Vl1
-holds 9)", at the note where the count is first passed (and with "pass 2" when that is under
-the tails of the first pass). So a piece that loads never steals, on any machine, and thinning
+holds 9)", at the note where the count first reaches its peak (and with "pass 2" when that
+is under the tails of the first pass). So a piece that loads never steals, on any machine, and thinning
 the canon to fit is a transcriber's choice made in the score, not an accident of the mixer.
 
 The count is exact about seconds and deliberately generous by a few samples, so that it holds
@@ -1328,7 +1328,7 @@ it is at 48. No pool size is right for both. So there is a second number, `[musi
 - **A piece past it is not silenced and loses no voice.** It is made at the rate divided by
   a whole number, and each of its frames is written that many times (§11.5). With the
   starting numbers the *Vorspiel* is made at the device's own rate up to 192 kHz, and above
-  that at a half, a third, or a quarter of it: never under 176 400 Hz.
+  that at a half or a quarter of it: never under 176 400 Hz.
 - The budget is one stream's. One piece plays at a time today; when a second place brings a
   crossfade of two, that design says how they share it.
 
@@ -2543,8 +2543,8 @@ of a 256-frame block's 5.3. By the one measurement there is (#2307: 16 ns for th
 voice of four layers, before the filter) it is a quarter of that. The cursor adds a
 comparison a note. If the note voice measures at twice the planning figure, it is still far
 inside the block; if at ten times, the number comes down as §9.4 says. At 192 kHz it is four times
-as much, and above that the budget holds it near there: the piece is made at a half, a
-third, or a quarter of the rate, never under 176.4 kHz, and held (§11.5).
+as much, and above that the budget holds it near there: the *Vorspiel*'s 62 are made at a
+half or a quarter of the rate, never under 176.4 kHz, and held (§11.5).
 
 **The worklet** (M6b measures). The same work in wasm, in blocks of 128 frames (2.7 ms at
 48 kHz; 0.67 ms where the browser's context is at 192 kHz): estimated at 0.4 to 0.8 ms a
