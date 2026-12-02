@@ -36,7 +36,7 @@ Twenty ideas, after the owner's answers (§9):
 
 | Status | Ideas |
 |---|---|
-| Built | 8 (#2270); 9, which became a morph into the corpse (#2271); 2, rising light only (#2337); 1 (#2340); 12 (#2346); 7 (#2353); 3 on the overworld (#2338) and the other outdoor levels (#2366); 10 (#2358); 11 (#2369); 13 (#2360); 14 (#2268); 16 (#2361); 18 (#2373); 19 (#2376); 15 (#PR) |
+| Built | 8 (#2270); 9, which became a morph into the corpse (#2271); 2, rising light only (#2337); 1 (#2340); 12 (#2346); 7 (#2353); 3 on the overworld (#2338) and the other outdoor levels (#2366); 10 (#2358); 11 (#2369); 13 (#2360); 14 (#2268); 16 (#2361); 18 (#2373); 19 (#2376); 15 (#2455) |
 | Removed for good | 6 tunnel vision (the owner, 2026-12-02) |
 | Struck | 17 the shock ripple as an approximation |
 | Waits for the weather rules to have it (thunder, fog) | 4 far lightning; 5 morning mist |
@@ -58,7 +58,7 @@ Twenty ideas, after the owner's answers (§9):
 | 12 | Breath in the cold | in freezing air, living things puff a faint mist now and then | free glyphs | no | built (#2346) |
 | 13 | Fireflies | on warm clear nights, a few small lights wander over grass | free glyphs | no | built (#2360) |
 | 14 | Drips | in caves, a rare drop falls and leaves a tiny ring | free glyphs | no | built (#2268: `data/particles/drips.toml`) |
-| 15 | Gathering mana | at a cast, a few specks in the school's colour are drawn into the caster | particles | no | built (#PR) |
+| 15 | Gathering mana | at a cast, a few specks in the school's colour are drawn into the caster | particles | no | built (#2455) |
 | 16 | Rooms you can feel | a cold room's floor glitters now and then; a hot room's air wavers | cell animation, cell fx | no | built (#2361) |
 | 17 | Shock ripple | a blast's pressure passes outward as a ring of wavering air | cell fx | the true ripple: the screen pass | struck |
 | 18 | Text that settles | a new message is a touch brighter for a third of a second | UI console | no | built (#2373) |
@@ -350,7 +350,7 @@ written:
 
 ### 4.15 Gathering mana
 
-**Built** (#PR; `ui/gathering.rs`, `data/particles/mana.toml`). The owner struck it once as too
+**Built** (#2455; `ui/gathering.rs`, `data/particles/mana.toml`). The owner struck it once as too
 close to the cut spell circles, then wanted it (2026-12-02): a brief flourish, never a lasting
 mark.
 
@@ -489,7 +489,7 @@ The ranking as drafted; the last column is where each idea stands after the owne
 | 17 | 17 | Shock ripple | 3 | M | high as an approximation | the true one: the screen pass | struck |
 | 18 | 5 | Morning mist | 3 | M | high: may read as fog | no | waits for fog |
 | 19 | 20 | The world sways | 3 | M once there is a scene pass | medium | **yes**: E3, with it | |
-| 20 | 15 | Gathering mana | 2 | S | high: close to the cut spell circles | no | built (#PR) |
+| 20 | 15 | Gathering mana | 2 | S | high: close to the cut spell circles | no | built (#2455) |
 
 ## 6. The first batch
 
