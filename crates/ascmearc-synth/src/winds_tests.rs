@@ -457,7 +457,7 @@ fn a_breath_past_what_the_rate_carries_is_silent_and_one_near_it_is_faded() {
 
 #[test]
 fn a_formant_left_out_is_not_there() {
-    assert!(Formants::new(&[None; MAX_FORMANTS], 48000.0).is_none());
+    assert!(Formants::<1>::new(&[None; MAX_FORMANTS], 48000.0).is_none());
     // A bell of 0 dB passes everything unchanged.
     let mut flat = Formants::new(&[formant(1000.0, 0.0, 3.0), None, None], 48000.0).expect("one");
     for n in 0..1000 {

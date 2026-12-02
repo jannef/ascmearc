@@ -18,50 +18,63 @@
 use crate::filter::{Coeffs, Svf, near_top};
 use crate::sound::{Formant, MAX_FORMANTS};
 
-/// One peak: its coefficients, its `k (A² − 1)`, and its state.
+/// One peak: its coefficients, its `k (A² − 1)`, and a state for each of `N` lanes.
 #[derive(Clone, Copy, Debug)]
-struct Peak {
+struct Peak<const N: usize> {
     coeffs: Coeffs,
     m1: f64,
-    svf: Svf,
+    svf: [Svf; N],
 }
 
-impl Peak {
-    fn new(formant: &Formant, rate: f64) -> Peak {
+impl<const N: usize> Peak<N> {
+    fn new(formant: &Formant, rate: f64) -> Peak<N> {
         let gain = formant.gain * near_top(formant.freq, rate);
         let a = libm::pow(10.0, gain / 40.0);
         let q = formant.q * a;
         Peak {
             coeffs: Coeffs::new(formant.freq, q, rate),
             m1: (1.0 / q) * (a * a - 1.0),
-            svf: Svf::default(),
+            svf: [Svf::default(); N],
         }
     }
 }
 
-/// A layer's formants, sounding.
+/// A layer's formants, sounding, over `N` lanes (`lanes.rs`).
 #[derive(Clone, Copy, Debug)]
-pub(crate) struct Formants {
-    peaks: [Option<Peak>; MAX_FORMANTS],
+pub(crate) struct Formants<const N: usize = 1> {
+    peaks: [Option<Peak<N>>; MAX_FORMANTS],
 }
 
-impl Formants {
+impl<const N: usize> Formants<N> {
     /// The layer's `formants` on a device at `rate`; `None` when it has none.
-    pub(crate) fn new(formants: &[Option<Formant>; MAX_FORMANTS], rate: f64) -> Option<Formants> {
+    pub(crate) fn new(
+        formants: &[Option<Formant>; MAX_FORMANTS],
+        rate: f64,
+    ) -> Option<Formants<N>> {
         formants.iter().any(Option::is_some).then(|| Formants {
             peaks: formants.map(|formant| formant.map(|formant| Peak::new(&formant, rate))),
         })
     }
 
-    /// `x` through every peak, in the written order.
-    pub(crate) fn tick(&mut self, mut x: f64) -> f64 {
+    /// Each lane through every peak, in the written order.
+    pub(crate) fn lanes(&mut self, mut x: [f64; N]) -> [f64; N] {
         for peak in self.peaks.iter_mut().flatten() {
-            x += peak.m1 * peak.svf.band(&peak.coeffs, x);
+            for (lane, svf) in x.iter_mut().zip(&mut peak.svf) {
+                *lane += peak.m1 * svf.band(&peak.coeffs, *lane);
+            }
         }
         x
     }
 
     pub(crate) fn quiet(&self) -> bool {
-        self.peaks.iter().flatten().all(|peak| peak.svf.quiet())
+        (self.peaks.iter().flatten()).all(|peak| peak.svf.iter().all(Svf::quiet))
+    }
+}
+
+#[cfg(test)]
+impl Formants {
+    /// `x` through every peak: the one lane's [`Formants::lanes`].
+    pub(crate) fn tick(&mut self, x: f64) -> f64 {
+        self.lanes([x])[0]
     }
 }

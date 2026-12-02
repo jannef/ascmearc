@@ -14,8 +14,8 @@
 # width and a unison is heard from several places. The back rows sit back only by level: the
 # horns 5 dB under the winds' reference (the brass patches are already darker when soft), as
 # the room has no send of its own per voice. A string voice is a section (five copies in
-# unison, mono: a section's own spread would need stereo note voices, docs/dev/music.md "Mono
-# sections"); every other voice is one player. Players in unison beat rather than fuse: the
+# unison, spread a little across the section's own width around its seat: docs/dev/music.md
+# "Stereo sections"); every other voice is one player. Players in unison beat rather than fuse: the
 # horn's and the bassoon's patches are two copies a few cents apart from drawn starts, so the
 # bassoons' unison B-flat from bar 5 and the horns' held notes are not one thick, pure tone.
 #

@@ -8,15 +8,21 @@ buzz at 44100 Hz: 4ab24b3a763c020b
   11025 samples (0.2500 s), peak 0.5117, rms 0.0880, dc -0.00010, 47 crossings, centroid 338 Hz, -19.14 LUFS
 buzz, bent at 44100 Hz: 70ec394057bcb139
   11025 samples (0.2500 s), peak 1.0108, rms 0.2650, dc +0.00001, 71 crossings, centroid 398 Hz, -9.61 LUFS
+wide at 44100 Hz: e95ce8d05c278b87
+  11025 samples (0.2500 s), peak 0.4939, rms 0.0797, dc -0.00000, 121 crossings, centroid 514 Hz, -18.81 LUFS
 sine at 48000 Hz: f1015c7d2d763390
   12000 samples (0.2500 s), peak 0.1177, rms 0.0443, dc -0.00001, 64 crossings, centroid 185 Hz, -24.66 LUFS
 buzz at 48000 Hz: d7b33c167f982dbb
   12000 samples (0.2500 s), peak 0.5093, rms 0.0855, dc -0.00010, 47 crossings, centroid 339 Hz, -19.34 LUFS
 buzz, bent at 48000 Hz: 3e4db511323df6d2
   12000 samples (0.2500 s), peak 1.0329, rms 0.2633, dc -0.00000, 71 crossings, centroid 400 Hz, -9.60 LUFS
+wide at 48000 Hz: 9f2f27a9da87c7d6
+  12000 samples (0.2500 s), peak 0.4790, rms 0.0777, dc -0.00000, 121 crossings, centroid 514 Hz, -19.00 LUFS
 sine at 96000 Hz: ae71d01e03693517
   24000 samples (0.2500 s), peak 0.1183, rms 0.0363, dc -0.00003, 64 crossings, centroid 185 Hz, -26.36 LUFS
 buzz at 96000 Hz: bf9931ca7c0ff414
   24000 samples (0.2500 s), peak 0.4856, rms 0.0690, dc -0.00011, 47 crossings, centroid 343 Hz, -21.43 LUFS
 buzz, bent at 96000 Hz: 04ed1bfb570d2299
   24000 samples (0.2500 s), peak 1.1565, rms 0.2456, dc +0.00013, 71 crossings, centroid 412 Hz, -10.15 LUFS
+wide at 96000 Hz: c1f83a0d0b882164
+  24000 samples (0.2500 s), peak 0.4040, rms 0.0621, dc -0.00001, 121 crossings, centroid 511 Hz, -20.99 LUFS

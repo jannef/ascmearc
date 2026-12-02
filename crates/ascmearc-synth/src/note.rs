@@ -12,8 +12,9 @@
 //!   wherever it was (`control.rs`, `Envelope::note`). A move with no `over` runs for the
 //!   note's length.
 //! - **Expressed.** Its gain, its pan, and the ratio are the player's: a note voice makes one
-//!   channel at the patch's own scale. So is its dynamic, the note's own gain in dB, which only
-//!   a layer's `bright` reads (`brass.rs`).
+//!   lane at the patch's own scale, or two (left and right) for a patch whose unison copies
+//!   are spread (`lanes.rs`), each lane at the scale a centred copy has in it. So is its
+//!   dynamic, the note's own gain in dB, which only a layer's `bright` reads (`brass.rs`).
 //!
 //! Its life is the note's length and its **tail**: the longest layer's `decay` and the 5 ms of
 //! [`TAIL`] (audio §4.4), rounded up to a whole sample. The tail's fade is the sound's raised
@@ -29,15 +30,17 @@
 use crate::filter::{self, BandTop, DcBlocker};
 use crate::noise::Rng;
 use crate::sound::{PatchLimits, Sound};
+use crate::unison;
 use crate::voice::{LayerVoice, TAIL, fade};
 
-/// One note of a patch, sounding.
+/// One note of a patch, sounding, over `N` lanes (`lanes.rs`): one, or two for a patch whose
+/// copies are spread. Each lane has its own band's top and DC blocker.
 #[derive(Clone, Debug)]
-pub(crate) struct NoteVoice {
+pub(crate) struct NoteVoice<const N: usize = 1> {
     rate: f64,
-    layers: [Option<LayerVoice>; PatchLimits::CEILING.layers],
-    top: Option<BandTop>,
-    dc: DcBlocker,
+    layers: [Option<LayerVoice<N>>; PatchLimits::CEILING.layers],
+    top: Option<[BandTop; N]>,
+    dc: [DcBlocker; N],
     /// The next sample's place in the note's life: its age at the start, then counting.
     life: u64,
     /// The life's length in samples: the note's and the tail's.
@@ -76,11 +79,60 @@ fn longest_decay(patch: &Sound) -> f64 {
         .fold(0.0, f64::max)
 }
 
-impl NoteVoice {
+/// Whether a note of `patch` renders two lanes: a layer's copies are spread.
+pub fn stereo(patch: &Sound) -> bool {
+    patch.layers.iter().any(unison::spread)
+}
+
+/// A note in the lanes its patch asks for, chosen when it is made: the player matches on it
+/// once a block, never a sample.
+#[derive(Clone, Debug)]
+#[expect(
+    clippy::large_enum_variant,
+    reason = "held in place in the pool: boxing would allocate on the audio thread"
+)]
+pub(crate) enum Note {
+    Mono(NoteVoice<1>),
+    Stereo(NoteVoice<2>),
+}
+
+impl Note {
+    /// [`NoteVoice::new`], in two lanes when the patch is [`stereo`].
+    pub(crate) fn new(patch: &Sound, rate: u32, seed: u64, length: u64, age: u64) -> Note {
+        if stereo(patch) {
+            Note::Stereo(NoteVoice::new(patch, rate, seed, length, age))
+        } else {
+            Note::Mono(NoteVoice::new(patch, rate, seed, length, age))
+        }
+    }
+
+    pub(crate) fn finished(&self) -> bool {
+        match self {
+            Note::Mono(voice) => voice.finished(),
+            Note::Stereo(voice) => voice.finished(),
+        }
+    }
+
+    pub(crate) fn release(&mut self) {
+        match self {
+            Note::Mono(voice) => voice.release(),
+            Note::Stereo(voice) => voice.release(),
+        }
+    }
+
+    pub(crate) fn level(&self) -> f64 {
+        match self {
+            Note::Mono(voice) => voice.level(),
+            Note::Stereo(voice) => voice.level(),
+        }
+    }
+}
+
+impl<const N: usize> NoteVoice<N> {
     /// A note of `patch` (which passed `validate_patch`; this does not check it again) on a
     /// device at `rate` Hz, `length` samples long (at least 1), its noise from `seed`, started
     /// `age` samples into its life.
-    pub(crate) fn new(patch: &Sound, rate: u32, seed: u64, length: u64, age: u64) -> NoteVoice {
+    pub(crate) fn new(patch: &Sound, rate: u32, seed: u64, length: u64, age: u64) -> NoteVoice<N> {
         let rate = f64::from(rate);
         let length = length.max(1);
         let seconds = length as f64 / rate;
@@ -96,8 +148,8 @@ impl NoteVoice {
         NoteVoice {
             rate,
             layers,
-            top: BandTop::new(rate),
-            dc: DcBlocker::new(rate),
+            top: BandTop::new(rate).map(|top| [top; N]),
+            dc: [DcBlocker::new(rate); N],
             life: age,
             span: length.saturating_add(tail),
             tail,
@@ -139,36 +191,48 @@ impl NoteVoice {
             .fold(0.0, f64::max)
     }
 
-    /// The next sample, its pitched layers' pitch times `ratio`, at the dynamic of 0 dB;
-    /// `lines` holds its plucks' lines. Past its life, zero.
-    #[cfg(test)]
-    pub(crate) fn next(&mut self, ratio: f64, lines: &mut [f32]) -> f64 {
-        self.next_at(ratio, 0.0, lines)
-    }
-
-    /// The next sample, its pitched layers' pitch times `ratio` and the note at `dynamic` dB,
-    /// which a layer's `bright` follows (`brass.rs`); `lines` holds its plucks' lines
-    /// ([`lines`]: the player's, so a note allocates nothing). Past its life, zero.
-    pub(crate) fn next_at(&mut self, ratio: f64, dynamic: f64, lines: &mut [f32]) -> f64 {
+    /// The next sample in each lane, its pitched layers' pitch times `ratio` and the note at
+    /// `dynamic` dB, which a layer's `bright` follows (`brass.rs`); `lines` holds its plucks'
+    /// lines ([`lines`]: the player's, so a note allocates nothing). Past its life, zero.
+    #[inline(always)]
+    pub(crate) fn next_at(&mut self, ratio: f64, dynamic: f64, lines: &mut [f32]) -> [f64; N] {
         if self.life >= self.span {
-            return 0.0;
+            return [0.0; N];
         }
         let rate = self.rate;
         let time = self.life as f64 / rate;
-        let mut sum = 0.0;
+        let mut sum = [0.0; N];
         for layer in self.layers.iter_mut().flatten() {
             let local = time - layer.at();
             if local < 0.0 || (local >= layer.envelope().length() && layer.settled()) {
                 continue;
             }
             layer.set_dynamic(dynamic);
-            sum += layer.sample(local, rate, ratio, lines);
+            let lanes = layer.sample(local, rate, ratio, lines);
+            for (sum, lane) in sum.iter_mut().zip(lanes) {
+                *sum += lane;
+            }
         }
         if let Some(top) = &mut self.top {
-            sum = top.tick(sum);
+            for (sum, top) in sum.iter_mut().zip(top) {
+                *sum = top.tick(*sum);
+            }
         }
-        let out = self.dc.tick(sum) * fade(self.life, rate, self.end, self.span);
+        let fade = fade(self.life, rate, self.end, self.span);
         self.life += 1;
-        filter::flush(out)
+        let mut out = sum;
+        for (out, dc) in out.iter_mut().zip(&mut self.dc) {
+            *out = filter::flush(dc.tick(*out) * fade);
+        }
+        out
+    }
+}
+
+#[cfg(test)]
+impl NoteVoice {
+    /// The next sample, its pitched layers' pitch times `ratio`, at the dynamic of 0 dB;
+    /// `lines` holds its plucks' lines. Past its life, zero.
+    pub(crate) fn next(&mut self, ratio: f64, lines: &mut [f32]) -> f64 {
+        self.next_at(ratio, 0.0, lines)[0]
     }
 }

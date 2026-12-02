@@ -510,8 +510,9 @@ drive it ("The timed score").
 | Where | What |
 |---|---|
 | `sound.rs` | `Sound::root`, a key number (60 middle C, 0 to 127); `key("F#3")` reads the files' pitch names (`C-1` to `G9`, a `#` or a `b`); `PatchLimits` (`layers`: 2, ceiling 4) |
-| `check.rs` | `validate_patch(sound, limits)`: everything `validate` checks but the layers' `hold` and the whole length; a `root`, one variation, no `jitter`, `limits.layers` layers, and mono and dry (no layer `pan`, `echo`, `reverb`, `lfe`: `Problem::NotInPatch`). A jump may fall as late as a hold of 4 s would reach |
-| `note.rs` | `NoteVoice`: the streaming voice's layers (`voice.rs`'s `LayerVoice::note`), its band's top and DC blocker, and the tail's fade, all in `f64` |
+| `check.rs` | `validate_patch(sound, limits)`: everything `validate` checks but the layers' `hold` and the whole length; a `root`, one variation, no `jitter`, `limits.layers` layers, and dry and unplaced (no layer `pan`, `echo`, `reverb`, `lfe`: `Problem::NotInPatch`; a `unison.spread` is the patch's own image, "Stereo sections"). A jump may fall as late as a hold of 4 s would reach |
+| `note.rs` | `NoteVoice<N>`: the streaming voice's layers (`voice.rs`'s `LayerVoice::note`) over `N` lanes, each lane's band's top and DC blocker, and the tail's fade, all in `f64`; `Note`, a note of one lane or two, chosen when it is made (`note::stereo`) |
+| `lanes.rs` | the frame of `N` lanes, and `place`: a note's lanes onto the player's two channels |
 | `player.rs` | `Player`, `Setup` and `Patch` (the patch's level in dB is given, not measured), `Start`, the `Tables` trait and its `Ramp` records, the grid (`GRID`, 32) |
 | `control.rs` | `Pitch::scaled` (a ratio before the speaker's steps snap it), `Envelope::note` and `release_at` |
 
@@ -524,7 +525,7 @@ drive it ("The timed score").
 | Transposition | a pitched layer's pitch times `2^((pitch − root + pitch ramp) / 12)`, the ratio on the grid; a noise's clock is not moved, and neither are the filters |
 | A ramp record | `from` and `to` in samples (a note ramp's of the note's life, a curve's from its pass's origin, below zero in the lead), `start`, `end`, and its `Param` (`Gain`, `Pitch`, `Pan`). The records of one param are one line over the note's life or the pass: before the first its `start`, between two the last begun, after the last its `end`. A note's ramps are one list, sorted by `from`, both params in it; a channel's gain and pan are two |
 | A ramp's units | gain in dB and pitch in semitones, added to the note's own; the channel's gain in dB added too; pan −1 to 1. The gain is `exp(dB × ln 10 / 20)` and the ratio `exp2(semitones / 12)` at each grid point, and both are drawn straight between |
-| The pan | constant power; 0 is `√½` in both ears, and −1 and 1 are exact silence in the other ear (`cos` of a quarter turn is not quite 0) |
+| The pan | constant power; 0 is `√½` in both ears, and −1 and 1 are exact silence in the other ear (`cos` of a quarter turn is not quite 0). A note of two lanes is placed as the mixer places a stereo buffer at width 1: its left lane times the left gain and its right lane times the right, a balance; with Mono, its mid, `(L + R) / 2`, times `√½` in both ears (width 0) |
 | When a note is let in | on its own sample, as the block renders: `start` holds it (up to `PENDING` times `voices` of them), and the block is rendered in spans between the notes' samples. Who is sounding and who gives way then do not depend on where blocks are cut |
 | Stealing | with `voices` sounding, the one whose level is least gives way (its grid gain times its loudest layer's envelope; a note not yet begun is never the least), the oldest of equals; it falls straight to zero over `steal_fade` from the newcomer's sample. The pool has `voices` places for voices sounding and as many for voices falling; a note that finds none free is not played |
 | A note started at an age | its oscillators' phases are the turns their opening pitch, at the ratio of its first sample, makes in that time; noise, filters, and the DC blocker start from rest |
@@ -541,18 +542,23 @@ sample, zero at both ends, at eleven rates from 8 000 to 768 000 Hz; a four-minu
 gain ramp's level at its ends and at a cut within 0.1 dB; a pitch ramp; a channel's curves
 read from each pass's origin, bit for bit; the pan; any cut into blocks gives the same bits,
 with voices giving way, at every rate; a reset; the sum's order; the stealing rule; a note of
-the lead before its origin; and golden hashes of single notes at 44 100, 48 000, and 96 000
-Hz, `snapshots/ascmearc_synth__player__tests__single_notes_render_to_the_same_bits.snap`).
-Every sample the player puts out in them is checked finite and never subnormal.
-`tests/no_alloc.rs` holds `start`, `render`, `set_mono`, `release_all`, and `reset` under
-`assert_no_alloc` at 8, 48, and 768 kHz.
+the lead before its origin; two lanes of a centred section are its one lane, to the bit,
+through every stage at three rates; a spread section's ears differ and are together as loud as
+the centred one's, a hard-left channel silences its right lane, and Mono hears its mid; and
+golden hashes of single notes, one of them two lanes, at 44 100, 48 000, and 96 000 Hz,
+`snapshots/ascmearc_synth__player__tests__single_notes_render_to_the_same_bits.snap`; the busy
+piece every cut into blocks is held to has a two-lane patch). Every sample the player puts out
+in them is checked finite and never subnormal. `tests/no_alloc.rs` holds `start`, `render`,
+`set_mono`, `release_all`, and `reset` under `assert_no_alloc` at 8, 48, and 768 kHz, with a
+two-lane patch among them.
 
 **What the pool costs** (`tests/pool_cost.rs`, ignored by default; `cargo test -p
 ascmearc-synth --release --test pool_cost -- --ignored --nocapture`): 80 voices of a two-layer
 patch (a saw through a moving resonant low-pass and a pulse), every one sounding with a gain
 ramp and a channel's gain and pan curves, in blocks of 256 frames. The fastest of many short
 slices is taken, so a machine busy with other work measures what it does when it is not
-interrupted. On an Apple M5 Pro core (release, 2026-12-02):
+interrupted. On an Apple M5 Pro core (release, 2026-12-02, before #2451; "The budget counts
+cost" has the measurement after):
 
 | Rate | ns a voice-sample | 80 voices: a core's share | Half a core: voice-samples a second |
 |---|---|---|---|
@@ -583,44 +589,62 @@ by the count's own argument). The rate a piece is timed at is chosen with `cost 
 budget` (`timed::choose`), so the budget stays honest at every rate.
 
 - **The cost of a patch** is `ascmearc_synth::cost` (`cost.rs`): in thousandths of the planning
-  voice (`UNIT`), a voice's own work and each layer's stages, each at its worst (every partial
-  sounding, every unison copy, `bright` working its corner every sample, a saw's or pulse's
-  pitch moving every sample, as a vibrato or a scoop makes it). Integers: a fact of the data,
-  the same on every machine. The planning voice is priced at exactly `UNIT` (`cost_tests.rs`).
+  voice as measured (`UNIT`), a voice's own work and each layer's stages, each at its worst
+  (every partial sounding, every unison copy, a moving corner and `bright` working their
+  coefficients every sample, a saw's or pulse's pitch moving every sample, as a vibrato or a
+  scoop makes it), and for a note of two lanes ("Stereo sections") its second lane and each
+  stage's second state. Integers: a fact of the data, the same on every machine. Each price is
+  its stage measured alone; stages overlap in the processor, so their sum is an upper bound,
+  and the planning voice itself is priced at 1.410 (#2451 re-based the unit: its moving
+  low-pass had been priced as a fixed one, and the planning voice at exactly `UNIT`;
+  `cost_tests.rs`).
 - **Packed with the piece**: `pack` writes the cost beside the peak (`Piece::cost`, the format's
   kind 2); `Piece::read` refuses a cost outside the peak times its lightest and its heaviest
   channel's weight, so damaged bytes cannot slip past the budget by more than the patches differ.
 - **Calibrated** by `tests/pool_cost.rs` (`--test-threads=1`): `the_stages_cost` measures each
   stage alone, `the_shipped_patches_cost` each patch of `data/sounds/music.toml` beside the
-  model, which is at or above every one. On an Apple M5 Pro (release, 48 kHz, 2026-12-02; the
-  planning voice 40.8 ns):
+  model, which is at or above every one. On an Apple M5 Pro, 18 cores, on a quiet machine (load
+  about 3; release, 48 kHz, 2026-12-02, #2451; the planning voice 42.9 ns):
 
   | Patch | Measured, in planning voices | The model |
   |---|---|---|
-  | violins, violas, cellos (five copies, a vibrato, three formants, a breath, `bright`) | 1.30 to 1.34 | 1.505 |
-  | basses | 1.13 | 1.35 |
-  | the other brass (`bright`, a scoop, a breath, a formant) | 0.86 to 0.87 | 1.195 (the scoop's pitch priced as moving all the time) |
-  | horn (the brass's stages, its saw two copies) | 1.01 (measured on a busy machine, the least of four runs) | 1.245 |
-  | flute, piccolo | 0.72 | 0.80 |
-  | oboe, cor anglais | 0.67 to 0.71 | 1.005 |
-  | clarinet, bass clarinet | 0.53 to 0.57 | 0.585 |
-  | bassoon (its saw two copies) | 0.59 (as the horn's) | 0.69 |
-  | harp (a pluck) | 0.38 | 0.42 |
-  | timpani (two banks, ten partials) | 2.46 | 2.85 |
+  | violins, violas, cellos (five copies spread over two lanes, a vibrato, three formants, a breath, `bright`) | 1.58 to 1.59 | 1.930 |
+  | basses (four copies, two lanes) | 1.32 | 1.725 |
+  | the other brass (`bright`, a scoop, a breath, a formant) | 0.89 to 0.90 | 1.325 (the scoop's pitch priced as moving all the time) |
+  | horn (the brass's stages, its saw two copies) | 1.02 | 1.385 |
+  | flute, piccolo | 0.73 to 0.74 | 0.870 |
+  | oboe, cor anglais | 0.75 to 0.76 | 1.155 |
+  | clarinet, bass clarinet | 0.59 | 0.695 |
+  | bassoon (its saw two copies) | 0.80 | 0.830 |
+  | harp (a pluck) | 0.41 | 0.490 |
+  | timpani (two banks, ten partials) | 2.41 | 2.920 |
 
-  The shipped pieces cost 66.875 (the *Vorspiel*, 63 voices) and 95.96 (the death music, 94)
+  The stages alone (`the_stages_cost`, the same machine): a sine voice 0.42 of the planning
+  voice, each copy 0.055, a partial 0.20, a fixed corner 0.073, a moving one 0.39 and `bright`
+  0.33, a formant 0.07, a vibrato on a saw 0.28; a second lane 0.076 for eight spread copies,
+  and 0.035 a fixed filter's second state, 0.064 a moving one's, 0.071 `bright`'s.
+
+  The shipped pieces cost 77.735 (the *Vorspiel*, 63 voices) and 109.895 (the death music, 94)
   planning voices: with the budget at 12 000 000 both play as they are up to 96 kHz, and are held
-  above (`cargo xtask music --check` prints the table).
+  above (`cargo xtask music --check` prints the table). Re-measured at the same time, the
+  pool of planning voices takes 44.1 ns a voice-sample at 48 kHz (43.0 at 768 kHz), so half a
+  core is 11 300 000 to 11 600 000: the budget's 12 000 000 stays, with the model's sum of
+  stages pricing every patch above what it measures.
 
-### Mono sections
+### Stereo sections
 
-A string section is one channel: its copies in unison sum in one voice, and the channel's pan
-places the section (design §9.3). A stereo note voice, each copy panned within the section
-(`unison.spread`, refused in a patch), was weighed for M4b and left out: the orchestra's width
-comes from where the sections sit (the first violins far left, the basses right), and a
-section spread across the stage would fill the places of the sections beside it; a spread
-layer renders once for each ear, twice the work of the dearest stage; and the player's output
-and the mixer's are already stereo by the pans. The strings sound whole without it.
+A string section is one voice a note, its copies in unison, and its channel's pan places it
+(design §9.3). With `unison.spread` (#2451) a patch's copies are spread across the section's
+own width: the note is **two lanes** (`lanes.rs`), each copy made once and added into each
+lane at its pan's gains, the lowest left, and every stage after the oscillator (the filters,
+`bright`, the formants) runs on each lane with a state of its own and the coefficients worked
+once. The player places the two lanes on the channel's pan as a balance ("Decisions the design
+leaves open", the pan), so the section keeps its seat and has a width of its own; Mono hears
+its mid. A patch with no spread is one lane, the same bits as before lanes (every golden hash
+held: the synthesiser's, the single notes', and the music check's fixture); a sound's spread
+layer is the same mechanism, its two lanes its two ears (it used to be rendered twice, once an
+ear). The shipped strings spread a little (violins 0.35, violas and cellos 0.3, basses 0.25),
+narrow enough that a section does not reach into the seats beside it.
 
 ### A plucked patch's memory
 
@@ -840,7 +864,7 @@ fields that are not played, symbol lines, the decorations for the hand or unknow
 warning, `voices` under the rule, a device rate with no rate within the budget, or a golden hash
 that moved. The golden hashes are in `tests/music/hashes.txt`: each looped piece's stream
 (`ascmearc_music::render`: its lead, a pass, and 5 s of the next) at 44.1, 48, and 96 kHz,
-with its loudness and peak beside each hash, so a changed hash comes with a readable reason.
+with its loudness and peak beside each hash (the peak the loudest sample, written as the exact `f32`: no platform's logarithm, #2451), so a changed hash comes with a readable reason.
 `--bless` writes them, deliberately: a PR that moves one says why and posts the WAV. A
 release build; about a minute. CI runs it in its second Linux job (`Linux (wiki, smoke,
 golden)`, design §15.6) whenever xtask is among the crates a pull request reaches, and on every

@@ -17,7 +17,7 @@ current facts, this file is why.
 | No allocation in render | a pluck's delay line is sized when its owner is made: a sound's `Voice` allocates it with the voice, as it does an echo's lines; the `Player` allocates one per place of its pool, so a note allocates nothing (`tests/no_alloc.rs`) |
 | No subnormals | every state of the loop, and every value written back into the line, under 10⁻²⁰ is written as zero |
 | The same tone at every rate (#2357: nothing spans a number of samples) | detune in cents; a string's loss in seconds (`ring`) and hertz (`damp`); the burst's brightness in hertz; the burst drawn as a function of the phase, so a faster device draws the same numbers and samples them more finely |
-| Sounds and patches | both checked by `validate` and `validate_patch`; a patch has no `unison.spread` (a note is one channel, §9.1 of `music.md`) |
+| Sounds and patches | both checked by `validate` and `validate_patch`; a patch's `unison.spread` makes its note two lanes (#2451, `lanes.rs`) |
 
 ## Unison
 
@@ -29,7 +29,7 @@ unison = { voices = 6, detune = 14, spread = 0.5, phase = 1 }
 |---|---|---|
 | `voices` | 2 to 8 | copies of the layer's oscillator |
 | `detune` | 0 to 100 cents | from the lowest copy to the highest, evenly spaced; their mean is the written pitch |
-| `spread` | 0 to 1, default 0 | copy `k` panned to `spread × (2k / (voices − 1) − 1)`, the lowest left; not 0: the sound is stereo; refused in a patch |
+| `spread` | 0 to 1, default 0 | copy `k` panned to `spread × (2k / (voices − 1) − 1)`, the lowest left; not 0: the sound is stereo, a patch's note two lanes |
 | `phase` | 0 to 1, default 1 | each copy starts at a share of a cycle drawn from the seed, up to this; 0: all start together |
 
 - **Each copy is the oscillator's own code**: its own phase accumulator, its own band-limiting
@@ -40,11 +40,13 @@ unison = { voices = 6, detune = 14, spread = 0.5, phase = 1 }
   other pitches add in power (held to 1 dB for 2, 4, and 8 copies).
 - **The copies' pitches are checked** as a vibrato's are: half the detune either side must stay
   inside the pitch range.
-- **A spread layer is rendered once for each ear** (its twin, with the same phases), because
-  the layer's filters and rough stages come after the oscillator and must see each ear's own
-  sum. It costs twice; a patch cannot ask for it. A stereo note voice would let a section
-  patch spread its copies too: that changes the player (§9.3), and is left for when M4b's
-  strings ask for it; the player's own pan already places each channel.
+- **A spread layer is two lanes** (#2451; `crates/ascmearc-synth/src/lanes.rs`): each copy is
+  made once and added into each lane at its pan's gains, and the layer's filters and rough
+  stages, which come after the oscillator, run on each lane's own sum with a state of their
+  own (a moving corner's coefficients worked once for both). A sound's spread layer is its two
+  ears (the same samples as the two renderings, one an ear, it used to be); a patch's is a note
+  of two lanes, which the player places on its channel's pan as a stereo image (docs/dev/music.md
+  "Stereo sections").
 - **Cost**: the oscillator's, times `voices` (below).
 
 ## The plucked string

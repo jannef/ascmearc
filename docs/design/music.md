@@ -1042,7 +1042,9 @@ A patch must have every pitched layer's `freq` written for its `root`, `variatio
 no `jitter`. A sound without `root` named as a patch fails the load.
 
 **A patch is mono and dry**: no layer `pan`, no `echo`, no `reverb`, and no `lfe` (audio
-§4.9). A channel places it in the two ears (§9.3); an echo or a room would be delay lines of
+§4.9). (Since #2451 a section's `unison.spread` gives a patch an image of its own, two lanes
+that its channel places as a balance: docs/dev/music.md "Stereo sections".) A channel places
+it in the two ears (§9.3); an echo or a room would be delay lines of
 a size set by the sound, which a pool of voices of one fixed size cannot hold; and a feed for
 the subwoofer is a mixer's matter for music, not yet asked for. A patch may name a `seed`.
 

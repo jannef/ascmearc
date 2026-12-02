@@ -1,7 +1,8 @@
 # The patches (docs/design/music.md §9.1, docs/dev/music.md "The loader"): the instruments the
 # pieces' notes play, each a sound of category "music" with a `root`, the note it is written at.
-# Mono and dry, one variation, no jitter, at most music/limits.toml's `patch_layers` layers. A
-# patch is never a sound of its own: the event map cannot name one and the sound set holds none.
+# Dry and unplaced (no layer pan: the player places a note by its channel's), one variation, no
+# jitter, at most music/limits.toml's `patch_layers` layers. A patch is never a sound of its own:
+# the event map cannot name one and the sound set holds none.
 #
 # The orchestra of the two shipped pieces (#2304, M4b), on the synthesiser's sections
 # (docs/design/synth-orchestra/: the strings' unison and pluck, the brass and woodwinds' bright,
@@ -28,9 +29,10 @@ freq = 440
 attack = 0.01
 decay = 0.1
 
-# --- Strings: each a section, its saw as copies a few cents apart. Mono: the section is placed
-# by its channel's pan (docs/dev/music.md "Mono sections"). The body's resonances are formants,
-# the bow's hiss a breath, and a section brightens as it plays louder.
+# --- Strings: each a section, its saw as copies a few cents apart, spread a little across the
+# section's own width (two lanes, the lowest copy left), and the section placed by its channel's
+# pan (docs/dev/music.md "Stereo sections"). The body's resonances are formants, the bow's hiss a
+# breath, and a section brightens as it plays louder.
 
 [[sound]]
 id = "violins"
@@ -41,7 +43,7 @@ spatial = false
 [[sound.layer]]
 wave = "saw"
 freq = 440
-unison = { voices = 5, detune = 16 }
+unison = { voices = 5, detune = 16, spread = 0.35 }
 vibrato = { depth = 0.12, rate = 5.4, after = 0.25 }
 attack = 0.07
 decay = 0.14
@@ -63,7 +65,7 @@ spatial = false
 [[sound.layer]]
 wave = "saw"
 freq = 293.665
-unison = { voices = 5, detune = 15 }
+unison = { voices = 5, detune = 15, spread = 0.3 }
 vibrato = { depth = 0.12, rate = 5.2, after = 0.25 }
 attack = 0.08
 decay = 0.14
@@ -85,7 +87,7 @@ spatial = false
 [[sound.layer]]
 wave = "saw"
 freq = 110
-unison = { voices = 5, detune = 14 }
+unison = { voices = 5, detune = 14, spread = 0.3 }
 vibrato = { depth = 0.12, rate = 5.0, after = 0.3 }
 attack = 0.09
 decay = 0.15
@@ -107,7 +109,7 @@ spatial = false
 [[sound.layer]]
 wave = "saw"
 freq = 55
-unison = { voices = 4, detune = 10 }
+unison = { voices = 4, detune = 10, spread = 0.25 }
 vibrato = { depth = 0.08, rate = 4.8, after = 0.4 }
 attack = 0.12
 decay = 0.4

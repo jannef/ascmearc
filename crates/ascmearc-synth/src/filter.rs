@@ -151,55 +151,68 @@ pub(crate) enum Pass {
     High,
 }
 
-/// One of a layer's two filters: a corner that may move, and the state.
+/// One of a layer's two filters: a corner that may move, and a state for each of its `N` lanes
+/// (`lanes.rs`). A moving corner's coefficients are worked once a sample, for every lane.
 #[derive(Clone, Copy, Debug)]
-pub(crate) struct Filter {
+pub(crate) struct Filter<const N: usize = 1> {
     pass: Pass,
     corner: Sweep,
     q: f64,
     /// The coefficients, when the corner does not move: no tangent is worked each sample then.
     fixed: Option<Coeffs>,
-    svf: Svf,
+    svf: [Svf; N],
 }
 
-impl Filter {
+impl<const N: usize> Filter<N> {
     /// The layer's low-pass, with its `resonance` (none written is `1 / sqrt(2)`: no peak).
-    pub(crate) fn low(layer: &Layer, corner: &Move, rate: f64) -> Filter {
+    pub(crate) fn low(layer: &Layer, corner: &Move, rate: f64) -> Filter<N> {
         let q = layer.resonance.unwrap_or(FRAC_1_SQRT_2);
         Filter::new(Pass::Low, layer, corner, q, rate)
     }
 
     /// The layer's high-pass: no peak.
-    pub(crate) fn high(layer: &Layer, corner: &Move, rate: f64) -> Filter {
+    pub(crate) fn high(layer: &Layer, corner: &Move, rate: f64) -> Filter<N> {
         Filter::new(Pass::High, layer, corner, FRAC_1_SQRT_2, rate)
     }
 
-    fn new(pass: Pass, layer: &Layer, corner: &Move, q: f64, rate: f64) -> Filter {
+    fn new(pass: Pass, layer: &Layer, corner: &Move, q: f64, rate: f64) -> Filter<N> {
         let corner = Sweep::new(layer, corner);
         Filter {
             pass,
             corner,
             q,
             fixed: corner.fixed().map(|corner| Coeffs::new(corner, q, rate)),
-            svf: Svf::default(),
+            svf: [Svf::default(); N],
         }
     }
 
-    /// The filtered sample, `time` seconds into the layer.
-    pub(crate) fn tick(&mut self, x: f64, time: f64, rate: f64) -> f64 {
+    /// Each lane's filtered sample, `time` seconds into the layer.
+    pub(crate) fn lanes(&mut self, x: [f64; N], time: f64, rate: f64) -> [f64; N] {
         let coeffs = match self.fixed {
             Some(coeffs) => coeffs,
             None => Coeffs::new(self.corner.at(time), self.q, rate),
         };
-        let (low, high) = self.svf.tick(&coeffs, x);
-        match self.pass {
-            Pass::Low => low,
-            Pass::High => high,
+        let mut out = x;
+        for (lane, svf) in out.iter_mut().zip(&mut self.svf) {
+            let (low, high) = svf.tick(&coeffs, *lane);
+            *lane = match self.pass {
+                Pass::Low => low,
+                Pass::High => high,
+            };
         }
+        out
     }
 
     pub(crate) fn quiet(&self) -> bool {
-        self.svf.quiet()
+        self.svf.iter().all(Svf::quiet)
+    }
+}
+
+#[cfg(test)]
+impl Filter {
+    /// The filtered sample, `time` seconds into the layer: the one lane's.
+    pub(crate) fn tick(&mut self, x: f64, time: f64, rate: f64) -> f64 {
+        self.lanes([x], time, rate)[0]
     }
 }
 

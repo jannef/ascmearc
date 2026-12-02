@@ -6,8 +6,9 @@
 use std::fmt::Write;
 
 use super::*;
+use crate::note::NoteVoice;
 use crate::patch_tests::sine;
-use crate::sound::{Curve, Layer, Move, Vibrato, Wave};
+use crate::sound::{Breath, Curve, Formant, Layer, Move, Unison, Vibrato, Wave};
 use crate::stats::{Stats, hash};
 
 /// A note ramp or a curve segment, as a test writes one.
@@ -383,7 +384,7 @@ fn busy() -> (Vec<Sound>, Lists, Vec<(u64, Start)>) {
     let mut notes = Vec::new();
     for index in 0..12_u64 {
         let mut start = note(48.0 + 3.0 * index as f64, 900 + 517 * (index % 5));
-        start.patch = (index % 2) as u16;
+        start.patch = (index % 3) as u16;
         start.seed = index;
         start.gain_db = -6.0 * (index % 3) as f64;
         start.ramps = if index % 3 == 0 { 0..3 } else { 1..2 };
@@ -392,7 +393,128 @@ fn busy() -> (Vec<Sound>, Lists, Vec<(u64, Start)>) {
         let sample = start.origin + 290 * index + 13;
         notes.push((sample, start));
     }
-    (vec![sine(), buzz], tables, notes)
+    (vec![sine(), buzz, wide()], tables, notes)
+}
+
+/// A section spread across its two lanes (`lanes.rs`), through every stage that keeps a state
+/// a lane: a moving low-pass that follows the dynamic, a high-pass, a formant, and a breath.
+fn wide() -> Sound {
+    let mut wide = sine();
+    wide.layers = vec![Layer {
+        freq: Some(Move::fixed(440.0)),
+        vibrato: Some(Vibrato {
+            depth: 0.12,
+            rate: 5.4,
+            after: 0.02,
+        }),
+        unison: Some(Unison {
+            voices: 5,
+            detune: 16.0,
+            spread: 0.7,
+            phase: 1.0,
+        }),
+        attack: 0.01,
+        decay: 0.06,
+        lowpass: Some(Move::new(6000.0, 2500.0)),
+        bright: Some(0.03),
+        highpass: Some(Move::fixed(120.0)),
+        formants: [
+            Some(Formant {
+                freq: 1200.0,
+                gain: 6.0,
+                q: 3.0,
+            }),
+            None,
+            None,
+        ],
+        breath: Some(Breath {
+            level: -36.0,
+            centre: 3000.0,
+            q: Some(0.8),
+            onset: None,
+        }),
+        ..Layer::new(Wave::Saw)
+    }];
+    wide
+}
+
+/// [`wide`] with its copies centred: one lane.
+fn narrow() -> Sound {
+    let mut narrow = wide();
+    if let Some(unison) = &mut narrow.layers[0].unison {
+        unison.spread = 0.0;
+    }
+    narrow
+}
+
+#[test]
+fn two_lanes_of_a_centred_section_are_its_one_lane_to_the_bit() {
+    // The lanes' code is the one lane's: with every copy in the middle, each lane of a
+    // two-lane note is the one-lane note, sample for sample, through every stage.
+    let patch = narrow();
+    for rate in [44100, 48000, 96000] {
+        let length = u64::from(rate) / 4;
+        let mut one = NoteVoice::<1>::new(&patch, rate, 7, length, 0);
+        let mut two = NoteVoice::<2>::new(&patch, rate, 7, length, 0);
+        let mut lines = [];
+        let mut heard = false;
+        while !one.finished() {
+            let [mono] = one.next_at(1.1, -6.0, &mut lines);
+            let [l, r] = two.next_at(1.1, -6.0, &mut lines);
+            assert_eq!((mono.to_bits(), mono.to_bits()), (l.to_bits(), r.to_bits()));
+            heard |= mono != 0.0;
+        }
+        assert!(heard && two.finished(), "{rate} Hz");
+    }
+}
+
+#[test]
+fn a_spread_section_is_two_lanes_placed_by_its_channel() {
+    let energy = |samples: &[f64]| samples.iter().map(|x| x * x).sum::<f64>();
+    let db = |ratio: f64| 10.0 * ratio.log10();
+    let tables = |pan: f64| Lists {
+        ramps: Vec::new(),
+        curves: vec![ramp(Param::Pan, 0, 1, pan, pan)],
+    };
+    let mut centred = note(57.0, 48000);
+    centred.pan = 0..1;
+    let run = |patch: Sound, pan: f64, mono: bool| {
+        let mut player = player(&[patch], 2, 48000);
+        player.set_mono(mono);
+        play(
+            &mut player,
+            &tables(pan),
+            &[(0, centred.clone())],
+            52800,
+            &[256],
+        )
+    };
+    // In the middle the two ears differ, and are as loud together as the narrow section's.
+    let spread = run(wide(), 0.0, false);
+    let centre = run(narrow(), 0.0, false);
+    assert_ne!(left(&spread), right(&spread));
+    assert_eq!(left(&centre), right(&centre));
+    let ratio = (energy(&left(&spread)) + energy(&right(&spread)))
+        / (energy(&left(&centre)) + energy(&right(&centre)));
+    assert!(db(ratio).abs() < 0.5, "{} dB", db(ratio));
+    // Spread evenly about the middle, the two ears are about as loud.
+    let (l, r) = (energy(&left(&spread)), energy(&right(&spread)));
+    assert!(db(l / r).abs() < 1.0, "{} dB", db(l / r));
+    // Hard left: the channel's pan is a balance, and the right lane is gone.
+    let hard = run(wide(), -1.0, false);
+    assert!(right(&hard).iter().all(|&x| x == 0.0));
+    assert!(left(&hard).iter().any(|&x| x != 0.0));
+    // The Mono setting hears the note by its mid, the same in both ears.
+    let mono = run(wide(), 0.6, true);
+    assert_eq!(left(&mono), right(&mono));
+    let mid = run(wide(), 0.0, false);
+    for ((m, l), r) in left(&mono).iter().zip(left(&mid)).zip(right(&mid)) {
+        let expected = (0.5 * l + 0.5 * r) as f32;
+        assert!(
+            (*m as f32 - expected).abs() <= 1e-6,
+            "{m} against {expected}"
+        );
+    }
 }
 
 #[test]
@@ -614,6 +736,7 @@ fn single_notes_render_to_the_same_bits() {
             ("sine", 0, &notes[2].1),
             ("buzz", 1, &notes[1].1),
             ("buzz, bent", 1, &notes[3].1),
+            ("wide", 2, &notes[1].1),
         ] {
             let mut start = start.clone();
             start.patch = patch;
