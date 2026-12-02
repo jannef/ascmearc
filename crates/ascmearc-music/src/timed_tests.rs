@@ -1,14 +1,15 @@
 //! The timed score against design §10.1 and §15.4: sample-exact placement by `O_k + at` (a lead,
 //! the first pass, and the third; tempo changes, tuplets, a fermata, and §7.3's ramp), a
 //! note's length as a difference of the one column, rates that agree, the size's one home,
-//! the patches' levels, the gains' bound, and damaged bytes refused.
+//! the patches' levels, the gains' bound, damaged bytes refused, and design §7.3's bound: a
+//! piece at every limit timed, one past each refused.
 
-use ascmearc_score::time::TempoMap;
+use ascmearc_score::time::{Segment, TempoMap};
 
 use super::*;
-use crate::pack::{GAIN, Music, Piece};
+use crate::pack::{Channel, GAIN, Looped, Music, Note, Piece};
 use crate::render::render;
-use crate::test_support::{EVERY, ONE, THREE, clean, left, packed, packed_with, score};
+use crate::test_support::{EVERY, ONE, THREE, clean, left, packed, packed_with, patches, score};
 
 /// The pickup's fixture: a quarter at 60 a minute is a second; `G` is the lead, the loop is
 /// from bar 1 (1 s in) with half a second of rest, so a pass is 4.5 s.
@@ -322,4 +323,73 @@ fn what_the_fuzzer_found_is_refused() {
     let packed = &bytes[1..];
     assert!(Piece::read(packed).is_err());
     assert!(Timed::build(packed, 48_000).is_err());
+}
+
+#[test]
+fn a_piece_at_every_limit_times_and_one_past_each_is_refused() {
+    // Design §15.4's bound, through this crate's own reader and clock: the score crate's
+    // piece at every limit (`the_limits_and_one_past_each`): `D` = 2^32, `B` = 2^48,
+    // 2^31 − 2^29 whole notes at 2^-14 s, one at 2^15 − 2^-48 s, and 2^-48 s of rest, so a
+    // pass is 2^17 s exactly. One note holds it all.
+    let a = (1_u64 << 31) - (1 << 29);
+    let at_limits = || Piece {
+        music: Music::DEFAULT,
+        peak: 1,
+        tempo: TempoMap {
+            grid: 1 << 32,
+            base: 1 << 48,
+            segments: vec![
+                Segment {
+                    from: 0,
+                    period: 1 << 34,
+                },
+                Segment {
+                    from: a << 32,
+                    period: i64::MAX as u64,
+                },
+            ],
+            end: (a + 1) << 32,
+        },
+        looped: Some(Looped {
+            from: 0,
+            rest: (1, 1 << 48),
+        }),
+        channels: vec![Channel { patch: 0, pan: 0 }],
+        notes: vec![Note {
+            onset: 0,
+            end: (a + 1) << 32,
+            channel: 0,
+            pitch: 69 << 16,
+            gain: 0,
+            seed: 0,
+        }],
+        ramps: Vec::new(),
+        lanes: Vec::new(),
+        patches: patches()[..1].to_vec(),
+    };
+    let packed = at_limits().write();
+    assert_eq!(Piece::read(&packed).as_ref(), Ok(&at_limits()));
+    for rate in [8_000, 48_000, 768_000] {
+        let timed = Timed::build(&packed, rate).expect("a piece at every limit times");
+        let r = u64::from(timed.rate());
+        // S(end) = 2^17 − 2^-48 s, which rounds up to 2^17 s of samples; the pass is 2^17 s.
+        assert_eq!(timed.note(0).length, r << 17, "{rate}");
+        let o = timed.origins();
+        assert_eq!((o.origin, o.q, o.r), (0, r << 17, 0), "{rate}");
+        assert_eq!(r * u64::from(timed.hold()), u64::from(rate));
+    }
+    // One past each.
+    let refused = |change: &dyn Fn(&mut Piece)| {
+        let mut p = at_limits();
+        change(&mut p);
+        Piece::read(&p.write()).is_err()
+    };
+    assert!(refused(&|p| p.looped = Some(Looped {
+        from: 0,
+        rest: (1, 1 << 47)
+    })));
+    assert!(refused(&|p| p.tempo.grid = (1 << 32) + 1));
+    assert!(refused(&|p| p.tempo.base = (1 << 48) + 1));
+    assert!(refused(&|p| p.tempo.segments[0].period = (1 << 34) - 1));
+    assert!(refused(&|p| p.tempo.segments[1].period = (1 << 63) + 1));
 }

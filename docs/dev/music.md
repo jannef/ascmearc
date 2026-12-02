@@ -667,8 +667,9 @@ first sound on the sample after the note's, at five rates to 768 kHz); tempo cha
 and a fermata against a second implementation of `S(t)` at eleven rates; design §7.3's
 ritardando's last sample at five rates; rates agree within half a sample; `timed_size` equal to
 every build; a lane cut at the ritardando's steps; patch levels the same at every rate; the gain
-bound; damaged bytes; and `choose` against design §11.5's table. `stream_tests.rs`: the first
-pass is the second and the third (a lane to −60 dB, a pan lane, a hairpin to the end); the lead
+bound; damaged bytes; design §7.3's bound (a piece at every limit times at 8, 48, and 768 kHz,
+and one past each limit is refused by `Piece::read`); and `choose` against design §11.5's table.
+`stream_tests.rs`: the first pass is the second and the third (a lane to −60 dB, a pan lane, a hairpin to the end); the lead
 played once; a tail across a whole turn is the only difference between pass 0 and 1, and across
 a turn that is not whole each voice of pass 1 is pass 2's; blocks do not matter (generated cuts,
 a hold of 1 and 3, cuts on the turn); a hold is repetition (2, 3, 4, 10); the turn does not drift
