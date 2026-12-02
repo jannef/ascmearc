@@ -1,0 +1,35 @@
+# Drips (docs/design/fx-eye-candy.md 4.14, #2268): under a dungeon's ceiling, now and then a drop
+# falls half a cell into a pool or a flooded floor the player sees, and where it lands a small
+# ring spreads and fades. One `then` step: the ring is born where and when its drop dies. Off with
+# the `particles` switch (and so with reduced effects). README.toml has the fields.
+
+[[particle]]
+id = "drip"
+glyphs = "'"
+colors = ["#a8c0d8"]
+rate = 0.004                  # a pool of 30 cells: a drop about every eight seconds
+life = 0.3                    # exactly: every drop falls the same way
+gravity = 11.0                # half a cell in its life
+offset = [0.0, -0.5]
+area = [0.3, 0.0]
+scale = 0.5
+opacity = 0.5
+then = "drip_ring"
+
+[[particle]]
+id = "drip_ring"
+glyphs = "°"
+colors = ["#a8c0d8"]
+count = 1                     # one: rings at one point would draw over each other
+life = 0.5
+offset = [0.0, 0.2]
+scale = { from = 0.4, to = 0.9 }
+fade_out = 0.9
+opacity = 0.4
+
+# On still water (a pool, a flooded floor) in sight, wherever a level has a ceiling.
+[[placement]]
+kind = "drip"
+on = "field"
+where = ["still_water"]
+when = { level = ["dungeon"] }

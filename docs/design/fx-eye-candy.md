@@ -57,7 +57,7 @@ Twenty ideas, after the owner's answers (§9):
 | 11 | Motes in the light | a few dust specks drift in strongly lit indoor air | free glyphs | no | by rank |
 | 12 | Breath in the cold | in freezing air, living things puff a faint mist now and then | free glyphs | no | first batch |
 | 13 | Fireflies | on warm clear nights, a few small lights wander over grass | free glyphs | no | by rank |
-| 14 | Drips | in caves, a rare drop falls and leaves a tiny ring | free glyphs | no | by rank |
+| 14 | Drips | in caves, a rare drop falls and leaves a tiny ring | free glyphs | no | built (#2268: `data/particles/drips.toml`) |
 | 15 | Gathering mana | at a cast, a few specks in the school's colour are drawn into the caster | free glyphs | no | struck |
 | 16 | Rooms you can feel | a cold room's floor glitters now and then; a hot room's air wavers | cell animation, cell fx | no | by rank |
 | 17 | Shock ripple | a blast's pressure passes outward as a ring of wavering air | cell fx | the true ripple: the screen pass | struck |
