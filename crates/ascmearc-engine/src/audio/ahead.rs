@@ -183,10 +183,21 @@ impl Ahead {
     /// piece and a batch, and [`LEAD_MAX`]): the reader the mixer takes in its place, once its ring is primed (or
     /// [`PRIME_WAIT`] has passed). A render thread that is gone gives `stream` back as it is.
     pub fn wrap(&mut self, stream: Streamed, rate: u32, lead: f32) -> Streamed {
-        match self.reader(stream, rate, lead) {
-            Ok(reader) => Box::new(reader),
-            Err(stream) => stream,
-        }
+        self.try_wrap(stream, rate, lead)
+            .unwrap_or_else(|stream| stream)
+    }
+
+    /// [`Ahead::wrap`], `Err` giving the stream back when the render thread is gone: the
+    /// set-up thread then makes one for the audio thread instead (a stream made for a band of
+    /// threads waits for them, which the audio thread never does).
+    pub fn try_wrap(
+        &mut self,
+        stream: Streamed,
+        rate: u32,
+        lead: f32,
+    ) -> Result<Streamed, Streamed> {
+        self.reader(stream, rate, lead)
+            .map(|reader| Box::new(reader) as Streamed)
     }
 
     /// [`Ahead::wrap`], the reader as it is; `Err` gives the stream back.

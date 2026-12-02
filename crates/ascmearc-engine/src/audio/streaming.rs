@@ -499,6 +499,12 @@ impl Streaming {
         sets: &[(u16, f32)],
     ) -> Option<Streamed> {
         let maker = self.pieces.get(&piece)?.maker;
+        if self.render.lead > 0.0 && self.rate.is_some() && self.ahead.is_none() {
+            self.ahead = Ahead::start();
+            if self.ahead.is_none() {
+                self.on_audio_thread("no thread to render music ahead");
+            }
+        }
         let stream = self.makers[maker].1.play(piece, resume);
         let Some(mut stream) = stream else {
             self.log.push(format!("piece {piece} gave no stream"));
@@ -507,24 +513,39 @@ impl Streaming {
         let (Some(rate), lead) = (self.rate, self.render.lead) else {
             return Some(stream);
         };
-        if lead <= 0.0 {
+        let Some(ahead) = self.ahead.as_mut().filter(|_| lead > 0.0) else {
             return Some(stream);
-        }
+        };
         // Rendered ahead, a control reaches the stream a lead after it is set: the controls
         // that come with its start are its own from its first frame.
         for &(control, value) in sets {
             stream.set(control, value);
         }
-        if self.ahead.is_none() {
-            self.ahead = Ahead::start();
-            if self.ahead.is_none() {
-                self.log
-                    .push("no thread to render music ahead: it renders on the audio thread".into());
-                self.render.lead = 0.0;
-                return Some(stream);
+        match ahead.try_wrap(stream, rate, lead) {
+            Ok(reader) => Some(reader),
+            Err(banded) => {
+                // Its render thread is gone: the stream, made for a band of threads, is made
+                // again for the audio thread, which never waits for one.
+                drop(banded);
+                self.ahead = None;
+                self.on_audio_thread("the thread rendering music ahead is gone");
+                self.makers[maker].1.play(piece, resume)
             }
         }
-        Some(self.ahead.as_mut()?.wrap(stream, rate, lead))
+    }
+
+    /// Nothing more rendered ahead (until the mixer's numbers come again): the makers' streams
+    /// are made for the audio thread, on one thread.
+    fn on_audio_thread(&mut self, why: &str) {
+        self.log
+            .push(format!("{why}: music renders on the audio thread"));
+        self.render.lead = 0.0;
+        if self.threads != 1 {
+            self.threads = 1;
+            for (_, maker) in &mut self.makers {
+                maker.threads(1);
+            }
+        }
     }
 
     /// A device is open at `rate`: the makers are told, and what is to be resumed may go once

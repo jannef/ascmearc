@@ -1105,7 +1105,7 @@ set-up thread                 audio-ahead (+ the maker's band)          audio th
   and master levels, so they are heard at once.
 - **Filled `lead` deep** (at least the mixer's piece and a batch, at most 0.5 s), a batch (5 ms
   of frames) at a time, the stream least ahead first; the thread naps until the first wants a
-  batch again (1 to 5 ms). **A start is primed**: `wrap` waits until the ring holds the lead
+  batch again (1 to 5 ms), and with no stream at all sleeps till one comes. **A start is primed**: `wrap` waits until the ring holds the lead
   (at most a second), so a stream is handed to the mixer with its lead already made.
 - **A `Play` is a new stream** with a ring of its own; the one it replaces fades out of what it
   had rendered. A ring goes with its reader, which leaves by the garbage ring and is dropped on
@@ -1128,8 +1128,10 @@ set-up thread                 audio-ahead (+ the maker's band)          audio th
   (`StreamMaker::threads`: the cores less `spare_cores` (2), at most `most_threads` (8), at least
   1; 1 with no lead, so a stream on the audio thread never waits for one); the music's maker
   renders each stream's voices on a band of them (docs/dev/music.md "Rendered ahead").
-- `Ahead`'s drop ends the render thread and waits for it; a thread that cannot be started
-  leaves the streams on the audio thread, with a line.
+- `Ahead`'s drop ends the render thread and waits for it. A render thread that cannot be
+  started, or is gone, leaves the streams on the audio thread, with a line: the makers are told
+  1 thread first and the stream is made (again) for it, so the audio thread never holds one
+  made for a band (until the mixer's numbers come again and a render thread is tried anew).
 
 Tests: `audio/ahead_tests.rs` (a reader plays its stream to the bit in any cut into blocks and
 at three leads, primed; a dry ring is silence, counted exactly, and nothing is skipped; the end;
