@@ -36,8 +36,9 @@ changed in the Controls screen instead; see [Controls](controls-rebinding.md).
 | Where are my files? | Opens a screen showing where your settings, save, and logs are, and why, with **Open folder** for each. See [Saving](saving.md#portable-mode). |
 | Reset to defaults | Puts every setting above back to its default. Your [keys](controls-rebinding.md) stay as they are. |
 
-So far the game plays no sounds: the Sound rows are ready for the first of them. `--no-audio`
-on the command line starts the game without sound, whatever the rows say.
+So far the only sounds are the interface's: a beep when a key does nothing in play, a tick when
+a list's cursor moves, and a beep at the new level when you change a volume row. `--no-audio` on
+the command line starts the game without sound, whatever the rows say.
 
 ## Effects never hide anything
 

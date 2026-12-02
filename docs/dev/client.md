@@ -804,8 +804,7 @@ renderer is; it brings `libm` and nothing else, no platform and **no synthesiser
 never knows a sound). It mixes the buffers of a sound set with the plays the seam carries
 (`frontend/audio.rs`), and **opens no device and starts no thread**: the set-up thread and the
 desktop's device are the next sections' ("The desktop's output"). The game gives the host its
-maker and sends its set (docs/dev/audio.md "In the game"), but plays nothing yet: the first
-sound is the interface's beep (`docs/design/audio.md` §10, PR 6b). The design is `docs/design/audio.md` (§2 the threads, the seam, and the cache; §6 the mixer and its
+maker, sends its set, and plays the interface's sounds (docs/dev/audio.md "In the game"). The design is `docs/design/audio.md` (§2 the threads, the seam, and the cache; §6 the mixer and its
 channels) and `docs/design/music.md` §11.3 (what the mixer will need for music); this section is
 what is built.
 
