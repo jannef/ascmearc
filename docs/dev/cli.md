@@ -399,6 +399,9 @@ The test world (`assets/campaigns/showcase/`, the `showcase` feature):
   (`Settings::effective_effects(force)`). With `--freeze-time`, particle bursts from the last
   turn's events (a `--replay`'s last step) show a fixed moment of their life; fades complete
   instantly.
+- `--lighting basic|dynamic`: light the map this way for this launch, as if chosen in the
+  settings (`settings::load_for`; written to the file only if a setting is then changed);
+  reduced effects draws basic light whatever it says (`docs/dev/rendering.md` "Dynamic light").
 - `--config-dir DIR` keeps `settings.toml` in DIR; captures and replays otherwise use default
   settings and never write the file.
 - `--lang CODE`: show the game in the language `CODE` (a folder under `assets/lang/` with a

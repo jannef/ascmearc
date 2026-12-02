@@ -26,7 +26,11 @@ command) reads what it knows and warns on every start, so the newer build finds 
 Branches of the same version heal each other's files; a change in Settings writes the file in any
 build. Startup warnings (the settings', the paths') are held: `logging::warn_early` holds
 them and the client's start logs them (`Client::new`; to the log file too), or, for a launch that exits first (a
-file command, content that does not load), `logging::print_early_warnings` prints them (#1591). The
+file command, content that does not load), `logging::print_early_warnings` prints them (#1591). `lighting`
+(`"basic"`/`"dynamic"`, `settings::Lighting`; basic by default) is how the map is lit, an
+effect the preset forces to basic (`Settings::effective_lighting`, `Rendering::lighting`; its row
+sits under the preset, indented, among the switches; `docs/dev/rendering.md` "Dynamic light").
+The
 temperature unit (`temperature = "celsius"`/`"fahrenheit"`, `settings::TemperatureUnit`) is
 applied only where the pause menu tells the temperature (`TemperatureUnit::show`, `ui/almanac.rs`). Effects:
 `reduced_effects` is a preset over the `[effects]` switches (`EffectSwitches`: glyph_animation,

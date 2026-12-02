@@ -2,8 +2,7 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- Welcome to Showcase. Press ? for controls.
-                    ┌─ Settings ───────────────────────────────────────────────┐
+ Welcome to Showcase┌─ Settings ───────────────────────────────────────────────┐
                     │                                                          │
                     │   Font size             18 px                            │
                     │   Reduced effects       Off                              │
@@ -13,6 +12,7 @@ expression: shown
                     │     Bloom and glow      On                               │
                     │     Heat haze           On                               │
                     │ >   Particles         < Medium >                         │
+                    │     Lighting            Basic                            │
                     │     Screen fades        On                               │
                     │     Screen shake        On                               │
                     │     Weather             On                               │

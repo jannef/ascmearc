@@ -105,7 +105,7 @@ before. It has now:
 | `atlas` | the glyph atlas's bitmaps (`Atlas`: the 1:1 one, the supersampled one, and the slots' distance field, "Morphing" below), **when it changed**: new textures, which the console layers and the free-glyph layer then read |
 | `anims` | the console shader's animation table (`GridAnims`), **when it changed**: both console layers' uniform |
 | `map`, `ui` | a `Console` each: the shader parameters (`ConsoleParams`, every frame: they hold the time), and the cells **when they changed** (`Cells`: the four per-cell textures' bytes) |
-| `light` | the map's visual light **when it changed** (`Light`: the light texture's and the flag texture's bytes) |
+| `light` | the map's visual light **when it changed** (`Light`: `Grid`, basic light, the light texture's and the flag texture's bytes; or `Sources`, dynamic light, that grid and the point lights the shader sums per pixel with their reach texture, `docs/dev/rendering.md` "Dynamic light"): the map and the particles are drawn with the pipelines of the mode the last one asks for |
 | `glow` | the glow layer (`Glow`): the shader parameters every frame (`GlowParams`), and **when they changed** the quads (`GlowVertex`, four a glowing glyph: the instance as packed for the shader, its colour with it) and the glowing glyphs' atlas (`GlowAtlas`: `Rgba8Unorm` texels). Drawn twice from the same quads, the halos under the free glyphs and the glints over them |
 | `particles` | the particle layer (`Particles`, "Particles" below): the shader parameters every frame (`ParticleParams`), and **when they changed** the kinds table (`KindRow`), the emitter list (`EmitterRow`), and the cell mask (`CellMask`). The client packs them in `render/particles.rs` (`MapPresentation::pack_particles`; `docs/dev/rendering.md` "Particles") |
 | `glyphs` | the free-glyph layer (`FreeGlyphs`): the shader parameters every frame (`FreeGlyphParams`), `split` (how many quads are of the first part: the particles of the layer `over` are drawn after them), and **when they changed** the quads (`GlyphVertex`, four a glyph) and the sky mask (a `Bitmap`: the cells a glyph pushed under the sky may show in; the title scene's clouds, cut by the land's silhouette in a mask of a cell a pixel, `docs/dev/rendering.md` "The title scene") |
@@ -479,8 +479,12 @@ host").
   the crate has no `unsafe` but the Dock icon's one AppKit call, `host/dock.rs`, so nothing is
   cast), and a test holds each one's size against its
   struct in the shader.
-- **The pipelines are built once**, eighteen of them: the five layers' (console, glow,
-  particles, free glyphs, tint), each for the output's format and for the HDR one; bloom's six (`bright`;
+- **The pipelines are built once**, twenty-two of them: the five layers' (console, glow,
+  particles, free glyphs, tint), each for the output's format and for the HDR one, and the lit
+  two (the map's console, the particles) again with `lighting.wgsl`'s pipeline constant
+  `REAL_LIGHTS` set, for dynamic light (`Pipelines::console_dynamic`,
+  `Pipelines::particles_dynamic`: switching the mode is choosing the other pipeline, nothing is
+  compiled); bloom's six (`bright`;
   `blur`, run five times: across and down for each halo, and once of no reach to take the
   overbright part to a quarter of the size; the exposure's `reduce` and `adapt`, this one
   into a full-float texel (`pipelines::EXPOSURE_FORMAT`); the screen
