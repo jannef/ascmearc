@@ -457,8 +457,14 @@ impl VisualLight {
                 }
                 continue;
             }
+            // Only a light on an open cell of the grid takes one of the shader's slots: one that
+            // lights nothing on screen (or only walls, lit flat) would crowd out one that does.
+            let on_grid = || {
+                (source.contributions.iter())
+                    .any(|&(p, _)| index(p).is_some_and(|i| flags[i] & (LIT | OPAQUE) == LIT))
+            };
             let point = match (&mut points, source.pos(), source.preset()) {
-                (Some(points), Some(pos), Some(preset)) => {
+                (Some(points), Some(pos), Some(preset)) if on_grid() => {
                     let preset = content.light(preset);
                     points.light(
                         Vec2::new(pos.x as f32, pos.y as f32) + 0.5,
