@@ -36,11 +36,10 @@ Twenty ideas, after the owner's answers (§9):
 
 | Status | Ideas |
 |---|---|
-| Built | 8 (#2270); 9, which became a morph into the corpse (#2271); 2, rising light only (#2337); 1 (#2340); 12 (#2346); 7 (#2353); 3 on the overworld (#2338) |
+| Built | 8 (#2270); 9, which became a morph into the corpse (#2271); 2, rising light only (#2337); 1 (#2340); 12 (#2346); 7 (#2353); 3 on the overworld (#2338) and the other outdoor levels (#2366); 10 (#2358); 11 (#2369); 13 (#2360); 14 (#2268); 16 (#2361); 18 (#2373); 19 (#2376) |
 | Struck | 6 tunnel vision; 15 gathering mana; 17 the shock ripple as an approximation |
 | Waits for the weather rules to have it (thunder, fog) | 4 far lightning; 5 morning mist |
-| To build in the client and data alone | 3 on the other outdoor levels, 10, 11, 13, 14, 16, 18 |
-| To build on an engine change | 19 on the shaped tint (#2309, PR #2315); 20 on the screen pass, built with it (§7) |
+| To build on an engine change | 20 on the screen pass, built with it (§7) |
 
 | # | Idea | In one line | Carried by | Engine change | Status |
 |---|---|---|---|---|---|
