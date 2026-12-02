@@ -258,3 +258,8 @@ reduced audio; and an `insta` snapshot of the director over twelve turns of the 
 
 `cargo xtask sfx ID... --play` plays sounds through the same output on the default device, as
 the game would (`xtask/src/sfx/play.rs`; docs/dev/cli.md).
+
+**On the web** the client does the same and nothing more: the page's host forwards its frames
+to a worker that renders the set with the same maker's code and an AudioWorklet that mixes with
+the same mixer, compiled to wasm (docs/dev/client.md "The web's output"). The sound starts
+with the player's first key or click (the browser's rule), and the main menu takes one.

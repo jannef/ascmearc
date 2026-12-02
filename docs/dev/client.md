@@ -779,6 +779,9 @@ on a `<canvas>` of the page with WebGPU. The web build runs the client on it
   client given its last frame; the page is the one to say so to the player.
 - **The log** on a page is `host::log::install()` (no file): every `tracing` and `log` line to
   the browser's console, and a panic's message with them.
+- **The sound** is the page's script's, with the `audio-web` feature: the host forwards each
+  frame's sound to it and tells the client when it runs (`host/web_sound.rs`, "The web's
+  output"). The `web-host` example has none.
 
 **The first page** is the `web-host` example
 (`crates/ascmearc-engine/examples/web-host.rs`, its page
@@ -840,7 +843,7 @@ game's thread (the host)     set-up thread (audio/setup.rs)       audio thread (
   speakers. The sound set is not the feed's: the host moves it to the set-up thread.
 - **The mixer** (`audio/mix.rs`), `Mixer<B>` over any buffer handle `B: Deref<Target = [f32]>`
   (the desktop's is `Arc<[f32]>`, whose other reference the set-up thread keeps; the web's
-  worklet will hold places of its fixed memory). `Mixer::new(rate, channels)` refuses a rate
+  worklet's is `&'static [f32]`, a place of its fixed memory, "The web's output"). `Mixer::new(rate, channels)` refuses a rate
   outside `RATES` (8 000 to 768 000 Hz, every rate hardware offers) or no channels, and makes
   all the memory it will ever use; after that nothing in it allocates, frees, locks, or logs.
   It plays nothing until it has its numbers (`Command::Mix`): no number of the mix is written
@@ -918,7 +921,7 @@ game's thread (the host)     set-up thread (audio/setup.rs)       audio thread (
   refuses the report).
 
 **What an output must do** (the desktop's does it, "The desktop's output"; the web's worklet
-will): own a `Mixer` in its callback and one `Feed` on the host's thread for the output's
+does it with no rings, "The web's output"): own a `Mixer` in its callback and one `Feed` on the host's thread for the output's
 whole life, calling `Feed::reopened` whenever it makes a new mixer; between blocks take
 supplies from the set-up thread's ring only while `Mixer::can_supply`, then every command from
 the host's ring (so a play whose buffer came in the same block finds it); call `process`; then
@@ -956,8 +959,8 @@ all.
   `None`) is asked once for a maker; given one, the host starts an `Output` on
   `audio::device::Cpal`. Each tick the news go into the next frame's input
   (`Pump::event`), `Frame::audio` is forwarded with whether the window has the keyboard (the
-  hush of `mute_unfocused`), and the teardown stops it. The headless host and the web host
-  ignore `Frame::audio`. The game gives a maker unless `--no-audio` (docs/dev/audio.md "In the
+  hush of `mute_unfocused`), and the teardown stops it. The headless host ignores
+  `Frame::audio`; the web host forwards it to the page's sound ("The web's output"). The game gives a maker unless `--no-audio` (docs/dev/audio.md "In the
   game").
 - **The set-up thread** (`audio/setup.rs`, `Setup::run`). It opens nothing until the first
   `MixParams`, whose `wake` (the mix file's `[setup].wake`, held within `WAKE`, 0.01 to 1 s)
@@ -1026,6 +1029,108 @@ gives their two channels no positions (plain stereo, as the count would). Hearin
 headphones in and out, a changed rate, a device of other channels, and the latency by loopback
 are the owner's to try by hand: no sound may be made on the machine at night.
 
+## The web's output
+
+The page's sound: the desktop's output moved into the browser (docs/design/audio.md §6.6). A
+dedicated **worker** is the set-up thread and an **`AudioWorklet`** is the audio thread, running
+**the same mixer**, compiled to wasm; no sample is made, mixed, or read on the page's thread,
+and no node graph places or folds anything.
+
+```
+page's thread (the host)          worker (audio.wasm, 1)            AudioWorklet (audio.wasm, 2)
+  Feed ─ wire words ─────────────────────────── the node's port ───▶ Mixer::command
+  the sound set's bytes ────────▶ Worker: renders in steps
+                                   pieces of 64 KiB, transferred ─▶ Region: a place, adopt
+                                  ◀─ heard: freed, refused, no room, missed (news)
+                                                                     process(): 128 frames, planar
+```
+
+- **The module** is `crates/ascmearc-worklet`: the engine's mixer (its `audio` feature and no
+  other) and the synthesiser as one `cdylib`, `audio.wasm`, not run through wasm-bindgen. It
+  exports plain C functions (`layout`, `worker_*`, `worklet_*`, in `src/lib.rs`) and **imports
+  only its memory** (`build.rs`: `--import-memory` with a first size of `BASE_PAGES`, 32 pages),
+  which `cargo xtask web` checks in the built file (`xtask/src/wasm_check.rs::only_memory`,
+  with the scripts' `BASE_PAGES`). It is about 150 kB after `wasm-opt` (below).
+- **Its scripts** (`crates/ascmearc-worklet/js/`, copied beside the page by `cargo xtask web`):
+  `audio.js`, the page's side; `audio-worker.js`; `audio-processor.js`, the worklet's processor.
+- **The host's side** (`host/web_sound.rs`, the engine's `audio-web` feature, which the game's
+  wasm32 build turns on): `audio.js` imported by wasm-bindgen as a raw module (`./audio.js`). A
+  client that makes sound (`App::sound` gives a maker; on a page it is only a yes) has its
+  frame's sound forwarded: the commands through the desktop's `Feed`, written as words
+  (`audio/wire.rs`, a tag and its fields, a number by its bits; read back in the worklet, a
+  command cut short or a tag unknown ends the batch), and the sound set's bytes once. The
+  context is made with the first `MixParams` (their `cache_mb` sizes the worklet's region), so a
+  client whose sound is off makes none. Until the context runs the feed is refused: the numbers
+  and the levels wait and plays are dropped. `AudioOpened` (the context's rate) is sent once it
+  runs with its mixer. There is no `AudioClosed` and no reopening: a context keeps its rate for
+  its life and the browser follows a new device under it.
+- **The page's side** (`audio.js`): `start(canvas, cacheMb)` makes a plain `AudioContext` (the
+  browser's rate), and `connect` the rest on any `BaseAudioContext` (the tests' offline ones
+  too): the module compiled with `WebAssembly.compileStreaming`, the processor's script added,
+  the destination set to its `maxChannelCount` with `channelCountMode = "explicit"` and
+  `channelInterpretation = "discrete"`, the worker started with the module (it answers the
+  worklet's pages, `layout`), and the node made with one output of that count and the module in
+  its `processorOptions` (where a browser will not clone a `Module` to the worklet, the file's
+  bytes, compiled there). A `MessageChannel` gives the worker and the worklet a port each; where
+  a port cannot be handed to the worklet's scope, the page relays the worker's messages and the
+  worklet's news, each buffer transferred both times, in order. `sync` (either road: the node's
+  port, or the worker's, answered once the worker has sent all its work) is answered by the
+  worklet with the frames it has rendered: the tests wait on it.
+- **Autoplay.** The context starts suspended. `resume()` is called inside a gesture's own
+  handler, from capturing listeners on the canvas for `keydown`, `pointerdown`, `pointerup`,
+  and `touchend`, which stay until the context is `running` and come back when it is
+  `suspended` or `interrupted` while the page is shown. A hidden page suspends the context (the
+  web's "mute when unfocused": the hush is never sent) and a shown one resumes it. The context's
+  state is on `document.documentElement.dataset.audio`, for the smoke test.
+- **The worker** (`src/worker.rs`, `Worker`) renders with `ascmearc_synth::set::Maker`, the
+  code the desktop's set-up thread runs through the game's maker, in runs of steps of at most
+  4 ms between which it takes its messages, and keeps nothing: each buffer is copied out in
+  pieces of 64 KiB, transferred, and dropped. Its cache follows the desktop's rules ("The
+  desktop's output") over numbers and sizes only: the set's order until the cap
+  (`audio::cache_bytes`, the same formula), a missed buffer first, forgetting from the end of the
+  order to make room, a buffer sent under a number only once the one before it has come back,
+  and what the worklet holds counted until it says it let it go. A new set forgets everything.
+- **The worklet** (`src/worklet.rs`, `Worklet`; its script `audio-processor.js`) is made in
+  the processor's constructor: the memory made there with the module's first size and a maximum
+  of `layout`'s pages (the region, `cache_bytes` at the context's rate, and `SPARE_BYTES`, which
+  a test holds over what the worklet makes at four rates and channel counts), `worklet_init`,
+  then the memory grown to its maximum, so that nothing can grow it again: an allocation the
+  allocator cannot serve is a trap, not a pause. The mixer is `Mixer<&'static [f32]>`: a
+  buffer's handle is a slice of a **place** in the `Region` (`src/region.rs`: first fit, a place
+  written only while pending, read only once adopted, freed when the mixer hands it back; the
+  region's two raw views are the crate's only `unsafe` but its exports). Between two quanta the
+  script hands it what came, in order (a place, the pieces, the adoption; a forget; the
+  commands); `process()` mixes 128 frames, writes them planar for the script to copy into the
+  output's channels, and frees the places the mixer let go of. It makes no object and returns a
+  constant; only a quantum with news for the worker posts a message. Nothing it calls after
+  `worklet_init` allocates (`the_worklet_allocates_nothing_after_it_is_made`).
+- **The channels** are §6.7's, written by the mixer in wasm: the layout is the destination's
+  count's guess (`Layout::guess`, as on the desktop: 1 mono, 2 stereo, 3 2.1, 4 quad, 5 5.0, 6
+  5.1, 8 7.1, any other count plain stereo on the first two), the Speakers setting overrides it
+  through the same command, and every other channel is exact zeros.
+- **No worklet, no sound**: a browser without `AudioWorklet` (or a module that cannot be made,
+  or a mixer that fails) logs one `no sound: ...` line at `info` and the game is silent.
+
+**Tests.** `crates/ascmearc-worklet/src/tests.rs`, natively: the web's path (the worker's
+renderings copied in pieces into the worklet's region, adopted, the commands as words, quanta of
+128 frames, planar) mixes the desktop's samples to the bit at 44.1, 48, and 96 kHz on two and
+six channels; six channels carry the ears and the feed and exact zeros elsewhere; a forgotten
+buffer's place is freed and the worker hears it; a miss is reported once; no place is "no
+room"; the region's places; the cache's cap and a miss making room from the end; the memory's
+pages; no allocation after the worklet is made. `audio/wire_tests.rs`: every command reads back
+as written, a number by its bits, a command cut short is not done. In the browser, `cargo xtask
+web-smoke` ("`cargo xtask` commands in detail" in docs/dev/cli.md).
+
+**What each browser does** (§6.6 asks it written down). Chromium (Chrome for Testing 148,
+headless, macOS, 2026-12-02): a `WebAssembly.Module` passes to the worklet in
+`processorOptions` and a `MessagePort` to its scope, so neither fallback is taken; a key
+pressed by the user resumes the context, and Escape's keydown does not; the context's worklet
+answers messages before an offline context renders. Safari and Firefox, and what a browser
+reports and does when its output device changes its channel count under a running context, are
+the owner's to try by hand (the PR lists them).
+
+**What it weighs**: `audio.wasm` SIZE_AUDIO; the game's `ascmearc_bg.wasm` SIZE_GAME.
+
 ## The crates
 
 **The client is a library; the game is a binary on it.**
@@ -1080,9 +1185,11 @@ are the owner's to try by hand: no sound may be made on the machine at night.
   reload on Quit, and the keymap's file picker.
 - **`cargo xtask web`** builds it (`xtask/src/main.rs`): the `web` profile, no test world, the
   `font-subset` feature, wasm-bindgen, `wasm-opt`, the table check and the test-world check,
-  and the page (`web/index.html`) into `target/web/`. **`cargo xtask web-smoke <chrome>`**
+  and the page (`web/index.html`) into `target/web/`, with the sound's module and scripts
+  (`xtask/src/web_audio.rs`, "The web's output"). **`cargo xtask web-smoke <chrome>`**
   plays it (`xtask/web-smoke.mjs`: creation, five turns, the save in localStorage, a reload
-  and Quit both resumed; `--lang fi` too) in headless Chromium. CI's `wasm32 check` job checks
+  and Quit both resumed, the sound running after the first keys; `--lang fi` too) in headless
+  Chromium, muted, and then tests the sound on a page of its own (`xtask/web-audio-smoke.mjs`). CI's `wasm32 check` job checks
   the page's start (`page.rs`) on every PR; its `web` and `web-smoke` jobs build and play it
   on pushes to `main`, and the `Release` workflow publishes it.
 

@@ -32,6 +32,69 @@ pub fn check(wasm: &Path) -> Result<(), String> {
     }
 }
 
+/// The web's audio module imports its memory and nothing else (docs/design/audio.md §6.6), as
+/// `env.memory` with a first size of `pages` and no maximum: its scripts make each instance's
+/// memory with that size (the worklet's fixed, the worker's growing), and a worklet's scope
+/// may lack anything else.
+pub fn only_memory(b: &[u8], pages: u64) -> Result<(), String> {
+    let imports = imports(b)?;
+    match imports.as_slice() {
+        [(module, name, 2, Some((min, None)))]
+            if module == "env" && name == "memory" && *min == pages =>
+        {
+            Ok(())
+        }
+        _ => Err(format!(
+            "the audio module must import only `env.memory` of {pages} pages and no maximum; \
+             it imports {imports:?}"
+        )),
+    }
+}
+
+/// An import: its module, its name, its kind, and a memory's limits.
+type Import = (String, String, u8, Option<(u64, Option<u64>)>);
+
+/// Every import of a module.
+fn imports(b: &[u8]) -> Result<Vec<Import>, String> {
+    if b.get(..8) != Some(b"\0asm\x01\0\0\0".as_slice()) {
+        return Err("not a wasm module".into());
+    }
+    let mut found = Vec::new();
+    let mut r = Reader { b, i: 8 };
+    while r.i < b.len() {
+        let id = r.byte()?;
+        let size = r.leb()? as usize;
+        let end = r.i + size;
+        if id == 2 {
+            for _ in 0..r.leb()? {
+                let module = String::from_utf8_lossy(r.name()?).into_owned();
+                let name = String::from_utf8_lossy(r.name()?).into_owned();
+                let kind = r.byte()?;
+                let limits = match kind {
+                    0 => {
+                        r.leb()?;
+                        None
+                    }
+                    1 => {
+                        r.table()?;
+                        None
+                    }
+                    2 => Some(r.limits()?),
+                    3 => {
+                        r.byte()?;
+                        r.byte()?;
+                        None
+                    }
+                    other => return Err(format!("an import of kind {other}")),
+                };
+                found.push((module, name, kind, limits));
+            }
+        }
+        r.i = end;
+    }
+    Ok(found)
+}
+
 /// The table exported as [`EXTERNREFS`], if any.
 fn externrefs_table(b: &[u8]) -> Result<Option<Table>, String> {
     if b.get(..8) != Some(b"\0asm\x01\0\0\0".as_slice()) {
@@ -167,6 +230,32 @@ mod tests {
         b.push(export_section.len() as u8);
         b.extend(export_section);
         b
+    }
+
+    /// A module whose import section is `imports`' bytes, behind their count.
+    fn importing(count: u8, imports: &[u8]) -> Vec<u8> {
+        let mut b = b"\0asm\x01\0\0\0".to_vec();
+        b.extend([2, imports.len() as u8 + 1, count]);
+        b.extend(imports);
+        b
+    }
+
+    #[test]
+    fn the_audio_module_imports_its_memory_alone() {
+        // env.memory, min 32, no max.
+        let memory = [3, b'e', b'n', b'v', 6, b'm', b'e', b'm', b'o', b'r', b'y', 2, 0, 32];
+        assert_eq!(only_memory(&importing(1, &memory), 32), Ok(()));
+        assert!(only_memory(&importing(1, &memory), 33).is_err(), "another size");
+        let mut fixed = memory.to_vec();
+        fixed[12] = 1;
+        fixed.push(40);
+        assert!(only_memory(&importing(1, &fixed), 32).is_err(), "a maximum");
+        // A function besides it.
+        let mut two = memory.to_vec();
+        two.extend([3, b'e', b'n', b'v', 1, b'f', 0, 0]);
+        assert!(only_memory(&importing(2, &two), 32).is_err());
+        // No import at all: its memory is its own.
+        assert!(only_memory(&importing(0, &[]), 32).is_err());
     }
 
     #[test]

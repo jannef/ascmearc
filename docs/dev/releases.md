@@ -42,7 +42,8 @@ before, 20.8 MB / 6.8 MB / 4.6 MB after; by v0.18.0 30.4 MB / 9.8 MB / 6.6 MB, a
 that Chromium rejects. After changing the web build run `cargo xtask web-smoke` and read the
 screenshot (the Playwright Chromium under `~/Library/Caches/ms-playwright` works with
 `--use-angle=metal`). The output is `target/web/` (`index.html` from `web/`, `ascmearc.js`,
-`ascmearc_bg.wasm`, and the page's icons, `favicon.ico`, `favicon-32.png`, `favicon-192.png`,
+`ascmearc_bg.wasm`, the sound's `audio.wasm` with `audio.js`, `audio-worker.js`, and
+`audio-processor.js` (docs/dev/client.md "The web's output"), and the page's icons, `favicon.ico`, `favicon-32.png`, `favicon-192.png`,
 `apple-touch-icon.png`, drawn by `xtask/src/icon.rs`). Serve it with `python3 -m http.server --directory target/web 8080` and open
 http://localhost:8080 in a WebGPU browser. CI builds it on pushes to `main` (artifact
 `ascmearc-web`), and the `web-smoke` job then plays it (#2234): `xtask/web-smoke.mjs` in the

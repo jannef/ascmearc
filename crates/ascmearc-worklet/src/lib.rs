@@ -192,6 +192,13 @@ pub extern "C" fn worklet_commands_at() -> usize {
     with_worklet(0, |worklet| address(worklet.command_inbox().as_ptr()))
 }
 
+/// How many words fit there.
+#[allow(unsafe_code)]
+#[unsafe(no_mangle)]
+pub extern "C" fn worklet_commands_room() -> usize {
+    worklet::COMMAND_WORDS
+}
+
 /// The first `len` words written there, done. How many commands.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
@@ -204,6 +211,13 @@ pub extern "C" fn worklet_commands(len: usize) -> u32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn worklet_piece_at() -> usize {
     with_worklet(0, |worklet| address(worklet.piece_inbox().as_ptr()))
+}
+
+/// How many samples a piece holds.
+#[allow(unsafe_code)]
+#[unsafe(no_mangle)]
+pub extern "C" fn worklet_piece_room() -> usize {
+    worklet::PIECE
 }
 
 /// A buffer of `len` samples begins under `number`. 1: it has a place.
@@ -254,6 +268,13 @@ pub extern "C" fn worklet_out() -> usize {
 #[unsafe(no_mangle)]
 pub extern "C" fn worklet_news() -> usize {
     with_worklet(0, |worklet| address(worklet.news().as_ptr()))
+}
+
+/// How many words of news wait (a buffer refused a place makes news outside a quantum).
+#[allow(unsafe_code)]
+#[unsafe(no_mangle)]
+pub extern "C" fn worklet_news_count() -> usize {
+    with_worklet(0, |worklet| worklet.news().len())
 }
 
 /// The news have been read.

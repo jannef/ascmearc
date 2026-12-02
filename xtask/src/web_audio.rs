@@ -1,0 +1,236 @@
+//! The web build's sound (docs/design/audio.md §6.6; docs/dev/client.md "The web's output"):
+//! `audio.wasm`, the engine's mixer and the synthesiser built from `crates/ascmearc-worklet`
+//! with no wasm-bindgen, and its three scripts, beside the page. The module must import its
+//! memory and nothing else, at the first size its scripts make it with (`BASE_PAGES`).
+
+use crate::{file_size, optimize_wasm, sizes, wasm_check, workspace_root};
+use ascmearc_engine::audio::{Command as Mix, Mixer, Supply, wire};
+use ascmearc_engine::frontend::{BUS_INTERFACE, BUS_MAGIC, BUSES, MixParams, Play};
+use ascmearc_synth::Sound;
+use ascmearc_synth::set::{self, Maker, Step};
+use serde_json::json;
+use std::path::Path;
+use std::process::Command;
+use std::sync::Arc;
+
+/// The module's file in the site, and the scripts beside it (`crates/ascmearc-worklet/js/`).
+pub const MODULE: &str = "audio.wasm";
+pub const SCRIPTS: [&str; 3] = ["audio.js", "audio-worker.js", "audio-processor.js"];
+
+/// Builds the module. Before the site's folder is made: the `web` profile's build scripts land
+/// in `<target>/web/build`, the folder the site is written to, which is emptied first.
+pub fn compile() -> Result<(), String> {
+    let root = workspace_root();
+    let status = Command::new(env!("CARGO"))
+        .current_dir(&root)
+        .args([
+            "build",
+            "--profile",
+            "web",
+            "--locked",
+            "--package",
+            "ascmearc-worklet",
+            "--target",
+            "wasm32-unknown-unknown",
+        ])
+        .status()
+        .map_err(|e| format!("failed to run cargo: {e}"))?;
+    if !status.success() {
+        return Err(format!("the audio module's build failed: {status}"));
+    }
+    Ok(())
+}
+
+/// Puts the module built by [`compile`] into `out` with its scripts, checks it, and says its
+/// sizes.
+pub fn install(out: &Path) -> Result<String, String> {
+    let root = workspace_root();
+    let built = crate::target_dir()?.join("wasm32-unknown-unknown/web/ascmearc_worklet.wasm");
+    let wasm = out.join(MODULE);
+    std::fs::copy(&built, &wasm).map_err(|e| format!("cannot copy {}: {e}", built.display()))?;
+    let raw = file_size(&wasm);
+    optimize_wasm(&wasm)?;
+    let pages = base_pages()?;
+    let bytes = std::fs::read(&wasm).map_err(|e| format!("cannot read {}: {e}", wasm.display()))?;
+    wasm_check::only_memory(&bytes, pages)?;
+    for script in SCRIPTS {
+        let from = root.join("crates/ascmearc-worklet/js").join(script);
+        let text = std::fs::read_to_string(&from)
+            .map_err(|e| format!("cannot read {}: {e}", from.display()))?;
+        if text.contains("BASE_PAGES") && !text.contains(&format!("const BASE_PAGES = {pages};")) {
+            return Err(format!("{script}'s BASE_PAGES is not the module's {pages}"));
+        }
+        std::fs::write(out.join(script), text)
+            .map_err(|e| format!("cannot write {script}: {e}"))?;
+    }
+    Ok(sizes(&wasm, raw))
+}
+
+/// `BASE_PAGES` of `crates/ascmearc-worklet/src/lib.rs`.
+fn base_pages() -> Result<u64, String> {
+    let lib = workspace_root().join("crates/ascmearc-worklet/src/lib.rs");
+    let text = std::fs::read_to_string(&lib).map_err(|e| format!("cannot read lib.rs: {e}"))?;
+    text.lines()
+        .find_map(|line| line.strip_prefix("pub const BASE_PAGES: u32 = "))
+        .and_then(|rest| rest.strip_suffix(';')?.parse().ok())
+        .ok_or_else(|| "crates/ascmearc-worklet/src/lib.rs names no BASE_PAGES".into())
+}
+
+/// The smoke test's site (`xtask/web-audio-smoke.mjs`): the build's audio module and scripts
+/// from `web`, the test's page and recorder, and its numbers with the desktop mixer's hashes.
+pub fn test_site(web: &Path, site: &Path) -> Result<(), String> {
+    let _ = std::fs::remove_dir_all(site);
+    std::fs::create_dir_all(site).map_err(|e| format!("cannot create {}: {e}", site.display()))?;
+    let copy = |from: &Path, name: &str| {
+        std::fs::copy(from.join(name), site.join(name))
+            .map(|_| ())
+            .map_err(|e| format!("cannot copy {name}: {e}"))
+    };
+    for name in SCRIPTS.iter().chain([&MODULE]) {
+        copy(web, name)?;
+    }
+    let xtask = workspace_root().join("xtask");
+    copy(&xtask, "web-audio-test.html")?;
+    copy(&xtask, "web-audio-recorder.js")?;
+    let spec = spec()?;
+    std::fs::write(site.join("audio-test.json"), spec.to_string())
+        .map_err(|e| format!("cannot write audio-test.json: {e}"))
+}
+
+/// The test's mixer numbers: the shipped mix file's, near enough (any valid numbers do: both
+/// sides are given the same).
+fn params() -> MixParams {
+    let mut spares = [false; BUSES];
+    spares[4] = true;
+    MixParams {
+        voices: 24,
+        steal_fade: 0.008,
+        smooth: 0.02,
+        duck_attack: 0.01,
+        duck_release: 0.4,
+        spares,
+        limiter_ceiling: 0.891_250_9,
+        limiter_lookahead: 0.0015,
+        limiter_release: 0.08,
+        wake: 0.25,
+        cache_mb: 32.0,
+    }
+}
+
+fn play(buffer: u32, bus: u8, delay: f32, pan: f32, duck: f32) -> Play {
+    Play {
+        buffer,
+        delay,
+        gain: 0.8,
+        pan,
+        width: 1.0,
+        bus,
+        priority: 5,
+        group: buffer,
+        instances: 2,
+        duck,
+    }
+}
+
+fn words(commands: &[Mix]) -> Vec<u32> {
+    let mut words = Vec::new();
+    for &command in commands {
+        wire::write(command, &mut words);
+    }
+    words
+}
+
+/// The numbers the page needs: the game's sound set, the commands, and for each offline case
+/// the hash of the desktop mixer's samples.
+fn spec() -> Result<serde_json::Value, String> {
+    let from = workspace_root().join("assets/data/sounds");
+    let (limits, loudness) = crate::sfx::numbers(&from)?;
+    let sounds = crate::sfx::load(&from, &limits)?;
+    let bytes = set::pack(&sounds, &loudness);
+    let number = |id: &str| -> Result<u32, String> {
+        let index = (sounds.iter().position(|sound| sound.id == id))
+            .ok_or_else(|| format!("the game has no sound `{id}`"))?;
+        set::number(&sounds, index, 0).ok_or_else(|| format!("no buffer of `{id}`"))
+    };
+    // A mono sound, a stereo one with a feed over it (it ducks), and the first again.
+    let (beep, lightning) = (number("beep")?, number("lightning")?);
+    let levels = Mix::Levels {
+        master: 0.36,
+        buses: [1.0; BUSES],
+    };
+    let commands = [
+        levels,
+        Mix::Mix(params()),
+        Mix::Play(play(beep, BUS_INTERFACE, 0.0, 0.0, 1.0)),
+        Mix::Play(play(lightning, BUS_MAGIC, 0.05, -0.3, 0.5)),
+        Mix::Play(play(beep, BUS_INTERFACE, 0.2, 0.5, 1.0)),
+    ];
+    let (rate, frames) = (48000, 48000);
+    let mut cases = Vec::new();
+    for (channels, relay) in [(2, false), (6, false), (2, true)] {
+        let samples = desktop(&sounds, &bytes, rate, channels, frames, &commands)?;
+        let hash = format!("{:08x}", fnv(&samples));
+        cases.push(json!({ "rate": rate, "channels": channels, "relay": relay, "hash": hash }));
+    }
+    Ok(json!({
+        "cacheMb": params().cache_mb,
+        "set": crate::pr_assets::base64(&bytes),
+        "frames": frames,
+        "commands": words(&commands),
+        "cases": cases,
+        "realtime": {
+            "seconds": 1.0,
+            "levels": words(&[levels, Mix::Mix(params())]),
+            "play": words(&[Mix::Play(play(lightning, BUS_MAGIC, 0.0, 0.2, 1.0))]),
+            "later": words(&[Mix::Play(play(lightning, BUS_MAGIC, 0.1, 0.2, 1.0))]),
+        },
+    }))
+}
+
+/// The desktop's mixer over the set's buffers (made by the same maker), the commands done, and
+/// `frames` mixed: interleaved.
+fn desktop(
+    sounds: &[Sound],
+    bytes: &[u8],
+    rate: u32,
+    channels: usize,
+    frames: usize,
+    commands: &[Mix],
+) -> Result<Vec<f32>, String> {
+    let mut maker = Maker::default();
+    maker.load(bytes)?;
+    let mut mixer: Mixer<Arc<[f32]>> = Mixer::new(rate, channels).ok_or("no mixer")?;
+    let count: u32 = sounds.iter().map(|sound| sound.variations.max(1)).sum();
+    for number in 0..count {
+        if !maker.begin(number, rate) {
+            return Err(format!("no buffer {number}"));
+        }
+        let rendering = loop {
+            match maker.step() {
+                Step::More => {}
+                Step::Done(rendering) => break rendering,
+                Step::Failed(why) => return Err(why),
+            }
+        };
+        let supply = Supply::Buffer {
+            number,
+            channels: rendering.channels as u8,
+            lfe: rendering.feed,
+            samples: rendering.samples.into(),
+        };
+        mixer.supply(supply).map_err(|_| "the mixer refused a buffer")?;
+    }
+    for &command in commands {
+        mixer.command(command);
+    }
+    let mut out = vec![0.0; frames * channels];
+    mixer.process(&mut out);
+    Ok(out)
+}
+
+/// FNV-1a over the samples' bits, as 32-bit words: what the test's page computes.
+fn fnv(samples: &[f32]) -> u32 {
+    samples.iter().fold(0x811c_9dc5, |hash, sample| {
+        (hash ^ sample.to_bits()).wrapping_mul(0x0100_0193)
+    })
+}

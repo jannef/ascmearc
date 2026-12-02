@@ -1,0 +1,120 @@
+<!doctype html>
+<!-- The web audio smoke test's page (`cargo xtask web-smoke`, `xtask/web-audio-smoke.mjs`;
+     docs/design/audio.md §10, PR 9): served with the web build's audio module and scripts and the
+     test's numbers (`audio-test.json`, from `xtask/src/web_audio.rs`), never published. It runs
+     the page's sound as the game's host does (`audio.js`'s `start` for the autoplay and the
+     running context, `connect` for offline contexts) and puts what it found in `window.result`. -->
+<html lang="en">
+<head><meta charset="utf-8"><title>audio test</title></head>
+<body>
+<canvas id="c" tabindex="0" width="64" height="64"></canvas>
+<script type="module">
+import { connect, start } from './audio.js';
+
+const spec = await (await fetch('audio-test.json')).json();
+const set = Uint8Array.from(atob(spec.set), (c) => c.charCodeAt(0));
+const words = (list) => Uint32Array.from(list);
+const result = { steps: [] };
+window.result = result;
+const step = (line) => { result.steps.push(line); console.log(`audio test: ${line}`); };
+
+// FNV-1a over 32-bit words, the samples' bits: what xtask computes natively.
+function hash(samples) {
+  const bits = new Uint32Array(samples.buffer, samples.byteOffset, samples.length);
+  let h = 0x811c9dc5;
+  for (let i = 0; i < bits.length; i++) h = Math.imul(h ^ bits[i], 0x01000193) >>> 0;
+  return h.toString(16).padStart(8, '0');
+}
+const interleave = (buffer) => {
+  const channels = buffer.numberOfChannels;
+  const out = new Float32Array(buffer.length * channels);
+  for (let c = 0; c < channels; c++) {
+    const data = buffer.getChannelData(c);
+    for (let i = 0; i < buffer.length; i++) out[i * channels + c] = data[i];
+  }
+  return out;
+};
+// From the first frame that is not silent, `frames` frames.
+const fromFirstSound = (samples, channels, frames) => {
+  let first = 0;
+  while (first < samples.length && samples[first] === 0) first++;
+  first -= first % channels;
+  return samples.slice(first, first + frames * channels);
+};
+
+// A mixer in an offline context: the set rendered and adopted, the commands armed, each behind a
+// sync answered before any frame is rendered; then the context renders.
+async function offline(rate, channels, frames, commands, relay = false) {
+  const context = new OfflineAudioContext(channels, frames, rate);
+  const sound = await connect(context, { cacheMb: spec.cacheMb, relay });
+  sound.sounds(set);
+  const sent = await sound.sync('worker');
+  sound.commands(words(commands));
+  const armed = await sound.sync('node');
+  if (sent !== 0 || armed !== 0) throw new Error(`frames rendered before the sync: ${sent}, ${armed}`);
+  return interleave(await context.startRendering());
+}
+
+try {
+  // Through the worklet in offline contexts: the desktop mixer's samples, by hash.
+  result.offline = [];
+  for (const c of spec.cases) {
+    const samples = await offline(c.rate, c.channels, spec.frames, spec.commands, c.relay);
+    result.offline.push({ ...c, got: hash(samples) });
+    step(`offline ${c.rate} Hz, ${c.channels} channels${c.relay ? ', relayed' : ''}: ${hash(samples)}`);
+  }
+
+  // The page's own context, as the host starts it: suspended until a gesture on the canvas.
+  const canvas = document.getElementById('c');
+  canvas.focus();
+  const host = start(canvas, spec.cacheMb);
+  const state = () => document.documentElement.dataset.audio;
+  result.first = state();
+  window.ready = true;
+  // The driver presses Escape (no activation), then a letter (one).
+  while (!window.escaped) await new Promise((r) => setTimeout(r, 20));
+  await new Promise((r) => setTimeout(r, 300));
+  result.afterEscape = state();
+  window.waiting = true;
+  while (host.rate() === 0) await new Promise((r) => setTimeout(r, 20));
+  result.afterKey = state();
+  const sound = host.sound;
+  const rate = host.rate();
+  step(`running at ${rate} Hz, ${sound.channels} channels`);
+
+  // The page's thread blocked for two seconds while a sound plays: the sound is whole, as an
+  // offline context makes it at the same rate.
+  host.sounds(set);
+  await sound.sync('worker');
+  const channels = sound.channels;
+  const frames = Math.round(rate * spec.realtime.seconds);
+  await sound.context.audioWorklet.addModule('web-audio-recorder.js');
+  const recorder = new AudioWorkletNode(sound.context, 'ascmearc-test-recorder', {
+    numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1], channelCount: channels,
+    channelCountMode: 'explicit', channelInterpretation: 'discrete',
+    processorOptions: { channels, frames },
+  });
+  sound.node.connect(recorder);
+  recorder.connect(sound.context.destination);
+  const recorded = new Promise((resolve) => { recorder.port.onmessage = (e) => resolve(e.data); });
+  host.commands(words(spec.realtime.levels));
+  await new Promise((r) => setTimeout(r, 300));
+  recorder.port.postMessage('arm');
+  await new Promise((r) => setTimeout(r, 100));
+  host.commands(words(spec.realtime.play));
+  const until = performance.now() + 2000;
+  while (performance.now() < until) { /* the page's thread, busy */ }
+  const live = await recorded;
+  const reference = fromFirstSound(
+    await offline(rate, channels, frames * 2, [...spec.realtime.levels, ...spec.realtime.later]),
+    channels, frames);
+  result.live = { got: hash(live), want: hash(reference), frames };
+  step(`live: ${hash(live)}, offline at the same rate: ${hash(reference)}`);
+} catch (error) {
+  result.error = String(error?.stack ?? error);
+  console.error(`audio test failed: ${result.error}`);
+}
+result.done = true;
+</script>
+</body>
+</html>

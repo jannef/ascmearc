@@ -52,7 +52,10 @@ export async function open({ chrome, dir, out, profile, ok, expected = [], flags
     ? ['--use-angle=metal']
     : ['--no-sandbox', '--enable-features=Vulkan', '--use-vulkan=swiftshader',
       '--use-webgpu-adapter=swiftshader', '--use-angle=swiftshader'];
+  // Muted: a page's sound never reaches a speaker (the audio smoke test plays some). The
+  // autoplay policy is the desktop browser's: a context runs only after the user's activation.
   const proc = spawn(chrome, ['--headless=new', `--user-data-dir=${profile}`, '--enable-unsafe-webgpu',
+    '--mute-audio', '--autoplay-policy=document-user-activation-required',
     ...gpu, ...flags, '--window-size=1280,720', '--remote-debugging-port=9333', 'about:blank'],
     { stdio: 'ignore', detached: true });
   // Chromium and every process it started (its group): none outlives the script, however it ends.
