@@ -704,9 +704,8 @@ impl Fields<'_, '_, '_> {
         }
         let transposing = target.contains('n');
         if transposing {
-            // §9.2: the target "must conclude with the letter 'n', followed by a number
-            // which specifies the note length"; §9.1: a static target "may not include the
-            // letter 'n'". So one `n`, and after it only a length.
+            // §9.2: a transposing target ends in `n` and then a note length; §9.1: a static
+            // target has no `n` at all. So one `n`, and after it only a length.
             let tail = target.rsplit('n').next().unwrap_or("");
             let one = target.matches('n').count() == 1;
             if !one || !tail.chars().all(|c| c.is_ascii_digit() || c == '/') {
@@ -748,8 +747,8 @@ impl Fields<'_, '_, '_> {
                         text.push(next);
                     }
                 }
-                // "if `-` is preceded by a space or another hyphen, the `-` is regarded as a
-                // separate syllable": then the text is empty.
+                // A `-` after a space or another hyphen stands for a syllable of its own
+                // in the lyrics: then the text is empty.
                 '-' => {
                     if previous == '_' {
                         let hyphen = self.cur.span_of(self.cur.pos - 1, self.cur.pos);

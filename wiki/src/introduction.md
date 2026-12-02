@@ -65,5 +65,8 @@ Ascmearc](ascmearc.md)).
 Apart from the land and its places, this wiki does not describe levels or walk you through them.
 The game's world is still being built.
 
+**Credits**, on the main menu, shows the game's licence and who and what it is built on: the
+font, the music, and the open-source libraries.
+
 See also: [Your first run](first-run.md), [How do I...?](how-do-i.md), and
 [What's in the game](features.md).

@@ -24,7 +24,7 @@ fn gpu() -> Option<SharedGpu> {
 /// A console of two by two cells of two pixels each, over the whole target, its glyphs from
 /// an atlas of two slots: slot 0 empty, slot 1 all ink. The top-left cell is red ink, the
 /// top-right a green background, the bottom two nothing drawn on black.
-fn console() -> Console {
+pub(super) fn console() -> Console {
     let mut cells = Cells {
         size: [2, 2],
         glyphs: vec![0; 16],
@@ -398,7 +398,7 @@ fn the_ui_is_drawn_over_bloom_untouched() {
 
 /// A map of `size` pixels in cells of two, each cell's background `bg` of its top-left pixel,
 /// with no ink.
-fn painted(size: [u32; 2], bg: impl Fn(u32, u32) -> [u8; 4]) -> Frame {
+pub(super) fn painted(size: [u32; 2], bg: impl Fn(u32, u32) -> [u8; 4]) -> Frame {
     let cells = size.map(|side| side.div_ceil(2));
     let count = (cells[0] * cells[1]) as usize;
     let clip = size.map(|side| side as f32);
@@ -434,7 +434,7 @@ fn frost(min: [f32; 2], max: [f32; 2], sigma: f32, tint: [f32; 4]) -> Frost {
 }
 
 /// An sRGB byte as linear colour, and back.
-fn linear(byte: u8) -> f32 {
+pub(super) fn linear(byte: u8) -> f32 {
     let srgb = f32::from(byte) / 255.0;
     if srgb <= 0.040_45 {
         srgb / 12.92
@@ -443,7 +443,7 @@ fn linear(byte: u8) -> f32 {
     }
 }
 
-fn srgb(linear: f32) -> u8 {
+pub(super) fn srgb(linear: f32) -> u8 {
     let srgb = if linear <= 0.003_130_8 {
         linear * 12.92
     } else {
@@ -972,7 +972,7 @@ fn wider() -> Frame {
 }
 
 /// What a new renderer given `frame` alone draws at `size`.
-fn fresh(gpu: &Gpu, frame: &Frame, size: [u32; 2]) -> Vec<[u8; 4]> {
+pub(super) fn fresh(gpu: &Gpu, frame: &Frame, size: [u32; 2]) -> Vec<[u8; 4]> {
     let mut renderer = Renderer::new(gpu, OFFSCREEN_FORMAT);
     renderer.take(&mut frame.clone());
     drawn(gpu, &mut renderer, size)

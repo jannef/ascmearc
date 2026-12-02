@@ -23,7 +23,7 @@ impl Walker {
             let v = &mut self.voices[i];
             let name = canonical(&name);
             if matches!(name, "crescendo)" | "diminuendo)") {
-                // §4.14: "end of a < crescendo mark, placed after the last note".
+                // §4.14: `!crescendo)!` ends a crescendo and stands after its last note.
                 let Some((bar, item)) = v.last else {
                     return Err(problem(
                         d.span,
@@ -51,7 +51,7 @@ impl Walker {
         let i = self.current();
         let v = &mut self.voices[i];
         let p = i64::from(t.p);
-        // §4.13: "If q is not given, it defaults as above": 3 for 2, 4, and 8; 2 for 3 and 6;
+        // §4.13: an unwritten q takes the default of its p: 3 for 2, 4, and 8; 2 for 3 and 6;
         // and for 5, 7, and 9, 3 in compound time and 2 otherwise.
         let q = match t.q {
             Some(q) => i64::from(q),

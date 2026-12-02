@@ -1,0 +1,47 @@
+# The Credits screen, from the main menu (`crates/ascmearc/src/ui/credits_screen.rs`). Ids
+# alphabetical.
+#
+# The keys named in the footer are fixed (`Esc`): translate the words around them. The screen
+# fits each text to its panel (docs/dev/localization.md "UI text"). The license texts, the
+# copyright notices, and the names of the libraries, the font, and the music are shown as written
+# in every language.
+
+# The footer's way out.
+[close]
+text = "Esc close"
+
+# Above the font's license.
+[font]
+text = "The letters are drawn with the font JuliaMono by cormullion, under the SIL Open Font License 1.1, whose text follows. The web version carries a copy cut down to the characters the game uses, renamed as that licence asks."
+
+[font_heading]
+text = "Font"
+
+# Above the game's own notice (NOTICE): what the license lets the player do.
+[game]
+text = "Ascmearc is free software made by Janne Lê Forsell. You may share and change it under the GNU General Public License, version 3, with the additional terms below. It comes with no warranty. The source code is at https://github.com/jannef/ascmearc, and the licence's full text is in the file LICENSE that comes with the game."
+
+# Above the list of the Rust libraries, their licenses, and their copyright notices.
+[libraries]
+text = "The game is built on these open-source Rust libraries, listed by licence with their copyright notices. The full licence texts are in the file THIRD_PARTY_LICENSES.html that comes with the game."
+
+[libraries_heading]
+text = "Rust libraries"
+
+# Above the list of the music's sources.
+[music]
+text = "The music comes from works in the public domain, transcribed by hand for the game from scores printed in their composers' time:"
+
+[music_heading]
+text = "Music"
+
+# The paging keys in the footer: `next` and `prev`, the keys that scroll a panel's height.
+[page]
+text = "{next:bare} {prev:bare} page"
+
+# The scrolling keys in the footer: `up_down`, the keys that scroll a line.
+[scroll]
+text = "{up_down:bare} scroll"
+
+[title]
+text = "Credits"

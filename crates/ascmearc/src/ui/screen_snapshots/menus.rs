@@ -1,4 +1,4 @@
-//! Screen snapshot cases (`super`): the main menu, the saved characters, the graveyard, New run,
+//! Screen snapshot cases (`super`): the main menu, the saved characters, the graveyard, Credits, New run,
 //! settings, and Controls.
 
 use super::*;
@@ -98,6 +98,18 @@ cases! {
     graveyard_screen_empty: Case {
         name: "graveyard-screen-empty",
         screen: Some("graveyard"),
+        ..BASE
+    },
+    // The license and the notices (#2414): the top, then three pages on.
+    credits_screen: Case {
+        name: "credits-screen",
+        screen: Some("credits"),
+        ..BASE
+    },
+    credits_screen_paged: Case {
+        name: "credits-screen-paged",
+        screen: Some("credits"),
+        keys: Some("> > >"),
         ..BASE
     },
     // The mods in the repository's `mods/` folder, all off (#1731).

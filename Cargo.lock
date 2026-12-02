@@ -332,7 +332,9 @@ dependencies = [
 name = "ascmearc-worklet"
 version = "0.25.0"
 dependencies = [
+ "ascmearc-assets",
  "ascmearc-engine",
+ "ascmearc-music",
  "ascmearc-synth",
 ]
 

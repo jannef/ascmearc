@@ -104,8 +104,7 @@ pub(crate) fn parse(
                     );
                     return None;
                 }
-                // §7.1: applications "must gracefully ignore specifiers they don't
-                // understand".
+                // §7.1: a specifier a program does not know is ignored, not refused.
                 None => Property::Other { key, value: None },
             });
             continue;
@@ -154,7 +153,7 @@ pub(crate) fn parse(
                 "down" => Property::StemUp(false),
                 _ => return fail(cur, bad("`up` or `down`")),
             },
-            // §7.1: applications "must gracefully ignore specifiers they don't understand".
+            // §7.1: a specifier a program does not know is ignored, not refused.
             _ => Property::Other {
                 key,
                 value: Some(value),

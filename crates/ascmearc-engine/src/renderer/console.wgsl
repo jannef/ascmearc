@@ -1,5 +1,5 @@
 // Console grid renderer (the grid layer and the UI layer). `frame.wgsl`, `fullscreen.wgsl`,
-// `lighting.wgsl`, and `sdf.wgsl` are joined before it.
+// `lighting.wgsl`, `sdf.wgsl`, and `burn.wgsl` (the map's burn mask) are joined before it.
 //
 // A console is one triangle that covers the screen. Each fragment finds its cell from its framebuffer position, looks up the
 // cell's glyph, colors, and animation in small per-cell textures, and reads glyph coverage from the
@@ -321,6 +321,12 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     if any(px < vec2(0.0)) || any(px >= grid_px) {
         return vec4(0.0);
     }
+    // Where the map burns (`burn.wgsl`; never on the UI): what shows there instead, or how the
+    // cell scorches.
+    let burning = burn_stage(frag);
+    if burning.mode == BURN_SHOW {
+        return vec4(burning.color, 1.0);
+    }
     let cell = vec2<i32>(floor(px / params.cell_size));
     let local = px - vec2<f32>(cell) * params.cell_size;
     // Heat haze: glyphs read their coverage from a slightly moved position (sub-pixel, so sampled
@@ -395,6 +401,11 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         // Remembered terrain darkens with the rest of the view.
         fg *= keep;
         bg = vec4(bg.rgb * keep, bg.a);
+    }
+    if burning.mode == BURN_TINT {
+        fg *= burning.color;
+        bg = vec4(bg.rgb * burning.color, bg.a);
+        coverage *= burning.ink;
     }
     // Effects: lit colors stay within display range, so bright light alone never blooms; then
     // glowing glyphs (not their backgrounds) go past 1, and bloom puts a halo around them.

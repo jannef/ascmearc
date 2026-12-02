@@ -1,3 +1,6 @@
+// Copyright © 2026 Janne Lê Forsell. Part of Ascmearc: https://github.com/jannef/ascmearc
+// Licensed under the GNU General Public License, version 3 only, with additional terms under
+// its section 7(b): see LICENSE and NOTICE in this crate's directory.
 //! `cargo xtask <command>` — developer automation.
 //!
 //! Commands:
@@ -73,6 +76,7 @@ mod golden_ci;
 mod hygiene;
 mod icon;
 mod lang;
+mod licence_files;
 mod licenses;
 mod music;
 mod music_check;

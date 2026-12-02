@@ -16,6 +16,25 @@ artifact is a plain build: the test world (the `showcase` feature, off by defaul
 in a release, and the workflow checks it (docs/dev/campaign.md, "The test world in release
 builds").
 
+**Licensing.** The project is GPL-3.0-only (`LICENSE`) with additional terms under the
+license's section 7(b) (`NOTICE`: the author attribution kept in the material, and in the
+Appropriate Legal Notices of works based on the game; a work that only uses a crate need not
+show it), but for four libraries under `MIT OR Apache-2.0` (`ascmearc-lang`, `-music`, `-score`,
+`-synth`: their own `license` in `Cargo.toml`, `LICENSE-MIT`, `LICENSE-APACHE`, and
+`NOTICE-LIBRARIES`; README "Two licenses"). Every workspace member carries exact copies of its
+license files and a `README.md` with its copyright, so a crate copied out of the repository
+keeps them, and its root source file starts with a comment pointing at them. `cargo xtask
+hygiene` checks it (`xtask/src/licence_files.rs`): a copy that differs from the root's or is
+missing, a permissive crate with the GPL's `LICENSE` or missing from `NOTICE-LIBRARIES`, and a
+permissive crate with a dependency or build dependency on a GPL member (a dev-dependency may be
+one: `ascmearc-music`'s tests use `ascmearc-engine`, and the score and music tests read the
+game's scores under `assets/music/`). After editing a root file, copy it again (`cp NOTICE
+<crate>/`, `cp NOTICE-LIBRARIES <crate>/NOTICE`). The game shows the notices on its Credits
+screen (`docs/dev/screens.md`, `ui/credits_screen.rs`), with the font's license and the
+third-party notices; the release archives carry `LICENSE`, `NOTICE`, `NOTICE-LIBRARIES`,
+`LICENSE-MIT`, `LICENSE-APACHE`, `THIRD_PARTY_LICENSES.html`, and `JuliaMono-OFL.txt`
+(`.github/workflows/release.yml`, "Package"; the Pages site carries the same five licence files).
+
 **The app icon in a release** (`docs/dev/icon.md`): no icon file is committed, each is drawn
 where it is needed. The Windows `.exe` embeds its `.ico` at build time (`crates/ascmearc/build.rs`,
 on the Windows runner). The macOS job runs `cargo xtask mac-app --version V --out DIR`, which
@@ -60,7 +79,8 @@ with its sizes: 18.1 MB, 5.8 MB gzipped; the sizes above, up to v0.25, are of th
 engine the game used before, #2227).
 
 **GitHub Pages** (https://ascmearc.com/): the `web` job of the `Release` workflow also
-uploads `target/web` plus `LICENSE` as the Pages artifact, and the `pages` job (`environment:
+uploads `target/web` plus `LICENSE`, `NOTICE`, `NOTICE-LIBRARIES`, `LICENSE-MIT`, and
+`LICENSE-APACHE` as the Pages artifact, and the `pages` job (`environment:
 github-pages`) deploys it on every `v*` tag; a manual run deploys only with the `publish_pages`
 input ticked. The page is `web/index.html` (inline, no external requests, relative asset paths so
 it works under any path), and states the version it is for (header, tab title, loading message, footer); every `v*` tag redeploys it, so it always names the latest release: top bar with links, the canvas in `#stage` (the page's CSS sizes it to that container, and the engine's web host draws at the size it is given), fullscreen on `#stage`, a hint footer.

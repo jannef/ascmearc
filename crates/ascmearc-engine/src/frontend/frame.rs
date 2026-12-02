@@ -1,16 +1,17 @@
 //! [`Frame`]: what the client asks its host to show and do after one frame.
 //!
-//! The layers, bottom to top: [`Frame::map`] (lit by [`Frame::light`]), the glow's halos
+//! The layers, bottom to top: [`Frame::map`] (lit by [`Frame::light`], burnt away by
+//! [`Frame::burn`]), the glow's halos
 //! ([`Frame::glow`]), the particles ([`Frame::particles`]) about the free glyphs
 //! ([`Frame::glyphs`]), the glow's glints, the
 //! tints ([`Post::tints`]), the frosts ([`Post::frosts`]), and [`Frame::ui`]; bloom over all
-//! but the frosts and the UI ([`Post::bloom`]).
+//! but the frosts and the UI ([`Post::bloom`]), and the warp ([`Post::warp`]) with it.
 //!
 //! It grows field by field as the layers move across the seam (`docs/dev/client.md`, "The
 //! plan"): a field is added in the change that makes the host read it from here, never before.
 //! Positions and sizes are in framebuffer pixels, colours linear RGBA, as the shaders take them.
 
-use super::layers::{Atlas, Console, GridAnims, Light};
+use super::layers::{Atlas, Burn, Console, GridAnims, Light};
 use super::particles::Particles;
 use super::quads::{FreeGlyphs, Glow};
 use std::path::PathBuf;
@@ -27,6 +28,8 @@ pub struct Frame {
     pub map: Console,
     /// The map's visual light, when it changed.
     pub light: Option<Light>,
+    /// The map console's burn mask: off unless the client turns it on.
+    pub burn: Burn,
     /// The glow: the glowing glyphs' halos over the map, and their glints over
     /// [`Frame::glyphs`].
     pub glow: Glow,
@@ -67,6 +70,107 @@ pub struct Post {
     pub tints: Vec<Tint>,
     /// Frosted glass, drawn in order over the tints and under the UI console.
     pub frosts: Vec<Frost>,
+    /// The picture under the UI console displaced, read elsewhere than where it is shown:
+    /// `None` (the default) draws as without it, to the byte.
+    pub warp: Option<Warp>,
+}
+
+/// A displacement of the picture inside a rectangle, in the screen pass: each pixel shows the
+/// scene, the tints, and bloom's halos as they are at `p − d`, `d` its [`Warp::displacement`],
+/// read between pixels (bilinear) and never from outside the clip. The frosts and the UI
+/// console are drawn over the warped picture, untouched. With bloom off it costs a screen pass
+/// of its own while it is set; with bloom on, nothing but its sums in the pass bloom has.
+///
+/// The client animates it: the engine keeps nothing of it between frames.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Warp {
+    /// Where the picture is displaced: the map viewport. Outside it nothing moves.
+    pub clip: Rect,
+    /// The whole clip's sway or waver.
+    pub sway: Sway,
+    /// Rings of displacement along their radius; past the first [`MAX_RINGS`] none is drawn.
+    pub rings: Vec<Ring>,
+}
+
+/// How many [`Warp::rings`] a frame draws.
+pub const MAX_RINGS: usize = 4;
+
+/// A sway of the whole clip: `d = (amplitude[0] · sin(phase + k·y),
+/// amplitude[1] · cos(phase + k·x))`, `x` and `y` from the clip's top left, `k` 2π over
+/// `wavelength`. With no
+/// wavelength the clip moves as one, on an ellipse as the client turns `phase` (a slow sway);
+/// with one, rows and columns move apart in a travelling wave (a waver, as under water).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Sway {
+    /// The largest displacement across and down, in pixels.
+    pub amplitude: [f32; 2],
+    /// Where in its cycle, in radians.
+    pub phase: f32,
+    /// The wave's length in pixels; 0 or less: none, the clip moves as one.
+    pub wavelength: f32,
+}
+
+/// A ring of displacement along its radius about `center`: at a distance `r`, `strength · (1 −
+/// t²)²` pixels outward (inward if negative) for `t = (r − radius) / width` within ±1, and
+/// nothing elsewhere. A pressure ring travelling outward is the client growing `radius` and
+/// fading `strength`.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Ring {
+    /// Framebuffer pixels; it may lie outside the clip.
+    pub center: [f32; 2],
+    /// The ring's middle, in pixels from the centre.
+    pub radius: f32,
+    /// Half the ring's width, in pixels, above 0 (none: no ring).
+    pub width: f32,
+    /// The largest displacement, in pixels.
+    pub strength: f32,
+}
+
+impl Warp {
+    /// The displacement at the pixel position `at` (a pixel's centre): `[0, 0]` outside the
+    /// clip. The reference `bloom.wgsl`'s `displacement` computes the same way, step by step.
+    pub fn displacement(&self, at: [f32; 2]) -> [f32; 2] {
+        let (min, max) = (self.clip.min, self.clip.max);
+        if !(min[0] <= at[0] && at[0] < max[0] && min[1] <= at[1] && at[1] < max[1]) {
+            return [0.0; 2];
+        }
+        let s = &self.sway;
+        let k = if s.wavelength > 0.0 {
+            std::f32::consts::TAU / s.wavelength
+        } else {
+            0.0
+        };
+        let mut d = [
+            s.amplitude[0] * (s.phase + k * (at[1] - min[1])).sin(),
+            s.amplitude[1] * (s.phase + k * (at[0] - min[0])).cos(),
+        ];
+        for ring in self.rings.iter().take(MAX_RINGS) {
+            let v = [at[0] - ring.center[0], at[1] - ring.center[1]];
+            let r = (v[0] * v[0] + v[1] * v[1]).sqrt();
+            let t = (r - ring.radius) / ring.width;
+            if ring.width > 0.0 && r > 0.0 && t.abs() < 1.0 {
+                let bump = (1.0 - t * t) * (1.0 - t * t);
+                let push = ring.strength * bump / r;
+                d = [d[0] + push * v[0], d[1] + push * v[1]];
+            }
+        }
+        d
+    }
+
+    /// Where the pixel at `at` reads the picture: `at` itself where nothing moves it, else `at
+    /// − d` kept half a pixel inside the clip.
+    pub fn source(&self, at: [f32; 2]) -> [f32; 2] {
+        let d = self.displacement(at);
+        if d == [0.0; 2] {
+            return at;
+        }
+        // As WGSL's `clamp`: the top wins in a clip less than a pixel across.
+        [0, 1].map(|i| {
+            (at[i] - d[i])
+                .max(self.clip.min[i] + 0.5)
+                .min(self.clip.max[i] - 0.5)
+        })
+    }
 }
 
 /// Frosted glass over a rectangle: the screen under it (everything below the UI console, the
@@ -209,5 +313,110 @@ mod tests {
         assert_eq!(tint.opacity([9.99, 0.0]), 0.0);
         assert_eq!(tint.opacity([10.0, 0.0]), 0.0);
         assert_eq!(tint.opacity([10.01, 0.0]), 0.8);
+    }
+
+    /// A warp over a clip of 200 by 100 pixels from (10, 20).
+    fn warp(sway: Sway, rings: Vec<Ring>) -> Warp {
+        Warp {
+            clip: Rect {
+                min: [10.0, 20.0],
+                max: [210.0, 120.0],
+            },
+            sway,
+            rings,
+        }
+    }
+
+    #[test]
+    fn nothing_moves_outside_the_clip_or_with_nothing_set() {
+        let sway = Sway {
+            amplitude: [2.0, 1.0],
+            phase: 1.0,
+            wavelength: 0.0,
+        };
+        let w = warp(sway, Vec::new());
+        for at in [[9.5, 50.0], [210.5, 50.0], [50.0, 19.5], [50.0, 120.5]] {
+            assert_eq!(w.displacement(at), [0.0; 2], "{at:?}");
+            assert_eq!(w.source(at), at);
+        }
+        let still = warp(Sway::default(), Vec::new());
+        for at in [[10.5, 20.5], [100.5, 70.5], [209.5, 119.5]] {
+            assert_eq!(still.displacement(at), [0.0; 2]);
+            assert_eq!(still.source(at), at);
+        }
+    }
+
+    /// With no wavelength the clip moves as one, on the ellipse of its amplitudes; with one,
+    /// a row a whole wavelength down moves as the first, half of one down the other way.
+    #[test]
+    fn a_sway_moves_the_clip_as_one_or_as_a_wave() {
+        let half_pi = std::f32::consts::FRAC_PI_2;
+        let one = warp(
+            Sway {
+                amplitude: [2.0, 1.0],
+                phase: half_pi,
+                wavelength: 0.0,
+            },
+            Vec::new(),
+        );
+        for at in [[10.5, 20.5], [100.5, 70.5], [209.5, 119.5]] {
+            let [x, y] = one.displacement(at);
+            assert!((x - 2.0).abs() < 1e-6 && y.abs() < 1e-6, "{at:?}: {x} {y}");
+            let [sx, sy] = one.source(at);
+            assert!(
+                (sx - (at[0] - x)).abs() < 1e-5 || sx == 10.5,
+                "{at:?}: {sx}"
+            );
+            assert!((sy - (at[1] - y)).abs() < 1e-5, "{at:?}: {sy}");
+        }
+        let wave = warp(
+            Sway {
+                amplitude: [1.5, 0.0],
+                phase: half_pi,
+                wavelength: 40.0,
+            },
+            Vec::new(),
+        );
+        let row = |y: f32| wave.displacement([50.5, 20.0 + y])[0];
+        assert!((row(0.0) - 1.5).abs() < 1e-5);
+        assert!((row(40.0) - 1.5).abs() < 1e-4);
+        assert!((row(20.0) + 1.5).abs() < 1e-4);
+        assert!(row(10.0).abs() < 1e-4);
+    }
+
+    /// A ring pushes outward along its radius, most at its middle, nothing a width or more
+    /// away; a negative strength pulls inward; past [`MAX_RINGS`] a ring is not drawn.
+    #[test]
+    fn a_ring_pushes_along_its_radius_within_its_width() {
+        let ring = Ring {
+            center: [100.0, 70.0],
+            radius: 30.0,
+            width: 4.0,
+            strength: 2.0,
+        };
+        let w = warp(Sway::default(), vec![ring]);
+        let [x, y] = w.displacement([130.0, 70.0]);
+        assert!((x - 2.0).abs() < 1e-6 && y == 0.0, "{x} {y}");
+        let [x, y] = w.displacement([100.0, 100.0]);
+        assert!(x == 0.0 && (y - 2.0).abs() < 1e-6, "{x} {y}");
+        let [x, _] = w.displacement([132.0, 70.0]);
+        assert!((x - 2.0 * 0.75 * 0.75).abs() < 1e-6, "{x}");
+        for at in [[134.0, 70.0], [126.0, 70.0], [100.0, 70.0], [150.0, 70.0]] {
+            assert_eq!(w.displacement(at), [0.0; 2], "{at:?}");
+        }
+        let pull = warp(
+            Sway::default(),
+            vec![Ring {
+                strength: -2.0,
+                ..ring
+            }],
+        );
+        assert!((pull.displacement([130.0, 70.0])[0] + 2.0).abs() < 1e-6);
+        let mut rings = vec![Ring::default(); MAX_RINGS];
+        rings.push(ring);
+        assert_eq!(
+            warp(Sway::default(), rings).displacement([130.0, 70.0]),
+            [0.0; 2]
+        );
     }
 }

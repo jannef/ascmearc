@@ -13,11 +13,16 @@
 //! (`key`, the host's keys, is none). The text itself is loaded at run time from the content, and a test (`text.rs`)
 //! checks that the runtime parser finds the same ids and roles.
 //!
+//! It also writes the Credits screen's generated part, `OUT_DIR/credits.rs`: the third-party
+//! notices and the music's sources (`credits_notices.rs`).
+//!
 //! Building on Windows for Windows it also draws the app icon as `OUT_DIR/ascmearc.ico`
 //! (`ascmearc-icon`, from `assets/icon.toml`) and embeds it in the game's `.exe` as its
 //! icon resource, which Explorer and the taskbar's pins show (`docs/dev/icon.md`, "Windows").
 //! Its dependencies are Windows hosts' alone, so no other build compiles them; a cross build
 //! from another system gets no resource (the run-time window icon is there all the same).
+
+mod credits_notices;
 
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
@@ -67,6 +72,7 @@ fn main() {
 
     let out = PathBuf::from(std::env::var("OUT_DIR").expect("set by cargo"));
     std::fs::write(out.join("ui_text_ids.rs"), modules + &all).expect("write ui_text_ids.rs");
+    credits_notices::write(&manifest.join("../.."), &out);
 
     #[cfg(windows)]
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {

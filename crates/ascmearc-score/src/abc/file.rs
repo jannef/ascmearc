@@ -41,8 +41,8 @@ struct Line<'a> {
     block: Option<Vec<String>>,
 }
 
-/// The text before the first `%` that no backslash escapes (§2.2.5: "To get a percent
-/// symbol, type `\%`"), and whether there was a comment.
+/// The text before the first `%` that no backslash escapes (§2.2.5: `\%` writes a percent
+/// sign), and whether there was a comment.
 fn strip_comment(text: &str) -> (&str, bool) {
     let bytes = text.as_bytes();
     let comment =
@@ -159,8 +159,8 @@ struct Reader<'a, 'b, 's> {
 }
 
 impl Reader<'_, '_, '_> {
-    /// The field at line `i` with every `+:` line that continues it (§3.3: "comments and
-    /// stylesheet directives may be interspersed between the continuations"), and, for the
+    /// The field at line `i` with every `+:` line that continues it (§3.3: comments and
+    /// stylesheet directives may stand between the continuations), and, for the
     /// deprecated multi-line `H:` (§10.1), the plain lines under it.
     fn field(&mut self, i: usize, letter: char, place: Place) -> Option<Field> {
         let line = &self.lines[i];
@@ -236,7 +236,7 @@ impl Reader<'_, '_, '_> {
         let code = line.content.strip_suffix('\\').unwrap_or(line.content);
         let end = line.start + code.len() as u32;
         if continues && i + 1 == self.lines.len() {
-            // §6.1.1: "a backslash must not be used before an empty line".
+            // §6.1.1: no backslash may continue a line into an empty line.
             self.sink.error(
                 Span {
                     start: end,
@@ -278,9 +278,8 @@ impl Reader<'_, '_, '_> {
     }
 }
 
-/// The letters whose `X:` look in a tune body is music code (§3: "field identifiers `A-G`,
-/// `X-Z` and `a-g`, `x-z` are not permitted in the body to avoid confusion with note symbols,
-/// rests and spacers").
+/// The letters whose `X:` look in a tune body is music code (§3: the body allows no field
+/// letter `A-G`, `X-Z`, `a-g`, or `x-z`, which would be taken for notes, rests, and spacers).
 fn is_note_letter(letter: char) -> bool {
     matches!(letter, 'A'..='G' | 'X'..='Z' | 'a'..='g' | 'x'..='z')
 }
@@ -479,9 +478,9 @@ pub(crate) fn parse(lines: &[RawLine<'_>], sink: &mut Sink<'_>) -> AbcFile {
         let starts_with_field = first_plain.is_some_and(|line| matches!(line.kind, Kind::Field(_)));
         let has = |letter| block.iter().any(|line| line.kind == Kind::Field(letter));
         let numbered = first_plain.is_some_and(|line| line.kind == Kind::Field('X'));
-        // §2.2.2: the file header stands "immediately after the version field".
+        // §2.2.2: the file header comes straight after the version line.
         let directly_under = index == 0 && comments_only(lines, span.start);
-        // §3.1.17: "any I:directive may instead be written %%directive, and vice-versa", so
+        // §3.1.17: an `I:` directive and its `%%` form are interchangeable, so
         // a block of directives sets defaults as the same block of `I:` fields does. Only
         // typeset text (§2.2.3) is free text with no prose around it.
         let sets_defaults =
@@ -590,7 +589,7 @@ const SETTING_DIRECTIVES: &[&str] = &[
 ];
 
 /// Free text and typeset text (§2.2.3): prose is not kept, directives are, and a field is an
-/// error (free text "can be any text not containing information fields").
+/// error (free text may hold anything but information fields).
 fn free_text(lines: &[Line<'_>], span: Span, defaults: &State, sink: &mut Sink<'_>) -> Section {
     // A directive here sets nothing for the tunes: only a file header does (§2.2.2).
     let mut st = defaults.clone();

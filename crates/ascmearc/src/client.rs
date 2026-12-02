@@ -278,6 +278,7 @@ impl Client {
         self.draw();
         let shared = Shared::of(&self.rendering, &self.console);
         let light = self.map.pack_light(resend);
+        let burn = self.map.pack_burn(resend);
         let glow = self.map.pack_glow(resend, shared);
         let glyphs = self.map.pack_glyphs(resend, shared);
         let dim = self.map.dim();
@@ -312,6 +313,7 @@ impl Client {
             anims: layers.anims,
             map: layers.map,
             light,
+            burn,
             glow,
             particles,
             glyphs,
@@ -320,6 +322,7 @@ impl Client {
                 bloom: effects.glow,
                 tints,
                 frosts,
+                warp: None,
             },
             quit,
             capture: self.capture_due(),

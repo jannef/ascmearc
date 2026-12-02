@@ -269,16 +269,35 @@ fn it_burns_at_papers_speed_and_chars_ahead_of_the_flames() {
     assert!((late - cm / scene.spread).abs() < 1e-3, "{late}");
     assert!((sheet.burning - scene.flame_band / scene.spread).abs() < 1e-6);
     assert!((sheet.scorching - scene.scorch / scene.spread).abs() < 1e-6);
-    // Charring: darker the nearer the flames, and darker than the paper was.
+    assert!((sheet.fraying - scene.fray / scene.spread).abs() < 1e-6);
+    // Charring, as the burn mask draws it over the paper: from the bare parchment, darker
+    // and darker to scorched black at the front, where the fire's light reaches it.
+    let fire = sheet.stages(&scene);
+    assert_eq!(fire.tints.len(), scene.scorched.len() + 1);
+    assert_eq!(fire.tints[0], Vec3::ONE);
+    assert!(
+        fire.tints.windows(2).all(|w| luma(w[1]) < luma(w[0])),
+        "{fire:?}"
+    );
+    let last = lin(*scene.scorched.last().expect("scorched"));
+    let parchment = lin(scene.parchment);
+    assert!((fire.tints[scene.scorched.len()] * parchment - last).length() < 1e-5);
+    assert_eq!(fire.heat, lin(scene.heat) * WARM);
+    assert_eq!((fire.scorch, fire.flame), (sheet.scorching, sheet.burning));
+    // The cell itself stays the paper, unscorched (the mask chars it pixel by pixel), until
+    // its latest neighbour has caught: the front reaches its pixels between their middles.
     let c = death + IVec2::new(5, 0);
     let light = |t: f32| paper(sheet.look(&scene, c, at(&scene, t))).2.rgb;
-    let (paper_, early, front) = (
-        light(catches(c) - sheet.scorching - 0.01),
-        light(catches(c) - sheet.scorching * 0.6),
-        light(catches(c) - sheet.scorching * 0.3),
-    );
-    assert!(luma(early) < luma(paper_), "{early} {paper_}");
-    assert!(luma(front) < luma(early), "{front} {early}");
+    let early = light(catches(c) - sheet.scorching - 0.01);
+    assert_eq!(light(catches(c) - 0.01), early);
+    let latest = (-1..=1)
+        .flat_map(|y| (-1..=1).map(move |x| catches(c + IVec2::new(x, y))))
+        .fold(f32::MIN, f32::max);
+    assert!(latest > catches(c));
+    assert_eq!(light(latest - 0.01), early);
+    // (Here a cell is 3 cm across, so by then the cell itself may be gone.)
+    let burnt = sheet.look(&scene, c, at(&scene, latest + 0.01));
+    assert!(!matches!(burnt, Look::Paper(..)), "{burnt:?}");
 }
 
 #[test]
@@ -414,4 +433,36 @@ fn nothing_of_the_fire_is_left_at_the_last_moment() {
             assert!(left.is_empty(), "seed {seed} at {spot}: {left:?}");
         }
     }
+}
+
+/// The burn mask's field (#2400, #2421): each cell's moment it catches. A pixel's ash starts
+/// to crumble once its char has cooled, when `Look::Burnt`'s night starts to come up, and
+/// crumbles within `ash` seconds; the front's noise puts it off by at most `fraying` either
+/// way; so the last pixel has crumbled by the scene's end.
+#[test]
+fn the_ash_crumbles_within_its_seconds_and_is_gone_at_the_end() {
+    let scene = scene();
+    let sheet = sheet(&scene);
+    let field = sheet.catches();
+    assert_eq!(field, &sheet.catches[..]);
+    let end = sheet.burnt(&scene);
+    let fire = sheet.stages(&scene);
+    assert_eq!((fire.cooling, fire.ash), (sheet.charring, scene.ash));
+    for &catches in field {
+        let crumbles = catches + fire.flame + fire.cooling;
+        assert!(crumbles + fire.ash + fire.fray <= end + 1e-4);
+    }
+    // The death's cell: no night through it just before its ash, all of it once the ash has
+    // passed.
+    let death = IVec2::new(7, 7);
+    let i = ((death - sheet.at).y * sheet.size.x + (death - sheet.at).x) as usize;
+    let crumbles = field[i] + sheet.burning + sheet.charring;
+    let before = sheet.look(&scene, death, at(&scene, crumbles - 1e-3));
+    assert_eq!(before.night(), 0.0, "{before:?}");
+    // (Once it has caught all over: here a cell is 3 cm across.)
+    let after = (crumbles + scene.ash).max(sheet.holds[i]);
+    assert_eq!(sheet.look(&scene, death, at(&scene, after)).night(), 1.0);
+    // Its pieces: `pieces` cm of a sheet `sheet_width` cm over its cells' width.
+    let piece = scene.pieces * sheet.size.x as f32 / scene.sheet_width * CELL.x;
+    assert!((sheet.piece(&scene) - piece).abs() < 1e-4);
 }

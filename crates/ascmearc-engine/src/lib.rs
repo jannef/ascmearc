@@ -1,3 +1,6 @@
+// Copyright © 2026 Janne Lê Forsell. Part of Ascmearc: https://github.com/jannef/ascmearc
+// Licensed under the GNU General Public License, version 3 only, with additional terms under
+// its section 7(b): see LICENSE and NOTICE in this crate's directory.
 //! Ascmearc's engine: the winit + wgpu host of the game's client (#2227; `docs/dev/client.md`).
 //!
 //! It depends on neither `ascmearc-core` nor the client (the `ascmearc` crate): the client

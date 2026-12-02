@@ -3,7 +3,7 @@
 //!
 //! [`Press`] is a key press as screens see it, and [`Panel`] a centered frame with row helpers.
 //! [`MainMenu`] is the main menu (Continue, as the character played last that this version can
-//! continue, Characters when any character is saved, and Graveyard once anyone has died; New run, Settings, Controls, Quit) or, over a run, the pause menu (Resume, Settings, Controls, Save and quit to menu, Quit). Like
+//! continue, Characters when any character is saved, and Graveyard once anyone has died; New run, Settings, Controls, Credits, Mods on the desktop, Quit) or, over a run, the pause menu (Resume, Settings, Controls, Save and quit to menu, Quit). Like
 //! every screen it is a plain state machine: it takes presses and answers with a
 //! [`ScreenAction`], so it is testable without a window. Selection is always shown by text (a `>`
 //! marker), never by color alone.
@@ -277,6 +277,7 @@ enum MainItem {
     NewRun,
     Settings,
     Controls,
+    Credits,
     Mods,
     Quit,
 }
@@ -292,6 +293,7 @@ impl MainItem {
             MainItem::NewRun => T::ITEM_NEW_RUN,
             MainItem::Settings => T::ITEM_SETTINGS,
             MainItem::Controls => T::ITEM_CONTROLS,
+            MainItem::Credits => T::ITEM_CREDITS,
             MainItem::Mods => T::ITEM_MODS,
             MainItem::Quit => T::ITEM_QUIT,
         })
@@ -372,7 +374,12 @@ impl MainMenu {
         if self.dead {
             items.push(MainItem::Graveyard);
         }
-        items.extend([MainItem::NewRun, MainItem::Settings, MainItem::Controls]);
+        items.extend([
+            MainItem::NewRun,
+            MainItem::Settings,
+            MainItem::Controls,
+            MainItem::Credits,
+        ]);
         // The web has no mods (#1731), and a web page cannot quit: closing the tab is the
         // browser's job.
         if !cfg!(target_arch = "wasm32") {
@@ -398,6 +405,7 @@ impl MainMenu {
                     MainItem::NewRun => ScreenAction::Open(ScreenName::NewRun),
                     MainItem::Settings => ScreenAction::Open(ScreenName::Settings),
                     MainItem::Controls => ScreenAction::Open(ScreenName::Controls),
+                    MainItem::Credits => ScreenAction::Open(ScreenName::Credits),
                     MainItem::Mods => ScreenAction::Open(ScreenName::Mods),
                     MainItem::Quit => quit_dialog(self.pause).into(),
                 };
@@ -795,6 +803,11 @@ mod tests {
         assert_eq!(
             press(&mut m, Nav::Enter),
             ScreenAction::Open(ScreenName::Controls)
+        );
+        press(&mut m, Nav::Down);
+        assert_eq!(
+            press(&mut m, Nav::Enter),
+            ScreenAction::Open(ScreenName::Credits)
         );
     }
 

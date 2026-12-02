@@ -5,7 +5,7 @@
 pub enum Answer {
     /// It changes what sounds, and the performance reads it.
     Played,
-    /// It only typesets, or the standard does not know it ("should be ignored").
+    /// It only typesets, or the standard does not know it (and asks that it be ignored).
     Ignored,
     /// It would change what sounds and is not played yet: the parser refuses it.
     Refused,
@@ -84,8 +84,8 @@ pub fn is_standard(name: &str) -> bool {
     NAMES.binary_search_by(|(n, _)| (*n).cmp(name)).is_ok()
 }
 
-/// The answer a decoration gets. A name the standard does not list is ignored (§4.14: "If an
-/// unimplemented or unknown symbol is found, it should be ignored").
+/// The answer a decoration gets. A name the standard does not list is ignored (§4.14: an
+/// unknown or unsupported symbol is passed over).
 pub fn answer(name: &str) -> Answer {
     NAMES
         .binary_search_by(|(n, _)| (*n).cmp(name))

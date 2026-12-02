@@ -1,0 +1,34 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+      ┌─ Credits ────────────────────────────────────────────────────────────────────────────┐
+      │                                                                                     ↑│
+      │                                                                                      │
+      │      ascmearc-lang                                                                   │
+      │      ascmearc-music                                                                  │
+      │      ascmearc-score                                                                  │
+      │      ascmearc-synth                                                                  │
+      │                                                                                      │
+      │  Each of them is licensed under either of the Apache License, Version 2.0            │
+      │  (LICENSE-APACHE, or <https://www.apache.org/licenses/LICENSE-2.0>) or the MIT       │
+      │  License (LICENSE-MIT, or <https://opensource.org/licenses/MIT>), at your            │
+      │  option (SPDX: MIT OR Apache-2.0). The rest of Ascmearc is licensed under the        │
+      │  GNU General Public License, version 3 only, with additional terms (see the          │
+      │  project's LICENSE and NOTICE).                                                      │
+      │                                                                                      │
+      │  Font                                                                                │
+      │  The letters are drawn with the font JuliaMono by cormullion, under the SIL Open     │
+      │  Font License 1.1, whose text follows. The web version carries a copy cut down to    │
+      │  the characters the game uses, renamed as that licence asks.                         │
+      │                                                                                      │
+      │  Copyright (c) 2020 - 2023, cormullion                                               │
+      │  with Reserved Font Name JuliaMono.                                                  │
+      │                                                                                      │
+      │  This Font Software is licensed under the SIL Open Font License, Version 1.1.        │
+      │  This license is copied below, and is also available with a FAQ at:                  │
+      │  http://scripts.sil.org/OFL                                                          │
+      │                                                                                      │
+      │                                                                                     ↓│
+      │ ↑↓ scroll   > < page   Esc close                                                     │
+      └──────────────────────────────────────────────────────────────────────────────────────┘

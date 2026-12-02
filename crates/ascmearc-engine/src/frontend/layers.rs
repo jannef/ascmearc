@@ -117,6 +117,93 @@ pub struct ConsoleParams {
     pub sdf_scale: f32,
 }
 
+/// The map console's burn mask (#2400, #2421): the console burnt away pixel by pixel, in pieces
+/// finer than its cells, as paper burns. Off by default, and never on the UI console.
+///
+/// The client gives a field of texels over the framebuffer, each the moment its place catches
+/// fire and the colour shown there once it has burnt away. A pixel's moment is its texels'
+/// read between their centres (bilinear: the front moves smoothly from texel to texel), put
+/// off either way by up to [`BurnParams::fray`] seconds by a noise whose pieces are about
+/// [`BurnParams::grain`] pixels across, so the front is ragged within a texel. Each pixel then
+/// picks its own stage from the time since its moment:
+/// - more than [`BurnParams::scorch`] seconds before it, the cell as it is;
+/// - within them, scorching: the cell's lit colours times the [`BurnParams::tints`] (evenly
+///   along those seconds, read between), plus [`BurnParams::heat`] in their last quarter,
+///   its glyph sinking into its background;
+/// - for [`BurnParams::flame`] seconds from it, burning, and for [`BurnParams::cooling`]
+///   more, char: [`BurnParams::charcoal`] plus [`BurnParams::glow`] times a warmth that falls
+///   from 1 to [`BurnParams::embers`] while it burns and from there to 0 while it cools;
+/// - then ash: the char eases into the field's colour over [`BurnParams::ash`] seconds and
+///   crumbles away into it meanwhile, each pixel at its own moment within them (a second
+///   noise of the same pieces); after that, the field's colour (read between the centres).
+///
+/// Every stage after the scorching is drawn in place of the cell, glyph and all, unlit.
+/// Outside the field the console is drawn whole.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Burn {
+    pub params: BurnParams,
+    /// The field, when it changed.
+    pub field: Option<BurnField>,
+}
+
+/// How many scorching tints the burn mask takes ([`BurnParams::tints`]).
+pub const BURN_TINTS: usize = 5;
+
+/// The burn mask's parameters (its uniform): [`Burn`] has what each does. Times in seconds,
+/// colours linear.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct BurnParams {
+    /// Whether the mask is drawn at all.
+    pub on: bool,
+    /// Framebuffer position of texel (0, 0)'s top-left corner, and a texel's size in pixels.
+    pub origin: [f32; 2],
+    pub texel: [f32; 2],
+    /// Now, on the field's clock.
+    pub time: f32,
+    /// The most the noise puts a pixel's moment off, either way (0: a smooth front).
+    pub fray: f32,
+    /// How large the noise's pieces are, in pixels.
+    pub grain: f32,
+    /// The stages: scorching before the moment; burning, char, and ash after it.
+    pub scorch: f32,
+    pub flame: f32,
+    pub cooling: f32,
+    pub ash: f32,
+    /// The scorching's tints, the first at its start and the last at the moment: the first
+    /// `tint_count` of them (1 to [`BURN_TINTS`]; 0 reads as 1).
+    pub tints: [[f32; 3]; BURN_TINTS],
+    pub tint_count: u32,
+    /// Added to the scorching's tint at the very front.
+    pub heat: [f32; 3],
+    /// The char, the glow added to it at the flames' hottest, and the share of the glow left
+    /// as the flames go out.
+    pub charcoal: [f32; 3],
+    pub glow: [f32; 3],
+    pub embers: f32,
+}
+
+/// The burn mask's field: one texture of `Rgba32Float` texels.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct BurnField {
+    /// Columns and rows, each at least 1.
+    pub size: [u32; 2],
+    /// As native-endian bytes (16 a texel), row-major: the linear red, green, and blue shown
+    /// once the place has burnt away, and the moment it catches, in seconds.
+    pub texels: Vec<u8>,
+}
+
+impl BurnField {
+    /// A field of `size` texels from each one's colour once burnt away and its moment,
+    /// row-major.
+    pub fn new(size: [u32; 2], texels: impl IntoIterator<Item = ([f32; 3], f32)>) -> Self {
+        let texels = (texels.into_iter())
+            .flat_map(|([r, g, b], at)| [r, g, b, at])
+            .flat_map(|v| v.to_ne_bytes())
+            .collect();
+        Self { size, texels }
+    }
+}
+
 /// Entries in the console shader's animation table.
 pub const GRID_ANIMS: usize = 32;
 

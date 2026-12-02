@@ -15,10 +15,13 @@
 //!   (the web's "mute when unfocused"), so the hush is never sent.
 //! - Until it runs, the feed is refused: the numbers and the levels wait, and plays are dropped
 //!   (a late sound is never played late).
-//! - No streams yet: [`App::streams`] is not asked here and the frame's stream commands
-//!   (`Audio::streams`) are dropped, since the worklet's slots take none (music on the web is
-//!   M6, docs/design/music.md).
-
+//! - **The streams** (music; docs/design/music.md §11.4): with the client's stream makers
+//!   ([`App::streams`], whose kinds alone are kept: on a page the audio module builds with the
+//!   same code), each `Load` of a kind it gave goes to the page with its bytes, and the other
+//!   stream commands as words (`audio::wire::write_stream`), in the frame's order. The page
+//!   posts both to the worker, which builds each piece and passes every command on to the
+//!   worklet behind the piece it names. They are forwarded once the context runs (the client
+//!   sends none before `AudioOpened`), and dropped before.
 use super::App;
 use super::pump::Pump;
 use crate::frontend::Frame;
@@ -34,13 +37,19 @@ mod page {
         pub type Page;
         /// Makes the context (suspended) and starts its mixer and worker.
         #[wasm_bindgen(js_name = start)]
-        pub fn start(canvas: &HtmlCanvasElement, cache_mb: f32) -> Page;
+        pub fn start(canvas: &HtmlCanvasElement, cache_mb: f32, music_kib: u32) -> Page;
         /// A frame's commands, as words.
         #[wasm_bindgen(method)]
         pub fn commands(this: &Page, words: &[u32]);
         /// The sound set's bytes.
         #[wasm_bindgen(method)]
         pub fn sounds(this: &Page, bytes: &[u8]);
+        /// A piece's bytes, for the worker to build.
+        #[wasm_bindgen(method)]
+        pub fn load(this: &Page, piece: u32, kind: u16, bytes: &[u8]);
+        /// A frame's stream commands but the loads, as words.
+        #[wasm_bindgen(method)]
+        pub fn streams(this: &Page, words: &[u32]);
         /// The context's rate once it runs with its mixer; 0 before.
         #[wasm_bindgen(method)]
         pub fn rate(this: &Page) -> u32;
@@ -60,6 +69,8 @@ struct On {
     feed: crate::audio::Feed,
     opened: bool,
     words: Vec<u32>,
+    /// The kinds of the client's stream makers.
+    kinds: Vec<u16>,
 }
 
 impl std::fmt::Debug for Sound {
@@ -80,6 +91,7 @@ impl Sound {
                 feed: crate::audio::Feed::new(),
                 opened: false,
                 words: Vec::new(),
+                kinds: (app.streams().into_iter()).map(|(kind, _)| kind).collect(),
             });
             Sound { on }
         }
@@ -114,7 +126,7 @@ impl Sound {
         if let Some(on) = &mut self.on {
             let audio = &frame.audio;
             if let (None, Some(mix)) = (&on.page, audio.mix) {
-                on.page = Some(page::start(&on.canvas, mix.cache_mb));
+                on.page = Some(page::start(&on.canvas, mix.cache_mb, mix.music_kib));
             }
             let Some(page) = &on.page else {
                 return;
@@ -133,8 +145,43 @@ impl Sound {
                 page.commands(&on.words);
                 on.words.clear();
             }
+            if on.opened {
+                streams(page, &on.kinds, &audio.streams, &mut on.words);
+            }
         }
         #[cfg(not(feature = "audio-web"))]
         let _ = frame;
+    }
+}
+
+/// The frame's stream commands to the page, in order: a load of a kind the client gave with its
+/// bytes, the rest as words, each batch of words sent before the load after it.
+#[cfg(feature = "audio-web")]
+fn streams(
+    page: &page::Page,
+    kinds: &[u16],
+    commands: &[crate::frontend::StreamCommand],
+    words: &mut Vec<u32>,
+) {
+    use crate::frontend::StreamCommand;
+    for command in commands {
+        match command {
+            StreamCommand::Load { piece, kind, bytes } => {
+                if !words.is_empty() {
+                    page.streams(words);
+                    words.clear();
+                }
+                if kinds.contains(kind) {
+                    page.load(*piece, *kind, bytes);
+                }
+            }
+            command => {
+                crate::audio::wire::write_stream(command, words);
+            }
+        }
+    }
+    if !words.is_empty() {
+        page.streams(words);
+        words.clear();
     }
 }

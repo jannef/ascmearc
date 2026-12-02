@@ -131,6 +131,10 @@ pub struct MixParams {
     /// Seconds a stream resumed after a device change fades in over (the mix file's
     /// `[music].resume_fade`; docs/design/music.md §11.6). The mixer does not read it.
     pub resume_fade: f32,
+    /// KiB of the timed scores of every piece loaded at once (the music limits' `music_kib`;
+    /// docs/design/music.md §11.4): what the web's worklet makes room for when it starts, its
+    /// memory being fixed from then on. The mixer does not read it.
+    pub music_kib: u32,
 }
 
 /// Every sound, as bytes the host does not read. Immutable; handed over once.

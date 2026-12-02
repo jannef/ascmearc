@@ -38,9 +38,11 @@ const FRAY: u64 = 0x2f0e_1c3a_0000_0009;
 const WARMTH: u64 = 0x2f0e_1c3a_0000_000c;
 const INK: u64 = 0x2f0e_1c3a_0000_000d;
 
-/// How much of `heat` a burning cell's light takes at its hottest, and a browning one's.
+/// How much of `heat` a burning cell's light takes at its hottest, and a browning one's; and
+/// the share of the first left as the flames go out.
 const HEAT: f32 = 1.6;
 const WARM: f32 = 0.5;
+const EMBERS: f32 = 0.25;
 
 /// What the map showed when the run ended, on the title's grid.
 #[derive(Clone, Debug)]
@@ -69,15 +71,44 @@ pub struct Sheet {
     /// When each cell starts to turn to paper, and when it catches fire.
     turns: Vec<f32>,
     catches: Vec<f32>,
+    /// When each cell has caught all over: the burn mask's front reaches a pixel between the
+    /// cells' middles, so a cell is paper until the latest of its neighbours' has caught
+    /// (frayed too).
+    holds: Vec<f32>,
     /// The fire's fronts, and when the earliest reaches a place.
     front: Front,
     /// The dabs on the sheet, in the order they catch.
     dabs: Vec<Dab>,
     /// Seconds a place chars before it catches, burns before it is char, and lies as char
-    /// before it is ash: the bands in cm over the front's speed.
+    /// before it is ash: the bands in cm over the front's speed. And the most the burn mask's
+    /// noise puts a pixel's moment off, either way: `fray` over the front's speed.
     pub scorching: f32,
     pub burning: f32,
     pub charring: f32,
+    pub fraying: f32,
+}
+
+/// How the burn mask draws the fire (#2421; `ui/death_burn.rs` sends it): every stage of a
+/// pixel from the moment the front reaches it. Seconds, and linear colours.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Fire {
+    /// The stages: charring ahead of the front, burning, char, and ash.
+    pub scorch: f32,
+    pub flame: f32,
+    pub cooling: f32,
+    pub ash: f32,
+    /// How far the front's noise puts a pixel off, either way, and its pieces in pixels.
+    pub fray: f32,
+    pub grain: f32,
+    /// The charring paper's colour over the parchment's, evenly from its start to the front;
+    /// the fire's light added to it at the very front.
+    pub tints: Vec<Vec3>,
+    pub heat: Vec3,
+    /// The char, the flames' light added to it at their hottest, and the share of that light
+    /// left as they go out.
+    pub charcoal: Vec3,
+    pub glow: Vec3,
+    pub embers: f32,
 }
 
 /// The fire's fronts over the sheet, and when they reach a place.
@@ -326,11 +357,13 @@ impl Sheet {
             tone: Vec::new(),
             turns: Vec::new(),
             catches: Vec::new(),
+            holds: Vec::new(),
             front: Front::default(),
             dabs: Vec::new(),
             scorching: 0.0,
             burning: 0.0,
             charring: 0.0,
+            fraying: 0.0,
         };
         // The edge's fires are chosen anew for each death: by where in the level it was.
         let death = hash(seed ^ EDGE, spot);
@@ -452,15 +485,27 @@ impl Sheet {
         // At paper's speed, unless that would take longer than `burn_most`.
         let reach = (most - least).max(0.0);
         let room = (scene.burn_most - scene.ash).max(1.0);
-        let bands = scene.flame_band + scene.char_band;
+        // The bands, and the pixels the noise frays latest.
+        let bands = scene.flame_band + scene.char_band + scene.fray;
         let speed = scene.spread.max((reach + bands) / room);
         self.front.speed = speed;
         self.front.least = least;
         self.scorching = scene.scorch / speed;
         self.burning = scene.flame_band / speed;
         self.charring = scene.char_band / speed;
+        self.fraying = scene.fray / speed;
         self.catches = (order.iter())
             .map(|f| scene.burn + (f - least) / speed)
+            .collect();
+        self.holds = (0..self.catches.len())
+            .map(|i| {
+                let c = IVec2::new(i as i32 % size.x, i as i32 / size.x);
+                let near = (-1..=1).flat_map(|y| (-1..=1).map(move |x| c + IVec2::new(x, y)));
+                let latest = (near.filter_map(|n| self.index(n)))
+                    .map(|n| self.catches[n])
+                    .fold(f32::MIN, f32::max);
+                latest + self.fraying
+            })
             .collect();
     }
 
@@ -483,21 +528,21 @@ impl Sheet {
         self.burning + self.charring + scene.ash
     }
 
-    /// How the title's cell `g` looks at moment `m`. The cells are the paper and what lies
-    /// under the fire's dabs ([`Sheet::marks`]): browning to scorched black ahead of the flames,
-    /// char under them, and the night coming up through the ash.
+    /// How the title's cell `g` looks at moment `m`: the paper until it has caught all over
+    /// (the burn mask draws the charring ahead of the flames on it, and the fire over it,
+    /// pixel by pixel: [`Sheet::stages`]), then what lies under the fire's dabs
+    /// ([`Sheet::marks`]): char, and the night coming up through the ash. (With the mask off
+    /// the moment stands still before the fire.)
     pub fn look(&self, scene: &DeathScene, g: IVec2, m: Moment) -> Look {
         let Some(i) = self.index(g - self.at) else {
             return Look::Night(m.night);
         };
         let t = m.t;
         let since = t - self.catches[i];
-        if since >= self.gone(scene) {
-            return Look::Night(1.0);
-        }
-        let heat = lin(scene.heat);
-        let char = lin(scene.char);
-        if since >= 0.0 {
+        if t >= self.holds[i] {
+            if since >= self.gone(scene) {
+                return Look::Night(1.0);
+            }
             // Burnt: the night's white cell under the char's colour as light, so it eases
             // straight into the night's wash. Burning, the flames light it, less as they cool;
             // charred, the last of their light; then as ash it crumbles, and the night comes
@@ -506,12 +551,12 @@ impl Sheet {
             let (warm, gone) = if charred >= 0.0 {
                 (0.0, smooth(charred / scene.ash.max(1e-3)))
             } else if burnt >= 0.0 {
-                (0.25 * (1.0 - burnt / self.charring.max(1e-3)), 0.0)
+                (EMBERS * (1.0 - burnt / self.charring.max(1e-3)), 0.0)
             } else {
-                (1.0 - since / self.burning.max(1e-3), 0.0)
+                (mix(1.0, EMBERS, since / self.burning.max(1e-3)), 0.0)
             };
             let light = CellLight {
-                rgb: char * (Vec3::ONE + heat * HEAT * warm),
+                rgb: lin(scene.char) * (Vec3::ONE + lin(scene.heat) * HEAT * warm),
                 saturation: 1.0,
                 gain: 1.0,
             };
@@ -521,23 +566,13 @@ impl Sheet {
         let run = self.light[i];
         let p = self.papered(scene, i, t);
         let (ink, sheet) = self.paper[i];
-        let mut fg = lin(cell.fg).lerp(ink, p);
+        let fg = lin(cell.fg).lerp(ink, p);
         let bg = lin(cell.bg).lerp(sheet, p);
-        let mut light = CellLight {
+        let light = CellLight {
             rgb: run.rgb.lerp(self.tone[i], p),
             saturation: mix(run.saturation * (1.0 - m.drain), 1.0, p),
             gain: mix(run.gain, 1.0, p),
         };
-        if since > -self.scorching {
-            // Charring ahead of the flames: the paper browns, then darkens to scorched black
-            // (in its light, so the shader eases it from cell to cell), the ink sinks into it,
-            // and only at the very front does the fire's light reach it.
-            let k = 1.0 + since / self.scorching;
-            let tint = self.scorch(scene, k) / lin(scene.parchment).max(Vec3::splat(1e-3));
-            let front = ((k - 0.75) / 0.25).max(0.0);
-            light.rgb = light.rgb * tint + heat * WARM * front * front;
-            fg = fg.lerp(bg, k * 0.9);
-        }
         Look::Paper(
             Cell {
                 ch: cell.ch,
@@ -547,6 +582,31 @@ impl Sheet {
             0,
             light,
         )
+    }
+
+    /// How the burn mask draws the fire on the sheet ([`Fire`]): the stages and colours of
+    /// [`Sheet::look`]'s burnt cells; the charring ahead of the flames as the paper's colour
+    /// through `scorched` over the parchment's, with the fire's light at the very front; and
+    /// the front frayed by `fray` cm, in pieces of `pieces`.
+    pub fn stages(&self, scene: &DeathScene) -> Fire {
+        let parchment = lin(scene.parchment).max(Vec3::splat(1e-3));
+        let n = scene.scorched.len().min(4);
+        let char = lin(scene.char);
+        Fire {
+            scorch: self.scorching,
+            flame: self.burning,
+            cooling: self.charring,
+            ash: scene.ash,
+            fray: self.fraying,
+            grain: self.piece(scene),
+            tints: (0..=n)
+                .map(|k| self.scorch(scene, k as f32 / n.max(1) as f32) / parchment)
+                .collect(),
+            heat: lin(scene.heat) * WARM,
+            charcoal: char,
+            glow: char * lin(scene.heat) * HEAT,
+            embers: EMBERS,
+        }
     }
 
     /// The paper's colour `k` (0 to 1) through the charring: the parchment, then `scorched`.
@@ -586,9 +646,24 @@ impl Sheet {
             Some(glyph)
         })
     }
-    /// When the last cell is gone.
+
+    /// The burn mask's field (#2400, #2421; `ui/death_burn.rs` gives it to the engine): the
+    /// moment each cell catches, row-major. The mask reads it between the cells' middles,
+    /// frays it by up to `fraying` either way, and draws each pixel's stage from it
+    /// ([`Sheet::stages`]); the last pixel has crumbled away by [`Sheet::burnt`].
+    pub fn catches(&self) -> &[f32] {
+        &self.catches
+    }
+
+    /// The size of the pieces the front frays and the ash crumbles away in (`pieces` cm), in
+    /// pixels.
+    pub fn piece(&self, scene: &DeathScene) -> f32 {
+        scene.pieces * self.size.x as f32 / scene.sheet_width * self.cell.x
+    }
+
+    /// When the last cell is gone, its last pixel frayed late.
     pub fn burnt(&self, scene: &DeathScene) -> f32 {
-        self.catches.iter().fold(0.0, |a: f32, &b| a.max(b)) + self.gone(scene)
+        self.catches.iter().fold(0.0, |a: f32, &b| a.max(b)) + self.gone(scene) + self.fraying
     }
 
     /// The cells from `after` seconds after they caught to `lasting` seconds later at `t`

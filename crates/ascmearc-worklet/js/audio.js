@@ -12,6 +12,9 @@
 //   bytes instead, compiled there.
 // - The worker's buffers go to the worklet on a MessagePort the page hands each an end of; a
 //   browser that will not hand a port to the worklet's scope has the page relay them.
+// - The music (docs/design/music.md §11.4): each piece's packed bytes and the other stream
+//   commands, as words, go to the worker, which builds the piece and passes every command on to
+//   the worklet behind the piece it names, on the same road as the buffers: one order.
 // - Autoplay: the context starts suspended. It is resumed inside a gesture's own handler, from
 //   listeners on the canvas that stay until the context runs, and come back when it is
 //   suspended or interrupted while the page is shown. A hidden page suspends it.
@@ -28,7 +31,7 @@ const GESTURES = ['keydown', 'pointerdown', 'pointerup', 'touchend'];
 // The mixer on `context` (any BaseAudioContext: the page's, or a test's offline one), with its
 // worker. Resolves to the sound, or rejects with why there is none. `relay`: the page passes the
 // worker's messages on, as for a browser that will not hand a port to the worklet.
-export async function connect(context, { cacheMb, relay = false, base = '' }) {
+export async function connect(context, { cacheMb, musicKib = 0, relay = false, base = '' }) {
   if (!context.audioWorklet || typeof AudioWorkletNode === 'undefined') {
     throw new Error('this browser has no AudioWorklet');
   }
@@ -47,14 +50,14 @@ export async function connect(context, { cacheMb, relay = false, base = '' }) {
     };
     worker.onerror = (event) => reject(new Error(`the audio worker failed: ${event.message}`));
   });
-  worker.postMessage({ t: 'start', module, rate: context.sampleRate, cacheMb, channels });
+  worker.postMessage({ t: 'start', module, rate: context.sampleRate, cacheMb, musicKib, channels });
   const pages = await layout;
 
   const options = (wasm) => ({
     numberOfInputs: 0,
     numberOfOutputs: 1,
     outputChannelCount: [channels],
-    processorOptions: { ...wasm, pages, channels, cacheMb },
+    processorOptions: { ...wasm, pages, channels, cacheMb, musicKib },
   });
   let node;
   try {
@@ -105,6 +108,7 @@ export class Sound {
 
   fromWorklet(m) {
     if (m.t === 'synced') {
+      this.allocations = m.allocations;
       this.syncs.get(m.n)?.(m.frames);
       this.syncs.delete(m.n);
     } else if (m.t === 'heard') {
@@ -132,9 +136,22 @@ export class Sound {
     this.worker.postMessage({ t: 'sounds', bytes: copy }, [copy.buffer]);
   }
 
+  // A piece's packed bytes, of a maker's `kind`, to build; copied.
+  load(piece, kind, bytes) {
+    const copy = Uint8Array.from(bytes);
+    this.worker.postMessage({ t: 'load', piece, kind, bytes: copy }, [copy.buffer]);
+  }
+
+  // Stream commands but the loads, as words (the engine's `audio/wire.rs`); copied.
+  streams(words) {
+    const copy = Uint32Array.from(words);
+    this.worker.postMessage({ t: 'streams', words: copy }, [copy.buffer]);
+  }
+
   // Resolves, with the frames the worklet had rendered, when everything sent before it on that
-  // road has reached the worklet: `node`, the commands; `worker`, every buffer the worker had to
-  // make (it answers once it has nothing left to do).
+  // road has reached the worklet: `node`, the commands; `worker`, every buffer and piece the
+  // worker had to make and every stream command (it answers once it has nothing left to do).
+  // `allocations` is then the worklet module's count of its allocator's calls.
   sync(road) {
     const n = (this.syncN = (this.syncN ?? 0) + 1);
     const done = new Promise((resolve) => this.syncs.set(n, resolve));
@@ -145,9 +162,12 @@ export class Sound {
 
 // The page's sound, for the engine's web host: a context at the browser's rate, made now (it
 // starts suspended), resumed on the player's first gesture on `canvas`. What it returns is the
-// host's handle: `commands`, `sounds`, and `rate` (0 until the context runs with its mixer).
-export function start(canvas, cacheMb) {
-  const host = { sound: null, rate: () => 0, commands: () => {}, sounds: () => {} };
+// host's handle: `commands`, `sounds`, `load`, `streams`, and `rate` (0 until the context runs
+// with its mixer). The host sends no stream command before then.
+export function start(canvas, cacheMb, musicKib) {
+  const host = {
+    sound: null, rate: () => 0, commands: () => {}, sounds: () => {}, load: () => {}, streams: () => {},
+  };
   const Context = globalThis.AudioContext;
   if (!Context || typeof AudioWorkletNode === 'undefined') {
     console.info('no sound: this browser has no AudioWorklet');
@@ -182,7 +202,7 @@ export function start(canvas, cacheMb) {
     }
   });
   let held = null;
-  connect(context, { cacheMb })
+  connect(context, { cacheMb, musicKib })
     .then((sound) => {
       host.sound = sound;
       if (held) sound.sounds(held);
@@ -191,6 +211,8 @@ export function start(canvas, cacheMb) {
     .catch((error) => console.info(`no sound: ${error.message ?? error}`));
   host.rate = () => (host.sound && !host.sound.failed && context.state === 'running' ? context.sampleRate : 0);
   host.commands = (words) => host.sound?.commands(words);
+  host.load = (piece, kind, bytes) => host.sound?.load(piece, kind, bytes);
+  host.streams = (words) => host.sound?.streams(words);
   host.sounds = (bytes) => {
     if (host.sound) host.sound.sounds(bytes);
     else held = Uint8Array.from(bytes);

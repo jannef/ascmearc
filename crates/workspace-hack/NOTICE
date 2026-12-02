@@ -1,0 +1,62 @@
+Ascmearc
+Copyright © 2026 Janne Lê Forsell
+https://github.com/jannef/ascmearc
+
+This program is free software: you can redistribute it and/or modify it
+under the terms of the GNU General Public License as published by the Free
+Software Foundation, version 3 of the License only (GPL-3.0-only), together
+with the additional terms set out below.
+
+This program is distributed in the hope that it will be useful, but WITHOUT
+ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+FOR A PARTICULAR PURPOSE. See the GNU General Public License for more
+details.
+
+You should have received a copy of the GNU General Public License along with
+this program in the file LICENSE. If not, see <https://www.gnu.org/licenses/>.
+
+The program consists of several Rust crates (the directories under crates/
+and xtask/ in its source repository). Each crate licensed under the GNU
+General Public License may also be used, modified, and conveyed on its own,
+alone or combined with others of them, under the same license and the same
+additional terms, and carries its own copy of this file and of LICENSE.
+
+The crates ascmearc-lang, ascmearc-music, ascmearc-score, and ascmearc-synth
+are not covered by this file: they are licensed under either of the Apache
+License, Version 2.0, or the MIT License, at your option, as stated in each
+crate's own NOTICE, LICENSE-APACHE, and LICENSE-MIT files.
+
+
+Additional terms under section 7 of the GNU General Public License, version 3
+-----------------------------------------------------------------------------
+
+Pursuant to section 7(b) of the GNU General Public License, version 3, the
+following additional terms apply to this program and to each of its parts
+that is licensed under the GNU General Public License.
+
+1. Attribution in the material. Anyone who conveys this material or any part
+   of it, verbatim or modified, must preserve in it the following author
+   attribution:
+
+       Ascmearc, Copyright © 2026 Janne Lê Forsell,
+       https://github.com/jannef/ascmearc
+
+   together with the copyright and license notices the material contains,
+   this file, and the file LICENSE. A modified version may add its own
+   notices but must not remove or alter these.
+
+2. Attribution in the game's Appropriate Legal Notices. The game Ascmearc
+   (the crate "ascmearc" and the programs built from it) displays Appropriate
+   Legal Notices, as defined in section 0 of the License, on its Credits
+   screen. Section 5(d) of the License requires a modified version of the
+   game that has an interactive user interface to keep displaying them. Any
+   work based on the game that displays Appropriate Legal Notices must
+   preserve the author attribution of term 1 in them.
+
+3. Other works that use a crate. These terms do not require a work that is
+   not based on the game, but that includes or links to one or more of these
+   crates (for example, as a library), to display the author attribution in
+   its user interface or in its own Appropriate Legal Notices. For such a
+   work, preserving the attribution in the material itself, as term 1
+   describes (in the crates' source files and in the NOTICE and LICENSE files
+   conveyed with them), satisfies these terms.

@@ -1,3 +1,6 @@
+// Copyright © 2026 Janne Lê Forsell. Part of Ascmearc: https://github.com/jannef/ascmearc
+// Licensed under the GNU General Public License, version 3 only, with additional terms under
+// its section 7(b): see LICENSE and NOTICE in this crate's directory.
 //! Ascmearc game binary (`docs/dev/client.md`, "The crates"; #2227): the
 //! client (the package's library, `lib.rs`) on the engine's host (`ascmearc_engine::host`).
 //!
