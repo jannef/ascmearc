@@ -5,6 +5,12 @@
 // messages, so nothing sent to it waits long. It hears back from the worklet what was let go
 // of and what a play missed. Its memory grows as it renders.
 //
+// The music (docs/design/music.md §11.4) comes first: the page posts each piece's packed bytes
+// and the other stream commands as words; the module builds the piece's timed score for the
+// context's rate in steps, and the worker sends it to the worklet in pieces of 64 KiB, then the
+// commands that name it, on the same road, so the worklet never hears of a piece before it has
+// it.
+//
 // Its road to the worklet is a MessagePort the page hands each an end of; where a browser will
 // not hand a port to a worklet, the page relays instead (`relay`), each buffer transferred both
 // times, in this worker's order.
@@ -33,7 +39,7 @@ onmessage = (event) => {
       memory = new WebAssembly.Memory({ initial: BASE_PAGES, maximum: 65536 });
       wasm = new WebAssembly.Instance(m.module, { env: { memory } }).exports;
       wasm.worker_start(m.rate, m.cacheMb);
-      postMessage({ t: 'layout', pages: wasm.layout(m.rate, m.channels, m.cacheMb) });
+      postMessage({ t: 'layout', pages: wasm.layout(m.rate, m.channels, m.cacheMb, m.musicKib) });
       break;
     }
     case 'port':
@@ -51,6 +57,18 @@ onmessage = (event) => {
       new Uint8Array(memory.buffer, at, m.bytes.length).set(m.bytes);
       const count = wasm.worker_load();
       console.info(count < 0 ? 'audio: the sound set was refused' : `audio: ${count} buffers to make`);
+      break;
+    }
+    case 'load': {
+      const at = wasm.worker_inbox(m.bytes.length);
+      new Uint8Array(memory.buffer, at, m.bytes.length).set(m.bytes);
+      wasm.worker_piece(m.piece, m.kind);
+      break;
+    }
+    case 'streams': {
+      const at = wasm.worker_words(m.words.length);
+      new Uint32Array(memory.buffer, at, m.words.length).set(m.words);
+      wasm.worker_streams();
       break;
     }
     case 'sync':
@@ -79,6 +97,11 @@ function idle() {
   syncs = [];
 }
 
+// The module's last line for the log.
+function why() {
+  return new TextDecoder().decode(new Uint8Array(memory.buffer, wasm.worker_why(), wasm.worker_why_len()));
+}
+
 function run() {
   scheduled = false;
   const until = performance.now() + RUN_MS;
@@ -101,8 +124,25 @@ function run() {
     } else if (code === 3) {
       send({ t: 'forget', n: record[0] });
     } else if (code === 4) {
-      const why = new TextDecoder().decode(new Uint8Array(memory.buffer, wasm.worker_why(), wasm.worker_why_len()));
-      console.info(`audio: buffer ${record[0]} was not made: ${why}`);
+      console.info(`audio: buffer ${record[0]} was not made: ${why()}`);
+    } else if (code === 5) {
+      // A piece's timed score: begun, its bytes, ended; the commands that name it come after.
+      const [piece, at, len, need] = record;
+      send({ t: 'tune', piece, len, need });
+      const bytes = new Uint8Array(memory.buffer, at, len);
+      const room = wasm.worklet_tune_room();
+      for (let i = 0; i < len; i += room) {
+        const data = bytes.slice(i, Math.min(i + room, len));
+        send({ t: 'bytes', data }, [data.buffer]);
+      }
+      send({ t: 'tuned' });
+      wasm.worker_music_sent();
+    } else if (code === 6) {
+      const words = new Uint32Array(memory.buffer, record[0], record[1]).slice();
+      send({ t: 'streams', words }, [words.buffer]);
+      wasm.worker_music_sent();
+    } else if (code === 7) {
+      console.info(`audio: ${why()}`);
     }
   }
   schedule();

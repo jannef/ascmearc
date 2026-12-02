@@ -55,7 +55,30 @@ async function offline(rate, channels, frames, commands, relay = false) {
   return interleave(await context.startRendering());
 }
 
+// The music in an offline context: the piece loaded and played through the worker, which sends
+// the worklet its timed score and then the play, behind a sync; the levels behind another; then
+// the context renders, and a third sync reads the worklet's allocator count again.
+async function music(m) {
+  const context = new OfflineAudioContext(m.channels, m.frames, m.rate);
+  const sound = await connect(context, { cacheMb: spec.cacheMb, musicKib: m.musicKib });
+  sound.load(0, m.kind, Uint8Array.from(atob(m.piece), (c) => c.charCodeAt(0)));
+  sound.streams(words(m.play));
+  const sent = await sound.sync('worker');
+  sound.commands(words(m.levels));
+  const armed = await sound.sync('node');
+  if (sent !== 0 || armed !== 0) throw new Error(`frames rendered before the sync: ${sent}, ${armed}`);
+  const before = sound.allocations;
+  const samples = interleave(await context.startRendering());
+  await sound.sync('node');
+  return { got: hash(samples), want: m.hash, allocations: sound.allocations - before };
+}
+
 try {
+  // The music through the worker and the worklet: the desktop mixer's samples, by hash, and no
+  // allocation while the context rendered.
+  result.music = await music(spec.music);
+  step(`music: ${result.music.got}, the desktop's ${result.music.want}; ${result.music.allocations} allocations in the render`);
+
   // Through the worklet in offline contexts: the desktop mixer's samples, by hash.
   result.offline = [];
   for (const c of spec.cases) {

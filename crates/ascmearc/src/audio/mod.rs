@@ -348,6 +348,7 @@ fn mix_params(content: &Content) -> MixParams {
         wake: mix.setup.wake as f32,
         cache_mb: sounds.limits().cache_mb as f32,
         resume_fade: mix.music.resume_fade as f32,
+        music_kib: content.music().limits().music_kib,
     }
 }
 

@@ -19,6 +19,13 @@ crate-type = ["cdylib", "rlib"]
 ascmearc-engine = { workspace = true, features = ["audio"] }
 # The buffers' renderer: the sound set's `Maker`, the same code the desktop's set-up thread runs.
 ascmearc-synth.workspace = true
+# The music's timed scores and streams (docs/design/music.md §11.4): built in the worker, played in
+# the worklet. Not its parser: a piece crosses packed.
+ascmearc-music.workspace = true
+
+[dev-dependencies]
+# The shipped pieces, packed as the game packs them: the web's music against the desktop's.
+ascmearc-assets.workspace = true
 
 # The workspace lints (`[workspace.lints]` in the root Cargo.toml) restated, since
 # `workspace = true` can't be combined with an override; keep the two in step. The one

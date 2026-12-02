@@ -7,6 +7,9 @@
 //   behind a sync answered before any frame is rendered, the desktop mixer's samples, by hash:
 //   a mono and a stereo sound with a feed at two and six channels, and with the page relaying
 //   the worker's buffers;
+// - the music: a piece loaded and played through the worker, its timed score and then its play
+//   sent to the worklet, mixes the desktop mixer's samples, by hash, with no allocation in the
+//   worklet's module while the context renders;
 // - the context the host starts is suspended, still after an Escape (no activation), and runs
 //   after a letter;
 // - with the page's thread blocked for two seconds while a sound plays, the sound is whole: the
@@ -22,7 +25,7 @@ if (!profile) {
 }
 const spec = JSON.parse(readFileSync(join(dir, 'audio-test.json'), 'utf8'));
 const { url, send, evaluate, key, finish, fail } = await open({
-  chrome, dir, out, profile, ok: 'audio: the worklet mixes as the desktop does; the context runs on a gesture; a blocked page plays whole' });
+  chrome, dir, out, profile, ok: 'audio: the worklet mixes as the desktop does, music too; the context runs on a gesture; a blocked page plays whole' });
 await send('Page.navigate', { url: url + 'web-audio-test.html' });
 const waitFor = async (expression, what, ms = 60000) => {
   for (let t = 0; t < ms; t += 100) {
@@ -50,6 +53,11 @@ for (const c of result.offline ?? []) {
   }
 }
 if ((result.offline ?? []).length !== spec.cases.length) failures.push('not every offline case ran');
+if (!result.music || result.music.got !== result.music.want) {
+  failures.push(`the music: ${JSON.stringify(result.music)}`);
+} else if (result.music.allocations !== 0) {
+  failures.push(`the music: ${result.music.allocations} allocations while the context rendered`);
+}
 if (result.first !== 'suspended') failures.push(`the context began ${result.first}, not suspended`);
 if (result.afterEscape !== 'suspended') failures.push(`after Escape the context was ${result.afterEscape}`);
 if (result.afterKey !== 'running') failures.push(`after a letter the context was ${result.afterKey}`);

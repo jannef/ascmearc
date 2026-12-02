@@ -7,13 +7,11 @@
 use crate::region::Region;
 use crate::worker::{Action, Worker};
 use crate::worklet::{Heard, PIECE, QUANTUM, Worklet};
-use crate::{BASE_PAGES, SPARE_BYTES, pages};
+use crate::{BASE_PAGES, SPARE_BYTES, counting, pages, tunes};
 use ascmearc_engine::audio::{Command, Mixer, Supply, TABLE, wire};
 use ascmearc_engine::frontend::{BUS_INTERFACE, BUS_MAGIC, BUSES, MixParams, Play, Speakers};
 use ascmearc_synth::set::{self, Maker, Step};
 use ascmearc_synth::{Category, Curve, Layer, Loudness, Move, Reverb, Sound, Wave};
-use std::alloc::{GlobalAlloc, Layout, System};
-use std::cell::Cell;
 use std::sync::Arc;
 
 fn loudness() -> Loudness {
@@ -60,7 +58,7 @@ fn set() -> Vec<u8> {
     set::pack(&[beep(), rumble()], &loudness(), &[])
 }
 
-fn params() -> MixParams {
+pub(crate) fn params() -> MixParams {
     let mut spares = [false; BUSES];
     spares[4] = true;
     MixParams {
@@ -76,6 +74,7 @@ fn params() -> MixParams {
         wake: 0.25,
         cache_mb: 32.0,
         resume_fade: 0.25,
+        music_kib: 16384,
     }
 }
 
@@ -151,7 +150,7 @@ fn web(rate: u32, channels: usize, frames: usize) -> Vec<f32> {
     let set = set();
     worker.inbox(set.len()).copy_from_slice(&set);
     assert_eq!(worker.load(), Ok(2));
-    let mut worklet = Worklet::new(rate, channels, params().cache_mb).expect("a worklet");
+    let mut worklet = Worklet::new(rate, channels, params().cache_mb, 0).expect("a worklet");
     deliver(&mut worker, &mut worklet);
     let mut words = Vec::new();
     for command in commands() {
@@ -180,6 +179,8 @@ fn deliver(worker: &mut Worker, worklet: &mut Worklet) {
             Action::Worked => {}
             Action::Forget(number) => worklet.forget(number),
             Action::Failed(number, why) => panic!("buffer {number}: {why}"),
+            Action::Line(line) => panic!("{line}"),
+            Action::Music => crate::music_tests::music(worker, worklet),
             Action::Send => {
                 let ready = worker.ready().expect("a buffer to send");
                 assert!(worklet.place(ready.number, ready.samples.len()));
@@ -232,7 +233,7 @@ fn a_forgotten_buffer_frees_its_place_and_the_worker_hears_it() {
     let set = set();
     worker.inbox(set.len()).copy_from_slice(&set);
     worker.load().expect("loads");
-    let mut worklet = Worklet::new(48000, 2, 32.0).expect("a worklet");
+    let mut worklet = Worklet::new(48000, 2, 32.0, 0).expect("a worklet");
     deliver(&mut worker, &mut worklet);
     let held = worklet.region().used();
     assert!(held > 0);
@@ -257,7 +258,7 @@ fn a_forgotten_buffer_frees_its_place_and_the_worker_hears_it() {
 
 #[test]
 fn a_play_of_a_buffer_not_there_is_reported_once() {
-    let mut worklet = Worklet::new(48000, 2, 32.0).expect("a worklet");
+    let mut worklet = Worklet::new(48000, 2, 32.0, 0).expect("a worklet");
     let mut words = Vec::new();
     for command in commands() {
         wire::write(command, &mut words);
@@ -274,7 +275,7 @@ fn a_play_of_a_buffer_not_there_is_reported_once() {
 #[test]
 fn a_buffer_with_no_place_is_said_to_have_no_room() {
     // A cache of a tenth of a megabyte at 8 kHz: 17 476 bytes, 4369 samples.
-    let mut worklet = Worklet::new(8000, 2, 0.1).expect("a worklet");
+    let mut worklet = Worklet::new(8000, 2, 0.1, 0).expect("a worklet");
     assert!(!worklet.place(3, 5000));
     assert_eq!(worklet.news(), [Heard::NoRoom as u32, 3]);
     assert!(worklet.place(3, 4000));
@@ -323,7 +324,7 @@ fn the_cache_stops_at_the_cap_and_a_miss_makes_room_from_the_end() {
     let mut worker = Worker::new(8000, cap_mb);
     worker.inbox(set.len()).copy_from_slice(&set);
     assert_eq!(worker.load(), Ok(4));
-    let mut worklet = Worklet::new(8000, 2, cap_mb).expect("a worklet");
+    let mut worklet = Worklet::new(8000, 2, cap_mb, 0).expect("a worklet");
     deliver(&mut worker, &mut worklet);
     assert!(worklet.region().used() > 0);
     let sent = worker.bytes();
@@ -372,6 +373,8 @@ fn exchange(worker: &mut Worker, worklet: &mut Worklet) -> (Vec<u32>, Vec<u32>) 
         match worker.step() {
             Action::Worked => {}
             Action::Failed(number, why) => panic!("buffer {number}: {why}"),
+            Action::Line(line) => panic!("{line}"),
+            Action::Music => crate::music_tests::music(worker, worklet),
             Action::Forget(number) => {
                 forgot.push(number);
                 worklet.forget(number);
@@ -439,7 +442,7 @@ fn a_miss_with_the_bytes_but_no_stretch_long_enough_forgets_more_and_is_placed()
     let mut worker = Worker::new(8000, cap_mb);
     worker.inbox(set.len()).copy_from_slice(&set);
     assert_eq!(worker.load(), Ok(6));
-    let mut worklet = Worklet::new(8000, 2, cap_mb).expect("a worklet");
+    let mut worklet = Worklet::new(8000, 2, cap_mb, 0).expect("a worklet");
     assert_eq!(worklet.region().len(), cap);
     // The in-order pass holds 0 (1 is past the cap); misses place 5, then 3 after it.
     assert_eq!(exchange(&mut worker, &mut worklet), (vec![0], vec![]));
@@ -461,46 +464,20 @@ fn a_miss_with_the_bytes_but_no_stretch_long_enough_forgets_more_and_is_placed()
     assert_eq!(worklet.region().used(), lengths[0] + lengths[4]);
 }
 
-/// Counts what this thread allocates: the worklet's memory is sized by it, and its audio
-/// thread's calls must allocate nothing.
-struct Counting;
-
-thread_local! {
-    static ALLOCATED: Cell<(usize, usize)> = const { Cell::new((0, 0)) };
-}
-
-#[allow(unsafe_code)]
-// SAFETY: the system's allocator, with a count beside it.
-unsafe impl GlobalAlloc for Counting {
-    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
-        let _ = ALLOCATED.try_with(|count| {
-            let (calls, bytes) = count.get();
-            count.set((calls + 1, bytes + layout.size()));
-        });
-        // SAFETY: as the caller's.
-        unsafe { System.alloc(layout) }
-    }
-
-    unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
-        // SAFETY: as the caller's.
-        unsafe { System.dealloc(ptr, layout) }
-    }
-}
-
-#[global_allocator]
-static COUNTING: Counting = Counting;
-
+/// What this thread's allocator was asked: calls, and bytes held.
 fn allocated() -> (usize, usize) {
-    ALLOCATED.with(Cell::get)
+    (counting::allocations(), counting::held())
 }
 
 #[test]
 fn the_worklets_memory_holds_what_it_makes() {
-    // The pages asked for hold the region and everything else the worklet makes, with room.
+    // The pages asked for hold the region, the music's room, and everything else the worklet
+    // makes, with room.
+    let music = tunes::room(16384);
     for (rate, channels) in [(8000, 1), (48000, 2), (192_000, 8), (768_000, 32)] {
         let region = ascmearc_engine::audio::cache_bytes(32.0, rate);
         let before = allocated().1;
-        let worklet = Worklet::new(rate, channels, 32.0).expect("a worklet");
+        let worklet = Worklet::new(rate, channels, 32.0, music).expect("a worklet");
         let made = allocated().1 - before;
         assert!(made >= region);
         assert!(
@@ -508,8 +485,8 @@ fn the_worklets_memory_holds_what_it_makes() {
             "{} bytes besides the region",
             made - region
         );
-        let pages = pages(rate, channels as u32, 32.0) as usize;
-        assert!((pages - BASE_PAGES as usize) * 65536 >= made + SPARE_BYTES / 2);
+        let pages = pages(rate, channels as u32, 32.0, 16384) as usize;
+        assert!((pages - BASE_PAGES as usize) * 65536 >= made + music + SPARE_BYTES / 2);
         drop(worklet);
     }
 }
@@ -541,7 +518,7 @@ fn the_worklet_allocates_nothing_after_it_is_made() {
     for command in commands() {
         wire::write(command, &mut words);
     }
-    let mut worklet = Worklet::new(48000, 6, 32.0).expect("a worklet");
+    let mut worklet = Worklet::new(48000, 6, 32.0, 0).expect("a worklet");
     let before = allocated().0;
     for (number, channels, lfe, samples) in &readies {
         assert!(worklet.place(*number, samples.len()));

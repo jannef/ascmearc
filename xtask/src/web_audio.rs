@@ -5,7 +5,10 @@
 
 use crate::{file_size, optimize_wasm, sizes, wasm_check, workspace_root};
 use ascmearc_engine::audio::{Command as Mix, Mixer, Supply, wire};
-use ascmearc_engine::frontend::{BUS_INTERFACE, BUS_MAGIC, BUSES, MixParams, Play};
+use ascmearc_engine::frontend::{
+    BUS_INTERFACE, BUS_MAGIC, BUS_MUSIC, BUSES, Mark, MixParams, Play, Stream, StreamCommand,
+};
+use ascmearc_music::{MusicStream, Timed};
 use ascmearc_synth::Sound;
 use ascmearc_synth::set::{self, Maker, Step};
 use serde_json::json;
@@ -115,6 +118,7 @@ fn params() -> MixParams {
         wake: 0.25,
         cache_mb: 32.0,
         resume_fade: 0.25,
+        music_kib: 16384,
     }
 }
 
@@ -173,8 +177,11 @@ fn spec() -> Result<serde_json::Value, String> {
         let hash = format!("{:08x}", fnv(&samples));
         cases.push(json!({ "rate": rate, "channels": channels, "relay": relay, "hash": hash }));
     }
+    // Thirty seconds of music: the fixture three times round its loop.
+    let music = music_spec(rate, 30 * rate as usize)?;
     Ok(json!({
         "cacheMb": params().cache_mb,
+        "music": music,
         "set": crate::pr_assets::base64(&bytes),
         "frames": frames,
         "commands": words(&commands),
@@ -186,6 +193,84 @@ fn spec() -> Result<serde_json::Value, String> {
             "later": words(&[Mix::Play(play(lightning, BUS_MAGIC, 0.1, 0.2, 1.0))]),
         },
     }))
+}
+
+/// The music's case: the fixture piece packed as the game packs it, loaded and played in slot
+/// 0 through the worker, and the desktop mixer's hash of the same stream (docs/design/music.md
+/// §11.4).
+fn music_spec(rate: u32, frames: usize) -> Result<serde_json::Value, String> {
+    let content = ascmearc_assets::content().map_err(|e| e.to_string())?;
+    let piece = (content.music().all().iter())
+        .find(|piece| piece.id == "fixture")
+        .ok_or("the content has no music fixture")?;
+    let play = StreamCommand::Play {
+        slot: 0,
+        piece: 0,
+        bus: BUS_MUSIC,
+        gain: 1.0,
+        fade: 0.0,
+    };
+    let mut play_words = Vec::new();
+    wire::write_stream(&play, &mut play_words);
+    let levels = [
+        Mix::Levels {
+            master: 1.0,
+            buses: [1.0; BUSES],
+        },
+        Mix::Mix(params()),
+    ];
+    let channels = 2;
+    let timed = Timed::build(&piece.packed, rate).map_err(|e| e.to_string())?;
+    let stream = MusicStream::new(timed.shared()).map_err(|e| e.to_string())?;
+    let mut mixer: Mixer<Arc<[f32]>, Box<dyn Stream>> =
+        Mixer::new(rate, channels).ok_or("no mixer")?;
+    let start = Supply::Start {
+        slot: 0,
+        serial: 1,
+        stream: Box::new(Desk(stream)) as Box<dyn Stream>,
+        bus: BUS_MUSIC,
+        gain: 1.0,
+        fade: 0.0,
+    };
+    mixer
+        .supply(start)
+        .map_err(|_| "the mixer refused the stream")?;
+    for &command in &levels {
+        mixer.command(command);
+    }
+    // In quanta, as the worklet renders.
+    let mut out = vec![0.0; frames * channels];
+    for block in out.chunks_mut(128 * channels) {
+        mixer.process(block);
+    }
+    Ok(json!({
+        "piece": crate::pr_assets::base64(&piece.packed),
+        "kind": 1,
+        "musicKib": content.music().limits().music_kib,
+        "play": play_words,
+        "levels": words(&levels),
+        "rate": rate,
+        "frames": frames,
+        "channels": channels,
+        "hash": format!("{:08x}", fnv(&out)),
+    }))
+}
+
+/// The desktop's stream of a piece, as the client's maker wraps it.
+struct Desk(MusicStream<Arc<[u8]>>);
+
+impl Stream for Desk {
+    fn render(&mut self, out: &mut [f32]) -> bool {
+        self.0.render(out)
+    }
+
+    fn set(&mut self, control: u16, value: f32) {
+        self.0.set(control, value);
+    }
+
+    fn mark(&self) -> Mark {
+        Mark(self.0.mark().words())
+    }
 }
 
 /// The desktop's mixer over the set's buffers (made by the same maker), the commands done, and

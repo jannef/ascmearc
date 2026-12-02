@@ -110,7 +110,10 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   `OfflineAudioContext` with the buffers adopted and the plays armed behind syncs answered
   before any frame is rendered, that the beep and the lightning (stereo, with a feed) mix to
   the desktop's samples by hash at 48 kHz on two and six channels, and with the page relaying
-  the worker's buffers; that the context the host starts is suspended, stays so after Escape
+  the worker's buffers; that the music fixture, loaded and played in slot 0 through the worker
+  (its timed score, then the play, sent to the worklet behind a sync), mixes thirty seconds of
+  the desktop mixer's samples by hash with the module's `allocations()` unchanged over the
+  render; that the context the host starts is suspended, stays so after Escape
   (no activation), and runs after a letter; and that a sound played while the page's thread is
   blocked for two seconds is whole (the samples an offline context makes at the same rate).
   Its log is `target/xtask/web-audio-smoke.log`.

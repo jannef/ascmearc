@@ -1102,16 +1102,21 @@ page's thread (the host)          worker (audio.wasm, 1)            AudioWorklet
   Feed ─ wire words ─────────────────────────── the node's port ───▶ Mixer::command
   the sound set's bytes ────────▶ Worker: renders in steps
                                    pieces of 64 KiB, transferred ─▶ Region: a place, adopt
-                                  ◀─ heard: freed, refused, no room, missed (news)
+  a piece's packed bytes ───────▶ Builds: times it in steps
+  stream commands as words ─────▶  its timed score, 64 KiB pieces ▶ Tunes: kept, checked
+                                   then the commands behind it ───▶ a Play made a stream (handler)
+                                  ◀─ heard: freed, refused, no room, missed, silent (news)
                                                                      process(): 128 frames, planar
 ```
 
 - **The module** is `crates/ascmearc-worklet`: the engine's mixer (its `audio` feature and no
   other) and the synthesiser as one `cdylib`, `audio.wasm`, not run through wasm-bindgen. It
-  exports plain C functions (`layout`, `worker_*`, `worklet_*`, in `src/lib.rs`) and **imports
-  only its memory** (`build.rs`: `--import-memory` with a first size of `BASE_PAGES`, 32 pages),
+  exports plain C functions (`layout`, `allocations`, `worker_*`, `worklet_*`, in `src/lib.rs`)
+  and **imports only its memory** (`build.rs`: `--import-memory` with a first size of `BASE_PAGES`, 32 pages),
   which `cargo xtask web` checks in the built file (`xtask/src/wasm_check.rs::only_memory`,
-  with the scripts' `BASE_PAGES`). It is about 150 kB after `wasm-opt` (below).
+  with the scripts' `BASE_PAGES`). It holds `ascmearc-music` too (not the score's parser: a
+  piece crosses packed). Its global allocator is the system's counted (`src/counting.rs`): the
+  `allocations` export, and the worker's measure of a stream. Its size is below.
 - **Its scripts** (`crates/ascmearc-worklet/js/`, copied beside the page by `cargo xtask web`):
   `audio.js`, the page's side; `audio-worker.js`; `audio-processor.js`, the worklet's processor.
 - **The host's side** (`host/web_sound.rs`, the engine's `audio-web` feature, which the game's
@@ -1120,13 +1125,17 @@ page's thread (the host)          worker (audio.wasm, 1)            AudioWorklet
   frame's sound forwarded: the commands through the desktop's `Feed`, written as words
   (`audio/wire.rs`, a tag and its fields, a number by its bits; read back in the worklet, a
   command cut short or a tag unknown ends the batch), and the sound set's bytes once. The
-  context is made with the first `MixParams` (their `cache_mb` sizes the worklet's region), so a
-  client whose sound is off makes none. Until the context runs the feed is refused: the numbers
+  context is made with the first `MixParams` (their `cache_mb` sizes the worklet's region and
+  `music_kib` its music's room), so a client whose sound is off makes none. **The streams**: the
+  host keeps the kinds of the client's stream makers (`App::streams`; the makers themselves are
+  not used on a page) and, once the context runs, forwards each `Load` of one of those kinds
+  with its bytes and the other stream commands as words (`wire::write_stream`), in the frame's
+  order; before that they are dropped (the client sends none before `AudioOpened`). Until the context runs the feed is refused: the numbers
   and the levels wait and plays are dropped. `AudioOpened` (the context's rate) is sent once it
   runs with its mixer. There is no `AudioClosed` and no reopening: a context keeps its rate for
   its life and the browser follows a new device under it.
-- **The page's side** (`audio.js`): `start(canvas, cacheMb)` makes a plain `AudioContext` (the
-  browser's rate), and `connect` the rest on any `BaseAudioContext` (the tests' offline ones
+- **The page's side** (`audio.js`): `start(canvas, cacheMb, musicKib)` makes a plain
+  `AudioContext` (the browser's rate), and `connect` the rest on any `BaseAudioContext` (the tests' offline ones
   too): the module compiled with `WebAssembly.compileStreaming`, the processor's script added,
   the destination set to its `maxChannelCount` with `channelCountMode = "explicit"` and
   `channelInterpretation = "discrete"`, the worker started with the module (it answers the
@@ -1136,7 +1145,8 @@ page's thread (the host)          worker (audio.wasm, 1)            AudioWorklet
   a port cannot be handed to the worklet's scope, the page relays the worker's messages and the
   worklet's news, each buffer transferred both times, in order. `sync` (either road: the node's
   port, or the worker's, answered once the worker has sent all its work) is answered by the
-  worklet with the frames it has rendered: the tests wait on it.
+  worklet with the frames it has rendered and its module's `allocations()`: the tests wait on it.
+  `load` and `streams` post a piece's bytes and stream words to the worker.
 - **Autoplay.** The context starts suspended. `resume()` is called inside a gesture's own
   handler, from capturing listeners on the canvas for `keydown`, `pointerdown`, `pointerup`,
   and `touchend`, which stay until the context is `running` and come back when it is
@@ -1155,21 +1165,50 @@ page's thread (the host)          worker (audio.wasm, 1)            AudioWorklet
   short: when the worklet has no place for a missed buffer ("no room"), the worker forgets the
   next buffer from the end of the order and renders and sends the missed one again once that one
   is freed, until it is placed or nothing is left to forget.
+- **The worker's music** (`src/builds.rs`, `Builds`; docs/design/music.md §11.4) comes before
+  the buffers: the desktop's set-up thread's part for streams (`audio/streaming.rs`) without the
+  shadow, since a page has no reopening. A `Load` of kind 1 (the client's `MUSIC`) keeps the
+  packed bytes; each piece is timed for the context's rate in `ascmearc_music::Build`'s steps
+  (the piece a slot's `Play` waits for first), what a stream of it takes is measured by making
+  one with the counted allocator, and its timed score is sent in pieces of 64 KiB and dropped.
+  The stream commands keep each slot's order: a `Play` waits for its piece to be sent, and a
+  `Gain` or `Set` behind it waits too; a `Stop` takes what waits for its slot with it and goes
+  at once; a `Play` of a piece not loaded (or not built) is dropped with a line. They go on the
+  road the buffers go by, behind the piece, so the worklet never hears of a piece before it has
+  it (the design's reason for the hop: one road, one order).
 - **The worklet** (`src/worklet.rs`, `Worklet`; its script `audio-processor.js`) is made in
   the processor's constructor: the memory made there with the module's first size and a maximum
-  of `layout`'s pages (the region, `cache_bytes` at the context's rate, and `SPARE_BYTES`, which
-  a test holds over what the worklet makes at four rates and channel counts), `worklet_init`,
-  then the memory grown to its maximum, so that nothing can grow it again: an allocation the
-  allocator cannot serve is a trap, not a pause. The mixer is `Mixer<&'static [f32], NoStream>`
-  (`NoStream` has no values: the worklet takes no streams yet, so its slots stay empty): a
-  buffer's handle is a slice of a **place** in the `Region` (`src/region.rs`: first fit, a place
+  of `layout`'s pages (the region, `cache_bytes` at the context's rate, the music's room, and
+  `SPARE_BYTES`, which a test holds over what the worklet makes at four rates and channel
+  counts), `worklet_init` (which makes the music's room in the allocator and gives it back, so
+  the music's later allocations come from it), then the memory grown to its maximum, so that
+  nothing can grow it again: an allocation the allocator cannot serve is a trap, not a pause.
+  The mixer is `Mixer<&'static [f32], Tune>`: a buffer's handle is a slice of a **place** in the `Region` (`src/region.rs`: first fit, a place
   written only while pending, read only once adopted, freed when the mixer hands it back; the
   region's two raw views are the crate's only `unsafe` but its exports). Between two quanta the
   script hands it what came, in order (a place, the pieces, the adoption; a forget; the
   commands); `process()` mixes 128 frames, writes them planar for the script to copy into the
   output's channels, and frees the places the mixer let go of. It makes no object and returns a
   constant; only a quantum with news for the worker posts a message. Nothing it calls after
-  `worklet_init` allocates (`the_worklet_allocates_nothing_after_it_is_made`).
+  `worklet_init` allocates (`the_worklet_allocates_nothing_after_it_is_made`) but the music's
+  handlers below, and nothing in `process()`.
+- **The worklet's music** (`src/tunes.rs`, `Tunes`): a piece's timed score arrives as a buffer
+  does (begun with its length and a stream's measured need, its bytes, then checked whole by
+  `Timed::new` and kept as an `Arc<[u8]>`, in place of one under its number). A `Play` is made
+  into a stream **in the message handler**: an idle stream of the same piece is started again
+  in place (`MusicStream::reset`, no allocation), else a new one is made (its player allocated
+  there); it then joins `Gain`, `Set`, and `Stop` as the mixer's supplies, in order, offered
+  before each quantum, and one the mixer gives back (a start whose slot's two places are taken)
+  waits and is offered first. A stream the mixer hands back in `process()` is put among the
+  idle ones (a push within room made for `TUNES`), never dropped there; idle streams are dropped
+  in a handler when their room is wanted. **The room is counted, not tried**: every piece's
+  bytes and every stream's need are counted against `tunes::room` (`music_kib` and
+  `STREAM_ROOM`, three streams of the most voices), and a piece or a stream past it is refused:
+  the worker hears `silent` and logs a line, and nothing traps. A piece forgotten (or built
+  again) while it sounds is freed when its last stream is. The design's stricter form (every
+  slot's two places with their pools made at start, and a new piece started in place) needs a
+  player that can take another piece's patches without allocating, which the synthesiser does
+  not have; making a stream in the handler, between two quanta, is the step short of it.
 - **The channels** are §6.7's, written by the mixer in wasm: the layout is the destination's
   count's guess (`Layout::guess`, as on the desktop: 1 mono, 2 stereo, 3 2.1, 4 quad, 5 5.0, 6
   5.1, 8 7.1, any other count plain stereo on the first two), the Speakers setting overrides it
@@ -1177,7 +1216,15 @@ page's thread (the host)          worker (audio.wasm, 1)            AudioWorklet
 - **No worklet, no sound**: a browser without `AudioWorklet` (or a module that cannot be made,
   or a mixer that fails) logs one `no sound: ...` line at `info` and the game is silent.
 
-**Tests.** `crates/ascmearc-worklet/src/tests.rs`, natively: the web's path (the worker's
+**Tests.** `crates/ascmearc-worklet/src/music_tests.rs`, natively, over the shipped pieces
+packed as the game packs them: the worker's build and the worklet's stream mix the desktop
+mixer's samples to the bit (the fixture past its loop's turn at 48 kHz, at 44.1 kHz on six
+channels, and the *Vorspiel* at 96 kHz); a `Play` waits for its piece and a `Stop` takes what
+waits; no allocation in `process()` while streams start, are replaced, wait for a place, ramp,
+stop, and come back; a piece played again is started in place with no allocation, and a
+forgotten one is kept while its stream sounds; idle streams are dropped for room; no room is
+silence and a line; the shipped pieces' streams fit a third of `STREAM_ROOM` at 8 to 768 kHz.
+`crates/ascmearc-worklet/src/tests.rs`, natively: the web's path (the worker's
 renderings copied in pieces into the worklet's region, adopted, the commands as words, quanta of
 128 frames, planar) mixes the desktop's samples to the bit at 44.1, 48, and 96 kHz on two and
 six channels; six channels carry the ears and the feed and exact zeros elsewhere; a forgotten
@@ -1186,7 +1233,9 @@ room"; the region's places; the cache's cap and a miss making room from the end,
 free bytes lie in stretches each too short; the memory's
 pages; no allocation after the worklet is made. `audio/wire_tests.rs`: every command reads back
 as written, a number by its bits, a command cut short is not done. In the browser, `cargo xtask
-web-smoke` ("`cargo xtask` commands in detail" in docs/dev/cli.md).
+web-smoke` ("`cargo xtask` commands in detail" in docs/dev/cli.md), which also plays the music
+fixture through the worker and the worklet in an offline context against the desktop mixer's
+hash, with the module's `allocations()` unchanged over the render.
 
 **What each browser does** (§6.6 asks it written down). Chromium (Chrome for Testing 148,
 headless, macOS, 2026-12-02): a `WebAssembly.Module` passes to the worklet in
@@ -1196,9 +1245,10 @@ answers messages before an offline context renders. Safari and Firefox, and what
 reports and does when its output device changes its channel count under a running context, are
 the owner's to try by hand (the PR lists them).
 
-**What it weighs** (2026-12-02, after `wasm-opt`): `audio.wasm` 147 kB, 61 kB gzipped (204 kB
-as built); the game's `ascmearc_bg.wasm` gains 2.9 kB for the host's side (19 197 552 to
-19 200 486 bytes; 1.1 kB gzipped).
+**What it weighs** (2026-12-02, after `wasm-opt`): `audio.wasm` 322 kB, 118 kB gzipped (462 kB as
+built). The music (M6) added 114 kB, 48 kB gzipped (from 208 kB, 70 kB gzipped): `ascmearc-music`
+and the score's exact time it builds with. The game's `ascmearc_bg.wasm` did not grow measurably
+for the host's side of it (20.26 MB, 6.58 MB gzipped).
 
 ## The crates
 
