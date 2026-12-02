@@ -10,11 +10,14 @@
 //! at its own level and reaches the steady one over `fall` seconds as `(1 − t / fall)²` of the
 //! way: a closed formula of the time, exactly the steady level from `fall` on.
 //!
+//! A centre near the top of what the device's rate carries fades the breath out, and one past
+//! it is silent ([`near_top`]): its hiss is never moved down into the band at full level.
+//!
 //! It costs a draw, one filter tick, and a few multiplications a sample: much less than a
 //! second layer, which would be an oscillator, an envelope, and a filter pair of its own, and
 //! which a patch's two layers (music §9.4's `patch_layers`) cannot spare.
 
-use crate::filter::{Coeffs, Svf};
+use crate::filter::{Coeffs, Svf, near_top};
 use crate::noise::{Rng, white_scale};
 use crate::sound::Breath;
 
@@ -43,14 +46,17 @@ impl BreathVoice {
     /// `breath` on a device at `rate`, its noise from `rng`.
     pub(crate) fn new(breath: &Breath, rate: f64, rng: Rng) -> BreathVoice {
         let q = breath.q.unwrap_or(1.0);
+        let fade = near_top(breath.centre, rate);
         BreathVoice {
             rng,
             white: white_scale(rate),
             coeffs: Coeffs::new(breath.centre, q, rate),
             k: 1.0 / q,
             svf: Svf::default(),
-            level: gain(breath.level),
-            onset: breath.onset.map(|onset| (gain(onset.level), onset.fall)),
+            level: gain(breath.level) * fade,
+            onset: breath
+                .onset
+                .map(|onset| (gain(onset.level) * fade, onset.fall)),
         }
     }
 

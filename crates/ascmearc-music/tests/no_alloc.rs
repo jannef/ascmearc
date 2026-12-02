@@ -99,11 +99,11 @@ fn render_set_and_reset_allocate_nothing() {
 
 #[test]
 fn a_held_stream_allocates_nothing() {
-    let peak = Piece::read(&packed(&Music::DEFAULT))
+    let cost = Piece::read(&packed(&Music::DEFAULT))
         .expect("it reads")
-        .peak;
+        .cost;
     let music = Music {
-        budget: u64::from(peak) * 48_000,
+        budget: cost * 48,
         ..Music::DEFAULT
     };
     let timed = Timed::build(&packed(&music), 144_000).expect("it times");

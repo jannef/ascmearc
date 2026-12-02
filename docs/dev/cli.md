@@ -206,7 +206,7 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   `target/abc-oracle-check` and fails on a stale, missing, or left-over file. Needs Node.js;
   run by hand when the corpus or the pin changes (`--check` also runs in CI, non-blocking). The Rust test that compares them needs no
   Node: `docs/dev/music.md` "The abcjs oracle".
-- **The game's music**, `cargo xtask music [PIECE.abc...] [--midi] [--dump] [--wav] [--rate HZ] [--seconds S]`
+- **The game's music**, `cargo xtask music [PIECE.abc...] [--midi] [--dump] [--wav] [--rate HZ] [--seconds S] [--sheet] [--zoom S]...`
   (`xtask/src/music.rs`): compiles `assets/music/`'s pieces (or the named `.abc` files) with
   their performance, the `.toml` of the same stem beside them (without one: each voice on
   `sine`, a quarter at 120 where the score has no `Q:` at its start). `--dump` prints each
@@ -216,7 +216,12 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   (48 000) for `--seconds` (a piece with no loop to its end, a looped one its lead and two
   passes), on the sounds of `assets/data/sounds/` that are patches and a sine named `sine`;
   it prints the rate it was timed at, the hold, the voices, the loudness, and the peak, and
-  plays nothing. `docs/dev/music.md` "The export", "The timed score".
+  plays nothing. `--sheet` draws the WAV's sheet beside it (`<stem>.png`: the two ears'
+  waveforms, the spectrogram, the numbers, as `sfx --sheet` draws a sound's), and each `--zoom
+  S` one of the 20 seconds from second S (`<stem>.<S>s.png`). `cargo xtask music --check
+  [--bless]` holds the built-in pieces to what a built-in piece promises and to their golden
+  hashes (`tests/music/hashes.txt`; `--bless` writes them). `docs/dev/music.md` "The export",
+  "The timed score", "The check".
 - **Fuzzing the ABC parser and the timed score**, `cargo xtask fuzz <abc | timed> [--minutes N]`
   (`xtask/src/fuzz.rs`): libFuzzer on `crates/ascmearc-score/fuzz` (seeded with the corpus) or
   `crates/ascmearc-music/fuzz` (seeded with small pieces packed) for N minutes (10); needs a nightly

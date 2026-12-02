@@ -39,6 +39,32 @@ use crate::sound::{Layer, Move};
 /// what the rate can carry is this one, and passes (or stops) all the rate can carry.
 pub(crate) const TOP: f64 = 0.45;
 
+/// Where a peak's or a band's fade begins, as a share of the device's rate (see [`near_top`]).
+pub(crate) const FADE_FROM: f64 = 0.35;
+
+/// How much of a formant's gain, or of a breath's level, a centre at `centre` Hz keeps on a
+/// device at `rate`: 1 up to [`FADE_FROM`] of the rate, falling in a straight line to 0 at
+/// [`TOP`], and 0 above it.
+///
+/// **Why.** [`warp`] holds a corner to `TOP` of the rate, which is right for a low-pass or a
+/// high-pass (a corner past what the rate carries passes, or stops, all of it), and wrong for a
+/// peak or a band: a formant written at 12 kHz would be clamped to 3.6 kHz on an 8 kHz device at
+/// its full strength, a loud bell in the middle of what the device does carry, and a breath's
+/// hiss would land there too. A centre a device cannot carry is the part of the sound the device
+/// cannot play, so it fades out instead (#2404's review). Every rate from 44.1 kHz on carries
+/// 15.4 kHz whole, so the patches, whose centres are under that, sound the same at every common
+/// rate; at 8 to 32 kHz the top centres fade.
+pub(crate) fn near_top(centre: f64, rate: f64) -> f64 {
+    let share = centre / rate;
+    if share <= FADE_FROM {
+        1.0
+    } else if share >= TOP {
+        0.0
+    } else {
+        (TOP - share) / (TOP - FADE_FROM)
+    }
+}
+
 /// A state smaller than this is zero.
 pub(crate) const TINY: f64 = 1.0e-20;
 

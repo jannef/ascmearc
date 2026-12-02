@@ -174,8 +174,8 @@ lines, which the standard does not define and the design refuses
 - `builtin_tests.rs`: the game's own scores (`assets/music/`) parse with no error and no
   warning; the *Vorspiel* has its 37 voices of 136 bars and the death music (#2392) its 30 of
   23, each with its provenance fields (`C:`, `S:`, `Z:`, design §3.3) and
-  `I:propagate-accidentals` (design §4.3). It stands in for `cargo
-  xtask music --check` until that exists (design §16, M4b).
+  `I:propagate-accidentals` (design §4.3). `cargo xtask music --check` holds them to more
+  ("The check").
 - `corpus_tests.rs`: each case against its hand-written tree, warnings, or errors (a refused
   case by the parser or the expander), and the printer's round trip of every case that
   parses.
@@ -451,7 +451,8 @@ A ramp's tempo is printed as its segments, one a step, rather than design §7.5'
   `Q:`; a fermata over two voices; design §7.3's worked example from the files (`B` = 351,
   10681/39 s); the loop after a pickup; a chord of unequal notes; the order; a dynamic in an
   overlay; a piece restating a default; the query; the dump (an `insta` snapshot on top); the
-  *Vorspiel* with a stand-in performance; the death music with the stand-in beside it.
+  *Vorspiel* with a stand-in performance; the death music with its performance (each timpani
+  roll one held note).
 - `perform/ornament_tests.rs`, by hand, the same way: a grace in each row of design §6.2's
   table (before, first of its voice, after a rest, longer than `most` of the note before,
   shortened alike on its own note), `takes = "on"`, an acciaccatura, grace lengths and a grace
@@ -568,9 +569,66 @@ field at once, its worst case (docs/design/synth-orchestra/brass-winds.md, "What
 The test measures two more patches after that one: the same with its saw a section of six
 copies in unison, and a plucked string (docs/design/synth-orchestra/strings.md). Measured back to
 back with the first under other builds (load 20 to 30, so read the ratios): a section costs 1.3
-to 1.6 times the two-layer patch, a plucked string 0.35 to 0.45 times. The budget holds for the
-patches it was measured with; a piece of sections costs more a voice, and M4b sets the budget
-from the patches it writes.
+to 1.6 times the two-layer patch, a plucked string 0.35 to 0.45 times.
+
+### The budget counts cost, not voices
+
+A voice of two 16-partial banks costs nearly four times the planning voice, a string section a
+third more, a clarinet half (#2304, the integrator's decision for M4b). So `[music].budget`
+(design §10.5, §11.5) is in **planning voices** a second (the voice above, which it was set
+from, half a core), and a piece spends it by its **cost**: the voice count's sweep with each
+note weighed by its patch's cost (`perform::voices::cost`, over the same closed intervals and
+around the turn alike, so it bounds what the player's voices weigh on any sample at any rate
+by the count's own argument). The rate a piece is timed at is chosen with `cost × rate ≤
+budget` (`timed::choose`), so the budget stays honest at every rate.
+
+- **The cost of a patch** is `ascmearc_synth::cost` (`cost.rs`): in thousandths of the planning
+  voice (`UNIT`), a voice's own work and each layer's stages, each at its worst (every partial
+  sounding, every unison copy, `bright` working its corner every sample, a saw's or pulse's
+  pitch moving every sample, as a vibrato or a scoop makes it). Integers: a fact of the data,
+  the same on every machine. The planning voice is priced at exactly `UNIT` (`cost_tests.rs`).
+- **Packed with the piece**: `pack` writes the cost beside the peak (`Piece::cost`, the format's
+  kind 2); `Piece::read` refuses a cost outside the peak times its lightest and its heaviest
+  channel's weight, so damaged bytes cannot slip past the budget by more than the patches differ.
+- **Calibrated** by `tests/pool_cost.rs` (`--test-threads=1`): `the_stages_cost` measures each
+  stage alone, `the_shipped_patches_cost` each patch of `data/sounds/music.toml` beside the
+  model, which is at or above every one. On an Apple M5 Pro (release, 48 kHz, 2026-12-02; the
+  planning voice 40.8 ns):
+
+  | Patch | Measured, in planning voices | The model |
+  |---|---|---|
+  | violins, violas, cellos (five copies, a vibrato, three formants, a breath, `bright`) | 1.30 to 1.34 | 1.505 |
+  | basses | 1.13 | 1.35 |
+  | the other brass (`bright`, a scoop, a breath, a formant) | 0.86 to 0.87 | 1.195 (the scoop's pitch priced as moving all the time) |
+  | horn (the brass's stages, its saw two copies) | 1.01 (measured on a busy machine, the least of four runs) | 1.245 |
+  | flute, piccolo | 0.72 | 0.80 |
+  | oboe, cor anglais | 0.67 to 0.71 | 1.005 |
+  | clarinet, bass clarinet | 0.53 to 0.57 | 0.585 |
+  | bassoon (its saw two copies) | 0.59 (as the horn's) | 0.69 |
+  | harp (a pluck) | 0.38 | 0.42 |
+  | timpani (two banks, ten partials) | 2.46 | 2.85 |
+
+  The shipped pieces cost 66.875 (the *Vorspiel*, 63 voices) and 95.96 (the death music, 94)
+  planning voices: with the budget at 12 000 000 both play as they are up to 96 kHz, and are held
+  above (`cargo xtask music --check` prints the table).
+
+### Mono sections
+
+A string section is one channel: its copies in unison sum in one voice, and the channel's pan
+places the section (design §9.3). A stereo note voice, each copy panned within the section
+(`unison.spread`, refused in a patch), was weighed for M4b and left out: the orchestra's width
+comes from where the sections sit (the first violins far left, the basses right), and a
+section spread across the stage would fill the places of the sections beside it; a spread
+layer renders once for each ear, twice the work of the dearest stage; and the player's output
+and the mixer's are already stereo by the pans. The strings sound whole without it.
+
+### A plucked patch's memory
+
+A pluck's delay line is sized from its `lowest` (design synth-orchestra/strings.md), and the
+player holds the longest any patch needs for each of its places (twice its voices). The harp's
+`lowest` is 60 Hz (its lowest note is 69 Hz): at the 192 kHz a piece is timed at most, 3 204
+samples a line, 3 MB for 240 places; at the 20 Hz default it would be three times that, and 37 MB
+at 768 kHz.
 
 ## The export
 
@@ -761,15 +819,32 @@ piece; `README.toml` is for authors; `cues.toml` says which piece plays where; a
 
 **Warnings** (design §4.1) never stop a piece: `Pieces::warnings` holds each as
 `music/<id>.abc:line:column: ...`, and the game writes them to its log at start-up
-(`startup::prepare`). `cargo xtask music --check` (M4b) is where a built-in piece's warning fails.
+(`startup::prepare`). `cargo xtask music --check` is where a built-in piece's warning fails.
 
-**What ships.** `fixture.abc` and `.toml`, a few bars of our own on two voices, looped; and the
-Vorspiel with a **stand-in** performance (every voice on the plain `sine`, the defaults, looped
-from bar 1 with 4 s of rest), so that its score loads: M4b replaces it with the real one and
-its patches. The death music (#2392) has a stand-in of the same kind, which the death screen
-plays until its real performance replaces it (#2304). `data/sounds/music.toml` holds the one patch, `sine` (A4, attack 0.01 s, decay
-0.1 s). With it the Vorspiel's peak is 62 (design §9.4's table) and the death music's 89
-(`wagner_death.toml`, looped from bar 16), under `voices = 112`, the rule's number for 89.
+**What ships.** `fixture.abc` and `.toml`, a few bars of our own on two voices, looped; the
+Vorspiel and the death music (#2392) with their performances (M4b: each voice's patch, pan,
+gain, and General MIDI program; the Vorspiel's "sehr zart" at bar 113, its sinking turn from
+bar 125 with a ritardando and lanes, design §12.2; the death music's printed words, each read in
+its file's header). `data/sounds/music.toml` holds the orchestra's patches (the strings as
+sections, the harp a pluck, the brass and woodwinds with their stages, the timpani two banks of
+partials) and the fixture's `sine`. With them the Vorspiel's peak is 63 and the death music's
+94 (its closing chord under the tails of bar 21), under `voices = 120`, the rule's number for
+94 (design §9.4).
+
+### The check
+
+`cargo xtask music --check` (`xtask/src/music_check.rs`, design §15.6) loads the built-in
+pieces as the game does and fails on a construct a built-in score may not hold (design §3.4:
+annotations, chord symbols, lyrics, free text, the formatting and application directives, the
+fields that are not played, symbol lines, the decorations for the hand or unknown), a score's
+warning, `voices` under the rule, a device rate with no rate within the budget, or a golden hash
+that moved. The golden hashes are in `tests/music/hashes.txt`: each looped piece's stream
+(`ascmearc_music::render`: its lead, a pass, and 5 s of the next) at 44.1, 48, and 96 kHz,
+with its loudness and peak beside each hash, so a changed hash comes with a readable reason.
+`--bless` writes them, deliberately: a PR that moves one says why and posts the WAV. A
+release build; about a minute. CI runs it in its second Linux job (`Linux (wiki, smoke,
+golden)`, design §15.6) whenever xtask is among the crates a pull request reaches, and on every
+push: the hashes made on macOS must come out the same there.
 
 **What it costs.** Loading the built-in content with the two pieces took 7 to 40 ms more than
 without them (a test build, `opt-level` as the workspace's dev profile, on an Apple M-series

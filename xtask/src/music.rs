@@ -32,7 +32,10 @@ use ascmearc_synth::{Sound, validate_patch};
 use crate::{target_dir, workspace_root};
 
 const USAGE: &str = "usage: cargo xtask music [PIECE.abc...] [--midi] [--dump] [--wav] \
-                     [--rate HZ] [--seconds S]";
+                     [--rate HZ] [--seconds S] [--sheet] [--zoom S]... | --check [--bless]";
+
+/// Seconds a `--zoom` sheet shows.
+const ZOOM: u32 = 20;
 
 pub fn run(args: &[String]) -> Result<(), String> {
     let mut midi_out = false;
@@ -40,6 +43,8 @@ pub fn run(args: &[String]) -> Result<(), String> {
     let mut wav = None;
     let mut rate = 48_000;
     let mut seconds = None;
+    let mut sheets = Sheets::default();
+    let (mut check, mut bless) = (false, false);
     let mut pieces = Vec::new();
     let mut words = args.iter();
     while let Some(a) = words.next() {
@@ -55,9 +60,21 @@ pub fn run(args: &[String]) -> Result<(), String> {
             "--wav" => wav = Some(patches()?),
             "--rate" => rate = number("--rate")?,
             "--seconds" => seconds = Some(number("--seconds")?),
+            "--sheet" => sheets.whole = true,
+            "--zoom" => sheets.zoom.push(number("--zoom")?),
+            "--check" => check = true,
+            "--bless" => bless = true,
             flag if flag.starts_with("--") => return Err(format!("{USAGE}: unknown {flag}")),
             path => pieces.push(PathBuf::from(path)),
         }
+    }
+    if check || bless {
+        if !pieces.is_empty() || wav.is_some() || midi_out || dump_out {
+            return Err(format!(
+                "{USAGE}: --check takes the built-in pieces and nothing else"
+            ));
+        }
+        return crate::music_check::check(bless);
     }
     let music = workspace_root().join("assets/music");
     if pieces.is_empty() {
@@ -115,7 +132,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
         }
         if let Some(patches) = &wav {
             let path = out_dir.join(format!("{stem}.wav"));
-            match render_wav(&score, patches, rate, seconds, &path) {
+            match render_wav(&score, patches, rate, seconds, &path, &sheets) {
                 Ok(line) => println!("{stem}: {line}; wrote {}", path.display()),
                 Err(e) => {
                     eprintln!("{stem}.wav: {e}");
@@ -181,12 +198,22 @@ fn patches() -> Result<Vec<Sound>, String> {
 /// `score` packed with `patches` and the starting numbers, rendered at `rate` for `seconds`
 /// (or its natural length), and written to `path` as a two-channel float WAV. A line of what
 /// was made.
+/// The sheets `--wav` draws beside its WAV (the sound effects' sheet: the waveform, the
+/// spectrogram, the numbers): the whole rendering's, and one of [`ZOOM`] seconds from each
+/// `--zoom` second.
+#[derive(Default)]
+struct Sheets {
+    whole: bool,
+    zoom: Vec<u32>,
+}
+
 fn render_wav(
     score: &Score,
     patches: &[Sound],
     rate: u32,
     seconds: Option<u32>,
     path: &Path,
+    sheets: &Sheets,
 ) -> Result<String, String> {
     let packed = ascmearc_music::pack(score, patches, &Music::DEFAULT).map_err(|e| e.0)?;
     let timed = Timed::build(&packed, rate).map_err(|e| e.0)?;
@@ -212,7 +239,7 @@ fn render_wav(
     let peak = out.iter().fold(0.0_f32, |m, &x| m.max(x.abs()));
     let loudness = integrated(&[&left, &right], rate)
         .map_or_else(|| "silent".to_string(), |l| format!("{l:.1} LUFS"));
-    Ok(format!(
+    let line = format!(
         "{:.1} s at {rate} Hz (timed at {} Hz, a hold of {}), {} voices at most, {loudness}, \
          peak {:.1} dBFS",
         left.len() as f64 / f64::from(rate),
@@ -220,7 +247,39 @@ fn render_wav(
         timed.hold(),
         timed.peak(),
         20.0 * f64::from(peak.max(1e-12)).log10()
-    ))
+    );
+    let stem = path
+        .file_stem()
+        .map_or_else(String::new, |s| s.to_string_lossy().to_string());
+    let mut spans = Vec::new();
+    if sheets.whole {
+        spans.push((stem.clone(), 0, left.len()));
+    }
+    for &from in &sheets.zoom {
+        let at = |s: u32| (u64::from(s) * u64::from(rate)).min(left.len() as u64) as usize;
+        spans.push((
+            format!("{stem}.{from}s"),
+            at(from),
+            at(from.saturating_add(ZOOM)),
+        ));
+    }
+    for (name, from, to) in spans {
+        let sheet = path.with_file_name(format!("{name}.png"));
+        let lines = [
+            format!("{} to {} s", from / rate as usize, to / rate as usize),
+            line.clone(),
+        ];
+        crate::sfx::sheet::draw_channels(
+            &name,
+            &left[from..to],
+            Some(&right[from..to]),
+            rate,
+            &lines,
+        )
+        .save(&sheet)
+        .map_err(|e| format!("{}: {e}", sheet.display()))?;
+    }
+    Ok(line)
 }
 
 /// Small pieces packed, for `cargo xtask fuzz timed` to begin from: a lead and a loop, lanes
