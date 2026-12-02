@@ -171,7 +171,9 @@ fn what_is_not_the_vocabulary_is_refused() {
     assert!(refusal(&sound("", "tremolo = { depth = 0.5 }")).contains("missing field `rate`"));
     // Words that are not the vocabulary's.
     assert!(refusal(&sound("", "curve = \"log\"")).contains("unknown variant"));
-    assert!(refusal("[[sound]]\nid = \"x\"\ncategory = \"music\"\n").contains("unknown variant"));
+    assert!(
+        refusal("[[sound]]\nid = \"x\"\ncategory = \"ambience\"\n").contains("unknown variant")
+    );
     let tan = "[[sound]]\nid = \"x\"\ncategory = \"world\"\n[[sound.layer]]\nwave = \"tan\"\n";
     assert!(refusal(tan).contains("unknown variant"));
     // A sound says its id and its category.

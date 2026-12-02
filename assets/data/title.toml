@@ -30,6 +30,11 @@
 #   keep       the share of the light kept at the window's middle (0 to 1)
 #   reach      [columns, rows] of the UI from the middle at which nothing is dimmed any more
 #
+# [frost]      the menu's window as frosted glass over the painting (none with the `distortion`
+#              effect off, nor without this table: then the window is opaque)
+#   sigma      the blur, in cell heights (0 to 2)
+#   tint       the colour laid over the blur; opacity: how much of it (0 to 1)
+#
 # [sky]        zenith, horizon: the wash's colours; height: where it is all zenith
 #   glyphs, lift, density   strokes in the open sky: `lift` brighter than the wash, on
 #              `density` of the places
@@ -125,6 +130,11 @@ turn = 0.3
 [calm]
 keep = 0.5
 reach = [36.0, 14.0]
+
+[frost]
+sigma = 0.6
+tint = "#121218"
+opacity = 0.72
 
 [sky]
 zenith = "#03040b"

@@ -156,7 +156,8 @@ variants always edited together, named after the family (`objects/arrows.toml`: 
 flaming arrow, and the burning arrow it flies as). Each directory's `README.toml` is comments
 only (the field documentation and notes for authors; a file of comments defines nothing, the
 loaders take a missing array as empty). `ascmearc-assets`' `build.rs` embeds and
-`ContentFiles::from_dir` reads `{campaigns,data,lang,vaults}` recursively through one walk,
+`ContentFiles::from_dir` reads the `.toml` files of `{campaigns,data,lang,music,vaults}`, and the
+scores directly under `music/` (`.abc`; `content::is_content_file`), recursively through one walk,
 core's `content/walk.rs` (the build script includes it with `#[path]`), both in sorted path order
 and both leaving `campaigns/showcase/` out without the `showcase` feature (`from_dir` takes it as
 an argument, `ascmearc_assets::from_dir` passes the build's, so `--content-dir assets` on a release
@@ -206,7 +207,14 @@ engine names. What is checked: docs/dev/rendering.md "Particles".
 two files of numbers, `limits.toml` and `mix.toml`, and the event map, `map.toml`, the three in
 the base folder alone. `content/sound/load.rs` reads it after the particles; only the map names a
 sound. Presentation only: no rule reads it and it is not in the content fingerprint. What is
-checked: docs/dev/audio.md.
+checked: docs/dev/audio.md. A sound of category `music` is a **patch**, kept apart
+(`Sounds::patches`): the map cannot name one and the sound set holds none.
+
+**Music** (`music/`, #2304) is each piece's score (`<id>.abc`) and performance (`<id>.toml`),
+paired by stem, beside `limits.toml` and `defaults.toml`. `content/music/load.rs` reads it right
+after the sounds, whose patches it plays: each piece is compiled, checked, and packed at load, so
+a wrong note fails the load with its file and line. Presentation only, and not in the content
+fingerprint. What is checked: docs/dev/music.md "The loader".
 
 ## The loader's whole-set checks
 

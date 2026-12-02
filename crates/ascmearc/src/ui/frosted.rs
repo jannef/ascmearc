@@ -1,0 +1,104 @@
+//! The menu's window as frosted glass over the title scene (#2299; `assets/data/title.toml`'s
+//! `[frost]`, docs/dev/rendering.md "The title scene"), and the death screen's over the world
+//! where the run ended (#2391): the UI's glass panels
+//! ([`Console::glaze`]) are packed with clear backgrounds, and under each the engine blurs the
+//! painting and lays the frost's tint over it (`Post::frosts`). The panel's text and frame are
+//! the UI's, drawn over the frost unblurred.
+//!
+//! Only over the title scene or under the death screen, never over a run still being played,
+//! and only with the `distortion` effect on (the blur shares it with the heat haze and the depth
+//! blur): reduced effects keep the opaque window.
+
+use crate::frontend;
+use crate::game::GameContent;
+use crate::render::color::LinearRgba;
+use crate::render::console::Console;
+use crate::render::{ConsoleLayout, Effects};
+use crate::settings::{Palette, Role};
+use ascmearc_core::content::TitleFrost;
+
+/// The frost of the glass panels, if there is one this frame: the title scene's `[frost]`,
+/// while no run is being played (`playing`: a run without the death screen over it) and the
+/// `distortion` effect is on.
+pub(crate) fn frost(content: &GameContent, effects: &Effects, playing: bool) -> Option<TitleFrost> {
+    let frost = content.0.title()?.frost?;
+    (!playing && effects.distortion).then_some(frost)
+}
+
+/// The frosts under `console`'s glass panels, in the order they were drawn: each over its
+/// panel's cells in framebuffer pixels, `frost`'s tint in `palette` (as the panel's
+/// background would be).
+pub(crate) fn frosts(
+    frost: TitleFrost,
+    console: &Console,
+    layout: &ConsoleLayout,
+    palette: Palette,
+) -> Vec<frontend::Frost> {
+    let tint = palette.apply(frost.tint, Role::Bg);
+    let tint = LinearRgba::from_srgb_u8(tint.r, tint.g, tint.b);
+    let cell = layout.cell.as_vec2();
+    (console.glass())
+        .map(|(x, y, w, h)| {
+            let min = layout.origin + glam::Vec2::new(x as f32, y as f32) * cell;
+            let max = min + glam::Vec2::new(w as f32, h as f32) * cell;
+            frontend::Frost {
+                clip: frontend::Rect {
+                    min: min.to_array(),
+                    max: max.to_array(),
+                },
+                sigma: frost.sigma,
+                tint: [tint.red, tint.green, tint.blue, frost.opacity],
+            }
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::settings::Settings;
+    use ascmearc_core::color::Rgb;
+    use glam::{UVec2, Vec2};
+
+    fn content() -> GameContent {
+        GameContent(ascmearc_assets::content().expect("built-in content").into())
+    }
+
+    #[test]
+    fn the_title_and_the_death_screen_have_a_frost_with_distortion_on() {
+        let content = content();
+        let on = Settings::default().effective_effects(false);
+        let reduced = Settings::default().effective_effects(true);
+        assert!(on.distortion && !reduced.distortion);
+        let shipped = frost(&content, &on, false).expect("the shipped scene's frost");
+        assert_eq!(Some(shipped), content.0.title().unwrap().frost);
+        assert_eq!(frost(&content, &on, true), None, "over a run being played");
+        assert_eq!(frost(&content, &reduced, false), None, "reduced effects");
+    }
+
+    #[test]
+    fn each_glass_panel_is_a_frost_over_its_cells() {
+        let mut console = Console::default();
+        console.resize(20, 10);
+        let bg = Rgb::new(0x12, 0x12, 0x18);
+        console.frame(1, 1, 4, 3, Rgb::WHITE, bg);
+        console.frame(6, 2, 5, 4, Rgb::WHITE, bg);
+        console.glaze(bg);
+        let layout = ConsoleLayout {
+            origin: Vec2::new(3.0, 1.0),
+            cell: UVec2::new(10, 20),
+            ..ConsoleLayout::default()
+        };
+        let frost = TitleFrost {
+            sigma: 0.5,
+            tint: Rgb::WHITE,
+            opacity: 0.25,
+        };
+        let frosts = frosts(frost, &console, &layout, Palette::default());
+        assert_eq!(frosts.len(), 1, "only the glazed panel");
+        let f = frosts[0];
+        assert_eq!(f.clip.min, [63.0, 41.0]);
+        assert_eq!(f.clip.max, [113.0, 121.0]);
+        assert_eq!((f.sigma, f.tint), (0.5, [1.0, 1.0, 1.0, 0.25]));
+    }
+}

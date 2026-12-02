@@ -11,6 +11,12 @@ repository.workspace = true
 
 [dependencies]
 ascmearc-lang.workspace = true
+# The pieces (content/music/): packed for the stream, and their timed size, by the music
+# crate's one maker and one formula (docs/design/music.md §3.1).
+ascmearc-music.workspace = true
+# The scores (content/music/): compiled at load, so a wrong note fails it with its line; the
+# performance files read with the score crate's own types (its `serde`, on by default).
+ascmearc-score.workspace = true
 # The sound files read straight into the synthesiser's types (content/sound/).
 ascmearc-synth = { workspace = true, features = ["serde"] }
 flate2.workspace = true

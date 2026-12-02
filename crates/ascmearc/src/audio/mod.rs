@@ -34,8 +34,8 @@ mod world;
 
 use crate::client::watch::{Seen, Tracked};
 use crate::frontend::{
-    Audio, AudioParams, BUS_ALERTS, BUS_COMBAT, BUS_INTERFACE, BUS_MAGIC, BUS_WORLD, BUSES,
-    BufferMaker, InputEvent, MixParams, Play,
+    Audio, AudioParams, BUS_ALERTS, BUS_COMBAT, BUS_INTERFACE, BUS_MAGIC, BUS_MUSIC, BUS_WORLD,
+    BUSES, BufferMaker, InputEvent, MixParams, Play,
 };
 use crate::game::Game;
 use crate::settings::AudioSettings;
@@ -248,6 +248,8 @@ pub fn bus(category: Category) -> u8 {
         Category::Combat => BUS_COMBAT,
         Category::Magic => BUS_MAGIC,
         Category::Alerts => BUS_ALERTS,
+        // A patch is never played as a sound (the set holds none): its notes are a stream's.
+        Category::Music => BUS_MUSIC,
     }
 }
 

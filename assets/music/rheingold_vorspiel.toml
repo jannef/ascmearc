@@ -1,0 +1,157 @@
+# The Vorspiel's STAND-IN performance (M4a): every voice on the plain sine, at the defaults,
+# looped from bar 1 with 4 s of rest: the stand-in the score crate's tests count its voices with
+# (docs/design/music.md §9.4). It exists so that the score loads with the content (a score with no
+# performance file fails the load). Its real performance, with its patches, pans, tempo, and the
+# "sehr zart" expression, is M4b's (docs/design/music.md §6.1, §16), which replaces this file.
+
+[loop]
+from = "1"
+rest = 4
+
+[[voice]]
+id = "Fl1"
+patch = "sine"
+
+[[voice]]
+id = "Fl2"
+patch = "sine"
+
+[[voice]]
+id = "Fl3"
+patch = "sine"
+
+[[voice]]
+id = "Fag1"
+patch = "sine"
+
+[[voice]]
+id = "Fag2"
+patch = "sine"
+
+[[voice]]
+id = "Fag3"
+patch = "sine"
+
+[[voice]]
+id = "Ob1"
+patch = "sine"
+
+[[voice]]
+id = "Ob2"
+patch = "sine"
+
+[[voice]]
+id = "Ob3"
+patch = "sine"
+
+[[voice]]
+id = "EH"
+patch = "sine"
+
+[[voice]]
+id = "Cl1"
+patch = "sine"
+
+[[voice]]
+id = "Cl2"
+patch = "sine"
+
+[[voice]]
+id = "Cl3"
+patch = "sine"
+
+[[voice]]
+id = "Hr1"
+patch = "sine"
+
+[[voice]]
+id = "Hr2"
+patch = "sine"
+
+[[voice]]
+id = "Hr3"
+patch = "sine"
+
+[[voice]]
+id = "Hr4"
+patch = "sine"
+
+[[voice]]
+id = "Hr5"
+patch = "sine"
+
+[[voice]]
+id = "Hr6"
+patch = "sine"
+
+[[voice]]
+id = "Hr7"
+patch = "sine"
+
+[[voice]]
+id = "Hr8"
+patch = "sine"
+
+[[voice]]
+id = "Tr1"
+patch = "sine"
+
+[[voice]]
+id = "Tr2"
+patch = "sine"
+
+[[voice]]
+id = "Tr3"
+patch = "sine"
+
+[[voice]]
+id = "BTr"
+patch = "sine"
+
+[[voice]]
+id = "Pos1"
+patch = "sine"
+
+[[voice]]
+id = "Pos2"
+patch = "sine"
+
+[[voice]]
+id = "Pos3"
+patch = "sine"
+
+[[voice]]
+id = "CBP"
+patch = "sine"
+
+[[voice]]
+id = "BCl"
+patch = "sine"
+
+[[voice]]
+id = "CBT"
+patch = "sine"
+
+[[voice]]
+id = "Vl1"
+patch = "sine"
+
+[[voice]]
+id = "Vl2"
+patch = "sine"
+
+[[voice]]
+id = "Br"
+patch = "sine"
+
+[[voice]]
+id = "Vc"
+patch = "sine"
+
+[[voice]]
+id = "CB1"
+patch = "sine"
+
+[[voice]]
+id = "CB2"
+patch = "sine"

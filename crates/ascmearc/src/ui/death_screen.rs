@@ -133,6 +133,8 @@ impl DeathScreen {
         // gap, the footer, frame; the graveyard's line under the save's fate if it remembers them.
         let h = 10 + text.len() as i32 + i32::from(self.remembered);
         let panel = Panel::new(console, "", w, h);
+        // Frosted glass over the world where the run ended (`frosted.rs`).
+        panel.glaze(console);
         let cx = |text: &str| panel.x + (panel.w - text.chars().count() as i32) / 2;
         let title = &ui(T::TITLE);
         // Rows from the footer's down would draw over it, or the frame, of a panel cut short.

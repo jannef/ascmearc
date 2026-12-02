@@ -12,8 +12,8 @@ use ascmearc_core::content::{SoundLimits, SoundMix};
 use ascmearc_engine::audio::Output;
 use ascmearc_engine::audio::device::Cpal;
 use ascmearc_engine::frontend::{
-    Audio, AudioParams, BUS_ALERTS, BUS_COMBAT, BUS_INTERFACE, BUS_MAGIC, BUS_WORLD, BUSES, Buffer,
-    BufferMaker, InputEvent, MixParams, Play, SoundSet, Speakers, Step,
+    Audio, AudioParams, BUS_ALERTS, BUS_COMBAT, BUS_INTERFACE, BUS_MAGIC, BUS_MUSIC, BUS_WORLD,
+    BUSES, Buffer, BufferMaker, InputEvent, MixParams, Play, SoundSet, Speakers, Step,
 };
 use ascmearc_synth::{Category, Sound, set};
 
@@ -57,6 +57,8 @@ fn bus(category: Category) -> u8 {
         Category::Combat => BUS_COMBAT,
         Category::Magic => BUS_MAGIC,
         Category::Alerts => BUS_ALERTS,
+        // `run` leaves the patches out: never played here.
+        Category::Music => BUS_MUSIC,
     }
 }
 

@@ -92,6 +92,9 @@ pub struct Console {
     /// The panels drawn since the last clear, `(x, y, w, h)` with their frame, in order: a line
     /// printed inside the last one that holds it must stop before its right frame.
     panels: Vec<(i32, i32, i32, i32)>,
+    /// The panels made glass since the last clear ([`Console::glaze`]): each one's index in
+    /// `panels` and its background.
+    glass: Vec<(usize, Rgb)>,
     /// What did not fit since the last clear.
     overflows: Vec<Overflow>,
     /// Set when cells change; cleared when the frame takes them (`Rendering::compose`).
@@ -146,6 +149,7 @@ impl Console {
         self.fx.fill(CellFx::NONE);
         self.blur.fill(0);
         self.panels.clear();
+        self.glass.clear();
         self.overflows.clear();
         self.dirty = true;
     }
@@ -176,6 +180,37 @@ impl Console {
         (self.panels.iter().rev().find(inside)).map_or(self.cols as i32, |&(px, _, pw, _)| {
             (px + pw - 1).min(self.cols as i32)
         })
+    }
+
+    /// Makes the last panel drawn glass, its background `bg` (what [`Console::frame`] was
+    /// given): where it is the top panel, its cells of that background may be packed clear,
+    /// so that what is under the UI shows through them (the title's frosted menu,
+    /// `Rendering::compose`).
+    pub fn glaze(&mut self, bg: Rgb) {
+        if let Some(last) = self.panels.len().checked_sub(1) {
+            self.glass.push((last, bg));
+            self.dirty = true;
+        }
+    }
+
+    /// The glass panels' rectangles `(x, y, w, h)` with their frame, in the order drawn.
+    pub fn glass(&self) -> impl Iterator<Item = (i32, i32, i32, i32)> + '_ {
+        self.glass.iter().map(|&(i, _)| self.panels[i])
+    }
+
+    /// Whether `cell`, at `(x, y)`, is glass: the top panel there (its frame included) is
+    /// glass, and the cell has that panel's background.
+    pub fn is_glass(&self, x: i32, y: i32, cell: &Cell) -> bool {
+        if self.glass.is_empty() {
+            return false;
+        }
+        let holds = |&(_, &(px, py, pw, ph)): &(usize, &(i32, i32, i32, i32))| {
+            x >= px && x < px + pw && y >= py && y < py + ph
+        };
+        let Some((top, _)) = self.panels.iter().enumerate().rev().find(holds) else {
+            return false;
+        };
+        (self.glass.iter()).any(|&(panel, bg)| panel == top && bg == cell.bg)
     }
 
     fn index(&self, x: i32, y: i32) -> Option<usize> {
@@ -469,5 +504,36 @@ mod tests {
         assert_eq!(c.get(0, 0).map(|cell| cell.ch), Some('┌'));
         assert_eq!(c.get(3, 2).map(|cell| cell.ch), Some('┘'));
         assert_eq!(c.get(1, 1).map(|cell| cell.ch), Some(' '));
+    }
+
+    /// A glass panel's cells of its background are glass where it is the top panel; a cell
+    /// drawn with another background, and a later panel over it, are not.
+    #[test]
+    fn glass_is_the_top_panels_own_background() {
+        let bg = Rgb::new(1, 2, 3);
+        let mut c = Console::default();
+        c.resize(10, 6);
+        c.glaze(bg);
+        assert_eq!(c.glass().count(), 0, "no panel to glaze");
+        c.frame(0, 0, 8, 5, Rgb::WHITE, bg);
+        c.glaze(bg);
+        c.print(2, 2, "ab", Rgb::WHITE);
+        c.put(
+            3,
+            3,
+            Cell {
+                ch: 'x',
+                fg: Rgb::WHITE,
+                bg: Rgb::BLACK,
+            },
+        );
+        c.frame(4, 2, 4, 3, Rgb::WHITE, bg);
+        let glass = |c: &Console, x, y| c.get(x, y).is_some_and(|cell| c.is_glass(x, y, &cell));
+        assert_eq!(c.glass().collect::<Vec<_>>(), [(0, 0, 8, 5)]);
+        assert!(glass(&c, 0, 0) && glass(&c, 2, 2) && glass(&c, 1, 4));
+        assert!(!glass(&c, 3, 3), "a background of its own");
+        assert!(!glass(&c, 5, 3) && !glass(&c, 4, 2), "the later panel");
+        c.clear();
+        assert_eq!(c.glass().count(), 0);
     }
 }

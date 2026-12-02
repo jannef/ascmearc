@@ -46,7 +46,7 @@ smooth = 0.02           # seconds a bus's or the master's gain takes to arrive (
 [duck]                  # §6.3
 attack = 0.01           # seconds (0.001 to 0.5)
 release = 0.4           # seconds (0.01 to 4)
-spares = ["alerts"]     # the buses a duck never holds down: "interface", "world", "combat", "magic", "alerts"
+spares = ["alerts"]     # the buses a duck never holds down: "interface", "world", "combat", "magic", "alerts", "music"
 
 [limiter]               # §6.4
 ceiling = -1.0          # dBFS (-12 to 0)

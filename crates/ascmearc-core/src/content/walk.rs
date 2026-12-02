@@ -5,15 +5,28 @@
 use std::path::{Path, PathBuf};
 
 /// The directories under a content root that hold content.
-pub const CONTENT_DIRS: [&str; 4] = ["campaigns", "data", "lang", "vaults"];
+pub const CONTENT_DIRS: [&str; 5] = ["campaigns", "data", "lang", "music", "vaults"];
+
+/// The folder of the scores, the one place a content file may be other than TOML.
+pub const MUSIC: &str = "music/";
+
+/// Whether the file at `rel` (relative to a content root, or to a mod's folder) is content: a
+/// `.toml` file, or a score (`.abc`) directly under [`MUSIC`] (docs/design/music.md §3.2).
+pub fn is_content_file(rel: &str) -> bool {
+    rel.ends_with(".toml")
+        || (rel.ends_with(".abc")
+            && rel
+                .strip_prefix(MUSIC)
+                .is_some_and(|name| !name.contains('/')))
+}
 
 /// The test world's directory, as content paths start (docs/dev/campaign.md, "The test world in
 /// release builds").
 pub const SHOWCASE: &str = "campaigns/showcase/";
 
-/// Every `.toml` file under `root`'s [`CONTENT_DIRS`], subdirectories included, as (path relative
-/// to `root` with `/` separators, path on disk), sorted by the relative path. Without `showcase`
-/// the test world's files are left out. `visit` is told of every directory walked (the root's
+/// Every content file ([`is_content_file`]) under `root`'s [`CONTENT_DIRS`], subdirectories
+/// included, as (path relative to `root` with `/` separators, path on disk), sorted by the
+/// relative path. Without `showcase` the test world's files are left out. `visit` is told of every directory walked (the root's
 /// content directories and all below them); a content directory that does not exist is skipped.
 pub fn walk(
     root: &Path,
@@ -47,7 +60,7 @@ fn collect(
         let rel = format!("{rel}/{name}");
         if path.is_dir() {
             collect(&path, &rel, visit, files)?;
-        } else if path.extension().is_some_and(|e| e == "toml") {
+        } else if is_content_file(&rel) {
             files.push((rel, path));
         }
     }

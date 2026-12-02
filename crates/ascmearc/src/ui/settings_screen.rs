@@ -379,6 +379,7 @@ impl SettingsScreen {
         // line and the status bar).
         let height = (lines.len() as i32 + 8).min(console.rows() as i32 - 2);
         let panel = Panel::new(console, &format!(" {} ", ui(T::TITLE)), 60, height);
+        panel.glaze(console);
         let label_w = 18;
         let mut switches = settings.effects;
         // The lines start 2 down, or 1 when the panel is cut too short for them and the help

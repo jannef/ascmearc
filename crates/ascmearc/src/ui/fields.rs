@@ -121,13 +121,38 @@ mod tests {
             assert_eq!(row.field[..2], [20.0, 10.0]);
         }
         // Not in a dungeon, nor in a local area of the overworld.
-        let ids = |rows: Vec<seam::EmitterRow>| -> Vec<String> {
-            (rows.iter())
-                .map(|r| kinds.kinds()[r.kind as usize].id.clone())
+        let ash = |scenario| {
+            (rows(scenario, "").iter()).any(|r| kinds.kinds()[r.kind as usize].id == "ash_fall")
+        };
+        assert!(!ash("showcase"));
+        assert!(!ash("forest"));
+    }
+
+    #[test]
+    fn motes_drift_only_in_strong_light_under_a_roof() {
+        // fx-eye-candy 4.11: each field row's spawn masks and light range.
+        let content = ascmearc_assets::content().expect("builtin content");
+        let kinds = content.particles();
+        let motes = |scenario: &str| -> Vec<(u32, [f32; 2])> {
+            (rows(scenario, "").iter())
+                .filter(|r| kinds.kinds()[r.kind as usize].id == "light_motes")
+                .map(|r| {
+                    let bits = (r.flags >> seam::EMITTER_WHERE_SHIFT) & 0xffff;
+                    (bits, [r.field[2], r.field[3]])
+                })
                 .collect()
         };
-        assert_eq!(ids(rows("showcase", "")), ["drip"]);
-        assert!(rows("forest", "").is_empty());
+        let roofed = u32::from(MaskSet::ROOFED.union(MaskSet::GROUND).bits());
+        let ground = u32::from(MaskSet::GROUND.bits());
+        // A town: only its buildings' floors, where lamps or the sun through a door light them.
+        assert_eq!(motes("ceaptun"), [(roofed, [1.1, f32::MAX])]);
+        // A dungeon has no roof of its own, so its floor's motes ask for a brazier's light.
+        assert_eq!(
+            motes("showcase"),
+            [(roofed, [1.1, f32::MAX]), (ground, [2.1, f32::MAX])]
+        );
+        // The overworld has no roofed cell, so the row spawns nowhere there.
+        assert_eq!(motes("world"), [(roofed, [1.1, f32::MAX])]);
     }
 
     #[test]
@@ -153,6 +178,45 @@ mod tests {
         for scenario in ["world", "forest", "courtyard"] {
             assert!(drips(scenario).is_empty(), "{scenario}");
         }
+    }
+
+    #[test]
+    fn fireflies_need_a_clear_mild_night_outdoors() {
+        let content = ascmearc_assets::content().expect("builtin content");
+        let kinds = content.particles();
+        let fireflies = |actions: &str| {
+            (rows("forest", actions).iter())
+                .filter(|r| kinds.kinds()[r.kind as usize].id == "firefly")
+                .count()
+        };
+        // 1445-07-12 22:30 in the forest: a clear summer night at about 21 °C.
+        let night = "skip:5800h weather:clear";
+        assert_eq!(fireflies(night), 1);
+        // Not by day, nor under rain, nor on a cold night (November, about 2 °C).
+        assert_eq!(fireflies("skip:5792h weather:clear"), 0);
+        assert_eq!(fireflies("skip:5800h weather:rain"), 0);
+        assert_eq!(fireflies("weather:clear skip:15h"), 0);
+        // Not in a dungeon or on the overworld.
+        assert_eq!(fireflies_in("showcase"), 0);
+        assert_eq!(fireflies_in("world"), 0);
+        // Over grass and bushes under the sky, and only where there is some light.
+        let row = rows("forest", night)
+            .into_iter()
+            .find(|r| kinds.kinds()[r.kind as usize].id == "firefly")
+            .expect("a firefly field");
+        let bits = (row.flags >> seam::EMITTER_WHERE_SHIFT) & 0xffff;
+        let meadow = (kinds.masks().iter().position(|m| m.id == "meadow")).expect("meadow");
+        let want = MaskSet::SKY.union(MaskSet::content(meadow));
+        assert_eq!(bits, u32::from(want.bits()));
+        assert!(row.field[2] > 0.0, "a light floor: {:?}", row.field);
+    }
+
+    fn fireflies_in(scenario: &str) -> usize {
+        let content = ascmearc_assets::content().expect("builtin content");
+        let kinds = content.particles();
+        (rows(scenario, "skip:5800h weather:clear").iter())
+            .filter(|r| kinds.kinds()[r.kind as usize].id == "firefly")
+            .count()
     }
 
     #[test]
