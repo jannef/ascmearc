@@ -803,8 +803,9 @@ no error in the console. CI's `web-smoke` job runs it on pushes to `main`, non-b
 renderer is; it brings `libm` and nothing else, no platform and **no synthesiser**: the engine
 never knows a sound). It mixes the buffers of a sound set with the plays the seam carries
 (`frontend/audio.rs`), and **opens no device and starts no thread**: the set-up thread and the
-desktop's device are the next sections' ("The desktop's output"). The game gives the host no
-maker yet (`docs/design/audio.md` §10, PR 6a), so it is as silent as it was. The design is `docs/design/audio.md` (§2 the threads, the seam, and the cache; §6 the mixer and its
+desktop's device are the next sections' ("The desktop's output"). The game gives the host its
+maker and sends its set (docs/dev/audio.md "In the game"), but plays nothing yet: the first
+sound is the interface's beep (`docs/design/audio.md` §10, PR 6b). The design is `docs/design/audio.md` (§2 the threads, the seam, and the cache; §6 the mixer and its
 channels) and `docs/design/music.md` §11.3 (what the mixer will need for music); this section is
 what is built.
 
@@ -933,9 +934,10 @@ variant (and two places a slot in the garbage ring), and their scratch block.
 The set-up thread, the callback's state, and the host's handle, behind the engine's
 `audio-output` feature (`rtrb` for the rings; plain Rust over any `audio::system::System`, so
 the tests run it on a fake device), and cpal's devices behind `audio-device` (cpal, and on
-macOS `objc2-core-audio`; on Linux it needs ALSA's headers, `libasound2-dev`, which CI installs
-in the `Linux (fmt, clippy, test)` job to clippy the engine with the feature and run
-`audio/device`'s tests). The design is `docs/design/audio.md` §2.3, §2.6, and §6.5;
+macOS `objc2-core-audio`; on Linux it needs ALSA's headers, `libasound2-dev`). The game's
+desktop build turns `audio-device` on (`crates/ascmearc/Cargo.toml`), so every Linux job that
+builds the game installs the headers: CI's `Linux (fmt, clippy, test)`, `Linux (wiki, smoke,
+golden)`, and the release configuration, and the release workflow's Linux build. The design is `docs/design/audio.md` §2.3, §2.6, and §6.5;
 this is what is built. **Nothing audio runs on the game's thread**: it forwards, and that is
 all.
 
@@ -946,8 +948,9 @@ all.
   ring through the `Feed` (with no device, the feed keeps the numbers and the plays are
   dropped). `Output::news` reads the set-up thread's news with `try_recv`: `News::Opened`
   (the rate, and the new mixer's command ring: the feed is `reopened`) becomes
-  `InputEvent::AudioOpened { rate }`, `News::Closed` `InputEvent::AudioClosed`, and a log line
-  goes to the host's log. `Output::stop` (and its `Drop`) sends `Stop` and waits for the
+  `InputEvent::AudioOpened { rate }`, `News::Closed` `InputEvent::AudioClosed` (each also a
+  line for the host's log: "audio device open: 48000 Hz, 2 channel(s)", "audio device
+  closed"), and a log line goes to the host's log. `Output::stop` (and its `Drop`) sends `Stop` and waits for the
   thread one wake at the most; one that has not answered (a system call that hangs) is left
   behind.
 - **The window host** (`host/sound.rs`): with `audio-device`, `host::App::sound` (default
@@ -955,7 +958,8 @@ all.
   `audio::device::Cpal`. Each tick the news go into the next frame's input
   (`Pump::event`), `Frame::audio` is forwarded with whether the window has the keyboard (the
   hush of `mute_unfocused`), and the teardown stops it. The headless host and the web host
-  ignore `Frame::audio`; the game gives no maker yet, so no device opens.
+  ignore `Frame::audio`. The game gives a maker unless `--no-audio` (docs/dev/audio.md "In the
+  game").
 - **The set-up thread** (`audio/setup.rs`, `Setup::run`). It opens nothing until the first
   `MixParams`, whose `wake` (the mix file's `[setup].wake`, held within `WAKE`, 0.01 to 1 s)
   and `cache_mb` (the limits', at most `CACHE_MB_MAX`) it reads; the mixer reads neither. Then

@@ -25,6 +25,7 @@
 //! - [`finish`]: [`render`]'s end in bounded steps, to the same bits: the measure, the scale,
 //!   and the trim, a block of frames at a time, for the maker that renders while it takes
 //!   messages.
+//! - [`set`]: the sound set as bytes, and a [`set::Maker`] that renders its buffers in steps.
 //! - [`stats`]: a rendering's hash and what its numbers say, for the tests and the reports.
 //!
 //! # Bit-exact everywhere: the float allowlist
@@ -97,6 +98,7 @@ pub mod loudness;
 mod noise;
 mod osc;
 mod rough;
+pub mod set;
 pub mod slot;
 pub mod sound;
 mod space;
@@ -135,6 +137,8 @@ mod proptests;
 mod rate_tests;
 #[cfg(test)]
 mod rough_tests;
+#[cfg(test)]
+mod set_tests;
 #[cfg(test)]
 mod slot_tests;
 #[cfg(test)]

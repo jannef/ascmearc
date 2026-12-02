@@ -1,5 +1,5 @@
 //! `cargo xtask sfx [ID...] [--from PATH] [--out DIR] [--rate HZ] [--layout 2.0|2.1] [--sheet]
-//! [--board] [--check]`: renders sounds with the synthesiser, for the ear and for review
+//! [--board] [--check] [--play]`: renders sounds with the synthesiser, for the ear and for review
 //! (docs/design/audio.md §8.4; docs/dev/cli.md "`cargo xtask sfx`").
 //!
 //! - no flag: every slot of the named sounds (or of all) to `<out>/<id>.<slot>.wav`, a line of
@@ -10,7 +10,10 @@
 //!   numbers (`sheet.rs`);
 //! - `--board`: also `<out>/sounds.html`, one page that plays them all (`board.rs`);
 //! - `--check`: writes nothing; every sound is accepted and renders in every slot at 44.1 and
-//!   48 kHz, none is silent, and every rendering keeps the renderer's promises.
+//!   48 kHz, none is silent, and every rendering keeps the renderer's promises;
+//! - `--play`: writes nothing; **plays** each slot of the named sounds through the engine's
+//!   output on the default device, as the game would (`play.rs`). Desktop only, and it needs
+//!   at least one id.
 //!
 //! The sounds are the `[[sound]]` entries of the toml files under `--from` (a folder, or one
 //! file): `assets/data/sounds` unless said. A file with no `[[sound]]` in it is another kind
@@ -21,6 +24,7 @@
 
 mod board;
 mod font;
+mod play;
 mod sheet;
 mod wav;
 
@@ -56,6 +60,7 @@ struct Options {
     sheet: bool,
     board: bool,
     check: bool,
+    play: bool,
 }
 
 fn parse(args: &[String]) -> Result<Options, String> {
@@ -68,6 +73,7 @@ fn parse(args: &[String]) -> Result<Options, String> {
         sheet: false,
         board: false,
         check: false,
+        play: false,
     };
     let mut args = args.iter();
     while let Some(arg) = args.next() {
@@ -97,12 +103,21 @@ fn parse(args: &[String]) -> Result<Options, String> {
             "--sheet" => options.sheet = true,
             "--board" => options.board = true,
             "--check" => options.check = true,
+            "--play" => options.play = true,
             flag if flag.starts_with('-') => return Err(format!("sfx: unknown flag {flag}")),
             id => options.ids.push(id.to_owned()),
         }
     }
     if options.check && (options.sheet || options.board || options.out.is_some()) {
         return Err("sfx: --check writes nothing; it takes no --sheet, --board, or --out".into());
+    }
+    if options.play && (options.check || options.sheet || options.board || options.out.is_some()) {
+        return Err(
+            "sfx: --play writes nothing; it takes no --check, --sheet, --board, or --out".into(),
+        );
+    }
+    if options.play && options.ids.is_empty() {
+        return Err("sfx: --play needs the id of a sound or more".into());
     }
     Ok(options)
 }
@@ -159,6 +174,12 @@ fn load(from: &Path, limits: &Limits) -> Result<Vec<Sound>, String> {
 /// The limits the sounds at `from` are checked against and the loudness they are rendered at:
 /// `limits.toml` and `mix.toml` of the folder `from`, when it has them, or of the game's.
 fn numbers(from: &Path) -> Result<(Limits, Loudness), String> {
+    files(from).map(|(limits, mix)| (limits.sound, mix.loudness))
+}
+
+/// `limits.toml` and `mix.toml`, read as the game reads them: the folder `from`'s when it has
+/// both, the game's otherwise.
+fn files(from: &Path) -> Result<(SoundLimits, SoundMix), String> {
     let folder = if from.join("limits.toml").is_file() && from.join("mix.toml").is_file() {
         from.to_path_buf()
     } else {
@@ -174,7 +195,7 @@ fn numbers(from: &Path) -> Result<(Limits, Loudness), String> {
     let limits = SoundLimits::from_toml(&text).map_err(|e| format!("{}: {e}", path.display()))?;
     let (path, text) = read("mix.toml")?;
     let mix = SoundMix::from_toml(&text).map_err(|e| format!("{}: {e}", path.display()))?;
-    Ok((limits.sound, mix.loudness))
+    Ok((limits, mix))
 }
 
 /// One slot of a sound, rendered.
@@ -427,6 +448,10 @@ pub fn run(args: &[String]) -> Result<(), String> {
     if options.check {
         return check(&sounds, &mix);
     }
+    if options.play {
+        let (limits, mix) = files(&from)?;
+        return play::play(&sounds, &mix, &limits);
+    }
 
     let out = match &options.out {
         Some(out) => out.clone(),
@@ -535,6 +560,9 @@ mod tests {
         assert_eq!(parse(&[]).unwrap().layout, Layout::Stereo);
         assert_eq!(parse(&args("--layout 2.1")).unwrap().layout, Layout::TwoOne);
         assert!(parse(&args("--layout 5.1")).is_err());
+        assert!(parse(&args("beep --play")).unwrap().play);
+        assert!(parse(&args("--play")).is_err());
+        assert!(parse(&args("beep --play --sheet")).is_err());
     }
 
     /// A stereo sound with a feed is a two-channel file with the feed folded into both ears,

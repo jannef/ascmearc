@@ -591,7 +591,7 @@ gm = 44                  # General MIDI program, for the export only (§13)
 id = "Hr1"
 patch = "horn"
 pan = 0.15
-gate = 1.0               # this voice's default gate, over [gate].default
+gate = 1                 # this voice's default gate, over [gate].default: exact, like every number that reaches time
 
 [[lane]]                 # automation, keyed by bar and beat
 voices = ["Hr1", "Hr2", "Vl1"]     # or "all"
@@ -606,7 +606,7 @@ word = "sehr zart"       # as printed: for the reader and the dump; never shown 
 at = "113"
 voices = ["Tr1", "Tr2", "Tr3", "BTr"]
 gain = -4.0              # dB on these voices' notes from `at`, until each voice's next dynamic
-gate = 1.0               # optional: their gate over the same notes
+gate = 1                 # optional: their gate over the same notes
 
 [loop]
 from = "1"
@@ -631,8 +631,11 @@ rest = 4                 # seconds of silence before the turn: an integer or a f
   it is a dynamic and a gate with a word beside it, kept so that the word and what it was
   turned into are read together. A word that needs something else (a tempo word, "rit.") is
   the `[tempo]` tables' already.
-- **Numbers that reach time are exact**: `bpm`, `rest`, and `[time].fermata` are integers or
-  fraction strings (`"7/2"`), and a decimal there is an error ("write 121/2, not 60.5").
+- **Numbers that reach time are exact**: `bpm`, `step`, `rest`, `[time].fermata`, `[gate].breath`,
+  and every gate (`[gate]`'s, a voice's, an expression's: a note sounds its length times its
+  gate) are integers or fraction strings (`"7/2"`, `"23/25"`), and a decimal there is an error
+  ("write 121/2, not 60.5"). A gate in fixed point would bring 2^16 into every sounding end's
+  denominator, and so into `D` (§7.3).
   Every other number (a gain, a pan) is a toml number turned into fixed point by the one
   function of §14.
 - **The loop** (§7.4) runs from `from` to the end of the piece, then `rest` seconds of
@@ -657,11 +660,11 @@ numbers, tuned by ear in M4b.
 | | `sfz` | +6 dB on its note, then back | |
 | | `accent` | +3 dB on its note | |
 | | `hairpin` | 6 dB | a hairpin with no mark at its far end moves this far. One between two marks joins them |
-| `[gate]` | `default` | 0.92 | the share of a note's written length that sounds |
-| | `slur` | 1.0 | a note that a slur goes on past. Slurs nest (the standard's §4.11; the *Vorspiel*'s strings have bow slurs under phrase slurs): a note takes `slur` when **any** slur that holds it goes on past it, so a bow slur's last note under a phrase slur is joined to the next, and a note that ends one slur and begins the next (`(x)`) is joined too. Only the last note under every slur that holds it takes its own gate |
-| | `tenuto` | 1.0 | |
-| | `staccato` | 0.5 | |
-| | `wedge` | 0.25 | |
+| `[gate]` | `default` | 23/25 | the share of a note's written length that sounds. Exact, as every gate is (§6.1) |
+| | `slur` | 1 | a note that a slur goes on past. Slurs nest (the standard's §4.11; the *Vorspiel*'s strings have bow slurs under phrase slurs): a note takes `slur` when **any** slur that holds it goes on past it, so a bow slur's last note under a phrase slur is joined to the next, and a note that ends one slur and begins the next (`(x)`) is joined too. Only the last note under every slur that holds it takes its own gate |
+| | `tenuto` | 1 | |
+| | `staccato` | 1/2 | |
+| | `wedge` | 1/4 | |
 | | `breath` | 1/16 | whole notes cut from the end of the note before the mark |
 | `[time]` | `fermata` | 2 | a note or rest under one lasts this many times its length, and so does that stretch of every voice (§6.3). An integer or a fraction |
 | `[grace]` | `length` | 1/32 | each grace note, in whole notes |
@@ -886,7 +889,7 @@ denominator past 2^48: use a rounder tempo or a coarser step"):
 
 | Quantity | Limit | Is |
 |---|---|---|
-| `D`, the grid | ≤ 2^32 | the lcm of the denominators of every onset, end, ramp end, lane point, and segment boundary. Tuplets of 3, 5, 7, 9, and 11 inside 1/1024 notes are 2^10 × 3465, under 2^22 |
+| `D`, the grid | ≤ 2^32 | the lcm of the denominators of every onset, end (after its gate, so a gate's denominator joins it), ramp end, lane point, and segment boundary. Tuplets of 3, 5, 7, 9, and 11 inside 1/1024 notes are 2^10 × 3465, under 2^22 |
 | `B`, the periods' base | ≤ 2^48 | the lcm of every segment's period denominator, ramp steps and fermatas included |
 | `T`, the piece's seconds (the lead, one pass, and its rest) | ≤ 2^17 s | 36 hours |
 | each segment's period, fermatas included | from 2^-14 s to 2^15 s a whole note | from a whole note every 61 µs to one every nine hours. It makes the two fields of a `Segment` fit: a period is under 2^15 × `B` ≤ 2^63 of its units, and a piece has at most `T` / 2^-14 = 2^31 whole notes, so a `from` is under 2^31 × `D` ≤ 2^63 of its own |
@@ -904,8 +907,9 @@ since `N(t) = S(t) × D × B ≤ T × D × B`. Its size is under 2^127 with eigh
 in the sense of hoping; and by the fifth limit every field of the tempo map fits its type as
 well. It is done in `i128` with checked operations all the same, and a property test builds
 pieces at all five limits at once and compares each sample number with a big-integer
-implementation that shares no code (§15.4). The *Vorspiel* at 96 kHz uses about 40 of the
-bits (`D` 4, `B` 9, `T` 9, the rate 17, and one).
+implementation that shares no code (§15.4). The *Vorspiel* at 96 kHz uses about 47 of the
+bits (`D` 11: 1200, 48 from its notes times 25 from the default gate, 23/25; `B` 9, `T` 9, the
+rate 17, and one).
 
 - **One tempo map a piece, one clock.** Every voice, ramp, and loop reads it. There is no
   second notion of time until the device's sample counter.
@@ -2433,7 +2437,7 @@ document wins.
 | **M1** | **The ABC parser.** `crates/ascmearc-score` with `abc/`: lexer, parser, AST with spans, every construct of the standard, the deprecated forms read with their warnings and the obsolete ones refused (§4.1), macros expanded and `U:` letters resolved (§4.2), errors and warnings with line and column, recovery at bar lines. `corpus/standard/`, `corpus/deprecated/`, and `corpus/refused/` begun, with the refusals the text alone shows (§15.2). `docs/dev/music.md` begins: the modules, the dump's notation, the parser's decisions. Used by nothing (in flight: #2314) | nothing | the corpus's syntax cases; the printer round trip; byte and grammar fuzzing in CI; `cargo fuzz` ten minutes, **its output posted on the PR**; the float lint and its test |
 | **M2a** | **Expand.** AST → Timeline (§5), in §5.1's order; `time.rs`; `dump::timeline`; bars that add up; repeats and ties (§5.5, §5.6); the bounds; the refusals that need the notes and the `4.11-tie-*` cases (§15.2). `tools/abc-oracle/`, `cargo xtask abc-oracle`, the committed abcjs expectations, `differences.toml` | M1 | the hand-written expectations; the abcjs differential; §15.3's properties that speak of the Timeline; snapshots. The *Vorspiel*'s ABC, as far as it is transcribed, must compile to a Timeline |
 | **M2b** | **The tempo map and exact time.** In `time.rs`: `TempoMap`, its segments over one `D` and one `B`; the base, ramps as steps, and fermatas multiplied on top, built from plain values (marks, ramps, stretches), so that it needs no performance file; the five limits and their refusals; `S(t)`; `samples`. It stands alone, and it is the part of the old M2b with a proof in it | M2a | §7.3's worked example whole, by hand: `B` = 351, the ramp's 1009/39 s, the piece's 10681/39 s, the last sample at five rates; §15.4's "the bound", against big integers; §15.3's properties of the tempo map; a fermata's segments, a fermata inside a ramp, two fermatas over one stretch |
-| **M2c** | **Perform.** The performance file's types and validation (its `[tempo]` tables feed M2b's builder); `defaults.toml`'s meaning; Timeline → Score; the loop (§7.4); the voice count as a function of a Score and the patches' tails, with the guard of §9.4; the pattern query; `dump::score` | M2b | the forty hand fixtures; all of §15.3's properties; each validation error by a fixture that names its line; the voice count's hand fixtures; the *Vorspiel*'s compile time, measured and written in the PR (§17) |
+| **M2c** | **Perform.** The performance file's types and validation (its `[tempo]` tables feed M2b's builder); `defaults.toml`'s meaning; Timeline → Score; the loop (§7.4); the voice count as a function of a Score and the patches' tails, with the guard of §9.4; the pattern query; `dump::score`. **Cut in three PRs, in order**: M2c-1, all of it but graces, ornaments, and the voice count (graces and ornaments refused with their place meanwhile); M2c-2, graces and ornaments, with `[grace]` and `[ornament]` in `defaults.toml`; M2c-3, the voice count | M2b | the forty hand fixtures; all of §15.3's properties; each validation error by a fixture that names its line; the voice count's hand fixtures; the *Vorspiel*'s compile time, measured and written in the PR (§17) |
 | **M2d** | **Export.** `midi/`: the `.mid` writer and the Clip File writer, written from the specifications with the sections named; `cargo xtask music --midi --dump` | M2c | the `.mid` round trip through an independent reader; abcjs's MIDI against ours; the Clip File's regression test; exports fuzzed |
 | **M3a** | **Notes and the player.** `ascmearc-synth`: `root`, `validate_patch`, `note.rs`, `player.rs` with the `Tables` trait and voices that keep indices (§9.3), the control grid, starting a note at an age (§9.2), no subnormal sample; the allowlist extended and the per-crate `clippy.toml` with the root's keys | audio 2 (which lifts the synth's rates to 768 000 Hz) | §15.4's "a note is what was asked", blocks, finite and never subnormal; the stealing rule; golden hashes of single notes; **`assert_no_alloc`'s output posted on the PR**; the full pool's cost measured at 48, 192, 384, and 768 kHz and written in the PR, and **`budget` set from it** (§9.4) |
 | **M3b** | **The timed score, the cursor, the stream.** `crates/ascmearc-music`: `pack`, `timed_size`, `Timed::build` in steps with the lines cut at tempo boundaries and the hold chosen by the budget, the cursor with its starting values and its turn, `MusicStream` with `reset`, `at`, and its mark, `render`; `cargo xtask music` to WAV. No thread and no ring | M2c, M3a | sample-exact placement (by `O_k + at`, with a lead) and the bound; rates agree; blocks; a hold is repetition; the three loop tests and the turn's drift test; the voice check; `reset` under `assert_no_alloc`; golden hashes of short fixtures at three rates; `Timed::build` fuzzed |

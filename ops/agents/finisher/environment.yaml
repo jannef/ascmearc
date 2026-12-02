@@ -27,6 +27,7 @@ config:
       - libxkbcommon-dev
       - mesa-vulkan-drivers   # lavapipe: captures and `cargo xtask golden` as on CI
       - libvulkan1
+      - libasound2-dev        # cpal (the game's and xtask's audio output): ALSA's headers
       # ... plus what a bare Ubuntu image lacks for cargo and the finisher's tools
       - build-essential
       - git
