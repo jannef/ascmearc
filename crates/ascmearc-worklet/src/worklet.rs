@@ -12,6 +12,7 @@
 
 use crate::region::Region;
 use ascmearc_engine::audio::{Garbage, MISSES, Mixer, REFUSALS, Supply, TABLE, cache_bytes, wire};
+use ascmearc_engine::frontend::{Mark, Stream};
 
 /// The frames of one render quantum: what the browser asks of a processor at a time.
 pub const QUANTUM: usize = 128;
@@ -59,10 +60,29 @@ struct Pending {
     written: usize,
 }
 
+/// The worklet's stream handle: it takes no streams yet (the web's music is later), so its
+/// mixer's slots stay empty and no stream can come back as garbage.
+#[derive(Debug)]
+pub enum NoStream {}
+
+impl Stream for NoStream {
+    fn render(&mut self, _out: &mut [f32]) -> bool {
+        match *self {}
+    }
+
+    fn set(&mut self, _control: u16, _value: f32) {
+        match *self {}
+    }
+
+    fn mark(&self) -> Mark {
+        match *self {}
+    }
+}
+
 /// The worklet's state.
 #[derive(Debug)]
 pub struct Worklet {
-    mixer: Mixer<&'static [f32]>,
+    mixer: Mixer<&'static [f32], NoStream>,
     region: Region,
     channels: usize,
     /// Where the script puts a batch of commands.
@@ -99,7 +119,7 @@ impl Worklet {
         })
     }
 
-    pub fn mixer(&self) -> &Mixer<&'static [f32]> {
+    pub fn mixer(&self) -> &Mixer<&'static [f32], NoStream> {
         &self.mixer
     }
 
@@ -226,6 +246,7 @@ impl Worklet {
             let (heard, number, samples) = match item {
                 Garbage::Buffer { number, samples } => (Heard::Freed, number, samples),
                 Garbage::Refused { number, samples } => (Heard::Refused, number, samples),
+                Garbage::Stream { stream, .. } => match stream {},
             };
             region.release(samples);
             news.extend([heard as u32, number]);

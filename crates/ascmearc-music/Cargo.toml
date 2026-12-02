@@ -15,6 +15,9 @@ ascmearc-score = { workspace = true, default-features = false }
 ascmearc-synth.workspace = true
 
 [dev-dependencies]
+# src/mixed_tests.rs: the engine's mixer with a stream of a piece, against `render` (design
+# §15.4's mixed reference). The mixer alone: no device, no thread, no platform.
+ascmearc-engine = { workspace = true, features = ["audio"] }
 # tests/no_alloc.rs: the stream's render and reset allocate nothing (design §15.4).
 assert_no_alloc.workspace = true
 # The fixtures are compiled from ABC and a performance file, as the loader will compile them.

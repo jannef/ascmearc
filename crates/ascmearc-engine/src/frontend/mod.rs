@@ -18,7 +18,8 @@ pub mod quads;
 
 pub use audio::{
     Audio, AudioParams, BUS_ALERTS, BUS_AMBIENCE, BUS_COMBAT, BUS_INTERFACE, BUS_MAGIC, BUS_MUSIC,
-    BUS_WORLD, BUSES, Buffer, BufferMaker, MixParams, Play, SoundSet, Speakers, Step,
+    BUS_WORLD, BUSES, Buffer, BufferMaker, Mark, MixParams, Play, SoundSet, Speakers, Step, Stream,
+    StreamCommand, StreamMaker,
 };
 pub use frame::{CaptureRequest, Falloff, Frame, Frost, Post, Rect, Tint};
 pub use input::{ButtonState, FILL_PROBE, GpuInfo, GpuKind, InputEvent, Key, KeyCode, KeyInput};
@@ -181,5 +182,33 @@ mod tests {
         ] {
             assert_eq!(path_roots(line), roots, "{line}");
         }
+    }
+
+    /// docs/design/music.md §11.1: the streams' commands are plain data, so a frame keeps its
+    /// derives, and two loads are equal when their bytes are.
+    #[test]
+    fn a_frame_with_stream_commands_keeps_its_derives() {
+        fn derives<T: Clone + std::fmt::Debug + Default + PartialEq + Send + 'static>() {}
+        derives::<super::Frame>();
+        let load = |bytes: Vec<u8>| super::StreamCommand::Load {
+            piece: 1,
+            kind: 2,
+            bytes: bytes.into(),
+        };
+        let mut frame = super::Frame::default();
+        frame.audio.streams = vec![
+            load(vec![1, 2, 3]),
+            super::StreamCommand::Play {
+                slot: 0,
+                piece: 1,
+                bus: super::BUS_MUSIC,
+                gain: 1.0,
+                fade: 0.0,
+            },
+        ];
+        let copy = frame.clone();
+        assert_eq!(copy, frame);
+        frame.audio.streams[0] = load(vec![1, 2, 4]);
+        assert_ne!(copy, frame);
     }
 }

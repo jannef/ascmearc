@@ -67,6 +67,7 @@ fn a_frame_is_its_commands_in_an_order_that_works() {
         }),
         plays: vec![play(80), play(70)],
         stop: true,
+        streams: Vec::new(),
     };
     // The numbers before anything that needs them; the stop before the plays of the frame
     // that asks for it. The sound set is not the feed's.
