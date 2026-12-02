@@ -48,6 +48,10 @@ pub(super) fn emit(
     let content = view.content();
     let time = visual.seconds;
     let palette = |c: Rgb| settings.palette.apply(c, Role::Fg);
+    // Shape light (#2293): the creatures and the terrain here lit by their shapes as the map
+    // grid's glyphs are, so a creature's shading stays as it moves.
+    let shape = content.shape_light();
+    let (leans, tilt) = (light.leans(shape.lean), shape.map);
     free.clip = grid.clip;
     // Terrain first, so creatures draw on top.
     for &(p, terrain) in &grid.free_terrain {
@@ -58,7 +62,9 @@ pub(super) fn emit(
         let at = Vec2::new(p.x as f32, p.y as f32);
         let mut g = glyph(grid, at, def.glyph, palette(def.fg), frame);
         g.color = lit(g.color, light, at, at, TERRAIN_FLOOR);
-        free.push(glow(g, def.glow, effects));
+        // Only a feature is one object in its cell: a surface's glyphs take no tilt.
+        let tilt = if def.ground.is_some() { tilt } else { 0.0 };
+        free.push(glow(g, def.glow, effects).shaped(&leans, grid, tilt));
     }
     for actor in view.actors() {
         let def = content.creature(actor.creature);
@@ -94,6 +100,7 @@ pub(super) fn emit(
         }
         let mut g = glyph(grid, at, actor.glyph(content), colour(fg), frame);
         g.pos += lean;
+        let mut g = g.shaped(&leans, grid, tilt);
         // Each band is lit and glows as the glyph does: they share its light.
         let finish = |color| {
             let color = lit(color, light, at, home, ACTOR_FLOOR);

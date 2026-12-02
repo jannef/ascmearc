@@ -12,8 +12,8 @@
 //! music = 100            # the game's own music, as mixed at 100
 //! music_quality = "auto" # "auto", "low", "medium", "high", "max": its sections' players
 //! mute_unfocused = true  # desktop: silent while the window is not the active one
-//! mono = false           # the same in both ears: every pan and every width is 0
-//! speakers = "auto"      # "auto", "mono", "stereo", "2.1", "quad", "5.1", "7.1"
+//! speakers = "auto"      # "auto", "mono", "stereo", "2.1", "quad", "5.1", "7.1"; mono is
+//!                        # the same in both ears: every pan and every width is 0
 //! reduced = false        # reduced audio: only the important sounds, no bursts
 //! ```
 
@@ -45,9 +45,8 @@ pub struct AudioSettings {
     pub music_quality: Quality,
     /// Silent while another window is active (the host knows its focus).
     pub mute_unfocused: bool,
-    /// The same in both ears.
-    pub mono: bool,
-    /// What is plugged in.
+    /// What is plugged in. `Mono` is also the one way to hear the same in both ears
+    /// ([`AudioSettings::mono`]).
     pub speakers: Speakers,
     /// Reduced audio: only the important sounds, and no bursts of them.
     pub reduced: bool,
@@ -64,7 +63,6 @@ impl Default for AudioSettings {
             music: 100,
             music_quality: Quality::Auto,
             mute_unfocused: true,
-            mono: false,
             speakers: Speakers::Auto,
             reduced: false,
         }
@@ -119,6 +117,12 @@ pub fn stepped(percent: u8, steps: i32) -> u8 {
 }
 
 impl AudioSettings {
+    /// The same in both ears (the Speakers row's Mono): every pan and every width is 0, and the
+    /// music is told mono, besides the mixer folding the ears into one.
+    pub fn mono(&self) -> bool {
+        self.speakers == Speakers::Mono
+    }
+
     /// Reads the `[audio]` table; each key on its own, so one bad value costs only itself.
     pub fn read(table: &toml::Table, warnings: &mut Vec<String>) -> AudioSettings {
         let mut audio = AudioSettings::default();
@@ -152,7 +156,6 @@ impl AudioSettings {
                     )),
                 },
                 "mute_unfocused" => flag(&mut audio.mute_unfocused, warnings),
-                "mono" => flag(&mut audio.mono, warnings),
                 "reduced" => flag(&mut audio.reduced, warnings),
                 "speakers" => {
                     let found = value
@@ -186,7 +189,6 @@ impl AudioSettings {
         put("music", i64::from(self.music).into());
         put("music_quality", self.music_quality.id().into());
         put("mute_unfocused", self.mute_unfocused.into());
-        put("mono", self.mono.into());
         put("speakers", speakers_id(self.speakers).into());
         put("reduced", self.reduced.into());
         table
@@ -215,7 +217,6 @@ mod tests {
             music: 40,
             music_quality: Quality::MAX,
             mute_unfocused: false,
-            mono: true,
             speakers: Speakers::FiveOne,
             reduced: true,
         };
@@ -230,14 +231,24 @@ mod tests {
     #[test]
     fn a_bad_value_costs_only_itself() {
         let (audio, warnings) = read(
-            "master = 250\ngame = \"loud\"\nspeakers = \"9.2\"\nmono = 1\nalerts = 40\nvolume = 3",
+            "master = 250\ngame = \"loud\"\nspeakers = \"9.2\"\nreduced = 1\nalerts = 40\nvolume = 3",
         );
         assert_eq!(audio.master, 100);
         assert_eq!(audio.game, 100);
         assert_eq!(audio.speakers, Speakers::Auto);
-        assert!(!audio.mono);
+        assert!(!audio.reduced);
         assert_eq!(audio.alerts, 40);
         assert_eq!(warnings.len(), 5, "{warnings:?}");
+    }
+
+    /// The cut `mono` switch is an unknown setting like any other: the speakers say mono now.
+    #[test]
+    fn the_cut_mono_switch_is_ignored_and_the_speakers_say_mono() {
+        let (audio, warnings) = read("mono = true");
+        assert_eq!(audio, AudioSettings::default());
+        assert!(!audio.mono());
+        assert_eq!(warnings, ["unknown setting `audio.mono` = true ignored"]);
+        assert!(read("speakers = \"mono\"").0.mono());
     }
 
     #[test]

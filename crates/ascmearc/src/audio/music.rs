@@ -9,14 +9,14 @@
 //!   Mods screen's Apply), or another Music quality, stops what plays and forgets the old pieces
 //!   first.
 //! - **Play**: the place's cue in slot 0 on the music bus, once the place has held for
-//!   `[music].start_delay`, from bar 1, faded in over `fade_in`; then the Mono setting.
+//!   `[music].start_delay`, from bar 1, faded in over `fade_in`; then mono (the Speakers on Mono).
 //! - **Places** ([`place`]): the title with no run, death while the death screen is open, none
 //!   in a run.
 //! - **Stop**: when the place is left (a run begins or is continued, the death screen leads to
 //!   the title), over `fade_out`; when the Music row reaches 0 or the sound is switched off,
 //!   over `mute_fade`. A place entered again plays its piece again from bar 1, after
 //!   `start_delay`; so does the Music row raised from 0, or the sound switched on again.
-//! - **Mono**: a `Set` whenever the setting changes while a piece plays.
+//! - **Mono**: a `Set` whenever the Speakers go to or from Mono while a piece plays.
 //! - **A piece placed in the world** (#2457, docs/dev/music.md "A piece placed in the world"):
 //!   a performer's, in slot 1 on the music bus, while the player hears it ([`Placed`], from the
 //!   shown turn's perception: `PerceptionView::played`), in a run and not on the death screen.
@@ -201,9 +201,9 @@ impl Music {
             .map(|(index, _)| index as u32);
         match (self.playing, wanted) {
             (Some((piece, mono)), Some(wanted)) if piece == wanted => {
-                if mono != settings.mono {
-                    out.push(set_mono(settings.mono));
-                    self.playing = Some((piece, settings.mono));
+                if mono != settings.mono() {
+                    out.push(set_mono(settings.mono()));
+                    self.playing = Some((piece, settings.mono()));
                 }
             }
             (playing, wanted) => {
@@ -221,8 +221,8 @@ impl Music {
                         fade: mix.fade_in as f32,
                         at: None,
                     });
-                    out.push(set_mono(settings.mono));
-                    self.playing = Some((piece, settings.mono));
+                    out.push(set_mono(settings.mono()));
+                    self.playing = Some((piece, settings.mono()));
                 }
             }
         }
@@ -255,13 +255,13 @@ impl Music {
         };
         let heard = (!wanted.seen).then_some(wanted.volume);
         let (pan, db, lowpass) =
-            world::placing(Some(wanted.offset), heard, mix, true, settings.mono);
+            world::placing(Some(wanted.offset), heard, mix, true, settings.mono());
         let next = Sent {
             piece: wanted.piece,
             gain: linear(db),
             pan,
             muffle: lowpass.unwrap_or(0.0) as f32,
-            mono: settings.mono,
+            mono: settings.mono(),
         };
         let set = |control: u16, value: f32| StreamCommand::Set {
             slot: PLACED,

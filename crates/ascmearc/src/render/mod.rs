@@ -74,6 +74,7 @@ use crate::frontend;
 use crate::game::GameContent;
 use crate::settings::{Lighting, Palette, Role, Settings};
 use anim::AnimTable;
+use ascmearc_core::content::ShapeLight;
 use atlas::{Font, GlyphAtlas, glyph_set};
 use console::Console;
 use glam::{UVec2, Vec2};
@@ -231,13 +232,15 @@ impl Rendering {
     /// Packs what the frame's steps drew for the host: both consoles' shader parameters, and
     /// what changed since the last frame of their cells, the atlas, and the animation table,
     /// or all of them when the host asked again (`resend`). `dim` is how much the spell
-    /// effects darken the map (`MapPresentation::dim`). With `glass`, the UI's glass panels'
+    /// effects darken the map (`MapPresentation::dim`); `shape` is shape light's tilt on the
+    /// map and its lean (`MapPresentation::shape_light`). With `glass`, the UI's glass panels'
     /// backgrounds are packed clear ([`Console::glaze`]), for a frost under them. A step of
     /// `Client::frame`, after the presentation.
     pub(crate) fn compose(
         &mut self,
         resend: bool,
         dim: f32,
+        (tilt, shape): (f32, ShapeLight),
         glass: bool,
         console: &mut Console,
         grid: &mut MapGrid,
@@ -280,8 +283,10 @@ impl Rendering {
                 } else {
                     0.0
                 },
-                sdf_cell: atlas.sdf_cell.as_vec2().to_array(),
-                sdf_scale: atlas.sdf_scale,
+                shape_lean: 0.0,
+                shape_tilt: 0.0,
+                shape_face_band: 0.0,
+                shape_face_fall: 0.0,
             }
         };
         let screen = Rect::from_corners(Vec2::ZERO, layout.window.as_vec2());
@@ -289,6 +294,10 @@ impl Rendering {
         let map = frontend::ConsoleParams {
             level_origin: grid.level_origin.to_array(),
             dim,
+            shape_lean: shape.lean,
+            shape_tilt: tilt,
+            shape_face_band: shape.face_band,
+            shape_face_fall: shape.face_fall,
             ..params(
                 &grid.console,
                 grid.origin,
@@ -343,10 +352,11 @@ fn pack_cells(
         Vec::with_capacity(n * 4),
         Vec::with_capacity(n * 4),
     );
-    for (i, (((cell, anim), fx), blur)) in (console.cells().iter())
+    for (i, ((((cell, anim), fx), blur), tilted)) in (console.cells().iter())
         .zip(console.anims())
         .zip(console.fx())
         .zip(console.blur())
+        .zip(console.tilted())
         .enumerate()
     {
         match cell {
@@ -361,7 +371,9 @@ fn pack_cells(
                 );
                 let (x, y) = ((i % cols) as i32, (i / cols) as i32);
                 let clear = glass && console.is_glass(x, y, cell);
-                fg.extend_from_slice(&[f.r, f.g, f.b, 255]);
+                // An object's glyph is marked for shape light in its alpha, unused otherwise.
+                let mark = if *tilted { frontend::TILTED_ALPHA } else { 255 };
+                fg.extend_from_slice(&[f.r, f.g, f.b, mark]);
                 bg.extend_from_slice(&[b.r, b.g, b.b, if clear { 0 } else { 255 }]);
             }
             // Transparent: no glyph, background alpha 0.

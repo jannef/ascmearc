@@ -106,7 +106,6 @@ enum Audio {
     Music,
     MusicQuality,
     MuteUnfocused,
-    Mono,
     Speakers,
     Reduced,
 }
@@ -122,7 +121,6 @@ impl Audio {
             Audio::Music => T::AUDIO_MUSIC,
             Audio::MusicQuality => T::AUDIO_MUSIC_QUALITY,
             Audio::MuteUnfocused => T::AUDIO_MUTE_UNFOCUSED,
-            Audio::Mono => T::AUDIO_MONO,
             Audio::Speakers => T::AUDIO_SPEAKERS,
             Audio::Reduced => T::AUDIO_REDUCED,
         }
@@ -140,7 +138,6 @@ impl Audio {
             Audio::MusicQuality if cfg!(target_arch = "wasm32") => T::AUDIO_MUSIC_QUALITY_WEB_HELP,
             Audio::MusicQuality => T::AUDIO_MUSIC_QUALITY_HELP,
             Audio::MuteUnfocused => T::AUDIO_MUTE_UNFOCUSED_HELP,
-            Audio::Mono => T::AUDIO_MONO_HELP,
             Audio::Speakers => T::AUDIO_SPEAKERS_HELP,
             Audio::Reduced => T::AUDIO_REDUCED_HELP,
         }
@@ -163,7 +160,6 @@ impl Audio {
         match self {
             Audio::Sound => Some(&mut a.sound),
             Audio::MuteUnfocused => Some(&mut a.mute_unfocused),
-            Audio::Mono => Some(&mut a.mono),
             Audio::Reduced => Some(&mut a.reduced),
             _ => None,
         }
@@ -215,7 +211,7 @@ fn quality_label(quality: Quality) -> String {
 fn speakers_label(speakers: Speakers) -> String {
     match speakers {
         Speakers::Auto => ui(T::AUDIO_SPEAKERS_AUTO),
-        Speakers::Mono => ui(T::AUDIO_MONO),
+        Speakers::Mono => ui(T::AUDIO_SPEAKERS_MONO),
         // lang: label a layout's name, written alike in every language
         Speakers::Stereo => "Stereo".into(),
         // lang: label a layout's name, written alike in every language
@@ -273,7 +269,6 @@ const ROWS: &[Row] = &[
     Row::Audio(Audio::Music),
     Row::Audio(Audio::MusicQuality),
     Row::Audio(Audio::MuteUnfocused),
-    Row::Audio(Audio::Mono),
     Row::Audio(Audio::Speakers),
     Row::Audio(Audio::Reduced),
     Row::Files,
@@ -700,7 +695,7 @@ mod tests {
         press(&mut screen, &mut s, Nav::Left);
         assert_eq!(s.language, "en");
         // Past the Sound rows to the files.
-        for _ in 0..12 {
+        for _ in 0..11 {
             press(&mut screen, &mut s, Nav::Down);
         }
         assert_eq!(
@@ -788,15 +783,14 @@ mod tests {
         // The switches, and the speakers both ways round.
         press(&mut screen, &mut s, Nav::Down);
         press(&mut screen, &mut s, Nav::Enter);
-        press(&mut screen, &mut s, Nav::Down);
-        press(&mut screen, &mut s, Nav::Enter);
-        assert!(!s.audio.mute_unfocused && s.audio.mono);
+        assert!(!s.audio.mute_unfocused);
         press(&mut screen, &mut s, Nav::Down);
         press(&mut screen, &mut s, Nav::Left);
         assert_eq!(s.audio.speakers, Speakers::SevenOne);
         press(&mut screen, &mut s, Nav::Enter);
         press(&mut screen, &mut s, Nav::Right);
         assert_eq!(s.audio.speakers, Speakers::Mono);
+        assert!(s.audio.mono());
         press(&mut screen, &mut s, Nav::Down);
         press(&mut screen, &mut s, Nav::Enter);
         assert!(s.audio.reduced);

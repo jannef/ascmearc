@@ -89,6 +89,10 @@ pub enum Layer {
     /// ground each stands on as they know it, by terrain id (`(26, 28) altar on plank_floor`,
     /// `(remembered)` when out of sight); `no known features` without one.
     Ground,
+    /// Not a map: the burning cells the player sees, one a line by position, with the terrain
+    /// each was, how long ago it caught, and how long it burns on (`(12, 5) tall_grass caught 6
+    /// s ago, out in 12 s`); `no fire in sight` without one.
+    Fire,
     /// Not a map: the overworld locations the player knows, one a line by position (`(45, 23)
     /// The Hall`), from what they see and remember (a hidden location only once revealed);
     /// `no known locations` elsewhere or when there are none.
@@ -167,6 +171,7 @@ impl Layer {
         Layer::Spells,
         Layer::Traps,
         Layer::Ground,
+        Layer::Fire,
         Layer::Locations,
         Layer::Quests,
         Layer::Messages,
@@ -203,6 +208,7 @@ impl Layer {
             Layer::Spells => "spells",
             Layer::Traps => "traps",
             Layer::Ground => "ground",
+            Layer::Fire => "fire",
             Layer::Locations => "locations",
             Layer::Quests => "quests",
             Layer::Messages => "messages",
@@ -238,7 +244,7 @@ impl FromStr for Layer {
                 format!(
                     "unknown layer `{s}` (expected view, fov, memory, light, sound, blood, \
                      scorch, below, inventory, equipment, stats, skills, weapon_skills, attacks, talents, \
-                     abilities, recipes, traps, ground, locations, quests, messages, story, companion, familiar, \
+                     abilities, recipes, traps, ground, fire, locations, quests, messages, story, companion, familiar, \
                      truth, actors, progress, rooms, ice)"
                 )
             })

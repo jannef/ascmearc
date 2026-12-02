@@ -139,7 +139,7 @@ fn a_heard_performance_plays_in_slot_1_where_it_has_got_to_and_follows_the_playe
     );
     // Mono: the middle, and the stream told so.
     let mono = AudioSettings {
-        mono: true,
+        speakers: crate::frontend::Speakers::Mono,
         ..settings
     };
     assert_eq!(

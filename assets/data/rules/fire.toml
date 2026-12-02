@@ -7,7 +7,14 @@
 # `damage_type`, less what is resisted, to whoever starts a turn in it or steps into it.
 # Creatures go round burning cells where they can: one adds `avoid` steps to a path through it
 # (unless the creature shrugs off fire entirely), and one standing in fire steps out of it.
+#
+# A burnt-out cell leaves char, a stain no rule reads (`scorch.rs::burn_out`): `soot` on each open
+# cell beside it (half across a corner) and a part of that on the faces of the walls toward it;
+# `burnt` on its own cell when a feature (a web, furniture, a door) burnt away to its ground. Each
+# is jittered 60 to 140 %; a cell holds at most 100 (1 to 100 each).
 
 damage_type = "fire"
 harm = "2d4"
 avoid = 8
+soot = 8
+burnt = 24

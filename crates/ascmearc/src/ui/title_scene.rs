@@ -242,15 +242,19 @@ pub(super) fn present(
         // Without bloom nothing is brighter than white.
         let most = if effects.glow { f32::MAX } else { 1.0 };
         dabs.clear();
+        // Shape light (#2293): the painted glyphs lit by their shapes, by the wash's light.
+        let shape = content.0.shape_light();
+        let (grid, leans) = (&*grid, light.leans(shape.lean));
         painting.draw(scene, now, moves, |mark| {
             let rgb = mark.rgb.min(Vec3::splat(most));
             let color = LinearRgba::new(rgb.x, rgb.y, rgb.z, mark.alpha);
-            dabs.push(FreeGlyph {
+            let dab = FreeGlyph {
                 scale: mark.scale,
                 turn: mark.turn,
                 under_sky: mark.behind,
                 ..FreeGlyph::upright(mark.at - cell / 2.0, mark.ch, color)
-            });
+            };
+            dabs.push(dab.shaped(&leans, grid, shape.title));
         });
     }
     match cover {
