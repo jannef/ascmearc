@@ -6,7 +6,7 @@
 //!   Deliberately naive: the fold-over of an old sound chip is the sound.
 //! - [`bits`] (`crush_bits`): rounding to a few bits. Zero is a level, so silence stays silence.
 //! - [`Drive`] (`drive`): a soft curve, made so that less of what it adds folds back than a
-//!   curve applied sample by sample folds: 6 to 15 dB less, not none.
+//!   curve applied sample by sample folds: 5 to 13 dB less, not none.
 //!
 //! **The drive's curve** is a cubic soft clip: `u − 4u³/27` up to `|u| = 3/2`, and ±1 beyond.
 //! Its slope is one at zero (so `drive` is the gain a quiet signal gets, as with a `tanh`), it
