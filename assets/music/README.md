@@ -3,8 +3,7 @@
 Scores for the game's own synthesiser, as text (ABC notation 2.1), each beside its performance
 file (the same stem, `.toml`; its fields are in `README.toml`). The game loads them with its
 content and checks every one (`docs/dev/music.md` "The loader"); no piece plays in the game yet
-(#2304). `fixture.abc` is our own, a few bars that keep the loader honest; the Vorspiel's
-performance is a stand-in until its real one (#2304, M4b).
+(#2304). `fixture.abc` is our own, a few bars that keep the loader honest.
 
 ## The rule: public domain only, our own transcription
 
@@ -155,6 +154,5 @@ modern edition was consulted.
   fermatas over rests inside a bar a whole-note fermata already holds) are the header's
   performance notes.
 
-**Performance.** `wagner_death.toml` is a stand-in, like the *Vorspiel*'s in M4a: every voice on
-the sine, looped from bar 16 with 3 s of rest, so that the score loads with the content (a score
-with no performance file fails the load). The real one comes with the death-scene music cue.
+**Performance.** `wagner_death.toml` (#2304, M4b): each voice's patch, looped from bar 16 with
+3 s of rest; its header reads each of the score's performance notes.

@@ -68,6 +68,7 @@ impl Reading {
             piece: Piece {
                 music: Music::DEFAULT,
                 peak: 0,
+                cost: 0,
                 tempo: TempoMap {
                     grid: 0,
                     base: 0,
@@ -124,6 +125,7 @@ impl Reading {
                         p.peak, p.music.voices
                     )));
                 }
+                p.cost = input.u64()?;
                 p.tempo.grid = input.u64()?;
                 p.tempo.base = input.u64()?;
                 p.tempo.end = input.u64()?;

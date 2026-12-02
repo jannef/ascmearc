@@ -76,7 +76,7 @@ const WAVE_RIGHT: Rgb<u8> = Rgb([236, 168, 96]);
 
 /// [`draw`], and for a stereo sound (a `right` given) the left ear's waveform above the right
 /// one's, and the spectrogram of the two ears' mean.
-pub(super) fn draw_channels(
+pub(crate) fn draw_channels(
     title: &str,
     samples: &[f32],
     right: Option<&[f32]>,
@@ -245,11 +245,13 @@ fn spectrogram(image: &mut RgbImage, samples: &[f32], rate: u32) {
 
 /// Marks of time under the spectrogram: four to ten of them, at a round step.
 fn time_axis(image: &mut RgbImage, seconds: f64) {
-    let steps = [0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1.0];
+    let steps = [
+        0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 30.0, 60.0,
+    ];
     let step = steps
         .into_iter()
         .find(|step| seconds / step <= 10.0)
-        .unwrap_or(1.0);
+        .unwrap_or(60.0);
     let mut index = 0;
     loop {
         let mark = f64::from(index) * step;

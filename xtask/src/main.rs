@@ -75,6 +75,7 @@ mod icon;
 mod lang;
 mod licenses;
 mod music;
+mod music_check;
 mod pr_assets;
 mod sfx;
 mod vast;

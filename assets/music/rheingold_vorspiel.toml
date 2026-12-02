@@ -1,157 +1,328 @@
-# The Vorspiel's STAND-IN performance (M4a): every voice on the plain sine, at the defaults,
-# looped from bar 1 with 4 s of rest: the stand-in the score crate's tests count its voices with
-# (docs/design/music.md §9.4). It exists so that the score loads with the content (a score with no
-# performance file fails the load). Its real performance, with its patches, pans, tempo, and the
-# "sehr zart" expression, is M4b's (docs/design/music.md §6.1, §16), which replaces this file.
+# The Vorspiel's performance (docs/design/music.md §6, §12.2; #2304, M4b): which patch plays each
+# voice of the score (assets/data/sounds/music.toml), where it sits, how loud it is against the
+# others, and how the prelude turns: the score's tempo (Q: 3/8 = 60), its dynamics as
+# defaults.toml reads them, and these tables on top.
+#
+# THE ORCHESTRA is placed as it sits, seen from the hall: the first violins far left and the
+# seconds beside them, the violas and cellos right of centre, the basses right; the woodwinds in
+# the middle, the horns left behind the violins, the trumpets, trombones, and tuba right. Each
+# string voice is a section (a patch of five copies in unison); every other voice is one player.
+# The gains balance a section against a single wind, the patches being level at their root.
+#
+# THE TURN (design §12.2): the prelude has no ending of its own, so its last bars sink back into
+# the depths. From bar 125 the tempo slows to 52, the upper voices fade out over the last bars,
+# the highest first, and the drone and the tubas go last, to nothing, as bar 136 ends; then four
+# seconds of silence and bar 1, the low E-flat alone, entering from nothing. The lanes' first
+# points (0 dB) hold from bar 1 of every pass, so each pass is heard whole.
+#
+# THE PERFORMANCE NOTES of the score's header, each read here (design §3.4):
+#   113  Tr1 Tr2 Tr3 BTr  "sehr zart"  the [[expression]] below: 5 dB softer and fully joined
+
+[piece]
+gain = 0.0
+
+[dynamics]
+hairpin = 2.5           # the swells from bar 129 are waves, not a staircase: each climbs a little
+
+[[tempo.ramp]]          # the sinking: a slight ritardando under the fade
+from = "125"
+to = "end"
+bpm = 52
+step = "3/8"
 
 [loop]
 from = "1"
 rest = 4
 
+[[expression]]
+word = "sehr zart"
+at = "113"
+voices = ["Tr1", "Tr2", "Tr3", "BTr"]
+gain = -5.0
+gate = 1
+
+[[lane]]                # the highest first: flutes, oboes, clarinets, violins, trumpets
+voices = ["Fl1", "Fl2", "Fl3", "Ob1", "Ob2", "Ob3", "Cl1", "Cl2", "Cl3", "Vl1", "Vl2", "Tr1", "Tr2", "Tr3"]
+param = "gain"
+points = [
+  { at = "125", value = 0.0 },
+  { at = "131", value = -60.0 },
+]
+
+[[lane]]                # then the middle: the cor anglais, the violas, the first horns, bass trumpet, trombone 1
+voices = ["EH", "Br", "Hr1", "Hr2", "Hr3", "Hr4", "BTr", "Pos1"]
+param = "gain"
+points = [
+  { at = "126", value = 0.0 },
+  { at = "133", value = -60.0 },
+]
+
+[[lane]]                # then the low: the other horns, the cellos, bassoons, bass clarinet, trombones
+voices = ["Hr5", "Hr6", "Hr7", "Hr8", "Vc", "Fag1", "Fag2", "Fag3", "BCl", "Pos2", "Pos3"]
+param = "gain"
+points = [
+  { at = "128", value = 0.0 },
+  { at = "135", value = -60.0 },
+]
+
+[[lane]]                # last, the drone and its fifth's floor: to nothing as the last bar ends
+voices = ["CB1", "CB2", "CBP", "CBT"]
+param = "gain"
+points = [
+  { at = "130", value = 0.0 },
+  { at = "end", value = -60.0 },
+]
+
 [[voice]]
 id = "Fl1"
-patch = "sine"
+patch = "flute"
+pan = -0.1
+gain = -3.0
+gm = 73
 
 [[voice]]
 id = "Fl2"
-patch = "sine"
+patch = "flute"
+pan = -0.12
+gain = -4.0
+gm = 73
 
 [[voice]]
 id = "Fl3"
-patch = "sine"
+patch = "flute"
+pan = -0.14
+gain = -4.0
+gm = 73
 
 [[voice]]
 id = "Fag1"
-patch = "sine"
+patch = "bassoon"
+pan = 0.12
+gain = -2.0
+gm = 70
 
 [[voice]]
 id = "Fag2"
-patch = "sine"
+patch = "bassoon"
+pan = 0.14
+gain = -2.0
+gm = 70
 
 [[voice]]
 id = "Fag3"
-patch = "sine"
+patch = "bassoon"
+pan = 0.16
+gain = -2.0
+gm = 70
 
 [[voice]]
 id = "Ob1"
-patch = "sine"
+patch = "oboe"
+pan = 0.06
+gain = -5.0
+gm = 68
 
 [[voice]]
 id = "Ob2"
-patch = "sine"
+patch = "oboe"
+pan = 0.08
+gain = -6.0
+gm = 68
 
 [[voice]]
 id = "Ob3"
-patch = "sine"
+patch = "oboe"
+pan = 0.1
+gain = -6.0
+gm = 68
 
 [[voice]]
 id = "EH"
-patch = "sine"
+patch = "cor_anglais"
+pan = 0.12
+gain = -5.0
+gm = 69
 
 [[voice]]
 id = "Cl1"
-patch = "sine"
+patch = "clarinet"
+pan = -0.06
+gain = -4.0
+gm = 71
 
 [[voice]]
 id = "Cl2"
-patch = "sine"
+patch = "clarinet"
+pan = -0.08
+gain = -5.0
+gm = 71
 
 [[voice]]
 id = "Cl3"
-patch = "sine"
+patch = "clarinet"
+pan = -0.1
+gain = -5.0
+gm = 71
 
 [[voice]]
 id = "Hr1"
-patch = "sine"
+patch = "horn"
+pan = -0.5
+gain = -1.0
+gm = 60
 
 [[voice]]
 id = "Hr2"
-patch = "sine"
+patch = "horn"
+pan = -0.45
+gain = -1.0
+gm = 60
 
 [[voice]]
 id = "Hr3"
-patch = "sine"
+patch = "horn"
+pan = -0.4
+gain = -1.0
+gm = 60
 
 [[voice]]
 id = "Hr4"
-patch = "sine"
+patch = "horn"
+pan = -0.35
+gain = -1.0
+gm = 60
 
 [[voice]]
 id = "Hr5"
-patch = "sine"
+patch = "horn"
+pan = -0.3
+gain = -1.0
+gm = 60
 
 [[voice]]
 id = "Hr6"
-patch = "sine"
+patch = "horn"
+pan = -0.25
+gain = -1.0
+gm = 60
 
 [[voice]]
 id = "Hr7"
-patch = "sine"
+patch = "horn"
+pan = -0.2
+gain = -1.0
+gm = 60
 
 [[voice]]
 id = "Hr8"
-patch = "sine"
+patch = "horn"
+pan = -0.15
+gain = -1.0
+gm = 60
 
 [[voice]]
 id = "Tr1"
-patch = "sine"
+patch = "trumpet"
+pan = 0.25
+gain = -3.0
+gm = 56
 
 [[voice]]
 id = "Tr2"
-patch = "sine"
+patch = "trumpet"
+pan = 0.28
+gain = -3.0
+gm = 56
 
 [[voice]]
 id = "Tr3"
-patch = "sine"
+patch = "trumpet"
+pan = 0.31
+gain = -3.0
+gm = 56
 
 [[voice]]
 id = "BTr"
-patch = "sine"
+patch = "bass_trumpet"
+pan = 0.34
+gain = -3.0
+gm = 56
 
 [[voice]]
 id = "Pos1"
-patch = "sine"
+patch = "trombone"
+pan = 0.4
+gain = -3.0
+gm = 57
 
 [[voice]]
 id = "Pos2"
-patch = "sine"
+patch = "trombone"
+pan = 0.44
+gain = -3.0
+gm = 57
 
 [[voice]]
 id = "Pos3"
-patch = "sine"
+patch = "trombone"
+pan = 0.48
+gain = -3.0
+gm = 57
 
 [[voice]]
 id = "CBP"
-patch = "sine"
+patch = "contrabass_trombone"
+pan = 0.52
+gain = -3.0
+gm = 57
 
 [[voice]]
 id = "BCl"
-patch = "sine"
+patch = "bass_clarinet"
+pan = -0.18
+gain = -3.0
+gm = 71
 
 [[voice]]
 id = "CBT"
-patch = "sine"
+patch = "tuba"
+pan = 0.56
+gain = -3.0
+gm = 58
 
 [[voice]]
 id = "Vl1"
-patch = "sine"
+patch = "violins"
+pan = -0.55
+gain = 1.0
+gm = 40
 
 [[voice]]
 id = "Vl2"
-patch = "sine"
+patch = "violins"
+pan = -0.3
+gm = 40
 
 [[voice]]
 id = "Br"
-patch = "sine"
+patch = "violas"
+pan = 0.15
+gm = 41
 
 [[voice]]
 id = "Vc"
-patch = "sine"
+patch = "cellos"
+pan = 0.35
+gm = 42
 
 [[voice]]
 id = "CB1"
-patch = "sine"
+patch = "basses"
+pan = 0.5
+gm = 43
 
 [[voice]]
 id = "CB2"
-patch = "sine"
+patch = "basses"
+pan = 0.55
+gm = 43

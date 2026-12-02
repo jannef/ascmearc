@@ -25,6 +25,7 @@ use std::cmp::Reverse;
 use std::collections::BinaryHeap;
 use std::ops::Range;
 
+use ascmearc_synth::cost::UNIT;
 use ascmearc_synth::player::{LEVEL, Param, Patch, Player, Ramp, Setup, Start, Tables};
 use ascmearc_synth::{Loudness, check::range, loudness::Momentary, set, tail_samples};
 
@@ -528,16 +529,18 @@ pub enum Progress {
 }
 
 /// The rate a piece is timed for on a device at `rate`, and its hold (design §11.5): the
-/// device's own when `peak × rate` is within `budget`; else `rate / k` for the smallest whole
+/// device's own when `cost × rate` is within `budget`; else `rate / k` for the smallest whole
 /// `k` that divides `rate` and brings it within, never under `least_rate`; `None` when no `k`
-/// does.
-pub fn choose(rate: u32, peak: u32, budget: u64, least_rate: u32) -> Option<(u32, u32)> {
-    let cost = u128::from(peak) * u128::from(rate);
+/// does. `cost` is the piece's ([`Piece::cost`]), in thousandths of a planning voice
+/// ([`UNIT`]); `budget` is in planning voices a second.
+pub fn choose(rate: u32, cost: u64, budget: u64, least_rate: u32) -> Option<(u32, u32)> {
+    let cost = u128::from(cost) * u128::from(rate);
+    let budget = u128::from(budget) * u128::from(UNIT);
     for k in 1..=rate {
         if rate / k < least_rate && k > 1 {
             return None;
         }
-        if rate.is_multiple_of(k) && cost <= u128::from(budget) * u128::from(k) {
+        if rate.is_multiple_of(k) && cost <= budget * u128::from(k) {
             return Some((rate / k, k));
         }
     }
@@ -797,10 +800,12 @@ impl Work {
     /// The rate and the hold chosen for `piece` on a device at `device` Hz; the clock begun.
     fn new(piece: Piece, device: u32) -> Result<Work, Error> {
         let m = piece.music;
-        let Some((rate, hold)) = choose(device, piece.peak, m.budget, m.least_rate) else {
+        let Some((rate, hold)) = choose(device, piece.cost, m.budget, m.least_rate) else {
             return Err(Error::new(format!(
-                "a piece of {} voices has no rate within the budget at {device} Hz",
-                piece.peak
+                "a piece of {} voices costing {} planning voices has no rate within the budget \
+                 at {device} Hz",
+                piece.peak,
+                piece.cost as f64 / f64::from(UNIT)
             )));
         };
         let tails = (0..piece.channels.len())

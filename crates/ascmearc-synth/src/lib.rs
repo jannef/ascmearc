@@ -106,6 +106,7 @@ mod brass;
 mod breath;
 pub mod check;
 mod control;
+pub mod cost;
 mod filter;
 pub mod finish;
 #[cfg(feature = "serde")]
@@ -129,6 +130,7 @@ pub mod voice;
 pub mod winds;
 
 pub use check::{Error, Problem, validate, validate_patch};
+pub use cost::cost;
 pub use finish::Finish;
 #[cfg(feature = "serde")]
 pub use form::File;
@@ -145,6 +147,8 @@ pub use voice::{Rendering, Voice, render, render_muffled};
 mod check_tests;
 #[cfg(test)]
 mod control_tests;
+#[cfg(test)]
+mod cost_tests;
 #[cfg(test)]
 mod filter_tests;
 #[cfg(test)]

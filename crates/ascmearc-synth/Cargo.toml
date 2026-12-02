@@ -35,5 +35,9 @@ required-features = ["serde"]
 name = "percussion"
 required-features = ["serde"]
 
+[[test]]
+name = "pool_cost"
+required-features = ["serde"]
+
 [lints]
 workspace = true

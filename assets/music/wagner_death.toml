@@ -1,129 +1,270 @@
-# The death music's STAND-IN performance (#2392): every voice on the plain sine, at the defaults,
-# looped from bar 16 (the Goetterdaemmerung close) after the held pianissimo of bar 23, with 3 s of
-# rest. It exists so that the score loads with the content (a score with no performance file fails
-# the load). The real performance, with its patches, pans, tempo and the printed
-# words the score's header lists, comes with the death-scene music cue (#2391, after M5).
+# The death music's performance (docs/design/music.md §6; #2304, M4b; the score is #2392): which
+# patch plays each voice (assets/data/sounds/music.toml), where it sits, how loud it is against
+# the others; the score's own tempo marks (the transcriber's, as neither print has a metronome
+# mark) and its dynamics as defaults.toml reads them. It loops from bar 16, the Goetterdaemmerung
+# close, after the held pianissimo of bar 23, with 3 s of rest.
+#
+# THE ORCHESTRA sits as the Vorspiel's does (rheingold_vorspiel.toml): the strings from the
+# violins far left to the basses right, the winds in the middle, the horns and the Wagner tubas
+# left, the trumpets, trombones, and contrabass tuba right, the harps far left, the timpani in the
+# middle at the back.
+#
+# THE PERFORMANCE NOTES of the score's header, each read here (design §3.4):
+#    1  Vc               the note held over from the scene before: nothing to play differently
+#   12  Pk2              "(lange)": the [[expression]] below, the roll fully joined into its
+#                        fermata (the fermatas are the score's)
+#   16  Br Vc CB         bowed tremolo: NOT PLAYED as tremolo. A channel has one patch for the
+#                        whole piece, and these voices play bowed notes elsewhere, so the
+#                        tremolo's notes sound as the section's sustained bow. A second patch for
+#                        a stretch of a voice is not in the event model (design §6.3)
+#   17  Fl1              "fp": written in the score (!accent!!p!)
+#   17  Vl1 Vl2          "poco f": written (!mf!); also 19
+#   18  all              "piu p": written (!pp!, !p!)
+#   22  Hf1 Hf2 strings  the fermata over the rest: written
+#   22  winds, Pk        "dim." under the final chord's wedge: the [[lane]] below, 10 dB down
+#                        over the bar
+#
+# THE TIMPANI'S ROLLS: the score writes each roll as !trill!, and an ABC trill alternates with the
+# note above. Every !trill! of this piece is the timpani's, so the trill's step here is a whole
+# note, the longest there is. A trill takes an odd number of whole steps, starting and ending on
+# the main note (design §6.2), and no trilled note here is three whole notes long, so each is one
+# step: the main note, held. The patch `timpani_roll` is a stroke with the roll held up under it.
+
+[piece]
+gain = -6.0           # the close is fortissimo and the whole orchestra: brought to the Vorspiel's level
+
+[ornament]
+trill = { step = 1, from = "main" }
 
 [loop]
 from = "16"
 rest = 3
 
+[[expression]]
+word = "(lange)"
+at = "12"
+voices = ["Pk2"]
+gate = 1
+
+[[lane]]                # the Walkuere bars are printed p and pp against the close's ff: lifted 6 dB, as a
+voices = "all"          # recording would, so they are heard; the bridge brings them to the close's level
+param = "gain"
+points = [
+  { at = "1", value = 6.0 },
+  { at = "13", value = 6.0 },
+  { at = "16", value = 0.0 },
+]
+
+[[lane]]
+voices = ["Pic", "Fl1", "Fl23", "Ob", "EH", "Cl", "BCl", "Fag", "HrA", "HrB", "TrA", "TrB", "BTr", "TTb1", "TTb2", "BTb", "CBT", "Pos1", "Pos2", "Pos3", "CBP", "Pk1", "Pk2"]
+param = "gain"
+points = [
+  { at = "22", value = 0.0 },
+  { at = "23", value = -10.0 },
+]
+
 [[voice]]
 id = "Pic"
-patch = "sine"
+patch = "piccolo"
+pan = 0.0
+gain = -6.0
+gm = 72
 
 [[voice]]
 id = "Fl1"
-patch = "sine"
+patch = "flute"
+pan = -0.1
+gain = -3.0
+gm = 73
 
 [[voice]]
 id = "Fl23"
-patch = "sine"
+patch = "flute"
+pan = -0.12
+gain = -4.0
+gm = 73
 
 [[voice]]
 id = "Ob"
-patch = "sine"
+patch = "oboe"
+pan = 0.08
+gain = -5.0
+gm = 68
 
 [[voice]]
 id = "EH"
-patch = "sine"
+patch = "cor_anglais"
+pan = 0.12
+gain = -5.0
+gm = 69
 
 [[voice]]
 id = "Cl"
-patch = "sine"
+patch = "clarinet"
+pan = -0.08
+gain = -4.0
+gm = 71
 
 [[voice]]
 id = "BCl"
-patch = "sine"
+patch = "bass_clarinet"
+pan = -0.18
+gain = -3.0
+gm = 71
 
 [[voice]]
 id = "Fag"
-patch = "sine"
+patch = "bassoon"
+pan = 0.14
+gain = -2.0
+gm = 70
 
 [[voice]]
 id = "HrA"
-patch = "sine"
+patch = "horn"
+pan = -0.45
+gain = -1.0
+gm = 60
 
 [[voice]]
 id = "HrB"
-patch = "sine"
+patch = "horn"
+pan = -0.3
+gain = -1.0
+gm = 60
 
 [[voice]]
 id = "TrA"
-patch = "sine"
+patch = "trumpet"
+pan = 0.25
+gain = -3.0
+gm = 56
 
 [[voice]]
 id = "TrB"
-patch = "sine"
+patch = "trumpet"
+pan = 0.3
+gain = -3.0
+gm = 56
 
 [[voice]]
 id = "BTr"
-patch = "sine"
+patch = "bass_trumpet"
+pan = 0.34
+gain = -3.0
+gm = 56
 
 [[voice]]
 id = "TTb1"
-patch = "sine"
+patch = "wagner_tuba"
+pan = -0.2
+gain = -2.0
+gm = 60
 
 [[voice]]
 id = "TTb2"
-patch = "sine"
+patch = "wagner_tuba"
+pan = -0.15
+gain = -2.0
+gm = 60
 
 [[voice]]
 id = "BTb"
-patch = "sine"
+patch = "bass_wagner_tuba"
+pan = -0.1
+gain = -2.0
+gm = 58
 
 [[voice]]
 id = "CBT"
-patch = "sine"
+patch = "tuba"
+pan = 0.56
+gain = -3.0
+gm = 58
 
 [[voice]]
 id = "Pos1"
-patch = "sine"
+patch = "trombone"
+pan = 0.4
+gain = -3.0
+gm = 57
 
 [[voice]]
 id = "Pos2"
-patch = "sine"
+patch = "trombone"
+pan = 0.44
+gain = -3.0
+gm = 57
 
 [[voice]]
 id = "Pos3"
-patch = "sine"
+patch = "trombone"
+pan = 0.48
+gain = -3.0
+gm = 57
 
 [[voice]]
 id = "CBP"
-patch = "sine"
+patch = "contrabass_trombone"
+pan = 0.52
+gain = -3.0
+gm = 57
 
 [[voice]]
 id = "Pk1"
-patch = "sine"
+patch = "timpani_roll"
+pan = 0.05
+gain = -4.0
+gm = 47
 
 [[voice]]
 id = "Pk2"
-patch = "sine"
+patch = "timpani_roll"
+pan = 0.1
+gain = -4.0
+gm = 47
 
 [[voice]]
 id = "Hf1"
-patch = "sine"
+patch = "harp"
+pan = -0.65
+gain = -2.0
+gm = 46
 
 [[voice]]
 id = "Hf2"
-patch = "sine"
+patch = "harp"
+pan = -0.6
+gain = -2.0
+gm = 46
 
 [[voice]]
 id = "Vl1"
-patch = "sine"
+patch = "violins"
+pan = -0.55
+gain = 1.0
+gm = 40
 
 [[voice]]
 id = "Vl2"
-patch = "sine"
+patch = "violins"
+pan = -0.3
+gm = 40
 
 [[voice]]
 id = "Br"
-patch = "sine"
+patch = "violas"
+pan = 0.15
+gm = 41
 
 [[voice]]
 id = "Vc"
-patch = "sine"
+patch = "cellos"
+pan = 0.35
+gm = 42
 
 [[voice]]
 id = "CB"
-patch = "sine"
+patch = "basses"
+pan = 0.5
+gm = 43

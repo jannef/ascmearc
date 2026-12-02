@@ -86,7 +86,7 @@ impl Default for MusicLimits {
     /// the file. The patches are, when no piece needs the file.
     fn default() -> Self {
         MusicLimits {
-            voices: 112,
+            voices: 120,
             channels: 48,
             patch_layers: 2,
             notes: 200_000,

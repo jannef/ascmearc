@@ -1,0 +1,338 @@
+//! `cargo xtask music --check [--bless]` (docs/design/music.md §3.4, §9.4, §15.6; M4b): the
+//! built-in pieces as the game loads them (`ascmearc_core`'s loader over the embedded assets),
+//! held to what a built-in piece promises. It fails on:
+//!
+//! - a construct a built-in score may not hold (§3.4): annotations and chord symbols, lyrics,
+//!   free text, the formatting and application directives (all but how accidentals carry),
+//!   the information fields that are not played (`A B D F G H
+//!   N O R W`), symbol lines, and the decorations only for the hand or unknown to the standard;
+//! - any warning of a score (§4.1: a mod's warning is logged; ours fails here);
+//! - `limits.toml`'s `voices` under the rule of §9.4: the largest peak, plus a quarter,
+//!   rounded up to a multiple of 4;
+//! - a piece with no rate within `[music].budget` at a rate a device offers (§11.5);
+//! - the golden hashes (§15.6): each looped piece rendered (`ascmearc_music::render`, the
+//!   stream's samples) for its lead, one pass, and five seconds into the next, at 44.1, 48, and
+//!   96 kHz, against `tests/music/hashes.txt`, with its loudness and peak beside each hash so a
+//!   changed hash comes with a readable reason. `--bless` writes the file instead: a change to
+//!   it is made deliberately, and its PR says why and posts the WAV.
+//!
+//! It prints each piece's voice peak and cost, and the rate and hold it is timed at on each
+//! device rate. A release build: the renders take some tens of seconds.
+
+use std::fmt::Write as _;
+use std::fs;
+
+use ascmearc_core::content::Content;
+use ascmearc_music::{Piece, Timed};
+use ascmearc_score::abc::ast::{
+    BodyLine, Decoration, DirectiveArgs, DirectiveValue, Element, Field, FieldValue, HeaderLine,
+    Mark, Section,
+};
+use ascmearc_score::abc::{decoration, parse};
+use ascmearc_synth::cost::UNIT;
+use ascmearc_synth::loudness::integrated;
+use ascmearc_synth::stats::hash;
+
+use crate::workspace_root;
+
+/// The rates the golden hashes are held at (§11.5).
+const GOLDEN_RATES: [u32; 3] = [44_100, 48_000, 96_000];
+
+/// The device rates the budget is shown at.
+const DEVICE_RATES: [u32; 8] = [
+    8_000, 44_100, 48_000, 96_000, 192_000, 384_000, 705_600, 768_000,
+];
+
+/// Seconds of the second pass the golden renders.
+const INTO_NEXT: u64 = 5;
+
+/// The information fields a built-in score may not hold (§3.4): not played.
+const REFUSED_FIELDS: &str = "ABDFGHNORW";
+
+/// The decorations only for the hand (§3.4): fingering, bowing, and the rest.
+const HAND: &[&str] = &[
+    "0", "1", "2", "3", "4", "5", "+", "open", "thumb", "snap", "upbow", "downbow",
+];
+
+pub(crate) fn check(bless: bool) -> Result<(), String> {
+    let files = ascmearc_assets::files();
+    let content = Content::load(&files).map_err(|e| format!("the content does not load: {e}"))?;
+    let music = content.music();
+    let mut failures = Vec::new();
+    for warning in music.warnings() {
+        failures.push(format!("a built-in score warns: {warning}"));
+    }
+    let root = workspace_root().join("assets/music");
+    let mut most = 0;
+    let mut hashes = String::new();
+    for piece in music.all() {
+        let path = root.join(format!("{}.abc", piece.id));
+        let abc = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+        for refusal in refusals(&abc) {
+            failures.push(format!("music/{}.abc:{refusal}", piece.id));
+        }
+        let read = Piece::read(&piece.packed).map_err(|e| format!("{}: {}", piece.id, e.0))?;
+        most = most.max(read.peak);
+        println!(
+            "{}: {} voices at most, costing {:.3} planning voices",
+            piece.id,
+            read.peak,
+            read.cost as f64 / f64::from(UNIT)
+        );
+        let mut rates = Vec::new();
+        for device in DEVICE_RATES {
+            match ascmearc_music::timed::choose(
+                device,
+                read.cost,
+                read.music.budget,
+                read.music.least_rate,
+            ) {
+                Some((rate, 1)) => rates.push(format!("{device}: as it is ({rate})")),
+                Some((rate, hold)) => rates.push(format!("{device}: {rate} × {hold}")),
+                None if device < read.music.least_rate => {
+                    rates.push(format!("{device}: none (under the least rate)"));
+                    failures.push(format!(
+                        "{}: no rate within the budget at {device} Hz",
+                        piece.id
+                    ));
+                }
+                None => failures.push(format!(
+                    "{}: no rate within the budget at {device} Hz",
+                    piece.id
+                )),
+            }
+        }
+        println!("  timed at {}", rates.join(", "));
+        if read.looped.is_some() {
+            for rate in GOLDEN_RATES {
+                let line = golden(&piece.packed, rate)
+                    .map_err(|e| format!("{} at {rate} Hz: {e}", piece.id))?;
+                writeln!(hashes, "{} {line}", piece.id).expect("a string takes it");
+            }
+        }
+    }
+    let rule = (most * 5).div_ceil(4).next_multiple_of(4);
+    let voices = music.limits().voices;
+    println!(
+        "the largest peak is {most}: the rule gives voices = {rule}; limits.toml has {voices}"
+    );
+    if voices < rule {
+        failures.push(format!(
+            "music/limits.toml: voices = {voices} leaves less than a quarter's headroom over the \
+             largest peak, {most}: set it to {rule} (docs/design/music.md §9.4)"
+        ));
+    }
+    let golden_path = workspace_root().join("tests/music/hashes.txt");
+    let header = "# cargo xtask music --check: each looped piece's stream (its lead, a pass, and 5 s \
+                  of the next),\n# hashed at three rates. Written by --bless, deliberately \
+                  (docs/dev/music.md \"The check\").\n# piece rate frames hash loudness peak\n";
+    let hashes = format!("{header}{hashes}");
+    if bless {
+        if let Some(dir) = golden_path.parent() {
+            fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+        }
+        fs::write(&golden_path, &hashes).map_err(|e| format!("{}: {e}", golden_path.display()))?;
+        println!("wrote {}", golden_path.display());
+    } else {
+        let kept = fs::read_to_string(&golden_path).unwrap_or_default();
+        if kept != hashes {
+            failures.push(format!(
+                "{} differs from the renderings (--bless writes them, deliberately):\n{}",
+                golden_path.display(),
+                difference(&kept, &hashes)
+            ));
+        }
+    }
+    if failures.is_empty() {
+        println!("music check: ok");
+        Ok(())
+    } else {
+        Err(format!("music check failed:\n  {}", failures.join("\n  ")))
+    }
+}
+
+/// The lines of `now` that `kept` does not have, and the other way.
+fn difference(kept: &str, now: &str) -> String {
+    let mut out = String::new();
+    for line in kept.lines().filter(|l| !now.lines().any(|n| n == *l)) {
+        writeln!(out, "    kept: {line}").expect("a string takes it");
+    }
+    for line in now.lines().filter(|l| !kept.lines().any(|k| k == *l)) {
+        writeln!(out, "    now:  {line}").expect("a string takes it");
+    }
+    out
+}
+
+/// One golden line of a piece at `rate`: frames, hash, loudness, peak.
+fn golden(packed: &[u8], rate: u32) -> Result<String, String> {
+    let timed = Timed::build(packed, rate).map_err(|e| e.0)?;
+    let o = timed.origins();
+    let frames = (o.origin + o.q + INTO_NEXT * u64::from(timed.rate())) * u64::from(timed.hold());
+    let out = ascmearc_music::render(packed, rate, &[512], frames).map_err(|e| e.0)?;
+    let left: Vec<f32> = out.iter().step_by(2).copied().collect();
+    let right: Vec<f32> = out.iter().skip(1).step_by(2).copied().collect();
+    let loudness = integrated(&[&left, &right], rate)
+        .map_or_else(|| "silent".to_string(), |l| format!("{l:.2}LUFS"));
+    let peak = out.iter().fold(0.0_f32, |m, &x| m.max(x.abs()));
+    Ok(format!(
+        "{rate} {frames} {:016x} {loudness} {:.2}dBFS",
+        hash(&out),
+        20.0 * f64::from(peak.max(1e-12)).log10()
+    ))
+}
+
+/// What `abc` holds that a built-in score may not (§3.4), each `line: what, and where it
+/// belongs`.
+fn refusals(abc: &str) -> Vec<String> {
+    let parsed = match parse(abc) {
+        Ok(p) => p,
+        Err(e) => return vec![format!("1: does not parse: {e:?}")],
+    };
+    let line = |at: u32| abc[..(at as usize).min(abc.len())].matches('\n').count() + 1;
+    let mut out = Vec::new();
+    let header = |lines: &[HeaderLine], out: &mut Vec<String>| {
+        for l in lines {
+            match l {
+                HeaderLine::Field(f) => field(f, &line, out),
+                HeaderLine::Directive(d) => directive(&d.value, line(d.span.start), out),
+            }
+        }
+    };
+    header(&parsed.file.header, &mut out);
+    for section in &parsed.file.sections {
+        match section {
+            Section::Tune(tune) => {
+                header(&tune.header, &mut out);
+                for body in &tune.body {
+                    match body {
+                        BodyLine::Field(f) => field(f, &line, &mut out),
+                        BodyLine::Directive(d) => {
+                            directive(&d.value, line(d.span.start), &mut out);
+                        }
+                        BodyLine::Music(m) => {
+                            for e in &m.elements {
+                                element(e, &line, &mut out);
+                            }
+                        }
+                    }
+                }
+            }
+            Section::FreeText { span, .. } => out.push(format!(
+                "{}: free text: a remark is a % comment; a performance word is the performance \
+                 file's [[expression]]",
+                line(span.start)
+            )),
+            Section::Defaults { span, .. } => out.push(format!(
+                "{}: fields between tunes: write them in the tune's header",
+                line(span.start)
+            )),
+        }
+    }
+    out
+}
+
+fn field(f: &Field, line: &dyn Fn(u32) -> usize, out: &mut Vec<String>) {
+    let at = line(f.span.start);
+    if REFUSED_FIELDS.contains(f.letter) {
+        out.push(format!(
+            "{at}: an {}: field is not played: a remark is a % comment, the source is S:",
+            f.letter
+        ));
+    }
+    match &f.value {
+        FieldValue::Instruction(d) => directive(d, at, out),
+        FieldValue::Lyrics(_) => out.push(format!("{at}: lyrics: nobody sings in our pieces")),
+        FieldValue::Symbols(_) => out.push(format!(
+            "{at}: a symbol line: write each decoration on its note"
+        )),
+        _ => {}
+    }
+}
+
+/// A directive (`%%name` or `I:name`): only those that change what is played may stand (the
+/// standard's §11.3, how accidentals carry); the formatting and application ones are refused.
+fn directive(d: &DirectiveValue, at: usize, out: &mut Vec<String>) {
+    let played = matches!(
+        d.args,
+        DirectiveArgs::PropagateAccidentals(_) | DirectiveArgs::WriteoutAccidentals(_)
+    );
+    if !played {
+        out.push(format!(
+            "{at}: the directive {}: it formats or names an application; a built-in score \
+             holds only what is played",
+            d.name
+        ));
+    }
+}
+
+fn element(e: &Element, line: &dyn Fn(u32) -> usize, out: &mut Vec<String>) {
+    match e {
+        Element::Text(t) => out.push(format!(
+            "{}: {} \"{}\": a performance word is the performance file's [[expression]] \
+             (§3.4), a remark a % comment",
+            line(t.span.start),
+            if t.placement.is_some() {
+                "an annotation"
+            } else {
+                "a chord symbol"
+            },
+            t.text
+        )),
+        Element::Decoration(d) => decorated(d, line, out),
+        Element::Chord(c) => {
+            for n in &c.notes {
+                for d in &n.decorations {
+                    decorated(d, line, out);
+                }
+            }
+        }
+        Element::InlineField(f) => field(f, line, out),
+        _ => {}
+    }
+}
+
+fn decorated(d: &Decoration, line: &dyn Fn(u32) -> usize, out: &mut Vec<String>) {
+    let Mark::Named(name) = &d.mark else {
+        return;
+    };
+    if HAND.contains(&name.as_str()) {
+        out.push(format!(
+            "{}: !{name}! is for the hand, not the ear: leave it out",
+            line(d.span.start)
+        ));
+    } else if !decoration::is_standard(name) {
+        out.push(format!(
+            "{}: !{name}! is not a decoration of the standard: our synth would ignore it",
+            line(d.span.start)
+        ));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::refusals;
+
+    #[test]
+    fn what_a_built_in_score_may_not_hold_is_refused_at_its_line() {
+        let abc = "%abc-2.1\nX:1\nT:t\nN:a note\nL:1/4\nK:C\n\"^dolce\"C \"Am\"D !upbow!E !wobble!F|\nw:la la\n";
+        let found = refusals(abc);
+        assert_eq!(found.len(), 6, "{found:#?}");
+        assert!(found[0].starts_with("4: an N: field"));
+        assert!(found[1].starts_with("7: an annotation \"dolce\""));
+        assert!(found[2].starts_with("7: a chord symbol \"Am\""));
+        assert!(found[3].starts_with("7: !upbow! is for the hand"));
+        assert!(found[4].starts_with("7: !wobble! is not a decoration"));
+        assert!(found[5].starts_with("8: lyrics") || found[5].starts_with("8: an W"));
+    }
+
+    #[test]
+    fn the_shipped_scores_hold_nothing_refused() {
+        for abc in [
+            include_str!("../../assets/music/rheingold_vorspiel.abc"),
+            include_str!("../../assets/music/wagner_death.abc"),
+            include_str!("../../assets/music/fixture.abc"),
+        ] {
+            assert_eq!(refusals(abc), Vec::<String>::new());
+        }
+    }
+}
