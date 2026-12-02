@@ -81,12 +81,6 @@ jobs:
         run: cargo fmt --all --check
       - name: Clippy
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
-      # The engine's `audio-device` feature (cpal; on Linux ALSA, `libasound2-dev`) is on in no
-      # workspace build yet: checked on its own, and the device module's tests run.
-      - name: Clippy and test the engine's audio devices
-        run: |
-          cargo clippy -p ascmearc-engine --all-targets --features audio-device --locked -- -D warnings
-          cargo test -p ascmearc-engine --features audio-device --locked --lib audio::device
       # Plain `cargo test`, not nextest: nextest runs every test in a process of its own, and each
       # re-parses the shared content, so the step took 21 min against about 13.5 (#1612).
       - name: Test
@@ -114,7 +108,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             pkg-config libwayland-dev libxkbcommon-dev \
-            mesa-vulkan-drivers libvulkan1 xvfb xdotool libxkbcommon-x11-0
+            mesa-vulkan-drivers libvulkan1 xvfb xdotool libxkbcommon-x11-0 libasound2-dev
       - name: Install pinned toolchain
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
@@ -191,6 +185,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # xtask builds the engine's audio output for `sfx --play`: cpal needs ALSA's headers.
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends pkg-config libasound2-dev
       - name: Install pinned toolchain
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
@@ -209,7 +208,7 @@ jobs:
       - name: Install system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends pkg-config libwayland-dev libxkbcommon-dev
+          sudo apt-get install -y --no-install-recommends pkg-config libwayland-dev libxkbcommon-dev libasound2-dev
       - name: Install pinned toolchain
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
@@ -234,6 +233,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      # xtask builds the engine's audio output for `sfx --play`: cpal needs ALSA's headers.
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends pkg-config libasound2-dev
       - name: Install pinned toolchain
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2

@@ -3610,6 +3610,7 @@ version = "0.25.0"
 dependencies = [
  "ascmearc-assets",
  "ascmearc-core",
+ "ascmearc-engine",
  "ascmearc-icon",
  "ascmearc-lang",
  "ascmearc-synth",

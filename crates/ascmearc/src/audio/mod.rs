@@ -33,12 +33,15 @@ pub struct Sound {
     off: bool,
     /// Whether the host has said a device is open (`AudioOpened`), and not closed since.
     open: bool,
+    /// The content the numbers and the set are of; another (the Mods screen's Apply) sends
+    /// them again.
+    content: Option<Arc<Content>>,
     /// The mixer's numbers last sent: they are sent again only when they change.
     mix: Option<MixParams>,
-    /// The content whose set was packed, and the set: packed once a content.
-    packed: Option<(Arc<Content>, Packed)>,
-    /// Whether the packed set has been sent. The host keeps it across devices: a device that
-    /// opens again needs nothing from the client.
+    /// The content's set, packed when it is first sent.
+    packed: Option<Packed>,
+    /// Whether the content's set has been sent. The host keeps it across devices: a device
+    /// that opens again needs nothing from the client.
     sent: bool,
 }
 
@@ -48,6 +51,7 @@ impl Sound {
         Sound {
             off: no_audio,
             open: false,
+            content: None,
             mix: None,
             packed: None,
             sent: false,
@@ -78,22 +82,23 @@ impl Sound {
         if self.off || !settings.sound {
             return audio;
         }
-        let mix = mix_params(content);
-        if self.mix != Some(mix) {
-            self.mix = Some(mix);
-            audio.mix = Some(mix);
-        }
         if !self
-            .packed
+            .content
             .as_ref()
-            .is_some_and(|(of, _)| Arc::ptr_eq(of, content))
+            .is_some_and(|of| Arc::ptr_eq(of, content))
         {
-            self.packed = Some((Arc::clone(content), Packed::of(content)));
-            self.sent = false;
+            self.content = Some(Arc::clone(content));
+            (self.packed, self.sent) = (None, false);
+            let mix = mix_params(content);
+            if self.mix != Some(mix) {
+                self.mix = Some(mix);
+                audio.mix = Some(mix);
+            }
         }
         if self.open && !self.sent {
             self.sent = true;
-            audio.sounds = self.packed.as_ref().map(|(_, packed)| packed.set.clone());
+            let packed = self.packed.get_or_insert_with(|| Packed::of(content));
+            audio.sounds = Some(packed.set.clone());
         }
         audio
     }
