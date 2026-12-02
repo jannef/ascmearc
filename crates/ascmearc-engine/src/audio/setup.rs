@@ -28,7 +28,7 @@
 //!   again.
 
 use super::callback::{Callback, Samples};
-use super::mix::{Command, Garbage, MEGABYTE, MISSES, Mixer, REFUSALS, Supply, TABLE};
+use super::mix::{Command, Garbage, MISSES, Mixer, REFUSALS, Supply, TABLE, cache_bytes};
 use super::system::{Config, System};
 use crate::frontend::{BufferMaker, MixParams, SoundSet, Step};
 use rtrb::{Consumer, Producer, RingBuffer};
@@ -151,8 +151,8 @@ pub struct Setup<S: System> {
     me: Sender<ToSetup>,
     news: Sender<News>,
     wake: Option<Duration>,
-    /// The cache's size at 48 000 Hz, in bytes.
-    cache: f64,
+    /// The limits' `cache_mb`: the cap at a rate is [`cache_bytes`].
+    cache_mb: f32,
     set: Option<SoundSet>,
     count: u32,
     slots: Vec<Slot>,
@@ -195,7 +195,7 @@ impl<S: System> Setup<S> {
             me,
             news,
             wake: None,
-            cache: 0.0,
+            cache_mb: 0.0,
             set: None,
             count: 0,
             slots: (0..TABLE).map(|_| Slot::default()).collect(),
@@ -293,7 +293,7 @@ impl<S: System> Setup<S> {
                     self.wake = Some(Duration::from_secs_f32(WAKE.1));
                 }
                 if mix.cache_mb.is_finite() {
-                    self.cache = f64::from(mix.cache_mb.clamp(0.0, CACHE_MB_MAX)) * MEGABYTE;
+                    self.cache_mb = mix.cache_mb;
                 }
             }
             ToSetup::Sounds(set) => self.load(set),
@@ -652,7 +652,7 @@ impl<S: System> Setup<S> {
     /// One larger than the whole cache is never kept, and forgets nothing.
     fn keep(&mut self, work: Work, buffer: crate::frontend::Buffer, rate: u32) {
         let size = buffer.samples.len() * size_of::<f32>();
-        let cap = (self.cache * f64::from(rate) / 48000.0) as usize;
+        let cap = cache_bytes(self.cache_mb, rate);
         if size > cap {
             // Larger than the whole cache: never held, so not tried again for this set, and
             // nothing is forgotten for it (else every play of it would empty the cache).
