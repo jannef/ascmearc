@@ -27,6 +27,7 @@ pub(crate) fn params() -> MixParams {
         cache_mb: 32.0,
         resume_fade: 0.25,
         music_kib: 16384,
+        ahead: crate::frontend::RenderAhead::OFF,
     }
 }
 

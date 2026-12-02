@@ -1,0 +1,123 @@
+//! The band (#2451): a stream whose voices threads render is a single thread's stream to the
+//! bit, at 1, 2, and many threads, from its start and from a mark, at every tier, over a
+//! loop's turn, at the rates the goldens are held at and one that is held.
+
+use std::sync::Arc;
+
+use crate::band::Band;
+use crate::cursor::{Mark, Part};
+use crate::pack::Music;
+use crate::stream::MusicStream;
+use crate::test_support::{THREE, clean, packed_with};
+use crate::timed::{Quality, Timed};
+
+/// A section of eight over a chord, a lone voice, and a long patch's tails, looped with a rest
+/// short enough that tails ring over the turn.
+fn piece() -> Vec<u8> {
+    packed_with_music(&Music::DEFAULT)
+}
+
+/// `frames` of a stream of `timed` (from `mark`), in blocks of `block`, by a band of
+/// `threads`, or in turn with `None`.
+fn stream(
+    timed: &Timed<Arc<[u8]>>,
+    mark: Option<Mark>,
+    threads: Option<usize>,
+    (frames, block): (usize, usize),
+) -> Vec<f32> {
+    let mut out = vec![0.0_f32; 2 * frames];
+    match threads {
+        None => {
+            let mut stream = match mark {
+                None => MusicStream::new(timed.clone()),
+                Some(mark) => MusicStream::at(timed.clone(), mark),
+            }
+            .expect("a stream");
+            for piece in out.chunks_mut(2 * block) {
+                assert!(stream.render(piece));
+            }
+        }
+        Some(n) => {
+            let band = Band::new(n);
+            assert_eq!(band.threads(), n);
+            let mut stream = MusicStream::with_crew(timed.clone(), mark, band).expect("a stream");
+            for piece in out.chunks_mut(2 * block) {
+                assert!(stream.render(piece));
+            }
+        }
+    }
+    clean(&out);
+    out
+}
+
+#[test]
+fn a_band_plays_a_single_threads_bits() {
+    let packed = piece();
+    for rate in THREE {
+        for quality in [Quality::Tier(0), Quality::Tier(2), Quality::MAX] {
+            let timed = Timed::build(&packed, rate, quality)
+                .expect("it times")
+                .shared();
+            // Past the loop's turn: the piece is 2 bars of 1.6 s and its rest.
+            let frames = 4 * rate as usize;
+            let alone = stream(&timed, None, None, (frames, 512));
+            assert!(alone.iter().any(|&x| x != 0.0));
+            for threads in [1, 2, 3, 8] {
+                for block in [512, 97] {
+                    let band = stream(&timed, None, Some(threads), (frames, block));
+                    assert!(
+                        alone == band,
+                        "{rate} Hz, {quality:?}, {threads} threads, blocks of {block}"
+                    );
+                }
+            }
+            let mark = Mark {
+                part: Part::First,
+                frames: u64::from(timed.rate()),
+                rate: timed.rate(),
+            };
+            let resumed = stream(&timed, Some(mark), None, (rate as usize, 512));
+            let band = stream(&timed, Some(mark), Some(4), (rate as usize, 512));
+            assert!(resumed == band, "{rate} Hz, {quality:?}, from a mark");
+        }
+    }
+}
+
+#[test]
+fn a_band_plays_a_held_rate_and_shares_its_threads() {
+    // A budget under the piece at 96 kHz: timed at 48 kHz, each frame held twice.
+    let packed = piece();
+    let p = crate::pack::Piece::read(&packed).expect("it reads");
+    let music = Music {
+        budget: p.costs[0] * 60,
+        ..Music::DEFAULT
+    };
+    let packed = packed_with_music(&music);
+    let timed = Timed::build(&packed, 96_000, Quality::Tier(0))
+        .expect("it times")
+        .shared();
+    assert_eq!(timed.hold(), 2);
+    let frames = 96_000;
+    let alone = stream(&timed, None, None, (frames, 300));
+    // Two streams on one band, rendered in turn, as a crossfade's are.
+    let band = Band::new(3);
+    let mut a = MusicStream::with_crew(timed.clone(), None, band.clone()).expect("a stream");
+    let mut b = MusicStream::with_crew(timed.clone(), None, band).expect("a stream");
+    let (mut out_a, mut out_b) = (vec![0.0_f32; 2 * frames], vec![0.0_f32; 2 * frames]);
+    for (x, y) in out_a.chunks_mut(600).zip(out_b.chunks_mut(600)) {
+        a.render(x);
+        b.render(y);
+    }
+    assert!(alone == out_a && alone == out_b);
+}
+
+/// [`piece`] packed with `music`'s numbers.
+fn packed_with_music(music: &Music) -> Vec<u8> {
+    let abc = "%abc-2.1\nX:1\nT:t\nM:4/4\nL:1/8\nQ:1/4=150\nK:C\nV:S\n[CEG]2 [DFA]2 [EGB]2 [CEG]2|\
+               [FAc]4 [GBd]4|\nV:L\nc d e f g a b c'|C,8|\nV:T\nE,4 G,4|A,8|\n";
+    let perf = "[[voice]]\nid = \"S\"\npatch = \"sine\"\nplayers = 8\npan = -0.4\n\
+                [[voice]]\nid = \"L\"\npatch = \"short\"\npan = 0.5\n\
+                [[voice]]\nid = \"T\"\npatch = \"long\"\n\
+                [loop]\nfrom = \"1\"\nrest = \"1/8\"\n";
+    packed_with(abc, perf, music)
+}

@@ -7,7 +7,10 @@ use super::callback::Streamed;
 use super::mix::{Garbage, Supply};
 use super::slots::{Left, STREAMS};
 use super::streaming::{OUT, Streaming};
-use crate::frontend::{BUS_MUSIC, Mark, Step, Stream, StreamCommand, StreamMaker};
+use super::test_support::params;
+use crate::frontend::{
+    BUS_MUSIC, Mark, MixParams, RenderAhead, Step, Stream, StreamCommand, StreamMaker,
+};
 use std::sync::{Arc, Mutex};
 
 /// What the maker was asked, in order.
@@ -17,6 +20,7 @@ enum Asked {
     Build(u32),
     Play(u32, Option<Mark>),
     Forget(u32),
+    Threads(usize),
 }
 
 /// A stream that knows its piece and where it is.
@@ -87,6 +91,10 @@ impl StreamMaker for Maker {
     fn forget(&mut self, piece: u32) {
         self.asked.lock().expect("asked").push(Asked::Forget(piece));
     }
+
+    fn threads(&mut self, threads: usize) {
+        (self.asked.lock().expect("asked")).push(Asked::Threads(threads));
+    }
 }
 
 const KIND: u16 = 3;
@@ -102,7 +110,10 @@ fn streaming(steps: u32) -> (Streaming, Arc<Mutex<Vec<Asked>>>) {
         done: 0,
     };
     let mut streaming = Streaming::new(vec![(KIND, Box::new(maker))]);
-    streaming.mix(RESUME_FADE);
+    streaming.mix(&MixParams {
+        resume_fade: RESUME_FADE,
+        ..params()
+    });
     (streaming, asked)
 }
 
@@ -487,4 +498,42 @@ fn a_play_for_a_slot_waiting_to_be_resumed_takes_its_place() {
             Asked::Build(1),
         ]
     );
+}
+
+#[test]
+fn the_makers_are_told_their_threads_only_when_streams_are_rendered_ahead() {
+    let (mut streaming, asked) = streaming(1);
+    assert_eq!(streaming.threads(), 1);
+    let cores = std::thread::available_parallelism().map_or(1, std::num::NonZero::get);
+    let with = |lead: f32, spare_cores: u32, most_threads: u32| MixParams {
+        ahead: RenderAhead {
+            lead,
+            spare_cores,
+            most_threads,
+        },
+        ..params()
+    };
+    // Nothing rendered ahead: one thread, whatever the cores.
+    streaming.mix(&with(0.0, 0, 64));
+    assert_eq!(streaming.threads(), 1);
+    // The cores less the spare ones, within 1 and the most.
+    streaming.mix(&with(0.05, 0, 2));
+    assert_eq!(streaming.threads(), cores.min(2));
+    streaming.mix(&with(0.05, 64, 8));
+    assert_eq!(streaming.threads(), 1);
+    streaming.mix(&with(0.05, 1, 64));
+    assert_eq!(streaming.threads(), (cores - 1).max(1));
+    // A lead that is no time keeps the last; one past the ceiling is held to it.
+    streaming.mix(&with(f32::NAN, 1, 64));
+    assert_eq!(streaming.threads(), (cores - 1).max(1));
+    let told: Vec<usize> = (asked.lock().expect("asked").iter())
+        .filter_map(|asked| match asked {
+            Asked::Threads(n) => Some(*n),
+            _ => None,
+        })
+        .collect();
+    // Told on each change only (on a machine of three cores or more, every step a change).
+    if cores >= 3 {
+        assert_eq!(told, vec![2, 1, cores - 1]);
+    }
 }

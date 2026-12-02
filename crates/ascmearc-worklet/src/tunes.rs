@@ -36,12 +36,13 @@ pub const TUNES: usize = 3 * STREAMS;
 /// (docs/dev/music.md "Section players"): measured natively, the shipped pieces at the Music
 /// quality's Auto take at most about 3 MB at any rate, and at Max 5.5 MB (the *Vorspiel*) and
 /// 6.3 MB (the death music, its harps' delay lines) up to 96 kHz, less in wasm; a test holds
-/// them under a third of it. Max at a higher rate (the death music's 18.7 MB at 768 kHz) may
-/// find no room on the web and be silent, with a line for the log; Auto never does.
+/// them under a third of it. A tier whose stream would not fit a third (Max at a higher rate:
+/// the death music's 18.7 MB at 768 kHz) is built a tier lower by the worker (`builds.rs`), so
+/// no quality asked for is ever silent for want of room.
 pub const STREAM_ROOM: usize = 24 << 20;
 
 /// What is counted over a stream's measured need, for the allocator's own books.
-const SLACK: usize = 64 << 10;
+pub(crate) const SLACK: usize = 64 << 10;
 
 /// The room for the timed scores and their streams, for the limits' `music_kib`.
 pub fn room(music_kib: u32) -> usize {

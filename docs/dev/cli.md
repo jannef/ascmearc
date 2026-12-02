@@ -221,8 +221,13 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   waveforms, the spectrogram, the numbers, as `sfx --sheet` draws a sound's), and each `--zoom
   S` one of the 20 seconds from second S (`<stem>.<S>s.png`). `cargo xtask music --check
   [--bless]` holds the built-in pieces to what a built-in piece promises and to their golden
-  hashes (`tests/music/hashes.txt`; `--bless` writes them). `docs/dev/music.md` "The export",
-  "The timed score", "The check".
+  hashes (`tests/music/hashes.txt`; `--bless` writes them); with `--threads N` every golden is
+  rendered by a band of `N` threads (the desktop's render-ahead crew) and must hold to the bit.
+  `cargo xtask music --bench-ahead [--seconds S] [--threads N] [--rate HZ] [--quality Q]`
+  (`xtask/src/music_bench.rs`) times the audio thread's block with the *Vorspiel* rendered on
+  it and read from a ring rendered ahead, the blocks begun on the audio clock, and counts the
+  blocks that ran dry; nothing is played. `docs/dev/music.md` "The export", "The timed score",
+  "The check", "Rendered ahead".
 - **Fuzzing the ABC parser and the timed score**, `cargo xtask fuzz <abc | timed> [--minutes N]`
   (`xtask/src/fuzz.rs`): libFuzzer on `crates/ascmearc-score/fuzz` (seeded with the corpus) or
   `crates/ascmearc-music/fuzz` (seeded with small pieces packed) for N minutes (10); needs a nightly

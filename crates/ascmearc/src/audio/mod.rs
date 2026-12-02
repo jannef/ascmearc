@@ -38,7 +38,7 @@ mod world;
 use crate::client::watch::{Seen, Tracked};
 use crate::frontend::{
     Audio, AudioParams, BUS_ALERTS, BUS_COMBAT, BUS_INTERFACE, BUS_MAGIC, BUS_MUSIC, BUS_WORLD,
-    BUSES, BufferMaker, InputEvent, MixParams, Play, StreamMaker,
+    BUSES, BufferMaker, InputEvent, MixParams, Play, RenderAhead, StreamMaker,
 };
 use crate::game::Game;
 use crate::settings::AudioSettings;
@@ -349,6 +349,11 @@ fn mix_params(content: &Content) -> MixParams {
         cache_mb: sounds.limits().cache_mb as f32,
         resume_fade: mix.music.resume_fade as f32,
         music_kib: content.music().limits().music_kib,
+        ahead: RenderAhead {
+            lead: mix.music.ahead.lead as f32,
+            spare_cores: mix.music.ahead.spare_cores,
+            most_threads: mix.music.ahead.most_threads,
+        },
     }
 }
 

@@ -33,12 +33,19 @@
 //! - **Streams out and not back are capped** at [`OUT`], so that the garbage ring
 //!   (`TABLE + REFUSALS + 2 × STREAMS + 1`) can always take everything the audio side may hand
 //!   back with the buffers: a start past the cap waits here until one comes back.
+//! - **Rendered ahead** (`ahead.rs`): with the mix file's `[music.ahead].lead` above 0, every
+//!   stream a maker gives is wrapped in a reader of a ring that a render thread keeps that far
+//!   ahead, and the makers are told how many threads their streams may use
+//!   ([`StreamMaker::threads`]: the cores less `spare_cores`, at most `most_threads`, at least
+//!   1). A ring that ran dry is a line in the log, at most one a second.
 
+use super::ahead::{Ahead, LEAD_MAX};
 use super::callback::{Samples, Streamed};
 use super::mix::{Garbage, REFUSALS, Supply};
 use super::slots::{Left, STREAMS};
-use crate::frontend::{BUSES, Mark, Step, StreamCommand, StreamMaker};
+use crate::frontend::{BUSES, Mark, MixParams, RenderAhead, Step, StreamCommand, StreamMaker};
 use std::collections::{BTreeMap, VecDeque};
+use std::time::{Duration, Instant};
 
 /// The most streams on the supply ring, in the mixer, and on the garbage ring at once: what
 /// the garbage ring has room for besides one buffer a number of the table (all a mixer can
@@ -134,6 +141,14 @@ pub struct Streaming {
     /// Seconds a resumed stream fades in over (the mix file's `[music].resume_fade`): none
     /// before the first numbers, which come before any device is opened.
     resume_fade: f32,
+    /// How streams are rendered ahead: nothing before the first numbers.
+    render: RenderAhead,
+    /// The threads the makers were last told their streams may use.
+    threads: usize,
+    /// The render thread, started with the first stream rendered ahead.
+    ahead: Option<Ahead>,
+    /// What had run dry at the last line about it, and when that line was.
+    dry: ((u64, u64), Option<Instant>),
 }
 
 impl Streaming {
@@ -150,20 +165,53 @@ impl Streaming {
             out: 0,
             log: Vec::new(),
             resume_fade: 0.0,
+            render: RenderAhead::OFF,
+            threads: 1,
+            ahead: None,
+            dry: ((0, 0), None),
         }
     }
 
-    /// The mixer's numbers came: the resumes' fade. One that is not finite, or below 0, is
-    /// ignored.
-    pub fn mix(&mut self, resume_fade: f32) {
-        if time(resume_fade) {
-            self.resume_fade = resume_fade;
+    /// The mixer's numbers came: the resumes' fade, and how streams are rendered ahead (a lead
+    /// held within 0 and [`LEAD_MAX`]). A time that is not finite, or below 0, is ignored.
+    pub fn mix(&mut self, mix: &MixParams) {
+        if time(mix.resume_fade) {
+            self.resume_fade = mix.resume_fade;
+        }
+        let mut render = mix.ahead;
+        if !time(render.lead) {
+            render.lead = self.render.lead;
+        }
+        render.lead = render.lead.min(LEAD_MAX);
+        self.render = render;
+        let threads = threads(&render);
+        if threads != self.threads {
+            self.threads = threads;
+            for (_, maker) in &mut self.makers {
+                maker.threads(threads);
+            }
         }
     }
 
     /// Lines for the log since the last call.
     pub fn lines(&mut self) -> impl Iterator<Item = String> + '_ {
+        if let Some(ahead) = &self.ahead {
+            let ((before, last), now) = (self.dry, ahead.dry());
+            let quiet = last.is_none_or(|at| at.elapsed() >= Duration::from_secs(1));
+            if now.0 > before.0 && quiet {
+                self.log.push(format!(
+                    "music rendered ahead ran dry: {} block(s), {} frame(s) of silence so far",
+                    now.0, now.1
+                ));
+                self.dry = (now, Some(Instant::now()));
+            }
+        }
         self.log.drain(..)
+    }
+
+    /// The streams' threads, as the makers were last told.
+    pub fn threads(&self) -> usize {
+        self.threads
     }
 
     /// A frame's commands, in order.
@@ -354,7 +402,17 @@ impl Streaming {
                 }
                 match self.pieces.get(&piece).map(|p| p.built) {
                     Some(Built::No) => return,
-                    Some(Built::Yes) => self.play(slot, piece, bus, gain, fade),
+                    Some(Built::Yes) => {
+                        // The controls sent with it, given to the stream before it is rendered
+                        // ahead (and passed on behind its start as ever).
+                        let sets: Vec<(u16, f32)> = (self.slots[index].waiting.iter().skip(1))
+                            .map_while(|waiting| match *waiting {
+                                Waiting::Set { control, value } => Some((control, value)),
+                                _ => None,
+                            })
+                            .collect();
+                        self.play(slot, piece, (bus, gain, fade), &sets);
+                    }
                     Some(Built::Failed) | None => {
                         self.log
                             .push(format!("piece {piece} is not there to play: not played"));
@@ -368,8 +426,14 @@ impl Streaming {
     }
 
     /// A play made into a start.
-    fn play(&mut self, slot: u8, piece: u32, bus: u8, gain: f32, fade: f32) {
-        let Some(stream) = self.stream(piece, None) else {
+    fn play(
+        &mut self,
+        slot: u8,
+        piece: u32,
+        (bus, gain, fade): (u8, f32, f32),
+        sets: &[(u16, f32)],
+    ) {
+        let Some(stream) = self.stream(piece, None, sets) else {
             return;
         };
         self.serial = self.serial.wrapping_add(1);
@@ -399,7 +463,7 @@ impl Streaming {
         let Some(current) = shadow.current.take() else {
             return;
         };
-        let Some(stream) = self.stream(current.piece, current.mark) else {
+        let Some(stream) = self.stream(current.piece, current.mark, &current.controls) else {
             return;
         };
         self.serial = self.serial.wrapping_add(1);
@@ -426,14 +490,41 @@ impl Streaming {
         });
     }
 
-    /// A stream of `piece` from its maker, or a line for the log.
-    fn stream(&mut self, piece: u32, resume: Option<Mark>) -> Option<Streamed> {
+    /// A stream of `piece` from its maker, or a line for the log; with a lead, given `sets`
+    /// and wrapped in a reader of a ring kept ahead (`ahead.rs`).
+    fn stream(
+        &mut self,
+        piece: u32,
+        resume: Option<Mark>,
+        sets: &[(u16, f32)],
+    ) -> Option<Streamed> {
         let maker = self.pieces.get(&piece)?.maker;
         let stream = self.makers[maker].1.play(piece, resume);
-        if stream.is_none() {
+        let Some(mut stream) = stream else {
             self.log.push(format!("piece {piece} gave no stream"));
+            return None;
+        };
+        let (Some(rate), lead) = (self.rate, self.render.lead) else {
+            return Some(stream);
+        };
+        if lead <= 0.0 {
+            return Some(stream);
         }
-        stream
+        // Rendered ahead, a control reaches the stream a lead after it is set: the controls
+        // that come with its start are its own from its first frame.
+        for &(control, value) in sets {
+            stream.set(control, value);
+        }
+        if self.ahead.is_none() {
+            self.ahead = Ahead::start();
+            if self.ahead.is_none() {
+                self.log
+                    .push("no thread to render music ahead: it renders on the audio thread".into());
+                self.render.lead = 0.0;
+                return Some(stream);
+            }
+        }
+        Some(self.ahead.as_mut()?.wrap(stream, rate, lead))
     }
 
     /// A device is open at `rate`: the makers are told, and what is to be resumed may go once
@@ -618,6 +709,20 @@ impl std::fmt::Debug for Streaming {
 }
 
 /// A linear gain: finite and not negative.
+/// The threads a stream may render on: the cores less `spare_cores`, at most `most_threads`, at
+/// least 1; 1 when nothing is rendered ahead.
+fn threads(render: &RenderAhead) -> usize {
+    if render.lead <= 0.0 {
+        return 1;
+    }
+    let cores = std::thread::available_parallelism().map_or(1, std::num::NonZero::get);
+    let most = usize::try_from(render.most_threads)
+        .unwrap_or(usize::MAX)
+        .max(1);
+    let spare = usize::try_from(render.spare_cores).unwrap_or(usize::MAX);
+    cores.saturating_sub(spare).clamp(1, most)
+}
+
 fn level(gain: f32) -> bool {
     gain.is_finite() && gain >= 0.0
 }

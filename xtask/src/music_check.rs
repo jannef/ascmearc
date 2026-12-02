@@ -18,7 +18,9 @@
 //!   resumed there, as after a device change), at 48 kHz; against
 //!   `tests/music/hashes.txt`, with its loudness and peak beside each hash so a changed hash
 //!   comes with a readable reason. `--bless` writes the file instead: a change to it is made
-//!   deliberately, and its PR says why and posts the WAV.
+//!   deliberately, and its PR says why and posts the WAV. `--threads N` renders every golden
+//!   with a band of `N` threads (`ascmearc_music::Band`, the desktop's render-ahead crew) in
+//!   place of one: the file must hold, to the bit.
 //!
 //! It prints each piece's voice peak and its cost at each tier, and the tier, rate, and hold
 //! Auto times it at on each device rate. A release build: the renders take a minute or two.
@@ -28,7 +30,7 @@ use std::fs;
 
 use ascmearc_core::content::Content;
 use ascmearc_music::pack::TIERS;
-use ascmearc_music::{MusicStream, Part, Piece, Quality, Timed};
+use ascmearc_music::{Band, MusicStream, Part, Piece, Quality, Timed};
 use ascmearc_score::abc::ast::{
     BodyLine, Decoration, DirectiveArgs, DirectiveValue, Element, Field, FieldValue, HeaderLine,
     Mark, Section,
@@ -64,7 +66,7 @@ const HAND: &[&str] = &[
     "0", "1", "2", "3", "4", "5", "+", "open", "thumb", "snap", "upbow", "downbow",
 ];
 
-pub(crate) fn check(bless: bool) -> Result<(), String> {
+pub(crate) fn check(bless: bool, threads: Option<usize>) -> Result<(), String> {
     let files = ascmearc_assets::files();
     let content = Content::load(&files).map_err(|e| format!("the content does not load: {e}"))?;
     let music = content.music();
@@ -122,12 +124,12 @@ pub(crate) fn check(bless: bool) -> Result<(), String> {
         println!("  Auto times it at {}", rates.join(", "));
         if read.looped.is_some() {
             for rate in GOLDEN_RATES {
-                let line = golden(&piece.packed, (rate, 0))
+                let line = golden(&piece.packed, (rate, 0), threads)
                     .map_err(|e| format!("{} at {rate} Hz: {e}", piece.id))?;
                 writeln!(hashes, "{} low {line}", piece.id).expect("a string takes it");
             }
             for t in 1..TIERS as u8 {
-                let line = golden_middle(&piece.packed, (48_000, t))
+                let line = golden_middle(&piece.packed, (48_000, t), threads)
                     .map_err(|e| format!("{} at tier {t}: {e}", piece.id))?;
                 let name = Quality::Tier(t).id();
                 writeln!(hashes, "{} {name} {line}", piece.id).expect("a string takes it");
@@ -189,19 +191,46 @@ fn difference(kept: &str, now: &str) -> String {
 }
 
 /// One golden line of a piece at `rate` and tier `tier`: its lead, a pass, and [`INTO_NEXT`]
-/// seconds.
-fn golden(packed: &[u8], (rate, tier): (u32, u8)) -> Result<String, String> {
+/// seconds; with `threads`, rendered by a band of them.
+fn golden(
+    packed: &[u8],
+    (rate, tier): (u32, u8),
+    threads: Option<usize>,
+) -> Result<String, String> {
     let quality = Quality::Tier(tier);
     let timed = Timed::build(packed, rate, quality).map_err(|e| e.0)?;
     let o = timed.origins();
     let frames = (o.origin + o.q + INTO_NEXT * u64::from(timed.rate())) * u64::from(timed.hold());
-    let out = ascmearc_music::render(packed, (rate, quality), &[512], frames).map_err(|e| e.0)?;
+    let out = match threads {
+        None => ascmearc_music::render(packed, (rate, quality), &[512], frames).map_err(|e| e.0)?,
+        Some(n) => banded(timed.shared(), None, n, frames)?,
+    };
     Ok(line(&out, rate, frames))
+}
+
+/// `frames` of a stream of `timed` (from `mark`) whose voices a band of `threads` renders, in
+/// blocks of 512 as the goldens are.
+fn banded(
+    timed: Timed<std::sync::Arc<[u8]>>,
+    mark: Option<ascmearc_music::Mark>,
+    threads: usize,
+    frames: u64,
+) -> Result<Vec<f32>, String> {
+    let mut stream = MusicStream::with_crew(timed, mark, Band::new(threads)).map_err(|e| e.0)?;
+    let mut out = vec![0.0_f32; 2 * frames as usize];
+    for block in out.chunks_mut(2 * 512) {
+        stream.render(block);
+    }
+    Ok(out)
 }
 
 /// One golden line of a piece at `rate` and tier `tier`: [`TIER_SECONDS`] of a stream resumed
 /// in the middle of its first pass.
-fn golden_middle(packed: &[u8], (rate, tier): (u32, u8)) -> Result<String, String> {
+fn golden_middle(
+    packed: &[u8],
+    (rate, tier): (u32, u8),
+    threads: Option<usize>,
+) -> Result<String, String> {
     let timed = Timed::build(packed, rate, Quality::Tier(tier)).map_err(|e| e.0)?;
     let o = timed.origins();
     let mark = ascmearc_music::Mark {
@@ -209,8 +238,15 @@ fn golden_middle(packed: &[u8], (rate, tier): (u32, u8)) -> Result<String, Strin
         frames: o.origin + o.q / 2,
         rate: timed.rate(),
     };
-    let mut stream = MusicStream::at(timed, mark).map_err(|e| e.0)?;
     let frames = TIER_SECONDS * u64::from(rate);
+    if let Some(n) = threads {
+        return Ok(line(
+            &banded(timed.shared(), Some(mark), n, frames)?,
+            rate,
+            frames,
+        ));
+    }
+    let mut stream = MusicStream::at(timed, mark).map_err(|e| e.0)?;
     let mut out = vec![0.0_f32; 2 * frames as usize];
     for block in out.chunks_mut(2 * 512) {
         stream.render(block);

@@ -373,6 +373,21 @@ fn every_mix_number_is_in_its_range_and_the_refusal_names_the_mix_file() {
             "wake = 2.0",
             "`setup.wake` is 2: it goes from 0.01 to 1",
         ),
+        (
+            "lead = 0.075",
+            "lead = 0.6",
+            "`music.ahead.lead` is 0.6: it goes from 0 to 0.5",
+        ),
+        (
+            "spare_cores = 2",
+            "spare_cores = 65",
+            "`music.ahead.spare_cores` is 65: it goes from 0 to 64",
+        ),
+        (
+            "most_threads = 8",
+            "most_threads = 0",
+            "`music.ahead.most_threads` is 0: it goes from 1 to 64",
+        ),
     ] {
         assert_eq!(
             refused_with(mix, from, to),

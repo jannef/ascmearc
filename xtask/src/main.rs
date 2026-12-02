@@ -79,6 +79,7 @@ mod lang;
 mod licence_files;
 mod licenses;
 mod music;
+mod music_bench;
 mod music_check;
 mod pr_assets;
 mod sfx;

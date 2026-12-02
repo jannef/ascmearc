@@ -135,6 +135,31 @@ pub struct MixParams {
     /// docs/design/music.md §11.4): what the web's worklet makes room for when it starts, its
     /// memory being fixed from then on. The mixer does not read it.
     pub music_kib: u32,
+    /// How the desktop renders its streams ahead of the audio thread (the mix file's
+    /// `[music.ahead]`). The mixer does not read it, nor the web.
+    pub ahead: RenderAhead,
+}
+
+/// The streams rendered ahead of the audio clock on threads of their own (docs/dev/client.md
+/// "Rendered ahead"): the mix file's `[music.ahead]`, read by the desktop's set-up thread.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RenderAhead {
+    /// Seconds a stream is rendered ahead of what is heard; 0 renders it on the audio thread.
+    pub lead: f32,
+    /// Cores left to the rest of the game: a stream's voices are rendered on the others, on at
+    /// least one thread.
+    pub spare_cores: u32,
+    /// And on at most this many.
+    pub most_threads: u32,
+}
+
+impl RenderAhead {
+    /// Nothing rendered ahead: every stream on the audio thread, as on the web.
+    pub const OFF: RenderAhead = RenderAhead {
+        lead: 0.0,
+        spare_cores: 0,
+        most_threads: 1,
+    };
 }
 
 /// Every sound, as bytes the host does not read. Immutable; handed over once.
@@ -189,13 +214,17 @@ pub trait BufferMaker: Send {
 /// slot's own, on a bus.
 pub trait Stream: Send {
     /// The next frames, stereo and interleaved, at the device's rate: `out` is wholly written.
-    /// On the audio thread: it allocates nothing, frees nothing, locks nothing, and does no
-    /// I/O. Returns whether there is more to come; after `false` it is not asked again.
+    /// It allocates nothing, frees nothing, locks nothing, and does no I/O when it is on the
+    /// audio thread (the web's, and the desktop's with nothing rendered ahead); a stream the
+    /// desktop renders ahead (`audio/ahead.rs`) is rendered on a thread of the set-up thread's,
+    /// where it may wait for threads of its maker's own ([`StreamMaker::threads`]). Returns
+    /// whether there is more to come; after `false` it is not asked again.
     fn render(&mut self, out: &mut [f32]) -> bool;
-    /// A control of its maker's own (music: 0 is mono). On the audio thread, between blocks.
+    /// A control of its maker's own (music: 0 is mono). Between two blocks, on the thread that
+    /// renders it.
     fn set(&mut self, control: u16, value: f32);
-    /// Where it has got to. Never called while `render` may be: on the desktop, only once the
-    /// stream has left the audio thread; in the worklet, between two blocks.
+    /// Where it has got to. Never called while `render` may be: on the thread that renders it,
+    /// between two blocks, or once the stream has left the audio thread.
     fn mark(&self) -> Mark;
 }
 
@@ -239,6 +268,11 @@ pub trait StreamMaker: Send {
     fn play(&mut self, piece: u32, resume: Option<Mark>) -> Option<Box<dyn Stream>>;
     /// The piece's bytes, and all built from them, are not needed again.
     fn forget(&mut self, piece: u32);
+    /// How many threads a stream made from now on may render on: 1 unless the host renders
+    /// its streams ahead of the audio thread, never on it. Nothing by default.
+    fn threads(&mut self, threads: usize) {
+        let _ = threads;
+    }
 }
 
 /// What a frame asks of the streams, client to host. Plain data, so that a frame keeps its

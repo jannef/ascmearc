@@ -16,11 +16,17 @@
 //! - **What a stream of it takes** is measured when a piece is built: a stream is made of it
 //!   here, as the worklet will make one, with the allocator's count beside it, and dropped
 //!   ([`crate::counting::measure`]). The worklet counts that against its fixed room.
+//! - **The quality is held to the room** (the owner, 2026-12-02: the music is never silent for
+//!   want of room): a stream that needs more than a third of the worklet's stream room
+//!   ([`STREAM_ROOM`]) is built again at the tier below, down to the lowest, which every
+//!   shipped piece fits at every rate. So Max (or any tier) on a page plays the highest tier
+//!   that fits; the desktop plays what was asked.
 //! - **There is no reopening on a page** (an `AudioContext` keeps its rate for its life), so
 //!   there is no shadow and no resume: what the desktop's set-up thread keeps for a new device
 //!   is not needed here.
 
 use crate::counting;
+use crate::tunes::{SLACK, STREAM_ROOM};
 use ascmearc_engine::audio::{STREAMS, wire};
 use ascmearc_engine::frontend::StreamCommand;
 use ascmearc_music::{Build, MusicStream, Progress, Quality, Timed};
@@ -265,9 +271,19 @@ impl Builds {
             self.failed(piece, &error.0);
             return;
         }
-        if let Some(known) = self.pieces.get_mut(&piece) {
-            known.state = State::Sent;
+        let Some(known) = self.pieces.get_mut(&piece) else {
+            return;
+        };
+        if need + SLACK > STREAM_ROOM / 3 && timed.tier() > 0 {
+            // Too large for the room: the tier below, built again.
+            known.quality = Quality::Tier(timed.tier() as u8 - 1);
+            self.lines.push_back(format!(
+                "piece {piece}: played at {} to fit the page's memory",
+                known.quality.id()
+            ));
+            return;
         }
+        known.state = State::Sent;
         self.out.push_back(Out::Piece {
             piece,
             bytes: timed.bytes().to_vec(),

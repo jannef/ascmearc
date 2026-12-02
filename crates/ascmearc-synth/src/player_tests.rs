@@ -549,6 +549,81 @@ fn blocks_do_not_matter() {
     }
 }
 
+/// [`play`] with the player's places in `groups` groups, rendered in turn (`crew.rs`).
+fn play_in(
+    (player, groups): (&mut Player, usize),
+    tables: &Lists,
+    notes: &[(u64, Start)],
+    frames: usize,
+    blocks: &[usize],
+) -> Vec<f32> {
+    let mut out = vec![0.0_f32; 2 * frames];
+    let mut done = 0;
+    let mut next = 0;
+    let mut sizes = blocks.iter().cycle();
+    let mut crew = InTurn(groups);
+    while done < frames {
+        let size = (*sizes.next().expect("a size")).min(frames - done);
+        let end = player.position() + size as u64;
+        while next < notes.len() && notes[next].0 < end {
+            let (sample, start) = &notes[next];
+            let offset = sample.checked_sub(player.position()).expect("in order");
+            player.start(start, u32::try_from(offset).expect("an offset"));
+            next += 1;
+        }
+        player.render_with(tables, &mut crew, &mut out[2 * done..2 * (done + size)]);
+        done += size;
+    }
+    clean(&out);
+    out
+}
+
+#[test]
+fn groups_do_not_matter() {
+    let (patches, tables, notes) = busy();
+    // The same notes again, each a section of five players: entries late, places spread.
+    let sections: Vec<(u64, Start)> = (notes.iter())
+        .map(|(sample, start)| {
+            let mut start = start.clone();
+            (start.players, start.section) = (5, start.seed + 7);
+            (*sample, start)
+        })
+        .collect();
+    let setup = |voices: usize| Setup {
+        patches: (patches.iter())
+            .map(|sound| Patch {
+                sound: sound.clone(),
+                level: 0.0,
+            })
+            .collect(),
+        voices,
+        steal_fade: 0.008,
+        players: crate::section::Players::DEFAULT,
+    };
+    // Four voices for twelve notes (some give way), and room for every section's players;
+    // then fewer voices than sections need (players give way, and some find no place).
+    for (notes, voices) in [(&notes, 4), (&sections, 64), (&sections, 9)] {
+        for rate in [8000, 44100, 48000, 96000] {
+            let frames = 9000;
+            let alone = Player::new(&setup(voices), rate).expect("a player");
+            let whole = play_in((&mut alone.clone(), 1), &tables, notes, frames, &[512]);
+            assert!(whole.iter().any(|&x| x != 0.0));
+            for groups in [2, 3, 8, 2 * voices, 1000] {
+                let mut grouped = Player::new_in(&setup(voices), rate, groups).expect("a player");
+                assert_eq!(grouped.groups.len(), groups.min(2 * voices));
+                for blocks in [&[512][..], &[7, 64, 1, 300]] {
+                    grouped.reset();
+                    let out = play_in((&mut grouped, groups), &tables, notes, frames, blocks);
+                    assert!(
+                        whole == out,
+                        "{voices} voices at {rate} Hz in {groups} groups, blocks of {blocks:?}"
+                    );
+                }
+            }
+        }
+    }
+}
+
 #[test]
 fn a_reset_player_plays_as_a_new_one() {
     let (patches, tables, notes) = busy();

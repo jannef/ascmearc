@@ -25,12 +25,16 @@
 //! - `setup`: the set-up thread: the device opened and reopened, the buffers made and kept.
 //! - `streaming`: the set-up thread's streams: the makers, the pieces built, each slot's
 //!   shadow, and the music resumed after a device change.
+//! - `ahead`: the streams rendered ahead of the audio clock, on a thread of their own, into
+//!   rings the audio thread only reads.
 //! - `callback`: the audio thread's state: the mixer and its ends of the rings.
 //! - `system`: what the set-up thread needs of a platform.
 //!
 //! And `audio-device` the platform: `device`, cpal's devices and, on macOS, where CoreAudio
 //! says the speakers are.
 
+#[cfg(feature = "audio-output")]
+pub mod ahead;
 #[cfg(feature = "audio-output")]
 pub mod callback;
 #[cfg(feature = "audio-device")]

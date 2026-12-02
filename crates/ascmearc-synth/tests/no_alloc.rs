@@ -6,6 +6,7 @@
 //!
 //! A test of its own binary, since the allocator is the whole program's.
 
+use ascmearc_synth::InTurn;
 use ascmearc_synth::player::{Param, Patch, Player, Ramp, Setup, Start, Tables};
 use ascmearc_synth::{
     Category, Echo, Finish, Jitter, Jump, Layer, Loudness, MAX_PARTIALS, Move, Partial, Pluck,
@@ -438,8 +439,10 @@ fn the_note_player_allocates_nothing() {
     let mut block = vec![0.0_f32; 2 * 4096];
     let mut rendered = 0_u64;
     let mut peak = 0.0_f32;
-    for rate in [8000, 48000, 768_000] {
-        let mut player = Player::new(&setup, rate).expect("the setup is accepted");
+    // In one group, and in three rendered in turn (`crew.rs`): each place's samples apart.
+    for (rate, groups) in [(8000, 1), (48000, 1), (768_000, 1), (48000, 3)] {
+        let mut player = Player::new_in(&setup, rate, groups).expect("the setup is accepted");
+        let mut crew = InTurn(groups);
         assert_no_alloc(|| {
             for round in 0..2 {
                 let sizes = [1_usize, 37, 256, 4096, 300, 999, 64, 1, 2000, 128];
@@ -450,7 +453,7 @@ fn the_note_player_allocates_nothing() {
                     player.start(&start(index), (index % 3) as u32);
                     player.start(&start(index + 1), 0);
                     player.set_mono(index == 6);
-                    player.render(&tables, &mut block[..2 * size]);
+                    player.render_with(&tables, &mut crew, &mut block[..2 * size]);
                     rendered += size as u64;
                     peak = block.iter().fold(peak, |peak, x| peak.max(x.abs()));
                 }
@@ -463,7 +466,8 @@ fn the_note_player_allocates_nothing() {
         });
     }
     println!(
-        "the note player: {rendered} frames at 8, 48, and 768 kHz under assert_no_alloc, \
+        "the note player: {rendered} frames at 8, 48, and 768 kHz, and in groups, under \
+         assert_no_alloc, \
          peak {peak}: no allocation"
     );
     assert!(peak > 0.01, "the notes made a sound: {peak}");
