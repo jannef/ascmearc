@@ -399,6 +399,10 @@ The test world (`assets/campaigns/showcase/`, the `showcase` feature):
   (`Settings::effective_effects(force)`). With `--freeze-time`, particle bursts from the last
   turn's events (a `--replay`'s last step) show a fixed moment of their life; fades complete
   instantly.
+- `--no-audio`: a launch without sound, whatever the settings say: the client gives the host no
+  maker, so no audio device is opened and no set-up thread started (`crates/ascmearc/src/audio/`;
+  docs/dev/audio.md "In the game"). A capture, a clip, and the headless host have no sound
+  either way.
 - `--config-dir DIR` keeps `settings.toml` in DIR; captures and replays otherwise use default
   settings and never write the file.
 - `--lang CODE`: show the game in the language `CODE` (a folder under `assets/lang/` with a

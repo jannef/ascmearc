@@ -129,6 +129,9 @@ pub struct Client {
     save_commands: Queue<SaveCommand>,
     /// The menu choices of this frame's input.
     choices: Queue<MenuChoice>,
+    /// What should be heard: the levels, the mixer's numbers, the sound set
+    /// (`crate::audio`). Nothing of a sound is made on this thread.
+    sound: crate::audio::Sound,
 }
 
 impl std::fmt::Debug for Client {
@@ -177,6 +180,7 @@ impl Client {
             actions: Queue::default(),
             save_commands: Queue::default(),
             choices: Queue::default(),
+            sound: crate::audio::Sound::new(args.no_audio),
         };
         client.map.morph_demo = args.morph;
         client.start(start.notice.as_deref());
@@ -202,10 +206,8 @@ impl Client {
         for event in input {
             match event {
                 InputEvent::Key(key) => self.keys.0.push(key.clone()),
-                // The client makes no sound yet: it gives the host no maker, so no device opens.
-                InputEvent::FocusLost
-                | InputEvent::AudioOpened { .. }
-                | InputEvent::AudioClosed => {}
+                InputEvent::FocusLost => {}
+                InputEvent::AudioOpened { .. } | InputEvent::AudioClosed => self.sound.event(event),
                 InputEvent::SurfaceLost => self.resend = true,
                 InputEvent::CloseRequested => closing = true,
                 &InputEvent::Resized { size, scale } => {
@@ -299,9 +301,15 @@ impl Client {
             },
             quit,
             capture: self.capture_due(),
-            audio: crate::frontend::Audio::default(),
+            audio: (self.sound).frame(&self.settings.audio, &self.content.0),
             measure_fill: std::mem::take(&mut self.machine.ask),
         }
+    }
+
+    /// The maker of the sound's buffers, for the host to render with on its set-up thread
+    /// (docs/design/audio.md §2.4); none with `--no-audio`.
+    pub fn sound(&mut self) -> Option<Box<dyn crate::frontend::BufferMaker>> {
+        self.sound.maker()
     }
 
     /// Whether a frame will ask for a capture (`--capture` or `--clip`, not yet all asked

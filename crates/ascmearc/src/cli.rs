@@ -76,6 +76,11 @@ pub struct Args {
     #[arg(long)]
     pub reduced_effects: bool,
 
+    /// Launch without sound, whatever the settings say: no audio device is opened and no sound
+    /// is made. Captures, clips, and the headless host never have sound.
+    #[arg(long)]
+    pub no_audio: bool,
+
     /// Show the game in this language, by code (a folder under `assets/lang/`: `en`), for this
     /// launch, as if chosen in the settings; a code the content lacks stops the game. Captures
     /// and replays are English without it.

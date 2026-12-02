@@ -4,7 +4,6 @@ expression: shown
 ---
  Welcome to Showcase. Press ? for controls.
                     ┌─ Settings ───────────────────────────────────────────────┐
-                    │                                                          │
                     │ > Font size           < 18 px >                          │
                     │   Reduced effects       Off                              │
                     │     Glyph animation     On                               │
@@ -22,12 +21,13 @@ expression: shown
                     │   Clock                 24-hour                          │
                     │   Temperature           °C (Celsius)                     │
                     │   Language              English                          │
-                    │                                                          │
-                    │   Where are my files?                                    │
-                    │   Reset to defaults                                      │
-                    │   Back                                                   │
+                    │ Sound                                                    │
+                    │   Sound effects         On                               │
+                    │   Volume                60 %                             │
+                    │   Interface             100 %                            │
+                    │   Game                  100 %                            │
+                    │   Alerts                100 %                            │
+                    │   Mute in background    On                             ↓ │
                     │ Size of the glyphs, in logical pixels.                   │
-                    │ Sample: legible text, then  [ marked ]  and  * flagged * │
-                    │ Sample accent text                                       │
                     │ ↑↓ select   ←→ change   Esc back                         │
                     └──────────────────────────────────────────────────────────┘

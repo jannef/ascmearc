@@ -1,4 +1,4 @@
-//! Player settings: font size, reduced effects, color palette, key bindings.
+//! Player settings: font size, reduced effects, color palette, sound, key bindings.
 //!
 //! They live in `settings.toml` in the platform config directory, or under the key
 //! `ascmearc/settings.toml` in the browser's local storage on the web (`storage.rs`). A missing or damaged file means defaults
@@ -29,6 +29,17 @@
 //! weather = true          # rain falling, splashing, and rings on water
 //! blood = true            # blood stains; not part of reduced effects
 //!
+//! [audio]                 # sound (`audio.rs`; docs/design/audio.md §7)
+//! sound = true            # off: nothing is rendered and nothing plays
+//! master = 60             # percent, 0 to 100; the rows below are each against it
+//! interface = 100
+//! game = 100
+//! alerts = 100
+//! mute_unfocused = true   # desktop: silent while another window is active
+//! mono = false            # the same in both ears
+//! speakers = "auto"       # "auto", "mono", "stereo", "2.1", "quad", "5.1", "7.1"
+//! reduced = false         # reduced audio
+//!
 //! [particle_detect]       # what the game picked `particle_amount` for; gone once the player picks
 //! adapter = "Apple M5"    # the GPU's name, as the host said it
 //! probe = 1               # the version of the host's fill measure
@@ -38,6 +49,7 @@
 //! move_n = ["k", "Numpad8", "ArrowUp"]
 //! ```
 
+pub mod audio;
 pub mod bindings;
 pub mod clock;
 pub mod fixed;
@@ -54,6 +66,7 @@ use crate::storage::{self, Backend, Folder};
 use crate::ui::text::{UiText, settings as T, ui_with};
 use ascmearc_core::lang::Arg;
 use ascmearc_core::temperature::Temperature;
+pub use audio::AudioSettings;
 pub use clock::Clock;
 pub use palette::{Palette, Role};
 pub use particle_amount::{AmountSource, ParticleAmount};
@@ -92,6 +105,8 @@ pub struct Settings {
     /// How many particles a frame may hold, and where that came from (`particle_amount.rs`).
     pub particle_amount: ParticleAmount,
     pub particle_source: AmountSource,
+    /// The `[audio]` table: sound on or off, the volume rows, the speakers.
+    pub audio: AudioSettings,
 }
 
 /// How temperatures are shown: degrees Celsius (the default) or
@@ -296,6 +311,7 @@ impl Default for Settings {
             mods: Vec::new(),
             particle_amount: ParticleAmount::Max,
             particle_source: AmountSource::Unchosen,
+            audio: AudioSettings::default(),
         }
     }
 }
@@ -351,6 +367,7 @@ pub fn parse(text: &str) -> Loaded {
             "font_px",
             "reduced_effects",
             "effects",
+            "audio",
             "palette",
             "clock",
             "temperature",
@@ -424,6 +441,13 @@ pub fn parse(text: &str) -> Loaded {
         }
         Some(value) => warnings.push(format!(
             "effects must be a table, not {value}; using the defaults"
+        )),
+        None => {}
+    }
+    match table.get("audio") {
+        Some(toml::Value::Table(t)) => settings.audio = AudioSettings::read(t, &mut warnings),
+        Some(value) => warnings.push(format!(
+            "audio must be a table, not {value}; using the defaults"
         )),
         None => {}
     }
@@ -518,6 +542,7 @@ struct FileOut<'a> {
     #[serde(skip_serializing_if = "<[String]>::is_empty")]
     mods: &'a [String],
     effects: std::collections::BTreeMap<&'static str, toml::Value>,
+    audio: toml::Table,
     #[serde(skip_serializing_if = "Option::is_none")]
     particle_detect: Option<particle_amount::DetectedOut<'a>>,
     bindings: std::collections::BTreeMap<String, Vec<String>>,
@@ -547,6 +572,7 @@ pub fn to_toml(settings: &Settings, bindings: &Bindings) -> String {
         language: &settings.language,
         mods: &settings.mods,
         effects: effects_out(settings),
+        audio: settings.audio.table(),
         particle_detect: particle_amount::DetectedOut::of(&settings.particle_source),
         bindings: bindings.to_map(),
     };
@@ -780,6 +806,12 @@ mod tests {
             mods: vec!["pride_month".into(), "other".into()],
             particle_amount: ParticleAmount::Low,
             particle_source: AmountSource::Player,
+            audio: AudioSettings {
+                master: 40,
+                speakers: crate::frontend::Speakers::TwoOne,
+                mono: true,
+                ..AudioSettings::default()
+            },
         };
         let mut bindings = Bindings::default();
         bindings

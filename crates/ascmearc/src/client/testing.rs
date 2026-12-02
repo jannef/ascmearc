@@ -61,6 +61,7 @@ impl Client {
             actions: Queue::default(),
             save_commands: Queue::default(),
             choices: Queue::default(),
+            sound: crate::audio::Sound::new(args.no_audio),
         }
     }
 
