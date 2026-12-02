@@ -243,6 +243,30 @@ fn note_offset(ramps: &[&NoteRamp], t: Time) -> Fixed {
     }
 }
 
+/// The most a note's gain ramps raise it, at least 0. A volume cannot rise above its full
+/// value, so a ramped note's velocity carries its peak and its volume falls from there: the
+/// sum is the note's level at every step.
+fn peak(score: &Score, note: NoteId) -> Fixed {
+    note_ramps(score, note, NoteParam::Gain)
+        .iter()
+        .flat_map(|r| [r.start, r.end])
+        .max()
+        .unwrap_or(Fixed::ZERO)
+        .max(Fixed::ZERO)
+}
+
+/// A note's velocity level: its gain and its ramps' peak.
+fn onset_gain(score: &Score, note: NoteId) -> Fixed {
+    let n = &score.notes[note as usize];
+    n.gain.checked_add(peak(score, note)).unwrap_or(n.gain)
+}
+
+/// A note's gain ramps at `t`, less their peak: at most 0.
+fn below_peak(score: &Score, note: NoteId, t: Time) -> Fixed {
+    let off = note_offset(&note_ramps(score, note, NoteParam::Gain), t);
+    off.checked_sub(peak(score, note)).unwrap_or(off)
+}
+
 /// The positions a note's ramps are stepped at.
 fn note_steps(ramps: &[&NoteRamp]) -> Vec<Time> {
     let mut out: Vec<Time> = ramps.iter().flat_map(|r| steps(r.from, r.to)).collect();

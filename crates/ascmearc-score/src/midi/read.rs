@@ -111,15 +111,9 @@ pub(super) fn smf(bytes: &[u8]) -> Read {
                         ChannelVoiceMsg::ProgramChange { program } => {
                             out.programs.push((ch, tick, program));
                         }
-                        ChannelVoiceMsg::ControlChange { control } => match control {
-                            ControlChange::Volume(v) => {
-                                out.controls.push((ch, tick, 7, u32::from(v >> 7)));
-                            }
-                            ControlChange::Pan(v) => {
-                                out.controls.push((ch, tick, 10, u32::from(v >> 7)));
-                            }
-                            _ => {}
-                        },
+                        ChannelVoiceMsg::ControlChange {
+                            control: ControlChange::CC { control, value },
+                        } => out.controls.push((ch, tick, control, u32::from(value))),
                         ChannelVoiceMsg::PitchBend { bend } => {
                             out.controls.push((ch, tick, 0xE0, u32::from(bend)));
                         }

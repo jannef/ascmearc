@@ -21,8 +21,8 @@ use crate::time::Time;
 
 use super::level::{pan7, velocity7, volume7};
 use super::{
-    Clock, Error, Meter, channel_gain, channel_pan, conductor_times, lane_steps, meters,
-    note_offset, note_ramps, note_steps, per_quarter, place, tempos,
+    Clock, Error, Meter, below_peak, channel_gain, channel_pan, conductor_times, lane_steps, meters,
+    note_offset, note_ramps, note_steps, onset_gain, per_quarter, place, tempos,
 };
 use crate::score::ChanParam;
 
@@ -125,6 +125,10 @@ impl Plan {
                         end <= n.onset || (!ramped && !other_ramped && pitch != n.pitch)
                     })
                 };
+                let unison = lanes.iter().any(|(_, s)| {
+                    s.iter().any(|&(end, p, _)| end > n.onset && p == n.pitch)
+                });
+                let why = if unison { "a unison" } else { "its own ramps" };
                 let k = match lanes.iter().position(|(_, s)| free(s)) {
                     Some(k) => k,
                     None => {
@@ -143,14 +147,6 @@ impl Plan {
                     }
                 };
                 let (lane, sounding) = &mut lanes[k];
-                let why = if sounding
-                    .iter()
-                    .any(|&(end, p, _)| end > n.onset && p == n.pitch)
-                {
-                    "a unison"
-                } else {
-                    "its own ramps"
-                };
                 sounding.retain(|&(end, _, _)| end > n.onset);
                 sounding.push((n.end(), n.pitch, ramped));
                 lane.notes.push(n.id);
@@ -245,7 +241,7 @@ impl Lane {
     fn volume(&self, score: &Score, t: Time) -> u8 {
         let mut db = channel_gain(score, self.voice, t);
         if let Some(n) = self.ramped_at(score, t) {
-            let off = note_offset(&note_ramps(score, n, NoteParam::Gain), t);
+            let off = below_peak(score, n, t);
             db = db.checked_add(off).unwrap_or(db);
         }
         volume7(db)
@@ -364,7 +360,7 @@ fn voice(score: &Score, clock: &Clock, k: usize, v: &VoicePlan) -> Result<Vec<u8
             let off = clock.at(score, n.end(), TICK_MAX)?;
             end = end.max(off);
             let k = key(score, id)?;
-            events.push((on, ON, vec![0x90 | ch, k, velocity7(n.gain)]));
+            events.push((on, ON, vec![0x90 | ch, k, velocity7(onset_gain(score, id))]));
             events.push((off, OFF, vec![0x80 | ch, k, 64]));
         }
         for &(id, why) in &lane.moved {

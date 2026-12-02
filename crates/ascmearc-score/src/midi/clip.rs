@@ -37,8 +37,8 @@ use crate::time::Time;
 
 use super::level::{pan32, velocity16, volume32};
 use super::{
-    Clock, Error, channel_gain, channel_pan, conductor_times, lane_steps, meters, note_offset,
-    note_ramps, note_steps, per_quarter, place, tempos,
+    Clock, Error, below_peak, channel_gain, channel_pan, conductor_times, lane_steps, meters, note_offset,
+    note_ramps, note_steps, onset_gain, per_quarter, place, tempos,
 };
 
 /// The most ticks a quarter note the DCTPQ holds: 16 bits.
@@ -244,7 +244,7 @@ fn notes(score: &Score, clock: &Clock, events: &mut Vec<Event>) -> Result<(), Er
             ON,
             vec![
                 voice_word(ch, 0x9, index, attribute),
-                (u32::from(velocity16(n.gain)) << 16) | data,
+                (u32::from(velocity16(onset_gain(score, n.id))) << 16) | data,
             ],
         ));
         events.push((
@@ -257,7 +257,7 @@ fn notes(score: &Score, clock: &Clock, events: &mut Vec<Event>) -> Result<(), Er
         if !gains.is_empty() {
             let mut last = None;
             for t in note_steps(&gains) {
-                let v = volume32(note_offset(&gains, t));
+                let v = volume32(below_peak(score, n.id, t));
                 if last != Some(v) {
                     let tick = clock.at(score, t, TICK_MAX)?;
                     let rank = if tick == on { AFTER_ON } else { CONTROL };
