@@ -31,6 +31,8 @@ const SECONDS: f32 = 0.3;
 pub(super) struct Settle {
     /// The message rows' texts when they last showed messages; `None` before the first.
     lines: Option<Vec<String>>,
+    /// The message rows' texts at the last redraw, whatever they showed.
+    rows: Vec<String>,
     /// Hit points and mana (each with its maximum) at the last redraw over a run.
     numbers: Option<[(i32, i32); 2]>,
     cells: Vec<Settling>,
@@ -81,9 +83,14 @@ pub(super) fn track(shown: &Shown, settle: &mut Settle, console: &mut Console) {
     let start = if shown.frozen { 0.0 } else { shown.now };
     if shown.redrew {
         // The draw wrote every cell anew: a cell still holding the same glyph in the same
-        // colour goes on settling; any other was drawn over.
+        // colour goes on settling; any other was drawn over, and so was every cell of a message
+        // row whose text changed (a line that moved up is not the line that settled there).
+        let rows = message_rows(console);
+        let before = std::mem::replace(&mut settle.rows, rows.clone());
         settle.cells.retain(|s| {
+            let row = usize::try_from(s.y).ok().filter(|&y| y < rows.len());
             !shown.covered
+                && row.is_none_or(|y| before.get(y) == Some(&rows[y]))
                 && console
                     .get(s.x, s.y)
                     .is_some_and(|c| (c.ch, c.fg) == (s.ch, s.base))
@@ -93,7 +100,7 @@ pub(super) fn track(shown: &Shown, settle: &mut Settle, console: &mut Console) {
             settle.cells.clear();
         }
         if shown.messages {
-            let lines = message_rows(console);
+            let lines = rows;
             if let Some(before) = settle.lines.replace(lines.clone()) {
                 let new = (lines.iter().enumerate())
                     .filter(|(_, line)| !line.trim().is_empty() && !before.contains(line));
@@ -253,6 +260,22 @@ mod tests {
         track(&frame(3.0, true), &mut settle, &mut console);
         assert_eq!(fg(&console, 1, 0), TEXT);
         assert_eq!(fg(&console, 1, 1), brighten(TEXT, LIFT));
+    }
+
+    #[test]
+    fn a_settling_line_that_moves_up_stops_settling() {
+        let (mut console, mut settle) = (console(), Settle::default());
+        print(&mut console, &["", ""]);
+        track(&frame(1.0, true), &mut settle, &mut console);
+        // Two new lines at once, then a third within the settling time: the line that moved
+        // up to the first row is old, and nothing of the line it replaced lingers on it.
+        print(&mut console, &["You hit the rat.", "You miss the rat."]);
+        track(&frame(2.0, true), &mut settle, &mut console);
+        print(&mut console, &["You miss the rat.", "The rat dies."]);
+        track(&frame(2.05, true), &mut settle, &mut console);
+        for x in 1..18 {
+            assert_eq!(fg(&console, x, 0), TEXT, "column {x} of the old line");
+        }
     }
 
     #[test]
