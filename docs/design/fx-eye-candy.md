@@ -36,8 +36,9 @@ Twenty ideas, after the owner's answers (§9):
 
 | Status | Ideas |
 |---|---|
-| Built | 8 (#2270); 9, which became a morph into the corpse (#2271); 2, rising light only (#2337); 1 (#2340); 12 (#2346); 7 (#2353); 3 on the overworld (#2338) and the other outdoor levels (#2366); 10 (#2358); 11 (#2369); 13 (#2360); 14 (#2268); 16 (#2361); 18 (#2373); 19 (#2376) |
-| Struck | 6 tunnel vision; 15 gathering mana; 17 the shock ripple as an approximation |
+| Built | 8 (#2270); 9, which became a morph into the corpse (#2271); 2, rising light only (#2337); 1 (#2340); 12 (#2346); 7 (#2353); 3 on the overworld (#2338) and the other outdoor levels (#2366); 10 (#2358); 11 (#2369); 13 (#2360); 14 (#2268); 16 (#2361); 18 (#2373); 19 (#2376); 15 (#PR) |
+| Removed for good | 6 tunnel vision (the owner, 2026-12-02) |
+| Struck | 17 the shock ripple as an approximation |
 | Waits for the weather rules to have it (thunder, fog) | 4 far lightning; 5 morning mist |
 | To build on an engine change | 20 on the screen pass, built with it (§7) |
 
@@ -48,7 +49,7 @@ Twenty ideas, after the owner's answers (§9):
 | 3 | Cloud shadows | on a sunny day, wide soft patches of slightly dimmer light drift over the ground | light | no | built on the overworld (#2338) and on outdoor levels (#2366) |
 | 4 | Far lightning | in heavy rain the open sky flickers once, faintly, now and then | light | no | waits for thunder |
 | 5 | Morning mist | at dawn near water the ground looks a little paler and greyer, slowly drifting | light | no | waits for fog |
-| 6 | Tunnel vision | badly hurt, the far edge of the view loses some colour | light | no | struck |
+| 6 | Tunnel vision | removed for good (the owner, 2026-12-02): never to be built | | | removed |
 | 7 | Embers | where a fire spell burnt, the ground glows dull red and cools over two seconds | free glyphs, light | no | built (#2353) |
 | 8 | A struck glyph flinches | a creature that is hit blinks pale and leans a pixel or two away | free glyphs | no | built (#2270) |
 | 9 | A death that fades | a dying creature's glyph sinks and fades over a quarter second instead of vanishing | free glyphs | no (the morph, #2288) | built as the morph (#2271) |
@@ -57,7 +58,7 @@ Twenty ideas, after the owner's answers (§9):
 | 12 | Breath in the cold | in freezing air, living things puff a faint mist now and then | free glyphs | no | built (#2346) |
 | 13 | Fireflies | on warm clear nights, a few small lights wander over grass | free glyphs | no | built (#2360) |
 | 14 | Drips | in caves, a rare drop falls and leaves a tiny ring | free glyphs | no | built (#2268: `data/particles/drips.toml`) |
-| 15 | Gathering mana | at a cast, a few specks in the school's colour are drawn into the caster | free glyphs | no | struck |
+| 15 | Gathering mana | at a cast, a few specks in the school's colour are drawn into the caster | particles | no | built (#PR) |
 | 16 | Rooms you can feel | a cold room's floor glitters now and then; a hot room's air wavers | cell animation, cell fx | no | built (#2361) |
 | 17 | Shock ripple | a blast's pressure passes outward as a ring of wavering air | cell fx | the true ripple: the screen pass | struck |
 | 18 | Text that settles | a new message is a touch brighter for a third of a second | UI console | no | built (#2373) |
@@ -213,19 +214,7 @@ they do.
 
 ### 4.6 Tunnel vision
 
-**Struck** (the owner, §9): colour loss at low health costs readability exactly when it
-matters most. Kept below as the record of what was proposed.
-
-- **Sees.** Below a quarter of their hit points, the terrain at the far edge of what the
-  player sees loses about a quarter of its colour. Within four cells of the player nothing
-  changes. It deepens slightly toward a tenth of hit points.
-- **When.** `own_hp`.
-- **Why subtle.** Only terrain, only far away, only colour. Creatures and objects keep their
-  full colour, since colour tells what they are. The status bar already says the same thing.
-- **Reduced effects.** Off. Behind `screen_fades`.
-- **Cost.** None to speak of: a factor on the saturation while it shows.
-- **Build.** Client only: the light texture's saturation channel, scaled by distance from the
-  player. Free glyphs are lit on the CPU and are left out on purpose.
+Removed for good (the owner, 2026-12-02): never to be built.
 
 ### 4.7 Embers
 
@@ -361,20 +350,24 @@ written:
 
 ### 4.15 Gathering mana
 
-**Struck** (the owner, §9): too close to the cut spell circles. Kept below as the record of
-what was proposed.
+**Built** (#PR; `ui/gathering.rs`, `data/particles/mana.toml`). The owner struck it once as too
+close to the cut spell circles, then wanted it (2026-12-02): a brief flourish, never a lasting
+mark.
 
-- **Sees.** As a spell is cast, four to six specks in the school's colour, starting about a
-  cell away, are drawn into the caster over 150 ms while the spell's own effect begins.
-- **When.** A perceived `Event::Spell` with a caster in sight; the colour from
-  `data/spell_glow.toml`.
-- **Why subtle.** A handful of specks for a seventh of a second, half opacity, under the
-  spell's own show. It delays nothing.
+- **Sees.** As a caster the player sees casts, five specks in the school's colour, starting
+  about a cell away, are drawn into it in a slight spiral, one after another, each over
+  150 ms, while the spell's own effect begins. Under the creatures: the last of each vanishes
+  behind the caster's glyph.
+- **When.** A perceived `Event::Spell` whose origin a creature the player sees stands on, not
+  among its own cells (a trap's blast, a flask's splash, and an origin the player did not see
+  are), and no trap went off there. The colour is the school (`data/spell_glow.toml`) of the
+  first spell that looks like the effect; an effect no spell has gathers nothing.
+- **Why subtle.** A handful of half-opacity specks for a quarter second, under the spell's own
+  show. It delays nothing.
 - **Reduced effects.** Off. Behind `particles`.
-- **Cost.** A handful of particles per cast.
-- **Build.** Client only: a burst in `ui/effects.rs`, run backwards (toward its source). The
-  owner cut the spell circles (2026-11-26) to stop marks being an integral part of spells; if
-  this reads as the same kind of thing, drop it. It is ranked low for that reason.
+- **Cost.** One burst row per cast.
+- **Build.** Client and data: the content's `cast` trigger (`ring`, `radial`, `orbit`,
+  `stagger`; docs/design/particles.md 4.15), tinted by the code, timed by `ui/spells.rs`.
 
 ### 4.16 Rooms you can feel
 
@@ -489,14 +482,14 @@ The ranking as drafted; the last column is where each idea stands after the owne
 | 10 | 13 | Fireflies | 3 | M | low; tuned against #2256's bloom, now merged | no | built (#2360) |
 | 11 | 11 | Motes in the light | 3 | M | low | no | built (#2369) |
 | 12 | 18 | Text that settles | 2 | S | low | no | built (#2373) |
-| 13 | 6 | Tunnel vision | 3 | S | medium: touches readability | no | struck |
+| 13 | 6 | Tunnel vision | | | | | removed for good (the owner, 2026-12-02): never to be built |
 | 14 | 4 | Far lightning | 3 | S | medium: may read as an event | no | waits for thunder |
 | 15 | 19 | Vignette, the blow's side | 4 | S once the tint has a shape | low | **yes**: #2309 | built (#2376) |
 | 16 | 14 | Drips | 2 | S | low | no | |
 | 17 | 17 | Shock ripple | 3 | M | high as an approximation | the true one: the screen pass | struck |
 | 18 | 5 | Morning mist | 3 | M | high: may read as fog | no | waits for fog |
 | 19 | 20 | The world sways | 3 | M once there is a scene pass | medium | **yes**: E3, with it | |
-| 20 | 15 | Gathering mana | 2 | S | high: close to the cut spell circles | no | struck |
+| 20 | 15 | Gathering mana | 2 | S | high: close to the cut spell circles | no | built (#PR) |
 
 ## 6. The first batch
 
@@ -579,7 +572,7 @@ One issue per effect, each linking its section here and #2258. Each PR:
   owner approves the look;
 - adds no golden.
 
-Not filed: 6, 15, and 17 (struck); 4 and 5 until the weather rules have thunder and fog.
+Not filed: 6 (removed for good) and 17 (struck); 4 and 5 until the weather rules have thunder and fog.
 
 ## 9. Questions for the owner (answered)
 
@@ -589,6 +582,6 @@ integrator's recommendations, recorded on #2260, are the answers:
 | # | Question | Answer |
 |---|---|---|
 | 1 | **Light that eases (4.2)**: may a cell that has just gone dark still look faintly lit for about a tenth of a second? | **No. The easing runs only when light grows.** A cell that has gone dark is dark at once: no exception to the perception rule, not even for 120 ms |
-| 2 | **Tunnel vision (4.6)**: is any loss of colour at low health acceptable, given that it touches terrain only? | **Struck.** Colour loss at low health costs readability exactly when it matters most |
+| 2 | **Tunnel vision (4.6)**: is any loss of colour at low health acceptable, given that it touches terrain only? | **Struck**, then removed for good (the owner, 2026-12-02): never to be built |
 | 3 | **Far lightning (4.4) and morning mist (4.5)**: both show weather the rules do not have (no thunder, no fog). Wanted as decoration, or left until the weather has them? | **Left until the weather has them.** No decoration shows weather the rules don't have |
-| 4 | **Which of the twenty should never be built?** | **Struck:** tunnel vision (6); gathering mana (15), too close to the cut spell circles; the shock ripple (17) as an approximation (a true one waits for the screen pass). **Built already:** the flinch (8, #2270); the death (9), which became the morph (#2271) |
+| 4 | **Which of the twenty should never be built?** | **Struck:** tunnel vision (6), since removed for good (2026-12-02); gathering mana (15), too close to the cut spell circles, since wanted and built (2026-12-02); the shock ripple (17) as an approximation (a true one waits for the screen pass). **Built already:** the flinch (8, #2270); the death (9), which became the morph (#2271) |

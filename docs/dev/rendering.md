@@ -630,6 +630,13 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
     trail (`Row::trail`, eased as the missile is) and the puff where a missile ends;
     `ui/spells.rs::emitters` a projectile's trail and an `impact` or `linger` burst for each
     cell, at the moment the effect reaches it, undimmed by the spell's own darkening;
+    `ui/gathering.rs` the `cast` placements (gathering mana, `data/particles/mana.toml`,
+    `docs/design/fx-eye-candy.md` 4.15: five half-opacity specks drawn into a caster the player
+    sees over a quarter second), a burst as the cast's effect begins, tinted by the spell's school
+    (`data/spell_glow.toml`). An event is a cast when a creature in the snapshot stands on its
+    origin, the origin is not among its cells (a trap's blast, a flask's splash, an origin
+    perception moved into the cells), and no trap went off there; its school is the first spell's
+    that looks like the effect, and an effect no spell has gathers nothing;
     `ui/rain.rs` the weather's fields; `ui/creature_particles.rs` the `creatures` placements
     (a `[[placement]]` of its own: on every creature in sight whose type has its `tag`, breath in
     the cold, `data/particles/breath.toml`, on the `breathing` tag), while its `when` holds
@@ -676,8 +683,8 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
     does.
   Lighting is the engine's: a lit particle is shaded once at its middle with the map's own
   functions and kept within display white, a glowing one is a light itself. Not drawn yet, though
-  loaded and checked: the `when` of a placement written on a host, `when.light` on a
-  `creatures` placement, and the `cast` trigger (the design's §10, PR 9, each with its effect).
+  loaded and checked: the `when` of a placement written on a host and `when.light` on a
+  `creatures` or `cast` placement (the design's §10, PR 9, each with its effect).
   The free-glyph layer's sky mask (`FreeGlyphs::sky`), which the rain no longer uses, clips the
   title scene's clouds ("The land hides the clouds pixel by pixel", above).
 - **Glow and heat haze** run in `console.wgsl` from two spare bytes of the per-cell animation
