@@ -186,13 +186,13 @@ proptest! {
             let at = at.index(bytes.len());
             bytes[at] = *value;
         }
-        if let Ok(timed) = Timed::new(&bytes[..]) {
-            if let Ok(mut stream) = MusicStream::new(timed) {
-                let mut out = vec![0.0; 2 * 4096];
-                for _ in 0..8 {
-                    stream.render(&mut out);
-                    clean(&out);
-                }
+        if let Ok(timed) = Timed::new(&bytes[..])
+            && let Ok(mut stream) = MusicStream::new(timed)
+        {
+            let mut out = vec![0.0; 2 * 4096];
+            for _ in 0..8 {
+                stream.render(&mut out);
+                clean(&out);
             }
         }
     }
