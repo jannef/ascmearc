@@ -1,23 +1,25 @@
-# Shape light (docs/dev/rendering.md "Shape light"): a lit glyph lit from one side. The light's
-# way across the glyph comes from the light around it (brighter on one side of its cell than the
-# other): the half of the glyph toward the brighter side is a touch brighter, the far half a
-# touch darker. In even light nothing changes. Presentation only: no rule reads it, so it is not
-# in the content fingerprint. It is part of the lighting (both modes), not an effect: reduced
-# effects leave it on. Without the file, or with a scene's tilt 0, that scene is drawn exactly
-# as without shape light.
+# Shape light (docs/dev/rendering.md "Shape light"): a lit object lit from its sides. Where the
+# light beside an object's cell is brighter than on it, the glyph's half toward that side is a
+# touch brighter; by one light its far half a touch darker, between two both outer halves
+# brighter. Objects only: creatures, items, traps, chests, and features (terrain with `ground`);
+# never a surface's glyphs (walls, floors, water), whose tiles would each be lit apart, seams and
+# all. In even light nothing changes. Presentation only: no rule reads it, so it is not in the
+# content fingerprint. It is part of the lighting (both modes), not an effect: reduced effects
+# leave it on. Without the file, or with a scene's tilt 0, that scene is drawn exactly as without
+# shape light.
 #
-# lean         how much the light must differ across a cell for its glyph to lean fully toward
-#              the brighter side: the difference of the cells on its two sides as a share of its
-#              own light (0.05: 5 %); a smaller difference leans as much less
-# [tilt]       how much more light the half of a leaning glyph toward the light takes at most
-#              (its far half as much less), 0 to 1, in each scene:
-#   map        a run's map: its glyphs, and the creatures and the player as they move
+# lean         how much brighter a side must be than the cell for it to light its half fully:
+#              half the difference as a share of the cell's own light (0.05: 5 %); less lights
+#              as much less
+# [tilt]       how much more light a half takes at most from its side (a far half as much less),
+#              0 to 1, in each scene:
+#   map        a run's map: its objects, and the creatures and the player as they move
 #   title      the title scene's painted glyphs
-#   death      the death scene: the map turned to paper, and the fire's and the paper's dabs
+#   death      the death scene's fire and paper dabs
 #
-# Visible but not embossed: beside a light a glyph's near half plainly brighter than its far half
-# (the owner, 2026-12-02: a few percent showed nothing); nothing in even light. Past about 0.8
-# the far edge of a bright glyph beside a light goes nearly black.
+# Visible but not embossed: beside a light an object's near half plainly brighter than its far
+# half (the owner, 2026-12-02: a few percent showed nothing); nothing in even light. Past about
+# 0.8 the far edge of a bright glyph beside a light goes nearly black.
 
 lean = 0.05
 

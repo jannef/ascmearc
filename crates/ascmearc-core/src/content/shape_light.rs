@@ -1,5 +1,5 @@
-//! Shape light (`assets/data/shape_light.toml`, #2293): how much a lit glyph is lit from one
-//! side, each scene on its own.
+//! Shape light (`assets/data/shape_light.toml`, #2293): how much a lit object is lit from its
+//! sides, each scene on its own.
 //!
 //! The client sends these to the console and the free glyphs (`render/free_glyph.rs`,
 //! docs/dev/rendering.md "Shape light"). Without the file nothing is. Presentation only: no
@@ -10,18 +10,18 @@
 use super::ContentError;
 use serde::Deserialize;
 
-/// Shape light's numbers: how readily the light leans, and each scene's tilt (0: off).
+/// Shape light's numbers: how readily a side lights its half, and each scene's tilt (0: off).
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct ShapeLight {
-    /// The share of a cell's light by which the light on its two sides must differ for a glyph
-    /// there to lean fully toward the brighter side; less leans less.
+    /// The share of a cell's light by which a side must be brighter (half the difference) to
+    /// light its half of the glyph there fully; less lights it less.
     pub lean: f32,
-    /// How much more light the half of a leaning glyph toward the light takes at most, and how
-    /// much less its far half: a run's map, its creatures and the player.
+    /// How much more light an object's half takes at most from its brighter side (a far half as
+    /// much less): a run's map, its objects, the creatures and the player.
     pub map: f32,
     /// The same for the title scene's painted glyphs.
     pub title: f32,
-    /// The same for the death scene's paper map and dabs.
+    /// The same for the death scene's dabs.
     pub death: f32,
 }
 

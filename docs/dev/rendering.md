@@ -591,36 +591,47 @@ checked by a `shader_constants_match` test in each Rust module, which reads the 
 `include_str!` (`render::shader_source`) and `render::shader_const` (#1561): a one-sided edit fails `cargo test`.
 
 **Shape light** (#2293; `assets/data/shape_light.toml`, `content/shape_light.rs`): a lit
-glyph lit from one side, its half toward the light a touch brighter and its far half a touch
-darker, in both lighting modes and with reduced effects too (it is lighting, not an effect). The
-way the light falls across a glyph is its cell's **lean** (`lighting.wgsl::light_lean`): the
-difference of the grid light's brightness (luma) in the cells either side, across and down (a
-side not lit counts as the cell itself), as a direction in pixels times how strongly, the
-difference over the cell's own brightness over `lean` (the share at which it leans fully), at
-most 1; one lean a cell, so a glyph is lit by one lean whole, and none in even light.
-`shape.wgsl::shape_gain` then scales the lit ink by `1 + tilt · (across · lean)`, at least 0,
-where `across` is where the pixel lies in its cell, −1 to 1 from the middle to either edge. A
-whole-glyph tilt, because at the font's sizes a stroke is a pixel or two wide, too thin to light
-by its own shape (a first version beveled each stroke from the distance field; the owner,
-2026-12-02, saw no difference from it, and it cost the scenes full of dabs up to 0.5 ms a frame:
-it was removed). It applies last, over the lit colour, its hue kept and its brightest channel
-held at 1 (`shape_lit`: shape light alone blooms nothing); a glyph already past 1 (a glowing
-one) is left as it is. Remembered (unlit) cells take none. In dynamic light the lean is the
-grid's alone (the point lights are not in it): their own lean is the glyph normals above.
-**The same on the free glyphs**: `shape_gain` is joined into `free_glyph.wgsl` too, and a free
-glyph made with `FreeGlyph::shaped` carries the lean and the tilt in its vertex, the lean worked
-out by the client from the visual light at the glyph's centre (`VisualLight::leans`, a frame's
-`Leans` that works each cell's lean out once, and `frontend::light_lean_at`: the cells' leans
-weighed bilinearly between their centres, so at a cell's centre exactly the lean the console
-gives that cell, and between cells a smooth passage), turned into the glyph's frame. The creatures and the player, the terrain that outgrows
-its cell (`ui/glyphs.rs`), the dying glyphs and their morphs (`ui/dying.rs`) take the `[tilt]`
-table's `map`, so a creature's shading never switches as it moves; the title scene's painted
-glyphs (`ui/title_scene.rs`, the lean from its wash) its `title`; the death scene's dabs
-(`ui/death_scene.rs`) and its paper map in the console its `death` (`MapPresentation::shape_light`
-picks the console's by who draws on the map's layers). Particles, the UI, missiles, and the
-spell effects' glyphs take none. With a scene's tilt 0, nothing of it is computed: the console
-and the free glyphs draw exactly as without it. The console reads the lean on ink pixels only. Tests: `renderer/shape_tests.rs` (the half
-toward the light, even light, a free glyph lit as its cell, the lean between cells).
+**object** lit from its sides, the half toward a brighter side a touch brighter, in both lighting
+modes and with reduced effects too (it is lighting, not an effect). **Objects only**: the
+creatures and the player, a cell's top item, a trap, a chest, and a terrain that is a feature
+(`ground` in its data: doors open, stairs, altars, braziers, furniture); `draw_map` marks their
+cells (`Console::tilt`, sent as the fg alpha `frontend::TILTED_ALPHA`, which the shader reads
+as `TILTED_ALPHA`). A surface's glyphs (walls, floors, water, grass, trees: terrain without
+`ground`) take none: each tile lit apart made a sawtooth along a wall, its seams lit (the
+owner, 2026-12-02). The light around a glyph is its cell's **sides**
+(`lighting.wgsl::light_sides`): for the left, right, upper, and lower neighbour, how much
+brighter its light (luma) is than the cell's, never below 0 (a side not lit counts as the cell
+itself), halved, over the cell's own over `lean` (the share at which a side lights its half
+fully), at most 1; one set a cell, so a glyph is lit by one set whole, and none in even light.
+`shape.wgsl::shape_gain` then scales the lit ink by `1 + tilt · (|across| · lit)`, at least 0,
+where `across` is where the pixel lies in its cell (−1 to 1 from the middle to either edge) and
+each half's `lit` is its own side less what the far side has more (`near − max(far − near,
+0)`, across and down): by one light the near half is brighter and the far half darker; between
+two alike, both outer halves brighter and the middle as it was. A whole-glyph tilt, because at
+the font's sizes a stroke is a pixel or two wide, too thin to light by its own shape (a first
+version beveled each stroke from the distance field; the owner, 2026-12-02, saw no difference
+from it, and it cost the scenes full of dabs up to 0.5 ms a frame: it was removed). It applies
+last, over the lit colour, its hue kept and its brightest channel held at 1 (`shape_lit`: shape
+light alone blooms nothing); a glyph already past 1 (a glowing one) is left as it is. The
+console reads the sides on an object's ink only. Remembered (unlit) cells take none. In dynamic
+light the sides are the grid's alone (the point lights are not in it): their own lean is the
+glyph normals above. **The same on the free glyphs**: `shape_gain` is joined into
+`free_glyph.wgsl` too, and a free glyph made with `FreeGlyph::shaped` carries the sides (in the
+screen's directions), the tilt, and its turn in its vertex; the shader turns the pixel's place
+into the screen's directions. The client works the sides out from the visual light at the
+glyph's centre (`VisualLight::leans`, a frame's `Leans` that works each cell's out once, and
+`frontend::light_sides_at`: the cells' sides weighed bilinearly between their centres, so at a
+cell's centre exactly what the console gives that cell, and between cells a smooth passage).
+The creatures and the player, the features among the terrain that outgrows its cell
+(`ui/glyphs.rs`), the dying glyphs and their morphs (`ui/dying.rs`) take the `[tilt]` table's
+`map`, so a creature's shading never switches as it moves; the title scene's painted glyphs
+(`ui/title_scene.rs`, the light from its wash) its `title`; the death scene's dabs
+(`ui/death_scene.rs`) its `death` (`MapPresentation::shape_light` picks the console's by who
+draws on the map's layers; the death scene's paper map marks no cell). Particles, the UI,
+missiles, and the spell effects' glyphs take none. With a scene's tilt 0, nothing of it is
+computed: the console and the free glyphs draw exactly as without it. Tests:
+`renderer/shape_tests.rs` (the half toward the light, a surface untouched, two lights, even
+light, a free glyph lit as its cell, the sides between cells).
 
 Effects, each off with its own switch (`particles`, `glow`, `distortion`,
 `screen_fades`, `screen_shake`, `weather`) and all off with reduced effects (but `blood` and

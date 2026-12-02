@@ -190,14 +190,15 @@ from the one glyph into the other. The colour is the vertex's: the client blends
   (`docs/dev/rendering.md` "Dynamic light"); a GPU test reads it back through a probe stage
   (`renderer/console_probe.wgsl`) and holds it to the field's bytes.
 - *Shape light on both layers* (#2293): one function, `renderer/shape.wgsl::shape_gain`, joined
-  into the console and the free glyphs, tilts a lit glyph's light toward the side it comes
-  from. The console takes the light's lean from its light textures per cell
-  (`lighting.wgsl::light_lean`) and its numbers from `ConsoleParams` (`shape_lean`,
-  `shape_tilt`; the tilt 0 on the UI); a free glyph flagged `frontend::GLYPH_SHAPED` takes them
-  from its vertex (`GlyphVertex::shape`: the lean in the glyph's own frame, and the tilt), the
-  lean worked out by the client with `frontend::light_lean_at` (the Rust mirror of
-  `light_lean`, between cells bilinear). So the free-glyph pipeline binds no light texture, and
-  shape light reads no distance field.
+  into the console and the free glyphs, lights a lit object's glyph from its sides. The console
+  takes the sides from its light textures per cell (`lighting.wgsl::light_sides`), its numbers
+  from `ConsoleParams` (`shape_lean`, `shape_tilt`; the tilt 0 on the UI), and which cells are
+  objects from the fg texel's alpha (`frontend::TILTED_ALPHA`, else 255); a free glyph flagged
+  `frontend::GLYPH_SHAPED` takes them from its vertex (`GlyphVertex::sides`, the screen's
+  directions, and `GlyphVertex::tilt`: the tilt and the glyph's turn), the sides worked out by
+  the client with `frontend::light_sides_at` (the Rust mirror of `light_sides`, between cells
+  bilinear). So the free-glyph pipeline binds no light texture, and shape light reads no
+  distance field.
 - *How it is made* (`render/sdf.rs`): from the supersampled coverage, by an exact Euclidean
   distance transform (Felzenszwalb and Huttenlocher's, linear in the texels), a partly covered
   texel seeded with its coverage's distance from one half. A slot is at most 48 texels tall
