@@ -2,7 +2,10 @@
 //! it, else from `defaults.toml`, which must give every one. Every number is checked against
 //! its range; nothing is clamped.
 
-use super::file::{Defaults, DynamicsTable, Exact, GateTable, Performance, Spanned, TimeTable};
+use super::file::{
+    Defaults, DynamicsTable, Exact, GateTable, GraceTable, OrnamentTable, Performance, Spanned,
+    StepTable, TimeTable,
+};
 use super::{Fault, From};
 use crate::fixed::Fixed;
 use crate::time::{Ratio, Time};
@@ -45,7 +48,15 @@ pub(crate) const PAN: Range = Range {
     above_min: false,
     unit: "",
 };
-/// A gate: a share above 0, at most 1, exact (it reaches time).
+/// A slide's start (semitones from its note).
+const SLIDE: Range = Range {
+    min: -24 << 16,
+    max: 24 << 16,
+    above_min: false,
+    unit: "semitones",
+};
+/// A gate: a share above 0, at most 1, exact (it reaches time). So are a grace's length, its
+/// `most`, and an ornament's step, spread, and slide (whole notes above 0, to 1).
 pub(crate) fn check_gate(v: &Spanned<Exact>, from: From, what: &str) -> Result<Ratio, Fault> {
     let x = v.get_ref().0;
     if x.is_positive() && x <= Time::WHOLE {
@@ -157,6 +168,35 @@ pub(crate) struct Settings {
     pub wedge: Ratio,
     pub breath: Time,
     pub fermata: Ratio,
+    pub grace: Grace,
+    pub ornament: Ornaments,
+}
+
+/// `[grace]`, merged.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Grace {
+    /// Whole notes a written grace note of one unit lasts: `{g}`, and `{/g}`.
+    pub length: Time,
+    pub acciaccatura: Time,
+    /// `takes = "on"`.
+    pub on: bool,
+    pub most: Ratio,
+}
+
+/// `[ornament]`, merged: each step, spread, and slide in whole notes.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Ornaments {
+    pub trill: Time,
+    /// `from = "upper"`.
+    pub trill_upper: bool,
+    pub mordent: Time,
+    pub pralltriller: Time,
+    pub turn: Time,
+    pub invertedturn: Time,
+    pub roll: Time,
+    pub spread: Time,
+    pub slide_from: Fixed,
+    pub slide_over: Time,
 }
 
 /// A field of `[dynamics]`.
@@ -241,6 +281,8 @@ impl Settings {
             "fermata",
         )?;
         let fermata = check_exact(fermata, FERMATA, from, "[time].fermata")?;
+        let grace = grace(perf, defaults)?;
+        let ornament = ornaments(perf, defaults)?;
         Ok(Settings {
             levels,
             start,
@@ -254,6 +296,8 @@ impl Settings {
             wedge: gate(|t| t.wedge.as_ref(), "wedge")?,
             breath,
             fermata,
+            grace,
+            ornament,
         })
     }
 
@@ -264,4 +308,98 @@ impl Settings {
             .position(|d| *d == name)
             .map(|k| self.levels[k])
     }
+}
+
+/// One of two words, named in the message: `false` for the first.
+fn word(v: &Spanned<String>, from: From, what: &str, words: [&str; 2]) -> Result<bool, Fault> {
+    match v.get_ref().as_str() {
+        w if w == words[0] => Ok(false),
+        w if w == words[1] => Ok(true),
+        w => Err(Fault::at(
+            from,
+            v.span(),
+            format!(
+                "{what} is \"{w}\": it must be \"{}\" or \"{}\"",
+                words[0], words[1]
+            ),
+        )),
+    }
+}
+
+fn grace(perf: &Performance, defaults: &Defaults) -> Result<Grace, Fault> {
+    let (p, d) = (perf.grace.as_ref(), defaults.grace.as_ref());
+    let exact = |f: fn(&GraceTable) -> Option<&Spanned<Exact>>, name: &str| {
+        let (v, from) = pick(p, d, f, "grace", name)?;
+        check_gate(v, from, &format!("[grace].{name}"))
+    };
+    let (takes, from) = pick(p, d, |t| t.takes.as_ref(), "grace", "takes")?;
+    // Below a whole share: graces never leave a note with no length.
+    let (most, from_most) = pick(p, d, |t| t.most.as_ref(), "grace", "most")?;
+    let x = most.get_ref().0;
+    if !x.is_positive() || x >= Time::WHOLE {
+        return Err(Fault::at(
+            from_most,
+            most.span(),
+            format!("[grace].most is {x}, outside above 0 to below 1: a note keeps some length"),
+        ));
+    }
+    Ok(Grace {
+        length: exact(|t| t.length.as_ref(), "length")?,
+        acciaccatura: exact(|t| t.acciaccatura.as_ref(), "acciaccatura")?,
+        on: word(takes, from, "[grace].takes", ["before", "on"])?,
+        most: x,
+    })
+}
+
+/// An ornament's table in the piece's file and in the defaults'.
+type Sub<'a, T> = (Option<&'a Spanned<T>>, Option<&'a Spanned<T>>);
+
+fn sub<'a, T>(
+    p: Option<&'a OrnamentTable>,
+    d: Option<&'a OrnamentTable>,
+    f: fn(&OrnamentTable) -> Option<&Spanned<T>>,
+) -> Sub<'a, T> {
+    (p.and_then(f), d.and_then(f))
+}
+
+/// `[ornament]`, each field of each ornament from the piece's file or else the defaults'.
+fn ornaments(perf: &Performance, defaults: &Defaults) -> Result<Ornaments, Fault> {
+    let (p, d) = (
+        perf.ornament.as_ref().map(Spanned::get_ref),
+        defaults.ornament.as_ref().map(Spanned::get_ref),
+    );
+    let length = |v: &Spanned<Exact>, from: From, name: &str| {
+        check_gate(v, from, &format!("[ornament].{name}"))
+    };
+    let step = |f: fn(&OrnamentTable) -> Option<&Spanned<StepTable>>, name: &str| {
+        let (ps, ds) = sub(p, d, f);
+        let name = format!("{name}.step");
+        let (v, from) = pick(ps, ds, |t| t.step.as_ref(), "ornament", &name)?;
+        length(v, from, &name)
+    };
+    let (ps, ds) = sub(p, d, |t| t.trill.as_ref());
+    let (v, from) = pick(ps, ds, |t| t.step.as_ref(), "ornament", "trill.step")?;
+    let trill = length(v, from, "trill.step")?;
+    let (v, from) = pick(ps, ds, |t| t.from.as_ref(), "ornament", "trill.from")?;
+    let trill_upper = word(v, from, "[ornament].trill.from", ["main", "upper"])?;
+    let (ps, ds) = sub(p, d, |t| t.arpeggio.as_ref());
+    let (v, from) = pick(ps, ds, |t| t.spread.as_ref(), "ornament", "arpeggio.spread")?;
+    let spread = length(v, from, "arpeggio.spread")?;
+    let (ps, ds) = sub(p, d, |t| t.slide.as_ref());
+    let (v, from) = pick(ps, ds, |t| t.from.as_ref(), "ornament", "slide.from")?;
+    let slide_from = SLIDE.check(v, from, "[ornament].slide.from")?;
+    let (v, from) = pick(ps, ds, |t| t.over.as_ref(), "ornament", "slide.over")?;
+    let slide_over = length(v, from, "slide.over")?;
+    Ok(Ornaments {
+        trill,
+        trill_upper,
+        mordent: step(|t| t.mordent.as_ref(), "mordent")?,
+        pralltriller: step(|t| t.pralltriller.as_ref(), "pralltriller")?,
+        turn: step(|t| t.turn.as_ref(), "turn")?,
+        invertedturn: step(|t| t.invertedturn.as_ref(), "invertedturn")?,
+        roll: step(|t| t.roll.as_ref(), "roll")?,
+        spread,
+        slide_from,
+        slide_over,
+    })
 }

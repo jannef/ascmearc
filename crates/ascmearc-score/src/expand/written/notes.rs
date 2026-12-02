@@ -313,6 +313,17 @@ impl Walker {
                     .unwrap_or(v.key[letter]),
             };
             let pitch = sounding(key::midi(letter, octave, alter), v.shift, n.span)?;
+            // The scale degrees around it (design §6.2: an ornament's neighbours), in the key
+            // in force with the bar's accidentals.
+            let degree = |letter: usize, octave: i64| {
+                let alter = accidentals
+                    .get(letter, octave as i32)
+                    .unwrap_or(v.key[letter]);
+                key::midi(letter, octave, alter) + v.shift.semitones()
+            };
+            let (above, below) = ((letter + 1) % 7, (letter + 6) % 7);
+            let upper = degree(above, octave + i64::from(above == 0));
+            let lower = degree(below, octave - i64::from(below == 6));
             notes.push(WNote {
                 pitch: i64::from(pitch),
                 letter,
@@ -321,6 +332,8 @@ impl Walker {
                 length,
                 tie: tie_all || n.tie.is_some(),
                 marks,
+                lower,
+                upper,
                 span: n.span,
             });
         }

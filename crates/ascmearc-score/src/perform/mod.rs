@@ -8,18 +8,21 @@
 //! and the performance against the score; the first error stops the compile, as the
 //! expander's does.
 //!
-//! Grace notes and ornaments are refused here until they are performed (design §16, M2c's
-//! second part); the voice count is the third.
+//! Grace notes and ornaments become notes in [`ornaments`]; the voice count is M2c's third
+//! part (design §16).
 
 pub mod file;
 mod lanes;
 mod notes;
+mod ornaments;
 mod position;
 mod settings;
 mod tempo;
 
 #[cfg(test)]
 mod errors_tests;
+#[cfg(test)]
+mod ornament_tests;
 #[cfg(test)]
 mod proptests;
 #[cfg(test)]

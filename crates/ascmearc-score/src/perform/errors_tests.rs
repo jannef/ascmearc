@@ -251,6 +251,14 @@ fn tempo_numbers_are_exact() {
     let text = err.to_string();
     assert!(text.contains("line 6"), "{text}");
     assert!(text.contains("never a decimal"), "{text}");
+    // So are a grace's and an ornament's lengths.
+    for perf in [
+        format!("{VOICE}[grace]\nlength = 0.03125\n"),
+        format!("{VOICE}[ornament]\ntrill = {{ step = 0.03125 }}\n"),
+    ] {
+        let err = toml::from_str::<Performance>(&perf).expect_err("a decimal reaches time");
+        assert!(err.to_string().contains("never a decimal"), "{err}");
+    }
     in_performance(
         &format!("{VOICE}[tempo]\nbeat = \"1/4\"\n"),
         4,
@@ -270,6 +278,9 @@ fn unknown_fields_are_errors() {
         format!("{VOICE}[piece]\ntempo = 1\n"),
         format!("{VOICE}[gate]\nlegato = 1.0\n"),
         format!("{VOICE}[sauce]\n"),
+        format!("{VOICE}[grace]\nslash = 1\n"),
+        format!("{VOICE}[ornament]\nmordent = {{ step = \"1/32\", from = \"main\" }}\n"),
+        format!("{VOICE}[ornament]\nshake = {{ step = \"1/32\" }}\n"),
     ] {
         let err = toml::from_str::<Performance>(&perf).expect_err("unknown");
         assert!(err.to_string().contains("unknown field"), "{err}");
@@ -392,15 +403,83 @@ fn hairpins_open_and_close_in_their_voice() {
 }
 
 #[test]
-fn ornaments_and_graces_wait_for_their_performance() {
+fn graces_need_a_whole_note_to_grace() {
     let abc = |music: &str| format!("%abc-2.1\nX:1\nT:t\nM:2/4\nL:1/4\nQ:1/4=60\nK:C\n{music}\n");
+    in_score(&abc("C D|{g}z F|]"), VOICE, 8, "grace notes before a rest");
+    // A tie makes two notes one: a grace has no place between them (the expander's).
     in_score(
-        &abc("C D|{g}E F|]"),
+        &abc("C D-|\n{e}D F|]"),
+        VOICE,
+        9,
+        "grace notes inside a tied note",
+    );
+}
+
+#[test]
+fn ornaments_are_one_to_a_note_inside_midis_range() {
+    let abc = |music: &str| format!("%abc-2.1\nX:1\nT:t\nM:2/4\nL:1/4\nQ:1/4=60\nK:C\n{music}\n");
+    in_score(&abc("C D|\nE TMF|]"), VOICE, 9, "two ornaments on one note");
+    // g'''' is MIDI 127: its upper neighbour is not a note.
+    in_score(
+        &abc("C D|\nE Tg''''|]"),
+        VOICE,
+        9,
+        "reaches MIDI number 129",
+    );
+    // An extended trill opens and closes in its layer.
+    in_score(&abc("!trill(!C D|E F|]"), VOICE, 8, "never ended");
+    in_score(&abc("C D|\nE !trill)!F|]"), VOICE, 9, "none is open");
+    in_score(
+        &abc("!trill(!C !trill(!D|E !trill)!F|]"),
         VOICE,
         8,
-        "grace notes are not performed yet",
+        "starts inside",
     );
-    in_score(&abc("C D|E TF|]"), VOICE, 8, "!trill! is not performed yet");
+}
+
+#[test]
+fn the_grace_and_ornament_tables_are_checked_where_they_are_written() {
+    in_performance(
+        &format!("{VOICE}[grace]\ntakes = \"after\"\n"),
+        5,
+        "[grace].takes is \"after\"",
+    );
+    in_performance(
+        &format!("{VOICE}[grace]\nmost = 1\n"),
+        5,
+        "[grace].most is 1, outside above 0 to below 1",
+    );
+    in_performance(
+        &format!("{VOICE}[grace]\nlength = \"0\"\n"),
+        5,
+        "[grace].length is 0",
+    );
+    in_performance(
+        &format!("{VOICE}[ornament]\ntrill = {{ from = \"lower\" }}\n"),
+        5,
+        "[ornament].trill.from is \"lower\"",
+    );
+    in_performance(
+        &format!("{VOICE}[ornament]\nturn = {{ step = \"2\" }}\n"),
+        5,
+        "[ornament].turn.step is 2",
+    );
+    in_performance(
+        &format!("{VOICE}[ornament]\nslide = {{ from = -25.0 }}\n"),
+        5,
+        "[ornament].slide.from is -25",
+    );
+    // A defaults file missing a field is refused in its own file.
+    let defaults = DEFAULTS.replace("takes = \"before\"", "");
+    match try_with(ABC, VOICE, &defaults) {
+        Err(e) => match &e[0] {
+            PieceError::Defaults(p) => {
+                assert!(p.message.contains("[grace].takes"), "{}", p.message)
+            }
+            other => panic!("not the defaults': {other}"),
+        },
+        Ok(_) => panic!("accepted"),
+    }
 }
 
 #[test]
