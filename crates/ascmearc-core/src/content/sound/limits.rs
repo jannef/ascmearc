@@ -29,7 +29,7 @@ pub struct SoundLimits {
 /// `[limits]` as the file writes it. Every number is required.
 #[derive(Clone, Copy, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(super) struct LimitsForm {
+struct LimitsForm {
     sounds: u32,
     layers: u32,
     length: f64,
@@ -41,8 +41,17 @@ pub(super) struct LimitsForm {
 /// The limits file: `[limits]` and nothing else.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(super) struct LimitsFile {
-    pub(super) limits: LimitsForm,
+struct LimitsFile {
+    limits: LimitsForm,
+}
+
+impl SoundLimits {
+    /// The numbers of a limits file's text, if it reads and each is under its ceiling: for the
+    /// loader, and for the tools that check sounds against the game's own limits.
+    pub fn from_toml(text: &str) -> Result<SoundLimits, String> {
+        let file: LimitsFile = toml::from_str(text).map_err(|e| e.to_string())?;
+        file.limits.check().map_err(|m| format!("`[limits]`: {m}"))
+    }
 }
 
 impl Default for SoundLimits {
@@ -61,7 +70,7 @@ impl Default for SoundLimits {
 
 impl LimitsForm {
     /// The limits, if every number is 1 or more and under its ceiling.
-    pub(super) fn check(self) -> Result<SoundLimits, String> {
+    fn check(self) -> Result<SoundLimits, String> {
         let ceiling = Limits::CEILING;
         for (name, value, most) in [
             ("sounds", self.sounds, SOUNDS),

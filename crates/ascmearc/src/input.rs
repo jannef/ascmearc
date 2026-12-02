@@ -111,6 +111,8 @@ impl Held {
                 InputEvent::Resized { .. }
                 | InputEvent::SurfaceLost
                 | InputEvent::CloseRequested
+                | InputEvent::AudioOpened { .. }
+                | InputEvent::AudioClosed
                 | InputEvent::Gpu(_)
                 | InputEvent::FillMeasured(_) => {}
             }

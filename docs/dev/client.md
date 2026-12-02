@@ -47,9 +47,10 @@ macro (`key_codes!`) is `#[macro_export]`ed, so it is also `ascmearc_engine::key
 
 `frontend::InputEvent` is `Key(KeyInput)`, `FocusLost`, `Resized { size, scale }`,
 `SurfaceLost`, `CloseRequested`, `Gpu(GpuInfo)` (the adapter's name and kind, sent when the
-host has its graphics, and again after it made them anew), or `FillMeasured(Option<f32>)` (the
+host has its graphics, and again after it made them anew), `FillMeasured(Option<f32>)` (the
 answer to `Frame::measure_fill`; both are the particle amount's, `docs/dev/settings.md` "The
-particle amount").
+particle amount"), or the sound's news, `AudioOpened { rate }` and `AudioClosed` ("The
+desktop's output": news, not requests; the client ignores them until it makes sound).
 `KeyInput` has the physical key (`KeyCode`), the logical key (`Key`: the character typed, or
 one of the named keys the client tells apart), pressed or released, the text typed, and whether
 it is a repeat. The game reads the keyboard only, so there is no pointer event; one is added
@@ -113,6 +114,7 @@ before. It has now:
 | `post.frosts` | frosted glass over rectangles, drawn in order over the tints and under the UI console (`Frost`: its `clip`; its `sigma`, the blur in cell heights of the map, as bloom's sigmas; its `tint`, linear RGB over the blur, the alpha how much). Everything below the UI under the clip is shown blurred, the tints included; the UI over it stays crisp ("Frosted glass" below). The client sends none yet (#2299) |
 | `quit` | ends the host's loop, and so the process (`host::Exit`): the player quit (the main menu's Quit, `screens::Chosen::quit`; the pause menu's, `SaveCommand::SaveAndQuit`) or the host sent `CloseRequested`. The client has saved by then |
 | `capture` | `--capture`: asked once, in the frame to save; the host draws that frame, writes the PNG, and exits (`host/headless.rs`). The client counts the frames to it |
+| `audio` | not the renderer's: the window host forwards it to its sound output, if it has one ("The desktop's output"); the client sends the default (silence) until it makes sound |
 | `measure_fill` | asks the host to measure how fast its GPU blends particles (the renderer's fill probe, "The engine's renderer"); it answers in a later frame's input with `InputEvent::FillMeasured`. Asked once, when the game picks the particle amount (`client/amount.rs`) |
 
 That is everything the renderer needs: nothing is read past the frame. The rule for what
@@ -507,7 +509,7 @@ host").
   (no screen is made: this path is the one reduced effects take, to the byte). No
   tonemapping and no depth buffer. The scene's pass has four samples a pixel
   (`pipelines::SAMPLES`): the shaders still run once a
-  pixel, but a quad off the pixel grid (a lightning bolt's turned segments, slanting rain) gets
+  pixel, but a quad off the pixel grid (a lightning bolt's turned segments, a rain drop sheared along its fall) gets
   its edge pixels in part, and without it the bolt's segments showed gaps where they meet.
 - **Particles** (`renderer/particles.rs`, `particles.wgsl`). The kinds and the emitters are
   two read-only storage buffers, the mask an `Rg8Uint` texture; there is **no vertex buffer
@@ -801,14 +803,13 @@ no error in the console. CI's `web-smoke` job runs it on pushes to `main`, non-b
 renderer is; it brings `libm` and nothing else, no platform and **no synthesiser**: the engine
 never knows a sound). It mixes the buffers of a sound set with the plays the seam carries
 (`frontend/audio.rs`), and **opens no device and starts no thread**: the set-up thread and the
-desktop output are the next step (`docs/design/audio.md` §10, PR 5), and until they exist
-nothing uses the mixer, no `Frame` carries an `Audio`, and the game is as silent as it was. The
-design is `docs/design/audio.md` (§2 the threads, the seam, and the cache; §6 the mixer and its
+desktop's device are the next sections' ("The desktop's output"). The game gives the host no
+maker yet (`docs/design/audio.md` §10, PR 6a), so it is as silent as it was. The design is `docs/design/audio.md` (§2 the threads, the seam, and the cache; §6 the mixer and its
 channels) and `docs/design/music.md` §11.3 (what the mixer will need for music); this section is
 what is built.
 
 ```
-game's thread (the host)     set-up thread (PR 5)                 audio thread (the callback)
+game's thread (the host)     set-up thread (audio/setup.rs)       audio thread (the callback)
   frontend::Audio ─▶ Feed ─── Command: levels, hush, speakers, plays, stop ─▶ Mixer::command
                              renders with the BufferMaker ─ Supply<B> ─▶ Mixer::supply
                              frees ◀──────────────────────── Garbage<B> ── Mixer::garbage, let_go
@@ -859,15 +860,21 @@ game's thread (the host)     set-up thread (PR 5)                 audio thread (
   buffer whose ears are the same samples comes out as the mono buffer of them, to the bit, at
   width 1 and at width 0.
 - **The device's channels** (`audio/layout.rs`). Inside there are three channels, left, right,
-  and the feed. A `Layout` (mono, stereo, 2.1, 5.1) folds them into what the device plays (the
-  feed added to the ears where it has no channel of its own; the mean of the ears for mono)
-  and writes those into the device's slots, **exact zeros in every slot it does not name**. The
-  device's channel count guesses the layout (1 mono, 2 stereo, 3 2.1, 4 and 5 stereo, 6 and
-  more 5.1), the Speakers setting overrides the guess, and a setting that needs more channels
-  than the device has falls back to the guess. A new layout is taken between a fade out and a
-  fade in of `smooth` each, once the limiter holds nothing but silence, so nothing of the old
-  layout comes out in the new one's channels and nothing clicks. A device whose count changes
-  is a new mixer (PR 5's reopening).
+  and the feed. A `Layout` is a `Kind` (mono, stereo, 2.1, quad, 5.0, 5.1, 7.0, 7.1: the
+  owner's table, `docs/design/audio.md` §6.7) and the slots of its ears and its subwoofer. It
+  folds the three into what the device plays (the feed added to the ears where the kind has no
+  subwoofer; the mean of the ears for mono) and writes those into the device's slots, **exact
+  zeros in every slot it does not name** (a centre, the rears, the heights). The device's own
+  layout is what its system says its channels are (`Speaker`, `Layout::from_positions`: the
+  slots where the system puts the speakers; heights silent; no positions, or a layout the
+  table does not know, is plain stereo on the first two), else the count's guess in the
+  standard order (`Layout::guess`: 1 mono, 2 stereo, 3 2.1, 4 quad, 5 5.0, 6 5.1, 8 7.1, any
+  other count plain stereo); `Mixer::for_device` takes it. The Speakers setting overrides it
+  with a kind in the standard order, and a setting that needs more channels than the device
+  has falls back to the device's own. A new layout is taken between a fade out and a fade in
+  of `smooth` each, once the limiter holds nothing but silence, so nothing of the old layout
+  comes out in the new one's channels and nothing clicks. A device whose count changes is a
+  new mixer ("The desktop's output").
 - **Time is the frame count** (`Mixer::clock`). Every level is a `Ramp` (`audio/ramp.rs`: a
   straight line, a closed formula of the frames left, so it lands exactly and stays), every
   duck a formula of the frame's number, and the limiter is stepped once a frame; nothing reads
@@ -910,15 +917,111 @@ game's thread (the host)     set-up thread (PR 5)                 audio thread (
   (`Mixer::misses`: a bit per place, cleared when a buffer comes, and when the output's ring
   refuses the report).
 
-**What an output must do** (PR 5): own a `Mixer` in its callback and one `Feed` on the host's
-thread for the output's whole life, calling `Feed::reopened` whenever it makes a new mixer;
-between blocks take every command from the host's ring, and supplies from the set-up
-thread's ring only while `Mixer::can_supply`; call `process`; then `garbage` and `misses`
-into their rings to the set-up thread, the garbage ring sized from the constants, `TABLE +
-REFUSALS` (all the mixer can hold), not from a number of its own; and in the callback
-state's `Drop`, `let_go` until `None`. Music's stream slots (`docs/design/music.md` §11.3)
-are M3c's: they add a stream handle beside `B`, a `Garbage` variant (and two places a slot
-in the garbage ring), and their scratch block.
+**What an output must do** (the desktop's does it, "The desktop's output"; the web's worklet
+will): own a `Mixer` in its callback and one `Feed` on the host's thread for the output's
+whole life, calling `Feed::reopened` whenever it makes a new mixer; between blocks take
+supplies from the set-up thread's ring only while `Mixer::can_supply`, then every command from
+the host's ring (so a play whose buffer came in the same block finds it); call `process`; then
+`garbage` and `misses` into their rings to the set-up thread, the garbage ring sized from the
+constants, `TABLE + REFUSALS` (all the mixer can hold), not from a number of its own; and in
+the callback state's `Drop`, `let_go` until `None`. Music's stream slots
+(`docs/design/music.md` §11.3) are M3c's: they add a stream handle beside `B`, a `Garbage`
+variant (and two places a slot in the garbage ring), and their scratch block.
+
+## The desktop's output
+
+The set-up thread, the callback's state, and the host's handle, behind the engine's
+`audio-output` feature (`rtrb` for the rings; plain Rust over any `audio::system::System`, so
+the tests run it on a fake device), and cpal's devices behind `audio-device` (cpal, and on
+macOS `objc2-core-audio`; on Linux it needs ALSA's headers, `libasound2-dev`, which CI installs
+in the `Linux (fmt, clippy, test)` job to clippy the engine with the feature and run
+`audio/device`'s tests). The design is `docs/design/audio.md` §2.3, §2.6, and §6.5;
+this is what is built. **Nothing audio runs on the game's thread**: it forwards, and that is
+all.
+
+- **The host's handle** (`audio/output.rs`, `Output`): `Output::start(system, maker)` starts
+  the set-up thread, `audio-setup`, with the game's `BufferMaker`. Each frame
+  `Output::frame(&audio, focused)` sends the mixer's numbers and the sound set to the set-up
+  thread's channel (unbounded: a send never blocks) and the rest to the open mixer's command
+  ring through the `Feed` (with no device, the feed keeps the numbers and the plays are
+  dropped). `Output::news` reads the set-up thread's news with `try_recv`: `News::Opened`
+  (the rate, and the new mixer's command ring: the feed is `reopened`) becomes
+  `InputEvent::AudioOpened { rate }`, `News::Closed` `InputEvent::AudioClosed`, and a log line
+  goes to the host's log. `Output::stop` (and its `Drop`) sends `Stop` and waits for the
+  thread one wake at the most; one that has not answered (a system call that hangs) is left
+  behind.
+- **The window host** (`host/sound.rs`): with `audio-device`, `host::App::sound` (default
+  `None`) is asked once for a maker; given one, the host starts an `Output` on
+  `audio::device::Cpal`. Each tick the news go into the next frame's input
+  (`Pump::event`), `Frame::audio` is forwarded with whether the window has the keyboard (the
+  hush of `mute_unfocused`), and the teardown stops it. The headless host and the web host
+  ignore `Frame::audio`; the game gives no maker yet, so no device opens.
+- **The set-up thread** (`audio/setup.rs`, `Setup::run`). It opens nothing until the first
+  `MixParams`, whose `wake` (the mix file's `[setup].wake`, held within `WAKE`, 0.01 to 1 s)
+  and `cache_mb` (the limits', at most `CACHE_MB_MAX`) it reads; the mixer reads neither. Then
+  it sleeps on its channel until a message or the wake, and at each wake empties the current
+  mixer's garbage and misses rings and the closed mixers' garbage rings, and asks the system for
+  its default output. While it has work it takes its messages between two `BufferMaker::step`s
+  (`try_recv`), so a message waits a step at the most. `Made` counts the maker's calls.
+- **The cache** is a table of `TABLE` slots by buffer number: the rendering at the held rate
+  (`Arc<[f32]>`, the set-up thread's reference) and whether a buffer under the number is in the
+  mixer (`out`). The set is rendered in its order until the cap (`cache_mb` megabytes at
+  48 000 Hz, scaled with the rate, every plane counted) is passed: the rendering that does not
+  fit is dropped and the in-order pass ends. A buffer a play missed (the misses ring) is
+  rendered first, forgetting from the end of the order to make room. A rendering larger than
+  the whole cap is never kept, forgets nothing, and is not tried again for the set (one line
+  for the log); the in-order pass goes on past it. A forget of a buffer the
+  mixer holds goes on the supply ring as `Supply::Forget` and the reference waits as
+  `returning` until the garbage ring brings the mixer's back; **a buffer is handed over under a
+  number only when the one before it has come back**, and the set-up thread's reference is
+  always the last, so nothing is freed on the audio thread. A rendering the mixer refuses is
+  not offered again for that set. A new sound set (compared by its bytes) forgets everything.
+- **Opening** (`Setup::open`): `System::config` gives the default output's name and
+  configuration; the mixer is `Mixer::for_device` with the configuration's layout
+  (`Config::layout`: the system's positions, else the count); four rings are made (commands
+  `COMMANDS`, supplies two a table place, garbage `TABLE + REFUSALS`, misses `MISSES`) with
+  the `Callback` (`audio/callback.rs`) on the audio thread's ends; `System::open` starts the
+  stream with an error hook that sends `ToSetup::Error(generation)`. **At the same rate the
+  cache is kept** and every held buffer is handed to the new mixer in the set's order,
+  rendering nothing; at another rate the held renderings are dropped (the closed mixers'
+  references are kept with their rings) and the set is rendered again. No device, or none at a
+  rate the mixer takes, is `no sound: ...` in the log once, and the next wake tries again.
+- **Closing** (`Setup::close`): the stream is dropped (the system drops the `Callback`, whose
+  `Drop` lets the mixer go of everything onto the garbage ring), and its garbage ring, its
+  supply ring, and a reference to every buffer the mixer held are kept as a `Closing` until
+  the audio side's end of the garbage ring is gone and empty; then they are dropped, here. At
+  the thread's end a `Closing` whose audio side has not let go is leaked, never freed there.
+- **Noticing a change**: the error hook (a generation's error closes and reopens at once),
+  and at each wake `System::default_output`: a different name, or a default configuration of
+  another rate or channel count, reopens.
+- **cpal** (`audio/device/mod.rs`, `Cpal`): the default host's default output at its default
+  configuration; a rate outside 8 000 to 768 000 Hz opens the nearest listed one inside
+  (`system::nearest`). The block is `system::block_frames` (about 5 ms, a power of two) where
+  the backend reports a range, else the backend's own (also after a stream with the chosen
+  block failed to build). Samples of another format than `f32` are converted from a scratch
+  (`Callback::fill_with`). The error hook fires for every error but an underrun and a refused
+  real-time priority. On ALSA `default_output` compares the name alone while a stream is open:
+  asking for a configuration opens the device.
+- **Where the speakers are** (`audio/device/positions.rs`): on macOS CoreAudio's preferred
+  channel layout of the default output device, read by two property calls (the engine's
+  second `unsafe`, beside `host/dock.rs`) into words that safe code reads (`positions::parse`:
+  channel descriptions, a bitmap, or the mono and stereo tags; another named tag says
+  nothing). WASAPI's channel mask and ALSA's channel maps are not read yet: there the count
+  guesses.
+
+**What each backend does when the device changes** (§6.5 asks it written down; from cpal
+0.18's own documentation and changelog, and on macOS by the run below):
+
+| Backend | The open device lost or reconfigured | The system's default output changed |
+|---|---|---|
+| CoreAudio (macOS) | a rate change is `StreamInvalidated`, a lost device `DeviceNotAvailable`: the hook | a stream on the default device follows it and reports `DeviceChanged`: the hook (the new device's rate or channels may differ); the wake sees it too |
+| WASAPI (Windows) | `DeviceNotAvailable`: the hook | not reported (cpal 0.18.2): seen at the wake |
+| ALSA (PipeWire, PulseAudio) | `DeviceNotAvailable`: the hook | the sound server moves the `default` PCM itself; the wake compares the name |
+
+On macOS (2026-12-02) the built-in speakers open at 48 000 Hz, two channels, and CoreAudio
+gives their two channels no positions (plain stereo, as the count would). Hearing a tone,
+headphones in and out, a changed rate, a device of other channels, and the latency by loopback
+are the owner's to try by hand: no sound may be made on the machine at night.
 
 ## The crates
 
@@ -1033,10 +1136,12 @@ record; this file describes what is there now.
   giving way, a stop, the focus fade, and a duck move in lines of their own length; garbage and
   `let_go` by name, kept when the ring is full; a miss reported once; **the mix is the same bits
   in any cut into blocks**, and two mixes' hashes are written down (every platform's).
-  `audio/layout_tests.rs`: the layout of each count and setting; at 1, 2, 3, 4, 6, and 8
-  channels each slot against a mix written out and the rest exact zeros; a peak in the feed
-  lowers both ears; a change of speakers faded, silent while the limiter empties, and clean
-  from its first frame. `audio/pool_tests.rs`: the rule case by case, and against the design's
+  `audio/layout_tests.rs`: a test per layout of the owner's table (mono, stereo, 2.1, quad,
+  5.0, 5.1, 7.0, 7.1, heights, no positions, layouts the table does not know), each on the
+  device the system describes and on the count alone, every slot against a mix written by hand
+  and the rest exact zeros; the system's order of the speakers followed; the layout of each
+  count and setting, at 1 to 8 and 12 channels; a peak in the feed lowers both ears; a change
+  of speakers faded, silent while the limiter empties, and clean from its first frame. `audio/pool_tests.rs`: the rule case by case, and against the design's
   sentence written out the slow way, in any order of the voices. `audio/limiter_tests.rs`:
   properties over any input, NaN and infinities among it (nothing over the ceiling, nothing
   that is no number, it lets go and passes bits again; the gain is the definition's, frame for
@@ -1044,6 +1149,24 @@ record; this file describes what is there now.
   channels by one gain. `audio/duck_tests.rs`: overlapping ducks never jump (a property).
   `audio/maths_tests.rs`: only libm's `cos` and `sin`, and no platform maths, in the folder.
   `audio/ramp_tests.rs`, `audio/feed_tests.rs`.
+- `ascmearc-engine`'s desktop output ("The desktop's output"), on a fake device:
+  `tests/audio_output.rs` runs the real set-up thread, rings, callback, and mixer on a fake
+  `System` whose audio thread mixes each block under `assert_no_alloc` (and gives the callback
+  back to be dropped where the stream is closed, as cpal does): every buffer arrives in the
+  set's order and a sound plays to its end with no frame sent, equal to the same mixer on one
+  thread; a device of another rate (48 000 → 44 100 → 96 000 → 8 000 → 384 000 → 768 000 Hz)
+  renders the set again, noticed by the stream's error and by the wake in turn; a changed
+  default with no error is seen at a wake; a change of channels between every pair of 1, 2, 3,
+  and 6, both ways, at the same rate renders nothing, plays the kept buffers, and has exact
+  zeros in the slots the new layout does not name from its first block; a Speakers change
+  reopens nothing; past the cache's cap a missed buffer is rendered and the last of the order
+  forgotten, the same at 768 000 Hz as at 48 000; a buffer larger than the whole cache is not
+  kept and forgets nothing; no device is silence and one line; a rate
+  outside the range opens the nearest listed; a message is taken within a step of a ten-second
+  rendering; a hung set-up thread holds the host one wake; the callback's state dropped on a
+  third thread hands everything back. `audio/system_tests.rs`: the nearest configuration, the
+  block of about 5 ms, the positions before the count. With `audio-device` only:
+  `audio/device/positions_tests.rs`, CoreAudio's labels, bitmaps, and tags read as speakers.
 - `ascmearc-engine`'s `renderer/shaders.rs`, with no GPU: every shader module parses and
   validates with naga and has its entry points; each uniform packed by hand has the shader
   struct's members field by field, by name and offset, and its size; the bloom threshold is the shader's. `renderer/bytes.rs`: the vertices' lengths, the

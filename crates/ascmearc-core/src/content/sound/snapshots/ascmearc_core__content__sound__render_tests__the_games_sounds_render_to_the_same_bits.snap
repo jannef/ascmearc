@@ -1,0 +1,44 @@
+---
+source: crates/ascmearc-core/src/content/sound/render_tests.rs
+expression: report
+---
+descend:
+  mono: a1dc715fa0dc2253
+    24432 samples (0.5090 s), peak 0.2098, rms 0.0964, dc +0.00000, 225 crossings, centroid 350 Hz, -20.00 LUFS
+hit:
+  mono: b94260c33b5ecf76
+    2736 samples (0.0570 s), peak 0.5012, rms 0.0624, dc +0.00000, 65 crossings, centroid 1337 Hz, -26.09 LUFS
+miss:
+  mono: 1d83e6d69605844e
+    5281 samples (0.1100 s), peak 0.2818, rms 0.0555, dc +0.00000, 317 crossings, centroid 903 Hz, -24.92 LUFS
+beep:
+  mono: 9d79d6b4be7025c4
+    5137 samples (0.1070 s), peak 0.1286, rms 0.0937, dc +0.00000, 179 crossings, centroid 1195 Hz, -20.00 LUFS
+tick:
+  mono: 03ef9144e84b7069
+    1152 samples (0.0240 s), peak 0.1893, rms 0.1019, dc -0.00000, 68 crossings, centroid 1932 Hz, -24.00 LUFS
+lightning:
+  left: 6c6a6d86c8486a72
+    154824 samples (3.2255 s), peak 0.4168, rms 0.0483, dc +0.00000, 2255 crossings, centroid 557 Hz, -21.20 LUFS
+  right: 4957a2887faddecd
+    154824 samples (3.2255 s), peak 0.3577, rms 0.0504, dc +0.00000, 2277 crossings, centroid 505 Hz, -22.60 LUFS
+  feed: 3625b4e795cf0780
+    154824 samples (3.2255 s), peak 0.1109, rms 0.0182, dc +0.00000, 317 crossings, centroid 38 Hz, -34.09 LUFS
+thunder_roll:
+  mono: 968fda7e4b4a753f
+    65040 samples (1.3550 s), peak 0.3758, rms 0.0523, dc -0.00000, 412 crossings, centroid 70 Hz, -25.08 LUFS
+fire:
+  mono: baa0056536289408
+    24336 samples (0.5070 s), peak 0.5012, rms 0.0864, dc +0.00000, 690 crossings, centroid 139 Hz, -22.92 LUFS
+frost:
+  mono: 2c6f6e24a051d35f
+    15648 samples (0.3260 s), peak 0.3071, rms 0.0540, dc -0.00000, 3631 crossings, centroid 7652 Hz, -22.00 LUFS
+step:
+  mono: ad6fdaa79608948c
+    2256 samples (0.0470 s), peak 0.3162, rms 0.0580, dc -0.00001, 9 crossings, centroid 164 Hz, -30.27 LUFS
+door:
+  mono: b9b00c3f865e024d
+    6961 samples (0.1450 s), peak 0.4217, rms 0.0749, dc +0.00000, 73 crossings, centroid 194 Hz, -23.91 LUFS
+pickup:
+  mono: 81e8c3030d4e7c73
+    7489 samples (0.1560 s), peak 0.2195, rms 0.0670, dc -0.00000, 370 crossings, centroid 1668 Hz, -22.00 LUFS
