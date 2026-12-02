@@ -17,10 +17,6 @@ use std::sync::Arc;
 #[derive(Clone, Debug)]
 pub struct Packed {
     /// The sounds in the set's order.
-    #[cfg_attr(
-        not(test),
-        allow(dead_code, reason = "the plays' numbers: the director, PR 6b")
-    )]
     sounds: Vec<Sound>,
     /// What the frame carries, once.
     pub set: SoundSet,
@@ -43,11 +39,14 @@ impl Packed {
         }
     }
 
+    /// The sound `id`'s place in the set's order: a play's group, which the mixer counts its
+    /// instances by.
+    pub fn index(&self, id: &str) -> Option<u32> {
+        let index = self.sounds.iter().position(|sound| sound.id == id)?;
+        u32::try_from(index).ok()
+    }
+
     /// The number of the buffer that is slot `slot` of the sound `id`, if the set has one.
-    #[cfg_attr(
-        not(test),
-        allow(dead_code, reason = "the plays' numbers: the director, PR 6b")
-    )]
     pub fn number(&self, id: &str, slot: u32) -> Option<u32> {
         let index = self.sounds.iter().position(|sound| sound.id == id)?;
         set::number(&self.sounds, index, slot)

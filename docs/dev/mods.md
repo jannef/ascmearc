@@ -13,7 +13,7 @@ one that tunes a generator ships `data/generators.toml` whole (every kind, every
 overrides the parameters it wants in the branch's `generator` table instead. Particles are files like any other (`data/particles/`, docs/dev/rendering.md "Particles"): a
 mod replaces one family's file, adds a file of its own kinds, or replaces `limits.toml`. Sounds
 are the same (`data/sounds/`, docs/dev/audio.md): a mod replaces a family of sounds, adds one, or
-replaces `limits.toml` or `mix.toml`; like any content file they make it a content mod. Mods are
+replaces `limits.toml`, `mix.toml`, or the event map `map.toml`; like any content file they make it a content mod. Mods are
 data, never code. Every other `.toml` file under the folder is content; other files (a README, a picture) are
 left alone. **A language file merges by id** instead (#1892): a mod's file under `lang/` at a
 path the game has (`lang/en/messages/doors.toml`) holds only the entries it changes or adds, and
