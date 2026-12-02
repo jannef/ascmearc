@@ -5,7 +5,7 @@
 #
 # `voices` is provisional: the shipped pieces' highest measured peak at the sounds' default decay
 # (the death music's 89; the Vorspiel's is 62), plus a quarter, rounded up to a multiple of 4,
-# until their patches give the real one (M4b, the death-scene cue).
+# until their patches give the real one (M4b, the death music's performance).
 
 [limits]
 voices = 112            # note voices sounding at once, tails and the loop's turn counted (128)
