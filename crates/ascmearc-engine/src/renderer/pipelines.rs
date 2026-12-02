@@ -169,8 +169,8 @@ impl Pipelines {
         let frame_layout = layout("frame", &[uniform(0)]);
         // `console.wgsl` and `lighting.wgsl`: the parameters, the crisp atlas, the four per-cell
         // textures, the smooth atlas and its sampler, the animation table, the light, its flags,
-        // the atlas's distance field (`sdf.wgsl`, read as the free glyphs read it), the point
-        // sources, and their reach; `burn.wgsl`: the burn mask's parameters and its field.
+        // the point sources, and their reach; `burn.wgsl`: the burn mask's parameters and its
+        // field.
         let console_layout = layout(
             "console",
             &[
@@ -185,7 +185,6 @@ impl Pipelines {
                 uniform(8),
                 texels(9),
                 uints(10),
-                filtered(11),
                 uniform(12),
                 uints(13),
                 uniform(14),

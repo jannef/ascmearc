@@ -1,6 +1,5 @@
 // Console grid renderer (the grid layer and the UI layer). `frame.wgsl`, `fullscreen.wgsl`,
-// `lighting.wgsl`, `sdf.wgsl`, `shape.wgsl`, and `burn.wgsl` (the map's burn mask) are joined
-// before it.
+// `lighting.wgsl`, `shape.wgsl`, and `burn.wgsl` (the map's burn mask) are joined before it.
 //
 // A console is one triangle that covers the screen. Each fragment finds its cell from its framebuffer position, looks up the
 // cell's glyph, colors, and animation in small per-cell textures, and reads glyph coverage from the
@@ -27,7 +26,9 @@
 // Visual lighting lights the map grid's terrain per pixel; see `lighting.wgsl`. Shape light
 // (`shape.wgsl`) lights a lit object's glyph from the sides its cell's light comes from
 // (`light_sides`): a cell whose foreground alpha is below 1 (`TILTED_ALPHA`, an object: an item,
-// a feature; never a wall or a floor, whose glyphs make one surface); off (0) on the UI console.
+// a feature), from all four; a wall's (`is_wall`, a solid surface) only from the sides its
+// neighbour is open, so a wall row is lit along its open face as one; never a floor's, whose
+// glyphs make one surface lit apart. Off (0) on the UI console.
 
 
 struct ConsoleParams {
@@ -57,9 +58,6 @@ struct ConsoleParams {
     dim: f32,
     // Depth blur radius per blur step in pixels; 0 turns the blur off.
     blur_px: f32,
-    // A slot of the atlas's distance field in texels, and its texels a pixel of a cell.
-    sdf_cell: vec2<f32>,
-    sdf_scale: f32,
     // Shape light: the share at which a side lights its half fully (`light_sides`), and how
     // much a half gains at most (`shape_gain`); with the tilt 0 it is off.
     shape_lean: f32,
@@ -113,9 +111,7 @@ const GLINT_GAIN: f32 = 0.5;
 @group(1) @binding(6) var smooth_atlas: texture_2d<f32>;
 @group(1) @binding(7) var smooth_sampler: sampler;
 @group(1) @binding(8) var<uniform> anim_table: GridAnimTable;
-// Bindings 9 and 10 are the light's (`lighting.wgsl`).
-// The atlas's distance field: the smooth atlas's slots, `sdf_cell` texels each (`sdf.wgsl`).
-@group(1) @binding(11) var sdf: texture_2d<f32>;
+// Bindings 9, 10, 12, and 13 are the light's (`lighting.wgsl`); 14 and 15 the burn's.
 
 fn slot_of(index: u32) -> vec2<u32> {
     return vec2<u32>(index % params.atlas_columns, index / params.atlas_columns);
@@ -139,27 +135,6 @@ fn coverage_smooth(index: u32, local: vec2<f32>) -> f32 {
     let p = clamp(local * ss, vec2(0.5), params.cell_size * ss - vec2(0.5));
     let size = vec2<f32>(textureDimensions(smooth_atlas));
     return textureSampleLevel(smooth_atlas, smooth_sampler, (slot + p) / size, 0.0).r;
-}
-
-// How far `local` (pixels of the cell) is outside the ink of glyph `index`, in pixels of the
-// cell (negative inside): the atlas's distance field, read as the free glyphs read it. Dynamic
-// light's glyph normals read it (`glyph_normal`).
-fn glyph_outside(index: u32, local: vec2<f32>) -> f32 {
-    let slot = vec2<f32>(slot_of(index));
-    return sdf_outside(sdf, smooth_sampler, slot, params.sdf_cell, params.sdf_scale, local);
-}
-
-// The outward normal of glyph `index`'s stroke at `local` (pixels of the cell): the distance
-// field's gradient, unit long, pointing away from the ink; zero where the field is flat (a
-// one-texel field, far from any ink).
-fn glyph_normal(index: u32, local: vec2<f32>) -> vec2<f32> {
-    let h = 0.5;
-    let g = vec2(
-        glyph_outside(index, local + vec2(h, 0.0)) - glyph_outside(index, local - vec2(h, 0.0)),
-        glyph_outside(index, local + vec2(0.0, h)) - glyph_outside(index, local - vec2(0.0, h)),
-    );
-    let size = length(g);
-    return select(vec2(0.0), g / size, size > 1e-4);
 }
 
 // `wave_offset` in anim.rs: a bob with a smaller sideways sway, in cell widths.
@@ -361,10 +336,8 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
 
     var coverage = 0.0;
     var glint_strength = 0.0;
-    // Where the glyph's shape is read, for its normal (dynamic light); `shaped` false where it
-    // has none worth drawing (running water, a blurred glyph).
+    // Where the glyph's ink is, for shape light's tilt (the wave moves it).
     var shape_local = glyph_local;
-    var shaped = blur <= 0.0;
     if a.r == 0u {
         coverage = coverage_at(index, glyph_local, hazed, blur);
     } else {
@@ -380,7 +353,6 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
             shape_local = glyph_local - offset;
         } else if anim.kind == KIND_FLOW {
             coverage = flow_coverage(index, glyph_local, anim, g.b);
-            shaped = false;
         } else {
             if anim.kind == KIND_SHIMMER {
                 fg = mix(fg, anim.color.rgb, shimmer_mix(t, anim.speed, phase));
@@ -394,18 +366,12 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         // Seen from far up, the glyph is also washed toward its background.
         fg = mix(fg, bg.rgb, min(f32(g.a), BLUR_MAX) * BLUR_PULL);
     }
-    // Visual light, sampled where the pixel is (not where haze moved the glyph from); on the
-    // glyph's stroke, with dynamic light, leaning toward the lights (`lit_at`).
-    var normal = vec2(0.0);
-    if REAL_LIGHTS && shaped && coverage > 0.0 {
-        normal = glyph_normal(index, shape_local);
-    }
-    let lit = lit_at(cell, local / params.cell_size, normal, params.cell_size);
-    let light = lit.plain;
+    // Visual light, sampled where the pixel is (not where haze moved the glyph from).
+    let light = light_at(cell, local / params.cell_size);
     let keep = 1.0 - params.dim;
     if light.lit {
         let floor = TERRAIN_FLOOR * keep;
-        fg = shade(fg, lit.facing, floor);
+        fg = shade(fg, light, floor);
         bg = vec4(shade(bg.rgb, light, floor), bg.a);
         // A glint reflects the light on the cell: its color (hue drift included) and intensity
         // gain (light stability); none in the dark.
@@ -427,9 +393,11 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         bg = vec4(min(bg.rgb, vec3(1.0)), bg.a);
     }
     // Shape light, last, as the free glyphs take it over their lit colour: on the ink only
-    // (without ink the colour is not drawn).
-    if params.shape_tilt > 0.0 && fg_texel.a < TILTED_ALPHA && light.lit && coverage > 0.0 {
-        let sides = light_sides(cell, params.shape_lean);
+    // (without ink the colour is not drawn); an object's from all four sides, a wall's from its
+    // open ones.
+    if params.shape_tilt > 0.0 && light.lit && coverage > 0.0
+        && (fg_texel.a < TILTED_ALPHA || is_wall(cell)) {
+        let sides = light_sides(cell, params.shape_lean, fg_texel.a >= TILTED_ALPHA);
         let half = 0.5 * params.cell_size;
         let across = (shape_local - half) / half;
         fg = shape_lit(fg, shape_gain(sides, across, params.shape_tilt));

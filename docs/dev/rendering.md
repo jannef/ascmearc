@@ -557,18 +557,10 @@ along walls and pillars inside the cells the game lights, where basic light step
 cell. A light set in a wall shines from its face (the walls the way leaves first stop nothing),
 and light passes between two walls touching at a corner only. The way is sharper than the
 game's line of sight, so a cell's centre may be in such a shadow though the game lights it:
-there dynamic light is darker than basic light, never brighter. **Glyph normals**: on a glyph's
-ink the console shader reads the stroke's outward normal from the atlas's distance field
-(`console.wgsl`'s `glyph_normal`, the field's gradient; none on running water or a blurred
-glyph), and `lit_at` gives the light on the stroke beside the light on the ground: each point
-light's part leans by `NORMAL_GAIN` (0.5) times how squarely the stroke faces it, so the side
-of a stroke toward a light is brighter and the far side darker; a wall, whose light is the
-grid's, leans so toward the lights about it, weighed by what each gives there (`wall_lean`),
-and only toward those the game lights its face with: the open cell the light's way crosses
-just before the wall is in its reach (or the light is set in that wall or the next), so a wall
-lit from one side never leans toward a light behind it.
-The background, the glints, the particles, and the free glyphs (lit on the CPU at their centre)
-take the plain light. Each cell takes a share of the
+there dynamic light is darker than basic light, never brighter. A glyph's ink and its
+background take the same light: there are no per-pixel glyph normals (an earlier version leaned
+each stroke toward the lights from the atlas's distance field; the owner dropped it,
+2026-12-02). Each cell takes a share of the
 lights' light per channel, what basic light draws there over the falloff at its centre, so the
 two modes agree at every open cell's centre (`light_sources_tests.rs`) and what scales a source's
 light per cell carries over: creature shadows, a shadowed room's keep, light easing in, the
@@ -591,14 +583,23 @@ checked by a `shader_constants_match` test in each Rust module, which reads the 
 `include_str!` (`render::shader_source`) and `render::shader_const` (#1561): a one-sided edit fails `cargo test`.
 
 **Shape light** (#2293; `assets/data/shape_light.toml`, `content/shape_light.rs`): a lit
-**object** lit from its sides, the half toward a brighter side a touch brighter, in both lighting
-modes and with reduced effects too (it is lighting, not an effect). **Objects only**: the
-creatures and the player, a cell's top item, a trap, a chest, and a terrain that is a feature
-(`ground` in its data: doors open, stairs, altars, braziers, furniture); `draw_map` marks their
-cells (`Console::tilt`, sent as the fg alpha `frontend::TILTED_ALPHA`, which the shader reads
-as `TILTED_ALPHA`). A surface's glyphs (walls, floors, water, grass, trees: terrain without
-`ground`) take none: each tile lit apart made a sawtooth along a wall, its seams lit (the
-owner, 2026-12-02). The light around a glyph is its cell's **sides**
+**object** lit from its sides, the half toward a brighter side a touch brighter, and a **wall**
+lit toward open space, in both lighting modes and with reduced effects too (it is lighting, not
+an effect). **Objects** take all four sides: the creatures and the player, a cell's top item,
+a trap, a chest, and a terrain that is a feature (`ground` in its data: doors open, stairs,
+altars, braziers, furniture); `draw_map` marks their cells (`Console::tilt`, sent as the fg
+alpha `frontend::TILTED_ALPHA`, which the shader reads as `TILTED_ALPHA`). **Walls** (an
+unmarked cell in sight whose terrain stops light: `lighting.wgsl::is_wall`, the light flags
+`LIT`, `OPAQUE`, and `BLOCKS`; walls, closed doors, trees, boulders, mountains) take only their
+open sides: a side whose neighbour is solid (`BLOCKS`, seen or remembered) counts as the cell
+itself (`light_sides`'s `open_only`). So a straight wall by a room is lit on its one face to
+the room, the same from tile to tile along the row (wall–wall sides take nothing, so no seams);
+an outer corner on its two open faces, a free-standing pillar on all four (the owner,
+2026-12-02). The title's and the death scene's dark cells are opaque but block nothing
+(`VisualLight::show`), so they take none. Other surfaces (floors, water, grass, roads: terrain
+that lets light through, without `ground`) take none: each tile lit apart made a sawtooth, its
+seams lit. Free-standing terrain glyphs (`ui/glyphs.rs`) tilt only when they are features.
+The light around a glyph is its cell's **sides**
 (`lighting.wgsl::light_sides`): for the left, right, upper, and lower neighbour, how much
 brighter its light (luma) is than the cell's, never below 0 (a side not lit counts as the cell
 itself), halved, over the cell's own over `lean` (the share at which a side lights its half
@@ -613,9 +614,10 @@ version beveled each stroke from the distance field; the owner, 2026-12-02, saw 
 from it, and it cost the scenes full of dabs up to 0.5 ms a frame: it was removed). It applies
 last, over the lit colour, its hue kept and its brightest channel held at 1 (`shape_lit`: shape
 light alone blooms nothing); a glyph already past 1 (a glowing one) is left as it is. The
-console reads the sides on an object's ink only. Remembered (unlit) cells take none. In dynamic
-light the sides are the grid's alone (the point lights are not in it): their own lean is the
-glyph normals above. **The same on the free glyphs**: `shape_gain` is joined into
+console reads the sides on an object's or a wall's ink only. Remembered (unlit) cells take
+none. In dynamic light the sides are the grid's alone: the point lights are not in it (a wall's
+own light has them, the floor beside it not), so by a point light dynamic light tilts little or
+nothing. **The same on the free glyphs**: `shape_gain` is joined into
 `free_glyph.wgsl` too, and a free glyph made with `FreeGlyph::shaped` carries the sides (in the
 screen's directions), the tilt, and its turn in its vertex; the shader turns the pixel's place
 into the screen's directions. The client works the sides out from the visual light at the
@@ -630,8 +632,8 @@ The creatures and the player, the features among the terrain that outgrows its c
 draws on the map's layers; the death scene's paper map marks no cell). Particles, the UI,
 missiles, and the spell effects' glyphs take none. With a scene's tilt 0, nothing of it is
 computed: the console and the free glyphs draw exactly as without it. Tests:
-`renderer/shape_tests.rs` (the half toward the light, a surface untouched, two lights, even
-light, a free glyph lit as its cell, the sides between cells).
+`renderer/shape_tests.rs` (the half toward the light, a surface untouched, a wall toward open
+space only, two lights, even light, a free glyph lit as its cell, the sides between cells).
 
 Effects, each off with its own switch (`particles`, `glow`, `distortion`,
 `screen_fades`, `screen_shake`, `weather`) and all off with reduced effects (but `blood` and

@@ -72,96 +72,15 @@ fn gain_at(t: vec2<i32>) -> f32 {
     return 1.0 + (f32(flags_at(t).g) - 128.0) / 256.0;
 }
 
-// How much dynamic light leans on a glyph's stroke: the side facing a light takes up to this
-// much more of it, the far side as much less (`lit_at`).
-const NORMAL_GAIN: f32 = 0.5;
-
 // The light at a point of console cell `cell`, `frac` its position inside the cell (0 to 1 on
 // each axis): the grid's (`grid_light_at`), and with dynamic light the point sources'
 // (`sources_at`) on the open cells.
 fn light_at(cell: vec2<i32>, frac: vec2<f32>) -> CellLight {
-    return lit_at(cell, frac, vec2(0.0), vec2(1.0)).plain;
-}
-
-// `light_at`'s light (`plain`), and the light on a glyph's stroke there (`facing`), whose
-// outward normal is `normal` (unit, in pixels; zero off the ink): with dynamic light, each point
-// source's light on it leans by `NORMAL_GAIN` times how squarely the stroke faces the light, so
-// the side of a stroke toward a light is brighter and the far side darker (glyph normals). On a
-// wall, whose light is the grid's, it leans so toward the lights about it, weighed by what each
-// gives there (`wall_lean`). `cell_size` turns cells into pixels, for the directions. In basic
-// light the two are the same.
-struct Lit {
-    plain: CellLight,
-    facing: CellLight,
-}
-
-fn lit_at(cell: vec2<i32>, frac: vec2<f32>, normal: vec2<f32>, cell_size: vec2<f32>) -> Lit {
-    var plain = grid_light_at(cell, frac);
-    var facing = plain;
-    if REAL_LIGHTS && plain.lit {
-        let t = cell + vec2(MARGIN);
-        if (flags_at(t).r & OPAQUE) != 0u {
-            let lean = dot(normal, wall_lean(t, frac, cell_size));
-            facing.rgb = plain.rgb * (1.0 + NORMAL_GAIN * lean);
-        } else {
-            let sources = sources_at(t, frac, normal, cell_size);
-            plain.rgb += sources.plain;
-            facing.rgb += sources.facing;
-        }
+    var light = grid_light_at(cell, frac);
+    if REAL_LIGHTS && light.lit {
+        light.rgb += sources_at(cell + vec2(MARGIN), frac);
     }
-    return Lit(plain, facing);
-}
-
-// The unit direction (pixels) from `p` to a light at `at`, both in cells; zero at the light.
-fn toward(p: vec2<f32>, at: vec2<f32>, cell_size: vec2<f32>) -> vec2<f32> {
-    let d = (at - p) * cell_size;
-    let size = length(d);
-    return select(vec2(0.0), d / size, size > 1e-4);
-}
-
-// The direction a wall's light comes from at `frac` in light grid cell `t`: the point sources'
-// directions, each weighed by its falloff there times its brightness, where its way is clear
-// (`walk`) and the game lights the wall's face from that light (`lights_face`); at most 1 long
-// (all from one side), zero with none about.
-fn wall_lean(t: vec2<i32>, frac: vec2<f32>, cell_size: vec2<f32>) -> vec2<f32> {
-    let p = vec2<f32>(t) + frac;
-    var lean = vec2(0.0);
-    var total = 0.0;
-    let count = min(light_sources.count, 32u);
-    for (var i = 0u; i < count; i++) {
-        let light = light_sources.lights[i];
-        let d = p - light.place.xy;
-        let r2 = light.place.z;
-        let weight = max(r2 - dot(d, d), 0.0) / max(r2, 1e-6) * dot(light.color.rgb, LUMA);
-        if weight <= 0.0 {
-            continue;
-        }
-        let way = walk(light.place.xy, p);
-        if way.blocked || !lights_face(way.before, vec2<i32>(floor(light.place.xy)), i) {
-            continue;
-        }
-        lean += toward(p, light.place.xy, cell_size) * weight;
-        total += weight;
-    }
-    return select(vec2(0.0), lean / total, total > 0.0);
-}
-
-// Whether light `i`, in cell `home`, lights a wall's face toward `before`, the cell its way
-// crosses just before the wall: an open cell its reach names (the game's light on that side; a
-// wall lit only from the other side never leans toward a light behind it), or the light's own
-// cell when that is a wall (a light set in this wall or the next, shining from its face).
-fn lights_face(before: vec2<i32>, home: vec2<i32>, i: u32) -> bool {
-    if is_open(before) {
-        return (textureLoad(light_reach, before, 0).r & (1u << i)) != 0u;
-    }
-    return all(before == home) && (flags_at(before).r & OPAQUE) != 0u;
-}
-
-// The point sources' light at a point (`sources_at`): as it falls on the ground, and on a
-// glyph's stroke (`lit_at`).
-struct SourcesLight {
-    plain: vec3<f32>,
-    facing: vec3<f32>,
+    return light;
 }
 
 // The point sources' light at `frac` in light grid cell `t`, a lit one. Each light's falloff
@@ -170,14 +89,9 @@ struct SourcesLight {
 // reach has the light's bit. So at an open cell's centre it is that cell's alone, and between cells a light
 // one reaches and the next does not it fades as basic light does. None on walls, which take
 // their light flat from the grid. `VisualLight::sample` in lighting.rs (the plain light).
-fn sources_at(
-    t: vec2<i32>,
-    frac: vec2<f32>,
-    normal: vec2<f32>,
-    cell_size: vec2<f32>,
-) -> SourcesLight {
+fn sources_at(t: vec2<i32>, frac: vec2<f32>) -> vec3<f32> {
     if (flags_at(t).r & OPAQUE) != 0u {
-        return SourcesLight(vec3(0.0), vec3(0.0));
+        return vec3(0.0);
     }
     // The cells and their weights, as `grid_light_at` has them.
     let f = frac - vec2(0.5);
@@ -205,7 +119,6 @@ fn sources_at(
     }
     let p = vec2<f32>(t) + frac;
     var sum = vec4(0.0);
-    var facing = vec4(0.0);
     let count = min(light_sources.count, 32u);
     for (var i = 0u; i < count; i++) {
         let bit = 1u << i;
@@ -230,13 +143,9 @@ fn sources_at(
         if light.place.w > 0.0 {
             share *= share;
         }
-        let part = light.color * share * weight;
-        sum += part;
-        let lean = dot(normal, toward(p, light.place.xy, cell_size));
-        facing += part * (1.0 + NORMAL_GAIN * lean);
+        sum += light.color * share * weight;
     }
-    let uv = light_sources.uv_tint.rgb;
-    return SourcesLight(sum.rgb + uv * sum.a, facing.rgb + uv * facing.a);
+    return sum.rgb + light_sources.uv_tint.rgb * sum.a;
 }
 
 // Whether a cell stops light: a wall the player knows (`BLOCKS`).
@@ -249,17 +158,6 @@ fn blocks(t: vec2<i32>) -> bool {
 // order. A light in a wall shines from its face: the walls the way leaves first stop nothing.
 // Through a corner exactly, the cells beside it stop nothing. `shadowed` in light_sources.rs.
 fn shadowed(start: vec2<f32>, stop: vec2<f32>) -> bool {
-    return walk(start, stop).blocked;
-}
-
-// `shadowed`'s walk: whether the way is stopped, and the last cell it crosses before `stop`'s
-// (the light's own when it crosses none).
-struct Way {
-    blocked: bool,
-    before: vec2<i32>,
-}
-
-fn walk(start: vec2<f32>, stop: vec2<f32>) -> Way {
     let d = stop - start;
     var cell = vec2<i32>(floor(start));
     let end = vec2<i32>(floor(stop));
@@ -269,12 +167,10 @@ fn walk(start: vec2<f32>, stop: vec2<f32>) -> Way {
     var t = select((edge - start) / d, vec2(1e30), none);
     let delta = select(1.0 / abs(d), vec2(1e30), none);
     var leaving = blocks(cell);
-    var before = cell;
     for (var i = 0; i < MAX_STEPS; i++) {
         if all(cell == end) {
-            return Way(false, before);
+            return false;
         }
-        before = cell;
         if abs(t.x - t.y) < 1e-5 {
             cell += step;
             t += delta;
@@ -286,15 +182,15 @@ fn walk(start: vec2<f32>, stop: vec2<f32>) -> Way {
             t.y += delta.y;
         }
         if all(cell == end) {
-            return Way(false, before);
+            return false;
         }
         if !blocks(cell) {
             leaving = false;
         } else if !leaving {
-            return Way(true, before);
+            return true;
         }
     }
-    return Way(false, before);
+    return false;
 }
 
 // How much brighter the grid's light is on each side of console cell `cell` than on the cell,
@@ -302,27 +198,41 @@ fn walk(start: vec2<f32>, stop: vec2<f32>) -> Way {
 // neighbour's brightness (luma) above the cell's own (never below 0; a side that is not lit
 // counts as the cell itself), halved, over the cell's own, over `full` (the share at which a
 // side lights its half fully), at most 1. Zero on a cell that is not lit, or where the light is
-// even. One value a cell, so a glyph is lit by one set whole; `frontend::light_sides` mirrors it
-// for the free glyphs, which take it between cells.
-fn light_sides(cell: vec2<i32>, full: f32) -> vec4<f32> {
+// even. With `open_only` (a wall's, `is_wall`), a side whose neighbour is solid (`BLOCKS`: a
+// wall the player knows) counts as the cell itself too: a wall is lit only on its faces to open
+// space, so along a wall row nothing changes from tile to tile. One value a cell, so a glyph is
+// lit by one set whole; `frontend::light_sides` mirrors it for the free glyphs (objects), which
+// take it between cells.
+fn light_sides(cell: vec2<i32>, full: f32, open_only: bool) -> vec4<f32> {
     let t = cell + vec2(MARGIN);
     if (flags_at(t).r & LIT) == 0u {
         return vec4(0.0);
     }
-    let own = lean_luma(t, 0.0);
+    let own = lean_luma(t, 0.0, false);
     let around = vec4(
-        lean_luma(t - vec2(1, 0), own),
-        lean_luma(t + vec2(1, 0), own),
-        lean_luma(t - vec2(0, 1), own),
-        lean_luma(t + vec2(0, 1), own),
+        lean_luma(t - vec2(1, 0), own, open_only),
+        lean_luma(t + vec2(1, 0), own, open_only),
+        lean_luma(t - vec2(0, 1), own, open_only),
+        lean_luma(t + vec2(0, 1), own, open_only),
     );
     let scale = 0.5 / max(own, 1e-4) / max(full, 1e-6);
     return min(max(around - own, vec4(0.0)) * scale, vec4(1.0));
 }
 
-// The brightness (luma) of light grid cell `t`'s light, or `none` where it is not lit.
-fn lean_luma(t: vec2<i32>, none: f32) -> f32 {
-    if (flags_at(t).r & LIT) == 0u {
+// Whether console cell `cell` is a wall in sight: lit, and solid terrain the player knows
+// (`OPAQUE` and `BLOCKS`: terrain that stops light, a wall, a closed door, a tree), for shape
+// light. The title's and the death scene's dark cells (`VisualLight::show`'s walls) are opaque
+// but block nothing, so they are none.
+fn is_wall(cell: vec2<i32>) -> bool {
+    let wall = LIT | OPAQUE | BLOCKS;
+    return (flags_at(cell + vec2(MARGIN)).r & wall) == wall;
+}
+
+// The brightness (luma) of light grid cell `t`'s light, or `none` where it is not lit, or with
+// `open_only` where it is solid.
+fn lean_luma(t: vec2<i32>, none: f32, open_only: bool) -> f32 {
+    let flags = flags_at(t).r;
+    if (flags & LIT) == 0u || (open_only && (flags & BLOCKS) != 0u) {
         return none;
     }
     return dot(textureLoad(light_values, t, 0).rgb, LUMA);

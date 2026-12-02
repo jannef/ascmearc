@@ -39,8 +39,7 @@ pub struct Atlas {
     /// by glyphs that move within their cell, slide, or scale.
     pub smooth: Bitmap,
     /// The slots' signed distance field, read with linear filtering by the free glyphs that
-    /// morph ([`GLYPH_MORPH`](super::GLYPH_MORPH)), and bound in the console layers too
-    /// ([`ConsoleParams::sdf_cell`]): the same slots, as many a row, each
+    /// morph ([`GLYPH_MORPH`](super::GLYPH_MORPH)): the same slots, as many a row, each
     /// [`FreeGlyphParams::sdf_cell`](super::FreeGlyphParams::sdf_cell) texels. A byte `b` is
     /// the distance from the texel to the edge of its slot's ink, `(`[`SDF_EDGE`]` - b / 255)
     /// × `[`SDF_RANGE`] slot widths: positive outside the ink, clamped at both ends. A host
@@ -111,11 +110,6 @@ pub struct ConsoleParams {
     pub dim: f32,
     /// Depth blur radius per blur step in pixels; 0 turns the blur off.
     pub blur_px: f32,
-    /// A slot of the atlas's distance field ([`Atlas::sdf`]) in texels, and its texels a pixel
-    /// of a cell: as [`FreeGlyphParams::sdf_cell`](super::FreeGlyphParams::sdf_cell) has them.
-    /// The console shader binds the field too, so a cell's glyph can be read as distances.
-    pub sdf_cell: [f32; 2],
-    pub sdf_scale: f32,
     /// Shape light (`shape.wgsl`, [`light_sides`](super::light_sides)): the share of a cell's
     /// light by which it must differ across the cell to lean fully, and how much a lit glyph's
     /// half toward the light gains (the far half as much less). With `shape_tilt` 0 (the UI

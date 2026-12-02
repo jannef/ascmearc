@@ -54,8 +54,6 @@ fn map(inked: bool, object: bool, tilt: f32) -> Frame {
     p.cell_size = [4.0; 2];
     p.grid_size = [4, 1];
     p.clip_max = [16.0, 4.0];
-    p.sdf_cell = [4.0; 2];
-    p.sdf_scale = 1.0;
     p.shape_lean = LEAN;
     p.shape_tilt = tilt;
     let mut cells = Cells {
@@ -109,8 +107,9 @@ fn the_tilt_lights_the_half_toward_the_light() {
     assert!(far < other && near >= plain, "{near} {plain} {far} {other}");
 }
 
-/// A surface's glyph (a wall, a floor: not marked) takes no tilt, whatever the light: its
-/// tiles would each be lit apart, seams and all.
+/// A surface's glyph that is no wall (opaque but stopping no light, as the scenes' dark cells
+/// are; a floor: not marked) takes no tilt, whatever the light: its tiles would each be lit
+/// apart, seams and all.
 #[test]
 fn a_surface_takes_no_tilt() {
     let Some(gpu) = super::test_gpu::shared() else {
@@ -118,6 +117,42 @@ fn a_surface_takes_no_tilt() {
     };
     let surface = |tilt| drawn(&gpu, &map(true, false, tilt));
     assert_eq!(surface(TILT), surface(0.0));
+}
+
+/// `grid` with the flags of light texel `[x, y]` set to `flags` (`LIT` 1, `OPAQUE` 2, `BLOCKS`
+/// 8).
+fn with_flags(mut grid: LightGrid, cells: &[([usize; 2], u8)]) -> LightGrid {
+    for &([x, y], flags) in cells {
+        grid.flags[(y * 6 + x) * 4] = flags;
+    }
+    grid
+}
+
+/// A wall (unmarked, lit, opaque, and stopping light) is lit only from its open sides: with
+/// its brighter neighbour a wall too, as along a wall row, nothing changes; with that neighbour
+/// open (a room's floor), it tilts toward it as an object does. The bar's cell is texel
+/// `[2, 1]`, its brighter neighbour `[1, 1]`.
+#[test]
+fn a_wall_tilts_toward_open_space_only() {
+    let Some(gpu) = super::test_gpu::shared() else {
+        return;
+    };
+    const WALL: u8 = 1 | 2 | 8;
+    let wall = |left: u8, tilt| {
+        let mut frame = map(true, false, tilt);
+        let grid = with_flags(grid(FROM_LEFT), &[([2, 1], WALL), ([1, 1], left)]);
+        frame.light = Some(Light::Grid(grid));
+        drawn(&gpu, &frame)
+    };
+    assert_eq!(wall(WALL, TILT), wall(WALL, 0.0), "wall beside wall");
+    let [near, far] = bar_red(&wall(1, TILT));
+    let [plain, other] = bar_red(&wall(1, 0.0));
+    assert!(far < other && near >= plain, "{near} {plain} {far} {other}");
+    // Lit as an object is from that side.
+    assert_eq!(
+        bar_red(&wall(1, TILT)),
+        bar_red(&drawn(&gpu, &map(true, true, TILT)))
+    );
 }
 
 /// Between two lights alike, both outer halves are brighter and neither darker: each half is lit

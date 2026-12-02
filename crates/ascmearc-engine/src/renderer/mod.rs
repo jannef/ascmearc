@@ -229,10 +229,19 @@ fn group(
     layout: &wgpu::BindGroupLayout,
     resources: &[wgpu::BindingResource<'_>],
 ) -> BindGroup {
-    let entries: Vec<_> = (0..)
-        .zip(resources)
+    let numbered: Vec<_> = (0..).zip(resources.iter().cloned()).collect();
+    group_at(device, layout, &numbered)
+}
+
+/// A bind group of each resource at its binding.
+fn group_at(
+    device: &wgpu::Device,
+    layout: &wgpu::BindGroupLayout,
+    resources: &[(u32, wgpu::BindingResource<'_>)],
+) -> BindGroup {
+    let entries: Vec<_> = (resources.iter())
         .map(|(binding, resource)| wgpu::BindGroupEntry {
-            binding,
+            binding: *binding,
             resource: resource.clone(),
         })
         .collect();
@@ -526,26 +535,25 @@ impl Renderer {
         let sampler = || wgpu::BindingResource::Sampler(sampler);
         for layer in [&mut self.map, &mut self.ui] {
             layer.group.get_or_insert_with(|| {
-                group(
+                group_at(
                     device,
                     &self.pipelines.console_layout,
                     &[
-                        layer.params.binding(),
-                        view(crisp),
-                        view(&layer.glyphs),
-                        view(&layer.fg),
-                        view(&layer.bg),
-                        view(&layer.anims),
-                        view(smooth),
-                        sampler(),
-                        self.anim_table.binding(),
-                        view(&layer.light),
-                        view(&layer.light_flags),
-                        view(&self.sdf),
-                        layer.light_sources.binding(),
-                        view(&layer.light_reach),
-                        layer.burn.binding(),
-                        view(&layer.burn_field),
+                        (0, layer.params.binding()),
+                        (1, view(crisp)),
+                        (2, view(&layer.glyphs)),
+                        (3, view(&layer.fg)),
+                        (4, view(&layer.bg)),
+                        (5, view(&layer.anims)),
+                        (6, view(smooth)),
+                        (7, sampler()),
+                        (8, self.anim_table.binding()),
+                        (9, view(&layer.light)),
+                        (10, view(&layer.light_flags)),
+                        (12, layer.light_sources.binding()),
+                        (13, view(&layer.light_reach)),
+                        (14, layer.burn.binding()),
+                        (15, view(&layer.burn_field)),
                     ],
                 )
             });
