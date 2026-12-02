@@ -60,26 +60,30 @@ pub(crate) fn build(
         if l.points.is_empty() {
             return Err(Fault::perf(lane.span(), "the lane has no points".into()));
         }
+        // A point in a repeated bar with no pass named is on every pass: the points rise in
+        // the order written on their first passes, and each pass of a repeat gets them all.
         let mut knots: Knots = Vec::new();
+        let mut first: Option<Time> = None;
         for p in &l.points {
             let point = p.get_ref();
             let v = range.check(&point.value, super::From::Performance, "a lane's value")?;
             let times = Position::parse(point.at.get_ref())
                 .and_then(|x| x.times(&timeline.bars, timeline.length))
                 .map_err(|m| Fault::perf(point.at.span(), m))?;
-            for t in times {
-                if knots.last().is_some_and(|k| k.0 > t) {
-                    return Err(Fault::perf(
-                        point.at.span(),
-                        format!(
-                            "a lane's points must rise in time: {} is before the point before it",
-                            point.at.get_ref()
-                        ),
-                    ));
-                }
-                knots.push((t, v.ratio()));
+            if first.is_some_and(|f| f > times[0]) {
+                return Err(Fault::perf(
+                    point.at.span(),
+                    format!(
+                        "a lane's points must rise in time: {} is before the point before it",
+                        point.at.get_ref()
+                    ),
+                ));
             }
+            first = Some(times[0]);
+            knots.extend(times.into_iter().map(|t| (t, v.ratio())));
         }
+        // Stable: two points at one position keep their order, a step.
+        knots.sort_by_key(|k| k.0);
         for c in voices {
             on.push(((c, param), knots.clone(), lane.span()));
         }

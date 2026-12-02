@@ -1,1 +1,371 @@
+//! Each refusal of the performance (design §6.1's list, §6.3, §7.4), by a fixture that names
+//! its file and line.
 
+use super::PieceError;
+use super::file::Performance;
+use super::tests::{DEFAULTS, try_piece, try_with};
+
+const ABC: &str = "%abc-2.1\nX:1\nT:t\nM:2/4\nL:1/4\nQ:1/4=60\nK:C\nG|C D|E F|]\n";
+
+const VOICE: &str = "[[voice]]\nid = \"1\"\npatch = \"x\"\n";
+
+fn error(abc: &str, perf: &str) -> PieceError {
+    match try_piece(abc, perf) {
+        Ok(_) => panic!("accepted:\n{perf}"),
+        Err(mut e) => e.remove(0),
+    }
+}
+
+/// An error of the performance file on `line`, whose message holds `words`.
+#[track_caller]
+fn in_performance(perf: &str, line: u32, words: &str) {
+    in_performance_of(ABC, perf, line, words);
+}
+
+#[track_caller]
+fn in_performance_of(abc: &str, perf: &str, line: u32, words: &str) {
+    match error(abc, perf) {
+        PieceError::Performance(p) => {
+            assert_eq!(p.line, line, "{}", p.message);
+            assert!(p.message.contains(words), "{}", p.message);
+        }
+        other => panic!("not the performance's: {other}"),
+    }
+}
+
+/// An error of the score on `line`, whose message holds `words`.
+#[track_caller]
+fn in_score(abc: &str, perf: &str, line: u32, words: &str) {
+    match error(abc, perf) {
+        PieceError::Score(d) => {
+            assert_eq!(d.line, line, "{d}");
+            assert!(d.message.contains(words), "{d}");
+        }
+        other => panic!("not the score's: {other}"),
+    }
+}
+
+#[test]
+fn every_voice_has_one_entry_and_every_entry_a_voice() {
+    in_performance(
+        "[[voice]]\nid = \"1\"\npatch = \"x\"\n[[voice]]\nid = \"Vl\"\npatch = \"x\"\n",
+        5,
+        "no voice \"Vl\"",
+    );
+    in_performance(
+        "[[voice]]\nid = \"1\"\npatch = \"x\"\n[[voice]]\nid = \"1\"\npatch = \"y\"\n",
+        5,
+        "second [[voice]]",
+    );
+    in_performance(
+        "[piece]\ngain = 0.0\n",
+        1,
+        "voice \"1\" of the score has no [[voice]]",
+    );
+}
+
+#[test]
+fn voice_numbers_have_ranges() {
+    in_performance(&format!("{VOICE}pan = 1.5\n"), 4, "outside -1.00 to 1.00");
+    in_performance(
+        &format!("{VOICE}gain = 13.0\n"),
+        4,
+        "[[voice]].gain is 13.00",
+    );
+    in_performance(&format!("{VOICE}gate = 0.0\n"), 4, "above 0.00");
+    in_performance(&format!("{VOICE}voices = 0\n"), 4, "outside 1 to 128");
+    in_performance(&format!("{VOICE}gm = 128\n"), 4, "outside 0 to 127");
+    in_performance(
+        &format!("[piece]\ngain = -30.0\n{VOICE}"),
+        2,
+        "[piece].gain is -30.00",
+    );
+}
+
+#[test]
+fn positions_must_be_in_the_score() {
+    let lane = |at: &str| {
+        format!(
+            "{VOICE}[[lane]]\nvoices = \"all\"\nparam = \"gain\"\npoints = [\n  {{ at = \"1\", value = 0.0 }},\n  {{ at = \"{at}\", value = -6.0 }},\n]\n"
+        )
+    };
+    in_performance(&lane("3"), 9, "the score has no bar 3");
+    in_performance(&lane("1:3"), 9, "beat 3 is past it");
+    in_performance(&lane("1:2+1/2+"), 9, "is not a position");
+    in_performance(&lane("2@2"), 9, "no pass 2");
+    in_performance(&lane("1:1+3/2"), 9, "below 1");
+}
+
+#[test]
+fn a_repeated_bar_names_its_pass_where_one_time_is_meant() {
+    let abc = "%abc-2.1\nX:1\nT:t\nM:2/4\nL:1/4\nQ:1/4=60\nK:C\n|:C D:|E F|]\n";
+    in_performance_of(
+        abc,
+        &format!("{VOICE}[loop]\nfrom = \"1\"\nrest = 0\n"),
+        5,
+        "name the pass, as \"1@1\"",
+    );
+    // A lane may mean every pass: each pass of the repeat falls from 0 to -6 dB.
+    let perf = format!(
+        "{VOICE}[[lane]]\nvoices = \"all\"\nparam = \"gain\"\npoints = [{{ at = \"1\", value = 0.0 }}, {{ at = \"1:2\", value = -6.0 }}]\n"
+    );
+    let s = try_piece(abc, &perf).expect("every pass");
+    let ramps: Vec<String> = s
+        .channel_ramps
+        .iter()
+        .map(|r| format!("{}..{} {} {}", r.from, r.to, r.start, r.end))
+        .collect();
+    assert_eq!(
+        ramps,
+        [
+            "0..1/4 0.00 -6.00",
+            "1/4..1/2 -6.00 0.00",
+            "1/2..3/4 0.00 -6.00",
+            "3/4..3/2 -6.00 -6.00",
+        ]
+    );
+}
+
+#[test]
+fn lanes_rise_and_name_a_param() {
+    in_performance(
+        &format!(
+            "{VOICE}[[lane]]\nvoices = \"all\"\nparam = \"gain\"\npoints = [\n  {{ at = \"2\", value = 0.0 }},\n  {{ at = \"1\", value = -6.0 }},\n]\n"
+        ),
+        9,
+        "must rise in time",
+    );
+    in_performance(
+        &format!("{VOICE}[[lane]]\nvoices = \"all\"\nparam = \"cutoff\"\npoints = []\n"),
+        6,
+        "\"gain\" or \"pan\"",
+    );
+    in_performance(
+        &format!("{VOICE}[[lane]]\nvoices = \"all\"\nparam = \"gain\"\npoints = []\n"),
+        4,
+        "no points",
+    );
+    in_performance(
+        &format!("{VOICE}[[lane]]\nvoices = [\"Hr1\"]\nparam = \"gain\"\npoints = []\n"),
+        5,
+        "no voice \"Hr1\"",
+    );
+    in_performance(
+        &format!("{VOICE}[[lane]]\nvoices = \"every\"\nparam = \"gain\"\npoints = []\n"),
+        5,
+        "write \"all\"",
+    );
+    // A pan lane may not take its voice past the side.
+    in_performance(
+        &format!(
+            "{VOICE}pan = 0.5\n[[lane]]\nvoices = \"all\"\nparam = \"pan\"\npoints = [{{ at = \"end\", value = 0.75 }}]\n"
+        ),
+        5,
+        "add up past -1 to 1",
+    );
+}
+
+#[test]
+fn ramps_lie_after_their_start_and_divide_their_span() {
+    let ramp = |from: &str, to: &str, step: &str| {
+        format!(
+            "{VOICE}[[tempo.ramp]]\nfrom = \"{from}\"\nto = \"{to}\"\nbpm = 50\nstep = \"{step}\"\n"
+        )
+    };
+    in_performance(&ramp("2", "1", "1/4"), 6, "not after its start");
+    in_performance(&ramp("1", "end", "3/8"), 4, "does not divide its span");
+    in_performance(&ramp("1", "end", "0"), 8, "step must be above 0");
+    in_performance(
+        &format!(
+            "{}[[tempo.ramp]]\nfrom = \"1:2\"\nto = \"2:2\"\nbpm = 40\nstep = \"1/4\"\n",
+            ramp("1", "2", "1/4")
+        ),
+        9,
+        "overlaps ramp 1",
+    );
+}
+
+#[test]
+fn tempo_numbers_are_exact() {
+    let perf = format!("{VOICE}[tempo]\nbeat = \"1/4\"\nbpm = 60.5\n");
+    let err = toml::from_str::<Performance>(&perf).expect_err("a decimal reaches time");
+    let text = err.to_string();
+    assert!(text.contains("line 6"), "{text}");
+    assert!(text.contains("never a decimal"), "{text}");
+    in_performance(
+        &format!("{VOICE}[tempo]\nbeat = \"1/4\"\n"),
+        4,
+        "a beat and a bpm",
+    );
+    in_performance(
+        &format!("{VOICE}[tempo]\nbeat = \"1/4\"\nbpm = 0\n"),
+        6,
+        "above 0",
+    );
+}
+
+#[test]
+fn unknown_fields_are_errors() {
+    for perf in [
+        format!("{VOICE}colour = \"red\"\n"),
+        format!("{VOICE}[piece]\ntempo = 1\n"),
+        format!("{VOICE}[gate]\nlegato = 1.0\n"),
+        format!("{VOICE}[sauce]\n"),
+    ] {
+        let err = toml::from_str::<Performance>(&perf).expect_err("unknown");
+        assert!(err.to_string().contains("unknown field"), "{err}");
+    }
+}
+
+#[test]
+fn the_loop_starts_on_a_bar_line_before_the_end() {
+    in_performance(
+        &format!("{VOICE}[loop]\nfrom = \"1:2\"\nrest = 0\n"),
+        5,
+        "must be a bar line",
+    );
+    in_performance(
+        &format!("{VOICE}[loop]\nfrom = \"end\"\nrest = 0\n"),
+        5,
+        "nothing to loop",
+    );
+    in_performance(
+        &format!("{VOICE}[loop]\nfrom = \"1\"\nrest = 61\n"),
+        6,
+        "outside 0 to 60",
+    );
+}
+
+#[test]
+fn nothing_sounds_across_the_loops_start_after_a_lead() {
+    // The pickup's chord rings past bar 1's line under tenuto.
+    let abc = "%abc-2.1\nX:1\nT:t\nM:2/4\nL:1/4\nQ:1/4=60\nK:C\n!tenuto![Gc2]|C D|E F|]\n";
+    in_score(
+        abc,
+        &format!("{VOICE}[loop]\nfrom = \"1\"\nrest = 0\n"),
+        8,
+        "sounds across the loop's from",
+    );
+}
+
+#[test]
+fn an_expression_says_something_to_voices_that_exist() {
+    in_performance(
+        &format!("{VOICE}[[expression]]\nword = \"dolce\"\nat = \"1\"\nvoices = [\"1\"]\n"),
+        4,
+        "says nothing",
+    );
+    in_performance(
+        &format!(
+            "{VOICE}[[expression]]\nword = \"dolce\"\nat = \"1\"\nvoices = [\"Tr1\"]\ngain = -2.0\n"
+        ),
+        7,
+        "no voice \"Tr1\"",
+    );
+    in_performance(
+        &format!(
+            "{VOICE}[[expression]]\nword = \"dolce\"\nat = \"1\"\nvoices = \"all\"\ngain = -2.0\n\
+             [[expression]]\nword = \"zart\"\nat = \"1\"\nvoices = \"all\"\ngate = 1.0\n"
+        ),
+        11,
+        "both start on voice 1",
+    );
+}
+
+#[test]
+fn defaults_give_every_field() {
+    let defaults = DEFAULTS.replace("wedge = 0.25\n", "");
+    match try_with(ABC, VOICE, &defaults) {
+        Err(e) => match &e[0] {
+            PieceError::Defaults(p) => {
+                assert!(p.message.contains("[gate].wedge"), "{}", p.message);
+                // The [gate] table's line.
+                assert_eq!(p.line, 24, "{}", p.message);
+            }
+            other => panic!("not the defaults': {other}"),
+        },
+        Ok(_) => panic!("accepted"),
+    }
+    // A piece's file may give what the defaults lack.
+    assert!(try_with(ABC, &format!("{VOICE}[gate]\nwedge = 0.3\n"), &defaults).is_ok());
+    in_performance(
+        &format!("{VOICE}[dynamics]\nstart = \"loud\"\n"),
+        5,
+        "must name a dynamic",
+    );
+    in_performance(
+        &format!("{VOICE}[dynamics]\nhairpin = 0.0\n"),
+        5,
+        "above 0.00",
+    );
+    in_performance(
+        &format!("{VOICE}[time]\nfermata = 9\n"),
+        5,
+        "outside 1 to 8",
+    );
+    in_performance(
+        &format!("{VOICE}[gate]\nbreath = \"2\"\n"),
+        5,
+        "outside 0 to 1",
+    );
+}
+
+#[test]
+fn hairpins_open_and_close_in_their_voice() {
+    let abc = |music: &str| format!("%abc-2.1\nX:1\nT:t\nM:2/4\nL:1/4\nQ:1/4=60\nK:C\n{music}\n");
+    in_score(&abc("!<(!C D|E F|]"), VOICE, 8, "never ended");
+    in_score(&abc("C !<)!D|E F|]"), VOICE, 8, "none is open");
+    in_score(&abc("!<(!C !<(!D|E F!<)!|]"), VOICE, 8, "starts inside");
+    in_score(&abc("!<(!C D!>)!|E F|]"), VOICE, 8, "of the other kind");
+    in_score(
+        &abc("!<(!C2!<)! & !>(!E2!>)!|F2|]"),
+        VOICE,
+        8,
+        "a voice has one dynamic",
+    );
+}
+
+#[test]
+fn ornaments_and_graces_wait_for_their_performance() {
+    let abc = |music: &str| format!("%abc-2.1\nX:1\nT:t\nM:2/4\nL:1/4\nQ:1/4=60\nK:C\n{music}\n");
+    in_score(
+        &abc("C D|{g}E F|]"),
+        VOICE,
+        8,
+        "grace notes are not performed yet",
+    );
+    in_score(&abc("C D|E TF|]"), VOICE, 8, "!trill! is not performed yet");
+}
+
+#[test]
+fn a_breath_must_leave_its_note_some_length() {
+    let abc = "%abc-2.1\nX:1\nT:t\nM:2/4\nL:1/16\nQ:1/4=60\nK:C\nC !breath!D7|]\n";
+    in_score(abc, VOICE, 8, "leaves it no length");
+}
+
+#[test]
+fn fermatas_over_different_stretches_at_once_are_refused() {
+    let abc = "%abc-2.1\nX:1\nT:t\nM:2/4\nL:1/4\nQ:1/4=60\nK:C\nV:1\n!fermata!C2|]\nV:2\nC !fermata!D|]\n";
+    let perf = "[[voice]]\nid = \"1\"\npatch = \"x\"\n[[voice]]\nid = \"2\"\npatch = \"x\"\n";
+    in_score(abc, perf, 11, "line 9, column 1");
+}
+
+#[test]
+fn a_piece_needs_a_tempo() {
+    let abc = "%abc-2.1\nX:1\nT:t\nM:2/4\nL:1/4\nK:C\nC D|]\n";
+    in_score(abc, VOICE, 1, "no default tempo");
+    // A [tempo] gives one.
+    assert!(try_piece(abc, &format!("{VOICE}[tempo]\nbeat = \"1/4\"\nbpm = 60\n")).is_ok());
+    // A ramp counts beats of the tempo in force where it starts.
+    in_performance_of(
+        abc,
+        &format!("{VOICE}[[tempo.ramp]]\nfrom = \"1\"\nto = \"end\"\nbpm = 50\nstep = \"1/4\"\n"),
+        4,
+        "no tempo yet",
+    );
+}
+
+#[test]
+fn the_tune_must_be_in_the_score() {
+    in_performance(&format!("[piece]\ntune = 2\n{VOICE}"), 2, "no tune X:2");
+}

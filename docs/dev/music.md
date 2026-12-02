@@ -4,20 +4,26 @@ The design is `docs/design/music.md` (the plan, §16; the whole pipeline, §1). 
 what is built of it: the `ascmearc-score` crate, whose first stage reads ABC 2.1 text into a
 syntax tree and whose second expands a tune into its Timeline, the notes in the order they are
 played (design §5); beside them, the tempo map turns positions into exact seconds and seconds
-into samples (design §7.3). Nothing uses the crate yet.
+into samples (design §7.3); and the third performs a Timeline with its performance file into a
+Score, the event list (design §6, §7). Nothing uses the crate yet.
 
 "§" with no other name is a section of *The abc music standard 2.1*
 (https://abcnotation.com/wiki/abc:standard:v2.1); "design §" is the design's.
 
 ## The crate
 
-`crates/ascmearc-score`: plain Rust below `ascmearc-core`, no dependency (for its tests
-`proptest`, `insta`, and, to read the corpus's abcjs files and its list of differences,
-`serde_json` and `toml`), no I/O, no clock, no threads, no `unsafe`, and **no floating-point arithmetic**
+`crates/ascmearc-score`: plain Rust below `ascmearc-core`, with one small dependency,
+`serde_spanned` (the place of each value of a performance file; nothing of its own without its
+`serde` feature), and `serde` behind the crate's `serde` feature, on by default, for the
+performance file's types (for its tests `proptest`, `insta`, and, to read the corpus's abcjs
+files, its list of differences, and the performance files, `serde_json` and `toml`), no I/O, no
+clock, no threads, no `unsafe`, and **no floating-point arithmetic**
 (design §14): clippy's float-arithmetic lint is denied for the crate in `src/lib.rs`, and
 `src/float_tests.rs` reads the sources, tests included, and fails on a float type named
 anywhere or a float literal in the code (`0.5`, `1e3`, `2_f32`: they compare and call methods
-with no arithmetic). It builds for `wasm32-unknown-unknown`.
+with no arithmetic), but in `src/fixed.rs`, whose `Fixed::from_toml` turns a toml number into
+16.16 fixed point by one multiply by 65536 and one round, both exact. It builds for
+`wasm32-unknown-unknown`.
 
 | Module (`src/abc/`) | What |
 |---|---|
@@ -313,9 +319,9 @@ and a line). The plan is the piece's length; its base `tempos` (each a place and
 seconds a whole note: `period(beat, bpm)`, or `TempoMark::period` for a `Q:`); its `ramps`
 (from, to, the period they end on, the step); its fermata stretches and their factor; the
 rest after it (the loop's, design §7.4, counted in `T`); and a `grid` that every other time to
-be asked (onsets, ends, lane points) sits on. It needs no performance file: where the plan
-comes from (the score's `Q:`, a performance's `[tempo]` tables) is the next step's (design §16,
-M2c).
+be asked (onsets, ends, lane points) sits on. It needs no performance file: the plan is made
+from the score's `Q:` and a performance's `[tempo]` tables by `perform/tempo.rs` ("The
+performance", below).
 
 The layers, in design §6.3's order: the base tempos, each to the next; each ramp replacing them
 over its span with steps `p_0 + (p_1 − p_0)(k + 1)/N`, where `p_0` is the period in force at the
@@ -346,6 +352,86 @@ segment list; over plans at the limits, a plan is refused for its length exactly
 seconds (summed from the plan in big integers) pass 2^17, and every sample number of an
 accepted one, at every rate up to 2^20 and below zero, equals one computed in big integers
 (`time/big.rs`, a test-only schoolbook implementation sharing no code with `tempo.rs`).
+
+## The performance
+
+`src/perform/` is design §6, the third stage: a Timeline and its performance file to a `Score`
+(`src/score.rs`, design §7.1). It is built in three parts (design §16, M2c): this first one
+performs everything a score's marks and a performance file say but grace notes and ornaments,
+which it refuses with their place until the second part plays them; the third counts the voices
+(design §9.4).
+
+| Module | What |
+|---|---|
+| `perform/mod.rs` | `compile(texts, performance, defaults, limits)`: parse, expand, perform, every error a `PieceError` placed in its file (`Score` with the `.abc`'s `Diagnostic`, `Performance` or `Defaults` with a line and column); `perform` for a Timeline already made; `tune` |
+| `perform/file.rs` | the performance file's types and `defaults.toml`'s, `Deserialize` behind the crate's `serde` feature (on by default): every value a `Spanned` (re-exported from the `serde_spanned` crate), so an error names its line; unknown fields are errors. `Exact`: an integer or a fraction string, for every number that reaches time |
+| `perform/settings.rs` | the mark tables merged, each field from the piece's file or else `defaults.toml`, which must give every one; every number's range |
+| `perform/position.rs` | positions: `"17"`, `"17:4"`, `"17:2+1/2"`, `"12@2"`, `"end"` |
+| `perform/notes.rs` | each voice's notes: gains, gates, hairpins, expressions, fermata stretches; the order and the ids |
+| `perform/lanes.rs` | lanes to channel ramps |
+| `perform/tempo.rs` | the tempo map's plan (M2b builds it) and the loop |
+| `score.rs` | `Score`, `Channel`, `Note`, `NoteRamp`, `ChannelRamp`, `Loop`; `Score::wire`, the NoteOn/NoteOff view; `Score::pass_seconds` |
+| `pattern.rs` | the query, `Pattern::query(from, to, out)`: events whose onset is in `[from, to)` (design §8); a `Score` answers it by two binary searches |
+| `fixed.rs` | `Fixed`, 16.16: gains in dB, pitches in semitones, pans, shares; `Fixed::from_toml`, the crate's one float, and `float_tests`'s one allowed file |
+
+`assets/music/defaults.toml` holds the starting numbers of design §6.2 (`[dynamics]`, `[gate]`,
+`[time]`); the tests read it, and M4a loads it with the content. `[grace]` and `[ornament]` join
+it with the second part.
+
+### Decisions the design leaves open
+
+| Question | Answer |
+|---|---|
+| Positions | a pass follows the bar (`"12@2:3"`); the fraction after `+` is a share of a beat, above 0 and below 1. A beat counts from the bar's start, a pickup's too, and must fall inside the bar. Where one time is meant (a ramp's ends, the loop's `from`), a bar played more than once must name its pass; a lane point or an expression in such a bar is on every pass |
+| A lane in a repeated bar | its points rise in the order written, on their first passes; each pass of the repeat gets them all, so `"1" → 0, "1:2" → -6` over a repeated bar 1 falls on each pass |
+| Two points at one position | a step: the curve takes the first on the left and the second from there |
+| A note's gate | the shortest of its articulations (staccato, wedge, tenuto, on the note or its chord); else `[gate].slur` when a slur that holds it goes on past the item where it ends (so a tie's second half decides); else an expression's gate; else its voice's `gate`; else `[gate].default` |
+| A breath | `!breath!` and the phrase marks cut `[gate].breath` from the end of each note that ends where the marked item starts, in its layer, unless the gate cut more; a cut that leaves no length is refused |
+| A hairpin | it runs from its first item's onset to the end of its last; its target is the voice's first dynamic mark after its start, up to its end; with none, it moves `[dynamics].hairpin` and that level holds. Every note sounding under it follows it: its gain at its onset, and a gain ramp over the part it sounds through (design §6.2 names the held note; a short note's ramp is the same line). A voice's hairpins may not overlap, across its layers either, and each must close in its layer |
+| A dynamic | is the voice's, from its item's onset, whichever layer writes it; `sfz` and an accent are on their note only |
+| An expression | holds from its position until the voice's next dynamic mark or its next expression, whichever is first; two may not start on one voice at one time |
+| A fermata | on a note, its own length, ties joined; on a rest, the rest's; on a chord, its first note's |
+| A chord's lengths | each note is gated on its own |
+| Note order | by onset, channel, pitch, then the place written and the length; the id is the index |
+| Ranges | gains −60 to 12 dB (the piece's trim −24 to 12); an accent's and an sfz's 0 to 24; a hairpin's above 0 to 24; pans −1 to 1, a pan with its lanes too; gates above 0 to 1; `breath` 0 to 1 whole note; `fermata` 1 to 8; the loop's rest 0 to 60 s; `voices` 1 to 128; `gm` 0 to 127. Nothing is clamped |
+
+### The score's dump
+
+`dump::score(score, name, abc)` (`src/dump.rs`), design §7.5:
+
+```
+score fixture  tune 1  3 bars  length 5/4  5 s  loop from 1:1 rest 4 s  pass 8 s  gain 0.00
+grid 262144  base 1                                          D and B
+tempo   0          period 4          bar 0:1                 each segment of the map
+channel 1   B      bass         pan 0.00  gain -3.00  voices 2  gm 44
+note    #1      1/4        +60293/262144 ch0   C4     60.0000   -13.00 dB  bar 1:1        @9:6
+ramp    #3      gain  1/2        ..191365/262144 0.00 → 8.92  a note ramp, added to its note
+lane    ch1     gain  3/4        ..5/4        0.00 → -60.00  bar 2:1   a channel's lanes, summed
+expr    "sehr zart"  at 2  B  gain -4.00  notes 2            each expression, and how many notes it reached
+replaced 0 1/4=60                                            a Q: a [tempo] replaced
+ignored none
+```
+
+A ramp's tempo is printed as its segments, one a step, rather than design §7.5's one line.
+
+### The performance's tests
+
+- `perform/tests.rs`, by hand: each with its events typed in as fractions and fixed point
+  (the values a line of a hairpin takes at a note's end computed apart, with Python's
+  `fractions`): plain notes and the wire view; dynamics, an accent, an sfz; each gate, nested
+  slurs, a tie under a slur's end, a breath; a hairpin between two marks, one with none at its
+  end, a held note under one; an expression; lanes summed with a step; a `[tempo]` over two
+  `Q:`; a fermata over two voices; design §7.3's worked example from the files (`B` = 351,
+  10681/39 s); the loop after a pickup; a chord of unequal notes; the order; a dynamic in an
+  overlay; a piece restating a default; the query; the dump (an `insta` snapshot on top); the
+  *Vorspiel* with a stand-in performance.
+- `perform/errors_tests.rs`: every refusal by a fixture that names its file and line.
+- `perform/proptests.rs` (design §15.3), over generated scores with marks and generated
+  performances: every NoteOn has one NoteOff, later; nothing falls off either end and every
+  length is above zero; the lists are sorted and the ids dense; every ramp inside its note; each
+  channel's lanes cover the piece; the tempo map covers it and every time is on its grid; the
+  queries over a cut of the piece, joined, are the list; transposing moves only pitches; doubling
+  `L:` changes nothing; the printed tree performs the same.
 
 ## Fuzzing
 

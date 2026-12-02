@@ -270,10 +270,13 @@ pub(crate) fn build(
                     let mut length = written
                         .checked_scale(i64::from(g.0), i64::from(ONE))
                         .ok_or_else(|| overflow(n.span))?;
-                    let breath = run[k..]
+                    // The items of the layer that start where the note ends (the run is
+                    // sorted by time).
+                    let after = last + 1;
+                    let breath = run[after..]
                         .iter()
-                        .find(|i| i.at == wend)
-                        .is_some_and(|i| names(&i.marks).any(|m| BREATHS.contains(&m)));
+                        .take_while(|i| i.at == wend)
+                        .any(|i| names(&i.marks).any(|m| BREATHS.contains(&m)));
                     if breath {
                         let cut = written
                             .checked_sub(s.breath)
