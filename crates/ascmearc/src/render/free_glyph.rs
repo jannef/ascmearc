@@ -457,7 +457,13 @@ mod tests {
     }
 
     fn packed(layer: &mut Layer, resend: bool) -> frontend::FreeGlyphs {
-        compose(resend, &ShapeLight::default(), &layer.free, &layer.atlas, &mut layer.sent)
+        compose(
+            resend,
+            &ShapeLight::default(),
+            &layer.free,
+            &layer.atlas,
+            &mut layer.sent,
+        )
     }
 
     #[test]
