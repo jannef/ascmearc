@@ -29,6 +29,7 @@
 
 use super::callback::{Callback, Samples};
 use super::mix::{Command, Garbage, MISSES, Mixer, REFUSALS, Supply, TABLE};
+use super::slots::STREAMS;
 use super::system::{Config, System};
 use crate::frontend::{BufferMaker, MixParams, SoundSet, Step};
 use rtrb::{Consumer, Producer, RingBuffer};
@@ -49,9 +50,10 @@ pub const COMMANDS: usize = 1024;
 /// of the table, so a whole set kept across a reopening goes over at once.
 const SUPPLIES: usize = 2 * TABLE;
 
-/// The garbage ring: everything the audio side can hold at once (a buffer a number, and the
-/// refused ones it keeps), so it is never full (§2.6).
-const GARBAGE: usize = TABLE + REFUSALS;
+/// The garbage ring: everything the audio side can hold at once (a buffer a number, the
+/// refused ones it keeps, two streams a slot, and a start waiting for its slot), so it is
+/// never full (§2.6; docs/design/music.md §11.3).
+const GARBAGE: usize = TABLE + REFUSALS + 2 * STREAMS + 1;
 
 /// Frames of `f32` scratch a callback converts through for a device of another sample format.
 const SCRATCH: usize = 4096;
@@ -386,6 +388,11 @@ impl<S: System> Setup<S> {
             let (number, refused) = match &item {
                 Garbage::Buffer { number, .. } => (*number, false),
                 Garbage::Refused { number, .. } => (*number, true),
+                // A stream is freed here, on this thread (its slot's shadow is M3d's).
+                Garbage::Stream { .. } => {
+                    drop(item);
+                    continue;
+                }
             };
             drop(item);
             let Some(slot) = self.slots.get_mut(number as usize) else {

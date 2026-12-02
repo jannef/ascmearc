@@ -38,7 +38,8 @@ use super::layout::Layout;
 use super::limiter::{LOOKAHEAD_MAX, Limiter, Limits};
 use super::pool::{Head, Pool};
 use super::ramp::{Ramp, frames};
-use crate::frontend::{BUSES, MixParams, Play, Speakers};
+use super::slots::{Left, STREAMS, Slots, Start};
+use crate::frontend::{BUSES, MixParams, Play, Speakers, Stream};
 use std::f32::consts::FRAC_1_SQRT_2;
 use std::f64::consts::FRAC_PI_4;
 use std::ops::Deref;
@@ -71,10 +72,10 @@ const TIME_MAX: f32 = 10.0;
 
 /// Frames mixed in one go: the size of the mixer's own scratch memory. A longer block is made
 /// in pieces of this, which changes no sample.
-const BLOCK: usize = 256;
+pub(super) const BLOCK: usize = 256;
 
 /// The mixer's own channels: left, right, and the LFE feed.
-const INNER: usize = 3;
+pub(super) const INNER: usize = 3;
 
 /// What the host's thread hands the mixer, between blocks: plain values, a frame's worth.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -96,9 +97,10 @@ pub enum Command {
     Stop,
 }
 
-/// What the set-up thread hands the mixer, between blocks.
+/// What the set-up thread hands the mixer, between blocks: buffers, and the streams and what
+/// they do, in each slot's order (docs/design/music.md §11.2).
 #[derive(Debug)]
-pub enum Supply<B> {
+pub enum Supply<B, S = Box<dyn Stream>> {
     /// A rendering for an empty place of the table: `channels` (1 or 2) planes of samples, and
     /// the feed's plane last if `lfe`. The mixer keeps the handle until the number is
     /// forgotten and then hands it back ([`Mixer::garbage`]): it never drops it.
@@ -110,11 +112,30 @@ pub enum Supply<B> {
     },
     /// The number's buffer is not played again; it comes back once no voice reads it.
     Forget { number: u32 },
+    /// A stream for `slot`, on `bus` at the linear `gain`, faded in over `fade` seconds; the
+    /// slot's current stream fades out over the same `fade`. If both of the slot's places are
+    /// taken, it is given back ([`Mixer::supply`]) to be offered again: the older of the two
+    /// goes over the steal fade at once, so it waits no longer than that. The mixer hands the
+    /// stream back when it is done with it ([`Garbage::Stream`]): it never drops it.
+    Start {
+        slot: u8,
+        serial: u32,
+        stream: S,
+        bus: u8,
+        gain: f32,
+        fade: f32,
+    },
+    /// The slot's current stream's gain moves to `gain` in a straight line over `over` seconds.
+    Gain { slot: u8, gain: f32, over: f32 },
+    /// A control of the slot's current stream.
+    Set { slot: u8, control: u16, value: f32 },
+    /// The slot's current stream fades out over `fade` seconds and leaves.
+    Stop { slot: u8, fade: f32 },
 }
 
 /// What the mixer lets go of, with its name, for the set-up thread to free.
 #[derive(Debug, PartialEq)]
-pub enum Garbage<B> {
+pub enum Garbage<B, S = Box<dyn Stream>> {
     /// A buffer forgotten (or held when the mixer let go of everything): its place in the
     /// table is free again.
     Buffer { number: u32, samples: B },
@@ -122,16 +143,13 @@ pub enum Garbage<B> {
     /// free, or it has no frames or a shape no rendering has. Its place, if it has one, is as
     /// it was.
     Refused { number: u32, samples: B },
-}
-
-impl<B> Garbage<B> {
-    fn parts(self) -> (u32, B) {
-        match self {
-            Garbage::Buffer { number, samples } | Garbage::Refused { number, samples } => {
-                (number, samples)
-            }
-        }
-    }
+    /// A stream, with its slot, its serial, and how it left.
+    Stream {
+        slot: u8,
+        serial: u32,
+        left: Left,
+        stream: S,
+    },
 }
 
 /// What the mixer refused or could not do, since it was made. Each wraps rather than stops.
@@ -220,7 +238,7 @@ struct Playing {
 
 /// The mixer's working memory for one piece of a block.
 #[derive(Debug)]
-struct Scratch {
+pub(super) struct Scratch {
     /// Each bus's sum: left, right, the feed.
     buses: [[[f32; BLOCK]; INNER]; BUSES],
     /// Whether anything was put on the bus in this piece.
@@ -231,7 +249,7 @@ struct Scratch {
 
 impl Scratch {
     /// The bus's channels, silent if this is the piece's first use of it.
-    fn bus(&mut self, bus: u8, frames: usize) -> &mut [[f32; BLOCK]; INNER] {
+    pub(super) fn bus(&mut self, bus: u8, frames: usize) -> &mut [[f32; BLOCK]; INNER] {
         let index = usize::from(bus);
         if !self.used[index] {
             self.used[index] = true;
@@ -243,12 +261,13 @@ impl Scratch {
     }
 }
 
-/// The mixer, over buffers of any handle `B` that reads as samples: the desktop's is
-/// `Arc<[f32]>` (the set-up thread keeps the other reference, so nothing the mixer lets go of
-/// is freed where it is). Made on a thread that may allocate, then moved to where the audio is
-/// made.
+/// The mixer, over buffers of any handle `B` that reads as samples and streams of any handle `S`:
+/// the desktop's are `Arc<[f32]>` (the set-up thread keeps the other reference, so nothing the
+/// mixer lets go of is freed where it is) and `Box<dyn Stream>` (handed back whole, to be
+/// freed by the set-up thread). Made on a thread that may allocate, then moved to where the
+/// audio is made.
 #[derive(Debug)]
-pub struct Mixer<B> {
+pub struct Mixer<B, S = Box<dyn Stream>> {
     rate: u32,
     /// The device's channels.
     channels: usize,
@@ -269,14 +288,15 @@ pub struct Mixer<B> {
     /// The forgotten places no voice reads any more, ready to leave: a stack.
     ready: Box<[u32]>,
     ready_count: usize,
-    /// Buffers it did not take, to hand back.
-    refusals: [Option<(u32, B)>; REFUSALS],
+    /// Buffers and streams it did not take, to hand back.
+    refusals: [Option<Garbage<B, S>>; REFUSALS],
     /// Numbers of buffers missed, to report.
     missed: [u32; MISSES],
     missed_count: usize,
     /// Where [`Mixer::let_go`] is in the table.
     letting_go: usize,
     plays: Pool<Playing>,
+    slots: Slots<S>,
     buses: [Ramp; BUSES],
     master: Ramp,
     /// 1, or on its way to 0 while the host's window is not focused.
@@ -287,20 +307,20 @@ pub struct Mixer<B> {
     counts: Counts,
 }
 
-impl<B: Deref<Target = [f32]>> Mixer<B> {
+impl<B: Deref<Target = [f32]>, S: Stream> Mixer<B, S> {
     /// A mixer for a device at `rate` Hz with `channels` channels, with all the memory it will
     /// ever use; `None` for a rate outside [`RATES`] or no channels. It is silent until it is
     /// given its numbers ([`Command::Mix`]) and levels ([`Command::Levels`]): no number of the
     /// mix is written in code. Its layout is the channel count's guess until it is told the
     /// Speakers setting.
-    pub fn new(rate: u32, channels: usize) -> Option<Mixer<B>> {
+    pub fn new(rate: u32, channels: usize) -> Option<Mixer<B, S>> {
         Mixer::for_device(rate, channels, Layout::guess(channels))
     }
 
     /// A mixer as [`Mixer::new`] makes it, on a device whose own layout is `device` (what its
     /// system says its channels are: [`Layout::from_positions`]). A layout that names a slot
     /// the device does not have is the count's guess.
-    pub fn for_device(rate: u32, channels: usize, device: Layout) -> Option<Mixer<B>> {
+    pub fn for_device(rate: u32, channels: usize, device: Layout) -> Option<Mixer<B, S>> {
         if !(RATES.0..=RATES.1).contains(&rate) || channels == 0 {
             return None;
         }
@@ -332,6 +352,7 @@ impl<B: Deref<Target = [f32]>> Mixer<B> {
             missed_count: 0,
             letting_go: 0,
             plays: Pool::new(VOICES_MAX),
+            slots: Slots::new(),
             buses: [Ramp::at(0.0); BUSES],
             master: Ramp::at(0.0),
             focus: Ramp::at(1.0),
@@ -380,6 +401,11 @@ impl<B: Deref<Target = [f32]>> Mixer<B> {
         self.plays.voices().count()
     }
 
+    /// How many streams the slots hold: fading and ended ones too, until they leave.
+    pub fn streams(&self) -> usize {
+        self.slots.held()
+    }
+
     /// Does what the host's thread said.
     pub fn command(&mut self, command: Command) {
         match command {
@@ -406,10 +432,12 @@ impl<B: Deref<Target = [f32]>> Mixer<B> {
         self.refusals.iter().any(Option::is_none)
     }
 
-    /// Does what the set-up thread said. A buffer it does not take is kept, to be handed back
-    /// by [`Mixer::garbage`]; if there is no room to keep it ([`Mixer::can_supply`] was false),
-    /// it is given back here, untouched, for the output to offer again.
-    pub fn supply(&mut self, supply: Supply<B>) -> Result<(), Supply<B>> {
+    /// Does what the set-up thread said. A buffer or a stream it does not take is kept, to be
+    /// handed back by [`Mixer::garbage`]; if there is no room to keep it ([`Mixer::can_supply`]
+    /// was false), it is given back here, untouched, for the output to offer again. A start for
+    /// a slot whose two places are taken is given back too ([`Supply::Start`]): the output
+    /// offers it again before anything behind it.
+    pub fn supply(&mut self, supply: Supply<B, S>) -> Result<(), Supply<B, S>> {
         match supply {
             Supply::Buffer {
                 number,
@@ -443,7 +471,7 @@ impl<B: Deref<Target = [f32]>> Mixer<B> {
                                 samples,
                             });
                         };
-                        *place = Some((number, samples));
+                        *place = Some(Garbage::Refused { number, samples });
                         self.refuse();
                     }
                 }
@@ -458,22 +486,153 @@ impl<B: Deref<Target = [f32]>> Mixer<B> {
                 }
                 _ => self.refuse(),
             },
+            Supply::Start {
+                slot,
+                serial,
+                stream,
+                bus,
+                gain,
+                fade,
+            } => return self.start(slot, serial, stream, bus, gain, fade),
+            Supply::Gain { slot, gain, over } => match self.slot(slot) {
+                Some(slot) if gain_ok(gain) && over.is_finite() => {
+                    let over = self.time(over);
+                    self.slots.gain(slot, gain.min(GAIN_MAX), over);
+                }
+                _ => self.refuse(),
+            },
+            Supply::Set {
+                slot,
+                control,
+                value,
+            } => match self.slot(slot) {
+                Some(slot) if value.is_finite() => self.slots.set(slot, control, value),
+                _ => self.refuse(),
+            },
+            Supply::Stop { slot, fade } => match self.slot(slot) {
+                Some(slot) if fade.is_finite() => {
+                    let fade = self.time(fade);
+                    self.slots.stop(slot, fade);
+                }
+                _ => self.refuse(),
+            },
         }
         Ok(())
     }
 
-    /// Hands what is ready to leave to `sink`, each item with its name: the buffers it refused,
-    /// then the forgotten ones no voice reads any more. An item `sink` gives back (its ring is
-    /// full) stays in the mixer, not sounding and not playable, and is offered again at the
-    /// next call; nothing after it is offered before it. The work is the items handed.
-    pub fn garbage(&mut self, mut sink: impl FnMut(Garbage<B>) -> Result<(), Garbage<B>>) {
+    /// A slot's index, if it has one.
+    fn slot(&self, slot: u8) -> Option<usize> {
+        Some(usize::from(slot)).filter(|&slot| slot < STREAMS)
+    }
+
+    /// Seconds of a fade as frames at the mixer's rate, held at the longest time.
+    fn time(&self, seconds: f32) -> u32 {
+        frames(seconds, self.rate).min(frames(TIME_MAX, self.rate))
+    }
+
+    /// [`Supply::Start`]. It is taken before the mixer has its numbers, which may come in the
+    /// same block (a stream resumed on a device just opened): it sounds once they come.
+    fn start(
+        &mut self,
+        slot: u8,
+        serial: u32,
+        stream: S,
+        bus: u8,
+        gain: f32,
+        fade: f32,
+    ) -> Result<(), Supply<B, S>> {
+        let fits = usize::from(bus) < BUSES && gain_ok(gain) && fade.is_finite() && fade >= 0.0;
+        let Some(index) = self.slot(slot).filter(|_| fits) else {
+            let Some(place) = self.refusals.iter_mut().find(|place| place.is_none()) else {
+                return Err(Supply::Start {
+                    slot,
+                    serial,
+                    stream,
+                    bus,
+                    gain,
+                    fade,
+                });
+            };
+            *place = Some(Garbage::Stream {
+                slot,
+                serial,
+                left: Left::Refused,
+                stream,
+            });
+            self.refuse();
+            return Ok(());
+        };
+        let start = Start {
+            slot: index,
+            serial,
+            stream,
+            bus,
+            gain: gain.min(GAIN_MAX),
+            fade: self.time(fade),
+        };
+        let steal = self.numbers.map_or(0, |numbers| numbers.steal_fade);
+        self.slots
+            .start(start, steal)
+            .map_err(|start| Supply::Start {
+                slot,
+                serial,
+                stream: start.stream,
+                bus,
+                gain,
+                fade,
+            })
+    }
+
+    /// Keeps an item the garbage door gave back that is not the one it was offered (a sink
+    /// that breaks its word): as a refusal, or, with no room, forgotten, which frees nothing
+    /// here.
+    fn keep(&mut self, item: Garbage<B, S>) {
+        match self.refusals.iter_mut().find(|place| place.is_none()) {
+            Some(place) => *place = Some(item),
+            None => std::mem::forget(item),
+        }
+    }
+
+    /// Hands what is ready to leave to `sink`, each item with its name: the buffers and streams
+    /// it refused, then the streams that have faded out or ended, then the forgotten buffers no
+    /// voice reads any more. An item `sink` gives back (its ring is full) stays in the mixer,
+    /// not sounding and not playable, and is offered again at the next call; nothing after it
+    /// is offered before it. The work is the items handed, and the slots' few places.
+    pub fn garbage(&mut self, mut sink: impl FnMut(Garbage<B, S>) -> Result<(), Garbage<B, S>>) {
         for place in &mut self.refusals {
-            let Some((number, samples)) = place.take() else {
+            let Some(item) = place.take() else {
                 continue;
             };
-            if let Err(back) = sink(Garbage::Refused { number, samples }) {
-                *place = Some(back.parts());
+            if let Err(back) = sink(item) {
+                *place = Some(back);
                 return;
+            }
+        }
+        while let Some((slot, index)) = self.slots.next(false) {
+            let Some((serial, left, stream)) = self.slots.take(slot, index) else {
+                break;
+            };
+            let item = Garbage::Stream {
+                slot: slot as u8,
+                serial,
+                left,
+                stream,
+            };
+            match sink(item) {
+                Ok(()) => {}
+                Err(Garbage::Stream {
+                    serial,
+                    left,
+                    stream,
+                    ..
+                }) => {
+                    self.slots.put_back(slot, index, serial, left, stream);
+                    return;
+                }
+                Err(other) => {
+                    self.keep(other);
+                    return;
+                }
             }
         }
         while let Some(&number) = self.ready[..self.ready_count].last() {
@@ -487,8 +646,13 @@ impl<B: Deref<Target = [f32]>> Mixer<B> {
                     *entry = Entry::empty();
                     self.ready_count -= 1;
                 }
-                Err(back) => {
-                    entry.samples = Some(back.parts().1);
+                Err(Garbage::Buffer { samples, .. } | Garbage::Refused { samples, .. }) => {
+                    entry.samples = Some(samples);
+                    return;
+                }
+                Err(other) => {
+                    // The entry stays as it was taken: forgotten, with nothing to hand.
+                    self.keep(other);
                     return;
                 }
             }
@@ -508,9 +672,10 @@ impl<B: Deref<Target = [f32]>> Mixer<B> {
     }
 
     /// Lets go of everything it holds, one item a call, each with its name; `None` once it
-    /// holds nothing. Every voice stops at once (this is for a mixer whose device has closed:
-    /// the callback's state calls it until `None` in its `Drop`).
-    pub fn let_go(&mut self) -> Option<Garbage<B>> {
+    /// holds nothing: what it refused, the streams (each as it was: current, leaving, ended),
+    /// and the buffers. Every voice stops at once (this is for a mixer whose device has
+    /// closed: the callback's state calls it until `None` in its `Drop`).
+    pub fn let_go(&mut self) -> Option<Garbage<B, S>> {
         if self.letting_go == 0 {
             for place in self.plays.places() {
                 *place = None;
@@ -519,8 +684,17 @@ impl<B: Deref<Target = [f32]>> Mixer<B> {
             self.missed_count = 0;
         }
         if let Some(place) = self.refusals.iter_mut().find(|place| place.is_some()) {
-            let (number, samples) = place.take()?;
-            return Some(Garbage::Refused { number, samples });
+            return place.take();
+        }
+        if let Some((slot, index)) = self.slots.next(true)
+            && let Some((serial, left, stream)) = self.slots.take(slot, index)
+        {
+            return Some(Garbage::Stream {
+                slot: slot as u8,
+                serial,
+                left,
+                stream,
+            });
         }
         while self.letting_go < TABLE {
             let number = self.letting_go;
@@ -756,6 +930,9 @@ impl<B: Deref<Target = [f32]>> Mixer<B> {
                 }
             }
         }
+
+        // The streams.
+        self.slots.mix(count, scratch);
 
         // The buses, each under its level and the ducks, into the sum.
         let sum = &mut scratch.sum;

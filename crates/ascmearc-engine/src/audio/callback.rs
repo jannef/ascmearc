@@ -8,22 +8,30 @@
 //! of what it holds, one item at a time, onto the garbage ring, on whatever thread the system
 //! drops it. By the ring's size everything fits; if something did not, a buffer's reference
 //! is simply dropped, which frees nothing, since the set-up thread keeps its own until the
-//! ring says the audio side's end is gone.
+//! ring says the audio side's end is gone, and a stream is forgotten, never freed there.
 
 use super::mix::{Command, Garbage, Mixer, Supply};
+use super::slots::Left;
+use crate::frontend::Stream;
 use rtrb::{Consumer, Producer};
 use std::sync::Arc;
 
 /// A buffer as the desktop holds it: by reference, the set-up thread keeping the other.
 pub type Samples = Arc<[f32]>;
 
+/// A stream as the desktop holds it: boxed, made and freed by the set-up thread.
+pub type Streamed = Box<dyn Stream>;
+
 /// The callback's state.
 #[derive(Debug)]
 pub struct Callback {
-    mixer: Mixer<Samples>,
+    mixer: Mixer<Samples, Streamed>,
     commands: Consumer<Command>,
-    supplies: Consumer<Supply<Samples>>,
-    garbage: Producer<Garbage<Samples>>,
+    supplies: Consumer<Supply<Samples, Streamed>>,
+    /// A supply the mixer gave back (a start waiting for a place in its slot): offered again
+    /// first, before anything behind it in the ring.
+    waiting: Option<Supply<Samples, Streamed>>,
+    garbage: Producer<Garbage<Samples, Streamed>>,
     misses: Producer<u32>,
     /// What [`Callback::fill`] produced last, in `f32` frames, for a device of another sample
     /// format: made with the callback, never grown.
@@ -34,10 +42,10 @@ impl Callback {
     /// The state for `mixer` and the audio thread's ends of the rings; `scratch` frames of
     /// working memory for [`Callback::fill_with`].
     pub fn new(
-        mixer: Mixer<Samples>,
+        mixer: Mixer<Samples, Streamed>,
         commands: Consumer<Command>,
-        supplies: Consumer<Supply<Samples>>,
-        garbage: Producer<Garbage<Samples>>,
+        supplies: Consumer<Supply<Samples, Streamed>>,
+        garbage: Producer<Garbage<Samples, Streamed>>,
         misses: Producer<u32>,
         scratch: usize,
     ) -> Callback {
@@ -46,13 +54,14 @@ impl Callback {
             mixer,
             commands,
             supplies,
+            waiting: None,
             garbage,
             misses,
             scratch: vec![0.0; scratch.max(1) * channels].into_boxed_slice(),
         }
     }
 
-    pub fn mixer(&self) -> &Mixer<Samples> {
+    pub fn mixer(&self) -> &Mixer<Samples, Streamed> {
         &self.mixer
     }
 
@@ -79,18 +88,23 @@ impl Callback {
         self.give();
     }
 
-    /// The buffers first, then the commands, so that a play whose buffer came in the same
+    /// The supplies first, then the commands, so that a play whose buffer came in the same
     /// block finds it.
     fn take(&mut self) {
-        // Only while the mixer has room to keep one it would refuse: then it never gives one
-        // back, and nothing need be held here.
+        // Only while the mixer has room to keep one it would refuse. What it gives back (a
+        // start whose slot has no free place yet) waits here and is offered first next time,
+        // so nothing behind it in the ring overtakes it.
         while self.mixer.can_supply() {
-            let Ok(supply) = self.supplies.pop() else {
-                break;
+            let supply = match self.waiting.take() {
+                Some(supply) => supply,
+                None => match self.supplies.pop() {
+                    Ok(supply) => supply,
+                    Err(_) => break,
+                },
             };
             if let Err(back) = self.mixer.supply(supply) {
-                // Cannot happen by `can_supply`; the reference goes, which frees nothing.
-                drop(back);
+                self.waiting = Some(back);
+                break;
             }
         }
         while let Ok(command) = self.commands.pop() {
@@ -108,6 +122,16 @@ impl Callback {
         let misses = &mut self.misses;
         self.mixer.misses(|number| misses.push(number).is_ok());
     }
+
+    /// Onto the garbage ring. With no room (the ring's size says it cannot happen) a buffer's
+    /// reference is dropped, which frees nothing, and a stream is forgotten, never freed here.
+    fn throw(&mut self, item: Garbage<Samples, Streamed>) {
+        match self.garbage.push(item) {
+            Err(rtrb::PushError::Full(stream @ Garbage::Stream { .. })) => std::mem::forget(stream),
+            Err(rtrb::PushError::Full(buffer)) => drop(buffer),
+            Ok(()) => {}
+        }
+    }
 }
 
 impl Drop for Callback {
@@ -116,12 +140,28 @@ impl Drop for Callback {
         while let Ok(command) = self.commands.pop() {
             self.mixer.command(command);
         }
-        while let Some(item) = self.mixer.let_go() {
-            if let Err(rtrb::PushError::Full(item)) = self.garbage.push(item) {
-                drop(item);
-            }
+        // A supply that was waiting was never taken: it goes back with its name.
+        match self.waiting.take() {
+            Some(Supply::Start {
+                slot,
+                serial,
+                stream,
+                ..
+            }) => self.throw(Garbage::Stream {
+                slot,
+                serial,
+                left: Left::Refused,
+                stream,
+            }),
+            Some(Supply::Buffer {
+                number, samples, ..
+            }) => self.throw(Garbage::Refused { number, samples }),
+            _ => {}
         }
-        // Buffers handed over and never taken stay in the supply ring, which the set-up thread
-        // empties once this end is gone.
+        while let Some(item) = self.mixer.let_go() {
+            self.throw(item);
+        }
+        // Buffers and streams handed over and never taken stay in the supply ring, which the
+        // set-up thread empties once this end is gone.
     }
 }

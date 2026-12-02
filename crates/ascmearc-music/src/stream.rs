@@ -1,6 +1,7 @@
 //! The stream (design §10.3): a timed score, its cursor, and a player, together. It is what
-//! the seam's `Stream` will wrap (M3c): [`MusicStream::render`] is the cursor's block, and
-//! [`MusicStream::set`] takes the one control music has, mono.
+//! the seam's `Stream` wraps (in the client's maker, M5; in `mixed_tests.rs`, the engine's
+//! mixer): [`MusicStream::render`] is the cursor's block, and [`MusicStream::set`] takes the
+//! one control music has, mono.
 //!
 //! - **It says when it has ended**: a looped piece never does; one with no loop once its last
 //!   voice's tail is over.

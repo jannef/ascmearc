@@ -11,8 +11,10 @@
 //!
 //! A test of its own binary, since the allocator is the whole program's.
 
-use ascmearc_engine::audio::{Command, Garbage, Mixer, Supply, TABLE, VOICES_MAX};
-use ascmearc_engine::frontend::{BUS_MAGIC, BUS_WORLD, BUSES, MixParams, Play, Speakers};
+use ascmearc_engine::audio::{Command, Garbage, Left, Mixer, Supply, TABLE, VOICES_MAX};
+use ascmearc_engine::frontend::{
+    BUS_MAGIC, BUS_MUSIC, BUS_WORLD, BUSES, Mark, MixParams, Play, Speakers, Stream,
+};
 use assert_no_alloc::{AllocDisabler, assert_no_alloc};
 use std::sync::Arc;
 
@@ -251,6 +253,7 @@ fn script(channels: usize) {
         .map(|item| match item {
             Garbage::Buffer { number, .. } => (false, *number),
             Garbage::Refused { number, .. } => (true, *number),
+            Garbage::Stream { .. } => panic!("no stream here"),
         })
         .collect();
     names.sort_unstable();
@@ -269,4 +272,187 @@ fn script(channels: usize) {
     );
     assert_eq!(mixer.sounding(), 0);
     assert!(mixer.let_go().is_none());
+}
+
+/// A stream that writes a slow saw, ends after `length` frames if it has one, and is told mono
+/// by its control 0: nothing in it allocates.
+#[derive(Debug)]
+struct Saw {
+    made: u64,
+    length: Option<u64>,
+    mono: bool,
+}
+
+impl Stream for Saw {
+    fn render(&mut self, out: &mut [f32]) -> bool {
+        for pair in out.as_chunks_mut::<2>().0 {
+            let left = (self.made % 200) as f32 / 100.0 - 1.0;
+            pair[0] = left;
+            pair[1] = if self.mono { left } else { -left };
+            self.made += 1;
+        }
+        self.length.is_none_or(|length| self.made < length)
+    }
+
+    fn set(&mut self, control: u16, value: f32) {
+        if control == 0 {
+            self.mono = value != 0.0;
+        }
+    }
+
+    fn mark(&self) -> Mark {
+        Mark([self.made, 0])
+    }
+}
+
+fn saw(length: Option<u64>) -> Box<dyn Stream> {
+    Box::new(Saw {
+        made: 0,
+        length,
+        mono: false,
+    })
+}
+
+fn begin(
+    slot: u8,
+    serial: u32,
+    stream: Box<dyn Stream>,
+    gain: f32,
+    fade: f32,
+) -> Supply<Arc<[f32]>> {
+    Supply::Start {
+        slot,
+        serial,
+        stream,
+        bus: BUS_MUSIC,
+        gain,
+        fade,
+    }
+}
+
+/// docs/design/music.md §11.3, §15.4: the callback around streams starting (before the
+/// numbers, too), replaced, a third arriving for a slot and waiting, fading, given a control
+/// and a gain, stopping, ending, refused, and a garbage ring that cannot take an item, then
+/// everything let go: nothing allocated, nothing freed.
+#[test]
+fn the_callback_allocates_and_frees_nothing_with_streams() {
+    for channels in [1, 2, 6] {
+        streams(channels);
+    }
+}
+
+fn streams(channels: usize) {
+    let mut mixer: Mixer<Arc<[f32]>> = Mixer::new(RATE, channels).expect("a mixer");
+    let tone: Arc<[f32]> = vec![0.3; 9600].into();
+    let mut first = [
+        Some(begin(0, 1, saw(None), 0.5, 0.0)),
+        supply(0, 1, false, &tone),
+        Some(begin(1, 2, saw(Some(50_000)), 0.5, 0.05)),
+        // Refused: no such slot, and a gain that is no number.
+        Some(begin(200, 3, saw(None), 0.5, 0.0)),
+        Some(begin(2, 4, saw(None), f32::NAN, 0.0)),
+    ];
+    let mut later = [
+        // Replaced, and a third for the same slot, which waits.
+        Some(begin(0, 5, saw(None), 0.5, 0.5)),
+        Some(begin(0, 6, saw(None), 0.5, 0.1)),
+        Some(Supply::Set {
+            slot: 0,
+            control: 0,
+            value: 1.0,
+        }),
+        Some(Supply::Gain {
+            slot: 0,
+            gain: 2.0,
+            over: 0.2,
+        }),
+        Some(Supply::Stop { slot: 1, fade: 0.3 }),
+        Some(begin(3, 7, saw(Some(700)), 0.5, 0.0)),
+        Some(Supply::Stop {
+            slot: 0,
+            fade: 0.05,
+        }),
+    ];
+    let mut garbage: Vec<Garbage<Arc<[f32]>>> = Vec::with_capacity(64);
+    let mut out = vec![0.0_f32; channels * 4096];
+    let mut waited = 0;
+    let mut kept = 0;
+
+    assert_no_alloc(|| {
+        for place in &mut first {
+            if let Some(supply) = place.take() {
+                assert!(mixer.supply(supply).is_ok());
+            }
+        }
+        mixer.process(&mut out[..128 * channels]);
+        mixer.command(Command::Levels {
+            master: 1.0,
+            buses: [1.0; BUSES],
+        });
+        mixer.command(Command::Mix(params()));
+        mixer.command(Command::Play(play(0)));
+        // A callback's way: what waits first, then the ring in order, two at most a block;
+        // a block; the garbage into a ring that takes one item, and every third block none.
+        let mut waiting: Option<Supply<Arc<[f32]>>> = None;
+        let mut next = 0;
+        let sizes = [64, 1, 441, 256, 1000, 4096, 17, 3000, 4096, 4096, 512];
+        for round in 0..60 {
+            for _ in 0..2 {
+                let supply = match waiting.take() {
+                    Some(supply) => supply,
+                    None => match later.get_mut(next).and_then(Option::take) {
+                        Some(supply) => {
+                            next += 1;
+                            supply
+                        }
+                        None => break,
+                    },
+                };
+                if let Err(back) = mixer.supply(supply) {
+                    waited += 1;
+                    waiting = Some(back);
+                    break;
+                }
+            }
+            let frames = sizes[round % sizes.len()];
+            mixer.process(&mut out[..frames * channels]);
+            let mut room = usize::from(round % 3 != 0);
+            mixer.garbage(|item| {
+                if room == 0 {
+                    kept += 1;
+                    return Err(item);
+                }
+                room -= 1;
+                garbage.push(item);
+                Ok(())
+            });
+        }
+        while let Some(item) = mixer.let_go() {
+            garbage.push(item);
+        }
+    });
+
+    assert!(waited > 0, "a third stream waited");
+    assert!(kept > 0, "the ring refused one");
+    let mut names: Vec<(u32, Left)> = (garbage.iter())
+        .filter_map(|item| match item {
+            Garbage::Stream { serial, left, .. } => Some((*serial, *left)),
+            _ => None,
+        })
+        .collect();
+    names.sort_unstable_by_key(|name| name.0);
+    assert_eq!(
+        names,
+        [
+            (1, Left::Leaving),
+            (2, Left::Leaving),
+            (3, Left::Refused),
+            (4, Left::Refused),
+            (5, Left::Leaving),
+            (6, Left::Leaving),
+            (7, Left::Ended),
+        ],
+        "{channels} channels"
+    );
+    assert_eq!(mixer.streams(), 0);
 }

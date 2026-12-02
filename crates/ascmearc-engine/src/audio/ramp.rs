@@ -32,6 +32,16 @@ impl Ramp {
         self.target - self.step * self.left as f32
     }
 
+    /// Where it is going.
+    pub fn target(&self) -> f32 {
+        self.target
+    }
+
+    /// Frames until it arrives.
+    pub fn left(&self) -> u32 {
+        self.left
+    }
+
     /// Whether it has arrived.
     pub fn steady(&self) -> bool {
         self.left == 0
