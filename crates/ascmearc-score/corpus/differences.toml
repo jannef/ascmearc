@@ -202,3 +202,9 @@ case = "deprecated/10.5.1-tune-without-x"
 what = "abcjs plays nothing of a tune without X:; here it is tune 1"
 standard = "ours"
 why = "10.5.1: a file of one tune without X: is deprecated, and deprecated forms 'must be supported by conforming abc software under strict interpretation'"
+
+[[difference]]
+case = "ours/wagner_death"
+what = "ornaments: abcjs plays the timpani's rolls (!trill!) as notes"
+standard = "silent"
+why = "design §6.2"

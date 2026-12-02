@@ -1,0 +1,358 @@
+%abc-2.1
+% The death scene's music (#2391, #2392): the opening of the Todesverkuendigung (Die Walkuere,
+% WWV 86B, act 2, scene 4), a bridge of ours, and the close of Goetterdaemmerung (WWV 86D, act 3,
+% scene 3), in one tune: the score at sounding pitch, one voice per printed staff. This is the
+% score, not a performance: the reduction onto synth channels comes with the death-scene cue.
+%
+% SOURCES: the S: field below names both editions; the scans' full references:
+%   Bars 1-12. Richard Wagner, "Die Walkuere", Orchester-Partitur (study score, 19 cm), with
+%   Frederick Jameson's English and Alfred Ernst's French text. Mainz: B. Schott's Soehne, n.d.
+%   (catalogued as 1870; about 1900, the series of the Vorspiel's source). Plate 27002 b.
+%   Scan: University of Toronto, Faculty of Music Library, M1500 .W13 R92 1870, on the Internet
+%   Archive as "diewalkre00wagn_0" (https://archive.org/details/diewalkre00wagn_0), score pages
+%   491 (the whole passage; the archive's page n504). Checked against the first edition:
+%   Mainz: B. Schott's Soehne, [1874], full score, plate 21170, page 221; Bayerische
+%   Staatsbibliothek, 2 Mus.pr. 2859-2, urn:nbn:de:bvb:12-bsb11176021-9.
+%   Bars 16-22. Richard Wagner, "Goetterdaemmerung", full score, first edition. Mainz: B. Schott's
+%   Soehne, [1876]. Plate 21953. Bayerische Staatsbibliothek, 2 Mus.pr. 2859-4,
+%   urn:nbn:de:bvb:12-bsb11326151-5 (https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11326151-5),
+%   score pages 614 (from its third bar, "Etwas zurueckhaltend") and 615 (to the last bar).
+%   Transcribed by hand from the scans; no MIDI, MusicXML, recording or modern edition consulted.
+%
+% WHAT IS OURS: bars 13-15 (the bridge: the Fate motif's two chords as in bars 1-2, a fifth
+% higher, so that its dominant seventh, G-sharp = A-flat, leads into the D-flat of bar 16; the
+% tubas and the first pair of timpani, which is tuned to A-flat), the dynamic the winds enter
+% bar 16 with (the print's diminuendo there comes from a fortissimo we do not play), and bar 23
+% (the held close the loop rests on: the last chord, pianissimo). The tempo values are ours too:
+% neither score has a metronome mark.
+%
+% HOW THE PRINT IS WRITTEN DOWN HERE:
+%   - sounding pitch throughout, the transposing parts spelled in the concert key (the Walkuere's
+%     tubas and bass trumpet print the flats of G-flat; here they are the sharps of F-sharp);
+%     the concert parts keep the print's spelling (the timpani's "Des" is _D)
+%   - one voice per printed staff: a staff that holds a section's chords is one voice of chords
+%     (Fl23, Ob, Cl, Fag, the horns, the trumpets, BTb, the harps, the divided strings).
+%     The Walkuere passage has no woodwinds, horns, harps or upper strings; those voices rest
+%   - Goetterdaemmerung bars 16-18 (score page 614, bars 3-5): the strings and flute 1 are printed
+%     in 12/8 against the others' 4/4, one 4/4 beat to one 12/8 dotted quarter. Every voice is
+%     written here in 12/8, which plays the same: a printed half note is a dotted half (6)
+%   - hairpins: "!<(!" before the first note under the wedge and "!<)!" after the last; printed
+%     "cres." and "dim." with their dashes are !crescendo(! ... !crescendo)! and
+%     !diminuendo(! ... !diminuendo)!
+%   - the timpani's "tr" is !trill! (a roll; the performance plays it as one)
+%   - one pause per moment (design 6.3: fermatas at one moment must cover the same span): in
+%     bars 12 and 22 the print also has fermatas over rests and part-bar notes inside the bar
+%     the whole notes' fermatas already hold; those are listed below and not written twice
+%   - left out: the stage directions, the singers' staves (no one sings in these bars), the
+%     staff names that only name the instrument
+%
+% PERFORMANCE NOTES for the performance layer (bar, voices, printed word):
+%     1  Vc               the eighth is the end of a note held over from the scene before
+%    12  Pk2              "(lange)" (long) and a fermata over the roll, a fermata over the last rest
+%    16  Br Vc CB         bowed tremolo (three strokes) on every note; also Br Vc in 19
+%    17  Fl1              "fp" (written !accent!!p!)
+%    17  Vl1 Vl2          "poco f" (written !mf!); also 19
+%    18  all              "piu p": !pp! where it follows p, !p! in the violins (after poco f)
+%    22  Hf1 Hf2 strings  a fermata over the rest after the ff quarter
+%    22  winds, Pk        "dim." under the > wedge of the final chord
+%
+% READINGS STILL OPEN (best reading given; see assets/music/README.md):
+%   - 16 Br: the divided violas' voicing under the tremolo; Fag: the fourth chord (D-flat2+A-flat2)
+%   - 16: the whole-note A-flat3 above the lower tuba staff is taken as the bass tubas'
+%   - 16-22 BTr: the print marks "(Des.)" at the end of p.614 bar 2, crossed out in pencil and
+%     "Es" written over it; E-flat is kept, the only key in which its notes fit the harmony
+%   - 17-18 Hf2: six beamed eighths a beat with no "3" are taken as triplets (12/8 eighths)
+%   - 19 Fl23: two whole notes side by side on D-flat6, taken as a unison
+%   - 19 Ob Cl: the top note read B-flat5 (not C6); 21 Fl23: the eighth's upper head F6 (not G6)
+%   - 20-22 Fl1 Vl1 Vl2: the A-flat6 above four ledger lines (G6 on the fourth does not fit)
+%   - 21 TrB: the lower head of the chord, written G4 (A4 would sound B-flat4)
+%   - 22 Vl1 Vl2: the ff is taken from the other strings; the scan is faint there
+%
+% PROOFREADING: two readers proofread every bar from Wagner (1-12, 16-22) of every voice against
+% the scans independently, one from the last bar backwards, one voice by voice, the Walkuere bars
+% against both editions (they agree note for note). Their corrections are in: the cello in bar 1
+% (A3), trombone 3 and the contrabass trombone in bar 11 (G-sharp, then G), the bass tubas' ties
+% in bars 1-2 and 5-6, the dynamics in 19-22, the harps' slurs. Two findings were re-read on the
+% scan and rejected: the bass trumpet's bar 11 (written D5 with no flat sounds F4 = E-sharp4 in
+% E-flat) and trombones 2-3 in 16-17 (a bass clef stands at the end of p.614 bar 2).
+X:1
+T:Todesverkuendigung - Erloesung
+C:Richard Wagner (1813-1883)
+S:B. Schott's Soehne, Mainz: Die Walkuere study score, about 1900, plate 27002 b (archive.org diewalkre00wagn_0); Goetterdaemmerung full score, first edition, 1876, plate 21953 (BSB 2 Mus.pr. 2859-4)
+Z:transcribed by hand from the scans named in S: for Ascmearc, 2026-12; bars 13-15 and 23 are ours; the transcription's licence is GPL-3.0-only
+M:4/4
+L:1/8
+Q:1/4=44 "Sehr feierlich und gemessen"
+I:propagate-accidentals pitch
+K:F#m
+V:Pic name="Piccolo"   % sounds an octave higher than written
+V:Fl1 name="Flute 1"
+V:Fl23 name="Flutes 2-3"
+V:Ob name="Oboes 1-3"
+V:EH name="English horn"   % in F, sounds a fifth lower than written
+V:Cl name="Clarinets 1-3 in B-flat"   % sound a major second lower than written
+V:BCl name="Bass clarinet in B-flat"   % written in the bass clef, sounds a major second lower
+V:Fag name="Bassoons 1-3"
+V:HrA name="Horns, first staff"   % in F, sound a fifth lower than written
+V:HrB name="Horns, second staff"   % in F, sound a fifth lower than written
+V:TrA name="Trumpets, first staff"   % Walkuere: trumpet 2 in E (a major third higher); Goetterdaemmerung: in D-flat (a minor second higher)
+V:TrB name="Trumpets, second staff"   % in D-flat, sound a minor second higher
+V:BTr name="Bass trumpet in E-flat"   % sounds a major sixth lower than written
+V:TTb1 name="Tenor tuba 1 in E-flat"   % sounds a major sixth lower than written
+V:TTb2 name="Tenor tuba 2 in E-flat"   % sounds a major sixth lower than written
+V:BTb name="Bass tubas 1-2 in B-flat"   % treble clef: a major ninth lower; bass clef: a major second lower
+V:CBT name="Contrabass tuba"
+V:Pos1 name="Trombone 1"
+V:Pos2 name="Trombone 2"
+V:Pos3 name="Trombone 3"
+V:CBP name="Contrabass trombone"
+V:Pk1 name="Timpani, first pair"
+V:Pk2 name="Timpani, second pair"
+V:Hf1 name="Harps, first system"   % both staves of the system
+V:Hf2 name="Harps, second system"   % both staves of the system
+V:Vl1 name="Violins 1"
+V:Vl2 name="Violins 2"
+V:Br name="Violas"
+V:Vc name="Cellos"
+V:CB name="Contrabasses"   % sound an octave lower than written
+%
+[V:Pic] % Piccolo
+z8 | z8 | z8 | z8 | % bar 1
+z8 | z8 | z8 | z8 | % bar 5
+z8 | z8 | z8 | z8 | % bar 9
+z8 | z8 | z8 | [M:12/8][K:Db][Q:3/8=40 "Etwas zurueckhaltend"] z12 | % bar 13
+z12 | z12 | [M:4/4][Q:1/4=40] z8 | [Q:1/4=52 "Im Zeitmaass"] z8 | % bar 17
+z4 z2 z d'' | !ff!!fermata!!diminuendo(!d''8!diminuendo)! | z8 |] % bar 21
+%
+[V:Fl1] % Flute 1
+z8 | z8 | z8 | z8 | % bar 1
+z8 | z8 | z8 | z8 | % bar 5
+z8 | z8 | z8 | z8 | % bar 9
+z8 | z8 | z8 | [M:12/8][K:Db] !p!!<(!(d'3-d'2 c'/d'/ e'3-e'2 d'/c'/)!<)! | % bar 13
+!accent!!p!!diminuendo(!d'12- | d'12-!diminuendo)! | [M:4/4] !p!!<(!(d'4- !<)!!>(!d'2 e'2) !>)! | !p!a'8- | % bar 17
+!crescendo(!a'7 a'!crescendo)! | !ff!!fermata!!diminuendo(!a'8!diminuendo)! | z8 |] % bar 21
+%
+[V:Fl23] % Flutes 2-3
+z8 | z8 | z8 | z8 | % bar 1
+z8 | z8 | z8 | z8 | % bar 5
+z8 | z8 | z8 | z8 | % bar 9
+z8 | z8 | z8 | [M:12/8][K:Db] !mf!!>(![fa]12!>)! | % bar 13
+!p!([gb]6 [fa]6) | !pp!([gb]6 [fa]6) | [M:4/4] !<(!d'4- !<)!!>(!d'4 !>)! | !p!!crescendo(![d'f']8 | % bar 17
+[d'f']7 [d'f']!crescendo)! | !ff!!fermata!!diminuendo(![d'f']8!diminuendo)! | z8 |] % bar 21
+%
+[V:Ob] % Oboes 1-3
+z8 | z8 | z8 | z8 | % bar 1
+z8 | z8 | z8 | z8 | % bar 5
+z8 | z8 | z8 | z8 | % bar 9
+z8 | z8 | z8 | [M:12/8][K:Db] !mf!!>(![dfa]12!>)! | % bar 13
+!p!([dgb]6 [dfa]6) | !pp!([dgb]6 [dfa]6) | [M:4/4] !<(!([d-g-b]4 !<)!!>(![dg__b]4) !>)! | !p!!crescendo(![dfa]8 | % bar 17
+[dfa]7 [dfd']!crescendo)! | !ff!!fermata!!diminuendo(![dfd']8!diminuendo)! | z8 |] % bar 21
+%
+[V:EH] % English horn
+z8 | z8 | z8 | z8 | % bar 1
+z8 | z8 | z8 | z8 | % bar 5
+z8 | z8 | z8 | z8 | % bar 9
+z8 | z8 | z8 | [M:12/8][K:Db] !mf!!>(!(A6 d3 c3)!>)! | % bar 13
+!p!(B6 A6) | !pp!(B6 A6) | [M:4/4] !<(!(B4 !<)!!>(!__B4) !>)! | !p!!crescendo(!A8 | % bar 17
+A7 d!crescendo)! | !ff!!fermata!!diminuendo(!d8!diminuendo)! | z8 |] % bar 21
+%
+[V:Cl] % Clarinets 1-3 in B-flat
+z8 | z8 | z8 | z8 | % bar 1
+z8 | z8 | z8 | z8 | % bar 5
+z8 | z8 | z8 | z8 | % bar 9
+z8 | z8 | z8 | [M:12/8][K:Db] !mf!!>(![dfa]12!>)! | % bar 13
+!p!([dgb]6 [dfa]6) | !pp!([dgb]6 [dfa]6) | [M:4/4] !<(!([d-g-b]4 !<)!!>(![dg__b]4) !>)! | !p!!crescendo(![dfa]8 | % bar 17
+[dfa]7 [dfa]!crescendo)! | !ff!!fermata!!diminuendo(![dfa]8!diminuendo)! | z8 |] % bar 21
+%
+[V:BCl] % Bass clarinet in B-flat
+z8 | z8 | z8 | z8 | % bar 1
+z8 | z8 | z8 | z8 | % bar 5
+z8 | z8 | z8 | z8 | % bar 9
+z8 | z8 | z8 | [M:12/8][K:Db] !mf!!>(!(D,3 C,3 B,,3 A,,3)!>)! | % bar 13
+!p!(G,,6 D,6) | !pp!(G,,6 D,6) | [M:4/4] !<(!G,,4- !<)!!>(!G,,4 !>)! | !p!!crescendo(!A,,8 | % bar 17
+A,,7 A,,!crescendo)! | !ff!!fermata!!diminuendo(!A,,8!diminuendo)! | z8 |] % bar 21
+%
+[V:Fag] % Bassoons 1-3
+z8 | z8 | z8 | z8 | % bar 1
+z8 | z8 | z8 | z8 | % bar 5
+z8 | z8 | z8 | z8 | % bar 9
+z8 | z8 | z8 | [M:12/8][K:Db] !mf!!>(!([D,,D,F,-]3 [C,,C,F,-]3 [B,,,B,,F,-]3 [D,,A,,F,]3)!>)! | % bar 13
+!p!([G,,D,-G,]6 [D,,D,F,]6) | !pp!([G,,D,-G,]6 [D,,D,F,]6) | [M:4/4] !<(!([G,,-G,-B,]4 !<)!!>(![G,,G,__B,]4) !>)! | !p!!crescendo(![D,,F,A,]8 | % bar 17
+[D,,F,A,]7 [D,,F,A,]!crescendo)! | !ff!!fermata!!diminuendo(![D,,F,A,]8!diminuendo)! | z8 |] % bar 21
+%
+[V:HrA] % Horns, first staff
+z8 | z8 | z8 | z8 | % bar 1
+z8 | z8 | z8 | z8 | % bar 5
+z8 | z8 | z8 | z8 | % bar 9
+z8 | z8 | z8 | [M:12/8][K:Db] !mf!!>(![DA]12!>)! | % bar 13
+!p!([DB]6 [DA]6) | !pp!([DB]6 [DA]6) | [M:4/4] !<(!([D-B]4 !<)!!>(![D__B]4) !>)! | !p!!crescendo(![DA]8 | % bar 17
+[DA]7 [DA]!crescendo)! | !ff!!fermata!!diminuendo(![DA]8!diminuendo)! | !pp!!>(![DA]8!>)! |] % bar 21
+%
+[V:HrB] % Horns, second staff
+z8 | z8 | z8 | z8 | % bar 1
+z8 | z8 | z8 | z8 | % bar 5
+z8 | z8 | z8 | z8 | % bar 9
+z8 | z8 | z8 | [M:12/8][K:Db] !mf!!>(![F,F]12!>)! | % bar 13
+!p!([D,-G]6 [D,F]6) | !pp!([D,-G]6 [D,F]6) | [M:4/4] !<(![D,G]4- !<)!!>(![D,G]4 !>)! | !p!!crescendo(![D,F]8 | % bar 17
+[A,F]7 [D,F]!crescendo)! | !ff!!fermata!!diminuendo(![D,F]8!diminuendo)! | !pp!!>(![D,F]8!>)! |] % bar 21
+%
+[V:TrA] % Trumpets, first staff
+z8 | z8 | z8 | z8 | % bar 1
+z8 | z8 | z8 | z8 | % bar 5
+!pp!(C4 F3G | A6 G2 | !<(!B6 ^A2!<)!) | !pp!!fermata!c8 | % bar 9
+z8 | z8 | z8 | [M:12/8][K:Db] !mf!!>(!([AF-]6 [dF-]3 [cF]3)!>)! | % bar 13
+!p!([GB]6 [FA]6) | !pp!([GB]6 [FA]6) | [M:4/4] !<(!(B4 !<)!!>(!__B4) !>)! | !p!!crescendo(!A8 | % bar 17
+d7 d!crescendo)! | !ff!!fermata!!diminuendo(!d8!diminuendo)! | z8 |] % bar 21
+%
+[V:TrB] % Trumpets, second staff
+z8 | z8 | z8 | z8 | % bar 1
+z8 | z8 | z8 | z8 | % bar 5
+z8 | z8 | z8 | z8 | % bar 9
+z8 | z8 | z8 | [M:12/8][K:Db] z12 | % bar 13
+z12 | z12 | [M:4/4] !<(!G4- !<)!!>(!G4 !>)! | !p!!crescendo(!F8 | % bar 17
+[FA]7 [Ad]!crescendo)! | !ff!!fermata!!diminuendo(![Ad]8!diminuendo)! | z8 |] % bar 21
+%
+[V:BTr] % Bass trumpet in E-flat
+z8 | z8 | z8 | z8 | % bar 1
+z8 | z8 | z8 | z8 | % bar 5
+!pp!(C6 ^B,2 | C4 D4 | !<(!F4 ^E4!<)!) | !pp!!fermata!E8 | % bar 9
+z8 | z8 | z8 | [M:12/8][K:Db] !mf!!>(!D12!>)! | % bar 13
+!p!D6-D6 | !pp!D6-D6 | [M:4/4] !<(!D4- !<)!!>(!D4 !>)! | !p!!crescendo(!D8 | % bar 17
+D7 F!crescendo)! | !ff!!fermata!!diminuendo(!F8!diminuendo)! | z8 |] % bar 21
+%
+[V:TTb1] % Tenor tuba 1 in E-flat
+!pp!!<(!(A,6 G,2!<)! | !pp!B,8-) | B,2 z2 z4 | z8 | % bar 1
+!pp!!<(!(B,6 ^A,2!<)! | !pp!C8-) | C2 z2 z4 | z8 | % bar 5
+z8 | z8 | z8 | !fermata!z8 | % bar 9
+!pp!!<(!(E6 ^D2!<)! | !pp!F8-) | !>(!F8!>)! | [M:12/8][K:Db] !mf!!>(!(D9 C3)!>)! | % bar 13
+!p!(B,6 A,6) | !pp!(B,6 A,6) | [M:4/4] !<(!(B,4 !<)!!>(!__B,4) !>)! | !p!!crescendo(!A,8 | % bar 17
+D7 D!crescendo)! | !ff!!fermata!!diminuendo(!D8!diminuendo)! | z8 |] % bar 21
+%
+[V:TTb2] % Tenor tuba 2 in E-flat
+!pp!!<(!(=F,8!<)! | !pp!G,8-) | G,2 z2 z4 | z8 | % bar 1
+!pp!!<(!(=G,8!<)! | !pp!^A,8-) | ^A,2 z2 z4 | z8 | % bar 5
+z8 | z8 | z8 | !fermata!z8 | % bar 9
+!pp!!<(!(=C8!<)! | !pp!^D8-) | !>(!^D8!>)! | [M:12/8][K:Db] !mf!!>(!F,12!>)! | % bar 13
+!p!(G,6 F,6) | !pp!(G,6 F,6) | [M:4/4] !<(!G,4- !<)!!>(!G,4 !>)! | !p!!crescendo(!F,8 | % bar 17
+A,7 A,!crescendo)! | !ff!!fermata!!diminuendo(!A,8!diminuendo)! | z8 |] % bar 21
+%
+[V:BTb] % Bass tubas 1-2 in B-flat
+!pp!!<(!([D,=F,-]8!<)! | !pp![C,^E,]8-) | [C,^E,]2 z2 z4 | z8 | % bar 1
+!pp!!<(!([E,=G,-]8!<)! | !pp![^D,=G,]8-) | [^D,=G,]2 z2 z4 | z8 | % bar 5
+z8 | z8 | z8 | !fermata!z8 | % bar 9
+!pp!!<(!([A,=C]8!<)! | !pp![G,^B,]8-) | !>(![G,^B,]8!>)! | [M:12/8][K:Db] !mf!!>(!([D,A,-]3 [C,A,-]3 [B,,A,-]3 [A,,A,]3)!>)! | % bar 13
+!p!([G,,D,-]6 [D,,D,]6) | !pp!([G,,D,-]6 [D,,D,]6) | [M:4/4] !<(![G,,D,]4- !<)!!>(![G,,D,]4 !>)! | !p!!crescendo(![D,,D,]8 | % bar 17
+[D,F,]7 [D,F,]!crescendo)! | !ff!!fermata!!diminuendo(![D,F,]8!diminuendo)! | z8 |] % bar 21
+%
+[V:CBT] % Contrabass tuba
+!pp!!<(!(D,,8!<)! | !pp!C,,8-) | C,,2 z2 z4 | z8 | % bar 1
+!pp!!<(!(E,,8!<)! | !pp!^D,,8-) | ^D,,2 z2 z4 | z8 | % bar 5
+z8 | z8 | z8 | !fermata!z8 | % bar 9
+!pp!!<(!(A,,8!<)! | !pp!G,,8-) | !>(!G,,8!>)! | [M:12/8][K:Db] !mf!!>(!(D,,3 C,,3 B,,,3 A,,,3)!>)! | % bar 13
+!p!G,,,3-(2:3:2G,,,z z6 | z12 | [M:4/4] !p!!<(!G,,4- !<)!!>(!G,,4 !>)! | !p!!crescendo(!D,,8 | % bar 17
+D,,7 D,,!crescendo)! | !ff!!fermata!!diminuendo(!D,,8!diminuendo)! | z8 |] % bar 21
+%
+[V:Pos1] % Trombone 1
+z8 | z8 | z8 | z8 | % bar 1
+z8 | z8 | z8 | z8 | % bar 5
+!pp!(A,8- | A,4 B,4 | !<(!D4 B,4!<)!) | !pp!!fermata!^A,8 | % bar 9
+z8 | z8 | z8 | [M:12/8][K:Db] z12 | % bar 13
+z12 | z12 | [M:4/4] z8 | !p!!crescendo(!A,8 | % bar 17
+A,7 D!crescendo)! | !ff!!fermata!!diminuendo(!D8!diminuendo)! | z8 |] % bar 21
+%
+[V:Pos2] % Trombone 2
+z8 | z8 | z8 | z8 | % bar 1
+z8 | z8 | z8 | z8 | % bar 5
+!pp!(F,8- | F,8- | !<(!F,4 C,4!<)!) | !pp!!fermata!F,8 | % bar 9
+z8 | z8 | z8 | [M:12/8][K:Db] !mf!!>(!(D,3 C,3 B,,3 A,,3)!>)! | % bar 13
+!p!G,,3-(2:3:2G,,z z6 | z12 | [M:4/4] z8 | !p!!crescendo(!F,8 | % bar 17
+F,7 F,!crescendo)! | !ff!!fermata!!diminuendo(!F,8!diminuendo)! | z8 |] % bar 21
+%
+[V:Pos3] % Trombone 3
+z8 | z8 | z8 | z8 | % bar 1
+z8 | z8 | z8 | z8 | % bar 5
+!pp!(F,4 D,4 | C,4 B,,4 | !<(!G,,4 =G,,4!<)!) | !pp!!fermata!F,,8 | % bar 9
+z8 | z8 | z8 | [M:12/8][K:Db] !mf!!>(!(D,3 C,3 B,,3 A,,3)!>)! | % bar 13
+!p!G,,3-(2:3:2G,,z z6 | z12 | [M:4/4] z8 | !p!!crescendo(!D,8 | % bar 17
+D,7 D,!crescendo)! | !ff!!fermata!!diminuendo(!D,8!diminuendo)! | z8 |] % bar 21
+%
+[V:CBP] % Contrabass trombone
+z8 | z8 | z8 | z8 | % bar 1
+z8 | z8 | z8 | z8 | % bar 5
+!pp!(F,,4 D,,4 | C,,4 B,,,4 | !<(!G,,,4 =G,,,4!<)!) | !pp!!fermata!F,,,8 | % bar 9
+z8 | z8 | z8 | [M:12/8][K:Db] !mf!!>(!(D,,3 C,,3 B,,,3 A,,,3)!>)! | % bar 13
+!p!G,,,3-(2:3:2G,,,z z6 | z12 | [M:4/4] z8 | !p!!crescendo(!D,,8 | % bar 17
+D,,7 D,,!crescendo)! | !ff!!fermata!!diminuendo(!D,,8!diminuendo)! | z8 |] % bar 21
+%
+[V:Pk1] % Timpani, first pair
+z8 | !pp!_D,2 z (3:2:3_D,/_D,/_D,/ _D,2 z (3:2:3_D,/_D,/_D,/ | _D,2 z2 _D,2 z2 | _D,2 z2 z4 | % bar 1
+_D,2 z2 z4 | _D,2 z (3:2:3_D,/_D,/_D,/ _D,2 z (3:2:3_D,/_D,/_D,/ | _D,2 z2 _D,2 z _D, | _D,2 z2 _D,2 z2 | % bar 5
+_D,2 z2 z4 | z8 | z8 | !fermata!z8 | % bar 9
+z8 | z8 | !pp!!>(!!trill!_A,,8!>)! | [M:12/8][K:Db] !mf!!>(!!trill!D,12!>)! | % bar 13
+!p!!trill!D,12 | !pp!!trill!D,12 | [M:4/4] !trill!!<(!D,4- !<)!!>(!D,4 !>)! | !p!!crescendo(!!trill!D,8 | % bar 17
+!trill!D,8!crescendo)! | !ff!!fermata!!diminuendo(!!trill!D,8!diminuendo)! | z8 |] % bar 21
+%
+[V:Pk2] % Timpani, second pair
+z8 | z8 | z8 | z8 | % bar 1
+z8 | z8 | z8 | z8 | % bar 5
+z8 | z8 | z8 | !pp!!trill!_G,,4 _G,, z z2 | % bar 9
+z8 | z8 | z8 | [M:12/8][K:Db] z12 | % bar 13
+!p!G,,3 z3 z6 | z12 | [M:4/4] !p!!trill!!<(!G,,4- !<)!!>(!G,,4 !>)! | z8 | % bar 17
+z8 | !ff!!fermata!!trill!!diminuendo(!D,8!diminuendo)! | z8 |] % bar 21
+%
+[V:Hf1] % Harps, first system
+z8 | z8 | z8 | z8 | % bar 1
+z8 | z8 | z8 | z8 | % bar 5
+z8 | z8 | z8 | z8 | % bar 9
+z8 | z8 | z8 | [M:12/8][K:Db] !p!!arpeggio![D,F,A,DFAd]3 z3 z6 | % bar 13
+!p!([G,,D,G,B,DGB]3 z3 [D,,D,A,DFA]3) z3 | !pp!([G,,D,G,B,DGB]3 z3 [D,,D,A,DFA]3) z3 | [M:4/4] [G,,D,G,B,DGB]2 z2 z4 | !p!!crescendo(!((3a/f/d/ (3A/F/D/ (3A,/F,/D,/ (3A,,/F,,/D,,/) ((3d'/a/f/ (3d/A/F/ (3D/A,/F,/ (3D,/A,,/F,,/) | % bar 17
+((3f'/d'/a/ (3f/d/A/ (3F/D/A,/ (3F,/D,/A,,/) ((3a'/f'/d'/ (3a/f/d/ (3A/F/D/ (3A,/F,/D,/)!crescendo)! | !ff![D,F,A,DFAd]2 z2 z4 | z8 |] % bar 21
+%
+[V:Hf2] % Harps, second system
+z8 | z8 | z8 | z8 | % bar 1
+z8 | z8 | z8 | z8 | % bar 5
+z8 | z8 | z8 | z8 | % bar 9
+z8 | z8 | z8 | [M:12/8][K:Db] !p!!arpeggio![D,,D,A,DFA]3 z3 z6 | % bar 13
+!p!(G,,D,G,B,DG) z6 | !pp!(G,,D,G,B,DG) z6 | [M:4/4] ((3G,,D,G, (3B,DG) z4 | !p!!crescendo(!((3D,,/F,,/A,,/ (3D,/F,/A,/ (3D/F/A/ (3d/f/a/) ((3F,,/A,,/D,/ (3F,/A,/D/ (3F/A/d/ (3f/a/d'/) | % bar 17
+((3A,,/D,/F,/ (3A,/D/F/ (3A/d/f/ (3a/d'/f'/) ((3D,/F,/A,/ (3D/F/A/ (3d/f/a/ (3d'/f'/a'/)!crescendo)! | !ff![D,,D,d'']2 z2 z4 | z8 |] % bar 21
+%
+[V:Vl1] % Violins 1
+z8 | z8 | z8 | z8 | % bar 1
+z8 | z8 | z8 | z8 | % bar 5
+z8 | z8 | z8 | z8 | % bar 9
+z8 | z8 | z8 | [M:12/8][K:Db] !p!!<(!(d'3-d'2 c'/d'/ e'3-e'2 d'/c'/)!<)! | % bar 13
+!mf!(d'3 e3- !diminuendo(!efg abc')!diminuendo)! | !p!(d'3 e3-efg abc') | [M:4/4] !<(!(d'2!<)! !mf!!>(!e4 e'2)!>)! | !p!a'8- | % bar 17
+a'8- | !ff!a'2 z2 z4 | !pp!!>(!f8!>)! |] % bar 21
+%
+[V:Vl2] % Violins 2
+z8 | z8 | z8 | z8 | % bar 1
+z8 | z8 | z8 | z8 | % bar 5
+z8 | z8 | z8 | z8 | % bar 9
+z8 | z8 | z8 | [M:12/8][K:Db] !p!!<(!(d'3-d'2 c'/d'/ e'3-e'2 d'/c'/)!<)! | % bar 13
+!mf!(d'3 e3- !diminuendo(!efg abc')!diminuendo)! | !p!(d'3 e3-efg abc') | [M:4/4] !<(!(d'2!<)! !mf!!>(!e4 e'2)!>)! | !p!a'8- | % bar 17
+a'8- | !ff!a'2 z2 z4 | !pp!!>(![Ad]8!>)! |] % bar 21
+%
+[V:Br] % Violas
+z8 | z8 | z8 | z8 | % bar 1
+z8 | z8 | z8 | z8 | % bar 5
+z8 | z8 | z8 | z8 | % bar 9
+z8 | z8 | z8 | [M:12/8][K:Db] !mf!!>(![D,-A,-F,D]6 [D,-A,-F,D]3 [D,A,F,C]3!>)! | % bar 13
+!p![D,G,B,]3 z3 z6 | z12 | [M:4/4] !p!!<(![B,D-G-B]4 !<)!!>(![__B,DG__B]4 !>)! | !p![A,DFA]2 z2 z4 | % bar 17
+z8 | !ff![D,A,Fd]2 z2 z4 | !pp!!>(![D,A,]8!>)! |] % bar 21
+%
+[V:Vc] % Cellos
+A, z z2 z4 | z8 | z8 | z8 | % bar 1
+z8 | z8 | z8 | z8 | % bar 5
+z8 | z8 | z8 | z8 | % bar 9
+z8 | z8 | z8 | [M:12/8][K:Db] !mf!!>(!D,3 C,3 B,,3 A,,3!>)! | % bar 13
+!p!G,,3 z3 z6 | z12 | [M:4/4] !p!!<(![G,,-D,-G,]4 !<)!!>(![G,,D,G,]4 !>)! | !p![D,,D,F,]2 z2 z4 | % bar 17
+z8 | !ff![D,,A,,F,D]2 z2 z4 | !pp!!>(![D,,A,,]8!>)! |] % bar 21
+%
+[V:CB] % Contrabasses
+z8 | z8 | z8 | z8 | % bar 1
+z8 | z8 | z8 | z8 | % bar 5
+z8 | z8 | z8 | z8 | % bar 9
+z8 | z8 | z8 | [M:12/8][K:Db] !mf!!>(!D,,3 C,,3 B,,,3 A,,,3!>)! | % bar 13
+!p!G,,,3 z3 z6 | z12 | [M:4/4] z8 | !p!D,,2 z2 z4 | % bar 17
+z8 | !ff!D,,2 z2 z4 | !pp!!>(!D,,8!>)! |] % bar 21
+%

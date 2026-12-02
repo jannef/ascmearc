@@ -169,8 +169,9 @@ lines, which the standard does not define and the design refuses
 ## Tests
 
 - `builtin_tests.rs`: the game's own scores (`assets/music/`) parse with no error and no
-  warning; the *Vorspiel* has its 37 voices of 136 bars, its provenance fields (`C:`, `S:`,
-  `Z:`, design §3.3), and `I:propagate-accidentals` (design §4.3). It stands in for `cargo
+  warning; the *Vorspiel* has its 37 voices of 136 bars and the death music (#2392) its 30 of
+  23, each with its provenance fields (`C:`, `S:`, `Z:`, design §3.3) and
+  `I:propagate-accidentals` (design §4.3). It stands in for `cargo
   xtask music --check` until that exists (design §16, M4b).
 - `corpus_tests.rs`: each case against its hand-written tree, warnings, or errors (a refused
   case by the parser or the expander), and the printer's round trip of every case that
@@ -296,7 +297,8 @@ the played order, design §5.6); it plays music the design refuses (bars that do
 voices that end apart, nested repeats); and a handful of its own departures from the
 standard (no macros, `|::` played twice, a chord's notes cut to its first's length).
 `refused/` is not compared: abcjs has no strict reading and plays what it can of any file.
-The *Vorspiel* plays as abcjs plays it, note for note.
+The *Vorspiel* plays as abcjs plays it, note for note; the death music too, but for its timpani
+rolls (`!trill!`), which abcjs plays as notes.
 
 ### The expander's tests
 
@@ -446,7 +448,7 @@ A ramp's tempo is printed as its segments, one a step, rather than design §7.5'
   `Q:`; a fermata over two voices; design §7.3's worked example from the files (`B` = 351,
   10681/39 s); the loop after a pickup; a chord of unequal notes; the order; a dynamic in an
   overlay; a piece restating a default; the query; the dump (an `insta` snapshot on top); the
-  *Vorspiel* with a stand-in performance.
+  *Vorspiel* with a stand-in performance; the death music with the stand-in beside it.
 - `perform/ornament_tests.rs`, by hand, the same way: a grace in each row of design §6.2's
   table (before, first of its voice, after a rest, longer than `most` of the note before,
   shortened alike on its own note), `takes = "on"`, an acciaccatura, grace lengths and a grace

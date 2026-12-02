@@ -97,3 +97,62 @@ set against the parts that play the same notes.
   after it.
 - Where one slur ends on the note that starts the next, the note is written `(x)` (ABC 2.1,
   section 4.11): four places, named in the header.
+
+## `wagner_death.abc`
+
+The death scene's music (#2391, #2392): Richard Wagner (1813-1883), the opening of the
+Todesverkündigung from *Die Walküre* (WWV 86B, act 2, scene 4: the Fate motif on the Wagner tubas
+and the Death-announcement motif on the trumpet, bass trumpet and trombones), a bridge of ours,
+and the close of *Götterdämmerung* (WWV 86D, act 3, scene 3, from "Etwas zurückhaltend", where
+the flames have settled, to the last bar). One tune of 30 voices and 23 bars, about two minutes.
+
+**Sources.**
+
+- Bars 1-12: Schott's study score of *Die Walküre* ("Orchester-Partitur", 19 cm, with Jameson's
+  English and Ernst's French text; catalogued as 1870, about 1900, the series of the
+  *Vorspiel*'s source), plate **27002 b**, score page 491. Scan: University of Toronto, Faculty of
+  Music Library, on the Internet Archive as `diewalkre00wagn_0`
+  (<https://archive.org/details/diewalkre00wagn_0>, page n504). Checked against the first
+  edition (Schott, [1874], full score, plate **21170**, page 221): Bayerische Staatsbibliothek,
+  2 Mus.pr. 2859-2, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11176021-9>. The two agree
+  note for note in these bars.
+- Bars 16-22: the first edition of *Götterdämmerung* (Schott, [1876], full score), plate
+  **21953**, pages 614 (from its third bar) and 615. Bayerische Staatsbibliothek, 2 Mus.pr.
+  2859-4, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11326151-5>. IMSLP has this edition
+  only as Dover's 1982 reprint (#47958), which was not used.
+- The BSB marks its scans "No Copyright - Non-Commercial Use Only" (rightsstatements.org
+  NoC-NC): the music is public domain and no image of the scans is in the repository; only our
+  reading of the notes is. The Internet Archive item states no licence; the edition is from about
+  1900.
+
+**Ours:** bars 13-15, the bridge (the Fate motif's two chords as in bars 1-2, a fifth higher, so
+that their dominant seventh, G-sharp = A-flat, leads into the D-flat of bar 16; the tubas and the
+first pair of timpani, tuned to A-flat), the level the winds enter bar 16 with, and bar 23, the
+held pianissimo the loop rests on. The tempo values are ours too.
+
+**Status: proofread by two independent readers.** Every bar from Wagner of every voice was read
+against the scans by two readers, one from the last bar backwards and one voice by voice, the
+Walküre bars against both editions. Their corrections are in; two findings that the scan
+contradicted on a re-read were rejected, and the file's header says which. The readings still
+open are listed in the header.
+
+**How it was read.** From renders of the scans, zoomed and with the staff lines labelled by a
+small reading aid (the *Götterdämmerung* pages deskewed first: their staff space is about 7
+pixels), every pitch checked against the chord sounding with it. No MIDI, MusicXML, recording or
+modern edition was consulted.
+
+**Conventions,** besides the *Vorspiel*'s:
+
+- One voice per printed staff: a staff that holds a section's chords (three oboes, the horns two
+  to a staff, the bass tubas, the divided strings) is one voice of chords; each harp system's two
+  staves are one voice. The transposing parts are spelled in the concert key.
+- `K:F#m` for the Walküre and the bridge, `K:Db` from bar 16; `M:4/4`, except bars 16-18, where
+  the strings and the first flute are printed in 12/8 against the others' 4/4. The whole
+  orchestra is written in 12/8 there, which plays the same: a printed half note is a dotted half.
+- Expressive words ABC has no mark for (the strings' tremolo, "poco f", "fp", "più p", the
+  fermatas over rests inside a bar a whole-note fermata already holds) are the header's
+  performance notes.
+
+**Performance.** `wagner_death.toml` is a stand-in, like the *Vorspiel*'s in M4a: every voice on
+the sine, looped from bar 16 with 3 s of rest, so that the score loads once the loader requires a
+performance for every score. The real one comes with the death-scene music cue.

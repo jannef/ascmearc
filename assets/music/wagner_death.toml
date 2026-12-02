@@ -1,0 +1,129 @@
+# The death music's STAND-IN performance (#2392): every voice on the plain sine, at the defaults,
+# looped from bar 16 (the Goetterdaemmerung close) after the held pianissimo of bar 23, with 3 s of
+# rest. It exists so that the score loads with the content once the loader requires a performance
+# for every score (M4a). The real performance, with its patches, pans, tempo and the printed
+# words the score's header lists, comes with the death-scene music cue (#2391, after M5).
+
+[loop]
+from = "16"
+rest = 3
+
+[[voice]]
+id = "Pic"
+patch = "sine"
+
+[[voice]]
+id = "Fl1"
+patch = "sine"
+
+[[voice]]
+id = "Fl23"
+patch = "sine"
+
+[[voice]]
+id = "Ob"
+patch = "sine"
+
+[[voice]]
+id = "EH"
+patch = "sine"
+
+[[voice]]
+id = "Cl"
+patch = "sine"
+
+[[voice]]
+id = "BCl"
+patch = "sine"
+
+[[voice]]
+id = "Fag"
+patch = "sine"
+
+[[voice]]
+id = "HrA"
+patch = "sine"
+
+[[voice]]
+id = "HrB"
+patch = "sine"
+
+[[voice]]
+id = "TrA"
+patch = "sine"
+
+[[voice]]
+id = "TrB"
+patch = "sine"
+
+[[voice]]
+id = "BTr"
+patch = "sine"
+
+[[voice]]
+id = "TTb1"
+patch = "sine"
+
+[[voice]]
+id = "TTb2"
+patch = "sine"
+
+[[voice]]
+id = "BTb"
+patch = "sine"
+
+[[voice]]
+id = "CBT"
+patch = "sine"
+
+[[voice]]
+id = "Pos1"
+patch = "sine"
+
+[[voice]]
+id = "Pos2"
+patch = "sine"
+
+[[voice]]
+id = "Pos3"
+patch = "sine"
+
+[[voice]]
+id = "CBP"
+patch = "sine"
+
+[[voice]]
+id = "Pk1"
+patch = "sine"
+
+[[voice]]
+id = "Pk2"
+patch = "sine"
+
+[[voice]]
+id = "Hf1"
+patch = "sine"
+
+[[voice]]
+id = "Hf2"
+patch = "sine"
+
+[[voice]]
+id = "Vl1"
+patch = "sine"
+
+[[voice]]
+id = "Vl2"
+patch = "sine"
+
+[[voice]]
+id = "Br"
+patch = "sine"
+
+[[voice]]
+id = "Vc"
+patch = "sine"
+
+[[voice]]
+id = "CB"
+patch = "sine"
