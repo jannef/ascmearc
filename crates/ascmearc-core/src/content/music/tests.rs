@@ -101,8 +101,20 @@ fn the_shipped_pieces_load_and_pack() {
         assert_eq!(read.peak, piece.peak, "{}", piece.id);
         assert_eq!(read.music.voices, music.limits().voices, "{}", piece.id);
         // `Music::DEFAULT` is what `cargo xtask music` and the music crate's tests pack with: the
-        // shipped numbers, so a piece the game loads renders there too (#2419's seam audit).
-        assert_eq!(read.music, ascmearc_music::Music::DEFAULT, "{}", piece.id);
+        // shipped numbers, so a piece the game loads renders there too (#2419's seam audit); but
+        // for the hall, which the orchestral pieces ask for (#2452).
+        let music_numbers = ascmearc_music::Music {
+            hall: None,
+            ..read.music
+        };
+        assert_eq!(
+            music_numbers,
+            ascmearc_music::Music::DEFAULT,
+            "{}",
+            piece.id
+        );
+        let orchestral = matches!(piece.id.as_str(), "rheingold_vorspiel" | "wagner_death");
+        assert_eq!(read.music.hall.is_some(), orchestral, "{}", piece.id);
         assert_eq!(
             ascmearc_music::timed_size(&piece.packed),
             Ok(piece.timed_size)
@@ -280,6 +292,57 @@ fn the_mix_numbers_are_packed_with_the_piece() {
     assert_eq!(read.music.least_rate, 48_000);
     assert_eq!(read.music.budget, 12_000_000);
     assert_eq!(read.music.reference, -23.0);
+}
+
+/// #2452: a piece whose `[piece]` asks for the hall is packed with the mix's `[music.hall]`;
+/// one that does not, or says `false`, has none; one that asks when the mix has none is refused
+/// at its `hall`; and a hall number out of its range is refused in the mix.
+#[test]
+fn a_piece_asks_for_the_hall_and_gets_the_mixs() {
+    let hall = |files: &ContentFiles| {
+        let piece = loaded(files).expect("loads").all()[0].clone();
+        ascmearc_music::Piece::read(&piece.packed)
+            .expect("reads")
+            .music
+            .hall
+    };
+    let asking = format!("[piece]\nhall = true\n\n{PERFORMANCE}");
+    let shipped = sound::SoundMix::from_toml(SOUND_MIX).expect("the mix reads");
+    let want = shipped
+        .music
+        .hall
+        .expect("the shipped mix has a hall")
+        .reverb();
+    assert_eq!(hall(&files(SCORE, &asking)), Some(want));
+    assert_eq!(hall(&files(SCORE, PERFORMANCE)), None);
+    let not = format!("[piece]\nhall = false\n\n{PERFORMANCE}");
+    assert_eq!(hall(&files(SCORE, &not)), None);
+    // A mix without a hall: the piece that asks is refused at its line.
+    let start = SOUND_MIX
+        .find("[music.hall]")
+        .expect("the shipped mix has a hall");
+    let end = start + SOUND_MIX[start..].find("\n\n").expect("the table ends");
+    let mix = format!("{}{}", &SOUND_MIX[..start], &SOUND_MIX[end + 2..]);
+    let mut without = files(SCORE, &asking);
+    without.insert("data/sounds/mix.toml", &mix);
+    let (file, message) = refusal(&without);
+    assert_eq!(file, "music/t.toml");
+    assert!(message.starts_with("2:8: `hall = true`"), "{message}");
+    assert_eq!(
+        hall(&{
+            let mut files = files(SCORE, PERFORMANCE);
+            files.insert("data/sounds/mix.toml", &mix);
+            files
+        }),
+        None
+    );
+    // A hall number out of its range.
+    let wide = SOUND_MIX.replace("decay = 2.2 ", "decay = 9.0 ");
+    assert!(
+        sound::SoundMix::from_toml(&wide)
+            .expect_err("refused")
+            .contains("music.hall.decay")
+    );
 }
 
 #[test]

@@ -42,6 +42,7 @@
 use super::ahead::{Ahead, LEAD_MAX};
 use super::callback::{Samples, Streamed};
 use super::mix::{Garbage, REFUSALS, Supply};
+use super::priority;
 use super::slots::{Left, STREAMS};
 use crate::frontend::{BUSES, Mark, MixParams, RenderAhead, Step, StreamCommand, StreamMaker};
 use std::collections::{BTreeMap, VecDeque};
@@ -188,7 +189,7 @@ impl Streaming {
         if threads != self.threads {
             self.threads = threads;
             for (_, maker) in &mut self.makers {
-                maker.threads(threads);
+                maker.threads(threads, priority::raise);
             }
         }
     }
@@ -543,7 +544,7 @@ impl Streaming {
         if self.threads != 1 {
             self.threads = 1;
             for (_, maker) in &mut self.makers {
-                maker.threads(1);
+                maker.threads(1, priority::raise);
             }
         }
     }
@@ -729,7 +730,6 @@ impl std::fmt::Debug for Streaming {
     }
 }
 
-/// A linear gain: finite and not negative.
 /// The threads a stream may render on: the cores less `spare_cores`, at most `most_threads`, at
 /// least 1; 1 when nothing is rendered ahead.
 fn threads(render: &RenderAhead) -> usize {
@@ -744,6 +744,7 @@ fn threads(render: &RenderAhead) -> usize {
     cores.saturating_sub(spare).clamp(1, most)
 }
 
+/// A linear gain: finite and not negative.
 fn level(gain: f32) -> bool {
     gain.is_finite() && gain >= 0.0
 }

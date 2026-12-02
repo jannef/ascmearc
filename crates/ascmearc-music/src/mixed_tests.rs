@@ -26,6 +26,10 @@ const ABC: &str = "%abc-2.1\nX:1\nT:t\nM:2/4\nL:1/4\nQ:1/4=120\nK:C\nC E|G c|\n"
 struct Music(MusicStream<Vec<u8>>);
 
 impl Stream for Music {
+    fn rears(&self) -> bool {
+        self.0.rears()
+    }
+
     fn render(&mut self, out: &mut [f32]) -> bool {
         self.0.render(out)
     }

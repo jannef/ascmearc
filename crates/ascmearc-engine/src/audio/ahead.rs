@@ -9,6 +9,10 @@
 //!   the ring, so they are heard at once. A `Play` is a new stream with a ring of its own; the
 //!   one it replaces fades out of what it rendered, and its ring goes with it when the garbage
 //!   ring brings it back (nothing of a stream is ever re-rendered or skipped).
+//! - **A stream with rears** ([`Stream::rears`]: music's hall, #2452) is carried as it renders,
+//!   four samples a frame, its ring twice a stereo one's: the hall is the stream's (rendered
+//!   with its notes, here, ahead), and the mixer places its plane as it would a stream's on the
+//!   audio thread.
 //! - **A control** ([`Stream::set`]: music's mono) goes into a small ring to the render thread,
 //!   and is taken there before the next batch: it is heard the lead later.
 //! - **The ring is filled `lead` deep**, a batch (5 ms) at a time, the stream least ahead
@@ -22,6 +26,9 @@
 //! - **Its mark** is where the audio has got to, not the render: the mark of the batch the
 //!   last frame heard was in (each batch's is kept while it is in the ring), so a resume after
 //!   a device change begins at most a batch earlier than it was heard.
+//! - **Its priority**: the thread, and the music's helpers ([`StreamMaker::threads`](crate::frontend::StreamMaker::threads)'s
+//!   `start`), are raised to macOS's user-interactive class at their start (`priority.rs`), so
+//!   that a busy machine or a window in the background does not starve them (#2468).
 //! - **Leaving**: a reader is dropped where every stream is, on the set-up thread; its ring's
 //!   end with it. The render thread drops a stream whose ring has no reader left, so a stream
 //!   is freed there or here, never on the audio thread. [`Ahead`]'s drop ends the thread and
@@ -29,6 +36,7 @@
 
 use super::callback::Streamed;
 use super::mix::BLOCK;
+use super::priority;
 use crate::frontend::{Mark, Stream};
 use rtrb::{Consumer, Producer, RingBuffer};
 use std::collections::VecDeque;
@@ -85,7 +93,9 @@ struct Entry {
     /// Frames to keep in the ring, and the frames of a batch.
     lead: usize,
     batch: usize,
-    /// A batch, stereo and interleaved.
+    /// Samples a frame: 2, or 4 for a stream with rears.
+    width: usize,
+    /// A batch, interleaved.
     scratch: Vec<f32>,
     /// Frames rendered.
     rendered: u64,
@@ -97,7 +107,7 @@ struct Entry {
 impl Entry {
     /// Frames in the ring.
     fn queued(&self) -> usize {
-        (self.ring.buffer().capacity() - self.ring.slots()) / 2
+        (self.ring.buffer().capacity() - self.ring.slots()) / self.width
     }
 
     /// Whether a batch would keep it within its lead.
@@ -165,12 +175,21 @@ impl std::fmt::Debug for Ahead {
 }
 
 impl Ahead {
-    /// The render thread started; `None` if the system starts none.
+    /// The render thread started, its priority raised ([`priority::raise`]); `None` if the
+    /// system starts none.
     pub fn start() -> Option<Ahead> {
+        Ahead::start_with(priority::raise)
+    }
+
+    /// [`Ahead::start`], the thread calling `start` first instead (the measurements' classes).
+    pub fn start_with(start: fn()) -> Option<Ahead> {
         let (to, inbox) = mpsc::channel();
         let thread = std::thread::Builder::new()
             .name("audio-ahead".into())
-            .spawn(move || run(&inbox))
+            .spawn(move || {
+                start();
+                run(&inbox);
+            })
             .ok()?;
         Some(Ahead {
             to: Some(to),
@@ -208,7 +227,8 @@ impl Ahead {
         let batch = (rate / BATCHES).max(BATCH_LEAST as u32) as usize;
         let lead = f64::from(lead.clamp(0.0, LEAD_MAX)) * f64::from(rate);
         let lead = (lead.ceil() as usize).max(BLOCK + batch);
-        let (ring, read) = RingBuffer::new(2 * (lead + batch));
+        let width = if stream.rears() { 4 } else { 2 };
+        let (ring, read) = RingBuffer::new(width * (lead + batch));
         let (controls, taken) = RingBuffer::new(CONTROLS);
         let keep = lead.div_ceil(batch) + 2;
         let mut marks = VecDeque::with_capacity(keep);
@@ -227,7 +247,8 @@ impl Ahead {
             shared: Arc::clone(&shared),
             lead,
             batch,
-            scratch: vec![0.0; 2 * batch],
+            width,
+            scratch: vec![0.0; width * batch],
             rendered: 0,
             ended: false,
             primed: Some(primed),
@@ -241,6 +262,7 @@ impl Ahead {
             controls,
             shared,
             dry: Arc::clone(&self.dry),
+            width,
             heard: 0,
         })
     }
@@ -325,6 +347,8 @@ pub struct Reader {
     controls: Producer<(u16, f32)>,
     shared: Arc<Shared>,
     dry: Arc<Dry>,
+    /// Samples a frame: the stream's, 2 or 4.
+    width: usize,
     /// Frames read.
     heard: u64,
 }
@@ -338,14 +362,18 @@ impl std::fmt::Debug for Reader {
 }
 
 impl Stream for Reader {
+    fn rears(&self) -> bool {
+        self.width == 4
+    }
+
     fn render(&mut self, out: &mut [f32]) -> bool {
-        let frames = out.len() / 2;
+        let frames = out.len() / self.width;
         let mut end = self.shared.end.load(Ordering::Acquire);
-        let mut have = self.ring.slots() / 2;
+        let mut have = self.ring.slots() / self.width;
         if have < frames && end == OPEN {
             // It may have ended just now: then the frames up to its end are all there.
             end = self.shared.end.load(Ordering::Acquire);
-            have = self.ring.slots() / 2;
+            have = self.ring.slots() / self.width;
         }
         let take = if have >= frames {
             frames
@@ -357,13 +385,13 @@ impl Stream for Reader {
             self.dry.frames.fetch_add(frames as u64, Ordering::Relaxed);
             return true;
         };
-        if let Ok(chunk) = self.ring.read_chunk(2 * take) {
+        if let Ok(chunk) = self.ring.read_chunk(self.width * take) {
             let (first, second) = chunk.as_slices();
             out[..first.len()].copy_from_slice(first);
             out[first.len()..first.len() + second.len()].copy_from_slice(second);
             chunk.commit_all();
         }
-        out[2 * take..].fill(0.0);
+        out[self.width * take..].fill(0.0);
         self.heard += take as u64;
         end == OPEN || self.heard < end
     }

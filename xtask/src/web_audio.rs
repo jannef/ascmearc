@@ -258,9 +258,13 @@ fn music_spec(rate: u32, frames: usize) -> Result<serde_json::Value, String> {
 }
 
 /// The desktop's stream of a piece, as the client's maker wraps it.
-struct Desk(MusicStream<Arc<[u8]>>);
+pub(crate) struct Desk(pub(crate) MusicStream<Arc<[u8]>>);
 
 impl Stream for Desk {
+    fn rears(&self) -> bool {
+        self.0.rears()
+    }
+
     fn render(&mut self, out: &mut [f32]) -> bool {
         self.0.render(out)
     }

@@ -12,9 +12,10 @@
 //!   door as `(slot, serial, how it left, the stream)`, and what the door cannot take stays,
 //!   silent, and is offered again first.
 //!
-//! The streams are rendered here into a stereo scratch made with the slots, a mixer's piece
-//! (at most `BLOCK` frames) at a time, and added onto their buses' left and right; a stream
-//! has no feed for a subwoofer. Nothing here allocates or frees.
+//! The streams are rendered here into a scratch made with the slots, a mixer's piece (at most
+//! `BLOCK` frames) at a time, and added onto their buses' left and right, and the rear pair
+//! of a stream with rears (a hall, #2452) onto the bus's rear plane; a stream has no feed for
+//! a subwoofer. Nothing here allocates or frees.
 
 use super::mix::{BLOCK, Scratch};
 use super::ramp::Ramp;
@@ -102,8 +103,8 @@ pub(super) struct Slots<S> {
     places: [[Option<Place<S>>; 2]; STREAMS],
     /// Starts taken since the slots were made.
     started: u64,
-    /// One piece of stereo, interleaved.
-    stereo: Box<[f32; 2 * BLOCK]>,
+    /// One piece of a stream's frames, interleaved: two samples a frame, or four with rears.
+    frames: Box<[f32; 4 * BLOCK]>,
 }
 
 impl<S: Stream> Slots<S> {
@@ -111,7 +112,7 @@ impl<S: Stream> Slots<S> {
         Slots {
             places: [const { [None, None] }; STREAMS],
             started: 0,
-            stereo: Box::new([0.0; 2 * BLOCK]),
+            frames: Box::new([0.0; 4 * BLOCK]),
         }
     }
 
@@ -177,20 +178,31 @@ impl<S: Stream> Slots<S> {
 
     /// Renders `count` frames (at most [`BLOCK`]) of every stream that sounds onto its bus.
     pub fn mix(&mut self, count: usize, scratch: &mut Scratch) {
-        let stereo = &mut self.stereo[..2 * count];
         for place in self.places.iter_mut().flatten().flatten() {
             if place.done() {
                 continue;
             }
-            stereo.fill(0.0);
-            if !place.stream.render(stereo) {
+            let rears = place.stream.rears();
+            let frames = &mut self.frames[..if rears { 4 } else { 2 } * count];
+            frames.fill(0.0);
+            if !place.stream.render(frames) {
                 place.state = State::Ended;
             }
-            let [left, right, _] = scratch.bus(place.bus, count);
-            for (frame, pair) in stereo.as_chunks::<2>().0.iter().enumerate() {
-                let gain = place.gain.advance();
-                left[frame] += pair[0] * gain;
-                right[frame] += pair[1] * gain;
+            let [left, right, _, rear_left, rear_right] = scratch.bus(place.bus, count);
+            if rears {
+                for (frame, four) in frames.as_chunks::<4>().0.iter().enumerate() {
+                    let gain = place.gain.advance();
+                    left[frame] += four[0] * gain;
+                    right[frame] += four[1] * gain;
+                    rear_left[frame] += four[2] * gain;
+                    rear_right[frame] += four[3] * gain;
+                }
+            } else {
+                for (frame, pair) in frames.as_chunks::<2>().0.iter().enumerate() {
+                    let gain = place.gain.advance();
+                    left[frame] += pair[0] * gain;
+                    right[frame] += pair[1] * gain;
+                }
             }
         }
     }

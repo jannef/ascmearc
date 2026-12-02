@@ -7,6 +7,7 @@
 //! ```text
 //! a play: its buffer's planes × the 2×2 matrix of its gain, pan, and width ─▶ left, right
 //!         its feed × gain × √½ ─────────────────────────────────────────────▶ the feed
+//! a stream: its front × its gain ─▶ left, right; a hall's rear pair × its gain ─▶ the rear plane
 //!   ─▶ its bus × the bus's level × ducking ─▶ the sum × master × focus × the speakers' fade
 //!   ─▶ the layout's fold ─▶ the limiter ─▶ the device's channels, exact zeros in the rest
 //! ```
@@ -89,8 +90,8 @@ const TIME_MAX: f32 = 10.0;
 /// in pieces of this, which changes no sample.
 pub(super) const BLOCK: usize = 256;
 
-/// The mixer's own channels: left, right, and the LFE feed.
-pub(super) const INNER: usize = 3;
+// The mixer's own channels: left, right, the LFE feed, and the rear plane (`layout.rs`).
+pub(super) use super::layout::INNER;
 
 /// What the host's thread hands the mixer, between blocks: plain values, a frame's worth.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -254,7 +255,7 @@ struct Playing {
 /// The mixer's working memory for one piece of a block.
 #[derive(Debug)]
 pub(super) struct Scratch {
-    /// Each bus's sum: left, right, the feed.
+    /// Each bus's sum: left, right, the feed, and the rear plane.
     buses: [[[f32; BLOCK]; INNER]; BUSES],
     /// Whether anything was put on the bus in this piece.
     used: [bool; BUSES],
@@ -915,7 +916,7 @@ impl<B: Deref<Target = [f32]>, S: Stream> Mixer<B, S> {
                 let feed = shape.lfe.then(|| plane(usize::from(shape.stereo) + 1));
                 let [to_left, to_right] = voice.body.gains;
                 let lfe = voice.body.lfe;
-                let [left, right, low] = scratch.bus(voice.head.bus, count);
+                let [left, right, low, ..] = scratch.bus(voice.head.bus, count);
                 for frame in 0..run {
                     let fade = voice.fade();
                     let one = first[frame] * fade;
@@ -978,11 +979,7 @@ impl<B: Deref<Target = [f32]>, S: Stream> Mixer<B, S> {
         for (frame, device) in out.chunks_exact_mut(self.channels).enumerate() {
             let switch = self.switch.advance();
             let gain = self.master.advance() * self.focus.advance() * switch;
-            let inner = [
-                sum[0][frame] * gain,
-                sum[1][frame] * gain,
-                sum[2][frame] * gain,
-            ];
+            let inner = sum.each_ref().map(|channel| channel[frame] * gain);
             let limited = self.limiter.frame(self.layout.fold(inner));
             self.layout.write(limited, device);
             // A new layout once the limiter holds nothing but silence, so that nothing of the

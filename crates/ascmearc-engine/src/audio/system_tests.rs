@@ -74,7 +74,7 @@ fn the_block_is_the_power_of_two_nearest_five_milliseconds() {
 
 #[test]
 fn the_systems_positions_come_before_the_count() {
-    use Speaker::{Centre, Left, Lfe, Right, Surround, Unknown};
+    use Speaker::{Centre, Left, Lfe, Right, SurroundLeft, SurroundRight, Unknown};
     let config = |channels: u16, positions: Option<Vec<Speaker>>| Config {
         rate: 48000,
         channels,
@@ -84,7 +84,7 @@ fn the_systems_positions_come_before_the_count() {
     // stereo.
     assert_eq!(config(4, None).layout().kind, Kind::Quad);
     assert_eq!(
-        config(4, Some(vec![Left, Right, Surround, Surround]))
+        config(4, Some(vec![Left, Right, SurroundLeft, SurroundRight]))
             .layout()
             .kind,
         Kind::Quad
@@ -94,7 +94,11 @@ fn the_systems_positions_come_before_the_count() {
         Kind::Stereo
     );
     // Six in the system's own order of 5.1.
-    let layout = config(6, Some(vec![Left, Centre, Right, Surround, Surround, Lfe])).layout();
+    let layout = config(
+        6,
+        Some(vec![Left, Centre, Right, SurroundLeft, SurroundRight, Lfe]),
+    )
+    .layout();
     assert_eq!(
         (layout.kind, layout.left, layout.right, layout.lfe),
         (Kind::FiveOne, 0, 2, Some(5))

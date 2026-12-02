@@ -59,6 +59,10 @@ pub struct Tune {
 }
 
 impl Stream for Tune {
+    fn rears(&self) -> bool {
+        self.stream.rears()
+    }
+
     fn render(&mut self, out: &mut [f32]) -> bool {
         self.stream.render(out)
     }

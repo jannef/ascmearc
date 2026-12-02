@@ -490,3 +490,40 @@ fn cost_of(sound: &Sound, rates: &[u32], players: u16) -> Vec<f64> {
     }
     out
 }
+
+/// Music's hall (#2452; docs/dev/music.md "The hall"): its two rooms a sample, at the shipped
+/// numbers, against a piece's voices. Once a stream, not once a voice: the fastest of many
+/// slices of a second of noise.
+#[test]
+#[ignore = "a measurement: run in release with --ignored --nocapture"]
+fn the_hall_costs() {
+    let reverb = ascmearc_synth::Reverb {
+        size: 2.5,
+        decay: 2.2,
+        damp: 5000.0,
+        mix: 0.5,
+        width: 1.0,
+    };
+    for rate in [48_000_u32, 192_000] {
+        let mut hall = ascmearc_synth::Hall::new(&reverb, f64::from(rate));
+        let input: Vec<f64> = (0..rate)
+            .map(|n| f64::from((n.wrapping_mul(2_654_435_761) >> 8) % 2001) / 1000.0 - 1.0)
+            .collect();
+        let mut fastest = f64::INFINITY;
+        for _ in 0..20 {
+            let start = Instant::now();
+            let mut sum = 0.0;
+            for &x in &input {
+                let (a, b) = hall.tick(black_box(x));
+                sum += a + b;
+            }
+            black_box(sum);
+            fastest = fastest.min(start.elapsed().as_secs_f64() / f64::from(rate));
+        }
+        println!(
+            "the hall at {rate} Hz: {:.1} ns a sample, {:.2}% of a core",
+            fastest * 1e9,
+            fastest * f64::from(rate) * 100.0
+        );
+    }
+}
