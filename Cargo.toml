@@ -10,6 +10,7 @@ members = [
   "crates/ascmearc-music",
   "crates/ascmearc-score",
   "crates/ascmearc-synth",
+  "crates/ascmearc-worklet",
   "crates/ascmearc",
   "crates/workspace-hack",
   "xtask",
@@ -24,6 +25,7 @@ default-members = [
   "crates/ascmearc-music",
   "crates/ascmearc-score",
   "crates/ascmearc-synth",
+  "crates/ascmearc-worklet",
   "crates/ascmearc",
 ]
 

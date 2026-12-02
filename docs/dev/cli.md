@@ -72,7 +72,10 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   PRs and deletes them with `--yes`. In full: docs/dev/golden.md "Clips and captures on a PR".
 - **Web build**, `cargo xtask web`: writes `target/web/`, without the test world (CLAUDE.md
   "Releases, web build, logs"), and prints the module's size (as built, after `wasm-opt`,
-  gzipped). It is the client on the engine's web host (docs/dev/client.md "The crates").
+  gzipped). It is the client on the engine's web host (docs/dev/client.md "The crates"). The
+  sound's module `audio.wasm` (`crates/ascmearc-worklet`, `wasm-opt` too, its sizes printed)
+  and its three scripts go beside it; the build fails if the module imports anything but its
+  memory (docs/dev/client.md "The web's output").
 - **Release configuration**, `cargo build -p ascmearc -p ascmearc-cli`: the plain build, no
   `showcase` feature, the test world left out, as in a release; `cargo test -p ascmearc-assets
   --test release_content` checks it; CI's `release-config` job; docs/dev/campaign.md.
@@ -97,7 +100,20 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   is shown in Finnish: read the screenshot for English left over and for letters drawn as `?`
   (the web build's font is the subset, docs/dev/rendering.md "The font"). The server, Chromium's
   start and end, and the CDP connection are `xtask/web-driver.mjs`, which the engine's check
-  below shares.
+  below shares; Chromium is muted (`--mute-audio`) and its autoplay policy the desktop's.
+  **The sound**: the run fails unless the page's sound runs after the first keys and the host
+  logged `audio open: <rate> Hz`. Then `xtask/web-audio-smoke.mjs` serves a site of its own,
+  `target/xtask/web-audio/`: the build's `audio.wasm` and scripts, the test's page
+  (`xtask/web-audio-test.html`), its recorder (`xtask/web-audio-recorder.js`), and
+  `audio-test.json` (`xtask/src/web_audio.rs`: the game's sound set, the commands as words, and
+  the desktop mixer's hashes of the same plays). It checks, through the worklet in an
+  `OfflineAudioContext` with the buffers adopted and the plays armed behind syncs answered
+  before any frame is rendered, that the beep and the lightning (stereo, with a feed) mix to
+  the desktop's samples by hash at 48 kHz on two and six channels, and with the page relaying
+  the worker's buffers; that the context the host starts is suspended, stays so after Escape
+  (no activation), and runs after a letter; and that a sound played while the page's thread is
+  blocked for two seconds is whole (the samples an offline context makes at the same rate).
+  Its log is `target/xtask/web-audio-smoke.log`.
 - **Window smoke test**, `cargo xtask window-smoke` (Linux; `xtask/src/window_smoke.rs`,
   #2274): the game in a real window, the engine's window host (`run_window`: winit on X11, the
   wgpu surface), which the captures (offscreen) and the web smoke test never reach. It starts
