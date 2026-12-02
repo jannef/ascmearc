@@ -428,6 +428,29 @@ fn the_focus_fade_goes_out_and_comes_back_without_a_jump() {
     assert!(largest_step(&out) <= 0.5 / 960.0 * 1.01);
 }
 
+/// #2468: the focus lost and got back within a fade, again and again, a command at the start
+/// of any block (a window clicked away from and back to): the fade turns where it is and the
+/// mix never jumps by more than a frame of the fade.
+#[test]
+fn a_focus_that_flickers_turns_the_fade_where_it_is_without_a_jump() {
+    let mut mixer = mixer(RATE);
+    buffer(&mut mixer, 0, &flat(0.5, 2.0, RATE));
+    mixer.command(Command::Play(play(0)));
+    let mut out = run(&mut mixer, 1000, 256);
+    for (hushed, frames) in [
+        (true, 300),
+        (false, 100),
+        (true, 700),
+        (false, 64),
+        (true, 2000),
+    ] {
+        mixer.command(Command::Hush(hushed));
+        out.extend(run(&mut mixer, frames, 64));
+    }
+    assert!(largest_step(&out[1000..]) <= 0.5 / 960.0 * 1.01);
+    assert_eq!(*left(&out).last().expect("frames"), 0.0);
+}
+
 #[test]
 fn a_voice_that_gives_way_fades_over_the_steal_fade_and_is_never_cut() {
     let mut numbers = params();
