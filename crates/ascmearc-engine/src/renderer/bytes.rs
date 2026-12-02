@@ -6,7 +6,7 @@
 //! has no `unsafe` but the Dock icon's one AppKit call (`host/dock.rs`), so nothing is cast.
 
 use crate::frontend::{
-    ConsoleParams, EmitterRow, Falloff, FreeGlyphParams, Frost, GlowParams, GlowVertex,
+    BurnParams, ConsoleParams, EmitterRow, Falloff, FreeGlyphParams, Frost, GlowParams, GlowVertex,
     GlyphVertex, GridAnim, GridAnims, KindRow, MAX_LIGHTS, ParticleDraw, ParticleParams,
     PointLight, Tint,
 };
@@ -118,6 +118,18 @@ pub(super) fn console(p: &ConsoleParams) -> Packed {
         .f32("blur_px", p.blur_px)
         .vec2("sdf_cell", p.sdf_cell)
         .f32("sdf_scale", p.sdf_scale)
+        .end(8)
+}
+
+/// `BurnParams` in `burn.wgsl`.
+pub(super) fn burn(p: &BurnParams) -> Packed {
+    Block::default()
+        .vec2("origin", p.origin)
+        .vec2("texel", p.texel)
+        .f32("time", p.time)
+        .f32("ragged", p.ragged)
+        .f32("grain", p.grain)
+        .u32("on", u32::from(p.on))
         .end(8)
 }
 

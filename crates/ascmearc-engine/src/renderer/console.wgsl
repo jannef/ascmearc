@@ -1,5 +1,5 @@
 // Console grid renderer (the grid layer and the UI layer). `frame.wgsl`, `fullscreen.wgsl`,
-// `lighting.wgsl`, and `sdf.wgsl` are joined before it.
+// `lighting.wgsl`, `sdf.wgsl`, and `burn.wgsl` (the map's burn mask) are joined before it.
 //
 // A console is one triangle that covers the screen. Each fragment finds its cell from its framebuffer position, looks up the
 // cell's glyph, colors, and animation in small per-cell textures, and reads glyph coverage from the
@@ -320,6 +320,11 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     let grid_px = vec2<f32>(params.grid_size) * params.cell_size;
     if any(px < vec2(0.0)) || any(px >= grid_px) {
         return vec4(0.0);
+    }
+    // Where the map has burnt away (`burn.wgsl`; never on the UI), what shows there instead.
+    let hole = burnt(frag);
+    if hole.a > 0.0 {
+        return hole;
     }
     let cell = vec2<i32>(floor(px / params.cell_size));
     let local = px - vec2<f32>(cell) * params.cell_size;

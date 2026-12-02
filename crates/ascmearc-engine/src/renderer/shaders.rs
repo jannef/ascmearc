@@ -12,6 +12,8 @@ const FULLSCREEN: &str = include_str!("fullscreen.wgsl");
 const LIGHTING: &str = include_str!("lighting.wgsl");
 /// The atlas's distance field, read by the console and the free glyphs.
 const SDF: &str = include_str!("sdf.wgsl");
+/// The map console's burn mask, read by the console.
+const BURN: &str = include_str!("burn.wgsl");
 const CONSOLE: &str = include_str!("console.wgsl");
 const FREE_GLYPH: &str = include_str!("free_glyph.wgsl");
 const GLOW: &str = include_str!("glow.wgsl");
@@ -33,7 +35,7 @@ fn join(parts: &[&str]) -> String {
 
 /// The console (the map grid and the UI): `fullscreen` and `fragment`.
 pub(super) fn console() -> String {
-    join(&[FRAME, FULLSCREEN, LIGHTING, SDF, CONSOLE])
+    join(&[FRAME, FULLSCREEN, LIGHTING, SDF, BURN, CONSOLE])
 }
 
 /// The free glyphs: `vertex` and `fragment`.
@@ -75,7 +77,15 @@ pub(super) fn particles_probe() -> String {
 /// The console with the distance field test's stage after it: `sdf_probe` too.
 #[cfg(test)]
 pub(super) fn console_probe() -> String {
-    join(&[FRAME, FULLSCREEN, LIGHTING, SDF, CONSOLE, CONSOLE_PROBE])
+    join(&[
+        FRAME,
+        FULLSCREEN,
+        LIGHTING,
+        SDF,
+        BURN,
+        CONSOLE,
+        CONSOLE_PROBE,
+    ])
 }
 
 #[cfg(test)]
@@ -83,8 +93,8 @@ mod tests {
     use super::super::{bloom::BLOOM_THRESHOLD, bytes, exposure};
     use super::*;
     use crate::frontend::{
-        ConsoleParams, EmitterRow, FreeGlyphParams, Frost, GRID_ANIMS, GlowParams, GridAnim,
-        KindRow, ParticleDraw, ParticleParams, Tint,
+        BurnParams, ConsoleParams, EmitterRow, FreeGlyphParams, Frost, GRID_ANIMS, GlowParams,
+        GridAnim, KindRow, ParticleDraw, ParticleParams, Tint,
     };
     use naga::valid::{Capabilities, ValidationFlags, Validator};
 
@@ -175,6 +185,7 @@ mod tests {
                 bytes::console(&ConsoleParams::default()),
             ),
             (&console, "GridAnim", bytes::anim(&GridAnim::default())),
+            (&console, "BurnParams", bytes::burn(&BurnParams::default())),
             (
                 &console,
                 "LightSources",

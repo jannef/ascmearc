@@ -154,6 +154,9 @@
 #              window's edge (0 to 4), `edge_fire` seconds after the first (0 to 60), each at
 #              a place of the edge at least `edge_far` (0 to 1) of the farthest distance from
 #              the death (chosen anew for each death)
+#   pieces     the size of the pieces the ash crumbles away in, finer than a cell, in cm
+#              (0.01 to 5): over the `ash` seconds after the char, the night
+#              shows through it piece by piece
 #   flicker    how many times a second a flame changes its glyph (0 to 30)
 #   char       the burnt paper's colour; char_band: how far behind the flames it lies as char,
 #              in cm (0 to 5), its dabs `char_glyphs`, `smoulder` of them still glowing (0 to 1)
@@ -461,6 +464,7 @@ flame_band = 0.4
 ragged = 1.5
 fray = 0.3
 scorch_glyphs = ".:;+%#"
+pieces = 0.25
 edge_fires = 1
 edge_fire = 2.5
 edge_far = 0.6

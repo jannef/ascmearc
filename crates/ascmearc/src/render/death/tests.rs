@@ -415,3 +415,32 @@ fn nothing_of_the_fire_is_left_at_the_last_moment() {
         }
     }
 }
+
+/// The burn mask's field (#2400): a cell's ash starts to crumble once its char has cooled,
+/// when `Look::Burnt`'s night starts to come up, and the noise puts a pixel off by at most
+/// `ash`, so the last pixel has crumbled by the scene's end.
+#[test]
+fn the_ash_crumbles_within_its_seconds_and_is_gone_at_the_end() {
+    let scene = scene();
+    let sheet = sheet(&scene);
+    let field: Vec<f32> = sheet.crumbles().collect();
+    assert_eq!(field.len(), sheet.catches.len());
+    let end = sheet.burnt(&scene);
+    for (&crumbles, &catches) in field.iter().zip(&sheet.catches) {
+        assert!((crumbles - (catches + sheet.burning + sheet.charring)).abs() < 1e-4);
+        assert!(crumbles + scene.ash <= end + 1e-4);
+    }
+    // The death's cell: no night through it just before, all of it once the ash has passed.
+    let death = IVec2::new(7, 7);
+    let i = ((death - sheet.at).y * sheet.size.x + (death - sheet.at).x) as usize;
+    let before = sheet.look(&scene, death, at(&scene, field[i] - 1e-3));
+    assert!(
+        matches!(before, Look::Burnt(_, gone) if gone == 0.0),
+        "{before:?}"
+    );
+    let after = sheet.look(&scene, death, at(&scene, field[i] + scene.ash));
+    assert_eq!(after.night(), 1.0);
+    // Its pieces: `pieces` cm of a sheet `sheet_width` cm over its cells' width.
+    let piece = scene.pieces * sheet.size.x as f32 / scene.sheet_width * CELL.x;
+    assert!((sheet.piece(&scene) - piece).abs() < 1e-4);
+}

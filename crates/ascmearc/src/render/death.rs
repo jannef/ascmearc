@@ -586,6 +586,22 @@ impl Sheet {
             Some(glyph)
         })
     }
+
+    /// The burn mask's field (#2400; `ui/death_burn.rs` gives it to the engine): each cell's
+    /// moment, row-major, when its char has cooled and its ash starts to crumble away (the
+    /// `ash` seconds in which [`Look::Burnt`]'s night comes up). The mask reads it between the
+    /// cells' centres and crumbles each pixel within those `ash` seconds, in pieces of
+    /// [`Sheet::piece`] pixels; the last has by [`Sheet::burnt`].
+    pub fn crumbles(&self) -> impl Iterator<Item = f32> + '_ {
+        let after = self.burning + self.charring;
+        self.catches.iter().map(move |c| c + after)
+    }
+
+    /// The size of the pieces the ash crumbles away in (`pieces` cm), in pixels.
+    pub fn piece(&self, scene: &DeathScene) -> f32 {
+        scene.pieces * self.size.x as f32 / scene.sheet_width * self.cell.x
+    }
+
     /// When the last cell is gone.
     pub fn burnt(&self, scene: &DeathScene) -> f32 {
         self.catches.iter().fold(0.0, |a: f32, &b| a.max(b)) + self.gone(scene)

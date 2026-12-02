@@ -347,7 +347,8 @@ of small glyphs as a painter lays dabs. `Client::frame` calls
 whose header has every field): behind the death screen the world where the run ended drains of
 colour, turns to an old map drawn on parchment, and burns away, from where the player died
 outwards, into the title scene's night. `Client::frame` calls `MapPresentation::present_death` while the death screen is
-open; the UI draws no message line or status bar under it (`ui::draw`). No engine change.
+open; the UI draws no message line or status bar under it (`ui::draw`). Its one engine
+feature is the map console's burn mask (`Frame::burn`, below).
 - **The sheet** (`render/death.rs`, pure): for `settle` seconds the run is presented as it is;
   then its last frame is copied, `Sheet::take`: the map grid's cells in the viewport, the
   visual light at each (`VisualLight::sample`, the readability floor baked in, a cell the run
@@ -394,7 +395,8 @@ open; the UI draws no message line or status bar under it (`ui::draw`). No engin
   night's white cell under the char's colour as light (with `heat` while it burns), walled
   off from the paper beside it like the night, and under the ash the night comes up through
   it (its light eases into the night's wash, and the night's dabs fade in over it), so the
-  light runs straight from the char into the night with no bright seam; then it is a hole. Off the sheet (the light's margin
+  light runs straight from the char into the night with no bright seam, the ash crumbling
+  away into the night pixel by pixel meanwhile (the burn mask, below); then it is a hole. Off the sheet (the light's margin
   outside the window, or everywhere when the map showed nothing to take) the night comes up
   over `night`.
 - **On the layers** (`ui/death_scene.rs`): the title scene is drawn as behind the menu
@@ -413,6 +415,16 @@ open; the UI draws no message line or status bar under it (`ui::draw`). No engin
   scene's, so leaving for the main menu changes nothing behind it. When the window is resized
   (the layout's generation changes) the sheet is taken again: the run is presented once more
   for the new layout and copied onto the new grid, the scene's clock running on.
+- **The burn mask** (#2400; `ui/death_burn.rs`; the engine's `Frame::burn`, `docs/dev/client.md`
+  "The frame"): the ash crumbles away finer than a cell. Its field is a texel a cell of the
+  sheet: the moment its char has cooled and its ash begins (`Sheet::crumbles`), and the night
+  shown once a pixel has crumbled, the wash there as the console shades a night cell (`shade`
+  of white, no floor; made again when the wash is). The map console reads the moment between
+  the cells' centres, so the front moves smoothly through each cell, and puts each pixel off
+  by up to `ash` seconds by a noise of pieces `pieces` cm across (`Sheet::piece`): within the
+  `ash` seconds in which `Look::Burnt`'s night comes up, the ash goes in ragged pieces, and
+  the last pixel has by `Sheet::burnt`. The time is the scene's, every frame. Off under a run
+  and the title, and with `motion` off.
 - **Time**: the seconds since the death screen opened (from visual time 0 under
   `--freeze-time`, so a capture at `T` shows moment `T`). Switches: `motion` off takes the sheet
   at once and shows the still moment `still` (the paper map); `flicker` stills the flames;
@@ -421,8 +433,10 @@ open; the UI draws no message line or status bar under it (`ui::draw`). No engin
   xtask clip --replay <a death> --to 20 --fps 10` (a death: `cargo dev-cli replay --create
   --scenario ceaptun --actions "afflict:bleeding*16 afflict:poisoned*8 wait*40"`). Tests:
   `render/death/tests.rs` (the sheet's place, the floor, drain and paper, the fire's order and
-  its end, the char and the ash, the dabs finer than the cells, the grain, determinism),
-  `ui/death_scene.rs` (the moments, the cover), `content/title.rs`.
+  its end, the char and the ash, the dabs finer than the cells, the grain, determinism, the
+  burn mask's field), `ui/death_scene.rs` (the moments, the cover), `ui/death_burn.rs` (the
+  field, when it is sent, off without motion), `content/title.rs`; the mask itself on a GPU,
+  the engine's `renderer/burn_tests.rs`.
 
 **The font** (`render/atlas.rs`): JuliaMono Medium (`assets/fonts/JuliaMono-Medium.ttf`, 3.3 MB,
 about 11 000 glyphs), rasterized by fontdue into the atlases. The atlas holds printable ASCII,
