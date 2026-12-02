@@ -10,7 +10,12 @@
 //! from the end of the order to make room; one larger than the whole cap is never kept. A
 //! buffer is sent under a number only when the one sent before under it has come back
 //! ([`Heard::Freed`]), and what the worklet holds is counted until it says it let it go, so
-//! that the worklet's region, the cap's size, always has the room the worker counts.
+//! that the worklet's region, the cap's size, always has the bytes the worker counts.
+//!
+//! Those bytes may lie in stretches too short for a buffer (the region's places are first
+//! fit): a missed buffer the worklet has no place for ([`Heard::NoRoom`]) forgets the next
+//! buffer from the end of the order and is rendered and sent again once that one is freed,
+//! until it is placed or nothing is left to forget.
 
 use crate::worklet::Heard;
 use ascmearc_engine::audio::{TABLE, cache_bytes};
@@ -39,6 +44,8 @@ pub struct Ready {
     pub channels: u8,
     pub lfe: bool,
     pub samples: Vec<f32>,
+    /// Made for a miss.
+    pub missed: bool,
 }
 
 /// One number of the set.
@@ -53,6 +60,9 @@ struct Slot {
     returning: Option<usize>,
     /// The maker has no such buffer, or the worklet refused it: not tried again for this set.
     absent: bool,
+    /// The buffer under it was sent for a miss: if the worklet has no place for it, room is
+    /// made and it is sent again.
+    missed: bool,
 }
 
 /// The rendering in progress.
@@ -81,6 +91,9 @@ pub struct Worker {
     work: Option<Work>,
     ready: Option<Ready>,
     forgets: VecDeque<u32>,
+    /// A missed buffer the worklet had no place for, and the number forgotten to make it one:
+    /// it is sent again only once that one is freed.
+    after: Option<(u32, u32)>,
     /// Where the script puts a set's bytes.
     inbox: Vec<u8>,
 }
@@ -101,6 +114,7 @@ impl Worker {
             work: None,
             ready: None,
             forgets: VecDeque::new(),
+            after: None,
             inbox: Vec::new(),
         }
     }
@@ -123,7 +137,7 @@ impl Worker {
         }
         (self.count, self.next, self.full) = (count, 0, false);
         self.missed.clear();
-        (self.work, self.ready) = (None, None);
+        (self.work, self.ready, self.after) = (None, None, None);
         loaded.map(|_| count)
     }
 
@@ -138,6 +152,9 @@ impl Worker {
                 self.bytes -= counted.unwrap_or(0);
                 slot.out = false;
                 slot.absent |= heard == Heard::Refused;
+                if heard == Heard::NoRoom && std::mem::take(&mut slot.missed) {
+                    self.no_room(number);
+                }
             }
             Heard::Missed => {
                 let rendering = self.work.is_some_and(|work| work.number == number)
@@ -166,7 +183,10 @@ impl Worker {
             let slot = &self.slots[ready.number as usize];
             let size = ready.samples.len() * size_of::<f32>();
             // It waits for its number to come back, and for the room the forgets will free.
-            return if slot.out || self.bytes + size > self.cap {
+            let freeing = self.after.is_some_and(|(number, last)| {
+                number == ready.number && self.slots[last as usize].returning.is_some()
+            });
+            return if slot.out || freeing || self.bytes + size > self.cap {
                 Action::Idle
             } else {
                 Action::Send
@@ -209,7 +229,10 @@ impl Worker {
         };
         let size = ready.samples.len() * size_of::<f32>();
         let slot = &mut self.slots[ready.number as usize];
-        (slot.out, slot.held) = (true, Some(size));
+        (slot.out, slot.held, slot.missed) = (true, Some(size), ready.missed);
+        if self.after.is_some_and(|(number, _)| number == ready.number) {
+            self.after = None;
+        }
         self.bytes += size;
     }
 
@@ -273,8 +296,27 @@ impl Worker {
             channels: rendering.channels as u8,
             lfe: rendering.feed,
             samples: rendering.samples,
+            missed: work.missed,
         });
         Action::Worked
+    }
+
+    /// The worklet had no place for a missed buffer though the bytes were there: its free
+    /// stretches are too short. The next buffer from the end of the order is forgotten, and the
+    /// missed one rendered again, to be sent once that one is freed; with nothing left to
+    /// forget it waits for the next miss.
+    fn no_room(&mut self, number: u32) {
+        let Some(last) = (0..self.count)
+            .rev()
+            .find(|&last| last != number && self.slots[last as usize].held.is_some())
+        else {
+            return;
+        };
+        self.forget(last);
+        self.after = Some((number, last));
+        if !self.missed.contains(&number) {
+            self.missed.push_front(number);
+        }
     }
 
     /// Bytes forgotten and not yet freed.

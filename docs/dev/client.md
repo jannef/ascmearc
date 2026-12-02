@@ -1090,6 +1090,10 @@ page's thread (the host)          worker (audio.wasm, 1)            AudioWorklet
   (`audio::cache_bytes`, the same formula), a missed buffer first, forgetting from the end of the
   order to make room, a buffer sent under a number only once the one before it has come back,
   and what the worklet holds counted until it says it let it go. A new set forgets everything.
+  The region's places are first fit, so the bytes counted free may lie in stretches each too
+  short: when the worklet has no place for a missed buffer ("no room"), the worker forgets the
+  next buffer from the end of the order and renders and sends the missed one again once that one
+  is freed, until it is placed or nothing is left to forget.
 - **The worklet** (`src/worklet.rs`, `Worklet`; its script `audio-processor.js`) is made in
   the processor's constructor: the memory made there with the module's first size and a maximum
   of `layout`'s pages (the region, `cache_bytes` at the context's rate, and `SPARE_BYTES`, which
@@ -1116,7 +1120,8 @@ renderings copied in pieces into the worklet's region, adopted, the commands as 
 128 frames, planar) mixes the desktop's samples to the bit at 44.1, 48, and 96 kHz on two and
 six channels; six channels carry the ears and the feed and exact zeros elsewhere; a forgotten
 buffer's place is freed and the worker hears it; a miss is reported once; no place is "no
-room"; the region's places; the cache's cap and a miss making room from the end; the memory's
+room"; the region's places; the cache's cap and a miss making room from the end, also when the
+free bytes lie in stretches each too short; the memory's
 pages; no allocation after the worklet is made. `audio/wire_tests.rs`: every command reads back
 as written, a number by its bits, a command cut short is not done. In the browser, `cargo xtask
 web-smoke` ("`cargo xtask` commands in detail" in docs/dev/cli.md).

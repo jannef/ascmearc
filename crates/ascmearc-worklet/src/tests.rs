@@ -351,6 +351,115 @@ fn the_cache_stops_at_the_cap_and_a_miss_makes_room_from_the_end() {
     assert_eq!(ready.number, 3);
 }
 
+/// A beep of `units` tenths of a second, named `name`.
+fn tone(name: &str, units: f64) -> Sound {
+    let mut layer = Layer::new(Wave::Pulse);
+    layer.freq = Some(Move::fixed(440.0));
+    layer.attack = 0.002;
+    layer.hold = 0.1 * units - 0.032;
+    layer.decay = 0.03;
+    layer.curve = Curve::Linear;
+    Sound::new(name, Category::Interface, vec![layer])
+}
+
+/// What the scripts do until neither side has anything left to do: the worker's steps, and
+/// the worklet's quanta and news. The numbers placed and adopted, in order, and those the
+/// worker forgot.
+fn exchange(worker: &mut Worker, worklet: &mut Worklet) -> (Vec<u32>, Vec<u32>) {
+    let (mut placed, mut forgot) = (Vec::new(), Vec::new());
+    for _ in 0..100_000 {
+        match worker.step() {
+            Action::Worked => {}
+            Action::Failed(number, why) => panic!("buffer {number}: {why}"),
+            Action::Forget(number) => {
+                forgot.push(number);
+                worklet.forget(number);
+            }
+            Action::Send => {
+                let ready = worker.ready().expect("a buffer to send");
+                if worklet.place(ready.number, ready.samples.len()) {
+                    for piece in ready.samples.chunks(PIECE) {
+                        worklet.piece_inbox()[..piece.len()].copy_from_slice(piece);
+                        assert!(worklet.piece(piece.len()));
+                    }
+                    if worklet.adopt(ready.channels, ready.lfe) {
+                        placed.push(ready.number);
+                    }
+                }
+                worker.sent();
+            }
+            Action::Idle => {
+                worklet.process(QUANTUM);
+                let news = worklet.news().to_vec();
+                worklet.news_taken();
+                if news.is_empty() {
+                    return (placed, forgot);
+                }
+                for pair in news.chunks_exact(2) {
+                    worker.heard(Heard::of(pair[0]).expect("a kind"), pair[1]);
+                }
+            }
+        }
+    }
+    panic!("the worker and the worklet never settled");
+}
+
+/// The region's places are first fit: once a miss has forgotten a buffer in the middle, the
+/// bytes the worker counts may lie in stretches each too short for the missed buffer. It then
+/// forgets more from the end of the order until it has a place (the review of #2385).
+#[test]
+fn a_miss_with_the_bytes_but_no_stretch_long_enough_forgets_more_and_is_placed() {
+    // At 8 kHz, in tenths of a second: 0 = 4, 1 = 7, 2 = 2, 3 = 2, 4 = 4, 5 = 2. The cap holds
+    // 0, 3, and 4.
+    let units = [4.0, 7.0, 2.0, 2.0, 4.0, 2.0];
+    let sounds: Vec<Sound> = units
+        .iter()
+        .enumerate()
+        .map(|(i, &units)| tone(&format!("tone{i}"), units))
+        .collect();
+    let set = set::pack(&sounds, &loudness(), &[]);
+    let mut maker = Maker::default();
+    maker.load(&set).expect("the set loads");
+    let lengths: Vec<usize> = (0..units.len() as u32)
+        .map(|number| {
+            assert!(maker.begin(number, 8000));
+            loop {
+                match maker.step() {
+                    Step::More => {}
+                    Step::Done(rendering) => break rendering.samples.len(),
+                    Step::Failed(why) => panic!("{why}"),
+                }
+            }
+        })
+        .collect();
+    let cap = lengths[0] + lengths[3] + lengths[4];
+    // `cache_bytes` counts megabytes at 48 kHz: the three and less than a sample over.
+    let cap_mb = ((cap * size_of::<f32>() + 2) * 6) as f32 / 1_048_576.0;
+    let mut worker = Worker::new(8000, cap_mb);
+    worker.inbox(set.len()).copy_from_slice(&set);
+    assert_eq!(worker.load(), Ok(6));
+    let mut worklet = Worklet::new(8000, 2, cap_mb).expect("a worklet");
+    assert_eq!(worklet.region().len(), cap);
+    // The in-order pass holds 0 (1 is past the cap); misses place 5, then 3 after it.
+    assert_eq!(exchange(&mut worker, &mut worklet), (vec![0], vec![]));
+    worker.heard(Heard::Missed, 5);
+    assert_eq!(exchange(&mut worker, &mut worklet), (vec![5], vec![]));
+    worker.heard(Heard::Missed, 3);
+    assert_eq!(exchange(&mut worker, &mut worklet), (vec![3], vec![]));
+    // A miss of 4 forgets 5: then the bytes are there, but in two stretches each too short.
+    let free = worklet.region().len() - worklet.region().used() + lengths[5];
+    assert!(free >= lengths[4], "{free}");
+    worker.heard(Heard::Missed, 4);
+    let (placed, forgot) = exchange(&mut worker, &mut worklet);
+    assert_eq!(
+        forgot,
+        [5, 3],
+        "3 forgotten too, for one stretch long enough"
+    );
+    assert_eq!(placed, [4]);
+    assert_eq!(worklet.region().used(), lengths[0] + lengths[4]);
+}
+
 /// Counts what this thread allocates: the worklet's memory is sized by it, and its audio
 /// thread's calls must allocate nothing.
 struct Counting;
