@@ -8,7 +8,8 @@
 //! a halo.
 //!
 //! The halos are added in the **screen pass** (`composite`), one fixed pass from the scene to
-//! the screen: the scene times the exposure ([`exposure`](super::exposure)), then the halos.
+//! the screen: the scene times the exposure ([`exposure`](super::exposure)), then the halos,
+//! all of it read where the warp ([`Post::warp`](crate::frontend::Post)) moves it.
 //! Each term is neutral when nothing glows (an exposure of exactly 1, halos of 0), so such a
 //! frame is the same picture as without bloom. The UI is not in the scene: it is drawn over
 //! the screen, in the same format the scene was, so neither term touches it, and the screen
@@ -32,6 +33,7 @@ use super::bytes;
 use super::gpu::Gpu;
 use super::pipelines::{EXPOSURE_FORMAT, HDR_FORMAT, Pipelines};
 use super::store::Uniform;
+use crate::frontend::Warp;
 
 /// Colours up to this bloom nothing: display white. Mirrored in `bloom.wgsl`.
 pub const BLOOM_THRESHOLD: f32 = 1.0;
@@ -243,7 +245,7 @@ impl Bloom {
     }
 
     /// The passes after the scene was drawn into [`Bloom::scene`]: the result goes to
-    /// `screen`. The exposure takes a step at `rates`
+    /// `screen`, read where `warp` moves it. The exposure takes a step at `rates`
     /// ([`exposure::rates`](super::exposure::rates)).
     #[expect(clippy::too_many_arguments, reason = "the frame's parts, each once")]
     pub(super) fn run(
@@ -254,6 +256,7 @@ impl Bloom {
         frame: &wgpu::BindGroup,
         cell_height: f32,
         rates: [f32; 2],
+        warp: Option<&Warp>,
         screen: &wgpu::TextureView,
     ) {
         let texel = |size: [u32; 2]| size.map(|side| 1.0 / side as f32);
@@ -279,7 +282,9 @@ impl Bloom {
         }
         write(&self.adapt, [1.0; 2], none, tight, none);
         let gain = [BLOOM_GAIN, BLOOM_WIDE_GAIN];
-        write(&self.composite, texel(self.size), none, tight, gain);
+        let (sigma, reach) = tight;
+        let params = bytes::composite(texel(self.size), none, sigma, reach, gain, rates, warp);
+        self.composite.params.write(gpu, &params);
 
         let [bright, across, tight] = &self.halves;
         let [small, wide_across, wide] = &self.quarters;

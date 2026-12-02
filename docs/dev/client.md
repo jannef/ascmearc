@@ -113,6 +113,7 @@ before. It has now:
 | `post.bloom` | bloom: the scene is drawn into an HDR texture that bloom brings to the screen and so to the output (`renderer/bloom.rs`, `renderer/screen.rs`) |
 | `post.tints` | the tint overlays over the map, drawn in order (later over earlier): each its clip, its colour, and its `falloff`, `None` for the same opacity everywhere, or a shape (`Falloff`: the opacity times `mix(ends[0], ends[1], s)`, `s` rising smoothly from 0 at the ellipse `inner × radius` about `center` to 1 at the ellipse `radius`; a vignette, the side a blow came from, a flash about a blast). `Tint::opacity` is the CPU reference `tint.wgsl` keeps to. Each is one blended triangle with its own uniform. The client sends one flat tint, the running fades merged (`render/post.rs::compose`), or none |
 | `post.frosts` | frosted glass over rectangles, drawn in order over the tints and under the UI console (`Frost`: its `clip`; its `sigma`, the blur in cell heights of the map, as bloom's sigmas; its `tint`, linear RGB over the blur, the alpha how much). Everything below the UI under the clip is shown blurred, the tints included; the UI over it stays crisp ("Frosted glass" below). The client sends one under each glass panel over the title scene (`ui/frosted.rs`, #2299; `docs/dev/rendering.md` "The title scene") |
+| `post.warp` | a displacement of the picture under the UI console, in the screen pass (`Warp`, #2258; "The draw order" below): its `clip`, outside which nothing moves; its `sway` (`Sway`: `amplitude` across and down in pixels, `phase` in radians, `wavelength` in pixels, `d = (a₀ sin(phase + k y), a₁ cos(phase + k x))` from the clip's corner with `k` 2π over the wavelength, or 0 with none: the clip moves as one); and up to `MAX_RINGS` (4) `rings` (`Ring`: `center`, `radius`, half `width`, `strength`; at a distance `r`, `strength (1 − t²)²` pixels outward for `t = (r − radius) / width` within ±1). A pixel shows the picture at `p − d`, read between pixels and kept half a pixel inside the clip (`Warp::source`); where `d` is 0, the pixel itself. `Warp::displacement` is the CPU reference `bloom.wgsl` keeps to. The client animates it (the engine keeps nothing of it), and sends none yet: a slow sway or waver (`docs/design/fx-eye-candy.md` 4.20) and a blast's pressure ring (4.17) are the FX team's to build. `None` draws as without it, to the byte; GPU tests in `renderer/warp_tests.rs` |
 | `quit` | ends the host's loop, and so the process (`host::Exit`): the player quit (the main menu's Quit, `screens::Chosen::quit`; the pause menu's, `SaveCommand::SaveAndQuit`) or the host sent `CloseRequested`. The client has saved by then |
 | `capture` | `--capture`: asked once, in the frame to save; the host draws that frame, writes the PNG, and exits (`host/headless.rs`). The client counts the frames to it |
 | `audio` | not the renderer's: the window host forwards it to its sound output, if it has one ("The desktop's output"); the client sends the default (silence) until it makes sound |
@@ -500,7 +501,12 @@ host").
   the UI console; one pass, each layer over the last with straight alpha. With `Post::bloom`
   the pass goes into an `Rgba16Float` texture, all but the UI console; bloom's passes and its
   screen pass make the screen of it (`renderer/screen.rs`, another `Rgba16Float` texture); with
-  frosts and no bloom the pass resolves into the screen itself. The frosts are drawn over the
+  frosts and no bloom the pass resolves into the screen itself. With `Post::warp` the screen
+  pass reads the scene (and bloom's halos) where the warp moves it; with a warp and no bloom
+  the scene goes into a texture of its own (`renderer/warp.rs`) and bloom's `composite` makes
+  the screen of it alone, with no halos (one black texel) and an exposure of exactly 1, so the
+  pass runs whether or not bloom is on, and only while a warp is set: with none, no pass and
+  no texture is added and every path is as before. The frosts are drawn over the
   screen, the UI console over them (one sample a pixel: a triangle over the screen gains
   nothing from more), and `present` copies it to the output. The UI is out of the scene so that nothing that reads the scene (the exposure, the
   halos) dims or lights it (#2257; the engine review on #2258); it is blended into a half-float
@@ -1466,7 +1472,12 @@ record; this file describes what is there now.
   its clip and leaves it sharp outside, and on a screen of an odd width does not shift it; the UI over a frost is drawn as it was, the frost showing
   where its cells are clear; a frost partly or wholly off the screen, empty, or turned inside
   out draws what of it is on the screen and nothing else (each of these with bloom and
-  without); a new renderer draws a whole frame as the old one did; a resize reallocates (one
+  without); a warp (`renderer/warp_tests.rs`, with bloom and without) that moves nothing draws
+  the picture without one to the byte, and a frame with none after one with a warp the same; a
+  sway of a whole pixel moves the picture inside the clip a column; a waver and rings read the
+  picture where `Warp::source` says, every pixel within one step of the CPU's bilinear read,
+  and the pixels nothing moves (outside the clip too) to the byte; the UI over a warp is drawn
+  as it was; a warp drawn at another size is what a new renderer draws; a new renderer draws a whole frame as the old one did; a resize reallocates (one
   renderer drawn at two sizes, with bloom and a frost and without, and given cells and light of
   a new size mid-run, draws what a new renderer draws; a screen made anew for bloom alone takes
   the frosts' targets with it).

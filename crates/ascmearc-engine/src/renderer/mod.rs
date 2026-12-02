@@ -16,7 +16,9 @@
 //! there is one, the UI console. All in one pass, each over the last with straight alpha, into
 //! the output. With bloom the pass, but for the UI, goes into an HDR texture, and [`bloom`]'s
 //! screen pass dims it a little about a bright flash ([`exposure`]) and adds the halos, into
-//! the screen (`screen.rs`); with frosts and no bloom the pass goes into the screen itself. The
+//! the screen (`screen.rs`), read where the warp moves it; with a warp and no bloom the same
+//! screen pass without halos or exposure (`warp.rs`); with frosts alone the pass goes into the
+//! screen itself. The
 //! frosts (`frost.rs`) are drawn over the screen, the UI over them, untouched, and the whole
 //! goes to the output. No tonemapping and no depth. The scene's pass has four samples a pixel
 //! (`pipelines.rs`, `SAMPLES`).
@@ -43,6 +45,9 @@ mod store;
 pub(crate) mod test_gpu;
 #[cfg(test)]
 pub(crate) mod tests;
+mod warp;
+#[cfg(test)]
+mod warp_tests;
 
 pub use gpu::{Gpu, OFFSCREEN_FORMAT, Offscreen};
 
@@ -54,6 +59,7 @@ use particles::ParticleLayer;
 use pipelines::Pipelines;
 use screen::Screen;
 use store::{Growing, Texels, Uniform};
+use warp::Warped;
 use wgpu::{BindGroup, TextureFormat};
 
 /// A console: its parameters, its four per-cell textures, and its light (one unlit texel each
@@ -156,6 +162,9 @@ pub struct Renderer {
     /// changes; the frosts' targets, made when a frame first has a frost and again with it.
     screen: Option<Screen>,
     frosts: Option<Frosts>,
+    /// The warp's scene and screen pass without bloom, made when a frame first has a warp and
+    /// no bloom, and again when the size changes.
+    warped: Option<Warped>,
     /// The output's format, and what the scene's pass draws into.
     output: TextureFormat,
     samples: Option<Multisampled>,
@@ -346,6 +355,7 @@ impl Renderer {
             bloom: None,
             screen: None,
             frosts: None,
+            warped: None,
             output,
             samples: None,
             sampler,
@@ -598,7 +608,17 @@ impl Renderer {
         let rates = exposure::rates(dt);
         let bloom = self.bloom.as_ref().filter(|_| bloom);
         let frosted = !self.post.frosts.is_empty();
-        if (bloom.is_some() || frosted) && self.screen.as_ref().is_none_or(|s| s.size() != size) {
+        let warp = self.post.warp.as_ref();
+        // A warp without bloom: a screen pass of its own.
+        if bloom.is_none()
+            && warp.is_some()
+            && self.warped.as_ref().is_none_or(|w| w.size() != size)
+        {
+            self.warped = Some(Warped::new(&self.gpu, &self.pipelines, &self.sampler, size));
+        }
+        let warped = self.warped.as_ref().filter(|_| bloom.is_none()).zip(warp);
+        let screened = bloom.is_some() || frosted || warped.is_some();
+        if screened && self.screen.as_ref().is_none_or(|s| s.size() != size) {
             let screen = Screen::new(&self.gpu, &self.pipelines, &self.sampler, size);
             self.screen = Some(screen);
             self.frosts = None;
@@ -609,8 +629,8 @@ impl Renderer {
         {
             self.frosts = Some(Frosts::new(&self.gpu, screen));
         }
-        // Glow off with no frost: no screen, everything straight into the output.
-        let screen = self.screen.as_ref().filter(|_| bloom.is_some() || frosted);
+        // Glow off with no frost and no warp: no screen, everything straight into the output.
+        let screen = self.screen.as_ref().filter(|_| screened);
         let format = if screen.is_some() {
             pipelines::HDR_FORMAT
         } else {
@@ -633,10 +653,11 @@ impl Renderer {
             (self.gpu.device).create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
         {
             let hdr = screen.is_some();
-            let scene = match (bloom, screen) {
-                (Some(bloom), _) => &bloom.scene,
-                (None, Some(screen)) => &screen.view,
-                (None, None) => target,
+            let scene = match (bloom, warped, screen) {
+                (Some(bloom), _, _) => &bloom.scene,
+                (None, Some((warped, _)), _) => &warped.scene,
+                (None, None, Some(screen)) => &screen.view,
+                (None, None, None) => target,
             };
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("scene"),
@@ -689,6 +710,17 @@ impl Renderer {
                     &self.frame_group,
                     self.cell_height,
                     rates,
+                    warp,
+                    &screen.view,
+                );
+            } else if let Some((warped, warp)) = warped {
+                let (gpu, pipelines) = (&self.gpu, &self.pipelines);
+                warped.run(
+                    gpu,
+                    pipelines,
+                    &mut encoder,
+                    &self.frame_group,
+                    warp,
                     &screen.view,
                 );
             }

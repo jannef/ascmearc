@@ -12,7 +12,9 @@
 //   `reduce`     the quarter-size overbright part averaged down, a sixteenth at a time;
 //   `adapt`      the exposure (eye adaptation, `exposure.rs`), into one texel;
 //   `composite`  the screen pass: the scene times the exposure, plus the two halos, into the
-//                screen (`screen.rs`), that the frosts and the UI are then drawn over;
+//                screen (`screen.rs`), that the frosts and the UI are then drawn over; read
+//                where the warp (`Post::warp`) moves it. Without bloom it runs alone, with
+//                no halos and an exposure of 1 (`warp.rs`), while a warp is set;
 //   `present`    the screen into the output, with bloom or without (`screen.rs`). No
 //                tonemapping: the output clamps what is still over 1.
 
@@ -29,6 +31,17 @@ struct BloomParams {
     wide_gain: f32,
     // `adapt`: how far this frame's step goes towards a darker target, and towards a lighter one.
     rates: vec2<f32>,
+    // `composite`: the warp (`Warp` in `frontend/frame.rs`, whose `displacement` is the
+    // reference for `displacement` below). Its clip, in pixels: empty in every other pass, and
+    // in the screen pass without a warp, so nothing moves.
+    clip_min: vec2<f32>,
+    clip_max: vec2<f32>,
+    // The sway: its amplitude across and down, its phase, and its wave number (2π over the
+    // wavelength; 0: the clip moves as one).
+    sway: vec4<f32>,
+    // The rings: each its centre, radius, and half width; and their strengths, one a channel.
+    rings: array<vec4<f32>, 4>,
+    strengths: vec4<f32>,
 }
 
 @group(1) @binding(0) var<uniform> params: BloomParams;
@@ -147,14 +160,63 @@ fn adapt(in: VertexOutput) -> @location(0) vec4<f32> {
     return vec4(next, over, 0.0, 1.0);
 }
 
+// The warp's displacement at the pixel `p`: none outside its clip, else the sway's and each
+// ring's summed (`Warp::displacement`, step by step).
+fn displacement(p: vec2<f32>) -> vec2<f32> {
+    if any(p < params.clip_min) || any(p >= params.clip_max) {
+        return vec2(0.0);
+    }
+    let local = p - params.clip_min;
+    let sway = params.sway;
+    var d = sway.xy * vec2(sin(sway.z + sway.w * local.y), cos(sway.z + sway.w * local.x));
+    for (var i = 0; i < 4; i++) {
+        let ring = params.rings[i];
+        if ring.w <= 0.0 {
+            continue;
+        }
+        let v = p - ring.xy;
+        let r = length(v);
+        let t = (r - ring.z) / ring.w;
+        if r > 0.0 && abs(t) < 1.0 {
+            let bump = (1.0 - t * t) * (1.0 - t * t);
+            d += v * (params.strengths[i] * bump / r);
+        }
+    }
+    return d;
+}
+
+// The scene between its pixels at `at`, in pixels (bilinear by hand: the scene is read by
+// texel). At a pixel's centre it is that pixel exactly.
+fn scene_at(at: vec2<f32>) -> vec4<f32> {
+    let last = vec2<i32>(textureDimensions(scene)) - vec2(1);
+    let q = at - 0.5;
+    let i = vec2<i32>(floor(q));
+    let f = q - floor(q);
+    let a = textureLoad(scene, clamp(i, vec2(0), last), 0);
+    let b = textureLoad(scene, clamp(i + vec2(1, 0), vec2(0), last), 0);
+    let c = textureLoad(scene, clamp(i + vec2(0, 1), vec2(0), last), 0);
+    let e = textureLoad(scene, clamp(i + vec2(1, 1), vec2(0), last), 0);
+    return mix(mix(a, b, f.x), mix(c, e, f.x), f.y);
+}
+
 // The screen pass, into the output: the scene times the exposure (what is over white less, the
 // flash not at all), then the two halos added undimmed (the wide one filtered up from its quarter
 // size). Each term is neutral when nothing glows: an
-// exposure of exactly 1 and halos of 0 leave the scene as it was drawn.
+// exposure of exactly 1 and halos of 0 leave the scene as it was drawn. Where the warp moves
+// the picture, all of it is read at `p − d`, kept half a pixel inside the clip
+// (`Warp::source`); where it does not, at the pixel itself, as without a warp.
 @fragment
 fn composite(in: VertexOutput) -> @location(0) vec4<f32> {
-    let base = textureLoad(scene, vec2<i32>(in.position.xy), 0);
-    let uv = in.position.xy * params.texel;
+    let d = displacement(in.position.xy);
+    var at = in.position.xy;
+    var base: vec4<f32>;
+    if all(d == vec2(0.0)) {
+        base = textureLoad(scene, vec2<i32>(at), 0);
+    } else {
+        at = min(max(at - d, params.clip_min + 0.5), params.clip_max - 0.5);
+        base = scene_at(at);
+    }
+    let uv = at * params.texel;
     let tight = textureSampleLevel(halo, halo_sampler, uv, 0.0).rgb;
     let broad = textureSampleLevel(wide, halo_sampler, uv, 0.0).rgb;
     let exposed = textureLoad(exposure, vec2(0), 0).r;
