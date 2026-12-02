@@ -92,9 +92,21 @@ impl Pitch {
     }
 
     /// The pitch in Hz, `time` seconds into the layer.
+    #[cfg(test)]
     pub(crate) fn at(&self, time: f64) -> f64 {
+        self.scaled(time, 1.0)
+    }
+
+    /// The pitch in Hz, `time` seconds into the layer, times `ratio` before the speaker's steps
+    /// snap it: a note's transposition and its pitch ramps (docs/design/music.md §9.2). At a
+    /// `ratio` of 1 it is [`Pitch::at`], to the bit.
+    pub(crate) fn scaled(&self, time: f64, ratio: f64) -> f64 {
         if let Some(fixed) = self.fixed {
-            return fixed;
+            if ratio == 1.0 {
+                return fixed;
+            }
+            let freq = self.from * ratio;
+            return if self.pit { pit(freq) } else { freq };
         }
         let into = local(time, self.repeat);
         let share = (into / self.over).min(1.0);
@@ -109,7 +121,7 @@ impl Pitch {
         {
             semitones += vibrato.depth * libm::sin(TAU * vibrato.rate * (time - vibrato.after));
         }
-        let freq = self.from * libm::exp2(share * self.octaves + semitones / 12.0);
+        let freq = self.from * ratio * libm::exp2(share * self.octaves + semitones / 12.0);
         if self.pit { pit(freq) } else { freq }
     }
 }
@@ -199,6 +211,10 @@ pub(crate) struct Envelope {
     tremolo: Option<Tremolo>,
     /// The layer's level as a linear gain.
     level: f64,
+    /// A note's envelope (docs/design/music.md §9.2): the fall starts here, when the note's
+    /// length has passed, from wherever the rise had got to. `None`: a sound's, whose fall
+    /// starts after its `hold`.
+    release: Option<f64>,
 }
 
 impl Envelope {
@@ -212,8 +228,30 @@ impl Envelope {
             floor: libm::exp(-FALL),
             tremolo: layer.tremolo,
             level: libm::pow(10.0, layer.level / 20.0),
+            release: None,
         }
     }
+
+    /// A note's envelope: the layer's `hold` is replaced by "until `release` seconds into the
+    /// layer", and the fall starts there from the gain the rise reached (a note shorter than
+    /// the attack falls from short of full). A `release` at or before the layer's start leaves
+    /// it silent.
+    pub(crate) fn note(layer: &Layer, release: f64) -> Envelope {
+        let mut envelope = Envelope::new(layer);
+        envelope.release_at(release);
+        envelope
+    }
+
+    /// Moves a note's fall to start at `release` seconds into the layer, if that is sooner than
+    /// it was: the note is let go early, and falls from where it is.
+    pub(crate) fn release_at(&mut self, release: f64) {
+        let release = release.max(0.0);
+        if self.release.is_none_or(|before| release < before) {
+            self.release = Some(release);
+            self.length = release + self.decay;
+        }
+    }
+
 
     /// The layer's length in seconds. The gain is zero from here on.
     pub(crate) fn length(&self) -> f64 {
@@ -224,6 +262,9 @@ impl Envelope {
     /// A stage is found by comparing `time` with its bounds; only `attack` and `decay` divide,
     /// and neither can be zero.
     pub(crate) fn shape(&self, time: f64) -> f64 {
+        if let Some(release) = self.release {
+            return self.note_shape(time, release);
+        }
         if time < self.attack {
             return time / self.attack;
         }
@@ -237,6 +278,30 @@ impl Envelope {
         match self.curve {
             Curve::Linear => 1.0 - fallen,
             Curve::Exp => (libm::exp(-FALL * fallen) - self.floor) / (1.0 - self.floor),
+        }
+    }
+
+    /// A note's envelope, falling from `release` on: the rise, held at full once it is there,
+    /// until `release`; then the gain the rise reached by then, times the fall's shape.
+    fn note_shape(&self, time: f64, release: f64) -> f64 {
+        let rise = |time: f64| {
+            if time < self.attack {
+                time / self.attack
+            } else {
+                1.0
+            }
+        };
+        if time < release {
+            return rise(time);
+        }
+        let fallen = (time - release) / self.decay;
+        if time >= self.length || fallen >= 1.0 {
+            return 0.0;
+        }
+        let from = rise(release);
+        match self.curve {
+            Curve::Linear => from * (1.0 - fallen),
+            Curve::Exp => from * ((libm::exp(-FALL * fallen) - self.floor) / (1.0 - self.floor)),
         }
     }
 

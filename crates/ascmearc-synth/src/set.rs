@@ -307,6 +307,7 @@ impl Out {
             }
         });
         self.option(sound.lfe, Self::f64);
+        self.option(sound.root, Self::u8);
     }
 
     fn layer(&mut self, layer: &Layer) {
@@ -474,6 +475,7 @@ impl In<'_> {
             })
         })?;
         let lfe = self.option(Self::f64)?;
+        let root = self.option(Self::u8)?;
         Ok(Sound {
             id,
             category,
@@ -490,6 +492,7 @@ impl In<'_> {
             echo,
             reverb,
             lfe,
+            root,
         })
     }
 

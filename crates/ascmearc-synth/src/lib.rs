@@ -96,7 +96,9 @@ pub mod finish;
 mod form;
 pub mod loudness;
 mod noise;
+mod note;
 mod osc;
+pub mod player;
 mod rough;
 pub mod set;
 pub mod slot;
@@ -105,14 +107,16 @@ mod space;
 pub mod stats;
 pub mod voice;
 
-pub use check::{Error, Problem, validate};
+pub use check::{Error, Problem, validate, validate_patch};
 pub use finish::Finish;
 #[cfg(feature = "serde")]
 pub use form::File;
 pub use loudness::Loudness;
 pub use sound::{
-    Category, Curve, Echo, Jitter, Jump, Layer, Limits, Move, Reverb, Sound, Tremolo, Vibrato, Wave,
+    Category, Curve, Echo, Jitter, Jump, Layer, Limits, Move, PatchLimits, Reverb, Sound, Tremolo,
+    Vibrato, Wave,
 };
+pub use player::{Param, Patch, Player, Ramp, Setup, Start, Tables};
 pub use voice::{Rendering, Voice, render};
 
 #[cfg(test)]
