@@ -198,6 +198,12 @@ fn schedule(events: &[Event], motion: bool) -> impl Iterator<Item = (usize, Flig
     })
 }
 
+/// When each of a turn's perceived missiles is loosed (`motion` on), in seconds after the turn
+/// began, with its event's index: the moment of its launch's sound (`ui/moments.rs`).
+pub(super) fn launches(events: &[Event]) -> impl Iterator<Item = (usize, f32)> + '_ {
+    schedule(events, true).map(|(i, flight)| (i, flight.start))
+}
+
 /// When the last missile loosed before `events[i]` reaches `cell` as it flies (`motion` on),
 /// in seconds after the turn began: the moment a shot or a throw strikes whoever stands there
 /// (`ui/blows.rs`). Past the end of its flight, its arrival; `None` if no missile came before.

@@ -16,6 +16,8 @@ mod finish_tests;
 mod limits;
 mod load;
 mod map;
+#[cfg(test)]
+mod map_tests;
 mod mix;
 #[cfg(test)]
 mod render_tests;
@@ -27,7 +29,7 @@ use std::collections::BTreeMap;
 
 pub use limits::SoundLimits;
 pub(in crate::content) use load::load;
-pub use map::{Entry, On, Rule, SoundMap, UiAct};
+pub use map::{Entry, Happening, Key, Rule, Selector, SoundMap, Trigger, UiAct};
 pub use mix::{
     Duck, Heard, HeardVolume, Levels, Limiter, Place, Reduced, Setup, SoundMix, Turn, Voices,
 };
@@ -82,5 +84,15 @@ impl Sounds {
         (self.sounds.iter())
             .map(|sound| u64::from(sound.variations))
             .sum()
+    }
+
+    /// Checks what the map names of the rest of the content, once it is loaded (terrain,
+    /// creature tags, damage types, effects, traps, statuses, message ids), the error naming
+    /// `map.toml`.
+    pub(in crate::content) fn check_world(
+        &mut self,
+        content: &super::Content,
+    ) -> Result<(), super::ContentError> {
+        (self.map.resolve(content)).map_err(|e| super::ContentError::new(load::MAP, e))
     }
 }

@@ -102,3 +102,28 @@ fn a_changed_volume_beeps_at_the_new_level() {
     // At the new level: the frame's master is the new one.
     assert!((frame.audio.params.master - 0.25).abs() < 1e-6);
 }
+
+#[test]
+fn the_players_own_step_is_heard_once_on_the_worlds_bus() {
+    let world = ascmearc_core::World::new(content(), "arena", None).expect("a run");
+    let mut client = client(&[], Some(Game::from_world(world, "pip-1".into())));
+    let run = client.run_mut().expect("a run");
+    let stepped = ascmearc_core::Dir::ALL.into_iter().any(|dir| {
+        run.apply(&ascmearc_core::Action::Move(dir));
+        run.last_outcome.took_turn
+    });
+    assert!(stepped, "the player steps somewhere");
+    let frame = client.frame(&[], DT);
+    let ids = played(&frame);
+    let steps: Vec<&Play> = (frame.audio.plays.iter().zip(&ids))
+        .filter(|(_, id)| *id == "step")
+        .map(|(play, _)| play)
+        .collect();
+    assert_eq!(steps.len(), 1, "{ids:?}");
+    assert_eq!(steps[0].bus, crate::frontend::BUS_WORLD);
+    // At -6 dB, or at 0 dB merged with a step of the brawl's in the same moments (the loudest).
+    assert!(steps[0].gain >= 0.501_187_2 - 1e-6, "{}", steps[0].gain);
+    // The turn is heard once.
+    let again = client.frame(&[], DT);
+    assert!(!played(&again).contains(&"step".to_string()));
+}

@@ -1,0 +1,46 @@
+---
+source: crates/ascmearc/src/audio/turn_tests.rs
+assertion_line: 436
+expression: "lines.join(\"\\n\")"
+---
+turn 0: 12 happenings
+  step     at 0.000 s  gain 1.000  pan 0  width 1  bus 1
+turn 1: 11 happenings
+  step     at 0.000 s  gain 1.000  pan 0  width 1  bus 1
+turn 2: 11 happenings
+  step     at 0.000 s  gain 1.000  pan 0  width 1  bus 1
+turn 3: 12 happenings
+  step     at 0.000 s  gain 1.000  pan 0  width 1  bus 1
+  hit      at 0.056 s  gain 1.000  pan 0  width 1  bus 2
+turn 4: 14 happenings
+  step     at 0.000 s  gain 1.000  pan 0  width 1  bus 1
+  miss     at 0.056 s  gain 1.000  pan 0  width 1  bus 2
+  hit      at 0.086 s  gain 1.000  pan 0  width 1  bus 2
+turn 5: 28 happenings
+  step     at 0.000 s  gain 1.000  pan 0  width 1  bus 1
+  miss     at 0.056 s  gain 1.000  pan 0  width 1  bus 2
+  hit      at 0.086 s  gain 1.000  pan 0  width 1  bus 2
+  hit      at 0.140 s  gain 1.000  pan 0  width 1  bus 2
+turn 6: 16 happenings
+  step     at 0.000 s  gain 1.000  pan 0  width 1  bus 1
+  hit      at 0.214 s  gain 1.000  pan 0  width 1  bus 2
+turn 7: 16 happenings
+  step     at 0.000 s  gain 1.000  pan 0  width 1  bus 1
+  hit      at 0.056 s  gain 1.000  pan 0  width 1  bus 2
+  miss     at 0.086 s  gain 1.000  pan 0  width 1  bus 2
+turn 8: 15 happenings
+  step     at 0.000 s  gain 1.000  pan 0  width 1  bus 1
+  miss     at 0.056 s  gain 1.000  pan 0  width 1  bus 2
+  hit      at 0.086 s  gain 1.000  pan 0  width 1  bus 2
+  hit      at 0.187 s  gain 1.000  pan 0  width 1  bus 2
+turn 9: 8 happenings
+  step     at 0.000 s  gain 1.000  pan 0  width 1  bus 1
+  hit      at 0.056 s  gain 1.000  pan 0  width 1  bus 2
+turn 10: 12 happenings
+  step     at 0.000 s  gain 1.000  pan 0  width 1  bus 1
+  hit      at 0.056 s  gain 1.000  pan 0  width 1  bus 2
+  hit      at 0.187 s  gain 1.000  pan 0  width 1  bus 2
+turn 11: 14 happenings
+  step     at 0.000 s  gain 1.000  pan 0  width 1  bus 1
+  hit      at 0.030 s  gain 1.000  pan 0  width 1  bus 2
+  miss     at 0.167 s  gain 1.000  pan 0  width 1  bus 2

@@ -62,6 +62,7 @@ mod messages_screen;
 mod missiles;
 mod modal;
 mod mods_screen;
+pub(crate) mod moments;
 pub(crate) mod more;
 mod morph_demo;
 mod motion;

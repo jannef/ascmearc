@@ -12,7 +12,7 @@ use std::collections::BTreeMap;
 const TABLE: &str = "sounds";
 const LIMITS: &str = "data/sounds/limits.toml";
 const MIX: &str = "data/sounds/mix.toml";
-const MAP: &str = "data/sounds/map.toml";
+pub(super) const MAP: &str = "data/sounds/map.toml";
 
 /// Loads and checks the sounds. Content with no sound file loads with the numbers of the shipped
 /// limits and mix files; content with a sound must have both files.
