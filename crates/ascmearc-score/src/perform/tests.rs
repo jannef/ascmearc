@@ -615,3 +615,49 @@ fn the_vorspiel_performs() {
     assert_eq!(s.length, Time::whole(102));
     assert!(s.notes.iter().all(|n| n.length.is_positive()));
 }
+
+#[test]
+fn the_vorspiels_sehr_zart_softens_and_joins_the_trumpets_from_bar_113() {
+    // The score's PERFORMANCE NOTES: "113 Tr1 Tr2 Tr3 BTr "sehr zart"". The trumpets write no
+    // dynamic, so it holds to the end (design §6.1): every note of theirs from bar 113 is 4 dB
+    // under the start dynamic, sounds its whole written length unless a slur already joined it,
+    // and nothing else of the piece moves.
+    let abc = include_str!("../../../../assets/music/rheingold_vorspiel.abc");
+    let parsed = crate::abc::parse(abc).expect("the Vorspiel parses");
+    let timeline = crate::expand::expand(abc, &parsed.file, None, &Limits::DEFAULT)
+        .expect("the Vorspiel expands");
+    let mut perf = String::new();
+    for v in &timeline.voices {
+        perf.push_str(&format!("[[voice]]\nid = \"{}\"\npatch = \"x\"\n", v.id));
+    }
+    let plain = piece(abc, &perf);
+    perf.push_str(
+        "[[expression]]\nword = \"sehr zart\"\nat = \"113\"\n\
+         voices = [\"Tr1\", \"Tr2\", \"Tr3\", \"BTr\"]\ngain = -4.0\ngate = 1.0\n",
+    );
+    let zart = piece(abc, &perf);
+    let trumpets = ["Tr1", "Tr2", "Tr3", "BTr"];
+    // Bar 113 of 6/8 starts after 112 bars of 3/4.
+    let from = Time::whole(84);
+    let mut reached = 0;
+    let mut joined = 0;
+    assert_eq!(plain.notes.len(), zart.notes.len());
+    for (a, b) in plain.notes.iter().zip(&zart.notes) {
+        let id = zart.channels[usize::from(b.channel)].id.as_str();
+        if !trumpets.contains(&id) || b.onset < from {
+            assert_eq!(a, b);
+            continue;
+        }
+        reached += 1;
+        assert_eq!((a.onset, a.pitch), (b.onset, b.pitch));
+        assert_eq!(a.gain, db(-60));
+        assert_eq!(b.gain, db(-100));
+        assert!(b.length >= a.length);
+        if b.length > a.length {
+            assert_eq!(a.length, gated(b.length));
+            joined += 1;
+        }
+    }
+    assert_eq!(zart.expressions[0].notes, reached);
+    assert!(reached > 0 && joined > 0);
+}
