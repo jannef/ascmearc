@@ -121,7 +121,8 @@ fn toward(p: vec2<f32>, at: vec2<f32>, cell_size: vec2<f32>) -> vec2<f32> {
 
 // The direction a wall's light comes from at `frac` in light grid cell `t`: the point sources'
 // directions, each weighed by its falloff there times its brightness, where its way is clear
-// (`shadowed`); at most 1 long (all from one side), zero with none about.
+// (`walk`) and the game lights the wall's face from that light (`lights_face`); at most 1 long
+// (all from one side), zero with none about.
 fn wall_lean(t: vec2<i32>, frac: vec2<f32>, cell_size: vec2<f32>) -> vec2<f32> {
     let p = vec2<f32>(t) + frac;
     var lean = vec2(0.0);
@@ -132,13 +133,28 @@ fn wall_lean(t: vec2<i32>, frac: vec2<f32>, cell_size: vec2<f32>) -> vec2<f32> {
         let d = p - light.place.xy;
         let r2 = light.place.z;
         let weight = max(r2 - dot(d, d), 0.0) / max(r2, 1e-6) * dot(light.color.rgb, LUMA);
-        if weight <= 0.0 || shadowed(light.place.xy, p) {
+        if weight <= 0.0 {
+            continue;
+        }
+        let way = walk(light.place.xy, p);
+        if way.blocked || !lights_face(way.before, vec2<i32>(floor(light.place.xy)), i) {
             continue;
         }
         lean += toward(p, light.place.xy, cell_size) * weight;
         total += weight;
     }
     return select(vec2(0.0), lean / total, total > 0.0);
+}
+
+// Whether light `i`, in cell `home`, lights a wall's face toward `before`, the cell its way
+// crosses just before the wall: an open cell its reach names (the game's light on that side; a
+// wall lit only from the other side never leans toward a light behind it), or the light's own
+// cell when that is a wall (a light set in this wall or the next, shining from its face).
+fn lights_face(before: vec2<i32>, home: vec2<i32>, i: u32) -> bool {
+    if is_open(before) {
+        return (textureLoad(light_reach, before, 0).r & (1u << i)) != 0u;
+    }
+    return all(before == home) && (flags_at(before).r & OPAQUE) != 0u;
 }
 
 // The point sources' light at a point (`sources_at`): as it falls on the ground, and on a
@@ -233,6 +249,17 @@ fn blocks(t: vec2<i32>) -> bool {
 // order. A light in a wall shines from its face: the walls the way leaves first stop nothing.
 // Through a corner exactly, the cells beside it stop nothing. `shadowed` in light_sources.rs.
 fn shadowed(start: vec2<f32>, stop: vec2<f32>) -> bool {
+    return walk(start, stop).blocked;
+}
+
+// `shadowed`'s walk: whether the way is stopped, and the last cell it crosses before `stop`'s
+// (the light's own when it crosses none).
+struct Way {
+    blocked: bool,
+    before: vec2<i32>,
+}
+
+fn walk(start: vec2<f32>, stop: vec2<f32>) -> Way {
     let d = stop - start;
     var cell = vec2<i32>(floor(start));
     let end = vec2<i32>(floor(stop));
@@ -242,10 +269,12 @@ fn shadowed(start: vec2<f32>, stop: vec2<f32>) -> bool {
     var t = select((edge - start) / d, vec2(1e30), none);
     let delta = select(1.0 / abs(d), vec2(1e30), none);
     var leaving = blocks(cell);
+    var before = cell;
     for (var i = 0; i < MAX_STEPS; i++) {
         if all(cell == end) {
-            return false;
+            return Way(false, before);
         }
+        before = cell;
         if abs(t.x - t.y) < 1e-5 {
             cell += step;
             t += delta;
@@ -257,15 +286,15 @@ fn shadowed(start: vec2<f32>, stop: vec2<f32>) -> bool {
             t.y += delta.y;
         }
         if all(cell == end) {
-            return false;
+            return Way(false, before);
         }
         if !blocks(cell) {
             leaving = false;
         } else if !leaving {
-            return true;
+            return Way(true, before);
         }
     }
-    return false;
+    return Way(false, before);
 }
 
 // The grid's light at a point of console cell `cell`, `frac` its position inside the cell. Walls

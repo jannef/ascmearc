@@ -452,7 +452,10 @@ ink the console shader reads the stroke's outward normal from the atlas's distan
 glyph), and `lit_at` gives the light on the stroke beside the light on the ground: each point
 light's part leans by `NORMAL_GAIN` (0.5) times how squarely the stroke faces it, so the side
 of a stroke toward a light is brighter and the far side darker; a wall, whose light is the
-grid's, leans so toward the lights about it, weighed by what each gives there (`wall_lean`).
+grid's, leans so toward the lights about it, weighed by what each gives there (`wall_lean`),
+and only toward those the game lights its face with: the open cell the light's way crosses
+just before the wall is in its reach (or the light is set in that wall or the next), so a wall
+lit from one side never leans toward a light behind it.
 The background, the glints, the particles, and the free glyphs (lit on the CPU at their centre)
 take the plain light. Each cell takes a share of the
 lights' light per channel, what basic light draws there over the falloff at its centre, so the

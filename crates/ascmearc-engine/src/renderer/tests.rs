@@ -752,6 +752,59 @@ fn a_stroke_is_brighter_on_the_side_facing_a_light() {
     assert_eq!(near, far, "basic light leans nowhere");
 }
 
+/// A wall's strokes lean only toward the lights the game lights its face with: a bar on a wall
+/// lit by a dim light on its left, its open cell on the right in no reach of the bright light
+/// behind it, is brighter on its left side, never toward the light behind it.
+#[test]
+fn a_wall_leans_only_toward_the_lights_on_its_lit_side() {
+    let Some(gpu) = gpu() else { return };
+    let bar = |ink: u8, edge: u8| Bitmap {
+        size: [8, 4],
+        pixels: [0, 0, 0, 0, edge, ink, ink, edge].repeat(4),
+    };
+    // Light 0 reaches the first cell, light 1 only the fourth: the third, open and lit, is in
+    // neither's reach, so the game lights the wall (the second) from the left alone.
+    let mut reach = vec![0u8; 6 * 3 * 8];
+    for (x, bits) in [(1, 1u32), (4, 2)] {
+        let i = (6 + x) * 8;
+        reach[i..i + 4].copy_from_slice(&bits.to_ne_bytes());
+        reach[i + 4..i + 8].copy_from_slice(&u32::from_le_bytes([128; 4]).to_ne_bytes());
+    }
+    let mut grid = dark_open_grid();
+    let wall = 6 + 2;
+    grid.flags[wall * 4] = 1 | 2 | 8;
+    grid.light[wall * 16..wall * 16 + 12]
+        .copy_from_slice(&[0.5f32; 3].map(f32::to_ne_bytes).concat());
+    let lamp = |x: f32, level: f32| PointLight {
+        at: [x, 1.5],
+        reach2: 30.0,
+        soft: false,
+        rgb: [level; 3],
+        uv: 0.0,
+    };
+    let mut frame = open_row(Light::Sources(LightSources {
+        grid,
+        reach,
+        uv_tint: [0.0; 3],
+        lights: vec![lamp(1.5, 0.3), lamp(4.5, 3.0)],
+    }));
+    frame.atlas = Some(Atlas {
+        crisp: bar(255, 0),
+        smooth: bar(255, 0),
+        sdf: bar(223, 128),
+    });
+    frame.map.params.sdf_cell = [4.0; 2];
+    frame.map.params.sdf_scale = 1.0;
+    let cells = frame.map.cells.as_mut().expect("cells");
+    cells.glyphs[4] = 1;
+    cells.fg[4..8].copy_from_slice(&WHITE);
+    let mut renderer = Renderer::new(&gpu, OFFSCREEN_FORMAT);
+    renderer.take(&mut frame);
+    let row = drawn(&gpu, &mut renderer, [16, 4]);
+    let [near, far] = [5, 6].map(|x| i32::from(row[16 + x][0]));
+    assert!(near > far + 40, "{near} {far}");
+}
+
 /// The grid's part for [`open_row`]: dark, every cell lit and open, with the margin.
 fn dark_open_grid() -> LightGrid {
     let texels = 6 * 3;
