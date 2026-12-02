@@ -344,6 +344,12 @@ impl Client {
         self.sound.maker()
     }
 
+    /// The stream makers (the music's), for the host to build and start streams with on its
+    /// set-up thread (docs/design/music.md §11.1); none with `--no-audio`.
+    pub fn streams(&mut self) -> Vec<(u16, Box<dyn crate::frontend::StreamMaker>)> {
+        self.sound.streams()
+    }
+
     /// Whether a frame will ask for a capture (`--capture` or `--clip`, not yet all asked
     /// for): such a client is for a host with no window.
     pub fn captures(&self) -> bool {

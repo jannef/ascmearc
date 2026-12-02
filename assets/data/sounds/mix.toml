@@ -59,3 +59,13 @@ plays = 2               # a turn's cap (1 to `turn.plays`)
 
 [setup]                 # §2.3
 wake = 0.25             # seconds between the set-up thread's wakes, and the longest the host waits for it at exit (0.01 to 1)
+
+[music]                 # docs/design/music.md §10.5, §11.5, §11.6, §12.3
+reference = -23.0       # LUFS a patch's root note is brought to: the music's level against the effects' (-40 to -6)
+budget = 12000000       # voice-samples a second one stream may cost: its peak times its rate (1000000 to 1000000000)
+least_rate = 44100      # Hz: a piece is never timed under this rate to fit the budget (8000 to 768000)
+fade_in = 0.0           # seconds a piece fades in over when its place begins it: one that begins from silence needs none (0 to 10)
+fade_out = 2.0          # seconds it fades out over when its place is left (0 to 10)
+mute_fade = 0.1         # seconds it fades out over when the Music row reaches 0 or the sound is switched off (0.001 to 2)
+start_delay = 1.0       # seconds of a place before its piece begins (0 to 10)
+resume_fade = 0.25      # seconds a piece resumed after a device change fades in over (0 to 2)

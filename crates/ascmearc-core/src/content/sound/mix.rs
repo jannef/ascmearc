@@ -3,7 +3,9 @@
 //! so a typing mistake cannot ask for a voice pool of millions or a negative fade. The
 //! `[loudness]` table and `[lfe].crossover` are the synthesiser's [`Loudness`], checked by it.
 //!
-//! Core reads none of it: the client's director and the engine's mixer do (§5, §6).
+//! Core reads none of it for a rule: the client's director and the engine's mixer do (§5, §6).
+//! The music loader takes `[music]`'s numbers that a piece is timed and played with into its
+//! packed bytes (docs/design/music.md §10.5).
 
 use ascmearc_synth::{Category, Loudness};
 use serde::Deserialize;
@@ -23,6 +25,7 @@ pub struct SoundMix {
     pub limiter: Limiter,
     pub reduced: Reduced,
     pub setup: Setup,
+    pub music: MusicMix,
 }
 
 /// `[voices]`: the mixer's pool (§6.1).
@@ -154,6 +157,29 @@ pub struct Setup {
     pub wake: f64,
 }
 
+/// `[music]` (docs/design/music.md §10.5, §11.5, §11.6, §12.3): the music's level, what a
+/// stream may cost, and its fades.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MusicMix {
+    /// LUFS a patch's root note is brought to: the music's level against the effects'.
+    pub reference: f64,
+    /// Voice-samples a second one stream may cost: its peak times its rate.
+    pub budget: u64,
+    /// Hz: a piece is never timed under this rate to fit the budget.
+    pub least_rate: u32,
+    /// Seconds a piece fades in over when its place begins it.
+    pub fade_in: f64,
+    /// Seconds it fades out over when its place is left.
+    pub fade_out: f64,
+    /// Seconds it fades out over when the Music row reaches 0 or the sound is switched off.
+    pub mute_fade: f64,
+    /// Seconds of a place before its piece begins.
+    pub start_delay: f64,
+    /// Seconds a piece resumed after a device change fades in over.
+    pub resume_fade: f64,
+}
+
 /// `[loudness]` as the file writes it.
 #[derive(Clone, Copy, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -186,6 +212,7 @@ struct MixFile {
     limiter: Limiter,
     reduced: Reduced,
     setup: Setup,
+    music: MusicMix,
 }
 
 /// The ranges of the numbers the synthesiser does not check, inclusive. A fade or a smoothing is
@@ -213,6 +240,21 @@ mod range {
     pub(super) const LIMITER_RELEASE: (f64, f64) = (0.01, 1.0);
     pub(super) const PRIORITY: (f64, f64) = (0.0, 9.0);
     pub(super) const WAKE: (f64, f64) = (0.01, 1.0);
+    /// The synthesiser's own: what a patch's level is measured against.
+    pub(super) const MUSIC_REFERENCE: (f64, f64) = (
+        ascmearc_synth::loudness::range::REFERENCE.min,
+        ascmearc_synth::loudness::range::REFERENCE.max,
+    );
+    pub(super) const BUDGET: (f64, f64) = (1_000_000.0, 1_000_000_000.0);
+    /// The synthesiser's rates.
+    pub(super) const LEAST_RATE: (f64, f64) = (
+        ascmearc_synth::check::range::RATE.min,
+        ascmearc_synth::check::range::RATE.max,
+    );
+    pub(super) const MUSIC_FADE: (f64, f64) = (0.0, 10.0);
+    pub(super) const MUTE_FADE: (f64, f64) = (0.001, 2.0);
+    pub(super) const START_DELAY: (f64, f64) = (0.0, 10.0);
+    pub(super) const RESUME_FADE: (f64, f64) = (0.0, 2.0);
 }
 
 /// `value` of the field `name`, if it is in `(min, max)`. A NaN is in no range.
@@ -296,6 +338,19 @@ impl MixFile {
         let plays = (1.0, f64::from(turn.plays));
         within("reduced.plays", f64::from(reduced.plays), plays)?;
         within("setup.wake", self.setup.wake, range::WAKE)?;
+        let music = self.music;
+        within("music.reference", music.reference, range::MUSIC_REFERENCE)?;
+        within("music.budget", music.budget as f64, range::BUDGET)?;
+        within(
+            "music.least_rate",
+            f64::from(music.least_rate),
+            range::LEAST_RATE,
+        )?;
+        within("music.fade_in", music.fade_in, range::MUSIC_FADE)?;
+        within("music.fade_out", music.fade_out, range::MUSIC_FADE)?;
+        within("music.mute_fade", music.mute_fade, range::MUTE_FADE)?;
+        within("music.start_delay", music.start_delay, range::START_DELAY)?;
+        within("music.resume_fade", music.resume_fade, range::RESUME_FADE)?;
         Ok(SoundMix {
             loudness,
             voices,
@@ -307,6 +362,7 @@ impl MixFile {
             limiter,
             reduced,
             setup: self.setup,
+            music,
         })
     }
 }
@@ -362,6 +418,16 @@ impl Default for SoundMix {
                 plays: 2,
             },
             setup: Setup { wake: 0.25 },
+            music: MusicMix {
+                reference: -23.0,
+                budget: 12_000_000,
+                least_rate: 44_100,
+                fade_in: 0.0,
+                fade_out: 2.0,
+                mute_fade: 0.1,
+                start_delay: 1.0,
+                resume_fade: 0.25,
+            },
         }
     }
 }

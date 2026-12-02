@@ -23,7 +23,6 @@
 
 use ascmearc_engine::audio::callback::{Callback, Samples, Streamed};
 use ascmearc_engine::audio::layout::Speaker;
-use ascmearc_engine::audio::streaming::RESUME_FADE;
 use ascmearc_engine::audio::system::{Config, Default, Listed, OnError, System, nearest};
 use ascmearc_engine::audio::{Command, Garbage, Left, Mixer, Output, Supply};
 use ascmearc_engine::frontend::{
@@ -495,7 +494,7 @@ fn a_device_of_another_rate_resumes_the_playing_slot_from_its_mark_before_the_bu
         // The shadow's control and gain went with it, and it fades in over the resume fade.
         assert_eq!(resumed.control.load(Ordering::SeqCst), 5);
         assert_eq!(resumed.set.load(Ordering::SeqCst), 0.75_f32.to_bits());
-        let fade = (RESUME_FADE * to as f32) as usize;
+        let fade = (params().resume_fade * to as f32) as usize;
         let rise = pulled(&fake, (fade + to as usize / 10).next_multiple_of(256), 256);
         let early = peak(&rise[..2 * (fade / 10).max(1)]);
         let late = peak(&rise[2 * fade..]);

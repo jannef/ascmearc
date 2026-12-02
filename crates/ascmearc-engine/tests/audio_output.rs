@@ -241,6 +241,7 @@ fn past_the_cap_a_missed_buffer_is_rendered_and_the_last_of_the_order_forgotten(
             params: levels(),
             mix: Some(MixParams {
                 cache_mb: cap_mb,
+                resume_fade: 0.25,
                 ..params()
             }),
             sounds: Some(set(6)),
@@ -288,6 +289,7 @@ fn a_buffer_larger_than_the_whole_cache_is_not_kept_and_forgets_nothing() {
         params: levels(),
         mix: Some(MixParams {
             cache_mb: cap_mb,
+            resume_fade: 0.25,
             ..params()
         }),
         sounds: Some(set(4)),

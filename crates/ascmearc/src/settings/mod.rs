@@ -36,6 +36,7 @@
 //! interface = 100
 //! game = 100
 //! alerts = 100
+//! music = 100
 //! mute_unfocused = true   # desktop: silent while another window is active
 //! mono = false            # the same in both ears
 //! speakers = "auto"       # "auto", "mono", "stereo", "2.1", "quad", "5.1", "7.1"

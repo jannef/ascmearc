@@ -30,7 +30,8 @@ impl Ui {
     }
 
     /// A volume row changed from `before` to `after`, if one did: the first changed of the
-    /// master (heard on the interface's bus), Interface, Game (on the world's), and Alerts.
+    /// master (heard on the interface's bus), Interface, Game (on the world's), and Alerts. The
+    /// Music row plays nothing: it is heard at once in the music itself.
     pub fn volume(before: &AudioSettings, after: &AudioSettings) -> Option<Ui> {
         let rows = [
             (before.master, after.master, BUS_INTERFACE),

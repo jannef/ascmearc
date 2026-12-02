@@ -7,7 +7,9 @@
 //! - `load.rs`: the files paired by stem, each piece compiled, checked, and packed, every error
 //!   naming its file and line.
 //! - `limits.rs`: `limits.toml`, every number under a ceiling in the code.
+//! - `cues.rs`: `cues.toml`, which piece plays where.
 
+pub mod cues;
 mod limits;
 mod load;
 #[cfg(test)]
@@ -15,6 +17,7 @@ mod tests;
 
 use std::sync::Arc;
 
+pub use cues::{Cue, Place};
 pub use limits::MusicLimits;
 pub(in crate::content) use load::load;
 
@@ -32,13 +35,15 @@ pub struct MusicPiece {
     pub peak: u32,
 }
 
-/// The content's pieces, in their ids' order, with the limits they were held to and the
-/// warnings their scores gave. Content with no piece has the numbers the shipped limits hold.
+/// The content's pieces, in their ids' order, with the limits they were held to, the warnings
+/// their scores gave, and the cues. Content with no piece has the numbers the shipped limits
+/// hold, and no cue.
 #[derive(Clone, Debug, Default)]
 pub struct Pieces {
     pieces: Vec<MusicPiece>,
     limits: MusicLimits,
     warnings: Vec<String>,
+    cues: Vec<Cue>,
 }
 
 impl Pieces {
@@ -50,6 +55,18 @@ impl Pieces {
     /// The piece `id`, if the content has one.
     pub fn get(&self, id: &str) -> Option<&MusicPiece> {
         self.pieces.iter().find(|piece| piece.id == id)
+    }
+
+    /// The cues (`cues.toml`), in the file's order: each names a piece of [`Pieces::all`].
+    pub fn cues(&self) -> &[Cue] {
+        &self.cues
+    }
+
+    /// The piece that plays in `place`, and its index in [`Pieces::all`], if a cue names one.
+    pub fn cue(&self, place: Place) -> Option<(usize, &MusicPiece)> {
+        let cue = self.cues.iter().find(|cue| cue.place == place)?;
+        let index = self.pieces.iter().position(|p| p.id == cue.piece)?;
+        Some((index, &self.pieces[index]))
     }
 
     /// What a piece may ask for (`limits.toml`).
