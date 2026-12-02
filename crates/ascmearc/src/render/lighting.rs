@@ -732,13 +732,12 @@ impl VisualLight {
         Some(light)
     }
 
-    /// The leans of this light for shape light (#2293), its cells `cell` pixels, leaning fully
-    /// at `full` (`ShapeLight::lean`): for one frame's glyphs, each cell's worked out once
+    /// The leans of this light for shape light (#2293), a side lighting its half fully at
+    /// `full` (`ShapeLight::lean`): for one frame's glyphs, each cell's worked out once
     /// ([`Leans::at`]).
-    pub fn leans(&self, cell: Vec2, full: f32) -> Leans<'_> {
+    pub fn leans(&self, full: f32) -> Leans<'_> {
         Leans {
             light: self,
-            cell: cell.to_array(),
             full,
             memo: RefCell::new(Vec::new()),
         }
@@ -820,38 +819,35 @@ fn transient_cells(
 }
 
 /// A frame's leans of the visual light for shape light ([`VisualLight::leans`]): each cell's
-/// (`frontend::light_lean`, the console shader's `light_lean`) worked out the first time a glyph
-/// asks for it, so a scene of many glyphs (the title's dabs) reads each cell's light once
+/// sides (`frontend::light_sides`, the console shader's `light_sides`) worked out the first
+/// time a glyph asks for it, so a scene of many glyphs (the title's dabs) reads each cell's light once
 /// (nothing is allocated before one asks: a scene whose tilt is 0 pays nothing).
 pub struct Leans<'a> {
     light: &'a VisualLight,
-    cell: [f32; 2],
     full: f32,
-    memo: RefCell<Vec<Option<[f32; 2]>>>,
+    memo: RefCell<Vec<Option<[f32; 4]>>>,
 }
 
 impl Leans<'_> {
-    /// The way the light falls across a glyph whose centre is at level position `at`
-    /// (fractional): toward where it is brighter, in the screen's directions, at most 1 long
-    /// (`frontend::light_lean_at`): at a cell's centre the lean the console lights that cell's
-    /// glyph with, between cells passing smoothly from one to the next. Zero where nothing about
-    /// it is lit.
-    pub fn at(&self, at: Vec2) -> Vec2 {
+    /// How much brighter the light is on the left, right, top, and bottom of a glyph whose
+    /// centre is at level position `at` (fractional) than on it, each 0 to 1, in the screen's
+    /// directions (`frontend::light_sides_at`): at a cell's centre the sides the console lights
+    /// that cell's glyph with, between cells passing smoothly from one to the next. Zero where
+    /// nothing about it is lit.
+    pub fn at(&self, at: Vec2) -> [f32; 4] {
         let light = self.light;
         let own = |t: [i32; 2]| {
             let Some(i) = cell_index(IVec2::ZERO, light.size, IVec2::from(t)) else {
-                return [0.0; 2];
+                return [0.0; 4];
             };
             let mut memo = self.memo.borrow_mut();
             if memo.is_empty() {
                 memo.resize(light.cells.len(), None);
             }
-            *memo[i].get_or_insert_with(|| {
-                frontend::light_lean(|t| light.luma(t), t, self.cell, self.full)
-            })
+            *memo[i].get_or_insert_with(|| frontend::light_sides(|t| light.luma(t), t, self.full))
         };
         let p = at - light.origin.as_vec2();
-        Vec2::from(frontend::light_lean_at(own, p.to_array()))
+        frontend::light_sides_at(own, p.to_array())
     }
 }
 

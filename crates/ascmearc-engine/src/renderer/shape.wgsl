@@ -1,18 +1,24 @@
-// Shape light (#2293): a lit glyph lit from one side, its half toward the light a touch brighter
-// and its far half a touch darker. Joined before the console (`console.wgsl`, the map's glyphs)
-// and the free glyphs (`free_glyph.wgsl`, the creatures and the scenes' dabs), so a glyph is lit
-// the same in either: the one function both call.
+// Shape light (#2293): a lit glyph lit from its sides, the half toward a brighter side a touch
+// brighter, and the half away from it a touch darker unless its own side is lit too. Joined
+// before the console (`console.wgsl`, the map's glyphs) and the free glyphs (`free_glyph.wgsl`,
+// the creatures and the scenes' dabs), so a glyph is lit the same in either: the one function
+// both call.
 
-// How much brighter the ink is at a point than its light alone makes it, as a factor: `lean`
-// the way the light falls across the glyph (toward where it is brighter, in the glyph's own
-// pixels: a unit direction times how strongly, at most 1; `light_lean` in `lighting.wgsl`),
-// `across` where the pixel is in its cell (-1 to 1 from the middle to either edge, in the
-// glyph's own frame). The ink on the cell's side toward the light takes up to `tilt` more and
-// the far side as much less. Exactly 1 where nothing leans; never below 0, so a far edge at full
-// tilt goes dark, not past black.
-fn shape_gain(lean: vec2<f32>, across: vec2<f32>, tilt: f32) -> f32 {
-    let side = tilt * dot(clamp(across, vec2(-1.0), vec2(1.0)), lean);
-    return max(1.0 + side, 0.0);
+// How much brighter the ink is at a point than its light alone makes it, as a factor: `sides`
+// how much brighter the light is on the glyph's left, right, top, and bottom than on it (each 0
+// to 1; `light_sides` in `lighting.wgsl`), `across` where the pixel is in its cell (-1 to 1 from
+// the middle to either edge, in the screen's directions). Each half takes its own side, less what
+// the far side has more: by one light, the near half up to `tilt` more and the far half as much
+// less; between two alike, both outer halves brighter and the middle as it was. Exactly 1 where
+// the light is even; never below 0, so a far edge at full tilt goes dark, not past black.
+fn shape_gain(sides: vec4<f32>, across: vec2<f32>, tilt: f32) -> f32 {
+    let a = clamp(across, vec2(-1.0), vec2(1.0));
+    // The side each half faces and the one it turns from: x for the left and right halves, y
+    // for the top and bottom ones.
+    let near = vec2(select(sides.x, sides.y, a.x > 0.0), select(sides.z, sides.w, a.y > 0.0));
+    let far = vec2(select(sides.y, sides.x, a.x > 0.0), select(sides.w, sides.z, a.y > 0.0));
+    let lit = near - max(far - near, vec2(0.0));
+    return max(1.0 + tilt * dot(abs(a), lit), 0.0);
 }
 
 // `color` (linear, lit) times `gain` (`shape_gain`), its hue kept and its brightest channel

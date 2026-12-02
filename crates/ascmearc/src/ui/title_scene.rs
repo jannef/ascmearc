@@ -244,7 +244,7 @@ pub(super) fn present(
         dabs.clear();
         // Shape light (#2293): the painted glyphs lit by their shapes, by the wash's light.
         let shape = content.0.shape_light();
-        let (grid, leans) = (&*grid, light.leans(grid.cell, shape.lean));
+        let (grid, leans) = (&*grid, light.leans(shape.lean));
         painting.draw(scene, now, moves, |mark| {
             let rgb = mark.rgb.min(Vec3::splat(most));
             let color = LinearRgba::new(rgb.x, rgb.y, rgb.z, mark.alpha);

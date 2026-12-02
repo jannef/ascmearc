@@ -25,8 +25,9 @@
 // Cells nothing was drawn into are transparent (background alpha 0), so layers below show through.
 //
 // Visual lighting lights the map grid's terrain per pixel; see `lighting.wgsl`. Shape light
-// (`shape.wgsl`) tilts a lit glyph's light toward the side its cell's light comes from
-// (`light_lean`); off (0) on the UI console.
+// (`shape.wgsl`) lights a lit object's glyph from the sides its cell's light comes from
+// (`light_sides`): a cell whose foreground alpha is below 1 (`TILTED_ALPHA`, an object: an item,
+// a feature; never a wall or a floor, whose glyphs make one surface); off (0) on the UI console.
 
 
 struct ConsoleParams {
@@ -59,11 +60,15 @@ struct ConsoleParams {
     // A slot of the atlas's distance field in texels, and its texels a pixel of a cell.
     sdf_cell: vec2<f32>,
     sdf_scale: f32,
-    // Shape light: the share at which the light leans fully across a cell (`light_lean`), and
-    // how much the glyph's half toward the light gains (`shape_gain`); with the tilt 0 it is off.
+    // Shape light: the share at which a side lights its half fully (`light_sides`), and how
+    // much a half gains at most (`shape_gain`); with the tilt 0 it is off.
     shape_lean: f32,
     shape_tilt: f32,
 }
+
+// A cell whose foreground alpha is below this is an object, lit by shape light: the client
+// writes 254 for it, 255 for the rest (`frontend::TILTED_ALPHA`).
+const TILTED_ALPHA: f32 = 0.998;
 
 // One grid animation (`GridAnim` in anim.rs).
 struct GridAnim {
@@ -347,7 +352,8 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
 
     let g = textureLoad(glyphs, cell, 0);
     var index = g.r | (g.g << 8u);
-    var fg = textureLoad(fg_colors, cell, 0).rgb;
+    let fg_texel = textureLoad(fg_colors, cell, 0);
+    var fg = fg_texel.rgb;
     var bg = textureLoad(bg_colors, cell, 0);
     let a = textureLoad(anims, cell, 0);
     // Depth blur radius in pixels (0: sharp).
@@ -422,11 +428,11 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     }
     // Shape light, last, as the free glyphs take it over their lit colour: on the ink only
     // (without ink the colour is not drawn).
-    if params.shape_tilt > 0.0 && light.lit && coverage > 0.0 {
-        let lean = light_lean(cell, params.cell_size, params.shape_lean);
+    if params.shape_tilt > 0.0 && fg_texel.a < TILTED_ALPHA && light.lit && coverage > 0.0 {
+        let sides = light_sides(cell, params.shape_lean);
         let half = 0.5 * params.cell_size;
         let across = (shape_local - half) / half;
-        fg = shape_lit(fg, shape_gain(lean, across, params.shape_tilt));
+        fg = shape_lit(fg, shape_gain(sides, across, params.shape_tilt));
     }
     return compose(fg, coverage, bg);
 }

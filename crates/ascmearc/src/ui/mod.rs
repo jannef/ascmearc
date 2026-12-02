@@ -452,7 +452,8 @@ fn camera_origin(view: i32, level: i32, viewer: i32) -> i32 {
 /// chest, or stairs), the bare terrain glyph gives way and does not animate, as under a creature.
 /// Only visible terrain without objects or traps animates. Visible cells keep
 /// their base colors (the shader lights them); remembered ones, objects and traps included, are
-/// dimmed here. Char and then blood the player knows of tint its cell first
+/// dimmed here. An object's cell (an item, a trap, a chest, a feature) is marked for shape
+/// light ([`Console::tilt`]); a surface's is not. Char and then blood the player knows of tint its cell first
 /// ([`scorch::charred`], [`blood::stained`]), unless `show_blood` is off.
 fn draw_map(
     grid: &mut MapGrid,
@@ -534,6 +535,17 @@ fn draw_map(
                 }
             };
             grid.console.put(sx, sy, cell);
+            // Shape light lights an object's glyph (an item, a trap, a chest, a feature on its
+            // ground), never a surface's (walls, floors, water), whose tiles would each be lit
+            // apart (`Console::tilt`).
+            if let CellView::Visible(t) | CellView::Remembered(t) = seen
+                && (top.is_some()
+                    || trap.is_some()
+                    || chest.is_some()
+                    || content.terrain(t).ground.is_some())
+            {
+                grid.console.tilt(sx, sy);
+            }
             // A dying glyph over bare terrain: the terrain's glyph gives way, as under a creature.
             if let CellView::Visible(t) | CellView::Remembered(t) = seen
                 && top.is_none()

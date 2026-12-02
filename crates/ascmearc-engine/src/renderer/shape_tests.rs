@@ -1,11 +1,12 @@
 //! Shape light (`shape.wgsl`, #2293) on a real device: a bar of white ink two pixels wide in the
 //! second of four wall cells of four pixels, lit flat cell by cell (each wall takes its own
-//! light) and brighter to the left, so the light falls across the bar from its left.
+//! light) and brighter to the left, so the light falls on the bar from its left.
 
 use super::tests::{frame, linear};
 use super::*;
 use crate::frontend::{
-    Atlas, Bitmap, Cells, GLYPH_CRISP, GLYPH_SHAPED, GlyphVertex, Light, LightGrid, light_lean_at,
+    Atlas, Bitmap, Cells, GLYPH_CRISP, GLYPH_SHAPED, GlyphVertex, Light, LightGrid, TILTED_ALPHA,
+    light_sides, light_sides_at,
 };
 
 const SIZE: [u32; 2] = [16, 4];
@@ -13,6 +14,8 @@ const WHITE: [u8; 4] = [255, 255, 255, 255];
 const BLACK: [u8; 4] = [0, 0, 0, 255];
 const LEAN: f32 = 0.5;
 const TILT: f32 = 0.6;
+/// Each column of light texels' level (the margin included): brighter to the bar's left.
+const FROM_LEFT: [f32; 6] = [1.0, 1.0, 0.8, 0.4, 0.2, 0.2];
 
 /// Slot 1: ink in its columns 1 and 2; its distance field a byte a column (outside 0.5, inside
 /// 0.875). Slot 0 far from any ink.
@@ -23,9 +26,8 @@ fn bar(ink: u8, edge: u8) -> Bitmap {
     }
 }
 
-/// The light grid: walls, lit, each column of texels (margin included) its own level.
-fn grid() -> LightGrid {
-    let levels = [1.0f32, 1.0, 0.8, 0.4, 0.2, 0.2];
+/// The light grid: walls, lit, each column of texels (margin included) at its level.
+fn grid(levels: [f32; 6]) -> LightGrid {
     let mut light = Vec::new();
     for _ in 0..3 {
         for level in levels {
@@ -39,9 +41,9 @@ fn grid() -> LightGrid {
     }
 }
 
-/// The four cells, black on black but for the bar in the second (`inked`), white; shape light
-/// at `tilt`.
-fn map(inked: bool, tilt: f32) -> Frame {
+/// The four cells, black on black but for the bar in the second (`inked`), white, an object's
+/// (`object`: marked [`TILTED_ALPHA`]) or a surface's; shape light at `tilt`.
+fn map(inked: bool, object: bool, tilt: f32) -> Frame {
     let mut frame = frame();
     frame.atlas = Some(Atlas {
         crisp: bar(255, 0),
@@ -66,9 +68,12 @@ fn map(inked: bool, tilt: f32) -> Frame {
     if inked {
         cells.glyphs[4] = 1;
         cells.fg[4..8].copy_from_slice(&WHITE);
+        if object {
+            cells.fg[7] = TILTED_ALPHA;
+        }
     }
     frame.map.cells = Some(cells);
-    frame.light = Some(Light::Grid(grid()));
+    frame.light = Some(Light::Grid(grid(FROM_LEFT)));
     let g = &mut frame.glyphs.params;
     g.clip_max = [16.0, 4.0];
     g.cell_size = [4.0; 2];
@@ -91,17 +96,49 @@ fn bar_red(picture: &[[u8; 4]]) -> [i32; 2] {
     [5, 6].map(|x| i32::from(picture[16 + x][0]))
 }
 
-/// The tilt lights the glyph's half toward the light more and its far half less: the bar's far
+/// The tilt lights an object's half toward the light more and its far half less: the bar's far
 /// column darker with it than without, the near one no darker; off, the two are alike.
 #[test]
 fn the_tilt_lights_the_half_toward_the_light() {
     let Some(gpu) = super::test_gpu::shared() else {
         return;
     };
-    let [near, far] = bar_red(&drawn(&gpu, &map(true, TILT)));
-    let [plain, other] = bar_red(&drawn(&gpu, &map(true, 0.0)));
+    let [near, far] = bar_red(&drawn(&gpu, &map(true, true, TILT)));
+    let [plain, other] = bar_red(&drawn(&gpu, &map(true, true, 0.0)));
     assert_eq!(plain, other, "off, the light leans nowhere");
     assert!(far < other && near >= plain, "{near} {plain} {far} {other}");
+}
+
+/// A surface's glyph (a wall, a floor: not marked) takes no tilt, whatever the light: its
+/// tiles would each be lit apart, seams and all.
+#[test]
+fn a_surface_takes_no_tilt() {
+    let Some(gpu) = super::test_gpu::shared() else {
+        return;
+    };
+    let surface = |tilt| drawn(&gpu, &map(true, false, tilt));
+    assert_eq!(surface(TILT), surface(0.0));
+}
+
+/// Between two lights alike, both outer halves are brighter and neither darker: each half is lit
+/// by its own side.
+#[test]
+fn between_two_lights_both_halves_are_brighter() {
+    let Some(gpu) = super::test_gpu::shared() else {
+        return;
+    };
+    let between = |tilt| {
+        let mut frame = map(true, true, tilt);
+        frame.light = Some(Light::Grid(grid([1.0, 1.0, 0.5, 1.0, 1.0, 1.0])));
+        bar_red(&drawn(&gpu, &frame))
+    };
+    let [left, right] = between(TILT);
+    let [plain_left, plain_right] = between(0.0);
+    assert_eq!(plain_left, plain_right);
+    assert!(
+        left > plain_left && right > plain_right,
+        "{left} {right} {plain_left}"
+    );
 }
 
 /// In even light nothing changes, whatever the tilt.
@@ -111,15 +148,8 @@ fn in_even_light_shape_light_changes_nothing() {
         return;
     };
     let even = |tilt: f32| {
-        let mut frame = map(true, tilt);
-        let mut grid = grid();
-        let level = 0.6f32.to_ne_bytes();
-        for texel in grid.light.chunks_mut(16) {
-            for c in 0..3 {
-                texel[c * 4..c * 4 + 4].copy_from_slice(&level);
-            }
-        }
-        frame.light = Some(Light::Grid(grid));
+        let mut frame = map(true, true, tilt);
+        frame.light = Some(Light::Grid(grid([0.6; 6])));
         drawn(&gpu, &frame)
     };
     assert_eq!(even(TILT), even(0.0));
@@ -127,20 +157,20 @@ fn in_even_light_shape_light_changes_nothing() {
 
 /// A glyph is lit by its shape the same as a free glyph (a creature on the move) as in its
 /// cell: the bar drawn by the console, and drawn as a free glyph over an empty cell in the
-/// colour the console gives it without shape light, with the lean `light_lean_at` gives at the
+/// colour the console gives it without shape light, with the sides `light_sides_at` gives at the
 /// cell's centre, match within a step.
 #[test]
 fn a_free_glyph_is_lit_by_its_shape_as_its_cell_would_be() {
     let Some(gpu) = super::test_gpu::shared() else {
         return;
     };
-    let in_cell = drawn(&gpu, &map(true, TILT));
-    let unshaped = drawn(&gpu, &map(true, 0.0))[16 + 5];
-    let grid = grid();
-    let own = |t| crate::frontend::light_lean(|t| grid.luma(t), t, [4.0; 2], LEAN);
-    let lean = light_lean_at(own, [2.5, 1.5]);
-    assert!(lean[0] < 0.0 && lean[1] == 0.0, "{lean:?}");
-    let mut free = map(false, TILT);
+    let in_cell = drawn(&gpu, &map(true, true, TILT));
+    let unshaped = drawn(&gpu, &map(true, true, 0.0))[16 + 5];
+    let grid = grid(FROM_LEFT);
+    let own = |t| light_sides(|t| grid.luma(t), t, LEAN);
+    let sides = light_sides_at(own, [2.5, 1.5]);
+    assert!(sides[0] > 0.0 && sides[1..] == [0.0; 3], "{sides:?}");
+    let mut free = map(false, true, TILT);
     let color = [
         linear(unshaped[0]),
         linear(unshaped[1]),
@@ -153,7 +183,8 @@ fn a_free_glyph_is_lit_by_its_shape_as_its_cell_would_be() {
         local,
         color,
         glyph: [1, GLYPH_CRISP | GLYPH_SHAPED, 0, 0],
-        shape: [lean[0], lean[1], TILT],
+        sides,
+        tilt: [TILT, 0.0],
         ..GlyphVertex::default()
     });
     free.glyphs.vertices = Some(vertices.to_vec());
@@ -172,20 +203,26 @@ fn a_free_glyph_is_lit_by_its_shape_as_its_cell_would_be() {
     assert!(near > far, "{near} {far}");
 }
 
-/// Between cells the lean passes smoothly from one cell's to the next; at a cell's centre it is
-/// the cell's own, and a cell not lit leans nowhere.
+/// Between cells the sides pass smoothly from one cell's to the next; at a cell's centre they
+/// are the cell's own, and a cell not lit has none.
 #[test]
-fn the_lean_between_cells_is_their_leans_weighed() {
-    let grid = grid();
+fn the_sides_between_cells_are_their_sides_weighed() {
+    let grid = grid(FROM_LEFT);
     let luma = |t| grid.luma(t);
-    let cell = [4.0; 2];
-    let own = |t| crate::frontend::light_lean(luma, t, cell, LEAN);
-    assert_eq!(light_lean_at(own, [2.5, 1.5]), own([2, 1]));
-    let half = light_lean_at(own, [3.0, 1.5]);
+    let own = |t| light_sides(luma, t, LEAN);
+    assert_eq!(light_sides_at(own, [2.5, 1.5]), own([2, 1]));
+    let half = light_sides_at(own, [3.0, 1.5]);
     let [a, b] = [own([2, 1]), own([3, 1])];
-    assert!(
-        (half[0] - 0.5 * (a[0] + b[0])).abs() < 1e-6,
-        "{half:?} {a:?} {b:?}"
-    );
-    assert_eq!(own([9, 9]), [0.0; 2]);
+    for i in 0..4 {
+        assert!(
+            (half[i] - 0.5 * (a[i] + b[i])).abs() < 1e-6,
+            "{half:?} {a:?} {b:?}"
+        );
+    }
+    assert_eq!(own([9, 9]), [0.0; 4]);
+    // The bar's cell (texel 2, 0.8) has its brighter neighbour (1.0) on the left only: half the
+    // difference over its own light over the share.
+    let [left, right, up, down] = own([2, 1]);
+    assert!((left - 0.5 * 0.2 / 0.8 / LEAN).abs() < 1e-6, "{left}");
+    assert_eq!([right, up, down], [0.0; 3]);
 }

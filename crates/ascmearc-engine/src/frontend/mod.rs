@@ -28,7 +28,8 @@ pub use input::{ButtonState, FILL_PROBE, GpuInfo, GpuKind, InputEvent, Key, KeyC
 pub use layers::{
     Atlas, BURN_TINTS, Bitmap, Burn, BurnField, BurnParams, Cells, Console, ConsoleParams,
     FIELD_LIGHT_SCALE, GRID_ANIMS, GridAnim, GridAnims, LUMA, Light, LightGrid, LightSources,
-    MAX_LIGHTS, PointLight, SDF_EDGE, SDF_RANGE, field_light_bytes, light_lean, light_lean_at,
+    MAX_LIGHTS, PointLight, SDF_EDGE, SDF_RANGE, TILTED_ALPHA, field_light_bytes, light_sides,
+    light_sides_at,
 };
 pub use particles::{CellMask, EmitterRow, KindRow, ParticleDraw, ParticleParams, Particles};
 pub use quads::{

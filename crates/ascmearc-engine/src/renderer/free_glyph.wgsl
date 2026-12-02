@@ -13,8 +13,9 @@
 // is drawn, as without the flag.
 //
 // A glyph flagged `SHAPED` takes shape light (`shape.wgsl`) over its colour, as the map's
-// glyphs take it in the console: its lean and tilt come with it (the client works the lean out
-// of the light where the glyph is, turned into the glyph's own frame).
+// glyphs take it in the console: its sides, tilt, and turn come with it (the client works the
+// sides out of the light where the glyph is; the shader turns the pixel's place into the
+// screen's directions, where the sides are).
 
 
 struct FreeGlyphParams {
@@ -80,8 +81,10 @@ struct Vertex {
     @location(6) band3: vec4<f32>,
     // A morph's second atlas slot and its blend (f32 bits).
     @location(7) morph: vec2<u32>,
-    // Shape light: the lean (the glyph's own pixels) and the tilt (`shape_gain`).
-    @location(8) shape: vec3<f32>,
+    // Shape light: the sides (left, right, up, down, the screen's) and the tilt and the turn
+    // (`shape_gain`).
+    @location(8) sides: vec4<f32>,
+    @location(9) tilt: vec2<f32>,
 };
 
 struct VertexOutput {
@@ -93,7 +96,8 @@ struct VertexOutput {
     @location(4) @interpolate(flat) band2: vec3<f32>,
     @location(5) @interpolate(flat) band3: vec3<f32>,
     @location(6) @interpolate(flat) morph: vec2<u32>,
-    @location(7) @interpolate(flat) shape: vec3<f32>,
+    @location(7) @interpolate(flat) sides: vec4<f32>,
+    @location(8) @interpolate(flat) tilt: vec2<f32>,
 };
 
 @vertex
@@ -107,7 +111,8 @@ fn vertex(vertex: Vertex) -> VertexOutput {
     out.band2 = vertex.band2.rgb;
     out.band3 = vertex.band3.rgb;
     out.morph = vertex.morph;
-    out.shape = vertex.shape;
+    out.sides = vertex.sides;
+    out.tilt = vertex.tilt;
     return out;
 }
 
@@ -205,8 +210,12 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     var color = banded(in);
     if (in.glyph.y & SHAPED) != 0u && coverage > 0.0 {
         let half = 0.5 * params.cell_size;
-        let across = (in.local - half) / half;
-        color = shape_lit(color, shape_gain(in.shape.xy, across, in.shape.z));
+        // The pixel's place in the glyph's own frame, turned into the screen's.
+        let own = clamp((in.local - half) / half, vec2(-1.0), vec2(1.0));
+        let c = cos(in.tilt.y);
+        let s = sin(in.tilt.y);
+        let across = vec2(c * own.x - s * own.y, s * own.x + c * own.y);
+        color = shape_lit(color, shape_gain(in.sides, across, in.tilt.x));
     }
     return vec4(color, in.color.a * coverage);
 }

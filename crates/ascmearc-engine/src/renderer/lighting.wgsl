@@ -297,28 +297,27 @@ fn walk(start: vec2<f32>, stop: vec2<f32>) -> Way {
     return Way(false, before);
 }
 
-// The way the grid's light falls across console cell `cell`, for shape light (`shape_gain` in
-// `shape.wgsl`): toward where it is brighter, in pixels' directions (`cell_size` a cell), a unit
-// direction times how strongly, at most 1: the difference of the cells on either side (a side
-// that is not lit counts as the cell itself) over the cell's own brightness, over `full`, the
-// share at which it leans fully. Zero on a cell that is not lit, or where the light is even. One value a cell, so a glyph is lit by one lean
-// whole; `frontend::light_lean` mirrors it for the free glyphs, which take it between cells.
-fn light_lean(cell: vec2<i32>, cell_size: vec2<f32>, full: f32) -> vec2<f32> {
+// How much brighter the grid's light is on each side of console cell `cell` than on the cell,
+// for shape light (`shape_gain` in `shape.wgsl`): left, right, up, and down, each the
+// neighbour's brightness (luma) above the cell's own (never below 0; a side that is not lit
+// counts as the cell itself), halved, over the cell's own, over `full` (the share at which a
+// side lights its half fully), at most 1. Zero on a cell that is not lit, or where the light is
+// even. One value a cell, so a glyph is lit by one set whole; `frontend::light_sides` mirrors it
+// for the free glyphs, which take it between cells.
+fn light_sides(cell: vec2<i32>, full: f32) -> vec4<f32> {
     let t = cell + vec2(MARGIN);
     if (flags_at(t).r & LIT) == 0u {
-        return vec2(0.0);
+        return vec4(0.0);
     }
     let own = lean_luma(t, 0.0);
-    let g = 0.5 * vec2(
-        lean_luma(t + vec2(1, 0), own) - lean_luma(t - vec2(1, 0), own),
-        lean_luma(t + vec2(0, 1), own) - lean_luma(t - vec2(0, 1), own),
+    let around = vec4(
+        lean_luma(t - vec2(1, 0), own),
+        lean_luma(t + vec2(1, 0), own),
+        lean_luma(t - vec2(0, 1), own),
+        lean_luma(t + vec2(0, 1), own),
     );
-    let d = g / cell_size;
-    let size = length(d);
-    if size <= 0.0 {
-        return vec2(0.0);
-    }
-    return d / size * min(length(g) / max(own, 1e-4) / max(full, 1e-6), 1.0);
+    let scale = 0.5 / max(own, 1e-4) / max(full, 1e-6);
+    return min(max(around - own, vec4(0.0)) * scale, vec4(1.0));
 }
 
 // The brightness (luma) of light grid cell `t`'s light, or `none` where it is not lit.

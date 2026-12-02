@@ -74,7 +74,7 @@ impl FreeGlyph {
         }
         let centre = grid.to_level(self.pos + grid.cell * 0.5);
         let shape = GlyphShape {
-            lean: leans.at(centre),
+            sides: leans.at(centre),
             tilt,
         };
         Self {
@@ -111,11 +111,12 @@ impl Bands {
     };
 }
 
-/// A free glyph's shape light: the way the light falls across it (toward where it is brighter,
-/// in the screen's directions, at most 1 long) and its scene's tilt (`data/shape_light.toml`).
+/// A free glyph's shape light: how much brighter the light is on its left, right, top, and
+/// bottom than on it (the screen's directions, each 0 to 1) and its scene's tilt
+/// (`data/shape_light.toml`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct GlyphShape {
-    pub lean: Vec2,
+    pub sides: [f32; 4],
     pub tilt: f32,
 }
 
@@ -263,11 +264,10 @@ fn glyph_vertices(
             | if g.under_sky { GLYPH_SKY } else { 0 }
             | if morph.is_some() { GLYPH_MORPH } else { 0 }
             | if g.shape.is_some() { GLYPH_SHAPED } else { 0 };
-        // The lean in the glyph's own frame: turned back by its turn.
-        let shape = g.shape.map_or([0.0; 3], |s| {
-            let lean = Vec2::from_angle(-g.turn).rotate(s.lean);
-            [lean.x, lean.y, s.tilt]
-        });
+        // The sides stay the screen's; the turn lets the shader find them in the glyph.
+        let (sides, tilt) = g
+            .shape
+            .map_or(([0.0; 4], [0.0; 2]), |s| (s.sides, [s.tilt, g.turn]));
         let count = u32::from(b.count.min(4));
         let glyph = [u32::from(slot(ch)), flags, count, b.drift.to_bits()];
         let morph = morph.map_or([0; 2], |m| [u32::from(slot(m.into)), m.t.to_bits()]);
@@ -285,7 +285,8 @@ fn glyph_vertices(
                 glyph,
                 bands: b.more.map(|color| color.to_f32_array()),
                 morph,
-                shape,
+                sides,
+                tilt,
             });
         }
     }

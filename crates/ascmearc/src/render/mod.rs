@@ -349,10 +349,11 @@ fn pack_cells(
         Vec::with_capacity(n * 4),
         Vec::with_capacity(n * 4),
     );
-    for (i, (((cell, anim), fx), blur)) in (console.cells().iter())
+    for (i, ((((cell, anim), fx), blur), tilted)) in (console.cells().iter())
         .zip(console.anims())
         .zip(console.fx())
         .zip(console.blur())
+        .zip(console.tilted())
         .enumerate()
     {
         match cell {
@@ -367,7 +368,9 @@ fn pack_cells(
                 );
                 let (x, y) = ((i % cols) as i32, (i / cols) as i32);
                 let clear = glass && console.is_glass(x, y, cell);
-                fg.extend_from_slice(&[f.r, f.g, f.b, 255]);
+                // An object's glyph is marked for shape light in its alpha, unused otherwise.
+                let mark = if *tilted { frontend::TILTED_ALPHA } else { 255 };
+                fg.extend_from_slice(&[f.r, f.g, f.b, mark]);
                 bg.extend_from_slice(&[b.r, b.g, b.b, if clear { 0 } else { 255 }]);
             }
             // Transparent: no glyph, background alpha 0.

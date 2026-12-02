@@ -70,7 +70,8 @@ pub struct Cells {
     pub size: [u32; 2],
     /// `Rgba8Uint`: the atlas slot (low byte, high byte), running water's flow, the depth blur.
     pub glyphs: Vec<u8>,
-    /// `Rgba8UnormSrgb`: the glyph's colour; alpha 255, or 0 on a transparent cell.
+    /// `Rgba8UnormSrgb`: the glyph's colour; alpha 255, [`TILTED_ALPHA`] on an object's cell
+    /// (shape light lights it from its sides), or 0 on a transparent cell.
     pub fg: Vec<u8>,
     /// `Rgba8UnormSrgb`: the background; alpha 255, or 0 on a transparent cell.
     pub bg: Vec<u8>,
@@ -115,7 +116,7 @@ pub struct ConsoleParams {
     /// The console shader binds the field too, so a cell's glyph can be read as distances.
     pub sdf_cell: [f32; 2],
     pub sdf_scale: f32,
-    /// Shape light (`shape.wgsl`, [`light_lean`](super::light_lean)): the share of a cell's
+    /// Shape light (`shape.wgsl`, [`light_sides`](super::light_sides)): the share of a cell's
     /// light by which it must differ across the cell to lean fully, and how much a lit glyph's
     /// half toward the light gains (the far half as much less). With `shape_tilt` 0 (the UI
     /// console's) it is off, and the console draws exactly as without it.
@@ -283,7 +284,7 @@ pub struct LightGrid {
 
 impl LightGrid {
     /// The brightness ([`LUMA`]) of cell `t`'s light where the cell is lit (its flags' first
-    /// bit), `None` where it is not or `t` is outside: what [`light_lean`] reads.
+    /// bit), `None` where it is not or `t` is outside: what [`light_sides`] reads.
     pub fn luma(&self, [x, y]: [i32; 2]) -> Option<f32> {
         let [w, h] = self.size.map(|s| s as i32);
         if x < 0 || y < 0 || x >= w || y >= h {
@@ -302,58 +303,53 @@ impl LightGrid {
     }
 }
 
+/// [`Cells::fg`]'s alpha on a cell whose glyph is an object (an item, a feature): shape light
+/// (`shape.wgsl`) lights it from its sides; a surface's glyphs (walls, floors), alpha 255, take
+/// none, or their tiles would each be lit apart, seams and all (`TILTED_ALPHA` in
+/// `console.wgsl`).
+pub const TILTED_ALPHA: u8 = 254;
+
 /// How bright a light's red, green, and blue are taken to be together (`LUMA` in
 /// `lighting.wgsl`).
 pub const LUMA: [f32; 3] = [0.2126, 0.7152, 0.0722];
 
-/// The way the light falls across cell `t` of a light grid (margin included), for shape light:
-/// `light_lean` in `lighting.wgsl`, for the free glyphs, which the shader cannot light by their
-/// cell. `luma` is a cell's brightness where it is lit ([`LightGrid::luma`]), `cell` a cell's
-/// size in pixels. Toward where the light is brighter, in pixels' directions: a unit direction
-/// times how strongly, at most 1, the difference of the cells either side (one not lit counts
-/// as `t` itself) over `t`'s own brightness, over `full` (the share at which it leans fully);
+/// How much brighter the light is on each side of cell `t` of a light grid (margin included)
+/// than on the cell itself, for shape light: `light_sides` in `lighting.wgsl`, for the free
+/// glyphs, which the shader cannot light by their cell. `luma` is a cell's brightness where it
+/// is lit ([`LightGrid::luma`]). Left, right, up, and down, each the neighbour's brightness above
+/// the cell's own (never below 0; a neighbour not lit counts as the cell itself), halved, over
+/// the cell's own, over `full` (the share at which a side lights its half fully), at most 1;
 /// zero on a cell not lit or in even light.
-pub fn light_lean(
-    luma: impl Fn([i32; 2]) -> Option<f32>,
-    t: [i32; 2],
-    cell: [f32; 2],
-    full: f32,
-) -> [f32; 2] {
+pub fn light_sides(luma: impl Fn([i32; 2]) -> Option<f32>, t: [i32; 2], full: f32) -> [f32; 4] {
     let Some(own) = luma(t) else {
-        return [0.0; 2];
+        return [0.0; 4];
     };
-    let side = |dx: i32, dy: i32| luma([t[0] + dx, t[1] + dy]).unwrap_or(own);
-    let g = [
-        0.5 * (side(1, 0) - side(-1, 0)),
-        0.5 * (side(0, 1) - side(0, -1)),
-    ];
-    let d = [g[0] / cell[0], g[1] / cell[1]];
-    let size = d[0].hypot(d[1]);
-    if size <= 0.0 {
-        return [0.0; 2];
-    }
-    let amount = (g[0].hypot(g[1]) / own.max(1e-4) / full.max(1e-6)).min(1.0);
-    [d[0] / size * amount, d[1] / size * amount]
+    let scale = 0.5 / own.max(1e-4) / full.max(1e-6);
+    [(-1, 0), (1, 0), (0, -1), (0, 1)].map(|(dx, dy)| {
+        let side = luma([t[0] + dx, t[1] + dy]).unwrap_or(own);
+        ((side - own).max(0.0) * scale).min(1.0)
+    })
 }
 
-/// The lean at `at` (cells of the light grid, fractional: cell `t` spans `t` to `t + 1`), from
-/// `lean`, each cell's ([`light_lean`]; a caller drawing many glyphs works each cell's out
+/// The sides at `at` (cells of the light grid, fractional: cell `t` spans `t` to `t + 1`), from
+/// `sides`, each cell's ([`light_sides`]; a caller drawing many glyphs works each cell's out
 /// once), between the four cells whose centres are nearest, weighed bilinearly: at a cell's
-/// centre it is that cell's, as the console lights a glyph standing there, and a glyph moving
-/// between cells passes smoothly from one cell's lean to the next.
-pub fn light_lean_at(lean: impl Fn([i32; 2]) -> [f32; 2], at: [f32; 2]) -> [f32; 2] {
+/// centre they are that cell's, as the console lights a glyph standing there, and a glyph moving
+/// between cells passes smoothly from one cell's to the next.
+pub fn light_sides_at(sides: impl Fn([i32; 2]) -> [f32; 4], at: [f32; 2]) -> [f32; 4] {
     let p = [at[0] - 0.5, at[1] - 0.5];
     let base = [p[0].floor(), p[1].floor()];
     let f = [p[0] - base[0], p[1] - base[1]];
-    let mut sum = [0.0; 2];
+    let mut sum = [0.0; 4];
     for (dx, dy) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
         let wx = if dx == 0 { 1.0 - f[0] } else { f[0] };
         let wy = if dy == 0 { 1.0 - f[1] } else { f[1] };
         let weight = wx * wy;
         if weight > 0.0 {
-            let t = [base[0] as i32 + dx, base[1] as i32 + dy];
-            let l = lean(t);
-            sum = [sum[0] + l[0] * weight, sum[1] + l[1] * weight];
+            let s = sides([base[0] as i32 + dx, base[1] as i32 + dy]);
+            for (total, side) in sum.iter_mut().zip(s) {
+                *total += side * weight;
+            }
         }
     }
     sum

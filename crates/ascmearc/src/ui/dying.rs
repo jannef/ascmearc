@@ -321,7 +321,7 @@ pub(super) fn emit(
         let c = settings.palette.apply(c, Role::Fg);
         LinearRgba::from_srgb_u8(c.r, c.g, c.b)
     };
-    let leans = light.leans(grid.cell, shape.lean);
+    let leans = light.leans(shape.lean);
     for fade in &dying.fades {
         if fade.is_done(visual.seconds) {
             continue;
