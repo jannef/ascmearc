@@ -24,7 +24,8 @@ fn refusals(code: &str) -> Vec<String> {
     let mut found = Vec::new();
     for (at, _) in code.match_indices("libm") {
         let end = at + 4;
-        let word = (at > 0 && is_word(bytes[at - 1])) || bytes.get(end).is_some_and(|&b| is_word(b));
+        let word =
+            (at > 0 && is_word(bytes[at - 1])) || bytes.get(end).is_some_and(|&b| is_word(b));
         if !word {
             found.push("libm".to_owned());
         }
@@ -51,7 +52,10 @@ fn the_module_computes_with_no_maths_of_its_own() {
     let mut read = 0;
     for entry in std::fs::read_dir(dir).expect("the sources") {
         let path = entry.expect("an entry").path();
-        let name = path.file_name().and_then(|name| name.to_str()).unwrap_or("");
+        let name = path
+            .file_name()
+            .and_then(|name| name.to_str())
+            .unwrap_or("");
         if !name.ends_with(".rs") || name.ends_with("tests.rs") {
             continue;
         }
@@ -69,7 +73,10 @@ fn the_module_computes_with_no_maths_of_its_own() {
 #[test]
 fn the_check_sees_what_it_should_refuse() {
     assert_eq!(refusals("let y = libm::sin(x);"), ["libm"]);
-    assert_eq!(refusals("let y = x.exp() + x.mul_add(a, b);"), ["exp", "mul_add"]);
+    assert_eq!(
+        refusals("let y = x.exp() + x.mul_add(a, b);"),
+        ["exp", "mul_add"]
+    );
     assert_eq!(refusals("values.map(f32::ln)"), ["ln"]);
     assert_eq!(refusals("let login = cosine.exp_value + logs(x);"), [""; 0]);
 }
