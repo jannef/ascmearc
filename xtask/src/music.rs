@@ -1,12 +1,19 @@
-//! `cargo xtask music [PIECE.abc...] [--midi] [--dump]`: compile the game's pieces (or the
-//! named `.abc` files) with the score crate, print each one's event list (`--dump`), and
-//! export it as a Standard MIDI File and a MIDI 2.0 Clip File (`--midi`) into
-//! `target/music/` (docs/design/music.md §13; docs/dev/music.md "The export").
+//! `cargo xtask music [PIECE.abc...] [--midi] [--dump] [--wav] [--rate HZ] [--seconds S]`:
+//! compile the game's pieces (or the named `.abc` files) with the score crate, print each
+//! one's event list (`--dump`), export it as a Standard MIDI File and a MIDI 2.0 Clip File
+//! (`--midi`), and render it to a WAV file (`--wav`) into `target/music/` (docs/design/music.md
+//! §10.6, §13; docs/dev/music.md "The export", "The timed score").
 //!
 //! A piece's performance is the `.toml` of its stem beside it. Without one, each voice is
 //! played on the patch `sine`, and a score with no `Q:` at its start at a quarter to 120 a
 //! minute: enough to proofread a transcription in a sequencer. `defaults.toml` is
 //! `assets/music/`'s. Nothing here is read by the game or committed.
+//!
+//! `--wav` renders with `ascmearc_music::render`, the reference every golden holds, at `--rate`
+//! (48 000 Hz unless given) for `--seconds` (a piece with no loop to its end, a looped one for
+//! its lead and two passes, unless given). Its patches are the sounds of `assets/data/sounds/`
+//! that are patches, and a plain sine at A4 named `sine` when no sound has that name. It
+//! writes the WAV only: it never plays a sound.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -14,21 +21,40 @@ use std::path::{Path, PathBuf};
 use ascmearc_score::expand::{Limits, expand, tunes};
 use ascmearc_score::perform::file::{Defaults, Performance};
 use ascmearc_score::perform::{Texts, compile};
+use ascmearc_music::{Music, Timed};
+use ascmearc_score::score::Score;
 use ascmearc_score::time::Time;
 use ascmearc_score::{dump, midi};
+use ascmearc_synth::loudness::integrated;
+use ascmearc_synth::sound::{Category, Layer, Move, PatchLimits, Wave};
+use ascmearc_synth::{Sound, validate_patch};
 
 use crate::{target_dir, workspace_root};
 
-const USAGE: &str = "usage: cargo xtask music [PIECE.abc...] [--midi] [--dump]";
+const USAGE: &str = "usage: cargo xtask music [PIECE.abc...] [--midi] [--dump] [--wav] \
+                     [--rate HZ] [--seconds S]";
 
 pub fn run(args: &[String]) -> Result<(), String> {
     let mut midi_out = false;
     let mut dump_out = false;
+    let mut wav = None;
+    let mut rate = 48_000;
+    let mut seconds = None;
     let mut pieces = Vec::new();
-    for a in args {
+    let mut words = args.iter();
+    while let Some(a) = words.next() {
+        let mut number = |name: &str| {
+            words
+                .next()
+                .and_then(|n| n.parse::<u32>().ok())
+                .ok_or_else(|| format!("{USAGE}: {name} takes a whole number"))
+        };
         match a.as_str() {
             "--midi" => midi_out = true,
             "--dump" => dump_out = true,
+            "--wav" => wav = Some(patches()?),
+            "--rate" => rate = number("--rate")?,
+            "--seconds" => seconds = Some(number("--seconds")?),
             flag if flag.starts_with("--") => return Err(format!("{USAGE}: unknown {flag}")),
             path => pieces.push(PathBuf::from(path)),
         }
@@ -87,6 +113,16 @@ pub fn run(args: &[String]) -> Result<(), String> {
                 score.bars.len()
             );
         }
+        if let Some(patches) = &wav {
+            let path = out_dir.join(format!("{stem}.wav"));
+            match render_wav(&score, patches, rate, seconds, &path) {
+                Ok(line) => println!("{stem}: {line}; wrote {}", path.display()),
+                Err(e) => {
+                    eprintln!("{stem}.wav: {e}");
+                    failed.push(format!("{stem}.wav"));
+                }
+            }
+        }
         if midi_out {
             fs::create_dir_all(&out_dir).map_err(|e| format!("{}: {e}", out_dir.display()))?;
             for (ext, bytes) in [("mid", midi::smf(&score)), ("midi2", midi::clip(&score))] {
@@ -113,6 +149,75 @@ pub fn run(args: &[String]) -> Result<(), String> {
             failed.join(", ")
         ))
     }
+}
+
+/// The patches `--wav` plays: the sounds of `assets/data/sounds/` that are patches, and a sine
+/// at A4 named `sine` unless a sound has that name.
+fn patches() -> Result<Vec<Sound>, String> {
+    let dir = workspace_root().join("assets/data/sounds");
+    let (limits, _) = crate::sfx::numbers(&dir)?;
+    let mut patches: Vec<Sound> = crate::sfx::load(&dir, &limits)?
+        .into_iter()
+        .filter(|s| validate_patch(s, &PatchLimits::CEILING).is_ok())
+        .collect();
+    if !patches.iter().any(|s| s.id == "sine") {
+        let mut sine = Sound::new(
+            "sine",
+            Category::Interface,
+            vec![Layer {
+                freq: Some(Move::fixed(440.0)),
+                attack: 0.01,
+                decay: 0.1,
+                ..Layer::new(Wave::Sine)
+            }],
+        );
+        sine.spatial = false;
+        sine.root = Some(69);
+        patches.push(sine);
+    }
+    Ok(patches)
+}
+
+/// `score` packed with `patches` and the starting numbers, rendered at `rate` for `seconds`
+/// (or its natural length), and written to `path` as a two-channel float WAV. A line of what
+/// was made.
+fn render_wav(
+    score: &Score,
+    patches: &[Sound],
+    rate: u32,
+    seconds: Option<u32>,
+    path: &Path,
+) -> Result<String, String> {
+    let packed = ascmearc_music::pack(score, patches, &Music::DEFAULT).map_err(|e| e.0)?;
+    let timed = Timed::build(&packed, rate).map_err(|e| e.0)?;
+    let frames = match seconds {
+        Some(s) => u64::from(s) * u64::from(rate),
+        None if timed.looped() => {
+            let o = timed.origins();
+            (o.origin + 2 * o.q + 1) * u64::from(timed.hold())
+        }
+        None => timed.end() * u64::from(timed.hold()),
+    };
+    let out = ascmearc_music::render(&packed, rate, &[512], frames).map_err(|e| e.0)?;
+    let left: Vec<f32> = out.iter().step_by(2).copied().collect();
+    let right: Vec<f32> = out.iter().skip(1).step_by(2).copied().collect();
+    if let Some(dir) = path.parent() {
+        fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    }
+    fs::write(path, crate::sfx::wav::encode_channels(&[&left, &right], rate))
+        .map_err(|e| format!("{}: {e}", path.display()))?;
+    let peak = out.iter().fold(0.0_f32, |m, &x| m.max(x.abs()));
+    let loudness = integrated(&[&left, &right], rate)
+        .map_or_else(|| "silent".to_string(), |l| format!("{l:.1} LUFS"));
+    Ok(format!(
+        "{:.1} s at {rate} Hz (timed at {} Hz, a hold of {}), {} voices at most, {loudness}, \
+         peak {:.1} dBFS",
+        left.len() as f64 / f64::from(rate),
+        timed.rate(),
+        timed.hold(),
+        timed.peak(),
+        20.0 * f64::from(peak.max(1e-12)).log10()
+    ))
 }
 
 fn read(path: &Path) -> Result<String, String> {

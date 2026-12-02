@@ -1,0 +1,27 @@
+# The music crate's `cargo fuzz` target (docs/design/music.md §15.5): `Timed::build` over
+# arbitrary bytes. Not a member of the workspace: libFuzzer needs a nightly toolchain, so this is
+# a dev tool run by hand with `cargo xtask fuzz timed --minutes N`, never built by CI and never
+# shipped.
+[package]
+name = "ascmearc-music-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+license = "GPL-3.0-only"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+ascmearc-music = { path = ".." }
+libfuzzer-sys = "0.4"
+
+[[bin]]
+name = "timed"
+path = "fuzz_targets/timed.rs"
+test = false
+doc = false
+bench = false
+
+# Its own workspace, so that Cargo does not look for it in the game's.
+[workspace]
