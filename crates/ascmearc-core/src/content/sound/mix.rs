@@ -68,6 +68,31 @@ pub struct Heard {
     pub faint: HeardVolume,
 }
 
+impl Heard {
+    /// The numbers of `volume`.
+    pub fn of(&self, volume: crate::noise::Volume) -> HeardVolume {
+        match volume {
+            crate::noise::Volume::Faint => self.faint,
+            crate::noise::Volume::Clear => self.clear,
+            crate::noise::Volume::Loud => self.loud,
+        }
+    }
+
+    /// The muffle classes (§5.4): the low-passes the volumes give, each once, from `loud` to
+    /// `faint`. Each sound a `heard` rule plays has a rendering at each.
+    pub fn muffles(&self) -> Vec<f64> {
+        let mut corners: Vec<f64> = Vec::new();
+        for volume in [self.loud, self.clear, self.faint] {
+            if let Some(corner) = volume.lowpass
+                && !corners.contains(&corner)
+            {
+                corners.push(corner);
+            }
+        }
+        corners
+    }
+}
+
 /// One volume of a heard sound.
 #[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -175,7 +200,11 @@ mod range {
     pub(super) const DISTANCE_DB: (f64, f64) = (0.0, 6.0);
     pub(super) const DISTANCE_MAX: (f64, f64) = (0.0, 48.0);
     pub(super) const HEARD_GAIN: (f64, f64) = (-48.0, 0.0);
-    pub(super) const HEARD_LOWPASS: (f64, f64) = (20.0, 20000.0);
+    /// The synthesiser's own: what a muffled rendering takes.
+    pub(super) const HEARD_LOWPASS: (f64, f64) = (
+        ascmearc_synth::check::range::MUFFLE.min,
+        ascmearc_synth::check::range::MUFFLE.max,
+    );
     pub(super) const SMOOTH: (f64, f64) = (0.001, 0.5);
     pub(super) const DUCK_ATTACK: (f64, f64) = (0.001, 0.5);
     pub(super) const DUCK_RELEASE: (f64, f64) = (0.01, 4.0);

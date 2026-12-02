@@ -21,6 +21,7 @@ fn domain(trigger: Trigger, content: &Content) -> Option<(Key, Vec<String>)> {
         Trigger::Spell => Key::Effect,
         Trigger::Trap => Key::Trap,
         Trigger::Status => Key::Status,
+        Trigger::Heard => Key::Heard,
         Trigger::Launch | Trigger::Level | Trigger::Fall | Trigger::Message => return None,
     };
     let values = match key {
@@ -45,6 +46,9 @@ fn line(rule: &Rule) -> String {
             }
             if e.delay != 0.0 {
                 play += &format!(" +{} s", e.delay);
+            }
+            if e.delay_per_cell != 0.0 {
+                play += &format!(" +{} s a cell", e.delay_per_cell);
             }
             play
         })

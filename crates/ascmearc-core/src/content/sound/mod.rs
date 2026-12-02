@@ -78,12 +78,16 @@ impl Sounds {
         &self.map
     }
 
-    /// The renderings the set holds: each sound's slots. (The muffle classes join them with the
-    /// rules that name a heard sound, docs/design/audio.md §5.4.)
+    /// The renderings the set holds: each sound's slots, and each slot of a sound a `heard`
+    /// rule plays again at each muffle class (docs/design/audio.md §5.4).
     pub fn buffers(&self) -> u64 {
-        (self.sounds.iter())
-            .map(|sound| u64::from(sound.variations))
-            .sum()
+        let slots = |sound: &Sound| u64::from(sound.variations.max(1));
+        let own: u64 = self.sounds.iter().map(slots).sum();
+        let heard: u64 = (self.map.heard_sounds().into_iter())
+            .filter_map(|id| self.get(id))
+            .map(slots)
+            .sum();
+        own + heard * self.mix.heard.muffles().len() as u64
     }
 
     /// Checks what the map names of the rest of the content, once it is loaded (terrain,

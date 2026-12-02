@@ -7,14 +7,15 @@
 //! Read in two steps: [`SoundMap::from_toml`] with the sounds (the file's shape, the fixed
 //! words, the sounds, the numbers), and [`SoundMap::resolve`] once the rest of the content is
 //! loaded (terrain, creature tags, damage types, effects, traps, statuses, message ids). The
-//! triggers are built one at a time (§10): `ui` (PR 6b), then the seen ones (PR 7). One not yet
-//! built (`heard`) is refused by name, as any unknown field is.
+//! triggers were built one at a time (§10): `ui` (PR 6b), the seen ones (PR 7), and `heard`
+//! (PR 8): a sound the player hears from a source they do not see, by its kind and its volume.
 //!
 //! **The rule with the most selectors wins**; two rules of one trigger with as many selectors
 //! that could both answer one happening fail the load, both named. A happening no rule matches
 //! is silent, and that is not an error.
 
 use super::super::Content;
+use crate::noise::{SoundKind, Volume};
 use crate::perception::SeenActor;
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -92,6 +93,8 @@ pub enum Trigger {
     Fall,
     /// A line new in the message log, by its message id.
     Message,
+    /// A sound heard from a source the player does not see (`PerceptionView::sounds`).
+    Heard,
 }
 
 impl Trigger {
@@ -110,6 +113,7 @@ impl Trigger {
         Trigger::Level,
         Trigger::Fall,
         Trigger::Message,
+        Trigger::Heard,
     ];
 
     /// Its name in the file.
@@ -128,6 +132,7 @@ impl Trigger {
             Trigger::Level => "level",
             Trigger::Fall => "fall",
             Trigger::Message => "message",
+            Trigger::Heard => "heard",
         }
     }
 
@@ -151,6 +156,7 @@ impl Trigger {
             Trigger::Trap => &[Key::Trap],
             Trigger::Status => &[Key::Status, Key::Began],
             Trigger::Message => &[Key::Id],
+            Trigger::Heard => &[Key::Heard, Key::Volume],
         }
     }
 }
@@ -197,10 +203,14 @@ pub enum Key {
     Began,
     /// A message's id (`items.pick_up`).
     Id,
+    /// `heard`'s `kind`: what a heard sound sounds like, a `SoundKind`'s name (`footsteps`).
+    Heard,
+    /// How loud a heard sound is: `faint`, `clear`, `loud`.
+    Volume,
 }
 
 /// How many keys there are: a happening's facts are an array of them.
-const KEYS: usize = Key::Id as usize + 1;
+const KEYS: usize = Key::Volume as usize + 1;
 
 impl Key {
     /// Its name in the file.
@@ -211,7 +221,7 @@ impl Key {
             Key::Terrain => "terrain",
             Key::Creature => "creature",
             Key::What => "what",
-            Key::Kind => "kind",
+            Key::Kind | Key::Heard => "kind",
             Key::Strike => "strike",
             Key::Damage => "damage",
             Key::Target => "target",
@@ -222,6 +232,7 @@ impl Key {
             Key::Status => "status",
             Key::Began => "began",
             Key::Id => "id",
+            Key::Volume => "volume",
         }
     }
 
@@ -237,6 +248,8 @@ impl Key {
             Key::Shape => &["burst", "bolt"],
             Key::Phase => &["cast", "impact", "linger"],
             Key::Began => &["false", "true"],
+            Key::Heard => &SoundKind::NAMES,
+            Key::Volume => &Volume::NAMES,
             Key::Terrain
             | Key::Creature
             | Key::Damage
@@ -697,6 +710,19 @@ impl SoundMap {
         (self.tags.iter().enumerate())
             .filter(|(_, tag)| actor.has_tag(content, tag))
             .fold(0, |bits, (place, _)| bits | 1 << place)
+    }
+
+    /// The sounds the `heard` rules play, each once, in the order the rules name them: the
+    /// sounds that have muffled renderings (docs/design/audio.md §5.4).
+    pub fn heard_sounds(&self) -> Vec<&str> {
+        let mut sounds: Vec<&str> = Vec::new();
+        let heard = self.rules.iter().filter(|r| r.trigger == Trigger::Heard);
+        for entry in heard.flat_map(|rule| &rule.plays) {
+            if !sounds.contains(&entry.sound.as_str()) {
+                sounds.push(&entry.sound);
+            }
+        }
+        sounds
     }
 
     /// Whether any rule answers `trigger`: the client reads nothing for a trigger no rule

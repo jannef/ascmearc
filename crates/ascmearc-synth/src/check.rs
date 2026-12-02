@@ -77,6 +77,8 @@ pub mod range {
     pub const REVERB_WIDTH: Range = Range::new(0.0, 1.0);
     /// dB: a sound's `lfe`.
     pub const LFE: Range = Range::new(-24.0, 6.0);
+    /// Hz: a muffled rendering's corner (`Voice::muffled`; the mix's `[heard]` low-passes).
+    pub const MUFFLE: Range = Range::new(20.0, 20000.0);
 
     /// Hz: a pitch, or a noise's clock, and what either may reach with jumps, vibrato, and
     /// jitter.

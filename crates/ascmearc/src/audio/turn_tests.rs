@@ -8,6 +8,7 @@ use ascmearc_core::combat::Strike;
 use ascmearc_core::content::ContentFiles;
 use ascmearc_core::content::ObjectId;
 use ascmearc_core::content::sound::{Happening, Key, Trigger};
+use ascmearc_core::noise::Volume;
 use ascmearc_core::world::ActorId;
 use ascmearc_core::{Action, AttackKind, Dir, Event, MissileEnd, Pos, SpellShape, World};
 
@@ -186,9 +187,13 @@ fn the_moments_are_the_presentations_and_without_motion_the_turns_start() {
     assert_eq!(triggers(&still), triggers(&seen));
 }
 
-/// A happening `trigger` at `at` seconds.
+/// A happening `trigger` at `at` seconds, with no place.
 fn at(at: f64, happening: Happening) -> Perceived {
-    Perceived { at, happening }
+    Perceived {
+        at,
+        happening,
+        place: None,
+    }
 }
 
 /// The sound of each request, with its moment.
@@ -378,7 +383,9 @@ fn rooms(rat: bool) -> Game {
 fn a_creature_the_player_cannot_perceive_changes_no_play() {
     // The same turns with the rat walking behind the closed door and without it: the same
     // happenings (every fact of them, also those no rule of today's map reads, such as a
-    // `creature`), and so the same plays.
+    // `creature`), and so the same plays. The rat is an unheard source as well as an unseen
+    // one: its steps do not carry through the door to the player, so core tells of no sound,
+    // and the `heard` rules (which answer footsteps) have nothing to answer.
     let settings = AudioSettings::default();
     let plays = |rat: bool| {
         let mut game = rooms(rat);
@@ -394,6 +401,7 @@ fn a_creature_the_player_cannot_perceive_changes_no_play() {
         ];
         for action in actions {
             game.apply(&action);
+            assert!(game.world.perception().sounds().is_empty(), "unheard");
             let seen = happenings(&game, true, &mut known);
             let asked = world::requests(&seen, &content, &packed, &settings, &mut count);
             all.push(asked.iter().map(|r| (r.play, r.delay)).collect::<Vec<_>>());
@@ -401,6 +409,8 @@ fn a_creature_the_player_cannot_perceive_changes_no_play() {
         }
         (perceived, all)
     };
+    let content = rooms(true).world.content().clone();
+    assert!(content.sounds().map().answers(Trigger::Heard));
     let (with, without) = (plays(true), plays(false));
     assert!(
         with.1.iter().any(|turn| !turn.is_empty()),
@@ -435,4 +445,195 @@ fn the_director_over_the_arenas_brawl() {
         }
     }
     insta::assert_snapshot!(lines.join("\n"));
+}
+
+// A storm giant walks the hall behind the closed door, nearer and farther: heard, never seen.
+const PATROL: &str = r##"
+name = "Patrol"
+ambient = [200, 200, 200, 0]
+map = '''
+##########################
+#@.+.....................#
+##########################
+'''
+[legend]
+"#" = "wall"
+"." = "floor"
+"+" = "door_closed"
+"@" = { terrain = "floor", spawn = "player" }
+"G" = { terrain = "floor", creature = "storm_giant", route = "E12 W12" }
+"##;
+
+/// The patrol's game, with the giant at `x` in the hall, or with none.
+fn patrol(giant: Option<usize>) -> Game {
+    let mut level = PATROL.to_string();
+    if let Some(x) = giant {
+        let row = "#@.+.....................#";
+        let mut walked = row.to_string();
+        walked.replace_range(x..=x, "G");
+        level = level.replace(row, &walked);
+    }
+    let mut files: ContentFiles = ascmearc_assets::files();
+    files.insert("levels/patrol.toml", &level);
+    let scenario = "name = \"Patrol\"\nstart_level = \"patrol\"\nseed = 7\n";
+    files.insert("scenarios/patrol.toml", scenario);
+    let content = Arc::new(Content::load(&files).expect("the patrol loads"));
+    let world = World::new(content, "patrol", None).expect("the patrol");
+    Game::from_world(world, "patrol-1".into())
+}
+
+#[test]
+fn a_patrol_behind_a_door_is_heard_as_core_tells_it_at_three_volumes() {
+    // What is heard is what the perception snapshot says was heard (its kind, its volume, its
+    // rough place), never more; each volume plays its muffle class's rendering at its gain.
+    let mut game = patrol(Some(8));
+    let content = game.world.content().clone();
+    let packed = Packed::of(&content);
+    let settings = AudioSettings::default();
+    let mix = content.sounds().mix();
+    let (mut known, mut count) = (Known::new(), 0);
+    let mut lines = Vec::new();
+    let mut volumes = std::collections::BTreeSet::new();
+    for turn in 0..26 {
+        game.apply(&Action::Wait);
+        let view = game.world.perception();
+        let viewer = view.viewer();
+        let told: Vec<Perceived> = (view.sounds().iter())
+            .map(|s| Perceived {
+                at: 0.0,
+                happening: (Happening::new(Trigger::Heard).word(Key::Heard, s.kind.name()))
+                    .word(Key::Volume, s.volume.name()),
+                place: Some((s.pos.x - viewer.x, s.pos.y - viewer.y)),
+            })
+            .collect();
+        // Nothing of the giant is seen: the turn's happenings are the lines it tells ("You
+        // hear footsteps to the east") and what it heard.
+        let seen = happenings(&game, true, &mut known);
+        let seen: Vec<Perceived> = (seen.into_iter())
+            .filter(|s| s.happening.trigger != Trigger::Message)
+            .collect();
+        assert_eq!(seen, told, "turn {turn}");
+        volumes.extend(view.sounds().iter().map(|s| s.volume));
+        let asked = world::requests(&seen, &content, &packed, &settings, &mut count);
+        for (heard, request) in seen.iter().zip(&asked) {
+            let volume = Volume::ALL[heard.happening.fact(Key::Volume).expect("a volume") as usize];
+            let class = mix.heard.of(volume);
+            let slot = (0..4)
+                .find(|&slot| {
+                    packed.number("step", slot, class.lowpass) == Some(request.play.buffer)
+                })
+                .expect("the step at its volume's muffle class");
+            let (dx, _) = heard.place.expect("a place");
+            lines.push(format!(
+                "turn {turn:>2}: footsteps {:<5} {dx:>3} cells  slot {slot}  muffle {:?}  gain {:.3}  pan {}",
+                volume.name(),
+                class.lowpass,
+                request.play.gain,
+                request.play.pan
+            ));
+            assert_eq!(request.play.gain, linear(class.gain));
+        }
+    }
+    assert_eq!(volumes.len(), 3, "faint, clear, and loud: {volumes:?}");
+    insta::assert_snapshot!(lines.join("\n"));
+}
+
+#[test]
+fn a_seen_happening_is_placed_and_quieter_away_and_a_heard_one_is_its_volume() {
+    // Lightning at 3 cells to the right and at 20 to the left, a pick-up (no place: in the
+    // middle), and footsteps heard at each volume: each play's buffer, gain, and pan.
+    let content = ascmearc_assets::content().expect("the built-in content");
+    let lightning = content
+        .effects()
+        .iter()
+        .position(|e| e.id == "lightning_bolt");
+    let strike = (Happening::new(Trigger::Spell).id(Key::Effect, lightning.map(|i| i as u32)))
+        .word(Key::Phase, "impact");
+    let footsteps = |volume: &str| {
+        (Happening::new(Trigger::Heard).word(Key::Heard, "footsteps")).word(Key::Volume, volume)
+    };
+    let placed = |at: f64, happening, place| Perceived {
+        at,
+        happening,
+        place: Some(place),
+    };
+    let pickup = Happening::new(Trigger::Message)
+        .id(Key::Id, content.sounds().map().message("items.pick_up"));
+    let seen = [
+        placed(0.0, strike, (3, 0)),
+        placed(1.0, strike, (-20, 4)),
+        placed(2.0, pickup, (6, 0)),
+        placed(3.0, footsteps("loud"), (2, -1)),
+        placed(4.0, footsteps("clear"), (-5, 0)),
+        placed(5.0, footsteps("faint"), (40, 0)),
+    ];
+    let mut lines = Vec::new();
+    for (name, settings) in [
+        ("stereo", AudioSettings::default()),
+        (
+            "mono",
+            AudioSettings {
+                mono: true,
+                ..AudioSettings::default()
+            },
+        ),
+    ] {
+        lines.push(format!("{name}:"));
+        let requests = director(&content, &seen, &settings);
+        for (request, (id, at)) in requests.iter().zip(heard(&content, &requests)) {
+            let play = request.play;
+            lines.push(format!(
+                "  {id:<9} at {at:.1} s  buffer {:>2}  gain {:.3}  pan {:.2}  width {}",
+                play.buffer, play.gain, play.pan, play.width
+            ));
+        }
+    }
+    insta::assert_snapshot!(lines.join("\n"));
+}
+
+#[test]
+fn delay_per_cell_waits_for_each_cell_away_and_reduced_audio_ducks_nothing() {
+    let map = include_str!("../../../../assets/data/sounds/map.toml").replace(
+        "effect = \"lightning_bolt\"\nphase = \"impact\"\nsound = \"lightning\"",
+        "effect = \"lightning_bolt\"\nphase = \"impact\"\nplay = [{ sound = \"lightning\" }, { sound = \"thunder_roll\", delay = 0.08, delay_per_cell = 0.02 }]",
+    );
+    let mut files: ContentFiles = ascmearc_assets::files();
+    files.insert("data/sounds/map.toml", &map);
+    let content = Content::load(&files).expect("loads");
+    let lightning = content
+        .effects()
+        .iter()
+        .position(|e| e.id == "lightning_bolt");
+    let strike = (Happening::new(Trigger::Spell).id(Key::Effect, lightning.map(|i| i as u32)))
+        .word(Key::Phase, "impact");
+    let settings = AudioSettings::default();
+    for (cells, place) in [(3, (3, -2)), (20, (-4, 20))] {
+        let seen = [Perceived {
+            at: 0.5,
+            happening: strike,
+            place: Some(place),
+        }];
+        let requests = director(&content, &seen, &settings);
+        let got = heard(&content, &requests);
+        assert_eq!(got[0], ("lightning".to_string(), 0.5));
+        assert_eq!(got[1].0, "thunder_roll");
+        let expected = 0.5 + 0.08 + 0.02 * f64::from(cells);
+        assert!((got[1].1 - expected).abs() < 1e-9, "{cells}: {:?}", got[1]);
+        // The lightning ducks the rest; with reduced audio nothing ducks.
+        let duck = content.sounds().get("lightning").expect("a sound").duck;
+        assert_eq!(requests[0].play.duck, linear(-duck));
+        assert!(requests[0].play.duck < 1.0);
+    }
+    let reduced = AudioSettings {
+        reduced: true,
+        ..settings
+    };
+    let seen = [Perceived {
+        at: 0.0,
+        happening: strike,
+        place: Some((1, 0)),
+    }];
+    let requests = director(&content, &seen, &reduced);
+    assert!(!requests.is_empty());
+    assert!(requests.iter().all(|r| r.play.duck == 1.0));
 }

@@ -237,3 +237,72 @@ fn each_refusal_of_the_contents_names_is_the_map_files() {
         3
     );
 }
+
+#[test]
+fn the_shipped_map_answers_what_is_heard_by_its_kind_at_every_volume() {
+    let heard = |kind: &str, volume: &str| {
+        (Happening::new(Trigger::Heard).word(Key::Heard, kind)).word(Key::Volume, volume)
+    };
+    for volume in crate::noise::Volume::NAMES {
+        assert_eq!(shipped(&heard("footsteps", volume)), ["step"], "{volume}");
+        assert_eq!(shipped(&heard("door_opened", volume)), ["door"]);
+        assert_eq!(shipped(&heard("door_closed", volume)), ["door"]);
+        assert_eq!(shipped(&heard("fighting", volume)), ["hit"]);
+        assert_eq!(shipped(&heard("thunder", volume)), ["thunder_roll"]);
+        assert!(shipped(&heard("howl", volume)).is_empty());
+    }
+    // A heard happening that says no kind matches no rule.
+    assert!(shipped(&Happening::new(Trigger::Heard)).is_empty());
+}
+
+#[test]
+fn the_heard_selectors_are_every_sound_kind_and_volume() {
+    use crate::noise::{SoundKind, Volume};
+    // `ALL` holds every kind once, in the order declared, so the words are every kind's name.
+    for (place, kind) in SoundKind::ALL.iter().enumerate() {
+        assert_eq!(*kind as usize, place);
+        assert_eq!(SoundKind::NAMES[place], kind.name());
+    }
+    assert_eq!(SoundKind::ALL.len(), SoundKind::Clang as usize + 1);
+    assert_eq!(Key::Heard.words(), Some(&SoundKind::NAMES[..]));
+    for (place, volume) in Volume::ALL.iter().enumerate() {
+        assert_eq!(*volume as usize, place);
+        assert_eq!(Volume::NAMES[place], volume.name());
+    }
+    let map = with_map(
+        r#"
+[[on]]
+event = "heard"
+kind = "bell"
+volume = ["clear", "loud"]
+sound = "door"
+"#,
+    )
+    .expect("loads");
+    let bell = |volume| {
+        (Happening::new(Trigger::Heard).word(Key::Heard, "bell")).word(Key::Volume, volume)
+    };
+    let plays = |volume| map.sounds().map().plays(&bell(volume)).len();
+    assert_eq!((plays("faint"), plays("clear"), plays("loud")), (0, 1, 1));
+    // A kind or a volume no sound has is refused, naming the file and the words.
+    let cases = [
+        (
+            "kind = \"purr\"",
+            "rule 1: `kind` `purr` is not one of footsteps, door_opened",
+        ),
+        (
+            "volume = \"deafening\"",
+            "rule 1: `volume` `deafening` is not one of faint, clear, loud",
+        ),
+        (
+            "who = \"player\"",
+            "rule 1: `who` is no selector of `heard`: its selectors are kind, volume",
+        ),
+    ];
+    for (selector, expected) in cases {
+        let text = format!("[[on]]\nevent = \"heard\"\n{selector}\nsound = \"door\"\n");
+        let error = with_map(&text).expect_err("refused");
+        assert_eq!(error.file, "data/sounds/map.toml");
+        assert!(error.message.starts_with(expected), "{}", error.message);
+    }
+}

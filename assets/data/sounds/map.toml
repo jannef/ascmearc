@@ -29,6 +29,15 @@
 #   level    the player went to another level
 #   fall     someone fell through the ice
 #   message  a line new in the message log. `id`, its message id ("items.pick_up")
+#   heard    a sound heard from a source the player does not see. `kind` (what it sounds like:
+#            "footsteps", "door_opened", "door_closed", "fighting", "bowstring", "chanting",
+#            "banging", "digging", "voice", "howl", "roar", "buzzing", "giggle", "hiss", "rattle",
+#            "scream", "wail", "shatter", "heartbeat", "bell", "explosion", "thunder", "clang"),
+#            `volume` ("faint", "clear", "loud"). It plays at its volume's gain and muffle
+#            (mix.toml's `[heard.*]`), from its rough place
+#
+# Where (docs/design/audio.md §5.4): a `spatial` sound is put left or right of the player by its
+# place, and a seen one is quieter the farther away it is (mix.toml's `[place]`).
 
 [[on]]
 event = "ui"
@@ -91,3 +100,23 @@ sound = "pickup"
 [[on]]
 event = "level"
 sound = "descend"
+
+[[on]]
+event = "heard"
+kind = "footsteps"
+sound = "step"
+
+[[on]]
+event = "heard"
+kind = ["door_opened", "door_closed"]
+sound = "door"
+
+[[on]]
+event = "heard"
+kind = "fighting"
+sound = "hit"
+
+[[on]]
+event = "heard"
+kind = "thunder"
+sound = "thunder_roll"

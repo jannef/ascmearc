@@ -10,7 +10,7 @@
 //! a play starts.
 
 use super::set::Packed;
-use super::{bus, linear};
+use super::{bus, duck, linear};
 use crate::frontend::{BUS_ALERTS, BUS_INTERFACE, BUS_WORLD, Play};
 use crate::settings::AudioSettings;
 use ascmearc_core::content::{Content, UiAct};
@@ -82,7 +82,7 @@ pub fn requests(
                 continue;
             }
             let slot = *count % sound.variations.max(1);
-            let Some(buffer) = packed.number(&entry.sound, slot) else {
+            let Some(buffer) = packed.number(&entry.sound, slot, None) else {
                 continue;
             };
             let play = Play {
@@ -96,7 +96,7 @@ pub fn requests(
                 priority: sound.priority.min(u32::from(u8::MAX)) as u8,
                 group,
                 instances: sound.instances.min(u32::from(u8::MAX)) as u8,
-                duck: linear(-sound.duck),
+                duck: duck(sound, settings),
             };
             let request = Request {
                 play,

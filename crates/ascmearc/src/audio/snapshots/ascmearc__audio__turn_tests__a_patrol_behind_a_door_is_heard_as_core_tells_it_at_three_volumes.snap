@@ -1,0 +1,29 @@
+---
+source: crates/ascmearc/src/audio/turn_tests.rs
+expression: "lines.join(\"\\n\")"
+---
+turn  0: footsteps loud    8 cells  slot 0  muffle None  gain 0.708  pan 0.24
+turn  1: footsteps loud   10 cells  slot 1  muffle None  gain 0.708  pan 0.3
+turn  2: footsteps loud   11 cells  slot 2  muffle None  gain 0.708  pan 0.33
+turn  3: footsteps loud   12 cells  slot 3  muffle None  gain 0.708  pan 0.36
+turn  4: footsteps loud   13 cells  slot 0  muffle None  gain 0.708  pan 0.39
+turn  5: footsteps loud   14 cells  slot 1  muffle None  gain 0.708  pan 0.42
+turn  6: footsteps loud   15 cells  slot 2  muffle None  gain 0.708  pan 0.45
+turn  7: footsteps clear  18 cells  slot 3  muffle Some(3000.0)  gain 0.398  pan 0.54
+turn  8: footsteps faint  20 cells  slot 0  muffle Some(1200.0)  gain 0.200  pan 0.6
+turn 10: footsteps faint  18 cells  slot 1  muffle Some(1200.0)  gain 0.200  pan 0.54
+turn 11: footsteps clear  18 cells  slot 2  muffle Some(3000.0)  gain 0.398  pan 0.54
+turn 12: footsteps clear  17 cells  slot 3  muffle Some(3000.0)  gain 0.398  pan 0.51
+turn 13: footsteps loud   15 cells  slot 0  muffle None  gain 0.708  pan 0.45
+turn 14: footsteps loud   13 cells  slot 1  muffle None  gain 0.708  pan 0.39
+turn 15: footsteps loud   12 cells  slot 2  muffle None  gain 0.708  pan 0.36
+turn 16: footsteps loud   11 cells  slot 3  muffle None  gain 0.708  pan 0.33
+turn 17: footsteps loud   10 cells  slot 0  muffle None  gain 0.708  pan 0.3
+turn 18: footsteps loud    9 cells  slot 1  muffle None  gain 0.708  pan 0.27
+turn 19: footsteps loud    8 cells  slot 2  muffle None  gain 0.708  pan 0.24
+turn 20: footsteps loud    8 cells  slot 3  muffle None  gain 0.708  pan 0.24
+turn 21: footsteps loud    9 cells  slot 0  muffle None  gain 0.708  pan 0.27
+turn 22: footsteps loud   10 cells  slot 1  muffle None  gain 0.708  pan 0.3
+turn 23: footsteps loud   11 cells  slot 2  muffle None  gain 0.708  pan 0.33
+turn 24: footsteps loud   12 cells  slot 3  muffle None  gain 0.708  pan 0.36
+turn 25: footsteps loud   13 cells  slot 0  muffle None  gain 0.708  pan 0.39
