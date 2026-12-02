@@ -1,0 +1,24 @@
+# The event map (docs/design/audio.md §5, docs/dev/audio.md): which happening plays which sound.
+#
+# Each `[[on]]` is a rule: `event`, the trigger; its selectors, each one value or a list of them
+# any one of which matches (all must match; one not given matches every happening of the
+# trigger); and `sound = "id"`, or `play = [{ sound, delay, delay_per_cell, gain }, ...]` for
+# several. `delay` is seconds (0 to 2), `delay_per_cell` seconds for each cell between the player
+# and the place (0 to 0.1), `gain` dB (-24 to 0). The rule with the most selectors wins; two that
+# could answer one happening with as many selectors fail the load. A happening no rule matches
+# is silent.
+#
+# The triggers built so far:
+#   ui   the interface. `act`: "refused" (a key that did nothing), "move" (a list's cursor),
+#        "choose", "back", "open" (a screen), "more" (the message line's --more--), "volume"
+#        (a volume row changed: it plays at the new level, on that row's own bus)
+
+[[on]]
+event = "ui"
+act = ["refused", "volume"]
+sound = "beep"
+
+[[on]]
+event = "ui"
+act = "move"
+sound = "tick"

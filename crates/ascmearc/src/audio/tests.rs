@@ -15,6 +15,9 @@ fn content() -> Arc<Content> {
     CONTENT.clone()
 }
 
+/// A frame's length: 60 a second.
+const FRAME: f32 = 1.0 / 60.0;
+
 const OPENED: InputEvent = InputEvent::AudioOpened { rate: 48000 };
 
 #[test]
@@ -23,25 +26,38 @@ fn the_mix_goes_first_and_the_set_once_a_device_is_open() {
     let mut sound = Sound::new(false);
     assert!(sound.maker().is_some());
     // The first frame: the mixer's numbers, which let the host open a device; no set yet.
-    let first = sound.frame(&settings, &content);
+    let first = sound.frame(&settings, &content, &[], FRAME, false);
     assert_eq!(first.mix, Some(mix_params(&content)));
     assert!(first.sounds.is_none() && first.plays.is_empty());
-    let second = sound.frame(&settings, &content);
+    let second = sound.frame(&settings, &content, &[], FRAME, false);
     assert!(second.mix.is_none() && second.sounds.is_none());
     // A device opens: the set, once.
     sound.event(&OPENED);
-    let set = sound.frame(&settings, &content).sounds.expect("the set");
+    let set = sound
+        .frame(&settings, &content, &[], FRAME, false)
+        .sounds
+        .expect("the set");
     assert_eq!(set.kind, ascmearc_synth::set::KIND);
-    assert!(sound.frame(&settings, &content).sounds.is_none());
+    assert!(
+        sound
+            .frame(&settings, &content, &[], FRAME, false)
+            .sounds
+            .is_none()
+    );
     // The device closes and another opens: the host kept the set, so nothing is sent again.
     sound.event(&InputEvent::AudioClosed);
-    assert!(sound.frame(&settings, &content).sounds.is_none());
+    assert!(
+        sound
+            .frame(&settings, &content, &[], FRAME, false)
+            .sounds
+            .is_none()
+    );
     sound.event(&OPENED);
-    let again = sound.frame(&settings, &content);
+    let again = sound.frame(&settings, &content, &[], FRAME, false);
     assert!(again.sounds.is_none() && again.mix.is_none());
     // Another content (the Mods screen's Apply): its set is sent; its numbers are the same.
     let other: Arc<Content> = ascmearc_assets::content().expect("loads").into();
-    let swapped = sound.frame(&settings, &other);
+    let swapped = sound.frame(&settings, &other, &[], FRAME, false);
     assert_eq!(swapped.sounds.expect("the new set").bytes, set.bytes);
     assert!(swapped.mix.is_none());
 }
@@ -55,17 +71,22 @@ fn with_the_sound_off_nothing_opens_and_nothing_is_sent() {
     };
     let mut sound = Sound::new(false);
     for _ in 0..3 {
-        let audio = sound.frame(&off, &content);
+        let audio = sound.frame(&off, &content, &[], FRAME, false);
         assert!(audio.mix.is_none() && audio.sounds.is_none());
         assert_eq!(audio.params.master, 0.0);
     }
     // Turned on: the numbers, then the set when the device has opened.
     let on = AudioSettings::default();
-    assert!(sound.frame(&on, &content).mix.is_some());
+    assert!(sound.frame(&on, &content, &[], FRAME, false).mix.is_some());
     sound.event(&OPENED);
-    assert!(sound.frame(&on, &content).sounds.is_some());
+    assert!(
+        sound
+            .frame(&on, &content, &[], FRAME, false)
+            .sounds
+            .is_some()
+    );
     // Off again: silent at once, and nothing more is sent.
-    let audio = sound.frame(&off, &content);
+    let audio = sound.frame(&off, &content, &[], FRAME, false);
     assert_eq!(audio.params.master, 0.0);
     assert!(audio.mix.is_none() && audio.sounds.is_none());
 }
@@ -76,7 +97,7 @@ fn no_audio_gives_no_maker_and_sends_nothing() {
     let mut sound = Sound::new(true);
     assert!(sound.maker().is_none());
     sound.event(&OPENED);
-    let audio = sound.frame(&AudioSettings::default(), &content);
+    let audio = sound.frame(&AudioSettings::default(), &content, &[], FRAME, false);
     assert!(audio.mix.is_none() && audio.sounds.is_none());
 }
 

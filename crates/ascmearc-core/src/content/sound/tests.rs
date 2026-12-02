@@ -372,18 +372,19 @@ fn the_numbers_files_belong_to_the_base_folder_alone() {
     let (file, message) = refusal(&files(&[(path, SHIPPED_LIMITS)]));
     assert_eq!(file, path);
     assert!(
-        message.starts_with("the sound limits and the mix are"),
+        message.starts_with("the sound limits, the mix, and the map are"),
         "{message}"
     );
 }
 
 #[test]
 fn the_rules_never_read_a_sound() {
-    // The same run with the sounds changed and the mix changed plays out the same, and a save
+    // The same run with the sounds, the mix, and the map changed plays out the same, and a save
     // stays valid: no rule reads the folder and it is not in the fingerprint.
     let mut files = ContentFiles::builtin();
     files.insert("data/sounds/interface.toml", BEEP);
     files.insert("data/sounds/magic.toml", "");
+    files.insert("data/sounds/map.toml", MAP_BEEP);
     let mix = files.get_optional("data/sounds/mix.toml").expect("shipped");
     let changed = mix
         .replace("count = 24", "count = 4")
@@ -406,4 +407,149 @@ fn the_rules_never_read_a_sound() {
         assert_eq!(a.apply(action), b.apply(action), "{action}");
         assert_eq!(a.state_hash(), b.state_hash(), "{action}");
     }
+}
+
+// The event map (`map.toml`).
+
+const MAP_BEEP: &str = r#"
+[[on]]
+event = "ui"
+act = "refused"
+sound = "beep"
+"#;
+
+/// A beep's files with the map `map`.
+fn with_map(map: &str) -> ContentFiles {
+    files(&[
+        ("data/sounds/interface.toml", BEEP),
+        ("data/sounds/map.toml", map),
+    ])
+}
+
+/// The map of a beep and `map`.
+fn map_of(map: &str) -> SoundMap {
+    load(&with_map(map)).expect("the map loads").map().clone()
+}
+
+#[test]
+fn the_shipped_map_beeps_at_a_refusal_and_a_volume_and_ticks_at_a_move() {
+    let content = crate::test_support::builtin();
+    let map = content.sounds().map();
+    let sounds = |act| -> Vec<&str> { map.ui(act).iter().map(|e| e.sound.as_str()).collect() };
+    assert_eq!(sounds(UiAct::Refused), ["beep"]);
+    assert_eq!(sounds(UiAct::Volume), ["beep"]);
+    assert_eq!(sounds(UiAct::Move), ["tick"]);
+    for silent in [UiAct::Choose, UiAct::Back, UiAct::Open, UiAct::More] {
+        assert!(map.ui(silent).is_empty(), "{silent:?}");
+    }
+    // `sound = "x"` is one play, at once, at its own level.
+    let entry = &map.ui(UiAct::Refused)[0];
+    let numbers = (entry.delay, entry.delay_per_cell, entry.gain);
+    assert_eq!(numbers, (0.0, 0.0, 0.0));
+}
+
+#[test]
+fn content_with_no_map_plays_nothing() {
+    let sounds = load(&files(&[("data/sounds/interface.toml", BEEP)])).expect("loads");
+    assert!(sounds.map().rules().is_empty());
+    assert!(sounds.map().ui(UiAct::Refused).is_empty());
+}
+
+#[test]
+fn the_rule_with_the_most_selectors_wins() {
+    let map = map_of(
+        r#"
+[[on]]
+event = "ui"
+sound = "beep"
+
+[[on]]
+event = "ui"
+act = "move"
+play = [{ sound = "beep", gain = -12, delay = 0.5 }]
+"#,
+    );
+    let entry = &map.ui(UiAct::Move)[0];
+    assert_eq!((entry.gain, entry.delay), (-12.0, 0.5));
+    assert_eq!(
+        map.ui(UiAct::Open)[0].gain,
+        0.0,
+        "the rule with no selector"
+    );
+}
+
+#[test]
+fn each_refusal_of_the_map_names_the_map_file() {
+    let rule = |body: &str| format!("[[on]]\nevent = \"ui\"\n{body}\n");
+    let cases = [
+        (
+            rule("act = \"refused\"\nsound = \"boop\""),
+            "rule 1: no sound is `boop`",
+        ),
+        (
+            rule("act = \"refsed\"\nsound = \"beep\""),
+            "rule 1: `act` `refsed` is not one of refused, move, choose, back, open, more, volume",
+        ),
+        (
+            rule("act = [\"move\", \"move\"]\nsound = \"beep\""),
+            "rule 1: `act` names `move` twice",
+        ),
+        (
+            rule(""),
+            "rule 1: a rule has `sound` or `play`, one of the two",
+        ),
+        (
+            rule("sound = \"beep\"\nplay = [{ sound = \"beep\" }]"),
+            "rule 1: a rule has `sound` or `play`, one of the two",
+        ),
+        (rule("play = []"), "rule 1: `play` is empty"),
+        (
+            rule("play = [{ sound = \"beep\", delay = 3 }]"),
+            "rule 1: `delay` is 3: it goes from 0 to 2",
+        ),
+        (
+            rule("play = [{ sound = \"beep\", delay_per_cell = 0.5 }]"),
+            "rule 1: `delay_per_cell` is 0.5: it goes from 0 to 0.1",
+        ),
+        (
+            rule("play = [{ sound = \"beep\", gain = 3 }]"),
+            "rule 1: `gain` is 3: it goes from -24 to 0",
+        ),
+        (
+            rule("act = [\"move\", \"back\"]\nsound = \"beep\"")
+                + &rule("act = \"back\"\nsound = \"beep\""),
+            "rules 1 and 2 answer the same happening with as many selectors",
+        ),
+        (
+            rule("sound = \"beep\"") + &rule("sound = \"beep\""),
+            "rules 1 and 2 answer the same happening with as many selectors",
+        ),
+    ];
+    for (text, expected) in cases {
+        let (file, message) = refusal(&with_map(&text));
+        assert_eq!(file, "data/sounds/map.toml", "{text}");
+        assert!(message.starts_with(expected), "{text}: {message}");
+    }
+    // A trigger not built yet, and a selector its trigger does not have: the file's shape.
+    for text in [
+        "[[on]]\nevent = \"step\"\nsound = \"beep\"\n".to_string(),
+        rule("who = \"player\"\nsound = \"beep\""),
+    ] {
+        let (file, message) = refusal(&with_map(&text));
+        assert_eq!(file, "data/sounds/map.toml", "{text}");
+        assert!(message.contains("unknown"), "{text}: {message}");
+    }
+    // Rules that never meet are no clash.
+    let apart =
+        rule("act = \"move\"\nsound = \"beep\"") + &rule("act = \"back\"\nsound = \"beep\"");
+    assert_eq!(map_of(&apart).rules().len(), 2);
+}
+
+#[test]
+fn the_map_belongs_to_the_base_folder_alone() {
+    let path = "campaigns/showcase/data/sounds/map.toml";
+    let (file, message) = refusal(&files(&[(path, MAP_BEEP)]));
+    assert_eq!(file, path);
+    let start = "the sound limits, the mix, and the map are";
+    assert!(message.starts_with(start), "{message}");
 }

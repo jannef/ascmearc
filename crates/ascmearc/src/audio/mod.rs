@@ -5,26 +5,37 @@
 //!
 //! - `set.rs`: the sound set packed once, and a buffer's number.
 //! - `makers.rs`: the makers given to the host.
+//! - `ui.rs`: the interface's sounds: what it did this frame, as plays by the event map.
 //!
 //! Each frame [`Sound::frame`] says the levels (from the `[audio]` settings), the mixer's
 //! numbers when they changed (from the content's mix and limits files: the first of them is
-//! what lets the host open a device), and the sound set once a device is open. With the sound
-//! off the mixer's numbers are never sent, so no device opens and nothing is rendered; turned
-//! off later, the master is 0. `--no-audio` gives the host no maker at all.
+//! what lets the host open a device), the sound set once a device is open, and the plays that
+//! start within the frame. With the sound off the mixer's numbers are never sent, so no device
+//! opens and nothing is rendered; turned off later, the master is 0. `--no-audio` gives the
+//! host no maker at all.
+//!
+//! **The schedule**: a play asked for with a delay waits here until the frame its moment falls
+//! in, and is sent with the remainder as its delay, under one frame long, so the mixer starts it
+//! to the sample (docs/design/audio.md §5.3). A sound that started less than its cooldown before
+//! does not start again (§5.5). Before the set is sent, in a capture, and with frozen visual
+//! time, nothing plays and nothing waits.
 
 mod makers;
 mod set;
+mod ui;
 
 use crate::frontend::{
     Audio, AudioParams, BUS_ALERTS, BUS_COMBAT, BUS_INTERFACE, BUS_MAGIC, BUS_WORLD, BUSES,
-    BufferMaker, InputEvent, MixParams,
+    BufferMaker, InputEvent, MixParams, Play,
 };
 use crate::settings::AudioSettings;
 use ascmearc_core::content::Content;
 use ascmearc_synth::Category;
 pub use makers::SetMaker;
 pub use set::Packed;
+use std::collections::BTreeMap;
 use std::sync::Arc;
+pub use ui::Ui;
 
 /// The client's side of the sound.
 #[derive(Debug)]
@@ -43,6 +54,14 @@ pub struct Sound {
     /// Whether the content's set has been sent. The host keeps it across devices: a device
     /// that opens again needs nothing from the client.
     sent: bool,
+    /// Seconds since the client started, by the frames' `dt`: the schedule's clock.
+    clock: f64,
+    /// Plays asked for that start in a later frame, with the moment each starts.
+    waiting: Vec<(f64, ui::Request)>,
+    /// When each sound (by its group) last started, for its cooldown.
+    started: BTreeMap<u32, f64>,
+    /// Plays asked for so far: the next play's variation slot.
+    count: u32,
 }
 
 impl Sound {
@@ -55,6 +74,10 @@ impl Sound {
             mix: None,
             packed: None,
             sent: false,
+            clock: 0.0,
+            waiting: Vec::new(),
+            started: BTreeMap::new(),
+            count: 0,
         }
     }
 
@@ -73,13 +96,25 @@ impl Sound {
         }
     }
 
-    /// This frame's sound, for `content` under `settings`.
-    pub fn frame(&mut self, settings: &AudioSettings, content: &Arc<Content>) -> Audio {
+    /// This frame's sound, for `content` under `settings`: `acts` are what the interface did,
+    /// `dt` the seconds since the last frame, and `quiet` a capture's or frozen visual time's,
+    /// in which nothing plays.
+    pub fn frame(
+        &mut self,
+        settings: &AudioSettings,
+        content: &Arc<Content>,
+        acts: &[Ui],
+        dt: f32,
+        quiet: bool,
+    ) -> Audio {
         let mut audio = Audio {
             params: params(settings),
             ..Audio::default()
         };
+        let dt = f64::from(dt.max(0.0));
+        self.clock += dt;
         if self.off || !settings.sound {
+            self.waiting.clear();
             return audio;
         }
         if !self
@@ -100,7 +135,43 @@ impl Sound {
             let packed = self.packed.get_or_insert_with(|| Packed::of(content));
             audio.sounds = Some(packed.set.clone());
         }
+        match &self.packed {
+            Some(packed) if self.sent && self.open && !quiet => {
+                let asked = ui::requests(acts, content, packed, settings, &mut self.count);
+                let now = self.clock;
+                (self.waiting).extend(asked.into_iter().map(|r| (now + r.delay, r)));
+                audio.plays = self.due(dt);
+            }
+            _ => self.waiting.clear(),
+        }
         audio
+    }
+
+    /// The plays that start before the next frame, which is taken to be as far off as this one
+    /// was from the last; a sound still in its cooldown is dropped.
+    fn due(&mut self, dt: f64) -> Vec<Play> {
+        let (now, horizon) = (self.clock, self.clock + dt);
+        let mut plays = Vec::new();
+        let started = &mut self.started;
+        self.waiting.retain(|&(at, request)| {
+            if at > horizon {
+                return true;
+            }
+            let group = request.play.group;
+            if !started
+                .get(&group)
+                .is_some_and(|&last| at - last < request.cooldown)
+            {
+                started.insert(group, at);
+                let delay = (at - now).max(0.0) as f32;
+                plays.push(Play {
+                    delay,
+                    ..request.play
+                });
+            }
+            false
+        });
+        plays
     }
 }
 
@@ -172,3 +243,5 @@ fn mix_params(content: &Content) -> MixParams {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod ui_tests;
