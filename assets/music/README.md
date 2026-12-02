@@ -2,8 +2,8 @@
 
 Scores for the game's own synthesiser, as text (ABC notation 2.1), each beside its performance
 file (the same stem, `.toml`; its fields are in `README.toml`). The game loads them with its
-content and checks every one (`docs/dev/music.md` "The loader"); no piece plays in the game yet
-(#2304). `fixture.abc` is our own, a few bars that keep the loader honest.
+content and checks every one (`docs/dev/music.md` "The loader"); `cues.toml` says which piece
+plays where. `fixture.abc` is our own, a few bars that keep the loader honest.
 
 ## The rule: public domain only, our own transcription
 
@@ -156,3 +156,54 @@ modern edition was consulted.
 
 **Performance.** `wagner_death.toml` (#2304, M4b): each voice's patch, looped from bar 16 with
 3 s of rest; its header reads each of the score's performance notes.
+
+## `tavern_set.abc`
+
+The tavern's set (#2457): what the organist of Godgifu's Gæsthūs plays on a portative organ, three
+anonymous medieval pieces in one tune of three voices, played one after another and round again.
+
+| Bars | What | Source |
+|---|---|---|
+| 1-71 | An estampie from the **Robertsbridge Codex** (London, British Library, Add. 28550, early 14th century, the oldest keyboard music that survives): "Retrove", its first punctus with both endings, two hands | Johannes Wolf (1869-1947), *Handbuch der Notationskunde* II (Leipzig: Breitkopf & Härtel, **1919**), pp. 9-11. Scan: Internet Archive [`handbuchdernotat02wolf`](https://archive.org/details/handbuchdernotat02wolf) (Wellesley College Library), leaves 33, 34, 37 |
+| 72 | **Ours**: a bar of rest | — |
+| 73-120 | **Saltarello** No. 12 of London, British Library, Add. 29987 (Italian, late 14th century): four partes, each repeated with two endings, one line | Johannes Wolf, "Die Tänze des Mittelalters", *Archiv für Musikwissenschaft* 1 (Leipzig: Breitkopf & Härtel, **1918-19**), appendix, p. 40. Scan: Internet Archive [`ArchivFrMusikwissenschaft011918-19`](https://archive.org/details/ArchivFrMusikwissenschaft011918-19), leaf 56 |
+| 121 | **Ours**: a bar of rest | — |
+| 122-169 | **"Sumer is icumen in"** (London, British Library, Harley 978, f. 11v, 13th century): the rota's tune once (Cantus I) over the two voices of the pes | W. S. Rockstro (1823-1895), "Sumer is icumen in", in George Grove (ed.), *A Dictionary of Music and Musicians* III (London: Macmillan, **1883**), pp. 766-767. Scan: Internet Archive [`dictionaryofmusi03grov`](https://archive.org/details/dictionaryofmusi03grov) (Harold B. Lee Library), leaves 808-809. Set beside the colour facsimile of the manuscript's page in J. B. Hurry, *Sumer is icumen in* (London: Novello, 1914): [`sumerisicumenin00hurruoft`](https://archive.org/details/sumerisicumenin00hurruoft), leaf 6 |
+
+The tempos are ours too: none of the prints has a metronome mark. The editions are of 1883, 1918-19
+and 1919 (the 1928 rule of design §3.3), and the music itself is medieval. The Internet Archive
+items state no licence beyond their public-domain marks. No modern edition, MIDI, MusicXML or
+recording was consulted; IMSLP was not used.
+
+**Why these editions.** Wolf's are the earliest modern-notation editions of the two dances (the
+manuscripts' own notation, a keyboard tablature and Italian trecento notation, would be our own
+reading of the sources, which an edition already did); Wolf prints only the first punctus of
+"Retrove", so the estampie here is that punctus. Rockstro's Grove score is the one the article
+calls "our own score in modern notation" from the manuscript, with its original words; his later
+version in Hurry's book "takes liberties both with the words and the music", so it was not used.
+
+**Status: transcribed and proofread.** Each piece was transcribed by one reader and proofread
+bar by bar against the scan by another, independent reader, from the last bar backwards (the
+saltarello's clef decided again from the glyph; the rota's bars at the page's edge read from the
+next cantus, four bars later): no discrepancy was found. The readings still open are listed in
+the file's header.
+
+**One tune.** The three pieces are one tune so that the set loops as one piece: `[loop] from =
+"1@1"` with 2 s of rest takes the rota's last bar back into the estampie. Inline `M:`, `K:` and
+`Q:` fields change the meter, the key and the tempo at each join.
+
+**Conventions,** besides the *Vorspiel*'s:
+
+- Three voices: `Hi` (the estampie's right hand, the saltarello's line, the rota's tune), `Lo`
+  (the estampie's left hand, the pes's first voice) and `Pes` (the pes's second voice). A voice
+  with nothing to play in a piece rests through it, with the piece's repeats.
+- Each print's own pitch: the saltarello lies between G3 and G4, as Wolf prints it in the alto
+  clef.
+- Wolf's ornament sign over a note in the estampie (a short zigzag, the tablature's sign) is
+  `!pralltriller!`; abcjs plays it as notes, which is the oracle's one listed difference.
+- Wolf's editorial bar in each pars of the saltarello (his repetition of the bar before, under a
+  corner bracket, "for the regularity of the period") is kept, as printed.
+
+**Performance.** `tavern_set.toml`: every voice on the `portative` (`data/sounds/organ.toml`:
+four harmonic partials, a gentle chiff of the octave and the twelfth at the attack, a little
+wind), the hands placed close together, the low voices 4 dB under the tune; no cue yet.

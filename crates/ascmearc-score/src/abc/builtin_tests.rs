@@ -10,6 +10,7 @@ use super::parse;
 
 const VORSPIEL: &str = include_str!("../../../../assets/music/rheingold_vorspiel.abc");
 const DEATH: &str = include_str!("../../../../assets/music/wagner_death.abc");
+const TAVERN: &str = include_str!("../../../../assets/music/tavern_set.abc");
 
 fn the_tune(text: &str) -> Tune {
     let parsed = match parse(text) {
@@ -169,5 +170,34 @@ fn the_death_music_states_its_provenance_and_accidentals() {
         assert_eq!(texts.len(), 1, "one {letter}: field, got {texts:?}");
     }
     assert!(header_texts(&tune, 'C')[0].contains("1883"));
+    assert!(states_propagate_accidentals(&tune));
+}
+
+/// The tavern's set (#2457): the Robertsbridge estampie, the saltarello of Add. 29987, and
+/// "Sumer is icumen in", one tune on three voices, each source named.
+#[test]
+fn the_tavern_set_parses_with_3_voices_and_states_its_provenance() {
+    let tune = the_tune(TAVERN);
+    // Each voice is declared in the header's list, then named again where its music starts.
+    let mut voices = declared_voices(&tune);
+    voices.sort();
+    voices.dedup();
+    assert_eq!(voices, ["Hi", "Lo", "Pes"]);
+    let bars = bars_per_voice(&tune);
+    assert_eq!(
+        bars.keys().cloned().collect::<Vec<_>>(),
+        ["Hi", "Lo", "Pes"]
+    );
+    for letter in ['C', 'S', 'Z'] {
+        let texts = header_texts(&tune, letter);
+        assert_eq!(texts.len(), 1, "one {letter}: field, got {texts:?}");
+    }
+    let source = &header_texts(&tune, 'S')[0];
+    for edition in ["1919", "1918-19", "1883"] {
+        assert!(
+            source.contains(edition),
+            "S: names the edition of {edition}"
+        );
+    }
     assert!(states_propagate_accidentals(&tune));
 }
