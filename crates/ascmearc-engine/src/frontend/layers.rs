@@ -117,14 +117,16 @@ pub struct ConsoleParams {
     pub sdf_scale: f32,
     /// Shape light (`shape.wgsl`, [`light_lean`](super::light_lean)): how much the side of a
     /// lit glyph's stroke facing the light gains (and the far side loses) on its bevel, how
-    /// much more its rim on the lit side, the bevel's width in pixels of the cell, and the share
-    /// of a cell's light by which it must differ across the cell to lean fully. With
-    /// `shape_strength` and `shape_rim` both 0 (the UI console's) it is off, and the console
-    /// draws exactly as without it.
+    /// much more its rim on the lit side, the bevel's width in pixels of the cell, the share
+    /// of a cell's light by which it must differ across the cell to lean fully, and how much
+    /// the glyph's side toward the light gains across the whole glyph (the far side as much
+    /// less). With `shape_strength` and `shape_rim` both 0 (the UI console's) it is off, and
+    /// the console draws exactly as without it.
     pub shape_strength: f32,
     pub shape_rim: f32,
     pub shape_bevel: f32,
     pub shape_lean: f32,
+    pub shape_tilt: f32,
 }
 
 /// The map console's burn mask (#2400, #2421): the console burnt away pixel by pixel, in pieces

@@ -33,8 +33,10 @@ struct FreeGlyphParams {
     // A slot of the distance field in texels, and its texels a pixel of a cell.
     sdf_cell: vec2<f32>,
     sdf_scale: f32,
-    // Shape light's bevel, in pixels of the cell (`shape_gain`).
+    // Shape light's bevel, in pixels of the cell, and how much a glyph's side toward the light
+    // gains (`shape_gain`).
     shape_bevel: f32,
+    shape_tilt: f32,
 }
 
 // Glyph flag: whole-pixel position at scale 1, so read the 1:1 atlas.
@@ -224,7 +226,17 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     }
     var color = banded(in);
     if (in.glyph.y & SHAPED) != 0u && coverage > 0.0 {
-        let gain = shape_gain(glyph_field(in), in.shape.xy, in.shape.z, in.shape.w, params.shape_bevel);
+        let half = 0.5 * params.cell_size;
+        let across = (in.local - half) / half;
+        let gain = shape_gain(
+            glyph_field(in),
+            in.shape.xy,
+            in.shape.z,
+            in.shape.w,
+            params.shape_bevel,
+            across,
+            params.shape_tilt,
+        );
         color = shape_lit(color, gain);
     }
     return vec4(color, in.color.a * coverage);

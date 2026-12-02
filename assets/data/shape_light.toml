@@ -11,7 +11,12 @@
 #              further in, is lit as without shape light); the rim is its outer half
 # lean         how much the light must differ across a cell for its glyph to lean fully toward
 #              the brighter side: the difference of the cells on its two sides as a share of its
-#              own light (0.15: 15 %); a smaller difference leans as much less
+#              own light (0.05: 5 %); a smaller difference leans as much less
+# tilt         how much more light the half of a leaning glyph toward the light takes at most,
+#              across the whole glyph (its far half as much less): the glyph lit from one side.
+#              A stroke is a pixel or two wide at the font's sizes, too thin for its bevel alone
+#              to show which way it faces; this does. 0 to 1, in the scenes whose strength or
+#              rim is above 0
 # [map]        a run's map: its glyphs, and the creatures and the player as they move
 # [title]      the title scene's painted glyphs
 # [death]      the death scene: the map turned to paper, and the fire's and the paper's dabs
@@ -19,19 +24,22 @@
 #              how much less the far side; 0 to 1
 #   rim        how much more again the lit edge takes at most; 0 to 1
 #
-# Keep it subtle: a few percent where the light falls across a glyph, nothing in even light.
+# Visible but not embossed: beside a light a glyph's near half plainly brighter than its far half
+# (the owner, 2026-12-02: the first numbers, a few percent, showed nothing); nothing in even light.
+# Past about tilt 0.8 with strength 0.45 the far edge of a bright glyph goes black.
 
 bevel = 0.12
-lean = 0.15
+lean = 0.05
+tilt = 0.6
 
 [map]
-strength = 0.15
-rim = 0.10
+strength = 0.3
+rim = 0.3
 
 [title]
-strength = 0.15
-rim = 0.10
+strength = 0.3
+rim = 0.3
 
 [death]
-strength = 0.15
-rim = 0.10
+strength = 0.3
+rim = 0.3

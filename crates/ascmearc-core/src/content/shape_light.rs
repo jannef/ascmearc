@@ -5,7 +5,8 @@
 //! docs/dev/rendering.md "Shape light"). Without the file nothing is. Presentation only: no
 //! rule reads it, so it is not in the content fingerprint.
 //!
-//! Load-time checks: every number is finite, the strengths and rims 0 to 1, the bevel above 0.
+//! Load-time checks: every number is finite, the strengths, rims, and tilt 0 to 1, the bevel
+//! above 0.
 
 use super::ContentError;
 use serde::Deserialize;
@@ -19,6 +20,9 @@ pub struct ShapeLight {
     /// The share of a cell's light by which the light on its two sides must differ for a glyph
     /// there to lean fully toward the brighter side; less leans less.
     pub lean: f32,
+    /// How much more light the side of a leaning glyph toward the light takes at most across the
+    /// whole glyph, and how much less its far side (a scene with shape light on).
+    pub tilt: f32,
     /// A run's map, its creatures and the player.
     pub map: ShapeStrength,
     /// The title scene's painted glyphs.
@@ -50,6 +54,7 @@ impl ShapeStrength {
 struct File {
     bevel: f32,
     lean: f32,
+    tilt: f32,
     #[serde(default)]
     map: ShapeStrength,
     #[serde(default)]
@@ -68,6 +73,9 @@ pub(super) fn parse(path: &str, text: &str) -> Result<ShapeLight, ContentError> 
     if !(file.lean.is_finite() && file.lean > 0.0) {
         return Err(err("`lean` is a share, above 0".into()));
     }
+    if !(0.0..=1.0).contains(&file.tilt) {
+        return Err(err("`tilt` is 0 to 1".into()));
+    }
     let scenes = [
         ("map", file.map),
         ("title", file.title),
@@ -81,6 +89,7 @@ pub(super) fn parse(path: &str, text: &str) -> Result<ShapeLight, ContentError> 
     Ok(ShapeLight {
         bevel: file.bevel,
         lean: file.lean,
+        tilt: file.tilt,
         map: file.map,
         title: file.title,
         death: file.death,
@@ -92,12 +101,13 @@ mod tests {
     use super::*;
     use crate::test_support::builtin as content;
 
-    const SHAPE: &str = "bevel = 0.1\nlean = 0.2\n\n[map]\nstrength = 0.1\nrim = 0.05\n";
+    const SHAPE: &str =
+        "bevel = 0.1\nlean = 0.2\ntilt = 0.3\n\n[map]\nstrength = 0.1\nrim = 0.05\n";
 
     #[test]
     fn reads_the_bevel_and_each_scene() {
         let shape = parse("shape_light.toml", SHAPE).expect("parses");
-        assert_eq!((shape.bevel, shape.lean), (0.1, 0.2));
+        assert_eq!((shape.bevel, shape.lean, shape.tilt), (0.1, 0.2, 0.3));
         assert_eq!((shape.map.strength, shape.map.rim), (0.1, 0.05));
         assert!(shape.map.is_on());
         assert!(!shape.title.is_on(), "a scene left out is off");
@@ -109,6 +119,7 @@ mod tests {
             SHAPE.replace("bevel = 0.1", "bevel = 0"),
             SHAPE.replace("bevel = 0.1\n", ""),
             SHAPE.replace("lean = 0.2", "lean = 0"),
+            SHAPE.replace("tilt = 0.3", "tilt = 1.5"),
             SHAPE.replace("strength = 0.1", "strength = -0.1"),
             SHAPE.replace("rim = 0.05", "rim = 2"),
             SHAPE.replace("rim = 0.05", "rim = 0.05\nglow = 1"),
@@ -117,12 +128,14 @@ mod tests {
         }
     }
 
-    /// The shipped file loads with the built-in content and lights every scene, subtly.
+    /// The shipped file loads with the built-in content and lights every scene, visibly but
+    /// short of embossed.
     #[test]
-    fn the_shipped_file_lights_every_scene_subtly() {
+    fn the_shipped_file_lights_every_scene_short_of_embossed() {
         let shape = *content().shape_light();
+        assert!(shape.tilt > 0.0 && shape.tilt <= 0.5, "{shape:?}");
         for s in [shape.map, shape.title, shape.death] {
-            assert!(s.is_on() && s.strength <= 0.25 && s.rim <= 0.25, "{s:?}");
+            assert!(s.is_on() && s.strength <= 0.6 && s.rim <= 0.35, "{s:?}");
         }
     }
 }

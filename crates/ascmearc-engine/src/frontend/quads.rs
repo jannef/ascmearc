@@ -95,8 +95,10 @@ pub struct FreeGlyphParams {
     /// its texels a pixel of a cell.
     pub sdf_cell: [f32; 2],
     pub sdf_scale: f32,
-    /// Shape light's bevel, in pixels of the cell ([`GLYPH_SHAPED`]).
+    /// Shape light's bevel, in pixels of the cell, and how much a glyph's side toward the light
+    /// gains across the whole glyph ([`GLYPH_SHAPED`]).
     pub shape_bevel: f32,
+    pub shape_tilt: f32,
 }
 
 /// The glow layer, drawn twice from the same quads: under the free glyphs (the halos) and over

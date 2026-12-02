@@ -566,15 +566,15 @@ impl MapPresentation {
         glow::compose(resend, glows, glyphs, shared.font, shared.atlas, sent)
     }
 
-    /// The free-glyph layer for the frame (`Frame::glyphs`); `bevel` is shape light's, in
-    /// cell widths.
+    /// The free-glyph layer for the frame (`Frame::glyphs`); `shape` is the shape light whose
+    /// bevel and tilt it takes.
     pub(crate) fn pack_glyphs(
         &mut self,
         resend: bool,
-        bevel: f32,
+        shape: &ShapeLight,
         shared: Shared,
     ) -> frontend::FreeGlyphs {
-        free_glyph::compose(resend, bevel, &self.free, shared.atlas, &mut self.free_sent)
+        free_glyph::compose(resend, shape, &self.free, shared.atlas, &mut self.free_sent)
     }
 
     /// The particle layer for the frame (`Frame::particles`): the parameters, and what changed

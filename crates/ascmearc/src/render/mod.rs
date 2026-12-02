@@ -289,6 +289,7 @@ impl Rendering {
                 shape_rim: 0.0,
                 shape_bevel: 0.0,
                 shape_lean: 0.0,
+                shape_tilt: 0.0,
             }
         };
         let screen = Rect::from_corners(Vec2::ZERO, layout.window.as_vec2());
@@ -300,6 +301,7 @@ impl Rendering {
             shape_rim: shape.0.rim,
             shape_bevel: shape.1.bevel * layout.cell.x as f32,
             shape_lean: shape.1.lean,
+            shape_tilt: shape.1.tilt,
             ..params(
                 &grid.console,
                 grid.origin,

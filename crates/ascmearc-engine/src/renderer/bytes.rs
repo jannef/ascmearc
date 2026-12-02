@@ -127,6 +127,7 @@ pub(super) fn console(p: &ConsoleParams) -> Packed {
         .f32("shape_rim", p.shape_rim)
         .f32("shape_bevel", p.shape_bevel)
         .f32("shape_lean", p.shape_lean)
+        .f32("shape_tilt", p.shape_tilt)
         .end(8)
 }
 
@@ -208,6 +209,7 @@ pub(super) fn glyphs(p: &FreeGlyphParams) -> Packed {
         .vec2("sdf_cell", p.sdf_cell)
         .f32("sdf_scale", p.sdf_scale)
         .f32("shape_bevel", p.shape_bevel)
+        .f32("shape_tilt", p.shape_tilt)
         .end(8)
 }
 

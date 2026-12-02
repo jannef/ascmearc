@@ -15,6 +15,7 @@ const STRENGTH: f32 = 0.3;
 const RIM: f32 = 0.1;
 const BEVEL: f32 = 1.0;
 const LEAN: f32 = 0.5;
+const TILT: f32 = 0.2;
 
 /// Slot 1: ink in its columns 1 and 2; its distance field a byte a column (outside 0.5, inside
 /// 0.875). Slot 0 far from any ink.
@@ -60,6 +61,7 @@ fn map(inked: bool, strength: f32, rim: f32) -> Frame {
     p.shape_rim = rim;
     p.shape_bevel = BEVEL;
     p.shape_lean = LEAN;
+    p.shape_tilt = TILT;
     let mut cells = Cells {
         size: [4, 1],
         glyphs: vec![0; 16],
@@ -79,6 +81,7 @@ fn map(inked: bool, strength: f32, rim: f32) -> Frame {
     g.sdf_cell = [4.0; 2];
     g.sdf_scale = 1.0;
     g.shape_bevel = BEVEL;
+    g.shape_tilt = TILT;
     frame
 }
 
@@ -107,6 +110,26 @@ fn a_stroke_facing_the_light_is_brighter_in_basic_light() {
     let [plain, other] = bar_red(&drawn(&gpu, &map(true, 0.0, 0.0)));
     assert_eq!(plain, other, "off, the light leans nowhere");
     assert!(near > plain && far < plain, "{near} {plain} {far}");
+}
+
+/// The tilt lights the glyph's half toward the light more and its far half less, on top of
+/// the bevel: the bar's far column darker with it than without, the near one no darker.
+#[test]
+fn the_tilt_lights_the_half_toward_the_light() {
+    let Some(gpu) = super::test_gpu::shared() else {
+        return;
+    };
+    let tilted = |tilt: f32| {
+        let mut frame = map(true, STRENGTH, RIM);
+        frame.map.params.shape_tilt = tilt;
+        bar_red(&drawn(&gpu, &frame))
+    };
+    let [near, far] = tilted(0.6);
+    let [flat_near, flat_far] = tilted(0.0);
+    assert!(
+        far < flat_far && near >= flat_near,
+        "{near} {flat_near} {far} {flat_far}"
+    );
 }
 
 /// In even light nothing changes, whatever the strength.

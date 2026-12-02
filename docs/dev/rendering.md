@@ -599,10 +599,15 @@ the cell itself), as a direction in pixels times how strongly, the difference ov
 own brightness over `lean` (the share at which it leans fully), at most 1; one lean a cell, so a glyph is lit by one lean whole, and none in even
 light. The stroke's shape is the atlas's distance field about the pixel
 (`sdf.wgsl::sdf_shape`: the distance and the gradient, the outward normal). `shape.wgsl::shape_gain`
-then scales the lit ink: `1 + strength · bevel · (n · lean) + rim · edge · max(n · lean, 0)`,
-where `bevel` falls from 1 at the ink's edge to 0 `bevel` cell widths inside it (a stroke's
-middle stays as its light makes it) and `edge` over its outer half: the side facing the light a
-touch brighter, the far side darker, a faint rim on the lit edge. It applies last, over the lit colour,
+then scales the lit ink: `1 + strength · bevel · (n · lean) + rim · edge · max(n · lean, 0) +
+tilt · (across · lean)`, at least 0, where `bevel` falls from 1 at the ink's edge to 0 `bevel`
+cell widths inside it (a stroke's middle stays as its light makes it), `edge` over its outer
+half, and `across` is where the pixel lies in its cell, −1 to 1 from the middle to either edge:
+each stroke's side facing the light brighter and the far side darker, a rim on the lit edge, and
+the whole glyph's half toward the light brighter than its far half. The tilt is what shows at
+the font's sizes, where a stroke is a pixel or two wide, too thin for its bevel alone to show
+which way it faces (the owner, 2026-12-02, of the first, bevel-only numbers: "I see no
+difference"). It applies last, over the lit colour,
 its hue kept and its brightest channel held at 1 (`shape_lit`: shape light alone blooms
 nothing); a glyph already past 1 (a glowing one) is left as it is. Remembered (unlit) cells take none. In dynamic light the lean is the
 grid's alone (the point lights are not in it): their own lean is the glyph normals above.

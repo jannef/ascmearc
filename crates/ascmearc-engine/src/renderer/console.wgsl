@@ -60,12 +60,14 @@ struct ConsoleParams {
     sdf_cell: vec2<f32>,
     sdf_scale: f32,
     // Shape light: how much a stroke's side facing the light gains, the rim's, the bevel's
-    // width in pixels of the cell (`shape_gain`), and the share at which the light leans fully
-    // (`light_lean`); with the first two 0 it is off.
+    // width in pixels of the cell (`shape_gain`), the share at which the light leans fully
+    // (`light_lean`), and how much the glyph's side toward the light gains; with the first two
+    // 0 it is off.
     shape_strength: f32,
     shape_rim: f32,
     shape_bevel: f32,
     shape_lean: f32,
+    shape_tilt: f32,
 }
 
 // One grid animation (`GridAnim` in anim.rs).
@@ -430,7 +432,17 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     // Shape light, last, as the free glyphs take it over their lit colour.
     if shaping && light.lit {
         let lean = light_lean(cell, params.cell_size, params.shape_lean);
-        let gain = shape_gain(stroke, lean, params.shape_strength, params.shape_rim, params.shape_bevel);
+        let half = 0.5 * params.cell_size;
+        let across = (shape_local - half) / half;
+        let gain = shape_gain(
+            stroke,
+            lean,
+            params.shape_strength,
+            params.shape_rim,
+            params.shape_bevel,
+            across,
+            params.shape_tilt,
+        );
         fg = shape_lit(fg, gain);
     }
     return compose(fg, coverage, bg);

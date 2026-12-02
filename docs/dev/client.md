@@ -193,9 +193,11 @@ from the one glyph into the other. The colour is the vertex's: the client blends
 - *Shape light on both layers* (#2293): one function, `renderer/shape.wgsl::shape_gain`, joined
   into the console and the free glyphs, lights a glyph's ink by its shape. The console takes the
   light's lean from its light textures per cell (`lighting.wgsl::light_lean`) and its numbers from
-  `ConsoleParams` (`shape_strength`, `shape_rim`, `shape_bevel`; 0 on the UI); a free glyph
+  `ConsoleParams` (`shape_strength`, `shape_rim`, `shape_bevel`, `shape_lean`, `shape_tilt`; 0
+  on the UI); a free glyph
   flagged `frontend::GLYPH_SHAPED` takes them from its vertex (`GlyphVertex::shape`: the lean in
-  the glyph's own frame, the strength, the rim) and `FreeGlyphParams::shape_bevel`, the lean
+  the glyph's own frame, the strength, the rim) and `FreeGlyphParams` (`shape_bevel`,
+  `shape_tilt`), the lean
   worked out by the client with `frontend::light_lean_at` (the Rust mirror of `light_lean`,
   between cells bilinear). So the free-glyph pipeline binds no light texture.
 - *How it is made* (`render/sdf.rs`): from the supersampled coverage, by an exact Euclidean

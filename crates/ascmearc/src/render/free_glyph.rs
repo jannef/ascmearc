@@ -204,11 +204,11 @@ pub(crate) struct Sent {
 /// Packs the layer for the frame (`Frame::glyphs`): the shader parameters, and the quads and
 /// the sky mask when they changed, or all of it when the host asked again (`resend`). The
 /// quads cross again when the atlas was rebuilt too, whatever its cell size: they name its
-/// slots (#2237). `bevel` is shape light's, in cell widths (`ShapeLight::bevel`). A step of
+/// slots (#2237). `shape` is shape light's bevel and tilt (`ShapeLight`). A step of
 /// `Client::frame`, after the map's presentation has pushed its glyphs.
 pub(crate) fn compose(
     resend: bool,
-    bevel: f32,
+    shape: &ShapeLight,
     free: &FreeGlyphs,
     atlas: &GlyphAtlas,
     sent: &mut Sent,
@@ -224,7 +224,8 @@ pub(crate) fn compose(
         sky_cell: free.sky.cell.max(Vec2::ONE).to_array(),
         sdf_cell: atlas.sdf_cell.as_vec2().to_array(),
         sdf_scale: atlas.sdf_scale,
-        shape_bevel: bevel * atlas.cell.x as f32,
+        shape_bevel: shape.bevel * atlas.cell.x as f32,
+        shape_tilt: shape.tilt,
     };
     let sky = (resend || sent.sky.0 != free.sky.size || sent.sky.1 != free.sky.open).then(|| {
         sent.sky.0 = free.sky.size;
@@ -456,7 +457,7 @@ mod tests {
     }
 
     fn packed(layer: &mut Layer, resend: bool) -> frontend::FreeGlyphs {
-        compose(resend, 0.0, &layer.free, &layer.atlas, &mut layer.sent)
+        compose(resend, &ShapeLight::default(), &layer.free, &layer.atlas, &mut layer.sent)
     }
 
     #[test]
