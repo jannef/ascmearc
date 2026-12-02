@@ -160,6 +160,16 @@ fn the_full_pool_of_brass_and_winds_costs() {
     );
 }
 
+/// A section of `voices` copies spread across the two lanes.
+fn spread(voices: u32) -> Unison {
+    Unison {
+        voices,
+        detune: 14.0,
+        spread: 0.7,
+        phase: 1.0,
+    }
+}
+
 /// One layer of `wave` at A4 on its own, with `edit` made to it: a stage alone.
 fn alone(wave: Wave, edit: impl Fn(&mut Layer)) -> Sound {
     let mut layer = Layer {
@@ -227,6 +237,46 @@ fn the_stages_cost() {
         (
             "a saw through a low-pass",
             alone(Wave::Saw, |l| l.lowpass = Some(Move::fixed(2000.0))),
+        ),
+        (
+            "a saw through a moving low-pass",
+            alone(Wave::Saw, |l| {
+                l.lowpass = Some(Move::over(5000.0, 2000.0, 2.0))
+            }),
+        ),
+        (
+            "a saw of 8 copies, spread (two lanes)",
+            alone(Wave::Saw, |l| l.unison = Some(spread(8))),
+        ),
+        (
+            "a saw of 8 copies, spread, low-pass and high-pass",
+            alone(Wave::Saw, |l| {
+                l.unison = Some(spread(8));
+                l.lowpass = Some(Move::fixed(2000.0));
+                l.highpass = Some(Move::fixed(100.0));
+            }),
+        ),
+        (
+            "a saw of 8 copies, spread, a moving low-pass",
+            alone(Wave::Saw, |l| {
+                l.unison = Some(spread(8));
+                l.lowpass = Some(Move::over(5000.0, 2000.0, 2.0));
+            }),
+        ),
+        (
+            "a saw of 8 copies, spread, low-pass, bright",
+            alone(Wave::Saw, |l| {
+                l.unison = Some(spread(8));
+                l.lowpass = Some(Move::fixed(2000.0));
+                l.bright = Some(0.07);
+            }),
+        ),
+        (
+            "a saw of 8 copies, spread, three formants",
+            alone(Wave::Saw, |l| {
+                l.unison = Some(spread(8));
+                l.formants = [formant(500.0), formant(1500.0), formant(3000.0)];
+            }),
         ),
         (
             "a saw, low-pass and high-pass",

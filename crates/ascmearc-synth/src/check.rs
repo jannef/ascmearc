@@ -278,8 +278,9 @@ pub fn validate(sound: &Sound, limits: &Limits) -> Result<(), Error> {
 /// Checks a sound as a **patch**, which notes play (docs/design/music.md §9.1, §9.2): every
 /// field [`validate`] checks but the layers' `hold` and the sound's whole length, which a
 /// note's own length replaces; and the patch's own rules: a `root`, one variation and no
-/// `jitter`, at most `limits.layers` layers, and mono and dry (no layer `pan`, no `echo`, no
-/// `reverb`, no `lfe`). A layer's jumps may fall anywhere the longest `hold` would reach
+/// `jitter`, at most `limits.layers` layers, and dry and unplaced (no layer `pan`, no `echo`, no
+/// `reverb`, no `lfe`: the player places a note). A layer's `unison.spread` is a patch's own
+/// stereo image (`lanes.rs`). A layer's jumps may fall anywhere the longest `hold` would reach
 /// ([`range::HOLD`]).
 pub fn validate_patch(sound: &Sound, limits: &PatchLimits) -> Result<(), Error> {
     let one = Limits {
@@ -323,9 +324,6 @@ pub fn validate_patch(sound: &Sound, limits: &PatchLimits) -> Result<(), Error> 
         };
         if written.pan != 0.0 {
             return Err(at(("pan", Problem::NotInPatch)));
-        }
-        if written.unison.is_some_and(|unison| unison.spread != 0.0) {
-            return Err(at(("unison.spread", Problem::NotInPatch)));
         }
         // `scaled` with no shift is the layer as written, its jumps left to `check_layer`.
         let mut layer = slot::scaled(written, &Shift::NONE);

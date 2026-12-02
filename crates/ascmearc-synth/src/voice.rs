@@ -40,9 +40,10 @@
 //! quieter it plays is the play's gain.
 //!
 //! **Unison and plucks** (docs/design/synth-orchestra/strings.md; `unison.rs`, `pluck.rs`). A
-//! layer in unison runs its oscillator's copies in place of the one; a spread one is rendered
-//! once for each ear, the right ear's by its twin. A pluck's delay line is the voice's, one
-//! vector of every pluck layer's lines, made with the voice and sized from each one's `lowest`.
+//! layer in unison runs its oscillator's copies in place of the one; a spread one is a layer of
+//! two lanes (`lanes.rs`), its copies panned into them, and the sound's left ear takes its left
+//! lane and its right ear its right. A pluck's delay line is the voice's, one vector of every
+//! pluck layer's lines, made with the voice and sized from each one's `lowest`.
 //!
 //! **The end.** A rendering is the sound's length and [`TAIL`] more, and that tail is faded by
 //! a raised cosine: the first and the last sample of every rendering are exactly zero.
@@ -91,9 +92,21 @@ pub fn samples(sound: &Sound, rate: u32) -> usize {
     count(sound.length(), rate)
 }
 
-/// One layer, sounding: a sound's, or a note's (`note.rs`).
+impl LayerVoice {
+    /// The samples of line a pluck layer needs at `rate`, in any lanes; 0 for any other layer.
+    pub(crate) fn line_len(layer: &Layer, rate: f64) -> usize {
+        if layer.wave == Wave::Pluck {
+            pluck::line_len(layer.pluck.unwrap_or(Pluck::DEFAULT).lowest, rate)
+        } else {
+            0
+        }
+    }
+}
+
+/// One layer, sounding: a sound's, or a note's (`note.rs`), over `N` lanes (`lanes.rs`): one, or
+/// two for a layer whose unison copies are spread.
 #[derive(Clone, Copy, Debug)]
-pub(crate) struct LayerVoice {
+pub(crate) struct LayerVoice<const N: usize = 1> {
     /// When the layer starts, in seconds.
     at: f64,
     envelope: Envelope,
@@ -109,17 +122,20 @@ pub(crate) struct LayerVoice {
     /// The band's top for a full-band noise that `crush_rate` or `drive` will take, on a
     /// device that carries more than the band.
     top: Option<BandTop>,
-    lowpass: Option<Filter>,
-    highpass: Option<Filter>,
-    crush: Option<Crush>,
+    lowpass: Option<Filter<N>>,
+    highpass: Option<Filter<N>>,
+    /// A rough stage is one whole stage a lane: no patch has one, and a sound's spread layer
+    /// rarely.
+    crush: Option<[Crush; N]>,
     /// `crush_bits`, as the number of steps on each side of zero.
     levels: Option<f64>,
-    drive: Option<Drive>,
+    drive: Option<[Drive; N]>,
     /// The low-pass that follows the note's dynamic, in the low-pass's place (`brass.rs`).
-    bright: Option<Bright>,
+    bright: Option<Bright<N>>,
     scoop: Option<Scoop>,
+    /// The breath is the source's, the same in every lane.
     breath: Option<BreathVoice>,
-    formants: Option<Formants>,
+    formants: Option<Formants<N>>,
     /// The note's dynamic in dB, which `bright` follows: 0 in a sound.
     dynamic: f64,
     /// The bank of partials in place of the one wave (`partials.rs`); `None`: the one wave.
@@ -130,8 +146,8 @@ pub(crate) struct LayerVoice {
     pluck: Option<Loop>,
 }
 
-impl LayerVoice {
-    fn new(written: &Layer, rate: f64, rng: Rng, shift: &Shift) -> LayerVoice {
+impl<const N: usize> LayerVoice<N> {
+    fn new(written: &Layer, rate: f64, rng: Rng, shift: &Shift) -> LayerVoice<N> {
         let layer = &slot::scaled(written, shift);
         LayerVoice::made(layer, written, rate, rng, shift.time, Envelope::new(layer))
     }
@@ -139,7 +155,7 @@ impl LayerVoice {
     /// A patch's layer for a note `length` seconds long (docs/design/music.md §9.2): its
     /// envelope holds until the note's end and falls from there, and a move with no `over`
     /// runs for the note's length (for a layer with `repeat`, one repeat, as in a sound).
-    pub(crate) fn note(written: &Layer, rate: f64, rng: Rng, length: f64) -> LayerVoice {
+    pub(crate) fn note(written: &Layer, rate: f64, rng: Rng, length: f64) -> LayerVoice<N> {
         let mut layer = slot::scaled(written, &Shift::NONE);
         if layer.repeat.is_none() {
             for value in [
@@ -168,7 +184,7 @@ impl LayerVoice {
         rng: Rng,
         time: f64,
         envelope: Envelope,
-    ) -> LayerVoice {
+    ) -> LayerVoice<N> {
         let pitch = layer
             .freq
             .as_ref()
@@ -201,9 +217,9 @@ impl LayerVoice {
             crush: layer
                 .crush_rate
                 .as_ref()
-                .map(|clock| Crush::new(Sweep::new(layer, clock))),
+                .map(|clock| [Crush::new(Sweep::new(layer, clock)); N]),
             levels: layer.crush_bits.map(rough::levels),
-            drive: layer.drive.map(|drive| Drive::new(drive, rate)),
+            drive: layer.drive.map(|drive| [Drive::new(drive, rate); N]),
             bright: layer
                 .lowpass
                 .as_ref()
@@ -223,15 +239,6 @@ impl LayerVoice {
                 .map(|unison| Copies::new(unison, rng)),
             pluck: (layer.wave == Wave::Pluck)
                 .then(|| Loop::new(&layer.pluck.unwrap_or(Pluck::DEFAULT), rate, rng)),
-        }
-    }
-
-    /// The samples of line a pluck layer needs at `rate`; 0 for any other layer.
-    pub(crate) fn line_len(layer: &Layer, rate: f64) -> usize {
-        if layer.wave == Wave::Pluck {
-            pluck::line_len(layer.pluck.unwrap_or(Pluck::DEFAULT).lowest, rate)
-        } else {
-            0
         }
     }
 
@@ -269,10 +276,11 @@ impl LayerVoice {
         }
     }
 
-    /// The oscillator shaped by the envelope, `time` seconds after the layer started and before
-    /// it ends, with the device at `rate`. A pitched wave's pitch is times `ratio` (1 for a
-    /// sound; a note's transposition); a noise's clock is not. `lines` holds a pluck's line.
-    fn source(&mut self, time: f64, rate: f64, ratio: f64, lines: &mut [f32]) -> f64 {
+    /// The oscillator shaped by the envelope in each lane, `time` seconds after the layer
+    /// started and before it ends, with the device at `rate`. A pitched wave's pitch is times
+    /// `ratio` (1 for a sound; a note's transposition); a noise's clock is not. `lines` holds a
+    /// pluck's line. Only a section's copies differ from lane to lane, by their pans.
+    fn source(&mut self, time: f64, rate: f64, ratio: f64, lines: &mut [f32]) -> [f64; N] {
         let ratio = match &self.scoop {
             _ if !self.wave.pitched() => 1.0,
             Some(scoop) if time < scoop.over => ratio * brass::scoop(scoop, time),
@@ -289,7 +297,7 @@ impl LayerVoice {
                 // an envelope that has only begun to rise from zero.
                 noise = top.tick(noise);
             }
-            return gain * noise;
+            return [gain * noise; N];
         };
         let step = pitch.scaled(time, ratio) / rate;
         let reach = osc::reach(step, rate);
@@ -303,7 +311,7 @@ impl LayerVoice {
             } else {
                 self.held.sample(step, reach, || noise.next())
             };
-            return gain * value;
+            return [gain * value; N];
         }
         // A bank's and a section's pulses read the duty here; the one wave reads it below.
         let duty = || match self.wave {
@@ -311,12 +319,14 @@ impl LayerVoice {
             _ => 0.5,
         };
         let tone = if let Some(pluck) = &mut self.pluck {
-            gain * osc::fade(step) * pluck.tick(step, rate, lines)
+            [gain * osc::fade(step) * pluck.tick(step, rate, lines); N]
         } else if self.bank.is_some() || self.copies.is_some() {
             let duty = duty();
             match (&mut self.bank, &mut self.copies) {
-                (Some(bank), _) => gain * bank.sample(time, step, rate, self.wave, duty),
-                (None, Some(copies)) => gain * copies.sample(self.wave, step, rate, duty),
+                (Some(bank), _) => [gain * bank.sample(time, step, rate, self.wave, duty); N],
+                (None, Some(copies)) => {
+                    (copies.lanes::<N>(self.wave, step, rate, duty)).map(|sum| gain * sum)
+                }
                 (None, None) => unreachable!("one of them is there"),
             }
         } else {
@@ -324,7 +334,7 @@ impl LayerVoice {
             let phase = f64::from(self.phase) / TURN;
             self.phase = self.phase.wrapping_add((step * TURN) as u32);
             if fade == 0.0 {
-                0.0
+                [0.0; N]
             } else {
                 let width = reach * step;
                 let value = match self.wave {
@@ -333,37 +343,45 @@ impl LayerVoice {
                     Wave::Saw => osc::saw(phase, width),
                     _ => osc::pulse(phase, width, self.duty.at(time)),
                 };
-                gain * fade * value
+                [gain * fade * value; N]
             }
         };
         match &mut self.breath {
-            Some(breath) => tone + gain * breath.tick(time),
+            Some(breath) => {
+                let breath = gain * breath.tick(time);
+                tone.map(|tone| tone + breath)
+            }
             None => tone,
         }
     }
 
-    /// `x` through the layer's filters and its rough stages, in the vocabulary's order.
-    fn stages(&mut self, mut x: f64, time: f64, rate: f64) -> f64 {
+    /// Each lane through the layer's filters and its rough stages, in the vocabulary's order:
+    /// a stage's coefficients worked once, its state a lane's own.
+    fn stages(&mut self, mut x: [f64; N], time: f64, rate: f64) -> [f64; N] {
         if let Some(lowpass) = &mut self.lowpass {
-            x = lowpass.tick(x, time, rate);
+            x = lowpass.lanes(x, time, rate);
         }
         if let Some(bright) = &mut self.bright {
-            x = bright.tick(x, time, rate, self.dynamic);
+            x = bright.lanes(x, time, rate, self.dynamic);
         }
         if let Some(highpass) = &mut self.highpass {
-            x = highpass.tick(x, time, rate);
+            x = highpass.lanes(x, time, rate);
         }
         if let Some(formants) = &mut self.formants {
-            x = formants.tick(x);
+            x = formants.lanes(x);
         }
         if let Some(crush) = &mut self.crush {
-            x = crush.tick(x, time, rate);
+            for (lane, crush) in x.iter_mut().zip(crush) {
+                *lane = crush.tick(*lane, time, rate);
+            }
         }
         if let Some(levels) = self.levels {
-            x = rough::bits(x, levels);
+            x = x.map(|lane| rough::bits(lane, levels));
         }
         if let Some(drive) = &mut self.drive {
-            x = drive.tick(x);
+            for (lane, drive) in x.iter_mut().zip(drive) {
+                *lane = drive.tick(*lane);
+            }
         }
         x
     }
@@ -372,21 +390,28 @@ impl LayerVoice {
     pub(crate) fn settled(&self) -> bool {
         self.lowpass.is_none_or(|filter| filter.quiet())
             && self.highpass.is_none_or(|filter| filter.quiet())
-            && self.crush.is_none_or(|crush| crush.quiet())
-            && self.drive.is_none_or(|drive| drive.quiet())
+            && (self.crush).is_none_or(|crush| crush.iter().all(Crush::quiet))
+            && (self.drive).is_none_or(|drive| drive.iter().all(Drive::quiet))
             && self.bright.is_none_or(|bright| bright.quiet())
             && self.formants.is_none_or(|formants| formants.quiet())
     }
 
-    /// The layer's sample `time` seconds after it started; past its end, what still rings.
-    /// `ratio` and `lines` are [`LayerVoice::source`]'s.
-    pub(crate) fn sample(&mut self, time: f64, rate: f64, ratio: f64, lines: &mut [f32]) -> f64 {
+    /// The layer's sample in each lane `time` seconds after it started; past its end, what
+    /// still rings. `ratio` and `lines` are [`LayerVoice::source`]'s.
+    pub(crate) fn sample(
+        &mut self,
+        time: f64,
+        rate: f64,
+        ratio: f64,
+        lines: &mut [f32],
+    ) -> [f64; N] {
         let source = if time < self.envelope.length() {
             self.source(time, rate, ratio, lines)
         } else {
-            0.0
+            [0.0; N]
         };
-        self.envelope.level() * self.stages(source, time, rate)
+        let level = self.envelope.level();
+        self.stages(source, time, rate).map(|lane| level * lane)
     }
 
     /// When the layer starts, in seconds after its sound or note does.
@@ -423,7 +448,7 @@ pub struct Voice {
     length: u64,
     /// The sound's length in seconds: where the tail's fade begins.
     end: f64,
-    layers: [Option<LayerVoice>; Limits::CEILING.layers],
+    layers: [Option<Lanes>; Limits::CEILING.layers],
     /// Each layer's gains in the two ears, left and right: 1 and 1 in a mono sound.
     gains: [(f64, f64); Limits::CEILING.layers],
     /// The echo and the room, when the sound has either.
@@ -438,11 +463,21 @@ pub struct Voice {
     feed: Option<LowFeed>,
     /// The muffle's low-pass, once [`Voice::muffled`] gave it a corner.
     muffle: Option<Muffle>,
-    /// A layer whose copies are spread (`unison.spread`) is rendered for each ear: the layer
-    /// above for the left, and its twin here for the right.
-    twins: [Option<LayerVoice>; Limits::CEILING.layers],
     /// The plucks' lines, one after another.
     lines: Vec<f32>,
+}
+
+/// A sound's layer, in the lanes it renders: one, or two (left and right) for a layer whose
+/// copies are spread (`unison.spread`). Chosen when the voice is made, so no sample branches
+/// on it.
+#[derive(Clone, Copy, Debug)]
+#[expect(
+    clippy::large_enum_variant,
+    reason = "held inline, as every layer is: a voice allocates only its lines"
+)]
+enum Lanes {
+    One(LayerVoice<1>),
+    Two(LayerVoice<2>),
 }
 
 /// A muffled voice's low-pass (§5.4): one corner, a state for each channel.
@@ -511,22 +546,18 @@ impl Voice {
         check::validate(sound, &Limits::CEILING)?;
         let mut layers = [None; Limits::CEILING.layers];
         let mut gains = [(1.0, 1.0); Limits::CEILING.layers];
-        let mut twins = [None; Limits::CEILING.layers];
         let mut lines = 0;
         for (index, (slot, layer)) in layers.iter_mut().zip(&sound.layers).enumerate() {
-            let mut voice = LayerVoice::new(layer, f64::from(rate), Rng::new(seed, index), shift);
-            lines += voice.place_line(lines);
-            if layer.unison.is_some_and(|unison| unison.spread != 0.0) {
-                let mut twin = voice;
-                if let Some(copies) = &mut twin.copies {
-                    copies.weigh(unison::Ear::Right);
-                }
-                if let Some(copies) = &mut voice.copies {
-                    copies.weigh(unison::Ear::Left);
-                }
-                twins[index] = Some(twin);
-            }
-            *slot = Some(voice);
+            let (rate, rng) = (f64::from(rate), Rng::new(seed, index));
+            *slot = Some(if unison::spread(layer) {
+                let mut voice = LayerVoice::new(layer, rate, rng, shift);
+                lines += voice.place_line(lines);
+                Lanes::Two(voice)
+            } else {
+                let mut voice = LayerVoice::new(layer, rate, rng, shift);
+                lines += voice.place_line(lines);
+                Lanes::One(voice)
+            });
             gains[index] = pan_gains(layer.pan);
         }
         let end = slot::length(sound, shift);
@@ -553,7 +584,6 @@ impl Voice {
             lfe: sound.lfe,
             feed: None,
             muffle: None,
-            twins,
             lines: vec![0.0; lines],
         })
     }
@@ -760,34 +790,62 @@ impl Voice {
         let count = left
             .len()
             .min(usize::try_from(remaining).unwrap_or(usize::MAX));
-        let layers = self.layers.iter_mut().zip(&mut self.twins);
-        for ((layer, twin), &(to_left, to_right)) in layers.zip(&self.gains) {
-            let Some(layer) = layer else { continue };
-            let length = layer.envelope.length();
-            for offset in 0..count {
-                let time = (self.position + offset as u64) as f64 / self.rate - layer.at;
-                if time < 0.0 {
-                    continue;
-                }
-                if time >= length && layer.settled() && twin.is_none_or(|twin| twin.settled()) {
-                    break;
-                }
-                let value = layer.sample(time, self.rate, 1.0, &mut self.lines);
-                // A spread layer's right ear is its twin's.
-                let other = match twin {
-                    Some(twin) => twin.sample(time, self.rate, 1.0, &mut self.lines),
-                    None => value,
-                };
-                match &mut right {
-                    Some(right) => {
-                        left[offset] += (to_left * value) as f32;
-                        right[offset] += (to_right * other) as f32;
-                    }
-                    None => left[offset] += value as f32,
-                }
+        let span = Span {
+            position: self.position,
+            rate: self.rate,
+            count,
+        };
+        for (layer, &gains) in self.layers.iter_mut().zip(&self.gains) {
+            let ears = (&mut *left, right.as_deref_mut());
+            match layer {
+                Some(Lanes::One(layer)) => span.add(layer, gains, &mut self.lines, ears),
+                Some(Lanes::Two(layer)) => span.add(layer, gains, &mut self.lines, ears),
+                None => {}
             }
         }
         count
+    }
+}
+
+/// The samples of a block the layers are added over.
+#[derive(Clone, Copy)]
+struct Span {
+    /// The block's first sample's number.
+    position: u64,
+    rate: f64,
+    /// Samples of the block inside the rendering.
+    count: usize,
+}
+
+impl Span {
+    /// Adds `layer` into `left` (and `right`, for a stereo sound) times its gain in each ear:
+    /// a one-lane layer's lane in both ears, a two-lane layer's left lane in the left and its
+    /// right in the right.
+    fn add<const N: usize>(
+        self,
+        layer: &mut LayerVoice<N>,
+        (to_left, to_right): (f64, f64),
+        lines: &mut [f32],
+        (left, mut right): (&mut [f32], Option<&mut [f32]>),
+    ) {
+        let length = layer.envelope.length();
+        for offset in 0..self.count {
+            let time = (self.position + offset as u64) as f64 / self.rate - layer.at;
+            if time < 0.0 {
+                continue;
+            }
+            if time >= length && layer.settled() {
+                break;
+            }
+            let lanes = layer.sample(time, self.rate, 1.0, lines);
+            match &mut right {
+                Some(right) => {
+                    left[offset] += (to_left * lanes[0]) as f32;
+                    right[offset] += (to_right * lanes[N - 1]) as f32;
+                }
+                None => left[offset] += lanes[0] as f32,
+            }
+        }
     }
 }
 

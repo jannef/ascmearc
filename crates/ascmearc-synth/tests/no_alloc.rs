@@ -360,7 +360,8 @@ fn the_note_player_allocates_nothing() {
         ],
     );
     breath.root = Some(57);
-    // A plucked string and a narrow section: their lines are the player's, made with it.
+    // A plucked string and a spread section, a note of two lanes: their lines are the
+    // player's, made with it.
     let mut lute = Sound::new(
         "lute",
         Category::World,
@@ -380,7 +381,7 @@ fn the_note_player_allocates_nothing() {
                 unison: Some(Unison {
                     voices: 5,
                     detune: 15.0,
-                    spread: 0.0,
+                    spread: 0.6,
                     phase: 1.0,
                 }),
                 level: -12.0,

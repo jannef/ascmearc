@@ -26,14 +26,14 @@ use crate::filter::{Coeffs, Svf};
 use crate::sound::{Layer, Move, Scoop};
 
 /// A layer's low-pass whose corner follows the note's dynamic. It stands where the layer's
-/// low-pass stands, in its place.
+/// low-pass stands, in its place: one corner, and a state for each of its `N` lanes.
 #[derive(Clone, Copy, Debug)]
-pub(crate) struct Bright {
+pub(crate) struct Bright<const N: usize = 1> {
     corner: Sweep,
     q: f64,
     /// Octaves a decibel.
     octaves: f64,
-    svf: Svf,
+    svf: [Svf; N],
     /// The dynamic `scale` was worked for, in dB.
     dynamic: f64,
     /// `2^(octaves × dynamic)`.
@@ -43,9 +43,9 @@ pub(crate) struct Bright {
     coeffs: Coeffs,
 }
 
-impl Bright {
+impl<const N: usize> Bright<N> {
     /// The layer's low-pass at `corner`, `octaves` a decibel, on a device at `rate`.
-    pub(crate) fn new(layer: &Layer, corner: &Move, octaves: f64, rate: f64) -> Bright {
+    pub(crate) fn new(layer: &Layer, corner: &Move, octaves: f64, rate: f64) -> Bright<N> {
         let corner = Sweep::new(layer, corner);
         let q = layer.resonance.unwrap_or(FRAC_1_SQRT_2);
         let worked = corner.at(0.0);
@@ -53,7 +53,7 @@ impl Bright {
             corner,
             q,
             octaves,
-            svf: Svf::default(),
+            svf: [Svf::default(); N],
             dynamic: 0.0,
             scale: 1.0,
             worked,
@@ -61,8 +61,8 @@ impl Bright {
         }
     }
 
-    /// The filtered sample, `time` seconds into the layer, for a note at `dynamic` dB.
-    pub(crate) fn tick(&mut self, x: f64, time: f64, rate: f64, dynamic: f64) -> f64 {
+    /// Each lane's filtered sample, `time` seconds into the layer, for a note at `dynamic` dB.
+    pub(crate) fn lanes(&mut self, x: [f64; N], time: f64, rate: f64, dynamic: f64) -> [f64; N] {
         if dynamic != self.dynamic {
             self.dynamic = dynamic;
             self.scale = libm::exp2(self.octaves * dynamic);
@@ -73,17 +73,29 @@ impl Bright {
             self.worked = corner;
             self.coeffs = Coeffs::new(corner, self.q, rate);
         }
-        self.svf.tick(&self.coeffs, x).0
+        let mut out = x;
+        for (lane, svf) in out.iter_mut().zip(&mut self.svf) {
+            *lane = svf.tick(&self.coeffs, *lane).0;
+        }
+        out
     }
 
     pub(crate) fn quiet(&self) -> bool {
-        self.svf.quiet()
+        self.svf.iter().all(Svf::quiet)
     }
 
     /// The corner it filters at now, in Hz.
     #[cfg(test)]
     pub(crate) fn corner(&self) -> f64 {
         self.worked
+    }
+}
+
+#[cfg(test)]
+impl Bright {
+    /// The one lane's filtered sample: [`Bright::lanes`].
+    pub(crate) fn tick(&mut self, x: f64, time: f64, rate: f64, dynamic: f64) -> f64 {
+        self.lanes([x], time, rate, dynamic)[0]
     }
 }
 

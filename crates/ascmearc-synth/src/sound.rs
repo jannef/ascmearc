@@ -362,7 +362,7 @@ pub struct Unison {
     /// Cents from the lowest copy to the highest.
     pub detune: f64,
     /// How far the copies are spread across the two ears, 0 to 1: the lowest to the left, the
-    /// highest to the right. Not 0: the sound is stereo; a patch's is 0.
+    /// highest to the right. Not 0: the sound is stereo, and a patch's note is two lanes.
     #[cfg_attr(feature = "serde", serde(default))]
     pub spread: f64,
     /// The share of a cycle each copy's start is drawn from, 0 to 1 (1: anywhere; 0: every

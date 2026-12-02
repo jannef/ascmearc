@@ -125,6 +125,7 @@ impl Loop {
 
     /// The next sample, the phase advancing `step` a sample (the pitch over the rate); `lines`
     /// holds its line at its offset.
+    #[inline]
     pub(crate) fn tick(&mut self, step: f64, rate: f64, lines: &mut [f32]) -> f64 {
         let step = step.clamp(self.pluck.lowest / rate, STEP_MOST);
         let line = &mut lines[self.offset..self.offset + self.len];

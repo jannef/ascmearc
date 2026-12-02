@@ -125,7 +125,8 @@ pub(crate) fn check(bless: bool) -> Result<(), String> {
     let golden_path = workspace_root().join("tests/music/hashes.txt");
     let header = "# cargo xtask music --check: each looped piece's stream (its lead, a pass, and 5 s \
                   of the next),\n# hashed at three rates. Written by --bless, deliberately \
-                  (docs/dev/music.md \"The check\").\n# piece rate frames hash loudness peak\n";
+                  (docs/dev/music.md \"The check\").\n# piece rate frames hash loudness peak \
+                  (the loudest sample, of full scale 1)\n";
     let hashes = format!("{header}{hashes}");
     if bless {
         if let Some(dir) = golden_path.parent() {
@@ -173,11 +174,12 @@ fn golden(packed: &[u8], rate: u32) -> Result<String, String> {
     let right: Vec<f32> = out.iter().skip(1).step_by(2).copied().collect();
     let loudness = integrated(&[&left, &right], rate)
         .map_or_else(|| "silent".to_string(), |l| format!("{l:.2}LUFS"));
+    // The peak as the sample it is, written exactly (the shortest decimal that reads back as
+    // that `f32`): no platform's logarithm in a file that must read the same everywhere.
     let peak = out.iter().fold(0.0_f32, |m, &x| m.max(x.abs()));
     Ok(format!(
-        "{rate} {frames} {:016x} {loudness} {:.2}dBFS",
-        hash(&out),
-        20.0 * f64::from(peak.max(1e-12)).log10()
+        "{rate} {frames} {:016x} {loudness} {peak}",
+        hash(&out)
     ))
 }
 

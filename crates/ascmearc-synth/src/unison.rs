@@ -10,9 +10,10 @@
 //! - **The sum is as loud as one copy**: each is times `1 / √voices`, since copies at drawn
 //!   phases and other pitches add in power.
 //! - **The spread** gives copy `k` the pan `spread × (2k / (voices − 1) − 1)`, the lowest to
-//!   the left, at constant power (the layer's own pan's law, `voice.rs`). A spread layer is
-//!   rendered twice, once for each ear, with the same phases: its filters and rough stages run
-//!   on each ear's sum. A patch has no spread (a note is one channel).
+//!   the left, at constant power (the layer's own pan's law, `voice.rs`). A spread layer has
+//!   two lanes (`lanes.rs`): each copy is made once and added into each lane at its pan's gain
+//!   there, and the layer's filters and rough stages run on each lane's sum. A layer with no
+//!   spread has one lane, every copy at its plain share.
 //!
 //! Each copy is the oscillator's own code, its own phase accumulator and its own correction's
 //! reach and fade, so a copy is bit for bit the wave a layer of its pitch would make. The
@@ -20,15 +21,11 @@
 
 use crate::noise::{Rng, TURN};
 use crate::osc;
-use crate::sound::{Unison, Wave};
+use crate::sound::{Layer, Unison, Wave};
 
-/// Which ear a layer's copies are weighed for.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Ear {
-    /// Both: a layer with no spread.
-    Both,
-    Left,
-    Right,
+/// Whether `layer`'s copies are spread across the two ears: it renders two lanes.
+pub(crate) fn spread(layer: &Layer) -> bool {
+    layer.unison.is_some_and(|unison| unison.spread != 0.0)
 }
 
 /// The copies of a layer's oscillator.
@@ -41,14 +38,14 @@ pub(crate) struct Copies {
     starts: [f64; Unison::MOST],
     /// Each copy's phase, as a share of 2³².
     phases: [u32; Unison::MOST],
-    /// Each copy's gain in the ear the copies are weighed for, times `1 / √voices`.
+    /// Each copy's gain in one lane: `1 / √voices`.
     gains: [f64; Unison::MOST],
-    /// Each copy's pan.
-    pans: [f64; Unison::MOST],
+    /// Each copy's gains in two lanes, left and right: `1 / √voices` times its pan's.
+    sides: [[f64; 2]; Unison::MOST],
 }
 
 impl Copies {
-    /// The copies `unison` asks for, their starts drawn from `rng`, weighed for both ears.
+    /// The copies `unison` asks for, their starts drawn from `rng`.
     pub(crate) fn new(unison: &Unison, mut rng: Rng) -> Copies {
         let count = (unison.voices as usize).clamp(1, Unison::MOST);
         let mut copies = Copies {
@@ -57,9 +54,10 @@ impl Copies {
             starts: [0.0; Unison::MOST],
             phases: [0; Unison::MOST],
             gains: [0.0; Unison::MOST],
-            pans: [0.0; Unison::MOST],
+            sides: [[0.0; 2]; Unison::MOST],
         };
         let last = (count - 1).max(1) as f64;
+        let scale = 1.0 / libm::sqrt(count as f64);
         for copy in 0..count {
             // −1 for the lowest copy, 1 for the highest.
             let place = if count == 1 {
@@ -70,23 +68,19 @@ impl Copies {
             copies.ratios[copy] = libm::exp2(place * unison.detune / 2400.0);
             // `unit` is −1 to 1: a share of 0 to `phase`.
             copies.starts[copy] = 0.5 * (rng.unit() + 1.0) * unison.phase;
-            copies.pans[copy] = place * unison.spread;
+            let (left, right) = crate::voice::pan_gains(place * unison.spread);
+            copies.gains[copy] = scale;
+            copies.sides[copy] = [scale * left, scale * right];
         }
-        copies.weigh(Ear::Both);
         copies
     }
 
-    /// The copies weighed for `ear`.
-    pub(crate) fn weigh(&mut self, ear: Ear) {
-        let scale = 1.0 / libm::sqrt(self.count as f64);
-        for copy in 0..self.count {
-            let (left, right) = crate::voice::pan_gains(self.pans[copy]);
-            let gain = match ear {
-                Ear::Both => 1.0,
-                Ear::Left => left,
-                Ear::Right => right,
-            };
-            self.gains[copy] = scale * gain;
+    /// Copy `copy`'s gain in lane `lane` of `N`.
+    fn gain<const N: usize>(&self, copy: usize, lane: usize) -> f64 {
+        if N == 1 {
+            self.gains[copy]
+        } else {
+            self.sides[copy][lane]
         }
     }
 
@@ -99,9 +93,16 @@ impl Copies {
         }
     }
 
-    /// The copies' sum at the layer's step `step` (its pitch over `rate`), a pulse at `duty`.
-    pub(crate) fn sample(&mut self, wave: Wave, step: f64, rate: f64, duty: f64) -> f64 {
-        let mut sum = 0.0;
+    /// The copies' sum in each of `N` lanes (one, or left and right) at the layer's step `step`
+    /// (its pitch over `rate`), a pulse at `duty`.
+    pub(crate) fn lanes<const N: usize>(
+        &mut self,
+        wave: Wave,
+        step: f64,
+        rate: f64,
+        duty: f64,
+    ) -> [f64; N] {
+        let mut sum = [0.0; N];
         for copy in 0..self.count {
             let step = step * self.ratios[copy];
             let reach = osc::reach(step, rate);
@@ -118,7 +119,9 @@ impl Copies {
                 Wave::Saw => osc::saw(phase, width),
                 _ => osc::pulse(phase, width, duty),
             };
-            sum += self.gains[copy] * fade * value;
+            for (lane, sum) in sum.iter_mut().enumerate() {
+                *sum += self.gain::<N>(copy, lane) * fade * value;
+            }
         }
         sum
     }

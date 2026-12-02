@@ -33,7 +33,8 @@ use std::ops::Range as Span;
 
 use crate::check::{self, Error, Problem, Range};
 use crate::filter;
-use crate::note::{self, NoteVoice};
+use crate::lanes;
+use crate::note::{self, Note, NoteVoice};
 use crate::sound::{PatchLimits, Sound};
 
 /// Samples between two control values, counted from a note's pass origin.
@@ -287,6 +288,7 @@ impl Control {
 
     /// The values at the player's sample `sample`, drawn straight between the grid points;
     /// `sample` only moves forward, one at a time.
+    #[inline(always)]
     fn values(&mut self, tables: &impl Tables, sample: u64) -> Values {
         let (sample, grid) = (sample as i64, GRID as i64);
         if sample >= self.grid + grid {
@@ -323,7 +325,7 @@ fn pan_gains(pan: f64) -> (f64, f64) {
 /// A place in the pool, holding a voice.
 #[derive(Clone, Debug)]
 struct Place {
-    voice: NoteVoice,
+    voice: Note,
     control: Control,
     /// The player's sample of its first sample.
     begin: u64,
@@ -431,7 +433,7 @@ impl Player {
             self.give_way(begin);
         }
         let patch = &self.patches[usize::from(note.patch)];
-        let voice = NoteVoice::new(&patch.sound, self.rate, note.seed, note.length, note.age);
+        let voice = Note::new(&patch.sound, self.rate, note.seed, note.length, note.age);
         let walk = Walk::new;
         let control = Control {
             origin: note.origin,
@@ -587,33 +589,24 @@ impl Player {
             };
             let lines = &mut self.lines[index * stride..(index + 1) * stride];
             let from = (place.begin.saturating_sub(first) as usize).max(span.start);
-            for frame in from..span.end {
-                let sample = first + frame as u64;
-                if place.voice.finished()
-                    || place.leaving.is_some_and(|from| sample >= from + steal)
-                {
-                    break;
-                }
-                if !place.begun {
-                    place.control.begin(tables, sample);
-                    place.begun = true;
-                }
-                let values = place.control.values(tables, sample);
-                let mut gain = values.gain;
-                if let Some(from) = place.leaving
-                    && sample >= from
-                {
-                    // A straight fall that reaches zero on its last sample.
-                    gain *= 1.0 - (sample - from + 1) as f64 / steal as f64;
-                }
-                let value = place.voice.next_at(values.ratio, values.dynamic, lines) * gain;
-                let (to_left, to_right) = if mono {
-                    (FRAC_1_SQRT_2, FRAC_1_SQRT_2)
-                } else {
-                    (values.left, values.right)
-                };
-                left[frame] += value * to_left;
-                right[frame] += value * to_right;
+            let Place {
+                voice,
+                control,
+                leaving,
+                begun,
+                ..
+            } = place;
+            let run = Run {
+                tables,
+                first,
+                frames: from..span.end,
+                steal,
+                mono,
+                leaving: *leaving,
+            };
+            match voice {
+                Note::Mono(voice) => run.play(voice, control, begun, lines, left, right),
+                Note::Stereo(voice) => run.play(voice, control, begun, lines, left, right),
             }
         }
     }
@@ -663,6 +656,55 @@ impl Player {
     /// The next sample's number: samples rendered since the player was made or reset.
     pub fn position(&self) -> u64 {
         self.position
+    }
+}
+
+/// One voice's frames of a span: what [`Run::play`] needs besides the voice.
+struct Run<'a, T> {
+    tables: &'a T,
+    /// The chunk's first sample.
+    first: u64,
+    frames: Span<usize>,
+    steal: u64,
+    mono: bool,
+    leaving: Option<u64>,
+}
+
+impl<T: Tables> Run<'_, T> {
+    /// Adds `voice`'s frames into the two sums, each placed by its controls ([`lanes::place`]);
+    /// stops at its end, or at the end of its fall when it gives way.
+    fn play<const N: usize>(
+        &self,
+        voice: &mut NoteVoice<N>,
+        control: &mut Control,
+        begun: &mut bool,
+        lines: &mut [f32],
+        left: &mut [f64; CHUNK],
+        right: &mut [f64; CHUNK],
+    ) {
+        let (steal, leaving) = (self.steal, self.leaving);
+        for frame in self.frames.clone() {
+            let sample = self.first + frame as u64;
+            if voice.finished() || leaving.is_some_and(|from| sample >= from + steal) {
+                break;
+            }
+            if !*begun {
+                control.begin(self.tables, sample);
+                *begun = true;
+            }
+            let values = control.values(self.tables, sample);
+            let mut gain = values.gain;
+            if let Some(from) = leaving
+                && sample >= from
+            {
+                // A straight fall that reaches zero on its last sample.
+                gain *= 1.0 - (sample - from + 1) as f64 / steal as f64;
+            }
+            let out = voice.next_at(values.ratio, values.dynamic, lines);
+            let (l, r) = lanes::place(out, gain, (values.left, values.right), self.mono);
+            left[frame] += l;
+            right[frame] += r;
+        }
     }
 }
 

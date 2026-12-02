@@ -115,6 +115,7 @@ pub mod finish;
 #[cfg(feature = "serde")]
 mod form;
 mod formant;
+mod lanes;
 pub mod loudness;
 mod noise;
 mod note;

@@ -109,11 +109,11 @@ fn a_pluck_below_its_lowest_is_refused_and_a_note_below_it_sounds_at_it() {
     assert!(matches!(error.problem, Problem::Reaches { .. }), "{error}");
     // Its loop holds the pitch at `lowest`: what a note transposed below it plays.
     let written = pluck(100.0, 0.5, string);
-    let mut layer = LayerVoice::note(&written, 48000.0, Rng::new(1, 0), 0.5);
+    let mut layer = LayerVoice::<1>::note(&written, 48000.0, Rng::new(1, 0), 0.5);
     let mut lines = vec![0.0_f32; LayerVoice::line_len(&written, 48000.0)];
     layer.place_line(0);
     let samples: Vec<f32> = (0..24000)
-        .map(|n| layer.sample(f64::from(n) / 48000.0, 48000.0, 0.5, &mut lines) as f32)
+        .map(|n| layer.sample(f64::from(n) / 48000.0, 48000.0, 0.5, &mut lines)[0] as f32)
         .collect();
     let heard = frequency(&samples, 48000, 0.1, 0.01, 100.0);
     let heard = frequency(&samples, 48000, 0.1, 0.2, heard);
@@ -413,17 +413,17 @@ fn the_vocabulary_holds_unison_and_pluck_to_their_waves() {
     // A pluck with no table is the default string.
     check::validate(&sound([steady(Wave::Pluck, Some(220.0), 0.1)]), &limits)
         .expect("a pluck needs no table");
-    // A patch is one channel: no spread.
+    // A patch may spread its section (two lanes, `lanes.rs`), but a layer's pan stays the
+    // player's.
     let mut patch = sound([section(Wave::Saw, 220.0, 0.1, unison(3, 10.0, 0.5))]);
     patch.root = Some(57);
     patch.category = Category::Music;
-    let error = check::validate_patch(&patch, &PatchLimits::DEFAULT).expect_err("refused");
-    assert_eq!(
-        (error.field, error.problem),
-        ("unison.spread", Problem::NotInPatch)
-    );
+    check::validate_patch(&patch, &PatchLimits::DEFAULT).expect("a wide section is a patch");
     patch.layers[0].unison = Some(unison(3, 10.0, 0.0));
     check::validate_patch(&patch, &PatchLimits::DEFAULT).expect("a narrow section is a patch");
+    patch.layers[0].pan = 0.5;
+    let error = check::validate_patch(&patch, &PatchLimits::DEFAULT).expect_err("refused");
+    assert_eq!((error.field, error.problem), ("pan", Problem::NotInPatch));
 }
 
 /// The test sounds the golden hashes hold: a section (mono and spread) and two plucks.
