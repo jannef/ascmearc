@@ -38,7 +38,7 @@ pub(crate) fn signature(key: &Key) -> Option<Signature> {
     match &key.signature {
         KeySignature::Empty => None,
         KeySignature::None | KeySignature::HighlandNoSignature => Some([0; 7]),
-        // §3.1.14: "K:Hp ... F sharp, C sharp, G natural".
+        // §3.1.14: `K:Hp` sharpens F and C and leaves G natural.
         KeySignature::Highland => {
             let mut s = [0; 7];
             s[letter_index('F')] = 1;

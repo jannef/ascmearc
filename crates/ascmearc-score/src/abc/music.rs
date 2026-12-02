@@ -25,8 +25,7 @@ const MAX_SLASHES: u8 = 16;
 /// The elements of one line of music code. Errors go to the sink; after one the parser goes
 /// on from the next bar line (design §4.5). `joined` says the line before ended in a
 /// backslash, and `continues` that this one does: the white-space where two such lines meet
-/// is kept (§6.1.1: it "can be placed before the backslash, or at the beginning of the next
-/// half line").
+/// is kept (§6.1.1 allows it before the backslash or at the start of the next line).
 pub(crate) fn parse_line(
     chars: &[Ch],
     eol: u32,
@@ -175,7 +174,7 @@ impl Parser<'_, '_, '_> {
                     span: self.cur.span_from(from),
                 }
             }
-            // §4.7: back quotes "are ignored by computer programs".
+            // §4.7: back quotes are for people reading the text; programs ignore them.
             '`' => {
                 self.cur.bump();
                 Element::BeamJoin {
@@ -305,7 +304,7 @@ impl Parser<'_, '_, '_> {
                      (`+CEG+` is obsolete, §12.1.3)",
                 ));
             }
-            // §8.1: reserved characters are ignored "inside or between note groups".
+            // §8.1: a reserved character is ignored within and between note groups.
             '#' | '*' | ';' | '?' | '@' => {
                 self.cur.bump();
                 Element::Reserved {
@@ -492,8 +491,8 @@ impl Parser<'_, '_, '_> {
         }
     }
 
-    /// A bar line (§4.8): "Abc parsers should be quite liberal in recognizing bar lines ...
-    /// a sequence of `|`, `[` or `]`, and `:`". A `[` belongs to it only before a `|`, so
+    /// A bar line (§4.8): read liberally, as any run of `|`, `[`, `]`, and `:`. A `[`
+    /// belongs to it only before a `|`, so
     /// that `|[CEG]`, `|[1`, and `|[M:3/4]` stay a bar line and what follows it.
     fn bar(&mut self, from: usize, dotted: bool) -> Parsed<Element> {
         let shape_from = self.cur.pos;
@@ -526,8 +525,8 @@ impl Parser<'_, '_, '_> {
         }))
     }
 
-    /// The numbers of an ending (§4.10): "any list of numbers and ranges as long as it
-    /// contains no spaces", as `1,3,5-7`. The cursor is at the first digit.
+    /// The numbers of an ending (§4.10): numbers and ranges with no space among them, as
+    /// `1,3,5-7`. The cursor is at the first digit.
     fn ending(&mut self, from: usize, bracket: bool) -> Parsed<Element> {
         const WHAT: &str = "variant ending";
         let mut passes = Vec::new();
@@ -577,7 +576,7 @@ impl Parser<'_, '_, '_> {
                 r = self.number("4.13", WHAT)?;
             }
         }
-        // §4.13: q defaults for "(2 ... up to (9"; `(p:q:r` with q written takes any p.
+        // §4.13: q has a default for p from 2 to 9; `(p:q:r` with q written takes any p.
         let p = match (p, q) {
             (Some(p @ 2..=9), _) => p,
             (Some(p), Some(_)) if p >= 2 => p,
@@ -748,8 +747,8 @@ impl Parser<'_, '_, '_> {
         })
     }
 
-    /// `!name!`, or `+name+` under `I:decoration +`. §4.14: "symbol names may not contain any
-    /// spaces, `[`, `]`, `|` or `:` signs".
+    /// `!name!`, or `+name+` under `I:decoration +`. §4.14: a name holds no space and no `[`,
+    /// `]`, `|`, or `:`.
     fn decoration(&mut self) -> Parsed<Decoration> {
         const WHAT: &str = "decoration";
         let from = self.cur.pos;
@@ -844,8 +843,8 @@ impl Parser<'_, '_, '_> {
         Ok(text_mark(self.cur.span_from(from), &text, None))
     }
 
-    /// `[K:...]` (§3.2): "The first bracket, field identifier and colon must be written
-    /// without intervening spaces."
+    /// `[K:...]` (§3.2): no space may come between the bracket, the field's letter, and the
+    /// colon.
     fn inline_field(&mut self) -> Parsed<Field> {
         let from = self.cur.pos;
         self.cur.bump();

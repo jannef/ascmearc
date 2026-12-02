@@ -14,3 +14,11 @@ Apache License asks redistributions to carry, with the crate.
 Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in
 this crate by you, as defined in the Apache License, Version 2.0, shall be dual licensed as above,
 without any additional terms or conditions.
+
+## Test data
+
+`src/morphology/fi/oracle.toml`, the Finnish declension tables the tests compare against, is
+taken from the English Wiktionary and is licensed under CC BY-SA 4.0
+(<https://creativecommons.org/licenses/by-sa/4.0/>), not under this crate's licenses; each entry
+names its page and revision. It is test data only: the crate's package leaves it out
+(`exclude` in `Cargo.toml`), so the packaged crate's tests do not build without it.

@@ -6,6 +6,10 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 license = "MIT OR Apache-2.0"
+# Test data that is not under the crate's licence, kept out of the package: the conformance
+# corpus, which quotes the ABC 2.1 standard (corpus/README.md), and the snapshots of the corpus
+# and of the game's Vorspiel (GPL, assets/music/). README "Test data".
+exclude = ["corpus/", "src/expand/snapshots/ascmearc_score__expand__corpus_tests__*.snap"]
 authors.workspace = true
 repository.workspace = true
 

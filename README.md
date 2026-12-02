@@ -161,7 +161,10 @@ are useful outside the game are instead licensed under either of the
 Each carries `LICENSE-MIT`, `LICENSE-APACHE`, and a `NOTICE` (a copy of
 [`NOTICE-LIBRARIES`](NOTICE-LIBRARIES)) with its copyright, which the Apache License asks
 redistributions to keep. None of them depends on a GPL crate (only some of their tests use the
-engine and the game's scores). Contributions to them are taken under the same two licenses.
+engine and the game's scores). Contributions to them are taken under the same two licenses. Test
+data from elsewhere (`ascmearc-lang`'s Wiktionary tables, `ascmearc-score`'s corpus quoting the ABC
+standard) is not under these licenses and is left out of the crates' packages: see each crate's
+README, "Test data".
 
 ## Credits
 

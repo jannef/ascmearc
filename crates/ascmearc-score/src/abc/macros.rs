@@ -1,14 +1,14 @@
 //! Macros (§9): search and replace on a line of music code, before it is parsed.
 //!
-//! The standard describes a text replacement ("does a search and replace on its internal copy
-//! of the text before passing that to the parser"), so that is what this is. Three things it
+//! The standard describes a text replacement, made on the text before it is parsed (§9), so
+//! that is what this is. Three things it
 //! leaves open are decided here (docs/dev/music.md, "Macros"):
 //!
 //! - the text of a quoted string, a `!decoration!`, and an inline field is not searched: a
 //!   macro `~G3` must not rewrite an annotation that happens to hold those characters; nor
 //!   does a transposing replacement turn the letters of its own into notes (`!trill!`);
 //! - a target matches whole tokens: `~G3` does not match the start of `~G32` or of `~G3/2`
-//!   (the standard: "Only `~G3` notes are affected, `~G2` ... are ignored");
+//!   (§9.1: a macro for `~G3` leaves `~G2`, `~g3`, and the like alone);
 //! - a replacement is not searched again, so expansion ends.
 
 use super::ast::MacroDef;
@@ -41,7 +41,7 @@ pub(crate) fn expand(
             i = end;
             continue;
         }
-        // The last definition of a target wins (§3: "the second overrides the first"), so
+        // The last definition of a target wins (a later field overrides an earlier one, §3), so
         // the search runs from the newest.
         let hit = macros
             .iter()
@@ -236,8 +236,7 @@ mod tests {
 
     #[test]
     fn a_static_macro_replaces_its_target_only() {
-        // §9.1: "Every occurence of ~G3 in the tune is replaced by G{A}G{F}G ... Only ~G3
-        // notes are affected, ~G2, ~g3, ~F3 etc. are ignored."
+        // §9.1: `m: ~G3 = G{A}G{F}G` rewrites every `~G3` and no other `~` note.
         let m = [def("~G3", "G{A}G{F}G")];
         assert_eq!(
             run("~G3 ~G2 ~g3 ~F3|~G3", &m),

@@ -14,3 +14,10 @@ Apache License asks redistributions to carry, with the crate.
 Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in
 this crate by you, as defined in the Apache License, Version 2.0, shall be dual licensed as above,
 without any additional terms or conditions.
+
+## Test data
+
+Some tests read the game's performance defaults (`assets/music/defaults.toml` of the repository,
+outside this crate), which are part of Ascmearc under the GNU General Public License, and the
+tests use `ascmearc-engine` (GPL) as a dev-dependency. Neither is part of this crate or of what
+uses it.

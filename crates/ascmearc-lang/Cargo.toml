@@ -6,6 +6,9 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 license = "MIT OR Apache-2.0"
+# Test data under another licence (CC BY-SA 4.0, from Wiktionary): kept out of the package, not
+# part of the crate (README "Test data").
+exclude = ["src/morphology/fi/oracle.toml"]
 authors.workspace = true
 repository.workspace = true
 

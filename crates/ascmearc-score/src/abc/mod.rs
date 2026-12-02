@@ -8,8 +8,8 @@
 //! Each construct of the standard gets one of three answers (design §4.2):
 //!
 //! - it is read into the tree, to be played or ignored by the stages after this one;
-//! - it is **deprecated** (§10): the standard says a strict reader "must" support it and
-//!   "should issue a warning", so it is read, with a [`Diagnostic`] in [`Parsed::warnings`];
+//! - it is **deprecated** (§10): the standard requires a strict reader to accept it and asks
+//!   for a warning, so it is read, with a [`Diagnostic`] in [`Parsed::warnings`];
 //! - it is an error, with its line, its column, the construct, and the section: what the
 //!   standard does not define, what it calls obsolete or disallowed, and what would change
 //!   the sound in a way the pipeline does not play yet (`I:abc-include`, the `!D.C.!`
@@ -60,9 +60,8 @@ pub struct Parsed {
     pub warnings: Vec<Diagnostic>,
 }
 
-/// The physical lines of a file, the first without its byte order mark (§2.1: "Software
-/// should ignore the byte order mark (BOM) if encountered as the first character of the
-/// file").
+/// The physical lines of a file, the first without its byte order mark (§2.1: a byte order
+/// mark at the very start of a file is to be ignored).
 fn lines_of(text: &str) -> Vec<RawLine<'_>> {
     const BOM: char = '\u{feff}';
     let mut lines = split_lines(text);
