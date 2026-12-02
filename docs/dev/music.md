@@ -557,6 +557,8 @@ interrupted. On an Apple M5 Pro core (release, 2026-12-02):
 
 So design §10.5's `budget` (half a core) is 12 000 000 voice-samples a second, the starting
 number, confirmed: the *Vorspiel*'s 62 voices play as they are up to 192 kHz.
+`the_full_pool_of_brass_and_winds_costs` measures the same patch with every brass and woodwind
+field at once, its worst case (docs/design/synth-orchestra/brass-winds.md, "What holds it").
 
 ## The export
 

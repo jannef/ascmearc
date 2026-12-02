@@ -85,3 +85,16 @@
 #   drive        dB pushed into a soft curve (1 to 24)
 #   pan          where the layer sits in the sound's two ears, -1 left to 1 right (default 0;
 #                not 0: the sound is stereo)
+# The brass and woodwinds' (docs/design/synth-orchestra/brass-winds.md), each off when left out:
+#   bright       octaves the low-pass's corner falls for each dB a note is quieter than 0 dB
+#                (0 to 0.5): soft brass is dark, loud brass bright. Needs lowpass; a patch's
+#                notes only (a sound is always at 0 dB)
+#   scoop        { semitones, over }: the pitch starts this far from the note (-12 to 12) and
+#                slides onto it in `over` seconds (0.0005 to 1). A pitched wave
+#   breath       { level, centre, q, onset }: white noise through a band-pass at `centre` Hz
+#                (20 to 20000; q 0.5 to 16, default 1), `level` dB at its peak (-60 to 0), added
+#                to the wave under the envelope and through the filters. `onset` = { level,
+#                fall }: it starts at this level (-60 to 12) and falls to the breath's in `fall`
+#                seconds (0.0005 to 1). A pitched wave
+#   formants     up to 3 { freq, gain, q }: peaks (or dips) at freq Hz (20 to 20000), gain dB
+#                (-24 to 24), q (0.5 to 16), after the low-pass and high-pass

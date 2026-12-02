@@ -1,0 +1,147 @@
+//! The brass and woodwind fields (docs/design/synth-orchestra/brass-winds.md) allocate
+//! nothing: a voice of a sound with every one of them, made and filled, and the note player
+//! playing a patch with them, its notes' dynamics moving under a gain ramp, all under
+//! `assert_no_alloc`. A test of its own binary, since the allocator is the whole program's.
+
+use ascmearc_synth::player::{Param, Patch, Player, Ramp, Setup, Start, Tables};
+use ascmearc_synth::{
+    Breath, Category, Formant, Layer, Move, Onset, Scoop, Sound, Vibrato, Voice, Wave,
+};
+use assert_no_alloc::{AllocDisabler, assert_no_alloc};
+
+#[global_allocator]
+static ALLOCATOR: AllocDisabler = AllocDisabler;
+
+/// A saw with every field: a low-pass that follows the dynamic, a scoop, a breath with its
+/// onset, and three formants; and a sine with a breath of its own.
+fn layers() -> Vec<Layer> {
+    let formant = |freq, gain, q| Some(Formant { freq, gain, q });
+    vec![
+        Layer {
+            freq: Some(Move::fixed(220.0)),
+            attack: 0.02,
+            hold: 0.1,
+            decay: 0.1,
+            lowpass: Some(Move::new(3000.0, 1500.0)),
+            resonance: Some(1.2),
+            bright: Some(0.08),
+            scoop: Some(Scoop {
+                semitones: -1.0,
+                over: 0.04,
+            }),
+            breath: Some(Breath {
+                level: -30.0,
+                centre: 1500.0,
+                q: Some(0.8),
+                onset: Some(Onset {
+                    level: -8.0,
+                    fall: 0.03,
+                }),
+            }),
+            formants: [
+                formant(450.0, 5.0, 2.0),
+                formant(1100.0, 9.0, 5.0),
+                formant(2900.0, -4.0, 3.0),
+            ],
+            vibrato: Some(Vibrato {
+                depth: 0.1,
+                rate: 5.0,
+                after: 0.05,
+            }),
+            ..Layer::new(Wave::Saw)
+        },
+        Layer {
+            freq: Some(Move::fixed(440.0)),
+            hold: 0.1,
+            level: -10.0,
+            breath: Some(Breath {
+                level: -20.0,
+                centre: 2500.0,
+                q: None,
+                onset: None,
+            }),
+            ..Layer::new(Wave::Sine)
+        },
+    ]
+}
+
+#[test]
+fn a_voice_with_the_brass_and_woodwind_fields_allocates_nothing() {
+    let sound = Sound::new("winds", Category::World, layers());
+    let mut block = [0.0_f32; 256];
+    let mut heard = 0.0_f32;
+    for rate in [8000, 48000, 768_000] {
+        assert_no_alloc(|| {
+            let mut voice = Voice::new(&sound, rate, 3).expect("the sound is accepted");
+            while !voice.finished() {
+                voice.render(&mut block);
+                heard = block.iter().fold(heard, |peak, x| peak.max(x.abs()));
+            }
+        });
+    }
+    assert!(heard > 0.01, "the voice made a sound: {heard}");
+}
+
+struct Lists(Vec<Ramp>);
+
+impl Tables for Lists {
+    fn ramp(&self, index: u32) -> Ramp {
+        self.0[index as usize]
+    }
+
+    fn curve(&self, _: u32) -> Ramp {
+        unreachable!("no channel curves here")
+    }
+}
+
+#[test]
+fn the_note_player_allocates_nothing_with_them() {
+    let mut patch = Sound::new("winds", Category::Music, layers());
+    patch.root = Some(57);
+    let setup = Setup {
+        patches: vec![Patch {
+            sound: patch,
+            level: 0.0,
+        }],
+        voices: 3,
+        steal_fade: 0.008,
+    };
+    // A swell from pp to ff over each note's first 2000 samples.
+    let tables = Lists(vec![Ramp {
+        from: 0,
+        to: 2000,
+        start: 0.0,
+        end: 18.0,
+        param: Param::Gain,
+    }]);
+    let start = |index: u64| Start {
+        patch: 0,
+        seed: index,
+        length: 500 + 900 * (index % 3),
+        pitch: 50.0 + index as f64,
+        gain_db: -18.0 + 3.0 * (index % 4) as f64,
+        age: 0,
+        ramps: 0..1,
+        gain: 0..0,
+        pan: 0..0,
+        origin: 0,
+    };
+    let mut block = vec![0.0_f32; 2 * 4096];
+    let mut peak = 0.0_f32;
+    for rate in [8000, 48000, 768_000] {
+        let mut player = Player::new(&setup, rate).expect("the setup is accepted");
+        assert_no_alloc(|| {
+            for (index, size) in [1_usize, 37, 256, 4096, 300, 999, 64]
+                .into_iter()
+                .enumerate()
+            {
+                player.start(&start(index as u64), 0);
+                player.render(&tables, &mut block[..2 * size]);
+                peak = block.iter().fold(peak, |peak, x| peak.max(x.abs()));
+            }
+            player.release_all();
+            player.render(&tables, &mut block);
+        });
+    }
+    assert!(peak > 0.01, "the notes made a sound: {peak}");
+}

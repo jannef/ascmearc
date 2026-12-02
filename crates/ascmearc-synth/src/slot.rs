@@ -111,6 +111,19 @@ pub(crate) fn scaled(layer: &Layer, shift: &Shift) -> Layer {
         crush_bits: layer.crush_bits,
         drive: layer.drive,
         pan: layer.pan,
+        bright: layer.bright,
+        scoop: layer.scoop.map(|scoop| crate::sound::Scoop {
+            over: scoop.over * shift.time,
+            ..scoop
+        }),
+        breath: layer.breath.map(|breath| crate::sound::Breath {
+            onset: breath.onset.map(|onset| crate::sound::Onset {
+                fall: onset.fall * shift.time,
+                ..onset
+            }),
+            ..breath
+        }),
+        formants: layer.formants,
     }
 }
 

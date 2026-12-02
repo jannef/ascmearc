@@ -228,7 +228,7 @@ impl fmt::Display for Error {
 
 impl std::error::Error for Error {}
 
-type Fault = (&'static str, Problem);
+pub(crate) type Fault = (&'static str, Problem);
 
 fn of_sound((field, problem): Fault) -> Error {
     Error {
@@ -324,7 +324,7 @@ pub fn validate_slot(sound: &Sound, slot: u32) -> Result<(), Error> {
     in_range("slot", f64::from(slot), slots).map_err(of_sound)
 }
 
-fn in_range(field: &'static str, value: f64, range: Range) -> Result<(), Fault> {
+pub(crate) fn in_range(field: &'static str, value: f64, range: Range) -> Result<(), Fault> {
     if range.holds(value) {
         Ok(())
     } else {
@@ -557,6 +557,7 @@ fn check_layer(layer: &Layer, jumps: &[Jump], time: f64) -> Result<(), Fault> {
         None => {}
     }
     check_stages(layer)?;
+    crate::winds::check(layer)?;
 
     // What changes a pitch means nothing where there is none.
     let Some(freq) = &layer.freq else {
@@ -606,6 +607,9 @@ fn check_layer(layer: &Layer, jumps: &[Jump], time: f64) -> Result<(), Fault> {
         lowest -= vibrato.depth;
         highest += vibrato.depth;
     }
+    let (below, above) = crate::winds::scoop_reach(layer);
+    lowest += below;
+    highest += above;
     // The extremes the pitch can reach. With no jump and no vibrato both factors are exactly 1.
     for (end, semitones) in [
         (freq.from.min(freq.to), lowest),
