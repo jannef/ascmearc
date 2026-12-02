@@ -394,7 +394,7 @@ impl Player {
     /// times its voices: more than a block of a compiled piece starts).
     pub fn start(&mut self, note: &Start, offset: u32) {
         if usize::from(note.patch) >= self.patches.len()
-            || self.pending.len() == self.pending.capacity()
+            || self.pending.len() >= PENDING * self.voices
         {
             return;
         }
@@ -405,12 +405,14 @@ impl Player {
     /// Lets `note` in on the player's sample `begin`, every voice having been rendered up to it
     /// and those that have ended let go.
     fn admit(&mut self, note: &Start, begin: u64) {
-        if self.sounding() >= self.voices {
-            self.give_way(begin);
-        }
+        // A note that finds no free place is dropped before it makes anyone give way, as the
+        // engine's pool drops it: no voice falls for a note that is not played.
         let Some(free) = self.places.iter().position(Option::is_none) else {
             return;
         };
+        if self.sounding() >= self.voices {
+            self.give_way(begin);
+        }
         let patch = &self.patches[usize::from(note.patch)];
         let voice = NoteVoice::new(&patch.sound, self.rate, note.seed, note.length, note.age);
         let walk = Walk::new;

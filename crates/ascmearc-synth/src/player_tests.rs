@@ -504,11 +504,20 @@ fn the_quietest_voice_gives_way_and_falls_to_zero() {
     let without = play(&mut kept, &tables, &younger, 20000, &[256]);
     assert!(out[2 * (4800 + fall)..] == without[2 * (4800 + fall)..]);
 
-    // With every place taken by voices sounding or still falling, a note is not played.
+    // With every place taken by voices sounding or still falling, a note is not played, and
+    // the voice sounding keeps sounding: nobody gives way for it.
     let mut one = player(&[sine()], 1, rate);
     let crowd = [(0, loud.clone()), (100, loud.clone()), (100, loud.clone())];
-    play(&mut one, &tables, &crowd, 120, &[256]);
-    assert_eq!((one.sounding(), one.order.len()), (0, 2));
+    let out = play(&mut one, &tables, &crowd, 120, &[256]);
+    assert_eq!((one.sounding(), one.order.len()), (1, 2));
+    let pair = play(
+        &mut player(&[sine()], 1, rate),
+        &tables,
+        &crowd[..2],
+        120,
+        &[256],
+    );
+    assert!(out == pair);
 }
 
 #[test]
