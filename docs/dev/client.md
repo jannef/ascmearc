@@ -944,8 +944,9 @@ all.
   ring through the `Feed` (with no device, the feed keeps the numbers and the plays are
   dropped). `Output::news` reads the set-up thread's news with `try_recv`: `News::Opened`
   (the rate, and the new mixer's command ring: the feed is `reopened`) becomes
-  `InputEvent::AudioOpened { rate }`, `News::Closed` `InputEvent::AudioClosed`, and a log line
-  goes to the host's log. `Output::stop` (and its `Drop`) sends `Stop` and waits for the
+  `InputEvent::AudioOpened { rate }`, `News::Closed` `InputEvent::AudioClosed` (each also a
+  line for the host's log: "audio device open: 48000 Hz, 2 channel(s)", "audio device
+  closed"), and a log line goes to the host's log. `Output::stop` (and its `Drop`) sends `Stop` and waits for the
   thread one wake at the most; one that has not answered (a system call that hangs) is left
   behind.
 - **The window host** (`host/sound.rs`): with `audio-device`, `host::App::sound` (default
