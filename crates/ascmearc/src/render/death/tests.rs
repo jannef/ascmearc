@@ -390,3 +390,28 @@ fn the_paper_has_its_grain_once_turned() {
     let char = |g: &&FreeGlyph| scene.char_glyphs.contains(g.ch) && g.scale < 1.0;
     assert!(!grain.iter().any(|g| char(&g)), "no fire yet");
 }
+
+#[test]
+fn nothing_of_the_fire_is_left_at_the_last_moment() {
+    // The scene stops at `burnt`: a dab still on the fire then (one beyond the last cell's
+    // middle, or frayed later) would stay on the night for good.
+    let scene = scene();
+    let content = ascmearc_assets::content().expect("the content");
+    let title = content.title().expect("the title scene");
+    let work = Brushwork {
+        easel: Easel::new(&title.canvas, (EXTENT - 2).as_vec2() * CELL, CELL),
+        brush: &title.brush,
+    };
+    let (grid, glyphs) = grid();
+    let light = VisualLight::default();
+    for seed in 0..200 {
+        for spot in [SPOT, IVec2::new(5, 3), IVec2::new(16, 9), IVec2::new(16, 3)] {
+            let on = (ORIGIN, EXTENT);
+            let sheet =
+                Sheet::take(&scene, seed, &grid, &light, &glyphs, on, spot, work).expect("a sheet");
+            let end = at(&scene, sheet.burnt(&scene));
+            let left = marks(&sheet, &scene, end);
+            assert!(left.is_empty(), "seed {seed} at {spot}: {left:?}");
+        }
+    }
+}

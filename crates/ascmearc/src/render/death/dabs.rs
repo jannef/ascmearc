@@ -81,6 +81,9 @@ impl Sheet {
     pub(super) fn lay(&mut self, scene: &DeathScene, work: Brushwork) {
         let (easel, brush) = (work.easel, work.brush);
         let folds_ = self.folds(scene);
+        // No dab catches after the last cell: the scene's last moment is that cell's end, and
+        // a dab still on the fire then would stay there.
+        let last = self.catches.iter().fold(scene.burn, |a, &b| a.max(b));
         let lattice = easel.lattice();
         let mut dabs = Vec::new();
         for j in 0..lattice.y {
@@ -99,7 +102,7 @@ impl Sheet {
                     h,
                     scale: easel.scale * (1.0 + (draw(h, 8) - 0.5) * 2.0 * brush.size),
                     turn,
-                    catches: self.front.catches(q),
+                    catches: self.front.catches(q).min(last),
                     grain: self.grain(scene, q, h, &folds_),
                 });
             }
