@@ -11,7 +11,7 @@ use crate::Error;
 use crate::bytes::In;
 use crate::pack::{
     CHANNEL, Channel, KIND, LINE, Line, Looped, Music, NOTE, Note, Piece, SEGMENT, TIERS,
-    check_music, check_segment, check_tempo_end, check_tempo_head,
+    check_music, check_segment, check_tempo_end, check_tempo_head, hall_of,
 };
 use crate::timed::STEP;
 use ascmearc_synth::section::Players;
@@ -128,6 +128,16 @@ impl Reading {
                         level: input.f64()?,
                         bright: input.f64()?,
                     },
+                    hall: hall_of(
+                        input.u8()?,
+                        [
+                            input.f64()?,
+                            input.f64()?,
+                            input.f64()?,
+                            input.f64()?,
+                            input.f64()?,
+                        ],
+                    )?,
                 };
                 check_music(&p.music)?;
                 p.peak = input.u32()?;

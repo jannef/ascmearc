@@ -1,4 +1,4 @@
-//! A WAV file of a rendering: one, two, or three channels of 32-bit float, the samples' own
+//! A WAV file of a rendering: one, two, three, or six channels of 32-bit float, the samples' own
 //! bits (so the file holds the rendering exactly, and its hash can be taken from it again).
 
 /// The format tag of IEEE float samples (`WAVE_FORMAT_IEEE_FLOAT`).
@@ -11,17 +11,24 @@ const FLOAT_GUID: [u8; 16] = [
 ];
 /// Front left, front right, and the LFE: the speakers of a 2.1 file.
 const TWO_ONE: u32 = 0x0B;
+/// And the centre and the back pair: the speakers of a 5.1 file.
+const FIVE_ONE: u32 = 0x3F;
 
 /// The file's bytes: `channels` (each of one length) interleaved. One or two are a plain
-/// float file; three are left, right, and the LFE feed, in the extensible form, which names
+/// float file; three are left, right, and the LFE feed, and six 5.1 in the WAVE order (left,
+/// right, centre, LFE, the back pair), in the extensible form, which names
 /// its speakers. A format that is not integer PCM takes the long `fmt ` chunk and a `fact`
 /// chunk saying how many frames there are.
 pub(crate) fn encode_channels(channels: &[&[f32]], rate: u32) -> Vec<u8> {
-    assert!((1..=3).contains(&channels.len()), "one to three channels");
+    assert!(
+        matches!(channels.len(), 1 | 2 | 3 | 6),
+        "one, two, three, or six channels"
+    );
+    let extensible = channels.len() > 2;
     let count = channels.len() as u16;
     let frames = channels[0].len();
     let data = (frames * channels.len() * 4) as u32;
-    let fmt: u32 = if count == 3 { 40 } else { 18 };
+    let fmt: u32 = if extensible { 40 } else { 18 };
     let mut out = Vec::with_capacity(48 + fmt as usize + data as usize);
     out.extend_from_slice(b"RIFF");
     out.extend_from_slice(&(4 + 8 + fmt + 12 + 8 + data).to_le_bytes());
@@ -29,16 +36,17 @@ pub(crate) fn encode_channels(channels: &[&[f32]], rate: u32) -> Vec<u8> {
 
     out.extend_from_slice(b"fmt ");
     out.extend_from_slice(&fmt.to_le_bytes());
-    out.extend_from_slice(&(if count == 3 { EXTENSIBLE } else { FLOAT }).to_le_bytes());
+    out.extend_from_slice(&(if extensible { EXTENSIBLE } else { FLOAT }).to_le_bytes());
     out.extend_from_slice(&count.to_le_bytes());
     out.extend_from_slice(&rate.to_le_bytes());
     out.extend_from_slice(&(rate * 4 * u32::from(count)).to_le_bytes()); // bytes a second
     out.extend_from_slice(&(4 * count).to_le_bytes()); // bytes a frame
     out.extend_from_slice(&32_u16.to_le_bytes()); // bits a sample
-    if count == 3 {
+    if extensible {
         out.extend_from_slice(&22_u16.to_le_bytes()); // the extension's size
         out.extend_from_slice(&32_u16.to_le_bytes()); // valid bits
-        out.extend_from_slice(&TWO_ONE.to_le_bytes());
+        let mask = if count == 3 { TWO_ONE } else { FIVE_ONE };
+        out.extend_from_slice(&mask.to_le_bytes());
         out.extend_from_slice(&FLOAT_GUID);
     } else {
         out.extend_from_slice(&0_u16.to_le_bytes()); // no extension

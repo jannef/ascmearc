@@ -1,0 +1,7 @@
+---
+source: crates/ascmearc-music/src/hall_tests.rs
+expression: text
+---
+44100: front 4049900516e08c23 rears 1e1857e789e4c9ad
+48000: front 7c5406d2fc5a9c61 rears 306dab8d6056a094
+96000: front 732b1882450917f7 rears 8f9e265166904990

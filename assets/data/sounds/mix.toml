@@ -84,6 +84,17 @@ onset = 0.012           # seconds: how late a player may enter a note (0 to 0.05
 level = 1.0             # dB: each player's level, louder or softer (0 to 6)
 bright = 3.0            # dB: each player's brightness, as a dynamic over or under the note's (0 to 12)
 
+# The hall in the rear speakers (docs/dev/music.md "The hall"), for a piece whose performance
+# says `hall = true` in its [piece]: the orchestra stays dry in front, and the surrounds carry
+# the late answer of a room fed the front's mid, each rear its own. Folded into the front
+# where there are no surrounds (stereo, 2.1, mono) at -3 dB. Left out: no piece has a hall.
+[music.hall]
+size = 2.5              # the room's delays, times a small room's (0.5 to 3)
+decay = 2.2             # seconds to fall 60 dB (0.1 to 4)
+damp = 5000.0           # Hz: what is above it dies faster (200 to 20000)
+mix = 0.5               # the share of a click's energy its answer carries: the rears' level (0 to 2)
+width = 1.0             # 1: each rear its own room, so the two never agree; 0: one room in both (0 to 1)
+
 [music.ahead]           # the desktop renders the music ahead of the audio thread (the web on it, whatever these say)
 lead = 0.075            # seconds rendered ahead of what is heard: what a starved thread may miss before the music falls silent; 0 renders it on the audio thread (0 to 0.5)
 spare_cores = 2         # cores left to the rest of the game: the music's voices are rendered on the others, on at least one thread (0 to 64)

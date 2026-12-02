@@ -226,8 +226,14 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   `cargo xtask music --bench-ahead [--seconds S] [--threads N] [--rate HZ] [--quality Q]`
   (`xtask/src/music_bench.rs`) times the audio thread's block with the *Vorspiel* rendered on
   it and read from a ring rendered ahead, the blocks begun on the audio clock, and counts the
-  blocks that ran dry; nothing is played. `docs/dev/music.md` "The export", "The timed score",
-  "The check", "Rendered ahead".
+  blocks that ran dry; nothing is played. `cargo xtask music --surround [--seconds S] [--rate HZ]
+  [--quality Q] [--sheet]` (`xtask/src/music_surround.rs`) renders each built-in piece with a
+  hall, as the game loads it, through the engine's mixer on a 5.1 device and on a stereo one
+  for `--seconds` (60): `target/music/<stem>.5.1.wav` (six float channels in the WAVE order)
+  and `<stem>.stereo.wav` (the hall folded in), with `--sheet` the rears', the front's, and the
+  fold's sheets (`<stem>.rears.png`, `.front.png`, `.stereo.png`); it prints their loudness
+  and how alike the rears are, and plays nothing. `docs/dev/music.md` "The export", "The timed
+  score", "The check", "Rendered ahead", "The hall".
 - **Fuzzing the ABC parser and the timed score**, `cargo xtask fuzz <abc | timed> [--minutes N]`
   (`xtask/src/fuzz.rs`): libFuzzer on `crates/ascmearc-score/fuzz` (seeded with the corpus) or
   `crates/ascmearc-music/fuzz` (seeded with small pieces packed) for N minutes (10); needs a nightly

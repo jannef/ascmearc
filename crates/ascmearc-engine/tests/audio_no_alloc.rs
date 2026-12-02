@@ -285,14 +285,25 @@ struct Saw {
     made: u64,
     length: Option<u64>,
     mono: bool,
+    /// Four samples a frame: the saw, and half of it behind (#2452).
+    rears: bool,
 }
 
 impl Stream for Saw {
+    fn rears(&self) -> bool {
+        self.rears
+    }
+
     fn render(&mut self, out: &mut [f32]) -> bool {
-        for pair in out.as_chunks_mut::<2>().0 {
+        let width = if self.rears { 4 } else { 2 };
+        for frame in out.chunks_exact_mut(width) {
             let left = (self.made % 200) as f32 / 100.0 - 1.0;
-            pair[0] = left;
-            pair[1] = if self.mono { left } else { -left };
+            frame[0] = left;
+            frame[1] = if self.mono { left } else { -left };
+            if self.rears {
+                frame[2] = left / 2.0;
+                frame[3] = -left / 2.0;
+            }
             self.made += 1;
         }
         self.length.is_none_or(|length| self.made < length)
@@ -314,6 +325,17 @@ fn saw(length: Option<u64>) -> Box<dyn Stream> {
         made: 0,
         length,
         mono: false,
+        rears: false,
+    })
+}
+
+/// A [`Saw`] with rears.
+fn hall_saw(length: Option<u64>) -> Box<dyn Stream> {
+    Box::new(Saw {
+        made: 0,
+        length,
+        mono: false,
+        rears: true,
     })
 }
 
@@ -336,11 +358,12 @@ fn begin(
 
 /// docs/design/music.md §11.3, §15.4: the callback around streams starting (before the
 /// numbers, too), replaced, a third arriving for a slot and waiting, fading, given a control
-/// and a gain, stopping, ending, refused, and a garbage ring that cannot take an item, then
-/// everything let go: nothing allocated, nothing freed.
+/// and a gain, stopping, ending, refused, two with rears (#2452) on 5.1 and 7.1 too, and a
+/// garbage ring that cannot take an item, then everything let go: nothing allocated, nothing
+/// freed.
 #[test]
 fn the_callback_allocates_and_frees_nothing_with_streams() {
-    for channels in [1, 2, 6] {
+    for channels in [1, 2, 6, 8] {
         streams(channels);
     }
 }
@@ -351,7 +374,7 @@ fn streams(channels: usize) {
     let mut first = [
         Some(begin(0, 1, saw(None), 0.5, 0.0)),
         supply(0, 1, false, &tone),
-        Some(begin(1, 2, saw(Some(50_000)), 0.5, 0.05)),
+        Some(begin(1, 2, hall_saw(Some(50_000)), 0.5, 0.05)),
         // Refused: no such slot, and a gain that is no number.
         Some(begin(200, 3, saw(None), 0.5, 0.0)),
         Some(begin(2, 4, saw(None), f32::NAN, 0.0)),
@@ -371,7 +394,7 @@ fn streams(channels: usize) {
             over: 0.2,
         }),
         Some(Supply::Stop { slot: 1, fade: 0.3 }),
-        Some(begin(3, 7, saw(Some(700)), 0.5, 0.0)),
+        Some(begin(3, 7, hall_saw(Some(700)), 0.5, 0.0)),
         Some(Supply::Stop {
             slot: 0,
             fade: 0.05,
@@ -474,7 +497,7 @@ fn the_callback_allocates_and_frees_nothing_with_streams_rendered_ahead() {
         Some(begin(
             1,
             2,
-            ahead.wrap(saw(Some(9000)), RATE, 0.05),
+            ahead.wrap(hall_saw(Some(9000)), RATE, 0.05),
             0.5,
             0.0,
         )),

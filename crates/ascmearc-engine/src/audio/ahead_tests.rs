@@ -229,3 +229,64 @@ fn a_stream_whose_reader_is_gone_is_dropped_by_the_render_thread_which_ends_with
     assert!(other.render(&mut out[..2]));
     assert_eq!(out[..2], [0.0; 2]);
 }
+
+/// A stream with rears (#2452): frame `k` is `value(k)` and its negation in front, and half
+/// and a quarter of it behind.
+struct Four(u64);
+
+impl Four {
+    fn frames(from: u64, to: u64) -> Vec<f32> {
+        (from..to)
+            .flat_map(|k| {
+                let v = value(k, 0.0);
+                [v, -v, v / 2.0, -v / 4.0]
+            })
+            .collect()
+    }
+}
+
+impl Stream for Four {
+    fn rears(&self) -> bool {
+        true
+    }
+
+    fn render(&mut self, out: &mut [f32]) -> bool {
+        for (frame, four) in out.as_chunks_mut::<4>().0.iter_mut().enumerate() {
+            let v = value(self.0 + frame as u64, 0.0);
+            *four = [v, -v, v / 2.0, -v / 4.0];
+        }
+        self.0 += out.len() as u64 / 4;
+        true
+    }
+
+    fn set(&mut self, _: u16, _: f32) {}
+
+    fn mark(&self) -> Mark {
+        Mark([self.0, u64::from(RATE)])
+    }
+}
+
+#[test]
+fn a_stream_with_rears_is_carried_four_samples_a_frame_to_the_bit() {
+    let mut ahead = Ahead::start().expect("a thread");
+    let mut reader = ahead
+        .reader(Box::new(Four(0)), RATE, 0.05)
+        .expect("a reader");
+    assert!(reader.rears());
+    let frames = RATE as usize / 2;
+    let mut out = vec![0.0; 4 * frames];
+    let (mut done, mut sizes) = (0, [1_usize, 97, 256, 1000].iter().cycle());
+    while done < frames {
+        let size = (*sizes.next().expect("a size")).min(frames - done);
+        eventually("the ring holds a block", || reader.ring.slots() >= 4 * size);
+        assert!(reader.render(&mut out[4 * done..4 * (done + size)]));
+        done += size;
+    }
+    assert!(out == Four::frames(0, frames as u64));
+    // A stereo stream's reader has none.
+    let stereo = ahead
+        .reader(Box::new(Count::new()), RATE, 0.05)
+        .expect("a reader");
+    assert!(!stereo.rears());
+    assert_eq!(ahead.dry(), (0, 0));
+}

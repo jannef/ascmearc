@@ -19,7 +19,8 @@
 //! | patches | a sound set's bytes (`ascmearc_synth::set`) | |
 //!
 //! The header ends with the quality tier the piece was timed at (`u8`) and the numbers its
-//! section players differ by (eight `f64`, `section::Players`' fields in order).
+//! section players differ by (eight `f64`, `section::Players`' fields in order), and the hall
+//! (#2452: a byte, 1 with one, and five `f64`, `Reverb`'s fields in order; zeros without).
 //!
 //! A reader given damaged bytes finds lengths that do not add up and refuses them
 //! ([`Timed::new`]); a record asked for by an index outside its table reads as nothing.
@@ -31,23 +32,27 @@ use std::ops::Range;
 use ascmearc_synth::cost::UNIT;
 use ascmearc_synth::player::{LEVEL, Param, Patch, Player, Ramp, Setup, Start, Tables};
 use ascmearc_synth::section::{self, Players};
-use ascmearc_synth::{Loudness, check::range, loudness::Momentary, set, tail_samples};
+use ascmearc_synth::{
+    Hall, Loudness, Reverb, check::range, loudness::Momentary, set, tail_samples,
+};
 
 use crate::Error;
 use crate::bytes::{Out, f64_at, i64_at, u16_at, u32_at, u64_at, u128_at};
 use crate::clock::{Clock, Origins, cut_count};
-use crate::pack::{BEND, GAIN, Line, PAN, PITCH, Piece, TIERS, players_at};
+use crate::pack::{BEND, GAIN, Line, PAN, PITCH, Piece, TIERS, hall_of, players_at, write_hall};
 use crate::reading::Reading;
 
 /// The format's number.
-pub const KIND: u16 = 2;
+pub const KIND: u16 = 3;
 
 /// Where the tier and the players' numbers are in the header.
 const TIER_AT: usize = 127;
 const PLAYERS_AT: usize = 128;
+/// Where the hall is: its byte, then its five numbers.
+const HALL_AT: usize = 192;
 
 /// The header's size in bytes.
-pub const HEADER: usize = 192;
+pub const HEADER: usize = 233;
 const NOTE: usize = 52;
 const RAMP: usize = 33;
 const CHANNEL: usize = 26;
@@ -361,6 +366,11 @@ impl<B: AsRef<[u8]>> Timed<B> {
         {
             return fail("its players");
         }
+        match self.read_hall() {
+            Ok(None) => {}
+            Ok(Some(hall)) if Hall::check(&hall).is_ok() => {}
+            _ => return fail("its hall"),
+        }
         let o = self.origins();
         // `Q` is `D × B`, at most 2^80: so `carry + 2r`, under `4Q`, fits.
         if self.looped()
@@ -477,6 +487,19 @@ impl<B: AsRef<[u8]>> Timed<B> {
             level: f(6),
             bright: f(7),
         }
+    }
+
+    /// The hall in the rear speakers (#2452), if the piece has one.
+    pub fn hall(&self) -> Option<Reverb> {
+        self.read_hall().ok().flatten()
+    }
+
+    fn read_hall(&self) -> Result<Option<Reverb>, Error> {
+        let b = self.bytes();
+        hall_of(
+            b[HALL_AT],
+            std::array::from_fn(|k| f64_at(b, HALL_AT + 1 + 8 * k)),
+        )
     }
 
     pub(crate) fn steal_fade(&self) -> f64 {
@@ -1222,6 +1245,7 @@ impl Work {
         for (_, value, _) in self.piece.music.players.fields() {
             out.f64(value);
         }
+        write_hall(&mut out, self.piece.music.hall);
         debug_assert_eq!(out.0.len(), HEADER);
         for &level in &self.levels {
             out.f64(level);

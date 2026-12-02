@@ -862,7 +862,8 @@ game's thread (the host)     set-up thread (audio/setup.rs)       audio thread (
   of a shape no rendering has) does nothing and is counted (`Counts`).
 - **A play's path**: its buffer's planes through a 2×2 matrix of its gain, pan, and width
   onto its bus's left and right, and its feed times the gain and `√½` onto the bus's third
-  channel; each bus `× its level × ducking` into the sum; the sum `× master × the focus fade ×
+  channel (a stream's front onto the left and right, and its rears, if it has them, onto the
+  bus's rear plane, each times its slot's gain); each bus `× its level × ducking` into the sum; the sum `× master × the focus fade ×
   the speakers' fade`, through the layout and the limiter, to the device. **Pan** is
   constant-power, `cos` and `sin` of `(pan + 1) π / 4` by libm, each side computed from its own
   end so that a pan and its mirror are the same numbers swapped: the ends are exactly 1 and 0,
@@ -870,15 +871,21 @@ game's thread (the host)     set-up thread (audio/setup.rs)       audio thread (
   `docs/design/audio.md` §6.2 (`a = (1 + width) / 2`, `b = (1 − width) / 2`); a centred stereo
   buffer whose ears are the same samples comes out as the mono buffer of them, to the bit, at
   width 1 and at width 0.
-- **The device's channels** (`audio/layout.rs`). Inside there are three channels, left, right,
-  and the feed. A `Layout` is a `Kind` (mono, stereo, 2.1, quad, 5.0, 5.1, 7.0, 7.1: the
-  owner's table, `docs/design/audio.md` §6.7) and the slots of its ears and its subwoofer. It
-  folds the three into what the device plays (the feed added to the ears where the kind has no
-  subwoofer; the mean of the ears for mono) and writes those into the device's slots, **exact
-  zeros in every slot it does not name** (a centre, the rears, the heights). The device's own
-  layout is what its system says its channels are (`Speaker`, `Layout::from_positions`: the
-  slots where the system puts the speakers; heights silent; no positions, or a layout the
-  table does not know, is plain stereo on the first two), else the count's guess in the
+- **The device's channels** (`audio/layout.rs`, its table the home of the mapping). Inside
+  there are five channels (`INNER`): left, right, the feed, and the **rear plane**, a left and
+  a right that only a stream with rears writes (music's hall, #2452; docs/dev/music.md "The
+  hall"). A `Layout` is a `Kind` (mono, stereo, 2.1, quad, 5.0, 5.1, 7.0, 7.1: the owner's
+  table, `docs/design/audio.md` §6.7) and the slots of its ears, its subwoofer, and its pairs
+  of surrounds. It folds the five into what the device plays (the feed added to the ears where
+  the kind has no subwoofer; the rear plane into the surrounds, both pairs × √½ on 7.x, or,
+  where there are none, into the ear of its side × √½, ITU-R BS.775's −3 dB; the mean of the
+  ears for mono) and writes those into the device's slots, **exact zeros in every slot it does
+  not name** (a centre, the heights). A rear sample of exactly zero adds nothing to an ear, so
+  with nothing on the rear plane every layout's ears are the bits they were with three
+  channels. The device's own layout is what its system says its channels are (`Speaker`, the
+  surrounds' sides as the system labels them, `Layout::from_positions`: the slots where the
+  system puts the speakers, the n-th left surround paired with the n-th right; heights silent;
+  no positions, or a layout the table does not know, is plain stereo on the first two), else the count's guess in the
   standard order (`Layout::guess`: 1 mono, 2 stereo, 3 2.1, 4 quad, 5 5.0, 6 5.1, 8 7.1, any
   other count plain stereo); `Mixer::for_device` takes it. The Speakers setting overrides it
   with a kind in the standard order, and a setting that needs more channels than the device
@@ -929,8 +936,9 @@ game's thread (the host)     set-up thread (audio/setup.rs)       audio thread (
   refuses the report).
 
 - **The stream slots** (`audio/slots.rs`; `docs/design/music.md` §11.3): music now, ambience
-  later. The seam's `Stream` (`render` stereo frames and say whether more is to come, `set` a
-  control, `mark` where it has got to), `Mark`, `StreamMaker`, and the frame's
+  later. The seam's `Stream` (`render` frames and say whether more is to come, `set` a
+  control, `mark` where it has got to, and `rears`, whether its frames are four samples, the
+  front's two and a rear pair's, rather than two; for its whole life), `Mark`, `StreamMaker`, and the frame's
   `Audio::streams` (`StreamCommand`: `Load`, `Play`, `Gain`, `Set`, `Stop`, `Forget`, plain data,
   so `Frame` keeps its derives) are `frontend/audio.rs`'s; the desktop's set-up thread acts on
   the commands ("The desktop's output", the streams). The mixer has `STREAMS` (8) slots of **two places**
@@ -946,8 +954,9 @@ game's thread (the host)     set-up thread (audio/setup.rs)       audio thread (
   stream }`, `left` being `Left::Leaving` (faded out after a replace or a stop), `Ended`,
   `Current` (sounding when `let_go` took it), or `Refused` (a slot or bus it has not, a gain or
   fade that is no number or is negative; kept with the refused buffers, so `can_supply` covers it). Streams are
-  rendered a mixer's piece at a time into a stereo scratch made with the slots, onto their
-  bus's left and right (a stream has no feed); a start before the mixer's numbers is kept and
+  rendered a mixer's piece at a time into a scratch made with the slots (four samples a frame
+  at most), onto their bus's left and right and, with rears, its rear plane (a stream has no
+  feed); a start before the mixer's numbers is kept and
   sounds once they come (they may come in the same block). Tests: `audio/stream_tests.rs`, the
   no-allocation test's stream script, and `ascmearc-music`'s `mixed_tests.rs`, which ties the
   mixer with a piece's stream to `render` (design §15.4's mixed reference).
@@ -1111,6 +1120,11 @@ set-up thread                 audio-ahead (+ the maker's band)          audio th
   had rendered. A ring goes with its reader, which leaves by the garbage ring and is dropped on
   the set-up thread; the render thread then sees the ring abandoned and drops the stream. So
   nothing of a stream is ever discarded half-heard, re-rendered, or freed on the audio thread.
+- **A stream with rears** (`Stream::rears`: music's hall, #2452) is carried as it renders,
+  four samples a frame, in a ring twice a stereo one's; the `Reader` says it has rears too.
+  The hall is the stream's own, rendered with its notes on the render thread, so it is ahead
+  with them and costs the audio thread nothing; the mixer only places the rear plane
+  (docs/dev/music.md "The hall").
 - **A control** (`Stream::set`: music's mono) goes into a small ring (64) to the render thread
   and is the stream's from its next batch, a lead after it was set. The controls a `Play` or a
   resume comes with are given to the stream before it is wrapped, so they hold from its first
@@ -1287,7 +1301,9 @@ page's thread (the host)          worker (audio.wasm, 1)            AudioWorklet
 - **The channels** are §6.7's, written by the mixer in wasm: the layout is the destination's
   count's guess (`Layout::guess`, as on the desktop: 1 mono, 2 stereo, 3 2.1, 4 quad, 5 5.0, 6
   5.1, 8 7.1, any other count plain stereo on the first two), the Speakers setting overrides it
-  through the same command, and every other channel is exact zeros.
+  through the same command, and every other channel is exact zeros; a piece with a hall puts
+  its rears in the surrounds or folds them into the ears, as on the desktop (the worklet's
+  `Tune` says it has rears, and the mixer is the same code).
 - **No worklet, no sound**: a browser without `AudioWorklet` (or a module that cannot be made,
   or a mixer that fails) logs one `no sound: ...` line at `info` and the game is silent.
 
@@ -1443,8 +1459,12 @@ record; this file describes what is there now.
   `audio/layout_tests.rs`: a test per layout of the owner's table (mono, stereo, 2.1, quad,
   5.0, 5.1, 7.0, 7.1, heights, no positions, layouts the table does not know), each on the
   device the system describes and on the count alone, every slot against a mix written by hand
-  and the rest exact zeros; the system's order of the speakers followed; the layout of each
-  count and setting, at 1 to 8 and 12 channels; a peak in the feed lowers both ears; a change
+  and the rest exact zeros, with nothing on the rear plane and with a stream's rears on it
+  (the surrounds, both pairs on 7.x, or folded into the ears); the system's order of the
+  speakers followed, the surrounds' sides too; the layout of each count and setting, at 1 to 8
+  and 12 channels; an empty rear plane leaves every layout's ears to the bit, a `−0` ear
+  included; the rear plane under its stream's gain and its bus's level; a peak in the feed or
+  on the rear plane lowers the ears; a change
   of speakers faded, silent while the limiter empties, and clean from its first frame. `audio/pool_tests.rs`: the rule case by case, and against the design's
   sentence written out the slow way, in any order of the voices. `audio/limiter_tests.rs`:
   properties over any input, NaN and infinities among it (nothing over the ceiling, nothing

@@ -340,12 +340,15 @@ fn the_maker_builds_the_vorspiel_and_plays_it_from_its_start_and_from_a_mark() {
         }
     }
     assert!(steps > 1, "built in steps");
-    // Built: the same bits as the offline rendering, from bar 1.
+    // Built: the same bits as the offline rendering, from bar 1, the hall's rears too (#2452).
     let mut stream = maker.play(piece, None).expect("a stream");
-    let mut out = vec![0.0f32; 2 * 4800];
+    assert!(stream.rears(), "the Vorspiel has a hall");
+    let mut out = vec![0.0f32; 4 * 4800];
     assert!(stream.render(&mut out));
-    let reference =
-        ascmearc_music::render(packed, (48000, Quality::Auto), &[4800], 4800).expect("renders");
+    let (reference, rears) =
+        ascmearc_music::render_rears(packed, (48000, Quality::Auto), &[4800], 4800)
+            .expect("renders");
+    assert!(rears);
     assert_eq!(out, reference);
     let mark = stream.mark();
     assert_eq!(

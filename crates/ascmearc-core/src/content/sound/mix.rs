@@ -185,6 +185,35 @@ pub struct MusicMix {
     pub players: PlayersMix,
     /// How the desktop renders the music ahead of the audio thread.
     pub ahead: AheadMix,
+    /// The hall in the rear speakers, for a piece whose performance asks for it (#2452); a
+    /// mix without one gives none.
+    #[serde(default)]
+    pub hall: Option<HallMix>,
+}
+
+/// `[music.hall]` (#2452; docs/dev/music.md "The hall"): the room whose late answer the rear
+/// speakers carry, in a sound's room's numbers and ranges (`ascmearc_synth::Hall`).
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HallMix {
+    pub size: f64,
+    pub decay: f64,
+    pub damp: f64,
+    pub mix: f64,
+    pub width: f64,
+}
+
+impl HallMix {
+    /// The synthesiser's numbers.
+    pub fn reverb(&self) -> ascmearc_synth::Reverb {
+        ascmearc_synth::Reverb {
+            size: self.size,
+            decay: self.decay,
+            damp: self.damp,
+            mix: self.mix,
+            width: self.width,
+        }
+    }
 }
 
 /// `[music.ahead]` (#2451; docs/dev/client.md "Rendered ahead"): how far ahead of the audio
@@ -431,6 +460,14 @@ impl MixFile {
                 r.min, r.max
             ));
         }
+        if let Some(hall) = &music.hall
+            && let Err((field, value, r)) = ascmearc_synth::Hall::check(&hall.reverb())
+        {
+            return Err(format!(
+                "music.hall.{field} is {value}: outside {} to {}",
+                r.min, r.max
+            ));
+        }
         Ok(SoundMix {
             loudness,
             voices,
@@ -523,6 +560,13 @@ impl Default for SoundMix {
                     spare_cores: 2,
                     most_threads: 8,
                 },
+                hall: Some(HallMix {
+                    size: 2.5,
+                    decay: 2.2,
+                    damp: 5000.0,
+                    mix: 0.5,
+                    width: 1.0,
+                }),
             },
         }
     }

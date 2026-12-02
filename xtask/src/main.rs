@@ -81,6 +81,7 @@ mod licenses;
 mod music;
 mod music_bench;
 mod music_check;
+mod music_surround;
 mod pr_assets;
 mod sfx;
 mod vast;

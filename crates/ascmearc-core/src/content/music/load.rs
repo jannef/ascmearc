@@ -247,6 +247,23 @@ impl Piece<'_> {
         let count = voices::check(&score, &tails, limits.voices, &perf, &texts)
             .map_err(|e| self.placed(Some(e)))?;
         let mix = sounds.mix();
+        let asks_hall = (perf.piece.as_ref()).and_then(|piece| piece.get_ref().hall.as_ref());
+        let hall = match asks_hall {
+            Some(asks) if *asks.get_ref() => match mix.music.hall {
+                Some(hall) => Some(hall.reverb()),
+                None => {
+                    let why = "`hall = true`, and the mix (data/sounds/mix.toml) has no \
+                               `[music.hall]`";
+                    return Err(at_offset(
+                        perf_path,
+                        perf_text,
+                        asks.span().start,
+                        why.into(),
+                    ));
+                }
+            },
+            _ => None,
+        };
         let music = Music {
             voices: limits.voices,
             budget: mix.music.budget,
@@ -257,6 +274,7 @@ impl Piece<'_> {
             window: mix.loudness.window[1],
             quality: mix.music.quality,
             players: mix.music.players.players(),
+            hall,
         };
         let packed = pack(&score, &patches, &music)
             .map_err(|e| ContentError::new(score_path, format!("cannot be packed: {e}")))?;
