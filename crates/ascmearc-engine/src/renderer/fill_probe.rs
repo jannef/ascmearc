@@ -71,6 +71,10 @@ const GIVE_UP: Duration = Duration::from_secs(3);
 /// batch.
 #[cfg(not(target_arch = "wasm32"))]
 const POLL_EVERY: Duration = Duration::from_micros(250);
+/// How it checks: never waiting in the device, whose wait holds a lock the game's present (and
+/// a texture's destroy) needs for as long as the GPU works.
+#[cfg(not(target_arch = "wasm32"))]
+const CHECK: wgpu::PollType = wgpu::PollType::Poll;
 
 /// When a batch was done: unset until it is.
 type Done = Arc<OnceLock<Instant>>;
@@ -399,7 +403,7 @@ fn poller(device: wgpu::Device) -> Option<std::sync::mpsc::Sender<()>> {
         .name("fill probe".into())
         .spawn(move || {
             while Instant::now() < until {
-                let _ = device.poll(wgpu::PollType::Poll);
+                let _ = device.poll(CHECK);
                 if ended.recv_timeout(POLL_EVERY) != Err(RecvTimeoutError::Timeout) {
                     break;
                 }
@@ -496,9 +500,12 @@ mod tests {
         let most = GIVE_UP.as_millis() / tick.as_millis() + 2;
         let mut ticks = 0;
         // A frame's present takes the device's lock that a waiting poll holds while the GPU
-        // works; so does a texture's destroy, timed here between the steps. The first step's is
-        // left out (lavapipe starts cold), and one more slow one is let pass (the machine's).
-        let mut waited = 0;
+        // works; so does a texture's destroy, timed here between the steps. A waiting poll
+        // (lavapipe: 29-50 ms a destroy) holds back nearly every step; a busy machine holds back
+        // some at random (#2388), so the median is checked, not the slowest. The first step's
+        // is left out (lavapipe starts cold). `the_probe_never_waits_in_the_device` checks the
+        // poll itself, which this timing cannot see on every GPU.
+        let mut destroys = Vec::new();
         let answer = loop {
             std::thread::sleep(tick);
             if let Some(answer) = renderer.fill_measured(tick) {
@@ -520,8 +527,8 @@ mod tests {
             });
             let destroying = Instant::now();
             texture.destroy();
-            if ticks > 0 && destroying.elapsed() > Duration::from_millis(10) {
-                waited += 1;
+            if ticks > 0 {
+                destroys.push(destroying.elapsed());
             }
             ticks += 1;
             assert!(ticks <= most, "the probe gives up in its time");
@@ -531,11 +538,23 @@ mod tests {
         }
         let info = &gpu.info;
         let _ = writeln!(std::io::stderr(), "fill probe on {info:?}: {answer:?}");
-        assert!(
-            waited <= 1,
-            "{waited} of {ticks} steps waited on the probe's thread"
-        );
+        destroys.sort();
+        if let Some(&median) = destroys.get(destroys.len() / 2) {
+            assert!(
+                median <= Duration::from_millis(10),
+                "the steps waited on the probe's thread: a destroy's median {median:?} of {ticks}"
+            );
+        }
         assert_eq!(renderer.fill_measured(tick), None, "answered once");
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn the_probe_never_waits_in_the_device() {
+        assert!(
+            !CHECK.is_wait(),
+            "a waiting poll holds the game's frames back"
+        );
     }
 
     #[test]
