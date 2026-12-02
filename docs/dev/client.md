@@ -188,7 +188,8 @@ from the one glyph into the other. The colour is the vertex's: the client blends
   were removed, the owner, 2026-12-02; binding 11 of the console layout is left empty).
 - *Shape light on both layers* (#2293): one function, `renderer/shape.wgsl::shape_gain`, joined
   into the console and the free glyphs, lights a lit object's glyph from its sides, and a
-  wall's from its open sides. The console takes the sides from its light textures per cell
+  wall's from its open sides (in basic light a wall's faces take their open neighbours' light
+  instead, `lighting.wgsl::wall_light`). The console takes the sides from its light textures per cell
   (`lighting.wgsl::light_sides`), its numbers from `ConsoleParams` (`shape_lean`,
   `shape_tilt`; the tilt 0 on the UI), which cells are objects from the fg texel's alpha
   (`frontend::TILTED_ALPHA`, else 255), and which are walls, and which neighbours solid, from

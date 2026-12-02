@@ -26,9 +26,11 @@
 // Visual lighting lights the map grid's terrain per pixel; see `lighting.wgsl`. Shape light
 // (`shape.wgsl`) lights a lit object's glyph from the sides its cell's light comes from
 // (`light_sides`): a cell whose foreground alpha is below 1 (`TILTED_ALPHA`, an object: an item,
-// a feature), from all four; a wall's (`is_wall`, a solid surface) only from the sides its
-// neighbour is open, so a wall row is lit along its open face as one; never a floor's, whose
-// glyphs make one surface lit apart. Off (0) on the UI console.
+// a feature), from all four. A wall (`is_wall`, a solid surface) in basic light is lit by its
+// open neighbours instead, each face by its own, its body dim (`wall_light`); in dynamic light
+// it tilts only toward the sides its neighbour is open. Either way a wall row is lit along its
+// open face as one; never a floor's, whose glyphs make one surface lit apart. Off (0) on the UI
+// console.
 
 
 struct ConsoleParams {
@@ -367,7 +369,14 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         fg = mix(fg, bg.rgb, min(f32(g.a), BLUR_MAX) * BLUR_PULL);
     }
     // Visual light, sampled where the pixel is (not where haze moved the glyph from).
-    let light = light_at(cell, local / params.cell_size);
+    var light = light_at(cell, local / params.cell_size);
+    // Shape light on a wall in basic light: each face lit by its open neighbour, the body dim
+    // (`wall_light`). Dynamic light keeps the tilt toward the open sides below.
+    if !REAL_LIGHTS && params.shape_tilt > 0.0 && light.lit && fg_texel.a >= TILTED_ALPHA
+        && is_wall(cell) {
+        let half = 0.5 * params.cell_size;
+        light.rgb = wall_light(cell, (local - half) / half);
+    }
     let keep = 1.0 - params.dim;
     if light.lit {
         let floor = TERRAIN_FLOOR * keep;
@@ -396,7 +405,7 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     // (without ink the colour is not drawn); an object's from all four sides, a wall's from its
     // open ones.
     if params.shape_tilt > 0.0 && light.lit && coverage > 0.0
-        && (fg_texel.a < TILTED_ALPHA || is_wall(cell)) {
+        && (fg_texel.a < TILTED_ALPHA || (REAL_LIGHTS && is_wall(cell))) {
         let sides = light_sides(cell, params.shape_lean, fg_texel.a >= TILTED_ALPHA);
         let half = 0.5 * params.cell_size;
         let across = (shape_local - half) / half;

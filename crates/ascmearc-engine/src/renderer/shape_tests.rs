@@ -128,30 +128,60 @@ fn with_flags(mut grid: LightGrid, cells: &[([usize; 2], u8)]) -> LightGrid {
     grid
 }
 
-/// A wall (unmarked, lit, opaque, and stopping light) is lit only from its open sides: with
-/// its brighter neighbour a wall too, as along a wall row, nothing changes; with that neighbour
-/// open (a room's floor), it tilts toward it as an object does. The bar's cell is texel
-/// `[2, 1]`, its brighter neighbour `[1, 1]`.
+/// Light texel `[x, y]` of `grid` set to `rgb`.
+fn with_light(mut grid: LightGrid, [x, y]: [usize; 2], rgb: [f32; 3]) -> LightGrid {
+    let at = (y * 6 + x) * 16;
+    let texel = [rgb[0], rgb[1], rgb[2], 1.0].map(f32::to_ne_bytes).concat();
+    grid.light[at..at + 16].copy_from_slice(&texel);
+    grid
+}
+
+const WALL: u8 = 1 | 2 | 8;
+
+/// The bar's cell as a wall (unmarked, lit, opaque, and stopping light; texel `[2, 1]`), its
+/// left neighbour `[1, 1]` with flags `left`, drawn in basic light at `tilt`.
+fn wall(gpu: &Gpu, left: u8, tilt: f32) -> Vec<[u8; 4]> {
+    let mut frame = map(true, false, tilt);
+    let grid = with_flags(grid(FROM_LEFT), &[([2, 1], WALL), ([1, 1], left)]);
+    frame.light = Some(Light::Grid(grid));
+    drawn(gpu, &frame)
+}
+
+/// In basic light a wall's body is dim: beside walls only (along a wall row, or into the
+/// unknown) its ink is drawn as in the dark, darker than its own light draws it, the same on
+/// both halves; beside lit open floor, the half toward it takes the floor's light.
 #[test]
-fn a_wall_tilts_toward_open_space_only() {
+fn a_wall_is_lit_on_its_faces_to_open_space_only() {
     let Some(gpu) = super::test_gpu::shared() else {
         return;
     };
-    const WALL: u8 = 1 | 2 | 8;
-    let wall = |left: u8, tilt| {
-        let mut frame = map(true, false, tilt);
-        let grid = with_flags(grid(FROM_LEFT), &[([2, 1], WALL), ([1, 1], left)]);
-        frame.light = Some(Light::Grid(grid));
-        drawn(&gpu, &frame)
+    let [shut_left, shut_right] = bar_red(&wall(&gpu, WALL, TILT));
+    let [plain, other] = bar_red(&wall(&gpu, WALL, 0.0));
+    assert_eq!(shut_left, shut_right, "no open side, no face");
+    assert!(shut_left < plain && plain == other, "{shut_left} {plain}");
+    let [near, far] = bar_red(&wall(&gpu, 1, TILT));
+    assert!(near > far && far == shut_right, "{near} {far} {shut_right}");
+    // An open cell out of sight (not lit) is no face.
+    assert_eq!(wall(&gpu, 0, TILT), wall(&gpu, WALL, TILT));
+}
+
+/// A wall between two open cells lit in different colours shows each one's colour on its own
+/// half only: the light on one side does not show through on the other.
+#[test]
+fn a_wall_shows_each_side_its_own_light() {
+    let Some(gpu) = super::test_gpu::shared() else {
+        return;
     };
-    assert_eq!(wall(WALL, TILT), wall(WALL, 0.0), "wall beside wall");
-    let [near, far] = bar_red(&wall(1, TILT));
-    let [plain, other] = bar_red(&wall(1, 0.0));
-    assert!(far < other && near >= plain, "{near} {plain} {far} {other}");
-    // Lit as an object is from that side.
-    assert_eq!(
-        bar_red(&wall(1, TILT)),
-        bar_red(&drawn(&gpu, &map(true, true, TILT)))
+    let mut frame = map(true, false, TILT);
+    let grid = with_flags(grid(FROM_LEFT), &[([2, 1], WALL), ([1, 1], 1), ([3, 1], 1)]);
+    let grid = with_light(grid, [1, 1], [1.0, 0.0, 0.0]);
+    let grid = with_light(grid, [3, 1], [0.0, 0.0, 1.0]);
+    frame.light = Some(Light::Grid(grid));
+    let picture = drawn(&gpu, &frame);
+    let [left, right] = [5, 6].map(|x| picture[16 + x]);
+    assert!(
+        left[0] > left[2] && right[2] > right[0],
+        "{left:?} {right:?}"
     );
 }
 

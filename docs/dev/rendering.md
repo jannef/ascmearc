@@ -590,12 +590,23 @@ a trap, a chest, and a terrain that is a feature (`ground` in its data: doors op
 altars, braziers, furniture); `draw_map` marks their cells (`Console::tilt`, sent as the fg
 alpha `frontend::TILTED_ALPHA`, which the shader reads as `TILTED_ALPHA`). **Walls** (an
 unmarked cell in sight whose terrain stops light: `lighting.wgsl::is_wall`, the light flags
-`LIT`, `OPAQUE`, and `BLOCKS`; walls, closed doors, trees, boulders, mountains) take only their
-open sides: a side whose neighbour is solid (`BLOCKS`, seen or remembered) counts as the cell
-itself (`light_sides`'s `open_only`). So a straight wall by a room is lit on its one face to
-the room, the same from tile to tile along the row (wall–wall sides take nothing, so no seams);
-an outer corner on its two open faces, a free-standing pillar on all four (the owner,
-2026-12-02). The title's and the death scene's dark cells are opaque but block nothing
+`LIT`, `OPAQUE`, and `BLOCKS`; walls, closed doors, trees, boulders, mountains) are lit by the
+open space beside them. **In basic light** each face takes its own neighbour's light
+(`lighting.wgsl::wall_light`, the owner, 2026-12-02: "make walls read as 3D"): the half of the
+cell toward a lit open neighbour (`is_open`: in sight, not opaque) takes that neighbour's light,
+colour and all, from none at the middle to all of it from `WALL_FACE_RAMP` (a quarter of the
+half) out to the edge; the body (the middle, and the faces toward walls, toward the unknown, and
+toward floor out of sight) takes no light, so it is drawn at the readability floor
+(`TERRAIN_FLOOR`), about as dim as a remembered wall (`ui::remembered`); where two lit faces
+meet the brighter wins. The glyph and its background both. So a wall between a bright hall and
+a dark corridor shows the hall's colour on the hall's side only, the corridor's dim light on the
+other, and nothing of the hall through the wall; a straight wall by a room is lit on its one
+face to the room, the same from tile to tile (no seams); an outer corner on its two open faces,
+a free-standing pillar on all four. It reads only the neighbours' light and flags the console
+already binds, and is on with the scene's tilt above 0. **In dynamic light** walls take the
+tilt toward their open sides instead: a side whose neighbour is solid (`BLOCKS`, seen or
+remembered) counts as the cell itself (`light_sides`'s `open_only`), because the point lights
+are not in the grid's light of the floor beside a wall. The title's and the death scene's dark cells are opaque but block nothing
 (`VisualLight::show`), so they take none. Other surfaces (floors, water, grass, roads: terrain
 that lets light through, without `ground`) take none: each tile lit apart made a sawtooth, its
 seams lit. Free-standing terrain glyphs (`ui/glyphs.rs`) tilt only when they are features.
@@ -632,8 +643,8 @@ The creatures and the player, the features among the terrain that outgrows its c
 draws on the map's layers; the death scene's paper map marks no cell). Particles, the UI,
 missiles, and the spell effects' glyphs take none. With a scene's tilt 0, nothing of it is
 computed: the console and the free glyphs draw exactly as without it. Tests:
-`renderer/shape_tests.rs` (the half toward the light, a surface untouched, a wall toward open
-space only, two lights, even light, a free glyph lit as its cell, the sides between cells).
+`renderer/shape_tests.rs` (the half toward the light, a surface untouched, a wall lit on its
+faces to open space only, a wall showing each side its own light, two lights, even light, a free glyph lit as its cell, the sides between cells).
 
 Effects, each off with its own switch (`particles`, `glow`, `distortion`,
 `screen_fades`, `screen_shake`, `weather`) and all off with reduced effects (but `blood` and

@@ -198,9 +198,10 @@ fn shadowed(start: vec2<f32>, stop: vec2<f32>) -> bool {
 // neighbour's brightness (luma) above the cell's own (never below 0; a side that is not lit
 // counts as the cell itself), halved, over the cell's own, over `full` (the share at which a
 // side lights its half fully), at most 1. Zero on a cell that is not lit, or where the light is
-// even. With `open_only` (a wall's, `is_wall`), a side whose neighbour is solid (`BLOCKS`: a
-// wall the player knows) counts as the cell itself too: a wall is lit only on its faces to open
-// space, so along a wall row nothing changes from tile to tile. One value a cell, so a glyph is
+// even. With `open_only` (a wall's in dynamic light, `is_wall`; basic light lights walls with
+// `wall_light` instead), a side whose neighbour is solid (`BLOCKS`: a wall the player knows)
+// counts as the cell itself too: a wall is lit only on its faces to open space, so along a wall
+// row nothing changes from tile to tile. One value a cell, so a glyph is
 // lit by one set whole; `frontend::light_sides` mirrors it for the free glyphs (objects), which
 // take it between cells.
 fn light_sides(cell: vec2<i32>, full: f32, open_only: bool) -> vec4<f32> {
@@ -226,6 +227,37 @@ fn light_sides(cell: vec2<i32>, full: f32, open_only: bool) -> vec4<f32> {
 fn is_wall(cell: vec2<i32>) -> bool {
     let wall = LIT | OPAQUE | BLOCKS;
     return (flags_at(cell + vec2(MARGIN)).r & wall) == wall;
+}
+
+// How far into a wall's half its face's light reaches: the share of the half (from the middle)
+// over which the light goes from the body's (none) to the face's, which it keeps to the edge.
+const WALL_FACE_RAMP: f32 = 0.25;
+
+// Basic light's walls (#2293): the light at a point of wall cell `cell` (`is_wall`), `across`
+// where the pixel is in the cell (-1 to 1 from the middle to either edge). A wall is lit by the
+// open cells beside it, each on its own face: the half toward a lit open neighbour (`is_open`)
+// takes that neighbour's light, colour and all, from none in the middle to all of it from
+// `WALL_FACE_RAMP` out. Its body (the middle, and the faces toward walls, the unknown, and what
+// is out of sight) takes none, so it is drawn at the readability floor (`TERRAIN_FLOOR`), as dim
+// as terrain in the dark, a touch above a remembered wall (`remembered` in the client's ui). So
+// a wall between a bright hall and a dark corridor shows the hall's light on the hall's side
+// only, and nothing of it through to the corridor. Along a straight wall every tile has the
+// same faces: no seams. Where two lit faces meet (an outer corner), the brighter wins.
+fn wall_light(cell: vec2<i32>, across: vec2<f32>) -> vec3<f32> {
+    let t = cell + vec2(MARGIN);
+    let a = clamp(across, vec2(-1.0), vec2(1.0));
+    // The face each half looks to: left or right, up or down.
+    let nx = t + vec2(select(-1, 1, a.x > 0.0), 0);
+    let ny = t + vec2(0, select(-1, 1, a.y > 0.0));
+    let w = smoothstep(vec2(0.0), vec2(WALL_FACE_RAMP), abs(a));
+    var light = vec3(0.0);
+    if is_open(nx) {
+        light = textureLoad(light_values, nx, 0).rgb * w.x;
+    }
+    if is_open(ny) {
+        light = max(light, textureLoad(light_values, ny, 0).rgb * w.y);
+    }
+    return light;
 }
 
 // The brightness (luma) of light grid cell `t`'s light, or `none` where it is not lit, or with
