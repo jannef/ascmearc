@@ -61,7 +61,7 @@
 # rough on purpose if asked. Every field but wave optional.
 #   wave         "sine", "triangle", "saw", "square" (a pulse at half duty, no `duty` beside
 #                it), "pulse", "white", "pink", "brown" (noises), "lfsr", "lfsr_short" (the
-#                NES's shift register, long and short)
+#                NES's shift register, long and short), "pluck" (a plucked string: `pluck`)
 #   freq         Hz, move (20 to 16000): the pitch, or a noise's clock. Required for a pitched
 #                wave and the two lfsr; a white, pink, or brown without it is full-band noise
 #   duty         share, move, pulse only (0.05 to 0.95; default 0.5)
@@ -99,9 +99,29 @@
 #   formants     up to 3 { freq, gain, q }: peaks (or dips) at freq Hz (20 to 20000), gain dB
 #                (-24 to 24), q (0.5 to 16), after the low-pass and high-pass
 # The percussion's (docs/design/synth-orchestra/percussion.md), off when left out:
-#   partials     up to 16 { ratio, level, attack, decay }, a pitched wave only: the struck
+#   partials     up to 16 { ratio, level, attack, decay }, a pitched wave but a pluck: the struck
 #                metals (bells, cymbals, gongs, anvils). In place of the one wave, the wave at each `ratio` of the pitch
 #                (0.1 to 32), `level` dB against the others (-60 to 0; default 0), rising
 #                straight over `attack` seconds (0 to 4; default 0), falling 60 dB in `decay`
 #                seconds from the layer's start (0.01 to 30; default none: only with the
 #                layer). Together as loud as one sine; what is above 16 kHz is dropped
+# The strings' (docs/design/synth-orchestra/strings.md), off when left out:
+#   unison       { voices, detune, spread, phase }: the oscillator as copies a little apart in
+#                pitch, a section rather than a player; sine, triangle, saw, or pulse
+#                (docs/design/synth-orchestra/strings.md)
+#                  voices   copies (2 to 8)
+#                  detune   cents from the lowest copy to the highest, evenly spaced around
+#                           freq (0 to 100)
+#                  spread   the copies across the ears, the lowest left (0 to 1; default 0; not
+#                           0: the sound is stereo; a patch's is 0)
+#                  phase    share of a cycle each copy's start is drawn from (0 to 1; default 1;
+#                           0: all start together)
+#                The copies together are as loud as one; half the detune either side must stay
+#                in freq's range. Not with partials
+#   pluck        { ring, damp, bright, lowest }, "pluck" only, each optional: the string
+#                  ring     seconds a partial far below damp takes to fall 60 dB (0.05 to 20;
+#                           default 1.5)
+#                  damp     Hz: a partial this high dies twice as fast (20 to 20000; default 3000)
+#                  bright   the burst's top, 200 Hz at 0 to 20 kHz at 1 (0 to 1; default 0.6)
+#                  lowest   Hz: the lowest pitch it is played at; a note under it sounds at it,
+#                           and a sound's freq may not reach under it (20 to 16000; default 20)

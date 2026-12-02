@@ -1,0 +1,151 @@
+# The strings' test sounds (docs/design/synth-orchestra/strings.md): a string section's chord in
+# unison and plucked strings, to hear the two additions by ear. Not the game's sounds; tests/form.rs
+# reads them, and `cargo xtask sfx --from crates/ascmearc-synth/tests/strings` renders them.
+
+# A D minor chord, four parts of a section: each a saw as six copies 14 cents apart, spread
+# across the ears, swelling in and given a slow vibrato.
+[[sound]]
+id = "string_section_chord"
+category = "world"
+spatial = false
+reverb = { size = 2.5, decay = 2.0, damp = 4000, mix = 0.5, width = 0.8 }
+
+[[sound.layer]]
+wave = "saw"
+freq = 146.83               # D3
+unison = { voices = 6, detune = 14, spread = 0.5 }
+vibrato = { depth = 0.08, rate = 5.1, after = 0.4 }
+attack = 0.35
+hold = 2.0
+decay = 1.2
+lowpass = 1800
+level = -2
+
+[[sound.layer]]
+wave = "saw"
+freq = 220.0                # A3
+unison = { voices = 6, detune = 14, spread = 0.6 }
+vibrato = { depth = 0.08, rate = 5.3, after = 0.4 }
+attack = 0.35
+hold = 2.0
+decay = 1.2
+lowpass = 2400
+level = -3
+
+[[sound.layer]]
+wave = "saw"
+freq = 349.23               # F4
+unison = { voices = 6, detune = 14, spread = 0.7 }
+vibrato = { depth = 0.09, rate = 5.5, after = 0.4 }
+attack = 0.35
+hold = 2.0
+decay = 1.2
+lowpass = 3200
+level = -4
+
+[[sound.layer]]
+wave = "saw"
+freq = 587.33               # D5
+unison = { voices = 6, detune = 14, spread = 0.8 }
+vibrato = { depth = 0.1, rate = 5.6, after = 0.4 }
+attack = 0.35
+hold = 2.0
+decay = 1.2
+lowpass = 4200
+level = -5
+
+# A harp's arpeggio: C3, G3, C4, E4, G4, plucked one after another.
+[[sound]]
+id = "harp_arpeggio"
+category = "world"
+spatial = false
+reverb = { size = 2.0, decay = 1.6, damp = 5000, mix = 0.35, width = 0.6 }
+
+[[sound.layer]]
+wave = "pluck"
+freq = 130.81
+pluck = { ring = 3.0, damp = 3500, bright = 0.65, lowest = 100 }
+attack = 0.001
+hold = 2.5
+decay = 0.5
+
+[[sound.layer]]
+wave = "pluck"
+freq = 196.0
+at = 0.18
+pluck = { ring = 2.8, damp = 3800, bright = 0.65, lowest = 100 }
+attack = 0.001
+hold = 2.3
+decay = 0.5
+
+[[sound.layer]]
+wave = "pluck"
+freq = 261.63
+at = 0.36
+pluck = { ring = 2.5, damp = 4000, bright = 0.65, lowest = 100 }
+attack = 0.001
+hold = 2.1
+decay = 0.5
+level = -1
+
+[[sound.layer]]
+wave = "pluck"
+freq = 329.63
+at = 0.54
+pluck = { ring = 2.2, damp = 4200, bright = 0.65, lowest = 100 }
+attack = 0.001
+hold = 1.9
+decay = 0.5
+level = -1
+
+[[sound.layer]]
+wave = "pluck"
+freq = 392.0
+at = 0.72
+pluck = { ring = 2.0, damp = 4500, bright = 0.65, lowest = 100 }
+attack = 0.001
+hold = 1.7
+decay = 0.5
+level = -2
+
+# A section's pizzicato: a G major chord, short and dull, the strings stopped by the fingers.
+[[sound]]
+id = "pizzicato_chord"
+category = "world"
+spatial = false
+reverb = { size = 1.5, decay = 1.0, damp = 4000, mix = 0.3 }
+
+[[sound.layer]]
+wave = "pluck"
+freq = 98.0                 # G2
+pluck = { ring = 0.5, damp = 900, bright = 0.3, lowest = 60 }
+attack = 0.001
+hold = 0.5
+decay = 0.15
+
+[[sound.layer]]
+wave = "pluck"
+freq = 196.0                # G3
+pluck = { ring = 0.45, damp = 1100, bright = 0.3, lowest = 60 }
+at = 0.01
+attack = 0.001
+hold = 0.45
+decay = 0.15
+
+[[sound.layer]]
+wave = "pluck"
+freq = 246.94               # B3
+pluck = { ring = 0.4, damp = 1300, bright = 0.3, lowest = 60 }
+at = 0.015
+attack = 0.001
+hold = 0.4
+decay = 0.15
+
+[[sound.layer]]
+wave = "pluck"
+freq = 293.66               # D4
+pluck = { ring = 0.4, damp = 1500, bright = 0.3, lowest = 60 }
+at = 0.02
+attack = 0.001
+hold = 0.4
+decay = 0.15

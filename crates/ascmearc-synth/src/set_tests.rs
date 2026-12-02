@@ -5,8 +5,8 @@
 use crate::loudness::Loudness;
 use crate::set::{BLOCK, KIND, Maker, Muffled, Set, Step, muffled_number, number, pack};
 use crate::sound::{
-    Breath, Category, Curve, Echo, Formant, Jitter, Jump, Layer, Move, Onset, Reverb, Scoop, Sound,
-    Tremolo, Vibrato, Wave,
+    Breath, Category, Curve, Echo, Formant, Jitter, Jump, Layer, Move, Onset, Pluck, Reverb, Scoop,
+    Sound, Tremolo, Unison, Vibrato, Wave,
 };
 use crate::test_support::patches;
 use crate::voice::{Rendering, render, render_muffled};
@@ -68,6 +68,12 @@ fn everything() -> Sound {
         }),
         None,
     ];
+    tone.unison = Some(Unison {
+        voices: 3,
+        detune: 12.0,
+        spread: 0.7,
+        phase: 0.5,
+    });
     let mut grit = Layer::new(Wave::LfsrShort);
     grit.freq = Some(Move::fixed(2000.0));
     grit.at = 0.01;
@@ -75,7 +81,15 @@ fn everything() -> Sound {
     grit.crush_bits = Some(6);
     grit.drive = Some(4.0);
     grit.pan = 0.5;
-    let mut sound = Sound::new("everything", Category::Alerts, vec![tone, grit]);
+    let mut string = Layer::new(Wave::Pluck);
+    string.freq = Some(Move::fixed(330.0));
+    string.pluck = Some(Pluck {
+        ring: 0.8,
+        damp: 2500.0,
+        bright: 0.3,
+        lowest: 110.0,
+    });
+    let mut sound = Sound::new("everything", Category::Alerts, vec![tone, grit, string]);
     sound.priority = 9;
     sound.instances = 3;
     sound.cooldown = 0.2;
@@ -148,7 +162,7 @@ fn every_field_round_trips() {
     assert_eq!(set.sounds, sounds);
     assert_eq!(set.loudness, mix);
     assert_eq!(set.muffled, muffled);
-    assert_eq!(KIND, 4);
+    assert_eq!(KIND, 5);
 }
 
 #[test]

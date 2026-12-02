@@ -23,7 +23,7 @@ use serde::de::{self, Deserializer, MapAccess, Visitor};
 use crate::check::{Error, Problem};
 use crate::sound::{
     Breath, Category, Curve, Echo, Formant, Jitter, Jump, Layer, MAX_FORMANTS, Move, Partial,
-    Reverb, Scoop, Sound, Tremolo, Vibrato, Wave,
+    Pluck, Reverb, Scoop, Sound, Tremolo, Unison, Vibrato, Wave,
 };
 
 /// A sound file: its `[[sound]]` entries, in the file's order.
@@ -82,6 +82,7 @@ enum WaveForm {
     Brown,
     Lfsr,
     LfsrShort,
+    Pluck,
 }
 
 #[derive(Deserialize)]
@@ -116,6 +117,8 @@ struct LayerForm {
     formants: Vec<Formant>,
     #[serde(default)]
     partials: Vec<Partial>,
+    unison: Option<Unison>,
+    pluck: Option<Pluck>,
 }
 
 #[derive(Deserialize)]
@@ -153,6 +156,7 @@ impl LayerForm {
             WaveForm::Brown => Wave::Brown,
             WaveForm::Lfsr => Wave::Lfsr,
             WaveForm::LfsrShort => Wave::LfsrShort,
+            WaveForm::Pluck => Wave::Pluck,
         };
         if self.wave == WaveForm::Square && self.duty.is_some() {
             let needs = "a pulse wave: a square's duty is one half";
@@ -219,6 +223,8 @@ impl LayerForm {
             breath: self.breath,
             formants,
             partials: self.partials,
+            unison: self.unison,
+            pluck: self.pluck,
         })
     }
 }

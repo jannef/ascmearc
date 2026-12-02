@@ -6,8 +6,8 @@ use std::fmt::Write;
 
 use ascmearc_synth::stats::{Stats, hash};
 use ascmearc_synth::{
-    Category, Curve, File, Jitter, Layer, Limits, Loudness, Move, Sound, Tremolo, Wave, render,
-    validate,
+    Category, Curve, File, Jitter, Layer, Limits, Loudness, Move, Pluck, Sound, Tremolo, Wave,
+    render, validate,
 };
 
 const FIRST: &str = include_str!("sounds/first.toml");
@@ -318,4 +318,50 @@ fn the_space_and_the_place_read_as_written() {
         "`echo.lowpass` is 300, outside 400 to 20000"
     );
     assert!(refusal(&SPACED.replace("width = 1.0", "width = 1.0, wide = 2")).contains("wide"));
+}
+
+const STRINGS: &str = include_str!("strings/strings.toml");
+
+#[test]
+fn the_strings_test_sounds_read_as_written() {
+    let sounds = toml::from_str::<File>(STRINGS).expect("it reads").sounds;
+    let ids: Vec<&str> = sounds.iter().map(|sound| sound.id.as_str()).collect();
+    assert_eq!(
+        ids,
+        ["string_section_chord", "harp_arpeggio", "pizzicato_chord"]
+    );
+    for sound in &sounds {
+        assert_eq!(validate(sound, &Limits::DEFAULT), Ok(()), "{}", sound.id);
+    }
+    let unison = sounds[0].layers[0].unison.expect("in unison");
+    // A left-out `phase` is 1: every copy starts anywhere.
+    assert_eq!(
+        (unison.voices, unison.detune, unison.spread, unison.phase),
+        (6, 14.0, 0.5, 1.0)
+    );
+    assert!(sounds[0].stereo());
+    let harp = &sounds[1].layers[2];
+    assert_eq!(harp.wave, Wave::Pluck);
+    let pluck = harp.pluck.expect("a string");
+    assert_eq!(
+        (pluck.ring, pluck.damp, pluck.bright, pluck.lowest),
+        (2.5, 4000.0, 0.65, 100.0)
+    );
+    // A left-out field of a pluck is the default string's.
+    let bare = STRINGS.replace(
+        "pluck = { ring = 3.0, damp = 3500, bright = 0.65, lowest = 100 }",
+        "pluck = { ring = 3.0 }",
+    );
+    let bare = toml::from_str::<File>(&bare).expect("it reads").sounds;
+    assert_eq!(
+        bare[1].layers[0].pluck,
+        Some(Pluck {
+            ring: 3.0,
+            ..Pluck::DEFAULT
+        })
+    );
+    let wide = STRINGS.replace("detune = 14, spread = 0.5", "detune = 14, width = 1");
+    assert!(refusal(&wide).contains("width"));
+    let low = STRINGS.replace("bright = 0.3, lowest = 60 }", "bright = 0.3, low = 60 }");
+    assert!(refusal(&low).contains("low"));
 }

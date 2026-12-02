@@ -127,6 +127,10 @@ pub(crate) fn scaled(layer: &Layer, shift: &Shift) -> Layer {
         formants: layer.formants,
         // Left out as the jumps are: the voice reads the written ones, times `shift.time`.
         partials: Vec::new(),
+        unison: layer.unison,
+        // A string rings as long in every slot: its `ring` is the string's, not the sound's
+        // timing.
+        pluck: layer.pluck,
     }
 }
 

@@ -10,7 +10,7 @@ use crate::voice::Voice;
 /// `count` samples of a note of `patch` at its root.
 fn note(patch: &Sound, rate: u32, length: u64, age: u64, count: usize) -> Vec<f64> {
     let mut voice = NoteVoice::new(patch, rate, 3, length, age);
-    (0..count).map(|_| voice.next(1.0)).collect()
+    (0..count).map(|_| voice.next(1.0, &mut [])).collect()
 }
 
 /// Two patches whose every layer is written with numbers that are whole samples at 48 kHz, so
@@ -133,13 +133,13 @@ fn a_released_note_falls_from_now() {
     let rate = 48000;
     let mut voice = NoteVoice::new(&patch, rate, 3, 48000, 0);
     for _ in 0..4800 {
-        voice.next(1.0);
+        voice.next(1.0, &mut []);
     }
     voice.release();
     let tail = tail_samples(&patch, f64::from(rate));
     let mut count = 0;
     while !voice.finished() {
-        voice.next(1.0);
+        voice.next(1.0, &mut []);
         count += 1;
     }
     assert_eq!(count, tail);
@@ -150,7 +150,7 @@ fn a_released_note_falls_from_now() {
         if index == 4800 {
             released.release();
         }
-        let (a, b) = (released.next(1.0), short.next(1.0));
+        let (a, b) = (released.next(1.0, &mut []), short.next(1.0, &mut []));
         assert!((a - b).abs() < 1e-12, "sample {index}: {a} and {b}");
     }
 }
@@ -180,5 +180,5 @@ fn a_note_started_at_an_age_is_the_uninterrupted_note_from_there() {
     // A note started past its life makes nothing.
     let mut over = NoteVoice::new(&patch, rate, 3, 100, 100_000);
     assert!(over.finished());
-    assert_eq!(over.next(1.0), 0.0);
+    assert_eq!(over.next(1.0, &mut []), 0.0);
 }
