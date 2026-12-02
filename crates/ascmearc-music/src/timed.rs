@@ -86,7 +86,7 @@ impl Sizes {
             channels: piece.channels.len(),
             curves: lines(&piece.lanes) + unpanned,
             patches: piece.patches.len(),
-            set: set::pack(&piece.patches, &Loudness::DEFAULT).len(),
+            set: set::pack(&piece.patches, &Loudness::DEFAULT, &[]).len(),
         }
     }
 
@@ -801,35 +801,18 @@ impl Build {
         None
     }
 
-    /// The most voices that sound at once, in samples: a voice occupies `[a, a + life)` (design
-    /// §9.4). The lead and the first two passes as they are placed; and every pair of
-    /// passes after, at each length a turn has (`q`, and `q + 1` when the pass is not whole).
+    /// The most voices that sound at once, in samples (design §9.4): see [`most`].
     fn peak(&self) -> u32 {
-        let o = self.origins;
-        let body = &self.lives[self.body..];
-        let mut most = 0;
-        let mut events = Vec::with_capacity(4 * self.lives.len());
-        let o0 = o.origin as i64;
-        place(&mut events, &self.lives, o0);
-        if self.piece.looped.is_some() {
-            let (o1, _) = o.turn(o.origin, o.carry);
-            place(&mut events, body, o1 as i64);
-            most = most.max(sweep(&mut events));
-            let turns = if o.r == 0 { 1 } else { 2 };
-            for extra in 0..turns {
-                events.clear();
-                place(&mut events, body, 0);
-                place(&mut events, body, (o.q + extra) as i64);
-                most = most.max(sweep(&mut events));
-            }
-        } else {
-            most = sweep(&mut events);
-        }
-        most
+        most(
+            &self.lives,
+            self.body,
+            self.origins,
+            self.piece.looped.is_some(),
+        )
     }
 
     fn finish(&mut self, peak: u32) -> Result<Timed<Vec<u8>>, Error> {
-        let set = set::pack(&self.piece.patches, &Loudness::DEFAULT);
+        let set = set::pack(&self.piece.patches, &Loudness::DEFAULT, &[]);
         let sizes = Sizes::of(&self.piece);
         let mut out = Out::with_capacity(sizes.total());
         out.u16(KIND);
@@ -870,6 +853,33 @@ impl Build {
         }
         Timed::new(out.0)
     }
+}
+
+/// The most of the voices `lives` (each note's sample from its pass's origin, and its life)
+/// that sound at once, in samples: a voice occupies `[a, a + life)` (design §9.4). The lead
+/// (the notes before `body`) and the first two passes as they are placed; and, when the piece
+/// loops, every pair of passes after, at each length a turn has (`q`, and `q + 1` when the
+/// pass is not whole).
+pub(crate) fn most(lives: &[(i64, u64)], body: usize, o: Origins, looped: bool) -> u32 {
+    let body = &lives[body..];
+    let mut most = 0;
+    let mut events = Vec::with_capacity(4 * lives.len());
+    place(&mut events, lives, o.origin as i64);
+    if looped {
+        let (o1, _) = o.turn(o.origin, o.carry);
+        place(&mut events, body, o1 as i64);
+        most = most.max(sweep(&mut events));
+        let turns = if o.r == 0 { 1 } else { 2 };
+        for extra in 0..turns {
+            events.clear();
+            place(&mut events, body, 0);
+            place(&mut events, body, (o.q + extra) as i64);
+            most = most.max(sweep(&mut events));
+        }
+    } else {
+        most = sweep(&mut events);
+    }
+    most
 }
 
 /// Each voice of `lives` placed on its pass's `origin`: a start and an end.
