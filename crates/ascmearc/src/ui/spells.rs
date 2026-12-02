@@ -551,7 +551,10 @@ pub(super) fn emit(
                 {
                     let since = age - c.timeline.end();
                     let strokes = trace(c, def, path, aspect);
-                    afterimage::draw(&mut put, &strokes, glyphs_of[0], since, a, aspect, paint);
+                    // Painted as a shade, not a glyph: High contrast lifts a dark foreground
+                    // colour, which would light the dark cells the bolt crossed.
+                    let shade = |c: Rgb| settings.palette.apply(c, Role::Bg);
+                    afterimage::draw(&mut put, &strokes, glyphs_of[0], since, a, aspect, shade);
                 }
                 let k = strength(def, phase);
                 if k <= 0.0 {
