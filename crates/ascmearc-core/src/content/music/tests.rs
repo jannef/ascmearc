@@ -90,6 +90,9 @@ fn the_shipped_pieces_load_and_pack() {
         let read = ascmearc_music::Piece::read(&piece.packed).expect("packed bytes read");
         assert_eq!(read.peak, piece.peak, "{}", piece.id);
         assert_eq!(read.music.voices, music.limits().voices, "{}", piece.id);
+        // `Music::DEFAULT` is what `cargo xtask music` and the music crate's tests pack with: the
+        // shipped numbers, so a piece the game loads renders there too (#2419's seam audit).
+        assert_eq!(read.music, ascmearc_music::Music::DEFAULT, "{}", piece.id);
         assert_eq!(
             ascmearc_music::timed_size(&piece.packed),
             Ok(piece.timed_size)
