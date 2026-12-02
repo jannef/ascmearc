@@ -757,14 +757,26 @@ its worklet as before, one thread, with the same code.
   group is not sent. A band is a handle shared by every stream made with it, so the helpers are
   a fixed number. A helper, and the caller waiting for the groups, spins 50 µs for its next
   message before it sleeps (a span's groups follow each other within microseconds while a
-  stream renders; a sleeping thread takes tens of them to wake). It waits on its helpers, so it
-  is only for a stream rendered ahead: the engine tells the makers their threads
+  stream renders; a sleeping thread takes tens of them to wake), **but not between two
+  blocks**: once a stream has rendered its block it tells its crew to rest (`Crew::rest`), and
+  until the next span a helper sleeps at once (the next block is a millisecond or more off; a
+  spin after every block was most of a band's cost, "Measured" below). It waits on its
+  helpers, so it is only for a stream rendered ahead: the engine tells the makers their threads
   (`StreamMaker::threads`) only when it renders ahead.
-- **How many threads**: the cores less `[music.ahead].spare_cores` (2), at most
+- **How many threads**: the host's are the cores less `[music.ahead].spare_cores` (2), at most
   `most_threads` (8), at least 1 (`audio/streaming.rs`); the render thread renders the first
-  group itself, so `threads` counts it.
-- **The maker** (`crates/ascmearc/src/audio/makers.rs`) makes a band when told more than one
-  thread, and each stream with it (`MusicStream::with_crew`).
+  group itself, so `threads` counts it. **A stream uses as many of them as its piece costs
+  budgets** (`Build::budgets`: the tier's cost at the rate it is timed at over `[music].budget`,
+  rounded up), at most the host's: a piece within the budget (every built-in piece at every
+  tier up to 48 kHz) is rendered on the render thread alone, Max at 96 kHz on two. A thread
+  more than the work needs only spins: the *Vorspiel* at Max on 8 threads cost 42 % of a core
+  against 18 % on 1 ("Measured").
+- **The maker** (`crates/ascmearc/src/audio/makers.rs`) renders a stream of one thread in turn
+  (`InTurn(1)`), and makes the band of the host's threads when a stream first needs more than
+  one, each such stream on a handle of it limited to its piece's budgets (`Band::limited`; the
+  helpers it does not use sleep). The band is made with the host's `start`
+  (`Band::with_start`), so its helpers run at the render thread's priority (docs/dev/client.md
+  "Their priority").
 - **The budget is unchanged**: `[music].budget` is still half a core of the planning voice, and
   Auto still chooses by it at the device's rate, so the tiers a device plays are what they
   were; the threads are headroom under it (Max at 96 kHz, past the budget by about twice, is
@@ -779,6 +791,11 @@ its worklet as before, one thread, with the same code.
   cores (load 42), 30 s on 1, 4, and 8 threads each ran dry **0** blocks. The music check's
   goldens rendered by bands of 1, 2, and 8 threads are the hash file's, to the bit
   (`--threads`), in 116, 94, and 68 s against 206 s for the first run (with its build).
+  **What a band costs** (#2471, the process's CPU over 6 s while it renders ahead, the bench's
+  `--threads N` band): Max at 48 kHz 18 % of a core on 1 thread, 18 % on 2, 42 % on 8; Low 5,
+  11, 29 %; a dev build (its workspace crates at `opt-level` 1) Max 24, 27, 59 %. The threads
+  past what the piece needs spin between its spans, so a stream takes only its budgets' worth
+  ("How many threads").
   **One group costs what it did**: `tests/pool_cost.rs` at 48 kHz, main and this code
   alternated twice, ns a voice-sample: the planning voice 40.0, 40.8 against 40.3, 40.1; six
   copies 50.4, 50.1 against 48.9, 49.1; a pluck 15.0, 15.0 against 15.2, 15.3.

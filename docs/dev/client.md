@@ -1137,7 +1137,8 @@ set-up thread                 audio-ahead (+ the maker's band)          audio th
 - **Threads for the voices**: the makers are told how many a stream may use
   (`StreamMaker::threads`: the cores less `spare_cores` (2), at most `most_threads` (8), at least
   1; 1 with no lead, so a stream on the audio thread never waits for one); the music's maker
-  renders each stream's voices on a band of them (docs/dev/music.md "Rendered ahead").
+  renders each stream's voices on as many of them as its piece costs budgets, on a band when
+  that is more than one (docs/dev/music.md "Rendered ahead").
 - **Their priority** (#2468, `audio/priority.rs`): the render thread and the band's helpers
   (`StreamMaker::threads`' `start`, `Band::with_start`) call `priority::raise` first, which on
   macOS puts them in the user-interactive QoS class: a thread left at the default class runs

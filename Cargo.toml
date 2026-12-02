@@ -106,6 +106,12 @@ opt-level = 1
 [profile.dev.package."*"]
 opt-level = 3
 
+# objc2 checks every Objective-C message's signature against the runtime when its debug
+# assertions are on: a quarter of a core in a dev build drawing every frame on macOS (#2471's
+# measurement). wgpu's Metal backend is checked by its own tests, not here.
+[profile.dev.package.objc2]
+debug-assertions = false
+
 # Build scripts, proc macros, and their dependencies: without debug info, as Cargo's default, but
 # set, so a crate shared with the game's runtime tree (Cargo then builds it with the dev debug
 # info) is not another build of it, and of all above it, in the CLI's and xtask's trees (#1572).
