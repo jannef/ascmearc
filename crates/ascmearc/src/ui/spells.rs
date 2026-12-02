@@ -179,29 +179,19 @@ impl Spells {
         viewer: Pos,
         key: u64,
     ) {
-        let mut next = now;
         let mut flash: Option<FlashTiming> = None;
-        for (i, event) in events.iter().enumerate() {
+        for (i, index, begins, timeline) in schedule(content, events, motion) {
             let Event::Spell {
-                effect,
                 origin,
                 shape,
                 cells,
-            } = event
+                ..
+            } = &events[i]
             else {
                 continue;
             };
-            let Some(index) = content.effects().iter().position(|e| e.id == *effect) else {
-                continue;
-            };
             let def = &content.effects()[index];
-            let timeline = if motion {
-                Timeline::new(def, travel_distance(*origin, shape))
-            } else {
-                Timeline::still()
-            };
-            let start = if frozen { 0.0 } else { next };
-            next = start + timeline.linger_start() + GAP;
+            let start = if frozen { 0.0 } else { now + begins };
             let mut sorted = cells.clone();
             sorted.sort();
             sorted.dedup();
@@ -381,6 +371,39 @@ impl Spells {
         out.open.dedup();
         out
     }
+}
+
+/// An outcome's perceived spell `events` as they play when the turn begins at visual time 0:
+/// each one's event index, its effect's index in `data/effects.toml`, when it begins, and its
+/// timeline, one after another as each has struck (with `motion`; without it, still flashes).
+/// The moments a spell's sounds are asked of (`audio/turn.rs`).
+pub(super) fn schedule<'a>(
+    content: &'a Content,
+    events: &'a [Event],
+    motion: bool,
+) -> impl Iterator<Item = (usize, usize, f32, Timeline)> + 'a {
+    let mut next = 0.0;
+    events.iter().enumerate().filter_map(move |(i, event)| {
+        let Event::Spell {
+            effect,
+            origin,
+            shape,
+            ..
+        } = event
+        else {
+            return None;
+        };
+        let index = content.effects().iter().position(|e| e.id == *effect)?;
+        let def = &content.effects()[index];
+        let timeline = if motion {
+            Timeline::new(def, travel_distance(*origin, shape))
+        } else {
+            Timeline::still()
+        };
+        let start = next;
+        next = start + timeline.linger_start() + GAP;
+        Some((i, index, start, timeline))
+    })
 }
 
 /// Reads the spell events of each new outcome (once, even one that took no turn: the dev

@@ -1435,6 +1435,10 @@ impl Content {
         let mut particles = std::mem::take(&mut content.particles);
         particles.check_world(&content)?;
         content.particles = particles;
+        // The event map names terrain, creature tags, effects, traps, statuses, and messages.
+        let mut sounds = std::mem::take(&mut content.sounds);
+        sounds.check_world(&content)?;
+        content.sounds = sounds;
         content.ids = required::resolve(&content)?;
         data_line::add_all(&mut content)?;
         content.validate()?;

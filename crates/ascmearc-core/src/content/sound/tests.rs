@@ -492,7 +492,11 @@ fn each_refusal_of_the_map_names_the_map_file() {
         ),
         (
             rule("act = []\nsound = \"beep\""),
-            "rule 1: `act` is empty: leave it out to match every act",
+            "rule 1: `act` is empty: leave it out to match every one",
+        ),
+        (
+            rule("who = \"player\"\nsound = \"beep\""),
+            "rule 1: `who` is no selector of `ui`: its selectors are act",
         ),
         (
             rule("act = [\"move\", \"move\"]\nsound = \"beep\""),
@@ -534,15 +538,14 @@ fn each_refusal_of_the_map_names_the_map_file() {
         assert_eq!(file, "data/sounds/map.toml", "{text}");
         assert!(message.starts_with(expected), "{text}: {message}");
     }
-    // A trigger not built yet, and a selector its trigger does not have: the file's shape.
-    for text in [
-        "[[on]]\nevent = \"step\"\nsound = \"beep\"\n".to_string(),
-        rule("who = \"player\"\nsound = \"beep\""),
-    ] {
-        let (file, message) = refusal(&with_map(&text));
-        assert_eq!(file, "data/sounds/map.toml", "{text}");
-        assert!(message.contains("unknown"), "{text}: {message}");
-    }
+    // A trigger not built yet: the file's shape.
+    let text = "[[on]]\nevent = \"heard\"\nsound = \"beep\"\n";
+    let (file, message) = refusal(&with_map(text));
+    assert_eq!(file, "data/sounds/map.toml", "{text}");
+    assert!(
+        message.contains("unknown variant `heard`"),
+        "{text}: {message}"
+    );
     // Rules that never meet are no clash.
     let apart =
         rule("act = \"move\"\nsound = \"beep\"") + &rule("act = \"back\"\nsound = \"beep\"");

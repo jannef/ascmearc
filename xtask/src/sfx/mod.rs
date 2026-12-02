@@ -1,5 +1,5 @@
 //! `cargo xtask sfx [ID...] [--from PATH] [--out DIR] [--rate HZ] [--layout 2.0|2.1] [--sheet]
-//! [--board] [--check] [--play]`: renders sounds with the synthesiser, for the ear and for review
+//! [--board] [--check] [--play] [--map]`: renders sounds with the synthesiser, for the ear and for review
 //! (docs/design/audio.md §8.4; docs/dev/cli.md "`cargo xtask sfx`").
 //!
 //! - no flag: every slot of the named sounds (or of all) to `<out>/<id>.<slot>.wav`, a line of
@@ -13,7 +13,9 @@
 //!   48 kHz, none is silent, and every rendering keeps the renderer's promises;
 //! - `--play`: writes nothing; **plays** each slot of the named sounds through the engine's
 //!   output on the default device, as the game would (`play.rs`). Desktop only, and it needs
-//!   at least one id.
+//!   at least one id;
+//! - `--map`: writes nothing and renders nothing; lists the event map as the game loads it,
+//!   each trigger's rules and what no rule answers (`map.rs`). It takes no other flag.
 //!
 //! The sounds are the `[[sound]]` entries of the toml files under `--from` (a folder, or one
 //! file): `assets/data/sounds` unless said. A file with no `[[sound]]` in it is another kind
@@ -24,6 +26,7 @@
 
 mod board;
 mod font;
+mod map;
 mod play;
 mod sheet;
 mod wav;
@@ -61,6 +64,7 @@ struct Options {
     board: bool,
     check: bool,
     play: bool,
+    map: bool,
 }
 
 fn parse(args: &[String]) -> Result<Options, String> {
@@ -74,6 +78,7 @@ fn parse(args: &[String]) -> Result<Options, String> {
         board: false,
         check: false,
         play: false,
+        map: false,
     };
     let mut args = args.iter();
     while let Some(arg) = args.next() {
@@ -104,6 +109,7 @@ fn parse(args: &[String]) -> Result<Options, String> {
             "--board" => options.board = true,
             "--check" => options.check = true,
             "--play" => options.play = true,
+            "--map" => options.map = true,
             flag if flag.starts_with('-') => return Err(format!("sfx: unknown flag {flag}")),
             id => options.ids.push(id.to_owned()),
         }
@@ -115,6 +121,15 @@ fn parse(args: &[String]) -> Result<Options, String> {
         return Err(
             "sfx: --play writes nothing; it takes no --check, --sheet, --board, or --out".into(),
         );
+    }
+    if options.map {
+        let alone = Options {
+            map: true,
+            ..parse(&[])?
+        };
+        if options != alone {
+            return Err("sfx: --map lists the event map; it takes no id and no other flag".into());
+        }
     }
     if options.play && options.ids.is_empty() {
         return Err("sfx: --play needs the id of a sound or more".into());
@@ -431,6 +446,9 @@ fn check(sounds: &[Sound], mix: &Loudness) -> Result<(), String> {
 
 pub fn run(args: &[String]) -> Result<(), String> {
     let options = parse(args)?;
+    if options.map {
+        return map::run();
+    }
     let from = match &options.from {
         Some(from) => from.clone(),
         None => crate::workspace_root().join("assets/data/sounds"),
@@ -563,6 +581,9 @@ mod tests {
         assert!(parse(&args("beep --play")).unwrap().play);
         assert!(parse(&args("--play")).is_err());
         assert!(parse(&args("beep --play --sheet")).is_err());
+        assert!(parse(&args("--map")).unwrap().map);
+        assert!(parse(&args("--map beep")).is_err());
+        assert!(parse(&args("--map --check")).is_err());
     }
 
     /// A stereo sound with a feed is a two-channel file with the feed folded into both ears,

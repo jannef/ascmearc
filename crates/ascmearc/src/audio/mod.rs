@@ -6,6 +6,10 @@
 //! - `set.rs`: the sound set packed once, and a buffer's number.
 //! - `makers.rs`: the makers given to the host.
 //! - `ui.rs`: the interface's sounds: what it did this frame, as plays by the event map.
+//! - `turn.rs`: a shown turn's perceived happenings, each at the moment the presentation shows
+//!   it.
+//! - `world.rs`: the director: a shown turn's happenings as plays, by the event map and the
+//!   burst rules.
 //!
 //! Each frame [`Sound::frame`] says the levels (from the `[audio]` settings), the mixer's
 //! numbers when they changed (from the content's mix and limits files: the first of them is
@@ -18,16 +22,22 @@
 //! in, and is sent with the remainder as its delay, under one frame long, so the mixer starts it
 //! to the sample (docs/design/audio.md §5.3). A sound that started less than its cooldown before
 //! does not start again (§5.5). Before the set is sent, in a capture, and with frozen visual
-//! time, nothing plays and nothing waits.
+//! time, nothing plays and nothing waits. **New input completes a running turn**: when the next
+//! turn is shown, what the last one still had waiting is dropped, but an alert (§5.3). Only the
+//! turn a frame ends on is heard: a frame that applies several actions sounds the last.
 
 mod makers;
 mod set;
+mod turn;
 mod ui;
+mod world;
 
+use crate::client::watch::{Seen, Tracked};
 use crate::frontend::{
     Audio, AudioParams, BUS_ALERTS, BUS_COMBAT, BUS_INTERFACE, BUS_MAGIC, BUS_WORLD, BUSES,
     BufferMaker, InputEvent, MixParams, Play,
 };
+use crate::game::Game;
 use crate::settings::AudioSettings;
 use ascmearc_core::content::Content;
 use ascmearc_synth::Category;
@@ -62,6 +72,13 @@ pub struct Sound {
     started: BTreeMap<u32, f64>,
     /// Plays asked for so far: the next play's variation slot.
     count: u32,
+    /// The run whose turns are heard, and the last of its actions heard.
+    run: Seen,
+    applied: Option<u64>,
+    /// The creature types the last shown turn's snapshot showed, by actor (`turn.rs`).
+    known: turn::Known,
+    /// The happenings of a turn shown since the last frame, for it to play.
+    shown: Option<Vec<turn::Perceived>>,
 }
 
 impl Sound {
@@ -78,7 +95,31 @@ impl Sound {
             waiting: Vec::new(),
             started: BTreeMap::new(),
             count: 0,
+            run: Seen::default(),
+            applied: None,
+            known: turn::Known::new(),
+            shown: None,
         }
+    }
+
+    /// Reads the run's last shown turn, once: what the player perceived happen in it, for the
+    /// frame to play. `motion` is the effect's switch: without it every moment is the turn's
+    /// start. Nothing of it reaches the simulation.
+    pub fn turn(&mut self, run: Option<&Tracked<Game>>, motion: bool) {
+        let Some(run) = run else {
+            (self.applied, self.shown) = (None, None);
+            self.known.clear();
+            return;
+        };
+        if self.run.changed(run.made()) {
+            // A new run: its actions count from the start, and its actors are others.
+            self.applied = None;
+            self.known.clear();
+        }
+        if self.off || self.applied.replace(run.applied) == Some(run.applied) {
+            return;
+        }
+        self.shown = Some(turn::happenings(run, motion, &mut self.known));
     }
 
     /// The maker the host renders the set's buffers with, asked for once when it starts; none
@@ -115,6 +156,7 @@ impl Sound {
         self.clock += dt;
         if self.off || !settings.sound {
             self.waiting.clear();
+            self.shown = None;
             return audio;
         }
         if !self
@@ -140,12 +182,26 @@ impl Sound {
         }
         match &self.packed {
             Some(packed) if self.sent && self.open && !quiet => {
-                let asked = ui::requests(acts, content, packed, settings, &mut self.count);
+                let mut asked = ui::requests(acts, content, packed, settings, &mut self.count);
+                if let Some(seen) = self.shown.take() {
+                    // The next turn completes the last: what of it waits is dropped, but an alert.
+                    (self.waiting).retain(|(_, r)| !r.turn || r.play.bus == BUS_ALERTS);
+                    asked.extend(world::requests(
+                        &seen,
+                        content,
+                        packed,
+                        settings,
+                        &mut self.count,
+                    ));
+                }
                 let now = self.clock;
                 (self.waiting).extend(asked.into_iter().map(|r| (now + r.delay, r)));
                 audio.plays = self.due(dt);
             }
-            _ => self.waiting.clear(),
+            _ => {
+                self.waiting.clear();
+                self.shown = None;
+            }
         }
         audio
     }

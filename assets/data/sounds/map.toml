@@ -8,10 +8,27 @@
 # could answer one happening with as many selectors fail the load. A happening no rule matches
 # is silent.
 #
-# The triggers built so far:
-#   ui   the interface. `act`: "refused" (a key that did nothing), "move" (a list's cursor),
-#        "choose", "back", "open" (a screen), "more" (the message line's --more--), "volume"
-#        (a volume row changed: it plays at the new level, on that row's own bus)
+# The triggers built so far, each with its selectors (docs/design/audio.md §5.2). Each is
+# something the player sees happen or is told: nothing unseen can sound.
+#   ui       the interface. `act`: "refused" (a key that did nothing), "move" (a list's cursor),
+#            "choose", "back", "open" (a screen), "more" (the message line's --more--), "volume"
+#            (a volume row changed: it plays at the new level, on that row's own bus)
+#   step     an actor seen to step. `who` ("player", "other"), `terrain` (the cell stepped onto:
+#            a terrain id), `creature` (a tag of the mover)
+#   door     `act` ("open", "close", "kick", "break"), `terrain` (the door's)
+#   break    `what` ("chest", "wall")
+#   attack   an attack seen. `kind` ("melee", "ranged", "thrown", "spell"), `strike` ("hit",
+#            "critical", "missed", "soaked", "resisted"; an intent alone says none), `damage` (a
+#            damage type), `target` ("player", "other"), `creature` (a tag of the attacker)
+#   launch   a missile loosed
+#   death    a death seen. `who`, `creature`
+#   spell    a spell's effect seen. `effect` (an id of data/effects.toml), `shape` ("burst",
+#            "bolt"), `phase` ("cast", "impact", "linger")
+#   trap     a trap sprung. `trap`
+#   status   a status of the player's own. `status`, `began` (true, false)
+#   level    the player went to another level
+#   fall     someone fell through the ice
+#   message  a line new in the message log. `id`, its message id ("items.pick_up")
 
 [[on]]
 event = "ui"
@@ -22,3 +39,55 @@ sound = "beep"
 event = "ui"
 act = "move"
 sound = "tick"
+
+[[on]]
+event = "step"
+who = "other"
+sound = "step"
+
+[[on]]
+event = "step"
+who = "player"
+play = [{ sound = "step", gain = -6 }]
+
+[[on]]
+event = "door"
+act = ["open", "close"]
+sound = "door"
+
+[[on]]
+event = "attack"
+strike = ["hit", "critical"]
+sound = "hit"
+
+[[on]]
+event = "attack"
+strike = "missed"
+sound = "miss"
+
+[[on]]
+event = "spell"
+effect = ["fireball", "blaze", "dragon_fire"]
+phase = "impact"
+sound = "fire"
+
+[[on]]
+event = "spell"
+effect = ["frost_ray", "frost_burst"]
+phase = "impact"
+sound = "frost"
+
+[[on]]                                  # its own roll is in it, so nothing follows it
+event = "spell"
+effect = "lightning_bolt"
+phase = "impact"
+sound = "lightning"
+
+[[on]]
+event = "message"
+id = "items.pick_up"
+sound = "pickup"
+
+[[on]]
+event = "level"
+sound = "descend"

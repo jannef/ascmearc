@@ -54,6 +54,9 @@ pub struct Request {
     pub delay: f64,
     /// The sound's cooldown: the least time between two of its starts.
     pub cooldown: f64,
+    /// Whether a shown turn asked for it: new input completes the turn, and drops what of it
+    /// still waits (but an alert).
+    pub turn: bool,
 }
 
 /// The plays of `acts` under `settings`, by `content`'s map, numbered in `packed`'s set.
@@ -99,6 +102,7 @@ pub fn requests(
                 play,
                 delay: entry.delay,
                 cooldown: sound.cooldown,
+                turn: false,
             };
             // One sound at one moment is one play, the louder.
             let same = |(g, r): &&mut (u32, Request)| *g == group && r.delay == request.delay;
