@@ -59,7 +59,7 @@ Twenty ideas, after the owner's answers (§9):
 | 13 | Fireflies | on warm clear nights, a few small lights wander over grass | free glyphs | no | by rank |
 | 14 | Drips | in caves, a rare drop falls and leaves a tiny ring | free glyphs | no | by rank |
 | 15 | Gathering mana | at a cast, a few specks in the school's colour are drawn into the caster | free glyphs | no | struck |
-| 16 | Rooms you can feel | a cold room's floor glitters now and then; a hot room's air wavers | cell animation, cell fx | no | built (#PRNUM) |
+| 16 | Rooms you can feel | a cold room's floor glitters now and then; a hot room's air wavers | cell animation, cell fx | no | built (#2361) |
 | 17 | Shock ripple | a blast's pressure passes outward as a ring of wavering air | cell fx | the true ripple: the screen pass | struck |
 | 18 | Text that settles | a new message is a touch brighter for a third of a second | UI console | no | by rank |
 | 19 | Vignette and the blow's side | the view's corners a shade darker; a hard blow darkens the side it came from | tint | **yes**: shaped tints (#2309) | by rank |
@@ -365,7 +365,7 @@ what was proposed.
 
 ### 4.16 Rooms you can feel
 
-**Built** (#PRNUM): the room effect's `glint` and `haze` in data (`data/room_effects/`: a cold
+**Built** (#2361): the room effect's `glint` and `haze` in data (`data/room_effects/`: a cold
 hall glints, a hot room wavers), drawn by `ui/room_fx.rs`. The glint is the water's, in the light
 on the cell, on one bare floor cell in four. Current behaviour: `docs/dev/rendering.md` "Rooms you
 can feel". The proposal as written:
@@ -472,7 +472,7 @@ The ranking as drafted; the last column is where each idea stands after the owne
 | 6 | 7 | Embers | 4 | M | low | no | next |
 | 7 | 3 | Cloud shadows | 4 | M | medium: frame cost outdoors | no | |
 | 8 | 10 | The bolt's afterimage | 3 | S | low | no | |
-| 9 | 16 | Rooms you can feel | 3 | S | low | no | built (#PRNUM) |
+| 9 | 16 | Rooms you can feel | 3 | S | low | no | built (#2361) |
 | 10 | 13 | Fireflies | 3 | M | low; tuned against #2256's bloom, now merged | no | |
 | 11 | 11 | Motes in the light | 3 | M | low | no | |
 | 12 | 18 | Text that settles | 2 | S | low | no | |
