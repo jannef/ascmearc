@@ -719,7 +719,12 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
   `docs/dev/client.md` "The frame"), and frosted glass over rectangles (`Post::frosts`: what is
   under the UI console shown blurred, with a tint over the blur, the UI crisp over it;
   `docs/dev/client.md` "The engine's renderer"), which the title's menu uses ("The title
-  scene").
+  scene"). It also takes a warp (`Post::warp`, `docs/dev/client.md` "The frame"): the picture
+  under the UI read displaced inside a clip, by a sway of the whole clip (as one, or as a
+  travelling wave) and up to four rings pushing along their radius, in a screen pass that runs
+  with `glow` on or off while a warp is set. The client sends none yet; the sway (the world
+  sways, `docs/design/fx-eye-candy.md` 4.20) and a blast's pressure ring (4.17) will write it,
+  behind `distortion`.
 - **Rain** (`ui/rain.rs`, the `weather` switch): the weather's placements (`[[rain.particles]]`
   in `data/weather.toml`, each `on = "field"` with the masks of the cells it spawns on in
   `where`: drops on `sky`, splashes on `sky` and `ground`, rings on `sky` and `still_water`; the

@@ -7,8 +7,8 @@
 
 use crate::frontend::{
     BurnParams, ConsoleParams, EmitterRow, Falloff, FreeGlyphParams, Frost, GlowParams, GlowVertex,
-    GlyphVertex, GridAnim, GridAnims, KindRow, MAX_LIGHTS, ParticleDraw, ParticleParams,
-    PointLight, Tint,
+    GlyphVertex, GridAnim, GridAnims, KindRow, MAX_LIGHTS, MAX_RINGS, ParticleDraw, ParticleParams,
+    PointLight, Tint, Warp,
 };
 
 /// Bytes laid out by WGSL's rules: a scalar is aligned to 4 bytes, a vector of two to 8, of
@@ -223,7 +223,8 @@ pub(super) fn tint(t: &Tint) -> Packed {
 }
 
 /// `BloomParams` in `bloom.wgsl`: `gain` is the tight halo's and the wide one's; `rates` the
-/// exposure's step (`exposure::rates`).
+/// exposure's step (`exposure::rates`). No warp: only the screen pass reads one
+/// ([`composite`]).
 pub(super) fn bloom(
     texel: [f32; 2],
     step: [f32; 2],
@@ -232,6 +233,35 @@ pub(super) fn bloom(
     gain: [f32; 2],
     rates: [f32; 2],
 ) -> Packed {
+    composite(texel, step, sigma, reach, gain, rates, None)
+}
+
+/// `BloomParams` with the screen pass's warp (`None`: an empty clip, so nothing moves).
+pub(super) fn composite(
+    texel: [f32; 2],
+    step: [f32; 2],
+    sigma: f32,
+    reach: u32,
+    gain: [f32; 2],
+    rates: [f32; 2],
+    warp: Option<&Warp>,
+) -> Packed {
+    let none = Warp::default();
+    let w = warp.unwrap_or(&none);
+    let s = &w.sway;
+    // 0: no wave, the clip moves as one (`Sway::wavelength`).
+    let wave = if s.wavelength > 0.0 {
+        std::f32::consts::TAU / s.wavelength
+    } else {
+        0.0
+    };
+    let mut rings = [[0.0; 4]; MAX_RINGS];
+    let mut strengths = [0.0; MAX_RINGS];
+    for (i, ring) in w.rings.iter().take(MAX_RINGS).enumerate() {
+        let [x, y] = ring.center;
+        rings[i] = [x, y, ring.radius, ring.width];
+        strengths[i] = ring.strength;
+    }
     Block::default()
         .vec2("texel", texel)
         .vec2("step", step)
@@ -240,7 +270,16 @@ pub(super) fn bloom(
         .f32("gain", gain[0])
         .f32("wide_gain", gain[1])
         .vec2("rates", rates)
-        .end(8)
+        .vec2("clip_min", w.clip.min)
+        .vec2("clip_max", w.clip.max)
+        .vec4("sway", [s.amplitude[0], s.amplitude[1], s.phase, wave])
+        .field(
+            "rings",
+            16,
+            rings.into_iter().flatten().map(f32::to_ne_bytes),
+        )
+        .vec4("strengths", strengths)
+        .end(16)
 }
 
 /// `FrostParams` in `frost.wgsl`: `texel` is one framebuffer pixel in the blurred target's uv.

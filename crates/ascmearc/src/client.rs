@@ -322,6 +322,7 @@ impl Client {
                 bloom: effects.glow,
                 tints,
                 frosts,
+                warp: None,
             },
             quit,
             capture: self.capture_due(),

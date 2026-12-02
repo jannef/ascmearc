@@ -567,7 +567,7 @@ The owner's order (2026-12-01, "go with recommendation on 2260, once engine fixe
 | 2 | E2: `down`'s length is the emitter's unit; the comment sweep | engine | merged (#2313) |
 | 3 | The rest of the first batch: light that eases (rising only), slow eyes, breath in the cold | client and data | after step 1 |
 | 4 | The rest of the ranking, by rank: 7, 3, 10, 16, 13, 11, 18, 19 (on step 1's shapes), 14, then 20 | client and data | after step 3 |
-| 5 | E3: the screen pass without bloom, `Post::screen` | engine | with 20, not before |
+| 5 | E3: the screen pass without bloom, as `Post::warp` (a sway and rings, so 4.17's true ripple too; the owner, 2026-12-02: the engine part first) | engine | built (`engine-screen-pass`); its effects follow |
 
 One issue per effect, each linking its section here and #2258. Each PR:
 
