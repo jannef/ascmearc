@@ -325,7 +325,8 @@ or ramp; the fermatas multiplying whatever is under their stretches, whose two e
 boundaries. Two equal stretches are one fermata; others that overlap are refused. Neighbours
 with one period are then one segment, so the map is canonical.
 
-The map is `grid` (`D`), `base` (`B`), the `segments` (each a `from` in `1/D` whole notes and a
+The map is `grid` (`D`), `base` (`B`, the lcm of the periods' denominators and the rest's, so a
+pass's length is over `D × B` too: design §7.4), the `segments` (each a `from` in `1/D` whole notes and a
 `period` in `1/B` seconds), and the `end`. `seconds(t)` is `S(t)`, an integer over `D × B` (a
 `Seconds`); `samples(u, rate)` is the one rounding, half up, a floor below zero. The five limits
 of §7.3 are constants: `GRID` (2^32, the expander's), `BASE_MAX` (2^48), `SECONDS_MAX` (2^17),

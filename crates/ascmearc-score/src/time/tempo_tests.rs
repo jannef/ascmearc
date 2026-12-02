@@ -471,3 +471,51 @@ fn errors_read_as_sentences() {
         "fermatas 2 and 3 overlap without being the same stretch: two pauses at one moment"
     );
 }
+
+/// A tempo past the end is ignored, but the one after it is still checked for order.
+#[test]
+fn a_tempo_past_the_end_keeps_the_order_checked() {
+    let p = plan(
+        Time::whole(4),
+        &[
+            (Time::ZERO, Time::WHOLE),
+            (Time::whole(5), Time::WHOLE),
+            (Time::whole(3), Time::WHOLE),
+        ],
+    );
+    assert_eq!(TempoMap::build(&p), Err(TempoError::TempoOrder(2)));
+}
+
+/// A tempo under the shortest period is refused whether or not a fermata brings it level with
+/// its neighbour, so that the two merge into one segment.
+#[test]
+fn a_period_is_checked_before_neighbours_merge() {
+    for first in [PERIOD_MIN, t(1, 1 << 13)] {
+        let mut p = plan(
+            Time::whole(2),
+            &[(Time::ZERO, first), (Time::WHOLE, t(1, 1 << 15))],
+        );
+        p.fermatas.push(Fermata {
+            from: Time::WHOLE,
+            to: Time::whole(2),
+        });
+        assert_eq!(
+            TempoMap::build(&p),
+            Err(TempoError::Period(Source::Tempo(1)))
+        );
+    }
+}
+
+/// The rest's denominator joins `B` (design §7.4), so a pass's length is over `D × B`.
+#[test]
+fn the_rest_joins_the_base() {
+    let mut p = plan(Time::WHOLE, &[(Time::ZERO, Time::WHOLE)]);
+    p.rest = t(1, 3);
+    let map = TempoMap::build(&p).expect("builds");
+    assert_eq!((map.grid, map.base), (1, 3));
+    assert_eq!(seconds(&map, Time::WHOLE), Time::WHOLE);
+    // Past 2^48 with it: refused, naming the piece.
+    let mut p = plan(Time::WHOLE, &[(Time::ZERO, t((1 << 48) + 1, 1 << 48))]);
+    p.rest = t(1, 3);
+    assert_eq!(TempoMap::build(&p), Err(TempoError::Base(Source::Plan)));
+}

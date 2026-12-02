@@ -105,7 +105,7 @@ pub fn period(beat: Time, bpm: Ratio) -> Option<Ratio> {
 pub struct TempoMap {
     /// `D`: every time of the piece is a whole number of `1/D` whole notes.
     pub grid: u64,
-    /// `B`: every period of the piece is a whole number of `1/B` seconds.
+    /// `B`: every period of the piece, and its rest, is a whole number of `1/B` seconds.
     pub base: u64,
     /// In order, covering `[0, end)` with no gap; two neighbours never have one period.
     pub segments: Vec<Segment>,
@@ -353,7 +353,9 @@ impl TempoMap {
         // 1. The base.
         let mut entries: Vec<Entry> = Vec::new();
         for (i, t) in plan.tempos.iter().enumerate() {
-            if t.at < Time::ZERO || entries.last().is_some_and(|e| e.at > t.at) {
+            // Against the tempo before, even one past the end that is ignored.
+            let before = i.checked_sub(1).map(|j| plan.tempos[j].at);
+            if t.at < Time::ZERO || before.is_some_and(|b| b > t.at) {
                 return Err(TempoError::TempoOrder(i));
             }
             if t.at >= length {
@@ -465,10 +467,8 @@ impl TempoMap {
             }
         }
 
-        // Neighbours with one period are one segment.
-        entries.dedup_by(|later, earlier| later.period == earlier.period);
-
-        // The periods' range, then `D` and `B`.
+        // The periods' range, before neighbours are merged, so that whether a period is checked
+        // does not depend on its neighbour's.
         for e in &entries {
             let out = |p: Ratio| p < PERIOD_MIN || p > PERIOD_MAX;
             if out(e.plain) {
@@ -480,6 +480,11 @@ impl TempoMap {
                 ));
             }
         }
+
+        // Neighbours with one period are one segment.
+        entries.dedup_by(|later, earlier| later.period == earlier.period);
+
+        // `D` and `B`.
         let grid = grid(plan, &entries)?;
         let mut base: u64 = 1;
         for e in &entries {
@@ -491,6 +496,11 @@ impl TempoMap {
             };
             base = with(base, e.period).ok_or(TempoError::Base(cause))?;
         }
+        // The rest's denominator joins `B` (design §7.4), so a pass's length, `S(end) − S(from)
+        // + rest`, is an integer over `D × B` and the bound covers it.
+        base = lcm(base, plan.rest.den().unsigned_abs())
+            .filter(|&b| b <= BASE_MAX)
+            .ok_or(TempoError::Base(Source::Plan))?;
 
         // Integers over `D` and `B`. A place is under the end ≤ 2^63 (checked below by `T`);
         // a period is under 2^15 × B ≤ 2^63.
