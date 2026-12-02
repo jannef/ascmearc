@@ -22,8 +22,8 @@ use serde::de::{self, Deserializer, MapAccess, Visitor};
 
 use crate::check::{Error, Problem};
 use crate::sound::{
-    Breath, Category, Curve, Echo, Formant, Jitter, Jump, Layer, MAX_FORMANTS, Move, Reverb, Scoop,
-    Sound, Tremolo, Vibrato, Wave,
+    Breath, Category, Curve, Echo, Formant, Jitter, Jump, Layer, MAX_FORMANTS, Move, Partial,
+    Reverb, Scoop, Sound, Tremolo, Vibrato, Wave,
 };
 
 /// A sound file: its `[[sound]]` entries, in the file's order.
@@ -114,6 +114,8 @@ struct LayerForm {
     breath: Option<Breath>,
     #[serde(default)]
     formants: Vec<Formant>,
+    #[serde(default)]
+    partials: Vec<Partial>,
 }
 
 #[derive(Deserialize)]
@@ -216,6 +218,7 @@ impl LayerForm {
             scoop: self.scoop,
             breath: self.breath,
             formants,
+            partials: self.partials,
         })
     }
 }

@@ -148,7 +148,7 @@ fn every_field_round_trips() {
     assert_eq!(set.sounds, sounds);
     assert_eq!(set.loudness, mix);
     assert_eq!(set.muffled, muffled);
-    assert_eq!(KIND, 3);
+    assert_eq!(KIND, 4);
 }
 
 #[test]

@@ -63,6 +63,7 @@ use crate::formant::Formants;
 use crate::loudness::{self, Loudness};
 use crate::noise::{Held, Noise, Rng, TURN};
 use crate::osc;
+use crate::partials::Bank;
 use crate::rough::{self, Crush, Drive};
 use crate::slot::{self, Shift};
 use crate::sound::{Layer, Limits, Scoop, Sound, Wave};
@@ -114,6 +115,8 @@ pub(crate) struct LayerVoice {
     formants: Option<Formants>,
     /// The note's dynamic in dB, which `bright` follows: 0 in a sound.
     dynamic: f64,
+    /// The bank of partials in place of the one wave (`partials.rs`); `None`: the one wave.
+    bank: Option<Bank>,
 }
 
 impl LayerVoice {
@@ -203,6 +206,7 @@ impl LayerVoice {
                 .map(|breath| BreathVoice::new(breath, rate, rng)),
             formants: Formants::new(&layer.formants, rate),
             dynamic: 0.0,
+            bank: Bank::new(&written.partials, time, rate),
         }
     }
 
@@ -218,6 +222,9 @@ impl LayerVoice {
         let Some(pitch) = &self.pitch else { return };
         let turns = pitch.scaled(0.0, ratio) * time;
         let phase = ((turns - libm::floor(turns)) * TURN) as u32;
+        if let Some(bank) = &mut self.bank {
+            bank.start(time, turns);
+        }
         if self.wave.pitched() {
             self.phase = phase;
         } else {
@@ -261,20 +268,29 @@ impl LayerVoice {
             };
             return gain * value;
         }
-        let fade = osc::fade(step);
-        let phase = f64::from(self.phase) / TURN;
-        self.phase = self.phase.wrapping_add((step * TURN) as u32);
-        let tone = if fade == 0.0 {
-            0.0
-        } else {
-            let width = reach * step;
-            let value = match self.wave {
-                Wave::Sine => osc::sine(phase),
-                Wave::Triangle => osc::triangle(phase, width),
-                Wave::Saw => osc::saw(phase, width),
-                _ => osc::pulse(phase, width, self.duty.at(time)),
+        let tone = if let Some(bank) = &mut self.bank {
+            let duty = if self.wave == Wave::Pulse {
+                self.duty.at(time)
+            } else {
+                0.5
             };
-            gain * fade * value
+            gain * bank.sample(time, step, rate, self.wave, duty)
+        } else {
+            let fade = osc::fade(step);
+            let phase = f64::from(self.phase) / TURN;
+            self.phase = self.phase.wrapping_add((step * TURN) as u32);
+            if fade == 0.0 {
+                0.0
+            } else {
+                let width = reach * step;
+                let value = match self.wave {
+                    Wave::Sine => osc::sine(phase),
+                    Wave::Triangle => osc::triangle(phase, width),
+                    Wave::Saw => osc::saw(phase, width),
+                    _ => osc::pulse(phase, width, self.duty.at(time)),
+                };
+                gain * fade * value
+            }
         };
         match &mut self.breath {
             Some(breath) => tone + gain * breath.tick(time),
