@@ -193,7 +193,8 @@ pub struct EffectSwitches {
     pub spell_glow: bool,
     /// The level-change fade, screen flashes, bright spell effects darkening the rest of the
     /// view while they peak, and slow eyes (`ui/slow_eyes.rs`: the view a little dark after a
-    /// sharp step into the dark, a little bright after one into the light).
+    /// sharp step into the dark, a little bright after one into the light), and the dark trace a
+    /// lightning bolt leaves (`ui/afterimage.rs`).
     pub screen_fades: bool,
     /// The view shaking when a spell effect (a trap's fireball) lands near the player.
     pub screen_shake: bool,

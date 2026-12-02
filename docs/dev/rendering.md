@@ -662,7 +662,12 @@ of the snapshot's base light (the rules see by all of it), fades with it: on a t
 lights a cell in line of sight, `perception/lighting.rs` also finds the bounce without the flashes, and
 `PerceptionView::flash_bounce` carries the difference per visible cell; `VisualLight` takes
 `1 − share` of it out of the base light, by the share of the slowest-fading flash preset (in full
-while none fades), so no glow lingers until the player acts. `motion` off: no fade, the rules' light steady. Tune with `--content-dir` and captures across freeze times (e.g.
+while none fades), so no glow lingers until the player acts. `motion` off: no fade, the rules' light steady. **Afterimage** (`ui/afterimage.rs`, design
+`fx-eye-candy` 4.10): a jagged bolt with an `afterimage` (Lightning bolt's, Spark's) leaves, from
+its end, the strokes of its last shape (`spells::trace`: its last flicker slot, no forks, on the
+cells seen) drawn still in the afterimage's dark colour at its `opacity`, fading out over its
+`seconds` (`afterimage::fade`, a smooth step); it only darkens. Behind `screen_fades`; with
+`motion` off the bolt is a still flash and leaves none. Tune with `--content-dir` and captures across freeze times (e.g.
   `effect:fireball@30,14` and `effect:lightning_bolt@21,17>58,17` in the arena, 0.03 to 0.6 s; a ray, `effect:frost_ray@21,17>35,11`; a trailing bolt, `effect:magic_missile@21,17>32,15`, 0.08 to 0.4 s).
 
 `ui/` decides what is drawn from the perception snapshot: `ui/mod.rs` (UI console, map grid in

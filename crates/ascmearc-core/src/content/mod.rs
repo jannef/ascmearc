@@ -324,7 +324,8 @@ pub use dungeon::{
     parse_branch_level, parse_instance, sibling,
 };
 pub use effect::{
-    Afterglow, Darken, EffectDef, EffectLight, EffectShape, FILL_GLYPH, MAX_DARKEN, Shake,
+    Afterglow, Afterimage, Darken, EffectDef, EffectLight, EffectShape, FILL_GLYPH, MAX_DARKEN,
+    Shake,
 };
 pub use encounter::{
     Checks, Draw as EncounterDraw, EncounterEntry, EncounterRules, EncounterTable, EntryStance,
