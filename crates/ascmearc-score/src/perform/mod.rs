@@ -8,22 +8,30 @@
 //! and the performance against the score; the first error stops the compile, as the
 //! expander's does.
 //!
-//! Grace notes and ornaments are refused here until they are performed (design §16, M2c's
-//! second part); the voice count is the third.
+//! Grace notes and ornaments become notes in [`ornaments`]; the voice count is M2c's third
+//! part (design §16).
 
 pub mod file;
 mod lanes;
 mod notes;
+mod ornaments;
 mod position;
 mod settings;
 mod tempo;
+pub mod voices;
 
 #[cfg(test)]
 mod errors_tests;
 #[cfg(test)]
-mod proptests;
+mod ornament_tests;
+#[cfg(test)]
+pub(crate) mod proptests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod voices_proptests;
+#[cfg(test)]
+mod voices_tests;
 
 use std::fmt;
 use std::ops::Range;
@@ -202,20 +210,23 @@ pub fn compile(
     let timeline = crate::expand::expand(texts.score, &parsed.file, wanted, limits)
         .map_err(|d| vec![PieceError::Score(d)])?;
     let number = wanted.unwrap_or_else(|| tunes.first().copied().unwrap_or(1));
-    let mut score = perform(&timeline, number, perf, defaults, texts).map_err(|e| vec![e])?;
+    let mut score =
+        perform(&timeline, number, perf, defaults, texts, limits).map_err(|e| vec![e])?;
     score.warnings = parsed.warnings;
     Ok(score)
 }
 
-/// Performs a Timeline (tune `tune` of its file).
+/// Performs a Timeline (tune `tune` of its file). The performed notes, graces and ornament
+/// steps included, are held to `limits.notes` (design §5.4).
 pub fn perform(
     timeline: &Timeline,
     tune: u32,
     perf: &Performance,
     defaults: &Defaults,
     texts: &Texts<'_>,
+    limits: &Limits,
 ) -> Result<Score, PieceError> {
-    perform_faults(timeline, tune, perf, defaults).map_err(|f| f.place(texts))
+    perform_faults(timeline, tune, perf, defaults, limits).map_err(|f| f.place(texts))
 }
 
 fn perform_faults(
@@ -223,6 +234,7 @@ fn perform_faults(
     tune: u32,
     perf: &Performance,
     defaults: &Defaults,
+    limits: &Limits,
 ) -> Result<Score, Fault> {
     let settings = Settings::merge(perf, defaults)?;
     let channels = channels(timeline, perf)?;
@@ -253,7 +265,7 @@ fn perform_faults(
         })
         .collect();
     let mut expressions = notes::expressions(timeline, perf)?;
-    let built = notes::build(timeline, &settings, &voice_gates, &mut expressions)?;
+    let built = notes::build(timeline, &settings, &voice_gates, &mut expressions, limits)?;
     let lanes = lanes::build(timeline, perf, &channels)?;
     let looped = tempo::looped(timeline, perf, &built.notes)?;
     let tempo = tempo::map(

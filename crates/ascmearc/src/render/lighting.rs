@@ -16,7 +16,11 @@
 //!   and color saturation;
 //! - `light_flags` (`Rgba8Uint`): [`LIT`] on visible cells, [`OPAQUE`] on walls, and
 //!   [`OCCUPIED`] on cells with a glyph of their own (red, [`cell_flags`]; the glow layer's
-//!   shader reads it too), and the intensity gain (green, see [`gain_byte`]).
+//!   shader reads it too), the intensity gain (green, see [`gain_byte`]), and the field light
+//!   (blue and alpha, [`frontend::field_light_bytes`]): the level a particle field's light range
+//!   is tested against, the brightest channel of the snapshot's steady light (below) before it
+//!   eases, so a field never pops with a flash, a spell's or a missile's light, flicker, a
+//!   shadow, the spells' darkening, or the eyes.
 //!
 //! Transient lights ([`Transients`], visual only too) add light that is in no snapshot: a burning
 //! missile lights its surroundings as it flies (point light falloff from its fractional
@@ -271,6 +275,8 @@ pub struct VisualLight {
     /// Row-major; [`CellLight::DARK`] where not [`LIT`].
     cells: Vec<CellLight>,
     flags: Vec<u8>,
+    /// Each cell's field light (0 where not [`LIT`]).
+    fields: Vec<f32>,
     /// The share of light other than spell effects' kept while they or slow eyes darken the view.
     keep: f32,
     /// Set when the light changed; cleared when the frame takes it.
@@ -305,6 +311,7 @@ impl Default for VisualLight {
             size: UVec2::ZERO,
             cells: Vec::new(),
             flags: Vec::new(),
+            fields: Vec::new(),
             keep: 1.0,
             dirty: false,
             last: None,
@@ -501,6 +508,9 @@ impl VisualLight {
         // Light that grew is drawn (and measured by darkvision) at the share it has eased to.
         let steady = (0..n).map(|i| (flags[i] & LIT != 0).then_some(steady[i]));
         let steady: Vec<_> = steady.collect();
+        let fields = (steady.iter())
+            .map(|s| s.map_or(0.0, |s| (s.truncate() + UV_TINT * s.w).max_element()));
+        let fields: Vec<_> = fields.collect();
         let shares = self
             .easing
             .update(view.level_id(), view.turn(), origin, size, &steady, ease);
@@ -623,7 +633,8 @@ impl VisualLight {
             })
             .collect();
         // Eyes getting used to the light never lift the floor: a dark cell never looks lit.
-        self.store(origin, size, cells, flags, keep * eyes.min(1.0), sources);
+        let keep = keep * eyes.min(1.0);
+        self.store(origin, size, (cells, flags, fields), keep, sources);
         let easing = ease.is_some_and(|clock| self.easing.runs(clock.seconds));
         self.last = (inputs.still())
             .filter(|_| !easing)
@@ -903,23 +914,18 @@ impl VisualLight {
     /// lit and open.
     pub fn show(&mut self, origin: IVec2, size: UVec2, cells: &[CellLight]) {
         debug_assert_eq!(cells.len(), (size.x * size.y) as usize);
-        self.store(
-            origin,
-            size,
-            cells.to_vec(),
-            vec![LIT; cells.len()],
-            1.0,
-            None,
-        );
+        let fields = cells.iter().map(|c| c.rgb.max_element()).collect();
+        let grid = (cells.to_vec(), vec![LIT; cells.len()], fields);
+        self.store(origin, size, grid, 1.0, None);
     }
 
-    /// Keeps the light of the `size` cells from `origin` on, marked changed only if it is.
+    /// Keeps the light of the `size` cells from `origin` on (their light, flags, and field light),
+    /// marked changed only if it is.
     fn store(
         &mut self,
         origin: IVec2,
         size: UVec2,
-        cells: Vec<CellLight>,
-        flags: Vec<u8>,
+        (cells, flags, fields): (Vec<CellLight>, Vec<u8>, Vec<f32>),
         keep: f32,
         sources: Option<SourceLight>,
     ) {
@@ -927,9 +933,11 @@ impl VisualLight {
         if (origin, size) != (self.origin, self.size)
             || cells != self.cells
             || flags != self.flags
+            || fields != self.fields
             || sources != self.sources
         {
-            (self.origin, self.size, self.cells, self.flags) = (origin, size, cells, flags);
+            (self.origin, self.size, self.cells) = (origin, size, cells);
+            (self.flags, self.fields) = (flags, fields);
             self.sources = sources;
             self.dirty = true;
             self.last = None;
@@ -961,8 +969,11 @@ impl VisualLight {
             .flat_map(f32::to_ne_bytes)
             .collect();
         light.resize(texels * 16, 0);
-        let mut flags: Vec<u8> = (self.flags.iter().zip(&self.cells))
-            .flat_map(|(&f, c)| [f, gain_byte(c.gain), 0, 0])
+        let mut flags: Vec<u8> = (self.flags.iter().zip(&self.cells).zip(&self.fields))
+            .flat_map(|((&f, c), &field)| {
+                let [low, high] = frontend::field_light_bytes(field);
+                [f, gain_byte(c.gain), low, high]
+            })
             .collect();
         flags.resize(texels * 4, 0);
         let grid = frontend::LightGrid { size, light, flags };
@@ -1306,6 +1317,16 @@ mod tests {
         for frame in &frames {
             assert!(frame.cells.iter().all(|c| (0.75..=1.25).contains(&c.gain)));
         }
+        // A field tests the steady light, the same at every moment and with flicker off.
+        let mut frames = frames;
+        let fields = field_bytes(&mut whole_level(&world, None));
+        assert!(
+            fields.iter().any(|&f| u16::from_le_bytes(f) > 512),
+            "lit rooms"
+        );
+        for frame in &mut frames {
+            assert_eq!(field_bytes(frame), fields);
+        }
         let mut steady = whole_level(&world, None);
         assert!(steady.cells.iter().all(|c| c.gain == 1.0));
         steady.dirty = false;
@@ -1313,6 +1334,14 @@ mod tests {
         let size = steady.size;
         steady.composite(&view, &Shadows::compute(&view), IVec2::ZERO, size, None);
         assert!(!steady.dirty, "unchanged light is not uploaded again");
+    }
+
+    /// The field light of each cell as [`VisualLight::take_texels`] packs it.
+    fn field_bytes(light: &mut VisualLight) -> Vec<[u8; 2]> {
+        let texels = light.take_texels(true).expect("asked again");
+        (texels.grid().flags.chunks(4))
+            .map(|f| [f[2], f[3]])
+            .collect()
     }
 
     #[test]
@@ -1866,6 +1895,19 @@ mod tests {
         assert!(
             full.flags.iter().any(|f| f & LIT == 0),
             "the arena has dark cells"
+        );
+
+        // A field tests the same light under the flash and after it: the steady light.
+        let (mut full, mut out) = (full, out);
+        assert_ne!(rgb(&full), rgb(&out));
+        assert_eq!(field_bytes(&mut full), field_bytes(&mut out));
+        // The caster's is its base light without the flash's bounce, as faded out.
+        let i = cell_index(IVec2::ZERO, size, IVec2::new(me.x, me.y)).expect("on the level");
+        let unflashed = (base - bounce(me)).max(Vec3::ZERO).max_element();
+        assert!(
+            (full.fields[i] - unflashed).abs() < 1e-6,
+            "{}",
+            full.fields[i]
         );
 
         // The flash is the spell's own light: its darkening leaves it be.

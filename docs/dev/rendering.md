@@ -534,10 +534,15 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
     drawn (logged once).
   - **The content's own fields** (`ui/fields.rs`, the `particles` switch): each `[[placement]]`
     with `on = "field"` whose `when` holds (its `level`, `sun`, `weather`, and `temperature`
-    read from the perception snapshot; its `light` tested by the engine cell by cell; `within`
-    not read: a field's sources are every cell) is one field row over what is in sight, as a
+    read from the perception snapshot; its `light` tested by the engine cell by cell against
+    the cell's field light; `within` not read: a field's sources are every cell) is one field row over what is in sight, as a
     weather's: the ash falling on the overworld (`data/particles/ash.toml`, `ash_fall` on `sky`
-    cells, by day and night in any weather).
+    cells, by day and night in any weather). The field light (`render/lighting.rs`, the light
+    flag texture's two last bytes) is the brightest channel of the snapshot's steady light, the
+    same in basic and dynamic light: no spell flash or its bounce, spell light, burning missile,
+    flicker, cloud or creature shadow, spell darkening, or eyes' adjustment, and taken before
+    rising light eases. So a field's specks never pop in or out with a flash or a flicker; they
+    change only when the turn's light does.
   Lighting is the engine's: a lit particle is shaded once at its middle with the map's own
   functions and kept within display white, a glowing one is a light itself. Not drawn yet, though
   loaded and checked: the `when` of a placement written on a host, `when.light` on a

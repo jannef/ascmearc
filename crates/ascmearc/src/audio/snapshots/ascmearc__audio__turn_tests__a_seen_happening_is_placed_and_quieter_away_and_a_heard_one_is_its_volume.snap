@@ -1,0 +1,18 @@
+---
+source: crates/ascmearc/src/audio/turn_tests.rs
+expression: "lines.join(\"\\n\")"
+---
+stereo:
+  lightning at 0.0 s  buffer 10  gain 0.841  pan 0.09  width 1
+  lightning at 1.0 s  buffer 10  gain 0.316  pan -0.60  width 1
+  pickup    at 2.0 s  buffer 27  gain 1.000  pan 0.00  width 1
+  step      at 3.0 s  buffer 23  gain 0.708  pan 0.06  width 1
+  step      at 4.0 s  buffer 42  gain 0.398  pan -0.15  width 1
+  step      at 5.0 s  buffer 47  gain 0.200  pan 0.60  width 1
+mono:
+  lightning at 0.0 s  buffer 10  gain 0.841  pan 0.00  width 0
+  lightning at 1.0 s  buffer 10  gain 0.316  pan 0.00  width 0
+  pickup    at 2.0 s  buffer 27  gain 1.000  pan 0.00  width 0
+  step      at 3.0 s  buffer 23  gain 0.708  pan 0.00  width 0
+  step      at 4.0 s  buffer 42  gain 0.398  pan 0.00  width 0
+  step      at 5.0 s  buffer 47  gain 0.200  pan 0.00  width 0

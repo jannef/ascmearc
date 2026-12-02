@@ -457,7 +457,7 @@ pub use skill::{OptionalSkill, SkillBook, SkillDef};
 pub use sky::{MoonDef, PHASE_ONE, STANDARD_SIZE};
 pub use slot::{MAX_SLOTS, SlotDef, SlotId};
 pub use smite::SmiteRules;
-pub use sound::{SoundLimits, SoundMix, Sounds};
+pub use sound::{SoundLimits, SoundMap, SoundMix, Sounds, UiAct};
 pub use spell::{Bolt, Burst, BurstIce};
 pub use spell_def::{
     ARC_REACH, CorpseUse, EYELESS, Grows, MAX_CONE, MAX_REACH, MAX_SPELL_LEVEL, OnlyTerrain, Ratio,
@@ -1435,6 +1435,10 @@ impl Content {
         let mut particles = std::mem::take(&mut content.particles);
         particles.check_world(&content)?;
         content.particles = particles;
+        // The event map names terrain, creature tags, effects, traps, statuses, and messages.
+        let mut sounds = std::mem::take(&mut content.sounds);
+        sounds.check_world(&content)?;
+        content.sounds = sounds;
         content.ids = required::resolve(&content)?;
         data_line::add_all(&mut content)?;
         content.validate()?;

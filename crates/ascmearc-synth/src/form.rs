@@ -7,6 +7,7 @@
 //! - a field left out takes its default, and the defaults have one home ([`Sound::new`],
 //!   [`Layer::new`]);
 //! - a **move** is a plain number, or `{ from, to }`, or `{ from, to, over }`;
+//! - a `root` is a pitch name, `"A4"` or `"F#3"` or `"Bb-1"` ([`crate::sound::key`]);
 //! - `wave = "square"` is a `pulse` at half duty, made one here before anything else sees it,
 //!   and a `duty` beside it is refused;
 //! - an unknown field is an error, as everywhere in the content.
@@ -51,6 +52,7 @@ struct SoundForm {
     echo: Option<Echo>,
     reverb: Option<Reverb>,
     lfe: Option<f64>,
+    root: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -202,6 +204,14 @@ impl SoundForm {
             .map(|(index, layer)| layer.into_layer(index + 1))
             .collect::<Result<Vec<Layer>, Error>>()?;
         let default = Sound::new("", self.category, Vec::new());
+        let root = match self.root.as_deref() {
+            None => None,
+            Some(name) => Some(crate::sound::key(name).ok_or(Error {
+                layer: None,
+                field: "root",
+                problem: Problem::NotAPitch,
+            })?),
+        };
         Ok(Sound {
             id: self.id,
             category: self.category,
@@ -223,6 +233,7 @@ impl SoundForm {
             echo: self.echo,
             reverb: self.reverb,
             lfe: self.lfe,
+            root,
         })
     }
 }

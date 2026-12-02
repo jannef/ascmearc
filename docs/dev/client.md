@@ -105,7 +105,7 @@ before. It has now:
 | `atlas` | the glyph atlas's bitmaps (`Atlas`: the 1:1 one, the supersampled one, and the slots' distance field, "Morphing" below), **when it changed**: new textures, which the console layers and the free-glyph layer then read |
 | `anims` | the console shader's animation table (`GridAnims`), **when it changed**: both console layers' uniform |
 | `map`, `ui` | a `Console` each: the shader parameters (`ConsoleParams`, every frame: they hold the time), and the cells **when they changed** (`Cells`: the four per-cell textures' bytes) |
-| `light` | the map's visual light **when it changed** (`Light`: `Grid`, basic light, the light texture's and the flag texture's bytes; or `Sources`, dynamic light, that grid and the point lights the shader sums per pixel with their reach texture, `docs/dev/rendering.md` "Dynamic light"): the map and the particles are drawn with the pipelines of the mode the last one asks for |
+| `light` | the map's visual light **when it changed** (`Light`: `Grid`, basic light, the light texture's and the flag texture's bytes, the latter's blue and alpha the cell's field light, the level a field's `light` range is tested against (`FIELD_LIGHT_SCALE`, `field_light_bytes`; the client sends its steady light, `docs/dev/rendering.md` "The content's own fields"); or `Sources`, dynamic light, that grid and the point lights the shader sums per pixel with their reach texture, `docs/dev/rendering.md` "Dynamic light"): the map and the particles are drawn with the pipelines of the mode the last one asks for |
 | `glow` | the glow layer (`Glow`): the shader parameters every frame (`GlowParams`), and **when they changed** the quads (`GlowVertex`, four a glowing glyph: the instance as packed for the shader, its colour with it) and the glowing glyphs' atlas (`GlowAtlas`: `Rgba8Unorm` texels). Drawn twice from the same quads, the halos under the free glyphs and the glints over them |
 | `particles` | the particle layer (`Particles`, "Particles" below): the shader parameters every frame (`ParticleParams`), and **when they changed** the kinds table (`KindRow`), the emitter list (`EmitterRow`), and the cell mask (`CellMask`). The client packs them in `render/particles.rs` (`MapPresentation::pack_particles`; `docs/dev/rendering.md` "Particles") |
 | `glyphs` | the free-glyph layer (`FreeGlyphs`): the shader parameters every frame (`FreeGlyphParams`), `split` (how many quads are of the first part: the particles of the layer `over` are drawn after them), and **when they changed** the quads (`GlyphVertex`, four a glyph) and the sky mask (a `Bitmap`: the cells a glyph pushed under the sky may show in; the title scene's clouds, cut by the land's silhouette in a mask of a cell a pixel, `docs/dev/rendering.md` "The title scene") |
@@ -804,8 +804,7 @@ renderer is; it brings `libm` and nothing else, no platform and **no synthesiser
 never knows a sound). It mixes the buffers of a sound set with the plays the seam carries
 (`frontend/audio.rs`), and **opens no device and starts no thread**: the set-up thread and the
 desktop's device are the next sections' ("The desktop's output"). The game gives the host its
-maker and sends its set (docs/dev/audio.md "In the game"), but plays nothing yet: the first
-sound is the interface's beep (`docs/design/audio.md` §10, PR 6b). The design is `docs/design/audio.md` (§2 the threads, the seam, and the cache; §6 the mixer and its
+maker, sends its set, and plays the interface's sounds (docs/dev/audio.md "In the game"). The design is `docs/design/audio.md` (§2 the threads, the seam, and the cache; §6 the mixer and its
 channels) and `docs/design/music.md` §11.3 (what the mixer will need for music); this section is
 what is built.
 
@@ -1211,7 +1210,7 @@ record; this file describes what is there now.
   its death, or of a kind past the table; the mask (unseen, marked, outside it, two bits);
   `clip` cuts at a cell's edge; the two layers about the free glyphs' first part; a lit
   particle is shaded, a glowing or unlit one is not, and a spell's darkening dims all but its
-  own; a field spawns where its mask and its light allow; the lists grow, and what a frame
+  own; a field spawns where its mask and its field light allow, and tests the field light, not the light drawn; the lists grow, and what a frame
   does not carry stays; a chain is drawn level by level and cut at its depth. Two ignored
   tests there are tools, run by name: `particle_stress` (the measurement in `docs/perf.md`)
   and `particle_demo` (with `ASCMEARC_PARTICLE_DEMO=DIR`, sixty frames of a made-up scene as

@@ -21,7 +21,7 @@ here, in its group.
 - [mods.md](mods.md): desktop mods: whole files laid over the content, the Mods screen
 - [settings.md](settings.md): settings, effect switches, palettes, key bindings
 - [audio.md](audio.md): sound effects: the sound files (`data/sounds/`), their limits and mix numbers, the loader
-- [music.md](music.md): the `ascmearc-score` crate: the ABC 2.1 parser, its tree, printer and dump, the decisions where the standard leaves room, the conformance corpus, the fuzzing
+- [music.md](music.md): the `ascmearc-score` crate: the ABC 2.1 parser, its tree, printer and dump, the decisions where the standard leaves room, the conformance corpus, the fuzzing, the MIDI export; the synthesiser's notes and player; `ascmearc-music`, the timed score, the cursor, and the stream
 - [icon.md](icon.md): the app icon: its one generator, its data, the shapes, where each platform gets it
 - [client.md](client.md): the client, the engine that hosts it (renderer, window, web, the sound mixer), the `Frame`/`InputEvent` seam (#2227)
 - [screens.md](screens.md): the screen stack, prompts, dialogs, the abilities menu

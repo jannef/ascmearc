@@ -187,8 +187,20 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   `target/abc-oracle-check` and fails on a stale, missing, or left-over file. Needs Node.js;
   run by hand when the corpus or the pin changes (`--check` also runs in CI, non-blocking). The Rust test that compares them needs no
   Node: `docs/dev/music.md` "The abcjs oracle".
-- **Fuzzing the ABC parser**, `cargo xtask fuzz abc [--minutes N]` (`xtask/src/fuzz.rs`): libFuzzer on
-  `crates/ascmearc-score/fuzz` for N minutes (10), seeded with the corpus; needs a nightly
+- **The game's music**, `cargo xtask music [PIECE.abc...] [--midi] [--dump] [--wav] [--rate HZ] [--seconds S]`
+  (`xtask/src/music.rs`): compiles `assets/music/`'s pieces (or the named `.abc` files) with
+  their performance, the `.toml` of the same stem beside them (without one: each voice on
+  `sine`, a quarter at 120 where the score has no `Q:` at its start). `--dump` prints each
+  event list (`dump::score`); `--midi` writes `target/music/<stem>.mid` and `.midi2`, and fails
+  on a piece a format cannot hold, naming why. `--wav` renders each to
+  `target/music/<stem>.wav` (two float channels) with `ascmearc_music::render`, at `--rate`
+  (48 000) for `--seconds` (a piece with no loop to its end, a looped one its lead and two
+  passes), on the sounds of `assets/data/sounds/` that are patches and a sine named `sine`;
+  it prints the rate it was timed at, the hold, the voices, the loudness, and the peak, and
+  plays nothing. `docs/dev/music.md` "The export", "The timed score".
+- **Fuzzing the ABC parser and the timed score**, `cargo xtask fuzz <abc | timed> [--minutes N]`
+  (`xtask/src/fuzz.rs`): libFuzzer on `crates/ascmearc-score/fuzz` (seeded with the corpus) or
+  `crates/ascmearc-music/fuzz` (seeded with small pieces packed) for N minutes (10); needs a nightly
   toolchain and `cargo-fuzz`, and says so when they are missing. Not in CI: `docs/dev/music.md`
   "Fuzzing".
 - **Repository hygiene**, `cargo xtask hygiene` (`xtask/src/hygiene.rs`, #2274): fails on a
@@ -205,14 +217,16 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   `AppIcon.icns`) around `target/release/ascmearc` into `target/mac-app/` (or DIR), as the
   Release workflow ships it; build the release binary first.
 - **Sounds**, `cargo xtask sfx [ID...] [--from PATH] [--out DIR] [--rate HZ] [--layout
-  2.0|2.1] [--sheet] [--board] [--check] [--play]` (`xtask/src/sfx/mod.rs`; the synthesiser is
+  2.0|2.1] [--muffle HZ] [--sheet] [--board] [--check] [--play] [--map]` (`xtask/src/sfx/mod.rs`; the synthesiser is
   `crates/ascmearc-synth`, the design `docs/design/audio.md`): renders the named sounds (or
   all) with the synthesiser, every slot of each, into `target/sfx/` (or DIR) as
   `<id>.<slot>.wav` (32-bit float: the rendering's own bits; one channel, or two for a stereo
   sound, with a feed for a subwoofer folded in as a device without one plays it), at 48 kHz
   unless `--rate` says, and prints each rendering's hash (of all its planes) and numbers, and
   a stereo one's balance and its feed's levels. `--layout 2.1` writes a sound with a feed as
-  three channels: left, right, and the feed. The sounds are the `[[sound]]` entries of the toml files under `--from` (a folder,
+  three channels: left, right, and the feed. `--muffle HZ` renders each muffled at HZ, as a
+  sound heard out of sight plays (`mix.toml`'s `[heard.*].lowpass`, docs/dev/audio.md), under
+  the same names: give it an `--out` of its own. The sounds are the `[[sound]]` entries of the toml files under `--from` (a folder,
   or one file; `assets/data/sounds` unless said; a file with no `[[sound]]` is passed over),
   and each is checked as the loader checks it, against `limits.toml`, and made equal by
   `mix.toml`'s loudness numbers (the `--from` folder's own pair when it has both, the game's
@@ -224,7 +238,10 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   rendering starts and ends at zero, is finite, and stays under its ceiling. `--play` (with at
   least one id) writes nothing and **plays** each slot of the named sounds through the engine's
   own output on the default device, at its rate, with the mix file's numbers and the game's
-  default volume (`sfx/play.rs`): what a sound PR's reviewer runs to hear it. (The game's sounds'
+  default volume (`sfx/play.rs`): what a sound PR's reviewer runs to hear it. `--map` (alone)
+  renders nothing and lists the event map as the game loads it: each trigger's rules, and the
+  values of its main selector (an act, a strike, an effect, a trap, a status, a heard kind) no rule answers,
+  so a sound PR sees what is left (`sfx/map.rs`). (The game's sounds'
   hashes are held by `crates/ascmearc-core/src/content/sound/render_tests.rs`, not here;
   docs/dev/audio.md.) The design's first two sounds, as it wrote them, are the synthesiser's
   test data: `cargo xtask sfx --from crates/ascmearc-synth/tests/sounds --sheet --board`. Nothing it writes is committed; a
@@ -249,6 +266,10 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   killed starts over, untimed), and rested on to dawn when rain wakes the player.
 - **Light stress benchmark**, `cargo test --release -p ascmearc-core turn_cost -- --ignored
   --nocapture`: 400×300, 825 lights; again outdoors at 06:15.
+- **Synth finish timing**, `cargo test --release -p ascmearc-core finish_step -- --ignored
+  --nocapture`: each built-in sound's finish in steps (the loudness, the scale, the trim) at 8
+  to 768 kHz; prints each sound's longest step and whole finish, and fails on a step of 1 ms or
+  more (docs/design/audio.md §2.3).
 - **Balance tables**, `cargo xtask balance [--check]` (`xtask/src/balance.rs`, #2274): runs the
   balance probe (the ignored test `balance_probe` in release: a few minutes to build, half a
   minute to run; it writes its Markdown to the file `ASCMEARC_BALANCE_OUT` names) and writes its

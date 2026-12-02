@@ -19,6 +19,15 @@ pub(super) fn try_piece(abc: &str, perf: &str) -> Result<Score, Vec<PieceError>>
 }
 
 pub(super) fn try_with(abc: &str, perf: &str, defaults: &str) -> Result<Score, Vec<PieceError>> {
+    try_limited(abc, perf, defaults, &Limits::DEFAULT)
+}
+
+pub(super) fn try_limited(
+    abc: &str,
+    perf: &str,
+    defaults: &str,
+    limits: &Limits,
+) -> Result<Score, Vec<PieceError>> {
     let p: Performance = toml::from_str(perf).expect("the performance is toml");
     let d: Defaults = toml::from_str(defaults).expect("the defaults are toml");
     let texts = Texts {
@@ -26,7 +35,7 @@ pub(super) fn try_with(abc: &str, perf: &str, defaults: &str) -> Result<Score, V
         performance: perf,
         defaults,
     };
-    compile(&texts, &p, &d, &Limits::DEFAULT)
+    compile(&texts, &p, &d, limits)
 }
 
 pub(super) fn piece(abc: &str, perf: &str) -> Score {

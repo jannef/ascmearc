@@ -1,0 +1,129 @@
+//! The interface's sounds through the whole client: keys pressed on the real screens and in
+//! play, and the plays the frame carries (docs/design/audio.md §10, PR 6b).
+
+use super::Client;
+use crate::audio::Packed;
+use crate::cli::Args;
+use crate::frontend::{
+    BUS_INTERFACE, ButtonState, Frame, InputEvent, Key, KeyCode, KeyInput, Play,
+};
+use crate::game::Game;
+use ascmearc_core::content::Content;
+use clap::Parser;
+use std::sync::{Arc, LazyLock};
+
+/// Long enough that no sound is still in its cooldown.
+const DT: f32 = 0.25;
+
+fn content() -> Arc<Content> {
+    static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
+        ascmearc_assets::content()
+            .expect("built-in content loads")
+            .into()
+    });
+    CONTENT.clone()
+}
+
+/// A client of `flags` (with none of the player's files) whose sound device has opened and
+/// whose set has been sent.
+fn client(flags: &[&str], run: Option<Game>) -> Client {
+    let args = Args::parse_from(["ascmearc", "--capture", "shot.png"].iter().chain(flags));
+    let mut client = Client::for_test(&args, content(), run);
+    client.open_startup_screens();
+    let frame = client.frame(&[InputEvent::AudioOpened { rate: 48000 }], DT);
+    assert!(frame.audio.sounds.is_some(), "the set is sent");
+    client
+}
+
+fn press(key_code: KeyCode) -> InputEvent {
+    InputEvent::Key(KeyInput {
+        key_code,
+        logical_key: Key::Unidentified,
+        state: ButtonState::Pressed,
+        text: None,
+        repeat: false,
+    })
+}
+
+/// The sounds a frame plays, by their ids.
+fn played(frame: &Frame) -> Vec<String> {
+    let content = content();
+    let packed = Packed::of(&content);
+    let ids = (frame.audio.plays.iter()).map(|play: &Play| {
+        let sound = (content.sounds().all().iter())
+            .find(|sound| packed.index(&sound.id) == Some(play.group))
+            .expect("a sound of the set");
+        sound.id.clone()
+    });
+    ids.collect()
+}
+
+#[test]
+fn the_menus_cursor_ticks_and_choosing_is_silent() {
+    let mut client = client(&[], None);
+    // The main menu is open: its cursor moves, both ways.
+    for key in [KeyCode::ArrowDown, KeyCode::ArrowUp] {
+        let frame = client.frame(&[press(key)], DT);
+        assert_eq!(played(&frame), ["tick"], "{key:?}");
+        assert_eq!(frame.audio.plays[0].bus, BUS_INTERFACE);
+    }
+    // No key: no sound. Opening a screen: the shipped map names no sound for it.
+    assert!(client.frame(&[], DT).audio.plays.is_empty());
+}
+
+#[test]
+fn a_key_play_has_no_use_for_beeps() {
+    let world = ascmearc_core::World::new(content(), "showcase", None).expect("a run");
+    let mut client = client(&[], Some(Game::from_world(world, "tamsin-1".into())));
+    // F12 is bound to nothing and is no developer key.
+    let frame = client.frame(&[press(KeyCode::F12)], DT);
+    assert_eq!(played(&frame), ["beep"]);
+    // A held key that did nothing beeps once, at its press.
+    let mut held = press(KeyCode::F12);
+    if let InputEvent::Key(key) = &mut held {
+        key.repeat = true;
+    }
+    assert!(client.frame(&[held], DT).audio.plays.is_empty());
+}
+
+#[test]
+fn a_changed_volume_beeps_at_the_new_level() {
+    let mut client = client(&["--screen", "settings"], None);
+    // Down the settings' rows to the master volume's, by its place in the screen's rows.
+    for _ in 0..crate::ui::master_row() {
+        client.frame(&[press(KeyCode::ArrowDown)], DT);
+    }
+    let before = client.settings.audio.master;
+    let frame = client.frame(&[press(KeyCode::ArrowLeft)], DT);
+    assert_eq!((before, client.settings.audio.master), (60, 50));
+    assert_eq!(played(&frame), ["beep"]);
+    let play = frame.audio.plays[0];
+    assert_eq!(play.bus, BUS_INTERFACE);
+    // At the new level: the frame's master is the new one.
+    assert!((frame.audio.params.master - 0.25).abs() < 1e-6);
+}
+
+#[test]
+fn the_players_own_step_is_heard_once_on_the_worlds_bus() {
+    let world = ascmearc_core::World::new(content(), "arena", None).expect("a run");
+    let mut client = client(&[], Some(Game::from_world(world, "pip-1".into())));
+    let run = client.run_mut().expect("a run");
+    let stepped = ascmearc_core::Dir::ALL.into_iter().any(|dir| {
+        run.apply(&ascmearc_core::Action::Move(dir));
+        run.last_outcome.took_turn
+    });
+    assert!(stepped, "the player steps somewhere");
+    let frame = client.frame(&[], DT);
+    let ids = played(&frame);
+    let steps: Vec<&Play> = (frame.audio.plays.iter().zip(&ids))
+        .filter(|(_, id)| *id == "step")
+        .map(|(play, _)| play)
+        .collect();
+    assert_eq!(steps.len(), 1, "{ids:?}");
+    assert_eq!(steps[0].bus, crate::frontend::BUS_WORLD);
+    // At -6 dB, or at 0 dB merged with a step of the brawl's in the same moments (the loudest).
+    assert!(steps[0].gain >= 0.501_187_2 - 1e-6, "{}", steps[0].gain);
+    // The turn is heard once.
+    let again = client.frame(&[], DT);
+    assert!(!played(&again).contains(&"step".to_string()));
+}

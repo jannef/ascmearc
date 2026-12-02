@@ -5,8 +5,8 @@
 //! with where, or refuses it with a line, a column, the construct, and the section of the
 //! standard. [`expand`] unrolls a tune into its Timeline (M2a), [`time::TempoMap`] turns
 //! its positions into exact seconds and samples (§7.3, M2b), and [`perform`] makes a Timeline
-//! and its performance file into a [`score::Score`], the event list (§6, §7; M2c). Nothing uses
-//! the crate yet.
+//! and its performance file into a [`score::Score`], the event list (§6, §7; M2c), which
+//! [`midi`] exports as MIDI files (§13, M2d). Only `cargo xtask music` uses the crate yet.
 //!
 //! The crate knows nothing of the game: no dependency but `serde_spanned` (and `serde`, for the
 //! performance file), no I/O, no clock, no threads, no
@@ -22,6 +22,7 @@ pub mod abc;
 pub mod dump;
 pub mod expand;
 pub mod fixed;
+pub mod midi;
 pub mod pattern;
 pub mod perform;
 pub mod score;

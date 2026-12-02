@@ -14,7 +14,7 @@
 use std::fmt;
 
 use crate::slot::{self, Shift};
-use crate::sound::{Jitter, Jump, Layer, Limits, Move, Sound, Wave};
+use crate::sound::{Jitter, Jump, Layer, Limits, Move, PatchLimits, Sound, Wave};
 
 /// An inclusive range of a field.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -77,6 +77,8 @@ pub mod range {
     pub const REVERB_WIDTH: Range = Range::new(0.0, 1.0);
     /// dB: a sound's `lfe`.
     pub const LFE: Range = Range::new(-24.0, 6.0);
+    /// Hz: a muffled rendering's corner (`Voice::muffled`; the mix's `[heard]` low-passes).
+    pub const MUFFLE: Range = Range::new(20.0, 20000.0);
 
     /// Hz: a pitch, or a noise's clock, and what either may reach with jumps, vibrato, and
     /// jitter.
@@ -166,6 +168,11 @@ pub enum Problem {
     },
     /// The sound keeps several slots and nothing differs between them.
     Same,
+    /// The text is not a pitch name from `C-1` to `G9`.
+    NotAPitch,
+    /// A patch may not have the field, or not this value of it: a patch is one rendering of
+    /// one channel, dry (docs/design/music.md §9.1).
+    NotInPatch,
 }
 
 impl fmt::Display for Error {
@@ -208,6 +215,13 @@ impl fmt::Display for Error {
                 "`{field}` is above 1 and every rendering would be the same: it needs a \
                  `jitter` or a noise"
             ),
+            Problem::NotAPitch => {
+                write!(f, "`{field}` is not a pitch name from \"C-1\" to \"G9\"")
+            }
+            Problem::NotInPatch => write!(
+                f,
+                "`{field}` is not for a patch: a patch is one rendering of one channel, dry"
+            ),
         }
     }
 }
@@ -240,6 +254,63 @@ pub fn validate(sound: &Sound, limits: &Limits) -> Result<(), Error> {
     let length = Range::new(0.0, limits.length);
     check_at(sound, &Shift::NONE, length)?;
     check_jitter(sound, length)
+}
+
+/// Checks a sound as a **patch**, which notes play (docs/design/music.md §9.1, §9.2): every
+/// field [`validate`] checks but the layers' `hold` and the sound's whole length, which a
+/// note's own length replaces; and the patch's own rules: a `root`, one variation and no
+/// `jitter`, at most `limits.layers` layers, and mono and dry (no layer `pan`, no `echo`, no
+/// `reverb`, no `lfe`). A layer's jumps may fall anywhere the longest `hold` would reach
+/// ([`range::HOLD`]).
+pub fn validate_patch(sound: &Sound, limits: &PatchLimits) -> Result<(), Error> {
+    let one = Limits {
+        layers: limits.layers,
+        length: f64::INFINITY,
+        variations: 1,
+    };
+    check_sound(sound, &one).map_err(of_sound)?;
+    match sound.root {
+        None => return Err(of_sound(("root", Problem::Missing))),
+        Some(root) if root > 127 => return Err(of_sound(("root", Problem::NotAPitch))),
+        Some(_) => {}
+    }
+    let not_in_patch = |field| Err(of_sound((field, Problem::NotInPatch)));
+    if sound.jitter.is_some() {
+        return not_in_patch("jitter");
+    }
+    if sound.echo.is_some() {
+        return not_in_patch("echo");
+    }
+    if sound.reverb.is_some() {
+        return not_in_patch("reverb");
+    }
+    if sound.lfe.is_some() {
+        return not_in_patch("lfe");
+    }
+    let count = sound.layers.len();
+    if count < 1 || count > limits.layers {
+        let problem = Problem::Count {
+            count,
+            min: 1,
+            max: limits.layers,
+        };
+        return Err(of_sound(("layer", problem)));
+    }
+    for (index, written) in sound.layers.iter().enumerate() {
+        let at = |(field, problem)| Error {
+            layer: Some(index + 1),
+            field,
+            problem,
+        };
+        if written.pan != 0.0 {
+            return Err(at(("pan", Problem::NotInPatch)));
+        }
+        // `scaled` with no shift is the layer as written, its jumps left to `check_layer`.
+        let mut layer = slot::scaled(written, &Shift::NONE);
+        layer.hold = range::HOLD.max;
+        check_layer(&layer, &written.jumps, 1.0).map_err(at)?;
+    }
+    Ok(())
 }
 
 /// Checks a device rate.

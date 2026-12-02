@@ -17,7 +17,7 @@ use super::{Limits, Timeline, compile, expand, tunes};
 use crate::abc::corpus_tests::{beside, corpus, parsing_cases, read};
 use crate::dump;
 
-fn name(case: &Path) -> String {
+pub(crate) fn name(case: &Path) -> String {
     let folder = case
         .parent()
         .and_then(|p| p.file_name())
@@ -135,7 +135,7 @@ fn abcjs_notes(json: &serde_json::Value) -> Option<Vec<Notes>> {
 }
 
 /// The cases `differences.toml` lists.
-fn differences() -> Vec<String> {
+pub(crate) fn differences() -> Vec<String> {
     let path = corpus("differences.toml");
     let table: toml::Table = read(&path).parse().expect("differences.toml is TOML");
     let mut out = Vec::new();

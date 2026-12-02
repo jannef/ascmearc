@@ -42,6 +42,47 @@ pub struct Sound {
     /// A feed for the subwoofer, in decibels against the sound: its low end, below the mix's
     /// crossover, as a plane of its own (§4.9). The sound's own channels keep their lows.
     pub lfe: Option<f64>,
+    /// The note the sound is written at, as a key number (60 is middle C, 69 the A above it;
+    /// 0 to 127, the files' `"C-1"` to `"G9"`): a sound with one can be a **patch**, which a
+    /// note plays transposed (docs/design/music.md §9.1, [`crate::validate_patch`]). `None`:
+    /// an effect only.
+    pub root: Option<u8>,
+}
+
+/// The key number of a pitch name: a letter `A` to `G`, a `#` or a `b` if it has one, and an
+/// octave from `-1` to `9` (`"C4"` is 60, `"A4"` 69, `"C-1"` 0, `"G9"` 127). `None`: not a
+/// name, or outside 0 to 127.
+pub fn key(name: &str) -> Option<u8> {
+    let mut chars = name.chars();
+    let class: i32 = match chars.next()? {
+        'C' => 0,
+        'D' => 2,
+        'E' => 4,
+        'F' => 5,
+        'G' => 7,
+        'A' => 9,
+        'B' => 11,
+        _ => return None,
+    };
+    let rest = chars.as_str();
+    let (shift, octave) = if let Some(octave) = rest.strip_prefix('#') {
+        (1, octave)
+    } else if let Some(octave) = rest.strip_prefix('b') {
+        (-1, octave)
+    } else {
+        (0, rest)
+    };
+    let octave = match octave {
+        "-1" => -1,
+        digit if digit.len() == 1 => i32::from(digit.as_bytes()[0]) - i32::from(b'0'),
+        _ => return None,
+    };
+    if !(0..=9).contains(&octave) && octave != -1 {
+        return None;
+    }
+    u8::try_from((octave + 1) * 12 + class + shift)
+        .ok()
+        .filter(|&key| key <= 127)
 }
 
 /// The sound repeats `delay` seconds later at the share `mix`, and each repeat after that is
@@ -106,6 +147,7 @@ impl Sound {
             echo: None,
             reverb: None,
             lfe: None,
+            root: None,
         }
     }
 
@@ -401,4 +443,21 @@ impl Limits {
         length: 10.0,
         variations: 16,
     };
+}
+
+/// What a patch may ask for (docs/design/music.md §9.4): the game's number is data
+/// (`limits.toml`'s `patch_layers` beside the music, when its loader lands), held under a
+/// ceiling in the code.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PatchLimits {
+    /// Layers of one patch.
+    pub layers: usize,
+}
+
+impl PatchLimits {
+    /// The design's number.
+    pub const DEFAULT: PatchLimits = PatchLimits { layers: 2 };
+    /// The most the code plays, whatever the data says: a note voice holds this many layers
+    /// inline, so it never allocates.
+    pub const CEILING: PatchLimits = PatchLimits { layers: 4 };
 }

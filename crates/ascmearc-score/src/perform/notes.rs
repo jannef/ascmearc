@@ -19,11 +19,12 @@
 //! that ends where the marked item starts, in its layer, unless the gate cut more.
 
 use super::file::Performance;
+use super::ornaments::{self, Degree};
 use super::position::Position;
 use super::settings::{self, Settings};
 use super::{Fault, From, voice_list};
 use crate::abc::ast::Span;
-use crate::expand::{Item, Mark, Timeline};
+use crate::expand::{ChordNote, Item, Limits, Mark, Pitch, Timeline};
 use crate::fixed::Fixed;
 use crate::score::{Note, NoteParam, NoteRamp};
 use crate::time::{Ratio, Time};
@@ -108,31 +109,21 @@ pub(crate) fn expressions(timeline: &Timeline, perf: &Performance) -> Result<Vec
 #[derive(Clone, Debug)]
 pub(crate) struct Built {
     pub notes: Vec<Note>,
+    /// The most notes the piece may perform, graces and ornament steps included
+    /// ([`Limits::notes`]).
+    pub limit: u32,
     pub ramps: Vec<NoteRamp>,
     /// The stretches under fermatas, with the written mark's place.
     pub fermatas: Vec<(Time, Time, Span)>,
 }
 
-/// The decorations the performance plays as notes, which come with M2c's second part.
-const ORNAMENTS: &[&str] = &[
-    "arpeggio",
-    "invertedturn",
-    "invertedturnx",
-    "lowermordent",
-    "mordent",
-    "pralltriller",
-    "roll",
-    "slide",
-    "trill",
-    "trill(",
-    "trill)",
-    "turn",
-    "turnx",
-    "uppermordent",
-];
-
 /// The marks that cut a breath before their item.
 const BREATHS: &[&str] = &["breath", "longphrase", "mediumphrase", "shortphrase"];
+
+/// Whether an item cuts a breath from the notes that end where it starts.
+pub(crate) fn breathes(item: &Item) -> bool {
+    names(&item.marks).any(|m| BREATHS.contains(&m))
+}
 
 fn names(marks: &[Mark]) -> impl Iterator<Item = &str> {
     marks.iter().filter_map(|m| match m {
@@ -216,15 +207,16 @@ pub(crate) fn build(
     s: &Settings,
     voice_gates: &[Option<Ratio>],
     exprs: &mut [Expr],
+    limits: &Limits,
 ) -> Result<Built, Fault> {
     let mut built = Built {
         notes: Vec::new(),
+        limit: limits.notes,
         ramps: Vec::new(),
         fermatas: Vec::new(),
     };
     for (c, voice) in timeline.voices.iter().enumerate() {
         let items = &voice.items;
-        refuse_ornaments(items)?;
         // The voice's dynamic marks, in time order (then by layer, then as written).
         let mut marks: Vec<(Time, u32, usize, Fixed)> = Vec::new();
         for (k, item) in items.iter().enumerate() {
@@ -247,14 +239,30 @@ pub(crate) fn build(
             let end = start + items[start..].partition_point(|i| i.layer == layer);
             let run = &items[start..end];
             let joined = slurs(run);
+            let trilled = ornaments::extended_trills(run)?;
+            let graces = ornaments::graces(run, &s.grace, s.breath)?;
             for (k, item) in run.iter().enumerate() {
                 fermatas(item, &mut built.fermatas)?;
-                for n in &item.notes {
-                    let on = item.at;
-                    let written = n.length;
-                    let wend = on.checked_add(written).ok_or_else(|| overflow(n.span))?;
+                let window = windows
+                    .iter()
+                    .find(|w| w.0 <= item.at && item.at < w.1)
+                    .map(|w| w.2);
+                let shift = graces.shift[k];
+                let mut sounds: Vec<Sound> = Vec::new();
+                for (j, n) in item.notes.iter().enumerate() {
+                    let on = item.at.checked_add(shift).ok_or_else(|| overflow(n.span))?;
+                    // Where the note ends as written: where its slur and a breath are read.
+                    let wend = item
+                        .at
+                        .checked_add(n.length)
+                        .ok_or_else(|| overflow(n.span))?;
+                    // Less what graces took, its own and the next note's.
+                    let written = n
+                        .length
+                        .checked_sub(shift)
+                        .and_then(|x| x.checked_sub(graces.cut[k][j]))
+                        .ok_or_else(|| overflow(n.span))?;
                     let all: Vec<&str> = names(&item.marks).chain(names(&n.marks)).collect();
-                    let window = windows.iter().find(|w| w.0 <= on && on < w.1).map(|w| w.2);
                     // The item where the note ends: its last that starts before the end.
                     let last = k + run[k..].partition_point(|i| i.at < wend) - 1;
                     let articulation = [
@@ -277,7 +285,7 @@ pub(crate) fn build(
                     let breath = run[after..]
                         .iter()
                         .take_while(|i| i.at == wend)
-                        .any(|i| names(&i.marks).any(|m| BREATHS.contains(&m)));
+                        .any(breathes);
                     if breath {
                         let cut = written
                             .checked_sub(s.breath)
@@ -296,32 +304,90 @@ pub(crate) fn build(
                         }
                         length = length.min(cut);
                     }
-                    let base = level.at(on);
-                    let mut gain = base;
-                    if let Some(e) = window {
-                        exprs[e].reached += 1;
-                        if let Some(x) = exprs[e].gain {
-                            gain = gain.checked_add(x).ok_or_else(|| overflow(n.span))?;
-                        }
-                    }
+                    let mut bump = Fixed::ZERO;
                     if all.contains(&"accent") {
-                        gain = gain.checked_add(s.accent).ok_or_else(|| overflow(n.span))?;
+                        bump = bump.checked_add(s.accent).ok_or_else(|| overflow(n.span))?;
                     }
                     if all.contains(&"sfz") {
-                        gain = gain.checked_add(s.sfz).ok_or_else(|| overflow(n.span))?;
+                        bump = bump.checked_add(s.sfz).ok_or_else(|| overflow(n.span))?;
                     }
-                    let id = u32::try_from(built.notes.len()).map_err(|_| overflow(n.span))?;
-                    let note = Note {
-                        id,
-                        channel: u16::try_from(c).expect("checked: at most u16::MAX voices"),
-                        onset: on,
+                    if let Some(e) = window {
+                        exprs[e].reached += 1;
+                    }
+                    sounds.push(Sound {
+                        note: n,
+                        on,
                         length,
-                        pitch: Fixed::int(n.pitch.0).ok_or_else(|| overflow(n.span))?,
-                        gain,
-                        span: n.span,
-                    };
-                    held_across(&note, base, &level, &mut built.ramps);
-                    built.notes.push(note);
+                        bump,
+                    });
+                }
+                if sounds.len() > 1 && ornaments::has(item, "arpeggio") {
+                    let pitches: Vec<_> = sounds.iter().map(|x| (x.note.pitch, x.length)).collect();
+                    let delays = ornaments::arpeggio(&pitches, s.ornament.spread)
+                        .ok_or_else(|| overflow(item.span))?;
+                    for (x, d) in sounds.iter_mut().zip(delays) {
+                        x.on = x.on.checked_add(d).ok_or_else(|| overflow(item.span))?;
+                        x.length = x.length.checked_sub(d).ok_or_else(|| overflow(item.span))?;
+                    }
+                }
+                let extra = window.and_then(|e| exprs[e].gain).unwrap_or(Fixed::ZERO);
+                let slide = ornaments::has(item, "slide");
+                for x in &sounds {
+                    let n = x.note;
+                    let kind = ornaments::ornament(item, n, trilled[k])?;
+                    let steps = ornaments::steps(kind, &s.ornament, x.length)
+                        .ok_or_else(|| overflow(n.span))?;
+                    for (i, (offset, len, degree)) in steps.into_iter().enumerate() {
+                        let pitch = match degree {
+                            Degree::Main => n.pitch,
+                            Degree::Upper => n.upper,
+                            Degree::Lower => n.lower,
+                        };
+                        if !(0..=127).contains(&pitch.0) {
+                            return Err(Fault::score(
+                                n.span,
+                                "4.14",
+                                "decoration",
+                                format!(
+                                    "this note's ornament reaches MIDI number {}, outside 0 to 127",
+                                    pitch.0
+                                ),
+                            ));
+                        }
+                        let onset = x.on.checked_add(offset).ok_or_else(|| overflow(n.span))?;
+                        let bump = if i == 0 { x.bump } else { Fixed::ZERO };
+                        let note = sound(
+                            &mut built, c, onset, len, pitch, n.span, &level, extra, bump,
+                        )?;
+                        if i == 0 && slide && s.ornament.slide_from != Fixed::ZERO {
+                            built.ramps.push(NoteRamp {
+                                note: note.id,
+                                param: NoteParam::Pitch,
+                                from: onset,
+                                to: onset
+                                    .checked_add(s.ornament.slide_over.min(len))
+                                    .ok_or_else(|| overflow(n.span))?,
+                                start: s.ornament.slide_from,
+                                end: Fixed::ZERO,
+                            });
+                        }
+                    }
+                }
+                let span = item.notes.first().map_or(item.span, |n| n.span);
+                for g in &graces.sounds[k] {
+                    for &p in &g.pitches {
+                        sound(
+                            &mut built,
+                            c,
+                            g.onset,
+                            g.length,
+                            p,
+                            span,
+                            &level,
+                            extra,
+                            Fixed::ZERO,
+                        )?;
+                    }
                 }
             }
             start = end;
@@ -330,30 +396,59 @@ pub(crate) fn build(
     Ok(built)
 }
 
-/// Graces and ornaments are notes the performance adds: M2c's second part.
-fn refuse_ornaments(items: &[Item]) -> Result<(), Fault> {
-    for item in items {
-        if let Some(g) = item.graces.first() {
-            return Err(Fault::score(
-                g.span,
-                "4.12",
-                "grace notes",
-                "grace notes are not performed yet (design §16, M2c's second part)".into(),
-            ));
-        }
-        let all = names(&item.marks).chain(item.notes.iter().flat_map(|n| names(&n.marks)));
-        for name in all {
-            if ORNAMENTS.contains(&name) {
-                return Err(Fault::score(
-                    item.span,
-                    "4.14",
-                    "decoration",
-                    format!("!{name}! is not performed yet (design §16, M2c's second part)"),
-                ));
-            }
-        }
+/// A written note, its onset, sounding length, and accent and sfz decided, before its
+/// ornament.
+struct Sound<'a> {
+    note: &'a ChordNote,
+    on: Time,
+    length: Time,
+    /// An accent's and an sfz's dB, on its first step.
+    bump: Fixed,
+}
+
+/// Adds a note of the event list on channel `c`: its gain the voice's level at its onset with
+/// `extra` (an expression's) and `bump`, and a ramp when it is held across a hairpin.
+#[allow(clippy::too_many_arguments)]
+fn sound(
+    built: &mut Built,
+    c: usize,
+    onset: Time,
+    length: Time,
+    pitch: Pitch,
+    span: Span,
+    level: &Level,
+    extra: Fixed,
+    bump: Fixed,
+) -> Result<Note, Fault> {
+    let base = level.at(onset);
+    let gain = base
+        .checked_add(extra)
+        .and_then(|g| g.checked_add(bump))
+        .ok_or_else(|| overflow(span))?;
+    let id = u32::try_from(built.notes.len()).map_err(|_| overflow(span))?;
+    if id >= built.limit {
+        return Err(Fault::score(
+            span,
+            "4.1",
+            "note",
+            format!(
+                "the piece performs more than {} notes, its graces and ornaments counted",
+                built.limit
+            ),
+        ));
     }
-    Ok(())
+    let note = Note {
+        id,
+        channel: u16::try_from(c).expect("checked: at most u16::MAX voices"),
+        onset,
+        length,
+        pitch: Fixed::int(pitch.0).ok_or_else(|| overflow(span))?,
+        gain,
+        span,
+    };
+    held_across(&note, base, level, &mut built.ramps);
+    built.notes.push(note);
+    Ok(note)
 }
 
 /// Pairs each layer's hairpin marks; the hairpins of a voice may not overlap.

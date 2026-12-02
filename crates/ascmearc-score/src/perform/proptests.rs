@@ -1,5 +1,6 @@
 //! The performance's properties (design §15.3), over generated scores with marks (dynamics,
-//! articulations, slurs, hairpins, breaths, fermatas) and generated performances (pans, gains,
+//! articulations, slurs, hairpins, breaths, fermatas, ornaments, graces) and generated
+//! performances (pans, gains,
 //! gates, lanes, an expression, a tempo and a ramp, a loop), valid by construction.
 
 use proptest::prelude::*;
@@ -25,8 +26,29 @@ const BARS: &[&[u32]] = &[
 ];
 
 const MARKS: &[&str] = &[
-    "", "", "", "!p!", "!f!", "!mf!", "!pp!", ".", "!tenuto!", "!wedge!", "!accent!", "!sfz!",
+    "",
+    "",
+    "",
+    "!p!",
+    "!f!",
+    "!mf!",
+    "!pp!",
+    ".",
+    "!tenuto!",
+    "!wedge!",
+    "!accent!",
+    "!sfz!",
+    "T",
+    "M",
+    "P",
+    "~",
+    "!turn!",
+    "!invertedturn!",
+    "!slide!",
 ];
+
+/// Grace notes, written before a note.
+const GRACES: &[&str] = &["{g}", "{/a}", "{ef}", "{c2d}", "{/B,}"];
 
 #[derive(Clone, Debug)]
 struct Token {
@@ -34,6 +56,8 @@ struct Token {
     letter: Option<char>,
     eighths: u32,
     mark: &'static str,
+    /// Before a note only: graces before a rest are refused.
+    grace: Option<&'static str>,
 }
 
 #[derive(Clone, Debug)]
@@ -53,7 +77,7 @@ struct Bar {
 type Lane = (usize, bool, Vec<(usize, i32)>);
 
 #[derive(Clone, Debug)]
-struct Piece {
+pub(crate) struct Piece {
     voices: Vec<Vec<Bar>>,
     pans: Vec<Option<i32>>,
     gains: Vec<Option<i32>>,
@@ -78,6 +102,10 @@ fn bar(first_voice: bool) -> impl Strategy<Value = Bar> {
                         1 => Just(None),
                     ],
                     proptest::sample::select(MARKS),
+                    prop_oneof![
+                        4 => Just(None),
+                        1 => proptest::sample::select(GRACES).prop_map(Some),
+                    ],
                 ),
                 n,
             ),
@@ -90,10 +118,11 @@ fn bar(first_voice: bool) -> impl Strategy<Value = Bar> {
                 let tokens: Vec<Token> = notes
                     .into_iter()
                     .zip(lengths.iter())
-                    .map(|((letter, mark), &eighths)| Token {
+                    .map(|((letter, mark, grace), &eighths)| Token {
                         letter: letter.map(char::from),
                         eighths,
                         mark,
+                        grace: grace.filter(|_| letter.is_some()),
                     })
                     .collect();
                 let order = |(a, b): (usize, usize)| (a.min(b), a.max(b));
@@ -114,7 +143,7 @@ fn bar(first_voice: bool) -> impl Strategy<Value = Bar> {
     })
 }
 
-fn piece() -> impl Strategy<Value = Piece> {
+pub(crate) fn piece() -> impl Strategy<Value = Piece> {
     (1_usize..4, 1_usize..5).prop_flat_map(|(voices, bars)| {
         let voice = |first: bool| proptest::collection::vec(bar(first), bars);
         let music = (
@@ -161,7 +190,7 @@ fn piece() -> impl Strategy<Value = Piece> {
 impl Piece {
     /// The score, with its notes `transpose` semitones up and every length written in units of
     /// `1/unit` (8 or 16).
-    fn abc(&self, unit: u32, transpose: i32) -> String {
+    pub(crate) fn abc(&self, unit: u32, transpose: i32) -> String {
         let mut s = format!("%abc-2.1\nX:1\nT:generated\nM:4/4\nL:1/{unit}\nQ:1/4=96\nK:C");
         if transpose != 0 {
             s.push_str(&format!(" transpose={transpose}"));
@@ -183,6 +212,9 @@ impl Piece {
                     }
                     if bar.slur.is_some_and(|x| x.0 == k) {
                         s.push('(');
+                    }
+                    if let Some(g) = t.grace {
+                        s.push_str(g);
                     }
                     if bar.fermata == Some(k) {
                         s.push_str("!fermata!");
@@ -209,7 +241,7 @@ impl Piece {
         s
     }
 
-    fn performance(&self) -> String {
+    pub(crate) fn performance(&self) -> String {
         let tenths = |x: i32| {
             let sign = if x < 0 { "-" } else { "" };
             format!("{sign}{}.{}", x.abs() / 10, x.abs() % 10)
@@ -272,7 +304,7 @@ fn f_share(h: u32) -> String {
     format!("\"{h}/100\"")
 }
 
-fn perform(text: &str, perf: &str) -> Result<Score, TestCaseError> {
+pub(crate) fn perform(text: &str, perf: &str) -> Result<Score, TestCaseError> {
     try_piece(text, perf).map_err(|e| TestCaseError::fail(format!("{}\n{text}\n{perf}", e[0])))
 }
 

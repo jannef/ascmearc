@@ -19,6 +19,8 @@
 mod amount;
 mod capture;
 pub mod queue;
+#[cfg(test)]
+mod sound_tests;
 mod steps;
 #[cfg(test)]
 pub mod testing;
@@ -129,6 +131,8 @@ pub struct Client {
     save_commands: Queue<SaveCommand>,
     /// The menu choices of this frame's input.
     choices: Queue<MenuChoice>,
+    /// What the interface did this frame, for its sounds (`crate::audio::Ui`).
+    ui: Queue<crate::audio::Ui>,
     /// What should be heard: the levels, the mixer's numbers, the sound set
     /// (`crate::audio`). Nothing of a sound is made on this thread.
     sound: crate::audio::Sound,
@@ -180,6 +184,7 @@ impl Client {
             actions: Queue::default(),
             save_commands: Queue::default(),
             choices: Queue::default(),
+            ui: Queue::default(),
             sound: crate::audio::Sound::new(args.no_audio),
         };
         client.map.morph_demo = args.morph;
@@ -285,6 +290,8 @@ impl Client {
 
         let (time, effects) = (self.rendering.visual.seconds, self.rendering.effects);
         let tints = self.map.pack_tints(effects.screen_fades, time);
+        // Before the capture is asked for: the last capture's frame is quiet too.
+        let audio = self.audio(dt);
         Frame {
             atlas: layers.atlas,
             anims: layers.anims,
@@ -301,9 +308,19 @@ impl Client {
             },
             quit,
             capture: self.capture_due(),
-            audio: (self.sound).frame(&self.settings.audio, &self.content.0),
+            audio,
             measure_fill: std::mem::take(&mut self.machine.ask),
         }
+    }
+
+    /// This frame's sound: the levels, the set, and the plays of what the interface did and of
+    /// the turn shown. Nothing plays in a capture or with frozen visual time.
+    fn audio(&mut self, dt: f32) -> crate::frontend::Audio {
+        let quiet = self.capture.is_some() || self.rendering.visual.frozen;
+        let acts: Vec<crate::audio::Ui> = self.ui.read().copied().collect();
+        (self.sound).turn(self.run.as_ref(), self.rendering.effects.motion);
+        let (settings, content) = (&self.settings.audio, &self.content.0);
+        (self.sound).frame(settings, content, &acts, dt, quiet)
     }
 
     /// The maker of the sound's buffers, for the host to render with on its set-up thread

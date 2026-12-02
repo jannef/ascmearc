@@ -131,6 +131,45 @@ pub enum SoundKind {
 }
 
 impl SoundKind {
+    /// Every kind, in the order declared.
+    pub const ALL: [SoundKind; 23] = [
+        SoundKind::Footsteps,
+        SoundKind::DoorOpened,
+        SoundKind::DoorClosed,
+        SoundKind::Fighting,
+        SoundKind::Bowstring,
+        SoundKind::Chanting,
+        SoundKind::Banging,
+        SoundKind::Digging,
+        SoundKind::Voice,
+        SoundKind::Howl,
+        SoundKind::Roar,
+        SoundKind::Buzzing,
+        SoundKind::Giggle,
+        SoundKind::Hiss,
+        SoundKind::Rattle,
+        SoundKind::Scream,
+        SoundKind::Wail,
+        SoundKind::Shatter,
+        SoundKind::Heartbeat,
+        SoundKind::Bell,
+        SoundKind::Explosion,
+        SoundKind::Thunder,
+        SoundKind::Clang,
+    ];
+
+    /// Every kind's [`SoundKind::name`], in [`SoundKind::ALL`]'s order (the event map's `heard`
+    /// selector `kind`).
+    pub const NAMES: [&'static str; 23] = {
+        let mut names = [""; 23];
+        let mut i = 0;
+        while i < names.len() {
+            names[i] = SoundKind::ALL[i].name();
+            i += 1;
+        }
+        names
+    };
+
     /// The kind's id in dumps.
     pub const fn name(self) -> &'static str {
         match self {
@@ -307,6 +346,18 @@ pub enum Volume {
 }
 
 impl Volume {
+    /// Every volume, the faintest first.
+    pub const ALL: [Volume; 3] = [Volume::Faint, Volume::Clear, Volume::Loud];
+
+    /// Their names, in [`Volume::ALL`]'s order (the event map's `heard` selector `volume`, the
+    /// mix file's `[heard.*]`).
+    pub const NAMES: [&'static str; 3] = ["faint", "clear", "loud"];
+
+    /// Its name: `faint`, `clear`, `loud`.
+    pub const fn name(self) -> &'static str {
+        Volume::NAMES[self as usize]
+    }
+
     pub(crate) fn of(loudness: u16, threshold: u16) -> Self {
         match loudness.saturating_sub(threshold) {
             m if m >= 3 * STEP_LOSS => Volume::Loud,

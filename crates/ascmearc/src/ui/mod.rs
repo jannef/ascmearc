@@ -62,6 +62,7 @@ mod messages_screen;
 mod missiles;
 mod modal;
 mod mods_screen;
+pub(crate) mod moments;
 pub(crate) mod more;
 mod morph_demo;
 mod motion;
@@ -84,6 +85,8 @@ pub(crate) mod screens;
 mod scribe_screen;
 mod sensed;
 mod settings_screen;
+#[cfg(test)]
+pub(crate) use settings_screen::master_row;
 mod sign_screen;
 mod skills_screen;
 mod slow_eyes;

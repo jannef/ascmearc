@@ -1,0 +1,113 @@
+//! The stream allocates nothing and frees nothing once it is made (design §10.3, §15.4): its
+//! `render` (notes starting and ending inside a block, the turn inside a block, a hold of 3,
+//! every ramp and lane), `set`, and `reset`, under `assert_no_alloc`, whose allocator aborts
+//! the test on an allocation or a free inside it.
+//!
+//! A test of its own binary, since the allocator is the whole program's.
+
+use ascmearc_music::pack::{Music, Piece, pack};
+use ascmearc_music::stream::MONO;
+use ascmearc_music::{MusicStream, Timed};
+use ascmearc_score::expand::Limits;
+use ascmearc_score::perform::file::{Defaults, Performance};
+use ascmearc_score::perform::{Texts, compile};
+use ascmearc_synth::sound::{Category, Layer, Move, Sound, Wave};
+use assert_no_alloc::{AllocDisabler, assert_no_alloc};
+
+#[global_allocator]
+static ALLOCATOR: AllocDisabler = AllocDisabler;
+
+const DEFAULTS: &str = include_str!("../../../assets/music/defaults.toml");
+
+/// Two voices with a pickup, a hairpin held to the end, a gain lane, a pan lane, a tempo ramp
+/// that cuts both lanes, a fermata, and a loop whose last note rings over the turn.
+const ABC: &str = "%abc-2.1\nX:1\nT:t\nM:2/4\nL:1/8\nQ:1/4=120\nK:C\n\
+                   V:A\nG2|!p!C !<(!D E F|!fermata!G2 c2!<)!|\nV:B\nz2|C,2 E,2|G,4|\n";
+const PERF: &str = "[[voice]]\nid = \"A\"\npatch = \"sine\"\n[[voice]]\nid = \"B\"\npatch = \"long\"\n\
+     [[lane]]\nvoices = [\"B\"]\nparam = \"gain\"\npoints = [{ at = \"1\", value = 0.0 }, { at = \"end\", value = -20.0 }]\n\
+     [[lane]]\nvoices = [\"A\"]\nparam = \"pan\"\npoints = [{ at = \"1\", value = -0.5 }, { at = \"end\", value = 0.5 }]\n\
+     [[tempo.ramp]]\nfrom = \"2\"\nto = \"end\"\nbpm = 90\nstep = \"1/8\"\n\
+     [loop]\nfrom = \"1\"\nrest = 0\n";
+
+fn sine(id: &str, decay: f64) -> Sound {
+    let mut sound = Sound::new(
+        id,
+        Category::Interface,
+        vec![Layer {
+            freq: Some(Move::new(440.0, 330.0)),
+            attack: 0.002,
+            decay,
+            lowpass: Some(Move::new(3000.0, 800.0)),
+            ..Layer::new(Wave::Saw)
+        }],
+    );
+    sound.spatial = false;
+    sound.root = Some(69);
+    sound
+}
+
+fn packed(music: &Music) -> Vec<u8> {
+    let p: Performance = toml::from_str(PERF).expect("toml");
+    let d: Defaults = toml::from_str(DEFAULTS).expect("toml");
+    let texts = Texts {
+        score: ABC,
+        performance: PERF,
+        defaults: DEFAULTS,
+    };
+    let score = compile(&texts, &p, &d, &Limits::DEFAULT).expect("it compiles");
+    pack(&score, &[sine("sine", 0.02), sine("long", 0.6)], music).expect("it packs")
+}
+
+/// Renders `seconds` of `stream` in blocks of awkward sizes, then mono, then a reset and more:
+/// every call under `assert_no_alloc`.
+fn play(stream: &mut MusicStream<Vec<u8>>, rate: u32, seconds: u32) -> usize {
+    let mut out = vec![0.0_f32; 2 * 4096];
+    let sizes = [1_usize, 63, 64, 65, 256, 1000, 4096, 17];
+    let total = (rate * seconds) as usize;
+    assert_no_alloc(|| {
+        let mut done = 0;
+        let mut k = 0;
+        while done < total {
+            let n = sizes[k % sizes.len()].min(total - done);
+            stream.render(&mut out[..2 * n]);
+            done += n;
+            k += 1;
+            if k == 40 {
+                stream.set(MONO, 1.0);
+            }
+            if k == 80 {
+                stream.set(MONO, 0.0);
+            }
+        }
+        stream.reset();
+        stream.render(&mut out);
+        done
+    })
+}
+
+#[test]
+fn render_set_and_reset_allocate_nothing() {
+    let packed = packed(&Music::DEFAULT);
+    for rate in [8_000, 48_000, 192_000] {
+        let timed = Timed::build(&packed, rate).expect("it times");
+        // The pass is about 3.6 s: two passes, and the turn in the middle of a block.
+        assert!(timed.looped());
+        let mut stream = MusicStream::new(timed).expect("it plays");
+        assert_eq!(play(&mut stream, rate, 8), (rate * 8) as usize);
+    }
+}
+
+#[test]
+fn a_held_stream_allocates_nothing() {
+    let peak = Piece::read(&packed(&Music::DEFAULT))
+        .expect("it reads")
+        .peak;
+    let music = Music {
+        budget: u64::from(peak) * 48_000,
+        ..Music::DEFAULT
+    };
+    let timed = Timed::build(&packed(&music), 144_000).expect("it times");
+    assert_eq!(timed.hold(), 3);
+    let mut stream = MusicStream::new(timed).expect("it plays");
+    play(&mut stream, 144_000, 8);
+}

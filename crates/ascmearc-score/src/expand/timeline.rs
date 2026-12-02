@@ -100,6 +100,12 @@ pub struct ChordNote {
     pub length: Time,
     /// On this note alone: `[!accent!CE]`.
     pub marks: Vec<Mark>,
+    /// The scale degree below it and the one above, sounding (design §6.2: an ornament's
+    /// neighbours): the key in force with the bar's accidentals as they stand at this note. A
+    /// trill on G in E-flat major reaches A-flat. Not checked against MIDI's
+    /// range here: only an ornament sounds them, and the performance checks it then.
+    pub lower: Pitch,
+    pub upper: Pitch,
     pub span: Span,
 }
 
