@@ -38,7 +38,7 @@
 //!
 //! [`SeenLight::is_flash`]: ascmearc_core::perception::SeenLight::is_flash
 //!
-//! Cloud shadows ([`super::clouds`], visual only) scale the sun's contribution on the overworld.
+//! Cloud shadows ([`super::clouds`], visual only) scale the sun's contribution under the open sky.
 //!
 //! Creature shadows ([`super::shadows`], visual only as well) take part of each source's
 //! contribution away behind the creatures it lights. The shaded light is left out of what is
@@ -247,15 +247,15 @@ pub struct LightInputs<'a> {
     /// The visual time light that grows eases by ([`super::rising_light`]); `None` with the
     /// `motion` effect off (light takes its value at once).
     pub ease: Option<&'a VisualTime>,
-    /// The cloud shadows' moment ([`super::clouds::clock`]); `None` where they don't show.
-    pub clouds: Option<f32>,
+    /// The cloud shadows ([`super::clouds::clock`]); `None` where they don't show.
+    pub clouds: Option<super::clouds::Clouds>,
 }
 
 impl<'a> LightInputs<'a> {
     /// What of these inputs a later composite must read the same to repeat this one: the flashes'
     /// shares and the cloud shadows' clock; `None` while an input is live (a composite with it is
     /// never repeated, nor the next one).
-    fn still(self) -> Option<(&'a [(LightId, f32)], Option<f32>)> {
+    fn still(self) -> Option<(&'a [(LightId, f32)], Option<super::clouds::Clouds>)> {
         // No `..`: a new input fails to compile until it is decided here.
         // `ease` takes part through the composite: while light eases, it records nothing to
         // repeat (`VisualLight::easing`), and once it has eased the switch changes nothing.
@@ -306,7 +306,7 @@ struct Inputs {
     time: Option<f32>,
     unsteady: bool,
     flash: Vec<(LightId, f32)>,
-    clouds: Option<f32>,
+    clouds: Option<super::clouds::Clouds>,
     dynamic: bool,
 }
 
@@ -495,7 +495,7 @@ impl VisualLight {
                 {
                     let light = light_vec(light);
                     let at = Vec2::new(p.x as f32, p.y as f32) + 0.5;
-                    let cloud = clouds.map_or(1.0, |t| super::clouds::shade(at, t));
+                    let cloud = clouds.map_or(1.0, |c| c.shade(at));
                     let draw = modulation.color(light) * shadows.keep(p) * cloud;
                     unsteady |= flickers;
                     steady[i] += light;
@@ -1231,18 +1231,34 @@ mod tests {
         assert!(lit > 100);
     }
 
-    #[test]
-    fn cloud_shadows_only_take_the_suns_light_away() {
-        // The showcase's overworld at 08:00 in clear weather: the sun is up.
+    /// `scenario`'s world in clear weather.
+    fn clear_skies(scenario: &str) -> World {
         let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
-        let mut world = World::new(content, "world", None).expect("world");
+        let mut world = World::new(content, scenario, None).expect("world");
         for action in ascmearc_core::action::parse_actions("weather:clear").expect("actions") {
             world.apply(&action);
         }
+        world
+    }
+
+    #[test]
+    fn cloud_shadows_only_take_the_suns_light_away() {
+        // The showcase's overworld at 08:00, and Drytorr's clearing at 10:00: the sun is up.
+        for scenario in ["world", "drytorr"] {
+            clouds_take_the_suns_light(&clear_skies(scenario));
+        }
+        // Under a roof of rock there are none.
+        let world = clear_skies("depths");
         let view = world.perception();
         let (effects, visual) = (Effects::ALL_ON, VisualTime::default());
-        let clouds = crate::render::clouds::clock(&view, &effects, &visual);
-        assert_eq!(clouds, Some(0.0));
+        assert_eq!(crate::render::clouds::clock(&view, &effects, &visual), None);
+    }
+
+    fn clouds_take_the_suns_light(world: &World) {
+        let view = world.perception();
+        let (effects, visual) = (Effects::ALL_ON, VisualTime::default());
+        let clouds = crate::render::clouds::clock(&view, &effects, &visual).expect("clouds");
+        assert_eq!(clouds.time(), 0.0);
         let off = Effects {
             weather: false,
             ..Effects::ALL_ON
@@ -1251,7 +1267,7 @@ mod tests {
 
         let size = UVec2::new(view.width() as u32, view.height() as u32);
         let (none, spells) = (Transients::default(), SpellLights::default());
-        let composite = |clouds: Option<f32>| {
+        let composite = |clouds: Option<crate::render::clouds::Clouds>| {
             let mut light = VisualLight::default();
             let extra = LightInputs {
                 transients: &none,
@@ -1264,7 +1280,9 @@ mod tests {
             light.composite_with(&view, &shadows, extra, IVec2::ZERO, size, None, false);
             light
         };
-        let (clear, shaded) = (composite(None), composite(Some(4.0)));
+        // A moment when some of the level's sunlit cells are under a patch.
+        let shaded_at = |t: f32| composite(Some(clouds.at(t)));
+        let (clear, shaded) = (composite(None), shaded_at(4.0));
         let mut darker = 0;
         for y in 0..view.height() {
             for x in 0..view.width() {
@@ -1283,7 +1301,7 @@ mod tests {
         }
         assert!(darker > 0, "some cell is under a cloud");
         // While the clock stands still the light is not recomposited; when it steps, it is.
-        let mut light = composite(Some(4.0));
+        let mut light = shaded_at(4.0);
         let origin = IVec2::ZERO;
         let at = |clouds| LightInputs {
             transients: &none,
@@ -1292,10 +1310,11 @@ mod tests {
             ease: None,
             clouds,
         };
-        assert!(light.would_repeat(origin, size, None, at(Some(4.0)), false));
-        assert!(!light.would_repeat(origin, size, None, at(Some(4.1)), false));
+        let moment = |t| Some(clouds.at(t));
+        assert!(light.would_repeat(origin, size, None, at(moment(4.0)), false));
+        assert!(!light.would_repeat(origin, size, None, at(moment(4.1)), false));
         light.invalidate();
-        assert!(!light.would_repeat(origin, size, None, at(Some(4.0)), false));
+        assert!(!light.would_repeat(origin, size, None, at(moment(4.0)), false));
     }
 
     #[test]

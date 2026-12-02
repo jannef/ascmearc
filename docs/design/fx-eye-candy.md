@@ -46,7 +46,7 @@ Twenty ideas, after the owner's answers (§9):
 |---|---|---|---|---|---|
 | 1 | Slow eyes | walking from bright into dark, the view starts a little too dark and comes up over a second or two | light | no | built (#2340) |
 | 2 | Light that eases | a door opens or a lamp is lit, and the light arrives over a tenth of a second instead of at once | light | no | built, rising only (#2337) |
-| 3 | Cloud shadows | on a sunny day, wide soft patches of slightly dimmer light drift over the ground | light | no | built on the overworld (#2338) |
+| 3 | Cloud shadows | on a sunny day, wide soft patches of slightly dimmer light drift over the ground | light | no | built on the overworld (#2338) and on outdoor levels (#2366) |
 | 4 | Far lightning | in heavy rain the open sky flickers once, faintly, now and then | light | no | waits for thunder |
 | 5 | Morning mist | at dawn near water the ground looks a little paler and greyer, slowly drifting | light | no | waits for fog |
 | 6 | Tunnel vision | badly hurt, the far edge of the view loses some colour | light | no | struck |
@@ -54,14 +54,14 @@ Twenty ideas, after the owner's answers (§9):
 | 8 | A struck glyph flinches | a creature that is hit blinks pale and leans a pixel or two away | free glyphs | no | built (#2270) |
 | 9 | A death that fades | a dying creature's glyph sinks and fades over a quarter second instead of vanishing | free glyphs | no (the morph, #2288) | built as the morph (#2271) |
 | 10 | The bolt's afterimage | after lightning, a faint dark ghost of the bolt stays for a third of a second | free glyphs | no | built (#2358) |
-| 11 | Motes in the light | a few dust specks drift in strongly lit indoor air | free glyphs | no | in #2369 |
+| 11 | Motes in the light | a few dust specks drift in strongly lit indoor air | free glyphs | no | built (#2369) |
 | 12 | Breath in the cold | in freezing air, living things puff a faint mist now and then | free glyphs | no | built (#2346) |
 | 13 | Fireflies | on warm clear nights, a few small lights wander over grass | free glyphs | no | built (#2360) |
 | 14 | Drips | in caves, a rare drop falls and leaves a tiny ring | free glyphs | no | built (#2268: `data/particles/drips.toml`) |
 | 15 | Gathering mana | at a cast, a few specks in the school's colour are drawn into the caster | free glyphs | no | struck |
 | 16 | Rooms you can feel | a cold room's floor glitters now and then; a hot room's air wavers | cell animation, cell fx | no | built (#2361) |
 | 17 | Shock ripple | a blast's pressure passes outward as a ring of wavering air | cell fx | the true ripple: the screen pass | struck |
-| 18 | Text that settles | a new message is a touch brighter for a third of a second | UI console | no | in #2373 |
+| 18 | Text that settles | a new message is a touch brighter for a third of a second | UI console | no | built (#2373) |
 | 19 | Vignette and the blow's side | the view's corners a shade darker; a hard blow darkens the side it came from | tint | **yes**: shaped tints (#2309) | by rank |
 | 20 | The world sways | drunk, confused, or under water, the whole view wavers slowly | post | **yes**: the screen pass without bloom | by rank, with its engine PR |
 
@@ -484,12 +484,12 @@ The ranking as drafted; the last column is where each idea stands after the owne
 | 4 | 1 | Slow eyes | 4 | S | low | no | built (#2340) |
 | 5 | 12 | Breath in the cold | 3 | S | low | no | built (#2346) |
 | 6 | 7 | Embers | 4 | M | low | no | built (#2353) |
-| 7 | 3 | Cloud shadows | 4 | M | medium: frame cost outdoors | no | built on the overworld (#2338) |
+| 7 | 3 | Cloud shadows | 4 | M | medium: frame cost outdoors | no | built on the overworld (#2338) and on outdoor levels (#2366) |
 | 8 | 10 | The bolt's afterimage | 3 | S | low | no | built (#2358) |
 | 9 | 16 | Rooms you can feel | 3 | S | low | no | built (#2361) |
 | 10 | 13 | Fireflies | 3 | M | low; tuned against #2256's bloom, now merged | no | built (#2360) |
-| 11 | 11 | Motes in the light | 3 | M | low | no | in #2369 |
-| 12 | 18 | Text that settles | 2 | S | low | no | in #2373 |
+| 11 | 11 | Motes in the light | 3 | M | low | no | built (#2369) |
+| 12 | 18 | Text that settles | 2 | S | low | no | built (#2373) |
 | 13 | 6 | Tunnel vision | 3 | S | medium: touches readability | no | struck |
 | 14 | 4 | Far lightning | 3 | S | medium: may read as an event | no | waits for thunder |
 | 15 | 19 | Vignette, the blow's side | 4 | S once the tint has a shape | low | **yes**: #2309 | after #2315 |
