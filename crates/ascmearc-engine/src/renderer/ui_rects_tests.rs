@@ -114,7 +114,7 @@ fn the_pixels_are_the_ones_the_shader_gives_the_cells() {
     let mut state = 11;
     for (origin, cell, clip) in cases {
         let size = [7, 6];
-        let drawn: Vec<bool> = (0..42).map(|_| next(&mut state) % 3 != 0).collect();
+        let drawn: Vec<bool> = (0..42).map(|_| !next(&mut state).is_multiple_of(3)).collect();
         let at = |x: i32, y: i32| {
             (0..size[0] as i32).contains(&x)
                 && (0..size[1] as i32).contains(&y)
