@@ -1009,6 +1009,17 @@ mod tests {
         let loaded = parse(text);
         assert_eq!(loaded.settings.quality_source, QualitySource::Player);
         assert_eq!(loaded.warnings.len(), 1, "{:?}", loaded.warnings);
+        // A file from before #2539: its `particle_amount` and `[particle_detect]` are unknown
+        // keys, warned of and dropped, so the quality is nobody's and the game picks it again.
+        let old = "[effects]\nparticle_amount = \"low\"\n\
+                   [particle_detect]\nadapter = \"Apple M5\"\nprobe = 1\n";
+        let loaded = parse(old);
+        assert_eq!(loaded.settings.quality_source, QualitySource::Unchosen);
+        assert_eq!(loaded.settings.graphics_quality, GraphicsQuality::Max);
+        assert!(loaded.settings.effects.particles);
+        assert_eq!(loaded.warnings.len(), 2, "{:?}", loaded.warnings);
+        let text = to_toml(&loaded.settings, &Bindings::default());
+        assert!(!text.contains("particle_"), "{text}");
     }
 
     #[test]

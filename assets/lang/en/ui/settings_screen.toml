@@ -200,7 +200,7 @@ text = "{up_down:bare} select   {left_right:bare} change   Esc back"
 text = "Graphics quality"
 
 [graphics_quality_help]
-text = "How much the GPU draws; first set for yours."
+text = "Lower spares your GPU; the game picks it at first."
 
 [graphics_quality_low]
 text = "Low"

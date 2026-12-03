@@ -630,7 +630,7 @@ why:
 | Max | the content's (3 shipped) | nothing is cut |
 
 The `particles` switch and reduced effects still turn particles off whatever
-the amount is. It is a fixed row of a menu, not a command: no `KeyCommand`, nothing
+the quality is. It is a fixed row of a menu, not a command: no `KeyCommand`, nothing
 rebindable. Its text is in `assets/lang/` in English and Finnish, in the PR that adds it.
 
 **The engine holds no limit of its own.** It sizes the kinds table and the emitter buffer to
@@ -651,8 +651,8 @@ browser a hung GPU is a lost device):
 | `margin` | 16 | the mask grows with it on every side |
 | `chain_depth` | 6 | a level-6 particle does the work of seven, and its level's instances are up to 4⁶ = 4096 times its root slots'; past that a chain is a cost, not a look |
 | `emitters` | 65 536 | a buffer of 5 MB, well inside the 128 MB a WebGPU device must allow |
-| `instances`, after the amount's `scale` | 16 777 216 | a hundred million vertex runs a frame: past what any target draws at 60 frames a second |
-| `fill`, after the amount's `scale` | 64 | sixty-four blended layers over the whole view, at four samples a pixel |
+| `instances`, after a quality's `scale` | 16 777 216 | a hundred million vertex runs a frame: past what any target draws at 60 frames a second |
+| `fill`, after a quality's `scale` | 64 | sixty-four blended layers over the whole view, at four samples a pixel |
 | `custom` | 4096 | these are built and lit on the CPU each frame, 384 bytes each |
 | a quality's `scale` | 0.01 to 16 | |
 | a quality's `chain_depth` | 0 to the `chain_depth` ceiling | 0 draws no follow-up; one above the content's is allowed and means the content's |

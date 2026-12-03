@@ -28,6 +28,6 @@ expression: shown
                     │   Sound effects             On                           │
                     │   Volume                    60 %                         │
                     │   Interface                 100 %                      ↓ │
-                    │ How much the GPU draws; first set for yours.             │
+                    │ Lower spares your GPU; the game picks it at first.       │
                     │ ↑↓ select   ←→ change   Esc back                         │
                     └──────────────────────────────────────────────────────────┘

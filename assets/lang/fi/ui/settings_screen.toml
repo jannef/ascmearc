@@ -254,8 +254,8 @@ of = "dd9932"
 text = "Grafiikan laatu"
 
 [graphics_quality_help]
-of = "c8e7b8"
-text = "Kuinka paljon näytönohjain piirtää; aluksi sen mukaan."
+of = "984cc2"
+text = "Matalampi säästää näytönohjainta; peli valitsee aluksi."
 
 [graphics_quality_low]
 of = "3e0348"
