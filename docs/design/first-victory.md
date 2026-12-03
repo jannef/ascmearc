@@ -49,6 +49,9 @@ From #2645 and the PR (both 2026-12-03), not re-decided here:
 - **No softlock remains**: leaving is always possible, so a lost ring closes nothing. The `fated`
   machinery of the earlier draft is dropped; uniques keep their existing protection, and #2667's
   rule covers forgotten floors (everything lost there appears in a pile in Sister Hild's temple).
+- **The ring is a quest object** (the owner, 2026-12-03: "remember to mark the ring as a quest
+  item too just to be sure"): once the player holds it, every quest-object rule protects it (§4.3).
+  Taking it *from the duke* stays open to anyone: he is not the player.
 - Better victories come later and set right what the duke broke (the seals, #2640). The victory
   needs no NPC (2026-11-29); numbers in data; player text in `assets/lang/` (en and fi).
 - **The exile ranks lower** than the duke slain, though it is the rarer (answer to the former §12).
@@ -65,7 +68,7 @@ From #2645 and the PR (both 2026-12-03), not re-decided here:
 | Piece | Decision | Where |
 |---|---|---|
 | Why the player came | the opening story's last chapter, `errand`, says it in the character's own way; the arrival line and the quest log say it plainly | §3 |
-| The ring | a campaign unique (`ducal_ring`, a gold ring) with strong affixes and a ward against Stiffening; the duke carries it; nothing protects it beyond what every unique has | §4 |
+| The ring | a campaign unique (`ducal_ring`, a gold ring) with strong affixes and a ward against Stiffening; the duke carries it; a quest object (`quest = true`), so the quest-object rules protect it once the player holds it | §4 |
 | Beorggeat | open: `<` on the pass always asks the one dialog, then `depart` ends the run with the best ending met | §5 |
 | Endings | rows of `data/endings/`, ranked: leave without the ring (a loss), with the ring while the duke lives (exile), with the ring and the duke slain (the new duke). Later victories are new rows | §6 |
 | The epilogue | the opening story's machinery, told again at the end: chapters of lines chosen by the ending and by who the character is and what they did | §7 |
@@ -134,7 +137,8 @@ unique is (`docs/dev/magic-items.md` "Unique items"; a unique follows no affix r
 [[unique]]
 id = "ducal_ring"
 name = "the Ducal Ring of Ascmearc"
-object = "gold_ring"
+object = "ducal_ring"            # its own object, as the chalice has: no loot frequency
+quest = true                    # a quest object (§4.3)
 level = 40                      # the hall's danger (item-level-40 design)
 affixes = ["...", "..."]        # strong: a lord's bearing (Presence, Willpower), Protection
 resist = { necrotic = 50 }      # e.g.: what leaks up from below
@@ -151,6 +155,11 @@ Sigeric's Star (`transfixed`) already do it, so the ring needs no new code. A un
 `power`; its other strong effects are affixes, `resist`, and `immune` (damage types only). The
 content PR sets the values; the wiki's uniques table states them. **No curse.**
 
+**Its own object.** `ducal_ring` is a campaign object (`data/objects/ducal_ring.toml`, a gold
+ring's glyph, colour, slot, and kind) with no loot `frequency` and `value = 0`, as the quest
+objects are (`silver_chalice.toml`): loot never rolls one, and a quest-object rule keyed on the
+object never reaches an ordinary gold ring.
+
 ### 4.2 Where it is, and who may take it
 
 Placed once, by the duke's gear line, in the syntax of the wanted's (`herrick.toml`'s Turncoat):
@@ -163,25 +172,42 @@ the pilfering blows can lift it (`world/skills/steal.rs::pockets`, `world/combat
 The cost: the duke does not have the ring's effects. His own immunity to Stiffening is his
 (§8.1).
 
-Everything else is the ordinary rules: a creature's theft may take it, the tithe may take it, a
-keeper may buy it, the player may give it to an ally or an escort, drop it, or leave it anywhere.
-Nothing refuses. Losing it costs the victory, never the way out (§5).
+While the duke holds it, anyone may take it: the player's Steal and blows, an ally's, a thief's
+(the owner: "if a thief steals it, more power to them"). Once the player holds it, the
+quest-object rules apply (§4.3): no creature steals it from the player, no keeper buys it, it
+cannot be thrown, and no altar takes it. The player may still give it to an ally or an escort,
+drop it, or leave it anywhere ("if the player gives it away, sucks to suck"). Losing it costs the
+victory, never the way out (§5).
 
-### 4.3 What already protects it
+### 4.3 A quest object: what protects it
 
-Every unique is already never harmed (acid, rust, fire, ruin, a failed temper, soaked paper:
-`magic::worked::protected` keys on `Stack::is_unique`), never crafted (Temper, Whittle, Set,
-Salvage, Cut, Enchanting, recipes refuse it), and never sacrificed
-(`world/faith/sacrifice.rs`). A forgotten floor (Grundlēas, a Pit's floors:
-`World::forget_floor`, `world/levels/endless.rs`) loses nothing for good: by the owner's rule in
-#2667, everything lost on a forgotten floor appears in a pile in Sister Hild's temple, the
-Mynster in Cēaptūn. The ring has no rule of its own there. Nothing else is added.
+**How it is marked.** Today a quest object is what a quest's `hand_in` names
+(`World::quest_objects`, `world/combat/item_damage.rs`); no quest names the ring. So a unique
+gains one key, `quest = true` (`content/unique.rs`, `Unique::quest`, default false), and
+`World::quest_objects` adds the object of every unique so marked, always (no quest completes it).
+Every rule that reads the quest-object set then covers the ring, with no rule of its own:
+
+- **Item damage and ruin**: never harmed (acid, rust, fire, ruin, a failed temper, soaked paper;
+  `magic::worked::protected`, which a unique already passes on `Stack::is_unique`), never crafted
+  (Temper, Whittle, Set, Salvage, Cut, Enchanting, recipes refuse it).
+- **Sacrifice**: no altar takes it (`world/faith/sacrifice.rs`, which already refuses uniques),
+  so no tithe does either.
+- **Sale and throwing**: refused, as for every quest object.
+- **Theft**: never stolen from the player, by any thief, risen or not (#2672).
+- **A forgotten floor** (Grundlēas, a Pit's floors: `World::forget_floor`,
+  `world/levels/endless.rs`): by the owner's rule in #2667 (PR #2696, `world/levels/forgotten.rs`),
+  a quest object lost there turns up on the altar step of Sister Hild's temple, the Mynster in
+  Cēaptūn. Its own object with no loot `frequency` (§4.1) passes #2696's filter.
+
+Nothing guards it while the duke holds it: those rules protect what the player has.
 
 ### 4.4 Tests
 
 `world/campaigns/ducal_ring_tests.rs` (V4): the wearer refuses Stiffening from a basilisk's
 gaze and does not turn to stone; the duke killed by a blow, a spell, or a trap leaves the ring
-where he dies; the player's Steal on the duke can lift it.
+where he dies; the player's Steal on the duke can lift it; it is among `World::quest_objects`
+from the start; a thief does not take it from the player; a keeper will not buy it; left on a
+forgotten floor it lies on the altar step.
 
 ## 5. Beorggeat: leaving ends the run
 
@@ -566,8 +592,8 @@ The game stays vague; the wiki states it exactly.
 - **A generated table of endings** (`xtask/src/wiki/ending.rs` → `endings.md`, included in
   `ascmearc.md`): each row's name, outcome, place, and what it needs, from `data/endings/`.
 - **The ring**: its affixes, resistance, and ward in the uniques' generated table (`uniques.md`);
-  that it is protected as every unique is and that a forgotten floor's losses go to Hild's
-  temple, linked to #2667's section, not restated.
+  that it is a quest object, protected as every quest object is, and that a forgotten floor's
+  losses go to Hild's temple, linked to the quest-object and #2667 sections, not restated.
 - **The castle and the duke**: the dungeons' and creature tables (`dungeons.md`,
   `creature-numbers-dead.md`, his row anchored; his immunities stated).
 - **The epilogue**: `wiki/src/background.md` gains a section and the `epilogue-<chapter>.md`
