@@ -1189,8 +1189,9 @@ the shape too and refuses each field off its kind and shape).
   the kinds in `clears` (a line hex's only) lose the line's cells (`clear_zone_cells`). The line
   stops at an opaque cell, so a shut door stands.
 - **`blink = { cells, ends }`** (Blink; a utility on `self`, `cells` 1 to 10): `cast_blink`. The free
-  cells (walkable, no trap, no ice, no actor, not the caster's) within `cells` (a round reach,
-  `radius2`) in cell order, through walls or not, one `rng.below(n)`; refused, no mana, with none.
+  cells (walkable, no trap, no ice, no actor, not the caster's, reached on foot from the level's
+  way in: `World::foot_reach`, #2644) within `cells` (a round reach, `radius2`) in cell order,
+  through walls or not, one `rng.below(n)`; refused, no mana, with none.
   `World::teleport_to` (the teleport trap's move, split out of `teleport`), then each of `ends`
   ends (`World::ended`: the end words come with the events). Held, webbed, and pinned block `step`,
   not `cast`.

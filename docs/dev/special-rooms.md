@@ -307,7 +307,9 @@ out while 0/false, so other rooms hash as before. The `rooms` dev layer adds `, 
   its chests (`mapgen/chest.rs::lay`; `content.is_mimic`), found with the room.
 - **Kept out**: `hide_traps` skips its cells, `population.rs` (as any room with `treasure`),
   the spawner (`world/creatures/spawn.rs`, as a sanctuary), floor chests (their eight neighbours must be
-  open, so never beside the breach), and `treasury::fill`'s chests (`by_door` counts the breach).
+  open, so never beside the breach), and `treasury::fill`'s chests (`by_door` counts the breach);
+  every teleport and blink while the breach stands (`world/fixtures/landing.rs`, #2644: only cells
+  reached on foot from the level's way in), so none walls the player in.
 - **The hollow wall** (`world/skills/search.rs`): `Hidden::Hollow`, listed by `hidden_near` for each
   room's breach in reach that still stands (`LevelState::breach_at`) and is not yet found, at
   `search().secret_door` plus the branch's depth; ease 0; the stone sense notices it. Found:
@@ -799,8 +801,8 @@ cells never give way), the level has a down staircase whose `to` is set (`level_
 the player lacks Old delver (`DelvingMods::collapse_proof`). Then one keyed draw at
 `chance`, doubled while `load_of(player).penalty() >= Burdened` (capped at 100). On a fall:
 `World::visit` makes the level below (as stairs would, with the visit's finder and level),
-`landing` lists its cells (a flood fill from `start`, else the first staircase, through
-walkable cells and doors without a lock; then walkable, no door, stairs, trap, ice, actor, or
+`landing` lists its cells (`landing.rs::on_foot`, the teleport's flood: from the first `<`,
+else `start`, else the first staircase, through walkable cells and doors without a lock; then walkable, no door, stairs, trap, ice, actor, or
 shop floor), a second keyed draw picks one, "The floor gives way beneath you!",
 `World::travel(below, Some(cell))` (arrival lines, pervading line, `settle_in`, as stairs), an
 `Event::LevelChanged`, "You fall to <name>.", `collapse.damage` through `World::hurt` with
