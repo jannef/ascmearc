@@ -540,7 +540,6 @@ fn a_score_made_in_code_packs_and_plays() {
             patch: "sine".into(),
             pan: Fixed::ZERO,
             gain: Fixed::ZERO,
-            voices: None,
             players: 1,
             gm: None,
         }],

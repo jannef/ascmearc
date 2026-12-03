@@ -1,19 +1,19 @@
 //! Loading `music/` (docs/design/music.md §3.2, §9.4): the scores and their performance files,
 //! paired by stem, with `limits.toml` and `defaults.toml` beside them. Each piece is compiled
 //! (the score crate's `compile`), its patches found among the sounds and checked, its voices
-//! counted (`voices::check`), packed (`ascmearc_music::pack`) with the mix's `[music]` numbers,
+//! counted (`voices.rs`), packed (`ascmearc_music::pack`) with the mix's `[music]` numbers,
 //! and its timed score's size held to the limits (`ascmearc_music::timed_size`); then the cues
 //! (`cues.toml`) are read and each piece they name found, and the pieces they name held to
 //! `music_kib` together. Every error names its file, and its line where it has one. A mod
 //! replaces a file whole.
 
-use super::{MusicLimits, MusicPiece, Pieces, cues};
+use super::{MusicLimits, MusicPiece, Pieces, cues, voices};
 use crate::content::sound::Sounds;
 use crate::content::{ContentError, ContentFiles};
 use ascmearc_music::{Music, pack, tail_us, timed_size};
 use ascmearc_score::expand::Limits;
 use ascmearc_score::perform::file::{Defaults, Performance};
-use ascmearc_score::perform::{PieceError, Texts, compile, voices};
+use ascmearc_score::perform::{PieceError, Texts, compile};
 use ascmearc_synth::{Sound, validate_patch};
 use std::collections::BTreeMap;
 use std::sync::Arc;

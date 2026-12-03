@@ -24,7 +24,8 @@ versions").
 
 ## Test data
 
-Some tests read the game's performance defaults (`assets/music/defaults.toml` of the repository,
-outside this crate), which are part of Ascmearc under the GNU General Public License, and the
+Some tests read the game's performance defaults and its two pieces (`assets/music/defaults.toml`,
+`rheingold_vorspiel` and `wagner_death`, of the repository, outside this crate; the voice
+count's), which are part of Ascmearc under the GNU General Public License, and the
 tests use `ascmearc-engine` (GPL) as a dev-dependency. Neither is part of this crate or of what
 uses it.

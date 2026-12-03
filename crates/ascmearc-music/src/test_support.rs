@@ -3,7 +3,8 @@
 
 use ascmearc_score::expand::Limits;
 use ascmearc_score::perform::file::{Defaults, Performance};
-use ascmearc_score::perform::{Texts, compile};
+use ascmearc_score::perform::{PieceError, Texts, compile};
+use ascmearc_score::report::Compiled;
 use ascmearc_score::score::Score;
 use ascmearc_synth::sound::{Layer, Move, Sound, Wave};
 
@@ -41,8 +42,8 @@ pub(crate) fn patches() -> Vec<Sound> {
     vec![sine("sine", 0.02), sine("short", 0.002), sine("long", 0.4)]
 }
 
-/// `abc` compiled with the performance `perf`.
-pub(crate) fn score(abc: &str, perf: &str) -> Score {
+/// `abc` compiled with the performance `perf`, or the compile's errors.
+pub(crate) fn try_compiled(abc: &str, perf: &str) -> Result<Compiled, Vec<PieceError>> {
     let p: Performance = toml::from_str(perf).expect("the performance is toml");
     let d: Defaults = toml::from_str(DEFAULTS).expect("the defaults are toml");
     let texts = Texts {
@@ -50,10 +51,20 @@ pub(crate) fn score(abc: &str, perf: &str) -> Score {
         performance: perf,
         defaults: DEFAULTS,
     };
-    match compile(&texts, &p, &d, &Limits::DEFAULT) {
-        Ok(c) => c.score,
+    compile(&texts, &p, &d, &Limits::DEFAULT)
+}
+
+/// `abc` compiled with the performance `perf`, with the compile's report.
+pub(crate) fn compiled(abc: &str, perf: &str) -> Compiled {
+    match try_compiled(abc, perf) {
+        Ok(c) => c,
         Err(e) => panic!("{}", e[0]),
     }
+}
+
+/// `abc` compiled with the performance `perf`.
+pub(crate) fn score(abc: &str, perf: &str) -> Score {
+    compiled(abc, perf).score
 }
 
 /// `abc` with `perf`, packed with [`patches`] and `music`.

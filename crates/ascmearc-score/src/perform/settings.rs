@@ -80,8 +80,6 @@ const BREATH: (Ratio, Ratio) = (Time::ZERO, Time::WHOLE);
 const FERMATA: (Ratio, Ratio) = (Time::WHOLE, Time::whole(8));
 /// `[loop].rest`: 0 to 60 seconds.
 pub(crate) const REST: (Ratio, Ratio) = (Time::ZERO, Time::whole(60));
-/// `[[voice]].voices`: the code's ceiling (design §9.4).
-pub(crate) const VOICES: (u32, u32) = (1, 128);
 /// `[[voice]].players`: a section of up to 32 (the synthesiser's `section::MOST`).
 pub(crate) const PLAYERS: (u32, u32) = (1, 32);
 /// `[[voice]].gm`: a General MIDI program.
