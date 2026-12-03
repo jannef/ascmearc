@@ -42,6 +42,8 @@
 //!   and started at an age if asked (docs/design/music.md §9.2).
 //! - [`player`]: a fixed pool of note voices, the [`Tables`] they read their ramps and curves
 //!   from by index, the control grid, and the sum in two channels (music §9.3).
+//! - [`level`]: a patch's level, measured in bounded steps: what [`Patch::level`] holds, so a
+//!   patch is balanced against the mix's reference by whoever builds a [`Setup`].
 //! - [`crew`]: who renders a player's groups of voices; [`InTurn`], one after another. A
 //!   crew of threads is another crate's: this one has none.
 //! - [`place`]: a stream placed in the world: its balance and its muffle, moving smoothly
@@ -121,6 +123,7 @@ pub mod finish;
 mod form;
 mod formant;
 mod lanes;
+pub mod level;
 pub mod loudness;
 mod noise;
 mod note;
@@ -146,6 +149,7 @@ pub use crew::{Crew, InTurn, Job};
 pub use finish::Finish;
 #[cfg(feature = "serde")]
 pub use form::File;
+pub use level::Level;
 pub use loudness::Loudness;
 pub use note::{tail_samples, tail_seconds};
 pub use player::{Group, Param, Patch, Player, Ramp, Setup, Start, Tables};
@@ -168,6 +172,8 @@ mod filter_tests;
 mod finish_tests;
 #[cfg(test)]
 mod golden_tests;
+#[cfg(test)]
+mod level_tests;
 #[cfg(test)]
 mod loudness_tests;
 #[cfg(test)]

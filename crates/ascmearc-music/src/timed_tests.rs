@@ -215,7 +215,8 @@ fn a_patch_level_is_measured_at_one_rate_and_reaches_the_reference() {
         .collect();
     assert!(levels.iter().all(|l| *l == levels[0]));
     // A sine at full scale reads −3.01 LKFS as one channel; centred it is √½ in each ear, which
-    // reads 3 dB less: so about −23 + 6 dB. The measure is the synth's; this is a sanity check.
+    // reads 3 dB less: so about −23 + 6 dB. The measure is the synth's (its `level_tests.rs`);
+    // this is a sanity check.
     let level = levels[0][0];
     assert!((level - (-23.0 + 6.0)).abs() < 1.5, "{level}");
 }

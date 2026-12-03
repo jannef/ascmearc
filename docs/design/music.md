@@ -1153,7 +1153,8 @@ notes that begin in a block, then `render` for that block.
   music). The `width` of a play is the effects' and is not applied to a stream; the stream's
   own `Set { mono }` reads every pan as 0.
 - **A patch's level** is a number the player is **given** in `Setup`, not one it measures.
-  It is measured once when the piece is built (§10.1), on the set-up thread: the patch's
+  It is measured once when the piece is built (§10.1), on the set-up thread, by the synth's
+  `level::Level` (#2425: a user of the player without music can measure it too): the patch's
   root note, one second long, rendered **at 48 000 Hz whatever the device's rate**, measured
   as audio §4.6 measures a sound, and scaled to the reference. So patches are balanced before
   the performance mixes them, a patch edit does not unmix a piece, and the balance is the
