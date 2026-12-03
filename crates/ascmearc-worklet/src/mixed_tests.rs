@@ -48,8 +48,8 @@ fn sine(id: &str, decay: f64) -> Sound {
 fn packed(abc: &str, perf: &str) -> Vec<u8> {
     let p: Performance = toml::from_str(perf).expect("the performance is toml");
     let d: Defaults = toml::from_str(DEFAULTS).expect("the defaults are toml");
-    let compiled = match compile_piece(&Sources::new(abc, perf, DEFAULTS), &p, &d, &Limits::DEFAULT)
-    {
+    let sources = Sources::new(abc, perf, DEFAULTS);
+    let compiled = match compile_piece(&sources, &p, &d, &Limits::DEFAULT) {
         Ok(c) => c,
         Err(e) => panic!("{}", e.first()),
     };
