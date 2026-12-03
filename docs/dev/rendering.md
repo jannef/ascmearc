@@ -37,12 +37,19 @@ A cell knows that ground (`crate::ground`, `ascmearc-core/src/ground.rs`):
   `LevelState::ground_memory` (as terrain goes into `memory`), and `PerceptionView::ground`
   gives the ground now for a cell in sight, the remembered one otherwise.
   `PerceptionView::bg(p, terrain)` is the cell's background, the one thing `draw_map` asks:
-  the terrain's `bg`, or under a feature its ground's; remembered cells dim it as any. From a
+  the terrain's `bg`, or under a feature its ground's; remembered cells dim it as any. A solid
+  feature (a wall torch, `wall_sconce`, #2508) is set in a wall: it is drawn over the `bg` of a
+  wall beside it the player sees or remembers, else its ground's (`ground::wall_beside`: a
+  wall is solid terrain that is neither a feature nor a door; the wall line through the cell
+  first, west and east before north and south, then the first of west, east, north, south), so
+  it sits in stone, timber, or granite as its wall does. From a
   tower, `BelowCell::ground` and the level below's `ground_memory` do the same for the cell
   far below (`PerceptionView::below_bg`, `docs/dev/towers.md`). The dev reveal overlay reads
-  ground truth (`LevelState::bg_at`).
+  ground truth (`LevelState::bg_at`), the wall beside a wall torch too.
 - **Checks.** `world/levels/ground_tests.rs` (the rule across terrain changes, memory, the loader's
-  refusals), the `ground` dump layer (`docs/dev/cli.md`), and a capture of a plank-floored
+  refusals, a wall torch's wall), `content/torch_placement_tests.rs` (no torch stand, `sconce`,
+  in a built-in level's or vault's wall line: wall or door on two opposite sides makes it a
+  `wall_sconce`), the `ground` dump layer (`docs/dev/cli.md`), and a capture of a plank-floored
   room (Cēaptūn's Mynster).
 
 **The client and its host** (#2227): the renderer draws nothing but the

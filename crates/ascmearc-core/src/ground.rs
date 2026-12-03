@@ -68,3 +68,31 @@ pub(crate) fn stamp(
         }
     }
 }
+
+/// The wall a solid feature at `p` is set in (a wall torch, #2508), so it is drawn over that
+/// wall's background rather than its ground's: `None` for any other terrain, or where `at`, the
+/// terrain known at a cell (`None` unknown or off the level), shows no wall beside it. A wall
+/// is solid terrain that is neither a feature nor a door. The wall line through `p` comes first,
+/// west and east before north and south; then the first wall of west, east, north, south.
+pub(crate) fn wall_beside(
+    content: &Content,
+    terrain: TerrainId,
+    p: Pos,
+    at: impl Fn(Pos) -> Option<TerrainId>,
+) -> Option<TerrainId> {
+    let def = content.terrain(terrain);
+    if def.ground.is_none() || def.transparent {
+        return None;
+    }
+    let wall = |dx: i32, dy: i32| {
+        let t = at(Pos::new(p.x + dx, p.y + dy))?;
+        let def = content.terrain(t);
+        let door = def.opens_to.is_some() || def.closes_to.is_some();
+        (!def.transparent && def.ground.is_none() && !door).then_some(t)
+    };
+    match [wall(-1, 0), wall(1, 0), wall(0, -1), wall(0, 1)] {
+        [Some(w), Some(_), _, _] => Some(w),
+        [_, _, Some(n), Some(_)] => Some(n),
+        [w, e, n, s] => w.or(e).or(n).or(s),
+    }
+}

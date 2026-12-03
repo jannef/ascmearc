@@ -212,8 +212,16 @@ impl<'a> PerceptionView<'a> {
 
     /// The background of the cell at `p`, which shows `terrain` ([`Self::cell`]), fully lit:
     /// the terrain's own, or under a feature that of the ground it stands on
-    /// ([`Self::ground`]).
+    /// ([`Self::ground`]); under a solid feature set in a wall (a wall torch), that of the wall
+    /// beside it the player sees or remembers (`ground::wall_beside`), if any.
     pub fn bg(&self, p: Pos, terrain: TerrainId) -> Rgb {
+        let known = |q: Pos| match self.level.terrain.get(q).and(Some(self.cell(q))) {
+            Some(CellView::Visible(t) | CellView::Remembered(t)) => Some(t),
+            _ => None,
+        };
+        if let Some(wall) = crate::ground::wall_beside(self.content, terrain, p, known) {
+            return self.content.terrain(wall).bg;
+        }
         let def = self.content.terrain(terrain);
         match def.ground.and(self.ground(p)) {
             Some(ground) => self.content.terrain(ground).bg,
