@@ -11,6 +11,15 @@ cases! {
         size: (100, 36),
         ..BASE
     },
+    // The sheet in Finnish (#2576): the faith's description wraps under its name.
+    character_screen_fi: Case {
+        name: "character-screen-fi",
+        lang: Some("fi"),
+        run: true,
+        screen: Some("character"),
+        size: (100, 40),
+        ..BASE
+    },
     // A witch and her familiar: the With row and the status bar's segment (#929).
     character_screen_familiar: Case {
         name: "character-screen-familiar",

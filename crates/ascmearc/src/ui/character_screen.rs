@@ -3,7 +3,7 @@
 //! character), their score in each stat with its abbreviation and full name (as the rules read it:
 //! a score a status effect or stat damage lowers is shown lowered, in a warning color), their hit
 //! points, Defence, and Protection (the totals only), their alignment band (`Kind`, never
-//! the score) and their faith, the status effects they suffer, by name, the diseases they know they have, by name (`Diseased  Filth
+//! the score) and their faith with its description, the status effects they suffer, by name, the diseases they know they have, by name (`Diseased  Filth
 //! fever`), what they weigh and carry, their burden, and the weights at which it changes (they follow from
 //! scores the player knows). Beside the stats, the attacks they have ready (main hand, off hand,
 //! missile weapon), each with its to-hit, damage, and range as a strike would roll them now
@@ -141,6 +141,8 @@ pub struct CharacterScreen {
     alignment: Option<String>,
     /// The faith they profess, by name (`the Mynster`); `None`: none.
     faith: Option<String>,
+    /// The faith's description (`faith:<id>.description`), wrapped under its name; empty: none.
+    faith_description: String,
     /// Where they stand with their god, one word (`Heard`), never the score; `None` without a
     /// faith whose god keeps an opinion.
     standing: Option<String>,
@@ -202,6 +204,7 @@ impl CharacterScreen {
                 talents: 0,
                 alignment: None,
                 faith: None,
+                faith_description: String::new(),
                 standing: None,
                 oath_kills: None,
                 guilds: Vec::new(),
@@ -290,6 +293,12 @@ impl CharacterScreen {
             talents: view.own_talents().iter().filter(|t| !t.class).count(),
             alignment: view.own_alignment().map(|b| word(b.name(), "Bare")),
             faith: (view.own_faith()).map(|f| label(content.faith_phrase(f))),
+            faith_description: (view.own_faith()).map_or(String::new(), |f| {
+                super::text::data_line(ascmearc_core::content::data_line::description(
+                    "faith",
+                    &content.faith(f).id,
+                ))
+            }),
             standing: view.own_standing().map(standing_word),
             oath_kills: view.own_oath_kills(),
             guilds: (view.own_guilds().iter())
@@ -366,9 +375,15 @@ impl CharacterScreen {
         let mut conditions = fit_joined(&self.conditions, ", ", width - 5 - NAME_W);
         let last = conditions.len().saturating_sub(1);
         conditions[..last].iter_mut().for_each(|l| l.push(','));
+        // The faith's description, dimmed, under its name in the value column.
+        let faith_lines = match self.faith {
+            Some(_) => super::menu::wrap(&self.faith_description, width - 4 - NAME_W),
+            None => Vec::new(),
+        };
         let status_rows = self.resources.len() as i32
             + i32::from(self.alignment.is_some())
             + i32::from(self.faith.is_some())
+            + faith_lines.len() as i32
             + i32::from(self.standing.is_some())
             + i32::from(self.oath_kills.is_some())
             + self.guilds.len() as i32
@@ -520,6 +535,13 @@ impl CharacterScreen {
             if fits(y) {
                 console.print_in(x + 4, y, &ui(T::FAITH), TEXT, NAME_W - 1);
                 console.print(x + 4 + NAME_W, y, faith, TEXT);
+            }
+            y += 1;
+        }
+        // `                  The humans' church of the Light: ...`: what the faith is, wrapped.
+        for line in &faith_lines {
+            if fits(y) {
+                console.print(x + 4 + NAME_W, y, line, TEXT_DIM);
             }
             y += 1;
         }
