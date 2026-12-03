@@ -23,7 +23,7 @@ hearing = 12
 weight = 90000
 stats = { strength = 14, dexterity = 15, toughness = 17, intelligence = 2, willpower = 10, presence = 4 }
 base_hp = 30
-natural = { defence = 2, protection = 2, name = "plates" }
+natural = { defence = 2, protection = 2, name = "plates", body = "bony" }
 resist = { acid = 50 }
 corrodes = { chance = 50, what = "both", kind = "rust" }
 on_eat = { message = "It tastes of old nails.", vomit = 40 }

@@ -23,7 +23,7 @@
 
 use crate::character::CharacterSpec;
 use crate::combat::Profile;
-use crate::content::{CompanionGrowth, Content, CreatureId, LevelKind};
+use crate::content::{BodyKind, CompanionGrowth, Content, CreatureId, LevelKind};
 use crate::geom::Pos;
 use crate::lang::{Msg, Phrase};
 use crate::msg;
@@ -398,16 +398,16 @@ impl Actor {
             .map_or(0, |(g, above)| above / g.defence_every)
     }
 
-    /// The natural Protection of a companion at its grade: its body's by the creatures' body
-    /// rule (a hide (grade − 10) ÷ 8, a bony body grade ÷ 6, an armoured one grade ÷ 4 +
-    /// 1, by what its hide is called; a body with none, none), for the type's own to be taken
-    /// over when it is more ([`Actor::protection_plus`]); 0 for anyone else.
+    /// The natural Protection of a companion at its grade: its body's (its hide's `body`, a
+    /// hide without one) by the body rule (`data/rules/tuning.toml` `[body]`), for the type's
+    /// own to be taken over when it is more ([`Actor::protection_plus`]); 0 for anyone else.
     pub(in crate::world) fn growth_protection(&self, content: &Content) -> i32 {
         let Some(data) = self.kept() else {
             return 0;
         };
-        let hide = (content.creature(self.creature).natural.as_ref()).map(|h| h.name.as_str());
-        body_protection(hide, data.grade)
+        let body =
+            (content.creature(self.creature).natural.as_ref()).map_or(BodyKind::Hide, |h| h.body);
+        content.tuning().body.protection(body, data.grade)
     }
 
     /// `profile` with what the grade adds to a companion's blow: +1 to hit per `to_hit_every`,
@@ -423,46 +423,6 @@ impl Actor {
             }
         }
         profile
-    }
-}
-
-/// The body rule's Protection at level `grade` for a creature whose hide is called `hide`
-/// (`None`: a plain hide): hide (L − 10) ÷ 8, bony L ÷ 6, armoured L ÷ 4 + 1, none 0
-/// (`content/creature_body_tests.rs` pins the types to it).
-pub fn body_protection(hide: Option<&str>, grade: u8) -> i32 {
-    const NONE: &[&str] = &[
-        "insubstantial",
-        "wind",
-        "crackling",
-        "flame",
-        "flickering",
-        "flowing",
-        "fey",
-        "mud",
-    ];
-    const BONY: &[&str] = &[
-        "bone", "skull", "scales", "chitin", "shell", "carapace", "plates",
-    ];
-    const ARMOURED: &[&str] = &[
-        "stone",
-        "stony",
-        "iron-hard",
-        "frost-hard",
-        "ice",
-        "slag",
-        "cinder",
-    ];
-    let name = hide.unwrap_or("hide");
-    let has = |words: &[&str]| words.iter().any(|w| name.contains(w));
-    let level = i32::from(grade);
-    if has(NONE) {
-        0
-    } else if has(ARMOURED) {
-        level / 4 + 1
-    } else if has(BONY) {
-        level / 6
-    } else {
-        ((level - 10) / 8).max(0)
     }
 }
 

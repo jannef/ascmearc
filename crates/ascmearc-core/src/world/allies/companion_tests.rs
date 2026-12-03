@@ -508,7 +508,8 @@ fn the_companion_grows_with_its_masters_level() {
         above / growth.defence_every
     );
     let hide = content.creature(beast.creature).natural.as_ref();
-    let body = super::body_protection(hide.map(|h| h.name.as_str()), data.grade);
+    let kind = hide.map_or(BodyKind::Hide, |h| h.body);
+    let body = content.tuning().body.protection(kind, data.grade);
     let own_protection = hide.map_or(0, |h| h.protection);
     assert_eq!(
         w.protection_of(beast.id).against(None)
@@ -519,13 +520,57 @@ fn the_companion_grows_with_its_masters_level() {
 
 #[test]
 fn the_body_rule_at_a_grade() {
-    assert_eq!(super::body_protection(None, 1), 0);
-    assert_eq!(super::body_protection(None, 30), 2);
-    assert_eq!(super::body_protection(Some("thick hide"), 60), 6);
-    assert_eq!(super::body_protection(Some("scales"), 30), 5);
-    assert_eq!(super::body_protection(Some("shell"), 12), 2);
-    assert_eq!(super::body_protection(Some("stony hide"), 20), 6);
-    assert_eq!(super::body_protection(Some("flickering flame"), 60), 0);
+    let rule = BUILTIN.tuning().body;
+    // The file's numbers are the default's (a test's bare content plays by the same).
+    assert_eq!(rule, crate::content::Tuning::default().body);
+    for (kind, grade, protection) in [
+        (BodyKind::Hide, 1, 0),
+        (BodyKind::Hide, 30, 2),
+        (BodyKind::Hide, 60, 6),
+        (BodyKind::Bony, 30, 5),
+        (BodyKind::Bony, 12, 2),
+        (BodyKind::Armoured, 20, 6),
+        (BodyKind::None, 60, 0),
+    ] {
+        assert_eq!(rule.protection(kind, grade), protection, "{kind:?} {grade}");
+    }
+    // Below `from` the count rounds down, not toward 0: a `plus` is not given for free.
+    let mut plus = rule;
+    plus.hide = crate::content::BodyRule {
+        from: 10,
+        every: 8,
+        plus: 1,
+    };
+    assert_eq!(plus.protection(BodyKind::Hide, 5), 0);
+    assert_eq!(plus.protection(BodyKind::Hide, 10), 1);
+}
+
+/// Every beast that may be kept (a tameable type, a companion's or a familiar's start, a
+/// bargain's kind) has its body's Protection at a grade, by its hide's `body` in its data and
+/// never by what the hide is called (#2584): the beetle's shell and the cave lizard's scales
+/// are bony, the rest a hide.
+#[test]
+fn a_kept_beasts_protection_is_its_bodys_in_data() {
+    let content = &*BUILTIN;
+    let mut kept: Vec<CreatureId> = (content.creature_defs().iter())
+        .filter(|c| c.tameable)
+        .filter_map(|c| content.creature_id(&c.id))
+        .collect();
+    kept.extend(content.familiars().unwrap().every_kind());
+    kept.extend(content.companions().unwrap().start.every_start());
+    kept.sort();
+    kept.dedup();
+    let w = kitted("human,male,ranger", 7);
+    let mut beast = companion_of(&w).0.clone();
+    beast.kept_mut().unwrap().grade = 40;
+    let bony = ["beetle", "cave_lizard"];
+    for &creature in &kept {
+        beast.creature = creature;
+        let id = &content.creature(creature).id;
+        let want = if bony.contains(&id.as_str()) { 6 } else { 3 };
+        assert_eq!(beast.growth_protection(content), want, "{id}");
+    }
+    assert!(kept.len() > 10, "{kept:?}");
 }
 
 // ---- following -----------------------------------------------------------------------------

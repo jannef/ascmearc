@@ -55,6 +55,26 @@ away = 8
 to_hit = -4
 draught = 2
 
+# Natural Protection by body and level (#563): a creature's `natural` table names its `body`
+# (creatures/README.toml), a hide when it names none. A body of level L has (L − `from`) ÷
+# `every` + `plus` (rounded down, at least 0); a body of `none` (wind, flame, a spirit's form)
+# has none. A companion's grade gives it its body's at the grade, when that is more than its
+# type's own (companions.toml). `from` 0 to 100, `every` 1 to 100, `plus` 0 to 20.
+[body.hide]
+from = 10
+every = 8
+plus = 0
+
+[body.bony]
+from = 0
+every = 6
+plus = 0
+
+[body.armoured]
+from = 0
+every = 4
+plus = 1
+
 # Averted eyes (against a gaze): every attack at `to_hit`. -20 to 0.
 [averted]
 to_hit = -4

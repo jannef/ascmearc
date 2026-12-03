@@ -20,7 +20,7 @@ hearing = 10
 weight = 3000000
 stats = { strength = 32, dexterity = 18, toughness = 33, intelligence = 26, willpower = 30, presence = 26 }
 base_hp = 258
-natural = { defence = 3, protection = 11, name = "stone body" }
+natural = { defence = 3, protection = 11, name = "stone body", body = "armoured" }
 incorporeal = { wall_defence = 3 }
 resist = { slashing = 25, piercing = 50 }
 immune = ["electricity", "poison"]

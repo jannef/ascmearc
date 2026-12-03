@@ -331,15 +331,17 @@ and `cast.rs::cast_single`, which now takes its caster's id, then `spell_type_sp
 heals, and buffs, and `rarity = "very_rare"`), and `mana` for a
 handful of its main spell.
 
-Natural Protection by body and level (#563,
-`docs/design/combat-progression.md` §8): data only. Every type's `natural.protection` is the
-body's at its level, the hide's `name` picking the body: none 0, hide (L − 10) ÷ 8, bony L ÷ 6,
-armoured L ÷ 4 + 1. The shipped types were written to the rule, but for the hand-tuned (beetle,
-ember beetle, stone troll, mud golem, balor, pit fiend), the peoples (who wear their Protection:
-0), armed types (gear that may roll a piece with Protection or armour: 0), the hags who cast
-(half a hide's), and the living trolls (a floor of 2); no test holds them to it (#1205: the data
-author decides). Animated objects (tag `animated`) keep their own table, which their generator
-computes. A new creature type: give it the hide its body asks at its level.
+Natural Protection by body and level (#563, `docs/design/combat-progression.md` §8, #2584): data
+only. Every type's `natural.protection` is the body's at its level, the hide's `body` (`none`,
+`hide`, the default, `bony`, `armoured`; `content::BodyKind`) picking the rule, whose numbers are
+`data/rules/tuning.toml` `[body]` (`content::BodyRules`): none 0, hide (L − 10) ÷ 8, bony L ÷ 6,
+armoured L ÷ 4 + 1. A companion's grade reads the same rule (`docs/dev/companion.md`); the hide's
+`name` is words only. The shipped types were written to the rule, but for the hand-tuned
+(beetle, ember beetle, stone troll, mud golem, balor, pit fiend), the peoples (who wear their
+Protection: 0), armed types (gear that may roll a piece with Protection or armour: 0), the hags
+who cast (half a hide's), and the living trolls (a floor of 2); no test holds them to it (#1205:
+the data author decides). Animated objects (tag `animated`) keep their own table, which their generator
+computes. A new creature type: give it the hide its body asks at its level, and its `body`.
 
 Incorporeal creatures (#381): the data is a creature type's
 `incorporeal = { wall_defence }` (`content/creature.rs::Incorporeal`, read in `Content::load`

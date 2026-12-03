@@ -22,7 +22,7 @@ weight = 1500
 size = "small"
 stats = { strength = 12, dexterity = 17, toughness = 13, intelligence = 15, willpower = 20, presence = 15 }
 base_hp = 15
-natural = { protection = 2, name = "skull" }
+natural = { protection = 2, name = "skull", body = "bony" }
 attack = { damage = "2d6", damage_type = "fire", name = "bite", verb = "bites", to_hit = 3 }
 resist = { cold = -50 }
 immune = ["fire", "poison"]

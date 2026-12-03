@@ -21,7 +21,7 @@ hearing = 10
 weight = 1500000
 stats = { strength = 40, dexterity = 25, toughness = 40, intelligence = 39, willpower = 2, presence = 2 }
 base_hp = 434
-natural = { defence = 5, protection = 11, name = "bones" }
+natural = { defence = 5, protection = 11, name = "bones", body = "bony" }
 resist = { piercing = 50, bludgeoning = -50 }
 immune = ["poison"]
 corpse = false

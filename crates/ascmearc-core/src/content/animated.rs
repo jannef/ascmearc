@@ -8,7 +8,7 @@
 //! are the same on every load.
 
 use super::burst::BurstSpec;
-use super::creature::{CreatureSpec, Hide, NaturalAttackSpec, NaturalAttacks};
+use super::creature::{BodyKind, CreatureSpec, Hide, NaturalAttackSpec, NaturalAttacks};
 use super::damage_type::TypeNames;
 use super::starter;
 use super::status::OnHitSpec;
@@ -490,6 +490,7 @@ impl Animated {
                 defence,
                 protection: 0,
                 name,
+                body: BodyKind::Hide,
             });
         }
         spec.resist.clone_from(&tier.resist);
@@ -574,6 +575,7 @@ impl Animated {
                     defence: 0,
                     protection: group.protection,
                     name: material.name.clone(),
+                    body: BodyKind::Hide,
                 });
             }
             spec.resist.clone_from(&group.resist);

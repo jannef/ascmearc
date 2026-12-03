@@ -20,7 +20,7 @@ hearing = 10
 weight = 1500000
 stats = { strength = 28, dexterity = 16, toughness = 29, intelligence = 2, willpower = 26, presence = 2 }
 base_hp = 195
-natural = { defence = 2, protection = 2, name = "rotting scales" }
+natural = { defence = 2, protection = 2, name = "rotting scales", body = "bony" }
 immune = ["poison"]
 on_eat = { message = "Drake, and rotten through.", vomit = 90, harm = "1d6" }
 blood = "#2e3418"

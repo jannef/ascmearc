@@ -9,7 +9,7 @@
 //! [`Tuning::default`], the numbers the file held when they moved into it. The file is what the
 //! game plays by: tune it, not the default.
 
-use super::ContentError;
+use super::{BodyKind, ContentError};
 use serde::Deserialize;
 
 /// The tuning numbers, one field per table of the file.
@@ -36,6 +36,8 @@ pub struct Tuning {
     pub spawn: SpawnRules,
     /// The unseen (`world/creatures/unseen.rs`).
     pub unseen: UnseenRules,
+    /// Natural Protection by body and level (`world/allies/companion.rs`).
+    pub body: BodyRules,
     /// Averted eyes (`world/creatures/avert.rs`).
     pub averted: ToHit,
     /// A flurry's second blow (`world/combat/free_blow.rs`).
@@ -109,6 +111,41 @@ pub struct UnseenRules {
     pub draught: i32,
 }
 
+/// Natural Protection by body and level (#563, #2584): a body of each kind at level L has
+/// (L − `from`) ÷ `every` + `plus`, at least 0; a body of none has none ([`BodyKind`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BodyRules {
+    pub hide: BodyRule,
+    pub bony: BodyRule,
+    pub armoured: BodyRule,
+}
+
+/// One body's Protection by level.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BodyRule {
+    /// The level it is counted from.
+    pub from: i32,
+    /// Levels a point of Protection.
+    pub every: i32,
+    /// What it adds besides.
+    pub plus: i32,
+}
+
+impl BodyRules {
+    /// The Protection of a body of `kind` at `level`.
+    pub fn protection(&self, kind: BodyKind, level: u8) -> i32 {
+        let rule = match kind {
+            BodyKind::None => return 0,
+            BodyKind::Hide => self.hide,
+            BodyKind::Bony => self.bony,
+            BodyKind::Armoured => self.armoured,
+        };
+        ((i32::from(level) - rule.from).div_euclid(rule.every) + rule.plus).max(0)
+    }
+}
+
 /// A to-hit penalty.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -168,6 +205,23 @@ impl Default for Tuning {
                 to_hit: -4,
                 draught: 2,
             },
+            body: BodyRules {
+                hide: BodyRule {
+                    from: 10,
+                    every: 8,
+                    plus: 0,
+                },
+                bony: BodyRule {
+                    from: 0,
+                    every: 6,
+                    plus: 0,
+                },
+                armoured: BodyRule {
+                    from: 0,
+                    every: 4,
+                    plus: 1,
+                },
+            },
             averted: ToHit { to_hit: -4 },
             flurry: ToHit { to_hit: -2 },
             knock_away: KnockAway {
@@ -216,6 +270,15 @@ impl Tuning {
         )?;
         within("spawn.away", t.spawn.away, 0, MOST_CELLS)?;
         within("unseen.draught", t.unseen.draught, 0, MOST_CELLS)?;
+        for (name, b) in [
+            ("body.hide", t.body.hide),
+            ("body.bony", t.body.bony),
+            ("body.armoured", t.body.armoured),
+        ] {
+            within(&format!("{name}.from"), b.from, 0, 100)?;
+            within(&format!("{name}.every"), b.every, 1, 100)?;
+            within(&format!("{name}.plus"), b.plus, 0, 20)?;
+        }
         for (name, v) in [
             ("unseen.to_hit", t.unseen.to_hit),
             ("averted.to_hit", t.averted.to_hit),

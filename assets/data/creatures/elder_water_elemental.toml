@@ -21,7 +21,7 @@ weight = 2500000
 swims = true
 stats = { strength = 28, dexterity = 21, toughness = 29, intelligence = 27, willpower = 31, presence = 27 }
 base_hp = 105
-natural = { defence = 3, protection = 0, name = "flowing body" }
+natural = { defence = 3, protection = 0, name = "flowing body", body = "none" }
 resist = { fire = 50, piercing = 50, electricity = -50 }
 immune = ["poison"]
 corpse = false

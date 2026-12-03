@@ -31,7 +31,7 @@ stats = { strength = 22, dexterity = 22, toughness = 22, intelligence = 8, willp
 base_hp = 118
 mana = 64
 skills = { sneak_attack = 40, initiative = 50, spot = 40 }
-natural = { defence = 3, protection = 3, name = "chitin" }
+natural = { defence = 3, protection = 3, name = "chitin", body = "bony" }
 immune = ["poison"]
 everlasting = true
 # A profane corpse (docs/design/profane-gifts.md §4): its signature, sure, and one draw.

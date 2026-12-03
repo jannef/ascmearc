@@ -34,7 +34,7 @@ stats = { strength = 40, dexterity = 22, toughness = 40, intelligence = 30, will
 base_hp = 640
 mana = 200
 skills = { initiative = 150, spot = 100 }
-natural = { defence = 5, protection = 16, name = "scales" }
+natural = { defence = 5, protection = 16, name = "scales", body = "bony" }
 resist = { poison = 50, cold = -25 }
 immune = ["fire"]
 everlasting = true

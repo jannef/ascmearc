@@ -22,7 +22,7 @@ weight = 25000
 size = "small"
 stats = { strength = 15, dexterity = 10, toughness = 14, intelligence = 1, willpower = 8, presence = 2 }
 base_hp = 14
-natural = { defence = 2, protection = 3, name = "shell" }
+natural = { defence = 2, protection = 3, name = "shell", body = "bony" }
 resist = { fire = 50 }
 corrodes = { chance = 25, what = "weapon", kind = "acid" }
 on_eat = { message = "It is still warm inside, and tastes of ash.", vomit = 20, satiation = 200 }

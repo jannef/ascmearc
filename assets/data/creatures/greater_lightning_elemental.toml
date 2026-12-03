@@ -22,7 +22,7 @@ hearing = 10
 weight = 20000
 stats = { strength = 25, dexterity = 24, toughness = 25, intelligence = 24, willpower = 29, presence = 24 }
 base_hp = 45
-natural = { defence = 4, protection = 0, name = "crackling form" }
+natural = { defence = 4, protection = 0, name = "crackling form", body = "none" }
 resist = { piercing = 25 }
 immune = ["electricity", "poison"]
 corpse = false

@@ -19,7 +19,7 @@ hearing = 10
 weight = 200000
 stats = { strength = 20, dexterity = 11, toughness = 21, intelligence = 2, willpower = 20, presence = 2 }
 base_hp = 74
-natural = { protection = 3, name = "ice" }
+natural = { protection = 3, name = "ice", body = "armoured" }
 resist = { piercing = 25, fire = -50 }
 immune = ["cold", "poison"]
 corpse = false

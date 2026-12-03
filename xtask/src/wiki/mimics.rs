@@ -68,7 +68,7 @@ pub(super) fn mimic_bands(content: &Content) -> String {
             band.name,
             chest.map_or(0, |c| c.hold),
             Mimics::grip(from),
-            Mimics::protection(from),
+            Mimics::protection(content, from),
         );
     }
     let _ = write!(out, "\n{scores}\n{fights}");

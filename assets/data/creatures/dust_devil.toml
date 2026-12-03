@@ -20,7 +20,7 @@ weight = 2000
 size = "small"
 stats = { strength = 8, dexterity = 15, toughness = 6, intelligence = 2, willpower = 17, presence = 2 }
 base_hp = 3
-natural = { defence = 2, protection = 0, name = "rushing wind" }
+natural = { defence = 2, protection = 0, name = "rushing wind", body = "none" }
 resist = { piercing = 50, electricity = 50 }
 immune = ["poison"]
 corpse = false

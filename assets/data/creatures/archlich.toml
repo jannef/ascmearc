@@ -31,7 +31,7 @@ weight = 30000
 stats = { strength = 30, dexterity = 24, toughness = 34, intelligence = 36, willpower = 39, presence = 36 }
 base_hp = 67
 skills = { concentration = 172, spellcraft = 177 }
-natural = { defence = 4, protection = 9, name = "dry bones" }
+natural = { defence = 4, protection = 9, name = "dry bones", body = "bony" }
 immune = ["poison"]
 corpse = false
 blood = "none"

@@ -8,7 +8,7 @@
 //! order, and the fingerprint are the same on every load.
 
 use super::animated::Numbers;
-use super::creature::{CreatureSpec, Hide};
+use super::creature::{BodyKind, CreatureSpec, Hide};
 use super::status::OnHitSpec;
 use super::{Content, ContentError, ContentFiles, CreatureId};
 use crate::stats::Stat;
@@ -168,9 +168,10 @@ impl Mimics {
         Numbers::of(level, &self.stats, self.hp_factor, self.dice_steps)
     }
 
-    /// The Protection of a member of `level`: the body rule's hide, (L − 10) ÷ 8, at least 0.
-    pub fn protection(level: u8) -> i32 {
-        ((i32::from(level) - 10) / 8).max(0)
+    /// The Protection of a member of `level`: the body rule's hide (`data/rules/tuning.toml`
+    /// `[body.hide]`).
+    pub fn protection(content: &Content, level: u8) -> i32 {
+        content.tuning().body.protection(BodyKind::Hide, level)
     }
 
     /// The difficulty of a member's hold: a drain's, 12 + L ÷ 5.
@@ -215,12 +216,13 @@ impl Mimics {
         spec.base_hp = numbers.base_hp;
         spec.level = level;
         spec.xp = content.experience().guideline().xp(level);
-        let protection = Self::protection(level);
+        let protection = Self::protection(content, level);
         if protection > 0 {
             spec.natural = Some(Hide {
                 defence: 0,
                 protection,
                 name: self.hide.clone(),
+                body: BodyKind::Hide,
             });
         }
         // The slam: the level's dice, sticky with the band's chance.

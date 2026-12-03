@@ -23,7 +23,7 @@ hearing = 8
 weight = 200000
 stats = { strength = 20, dexterity = 6, toughness = 20, intelligence = 1, willpower = 12, presence = 2 }
 base_hp = 36
-natural = { defence = 0, protection = 4, name = "slag hide" }
+natural = { defence = 0, protection = 4, name = "slag hide", body = "armoured" }
 resist = { fire = 75, cold = -50 }
 immune = ["poison"]
 corpse = false

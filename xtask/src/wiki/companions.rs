@@ -150,12 +150,28 @@ pub(super) fn growth_table(content: &Content, beasts: &[CreatureId]) -> String {
     out
 }
 
+/// A body's Protection by level as a formula: "(level − 10) ÷ 8", "level ÷ 4 + 1".
+fn body_formula(rule: ascmearc_core::content::BodyRule) -> String {
+    let level = if rule.from > 0 {
+        format!("(level − {})", rule.from)
+    } else {
+        "level".to_string()
+    };
+    let plus = if rule.plus > 0 {
+        format!(" + {}", rule.plus)
+    } else {
+        String::new()
+    };
+    format!("{level} ÷ {}{plus}", rule.every)
+}
+
 /// The companion's rules in words and numbers.
 pub(super) fn rules(content: &Content) -> String {
     let Some(r) = content.companions() else {
         return String::new();
     };
     let g = r.growth;
+    let body = content.tuning().body;
     let rows = [
         (
             "The start",
@@ -195,9 +211,13 @@ pub(super) fn rules(content: &Content) -> String {
         ),
         (
             "Protection",
-            "its body's at its level (a hide (level − 10) ÷ 8, scales or a shell level ÷ 6, stone \
-             level ÷ 4 + 1), never below its kind's own"
-                .to_string(),
+            format!(
+                "its body's at its level (a hide {}, scales or a shell {}, stone {}), never below \
+                 its kind's own",
+                body_formula(body.hide),
+                body_formula(body.bony),
+                body_formula(body.armoured)
+            ),
         ),
         (
             "Strength, Dexterity, Toughness",

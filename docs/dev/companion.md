@@ -130,7 +130,7 @@ one place in `actor.rs`:
 | hit points | `Actor::max_hp` | `+ hp_per_level × above` (2) |
 | to hit, damage | `Actor::melee` (`Actor::grown`) | `+ above ÷ to_hit_every` (4); `+ above ÷ damage_bonus_every` (6) flat and `above ÷ damage_dice_every` (12) more dice of the attack's first group (`Roll::more`) |
 | Defence | `Actor::defence` | `+ above ÷ defence_every` (6) in the Natural category, with the hide's or alone |
-| Protection | `Actor::protection_plus` | the body rule at the grade (`companion::body_protection`: by what the hide is called, as `docs/dev/creatures.md` "Natural Protection by body and level" groups them: a hide (grade − 10) ÷ 8, bony grade ÷ 6, armoured grade ÷ 4 + 1, a body with none 0; no hide: a hide), never below the type's own |
+| Protection | `Actor::protection_plus` | the body rule at the grade (`Actor::growth_protection`: the hide's `body` in the creature's data, by `data/rules/tuning.toml` `[body]`, `content::BodyRules`; `docs/dev/creatures.md` "Natural Protection by body and level"; no hide: a hide), never below the type's own |
 | stats | `Actor::stats_with` | St, Dx, To `+ above ÷ stat_every` (5), so Toughness feeds the hit points and Strength the blow too |
 
 Speed, senses, size, and resistances are the type's. The wiki prints the table at the cadence
@@ -356,7 +356,8 @@ rares, the rare odds, determinism, the names); a kitted ranger's beast (named, w
 on the player's side, said, its `only` line told, the dumps) and a warrior's none; the
 scenarios' rangers (Maren's beside her, Osric's in the retinue), a restored run making no
 second; growth at level 4 and far up the curve (every hook against an ungraded twin, the news);
-the body rule; a companion coming along from across the level while a summon is left behind;
+the body rule, and every beast that may be kept held to its body in data; a companion coming
+along from across the level while a summon is left behind;
 the retinue in and out (and a replay of the road); the nose through a closed door that stops the
 eyes (the lynx without one; beyond its reach, nothing), the growl once; the words (the orders,
 the kill, the dumps, the mark); a save round trip. `content/companion.rs::tests`: the shipped
