@@ -257,13 +257,20 @@ fn a_rod_of_terror_frightens_and_a_rod_of_teleport_other_sends_away() {
         (w.state.actors[&id].effects.iter()).any(|e| e.status == frightened)
     };
     // Terror is the fear rule's (#2633): a rat (vermin) has no mind to frighten; a kobold of
-    // feeble will (-5) fails its check against 17 but on a natural 22 or better.
+    // feeble will (-5) fails its check against 17 but on a natural 22 or better (1 in 24): of
+    // three bursts one takes it, whatever the dice (1 in 13,824 not).
     assert!(!afraid(&w, rat), "no mind");
     let kobold = w.content.creature_id("kobold").expect("kobolds");
     let them = w.state.actors.get_mut(&rat).expect("there");
     them.creature = kobold;
     them.stats = Stats::new(PerStat::splat(1), PerStat::splat(1));
-    run(&mut w, "fire:6,4");
+    for _ in 0..3 {
+        if afraid(&w, rat) {
+            break;
+        }
+        place(&mut w, rat, 6, 4);
+        run(&mut w, "fire:6,4");
+    }
     assert!(afraid(&w, rat), "{}", said(&w));
     run(&mut w, "remove:missile_weapon equip:missile_weapon:c");
     place(&mut w, rat, 5, 3);

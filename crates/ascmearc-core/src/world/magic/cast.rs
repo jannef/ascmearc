@@ -761,7 +761,7 @@ impl World {
     }
 
     /// Whether actor `id` suffers status `status` now (a hex that took on it).
-    fn suffers(&self, id: ActorId, status: StatusId) -> bool {
+    pub(in crate::world) fn suffers(&self, id: ActorId, status: StatusId) -> bool {
         (self.state.actors.get(&id)).is_some_and(|a| a.effects.get(status).is_some())
     }
 

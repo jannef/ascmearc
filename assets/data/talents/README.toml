@@ -787,12 +787,9 @@
 #                                 (`use:thunder_breath`); any other type is refused. Optional
 #                                 `name`: the menu's name for a breath that is not its
 #                                 talent's own (a profane gift's: "Frost breath")
-#   hounds_bay { status, severity, difficulty, cooldown }   the active Hound's bay
-#                                 (`use:hounds_bay`): a howl; every hostile that hears it, of
-#                                 a lower level than the player, is threatened by the fear
-#                                 rule as by War cry (a Willpower check against `difficulty` +
-#                                 the player's Strength modifier + their Intimidate) and,
-#                                 failing, suffers `severity` degrees of `status` (one that
+#   hounds_bay { status, severity, cooldown }   the active Hound's bay (`use:hounds_bay`): a
+#                                 howl; every hostile that hears it, of a lower level than the
+#                                 player, suffers `severity` degrees of `status` (one that
 #                                 `flees`); then the cooldown status
 #   A holy class active's talent may name the bands it works for (`alignment`, above).
 # Flat bonuses are -20 to 20, percents -100 to 100, never 0.

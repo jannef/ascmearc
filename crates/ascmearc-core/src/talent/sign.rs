@@ -48,14 +48,11 @@ pub enum SignEffect {
         degrees: u16,
     },
     /// The active Hound's bay (a birth sign's pick): a howl; every hostile that hears it and is
-    /// of a lower level than the player is threatened by the fear rule, as War cry threatens:
-    /// a Willpower check against `difficulty` + the player's Strength modifier + their
-    /// Intimidate, failed, `severity` degrees of `status` (one that `flees`); then the
-    /// `cooldown` status.
+    /// of a lower level than the player suffers `severity` degrees of `status` (one that
+    /// `flees`), then the `cooldown` status.
     HoundsBay {
         status: String,
         severity: u16,
-        difficulty: i32,
         cooldown: String,
     },
     /// The active Horn's grace (a birth sign's): the statuses `cures` end and up to `diseases`
@@ -186,7 +183,6 @@ impl SignMods {
             SignEffect::HoundsBay {
                 status,
                 severity,
-                difficulty,
                 cooldown,
             } => {
                 if let (Some(status), Some(cooldown)) =
@@ -195,7 +191,6 @@ impl SignMods {
                     self.hounds_bay = Some(HoundsBay {
                         status,
                         severity,
-                        difficulty,
                         cooldown,
                     });
                 }
@@ -306,8 +301,6 @@ pub struct FireBreath {
 pub struct HoundsBay {
     pub status: StatusId,
     pub severity: u16,
-    /// The threat's base difficulty (War cry's shape, `war_cry.rs::threat`).
-    pub difficulty: i32,
     pub cooldown: StatusId,
 }
 

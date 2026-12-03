@@ -70,7 +70,6 @@ The difficulties:
 
 - Your [War cry](abilities.md#ability-war-cry) and [intimidating](skill-uses.md#intimidating): 10,
   plus your Strength modifier and what your Intimidate adds.
-- [Hound's bay](abilities.md#ability-hounds-bay): 16, plus the same.
 - [Wrathful smite](abilities.md#ability-wrathful-smite): its own, on its page.
 - The [Fear](magic.md#spell-fear) spell, cast, read from a scroll, or thrown in a
   [vial of nightmares](potions.md#potion-vial-of-nightmares): 17. Drinking the vial: 17 too.
@@ -80,6 +79,9 @@ The difficulties:
 
 **One exception:** [Rebuke](magic.md#spell-rebuke) frightens the mindless undead (skeletons,
 zombies, and the like) with no check. The undead that think make the check against 18.
+
+**Outside the rule:** [Hound's bay](abilities.md#ability-hounds-bay) takes no check at all. Every
+hostile of a lower level that hears it flees, the mindless too, unless it cannot be frightened.
 
 **Getting rid of them:** they wear off by themselves, most within a few turns. Sooner:
 

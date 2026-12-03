@@ -368,10 +368,17 @@ fn a_fear_spell_passes_the_mindless_by_and_a_firm_will_holds() {
         lines.contains(&"The kobold's will holds.".to_string()),
         "{lines:?}"
     );
+    // A feeble will (-5) breaks but on a natural 22 or better (1 in 24): of three casts one
+    // takes it, whatever the dice (1 in 13,824 not).
     set_will(&mut w, 1);
-    w.player_mut().mana = 400;
-    see(&mut w);
-    w.apply(&Action::Cast("fear".into(), Some(cell(9, 3))));
+    for _ in 0..3 {
+        if w.state.actors[&steady].effects.get(frightened).is_some() {
+            break;
+        }
+        w.player_mut().mana = 400;
+        see(&mut w);
+        w.apply(&Action::Cast("fear".into(), Some(cell(9, 3))));
+    }
     assert!(w.state.actors[&steady].effects.get(frightened).is_some());
     assert!(w.state.actors[&bones].effects.get(frightened).is_none());
 }

@@ -1,8 +1,8 @@
-//! The fear of a spell, a rod, a drink, a miscast, and Hound's bay by the fear rule (#2633,
+//! The fear of a spell, a rod, a drink, and a miscast by the fear rule (#2633,
 //! `fear.rs`): each source's Willpower difficulty is its data's; a spell's fear passes the
 //! mindless by, but Rebuke's takes them with no check; the loaders ask fear for its difficulty
 //! and refuse one on anything else. The casts themselves: `spell_rule_tests.rs` (Fear, Rebuke),
-//! `rod_tests.rs`, `flask_content_tests.rs`, `sign_pick_tests.rs` (Hound's bay); the aura's ward
+//! `rod_tests.rs`, `flask_content_tests.rs`; the aura's ward
 //! message: `unique_tests.rs`.
 
 use crate::content::{ContentFiles, Draught, MishapEffect, RodDoes};
@@ -62,10 +62,6 @@ fn each_source_takes_its_difficulty_from_its_data() {
             ..
         }
     ));
-    let mut w = world("berserker");
-    w.player_mut().talents.take("hounds_bay", None);
-    let mods = w.state.player().talent_mods(w.content()).into_owned();
-    assert_eq!(mods.sign.hounds_bay.map(|b| b.difficulty), Some(16));
 }
 
 #[test]
@@ -91,11 +87,13 @@ fn rebuke_takes_the_mindless_dead_with_no_check_and_the_thinking_dead_by_their_w
     // An iron will is no help to the mindless: Rebuke takes them unchecked.
     let bones = foe_at(&mut w, "skeleton", at, 40);
     let f = spell_fear(&w, "rebuke");
+    let before = draws(&w);
     assert_eq!(
         w.frighten(Some(player), bones, f, &mut Vec::new()),
         Fright::Quails
     );
     assert!(suffers(&w, bones, "frightened"));
+    assert_eq!(draws(&w), before, "no draw");
     // The dead that think check their will against 18: a feeble one (-5) mostly breaks, an
     // iron one (+15) mostly holds.
     let spawn = foe_at(&mut w, "vampire_spawn", at.step(Dir::S), 1);
@@ -127,22 +125,23 @@ fn rebuke_takes_the_mindless_dead_with_no_check_and_the_thinking_dead_by_their_w
 
 #[test]
 fn a_vial_of_nightmares_drunk_is_resisted_by_willpower() {
-    // Will 40 (+15) always reaches 17; Will 1 (-5) only on a natural 22 or better.
+    // Will 40 (+15) always reaches 17; Will 1 (-5) only on a natural 22 or better (1 in 24), so
+    // of three vials at least one frightens it, whatever the seed's dice (1 in 13,824 not).
     for (score, afraid) in [(40, false), (1, true)] {
         let mut w = world("berserker");
         let player = w.state.player;
-        run(&mut w, "wish:vial_of_nightmares");
+        run(&mut w, "wish:vial_of_nightmares:3");
         will(&mut w, player, score);
-        let item = (w.state.player().inventory.iter())
-            .position(|s| w.content().object(s.object).id == "vial_of_nightmares")
-            .expect("carried");
-        let letter = crate::action::letter(item).expect("a letter");
-        run(&mut w, &format!("eat:{letter}"));
-        assert_eq!(
-            suffers(&w, player, "frightened"),
-            afraid,
-            "Willpower {score}"
-        );
+        let mut took = false;
+        for _ in 0..3 {
+            let item = (w.state.player().inventory.iter())
+                .position(|s| w.content().object(s.object).id == "vial_of_nightmares")
+                .expect("carried");
+            let letter = crate::action::letter(item).expect("a letter");
+            run(&mut w, &format!("eat:{letter}"));
+            took |= suffers(&w, player, "frightened");
+        }
+        assert_eq!(took, afraid, "Willpower {score}");
     }
 }
 

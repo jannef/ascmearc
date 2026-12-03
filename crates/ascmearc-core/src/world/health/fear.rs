@@ -13,8 +13,7 @@
 //!   clamped to 1 and the status's `max`), caused by the source's actor.
 //!
 //! The sources keep their own reach, difficulty, and words: Gorthak's roar (`roar.rs`, once a
-//! fight), War cry and Intimidate (`war_cry.rs`, `intimidate.rs`), Hound's bay
-//! (`sign_picks.rs`, a threat as War cry's), Wrathful smite (`smite.rs`), a creature's blow or
+//! fight), War cry and Intimidate (`war_cry.rs`, `intimidate.rs`), Wrathful smite (`smite.rs`), a creature's blow or
 //! gaze that carries fear (`status.rs` `World::rider`, a rider whose `check` is Willpower, the
 //! loader's rule), and the fear of a spell, a rod, a drink, or a miscast, whose data gives a
 //! `difficulty` beside the status (the loaders' rule; [`World::lay_status`]): the Fear spell (cast,
@@ -23,10 +22,11 @@
 //! `takes_mindless`, so the mindless dead take it with no check ([`Fear::mindless`]). A
 //! creature's aura of fear asks [`World::heedless`] before its own Willpower check
 //! (`aura.rs`), and a ward is told of when that check fails, as [`World::afflict`] tells it.
+//! Hound's bay (`sign_picks.rs`) is not the rule's: the horoscope design gives it no check.
 //!
 //! Determinism: one stream per fright, `fear/<source>/<target key>`: the check's two draws,
 //! then the degrees' roll if they are rolled and it failed. A fearless target, and a mindless
-//! one that Rebuke takes, draws nothing.
+//! one that Rebuke takes at fixed degrees, draws nothing.
 
 use crate::action::Event;
 use crate::content::StatusId;
@@ -75,7 +75,9 @@ impl World {
     /// Whether `target` pays fear of `status` no heed (module docs): no mind, immune by type or
     /// talent, or warded by a unique. Gone: yes.
     pub(in crate::world) fn fearless(&self, target: ActorId, status: StatusId) -> bool {
-        self.heedless(target, status) || self.warded(target, status)
+        self.heedless(target, status)
+            || (self.state.actors.get(&target))
+                .is_some_and(|a| a.ward(&self.content, status).is_some())
     }
 
     /// [`World::fearless`] but for a ward: no mind, or immune by type or talent. Gone: yes.
@@ -92,11 +94,6 @@ impl World {
         content.creature(them.creature).immune.contains(&status)
             || (!them.talents.is_empty()
                 && (them.talent_mods(content).vigour.immune_statuses).contains(&status))
-    }
-
-    /// Whether `target` wears a unique that wards `status` off.
-    fn warded(&self, target: ActorId, status: StatusId) -> bool {
-        (self.state.actors.get(&target)).is_some_and(|a| a.ward(&self.content, status).is_some())
     }
 
     /// The fear a source whose data gives a Willpower `difficulty` lays as `status` at
@@ -150,10 +147,15 @@ impl World {
         if fear.mindless && !self.has_mind(target) && !self.immune_to_fear(target, fear.status) {
             // Taken with no check (Rebuke's hold on the mindless): `afflict` keeps a ward out,
             // and tells of it.
-            let mut rng = draw!(self, "fear/{}/{key}", fear.source);
-            let degrees = self.fear_degrees(fear, &mut rng);
+            let degrees = match fear.degrees {
+                Degrees::Fixed(n) => n,
+                Degrees::Rolled(_) => {
+                    let mut rng = draw!(self, "fear/{}/{key}", fear.source);
+                    self.fear_degrees(fear, &mut rng)
+                }
+            };
             self.afflict(target, fear.status, degrees, by, events);
-            return if self.suffers_fear(target, fear.status) {
+            return if self.suffers(target, fear.status) {
                 Fright::Quails
             } else {
                 Fright::NoHeed
@@ -187,10 +189,5 @@ impl World {
                 u16::try_from(dice.roll(rng).clamp(1, max)).unwrap_or(1)
             }
         }
-    }
-
-    /// Whether `target` suffers `status` now.
-    fn suffers_fear(&self, target: ActorId, status: StatusId) -> bool {
-        (self.state.actors.get(&target)).is_some_and(|a| a.effects.get(status).is_some())
     }
 }
