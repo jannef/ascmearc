@@ -195,7 +195,7 @@ zone_dev = "A {kind:bare} zone lies around {x:bare},{y:bare} (dev)."
 [comes_to_call]
 by = "who.number"
 one = "{who:A} comes to your call."
-many = "{who:Num} {who:plural} come to your call."
+other = "{who:Num} {who:plural} come to your call."
 
 # The same, of several types: `who` a list of `hostile_creatures` ("A wolf and two rats").
 [comes_to_call_mixed]
@@ -206,7 +206,7 @@ text = "{who:And} come to your call."
 [hostile_call]
 by = "who.number"
 one = "{who:A} comes to your call, but not to your side!"
-many = "{who:Num} {who:plural} come to your call, but not to your side!"
+other = "{who:Num} {who:plural} come to your call, but not to your side!"
 
 # The same, of several types: `who` a list of `hostile_creatures` ("A kobold and two rats").
 [hostile_call_mixed]
@@ -216,7 +216,7 @@ text = "{who:And} come to your call, but not to your side!"
 [hostile_call_seen]
 by = "who.number"
 one = "{who:A} comes to {caster:poss} call, but not to its side!"
-many = "{who:Num} {who:plural} come to {caster:poss} call, but not to its side!"
+other = "{who:Num} {who:plural} come to {caster:poss} call, but not to its side!"
 
 [hostile_call_seen_mixed]
 text = "{who:And} come to {caster:poss} call, but not to its side!"
@@ -226,7 +226,7 @@ text = "{who:And} come to {caster:poss} call, but not to its side!"
 [hostile_creatures]
 by = "who.number"
 one = "{who:a}"
-many = "{who:num} {who:plural}"
+other = "{who:num} {who:plural}"
 
 # Items an area spell ruined where the player saw them: `what` the items lost, with their count;
 # `title` one of them by its title ("scroll labelled ZUNBAR"); `one` and `many` the ruin row's
@@ -234,4 +234,4 @@ many = "{who:num} {who:plural}"
 [ruined]
 by = "what.number"
 one = "{title:The} {one:bare}."
-many = "{what:A} {many:bare}."
+other = "{what:A} {many:bare}."

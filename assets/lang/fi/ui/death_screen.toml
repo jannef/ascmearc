@@ -33,10 +33,10 @@ of = "eff1ae"
 text = "{place:ine},"
 
 [epitaph_turns]
-of = "e516e7"
+of = "08fd48"
 by = "n.number"
 one = "1 vuoron jälkeen."
-many = "{n:bare} vuoron jälkeen."
+other = "{n:bare} vuoron jälkeen."
 
 [epitaph_when]
 of = "5c07d1"

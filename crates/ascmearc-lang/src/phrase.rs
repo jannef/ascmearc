@@ -3,6 +3,8 @@
 //! reads the same later (after a save is loaded, in another language); each language's
 //! [`crate::Morphology`] orders and inflects it.
 
+use crate::plural::PluralRules;
+
 /// A thing or a creature, as the reader is to hear of it.
 ///
 /// Its fields are public to read and to change, but it is built with its constructors
@@ -149,14 +151,15 @@ impl Phrase {
     }
 
     /// The value of a feature a template's variants select on: `person` (`you`/`other`),
-    /// `number` (`one`/`many`), `gender` (`male`/`female`/`other`/`neuter`).
-    pub fn feature(&self, feature: &str) -> Option<&'static str> {
+    /// `number` (the count's plural category under `plurals`: `one`, `few`, `other`, …),
+    /// `gender` (`male`/`female`/`other`/`neuter`).
+    pub fn feature(&self, feature: &str, plurals: &PluralRules) -> Option<&'static str> {
         match feature {
             "person" => Some(match self.person {
                 Person::You => "you",
                 Person::Third => "other",
             }),
-            "number" => Some(if self.count == 1 { "one" } else { "many" }),
+            "number" => Some(plurals.category(i64::from(self.count)).name()),
             "gender" => Some(self.gender.name()),
             _ => None,
         }
@@ -272,15 +275,20 @@ mod tests {
 
     #[test]
     fn a_phrase_knows_its_features() {
+        let rules = PluralRules::default();
         let goblins = Phrase::id("creature:goblin").count(3).gender(Gender::Male);
-        assert_eq!(goblins.feature("number"), Some("many"));
-        assert_eq!(goblins.feature("person"), Some("other"));
-        assert_eq!(goblins.feature("gender"), Some("male"));
-        assert_eq!(goblins.feature("case"), None);
+        assert_eq!(goblins.feature("number", &rules), Some("other"));
+        assert_eq!(goblins.feature("person", &rules), Some("other"));
+        assert_eq!(goblins.feature("gender", &rules), Some("male"));
+        assert_eq!(goblins.feature("case", &rules), None);
         let you = Phrase::literal("Hild").person(Person::You);
         assert!(you.proper);
-        assert_eq!(you.feature("person"), Some("you"));
-        assert_eq!(you.feature("number"), Some("one"));
+        assert_eq!(you.feature("person", &rules), Some("you"));
+        assert_eq!(you.feature("number", &rules), Some("one"));
+        let few = PluralRules::default()
+            .with(crate::Category::Few, "n = 2..4")
+            .expect("parses");
+        assert_eq!(goblins.feature("number", &few), Some("few"));
     }
 
     #[test]

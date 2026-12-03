@@ -338,41 +338,41 @@ you_save = "You save {what:a}."
 [crystals_go_dark]
 by = "count.number"
 one = "The crystal goes dark in your hands."
-many = "The crystals go dark in your hands."
+other = "The crystals go dark in your hands."
 
 # `count`: the crystals the recipe takes.
 [must_choose_crystals]
 by = "count.number"
 one = "You must choose the crystal."
-many = "You must choose the crystals."
+other = "You must choose the crystals."
 
 # What the seals take beyond the crystals the work names (`plan_uses`'s items): `n` how many more
 # of a crystal, `what` the crystal by its title.
 [plan_more]
 by = "n.number"
 one = "{n:num} more {what:bare}"
-many = "{n:num} more {what:plural}"
+other = "{n:num} more {what:plural}"
 
 # `what`: one taken apart by its title, several counted.
 [set_to_taking_apart]
 by = "what.number"
 one = "You set to taking {what:the} apart."
-many = "You set to taking {what:a} apart."
+other = "You set to taking {what:a} apart."
 
 # `what`: as `set_to_taking_apart`'s.
 [take_apart]
 by = "what.number"
 one = "You take {what:the} apart."
-many = "You take {what:a} apart."
+other = "You take {what:a} apart."
 
 # What an enchanting recipe takes besides the item (`takes_listed`'s part): `n` its crystals.
 [takes_crystals]
 by = "n.number"
 one = "a crystal"
-many = "{n:bare} crystals"
+other = "{n:bare} crystals"
 
 # `what`: what it left: a stack, or a list of two.
 [turns_to_glass]
 by = "what.number"
 one = "Its body turns to glass: where it fell lies {what:a}."
-many = "Its body turns to glass: where it fell lie {what:a}."
+other = "Its body turns to glass: where it fell lie {what:a}."

@@ -4,6 +4,7 @@
 //! [`crate::Language::render`].
 
 use crate::phrase::Phrase;
+use crate::plural::PluralRules;
 use std::borrow::Cow;
 use std::collections::BTreeMap;
 
@@ -212,13 +213,15 @@ impl Arg {
 
     /// The value of a feature of this argument, for a template's variants (`by =
     /// "actor.person"`): a phrase's `person`, `number`, or `gender`; a number's or a list's
-    /// `number` (`one` for 1, else `many`). None for a feature the argument has not.
-    pub fn feature(&self, feature: &str) -> Option<&'static str> {
+    /// `number`, its count's plural category under `plurals` (`one`, `few`, `other`, …). None
+    /// for a feature the argument has not.
+    pub fn feature(&self, feature: &str, plurals: &PluralRules) -> Option<&'static str> {
         match self {
-            Arg::Phrase(phrase) => phrase.feature(feature),
-            Arg::Number(n) if feature == "number" => Some(if *n == 1 { "one" } else { "many" }),
+            Arg::Phrase(phrase) => phrase.feature(feature, plurals),
+            Arg::Number(n) if feature == "number" => Some(plurals.category(*n).name()),
             Arg::List(items) if feature == "number" => {
-                Some(if items.len() == 1 { "one" } else { "many" })
+                let len = i64::try_from(items.len()).unwrap_or(i64::MAX);
+                Some(plurals.category(len).name())
             }
             _ => None,
         }
@@ -266,12 +269,23 @@ mod tests {
             .role("who", Arg::text("Hild"));
         assert_eq!(msg.args.len(), 2);
         assert_eq!(msg.args.get("who"), Some(&Arg::Text("Hild".into())));
+        let rules = PluralRules::default();
         assert_eq!(
-            msg.args.get("count").and_then(|a| a.feature("number")),
-            Some("many")
+            msg.args
+                .get("count")
+                .and_then(|a| a.feature("number", &rules)),
+            Some("other")
         );
-        assert_eq!(Arg::Number(1).feature("number"), Some("one"));
-        assert_eq!(Arg::Text("x".into()).feature("number"), None);
+        assert_eq!(Arg::Number(1).feature("number", &rules), Some("one"));
+        assert_eq!(Arg::Text("x".into()).feature("number", &rules), None);
+        let dual = PluralRules::default()
+            .with(crate::Category::Two, "n = 2")
+            .expect("parses");
+        assert_eq!(Arg::Number(2).feature("number", &dual), Some("two"));
+        assert_eq!(Arg::Number(-2).feature("number", &dual), Some("two"));
+        let pair = Arg::List(vec![Arg::Number(1), Arg::Number(1)]);
+        assert_eq!(pair.feature("number", &dual), Some("two"));
+        assert_eq!(pair.feature("number", &rules), Some("other"));
     }
 
     #[test]

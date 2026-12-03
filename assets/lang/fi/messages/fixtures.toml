@@ -54,5 +54,5 @@ wrenched_elsewhere = { text = "Sinut temmataan muualle.", of = "85872b" }
 # The subject first; a count of several is a numeral, whose verb is singular ("kolme nuolta
 # tuhoutuu").
 [destroyed]
-of = "63cf2b"
+of = "6334a0"
 text = "{what:Counted_nom} tuhoutuu."

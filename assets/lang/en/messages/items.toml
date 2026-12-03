@@ -111,4 +111,4 @@ you_owe = "You owe {name:bare} {owed:bare} gold."
 [does_not_go_there]
 by = "what.number"
 one = "{what:A} does not go there."
-many = "{what:A} do not go there."
+other = "{what:A} do not go there."

@@ -94,10 +94,10 @@ plucked = "Your blade plucks {what:the} from {who:poss} hand!"
 [grudges]
 by = "n.number"
 one = "It bears a grudge against {who:the}."
-many = "It bears {n:num} grudges against {who:the}."
+other = "It bears {n:num} grudges against {who:the}."
 
 # The scars a Scars power's item bears, on its description (`magic/describe.rs`): `n`, how many.
 [scars]
 by = "n.number"
 one = "It bears {n:num} scar."
-many = "It bears {n:num} scars."
+other = "It bears {n:num} scars."

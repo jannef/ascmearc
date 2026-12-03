@@ -9,10 +9,10 @@ of = "f6eea2"
 text = "Sattuma"
 
 [chosen_all]
-of = "c3d727"
+of = "72c269"
 by = "count.number"
 one = "Olet valinnut kykysi: poista ensin merkintä."
-many = "Olet valinnut {count:bare} kykyä: poista ensin yhden merkintä."
+other = "Olet valinnut {count:bare} kykyä: poista ensin yhden merkintä."
 
 [mark]
 of = "37699c"

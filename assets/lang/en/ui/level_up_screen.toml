@@ -77,7 +77,7 @@ text = "Talent {n:bare}"
 [left_rolls]
 by = "n.number"
 one = "You have a skill roll to spend."
-many = "You have {n:bare} skill rolls to spend."
+other = "You have {n:bare} skill rolls to spend."
 
 # What Esc says while a talent is due.
 [left_talent]
@@ -87,7 +87,7 @@ text = "You must choose a talent first."
 [marks]
 by = "n.number"
 one = "1 mark"
-many = "{n:bare} marks"
+other = "{n:bare} marks"
 
 # No marks at all (a count of nothing is `many` to the languages, so the screen asks for this).
 [marks_none]
@@ -112,7 +112,7 @@ text = "Skills"
 [sources]
 by = "total.number"
 one = "{total:bare} skill roll a level: {from:bare}"
-many = "{total:bare} skill rolls a level: {from:bare}"
+other = "{total:bare} skill rolls a level: {from:bare}"
 
 # One source and its rolls: `source`, its name; `n`, its rolls.
 [source]

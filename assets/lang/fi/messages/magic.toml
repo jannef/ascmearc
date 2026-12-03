@@ -137,10 +137,10 @@ zone_dev = { text = "{kind:bare}-alue ympäröi ruutua {x:bare},{y:bare} (dev)."
 # A summon spell's allies: `who` the creatures, all of one type, with their count. A numeral
 # subject takes the singular verb ("Kaksi sutta vastaa").
 [comes_to_call]
-of = "797f34"
+of = "7f05b8"
 by = "who.number"
 one = "{who:Counted_nom} vastaa kutsuusi."
-many = "{who:Counted_nom} vastaa kutsuusi."
+other = "{who:Counted_nom} vastaa kutsuusi."
 
 # Several types: `who` a list of `hostile_creatures`.
 [comes_to_call_mixed]
@@ -148,10 +148,10 @@ of = "a1da20"
 text = "{who:And} vastaavat kutsuusi."
 
 [hostile_call]
-of = "a532a0"
+of = "e5d887"
 by = "who.number"
 one = "{who:Counted_nom} vastaa kutsuusi, mutta ei asetu puolellesi!"
-many = "{who:Counted_nom} vastaa kutsuusi, mutta ei asetu puolellesi!"
+other = "{who:Counted_nom} vastaa kutsuusi, mutta ei asetu puolellesi!"
 
 [hostile_call_mixed]
 of = "5f0ea1"
@@ -159,10 +159,10 @@ text = "{who:And} vastaavat kutsuusi, mutta eivät asetu puolellesi!"
 
 # `caster`: the creature that called.
 [hostile_call_seen]
-of = "7dffb6"
+of = "a3254e"
 by = "who.number"
 one = "{who:Counted_nom} vastaa {caster:gen} kutsuun, mutta ei asetu sen puolelle!"
-many = "{who:Counted_nom} vastaa {caster:gen} kutsuun, mutta ei asetu sen puolelle!"
+other = "{who:Counted_nom} vastaa {caster:gen} kutsuun, mutta ei asetu sen puolelle!"
 
 [hostile_call_seen_mixed]
 of = "3509f4"
@@ -170,15 +170,15 @@ text = "{who:And} vastaavat {caster:gen} kutsuun, mutta eivät asetu sen puolell
 
 # An item of the `_mixed` lines' list.
 [hostile_creatures]
-of = "d5e012"
+of = "87b203"
 by = "who.number"
 one = "{who:counted_nom}"
-many = "{who:counted_nom}"
+other = "{who:counted_nom}"
 
 # Items ruined: `what` with their count, `title` one of them; `one` and `many` the ruin row's verb
 # for one and for several. A numeral subject takes the singular verb, so `many` says `one`'s.
 [ruined]
-of = "caa017"
+of = "612472"
 by = "what.number"
 one = "{title:Nom} {one:bare}."
-many = "{what:Counted_nom} {one:bare}."
+other = "{what:Counted_nom} {one:bare}."

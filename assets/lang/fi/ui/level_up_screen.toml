@@ -73,20 +73,20 @@ of = "3ca68e"
 text = "Kyky {n:bare}"
 
 [left_rolls]
-of = "1f72b1"
+of = "8fdded"
 by = "n.number"
 one = "Sinulla on taitoheitto käyttämättä."
-many = "Sinulla on {n:bare} taitoheittoa käyttämättä."
+other = "Sinulla on {n:bare} taitoheittoa käyttämättä."
 
 [left_talent]
 of = "c82ab8"
 text = "Valitse ensin kyky."
 
 [marks]
-of = "b40ff7"
+of = "be10c0"
 by = "n.number"
 one = "1 merkintä"
-many = "{n:bare} merkintää"
+other = "{n:bare} merkintää"
 
 [marks_none]
 of = "defa09"
@@ -109,10 +109,10 @@ of = "ecba07"
 text = "Taidot"
 
 [sources]
-of = "108d03"
+of = "860549"
 by = "total.number"
 one = "{total:bare} taitoheitto tasoa kohden: {from:bare}"
-many = "{total:bare} taitoheittoa tasoa kohden: {from:bare}"
+other = "{total:bare} taitoheittoa tasoa kohden: {from:bare}"
 
 [source]
 of = "103c7f"

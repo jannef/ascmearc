@@ -1,12 +1,13 @@
 //! `generic` (`docs/design/localization.md` §7.2): a language with no module of its own. Its
 //! `lang.toml` declares the forms, whether adjectives precede or follow the head and on which
 //! forms they agree, the article and pronoun tables by gender and number, the number words, the
-//! conjunctions, and the counted rule; every lexicon word lists its forms. No generation: a form
-//! the word does not list is its lemma.
+//! conjunctions, the counted rule, and the head's form per plural category; every lexicon word
+//! lists its forms. No generation: a form the word does not list is its lemma.
 
 use super::{Conj, FormError, Morphology, ParseError, missing, spaced};
 use crate::lexicon::{LexWord, Lexicon};
 use crate::phrase::{Modifier, Note, Phrase, Word};
+use crate::plural::{Category, PluralRules};
 use crate::register::Register;
 use std::collections::BTreeMap;
 
@@ -21,6 +22,12 @@ pub struct GenericSpec {
     /// The form of a head said of several (`plural = "pl"`); none: the lemma.
     #[cfg_attr(feature = "serde", serde(default))]
     pub plural: Option<String>,
+    /// The form of a head by its count's plural category (`lang.toml`'s `[plurals]`), where it
+    /// is not `plural`: `[generic.plural_forms] few = "pl", many = "gen_pl"` (Polish: "2 koty",
+    /// "5 kotów"). A category not named here takes the lemma for `one` and `plural` for the
+    /// rest.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub plural_forms: BTreeMap<String, String>,
     /// The genders a word may declare (the checker's list).
     #[cfg_attr(feature = "serde", serde(default))]
     pub genders: Vec<String>,
@@ -41,8 +48,8 @@ pub struct GenericSpec {
     /// Counts said in words, from zero up; digits beyond.
     #[cfg_attr(feature = "serde", serde(default))]
     pub number_words: Vec<String>,
-    /// The `counted` form for a count over one: `{num}` the number, `{<form>}` the phrase in that
-    /// form.
+    /// The `counted` form for a count over one: `{num}` the number, `{bare}` the phrase in its
+    /// count's form (as `bare` says it), `{<form>}` the phrase in that form.
     #[cfg_attr(feature = "serde", serde(default = "default_counted"))]
     pub counted: String,
     /// The conjunctions; without one a list is joined by commas.
@@ -59,11 +66,12 @@ pub struct GenericSpec {
 impl GenericSpec {
     /// A grammar of `forms` (the first the lemma), every other key at its default: no plural
     /// form, no genders, adjectives before the head and agreeing, no articles or pronouns, digits
-    /// for every count, `counted = "{num} {pl}"`, lists joined by commas, a label as written.
+    /// for every count, `counted = "{num} {bare}"`, lists joined by commas, a label as written.
     pub fn new(forms: Vec<String>) -> Self {
         Self {
             forms,
             plural: None,
+            plural_forms: BTreeMap::new(),
             genders: Vec::new(),
             adjectives: Position::default(),
             agree: Agree::default(),
@@ -79,7 +87,7 @@ impl GenericSpec {
 }
 
 fn default_counted() -> String {
-    "{num} {pl}".to_string()
+    "{num} {bare}".to_string()
 }
 
 fn default_label() -> String {
@@ -120,35 +128,59 @@ impl Agree {
     }
 }
 
-/// The declared grammar as a [`Morphology`].
+/// The declared grammar as a [`Morphology`], with the language's plural rules.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Generic {
     spec: GenericSpec,
+    plurals: PluralRules,
 }
 
 /// The forms every language has besides the declared ones.
 const BUILT_IN: [&str; 3] = ["bare", "counted", "num"];
 
 impl Generic {
+    /// The grammar `spec` with the default plural rules (`one` for 1, `other` else).
     pub fn new(spec: GenericSpec) -> Self {
-        Self { spec }
+        Self {
+            spec,
+            plurals: PluralRules::default(),
+        }
+    }
+
+    /// The same with the language's plural rules, which pick the head's form by its count
+    /// ([`GenericSpec::plural_forms`]).
+    pub fn with_plurals(mut self, plurals: PluralRules) -> Self {
+        self.plurals = plurals;
+        self
     }
 
     pub fn spec(&self) -> &GenericSpec {
         &self.spec
     }
 
+    pub fn plurals(&self) -> &PluralRules {
+        &self.plurals
+    }
+
     fn lemma(&self) -> &str {
         self.spec.forms.first().map_or("", String::as_str)
     }
 
-    /// The form of a head said of `count`: the plural form when declared, else the lemma.
+    /// The form of a head said of `count`: its category's in `plural_forms`, else the lemma for
+    /// `one` and the plural form (when declared) for any other.
     fn head_form(&self, count: u32) -> &str {
-        if count == 1 {
-            self.lemma()
-        } else {
-            self.spec.plural.as_deref().unwrap_or_else(|| self.lemma())
+        let category = self.category(count);
+        if let Some(form) = self.spec.plural_forms.get(category.name()) {
+            return form;
         }
+        match category {
+            Category::One => self.lemma(),
+            _ => self.spec.plural.as_deref().unwrap_or_else(|| self.lemma()),
+        }
+    }
+
+    fn category(&self, count: u32) -> Category {
+        self.plurals.category(i64::from(count))
     }
 
     fn word(&self, word: &Word, lex: &dyn Lexicon) -> LexWord {
@@ -243,6 +275,8 @@ impl Generic {
             let name = &inner[..close];
             if name == "num" {
                 out.push_str(&self.number(i64::from(phrase.count), "num", reg));
+            } else if name == "bare" {
+                out.push_str(&self.assemble(phrase, head, self.head_form(phrase.count), lex));
             } else {
                 out.push_str(&self.assemble(phrase, head, name, lex));
             }
@@ -279,7 +313,7 @@ impl Morphology for Generic {
     ) -> Result<String, FormError> {
         let head = self.word(&phrase.head, lex);
         let proper = phrase.proper || head.proper;
-        let plural = phrase.count != 1;
+        let plural = self.category(phrase.count) != Category::One;
         let gender = head
             .gender
             .clone()
@@ -298,7 +332,7 @@ impl Morphology for Generic {
         }
         match form {
             "bare" => Ok(self.assemble(phrase, &head, by_count, lex)),
-            "counted" => Ok(if plural && !proper {
+            "counted" => Ok(if phrase.count != 1 && !proper {
                 self.fill(&self.spec.counted, phrase, &head, lex, reg)
             } else {
                 self.assemble(phrase, &head, by_count, lex)
@@ -522,6 +556,87 @@ wystan = { word = "Wystan el Negro", proper = true, gender = "m" }
         );
         assert!(g.parse_word("espada").is_ok());
         assert!(g.parse_word("").is_err());
+    }
+
+    /// A Polish-style grammar: one form for `one`, the plural nominative for `few`, the plural
+    /// genitive for `many`.
+    fn polish() -> Generic {
+        let plurals = PluralRules::empty()
+            .with(Category::One, "n = 1")
+            .and_then(|p| p.with(Category::Few, "n % 10 = 2..4 and n % 100 != 12..14"))
+            .and_then(|p| p.with(Category::Many, "n != 1"))
+            .expect("parses");
+        let mut spec = GenericSpec::new(vec!["nom".into(), "nom_pl".into(), "gen_pl".into()]);
+        spec.plural = Some("nom_pl".into());
+        spec.plural_forms = BTreeMap::from([("many".to_string(), "gen_pl".to_string())]);
+        spec.articles = BTreeMap::from([(
+            "these".to_string(),
+            BTreeMap::from([
+                ("".to_string(), "ten".to_string()),
+                ("pl".to_string(), "te".to_string()),
+            ]),
+        )]);
+        Generic::new(spec).with_plurals(plurals)
+    }
+
+    #[test]
+    fn the_head_takes_its_count_categorys_form() {
+        let lex = MapLexicon::parse(
+            "",
+            r#"cat = { word = { nom = "kot", nom_pl = "koty", gen_pl = "kotów" } }"#,
+        )
+        .expect("parses");
+        let g = polish();
+        let say = |count: u32, form: &str| {
+            g.phrase(
+                &Phrase::id("cat").count(count),
+                form,
+                &lex,
+                &Register::default(),
+            )
+            .expect("renders")
+        };
+        let counted: Vec<String> = [1, 2, 4, 5, 12, 21, 22, 0]
+            .into_iter()
+            .map(|n| say(n, "counted"))
+            .collect();
+        assert_eq!(
+            counted,
+            [
+                "kot",
+                "2 koty",
+                "4 koty",
+                "5 kotów",
+                "12 kotów",
+                "21 kotów",
+                "22 koty",
+                "0 kotów"
+            ],
+            "the default `counted` is `{{num}} {{bare}}`"
+        );
+        assert_eq!(say(5, "bare"), "kotów");
+        assert_eq!(
+            say(3, "bare"),
+            "koty",
+            "a category not in `plural_forms`: `plural`"
+        );
+        assert_eq!(say(1, "these"), "ten kot");
+        assert_eq!(
+            say(3, "these"),
+            "te koty",
+            "any category but `one` is plural"
+        );
+        assert_eq!(say(5, "nom"), "kot", "a form asked by name is that form");
+        assert_eq!(
+            Generic::new(polish().spec().clone()).phrase(
+                &Phrase::id("cat").count(5),
+                "bare",
+                &lex,
+                &Register::default()
+            ),
+            Ok("koty".into()),
+            "without the rules, `one` and `other` alone"
+        );
     }
 
     #[test]
