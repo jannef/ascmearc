@@ -284,6 +284,19 @@ fn a_ramp_of_what_its_record_cannot_hold_is_refused() {
     let mut pitched = piece.clone();
     pitched.lanes = vec![line(RampParam::Pitch)];
     assert!(PackedPiece::read(&pitched.write()).is_err());
+    // One encoding in both records (#2431): the packed byte is the timed record's, and the
+    // player's param of it.
+    use ascmearc_synth::player::Param;
+    for (param, byte, player) in [
+        (RampParam::Gain, 0, Param::Gain),
+        (RampParam::Pitch, 1, Param::Pitch),
+        (RampParam::Pan, 2, Param::Pan),
+    ] {
+        assert_eq!(param.byte(), byte);
+        assert_eq!(RampParam::of_byte(byte), Some(param));
+        assert_eq!(param.player(), player);
+    }
+    assert_eq!(RampParam::of_byte(3), None);
 }
 
 #[test]

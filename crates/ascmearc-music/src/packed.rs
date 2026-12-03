@@ -18,7 +18,7 @@
 //! the tempo map's `1/D` whole notes, values in 16.16 fixed point, as the score has them:
 //! nothing is rounded here.
 
-use ascmearc_score::expand::GRID;
+use ascmearc_score::expand::{GRID, Limits};
 use ascmearc_score::score::{ChanParam, NoteParam, Score};
 use ascmearc_score::time::TempoMap;
 use ascmearc_score::time::tempo::{BASE_MAX, SECONDS_MAX, SEGMENTS_MAX};
@@ -27,7 +27,7 @@ use ascmearc_synth::loudness;
 use ascmearc_synth::player::{NOTES as NOTE_VOICES, STEAL_FADE};
 use ascmearc_synth::section::{self, Players};
 use ascmearc_synth::sound::PatchLimits;
-use ascmearc_synth::{Hall, Reverb, Sound, bank, cost, slot, tail_seconds, validate_patch};
+use ascmearc_synth::{Hall, Reverb, Sound, bank, cost, slot, tail_us, validate_patch};
 
 use crate::Error;
 use crate::bytes::Out;
@@ -35,9 +35,9 @@ use crate::playback::{Playback, Refusal, fit};
 use crate::reading::Reading;
 use crate::voices;
 
-/// The format's number. 5: the patches as a list of sounds (`ascmearc_synth::bank`) in place
-/// of a sound set, so the effects set's format is no longer this one's.
-pub(crate) const KIND: u16 = 5;
+/// The format's number. 6: a ramp's param in the one encoding of the timed score's records
+/// ([`RampParam::byte`]: 1 the pitch, 2 the pan, for a note ramp and a lane alike).
+pub(crate) const KIND: u16 = 6;
 
 /// The music quality tiers: each plays a section's written players at a share of
 /// [`PlaybackLimits::quality`]. The last is Max, which plays them all and is never held to the
@@ -89,8 +89,9 @@ pub const PAN: (i64, i64) = (-ONE, ONE);
 /// The most channels a piece has.
 pub const CHANNELS: usize = 64;
 
-/// The most notes of one piece.
-pub const NOTES: usize = 1_000_000;
+/// The most notes of one piece: the score's ceiling ([`Limits::CEILING`]), so a piece the score
+/// unrolls within it packs. The build's steps are measured at it.
+pub const NOTES: usize = Limits::CEILING.notes as usize;
 
 /// The numbers a piece is timed and played with, given to [`pack`]: the most voices and the work
 /// a stream may cost, the quality tiers, and the mix it is measured and played with.
@@ -211,33 +212,35 @@ pub enum RampParam {
 }
 
 impl RampParam {
-    /// Its byte in a packed piece: 0 the gain, 1 the pitch (a note ramp) or the pan (a lane); 2
-    /// what the record cannot hold, which the reader refuses.
-    pub(crate) fn byte(self, lane: bool) -> u8 {
-        match (self, lane) {
-            (RampParam::Gain, _) => 0,
-            (RampParam::Pitch, false) | (RampParam::Pan, true) => 1,
-            (RampParam::Pitch, true) | (RampParam::Pan, false) => 2,
-        }
-    }
-
-    /// [`RampParam::byte`] read back; `None` for a byte the record cannot hold.
-    pub(crate) fn of_byte(byte: u8, lane: bool) -> Option<RampParam> {
-        match (byte, lane) {
-            (0, _) => Some(RampParam::Gain),
-            (1, false) => Some(RampParam::Pitch),
-            (1, true) => Some(RampParam::Pan),
-            _ => None,
-        }
-    }
-
-    /// Its byte in a timed score's ramp record: 0 the gain, 1 the pitch, 2 the pan, as the
-    /// player's [`Param`](ascmearc_synth::player::Param) reads it.
-    pub(crate) fn timed_byte(self) -> u8 {
+    /// Its byte, the one encoding of both records, a packed piece's and a timed score's: 0 the
+    /// gain, 1 the pitch, 2 the pan, in the order of the player's
+    /// [`Param`](ascmearc_synth::player::Param). Which a record may hold (a note ramp no pan, a
+    /// lane no pitch) is its reader's check.
+    pub(crate) fn byte(self) -> u8 {
         match self {
             RampParam::Gain => 0,
             RampParam::Pitch => 1,
             RampParam::Pan => 2,
+        }
+    }
+
+    /// [`RampParam::byte`] read back; `None` past 2.
+    pub(crate) fn of_byte(byte: u8) -> Option<RampParam> {
+        match byte {
+            0 => Some(RampParam::Gain),
+            1 => Some(RampParam::Pitch),
+            2 => Some(RampParam::Pan),
+            _ => None,
+        }
+    }
+
+    /// The player's param it is.
+    pub(crate) fn player(self) -> ascmearc_synth::player::Param {
+        use ascmearc_synth::player::Param;
+        match self {
+            RampParam::Gain => Param::Gain,
+            RampParam::Pitch => Param::Pitch,
+            RampParam::Pan => Param::Pan,
         }
     }
 }
@@ -274,19 +277,6 @@ pub(crate) const CHANNEL: usize = 2 + 4 + 2;
 pub(crate) const NOTE: usize = 8 + 8 + 2 + 4 + 4 + 8;
 pub(crate) const LINE: usize = 4 + 1 + 8 + 8 + 4 + 4;
 pub(crate) const SEGMENT: usize = 8 + 8;
-
-/// A patch's tail as the voice count takes it: its longest `decay` and the 5 ms, in whole
-/// microseconds, rounded up (a longer tail only makes the count more generous). A patch's tail
-/// is under a few seconds. The one home of the rounding: [`pack`] counts with it.
-pub fn tail_us(patch: &Sound) -> u32 {
-    let us = tail_seconds(patch) * 1.0e6;
-    let whole = us as u32;
-    if f64::from(whole) < us {
-        whole + 1
-    } else {
-        whole
-    }
-}
 
 /// Packs `score` as `playback` says, each channel on its entry's patch (a sound's `id` among
 /// `patches`), with the numbers it is played with. Refused ([`Refusal`]): a voice of the score
@@ -494,11 +484,11 @@ impl PackedPiece {
             out.i32(n.gain);
             out.u64(n.seed);
         }
-        for (lines, lane) in [(&self.ramps, false), (&self.lanes, true)] {
+        for lines in [&self.ramps, &self.lanes] {
             out.len(lines.len());
             for l in lines {
                 out.u32(l.owner);
-                out.u8(l.param.byte(lane));
+                out.u8(l.param.byte());
                 out.u64(l.from);
                 out.u64(l.to);
                 out.i32(l.start);

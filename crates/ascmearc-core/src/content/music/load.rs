@@ -4,7 +4,7 @@
 //! score by the voices' ids (`file.rs`), packed (`ascmearc_music::pack`, which finds each
 //! voice's patch among the sounds and counts its voices) with the mix's `[music]` numbers and
 //! `limits.toml`'s `voices`, each refusal placed in its file (`voices.rs` for the count's),
-//! and its timed score's size held to the limits (`ascmearc_music::timed_size`); then the cues
+//! and its timed score's size held to the limits (`PackedPiece::timed_size`); then the cues
 //! (`cues.toml`) are read and each piece they name found, and the pieces they name held to
 //! `music_kib` together. Every error names its file, and its line where it has one. A mod
 //! replaces a file whole.
@@ -13,7 +13,7 @@ use super::file::PerformanceFile;
 use super::{MusicLimits, MusicPiece, Pieces, cues, voices};
 use crate::content::sound::Sounds;
 use crate::content::{ContentError, ContentFiles};
-use ascmearc_music::{PlaybackLimits, Refusal, pack, timed_size};
+use ascmearc_music::{PackedPiece, PlaybackLimits, Refusal, pack};
 use ascmearc_score::diagnostic::{Diagnostic, Origin};
 use ascmearc_score::expand::Limits;
 use ascmearc_score::perform::file::Defaults;
@@ -234,11 +234,10 @@ impl Piece<'_> {
         };
         let packed = pack(score, file.play.get_ref(), sounds.patches(), &playback)
             .map_err(|r| self.refused(&r, &compiled, &file, &sources, sounds))?;
-        let peak = ascmearc_music::PackedPiece::read(&packed)
-            .map_err(|e| ContentError::new(score_path, format!("cannot be read back: {e}")))?
-            .peak;
-        let size = timed_size(&packed)
-            .map_err(|e| ContentError::new(score_path, format!("cannot be timed: {e}")))?;
+        // Read once, for the peak and the timed score's size (`pack` read it back to check it).
+        let read = PackedPiece::read(&packed)
+            .map_err(|e| ContentError::new(score_path, format!("cannot be read back: {e}")))?;
+        let (peak, size) = (read.peak, read.timed_size());
         if size as u64 > u64::from(limits.piece_kib) * 1024 {
             return Err(ContentError::new(
                 score_path,

@@ -15,7 +15,7 @@
 //! body pass after pass, so the tails of one pass are counted under the first notes of the next.
 //!
 //! The tails come from the patches: the caller gives each channel's in whole **microseconds**,
-//! rounded up ([`tail_us`](crate::tail_us)) (a decay is a float; a tail a little long only makes
+//! rounded up ([`tail_us`](ascmearc_synth::tail_us)) (a decay is a float; a tail a little long only makes
 //! the count more generous). Everything else is the Score's exact seconds: every point is an
 //! integer over one denominator, `D × B × 10^6`, so the count is comparisons of `i128`s and
 //! never rounds.

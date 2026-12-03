@@ -6,11 +6,11 @@
 [dynamics]
 # dB of each mark: the standard's §4.14 velocities (30, 30, 45, 60, 75, 90, 105, 120, 127,
 # 127) read as 40 log10(v / 127). Each -60 to 12.
-pppp = -25.0
-ppp = -25.0
+pppp = -25.1
+ppp = -25.1
 pp = -18.0
 p = -13.0
-mp = -9.0
+mp = -9.1
 mf = -6.0
 f = -3.3
 ff = -1.0

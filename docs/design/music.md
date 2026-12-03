@@ -159,7 +159,8 @@ crates/ascmearc-score   NEW. Plain Rust below core, as ascmearc-lang and ascmear
     score.rs    the event list: Score, Note, Ramp, Channel, the fixed-point values
     time.rs     Time (a rational of a whole note), the bar map, the tempo map, and seconds to
                 samples: all of §7.3, in integers
-    pattern.rs  the query trait, for generative patterns later (§8)
+    pattern.rs  the query trait, for generative patterns later (§8; not built: removed with
+                no user, #2557)
     dump.rs     the text form of a Timeline and of a Score, for snapshots and for reading
     midi/       the Clip File writer and the `.mid` writer: Score → bytes
 
@@ -207,7 +208,12 @@ the parser's other users (the abcjs comparison, the fuzzer) want no synth. So it
 crate, small, that names both sides. It is plain data and plain functions: the threads and
 the rings are the engine's. **Core depends on all three**: it has the synth already, for the
 sounds (audio §2.1), and from `ascmearc-music` it calls two functions of integers, `pack` and
-`timed_size`, so that a piece's bytes and their size have one maker and one formula.
+`timed_size`, so that a piece's bytes and their size have one maker and one formula. (As built,
+#2431: core also reads the packed piece back once, `PackedPiece::read` for its `peak` and
+`PackedPiece::timed_size`, places `pack`'s refusals with `Refusal` and `voices::Moment`, and
+reads the ceilings of its limits file from the crates that enforce them: music's
+`packed::CHANNELS`, the score's `expand::Limits::CEILING`, the synthesiser's `player::NOTES` and
+`PatchLimits::CEILING`. A tail's microseconds are the synthesiser's `tail_us`.)
 
 **Why the player is in the synth.** It is what the synth is to music: a multitimbral
 instrument that takes timed notes, and it needs the voice's internals.
@@ -660,7 +666,7 @@ numbers, tuned by ear in M4b.
 
 | Table | Fields | Default | Meaning |
 |---|---|---|---|
-| `[dynamics]` | `pppp` … `ffff` | −25, −25, −18, −13, −9, −6, −3.3, −1, 0, 0 dB | a mark's gain. The defaults are the velocity table of the standard's §4.14 (30, 45, 60, 75, 90, 105, 120, 127) read as `40 log10(v / 127)` |
+| `[dynamics]` | `pppp` … `ffff` | −25.1, −25.1, −18, −13, −9.1, −6, −3.3, −1, 0, 0 dB (to a tenth; −25 and −9 before #2431) | a mark's gain. The defaults are the velocity table of the standard's §4.14 (30, 45, 60, 75, 90, 105, 120, 127) read as `40 log10(v / 127)` |
 | | `start` | `"mf"` | before any mark: the standard's default |
 | | `sfz` | +6 dB on its note, then back | |
 | | `accent` | +3 dB on its note | |

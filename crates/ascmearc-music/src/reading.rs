@@ -291,7 +291,7 @@ fn read(
             let lane = table == Table::Lanes;
             let owner = input.u32()?;
             let byte = input.u8()?;
-            let Some(param) = RampParam::of_byte(byte, lane) else {
+            let Some(param) = RampParam::of_byte(byte) else {
                 let what = if lane { "a lane" } else { "a note ramp" };
                 return Err(Error::damaged(format!("{what} of a param of {byte}")));
             };

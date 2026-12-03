@@ -260,7 +260,7 @@ fn perform_faults(
         Some(g) => settings::PIECE_GAIN.check(g, Origin::Performance, "[piece].gain")?,
         None => Fixed::ZERO,
     };
-    let gates: Vec<Option<crate::time::Time>> = perf
+    let gates: Vec<Option<crate::time::Share>> = perf
         .voice
         .iter()
         .map(|v| v.get_ref().gate.as_ref())
@@ -270,7 +270,7 @@ fn perform_faults(
         })
         .collect::<Result<_, _>>()?;
     // The voice entries in the score's order.
-    let voice_gates: Vec<Option<crate::time::Time>> = timeline
+    let voice_gates: Vec<Option<crate::time::Share>> = timeline
         .voices
         .iter()
         .map(|v| {

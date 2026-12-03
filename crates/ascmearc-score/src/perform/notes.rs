@@ -27,7 +27,7 @@ use crate::abc::ast::Span;
 use crate::expand::{ChordNote, Item, Limits, Mark, Pitch, Timeline};
 use crate::fixed::Fixed;
 use crate::score::{Note, NoteParam, NoteRamp};
-use crate::time::Time;
+use crate::time::{Share, Time};
 
 /// An expression, resolved against the score.
 #[derive(Clone, Debug)]
@@ -40,7 +40,7 @@ pub(crate) struct Expr {
     /// Where it starts: one a pass of its bar.
     pub times: Vec<Time>,
     pub gain: Option<Fixed>,
-    pub gate: Option<Time>,
+    pub gate: Option<Share>,
     /// How many notes it reached.
     pub reached: u32,
 }
@@ -207,7 +207,7 @@ fn overflow(span: Span) -> Fault {
 pub(crate) fn build(
     timeline: &Timeline,
     s: &Settings,
-    voice_gates: &[Option<Time>],
+    voice_gates: &[Option<Share>],
     exprs: &mut [Expr],
     limits: &Limits,
 ) -> Result<Built, Fault> {
@@ -281,7 +281,7 @@ pub(crate) fn build(
                         .or(joined[last].then_some(s.slur))
                         .or(window.and_then(|e| exprs[e].gate))
                         .unwrap_or(gate);
-                    let mut length = written.checked_mul(g).ok_or_else(|| overflow(n.span))?;
+                    let mut length = g.of(written).ok_or_else(|| overflow(n.span))?;
                     // The items of the layer that start where the note ends (the run is
                     // sorted by time).
                     let after = last + 1;

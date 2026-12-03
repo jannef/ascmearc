@@ -9,7 +9,7 @@ use crate::abc::ast::Span;
 use crate::expand::{Bar, TempoMark};
 use crate::fixed::Fixed;
 use crate::score::{NoteId, Score};
-use crate::time::Time;
+use crate::time::{Share, Time};
 
 /// A score and what its compile reported: [`crate::perform::compile_piece`]'s result.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -72,7 +72,7 @@ pub struct Expression {
     /// dB on those voices' notes, until each voice's next dynamic.
     pub gain: Option<Fixed>,
     /// A share of each note's written length, exact.
-    pub gate: Option<Time>,
+    pub gate: Option<Share>,
     /// How many notes it reached.
     pub notes: u32,
 }

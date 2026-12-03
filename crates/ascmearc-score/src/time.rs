@@ -153,6 +153,38 @@ impl fmt::Display for Time {
     }
 }
 
+/// A share of a length: an exact fraction above 0 and at most 1. A gate is one, the part of a
+/// note's written length that sounds; it is not a time, though it multiplies one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Share(Time);
+
+impl Share {
+    /// All of a length.
+    pub const ALL: Share = Share(Time::WHOLE);
+
+    /// `x` as a share; `None` unless it is above 0 and at most 1.
+    pub fn new(x: Time) -> Option<Share> {
+        (x.is_positive() && x <= Time::WHOLE).then_some(Share(x))
+    }
+
+    /// The fraction.
+    pub const fn get(self) -> Time {
+        self.0
+    }
+
+    /// This share of `length`; `None` when the product does not fit.
+    pub fn of(self, length: Time) -> Option<Time> {
+        length.checked_mul(self.0)
+    }
+}
+
+impl fmt::Display for Share {
+    /// As its fraction: `1`, `7/8`.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        self.0.fmt(f)
+    }
+}
+
 /// The least common multiple of two positive numbers, or `None` past `u64`.
 pub(crate) fn lcm(a: u64, b: u64) -> Option<u64> {
     let mut x = a;
@@ -220,6 +252,19 @@ mod tests {
         assert_eq!(t(3, 8).to_string(), "3/8");
         assert_eq!(Time::whole(3).to_string(), "3");
         assert_eq!(t(-1, 2).to_string(), "-1/2");
+    }
+
+    #[test]
+    fn a_share_is_above_0_and_at_most_all() {
+        assert_eq!(Share::new(Time::ZERO), None);
+        assert_eq!(Share::new(t(-1, 2)), None);
+        assert_eq!(Share::new(t(9, 8)), None);
+        assert_eq!(Share::new(Time::WHOLE), Some(Share::ALL));
+        let seven = Share::new(t(7, 8)).expect("a share");
+        assert_eq!(seven.get(), t(7, 8));
+        assert_eq!(seven.of(t(1, 4)), Some(t(7, 32)));
+        assert_eq!(seven.to_string(), "7/8");
+        assert!(seven < Share::ALL);
     }
 
     #[test]

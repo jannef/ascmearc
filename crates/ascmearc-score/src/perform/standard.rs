@@ -47,11 +47,11 @@ impl Defaults {
     pub fn standard() -> Defaults {
         Defaults {
             dynamics: Some(here(DynamicsTable {
-                pppp: tenths(-250),
-                ppp: tenths(-250),
+                pppp: tenths(-251),
+                ppp: tenths(-251),
                 pp: tenths(-180),
                 p: tenths(-130),
-                mp: tenths(-90),
+                mp: tenths(-91),
                 mf: tenths(-60),
                 f: tenths(-33),
                 ff: tenths(-10),

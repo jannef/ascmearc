@@ -2,7 +2,7 @@
 //! `hold` set to the note's length; a moved pitch; a note let go early; a note started at an
 //! age.
 
-use crate::note::{NoteVoice, tail_samples};
+use crate::note::{NoteVoice, tail_samples, tail_us};
 use crate::patch_tests::sine;
 use crate::section::Vary;
 use crate::sound::{Curve, Jump, Layer, Move, Sound, Vibrato, Wave};
@@ -51,6 +51,27 @@ fn patches() -> Vec<Sound> {
         },
     ];
     vec![sine, buzz]
+}
+
+#[test]
+fn a_tail_in_microseconds_is_its_seconds_rounded_up() {
+    let [sine, buzz] = <[Sound; 2]>::try_from(patches()).expect("two patches");
+    // 0.0625 s of decay and the 5 ms: exact in microseconds, or one over its float.
+    assert!(
+        (67_500..=67_501).contains(&tail_us(&sine)),
+        "{}",
+        tail_us(&sine)
+    );
+    // The longest layer's decay, 0.25 s.
+    assert!(
+        (255_000..=255_001).contains(&tail_us(&buzz)),
+        "{}",
+        tail_us(&buzz)
+    );
+    let mut odd = sine.clone();
+    odd.layers[0].decay = 0.1234567;
+    // 128.4567 ms rounds up to 128 457 µs.
+    assert_eq!(tail_us(&odd), 128_457);
 }
 
 #[test]
