@@ -201,9 +201,12 @@ impl World {
             let class = content.item_class(content.object(s.object).class);
             class.id == "coins" || class.id == "gems"
         };
+        // What a quest asks for is never destroyed (#2674): the victory stays reachable.
+        let quest = self.quest_objects();
+        let protected = |s: &Stack| quest.contains(&s.object);
         let percent = percent.clamp(0, 100) as u32;
         let mut rng = draw!(self, "chest/destroyed/{},{}", p.x, p.y);
-        let (kept, lost) = destroyed(holds, how, percent, spared, &mut rng);
+        let (kept, lost) = destroyed(holds, how, percent, (spared, protected), &mut rng);
         if let Some(smashed) = self.content.chest_terrain(ChestState::Smashed) {
             self.set_terrain(p, smashed);
         }

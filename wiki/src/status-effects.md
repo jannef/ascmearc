@@ -197,6 +197,10 @@ mode). A sleeper does nothing at all and has seen no one, so a
 [sneak attack](class-thief.md#talent-sneak-attack) on it always lands. Time never wakes it. A loud
 enough noise does, as does any harm or a waking neighbour's cry.
 
+You can fall asleep too, when a sleep spell turns back on you or a cloud of sleep catches you
+(`You fall asleep.`). Until you next act you are as helpless as any sleeper. Your next action wakes
+you (`You wake up.`), and so does any harm before it.
+
 ## Silenced
 
 A [silent vault](special-rooms.md#room-silent) swallows every sound. While you stand in one, and

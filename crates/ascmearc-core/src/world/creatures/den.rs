@@ -13,6 +13,10 @@
 //!
 //! Light and sight never wake a sleeper. Waking ends the status ("The goblin wakes up." when the
 //! player sees it); the creature is an ordinary one from its next turn on.
+//!
+//! The player asleep (a hex turned back on its caster) is helpless as a sleeper is, but acts:
+//! their next action wakes them (`World::spend_actions`, "You wake up."; #2674), unless a blow
+//! does first. A creature's sleep never ends by time or by its turns.
 
 use crate::content::ActionKind;
 use crate::lang::Msg;
@@ -109,6 +113,12 @@ impl World {
         };
         actor.effects.remove(sleep);
         let (pos, creature) = (actor.pos, actor.creature);
+        // The player, woken before their next action would wake them (`spend_actions`): told.
+        let def = self.content.status(sleep);
+        if id == self.state.player && def.end.is_some() {
+            let key = crate::content::data_line::status_end(def);
+            self.say(crate::lang::data_line(crate::lang::Arg::said(key)));
+        }
         if id != self.state.player && self.perception.sees_actors_at(pos) {
             let who = fight::creature(self.content.creature(creature));
             let text = Msg::new(msg::creatures::WAKES_UP).role("who", who);

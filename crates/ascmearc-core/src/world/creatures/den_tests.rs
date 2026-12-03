@@ -314,3 +314,44 @@ fn a_generated_den_holds_sleepers_of_the_danger_and_their_hoard() {
     }
     assert!(dens >= 10, "{dens} dens in 20 floors");
 }
+
+/// The player asleep (a hex turned back on its caster) is unaware for as long as it lasts, but
+/// their next action wakes them (#2674): never one given during that action, which lasts to the
+/// next. The kobolds' sleep goes on through every turn of theirs meanwhile.
+#[test]
+fn the_player_asleep_wakes_at_their_next_action() {
+    let mut w = world("");
+    let player = w.state.player;
+    let asleep = asleep(&w);
+    // Fallen asleep during their own action: it outlasts that action.
+    let mut events = Vec::new();
+    w.acting = Some(player);
+    w.afflict(player, asleep, 1, None, &mut events);
+    assert!(w.state.player().effects.has(asleep));
+    w.spend_actions(player, &mut events);
+    w.acting = None;
+    assert!(
+        w.state.player().effects.has(asleep),
+        "not ended by the action it came in"
+    );
+    assert!(w.asleep(player));
+    // The next action wakes them, and they are told.
+    w.apply(&Action::Wait);
+    assert!(!w.state.player().effects.has(asleep));
+    assert!(crate::test_support::said_text(&w, "You wake up."));
+    assert_eq!(sleeping(&w), [true; 4], "the kobolds sleep on");
+}
+
+/// A blow wakes the player before their next action would, and says so.
+#[test]
+fn a_blow_wakes_the_player() {
+    let mut w = world("");
+    let player = w.state.player;
+    let asleep = asleep(&w);
+    let def = w.content.status(asleep).clone();
+    w.player_mut().effects.add(asleep, &def, 1, None);
+    let kobold = at(&w, 7);
+    w.hurt(player, 1, Harm::Actor(kobold), &mut Vec::new());
+    assert!(!w.state.player().effects.has(asleep));
+    assert!(crate::test_support::said_text(&w, "You wake up."));
+}

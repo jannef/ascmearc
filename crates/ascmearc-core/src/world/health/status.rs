@@ -147,8 +147,9 @@ impl World {
             return;
         };
         let added = actor.effects.add(status, def, severity, by);
-        // One given during the sufferer's own action is not eased by it (`weapon_ability.rs`).
-        if def.per_action && self.acting == Some(id) {
+        // One given during the sufferer's own action is not eased by it (`weapon_ability.rs`),
+        // nor does a sleep that comes over the player then end with it.
+        if (def.per_action || def.sleeps) && self.acting == Some(id) {
             self.fresh.push((id, status));
         }
         // The degree step: a status that kills at its max does (Stiffening, to stone), and one

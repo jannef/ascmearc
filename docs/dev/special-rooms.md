@@ -161,6 +161,11 @@ when the level is first entered: fresh then. `loot_level` is unused.
 Sleep (`world/creatures/den.rs`): a creature whose effects include a status with `sleeps` (Asleep:
 `data/status/`, `max = 1`, no `eases`, `seen = "asleep"`) — `World::asleep`:
 
+- The player asleep (a hex's backfire, a rod's cloud they stand in) acts as ever, helpless until
+  their next action wakes them: `World::spend_actions` ends the player's `sleeps` statuses as it
+  eases `per_action` ones, but one given during that action (`World::fresh`, #2674). A
+  creature's sleep never ends there.
+
 - `creature_turn` first asks `World::slumbers`: a sleeper's turn is a wait (× `stride::STRIDE`
   while the player rests), its `heard` cleared; it never reaches `coarse_turn` or `decide`.
 - `World::unaware` (`ambush.rs`) is true for a sleeper whatever it sees: a sneak attack lands.
@@ -169,8 +174,8 @@ Sleep (`world/creatures/den.rs`): a creature whose effects include a status with
   wakes when `loudness × 100 ≥ threshold × percent` (`wakes_to`): `percent` its den's `wake`
   (`Here::swarm`, the room's only; 100 outside a den).
 - `World::hurt`: harm that leaves an actor alive (spared or not) wakes it.
-- `World::wake`: removes the sleep status (not through `ended`: it says nothing to the player
-  about themselves), says "The <creature> wakes up." if the player's last perception sees its
+- `World::wake`: removes the sleep status (not through `ended`; the player woken is told the
+  status's `end`, "You wake up."), says "The <creature> wakes up." if the player's last perception sees its
   cell, and cries: `make_noise_at(id, Act::Mutter, cry × 100 / VOICE_NOISE)` (a voice of `cry`,
   scaled by the room like any noise), which recurses into `spread_noise`. Each sleeper wakes once,
   so the cascade ends; it is deterministic (hearers in actor order, no draws).

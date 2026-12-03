@@ -1,9 +1,14 @@
 # A teeming den's sleepers (room_effects/ `swarm`): asleep, a creature takes no turn and has
 # seen no one, until a noise loud enough, a blow, or a waking neighbour's cry wakes it. Never by
 # time: it lasts until something wakes it.
+# The player (a hex turned back on its caster, a cloud of sleep they stand in) acts all the same,
+# so it lasts only until their next action, which wakes them (`World::spend_actions`, #2674):
+# until then they lie helpless, as a sleeper does. A blow wakes them sooner.
 [[status]]
 id = "asleep"
 name = "Asleep"
 seen = "asleep"
 max = 1
 sleeps = true
+start = "You fall asleep."
+end = "You wake up."

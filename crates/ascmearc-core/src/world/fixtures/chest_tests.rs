@@ -391,6 +391,41 @@ fn a_blast_blows_a_coffer_apart_sparing_nothing_and_not_a_kist() {
     );
 }
 
+/// What a quest asks for (the showcase's apples) survives a chest's breaking, blown apart or
+/// smashed, as a unique does (#2674); what lay with it breaks as ever.
+#[test]
+fn a_quests_object_survives_a_chest_breaking() {
+    let apple = content().object_id("apple").expect("apple");
+    for blown in [true, false] {
+        let mut w = world("strong");
+        assert!(
+            w.quest_objects().contains(&apple),
+            "a quest asks for apples"
+        );
+        fill(&mut w, COFFER, 100);
+        let chest = w
+            .state
+            .current_mut()
+            .chests
+            .get_mut(&COFFER)
+            .expect("coffer");
+        chest.holds.extend((0..100).map(|_| Stack::one(apple)));
+        if blown {
+            w.blast(Pos::new(2, 2), 5, 1000, &mut Vec::new());
+        } else {
+            while terrain(&w, COFFER) == "chest" {
+                w.apply(&Action::Kick(Dir::N));
+            }
+        }
+        assert_eq!(terrain(&w, COFFER), "chest_smashed");
+        assert_eq!(lying(&w, COFFER, "apple"), 100, "blown {blown}");
+        assert!(
+            lying(&w, COFFER, "dagger") < 100,
+            "blown {blown}: daggers break"
+        );
+    }
+}
+
 #[test]
 fn a_chest_is_no_wall_to_dig() {
     let mut w = world("hall");
