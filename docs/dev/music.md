@@ -1006,6 +1006,17 @@ nothing else, forbids `unsafe`, and holds to the synthesiser's float rule (its `
 is the synth's list; it calls no `libm` function: the only float operations are IEEE 754's
 own).
 
+**The crate documents itself** (#2449): its README is the quick start (ABC to samples through
+`pack`, `TimedScore::build`, and `MusicStream::render`; the whole piece with `render`), compiled
+as doctests through `src/lib.rs`; the crate-level docs have the same quick start, the words it
+uses (voice, lead, pass, turn, hold, mark, tier, budget, hall), and the modules; and
+`examples/wav.rs` writes a tune in two voices to a WAV file with `std` alone (`[[example]]` with
+`test = true`, so `cargo test` runs its test, which writes the file to the temporary
+directory). Its rustdoc (`cargo doc -p ascmearc-music --features serde --open`, `missing_docs`
+denied) cites no design section, issue, or game path, and says nothing of the game's threads
+and seams: the engine seam's side (the controls as numbers, a `Mark` as two words) is
+`ascmearc_sfx::music` (`docs/dev/audio.md`). The design's section numbers stay here.
+
 | Module | What |
 |---|---|
 | `lib.rs` | `Error`, what went wrong by kind: `Damaged` bytes, an `UnsupportedRate`, a piece `OverBudget` at every rate it may be timed at, or an `Invalid` value or call (#2441) |
@@ -1014,7 +1025,6 @@ own).
 | `timed.rs` | `TimedScore<B: AsRef<[u8]>>`, the timed score's bytes (the layout is in the module's documentation), its reader `TimedScore::new` and the player's `Tables` over it; `TimedBuilder`, which makes it in steps (`Progress`), and `TimedScore::build`; `timed_size`, the one home of its size; `choose`, the rate and the hold (`TimedScore::rate_divisor`; `loop_start` and `loop_length`, where the loop begins and a pass's samples); `Quality` and `tier`, the tier, rate, and hold a quality asks; `request` and `requested`, a `Load`'s bytes ("Section players") |
 | `cursor.rs` | `Cursor` (the crate's own), the walk and the turn; `Mark` (`Part`, frames, rate) |
 | `stream.rs` | `MusicStream`: the cursor and a `Player`; `new`, `at` (a mark), `reset`, `render` (with the hold), `set_mono`, `set_pan`, `set_muffle`, `mark` |
-| `seam.rs` | hidden from the crate's documentation: the engine seam's side, which the client's maker and the worklet share: the controls as numbers (`MONO`, `PAN`, `MUFFLE`) and `set`, and a `Mark` as two words (`words`, `mark`) |
 | `render.rs` | `render(packed, (rate, quality), blocks, frames)`: the whole chain on one thread, what `cargo xtask music --wav` writes and every golden hash holds |
 | `voices.rs` | the voice count (design §9.4, "The voice count"): `count(score, tails_us)`, the most notes that sound at once, for the piece and each channel, and where each is first reached; `cost`, the same weighed; `dump`, its text |
 
@@ -1342,7 +1352,7 @@ the effects' own law, the Music row still scaling it. Presentation only: no rule
   seen, its volume's `[heard.*].gain` and `lowpass`. The gain moves as the slot's `Gain` over
   `[music.placed].glide` (0.25 s); the pan and the muffle are the stream's own controls (the
   mixer is untouched: a stream on a bus has no pan there, and #2452 changes the mixer's
-  stream path): `ascmearc_music::seam::PAN` and `MUFFLE`, applied by
+  stream path): `ascmearc_sfx::music::PAN` and `MUFFLE`, applied by
   `ascmearc_synth::place::Placer` after the piece's frames, to their front only (the rears of a
   piece with a hall, #2452, are left as they are: `Placer::process_frames`). The balance is a
   layer's pan law

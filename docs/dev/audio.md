@@ -16,8 +16,11 @@ bus and volume row; `priority`, `instances`, `cooldown`, `spatial`, `duck`, and 
 `Sound` in a `GameSound`; the `Category` enum; `validate`, the mix's ranges and then the
 synthesiser's checks; the sound files' form (`ascmearc_sfx::File`, its `serde` feature); and
 the sound set (`ascmearc_sfx::set`: the bytes and the `Maker`), the seam between the game and
-its host's set-up thread on the desktop and in the web's worker. Core, the client, the worklet,
-and xtask depend on it; the synthesiser and the music crate do not.
+its host's set-up thread on the desktop and in the web's worker; and `ascmearc_sfx::music`, a
+music stream as the engine's `Stream` carries it (the controls `MONO`, `PAN`, `MUFFLE` and
+`set`; a `Mark` as two words, `words` and `mark`), which the client's maker and the worklet
+share. Core, the client, the worklet, and xtask depend on it; it depends on the synthesiser and
+the music crate, never the other way round.
 
 **The workspace builds the synthesiser's types by their constructors** (#2437; the rule is in
 the crate's `sound` module docs): `Sound`, `Layer`, `Loudness`, `Rendering`, and

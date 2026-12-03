@@ -343,8 +343,6 @@ fn a_stream_resumed_at_another_rate_keeps_the_beat() {
     }
     let mark = stream.mark();
     assert_eq!(mark.part, Part::Later);
-    assert_eq!(crate::seam::words(mark).len(), 2);
-    assert_eq!(crate::seam::mark(crate::seam::words(mark)), Some(mark));
     let timed = TimedScore::build(&packed, new as u32, Quality::Auto).expect("it times");
     let mut resumed = MusicStream::at(timed, mark).expect("it resumes");
     // The held note sounds from the first sample, at its true age.

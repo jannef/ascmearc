@@ -1,6 +1,6 @@
 [package]
 name = "ascmearc-music"
-description = "Ascmearc's music between the score and the synthesiser: a piece packed as bytes, timed for a rate, and walked into the player. Plain data and plain functions; no thread, no ring, no clock (docs/design/music.md §10)."
+description = "Music from a score to samples: a piece packed as bytes, timed for a device's sample rate, and walked into a synthesiser's player, with the same bits on every platform."
 version.workspace = true
 edition.workspace = true
 # Measured, not the workspace's pinned toolchain: `let` chains (docs/dev/releases.md "Minimum
@@ -32,6 +32,11 @@ ascmearc-score = { workspace = true, features = ["serde"] }
 insta.workspace = true
 proptest.workspace = true
 toml.workspace = true
+
+# `cargo test` runs the example's own test: it writes its WAV file to the temporary directory.
+[[example]]
+name = "wav"
+test = true
 
 [lints]
 workspace = true

@@ -1,13 +1,13 @@
-//! The desktop's crew of threads (docs/dev/music.md "Rendered ahead"): a stream's voices
-//! rendered on `threads` threads, the caller's and `threads − 1` helpers of the band's own,
-//! **each helper a fixed group of the player's places** (group `k` is helper `k`'s; the first,
-//! the caller's). The player sums the groups' samples in the voices' order, so the bits are a
-//! single thread's whatever the count (`ascmearc_synth::crew`).
+//! A crew of threads: a stream's voices rendered on `threads` threads, the caller's and
+//! `threads − 1` helpers of the band's own, **each helper a fixed group of the player's places** (group
+//! `k` is helper `k`'s; the first, the caller's). The player sums the groups' samples in the
+//! voices' order, so the bits are a single thread's whatever the count (`ascmearc_synth::crew`).
 //!
 //! - **Only off the audio thread**: a span sends each group that holds a voice to its helper
 //!   over a channel and waits for it to come back, so a band is for a stream rendered ahead
-//!   (the engine's `audio/ahead.rs`), never for one the audio thread renders. The web has no
-//!   band: its worklet renders in turn ([`InTurn`](ascmearc_synth::InTurn)).
+//!   into a buffer the audio thread reads, never for one the audio thread renders. Where
+//!   there are no threads (a browser's audio worklet), a stream renders in turn
+//!   ([`InTurn`](ascmearc_synth::InTurn)).
 //! - **Shared**: a band is a handle, cloned into every stream made with it; the streams are
 //!   rendered by one thread at a time (a lock no audio thread takes), so the helpers are a
 //!   fixed number however many streams sound.
@@ -98,8 +98,8 @@ impl<B: AsRef<[u8]> + Clone + Send + 'static> Band<B> {
         Band::with_start(threads, || {})
     }
 
-    /// [`Band::new`], each helper calling `start` first (the host's priority for a render
-    /// thread: the engine's `audio/priority.rs`).
+    /// [`Band::new`], each helper calling `start` first: to raise its own priority, as a render
+    /// thread's may be.
     pub fn with_start(threads: usize, start: fn()) -> Band<B> {
         let (home, back) = sync_channel(threads);
         let resting = Arc::new(AtomicBool::new(true));

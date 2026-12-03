@@ -1,6 +1,6 @@
-//! The timed score (design §10.1): a piece at one sample rate, as flat records of integers and
-//! floats in bytes. [`TimedBuilder`] makes it from a packed piece in bounded steps; [`TimedScore`] reads
-//! it, and implements the player's [`Tables`].
+//! The timed score: a piece at one sample rate, as flat records of integers and floats in bytes.
+//! [`TimedBuilder`] makes it from a packed piece in bounded steps; [`TimedScore`] reads it, and
+//! implements the player's [`Tables`].
 //!
 //! After the build **nothing about the piece is computed again**: every sample number by
 //! the clock's one rounding, every fixed-point value turned into an `f64` (exactly), every
@@ -19,8 +19,8 @@
 //! | patches | a list of sounds' bytes (`ascmearc_synth::bank`, with its own version) | |
 //!
 //! The header ends with the quality tier the piece was timed at (`u8`) and the numbers its
-//! section players differ by (eight `f64`, `section::Players`' fields in order), and the hall
-//! (#2452: a byte, 1 with one, and five `f64`, `Reverb`'s fields in order; zeros without).
+//! section players differ by (eight `f64`, `section::Players`' fields in order), and the hall (a
+//! byte, 1 with one, and five `f64`, `Reverb`'s fields in order; zeros without).
 //!
 //! A reader given damaged bytes finds lengths that do not add up and refuses them
 //! ([`TimedScore::new`]); a record asked for by an index outside its table reads as nothing.
@@ -59,7 +59,8 @@ const NOTE: usize = 52;
 const RAMP: usize = 33;
 const CHANNEL: usize = 26;
 
-/// The music quality a piece is timed at (#2451; docs/dev/music.md "Section players").
+/// The music quality a piece is timed at: how many of each section's players it plays
+/// ([`PlaybackLimits::quality`](crate::PlaybackLimits::quality)).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Quality {
     /// The highest tier whose cost fits the budget at the device's own rate (Max too); the
@@ -118,8 +119,9 @@ impl Quality {
     }
 }
 
-/// A music maker's `Load` (#2451): the quality's byte ([`Quality::byte`]), then the packed
-/// piece. The client sends it; the desktop's maker and the web's worker read it ([`requested`]).
+/// A request to time a piece, as one buffer: the quality's byte ([`Quality::byte`]), then the
+/// packed piece. For a program that hands both to another thread or module, which reads them
+/// back with [`requested`].
 pub fn request(quality: Quality, packed: &[u8]) -> Vec<u8> {
     let mut bytes = Vec::with_capacity(1 + packed.len());
     bytes.push(quality.byte());
@@ -168,8 +170,8 @@ pub(crate) const STEP: usize = 4096;
 /// Bytes of the timed score a build's step zeroes at most: a megabyte.
 const ZERO: usize = 1 << 20;
 
-/// The size of the timed score of `packed`, in bytes: the one home of that number (design
-/// §10.1). It is the same at every rate.
+/// The size of the timed score of `packed`, in bytes: the one home of that number, for a program
+/// that places it in memory of its own. It is the same at every rate.
 pub fn timed_size(packed: &[u8]) -> Result<usize, Error> {
     let piece = PackedPiece::read(packed)?;
     Ok(Sizes::of(&piece).total())
@@ -258,7 +260,9 @@ struct Layout {
 }
 
 /// A piece at one sample rate. Immutable, and generic over what holds its bytes:
-/// `TimedScore<Arc<[u8]>>` on the desktop, `TimedScore<&'static [u8]>` over the worklet's memory.
+/// `TimedScore<Vec<u8>>` as built, `TimedScore<Arc<[u8]>>` shared between streams
+/// ([`TimedScore::shared`]), or `TimedScore<&'static [u8]>` over memory placed by hand
+/// ([`TimedScore::new`]).
 #[derive(Clone, Debug)]
 pub struct TimedScore<B: AsRef<[u8]>> {
     bytes: B,
@@ -455,25 +459,26 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
         u32_at(self.bytes(), 2)
     }
 
-    /// What the device's rate was divided by to fit the budget, and so how many times each
-    /// frame is written (design §11.5, "the hold"): 1 unless the piece is past
+    /// What the device's rate was divided by to fit the budget, and so how many times each frame
+    /// is written (the hold): 1 unless the piece is past
     /// [`PlaybackLimits::budget`](crate::PlaybackLimits::budget) at the device's own rate.
     pub fn rate_divisor(&self) -> u32 {
         u32_at(self.bytes(), 6)
     }
 
-    /// The notes a piece may sound at once: `limits.toml`'s `voices`.
+    /// The notes a piece may sound at once: its
+    /// [`PlaybackLimits::voices`](crate::PlaybackLimits::voices).
     pub fn voices(&self) -> u32 {
         u32_at(self.bytes(), 10)
     }
 
-    /// The most voices that sound at once, exactly, in samples (design §9.4), each section's
-    /// players counted: the player's pool.
+    /// The most voices that sound at once, exactly, in samples, each section's players counted:
+    /// the player's pool.
     pub fn peak(&self) -> u32 {
         u32_at(self.bytes(), 14)
     }
 
-    /// The quality tier the piece was timed at (#2451): 0 to [`TIERS`] − 1.
+    /// The quality tier the piece was timed at: 0 to [`TIERS`] − 1.
     pub fn tier(&self) -> usize {
         usize::from(self.bytes()[TIER_AT])
     }
@@ -494,7 +499,7 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
         }
     }
 
-    /// The hall in the rear speakers (#2452), if the piece has one.
+    /// The hall in the rear speakers, if the piece has one.
     pub fn hall(&self) -> Option<Reverb> {
         self.read_hall().ok().flatten()
     }
@@ -516,7 +521,7 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
         self.bytes()[26] != 0
     }
 
-    /// The loop's arithmetic (design §10.2); [`Origins::ONCE`]'s without a loop.
+    /// The loop's arithmetic; [`Origins::ONCE`]'s without a loop.
     pub(crate) fn origins(&self) -> Origins {
         let b = self.bytes();
         Origins {
@@ -683,8 +688,8 @@ impl<B: AsRef<[u8]>> Tables for TimedScore<B> {
 }
 
 impl TimedScore<Vec<u8>> {
-    /// The same timed score with its bytes shared, as the desktop's streams hold them: moved
-    /// into an `Arc`, not read or checked again.
+    /// The same timed score with its bytes shared, for several streams of it: moved into an
+    /// `Arc`, not read or checked again.
     pub fn shared(self) -> TimedScore<std::sync::Arc<[u8]>> {
         TimedScore {
             bytes: std::sync::Arc::from(self.bytes),
@@ -717,11 +722,11 @@ pub enum Progress {
     Failed(Error),
 }
 
-/// The rate a piece is timed for on a device at `rate`, and its hold (design §11.5): the
-/// device's own when `cost × rate` is within `budget`; else `rate / k` for the smallest whole
-/// `k` that divides `rate` and brings it within, never under `least_rate`; `None` when no `k`
-/// does. `cost` is the piece's ([`PackedPiece::cost`]), in thousandths of a planning voice
-/// ([`UNIT`]); `budget` is in planning voices a second.
+/// The rate a piece is timed for on a device at `rate`, and its hold: the device's own when
+/// `cost × rate` is within `budget`; else `rate / k` for the smallest whole `k` that divides
+/// `rate` and brings it within, never under `least_rate`; `None` when no `k` does. `cost` is the
+/// piece's at its tier ([`PackedPiece::costs`]), in thousandths of a planning voice ([`UNIT`]);
+/// `budget` is in planning voices a second.
 pub(crate) fn choose(rate: u32, cost: u64, budget: u64, least_rate: u32) -> Option<(u32, u32)> {
     let cost = u128::from(cost) * u128::from(rate);
     let budget = u128::from(budget) * u128::from(UNIT);
@@ -803,11 +808,11 @@ struct Work {
     levels: Vec<f64>,
 }
 
-/// A timed score being made, a step at a time (design §10.1, §11.1), so that the thread that
-/// makes it can take a message between two: each step is a bounded piece of work (at most
-/// about 4 096 records read, checked, counted, written, or swept, or a block of a patch's
-/// measuring), so a step stays under a millisecond for a piece at [`NOTES`](crate::packed::NOTES).
-/// It holds the packed bytes as given (`Arc<[u8]>` on the set-up thread: nothing is copied).
+/// A timed score being made, a step at a time, so that the thread that makes it can take a
+/// message between two: each step is a bounded piece of work (at most about 4 096 records read,
+/// checked, counted, written, or swept, or a block of a patch's measuring), so a step stays
+/// under a millisecond for a piece at [`NOTES`](crate::packed::NOTES). It holds the packed bytes
+/// as given (an `Arc<[u8]>` is not copied).
 #[derive(Debug)]
 pub struct TimedBuilder<P: AsRef<[u8]>> {
     packed: P,
@@ -838,10 +843,10 @@ impl<P: AsRef<[u8]>> TimedBuilder<P> {
         })
     }
 
-    /// How many budgets (`[music].budget`, half a core of the planning voice) the piece costs
-    /// at the tier and the rate chosen, rounded up and at least 1: the threads its voices are
-    /// rendered on need be no more (docs/dev/music.md "Rendered ahead"). `None` until a step
-    /// has read the piece.
+    /// How many budgets ([`PlaybackLimits::budget`](crate::PlaybackLimits::budget)) the piece
+    /// costs at the tier and the rate chosen, rounded up and at least 1: with a budget a
+    /// thread's share of the work, the threads its voices are rendered on need be no more (a
+    /// [`Band`](crate::Band)'s). `None` until a step has read the piece.
     pub fn budgets(&self) -> Option<u32> {
         self.budgets
     }
@@ -1272,11 +1277,11 @@ fn panned(lanes: &[Ramp], last: &mut Option<u32>) -> usize {
     count
 }
 
-/// The most of the voices `lives` (each note's sample from its pass's origin, and its life)
-/// that sound at once, in samples: a voice occupies `[a, a + life)` (design §9.4). The lead
-/// (the notes before `body`) and the first two passes as they are placed; and, when the piece
-/// loops, every pair of passes after, at each length a turn has (`q`, and `q + 1` when the
-/// pass is not whole). [`Peak`]'s steps run to the end: the build takes them one at a time.
+/// The most of the voices `lives` (each note's sample from its pass's origin, and its life) that
+/// sound at once, in samples: a voice occupies `[a, a + life)`. The lead (the notes before
+/// `body`) and the first two passes as they are placed; and, when the piece loops, every pair of
+/// passes after, at each length a turn has (`q`, and `q + 1` when the pass is not whole).
+/// [`Peak`]'s steps run to the end: the build takes them one at a time.
 #[cfg(test)]
 pub(crate) fn most(lives: &[(i64, u64, u16)], body: usize, o: Origins, looped: bool) -> u32 {
     let mut peak = Peak::new(lives.len(), body, o, looped);
@@ -1296,7 +1301,8 @@ struct Pass {
     origin: i64,
 }
 
-/// [`most`] a bounded number of voices at a time: each sweep merges two passes' starts (each
+/// The most voices sounding at once, counted a bounded number of voices at a time (`most`, the
+/// tests' whole count, is its steps run to the end): each sweep merges two passes' starts (each
 /// already in order, since the notes are sorted by onset and a sample is a rising function of
 /// the position) and keeps the ends of the voices sounding in a heap, the soonest on top. An
 /// end frees its place before a start on the same sample takes one. A note is as many voices

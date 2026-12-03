@@ -1,10 +1,9 @@
-//! The offline rendering (design §10.6): the timed score built and the **real** cursor and
-//! player run on one thread, with the block sizes given. It is what `cargo xtask music --wav`
-//! writes, what every golden hash holds, and what the block property varies: there is no
-//! second implementation of playback for a test to disagree with.
+//! The offline rendering: the timed score built and the **real** cursor and player run on one
+//! thread, with the block sizes given. It is what the tests' hashes hold and what the block-size
+//! property varies: there is no second implementation of playback for a test to disagree with.
 //!
 //! It is the stream's output: no slot gain, no bus, no master, no limiter. [`render`] is its
-//! front, stereo, whether the piece has a hall or not (#2452: the front is the same bits);
+//! front, stereo, whether the piece has a hall or not (the front is the same bits);
 //! [`render_rears`] has the hall's rears too.
 
 use crate::Error;

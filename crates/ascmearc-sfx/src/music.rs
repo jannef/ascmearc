@@ -1,14 +1,10 @@
-//! The game's engine seam over a [`MusicStream`]: its controls as numbers and its [`Mark`] as
-//! two words, as the engine's `Stream` carries them. Not the library's API (hidden from its
-//! documentation): it is here because the two adapters that must agree on it, the client's
-//! desktop maker and the web's worklet, share no other crate. A program of its own calls the
-//! stream's setters and keeps the mark as it is.
+//! A piece of music as the engine's `Stream` carries it: a [`MusicStream`]'s controls as
+//! numbers, and its [`Mark`] as two words. The client's desktop maker and the web's worklet
+//! both wrap a stream in the seam's `Stream`, and must agree on these; `ascmearc-music` keeps
+//! its own API in its own types (the stream's setters, the mark's fields).
 
+use ascmearc_music::{Mark, MusicStream, Part, TimedScore};
 use ascmearc_synth::Crew;
-
-use crate::cursor::{Mark, Part};
-use crate::stream::MusicStream;
-use crate::timed::TimedScore;
 
 /// The control that reads every pan as 0: any value but 0 is on ([`MusicStream::set_mono`]).
 pub const MONO: u16 = 0;
@@ -34,8 +30,8 @@ pub fn set<B: AsRef<[u8]>, C: Crew<TimedScore<B>>>(
     }
 }
 
-/// `mark` as the seam's two words (design §11.1): the frames, then the rate with the part
-/// above it.
+/// `mark` as the seam's two words (docs/design/music.md §11.1): the frames, then the rate with
+/// the part above it.
 pub fn words(mark: Mark) -> [u64; 2] {
     let later = u64::from(mark.part == Part::Later);
     [mark.frames, u64::from(mark.rate) | later << 32]
@@ -53,4 +49,23 @@ pub fn mark(words: [u64; 2]) -> Option<Mark> {
         frames: words[0],
         rate: u32::try_from(words[1] & u64::from(u32::MAX)).ok()?,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{mark, words};
+    use ascmearc_music::{Mark, Part};
+
+    #[test]
+    fn a_mark_round_trips_through_its_two_words() {
+        for part in [Part::First, Part::Later] {
+            let m = Mark {
+                part,
+                frames: u64::MAX - 3,
+                rate: 768_000,
+            };
+            assert_eq!(mark(words(m)), Some(m));
+        }
+        assert_eq!(mark([0, 2 << 32]), None, "no third part");
+    }
 }

@@ -333,6 +333,7 @@ dependencies = [
 name = "ascmearc-sfx"
 version = "0.26.0"
 dependencies = [
+ "ascmearc-music",
  "ascmearc-synth",
  "serde",
  "toml",
