@@ -386,20 +386,26 @@ impl CharacterScreen {
         let last = conditions.len().saturating_sub(1);
         conditions[..last].iter_mut().for_each(|l| l.push(','));
         // The faith's description, dimmed, under its name in the value column.
-        let faith_lines = (self.faith.as_ref()).map_or(Vec::new(), |f| {
+        let mut faith_lines = (self.faith.as_ref()).map_or(Vec::new(), |f| {
             super::menu::wrap(&f.description, width - 4 - NAME_W)
         });
         let status_rows = self.resources.len() as i32
             + i32::from(self.alignment.is_some())
             + i32::from(self.faith.is_some())
-            + faith_lines.len() as i32
             + i32::from(self.standing.is_some())
             + i32::from(self.oath_kills.is_some())
             + self.guilds.len() as i32
             + conditions.len() as i32
             + i32::from(!self.diseases.is_empty())
             + self.resistances.len() as i32;
-        let h = Stat::COUNT as i32 + 16 + identity_rows + thresholds.len() as i32 + status_rows;
+        let mut h = Stat::COUNT as i32 + 16 + identity_rows + thresholds.len() as i32 + status_rows;
+        // The description is what the sheet can spare: whole where the console has room
+        // for it, else left out, so it never pushes the rows below it off a short console.
+        if h + faith_lines.len() as i32 <= console.rows() as i32 {
+            h += faith_lines.len() as i32;
+        } else {
+            faith_lines.clear();
+        }
         let panel = Panel::new(console, &format!(" {} ", ui(T::TITLE)), WIDTH, h);
         super::info_tabs::draw_tabs(console, &panel, super::ScreenName::Character);
         let x = panel.inner_x();
@@ -887,6 +893,34 @@ mod tests {
         let tin = content.material(content.material_id("tin").expect("tin"));
         assert_eq!(console.get(x, y as i32).map(|c| c.fg), tin.color);
         assert_eq!(console.get(x + 4, y as i32).map(|c| c.fg), Some(TEXT));
+    }
+
+    #[test]
+    fn leaves_the_faiths_description_out_on_a_short_console() {
+        let world = showcase();
+        let has = |text: &[String], needle: &str| text.iter().any(|l| l.contains(needle));
+        let described = |text: &[String]| has(text, "church of the Light");
+        // The shortest console that shows the description shows it whole, and every row below.
+        let rows = (20..60)
+            .find(|&rows| described(&drawn(&world, 80, rows)))
+            .expect("the description on a tall console");
+        let tall = drawn(&world, 80, rows);
+        assert!(
+            has(&tall, "penance") && has(&tall, "@ or Esc close"),
+            "{tall:#?}"
+        );
+        // A row shorter, it is left out, and the rows below it keep their places on the sheet.
+        let short = drawn(&world, 80, rows - 1);
+        for needle in [
+            "Faith",
+            "Standing",
+            "Weight",
+            "Burdened over",
+            "@ or Esc close",
+        ] {
+            assert!(has(&short, needle), "{needle}: {short:#?}");
+        }
+        assert!(!has(&short, "penance"), "{short:#?}");
     }
 
     #[test]
