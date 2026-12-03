@@ -9,7 +9,7 @@ use super::ast::{
     Field, Grace, GraceItem, Length, Mark, Note, Rest, Span, SymbolToken, TextMark, Tie, Tuplet,
     UserDefinition,
 };
-use super::decoration::{Answer, answer, is_listed};
+use super::decoration::{Answer, answer, is_standard};
 use super::field;
 use super::source::{Ch, Cursor, Sink, text_of};
 use super::state::{Place, State};
@@ -826,7 +826,7 @@ impl Parser<'_, '_, '_> {
             return false;
         };
         let name: String = rest[..end].iter().map(|ch| ch.c).collect();
-        !name.is_empty() && is_listed(&name)
+        !name.is_empty() && is_standard(&name)
     }
 
     /// The decorations that would change what sounds and are not played yet (design §4.4).

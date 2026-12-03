@@ -101,6 +101,19 @@ fn a_version_field_sets_the_reading_for_its_tune_or_the_tunes_after_it() {
 }
 
 #[test]
+fn a_version_field_after_2_1_is_refused_as_the_first_line_is() {
+    for text in [
+        "%abc-2.1\nX:1\nT:t\nI:abc-version 2.2\nK:C\nC\n",
+        "X:1\nT:t\nI:abc-version 3.0\nK:C\nC\n",
+        "%abc-2.1\nI:abc-version 2.10\n\nX:1\nT:t\nK:C\nC\n",
+    ] {
+        let errors = parse(text).unwrap_err();
+        assert_eq!(errors.errors.len(), 1, "{text:?}");
+        assert_eq!(errors.errors[0].section, "3.1.17", "{text:?}");
+    }
+}
+
+#[test]
 fn a_bar_that_does_not_add_up_is_an_error_strictly_and_a_warning_loosely() {
     let body = "M:2/4\nL:1/4\nK:C\nC D|E|F G A|B c|]\n";
     let strict = format!("%abc-2.1\nX:1\nT:t\n{body}");

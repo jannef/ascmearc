@@ -88,10 +88,11 @@ read such files (#2433, 2026-12-02); before, they were refused at line 1.
 
 **Which reading.** The first line decides for the file (`AbcFile::reading`), and
 `I:abc-version` (§3.1.17) for the tunes after it, in a file header or in the deprecated
-defaults, or for one tune, in its header (`Tune::reading`): 2.1 or later strict, 2.0 or less
+defaults, or for one tune, in its header (`Tune::reading`): 2.1 strict, 2.0 or less
 loose. In a tune's body it may not change the reading (an error: the music before it was
 already read). A first line after 2.1 (`%abc-2.2`), or one that starts `%abc` and is not a
-version (`%abc-x`), is an error: nothing tells what a later version means. A first line that
+version (`%abc-x`), is an error: nothing tells what a later version means; so is an
+`I:abc-version` after 2.1. A first line that
 does not start `%abc` is the file's first line of content.
 
 **What it relaxes.** Only rules a strict reading needs and a loose one can do without; each

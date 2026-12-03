@@ -156,11 +156,18 @@ pub(crate) fn parse(
         },
         "abc-version" => {
             // §2.1, §3.1.17: a tune, or the file header for the tunes after it, may name its
-            // own version: 2.1 or later is read strictly, 2.0 or less loosely (§12.2). It
-            // changes the reading only where the music is still to come.
+            // own version: 2.1 is read strictly, 2.0 or less loosely (§12.2), and a later one
+            // is refused as on the first line (nothing tells what it means). It changes the
+            // reading only where the music is still to come.
             let Some(v) = version(text) else {
                 fail!("3.1.17", format!("`{text}` is not a version: `2.1`"));
             };
+            if v > (2, 1) {
+                fail!(
+                    "3.1.17",
+                    format!("version `{text}` is after ABC 2.1, the one read here: write `2.1`"),
+                );
+            }
             let reading = if v < (2, 1) {
                 Reading::Loose
             } else {
