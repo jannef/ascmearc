@@ -18,7 +18,8 @@ Part of the design document; the index is [`specification.md`](../specification.
 - The engine and framework are done. The game grows feature by feature on top of them; each feature's rules live in its own section of this document.
 - This document states rules and intent. How they are built is in `docs/dev/`; the exact numbers are in the data and in the player wiki.
 - Rules are stated in the game's own terms. Concepts borrowed from other games (D&D, ADOM, Path of Exile) are named where they are the model and nowhere else.
-- No softlocks: while the character lives, the story's victory stays reachable; no failed roll or lost item closes the way to it. Death ends the run and is not a softlock.
+- A run ends by death or by leaving. A campaign's endings are places where the character may leave it: leaving ends the run, a victory or a loss by what the character carries and has done, and the character lives on.
+- No softlocks: while the character lives, the story's victory stays reachable; no failed roll or lost item closes the way to it. Leaving is always open where an ending stands, so a run is never stranded. Death ends the run and is not a softlock.
 - Hidden numbers stay hidden in the game: modifiers, rolls, chances, creatures' stats, speed, and the like are told in words or not at all. The wiki states every one of them exactly: the game is vague, the wiki is accurate.
 - Player text never says that randomness comes from a seed. To the player it is chance, fate, or luck.
 

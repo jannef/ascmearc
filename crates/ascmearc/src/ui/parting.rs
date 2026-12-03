@@ -37,7 +37,7 @@ pub(crate) fn on_parting(screens: &mut Screens, watch: &mut [Seen; 2]) {
     if !(run_changed || screens_changed) {
         return;
     }
-    if game.world.death().is_some() || !screens.stack.is_empty() {
+    if game.world.run_over() || !screens.stack.is_empty() {
         return;
     }
     if let Some(view) = game.world.perception().parting() {
