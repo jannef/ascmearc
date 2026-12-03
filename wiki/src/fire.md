@@ -20,13 +20,33 @@ The overworld map never burns.
 
 ## How it spreads
 
-Each burning cell sets everything burnable on the eight cells around it alight after a while.
-How long depends on what is burning: dry grass passes the fire on in a single turn, so a dry
-meadow goes up fast, while a tree burns for two minutes and passes it on slowly. Fire spreads
-from cell to cell in game time, not by your turns, so it keeps burning while you
-[rest](resting.md#how-resting-works), and the result is the same however long you wait.
+Fire spreads to whatever burns on the eight cells around a burning cell, but not at once. A cell
+catches only after it has stood next to fire for a while without a break: its **catch time**. If
+every fire beside it burns out first, it does not catch.
+
+How long a fire burns depends on what is burning. Dry grass flares up and is gone in two turns,
+while a tree burns for two minutes:
 
 {{#include generated/fire-burnable.md}}
+
+The catch time depends on what would catch and on the [weather](weather.md#how-the-weather-changes)
+over it. Rain does not put a fire out: a cell that is burning burns to its end. But wet ground
+takes much longer to catch. In rain, a burning patch of grass dies out before the grass beside it
+catches, so a grass fire does not sweep the field. A burning tree lasts long enough to light the
+grass around it, and a forest still burns, slowly. In heavy rain even a tree burns out alone.
+
+Under a roof, underground, and in dungeons there is no weather, so the clear-weather times apply.
+The catch times, in seconds:
+
+{{#include generated/fire-catch.md}}
+
+> **Example: a tree in the rain.** A tree beside grass catches fire while it rains. The grass
+> needs 60 seconds next to fire to catch in rain, and the tree burns for 120, so the grass
+> catches after 60 seconds and burns for 24. The grass beyond it stands next to that fire for
+> only those 24 seconds, short of its 60, so the fire stops there.
+
+Fire spreads from cell to cell in game time, not by your turns, so it keeps burning while you
+[rest](resting.md#how-resting-works), and the result is the same however long you wait.
 
 A burning web that covered grass or other ground leaves that ground behind, and if it burns, it
 catches in turn.

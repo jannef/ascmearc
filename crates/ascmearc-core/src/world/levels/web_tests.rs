@@ -58,7 +58,7 @@ fn the_shipped_rules_load() {
     let content = crate::test_support::builtin();
     let rules = content.webs().expect("data/rules/webs.toml");
     let burn = content.terrain(rules.web).burn.expect("a web burns");
-    assert_eq!((burn.burns, burn.spreads), (12, 6));
+    assert_eq!((burn.burns, burn.catch.clear), (12, 6));
     assert_eq!(content.terrain(rules.web).id, "web");
     assert_eq!(content.terrain(burn.burning).id, "burning_web");
     assert_eq!(burn.leaves, None, "it burns away to its ground");

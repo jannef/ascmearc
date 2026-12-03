@@ -16,5 +16,5 @@ step_noise = 80
 
 [terrain.burn]
 burns = 12
-spreads = 6
+catch = { clear = 6, overcast = 8, rain = 30, heavy_rain = 90 }
 burning = "burning_web"

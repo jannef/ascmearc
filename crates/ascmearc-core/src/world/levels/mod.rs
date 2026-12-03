@@ -30,6 +30,7 @@ cfg_if! {
         mod endless_tests;
         mod escape_tests;
         mod everlasting_tests;
+        mod fire_exposure_tests;
         mod fire_tests;
         mod firewalk_tests;
         mod footing_tests;

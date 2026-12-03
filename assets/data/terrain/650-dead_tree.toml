@@ -9,6 +9,6 @@ height = 2
 
 [terrain.burn]
 burns = 60
-spreads = 12
+catch = { clear = 12, overcast = 18, rain = 45, heavy_rain = 150 }
 leaves = "burnt_tree"
 burning = "burning_tree"
