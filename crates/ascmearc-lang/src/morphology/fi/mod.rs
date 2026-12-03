@@ -1,24 +1,117 @@
-//! `fi`: Finnish as a [`Morphology`] (`docs/design/localization.md` §7.3; the developer notes
-//! are `docs/dev/localization.md` "The `fi` module"). Nouns and adjectives inflect by their Kotus
-//! class (`miekka/9*A`), with consonant gradation, vowel harmony, and the plural stems, into the
-//! fourteen cases, singular and plural, with or without a possessive suffix; the words are
-//! inflected by the `ascmearc-fi` crate when a template asks, never expanded ahead. This module
-//! puts a [`Phrase`] together from them, and is the one place a form name (`pl_ill_nsa`) maps to
-//! the crate's typed values (`CASES`, [`POSSESSIVES`]). A phrase's adjectives agree with its head, a genitive qualifier comes first,
-//! and the player is a pronoun in the case asked. A count shows only where the template asks
-//! for it (owner review 2, #2073): a plain case says several in the plural with no numeral, as
-//! English's `the` does ("nuoliin", "etiäisille"), and the `counted_` forms put the numeral
-//! before a partitive, as English's `a` does ("kolmeen nuoleen"). The total object (`acc`) is
-//! the genitive for one thing and the plural nominative for several ("pudotat tikarin",
-//! "nappaat nuolet"), `counted_acc` the numeral with the partitive ("pudotat kolme nuolta"),
-//! `sinut` for the player.
-//! An owner is a genitive before the phrase ("peikon pitkämiekka"), the player as owner a
-//! possessive suffix ("pitkämiekkasi"); a part's material makes a compound adjective
-//! ("smaragdiponsinen"). A word plural in meaning (English's `many`, "liekit") is said in the
-//! plural uncounted and counted as any noun ("kolme liekkiä"); a word with no singular (the
-//! lexicon's `plural_only`, "sakset") is plural in every case and counted with the plural
-//! numeral ("kolmet sakset").
-//! Total: a word the rules refuse renders as written; nothing here panics on file data.
+//! `fi`: Finnish as a [`Morphology`]. Nouns and adjectives inflect by their Kotus class, with
+//! consonant gradation, vowel harmony, and the plural stems, into the fourteen cases, singular
+//! and plural, with or without a possessive suffix. The words are inflected by the `ascmearc-fi`
+//! crate when a template asks, never expanded ahead; this module puts a [`Phrase`] together from
+//! them and maps each form name (`pl_ill_nsa`) to that crate's typed values. Rendering is total:
+//! a word the rules refuse is said as written, and nothing here panics on any input.
+//!
+//! ```
+//! use ascmearc_lang::{LexWord, MapLexicon, Morphology, Phrase, Register, fi::Fi};
+//!
+//! let words = MapLexicon::default().with("sword", LexWord::new("pitkä|miekka/9*A"));
+//! let three = Phrase::id("sword").count(3);
+//! let say = |form| Fi::default().phrase(&three, form, &words, &Register::default()).unwrap();
+//! assert_eq!(say("ill"), "pitkämiekkoihin");
+//! assert_eq!(say("counted_ill"), "kolmeen pitkämiekkaan");
+//! assert_eq!(say("acc"), "pitkämiekat");
+//! assert_eq!(say("counted_acc"), "kolme pitkämiekkaa");
+//! assert_eq!(say("pl_ade_si"), "pitkämiekoillasi");
+//! ```
+//!
+//! # Lexicon words
+//!
+//! A [`LexWord`]'s base is one or more space-separated words, each `<base>/<class>[*<letter>]`:
+//! the Kotus class (1–49) and, where the word gradates, its gradation letter (A–M). Every word
+//! with a class inflects and agrees (`pitkä/10 miekka/9*A`: "pitkällä miekalla"); a word without
+//! one is said as written. A `|` joins the parts of a compound, of which the last inflects and
+//! sets the vowel harmony (`pitkä|miekka/9*A`: "pitkämiekkaan").
+//!
+//! - **`forms`** overrides any generated form by its full name (`par = "hiittä"`), and `loc =
+//!   "ine"` makes the word's place an interior ([`LOC`]).
+//! - **`harmony`** ([`FiWord::harmony`](crate::FiWord::harmony)) fixes the vowel series of every
+//!   word of the entry where the rule would misjudge a loan word (`oliivi|öljy/1` with back
+//!   harmony: "oliiviöljyssa").
+//! - **`proper`** with no class makes the entry a name, inflected as Finnish inflects a foreign
+//!   one: the last word takes the endings by its last letter, with no gradation and no stem
+//!   change ("Bran": "Braniin"); the words before it stay as written. A proper entry with classes
+//!   is a name whose words agree (`Musta/10 Wystan/5`: "Mustaan Wystaniin"). A
+//!   [`Word::Literal`] head is always such a name. A name is never counted.
+//! - **`plural_only`** ([`FiWord::plural_only`](crate::FiWord::plural_only)) is a word with no
+//!   singular (`saksi/7`: "sakset"): plural in every case, and counted with the plural numeral,
+//!   numeral and noun agreeing ("kolmet sakset", "kolmissa saksissa").
+//! - **`many`** ([`LexWord::many`]), a word plural in meaning, is said in the plural uncounted
+//!   ("liekit") and counted as any noun ("kolme liekkiä").
+//!
+//! An entry the `ascmearc-fi` crate refuses (no class, a class it lacks, a letter or a shape
+//! that does not fit the class) is said as written in every form, its class marks removed and
+//! its compounds joined: one bad entry costs one word's grammar. [`Morphology::parse_word`] says
+//! why it was refused, for a checker.
+//!
+//! # Form names
+//!
+//! A template names a form in a placeholder, `{what:ill}`; [`Fi::forms`](Morphology::forms)
+//! lists all 247.
+//!
+//! - **The cases** ([`CASES`]): `nom gen par ine ela ill ade abl all ess tra abe com ins`, the
+//!   singular. With `pl_` the plural (`pl_gen`); `com` and `ins` are plural only and take no
+//!   `pl_`.
+//! - **A possessive suffix** ([`POSSESSIVES`]): `_ni _si _nsa _mme _nne` after a case
+//!   (`ade_si`, "with your …"; `pl_ill_nsa`); `ins` takes none.
+//! - **The total object**, [`ACC`]: the genitive for one thing ("tikarin"), the plural
+//!   nominative for several, or for a word plural in meaning or with no singular ("nuolet",
+//!   "sakset"), and `sinut` for [`Person::You`]. It takes `pl_` and a
+//!   suffix like a case.
+//! - **A counted case**, [`COUNTED`]`_` and a singular case or `acc` (`counted_ill`,
+//!   `counted_acc_si`): see "Counts" below.
+//! - **The others** ([`OTHER_FORMS`]): `bare` and `name` (the nominative, plural for a count
+//!   over one, with no numeral), `counted` (`counted_nom`), [`LOC`] (a place's local case), `num`
+//!   and `ord` (a number), and the `label` every language has.
+//!
+//! A form whose first letter is upper-case capitalizes the result (`{who:Nom}`).
+//!
+//! # Counts
+//!
+//! A count shows only where the template asks for it. A plain case of several is the plural with
+//! no numeral ("nuoliin", "nuolet"), as English's "the arrows". A `counted_` case puts the
+//! numeral first: after a nominative numeral the words are in the partitive ("kolme nuolta"),
+//! after any other they agree with it ("kolmeen nuoleen"), as English's "three arrows". One
+//! thing is the same in both. The numerals 0 to the language's `number_words` (at most 19) are
+//! words that decline; beyond, digits ("13 nuoleen"). A `pl_` form ignores the count;
+//! `counted_pl_` and `counted_com` do not exist.
+//!
+//! A phrase's `number` feature ([`Morphology::plural`]) is plural for several, for a
+//! `plural_only` word, and for a `many` word, and singular for a name and for `Person::You`, so
+//! a template picks the verb by it: `by = "what.number"`, "Nuolesi ruostuvat".
+//!
+//! # Phrase order
+//!
+//! [the owner] [genitive qualifiers] [adjectives and materials] head [`, jossa lukee X`]
+//! [(notes)] [, base]:
+//!
+//! - **The owner** ([`Phrase::owned_by`]) is its genitive before the whole phrase, numeral
+//!   included: "peikon kolme nuolta". The reader as owner (`Person::You`) is no word but the
+//!   suffix `-si` on the head: "pitkämiekkasi", "kolme nuoltasi"; a suffix the template asks for
+//!   wins.
+//! - **[`Modifier::Of`]** is a genitive singular before the adjectives, not agreeing: "karhun".
+//! - **[`Modifier::Adjective`] and [`Modifier::Material`]** agree with the head in case and
+//!   number. **[`Modifier::Part`]** is a compound adjective, agreeing: the material's lexicon
+//!   `compound` form (else its base) joined to the part's `adjective` form ("smaragdiponsinen").
+//!   **[`Modifier::Made`]** is the material's word as an agreeing adjective right before the
+//!   head, or, for a head whose lexicon `forms` say `made = "compound"`, the material's
+//!   `compound` form joined to its front.
+//! - **[`Modifier::Label`]**: a literal label is said after the head, ", jossa lukee X"
+//!   (`joissa` in the plural); a label that is a lexicon word is an adjective.
+//! - **[`Note`]s**: tags in one parenthesis, "(taika, kirottu)"; charges "(7 latausta)", "(1
+//!   lataus)", "(tyhjä)"; a base phrase after a comma, in the same case.
+//!
+//! [`Person::You`] is the second-person pronoun in the case asked, whatever
+//! the head ("sinuun"), through the register.
+//!
+//! # Numbers and lists
+//!
+//! `num` says 0 to `number_words` in words, digits beyond; `ord` says 1–12 in words
+//! ("ensimmäinen" … "kahdestoista"), else "13.". Lists join with ", " and `ja` or `tai`, with no
+//! comma before the conjunction. Number words go through the register.
 
 #[cfg(test)]
 mod tests;
@@ -39,20 +132,21 @@ type Entry = ascmearc_fi::Word;
 /// The forms besides the cases: `bare` and `name` (the nominative, plural for a count over one),
 /// `counted` (the numeral and the partitive, [`COUNTED`] alone), `loc` (a place's local case,
 /// [`LOC`]), `num`, `ord`. The total object `acc` (with `pl_` and a possessive suffix like a
-/// case) and the `counted_` cases are listed with the cases by [`Form::all`].
+/// case) and the `counted_` cases are among the case forms ([`Morphology::forms`] lists all).
 pub const OTHER_FORMS: &[&str] = &["bare", "counted", "loc", "name", "num", "ord"];
 
-/// The local case a place takes, "at the …" (owner review 3): the adessive ("alasimella",
+/// The local case a place takes, "at the …": the adessive ("alasimella",
 /// "lähteellä") unless the word's `forms` say `loc = "ine"`, the inessive for an interior
 /// ("vuorisolassa", "kaivoksessa"). A template says `{station:loc}` and the lexicon chooses.
 pub const LOC: &str = "loc";
 
 /// The total object's form name: the genitive for one thing ("tikarin"), the plural nominative
 /// for several or for a word plural in meaning or with no singular ("nuolet", "liekit",
-/// "sakset"), `sinut` for the player. `counted_acc` counts several ("kolme nuolta").
+/// "sakset"), `sinut` for [`Person::You`]. `counted_acc` counts several
+/// ("kolme nuolta").
 pub const ACC: &str = "acc";
 
-/// The prefix of a case form that says the count (owner review 2, #2073): `counted_ill`
+/// The prefix of a case form that says the count: `counted_ill`
 /// "kolmeen nuoleen", `counted_acc` "kolme nuolta", `counted_acc_si` "kolme nuoltasi"; `counted`
 /// alone is `counted_nom`. A plain case says several in the plural with no numeral, as
 /// English's `the` does ("nuoliin"), so a count appears only where English shows one.
@@ -366,7 +460,7 @@ fn form_name(plural: bool, case: Case, poss: Option<Possessive>) -> String {
     name
 }
 
-/// The second-person pronoun by case: what a phrase of the player renders as.
+/// The second-person pronoun by case: what a phrase in [`Person::You`] renders as.
 fn you(case: Case) -> &'static str {
     match case {
         Case::Nominative | Case::Comitative | Case::Instructive => "sinä",
@@ -388,6 +482,7 @@ fn you(case: Case) -> &'static str {
 const YOU_ACC: &str = "sinut";
 
 impl Fi {
+    /// Finnish that says counts up to `number_words` in words (at most 19), digits beyond.
     pub fn new(number_words: u32) -> Self {
         Self { number_words }
     }
@@ -541,7 +636,7 @@ impl Fi {
         }
     }
 
-    /// Whose it is: the owner's genitive before the phrase ("peikon "), or, for the player, no
+    /// Whose it is: the owner's genitive before the phrase ("peikon "), or, for `You`, no
     /// word and the possessive suffix `-si` on the head ("pitkämiekkasi").
     fn owner(
         &self,

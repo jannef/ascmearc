@@ -34,11 +34,17 @@ use std::fmt;
 /// A plural category: the names CLDR gives the forms a count can take.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Category {
+    /// `zero`.
     Zero,
+    /// `one`: 1 in English, and whatever counts a language says as one.
     One,
+    /// `two`.
     Two,
+    /// `few`.
     Few,
+    /// `many`.
     Many,
+    /// `other`: every count no rule of the language matches.
     Other,
 }
 

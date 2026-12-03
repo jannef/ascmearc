@@ -3,7 +3,7 @@
 //! every message, never a panic, never an unchecked index on file data, and no state of the
 //! program's, so wording can never feed back into it. A template that is missing or fails to
 //! render falls back along the chain ([`render_chain`]), and past its end to the message id itself
-//! (`[combat.hit]`).
+//! (`[door.opens]`).
 
 use crate::lang::{LangError, LangFile};
 use crate::lexicon::{Layered, Lexicon, MapLexicon};
@@ -70,12 +70,20 @@ pub enum RenderError {
     MissingRole(String),
     /// No variant for the value of the feature, and no `else`.
     NoVariant {
+        /// The role the variants select on.
         role: String,
+        /// The feature they select on.
         feature: String,
+        /// The feature's value, if the argument has the feature.
         value: Option<String>,
     },
     /// The morphology has no rule for the form.
-    Form { role: String, error: FormError },
+    Form {
+        /// The role whose argument was to be said.
+        role: String,
+        /// Why the morphology refused.
+        error: FormError,
+    },
 }
 
 impl fmt::Display for RenderError {
@@ -100,6 +108,37 @@ impl fmt::Display for RenderError {
 impl std::error::Error for RenderError {}
 
 /// One language, ready to render.
+///
+/// A language is made from its [`LangFile`] and a morphology module ([`Language::from_file`]),
+/// and given its templates: from template files, or in code ([`Language::define`]). A message it
+/// has no template for renders in the next language of a chain ([`render_chain`]), else as its
+/// id.
+///
+/// ```
+/// use ascmearc_lang::{
+///     LangFile, Language, LexWord, Line, MapLexicon, MessageId, Morphologies, Msg, Phrase,
+///     Template, render_chain, written_key,
+/// };
+///
+/// let modules = Morphologies::default();
+/// let mut english = Language::from_file(&LangFile::new("English", "en", "en"), &modules).unwrap();
+/// english.define("door.opens", Template::Line(Line::parse("{door:The} opens.")));
+/// english.define("door.locked", Template::Line(Line::parse("{door:The} is locked.")));
+/// let mut finnish = Language::from_file(&LangFile::new("suomi", "fi", "fi"), &modules).unwrap();
+/// finnish.define("door.opens", Template::Line(Line::parse("{door:Nom} aukeaa.")));
+///
+/// let english_words = MapLexicon::default().with("door", LexWord::new("door"));
+/// let finnish_words = MapLexicon::default().with("door", LexWord::new("ovi/7"));
+/// let opens = Msg::new(MessageId::new("door.opens")).role("door", Phrase::id("door"));
+/// assert_eq!(finnish.render(&opens, &finnish_words, &written_key), "Ovi aukeaa.");
+///
+/// // Finnish has no `door.locked`: the chain falls back to English, then to the id.
+/// let locked = Msg::new(MessageId::new("door.locked")).role("door", Phrase::id("door"));
+/// let chain = [&finnish, &english];
+/// assert_eq!(render_chain(&chain, &locked, &english_words, &written_key), "The door is locked.");
+/// let creaks = Msg::new(MessageId::new("door.creaks"));
+/// assert_eq!(render_chain(&chain, &creaks, &english_words, &written_key), "[door.creaks]");
+/// ```
 pub struct Language {
     code: String,
     name: String,
@@ -237,26 +276,32 @@ impl Language {
         &self.lines
     }
 
+    /// The language's code (`lang.toml`'s `code`).
     pub fn code(&self) -> &str {
         &self.code
     }
 
+    /// The language's name in its own language.
     pub fn name(&self) -> &str {
         &self.name
     }
 
+    /// The code of the language to fall back on, if any.
     pub fn fallback(&self) -> Option<&str> {
         self.fallback.as_deref()
     }
 
+    /// The morphology module.
     pub fn morphology(&self) -> &dyn Morphology {
         self.morphology.as_ref()
     }
 
+    /// The templates read from template files (`Language::add_templates`).
     pub fn templates(&self) -> &Templates {
         &self.templates
     }
 
+    /// The registers.
     pub fn registers(&self) -> &Registers {
         &self.registers
     }

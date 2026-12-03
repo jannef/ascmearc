@@ -38,6 +38,8 @@
 //! given. The module judges a word's shape, not its meaning: a word that fits its class inflects
 //! by it. Nothing here panics on any input.
 
+#![deny(missing_docs)]
+
 mod case;
 mod classes;
 mod inflect;
@@ -46,6 +48,11 @@ mod word;
 
 #[cfg(test)]
 mod tests;
+
+/// The README's quick start, compiled and run as a doctest.
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct ReadmeQuickStart;
 
 pub use case::{Case, Number, Possessive};
 pub use inflect::Harmony;

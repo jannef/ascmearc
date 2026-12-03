@@ -1,6 +1,6 @@
 [package]
 name = "ascmearc-lang"
-description = "Messages and phrases rendered in any language: the message model (ids, arguments, phrases), the template renderer, and the morphology modules (en, fi, generic). Plain Rust, no I/O (docs/dev/localization.md)."
+description = "Messages and phrases rendered in any language: the message model (ids, arguments, phrases), the template renderer, and the morphology modules (en, fi, generic). Plain Rust, no I/O."
 version.workspace = true
 edition.workspace = true
 # Measured, not the workspace's pinned toolchain: `let` chains (docs/dev/releases.md "Minimum

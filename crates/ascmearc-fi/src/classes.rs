@@ -1,6 +1,5 @@
 //! The Kotus inflection classes of nominals (Kotus, "Nykysuomen sanalista", types 1–49): the word
-//! shape each accepts and how its stems come from the lemma (`docs/dev/localization.md` "The
-//! `fi` module"). A class is one row of [`SPECS`] and one arm of [`stems`]; the forms themselves
+//! shape each accepts and how its stems come from the lemma. A class is one row of [`SPECS`] and one arm of [`stems`]; the forms themselves
 //! are built from the stems in [`crate::inflect`]. Verified against the Wiktionary oracle in
 //! `tests/oracle.toml`, class by class.
 
