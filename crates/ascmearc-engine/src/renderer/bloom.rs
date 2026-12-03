@@ -244,48 +244,53 @@ impl Bloom {
         self.size
     }
 
-    /// The passes after the scene was drawn into [`Bloom::scene`]: the result goes to
-    /// `screen`, read where `warp` moves it. The exposure takes a step at `rates`
-    /// ([`exposure::rates`](super::exposure::rates)).
-    #[expect(clippy::too_many_arguments, reason = "the frame's parts, each once")]
-    pub(super) fn run(
-        &self,
+    /// The passes' parameters for a frame: the map's cells `cell_height` pixels tall, the
+    /// screen read where `warp` moves it, and the exposure's step at `rates`
+    /// ([`exposure::rates`](super::exposure::rates)). Before [`Bloom::run`].
+    pub(super) fn write(
+        &mut self,
         gpu: &Gpu,
-        pipelines: &Pipelines,
-        encoder: &mut wgpu::CommandEncoder,
-        frame: &wgpu::BindGroup,
         cell_height: f32,
         rates: [f32; 2],
         warp: Option<&Warp>,
-        screen: &wgpu::TextureView,
     ) {
         let texel = |size: [u32; 2]| size.map(|side| 1.0 / side as f32);
         let [u, v] = texel(self.half);
         let [s, t] = texel(self.quarter);
-        let write = |pass: &Pass, texel, step, (sigma, reach), gain| {
+        let write = |pass: &mut Pass, texel, step, (sigma, reach), gain| {
             let params = bytes::bloom(texel, step, sigma, reach, gain, rates);
             pass.params.write(gpu, &params);
         };
         let tight = blur_size(BLOOM_SIGMA, cell_height, TIGHT_SCALE);
         let wide = blur_size(BLOOM_WIDE_SIGMA, cell_height, WIDE_SCALE);
         let none = [0.0; 2];
-        write(&self.bright, [u, v], none, tight, none);
-        write(&self.blurs[0], [u, v], [u, 0.0], tight, none);
-        write(&self.blurs[1], [u, v], [0.0, v], tight, none);
-        write(&self.blurs[2], [s, t], none, (1.0, 0), none);
-        write(&self.blurs[3], [s, t], [s, 0.0], wide, none);
-        write(&self.blurs[4], [s, t], [0.0, t], wide, none);
+        write(&mut self.bright, [u, v], none, tight, none);
+        write(&mut self.blurs[0], [u, v], [u, 0.0], tight, none);
+        write(&mut self.blurs[1], [u, v], [0.0, v], tight, none);
+        write(&mut self.blurs[2], [s, t], none, (1.0, 0), none);
+        write(&mut self.blurs[3], [s, t], [s, 0.0], wide, none);
+        write(&mut self.blurs[4], [s, t], [0.0, t], wide, none);
         let mut source = self.quarter;
-        for (pass, (_, size)) in self.reduces.iter().zip(&self.reduced) {
+        for (pass, (_, size)) in self.reduces.iter_mut().zip(&self.reduced) {
             write(pass, texel(*size), texel(source), tight, none);
             source = *size;
         }
-        write(&self.adapt, [1.0; 2], none, tight, none);
+        write(&mut self.adapt, [1.0; 2], none, tight, none);
         let gain = [BLOOM_GAIN, BLOOM_WIDE_GAIN];
         let (sigma, reach) = tight;
         let params = bytes::composite(texel(self.size), none, sigma, reach, gain, rates, warp);
         self.composite.params.write(gpu, &params);
+    }
 
+    /// The passes after the scene was drawn into [`Bloom::scene`], at the parameters
+    /// [`Bloom::write`] gave them: the result goes to `screen`.
+    pub(super) fn run(
+        &self,
+        pipelines: &Pipelines,
+        encoder: &mut wgpu::CommandEncoder,
+        frame: &wgpu::BindGroup,
+        screen: &wgpu::TextureView,
+    ) {
         let [bright, across, tight] = &self.halves;
         let [small, wide_across, wide] = &self.quarters;
 

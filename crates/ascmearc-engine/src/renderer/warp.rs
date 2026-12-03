@@ -70,20 +70,23 @@ impl Warped {
         self.size
     }
 
-    /// The scene, read where `warp` moves it, into `screen`.
-    pub(super) fn run(
-        &self,
-        gpu: &Gpu,
-        pipelines: &Pipelines,
-        encoder: &mut wgpu::CommandEncoder,
-        frame: &wgpu::BindGroup,
-        warp: &Warp,
-        screen: &wgpu::TextureView,
-    ) {
+    /// The pass's parameters for a frame: the scene read where `warp` moves it. Before
+    /// [`Warped::run`].
+    pub(super) fn write(&mut self, gpu: &Gpu, warp: &Warp) {
         let texel = self.size.map(|side| 1.0 / side as f32);
         let none = [0.0; 2];
         let params = bytes::composite(texel, none, 1.0, 0, none, [1.0; 2], Some(warp));
         self.composite.params.write(gpu, &params);
+    }
+
+    /// The scene, read as [`Warped::write`] said, into `screen`.
+    pub(super) fn run(
+        &self,
+        pipelines: &Pipelines,
+        encoder: &mut wgpu::CommandEncoder,
+        frame: &wgpu::BindGroup,
+        screen: &wgpu::TextureView,
+    ) {
         (self.composite).draw(encoder, &pipelines.composite, frame, screen);
     }
 }

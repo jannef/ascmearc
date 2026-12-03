@@ -3,7 +3,9 @@
 //!
 //! **The layouts are fixed.** Group 0 is the frame's (`frame.wgsl`: the screen's size and the
 //! time), the same for every pipeline. Group 1 is the layer's own: its parameters at binding 0
-//! and its textures after them, at the numbers its shader's `@binding`s name.
+//! and its textures after them, at the numbers its shader's `@binding`s name. Each entry is
+//! visible only to the stages that read it (Metal binds an entry once a stage it is visible to,
+//! at every bind group set); `shaders.rs`'s tests check every layout against its shaders.
 //!
 //! Every scene pipeline (the console, the glow, the particles, the free glyphs, the tint) is
 //! built twice: for
@@ -15,7 +17,9 @@
 
 use super::bytes::{GLOW_VERTEX, GLYPH_INSTANCE};
 use super::shaders;
-use wgpu::{BindGroupLayout, BindGroupLayoutEntry, BindingType, RenderPipeline, TextureFormat};
+use wgpu::{
+    BindGroupLayout, BindGroupLayoutEntry, BindingType, RenderPipeline, ShaderStages, TextureFormat,
+};
 
 /// A free glyph's attributes, by shader location (`free_glyph.wgsl`'s `Instance`): the
 /// corners, the turn, the colour, the glyph, the three bands, the morph, the shape light's tilt,
@@ -86,18 +90,26 @@ pub(super) struct Pipelines {
     pub frost: RenderPipeline,
 }
 
-fn entry(binding: u32, ty: BindingType) -> BindGroupLayoutEntry {
+/// The stages a layout entry is visible to: on Metal an entry is bound once for each, so each
+/// names only the stages whose shaders read it (`shaders.rs`'s tests hold every layout to its
+/// shaders' uses).
+const V: ShaderStages = ShaderStages::VERTEX;
+const F: ShaderStages = ShaderStages::FRAGMENT;
+const VF: ShaderStages = ShaderStages::VERTEX_FRAGMENT;
+
+const fn entry(binding: u32, visibility: ShaderStages, ty: BindingType) -> BindGroupLayoutEntry {
     BindGroupLayoutEntry {
         binding,
-        visibility: wgpu::ShaderStages::VERTEX_FRAGMENT,
+        visibility,
         ty,
         count: None,
     }
 }
 
-fn uniform(binding: u32) -> BindGroupLayoutEntry {
+const fn uniform(binding: u32, stages: ShaderStages) -> BindGroupLayoutEntry {
     entry(
         binding,
+        stages,
         BindingType::Buffer {
             ty: wgpu::BufferBindingType::Uniform,
             has_dynamic_offset: false,
@@ -107,9 +119,10 @@ fn uniform(binding: u32) -> BindGroupLayoutEntry {
 }
 
 /// A table of rows the shaders read.
-fn rows(binding: u32) -> BindGroupLayoutEntry {
+const fn rows(binding: u32, stages: ShaderStages) -> BindGroupLayoutEntry {
     entry(
         binding,
+        stages,
         BindingType::Buffer {
             ty: wgpu::BufferBindingType::Storage { read_only: true },
             has_dynamic_offset: false,
@@ -118,9 +131,14 @@ fn rows(binding: u32) -> BindGroupLayoutEntry {
     )
 }
 
-fn texture(binding: u32, sample_type: wgpu::TextureSampleType) -> BindGroupLayoutEntry {
+const fn texture(
+    binding: u32,
+    stages: ShaderStages,
+    sample_type: wgpu::TextureSampleType,
+) -> BindGroupLayoutEntry {
     entry(
         binding,
+        stages,
         BindingType::Texture {
             sample_type,
             view_dimension: wgpu::TextureViewDimension::D2,
@@ -130,28 +148,117 @@ fn texture(binding: u32, sample_type: wgpu::TextureSampleType) -> BindGroupLayou
 }
 
 /// A texture read by texel (`textureLoad`): coverage, colours, light.
-fn texels(binding: u32) -> BindGroupLayoutEntry {
+const fn texels(binding: u32, stages: ShaderStages) -> BindGroupLayoutEntry {
     let filterable = false;
-    texture(binding, wgpu::TextureSampleType::Float { filterable })
+    texture(
+        binding,
+        stages,
+        wgpu::TextureSampleType::Float { filterable },
+    )
 }
 
 /// A texture read through a filtering sampler.
-fn filtered(binding: u32) -> BindGroupLayoutEntry {
+const fn filtered(binding: u32, stages: ShaderStages) -> BindGroupLayoutEntry {
     let filterable = true;
-    texture(binding, wgpu::TextureSampleType::Float { filterable })
+    texture(
+        binding,
+        stages,
+        wgpu::TextureSampleType::Float { filterable },
+    )
 }
 
 /// A texture of bytes read as integers.
-fn uints(binding: u32) -> BindGroupLayoutEntry {
-    texture(binding, wgpu::TextureSampleType::Uint)
+const fn uints(binding: u32, stages: ShaderStages) -> BindGroupLayoutEntry {
+    texture(binding, stages, wgpu::TextureSampleType::Uint)
 }
 
-fn sampler(binding: u32) -> BindGroupLayoutEntry {
+const fn sampler(binding: u32, stages: ShaderStages) -> BindGroupLayoutEntry {
     entry(
         binding,
+        stages,
         BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
     )
 }
+
+/// Group 0, `frame.wgsl`: the frame's parameters (only the vertex stages place things on the
+/// screen by it).
+pub(super) const FRAME_ENTRIES: &[BindGroupLayoutEntry] = &[uniform(0, V)];
+
+/// `console.wgsl` and `lighting.wgsl`: the parameters, the crisp atlas, the four per-cell
+/// textures, the smooth atlas and its sampler, the animation table, the light, its flags, the
+/// point sources, and their reach; `burn.wgsl`: the burn mask's parameters and its field. All
+/// read per pixel.
+pub(super) const CONSOLE_ENTRIES: &[BindGroupLayoutEntry] = &[
+    uniform(0, F),
+    texels(1, F),
+    uints(2, F),
+    texels(3, F),
+    texels(4, F),
+    uints(5, F),
+    filtered(6, F),
+    sampler(7, F),
+    uniform(8, F),
+    texels(9, F),
+    uints(10, F),
+    uniform(12, F),
+    uints(13, F),
+    uniform(14, F),
+    texels(15, F),
+];
+
+/// `free_glyph.wgsl`: the parameters, the two atlases, the sampler, the sky mask, the atlas's
+/// distance field; `lighting.wgsl`: the map's light and its flags (shape light, read by the
+/// vertex stage).
+pub(super) const GLYPHS_ENTRIES: &[BindGroupLayoutEntry] = &[
+    uniform(0, VF),
+    texels(1, F),
+    filtered(2, F),
+    sampler(3, F),
+    texels(4, F),
+    filtered(5, F),
+    texels(9, V),
+    uints(10, V),
+];
+
+/// `glow.wgsl`: the parameters, the map's light flags, the glowing glyphs' atlas and its
+/// sampler.
+pub(super) const GLOW_ENTRIES: &[BindGroupLayoutEntry] =
+    &[uniform(0, F), uints(1, F), filtered(2, F), sampler(3, F)];
+
+/// `particles.wgsl` and `lighting.wgsl`: the parameters, the draws, the kinds, the emitters,
+/// the cell mask, the smooth atlas and its sampler, the light, its flags, the point sources,
+/// and their reach. A particle is placed and lit in the vertex stage.
+pub(super) const PARTICLES_ENTRIES: &[BindGroupLayoutEntry] = &[
+    uniform(0, VF),
+    rows(1, V),
+    rows(2, V),
+    rows(3, V),
+    uints(4, VF),
+    filtered(6, F),
+    sampler(7, F),
+    texels(9, V),
+    uints(10, V),
+    uniform(12, V),
+    uints(13, V),
+];
+
+/// `tint.wgsl`: the parameters.
+pub(super) const TINT_ENTRIES: &[BindGroupLayoutEntry] = &[uniform(0, F)];
+
+/// `bloom.wgsl`: the parameters, the scene, the smaller target read, its sampler, the wide halo
+/// (`composite`), and the exposure (`adapt`, `composite`).
+pub(super) const BLOOM_ENTRIES: &[BindGroupLayoutEntry] = &[
+    uniform(0, F),
+    texels(1, F),
+    filtered(2, F),
+    sampler(3, F),
+    filtered(4, F),
+    texels(5, F),
+];
+
+/// `frost.wgsl`: the parameters, the blurred screen, its sampler.
+pub(super) const FROST_ENTRIES: &[BindGroupLayoutEntry] =
+    &[uniform(0, F), filtered(1, F), sampler(2, F)];
 
 impl Pipelines {
     /// Compiles the shaders and builds every pipeline, for an output of format `output`.
@@ -162,83 +269,14 @@ impl Pipelines {
                 entries,
             })
         };
-        let frame_layout = layout("frame", &[uniform(0)]);
-        // `console.wgsl` and `lighting.wgsl`: the parameters, the crisp atlas, the four per-cell
-        // textures, the smooth atlas and its sampler, the animation table, the light, its flags,
-        // the point sources, and their reach; `burn.wgsl`: the burn mask's parameters and its
-        // field.
-        let console_layout = layout(
-            "console",
-            &[
-                uniform(0),
-                texels(1),
-                uints(2),
-                texels(3),
-                texels(4),
-                uints(5),
-                filtered(6),
-                sampler(7),
-                uniform(8),
-                texels(9),
-                uints(10),
-                uniform(12),
-                uints(13),
-                uniform(14),
-                texels(15),
-            ],
-        );
-        // `free_glyph.wgsl`: the parameters, the two atlases, the sampler, the sky mask, the
-        // atlas's distance field; `lighting.wgsl`: the map's light and its flags (shape light).
-        let glyphs_layout = layout(
-            "free glyphs",
-            &[
-                uniform(0),
-                texels(1),
-                filtered(2),
-                sampler(3),
-                texels(4),
-                filtered(5),
-                texels(9),
-                uints(10),
-            ],
-        );
-        // `glow.wgsl`: the parameters, the map's light flags, the glowing glyphs' atlas.
-        let glow_layout = layout("glow", &[uniform(0), uints(1), filtered(2), sampler(3)]);
-        // `particles.wgsl` and `lighting.wgsl`: the parameters, the draws, the kinds, the
-        // emitters, the cell mask, the smooth atlas and its sampler, the light, its flags, the
-        // point sources, and their reach.
-        let particles_layout = layout(
-            "particles",
-            &[
-                uniform(0),
-                rows(1),
-                rows(2),
-                rows(3),
-                uints(4),
-                filtered(6),
-                sampler(7),
-                texels(9),
-                uints(10),
-                uniform(12),
-                uints(13),
-            ],
-        );
-        let tint_layout = layout("tint", &[uniform(0)]);
-        // `bloom.wgsl`: the parameters, the scene, the smaller target read, its sampler, the
-        // wide halo (`composite`), and the exposure (`adapt`, `composite`).
-        let bloom_layout = layout(
-            "bloom",
-            &[
-                uniform(0),
-                texels(1),
-                filtered(2),
-                sampler(3),
-                filtered(4),
-                texels(5),
-            ],
-        );
-        // `frost.wgsl`: the parameters, the blurred screen, its sampler.
-        let frost_layout = layout("frost", &[uniform(0), filtered(1), sampler(2)]);
+        let frame_layout = layout("frame", FRAME_ENTRIES);
+        let console_layout = layout("console", CONSOLE_ENTRIES);
+        let glyphs_layout = layout("free glyphs", GLYPHS_ENTRIES);
+        let glow_layout = layout("glow", GLOW_ENTRIES);
+        let particles_layout = layout("particles", PARTICLES_ENTRIES);
+        let tint_layout = layout("tint", TINT_ENTRIES);
+        let bloom_layout = layout("bloom", BLOOM_ENTRIES);
+        let frost_layout = layout("frost", FROST_ENTRIES);
 
         let module = |label: &str, source: String| {
             device.create_shader_module(wgpu::ShaderModuleDescriptor {
@@ -355,7 +393,7 @@ impl Pipelines {
         };
 
         let glow_attributes = wgpu::vertex_attr_array![
-            0 => Float32x2, 1 => Float32x2, 2 => Float32x4, 3 => Float32x4, 4 => Float32x3,
+            0 => Float32x2, 1 => Float32x2, 2 => Float32x4, 3 => Float32x4, 4 => Float32,
         ];
         let vertices = |stride: usize, step_mode, attributes| {
             [Some(wgpu::VertexBufferLayout {

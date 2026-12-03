@@ -6,7 +6,8 @@
 //!
 //! **The draw**: the emitters push a [`GlowInstance`] per glowing glyph each frame; [`compose`]
 //! turns them into the frame's quads (`Frame::glow`: one quad each, a glyph's square, every vertex
-//! carrying the instance as flat values), which the host draws with `glow.wgsl` (the glyph's halo
+//! carrying the instance as flat values; the time is in the parameters, so the quads cross only
+//! when the glows change), which the host draws with `glow.wgsl` (the glyph's halo
 //! from [`GlyphGlow`]) in one draw call, over the map grid and under the free-glyph layer; and
 //! again over the free-glyph layer for the glints on the glyph. The map's light
 //! flags keep a halo to seen floor with no other glyph on it.
@@ -94,16 +95,16 @@ impl Glows {
     }
 }
 
-/// What [`compose`] remembers of what it sent: the glows and their key (the cell height and
-/// the time), and the revision of the consoles' atlas it was sent at.
+/// What [`compose`] remembers of what it sent: the glows and the cell height they were sent at
+/// (its bits), and the revision of the consoles' atlas it was sent at.
 #[derive(Debug, Default)]
 pub struct Sent {
-    quads: Option<(Vec<GlowInstance>, [u32; 2])>,
+    quads: Option<(Vec<GlowInstance>, u32)>,
     built: u32,
 }
 
 /// A glyph's slot in the [`GlyphGlow`] atlas (`None`: no glow, [`NO_GLYPH`]) and its seed's low
-/// sixteen bits as one `f32` (exact: under 2²⁴), `slot << 16 | seed`: the first of
+/// sixteen bits as one `f32` (exact: under 2²⁴), `slot << 16 | seed`:
 /// [`GlowVertex::glyph`].
 fn pack_glyph(slot: Option<u32>, seed: u32) -> f32 {
     let slot = slot.filter(|&s| s < NO_GLYPH).unwrap_or(NO_GLYPH);
@@ -158,20 +159,16 @@ pub(crate) fn compose(
         columns: glyph_glow::COLUMNS,
         glyph_square: glow.cell_height.ceil(),
         bloom: if glows.bloom { 1.0 } else { 0.0 },
-    };
-    let clock = Clock {
-        h,
         time: if glows.motion { glows.time } else { 0.0 },
-        motion: glows.motion,
+        motion: if glows.motion { 1.0 } else { 0.0 },
     };
-    // The time is in every vertex, so with motion on the quads cross every frame.
-    let key = [h, clock.time].map(f32::to_bits);
+    let key = h.to_bits();
     let same = (sent.as_ref()).is_some_and(|(c, k)| *c == glows.instances && *k == key);
     let vertices = (resend || !same).then(|| {
         let (instances, k) = sent.get_or_insert_default();
         instances.clone_from(&glows.instances);
         *k = key;
-        glow_vertices(&glows.instances, &clock, &|c| glow.slot_of(c))
+        glow_vertices(&glows.instances, h, &|c| glow.slot_of(c))
     });
     frontend::Glow {
         params,
@@ -180,25 +177,15 @@ pub(crate) fn compose(
     }
 }
 
-/// What every glow of a frame shares: the cell height, the visual time, and whether things
-/// move.
-#[derive(Clone, Copy, Debug, PartialEq)]
-struct Clock {
-    h: f32,
-    time: f32,
-    motion: bool,
-}
-
 /// One quad per glow (four vertices, clockwise from the top left): the glyph's square about its
-/// centre (a cell height, rounded up, and a pixel more; its halo and glints inside). `glyphs`
-/// gives a glyph's slot in the [`GlyphGlow`] atlas.
+/// centre (the cell height `h`, rounded up, and a pixel more; its halo and glints inside).
+/// `glyphs` gives a glyph's slot in the [`GlyphGlow`] atlas.
 fn glow_vertices(
     instances: &[GlowInstance],
-    clock: &Clock,
+    h: f32,
     glyphs: &dyn Fn(char) -> Option<u32>,
 ) -> Vec<GlowVertex> {
-    let half = clock.h.ceil() + 1.0;
-    let motion = if clock.motion { 1.0 } else { 0.0 };
+    let half = h.ceil() + 1.0;
     let mut vertices = Vec::with_capacity(instances.len() * 4);
     for c in instances {
         let glyph = pack_glyph(c.glyph.and_then(glyphs), c.seed);
@@ -214,7 +201,7 @@ fn glow_vertices(
                 local: corner.to_array(),
                 cell: [c.cell.x as f32, c.cell.y as f32, c.keep, own],
                 color: c.color.to_array(),
-                glyph: [glyph, clock.time, motion],
+                glyph,
             });
         }
     }
@@ -271,12 +258,7 @@ mod tests {
             keep: 0.5,
             ..one
         };
-        let clock = Clock {
-            h: 18.0,
-            time: 2.5,
-            motion: true,
-        };
-        let v = glow_vertices(&[one, altar], &clock, &|_| Some(3));
+        let v = glow_vertices(&[one, altar], 18.0, &|_| Some(3));
         assert_eq!(v.len(), 8);
         // The glyph's square, a cell height and a pixel more: all the shader reads.
         assert_eq!(v[0].local, [-19.0, -19.0]);
@@ -287,11 +269,10 @@ mod tests {
         assert_eq!(v[0].cell, [3.0, 4.0, 1.0, 0.0], "the glyph's own cell");
         assert_eq!(v[4].cell, [3.0, 4.0, 0.5, 1.0], "an own halo, darkened");
         assert_eq!(v[3].color, [1.0, 0.5, 0.25, 1.0]);
-        // The glyph's slot and the actor's seed, exactly; the time, motion.
-        assert_eq!(v[0].glyph[0] as u32, 3 << 16 | 0xbeef);
-        assert_eq!(v[1].glyph[1..], [2.5, 1.0]);
+        // The glyph's slot and the actor's seed, exactly.
+        assert_eq!(v[0].glyph as u32, 3 << 16 | 0xbeef);
         assert_eq!(pack_glyph(None, 7) as u32, NO_GLYPH << 16 | 7);
-        assert!(glow_vertices(&[], &clock, &|_| None).is_empty());
+        assert!(glow_vertices(&[], 18.0, &|_| None).is_empty());
     }
 
     // The glints: a moment's sparkle now and then (most of the time none), each actor's on its
@@ -378,7 +359,7 @@ mod tests {
         assert_eq!(glow.pixels.len() as u32, glow.size[0] * glow.size[1] * 4);
         assert_eq!(world.glow.chars, ['@', 'k']);
         let v = first.vertices.expect("the glow's quad");
-        assert_eq!(v[0].glyph[0] as u32, 1 << 16, "`k` is in the second slot");
+        assert_eq!(v[0].glyph as u32, 1 << 16, "`k` is in the second slot");
 
         let idle = packed(&mut world, false);
         assert_eq!((idle.atlas, idle.vertices), (None, None));
@@ -388,6 +369,25 @@ mod tests {
         let resized = packed(&mut world, false);
         assert!(resized.atlas.is_some() && resized.vertices.is_some());
         assert!(resized.params.glyph_slot > slot);
+    }
+
+    // #2542: the time is the parameters', so glows that stay as they were are not sent again
+    // while their glints move.
+    #[test]
+    fn the_quads_stay_while_the_time_moves() {
+        let mut world = world();
+        world.glows.motion = true;
+        world.glows.time = 1.0;
+        let first = packed(&mut world, false);
+        assert!(first.vertices.is_some());
+        assert_eq!((first.params.time, first.params.motion), (1.0, 1.0));
+        world.glows.time = 1.25;
+        let later = packed(&mut world, false);
+        assert_eq!(later.vertices, None, "the quads stay");
+        assert_eq!(later.params.time, 1.25);
+        world.glows.motion = false;
+        let still = packed(&mut world, false);
+        assert_eq!((still.params.time, still.params.motion), (0.0, 0.0));
     }
 
     // #2237: nothing made of the glyphs is older than the consoles' atlas.

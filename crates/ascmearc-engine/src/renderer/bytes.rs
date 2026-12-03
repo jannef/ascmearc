@@ -249,6 +249,8 @@ pub(super) fn glow(p: &GlowParams, top: u32) -> Packed {
         .f32("glyph_square", p.glyph_square)
         .f32("bloom", p.bloom)
         .u32("top", top)
+        .f32("time", p.time)
+        .f32("motion", p.motion)
         .end(8)
 }
 
@@ -433,7 +435,7 @@ pub(super) fn emitters(rows: &[EmitterRow]) -> Vec<u8> {
 pub(super) const GLYPH_INSTANCE: usize = 124;
 
 /// Bytes of one [`GlowVertex`] in the glow's vertex buffer.
-pub(super) const GLOW_VERTEX: usize = 60;
+pub(super) const GLOW_VERTEX: usize = 52;
 
 fn floats(bytes: &mut Vec<u8>, values: &[f32]) {
     values
@@ -503,7 +505,7 @@ pub(super) fn glow_vertices(vertices: &[GlowVertex]) -> Vec<u8> {
         floats(&mut bytes, &v.local);
         floats(&mut bytes, &v.cell);
         floats(&mut bytes, &v.color);
-        floats(&mut bytes, &v.glyph);
+        floats(&mut bytes, &[v.glyph]);
     }
     bytes
 }

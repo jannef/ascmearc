@@ -117,12 +117,17 @@ mod tests {
 
     /// Parses and validates a module as wgpu will, and gives it back for a look inside.
     fn compile(name: &str, source: &str) -> naga::Module {
+        compile_with_info(name, source).0
+    }
+
+    /// [`compile`], with what the validator learnt of it (which globals each entry point uses).
+    fn compile_with_info(name: &str, source: &str) -> (naga::Module, naga::valid::ModuleInfo) {
         let module = naga::front::wgsl::parse_str(source)
             .unwrap_or_else(|e| panic!("{name}: {}", e.emit_to_string(source)));
-        Validator::new(ValidationFlags::all(), Capabilities::empty())
+        let info = Validator::new(ValidationFlags::all(), Capabilities::empty())
             .validate(&module)
             .unwrap_or_else(|e| panic!("{name}: {}", e.emit_to_string(source)));
-        module
+        (module, info)
     }
 
     /// The entry points of a module, by name.
@@ -151,6 +156,67 @@ mod tests {
             };
             assert_eq!(entry_points(&module), wanted, "{name}");
         }
+    }
+
+    /// Every bind group layout entry is visible to exactly the stages whose entry points read
+    /// it (`pipelines.rs`): one too few fails at pipeline creation, one too many costs a binding
+    /// a draw on Metal. Group 0 is every module's; group 1 its layer's, which the bloom passes
+    /// all share.
+    #[test]
+    fn every_layout_entry_is_visible_to_the_stages_that_read_it() {
+        use super::super::pipelines::{
+            BLOOM_ENTRIES, CONSOLE_ENTRIES, FRAME_ENTRIES, FROST_ENTRIES, GLOW_ENTRIES,
+            GLYPHS_ENTRIES, PARTICLES_ENTRIES, TINT_ENTRIES,
+        };
+        use std::collections::BTreeMap;
+        use wgpu::ShaderStages;
+        let layers = [
+            ("console", CONSOLE_ENTRIES),
+            ("free_glyph", GLYPHS_ENTRIES),
+            ("glow", GLOW_ENTRIES),
+            ("tint", TINT_ENTRIES),
+            ("bloom", BLOOM_ENTRIES),
+            ("frost", FROST_ENTRIES),
+            ("particles", PARTICLES_ENTRIES),
+        ];
+        let visible = |entries: &[wgpu::BindGroupLayoutEntry]| {
+            (entries.iter())
+                .map(|e| (e.binding, e.visibility))
+                .collect::<BTreeMap<_, _>>()
+        };
+        let mut frame = BTreeMap::new();
+        for (name, source) in modules() {
+            let (module, info) = compile_with_info(name, &source);
+            // Every binding of the layout, with no stage until one reads it.
+            let entries = layers.iter().find(|(n, _)| *n == name).expect("a layout").1;
+            let mut layer: BTreeMap<_, _> = (entries.iter())
+                .map(|e| (e.binding, ShaderStages::NONE))
+                .collect();
+            for (i, entry) in module.entry_points.iter().enumerate() {
+                let stage = match entry.stage {
+                    naga::ShaderStage::Vertex => ShaderStages::VERTEX,
+                    naga::ShaderStage::Fragment => ShaderStages::FRAGMENT,
+                    other => panic!("{name}: a {other:?} stage"),
+                };
+                let uses = info.get_entry_point(i);
+                for (handle, global) in module.global_variables.iter() {
+                    let Some(at) = &global.binding else { continue };
+                    if uses[handle].is_empty() {
+                        continue;
+                    }
+                    let stages = match at.group {
+                        0 => frame.entry(at.binding).or_insert(ShaderStages::NONE),
+                        1 => (layer.get_mut(&at.binding)).unwrap_or_else(|| {
+                            panic!("{name}: binding {} not laid out", at.binding)
+                        }),
+                        group => panic!("{name}: group {group}"),
+                    };
+                    *stages |= stage;
+                }
+            }
+            assert_eq!(visible(entries), layer, "{name}: (binding, stages)");
+        }
+        assert_eq!(visible(FRAME_ENTRIES), frame, "frame: (binding, stages)");
     }
 
     /// The members of the struct `name` in a module, each its name and offset, and the struct's
