@@ -2027,6 +2027,22 @@ mod tests {
         }
     }
 
+    // A wall torch set in its wall is a wall to the shader (#2492): its shadows stop at it and
+    // shape light finds no open side across it.
+    #[test]
+    fn a_wall_torch_set_in_its_wall_is_flagged_a_wall() {
+        let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
+        let world = World::new(content, "ceaptun", None).expect("world");
+        let view = world.perception();
+        for x in [44, 46] {
+            assert_eq!(
+                cell_flags(&view, Pos::new(x, 22)),
+                LIT | OPAQUE | BLOCKS,
+                "the torch at ({x}, 22) by the inn's door"
+            );
+        }
+    }
+
     /// In the darkness chamber with darkvision and no lantern, at (37, 7).
     fn darkness_chamber() -> World {
         let actions = format!(

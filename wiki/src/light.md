@@ -24,7 +24,7 @@ own.
 
 ## Light sources
 
-Light comes from [wall torches](terrain.md#terrain-sconce), [braziers](terrain.md#terrain-brazier), lamps, magical [crystals](terrain.md#terrain-crystal), glowing [fungus](terrain.md#terrain-fungus), [runes](terrain.md#terrain-uv-rune), [lava](terrain.md#terrain-lava), the
+Light comes from [wall torches](terrain.md#terrain-wall-sconce), [torch stands](terrain.md#terrain-sconce), [braziers](terrain.md#terrain-brazier), lamps, magical [crystals](terrain.md#terrain-crystal), glowing [fungus](terrain.md#terrain-fungus), [runes](terrain.md#terrain-uv-rune), [lava](terrain.md#terrain-lava), the
 [altar](terrain.md#terrain-altar), [creatures](creatures.md) that carry a torch, and your own [lantern](lantern.md).
 A lightning or fire spell [flashes](spell-types.md#flashes-of-light): what it reaches is lit until
 you act again.
@@ -38,7 +38,9 @@ Light is strongest at the source and fades smoothly to nothing at the edge of it
 [Walls](terrain.md#walls), closed [doors](doors.md), and anything else that blocks
 [sight](sight.md#line-of-sight), such as [trees](terrain.md#terrain-tree) and
 [boulders](terrain.md#terrain-boulder), stop light. A light source in a cell that blocks sight,
-such as one on a closed door, gives no light at all.
+such as one on a closed door, gives no light at all. The one exception is a
+[wall torch](terrain.md#terrain-wall-sconce), set into its wall: it lights the open cells beside it,
+but never through the wall.
 
 Shadows come from the same rule. A pillar or a wall casts a shadow behind it, away from the light,
 and the cells there get none of that light.

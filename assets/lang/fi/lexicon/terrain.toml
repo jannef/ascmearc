@@ -34,7 +34,7 @@ portative_organ = "portatiivi/5"
 rocky_ground = { word = "kivikko/4*A", forms = { loc = "ine" } }
 rubble = { word = "kivi|murska/10", forms = { loc = "ine" } }
 running_water = { word = "virtaava/10 vesi/27", forms = { loc = "ine" } }
-sconce = "seinä|soihtu/1*F"
+sconce = "soihtu|teline/48"
 scorched_earth = "kärventynyt/47 maa/18"
 shallow_water = { word = "matala/10 vesi/27", forms = { loc = "ine" } }
 stairs_down = { word = "porras/41*K alas", plural_only = true }
@@ -51,6 +51,7 @@ vein_iron = "rauta|malmi|suoni/26"
 vein_tin = "tina|malmi|suoni/26"
 void = "kallio/3"
 wall = "kivi|seinä/10"
+wall_sconce = "seinä|soihtu/1*F"
 water = { word = "seisova/10 vesi/27", forms = { loc = "ine" } }
 # The rest of the game: the overworld, the dungeons' fixtures, and the towers.
 acid_pit = "hapon syövyttämä/10 lattia/12"

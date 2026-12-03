@@ -8,6 +8,7 @@
 use crate::action::parse_actions;
 use crate::content::{ContentFiles, DialogueId, ServiceKind, Stance};
 use crate::dump::{self, Layer};
+use crate::perception::CellView;
 use crate::replay::Replay;
 use crate::test_support::{run as act, texts};
 use crate::world::*;
@@ -522,6 +523,34 @@ fn godgifu_tells_of_the_march_but_reveals_nothing() {
         assert!(texts(&w)[before].starts_with("Godgifu says: \""));
     }
     assert!(w.state.revealed.is_empty(), "rumours are never a reveal");
+}
+
+/// The wall torches set in the wall either side of the Gæsthūs's shut door.
+const INN_TORCHES: [Pos; 2] = [Pos::new(44, 22), Pos::new(46, 22)];
+
+#[test]
+fn the_torches_by_the_inn_door_show_nothing_of_the_inn() {
+    let mut w = town();
+    for at in [START, Pos::new(45, 20), Pos::new(44, 21)] {
+        put_player(&mut w, at);
+        let view = w.perception();
+        for torch in INN_TORCHES {
+            assert!(
+                matches!(view.cell(torch), CellView::Visible(_)),
+                "{torch} from {at}"
+            );
+        }
+        // The inn's inside, behind its north wall.
+        for y in 23..=28 {
+            for x in 39..=51 {
+                let p = Pos::new(x, y);
+                assert!(
+                    !matches!(view.cell(p), CellView::Visible(_)),
+                    "{p} inside the inn, seen from {at}"
+                );
+            }
+        }
+    }
 }
 
 #[test]

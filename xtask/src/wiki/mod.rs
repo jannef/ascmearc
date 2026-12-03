@@ -1756,7 +1756,7 @@ mod tests {
             ],
         );
         for row in [
-            "| Wall torch | 7 cells |",
+            "| Torch stand, wall torch | 7 cells |",
             "| Your lantern | 5 cells |",
             "| Light crystal (red) | 7 cells |",
             "| Faint rune | 4 cells | UV only",

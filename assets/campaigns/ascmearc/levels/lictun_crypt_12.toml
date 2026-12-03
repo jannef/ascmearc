@@ -18,7 +18,7 @@ item_level = 1
 map = '''
 ############################################
 ####################<#######################
-###################t.t######################
+###################ŧ.ŧ######################
 ###N##N##N##N##N##N#.#N##N##N##N##N##N######
 ##S.....................................S###
 ###.##N##N##N##N##.....##N##N##N##N##.######
@@ -39,6 +39,7 @@ epitaph = "Here lies {name}, {death}. Laid where the old people kept their ashes
 "N" = "empty_niche"
 "i" = "candles"
 "t" = "sconce"
+"ŧ" = "wall_sconce"
 "<" = { terrain = "stairs_up", to = "lictun_crypt_11" }
 "S" = { terrain = "floor", statue_place = true }
 "v" = { terrain = "floor", burial_stairs = "stairs_down" }

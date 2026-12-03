@@ -18,7 +18,7 @@ item_level = 1
 map = '''
 ##############################################
 ##############################################
-###t##########################################
+###ŧ##########################################
 ##<..#########################################
 ###...#########################S.....S########
 ##i...OOOOOOOOOOOOOO###########.......########
@@ -41,6 +41,7 @@ epitaph = "Here lies {name}, {death}. Laid at the feast of a forgotten god."
 "O" = "open_sarcophagus"
 "i" = "candles"
 "t" = "sconce"
+"ŧ" = "wall_sconce"
 "<" = { terrain = "stairs_up", to = "lictun_crypt_12" }
 "S" = { terrain = "floor", statue_place = true }
 "v" = { terrain = "floor", burial_stairs = "stairs_down" }

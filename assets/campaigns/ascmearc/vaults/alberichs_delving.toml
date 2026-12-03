@@ -10,17 +10,18 @@
 # it and in look mode. It is gold dust pressed into the floor, nothing to pick up.
 name = "Alberich's delving"
 map = '''
-####¡####
+####ŧ####
 #:.....:#
 #.fffff.#
 +.fA$ff.#
 #.fffff.#
 #:.....:#
-####¡####
+####ŧ####
 '''
 
 [legend]
 "¡" = "sconce"
+"ŧ" = "wall_sconce"
 "f" = "flagstones"
 ":" = "rubble"
 "A" = { terrain = "flagstones", creature = "dwarven_miser", npc = "alberich", carry = ["gold_coin*300"] }

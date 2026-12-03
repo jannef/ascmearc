@@ -31,8 +31,9 @@ a new noisy action gets an `Act` variant there, and its call site in the feature
 `self.make_noise(actor, Act::…)` where the action happens. `World::make_noise_at` delivers it at once (`World::spread_noise`) to
 every other actor on the level whose `hearing` threshold it reaches (`propagate`: integer Dijkstra,
 10 a step, 14 diagonally, plus terrain `muffle`; solid terrain blocks unless it has a muffle, and
-so does terrain with `blocks_sound`, a fitting in a wall that light and sight pass: the wall
-torch, #2480; `TerrainDef::muffle` is `None` for all of them),
+so does terrain with `blocks_sound`, one light and sight pass: none built in, it is there for
+mods, #2480; a wall torch set in its wall is solid, `wall_sconce`, #2492; `TerrainDef::muffle`
+is `None` for all of them),
 pushing a `Heard { kind, at, loudness }` onto `Actor::heard`. A creature's list is what it heard
 since it last acted and is cleared as it acts in `World::creature_turn` (the AI reads it there
 before clearing: a noise from the cell of an actor invisible to it is looked into though the cell

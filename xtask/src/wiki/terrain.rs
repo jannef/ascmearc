@@ -69,8 +69,10 @@ pub(super) fn local_terrain(content: &Content) -> String {
             Some(ascmearc_core::content::StairsDir::Up) => notes.push("stairs up".into()),
             None => {}
         }
-        if t.light.is_some() {
-            notes.push("gives light".into());
+        match (t.light, t.transparent) {
+            (Some(_), true) => notes.push("gives light".into()),
+            (Some(_), false) => notes.push("set in a wall: lights the open cells beside it".into()),
+            (None, _) => {}
         }
         if t.breaks.is_some() {
             notes.push("can be dug through or blasted open".into());
@@ -101,7 +103,7 @@ pub(super) fn local_terrain(content: &Content) -> String {
             notes.push("on fire: burns who is in it ([Fire](fire.md))".into());
         }
         match t.muffle {
-            // Seen through but set in a wall: it stops sound as the wall does.
+            // Seen through, but it stops sound (`blocks_sound`).
             None if t.transparent => notes.push("blocks sound".into()),
             None => {}
             Some(0) if t.walkable || t.transparent => {}

@@ -178,8 +178,9 @@ Grass, bushes, and trees [burn](fire.md); reeds and marsh are too wet to.
 Anything you can neither walk on nor see through blocks [sound](hearing.md): walls, solid rock, and
 the trees, boulders, crags, and stones above. Sound has to go around them. A
 [closed door](doors.md) is the exception: it only muffles sound. A
-[wall torch](#terrain-sconce) blocks sound too: it hangs in its wall, and only its light comes
-through.
+[wall torch](#terrain-wall-sconce) is set into its wall and is part of it: it blocks sight and
+sound, and its light shines out into the open cells on either side of it. A
+[torch stand](#terrain-sconce) stands in the open, and sight and sound pass it.
 
 Some ground makes your steps louder: [water](#water), [bushes](#terrain-bush),
 [reeds](#terrain-reeds), [marsh](#terrain-marsh), [rubble](#terrain-rubble),
