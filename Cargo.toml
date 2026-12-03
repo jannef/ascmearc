@@ -79,8 +79,9 @@ insta = "1.49"
 # Pinned exactly: the synthesiser's bits are libm's routines, and its guarantee was checked
 # against this version, so a user's lockfile must not pick another 0.2.x (#2436). To bump it:
 # read the new version against the synthesiser's notes (`ascmearc-synth`'s `src/lib.rs`,
-# "Bit-exact everywhere"), check its hashes with the `arch` feature on and off (`cargo test -p
-# ascmearc-synth`, alone and in the workspace), then name the new version there and here in
+# "Bit-exact everywhere"), check its hashes with the `arch` feature off (`cargo test -p
+# ascmearc-synth` alone: nothing in that run asks for it) and on (`cargo test -p ascmearc-synth
+# -p workspace-hack`, or the whole workspace), then name the new version there and here in
 # the same change; `tests/libm_allowlist.rs` fails until the two agree.
 libm = { version = "=0.2.16", default-features = false }
 # The score crate's tests: the independent reader its `.mid` export is checked by (design

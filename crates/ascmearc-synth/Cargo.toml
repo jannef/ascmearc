@@ -22,6 +22,11 @@ serde = { workspace = true, optional = true }
 serde = ["dep:serde"]
 
 [dev-dependencies]
+# The crate's own `serde` feature for its tests, so `cargo test -p ascmearc-synth` alone runs
+# the hash checks of tests/percussion.rs (and form, pool_cost) rather than skipping them (#2592):
+# Cargo adds a dev-dependency's features only to the builds that compile them. libm keeps the
+# features it has in that run (none: `arch` off), the other half of the libm-bump check.
+ascmearc-synth = { path = ".", features = ["serde"] }
 # tests/no_alloc.rs: the streaming voice allocates nothing.
 assert_no_alloc.workspace = true
 insta.workspace = true
