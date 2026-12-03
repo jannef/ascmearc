@@ -363,6 +363,7 @@ above.
 | Peaceful folk, the fey courts | `creatures.md#factions` |
 | Incorporeal | `creature-bodies.md#incorporeal-creatures` |
 | Elementals | `creature-bodies.md#elementals` |
+| No mind, mindless; no eyes, eyeless | `creature-bodies.md#minds-and-eyes` |
 | Grades: a greater or lesser creature (big, scrawny, ancient, withered) | `creature-grades.md` |
 | A creature's gear and its condition (rusted, Fine) | `creature-gear.md` |
 | A creature's numbers (stats, hit points, attacks) | `creature-numbers.md` (the tables: its family's page, `creature-numbers-FAMILY.md`) |

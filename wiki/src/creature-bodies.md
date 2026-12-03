@@ -2,7 +2,8 @@
 
 This page covers how creatures attack and what you are told about it, who fights whom, and how
 much of a blow each kind of body shrugs off. Then come two odd kinds: the incorporeal, who pass
-through walls, and the elementals. It ends with what has no mind and what has no eyes. The exact numbers for every creature are on
+through walls, and the elementals. It ends with what has no mind and what has no eyes. The exact
+numbers for every creature are on
 [Creatures in numbers](creature-numbers.md), and their special powers on
 [Creature powers](creature-powers.md).
 

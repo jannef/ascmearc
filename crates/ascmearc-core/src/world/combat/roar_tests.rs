@@ -10,8 +10,9 @@ use crate::world::*;
 
 const AXE: &str = "gorthak";
 
-// A lit hall: the player, a kobold beside them (the one to kill), a rat three cells off and a
-// skeleton two (within the radius), and a rat twelve cells off (beyond it).
+// A lit hall: the player, a kobold beside them (the one to kill), another (`r`, the "rat" below)
+// three cells off and a skeleton two (within the radius), and a third twelve cells off (beyond it).
+// A real rat would pay no heed: vermin have no mind (#2580).
 const HALL: &str = r##"
 name = "Hall"
 ambient = [255, 255, 255, 0]
@@ -26,14 +27,14 @@ map = '''
 "." = "floor"
 "@" = { terrain = "floor", spawn = "player" }
 "k" = { terrain = "floor", creature = "kobold" }
-"r" = { terrain = "floor", creature = "rat" }
+"r" = { terrain = "floor", creature = "kobold" }
 "s" = { terrain = "floor", creature = "skeleton" }
 "##;
 
 fn world() -> World {
     let mut files = ContentFiles::builtin();
     files.insert("levels/hall.toml", HALL);
-    // A threat no rat stands: Strength 40.
+    // A threat no kobold stands: Strength 40.
     files.insert(
         "scenarios/hall.toml",
         "name = \"Hall\"\nstart_level = \"hall\"\nvision = \"normal\"\n\
@@ -110,7 +111,7 @@ fn a_kill_with_it_roars_and_frightens_the_foes_who_see_it() {
     assert!(frightened(&w, rat), "the rat quails");
     assert!(w.state.actors[&rat].mind.heard_roar);
     assert!(
-        said.iter().any(|t| t == "The giant rat quails and flees."),
+        said.iter().any(|t| t == "The kobold quails and flees."),
         "{said:?}"
     );
     assert!(!frightened(&w, skeleton), "the undead pay no heed");

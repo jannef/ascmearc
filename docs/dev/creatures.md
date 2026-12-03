@@ -552,6 +552,20 @@ condition. What a body leaves of crafting stock is the drops by tag (`data/drops
 rest the default (30 %, Fine 4 %, Marvellous 0.8 %, Masterwork 0.2 %). Tests:
 `gear/condition_tests.rs`.
 
+## Minds and eyes
+
+`content/mind_and_eyes.rs` (#2580), data `assets/data/rules/mind_and_eyes.toml` (`mindless`,
+`eyeless`: tag lists; optional, a default of none). `Content::has_mind` and `Content::has_eyes`
+are the one readers: the type's own `mind`/`eyes` (`CreatureDef::mind`, `eyes`: `Option<bool>`)
+wins either way; else a listed tag takes it away; an animated object never has a mind. Readers of
+the mind: `intimidate.rs`, `war_cry.rs`, `roar.rs` (`World::has_mind`, `ambush.rs`), `feint.rs`
+and its target filter (`beside.rs` `Target::Fool`), `charm.rs::uncharmable` (beside a risen
+berserk). Readers of the eyes: `gaze.rs::has_eyes`, `spell_rule.rs::sees_flash` (Flare's
+`only_sighted`), `unseen.rs::invisible_to`. Vitals (`Content::has_vitals`, `docs/dev/surprise.md`)
+are criticals and sneak attacks only. Wiki: `creature_minds` (`creature-minds.md`, "Minds and
+eyes" in `creature-bodies.md`). Tests: `content/mind_and_eyes.rs`, `intimidate_tests.rs`,
+`gaze_tests.rs`.
+
 ## Variance by role
 
 The variance pass (#1134, `docs/design/monster-dread.md` §7.2) spread a level's monsters by

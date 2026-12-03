@@ -20,8 +20,9 @@ Some [spells](magic.md#the-spells) do something no other spell does. None of the
   with someone behind them stays put, and so does anyone [held or webbed](status-list.md#status-held).
   It harms no one. It puts out the fires on its line and tears away the [zones](#zones) of fire,
   foul cloud, darkness, and smoke on it; slick ground stays.
-- **Flare** [stuns](status-list.md#status-stunned) everyone it reaches who has [eyes](creature-bodies.md#minds-and-eyes). The eyeless
-  (worms, the black pudding, the canoloth) take nothing. A shut door stops it.
+- **Flare** [stuns](status-list.md#status-stunned) everyone it reaches who has
+  [eyes](creature-bodies.md#minds-and-eyes). The eyeless (worms, the black pudding, the canoloth)
+  take nothing. A shut door stops it.
 - **Bind** holds one hostile creature you see where it stands. It is
   [Pinned](status-list.md#status-pinned) two degrees (more as your Presence grows), so it cannot
   step, though it may still strike. A pin eases a degree with each action it takes. Bind never
