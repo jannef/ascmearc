@@ -499,7 +499,7 @@ floor is a pure function of the run seed, `S`, and the depth: `cargo dev-cli gen
 hellegeat@7:3 --seed S` prints what a run of seed `S` makes of Pit 7's third floor (but for the
 population, read at the player's level as the floor is made, and the first floor's `<`).
 `Content::is_endless_floor` is true of a Pit's floor (`is_portal_floor` tells them apart), so
-`World::forget_floors` forgets it when left and `EndlessFloors` keeps its `deepest` by
+`World::forget_floors` forgets it when left (first saving what a quest still needs, `world/levels/forgotten.rs`) and `EndlessFloors` keeps its `deepest` by
 `hellegeat@S`, each Pit paying once; `EndlessFloors::made` counts only the endless branches'
 floors. The loader refuses stairs and hidden locations naming a Pit's floor (`Content::validate`),
 quests naming one or the branch (`quest.rs::names_level`, a kill quest's `level`, a pick's

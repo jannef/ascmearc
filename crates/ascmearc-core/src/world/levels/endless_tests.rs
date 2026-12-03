@@ -406,8 +406,10 @@ fn an_ally_beside_the_player_crosses_with_them() {
 #[test]
 fn a_unique_on_a_floor_left_may_come_again() {
     let mut w = start(12);
-    let unique = CONTENT.creature_id("fire_drake").expect("a unique type");
+    let unique = CONTENT.creature_id("gnaegan").expect("a unique type");
     assert!(CONTENT.creature(unique).unique);
+    // No quest wants it: a wanted one counts as slain (`forgotten_tests.rs`).
+    assert!(!super::forgotten::wanted(&CONTENT, unique));
     let spawn = crate::content::CreatureSpawn {
         creature: unique,
         faction: None,

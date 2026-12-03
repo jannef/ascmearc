@@ -9,6 +9,10 @@
 #   start        the scenario a new run of the campaign starts (one of its own)
 #   kind         "campaign" (the default) or "test": a test world, whose scenarios New run lists
 #                in developer builds only, and which the player wiki leaves out
+#   lost_and_found  { level, at }: the named place `at` (a legend's `name`) of hand-made level
+#                `level` where what a quest still needs turns up once a forgotten floor of an
+#                endless branch drops it (world/levels/forgotten.rs); without it, at the
+#                player's feet
 #
 # The showcase: the test world, a hand-made tour of every engine capability.
 id = "showcase"
