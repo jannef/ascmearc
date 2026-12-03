@@ -154,6 +154,15 @@ lies.
 When something you do moves a quest along, the message line says so: "Quest updated: 2 / 5 giant
 rats." When it is done: "Quest updated: 5 / 5 giant rats. Return to Reeve Leofric."
 
+## Nothing takes a quest's item
+
+What a quest asks you to bring or deliver can never be taken from you. A
+[thief](creature-tricks.md#thieves) picks something else from your pack, or nothing.
+[Divine wrath](prayer.md#divine-wrath) and an [altar](altars-forges-springs.md)'s curse that
+take your most precious thing take the next most precious instead. No harm reaches such an item
+either (see [Protected items](materials.md#protected-items)). This holds until the quest is done
+for good.
+
 ## Handing in
 
 Go back to whoever the quest is handed in to and ask about the quest again. That is the person

@@ -380,6 +380,39 @@ fn banes_take_coins_the_lantern_and_the_most_precious_thing() {
     assert_eq!(w.state.carried_light(w.content()), None, "snuffed");
 }
 
+/// #2672: a tithe never takes a quest's object, however precious: the next most valuable thing
+/// goes, or nothing.
+#[test]
+fn a_tithe_never_takes_a_quests_object() {
+    let mut w = world("neutral", false);
+    let content = w.content.clone();
+    let quest = (w.quest_objects().into_iter())
+        .find(|&o| crate::object::Stack::new(o, 1).value(&content) > 0)
+        .expect("a quest object of some worth");
+    let gold = content.object_id("gold_coin").expect("gold");
+    let me = w.player_mut();
+    me.inventory.clear();
+    me.equipment = Default::default();
+    me.inventory.push(crate::object::Stack::new(quest, 1000));
+    me.inventory.push(crate::object::Stack::new(gold, 1));
+    let worth = |w: &World, at: usize| w.state.player().inventory[at].value(&content);
+    assert!(
+        worth(&w, 0) > worth(&w, 1),
+        "the quest's object is worth most"
+    );
+    befall(&mut w, "tithe");
+    let carried = |w: &World, o| -> u32 {
+        (w.state.player().inventory.iter())
+            .filter(|s| s.object == o)
+            .map(|s| s.count)
+            .sum()
+    };
+    assert_eq!(carried(&w, quest), 1000, "the quest's object stays");
+    assert_eq!(carried(&w, gold), 0, "the next most valuable goes");
+    befall(&mut w, "tithe");
+    assert_eq!(carried(&w, quest), 1000, "with nothing else, nothing goes");
+}
+
 #[test]
 fn banes_sicken_wither_hex_and_displace() {
     let mut w = world("neutral", false);
