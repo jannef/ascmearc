@@ -416,3 +416,54 @@ fn every_key_is_written_as_a_name_that_reads_back() {
         assert_eq!(toml::from_str::<File>(&written).expect("it reads"), file);
     }
 }
+
+/// Every number is written so that it reads back to the same bits: toml's floats are the
+/// shortest text that parses back exactly, awkward values included.
+#[test]
+fn numbers_read_back_to_the_same_bits() {
+    let awkward = [
+        0.1,
+        0.2 + 0.1,
+        1.0 / 3.0,
+        1e-7,
+        1.234_567_890_123_456_7e-5,
+        f64::EPSILON,
+        f64::MIN_POSITIVE,
+        123_456_789.123_456_78,
+        1e21,
+        f64::MAX,
+        -0.0,
+        -2.5e-3,
+    ];
+    for value in awkward {
+        let mut layer = Layer::new(Wave::Sine);
+        layer.freq = Some(Move::over(value, 440.0, value));
+        layer.decay = value;
+        layer.pan = value;
+        let mut sound = Sound::new("awkward", vec![layer]);
+        sound.gain = value;
+        let file = File {
+            sounds: vec![sound],
+        };
+        let written = toml::to_string(&file).expect("it writes");
+        let again = toml::from_str::<File>(&written).expect("it reads");
+        let (before, after) = (&file.sounds[0], &again.sounds[0]);
+        let layer = &after.layers[0];
+        let freq = layer.freq.expect("a freq");
+        for read in [freq.from, freq.over.expect("over")] {
+            assert_eq!(read.to_bits(), value.to_bits(), "{value:e}: {written}");
+        }
+        // A field at its default is left out, and -0 equals the default 0: it reads back as 0,
+        // which sounds the same. Any other value reads back to its bits.
+        for (read, wrote) in [
+            (after.gain, before.gain),
+            (layer.decay, before.layers[0].decay),
+            (layer.pan, before.layers[0].pan),
+        ] {
+            assert_eq!(read, wrote, "{value:e}: {written}");
+            if value.to_bits() != (-0.0f64).to_bits() {
+                assert_eq!(read.to_bits(), wrote.to_bits(), "{value:e}: {written}");
+            }
+        }
+    }
+}
