@@ -254,6 +254,8 @@ mod text_mod_tests;
 mod theft;
 mod throw;
 mod title;
+#[cfg(test)]
+mod torch_placement_tests;
 pub(crate) mod tower;
 #[cfg(test)]
 mod tower_tests;

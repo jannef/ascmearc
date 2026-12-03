@@ -164,6 +164,51 @@ fn the_view_shows_the_ground_seen_and_remembers_it() {
 }
 
 #[test]
+fn a_wall_torch_draws_over_the_wall_it_is_set_in() {
+    // Before the Mynster's door, its torches in sight: the west one stands in the stone wall
+    // line, the door east of it, its planks under it.
+    let mut w = world("ceaptun");
+    run(&mut w, "move:W*20 move:S*4");
+    let content = builtin();
+    let torch = id(&w, "wall_sconce");
+    let colour = |name: &str| {
+        content
+            .terrain(content.terrain_id(name).expect("a terrain"))
+            .bg
+    };
+    let bg = |w: &World| {
+        let view = w.perception();
+        assert!(view.is_visible(SCONCE), "the torch is in sight");
+        view.bg(SCONCE, torch)
+    };
+    let (west, east, north) = (Pos::new(24, 22), DOOR, Pos::new(25, 21));
+    assert_eq!(bg(&w), colour("wall"));
+    // Its wall timber: timber's. The door beside it is no wall, shut or open.
+    becomes(&mut w, west, "timber_wall");
+    assert_eq!(bg(&w), colour("timber_wall"));
+    becomes(&mut w, DOOR, "door_open");
+    assert_eq!(bg(&w), colour("timber_wall"));
+    // No wall beside it: the ground it stands on.
+    becomes(&mut w, west, "grass");
+    assert_eq!(bg(&w), colour("plank_floor"));
+    // The line through it before a lone wall: walls north and south, timber east.
+    becomes(&mut w, east, "timber_wall");
+    assert_eq!(bg(&w), colour("timber_wall"));
+    becomes(&mut w, north, "wall");
+    let south = Pos::new(25, 23);
+    let remembered = id(&w, "wall");
+    w.state_mut()
+        .current_mut()
+        .memory
+        .set(south, Some(remembered));
+    assert!(
+        !w.perception().is_visible(south),
+        "the inside is out of sight"
+    );
+    assert_eq!(bg(&w), colour("wall"));
+}
+
+#[test]
 fn a_feature_has_its_default_grounds_colour() {
     let content = builtin();
     let def = |name: &str| content.terrain(content.terrain_id(name).expect("a terrain"));

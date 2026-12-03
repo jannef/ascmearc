@@ -39,6 +39,9 @@ const MARGIN: i32 = 1;
 const LIT: u32 = 1u;
 const OPAQUE: u32 = 2u;
 const BLOCKS: u32 = 8u;
+// A solid feature set in a wall (a wall torch): its background lit as the wall is (`IN_WALL` in
+// lighting.rs).
+const IN_WALL: u32 = 16u;
 // The most cells a shadow's walk crosses (`MAX_STEPS` in light_sources.rs).
 const MAX_STEPS: i32 = 64;
 const TERRAIN_FLOOR: f32 = 0.12;
@@ -227,6 +230,13 @@ fn light_sides(cell: vec2<i32>, full: f32, open_only: bool) -> vec4<f32> {
 fn is_wall(cell: vec2<i32>) -> bool {
     let wall = LIT | OPAQUE | BLOCKS;
     return (flags_at(cell + vec2(MARGIN)).r & wall) == wall;
+}
+
+// Whether console cell `cell` is a solid feature set in a wall the player knows (`IN_WALL`: a
+// wall torch), whose background is lit as that wall is (`wall_light`) though its glyph is an
+// object's.
+fn in_wall(cell: vec2<i32>) -> bool {
+    return is_wall(cell) && (flags_at(cell + vec2(MARGIN)).r & IN_WALL) != 0u;
 }
 
 // Basic light's walls (#2293): the light at a point of wall cell `cell` (`is_wall`), `frac` its
